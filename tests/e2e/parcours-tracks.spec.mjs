@@ -20,6 +20,11 @@ import {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TRACE = path.join(HERE, 'fixtures', 'parcours-trace.gpx');
+// Diagnostique d'une trace sans étape calée : même coin que TRACE une
+// semaine avant le parcours (hors des dates), et le bon jour à ~4 km des
+// caches (ne passe près d'aucune étape).
+const TRACE_AVANT = path.join(HERE, 'fixtures', 'parcours-trace-avant.gpx');
+const TRACE_LOIN = path.join(HERE, 'fixtures', 'parcours-trace-loin.gpx');
 
 test.beforeEach(async ({ page, request }) => {
   await deleteAllParcours(request);
@@ -111,6 +116,42 @@ test('fuseau « ordinateur » : un parcours loin de chez soi avertit', async ({ 
   // Un décalage réglé à la main fait taire l'avertissement.
   await page.locator('#parcoursUtcOffset').selectOption('120');
   await expect(page.locator('#parcoursUtcOffsetWarn')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('diagnostic : trace hors des dates ou passant au large, avertissement dans sa ligne', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+
+  // Une semaine avant le parcours, dans le même coin : hors des dates — le
+  // fuseau de la machine de test n'y change rien (7 jours de marge).
+  await page.locator('#parcoursTrackInput').setInputFiles(TRACE_AVANT);
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
+  const avant = page.locator('.parcours-track', { hasText: 'Balade de la semaine avant' });
+  await expect(avant).toContainText('0 étapes calées');
+  await expect(avant.locator('.parcours-track-warning')).toContainText('Hors des dates du parcours');
+
+  // Le bon jour mais loin des caches : le diagnostic dit le passage au
+  // large, avec l'incitation à vérifier l'heure locale (fuseau deviné, pas réglé).
+  await page.locator('#parcoursTrackInput').setInputFiles(TRACE_LOIN);
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(2);
+  const loin = page.locator('.parcours-track', { hasText: 'Balade au loin' });
+  await expect(loin.locator('.parcours-track-warning')).toContainText('Ne passe à moins de 100 m d’aucune étape');
+  await expect(loin.locator('.parcours-track-warning')).toContainText('vérifiez l’heure locale des traces');
+
+  // Le fuseau réglé à la main : l'incitation disparaît, le constat reste.
+  await page.locator('#parcoursUtcOffset').selectOption('120');
+  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual' });
+  await expect(loin.locator('.parcours-track-warning')).toContainText('Ne passe à moins de 100 m d’aucune étape');
+  await expect(loin.locator('.parcours-track-warning')).not.toContainText('vérifiez');
+
+  // La vraie trace, elle, cale ses étapes : pas d'avertissement sur sa ligne.
+  await page.locator('#parcoursTrackInput').setInputFiles(TRACE);
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(3);
+  const balade = page.locator('.parcours-track', { hasText: 'Balade du samedi' });
+  await expect(balade).toContainText('3 étapes calées');
+  await expect(balade.locator('.parcours-track-warning')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

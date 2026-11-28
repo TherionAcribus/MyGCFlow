@@ -167,7 +167,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
 | `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
 | `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, cœur des PF, lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
-| `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : liste, réglage du décalage UTC, envoi et suppression. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
+| `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : liste (avec le diagnostic des traces qui ne calent rien), réglage du décalage UTC, envoi et suppression. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
 | `static/js/parcours_photos_panel.mjs` | Panneau « Photos » : grille, lieux proposés, détail (rattachement, légende, cadrage), réglages d'affichage. Fabrique `createPhotosPanel` — `photoDetailId`/`photosDirty` y sont internes |
 | `static/js/parcours_upload.mjs` | Envois mutualisés photos/traces (`createParcoursUploads` : concurrence bornée, « Arrêter », cible figée au départ) et glisser-déposer de fichiers sur la page (`bindParcoursFileDrop`) |
 | `static/js/parcours_play.mjs` | Dessin de la lecture : couches `parcours-trail`/`parcours-head` (postrender), trait parcouru et trajet en cours, géocacheur, étapes atteintes, nuit, cartons, crédits des itinéraires, cartes postales des photos (chargement vignette/pleine taille, `photosReady`, `previewPhoto`). Fabrique `createParcoursPlayDraw` — couches et caches d'images y sont internes, état par `getState()`, peintures partagées via `paints` |
@@ -1460,6 +1460,18 @@ verrou que le plafond de 50 : un double est reconnu même parcours plein.
 
 Cette heure devient une **ancre** : raison `track`, après l'heure épinglée
 et celle des Labs, avant celle des photos.
+
+**Diagnostic par trace** (`trackDiagnosis`, affiché dans la ligne de la
+trace de la carte Traces GPS) : une trace qui ne cale aucune étape alors
+que le parcours a des étapes positionnées porte un avertissement —
+« Hors des dates du parcours » si elle est entièrement en dehors de la
+plage du parcours en heure locale (mauvais fichier, ou décalage UTC mal
+deviné qui la sort de la fenêtre), « Ne passe à moins de 100 m d'aucune
+étape » sinon, avec une incitation à vérifier l'heure locale des traces
+tant que le décalage n'est pas réglé à la main. Diagnostic approximatif,
+jamais une accusation : une trace peut légitimement passer loin de toute
+cache (trajet autoroutier enregistré) — dates ou instants illisibles, rien
+n'est affiché.
 
 **Vrai chemin** (`trackLegPaths`) : entre deux étapes consécutives
 rattachées au même segment d'une trace, dans l'ordre du temps, le trajet est

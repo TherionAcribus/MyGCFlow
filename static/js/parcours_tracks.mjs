@@ -243,6 +243,32 @@ export function resolveUtcOffset({ parcours = null, photos = [], tracks = [], re
     return { minutes: first ? computerUtcOffset(first) : 0, source: OFFSET_COMPUTER };
 }
 
+// Diagnostic d'une trace qui ne cale aucune étape : `null` — rien à signaler
+// — ou 'outside-range' (entièrement hors des dates du parcours, en heure
+// locale) ou 'no-pass' (dans les dates, mais jamais près d'une étape — cf.
+// TRACK_MATCH_RADIUS_M ; sans certitude : un trajet autoroutier enregistré
+// peut légitimement ne passer près d'aucune cache). La fenêtre du parcours
+// va de minuit local du premier jour à la fin locale du dernier, convertie
+// en UTC par le décalage retenu : minuit local du jour J vaut
+// `Date.parse(J + 'T00:00:00Z')/1000 - offsetMin * 60` — avec un décalage
+// mal deviné, une trace des bons jours peut sortir de la fenêtre, d'où la
+// comparaison en heure locale plutôt qu'en dates brutes. Garde-fou : une
+// date ou un instant illisible ne diagnostique rien — mieux vaut se taire
+// qu'afficher faux.
+export function trackDiagnosis(track, { matchedCount = 0, dateStart = null, dateEnd = null, offsetMin = 0, hasStops = false } = {}) {
+    if (matchedCount > 0 || !hasStops) return null;
+    const start = Date.parse(track?.start || '') / 1000;
+    const end = Date.parse(track?.end || '') / 1000;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(offsetMin)) return null;
+    // Fenêtre en secondes UTC : de minuit local du premier jour (inclus) à
+    // minuit local du lendemain du dernier (exclu).
+    const winStart = wallSeconds(dateStart, 0) - offsetMin * 60;
+    const winEnd = wallSeconds(dateEnd, 0) + 86400 - offsetMin * 60;
+    if (!Number.isFinite(winStart) || !Number.isFinite(winEnd) || winEnd <= winStart) return null;
+    if (end < winStart || start >= winEnd) return 'outside-range';
+    return 'no-pass';
+}
+
 // Rattachement des étapes aux traces : Map clé → { trackId, segment, k, u,
 // lon, lat, date, minutes, distanceM, dwellS }.
 export function matchStopsToTracks(reconstructed, tracks, offsetMin,

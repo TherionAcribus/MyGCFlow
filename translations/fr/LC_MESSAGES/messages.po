@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 18:03+0100\n"
+"POT-Creation-Date: 2026-11-28 18:20+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -2860,7 +2860,7 @@ msgstr "Par km² (densité)"
 
 #: static/js/chart_labels.mjs:313 static/js/parcours_photos_panel.mjs:604
 #: static/js/parcours_photos_panel.mjs:816
-#: static/js/parcours_tracks_panel.mjs:86 templates/menu_flash.html:68
+#: static/js/parcours_tracks_panel.mjs:87 templates/menu_flash.html:68
 #: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
 #: templates/menu_flash_dnf.html:125
 msgid "Automatique"
@@ -6666,13 +6666,13 @@ msgid "Supprimer le parcours"
 msgstr "Supprimer le parcours"
 
 #: static/js/parcours_list.mjs:198 static/js/parcours_list.mjs:291
-#: static/js/parcours_tracks_panel.mjs:60
+#: static/js/parcours_tracks_panel.mjs:61
 msgid "1 trace"
 msgstr "1 trace"
 
 #: static/js/parcours_list.mjs:198 static/js/parcours_list.mjs:291
 #: static/js/parcours_list.mjs:390 static/js/parcours_stops_panel.mjs:250
-#: static/js/parcours_tracks_panel.mjs:60
+#: static/js/parcours_tracks_panel.mjs:61
 #, python-brace-format
 msgid "${n} traces"
 msgstr "${n} traces"
@@ -7588,25 +7588,25 @@ msgstr "DNF : ${code}"
 msgid "en chemin"
 msgstr "en chemin"
 
-#: static/js/parcours_tracks_panel.mjs:62
+#: static/js/parcours_tracks_panel.mjs:63
 msgid "1 étape calée sur une trace"
 msgstr "1 étape calée sur une trace"
 
-#: static/js/parcours_tracks_panel.mjs:63
+#: static/js/parcours_tracks_panel.mjs:64
 #, python-brace-format
 msgid "${n} étapes calées sur une trace"
 msgstr "${n} étapes calées sur une trace"
 
-#: static/js/parcours_tracks_panel.mjs:64
+#: static/js/parcours_tracks_panel.mjs:65
 msgid "Aucune trace pour ce parcours."
 msgstr "Aucune trace pour ce parcours."
 
-#: static/js/parcours_tracks_panel.mjs:87
+#: static/js/parcours_tracks_panel.mjs:88
 #, python-brace-format
 msgid "Automatique : ${offset} (${source})"
 msgstr "Automatique : ${offset} (${source})"
 
-#: static/js/parcours_tracks_panel.mjs:95
+#: static/js/parcours_tracks_panel.mjs:96
 #, python-brace-format
 msgid ""
 "Heures des traces calées sur le fuseau de cet ordinateur (${offset}) — "
@@ -7615,25 +7615,41 @@ msgstr ""
 "Heures des traces calées sur le fuseau de cet ordinateur (${offset}) — "
 "vérifiez-le pour un parcours loin de chez vous."
 
-#: static/js/parcours_tracks_panel.mjs:108
+#: static/js/parcours_tracks_panel.mjs:115
 msgid "Trace"
 msgstr "Trace"
 
-#: static/js/parcours_tracks_panel.mjs:114 static/js/zone_layer.js:1265
+#: static/js/parcours_tracks_panel.mjs:121 static/js/zone_layer.js:1265
 #, python-brace-format
 msgid "${n} points"
 msgstr "${n} points"
 
-#: static/js/parcours_tracks_panel.mjs:115
+#: static/js/parcours_tracks_panel.mjs:122
 msgid "1 étape calée"
 msgstr "1 étape calée"
 
-#: static/js/parcours_tracks_panel.mjs:115
+#: static/js/parcours_tracks_panel.mjs:122
 #, python-brace-format
 msgid "${n} étapes calées"
 msgstr "${n} étapes calées"
 
-#: static/js/parcours_tracks_panel.mjs:118
+#: static/js/parcours_tracks_panel.mjs:146
+msgid "Hors des dates du parcours"
+msgstr "Hors des dates du parcours"
+
+#: static/js/parcours_tracks_panel.mjs:148
+msgid "Ne passe à moins de 100 m d’aucune étape"
+msgstr "Ne passe à moins de 100 m d’aucune étape"
+
+#: static/js/parcours_tracks_panel.mjs:149
+msgid ""
+"Ne passe à moins de 100 m d’aucune étape — vérifiez l’heure locale des "
+"traces ci-dessous"
+msgstr ""
+"Ne passe à moins de 100 m d’aucune étape — vérifiez l’heure locale des "
+"traces ci-dessous"
+
+#: static/js/parcours_tracks_panel.mjs:153
 msgid "Supprimer la trace"
 msgstr "Supprimer la trace"
 

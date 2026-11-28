@@ -7,7 +7,8 @@
 import { showToast, t } from './notifications.js';
 import { formatUtcOffset, offsetSourceLabel, trackRange } from './parcours_labels.mjs';
 import { parcoursStops } from './parcours_model.mjs';
-import { OFFSET_COMPUTER } from './parcours_tracks.mjs';
+import { KIND_BASE } from './parcours_reconstruct.mjs';
+import { OFFSET_COMPUTER, OFFSET_MANUAL, trackDiagnosis } from './parcours_tracks.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -37,7 +38,7 @@ export function createTracksPanel(deps) {
     }
 
     function render() {
-        const { inputs, utcOffset, trackMatches } = s();
+        const { inputs, ordered, utcOffset, trackMatches } = s();
         const card = el('parcoursTracksCard');
         if (!card) return;
         card.hidden = !inputs;
@@ -82,6 +83,10 @@ export function createTracksPanel(deps) {
         }
         const list = el('parcoursTracks');
         if (list) {
+            // « 0 étape calée » n'est un problème que s'il y a des étapes à
+            // caler : les bases ne sont jamais rattachées, elles ne comptent pas.
+            const hasStops = parcoursStops(ordered).some(
+                (stop) => stop.kind !== KIND_BASE && Number.isFinite(stop.lon) && Number.isFinite(stop.lat));
             list.replaceChildren(...tracks.map((track) => {
                 const item = document.createElement('div');
                 item.className = 'd-flex align-items-center gap-2 py-1 parcours-track';
@@ -100,6 +105,31 @@ export function createTracksPanel(deps) {
                     matched === 1 ? t('1 étape calée') : t('${n} étapes calées', { n: matched }),
                 ].filter(Boolean).join(' · ');
                 text.append(name, detail);
+                const diagnosis = trackDiagnosis(track, {
+                    matchedCount: matched,
+                    dateStart: inputs.parcours?.date_start,
+                    dateEnd: inputs.parcours?.date_end,
+                    offsetMin: utcOffset.minutes,
+                    hasStops,
+                });
+                if (diagnosis) {
+                    // Diagnostic approximatif, jamais une accusation : la plage
+                    // locale de la trace est lisible juste au-dessus, et une
+                    // trace peut légitimement passer loin de toute cache.
+                    const warning = document.createElement('div');
+                    warning.className = 'small text-warning parcours-track-warning';
+                    const icon = document.createElement('i');
+                    icon.className = 'ti ti-alert-triangle me-1';
+                    icon.setAttribute('aria-hidden', 'true');
+                    const label = document.createElement('span');
+                    label.textContent = diagnosis === 'outside-range'
+                        ? t('Hors des dates du parcours')
+                        : utcOffset.source === OFFSET_MANUAL
+                            ? t('Ne passe à moins de 100 m d’aucune étape')
+                            : t('Ne passe à moins de 100 m d’aucune étape — vérifiez l’heure locale des traces ci-dessous');
+                    warning.append(icon, label);
+                    text.append(warning);
+                }
                 const remove = deps.button('btn btn-sm btn-ghost-danger parcours-track-delete', 'ti-trash', t('Supprimer la trace'));
                 remove.addEventListener('click', () => deleteTrack(track.id));
                 item.append(text, remove);

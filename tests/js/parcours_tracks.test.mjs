@@ -15,6 +15,7 @@ import {
     passesNear,
     reconstructWithEvidence,
     resolveUtcOffset,
+    trackDiagnosis,
     trackLegPaths,
     trackPositionAt,
 } from '../../static/js/parcours_tracks.mjs';
@@ -97,6 +98,44 @@ test('rattachement : le passage où l’on s’attarde, arrivée au plus près',
     // Trop loin : rien.
     const far = reconstructParcours({ days: [{ date: '2025-07-12', stops: [stop('Z', 10, 3)] }] });
     assert.equal(matchStopsToTracks(far, [TRACK], 120).size, 0);
+});
+
+test('diagnostic d’une trace sans étape calée : hors des dates ou passage au large', () => {
+    // Parcours d'un seul jour, le 12/07/2025, heure locale UTC+2 : la fenêtre
+    // UTC court du 11/07 22:00 au 12/07 22:00.
+    const diag = (track, extra = {}) => trackDiagnosis(track, {
+        matchedCount: 0, dateStart: '2025-07-12', dateEnd: '2025-07-12', offsetMin: 120, hasStops: true, ...extra,
+    });
+    const timed = (start, end) => ({ id: 1, start, end });
+    // Entièrement avant ou après la plage (en heure locale) : hors des dates.
+    assert.equal(diag(timed('2025-07-05T08:00:00Z', '2025-07-05T11:00:00Z')), 'outside-range');
+    assert.equal(diag(timed('2025-07-13T08:00:00Z', '2025-07-13T11:00:00Z')), 'outside-range');
+    // Recouvrement partiel ou total sans correspondance : passage au large.
+    assert.equal(diag(timed('2025-07-12T08:00:00Z', '2025-07-12T11:00:00Z')), 'no-pass');
+    assert.equal(diag(timed('2025-07-11T20:00:00Z', '2025-07-12T09:00:00Z')), 'no-pass');
+    assert.equal(diag(timed('2025-07-10T00:00:00Z', '2025-07-14T00:00:00Z')), 'no-pass');
+    // Conversion du fuseau : finissant le 11/07 à 21:59 UTC (23:59 locale du
+    // 11), la trace est hors plage ; à 22:01 UTC, c'est déjà le 12 à 00:01
+    // locale — recouvrement.
+    assert.equal(diag(timed('2025-07-11T18:00:00Z', '2025-07-11T21:59:00Z')), 'outside-range');
+    assert.equal(diag(timed('2025-07-11T18:00:00Z', '2025-07-11T22:01:00Z')), 'no-pass');
+    // À l'autre bout : le 12/07 à 22:01 UTC, c'est déjà le 13 en local.
+    assert.equal(diag(timed('2025-07-12T21:59:00Z', '2025-07-12T23:00:00Z')), 'no-pass');
+    assert.equal(diag(timed('2025-07-12T22:01:00Z', '2025-07-12T23:00:00Z')), 'outside-range');
+    // Fuseau négatif : minuit local du 12 à UTC-5 = 12/07 05:00 UTC.
+    assert.equal(diag(timed('2025-07-12T03:00:00Z', '2025-07-12T04:59:00Z'), { offsetMin: -300 }), 'outside-range');
+    assert.equal(diag(timed('2025-07-12T03:00:00Z', '2025-07-12T05:01:00Z'), { offsetMin: -300 }), 'no-pass');
+    // Une correspondance, ou rien à caler : pas de diagnostic.
+    assert.equal(diag(timed('2025-07-05T08:00:00Z', '2025-07-05T11:00:00Z'), { matchedCount: 1 }), null);
+    assert.equal(diag(timed('2025-07-05T08:00:00Z', '2025-07-05T11:00:00Z'), { hasStops: false }), null);
+    // Plage de plusieurs jours : le lendemain du premier jour est dedans.
+    assert.equal(diag(timed('2025-07-13T08:00:00Z', '2025-07-13T11:00:00Z'), { dateEnd: '2025-07-13' }), 'no-pass');
+    // Dates ou instants illisibles : se taire plutôt qu'afficher faux.
+    assert.equal(diag({ id: 1 }), null);
+    assert.equal(diag(timed('garbage', '2025-07-12T11:00:00Z')), null);
+    assert.equal(diag(timed('2025-07-05T08:00:00Z', '2025-07-05T11:00:00Z'), { dateStart: 'garbage' }), null);
+    assert.equal(diag(timed('2025-07-05T08:00:00Z', '2025-07-05T11:00:00Z'), { dateEnd: null }), null);
+    assert.equal(diag(timed('2025-07-05T08:00:00Z', '2025-07-05T11:00:00Z'), { offsetMin: NaN }), null);
 });
 
 test('vrai chemin entre deux étapes rattachées, dans l’ordre', () => {
