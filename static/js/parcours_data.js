@@ -333,6 +333,7 @@ export async function refreshParcoursList({ select = selectedId } = {}) {
         stopsPanel.reset();
         adjust.resetHistory();
         playDraw.clearImages();
+        playDraw.clearInfo();
         renderStops();
         applyTimeline();
         status = 'idle';
@@ -390,9 +391,11 @@ export async function openParcours(id) {
     // numéro de séquence la tue, son état et son cache ne le suivent pas
     // (deux parcours peuvent partager les clés « place:n » de trajets).
     routing.reset();
-    // Photos du parcours quitté : images pleine taille et vignettes sont
-    // libérées, sinon elles s'accumulent d'un parcours à l'autre.
+    // Photos et fiches du parcours quitté : images, bitmaps, fondus et
+    // mémoire de placement sont libérés, sinon ils s'accumulent ou traversent
+    // d'un parcours à l'autre.
     playDraw.clearImages();
+    playDraw.clearInfo();
     try {
         inputs = await fetchJson(`/api/parcours/${id}/inputs`);
     } catch (error) {
@@ -401,12 +404,14 @@ export async function openParcours(id) {
         status = 'error';
         inputs = null;
         ordered = null;
+        playDraw.clearInfo();
         renderStops(error.message);
         applyTimeline();
         signalLoaded();
         return;
     }
     if (seq !== loadSeq) return;
+    playDraw.clearInfo();
     rebuild();
     counts = inputs.counts || null;
     logsAvailable = inputs.logsAvailable === true;
@@ -1692,6 +1697,7 @@ export function getParcoursSnapshot() {
             settings: paints.infoSettings(),
             play: { ...playDraw.lastInfo() },
             rest: planMap.infoState(),
+            cache: playDraw.infoCacheStats(),
         },
         stopStyles: Object.fromEntries((source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'stop')

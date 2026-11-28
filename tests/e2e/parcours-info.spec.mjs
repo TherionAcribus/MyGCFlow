@@ -378,6 +378,64 @@ test('réglage par étape : masquée jamais, forcée passe outre le filtre', asy
   expect(errors).toEqual([]);
 });
 
+test('accent de la fiche : la bitmap suit la couleur des étapes sans rechargement', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+  await page.locator('#parcoursInfoNear').selectOption('current');
+  await page.locator('a[href="#data"]').click();
+
+  const row = page.locator('.parcours-stop[data-stop-key="GCPAR04"]');
+  await row.scrollIntoViewIfNeeded();
+  await row.hover();
+  await expect.poll(async () => (await info(page)).rest.near).toContain('GCPAR04');
+  const initial = (await snapshot(page)).stopStyles.GCPAR04.color;
+  await expect.poll(async () => (await info(page)).cache.accents['GCPAR04|1']).toBe(initial);
+
+  // La couleur d'identité change sans rechargement : la bitmap déjà rendue
+  // doit être reconstruite, sinon la fiche garde l'ancien accent.
+  await page.locator('a[href="#style"]').click();
+  await page.locator('a[href="#tabPoints"]').click();
+  await page.locator('#parcoursStyleColorFind').fill('#ffeb3b');
+  await expect.poll(async () => (await snapshot(page)).stopStyles.GCPAR04?.color).toBe('#ffeb3b');
+  await page.locator('a[href="#data"]').click();
+  await row.hover();
+  await expect.poll(async () => (await info(page)).cache.accents['GCPAR04|1']).toBe('#ffeb3b');
+  expect(errors).toEqual([]);
+});
+
+test('changement de parcours : mémoire, fondus et bitmaps des fiches sont réinitialisés', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request, 'Autre parcours');
+  await openReady(page);
+  await openInfoTab(page);
+  await page.locator('#parcoursInfoNear').selectOption('current');
+  await page.locator('a[href="#data"]').click();
+
+  const row = page.locator('.parcours-stop[data-stop-key="GCPAR04"]');
+  await row.scrollIntoViewIfNeeded();
+  await row.hover();
+  await expect.poll(async () => (await info(page)).rest.near).toContain('GCPAR04');
+  await expect.poll(async () => {
+    const cache = (await info(page)).cache;
+    return cache.layouts > 0 && cache.sprites > 0 && cache.sideMemory > 0 && cache.visibility > 0;
+  }).toBe(true);
+
+  // Fin de survol explicite : le parcours ouvert ensuite n'a aucune fiche à
+  // afficher ; seule la mémoire du contexte précédent pourrait survivre.
+  await page.mouse.move(30, 30);
+  await expect.poll(async () => (await info(page)).rest.hover).toBe(null);
+  const state = await snapshot(page);
+  const otherId = state.ids.find((id) => id !== state.selectedId);
+  expect(otherId).toBeTruthy();
+  await page.locator(`.parcours-list-item[data-parcours-id="${otherId}"] .parcours-open`).click();
+  await expect.poll(async () => (await snapshot(page)).selectedId).toBe(otherId);
+  await expect.poll(async () => (await info(page)).cache).toMatchObject({
+    layouts: 0, sprites: 0, sideMemory: 0, lastDrawn: 0, visibility: 0,
+  });
+  expect(errors).toEqual([]);
+});
+
 test('réglage par étape : masquée puis normale est appliqué sans rechargement', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

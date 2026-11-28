@@ -757,6 +757,7 @@ export function createParcoursPlayDraw(deps) {
     const INFO_FADE_S = 0.3;
     const INFO_FIXED_SCALE = 1.3;
     const INFO_MAX_NEAR = 80;
+    const INFO_SPRITE_CACHE_MAX = INFO_MAX_NEAR * 2;
     let infoDrawn = emptyInfoDrawn();
     let infoLayoutMemo = { info: null, ratio: 0, family: '', glyph: null, layouts: new Map(), sprites: new Map() };
     // Marge autour de la fiche dans sa bitmap : l'ombre portée des designs
@@ -872,17 +873,20 @@ export function createParcoursPlayDraw(deps) {
         const sprites = ensureInfoMemo(info, ratio).sprites;
         const key = `${stop.key}|${scale}`;
         let sprite = sprites.get(key);
-        if (!sprite || sprite.layout !== layout) {
+        const options = infoDrawOptions(info, stop, ratio);
+        if (!sprite || sprite.layout !== layout || sprite.accent !== options.accent) {
             const margin = Math.ceil(INFO_SPRITE_MARGIN * ratio);
             const canvas = document.createElement('canvas');
             canvas.width = Math.ceil(layout.w) + 2 * margin;
             canvas.height = Math.ceil(layout.h) + 2 * margin;
             const sctx = canvas.getContext('2d');
             if (!sctx) return null;
-            drawInfo(sctx, layout, margin, margin, { ...infoDrawOptions(info, stop, ratio), alpha: 1 });
-            sprite = { canvas, margin, layout };
-            sprites.set(key, sprite);
+            drawInfo(sctx, layout, margin, margin, { ...options, alpha: 1 });
+            sprite = { canvas, margin, layout, accent: options.accent };
         }
+        sprites.delete(key);
+        sprites.set(key, sprite);
+        while (sprites.size > INFO_SPRITE_CACHE_MAX) sprites.delete(sprites.keys().next().value);
         return sprite;
     }
 
@@ -1808,6 +1812,27 @@ export function createParcoursPlayDraw(deps) {
         };
     }
 
+    function infoCacheStats() {
+        const accents = {};
+        for (const [key, sprite] of infoLayoutMemo.sprites) accents[key] = sprite.accent ?? null;
+        return {
+            layouts: infoLayoutMemo.layouts.size,
+            sprites: infoLayoutMemo.sprites.size,
+            sideMemory: infoSideMemory.size,
+            lastDrawn: infoLastDrawn.size,
+            visibility: infoVisibility.size(),
+            accents,
+        };
+    }
+
+    function clearInfo() {
+        infoVisibility.reset();
+        infoLastDrawn = new Map();
+        infoSideMemory.clear();
+        infoDrawn = emptyInfoDrawn();
+        invalidateInfoMemo();
+    }
+
     return {
         ensureLayers,
         hideLayers,
@@ -1823,6 +1848,8 @@ export function createParcoursPlayDraw(deps) {
         clearImages,
         evictImage,
         imageStats,
+        infoCacheStats,
+        clearInfo,
         lastPhotoView: () => lastPhotoView,
         lastPhotoCards: () => lastPhotoCards,
         lastFlashes: () => lastFlashes,

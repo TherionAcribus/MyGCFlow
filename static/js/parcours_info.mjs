@@ -356,6 +356,7 @@ export function createInfoVisibility() {
         // Vrai tant qu'une fiche n'a pas fini son fondu : le rendu doit
         // continuer sans attendre une interaction (repos).
         moving: () => moving,
+        size: () => alphas.size,
         reset() {
             alphas.clear();
             lastTime = null;

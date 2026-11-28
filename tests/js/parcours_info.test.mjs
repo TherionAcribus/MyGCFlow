@@ -328,6 +328,10 @@ test('visibilité en fondu : apparition, disparition, saut en arrière', () => {
     const out = vis.step(5, ['GC1'], 1);
     assert.equal(out.get('GC1'), 1);
     assert.equal(out.size, 1);
+    assert.equal(vis.size(), 1);
+    vis.reset();
+    assert.equal(vis.size(), 0);
+    assert.equal(vis.moving(), false);
     // Lecture réduite (fadeS 0) : immédiat.
     const flat = createInfoVisibility();
     assert.equal(flat.step(0, ['GC1'], 0).get('GC1'), 1);

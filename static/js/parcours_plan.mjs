@@ -564,7 +564,12 @@ export function createParcoursPlan(deps) {
         let first = null;
         if (infoHover?.key) {
             const stop = deps.stopByKey(infoHover.key);
-            const feature = infoHover.feature && source.hasFeature(infoHover.feature) ? infoHover.feature : null;
+            let feature = infoHover.feature && source.hasFeature(infoHover.feature) ? infoHover.feature : null;
+            if (!feature && stop) {
+                feature = stopFeatureFor(stop);
+                if (feature) infoHover = { key: infoHover.key, feature };
+            }
+            if (!stop) infoHover = null;
             if (stop && feature && !feature.get('stacked')) {
                 first = { stop, coords: feature.getGeometry().getCoordinates(), alpha: 1, force: true };
             }
