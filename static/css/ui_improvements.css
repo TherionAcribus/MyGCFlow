@@ -655,6 +655,19 @@ main.fullscreen-mode ~ .tooltip {
     color: var(--color-text-muted);
 }
 
+/* Les puces de parcours suggérés (page Parcours) élargissent la carte
+   d'appel : leur libellé (lieu et dates) tient sur une ligne au lieu de
+   se replier dans les 340 px par défaut. */
+.empty-state-card:has(.empty-state-suggestions:not([hidden])) {
+    max-width: 430px;
+}
+
+.empty-state-suggestions .form-label {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
 /* Sections inertes tant qu'aucune base n'est chargée (filtres, configuration
    animation/enregistrement). L'attribut `inert` posé par le JS bloque déjà
    toute interaction ; l'opacité signale visuellement l'indisponibilité. */

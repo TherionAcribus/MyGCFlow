@@ -84,6 +84,45 @@ test('page sans parcours : mode actif, état vide, aucune erreur', async ({ page
   expect(errors).toEqual([]);
 });
 
+test('état vide : les suggestions s’y montrent, un clic mène au formulaire rempli', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await importFixture(page, request);
+  // Les suggestions arrivent avec la liste : injection dans GET /api/parcours
+  // (la fixture, deux journées chez soi, n'en produit pas — même technique
+  // que « parcours suggérés » de parcours-finitions).
+  await page.route('**/api/parcours', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const body = await (await route.fetch()).json();
+    body.suggestions = [{
+      kind: 'trip', start: '2025-07-12', end: '2025-07-13', days: 2, findDays: 2, finds: 5, place: 'Haute-Savoie',
+    }];
+    body.suggestionsTotal = 1;
+    await route.fulfill({ json: body });
+  });
+  await openParcoursPage(page);
+  await expect(page.locator('#emptyState')).toBeVisible();
+  const chip = page.locator('#parcoursEmptySuggestionList .parcours-suggestion');
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toContainText('Haute-Savoie');
+  await expect(chip).toContainText('5 trouvailles');
+
+  // Clic : onglet Données actif, formulaire rempli — comme la puce du
+  // formulaire, depuis la carte.
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await chip.click();
+  await expect(page.locator('#mainTabs a[href="#data"]')).toHaveClass(/active/);
+  await expect(page.locator('#parcoursName')).toHaveValue(/^Haute-Savoie/);
+  await expect(page.locator('#parcoursStart')).toHaveValue('2025-07-12');
+  await expect(page.locator('#parcoursEnd')).toHaveValue('2025-07-13');
+  await expect(page.locator('#parcoursRangeHint')).toContainText('2 jours');
+
+  // Création du parcours : l'état vide disparaît, les puces avec.
+  await page.locator('#btnParcoursCreate').click();
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await expect(page.locator('#emptyState')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('lecture : étapes qui apparaissent, géocacheur, heure et distance, puis repos', async ({ page, request }) => {
   await importFixture(page, request);
   expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 20 } } })).ok())
@@ -483,9 +522,11 @@ test('suggestions : six visibles, « et N autres » déplie le reste', async ({ 
     });
   });
   await openParcoursPage(page);
-  const chips = page.locator('.parcours-suggestion');
+  // Les puces sont rendues en deux exemplaires (formulaire et état vide de
+  // la carte) : le comptage vise la liste du formulaire.
+  const chips = page.locator('#parcoursSuggestionList .parcours-suggestion');
   await expect(chips).toHaveCount(6);
-  const more = page.locator('#btnParcoursSuggestionsMore');
+  const more = page.locator('#parcoursSuggestionList .parcours-suggestion-more');
   await expect(more).toContainText('et 2 autres');
   await more.click();
   await expect(chips).toHaveCount(8);

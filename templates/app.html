@@ -149,6 +149,13 @@
                             <button type="button" id="btnParcoursEmptyCreate" class="btn btn-primary">
                                 <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Créer un parcours") }}
                             </button>
+                            <!-- Puces des parcours suggérés (parcours_list.mjs) :
+                                 le contenu engageant de l'état vide — un clic
+                                 mène au formulaire rempli. -->
+                            <div id="parcoursEmptySuggestions" class="empty-state-suggestions" hidden>
+                                <div class="form-label mb-1">{{ _("Suggestions") }}</div>
+                                <div id="parcoursEmptySuggestionList" class="d-flex flex-wrap gap-1 justify-content-center"></div>
+                            </div>
                             <p class="empty-state-hint">{{ _("Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous avez trouvé des caches.") }}</p>
                         </div>
                         {% else %}

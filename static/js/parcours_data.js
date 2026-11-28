@@ -898,6 +898,7 @@ const listUI = createParcoursList({
     openParcours: (id) => openParcours(id),
     refreshParcoursList: (options) => refreshParcoursList(options),
     clearSelection: () => { selectedId = null; writeLastId(null); applyPlaybackContext(); },
+    showBsTab: (a) => pkg.showBsTab?.(a),
 });
 
 function renderListError() { listUI.renderListError(); }

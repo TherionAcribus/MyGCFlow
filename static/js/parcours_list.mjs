@@ -14,7 +14,7 @@ import { rangeDayCount } from './parcours_model.mjs';
 const el = (id) => document.getElementById(id);
 
 // deps : { getState, fetchJson, openParcours, refreshParcoursList,
-//   clearSelection }
+//   clearSelection, showBsTab }
 export function createParcoursList(deps) {
     const S = () => deps.getState();
 
@@ -525,35 +525,39 @@ export function createParcoursList(deps) {
         }
     }
 
-    function renderSuggestions() {
-        const box = el('parcoursSuggestions');
-        const list = el('parcoursSuggestionList');
-        if (!box || !list) return;
-        box.hidden = suggestions.length === 0;
-        const children = suggestions.map((item) => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'btn btn-sm btn-outline-secondary parcours-suggestion';
-            chip.dataset.start = item.start;
-            chip.dataset.end = item.end;
-            const icon = document.createElement('i');
-            icon.className = `ti ${item.kind === 'trip' ? 'ti-plane' : 'ti-walk'} me-1`;
-            icon.setAttribute('aria-hidden', 'true');
-            const label = document.createElement('span');
-            label.textContent = suggestionName(item);
-            const detail = document.createElement('span');
-            detail.className = 'text-muted ms-1';
-            const finds = t('${n} trouvailles', { n: item.finds });
-            detail.textContent = `· ${finds}`;
-            chip.append(icon, label, detail);
-            chip.addEventListener('click', () => applySuggestion(item));
-            return chip;
-        });
+    // Une puce de suggestion : même rendu dans le formulaire (onglet Données)
+    // et dans la carte d'état vide de la carte — le clic est le même des deux
+    // côtés (applySuggestion y compris le basculement d'onglet).
+    function suggestionChip(item) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'btn btn-sm btn-outline-secondary parcours-suggestion';
+        chip.dataset.start = item.start;
+        chip.dataset.end = item.end;
+        const icon = document.createElement('i');
+        icon.className = `ti ${item.kind === 'trip' ? 'ti-plane' : 'ti-walk'} me-1`;
+        icon.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.textContent = suggestionName(item);
+        const detail = document.createElement('span');
+        detail.className = 'text-muted ms-1';
+        const finds = t('${n} trouvailles', { n: item.finds });
+        detail.textContent = `· ${finds}`;
+        chip.append(icon, label, detail);
+        chip.addEventListener('click', () => applySuggestion(item));
+        return chip;
+    }
+
+    // Les puces sont reconstruites pour chaque conteneur : un nœud DOM ne
+    // peut vivre qu'à un endroit.
+    function fillSuggestionList(list) {
+        const children = suggestions.map((item) => suggestionChip(item));
         const remaining = suggestionsTotal - suggestions.length;
         if (!suggestionsExpanded && remaining > 0) {
             const more = document.createElement('button');
             more.type = 'button';
-            more.id = 'btnParcoursSuggestionsMore';
+            // Pas d'id : le bouton est rendu en deux exemplaires (formulaire
+            // et état vide de la carte), la classe sert de sélecteur.
             more.className = 'btn btn-sm btn-link parcours-suggestion-more';
             more.textContent = t('… et ${n} autres', { n: remaining });
             more.addEventListener('click', () => expandSuggestions());
@@ -562,9 +566,30 @@ export function createParcoursList(deps) {
         list.replaceChildren(...children);
     }
 
+    function renderSuggestions() {
+        const box = el('parcoursSuggestions');
+        const list = el('parcoursSuggestionList');
+        if (!box || !list) return;
+        box.hidden = suggestions.length === 0;
+        fillSuggestionList(list);
+        // Mêmes puces dans la carte d'état vide de la carte : c'est elles le
+        // contenu engageant — des vacances réelles, un clic et c'est presque
+        // fini. Leur visibilité suit l'état vide sans autre logique : elles
+        // vivent dans #emptyState, masqué dès qu'un parcours a des étapes.
+        const emptyBox = el('parcoursEmptySuggestions');
+        const emptyList = el('parcoursEmptySuggestionList');
+        if (emptyBox && emptyList) {
+            emptyBox.hidden = suggestions.length === 0;
+            fillSuggestionList(emptyList);
+        }
+    }
+
     function applySuggestion(item) {
         // Une suggestion remplit le formulaire de création, pas une
-        // modification ; il reste ouvert.
+        // modification ; il reste ouvert. Le formulaire vit dans l'onglet
+        // Données : les puces de l'état vide de la carte y mènent aussi —
+        // un basculement déjà sur l'onglet est sans effet.
+        deps.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
         cancelEditParcours();
         formOpen = true;
         syncParcoursForm();
