@@ -122,22 +122,30 @@ export function createParcoursUploads(deps) {
 }
 
 const isGpxFile = (file) => /\.gpx$/i.test(file?.name || '');
+const isParcoursExportFile = (file) => /\.(json|zip)$/i.test(file?.name || '');
 
 // Fichiers déposés n'importe où sur la page : les photos rejoignent le
 // parcours ouvert (onglet Photos, pour les voir arriver), les .gpx ses traces
-// (onglet Données), une musique Animation > Musique. Sans ce gestionnaire, le
-// navigateur ouvrirait le fichier à la place de l'application.
+// (onglet Données), une musique Animation > Musique. Un export de parcours
+// (.json ou .zip « Exporter tout ») est importé — il crée un parcours, donc
+// ne dépend pas d'un parcours ouvert. Sans ce gestionnaire, le navigateur
+// ouvrirait le fichier à la place de l'application.
 function routeDroppedFiles(files, deps) {
     const music = files.find(isAudioFile);
     if (music) deps.dropMusicFile?.(music);
     const photos = files.filter(isImageFile);
     const tracks = files.filter(isGpxFile);
-    const ignored = files.filter((f) => f !== music && !isImageFile(f) && !isGpxFile(f));
+    const exportFiles = files.filter(isParcoursExportFile);
+    const ignored = files.filter((f) => f !== music && !isImageFile(f) && !isGpxFile(f) && !isParcoursExportFile(f));
     if (ignored.length) {
         const shown = ignored.slice(0, 3).map((f) => f.name).join(', ');
         const more = ignored.length > 3 ? t(' et ${n} autres', { n: ignored.length - 3 }) : '';
         showToast(shown + more, 'warning', t('Fichiers non pris en charge'));
     }
+    // Avant la garde « parcours ouvert » : l'import crée son parcours, comme
+    // le sélecteur de fichiers de la liste. Un json qui n'est pas un export
+    // reçoit le refus du serveur — même sort que par le sélecteur.
+    for (const file of exportFiles) deps.importFile?.(file);
     if (!photos.length && !tracks.length) return;
     if (!deps.getSelectedId()) {
         showToast(t('Ouvrez un parcours avant d’y déposer des photos ou des traces.'), 'info', t('Parcours'));
@@ -152,7 +160,7 @@ function routeDroppedFiles(files, deps) {
     if (tracks.length) deps.uploadTracks(tracks);
 }
 
-// deps : { getSelectedId, uploadPhotos, uploadTracks, showBsTab, dropMusicFile }
+// deps : { getSelectedId, uploadPhotos, uploadTracks, showBsTab, dropMusicFile, importFile }
 export function bindParcoursFileDrop(deps) {
     const overlay = document.createElement('div');
     overlay.id = 'parcoursDropOverlay';
@@ -164,7 +172,7 @@ export function bindParcoursFileDrop(deps) {
     icon.className = 'ti ti-file-upload';
     const text = document.createElement('div');
     text.className = 'gpx-drop-overlay__text';
-    text.textContent = t('Déposez vos photos ou traces (.gpx) pour les ajouter au parcours, ou une musique');
+    text.textContent = t('Déposez vos photos ou traces (.gpx) pour les ajouter au parcours, une musique ou un export de parcours');
     inner.append(icon, text);
     overlay.append(inner);
     document.body.append(overlay);

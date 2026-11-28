@@ -1141,12 +1141,15 @@ dans l'onglet Photos (`showPhoto` du panneau : bulle fermée, sélection
 vidée, filtre « Toutes » si le courant la cachait, vignette et détail
 amenés en vue).
 
-**Glisser-déposer** (`bindFileDrop`, parcours_data.js) : des fichiers déposés
+**Glisser-déposer** (`bindParcoursFileDrop`, parcours_upload.mjs) : des fichiers déposés
 n'importe où sur la page vont au parcours ouvert — les images aux photos
 (l'onglet Photos s'ouvre), les `.gpx` aux traces, une musique à Animation >
 Musique ; les autres sont signalés, et rien n'est envoyé sans parcours
-ouvert. Sans ce gestionnaire, le navigateur ouvrait le fichier à la place
-de l'application.
+ouvert. Exception : un export de parcours (`.json` ou archive `.zip`
+« Exporter tout ») est **importé** — il crée un parcours et passe donc même
+sans parcours ouvert ; un json qui n'est pas un export reçoit le refus du
+serveur, comme par le sélecteur de fichiers. Sans ce gestionnaire, le
+navigateur ouvrirait le fichier à la place de l'application.
 
 ### Réglages par photo (lot 8, migration v15)
 
@@ -1412,12 +1415,28 @@ sont pas proposées.
 `parcours.utc_offset_minutes`) :
 - seuls les points de trace (`trk/trkseg/trkpt`) **horodatés** sont gardés,
   segment par segment (GPX 1.0 et 1.1) ;
+- le nom retenu est celui du `<name>` enfant direct de `<trk>` (le premier
+  si plusieurs traces), à défaut celui de `<metadata>` — une pile de
+  balises donne le parent exact : le `<name>` d'un waypoint, d'un point de
+  trace ou d'une extension ne compte pas (un export Garmin pose ses
+  waypoints avant la trace, et le nom du premier ne devenait pas celui de
+  la trace) ;
+- un fichier sans point horodaté mais avec des `<wpt>` est refusé
+  `waypoints` (« c'est un fichier de géocaches, il s'importe depuis
+  l'onglet Données de « Mes Géocaches » ») plutôt que `no_time` ;
 - chaque segment est simplifié par un Douglas-Peucker en **distance
   synchronisée** (10 m) : un point est comparé à la position qu'aurait le
   marcheur à son heure sur le tronçon gardé. Un Douglas-Peucker purement
   spatial effaçait une pause sur place (points alignés), et l'heure
   interpolée était fausse de toute sa durée ;
 - au-delà de 50 000 points après simplification, éclaircissement uniforme.
+
+**Dédoublonnage** (`save_track`) : la trace simplifiée est sérialisée en
+JSON canonique (exactement ce qui est stocké), dont l'empreinte sha256 est
+comparée à celles des traces du parcours — une trace identique (même sous
+un autre nom de fichier : le nom n'entre pas en compte) rend l'existante
+sans rien créer, comme les photos. Contrôle et insertion sous le même
+verrou que le plafond de 50 : un double est reconnu même parcours plein.
 
 **Heure locale** (`resolveUtcOffset`), les traces étant en UTC :
 

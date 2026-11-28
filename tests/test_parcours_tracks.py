@@ -61,6 +61,54 @@ class ParseTests(unittest.TestCase):
                 parcours_tracks.parse_gpx(data)
             self.assertEqual(ctx.exception.reason, reason)
 
+    def test_waypoints_only_file_is_refused_as_waypoints(self):
+        # Un « My Finds » n'a que des waypoints : refus explicite, là où un
+        # GPX vide de tout reste un « aucun point horodaté ».
+        finds = (b'<?xml version="1.0"?><gpx version="1.0" creator="test">'
+                 b'<wpt lat="45.9" lon="6.1"><name>GC12345</name></wpt></gpx>')
+        with self.assertRaises(parcours_tracks.InvalidTrack) as ctx:
+            parcours_tracks.parse_gpx(finds)
+        self.assertEqual(ctx.exception.reason, 'waypoints')
+        with self.assertRaises(parcours_tracks.InvalidTrack) as ctx:
+            parcours_tracks.parse_gpx(b'<?xml version="1.0"?><gpx version="1.1" creator="test"></gpx>')
+        self.assertEqual(ctx.exception.reason, 'no_time')
+
+    def test_track_name_is_not_taken_from_a_waypoint(self):
+        # Export Garmin typique : les waypoints précèdent la trace — le nom
+        # du premier ne doit pas devenir celui de la trace.
+        data = (b'<?xml version="1.0"?><gpx version="1.1" creator="test">'
+                b'<wpt lat="45.9" lon="6.1"><time>2025-07-12T07:00:00Z</time><name>GC12345</name></wpt>'
+                b'<trk><name>Balade</name><trkseg>'
+                b'<trkpt lat="45.9" lon="6.1"><time>2025-07-12T08:00:00Z</time></trkpt>'
+                b'</trkseg></trk></gpx>')
+        name, _, total = parcours_tracks.parse_gpx(data)
+        self.assertEqual(name, 'Balade')
+        self.assertEqual(total, 1)
+
+    def test_metadata_name_is_the_fallback(self):
+        data = (b'<?xml version="1.0"?><gpx version="1.1" creator="test">'
+                b'<metadata><name>Export du 12 juillet</name></metadata>'
+                b'<trk><trkseg><trkpt lat="45.9" lon="6.1"><time>2025-07-12T08:00:00Z</time></trkpt></trkseg></trk>'
+                b'</gpx>')
+        name, _, _ = parcours_tracks.parse_gpx(data)
+        self.assertEqual(name, 'Export du 12 juillet')
+        # Le nom de la trace prime sur celui des métadonnées.
+        named = data.replace(b'<trk>', b'<trk><name>Balade</name>', 1)
+        name, _, _ = parcours_tracks.parse_gpx(named)
+        self.assertEqual(name, 'Balade')
+
+    def test_a_name_outside_trk_and_metadata_is_not_retained(self):
+        # <name> de waypoint, de point de trace ou d'extension : jamais repris.
+        data = (b'<?xml version="1.0"?><gpx version="1.1" creator="test">'
+                b'<wpt lat="45.9" lon="6.1"><name>GC12345</name></wpt>'
+                b'<trk><extensions><name>Dans une extension</name></extensions>'
+                b'<trkseg><trkpt lat="45.9" lon="6.1"><time>2025-07-12T08:00:00Z</time>'
+                b'<name>Point</name></trkpt></trkseg></trk>'
+                b'</gpx>')
+        name, segments, total = parcours_tracks.parse_gpx(data)
+        self.assertEqual(name, '')
+        self.assertEqual(total, 1)
+
     def test_simplification_keeps_ends_and_corners(self):
         line = [[6.1 + i * 1e-5, 45.9, i] for i in range(1000)]
         self.assertEqual(parcours_tracks.simplify(line), [line[0], line[-1]])
@@ -137,6 +185,23 @@ class ApiTests(unittest.TestCase):
         url = f'/api/parcours/{self.pid}/tracks/{track["id"]}'
         self.assertEqual(self.call('DELETE', url).status_code, 200)
         self.assertEqual(self.call('DELETE', url).status_code, 404)
+
+    def test_same_file_twice_is_a_single_track(self):
+        # Dédoublonné sur le contenu simplifié, pas sur le nom du fichier :
+        # même trace sous un autre nom de fichier → la trace déjà là, sans
+        # consommer le plafond une seconde fois.
+        first = self.upload(gpx([straight_walk(10)]))
+        second = self.upload(gpx([straight_walk(10)]), name='copie.gpx')
+        self.assertEqual(first.status_code, 201, first.get_json())
+        self.assertEqual(second.status_code, 201, second.get_json())
+        self.assertEqual(first.get_json()['track']['id'], second.get_json()['track']['id'])
+        self.assertEqual(ParcoursTrack.query.count(), 1)
+        # Fichier légèrement différent (une seconde de marche en plus) :
+        # une seconde trace, comme avant.
+        third = self.upload(gpx([straight_walk(11)]))
+        self.assertEqual(third.status_code, 201, third.get_json())
+        self.assertNotEqual(third.get_json()['track']['id'], first.get_json()['track']['id'])
+        self.assertEqual(ParcoursTrack.query.count(), 2)
 
     def test_utc_offset_of_the_parcours(self):
         url = f'/api/parcours/{self.pid}'

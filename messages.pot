@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 17:46+0100\n"
+"POT-Creation-Date: 2026-11-28 18:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1606,30 +1606,36 @@ msgid "Cette trace n'a aucun point horodaté : impossible d'en tirer des heures.
 msgstr ""
 
 #: blueprints/parcours.py:432
+msgid ""
+"Ce fichier contient des géocaches (waypoints), pas une trace : il "
+"s'importe depuis l'onglet Données de « Mes Géocaches »."
+msgstr ""
+
+#: blueprints/parcours.py:435
 msgid "Ce fichier n'est pas une trace GPX lisible."
 msgstr ""
 
-#: blueprints/parcours.py:441
+#: blueprints/parcours.py:444
 msgid "Aucune trace fournie"
 msgstr ""
 
-#: blueprints/parcours.py:465
+#: blueprints/parcours.py:468
 msgid "Service d'itinéraires injoignable : trajets en ligne droite."
 msgstr ""
 
-#: blueprints/parcours.py:466
+#: blueprints/parcours.py:469
 msgid "Le service d'itinéraires limite les requêtes : réessayez plus tard."
 msgstr ""
 
-#: blueprints/parcours.py:467
+#: blueprints/parcours.py:470
 msgid "Clé openrouteservice absente ou refusée."
 msgstr ""
 
-#: blueprints/parcours.py:481
+#: blueprints/parcours.py:484
 msgid "Les itinéraires ne sont pas activés."
 msgstr ""
 
-#: blueprints/parcours.py:487
+#: blueprints/parcours.py:490
 msgid "Requête d'itinéraire invalide"
 msgstr ""
 
@@ -6046,12 +6052,12 @@ msgstr ""
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr ""
 
-#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:373
-#: static/js/parcours_data.js:878 static/js/parcours_data.js:1182
+#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:376
+#: static/js/parcours_data.js:881 static/js/parcours_data.js:1185
 #: static/js/parcours_photos_panel.mjs:1187
 #: static/js/parcours_photos_panel.mjs:1234
-#: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:120
-#: static/js/parcours_upload.mjs:134 static/js/parcours_upload.mjs:164
+#: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:107
+#: static/js/parcours_upload.mjs:117 static/js/parcours_upload.mjs:151
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 msgid "Parcours"
@@ -6103,61 +6109,61 @@ msgstr ""
 msgid "Compléter depuis geocaching.com"
 msgstr ""
 
-#: static/js/parcours_data.js:373
+#: static/js/parcours_data.js:376
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr ""
 
-#: static/js/parcours_data.js:696 static/js/parcours_stops_panel.mjs:748
+#: static/js/parcours_data.js:699 static/js/parcours_stops_panel.mjs:748
 msgid "Lire depuis ici"
 msgstr ""
 
-#: static/js/parcours_data.js:720 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:723 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:527
 msgid "Une journée"
 msgstr ""
 
-#: static/js/parcours_data.js:720 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:723 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:527 static/js/parcours_stops_panel.mjs:240
 #: static/js/stats_panels.js:1534 static/js/ui.js:8729
 #, python-brace-format
 msgid "${n} jours"
 msgstr ""
 
-#: static/js/parcours_data.js:786
+#: static/js/parcours_data.js:789
 msgid "Reprendre le suivi"
 msgstr ""
 
-#: static/js/parcours_data.js:833
+#: static/js/parcours_data.js:836
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr ""
 
-#: static/js/parcours_data.js:834
+#: static/js/parcours_data.js:837
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr ""
 
-#: static/js/parcours_data.js:878
+#: static/js/parcours_data.js:881
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:1114
+#: static/js/parcours_data.js:1117
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
 msgstr ""
 
-#: static/js/parcours_data.js:1115
+#: static/js/parcours_data.js:1118
 msgid "Annuler les ajustements"
 msgstr ""
 
-#: static/js/parcours_data.js:1118
+#: static/js/parcours_data.js:1121
 msgid "Tout annuler"
 msgstr ""
 
-#: static/js/parcours_data.js:1182
+#: static/js/parcours_data.js:1185
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:1285
+#: static/js/parcours_data.js:1288
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr ""
@@ -6437,7 +6443,7 @@ msgstr ""
 msgid "${name} (heure)"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:314 static/js/parcours_upload.mjs:159
+#: static/js/parcours_labels.mjs:314 static/js/parcours_upload.mjs:142
 #, python-brace-format
 msgid " et ${n} autres"
 msgstr ""
@@ -7447,51 +7453,51 @@ msgstr ""
 msgid "Supprimer la trace"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:36
+#: static/js/parcours_upload.mjs:27
 #, python-brace-format
 msgid "Envoi des photos : ${done} / ${total}"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:37
+#: static/js/parcours_upload.mjs:28
 msgid "Photos refusées"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:38
+#: static/js/parcours_upload.mjs:29
 #, python-brace-format
 msgid "Envoi interrompu : ${sent} photos sur ${total} envoyées"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:46
+#: static/js/parcours_upload.mjs:37
 #, python-brace-format
 msgid "Envoi des traces : ${done} / ${total}"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:47
+#: static/js/parcours_upload.mjs:38
 msgid "Traces refusées"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:48
+#: static/js/parcours_upload.mjs:39
 #, python-brace-format
 msgid "Envoi interrompu : ${sent} traces sur ${total} envoyées"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:133
+#: static/js/parcours_upload.mjs:116
 #, python-brace-format
 msgid "Envoi terminé, mais l’affichage n’a pas pu être rechargé : ${message}"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:160
+#: static/js/parcours_upload.mjs:143
 msgid "Fichiers non pris en charge"
 msgstr ""
 
-#: static/js/parcours_upload.mjs:164
+#: static/js/parcours_upload.mjs:151
 msgid "Ouvrez un parcours avant d’y déposer des photos ou des traces."
 msgstr ""
 
-#: static/js/parcours_upload.mjs:189
+#: static/js/parcours_upload.mjs:175
 msgid ""
-"Déposez vos photos ou traces (.gpx) pour les ajouter au parcours, ou une "
-"musique"
+"Déposez vos photos ou traces (.gpx) pour les ajouter au parcours, une "
+"musique ou un export de parcours"
 msgstr ""
 
 #: static/js/poses_data.js:155

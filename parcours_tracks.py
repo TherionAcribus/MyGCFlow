@@ -18,6 +18,7 @@ Rattachement des étapes, heure locale et géométrie : côté client
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import xml.etree.ElementTree as ET
@@ -38,7 +39,8 @@ _EARTH_M = 6_371_008.8
 
 
 class InvalidTrack(ValueError):
-    """Fichier refusé. `reason` : 'too_large', 'not_gpx', 'no_time'."""
+    """Fichier refusé. `reason` : 'too_large', 'not_gpx', 'no_time',
+    'waypoints'."""
 
     def __init__(self, reason):
         super().__init__(reason)
@@ -67,14 +69,23 @@ def _parse_time(text) -> float | None:
 
 def parse_gpx(data: bytes) -> tuple[str, list[list[list[float]]], int]:
     """(nom, segments [[[lon, lat, t], ...]], nombre de points horodatés lus).
-    Lève InvalidTrack."""
+    Lève InvalidTrack. Le nom est celui du <name> enfant direct de <trk>
+    (le premier si plusieurs traces), à défaut celui de <metadata> : un
+    export Garmin pose ses waypoints avant la trace, et le nom du premier
+    waypoint ne doit pas devenir celui de la trace."""
     if len(data) > MAX_TRACK_BYTES:
         raise InvalidTrack('too_large')
-    name = ''
+    track_name = ''
+    metadata_name = ''
     segments = []
     current = None
     total = 0
     saw_gpx = False
+    saw_wpt = False
+    # Pile des balises ouvertes (noms locaux) : au `end` d'un <name>, le
+    # parent exact est l'avant-dernier empilé — un <name> niché dans un
+    # <wpt>, un <trkpt>, un <rtept> ou des extensions ne compte pas.
+    stack = []
     try:
         for event, element in ET.iterparse(_BytesReader(data), events=('start', 'end')):
             tag = _local(element.tag)
@@ -83,9 +94,16 @@ def parse_gpx(data: bytes) -> tuple[str, list[list[list[float]]], int]:
                     saw_gpx = True
                 elif tag == 'trkseg':
                     current = []
+                elif tag == 'wpt':
+                    saw_wpt = True
+                stack.append(tag)
                 continue
-            if tag == 'name' and not name and element.text:
-                name = element.text.strip()
+            if tag == 'name' and element.text:
+                parent = stack[-2] if len(stack) >= 2 else ''
+                if parent == 'trk' and not track_name:
+                    track_name = element.text.strip()
+                elif parent == 'metadata' and not metadata_name:
+                    metadata_name = element.text.strip()
             elif tag == 'trkpt' and current is not None:
                 t = None
                 for child in element:
@@ -105,13 +123,17 @@ def parse_gpx(data: bytes) -> tuple[str, list[list[list[float]]], int]:
                     current.sort(key=lambda p: p[2])
                     segments.append(current)
                 current = None
+            if stack:
+                stack.pop()
     except ET.ParseError:
         raise InvalidTrack('not_gpx')
     if not saw_gpx:
         raise InvalidTrack('not_gpx')
     if total == 0:
-        raise InvalidTrack('no_time')
-    return name, segments, total
+        # Un fichier de géocaches (« My Finds »…) n'a que des waypoints :
+        # le refus le dit, plutôt qu'un « aucun point horodaté » trompeur.
+        raise InvalidTrack('waypoints' if saw_wpt else 'no_time')
+    return track_name or metadata_name, segments, total
 
 
 class _BytesReader:
@@ -198,8 +220,6 @@ def list_tracks(session, parcours_id: int) -> list[dict]:
 
 def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> dict:
     parcours = parcours_store.get(session, parcours_id)
-    if session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).count() >= MAX_TRACKS:
-        raise ParcoursError('tracks-full')
     name, segments, total = parse_gpx(data)
     simplified = [simplify(segment) for segment in segments]
     kept = sum(len(s) for s in simplified)
@@ -210,15 +230,25 @@ def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> d
     simplified = [_round(s) for s in simplified if s]
     times = [p[2] for s in simplified for p in s]
     to_dt = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).replace(tzinfo=None)  # noqa: E731
-    # Envois parallèles : le plafond est revérifié sous le verrou, deux
-    # traces arrivées ensemble ne peuvent pas le dépasser.
+    # Sérialisation exactement comme stockée : déterministe, deux envois du
+    # même fichier donnent la même empreinte (le nom du fichier n'entre pas
+    # en compte). Pas de contrôle « plafond » avant la lecture : un double
+    # doit être reconnu même parcours plein.
+    payload = json.dumps(simplified, separators=(',', ':'))
+    digest = hashlib.sha256(payload.encode('utf-8')).hexdigest()
+    # Envois parallèles : dédoublonnage et plafond se suivent sous le
+    # verrou — l'existant ne bouge pas entre-temps, et deux traces arrivées
+    # ensemble ne peuvent pas dépasser le plafond.
     with parcours_store.save_lock(parcours.id):
+        for row in session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).all():
+            if hashlib.sha256(row.segments.encode('utf-8')).hexdigest() == digest:
+                return track_to_dict(row, with_points=False)
         if session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).count() >= MAX_TRACKS:
             raise ParcoursError('tracks-full')
         row = ParcoursTrack(
             parcours_id=parcours.id,
             name=(name or file_name or '')[:NAME_MAX_LENGTH],
-            segments=json.dumps(simplified, separators=(',', ':')),
+            segments=payload,
             point_count=kept,
             source_point_count=total,
             start_utc=to_dt(min(times)),

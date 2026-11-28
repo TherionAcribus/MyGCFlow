@@ -8,7 +8,8 @@
 // Le runtime e2e range les photos dans son propre dossier de données ; elles
 // partent avec leur parcours (cleanUp, parcours-helpers.mjs).
 import { expect, test } from '@playwright/test';
-import { readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -668,6 +669,36 @@ test('glisser-déposer : photos et traces rejoignent le parcours ouvert, le rest
   await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
   await expect(page.locator('.gcm-toast.show')).toContainText('evolution-share.csv');
   expect(errors).toEqual([]);
+});
+
+test('glisser-déposer : un export .json ou .zip est importé en parcours, même sans parcours ouvert', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const parcours = await createWeekend(request);
+  // Exports produits par l'app elle-même, posés dans des fichiers temporaires.
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'parcours-drop-'));
+  const jsonPath = path.join(dir, 'week-end.json');
+  const zipPath = path.join(dir, 'week-end.zip');
+  writeFileSync(jsonPath, await (await request.get(`/api/parcours/${parcours.id}/export`)).text());
+  writeFileSync(zipPath, await (await request.get(`/api/parcours/${parcours.id}/export.zip`)).body());
+  try {
+    // Plus aucun parcours : la page s'ouvre sans sélection (status 'idle') —
+    // l'import crée son parcours, il ne dépend pas d'un parcours ouvert.
+    await deleteAllParcours(request);
+    await openParcoursPage(page);
+    await dropFiles(page, [jsonPath, zipPath]);
+    await expect(page.locator('#parcoursDropOverlay')).not.toHaveClass(/is-visible/);
+    // Chacun a créé un parcours « Week-end ». Le contrôle du toast après
+    // l'attente : la classe .show n'arrive qu'un tick après la création.
+    await expect.poll(async () => {
+      const body = await (await request.get('/api/parcours')).json();
+      return (body.parcours || []).filter((item) => item.name === 'Week-end').length;
+    }, { timeout: 30_000 }).toBe(2);
+    // Ni l'un ni l'autre n'a été signalé « non pris en charge ».
+    await expect(page.locator('.gcm-toast.show', { hasText: 'non pris en charge' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('photos refusées : un toast regroupe les fichiers par cause', async ({ page, request }) => {

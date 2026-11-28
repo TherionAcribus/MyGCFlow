@@ -293,6 +293,9 @@ export async function initParcoursPage() {
         uploadTracks: tracksPanel.upload,
         showBsTab: (a) => pkg.showBsTab?.(a),
         dropMusicFile: (f) => pkg.dropMusicFile?.(f),
+        // Import d'un export (.json/.zip) : crée un parcours, ne dépend
+        // donc pas du parcours ouvert.
+        importFile: (f) => listUI.importFile(f),
     });
     // Compléter depuis geocaching.com : rechargement des étapes après import.
     initParcoursCollect({ reload: () => (selectedId != null ? openParcours(selectedId) : Promise.resolve()) });

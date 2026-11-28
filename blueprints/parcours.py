@@ -428,6 +428,9 @@ def _track_refused(reason):
                     max=parcours_tracks.MAX_TRACK_BYTES // (1024 * 1024))
     elif reason == 'no_time':
         message = _("Cette trace n'a aucun point horodaté : impossible d'en tirer des heures.")
+    elif reason == 'waypoints':
+        message = _("Ce fichier contient des géocaches (waypoints), pas une trace : "
+                    "il s'importe depuis l'onglet Données de « Mes Géocaches ».")
     else:
         message = _("Ce fichier n'est pas une trace GPX lisible.")
     status = 413 if reason == 'too_large' else 400
