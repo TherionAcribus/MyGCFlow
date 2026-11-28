@@ -1012,20 +1012,20 @@ export function createPhotosPanel(deps) {
             : t('${n} photos montrées : ${photos} sur ${total} de vidéo.', { n: count, photos, total });
     }
 
-    // Portée des réglages : ceux du parcours ouvert (quand ils diffèrent du
-    // défaut, avec les deux actions), ou le défaut commun.
+    // Portée des réglages : le bandeau n'apparaît que quand le parcours
+    // ouvert a ses propres réglages (avec les deux actions) — son apparition
+    // signale la surcharge, le lien de retour au défaut est là. L'état par
+    // défaut (parcours qui suit le défaut, ou aucun parcours ouvert) ne
+    // montre rien : la pastille « Parcours » du titre porte le modèle.
     function renderPhotoDisplayScope() {
         const scope = deps.photoDisplayScope?.() || { parcours: false, custom: false };
         const box = el('parcoursPhotoDisplayScope');
         const text = el('parcoursPhotoDisplayScopeText');
-        if (box) box.classList.toggle('is-custom', scope.custom);
-        if (text) {
-            text.textContent = !scope.parcours
-                ? t('Réglages par défaut, communs à tous les parcours.')
-                : scope.custom
-                    ? t('Réglages propres à ce parcours.')
-                    : t('Ce parcours suit les réglages par défaut ; un changement ne vaudra que pour lui.');
+        if (box) {
+            box.classList.toggle('is-custom', scope.custom);
+            box.hidden = !scope.custom;
         }
+        if (text && scope.custom) text.textContent = t('Réglages propres à ce parcours.');
         const reset = el('btnParcoursPhotoDisplayReset');
         const makeDefault = el('btnParcoursPhotoDisplayDefault');
         if (reset) reset.hidden = !scope.custom;

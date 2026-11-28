@@ -127,16 +127,17 @@ test('sans photo : réglages verrouillés, déverrouillés par un envoi, actifs 
   await createWeekend(request);
   await openReady(page);
   await page.locator('a[href="#photos"]').click();
-  // Parcours ouvert sans photo : tout est verrouillé, le hint l'annonce —
-  // sauf le scope notice, visible dans tous les cas. (toBeDisabled ne lit
-  // pas l'attribut d'un fieldset : contrôle du fieldset, donc un descendant.)
+  // Parcours ouvert sans photo : tout est verrouillé, le hint l'annonce.
+  // (toBeDisabled ne lit pas l'attribut d'un fieldset : contrôle du
+  // fieldset, donc un descendant.) Pas de bandeau de portée : sans
+  // surcharge, il est toujours masqué.
   await expect(page.locator('#parcoursPhotoDisplayFields')).toHaveAttribute('disabled', '');
   await expect(page.locator('#parcoursPhotoFrame')).toBeDisabled();
   await expect(page.locator('#parcoursPhotoDisplayEmpty')).toBeVisible();
   await expect(page.locator('#parcoursPhotoLayout')).toBeDisabled();
   await expect(page.locator('[data-photo-preset="postcard"]')).toBeDisabled();
   await expect(page.locator('#parcoursPhotoAutoPreview')).toBeDisabled();
-  await expect(page.locator('#parcoursPhotoDisplayScope')).toBeVisible();
+  await expect(page.locator('#parcoursPhotoDisplayScope')).toBeHidden();
 
   // Une photo envoyée : tout se déverrouille.
   await page.locator('#parcoursPhotoInput').setInputFiles(path.join(PHOTOS, 'telephone.jpg'));
@@ -166,7 +167,10 @@ test('réglages propres au parcours, styles tout faits, aperçu automatique', as
   const { parcours, phone } = await withTwoPhotos(page, request);
   const base = (await snapshot(page)).timeline.quanta;
   const scope = page.locator('#parcoursPhotoDisplayScopeText');
-  await expect(scope).toContainText('suit les réglages par défaut');
+  // État par défaut : pas de bandeau — la pastille « Parcours » du titre
+  // porte le modèle (tooltip). Le bandeau n'apparaît qu'avec une surcharge.
+  await expect(page.locator('#parcoursPhotoDisplayScope')).toBeHidden();
+  await expect(page.locator('h5:has-text("Affichage dans la vidéo") .gc-scope-parcours')).toBeVisible();
   await expect(page.locator('#btnParcoursPhotoDisplayReset')).toBeHidden();
   await expect(page.locator('[data-photo-preset="postcard"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#parcoursPhotoAutoPreview')).toBeChecked();
@@ -178,6 +182,7 @@ test('réglages propres au parcours, styles tout faits, aperçu automatique', as
   await expect.poll(async () => (await (await request.get(`/api/parcours/${parcours.id}`)).json()).parcours.photo_display)
     .toMatchObject({ frame: 'tape', stack: true, pin: true, effect: 'pop' });
   expect((await globalDisplay(request)).frame).toBe('postcard');
+  await expect(page.locator('#parcoursPhotoDisplayScope')).toBeVisible();
   await expect(scope).toContainText('propres à ce parcours');
   await expect(page.locator('#btnParcoursPhotoDisplayReset')).toBeVisible();
   await expect(page.locator('#btnParcoursPhotoDisplayDefault')).toBeVisible();
@@ -207,7 +212,7 @@ test('réglages propres au parcours, styles tout faits, aperçu automatique', as
     .toEqual({});
   await expect.poll(async () => (await snapshot(page)).timeline.quanta).toBe(base);
   expect((await snapshot(page)).photoDisplay).toEqual(PHOTO_DISPLAY_DEFAULTS);
-  await expect(scope).toContainText('suit les réglages par défaut');
+  await expect(page.locator('#parcoursPhotoDisplayScope')).toBeHidden();
   // Aperçu automatique coupé : rien ne s'ouvre.
   expect(await playbackState(page)).toBe('idle');
 
@@ -219,7 +224,7 @@ test('réglages propres au parcours, styles tout faits, aperçu automatique', as
     .toMatchObject({ layout: 'fixed', frame: 'rounded', ken_burns: true });
   await expect.poll(async () => (await (await request.get(`/api/parcours/${parcours.id}`)).json()).parcours.photo_display)
     .toEqual({});
-  await expect(scope).toContainText('suit les réglages par défaut');
+  await expect(page.locator('#parcoursPhotoDisplayScope')).toBeHidden();
   await expect(page.locator('#btnParcoursPhotoDisplayDefault')).toBeHidden();
   await expect(page.locator('[data-photo-preset="sober"]')).toHaveAttribute('aria-pressed', 'true');
   expect(errors).toEqual([]);

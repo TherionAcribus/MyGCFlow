@@ -1498,6 +1498,7 @@ const styleUI = createParcoursStyleUI({
     getStyle: stopStyle,
     commitStyle: commitParcoursStyle,
     renderTheme: RENDER_THEME,
+    showBsTab: (a) => pkg.showBsTab?.(a),
 });
 
 // Sous-onglet Style › Fiches : fiche des caches (points.parcours_info,

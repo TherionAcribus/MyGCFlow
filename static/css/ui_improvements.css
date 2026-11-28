@@ -2293,6 +2293,31 @@ top: 20px;
     border-color: #b2dfdb;
 }
 
+/* Signalement bref d'un contrôle vers lequel un lien de navigation amène
+   (ex. « Trajets estimés en pointillés » de Style › Trajet, qui ouvre
+   Animation › Rythme et pointe la case) : un halo d'accent qui s'estompe,
+   posé par le JS sur le label englobant et retiré après ~2 s. */
+@keyframes gc-control-flash-pulse {
+    0%, 55% {
+        box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.45);
+    }
+    100% {
+        box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0);
+    }
+}
+
+.gc-control-flash {
+    border-radius: 4px;
+    animation: gc-control-flash-pulse 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gc-control-flash {
+        animation: none;
+        box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.45);
+    }
+}
+
 /* Marges pour les contenus d'onglets internes */
 #tabMap, #tabPoints, #tabFlash, #tabTitles {
 margin-top: 10px;

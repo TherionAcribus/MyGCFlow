@@ -359,6 +359,32 @@ test('réglages de lecture propres à chaque parcours', async ({ page, request }
   expect(errors).toEqual([]);
 });
 
+test('lien de Style › Trajet vers « Trajets estimés en pointillés » : navigation, focus et flash', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursTrail"]').click();
+  const link = page.locator('#btnParcoursEstimatedDashedGo');
+  await expect(link).toBeVisible();
+  await link.click();
+
+  // Onglet Animation actif, sous-onglet Rythme (animationConfigTab) actif.
+  await expect(page.locator('#mainTabs a[href="#animation"]')).toHaveClass(/active/);
+  await expect(page.locator('#animationConfigTab')).toHaveClass(/active/);
+
+  // La case est visible, amenée dans le viewport et focalisée.
+  const box = page.locator('#parcoursEstimatedDashed');
+  await expect(box).toBeVisible();
+  await expect(box).toBeInViewport();
+  await expect(box).toBeFocused();
+
+  // Le label englobant porte le flash, retiré après ~2 s.
+  const label = page.locator('#parcoursEstimatedDashed').locator('xpath=..');
+  await expect(label).toHaveClass(/gc-control-flash/);
+  await expect(label).not.toHaveClass(/gc-control-flash/, { timeout: 5000 });
+  expect(errors).toEqual([]);
+});
+
 test('parcours suggérés : liste masquée sans séjour, un clic remplit le formulaire', async ({ page }) => {
   const errors = collectErrors(page);
   // Fixture : deux journées chez soi, trop petites pour une suggestion.

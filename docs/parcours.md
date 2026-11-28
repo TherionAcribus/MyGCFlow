@@ -1187,11 +1187,13 @@ c'est le **défaut**, surchargé par le parcours ouvert depuis le 2026-11-23
 `clean_parcours_photo_display_value` ; copié par la duplication et
 l'export) — même principe que `playback` : avec un parcours ouvert, un
 réglage ne vaut que pour lui ; sans parcours ouvert, il écrit le défaut.
-Un bandeau en tête de la carte dit la portée (`photoDisplayScope`) et,
-quand le parcours a ses propres réglages, propose « Revenir aux réglages
-par défaut » (surcharges oubliées) et « En faire les réglages par défaut »
-(le défaut prend les réglages effectifs, le parcours n'a plus de
-surcharge). Parcours ouvert **sans photo** : la colonne est verrouillée —
+La pastille « Parcours » du titre porte le modèle ; un bandeau en tête de
+la carte (`photoDisplayScope`) n'apparaît que quand le parcours a ses
+propres réglages — son apparition signale la surcharge — et propose
+« Revenir aux réglages par défaut » (surcharges oubliées) et « En faire
+les réglages par défaut » (le défaut prend les réglages effectifs, le
+parcours n'a plus de surcharge). Parcours ouvert **sans photo** : la
+colonne est verrouillée —
 les réglages ne peuvent rien montrer — et un hint l'annonce ; sans
 parcours ouvert elle reste active, puisqu'elle écrit le défaut. Clés :
 

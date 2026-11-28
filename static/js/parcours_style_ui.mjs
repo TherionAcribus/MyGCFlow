@@ -15,9 +15,10 @@ import {
 
 const el = (id) => document.getElementById(id);
 
-// deps : { getStyle, commitStyle, renderTheme }
+// deps : { getStyle, commitStyle, renderTheme, showBsTab }
 // getStyle() → style parcours normalisé courant ; commitStyle(style) écrit
-// dans le thème, resynchronise les contrôles et redessine.
+// dans le thème, resynchronise les contrôles et redessine. showBsTab active
+// un onglet Bootstrap (navigation vers les réglages d'ailleurs).
 export function createParcoursStyleUI(deps) {
     function styleColorIds() {
         return {
@@ -169,6 +170,27 @@ export function createParcoursStyleUI(deps) {
         });
         el('btnParcoursUseThemePoints')?.addEventListener('click', () => {
             deps.commitStyle(normalizeParcoursStyle({ render: deps.renderTheme }, deps.getStyle()));
+        });
+        // Lien de navigation vers la case « Trajets estimés en pointillés »,
+        // qui vit dans Animation › Rythme (portée parcours — on ne la déplace
+        // pas dans cette carte, de portée thème) : onglet Animation, sous-
+        // onglet Rythme, puis la case est amenée dans le viewport, focalisée
+        // et signalée ~2 s (le focus rend le repère utile au clavier aussi).
+        el('btnParcoursEstimatedDashedGo')?.addEventListener('click', () => {
+            deps.showBsTab?.(document.querySelector('#mainTabs a[href="#animation"]'));
+            deps.showBsTab?.(document.getElementById('animationConfigTab'));
+            // Le fondu des panneaux Bootstrap dure ~150 ms : le scroll et le
+            // flash attendent que la case soit réellement visible.
+            setTimeout(() => {
+                const box = el('parcoursEstimatedDashed');
+                if (!box) return;
+                box.scrollIntoView({ block: 'center' });
+                box.focus({ preventScroll: true });
+                const label = box.closest('label');
+                if (!label) return;
+                label.classList.add('gc-control-flash');
+                setTimeout(() => label.classList.remove('gc-control-flash'), 2000);
+            }, 250);
         });
         sync();
     }

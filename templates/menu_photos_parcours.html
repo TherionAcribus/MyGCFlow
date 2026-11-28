@@ -1,6 +1,7 @@
 <!-- Onglet Photos de la page Parcours (/parcours) : photos du parcours ouvert
      (envoi, appareils, rattachement, affichage de chacune). Piloté par
      static/js/parcours_data.js (MyGCFlow_Plan_Parcours.md § 8 et § 14). -->
+{% from '_scope_badges.html' import parcours_scope_badge with context %}
 <div id="photos" class="col-12 tab-pane fade">
     <div id="parcoursPhotosEmpty" class="text-muted small">
         {{ _("Ouvrez un parcours dans l'onglet Données pour lui ajouter des photos.") }}
@@ -124,7 +125,7 @@
              visible (les specs n'ont rien à déplier). -->
         <div class="col-12 col-lg-5">
             <h5 class="gc-section-title">
-                <i class="ti ti-layout-collage text-muted me-1"></i>{{ _("Affichage dans la vidéo") }}
+                <i class="ti ti-layout-collage text-muted me-1"></i>{{ _("Affichage dans la vidéo") }}{{ parcours_scope_badge() }}
             </h5>
             <div class="card">
                 <div class="card-body">
