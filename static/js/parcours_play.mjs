@@ -1049,6 +1049,23 @@ export function createParcoursPlayDraw(deps) {
         infoDrawn.hidden = out.hidden;
     }
 
+    // Place du cartouche fixe pour une fiche donnée : agrandi de
+    // INFO_FIXED_SCALE tant qu'il tient, évité des cartouches HTML et borné
+    // dans l'image. Lecture et aperçu du sous-onglet partagent ce calcul.
+    function fixedInfoPlacement(ctx, stop, info, ratio) {
+        const margin = 24 * ratio;
+        // Trop large pour l'image (long nom, grande taille, vidéo
+        // verticale) : l'agrandissement est réduit pour tenir en largeur.
+        const base = infoLayoutOf(ctx, stop, info, ratio, 1);
+        if (!base) return null;
+        const scale = fixedInfoScale(ctx.canvas.width - 2 * margin, base.w, INFO_FIXED_SCALE);
+        const layout = scale === 1 ? base : infoLayoutOf(ctx, stop, info, ratio, scale);
+        if (!layout) return null;
+        const pos = fixedInfoPosition(info.fixed, layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
+            { margin, avoid: overlayRects(ctx.canvas.width) });
+        return pos ? { layout, pos, scale } : null;
+    }
+
     function drawInfoFixed(ctx, ratio) {
         const info = paints.infoSettings();
         const { timeline, currentQ } = S();
@@ -1056,22 +1073,35 @@ export function createParcoursPlayDraw(deps) {
         const cur = currentInfo(timeline, currentQ, infoTiming(info));
         if (!cur) return;
         const stop = timeline.stops[cur.index];
-        const margin = 24 * ratio;
-        // Trop large pour l'image (long nom, grande taille, vidéo
-        // verticale) : l'agrandissement est réduit pour tenir en largeur.
-        const base = infoLayoutOf(ctx, stop, info, ratio, 1);
-        if (!base) return;
-        const scale = fixedInfoScale(ctx.canvas.width - 2 * margin, base.w, INFO_FIXED_SCALE);
-        const layout = scale === 1 ? base : infoLayoutOf(ctx, stop, info, ratio, scale);
-        if (!layout) return;
-        const pos = fixedInfoPosition(info.fixed, layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
-            { margin, avoid: overlayRects(ctx.canvas.width) });
-        if (!pos) return;
+        const placement = fixedInfoPlacement(ctx, stop, info, ratio);
+        if (!placement) return;
+        const { layout, pos, scale } = placement;
         const slide = reducedMotion() ? 0 : (1 - cur.alpha) * 12 * ratio * (info.fixed.startsWith('top') ? -1 : 1);
         drawInfoCached(ctx, stop, info, layout, pos.x, pos.y + slide, ratio, { alpha: cur.alpha, scale });
         infoDrawn.fixed = stop.key;
         infoDrawn.alpha = +cur.alpha.toFixed(3);
         infoDrawn.size = [Math.round(layout.w), Math.round(layout.h)];
+    }
+
+    // Cartouche d'exemple du sous-onglet Style › Fiches, au repos : la vraie
+    // fiche d'une étape, nette, à la place et à l'échelle de la lecture. La
+    // couche du plan appelle ce dessin dans son postrender ; il ne change
+    // pas `infoDrawn`, qui reste le relevé de la lecture.
+    function drawInfoFixedPreview(event, stop, info) {
+        if (!stop || !infoEnabled(info) || info.fixed === 'none') return null;
+        const ctx = event.context;
+        const ratio = event.frameState.pixelRatio || 1;
+        const placement = fixedInfoPlacement(ctx, stop, info, ratio);
+        if (!placement) return null;
+        const { layout, pos, scale } = placement;
+        drawInfoCached(ctx, stop, info, layout, pos.x, pos.y, ratio, { alpha: 1, scale });
+        return {
+            key: stop.key,
+            alpha: 1,
+            size: [Math.round(layout.w), Math.round(layout.h)],
+            position: [Math.round(pos.x), Math.round(pos.y)],
+            scale: +scale.toFixed(3),
+        };
     }
 
     let pageFont = null;
@@ -1861,6 +1891,7 @@ export function createParcoursPlayDraw(deps) {
         lastRecap: () => recapDrawn,
         lastInfo: () => infoDrawn,
         drawNearLabels,
+        drawInfoFixedPreview,
         previewPhoto,
         trailOptions,
         dayCardText,

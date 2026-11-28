@@ -1588,6 +1588,7 @@ const planMap = createParcoursPlan({
     showDataTab: () => pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]')),
     photoStrip: stopPhotoStrip,
     drawInfoLabels: (event, entries, info) => playDraw.drawNearLabels(event, entries, info),
+    drawInfoFixedPreview: (event, stop, info) => playDraw.drawInfoFixedPreview(event, stop, info),
 });
 
 function renderLayer(options) { planMap.render(options); }
@@ -1692,7 +1693,8 @@ export function getParcoursSnapshot() {
         // Fiche des caches (thème, points.parcours_info) : réglages, et ce
         // qui est dessiné — en lecture (`play` : étape de la fiche
         // temporaire `current`, fiches à côté des étapes `near`, masquées
-        // faute de place `hidden`, cartouche `fixed`) et au repos (`rest`).
+        // faute de place `hidden`, cartouche `fixed`) et au repos (`rest`,
+        // dont le cartouche d'exemple `fixed` du sous-onglet Fiches).
         info: {
             settings: paints.infoSettings(),
             play: { ...playDraw.lastInfo() },

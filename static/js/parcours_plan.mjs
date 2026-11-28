@@ -24,7 +24,7 @@ const FIT_MAX_ZOOM = 16;
 //   button, pinnedTimeOf, pinStopTime, excludeStop, saveOverrides, placeById,
 //   updatePlace, pushHistory, deletePlace, openStopDetails,
 //   closeDetailsExcept, adjustmentsLocked, getMap, hidePopup, showPopup,
-//   showDataTab }
+//   showDataTab, drawInfoLabels, drawInfoFixedPreview }
 export function createParcoursPlan(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -483,13 +483,14 @@ export function createParcoursPlan(deps) {
     // Sous-onglet Style › Fiches ouvert : le réglage se juge tout de suite —
     // une vraie fiche est épinglée sur l'étape la plus proche du centre de
     // la vue (`preview` du relevé), même si la fiche est coupée, et le
-    // survol d'une autre étape montre la sienne. En permanent, tout est
-    // déjà visible : rien de plus. L'étape épinglée est gardée tant qu'elle
-    // est visible, pour ne pas sauter d'une étape à l'autre au fil du
-    // panoramique.
+    // survol d'une autre étape montre la sienne. Un cartouche réglé montre
+    // cette même étape à sa place sur l'image (`fixed` du relevé), y compris
+    // en permanent dont toutes les fiches sont déjà visibles à côté des
+    // étapes. L'étape épinglée est gardée tant qu'elle est visible, pour ne
+    // pas sauter d'une étape à l'autre au fil du panoramique.
     let infoHover = null;          // { key, feature } de l'étape survolée
     let infoPreview = null;        // { key, feature } de l'étape épinglée
-    let restInfo = { near: [], hidden: 0, preview: null };
+    let restInfo = { near: [], hidden: 0, preview: null, fixed: null };
 
     // Le sous-onglet Fiches est-il ouvert — et visible : un volet d'onglet
     // masqué (onglet principal quitté) n'a pas de boîte de mise en page.
@@ -596,7 +597,7 @@ export function createParcoursPlan(deps) {
 
     function drawRestInfo(event) {
         const info = paints.infoSettings();
-        restInfo = { near: [], hidden: 0, preview: null };
+        restInfo = { near: [], hidden: 0, preview: null, fixed: null };
         const studio = studioOpen() && !S().clock?.running;
         if (!studio && (!infoEnabled(info) || info.near === 'none')) return;
         const entries = restInfoEntries(info, studio);
@@ -604,7 +605,19 @@ export function createParcoursPlan(deps) {
         // fondu de sortie de la dernière fiche.
         const out = deps.drawInfoLabels(event, entries, info);
         const preview = entries.find((entry) => entry?.preview);
-        restInfo = { ...out, preview: preview && out.near.includes(preview.stop.key) ? preview.stop.key : null };
+        // Cartouche d'exemple du studio : après les fiches voisines pour
+        // passer dessus, comme en lecture. L'étape épinglée sert d'étape en
+        // cours — aucune n'existe au repos.
+        let fixed = null;
+        if (studio && info.fixed !== 'none') {
+            const sample = previewInfoEntry(info.places);
+            fixed = sample ? deps.drawInfoFixedPreview?.(event, sample.stop, info) || null : null;
+        }
+        restInfo = {
+            ...out,
+            preview: preview && out.near.includes(preview.stop.key) ? preview.stop.key : null,
+            fixed,
+        };
     }
 
     // Lignes de la liste correspondant à un point du plan (toutes celles

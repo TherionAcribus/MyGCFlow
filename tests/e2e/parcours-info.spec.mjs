@@ -167,6 +167,47 @@ test('interrupteur : active en temporaire, restaure la dernière configuration',
   expect(errors).toEqual([]);
 });
 
+test('studio : cartouche fixe d’exemple à la place choisie, retiré hors du réglage', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+
+  // Tant que « Ailleurs sur l'image » est à « Nulle part », il n'y a pas de
+  // cartouche d'exemple — seule la fiche épinglée près de l'étape.
+  await expect.poll(async () => (await info(page)).rest.preview).not.toBeNull();
+  expect((await info(page)).rest.fixed).toBeNull();
+
+  await page.locator('#parcoursInfoFixed').selectOption('bottom_right');
+  await expect.poll(async () => (await info(page)).settings.fixed).toBe('bottom_right');
+  await expect.poll(async () => (await info(page)).rest.fixed?.key).not.toBeNull();
+  const withCartouche = (await info(page)).rest;
+  const bottomRight = withCartouche.fixed;
+  expect(bottomRight.key).toBe(withCartouche.preview);
+  expect((await info(page)).play.fixed).toBeNull();
+  expect(bottomRight.alpha).toBe(1);
+  expect(bottomRight.size[0]).toBeGreaterThan(0);
+  expect(bottomRight.size[1]).toBeGreaterThan(0);
+  expect(bottomRight.scale).toBeGreaterThan(0);
+
+  // La position et la taille suivent les réglages sans lancer la lecture.
+  await page.locator('#parcoursInfoFixed').selectOption('top_left');
+  await expect.poll(async () => (await info(page)).rest.fixed?.position?.[1]).toBeLessThan(bottomRight.position[1]);
+  const topLeft = (await info(page)).rest.fixed;
+  expect(topLeft.position[0]).toBeLessThan(bottomRight.position[0]);
+  await page.locator('#parcoursInfoSize').fill('28');
+  await expect.poll(async () => (await info(page)).settings.size).toBe(28);
+  await expect.poll(async () => (await info(page)).rest.fixed?.size?.[1]).toBeGreaterThan(topLeft.size[1]);
+
+  // L'exemple n'existe que dans le studio : l'onglet quitté, la carte
+  // retourne au repos réel (le réglage, lui, est conservé pour la lecture).
+  await page.locator('a[href="#data"]').click();
+  await expect.poll(async () => (await info(page)).rest.fixed).toBeNull();
+  expect((await info(page)).settings.fixed).toBe('top_left');
+  await openInfoTab(page);
+  await expect.poll(async () => (await info(page)).rest.fixed?.key).not.toBeNull();
+  expect(errors).toEqual([]);
+});
+
 test('au repos : permanent sur les étapes, temporaire sur l’étape survolée, rien sans contenu', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

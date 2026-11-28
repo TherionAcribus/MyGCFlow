@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 18:42+0100\n"
+"POT-Creation-Date: 2026-11-28 19:56+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -3602,7 +3602,7 @@ msgstr "${period} (ongoing)"
 msgid "${period} (au ${date})"
 msgstr "${period} (to ${date})"
 
-#: static/js/chart_labels.mjs:559 static/js/parcours_play.mjs:1272
+#: static/js/chart_labels.mjs:559 static/js/parcours_play.mjs:1322
 #: static/js/parcours_tbar.mjs:71 static/js/parcours_tbar.mjs:158
 #, python-brace-format
 msgid "Jour ${n}"
@@ -6171,8 +6171,8 @@ msgstr "Active when owned caches are shown"
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr "Stop playback before adjusting the trip."
 
-#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:376
-#: static/js/parcours_data.js:881 static/js/parcours_data.js:1185
+#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:377
+#: static/js/parcours_data.js:886 static/js/parcours_data.js:1190
 #: static/js/parcours_photos_panel.mjs:1187
 #: static/js/parcours_photos_panel.mjs:1234
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
@@ -6232,43 +6232,43 @@ msgstr "${count} cache pages added or updated."
 msgid "Compléter depuis geocaching.com"
 msgstr "Complete from geocaching.com"
 
-#: static/js/parcours_data.js:376
+#: static/js/parcours_data.js:377
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "The trip will open when the animation ends."
 
-#: static/js/parcours_data.js:699 static/js/parcours_stops_panel.mjs:748
+#: static/js/parcours_data.js:704 static/js/parcours_stops_panel.mjs:748
 msgid "Lire depuis ici"
 msgstr "Play from here"
 
-#: static/js/parcours_data.js:723 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:728 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:546
 msgid "Une journée"
 msgstr "One day"
 
-#: static/js/parcours_data.js:723 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:728 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:546 static/js/parcours_stops_panel.mjs:240
 #: static/js/stats_panels.js:1534 static/js/ui.js:8729
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} days"
 
-#: static/js/parcours_data.js:789
+#: static/js/parcours_data.js:794
 msgid "Reprendre le suivi"
 msgstr "Resume following"
 
-#: static/js/parcours_data.js:836
+#: static/js/parcours_data.js:841
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routes © OpenStreetMap contributors, openrouteservice"
 
-#: static/js/parcours_data.js:837
+#: static/js/parcours_data.js:842
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routes © OpenStreetMap contributors, FOSSGIS"
 
-#: static/js/parcours_data.js:881
+#: static/js/parcours_data.js:886
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Playback settings could not be saved."
 
-#: static/js/parcours_data.js:1117
+#: static/js/parcours_data.js:1122
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -6276,19 +6276,19 @@ msgstr ""
 "Undo all adjustments of this trip (order, times, days, exclusions)? "
 "Places you added are kept."
 
-#: static/js/parcours_data.js:1118
+#: static/js/parcours_data.js:1123
 msgid "Annuler les ajustements"
 msgstr "Undo the adjustments"
 
-#: static/js/parcours_data.js:1121
+#: static/js/parcours_data.js:1126
 msgid "Tout annuler"
 msgstr "Undo everything"
 
-#: static/js/parcours_data.js:1185
+#: static/js/parcours_data.js:1190
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "The photo settings could not be saved."
 
-#: static/js/parcours_data.js:1288
+#: static/js/parcours_data.js:1293
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Open photo ${name} in the Photos tab"
@@ -6297,7 +6297,7 @@ msgstr "Open photo ${name} in the Photos tab"
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "The hidden treasure of the old valley mill"
 
-#: static/js/parcours_info_ui.mjs:121 static/js/parcours_play.mjs:1055
+#: static/js/parcours_info_ui.mjs:121 static/js/parcours_play.mjs:1068
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "by ${owner}"
@@ -7251,21 +7251,21 @@ msgstr "Add a spot here"
 msgid "Poser une base ici"
 msgstr "Add a base here"
 
-#: static/js/parcours_play.mjs:1266
+#: static/js/parcours_play.mjs:1316
 #, python-brace-format
 msgid "${n} jours plus tard · ${date}"
 msgstr "${n} days later · ${date}"
 
-#: static/js/parcours_play.mjs:1290 static/js/parcours_play.mjs:1307
+#: static/js/parcours_play.mjs:1340 static/js/parcours_play.mjs:1357
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} days"
 
-#: static/js/parcours_play.mjs:1292
+#: static/js/parcours_play.mjs:1342
 msgid "Le parcours"
 msgstr "The trip"
 
-#: static/js/parcours_play.mjs:1308 static/js/parcours_tbar.mjs:94
+#: static/js/parcours_play.mjs:1358 static/js/parcours_tbar.mjs:94
 msgid "Fin du parcours"
 msgstr "End of the trip"
 
@@ -18059,10 +18059,12 @@ msgstr ""
 #: templates/menu_info_parcours.html:69
 msgid ""
 "Le cartouche reprend la fiche de l'étape en cours — à éviter là où se "
-"trouve le titre."
+"trouve le titre. Pendant le réglage, un exemple est affiché sur la carte "
+"à la place choisie."
 msgstr ""
 "The box repeats the current stop's card — avoid the spot where the title "
-"is."
+"is. While adjusting it, an example is shown on the map at the chosen "
+"place."
 
 #: templates/menu_info_parcours.html:70
 msgid "Sur la carte et dans la vidéo."
