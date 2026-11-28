@@ -551,7 +551,7 @@ export function createParcoursPlan(deps) {
                 next = { key: target.get('key'), feature: target };
             }
         }
-        if ((next?.key ?? null) === (infoHover?.key ?? null)) return;
+        if ((next?.key ?? null) === (infoHover?.key ?? null) && next?.feature === infoHover?.feature) return;
         infoHover = next;
         const info = paints.infoSettings();
         if (studioOpen() || (info.near !== 'none' && infoEnabled(info))) parcoursLayer?.changed();

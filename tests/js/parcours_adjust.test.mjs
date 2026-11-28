@@ -12,8 +12,8 @@ globalThis.document = { getElementById: () => null };
 // Mini-serveur : même fusion que parcours_store.patch_overrides (champ
 // présent remplacé, ligne vidée retirée), journal des requêtes et échecs
 // scriptés (`failures` consommée une fois).
-const OVERRIDE_FIELDS = ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position'];
-const EMPTY_ROW = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null };
+const OVERRIDE_FIELDS = ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard'];
+const EMPTY_ROW = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null };
 
 function mergeInto(serverRows, patches) {
     const rows = new Map(serverRows.map((o) => [o.key, { ...o }]));
@@ -84,6 +84,26 @@ test('deux gestes en file partent dans l’ordre et composent', async () => {
     assert.deepEqual(state.inputs.overrides.map((o) => o.key), ['gc:1']);
     assert.equal(reloadCalls(calls).length, 0);
     assert.equal(adjust.queued(), 0);
+});
+
+test('infoCard est fusionné localement et rejoué par annuler/rétablir', async () => {
+    const { adjust, server, state } = harness();
+    adjust.save([{ key: 'gc:1', infoCard: 'hide' }]);
+    assert.equal(state.inputs.overrides.find((o) => o.key === 'gc:1')?.infoCard, 'hide');
+    await drain();
+    assert.equal(server.overrides.find((o) => o.key === 'gc:1')?.infoCard, 'hide');
+
+    adjust.save([{ key: 'gc:1', infoCard: null }]);
+    assert.equal(state.inputs.overrides.length, 0);
+    await drain();
+    assert.equal(server.overrides.length, 0);
+
+    adjust.undo();
+    assert.equal(state.inputs.overrides.find((o) => o.key === 'gc:1')?.infoCard, 'hide');
+    adjust.redo();
+    assert.equal(state.inputs.overrides.length, 0);
+    await drain();
+    assert.equal(server.overrides.length, 0);
 });
 
 test('envoi refusé : l’état local est resynchronisé par /adjustments', async () => {

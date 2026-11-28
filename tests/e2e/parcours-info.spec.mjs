@@ -51,6 +51,20 @@ async function stopPlayback(page) {
   await expect.poll(async () => (await snapshot(page)).running).toBe(false);
 }
 
+async function stopPoint(page, key) {
+  const pixel = (await snapshot(page)).stopPixels[key];
+  const box = await page.locator('.ol-viewport').boundingBox();
+  return { x: box.x + pixel[0], y: box.y + pixel[1] };
+}
+
+async function clickStop(page, key) {
+  const { x, y } = await stopPoint(page, key);
+  await page.mouse.click(x, y);
+  const bubble = page.locator(`#gcPopup.is-visible .parcours-bubble[data-stop-key="${key}"]`);
+  await expect(bubble).toBeVisible();
+  return bubble;
+}
+
 test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', async ({ page }) => {
   const errors = collectErrors(page);
   const snap = await openReady(page);
@@ -361,5 +375,52 @@ test('réglage par étape : masquée jamais, forcée passe outre le filtre', asy
   // Retiré, le filtre s'applique à nouveau à toutes.
   await setCard('GCPAR02', null);
   await expect.poll(async () => (await info(page)).rest.near).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('réglage par étape : masquée puis normale est appliqué sans rechargement', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  // Deux clics sur la même étape ne doivent pas devenir un double-clic zoom.
+  await page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    app.getMap().getInteractions().forEach((interaction) => {
+      if (interaction instanceof ol.interaction.DoubleClickZoom) interaction.setActive(false);
+    });
+  });
+  await openInfoTab(page);
+  await page.locator('#parcoursInfoNear').selectOption('current');
+  await expect.poll(async () => (await info(page)).settings.near).toBe('current');
+  await page.locator('a[href="#data"]').click();
+
+  // La fiche de l'étape survolée est dessinée — et donc mesurée — avant le
+  // réglage par étape : ce test vise le cache des fiches, pas seulement le
+  // filtrage à froid.
+  const row = page.locator('.parcours-stop[data-stop-key="GCPAR04"]');
+  await row.scrollIntoViewIfNeeded();
+  await row.hover();
+  await expect.poll(async () => (await info(page)).rest).toMatchObject({ hover: 'GCPAR04', near: ['GCPAR04'] });
+
+  // « Jamais » sans recharger la page : la fiche déjà connue disparaît.
+  let state = await snapshot(page);
+  let bubble = await clickStop(page, 'GCPAR04');
+  await bubble.locator('.parcours-bubble-card').selectOption('hide');
+  await expect(page.locator('#gcPopup')).toBeHidden();
+  await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(state.adjustmentRevision);
+  await row.hover();
+  await expect.poll(async () => (await info(page)).rest.hover).toBe('GCPAR04');
+  await expect.poll(async () => (await info(page)).rest.near).toEqual([]);
+
+  // « Normale » dans la même session : elle revient (le contenu n'est plus
+  // celui — vide — de l'étape masquée).
+  state = await snapshot(page);
+  bubble = await clickStop(page, 'GCPAR04');
+  await expect(bubble.locator('.parcours-bubble-card')).toHaveValue('hide');
+  await bubble.locator('.parcours-bubble-card').selectOption({ label: 'Normale' });
+  await expect(page.locator('#gcPopup')).toBeHidden();
+  await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(state.adjustmentRevision);
+  await row.hover();
+  await expect.poll(async () => (await info(page)).rest.hover).toBe('GCPAR04');
+  await expect.poll(async () => (await info(page)).rest.near).toContain('GCPAR04');
   expect(errors).toEqual([]);
 });

@@ -787,8 +787,8 @@ export function createParcoursPlayDraw(deps) {
     }
 
     // Mesure mémorisée par étape et échelle, refaite au changement de
-    // réglages (objet remplacé), de densité de pixels, de police ou quand le
-    // glyphe de l'icône arrive (police d'icônes chargée).
+    // contenu, de réglages (objet remplacé), de densité de pixels, de police
+    // ou quand le glyphe de l'icône arrive (police d'icônes chargée).
     function invalidateInfoMemo() {
         infoLayoutMemo = { info: null, ratio: 0, family: '', glyph: null, layouts: new Map(), sprites: new Map() };
     }
@@ -816,18 +816,25 @@ export function createParcoursPlayDraw(deps) {
         const { family, glyph } = ensureInfoMemo(info, ratio);
         const key = `${stop.key}|${scale}`;
         const layouts = infoLayoutMemo.layouts;
-        if (!layouts.has(key)) {
-            layouts.set(key, infoLayout(ctx, infoContent(stop, info), {
-                design: info.design,
-                twoLines: info.two_lines,
-                family,
-                size: info.size * ratio * scale,
-                locale: document.documentElement.lang || undefined,
-                glyphs: { user: glyph },
-                strings: { by: ownerText },
-            }));
+        const content = infoContent(stop, info);
+        const contentKey = JSON.stringify(content);
+        const entry = layouts.get(key);
+        if (!entry || entry.contentKey !== contentKey) {
+            layouts.set(key, {
+                contentKey,
+                layout: infoLayout(ctx, content, {
+                    design: info.design,
+                    twoLines: info.two_lines,
+                    family,
+                    size: info.size * ratio * scale,
+                    locale: document.documentElement.lang || undefined,
+                    glyphs: { user: glyph },
+                    strings: { by: ownerText },
+                }),
+            });
+            infoLayoutMemo.sprites.delete(key);
         }
-        return layouts.get(key);
+        return layouts.get(key).layout;
     }
 
     // Cartouches HTML posés sur la carte (titre, ligne d'infos, légende —
@@ -864,7 +871,8 @@ export function createParcoursPlayDraw(deps) {
         if (typeof document === 'undefined' || !layout) return null;
         const sprites = ensureInfoMemo(info, ratio).sprites;
         const key = `${stop.key}|${scale}`;
-        if (!sprites.has(key)) {
+        let sprite = sprites.get(key);
+        if (!sprite || sprite.layout !== layout) {
             const margin = Math.ceil(INFO_SPRITE_MARGIN * ratio);
             const canvas = document.createElement('canvas');
             canvas.width = Math.ceil(layout.w) + 2 * margin;
@@ -872,9 +880,10 @@ export function createParcoursPlayDraw(deps) {
             const sctx = canvas.getContext('2d');
             if (!sctx) return null;
             drawInfo(sctx, layout, margin, margin, { ...infoDrawOptions(info, stop, ratio), alpha: 1 });
-            sprites.set(key, { canvas, margin });
+            sprite = { canvas, margin, layout };
+            sprites.set(key, sprite);
         }
-        return sprites.get(key);
+        return sprite;
     }
 
     // Fiche copiée depuis sa bitmap (ou dessinée directement si la bitmap

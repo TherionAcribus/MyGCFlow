@@ -95,13 +95,14 @@ export function createParcoursAdjust(deps) {
         for (const patch of patches) {
             const row = rows.get(patch.key) || {
                 key: patch.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null,
-                position: null,
+                position: null, infoCard: null,
             };
-            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position']) {
+            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard']) {
                 if (field in patch) row[field] = patch[field];
             }
             if (row.rank === null && row.pinnedTime === null && row.day === null && !row.excluded
-                    && row.legMode === null && row.visitMin === null && (row.position ?? null) === null) {
+                    && row.legMode === null && row.visitMin === null && (row.position ?? null) === null
+                    && (row.infoCard ?? null) === null) {
                 rows.delete(patch.key);
             } else {
                 rows.set(patch.key, row);
@@ -129,7 +130,7 @@ export function createParcoursAdjust(deps) {
     // voulue est posée entière, chaque ligne disparue est vidée (ce qui la
     // retire, même sémantique de fusion que le serveur).
     function patchesTo(target) {
-        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null };
+        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null };
         // `position` est un objet : comparée par valeur.
         const same = (f, a, b) => (f === 'position' ? JSON.stringify(a ?? null) === JSON.stringify(b ?? null) : a === b);
         const current = new Map((s().inputs.overrides || []).map((o) => [o.key, o]));
@@ -270,9 +271,10 @@ export function createParcoursAdjust(deps) {
             legMode: o.legMode ?? null,
             visitMin: o.visitMin ?? null,
             position: o.position ?? null,
+            infoCard: o.infoCard ?? null,
         }));
         if (patches.length) {
-            patches.push({ key: oldKey, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null });
+            patches.push({ key: oldKey, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null });
             writeOverrides(patches);
         }
         for (const photo of s().inputs?.photos || []) {
