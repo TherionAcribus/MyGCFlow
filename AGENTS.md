@@ -15,6 +15,23 @@ interbloque (diagnostiqué via `--inspect` : pile coincée dans
 nvm) ou mettre à jour Playwright si une version corrige ce deadlock.
 
 Autres repères :
+- Le serveur e2e est waitress (comme en production, cf. launcher.py), pas le
+  serveur de dev werkzeug — `tests/e2e/run_server.py`. Werkzeug envoie
+  `Connection: close` sur chaque réponse (keep-alive désactivé volontairement,
+  voir le commentaire de `werkzeug.serving`) : chaque requête ouvre une
+  connexion TCP neuve, et une suite en crée des dizaines de milliers en
+  quelques minutes. La plage de ports éphémères de Windows (16384 ports,
+  TIME_WAIT de 120 s, soit ~136 connexions/s soutenables) finit par saturer :
+  les `connect()` échouent côté navigateur sans jamais atteindre le serveur,
+  qui reste sagement dans `select()` — et le test en cours meurt sur un
+  timeout sans rapport avec lui (`waitForFunction mygcflowReady` à 90 s, ou
+  un fetch d'action en vol qui échoue silencieusement). C'était la cause des
+  échecs intermittents « photos hors étapes » / médaillons en suite (jamais
+  en isolation), diagnostiquée le 2026-11-28 : le verdict se lit dans
+  `netstat -ano | grep TIME_WAIT` (plusieurs milliers de sockets vers le port
+  du serveur, allocation séquentielle couvrant toute la plage éphémère).
+  Avec le keep-alive de waitress, le navigateur réutilise quelques connexions
+  par contexte et le compte reste à quelques dizaines.
 - Le runtime E2E est isolé via `MYGCFLOW_E2E_RUNTIME` (config + données en
   `%TEMP%`), voir `playwright.config.mjs` et `tests/e2e/run-tests.mjs`.
 - `saveMapCenterSettings` (ui.js) n'envoie rien quand les valeurs n'ont pas

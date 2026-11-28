@@ -43,10 +43,24 @@ from app import app  # noqa: E402  (l'environnement doit précéder l'import)
 
 
 if __name__ == "__main__":
-    app.run(
+    # Waitress (le serveur de production de l'app, cf. launcher.py) plutôt que
+    # le serveur de dev werkzeug : celui-ci envoie `Connection: close` sur
+    # chaque réponse — keep-alive désactivé volontairement, voir le commentaire
+    # de werkzeug.serving — donc chaque requête ouvre une connexion TCP neuve.
+    # Une suite e2e en crée des dizaines de milliers en quelques minutes et
+    # sature la plage de ports éphémères de Windows (16384 ports, TIME_WAIT de
+    # 120 s) : les connexions suivantes échouent côté navigateur sans jamais
+    # atteindre le serveur, et le test en cours meurt sur un timeout sans
+    # rapport avec lui (échecs intermittents « photos hors étapes », médaillons,
+    # etc.). Avec le keep-alive de waitress, le navigateur réutilise quelques
+    # connexions par contexte et le volume s'effondre.
+    from waitress import serve
+
+    serve(
+        app,
         host="127.0.0.1",
         port=int(os.environ.get("MYGCFLOW_E2E_PORT", "5011")),
-        debug=False,
-        threaded=True,
-        use_reloader=False,
+        threads=8,
+        max_request_body_size=16 * 1024 ** 3,  # cf. launcher.py (vidéos brutes)
+        ident="MyGCFlow",
     )
