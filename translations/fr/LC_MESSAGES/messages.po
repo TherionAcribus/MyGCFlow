@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 18:20+0100\n"
+"POT-Creation-Date: 2026-11-28 18:42+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -1276,11 +1276,11 @@ msgstr "Image trop lourde : %(max)d Mo au maximum."
 msgid "Format non pris en charge : PNG, JPEG, WebP, GIF, SVG ou HEIC."
 msgstr "Format non pris en charge : PNG, JPEG, WebP, GIF, SVG ou HEIC."
 
-#: blueprints/images.py:48 blueprints/parcours.py:325
+#: blueprints/images.py:48 blueprints/parcours.py:328
 msgid "Image trop grande (dimensions démesurées)."
 msgstr "Image trop grande (dimensions démesurées)."
 
-#: blueprints/images.py:49 blueprints/parcours.py:327
+#: blueprints/images.py:49 blueprints/parcours.py:330
 msgid "Ce fichier n'est pas une image lisible."
 msgstr "Ce fichier n'est pas une image lisible."
 
@@ -1541,7 +1541,7 @@ msgstr "Le nom du parcours est trop long (%(max)s caractères au plus)"
 msgid "Date invalide"
 msgstr "Date invalide"
 
-#: blueprints/parcours.py:39 static/js/parcours_list.mjs:525
+#: blueprints/parcours.py:39 static/js/parcours_list.mjs:544
 msgid "La date de fin précède la date de début"
 msgstr "La date de fin précède la date de début"
 
@@ -1605,45 +1605,53 @@ msgid "Ce fichier n'est pas un export de parcours valide"
 msgstr "Ce fichier n'est pas un export de parcours valide"
 
 #: blueprints/parcours.py:54
+msgid ""
+"Cet export vient d’une version plus récente de l’application : mettez "
+"MyGCFlow à jour pour l’importer"
+msgstr ""
+"Cet export vient d’une version plus récente de l’application : mettez "
+"MyGCFlow à jour pour l’importer"
+
+#: blueprints/parcours.py:55
 msgid "La nouvelle plage laisse des lieux ou des étapes déplacées dehors"
 msgstr "La nouvelle plage laisse des lieux ou des étapes déplacées dehors"
 
-#: blueprints/parcours.py:240
+#: blueprints/parcours.py:243
 msgid "Choix de caches invalide"
 msgstr "Choix de caches invalide"
 
-#: blueprints/parcours.py:248
+#: blueprints/parcours.py:251
 msgid "Aucune cache à relire"
 msgstr "Aucune cache à relire"
 
-#: blueprints/parcours.py:251
+#: blueprints/parcours.py:254
 #, python-format
 msgid "%(count)s caches à relire : le favori en lit %(max)s au plus par collecte"
 msgstr "%(count)s caches à relire : le favori en lit %(max)s au plus par collecte"
 
-#: blueprints/parcours.py:320
+#: blueprints/parcours.py:323
 #, python-format
 msgid "Photo trop lourde : %(max)d Mo au maximum."
 msgstr "Photo trop lourde : %(max)d Mo au maximum."
 
-#: blueprints/parcours.py:323
+#: blueprints/parcours.py:326
 msgid "Format non pris en charge : JPEG, PNG, WebP, GIF ou HEIC."
 msgstr "Format non pris en charge : JPEG, PNG, WebP, GIF ou HEIC."
 
-#: blueprints/parcours.py:336
+#: blueprints/parcours.py:339
 msgid "Aucune photo fournie"
 msgstr "Aucune photo fournie"
 
-#: blueprints/parcours.py:427
+#: blueprints/parcours.py:433
 #, python-format
 msgid "Trace trop lourde : %(max)d Mo au maximum."
 msgstr "Trace trop lourde : %(max)d Mo au maximum."
 
-#: blueprints/parcours.py:430
+#: blueprints/parcours.py:436
 msgid "Cette trace n'a aucun point horodaté : impossible d'en tirer des heures."
 msgstr "Cette trace n'a aucun point horodaté : impossible d'en tirer des heures."
 
-#: blueprints/parcours.py:432
+#: blueprints/parcours.py:438
 msgid ""
 "Ce fichier contient des géocaches (waypoints), pas une trace : il "
 "s'importe depuis l'onglet Données de « Mes Géocaches »."
@@ -1651,31 +1659,31 @@ msgstr ""
 "Ce fichier contient des géocaches (waypoints), pas une trace : il "
 "s'importe depuis l'onglet Données de « Mes Géocaches »."
 
-#: blueprints/parcours.py:435
+#: blueprints/parcours.py:441
 msgid "Ce fichier n'est pas une trace GPX lisible."
 msgstr "Ce fichier n'est pas une trace GPX lisible."
 
-#: blueprints/parcours.py:444
+#: blueprints/parcours.py:450
 msgid "Aucune trace fournie"
 msgstr "Aucune trace fournie"
 
-#: blueprints/parcours.py:468
+#: blueprints/parcours.py:477
 msgid "Service d'itinéraires injoignable : trajets en ligne droite."
 msgstr "Service d'itinéraires injoignable : trajets en ligne droite."
 
-#: blueprints/parcours.py:469
+#: blueprints/parcours.py:478
 msgid "Le service d'itinéraires limite les requêtes : réessayez plus tard."
 msgstr "Le service d'itinéraires limite les requêtes : réessayez plus tard."
 
-#: blueprints/parcours.py:470
+#: blueprints/parcours.py:479
 msgid "Clé openrouteservice absente ou refusée."
 msgstr "Clé openrouteservice absente ou refusée."
 
-#: blueprints/parcours.py:484
+#: blueprints/parcours.py:493
 msgid "Les itinéraires ne sont pas activés."
 msgstr "Les itinéraires ne sont pas activés."
 
-#: blueprints/parcours.py:490
+#: blueprints/parcours.py:499
 msgid "Requête d'itinéraire invalide"
 msgstr "Requête d'itinéraire invalide"
 
@@ -1855,7 +1863,7 @@ msgid "… et 1 autre"
 msgstr "… et 1 autre"
 
 #: static/js/bdd.js:694 static/js/gc_logs.js:89 static/js/labs.js:730
-#: static/js/parcours_list.mjs:695
+#: static/js/parcours_list.mjs:714
 #, python-brace-format
 msgid "… et ${n} autres"
 msgstr "… et ${n} autres"
@@ -4875,7 +4883,7 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 
 #: static/js/images_ui.js:1107 static/js/images_ui.js:1153
 #: static/js/images_ui.js:1356 static/js/images_ui.js:2453
-#: static/js/parcours_list.mjs:173 static/js/parcours_list.mjs:400
+#: static/js/parcours_list.mjs:173 static/js/parcours_list.mjs:419
 #: static/js/parcours_photos_panel.mjs:629
 #: static/js/parcours_photos_panel.mjs:636 static/js/parcours_plan.mjs:442
 #: static/js/parcours_plan.mjs:449 static/js/profiles.js:979
@@ -5540,7 +5548,7 @@ msgstr "Utiliser la suggestion"
 msgid "Date de découverte"
 msgstr "Date de découverte"
 
-#: static/js/labs.js:1866 static/js/parcours_list.mjs:481
+#: static/js/labs.js:1866 static/js/parcours_list.mjs:500
 #: static/js/stats_page_image.js:102 templates/menu_data_parcours.html:149
 #: templates/menu_images.html:117 templates/menu_stats.html:70
 #: templates/stats_page.html:506
@@ -6078,7 +6086,7 @@ msgid "Flash"
 msgstr "Flash"
 
 #: static/js/notifications.js:120 static/js/notifications.js:484
-#: static/js/parcours_list.mjs:486 static/js/stats_page_links.js:283
+#: static/js/parcours_list.mjs:505 static/js/stats_page_links.js:283
 #: static/js/stats_page_video.js:75 templates/menu_data.html:512
 #: templates/menu_data.html:554 templates/menu_data.html:566
 #: templates/menu_data.html:600 templates/menu_data.html:632
@@ -6208,8 +6216,9 @@ msgstr "Arrêtez la lecture avant d’ajuster le parcours."
 #: static/js/parcours_data.js:881 static/js/parcours_data.js:1185
 #: static/js/parcours_photos_panel.mjs:1187
 #: static/js/parcours_photos_panel.mjs:1234
-#: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:107
-#: static/js/parcours_upload.mjs:117 static/js/parcours_upload.mjs:151
+#: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
+#: static/js/parcours_upload.mjs:121 static/js/parcours_upload.mjs:122
+#: static/js/parcours_upload.mjs:132 static/js/parcours_upload.mjs:166
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 msgid "Parcours"
@@ -6273,12 +6282,12 @@ msgid "Lire depuis ici"
 msgstr "Lire depuis ici"
 
 #: static/js/parcours_data.js:723 static/js/parcours_list.mjs:115
-#: static/js/parcours_list.mjs:527
+#: static/js/parcours_list.mjs:546
 msgid "Une journée"
 msgstr "Une journée"
 
 #: static/js/parcours_data.js:723 static/js/parcours_list.mjs:115
-#: static/js/parcours_list.mjs:527 static/js/parcours_stops_panel.mjs:240
+#: static/js/parcours_list.mjs:546 static/js/parcours_stops_panel.mjs:240
 #: static/js/stats_panels.js:1534 static/js/ui.js:8729
 #, python-brace-format
 msgid "${n} jours"
@@ -6505,7 +6514,7 @@ msgid "1 photo"
 msgstr "1 photo"
 
 #: static/js/parcours_labels.mjs:184 static/js/parcours_list.mjs:197
-#: static/js/parcours_list.mjs:290 static/js/parcours_list.mjs:389
+#: static/js/parcours_list.mjs:290 static/js/parcours_list.mjs:408
 #: static/js/parcours_photos_panel.mjs:471
 #: static/js/parcours_photos_panel.mjs:749
 #: static/js/parcours_stops_panel.mjs:249 static/js/parcours_tbar.mjs:192
@@ -6526,7 +6535,7 @@ msgstr "${n} PF"
 msgid "1 trouvaille"
 msgstr "1 trouvaille"
 
-#: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:673
+#: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:692
 #: static/js/stats_page_dashboard.js:252 static/js/zone_layer.js:1273
 #: static/js/zone_layer.js:1308 static/js/zone_report_ui.js:86
 #, python-brace-format
@@ -6600,7 +6609,7 @@ msgstr "${name} (trace)"
 msgid "${name} (heure)"
 msgstr "${name} (heure)"
 
-#: static/js/parcours_labels.mjs:314 static/js/parcours_upload.mjs:142
+#: static/js/parcours_labels.mjs:314 static/js/parcours_upload.mjs:157
 #, python-brace-format
 msgid " et ${n} autres"
 msgstr " et ${n} autres"
@@ -6627,7 +6636,7 @@ msgid "Aucun parcours pour l’instant : créez-en un ci-dessous."
 msgstr "Aucun parcours pour l’instant : créez-en un ci-dessous."
 
 #: static/js/parcours_list.mjs:125 static/js/parcours_list.mjs:126
-#: static/js/parcours_list.mjs:477
+#: static/js/parcours_list.mjs:496
 msgid "Modifier le parcours"
 msgstr "Modifier le parcours"
 
@@ -6661,7 +6670,7 @@ msgstr "Exporter tout"
 msgid "Exporter le parcours complet : JSON, photos et traces (ZIP)"
 msgstr "Exporter le parcours complet : JSON, photos et traces (ZIP)"
 
-#: static/js/parcours_list.mjs:174 static/js/parcours_list.mjs:397
+#: static/js/parcours_list.mjs:174 static/js/parcours_list.mjs:416
 msgid "Supprimer le parcours"
 msgstr "Supprimer le parcours"
 
@@ -6671,7 +6680,7 @@ msgid "1 trace"
 msgstr "1 trace"
 
 #: static/js/parcours_list.mjs:198 static/js/parcours_list.mjs:291
-#: static/js/parcours_list.mjs:390 static/js/parcours_stops_panel.mjs:250
+#: static/js/parcours_list.mjs:409 static/js/parcours_stops_panel.mjs:250
 #: static/js/parcours_tracks_panel.mjs:61
 #, python-brace-format
 msgid "${n} traces"
@@ -6681,7 +6690,7 @@ msgstr "${n} traces"
 msgid "1 lieu ou base"
 msgstr "1 lieu ou base"
 
-#: static/js/parcours_list.mjs:199 static/js/parcours_list.mjs:387
+#: static/js/parcours_list.mjs:199 static/js/parcours_list.mjs:406
 #, python-brace-format
 msgid "${n} lieux ou bases"
 msgstr "${n} lieux ou bases"
@@ -6690,7 +6699,7 @@ msgstr "${n} lieux ou bases"
 msgid "1 ajustement"
 msgstr "1 ajustement"
 
-#: static/js/parcours_list.mjs:201 static/js/parcours_list.mjs:388
+#: static/js/parcours_list.mjs:201 static/js/parcours_list.mjs:407
 #, python-brace-format
 msgid "${n} ajustements"
 msgstr "${n} ajustements"
@@ -6708,38 +6717,61 @@ msgstr "1 appareil"
 msgid "${n} appareils"
 msgstr "${n} appareils"
 
-#: static/js/parcours_list.mjs:299
+#: static/js/parcours_list.mjs:302
+msgid "Un parcours porte déjà ce nom : vous pouvez en renommer un si besoin."
+msgstr "Un parcours porte déjà ce nom : vous pouvez en renommer un si besoin."
+
+#: static/js/parcours_list.mjs:307
+msgid ""
+"Votre base n’est peut-être pas à jour : 1 ajustement vise une trouvaille "
+"absente — il reste enregistré, mais ne s’appliquera pas."
+msgstr ""
+"Votre base n’est peut-être pas à jour : 1 ajustement vise une trouvaille "
+"absente — il reste enregistré, mais ne s’appliquera pas."
+
+#: static/js/parcours_list.mjs:308
+#, python-brace-format
+msgid ""
+"Votre base n’est peut-être pas à jour : ${n} ajustements visent des "
+"trouvailles absentes — ils restent enregistrés, mais ne s’appliqueront "
+"pas."
+msgstr ""
+"Votre base n’est peut-être pas à jour : ${n} ajustements visent des "
+"trouvailles absentes — ils restent enregistrés, mais ne s’appliqueront "
+"pas."
+
+#: static/js/parcours_list.mjs:316
 #, python-brace-format
 msgid "Parcours importé — ${items} avec lui"
 msgstr "Parcours importé — ${items} avec lui"
 
-#: static/js/parcours_list.mjs:301 static/js/parcours_list.mjs:359
+#: static/js/parcours_list.mjs:318
 msgid "Parcours importé"
 msgstr "Parcours importé"
 
-#: static/js/parcours_list.mjs:305
+#: static/js/parcours_list.mjs:322
 msgid "1 fichier de l’archive n’a pas été repris"
 msgstr "1 fichier de l’archive n’a pas été repris"
 
-#: static/js/parcours_list.mjs:306
+#: static/js/parcours_list.mjs:323
 #, python-brace-format
 msgid "${n} fichiers de l’archive n’ont pas été repris"
 msgstr "${n} fichiers de l’archive n’ont pas été repris"
 
-#: static/js/parcours_list.mjs:348
+#: static/js/parcours_list.mjs:366
 msgid "Ce fichier n'est pas un JSON lisible"
 msgstr "Ce fichier n'est pas un JSON lisible"
 
-#: static/js/parcours_list.mjs:392
+#: static/js/parcours_list.mjs:411
 #, python-brace-format
 msgid "Supprimés avec lui : ${items}."
 msgstr "Supprimés avec lui : ${items}."
 
-#: static/js/parcours_list.mjs:393
+#: static/js/parcours_list.mjs:412
 msgid "Ses lieux, ajustements, photos et traces seront supprimés avec lui."
 msgstr "Ses lieux, ajustements, photos et traces seront supprimés avec lui."
 
-#: static/js/parcours_list.mjs:395
+#: static/js/parcours_list.mjs:414
 #, python-brace-format
 msgid ""
 "Supprimer le parcours « ${name} » ? ${detail} Les trouvailles ne sont pas"
@@ -6748,44 +6780,44 @@ msgstr ""
 "Supprimer le parcours « ${name} » ? ${detail} Les trouvailles ne sont pas"
 " touchées."
 
-#: static/js/parcours_list.mjs:477 templates/menu_data_parcours.html:22
+#: static/js/parcours_list.mjs:496 templates/menu_data_parcours.html:22
 #: templates/menu_data_parcours.html:33
 msgid "Nouveau parcours"
 msgstr "Nouveau parcours"
 
-#: static/js/parcours_list.mjs:481 templates/menu_data_parcours.html:69
+#: static/js/parcours_list.mjs:500 templates/menu_data_parcours.html:69
 msgid "Créer le parcours"
 msgstr "Créer le parcours"
 
-#: static/js/parcours_list.mjs:486 templates/menu_data_parcours.html:79
+#: static/js/parcours_list.mjs:505 templates/menu_data_parcours.html:79
 msgid "Annuler la modification"
 msgstr "Annuler la modification"
 
-#: static/js/parcours_list.mjs:526
+#: static/js/parcours_list.mjs:545
 #, python-brace-format
 msgid "Un parcours couvre ${max} jours au plus"
 msgstr "Un parcours couvre ${max} jours au plus"
 
-#: static/js/parcours_list.mjs:601
+#: static/js/parcours_list.mjs:620
 #, python-brace-format
 msgid "${n} lieux ou bases seront supprimés"
 msgstr "${n} lieux ou bases seront supprimés"
 
-#: static/js/parcours_list.mjs:602
+#: static/js/parcours_list.mjs:621
 #, python-brace-format
 msgid "${n} étapes retrouveront leur journée d’origine"
 msgstr "${n} étapes retrouveront leur journée d’origine"
 
-#: static/js/parcours_list.mjs:605
+#: static/js/parcours_list.mjs:624
 #, python-brace-format
 msgid "La nouvelle plage laisse des éléments dehors : ${items}."
 msgstr "La nouvelle plage laisse des éléments dehors : ${items}."
 
-#: static/js/parcours_list.mjs:606
+#: static/js/parcours_list.mjs:625
 msgid "Raccourcir le parcours"
 msgstr "Raccourcir le parcours"
 
-#: static/js/parcours_list.mjs:610
+#: static/js/parcours_list.mjs:629
 msgid "Raccourcir quand même"
 msgstr "Raccourcir quand même"
 
@@ -7663,38 +7695,74 @@ msgid "Photos refusées"
 msgstr "Photos refusées"
 
 #: static/js/parcours_upload.mjs:29
+msgid "1 photo ajoutée"
+msgstr "1 photo ajoutée"
+
+#: static/js/parcours_upload.mjs:29
+#, python-brace-format
+msgid "${n} photos ajoutées"
+msgstr "${n} photos ajoutées"
+
+#: static/js/parcours_upload.mjs:30
+msgid "1 photo déjà présente, ignorée"
+msgstr "1 photo déjà présente, ignorée"
+
+#: static/js/parcours_upload.mjs:30
+#, python-brace-format
+msgid "${n} photos déjà présentes, ignorées"
+msgstr "${n} photos déjà présentes, ignorées"
+
+#: static/js/parcours_upload.mjs:31
 #, python-brace-format
 msgid "Envoi interrompu : ${sent} photos sur ${total} envoyées"
 msgstr "Envoi interrompu : ${sent} photos sur ${total} envoyées"
 
-#: static/js/parcours_upload.mjs:37
+#: static/js/parcours_upload.mjs:39
 #, python-brace-format
 msgid "Envoi des traces : ${done} / ${total}"
 msgstr "Envoi des traces : ${done} / ${total}"
 
-#: static/js/parcours_upload.mjs:38
+#: static/js/parcours_upload.mjs:40
 msgid "Traces refusées"
 msgstr "Traces refusées"
 
-#: static/js/parcours_upload.mjs:39
+#: static/js/parcours_upload.mjs:41
+msgid "1 trace ajoutée"
+msgstr "1 trace ajoutée"
+
+#: static/js/parcours_upload.mjs:41
+#, python-brace-format
+msgid "${n} traces ajoutées"
+msgstr "${n} traces ajoutées"
+
+#: static/js/parcours_upload.mjs:42
+msgid "1 trace déjà présente, ignorée"
+msgstr "1 trace déjà présente, ignorée"
+
+#: static/js/parcours_upload.mjs:42
+#, python-brace-format
+msgid "${n} traces déjà présentes, ignorées"
+msgstr "${n} traces déjà présentes, ignorées"
+
+#: static/js/parcours_upload.mjs:43
 #, python-brace-format
 msgid "Envoi interrompu : ${sent} traces sur ${total} envoyées"
 msgstr "Envoi interrompu : ${sent} traces sur ${total} envoyées"
 
-#: static/js/parcours_upload.mjs:116
+#: static/js/parcours_upload.mjs:131
 #, python-brace-format
 msgid "Envoi terminé, mais l’affichage n’a pas pu être rechargé : ${message}"
 msgstr "Envoi terminé, mais l’affichage n’a pas pu être rechargé : ${message}"
 
-#: static/js/parcours_upload.mjs:143
+#: static/js/parcours_upload.mjs:158
 msgid "Fichiers non pris en charge"
 msgstr "Fichiers non pris en charge"
 
-#: static/js/parcours_upload.mjs:151
+#: static/js/parcours_upload.mjs:166
 msgid "Ouvrez un parcours avant d’y déposer des photos ou des traces."
 msgstr "Ouvrez un parcours avant d’y déposer des photos ou des traces."
 
-#: static/js/parcours_upload.mjs:175
+#: static/js/parcours_upload.mjs:190
 msgid ""
 "Déposez vos photos ou traces (.gpx) pour les ajouter au parcours, une "
 "musique ou un export de parcours"

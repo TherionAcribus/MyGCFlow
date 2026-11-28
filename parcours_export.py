@@ -142,8 +142,13 @@ def _import_tracks(session, zf, document, parcours_id, report) -> None:
             report['skipped'].append({'type': 'track', 'name': name, 'reason': 'missing'})
             continue
         try:
-            parcours_tracks.save_track(session, parcours_id, data, name)
-            report['tracks'] += 1
+            _track, created = parcours_tracks.save_track(session, parcours_id, data, name)
+            if created:
+                report['tracks'] += 1
+            else:
+                # Deux membres de contenu identique dans l'archive : une
+                # seule trace existe au final, comme pour les photos.
+                report['skipped'].append({'type': 'track', 'name': name, 'reason': 'duplicate'})
         except parcours_tracks.InvalidTrack as exc:
             report['skipped'].append({'type': 'track', 'name': name, 'reason': exc.reason})
         except ParcoursError as exc:

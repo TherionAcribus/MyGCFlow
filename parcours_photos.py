@@ -207,9 +207,10 @@ def list_photos(session, parcours_id: int) -> dict:
     return {'photos': [photo_to_dict(r) for r in photos], 'cameras': [camera_to_dict(r) for r in cameras]}
 
 
-def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> dict:
-    """Lit l'EXIF, normalise et range une photo. Lève InvalidImage (fichier
-    refusé) ou ParcoursError (`photos-full`)."""
+def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> tuple[dict, bool]:
+    """Lit l'EXIF, normalise et range une photo → (photo, créée). Un contenu
+    déjà présent rend la ligne existante avec False. Lève InvalidImage
+    (fichier refusé) ou ParcoursError (`photos-full`)."""
     parcours = parcours_store.get(session, parcours_id)
     meta = read_metadata(data)
     normalized, ext, (width, height) = image_library.normalize_image(data)
@@ -220,7 +221,7 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> dict:
     with parcours_store.save_lock(parcours.id):
         existing = session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id, file=file).one_or_none()
         if existing is not None:
-            return photo_to_dict(existing)
+            return photo_to_dict(existing), False
         if session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id).count() >= MAX_PHOTOS:
             raise ParcoursError('photos-full')
         write_photo_files(parcours.id, file, normalized)
@@ -233,7 +234,7 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> dict:
         session.add(row)
         parcours.updated_at = datetime.now()
         session.commit()
-        return photo_to_dict(row)
+        return photo_to_dict(row), True
 
 
 def _get_photo(session, parcours_id: int, photo_id: int) -> ParcoursPhoto:

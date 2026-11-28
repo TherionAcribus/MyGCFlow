@@ -257,6 +257,21 @@ export function createParcoursList(deps) {
         return parts;
     }
 
+    // Informations non bloquantes rapportées par l'import : séparées du
+    // succès, elles ne remettent pas en cause le parcours recréé.
+    function toastImportFeedback(body) {
+        if (body.nameExists) {
+            showToast(t('Un parcours porte déjà ce nom : vous pouvez en renommer un si besoin.'), 'info');
+        }
+        const orphaned = body.orphanedOverrides || 0;
+        if (orphaned) {
+            showToast(orphaned === 1
+                ? t('Votre base n’est peut-être pas à jour : 1 ajustement vise une trouvaille absente — il reste enregistré, mais ne s’appliquera pas.')
+                : t('Votre base n’est peut-être pas à jour : ${n} ajustements visent des trouvailles absentes — ils restent enregistrés, mais ne s’appliqueront pas.', { n: orphaned }),
+            'warning');
+        }
+    }
+
     function toastImportReport(body) {
         const parts = importReportParts(body);
         if (parts.length) {
@@ -269,6 +284,7 @@ export function createParcoursList(deps) {
             showToast(skipped === 1 ? t('1 fichier de l’archive n’a pas été repris')
                 : t('${n} fichiers de l’archive n’ont pas été repris', { n: skipped }), 'warning');
         }
+        toastImportFeedback(body);
     }
 
     // Archive zip « Exporter tout » : envoi multipart (fetchJson est JSON,
@@ -308,15 +324,16 @@ export function createParcoursList(deps) {
             showToast(t('Ce fichier n\'est pas un JSON lisible'), 'error');
             return;
         }
+        let body;
         try {
-            await deps.fetchJson('/api/parcours/import', { method: 'POST', body: JSON.stringify(payload) });
+            body = await deps.fetchJson('/api/parcours/import', { method: 'POST', body: JSON.stringify(payload) });
         } catch (error) {
             showToast(error.message, 'error');
             return;
         }
         formOpen = false;
         await deps.refreshParcoursList({ select: S().selectedId });
-        showToast(t('Parcours importé'), 'success');
+        toastImportReport(body || {});
     }
 
     // Ce qui part avec le parcours : comptes lus dans les entrées quand il

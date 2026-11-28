@@ -54,7 +54,14 @@ métadonnées validées champ par champ depuis le JSON (l'EXIF, retiré à la
 première normalisation, n'est plus dans le fichier) et les clés
 « place:<id> » recollées sur les lieux recréés. Un fichier absent ou
 refusé n'arrête pas les suivants : il part dans le rapport `skipped` de la
-réponse, signalé par un toast. Sur un parcours ouvert, « Exporter GPX » du menu « ⋯ » de la
+réponse, signalé par un toast. JSON comme archive, la réponse d'un import
+réussi signale sans bloquer `nameExists` (un autre parcours porte déjà
+exactement ce nom) et `orphanedOverrides` (nombre d'ajustements visant un
+code GC absent de la base locale — fréquent quand la base de la machine de
+destination n'est pas à jour ; les clés `lab:`, `dnf:` et `place:` ne sont
+pas comptées). L'import refuse toujours un document dont la version est
+plus récente, mais avec le code précis `import-version` plutôt que le
+fourre-tout `import-invalid`. Sur un parcours ouvert, « Exporter GPX » du menu « ⋯ » de la
 barre des étapes (`#btnParcoursExportGpx`, `parcours_gpx.mjs` côté client — l'itinéraire
 reconstruit suffit, rien ne repasse par le serveur) télécharge un fichier
 lisible par un GPS : une `<rte>` par journée, les étapes dans l'ordre,
@@ -77,20 +84,20 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements et lieux (`<nom> (copie)` ; pas les photos ni les traces) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
 | `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées et traces reconstruites en GPX (`parcours_export.py`) |
-| `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces et appareils repris au mieux, réponse 201 `{success, parcours, photos, tracks, cameras, skipped}` (compteurs repris et fichiers non repris `{type, name, reason}`) |
+| `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces et appareils repris au mieux. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
 | `GET /api/parcours/<id>/inputs` | Entrées de la reconstruction (ci-dessous), avec `overrides` et `places` |
 | `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces avec leurs points |
 | `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. Renvoie `{overrides}` |
 | `DELETE /api/parcours/<id>/overrides` | Annule tous les ajustements (les lieux restent). Renvoie `{overrides}` |
 | `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}` ou base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) |
 | `PATCH` / `DELETE /api/parcours/<id>/places/<pid>` | Modification (patch), suppression |
-| `POST /api/parcours/<id>/photos` | Envoi d'une photo (multipart, champ `photo`, 15 Mo au plus) ; la même photo deux fois n'est gardée qu'une fois |
+| `POST /api/parcours/<id>/photos` | Envoi d'une photo (multipart, champ `photo`, 15 Mo au plus) ; la même photo deux fois n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
 | `GET /api/parcours/<id>/photos/<ph>/file` / `thumb` | Photo normalisée / vignette 320 px (cache long, nom = empreinte) |
 | `PATCH` / `DELETE /api/parcours/<id>/photos/<ph>` | Rattachement manuel `{stopKey}` (null : automatique), affichage `{hidden, caption, aspect, focusX, focusY, zoom}` (lot 8 ; tout ou rien) ; suppression (fichiers compris) |
 | `PATCH /api/parcours/<id>/photos` | Sélection de l'onglet Photos : `{ids, changes}`, mêmes champs que ci-dessus, appliqués à toutes ou à aucune (un id inconnu ou en double refuse tout) → `{photos, cameras}` |
 | `POST /api/parcours/<id>/photos/delete` | Suppression d'une sélection `{ids}`, tout ou rien, fichiers après le commit → `{photos, cameras}` |
 | `PUT /api/parcours/<id>/cameras` | Décalage d'horloge d'un appareil `{camera, offsetMinutes}` (null : l'oublie ; ±2 jours au plus) |
-| `POST /api/parcours/<id>/tracks` | Envoi d'une trace GPX (multipart, champ `track`, 30 Mo au plus), simplifiée à l'import |
+| `POST /api/parcours/<id>/tracks` | Envoi d'une trace GPX (multipart, champ `track`, 30 Mo au plus), simplifiée à l'import ; une trace de contenu identique n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
 | `DELETE /api/parcours/<id>/tracks/<tid>` | Suppression d'une trace |
 | `PATCH /api/parcours/<id>` `{utc_offset_minutes}` | Heure locale des traces (minutes, −12 h à +14 h ; null : automatique) |
 | `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` → `{legs, provider, requested, error, message}` ; 409 si les itinéraires ne sont pas activés |
@@ -103,7 +110,8 @@ Erreurs : `{success: false, error, message}` avec les codes `not-found`,
 `photo-refused` (fichier refusé : `reason` comme l'onglet Images),
 `track-refused` (`reason` : `too_large`, `not_gpx`, `no_time`),
 `tracks-full` (50 traces par parcours), `track-not-found`,
-`utc-offset-invalid`, `out-of-range` (409).
+`utc-offset-invalid`, `import-invalid`, `import-version` (export écrit par
+une version plus récente), `out-of-range` (409).
 
 ## Entrées (`parcours_dataset.py`)
 
@@ -971,9 +979,12 @@ lecture… »).
 
 Les envois (photos comme traces) partent par **trois à la fois** ; le
 bouton « Arrêter » à côté du compteur interrompt : les fichiers partis se
-terminent, les suivants ne partent pas. Côté serveur, les écritures d'un
-même parcours sont sérialisées par `parcours_store.save_lock` : un contenu
-envoyé deux fois rend la même photo, et les plafonds restent exacts.
+terminent, les suivants ne partent pas. En fin de lot, un toast compte les
+fichiers ajoutés ; les contenus déjà présents sont comptés à part
+(`duplicate: true` dans leur réponse), sans être ni succès ni refus. Côté
+serveur, les écritures d'un même parcours sont sérialisées par
+`parcours_store.save_lock` : un contenu envoyé deux fois rend la même
+photo, et les plafonds restent exacts.
 
 Table `parcours_photo`, décalages d'horloge dans `parcours_camera`
 (migration v12).
@@ -1415,6 +1426,11 @@ sont pas proposées.
 `parcours.utc_offset_minutes`) :
 - seuls les points de trace (`trk/trkseg/trkpt`) **horodatés** sont gardés,
   segment par segment (GPX 1.0 et 1.1) ;
+- le périmètre est volontairement limité à ces traces GPX : les traces
+  sans heures, les routes `<rte>` et les formats TCX, FIT ou KML ne sont
+  pas lus. Sans horodatage, une trace ne peut ni caler les étapes ni
+  guider les trajets — toutes ces fonctions du moteur actuel reposent sur
+  les heures ;
 - le nom retenu est celui du `<name>` enfant direct de `<trk>` (le premier
   si plusieurs traces), à défaut celui de `<metadata>` — une pile de
   balises donne le parent exact : le `<name>` d'un waypoint, d'un point de

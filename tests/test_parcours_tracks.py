@@ -194,6 +194,8 @@ class ApiTests(unittest.TestCase):
         second = self.upload(gpx([straight_walk(10)]), name='copie.gpx')
         self.assertEqual(first.status_code, 201, first.get_json())
         self.assertEqual(second.status_code, 201, second.get_json())
+        self.assertNotIn('duplicate', first.get_json())
+        self.assertTrue(second.get_json()['duplicate'])
         self.assertEqual(first.get_json()['track']['id'], second.get_json()['track']['id'])
         self.assertEqual(ParcoursTrack.query.count(), 1)
         # Fichier légèrement différent (une seconde de marche en plus) :

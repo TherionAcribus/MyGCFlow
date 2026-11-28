@@ -26,6 +26,8 @@ const UPLOAD_KINDS = {
         fullError: 'photos-full',
         progress: (done, total) => t('Envoi des photos : ${done} / ${total}', { done, total }),
         refusedTitle: () => t('Photos refusées'),
+        added: (n) => (n === 1 ? t('1 photo ajoutée') : t('${n} photos ajoutées', { n })),
+        duplicates: (n) => (n === 1 ? t('1 photo déjà présente, ignorée') : t('${n} photos déjà présentes, ignorées', { n })),
         stopped: (sent, total) => t('Envoi interrompu : ${sent} photos sur ${total} envoyées', { sent, total }),
     },
     track: {
@@ -36,6 +38,8 @@ const UPLOAD_KINDS = {
         fullError: 'tracks-full',
         progress: (done, total) => t('Envoi des traces : ${done} / ${total}', { done, total }),
         refusedTitle: () => t('Traces refusées'),
+        added: (n) => (n === 1 ? t('1 trace ajoutée') : t('${n} traces ajoutées', { n })),
+        duplicates: (n) => (n === 1 ? t('1 trace déjà présente, ignorée') : t('${n} traces déjà présentes, ignorées', { n })),
         stopped: (sent, total) => t('Envoi interrompu : ${sent} traces sur ${total} envoyées', { sent, total }),
     },
 };
@@ -61,6 +65,8 @@ export function createParcoursUploads(deps) {
         uploadJobs[kind].push(job);
         refreshUploadStop(kind);
         const refused = [];
+        const added = [];
+        const duplicates = [];
         let done = 0;
         let index = 0;
         let fullMessage = null;
@@ -78,8 +84,11 @@ export function createParcoursUploads(deps) {
                         `${CONFIG.BASE_URL}/api/parcours/${targetId}/${spec.path}`,
                         { method: 'POST', body },
                         { timeoutMs: FETCH_TIMEOUTS.upload, t });
-                    if (!response.ok) {
-                        const payload = await response.json().catch(() => ({}));
+                    const payload = await response.json().catch(() => ({}));
+                    if (response.ok) {
+                        if (payload.duplicate === true) duplicates.push(file.name);
+                        else added.push(file.name);
+                    } else {
                         const message = payload.message || `HTTP ${response.status}`;
                         refused.push({ name: file.name, message });
                         // Le plafond ne bougera pas d'ici la fin de l'envoi :
@@ -105,6 +114,12 @@ export function createParcoursUploads(deps) {
         else if (job.cancel) {
             const sent = files.length - files.slice(index).length;
             showToast(spec.stopped(sent, files.length), 'info', t('Parcours'));
+        }
+        // Bilan du lot terminé : un double n'est ni un succès ni un refus.
+        // En interruption, le toast « Arrêter » reste le seul bilan.
+        if (!job.cancel) {
+            if (added.length) showToast(spec.added(added.length), 'success', t('Parcours'));
+            if (duplicates.length) showToast(spec.duplicates(duplicates.length), 'info', t('Parcours'));
         }
         // Autre parcours ouvert entre-temps : ses entrées sont déjà fraîches.
         // Relecture absorbée : les fichiers sont arrivés, un échec ici

@@ -849,6 +849,70 @@ class AdjustmentTests(_Base):
         self.assertEqual(ParcoursPlace.query.count(), 0)
 
 
+class ImportFeedbackTests(_Base):
+    """Réponse enrichie de l'import : version future distinguée, doublon de
+    nom et ajustements dont le code GC est absent de la base locale."""
+
+    @staticmethod
+    def document(**changes):
+        payload = {
+            "format": store.EXPORT_FORMAT,
+            "version": store.EXPORT_VERSION,
+            "parcours": {"name": "Vacances", "date_start": "2025-07-12",
+                         "date_end": "2025-07-13"},
+            "overrides": [],
+            "places": [],
+        }
+        payload.update(changes)
+        return payload
+
+    def test_future_version_is_distinguished_from_an_invalid_document(self):
+        future = self.post("/api/parcours/import", self.document(version=store.EXPORT_VERSION + 1))
+        self.assertEqual(future.status_code, 400)
+        self.assertEqual(future.get_json()["error"], "import-version")
+        self.assertIn("version plus récente", future.get_json()["message"])
+
+        for version in ("2", 1.0, True, None, 0):
+            response = self.post("/api/parcours/import", self.document(version=version))
+            self.assertEqual(response.status_code, 400, version)
+            self.assertEqual(response.get_json()["error"], "import-invalid", version)
+        self.assertEqual(self.get("/api/parcours").get_json()["parcours"], [])
+
+    def test_importing_the_same_name_twice_is_reported_without_blocking(self):
+        first = self.post("/api/parcours/import", self.document())
+        self.assertEqual(first.status_code, 201, first.get_json())
+        self.assertNotIn("nameExists", first.get_json())
+
+        second = self.post("/api/parcours/import", self.document())
+        self.assertEqual(second.status_code, 201, second.get_json())
+        self.assertTrue(second.get_json()["nameExists"])
+        names = [p["name"] for p in self.get("/api/parcours").get_json()["parcours"]]
+        self.assertEqual(names.count("Vacances"), 2)
+
+    def test_orphaned_gc_overrides_are_counted(self):
+        # GCOK existe dans le My Finds : son ajustement n'est pas orphelin.
+        self.find("GCOK", "2025-07-12")
+        db.session.commit()
+        payload = self.document(overrides=[
+            {"key": "GCABSENT", "rank": 1},
+            {"key": "GCMISSING", "rank": 2},
+            {"key": "lab:etape-absente", "rank": 3},
+            {"key": "dnf:123", "rank": 4},
+            {"key": "place:99", "rank": 5},
+            {"key": "GCOK", "rank": 6},
+        ])
+        response = self.post("/api/parcours/import", payload)
+        self.assertEqual(response.status_code, 201, response.get_json())
+        self.assertEqual(response.get_json()["orphanedOverrides"], 2)
+
+        # Sans code GC inconnu, la clé est omise.
+        clean = self.document(overrides=[{"key": "GCOK", "rank": 1}])
+        clean["parcours"]["name"] = "Autre"
+        response = self.post("/api/parcours/import", clean)
+        self.assertEqual(response.status_code, 201, response.get_json())
+        self.assertNotIn("orphanedOverrides", response.get_json())
+
+
 def zip_without(zip_bytes, drop):
     """Archive reconstruite en mémoire sans les membres `drop` (noms)."""
     src = zipfile.ZipFile(io.BytesIO(zip_bytes))
@@ -995,6 +1059,28 @@ class ZipImportTests(_Base):
             self.assertEqual(len(inputs["places"]), 1)
             self.assertEqual(len(inputs["tracks"]), 1)
             self.assertEqual(len(inputs["cameras"]), 1)
+
+    def test_zip_import_carries_name_and_orphan_feedback(self):
+        # Un parcours de même nom existe déjà ; le document de l'archive
+        # ajuste un code GC absent de la base. Les deux retours du JSON
+        # valent aussi pour l'archive.
+        self.create()
+        document = {
+            "format": store.EXPORT_FORMAT,
+            "version": store.EXPORT_VERSION,
+            "parcours": {"name": "Vacances", "date_start": "2025-07-12",
+                         "date_end": "2025-07-13"},
+            "overrides": [{"key": "GCABSENT", "rank": 1}],
+            "places": [],
+        }
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("parcours.json", json.dumps(document))
+        response = self.import_zip(out.getvalue())
+        self.assertEqual(response.status_code, 201, response.get_json())
+        body = response.get_json()
+        self.assertTrue(body["nameExists"])
+        self.assertEqual(body["orphanedOverrides"], 1)
 
     def test_corrupt_zip_and_zip_without_document_are_refused(self):
         for data in (b"pas une archive zip du tout",

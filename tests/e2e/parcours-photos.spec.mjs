@@ -701,6 +701,27 @@ test('glisser-déposer : un export .json ou .zip est importé en parcours, même
   }
 });
 
+test('envoi de photos : succès compté et doublon signalé à part', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  await openPhotosTab(page);
+
+  await page.locator('#parcoursPhotoInput').setInputFiles([files[0], files[1]]);
+  const added = page.locator('.gcm-toast.show').filter({ hasText: '2 photos ajoutées' });
+  await expect(added).toBeVisible({ timeout: 30_000 });
+  await added.locator('.gcm-toast-close').click();
+
+  // Même contenu renvoyé : ni second ajout ni refus, juste l'information.
+  await page.locator('#parcoursPhotoInput').setInputFiles([files[0]]);
+  await expect(page.locator('.gcm-toast.show').filter({ hasText: '1 photo déjà présente, ignorée' }))
+    .toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.gcm-toast.show').filter({ hasText: 'ajoutée' })).toHaveCount(0);
+  await expect(page.locator('.gcm-toast.show').filter({ hasText: 'Photos refusées' })).toHaveCount(0);
+  expect((await snapshot(page)).photos).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+
 test('photos refusées : un toast regroupe les fichiers par cause', async ({ page, request }) => {
   const errors = collectErrors(page);
   await createWeekend(request);

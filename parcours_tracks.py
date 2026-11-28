@@ -218,7 +218,9 @@ def list_tracks(session, parcours_id: int) -> list[dict]:
     return [track_to_dict(row) for row in rows]
 
 
-def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> dict:
+def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> tuple[dict, bool]:
+    """Range une trace GPX → (trace, créée). Une trace de contenu identique
+    rend la ligne existante avec False."""
     parcours = parcours_store.get(session, parcours_id)
     name, segments, total = parse_gpx(data)
     simplified = [simplify(segment) for segment in segments]
@@ -242,7 +244,7 @@ def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> d
     with parcours_store.save_lock(parcours.id):
         for row in session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).all():
             if hashlib.sha256(row.segments.encode('utf-8')).hexdigest() == digest:
-                return track_to_dict(row, with_points=False)
+                return track_to_dict(row, with_points=False), False
         if session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).count() >= MAX_TRACKS:
             raise ParcoursError('tracks-full')
         row = ParcoursTrack(
@@ -258,7 +260,7 @@ def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> d
         session.add(row)
         parcours.updated_at = datetime.now()
         session.commit()
-        return track_to_dict(row, with_points=False)
+        return track_to_dict(row, with_points=False), True
 
 
 def delete_track(session, parcours_id: int, track_id: int) -> None:

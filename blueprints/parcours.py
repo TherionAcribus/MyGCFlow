@@ -51,6 +51,7 @@ def _store_error(exc: store.ParcoursError):
         'tracks-full': (_('Un parcours garde %(max)s traces au plus', max=parcours_tracks.MAX_TRACKS), 400),
         'track-not-found': (_('Trace introuvable'), 404),
         'import-invalid': (_('Ce fichier n\'est pas un export de parcours valide'), 400),
+        'import-version': (_('Cet export vient d’une version plus récente de l’application : mettez MyGCFlow à jour pour l’importer'), 400),
         'out-of-range': (_('La nouvelle plage laisse des lieux ou des étapes déplacées dehors'), 409),
     }
     message, code = messages.get(exc.code, (str(exc), 400))
@@ -174,11 +175,13 @@ def import_parcours():
     try:
         if upload is not None:
             row, report = parcours_export.import_zip(db.session, upload.stream)
-            return jsonify({'success': True, 'parcours': store.to_dict(row), **report}), 201
+            return jsonify({'success': True, 'parcours': store.to_dict(row), **report,
+                            **store.import_feedback(db.session, row)}), 201
         row = store.import_parcours(db.session, request.get_json(silent=True))
     except store.ParcoursError as exc:
         return _store_error(exc)
-    return jsonify({'success': True, 'parcours': store.to_dict(row)}), 201
+    return jsonify({'success': True, 'parcours': store.to_dict(row),
+                    **store.import_feedback(db.session, row)}), 201
 
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/inputs', methods=['GET'])
@@ -337,13 +340,16 @@ def upload_photo(parcours_id):
     # Lecture bornée : un fichier démesuré n'est jamais chargé en entier.
     data = upload.stream.read(image_library.IMAGE_MAX_UPLOAD_BYTES + 1)
     try:
-        photo = parcours_photos.save_photo(db.session, parcours_id, data, upload.filename or '')
+        photo, created = parcours_photos.save_photo(db.session, parcours_id, data, upload.filename or '')
     except image_library.InvalidImage as exc:
         db.session.rollback()
         return _photo_refused(exc.reason)
     except store.ParcoursError as exc:
         return _store_error(exc)
-    return jsonify({'success': True, 'photo': photo}), 201
+    payload = {'success': True, 'photo': photo}
+    if not created:
+        payload['duplicate'] = True
+    return jsonify(payload), 201
 
 
 def _send_photo(parcours_id, photo_id, thumb):
@@ -444,13 +450,16 @@ def upload_track(parcours_id):
         return jsonify({'success': False, 'error': 'track-refused', 'message': _("Aucune trace fournie")}), 400
     data = upload.stream.read(parcours_tracks.MAX_TRACK_BYTES + 1)
     try:
-        track = parcours_tracks.save_track(db.session, parcours_id, data, upload.filename or '')
+        track, created = parcours_tracks.save_track(db.session, parcours_id, data, upload.filename or '')
     except parcours_tracks.InvalidTrack as exc:
         db.session.rollback()
         return _track_refused(exc.reason)
     except store.ParcoursError as exc:
         return _store_error(exc)
-    return jsonify({'success': True, 'track': track}), 201
+    payload = {'success': True, 'track': track}
+    if not created:
+        payload['duplicate'] = True
+    return jsonify(payload), 201
 
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/tracks/<int:track_id>', methods=['DELETE'])

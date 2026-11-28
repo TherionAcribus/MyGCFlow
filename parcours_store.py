@@ -453,8 +453,17 @@ def _import_core(session, data: dict) -> tuple:
     import_parcours."""
     data = data if isinstance(data, dict) else {}
     p = data.get('parcours')
-    if data.get('format') != EXPORT_FORMAT or data.get('version') != EXPORT_VERSION \
-            or not isinstance(p, dict):
+    version = data.get('version')
+    if data.get('format') != EXPORT_FORMAT:
+        raise ParcoursError('import-invalid')
+    # Une version entière plus récente n'est pas un fichier corrompu : elle
+    # peut porter des clés ou des règles que cette version de l'application
+    # ne connaît pas encore. Toute autre valeur reste un export invalide.
+    if not isinstance(version, int) or isinstance(version, bool):
+        raise ParcoursError('import-invalid')
+    if version > EXPORT_VERSION:
+        raise ParcoursError('import-version')
+    if version != EXPORT_VERSION or not isinstance(p, dict):
         raise ParcoursError('import-invalid')
     # Nom, dates, plage, options : la validation de `create`.
     start = _date(p.get('date_start'))
@@ -510,6 +519,41 @@ def _import_core(session, data: dict) -> tuple:
         session.rollback()
         raise
     return row, place_ids
+
+
+def count_orphaned_gc_overrides(session, parcours_id: int) -> int:
+    """Ajustements du parcours visant un code GC absent de la base.
+
+    Seules les clés nues sont comptées : « lab: », « dnf: » et « place: »
+    renvoient à d'autres sources, hors de ce contrôle. Les clés sont peu
+    nombreuses (MAX_OVERRIDES) mais la base peut être grande : la présence
+    est relevée par lots plutôt qu'en chargeant tous les codes."""
+    rows = session.query(ParcoursOverride.stop_key).filter_by(parcours_id=parcours_id).all()
+    keys = [key for (key,) in rows
+            if isinstance(key, str) and not key.startswith(('lab:', 'dnf:', 'place:'))]
+    unique = list(dict.fromkeys(keys))
+    missing = set(unique)
+    for start in range(0, len(unique), 500):
+        chunk = unique[start:start + 500]
+        present = session.query(Geocache.gc_code).filter(Geocache.gc_code.in_(chunk))
+        missing.difference_update(code for (code,) in present)
+    # Doubler une même clé est impossible par l'unicité, mais compter les
+    # lignes plutôt que les clés garde le compte exact si elle venait à sauter.
+    return sum(1 for key in keys if key in missing)
+
+
+def import_feedback(session, parcours: Parcours) -> dict:
+    """Informations non bloquantes d'un import réussi : doublon de nom et
+    ajustements visant des trouvailles absentes de la base locale."""
+    feedback = {}
+    duplicate = session.query(Parcours.id).filter(
+        Parcours.name == parcours.name, Parcours.id != parcours.id).first()
+    if duplicate is not None:
+        feedback['nameExists'] = True
+    orphaned = count_orphaned_gc_overrides(session, parcours.id)
+    if orphaned:
+        feedback['orphanedOverrides'] = orphaned
+    return feedback
 
 
 # ---------------------------------------------------------------------------

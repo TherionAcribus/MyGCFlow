@@ -143,9 +143,13 @@ class ApiTests(unittest.TestCase):
 
     def test_same_photo_twice_is_kept_once(self):
         data = photo_bytes(taken='2025:07:12 10:00:00')
-        first = self.upload(data).get_json()['photo']
-        second = self.upload(data, name='copie.jpg').get_json()['photo']
+        first_response = self.upload(data)
+        first = first_response.get_json()['photo']
+        self.assertNotIn('duplicate', first_response.get_json())
+        second_response = self.upload(data, name='copie.jpg')
+        second = second_response.get_json()['photo']
         self.assertEqual(first['id'], second['id'])
+        self.assertTrue(second_response.get_json()['duplicate'])
         self.assertEqual(ParcoursPhoto.query.count(), 1)
 
     def test_refused_files(self):
