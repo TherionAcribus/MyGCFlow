@@ -442,6 +442,15 @@ def import_parcours(session, data: dict) -> Parcours:
     """Recrée un parcours depuis un export : mêmes validations qu'à la
     création et aux ajustements ; tout ou rien (une entrée invalide n'importe
     rien)."""
+    row, _place_ids = _import_core(session, data)
+    return row
+
+
+def _import_core(session, data: dict) -> tuple:
+    """Cœur de l'import : (parcours recréé, {ancien id de lieu → nouvel id}).
+    Le mapping sert à l'import d'une archive ZIP (parcours_export.import_zip)
+    pour recoller les clés « place:<id> » des photos ; tout ou rien, comme
+    import_parcours."""
     data = data if isinstance(data, dict) else {}
     p = data.get('parcours')
     if data.get('format') != EXPORT_FORMAT or data.get('version') != EXPORT_VERSION \
@@ -500,7 +509,7 @@ def import_parcours(session, data: dict) -> Parcours:
     except Exception:
         session.rollback()
         raise
-    return row
+    return row, place_ids
 
 
 # ---------------------------------------------------------------------------

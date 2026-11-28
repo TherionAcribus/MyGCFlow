@@ -7,6 +7,8 @@
 // `openParcours` et l'effacement de la sélection restent orchestrés par
 // parcours_data.js et arrivent en deps — pas d'import de parcours_data.js.
 import { showConfirmation, showToast, t } from './notifications.js';
+import { CONFIG } from './init.js';
+import { FETCH_TIMEOUTS, fetchWithTimeout } from './fetch_with_timeout.mjs';
 import { formatRange, stopsCountText, suggestionName } from './parcours_labels.mjs';
 import { buildParcoursGpx } from './parcours_gpx.mjs';
 import { rangeDayCount } from './parcours_model.mjs';
@@ -243,9 +245,62 @@ export function createParcoursList(deps) {
             buildParcoursGpx({ name: inputs.parcours.name, days: ordered.days, utcOffsetMinutes: utcOffset.minutes }));
     }
 
-    // Import d'un export JSON : le serveur valide le format, la plage, les
-    // ajustements et les lieux — tout ou rien.
+    // Comptes du rapport d'import d'une archive, en libellés accordés.
+    function importReportParts(body) {
+        const parts = [];
+        const photos = body.photos || 0;
+        const tracks = body.tracks || 0;
+        const cameras = body.cameras || 0;
+        if (photos) parts.push(photos === 1 ? t('1 photo') : t('${n} photos', { n: photos }));
+        if (tracks) parts.push(tracks === 1 ? t('1 trace') : t('${n} traces', { n: tracks }));
+        if (cameras) parts.push(cameras === 1 ? t('1 appareil') : t('${n} appareils', { n: cameras }));
+        return parts;
+    }
+
+    function toastImportReport(body) {
+        const parts = importReportParts(body);
+        if (parts.length) {
+            showToast(t('Parcours importé — ${items} avec lui', { items: parts.join(', ') }), 'success');
+        } else {
+            showToast(t('Parcours importé'), 'success');
+        }
+        const skipped = (body.skipped || []).length;
+        if (skipped) {
+            showToast(skipped === 1 ? t('1 fichier de l’archive n’a pas été repris')
+                : t('${n} fichiers de l’archive n’ont pas été repris', { n: skipped }), 'warning');
+        }
+    }
+
+    // Archive zip « Exporter tout » : envoi multipart (fetchJson est JSON,
+    // pas multipart) — photos, traces et appareils repris au mieux.
+    async function importParcoursZip(file) {
+        const form = new FormData();
+        form.append('archive', file, file.name);
+        try {
+            const response = await fetchWithTimeout(
+                `${CONFIG.BASE_URL}/api/parcours/import`,
+                { method: 'POST', body: form },
+                { timeoutMs: FETCH_TIMEOUTS.upload, t });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                showToast(body.message || `HTTP ${response.status}`, 'error');
+                return;
+            }
+            formOpen = false;
+            await deps.refreshParcoursList({ select: S().selectedId });
+            toastImportReport(body);
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+
+    // Import d'un export : JSON (le serveur valide le format, la plage, les
+    // ajustements et les lieux — tout ou rien) ou archive zip complète.
     async function importParcoursFile(file) {
+        if (/\.zip$/i.test(file.name || '')) {
+            await importParcoursZip(file);
+            return;
+        }
         let payload;
         try {
             payload = JSON.parse(await file.text());

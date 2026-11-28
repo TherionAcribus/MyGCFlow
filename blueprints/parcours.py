@@ -168,7 +168,13 @@ def export_parcours_zip(parcours_id):
 
 @parcours_bp.route('/api/parcours/import', methods=['POST'])
 def import_parcours():
+    # Deux formes : multipart champ `archive` (zip « Exporter tout », photos
+    # et traces reprises au mieux avec rapport `skipped`) ou document JSON.
+    upload = request.files.get('archive') if request.files else None
     try:
+        if upload is not None:
+            row, report = parcours_export.import_zip(db.session, upload.stream)
+            return jsonify({'success': True, 'parcours': store.to_dict(row), **report}), 201
         row = store.import_parcours(db.session, request.get_json(silent=True))
     except store.ParcoursError as exc:
         return _store_error(exc)

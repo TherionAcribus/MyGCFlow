@@ -849,6 +849,179 @@ class AdjustmentTests(_Base):
         self.assertEqual(ParcoursPlace.query.count(), 0)
 
 
+def zip_without(zip_bytes, drop):
+    """Archive reconstruite en mémoire sans les membres `drop` (noms)."""
+    src = zipfile.ZipFile(io.BytesIO(zip_bytes))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for item in src.infolist():
+            if item.filename not in drop:
+                z.writestr(item, src.read(item.filename))
+    return out.getvalue()
+
+
+class ZipImportTests(_Base):
+    """Réimportation d'une archive « Exporter tout » (multipart champ
+    `archive`, parcours_export.import_zip)."""
+
+    GPX = (b'<?xml version="1.0" encoding="UTF-8"?>'
+           b'<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+           b'<trk><name>Balade</name><trkseg>'
+           b'<trkpt lat="45.9" lon="6.1"><time>2025-07-12T08:00:00Z</time></trkpt>'
+           b'<trkpt lat="46.0" lon="6.11"><time>2025-07-12T08:10:00Z</time></trkpt>'
+           b'<trkpt lat="45.92" lon="6.12"><time>2025-07-12T08:20:00Z</time></trkpt>'
+           b'</trkseg></trk></gpx>')
+
+    def upload_photo(self, pid, data, name):
+        return self.client.post(f"/api/parcours/{pid}/photos",
+                                data={"photo": (io.BytesIO(data), name)},
+                                content_type="multipart/form-data", headers={"Origin": HOST}, base_url=HOST)
+
+    def upload_track(self, pid, data, name):
+        return self.client.post(f"/api/parcours/{pid}/tracks",
+                                data={"track": (io.BytesIO(data), name)},
+                                content_type="multipart/form-data", headers={"Origin": HOST}, base_url=HOST)
+
+    def import_zip(self, data):
+        return self.client.post("/api/parcours/import",
+                                data={"archive": (io.BytesIO(data), "export.zip")},
+                                content_type="multipart/form-data", headers={"Origin": HOST}, base_url=HOST)
+
+    def put(self, url, json):
+        return self.client.put(url, json=json, headers={"Origin": HOST}, base_url=HOST)
+
+    def build_source_parcours(self):
+        """Parcours complet : lieu « place » ajusté, deux photos patchées,
+        offset d'appareil, trace horodatée → (id, photo1, photo2)."""
+        pid = self.create()["id"]
+        resto = self.post(f"/api/parcours/{pid}/places",
+                          {"kind": "place", "name": "Resto", "lat": 45.5, "lon": 6.5,
+                           "date": "2025-07-12"}).get_json()["place"]
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": f"place:{resto['id']}", "pinnedTime": "12:00"}]})
+        first = self.upload_photo(pid, photo_bytes(
+            taken="2025:07:12 10:42:05", offset="+02:00", gps=(45.9, 6.12),
+            make="Canon", model="Canon EOS 80D", serial="0123"), "IMG_0001.jpg").get_json()["photo"]
+        second = self.upload_photo(pid, photo_bytes((10, 200, 10), taken="2025:07:12 15:00:00"),
+                                   "IMG_0002.jpg").get_json()["photo"]
+        self.patch(f"/api/parcours/{pid}/photos/{first['id']}",
+                   {"caption": "Vue sur le lac", "favorite": True, "aspect": "4:3",
+                    "focusX": 20, "focusY": 80, "zoom": 150, "stopKey": f"place:{resto['id']}"})
+        self.patch(f"/api/parcours/{pid}/photos/{second['id']}", {"hidden": True})
+        self.put(f"/api/parcours/{pid}/cameras", {"camera": "Canon EOS 80D#0123", "offsetMinutes": -62})
+        self.assertEqual(self.upload_track(pid, self.GPX, "balade.gpx").status_code, 201)
+        return pid, first, second
+
+    def test_zip_roundtrip(self):
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid, first, _second = self.build_source_parcours()
+            archive = self.get(f"/api/parcours/{pid}/export.zip").data
+
+            response = self.import_zip(archive)
+            self.assertEqual(response.status_code, 201, response.get_json())
+            body = response.get_json()
+            self.assertTrue(body["success"])
+            self.assertEqual((body["photos"], body["tracks"], body["cameras"]), (2, 1, 1))
+            self.assertEqual(body["skipped"], [])
+
+            parcours = body["parcours"]
+            self.assertNotEqual(parcours["id"], pid)
+            self.assertEqual(parcours["name"], "Vacances")
+            self.assertEqual((parcours["date_start"], parcours["date_end"]), ("2025-07-12", "2025-07-13"))
+
+            inputs = self.get(f"/api/parcours/{parcours['id']}/inputs").get_json()
+            # Lieu recréé sous un nouvel id ; la clé « place:<id> » de
+            # l'ajustement et le stopKey de la photo sont recollés dessus.
+            self.assertEqual(len(inputs["places"]), 1)
+            place = inputs["places"][0]
+            self.assertEqual(place["name"], "Resto")
+            override = next(o for o in inputs["overrides"] if o["key"].startswith("place:"))
+            self.assertEqual(override["key"], f"place:{place['id']}")
+            self.assertEqual(override["pinnedTime"], "12:00")
+
+            photos = {p["name"]: p for p in inputs["photos"]}
+            self.assertEqual(sorted(photos), ["IMG_0001.jpg", "IMG_0002.jpg"])
+            one = photos["IMG_0001.jpg"]
+            self.assertEqual((one["caption"], one["favorite"], one["aspect"]), ("Vue sur le lac", True, "4:3"))
+            self.assertEqual((one["focusX"], one["focusY"], one["zoom"]), (20, 80, 150))
+            self.assertEqual(one["takenAt"], "2025-07-12T10:42:05")
+            self.assertEqual(one["offsetMinutes"], 120)
+            self.assertAlmostEqual(one["lat"], 45.9, places=4)
+            self.assertAlmostEqual(one["lon"], 6.12, places=4)
+            self.assertEqual((one["camera"], one["cameraSerial"]), ("Canon EOS 80D", "0123"))
+            self.assertEqual(one["stopKey"], f"place:{place['id']}")
+            self.assertFalse(one["hidden"])
+            two = photos["IMG_0002.jpg"]
+            self.assertTrue(two["hidden"])
+            self.assertIsNone(two["stopKey"])
+            # Fichier et vignette re-écrits, servis.
+            for photo in (one, two):
+                base = f"/api/parcours/{parcours['id']}/photos/{photo['id']}"
+                self.assertEqual(self.get(f"{base}/file").status_code, 200)
+                self.assertEqual(self.get(f"{base}/thumb").status_code, 200)
+            # Même contenu qu'à l'envoi : le nom (empreinte) est identique.
+            self.assertEqual(one["file"], first["file"])
+
+            self.assertEqual(inputs["cameras"], [{"camera": "Canon EOS 80D#0123", "offsetMinutes": -62}])
+
+            self.assertEqual(len(inputs["tracks"]), 1)
+            track = inputs["tracks"][0]
+            self.assertEqual(track["name"], "Balade")
+            self.assertEqual(track["pointCount"], 3)
+            self.assertTrue(track["start"].startswith("2025-07-12T08:00:00"))
+            self.assertTrue(track["end"].startswith("2025-07-12T08:20:00"))
+
+    def test_missing_photo_member_is_skipped(self):
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid, first, _second = self.build_source_parcours()
+            archive = self.get(f"/api/parcours/{pid}/export.zip").data
+            # Le membre de la première photo est retiré de l'archive.
+            broken = zip_without(archive, {f"photos/{first['file']}"})
+
+            response = self.import_zip(broken)
+            self.assertEqual(response.status_code, 201, response.get_json())
+            body = response.get_json()
+            self.assertEqual((body["photos"], body["tracks"], body["cameras"]), (1, 1, 1))
+            self.assertEqual(len(body["skipped"]), 1)
+            skipped = body["skipped"][0]
+            self.assertEqual((skipped["type"], skipped["reason"]), ("photo", "missing"))
+            self.assertIn(first["file"], skipped["name"])
+
+            inputs = self.get(f"/api/parcours/{body['parcours']['id']}/inputs").get_json()
+            # Le reste est importé : seconde photo, lieu, trace, appareil.
+            self.assertEqual([p["name"] for p in inputs["photos"]], ["IMG_0002.jpg"])
+            self.assertEqual(len(inputs["places"]), 1)
+            self.assertEqual(len(inputs["tracks"]), 1)
+            self.assertEqual(len(inputs["cameras"]), 1)
+
+    def test_corrupt_zip_and_zip_without_document_are_refused(self):
+        for data in (b"pas une archive zip du tout",
+                     # Archive valide mais sans parcours.json.
+                     zip_without(self._empty_zip(), set())):
+            before = len(self.get("/api/parcours").get_json()["parcours"])
+            response = self.import_zip(data)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.get_json()["error"], "import-invalid")
+            self.assertEqual(len(self.get("/api/parcours").get_json()["parcours"]), before)
+
+    def _empty_zip(self):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("autre.txt", "rien")
+        return out.getvalue()
+
+    def test_invalid_document_in_a_valid_zip_imports_nothing(self):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("parcours.json", json.dumps({"format": "autre", "version": 1}))
+        response = self.import_zip(out.getvalue())
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.get_json()["error"], "import-invalid")
+        self.assertEqual(self.get("/api/parcours").get_json()["parcours"], [])
+
+
 class MigrationTests(_Base):
     def test_tables_exist_at_latest_version(self):
         self.assertGreaterEqual(migrations.LATEST_VERSION, 11)

@@ -160,6 +160,15 @@ def _write(path: Path, data: bytes) -> None:
     tmp.replace(path)
 
 
+def write_photo_files(parcours_id: int, file: str, normalized: bytes) -> None:
+    """Photo normalisée et sa vignette rangées dans le dossier du parcours
+    (partagé par save_photo et la réimportation d'une archive ZIP)."""
+    folder = parcours_dir(parcours_id)
+    folder.mkdir(parents=True, exist_ok=True)
+    _write(folder / file, normalized)
+    _write(folder / thumb_name(file), _thumbnail(normalized))
+
+
 def photo_to_dict(row: ParcoursPhoto) -> dict:
     return {
         'id': row.id,
@@ -214,10 +223,7 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> dict:
             return photo_to_dict(existing)
         if session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id).count() >= MAX_PHOTOS:
             raise ParcoursError('photos-full')
-        folder = parcours_dir(parcours.id)
-        folder.mkdir(parents=True, exist_ok=True)
-        _write(folder / file, normalized)
-        _write(folder / thumb_name(file), _thumbnail(normalized))
+        write_photo_files(parcours.id, file, normalized)
         row = ParcoursPhoto(
             parcours_id=parcours.id, file=file, original_name=(name or '')[:255],
             taken_at=meta['taken_at'], offset_minutes=meta['offset_minutes'],

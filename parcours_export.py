@@ -1,7 +1,12 @@
 """Export complet d'un parcours (sauvegarde, transfert entre machines) :
 archive ZIP embarquant le document JSON réimportable enrichi — métadonnées
-`photos`, `cameras` et `tracks` en plus, ignorées par l'import v1 actuel —
+`photos`, `cameras` et `tracks` en plus, ignorées par l'import JSON v1 —
 et les fichiers : photos normalisées et traces reconstruites en GPX.
+
+`import_zip` réimporte une telle archive : le document est recréé comme à
+l'import JSON (tout ou rien), puis les fichiers sont repris au mieux —
+chaque photo ou trace illisible part dans le rapport `skipped` sans arrêter
+les suivantes.
 
 Module à part : `parcours_photos` importe déjà `parcours_store`
 (STOP_KEY_MAX_LENGTH), qui ne peut donc pas le réimporter.
@@ -9,6 +14,7 @@ Module à part : `parcours_photos` importe déjà `parcours_store`
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -17,10 +23,13 @@ import zipfile
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
+import image_library
 import parcours_photos
 import parcours_store as store
+import parcours_tracks
 from models import ParcoursCamera, ParcoursPhoto, ParcoursTrack
 from parcours_photos import camera_to_dict, photo_to_dict
+from parcours_store import ParcoursError
 from parcours_tracks import track_to_dict
 
 
@@ -85,3 +94,200 @@ def export_zip(session, parcours_id) -> io.BytesIO:
             z.writestr(member, _track_gpx(row))
     buffer.seek(0)
     return buffer
+
+
+# ---------------------------------------------------------------------------
+# Réimportation d'une archive : le document (tout ou rien, comme l'import
+# JSON) puis les fichiers au mieux, un refus n'arrêtant pas les suivants.
+# ---------------------------------------------------------------------------
+
+def _member_safe(name) -> bool:
+    """Chemin de membre sans risque de sortie d'archive : ni absolu, ni
+    remontée de dossier (garde-fou zip-slip), ni séparateur Windows."""
+    if not isinstance(name, str) or not name:
+        return False
+    if name.startswith('/') or '\\' in name or ':' in name:
+        return False
+    return '..' not in name.split('/')
+
+
+def _read_member(zf: zipfile.ZipFile, name: str, limit: int) -> bytes | None:
+    """Contenu d'un membre, borné à `limit` octets (le stream est seekable) ;
+    None s'il est absent ou illisible."""
+    try:
+        with zf.open(name) as src:
+            return src.read(limit)
+    except (KeyError, RuntimeError, zipfile.BadZipFile, OSError):
+        return None
+
+
+def _import_tracks(session, zf, document, parcours_id, report) -> None:
+    """Traces re-construites en GPX : relues par le chemin normal
+    (save_track revalide et resimplifie — la géométrie déjà simplifiée est
+    un point fixe de Douglas-Peucker à la tolérance près). Chaque trace est
+    commitée par save_track ; une refusée part dans `skipped`."""
+    metas = document.get('tracks')
+    if not isinstance(metas, list):
+        return
+    for index, meta in enumerate(metas):
+        name = meta.get('file') if isinstance(meta, dict) else None
+        if index >= parcours_tracks.MAX_TRACKS:
+            report['skipped'].append({'type': 'track', 'name': str(name or ''), 'reason': 'too_many'})
+            continue
+        if not _member_safe(name):
+            report['skipped'].append({'type': 'track', 'name': str(name or ''), 'reason': 'invalid'})
+            continue
+        data = _read_member(zf, name, parcours_tracks.MAX_TRACK_BYTES + 1)
+        if data is None:
+            report['skipped'].append({'type': 'track', 'name': name, 'reason': 'missing'})
+            continue
+        try:
+            parcours_tracks.save_track(session, parcours_id, data, name)
+            report['tracks'] += 1
+        except parcours_tracks.InvalidTrack as exc:
+            report['skipped'].append({'type': 'track', 'name': name, 'reason': exc.reason})
+        except ParcoursError as exc:
+            report['skipped'].append({'type': 'track', 'name': name, 'reason': exc.code})
+
+
+def _import_cameras(session, document, parcours_id) -> int:
+    """Décalages d'horloge des appareils : une entrée invalide est ignorée
+    sans bruit (les compteurs restent lisibles sans elle)."""
+    metas = document.get('cameras')
+    if not isinstance(metas, list):
+        return 0
+    valid = {}
+    for meta in metas:
+        if not isinstance(meta, dict):
+            continue
+        camera, offset = meta.get('camera'), meta.get('offsetMinutes')
+        if not isinstance(camera, str) or not camera.strip() \
+                or len(camera) > parcours_photos.CAMERA_KEY_MAX_LENGTH:
+            continue
+        if isinstance(offset, bool) or not isinstance(offset, int) \
+                or abs(offset) > parcours_photos.OFFSET_RANGE_MINUTES:
+            continue
+        valid.setdefault(camera, offset)
+    for camera, offset in valid.items():
+        session.add(ParcoursCamera(parcours_id=parcours_id, camera=camera, offset_minutes=offset))
+    return len(valid)
+
+
+def _meta_text(meta, key, max_length):
+    """Texte de métadonnées (appareil, numéro de série) : tronqué à sa
+    longueur de colonne comme à la lecture EXIF, None s'il n'est pas texte."""
+    value = meta.get(key)
+    if not isinstance(value, str) or not value:
+        return None
+    return value[:max_length]
+
+
+def _photo_columns(meta, place_ids):
+    """Colonnes d'une photo réimportée, validées champ par champ : display
+    (légende, cadrage…) par les règles de `_photo_changes` — une valeur
+    refusée invalide toute la meta, signalée par le ParcoursError — et
+    métadonnées de prise de vue par les types de `read_metadata` (une
+    valeur invalide y vaut None, comme un EXIF absent)."""
+    patch = {key: meta[key] for key in
+             ('stopKey', 'hidden', 'favorite', 'caption', 'aspect', 'focusX', 'focusY', 'zoom')
+             if key in meta}
+    changes = parcours_photos._photo_changes(patch)      # lève photo-invalid
+    if changes.get('stop_key'):
+        changes['stop_key'] = store._remap_place_key(changes['stop_key'], place_ids)
+    taken = meta.get('takenAt')
+    offset = meta.get('offsetMinutes')
+    lat, lon = meta.get('lat'), meta.get('lon')
+
+    def _coord(value, low, high):
+        return not isinstance(value, bool) and isinstance(value, (int, float)) and low <= value <= high
+
+    name = meta.get('name')
+    return {
+        'original_name': (name[:255] if isinstance(name, str) else ''),
+        'taken_at': taken if isinstance(taken, str) and len(taken) <= 19 else None,
+        'offset_minutes': (offset if not isinstance(offset, bool) and isinstance(offset, int)
+                           and abs(offset) <= parcours_photos.OFFSET_RANGE_MINUTES else None),
+        'latitude': float(lat) if _coord(lat, -90, 90) and _coord(lon, -180, 180) else None,
+        'longitude': float(lon) if _coord(lat, -90, 90) and _coord(lon, -180, 180) else None,
+        'camera': _meta_text(meta, 'camera', parcours_photos.CAMERA_MAX_LENGTH),
+        'camera_serial': _meta_text(meta, 'cameraSerial', parcours_photos.SERIAL_MAX_LENGTH),
+        **changes,
+    }
+
+
+def _import_photos(session, zf, document, parcours_id, place_ids, report) -> int:
+    """Photos re-normalisées comme tout envoi (l'EXIF a été retiré à la
+    première normalisation : les métadonnées restaurées viennent du JSON,
+    pas du fichier). Rows ajoutées sans commit — un seul commit final pour
+    photos et appareils, par import_zip."""
+    metas = document.get('photos')
+    if not isinstance(metas, list):
+        return 0
+    seen = set()
+    count = 0
+    for index, meta in enumerate(metas):
+        path = meta.get('path') if isinstance(meta, dict) else None
+        label = str(path or '')
+        if index >= parcours_photos.MAX_PHOTOS:
+            report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'too_many'})
+            continue
+        if not isinstance(meta, dict) or not _member_safe(path) or not path.startswith('photos/'):
+            report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'invalid'})
+            continue
+        try:
+            columns = _photo_columns(meta, place_ids)
+        except ParcoursError:
+            report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'invalid'})
+            continue
+        data = _read_member(zf, path, image_library.IMAGE_MAX_UPLOAD_BYTES + 1)
+        if data is None:
+            report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'missing'})
+            continue
+        try:
+            normalized, ext, (width, height) = image_library.normalize_image(data)
+        except image_library.InvalidImage as exc:
+            report['skipped'].append({'type': 'photo', 'name': label, 'reason': exc.reason})
+            continue
+        # Même schéma qu'à l'envoi : le nom est l'empreinte du contenu
+        # normalisé — deux fois le même contenu dans l'archive n'est gardé
+        # qu'une fois.
+        file = f'{hashlib.sha256(normalized).hexdigest()[:16]}.{ext}'
+        if file in seen:
+            report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'duplicate'})
+            continue
+        seen.add(file)
+        parcours_photos.write_photo_files(parcours_id, file, normalized)
+        session.add(ParcoursPhoto(parcours_id=parcours_id, file=file, width=width, height=height,
+                                  created_at=datetime.now(), **columns))
+        count += 1
+    return count
+
+
+def import_zip(session, stream) -> tuple:
+    """Réimporte une archive « Exporter tout » → (parcours, report), report
+    = {photos, tracks, cameras, skipped: [{type, name, reason}]}. Le
+    document est validé comme à l'import JSON (une archive sans document
+    valide n'importe rien) ; les fichiers sont repris au mieux."""
+    try:
+        zf = zipfile.ZipFile(stream)
+    except zipfile.BadZipFile:
+        raise ParcoursError('import-invalid')
+    with zf:
+        raw = _read_member(zf, 'parcours.json', 10 * 1024 * 1024)
+        try:
+            document = json.loads(raw) if raw is not None else None
+        except (TypeError, ValueError):
+            document = None
+        if not isinstance(document, dict):
+            raise ParcoursError('import-invalid')
+        # Seule étape « tout ou rien » : un document invalide refuse tout,
+        # comme à l'import JSON.
+        row, place_ids = store._import_core(session, document)
+        report = {'photos': 0, 'tracks': 0, 'cameras': 0, 'skipped': []}
+        _import_tracks(session, zf, document, row.id, report)
+        report['cameras'] = _import_cameras(session, document, row.id)
+        report['photos'] = _import_photos(session, zf, document, row.id, place_ids, report)
+        if report['cameras'] or report['photos']:
+            row.updated_at = datetime.now()
+            session.commit()
+    return row, report
