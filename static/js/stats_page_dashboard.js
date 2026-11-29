@@ -19,7 +19,7 @@ import {
 import { download, fileSafe } from './stats_page_card_actions.js';
 import { menuButton, renderAllCharts, renderDashboard } from './stats_page_cards.js';
 import {
-    dashboardExtent, dashboardTables, ensureEvolution, fetchJson, loadDatasets, loadPersonalLoader,
+    dashboardExtent, dashboardTables, dataToday, ensureEvolution, fetchJson, loadDatasets, loadPersonalLoader,
     loadUserSettings, PERSONAL_LOADERS, setTable, tableOf,
 } from './stats_page_data.js';
 import { copyDashboardImage, saveDashboardImage } from './stats_page_exports.js';
@@ -59,7 +59,7 @@ export function chartTitle(spec) {
 // choisie sans lui.
 export function fillPeriodSelect(select, period, { inherit = false, choices = null } = {}) {
     const current = withUpTo(period, false);
-    const list = choices || periodChoices(dashboardExtent(), state.today);
+    const list = choices || periodChoices(dashboardExtent(), dataToday());
     select.replaceChildren();
     if (inherit) select.append(new Option(t('Période du tableau de bord'), ''));
     const values = new Set();
@@ -146,7 +146,7 @@ function resolvedPeriodNames(spec, dashboard, span) {
     const { periods } = effectiveQueryOptions(spec, dashboard);
     if (periods.some((p) => p.kind === 'each' || p.kind === 'moments')) return null;
     const extent = span ? { first: span.from, last: span.to } : null;
-    const { periods: entries } = expandPeriods(periods, { extent, today: state.today });
+    const { periods: entries } = expandPeriods(periods, { extent, today: dataToday(dashboard) });
     if (entries.length !== periods.length) return null;
     // « Depuis le début » choisi au menu se nomme par sa fin, déjà précise
     // (« Jusqu'à aujourd'hui », « Jusqu'à fin 2024 ») ; celle qu'en hérite
@@ -204,6 +204,16 @@ export function dataNote(dashboard) {
             return t('Jeu « ${name} » : données indisponibles', { name: datasetName(dashboard.dataset) });
         }
         main = tableOf('evolution:' + dashboard.dataset);
+        // Date de l'export le plus récent : le « présent » du jeu
+        // (dataToday). Antérieure à aujourd'hui, elle borne les périodes en
+        // cours — à dire, sinon « cette année » semble s'arrêter sans raison.
+        if (Number.isFinite(main.snapshotDay)) {
+            const date = new Intl.DateTimeFormat(state.labels.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+                .format(new Date(main.snapshotDay * 86400000));
+            parts.push(main.snapshotDay < state.today
+                ? t("Données au ${date} (dernier export) : les périodes en cours s'arrêtent là", { date })
+                : t('Données au ${date} (dernier export)', { date }));
+        }
         parts.push(t('${n} caches publiées', { n: nf.format(main.n) }));
         parts.push(t('${n} archivages datés', { n: nf.format(tableOf('evolution:' + dashboard.dataset + ':archived').n) }));
         // Archivées sans date : le réglage de la carte Évolution s'applique,

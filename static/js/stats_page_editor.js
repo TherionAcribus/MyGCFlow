@@ -21,7 +21,7 @@ import {
     cardSelector, computeResult, renderChartInto, renderNumber, unavailableBlock,
 } from './stats_page_cards.js';
 import { activeDashboard, attributeName, chartTitle, fillPeriodSelect, pickRangeIfCustom } from './stats_page_dashboard.js';
-import { dashboardExtent, dashboardTables, tableOf } from './stats_page_data.js';
+import { dashboardExtent, dashboardTables, dataToday, tableOf } from './stats_page_data.js';
 import { $, state } from './stats_page_state.js';
 
 // ---------------------------------------------------------------------------
@@ -148,7 +148,7 @@ function renderCompareRows(spec) {
     const list = $('statsEdCompareList');
     list.replaceChildren();
     const compares = Array.isArray(spec.periods) ? spec.periods.slice(1) : [];
-    const choices = comparePeriodChoices(dashboardExtent(), state.today);
+    const choices = comparePeriodChoices(dashboardExtent(), dataToday());
     compares.forEach((period, i) => {
         const label = document.createElement('label');
         label.className = 'stats-phrase-word';
@@ -249,7 +249,7 @@ export function syncEditorForm() {
     const first = spec.periods?.[0];
     fillPeriodSelect($('statsEdPeriod'), first && first.kind !== 'dashboard' ? first : null, {
         inherit: true,
-        choices: chartPeriodChoices(dashboardExtent(), state.today),
+        choices: chartPeriodChoices(dashboardExtent(), dataToday()),
     });
     // « Depuis le début » : pour les périodes propres au graphique (celle du
     // tableau de bord suit sa propre case, « la précédente » suit sa base).

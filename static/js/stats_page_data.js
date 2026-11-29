@@ -143,6 +143,18 @@ export function ensureEvolution(id) {
 
 export const tableOf = (source) => state.tables.get(source) || EMPTY_TABLE;
 
+// « Aujourd'hui » des calculs d'un tableau : le jour réel, sauf pour un
+// tableau Évolution, dont les données s'arrêtent à l'export le plus récent
+// du jeu. Ses périodes relatives (« cette année », « ce mois-ci »), la coupe
+// « à date » des comparaisons et la case en cours s'y arrêtent : sans cela,
+// les semaines d'après l'export comptaient pour zéro (une comparaison « à
+// date » jugeait l'année en retard). Jamais après le jour réel.
+export function dataToday(dashboard = activeDashboard()) {
+    if (dashboard?.kind !== 'evolution' || !dashboard.dataset) return state.today;
+    const snapshot = tableOf('evolution:' + dashboard.dataset).snapshotDay;
+    return Number.isFinite(snapshot) ? Math.min(state.today, snapshot) : state.today;
+}
+
 // Étendue des données d'un tableau (menus de périodes) : réunion de ses
 // sources.
 export function dashboardExtent(dashboard = activeDashboard()) {

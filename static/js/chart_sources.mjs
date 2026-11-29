@@ -416,6 +416,9 @@ export function posesTables(payload) {
 //            placement (archivage compté ce jour-là).
 // Leur nombre est noté `undatedArchived` sur la table des publiées, avec le
 // mode appliqué (`undatedMode`), pour la note de périmètre.
+// `snapshotDay` (les deux tables) : jour de l'export le plus récent du jeu
+// (`meta.snapshotDate`, colonne « Ajouté »), NaN s'il est inconnu — le
+// « présent » du jeu : la page y arrête ses périodes en cours.
 //
 // Conversion directe des colonnes du serveur, sans enregistrement
 // intermédiaire : un jeu national dépasse 460 000 caches (≈ 500 ms par la
@@ -533,5 +536,8 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
         dayOf: archivedDay,
         endOf: () => NaN,
     });
+    const snapshotDay = valid ? isoDay(payload.meta?.snapshotDate) : NaN;
+    placed.snapshotDay = snapshotDay;
+    archived.snapshotDay = snapshotDay;
     return { placed, archived };
 }

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 09:47+0100\n"
+"POT-Creation-Date: 2026-11-29 10:06+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -924,7 +924,7 @@ msgstr "Bestätigen"
 #: blueprints/core.py:231 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:962
 #: static/js/stats_page_card_actions.js:45
-#: static/js/stats_page_dashboard.js:667 static/js/stats_page_links.js:219
+#: static/js/stats_page_dashboard.js:677 static/js/stats_page_links.js:219
 #: static/js/stats_page_links.js:267 static/js/stats_page_video.js:75
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
@@ -2196,7 +2196,7 @@ msgstr "neu seit ${period}"
 msgid "${delta} depuis ${period}"
 msgstr "${delta} seit ${period}"
 
-#: static/js/chart_echarts.mjs:1371 static/js/stats_page_cards.js:319
+#: static/js/chart_echarts.mjs:1371 static/js/stats_page_cards.js:282
 #: static/js/zone_layer_ui.js:153
 msgid "Contours des zones indisponibles."
 msgstr "Zonenkonturen nicht verfügbar."
@@ -3840,7 +3840,7 @@ msgstr "vom ${from} bis ${to}"
 msgid "${period} à ce jour"
 msgstr "${period} bisher"
 
-#: static/js/chart_labels.mjs:767 static/js/stats_page_cards.js:674
+#: static/js/chart_labels.mjs:767 static/js/stats_page_cards.js:603
 #: static/js/zone_geo.js:190
 #, python-brace-format
 msgid "${label} : ${value}"
@@ -4915,9 +4915,9 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/parcours_plan.mjs:459 static/js/profiles.js:979
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
-#: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:410
-#: static/js/stats_page_cards.js:497 static/js/stats_page_dashboard.js:567
-#: static/js/stats_page_dashboard.js:576 static/js/stats_page_themes.js:342
+#: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:366
+#: static/js/stats_page_cards.js:441 static/js/stats_page_dashboard.js:577
+#: static/js/stats_page_dashboard.js:586 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:580 static/js/stats_ui.js:1837 static/js/ui.js:6459
 #: templates/menu_filtre.html:87 templates/menu_style.html:310
 #: templates/modal_evolution.html:85
@@ -4970,7 +4970,7 @@ msgstr "Nach unten"
 
 #: static/js/images_ui.js:1355 static/js/parcours_list.mjs:162
 #: static/js/profiles.js:970 static/js/profiles.js:2826
-#: static/js/stats_page_cards.js:403 static/js/stats_page_cards.js:486
+#: static/js/stats_page_cards.js:359 static/js/stats_page_cards.js:430
 #: static/js/stats_ui.js:579
 msgid "Dupliquer"
 msgstr "Duplizieren"
@@ -6638,7 +6638,7 @@ msgid "1 trouvaille"
 msgstr "1 Fund"
 
 #: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:692
-#: static/js/stats_page_dashboard.js:227 static/js/zone_layer.js:1273
+#: static/js/stats_page_dashboard.js:237 static/js/zone_layer.js:1273
 #: static/js/zone_layer.js:1308 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} trouvailles"
@@ -6720,8 +6720,8 @@ msgstr " und ${n} weitere"
 msgid "Impossible de charger les parcours"
 msgstr "Die Touren konnten nicht geladen werden"
 
-#: static/js/parcours_list.mjs:73 static/js/stats_page_cards.js:297
-#: static/js/stats_page_cards.js:323 templates/menu_data_parcours.html:161
+#: static/js/parcours_list.mjs:73 static/js/stats_page_cards.js:263
+#: static/js/stats_page_cards.js:286 templates/menu_data_parcours.html:161
 #: templates/menu_images.html:86 templates/menu_zones.html:26
 #: templates/stats_page.html:48
 msgid "Réessayer"
@@ -6751,7 +6751,7 @@ msgid "Dupliquer le parcours"
 msgstr "Tour duplizieren"
 
 #: static/js/parcours_list.mjs:164 static/js/profiles.js:977
-#: static/js/stats_page_cards.js:455 templates/app.html:270
+#: static/js/stats_page_cards.js:402 templates/app.html:270
 #: templates/app.html:271 templates/guide.html:136 templates/guide.html:345
 #: templates/guide.html:351 templates/guide.html:585 templates/guide.html:782
 #: templates/menu_animation.html:51 templates/menu_data.html:271
@@ -7229,7 +7229,7 @@ msgid "Ouvrir l’aperçu en pause sur cette photo"
 msgstr "Vorschau pausiert bei diesem Foto öffnen"
 
 #: static/js/parcours_photos_panel.mjs:888
-#: static/js/parcours_stops_panel.mjs:1085 static/js/stats_page_cards.js:636
+#: static/js/parcours_stops_panel.mjs:1085 static/js/stats_page_cards.js:568
 #: static/js/stats_page_links.js:277 static/js/stats_page_links.js:325
 #: static/js/stats_page_links.js:344
 msgid "Voir sur la carte"
@@ -8189,7 +8189,7 @@ msgstr "Als Standard festlegen"
 msgid "Thème par défaut"
 msgstr "Standard-Design"
 
-#: static/js/profiles.js:1128 static/js/stats_page.js:515
+#: static/js/profiles.js:1128 static/js/stats_page.js:442
 #: templates/menu_style.html:352
 msgid "Modifications non enregistrées"
 msgstr "Nicht gespeicherte Änderungen"
@@ -8526,7 +8526,7 @@ msgstr "Personen"
 msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr "Ihre Funde sind zu homogen, um gefiltert zu werden."
 
-#: static/js/stats_filters_ui.js:159 static/js/stats_page_dashboard.js:600
+#: static/js/stats_filters_ui.js:159 static/js/stats_page_dashboard.js:610
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr "Filter ${field} entfernen"
@@ -8539,11 +8539,11 @@ msgstr "Mehrere Attribute: Ein Cache muss alle tragen."
 msgid "Aucun filtre"
 msgstr "Kein Filter"
 
-#: static/js/stats_page.js:514
+#: static/js/stats_page.js:441
 msgid "Fermer sans enregistrer les modifications ?"
 msgstr "Schließen, ohne die Änderungen zu speichern?"
 
-#: static/js/stats_page.js:521
+#: static/js/stats_page.js:448
 msgid "Fermer sans enregistrer"
 msgstr "Schließen ohne zu speichern"
 
@@ -8592,84 +8592,84 @@ msgstr "Bild gelöscht."
 msgid "Taille du graphique modifiée."
 msgstr "Größe des Diagramms geändert."
 
-#: static/js/stats_page_cards.js:119 templates/guide.html:722
+#: static/js/stats_page_cards.js:107 templates/guide.html:722
 #: templates/stats_page.html:129 templates/stats_page.html:144
 #: templates/stats_page.html:260
 msgid "Ajouter un graphique"
 msgstr "Diagramm hinzufügen"
 
-#: static/js/stats_page_cards.js:174
+#: static/js/stats_page_cards.js:155
 msgid "Glisser pour déplacer"
 msgstr "Zum Verschieben ziehen"
 
-#: static/js/stats_page_cards.js:200
+#: static/js/stats_page_cards.js:175
 msgid "Période propre à ce graphique : il ne suit pas le menu « Période »"
 msgstr "Eigener Zeitraum für dieses Diagramm: Es folgt nicht dem Menü „Zeitraum“"
 
-#: static/js/stats_page_cards.js:204
+#: static/js/stats_page_cards.js:179
 msgid "Période propre à ce graphique"
 msgstr "Eigener Zeitraum für dieses Diagramm"
 
-#: static/js/stats_page_cards.js:227
+#: static/js/stats_page_cards.js:200
 msgid "Filtres propres"
 msgstr "Eigene Filter"
 
-#: static/js/stats_page_cards.js:228
+#: static/js/stats_page_cards.js:201
 msgid "aucun — les filtres du tableau sont ignorés"
 msgstr "keine — die Filter des Dashboards werden ignoriert"
 
-#: static/js/stats_page_cards.js:231
+#: static/js/stats_page_cards.js:204
 #, python-brace-format
 msgid "Ces filtres remplacent ceux du tableau de bord : ${what}"
 msgstr "Diese Filter ersetzen die des Dashboards: ${what}"
 
-#: static/js/stats_page_cards.js:253
+#: static/js/stats_page_cards.js:224
 msgid "Glisser pour redimensionner"
 msgstr "Zum Ändern der Größe ziehen"
 
-#: static/js/stats_page_cards.js:291 static/js/stats_page_dashboard.js:250
+#: static/js/stats_page_cards.js:257 static/js/stats_page_dashboard.js:260
 #, python-brace-format
 msgid "Jeu « ${name} »"
 msgstr "Datensatz „${name}“"
 
-#: static/js/stats_page_cards.js:293 static/js/stats_page_dashboard.js:252
+#: static/js/stats_page_cards.js:259 static/js/stats_page_dashboard.js:262
 #, python-brace-format
 msgid "${names} : données indisponibles"
 msgstr "${names}: Daten nicht verfügbar"
 
-#: static/js/stats_page_cards.js:359 static/js/stats_page_links.js:397
+#: static/js/stats_page_cards.js:318 static/js/stats_page_links.js:397
 msgid "Envoyer en panneau vidéo"
 msgstr "An Videopanel senden"
 
-#: static/js/stats_page_cards.js:362
+#: static/js/stats_page_cards.js:321
 msgid "Un panneau vidéo ne compte qu'une source."
 msgstr "Ein Videopanel zählt nur eine Quelle."
 
-#: static/js/stats_page_cards.js:363
+#: static/js/stats_page_cards.js:322
 msgid "Ce graphique n'a pas d'équivalent en panneau vidéo."
 msgstr "Dieses Diagramm hat kein Äquivalent als Videopanel."
 
-#: static/js/stats_page_cards.js:376 static/js/stats_page_cards.js:377
+#: static/js/stats_page_cards.js:335 static/js/stats_page_cards.js:336
 msgid "Actions du graphique"
 msgstr "Aktionen des Diagramms"
 
-#: static/js/stats_page_cards.js:402 static/js/stats_page_cards.js:485
+#: static/js/stats_page_cards.js:358 static/js/stats_page_cards.js:429
 msgid "Modifier"
 msgstr "Bearbeiten"
 
-#: static/js/stats_page_cards.js:405 static/js/stats_page_cards.js:488
+#: static/js/stats_page_cards.js:361 static/js/stats_page_cards.js:432
 msgid "Présenter à partir d'ici"
 msgstr "Ab hier präsentieren"
 
-#: static/js/stats_page_cards.js:407 static/js/stats_page_cards.js:494
+#: static/js/stats_page_cards.js:363 static/js/stats_page_cards.js:438
 msgid "Déplacer avant"
 msgstr "Davor verschieben"
 
-#: static/js/stats_page_cards.js:408 static/js/stats_page_cards.js:495
+#: static/js/stats_page_cards.js:364 static/js/stats_page_cards.js:439
 msgid "Déplacer après"
 msgstr "Danach verschieben"
 
-#: static/js/stats_page_cards.js:427
+#: static/js/stats_page_cards.js:380
 msgid ""
 "Un chiffre clé n'est pas un graphique : ses valeurs s'exportent en CSV "
 "via « Voir les valeurs »."
@@ -8677,19 +8677,19 @@ msgstr ""
 "Eine Kennzahl ist kein Diagramm: Ihre Werte lassen sich über „Werte "
 "anzeigen“ als CSV exportieren."
 
-#: static/js/stats_page_cards.js:459
+#: static/js/stats_page_cards.js:406
 msgid "Exporter en image (PNG)"
 msgstr "Als Bild exportieren (PNG)"
 
-#: static/js/stats_page_cards.js:460
+#: static/js/stats_page_cards.js:407
 msgid "Exporter en image vectorielle (SVG)"
 msgstr "Als Vektorbild exportieren (SVG)"
 
-#: static/js/stats_page_cards.js:462
+#: static/js/stats_page_cards.js:409
 msgid "Créer une vidéo animée"
 msgstr "Animiertes Video erstellen"
 
-#: static/js/stats_page_cards.js:465
+#: static/js/stats_page_cards.js:412
 msgid ""
 "Possible pour des barres, une courbe ou une aire sur un axe de temps, un "
 "anneau ou une grille, hors écart."
@@ -8697,57 +8697,57 @@ msgstr ""
 "Möglich für Balken, eine Kurve oder eine Fläche auf einer Zeitachse, "
 "einen Ring oder ein Raster, außer Abweichung."
 
-#: static/js/stats_page_cards.js:489
+#: static/js/stats_page_cards.js:433
 msgid "Voir les valeurs"
 msgstr "Werte anzeigen"
 
-#: static/js/stats_page_cards.js:490 templates/stats_page.html:615
+#: static/js/stats_page_cards.js:434 templates/stats_page.html:615
 msgid "Comprendre ce chiffre"
 msgstr "Diese Zahl verstehen"
 
-#: static/js/stats_page_cards.js:581 static/js/stats_panels.js:1264
+#: static/js/stats_page_cards.js:514 static/js/stats_panels.js:1264
 #, python-brace-format
 msgid "Sans attribut : ${n}"
 msgstr "Ohne Attribut: ${n}"
 
-#: static/js/stats_page_cards.js:583
+#: static/js/stats_page_cards.js:516
 msgid "Seules les 8 périodes les plus récentes sont affichées."
 msgstr "Nur die 8 neuesten Zeiträume werden angezeigt."
 
-#: static/js/stats_page_cards.js:587 static/js/stats_panels.js:1258
+#: static/js/stats_page_cards.js:520 static/js/stats_panels.js:1258
 #, python-brace-format
 msgid "Sans D/T : ${n}"
 msgstr "Ohne D/T: ${n}"
 
-#: static/js/stats_page_cards.js:587 static/js/stats_panels.js:1261
+#: static/js/stats_page_cards.js:520 static/js/stats_panels.js:1261
 #, python-brace-format
 msgid "Sans date de publication : ${n}"
 msgstr "Ohne Veröffentlichungsdatum: ${n}"
 
-#: static/js/stats_page_cards.js:590
+#: static/js/stats_page_cards.js:523
 msgid "Seule la première période est dessinée."
 msgstr "Nur der erste Zeitraum wird gezeichnet."
 
-#: static/js/stats_page_cards.js:593
+#: static/js/stats_page_cards.js:526
 msgid "Seules les 3 années les plus récentes sont dessinées."
 msgstr "Nur die 3 neuesten Jahre werden gezeichnet."
 
-#: static/js/stats_page_cards.js:596
+#: static/js/stats_page_cards.js:529
 #, python-brace-format
 msgid "Hors carte : ${n}"
 msgstr "Außerhalb der Karte: ${n}"
 
-#: static/js/stats_page_cards.js:599
+#: static/js/stats_page_cards.js:532
 #, python-brace-format
 msgid "Hors du cadre : ${n}"
 msgstr "Außerhalb des Rahmens: ${n}"
 
-#: static/js/stats_page_cards.js:604
+#: static/js/stats_page_cards.js:537
 #, python-brace-format
 msgid "Comparaison à date : chaque période est arrêtée au ${date}."
 msgstr "Vergleich zum Datum: Jeder Zeitraum endet am ${date}."
 
-#: static/js/stats_page_cards.js:606
+#: static/js/stats_page_cards.js:539
 msgid "Aucune donnée sur cette période."
 msgstr "Keine Daten für diesen Zeitraum."
 
@@ -8766,10 +8766,10 @@ msgstr "${n} Zeiträume"
 msgid "${a} vs ${b}"
 msgstr "${a} vs. ${b}"
 
-#: static/js/stats_page_dashboard.js:177 static/js/stats_page_dashboard.js:271
-#: static/js/stats_page_dashboard.js:369 static/js/stats_page_dashboard.js:389
-#: static/js/stats_page_dashboard.js:528 static/js/stats_page_dashboard.js:548
-#: static/js/stats_page_data.js:168 static/js/stats_page_exports.js:266
+#: static/js/stats_page_dashboard.js:177 static/js/stats_page_dashboard.js:281
+#: static/js/stats_page_dashboard.js:379 static/js/stats_page_dashboard.js:399
+#: static/js/stats_page_dashboard.js:538 static/js/stats_page_dashboard.js:558
+#: static/js/stats_page_data.js:180 static/js/stats_page_exports.js:266
 #: static/js/stats_page_exports.js:290 static/js/stats_page_video.js:1511
 #: static/js/stats_page_video.js:1903
 msgid "Mon tableau de bord"
@@ -8794,147 +8794,157 @@ msgstr "Dieser Entwicklungsdatensatz existiert nicht mehr."
 msgid "Jeu « ${name} » : données indisponibles"
 msgstr "Datensatz „${name}“: Daten nicht verfügbar"
 
-#: static/js/stats_page_dashboard.js:207
+#: static/js/stats_page_dashboard.js:214
+#, python-brace-format
+msgid "Données au ${date} (dernier export) : les périodes en cours s'arrêtent là"
+msgstr "Daten vom ${date} (letzter Export): laufende Zeiträume enden dort"
+
+#: static/js/stats_page_dashboard.js:215
+#, python-brace-format
+msgid "Données au ${date} (dernier export)"
+msgstr "Daten vom ${date} (letzter Export)"
+
+#: static/js/stats_page_dashboard.js:217
 #, python-brace-format
 msgid "${n} caches publiées"
 msgstr "${n} veröffentlichte Caches"
 
-#: static/js/stats_page_dashboard.js:208
+#: static/js/stats_page_dashboard.js:218
 #, python-brace-format
 msgid "${n} archivages datés"
 msgstr "${n} datierte Archivierungen"
 
-#: static/js/stats_page_dashboard.js:217
+#: static/js/stats_page_dashboard.js:227
 msgid "1 archivée sans date, non comptée"
 msgstr "1 ohne Datum archiviert, nicht gezählt"
 
-#: static/js/stats_page_dashboard.js:217
+#: static/js/stats_page_dashboard.js:227
 #, python-brace-format
 msgid "${n} archivées sans date, non comptées"
 msgstr "${n} ohne Datum archiviert, nicht gezählt"
 
-#: static/js/stats_page_dashboard.js:218
+#: static/js/stats_page_dashboard.js:228
 msgid "1 archivée sans date, comptée active"
 msgstr "1 ohne Datum archiviert, als aktiv gezählt"
 
-#: static/js/stats_page_dashboard.js:218
+#: static/js/stats_page_dashboard.js:228
 #, python-brace-format
 msgid "${n} archivées sans date, comptées actives"
 msgstr "${n} ohne Datum archiviert, als aktiv gezählt"
 
-#: static/js/stats_page_dashboard.js:220
+#: static/js/stats_page_dashboard.js:230
 #, python-brace-format
 msgid "1 archivée sans date, retirée ${days} jours après sa publication"
 msgstr "1 ohne Datum archiviert, ${days} Tage nach der Veröffentlichung entfernt"
 
-#: static/js/stats_page_dashboard.js:221
+#: static/js/stats_page_dashboard.js:231
 #, python-brace-format
 msgid "${n} archivées sans date, retirées ${days} jours après leur publication"
 msgstr ""
 "${n} ohne Datum archiviert, ${days} Tage nach der Veröffentlichung "
 "entfernt"
 
-#: static/js/stats_page_dashboard.js:229
+#: static/js/stats_page_dashboard.js:239
 #, python-brace-format
 msgid "${n} DNF"
 msgstr "${n} DNF"
 
-#: static/js/stats_page_dashboard.js:230
+#: static/js/stats_page_dashboard.js:240
 #, python-brace-format
 msgid "${n} caches posées"
 msgstr "${n} eigene Caches"
 
-#: static/js/stats_page_dashboard.js:231
+#: static/js/stats_page_dashboard.js:241
 #, python-brace-format
 msgid "${n} trouvailles reçues"
 msgstr "${n} erhaltene Funde"
 
-#: static/js/stats_page_dashboard.js:240
+#: static/js/stats_page_dashboard.js:250
 #, python-brace-format
 msgid "${n} avec les filtres"
 msgstr "${n} mit den Filtern"
 
-#: static/js/stats_page_dashboard.js:244
+#: static/js/stats_page_dashboard.js:254
 #, python-brace-format
 msgid "${n} sans date de trouvaille, non comptées"
 msgstr "${n} ohne Funddatum, nicht gezählt"
 
-#: static/js/stats_page_dashboard.js:280
+#: static/js/stats_page_dashboard.js:290
 msgid "Nouveau tableau de bord…"
 msgstr "Neues Dashboard…"
 
-#: static/js/stats_page_dashboard.js:281
+#: static/js/stats_page_dashboard.js:291
 msgid "Dupliquer ce tableau de bord"
 msgstr "Dieses Dashboard duplizieren"
 
-#: static/js/stats_page_dashboard.js:287
+#: static/js/stats_page_dashboard.js:297
 msgid "Importer un tableau de bord…"
 msgstr "Dashboard importieren…"
 
-#: static/js/stats_page_dashboard.js:288 static/js/stats_page_dashboard.js:309
+#: static/js/stats_page_dashboard.js:298 static/js/stats_page_dashboard.js:319
 msgid "Exporter ce tableau de bord (fichier)"
 msgstr "Dieses Dashboard exportieren (Datei)"
 
-#: static/js/stats_page_dashboard.js:292
+#: static/js/stats_page_dashboard.js:302
 msgid "Supprimer ce tableau de bord"
 msgstr "Dieses Dashboard löschen"
 
-#: static/js/stats_page_dashboard.js:298
+#: static/js/stats_page_dashboard.js:308
 msgid "Imprimer"
 msgstr "Drucken"
 
-#: static/js/stats_page_dashboard.js:302 templates/stats_page.html:142
+#: static/js/stats_page_dashboard.js:312 templates/stats_page.html:142
 msgid "Ce tableau de bord est vide."
 msgstr "Dieses Dashboard ist leer."
 
-#: static/js/stats_page_dashboard.js:303 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:313 templates/guide.html:782
 msgid "Enregistrer le tableau en image (PNG)"
 msgstr "Dashboard als Bild speichern (PNG)"
 
-#: static/js/stats_page_dashboard.js:304 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:314 templates/guide.html:782
 msgid "Copier l'image du tableau"
 msgstr "Bild des Dashboards kopieren"
 
-#: static/js/stats_page_dashboard.js:305 templates/guide.html:797
+#: static/js/stats_page_dashboard.js:315 templates/guide.html:797
 msgid "Créer la vidéo du tableau…"
 msgstr "Video des Dashboards erstellen…"
 
-#: static/js/stats_page_dashboard.js:316 templates/stats_page.html:799
+#: static/js/stats_page_dashboard.js:326 templates/stats_page.html:799
 msgid "Comme l'écran"
 msgstr "Wie der Bildschirm"
 
-#: static/js/stats_page_dashboard.js:317 templates/_app_header.html:52
+#: static/js/stats_page_dashboard.js:327 templates/_app_header.html:52
 #: templates/menu_info_parcours.html:233 templates/menu_options.html:34
 #: templates/menu_stats.html:368 templates/menu_style.html:169
 #: templates/stats_page.html:800
 msgid "Clair"
 msgstr "Hell"
 
-#: static/js/stats_page_dashboard.js:318 templates/_app_header.html:53
+#: static/js/stats_page_dashboard.js:328 templates/_app_header.html:53
 #: templates/menu_info_parcours.html:236 templates/menu_options.html:35
 #: templates/menu_stats.html:367 templates/menu_style.html:172
 #: templates/stats_page.html:801
 msgid "Sombre"
 msgstr "Dunkel"
 
-#: static/js/stats_page_dashboard.js:327
+#: static/js/stats_page_dashboard.js:337
 msgid "Fond des images et des vidéos"
 msgstr "Hintergrund von Bildern und Videos"
 
-#: static/js/stats_page_dashboard.js:353 static/js/stats_page_themes.js:356
+#: static/js/stats_page_dashboard.js:363 static/js/stats_page_themes.js:356
 #, python-brace-format
 msgid "${name} (copie)"
 msgstr "${name} (Kopie)"
 
-#: static/js/stats_page_dashboard.js:373
+#: static/js/stats_page_dashboard.js:383
 msgid "Ce fichier n'est pas un tableau de bord MyGCFlow."
 msgstr "Diese Datei ist kein MyGCFlow-Dashboard."
 
-#: static/js/stats_page_dashboard.js:374
+#: static/js/stats_page_dashboard.js:384
 msgid "Ce tableau de bord vient d'une version plus récente de MyGCFlow."
 msgstr "Dieses Dashboard stammt aus einer neueren Version von MyGCFlow."
 
-#: static/js/stats_page_dashboard.js:375
+#: static/js/stats_page_dashboard.js:385
 msgid ""
 "Ce tableau de bord porte sur une zone Évolution : importez d'abord un jeu"
 " sur la page Évolution."
@@ -8942,96 +8952,96 @@ msgstr ""
 "Dieses Dashboard bezieht sich auf eine Entwicklungszone: Importieren Sie "
 "zuerst einen Datensatz auf der Seite „Entwicklung“."
 
-#: static/js/stats_page_dashboard.js:383 static/js/stats_page_dashboard.js:394
-#: static/js/stats_page_dashboard.js:406
+#: static/js/stats_page_dashboard.js:393 static/js/stats_page_dashboard.js:404
+#: static/js/stats_page_dashboard.js:416
 msgid "Importer un tableau de bord"
 msgstr "Dashboard importieren"
 
-#: static/js/stats_page_dashboard.js:391
+#: static/js/stats_page_dashboard.js:401
 msgid "Thème importé"
 msgstr "Importiertes Design"
 
-#: static/js/stats_page_dashboard.js:405
+#: static/js/stats_page_dashboard.js:415
 #, python-brace-format
 msgid "Jeu Évolution d'origine introuvable : le tableau porte sur « ${name} »."
 msgstr ""
 "Ursprünglicher Entwicklungsdatensatz nicht gefunden: Das Dashboard "
 "bezieht sich auf „${name}“."
 
-#: static/js/stats_page_dashboard.js:408
+#: static/js/stats_page_dashboard.js:418
 #, python-brace-format
 msgid "Tableau de bord « ${name} » importé."
 msgstr "Dashboard „${name}“ importiert."
 
-#: static/js/stats_page_dashboard.js:418 static/js/stats_page_data.js:213
+#: static/js/stats_page_dashboard.js:428 static/js/stats_page_data.js:225
 #, python-brace-format
 msgid "Chargement du jeu Évolution « ${name} »…"
 msgstr "Entwicklungsdatensatz „${name}“ wird geladen…"
 
-#: static/js/stats_page_dashboard.js:464
+#: static/js/stats_page_dashboard.js:474
 msgid "Actualisation des données…"
 msgstr "Daten werden aktualisiert…"
 
-#: static/js/stats_page_dashboard.js:482
+#: static/js/stats_page_dashboard.js:492
 msgid "Données actualisées."
 msgstr "Daten aktualisiert."
 
-#: static/js/stats_page_dashboard.js:486
+#: static/js/stats_page_dashboard.js:496
 msgid "Les données n'ont pas pu être relues : les précédentes restent affichées."
 msgstr ""
 "Die Daten konnten nicht erneut gelesen werden: Die vorherigen bleiben "
 "angezeigt."
 
-#: static/js/stats_page_dashboard.js:486 templates/stats_page.html:110
+#: static/js/stats_page_dashboard.js:496 templates/stats_page.html:110
 msgid "Actualiser les données"
 msgstr "Daten aktualisieren"
 
-#: static/js/stats_page_dashboard.js:566
+#: static/js/stats_page_dashboard.js:576
 #, python-brace-format
 msgid "Supprimer le tableau de bord « ${name} » et ses graphiques ?"
 msgstr "Dashboard „${name}“ und seine Diagramme löschen?"
 
-#: static/js/stats_page_dashboard.js:635
+#: static/js/stats_page_dashboard.js:645
 msgid "Aucune cache ne correspond."
 msgstr "Kein Cache stimmt überein."
 
-#: static/js/stats_page_dashboard.js:635
+#: static/js/stats_page_dashboard.js:645
 msgid "Aucune trouvaille ne correspond."
 msgstr "Kein Fund stimmt überein."
 
-#: static/js/stats_page_dashboard.js:637
+#: static/js/stats_page_dashboard.js:647
 #, python-brace-format
 msgid "${n} caches publiées sur ${total}"
 msgstr "${n} von ${total} Caches veröffentlicht"
 
-#: static/js/stats_page_dashboard.js:637
+#: static/js/stats_page_dashboard.js:647
 #, python-brace-format
 msgid "${n} trouvailles sur ${total}"
 msgstr "${n} Funde von ${total}"
 
-#: static/js/stats_page_dashboard.js:667
+#: static/js/stats_page_dashboard.js:677
 msgid "Filtres de la carte appliqués."
 msgstr "Kartenfilter angewendet."
 
-#: static/js/stats_page_dashboard.js:689
+#: static/js/stats_page_dashboard.js:699
 #, python-brace-format
 msgid "la recherche « ${text} »"
 msgstr "die Suche „${text}“"
 
-#: static/js/stats_page_dashboard.js:692
+#: static/js/stats_page_dashboard.js:702
 #, python-brace-format
 msgid "les dates de pose ${range} : la page filtre par année entière"
 msgstr "die Versteckdaten ${range}: Die Seite filtert nach ganzen Jahren"
 
-#: static/js/stats_page_dashboard.js:694
+#: static/js/stats_page_dashboard.js:704
 msgid "les trouvailles sans pays, que la carte garde"
 msgstr "die Funde ohne Land, die die Karte behält"
 
-#: static/js/stats_page_dashboard.js:695
+#: static/js/stats_page_dashboard.js:705
 msgid "les trouvailles sans région, que la carte garde"
 msgstr "die Funde ohne Region, die die Karte behält"
 
-#: static/js/stats_page_dashboard.js:696
+#: static/js/stats_page_dashboard.js:706
 msgid ""
 "les Lab Caches, que la carte garde malgré les filtres propres aux "
 "géocaches"
@@ -9039,7 +9049,7 @@ msgstr ""
 "die Lab Caches, die die Karte trotz der geocache-spezifischen Filter "
 "behält"
 
-#: static/js/stats_page_dashboard.js:729
+#: static/js/stats_page_dashboard.js:739
 msgid ""
 "Avec ses filtres actuels, la carte n'affiche aucune trouvaille : rien "
 "n'est repris."
@@ -9047,17 +9057,17 @@ msgstr ""
 "Mit ihren aktuellen Filtern zeigt die Karte keine Funde: Es wird nichts "
 "übernommen."
 
-#: static/js/stats_page_dashboard.js:737
+#: static/js/stats_page_dashboard.js:747
 msgid "La carte montre toutes vos trouvailles : aucun filtre à reprendre."
 msgstr "Die Karte zeigt alle Ihre Funde: Es gibt keine Filter zu übernehmen."
 
-#: static/js/stats_page_dashboard.js:741
+#: static/js/stats_page_dashboard.js:751
 msgid "Filtres de la carte repris (1 trouvaille) : vérifiez-les, puis appliquez."
 msgstr ""
 "Kartenfilter übernommen (1 Fund): Überprüfen Sie sie und wenden Sie sie "
 "dann an."
 
-#: static/js/stats_page_dashboard.js:742
+#: static/js/stats_page_dashboard.js:752
 #, python-brace-format
 msgid ""
 "Filtres de la carte repris (${n} trouvailles) : vérifiez-les, puis "
@@ -9066,28 +9076,28 @@ msgstr ""
 "Kartenfilter übernommen (${n} Funde): Überprüfen Sie sie und wenden Sie "
 "sie dann an."
 
-#: static/js/stats_page_dashboard.js:756
+#: static/js/stats_page_dashboard.js:766
 #, python-brace-format
 msgid "Période du tableau de bord : ${range} (dates de trouvaille de la carte)"
 msgstr "Zeitraum des Dashboards: ${range} (Funddaten der Karte)"
 
-#: static/js/stats_page_dashboard.js:763
+#: static/js/stats_page_dashboard.js:773
 msgid "Sans équivalent ici :"
 msgstr "Hier ohne Entsprechung:"
 
-#: static/js/stats_page_data.js:180 templates/stats_page.html:40
+#: static/js/stats_page_data.js:192 templates/stats_page.html:40
 msgid "Chargement de vos statistiques…"
 msgstr "Ihre Statistiken werden geladen…"
 
-#: static/js/stats_page_data.js:190 templates/stats_page.html:46
+#: static/js/stats_page_data.js:202 templates/stats_page.html:46
 msgid "Vos trouvailles n'ont pas pu être chargées."
 msgstr "Ihre Funde konnten nicht geladen werden."
 
-#: static/js/stats_page_data.js:191
+#: static/js/stats_page_data.js:203
 msgid "Vos jeux Évolution n'ont pas pu être chargés."
 msgstr "Ihre Entwicklungsdatensätze konnten nicht geladen werden."
 
-#: static/js/stats_page_data.js:221
+#: static/js/stats_page_data.js:233
 msgid "Les statistiques n'ont pas pu être chargées."
 msgstr "Die Statistiken konnten nicht geladen werden."
 

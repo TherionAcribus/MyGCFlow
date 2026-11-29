@@ -140,6 +140,15 @@ test('Évolution : publiées (actives jusqu\'à l\'archivage), archivages datés
     assert.equal(evolutionTables(evolutionPayload(), { undatedMode: 'x' }).placed.undatedMode, 'hide');
 });
 
+test("Évolution : jour du dernier export sur les deux tables (NaN s'il manque)", () => {
+    const dated = evolutionTables({ ...evolutionPayload(), meta: { snapshotDate: '2021-03-01' } });
+    assert.equal(dated.placed.snapshotDay, day('2021-03-01'));
+    assert.equal(dated.archived.snapshotDay, day('2021-03-01'));
+    assert.ok(Number.isNaN(evolutionTables(evolutionPayload()).placed.snapshotDay));
+    assert.ok(Number.isNaN(evolutionTables({ ...evolutionPayload(), meta: { snapshotDate: null } }).placed.snapshotDay));
+    assert.ok(Number.isNaN(evolutionTables(null).placed.snapshotDay));
+});
+
 test('Évolution : archivées sans date selon le réglage de la carte', () => {
     // « keep » : publiée, active jusqu'au bout, jamais archivée.
     const keep = evolutionTables(evolutionPayload(), { undatedMode: 'keep' });
@@ -222,7 +231,7 @@ test('Évolution : la conversion en colonnes rend la même table que par enregis
     // Comparées hors des notes de périmètre (undatedArchived, undatedMode),
     // propres à la conversion directe.
     const tableOnly = (table) => {
-        const { undatedArchived, undatedMode, ...rest } = plain(table);
+        const { undatedArchived, undatedMode, snapshotDay, ...rest } = plain(table);
         return rest;
     };
     for (const undatedMode of ['hide', 'keep', 'expire']) {

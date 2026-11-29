@@ -1205,6 +1205,46 @@ test('une source en échec : l\'aperçu de l\'éditeur le dit aussi, et relance'
   expect(errors).toEqual([]);
 });
 
+test("Évolution : la date du dernier export est le « présent » du jeu", async ({ page, request }) => {
+  await deleteAllDatasets(request);
+  await setUndatedArchives(request, 'hide');
+  const datasetId = await createDataset(request, 'Zone de test');
+  try {
+    // Export simulé au 10 janvier 2020, juste après les poses de la fixture
+    // (1er → 7 janvier 2020) : « cette année » est 2020, pas l'année réelle
+    // — sans cela, ses publications comptaient pour zéro.
+    await page.route(`**/api/evolution/datasets/${datasetId}/data`, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.meta = { ...body.meta, snapshotDate: '2020-01-10' };
+      await route.fulfill({ response, json: body });
+    });
+    const doc = { v: 1, active: 'e1', dashboards: [{ id: 'e1', name: 'Zone', kind: 'evolution',
+      dataset: datasetId, period: { kind: 'all' }, items: [
+        { size: 'S', spec: { id: 'c0ff01', source: `evolution:${datasetId}`, groupBy: 'none',
+          periods: [{ kind: 'current', unit: 'year' }], view: { chart: 'number' } } },
+        { size: 'M', spec: { id: 'c0ff02', source: `evolution:${datasetId}`, groupBy: 'month',
+          periods: [{ kind: 'current', unit: 'year' }], view: { chart: 'bar' } } }] }] };
+    expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+    const errors = await openStats(page);
+    const snap = await snapshot(page);
+    const jan10 = Date.UTC(2020, 0, 10) / 86400000;
+    expect(snap.dataToday).toBe(jan10);
+    expect(snap.today).toBeGreaterThan(jan10);
+    // 5 publications (GC1A03, archivée sans date, écartée par « hide »).
+    expect(snap.cards[0].series).toEqual([[5]]);
+    expect(snap.cards[0].periods).toEqual(['2020 (en cours)']);
+    // Les mois d'après l'export n'ont pas de valeur (ni zéro trompeur).
+    expect(snap.cards[1].series[0][0]).toBe(5);
+    expect(snap.cards[1].series[0].slice(1).every((v) => v === null)).toBe(true);
+    await expect(page.locator('#statsDataNote'))
+      .toContainText("Données au 10 janvier 2020 (dernier export) : les périodes en cours s'arrêtent là");
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAllDatasets(request);
+  }
+});
+
 test('un jeu Évolution en erreur (≠ 404) est relançable', async ({ page, request }) => {
   await deleteAllDatasets(request);
   const datasetId = await createDataset(request, 'Zone de test');

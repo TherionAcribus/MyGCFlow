@@ -501,6 +501,22 @@ de périmètre du tableau. Jusqu'au 2026-11-29, la page avait sa propre
 règle (publiée, jamais active ni archivée) : ses totaux différaient de la
 carte.
 
+**Présent d'un jeu Évolution** : la date de l'export le plus récent
+(`meta.snapshotDate`, colonne « Ajouté » → `snapshotDay` des deux tables,
+NaN si inconnue). Pour un tableau Évolution, `dataToday(dashboard)`
+(stats_page_data.js) remplace le jour réel partout où il entre dans un
+calcul — résolution des périodes relatives (« cette année », « ce
+mois-ci », « les 12 derniers mois »), coupe « à date » des comparaisons,
+case en cours, projections, menus de périodes, clé du cache de résultats —
+sans jamais dépasser le jour réel. Avant, les semaines d'après l'export
+comptaient pour zéro : « cette année » d'un export de 2025 était vide en
+2026, et une comparaison « à date » mettait une année coupée à l'export en
+face d'une année entière (bilan « en retard » à tort). La note de périmètre
+donne la date (« Données au … (dernier export) ») et, quand elle est passée,
+précise que les périodes en cours s'y arrêtent ; les libellés « Jusqu'à
+aujourd'hui » / « (en cours) » s'entendent alors à cette date. Relevé E2E
+`dataToday` (à côté de `today`).
+
 **Performance.** Mesures du 2026-11-08 sur une copie des données réelles
 (19 591 trouvailles, jeu Évolution « France » de 464 475 caches) :
 

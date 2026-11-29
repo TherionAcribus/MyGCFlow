@@ -20,7 +20,7 @@ import {
 import {
     activeDashboard, allPeriodSpan, attributeName, chartTitle, datasetName, filterValueLabel, periodsBadge, renderToolbar,
 } from './stats_page_dashboard.js';
-import { tableOf } from './stats_page_data.js';
+import { dataToday, tableOf } from './stats_page_data.js';
 import { renderPreview } from './stats_page_editor.js';
 import { imageBlock } from './stats_page_image.js';
 import { clickHint, confirmMapLink, onChartClick } from './stats_page_links.js';
@@ -453,7 +453,7 @@ export function computeResult(spec, dashboard) {
     // Carte : le résultat dépend aussi des contours chargés (surfaces pour la
     // densité, pays sans niveau 2).
     const key = JSON.stringify({ spec, period: dashboard.period, filters: dashboard.filters,
-        kind: dashboard.kind, dataset: dashboard.dataset, today: state.today }) + '|' + state.dataRev
+        kind: dashboard.kind, dataset: dashboard.dataset, today: dataToday(dashboard) }) + '|' + state.dataRev
         + (map ? '|g' + state.geoRev : '');
     const cached = state.resultCache.get(key);
     if (cached) {
@@ -465,7 +465,7 @@ export function computeResult(spec, dashboard) {
     let result = map
         ? runZoneQuery(spec, tableOf(spec.source), {
             ...effectiveQueryOptions(spec, dashboard),
-            today: state.today,
+            today: dataToday(dashboard),
             areas: spec.compare.normalize === 'per_km2' ? zoneAreas() : null,
             fallbackCountries: fallbackCountries(),
             // Cadrage sur un pays ou un continent : les autres pays sortent.
@@ -475,7 +475,7 @@ export function computeResult(spec, dashboard) {
         })
         : runChartQueries(spec, tableOf, {
             ...effectiveQueryOptions(spec, dashboard),
-            today: state.today,
+            today: dataToday(dashboard),
             labelOf: (dim, key) => state.labels.axisLabel(dim, key, { attributeName }),
         });
     // Chiffre clé : de quoi le situer (écart avec la période précédente ou
@@ -490,7 +490,7 @@ export function computeResult(spec, dashboard) {
                 result: runChartQueries(context.spec, tableOf, {
                     periods: context.periods,
                     filters: effectiveQueryOptions(spec, dashboard).filters,
-                    today: state.today,
+                    today: dataToday(dashboard),
                 }),
             },
         };
@@ -504,7 +504,7 @@ export function computeResult(spec, dashboard) {
 
 export function chartContext() {
     return { labels: state.labels, tokens: state.tokens, typeColors: state.chartTypeColors || state.typeColors, attributeName,
-        reduceMotion: state.reduceMotion, today: state.today, zoneMapOf: zoneMapFor };
+        reduceMotion: state.reduceMotion, today: state.doc ? dataToday() : state.today, zoneMapOf: zoneMapFor };
 }
 
 // Note sous un graphique : ce qui n'est pas compté ou a été coupé.

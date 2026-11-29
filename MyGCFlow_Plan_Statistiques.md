@@ -155,7 +155,9 @@ cohortes) ; E clic temporel → `/evolution` en pause à la date, panneaux
 vidéo des nouvelles mesures ; F (décision utilisateur) plusieurs jeux
 Évolution dans un même tableau. **A1 fait le 2026-11-29** : la page, comme
 la part trouvée de la couche de zones (`zone_share.py`), suit la préférence
-`evolution_undated_archives` de la carte (doc › Sources).
+`evolution_undated_archives` de la carte (doc › Sources). **A2 fait le
+2026-11-29** : la date du dernier export est le « présent » d'un tableau
+Évolution (`dataToday`) et la note de périmètre la donne (doc › Sources).
 
 Décisions prises avec l'utilisateur :
 

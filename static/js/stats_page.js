@@ -28,7 +28,7 @@ import {
     renderToolbar, resetMapFiltersReport, submitNewDashboard, submitRangePick, submitRename,
     syncNewDashboardForm, takeMapFilters,
 } from './stats_page_dashboard.js';
-import { loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
+import { dataToday, loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
 import {
     addComparePeriod, addSource, onCompareListClick, onEditorChange, onFilterModeChange, onSourceListClick,
     readEditorForm, renderPreview, saveEditor, syncEditorForm,
@@ -121,6 +121,8 @@ window.getStatsPageSnapshot = () => {
         locale: echartsLocale(),
         ready: state.ready,
         today: state.today,
+        // Jour des calculs du tableau ouvert (date de l'export pour Évolution).
+        dataToday: dashboard ? dataToday(dashboard) : null,
         reduceMotion: state.reduceMotion,
         sourceErrors: [...state.sourceErrors],
         busy: state.busy > 0,
