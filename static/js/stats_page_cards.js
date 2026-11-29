@@ -2,7 +2,7 @@
 // résultats, chiffres clés et dessin des graphiques.
 
 import { t } from './notifications.js';
-import { FILTER_FIELDS, chartSources, evolutionDatasetOf, periodsAreMultiple } from './chart_spec.mjs';
+import { FILTER_FIELDS, chartSources, evolutionDatasetOf, overlayCutsPeriods, periodsAreMultiple } from './chart_spec.mjs';
 import { runChartQueries } from './chart_query.mjs';
 import { foundDaysOf, runZoneQuery } from './chart_zones.mjs';
 import { describeFilters } from './chart_filters.mjs';
@@ -524,6 +524,11 @@ export function cardNote(result, spec) {
         // Survie : générations espacées (palette), événements écartés.
         if (result.truncated) notes.push(t('Quelques générations seulement, régulièrement espacées.'));
         if (result.meta.events) notes.push(t('Événements écartés : ${n}', { n: new Intl.NumberFormat(state.labels.locale).format(result.meta.events) }));
+    } else if (overlayCutsPeriods(spec, result)) {
+        // Superposées : le côte à côte les montrerait toutes (l'éditeur le
+        // propose d'un clic).
+        notes.push(t('Seules les ${n} périodes les plus récentes sont superposées : « côte à côte » les montre toutes.',
+            { n: result.periods.length }));
     } else if (result.truncated) {
         // 8 pour les séries d'un graphique, davantage pour les vignettes
         // d'une carte (SIDE_MAX_FRAMES) : le nombre gardé.

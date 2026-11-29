@@ -795,6 +795,18 @@ body > .ts-dropdown {
     flex: 1 1 0;
     min-width: 0;
 }
+/* Périodes superposées coupées à huit : l'aide et son bouton « Passer en
+   côte à côte » sous le menu « Périodes ». */
+.stats-ed-overlay-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 6px;
+}
+.stats-ed-overlay-hint[hidden] {
+    display: none;
+}
 /* « Années choisies » : une pastille par année ; « Mois choisis » : une
    rangée par année, douze cases. Défile au-delà de quelques rangées. */
 .stats-pick {

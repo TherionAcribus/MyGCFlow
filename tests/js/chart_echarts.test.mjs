@@ -3,7 +3,7 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizeChartSpec } from '../../static/js/chart_spec.mjs';
+import { normalizeChartSpec, overlayCutsPeriods } from '../../static/js/chart_spec.mjs';
 import { findsTable } from '../../static/js/chart_sources.mjs';
 import { runChartQuery } from '../../static/js/chart_query.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
@@ -355,11 +355,17 @@ test('« chaque année » côte à côte : toutes les années, grille qui s’al
     const overlay = longOption({ groupBy: 'month_of_year', periods: eachYear, compare: { layout: 'overlay', toDate: false } });
     assert.equal(overlay.result.periods.length, 8);
     assert.equal(overlay.result.truncated, true);
+    // … et le côte à côte est proposé (note de la carte, aide de l'éditeur).
+    assert.equal(overlayCutsPeriods(overlay.spec, overlay.result), true);
+    const few = longOption({ groupBy: 'month_of_year', periods: [{ kind: 'picked', unit: 'year', values: ['2025', '2026'] }],
+        compare: { layout: 'overlay', toDate: false } });
+    assert.equal(overlayCutsPeriods(few.spec, few.result), false);
     // Côte à côte : les douze, sans coupe.
     const raw = { groupBy: 'month_of_year', periods: eachYear, compare: { layout: 'side', toDate: false } };
     const { spec, result } = longOption(raw);
     assert.equal(result.periods.length, 12);
     assert.equal(result.truncated, false);
+    assert.equal(overlayCutsPeriods(spec, result), false);
     // Grille de 4 colonnes × 3 rangées à 600 px, la carte s'allonge.
     assert.equal(chartHeight(result, spec, 600), 3 * 190);
     const height = chartHeight(result, spec, 600);

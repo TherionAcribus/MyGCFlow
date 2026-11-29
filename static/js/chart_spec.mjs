@@ -311,6 +311,15 @@ export const MAX_SERIES = 8;
 // (2000 → aujourd'hui), la grille s'allonge (gridCells, chart_echarts.mjs).
 // La palette borne alors le contenu D'UN petit graphique (MAX_SERIES).
 export const SIDE_MAX_FRAMES = 40;
+// Périodes superposées coupées aux huit plus récentes (une teinte chacune)
+// alors que le côte à côte les montrerait toutes : `result` est le résultat
+// calculé (une coupe des séries de plusieurs sources, sous huit périodes,
+// n'est pas de ce ressort).
+export function overlayCutsPeriods(spec, result) {
+    return Boolean(result?.truncated) && spec?.compare?.layout === 'overlay' && spec.measure?.op !== 'survival'
+        && (result.periods?.length || 0) >= MAX_SERIES && allowedLayouts(spec).includes('side');
+}
+
 // Les périodes d'un graphique sont-elles dessinées côte à côte ? (Anneau et
 // carte le sont toujours, leur présentation normalisée est « side ».)
 export function periodsSideBySide(spec) {

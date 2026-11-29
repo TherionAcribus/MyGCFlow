@@ -723,6 +723,7 @@ test('« chaque année » côte à côte : toutes les années, bornes « de … 
   await cardAction(page, donut.id, 'edit');
   await expect(page.locator('#statsEdEachRow')).toBeVisible();
   await expect(page.locator('#statsEdEachFrom')).toHaveValue('');
+  await expect(page.locator('#statsEdEachFrom option:checked')).toHaveText('Début');
   await page.locator('#statsEdEachFrom').selectOption('2019');
   await page.locator('#statsEdEachTo').selectOption('2023');
   await page.locator('#btnStatsEdSave').click();
@@ -743,7 +744,7 @@ test('« chaque année » côte à côte : toutes les années, bornes « de … 
   await page.locator('#statsEdPeriod').selectOption({ label: 'Chaque mois' });
   await expect(page.locator('#statsEdEachFrom')).toHaveValue('2019-01');
   await expect(page.locator('#statsEdEachTo')).toHaveValue('2023-12');
-  await expect(page.locator('#statsEdEachFrom option:checked')).toHaveText('janvier 2019');
+  await expect(page.locator('#statsEdEachFrom option:checked')).toHaveText('janv. 2019');
   // Retour à une seule période : plus de bornes.
   await page.locator('#statsEdPeriod').selectOption({ label: 'Toute la période' });
   await expect(page.locator('#statsEdEachRow')).toBeHidden();
@@ -804,6 +805,43 @@ test('années / mois choisis : pastilles à cocher, valeurs gardées, grille des
   await expect(page.locator('#statsEdPick [aria-pressed="true"]')).toHaveCount(3);
   await page.getByRole('button', { name: 'mars 2019' }).click();
   await expect(chip('2019-03')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('plus de huit périodes superposées : la note et l’éditeur proposent le côte à côte', async ({ page, request }) => {
+  await page.route('**/api/stats/finds', async (route) => {
+    const headers = { ...route.request().headers() };
+    delete headers['if-none-match'];
+    const response = await route.fetch({ headers });
+    const json = await response.json();
+    const years = [2015, 2017, 2019, 2021, 2023];
+    json.date = json.date.map((d, i) => (i < years.length && d ? `${years[i]}${d.slice(4)}` : d));
+    await route.fulfill({ response, json });
+  });
+  const { errors, card: lines } = await openWithChart(page, request, {
+    groupBy: 'month_of_year', view: { chart: 'line' }, periods: [{ kind: 'each', unit: 'year' }],
+    compare: { layout: 'overlay', toDate: false },
+  });
+  // Superposées : les huit plus récentes (2019 → 2026), la note le dit.
+  expect(lines.periods).toHaveLength(8);
+  expect(lines.periods[0]).toBe('2019');
+  const box = card(page, lines.id);
+  await expect(box.locator('.stats-card-note')).toContainText('« côte à côte » les montre toutes');
+
+  // Éditeur : l'aide sous « Périodes », un clic passe en côte à côte.
+  await cardAction(page, lines.id, 'edit');
+  await expect(page.locator('#statsEdOverlayHint')).toBeVisible();
+  await expect(page.locator('#statsEdOverlayHintText')).toHaveText('Superposées, seules les 8 périodes les plus récentes sont affichées.');
+  await page.locator('#btnStatsEdSideBySide').click();
+  await expect(page.locator('#statsEdLayout')).toHaveValue('side');
+  await expect(page.locator('#statsEdLayout')).toBeFocused();
+  await expect(page.locator('#statsEdOverlayHint')).toBeHidden();
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  const side = (await snapshot(page)).cards[0];
+  expect(side.periods).toHaveLength(12);
+  expect((await savedDoc(request)).dashboards[0].items[0].spec.compare.layout).toBe('side');
+  await expect(box.locator('.stats-card-note')).not.toContainText('côte à côte');
   expect(errors).toEqual([]);
 });
 

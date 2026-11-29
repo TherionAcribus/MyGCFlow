@@ -5,7 +5,7 @@ import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
     CHART_TOP_RANGE, chartSources, goalApplies, hasSeveralSeries, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
-    normalizeChartSpec, normalizeMeasure, normalizePeriod, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
+    normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
 import { ELAPSED_UNITS } from './chart_query.mjs';
@@ -158,7 +158,10 @@ function syncEachBounds(period) {
         return;
     }
     const month = period.unit === 'month';
-    const monthFmt = new Intl.DateTimeFormat(state.labels.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    // Mois abrégés, « Début » / « Fin » : les deux menus partagent une
+    // colonne étroite de la phrase (« Première année », « septembre 2024 »
+    // y étaient tronqués).
+    const monthFmt = new Intl.DateTimeFormat(state.labels.locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
     const label = (value) => (month ? monthFmt.format(Date.parse(value + '-01T00:00:00Z')) : value);
     const from = eachBoundValue(period.from, period.unit);
     const to = eachBoundValue(period.to, period.unit);
@@ -168,8 +171,8 @@ function syncEachBounds(period) {
         select.replaceChildren(new Option(first, ''), ...list.map((value) => new Option(label(value), value)));
         select.value = current;
     };
-    fill(fromSelect, month ? t('Premier mois') : t('Première année'), from);
-    fill(toSelect, month ? t('Dernier mois') : t('Dernière année'), to);
+    fill(fromSelect, t('Début'), from);
+    fill(toSelect, t('Fin'), to);
 }
 
 // « Années choisies… » / « Mois choisis… » : entrées du menu de période qui
@@ -573,6 +576,24 @@ export function readEditorForm() {
     }
 }
 
+// Périodes superposées coupées à huit : l'aide sous « Périodes » propose
+// le côte à côte (bouton btnStatsEdSideBySide → useSideBySide).
+function syncOverlayHint(spec, result) {
+    const show = overlayCutsPeriods(spec, result);
+    $('statsEdOverlayHint').hidden = !show;
+    if (show) {
+        $('statsEdOverlayHintText').textContent = t('Superposées, seules les ${n} périodes les plus récentes sont affichées.',
+            { n: result.periods.length });
+    }
+}
+
+export function useSideBySide() {
+    if (!state.editor) return;
+    $('statsEdLayout').value = 'side';
+    onEditorChange();
+    $('statsEdLayout').focus();
+}
+
 export function renderPreview() {
     if (!state.editor) return;
     const { spec } = state.editor.item;
@@ -584,6 +605,7 @@ export function renderPreview() {
     // l'aperçu affiche l'explication et la relance, pas une valeur fausse.
     const failed = chartSources(spec).filter((s) => state.sourceErrors.has(s));
     if (failed.length) {
+        $('statsEdOverlayHint').hidden = true;
         state.previewChart?.dispose();
         state.previewChart = null;
         host.hidden = true;
@@ -592,6 +614,7 @@ export function renderPreview() {
         return;
     }
     const result = computeResult(spec, dashboard);
+    syncOverlayHint(spec, result);
     if (spec.view.chart === 'number') {
         host.hidden = true;
         number.hidden = false;

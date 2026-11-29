@@ -227,7 +227,8 @@ dès plusieurs périodes ; « Valeurs » dans les options. Menus : global =
 tout, 12 derniers mois, cette année, ce mois-ci, années passées ;
 graphique = + chaque année / chaque mois ; « comparé à » = + la période
 précédente. « Chaque année / mois » se borne par deux menus « de … à … »
-(`#statsEdEachRow`, années ou mois des données, vides = toutes) : la période
+(`#statsEdEachRow`, années ou mois abrégés des données, « Début » / « Fin » =
+toutes — des libellés courts : les deux menus partagent une colonne étroite) : la période
 garde des dates (`from` = début, `to` = fin de l'année ou du mois choisi,
 `eachBoundDate` de dashboard_model.mjs) — une année vaut aussi en mois,
 passer de l'un à l'autre garde les bornes. Le menu de période montre
@@ -246,7 +247,14 @@ de période, deux entrées qui ne sont pas du JSON (`picked:year`,
 grille d'une rangée de douze cases par année (la plus récente en haut,
 défile). Choisie sans case cochée : les trois dernières des données
 (`pickedDefaults`). La dernière case cochée le reste. Le sélecteur n'est
-reconstruit que si ses années changent : un clic garde le focus. Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
+reconstruit que si ses années changent : un clic garde le focus.
+Superposées et coupées à huit (`overlayCutsPeriods` de chart_spec.mjs :
+résultat `truncated`, au moins `MAX_SERIES` périodes, « côte à côte »
+permis, pas une survie) : la note de la carte le dit (« Seules les 8
+périodes les plus récentes sont superposées : « côte à côte » les montre
+toutes ») et l'éditeur pose sous « Périodes » une aide avec le bouton
+« Passer en côte à côte » (`#statsEdOverlayHint`, `syncOverlayHint`,
+`useSideBySide`). Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
 aperçu côte à côte), `.stats-ed-preview-frame` est en `position: sticky` en
 haut du corps de la fenêtre — filtres, options et objectif dépliés, le
 formulaire défile et l'aperçu reste en vue. En dessous, colonnes empilées,

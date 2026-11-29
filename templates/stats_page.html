@@ -381,6 +381,14 @@
                                     <div class="mb-3">
                                         <label for="statsEdLayout" id="statsEdLayoutLabel" class="form-label">{{ _("Périodes") }}</label>
                                         <select id="statsEdLayout" class="form-select"></select>
+                                        <!-- Superposées et coupées à huit (une teinte chacune) : proposer
+                                             le côte à côte, qui les montre toutes (syncOverlayHint). -->
+                                        <div id="statsEdOverlayHint" class="form-hint stats-ed-overlay-hint" hidden>
+                                            <span id="statsEdOverlayHintText"></span>
+                                            <button type="button" id="btnStatsEdSideBySide" class="btn btn-sm btn-ghost-primary">
+                                                <i class="ti ti-layout-grid" aria-hidden="true"></i> {{ _("Passer en côte à côte") }}
+                                            </button>
+                                        </div>
                                     </div>
                                     <div class="mb-3" id="statsEdAlignRow">
                                         <label for="statsEdAlign" class="form-label">{{ _("Alignement") }}</label>
