@@ -984,15 +984,83 @@ function donutOption(result, spec, ctx) {
         },
         series,
     };
-    if (!single) {
-        option.title = series.map((s, i) => ({
-            text: s.name,
-            ...(boxes[i].radius !== null ? boxes[i].title : { left: `${((i + 0.5) / n) * 100}%`, top: 0 }),
-            textAlign: 'center',
-            textStyle: { fontSize: 12, fontWeight: 600, color: tokens.textMuted },
-        }));
+    const titles = single ? [] : series.map((s, i) => ({
+        text: s.name,
+        ...(boxes[i].radius !== null ? boxes[i].title : { left: `${((i + 0.5) / n) * 100}%`, top: 0 }),
+        textAlign: 'center',
+        textStyle: { fontSize: 12, fontWeight: 600, color: tokens.textMuted },
+    }));
+    // Le total au centre de chaque anneau (« 312 / Trouvailles ») : une part
+    // de 50 % sur 10 caches ne pèse pas comme sur 500.
+    if (donutTotalShown(result, spec)) {
+        series.forEach((s, i) => {
+            const total = totals[i];
+            if (!(total > 0)) return;
+            const label = donutCenterLabel(total, donutInnerPx(s, ctx, look), spec, result, ctx, result.series[i].source);
+            if (label) titles.push({ ...label, left: s.center[0], top: s.center[1] });
+        });
     }
+    if (titles.length) option.title = titles;
     return option;
+}
+
+// Total au centre : seulement quand la somme des parts est un vrai total —
+// un compte, des caches actives, une somme, des caches différentes ; pas une
+// valeur en pourcentage, ni des attributs (une cache en porte plusieurs :
+// elle serait comptée plusieurs fois).
+const DONUT_TOTAL_OPS = ['count', 'active', 'unfound', 'sum'];
+export function donutTotalShown(result, spec) {
+    const { op, field } = spec.measure || {};
+    const additive = DONUT_TOTAL_OPS.includes(op) || (op === 'distinct' && field === 'caches');
+    return additive && result.normalize === 'none' && result.dim !== 'attribute';
+}
+
+// Rayon intérieur d'un anneau en pixels (null quand la taille du graphique
+// n'est pas connue : rayon en %).
+function donutInnerPx(series, ctx, look) {
+    const inner = series.radius[0];
+    if (typeof inner === 'number') return inner;
+    if (!(ctx.width > 0 && ctx.height > 0)) return null;
+    return (Math.min(ctx.width, ctx.height) / 2) * (parseFloat(inner) / 100);
+}
+
+// Texte du centre, à la taille du trou de l'anneau : la valeur (abrégée si
+// elle déborde) et, s'il reste la place, ce qu'elle compte. null : trou trop
+// petit pour rien y lire.
+function donutCenterLabel(total, innerPx, spec, result, ctx, source) {
+    const { labels, tokens } = ctx;
+    // Taille inconnue (rayon en %) : un trou moyen.
+    const room = innerPx ?? 48;
+    if (room < 16) return null;
+    const full = labels.formatValue(total, spec.measure, { normalize: result.normalize });
+    const width = 2 * room * 0.8;
+    let text = full;
+    let size = Math.max(12, Math.min(30, Math.round(room * 0.42)));
+    if (text.length * size * DIGIT_WIDTH > width) {
+        text = labels.formatValue(total, spec.measure, { compact: true, normalize: result.normalize });
+        size = Math.max(10, Math.min(size, Math.floor(width / (text.length * DIGIT_WIDTH))));
+    }
+    // Ce qu'elle compte, au pluriel (« Trouvailles ») : pas sous un 1.
+    const nounSize = Math.max(10, Math.min(13, Math.round(size * 0.45)));
+    const name = room >= 30 && total !== 1 ? labels.measureName(spec.measure, source || spec.source) : '';
+    const noun = name.length * nounSize * DIGIT_WIDTH <= width ? name : '';
+    // Un seul texte sur deux lignes (styles enrichis) : centré comme un bloc
+    // — avec un sous-titre, seul le chiffre l'était et le nom pendait dessous.
+    const clean = (s) => String(s).replace(/[{}|]/g, '');
+    return {
+        text: `{v|${clean(text)}}` + (noun ? `\n{n|${clean(noun)}}` : ''),
+        value: text,
+        noun,
+        textAlign: 'center',
+        textVerticalAlign: 'middle',
+        textStyle: {
+            rich: {
+                v: { fontSize: size, fontWeight: 700, color: tokens.text, lineHeight: Math.round(size * 1.15) },
+                // Les titres ECharts sont en gras par défaut : le nom ne l'est pas.
+                n: { fontSize: nounSize, fontWeight: 400, color: tokens.textMuted, lineHeight: Math.round(nounSize * 1.5) },
+            },
+        },
+    };
 }
 
 // Clic sur une marque (barre, point, part, case) → { seriesIndex, keyIndex }

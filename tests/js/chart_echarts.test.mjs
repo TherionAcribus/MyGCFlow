@@ -8,7 +8,7 @@ import { findsTable } from '../../static/js/chart_sources.mjs';
 import { runChartQuery } from '../../static/js/chart_query.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 import {
-    CALENDAR_MAX_YEARS, buildChartOption, calendarCell, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
+    CALENDAR_MAX_YEARS, buildChartOption, calendarCell, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
 } from '../../static/js/chart_echarts.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -328,7 +328,49 @@ test('anneaux côte à côte : la même catégorie garde sa teinte', () => {
     assert.deepEqual(o.series.map((s) => s.center[0]), ['25%', '75%']);
     const color = (s, name) => s.data.find((d) => d.name === name)?.itemStyle.color;
     assert.equal(color(o.series[0], 'Locationless (Reverse) Cache'), tokens.textMuted);
-    assert.equal(o.title.length, 2);
+    // Le nom de chaque anneau, puis son total au centre.
+    assert.equal(o.title.length, 4);
+    assert.deepEqual(o.title.slice(0, 2).map((x) => x.text), ['2026 (en cours)', '2025']);
+});
+
+test('total au centre des anneaux : la somme des parts, à sa place, à la taille du trou', () => {
+    // Un anneau : 5 trouvailles (2 en 2026 et 3 en 2025 sur toute la période).
+    const one = option({ groupBy: 'cache_type', view: { chart: 'donut' } });
+    const [center] = one.option.title;
+    assert.equal(center.value, '5');
+    assert.equal(center.noun, 'Trouvailles');
+    // Un seul bloc sur deux lignes, centré comme un tout.
+    assert.equal(center.text, '{v|5}\n{n|Trouvailles}');
+    assert.equal(center.textVerticalAlign, 'middle');
+    assert.deepEqual([center.left, center.top], one.option.series[0].center);
+
+    // Côte à côte, en pixels : un total par anneau, à son centre, la taille
+    // suivant le trou.
+    const raw = { groupBy: 'cache_type', periods: [{ kind: 'each', unit: 'year' }], view: { chart: 'donut' }, compare: { toDate: false } };
+    const { spec, result } = longOption(raw);
+    const { option: o } = longOption(raw, { width: 800, height: chartHeight(result, spec, 800) });
+    const centers = o.title.filter((x) => x.textVerticalAlign === 'middle');
+    assert.equal(centers.length, 12);
+    assert.ok(centers.every((x) => x.value === '2' && x.noun === 'Trouvailles'));
+    assert.deepEqual([centers[4].left, centers[4].top], o.series[4].center);
+    const size = centers[0].textStyle.rich.v.fontSize;
+    assert.ok(size >= 12 && size <= 30);
+    // Sous un 1, pas de nom au pluriel (« 1 Trouvailles »).
+    const lone = option({ groupBy: 'cache_type', view: { chart: 'donut' }, periods: [{ kind: 'year', year: 2025 }],
+        filters: { cache_type: ['Multi-cache'] } }).option.title[0];
+    assert.equal(lone.value, '1');
+    assert.equal(lone.noun, '');
+    assert.equal(lone.text, '{v|1}');
+    // Un trou minuscule : rien d'écrit.
+    const tiny = longOption(raw, { width: 120, height: 900 }).option;
+    assert.equal(tiny.title.filter((x) => x.textVerticalAlign === 'middle').length, 0);
+
+    // Pas de total quand la somme des parts n'en est pas un.
+    const pctSpec = normalizeChartSpec({ groupBy: 'cache_type', view: { chart: 'donut' }, compare: { normalize: 'percent' } }, () => 'abcdef');
+    assert.equal(donutTotalShown({ normalize: 'percent', dim: 'cache_type' }, pctSpec), false);
+    assert.equal(donutTotalShown({ normalize: 'none', dim: 'attribute' }, one.spec), false);
+    assert.equal(donutTotalShown({ normalize: 'none', dim: 'cache_type' }, { measure: { op: 'distinct', field: 'days' } }), false);
+    assert.equal(donutTotalShown({ normalize: 'none', dim: 'cache_type' }, { measure: { op: 'distinct', field: 'caches' } }), true);
 });
 
 // Douze années de trouvailles (2015 → 2026), deux types : au-delà des huit

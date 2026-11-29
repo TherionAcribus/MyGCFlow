@@ -126,6 +126,18 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   redimensionnement redessine (`laidOutInPixels` → `data-map-size`,
   `onHostsResized`). La légende d'anneaux liste les catégories seules
   (`legend.data`) : sans, ECharts y ajoutait le nom d'un anneau vide.
+- **Total au centre des anneaux** (2026-11-29) : la somme des parts, en
+  titre ECharts posé au centre de chaque anneau (`donutCenterLabel`) — un
+  seul texte enrichi sur deux lignes (`{v|…}` + `{n|…}`), centré comme un
+  bloc (un sous-titre laissait pendre le nom sous le centre). Taille selon le
+  rayon intérieur (`donutInnerPx`, 48 px supposés sans taille connue),
+  valeur abrégée si elle déborde, rien sous 16 px ; le nom de la mesure
+  (`measureName`, au pluriel) seulement s'il tient et pas sous un 1.
+  Seulement quand la somme est un total (`donutTotalShown`) : compte,
+  actives, reste à trouver, somme, caches différentes — pas en %, ni par
+  attribut (une cache en porte plusieurs). Absent des vignettes de la
+  galerie (`thumbnailOption` retire les titres) ; en vidéo, il suit les
+  parts révélées.
 
 ## Moteur (`chart_query.mjs`)
 

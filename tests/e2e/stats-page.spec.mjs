@@ -718,6 +718,13 @@ test('« chaque année » côte à côte : toutes les années, bornes « de … 
     return window.echarts.getInstanceByDom(host).getOption().legend[0].data;
   }, donut.id);
   expect(legend.some((name) => /^20\d\d/.test(name))).toBe(false);
+  // Le total au centre des anneaux non vides (six années avec une trouvaille).
+  const centers = await page.evaluate((id) => {
+    const host = document.querySelector(`.stats-card[data-chart-id="${id}"] .stats-chart`);
+    return window.echarts.getInstanceByDom(host).getOption().title
+      .filter((x) => x.textVerticalAlign === 'middle').map((x) => x.text);
+  }, donut.id);
+  expect(centers).toEqual(Array(6).fill('{v|1}'));
 
   // Éditeur : « Chaque année de [2019] à [2023] ».
   await cardAction(page, donut.id, 'edit');
