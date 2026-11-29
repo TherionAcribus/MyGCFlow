@@ -575,8 +575,9 @@ Autres repères :
   Fiches (`a[href="#tabParcoursInfo"]`), rien à remettre ; relevé `info` de
   `getParcoursSnapshot()` (`play.current/near/hidden/fixed`,
   `rest.near/hover/preview/fixed` — `fixed` est le cartouche d'exemple du
-  studio, avec clé, position, taille et échelle) — exemple
-  `parcours-info.spec.mjs`.
+  studio, avec clé, position, taille et échelle ; `hidden` inclut les
+  fiches au-delà du plafond de placement et alimente l'avertissement du
+  sous-onglet en permanent) — exemple `parcours-info.spec.mjs`.
   Actions depuis la carte (bulle d'une étape, glisser un lieu, clic
   droit) : `parcours-map-actions.spec.mjs` — couper
   `DoubleClickZoom` (deux clics d'étape au même pixel), viser une étape par

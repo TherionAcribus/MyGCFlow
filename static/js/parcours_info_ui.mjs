@@ -139,6 +139,33 @@ export function createParcoursInfoUI(deps) {
     // Dernière configuration active (near/fixed), pour la restaurer quand
     // l'interrupteur est réenclenché. Renseignée par sync().
     let lastActive = null;
+    // Dernier compte rendu par le placement des fiches. Il change avec la
+    // caméra, le zoom et la lecture : seule une différence réécrit le DOM.
+    let hiddenCount = 0;
+
+    // En permanent, les fiches sans place ne sont pas une erreur — mais sans
+    // retour, elles passent pour un oubli. Le compte est celui de l'image en
+    // cours (repos ou lecture), remonté par le moteur de placement.
+    function syncHiddenHint(info) {
+        const hint = el('parcoursInfoHiddenHint');
+        if (!hint) return;
+        const visible = info.near === 'all' && hiddenCount > 0;
+        hint.hidden = !visible;
+        if (!visible) return;
+        const count = hiddenCount;
+        const text = count > 1
+            ? t('${count} fiches actuellement masquées faute de place.', { count })
+            : t('${count} fiche actuellement masquée faute de place.', { count });
+        const target = el('parcoursInfoHiddenCount');
+        if (target) target.textContent = text;
+    }
+
+    function reportHidden(count) {
+        const next = Math.max(0, Number(count) || 0);
+        if (next === hiddenCount) return;
+        hiddenCount = next;
+        syncHiddenHint(deps.getInfo());
+    }
 
     // Reflète le thème dans les contrôles. N'écrit que le DOM.
     function sync() {
@@ -195,6 +222,10 @@ export function createParcoursInfoUI(deps) {
         if (emptyHint) emptyHint.hidden = !empty;
         const offHint = el('parcoursInfoOffHint');
         if (offHint) offHint.hidden = empty || info.near !== 'none' || info.fixed !== 'none';
+        // Le compte n'a de sens qu'en permanent : ne pas le resservir tel
+        // quel si l'utilisateur y revient avant le prochain placement.
+        if (info.near !== 'all') hiddenCount = 0;
+        syncHiddenHint(info);
         drawThumbs(info);
     }
 
@@ -259,5 +290,5 @@ export function createParcoursInfoUI(deps) {
         sync();
     }
 
-    return { bind, sync };
+    return { bind, sync, reportHidden };
 }

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-28 19:56+0100\n"
+"POT-Creation-Date: 2026-11-28 22:04+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -643,7 +643,7 @@ msgstr "Import abgelehnt: Die Datei enthält strukturelle Fehler"
 msgid "les logs ont changé depuis l'aperçu : relancez-le"
 msgstr "die Logs haben sich seit der Vorschau geändert: Starten Sie diese erneut"
 
-#: poses_dataset.py:635 templates/menu_info_parcours.html:96
+#: poses_dataset.py:635 templates/menu_info_parcours.html:99
 #: templates/menu_names.html:134
 msgid "Code GC"
 msgstr "GC-Code"
@@ -2293,7 +2293,7 @@ msgid "Jour de la semaine"
 msgstr "Wochentag"
 
 #: static/js/chart_labels.mjs:113 templates/_filter_cache_attrs.html:9
-#: templates/_filter_cache_attrs.html:10 templates/menu_info_parcours.html:100
+#: templates/_filter_cache_attrs.html:10 templates/menu_info_parcours.html:103
 msgid "Type de cache"
 msgstr "Cache-Typ"
 
@@ -2312,12 +2312,12 @@ msgstr "Schwierigkeit"
 msgid "Terrain"
 msgstr "Gelände"
 
-#: static/js/chart_labels.mjs:117 templates/menu_info_parcours.html:92
+#: static/js/chart_labels.mjs:117 templates/menu_info_parcours.html:95
 msgid "Difficulté / terrain"
 msgstr "Schwierigkeit / Gelände"
 
 #: static/js/chart_labels.mjs:120 templates/menu_filtre.html:184
-#: templates/menu_filtre.html:185 templates/menu_info_parcours.html:104
+#: templates/menu_filtre.html:185 templates/menu_info_parcours.html:107
 msgid "Propriétaire"
 msgstr "Owner"
 
@@ -3640,7 +3640,7 @@ msgstr "${period} (läuft)"
 msgid "${period} (au ${date})"
 msgstr "${period} (Stand ${date})"
 
-#: static/js/chart_labels.mjs:559 static/js/parcours_play.mjs:1322
+#: static/js/chart_labels.mjs:559 static/js/parcours_play.mjs:1334
 #: static/js/parcours_tbar.mjs:71 static/js/parcours_tbar.mjs:158
 #, python-brace-format
 msgid "Jour ${n}"
@@ -6380,11 +6380,21 @@ msgstr "Der versteckte Schatz der alten Talmühle"
 msgid "par ${owner}"
 msgstr "von ${owner}"
 
-#: static/js/parcours_info_ui.mjs:275
+#: static/js/parcours_info_ui.mjs:185
+#, python-brace-format
+msgid "${count} fiches actuellement masquées faute de place."
+msgstr "${count} Cache-Karten werden derzeit aus Platzgründen ausgeblendet."
+
+#: static/js/parcours_info_ui.mjs:186
+#, python-brace-format
+msgid "${count} fiche actuellement masquée faute de place."
+msgstr "${count} Cache-Karte wird derzeit aus Platzgründen ausgeblendet."
+
+#: static/js/parcours_info_ui.mjs:313
 msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr "Alle Einstellungen der Cache-Karte zurücksetzen?"
 
-#: static/js/parcours_info_ui.mjs:276 static/js/parcours_info_ui.mjs:279
+#: static/js/parcours_info_ui.mjs:314 static/js/parcours_info_ui.mjs:317
 #: static/js/profiles.js:978 templates/menu_style.html:335
 msgid "Réinitialiser"
 msgstr "Zurücksetzen"
@@ -7258,7 +7268,7 @@ msgstr "Festlegen"
 msgid "Retirer l’heure épinglée"
 msgstr "Festgelegte Uhrzeit entfernen"
 
-#: static/js/parcours_plan.mjs:411 templates/menu_info_parcours.html:134
+#: static/js/parcours_plan.mjs:411 templates/menu_info_parcours.html:137
 msgid "Fiche"
 msgstr "Karte"
 
@@ -7337,21 +7347,21 @@ msgstr "Hier einen Ort setzen"
 msgid "Poser une base ici"
 msgstr "Hier eine Basis setzen"
 
-#: static/js/parcours_play.mjs:1316
+#: static/js/parcours_play.mjs:1328
 #, python-brace-format
 msgid "${n} jours plus tard · ${date}"
 msgstr "${n} Tage später · ${date}"
 
-#: static/js/parcours_play.mjs:1340 static/js/parcours_play.mjs:1357
+#: static/js/parcours_play.mjs:1352 static/js/parcours_play.mjs:1369
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} Tage"
 
-#: static/js/parcours_play.mjs:1342
+#: static/js/parcours_play.mjs:1354
 msgid "Le parcours"
 msgstr "Die Tour"
 
-#: static/js/parcours_play.mjs:1358 static/js/parcours_tbar.mjs:94
+#: static/js/parcours_play.mjs:1370 static/js/parcours_tbar.mjs:94
 msgid "Fin du parcours"
 msgstr "Ende der Tour"
 
@@ -8801,14 +8811,14 @@ msgid "Comme l'écran"
 msgstr "Wie der Bildschirm"
 
 #: static/js/stats_page_dashboard.js:351 templates/_app_header.html:52
-#: templates/menu_info_parcours.html:196 templates/menu_options.html:34
+#: templates/menu_info_parcours.html:199 templates/menu_options.html:34
 #: templates/menu_stats.html:368 templates/menu_style.html:169
 #: templates/stats_page.html:800
 msgid "Clair"
 msgstr "Hell"
 
 #: static/js/stats_page_dashboard.js:352 templates/_app_header.html:53
-#: templates/menu_info_parcours.html:199 templates/menu_options.html:35
+#: templates/menu_info_parcours.html:202 templates/menu_options.html:35
 #: templates/menu_stats.html:367 templates/menu_style.html:172
 #: templates/stats_page.html:801
 msgid "Sombre"
@@ -13378,7 +13388,7 @@ msgstr "um sie separat zu gestalten."
 msgid "Réglez le"
 msgstr "Stellen Sie den"
 
-#: templates/guide.html:249 templates/menu_info_parcours.html:174
+#: templates/guide.html:249 templates/menu_info_parcours.html:177
 #: templates/menu_informations.html:144 templates/menu_informations.html:285
 #: templates/menu_stats.html:383
 msgid "Texte"
@@ -18154,13 +18164,13 @@ msgstr "Ausrichtung"
 msgid "Retourner en miroir"
 msgstr "Spiegeln"
 
-#: templates/menu_images.html:293 templates/menu_info_parcours.html:178
+#: templates/menu_images.html:293 templates/menu_info_parcours.html:181
 #: templates/menu_informations.html:212 templates/menu_names.html:352
 #: templates/menu_stats.html:379 templates/stats_page.html:797
 msgid "Fond"
 msgstr "Hintergrund"
 
-#: templates/menu_images.html:297 templates/menu_info_parcours.html:188
+#: templates/menu_images.html:297 templates/menu_info_parcours.html:191
 #: templates/menu_names.html:364 templates/menu_stats.html:391
 msgid "Opacité du fond"
 msgstr "Deckkraft des Hintergrunds"
@@ -18362,6 +18372,12 @@ msgid "Seuil"
 msgstr "Schwellwert"
 
 #: templates/menu_info_parcours.html:67
+msgid "Réduisez la taille, filtrez davantage ou mettez le nom sur deux lignes."
+msgstr ""
+"Verkleinern Sie den Text, filtern Sie strenger oder setzen Sie den Namen "
+"auf zwei Zeilen."
+
+#: templates/menu_info_parcours.html:70
 msgid ""
 "Temporaire : la fiche de l'étape en cours apparaît à l'arrivée du "
 "géocacheur et reste au moins la durée minimale, jusqu'à l'étape suivante."
@@ -18372,7 +18388,7 @@ msgstr ""
 "nächsten Station. Im Ruhezustand ist es die der Station unter dem "
 "Mauszeiger."
 
-#: templates/menu_info_parcours.html:68
+#: templates/menu_info_parcours.html:71
 msgid ""
 "Permanent : chaque étape atteinte garde sa fiche ; celles qui n'ont pas "
 "la place sont masquées, l'étape en cours passe toujours. Au repos, toutes"
@@ -18382,7 +18398,7 @@ msgstr ""
 "werden ausgeblendet, die aktuelle Station wird immer gezeigt. Im "
 "Ruhezustand alle Karten."
 
-#: templates/menu_info_parcours.html:69
+#: templates/menu_info_parcours.html:72
 msgid ""
 "Le cartouche reprend la fiche de l'étape en cours — à éviter là où se "
 "trouve le titre. Pendant le réglage, un exemple est affiché sur la carte "
@@ -18392,11 +18408,11 @@ msgstr ""
 "Titel steht. Während der Einstellung wird ein Beispiel auf der Karte an "
 "der gewählten Stelle angezeigt."
 
-#: templates/menu_info_parcours.html:70
+#: templates/menu_info_parcours.html:73
 msgid "Sur la carte et dans la vidéo."
 msgstr "Auf der Karte und im Video."
 
-#: templates/menu_info_parcours.html:72
+#: templates/menu_info_parcours.html:75
 msgid ""
 "La fiche est coupée — celle épinglée sur la carte est un exemple : rien "
 "ne s'affichera dans la lecture ni dans la vidéo."
@@ -18404,31 +18420,31 @@ msgstr ""
 "Die Karte ist abgeschaltet — die auf der Karte angeheftete ist ein "
 "Beispiel: In der Wiedergabe und im Video erscheint nichts."
 
-#: templates/menu_info_parcours.html:78 templates/menu_stats.html:90
+#: templates/menu_info_parcours.html:81 templates/menu_stats.html:90
 msgid "Contenu"
 msgstr "Inhalt"
 
-#: templates/menu_info_parcours.html:84 templates/menu_names.html:134
+#: templates/menu_info_parcours.html:87 templates/menu_names.html:134
 msgid "Nom de la cache"
 msgstr "Name des Caches"
 
-#: templates/menu_info_parcours.html:88
+#: templates/menu_info_parcours.html:91
 msgid "Numéro d'étape"
 msgstr "Nummer der Station"
 
-#: templates/menu_info_parcours.html:108
+#: templates/menu_info_parcours.html:111
 msgid "Points favoris"
 msgstr "Favoritenpunkte"
 
-#: templates/menu_info_parcours.html:112
+#: templates/menu_info_parcours.html:115
 msgid "Trouvailles de la cache"
 msgstr "Funde des Caches"
 
-#: templates/menu_info_parcours.html:118
+#: templates/menu_info_parcours.html:121
 msgid "Lieux et bases (nom seul)"
 msgstr "Orte und Basen (nur Name)"
 
-#: templates/menu_info_parcours.html:121
+#: templates/menu_info_parcours.html:124
 msgid ""
 "Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni "
 "propriétaire, et les points favoris ne sont connus qu'après « Compléter "
@@ -18438,66 +18454,66 @@ msgstr ""
 "D/T noch Owner, und Favoritenpunkte sind erst nach „Von geocaching.com "
 "ergänzen“ (Reiter Daten) bekannt."
 
-#: templates/menu_info_parcours.html:122
+#: templates/menu_info_parcours.html:125
 msgid "Aucun élément coché : la fiche ne s'affiche nulle part."
 msgstr "Nichts angehakt: Die Karte wird nirgends angezeigt."
 
-#: templates/menu_info_parcours.html:128
+#: templates/menu_info_parcours.html:131
 msgid "Design"
 msgstr "Design"
 
-#: templates/menu_info_parcours.html:131
+#: templates/menu_info_parcours.html:134
 msgid "Design de la fiche"
 msgstr "Kartendesign"
 
-#: templates/menu_info_parcours.html:133
+#: templates/menu_info_parcours.html:136
 msgid "Étiquette"
 msgstr "Etikett"
 
-#: templates/menu_info_parcours.html:135
+#: templates/menu_info_parcours.html:138
 msgid "Bandeau"
 msgstr "Banner"
 
-#: templates/menu_info_parcours.html:136
+#: templates/menu_info_parcours.html:139
 msgid "Texte seul"
 msgstr "Nur Text"
 
-#: templates/menu_info_parcours.html:146 templates/menu_informations.html:164
+#: templates/menu_info_parcours.html:149 templates/menu_informations.html:164
 #: templates/menu_names.html:284
 msgid "Police"
 msgstr "Schriftart"
 
-#: templates/menu_info_parcours.html:148 templates/menu_names.html:286
+#: templates/menu_info_parcours.html:151 templates/menu_names.html:286
 msgid "Sans empattement"
 msgstr "Ohne Serifen"
 
-#: templates/menu_info_parcours.html:149 templates/menu_names.html:287
+#: templates/menu_info_parcours.html:152 templates/menu_names.html:287
 msgid "Avec empattement"
 msgstr "Mit Serifen"
 
-#: templates/menu_info_parcours.html:150 templates/menu_names.html:289
+#: templates/menu_info_parcours.html:153 templates/menu_names.html:289
 msgid "Arrondie"
 msgstr "Abgerundet"
 
-#: templates/menu_info_parcours.html:151
+#: templates/menu_info_parcours.html:154
 msgid "Condensée"
 msgstr "Schmal"
 
-#: templates/menu_info_parcours.html:152 templates/menu_names.html:43
+#: templates/menu_info_parcours.html:155 templates/menu_names.html:43
 #: templates/menu_names.html:288
 msgid "Machine à écrire"
 msgstr "Schreibmaschine"
 
-#: templates/menu_info_parcours.html:153 templates/menu_names.html:291
+#: templates/menu_info_parcours.html:156 templates/menu_names.html:291
 msgid "Manuscrite"
 msgstr "Handschriftlich"
 
-#: templates/menu_info_parcours.html:157 templates/menu_names.html:79
+#: templates/menu_info_parcours.html:160 templates/menu_names.html:79
 #: templates/menu_stats.html:404
 msgid "Taille du texte"
 msgstr "Textgröße"
 
-#: templates/menu_info_parcours.html:160 templates/menu_names.html:82
+#: templates/menu_info_parcours.html:163 templates/menu_names.html:82
 #: templates/menu_points.html:37 templates/menu_points.html:207
 #: templates/menu_points.html:272 templates/menu_points.html:331
 #: templates/menu_points.html:381 templates/menu_points.html:545
@@ -18505,31 +18521,31 @@ msgstr "Textgröße"
 msgid "px"
 msgstr "px"
 
-#: templates/menu_info_parcours.html:164
+#: templates/menu_info_parcours.html:167
 msgid "Couleur d'accent"
 msgstr "Akzentfarbe"
 
-#: templates/menu_info_parcours.html:167
+#: templates/menu_info_parcours.html:170
 msgid "Celle de l'étape"
 msgstr "Farbe der Station"
 
-#: templates/menu_info_parcours.html:168
+#: templates/menu_info_parcours.html:171
 msgid "Couleur fixe"
 msgstr "Feste Farbe"
 
-#: templates/menu_info_parcours.html:170
+#: templates/menu_info_parcours.html:173
 msgid "Couleur d'accent fixe"
 msgstr "Feste Akzentfarbe"
 
-#: templates/menu_info_parcours.html:184
+#: templates/menu_info_parcours.html:187
 msgid "Nom sur deux lignes"
 msgstr "Name auf zwei Zeilen"
 
-#: templates/menu_info_parcours.html:202 templates/stats_page.html:414
+#: templates/menu_info_parcours.html:205 templates/stats_page.html:414
 msgid "Par défaut"
 msgstr "Standard"
 
-#: templates/menu_info_parcours.html:206
+#: templates/menu_info_parcours.html:209
 msgid ""
 "Les vignettes montrent une fiche d'exemple avec vos réglages. Bandeau : "
 "le fond prend la couleur d'accent, le texte s'y adapte. Texte seul : le "
@@ -18541,7 +18557,7 @@ msgstr ""
 "an. Nur Text: Der Hintergrund wird zur Kontur der Buchstaben. Der Kasten "
 "„an anderer Stelle“ ist etwas größer als die Karte neben dem Cache."
 
-#: templates/menu_info_parcours.html:211
+#: templates/menu_info_parcours.html:214
 msgid "Tout réinitialiser"
 msgstr "Alles zurücksetzen"
 

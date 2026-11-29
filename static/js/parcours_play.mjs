@@ -104,7 +104,7 @@ const HEAD_ICON_CLASSES = Object.freeze({
 
 // deps : { getState, paints, quantumBase, tablerGlyph, bindCamera,
 //   syncAttribution, routeCredit, getMap, isRecording, previewState,
-//   startPreview, seekTo }
+//   startPreview, seekTo, onInfoHidden }
 export function createParcoursPlayDraw(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -942,6 +942,7 @@ export function createParcoursPlayDraw(deps) {
         const radius = (style.render === deps.renderTheme ? paints.themePointRadius() + 2 : style.size) * ratio;
         const items = [];
         const kept = [];
+        let capped = 0;
         const obstacles = [...overlayRects(width)];
         for (const entry of entries) {
             const [cx, cy] = entry.coords;
@@ -949,7 +950,10 @@ export function createParcoursPlayDraw(deps) {
             const y = m[1] * cx + m[3] * cy + m[5];
             if (x < -radius || y < -radius || x > width + radius || y > height + radius) continue;
             obstacles.push({ x: x - radius, y: y - radius, w: 2 * radius, h: 2 * radius });
-            if (items.length >= INFO_MAX_NEAR) continue;
+            if (items.length >= INFO_MAX_NEAR) {
+                capped++;
+                continue;
+            }
             const layout = infoLayoutOf(ctx, entry.stop, info, ratio);
             if (!layout) continue;
             // `ring` : l'étape en cours porte l'anneau et le géocacheur — la
@@ -1012,7 +1016,12 @@ export function createParcoursPlayDraw(deps) {
             && deps.previewState?.() !== 'paused' && deps.previewState?.() !== 'recording') {
             requestAnimationFrame(() => deps.getMap()?.render());
         }
-        return { near, hidden };
+        // Au-delà du plafond de fiches simultanées, les entrées ne sont même
+        // pas mesurées : elles sont comptées comme masquées, sinon le retour
+        // utilisateur sous-estimerait les fiches absentes.
+        const totalHidden = hidden + capped;
+        deps.onInfoHidden?.(totalHidden);
+        return { near, hidden: totalHidden };
     }
 
     function drawInfoNear(event) {

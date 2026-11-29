@@ -1375,6 +1375,10 @@ const playDraw = createParcoursPlayDraw({
     previewState: () => pkg.previewPlaybackState?.(),
     startPreview: () => pkg.startPausedPreview?.(),
     seekTo: (date) => pkg.seekAnimationToDate?.(date),
+    // Compte des fiches sans place, repos comme lecture : l'onglet Fiches
+    // l'affiche pendant le réglage. Le callback ne part qu'au rendu, donc
+    // après l'initialisation complète du module.
+    onInfoHidden: (count) => infoUI.reportHidden(count),
 });
 
 // Appelé par le panneau photo pour cadrer la lecture sur une photo.

@@ -284,6 +284,64 @@ test('filtre du permanent : seuil D/T, contrôles masqués hors permanent', asyn
   expect(errors).toEqual([]);
 });
 
+test('permanent : les fiches masquées faute de place sont signalées dans l’onglet', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  // Étapes resserrées en étoile : assez écartées pour ne pas s'empiler
+  // (au moins ~17 px à résolution 10 m/px), assez proches pour que leurs
+  // grandes fiches ne tiennent pas toutes autour du groupe.
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const moved = await request.patch(`/api/parcours/${id}/overrides`, {
+    data: {
+      overrides: [
+        { key: 'GCPAR03', position: { lat: 45.9000, lon: 6.1200 } },
+        { key: 'GCPAR01', position: { lat: 45.9020, lon: 6.1215 } },
+        { key: 'GCPAR02', position: { lat: 45.9002, lon: 6.1230 } },
+        { key: 'GCPAR05', position: { lat: 45.8980, lon: 6.1215 } },
+        { key: 'GCPAR04', position: { lat: 45.9000, lon: 6.1180 } },
+      ],
+    },
+  });
+  expect(moved.ok()).toBeTruthy();
+  await openReady(page);
+  await openInfoTab(page);
+  const hint = page.locator('#parcoursInfoHiddenHint');
+  await expect(hint).toBeHidden();
+
+  // Permanent, grosses fiches et vue desserrée : le chevauchement est volontaire.
+  await page.locator('#parcoursInfoNear').selectOption('all');
+  await page.locator('#parcoursInfoSize').fill('28');
+  await expect.poll(async () => (await info(page)).settings).toMatchObject({ near: 'all', size: 28 });
+  await page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    const view = app.getMap().getView();
+    view.setCenter(ol.proj.fromLonLat([6.1205, 45.9000]));
+    view.setResolution(10);
+  });
+  await expect.poll(async () => (await info(page)).rest.hidden).toBeGreaterThan(0);
+  const hidden = (await info(page)).rest.hidden;
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText(hidden === 1
+    ? '1 fiche actuellement masquée faute de place.'
+    : `${hidden} fiches actuellement masquées faute de place.`);
+  await expect(hint).toContainText('Réduisez la taille, filtrez davantage ou mettez le nom sur deux lignes.');
+
+  // Resserrer le filtre jusqu'à ne plus avoir de fiche candidate fait
+  // disparaître le retour en même temps que les fiches.
+  await page.locator('#parcoursInfoFilter').selectOption('dt');
+  await expect.poll(async () => (await info(page)).rest.hidden).toBe(0);
+  await expect.poll(async () => (await info(page)).rest.near).toEqual([]);
+  await expect(hint).toBeHidden();
+
+  // Le retour revient avec les fiches, mais ne concerne que le permanent.
+  await page.locator('#parcoursInfoFilter').selectOption('all');
+  await expect.poll(async () => (await info(page)).rest.hidden).toBeGreaterThan(0);
+  await expect(hint).toBeVisible();
+  await page.locator('#parcoursInfoNear').selectOption('current');
+  await expect.poll(async () => (await info(page)).settings.near).toBe('current');
+  await expect(hint).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('lecture : fiche temporaire à côté de l’étape en cours et cartouche en bas', async ({ page, request }) => {
   expect((await request.put('/api/settings', { data: { parcours_playback: { camera: 'fixed' } } })).ok()).toBeTruthy();
   const errors = collectErrors(page);

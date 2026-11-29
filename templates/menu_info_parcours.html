@@ -63,6 +63,9 @@
                     <input id="parcoursInfoFilterDt" type="number" class="form-control" min="1" max="5" step="1">
                 </div>
             </div>
+            <small id="parcoursInfoHiddenHint" class="form-hint text-warning mt-2" role="status" hidden>
+                <span id="parcoursInfoHiddenCount"></span> {{ _("Réduisez la taille, filtrez davantage ou mettez le nom sur deux lignes.") }}
+            </small>
             <div id="parcoursInfoWhereHints">
                 <small id="helpInfoCurrent" class="form-hint text-muted" hidden>{{ _("Temporaire : la fiche de l'étape en cours apparaît à l'arrivée du géocacheur et reste au moins la durée minimale, jusqu'à l'étape suivante. Au repos, c'est celle de l'étape survolée.") }}</small>
                 <small id="helpInfoAll" class="form-hint text-muted" hidden>{{ _("Permanent : chaque étape atteinte garde sa fiche ; celles qui n'ont pas la place sont masquées, l'étape en cours passe toujours. Au repos, toutes les fiches.") }}</small>

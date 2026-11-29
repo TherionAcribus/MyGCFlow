@@ -619,6 +619,11 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   fini. Un saut en arrière fige l'état (tout net, pas de fiche fantôme) ;
   lecture réduite : fondus nuls. Le relevé `near`/`hidden` ne voit que le
   placement de l'image (les fiches en fondu de sortie n'y figurent pas).
+  En permanent, le sous-onglet Style › Fiches signale le nombre de fiches
+  actuellement masquées faute de place — au repos comme pendant la lecture —
+  et suggère les leviers utiles (taille, filtre, nom sur deux lignes) ;
+  l'avertissement suit le placement en direct et disparaît hors du mode
+  permanent ou dès que tout tient.
 - **Ailleurs** (`fixed`) : cartouche de l'étape en cours (même fenêtre que
   le temporaire), 1,3× plus grand, en haut, en bas ou dans un coin ;
   `fixedInfoPosition` le décale sous (en haut) ou au-dessus (en bas) des
