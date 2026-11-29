@@ -690,6 +690,66 @@ test('trou de fin de grille : une tuile « Ajouter un graphique » le comble, se
   expect(errors).toEqual([]);
 });
 
+test('« chaque année » côte à côte : toutes les années, bornes « de … à … » dans l’éditeur', async ({ page, request }) => {
+  // Cinq trouvailles servies de 2015 à 2023, la sixième en 2026 : douze
+  // années, au-delà des huit séries d'un graphique.
+  await page.route('**/api/stats/finds', async (route) => {
+    const headers = { ...route.request().headers() };
+    delete headers['if-none-match'];
+    const response = await route.fetch({ headers });
+    const json = await response.json();
+    const years = [2015, 2017, 2019, 2021, 2023];
+    json.date = json.date.map((d, i) => (i < years.length && d ? `${years[i]}${d.slice(4)}` : d));
+    await route.fulfill({ response, json });
+  });
+  const { errors, card: donut } = await openWithChart(page, request, {
+    groupBy: 'cache_type', periods: [{ kind: 'each', unit: 'year' }], view: { chart: 'donut' }, compare: { toDate: false },
+  });
+  // Un anneau par année, de 2015 à 2026, aucun coupé.
+  expect(donut.periods.length).toBe(12);
+  expect(donut.periods[0]).toBe('2015');
+  const box = card(page, donut.id);
+  await expect(box.locator('.stats-card-note')).not.toContainText('périodes les plus récentes');
+  // La grille s'allonge : plus haute que la carte du tableau (300 px).
+  expect(await box.locator('.stats-chart').evaluate((el) => el.clientHeight)).toBeGreaterThan(330);
+  // Légende : les types seulement, pas le nom d'une année sans trouvaille.
+  const legend = await page.evaluate((id) => {
+    const host = document.querySelector(`.stats-card[data-chart-id="${id}"] .stats-chart`);
+    return window.echarts.getInstanceByDom(host).getOption().legend[0].data;
+  }, donut.id);
+  expect(legend.some((name) => /^20\d\d/.test(name))).toBe(false);
+
+  // Éditeur : « Chaque année de [2019] à [2023] ».
+  await cardAction(page, donut.id, 'edit');
+  await expect(page.locator('#statsEdEachRow')).toBeVisible();
+  await expect(page.locator('#statsEdEachFrom')).toHaveValue('');
+  await page.locator('#statsEdEachFrom').selectOption('2019');
+  await page.locator('#statsEdEachTo').selectOption('2023');
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  const bounded = (await snapshot(page)).cards[0];
+  expect(bounded.periods).toEqual(['2019', '2020', '2021', '2022', '2023']);
+  expect((await savedDoc(request)).dashboards[0].items[0].spec.periods)
+    .toEqual([{ kind: 'each', unit: 'year', from: '2019-01-01', to: '2023-12-31' }]);
+  // Hors de toute grille allongée (cinq anneaux) : hauteur de la carte.
+  await expect.poll(() => box.locator('.stats-chart').evaluate((el) => el.clientHeight)).toBeLessThan(330);
+
+  // Rouvert : « Chaque année » dans le menu, les bornes dans les leurs ;
+  // passé en mois, les bornes suivent (janvier 2019 → décembre 2023).
+  await cardAction(page, donut.id, 'edit');
+  await expect(page.locator('#statsEdPeriod option:checked')).toHaveText('Chaque année');
+  await expect(page.locator('#statsEdEachFrom')).toHaveValue('2019');
+  await expect(page.locator('#statsEdEachTo')).toHaveValue('2023');
+  await page.locator('#statsEdPeriod').selectOption({ label: 'Chaque mois' });
+  await expect(page.locator('#statsEdEachFrom')).toHaveValue('2019-01');
+  await expect(page.locator('#statsEdEachTo')).toHaveValue('2023-12');
+  await expect(page.locator('#statsEdEachFrom option:checked')).toHaveText('janvier 2019');
+  // Retour à une seule période : plus de bornes.
+  await page.locator('#statsEdPeriod').selectOption({ label: 'Toute la période' });
+  await expect(page.locator('#statsEdEachRow')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('chiffre clé situé : mini-barres sur tout, écart sur une période, option décochable', async ({ page, request }) => {
   // Deux trouvailles servies en 2024 : l'historique couvre plusieurs années.
   await page.route('**/api/stats/finds', async (route) => {

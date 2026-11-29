@@ -319,6 +319,16 @@
                                     </div>
                                     <label for="statsEdPeriod" class="stats-phrase-word">{{ _("sur") }}</label>
                                     <select id="statsEdPeriod" class="form-select"></select>
+                                    <!-- Bornes de « Chaque année / Chaque mois » (vides = toutes
+                                         les données) : visibles avec elles, stats_page_editor.js. -->
+                                    <div id="statsEdEachRow" class="stats-compare-list" hidden>
+                                        <label for="statsEdEachFrom" class="stats-phrase-word">{{ _("de") }}</label>
+                                        <div class="stats-each-bounds">
+                                            <select id="statsEdEachFrom" class="form-select"></select>
+                                            <label for="statsEdEachTo" class="stats-phrase-word">{{ _("à") }}</label>
+                                            <select id="statsEdEachTo" class="form-select"></select>
+                                        </div>
+                                    </div>
                                     <!-- « comparé à … » : lignes posées par stats_page_editor.js
                                          (display: contents — elles rejoignent la grille). -->
                                     <div id="statsEdCompareList" class="stats-compare-list"></div>

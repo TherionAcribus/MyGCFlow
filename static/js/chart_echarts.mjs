@@ -267,7 +267,11 @@ export function seriesIdentity(result, spec, ctx, { side = false } = {}) {
     const splitColors = new Map();
     return result.series.map((s) => {
         if (s.split === null) {
-            const index = multiSource ? (s.sourceIndex || 0) * periods + s.periodIndex : s.periodIndex;
+            // Côte à côte, le titre de chaque petit graphique dit sa période :
+            // la teinte suit la source (une seule sans comparaison de sources)
+            // — sinon, au-delà de huit périodes, elle bouclait sur la palette.
+            const index = side ? (s.sourceIndex || 0)
+                : multiSource ? (s.sourceIndex || 0) * periods + s.periodIndex : s.periodIndex;
             return {
                 name: seriesName(result, s, spec, labels, { withPeriod: !side }),
                 color: tokens.series[index % tokens.series.length],
@@ -684,8 +688,72 @@ function overlayOption(result, spec, ctx) {
 // Répartition de n petits graphiques : au plus 4 par ligne.
 function sideCells(n) {
     const cols = n <= 4 ? n : Math.ceil(n / 2);
+    return cellsOf(n, cols);
+}
+
+function cellsOf(n, cols) {
     const rows = Math.ceil(n / cols);
     return Array.from({ length: n }, (_, i) => ({ col: i % cols, row: Math.floor(i / cols), cols, rows }));
+}
+
+// Répartition des petits graphiques (périodes côte à côte, vignettes d'une
+// carte) : jusqu'à huit, deux rangées au plus dans la hauteur de la carte du
+// tableau ; au-delà (« chaque année » sur toute l'histoire), autant de
+// colonnes que la largeur en loge à `minCell` px, au moins quatre, et la
+// grille s'allonge en rangées (gridHeight).
+export const SIDE_GRID_FROM = 9;
+export function gridCells(n, width = 0, minCell = SIDE_CELL_MIN) {
+    if (n < SIDE_GRID_FROM) return sideCells(n);
+    return cellsOf(n, Math.min(n, Math.max(4, Math.floor((width || 0) / minCell))));
+}
+
+// Petits graphiques en grille : largeur minimale d'une case, hauteur d'une
+// rangée (titre compris).
+const SIDE_CELL_MIN = 200;
+const SIDE_ROW_HEIGHT = 190;
+
+// Hauteur d'une grille de petits graphiques qui s'allonge (au moins
+// SIDE_GRID_FROM) ; null = hauteur de la carte du tableau. `extra` : bandes
+// hors grille (légende).
+function gridHeight(n, width, extra = 0) {
+    if (n < SIDE_GRID_FROM || !width) return null;
+    return gridCells(n, width)[0].rows * SIDE_ROW_HEIGHT + extra;
+}
+
+// Cases des petits graphiques en pixels quand la taille du graphique est
+// connue (une marge en % se mesure sur toute la hauteur : sur une grille de
+// sept rangées, le bandeau de titre mangeait la case), en % sinon. `top` :
+// bande réservée au-dessus (légende), en px ou en %.
+function sideBoxes(n, ctx, { topPx = 0, topPct = 0, bottomPx = 0, bottomPct = 0, title = 22 } = {}) {
+    const cells = gridCells(n, ctx.width);
+    const { width, height } = ctx;
+    if (width > 0 && height > 0) {
+        const cellW = width / cells[0].cols;
+        const cellH = Math.max(1, (height - topPx - bottomPx) / cells[0].rows);
+        return cells.map((cell) => {
+            const x = cell.col * cellW;
+            const y = topPx + cell.row * cellH;
+            return {
+                cell,
+                grid: { left: x + 6, width: Math.max(1, cellW - 12), top: y + title + 4, height: Math.max(1, cellH - title - 14) },
+                title: { left: x + cellW / 2, top: y },
+                center: [x + cellW / 2, y + title + (cellH - title) / 2],
+                radius: Math.max(8, Math.min(cellW - 16, cellH - title - 12) / 2),
+            };
+        });
+    }
+    return cells.map((cell) => {
+        const w = 100 / cell.cols;
+        const h = (100 - topPct - bottomPct) / cell.rows;
+        const top = topPct + cell.row * h;
+        return {
+            cell,
+            grid: { left: `${cell.col * w + 1}%`, width: `${w - 2}%`, top: `${top + 10}%`, height: `${h - 14}%` },
+            title: { left: `${cell.col * w + w / 2}%`, top: `${top}%` },
+            center: [`${cell.col * w + w / 2}%`, `${top + h / 2 + 3}%`],
+            radius: null,
+        };
+    });
 }
 
 // Un petit graphique par période, même échelle pour tous.
@@ -698,30 +766,20 @@ function sideOption(result, spec, ctx) {
     const stacked = spec.view.stack && Boolean(spec.splitBy);
     const splits = Boolean(spec.splitBy);
     const perItem = !splits && isBar;
-    const cells = sideCells(result.periods.length);
     const max = sharedMax(result, stacked);
     const min = cumulativeFloor(result, spec);
-    const legendHeight = splits ? 8 : 0;
+    // Légende des valeurs de la 2ᵉ dimension : une bande au-dessus.
+    const boxes = sideBoxes(result.periods.length, ctx, splits ? { topPx: 30, topPct: 8 } : {});
 
     const grids = [];
     const titles = [];
     const xAxis = [];
     const yAxis = [];
-    for (const [i, cell] of cells.entries()) {
-        const width = 100 / cell.cols;
-        const height = (100 - legendHeight) / cell.rows;
-        const top = legendHeight + cell.row * height;
-        grids.push({
-            left: `${cell.col * width + 1}%`,
-            width: `${width - 2}%`,
-            top: `${top + 10}%`,
-            height: `${height - 14}%`,
-            containLabel: true,
-        });
+    for (const [i, box] of boxes.entries()) {
+        grids.push({ ...box.grid, containLabel: true });
         titles.push({
             text: labels.seriesPeriodLabel(result.periods[i]),
-            left: `${cell.col * width + width / 2}%`,
-            top: `${top}%`,
+            ...box.title,
             textAlign: 'center',
             textStyle: { fontSize: 12, fontWeight: 600, color: tokens.textMuted },
         });
@@ -896,11 +954,25 @@ function donutOption(result, spec, ctx) {
     const totals = series.map((s) => s.total);
     for (const s of series) delete s.total;
     const single = n === 1;
+    // Plusieurs anneaux : un par case de la grille des petits graphiques
+    // (titre au-dessus, légende en bas) — en pixels quand la taille est
+    // connue, sinon en une rangée comme avant.
+    const boxes = single ? null : sideBoxes(n, ctx, legendNames.size > 1 ? { bottomPx: 34, bottomPct: 10 } : {});
+    if (boxes && boxes[0].radius !== null) {
+        series.forEach((s, i) => {
+            const outerPx = Math.round(boxes[i].radius * 0.92);
+            s.center = boxes[i].center;
+            s.radius = [Math.round(outerPx * look.donutInner), outerPx];
+        });
+    }
     const option = {
         ...common(ctx, false),
-        legend: legendNames.size > 1 ? legendOption(tokens, single
-            ? { orient: 'vertical', right: 0, left: undefined, top: 'middle' }
-            : { bottom: 0, top: undefined }) : { show: false },
+        // Légende : les catégories seulement — sans `data`, ECharts y
+        // ajoutait le nom d'un anneau vide (une année sans trouvaille).
+        legend: legendNames.size > 1 ? legendOption(tokens, {
+            data: [...legendNames],
+            ...(single ? { orient: 'vertical', right: 0, left: undefined, top: 'middle' } : { bottom: 0, top: undefined }),
+        }) : { show: false },
         tooltip: {
             ...tooltipBase(tokens),
             trigger: 'item',
@@ -915,8 +987,7 @@ function donutOption(result, spec, ctx) {
     if (!single) {
         option.title = series.map((s, i) => ({
             text: s.name,
-            left: `${((i + 0.5) / n) * 100}%`,
-            top: 0,
+            ...(boxes[i].radius !== null ? boxes[i].title : { left: `${((i + 0.5) / n) * 100}%`, top: 0 }),
             textAlign: 'center',
             textStyle: { fontSize: 12, fontWeight: 600, color: tokens.textMuted },
         }));
@@ -1161,17 +1232,9 @@ export function mapAspect(zm) {
     return width > 0 && height > 0 ? width / height : null;
 }
 
-// Répartition des vignettes d'une carte : comme les petits graphiques
-// jusqu'à huit (deux rangées au plus) ; au-delà (« chaque année » sur toute
-// l'histoire), autant de colonnes que la largeur en loge à MAP_CELL_MIN px,
-// au moins quatre, et la grille s'allonge en rangées (mapHeight).
-const MAP_SIDE_MAX = 8;
 const MAP_CELL_MIN = 170;
 export function mapCells(n, width = 0) {
-    if (n <= MAP_SIDE_MAX) return sideCells(n);
-    const cols = Math.min(n, Math.max(4, Math.floor((width || 0) / MAP_CELL_MIN)));
-    const rows = Math.ceil(n / cols);
-    return Array.from({ length: n }, (_, i) => ({ col: i % cols, row: Math.floor(i / cols), cols, rows }));
+    return gridCells(n, width, MAP_CELL_MIN);
 }
 
 // Place des vignettes en pixels : une case par vignette (bandeau de titre
@@ -1577,9 +1640,25 @@ export function calendarYears(result) {
 
 // Hauteur du graphique en pixels quand elle dépend des données (calendrier :
 // un bandeau par année) ; null = hauteur par défaut de la carte.
+// Le graphique est-il placé en pixels selon la taille de son hôte (vignettes
+// d'une carte, petits graphiques côte à côte, anneaux) ? Alors un
+// redimensionnement impose un nouveau dessin, pas un simple resize().
+export function laidOutInPixels(result, spec) {
+    const chart = spec.view.chart;
+    if (chart === 'map') return true;
+    if (chart === 'donut') return result.series.length > 1;
+    return ['bar', 'line', 'area'].includes(chart) && spec.compare?.layout === 'side' && result.periods.length > 1
+        && !result.delta;
+}
+
 export function chartHeight(result, spec, width = 0) {
     if (spec.view.chart === 'challenge') return challengeHeight(result, width);
     if (spec.view.chart === 'map') return mapHeight(result, width);
+    // Petits graphiques nombreux (« chaque année ») : la grille s'allonge.
+    if (spec.view.chart === 'donut') return gridHeight(result.series.length, width, 34);
+    if (['bar', 'line', 'area'].includes(spec.view.chart) && spec.compare?.layout === 'side' && result.periods.length > 1) {
+        return gridHeight(result.periods.length, width, spec.splitBy ? 30 : 0);
+    }
     if (spec.view.chart !== 'calendar') return null;
     const { years } = calendarYears(result);
     return 40 + Math.max(1, years.length) * calendarBlock(calendarCell(width));

@@ -300,11 +300,17 @@ export const MAX_PERIODS = 12;
 // catégorielle validée pour les daltoniens (stats_page.css) — une 9ᵉ série
 // rejoint « Autres », on ne génère jamais de teinte de plus.
 export const MAX_SERIES = 8;
-// Vignettes d'une carte par zones : elles ne prennent pas de teinte (une
-// échelle commune), seule la place les borne — « chaque année » montre
-// toute l'histoire du géocaching (2000 → aujourd'hui), la grille des
-// vignettes s'allonge (mapCells, chart_echarts.mjs).
-export const MAP_MAX_FRAMES = 40;
+// Périodes côte à côte (petits graphiques, anneaux, vignettes d'une carte) :
+// chacune a son repère et son titre, la teinte ne dit pas la période — seule
+// la place les borne. « Chaque année » montre toute l'histoire du géocaching
+// (2000 → aujourd'hui), la grille s'allonge (gridCells, chart_echarts.mjs).
+// La palette borne alors le contenu D'UN petit graphique (MAX_SERIES).
+export const SIDE_MAX_FRAMES = 40;
+// Les périodes d'un graphique sont-elles dessinées côte à côte ? (Anneau et
+// carte le sont toujours, leur présentation normalisée est « side ».)
+export function periodsSideBySide(spec) {
+    return spec?.compare?.layout === 'side' || spec?.view?.chart === 'donut' || spec?.view?.chart === 'map';
+}
 export const PERIOD_LABEL_MAX = 40;
 
 // Comparaison.

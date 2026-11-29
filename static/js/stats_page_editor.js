@@ -13,8 +13,8 @@ import { activeFilterCount } from './chart_filters.mjs';
 import { destroyFilterForm, readFilterForm, renderFilterForm } from './stats_filters_ui.js';
 import { EDITOR_CHARTS, GROUP_CHOICES, MEASURE_CHOICES, measureKey, measureOfKey } from './chart_labels.mjs';
 import {
-    chartPeriodChoices, comparePeriodChoices, DASHBOARD_HEIGHTS, DASHBOARD_SIZES, dashboardSources,
-    effectiveQueryOptions, HEIGHT_PIXELS, MAX_ITEMS, numberContext, periodOfValue, QUESTIONS,
+    chartPeriodChoices, comparePeriodChoices, DASHBOARD_HEIGHTS, DASHBOARD_SIZES, dashboardSources, eachBoundValue,
+    eachBoundValues, effectiveQueryOptions, HEIGHT_PIXELS, MAX_ITEMS, numberContext, periodOfValue, QUESTIONS, withEachBounds,
 } from './dashboard_model.mjs';
 import { withUndo } from './stats_page_card_actions.js';
 import {
@@ -143,6 +143,34 @@ function fillChartSelect(spec) {
     select.value = charts.includes(spec.view.chart) ? spec.view.chart : charts[0];
 }
 
+// Bornes de « Chaque année / Chaque mois » : années (ou mois) des données,
+// vides = de la première à la dernière. Une borne posée hors des données
+// (données retirées depuis) reste proposée.
+function syncEachBounds(period) {
+    const each = period?.kind === 'each';
+    $('statsEdEachRow').hidden = !each;
+    const fromSelect = $('statsEdEachFrom');
+    const toSelect = $('statsEdEachTo');
+    if (!each) {
+        fromSelect.replaceChildren();
+        toSelect.replaceChildren();
+        return;
+    }
+    const month = period.unit === 'month';
+    const monthFmt = new Intl.DateTimeFormat(state.labels.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const label = (value) => (month ? monthFmt.format(Date.parse(value + '-01T00:00:00Z')) : value);
+    const from = eachBoundValue(period.from, period.unit);
+    const to = eachBoundValue(period.to, period.unit);
+    const values = eachBoundValues(period.unit, dashboardExtent());
+    const fill = (select, first, current) => {
+        const list = current && !values.includes(current) ? [...values, current].sort() : values;
+        select.replaceChildren(new Option(first, ''), ...list.map((value) => new Option(label(value), value)));
+        select.value = current;
+    };
+    fill(fromSelect, month ? t('Premier mois') : t('Première année'), from);
+    fill(toSelect, month ? t('Dernier mois') : t('Dernière année'), to);
+}
+
 // Lignes « comparé à … » de la phrase : une par période après la première.
 function renderCompareRows(spec) {
     const list = $('statsEdCompareList');
@@ -247,10 +275,14 @@ export function syncEditorForm() {
     fillMeasureSelect(spec);
     fillGroupSelect(spec);
     const first = spec.periods?.[0];
-    fillPeriodSelect($('statsEdPeriod'), first && first.kind !== 'dashboard' ? first : null, {
+    const own = first && first.kind !== 'dashboard' ? first : null;
+    // « Chaque année / mois » bornée : le menu montre « Chaque année », les
+    // bornes ont leurs propres menus (syncEachBounds).
+    fillPeriodSelect($('statsEdPeriod'), own?.kind === 'each' ? withEachBounds(own, '', '') : own, {
         inherit: true,
         choices: chartPeriodChoices(dashboardExtent(), dataToday()),
     });
+    syncEachBounds(own);
     // « Depuis le début » : pour les périodes propres au graphique (celle du
     // tableau de bord suit sa propre case, « la précédente » suit sa base).
     const upToAble = (spec.periods || []).filter(periodAcceptsUpTo);
@@ -356,7 +388,10 @@ export function syncEditorForm() {
 // bord s'écrit null (héritage simple).
 function readEditorPeriods() {
     const upTo = $('statsEdUpTo').checked;
-    const first = withUpTo(periodOfValue($('statsEdPeriod').value), upTo);
+    // Bornes lues même quand on vient de choisir « Chaque … » (menus encore
+    // vides : toutes les données) ; une année reste valable en mois.
+    const first = withEachBounds(withUpTo(periodOfValue($('statsEdPeriod').value), upTo),
+        $('statsEdEachFrom').value, $('statsEdEachTo').value);
     const compares = [...$('statsEdCompareList').querySelectorAll('select')]
         .map((select) => withUpTo(periodOfValue(select.value), upTo))
         .filter(Boolean);

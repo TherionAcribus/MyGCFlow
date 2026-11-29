@@ -9,7 +9,7 @@
 //
 // Plan : MyGCFlow_Plan_Carte_Zones.md ; doc : docs/carte-zones.md.
 
-import { MAP_MAX_FRAMES, MAX_SERIES } from './chart_spec.mjs';
+import { SIDE_MAX_FRAMES, MAX_SERIES } from './chart_spec.mjs';
 import { expandPeriods } from './chart_periods.mjs';
 import { filterMask } from './chart_query.mjs';
 import {
@@ -148,7 +148,7 @@ function zoneEntries(spec, table, rows, level, options, momentsOf = null) {
         };
     }
     const { periods: entries, truncated } = expandPeriods(periods || [{ kind: 'all' }], {
-        extent: table.extent, today: options.today ?? Infinity, max: MAP_MAX_FRAMES,
+        extent: table.extent, today: options.today ?? Infinity, max: SIDE_MAX_FRAMES,
     });
     return { entries, truncated };
 }

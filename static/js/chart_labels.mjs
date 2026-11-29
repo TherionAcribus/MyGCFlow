@@ -726,6 +726,22 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         return t('Les ${n} dernières années', { n: count });
     }
 
+    // « Chaque année », bornée ou non : « Chaque année de 2015 à 2020 »,
+    // « Chaque mois depuis mars 2024 »…
+    function eachLabel({ unit, from, to }) {
+        const month = unit === 'month';
+        const bound = (ymd) => (month
+            ? monthYearLongFmt.format(Date.parse(ymd.slice(0, 7) + '-01T00:00:00Z'))
+            : ymd.slice(0, 4));
+        if (from && to) {
+            const values = { from: bound(from), to: bound(to) };
+            return month ? t('Chaque mois de ${from} à ${to}', values) : t('Chaque année de ${from} à ${to}', values);
+        }
+        if (from) return month ? t('Chaque mois depuis ${from}', { from: bound(from) }) : t('Chaque année depuis ${from}', { from: bound(from) });
+        if (to) return month ? t("Chaque mois jusqu'à ${to}", { to: bound(to) }) : t("Chaque année jusqu'à ${to}", { to: bound(to) });
+        return month ? t('Chaque mois') : t('Chaque année');
+    }
+
     // Libellé d'une période telle que décrite (avant déploiement), pour les
     // menus.
     function periodChoiceLabel(period) {
@@ -743,7 +759,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             case 'year': return String(period.year);
             case 'month': return monthYearLongFmt.format(Date.UTC(period.year, period.month - 1, 1));
             case 'rolling': return rollingLabel(period);
-            case 'each': return period.unit === 'month' ? t('Chaque mois') : t('Chaque année');
+            case 'each': return eachLabel(period);
             case 'current': return period.unit === 'month' ? t('Ce mois-ci') : t('Cette année');
             case 'previous': return t('La période précédente');
             case 'dashboard': return t('Période du tableau de bord');

@@ -32,7 +32,9 @@
 //             en proportion de la seconde. Côte à côte : affaire du rendu.
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
-import { FIXED_CATEGORIES, MAX_SERIES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind } from './chart_spec.mjs';
+import {
+    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, periodsSideBySide,
+} from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
 import { challengeGrid } from './chart_challenge.mjs';
@@ -474,8 +476,11 @@ function prepareQuery(spec, table, options = {}) {
     const op = spec.measure.op;
     // `extent` : étendue commune quand plusieurs sources partagent l'axe
     // (« toutes les données » = de la première à la dernière, toutes sources).
+    // Côte à côte : une période = un petit graphique, la palette ne les
+    // borne plus (SIDE_MAX_FRAMES) ; superposées, une teinte chacune.
     const { periods: entries, truncated } = expandPeriods(periods || [{ kind: 'all' }], {
         extent: options.extent !== undefined ? options.extent : table.extent, today,
+        max: periodsSideBySide(spec) ? SIDE_MAX_FRAMES : MAX_SERIES,
     });
     const toDate = applyToDate(entries, spec, today);
 
@@ -650,7 +655,9 @@ export function runChartQuery(spec, table, options = {}) {
     let splitValues = [null];
     let remapSplit = null;
     if (splitKey) {
-        const perPeriod = Math.max(1, Math.floor(MAX_SERIES / Math.max(1, entries.length)));
+        // Superposées, les séries de toutes les périodes se partagent la
+        // palette ; côte à côte, chaque petit graphique a la sienne.
+        const perPeriod = splitsPerPeriod(spec, entries.length, 1);
         const result = options.splitCap || capCounts(rankCountsOf(prep, splitKey), perPeriod - 1);
         splitValues = result.keys;
         remapSplit = result.remap;
@@ -1245,10 +1252,18 @@ function sharedAxisCaps(spec, tables, options) {
         shared.axisCap = capCounts(sumCounts(preps, 'groupKey'), axisTopLimit(spec, dim));
     }
     if (spec.splitBy) {
-        const perPeriod = Math.max(1, Math.floor(MAX_SERIES / Math.max(1, preps[0].entries.length)));
+        const perPeriod = splitsPerPeriod(spec, preps[0].entries.length, tables.length);
         shared.splitCap = capCounts(sumCounts(preps, 'splitKey'), perPeriod - 1);
     }
     return shared;
+}
+
+// Valeurs de la 2ᵉ dimension gardées (« Autres » compris) pour tenir dans la
+// palette : superposées, toutes les périodes la partagent ; côte à côte,
+// chaque petit graphique a la sienne, partagée entre les sources.
+function splitsPerPeriod(spec, periods, sources) {
+    const share = periodsSideBySide(spec) ? Math.max(1, sources) : Math.max(1, periods);
+    return Math.max(1, Math.floor(MAX_SERIES / share));
 }
 
 // Graphique sur une ou plusieurs sources (spec.source + spec.extraSources).
@@ -1308,7 +1323,9 @@ export function runChartQueries(spec, tableOf, options = {}) {
             series.push({ ...s, id: `s${sourceIndex}:${s.id}`, source: sources[sourceIndex], sourceIndex, values, dates, records });
         }
     });
-    const cut = series.length > MAX_SERIES;
+    // Côte à côte, chaque petit graphique tient déjà dans la palette
+    // (splitsPerPeriod) : rien à couper.
+    const cut = !periodsSideBySide(spec) && series.length > MAX_SERIES;
     let kept = series;
     if (cut) {
         // Le budget est partagé entre les sources : à tour de rôle, chacune

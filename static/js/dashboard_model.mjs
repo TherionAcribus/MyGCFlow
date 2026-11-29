@@ -473,6 +473,56 @@ export function chartPeriodChoices(extent, today) {
     return [...periodChoices(extent, today), { kind: 'each', unit: 'year' }, { kind: 'each', unit: 'month' }];
 }
 
+// Bornes de « chaque année / chaque mois » (menus « de … à … » de
+// l'éditeur) : les années, ou les mois, des données, de la plus ancienne à
+// la plus récente. Valeur 'AAAA' ou 'AAAA-MM' ; la période garde des dates
+// (from / to, chart_spec.mjs).
+export function eachBoundValues(unit, extent) {
+    if (!extent) return [];
+    const a = ymdOfDay(extent.first);
+    const b = ymdOfDay(extent.last);
+    const out = [];
+    if (unit === 'month') {
+        for (let i = a.y * 12 + a.m - 1; i <= b.y * 12 + b.m - 1; i++) {
+            out.push(`${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`);
+        }
+    } else {
+        for (let y = a.y; y <= b.y; y++) out.push(String(y));
+    }
+    return out;
+}
+
+// Valeur d'un menu de bornes → date : début (`from`) ou fin (`to`) de
+// l'année ou du mois. Une année vaut pour les deux unités (passer de
+// « chaque année » à « chaque mois » garde les bornes). '' → null.
+export function eachBoundDate(value, edge) {
+    const match = /^(\d{4})(?:-(\d{2}))?$/.exec(value || '');
+    if (!match) return null;
+    const y = Number(match[1]);
+    const m = match[2] ? Number(match[2]) : null;
+    if (edge === 'from') return `${match[1]}-${m ? match[2] : '01'}-01`;
+    const month = m || 12;
+    const last = new Date(Date.UTC(y, month, 0)).getUTCDate();
+    return `${match[1]}-${String(month).padStart(2, '0')}-${String(last).padStart(2, '0')}`;
+}
+
+// Date d'une borne → valeur du menu selon l'unité ('' sans borne).
+export function eachBoundValue(ymd, unit) {
+    return typeof ymd === 'string' && ymd.length >= 7 ? ymd.slice(0, unit === 'month' ? 7 : 4) : '';
+}
+
+// Période « chaque … » avec les bornes choisies (valeurs des menus).
+export function withEachBounds(period, fromValue, toValue) {
+    if (period?.kind !== 'each') return period;
+    const { from: _from, to: _to, ...rest } = period;
+    // Inversées : remises dans l'ordre AVANT d'en faire un début et une fin
+    // (« de 2020 à 2015 » = de début 2015 à fin 2020).
+    const [lo, hi] = fromValue && toValue && fromValue > toValue ? [toValue, fromValue] : [fromValue, toValue];
+    const from = eachBoundDate(lo, 'from');
+    const to = eachBoundDate(hi, 'to');
+    return normalizePeriod({ ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}) });
+}
+
 // Périodes « comparé à » : la période précédente d'abord (la plus courante),
 // puis les mêmes que pour le graphique.
 export function comparePeriodChoices(extent, today) {

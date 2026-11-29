@@ -7,7 +7,7 @@ import { runChartQueries } from './chart_query.mjs';
 import { foundDaysOf, runZoneQuery } from './chart_zones.mjs';
 import { describeFilters } from './chart_filters.mjs';
 import {
-    buildChartOption, calendarCell, calendarYears, challengeText, chartHeight, numberModel, trendModel, verdictModel, withClickHint,
+    buildChartOption, calendarCell, calendarYears, challengeText, chartHeight, laidOutInPixels, numberModel, trendModel, verdictModel, withClickHint,
 } from './chart_echarts.mjs';
 import { chartAnimates } from './chart_video.mjs';
 import { chartLinksToMap, evolutionTimeLinkable } from './chart_map_link.mjs';
@@ -526,7 +526,7 @@ export function cardNote(result, spec) {
         if (result.meta.events) notes.push(t('Événements écartés : ${n}', { n: new Intl.NumberFormat(state.labels.locale).format(result.meta.events) }));
     } else if (result.truncated) {
         // 8 pour les séries d'un graphique, davantage pour les vignettes
-        // d'une carte (MAP_MAX_FRAMES) : le nombre gardé.
+        // d'une carte (SIDE_MAX_FRAMES) : le nombre gardé.
         const n = result.periods.length;
         notes.push(t('Seules les ${n} périodes les plus récentes sont affichées.', { n }));
     }
@@ -738,7 +738,9 @@ export function renderChartInto(host, result, spec, { fill = 0 } = {}) {
     if (!clickable) {
         for (const series of option.series || []) series.cursor = 'default';
     }
-    if (spec.view.chart === 'map') host.dataset.mapSize = `${width}x${drawnHeight}`;
+    // Cases en pixels (vignettes, petits graphiques, anneaux) : la taille
+    // dessinée, pour redessiner quand elle change (onHostsResized).
+    if (laidOutInPixels(result, spec)) host.dataset.mapSize = `${width}x${drawnHeight}`;
     else delete host.dataset.mapSize;
     // Les cases du calendrier ont une taille en pixels, calculée sur la
     // largeur : un redimensionnement qui la change impose un nouveau dessin

@@ -331,6 +331,81 @@ test('anneaux côte à côte : la même catégorie garde sa teinte', () => {
     assert.equal(o.title.length, 2);
 });
 
+// Douze années de trouvailles (2015 → 2026), deux types : au-delà des huit
+// séries d'un graphique.
+const YEARS = Array.from({ length: 12 }, (_, i) => 2015 + i);
+const longTable = findsTable({
+    count: YEARS.length * 2,
+    date: YEARS.flatMap((y) => [`${y}-03-01`, `${y}-09-01`]),
+    published: YEARS.flatMap(() => [null, null]),
+    kind: YEARS.flatMap(() => [0, 0]),
+    code: YEARS.flatMap((y) => [`GCA${y}`, `GCB${y}`]),
+    cache_type: YEARS.flatMap(() => [0, 1]),
+    dicts: { cache_type: ['Traditional Cache', 'Multi-cache'] },
+});
+const eachYear = [{ kind: 'each', unit: 'year' }];
+function longOption(raw, size = {}) {
+    const spec = normalizeChartSpec(raw, () => 'abcdef');
+    const result = runChartQuery(spec, longTable, { today: TODAY });
+    return { spec, result, option: buildChartOption(result, spec, { ...ctx, ...size }) };
+}
+
+test('« chaque année » côte à côte : toutes les années, grille qui s’allonge', () => {
+    // Superposées : une teinte par année, huit au plus (les plus récentes).
+    const overlay = longOption({ groupBy: 'month_of_year', periods: eachYear, compare: { layout: 'overlay', toDate: false } });
+    assert.equal(overlay.result.periods.length, 8);
+    assert.equal(overlay.result.truncated, true);
+    // Côte à côte : les douze, sans coupe.
+    const raw = { groupBy: 'month_of_year', periods: eachYear, compare: { layout: 'side', toDate: false } };
+    const { spec, result } = longOption(raw);
+    assert.equal(result.periods.length, 12);
+    assert.equal(result.truncated, false);
+    // Grille de 4 colonnes × 3 rangées à 600 px, la carte s'allonge.
+    assert.equal(chartHeight(result, spec, 600), 3 * 190);
+    const height = chartHeight(result, spec, 600);
+    const { option: o } = longOption(raw, { width: 600, height });
+    assert.equal(o.grid.length, 12);
+    // Cases en pixels : quatre colonnes, une rangée tous les 190 px.
+    assert.deepEqual([...new Set(o.grid.map((g) => g.left))].length, 4);
+    assert.deepEqual([...new Set(o.grid.map((g) => g.top))].length, 3);
+    assert.ok(o.grid.every((g) => typeof g.top === 'number' && g.height > 100));
+    assert.deepEqual(o.title.map((x) => x.text).slice(0, 2), ['2015', '2016']);
+    // La teinte ne dit plus la période (le titre la dit) : une seule.
+    assert.equal(new Set(o.series.map((s) => s.color ?? s.itemStyle?.color)).size, 1);
+    // Plus large : plus de colonnes, moins de rangées.
+    assert.equal(chartHeight(result, spec, 1300), 2 * 190);
+    // Jusqu'à huit petits graphiques : hauteur de la carte du tableau.
+    const two = longOption({ ...raw, periods: [{ kind: 'year', year: 2026 }, { kind: 'year', year: 2025 }] });
+    assert.equal(chartHeight(two.result, two.spec, 600), null);
+});
+
+test('« chaque année » côte à côte avec un détail : la palette vaut par petit graphique', () => {
+    const raw = { groupBy: 'month_of_year', splitBy: 'cache_type', periods: eachYear, compare: { layout: 'side', toDate: false } };
+    const { result } = longOption(raw);
+    assert.equal(result.periods.length, 12);
+    // Les deux types dans chaque année (superposé, ils se partageraient
+    // les huit teintes entre douze années : un seul).
+    assert.equal(result.series.length, 24);
+    assert.deepEqual([...new Set(result.series.map((s) => s.split))].length, 2);
+});
+
+test('anneaux de chaque année : un par case, en pixels, la carte s’allonge', () => {
+    const raw = { groupBy: 'cache_type', periods: eachYear, view: { chart: 'donut' }, compare: { toDate: false } };
+    const { spec, result } = longOption(raw);
+    assert.equal(result.series.length, 12);
+    const height = chartHeight(result, spec, 800);
+    assert.equal(height, 3 * 190 + 34);
+    const { option: o } = longOption(raw, { width: 800, height });
+    assert.equal(o.series.length, 12);
+    for (const s of o.series) {
+        assert.equal(typeof s.center[0], 'number');
+        assert.ok(s.radius[1] > 40 && s.radius[0] < s.radius[1]);
+    }
+    // Deuxième rangée sous la première.
+    assert.ok(o.series[4].center[1] > o.series[0].center[1]);
+    assert.equal(o.title[4].left, o.title[0].left);
+});
+
 test('écart : barres bleues au-dessus de zéro, rouges en dessous, infobulle complète', () => {
     const { result, option: o } = option({
         groupBy: 'month_of_year', periods: twoYears, compare: { layout: 'delta', toDate: false },

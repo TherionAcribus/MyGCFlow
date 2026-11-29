@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy, MAP_MAX_FRAMES, mapFrameContinent,
+    allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy, SIDE_MAX_FRAMES, mapFrameContinent,
     mapFrameCountry, normalizeChartSpec,
 } from '../../static/js/chart_spec.mjs';
 import { findsTable } from '../../static/js/chart_sources.mjs';
@@ -253,7 +253,7 @@ test('« chaque année » sur toute l’histoire : une vignette par année, gril
     // « Chaque mois » sur 27 ans : plafonné, les plus récents gardés.
     const months = runZoneQuery(spec({ ...s, periods: [{ kind: 'each', unit: 'month' }] }), long, { today: TODAY });
     assert.equal(months.truncated, true);
-    assert.equal(months.series.length, MAP_MAX_FRAMES);
+    assert.equal(months.series.length, SIDE_MAX_FRAMES);
 
     // Jusqu'à 8 vignettes : deux rangées au plus, comme avant.
     assert.deepEqual(mapCells(8, 600)[0], { col: 0, row: 0, cols: 4, rows: 2 });

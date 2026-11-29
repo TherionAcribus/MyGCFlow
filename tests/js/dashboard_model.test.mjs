@@ -24,6 +24,10 @@ import {
     periodChoices,
     periodOfValue,
     periodValue,
+    eachBoundDate,
+    eachBoundValue,
+    eachBoundValues,
+    withEachBounds,
 } from '../../static/js/dashboard_model.mjs';
 import { CHART_SPEC_VERSION, allowedCharts } from '../../static/js/chart_spec.mjs';
 import { GROUP_CHOICES, MEASURE_CHOICES, makeLabels, measureKey, measureOfKey } from '../../static/js/chart_labels.mjs';
@@ -478,4 +482,38 @@ test('couleurs partagées : thème fourni par son nom, thème personnel en entie
 test('question : hauteur de carte propre (liste longue), M sinon', () => {
     assert.equal(itemFromQuestion('evo_net_counties', { dataset: 3 }).height, 'L');
     assert.equal(itemFromQuestion('evo_weekday', { dataset: 3 }).height, 'M');
+});
+
+test('« chaque année / chaque mois » bornés : menus, dates, libellés', () => {
+    const extent = { first: dayNumber({ y: 2023, m: 11, d: 5 }), last: dayNumber({ y: 2024, m: 2, d: 1 }) };
+    assert.deepEqual(eachBoundValues('year', extent), ['2023', '2024']);
+    assert.deepEqual(eachBoundValues('month', extent), ['2023-11', '2023-12', '2024-01', '2024-02']);
+    assert.deepEqual(eachBoundValues('year', null), []);
+    // Une année vaut aussi en mois : début de janvier, fin de décembre.
+    assert.equal(eachBoundDate('2015', 'from'), '2015-01-01');
+    assert.equal(eachBoundDate('2015', 'to'), '2015-12-31');
+    assert.equal(eachBoundDate('2024-02', 'to'), '2024-02-29');
+    assert.equal(eachBoundDate('2024-02', 'from'), '2024-02-01');
+    assert.equal(eachBoundDate('', 'from'), null);
+    assert.equal(eachBoundValue('2024-02-29', 'month'), '2024-02');
+    assert.equal(eachBoundValue('2024-02-29', 'year'), '2024');
+    assert.equal(eachBoundValue(undefined, 'year'), '');
+    // Bornes posées, retirées, inversées (remises dans l'ordre).
+    const each = { kind: 'each', unit: 'year' };
+    assert.deepEqual(withEachBounds(each, '2015', '2020'), { kind: 'each', unit: 'year', from: '2015-01-01', to: '2020-12-31' });
+    assert.deepEqual(withEachBounds({ ...each, from: '2015-01-01' }, '', ''), each);
+    assert.deepEqual(withEachBounds(each, '2020', '2015'), { kind: 'each', unit: 'year', from: '2015-01-01', to: '2020-12-31' });
+    const month = { kind: 'month', year: 2024, month: 3 };
+    assert.equal(withEachBounds(month, '2015', ''), month);
+    assert.equal(withEachBounds(null, '2015', ''), null);
+    // Le choix du menu reste « Chaque année » : même valeur qu'avant.
+    assert.ok(chartPeriodChoices(extent, extent.last).some((p) => periodValue(p) === periodValue(withEachBounds(each, '', ''))));
+
+    const labels = makeLabels({ locale: 'fr' });
+    assert.equal(labels.periodChoiceLabel(each), 'Chaque année');
+    assert.equal(labels.periodChoiceLabel({ ...each, from: '2015-01-01', to: '2020-12-31' }), 'Chaque année de 2015 à 2020');
+    assert.equal(labels.periodChoiceLabel({ ...each, from: '2015-01-01' }), 'Chaque année depuis 2015');
+    assert.equal(labels.periodChoiceLabel({ ...each, to: '2020-12-31' }), "Chaque année jusqu'à 2020");
+    assert.equal(labels.periodChoiceLabel({ kind: 'each', unit: 'month', from: '2024-03-01', to: '2024-08-31' }),
+        'Chaque mois de mars 2024 à août 2024');
 });

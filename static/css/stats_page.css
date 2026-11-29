@@ -784,6 +784,17 @@ body > .ts-dropdown {
 .stats-compare-list {
     display: contents;
 }
+/* « Chaque année de [2015] à [2020] » : les deux bornes sur une ligne. */
+.stats-each-bounds {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.stats-each-bounds .form-select {
+    flex: 1 1 0;
+    min-width: 0;
+}
 .stats-compare-row {
     display: flex;
     align-items: center;

@@ -111,6 +111,21 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
 - **8 séries au plus** (`MAX_SERIES`) : la taille de la palette
   catégorielle. Au-delà, « Autres ». Un anneau a au plus 7 parts nommées
   + « Autres ».
+- **Côte à côte, la palette vaut par petit graphique** (2026-11-29) :
+  barres, courbes ou aires en présentation « côte à côte », anneaux et
+  vignettes de carte (`periodsSideBySide`) gardent jusqu'à 40 périodes
+  (`SIDE_MAX_FRAMES` — « chaque année » depuis 2000) ; la 2ᵉ dimension y
+  garde 8 valeurs par petit graphique (`splitsPerPeriod`, partagées entre
+  les sources), sans coupe globale dans `runChartQueries`. Superposées, les
+  périodes restent à 8 (une teinte chacune). La teinte d'un petit graphique
+  suit sa source, plus sa période (son titre la dit) : au-delà de huit, elle
+  bouclait. Disposition (`gridCells`, chart_echarts.mjs) : jusqu'à 8, deux
+  rangées au plus dans la hauteur de la carte ; dès 9, colonnes de 200 px
+  au moins (4 au minimum), rangées de 190 px et carte qui s'allonge
+  (`gridHeight` via `chartHeight`). Cases en pixels (`sideBoxes`) : un
+  redimensionnement redessine (`laidOutInPixels` → `data-map-size`,
+  `onHostsResized`). La légende d'anneaux liste les catégories seules
+  (`legend.data`) : sans, ECharts y ajoutait le nom d'un anneau vide.
 
 ## Moteur (`chart_query.mjs`)
 
@@ -211,7 +226,13 @@ grille de la phrase) ; bloc « Périodes / Alignement / à date » visible
 dès plusieurs périodes ; « Valeurs » dans les options. Menus : global =
 tout, 12 derniers mois, cette année, ce mois-ci, années passées ;
 graphique = + chaque année / chaque mois ; « comparé à » = + la période
-précédente. Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
+précédente. « Chaque année / mois » se borne par deux menus « de … à … »
+(`#statsEdEachRow`, années ou mois des données, vides = toutes) : la période
+garde des dates (`from` = début, `to` = fin de l'année ou du mois choisi,
+`eachBoundDate` de dashboard_model.mjs) — une année vaut aussi en mois,
+passer de l'un à l'autre garde les bornes. Le menu de période montre
+« Chaque année » (sans bornes) ; la pastille dit « Chaque année de 2015 à
+2020 » (`eachLabel`). Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
 aperçu côte à côte), `.stats-ed-preview-frame` est en `position: sticky` en
 haut du corps de la fenêtre — filtres, options et objectif dépliés, le
 formulaire défile et l'aperçu reste en vue. En dessous, colonnes empilées,
