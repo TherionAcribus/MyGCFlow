@@ -136,6 +136,44 @@ export function infoContent(stop, info) {
     return { name, dt, owner, favorites, code, type, finds, step };
 }
 
+// Couverture des chiffres lus sur les fiches geocaching.com, par cache
+// unique du parcours. Trouvailles et DNF ont une fiche à relire ; Labs,
+// lieux et bases n'en ont pas. Une cache présente deux fois (un DNF puis
+// une trouvaille, par exemple) n'est comptée qu'une fois, et une valeur 0
+// est bien une valeur connue.
+export function infoFactsCoverage(stops) {
+    const caches = new Map();
+    for (const stop of stops || []) {
+        if (!stop || (stop.kind !== 'find' && stop.kind !== 'dnf')) continue;
+        const code = typeof stop.code === 'string' ? stop.code.trim() : '';
+        if (!code) continue;
+        if (!caches.has(code)) caches.set(code, { favorites: false, finds: false });
+        const entry = caches.get(code);
+        if (Number.isFinite(stop.favoritePoints)) entry.favorites = true;
+        if (Number.isFinite(stop.foundCount)) entry.finds = true;
+    }
+    let missingFavorites = 0;
+    let missingFinds = 0;
+    let missingAny = 0;
+    for (const entry of caches.values()) {
+        if (!entry.favorites) missingFavorites++;
+        if (!entry.finds) missingFinds++;
+        if (!entry.favorites || !entry.finds) missingAny++;
+    }
+    return { caches: caches.size, missingFavorites, missingFinds, missingAny };
+}
+
+// Nombre de caches pour lesquels un chiffre coché manque. Quand les deux
+// chiffres sont demandés, une cache qui en manque un seul n'est comptée
+// qu'une fois — c'est le nombre de fiches incomplètes, pas de valeurs.
+export function infoFactsMissingCount(info, coverage) {
+    if (!coverage || !(coverage.caches > 0)) return 0;
+    if (info?.favorites && info?.finds) return coverage.missingAny;
+    if (info?.favorites) return coverage.missingFavorites;
+    if (info?.finds) return coverage.missingFinds;
+    return 0;
+}
+
 // Filtre du permanent (« Quelles étapes ») : l'étape passe-t-elle ? Sans
 // objet hors permanent ; l'étape en cours, le survol et la fiche d'exemple
 // passent toujours — voir les appelants.

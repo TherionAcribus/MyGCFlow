@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 07:29+0100\n"
+"POT-Creation-Date: 2026-11-29 08:09+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -6249,8 +6249,8 @@ msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr "Beenden Sie die Wiedergabe, bevor Sie die Tour anpassen."
 
-#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:377
-#: static/js/parcours_data.js:886 static/js/parcours_data.js:1190
+#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:379
+#: static/js/parcours_data.js:890 static/js/parcours_data.js:1209
 #: static/js/parcours_photos_panel.mjs:1187
 #: static/js/parcours_photos_panel.mjs:1234
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
@@ -6310,43 +6310,43 @@ msgstr "${count} Cache-Seiten hinzugefügt oder aktualisiert."
 msgid "Compléter depuis geocaching.com"
 msgstr "Von geocaching.com ergänzen"
 
-#: static/js/parcours_data.js:377
+#: static/js/parcours_data.js:379
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "Die Tour wird nach dem Ende der Animation geöffnet."
 
-#: static/js/parcours_data.js:704 static/js/parcours_stops_panel.mjs:748
+#: static/js/parcours_data.js:708 static/js/parcours_stops_panel.mjs:748
 msgid "Lire depuis ici"
 msgstr "Ab hier abspielen"
 
-#: static/js/parcours_data.js:728 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:732 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:546
 msgid "Une journée"
 msgstr "Ein Tag"
 
-#: static/js/parcours_data.js:728 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:732 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:546 static/js/parcours_stops_panel.mjs:240
 #: static/js/stats_panels.js:1534 static/js/ui.js:8729
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} Tage"
 
-#: static/js/parcours_data.js:794
+#: static/js/parcours_data.js:798
 msgid "Reprendre le suivi"
 msgstr "Verfolgung fortsetzen"
 
-#: static/js/parcours_data.js:841
+#: static/js/parcours_data.js:845
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routen © OpenStreetMap-Mitwirkende, openrouteservice"
 
-#: static/js/parcours_data.js:842
+#: static/js/parcours_data.js:846
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routen © OpenStreetMap-Mitwirkende, FOSSGIS"
 
-#: static/js/parcours_data.js:886
+#: static/js/parcours_data.js:890
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Wiedergabeeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1122
+#: static/js/parcours_data.js:1141
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -6354,47 +6354,65 @@ msgstr ""
 "Alle Anpassungen dieser Tour rückgängig machen (Reihenfolge, Uhrzeiten, "
 "Tage, Ausschlüsse)? Gesetzte Orte bleiben erhalten."
 
-#: static/js/parcours_data.js:1123
+#: static/js/parcours_data.js:1142
 msgid "Annuler les ajustements"
 msgstr "Anpassungen rückgängig machen"
 
-#: static/js/parcours_data.js:1126
+#: static/js/parcours_data.js:1145
 msgid "Tout annuler"
 msgstr "Alles rückgängig machen"
 
-#: static/js/parcours_data.js:1190
+#: static/js/parcours_data.js:1209
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Die Fotoeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1293
+#: static/js/parcours_data.js:1312
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Foto ${name} im Tab Fotos öffnen"
 
-#: static/js/parcours_info_ui.mjs:78
+#: static/js/parcours_info_ui.mjs:80
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "Der versteckte Schatz der alten Talmühle"
 
-#: static/js/parcours_info_ui.mjs:121 static/js/parcours_play.mjs:1068
+#: static/js/parcours_info_ui.mjs:123 static/js/parcours_play.mjs:1068
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "von ${owner}"
 
-#: static/js/parcours_info_ui.mjs:185
+#: static/js/parcours_info_ui.mjs:192
 #, python-brace-format
 msgid "${count} fiches actuellement masquées faute de place."
 msgstr "${count} Cache-Karten werden derzeit aus Platzgründen ausgeblendet."
 
-#: static/js/parcours_info_ui.mjs:186
+#: static/js/parcours_info_ui.mjs:193
 #, python-brace-format
 msgid "${count} fiche actuellement masquée faute de place."
 msgstr "${count} Cache-Karte wird derzeit aus Platzgründen ausgeblendet."
 
-#: static/js/parcours_info_ui.mjs:313
+#: static/js/parcours_info_ui.mjs:220
+#, python-brace-format
+msgid ""
+"Les chiffres de la fiche manquent encore pour ${count} caches de ce "
+"parcours."
+msgstr ""
+"Favoritenpunkte oder Fundzahlen fehlen noch für ${count} Caches in dieser"
+" Tour."
+
+#: static/js/parcours_info_ui.mjs:221
+#, python-brace-format
+msgid ""
+"Les chiffres de la fiche manquent encore pour ${count} cache de ce "
+"parcours."
+msgstr ""
+"Favoritenpunkte oder Fundzahlen fehlen noch für ${count} Cache in dieser "
+"Tour."
+
+#: static/js/parcours_info_ui.mjs:348
 msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr "Alle Einstellungen der Cache-Karte zurücksetzen?"
 
-#: static/js/parcours_info_ui.mjs:314 static/js/parcours_info_ui.mjs:317
+#: static/js/parcours_info_ui.mjs:349 static/js/parcours_info_ui.mjs:352
 #: static/js/profiles.js:978 templates/menu_style.html:335
 msgid "Réinitialiser"
 msgstr "Zurücksetzen"
@@ -7268,7 +7286,7 @@ msgstr "Festlegen"
 msgid "Retirer l’heure épinglée"
 msgstr "Festgelegte Uhrzeit entfernen"
 
-#: static/js/parcours_plan.mjs:415 templates/menu_info_parcours.html:137
+#: static/js/parcours_plan.mjs:415 templates/menu_info_parcours.html:148
 msgid "Fiche"
 msgstr "Karte"
 
@@ -8819,14 +8837,14 @@ msgid "Comme l'écran"
 msgstr "Wie der Bildschirm"
 
 #: static/js/stats_page_dashboard.js:351 templates/_app_header.html:52
-#: templates/menu_info_parcours.html:199 templates/menu_options.html:34
+#: templates/menu_info_parcours.html:210 templates/menu_options.html:34
 #: templates/menu_stats.html:368 templates/menu_style.html:169
 #: templates/stats_page.html:800
 msgid "Clair"
 msgstr "Hell"
 
 #: static/js/stats_page_dashboard.js:352 templates/_app_header.html:53
-#: templates/menu_info_parcours.html:202 templates/menu_options.html:35
+#: templates/menu_info_parcours.html:213 templates/menu_options.html:35
 #: templates/menu_stats.html:367 templates/menu_style.html:172
 #: templates/stats_page.html:801
 msgid "Sombre"
@@ -13396,7 +13414,7 @@ msgstr "um sie separat zu gestalten."
 msgid "Réglez le"
 msgstr "Stellen Sie den"
 
-#: templates/guide.html:249 templates/menu_info_parcours.html:177
+#: templates/guide.html:249 templates/menu_info_parcours.html:188
 #: templates/menu_informations.html:144 templates/menu_informations.html:285
 #: templates/menu_stats.html:383
 msgid "Texte"
@@ -18172,13 +18190,13 @@ msgstr "Ausrichtung"
 msgid "Retourner en miroir"
 msgstr "Spiegeln"
 
-#: templates/menu_images.html:293 templates/menu_info_parcours.html:181
+#: templates/menu_images.html:293 templates/menu_info_parcours.html:192
 #: templates/menu_informations.html:212 templates/menu_names.html:352
 #: templates/menu_stats.html:379 templates/stats_page.html:797
 msgid "Fond"
 msgstr "Hintergrund"
 
-#: templates/menu_images.html:297 templates/menu_info_parcours.html:191
+#: templates/menu_images.html:297 templates/menu_info_parcours.html:202
 #: templates/menu_names.html:364 templates/menu_stats.html:391
 msgid "Opacité du fond"
 msgstr "Deckkraft des Hintergrunds"
@@ -18464,66 +18482,70 @@ msgstr ""
 "beim Sammeln durch „Von geocaching.com ergänzen“ (Reiter Daten) erfassten"
 " Gesamtzahlen."
 
-#: templates/menu_info_parcours.html:125
+#: templates/menu_info_parcours.html:131
+msgid "Aller à « Compléter depuis geocaching.com »"
+msgstr "Zu „Von geocaching.com ergänzen“"
+
+#: templates/menu_info_parcours.html:136
 msgid "Aucun élément coché : la fiche ne s'affiche nulle part."
 msgstr "Nichts angehakt: Die Karte wird nirgends angezeigt."
 
-#: templates/menu_info_parcours.html:131
+#: templates/menu_info_parcours.html:142
 msgid "Design"
 msgstr "Design"
 
-#: templates/menu_info_parcours.html:134
+#: templates/menu_info_parcours.html:145
 msgid "Design de la fiche"
 msgstr "Kartendesign"
 
-#: templates/menu_info_parcours.html:136
+#: templates/menu_info_parcours.html:147
 msgid "Étiquette"
 msgstr "Etikett"
 
-#: templates/menu_info_parcours.html:138
+#: templates/menu_info_parcours.html:149
 msgid "Bandeau"
 msgstr "Banner"
 
-#: templates/menu_info_parcours.html:139
+#: templates/menu_info_parcours.html:150
 msgid "Texte seul"
 msgstr "Nur Text"
 
-#: templates/menu_info_parcours.html:149 templates/menu_informations.html:164
+#: templates/menu_info_parcours.html:160 templates/menu_informations.html:164
 #: templates/menu_names.html:284
 msgid "Police"
 msgstr "Schriftart"
 
-#: templates/menu_info_parcours.html:151 templates/menu_names.html:286
+#: templates/menu_info_parcours.html:162 templates/menu_names.html:286
 msgid "Sans empattement"
 msgstr "Ohne Serifen"
 
-#: templates/menu_info_parcours.html:152 templates/menu_names.html:287
+#: templates/menu_info_parcours.html:163 templates/menu_names.html:287
 msgid "Avec empattement"
 msgstr "Mit Serifen"
 
-#: templates/menu_info_parcours.html:153 templates/menu_names.html:289
+#: templates/menu_info_parcours.html:164 templates/menu_names.html:289
 msgid "Arrondie"
 msgstr "Abgerundet"
 
-#: templates/menu_info_parcours.html:154
+#: templates/menu_info_parcours.html:165
 msgid "Condensée"
 msgstr "Schmal"
 
-#: templates/menu_info_parcours.html:155 templates/menu_names.html:43
+#: templates/menu_info_parcours.html:166 templates/menu_names.html:43
 #: templates/menu_names.html:288
 msgid "Machine à écrire"
 msgstr "Schreibmaschine"
 
-#: templates/menu_info_parcours.html:156 templates/menu_names.html:291
+#: templates/menu_info_parcours.html:167 templates/menu_names.html:291
 msgid "Manuscrite"
 msgstr "Handschriftlich"
 
-#: templates/menu_info_parcours.html:160 templates/menu_names.html:79
+#: templates/menu_info_parcours.html:171 templates/menu_names.html:79
 #: templates/menu_stats.html:404
 msgid "Taille du texte"
 msgstr "Textgröße"
 
-#: templates/menu_info_parcours.html:163 templates/menu_names.html:82
+#: templates/menu_info_parcours.html:174 templates/menu_names.html:82
 #: templates/menu_points.html:37 templates/menu_points.html:207
 #: templates/menu_points.html:272 templates/menu_points.html:331
 #: templates/menu_points.html:381 templates/menu_points.html:545
@@ -18531,31 +18553,31 @@ msgstr "Textgröße"
 msgid "px"
 msgstr "px"
 
-#: templates/menu_info_parcours.html:167
+#: templates/menu_info_parcours.html:178
 msgid "Couleur d'accent"
 msgstr "Akzentfarbe"
 
-#: templates/menu_info_parcours.html:170
+#: templates/menu_info_parcours.html:181
 msgid "Celle de l'étape"
 msgstr "Farbe der Station"
 
-#: templates/menu_info_parcours.html:171
+#: templates/menu_info_parcours.html:182
 msgid "Couleur fixe"
 msgstr "Feste Farbe"
 
-#: templates/menu_info_parcours.html:173
+#: templates/menu_info_parcours.html:184
 msgid "Couleur d'accent fixe"
 msgstr "Feste Akzentfarbe"
 
-#: templates/menu_info_parcours.html:187
+#: templates/menu_info_parcours.html:198
 msgid "Nom sur deux lignes"
 msgstr "Name auf zwei Zeilen"
 
-#: templates/menu_info_parcours.html:205 templates/stats_page.html:414
+#: templates/menu_info_parcours.html:216 templates/stats_page.html:414
 msgid "Par défaut"
 msgstr "Standard"
 
-#: templates/menu_info_parcours.html:209
+#: templates/menu_info_parcours.html:220
 msgid ""
 "Les vignettes montrent une fiche d'exemple avec vos réglages. Bandeau : "
 "le fond prend la couleur d'accent, le texte s'y adapte. Texte seul : le "
@@ -18567,7 +18589,7 @@ msgstr ""
 "an. Nur Text: Der Hintergrund wird zur Kontur der Buchstaben. Der Kasten "
 "„an anderer Stelle“ ist etwas größer als die Karte neben dem Cache."
 
-#: templates/menu_info_parcours.html:214
+#: templates/menu_info_parcours.html:225
 msgid "Tout réinitialiser"
 msgstr "Alles zurücksetzen"
 

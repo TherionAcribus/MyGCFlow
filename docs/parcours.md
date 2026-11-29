@@ -571,8 +571,14 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   ni propriétaire ni code. Les points favoris reçus et les trouvailles de
   la cache sont les totaux relevés à la collecte par « Compléter depuis
   geocaching.com », jamais estimés au jour du passage ; ils restent
-  inconnus sans cette collecte. Lieux et bases n'ont pas de fiche
-  sauf si « Lieux et bases » est coché (`places`) : le nom seul la compose
+  inconnus sans cette collecte. Quand l'un de ces chiffres est demandé
+  alors qu'il manque sur des caches du parcours reconstruit, l'onglet
+  affiche un bandeau avec leur nombre — par cache unique, Labs, lieux,
+  bases et étapes exclues ignorés — et un accès direct à la section
+  « Compléter depuis geocaching.com » de l'onglet Données ; il disparaît
+  dès que les cases n'en demandent plus ou que les étapes rechargées ont
+  leurs chiffres. Lieux et bases n'ont pas de fiche sauf si
+  « Lieux et bases » est coché (`places`) : le nom seul la compose
   — en temporaire un lieu visité devient l'étape en cours (et coupe la
   fenêtre de la cache précédente), en permanent ils participent comme les
   caches (le filtre du permanent, qui vise les caches, les écarte dès

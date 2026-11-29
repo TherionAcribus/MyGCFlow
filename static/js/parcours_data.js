@@ -77,6 +77,7 @@ import { createParcoursTimelineBar, slotLabels } from './parcours_tbar.mjs';
 import { createParcoursAdjust } from './parcours_adjust.mjs';
 import { createParcoursStyleUI } from './parcours_style_ui.mjs';
 import { createParcoursInfoUI } from './parcours_info_ui.mjs';
+import { infoFactsCoverage } from './parcours_info.mjs';
 import { createParcoursPaints } from './parcours_paints.mjs';
 import { createParcoursPlayDraw } from './parcours_play.mjs';
 import { createParcoursList } from './parcours_list.mjs';
@@ -330,6 +331,7 @@ export async function refreshParcoursList({ select = selectedId } = {}) {
         applyPlaybackContext();
         inputs = null;
         ordered = null;
+        infoUI.reportFacts(null);
         stopsPanel.reset();
         adjust.resetHistory();
         playDraw.clearImages();
@@ -383,6 +385,7 @@ export async function openParcours(id) {
     applyPlaybackContext();
     renderList(id);
     status = 'loading';
+    infoUI.reportFacts(null);
     stopsPanel.reset();
     adjust.resetHistory();
     placeForm.dismiss();
@@ -404,6 +407,7 @@ export async function openParcours(id) {
         status = 'error';
         inputs = null;
         ordered = null;
+        infoUI.reportFacts(null);
         playDraw.clearInfo();
         renderStops(error.message);
         applyTimeline();
@@ -1088,6 +1092,20 @@ window.addEventListener('pagehide', () => {
     }
 });
 
+// Caches réellement dans le parcours reconstruit (étapes exclues à part) :
+// leur couverture alimente l'appel à la collecte de Style › Fiches.
+function orderedStops() {
+    return (ordered?.days || []).flatMap((day) => day.stops || []);
+}
+
+function currentInfoFactsCoverage() {
+    return infoFactsCoverage(orderedStops());
+}
+
+function reportInfoFacts() {
+    infoUI.reportFacts(currentInfoFactsCoverage());
+}
+
 // Reconstruction complète : ordre et heures, traces GPS (heures de passage,
 // vrai chemin) et photos (rattachement, heures) comme ancres
 // (parcours_tracks.mjs).
@@ -1112,6 +1130,7 @@ function rebuild() {
     utcOffset = result.utcOffset;
     photoPositions = result.photoPositions;
     photoByLeg = result.byLeg;
+    reportInfoFacts();
 }
 
 
@@ -1521,6 +1540,20 @@ const infoUI = createParcoursInfoUI({
     commitInfo: commitParcoursInfo,
     accentSample: () => paints.stopStyle().colors.find,
     tablerGlyph,
+    // Bandeau « chiffres manquants » : mène à la section de collecte, ouverte
+    // et repérée une fois l'onglet Données réellement affiché (fondu ~150 ms).
+    showCollect: () => {
+        pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
+        setTimeout(() => {
+            const card = el('parcoursCollectCard');
+            if (!card) return;
+            card.open = true;
+            card.scrollIntoView({ block: 'center' });
+            card.querySelector('summary')?.focus({ preventScroll: true });
+            card.classList.add('gc-control-flash');
+            setTimeout(() => card.classList.remove('gc-control-flash'), 2000);
+        }, 250);
+    },
     // Fiche épinglée d'exemple : apparition/disparition avec le sous-onglet.
     onStudioToggle: () => {
         planMap.refreshInfo();
@@ -1698,12 +1731,14 @@ export function getParcoursSnapshot() {
         // qui est dessiné — en lecture (`play` : étape de la fiche
         // temporaire `current`, fiches à côté des étapes `near`, masquées
         // faute de place `hidden`, cartouche `fixed`) et au repos (`rest`,
-        // dont le cartouche d'exemple `fixed` du sous-onglet Fiches).
+        // dont le cartouche d'exemple `fixed` du sous-onglet Fiches) ;
+        // `facts` : couverture des chiffres lus sur les fiches geocaching.com.
         info: {
             settings: paints.infoSettings(),
             play: { ...playDraw.lastInfo() },
             rest: planMap.infoState(),
             cache: playDraw.infoCacheStats(),
+            facts: currentInfoFactsCoverage(),
         },
         stopStyles: Object.fromEntries((source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'stop')

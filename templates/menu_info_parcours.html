@@ -122,6 +122,17 @@
                 </label>
             </div>
             <small class="form-hint text-muted">{{ _("Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni propriétaire. Les points favoris reçus et les trouvailles de la cache sont les totaux relevés à la collecte par « Compléter depuis geocaching.com » (onglet Données).") }}</small>
+            <div id="parcoursInfoFactsAlert" class="alert alert-warning py-2 px-3 mt-2 mb-0 small" hidden>
+                <div class="d-flex align-items-start gap-2">
+                    <i class="ti ti-cloud-download mt-1" aria-hidden="true"></i>
+                    <div>
+                        <div id="parcoursInfoFactsText" role="status"></div>
+                        <button type="button" id="btnParcoursInfoFactsCollect" class="btn btn-sm btn-outline-primary mt-2">
+                            <i class="ti ti-arrow-right me-1" aria-hidden="true"></i>{{ _("Aller à « Compléter depuis geocaching.com »") }}
+                        </button>
+                    </div>
+                </div>
+            </div>
             <small id="parcoursInfoEmptyHint" class="form-hint text-warning" hidden>{{ _("Aucun élément coché : la fiche ne s'affiche nulle part.") }}</small>
         </div>
     </div>

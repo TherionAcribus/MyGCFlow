@@ -577,10 +577,13 @@ Autres repères :
   `rest.near/hover/preview/fixed` — `fixed` est le cartouche d'exemple du
   studio, avec clé, position, taille et échelle ; `hidden` inclut les
   fiches au-delà du plafond de placement et alimente l'avertissement du
-  sous-onglet en permanent) — exemple `parcours-info.spec.mjs`. Dans les
-  libellés, distinguer `favorite` (point favori DONNÉ par le joueur sur sa
-  trouvaille) de `favoritePoints`/`foundCount` (totaux REÇUS par la cache,
-  relevés sur sa fiche à la collecte) ; `infoCard` `force` est libellé
+  sous-onglet en permanent ; `facts` est la couverture des chiffres de la
+  fiche par cache unique — trouvailles et DNF du parcours reconstruit,
+  étapes exclues/Labs/lieux ignorés — qui alimente le bandeau menant à
+  « Compléter depuis geocaching.com ») — exemple `parcours-info.spec.mjs`.
+  Dans les libellés, distinguer `favorite` (point favori DONNÉ par le
+  joueur sur sa trouvaille) de `favoritePoints`/`foundCount` (totaux
+  REÇUS par la cache, relevés sur sa fiche à la collecte) ; `infoCard` `force` est libellé
   « Prioritaire en permanent », jamais « Toujours ».
   Actions depuis la carte (bulle d'une étape, glisser un lieu, clic
   droit) : `parcours-map-actions.spec.mjs` — couper

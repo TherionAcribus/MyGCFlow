@@ -18,6 +18,8 @@ import {
     infoAlpha,
     infoContent,
     infoEnabled,
+    infoFactsCoverage,
+    infoFactsMissingCount,
     infoFilterPass,
     normalizeParcoursInfo,
     parcoursInfoDefaults,
@@ -118,6 +120,30 @@ test('contenu additionnel : code GC, type, trouvailles — à la carte', () => {
     const lab = infoContent({ key: 'lab:1', kind: 'lab', name: null, code: null, type: 'Lab Cache' }, { ...info, name: false, dt: false });
     assert.equal(lab.type, 'Lab Cache');
     assert.equal(lab.code, null);
+});
+
+test('couverture des chiffres de fiche : caches uniques, zéros connus, lieux ignorés', () => {
+    const stops = [
+        // GC1 est présente deux fois ; ses valeurs sont connues même si le
+        // premier passage n'en portait pas, et 0 compte comme une valeur lue.
+        { kind: 'find', code: 'GC1', favoritePoints: null, foundCount: null },
+        { kind: 'dnf', code: 'GC1', favoritePoints: 0, foundCount: 15 },
+        // GC2 n'a que ses PF : il lui manque les trouvailles.
+        { kind: 'find', code: 'GC2', favoritePoints: 12, foundCount: null },
+        // GC3 n'a encore aucun chiffre.
+        { kind: 'dnf', code: 'GC3', favoritePoints: null, foundCount: null },
+        // Ni Lab, ni lieu, ni base : pas de fiche geocaching.com à relire.
+        { kind: 'lab', code: null, favoritePoints: null, foundCount: null },
+        { kind: 'place', code: 'GCPARK', favoritePoints: null, foundCount: null },
+    ];
+    const coverage = infoFactsCoverage(stops);
+    assert.deepEqual(coverage, { caches: 3, missingFavorites: 1, missingFinds: 2, missingAny: 2 });
+    assert.equal(infoFactsMissingCount({ favorites: true, finds: false }, coverage), 1);
+    assert.equal(infoFactsMissingCount({ favorites: false, finds: true }, coverage), 2);
+    assert.equal(infoFactsMissingCount({ favorites: true, finds: true }, coverage), 2);
+    assert.equal(infoFactsMissingCount({ favorites: false, finds: false }, coverage), 0);
+    assert.equal(infoFactsMissingCount({ favorites: true, finds: true }, null), 0);
+    assert.deepEqual(infoFactsCoverage([]), { caches: 0, missingFavorites: 0, missingFinds: 0, missingAny: 0 });
 });
 
 test('numéro d\'étape : « n/total » sur les étapes comptées, rien sinon', () => {

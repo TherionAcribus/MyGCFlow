@@ -8,7 +8,7 @@
 // L'écriture dans le thème et le rafraîchissement de la carte sont injectés
 // (commitInfo) — pas d'import de parcours_data.js.
 import { showConfirmation, t } from './notifications.js';
-import { normalizeParcoursInfo, parcoursInfoDefaults } from './parcours_info.mjs';
+import { infoFactsMissingCount, normalizeParcoursInfo, parcoursInfoDefaults } from './parcours_info.mjs';
 import { drawInfo, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -19,10 +19,11 @@ const COLOR_SETS = Object.freeze({
     dark: { text_color: '#f8f9fa', background_color: '#1f2933', background_opacity: 88 },
 });
 
-// deps : { getInfo, commitInfo, accentSample, tablerGlyph }
+// deps : { getInfo, commitInfo, accentSample, tablerGlyph, showCollect }
 // getInfo() → réglages normalisés courants ; commitInfo(info) écrit dans le
 // thème, resynchronise les contrôles et redessine ; accentSample() → couleur
-// d'une trouvaille (accent « couleur de l'étape » des vignettes).
+// d'une trouvaille (accent « couleur de l'étape » des vignettes) ;
+// showCollect() amène à la carte « Compléter depuis geocaching.com ».
 export function createParcoursInfoUI(deps) {
     const FIELD_IDS = {
         name: 'parcoursInfoName', dt: 'parcoursInfoDt', owner: 'parcoursInfoOwner', favorites: 'parcoursInfoFavorites',
@@ -142,6 +143,9 @@ export function createParcoursInfoUI(deps) {
     // Dernier compte rendu par le placement des fiches. Il change avec la
     // caméra, le zoom et la lecture : seule une différence réécrit le DOM.
     let hiddenCount = 0;
+    // Couverture des chiffres de la fiche sur les caches du parcours ouvert,
+    // rapportée à chaque reconstruction (parcours_data.js).
+    let factsCoverage = null;
 
     // En permanent, les fiches sans place ne sont pas une erreur — mais sans
     // retour, elles passent pour un oubli. Le compte est celui de l'image en
@@ -165,6 +169,28 @@ export function createParcoursInfoUI(deps) {
         if (next === hiddenCount) return;
         hiddenCount = next;
         syncHiddenHint(deps.getInfo());
+    }
+
+    // Chiffres de la fiche absents : sans ce retour, leurs cases semblent
+    // simplement sans effet. Le compte suit les cases cochées — PF reçus,
+    // trouvailles, ou les deux — et les caches réellement dans le parcours
+    // ouvert (Labs, lieux et bases exclus par la couverture).
+    function syncFactsHint(info) {
+        const alert = el('parcoursInfoFactsAlert');
+        if (!alert) return;
+        const missing = infoFactsMissingCount(info, factsCoverage);
+        alert.hidden = missing === 0;
+        if (missing === 0) return;
+        const text = missing > 1
+            ? t('Les chiffres de la fiche manquent encore pour ${count} caches de ce parcours.', { count: missing })
+            : t('Les chiffres de la fiche manquent encore pour ${count} cache de ce parcours.', { count: missing });
+        const target = el('parcoursInfoFactsText');
+        if (target) target.textContent = text;
+    }
+
+    function reportFacts(coverage) {
+        factsCoverage = coverage ? { ...coverage } : null;
+        syncFactsHint(deps.getInfo());
     }
 
     // Reflète le thème dans les contrôles. N'écrit que le DOM.
@@ -226,6 +252,7 @@ export function createParcoursInfoUI(deps) {
         // quel si l'utilisateur y revient avant le prochain placement.
         if (info.near !== 'all') hiddenCount = 0;
         syncHiddenHint(info);
+        syncFactsHint(info);
         drawThumbs(info);
     }
 
@@ -254,6 +281,7 @@ export function createParcoursInfoUI(deps) {
         for (const button of document.querySelectorAll('#parcoursInfo [data-info-design]')) {
             button.addEventListener('click', () => commit({ design: button.dataset.infoDesign }));
         }
+        el('btnParcoursInfoFactsCollect')?.addEventListener('click', () => deps.showCollect?.());
         // Tout réinitialiser : les défauts complets, pas seulement les
         // couleurs — confirmé, les réglages en cours sont perdus.
         el('parcoursInfoReset')?.addEventListener('click', () => {
@@ -290,5 +318,5 @@ export function createParcoursInfoUI(deps) {
         sync();
     }
 
-    return { bind, sync, reportHidden };
+    return { bind, sync, reportHidden, reportFacts };
 }

@@ -136,6 +136,51 @@ test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', asy
   expect(errors).toEqual([]);
 });
 
+test('chiffres manquants : bandeau, cases concernées et accès à la collecte', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+
+  // Fixture sans fiches relues : les cinq caches manquent les deux chiffres.
+  expect((await info(page)).facts).toEqual({ caches: 5, missingFavorites: 5, missingFinds: 5, missingAny: 5 });
+  const alert = page.locator('#parcoursInfoFactsAlert');
+  await expect(alert).toBeVisible();
+  await expect(page.locator('#parcoursInfoFactsText')).toHaveText('Les chiffres de la fiche manquent encore pour 5 caches de ce parcours.');
+
+  // Le bandeau suit les cases concernées : PF reçus décochés et trouvailles
+  // non demandées, il disparaît ; trouvailles demandées, il revient.
+  await page.locator('#parcoursInfoFavorites').uncheck();
+  await expect(alert).toBeHidden();
+  await page.locator('#parcoursInfoFinds').check();
+  await expect(alert).toBeVisible();
+
+  // L'appel à l'action mène à la section de collecte de l'onglet Données,
+  // ouverte et prête à l'usage — sans préparer la collecte à la place de
+  // l'utilisateur.
+  await page.locator('#btnParcoursInfoFactsCollect').click();
+  await expect(page.locator('#data')).toHaveClass(/active/);
+  await expect(page.locator('#parcoursCollectCard')).toHaveAttribute('open', '');
+  await expect(page.locator('#btnParcoursCollectPrepare')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('chiffres collectés : pas de bandeau dans le contenu de la fiche', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/api/parcours/*/inputs', async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const stop of body.days.flatMap((day) => day.stops)) {
+      if (stop.kind === 'find' || stop.kind === 'dnf') Object.assign(stop, { favoritePoints: 12, foundCount: 340 });
+    }
+    await route.fulfill({ json: body });
+  });
+  await openReady(page);
+  await openInfoTab(page);
+
+  expect((await info(page)).facts).toEqual({ caches: 5, missingFavorites: 0, missingFinds: 0, missingAny: 0 });
+  await expect(page.locator('#parcoursInfoFactsAlert')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('interrupteur : active en temporaire, restaure la dernière configuration', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);
