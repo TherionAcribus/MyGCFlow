@@ -524,7 +524,12 @@ export function cardNote(result, spec) {
         // Survie : générations espacées (palette), événements écartés.
         if (result.truncated) notes.push(t('Quelques générations seulement, régulièrement espacées.'));
         if (result.meta.events) notes.push(t('Événements écartés : ${n}', { n: new Intl.NumberFormat(state.labels.locale).format(result.meta.events) }));
-    } else if (result.truncated) notes.push(t('Seules les 8 périodes les plus récentes sont affichées.'));
+    } else if (result.truncated) {
+        // 8 pour les séries d'un graphique, davantage pour les vignettes
+        // d'une carte (MAP_MAX_FRAMES) : le nombre gardé.
+        const n = result.periods.length;
+        notes.push(t('Seules les ${n} périodes les plus récentes sont affichées.', { n }));
+    }
     const chart = spec.view.chart;
     if (chart === 'challenge' && result.meta.unknown) {
         const n = result.meta.unknown;

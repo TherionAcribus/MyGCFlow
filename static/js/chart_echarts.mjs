@@ -1161,6 +1161,19 @@ export function mapAspect(zm) {
     return width > 0 && height > 0 ? width / height : null;
 }
 
+// Répartition des vignettes d'une carte : comme les petits graphiques
+// jusqu'à huit (deux rangées au plus) ; au-delà (« chaque année » sur toute
+// l'histoire), autant de colonnes que la largeur en loge à MAP_CELL_MIN px,
+// au moins quatre, et la grille s'allonge en rangées (mapHeight).
+const MAP_SIDE_MAX = 8;
+const MAP_CELL_MIN = 170;
+export function mapCells(n, width = 0) {
+    if (n <= MAP_SIDE_MAX) return sideCells(n);
+    const cols = Math.min(n, Math.max(4, Math.floor((width || 0) / MAP_CELL_MIN)));
+    const rows = Math.ceil(n / cols);
+    return Array.from({ length: n }, (_, i) => ({ col: i % cols, row: Math.floor(i / cols), cols, rows }));
+}
+
 // Place des vignettes en pixels : une case par vignette (bandeau de titre
 // au-dessus quand il y en a plusieurs, légende en bas), et dans chaque case
 // la plus grande carte AUX BONNES PROPORTIONS, centrée. Une boîte en %
@@ -1169,7 +1182,7 @@ export function mapAspect(zm) {
 // pas connue.
 export function mapCellBoxes(count, { width, height, aspect, titled }) {
     if (!(width > 0 && height > 0 && aspect > 0)) return null;
-    const cells = sideCells(Math.max(1, count));
+    const cells = mapCells(Math.max(1, count), width);
     const legend = Math.min(40, Math.max(24, height * 0.12));
     const title = titled ? 34 : 0;
     const pad = 4;
@@ -1198,7 +1211,7 @@ function mapOption(result, spec, ctx) {
     if (zm?.empty) return mapPlaceholder(ctx, labels.t('Aucune donnée'));
     if (!zm?.name) return mapPlaceholder(ctx, labels.t('Chargement de la carte…'));
     const legend = zoneLegend(result, spec, ctx);
-    const cells = sideCells(Math.max(1, result.series.length));
+    const cells = mapCells(Math.max(1, result.series.length), ctx.width);
     const many = result.series.length > 1;
     const legendBand = 12;
     const titleBand = many ? 13 : 0;
@@ -1307,7 +1320,7 @@ function mapOption(result, spec, ctx) {
 function mapHeight(result, width) {
     const n = result.series.length;
     if (n <= 1 || !width) return null;
-    const { cols, rows } = sideCells(n)[0];
+    const { cols, rows } = mapCells(n, width)[0];
     const cell = Math.round(Math.min(320, Math.max(170, (width / cols) * 0.8)));
     return rows * cell + 48;
 }

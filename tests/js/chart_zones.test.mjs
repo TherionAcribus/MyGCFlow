@@ -4,13 +4,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy, mapFrameContinent, mapFrameCountry,
-    normalizeChartSpec,
+    allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy, MAP_MAX_FRAMES, mapFrameContinent,
+    mapFrameCountry, normalizeChartSpec,
 } from '../../static/js/chart_spec.mjs';
 import { findsTable } from '../../static/js/chart_sources.mjs';
 import { runZoneQuery, zoneClassOf, zoneMeasureOf } from '../../static/js/chart_zones.mjs';
 import {
-    buildChartOption, chartHeight, clickTarget, mapAspect, mapCellBoxes, thumbnailOption, zoneLegend,
+    buildChartOption, chartHeight, clickTarget, mapAspect, mapCellBoxes, mapCells, thumbnailOption, zoneLegend,
 } from '../../static/js/chart_echarts.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 import { chartAnimates } from '../../static/js/chart_video.mjs';
@@ -230,6 +230,47 @@ test('cartes aux bonnes proportions, quelle que soit la forme de la tuile', () =
     }
     assert.equal(typeof sized.title[0].left, 'number');
     assert.match(buildChartOption(result, s, { ...ctx, zoneMap, width: 900 }).geo[0].width, /%$/);
+});
+
+test('« chaque année » sur toute l’histoire : une vignette par année, grille selon la largeur', () => {
+    // Une trouvaille par an de 2000 à 2026 : 27 années, au-delà des
+    // 8 séries d'un graphique.
+    const years = Array.from({ length: 27 }, (_, i) => 2000 + i);
+    const long = findsTable({
+        count: years.length,
+        date: years.map((y) => `${y}-06-01`),
+        code: years.map((y) => `GC${y}`),
+        kind: years.map(() => 0),
+        cache_type: years.map(() => 0),
+        dicts: { cache_type: ['Traditional'], zone_country: ['FR'], zone_region: ['FR-BRE'] },
+        zone_country: years.map(() => 0),
+        zone_region: years.map(() => 0),
+    });
+    const s = spec({ groupBy: 'zone_region', measure: { op: 'cumulative', from: 'all' }, periods: [{ kind: 'each', unit: 'year' }] });
+    const result = runZoneQuery(s, long, { today: TODAY });
+    assert.equal(result.truncated, false);
+    assert.equal(result.series.length, 27);
+    // « Chaque mois » sur 27 ans : plafonné, les plus récents gardés.
+    const months = runZoneQuery(spec({ ...s, periods: [{ kind: 'each', unit: 'month' }] }), long, { today: TODAY });
+    assert.equal(months.truncated, true);
+    assert.equal(months.series.length, MAP_MAX_FRAMES);
+
+    // Jusqu'à 8 vignettes : deux rangées au plus, comme avant.
+    assert.deepEqual(mapCells(8, 600)[0], { col: 0, row: 0, cols: 4, rows: 2 });
+    // Au-delà : colonnes selon la largeur (au moins 4), rangées en plus.
+    assert.deepEqual(mapCells(27, 600)[0], { col: 0, row: 0, cols: 4, rows: 7 });
+    assert.deepEqual(mapCells(27, 1200)[0], { col: 0, row: 0, cols: 7, rows: 4 });
+    assert.deepEqual(mapCells(27, 0)[0], { col: 0, row: 0, cols: 4, rows: 7 });
+    // La carte du tableau s'allonge, chaque vignette garde au moins 170 px.
+    assert.ok(chartHeight(result, s, 600) >= 7 * 170);
+    const option = buildChartOption(result, s, { ...ctx, zoneMap, width: 600, height: chartHeight(result, s, 600) });
+    assert.equal(option.geo.length, 27);
+    for (const g of option.geo) {
+        assert.ok(g.width > 100, 'vignette lisible');
+        assert.ok(Math.abs(g.width / g.height - mapAspect(zoneMap)) < 1e-9);
+    }
+    // De 2000 à l'année en cours.
+    assert.deepEqual(option.title.map((x) => x.text), [...years.slice(0, -1).map(String), '2026 (en cours)']);
 });
 
 test('options ECharts : vignettes, légende, contours des zones changées', () => {

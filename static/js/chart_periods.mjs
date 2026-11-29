@@ -162,9 +162,9 @@ function expandBase(period, extent, today, previous) {
 }
 
 // Liste de périodes → entrées concrètes, dans l'ordre de la liste. Au-delà
-// de MAX_SERIES entrées (« chaque mois » sur dix ans), seules les plus
-// récentes restent et `truncated` le signale.
-export function expandPeriods(periods, { extent = null, today }) {
+// de `max` entrées (MAX_SERIES par défaut ; « chaque mois » sur dix ans),
+// seules les plus récentes restent et `truncated` le signale.
+export function expandPeriods(periods, { extent = null, today, max = MAX_SERIES }) {
     const out = [];
     for (const period of periods || []) {
         const previous = out.length ? out[out.length - 1] : null;
@@ -172,8 +172,8 @@ export function expandPeriods(periods, { extent = null, today }) {
             out.push({ ...entry, period, fullTo: entry.to, ongoing: entry.from <= today && today < entry.to });
         }
     }
-    const truncated = out.length > MAX_SERIES;
-    const kept = truncated ? out.slice(out.length - MAX_SERIES) : out;
+    const truncated = out.length > max;
+    const kept = truncated ? out.slice(out.length - max) : out;
     return { periods: kept.map((entry, index) => ({ ...entry, index })), truncated };
 }
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 16:56+0100\n"
+"POT-Creation-Date: 2026-11-29 17:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2094,7 +2094,7 @@ msgstr ""
 msgid "Écart"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1033 static/js/chart_echarts.mjs:1198
+#: static/js/chart_echarts.mjs:1033 static/js/chart_echarts.mjs:1211
 msgid "Aucune donnée"
 msgstr ""
 
@@ -2118,16 +2118,16 @@ msgstr ""
 msgid "${delta} depuis ${period}"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1197 static/js/stats_page_cards.js:282
+#: static/js/chart_echarts.mjs:1210 static/js/stats_page_cards.js:287
 #: static/js/zone_layer_ui.js:153
 msgid "Contours des zones indisponibles."
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1199
+#: static/js/chart_echarts.mjs:1212
 msgid "Chargement de la carte…"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1392
+#: static/js/chart_echarts.mjs:1405
 #, python-brace-format
 msgid "Par année : ${list}"
 msgstr ""
@@ -4541,7 +4541,7 @@ msgstr ""
 msgid "${period} à ce jour"
 msgstr ""
 
-#: static/js/chart_labels.mjs:918 static/js/stats_page_cards.js:609
+#: static/js/chart_labels.mjs:918 static/js/stats_page_cards.js:619
 #: static/js/zone_geo.js:190
 #, python-brace-format
 msgid "${label} : ${value}"
@@ -5584,8 +5584,8 @@ msgstr ""
 #: static/js/parcours_plan.mjs:459 static/js/profiles.js:979
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
-#: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:366
-#: static/js/stats_page_cards.js:441 static/js/stats_page_dashboard.js:583
+#: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:371
+#: static/js/stats_page_cards.js:446 static/js/stats_page_dashboard.js:583
 #: static/js/stats_page_dashboard.js:592 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:580 static/js/stats_ui.js:1837 static/js/ui.js:6459
 #: templates/menu_filtre.html:87 templates/menu_style.html:310
@@ -5637,7 +5637,7 @@ msgstr ""
 
 #: static/js/images_ui.js:1355 static/js/parcours_list.mjs:162
 #: static/js/profiles.js:970 static/js/profiles.js:2826
-#: static/js/stats_page_cards.js:359 static/js/stats_page_cards.js:430
+#: static/js/stats_page_cards.js:364 static/js/stats_page_cards.js:435
 #: static/js/stats_ui.js:579
 msgid "Dupliquer"
 msgstr ""
@@ -7314,8 +7314,8 @@ msgstr ""
 msgid "Impossible de charger les parcours"
 msgstr ""
 
-#: static/js/parcours_list.mjs:73 static/js/stats_page_cards.js:263
-#: static/js/stats_page_cards.js:286 templates/menu_data_parcours.html:161
+#: static/js/parcours_list.mjs:73 static/js/stats_page_cards.js:268
+#: static/js/stats_page_cards.js:291 templates/menu_data_parcours.html:161
 #: templates/menu_images.html:86 templates/menu_zones.html:26
 #: templates/stats_page.html:48
 msgid "Réessayer"
@@ -7345,7 +7345,7 @@ msgid "Dupliquer le parcours"
 msgstr ""
 
 #: static/js/parcours_list.mjs:164 static/js/profiles.js:977
-#: static/js/stats_page_cards.js:402 templates/app.html:270
+#: static/js/stats_page_cards.js:407 templates/app.html:270
 #: templates/app.html:271 templates/guide.html:136 templates/guide.html:345
 #: templates/guide.html:351 templates/guide.html:585 templates/guide.html:782
 #: templates/menu_animation.html:51 templates/menu_data.html:271
@@ -7804,7 +7804,7 @@ msgid "Ouvrir l’aperçu en pause sur cette photo"
 msgstr ""
 
 #: static/js/parcours_photos_panel.mjs:888
-#: static/js/parcours_stops_panel.mjs:1085 static/js/stats_page_cards.js:574
+#: static/js/parcours_stops_panel.mjs:1085 static/js/stats_page_cards.js:584
 #: static/js/stats_page_links.js:299 static/js/stats_page_links.js:362
 #: static/js/stats_page_links.js:416 static/js/stats_page_links.js:436
 msgid "Voir sur la carte"
@@ -8673,8 +8673,8 @@ msgstr ""
 msgid "Thème \"${name}\" réinitialisé"
 msgstr ""
 
-#: static/js/profiles.js:784 static/js/stats_page_exports.js:320
-#: static/js/stats_page_exports.js:346
+#: static/js/profiles.js:784 static/js/stats_page_exports.js:330
+#: static/js/stats_page_exports.js:356
 msgid "Export échoué"
 msgstr ""
 
@@ -9110,161 +9110,162 @@ msgstr ""
 msgid "Ajouter un graphique"
 msgstr ""
 
-#: static/js/stats_page_cards.js:155
+#: static/js/stats_page_cards.js:160
 msgid "Glisser pour déplacer"
 msgstr ""
 
-#: static/js/stats_page_cards.js:175
+#: static/js/stats_page_cards.js:180
 msgid "Période propre à ce graphique : il ne suit pas le menu « Période »"
 msgstr ""
 
-#: static/js/stats_page_cards.js:179
+#: static/js/stats_page_cards.js:184
 msgid "Période propre à ce graphique"
 msgstr ""
 
-#: static/js/stats_page_cards.js:200
+#: static/js/stats_page_cards.js:205
 msgid "Filtres propres"
 msgstr ""
 
-#: static/js/stats_page_cards.js:201
+#: static/js/stats_page_cards.js:206
 msgid "aucun — les filtres du tableau sont ignorés"
 msgstr ""
 
-#: static/js/stats_page_cards.js:204
+#: static/js/stats_page_cards.js:209
 #, python-brace-format
 msgid "Ces filtres remplacent ceux du tableau de bord : ${what}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:224
+#: static/js/stats_page_cards.js:229
 msgid "Glisser pour redimensionner"
 msgstr ""
 
-#: static/js/stats_page_cards.js:257 static/js/stats_page_dashboard.js:266
+#: static/js/stats_page_cards.js:262 static/js/stats_page_dashboard.js:266
 #, python-brace-format
 msgid "Jeu « ${name} »"
 msgstr ""
 
-#: static/js/stats_page_cards.js:259 static/js/stats_page_dashboard.js:268
+#: static/js/stats_page_cards.js:264 static/js/stats_page_dashboard.js:268
 #, python-brace-format
 msgid "${names} : données indisponibles"
 msgstr ""
 
-#: static/js/stats_page_cards.js:318 static/js/stats_page_links.js:492
+#: static/js/stats_page_cards.js:323 static/js/stats_page_links.js:492
 msgid "Envoyer en panneau vidéo"
 msgstr ""
 
-#: static/js/stats_page_cards.js:321
+#: static/js/stats_page_cards.js:326
 msgid "Un panneau vidéo ne compte qu'une source."
 msgstr ""
 
-#: static/js/stats_page_cards.js:322
+#: static/js/stats_page_cards.js:327
 msgid "Ce graphique n'a pas d'équivalent en panneau vidéo."
 msgstr ""
 
-#: static/js/stats_page_cards.js:335 static/js/stats_page_cards.js:336
+#: static/js/stats_page_cards.js:340 static/js/stats_page_cards.js:341
 msgid "Actions du graphique"
 msgstr ""
 
-#: static/js/stats_page_cards.js:358 static/js/stats_page_cards.js:429
+#: static/js/stats_page_cards.js:363 static/js/stats_page_cards.js:434
 msgid "Modifier"
 msgstr ""
 
-#: static/js/stats_page_cards.js:361 static/js/stats_page_cards.js:432
+#: static/js/stats_page_cards.js:366 static/js/stats_page_cards.js:437
 msgid "Présenter à partir d'ici"
 msgstr ""
 
-#: static/js/stats_page_cards.js:363 static/js/stats_page_cards.js:438
+#: static/js/stats_page_cards.js:368 static/js/stats_page_cards.js:443
 msgid "Déplacer avant"
 msgstr ""
 
-#: static/js/stats_page_cards.js:364 static/js/stats_page_cards.js:439
+#: static/js/stats_page_cards.js:369 static/js/stats_page_cards.js:444
 msgid "Déplacer après"
 msgstr ""
 
-#: static/js/stats_page_cards.js:380
+#: static/js/stats_page_cards.js:385
 msgid ""
 "Un chiffre clé n'est pas un graphique : ses valeurs s'exportent en CSV "
 "via « Voir les valeurs »."
 msgstr ""
 
-#: static/js/stats_page_cards.js:406
+#: static/js/stats_page_cards.js:411
 msgid "Exporter en image (PNG)"
 msgstr ""
 
-#: static/js/stats_page_cards.js:407
+#: static/js/stats_page_cards.js:412
 msgid "Exporter en image vectorielle (SVG)"
 msgstr ""
 
-#: static/js/stats_page_cards.js:409
+#: static/js/stats_page_cards.js:414
 msgid "Créer une vidéo animée"
 msgstr ""
 
-#: static/js/stats_page_cards.js:412
+#: static/js/stats_page_cards.js:417
 msgid ""
 "Possible pour des barres, une courbe ou une aire sur un axe de temps, un "
 "anneau ou une grille, hors écart."
 msgstr ""
 
-#: static/js/stats_page_cards.js:433
+#: static/js/stats_page_cards.js:438
 msgid "Voir les valeurs"
 msgstr ""
 
-#: static/js/stats_page_cards.js:434 templates/stats_page.html:615
+#: static/js/stats_page_cards.js:439 templates/stats_page.html:615
 msgid "Comprendre ce chiffre"
 msgstr ""
 
-#: static/js/stats_page_cards.js:516 static/js/stats_panels.js:1264
+#: static/js/stats_page_cards.js:521 static/js/stats_panels.js:1264
 #, python-brace-format
 msgid "Sans attribut : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:520
+#: static/js/stats_page_cards.js:525
 msgid "Quelques générations seulement, régulièrement espacées."
 msgstr ""
 
-#: static/js/stats_page_cards.js:521
+#: static/js/stats_page_cards.js:526
 #, python-brace-format
 msgid "Événements écartés : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:522
-msgid "Seules les 8 périodes les plus récentes sont affichées."
+#: static/js/stats_page_cards.js:531
+#, python-brace-format
+msgid "Seules les ${n} périodes les plus récentes sont affichées."
 msgstr ""
 
-#: static/js/stats_page_cards.js:526 static/js/stats_panels.js:1258
+#: static/js/stats_page_cards.js:536 static/js/stats_panels.js:1258
 #, python-brace-format
 msgid "Sans D/T : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:526 static/js/stats_panels.js:1261
+#: static/js/stats_page_cards.js:536 static/js/stats_panels.js:1261
 #, python-brace-format
 msgid "Sans date de publication : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:529
+#: static/js/stats_page_cards.js:539
 msgid "Seule la première période est dessinée."
 msgstr ""
 
-#: static/js/stats_page_cards.js:532
+#: static/js/stats_page_cards.js:542
 msgid "Seules les 3 années les plus récentes sont dessinées."
 msgstr ""
 
-#: static/js/stats_page_cards.js:535
+#: static/js/stats_page_cards.js:545
 #, python-brace-format
 msgid "Hors carte : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:538
+#: static/js/stats_page_cards.js:548
 #, python-brace-format
 msgid "Hors du cadre : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:543
+#: static/js/stats_page_cards.js:553
 #, python-brace-format
 msgid "Comparaison à date : chaque période est arrêtée au ${date}."
 msgstr ""
 
-#: static/js/stats_page_cards.js:545
+#: static/js/stats_page_cards.js:555
 msgid "Aucune donnée sur cette période."
 msgstr ""
 
@@ -9286,8 +9287,8 @@ msgstr ""
 #: static/js/stats_page_dashboard.js:177 static/js/stats_page_dashboard.js:287
 #: static/js/stats_page_dashboard.js:385 static/js/stats_page_dashboard.js:405
 #: static/js/stats_page_dashboard.js:544 static/js/stats_page_dashboard.js:564
-#: static/js/stats_page_data.js:209 static/js/stats_page_exports.js:266
-#: static/js/stats_page_exports.js:290 static/js/stats_page_video.js:1511
+#: static/js/stats_page_data.js:209 static/js/stats_page_exports.js:273
+#: static/js/stats_page_exports.js:300 static/js/stats_page_video.js:1511
 #: static/js/stats_page_video.js:1903
 msgid "Mon tableau de bord"
 msgstr ""
@@ -9774,19 +9775,19 @@ msgstr ""
 msgid "Limites"
 msgstr ""
 
-#: static/js/stats_page_exports.js:293
+#: static/js/stats_page_exports.js:303
 msgid "L'image du tableau n'a pas pu être créée."
 msgstr ""
 
-#: static/js/stats_page_exports.js:302
+#: static/js/stats_page_exports.js:312
 msgid "Ce navigateur ne sait pas copier une image : enregistrez-la plutôt en PNG."
 msgstr ""
 
-#: static/js/stats_page_exports.js:307
+#: static/js/stats_page_exports.js:317
 msgid "Image du tableau copiée : collez-la où vous voulez."
 msgstr ""
 
-#: static/js/stats_page_exports.js:310
+#: static/js/stats_page_exports.js:320
 msgid "L'image du tableau n'a pas pu être copiée."
 msgstr ""
 

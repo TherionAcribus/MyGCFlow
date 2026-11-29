@@ -300,6 +300,11 @@ export const MAX_PERIODS = 12;
 // catégorielle validée pour les daltoniens (stats_page.css) — une 9ᵉ série
 // rejoint « Autres », on ne génère jamais de teinte de plus.
 export const MAX_SERIES = 8;
+// Vignettes d'une carte par zones : elles ne prennent pas de teinte (une
+// échelle commune), seule la place les borne — « chaque année » montre
+// toute l'histoire du géocaching (2000 → aujourd'hui), la grille des
+// vignettes s'allonge (mapCells, chart_echarts.mjs).
+export const MAP_MAX_FRAMES = 40;
 export const PERIOD_LABEL_MAX = 40;
 
 // Comparaison.

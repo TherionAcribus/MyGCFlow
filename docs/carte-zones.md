@@ -223,8 +223,13 @@ Correspondance des mesures (`zoneMeasureOf`) :
 - **Portée `period`** : le reste, sur les lignes de la période (un état par
   vignette).
 
-Vignettes : `expandPeriods` (8 au plus, `MAX_SERIES`), ou `keyMoments` pour
-une période « moments ». Une échelle commune est calculée sur toutes les
+Vignettes : `expandPeriods` (40 au plus, `MAP_MAX_FRAMES` — pas le
+`MAX_SERIES` des graphiques : une vignette ne prend pas de teinte, et
+« chaque année » doit couvrir toute l'histoire depuis 2000), ou `keyMoments`
+pour une période « moments » (8 au plus). Jusqu'à 8 vignettes, deux
+rangées au plus ; au-delà, `mapCells` loge autant de colonnes de 170 px que
+la largeur le permet (au moins 4) et la carte du tableau s'allonge
+(`mapHeight`). Une échelle commune est calculée sur toutes les
 valeurs de toutes les vignettes. Au niveau 2, un pays sans découpage plus
 fin (`fallbackCountries`) montre ses régions : la colonne lue mélange
 sous-régions et régions de ces pays.
