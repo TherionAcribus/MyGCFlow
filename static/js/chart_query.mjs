@@ -471,9 +471,9 @@ function prepareQuery(spec, table, options = {}) {
     const inPeriod = entries.map(() => []);
     let rows = 0;
     let noAttribute = 0;
-    // « Caches actives » (et leur moyenne) : un stock — toutes les lignes
-    // comptent, la période ne fixe que les dates où on le lit.
-    const stock = op === 'active' || op === 'active_mean';
+    // « Caches actives » (leur moyenne, la part trouvée) : un stock — toutes
+    // les lignes comptent, la période ne fixe que les dates où on le lit.
+    const stock = op === 'active' || op === 'active_mean' || op === 'found_share';
     for (let r = 0; r < table.n; r++) {
         if (!mask[r]) continue;
         let hit = false;
@@ -696,8 +696,12 @@ export function runChartQuery(spec, table, options = {}) {
             partial = bounds.findIndex((b) => Array.isArray(b) && b[0] <= end && end < b[1]);
         }
 
-        const actives = stock ? activeGroups(inPeriod[entry.index], {
-            table, kind, groupKey, splitKey, remapGroup, remapSplit,
+        const groupContext = { table, kind, groupKey, splitKey, remapGroup, remapSplit };
+        const share = op === 'found_share'
+            ? foundShareGroups(inPeriod[entry.index], groupContext, { found: options.found, base: spec.measure.base })
+            : null;
+        const actives = stock && !share ? activeGroups(inPeriod[entry.index], {
+            ...groupContext,
             mean: op === 'active_mean' ? spec.measure.field : null,
         }) : null;
 
@@ -714,7 +718,9 @@ export function runChartQuery(spec, table, options = {}) {
                         if (b[1] < entry.from || b[0] > entry.to || b[0] > today) return null;
                         end = Math.min(b[1], end);
                     }
-                    const group = actives.get(s)?.get(kind === 'category' ? key : null);
+                    const groupKeyOf = kind === 'category' ? key : null;
+                    if (share) return foundShareAt(share, s, groupKeyOf, end);
+                    const group = actives.get(s)?.get(groupKeyOf);
                     if (op === 'active_mean') return group ? activeMeanAt(group, end) : null;
                     return group ? activeAt(group, end) : 0;
                 });
@@ -868,7 +874,10 @@ function sortedWithSums(packed, scale) {
     return { days, sums };
 }
 
-function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remapSplit, mean = null }) {
+// `startOf` / `endOf` (r → jour, NaN = ligne ignorée / sans fin) : bornes
+// d'une ligne autres que sa pose et son archivage (part trouvée).
+function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remapSplit, mean = null,
+    startOf = null, endOf = null }) {
     // `mean` (champ d'active_mean) : chaque groupe garde aussi les sommes
     // cumulées de la valeur, dans l'ordre des débuts et des fins.
     const pack = mean ? MEAN_PACK[mean] : null;
@@ -900,8 +909,9 @@ function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remap
     };
     const byCategory = kind === 'category';
     for (const r of rows) {
-        const day = table.day[r];
-        const end = table.endDay[r];
+        const day = startOf ? startOf(r) : table.day[r];
+        if (day !== day) continue;
+        const end = endOf ? endOf(r) : table.endDay[r];
         if (pack) {
             value = pack.of(table, r);
             // Valeur inconnue (D/T absente) ou hors du codage : ignorée.
@@ -959,6 +969,42 @@ function countUpTo(sorted, x) {
 // (une fin le jour même retire l'élément).
 export function activeAt(group, day) {
     return countUpTo(group.starts, day) - countUpTo(group.ends, day);
+}
+
+// Part trouvée (`found_share`) : deux stocks par groupe, lus au même jour.
+//   base « active » (défaut) : caches actives à la date / celles d'entre
+//     elles que j'ai trouvées — comptée trouvée dès ma première trouvaille,
+//     ou dès sa pose si je l'ai trouvée avant ; sortie des deux comptes à
+//     son archivage ; trouvée APRÈS son archivage, jamais au numérateur ;
+//   base « all » : toutes les caches posées jusqu'à la date, archivées
+//     comprises / celles que j'ai trouvées (même après leur archivage).
+// Mêmes règles que les cartes (zone_model.mjs › shareEventsOfTable,
+// zone_share.py). `found` : Map code GC → jour de ma première trouvaille.
+function foundShareGroups(rows, context, { found, base }) {
+    const { table } = context;
+    const all = base === 'all';
+    const foundMap = found instanceof Map ? found : new Map();
+    const foundStart = (r) => {
+        const f = foundMap.get(table.code[r]);
+        if (f === undefined) return NaN;
+        const start = Math.max(f, table.day[r]);
+        // Base active : trouvée après l'archivage = jamais comptée.
+        return !all && table.endDay[r] <= start ? NaN : start;
+    };
+    const noEnd = () => NaN;
+    return {
+        base: activeGroups(rows, { ...context, endOf: all ? noEnd : null }),
+        found: activeGroups(rows, { ...context, startOf: foundStart, endOf: all ? noEnd : null }),
+    };
+}
+
+// Part trouvée en % au jour `day` ; null quand aucune cache n'est comptée.
+export function foundShareAt(share, split, key, day) {
+    const baseGroup = share.base.get(split)?.get(key);
+    const total = baseGroup ? activeAt(baseGroup, day) : 0;
+    if (total <= 0) return null;
+    const foundGroup = share.found.get(split)?.get(key);
+    return (100 * (foundGroup ? activeAt(foundGroup, day) : 0)) / total;
 }
 
 // Moyenne sur les actives au jour `day` (groupe construit avec `mean`) :

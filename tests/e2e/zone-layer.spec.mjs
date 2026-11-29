@@ -540,7 +540,10 @@ test('part trouvée : un jeu Évolution croisé avec mes trouvailles, sur la car
     const doc = { v: 1, active: 'e1', dashboards: [{ id: 'e1', name: 'Ouest', kind: 'evolution',
       dataset: datasetId, period: { kind: 'all' }, items: [{ size: 'XL', height: 'L', spec: {
         id: 'abcdef01', source: `evolution:${datasetId}`, measure: { op: 'found_share' },
-        groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } }] }] };
+        groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } },
+      // Hors carte (2026-11-29) : la part totale, en chiffre clé.
+      { size: 'S', spec: { id: 'abcdef02', source: `evolution:${datasetId}`, measure: { op: 'found_share' },
+        groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } }] }] };
     expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
     await page.goto('/stats', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.mygcflowStatsReady === true);
@@ -550,6 +553,10 @@ test('part trouvée : un jeu Évolution croisé avec mes trouvailles, sur la car
     const at = (id) => Math.round(card.series[0][card.keys.indexOf(id)] * 10) / 10;
     expect([at('FR-29'), at('FR-44')]).toEqual([50, 33.3]);
     expect(card.zones.legend.at(-1)).toMatch(/^≥ .*%$/);
+    // Le chiffre clé : 1 sur 2 + 1 sur 3 = 2 sur 5, comme la carte.
+    const total = (await page.evaluate(() => window.getStatsPageSnapshot())).cards[1];
+    expect(total.series).toEqual([[40]]);
+    await expect(page.locator('.stats-card[data-chart-id="abcdef02"] .stats-number-value')).toHaveText('40,0 %');
 
     // Page Évolution : le jeu ouvert croisé dans la page avec mes trouvailles.
     await setDisplay(request, true, 'evolution_zones_display');

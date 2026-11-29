@@ -552,3 +552,11 @@ test('caches actives par catégorie : top N classé sur les actives, pas sur les
     assert.deepEqual(result.keys, ['Carol', 'Bob', 'Alice']);
     assert.deepEqual(result.series[0].values, [2, 1, 0]);
 });
+
+test('« toute la période » s’arrête à aujourd’hui (événements annoncés à l’avance)', () => {
+    // Une pose datée dans le futur (événement annoncé) n'étire pas l'axe.
+    const table = tableFromRecords([{ day: day('2024-03-01') }, { day: day('2031-06-01') }], { source: 'evolution' });
+    const spec = normalizeChartSpec({ source: 'evolution:1', groupBy: 'year', periods: [{ kind: 'all' }] });
+    const result = runChartQuery(spec, table, { today: day('2026-11-29') });
+    assert.equal(result.keys.at(-1), 2026);
+});

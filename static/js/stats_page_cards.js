@@ -477,6 +477,8 @@ export function computeResult(spec, dashboard) {
             ...effectiveQueryOptions(spec, dashboard),
             today: dataToday(dashboard),
             labelOf: (dim, key) => state.labels.axisLabel(dim, key, { attributeName }),
+            // Part trouvée : mes trouvailles, croisées par code GC.
+            found: spec.measure.op === 'found_share' ? foundDaysOf(tableOf('finds')) : null,
         });
     // Chiffre clé : de quoi le situer (écart avec la période précédente ou
     // valeur année par année), calculé et mémorisé avec lui.

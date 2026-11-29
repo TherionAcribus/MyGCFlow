@@ -215,7 +215,7 @@ const EACH_YEAR = [{ kind: 'each', unit: 'year' }];
 const EVO = 'evolution:1';
 const EVO_ARCHIVED = 'evolution:1:archived';
 
-export const QUESTION_GROUPS = Object.freeze(['overview', 'compare', 'when', 'caches', 'maps', 'challenges', 'records', 'goals', 'places', 'poses', 'dnf', 'zone', 'zone_maps', 'zone_caches']);
+export const QUESTION_GROUPS = Object.freeze(['overview', 'compare', 'when', 'caches', 'maps', 'challenges', 'records', 'goals', 'places', 'poses', 'dnf', 'zone', 'zone_compare', 'zone_coverage', 'zone_maps', 'zone_caches']);
 
 export const QUESTIONS = Object.freeze([
     { id: 'total', group: 'overview', icon: 'ti-hash', size: 'S', spec: { groupBy: 'none', view: { chart: 'number' } } },
@@ -309,6 +309,20 @@ export const QUESTIONS = Object.freeze([
     { id: 'evo_lifetime_by_year', family: 'evolution', group: 'zone_caches', icon: 'ti-clock-hour-4', size: 'M', spec: { source: EVO_ARCHIVED, measure: { op: 'mean', field: 'lifetime' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'evo_owners', family: 'evolution', group: 'zone_caches', icon: 'ti-users', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'owner', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
     { id: 'evo_owners_by_year', family: 'evolution', group: 'zone', icon: 'ti-user-plus', size: 'M', spec: { source: EVO, measure: { op: 'distinct', field: 'owner' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    // Comparer et records (2026-11-29). Solde net : l'écart entre
+    // publications et archivages (compare.layout 'delta' de deux sources).
+    { id: 'evo_net', family: 'evolution', group: 'zone_compare', icon: 'ti-plus-minus', size: 'M', spec: { source: EVO, extraSources: [EVO_ARCHIVED], groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' }, compare: { layout: 'delta' } } },
+    { id: 'evo_net_months', family: 'evolution', group: 'zone_compare', icon: 'ti-arrows-diff', size: 'M', spec: { source: EVO, extraSources: [EVO_ARCHIVED], groupBy: 'month', periods: [{ kind: 'rolling', unit: 'month', count: 12 }], view: { chart: 'bar' }, compare: { layout: 'delta' } } },
+    { id: 'evo_published_ahead', family: 'evolution', group: 'zone_compare', icon: 'ti-run', size: 'M', spec: { source: EVO, groupBy: 'day_of_year', measure: { op: 'cumulative' }, periods: THIS_AND_LAST_YEAR, view: { chart: 'line', projection: true }, compare: { toDate: false } } },
+    { id: 'evo_published_vs_last', family: 'evolution', group: 'zone_compare', icon: 'ti-chart-bar', size: 'M', spec: { source: EVO, groupBy: 'month_of_year', periods: THIS_AND_LAST_YEAR, view: { chart: 'bar' }, compare: { toDate: false } } },
+    { id: 'evo_best_month', family: 'evolution', group: 'zone_compare', icon: 'ti-trophy', size: 'L', spec: { source: EVO, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'bar', record: true } } },
+    { id: 'evo_archive_wave', family: 'evolution', group: 'zone_compare', icon: 'ti-trending-down', size: 'L', spec: { source: EVO_ARCHIVED, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'bar', record: true } } },
+    { id: 'evo_peak', family: 'evolution', group: 'zone_compare', icon: 'ti-mountain', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar', record: true } } },
+    // Ma couverture : la part trouvée hors carte (chart_query.mjs › foundShareAt).
+    { id: 'evo_coverage_now', family: 'evolution', group: 'zone_coverage', icon: 'ti-target-arrow', size: 'S', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
+    { id: 'evo_coverage_curve', family: 'evolution', group: 'zone_coverage', icon: 'ti-chart-line', size: 'M', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'area' } } },
+    { id: 'evo_coverage_types', family: 'evolution', group: 'zone_coverage', icon: 'ti-category', size: 'M', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal' } } },
+    { id: 'evo_coverage_dt', family: 'evolution', group: 'zone_coverage', icon: 'ti-grid-dots', size: 'M', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'dt', periods: [{ kind: 'all' }], view: { chart: 'heatmap', labels: true } } },
 ]);
 
 // Famille d'une question (personnelle par défaut).

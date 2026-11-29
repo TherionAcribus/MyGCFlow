@@ -111,7 +111,11 @@ function expandBase(period, extent, today, previous) {
         case 'all':
         // Période du tableau de bord non résolue par l'appelant : tout.
         case 'dashboard': {
-            const all = extent ? { from: extent.first, to: extent.last } : { from: today, to: today };
+            // Jamais après aujourd'hui (le jour de l'export pour un jeu
+            // Évolution) : des événements annoncés à l'avance (pose datée
+            // dans le futur) étiraient l'axe de mois vides.
+            const last = extent && Number.isFinite(today) && extent.first <= today ? Math.min(extent.last, today) : extent?.last;
+            const all = extent ? { from: extent.first, to: last } : { from: today, to: today };
             return [{ ...all, as: { kind: 'all' }, step: null }];
         }
         case 'year':

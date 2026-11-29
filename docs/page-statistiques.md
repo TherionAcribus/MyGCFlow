@@ -689,6 +689,30 @@ poseur aux nombreuses caches archivées passait devant ceux qui en ont le
 plus en place (même défaut sur les départements). Toutes les valeurs
 restent, à zéro si aucune n'est active.
 
+**Part trouvée hors carte** (2026-11-29 ; `found_share`, jeux Évolution) :
+aussi en chiffre clé, au fil du temps et par catégorie (type, D/T,
+propriétaire…), plus seulement en carte — `found_share` est sorti de
+`ZONE_ONLY_OPS` et rejoint `STOCK_OPS`. Deux stocks par groupe
+(`foundShareGroups`), lus au même jour par `foundShareAt` : la base (actives
+à la date, ou toutes les caches posées pour `base: 'all'`) et les trouvées
+— comptées dès ma première trouvaille (`found` = `foundDaysOf` des
+trouvailles, passé par `computeResult`), ou dès la pose si la trouvaille
+précède ; en base active, sorties des deux comptes à l'archivage, et
+jamais comptées si trouvées après. Mêmes règles que les cartes, vérifié
+jour par jour contre `createShareState` dans les deux bases
+(`zone_share.test.mjs`). Pas d'anneau ni d'objectif : la projection d'un
+objectif suppose un rythme de comptage, sans sens pour une part.
+
+**Solde net** : publiées − archivées, par l'écart de deux sources
+(`compare.layout: 'delta'`, barres bleues / rouges) — question « Solde net
+chaque année » (et 12 derniers mois).
+
+**« Toute la période » s'arrête à aujourd'hui** (le jour de l'export pour un
+tableau Évolution, `dataToday`) : des événements annoncés à l'avance (pose
+datée dans le futur : jusqu'en mai 2027 dans le jeu « France ») étiraient
+l'axe de tous les graphiques Évolution de mois vides (`expandBase` de
+chart_periods.mjs).
+
 **Moyenne du stock** (`measure.op: 'active_mean'`, `field` : `age` — l'âge
 du parc, en années —, `difficulty`, `terrain` ; mêmes sources que
 « caches actives ») : chaque groupe garde ses jours de début et de fin

@@ -170,7 +170,13 @@ archivages, mesure `active_mean` (âge du parc, D/T moyennes des actives),
 6 questions (survie par année, âge du parc, durée de vie, durée de vie
 moyenne, poseurs présents, poseurs par année) ; au passage, archivages
 antérieurs à la pose recalés, stock par catégorie classé sur ses actives
-(doc › Sources).
+(doc › Sources). **D fait le 2026-11-29** : part trouvée hors carte (chiffre
+clé, courbe, par catégorie — mêmes règles que les cartes, vérifié jour par
+jour), solde net (écart publiées − archivées), 11 questions en deux
+rubriques (« Comparer et records », « Ma couverture ») ; « toute la
+période » bornée à aujourd'hui (événements datés dans le futur). Écarté :
+objectif sur une part (projection au rythme sans sens). Restent E (clic
+temporel → /evolution) et F (décision utilisateur).
 
 Décisions prises avec l'utilisateur :
 

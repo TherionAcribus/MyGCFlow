@@ -98,7 +98,10 @@ export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'max_per_
 // journée, la plus longue série de jours consécutifs avec une trouvaille,
 // la plus longue pause entre deux) — le résultat garde ces dates.
 export const RECORD_OPS = Object.freeze(['max_per_day', 'streak', 'gap']);
-export const STOCK_OPS = Object.freeze(['cumulative', 'active', 'active_mean']);
+// `found_share` (part des caches d'un jeu Évolution que j'ai trouvées) est
+// aussi un stock : lue à la fin de chaque case, sur une carte comme en
+// chiffre clé, courbe ou barres par catégorie.
+export const STOCK_OPS = Object.freeze(['cumulative', 'active', 'active_mean', 'found_share']);
 // Moyenne sur les caches actives à la date (`active_mean`, mêmes sources que
 // « caches actives ») : leur âge (jour lu − jour de pose : l'âge du parc),
 // leur difficulté, leur terrain. Une moyenne ne s'additionne pas : ni anneau,
@@ -106,9 +109,12 @@ export const STOCK_OPS = Object.freeze(['cumulative', 'active', 'active_mean']);
 export const ACTIVE_MEAN_FIELDS = Object.freeze(['age', 'difficulty', 'terrain']);
 // Mesures propres aux cartes par zones (zone_model.mjs) : combinaisons D/T
 // différentes (sur 81) et jour de la première ligne de la zone (la
-// « conquête »). `found_share` : part des caches d'un jeu Évolution que j'ai
-// trouvées (croisement avec mes trouvailles, zone_model.mjs › createShareState).
-export const ZONE_ONLY_OPS = Object.freeze(['dt_coverage', 'first_day', 'found_share']);
+// « conquête »).
+export const ZONE_ONLY_OPS = Object.freeze(['dt_coverage', 'first_day']);
+// `found_share` : part des caches d'un jeu Évolution que j'ai trouvées
+// (croisement avec mes trouvailles) — sur une carte (zone_model.mjs ›
+// createShareState) depuis le lot 6 des zones, partout depuis le
+// 2026-11-29 (chart_query.mjs › foundShareAt).
 // Base de la part trouvée : caches actives à la date (défaut), ou toutes
 // celles apparues jusque-là (`all`).
 export const FOUND_SHARE_BASES = Object.freeze(['active', 'all']);
@@ -531,7 +537,7 @@ export function zoneMeasureAllowed(measure) {
     const op = measure?.op;
     if (op === 'distinct') return ZONE_DISTINCT.includes(measure.field);
     if (op === 'mean') return measure.field === 'difficulty' || measure.field === 'terrain';
-    return ['count', 'cumulative', 'active', ...ZONE_ONLY_OPS].includes(op);
+    return ['count', 'cumulative', 'active', 'found_share', ...ZONE_ONLY_OPS].includes(op);
 }
 
 export function allowedGroupBy(measure, sources = 'finds') {
@@ -543,6 +549,12 @@ export function allowedGroupBy(measure, sources = 'finds') {
     if (measure?.op === 'streak' || measure?.op === 'gap') return dims.filter((dim) => !NO_RUN_DIMS.includes(dim));
     if (measure?.op === 'cumulative') return [...dims.filter((dim) => SEQUENTIAL_DIMENSIONS.includes(dim)), ...zones];
     if (measure?.op === 'active') {
+        return dims.filter((dim) => dim === 'none' || SEQUENTIAL_DIMENSIONS.includes(dim)
+            || (CATEGORY_DIMENSIONS.includes(dim) && dim !== 'published_month' && !END_DIMENSIONS.includes(dim))
+            || ZONE_DIMENSIONS.includes(dim));
+    }
+    // Part trouvée : au total, au fil du temps, par catégorie ou sur une carte.
+    if (measure?.op === 'found_share') {
         return dims.filter((dim) => dim === 'none' || SEQUENTIAL_DIMENSIONS.includes(dim)
             || (CATEGORY_DIMENSIONS.includes(dim) && dim !== 'published_month' && !END_DIMENSIONS.includes(dim))
             || ZONE_DIMENSIONS.includes(dim));
@@ -564,7 +576,7 @@ export function allowedGroupBy(measure, sources = 'finds') {
 export function allowedSplitBy(groupBy, sources = 'finds', measure = null) {
     if (groupBy === 'none' || groupBy === 'published_month' || ZONE_DIMENSIONS.includes(groupBy)) return [];
     const dims = new Set(sourceDimensions(sources));
-    const stock = measure?.op === 'active' || measure?.op === 'active_mean';
+    const stock = ['active', 'active_mean', 'found_share'].includes(measure?.op);
     return SPLIT_DIMENSIONS.filter((dim) => dim !== groupBy && dims.has(dim)
         && !(dim === 'year' && dimensionKind(groupBy) === 'time')
         && !(stock && END_DIMENSIONS.includes(dim)));

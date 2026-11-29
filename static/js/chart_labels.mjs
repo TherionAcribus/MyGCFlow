@@ -39,7 +39,8 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'active_mean:age', measure: { op: 'active_mean', field: 'age' } },
     { key: 'active_mean:difficulty', measure: { op: 'active_mean', field: 'difficulty' } },
     { key: 'active_mean:terrain', measure: { op: 'active_mean', field: 'terrain' } },
-    // Cartes par zones seulement (chart_spec.mjs › ZONE_ONLY_OPS).
+    // Cartes par zones seulement (chart_spec.mjs › ZONE_ONLY_OPS) ; la part
+    // trouvée vaut aussi hors carte.
     { key: 'dt_coverage', measure: { op: 'dt_coverage' } },
     { key: 'first_day', measure: { op: 'first_day' } },
     // Jeux Évolution croisés avec mes trouvailles.
@@ -388,6 +389,17 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         evo_lifetime: [t('Durée de vie des caches archivées'), t('Combien de temps les caches sont restées en place avant leur archivage.'), t('longévité survie')],
         evo_lifetime_by_year: [t("Durée de vie moyenne, par année d'archivage"), t("L'âge moyen des caches archivées, l'année de leur archivage."), t('longévité')],
         evo_owners: [t('Les poseurs les plus présents'), t('Les propriétaires qui ont le plus de caches en place.'), t('propriétaires poseurs top classement')],
+        evo_net: [t('Solde net chaque année'), t('Publications moins archivages : la zone gagne ou perd des caches.'), t('bilan écart différence')],
+        evo_net_months: [t('Solde net, mois par mois'), t('Publications moins archivages sur les 12 derniers mois.'), t('bilan écart différence')],
+        evo_published_ahead: [t("Plus de publications que l'an dernier ?"), t("Les publications cumulées de l'année, face à celles de l'an dernier."), t('comparer avance retard')],
+        evo_published_vs_last: [t("Publications : cette année et l'an dernier"), t('Les nouvelles caches mois par mois, deux années côte à côte.'), t('comparer')],
+        evo_best_month: [t('Le meilleur mois de publications'), t('Les nouvelles caches mois par mois, le record épinglé.'), t('record pic')],
+        evo_archive_wave: [t("La plus forte vague d'archivages"), t('Les archivages mois par mois, le record épinglé.'), t('record pic')],
+        evo_peak: [t('Le pic de caches actives'), t("Les caches en place à la fin de chaque année, l'année record épinglée."), t('record maximum')],
+        evo_coverage_now: [t('Ma part trouvée de la zone'), t('La part des caches en place que vous avez trouvées.'), t('couverture pourcentage')],
+        evo_coverage_curve: [t('Ma couverture au fil du temps'), t('Votre part des caches en place, mois après mois.'), t('couverture pourcentage progression')],
+        evo_coverage_types: [t('Ma couverture par type'), t('Votre part des caches en place, type par type.'), t('couverture pourcentage')],
+        evo_coverage_dt: [t('Ma couverture D/T'), t('Votre part des caches en place, pour chaque combinaison de difficulté et de terrain.'), t('couverture grille matrice')],
         evo_owners_by_year: [t('Poseurs ayant publié chaque année'), t("Le nombre de propriétaires différents qui ont publié dans l'année."), t('propriétaires poseurs')],
         best_day: [t('Ma meilleure journée'), t('Le plus de trouvailles en un jour, et quel jour.')],
         streak_longest: [t('Ma plus longue série'), t("Le plus de jours d'affilée avec au moins une trouvaille.")],
@@ -423,6 +435,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         poses: t('Mes caches posées'),
         dnf: t('Mes DNF'),
         zone: t('La zone au fil du temps'),
+        zone_compare: t('Comparer et records'),
+        zone_coverage: t('Ma couverture'),
         zone_caches: t('Les caches de la zone'),
         zone_maps: t('Cartes de la zone'),
         challenges: t('Mes défis'),
@@ -844,7 +858,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         if (others.length) {
             name = [source, ...others].map(sourceNoun).join(' / ');
             if (spec.measure.op !== 'count') name = measureName(spec.measure, source) + ' — ' + name;
-        } else if (!['count', 'active', 'active_mean'].includes(spec.measure.op) && source !== 'finds') {
+        } else if (!['count', 'active', 'active_mean', 'found_share'].includes(spec.measure.op) && source !== 'finds') {
             name = name + ' — ' + sourceNoun(source);
         }
         if (spec.groupBy === 'none') return name;
