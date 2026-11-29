@@ -185,8 +185,10 @@ du parc, durée de vie par type, départements qui gagnent ou perdent (écart
 trié par écart), cartes des publications et archivages de l'année. **Bloc 2 fait le 2026-11-29** : courbes de survie par génération
 (`survival`, axe `years_since`), mélange des types à 100 % (mise à l'échelle
 `share`), « ce qu'il me reste à trouver » (`unfound`), médiane (`median`).
-Proposé, non fait : bloc 3, colonnes de l'export non gardées — PF, Premium,
-Challenge, altitude, trouvailles.
+**Bloc 3 fait le 2026-11-29** : relevés de l'export gardés (schéma v3,
+format v6 : PF, trouvées, altitude, Premium, défi), dimensions et mesures
+(`sum`, `max`, moyennes / médianes, cartes), rubrique « Popularité et
+terrain ». Les exports déjà importés sont à réimporter pour en profiter.
 
 Décisions prises avec l'utilisateur :
 

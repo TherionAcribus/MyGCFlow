@@ -215,6 +215,12 @@ export function dataNote(dashboard) {
                 : t('Données au ${date} (dernier export)', { date }));
         }
         parts.push(t('${n} caches publiées', { n: nf.format(main.n) }));
+        // Jeu importé avant la prise en compte des relevés de l'export
+        // (favoris, trouvailles, altitude, Premium, défi) : le dire, sinon
+        // leurs graphiques semblent vides sans raison.
+        if (main.extras === 0 && main.n) {
+            parts.push(t("Favoris, trouvailles, altitude, Premium : réimportez vos exports pour les obtenir"));
+        }
         parts.push(t('${n} archivages datés', { n: nf.format(tableOf('evolution:' + dashboard.dataset + ':archived').n) }));
         // Archivées sans date : le réglage de la carte Évolution s'applique,
         // la note dit lequel (sinon les totaux semblent faux).

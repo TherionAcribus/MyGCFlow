@@ -355,5 +355,71 @@ class ZonesTests(StoreTestCase):
         self.assertEqual(json.loads(store.load_payload(path, dataset['id'])[1])['count'], 0)
 
 
+class ExportReadingsTests(StoreTestCase):
+    def test_v2_database_gets_the_new_columns(self):
+        path = os.path.join(self.tmp.name, 'v2.db')
+        conn = sqlite3.connect(path)
+        v2 = store._SCHEMA
+        for column in ('favorites', 'finds', 'elevation', 'premium', 'challenge'):
+            v2 = v2.replace(f"    {column} INTEGER,\n", '')
+        conn.executescript(v2)
+        conn.execute('PRAGMA user_version = 2')
+        conn.commit()
+        conn.close()
+        dataset = store.create_dataset(path, 'Ancienne')
+        conn = sqlite3.connect(path)
+        try:
+            columns = {r[1] for r in conn.execute('PRAGMA table_info(caches)')}
+            self.assertTrue({'favorites', 'finds', 'elevation', 'premium', 'challenge'} <= columns)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 3)
+        finally:
+            conn.close()
+        # Base sans relevés : meta.extras à 0 (exports à réimporter).
+        self.assertEqual(json.loads(store.load_payload(path, dataset['id'])[1])['meta']['extras'], 0)
+
+    def test_columns_without_any_reading_are_omitted(self):
+        header = ',"GC code",Latitude,Longitude,"Date de placement",PF'
+        path = os.path.join(self.tmp.name, 'partial.csv')
+        with open(path, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(header + '\n,GC1,48.7,2.26,2001-03-07,4\n')
+        store.import_file(self.db, self.dataset['id'], path, FileReport(filename='partial.csv'))
+        data = json.loads(store.load_payload(self.db, self.dataset['id'])[1])
+        self.assertEqual(data['favorites'], [4])
+        for key in ('finds', 'elevation', 'premium', 'challenge'):
+            self.assertNotIn(key, data)
+        self.assertEqual(data['meta']['extras'], 1)
+
+    def test_payload_and_export_carry_the_readings(self):
+        self.import_rows([row('GC1', placed='2001-01-01'),
+                          row('GC2', placed='2001-01-02').replace(',1,1,0,0,0,false,false,false,false,false,',
+                                                                  ',1,250,37,9,4,false,false,false,true,true,')])
+        data = json.loads(store.load_payload(self.db, self.dataset['id'])[1])
+        self.assertEqual(data['favorites'], [0, 37])
+        self.assertEqual(data['finds'], [1, 250])
+        self.assertEqual(data['elevation'], [72, 72])
+        self.assertEqual(data['premium'], [0, 1])
+        self.assertEqual(data['challenge'], [0, 1])
+        self.assertEqual(data['meta']['extras'], 2)
+        # L'export fusionné les porte, et se réimporte à l'identique.
+        dump = ''.join(store.export_csv(self.db, self.dataset['id']))
+        path = os.path.join(self.tmp.name, 'dump.csv')
+        with open(path, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(dump)
+        other = store.create_dataset(self.db, 'Copie')
+        store.import_file(self.db, other['id'], path, FileReport(filename='dump.csv'))
+        copy = json.loads(store.load_payload(self.db, other['id'])[1])
+        for key in ('favorites', 'finds', 'elevation', 'premium', 'challenge'):
+            self.assertEqual(copy[key], data[key], key)
+
+    def test_new_readings_do_not_count_as_updates(self):
+        self.import_rows([row('GC1')])
+        # Même cache, mêmes données, favoris changés : « inchangée », valeur
+        # écrite quand même.
+        report = self.import_rows([row('GC1', added='2026-10-30 06:09:21').replace(',1,1,0,0,0,', ',1,9,5,0,0,')])
+        self.assertEqual((report.rows_updated, report.rows_unchanged), (0, 1))
+        data = json.loads(store.load_payload(self.db, self.dataset['id'])[1])
+        self.assertEqual(data['favorites'], [5])
+
+
 if __name__ == '__main__':
     unittest.main()

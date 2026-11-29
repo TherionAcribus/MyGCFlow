@@ -36,6 +36,10 @@ ROW_FIELDS = (
     "gc_code", "name", "type", "size", "difficulty", "terrain", "owner",
     "placed_by", "country", "region", "county", "lat", "lon", "placed",
     "archived_on", "is_archived", "exported_at",
+    # Relevés de l'export (2026-11-29, page Statistiques) : points favoris,
+    # nombre de trouvailles, altitude (m), Premium, défi (1 / 0). Valeurs du
+    # jour de l'export, sans historique ; NULL si la colonne manque.
+    "favorites", "finds", "elevation", "premium", "challenge",
 )
 
 # Colonnes indispensables : sans elles, impossible de placer une cache dans le
@@ -67,6 +71,12 @@ HEADER_ALIASES: Dict[str, str] = {
     "last archived date": "archived_on",
     "archivee": "archived", "archived": "archived",
     "ajoute": "exported_at", "added": "exported_at",
+    "pf": "favorites", "points favoris": "favorites", "favorites": "favorites",
+    "favorite points": "favorites", "favoris": "favorites",
+    "trouvees": "finds", "finds": "finds", "found": "finds", "nombre de trouvailles": "finds",
+    "elevation (m)": "elevation", "elevation": "elevation", "altitude": "elevation", "altitude (m)": "elevation",
+    "premium": "premium", "premium only": "premium",
+    "challenge": "challenge", "defi": "challenge",
 }
 
 # Types : libellé normalisé (voir _norm_label) -> nom canonique.
@@ -405,6 +415,22 @@ def _count_label(bucket: Dict[str, int], label: str) -> None:
         bucket[label] = bucket.get(label, 0) + 1
 
 
+def _count_cell(row: List[str], mapping: Dict[str, int], key: str) -> Optional[int]:
+    number = parse_number(_cell(row, mapping, key))
+    return int(round(number)) if number is not None and 0 <= number < 10_000_000 else None
+
+
+def _elevation_cell(row: List[str], mapping: Dict[str, int]) -> Optional[int]:
+    # Mètres ; au-delà de ce que la Terre propose : valeur abîmée.
+    number = parse_number(_cell(row, mapping, "elevation"))
+    return int(round(number)) if number is not None and -500 <= number <= 9000 else None
+
+
+def _flag_cell(row: List[str], mapping: Dict[str, int], key: str) -> Optional[int]:
+    flag = parse_bool(_cell(row, mapping, key)) if key in mapping else None
+    return None if flag is None else (1 if flag else 0)
+
+
 def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport) -> Optional[tuple]:
     """Ligne normalisée (voir ROW_FIELDS), ou None si elle est invalide."""
     code = _cell(row, mapping, "gc_code").upper()
@@ -476,6 +502,11 @@ def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport) -
         archived_on.isoformat() if archived_on else None,
         1 if is_archived else 0,
         exported_at,
+        _count_cell(row, mapping, "favorites"),
+        _count_cell(row, mapping, "finds"),
+        _elevation_cell(row, mapping),
+        _flag_cell(row, mapping, "premium"),
+        _flag_cell(row, mapping, "challenge"),
     )
 
 

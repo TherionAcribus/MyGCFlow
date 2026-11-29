@@ -142,6 +142,23 @@ class RowTests(CsvTestCase):
         self.assertEqual(report.rows_valid, 1)
         self.assertEqual(len(r), len(ec.ROW_FIELDS))
 
+    def test_export_readings_are_kept(self):
+        # Ligne type : Trouvées 1, PF 0, Elévation 72, Premium et Challenge
+        # « false ».
+        fields = ec.ROW_FIELDS
+        path = self.write([HEADER, row('GC1'),
+                           row('GC2').replace(',1,1,0,0,0,false,false,false,false,false,', ',1,250,37,9,4,false,false,false,true,true,')])
+        (r1, r2), _report = self.parse(path)
+        pick = lambda r: tuple(r[fields.index(f)] for f in ('favorites', 'finds', 'elevation', 'premium', 'challenge'))
+        self.assertEqual(pick(r1), (0, 1, 72, 0, 0))
+        self.assertEqual(pick(r2), (37, 250, 72, 1, 1))
+
+    def test_missing_export_readings_are_null(self):
+        header = ',"GC code",Latitude,Longitude,"Date de placement"'
+        path = self.write([header, ',GC1,48.7,2.26,2001-03-07'])
+        (r,), _report = self.parse(path)
+        self.assertEqual(r[ec.ROW_FIELDS.index('favorites'):], (None, None, None, None, None))
+
     def test_progress_reaches_the_end(self):
         path = self.write([HEADER] + [row(f'GC{i}A') for i in range(10)])
         seen = []

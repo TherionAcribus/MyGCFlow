@@ -743,6 +743,21 @@ l'année.
   Mesuré sur 671 356 caches : 46 ms ; la plus ancienne génération retenue
   garde 34 % de ses caches au bout de 17 ans.
 
+**Bloc 3 (2026-11-29) : relevés de l'export Évolution** (format v6 :
+`favorites`, `finds`, `elevation`, `premium`, `challenge` ; colonnes de
+toutes les tables, inconnues hors Évolution) :
+- dimensions `premium`, `challenge` (oui / non), `elevation` (8 tranches,
+  `ELEVATION_LIMITS`), `favorites` (7 tranches, `FAVORITES_LIMITS`) —
+  domaine fixe, valeurs présentes seulement ;
+- `mean` / `median` des favoris, trouvailles, altitude (`FIELD_DIMENSION` :
+  proposés seulement si la source a la dimension) ; `sum` (favoris,
+  trouvailles — s'additionne : anneau, %, part de chaque case) ; `max`
+  (altitude, favoris, trouvailles) ;
+- cartes : moyenne des trois relevés (`ZONE_MEAN_FIELDS` de zone_model) ;
+- altitude affichée en mètres entiers ;
+- rubrique « Popularité et terrain » (9 questions). Note de périmètre :
+  « réimportez vos exports » quand le jeu n'a aucun relevé.
+
 **« Toute la période » s'arrête à aujourd'hui** (le jour de l'export pour un
 tableau Évolution, `dataToday`) : des événements annoncés à l'avance (pose
 datée dans le futur : jusqu'en mai 2027 dans le jeu « France ») étiraient

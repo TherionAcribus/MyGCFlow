@@ -28,7 +28,8 @@ export const ZONE_COLUMNS = Object.freeze({
 export const ZONE_OPS = Object.freeze(['count', 'distinct', 'dt_coverage', 'dt_missing', 'mean', 'first_day']);
 // `code` : caches différentes ; `day` : jours différents.
 export const ZONE_DISTINCT_FIELDS = Object.freeze(['cache_type', 'container', 'owner', 'code', 'day']);
-export const ZONE_MEAN_FIELDS = Object.freeze(['difficulty', 'terrain']);
+// + relevés d'un export Évolution (favoris, trouvailles, altitude).
+export const ZONE_MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'favorites', 'finds', 'elevation']);
 export const ZONE_MODES = Object.freeze(['cumulative', 'active']);
 export const DT_CELLS = 81;
 

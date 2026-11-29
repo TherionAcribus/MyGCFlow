@@ -40,15 +40,18 @@ from evolution_csv import FileReport, ROW_FIELDS, iter_batches
 # v2 : zones de chaque cache (zone_country, zone_region, zone_subregion :
 # ids de zones.py, '' = hors carte, NULL = à calculer) et empreinte des
 # données de zones ayant servi (datasets.zones_signature).
-SCHEMA_VERSION = 2
+# v3 : relevés de l'export (favorites, finds, elevation, premium, challenge).
+SCHEMA_VERSION = 3
 NAME_MAX_LENGTH = 100
 # À incrémenter quand le format de load_payload change : entre dans l'ETag,
 # sinon le navigateur garderait un corps 304 périmé, et dans le nom des
 # fichiers du cache disque. v3 : colonnes de zones. v4 : plus de nom du jeu
 # dans `dataset` (jamais lu ; un renommage ne change pas la révision, le nom
 # gardé sur disque aurait survécu aux redémarrages). v5 : propriétaire
-# (`owner`, index dans `owners`), pour la page Statistiques.
-PAYLOAD_VERSION = 5
+# (`owner`, index dans `owners`), pour la page Statistiques. v6 : relevés de
+# l'export — `favorites`, `finds`, `elevation` (entiers, null = inconnu),
+# `premium`, `challenge` (1 / 0 / null), et `meta.extras` (caches qui en ont).
+PAYLOAD_VERSION = 6
 
 # Propriétaire inconnu dans les exports (compte supprimé…) : compté comme
 # une valeur inconnue (« » dans `owners`), pas comme un poseur — il arrivait
@@ -100,6 +103,11 @@ CREATE TABLE IF NOT EXISTS caches (
     zone_country TEXT,
     zone_region TEXT,
     zone_subregion TEXT,
+    favorites INTEGER,
+    finds INTEGER,
+    elevation INTEGER,
+    premium INTEGER,
+    challenge INTEGER,
     PRIMARY KEY (dataset_id, gc_code)
 ) WITHOUT ROWID;
 """
@@ -107,7 +115,11 @@ CREATE TABLE IF NOT EXISTS caches (
 _COLUMNS = ROW_FIELDS + ("import_seq",)
 # Champs comparés pour distinguer une mise à jour réelle d'un simple
 # ré-import à l'identique (l'horodatage d'export n'en fait pas partie).
-_CONTENT_FIELDS = ROW_FIELDS[1:-1]
+# Les relevés de l'export (après `exported_at` : favoris, trouvailles…)
+# n'en font pas partie non plus : ils bougent à chaque export, et leur
+# arrivée (colonnes ajoutées en v3) aurait compté chaque cache « mise à
+# jour ». Ils sont écrits quand même (toute ligne retenue l'est).
+_CONTENT_FIELDS = ROW_FIELDS[1:ROW_FIELDS.index("exported_at")]
 _EXPORTED_AT = ROW_FIELDS.index("exported_at")
 _IS_ARCHIVED = ROW_FIELDS.index("is_archived")
 _ARCHIVED_ON = ROW_FIELDS.index("archived_on")
@@ -162,6 +174,13 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         for column in ("zone_country", "zone_region", "zone_subregion"):
             conn.execute(f"ALTER TABLE caches ADD COLUMN {column} TEXT")
         conn.execute("ALTER TABLE datasets ADD COLUMN zones_signature TEXT NOT NULL DEFAULT ''")
+    if "caches" in tables and version < 3:
+        # v2 → v3 : relevés de l'export (vides jusqu'à la prochaine
+        # réimportation des exports). Seulement les colonnes absentes.
+        present = {r[1] for r in conn.execute("PRAGMA table_info(caches)")}
+        for column in ("favorites", "finds", "elevation", "premium", "challenge"):
+            if column not in present:
+                conn.execute(f"ALTER TABLE caches ADD COLUMN {column} INTEGER")
     conn.executescript(_SCHEMA)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.commit()
@@ -609,7 +628,8 @@ def _build_payload(db_path, dataset: dict) -> bytes:
         rows = conn.execute(
             "SELECT gc_code, lon, lat, placed, archived_on, is_archived, "
             "type, size, difficulty, terrain, country, region, county, "
-            "zone_country, zone_region, zone_subregion, owner "
+            "zone_country, zone_region, zone_subregion, owner, "
+            "favorites, finds, elevation, premium, challenge "
             "FROM caches WHERE dataset_id = ? ORDER BY placed, gc_code",
             (dataset_id,),
         ).fetchall()
@@ -651,7 +671,9 @@ def _build_payload(db_path, dataset: dict) -> bytes:
         "type": [], "size": [], "difficulty": [], "terrain": [],
         "country": [], "region": [], "county": [],
         "zone_country": [], "zone_region": [], "zone_subregion": [], "owner": [],
+        "favorites": [], "finds": [], "elevation": [], "premium": [], "challenge": [],
     }
+    extras = 0
     for r in rows:
         payload["code"].append(r["gc_code"])
         payload["lon"].append(round(r["lon"], 6))
@@ -674,6 +696,12 @@ def _build_payload(db_path, dataset: dict) -> bytes:
             payload[name].append(index_of(name, r[name]))
         owner = r["owner"]
         payload["owner"].append(index_of("owner", "" if owner in UNKNOWN_OWNERS else owner))
+        known = False
+        for name in ("favorites", "finds", "elevation", "premium", "challenge"):
+            value = r[name]
+            payload[name].append(value)
+            known = known or value is not None
+        extras += known
     payload["types"] = list(tables["type"])
     payload["sizes"] = list(tables["size"])
     payload["difficulties"] = list(tables["difficulty"])
@@ -695,7 +723,16 @@ def _build_payload(db_path, dataset: dict) -> bytes:
         "maxPlaced": stats.get("max_placed"),
         "maxArchived": stats.get("max_archived"),
         "snapshotDate": stats.get("snapshot_date"),
+        # Caches qui ont au moins un relevé de l'export (0 : exports à
+        # réimporter depuis la v3 du schéma).
+        "extras": extras,
     }
+    # Relevé absent de toute la base (exports importés avant la v3, ou outil
+    # qui ne le fournit pas) : colonne omise — 670 000 « null » pesaient
+    # 4 Mo chacune ; la page lit une colonne absente comme inconnue.
+    for name in ("favorites", "finds", "elevation", "premium", "challenge"):
+        if all(value is None for value in payload[name]):
+            del payload[name]
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
@@ -765,7 +802,8 @@ def get_cache(db_path, dataset_id: int, gc_code: str) -> dict:
 _EXPORT_HEADER = (
     '"GC code","Nom de la géocache",Type,Taille,Difficulté,Terrain,'
     'Propriétaire,"Placée par",Pays,Région,Département,Latitude,Longitude,'
-    '"Date de placement","Dernière date d\'archivage",Archivée,Ajouté'
+    '"Date de placement","Dernière date d\'archivage",Archivée,Ajouté,'
+    'PF,Trouvées,"Elévation (m)",Premium,Challenge'
 )
 # Lignes par morceau produit : les bases peuvent dépasser 100 000 caches, le
 # corps complet ne doit jamais être matérialisé en mémoire.
@@ -787,6 +825,12 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
         # « 1 », « 1.5 »…, « » pour NULL (format des options du filtre).
         return "" if value is None else f"{value:g}"
 
+    def number(value) -> str:
+        return "" if value is None else str(value)
+
+    def flag(value) -> str:
+        return "" if value is None else ("true" if value else "false")
+
     with _closing(connect(db_path)) as conn:
         # BOM UTF-8 en premier : Excel lit alors les accents ; read_header
         # l'ignore sans peine via l'encodage utf-8-sig.
@@ -800,7 +844,8 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
         for r in conn.execute(
             "SELECT gc_code, name, type, size, difficulty, terrain, owner, "
             "placed_by, country, region, county, lat, lon, placed, "
-            "archived_on, is_archived, exported_at "
+            "archived_on, is_archived, exported_at, "
+            "favorites, finds, elevation, premium, challenge "
             "FROM caches WHERE dataset_id = ? ORDER BY placed, gc_code",
             (dataset_id,),
         ):
@@ -815,6 +860,8 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
                 r["placed"], text(r["archived_on"]),
                 "true" if r["is_archived"] else "false",
                 text(r["exported_at"]),
+                number(r["favorites"]), number(r["finds"]), number(r["elevation"]),
+                flag(r["premium"]), flag(r["challenge"]),
             ))
             pending += 1
             if pending >= _EXPORT_CHUNK:

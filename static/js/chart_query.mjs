@@ -45,8 +45,22 @@ const DT_VALUES = Array.from({ length: 9 }, (_, i) => String(1 + i / 2));
 // Jeux Évolution : durée de vie (tranches de `age`, 0 → 9, puis « encore
 // active ») et statut au dernier export.
 const LIFETIME_KEYS = [...Array.from({ length: 10 }, (_, i) => i), STILL_ACTIVE_KEY];
+// Relevés de l'export Évolution : tranches d'altitude (m) et de points
+// favoris — l'indice est le nombre de bornes atteintes.
+export const ELEVATION_LIMITS = Object.freeze([100, 250, 500, 1000, 1500, 2000, 2500]);
+export const FAVORITES_LIMITS = Object.freeze([1, 5, 10, 25, 50, 100]);
+const bandOf = (limits, value) => {
+    let i = 0;
+    while (i < limits.length && value >= limits[i]) i++;
+    return i;
+};
+const YES_NO = ['yes', 'no'];
 // Domaine fixe d'une catégorie (FIXED_CATEGORIES), dans son ordre.
 const FIXED_KEYS = {
+    premium: YES_NO,
+    challenge: YES_NO,
+    elevation: Array.from({ length: ELEVATION_LIMITS.length + 1 }, (_, i) => i),
+    favorites: Array.from({ length: FAVORITES_LIMITS.length + 1 }, (_, i) => i),
     difficulty: DT_VALUES,
     terrain: DT_VALUES,
     age: Array.from({ length: 10 }, (_, i) => i),
@@ -98,6 +112,17 @@ export function keyAccessor(dim, table) {
             return Number.isNaN(table.endDay[r]) ? STILL_ACTIVE_KEY : UNKNOWN_KEY;
         };
         case 'status': return (r) => (Number.isNaN(table.endDay[r]) ? 'active' : 'archived');
+        case 'premium':
+        case 'challenge': {
+            const column = table[dim];
+            return (r) => (column?.[r] === 1 ? 'yes' : column?.[r] === 0 ? 'no' : UNKNOWN_KEY);
+        }
+        case 'elevation':
+        case 'favorites': {
+            const column = table[dim];
+            const limits = dim === 'elevation' ? ELEVATION_LIMITS : FAVORITES_LIMITS;
+            return (r) => (column && column[r] === column[r] ? bandOf(limits, column[r]) : UNKNOWN_KEY);
+        }
         case 'published_year': return (r) => (table.publishedYear[r] ? table.publishedYear[r] : UNKNOWN_KEY);
         // Année × 100 + mois ; avant mai 2000 : date corrompue (JASMER_START).
         case 'published_month': return (r) => {
@@ -319,6 +344,7 @@ function newCell(op) {
     if (op === 'distinct') return new Set();
     if (op === 'mean') return { sum: 0, n: 0 };
     if (op === 'median') return [];
+    if (op === 'max') return -Infinity;
     if (BY_DAY_OPS.includes(op)) return new Map();
     return 0;
 }
@@ -585,7 +611,7 @@ export function runChartQuery(spec, table, options = {}) {
         const counts = rankCountsOf(prep, groupKey);
         if (dim === 'difficulty' || dim === 'terrain' || dim === 'age') {
             axisKeys = [...FIXED_KEYS[dim]];
-        } else if (dim === 'lifetime' || dim === 'status') {
+        } else if (['lifetime', 'status', 'premium', 'challenge', 'elevation', 'favorites'].includes(dim)) {
             // Valeurs présentes seulement (« encore active » n'existe pas
             // parmi les archivages), dans l'ordre du domaine.
             axisKeys = FIXED_KEYS[dim].filter((key) => counts.has(key));
@@ -643,7 +669,7 @@ export function runChartQuery(spec, table, options = {}) {
     const index = new Map(axisKeys.map((key, i) => [key, i]));
     const series = [];
     const distinctOf = op === 'distinct' ? distinctAccessor(spec.measure.field, table) : null;
-    const meanOf = op === 'mean' || op === 'median' ? meanAccessor(spec.measure.field, table) : null;
+    const meanOf = ['mean', 'median', 'sum', 'max'].includes(op) ? meanAccessor(spec.measure.field, table) : null;
 
     // Jours couverts par la case i pour une période (null : pas de dates —
     // catégories, cycliques sur plusieurs années, jour de la semaine).
@@ -687,6 +713,12 @@ export function runChartQuery(spec, table, options = {}) {
                     } else if (op === 'median') {
                         const value = meanOf(r);
                         if (!Number.isNaN(value)) row[i].push(value);
+                    } else if (op === 'sum') {
+                        const value = meanOf(r);
+                        if (!Number.isNaN(value)) row[i] += value;
+                    } else if (op === 'max') {
+                        const value = meanOf(r);
+                        if (value > row[i]) row[i] = value;
                     } else if (BY_DAY_OPS.includes(op)) {
                         row[i].set(table.day[r], (row[i].get(table.day[r]) || 0) + 1);
                     } else {
@@ -756,6 +788,7 @@ export function runChartQuery(spec, table, options = {}) {
                 if (op === 'distinct') return cell.size;
                 if (op === 'mean') return cell.n ? cell.sum / cell.n : null;
                 if (op === 'median') return medianOf(cell);
+                if (op === 'max') return cell === -Infinity ? null : cell;
                 if (records) return records[i].value;
                 return cell;
             });

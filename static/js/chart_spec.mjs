@@ -93,7 +93,9 @@ export function sameSourceGroup(a, b) {
 
 // Mesures. « Flux » : comptées dans chaque intervalle. « Stock » : valeur
 // lue en fin d'intervalle (cumul, caches vivantes).
-export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share', 'unfound', 'survival']);
+export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median', 'sum', 'max', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share', 'unfound', 'survival']);
+// `sum` : total d'un relevé de l'export (points favoris, trouvailles) ;
+// `max` : sa plus grande valeur (altitude la plus haute…) — jeux Évolution.
 // `median` : comme `mean` (mêmes champs), la valeur du milieu — une durée de
 // vie n'est pas faussée par quelques caches très anciennes.
 // `unfound` : caches en place à la date que je n'ai pas trouvées (le
@@ -130,7 +132,13 @@ export const FOUND_SHARE_BASES = Object.freeze(['active', 'all']);
 export const DISTINCT_FIELDS = Object.freeze(['caches', 'days', 'cache_type', 'country', 'state', 'owner', 'finder', 'county']);
 // `lifetime` : durée de vie des caches archivées, de la pose à l'archivage
 // (jeux Évolution).
-export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime']);
+// `favorites`, `finds`, `elevation` : relevés d'un export Évolution (format
+// v6 ; valeurs du jour de l'export).
+export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation']);
+export const SUM_FIELDS = Object.freeze(['favorites', 'finds']);
+export const MAX_FIELDS = Object.freeze(['elevation', 'favorites', 'finds']);
+// Champ → dimension dont la source doit disposer pour le proposer.
+const FIELD_DIMENSION = Object.freeze({ age: 'age', lifetime: 'lifetime', favorites: 'favorites', finds: 'favorites', elevation: 'elevation' });
 // « Caches actives à la date » n'a de sens que pour un ensemble qui naît et
 // meurt : caches posées et caches publiées d'un jeu Évolution.
 function activeAllowed(source) {
@@ -157,6 +165,9 @@ export const CATEGORY_DIMENSIONS = Object.freeze([
     'cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state',
     'owner', 'attribute', 'age', 'published_year', 'published_month', 'cache', 'finder', 'county',
     'lifetime', 'status', 'years_since',
+    // Relevés de l'export Évolution : Premium, défi (oui / non), tranches
+    // d'altitude et de points favoris.
+    'premium', 'challenge', 'elevation', 'favorites',
 ]);
 // Zones géographiques (zones.py, colonnes zone_* des tables) : seulement
 // dessinées en carte (`map`), jamais en 2ᵉ dimension. Plan :
@@ -167,10 +178,11 @@ export const ZONE_DIMENSIONS = Object.freeze(['zone_country', 'zone_region', 'zo
 // Catégories ordonnées : une courbe y a un sens.
 // `years_since` : années depuis la pose (0, 1, 2…), l'axe des courbes de
 // survie — seulement pour la mesure `survival`.
-export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since']);
+export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites']);
 // Catégories à domaine fixe (tranches, états) : toutes leurs valeurs, dans
 // leur ordre, jamais de top N ni d'« Autres » — sur l'axe comme en séries.
-export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status', 'years_since']);
+export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status', 'years_since',
+    'premium', 'challenge', 'elevation', 'favorites']);
 // Clés propres : durée de vie d'une cache encore active, statuts.
 export const STILL_ACTIVE_KEY = 'alive';
 export const STATUS_KEYS = Object.freeze(['active', 'archived']);
@@ -198,8 +210,10 @@ const EXTRA_DIMENSIONS = Object.freeze({
     poses: ['cache', 'finder', 'age'],
     // Publiées : propriétaire, durée de vie, statut, année de publication
     // (= de pose). Archivages : pas de statut (toutes archivées).
-    evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since', ...ZONE_DIMENSIONS],
-    evolution_archived: ['county', 'owner', 'lifetime', 'published_year', ...ZONE_DIMENSIONS],
+    evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since',
+        'premium', 'challenge', 'elevation', 'favorites', ...ZONE_DIMENSIONS],
+    evolution_archived: ['county', 'owner', 'lifetime', 'published_year',
+        'premium', 'challenge', 'elevation', 'favorites', ...ZONE_DIMENSIONS],
 });
 
 function sourceKey(source) {
@@ -224,7 +238,12 @@ export function sourceDistinctFields(sources) {
 
 export function sourceMeanFields(sources) {
     const dims = new Set(sourceDimensions(sources));
-    return MEAN_FIELDS.filter((field) => (field !== 'age' && field !== 'lifetime') || dims.has(field));
+    return MEAN_FIELDS.filter((field) => !FIELD_DIMENSION[field] || dims.has(FIELD_DIMENSION[field]));
+}
+
+function sourceFieldsOf(fields, sources) {
+    const dims = new Set(sourceDimensions(sources));
+    return fields.filter((field) => dims.has(FIELD_DIMENSION[field]));
 }
 
 export function dimensionKind(dim) {
@@ -409,6 +428,10 @@ export function normalizeMeasure(raw, sources = 'finds') {
     }
     if (op === 'distinct') return { op, field: choice(raw?.field, sourceDistinctFields(list), 'caches') };
     if (op === 'mean' || op === 'median') return { op, field: choice(raw?.field, sourceMeanFields(list), 'difficulty') };
+    if (op === 'sum' || op === 'max') {
+        const fields = sourceFieldsOf(op === 'sum' ? SUM_FIELDS : MAX_FIELDS, list);
+        return fields.length ? { op, field: choice(raw?.field, fields, fields[0]) } : { op: 'count' };
+    }
     if (op === 'unfound') return list.every(foundShareAllowed) ? { op } : { op: 'count' };
     if (op === 'survival') return list.length === 1 && list.every(activeAllowed) ? { op } : { op: 'count' };
     // Série « en cours » : celle qui court jusqu'à la fin de la période (ou
@@ -549,7 +572,7 @@ const ZONE_DISTINCT = ['caches', 'days', 'cache_type', 'owner'];
 export function zoneMeasureAllowed(measure) {
     const op = measure?.op;
     if (op === 'distinct') return ZONE_DISTINCT.includes(measure.field);
-    if (op === 'mean') return measure.field === 'difficulty' || measure.field === 'terrain';
+    if (op === 'mean') return ['difficulty', 'terrain', 'favorites', 'finds', 'elevation'].includes(measure.field);
     return ['count', 'cumulative', 'active', 'found_share', ...ZONE_ONLY_OPS].includes(op);
 }
 
@@ -651,10 +674,10 @@ export function allowedNormalize({ measure, groupBy, splitBy = null, extraSource
         if (['count', 'cumulative', 'active', 'distinct'].includes(measure?.op)) out.push('per_km2');
         return out;
     }
-    if (['count', 'distinct', 'cumulative'].includes(measure?.op)) out.push('percent');
+    if (['count', 'distinct', 'cumulative', 'sum'].includes(measure?.op)) out.push('percent');
     // Part de chaque case : des valeurs qui s'additionnent, découpées par
     // une 2ᵉ dimension (une seule source).
-    if (splitBy && !(extraSources || []).length && ['count', 'distinct', 'active', 'unfound'].includes(measure?.op)) out.push('share');
+    if (splitBy && !(extraSources || []).length && ['count', 'distinct', 'active', 'unfound', 'sum'].includes(measure?.op)) out.push('share');
     const kind = dimensionKind(groupBy);
     if ((measure?.op === 'count' || (measure?.op === 'distinct' && measure.field === 'caches'))
         && (kind === 'none' || kind === 'category')) out.push('per_day');
@@ -687,7 +710,7 @@ export function allowedLayouts({ periods, splitBy, view, extraSources = [] } = {
 
 // Le cumul et la moyenne ne s'additionnent pas en parts d'un tout ; les
 // caches actives d'une date, si.
-const ADDITIVE_OPS = ['count', 'distinct', 'max_per_day', 'active', 'unfound'];
+const ADDITIVE_OPS = ['count', 'distinct', 'max_per_day', 'active', 'unfound', 'sum'];
 // Catégories assez peu nombreuses et sans ordre pour un anneau / un radar.
 const PART_CYCLIC = ['weekday', 'month_of_year'];
 // Grilles de défis (chart_challenge.mjs › CHALLENGE_GRIDS) : D/T 81,

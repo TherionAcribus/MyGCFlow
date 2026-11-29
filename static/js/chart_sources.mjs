@@ -176,6 +176,9 @@ const isoDay = (value) => {
     return ymd ? dayNumber(ymd) : NaN;
 };
 
+// 1 / 0 / null (ou true / false) → 1 / 0 / −1.
+const flagOf = (value) => (value === 1 || value === true ? 1 : value === 0 || value === false ? 0 : -1);
+
 const numberOr = (value) => {
     const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
     return typeof n === 'number' && Number.isFinite(n) ? n : NaN;
@@ -221,6 +224,14 @@ function allocTable(n, { source, undated = 0 }) {
         terrain: new Float64Array(n),
         lat: new Float64Array(n).fill(NaN),
         lon: new Float64Array(n).fill(NaN),
+        // Relevés d'un export Évolution (format v6) : points favoris,
+        // trouvailles, altitude (NaN = inconnu) ; Premium, défi (1 / 0, −1 =
+        // inconnu). Inconnus partout ailleurs.
+        favorites: new Float64Array(n).fill(NaN),
+        finds: new Float64Array(n).fill(NaN),
+        elevation: new Float64Array(n).fill(NaN),
+        premium: new Int8Array(n).fill(-1),
+        challenge: new Int8Array(n).fill(-1),
         code: new Array(n),
         attributes: new Array(n),
         dicts: { attribute: [] },
@@ -304,6 +315,11 @@ export function tableFromRecords(records, { source = 'records' } = {}) {
         table.terrain[r] = numberOr(rec.terrain);
         table.lat[r] = numberOr(rec.lat);
         table.lon[r] = numberOr(rec.lon);
+        table.favorites[r] = numberOr(rec.favorites);
+        table.finds[r] = numberOr(rec.finds);
+        table.elevation[r] = numberOr(rec.elevation);
+        table.premium[r] = flagOf(rec.premium);
+        table.challenge[r] = flagOf(rec.challenge);
         table.attributes[r] = [];
         for (const [field, encode] of encoders) table[field][r] = encode(rec[field]);
     }
@@ -471,6 +487,12 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
     const code = Array.isArray(payload.code) ? payload.code : [];
     const lats = Array.isArray(payload.lat) ? payload.lat : [];
     const lons = Array.isArray(payload.lon) ? payload.lon : [];
+    const column = (key) => (Array.isArray(payload[key]) ? payload[key] : []);
+    const favorites = column('favorites');
+    const finds = column('finds');
+    const elevation = column('elevation');
+    const premium = column('premium');
+    const challenge = column('challenge');
     // Jamais modifiée : une seule liste vide pour toutes les lignes.
     const noAttributes = Object.freeze([]);
     for (const field of DICT_FIELDS) {
@@ -502,6 +524,11 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
         table.terrain[r] = terrains[terrain[k]] ?? NaN;
         table.lat[r] = numberOr(lats[k]);
         table.lon[r] = numberOr(lons[k]);
+        table.favorites[r] = numberOr(favorites[k]);
+        table.finds[r] = numberOr(finds[k]);
+        table.elevation[r] = numberOr(elevation[k]);
+        table.premium[r] = flagOf(premium[k]);
+        table.challenge[r] = flagOf(challenge[k]);
         table.attributes[r] = noAttributes;
         for (const [target, column, remap] of remaps) target[r] = remap(column[k]);
     }
@@ -563,5 +590,10 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
     const snapshotDay = valid ? isoDay(payload.meta?.snapshotDate) : NaN;
     placed.snapshotDay = snapshotDay;
     archived.snapshotDay = snapshotDay;
+    // Caches qui ont des relevés de l'export (favoris, altitude…) : 0 =
+    // exports importés avant leur prise en compte, à réimporter.
+    const extras = valid && Number.isInteger(payload.meta?.extras) ? payload.meta.extras : null;
+    placed.extras = extras;
+    archived.extras = extras;
     return { placed, archived };
 }

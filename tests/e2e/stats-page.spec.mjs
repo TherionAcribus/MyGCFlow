@@ -26,6 +26,9 @@ const LOGS_FIXTURE = path.join(HERE, '..', 'fixtures', 'gc_logs', 'logs-poses.js
 // Jeu Évolution : 6 caches publiées, archivées le 6/1/2020 (GC1A02) et le
 // 8/1/2020 (GC1A05), une archivée sans date (GC1A03) → 3 actives.
 const EVOLUTION_FIXTURE = path.join(HERE, 'fixtures', 'evolution-a.csv');
+// Même jeu, avec les relevés de l'export (favoris, trouvailles, altitude,
+// Premium, défi) renseignés.
+const READINGS_FIXTURE = path.join(HERE, 'fixtures', 'evolution-readings.csv');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -1004,12 +1007,12 @@ async function setUndatedArchives(request, mode) {
   expect((await request.put('/api/settings', { data: { evolution_undated_archives: mode } })).ok()).toBeTruthy();
 }
 
-async function createDataset(request, name) {
+async function createDataset(request, name, fixture = EVOLUTION_FIXTURE) {
   const created = await request.post('/api/evolution/datasets', { data: { name } });
   expect(created.status()).toBe(201);
   const { dataset } = await created.json();
   const imported = await request.post(`/api/evolution/datasets/${dataset.id}/import`, {
-    multipart: { files: { name: 'evolution-a.csv', mimeType: 'text/csv', buffer: fs.readFileSync(EVOLUTION_FIXTURE) } },
+    multipart: { files: { name: path.basename(fixture), mimeType: 'text/csv', buffer: fs.readFileSync(fixture) } },
   });
   expect(imported.status()).toBe(202);
   await waitTask(request, (await imported.json()).task_id);
@@ -1107,7 +1110,7 @@ test('Évolution : un tableau à part, lié à son jeu, sans sources personnelle
 
     // Galerie et éditeur : seulement ce qui concerne la zone.
     await page.locator('#btnStatsAddChart').click();
-    await expect(page.locator('#statsGalleryModal [data-question^="evo_"]')).toHaveCount(41);
+    await expect(page.locator('#statsGalleryModal [data-question^="evo_"]')).toHaveCount(50);
     await expect(page.locator('#statsGalleryModal [data-question="total"]')).toHaveCount(0);
     await page.locator('#statsGalleryModal [data-question="custom"]').click();
     await expect(page.locator('#statsEdSource option')).toHaveCount(2);
@@ -1293,6 +1296,57 @@ test('Évolution : courbes de survie, mélange à 100 %, reste à trouver, médi
     await expect(card(page, 'c0ff03').locator('.stats-number-value')).toHaveText('3');
     expect(median.measure).toBe('median:lifetime');
     expect(median.series[0][0]).toBeCloseTo(3.5 / 365.25, 9);
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAllDatasets(request);
+  }
+});
+
+test("Évolution : relevés de l'export — favoris, altitude, Premium", async ({ page, request }) => {
+  await deleteAllDatasets(request);
+  await setUndatedArchives(request, 'hide');
+  const datasetId = await createDataset(request, 'Zone relevés', READINGS_FIXTURE);
+  try {
+    // En place : GC1A01 (30 favoris, 1 800 m, Premium), GC1A04 (3, 300 m),
+    // GC1A06 (1, 2 600 m, Premium) ; publiées : + GC1A02, GC1A05 (0, 50 et
+    // 60 m) — GC1A03, archivée sans date, écartée.
+    const evo = `evolution:${datasetId}`;
+    const all = [{ kind: 'all' }];
+    const doc = { v: 1, active: 'e1', dashboards: [{ id: 'e1', name: 'Zone', kind: 'evolution',
+      dataset: datasetId, period: { kind: 'all' }, items: [
+        { size: 'M', spec: { id: 'c0ff01', source: evo, measure: { op: 'active' }, groupBy: 'favorites', periods: all } },
+        { size: 'M', spec: { id: 'c0ff02', source: evo, measure: { op: 'active' }, groupBy: 'elevation', periods: all } },
+        { size: 'S', spec: { id: 'c0ff03', source: evo, measure: { op: 'max', field: 'elevation' }, groupBy: 'none', periods: all, view: { chart: 'number' } } },
+        { size: 'L', spec: { id: 'c0ff04', source: evo, groupBy: 'year', splitBy: 'premium', periods: all,
+          view: { chart: 'bar', stack: true }, compare: { normalize: 'share' } } },
+        { size: 'S', spec: { id: 'c0ff05', source: evo, measure: { op: 'sum', field: 'favorites' }, groupBy: 'none', periods: all, view: { chart: 'number' } } }] }] };
+    expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+    const errors = await openStats(page);
+    const [favorites, elevation, highest, premium, total] = (await snapshot(page)).cards;
+    // Tranches : 1 à 4 favoris (GC1A04, GC1A06), 25 à 49 (GC1A01) ; « aucun
+    // favori » existe (archivées GC1A02, GC1A05) mais sans cache en place.
+    expect(favorites).toMatchObject({ keys: [0, 1, 4], series: [[0, 2, 1]] });
+    // Moins de 100 m (archivées), 250 à 500 m, 1 500 à 2 000 m, 2 500 m et plus.
+    expect(elevation).toMatchObject({ keys: [0, 2, 5, 7], series: [[0, 1, 1, 1]] });
+    expect(highest.series).toEqual([[2600]]);
+    await expect(card(page, 'c0ff03').locator('.stats-number-value')).toHaveText(/^2\s?600 m$/);
+    // 2 Premium sur 5 publiées en 2020.
+    const bySplit = Object.fromEntries(premium.series.map((values, i) => [i, values[0]]));
+    expect(Object.values(bySplit).map(Math.round).sort((a, b) => a - b)).toEqual([40, 60]);
+    expect(total.series).toEqual([[34]]);
+    // Relevés présents : pas d'invitation à réimporter.
+    await expect(page.locator('#statsDataNote')).not.toContainText('réimportez');
+
+    // Jeu importé avant leur prise en compte (meta.extras = 0) : la note le dit.
+    await page.route(`**/api/evolution/datasets/${datasetId}/data`, async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.meta = { ...body.meta, extras: 0 };
+      await route.fulfill({ response, json: body });
+    });
+    await page.reload();
+    await page.waitForFunction(() => window.mygcflowStatsReady === true);
+    await expect(page.locator('#statsDataNote')).toContainText('réimportez vos exports');
     expect(errors).toEqual([]);
   } finally {
     await deleteAllDatasets(request);

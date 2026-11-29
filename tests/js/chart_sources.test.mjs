@@ -220,6 +220,8 @@ function evolutionTablesByRecords(payload, mode = 'hide') {
                 state: dict(payload.regions, payload.region?.[k]),
                 county: dict(payload.counties, payload.county?.[k]),
                 owner: dict(payload.owners, payload.owner?.[k]),
+                favorites: payload.favorites?.[k], finds: payload.finds?.[k], elevation: payload.elevation?.[k],
+                premium: payload.premium?.[k], challenge: payload.challenge?.[k],
                 // Jour de pose = « publication » (année de publication,
                 // durée de vie des archivages).
                 published: d,
@@ -263,11 +265,13 @@ test('Évolution : la conversion en colonnes rend la même table que par enregis
         region: [0, 0, 0, 0, 1, 0, 0], regions: ['Bretagne', ' Normandie '],
         county: [0, 1, 0, 0, 1, 0, 1], counties: ['Finistère', 'Morbihan'],
         owner: [0, 1, 0, -1, 2, 1, 0], owners: ['Alice', 'Bob', ''],
+        favorites: [3, null, 0, 12, null, 1, 7], finds: [40, null, 2, 90, 5, 6, 7],
+        elevation: [72, -3, null, 1500, 0, 8, 2800], premium: [0, 1, null, 0, 1, 0, 0], challenge: [null, 0, 1, 0, 0, 0, 1],
     };
     // Comparées hors des notes de périmètre (undatedArchived, undatedMode),
     // propres à la conversion directe.
     const tableOnly = (table) => {
-        const { undatedArchived, undatedMode, snapshotDay, ...rest } = plain(table);
+        const { undatedArchived, undatedMode, snapshotDay, extras, ...rest } = plain(table);
         return rest;
     };
     for (const undatedMode of ['hide', 'keep', 'expire']) {
@@ -675,4 +679,43 @@ test('survie : part de chaque génération encore en place N ans après la pose'
     assert.deepEqual(normalizeMeasure({ op: 'survival' }, 'finds'), { op: 'count' });
     assert.deepEqual(allowedSplitBy('years_since', 'evolution:1', { op: 'survival' }), []);
     assert.ok(!allowedGroupBy({ op: 'count' }, 'evolution:1').includes('years_since'));
+});
+
+// ---------------------------------------------------------------------------
+// Bloc 3 : relevés de l'export (favoris, trouvailles, altitude, Premium, défi)
+// ---------------------------------------------------------------------------
+
+test('Évolution : relevés de l’export — tranches, part Premium, total, maximum, médiane', async () => {
+    const { runZoneQuery } = await import('../../static/js/chart_zones.mjs');
+    const at = day('2020-01-01');
+    const rows = [
+        { day: at, favorites: 0, finds: 10, elevation: 50, premium: 0, challenge: 0, county: 'A', zone_subregion: 'FR-29', zone_region: 'FR-BRE', zone_country: 'FR' },
+        { day: at, favorites: 3, finds: 40, elevation: 300, premium: 1, challenge: 0, county: 'A', zone_subregion: 'FR-29', zone_region: 'FR-BRE', zone_country: 'FR' },
+        { day: at, favorites: 120, finds: 900, elevation: 2800, premium: 1, challenge: 1, county: 'B', zone_subregion: 'FR-74', zone_region: 'FR-ARA', zone_country: 'FR' },
+        // Importée avant la v6 : aucun relevé.
+        { day: at, county: 'B', zone_subregion: 'FR-74', zone_region: 'FR-ARA', zone_country: 'FR' },
+    ];
+    const table = tableFromRecords(rows, { source: 'evolution' });
+    const run = (raw) => runChartQuery(normalizeChartSpec({ source: 'evolution:1', periods: [{ kind: 'all' }], ...raw }), table, { today: TODAY });
+    const pairs = (result) => Object.fromEntries(result.keys.map((k, i) => [k, result.series[0].values[i]]));
+    // Tranches : favoris 0 / 1-4 / ≥ 100 ; altitude < 100 / 250-500 / ≥ 2 500 ; inconnu à part.
+    assert.deepEqual(pairs(run({ groupBy: 'favorites' })), { 0: 1, 1: 1, 6: 1, unknown: 1 });
+    assert.deepEqual(pairs(run({ groupBy: 'elevation' })), { 0: 1, 2: 1, 7: 1, unknown: 1 });
+    // Part Premium de l'année (inconnues hors du compte « oui / non »).
+    const share = run({ groupBy: 'year', splitBy: 'premium', view: { chart: 'bar', stack: true }, compare: { normalize: 'share' } });
+    const bySplit = Object.fromEntries(share.series.map((s) => [s.split, s.values[0]]));
+    assert.ok(Math.abs(bySplit.yes - 50) < 1e-9 && Math.abs(bySplit.no - 25) < 1e-9);
+    // Total, maximum, médiane, moyenne (valeurs inconnues ignorées).
+    assert.equal(run({ groupBy: 'none', measure: { op: 'sum', field: 'favorites' } }).series[0].values[0], 123);
+    assert.equal(run({ groupBy: 'none', measure: { op: 'max', field: 'elevation' } }).series[0].values[0], 2800);
+    assert.equal(run({ groupBy: 'none', measure: { op: 'median', field: 'finds' } }).series[0].values[0], 40);
+    assert.deepEqual(pairs(run({ groupBy: 'county', measure: { op: 'mean', field: 'favorites' } })), { A: 1.5, B: 120 });
+    // Carte : altitude moyenne par zone.
+    const map = runZoneQuery(normalizeChartSpec({ source: 'evolution:1', groupBy: 'zone_subregion', measure: { op: 'mean', field: 'elevation' },
+        periods: [{ kind: 'all' }], view: { chart: 'map' } }), table, { today: TODAY });
+    assert.equal(map.series[0].values[map.keys.indexOf('FR-29')], 175);
+    // Trouvailles : ni ces dimensions, ni ces mesures.
+    assert.ok(!sourceDimensions('finds').includes('favorites'));
+    assert.deepEqual(normalizeMeasure({ op: 'sum', field: 'favorites' }, 'finds'), { op: 'count' });
+    assert.ok(!sourceMeanFields('finds').includes('elevation'));
 });

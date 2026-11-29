@@ -65,6 +65,7 @@ anglais ; la première colonne sans nom et les colonnes inconnues sont ignorées
 | Archivage | `Dernière date d'archivage`, `Archivée` | non |
 | Export | `Ajouté` (horodatage de l'export) | non |
 | Descriptif | `Nom de la géocache`, `Type`, `Taille`, `Difficulté`, `Terrain`, `Propriétaire`, `Placée par`, `Pays`, `Région`, `Département` | non |
+| Relevés (page Statistiques, schéma v3) | `PF`, `Trouvées`, `Elévation (m)`, `Premium`, `Challenge` | non |
 
 - Une ligne sans code GC valide, sans coordonnées utilisables ou sans date de
   placement est ignorée et comptée par motif.
@@ -86,6 +87,14 @@ anglais ; la première colonne sans nom et les colonnes inconnues sont ignorées
     concordent partout ;
   - non archivée mais datée → cache réactivée, date ignorée ;
   - date antérieure au placement → disparition le jour du placement.
+- **Relevés de l'export** (2026-11-29, schéma v3) : points favoris,
+  nombre de trouvailles, altitude (m, −500 à 9 000), Premium et défi
+  (vrai / faux) — valeurs du jour de l'export, sans historique, NULL si la
+  colonne manque. Ils ne comptent pas comme une « mise à jour » dans le
+  compte rendu (ils bougent à chaque export ; leur arrivée aurait marqué
+  chaque cache), mais sont écrits à chaque import. Une base importée avant
+  v3 n'en a aucun : la page Statistiques invite à réimporter les exports
+  (`meta.extras` = 0). L'export fusionné les porte (aller-retour testé).
 - Les **coordonnées corrigées** sont volontairement ignorées : dans une vidéo
   publiée, elles révéleraient des finales de mystery.
 

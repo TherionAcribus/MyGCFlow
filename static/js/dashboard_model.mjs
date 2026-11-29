@@ -215,7 +215,7 @@ const EACH_YEAR = [{ kind: 'each', unit: 'year' }];
 const EVO = 'evolution:1';
 const EVO_ARCHIVED = 'evolution:1:archived';
 
-export const QUESTION_GROUPS = Object.freeze(['overview', 'compare', 'when', 'caches', 'maps', 'challenges', 'records', 'goals', 'places', 'poses', 'dnf', 'zone', 'zone_compare', 'zone_coverage', 'zone_maps', 'zone_caches']);
+export const QUESTION_GROUPS = Object.freeze(['overview', 'compare', 'when', 'caches', 'maps', 'challenges', 'records', 'goals', 'places', 'poses', 'dnf', 'zone', 'zone_compare', 'zone_coverage', 'zone_popularity', 'zone_maps', 'zone_caches']);
 
 export const QUESTIONS = Object.freeze([
     { id: 'total', group: 'overview', icon: 'ti-hash', size: 'S', spec: { groupBy: 'none', view: { chart: 'number' } } },
@@ -330,6 +330,16 @@ export const QUESTIONS = Object.freeze([
     { id: 'evo_net_counties', family: 'evolution', group: 'zone_compare', icon: 'ti-arrows-sort', size: 'L', height: 'L', spec: { source: EVO, extraSources: [EVO_ARCHIVED], groupBy: 'county', periods: [{ kind: 'rolling', unit: 'month', count: 12 }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 50 }, compare: { layout: 'delta' } } },
     { id: 'evo_zones_new', family: 'evolution', group: 'zone_maps', icon: 'ti-map-pin-plus', size: 'L', spec: { source: EVO, groupBy: 'zone_subregion', periods: [{ kind: 'current', unit: 'year' }], view: { chart: 'map' } } },
     { id: 'evo_zones_gone', family: 'evolution', group: 'zone_maps', icon: 'ti-map-pin-minus', size: 'L', spec: { source: EVO_ARCHIVED, groupBy: 'zone_subregion', periods: [{ kind: 'current', unit: 'year' }], view: { chart: 'map' } } },
+    // Popularité et terrain : relevés de l'export (format v6, 2026-11-29).
+    { id: 'evo_favorites_types', family: 'evolution', group: 'zone_popularity', icon: 'ti-heart', size: 'M', spec: { source: EVO, measure: { op: 'mean', field: 'favorites' }, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value' } } },
+    { id: 'evo_favorites_bands', family: 'evolution', group: 'zone_popularity', icon: 'ti-hearts', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'favorites', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'evo_favorites_map', family: 'evolution', group: 'zone_popularity', icon: 'ti-map-heart', size: 'L', spec: { source: EVO, measure: { op: 'mean', field: 'favorites' }, groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } },
+    { id: 'evo_popular_types', family: 'evolution', group: 'zone_popularity', icon: 'ti-users-group', size: 'M', spec: { source: EVO, measure: { op: 'mean', field: 'finds' }, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value' } } },
+    { id: 'evo_premium_share', family: 'evolution', group: 'zone_popularity', icon: 'ti-crown', size: 'L', spec: { source: EVO, groupBy: 'year', splitBy: 'premium', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true }, compare: { normalize: 'share' } } },
+    { id: 'evo_challenge_share', family: 'evolution', group: 'zone_popularity', icon: 'ti-trophy', size: 'L', spec: { source: EVO, groupBy: 'year', splitBy: 'challenge', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true }, compare: { normalize: 'share' } } },
+    { id: 'evo_elevation', family: 'evolution', group: 'zone_popularity', icon: 'ti-mountain', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'elevation', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'evo_elevation_map', family: 'evolution', group: 'zone_popularity', icon: 'ti-map-2', size: 'L', spec: { source: EVO, measure: { op: 'mean', field: 'elevation' }, groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } },
+    { id: 'evo_highest', family: 'evolution', group: 'zone_popularity', icon: 'ti-arrow-big-up-lines', size: 'S', spec: { source: EVO, measure: { op: 'max', field: 'elevation' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
     // Ma couverture : la part trouvée hors carte (chart_query.mjs › foundShareAt).
     { id: 'evo_coverage_now', family: 'evolution', group: 'zone_coverage', icon: 'ti-target-arrow', size: 'S', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
     { id: 'evo_coverage_curve', family: 'evolution', group: 'zone_coverage', icon: 'ti-chart-line', size: 'M', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'area' } } },
