@@ -463,6 +463,43 @@ test('« chaque année » côte à côte : toutes les années, grille qui s’al
     assert.equal(chartHeight(two.result, two.spec, 600), null);
 });
 
+test('petits graphiques : axes écrits une fois, tracés de même taille', () => {
+    // Dix années en quatre colonnes : la dernière rangée n'a que deux cases.
+    const years = Array.from({ length: 10 }, (_, i) => String(2015 + i));
+    const raw = { groupBy: 'month_of_year', periods: [{ kind: 'picked', unit: 'year', values: years }],
+        compare: { layout: 'side', toDate: false } };
+    const { spec, result } = longOption(raw);
+    const height = chartHeight(result, spec, 600);
+    const { option: o } = longOption(raw, { width: 600, height });
+    assert.equal(o.grid.length, 10);
+    // Tous les tracés ont la même taille (même échelle = même hauteur de barre).
+    assert.equal(new Set(o.grid.map((g) => g.width)).size, 1);
+    assert.equal(new Set(o.grid.map((g) => g.height)).size, 1);
+    assert.ok(o.grid.every((g) => g.containLabel === false));
+    // Valeurs : la première colonne seulement.
+    assert.deepEqual(o.yAxis.map((a) => a.axisLabel.show), [true, false, false, false, true, false, false, false, true, false]);
+    // Mois : sous les cases sans voisine en dessous — la dernière rangée
+    // (8, 9) et le bas des colonnes 3 et 4 (6, 7).
+    assert.deepEqual(o.xAxis.map((a) => a.axisLabel.show), [false, false, false, false, false, false, true, true, true, true]);
+    // La marge de gauche ne sert qu'à la première colonne.
+    assert.ok(o.grid[0].left > 20);
+    assert.equal(o.grid[1].left - o.grid[0].left, o.grid[2].left - o.grid[1].left);
+    // Tout tient dans la hauteur donnée.
+    const last = o.grid.at(-1);
+    assert.ok(last.top + last.height <= height);
+
+    // Barres horizontales : catégories à gauche (tronquées), valeurs en bas.
+    const flat = longOption({ ...raw, groupBy: 'cache_type', view: { orientation: 'horizontal' } }, { width: 600, height }).option;
+    assert.deepEqual(flat.yAxis.map((a) => a.axisLabel.show).slice(0, 5), [true, false, false, false, true]);
+    assert.equal(flat.yAxis[0].axisLabel.overflow, 'truncate');
+    assert.deepEqual(flat.xAxis.map((a) => a.axisLabel.show).slice(5), [false, true, true, true, true]);
+
+    // Sans taille connue : chaque case garde ses étiquettes (repli en %).
+    const unsized = longOption(raw).option;
+    assert.ok(unsized.grid.every((g) => g.containLabel === true));
+    assert.ok(unsized.yAxis.every((a) => a.axisLabel.show !== false));
+});
+
 test('« chaque année » côte à côte avec un détail : la palette vaut par petit graphique', () => {
     const raw = { groupBy: 'month_of_year', splitBy: 'cache_type', periods: eachYear, compare: { layout: 'side', toDate: false } };
     const { result } = longOption(raw);

@@ -15,7 +15,7 @@
 //     groupBy: 'month_of_year', splitBy: null,
 //     filters: null,                       // null = ceux du tableau de bord
 //     periods: [{ kind: 'year', year: 2025 }, { kind: 'year', year: 2024 }],
-//     compare: { layout: 'overlay', align: 'calendar', normalize: 'none', toDate: true },
+//     compare: { layout: 'overlay', align: 'calendar', normalize: 'none', toDate: true, highlight: false },
 //     view: { chart: 'bar', orientation: 'vertical', stack: false, palette: 'auto',
 //             labels: false, log: false, top: 12, sort: 'natural', smooth: false },
 //   }
@@ -317,8 +317,24 @@ export const SIDE_MAX_FRAMES = 40;
 // n'est pas de ce ressort).
 export function overlayCutsPeriods(spec, result) {
     return Boolean(result?.truncated) && spec?.compare?.layout === 'overlay' && spec.measure?.op !== 'survival'
+        && !spec.compare.highlight
         && (result.periods?.length || 0) >= MAX_SERIES && allowedLayouts(spec).includes('side');
 }
+
+// « Mettre en avant la plus récente » (`compare.highlight`) : courbes
+// superposées de plusieurs périodes, une seule source, sans 2ᵉ dimension —
+// une série par période. La plus récente garde sa teinte, les autres
+// passent en gris : la palette ne les borne plus (SIDE_MAX_FRAMES).
+// Pas pour les barres : des dizaines de barres grises groupées par case ne
+// se lisent pas.
+export function highlightApplies(spec) {
+    return spec?.compare?.layout === 'overlay' && ['line', 'area'].includes(spec.view?.chart)
+        && !spec.splitBy && !(spec.extraSources || []).length && spec.measure?.op !== 'survival'
+        && periodsAreMultiple(spec.periods);
+}
+
+// Périodes superposées en gris autour de la plus récente ?
+export const periodsHighlighted = (spec) => Boolean(spec?.compare?.highlight) && highlightApplies(spec);
 
 // Les périodes d'un graphique sont-elles dessinées côte à côte ? (Anneau et
 // carte le sont toujours, leur présentation normalisée est « side ».)
@@ -382,7 +398,7 @@ export const CHART_SPEC_DEFAULTS = Object.freeze({
     // Objectif ({ value }) : un chiffre clé (compte) ou une courbe de cumul.
     goal: null,
     // Alignement par défaut = celui de l'axe par défaut (l'année, axe de temps).
-    compare: Object.freeze({ layout: 'overlay', align: 'elapsed', normalize: 'none', toDate: true }),
+    compare: Object.freeze({ layout: 'overlay', align: 'elapsed', normalize: 'none', toDate: true, highlight: false }),
     view: Object.freeze({
         chart: 'bar', orientation: 'vertical', stack: false, palette: 'auto',
         labels: false, log: false, top: 12, sort: 'natural', smooth: false, record: false, projection: false,
@@ -797,12 +813,14 @@ function normalizeCompare(raw, spec) {
     const layouts = allowedLayouts(spec);
     const aligns = allowedAligns(spec.groupBy);
     const normalizes = allowedNormalize(spec);
-    return {
+    const compare = {
         layout: choice(src.layout, layouts, layouts[0]),
         align: choice(src.align, aligns, aligns[0]),
         normalize: choice(src.normalize, normalizes, defaults.normalize),
         toDate: bool(src.toDate, defaults.toDate),
     };
+    compare.highlight = bool(src.highlight, defaults.highlight) && highlightApplies({ ...spec, compare });
+    return compare;
 }
 
 // Objectif et projection : un chiffre clé qui compte (trouvailles, caches,

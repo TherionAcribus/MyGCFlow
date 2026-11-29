@@ -41,7 +41,7 @@ test('une entrée vide donne la description par défaut, avec un identifiant neu
         filters: null,
         periods: null,
         goal: null,
-        compare: { layout: 'overlay', align: 'elapsed', normalize: 'none', toDate: true },
+        compare: { layout: 'overlay', align: 'elapsed', normalize: 'none', toDate: true, highlight: false },
         view: { ...CHART_SPEC_DEFAULTS.view },
     });
 });

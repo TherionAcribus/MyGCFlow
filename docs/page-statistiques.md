@@ -145,6 +145,17 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   se lisait comme une catégorie à 100 %. Un petit graphique côte à côte
   sans aucune valeur non nulle porte « Aucune donnée » au milieu de sa case
   (`sideOption`, en pixels seulement).
+- **Axes partagés des petits graphiques** (2026-11-29, barres, courbes,
+  aires côte à côte, taille connue) : `sharedAxisBoxes` place des tracés
+  TOUS de même taille (même échelle = même hauteur de barre d'une case à
+  l'autre — masquer les étiquettes en `containLabel` aurait agrandi les
+  cases sans étiquettes) ; l'axe de gauche n'est écrit que sur la première
+  colonne (marge `valueGutter`, ou `keyGutter` pour les catégories des
+  barres horizontales, tronquées au-delà de 130 px), l'axe du bas que sous
+  les cases sans voisine en dessous (dernière rangée, bas de colonne d'une
+  dernière rangée incomplète — une bande réservée par rangée qui en a une).
+  Écart de 24 px entre cases (à 14, « 1 0 », « nov. janv. »). Sans taille
+  connue : repli en % (`sideBoxes`), chaque case garde ses étiquettes.
 
 ## Moteur (`chart_query.mjs`)
 

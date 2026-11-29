@@ -14,7 +14,7 @@
 // Résultat :
 //   { dim, kind, align, elapsedUnit, keys,
 //     series: [{ id, periodIndex, split, values, partial, dates }],
-//     periods, truncated, toDate, delta, verdict, normalize,
+//     periods, truncated, toDate, highlight, delta, verdict, normalize,
 //     meta: { rows, undated, noAttribute } }
 // `verdict` : bilan de deux périodes comparées (comparisonVerdict), null
 // sinon.
@@ -33,7 +33,7 @@
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
 import {
-    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, periodsSideBySide,
+    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, periodsHighlighted, periodsSideBySide,
 } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
@@ -477,10 +477,11 @@ function prepareQuery(spec, table, options = {}) {
     // `extent` : étendue commune quand plusieurs sources partagent l'axe
     // (« toutes les données » = de la première à la dernière, toutes sources).
     // Côte à côte : une période = un petit graphique, la palette ne les
-    // borne plus (SIDE_MAX_FRAMES) ; superposées, une teinte chacune.
+    // borne plus (SIDE_MAX_FRAMES) ; superposées, une teinte chacune — sauf
+    // quand seule la plus récente est en couleur, les autres en gris.
     const { periods: entries, truncated } = expandPeriods(periods || [{ kind: 'all' }], {
         extent: options.extent !== undefined ? options.extent : table.extent, today,
-        max: periodsSideBySide(spec) ? SIDE_MAX_FRAMES : MAX_SERIES,
+        max: periodsSideBySide(spec) || periodsHighlighted(spec) ? SIDE_MAX_FRAMES : MAX_SERIES,
     });
     const toDate = applyToDate(entries, spec, today);
 
@@ -901,12 +902,25 @@ export function runChartQuery(spec, table, options = {}) {
         periods: entries,
         truncated,
         toDate,
+        highlight: highlightedPeriod(spec, entries),
         delta,
         verdict: stock ? null : comparisonVerdict(spec, table, mask, entries, today),
         normalize: spec.compare.normalize,
         grid,
         meta: { rows, undated: table.undated, noAttribute, unknown: unknownRows },
     };
+}
+
+// Période mise en avant (`compare.highlight`) : la plus récente — celle qui
+// finit le plus tard (la première à égalité), quel que soit son rang dans
+// la liste (« 2025, l'année d'avant » la donne en tête). null sinon.
+export function highlightedPeriod(spec, entries) {
+    if (!periodsHighlighted(spec) || entries.length < 2) return null;
+    let best = 0;
+    entries.forEach((entry, i) => {
+        if (entry.fullTo > entries[best].fullTo) best = i;
+    });
+    return best;
 }
 
 // Groupes des lignes pour la mesure « actives » : par valeur de la 2ᵉ

@@ -756,6 +756,63 @@ function sideBoxes(n, ctx, { topPx = 0, topPct = 0, bottomPx = 0, bottomPct = 0,
     });
 }
 
+// Petits graphiques à axes partagés (barres, courbes, aires côte à côte),
+// en pixels : les étiquettes ne sont écrites qu'une fois — l'axe de gauche
+// sur la première colonne (`gutter`), l'axe du bas sous les cases qui n'ont
+// rien en dessous (`band` : dernière rangée, et bas de colonne quand la
+// dernière rangée est incomplète). Tous les tracés ont la même taille : une
+// même valeur donne la même hauteur de barre partout (même échelle). null
+// quand la taille du graphique n'est pas connue.
+const SIDE_TITLE = 22;
+// Écart entre deux cases : les étiquettes de bord (dernière valeur d'une
+// case, première de la suivante ; mois en bout de courbe) s'y touchaient à
+// 14 px (« 1 0 », « nov. janv. »).
+const SIDE_GAP_X = 24;
+const SIDE_GAP_Y = 8;
+export function sharedAxisBoxes(n, ctx, { topPx = 0, gutter = 40, band = 22 } = {}) {
+    const { width, height } = ctx;
+    if (!(width > 0 && height > 0)) return null;
+    const cells = gridCells(n, width);
+    const { cols, rows } = cells[0];
+    const bottomOf = (i) => i + cols >= n;
+    const banded = Array.from({ length: rows }, (_, r) => cells.some((c, i) => c.row === r && bottomOf(i)));
+    const plotW = Math.max(1, (width - gutter - cols * SIDE_GAP_X) / cols);
+    const bands = banded.filter(Boolean).length * band;
+    const plotH = Math.max(1, (height - topPx - bands - rows * (SIDE_TITLE + SIDE_GAP_Y)) / rows);
+    const rowTop = [];
+    let y = topPx;
+    for (let r = 0; r < rows; r++) {
+        rowTop.push(y);
+        y += SIDE_TITLE + plotH + (banded[r] ? band : 0) + SIDE_GAP_Y;
+    }
+    return cells.map((cell, i) => {
+        const left = gutter + cell.col * (plotW + SIDE_GAP_X) + SIDE_GAP_X / 2;
+        const top = rowTop[cell.row] + SIDE_TITLE;
+        return {
+            cell,
+            grid: { left, top, width: plotW, height: plotH, containLabel: false },
+            title: { left: left + plotW / 2, top: rowTop[cell.row] },
+            firstColumn: cell.col === 0,
+            bottom: bottomOf(i),
+        };
+    });
+}
+
+// Largeur des étiquettes de l'axe des valeurs (la plus longue des bornes,
+// police 12 px) : la marge de gauche des petits graphiques.
+function valueGutter(format, min, max) {
+    const longest = Math.max(...[min ?? 0, max ?? 0].map((v) => String(format(v)).length));
+    return Math.ceil((longest + 1) * 12 * DIGIT_WIDTH) + 10;
+}
+
+// Largeur des catégories à gauche (barres horizontales), bornée : les noms
+// plus longs sont tronqués (axisLabel width / overflow).
+const SIDE_KEY_GUTTER_MAX = 130;
+function keyGutter(names) {
+    const longest = Math.max(0, ...names.map((s) => String(s).length));
+    return Math.min(SIDE_KEY_GUTTER_MAX, Math.ceil(longest * 12 * 0.55) + 12);
+}
+
 // Un petit graphique par période, même échelle pour tous.
 function sideOption(result, spec, ctx) {
     const { tokens, labels } = ctx;
@@ -769,14 +826,21 @@ function sideOption(result, spec, ctx) {
     const max = sharedMax(result, stacked);
     const min = cumulativeFloor(result, spec);
     // Légende des valeurs de la 2ᵉ dimension : une bande au-dessus.
-    const boxes = sideBoxes(result.periods.length, ctx, splits ? { topPx: 30, topPct: 8 } : {});
+    const n = result.periods.length;
+    const keyNames = axisLabels(result, ctx);
+    const format = valueFormatter(spec, result, ctx, { compact: true });
+    // Taille connue : axes partagés (étiquettes écrites une fois, tracés de
+    // même taille) ; sinon, chaque case garde ses étiquettes (repli en %).
+    const gutter = horizontal ? keyGutter(keyNames) : valueGutter(format, min, max);
+    const shared = sharedAxisBoxes(n, ctx, { topPx: splits ? 30 : 0, gutter });
+    const boxes = shared || sideBoxes(n, ctx, splits ? { topPx: 30, topPct: 8 } : {});
 
     const grids = [];
     const titles = [];
     const xAxis = [];
     const yAxis = [];
     for (const [i, box] of boxes.entries()) {
-        grids.push({ ...box.grid, containLabel: true });
+        grids.push(shared ? box.grid : { ...box.grid, containLabel: true });
         titles.push({
             text: labels.seriesPeriodLabel(result.periods[i]),
             ...box.title,
@@ -785,6 +849,21 @@ function sideOption(result, spec, ctx) {
         });
         const keys = categoryAxis(result, ctx, { isBar, horizontal, gridIndex: i });
         const values = valueAxis(spec, result, ctx, { log: spec.view.log, min, max: spec.view.log ? undefined : max, gridIndex: i });
+        if (shared) {
+            // Gauche : la première colonne ; bas : les cases sans voisine
+            // en dessous. Les lignes de repère restent dans chaque case.
+            const left = box.firstColumn;
+            const bottom = box.bottom;
+            const [xShown, yShown] = [bottom, left];
+            const x = horizontal ? values : keys;
+            const y = horizontal ? keys : values;
+            x.axisLabel = { ...x.axisLabel, show: xShown };
+            y.axisLabel = { ...y.axisLabel, show: yShown };
+            if (horizontal) {
+                // Catégories tronquées à la marge (noms de types longs).
+                y.axisLabel = { ...y.axisLabel, width: gutter - 10, overflow: 'truncate' };
+            }
+        }
         xAxis.push(horizontal ? values : keys);
         yAxis.push(horizontal ? keys : values);
     }
