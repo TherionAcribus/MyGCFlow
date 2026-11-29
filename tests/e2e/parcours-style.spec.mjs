@@ -420,7 +420,7 @@ test('PF donnés : cœur sur l’étape, envol à l’arrivée, {pf}, chiffres d
   const [x, y] = snap.stopPixels.GCPAR01;
   await page.mouse.click(box.x + x, box.y + y);
   const facts = page.locator('#gcPopup.is-visible .parcours-bubble[data-stop-key="GCPAR01"] .parcours-bubble-facts');
-  await expect(facts).toContainText(/1\D?234 PF · 87 trouvailles au 21 nov\.? 2026/);
+  await expect(facts).toContainText(/1\D?234 PF reçus · 87 trouvailles au 21 nov\.? 2026/);
   await page.keyboard.press('Escape');
 
   // Marque coupée : plus de cœur au repos.

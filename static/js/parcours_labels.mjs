@@ -176,7 +176,7 @@ export function stopFacts(stop) {
     const parts = [];
     const number = (value) => value.toLocaleString(pageLocale());
     if (Number.isFinite(stop.favoritePoints)) {
-        parts.push(stop.favoritePoints === 1 ? t('1 PF') : t('${n} PF', { n: number(stop.favoritePoints) }));
+        parts.push(stop.favoritePoints === 1 ? t('1 PF reçu') : t('${n} PF reçus', { n: number(stop.favoritePoints) }));
     }
     if (Number.isFinite(stop.foundCount)) {
         parts.push(stop.foundCount === 1 ? t('1 trouvaille') : t('${n} trouvailles', { n: number(stop.foundCount) }));

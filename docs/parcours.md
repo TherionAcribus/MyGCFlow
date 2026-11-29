@@ -134,11 +134,11 @@ un voyage), chacun avec ses étapes :
   en `data-pos-source`.
 - **PF et chiffres de la fiche** (lot 13) : `favorite` (vrai quand un log
   de trouvaille du joueur ce jour-là porte un point favori,
-  `log_event.favorite`), `favoritePoints` et `foundCount` (total de PF et
-  nombre de trouvailles de la fiche `cache_ref`), `factsAt` (jour de
+  `log_event.favorite`), `favoritePoints` et `foundCount` (points favoris
+  reçus et nombre de trouvailles de la fiche `cache_ref`), `factsAt` (jour de
   l'export qui les porte : `source_exported_at`, sinon `updated_at`).
   Valeurs **du jour de la collecte**, jamais de celui du passage : la bulle
-  de l'étape les date (« 87 PF · 1 505 trouvailles au 21 nov. 2026 »), la
+  de l'étape les date (« 87 PF reçus · 1 505 trouvailles au 21 nov. 2026 »), la
   liste dit « PF donné ».
 - **Propriétaire** (`owner`, fiche des caches) : le « placée par » du My
   Finds (`geocache.placed_by`, le nom que montre geocaching.com), sinon le
@@ -556,9 +556,9 @@ ms bruts) et `timeline.dayStartQ`.
 ### Fiche des caches (`points.parcours_info`)
 
 Nom, numéro d'étape (« 3/12 », `index`/`stepTotal` de la reconstruction),
-D/T, code GC, type, propriétaire, PF de la fiche (`favoritePoints`)
-et trouvailles de la cache (`foundCount`) d'une étape, **au choix** (huit
-cases ; rien de coché = rien d'affiché). Bloc du thème
+D/T, code GC, type, propriétaire, points favoris reçus par la cache
+(`favoritePoints`) et trouvailles de la cache (`foundCount`) d'une étape,
+**au choix** (huit cases ; rien de coché = rien d'affiché). Bloc du thème
 `points.parcours_info` (`parcours_info.py`, copie `parcours_info.mjs`, table
 comparée via `tests/fixtures/parcours/parcours_info.json`), sous-onglet
 Style › Fiches propre à la page (`menu_info_parcours.html`,
@@ -568,21 +568,24 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
 `none`) : un thème antérieur garde son rendu.
 
 - **Contenu** (`infoContent`) : un élément inconnu est omis — Lab sans D/T
-  ni propriétaire ni code, PF et trouvailles connus seulement après
-  « Compléter depuis geocaching.com ». Lieux et bases n'ont pas de fiche
+  ni propriétaire ni code. Les points favoris reçus et les trouvailles de
+  la cache sont les totaux relevés à la collecte par « Compléter depuis
+  geocaching.com », jamais estimés au jour du passage ; ils restent
+  inconnus sans cette collecte. Lieux et bases n'ont pas de fiche
   sauf si « Lieux et bases » est coché (`places`) : le nom seul la compose
   — en temporaire un lieu visité devient l'étape en cours (et coupe la
   fenêtre de la cache précédente), en permanent ils participent comme les
   caches (le filtre du permanent, qui vise les caches, les écarte dès
   qu'il est actif).
 - **Réglage par étape** (`infoCard` de l'ajustement, sélecteur « Fiche »
-  de la bulle de l'étape, migration v27) : « masquée » (`hide`) — jamais
+  de la bulle de l'étape, migration v27) : « Jamais » (`hide`) — jamais
   de fiche, quel que soit le mode (le contenu est vide, donc ni temporaire,
-  ni permanent, ni survol, ni cartouche) ; « forcée » (`force`) — en
-  permanent, passe outre le filtre et posée en priorité juste après
-  l'étape en cours, recouvrant au besoin comme elle ; « normale » (null)
+  ni permanent, ni survol, ni cartouche) ; « Prioritaire en permanent »
+  (`force`) — en permanent, passe outre le filtre et posée en priorité
+  juste après l'étape en cours, recouvrant au besoin comme elle, sans
+  effet hors du mode permanent (la bulle le rappelle) ; « Normale » (null)
   suit les réglages, et l'effacement retire la ligne d'ajustement. À la fiche (design `card`) : numéro d'étape (couleur d'accent,
-  en tête), D/T, PF (cœur) et trouvailles (coche) sur la ligne des faits,
+  en tête), D/T, PF reçus (cœur) et trouvailles (coche) sur la ligne des faits,
   code, type et propriétaire sur la ligne discrète, séparés de « · » —
   jamais doublé ni en tête sur les designs à ligne unique. Le nom est
   tronqué de « … » à la largeur de la fiche, ou coupé aux mots sur deux
@@ -593,8 +596,8 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   moins `duration` s d'écran (converties en quanta par `msPerDay`), coupée
   à l'arrivée de la suivante (`infoAlpha`, `currentInfo`) ; `all`
   (« permanent ») = toutes les étapes atteintes, passant le filtre réglé
-  (`filter` : toutes, celles avec un point favori donné, ou D/T au moins
-  au seuil `filter_dt` — `infoFilterPass` ; l'étape en cours, l'étape
+  (`filter` : toutes, celles où le joueur a donné un point favori, ou D/T
+  au moins au seuil `filter_dt` — `infoFilterPass` ; l'étape en cours, l'étape
   survolée et la fiche d'exemple du sous-onglet passent toujours).
   Placement glouton sans
   chevauchement (`placeInfoLabels` : droite, gauche, dessus, dessous, puis
@@ -647,7 +650,7 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   en étape au fil du panoramique ; les exemples disparaissent dès que le
   sous-onglet — ou l'onglet Style — est quitté.
 - **Design** (`parcours_info_draw.mjs`, canevas, filmé) : `tag` (une
-  ligne en pilule), `card` (nom, D et T en pastilles, PF, propriétaire,
+  ligne en pilule), `card` (nom, D et T en pastilles, PF reçus, propriétaire,
   barre d'accent), `banner` (fond à la couleur d'accent, texte contrasté),
   `text` (texte seul, liseré de la couleur du fond) ; police (piles de
   `name_labels.mjs`), taille, couleurs du texte et du fond, opacité,
@@ -1615,8 +1618,8 @@ corrigées » de la liste.
   rien ne peut être retiré.
 - Relevé e2e : `getParcoursCollectSnapshot()` (`collect`, `pending`,
   `progress`, `polling`).
-- **Ce qui en sort** (lot 13) : PF donnés (cœur, envol, `{pf}`), total de
-  PF et nombre de trouvailles dans la bulle (§ Entrées). Le favori lit le
+- **Ce qui en sort** (lot 13) : PF donnés (cœur, envol, `{pf}`), points
+  favoris reçus et nombre de trouvailles dans la bulle (§ Entrées). Le favori lit le
   nombre de trouvailles dans les compteurs de la fiche
   (`#ctl00_ContentBody_lblFindCounts` : Found it + Attended + Webcam) ;
   sans compteurs lisibles, il le signale une fois dans la console. Le

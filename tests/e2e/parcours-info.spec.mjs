@@ -75,6 +75,10 @@ test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', asy
   await expect(page.locator('#parcoursInfo [data-info-design="card"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#parcoursInfoOffHint')).toBeVisible();
   await expect(page.locator('#parcoursInfoEmptyHint')).toBeHidden();
+  // Les deux notions de points favoris sont distinguées dans les libellés.
+  await expect(page.locator('#parcoursInfo')).toContainText('Points favoris reçus par la cache');
+  await expect(page.locator('#parcoursInfoFilter option[value="favorites"]')).toHaveText("Celles où j'ai donné un point favori");
+  await expect(page.locator('#parcoursInfo')).toContainText('totaux relevés à la collecte');
   // Coupée, mais le sous-onglet ouvert épingle une fiche d'exemple.
   await expect.poll(async () => (await info(page)).rest.preview).not.toBeNull();
   const pinned = (await info(page)).rest;
@@ -561,6 +565,12 @@ test('réglage par étape : masquée puis normale est appliqué sans rechargemen
   // « Jamais » sans recharger la page : la fiche déjà connue disparaît.
   let state = await snapshot(page);
   let bubble = await clickStop(page, 'GCPAR04');
+  // L'option forcée dit sa portée réelle : priorité en permanent, pas
+  // « toujours » quel que soit le mode.
+  await expect(bubble.locator('.parcours-bubble-card option[value="force"]')).toHaveText('Prioritaire en permanent');
+  await expect(bubble.locator('.parcours-bubble-card')).toHaveAttribute('aria-describedby', 'parcoursBubbleCardHint');
+  await expect(bubble.locator('.parcours-bubble-card-hint')).toContainText('passe le filtre et donne la priorité de placement à cette fiche');
+  await expect(bubble.locator('.parcours-bubble-card-hint')).toContainText('sans effet hors du mode permanent');
   await bubble.locator('.parcours-bubble-card').selectOption('hide');
   await expect(page.locator('#gcPopup')).toBeHidden();
   await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(state.adjustmentRevision);

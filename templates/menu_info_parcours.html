@@ -54,7 +54,7 @@
                     <label class="form-label" for="parcoursInfoFilter">{{ _("En permanent, montrer") }}</label>
                     <select id="parcoursInfoFilter" class="form-select" aria-describedby="parcoursInfoWhereHints">
                         <option value="all">{{ _("Toutes les étapes atteintes") }}</option>
-                        <option value="favorites">{{ _("Celles avec un point favori donné") }}</option>
+                        <option value="favorites">{{ _("Celles où j'ai donné un point favori") }}</option>
                         <option value="dt">{{ _("D ou T au moins égal au seuil") }}</option>
                     </select>
                 </div>
@@ -108,7 +108,7 @@
                 </label>
                 <label class="form-check mb-0">
                     <input id="parcoursInfoFavorites" class="form-check-input" type="checkbox">
-                    <span class="form-check-label">{{ _("Points favoris") }}</span>
+                    <span class="form-check-label">{{ _("Points favoris reçus par la cache") }}</span>
                 </label>
                 <label class="form-check mb-0">
                     <input id="parcoursInfoFinds" class="form-check-input" type="checkbox">
@@ -121,7 +121,7 @@
                     <span class="form-check-label">{{ _("Lieux et bases (nom seul)") }}</span>
                 </label>
             </div>
-            <small class="form-hint text-muted">{{ _("Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni propriétaire, et les points favoris ne sont connus qu'après « Compléter depuis geocaching.com » (onglet Données).") }}</small>
+            <small class="form-hint text-muted">{{ _("Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni propriétaire. Les points favoris reçus et les trouvailles de la cache sont les totaux relevés à la collecte par « Compléter depuis geocaching.com » (onglet Données).") }}</small>
             <small id="parcoursInfoEmptyHint" class="form-hint text-warning" hidden>{{ _("Aucun élément coché : la fiche ne s'affiche nulle part.") }}</small>
         </div>
     </div>

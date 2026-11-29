@@ -344,7 +344,9 @@ export function createParcoursPlan(deps) {
         }
 
         // Fiche de l'étape : normale (suit les réglages de l'onglet Style),
-        // toujours (même filtrée, posée en priorité) ou jamais.
+        // prioritaire en permanent (même filtrée, posée avant les autres)
+        // ou jamais. L'aide rappelle la portée réelle de la priorité :
+        // « toujours » serait faux en temporaire ou fiche coupée.
         const cardRow = document.createElement('div');
         cardRow.className = 'parcours-bubble-row';
         const cardLabel = document.createElement('span');
@@ -353,7 +355,7 @@ export function createParcoursPlan(deps) {
         const cardSelect = document.createElement('select');
         cardSelect.className = 'form-select form-select-sm parcours-bubble-card';
         cardSelect.setAttribute('aria-label', t('Fiche de l’étape'));
-        for (const [value, label] of [['', t('Normale')], ['force', t('Toujours')], ['hide', t('Jamais')]]) {
+        for (const [value, label] of [['', t('Normale')], ['force', t('Prioritaire en permanent')], ['hide', t('Jamais')]]) {
             const option = document.createElement('option');
             option.value = value;
             option.textContent = label;
@@ -363,6 +365,12 @@ export function createParcoursPlan(deps) {
         cardSelect.addEventListener('change', done(() => deps.saveOverrides([{ key: stop.key, infoCard: cardSelect.value || null }])));
         cardRow.append(cardLabel, cardSelect);
         wrap.append(cardRow);
+        const cardHint = document.createElement('div');
+        cardHint.id = 'parcoursBubbleCardHint';
+        cardHint.className = 'gc-popup-note parcours-bubble-card-hint';
+        cardHint.textContent = t('« Prioritaire en permanent » passe le filtre et donne la priorité de placement à cette fiche ; sans effet hors du mode permanent.');
+        cardSelect.setAttribute('aria-describedby', cardHint.id);
+        wrap.append(cardHint);
 
         const actions = document.createElement('div');
         actions.className = 'parcours-bubble-row';
