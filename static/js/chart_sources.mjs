@@ -430,6 +430,8 @@ const EVO_DICTS = Object.freeze([
     ['country', 'countries', 'country'],
     ['state', 'regions', 'region'],
     ['county', 'counties', 'county'],
+    // Propriétaire (format v5).
+    ['owner', 'owners', 'owner'],
     // Ids de zones (evolution_store.py, format v3 ; '' = hors carte).
     ['zone_country', 'zone_countries', 'zone_country'],
     ['zone_region', 'zone_regions', 'zone_region'],
@@ -437,7 +439,13 @@ const EVO_DICTS = Object.freeze([
 ]);
 const EVO_DICT_FIELDS = new Set(EVO_DICTS.map(([field]) => field));
 
-function evolutionTable(payload, rows, { source, dayOf, endOf }) {
+// Colonnes de dates d'une ligne Évolution : `published` = jour de pose (les
+// deux tables : « année de publication », cohortes), et `age` / `ageDays` =
+// DURÉE DE VIE — de la pose à l'archivage (dimension et moyenne `lifetime`,
+// chart_spec.mjs ; la dimension `age` n'est pas proposée pour Évolution).
+// Sur les archivages, c'est l'âge au jour de la ligne ; sur les publiées,
+// l'écart jusqu'à `endDay`, sans valeur pour une cache encore active.
+function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetimeToEnd = false }) {
     const n = rows.length;
     const table = allocTable(n, { source });
     // Index du serveur → index de la table, dans l'ordre de première
@@ -473,9 +481,19 @@ function evolutionTable(payload, rows, { source, dayOf, endOf }) {
     for (let r = 0; r < n; r++) {
         const k = rows[r];
         const day = dayOf(k);
-        writeDates(table, r, day, NaN);
+        writeDates(table, r, day, placedOf(k));
         const end = endOf(k);
         table.endDay[r] = end;
+        if (lifetimeToEnd) {
+            if (Number.isFinite(end)) {
+                const bucket = ageBucket(dayFacts(day), dayFacts(end));
+                table.age[r] = bucket === null ? NO_VALUE : bucket;
+                table.ageDays[r] = end >= day ? end - day : NaN;
+            } else {
+                table.age[r] = NO_VALUE;
+                table.ageDays[r] = NaN;
+            }
+        }
         if (day < first) first = day;
         if (day > last) last = day;
         if (Number.isFinite(end) && end > last) last = end;
@@ -504,8 +522,11 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
     // Archivée sans date (status 2) : seul le mode « expire » lui donne un
     // jour de disparition.
     const undatedArchived = (k) => status[k] === 2;
+    // Archivage antérieur à la pose (donnée incohérente) : ramené à la pose,
+    // comme sur la carte (evolution_timeline.mjs › buildEvolutionBase) —
+    // sinon la cache comptait −1 active entre les deux dates.
     const archivedDay = (k) => {
-        if (archivedCol[k] >= 0) return origin + archivedCol[k];
+        if (archivedCol[k] >= 0) return origin + Math.max(archivedCol[k], placedCol[k]);
         return mode === 'expire' && undatedArchived(k) ? placedDay(k) + UNDATED_VISIBLE_DAYS : NaN;
     };
     // Publiées : les caches à date valide ; archivages : ceux datés.
@@ -527,6 +548,8 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
         source: 'evolution',
         dayOf: placedDay,
         endOf: archivedDay,
+        placedOf: placedDay,
+        lifetimeToEnd: true,
     });
     placed.undated = undated;
     placed.undatedArchived = undatedCount;
@@ -535,6 +558,7 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
         source: 'evolution:archived',
         dayOf: archivedDay,
         endOf: () => NaN,
+        placedOf: placedDay,
     });
     const snapshotDay = valid ? isoDay(payload.meta?.snapshotDate) : NaN;
     placed.snapshotDay = snapshotDay;

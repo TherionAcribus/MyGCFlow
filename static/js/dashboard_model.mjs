@@ -302,6 +302,13 @@ export const QUESTIONS = Object.freeze([
     { id: 'evo_zones_coverage', family: 'evolution', group: 'zone_maps', icon: 'ti-target-arrow', size: 'L', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } },
     { id: 'evo_zones_coverage_years', family: 'evolution', group: 'zone_maps', icon: 'ti-calendar-stats', size: 'XL', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'zone_subregion', periods: [{ kind: 'moments', rule: 'year_end' }], view: { chart: 'map' } } },
     { id: 'evo_dt', family: 'evolution', group: 'zone_caches', icon: 'ti-grid-dots', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'dt', view: { chart: 'heatmap', labels: true } } },
+    // Durée de vie, survie, âge du parc, poseurs (2026-11-29).
+    { id: 'evo_survival', family: 'evolution', group: 'zone', icon: 'ti-stack-2', size: 'L', spec: { source: EVO, groupBy: 'year', splitBy: 'status', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
+    { id: 'evo_park_age', family: 'evolution', group: 'zone', icon: 'ti-hourglass', size: 'M', spec: { source: EVO, measure: { op: 'active_mean', field: 'age' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'line' } } },
+    { id: 'evo_lifetime', family: 'evolution', group: 'zone_caches', icon: 'ti-hourglass-low', size: 'M', spec: { source: EVO_ARCHIVED, groupBy: 'lifetime', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal' } } },
+    { id: 'evo_lifetime_by_year', family: 'evolution', group: 'zone_caches', icon: 'ti-clock-hour-4', size: 'M', spec: { source: EVO_ARCHIVED, measure: { op: 'mean', field: 'lifetime' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'evo_owners', family: 'evolution', group: 'zone_caches', icon: 'ti-users', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'owner', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
+    { id: 'evo_owners_by_year', family: 'evolution', group: 'zone', icon: 'ti-user-plus', size: 'M', spec: { source: EVO, measure: { op: 'distinct', field: 'owner' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
 ]);
 
 // Famille d'une question (personnelle par défaut).

@@ -32,7 +32,7 @@
 //             en proportion de la seconde. Côte à côte : affaire du rendu.
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
-import { MAX_SERIES, chartSources, dimensionKind } from './chart_spec.mjs';
+import { FIXED_CATEGORIES, MAX_SERIES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
 import { challengeGrid } from './chart_challenge.mjs';
@@ -42,6 +42,20 @@ export { OTHERS_KEY, UNKNOWN_KEY };
 // Catégories plafonnées par `view.top` (les autres ont un domaine fixe).
 const TOP_DIMENSIONS = new Set(['cache_type', 'container', 'country', 'state', 'owner', 'attribute', 'dt', 'cache', 'finder', 'county']);
 const DT_VALUES = Array.from({ length: 9 }, (_, i) => String(1 + i / 2));
+// Jeux Évolution : durée de vie (tranches de `age`, 0 → 9, puis « encore
+// active ») et statut au dernier export.
+const LIFETIME_KEYS = [...Array.from({ length: 10 }, (_, i) => i), STILL_ACTIVE_KEY];
+// Domaine fixe d'une catégorie (FIXED_CATEGORIES), dans son ordre.
+const FIXED_KEYS = {
+    difficulty: DT_VALUES,
+    terrain: DT_VALUES,
+    age: Array.from({ length: 10 }, (_, i) => i),
+    lifetime: LIFETIME_KEYS,
+    status: STATUS_KEYS,
+};
+// Durées exprimées en années (durée de vie, âge du parc) : lisibles sur un
+// axe comme dans une infobulle.
+const DAYS_PER_YEAR = 365.25;
 // Garde-fou : un axe « jour » sur 25 ans compte ~9 000 cases.
 export const MAX_AXIS_KEYS = 20000;
 
@@ -77,6 +91,13 @@ export function keyAccessor(dim, table) {
         case 'dt': return (r) => (Number.isNaN(table.difficulty[r]) || Number.isNaN(table.terrain[r])
             ? UNKNOWN_KEY : `${table.difficulty[r]}|${table.terrain[r]}`);
         case 'age': return (r) => (table.age[r] < 0 ? UNKNOWN_KEY : table.age[r]);
+        // Durée de vie (chart_sources.mjs › evolutionTable : `age` = tranche
+        // de la pose à l'archivage) ; sans fin connue = encore active.
+        case 'lifetime': return (r) => {
+            if (table.age[r] >= 0) return table.age[r];
+            return Number.isNaN(table.endDay[r]) ? STILL_ACTIVE_KEY : UNKNOWN_KEY;
+        };
+        case 'status': return (r) => (Number.isNaN(table.endDay[r]) ? 'active' : 'archived');
         case 'published_year': return (r) => (table.publishedYear[r] ? table.publishedYear[r] : UNKNOWN_KEY);
         // Année × 100 + mois ; avant mai 2000 : date corrompue (JASMER_START).
         case 'published_month': return (r) => {
@@ -111,6 +132,7 @@ function distinctAccessor(field, table) {
 // Valeur d'une ligne pour une moyenne (NaN = ignorée).
 function meanAccessor(field, table) {
     if (field === 'age') return (r) => table.ageDays[r];
+    if (field === 'lifetime') return (r) => table.ageDays[r] / DAYS_PER_YEAR;
     const column = table[field];
     return column ? (r) => column[r] : () => NaN;
 }
@@ -449,9 +471,9 @@ function prepareQuery(spec, table, options = {}) {
     const inPeriod = entries.map(() => []);
     let rows = 0;
     let noAttribute = 0;
-    // « Caches actives » : un stock — toutes les lignes comptent, la période
-    // ne fixe que les dates où on le lit.
-    const stock = op === 'active';
+    // « Caches actives » (et leur moyenne) : un stock — toutes les lignes
+    // comptent, la période ne fixe que les dates où on le lit.
+    const stock = op === 'active' || op === 'active_mean';
     for (let r = 0; r < table.n; r++) {
         if (!mask[r]) continue;
         let hit = false;
@@ -466,7 +488,7 @@ function prepareQuery(spec, table, options = {}) {
         if (dim === 'attribute' && groupKey(r).length === 0) noAttribute++;
     }
     return { today, dim, kind, op, entries, truncated, toDate, elapsedUnit, align,
-        mask, groupKey, splitKey, inPeriod, rows, noAttribute, stock };
+        mask, groupKey, splitKey, inPeriod, rows, noAttribute, stock, table };
 }
 
 // Plafonds de cardinalité : top N de l'axe, et des valeurs de la 2ᵉ
@@ -477,6 +499,30 @@ function rankCounts(accessor, inPeriod) {
     for (const list of inPeriod) {
         for (const r of list) {
             for (const key of asList(accessor(r))) counts.set(key, (counts.get(key) || 0) + 1);
+        }
+    }
+    return counts;
+}
+
+// Comptes qui classent les valeurs d'une catégorie (top N, ordre des
+// séries). Un stock (caches actives, leur moyenne) compte toutes les lignes
+// de la table : il se classe par ses caches ACTIVES à la fin de chaque
+// période — sinon un poseur aux nombreuses caches archivées passait devant
+// ceux qui en ont le plus en place. Toutes les valeurs restent (à zéro si
+// aucune n'est active) : seul l'ordre change.
+function rankCountsOf(prep, accessor) {
+    if (!prep.stock) return rankCounts(accessor, prep.inPeriod);
+    const { table, entries, today } = prep;
+    const counts = new Map();
+    const rows = entries.length ? prep.inPeriod[entries[0].index] : [];
+    for (const r of rows) {
+        for (const key of asList(accessor(r))) if (!counts.has(key)) counts.set(key, 0);
+    }
+    for (const entry of entries) {
+        const end = Math.min(entry.to, today);
+        for (const r of prep.inPeriod[entry.index]) {
+            if (table.day[r] > end || table.endDay[r] <= end) continue;
+            for (const key of asList(accessor(r))) counts.set(key, counts.get(key) + 1);
         }
     }
     return counts;
@@ -513,8 +559,9 @@ function axisTopLimit(spec, dim) {
 
 export function runChartQuery(spec, table, options = {}) {
     const { labelOf = null } = options;
+    const prep = prepareQuery(spec, table, options);
     const { today, dim, kind, op, entries, truncated, toDate, elapsedUnit, align,
-        mask, groupKey, splitKey, inPeriod, rows, noAttribute, stock } = prepareQuery(spec, table, options);
+        mask, groupKey, splitKey, inPeriod, rows, noAttribute, stock } = prep;
 
     let axisKeys;
     let remapGroup = null;
@@ -533,11 +580,13 @@ export function runChartQuery(spec, table, options = {}) {
     } else if (kind === 'cyclic') {
         axisKeys = rangeKeys(CYCLIC_DOMAINS[dim]);
     } else {
-        const counts = rankCounts(groupKey, inPeriod);
-        if (dim === 'difficulty' || dim === 'terrain') {
-            axisKeys = [...DT_VALUES];
-        } else if (dim === 'age') {
-            axisKeys = Array.from({ length: 10 }, (_, i) => i);
+        const counts = rankCountsOf(prep, groupKey);
+        if (dim === 'difficulty' || dim === 'terrain' || dim === 'age') {
+            axisKeys = [...FIXED_KEYS[dim]];
+        } else if (dim === 'lifetime' || dim === 'status') {
+            // Valeurs présentes seulement (« encore active » n'existe pas
+            // parmi les archivages), dans l'ordre du domaine.
+            axisKeys = FIXED_KEYS[dim].filter((key) => counts.has(key));
         } else if (dim === 'published_year') {
             // Plusieurs sources : domaine commun passé par `yearDomain`.
             const domain = options.yearDomain || yearDomainOf(counts);
@@ -570,9 +619,19 @@ export function runChartQuery(spec, table, options = {}) {
     let remapSplit = null;
     if (splitKey) {
         const perPeriod = Math.max(1, Math.floor(MAX_SERIES / Math.max(1, entries.length)));
-        const result = options.splitCap || capCounts(rankCounts(splitKey, inPeriod), perPeriod - 1);
+        const result = options.splitCap || capCounts(rankCountsOf(prep, splitKey), perPeriod - 1);
         splitValues = result.keys;
         remapSplit = result.remap;
+        // Domaine fixe (statut, tranches) : séries dans l'ordre du domaine —
+        // « encore active » sous « archivée » d'une pile à l'autre.
+        const order = FIXED_KEYS[spec.splitBy];
+        if (order) {
+            const rank = (key) => {
+                const i = order.indexOf(key);
+                return i < 0 ? order.length : i;
+            };
+            splitValues = [...splitValues].sort((a, b) => rank(a) - rank(b));
+        }
     }
 
     const index = new Map(axisKeys.map((key, i) => [key, i]));
@@ -639,6 +698,7 @@ export function runChartQuery(spec, table, options = {}) {
 
         const actives = stock ? activeGroups(inPeriod[entry.index], {
             table, kind, groupKey, splitKey, remapGroup, remapSplit,
+            mean: op === 'active_mean' ? spec.measure.field : null,
         }) : null;
 
         for (const s of splitValues) {
@@ -655,6 +715,7 @@ export function runChartQuery(spec, table, options = {}) {
                         end = Math.min(b[1], end);
                     }
                     const group = actives.get(s)?.get(kind === 'category' ? key : null);
+                    if (op === 'active_mean') return group ? activeMeanAt(group, end) : null;
                     return group ? activeAt(group, end) : 0;
                 });
                 series.push({
@@ -784,7 +845,33 @@ export function runChartQuery(spec, table, options = {}) {
 // allocation par ligne dans le cas courant (une clé, pas de 2ᵉ dimension),
 // et le dernier groupe servi est gardé sous la main — les lignes d'une même
 // clé se suivent souvent.
-function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remapSplit }) {
+// Valeur moyennée d'une ligne pour `active_mean`, en entier ≥ 0 (pour la
+// trier avec son jour, packDay) : le jour de pose pour l'âge, le double de
+// la difficulté / du terrain (demi-points). null = ligne ignorée.
+const MEAN_PACK = {
+    age: { scale: 131072, of: (table, r) => table.day[r], read: (day, mean) => (day - mean) / DAYS_PER_YEAR },
+    difficulty: { scale: 16, of: (table, r) => table.difficulty[r] * 2, read: (_day, mean) => mean / 2 },
+    terrain: { scale: 16, of: (table, r) => table.terrain[r] * 2, read: (_day, mean) => mean / 2 },
+};
+
+// Jours triés ET sommes cumulées de la valeur dans cet ordre : `packed` =
+// jour × scale + valeur, trié en un seul Float64Array (exact : < 2⁵³).
+function sortedWithSums(packed, scale) {
+    const sorted = Float64Array.from(packed).sort();
+    const days = new Float64Array(sorted.length);
+    const sums = new Float64Array(sorted.length + 1);
+    for (let i = 0; i < sorted.length; i++) {
+        const day = Math.floor(sorted[i] / scale);
+        days[i] = day;
+        sums[i + 1] = sums[i] + (sorted[i] - day * scale);
+    }
+    return { days, sums };
+}
+
+function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remapSplit, mean = null }) {
+    // `mean` (champ d'active_mean) : chaque groupe garde aussi les sommes
+    // cumulées de la valeur, dans l'ordre des débuts et des fins.
+    const pack = mean ? MEAN_PACK[mean] : null;
     const groups = new Map();
     let lastSplit;
     let lastKey;
@@ -794,14 +881,20 @@ function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remap
         let bySplit = groups.get(s);
         if (!bySplit) groups.set(s, bySplit = new Map());
         let group = bySplit.get(k);
-        if (!group) bySplit.set(k, group = { starts: [], ends: [] });
+        if (!group) bySplit.set(k, group = { starts: [], ends: [], pack });
         lastSplit = s;
         lastKey = k;
         lastGroup = group;
         return group;
     };
+    let value = 0;
     const add = (s, k, day, end) => {
         const group = groupOf(s, k);
+        if (pack) {
+            group.starts.push(day * pack.scale + value);
+            if (end === end) group.ends.push(end * pack.scale + value);
+            return;
+        }
         group.starts.push(day);
         if (end === end) group.ends.push(end); // NaN : pas de fin
     };
@@ -809,6 +902,11 @@ function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remap
     for (const r of rows) {
         const day = table.day[r];
         const end = table.endDay[r];
+        if (pack) {
+            value = pack.of(table, r);
+            // Valeur inconnue (D/T absente) ou hors du codage : ignorée.
+            if (!(value >= 0 && value < pack.scale && value === Math.floor(value))) continue;
+        }
         const splitRaw = splitKey ? splitKey(r) : null;
         const keyRaw = byCategory ? groupKey(r) : null;
         const splitMany = Array.isArray(splitRaw);
@@ -829,6 +927,15 @@ function activeGroups(rows, { table, kind, groupKey, splitKey, remapGroup, remap
     }
     for (const bySplit of groups.values()) {
         for (const group of bySplit.values()) {
+            if (pack) {
+                const starts = sortedWithSums(group.starts, pack.scale);
+                const ends = sortedWithSums(group.ends, pack.scale);
+                group.starts = starts.days;
+                group.startSums = starts.sums;
+                group.ends = ends.days;
+                group.endSums = ends.sums;
+                continue;
+            }
             group.starts = Float64Array.from(group.starts).sort();
             group.ends = Float64Array.from(group.ends).sort();
         }
@@ -854,6 +961,17 @@ export function activeAt(group, day) {
     return countUpTo(group.starts, day) - countUpTo(group.ends, day);
 }
 
+// Moyenne sur les actives au jour `day` (groupe construit avec `mean`) :
+// sommes des débuts jusqu'au jour moins celles des fins — deux recherches
+// dichotomiques. null quand aucune n'est active.
+export function activeMeanAt(group, day) {
+    const started = countUpTo(group.starts, day);
+    const ended = countUpTo(group.ends, day);
+    const n = started - ended;
+    if (n <= 0) return null;
+    return group.pack.read(day, (group.startSums[started] - group.endSums[ended]) / n);
+}
+
 // ---------------------------------------------------------------------------
 // Plusieurs sources
 // ---------------------------------------------------------------------------
@@ -868,7 +986,7 @@ function unionExtent(tables) {
 function sumCounts(preps, accessorName) {
     const combined = new Map();
     for (const prep of preps) {
-        for (const [key, n] of rankCounts(prep[accessorName], prep.inPeriod)) {
+        for (const [key, n] of rankCountsOf(prep, prep[accessorName])) {
             combined.set(key, (combined.get(key) || 0) + n);
         }
     }
@@ -881,7 +999,7 @@ function sumCounts(preps, accessorName) {
 // s'afficherait à zéro pour la première source alors qu'elle compte.
 function sharedAxisCaps(spec, tables, options) {
     const dim = spec.groupBy;
-    const fixed = dim === 'difficulty' || dim === 'terrain' || dim === 'age';
+    const fixed = FIXED_CATEGORIES.includes(dim);
     const cappedGroup = dimensionKind(dim) === 'category' && !fixed;
     if (!cappedGroup && !spec.splitBy) return {};
     const preps = tables.map((table) => prepareQuery(spec, table, options));

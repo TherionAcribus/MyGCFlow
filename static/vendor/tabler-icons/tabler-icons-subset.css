@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=1adcbf5ef0") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=ded379eb52") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -84,6 +84,7 @@
 .ti-circle-check:before { content: "\ea67"; }
 .ti-circle-filled:before { content: "\f671"; }
 .ti-clock:before { content: "\ea70"; }
+.ti-clock-hour-4:before { content: "\f319"; }
 .ti-cloud-download:before { content: "\ea71"; }
 .ti-cloud-off:before { content: "\ed3e"; }
 .ti-cloud-upload:before { content: "\ea75"; }
@@ -138,6 +139,7 @@
 .ti-home-plus:before { content: "\f33f"; }
 .ti-horse:before { content: "\fc46"; }
 .ti-hourglass:before { content: "\ef93"; }
+.ti-hourglass-low:before { content: "\f093"; }
 .ti-ice-cream:before { content: "\eac2"; }
 .ti-icons:before { content: "\f1d4"; }
 .ti-info-circle:before { content: "\eac5"; }
@@ -198,6 +200,7 @@
 .ti-printer:before { content: "\eb0e"; }
 .ti-refresh:before { content: "\eb13"; }
 .ti-replace:before { content: "\ebc7"; }
+.ti-restore:before { content: "\fafd"; }
 .ti-rocket:before { content: "\ec45"; }
 .ti-rotate-clockwise:before { content: "\eb15"; }
 .ti-route:before { content: "\eb17"; }
@@ -237,6 +240,7 @@
 .ti-upload:before { content: "\eb47"; }
 .ti-user:before { content: "\eb4d"; }
 .ti-user-heart:before { content: "\f7cd"; }
+.ti-user-plus:before { content: "\eb4b"; }
 .ti-users:before { content: "\ebf2"; }
 .ti-vector:before { content: "\eca9"; }
 .ti-video:before { content: "\ed22"; }

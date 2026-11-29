@@ -1107,7 +1107,7 @@ test('Évolution : un tableau à part, lié à son jeu, sans sources personnelle
 
     // Galerie et éditeur : seulement ce qui concerne la zone.
     await page.locator('#btnStatsAddChart').click();
-    await expect(page.locator('#statsGalleryModal [data-question^="evo_"]')).toHaveCount(11);
+    await expect(page.locator('#statsGalleryModal [data-question^="evo_"]')).toHaveCount(17);
     await expect(page.locator('#statsGalleryModal [data-question="total"]')).toHaveCount(0);
     await page.locator('#statsGalleryModal [data-question="custom"]').click();
     await expect(page.locator('#statsEdSource option')).toHaveCount(2);
@@ -1203,6 +1203,61 @@ test('une source en échec : l\'aperçu de l\'éditeur le dit aussi, et relance'
   // La carte derrière s'est redessinée avec la vraie valeur.
   await expect(card(page, target.id).locator('.stats-number-value')).toHaveText('1');
   expect(errors).toEqual([]);
+});
+
+test('Évolution : durée de vie, survie par année, âge du parc, poseurs', async ({ page, request }) => {
+  await deleteAllDatasets(request);
+  await setUndatedArchives(request, 'hide');
+  const datasetId = await createDataset(request, 'Zone de test');
+  try {
+    // Fixture : 5 publiées en janvier 2020 (GC1A03, archivée sans date,
+    // écartée), dont GC1A02 (3 jours) et GC1A05 (4 jours) archivées ; un
+    // seul propriétaire, « Testeur ».
+    const evo = `evolution:${datasetId}`;
+    const all = [{ kind: 'all' }];
+    const doc = { v: 1, active: 'e1', dashboards: [{ id: 'e1', name: 'Zone', kind: 'evolution',
+      dataset: datasetId, period: { kind: 'all' }, items: [
+        { size: 'L', spec: { id: 'c0ff01', source: evo, groupBy: 'year', splitBy: 'status', periods: all,
+          view: { chart: 'bar', stack: true } } },
+        { size: 'M', spec: { id: 'c0ff02', source: `${evo}:archived`, groupBy: 'lifetime', periods: all } },
+        { size: 'S', spec: { id: 'c0ff03', source: evo, groupBy: 'none', measure: { op: 'active_mean', field: 'age' },
+          periods: all, view: { chart: 'number' } } },
+        { size: 'M', spec: { id: 'c0ff04', source: evo, groupBy: 'owner', measure: { op: 'active' }, periods: all } },
+        { size: 'S', spec: { id: 'c0ff05', source: `${evo}:archived`, groupBy: 'none',
+          measure: { op: 'mean', field: 'lifetime' }, periods: all, view: { chart: 'number' } } }] }] };
+    expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+    const errors = await openStats(page);
+    const [survival, lifetime, parkAge, owners, meanLifetime] = (await snapshot(page)).cards;
+    // Ce qui reste de 2020 : 3 encore actives, 2 archivées (dans cet ordre).
+    expect(survival).toMatchObject({ splitBy: 'status', keys: [2020], series: [[3], [2]] });
+    // Archivées après 1 à 7 jours (tranche 1), aucune « encore active ».
+    expect(lifetime).toMatchObject({ groupBy: 'lifetime', keys: [1], series: [[2]] });
+    // Âge moyen des actives au 8 janvier 2020 (dernier événement) :
+    // GC1A01 7 j, GC1A04 6 j, GC1A06 1 j — en années.
+    expect(parkAge.measure).toBe('active_mean:age');
+    expect(parkAge.series[0][0]).toBeCloseTo(14 / 3 / 365.25, 9);
+    expect(parkAge.title).toBe('Âge moyen des actives');
+    expect(owners).toMatchObject({ keys: ['Testeur'], series: [[3]] });
+    expect(meanLifetime.series[0][0]).toBeCloseTo(3.5 / 365.25, 9);
+    expect(meanLifetime.title).toBe('Durée de vie moyenne — Caches archivées');
+    // Valeur affichée en années.
+    await expect(card(page, 'c0ff03').locator('.stats-number-value')).toHaveText('0,0 an');
+
+    // L'éditeur propose les nouvelles dimensions et mesures pour Évolution.
+    await cardAction(page, 'c0ff01', 'edit');
+    await expect(page.locator('#statsEditorModal')).toBeVisible();
+    const offered = (select, value) => page.locator(`${select} option[value="${value}"]`)
+      .evaluate((o) => !o.hidden && !o.disabled);
+    for (const dim of ['lifetime', 'status', 'owner', 'published_year']) {
+      expect(await offered('#statsEdGroupBy', dim), dim).toBe(true);
+    }
+    for (const key of ['active_mean:age', 'active_mean:difficulty', 'distinct:owner']) {
+      expect(await offered('#statsEdMeasure', key), key).toBe(true);
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAllDatasets(request);
+  }
 });
 
 test("Évolution : la date du dernier export est le « présent » du jeu", async ({ page, request }) => {

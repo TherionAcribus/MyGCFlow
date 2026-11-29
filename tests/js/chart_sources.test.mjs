@@ -4,12 +4,14 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizeChartSpec } from '../../static/js/chart_spec.mjs';
+import {
+    STILL_ACTIVE_KEY, allowedGroupBy, allowedSplitBy, normalizeChartSpec, normalizeMeasure, sourceDimensions, sourceMeanFields,
+} from '../../static/js/chart_spec.mjs';
 import {
     dnfTable, evolutionTables, findsTable, ownedTable, posesTables, tableFromRecords,
 } from '../../static/js/chart_sources.mjs';
 import { OTHERS_KEY, activeAt, runChartQueries, runChartQuery } from '../../static/js/chart_query.mjs';
-import { dayNumber } from '../../static/js/stats_model.mjs';
+import { ageBucket, dayNumber, ymdOfDay } from '../../static/js/stats_model.mjs';
 import { UNDATED_VISIBLE_DAYS } from '../../static/js/evolution_timeline.mjs';
 
 const day = (iso) => {
@@ -140,6 +142,27 @@ test('Évolution : publiées (actives jusqu\'à l\'archivage), archivages datés
     assert.equal(evolutionTables(evolutionPayload(), { undatedMode: 'x' }).placed.undatedMode, 'hide');
 });
 
+test('Évolution : propriétaire, jour de pose et durée de vie sur les deux tables', () => {
+    const payload = { ...evolutionPayload(), owner: [0, 1, 0, 1], owners: ['Alice', 'Bob'] };
+    const { placed, archived } = evolutionTables(payload, { undatedMode: 'keep' });
+    const row = (table, code) => table.code.indexOf(code);
+    assert.equal(placed.dicts.owner[placed.owner[row(placed, 'GC2')]], 'Bob');
+    // GC1 posée le 1/1/2020, archivée le 1/1/2021 : 1 à 2 ans (tranche 5).
+    const g1 = row(placed, 'GC1');
+    assert.equal(placed.published[g1], day('2020-01-01'));
+    assert.equal(placed.publishedYear[g1], 2020);
+    assert.equal(placed.age[g1], 5);
+    assert.equal(placed.ageDays[g1], 366);
+    // Encore active : pas de durée de vie.
+    assert.equal(placed.age[row(placed, 'GC2')], -1);
+    assert.ok(Number.isNaN(placed.ageDays[row(placed, 'GC2')]));
+    // Archivages : âge au jour de l'archivage, année de publication = pose.
+    assert.equal(archived.publishedYear[0], 2020);
+    assert.equal(archived.age[0], 5);
+    assert.equal(archived.ageDays[0], 366);
+    assert.equal(archived.dicts.owner[archived.owner[0]], 'Alice');
+});
+
 test("Évolution : jour du dernier export sur les deux tables (NaN s'il manque)", () => {
     const dated = evolutionTables({ ...evolutionPayload(), meta: { snapshotDate: '2021-03-01' } });
     assert.equal(dated.placed.snapshotDay, day('2021-03-01'));
@@ -196,13 +219,25 @@ function evolutionTablesByRecords(payload, mode = 'hide') {
                 country: dict(payload.countries, payload.country?.[k]),
                 state: dict(payload.regions, payload.region?.[k]),
                 county: dict(payload.counties, payload.county?.[k]),
+                owner: dict(payload.owners, payload.owner?.[k]),
+                // Jour de pose = « publication » (année de publication,
+                // durée de vie des archivages).
+                published: d,
             };
             placed.push({ ...base, day: d, endDay: archivedOn });
             if (Number.isFinite(archivedOn)) archived.push({ ...base, day: archivedOn });
         }
     }
+    const placedTable = tableFromRecords(placed, { source: 'evolution' });
+    // Publiées : durée de vie = pose → archivage (rien si encore active).
+    for (let r = 0; r < placedTable.n; r++) {
+        const end = placedTable.endDay[r];
+        const bucket = Number.isFinite(end) ? ageBucket(ymdOfDay(placedTable.day[r]), ymdOfDay(end)) : null;
+        placedTable.age[r] = bucket === null ? -1 : bucket;
+        placedTable.ageDays[r] = Number.isFinite(end) && end >= placedTable.day[r] ? end - placedTable.day[r] : NaN;
+    }
     return {
-        placed: tableFromRecords(placed, { source: 'evolution' }),
+        placed: placedTable,
         archived: tableFromRecords(archived, { source: 'evolution:archived' }),
     };
 }
@@ -227,6 +262,7 @@ test('Évolution : la conversion en colonnes rend la même table que par enregis
         country: [0, 0, 0, 0, 0, 0, 0], countries: ['France'],
         region: [0, 0, 0, 0, 1, 0, 0], regions: ['Bretagne', ' Normandie '],
         county: [0, 1, 0, 0, 1, 0, 1], counties: ['Finistère', 'Morbihan'],
+        owner: [0, 1, 0, -1, 2, 1, 0], owners: ['Alice', 'Bob', ''],
     };
     // Comparées hors des notes de périmètre (undatedArchived, undatedMode),
     // propres à la conversion directe.
@@ -398,4 +434,121 @@ test('plusieurs sources : le plafond de séries est partagé entre les sources',
     // Les périodes conservées sont les plus récentes de chaque source.
     assert.deepEqual(result.series.filter((s) => s.source === 'finds').map((s) => s.periodIndex), [4, 5, 6, 7]);
     assert.deepEqual(result.series.filter((s) => s.source === 'dnf').map((s) => s.periodIndex), [4, 5, 6, 7]);
+});
+
+// ---------------------------------------------------------------------------
+// Évolution : propriétaire, durée de vie, statut, moyennes du stock actif
+// ---------------------------------------------------------------------------
+
+// GC1 posée le 1/1/2020, archivée le 1/1/2021 ; GC2 posée le 1/2/2020,
+// active ; GC3 posée le 1/1/2021, archivée sans date (gardée : « keep ») ;
+// GC4 posée le 4/2/2021, active.
+const keepTables = () => evolutionTables({ ...evolutionPayload(), owner: [0, 1, 0, 1], owners: ['Alice', 'Bob'] },
+    { undatedMode: 'keep' });
+
+test('Évolution : dimensions et mesures par source (publiées / archivages)', () => {
+    const placedDims = sourceDimensions('evolution:1');
+    for (const dim of ['owner', 'lifetime', 'status', 'published_year']) assert.ok(placedDims.includes(dim), dim);
+    const archivedDims = sourceDimensions('evolution:1:archived');
+    assert.ok(archivedDims.includes('lifetime'));
+    assert.ok(!archivedDims.includes('status'));
+    // Deux sources (flux) : l'intersection, sans statut.
+    assert.ok(!sourceDimensions(['evolution:1', 'evolution:1:archived']).includes('status'));
+    assert.ok(sourceMeanFields('evolution:1:archived').includes('lifetime'));
+    assert.ok(!sourceMeanFields('finds').includes('lifetime'));
+    assert.ok(!sourceMeanFields('evolution:1').includes('age'));
+    // Stock de caches actives : ni durée de vie, ni statut (toutes actives).
+    assert.ok(!allowedGroupBy({ op: 'active' }, 'evolution:1').includes('status'));
+    assert.ok(!allowedGroupBy({ op: 'active' }, 'evolution:1').includes('lifetime'));
+    assert.ok(allowedGroupBy({ op: 'active' }, 'evolution:1').includes('owner'));
+    assert.ok(!allowedSplitBy('year', 'evolution:1', { op: 'active' }).includes('status'));
+    assert.ok(allowedSplitBy('year', 'evolution:1', { op: 'count' }).includes('status'));
+    // Moyenne du stock : sources des caches actives, champ par défaut l'âge,
+    // jamais sur une carte.
+    assert.deepEqual(normalizeMeasure({ op: 'active_mean' }, 'evolution:1'), { op: 'active_mean', field: 'age' });
+    assert.deepEqual(normalizeMeasure({ op: 'active_mean', field: 'terrain' }, 'owned'), { op: 'active_mean', field: 'terrain' });
+    assert.deepEqual(normalizeMeasure({ op: 'active_mean' }, 'finds'), { op: 'count' });
+    assert.ok(!allowedGroupBy({ op: 'active_mean', field: 'age' }, 'evolution:1').includes('zone_region'));
+});
+
+test('Évolution : par durée de vie, et ce qui reste de chaque année (statut)', () => {
+    const { placed, archived } = keepTables();
+    const run = (raw, table = placed) => runChartQuery(normalizeChartSpec({ source: 'evolution:1', periods: [{ kind: 'all' }], ...raw }),
+        table, { today: TODAY });
+    const lifetime = run({ groupBy: 'lifetime' });
+    // GC1 : 1 à 2 ans (tranche 5) ; les trois autres encore actives.
+    assert.deepEqual(lifetime.keys, [5, STILL_ACTIVE_KEY]);
+    assert.deepEqual(lifetime.series[0].values, [1, 3]);
+    const archivedLifetime = run({ source: 'evolution:1:archived', groupBy: 'lifetime' }, archived);
+    assert.deepEqual(archivedLifetime.keys, [5]);
+    // Survie par année de pose : séries dans l'ordre « active », « archivée ».
+    const survival = run({ groupBy: 'year', splitBy: 'status', view: { chart: 'bar', stack: true } });
+    assert.deepEqual(survival.keys, [2020, 2021]);
+    assert.deepEqual(survival.series.map((s) => s.split), ['active', 'archived']);
+    assert.deepEqual(survival.series.map((s) => s.values), [[1, 2], [1, 0]]);
+    // Propriétaire et archivages par année de publication (cohorte).
+    const owners = run({ groupBy: 'owner' });
+    assert.deepEqual(owners.keys, ['Alice', 'Bob']);
+    const cohort = run({ source: 'evolution:1:archived', groupBy: 'published_year' }, archived);
+    assert.deepEqual(cohort.keys, [2020]);
+    // Durée de vie moyenne des archivées, en années.
+    const mean = run({ source: 'evolution:1:archived', groupBy: 'none', measure: { op: 'mean', field: 'lifetime' } }, archived);
+    assert.ok(Math.abs(mean.series[0].values[0] - 366 / 365.25) < 1e-9);
+});
+
+test('Évolution : âge moyen et difficulté moyenne des caches actives, lus à chaque date', () => {
+    const { placed } = keepTables();
+    const run = (raw) => runChartQuery(normalizeChartSpec({ source: 'evolution:1', periods: [{ kind: 'all' }], ...raw }),
+        placed, { today: TODAY });
+    const age = run({ groupBy: 'year', measure: { op: 'active_mean', field: 'age' } });
+    assert.deepEqual(age.keys, [2020, 2021]);
+    // Fin 2020 : GC1 (365 jours) et GC2 (334 jours).
+    const end2020 = day('2020-12-31');
+    const expected2020 = ((end2020 - day('2020-01-01')) + (end2020 - day('2020-02-01'))) / 2 / 365.25;
+    assert.ok(Math.abs(age.series[0].values[0] - expected2020) < 1e-9);
+    // Fin de l'étendue (2021-02-04, dernière pose) : GC2, GC3, GC4 — GC1
+    // archivée le 1/1/2021 sort du calcul.
+    const last = placed.extent.last;
+    const expectedEnd = ((last - day('2020-02-01')) + (last - day('2021-01-01')) + (last - day('2021-02-04'))) / 3 / 365.25;
+    assert.ok(Math.abs(age.series[0].values[1] - expectedEnd) < 1e-9);
+    // Difficulté : toutes à 1 ; par catégorie (type) aussi.
+    const difficulty = run({ groupBy: 'none', measure: { op: 'active_mean', field: 'difficulty' } });
+    assert.equal(difficulty.series[0].values[0], 1);
+    // Par catégorie : une moyenne par type.
+    const byType = run({ groupBy: 'cache_type', measure: { op: 'active_mean', field: 'age' } });
+    assert.deepEqual(byType.keys, ['Traditional Cache', 'Earthcache']);
+    // Aucune active dans une catégorie : pas de valeur (pas un zéro).
+    const none = runChartQuery(normalizeChartSpec({ source: 'evolution:1', groupBy: 'none', measure: { op: 'active_mean', field: 'age' },
+        periods: [{ kind: 'range', from: '2019-01-01', to: '2019-06-30' }] }), placed, { today: TODAY });
+    assert.equal(none.series[0].values[0], null);
+});
+
+test('Évolution : archivage antérieur à la pose ramené à la pose (comme la carte)', () => {
+    const payload = { ...evolutionPayload(), archived: [-1, 10, -1, -1], status: [0, 1, 0, 0] };
+    const { placed, archived } = evolutionTables(payload);
+    const gc2 = placed.code.indexOf('GC2');
+    // GC2 posée le jour 31, « archivée » le jour 10 : disparue à la pose.
+    assert.equal(placed.endDay[gc2], placed.day[gc2]);
+    assert.equal(archived.day[0], placed.day[gc2]);
+    assert.equal(placed.age[gc2], 0);           // durée de vie : le jour même
+    // Jamais un stock négatif entre les deux dates.
+    const actives = runChartQuery(normalizeChartSpec({ source: 'evolution:1', measure: { op: 'active' }, groupBy: 'day',
+        periods: [{ kind: 'range', from: '2020-01-05', to: '2020-02-05' }] }), placed, { today: TODAY });
+    assert.ok(actives.series[0].values.every((v) => v === null || v >= 0));
+});
+
+test('caches actives par catégorie : top N classé sur les actives, pas sur les publications', () => {
+    // Alice : 3 caches posées, toutes archivées ; Bob : 1 active ; Carol : 2 actives.
+    const rows = [
+        ...[0, 1, 2].map(() => ({ day: day('2020-01-01'), endDay: day('2020-06-01'), owner: 'Alice' })),
+        { day: day('2020-01-01'), owner: 'Bob' },
+        { day: day('2020-01-01'), owner: 'Carol' }, { day: day('2020-01-02'), owner: 'Carol' },
+    ];
+    const table = tableFromRecords(rows, { source: 'evolution' });
+    const spec = normalizeChartSpec({ source: 'evolution:1', measure: { op: 'active' }, groupBy: 'owner',
+        periods: [{ kind: 'all' }], view: { chart: 'bar' } });
+    const result = runChartQuery(spec, table, { today: TODAY });
+    // Alice, la plus présente en lignes, passe dernière : aucune en place.
+    assert.deepEqual(result.keys, ['Carol', 'Bob', 'Alice']);
+    assert.deepEqual(result.series[0].values, [2, 1, 0]);
 });

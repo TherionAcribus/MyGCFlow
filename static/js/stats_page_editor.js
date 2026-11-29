@@ -178,7 +178,7 @@ function renderCompareRows(spec) {
 }
 
 function fillSplitSelect(spec) {
-    const dims = allowedSplitBy(spec.groupBy, chartSources(spec));
+    const dims = allowedSplitBy(spec.groupBy, chartSources(spec), spec.measure);
     const select = $('statsEdSplitBy');
     select.replaceChildren(new Option(t('rien'), ''), ...dims.map((dim) => new Option(state.labels.dimension(dim), dim)));
     select.value = spec.splitBy || '';

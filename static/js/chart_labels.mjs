@@ -7,7 +7,7 @@
 
 import { OTHERS_KEY, UNKNOWN_KEY } from './stats_model.mjs';
 import { cellLabel } from './zone_grid.mjs';
-import { mapFrameContinent, mapFrameCountry } from './chart_spec.mjs';
+import { STILL_ACTIVE_KEY, mapFrameContinent, mapFrameCountry } from './chart_spec.mjs';
 
 const identity = (s, vars) => (vars
     ? String(s).replace(/\$\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m))
@@ -28,6 +28,7 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'mean:difficulty', measure: { op: 'mean', field: 'difficulty' } },
     { key: 'mean:terrain', measure: { op: 'mean', field: 'terrain' } },
     { key: 'mean:age', measure: { op: 'mean', field: 'age' } },
+    { key: 'mean:lifetime', measure: { op: 'mean', field: 'lifetime' } },
     { key: 'max_per_day', measure: { op: 'max_per_day' } },
     { key: 'streak', measure: { op: 'streak' } },
     { key: 'streak:current', measure: { op: 'streak', current: true } },
@@ -35,6 +36,9 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'cumulative:all', measure: { op: 'cumulative', from: 'all' } },
     { key: 'cumulative', measure: { op: 'cumulative' } },
     { key: 'active', measure: { op: 'active' } },
+    { key: 'active_mean:age', measure: { op: 'active_mean', field: 'age' } },
+    { key: 'active_mean:difficulty', measure: { op: 'active_mean', field: 'difficulty' } },
+    { key: 'active_mean:terrain', measure: { op: 'active_mean', field: 'terrain' } },
     // Cartes par zones seulement (chart_spec.mjs › ZONE_ONLY_OPS).
     { key: 'dt_coverage', measure: { op: 'dt_coverage' } },
     { key: 'first_day', measure: { op: 'first_day' } },
@@ -44,7 +48,7 @@ export const MEASURE_CHOICES = Object.freeze([
 ]);
 
 export function measureKey(measure) {
-    if (measure.op === 'distinct' || measure.op === 'mean') return `${measure.op}:${measure.field}`;
+    if (measure.op === 'distinct' || measure.op === 'mean' || measure.op === 'active_mean') return `${measure.op}:${measure.field}`;
     if (measure.op === 'cumulative' && measure.from === 'all') return 'cumulative:all';
     if (measure.op === 'streak' && measure.current) return 'streak:current';
     if (measure.op === 'found_share' && measure.base === 'all') return 'found_share:all';
@@ -60,7 +64,7 @@ export const GROUP_CHOICES = Object.freeze([
     { family: 'none', dims: ['none'] },
     { family: 'time', dims: ['year', 'quarter', 'month', 'week', 'day'] },
     { family: 'cyclic', dims: ['month_of_year', 'week_of_year', 'day_of_year', 'weekday'] },
-    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'attribute', 'age', 'published_year', 'published_month'] },
+    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'attribute', 'age', 'lifetime', 'status', 'published_year', 'published_month'] },
     { family: 'zone', dims: ['zone_country', 'zone_region', 'zone_subregion', 'zone_grid'] },
 ]);
 
@@ -120,6 +124,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         owner: t('Propriétaire'),
         attribute: t('Attribut'),
         age: t('Âge de la cache'),
+        lifetime: t('Durée de vie'),
+        status: t('Statut actuel'),
         published_year: t('Année de publication'),
         published_month: t('Mois de publication'),
         cache: t('Cache'),
@@ -153,6 +159,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         owner: t('par propriétaire'),
         attribute: t('par attribut'),
         age: t('par âge de la cache'),
+        lifetime: t('par durée de vie'),
+        status: t('par statut actuel'),
         published_year: t('par année de publication'),
         published_month: t('par mois de publication'),
         cache: t('par cache'),
@@ -188,6 +196,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:difficulty': t('la difficulté moyenne'),
         'mean:terrain': t('le terrain moyen'),
         'mean:age': t("l'âge moyen des caches"),
+        'mean:lifetime': t('la durée de vie moyenne des caches archivées'),
         max_per_day: t('le record sur une journée'),
         streak: t('la plus longue série de jours de cache'),
         'streak:current': t('la série de jours de cache en cours'),
@@ -195,6 +204,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'cumulative:all': t('le cumul depuis le début'),
         cumulative: t('le cumul sur la période'),
         active: t('les caches actives'),
+        'active_mean:age': t("l'âge moyen des caches actives"),
+        'active_mean:difficulty': t('la difficulté moyenne des caches actives'),
+        'active_mean:terrain': t('le terrain moyen des caches actives'),
         dt_coverage: t('le nombre de combinaisons D/T'),
         first_day: t('la date de la première trouvaille'),
         found_share: t("la part des caches actives que j'ai trouvées"),
@@ -215,6 +227,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:difficulty': t('Difficulté moyenne'),
         'mean:terrain': t('Terrain moyen'),
         'mean:age': t('Âge moyen des caches'),
+        'mean:lifetime': t('Durée de vie moyenne'),
         max_per_day: t('Record sur une journée'),
         streak: t('Plus longue série'),
         'streak:current': t('Série en cours'),
@@ -222,6 +235,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'cumulative:all': t('Cumul depuis le début'),
         cumulative: t('Cumul sur la période'),
         active: t('Caches actives'),
+        'active_mean:age': t('Âge moyen des actives'),
+        'active_mean:difficulty': t('Difficulté moyenne des actives'),
+        'active_mean:terrain': t('Terrain moyen des actives'),
         dt_coverage: t('Combinaisons D/T'),
         first_day: t('Première trouvaille'),
         found_share: t('Part des actives trouvées'),
@@ -367,6 +383,12 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         evo_types: [t('Types des caches actives'), t('La part de chaque type parmi les caches en place.')],
         evo_counties: [t('Caches actives par département'), t('Où se trouvent les caches en place.')],
         evo_dt: [t('Grille D/T de la zone'), t('Difficulté et terrain des caches en place.'), DT_GRID_WORDS],
+        evo_survival: [t('Que reste-t-il de chaque année ?'), t('Les caches publiées chaque année, encore actives ou archivées depuis.'), t('survie cohorte statut')],
+        evo_park_age: [t('Âge moyen des caches actives'), t("Le parc vieillit-il ? L'âge moyen des caches en place, mois après mois."), t('vieillissement parc ancienneté')],
+        evo_lifetime: [t('Durée de vie des caches archivées'), t('Combien de temps les caches sont restées en place avant leur archivage.'), t('longévité survie')],
+        evo_lifetime_by_year: [t("Durée de vie moyenne, par année d'archivage"), t("L'âge moyen des caches archivées, l'année de leur archivage."), t('longévité')],
+        evo_owners: [t('Les poseurs les plus présents'), t('Les propriétaires qui ont le plus de caches en place.'), t('propriétaires poseurs top classement')],
+        evo_owners_by_year: [t('Poseurs ayant publié chaque année'), t("Le nombre de propriétaires différents qui ont publié dans l'année."), t('propriétaires poseurs')],
         best_day: [t('Ma meilleure journée'), t('Le plus de trouvailles en un jour, et quel jour.')],
         streak_longest: [t('Ma plus longue série'), t("Le plus de jours d'affilée avec au moins une trouvaille.")],
         streak_current: [t('Ma série en cours'), t("Les jours d'affilée jusqu'à aujourd'hui (ou hier : la journée n'est pas finie).")],
@@ -451,6 +473,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
                 return t('D${d} / T${t}', { d: halfFmt.format(d), t: halfFmt.format(tr) });
             }
             case 'age': return AGE[key] ?? String(key);
+            // Durée de vie : tranches de l'âge, puis « encore active ».
+            case 'lifetime': return key === STILL_ACTIVE_KEY ? t('Encore active') : (AGE[key] ?? String(key));
+            case 'status': return key === 'active' ? t('Encore active') : t('Archivée');
             default: return categoryLabel(dim, key, attributeName);
         }
     }
@@ -669,7 +694,12 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         if (measure?.op === 'first_day') return dayFmt.format(fromDay(value));
         // Part trouvée : pourcentage à une décimale (0,4 % se distingue de 0).
         if (measure?.op === 'found_share') return bare ? decFmt.format(value) : t('${n} %', { n: decFmt.format(value) });
-        if (measure?.op === 'mean' && measure.field !== 'age') return decFmt.format(value);
+        // Durée de vie, âge du parc : en années (« 0,8 an », « 4,2 ans »).
+        if ((measure?.op === 'mean' && measure.field === 'lifetime') || (measure?.op === 'active_mean' && measure.field === 'age')) {
+            const n = decFmt.format(value);
+            return bare ? n : (Math.abs(value) < 2 ? t('${n} an', { n }) : t('${n} ans', { n }));
+        }
+        if ((measure?.op === 'mean' || measure?.op === 'active_mean') && measure.field !== 'age') return decFmt.format(value);
         if ((measure?.op === 'mean' && measure.field === 'age') || measure?.op === 'streak' || measure?.op === 'gap') {
             return t('${n} j', { n: intFmt.format(Math.round(value)) });
         }
@@ -814,7 +844,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         if (others.length) {
             name = [source, ...others].map(sourceNoun).join(' / ');
             if (spec.measure.op !== 'count') name = measureName(spec.measure, source) + ' — ' + name;
-        } else if (spec.measure.op !== 'count' && spec.measure.op !== 'active' && source !== 'finds') {
+        } else if (!['count', 'active', 'active_mean'].includes(spec.measure.op) && source !== 'finds') {
             name = name + ' — ' + sourceNoun(source);
         }
         if (spec.groupBy === 'none') return name;

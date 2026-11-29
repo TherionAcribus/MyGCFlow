@@ -148,7 +148,7 @@ aux bases du mode Évolution.
 | `DELETE /api/evolution/datasets/<id>` | suppression (409 pendant un import) |
 | `GET /api/evolution/datasets/<id>/export.csv` | CSV fusionné de la base (en flux, BOM UTF-8, ré-importable tel quel) |
 | `POST /api/evolution/datasets/<id>/import` | multipart `files` (plusieurs .csv, 500 Mo max chacun) → 202 `{ task_id }` |
-| `GET /api/evolution/datasets/<id>/data` | données en colonnes pour la carte et la page Statistiques (ETag par révision, 304 sans lire les données, corps gzip servi tel quel) |
+| `GET /api/evolution/datasets/<id>/data` | données en colonnes pour la carte et la page Statistiques (ETag par révision, 304 sans lire les données, corps gzip servi tel quel ; format v5 : + propriétaire, « [unknown name] » servi comme inconnu) |
 | `GET /api/evolution/datasets/<id>/caches/<code>` | détails d'une cache (popup) |
 
 `/data` renvoie des tableaux parallèles plutôt qu'une FeatureCollection :

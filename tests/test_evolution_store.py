@@ -246,6 +246,19 @@ class PayloadTests(StoreTestCase):
         store.delete_dataset(self.db, dataset_id)
         self.assertEqual(store._payload_files(self.db, dataset_id), [])
 
+    def test_payload_serves_the_owner_unknown_names_as_unknown(self):
+        self.import_rows([row('GC1', placed='2001-01-01'), row('GC2', placed='2001-01-02'),
+                          row('GC3', placed='2001-01-03')])
+        conn = sqlite3.connect(self.db)
+        with conn:
+            conn.execute("UPDATE caches SET owner = 'Alice' WHERE gc_code = 'GC1'")
+            conn.execute("UPDATE caches SET owner = '[unknown name]' WHERE gc_code = 'GC2'")
+        conn.close()
+        store._forget_payloads(self.db, self.dataset['id'])
+        data = json.loads(store.load_payload(self.db, self.dataset['id'])[1])
+        # Propriétaire de l'export inconnu : libellé vide (valeur inconnue).
+        self.assertEqual([data['owners'][i] for i in data['owner']], ['Alice', '', 'owner'])
+
     def test_disk_cache_key_follows_the_zones_data(self):
         self.import_rows([row('GC1')])
         store.load_payload(self.db, self.dataset['id'])

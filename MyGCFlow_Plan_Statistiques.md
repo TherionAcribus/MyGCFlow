@@ -164,7 +164,13 @@ corps compressé servi tel quel — après un redémarrage, 0,01 s au lieu de 5 
 9 s (+ 0,4 à 2,7 s de compression par réponse). Écartés après mesure : retrait
 de lat/lon (−30 ms de lecture), réécriture de la construction (−20 %, une
 fois par import). Reste : ~600 ms de calcul dans la page (Web Worker
-possible, non entrepris).
+possible, non entrepris). **C fait le 2026-11-29** : propriétaire servi
+(format v5), dimensions durée de vie et statut, année de publication des
+archivages, mesure `active_mean` (âge du parc, D/T moyennes des actives),
+6 questions (survie par année, âge du parc, durée de vie, durée de vie
+moyenne, poseurs présents, poseurs par année) ; au passage, archivages
+antérieurs à la pose recalés, stock par catégorie classé sur ses actives
+(doc › Sources).
 
 Décisions prises avec l'utilisateur :
 

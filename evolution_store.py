@@ -46,8 +46,14 @@ NAME_MAX_LENGTH = 100
 # sinon le navigateur garderait un corps 304 périmé, et dans le nom des
 # fichiers du cache disque. v3 : colonnes de zones. v4 : plus de nom du jeu
 # dans `dataset` (jamais lu ; un renommage ne change pas la révision, le nom
-# gardé sur disque aurait survécu aux redémarrages).
-PAYLOAD_VERSION = 4
+# gardé sur disque aurait survécu aux redémarrages). v5 : propriétaire
+# (`owner`, index dans `owners`), pour la page Statistiques.
+PAYLOAD_VERSION = 5
+
+# Propriétaire inconnu dans les exports (compte supprimé…) : compté comme
+# une valeur inconnue (« » dans `owners`), pas comme un poseur — il arrivait
+# en tête des poseurs d'un jeu national (20 000 caches).
+UNKNOWN_OWNERS = frozenset({"[unknown name]"})
 
 # Nombre maximal de paramètres par requête IN (...) : SQLite en accepte 999
 # dans les versions anciennes.
@@ -570,8 +576,9 @@ def load_payload(db_path, dataset_id: int) -> tuple:
     """(base, JSON en colonnes encodé en UTF-8) pour l'affichage d'une base.
 
     Format pensé pour 100 000+ caches : des tableaux parallèles plutôt qu'une
-    FeatureCollection, et seulement ce dont le rendu a besoin (le nom et le
-    propriétaire sont chargés à la demande par la popup). Les dates sont des
+    FeatureCollection, et seulement ce dont le rendu a besoin (le nom est
+    chargé à la demande par la popup ; le propriétaire, `owner` index dans
+    `owners`, sert à la page Statistiques). Les dates sont des
     jours depuis `origin` (le placement le plus ancien) ; archived vaut -1
     quand la cache ne disparaît pas (active, ou archivée sans date connue).
     status : 0 active, 1 archivée datée, 2 archivée sans date.
@@ -602,7 +609,7 @@ def _build_payload(db_path, dataset: dict) -> bytes:
         rows = conn.execute(
             "SELECT gc_code, lon, lat, placed, archived_on, is_archived, "
             "type, size, difficulty, terrain, country, region, county, "
-            "zone_country, zone_region, zone_subregion "
+            "zone_country, zone_region, zone_subregion, owner "
             "FROM caches WHERE dataset_id = ? ORDER BY placed, gc_code",
             (dataset_id,),
         ).fetchall()
@@ -621,7 +628,7 @@ def _build_payload(db_path, dataset: dict) -> bytes:
 
     tables = {"type": {}, "size": {}, "difficulty": {}, "terrain": {},
               "country": {}, "region": {}, "county": {},
-              "zone_country": {}, "zone_region": {}, "zone_subregion": {}}
+              "zone_country": {}, "zone_region": {}, "zone_subregion": {}, "owner": {}}
 
     def index_of(kind: str, value) -> int:
         table = tables[kind]
@@ -643,7 +650,7 @@ def _build_payload(db_path, dataset: dict) -> bytes:
         "code": [], "lon": [], "lat": [], "placed": [], "archived": [], "status": [],
         "type": [], "size": [], "difficulty": [], "terrain": [],
         "country": [], "region": [], "county": [],
-        "zone_country": [], "zone_region": [], "zone_subregion": [],
+        "zone_country": [], "zone_region": [], "zone_subregion": [], "owner": [],
     }
     for r in rows:
         payload["code"].append(r["gc_code"])
@@ -665,6 +672,8 @@ def _build_payload(db_path, dataset: dict) -> bytes:
         payload["county"].append(index_of("county", r["county"]))
         for name in ("zone_country", "zone_region", "zone_subregion"):
             payload[name].append(index_of(name, r[name]))
+        owner = r["owner"]
+        payload["owner"].append(index_of("owner", "" if owner in UNKNOWN_OWNERS else owner))
     payload["types"] = list(tables["type"])
     payload["sizes"] = list(tables["size"])
     payload["difficulties"] = list(tables["difficulty"])
@@ -676,6 +685,7 @@ def _build_payload(db_path, dataset: dict) -> bytes:
     payload["zone_countries"] = list(tables["zone_country"])
     payload["zone_regions"] = list(tables["zone_region"])
     payload["zone_subregions"] = list(tables["zone_subregion"])
+    payload["owners"] = list(tables["owner"])
     payload["meta"] = {
         "total": stats.get("total", len(rows)),
         "active": stats.get("active", 0),

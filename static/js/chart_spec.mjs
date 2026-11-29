@@ -93,12 +93,17 @@ export function sameSourceGroup(a, b) {
 
 // Mesures. « Flux » : comptées dans chaque intervalle. « Stock » : valeur
 // lue en fin d'intervalle (cumul, caches vivantes).
-export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'dt_coverage', 'first_day', 'found_share']);
+export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share']);
 // Records datés : la valeur d'une case vient de jours précis (la meilleure
 // journée, la plus longue série de jours consécutifs avec une trouvaille,
 // la plus longue pause entre deux) — le résultat garde ces dates.
 export const RECORD_OPS = Object.freeze(['max_per_day', 'streak', 'gap']);
-export const STOCK_OPS = Object.freeze(['cumulative', 'active']);
+export const STOCK_OPS = Object.freeze(['cumulative', 'active', 'active_mean']);
+// Moyenne sur les caches actives à la date (`active_mean`, mêmes sources que
+// « caches actives ») : leur âge (jour lu − jour de pose : l'âge du parc),
+// leur difficulté, leur terrain. Une moyenne ne s'additionne pas : ni anneau,
+// ni empilement, ni pourcentage.
+export const ACTIVE_MEAN_FIELDS = Object.freeze(['age', 'difficulty', 'terrain']);
 // Mesures propres aux cartes par zones (zone_model.mjs) : combinaisons D/T
 // différentes (sur 81) et jour de la première ligne de la zone (la
 // « conquête »). `found_share` : part des caches d'un jeu Évolution que j'ai
@@ -110,7 +115,9 @@ export const FOUND_SHARE_BASES = Object.freeze(['active', 'all']);
 // `days` = jours avec au moins un événement ; `finder` = visiteurs
 // différents (Mes poses).
 export const DISTINCT_FIELDS = Object.freeze(['caches', 'days', 'cache_type', 'country', 'state', 'owner', 'finder', 'county']);
-export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age']);
+// `lifetime` : durée de vie des caches archivées, de la pose à l'archivage
+// (jeux Évolution).
+export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime']);
 // « Caches actives à la date » n'a de sens que pour un ensemble qui naît et
 // meurt : caches posées et caches publiées d'un jeu Évolution.
 function activeAllowed(source) {
@@ -129,10 +136,14 @@ export const TIME_DIMENSIONS = Object.freeze(['year', 'quarter', 'month', 'week'
 // UTC, bdd.py), qui ne dit rien de l'heure réelle.
 export const CYCLIC_DIMENSIONS = Object.freeze(['month_of_year', 'week_of_year', 'day_of_year', 'weekday']);
 // `cache` : la cache posée visitée, `finder` : le visiteur (Mes poses) ;
-// `county` : le département (jeux Évolution).
+// `county` : le département (jeux Évolution) ; `lifetime` : durée de vie,
+// de la pose à l'archivage (mêmes tranches que `age`, plus « encore
+// active ») ; `status` : encore active ou archivée au dernier export —
+// croisé avec l'année de publication, ce qui reste de chaque année.
 export const CATEGORY_DIMENSIONS = Object.freeze([
     'cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state',
     'owner', 'attribute', 'age', 'published_year', 'published_month', 'cache', 'finder', 'county',
+    'lifetime', 'status',
 ]);
 // Zones géographiques (zones.py, colonnes zone_* des tables) : seulement
 // dessinées en carte (`map`), jamais en 2ᵉ dimension. Plan :
@@ -141,7 +152,16 @@ export const CATEGORY_DIMENSIONS = Object.freeze([
 // (zone_grid.mjs), taille dans view.map.gridSize.
 export const ZONE_DIMENSIONS = Object.freeze(['zone_country', 'zone_region', 'zone_subregion', 'zone_grid']);
 // Catégories ordonnées : une courbe y a un sens.
-export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year']);
+export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime']);
+// Catégories à domaine fixe (tranches, états) : toutes leurs valeurs, dans
+// leur ordre, jamais de top N ni d'« Autres » — sur l'axe comme en séries.
+export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status']);
+// Clés propres : durée de vie d'une cache encore active, statuts.
+export const STILL_ACTIVE_KEY = 'alive';
+export const STATUS_KEYS = Object.freeze(['active', 'archived']);
+// Dimensions qui décrivent la fin d'une cache : sans objet pour un stock de
+// caches actives (toutes « encore actives »).
+const END_DIMENSIONS = ['lifetime', 'status'];
 export const GROUP_DIMENSIONS = Object.freeze(['none', ...TIME_DIMENSIONS, ...CYCLIC_DIMENSIONS, ...CATEGORY_DIMENSIONS, ...ZONE_DIMENSIONS]);
 // 2ᵉ dimension : une catégorie, ou l'année (« une série par année »).
 // (Pas le mois de publication : il n'existe que pour la grille Jasmer.)
@@ -161,11 +181,14 @@ const EXTRA_DIMENSIONS = Object.freeze({
     dnf: ['owner', 'age', 'published_year', 'published_month'],
     owned: [],
     poses: ['cache', 'finder', 'age'],
-    evolution: ['county', ...ZONE_DIMENSIONS],
+    // Publiées : propriétaire, durée de vie, statut, année de publication
+    // (= de pose). Archivages : pas de statut (toutes archivées).
+    evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', ...ZONE_DIMENSIONS],
+    evolution_archived: ['county', 'owner', 'lifetime', 'published_year', ...ZONE_DIMENSIONS],
 });
 
 function sourceKey(source) {
-    if (isEvolutionSource(source)) return 'evolution';
+    if (isEvolutionSource(source)) return String(source).endsWith(':archived') ? 'evolution_archived' : 'evolution';
     if (String(source).startsWith('poses.')) return 'poses';
     return source;
 }
@@ -186,7 +209,7 @@ export function sourceDistinctFields(sources) {
 
 export function sourceMeanFields(sources) {
     const dims = new Set(sourceDimensions(sources));
-    return MEAN_FIELDS.filter((field) => field !== 'age' || dims.has('age'));
+    return MEAN_FIELDS.filter((field) => (field !== 'age' && field !== 'lifetime') || dims.has(field));
 }
 
 export function dimensionKind(dim) {
@@ -359,6 +382,10 @@ export function normalizeMeasure(raw, sources = 'finds') {
     const list = Array.isArray(sources) ? sources : [sources];
     const op = choice(isObject(raw) ? raw.op : raw, MEASURE_OPS, 'count');
     if (op === 'active' && !list.every(activeAllowed)) return { op: 'count' };
+    if (op === 'active_mean') {
+        if (!list.every(activeAllowed)) return { op: 'count' };
+        return { op, field: choice(raw?.field, ACTIVE_MEAN_FIELDS, 'age') };
+    }
     if (op === 'found_share') {
         if (!list.every(foundShareAllowed)) return { op: 'count' };
         return raw?.base === 'all' ? { op, base: 'all' } : { op };
@@ -517,7 +544,14 @@ export function allowedGroupBy(measure, sources = 'finds') {
     if (measure?.op === 'cumulative') return [...dims.filter((dim) => SEQUENTIAL_DIMENSIONS.includes(dim)), ...zones];
     if (measure?.op === 'active') {
         return dims.filter((dim) => dim === 'none' || SEQUENTIAL_DIMENSIONS.includes(dim)
-            || (CATEGORY_DIMENSIONS.includes(dim) && dim !== 'published_month') || ZONE_DIMENSIONS.includes(dim));
+            || (CATEGORY_DIMENSIONS.includes(dim) && dim !== 'published_month' && !END_DIMENSIONS.includes(dim))
+            || ZONE_DIMENSIONS.includes(dim));
+    }
+    // Moyenne du stock : au total, au fil du temps ou par catégorie — pas sur
+    // une carte (zone_model ne la calcule pas).
+    if (measure?.op === 'active_mean') {
+        return dims.filter((dim) => dim === 'none' || SEQUENTIAL_DIMENSIONS.includes(dim)
+            || (CATEGORY_DIMENSIONS.includes(dim) && dim !== 'published_month' && !END_DIMENSIONS.includes(dim)));
     }
     return dims;
 }
@@ -525,11 +559,15 @@ export function allowedGroupBy(measure, sources = 'finds') {
 // 2ᵉ dimension possible : jamais la même que l'axe ; « par année » n'a pas
 // de sens sur un axe de temps continu (il le découpe déjà) ; pas de
 // découpage d'un chiffre clé ; seulement celles des sources.
-export function allowedSplitBy(groupBy, sources = 'finds') {
+// Un stock de caches actives ne se découpe pas par durée de vie ni statut :
+// elles sont toutes « encore actives » (`measure` facultatif).
+export function allowedSplitBy(groupBy, sources = 'finds', measure = null) {
     if (groupBy === 'none' || groupBy === 'published_month' || ZONE_DIMENSIONS.includes(groupBy)) return [];
     const dims = new Set(sourceDimensions(sources));
+    const stock = measure?.op === 'active' || measure?.op === 'active_mean';
     return SPLIT_DIMENSIONS.filter((dim) => dim !== groupBy && dims.has(dim)
-        && !(dim === 'year' && dimensionKind(groupBy) === 'time'));
+        && !(dim === 'year' && dimensionKind(groupBy) === 'time')
+        && !(stock && END_DIMENSIONS.includes(dim)));
 }
 
 // Sources ajoutées à un graphique (« mes trouvailles et les trouvailles
@@ -745,7 +783,7 @@ export function normalizeChartSpec(raw, newId = newChartId) {
     const groups = allowedGroupBy(measure, sources);
     // (Série en cours : « au total » seulement.)
     const groupBy = choice(src.groupBy, groups, groups.includes(fallbackGroup) ? fallbackGroup : groups[0]);
-    const splitBy = choice(src.splitBy, allowedSplitBy(groupBy, sources), null);
+    const splitBy = choice(src.splitBy, allowedSplitBy(groupBy, sources, measure), null);
     const periods = normalizePeriods(src.periods);
 
     const spec = {

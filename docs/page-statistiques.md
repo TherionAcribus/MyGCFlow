@@ -650,16 +650,55 @@ le travail redondant dans la page :
 
 **Dimensions et mesures par source** (`sourceDimensions`,
 `sourceDistinctFields`, `sourceMeanFields`) : chaque source n'offre que ce
-que ses données portent (attributs et année de publication : trouvailles ;
-propriétaire : trouvailles et DNF ; cache et visiteur : Mes poses ;
-département : Évolution). Plusieurs sources : l'intersection. L'éditeur
-masque les dimensions absentes, grise celles que la mesure exclut.
+que ses données portent (attributs : trouvailles ; propriétaire :
+trouvailles, DNF et Évolution ; cache et visiteur : Mes poses ; département,
+durée de vie, statut : Évolution ; année de publication : trouvailles, DNF
+et Évolution). Plusieurs sources : l'intersection. L'éditeur masque les
+dimensions absentes, grise celles que la mesure exclut.
+
+**Évolution : propriétaire, durée de vie, statut** (2026-11-29). La charge
+du jeu porte le propriétaire (format v5 ; « [unknown name] » des exports
+compte comme inconnu). `evolutionTables` écrit le jour de pose comme date
+de « publication » des deux tables (année de publication, cohortes) et la
+DURÉE DE VIE dans `age` / `ageDays` : de la pose à l'archivage — sur les
+archivages, l'âge au jour de la ligne ; sur les publiées, jusqu'à
+`endDay`, rien pour une cache encore active. Un archivage antérieur à la
+pose est ramené à la pose, comme sur la carte (535 caches du jeu « France » :
+elles comptaient −1 active entre les deux dates).
+- `lifetime` : les 10 tranches de l'âge (« Le jour même » → « 15 ans et
+  plus »), plus « Encore active » (`STILL_ACTIVE_KEY`) pour les publiées ;
+  domaine fixe, ordinal (courbe possible). `mean:lifetime` = durée de vie
+  moyenne des archivées, en années.
+- `status` : « Encore active » / « Archivée » au dernier export (`endDay`
+  connu ou non) — publiées seulement. Croisé avec l'année (empilé) : ce qui
+  reste de chaque année de publication (question « Que reste-t-il de chaque
+  année ? »). Les séries d'un domaine fixe gardent son ordre
+  (`FIXED_CATEGORIES` de chart_spec.mjs).
+- Ni l'un ni l'autre pour un stock de caches actives (toutes « encore
+  actives ») : `allowedGroupBy` et `allowedSplitBy(…, measure)` les
+  écartent.
 
 **« Caches actives »** (`measure.op: 'active'`, caches posées et publiées
 Évolution) : un stock lu à la fin de chaque case de temps, ou de la période
 pour un total ou des catégories (`activeGroups` + `activeAt` : jours de
 début et de fin triés, recherche dichotomique — rapide sur un gros jeu).
-L'étendue d'une table court jusqu'à son dernier archivage.
+L'étendue d'une table court jusqu'à son dernier archivage. Un stock par
+catégorie se CLASSE par ses caches actives à la fin de chaque période
+(`rankCountsOf`, top N et ordre des séries), plus par ses lignes : un
+poseur aux nombreuses caches archivées passait devant ceux qui en ont le
+plus en place (même défaut sur les départements). Toutes les valeurs
+restent, à zéro si aucune n'est active.
+
+**Moyenne du stock** (`measure.op: 'active_mean'`, `field` : `age` — l'âge
+du parc, en années —, `difficulty`, `terrain` ; mêmes sources que
+« caches actives ») : chaque groupe garde ses jours de début et de fin
+triés AVEC les sommes cumulées de la valeur dans ces deux ordres (jour et
+valeur entière empaquetés dans un Float64Array trié : `MEAN_PACK`,
+`sortedWithSums`), puis `activeMeanAt` lit la moyenne des actives à une
+date en deux recherches dichotomiques. Pas d'anneau, de pourcentage ni de
+carte ; « — » quand aucune n'est active. Mesuré sur 671 356 caches : âge
+moyen mois par mois 67 ms, poseurs actifs (top 10) 160 ms, survie par
+année 52 ms.
 
 **Plusieurs sources dans un graphique** (`runChartQueries`) : chaque
 source est calculée à part sur les mêmes périodes et la même étendue

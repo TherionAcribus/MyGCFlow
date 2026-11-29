@@ -421,8 +421,9 @@ function valueAxis(spec, result, ctx, { log = false, min = undefined, max = unde
         axisLabel: { color: tokens.textMuted, formatter: compact },
         splitLine: { lineStyle: { color: tokens.grid, width: 1, type: 'solid' } },
         // Une moyenne de D/T ne descend pas sous 1 : pas d'axe forcé à zéro.
-        scale: spec.measure.op === 'mean' && spec.measure.field !== 'age' && result.normalize === 'none',
-        minInterval: spec.measure.op === 'mean' || result.normalize !== 'none' ? 0 : 1,
+        scale: (spec.measure.op === 'mean' || spec.measure.op === 'active_mean') && spec.measure.field !== 'age'
+            && spec.measure.field !== 'lifetime' && result.normalize === 'none',
+        minInterval: spec.measure.op === 'mean' || spec.measure.op === 'active_mean' || result.normalize !== 'none' ? 0 : 1,
     };
 }
 
