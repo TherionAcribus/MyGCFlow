@@ -5,7 +5,7 @@ import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
     CHART_TOP_RANGE, chartSources, goalApplies, hasSeveralSeries, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
-    normalizeChartSpec, normalizeMeasure, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
+    normalizeChartSpec, normalizeMeasure, normalizePeriod, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
 import { ELAPSED_UNITS } from './chart_query.mjs';
@@ -14,7 +14,8 @@ import { destroyFilterForm, readFilterForm, renderFilterForm } from './stats_fil
 import { EDITOR_CHARTS, GROUP_CHOICES, MEASURE_CHOICES, measureKey, measureOfKey } from './chart_labels.mjs';
 import {
     chartPeriodChoices, comparePeriodChoices, DASHBOARD_HEIGHTS, DASHBOARD_SIZES, dashboardSources, eachBoundValue,
-    eachBoundValues, effectiveQueryOptions, HEIGHT_PIXELS, MAX_ITEMS, numberContext, periodOfValue, QUESTIONS, withEachBounds,
+    eachBoundValues, effectiveQueryOptions, HEIGHT_PIXELS, MAX_ITEMS, numberContext, periodOfValue, pickedDefaults, QUESTIONS,
+    withEachBounds,
 } from './dashboard_model.mjs';
 import { withUndo } from './stats_page_card_actions.js';
 import {
@@ -171,6 +172,103 @@ function syncEachBounds(period) {
     fill(toSelect, month ? t('Dernier mois') : t('Dernière année'), to);
 }
 
+// « Années choisies… » / « Mois choisis… » : entrées du menu de période qui
+// ne sont pas une période toute faite (pas de JSON) — les valeurs viennent
+// du sélecteur, posées juste avant « Personnalisée… ».
+const PICK_UNITS = ['year', 'month'];
+const PICK_VALUE = { year: 'picked:year', month: 'picked:month' };
+
+function addPickChoices(select, picked) {
+    const custom = select.querySelector('option[value="custom"]');
+    for (const unit of PICK_UNITS) {
+        select.insertBefore(new Option(unit === 'month' ? t('Mois choisis…') : t('Années choisies…'), PICK_VALUE[unit]), custom);
+    }
+    if (picked) {
+        select.value = PICK_VALUE[picked.unit];
+        select.dataset.applied = select.value;
+    }
+}
+
+// Sélecteur des années (pastilles) ou des mois (une rangée de douze cases
+// par année, la plus récente en haut) : années des données, plus celles déjà
+// choisies hors des données. Reconstruit seulement quand la liste change —
+// un clic garde le focus sur sa case.
+function syncPicked(period) {
+    const box = $('statsEdPick');
+    $('statsEdPickRow').hidden = !period;
+    if (!period) {
+        box.replaceChildren();
+        delete box.dataset.layout;
+        return;
+    }
+    const month = period.unit === 'month';
+    const years = [...new Set([
+        ...eachBoundValues('year', dashboardExtent()),
+        ...period.values.map((value) => value.slice(0, 4)),
+    ])].sort();
+    const layout = period.unit + ':' + years.join(',');
+    if (box.dataset.layout !== layout) {
+        box.dataset.layout = layout;
+        box.classList.toggle('is-months', month);
+        const chip = (value, text, label) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'stats-pick-chip';
+            button.dataset.value = value;
+            button.textContent = text;
+            if (label) {
+                button.title = label;
+                button.setAttribute('aria-label', label);
+            }
+            return button;
+        };
+        if (!month) {
+            box.replaceChildren(...years.map((year) => chip(year, year)));
+        } else {
+            const locale = state.labels.locale;
+            const short = new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
+            const long = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            const cells = [];
+            for (const year of [...years].reverse()) {
+                const head = document.createElement('span');
+                head.className = 'stats-pick-year';
+                head.textContent = year;
+                cells.push(head);
+                for (let m = 1; m <= 12; m++) {
+                    const date = Date.UTC(Number(year), m - 1, 1);
+                    cells.push(chip(`${year}-${String(m).padStart(2, '0')}`, short.format(date), long.format(date)));
+                }
+            }
+            box.replaceChildren(...cells);
+        }
+    }
+    const chosen = new Set(period.values);
+    for (const button of box.querySelectorAll('[data-value]')) {
+        button.setAttribute('aria-pressed', String(chosen.has(button.dataset.value)));
+    }
+}
+
+// Période des cases cochées ; aucune (on vient de choisir l'entrée du menu,
+// ou on change d'unité) : les trois dernières des données.
+function readPicked(unit) {
+    const box = $('statsEdPick');
+    const values = box.dataset.layout?.startsWith(unit + ':')
+        ? [...box.querySelectorAll('[aria-pressed="true"]')].map((button) => button.dataset.value)
+        : [];
+    return normalizePeriod({ kind: 'picked', unit, values: values.length ? values : pickedDefaults(unit, dashboardExtent()) });
+}
+
+// Clic sur une case : cochée ↔ décochée. La dernière cochée le reste (une
+// période sans valeur retomberait sur celle du tableau de bord).
+export function onPickClick(event) {
+    const button = event.target.closest('#statsEdPick [data-value]');
+    if (!button || !state.editor) return;
+    const pressed = button.getAttribute('aria-pressed') === 'true';
+    if (pressed && $('statsEdPick').querySelectorAll('[aria-pressed="true"]').length <= 1) return;
+    button.setAttribute('aria-pressed', String(!pressed));
+    onEditorChange();
+}
+
 // Lignes « comparé à … » de la phrase : une par période après la première.
 function renderCompareRows(spec) {
     const list = $('statsEdCompareList');
@@ -278,11 +376,16 @@ export function syncEditorForm() {
     const own = first && first.kind !== 'dashboard' ? first : null;
     // « Chaque année / mois » bornée : le menu montre « Chaque année », les
     // bornes ont leurs propres menus (syncEachBounds).
-    fillPeriodSelect($('statsEdPeriod'), own?.kind === 'each' ? withEachBounds(own, '', '') : own, {
+    // Années / mois choisis : le menu dit « Années choisies… », les valeurs
+    // sont dans le sélecteur (syncPicked).
+    const picked = own?.kind === 'picked' ? own : null;
+    fillPeriodSelect($('statsEdPeriod'), picked ? null : own?.kind === 'each' ? withEachBounds(own, '', '') : own, {
         inherit: true,
         choices: chartPeriodChoices(dashboardExtent(), dataToday()),
     });
+    addPickChoices($('statsEdPeriod'), picked);
     syncEachBounds(own);
+    syncPicked(picked);
     // « Depuis le début » : pour les périodes propres au graphique (celle du
     // tableau de bord suit sa propre case, « la précédente » suit sa base).
     const upToAble = (spec.periods || []).filter(periodAcceptsUpTo);
@@ -390,8 +493,10 @@ function readEditorPeriods() {
     const upTo = $('statsEdUpTo').checked;
     // Bornes lues même quand on vient de choisir « Chaque … » (menus encore
     // vides : toutes les données) ; une année reste valable en mois.
-    const first = withEachBounds(withUpTo(periodOfValue($('statsEdPeriod').value), upTo),
-        $('statsEdEachFrom').value, $('statsEdEachTo').value);
+    const value = $('statsEdPeriod').value;
+    const pickUnit = PICK_UNITS.find((unit) => PICK_VALUE[unit] === value);
+    const first = pickUnit ? readPicked(pickUnit)
+        : withEachBounds(withUpTo(periodOfValue(value), upTo), $('statsEdEachFrom').value, $('statsEdEachTo').value);
     const compares = [...$('statsEdCompareList').querySelectorAll('select')]
         .map((select) => withUpTo(periodOfValue(select.value), upTo))
         .filter(Boolean);

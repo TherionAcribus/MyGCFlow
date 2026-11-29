@@ -138,6 +138,12 @@ function expandBase(period, extent, today, previous) {
         }
         case 'rolling':
             return [rollingEntry(period, today)];
+        case 'picked':
+            // Les années (ou mois) choisis, dans l'ordre (déjà triés).
+            return period.values.map((value) => {
+                const [y, m] = value.split('-').map(Number);
+                return period.unit === 'month' ? monthEntry(y, m) : yearEntry(y);
+            });
         case 'each': {
             // Une entrée par année (ou mois) des données, dans les bornes.
             if (!extent) return [];

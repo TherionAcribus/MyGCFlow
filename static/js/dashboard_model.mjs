@@ -28,6 +28,7 @@ import {
     normalizeChartSpec,
     normalizeFilters,
     normalizePeriod,
+    periodIsMultiple,
     sourceFamily,
 } from './chart_spec.mjs';
 import { ymdOfDay } from './stats_model.mjs';
@@ -188,7 +189,7 @@ export function numberContext(spec, periods) {
     if (period.kind === 'all') {
         return { kind: 'trend', spec: { ...spec, groupBy: 'year', view: { ...spec.view, chart: 'bar' } }, periods };
     }
-    if (period.kind === 'each' || period.kind === 'moments') return null;
+    if (periodIsMultiple(period) || period.kind === 'moments') return null;
     return {
         kind: 'delta',
         spec: { ...spec, compare: { ...spec.compare, toDate: true } },
@@ -521,6 +522,13 @@ export function withEachBounds(period, fromValue, toValue) {
     const from = eachBoundDate(lo, 'from');
     const to = eachBoundDate(hi, 'to');
     return normalizePeriod({ ...rest, ...(from ? { from } : {}), ...(to ? { to } : {}) });
+}
+
+// Années (ou mois) proposés d'office quand on choisit « Années choisies… » :
+// les trois dernières des données.
+export const PICKED_DEFAULT_COUNT = 3;
+export function pickedDefaults(unit, extent) {
+    return eachBoundValues(unit, extent).slice(-PICKED_DEFAULT_COUNT);
 }
 
 // Périodes « comparé à » : la période précédente d'abord (la plus courante),

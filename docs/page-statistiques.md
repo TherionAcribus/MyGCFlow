@@ -232,7 +232,21 @@ garde des dates (`from` = début, `to` = fin de l'année ou du mois choisi,
 `eachBoundDate` de dashboard_model.mjs) — une année vaut aussi en mois,
 passer de l'un à l'autre garde les bornes. Le menu de période montre
 « Chaque année » (sans bornes) ; la pastille dit « Chaque année de 2015 à
-2020 » (`eachLabel`). Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
+2020 » (`eachLabel`).
+« Années choisies… » / « Mois choisis… » (2026-11-29) : période `picked`
+(`{ kind: 'picked', unit, values: ['2012', '2018'] }` ou `'AAAA-MM'`,
+triées, uniques, `SIDE_MAX_FRAMES` au plus — `normalizePeriod`), une entrée
+année ou mois par valeur (`expandBase`). Comme `each`, elle donne plusieurs
+séries à elle seule (`MULTI_PERIOD_KINDS`, `periodIsMultiple` : pas de
+chiffre clé situé, pastille au nom de la règle — « 2012, 2018, 2024 »
+jusqu'à trois, « 5 années choisies » au-delà, `pickedLabel`). Dans le menu
+de période, deux entrées qui ne sont pas du JSON (`picked:year`,
+`picked:month`, `addPickChoices`) ; les valeurs viennent du sélecteur
+`#statsEdPick` (`syncPicked`) : une pastille par année des données, ou une
+grille d'une rangée de douze cases par année (la plus récente en haut,
+défile). Choisie sans case cochée : les trois dernières des données
+(`pickedDefaults`). La dernière case cochée le reste. Le sélecteur n'est
+reconstruit que si ses années changent : un clic garde le focus. Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
 aperçu côte à côte), `.stats-ed-preview-frame` est en `position: sticky` en
 haut du corps de la fenêtre — filtres, options et objectif dépliés, le
 formulaire défile et l'aperçu reste en vue. En dessous, colonnes empilées,

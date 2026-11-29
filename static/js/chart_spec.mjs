@@ -270,7 +270,12 @@ export const FILTER_VALUE_MAX = 200;
 //             (2024 avant 2025, les 12 mois avant les 12 derniers…) ;
 //   dashboard la période du tableau de bord, quand le graphique la compare
 //             à d'autres (periods: null = héritage sans comparaison).
-export const PERIOD_KINDS = Object.freeze(['all', 'year', 'month', 'range', 'rolling', 'each', 'current', 'previous', 'dashboard', 'moments']);
+// Deux sortes donnent plusieurs séries à elles seules : « chaque année /
+// mois » (each, bornable) et les années ou mois choisis (picked : `values`
+// 'AAAA' ou 'AAAA-MM', triés, SIDE_MAX_FRAMES au plus).
+export const PERIOD_KINDS = Object.freeze(['all', 'year', 'month', 'range', 'rolling', 'each', 'picked', 'current', 'previous', 'dashboard', 'moments']);
+export const MULTI_PERIOD_KINDS = Object.freeze(['each', 'picked']);
+export const periodIsMultiple = (period) => Boolean(period) && MULTI_PERIOD_KINDS.includes(period.kind);
 // « Moments clés » (cartes seulement) : une vignette par moment, déployés
 // sur les données par zone_model.mjs › keyMoments.
 export const MOMENT_PERIOD_RULES = Object.freeze(['year_end', 'quarter_end', 'milestones', 'new_zone']);
@@ -492,6 +497,21 @@ export function normalizeFilters(raw) {
     return out;
 }
 
+// Années ('AAAA', un nombre est accepté) ou mois ('AAAA-MM') choisis :
+// valides, uniques, triés, SIDE_MAX_FRAMES au plus (les plus récents).
+function pickedValues(raw, unit) {
+    if (!Array.isArray(raw)) return [];
+    const pattern = unit === 'month' ? /^(\d{4})-(0[1-9]|1[0-2])$/ : /^(\d{4})$/;
+    const [min, max] = PERIOD_YEAR_RANGE;
+    const out = new Set();
+    for (const item of raw) {
+        const text = typeof item === 'number' && unit === 'year' ? String(item) : item;
+        const match = typeof text === 'string' ? pattern.exec(text) : null;
+        if (match && Number(match[1]) >= min && Number(match[1]) <= max) out.add(text);
+    }
+    return [...out].sort().slice(-SIDE_MAX_FRAMES);
+}
+
 export function normalizePeriod(raw) {
     if (!isObject(raw)) return null;
     const kind = choice(raw.kind, PERIOD_KINDS, null);
@@ -526,6 +546,10 @@ export function normalizePeriod(raw) {
         if (from && to && from > to) [from, to] = [to, from];
         if (from) period.from = from;
         if (to) period.to = to;
+    } else if (kind === 'picked') {
+        const unit = choice(raw.unit, EACH_UNITS, 'year');
+        const values = pickedValues(raw.values, unit);
+        if (values.length) period = { kind, unit, values };
     } else if (kind === 'current') {
         period = { kind, unit: choice(raw.unit, CURRENT_UNITS, 'year') };
     } else if (kind === 'previous' || kind === 'dashboard') {
@@ -558,10 +582,10 @@ export function normalizePeriods(raw) {
     return periods;
 }
 
-// La liste donne-t-elle plusieurs séries (plusieurs entrées, ou « chaque
-// année / mois ») ? null (héritée) : une seule.
+// La liste donne-t-elle plusieurs séries (plusieurs entrées, « chaque
+// année / mois », années ou mois choisis) ? null (héritée) : une seule.
 export function periodsAreMultiple(periods) {
-    return Array.isArray(periods) && (periods.length > 1 || periods.some((p) => p.kind === 'each'));
+    return Array.isArray(periods) && (periods.length > 1 || periods.some(periodIsMultiple));
 }
 
 // ---------------------------------------------------------------------------
@@ -713,8 +737,8 @@ export function allowedLayouts({ periods, splitBy, view, extraSources = [] } = {
     // Deux séries exactement : deux périodes d'une source, ou une période
     // de deux sources.
     let pair = false;
-    if (extra === 0) pair = !known || (periods.length === 2 && !periods.some((p) => p.kind === 'each'));
-    else if (extra === 1) pair = !known || (periods.length === 1 && periods[0].kind !== 'each');
+    if (extra === 0) pair = !known || (periods.length === 2 && !periods.some(periodIsMultiple));
+    else if (extra === 1) pair = !known || (periods.length === 1 && !periodIsMultiple(periods[0]));
     if (pair && !splitBy && deltaCharts.includes(chart)) layouts.push('delta');
     return layouts;
 }

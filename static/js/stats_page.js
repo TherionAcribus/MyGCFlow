@@ -30,7 +30,7 @@ import {
 } from './stats_page_dashboard.js';
 import { dataToday, loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
 import {
-    addComparePeriod, addSource, onCompareListClick, onEditorChange, onFilterModeChange, onSourceListClick,
+    addComparePeriod, addSource, onCompareListClick, onEditorChange, onPickClick, onFilterModeChange, onSourceListClick,
     readEditorForm, renderPreview, saveEditor, syncEditorForm,
 } from './stats_page_editor.js';
 import { downloadValuesCsv, onAfterPrint, onBeforePrint } from './stats_page_exports.js';
@@ -414,6 +414,7 @@ function bindEvents() {
         $(id).addEventListener('change', onEditorChange);
     }
     $('statsEdCompareList').addEventListener('click', onCompareListClick);
+    $('statsEdPick').addEventListener('click', onPickClick);
     $('btnStatsEdAddCompare').addEventListener('click', addComparePeriod);
     $('statsEdTop').addEventListener('change', onEditorChange);
     $('statsEdSize').addEventListener('change', () => {

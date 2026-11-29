@@ -329,6 +329,12 @@
                                             <select id="statsEdEachTo" class="form-select"></select>
                                         </div>
                                     </div>
+                                    <!-- « Années / Mois choisis… » : une pastille par année, ou une
+                                         grille années × mois, stats_page_editor.js (syncPicked). -->
+                                    <div id="statsEdPickRow" class="stats-compare-list" hidden>
+                                        <span aria-hidden="true"></span>
+                                        <div id="statsEdPick" class="stats-pick" role="group" aria-label="{{ _("Périodes choisies") }}"></div>
+                                    </div>
                                     <!-- « comparé à … » : lignes posées par stats_page_editor.js
                                          (display: contents — elles rejoignent la grille). -->
                                     <div id="statsEdCompareList" class="stats-compare-list"></div>

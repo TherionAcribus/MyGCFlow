@@ -8,7 +8,7 @@ import { filterMask } from './chart_query.mjs';
 import { activeFilterCount, describeFilters } from './chart_filters.mjs';
 import { readFilterForm, renderFilterForm } from './stats_filters_ui.js';
 import { filtersFromMapSelection } from './chart_map_link.mjs';
-import { normalizePeriod, periodAcceptsUpTo, withUpTo } from './chart_spec.mjs';
+import { normalizePeriod, periodAcceptsUpTo, periodIsMultiple, withUpTo } from './chart_spec.mjs';
 import { expandPeriods } from './chart_periods.mjs';
 import { isImageSpec } from './image_tile.mjs';
 import { UNDATED_VISIBLE_DAYS } from './evolution_timeline.mjs';
@@ -144,7 +144,7 @@ export function periodsBadge(spec, dashboard = activeDashboard()) {
 // donne plusieurs entrées (chaque année, moments clés) garde son nom.
 function resolvedPeriodNames(spec, dashboard, span) {
     const { periods } = effectiveQueryOptions(spec, dashboard);
-    if (periods.some((p) => p.kind === 'each' || p.kind === 'moments')) return null;
+    if (periods.some((p) => periodIsMultiple(p) || p.kind === 'moments')) return null;
     const extent = span ? { first: span.from, last: span.to } : null;
     const { periods: entries } = expandPeriods(periods, { extent, today: dataToday(dashboard) });
     if (entries.length !== periods.length) return null;

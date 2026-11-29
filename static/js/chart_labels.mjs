@@ -742,6 +742,17 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         return month ? t('Chaque mois') : t('Chaque année');
     }
 
+    // Années ou mois choisis : nommés jusqu'à trois (« 2012, 2018, 2024 »,
+    // « mars 2024, juin 2024 »), comptés au-delà.
+    function pickedLabel({ unit, values }) {
+        const month = unit === 'month';
+        if (values.length > 3) {
+            return month ? t('${n} mois choisis', { n: values.length }) : t('${n} années choisies', { n: values.length });
+        }
+        const name = (value) => (month ? monthYearLongFmt.format(Date.parse(value + '-01T00:00:00Z')) : value);
+        return values.map(name).join(', ');
+    }
+
     // Libellé d'une période telle que décrite (avant déploiement), pour les
     // menus.
     function periodChoiceLabel(period) {
@@ -760,6 +771,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             case 'month': return monthYearLongFmt.format(Date.UTC(period.year, period.month - 1, 1));
             case 'rolling': return rollingLabel(period);
             case 'each': return eachLabel(period);
+            case 'picked': return pickedLabel(period);
             case 'current': return period.unit === 'month' ? t('Ce mois-ci') : t('Cette année');
             case 'previous': return t('La période précédente');
             case 'dashboard': return t('Période du tableau de bord');

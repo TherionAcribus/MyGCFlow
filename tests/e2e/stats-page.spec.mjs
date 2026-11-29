@@ -750,6 +750,63 @@ test('« chaque année » côte à côte : toutes les années, bornes « de … 
   expect(errors).toEqual([]);
 });
 
+test('années / mois choisis : pastilles à cocher, valeurs gardées, grille des mois', async ({ page, request }) => {
+  // Trouvailles servies de 2015 à 2023, la dernière en 2026 (cf. test
+  // précédent).
+  await page.route('**/api/stats/finds', async (route) => {
+    const headers = { ...route.request().headers() };
+    delete headers['if-none-match'];
+    const response = await route.fetch({ headers });
+    const json = await response.json();
+    const years = [2015, 2017, 2019, 2021, 2023];
+    json.date = json.date.map((d, i) => (i < years.length && d ? `${years[i]}${d.slice(4)}` : d));
+    await route.fulfill({ response, json });
+  });
+  const { errors, card: donut } = await openWithChart(page, request, {
+    groupBy: 'cache_type', view: { chart: 'donut' }, compare: { toDate: false },
+  });
+  await cardAction(page, donut.id, 'edit');
+  await expect(page.locator('#statsEdPickRow')).toBeHidden();
+  await page.locator('#statsEdPeriod').selectOption({ label: 'Années choisies…' });
+  // Une pastille par année des données ; les trois dernières cochées d'office.
+  const chip = (value) => page.locator(`#statsEdPick [data-value="${value}"]`);
+  await expect(page.locator('#statsEdPick [data-value]')).toHaveCount(12);
+  await expect(page.locator('#statsEdPick [aria-pressed="true"]')).toHaveCount(3);
+  await expect(chip('2024')).toHaveAttribute('aria-pressed', 'true');
+  await chip('2015').click();
+  await chip('2019').click();
+  await chip('2025').click();
+  // Le clic garde le focus sur sa pastille (pas de reconstruction).
+  await expect(chip('2025')).toBeFocused();
+  await expect(chip('2025')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  const saved = (await snapshot(page)).cards[0];
+  expect(saved.periods).toEqual(['2015', '2019', '2024', '2026 (en cours)']);
+  expect((await savedDoc(request)).dashboards[0].items[0].spec.periods)
+    .toEqual([{ kind: 'picked', unit: 'year', values: ['2015', '2019', '2024', '2026'] }]);
+  await expect(card(page, donut.id).locator('.stats-card-period')).toHaveText('4 années choisies');
+
+  // Rouvert : l'entrée du menu et les mêmes pastilles. La dernière cochée
+  // le reste.
+  await cardAction(page, donut.id, 'edit');
+  await expect(page.locator('#statsEdPeriod')).toHaveValue('picked:year');
+  await expect(page.locator('#statsEdPick [aria-pressed="true"]')).toHaveCount(4);
+  for (const year of ['2015', '2019', '2024']) await chip(year).click();
+  await chip('2026').click();
+  await expect(chip('2026')).toHaveAttribute('aria-pressed', 'true');
+  // En mois : une rangée de douze cases par année, la plus récente en haut ;
+  // les trois derniers mois des données cochés d'office.
+  await page.locator('#statsEdPeriod').selectOption({ label: 'Mois choisis…' });
+  await expect(page.locator('#statsEdPick')).toHaveClass(/is-months/);
+  await expect(page.locator('#statsEdPick [data-value]')).toHaveCount(12 * 12);
+  await expect(page.locator('#statsEdPick .stats-pick-year').first()).toHaveText('2026');
+  await expect(page.locator('#statsEdPick [aria-pressed="true"]')).toHaveCount(3);
+  await page.getByRole('button', { name: 'mars 2019' }).click();
+  await expect(chip('2019-03')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
 test('chiffre clé situé : mini-barres sur tout, écart sur une période, option décochable', async ({ page, request }) => {
   // Deux trouvailles servies en 2024 : l'historique couvre plusieurs années.
   await page.route('**/api/stats/finds', async (route) => {

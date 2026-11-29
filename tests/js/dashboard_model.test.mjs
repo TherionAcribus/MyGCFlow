@@ -27,9 +27,13 @@ import {
     eachBoundDate,
     eachBoundValue,
     eachBoundValues,
+    pickedDefaults,
     withEachBounds,
 } from '../../static/js/dashboard_model.mjs';
-import { CHART_SPEC_VERSION, allowedCharts } from '../../static/js/chart_spec.mjs';
+import {
+    CHART_SPEC_VERSION, SIDE_MAX_FRAMES, allowedCharts, normalizePeriod, periodIsMultiple, periodsAreMultiple,
+} from '../../static/js/chart_spec.mjs';
+import { expandPeriods } from '../../static/js/chart_periods.mjs';
 import { GROUP_CHOICES, MEASURE_CHOICES, makeLabels, measureKey, measureOfKey } from '../../static/js/chart_labels.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -516,4 +520,43 @@ test('« chaque année / chaque mois » bornés : menus, dates, libellés', () =
     assert.equal(labels.periodChoiceLabel({ ...each, to: '2020-12-31' }), "Chaque année jusqu'à 2020");
     assert.equal(labels.periodChoiceLabel({ kind: 'each', unit: 'month', from: '2024-03-01', to: '2024-08-31' }),
         'Chaque mois de mars 2024 à août 2024');
+});
+
+test('années / mois choisis : description, déploiement, libellés, choix d’office', () => {
+    // Normalisés : valides, uniques, triés ; un nombre vaut une année.
+    assert.deepEqual(normalizePeriod({ kind: 'picked', unit: 'year', values: ['2024', 2012, '2018', '2012', 'x', '1800'] }),
+        { kind: 'picked', unit: 'year', values: ['2012', '2018', '2024'] });
+    assert.deepEqual(normalizePeriod({ kind: 'picked', unit: 'month', values: ['2024-03', '2024-13', '2023-12', '2024'] }),
+        { kind: 'picked', unit: 'month', values: ['2023-12', '2024-03'] });
+    // Aucune valeur valide : pas de période.
+    assert.equal(normalizePeriod({ kind: 'picked', unit: 'year', values: [] }), null);
+    // Au plus SIDE_MAX_FRAMES, les plus récentes.
+    const many = normalizePeriod({ kind: 'picked', unit: 'year', values: Array.from({ length: 50 }, (_, i) => 1990 + i) });
+    assert.equal(many.values.length, SIDE_MAX_FRAMES);
+    assert.equal(many.values.at(-1), '2039');
+    // Plusieurs séries à elle seule (comme « chaque année »).
+    assert.equal(periodIsMultiple(many), true);
+    assert.equal(periodsAreMultiple([{ kind: 'picked', unit: 'year', values: ['2012'] }]), true);
+
+    // Déployée : une entrée par valeur, une année ou un mois entier.
+    const { periods } = expandPeriods([{ kind: 'picked', unit: 'month', values: ['2023-12', '2024-02'] }], { extent: null, today: Infinity });
+    assert.deepEqual(periods.map((p) => p.as), [{ kind: 'month', year: 2023, month: 12 }, { kind: 'month', year: 2024, month: 2 }]);
+    assert.equal(periods[1].to - periods[1].from + 1, 29);
+    const labels = makeLabels({ locale: 'fr' });
+    assert.deepEqual(periods.map((p) => labels.seriesPeriodLabel(p)), ['décembre 2023', 'février 2024']);
+
+    // Libellé : nommées jusqu'à trois, comptées au-delà.
+    assert.equal(labels.periodChoiceLabel({ kind: 'picked', unit: 'year', values: ['2012', '2018', '2024'] }), '2012, 2018, 2024');
+    assert.equal(labels.periodChoiceLabel({ kind: 'picked', unit: 'year', values: ['2012', '2014', '2018', '2024'] }), '4 années choisies');
+    assert.equal(labels.periodChoiceLabel({ kind: 'picked', unit: 'month', values: ['2024-03'] }), 'mars 2024');
+    assert.equal(labels.periodChoiceLabel({ kind: 'picked', unit: 'month', values: ['2024-01', '2024-02', '2024-03', '2024-04'] }), '4 mois choisis');
+
+    // Choix d'office : les trois dernières années (ou mois) des données.
+    const extent = { first: dayNumber({ y: 2019, m: 5, d: 1 }), last: dayNumber({ y: 2024, m: 2, d: 1 }) };
+    assert.deepEqual(pickedDefaults('year', extent), ['2022', '2023', '2024']);
+    assert.deepEqual(pickedDefaults('month', extent), ['2023-12', '2024-01', '2024-02']);
+    assert.deepEqual(pickedDefaults('year', null), []);
+    // Pas de chiffre clé situé ni de nom résolu pour une liste de périodes.
+    const spec = { view: { chart: 'number', context: true }, measure: { op: 'count' }, extraSources: [] };
+    assert.equal(numberContext(spec, [{ kind: 'picked', unit: 'year', values: ['2024'] }]), null);
 });

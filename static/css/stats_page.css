@@ -795,6 +795,58 @@ body > .ts-dropdown {
     flex: 1 1 0;
     min-width: 0;
 }
+/* « Années choisies » : une pastille par année ; « Mois choisis » : une
+   rangée par année, douze cases. Défile au-delà de quelques rangées. */
+.stats-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+    min-width: 0;
+}
+.stats-pick.is-months {
+    display: grid;
+    grid-template-columns: auto repeat(12, minmax(0, 1fr));
+    align-items: center;
+    gap: 3px;
+}
+.stats-pick-year {
+    padding-right: 6px;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+.stats-pick-chip {
+    padding: 2px 10px;
+    font: inherit;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    cursor: pointer;
+}
+.stats-pick.is-months .stats-pick-chip {
+    padding: 2px 0;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+}
+.stats-pick-chip:hover {
+    border-color: var(--color-accent);
+}
+/* Cochée : fond plein (un fond pâle se perdait dans la grille des mois). */
+.stats-pick-chip[aria-pressed="true"] {
+    color: #ffffff;
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    font-weight: 600;
+}
 .stats-compare-row {
     display: flex;
     align-items: center;
