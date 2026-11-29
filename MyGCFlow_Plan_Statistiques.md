@@ -175,8 +175,11 @@ clé, courbe, par catégorie — mêmes règles que les cartes, vérifié jour p
 jour), solde net (écart publiées − archivées), 11 questions en deux
 rubriques (« Comparer et records », « Ma couverture ») ; « toute la
 période » bornée à aujourd'hui (événements datés dans le futur). Écarté :
-objectif sur une part (projection au rythme sans sens). Restent E (clic
-temporel → /evolution) et F (décision utilisateur).
+objectif sur une part (projection au rythme sans sens). **E fait le
+2026-11-29** : un clic sur une date d'un graphique Évolution ouvre la carte
+du jeu en pause au dernier jour de la case (`evolutionLinkFor`), une
+catégorie filtre le tableau ; date hors de la plage d'animation signalée
+sur la carte. Reste F (plusieurs jeux par tableau : décision utilisateur).
 
 Décisions prises avec l'utilisateur :
 

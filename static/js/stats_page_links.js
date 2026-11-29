@@ -8,16 +8,16 @@ import { ELAPSED_UNITS, OTHERS_KEY, UNKNOWN_KEY, timeKeyBounds } from './chart_q
 import { evolutionDatasetOf, FILTER_FIELDS } from './chart_spec.mjs';
 import { activeFilterCount } from './chart_filters.mjs';
 import { clickTarget } from './chart_echarts.mjs';
-import { discoveryModeFor, mapSelectionFor } from './chart_map_link.mjs';
+import { discoveryModeFor, evolutionLinkFor, evolutionTimeLinkable, mapSelectionFor } from './chart_map_link.mjs';
 import { panelFromSpec } from './chart_panel_link.mjs';
 import { STATS_MAX_PANELS } from './stats_model.mjs';
 import { effectiveQueryOptions } from './dashboard_model.mjs';
-import { chartClickable, renderAllCharts, TIME_DIMS } from './stats_page_cards.js';
+import { chartClickable, renderAllCharts, scopeFilterable, TIME_DIMS } from './stats_page_cards.js';
 import {
     activeDashboard, attributeName, chartTitle, filterValueLabel, renderToolbar,
 } from './stats_page_dashboard.js';
 import { scheduleSave } from './stats_page_save.js';
-import { fetchJson, tableOf } from './stats_page_data.js';
+import { dataToday, fetchJson, tableOf } from './stats_page_data.js';
 import { state } from './stats_page_state.js';
 import { zoneBounds } from './stats_page_geo.js';
 import { isoOfDay } from './chart_map_link.mjs';
@@ -106,8 +106,11 @@ async function openMapWith(link) {
 export function clickHint(spec, result) {
     if (!chartClickable(spec, result)) return null;
     if (spec.view.chart === 'map') return t('Cliquer : voir cette zone sur la carte');
-    const filters = spec.view.chart !== 'challenge' && (FILTERABLE.has(result.dim) || result.dim === 'dt'
-        || (TIME_DIMS.has(result.dim) && !result.elapsedUnit) || Boolean(spec.splitBy) || result.periods.length > 1);
+    const filters = scopeFilterable(spec, result);
+    // Évolution : seules les dates ont une carte à montrer.
+    if (evolutionDatasetOf(spec.source) && !evolutionTimeLinkable(result.dim)) {
+        return filters ? t('Cliquer : filtrer le tableau') : null;
+    }
     return filters ? t('Cliquer : filtrer le tableau ou voir sur la carte') : t('Cliquer : voir sur la carte');
 }
 
@@ -119,6 +122,10 @@ export function onChartClick(host, params) {
     if (!target) return;
     if (entry.spec.view.chart === 'map') {
         confirmZoneLink(entry, target);
+        return;
+    }
+    if (evolutionDatasetOf(entry.spec.source)) {
+        onEvolutionClick(card.dataset.chartId, entry, target);
         return;
     }
     // La valeur cliquée a un équivalent en filtres/période du tableau :
@@ -229,12 +236,52 @@ function applyDashboardScope(scope) {
     });
 }
 
-// Choix après un clic : filtrer ce tableau, ou ouvrir la carte filtrée sur
-// ces trouvailles (mêmes rôles data-gcm-role que la modale de confirmation).
-let scopeSeq = 0;
-function showScopeChoice(chartId, target, scope) {
-    const entry = state.results.get(chartId);
+// Action « Voir sur la carte » d'un graphique de trouvailles : la carte
+// filtrée sur ces trouvailles. { message, open } ou null.
+function findsMapAction(chartId, target, scope) {
     const link = mapLinkFor(chartId, target);
+    if (!link) return null;
+    return {
+        message: t('Filtrer ce tableau sur « ${scope} », ou afficher ces trouvailles sur la carte (ses filtres seront remplacés).', { scope: scope.label }),
+        open: () => openMapWith(link),
+    };
+}
+
+// Évolution : « Filtrer ce tableau » (catégorie, période) et / ou la carte
+// du jeu en pause au dernier jour de la case cliquée.
+function evolutionDateText(day) {
+    return new Intl.DateTimeFormat(state.labels.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(day * 86400000));
+}
+
+function onEvolutionClick(chartId, entry, target) {
+    const scope = dashboardScope(entry, target);
+    const link = evolutionLinkFor({ spec: entry.spec, result: entry.result, ...target, today: dataToday() });
+    if (!scope && !link) return;
+    const date = link ? evolutionDateText(link.day) : '';
+    if (!scope) {
+        showConfirmation(
+            t("La carte Évolution s'ouvrira sur ce jeu, en pause au ${date}. Ses filtres ne changent pas.", { date }),
+            t('Voir sur la carte'),
+            () => window.location.assign(link.url),
+            null,
+            { confirmText: t('Ouvrir la carte') },
+        );
+        return;
+    }
+    showScopeChoice(chartId, target, scope, link ? {
+        message: t('Filtrer ce tableau sur « ${scope} », ou ouvrir la carte Évolution en pause au ${date}.', { scope: scope.label, date }),
+        open: () => window.location.assign(link.url),
+    } : null);
+}
+
+// Choix après un clic : filtrer ce tableau, ou ouvrir la carte (filtrée sur
+// ces trouvailles, ou celle du jeu Évolution à la date) — mêmes rôles
+// data-gcm-role que la modale de confirmation. `mapAction` : { message,
+// open } ou null (« Filtrer » seul).
+let scopeSeq = 0;
+function showScopeChoice(chartId, target, scope, mapAction = findsMapAction(chartId, target, scope)) {
+    const entry = state.results.get(chartId);
     const key = entry.result.keys?.[target.keyIndex];
     const title = isCategory(key)
         ? state.labels.axisLabel(entry.result.dim, key, { long: true, attributeName })
@@ -260,8 +307,8 @@ function showScopeChoice(chartId, target, scope) {
             </div>
         </div>`;
     modalEl.querySelector(`#${titleId}`).textContent = title;
-    modalEl.querySelector('[data-gcm-role="message"]').textContent = link
-        ? t('Filtrer ce tableau sur « ${scope} », ou afficher ces trouvailles sur la carte (ses filtres seront remplacés).', { scope: scope.label })
+    modalEl.querySelector('[data-gcm-role="message"]').textContent = mapAction
+        ? mapAction.message
         : t('Filtrer ce tableau sur « ${scope} ».', { scope: scope.label });
     const cancelBtn = modalEl.querySelector('[data-gcm-role="cancel"]');
     cancelBtn.textContent = t('Annuler');
@@ -273,11 +320,11 @@ function showScopeChoice(chartId, target, scope) {
         applyDashboardScope(scope);
     });
     const mapBtn = modalEl.querySelector('[data-gcm-role="confirm"]');
-    if (link) {
+    if (mapAction) {
         mapBtn.textContent = t('Voir sur la carte');
         mapBtn.addEventListener('click', () => {
             modal.hide();
-            openMapWith(link);
+            mapAction.open();
         });
     } else mapBtn.remove();
     modalEl.querySelector('.btn-close').setAttribute('aria-label', t('Fermer'));

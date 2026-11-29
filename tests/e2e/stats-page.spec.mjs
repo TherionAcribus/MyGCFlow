@@ -1393,6 +1393,67 @@ test('carte par zones Évolution : « Voir sur la carte » ouvre le jeu du graph
   }
 });
 
+test('Évolution : un clic sur une date ouvre la carte du jeu en pause à ce jour', async ({ page, request }) => {
+  await deleteAllDatasets(request);
+  await setUndatedArchives(request, 'hide');
+  const datasetId = await createDataset(request, 'Jeu dates');
+  const otherId = await createDataset(request, 'Autre jeu');
+  try {
+    expect((await request.put('/api/settings', { data: { evolution_dataset_id: otherId } })).ok()).toBeTruthy();
+    const evo = `evolution:${datasetId}`;
+    const doc = { v: 1, active: 'e1', dashboards: [{ id: 'e1', name: 'Zone', kind: 'evolution',
+      dataset: datasetId, period: { kind: 'all' }, items: [
+        { size: 'M', spec: { id: 'c0ff01', source: evo, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+        { size: 'M', spec: { id: 'c0ff02', source: evo, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar' } } }] }] };
+    expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+    const errors = await openStats(page);
+    const click = (id) => page.evaluate((chartId) => {
+      const host = document.querySelector(`.stats-card[data-chart-id="${chartId}"] .stats-chart`);
+      window.echarts.getInstanceByDom(host).trigger('click', { componentType: 'series', seriesType: 'bar', seriesIndex: 0, dataIndex: 0 });
+    }, id);
+    const modal = page.locator('.gcm-confirm-modal');
+
+    // Catégorie : filtrer le tableau seulement (pas de carte à montrer).
+    await click('c0ff02');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('[data-gcm-role="filter"]')).toBeVisible();
+    await expect(modal.locator('[data-gcm-role="confirm"]')).toHaveCount(0);
+    await modal.locator('[data-gcm-role="cancel"]').click();
+    await expect(modal).toHaveCount(0);
+
+    // Année 2020 : filtrer, ou la carte en pause à la fin de la case — le
+    // dernier événement du jeu (archivage de GC1A05, 8 janvier 2020).
+    await click('c0ff01');
+    await expect(modal).toContainText('ouvrir la carte Évolution en pause au 8 janvier 2020');
+    await expect(modal.locator('[data-gcm-role="filter"]')).toBeVisible();
+    await modal.locator('[data-gcm-role="confirm"]').click();
+    await page.waitForURL(new RegExp(`/evolution\\?dataset=${datasetId}&at=2020-01-08`));
+    await page.waitForFunction(() => window.mygcflowReady === true && window.mygcflowEvolutionLoaded === true);
+    await expect(page.locator('#selectEvolutionDataset')).toHaveValue(String(datasetId));
+    await expect.poll(() => page.evaluate(() => window.mygcflowEntryLink?.applied ?? null), { timeout: 30_000 }).toBe(true);
+    const at = await page.evaluate(async () => {
+      const pkg = await import('/static/js/index.js');
+      const position = pkg.getTimelineState()?.position;
+      return { state: pkg.previewPlaybackState(), day: position ? position.toDateString() : null };
+    });
+    expect(at).toEqual({ state: 'paused', day: new Date(2020, 0, 8).toDateString() });
+    expect(await page.evaluate(() => window.mygcflowEntryLink.outside)).toBe(false);
+    await page.locator('#btnQuickStop').click();
+
+    // Date hors de la plage d'animation (avant la première pose) : la carte
+    // s'arrête au bord, et le dit.
+    await page.goto(`/evolution?dataset=${datasetId}&at=2019-06-01`, { waitUntil: 'domcontentloaded' });
+    await expect.poll(() => page.evaluate(() => window.mygcflowEntryLink?.applied ?? null), { timeout: 30_000 }).toBe(true);
+    expect(await page.evaluate(() => window.mygcflowEntryLink.outside)).toBe(true);
+    await expect(page.locator('.gcm-toast.show', { hasText: "Cette date sort de la plage de l'animation" })).toBeVisible();
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  } finally {
+    await request.put('/api/settings', { data: { evolution_dataset_id: null } });
+    await deleteAllDatasets(request);
+  }
+});
+
 test('trouvailles en échec au démarrage : erreur avec relance, pas une base vide', async ({ page }) => {
   // Avant : l'échec des trouvailles était fatal à la page, et tout vide
   // affichait « importer ses trouvailles ». Maintenant : écran d'erreur.

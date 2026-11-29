@@ -2,7 +2,7 @@
 // résultats, chiffres clés et dessin des graphiques.
 
 import { t } from './notifications.js';
-import { chartSources, periodsAreMultiple } from './chart_spec.mjs';
+import { FILTER_FIELDS, chartSources, evolutionDatasetOf, periodsAreMultiple } from './chart_spec.mjs';
 import { runChartQueries } from './chart_query.mjs';
 import { foundDaysOf, runZoneQuery } from './chart_zones.mjs';
 import { describeFilters } from './chart_filters.mjs';
@@ -10,7 +10,7 @@ import {
     buildChartOption, calendarCell, calendarYears, challengeText, chartHeight, numberModel, trendModel, verdictModel, withClickHint,
 } from './chart_echarts.mjs';
 import { chartAnimates } from './chart_video.mjs';
-import { chartLinksToMap } from './chart_map_link.mjs';
+import { chartLinksToMap, evolutionTimeLinkable } from './chart_map_link.mjs';
 import { isImageSpec } from './image_tile.mjs';
 import { panelFromSpec } from './chart_panel_link.mjs';
 import {
@@ -671,10 +671,24 @@ export function fillVerdict(el, result, spec) {
 
 // Les marques d'un graphique ouvrent-elles la carte ? (curseur « main »)
 export const TIME_DIMS = new Set(['year', 'quarter', 'month', 'week', 'day']);
+// La valeur cliquée a-t-elle un équivalent dans les filtres ou la période
+// du tableau (« Filtrer ce tableau », stats_page_links.js › dashboardScope) ?
+const SCOPE_FIELDS = new Set(FILTER_FIELDS);
+export function scopeFilterable(spec, result) {
+    return spec.view.chart !== 'challenge' && (SCOPE_FIELDS.has(result.dim) || result.dim === 'dt'
+        || (TIME_DIMS.has(result.dim) && !result.elapsedUnit) || Boolean(spec.splitBy) || result.periods.length > 1);
+}
+
 export function chartClickable(spec, result) {
     if (isImageSpec(spec)) return false;
     // Carte par zones : une zone ouvre la carte à la date de sa vignette.
     if (spec.view.chart === 'map') return Boolean(result?.keys?.length);
+    // Évolution : une date ouvre la carte du jeu en pause, une catégorie
+    // filtre le tableau (pas de sélection persistée sur /evolution).
+    if (evolutionDatasetOf(spec.source)) {
+        if (['number', 'heatmap', 'radar'].includes(spec.view.chart)) return false;
+        return evolutionTimeLinkable(result.dim) || scopeFilterable(spec, result);
+    }
     if (!chartLinksToMap(spec) || result.delta) return false;
     // Chiffre clé : seulement un record daté (« Voir sur la carte »).
     if (spec.view.chart === 'number') return spec.measure.op === 'max_per_day' || spec.measure.op === 'streak';

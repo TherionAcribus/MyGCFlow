@@ -211,9 +211,17 @@ function applyEntryLink() {
     const started = Date.now();
     const attempt = () => {
         if (pkg.startPausedPreview?.()) {
+            // Hors de la plage d'animation de la page, le saut s'arrête à
+            // son bord (seekAnimationToDate) : le dire, la date affichée
+            // n'est pas celle demandée.
+            const range = pkg.getTimelineState?.();
+            const outside = Boolean(range && (date < range.start || date > range.end));
             pkg.seekAnimationToDate?.(date);
             if (box.length === 4 && box.every(Number.isFinite)) pkg.fitMapView?.(box);
-            window.mygcflowEntryLink = { at, applied: true };
+            if (outside) {
+                pkg.showToast?.(pkg.t("Cette date sort de la plage de l'animation : la carte s'arrête à son bord. Élargissez les dates dans l'onglet Animation pour la voir."), 'info');
+            }
+            window.mygcflowEntryLink = { at, applied: true, outside };
             return;
         }
         if (Date.now() - started > ENTRY_LINK_TIMEOUT_MS) {

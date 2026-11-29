@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { normalizeChartSpec } from '../../static/js/chart_spec.mjs';
-import { findsTable } from '../../static/js/chart_sources.mjs';
+import { findsTable, tableFromRecords } from '../../static/js/chart_sources.mjs';
 import { OTHERS_KEY, UNKNOWN_KEY, runChartQuery } from '../../static/js/chart_query.mjs';
 import {
-    UNKNOWN_GEO, chartLinksToMap, discoveryModeFor, filtersFromMapSelection, isoOfDay, mapSelectionFor,
+    UNKNOWN_GEO, chartLinksToMap, discoveryModeFor, filtersFromMapSelection, isoOfDay, mapSelectionFor, evolutionLinkFor,
 } from '../../static/js/chart_map_link.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -279,4 +279,44 @@ test('la carte n’affiche aucune trouvaille : rien n’est repris', () => {
         assert.equal(out.filters, null);
         assert.equal(out.count, 0);
     }
+});
+
+// ---------------------------------------------------------------------------
+// Évolution : une case de temps → la carte du jeu en pause à son dernier jour
+// ---------------------------------------------------------------------------
+
+test('Évolution : année, mois, jour de l’année d’une comparaison → carte en pause à la fin de la case', () => {
+    const table = tableFromRecords([
+        { day: day('2024-03-10') }, { day: day('2025-02-01') }, { day: day('2026-05-20') },
+    ], { source: 'evolution' });
+    const run = (raw, today = TODAY) => runChartQuery(normalizeChartSpec({ source: 'evolution:7', ...raw }), table, { today });
+    const link = (raw, keyIndex, { seriesIndex = 0, today = TODAY } = {}) => {
+        const spec = normalizeChartSpec({ source: 'evolution:7', ...raw });
+        return evolutionLinkFor({ spec, result: run(raw, today), seriesIndex, keyIndex, today });
+    };
+    const byYear = { groupBy: 'year', periods: [{ kind: 'all' }] };
+    assert.deepEqual(run(byYear).keys, [2024, 2025, 2026]);
+    // 2024 : au 31 décembre.
+    assert.deepEqual(link(byYear, 0), { dataset: 7, day: day('2024-12-31'), url: '/evolution?dataset=7&at=2024-12-31' });
+    // « Toute la période » finit au dernier événement : la valeur de 2026
+    // y est lue, la carte s'y ouvre.
+    assert.equal(link(byYear, 2).url, '/evolution?dataset=7&at=2026-05-20');
+    // Année en cours : jamais après aujourd'hui (le jour de l'export).
+    const thisYear = { groupBy: 'month', periods: [{ kind: 'year', year: 2026 }] };
+    assert.equal(link(thisYear, 10).url, '/evolution?dataset=7&at=2026-11-08');
+    assert.equal(link(thisYear, 11), null);
+    // Mois.
+    const byMonth = { groupBy: 'month', periods: [{ kind: 'all' }] };
+    assert.equal(link(byMonth, 0).url, '/evolution?dataset=7&at=2024-03-31');
+    // Comparaison par jour de l'année : la série dit l'année.
+    const cmp = { groupBy: 'day_of_year', measure: { op: 'cumulative' }, periods: [{ kind: 'year', year: 2026 }, { kind: 'year', year: 2025 }],
+        compare: { toDate: false } };
+    assert.equal(link(cmp, 31, { seriesIndex: 1 }).url, '/evolution?dataset=7&at=2025-02-01');
+    // Case à venir (sans valeur) : pas de lien.
+    assert.equal(link(cmp, 340, { seriesIndex: 0 }), null);
+    // Catégorie : pas de date à montrer.
+    assert.equal(link({ groupBy: 'cache_type', periods: [{ kind: 'all' }] }, 0), null);
+    // Trouvailles : pas de lien Évolution.
+    const finds = normalizeChartSpec({ groupBy: 'year' });
+    assert.equal(evolutionLinkFor({ spec: finds, result: run(byYear), seriesIndex: 0, keyIndex: 0, today: TODAY }), null);
 });

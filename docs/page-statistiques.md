@@ -756,12 +756,34 @@ reste aussi dans « Exporter », avec les autres sorties), puis supprimer.
 
 ## Retour à la carte (lot 6)
 
+### Évolution : une date → la carte du jeu en pause (2026-11-29)
+
+La page Évolution n'a pas de sélection persistée : pas de carte filtrée,
+mais un graphique Évolution dans le temps (année, trimestre, mois,
+semaine, jour, et jour / semaine / mois de l'année d'une comparaison) ouvre
+`/evolution?dataset=<id>&at=<date>` — le jeu du graphique, aperçu en pause
+au DERNIER jour de la case cliquée, borné à la période et à `dataToday`
+(`evolutionLinkFor`, chart_map_link.mjs, pur ; la date suit la valeur
+lue, « Toute la période » finissant au dernier événement). Même lien
+d'entrée que les zones (`zoneLinkUrl`), lu par `initEvolutionPage` puis
+`applyEntryLink` (init.js). Le solde net (écart) se clique aussi.
+- Une catégorie (type, département, poseur…) ne propose que « Filtrer ce
+  tableau » (`dashboardScope`) ; une date, les deux. `chartClickable`
+  (stats_page_cards.js) : Évolution hors chiffre clé, chaleur, radar, si
+  la dimension est de temps ou filtrable (`scopeFilterable`, partagé avec
+  `clickHint` : « Cliquer : filtrer le tableau » pour une catégorie).
+- Date hors de la plage d'animation de la page : le saut s'arrête au bord
+  (`seekAnimationToDate`) ; `applyEntryLink` le dit par un toast et note
+  `mygcflowEntryLink.outside` (relevé E2E) — vaut aussi pour les zones.
+
 ### Clic sur une valeur → carte filtrée
 
 - `clickTarget(result, spec, params)` (chart_echarts.mjs) : l'événement
   `click` d'ECharts → `{ seriesIndex, keyIndex }` (barre / point :
   `dataIndex` ; part d'anneau : `keyIndex` posé sur la donnée ; case du
-  calendrier : sa date). Écart, chaleur, radar : rien.
+  calendrier : sa date ; écart : la case, lue sur la 1ʳᵉ série —
+  seulement cliquable pour Évolution, cf. ci-dessous). Chaleur, radar :
+  rien.
 - `mapSelectionFor(...)` (chart_map_link.mjs, pur) : la sélection
   `filtersSelection` de la page carte (même forme que
   `collectSelectedValues`, ui.js) ; une clé absente garde le défaut « tout

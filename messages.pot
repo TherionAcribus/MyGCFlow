@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 11:41+0100\n"
+"POT-Creation-Date: 2026-11-29 11:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -903,8 +903,8 @@ msgstr ""
 #: blueprints/core.py:231 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:962
 #: static/js/stats_page_card_actions.js:45
-#: static/js/stats_page_dashboard.js:758 static/js/stats_page_links.js:219
-#: static/js/stats_page_links.js:267 static/js/stats_page_video.js:75
+#: static/js/stats_page_dashboard.js:758 static/js/stats_page_links.js:226
+#: static/js/stats_page_links.js:314 static/js/stats_page_video.js:75
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:164 templates/menu_data_parcours.html:250
@@ -2095,40 +2095,40 @@ msgstr ""
 msgid "Écart"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1028 static/js/chart_echarts.mjs:1193
+#: static/js/chart_echarts.mjs:1031 static/js/chart_echarts.mjs:1196
 msgid "Aucune donnée"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1034 static/js/zone_layer.js:1302
+#: static/js/chart_echarts.mjs:1037 static/js/zone_layer.js:1302
 #, python-brace-format
 msgid "${n} sur ${of} caches"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1039
+#: static/js/chart_echarts.mjs:1042
 #, python-brace-format
 msgid "rang ${n} sur ${of}"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1045
+#: static/js/chart_echarts.mjs:1048
 #, python-brace-format
 msgid "nouvelle depuis ${period}"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1047
+#: static/js/chart_echarts.mjs:1050
 #, python-brace-format
 msgid "${delta} depuis ${period}"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1192 static/js/stats_page_cards.js:282
+#: static/js/chart_echarts.mjs:1195 static/js/stats_page_cards.js:282
 #: static/js/zone_layer_ui.js:153
 msgid "Contours des zones indisponibles."
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1194
+#: static/js/chart_echarts.mjs:1197
 msgid "Chargement de la carte…"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:1387
+#: static/js/chart_echarts.mjs:1390
 #, python-brace-format
 msgid "Par année : ${list}"
 msgstr ""
@@ -5219,6 +5219,12 @@ msgstr ""
 msgid "Nettoyer la bibliothèque"
 msgstr ""
 
+#: static/js/init.js:222
+msgid ""
+"Cette date sort de la plage de l'animation : la carte s'arrête à son "
+"bord. Élargissez les dates dans l'onglet Animation pour la voir."
+msgstr ""
+
 #: static/js/labs.js:166
 msgid ""
 "Glissez ce bouton dans la barre de favoris de votre navigateur, puis "
@@ -6194,7 +6200,7 @@ msgid "Flash"
 msgstr ""
 
 #: static/js/notifications.js:120 static/js/notifications.js:484
-#: static/js/parcours_list.mjs:505 static/js/stats_page_links.js:283
+#: static/js/parcours_list.mjs:505 static/js/stats_page_links.js:330
 #: static/js/stats_page_video.js:75 templates/menu_data.html:512
 #: templates/menu_data.html:554 templates/menu_data.html:566
 #: templates/menu_data.html:600 templates/menu_data.html:632
@@ -7264,8 +7270,8 @@ msgstr ""
 
 #: static/js/parcours_photos_panel.mjs:888
 #: static/js/parcours_stops_panel.mjs:1085 static/js/stats_page_cards.js:570
-#: static/js/stats_page_links.js:277 static/js/stats_page_links.js:325
-#: static/js/stats_page_links.js:344
+#: static/js/stats_page_links.js:265 static/js/stats_page_links.js:324
+#: static/js/stats_page_links.js:372 static/js/stats_page_links.js:391
 msgid "Voir sur la carte"
 msgstr ""
 
@@ -8052,13 +8058,13 @@ msgstr ""
 msgid "un par visiteur"
 msgstr ""
 
-#: static/js/profiles.js:52 static/js/stats_page_links.js:358
+#: static/js/profiles.js:52 static/js/stats_page_links.js:405
 #: templates/_app_header.html:19 templates/_app_header.html:21
 #: templates/app.html:41 templates/guide.html:131 templates/guide.html:640
 msgid "Évolution"
 msgstr ""
 
-#: static/js/profiles.js:52 static/js/stats_page_links.js:356
+#: static/js/profiles.js:52 static/js/stats_page_links.js:403
 #: templates/_app_header.html:14 templates/_app_header.html:16
 #: templates/guide.html:131 templates/guide.html:174 templates/guide.html:640
 #: templates/menu_data.html:27
@@ -8608,7 +8614,7 @@ msgstr ""
 msgid "${names} : données indisponibles"
 msgstr ""
 
-#: static/js/stats_page_cards.js:318 static/js/stats_page_links.js:397
+#: static/js/stats_page_cards.js:318 static/js/stats_page_links.js:444
 msgid "Envoyer en panneau vidéo"
 msgstr ""
 
@@ -9328,104 +9334,123 @@ msgstr ""
 msgid "Cliquer : voir cette zone sur la carte"
 msgstr ""
 
-#: static/js/stats_page_links.js:111
+#: static/js/stats_page_links.js:112
+msgid "Cliquer : filtrer le tableau"
+msgstr ""
+
+#: static/js/stats_page_links.js:114
 msgid "Cliquer : filtrer le tableau ou voir sur la carte"
 msgstr ""
 
-#: static/js/stats_page_links.js:111
+#: static/js/stats_page_links.js:114
 msgid "Cliquer : voir sur la carte"
 msgstr ""
 
-#: static/js/stats_page_links.js:194
+#: static/js/stats_page_links.js:201
 #, python-brace-format
 msgid "Période : ${p}"
 msgstr ""
 
-#: static/js/stats_page_links.js:218
+#: static/js/stats_page_links.js:225
 #, python-brace-format
 msgid "Périmètre appliqué : ${what}"
 msgstr ""
 
-#: static/js/stats_page_links.js:264
+#: static/js/stats_page_links.js:245
 #, python-brace-format
 msgid ""
 "Filtrer ce tableau sur « ${scope} », ou afficher ces trouvailles sur la "
 "carte (ses filtres seront remplacés)."
 msgstr ""
 
-#: static/js/stats_page_links.js:265
+#: static/js/stats_page_links.js:264
+#, python-brace-format
+msgid ""
+"La carte Évolution s'ouvrira sur ce jeu, en pause au ${date}. Ses filtres"
+" ne changent pas."
+msgstr ""
+
+#: static/js/stats_page_links.js:268 static/js/stats_page_links.js:375
+#: static/js/stats_page_links.js:394
+msgid "Ouvrir la carte"
+msgstr ""
+
+#: static/js/stats_page_links.js:273
+#, python-brace-format
+msgid ""
+"Filtrer ce tableau sur « ${scope} », ou ouvrir la carte Évolution en "
+"pause au ${date}."
+msgstr ""
+
+#: static/js/stats_page_links.js:312
 #, python-brace-format
 msgid "Filtrer ce tableau sur « ${scope} »."
 msgstr ""
 
-#: static/js/stats_page_links.js:270 templates/guide.html:792
+#: static/js/stats_page_links.js:317 templates/guide.html:792
 msgid "Filtrer ce tableau"
 msgstr ""
 
-#: static/js/stats_page_links.js:324
+#: static/js/stats_page_links.js:371
 #, python-brace-format
 msgid ""
 "La carte s'ouvrira en pause au ${date}, cadrée sur ${zone}. Ses filtres "
 "ne changent pas."
 msgstr ""
 
-#: static/js/stats_page_links.js:328 static/js/stats_page_links.js:347
-msgid "Ouvrir la carte"
-msgstr ""
-
-#: static/js/stats_page_links.js:337
+#: static/js/stats_page_links.js:384
 msgid "Cette valeur n'a pas d'équivalent dans les filtres de la carte."
 msgstr ""
 
-#: static/js/stats_page_links.js:342
+#: static/js/stats_page_links.js:389
 #, python-brace-format
 msgid ""
 "La carte affichera ces trouvailles : ${what}. Ses filtres actuels seront "
 "remplacés."
 msgstr ""
 
-#: static/js/stats_page_links.js:357 templates/_app_header.html:24
+#: static/js/stats_page_links.js:404 templates/_app_header.html:24
 #: templates/_app_header.html:26 templates/app.html:41 templates/guide.html:83
 #: templates/guide.html:131 templates/guide.html:619 templates/guide.html:670
 msgid "Mes poses"
 msgstr ""
 
-#: static/js/stats_page_links.js:367
+#: static/js/stats_page_links.js:414
 #, python-brace-format
 msgid ""
 "La page « ${page} » a déjà ${n} panneaux : retirez-en un dans son onglet "
 "Stats."
 msgstr ""
 
-#: static/js/stats_page_links.js:380
+#: static/js/stats_page_links.js:427
 msgid "L'envoi du panneau a échoué."
 msgstr ""
 
-#: static/js/stats_page_links.js:383
+#: static/js/stats_page_links.js:430
 #, python-brace-format
 msgid ""
 "Panneau ajouté à la page « ${page} » : il apparaîtra sur la carte et dans"
 " la vidéo."
 msgstr ""
 
-#: static/js/stats_page_links.js:392
+#: static/js/stats_page_links.js:439
 #, python-brace-format
 msgid ""
 "Le graphique devient un panneau de la page « ${page} », qui se remplit au"
 " fil de l'animation."
 msgstr ""
 
-#: static/js/stats_page_links.js:394
+#: static/js/stats_page_links.js:441
 msgid ""
 "Il suit la période et les filtres de la carte : la période, les filtres "
 "et le découpage de ce graphique ne sont pas repris."
 msgstr ""
 
-#: static/js/stats_page_links.js:396
+#: static/js/stats_page_links.js:443
 msgid "L'objectif et la projection restent sur cette page."
 msgstr ""
 
-#: static/js/stats_page_links.js:397
+#: static/js/stats_page_links.js:444
 msgid "Envoyer"
 msgstr ""
 
@@ -15398,6 +15423,13 @@ msgstr ""
 msgid ""
 "Cliquez sur une zone : la carte s'ouvre en pause à la date de la "
 "vignette, cadrée sur la zone."
+msgstr ""
+
+#: templates/guide.html:763
+msgid ""
+"Dans un tableau Évolution, un clic sur une date (une année, un mois…) "
+"ouvre aussi la carte de la zone, en pause à ce jour ; un clic sur une "
+"catégorie filtre le tableau."
 msgstr ""
 
 #: templates/guide.html:766

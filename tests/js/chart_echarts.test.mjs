@@ -558,7 +558,11 @@ test("clic : barre, part d'anneau, case du calendrier, écart", () => {
         compare: { layout: 'delta', toDate: false },
     });
     assert.ok(delta.result.delta);
-    assert.equal(clickTarget(delta.result, delta.spec, { componentType: 'series', seriesIndex: 0, dataIndex: 0 }), null);
+    // Écart : la case, lue sur la première série (le solde net d'un jeu
+    // Évolution ouvre la carte à cette date ; chartClickable refuse toujours
+    // l'écart des trouvailles, sans équivalent en filtres de la carte).
+    assert.deepEqual(clickTarget(delta.result, delta.spec, { componentType: 'series', seriesIndex: 0, dataIndex: 0 }),
+        { seriesIndex: 0, keyIndex: 0 });
 });
 
 test('vignette de la galerie : la forme seule, sans texte ni interaction', () => {

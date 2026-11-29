@@ -16,13 +16,15 @@
 // `discoveryModeFor` donne le mode à poser.
 //
 // Seules les trouvailles ont une carte filtrable ainsi : DNF, caches posées,
-// Mes poses et Évolution n'ont pas de sélection persistée — pas de lien.
+// Mes poses et Évolution n'ont pas de sélection persistée — pas de lien de
+// filtres. Un graphique Évolution dans le temps ouvre en revanche la carte
+// de son jeu en pause à la date cliquée (evolutionLinkFor).
 //
 // Sens inverse (« Reprendre les filtres de la carte ») :
 // filtersFromMapSelection, en fin de fichier.
 
 import { OTHERS_KEY, UNKNOWN_KEY, dayNumber, parseYmd, ymdOfDay } from './stats_model.mjs';
-import { chartSources } from './chart_spec.mjs';
+import { chartSources, evolutionDatasetOf } from './chart_spec.mjs';
 import { ABSENT, cyclicBounds, filterMask, timeKeyBounds, unitIndexOfDay, unitStartDay } from './chart_query.mjs';
 import { filterChoices } from './chart_filters.mjs';
 
@@ -197,6 +199,31 @@ export function mapSelectionFor({ spec, result, seriesIndex, keyIndex, filters =
         selection.dates = { startDate: isoOfDay(state.range[0]), endDate: isoOfDay(state.range[1]) };
     }
     return { selection, range: state.range, kinds: state.kinds };
+}
+
+// Évolution : un clic sur une case de temps (année, mois, jour de l'année
+// d'une comparaison…) → la carte du jeu en pause au DERNIER jour de la case,
+// borné à la période et à `today` (le jour de l'export, dataToday) :
+// { dataset, day, url } ou null (catégorie, case à venir ou sans valeur).
+// « ?dataset=&at= » est lu par la page Évolution (evolution_data.js ›
+// initEvolutionPage, puis init.js › applyEntryLink), comme le lien d'une
+// zone (stats_page_links.js › zoneLinkUrl).
+const EVOLUTION_TIME_DIMS = new Set(['year', 'quarter', 'month', 'week', 'day', 'month_of_year', 'week_of_year', 'day_of_year']);
+export const evolutionTimeLinkable = (dim) => EVOLUTION_TIME_DIMS.has(dim);
+
+export function evolutionLinkFor({ spec, result, seriesIndex, keyIndex, today = Infinity }) {
+    const dataset = evolutionDatasetOf(spec.source);
+    if (!dataset || !evolutionTimeLinkable(result.dim)) return null;
+    const series = result.series[seriesIndex];
+    const entry = series ? result.periods[series.periodIndex] : null;
+    if (!entry || keyIndex < 0 || keyIndex >= result.keys.length) return null;
+    const value = series.values?.[keyIndex];
+    if (value === null || value === undefined) return null;
+    const state = { selection: {}, range: [entry.from, entry.to], countries: [], kinds: null };
+    if (!applyDimension(state, result.dim, result.keys[keyIndex], { result, series, keyIndex })) return null;
+    const day = Math.min(state.range[1], today);
+    if (!Number.isFinite(day) || day < state.range[0]) return null;
+    return { dataset, day, url: `/evolution?dataset=${dataset}&at=${isoOfDay(day)}` };
 }
 
 // Mode « sources affichées » de la carte (préférence main_discovery_sources)

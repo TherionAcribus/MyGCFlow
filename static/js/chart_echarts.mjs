@@ -928,7 +928,10 @@ function donutOption(result, spec, ctx) {
 export function clickTarget(result, spec, params) {
     if (!params || params.componentType !== 'series') return null;
     const chart = spec.view.chart;
-    if (chart === 'number' || chart === 'heatmap' || chart === 'radar' || result.delta) return null;
+    if (chart === 'number' || chart === 'heatmap' || chart === 'radar') return null;
+    // Écart (deux périodes ou deux sources) : la case cliquée, lue sur la
+    // première série (les publiées d'un solde net).
+    if (result.delta) return Number.isInteger(params.dataIndex) ? { seriesIndex: 0, keyIndex: params.dataIndex } : null;
     if (chart === 'map') {
         const keyIndex = result.keys.indexOf(params.name);
         return keyIndex < 0 ? null : { seriesIndex: params.seriesIndex, keyIndex };
