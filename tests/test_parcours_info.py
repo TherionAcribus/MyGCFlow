@@ -55,6 +55,13 @@ class ParcoursInfoTests(unittest.TestCase):
         self.assertEqual(pi.coerce_parcours_info({"size": True})["size"], 13)
         self.assertEqual(pi.coerce_parcours_info({"size": float("nan")})["size"], 13)
 
+    def test_rounding_matches_javascript(self):
+        for key, cases in pi.parcours_info_table()["rounding"].items():
+            for value, expected in cases:
+                with self.subTest(key=key, value=value):
+                    self.assertEqual(pi.coerce_parcours_info({key: value})[key], expected)
+                    self.assertEqual(pi.coerce_parcours_info({}, {key: value})[key], expected)
+
     def test_absent_fields_keep_the_current_value(self):
         current = pi.coerce_parcours_info({"near": "current", "fixed": "bottom", "name": False})
         out = pi.coerce_parcours_info({"size": 20}, current)

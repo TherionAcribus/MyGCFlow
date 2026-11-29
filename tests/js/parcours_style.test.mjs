@@ -67,6 +67,15 @@ test('normalisation : bornes, choix, couleurs, comme coerce_parcours_style', () 
     assert.equal(normalizeParcoursStyle({ size: '' }).size, 11);
 });
 
+test('arrondi de normalisation : moitiés vers le haut, comme le serveur', () => {
+    for (const [key, cases] of Object.entries(table.rounding)) {
+        for (const [value, expected] of cases) {
+            assert.equal(normalizeParcoursStyle({ [key]: value })[key], expected, `${key} ${value}`);
+            assert.equal(normalizeParcoursStyle({}, { [key]: value })[key], expected, `current ${key} ${value}`);
+        }
+    }
+});
+
 test('champ absent : valeur courante', () => {
     const current = normalizeParcoursStyle({ numbers: 'day', colors: { find: '#112233' } });
     const out = normalizeParcoursStyle({ size: 9 }, current);

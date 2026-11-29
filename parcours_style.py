@@ -28,6 +28,7 @@ compare à la sienne.
 
 from __future__ import annotations
 
+import math
 import re
 
 KINDS = ("find", "lab", "dnf", "place", "base")
@@ -119,7 +120,7 @@ def _int(value, default, low, high):
         return default
     if number != number:  # NaN
         return default
-    return int(round(max(low, min(high, number))))
+    return math.floor(max(low, min(high, number)) + 0.5)
 
 
 def coerce_parcours_style(raw, current: dict | None = None) -> dict:
@@ -144,7 +145,7 @@ def coerce_parcours_style(raw, current: dict | None = None) -> dict:
         "favorite_burst": _bool(src.get("favorite_burst"), _bool(base["favorite_burst"], defaults["favorite_burst"])),
     }
     for key, (low, high) in RANGES.items():
-        out[key] = _int(src.get(key), base[key], low, high)
+        out[key] = _int(src.get(key), _int(base[key], defaults[key], low, high), low, high)
     colors_src = src.get("colors") if isinstance(src.get("colors"), dict) else {}
     colors_cur = base.get("colors") if isinstance(base.get("colors"), dict) else {}
     out["colors"] = {
@@ -163,4 +164,9 @@ def parcours_style_table() -> dict:
         "choices": {"render": list(RENDERS), "color_by": list(COLOR_BY), "numbers": list(NUMBERS), "plan_line": list(PLAN_LINES),
                     "play_past": list(PLAY_PAST)},
         "ranges": {key: list(r) for key, r in RANGES.items()},
+        "rounding": {
+            "size": [[10.5, 11], [12.5, 13], [12.49, 12]],
+            "trail_width": [[2.5, 3], [4.5, 5], [4.49, 4]],
+            "trail_opacity": [[54.5, 55], [92.5, 93], [92.49, 92]],
+        },
     }

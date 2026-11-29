@@ -63,6 +63,15 @@ test('normalisation : bornes, choix, couleurs, valeurs courantes', () => {
     assert.equal(next.size, 20);
 });
 
+test('arrondi de normalisation : moitiés vers le haut, comme le serveur', () => {
+    for (const [key, cases] of Object.entries(table.rounding)) {
+        for (const [value, expected] of cases) {
+            assert.equal(normalizeParcoursInfo({ [key]: value })[key], expected, `${key} ${value}`);
+            assert.equal(normalizeParcoursInfo({}, { [key]: value })[key], expected, `current ${key} ${value}`);
+        }
+    }
+});
+
 test('affichée seulement avec un emplacement et un élément coché', () => {
     const on = normalizeParcoursInfo({ near: 'current' });
     assert.equal(infoEnabled(parcoursInfoDefaults()), false);

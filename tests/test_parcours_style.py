@@ -72,6 +72,13 @@ class ParcoursStyleTests(unittest.TestCase):
         self.assertEqual(ps.coerce_parcours_style({}, {"day_palette": ["#111111", "#222222"]})["day_palette"],
                          ["#111111", "#222222"])
 
+    def test_rounding_matches_javascript(self):
+        for key, cases in ps.parcours_style_table()["rounding"].items():
+            for value, expected in cases:
+                with self.subTest(key=key, value=value):
+                    self.assertEqual(ps.coerce_parcours_style({key: value})[key], expected)
+                    self.assertEqual(ps.coerce_parcours_style({}, {key: value})[key], expected)
+
     def test_absent_fields_keep_the_current_value(self):
         current = ps.coerce_parcours_style({"numbers": "day", "colors": {"find": "#112233"}})
         out = ps.coerce_parcours_style({"size": 9}, current)

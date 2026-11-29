@@ -24,6 +24,7 @@ compare à la sienne.
 
 from __future__ import annotations
 
+import math
 import re
 
 NEAR = ("none", "current", "all")
@@ -96,7 +97,7 @@ def _int(value, default, low, high):
         return default
     if number != number:  # NaN
         return default
-    return int(round(max(low, min(high, number))))
+    return math.floor(max(low, min(high, number)) + 0.5)
 
 
 def coerce_parcours_info(raw, current: dict | None = None) -> dict:
@@ -128,4 +129,10 @@ def parcours_info_table() -> dict:
         "choices": {"near": list(NEAR), "fixed": list(FIXED), "design": list(DESIGNS),
                     "font": list(FONTS), "accent": list(ACCENTS), "filter": list(FILTERS)},
         "ranges": {key: list(r) for key, r in RANGES.items()},
+        "rounding": {
+            "duration": [[2.5, 3], [4.5, 5], [4.49, 4]],
+            "size": [[12.5, 13], [14.5, 15], [14.49, 14]],
+            "background_opacity": [[92.5, 93], [94.5, 95], [94.49, 94]],
+            "filter_dt": [[2.5, 3], [4.5, 5], [4.49, 4]],
+        },
     }
