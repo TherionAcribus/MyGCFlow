@@ -158,6 +158,13 @@ la part trouvée de la couche de zones (`zone_share.py`), suit la préférence
 `evolution_undated_archives` de la carte (doc › Sources). **A2 fait le
 2026-11-29** : la date du dernier export est le « présent » d'un tableau
 Évolution (`dataToday`) et la note de périmètre la donne (doc › Sources).
+**B fait le 2026-11-29** : données du jeu gardées compressées (gzip) en
+mémoire et sur disque (`instance/evolution_payloads/`), 304 sans les lire,
+corps compressé servi tel quel — après un redémarrage, 0,01 s au lieu de 5 à
+9 s (+ 0,4 à 2,7 s de compression par réponse). Écartés après mesure : retrait
+de lat/lon (−30 ms de lecture), réécriture de la construction (−20 %, une
+fois par import). Reste : ~600 ms de calcul dans la page (Web Worker
+possible, non entrepris).
 
 Décisions prises avec l'utilisateur :
 

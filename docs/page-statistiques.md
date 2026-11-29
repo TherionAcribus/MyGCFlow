@@ -525,6 +525,11 @@ aujourd'hui » / « (en cours) » s'entendent alors à cette date. Relevé E2E
 | Tableau personnel (8 graphiques par défaut) | trouvailles 56 ms (304 : ~0), DNF ~20 ms, caches posées ~65-100 ms, Mes poses ~10-110 ms, en parallèle | tables 64 ms, graphiques 34 ms |
 | Tableau Évolution « France » (7 graphiques) | 2,9 s au 1ᵉʳ appel après le démarrage (puis en mémoire, 304 aux visites suivantes) ; 24,7 Mo (6,3 Mo compressés) | lecture JSON ~95 ms, tables 524 → **100 ms**, graphiques 550 → **380 ms** |
 
+Depuis le 2026-11-29 (jeu « France » passé à 671 356 caches, 41 Mo) :
+les données servies sont gardées compressées sur disque et en mémoire, et
+le 304 ne les lit plus — premier affichage après un redémarrage 0,01 s au
+lieu de 5 à 9 s (docs/mode-evolution.md › Cache des données servies).
+
 Ce qui a été fait pour Évolution : `evolutionTables` convertit les colonnes
 du serveur directement (plus d'enregistrement par cache), les faits
 calendaires d'un jour (année, semaine ISO…) sont mémorisés (`dayFacts`,

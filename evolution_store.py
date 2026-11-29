@@ -20,9 +20,14 @@ ré-importe tel quel.
 from __future__ import annotations
 
 import csv
+import gzip
+import hashlib
 import io
 import json
+import logging
+import os
 import sqlite3
+import tempfile
 import threading
 from collections import OrderedDict
 from datetime import date, datetime
@@ -38,8 +43,11 @@ from evolution_csv import FileReport, ROW_FIELDS, iter_batches
 SCHEMA_VERSION = 2
 NAME_MAX_LENGTH = 100
 # À incrémenter quand le format de load_payload change : entre dans l'ETag,
-# sinon le navigateur garderait un corps 304 périmé. v3 : colonnes de zones.
-PAYLOAD_VERSION = 3
+# sinon le navigateur garderait un corps 304 périmé, et dans le nom des
+# fichiers du cache disque. v3 : colonnes de zones. v4 : plus de nom du jeu
+# dans `dataset` (jamais lu ; un renommage ne change pas la révision, le nom
+# gardé sur disque aurait survécu aux redémarrages).
+PAYLOAD_VERSION = 4
 
 # Nombre maximal de paramètres par requête IN (...) : SQLite en accepte 999
 # dans les versions anciennes.
@@ -405,13 +413,45 @@ def _compute_stats(conn, dataset_id: int) -> dict:
 # Lecture
 # ---------------------------------------------------------------------------
 
-# Dernières charges utiles construites, par (fichier, base, révision, version
-# du format) : un rechargement de page ou un retour sur la même base ne relit
-# pas la base. La version du format est dans la clé pour qu'une mise à jour du
-# code ne serve pas une charge à l'ancien format.
+# Charges utiles construites, gardées COMPRESSÉES (gzip) : en mémoire pour
+# les dernières, et sur disque à côté de la base (dossier « <base>_payloads »,
+# payload_dir) pour qu'un redémarrage ne reconstruise pas. Un jeu national
+# (670 000 caches) coûte 4 à 9 s à construire et pèse 41 Mo de JSON, contre
+# ~12 Mo compressés relus en quelques dizaines de ms. Le corps compressé est
+# servi tel quel (blueprints/evolution.py) : compressé une fois par révision,
+# plus à chaque réponse. Clé : (fichier, base, révision, version du format,
+# empreinte des zones) — une mise à jour du code ou des données de zones ne
+# sert jamais une charge d'avant.
 _PAYLOAD_CACHE: "OrderedDict[tuple, bytes]" = OrderedDict()
 _PAYLOAD_CACHE_SIZE = 3
 _payload_lock = threading.Lock()
+# Une construction à la fois : la carte et la page Statistiques ouvertes au
+# démarrage n'en paient qu'une (la seconde trouve la première en cache).
+_build_lock = threading.Lock()
+# Niveau 1 : 0,4 s pour 41 Mo (11,7 Mo) ; le niveau 6 gagne 15 % pour 6× plus.
+PAYLOAD_GZIP_LEVEL = 1
+_log = logging.getLogger(__name__)
+
+
+def payload_dir(db_path) -> Path:
+    path = Path(db_path)
+    return path.with_name(path.stem + "_payloads")
+
+
+def _payload_key(db_path, dataset: dict) -> tuple:
+    signature = zones.data_signature()
+    tag = hashlib.sha1(signature.encode("utf-8")).hexdigest()[:12] if signature else "none"
+    return (str(Path(db_path)), dataset["id"], dataset["revision"], PAYLOAD_VERSION, tag)
+
+
+def _payload_file(db_path, key: tuple) -> Path:
+    _, dataset_id, revision, version, tag = key
+    return payload_dir(db_path) / f"{dataset_id}-r{revision}-p{version}-z{tag}.json.gz"
+
+
+def _payload_files(db_path, dataset_id: int) -> List[Path]:
+    folder = payload_dir(db_path)
+    return list(folder.glob(f"{dataset_id}-r*.json.gz")) if folder.is_dir() else []
 
 
 def _forget_payloads(db_path, dataset_id: int) -> None:
@@ -419,6 +459,57 @@ def _forget_payloads(db_path, dataset_id: int) -> None:
     with _payload_lock:
         for key in [k for k in _PAYLOAD_CACHE if k[:2] == key_prefix]:
             del _PAYLOAD_CACHE[key]
+    for path in _payload_files(db_path, dataset_id):
+        try:
+            path.unlink()
+        except OSError:  # lu au même moment (Windows) : écrasé ou retiré plus tard
+            pass
+
+
+def _remember_payload(key: tuple, body: bytes) -> None:
+    with _payload_lock:
+        _PAYLOAD_CACHE[key] = body
+        _PAYLOAD_CACHE.move_to_end(key)
+        while len(_PAYLOAD_CACHE) > _PAYLOAD_CACHE_SIZE:
+            _PAYLOAD_CACHE.popitem(last=False)
+
+
+def _read_payload_file(path: Path) -> Optional[bytes]:
+    try:
+        body = path.read_bytes()
+    except OSError:
+        return None
+    # Écrit par remplacement atomique : un fichier présent est complet ; on
+    # vérifie seulement l'en-tête gzip (fichier étranger ou abîmé).
+    return body if len(body) > 18 and body[:2] == b"\x1f\x8b" else None
+
+
+def _write_payload_file(db_path, key: tuple, body: bytes) -> None:
+    path = _payload_file(db_path, key)
+    tmp = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(body)
+        os.replace(tmp, path)
+        tmp = None
+    except OSError:
+        # Cache seulement : la charge reste servie depuis la mémoire.
+        _log.warning("évolution : cache disque de la base %s non écrit", key[1], exc_info=True)
+    finally:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    # Révisions précédentes de la même base : périmées.
+    for old in _payload_files(db_path, key[1]):
+        if old != path:
+            try:
+                old.unlink()
+            except OSError:
+                pass
 
 
 def _ensure_zones(conn: sqlite3.Connection, dataset_id: int) -> int:
@@ -453,6 +544,28 @@ def _ensure_zones(conn: sqlite3.Connection, dataset_id: int) -> int:
     return len(updates)
 
 
+def load_payload_gzip(db_path, dataset_id: int) -> tuple:
+    """(base, charge de load_payload compressée en gzip) : mémoire, puis cache
+    disque, puis construction (gardée dans les deux)."""
+    dataset = get_dataset(db_path, dataset_id)
+    key = _payload_key(db_path, dataset)
+    with _payload_lock:
+        cached = _PAYLOAD_CACHE.get(key)
+        if cached is not None:
+            _PAYLOAD_CACHE.move_to_end(key)
+            return dataset, cached
+    with _build_lock:
+        with _payload_lock:
+            cached = _PAYLOAD_CACHE.get(key)
+        if cached is None:
+            cached = _read_payload_file(_payload_file(db_path, key))
+            if cached is None:
+                cached = gzip.compress(_build_payload(db_path, dataset), PAYLOAD_GZIP_LEVEL, mtime=0)
+                _write_payload_file(db_path, key, cached)
+        _remember_payload(key, cached)
+    return dataset, cached
+
+
 def load_payload(db_path, dataset_id: int) -> tuple:
     """(base, JSON en colonnes encodé en UTF-8) pour l'affichage d'une base.
 
@@ -469,23 +582,23 @@ def load_payload(db_path, dataset_id: int) -> tuple:
     `counties`). Le libellé vide « » désigne une valeur inconnue : côté
     filtre, une telle ligne passe toujours le critère. Difficulté et terrain
     sont formatés comme les options HTML du filtre (« 1 », « 1.5 », …, « 5 »).
-    """
-    dataset = get_dataset(db_path, dataset_id)
-    key = (str(Path(db_path)), dataset_id, dataset["revision"], PAYLOAD_VERSION)
-    with _payload_lock:
-        cached = _PAYLOAD_CACHE.get(key)
-        if cached is not None:
-            _PAYLOAD_CACHE.move_to_end(key)
-            return dataset, cached
 
+    Gardée compressée (load_payload_gzip) : ce corps décompressé sert aux
+    clients qui n'acceptent pas gzip et aux tests.
+    """
+    dataset, body = load_payload_gzip(db_path, dataset_id)
+    return dataset, gzip.decompress(body)
+
+
+def _build_payload(db_path, dataset: dict) -> bytes:
+    dataset_id = dataset["id"]
     with _closing(connect(db_path)) as conn:
         # Zones (cartes par zones, docs/carte-zones.md) : calculées une fois,
         # puis gardées dans la base.
         try:
             _ensure_zones(conn, dataset_id)
         except Exception:  # noqa: BLE001 — la carte s'affiche sans zones
-            import logging
-            logging.getLogger(__name__).exception("zones : rattachement du jeu %s impossible", dataset_id)
+            _log.exception("zones : rattachement du jeu %s impossible", dataset_id)
         rows = conn.execute(
             "SELECT gc_code, lon, lat, placed, archived_on, is_archived, "
             "type, size, difficulty, terrain, country, region, county, "
@@ -524,7 +637,7 @@ def load_payload(db_path, dataset_id: int) -> tuple:
         return index_of(kind, "" if value is None else f"{value:g}")
 
     payload = {
-        "dataset": {"id": dataset["id"], "name": dataset["name"], "revision": dataset["revision"]},
+        "dataset": {"id": dataset["id"], "revision": dataset["revision"]},
         "origin": origin,
         "count": len(rows),
         "code": [], "lon": [], "lat": [], "placed": [], "archived": [], "status": [],
@@ -573,13 +686,7 @@ def load_payload(db_path, dataset_id: int) -> tuple:
         "maxArchived": stats.get("max_archived"),
         "snapshotDate": stats.get("snapshot_date"),
     }
-    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    with _payload_lock:
-        _PAYLOAD_CACHE[key] = body
-        _PAYLOAD_CACHE.move_to_end(key)
-        while len(_PAYLOAD_CACHE) > _PAYLOAD_CACHE_SIZE:
-            _PAYLOAD_CACHE.popitem(last=False)
-    return dataset, body
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 def load_share_rows(db_path, dataset_id: int) -> tuple:

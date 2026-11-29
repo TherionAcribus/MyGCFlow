@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 import evolution_csv as ec
 import evolution_store as store
@@ -210,6 +211,52 @@ class PayloadTests(StoreTestCase):
         _, body = store.load_payload(self.db, self.dataset['id'])
         self.assertEqual(json.loads(body)['count'], 4)
 
+    def test_payload_is_kept_on_disk_and_reread_without_rebuilding(self):
+        self.import_rows([row('GC1', placed='2001-01-01'), row('GC2', placed='2001-01-05')])
+        dataset_id = self.dataset['id']
+        _, first = store.load_payload(self.db, dataset_id)
+        files = store._payload_files(self.db, dataset_id)
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0].parent, store.payload_dir(self.db))
+        # Redémarrage simulé (mémoire vide) : relu sur disque, pas reconstruit.
+        store._PAYLOAD_CACHE.clear()
+        with mock.patch.object(store, '_build_payload', side_effect=AssertionError('reconstruit')):
+            _, again = store.load_payload(self.db, dataset_id)
+        self.assertEqual(again, first)
+        # Le nom du jeu n'est pas dans la charge (un renommage ne la périme pas).
+        self.assertEqual(set(json.loads(first)['dataset']), {'id', 'revision'})
+
+        # Import : nouvelle révision, ancien fichier retiré, nouveau écrit.
+        self.import_rows([row('GC3', placed='2001-01-02')])
+        self.assertEqual(store._payload_files(self.db, dataset_id), [])
+        _, body = store.load_payload(self.db, dataset_id)
+        self.assertEqual(json.loads(body)['count'], 3)
+        files = store._payload_files(self.db, dataset_id)
+        self.assertEqual(len(files), 1)
+        self.assertIn(f"-r{store.get_dataset(self.db, dataset_id)['revision']}-", files[0].name)
+
+        # Fichier abîmé : ignoré, la charge est reconstruite et réécrite.
+        files[0].write_bytes(b'pas du gzip')
+        store._PAYLOAD_CACHE.clear()
+        _, body = store.load_payload(self.db, dataset_id)
+        self.assertEqual(json.loads(body)['count'], 3)
+        self.assertEqual(files[0].read_bytes()[:2], b'\x1f\x8b')
+
+        # Suppression du jeu : fichiers retirés.
+        store.delete_dataset(self.db, dataset_id)
+        self.assertEqual(store._payload_files(self.db, dataset_id), [])
+
+    def test_disk_cache_key_follows_the_zones_data(self):
+        self.import_rows([row('GC1')])
+        store.load_payload(self.db, self.dataset['id'])
+        store._PAYLOAD_CACHE.clear()
+        # Données de zones changées (mise à jour de l'app) : autre fichier.
+        with mock.patch.object(store.zones, 'data_signature', return_value='nouvelles-zones'), \
+                mock.patch.object(store, '_build_payload', wraps=store._build_payload) as build:
+            store.load_payload(self.db, self.dataset['id'])
+        self.assertEqual(build.call_count, 1)
+        self.assertEqual(len(store._payload_files(self.db, self.dataset['id'])), 1)
+
     def test_cache_details(self):
         self.import_rows([row('GC1')])
         cache = store.get_cache(self.db, self.dataset['id'], 'gc1')
@@ -271,7 +318,8 @@ class ZonesTests(StoreTestCase):
             conn.execute("UPDATE caches SET zone_subregion = 'XX'")
             conn.execute("UPDATE datasets SET zones_signature = 'ancienne'")
         conn.close()
-        store._PAYLOAD_CACHE.clear()
+        # Base modifiée à la main : caches mémoire ET disque à oublier.
+        store._forget_payloads(self.db, self.dataset['id'])
         self.assertEqual(self.payload()['zone_subregions'], ['FR-91'])
 
     def test_v1_database_is_migrated(self):

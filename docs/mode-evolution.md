@@ -89,6 +89,35 @@ anglais ; la première colonne sans nom et les colonnes inconnues sont ignorées
 - Les **coordonnées corrigées** sont volontairement ignorées : dans une vidéo
   publiée, elles révéleraient des finales de mystery.
 
+## Cache des données servies
+
+Les données en colonnes de `/data` (`load_payload`) coûtent cher à construire
+sur un jeu national : 671 356 caches → ~5 s (jusqu'à 9 s disque froid) et
+41 Mo de JSON. Elles sont donc gardées **compressées en gzip** (niveau 1 :
+11,7 Mo, 0,4 s) — en mémoire pour les 3 dernières, et sur disque dans
+`instance/evolution_payloads/` (`payload_dir`, à côté de `evolution.db`),
+fichier `<id>-r<révision>-p<format>-z<empreinte des zones>.json.gz` écrit par
+remplacement atomique. Un redémarrage relit le fichier (~10 ms) au lieu de
+reconstruire. Un import (nouvelle révision) ou une suppression retire les
+fichiers du jeu (`_forget_payloads`) ; une mise à jour du format
+(`PAYLOAD_VERSION`) ou des données de zones change le nom attendu ; un
+fichier illisible est ignoré puis réécrit. Une seule construction à la fois
+(`_build_lock`) : la carte et la page Statistiques ouvertes ensemble n'en
+paient qu'une.
+
+La route compare l'ETag AVANT de lire les données (304 en ~2 ms, contre une
+construction complète après un redémarrage auparavant) et envoie le corps
+compressé tel quel avec `Content-Encoding: gzip` (Flask-Compress laisse
+passer une réponse déjà encodée ; il recompressait 41 Mo à chaque réponse :
+0,4 s en brotli, 2,7 s en gzip pour Firefox, qui n'annonce pas brotli en
+HTTP). Un client sans gzip reçoit le corps décompressé. Le nom du jeu n'est
+plus dans la charge (format v4) : jamais lu, et un renommage ne change pas
+la révision.
+
+Mesuré le 2026-11-29 côté navigateur (Node, même moteur) sur ce jeu :
+lecture JSON 125 ms (96 ms sans lat/lon — retrait écarté), conversion en
+tables 140 ms, 5 graphiques du tableau par défaut 330 ms.
+
 ## Fusion et stockage
 
 Fichier SQLite séparé, `instance/evolution.db` (`paths.evolution_database_path`,
@@ -119,7 +148,7 @@ aux bases du mode Évolution.
 | `DELETE /api/evolution/datasets/<id>` | suppression (409 pendant un import) |
 | `GET /api/evolution/datasets/<id>/export.csv` | CSV fusionné de la base (en flux, BOM UTF-8, ré-importable tel quel) |
 | `POST /api/evolution/datasets/<id>/import` | multipart `files` (plusieurs .csv, 500 Mo max chacun) → 202 `{ task_id }` |
-| `GET /api/evolution/datasets/<id>/data` | données en colonnes pour la carte (ETag par révision, 304) |
+| `GET /api/evolution/datasets/<id>/data` | données en colonnes pour la carte et la page Statistiques (ETag par révision, 304 sans lire les données, corps gzip servi tel quel) |
 | `GET /api/evolution/datasets/<id>/caches/<code>` | détails d'une cache (popup) |
 
 `/data` renvoie des tableaux parallèles plutôt qu'une FeatureCollection :

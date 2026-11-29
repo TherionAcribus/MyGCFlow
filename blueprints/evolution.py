@@ -5,6 +5,7 @@ et API des bases nommées : création, import de CSV en tâche de fond, données
 en colonnes pour l'affichage, détails d'une cache pour la popup.
 """
 
+import gzip
 import os
 import re
 import tempfile
@@ -265,21 +266,43 @@ def _import_files(status, db_path, dataset_id, files):
     status.set_result({'files': reports, 'dataset': store.get_dataset(db_path, dataset_id)})
 
 
-@evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/data', methods=['GET'])
-def dataset_data(dataset_id):
-    try:
-        dataset, body = store.load_payload(_db_path(), dataset_id)
-    except store.EvolutionStoreError as exc:
-        return _store_error(exc)
-    response = make_response(body)
-    response.mimetype = 'application/json'
-    # Faible : Flask-Compress le conserve tel quel sur la réponse compressée.
+def _data_etag(dataset):
     # La version du format y figure : une mise à jour du code qui change la
     # charge utile invalide le corps 304 gardé par le navigateur.
-    response.set_etag(
-        f"evo-{dataset['id']}-{dataset['revision']}-p{store.PAYLOAD_VERSION}-z{zones.data_signature()}", weak=True)
+    return f"evo-{dataset['id']}-{dataset['revision']}-p{store.PAYLOAD_VERSION}-z{zones.data_signature()}"
+
+
+@evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/data', methods=['GET'])
+def dataset_data(dataset_id):
+    db_path = _db_path()
+    try:
+        dataset = store.get_dataset(db_path, dataset_id)
+    except store.EvolutionStoreError as exc:
+        return _store_error(exc)
+    # 304 décidé AVANT de lire la charge : après un redémarrage, la
+    # construire coûtait plusieurs secondes même quand le navigateur l'avait.
+    etag = _data_etag(dataset)
+    if request.if_none_match.contains_weak(etag):
+        response = make_response('', 304)
+    else:
+        try:
+            dataset, body = store.load_payload_gzip(db_path, dataset_id)
+        except store.EvolutionStoreError as exc:
+            return _store_error(exc)
+        etag = _data_etag(dataset)
+        # Corps gardé compressé : envoyé tel quel (Flask-Compress laisse
+        # passer une réponse qui porte déjà Content-Encoding), décompressé
+        # pour un client qui n'accepte pas gzip.
+        if request.accept_encodings.quality('gzip') > 0:
+            response = make_response(body)
+            response.headers['Content-Encoding'] = 'gzip'
+        else:
+            response = make_response(gzip.decompress(body))
+        response.mimetype = 'application/json'
+        response.vary.add('Accept-Encoding')
+    response.set_etag(etag, weak=True)
     response.headers['Cache-Control'] = 'no-cache'
-    return response.make_conditional(request)
+    return response
 
 
 @evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/caches/<code>', methods=['GET'])

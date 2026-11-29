@@ -1,9 +1,12 @@
+import gzip
 import io
+import json
 import os
 import sqlite3
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 import evolution_store as store
 from app import create_app
@@ -91,10 +94,21 @@ class EvolutionApiTests(unittest.TestCase):
         payload = data.get_json()
         self.assertEqual(payload['code'], ['GC1', 'GC3', 'GC2'])
         self.assertEqual(payload['archived'], [-1, -1, 31])
+        self.assertNotIn('Content-Encoding', data.headers)
         etag = data.headers['ETag']
-        again = self.client.get(f"/api/evolution/datasets/{dataset['id']}/data",
-                                headers={'If-None-Match': etag})
+        # 304 décidé avant de lire la charge : ni mémoire, ni disque, ni
+        # construction (après un redémarrage, elle coûtait des secondes).
+        with mock.patch.object(store, 'load_payload_gzip', side_effect=AssertionError('chargée')):
+            again = self.client.get(f"/api/evolution/datasets/{dataset['id']}/data",
+                                    headers={'If-None-Match': etag})
         self.assertEqual(again.status_code, 304)
+        self.assertEqual(again.headers['ETag'], etag)
+        # Client qui accepte gzip : corps gardé compressé, envoyé tel quel.
+        packed = self.client.get(f"/api/evolution/datasets/{dataset['id']}/data",
+                                 headers={'Accept-Encoding': 'gzip, deflate, br'})
+        self.assertEqual(packed.headers['Content-Encoding'], 'gzip')
+        self.assertIn('Accept-Encoding', packed.headers['Vary'])
+        self.assertEqual(json.loads(gzip.decompress(packed.data)), payload)
 
         details = self.client.get(f"/api/evolution/datasets/{dataset['id']}/caches/GC2").get_json()
         self.assertEqual(details['cache']['archived_on'], '2001-02-01')
