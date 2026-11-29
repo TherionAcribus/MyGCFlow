@@ -256,25 +256,35 @@ export async function dashboardImageBlob() {
     // Fond choisi pour les exports : le tableau est relu (styles calculés,
     // graphiques redessinés hors écran) dans ce mode, le temps du dessin.
     let background = null;
-    const out = await inExportMode(() => {
-        const tokens = state.tokens || readTokens();
-        const root = getComputedStyle(document.documentElement);
-        const page = getComputedStyle(document.body).backgroundColor;
-        background = page && page !== 'rgba(0, 0, 0, 0)' ? page : tokens.surface;
-        return paintDashboardImage({
-            grid: $('statsGrid'),
-            title: dashboard.name || t('Mon tableau de bord'),
-            lines: dashboardImageHeader(dashboard),
-            footer: 'MyGCFlow · ' + date,
-            colors: {
-                background,
-                heading: root.getPropertyValue('--color-heading').trim() || tokens.text,
-                muted: tokens.textMuted,
-                font: tokens.font,
-            },
-            chartCanvas: chartImageCanvas,
+    // La tuile « Ajouter un graphique » peut occuper une rangée à elle :
+    // écartée le temps du dessin (classe de la grille, que syncAddTile ne
+    // touche pas), sinon l'image garde un vide en bas.
+    const grid = $('statsGrid');
+    grid.classList.add('stats-grid-exporting');
+    let out;
+    try {
+        out = await inExportMode(() => {
+            const tokens = state.tokens || readTokens();
+            const root = getComputedStyle(document.documentElement);
+            const page = getComputedStyle(document.body).backgroundColor;
+            background = page && page !== 'rgba(0, 0, 0, 0)' ? page : tokens.surface;
+            return paintDashboardImage({
+                grid,
+                title: dashboard.name || t('Mon tableau de bord'),
+                lines: dashboardImageHeader(dashboard),
+                footer: 'MyGCFlow · ' + date,
+                colors: {
+                    background,
+                    heading: root.getPropertyValue('--color-heading').trim() || tokens.text,
+                    muted: tokens.textMuted,
+                    font: tokens.font,
+                },
+                chartCanvas: chartImageCanvas,
+            });
         });
-    });
+    } finally {
+        grid.classList.remove('stats-grid-exporting');
+    }
     const blob = await new Promise((resolve) => out.canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('toBlob');
     state.lastImage = {

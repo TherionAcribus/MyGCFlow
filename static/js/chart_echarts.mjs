@@ -1502,8 +1502,11 @@ function heatmapOption(result, spec, ctx) {
             type: 'category', data: xLabels, name: xName, nameLocation: 'middle', nameGap: 24,
             nameTextStyle: { color: tokens.textMuted }, ...axisStyle(tokens), splitArea: { show: false },
         },
+        // Grille D/T : terrain 1 en haut, 5 en bas, comme les matrices du
+        // géocaching (et la grille de défi D/T).
         yAxis: {
             type: 'category', data: yLabels, name: yName, nameLocation: 'middle', nameGap: 28, nameRotate: 90,
+            inverse: result.dim === 'dt',
             nameTextStyle: { color: tokens.textMuted }, ...axisStyle(tokens), splitArea: { show: false },
         },
         visualMap: visualMapOption(max, spec, result, ctx, { left: 'center', bottom: 0 }),

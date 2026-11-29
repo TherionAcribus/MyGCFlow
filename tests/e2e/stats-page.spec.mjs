@@ -672,10 +672,17 @@ test('trou de fin de grille : une tuile « Ajouter un graphique » le comble, se
   const [a, b] = [await last.boundingBox(), await tile.boundingBox()];
   expect(Math.round(b.y)).toBe(Math.round(a.y));
   expect(Math.round(b.height)).toBe(Math.round(a.height));
-  // Fenêtre moyenne : les M prennent toute la largeur, plus de trou en fin.
+  // Fenêtre moyenne : les M prennent toute la largeur, plus de trou en fin —
+  // la tuile ouvre une rangée à elle, pleine largeur et basse.
   await page.setViewportSize({ width: 1000, height: 900 });
-  await expect(tile).toBeHidden();
+  await expect(tile).toHaveClass(/stats-add-tile-row/);
+  await expect(tile).toBeVisible();
+  expect(await tile.evaluate((el) => getComputedStyle(el).gridColumnStart)).toBe('span 12');
+  const [lastRow, tileRow] = [await last.boundingBox(), await tile.boundingBox()];
+  expect(tileRow.y).toBeGreaterThan(lastRow.y + lastRow.height);
+  expect(tileRow.height).toBeLessThan(lastRow.height / 2);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(tile).not.toHaveClass(/stats-add-tile-row/);
   await expect(tile).toBeVisible();
   // Le clic ouvre la galerie.
   await tile.click();
@@ -2821,6 +2828,9 @@ test('image du tableau entier : un PNG avec toutes les cartes', async ({ page, r
   // Largeur : celle de la grille affichée, plus les marges, ×2.
   const gridWidth = await page.locator('#statsGrid').evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBe(Math.ceil(gridWidth + 48) * 2);
+  // La tuile « Ajouter un graphique », écartée le temps du dessin, revient.
+  await expect(page.locator('#statsGrid')).not.toHaveClass(/stats-grid-exporting/);
+  await expect(page.locator('#statsGrid .stats-add-tile')).toBeVisible();
   expect(errors).toEqual([]);
 });
 

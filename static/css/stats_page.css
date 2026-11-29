@@ -684,7 +684,13 @@ body > .ts-dropdown {
     cursor: pointer;
     transition: color 0.15s, border-color 0.15s, background-color 0.15s;
 }
-.stats-add-tile[hidden] { display: none; }
+.stats-add-tile[hidden],
+.stats-grid-exporting .stats-add-tile { display: none; }
+/* Dernière rangée pleine : la tuile ouvre une rangée à elle, basse. */
+.stats-add-tile.stats-add-tile-row {
+    min-height: 56px;
+    padding: 10px 16px;
+}
 .stats-add-tile .ti { font-size: 1.1rem; }
 .stats-add-tile:hover {
     color: var(--color-accent-text);

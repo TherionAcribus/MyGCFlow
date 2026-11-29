@@ -113,17 +113,22 @@ function addTile() {
 }
 
 // Colonnes libres en fin de grille, au placement réel des cartes (leur
-// largeur dépend de la fenêtre : S = 4, 6 ou 12 colonnes…) ; la tuile ne
-// paraît que pour un vrai trou.
+// largeur dépend de la fenêtre : S = 4, 6 ou 12 colonnes…). Un vrai trou
+// reçoit la tuile à la hauteur de sa rangée ; sinon (dernière rangée pleine,
+// ou reste trop étroit) elle passe sur une rangée à elle, pleine largeur et
+// basse. Masquée sans carte (l'état vide a son propre bouton) et au plafond.
 const TILE_MIN_COLUMNS = 3;
 export function syncAddTile() {
     const grid = $('statsGrid');
     const tile = grid.querySelector('.stats-add-tile');
     if (!tile) return;
     const cards = [...grid.querySelectorAll('.stats-card')];
-    const free = cards.length && cards.length < MAX_ITEMS ? trailingColumns(cards.map(cardColumns)) : 0;
-    tile.hidden = free < TILE_MIN_COLUMNS;
-    tile.style.gridColumn = 'span ' + free;
+    const open = cards.length > 0 && cards.length < MAX_ITEMS;
+    const free = open ? trailingColumns(cards.map(cardColumns)) : 0;
+    const ownRow = free < TILE_MIN_COLUMNS;
+    tile.hidden = !open;
+    tile.classList.toggle('stats-add-tile-row', ownRow);
+    tile.style.gridColumn = 'span ' + (ownRow ? GRID_COLUMNS : free);
 }
 
 function cardColumns(card) {

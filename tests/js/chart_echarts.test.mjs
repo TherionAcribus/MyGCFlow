@@ -424,6 +424,8 @@ test('grille D/T : 9 × 9 cases, difficulté en x, terrain en y, cases vides au 
     const { option: o } = option({ groupBy: 'dt', view: { chart: 'heatmap' } });
     assert.equal(o.xAxis.data.length, 9);
     assert.equal(o.yAxis.data.length, 9);
+    // Terrain 1 en haut, 5 en bas (convention des matrices D/T).
+    assert.equal(o.yAxis.inverse, true);
     assert.equal(o.series[0].type, 'heatmap');
     assert.equal(o.series[0].data.length, 81);
     // D1/T1 (rangée 0, colonne 0) : une trouvaille.
@@ -437,6 +439,7 @@ test('grille regroupement × 2ᵉ dimension : une rangée par valeur', () => {
     const { option: o } = option({ groupBy: 'year', splitBy: 'cache_type', view: { chart: 'heatmap' } });
     assert.deepEqual(o.xAxis.data, ['2025', '2026']);
     assert.equal(o.yAxis.data.length, 4);
+    assert.equal(o.yAxis.inverse, false);
     assert.equal(o.series[0].data.length, 8);
 });
 
