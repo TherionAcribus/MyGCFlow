@@ -136,6 +136,40 @@ test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', asy
   expect(errors).toEqual([]);
 });
 
+test('contraste : avertissement selon les couleurs, l’opacité et le design', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+
+  const hint = page.locator('#parcoursInfoContrastHint');
+  await expect(hint).toBeHidden();
+  await page.locator('#parcoursInfoTextColor').fill('#ffff00');
+  await expect.poll(async () => (await info(page)).settings.text_color).toBe('#ffff00');
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('fonds clairs et sombres');
+  await expect(hint).toContainText('4,5:1');
+
+  await page.locator('#parcoursInfoTextColor').fill('#212529');
+  await expect.poll(async () => (await info(page)).settings.text_color).toBe('#212529');
+  await expect(hint).toBeHidden();
+
+  await page.locator('#parcoursInfoBackgroundOpacity').fill('0');
+  await expect.poll(async () => (await info(page)).settings.background_opacity).toBe(0);
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('fond sombre');
+  await expect(hint).not.toContainText('fonds clairs et sombres');
+
+  await page.locator('#parcoursInfoTextColor').fill('#ffff00');
+  await expect.poll(async () => (await info(page)).settings.text_color).toBe('#ffff00');
+  await page.locator('#parcoursInfo [data-info-design="banner"]').click();
+  await expect.poll(async () => (await info(page)).settings.design).toBe('banner');
+  await expect(hint).toBeHidden();
+  await page.locator('#parcoursInfo [data-info-design="tag"]').click();
+  await expect.poll(async () => (await info(page)).settings.design).toBe('tag');
+  await expect(hint).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('chiffres manquants : bandeau, cases concernées et accès à la collecte', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

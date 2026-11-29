@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 08:09+0100\n"
+"POT-Creation-Date: 2026-11-29 08:45+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -6330,11 +6330,44 @@ msgstr ""
 "Favorite points or find totals are still missing for ${count} cache in "
 "this trip."
 
-#: static/js/parcours_info_ui.mjs:348
+#: static/js/parcours_info_ui.mjs:246
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; "
+"${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une"
+" couleur plus lisible."
+msgstr ""
+"Text contrast is low on light and dark backgrounds (${ratio}:1; "
+"${threshold}:1 recommended). Increase the background opacity or choose a "
+"more legible color."
+
+#: static/js/parcours_info_ui.mjs:248
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 "
+"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
+"lisible."
+msgstr ""
+"Text contrast is low on a light background (${ratio}:1; ${threshold}:1 "
+"recommended). Increase the background opacity or choose a more legible "
+"color."
+
+#: static/js/parcours_info_ui.mjs:250
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 "
+"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
+"lisible."
+msgstr ""
+"Text contrast is low on a dark background (${ratio}:1; ${threshold}:1 "
+"recommended). Increase the background opacity or choose a more legible "
+"color."
+
+#: static/js/parcours_info_ui.mjs:372
 msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr "Reset all cache card settings to default?"
 
-#: static/js/parcours_info_ui.mjs:349 static/js/parcours_info_ui.mjs:352
+#: static/js/parcours_info_ui.mjs:373 static/js/parcours_info_ui.mjs:376
 #: static/js/profiles.js:978 templates/menu_style.html:335
 msgid "Réinitialiser"
 msgstr "Reset"
@@ -18248,7 +18281,7 @@ msgstr "Name on two lines"
 msgid "Par défaut"
 msgstr "Default"
 
-#: templates/menu_info_parcours.html:220
+#: templates/menu_info_parcours.html:221
 msgid ""
 "Les vignettes montrent une fiche d'exemple avec vos réglages. Bandeau : "
 "le fond prend la couleur d'accent, le texte s'y adapte. Texte seul : le "
@@ -18260,7 +18293,7 @@ msgstr ""
 "the background becomes the outline of the letters. The “elsewhere” box is"
 " a little larger than the card placed next to the cache."
 
-#: templates/menu_info_parcours.html:225
+#: templates/menu_info_parcours.html:226
 msgid "Tout réinitialiser"
 msgstr "Reset all"
 

@@ -9,7 +9,7 @@
 // (commitInfo) — pas d'import de parcours_data.js.
 import { showConfirmation, t } from './notifications.js';
 import { infoFactsMissingCount, normalizeParcoursInfo, parcoursInfoDefaults } from './parcours_info.mjs';
-import { drawInfo, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
+import { drawInfo, infoFontFamily, infoLayout, infoTextContrastIssue } from './parcours_info_draw.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -193,6 +193,29 @@ export function createParcoursInfoUI(deps) {
         syncFactsHint(deps.getInfo());
     }
 
+    function syncContrastHint(info) {
+        const hint = el('parcoursInfoContrastHint');
+        if (!hint) return;
+        const issue = infoTextContrastIssue({
+            design: info.design,
+            textColor: info.text_color,
+            backgroundColor: info.background_color,
+            backgroundOpacity: info.background_opacity,
+        });
+        hint.hidden = !issue;
+        if (!issue) return;
+        const locale = document.documentElement.lang || undefined;
+        const format = (value) => value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const vars = { ratio: format(issue.ratio), threshold: format(issue.threshold) };
+        if (issue.modes.length > 1) {
+            hint.textContent = t('Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; ${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus lisible.', vars);
+        } else if (issue.modes[0] === 'light') {
+            hint.textContent = t('Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus lisible.', vars);
+        } else {
+            hint.textContent = t('Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus lisible.', vars);
+        }
+    }
+
     // Reflète le thème dans les contrôles. N'écrit que le DOM.
     function sync() {
         if (!el('parcoursInfo')) return;
@@ -253,6 +276,7 @@ export function createParcoursInfoUI(deps) {
         if (info.near !== 'all') hiddenCount = 0;
         syncHiddenHint(info);
         syncFactsHint(info);
+        syncContrastHint(info);
         drawThumbs(info);
     }
 

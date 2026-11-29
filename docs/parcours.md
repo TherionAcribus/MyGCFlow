@@ -670,7 +670,11 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   calée pour que la taille maximale (28 px) remplisse la vignette — la
   taille réglée s'y juge donc (petite taille, petite fiche) — et le fond
   stylisé porte une bande sombre en partie droite, pour juger contraste
-  et opacité comme sur un fond satellite ou un thème sombre.
+  et opacité comme sur un fond satellite ou un thème sombre. Pour la
+  fiche et l'étiquette, un avertissement apparaît quand le texte — sa
+  ligne discrète comprise — n'atteint pas 4,5:1 sur ces fonds clair et
+  sombre de référence compte tenu de l'opacité du fond ; il invite à
+  changer de couleur ou à augmenter cette opacité.
 - **Bitmap par fiche** (`infoSpriteOf`, parcours_play.mjs) : chaque fiche
   est dessinée une fois dans un canevas hors écran — ombre portée
   comprise — puis copiée par `drawImage` à chaque image ; le fondu est

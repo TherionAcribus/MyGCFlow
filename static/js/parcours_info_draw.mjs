@@ -228,6 +228,55 @@ function roundRect(ctx, x, y, w, h, r) {
     ctx.closePath();
 }
 
+const INFO_CONTRAST_THRESHOLD = 4.5;
+const INFO_BACKDROP_LIGHT = '#e9efe6';
+const INFO_BACKDROP_DARK = '#182634';
+
+function rgbOf(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) return null;
+    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+function compositeRgb(foreground, opacity, backdrop) {
+    return foreground.map((channel, i) => channel * opacity + backdrop[i] * (1 - opacity));
+}
+
+function luminanceRgb(rgb) {
+    const channel = (value) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+}
+
+function contrastRatioRgb(a, b) {
+    const la = luminanceRgb(a);
+    const lb = luminanceRgb(b);
+    const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+export function infoTextContrastIssue({ design, textColor, backgroundColor, backgroundOpacity }) {
+    if (design !== 'card' && design !== 'tag') return null;
+    const text = rgbOf(textColor);
+    const fill = rgbOf(backgroundColor);
+    if (!text || !fill) return null;
+    const opacity = Math.max(0, Math.min(100, Number(backgroundOpacity))) / 100;
+    const failures = [];
+    for (const [mode, backdropHex] of [['light', INFO_BACKDROP_LIGHT], ['dark', INFO_BACKDROP_DARK]]) {
+        const surface = compositeRgb(fill, opacity, rgbOf(backdropHex));
+        const mutedText = compositeRgb(text, 0.72, surface);
+        const ratio = Math.min(contrastRatioRgb(text, surface), contrastRatioRgb(mutedText, surface));
+        if (ratio < INFO_CONTRAST_THRESHOLD) failures.push({ mode, ratio });
+    }
+    if (!failures.length) return null;
+    return {
+        modes: failures.map((failure) => failure.mode),
+        ratio: Math.min(...failures.map((failure) => failure.ratio)),
+        threshold: INFO_CONTRAST_THRESHOLD,
+    };
+}
+
 // Couleurs effectives d'une fiche selon son design.
 export function infoColors(design, { textColor, backgroundColor, backgroundOpacity, accent }) {
     const opacity = Math.max(0, Math.min(100, Number(backgroundOpacity))) / 100;

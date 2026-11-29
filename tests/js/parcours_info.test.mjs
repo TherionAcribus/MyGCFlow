@@ -26,7 +26,7 @@ import {
     placeInfoLabels,
     secondsToQuanta,
 } from '../../static/js/parcours_info.mjs';
-import { drawInfo, infoColors, infoLayout } from '../../static/js/parcours_info_draw.mjs';
+import { drawInfo, infoColors, infoLayout, infoTextContrastIssue } from '../../static/js/parcours_info_draw.mjs';
 
 const table = JSON.parse(readFileSync(new URL('../fixtures/parcours/parcours_info.json', import.meta.url), 'utf8'));
 const plain = (value) => JSON.parse(JSON.stringify(value));
@@ -533,6 +533,20 @@ test('nom sur deux lignes : coupure aux mots, seconde ligne tronquée', () => {
     // Un premier mot trop long tient tronqué sur la première ligne.
     const firstWord = infoLayout(ctx, { ...content, name: `${'x'.repeat(60)} court` }, { size: 10, design: 'card', twoLines: true });
     assert.ok(firstWord.rows[0].items[0].text.endsWith('…'));
+});
+
+test('contraste du texte : carte et étiquette mesurés sur fonds clair et sombre', () => {
+    const base = { design: 'card', textColor: '#212529', backgroundColor: '#ffffff', backgroundOpacity: 92 };
+    assert.equal(infoTextContrastIssue(base), null);
+    assert.equal(infoTextContrastIssue({ ...base, textColor: '#f8f9fa', backgroundColor: '#1f2933', backgroundOpacity: 88 }), null);
+    const yellow = infoTextContrastIssue({ ...base, textColor: '#ffff00' });
+    assert.deepEqual(yellow.modes, ['light', 'dark']);
+    assert.ok(yellow.ratio < yellow.threshold);
+    assert.equal(yellow.threshold, 4.5);
+    assert.deepEqual(infoTextContrastIssue({ ...base, backgroundOpacity: 0 }).modes, ['dark']);
+    assert.deepEqual(infoTextContrastIssue({ ...base, design: 'tag', textColor: '#f8f9fa', backgroundColor: '#1f2933', backgroundOpacity: 0 }).modes, ['light']);
+    assert.equal(infoTextContrastIssue({ ...base, design: 'banner', textColor: '#ffff00' }), null);
+    assert.equal(infoTextContrastIssue({ ...base, design: 'text', textColor: '#ffff00' }), null);
 });
 
 test('couleurs : bandeau à la couleur d’accent, texte contrasté', () => {

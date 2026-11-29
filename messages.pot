@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 08:09+0100\n"
+"POT-Creation-Date: 2026-11-29 08:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6208,11 +6208,35 @@ msgid ""
 "parcours."
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:348
+#: static/js/parcours_info_ui.mjs:246
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; "
+"${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une"
+" couleur plus lisible."
+msgstr ""
+
+#: static/js/parcours_info_ui.mjs:248
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 "
+"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
+"lisible."
+msgstr ""
+
+#: static/js/parcours_info_ui.mjs:250
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 "
+"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
+"lisible."
+msgstr ""
+
+#: static/js/parcours_info_ui.mjs:372
 msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:349 static/js/parcours_info_ui.mjs:352
+#: static/js/parcours_info_ui.mjs:373 static/js/parcours_info_ui.mjs:376
 #: static/js/profiles.js:978 templates/menu_style.html:335
 msgid "Réinitialiser"
 msgstr ""
@@ -17266,7 +17290,7 @@ msgstr ""
 msgid "Par défaut"
 msgstr ""
 
-#: templates/menu_info_parcours.html:220
+#: templates/menu_info_parcours.html:221
 msgid ""
 "Les vignettes montrent une fiche d'exemple avec vos réglages. Bandeau : "
 "le fond prend la couleur d'accent, le texte s'y adapte. Texte seul : le "
@@ -17274,7 +17298,7 @@ msgid ""
 "plus grand que la fiche posée à côté de la cache."
 msgstr ""
 
-#: templates/menu_info_parcours.html:225
+#: templates/menu_info_parcours.html:226
 msgid "Tout réinitialiser"
 msgstr ""
 
