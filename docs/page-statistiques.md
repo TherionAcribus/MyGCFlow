@@ -719,6 +719,30 @@ ne garde dans ce domaine que les années ayant des caches en place),
 durée de vie moyenne par type, cartes des publications / archivages de
 l'année.
 
+**Bloc 2 (2026-11-29)** :
+- `median` (mêmes champs que `mean`) : la valeur du milieu — cellule
+  = liste des valeurs (`medianOf`). Durée de vie selon le type passée à la
+  médiane (événements et caches très anciennes ne la tirent plus).
+- Mise à l'échelle `share` (« En part de chaque case (100 %) ») : chaque
+  valeur rapportée au total de sa case entre les séries d'une même période,
+  une pile fait 100 % ; seulement avec une 2ᵉ dimension, une source, et une
+  mesure qui s'additionne. Axe 0–100 %. Question « Le mélange des types au
+  fil des ans ».
+- `unfound` (« Pas encore trouvées », publiées Évolution) : caches en place
+  à la date moins celles que j'ai trouvées — les deux stocks de la part
+  trouvée en base active (`unfoundAt`) ; s'additionne (anneau possible),
+  pas de carte. Rubrique « Ma couverture ».
+- `survival` + axe `years_since` (`survivalQuery`) : une courbe par
+  génération (année de pose, une « période » chacune : nom et couleur), la
+  part encore en place N ans après la pose, donnée seulement quand TOUTE
+  la génération a ce recul (fin de son année + N ans ≤ aujourd'hui).
+  Événements écartés (`EVENT_TYPE_RE`, note sous la carte), générations de
+  moins de 0,5 % du jeu (3 caches au moins) écartées, au plus 8,
+  régulièrement espacées dont la plus récente (`spacedPick`). Caches posées
+  ou publiées Évolution, une seule source, pas de 2ᵉ dimension.
+  Mesuré sur 671 356 caches : 46 ms ; la plus ancienne génération retenue
+  garde 34 % de ses caches au bout de 17 ans.
+
 **« Toute la période » s'arrête à aujourd'hui** (le jour de l'export pour un
 tableau Évolution, `dataToday`) : des événements annoncés à l'avance (pose
 datée dans le futur : jusqu'en mai 2027 dans le jeu « France ») étiraient

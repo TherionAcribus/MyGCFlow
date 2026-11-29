@@ -318,6 +318,7 @@ export function cyclicBounds(dim, key, y) {
 function newCell(op) {
     if (op === 'distinct') return new Set();
     if (op === 'mean') return { sum: 0, n: 0 };
+    if (op === 'median') return [];
     if (BY_DAY_OPS.includes(op)) return new Map();
     return 0;
 }
@@ -473,7 +474,7 @@ function prepareQuery(spec, table, options = {}) {
     let noAttribute = 0;
     // « Caches actives » (leur moyenne, la part trouvée) : un stock — toutes
     // les lignes comptent, la période ne fixe que les dates où on le lit.
-    const stock = op === 'active' || op === 'active_mean' || op === 'found_share';
+    const stock = op === 'active' || op === 'active_mean' || op === 'found_share' || op === 'unfound';
     for (let r = 0; r < table.n; r++) {
         if (!mask[r]) continue;
         let hit = false;
@@ -560,6 +561,7 @@ function axisTopLimit(spec, dim) {
 export function runChartQuery(spec, table, options = {}) {
     const { labelOf = null } = options;
     const prep = prepareQuery(spec, table, options);
+    if (prep.op === 'survival') return survivalQuery(spec, table, prep);
     const { today, dim, kind, op, entries, truncated, toDate, elapsedUnit, align,
         mask, groupKey, splitKey, inPeriod, rows, noAttribute, stock } = prep;
 
@@ -641,7 +643,7 @@ export function runChartQuery(spec, table, options = {}) {
     const index = new Map(axisKeys.map((key, i) => [key, i]));
     const series = [];
     const distinctOf = op === 'distinct' ? distinctAccessor(spec.measure.field, table) : null;
-    const meanOf = op === 'mean' ? meanAccessor(spec.measure.field, table) : null;
+    const meanOf = op === 'mean' || op === 'median' ? meanAccessor(spec.measure.field, table) : null;
 
     // Jours couverts par la case i pour une période (null : pas de dates —
     // catégories, cycliques sur plusieurs années, jour de la semaine).
@@ -682,6 +684,9 @@ export function runChartQuery(spec, table, options = {}) {
                     } else if (op === 'mean') {
                         const value = meanOf(r);
                         if (!Number.isNaN(value)) { row[i].sum += value; row[i].n++; }
+                    } else if (op === 'median') {
+                        const value = meanOf(r);
+                        if (!Number.isNaN(value)) row[i].push(value);
                     } else if (BY_DAY_OPS.includes(op)) {
                         row[i].set(table.day[r], (row[i].get(table.day[r]) || 0) + 1);
                     } else {
@@ -701,8 +706,8 @@ export function runChartQuery(spec, table, options = {}) {
         }
 
         const groupContext = { table, kind, groupKey, splitKey, remapGroup, remapSplit };
-        const share = op === 'found_share'
-            ? foundShareGroups(inPeriod[entry.index], groupContext, { found: options.found, base: spec.measure.base })
+        const share = op === 'found_share' || op === 'unfound'
+            ? foundShareGroups(inPeriod[entry.index], groupContext, { found: options.found, base: op === 'unfound' ? 'active' : spec.measure.base })
             : null;
         const actives = stock && !share ? activeGroups(inPeriod[entry.index], {
             ...groupContext,
@@ -723,6 +728,7 @@ export function runChartQuery(spec, table, options = {}) {
                         end = Math.min(b[1], end);
                     }
                     const groupKeyOf = kind === 'category' ? key : null;
+                    if (share && op === 'unfound') return unfoundAt(share, s, groupKeyOf, end);
                     if (share) return foundShareAt(share, s, groupKeyOf, end);
                     const group = actives.get(s)?.get(groupKeyOf);
                     if (op === 'active_mean') return group ? activeMeanAt(group, end) : null;
@@ -749,6 +755,7 @@ export function runChartQuery(spec, table, options = {}) {
             let values = row.map((cell, i) => {
                 if (op === 'distinct') return cell.size;
                 if (op === 'mean') return cell.n ? cell.sum / cell.n : null;
+                if (op === 'median') return medianOf(cell);
                 if (records) return records[i].value;
                 return cell;
             });
@@ -798,6 +805,20 @@ export function runChartQuery(spec, table, options = {}) {
                     ? null : { from: rec.from, to: rec.to })) : null,
                 base,
                 goalDay: goalTally ? goalDayOf(goalTally, spec.goal.value) : null,
+            });
+        }
+    }
+
+    // Part de chaque case (`share`) : chaque valeur rapportée au total de sa
+    // case entre les séries d'une même période — une pile fait 100 %.
+    if (spec.compare.normalize === 'share') {
+        for (const entry of entries) {
+            const group = series.filter((s) => s.periodIndex === entry.index);
+            axisKeys.forEach((_, i) => {
+                const total = group.reduce((sum, s) => sum + (s.values[i] || 0), 0);
+                for (const s of group) {
+                    if (s.values[i] !== null) s.values[i] = total ? (100 * s.values[i]) / total : 0;
+                }
             });
         }
     }
@@ -1003,6 +1024,22 @@ function foundShareGroups(rows, context, { found, base }) {
     };
 }
 
+// Valeur du milieu (moyenne des deux du milieu pour un nombre pair).
+function medianOf(values) {
+    if (!values.length) return null;
+    const sorted = Float64Array.from(values).sort();
+    const mid = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+// Caches en place au jour `day` que je n'ai pas trouvées (base « active »).
+export function unfoundAt(share, split, key, day) {
+    const baseGroup = share.base.get(split)?.get(key);
+    const total = baseGroup ? activeAt(baseGroup, day) : 0;
+    const foundGroup = share.found.get(split)?.get(key);
+    return Math.max(0, total - (foundGroup ? activeAt(foundGroup, day) : 0));
+}
+
 // Part trouvée en % au jour `day` ; null quand aucune cache n'est comptée.
 export function foundShareAt(share, split, key, day) {
     const baseGroup = share.base.get(split)?.get(key);
@@ -1042,6 +1079,101 @@ function sumCounts(preps, accessorName) {
         }
     }
     return combined;
+}
+
+// ---------------------------------------------------------------------------
+// Courbes de survie (`survival`)
+// ---------------------------------------------------------------------------
+//
+// Une génération = les caches posées une même année (dans la période et les
+// filtres). Valeur à N ans (axe `years_since`) : la part de la génération
+// encore en place N ans après sa pose (fin inconnue = encore là). Une valeur
+// n'est donnée que si TOUTE la génération a N ans de recul (fin de son année
+// + N ans ≤ aujourd'hui) : pas de courbe qui remonte faute d'observation.
+// Les événements sont écartés : ils ne vivent que quelques semaines et
+// tireraient chaque courbe vers le bas dès la première année. Générations
+// trop petites (débuts d'un jeu) écartées ; au plus MAX_SERIES, régulièrement
+// espacées, la plus récente comprise. Chaque génération est une « période »
+// (nom et couleur des séries, légende).
+const EVENT_TYPE_RE = /event|événement|evenement/i;
+const SURVIVAL_MIN_SHARE = 0.005;
+const SURVIVAL_MIN_SIZE = 3;
+
+function spacedPick(list, max) {
+    if (list.length <= max) return list;
+    const picked = new Set();
+    for (let i = 0; i < max; i++) picked.add(list[Math.round((i * (list.length - 1)) / (max - 1))]);
+    return [...picked];
+}
+
+function survivalQuery(spec, table, prep) {
+    const { entries, today, inPeriod } = prep;
+    const entry = entries[0];
+    const types = table.dicts?.cache_type || [];
+    const isEvent = types.map((label) => EVENT_TYPE_RE.test(String(label || '')));
+    const cohorts = new Map();
+    let events = 0;
+    for (const r of entry ? inPeriod[entry.index] : []) {
+        const type = table.cache_type?.[r];
+        if (type >= 0 && isEvent[type]) {
+            events++;
+            continue;
+        }
+        let list = cohorts.get(table.y[r]);
+        if (!list) cohorts.set(table.y[r], list = []);
+        list.push(r);
+    }
+    const yearStart = (y) => dayNumber({ y, m: 1, d: 1 });
+    const yearEnd = (y) => dayNumber({ y, m: 12, d: 31 });
+    let total = 0;
+    for (const list of cohorts.values()) total += list.length;
+    const minSize = Math.max(SURVIVAL_MIN_SIZE, Math.ceil(total * SURVIVAL_MIN_SHARE));
+    // Au moins un an de recul sur toute la génération.
+    const usable = [...cohorts.keys()].sort((a, b) => a - b)
+        .filter((y) => cohorts.get(y).length >= minSize && yearEnd(y) + DAYS_PER_YEAR <= today);
+    const picked = spacedPick(usable, MAX_SERIES);
+    const span = picked.length ? Math.floor((today - yearEnd(picked[0])) / DAYS_PER_YEAR) : 0;
+    const keys = Array.from({ length: span + 1 }, (_, n) => n);
+    const periods = picked.map((y, index) => ({
+        index, from: yearStart(y), to: yearEnd(y), fullTo: yearEnd(y),
+        period: { kind: 'year', year: y }, as: { kind: 'year', year: y }, step: null, ongoing: false,
+    }));
+    let rows = 0;
+    const series = picked.map((y, index) => {
+        const list = cohorts.get(y);
+        rows += list.length;
+        // Durées de vie triées (Infinity : encore en place).
+        const lifetimes = Float64Array.from(list, (r) => {
+            const end = table.endDay[r];
+            return end === end ? Math.max(0, end - table.day[r]) : Infinity;
+        }).sort();
+        const values = keys.map((n) => {
+            if (yearEnd(y) + n * DAYS_PER_YEAR > today) return null;
+            // Disparue avant ses N ans : durée de vie < N ans.
+            const gone = countBelow(lifetimes, n * DAYS_PER_YEAR);
+            return (100 * (lifetimes.length - gone)) / lifetimes.length;
+        });
+        return { id: `p${index}`, periodIndex: index, split: null, values, partial: -1, dates: null, records: null };
+    });
+    return {
+        dim: 'years_since', kind: 'category', align: 'calendar', elapsedUnit: null,
+        keys, series, periods,
+        truncated: prep.truncated || usable.length > picked.length,
+        toDate: null, delta: null, verdict: null, normalize: 'none', grid: null,
+        meta: { rows, undated: table.undated, noAttribute: 0, unknown: 0, events },
+    };
+}
+
+// Nombre de valeurs < x dans un tableau trié.
+function countBelow(sorted, x) {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (sorted[mid] < x) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
 }
 
 // Écart par catégorie trié « par valeur » : par l'ÉCART (ce que montrent les

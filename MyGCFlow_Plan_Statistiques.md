@@ -182,10 +182,11 @@ catégorie filtre le tableau ; date hors de la plage d'animation signalée
 sur la carte. F écarté par l'utilisateur (2026-11-29). **Nouveaux graphiques,
 bloc 1 fait le 2026-11-29** : jour de pose, saison des archivages, pyramide
 du parc, durée de vie par type, départements qui gagnent ou perdent (écart
-trié par écart), cartes des publications et archivages de l'année. Proposés,
-non faits : courbes de survie par génération, mélange des types à 100 %,
-« ce qu'il me reste à trouver », médiane (bloc 2) ; colonnes de l'export non
-gardées — PF, Premium, Challenge, altitude, trouvailles (bloc 3).
+trié par écart), cartes des publications et archivages de l'année. **Bloc 2 fait le 2026-11-29** : courbes de survie par génération
+(`survival`, axe `years_since`), mélange des types à 100 % (mise à l'échelle
+`share`), « ce qu'il me reste à trouver » (`unfound`), médiane (`median`).
+Proposé, non fait : bloc 3, colonnes de l'export non gardées — PF, Premium,
+Challenge, altitude, trouvailles.
 
 Décisions prises avec l'utilisateur :
 

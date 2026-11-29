@@ -590,3 +590,89 @@ test('Évolution : pyramide des caches en place (sans année encore vide) et sol
     assert.deepEqual(net.delta.values, [2, -2]);
     assert.deepEqual(net.series.map((s) => s.values), [[2, 1], [0, 3]]);
 });
+
+// ---------------------------------------------------------------------------
+// Bloc 2 : médiane, part de chaque case, pas encore trouvées, survie
+// ---------------------------------------------------------------------------
+
+test('médiane : la valeur du milieu, insensible à une durée extrême', () => {
+    // Durées de vie 1, 2, 3 ans et 30 ans : moyenne 9 ans, médiane 2,5 ans.
+    const rows = [1, 2, 3, 30].map((years, i) => ({ day: day('2021-01-01') + i, published: day('2000-01-01') + i }));
+    const archived = tableFromRecords(rows.map((r, i) => ({ ...r, published: r.day - [1, 2, 3, 30][i] * 365.25 })),
+        { source: 'evolution:archived' });
+    const run = (op) => runChartQuery(normalizeChartSpec({ source: 'evolution:1:archived', groupBy: 'none',
+        measure: { op, field: 'lifetime' }, periods: [{ kind: 'all' }] }), archived, { today: TODAY }).series[0].values[0];
+    assert.ok(Math.abs(run('mean') - 9) < 0.01);
+    assert.ok(Math.abs(run('median') - 2.5) < 0.01);
+    assert.deepEqual(normalizeMeasure({ op: 'median', field: 'lifetime' }, 'evolution:1:archived'), { op: 'median', field: 'lifetime' });
+});
+
+test('part de chaque case : une pile fait 100 %', () => {
+    const table = tableFromRecords([
+        ...[0, 1, 2].map(() => ({ day: day('2020-03-01'), cache_type: 'Traditional Cache' })),
+        { day: day('2020-04-01'), cache_type: 'Unknown Cache' },
+        { day: day('2021-03-01'), cache_type: 'Unknown Cache' },
+    ], { source: 'evolution' });
+    const spec = normalizeChartSpec({ source: 'evolution:1', groupBy: 'year', splitBy: 'cache_type', periods: [{ kind: 'all' }],
+        view: { chart: 'bar', stack: true }, compare: { normalize: 'share' } });
+    assert.equal(spec.compare.normalize, 'share');
+    const result = runChartQuery(spec, table, { today: TODAY });
+    const bySplit = Object.fromEntries(result.series.map((s) => [s.split, s.values]));
+    assert.deepEqual(bySplit['Traditional Cache'], [75, 0]);
+    assert.deepEqual(bySplit['Unknown Cache'], [25, 100]);
+    // Sans 2ᵉ dimension : pas proposé.
+    assert.equal(normalizeChartSpec({ source: 'evolution:1', groupBy: 'year', compare: { normalize: 'share' } }).compare.normalize, 'none');
+});
+
+test('pas encore trouvées : caches en place moins celles trouvées (complément de la part trouvée)', () => {
+    const table = tableFromRecords([
+        { day: day('2020-01-01'), code: 'GC1', cache_type: 'Traditional Cache' },
+        { day: day('2020-01-01'), code: 'GC2', cache_type: 'Traditional Cache' },
+        { day: day('2020-01-01'), endDay: day('2021-01-01'), code: 'GC3', cache_type: 'Unknown Cache' },
+        { day: day('2020-01-01'), code: 'GC4', cache_type: 'Unknown Cache' },
+    ], { source: 'evolution' });
+    const found = new Map([['GC1', day('2020-06-01')], ['GC3', day('2020-06-01')]]);
+    const run = (op, groupBy = 'none', to = '2026-01-01') => runChartQuery(normalizeChartSpec({ source: 'evolution:1', groupBy,
+        measure: { op }, periods: [{ kind: 'range', from: '2019-01-01', to }] }), table, { today: TODAY, found });
+    // Fin 2020 : 4 en place, 2 trouvées ; ensuite GC3 (trouvée) archivée.
+    assert.deepEqual(run('unfound', 'none', '2020-12-31').series[0].values, [2]);
+    assert.deepEqual(run('unfound').series[0].values, [2]);
+    const byType = run('unfound', 'cache_type');
+    assert.deepEqual(Object.fromEntries(byType.keys.map((k, i) => [k, byType.series[0].values[i]])),
+        { 'Traditional Cache': 1, 'Unknown Cache': 1 });
+    // Complément exact de la part trouvée.
+    const share = run('found_share').series[0].values[0];
+    assert.ok(Math.abs(share - (100 * 1) / 3) < 1e-9);
+    assert.deepEqual(normalizeMeasure({ op: 'unfound' }, 'finds'), { op: 'count' });
+});
+
+test('survie : part de chaque génération encore en place N ans après la pose', () => {
+    const rows = [];
+    // Génération 2015 : 4 caches, archivées après 0,5 / 2,5 / 6 ans, une encore là.
+    [0.5, 2.5, 6, null].forEach((years, i) => rows.push({ day: day('2015-03-01') + i, cache_type: 'Traditional Cache',
+        endDay: years === null ? undefined : day('2015-03-01') + i + Math.round(years * 365.25) }));
+    // Génération 2025 : moins d'un an de recul au 8/11/2026 ? non : fin 2025 + 1 an > today → écartée.
+    rows.push({ day: day('2025-06-01'), cache_type: 'Traditional Cache' });
+    // Un événement : écarté.
+    rows.push({ day: day('2015-05-01'), cache_type: 'Event Cache', endDay: day('2015-05-02') });
+    const table = tableFromRecords(rows, { source: 'evolution' });
+    const spec = normalizeChartSpec({ source: 'evolution:1', measure: { op: 'survival' }, groupBy: 'years_since', periods: [{ kind: 'all' }] });
+    assert.equal(spec.groupBy, 'years_since');
+    assert.equal(spec.view.chart, 'line');
+    const result = runChartQuery(spec, table, { today: TODAY });
+    assert.equal(result.periods.length, 1);
+    assert.equal(result.periods[0].as.year, 2015);
+    const v = result.series[0].values;
+    assert.equal(v[0], 100);
+    assert.equal(v[1], 75);          // une partie à 0,5 an
+    assert.equal(v[3], 50);          // puis à 2,5 ans
+    assert.equal(v[7], 25);          // puis à 6 ans
+    // Fin 2015 + 11 ans > 8/11/2026 : pas encore observable pour toute la génération.
+    assert.equal(v.length, 11);
+    assert.ok(v.every((x) => x !== null));
+    assert.equal(result.meta.events, 1);
+    // Seulement les caches posées / publiées Évolution, une seule source.
+    assert.deepEqual(normalizeMeasure({ op: 'survival' }, 'finds'), { op: 'count' });
+    assert.deepEqual(allowedSplitBy('years_since', 'evolution:1', { op: 'survival' }), []);
+    assert.ok(!allowedGroupBy({ op: 'count' }, 'evolution:1').includes('years_since'));
+});

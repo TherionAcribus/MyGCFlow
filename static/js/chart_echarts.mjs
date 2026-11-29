@@ -411,19 +411,21 @@ function valueAxis(spec, result, ctx, { log = false, min = undefined, max = unde
     const compact = signed
         ? (v) => labels.formatDelta(v, spec.measure, result.normalize)
         : valueFormatter(spec, result, ctx, { compact: true });
+    // Survie, part de chaque case : une échelle de 0 à 100 %.
+    const fullScale = spec.measure.op === 'survival' || result.normalize === 'share';
     return {
         type: log ? 'log' : 'value',
         gridIndex,
-        min,
-        max,
+        min: min !== undefined ? min : (fullScale ? 0 : undefined),
+        max: max !== undefined ? max : (fullScale ? 100 : undefined),
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: { color: tokens.textMuted, formatter: compact },
         splitLine: { lineStyle: { color: tokens.grid, width: 1, type: 'solid' } },
         // Une moyenne de D/T ne descend pas sous 1 : pas d'axe forcé à zéro.
-        scale: (spec.measure.op === 'mean' || spec.measure.op === 'active_mean') && spec.measure.field !== 'age'
+        scale: ['mean', 'median', 'active_mean'].includes(spec.measure.op) && spec.measure.field !== 'age'
             && spec.measure.field !== 'lifetime' && result.normalize === 'none',
-        minInterval: spec.measure.op === 'mean' || spec.measure.op === 'active_mean' || result.normalize !== 'none' ? 0 : 1,
+        minInterval: ['mean', 'median', 'active_mean', 'survival'].includes(spec.measure.op) || result.normalize !== 'none' ? 0 : 1,
     };
 }
 

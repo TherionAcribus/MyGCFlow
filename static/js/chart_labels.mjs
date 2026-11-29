@@ -29,6 +29,10 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'mean:terrain', measure: { op: 'mean', field: 'terrain' } },
     { key: 'mean:age', measure: { op: 'mean', field: 'age' } },
     { key: 'mean:lifetime', measure: { op: 'mean', field: 'lifetime' } },
+    { key: 'median:difficulty', measure: { op: 'median', field: 'difficulty' } },
+    { key: 'median:terrain', measure: { op: 'median', field: 'terrain' } },
+    { key: 'median:age', measure: { op: 'median', field: 'age' } },
+    { key: 'median:lifetime', measure: { op: 'median', field: 'lifetime' } },
     { key: 'max_per_day', measure: { op: 'max_per_day' } },
     { key: 'streak', measure: { op: 'streak' } },
     { key: 'streak:current', measure: { op: 'streak', current: true } },
@@ -46,10 +50,12 @@ export const MEASURE_CHOICES = Object.freeze([
     // Jeux Évolution croisés avec mes trouvailles.
     { key: 'found_share', measure: { op: 'found_share' } },
     { key: 'found_share:all', measure: { op: 'found_share', base: 'all' } },
+    { key: 'unfound', measure: { op: 'unfound' } },
+    { key: 'survival', measure: { op: 'survival' } },
 ]);
 
 export function measureKey(measure) {
-    if (measure.op === 'distinct' || measure.op === 'mean' || measure.op === 'active_mean') return `${measure.op}:${measure.field}`;
+    if (['distinct', 'mean', 'median', 'active_mean'].includes(measure.op)) return `${measure.op}:${measure.field}`;
     if (measure.op === 'cumulative' && measure.from === 'all') return 'cumulative:all';
     if (measure.op === 'streak' && measure.current) return 'streak:current';
     if (measure.op === 'found_share' && measure.base === 'all') return 'found_share:all';
@@ -65,7 +71,7 @@ export const GROUP_CHOICES = Object.freeze([
     { family: 'none', dims: ['none'] },
     { family: 'time', dims: ['year', 'quarter', 'month', 'week', 'day'] },
     { family: 'cyclic', dims: ['month_of_year', 'week_of_year', 'day_of_year', 'weekday'] },
-    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'attribute', 'age', 'lifetime', 'status', 'published_year', 'published_month'] },
+    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'published_year', 'published_month'] },
     { family: 'zone', dims: ['zone_country', 'zone_region', 'zone_subregion', 'zone_grid'] },
 ]);
 
@@ -127,6 +133,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         age: t('Âge de la cache'),
         lifetime: t('Durée de vie'),
         status: t('Statut actuel'),
+        years_since: t('Années depuis la pose'),
         published_year: t('Année de publication'),
         published_month: t('Mois de publication'),
         cache: t('Cache'),
@@ -162,6 +169,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         age: t('par âge de la cache'),
         lifetime: t('par durée de vie'),
         status: t('par statut actuel'),
+        years_since: t('selon les années depuis la pose'),
         published_year: t('par année de publication'),
         published_month: t('par mois de publication'),
         cache: t('par cache'),
@@ -198,6 +206,10 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:terrain': t('le terrain moyen'),
         'mean:age': t("l'âge moyen des caches"),
         'mean:lifetime': t('la durée de vie moyenne des caches archivées'),
+        'median:difficulty': t('la difficulté médiane'),
+        'median:terrain': t('le terrain médian'),
+        'median:age': t("l'âge médian des caches"),
+        'median:lifetime': t('la durée de vie médiane des caches archivées'),
         max_per_day: t('le record sur une journée'),
         streak: t('la plus longue série de jours de cache'),
         'streak:current': t('la série de jours de cache en cours'),
@@ -212,6 +224,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         first_day: t('la date de la première trouvaille'),
         found_share: t("la part des caches actives que j'ai trouvées"),
         'found_share:all': t("la part des caches publiées que j'ai trouvées"),
+        unfound: t("les caches en place que je n'ai pas trouvées"),
+        survival: t('la part de chaque génération encore en place'),
     };
 
     // Nom court d'une mesure (titre par défaut, infobulles, chiffre clé). Le
@@ -229,6 +243,10 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:terrain': t('Terrain moyen'),
         'mean:age': t('Âge moyen des caches'),
         'mean:lifetime': t('Durée de vie moyenne'),
+        'median:difficulty': t('Difficulté médiane'),
+        'median:terrain': t('Terrain médian'),
+        'median:age': t('Âge médian des caches'),
+        'median:lifetime': t('Durée de vie médiane'),
         max_per_day: t('Record sur une journée'),
         streak: t('Plus longue série'),
         'streak:current': t('Série en cours'),
@@ -243,6 +261,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         first_day: t('Première trouvaille'),
         found_share: t('Part des actives trouvées'),
         'found_share:all': t('Part des publiées trouvées'),
+        unfound: t('Pas encore trouvées'),
+        survival: t('Encore en place'),
     };
 
     // Sources : nom dans les menus, nom de ce qu'on compte (légendes,
@@ -324,6 +344,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         percent: t('En pourcentage du total'),
         per_day: t('Par jour de la période'),
         per_km2: t('Par km² (densité)'),
+        share: t('En part de chaque case (100 %)'),
     };
 
     const PALETTES = {
@@ -399,7 +420,13 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         evo_weekday: [t('Le jour préféré des poseurs'), t('Les caches publiées selon le jour de la semaine de leur pose.'), t('semaine dimanche week-end')],
         evo_archive_season: [t('La saison des archivages'), t("Les archivages selon le mois de l'année."), t('saison mois')],
         evo_pyramid: [t('Les caches en place, par année de publication'), t('La pyramide des âges du parc : combien de caches de chaque année sont encore là.'), t('pyramide âge ancienneté génération')],
-        evo_lifetime_types: [t('Durée de vie selon le type'), t('Combien de temps chaque type de cache est resté en place, en moyenne, avant son archivage.'), t('longévité type')],
+        evo_lifetime_types: [t('Durée de vie selon le type'), t('Combien de temps chaque type de cache est resté en place avant son archivage (durée médiane).'), t('longévité type médiane')],
+        evo_survival_curves: [t('Combien de temps tiennent les caches ?'), t("La part de chaque génération encore en place, année après année depuis sa pose (événements écartés)."), t('survie génération cohorte longévité')],
+        evo_types_mix: [t('Le mélange des types au fil des ans'), t("La part de chaque type parmi les publications de l'année."), t('types proportion évolution')],
+        evo_unfound_now: [t("Ce qu'il me reste à trouver"), t("Les caches en place que vous n'avez pas encore trouvées."), t('reste restantes non trouvées')],
+        evo_unfound_types: [t('Il me reste à trouver, par type'), t("Les caches en place pas encore trouvées, type par type."), t('reste restantes non trouvées')],
+        evo_unfound_counties: [t('Il me reste à trouver, par département'), t("Les caches en place pas encore trouvées, département par département."), t('reste restantes non trouvées')],
+        evo_unfound_dt: [t('Il me reste à trouver, par D/T'), t("Les caches en place pas encore trouvées, pour chaque combinaison de difficulté et de terrain."), t('reste grille matrice')],
         evo_net_counties: [t('Les départements qui gagnent ou perdent'), t('Publications moins archivages sur 12 mois, département par département.'), t('solde bilan écart')],
         evo_zones_new: [t('Où apparaissent les caches cette année'), t("Les publications de l'année, zone par zone."), t('nouvelles carte')],
         evo_zones_gone: [t('Où disparaissent les caches cette année'), t("Les archivages de l'année, zone par zone."), t('archivages carte')],
@@ -497,6 +524,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             // Durée de vie : tranches de l'âge, puis « encore active ».
             case 'lifetime': return key === STILL_ACTIVE_KEY ? t('Encore active') : (AGE[key] ?? String(key));
             case 'status': return key === 'active' ? t('Encore active') : t('Archivée');
+            case 'years_since': return key === 0 ? t('À la pose') : (key < 2 ? t('${n} an', { n: key }) : t('${n} ans', { n: key }));
             default: return categoryLabel(dim, key, attributeName);
         }
     }
@@ -704,7 +732,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
     // `bare` : sans unité (légende d'une carte, qui la donne une fois).
     function formatValue(value, measure, { compact = false, normalize = 'none', bare = false } = {}) {
         if (value === null || value === undefined || Number.isNaN(value)) return '—';
-        if (normalize === 'percent') return t('${n} %', { n: decFmt.format(value) });
+        if (normalize === 'percent' || normalize === 'share') return t('${n} %', { n: decFmt.format(value) });
         if (normalize === 'per_day') return t('${n} / jour', { n: perDayFmt.format(value) });
         // Densité : par 1 000 km² (des trouvailles par km² ne s'écrivent
         // qu'avec cinq zéros).
@@ -714,14 +742,15 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         }
         if (measure?.op === 'first_day') return dayFmt.format(fromDay(value));
         // Part trouvée : pourcentage à une décimale (0,4 % se distingue de 0).
-        if (measure?.op === 'found_share') return bare ? decFmt.format(value) : t('${n} %', { n: decFmt.format(value) });
+        if (measure?.op === 'found_share' || measure?.op === 'survival') return bare ? decFmt.format(value) : t('${n} %', { n: decFmt.format(value) });
         // Durée de vie, âge du parc : en années (« 0,8 an », « 4,2 ans »).
-        if ((measure?.op === 'mean' && measure.field === 'lifetime') || (measure?.op === 'active_mean' && measure.field === 'age')) {
+        if (((measure?.op === 'mean' || measure?.op === 'median') && measure.field === 'lifetime')
+            || (measure?.op === 'active_mean' && measure.field === 'age')) {
             const n = decFmt.format(value);
             return bare ? n : (Math.abs(value) < 2 ? t('${n} an', { n }) : t('${n} ans', { n }));
         }
-        if ((measure?.op === 'mean' || measure?.op === 'active_mean') && measure.field !== 'age') return decFmt.format(value);
-        if ((measure?.op === 'mean' && measure.field === 'age') || measure?.op === 'streak' || measure?.op === 'gap') {
+        if (['mean', 'median', 'active_mean'].includes(measure?.op) && measure.field !== 'age') return decFmt.format(value);
+        if (((measure?.op === 'mean' || measure?.op === 'median') && measure.field === 'age') || measure?.op === 'streak' || measure?.op === 'gap') {
             return t('${n} j', { n: intFmt.format(Math.round(value)) });
         }
         if (compact && Math.abs(value) >= 10000) return compactFmt.format(value);
@@ -730,7 +759,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
 
     // Unité d'une valeur affichée sans elle (`bare`), ou ''.
     function valueUnit(measure, normalize = 'none') {
-        if (measure?.op === 'found_share') return '%';
+        if (measure?.op === 'found_share' || measure?.op === 'survival') return '%';
         return normalize === 'per_km2' ? t('/ 1 000 km²') : '';
     }
 
@@ -865,7 +894,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         if (others.length) {
             name = [source, ...others].map(sourceNoun).join(' / ');
             if (spec.measure.op !== 'count') name = measureName(spec.measure, source) + ' — ' + name;
-        } else if (!['count', 'active', 'active_mean', 'found_share'].includes(spec.measure.op) && source !== 'finds') {
+        } else if (!['count', 'active', 'active_mean', 'found_share', 'unfound', 'survival'].includes(spec.measure.op) && source !== 'finds') {
             name = name + ' — ' + sourceNoun(source);
         }
         if (spec.groupBy === 'none') return name;

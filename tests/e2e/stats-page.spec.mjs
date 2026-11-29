@@ -1107,7 +1107,7 @@ test('Évolution : un tableau à part, lié à son jeu, sans sources personnelle
 
     // Galerie et éditeur : seulement ce qui concerne la zone.
     await page.locator('#btnStatsAddChart').click();
-    await expect(page.locator('#statsGalleryModal [data-question^="evo_"]')).toHaveCount(35);
+    await expect(page.locator('#statsGalleryModal [data-question^="evo_"]')).toHaveCount(41);
     await expect(page.locator('#statsGalleryModal [data-question="total"]')).toHaveCount(0);
     await page.locator('#statsGalleryModal [data-question="custom"]').click();
     await expect(page.locator('#statsEdSource option')).toHaveCount(2);
@@ -1254,6 +1254,45 @@ test('Évolution : durée de vie, survie par année, âge du parc, poseurs', asy
     for (const key of ['active_mean:age', 'active_mean:difficulty', 'distinct:owner']) {
       expect(await offered('#statsEdMeasure', key), key).toBe(true);
     }
+    expect(errors).toEqual([]);
+  } finally {
+    await deleteAllDatasets(request);
+  }
+});
+
+test('Évolution : courbes de survie, mélange à 100 %, reste à trouver, médiane', async ({ page, request }) => {
+  await deleteAllDatasets(request);
+  await setUndatedArchives(request, 'hide');
+  const datasetId = await createDataset(request, 'Zone de test');
+  try {
+    // Fixture : génération 2020 de 5 caches (GC1A03, archivée sans date,
+    // écartée) ; GC1A02 et GC1A05 archivées après 3 et 4 jours ; export du
+    // 10 janvier 2026 (le « présent » du jeu). Aucune trouvée.
+    const evo = `evolution:${datasetId}`;
+    const all = [{ kind: 'all' }];
+    const doc = { v: 1, active: 'e1', dashboards: [{ id: 'e1', name: 'Zone', kind: 'evolution',
+      dataset: datasetId, period: { kind: 'all' }, items: [
+        { size: 'L', spec: { id: 'c0ff01', source: evo, measure: { op: 'survival' }, groupBy: 'years_since', periods: all } },
+        { size: 'L', spec: { id: 'c0ff02', source: evo, groupBy: 'year', splitBy: 'container', periods: all,
+          view: { chart: 'bar', stack: true }, compare: { normalize: 'share' } } },
+        { size: 'S', spec: { id: 'c0ff03', source: evo, measure: { op: 'unfound' }, groupBy: 'none', periods: all, view: { chart: 'number' } } },
+        { size: 'S', spec: { id: 'c0ff04', source: `${evo}:archived`, measure: { op: 'median', field: 'lifetime' },
+          groupBy: 'none', periods: all, view: { chart: 'number' } } }] }] };
+    expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+    const errors = await openStats(page);
+    const [survival, mix, unfound, median] = (await snapshot(page)).cards;
+    // Une génération (2020), 100 % à la pose, 60 % un an après ; fin 2020 +
+    // 5 ans ≤ 10 janvier 2026 : 6 points.
+    expect(survival).toMatchObject({ chart: 'line', groupBy: 'years_since', periods: ['2020'] });
+    expect(survival.keys).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(survival.series).toEqual([[100, 60, 60, 60, 60, 60]]);
+    // Chaque pile fait 100 %.
+    const sums = mix.keys.map((_, i) => mix.series.reduce((sum, s) => sum + (s[i] || 0), 0));
+    expect(sums.map(Math.round)).toEqual(mix.keys.map(() => 100));
+    expect(unfound.series).toEqual([[3]]);
+    await expect(card(page, 'c0ff03').locator('.stats-number-value')).toHaveText('3');
+    expect(median.measure).toBe('median:lifetime');
+    expect(median.series[0][0]).toBeCloseTo(3.5 / 365.25, 9);
     expect(errors).toEqual([]);
   } finally {
     await deleteAllDatasets(request);

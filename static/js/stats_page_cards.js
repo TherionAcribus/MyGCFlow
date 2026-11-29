@@ -515,7 +515,11 @@ export function cardNote(result, spec) {
     if (spec.groupBy === 'attribute' && result.meta.noAttribute) {
         notes.push(t('Sans attribut : ${n}', { n: result.meta.noAttribute }));
     }
-    if (result.truncated) notes.push(t('Seules les 8 périodes les plus récentes sont affichées.'));
+    if (spec.measure.op === 'survival') {
+        // Survie : générations espacées (palette), événements écartés.
+        if (result.truncated) notes.push(t('Quelques générations seulement, régulièrement espacées.'));
+        if (result.meta.events) notes.push(t('Événements écartés : ${n}', { n: new Intl.NumberFormat(state.labels.locale).format(result.meta.events) }));
+    } else if (result.truncated) notes.push(t('Seules les 8 périodes les plus récentes sont affichées.'));
     const chart = spec.view.chart;
     if (chart === 'challenge' && result.meta.unknown) {
         const n = result.meta.unknown;
