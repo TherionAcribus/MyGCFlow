@@ -488,6 +488,15 @@ test('nom trop long tronqué, contenu partiel', () => {
     assert.equal(only.rows.length, 1);
 });
 
+test('nom trop long tronqué : un grapheme Unicode reste entier', () => {
+    const ctx = fakeContext();
+    const base = 'a'.repeat(34);
+    for (const grapheme of ['😀', 'e\u0301', '👨‍👩‍👧‍👦']) {
+        const layout = infoLayout(ctx, { ...CONTENT, name: `${base}${grapheme}bbbbbbbb` }, { size: 10, design: 'card' });
+        assert.equal(layout.rows[0].items[0].text, `${base}…`);
+    }
+});
+
 test('nom sur deux lignes : coupure aux mots, seconde ligne tronquée', () => {
     const ctx = fakeContext();
     // Faux contexte : 6,6 px par caractère à 11 px — 35 caractères tiennent

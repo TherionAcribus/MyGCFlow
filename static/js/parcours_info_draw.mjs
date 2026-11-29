@@ -14,7 +14,7 @@
 // placement), `drawInfo` dessine à une position. Les textes traduits et les
 // glyphes d'icônes sont fournis par l'appelant : aucun DOM ici (testable
 // sous Node avec un faux contexte).
-import { FONT_STACKS } from './name_labels.mjs';
+import { FONT_STACKS, graphemes } from './name_labels.mjs';
 import { contrastTextColor, hexToRgba } from './parcours_style.mjs';
 import { formatRating } from './parcours_info.mjs';
 
@@ -30,14 +30,15 @@ export function infoFontFamily(font, pageFamily = null) {
 
 function fitText(ctx, text, maxWidth) {
     if (ctx.measureText(text).width <= maxWidth) return text;
+    const chars = graphemes(text);
     let lo = 0;
-    let hi = text.length;
+    let hi = chars.length;
     while (lo < hi) {
         const mid = (lo + hi + 1) >> 1;
-        if (ctx.measureText(`${text.slice(0, mid)}…`).width <= maxWidth) lo = mid;
+        if (ctx.measureText(`${chars.slice(0, mid).join('')}…`).width <= maxWidth) lo = mid;
         else hi = mid - 1;
     }
-    return `${text.slice(0, Math.max(1, lo)).trimEnd()}…`;
+    return `${chars.slice(0, Math.max(1, lo)).join('').trimEnd()}…`;
 }
 
 function measured(ctx, font, text, extra = {}) {
