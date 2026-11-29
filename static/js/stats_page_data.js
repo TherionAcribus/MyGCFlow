@@ -118,7 +118,9 @@ export function ensureEvolution(id) {
     if (!state.evolutionLoads.has(id)) {
         state.evolutionLoads.set(id, fetchJson('/api/evolution/datasets/' + id + '/data')
             .then((payload) => {
-                const { placed, archived } = evolutionTables(payload);
+                // Archivées sans date : même sort que sur la carte Évolution.
+                const undatedMode = window.userSettings?.evolution_undated_archives;
+                const { placed, archived } = evolutionTables(payload, { undatedMode });
                 setTable('evolution:' + id, placed);
                 setTable('evolution:' + id + ':archived', archived);
                 state.sourceErrors.delete('evolution:' + id);

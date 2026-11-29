@@ -24,6 +24,7 @@ import zones
 from bdd import create_geojson, geojson_cache, get_metadata_from_geojson
 from extensions import db
 from models import Geocache
+from settings_manager import get_settings_manager
 
 from .core import render_page
 
@@ -94,6 +95,14 @@ def _has_subregions(cc):
     return bool(country and 'subregion' in country.levels)
 
 
+def _undated_archives_mode():
+    try:
+        mode = get_settings_manager().get_app_settings().evolution_undated_archives
+    except Exception:  # noqa: BLE001 — préférences illisibles : défaut de la carte
+        return 'hide'
+    return mode if mode in zone_share.UNDATED_MODES else 'hide'
+
+
 @statistics_bp.route('/api/stats/found_share', methods=['GET'])
 def stats_found_share():
     from .evolution import _db_path, _store_error
@@ -112,8 +121,11 @@ def stats_found_share():
     except evolution_store.EvolutionStoreError as exc:
         return _store_error(exc)
     features, db_mtime = _base_features()
+    # Archivées sans date : même sort que sur la carte Évolution et la page
+    # Statistiques (préférence globale, dans l'ETag : la changer recalcule).
+    undated = _undated_archives_mode()
     etag = (f"share-{dataset['id']}-{dataset['revision']}-{_finds_digest(features, db_mtime)}"
-            f"-{level}-{grid}-v{zone_share.FORMAT_VERSION}-z{zones.data_signature()}")
+            f"-{level}-{grid}-u{undated}-v{zone_share.FORMAT_VERSION}-z{zones.data_signature()}")
     if request.if_none_match.contains_weak(etag):
         response = make_response('', 304)
     else:
@@ -128,7 +140,8 @@ def stats_found_share():
                 return _store_error(exc)
             payload = zone_share.build_share_payload(
                 rows, zone_share.found_days(features), level=level,
-                grid_size=grid or zone_share.GRID_DEFAULT_SIZE, has_subregions=_has_subregions)
+                grid_size=grid or zone_share.GRID_DEFAULT_SIZE, has_subregions=_has_subregions,
+                undated=undated)
             payload['dataset'] = {'id': dataset['id'], 'name': dataset['name'], 'revision': dataset['revision']}
             with _share_lock:
                 _SHARE_CACHE[etag] = payload

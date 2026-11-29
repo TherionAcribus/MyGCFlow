@@ -998,6 +998,12 @@ async function deleteAllDatasets(request) {
   }
 }
 
+// Sort des archivées sans date : préférence globale de la carte Évolution,
+// partagée par le run — remise à « hide » (défaut) en sortie.
+async function setUndatedArchives(request, mode) {
+  expect((await request.put('/api/settings', { data: { evolution_undated_archives: mode } })).ok()).toBeTruthy();
+}
+
 async function createDataset(request, name) {
   const created = await request.post('/api/evolution/datasets', { data: { name } });
   expect(created.status()).toBe(201);
@@ -1060,6 +1066,7 @@ test('Mes poses : trouvailles et favoris reçus, comparés à mes trouvailles', 
 
 test('Évolution : un tableau à part, lié à son jeu, sans sources personnelles', async ({ page, request }) => {
   await deleteAllDatasets(request);
+  await setUndatedArchives(request, 'hide');
   const datasetId = await createDataset(request, 'Zone de test');
   try {
     const errors = await openStats(page);
@@ -1078,11 +1085,25 @@ test('Évolution : un tableau à part, lié à son jeu, sans sources personnelle
     expect(snap.cards.length).toBe(5);
     expect(snap.cards.every((c) => c.source.startsWith(`evolution:${datasetId}`))).toBe(true);
     // Caches actives : 3 ; publications et archivages datés par année (2020).
+    // GC1A03, archivée sans date, suit le réglage de la carte (« hide » :
+    // écartée) — avant le 2026-11-29, la page la comptait parmi les publiées.
     expect(snap.cards[0].series).toEqual([[3]]);
     expect(snap.cards[2].seriesSources).toEqual([`evolution:${datasetId}`, `evolution:${datasetId}:archived`]);
-    expect(snap.cards[2].series).toEqual([[6], [2]]);
+    expect(snap.cards[2].series).toEqual([[5], [2]]);
     await expect(page.locator('#statsDashboardKind')).toHaveText('Évolution · Zone de test');
-    await expect(page.locator('#statsDataNote')).toContainText('6 caches publiées');
+    await expect(page.locator('#statsDataNote')).toContainText('5 caches publiées');
+    await expect(page.locator('#statsDataNote')).toContainText('1 archivée sans date, non comptée');
+
+    // Réglage changé sur la carte (« keep ») : « Actualiser » le relit —
+    // GC1A03 publiée et active jusqu'au bout.
+    await setUndatedArchives(request, 'keep');
+    await page.locator('#btnStatsRefresh').click();
+    await expect.poll(async () => (await snapshot(page)).cards[0].series).toEqual([[4]]);
+    expect((await snapshot(page)).cards[2].series).toEqual([[6], [2]]);
+    await expect(page.locator('#statsDataNote')).toContainText('1 archivée sans date, comptée active');
+    await setUndatedArchives(request, 'hide');
+    await page.locator('#btnStatsRefresh').click();
+    await expect.poll(async () => (await snapshot(page)).cards[0].series).toEqual([[3]]);
 
     // Galerie et éditeur : seulement ce qui concerne la zone.
     await page.locator('#btnStatsAddChart').click();
@@ -1118,6 +1139,7 @@ test('Évolution : un tableau à part, lié à son jeu, sans sources personnelle
     expect(snap.cards.every((c) => !c.source.startsWith('evolution'))).toBe(true);
     expect(errors).toEqual([]);
   } finally {
+    await setUndatedArchives(request, 'hide');
     await deleteAllDatasets(request);
   }
 });

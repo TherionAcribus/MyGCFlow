@@ -18,6 +18,17 @@ import { EVO_NEVER_DAY, staticEvolutionVariables } from './evolution_style.mjs';
 
 const MS_PER_DAY = 86400000;
 
+// Sort des caches archivées sans date d'archivage (préférence globale
+// `evolution_undated_archives`, onglet Données de /evolution) : 'hide' les
+// écarte, 'keep' les garde actives jusqu'au bout, 'expire' les fait
+// disparaître UNDATED_VISIBLE_DAYS jours après leur placement — délai
+// arbitraire, juste assez pour voir le flash d'apparition puis celui de
+// disparition. Partagé par la carte (evolution_data.js) et la page
+// Statistiques (chart_sources.mjs › evolutionTables) : les deux comptent pareil.
+export const UNDATED_ARCHIVE_MODES = Object.freeze(['hide', 'keep', 'expire']);
+export const UNDATED_VISIBLE_DAYS = 7;
+export const undatedArchiveMode = (value) => (UNDATED_ARCHIVE_MODES.includes(value) ? value : 'hide');
+
 // --- Dates ------------------------------------------------------------------
 
 // Numéro de jour (jours depuis 1970-01-01) d'une date ISO « AAAA-MM-JJ ».

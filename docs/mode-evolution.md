@@ -80,7 +80,10 @@ anglais ; la première colonne sans nom et les colonnes inconnues sont ignorées
     elles ne sont pas représentables sur la chronologie), `keep` les garde
     jusqu'à la fin comme les actives, `expire` les fait disparaître 7 jours
     après leur placement — délai arbitraire, juste assez pour voir le flash
-    d'apparition puis celui de disparition ;
+    d'apparition puis celui de disparition. La page Statistiques
+    (`evolutionTables`) et la part trouvée de la couche de zones de « Mes
+    Géocaches » (`zone_share.py`) appliquent le même réglage : les totaux
+    concordent partout ;
   - non archivée mais datée → cache réactivée, date ignorée ;
   - date antérieure au placement → disparition le jour du placement.
 - Les **coordonnées corrigées** sont volontairement ignorées : dans une vidéo

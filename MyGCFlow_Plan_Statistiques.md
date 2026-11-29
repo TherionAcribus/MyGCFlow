@@ -141,6 +141,22 @@ présentation, vidéos et musique. Découpage de `stats_page.js` (3 950 lignes) 
 pour les autres sources (DNF, caches posées, Mes poses, Évolution — leurs
 pages n'ont pas de sélection persistée).
 
+**Analyse de la partie Évolution (2026-11-29).** Pistes, dans l'ordre
+proposé : A1 archivées sans date alignées sur la carte, A2 date de l'export
+(`meta.snapshotDate`, servie mais inutilisée : la dire, et y arrêter les
+périodes) ; B performance — le jeu « France » est passé à 671 356 caches,
+41 Mo de JSON (9,9 Mo compressés), 6,5 s de construction à froid, lat/lon
+≈ ⅓ du volume pour la seule grille hexagonale ; C données servies en plus :
+propriétaire (98,8 % renseigné, 36 237 poseurs), durée de vie / statut /
+âge moyen / pic (déjà dans les panneaux de la carte), moyennes sur le stock
+actif ; D solde net, part trouvée hors carte (chiffre clé, courbe, par
+catégorie), galerie Évolution étoffée (comparaisons, records datés,
+cohortes) ; E clic temporel → `/evolution` en pause à la date, panneaux
+vidéo des nouvelles mesures ; F (décision utilisateur) plusieurs jeux
+Évolution dans un même tableau. **A1 fait le 2026-11-29** : la page, comme
+la part trouvée de la couche de zones (`zone_share.py`), suit la préférence
+`evolution_undated_archives` de la carte (doc › Sources).
+
 Décisions prises avec l'utilisateur :
 
 1. **Une seule page `/stats`**, multi-sources (chaque graphique choisit sa

@@ -8,9 +8,11 @@ import os
 import tempfile
 import unittest
 from datetime import date
+from pathlib import Path
 from unittest import mock
 
 import evolution_store as store
+import settings_manager
 import zone_share
 from evolution_csv import FileReport
 from tests.test_evolution_csv import HEADER, row
@@ -84,6 +86,31 @@ class EventsTests(unittest.TestCase):
         self.assertEqual(p['day'], sorted(p['day']))
         self.assertEqual(p['counts'], {'caches': 6, 'found': 4})
 
+    def test_undated_archives_follow_the_map_setting(self):
+        # Archivée sans date : sort réglé par evolution_undated_archives,
+        # comme sur la carte Évolution et la page Statistiques.
+        d0 = _day('2020-01-01')
+        undated = dict(_row('GCU', 'FR-29', '2020-01-01'), is_archived=1)
+        rows = [_row('GCA', 'FR-29', '2020-01-01'), undated]
+        found = {'GCU': d0 + 2}
+
+        def events(mode):
+            p = zone_share.build_share_payload(rows, found, level='subregion', undated=mode)
+            return p, {day - d0: (a, b, c, d) for day, a, b, c, d in zip(
+                p['day'], p['placed'], p['archived'], p['found'], p['lost'])}
+
+        p, ev = events('hide')
+        self.assertEqual(ev, {0: (1, 0, 0, 0)})
+        self.assertEqual(p['counts'], {'caches': 1, 'found': 0})
+        p, ev = events('keep')
+        self.assertEqual(ev, {0: (2, 0, 0, 0), 2: (0, 0, 1, 0)})
+        self.assertEqual(p['counts'], {'caches': 2, 'found': 1})
+        p, ev = events('expire')
+        days = zone_share.UNDATED_VISIBLE_DAYS
+        self.assertEqual(ev, {0: (2, 0, 0, 0), 2: (0, 0, 1, 0), days: (0, 1, 0, 1)})
+        # Mode inconnu : défaut de la carte.
+        self.assertEqual(events('x')[1], events('hide')[1])
+
     def test_subregion_level_falls_back_to_the_region_without_level_2(self):
         rows = [_row('GC1', '', '2021-05-05', region='BE-VLG', country='BE'),
                 _row('GC2', '', '2021-05-05', region='FR-BRE', country='FR')]
@@ -118,6 +145,12 @@ class RouteTests(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, {'MYGCFLOW_CONFIG_DIR': self.tmp.name})
         patcher.start()
         self.addCleanup(patcher.stop)
+        # SETTINGS_PATH est figé à l'import : le détourner aussi, sinon un
+        # PUT /api/settings écrirait la configuration de l'utilisateur.
+        settings = mock.patch.object(settings_manager, 'SETTINGS_PATH',
+                                     Path(self.tmp.name) / 'settings.json')
+        settings.start()
+        self.addCleanup(settings.stop)
         self.evo = os.path.join(self.tmp.name, 'evolution.db')
         self.app = create_app({
             'SQLALCHEMY_DATABASE_URI': f"sqlite:///{os.path.join(self.tmp.name, 'g.db')}",
@@ -175,6 +208,28 @@ class RouteTests(unittest.TestCase):
         second = self.get(f"?dataset={self.dataset['id']}&level=region")
         self.assertNotEqual(first.headers['ETag'], second.headers['ETag'])
         self.assertEqual(second.get_json()['counts']['found'], 2)
+
+    def test_undated_archives_follow_the_preference(self):
+        # GC4 archivée sans date : écartée par défaut (« hide »), gardée
+        # active en « keep » ; changer le réglage change l'ETag.
+        path = os.path.join(self.tmp.name, 'export2.csv')
+        with open(path, 'w', encoding='utf-8', newline='') as fh:
+            fh.write('\n'.join([
+                HEADER,
+                row('GC4', lat='48.3910', lon='-4.4870', region='Bretagne', placed='2020-04-01',
+                    archived='true'),
+            ]) + '\n')
+        store.import_file(self.evo, self.dataset['id'], path, FileReport(filename='export2.csv'))
+        query = f"?dataset={self.dataset['id']}&level=subregion"
+        hidden = self.get(query)
+        self.assertEqual(hidden.get_json()['counts']['caches'], 3)
+        put = self.client.put('/api/settings', json={'evolution_undated_archives': 'keep'})
+        self.assertEqual(put.status_code, 200)
+        kept = self.get(query, headers={'If-None-Match': hidden.headers['ETag']})
+        self.assertEqual(kept.status_code, 200)
+        data = kept.get_json()
+        self.assertEqual(data['counts']['caches'], 4)
+        self.assertEqual(sum(data['archived']), 1)
 
     def test_bad_requests(self):
         self.assertEqual(self.get('?level=region').status_code, 400)

@@ -11,6 +11,7 @@ import { filtersFromMapSelection } from './chart_map_link.mjs';
 import { normalizePeriod, periodAcceptsUpTo, withUpTo } from './chart_spec.mjs';
 import { expandPeriods } from './chart_periods.mjs';
 import { isImageSpec } from './image_tile.mjs';
+import { UNDATED_VISIBLE_DAYS } from './evolution_timeline.mjs';
 import {
     dashboardSources, defaultDashboard, duplicateDashboard, effectiveQueryOptions, exportDashboard, importDashboard,
     MAX_DASHBOARDS, periodChoices, periodOfValue, periodValue,
@@ -19,7 +20,7 @@ import { download, fileSafe } from './stats_page_card_actions.js';
 import { menuButton, renderAllCharts, renderDashboard } from './stats_page_cards.js';
 import {
     dashboardExtent, dashboardTables, ensureEvolution, fetchJson, loadDatasets, loadPersonalLoader,
-    PERSONAL_LOADERS, setTable, tableOf,
+    loadUserSettings, PERSONAL_LOADERS, setTable, tableOf,
 } from './stats_page_data.js';
 import { copyDashboardImage, saveDashboardImage } from './stats_page_exports.js';
 import { scheduleSave } from './stats_page_save.js';
@@ -205,6 +206,22 @@ export function dataNote(dashboard) {
         main = tableOf('evolution:' + dashboard.dataset);
         parts.push(t('${n} caches publiées', { n: nf.format(main.n) }));
         parts.push(t('${n} archivages datés', { n: nf.format(tableOf('evolution:' + dashboard.dataset + ':archived').n) }));
+        // Archivées sans date : le réglage de la carte Évolution s'applique,
+        // la note dit lequel (sinon les totaux semblent faux).
+        const undatedArchived = main.undatedArchived || 0;
+        if (undatedArchived) {
+            const n = nf.format(undatedArchived);
+            const days = UNDATED_VISIBLE_DAYS;
+            const one = undatedArchived === 1;
+            const text = {
+                hide: () => (one ? t('1 archivée sans date, non comptée') : t('${n} archivées sans date, non comptées', { n })),
+                keep: () => (one ? t('1 archivée sans date, comptée active') : t('${n} archivées sans date, comptées actives', { n })),
+                expire: () => (one
+                    ? t('1 archivée sans date, retirée ${days} jours après sa publication', { days })
+                    : t('${n} archivées sans date, retirées ${days} jours après leur publication', { n, days })),
+            }[main.undatedMode];
+            if (text) parts.push(text());
+        }
     } else {
         main = tableOf('finds');
         parts.push(t('${n} trouvailles', { n: nf.format(main.n) }));
@@ -446,13 +463,16 @@ export async function refreshData() {
     try {
         await whileBusy(t('Actualisation des données…'), async () => {
             // Jeux Évolution : tous à relire, l'actif tout de suite, les
-            // autres au prochain passage sur leur tableau.
+            // autres au prochain passage sur leur tableau. Les préférences
+            // sont relues avant : le sort des archivées sans date a pu
+            // changer sur la carte entre-temps.
             state.evolutionLoads.clear();
             state.missingDatasets.clear();
             const [finds] = await Promise.all([
                 fetchJson('/api/stats/finds').then(findsTable),
                 ...PERSONAL_LOADERS.map(loadPersonalLoader),
                 loadDatasets(),
+                loadUserSettings(),
             ]);
             setTable('finds', finds);
             state.sourceErrors.delete('finds');

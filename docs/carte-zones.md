@@ -694,6 +694,12 @@ identiques et testées des deux côtés) :
   comptée au numérateur ;
 - **base `all`** : toutes les caches apparues jusqu'à la date, archivées
   comprises ;
+- **archivées sans date** : préférence `evolution_undated_archives`, comme
+  sur la carte Évolution (`hide` les écarte, `keep` les garde actives,
+  `expire` les archive 7 jours après leur placement) — côté page par
+  `evolutionTables`, côté serveur par `build_share_payload(undated=…)`, le
+  mode entrant dans l'ETag de `/api/stats/found_share`. `counts.caches`
+  compte les caches retenues ;
 - valeur en pourcentage ; une zone sans cache dans la base n'a pas de
   valeur, une zone sans trouvaille vaut 0 % ;
 - **échelle fixe 0–100 %** (`zone_model.mjs` › `shareScaleThresholds`,

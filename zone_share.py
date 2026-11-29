@@ -32,6 +32,12 @@ FORMAT_VERSION = 1
 LEVELS = ("country", "region", "subregion", "grid")
 GRID_SIZES = (5, 10, 25, 50, 100)
 GRID_DEFAULT_SIZE = 25
+# Sort des caches archivées sans date (préférence `evolution_undated_archives`,
+# comme evolution_timeline.mjs › UNDATED_ARCHIVE_MODES) : 'hide' les écarte,
+# 'keep' les garde actives, 'expire' les archive UNDATED_VISIBLE_DAYS jours
+# après leur placement.
+UNDATED_MODES = ("hide", "keep", "expire")
+UNDATED_VISIBLE_DAYS = 7
 
 _EPOCH = date(1970, 1, 1).toordinal()
 _KM_PER_DEG = 111.32
@@ -98,7 +104,7 @@ def found_days(features) -> dict:
 
 
 def build_share_payload(rows, found: dict, *, level: str, grid_size: int = GRID_DEFAULT_SIZE,
-                        has_subregions=None) -> dict:
+                        has_subregions=None, undated: str = "hide") -> dict:
     """Événements agrégés d'un jeu.
 
     `rows` : dicts (ou sqlite3.Row) avec gc_code, lat, lon, placed,
@@ -106,9 +112,13 @@ def build_share_payload(rows, found: dict, *, level: str, grid_size: int = GRID_
     `has_subregions(cc)` : le pays a-t-il un niveau 2 ? Sinon, au niveau
     « subregion », ses caches comptent dans leur région (comme
     chart_zones.mjs › mixedZoneTable côté client).
+    `undated` : sort des archivées sans date (UNDATED_MODES), le même que sur
+    la carte Évolution et la page Statistiques.
     """
     if level not in LEVELS:
         raise ValueError(level)
+    if undated not in UNDATED_MODES:
+        undated = "hide"
     grid_size = grid_size if grid_size in GRID_SIZES else GRID_DEFAULT_SIZE
     rows = list(rows)
     lat0 = grid_reference(r["lat"] for r in rows) if level == "grid" else None
@@ -153,12 +163,20 @@ def build_share_payload(rows, found: dict, *, level: str, grid_size: int = GRID_
         entry[slot] += 1
 
     found_count = 0
+    counted = 0
     for r in rows:
         placed = day_of(r["placed"])
         if placed is None:
             continue
+        undated_archive = bool(r["is_archived"]) and not r["archived_on"]
+        if undated_archive and undated == "hide":
+            continue
+        counted += 1
         z = zone_of(r)
-        end = day_of(r["archived_on"]) if r["is_archived"] and r["archived_on"] else None
+        if undated_archive:
+            end = placed + UNDATED_VISIBLE_DAYS if undated == "expire" else None
+        else:
+            end = day_of(r["archived_on"]) if r["is_archived"] else None
         if end is not None:
             end = max(end, placed)
         bump(placed, z, 0)
@@ -185,7 +203,7 @@ def build_share_payload(rows, found: dict, *, level: str, grid_size: int = GRID_
         "archived": [sums[k][1] for k in keys],
         "found": [sums[k][2] for k in keys],
         "lost": [sums[k][3] for k in keys],
-        "counts": {"caches": len(rows), "found": found_count},
+        "counts": {"caches": counted, "found": found_count},
     }
     if level == "grid":
         payload["grid"] = {"size": grid_size, "lat0": lat0}

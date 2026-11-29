@@ -7,6 +7,7 @@
 // numéros de jour (jours depuis le 01/01/1970, sans fuseau : stats_model.mjs).
 
 import { ageBucket, dayNumber, parseYmd, ymdOfDay } from './stats_model.mjs';
+import { UNDATED_VISIBLE_DAYS, undatedArchiveMode } from './evolution_timeline.mjs';
 
 // Colonnes codées par dictionnaire dans le format serveur (stats_finds.py).
 // `cache`, `finder` (Mes poses) et `county` (Évolution) : absentes des
@@ -166,7 +167,8 @@ export function findsTable(payload) {
 //                            posée, au jour de sa pose ; endDay = archivage
 //   posesTables(payload)     GET /api/poses/data : { received, dnf,
 //                            favorites } — un par log reçu
-//   evolutionTables(payload) GET /api/evolution/datasets/<id>/data :
+//   evolutionTables(payload, { undatedMode })
+//                            GET /api/evolution/datasets/<id>/data :
 //                            { placed, archived }
 
 const isoDay = (value) => {
@@ -405,8 +407,15 @@ export function posesTables(payload) {
 
 // Jeu Évolution : les caches publiées (au jour de publication, actives
 // jusqu'à leur archivage) et les archivages datés. Une cache archivée sans
-// date d'archivage compte parmi les publiées mais jamais parmi les actives
-// (impossible de dire quand elle a disparu) ni parmi les archivages.
+// date d'archivage suit le réglage de la page Évolution (`undatedMode`,
+// préférence `evolution_undated_archives`), pour que la page Statistiques
+// compte comme la carte (evolution_timeline.mjs › filterRows) :
+//   'hide'   (défaut) écartée des deux tables ;
+//   'keep'   publiée, active jusqu'au bout, jamais archivée ;
+//   'expire' publiée, archivée UNDATED_VISIBLE_DAYS jours après son
+//            placement (archivage compté ce jour-là).
+// Leur nombre est noté `undatedArchived` sur la table des publiées, avec le
+// mode appliqué (`undatedMode`), pour la note de périmètre.
 //
 // Conversion directe des colonnes du serveur, sans enregistrement
 // intermédiaire : un jeu national dépasse 460 000 caches (≈ 500 ms par la
@@ -479,7 +488,8 @@ function evolutionTable(payload, rows, { source, dayOf, endOf }) {
     return table;
 }
 
-export function evolutionTables(payload) {
+export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
+    const mode = undatedArchiveMode(undatedMode);
     const valid = Boolean(payload) && Number.isInteger(payload.count);
     const count = valid ? payload.count : 0;
     const origin = valid ? isoDay(payload.origin) : NaN;
@@ -488,12 +498,23 @@ export function evolutionTables(payload) {
     const archivedCol = col('archived');
     const status = col('status');
     const placedDay = (k) => origin + placedCol[k];
-    const archivedDay = (k) => (archivedCol[k] >= 0 ? origin + archivedCol[k] : NaN);
+    // Archivée sans date (status 2) : seul le mode « expire » lui donne un
+    // jour de disparition.
+    const undatedArchived = (k) => status[k] === 2;
+    const archivedDay = (k) => {
+        if (archivedCol[k] >= 0) return origin + archivedCol[k];
+        return mode === 'expire' && undatedArchived(k) ? placedDay(k) + UNDATED_VISIBLE_DAYS : NaN;
+    };
     // Publiées : les caches à date valide ; archivages : ceux datés.
     const placedRows = [];
     const archivedRows = [];
     let undated = 0;
+    let undatedCount = 0;
     for (let k = 0; k < count; k++) {
+        if (undatedArchived(k)) {
+            undatedCount++;
+            if (mode === 'hide') continue;
+        }
         if (Number.isFinite(placedDay(k))) placedRows.push(k);
         else undated++;
         if (Number.isFinite(archivedDay(k))) archivedRows.push(k);
@@ -502,10 +523,11 @@ export function evolutionTables(payload) {
     const placed = evolutionTable(source, placedRows, {
         source: 'evolution',
         dayOf: placedDay,
-        // Archivée sans date : fin = jour de publication (jamais active).
-        endOf: (k) => (status[k] === 2 ? placedDay(k) : archivedDay(k)),
+        endOf: archivedDay,
     });
     placed.undated = undated;
+    placed.undatedArchived = undatedCount;
+    placed.undatedMode = mode;
     const archived = evolutionTable(source, archivedRows, {
         source: 'evolution:archived',
         dayOf: archivedDay,

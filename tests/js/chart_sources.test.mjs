@@ -10,6 +10,7 @@ import {
 } from '../../static/js/chart_sources.mjs';
 import { OTHERS_KEY, activeAt, runChartQueries, runChartQuery } from '../../static/js/chart_query.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
+import { UNDATED_VISIBLE_DAYS } from '../../static/js/evolution_timeline.mjs';
 
 const day = (iso) => {
     const [y, m, d] = iso.split('-').map(Number);
@@ -126,26 +127,57 @@ function evolutionPayload() {
 }
 
 test('Évolution : publiées (actives jusqu\'à l\'archivage), archivages datés seulement', () => {
+    // Défaut (« hide », comme la carte) : GC3, archivée sans date, écartée.
     const { placed, archived } = evolutionTables(evolutionPayload());
-    assert.equal(placed.n, 4);
+    assert.equal(placed.n, 3);
     assert.equal(archived.n, 1);
     assert.equal(archived.day[0], day('2021-01-01'));
-    // Archivée sans date : jamais active (fin = publication).
-    assert.equal(placed.endDay[2], placed.day[2]);
     assert.equal(placed.dicts.county[placed.county[1]], 'Morbihan');
+    assert.equal(placed.undatedArchived, 1);
+    assert.equal(placed.undatedMode, 'hide');
+    assert.ok(!placed.code.includes('GC3'));
+    // Mode inconnu : défaut de la carte.
+    assert.equal(evolutionTables(evolutionPayload(), { undatedMode: 'x' }).placed.undatedMode, 'hide');
+});
+
+test('Évolution : archivées sans date selon le réglage de la carte', () => {
+    // « keep » : publiée, active jusqu'au bout, jamais archivée.
+    const keep = evolutionTables(evolutionPayload(), { undatedMode: 'keep' });
+    assert.equal(keep.placed.n, 4);
+    assert.equal(keep.archived.n, 1);
+    const k = keep.placed.code.indexOf('GC3');
+    assert.ok(Number.isNaN(keep.placed.endDay[k]));
+    assert.equal(keep.placed.undatedMode, 'keep');
+    // « expire » : archivée 7 jours après sa publication, archivage compté.
+    const expire = evolutionTables(evolutionPayload(), { undatedMode: 'expire' });
+    assert.equal(expire.placed.n, 4);
+    const e = expire.placed.code.indexOf('GC3');
+    assert.equal(expire.placed.endDay[e], day('2021-01-01') + UNDATED_VISIBLE_DAYS);
+    assert.equal(expire.archived.n, 2);
+    assert.deepEqual([...expire.archived.day].sort((a, b) => a - b),
+        [day('2021-01-01'), day('2021-01-01') + UNDATED_VISIBLE_DAYS]);
+    // Actives en fin de période : comme la carte (keep = 3, expire et hide = 2).
+    const active = (tables) => runChartQuery(normalizeChartSpec({ source: 'evolution:1', measure: { op: 'active' }, groupBy: 'none' }),
+        tables.placed, { today: TODAY }).series[0].values[0];
+    assert.equal(active(keep), 3);
+    assert.equal(active(expire), 2);
+    assert.equal(active(evolutionTables(evolutionPayload())), 2);
 });
 
 // Ancienne conversion (un enregistrement par cache, puis tableFromRecords) :
 // la conversion directe en colonnes doit rendre exactement la même table.
-function evolutionTablesByRecords(payload) {
+function evolutionTablesByRecords(payload, mode = 'hide') {
     const placed = [];
     const archived = [];
     if (payload && Number.isInteger(payload.count)) {
         const origin = dayNumber({ y: +payload.origin.slice(0, 4), m: +payload.origin.slice(5, 7), d: +payload.origin.slice(8, 10) });
         const dict = (list, i) => (Array.isArray(list) && i >= 0 ? list[i] : '');
         for (let k = 0; k < payload.count; k++) {
+            const undatedArchive = payload.status?.[k] === 2;
+            if (undatedArchive && mode === 'hide') continue;
             const d = origin + payload.placed[k];
-            const archivedOn = payload.archived[k] >= 0 ? origin + payload.archived[k] : NaN;
+            const archivedOn = payload.archived[k] >= 0 ? origin + payload.archived[k]
+                : undatedArchive && mode === 'expire' ? d + UNDATED_VISIBLE_DAYS : NaN;
             const base = {
                 code: payload.code?.[k] || null,
                 cache_type: dict(payload.types, payload.type?.[k]),
@@ -156,7 +188,7 @@ function evolutionTablesByRecords(payload) {
                 state: dict(payload.regions, payload.region?.[k]),
                 county: dict(payload.counties, payload.county?.[k]),
             };
-            placed.push({ ...base, day: d, endDay: payload.status?.[k] === 2 ? d : archivedOn });
+            placed.push({ ...base, day: d, endDay: archivedOn });
             if (Number.isFinite(archivedOn)) archived.push({ ...base, day: archivedOn });
         }
     }
@@ -187,12 +219,20 @@ test('Évolution : la conversion en colonnes rend la même table que par enregis
         region: [0, 0, 0, 0, 1, 0, 0], regions: ['Bretagne', ' Normandie '],
         county: [0, 1, 0, 0, 1, 0, 1], counties: ['Finistère', 'Morbihan'],
     };
-    const fast = evolutionTables(payload);
-    const reference = evolutionTablesByRecords(payload);
-    assert.deepStrictEqual(plain(fast.placed), plain(reference.placed));
-    assert.deepStrictEqual(plain(fast.archived), plain(reference.archived));
+    // Comparées hors des notes de périmètre (undatedArchived, undatedMode),
+    // propres à la conversion directe.
+    const tableOnly = (table) => {
+        const { undatedArchived, undatedMode, ...rest } = plain(table);
+        return rest;
+    };
+    for (const undatedMode of ['hide', 'keep', 'expire']) {
+        const fast = evolutionTables(payload, { undatedMode });
+        const reference = evolutionTablesByRecords(payload, undatedMode);
+        assert.deepStrictEqual(tableOnly(fast.placed), plain(reference.placed), undatedMode);
+        assert.deepStrictEqual(tableOnly(fast.archived), plain(reference.archived), undatedMode);
+    }
     // Sans données valides : tables vides, comme avant.
-    assert.deepStrictEqual(plain(evolutionTables(null).placed), plain(tableFromRecords([], { source: 'evolution' })));
+    assert.deepStrictEqual(tableOnly(evolutionTables(null).placed), plain(tableFromRecords([], { source: 'evolution' })));
     assert.equal(evolutionTables({ count: 'x' }).archived.n, 0);
 });
 
@@ -224,11 +264,12 @@ test('actives : commencées et pas encore finies au jour donné', () => {
 });
 
 test('Évolution : caches actives par année, au total, par type', () => {
-    const { placed } = evolutionTables(evolutionPayload());
+    // « expire » : GC3 (archivée sans date) publiée puis retirée 7 jours après.
+    const { placed } = evolutionTables(evolutionPayload(), { undatedMode: 'expire' });
     const run = (raw) => runChartQuery(normalizeChartSpec({ source: 'evolution:1', ...raw }), placed, { today: TODAY });
     const byYear = run({ measure: { op: 'active' }, groupBy: 'year' });
     // Fin 2020 : GC1, GC2 ; fin 2021 : GC1 archivée le 1/1/2021, GC3 sans
-    // date jamais active, GC4 publiée en 2021 → GC2, GC4.
+    // date retirée le 8/1/2021, GC4 publiée en 2021 → GC2, GC4.
     assert.deepEqual(byYear.keys, [2020, 2021]);
     assert.deepEqual(byYear.series[0].values, [2, 2]);
     const total = run({ measure: { op: 'active' }, groupBy: 'none' });

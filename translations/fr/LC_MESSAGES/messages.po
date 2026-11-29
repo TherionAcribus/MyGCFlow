@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-29 09:24+0100\n"
+"POT-Creation-Date: 2026-11-29 09:47+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -18,7 +18,7 @@ msgstr ""
 msgid "Aucun fichier envoyé"
 msgstr "Aucun fichier envoyé"
 
-#: bdd.py:124 static/js/bdd.js:126 static/js/evolution_data.js:224
+#: bdd.py:124 static/js/bdd.js:126 static/js/evolution_data.js:162
 #: templates/menu_data.html:52 templates/menu_data_evolution.html:55
 msgid "Aucun fichier sélectionné"
 msgstr "Aucun fichier sélectionné"
@@ -557,7 +557,7 @@ msgstr "%(label)s incomplètes — ignorées"
 msgid "%(label)s invalides — ignorées"
 msgstr "%(label)s invalides — ignorées"
 
-#: log_formats.py:476 log_formats.py:704 static/js/evolution_data.js:1261
+#: log_formats.py:476 log_formats.py:704 static/js/evolution_data.js:1096
 #: static/js/labs.js:735 static/js/labs.js:879
 msgid "coordonnées"
 msgstr "coordonnées"
@@ -739,7 +739,7 @@ msgstr "Bêta-trouvaille"
 msgid "Premier log"
 msgstr "Premier log"
 
-#: poses_dataset.py:666 static/js/evolution_data.js:825 static/js/mapgl.js:4096
+#: poses_dataset.py:666 static/js/evolution_data.js:686 static/js/mapgl.js:4096
 #: static/js/poses_data.js:917 templates/menu_data_poses.html:83
 msgid "Active"
 msgstr "Active"
@@ -814,7 +814,7 @@ msgstr "Une tâche '%(type)s' est déjà en cours"
 msgid "Base de données"
 msgstr "Base de données"
 
-#: blueprints/core.py:198 static/js/evolution_data.js:443
+#: blueprints/core.py:198 static/js/evolution_data.js:352
 #: static/js/poses_data.js:286 static/js/stats_page_exports.js:242
 #: templates/guide.html:181 templates/guide.html:189 templates/guide.html:739
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:108
@@ -918,7 +918,7 @@ msgstr "Confirmer"
 #: blueprints/core.py:231 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:962
 #: static/js/stats_page_card_actions.js:45
-#: static/js/stats_page_dashboard.js:721 static/js/stats_page_links.js:219
+#: static/js/stats_page_dashboard.js:667 static/js/stats_page_links.js:219
 #: static/js/stats_page_links.js:267 static/js/stats_page_video.js:75
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
@@ -995,7 +995,7 @@ msgid "%(name)s : colonnes obligatoires absentes (%(columns)s)"
 msgstr "%(name)s : colonnes obligatoires absentes (%(columns)s)"
 
 #: blueprints/evolution.py:208 blueprints/gpx.py:317
-#: static/js/evolution_data.js:871
+#: static/js/evolution_data.js:729
 msgid "Un import est déjà en cours"
 msgstr "Un import est déjà en cours"
 
@@ -1807,7 +1807,7 @@ msgid "Analyse du fichier GPX en cours..."
 msgstr "Analyse du fichier GPX en cours..."
 
 #: static/js/bdd.js:560 static/js/bdd.js:2075 static/js/bdd.js:2146
-#: static/js/evolution_data.js:341 static/js/gc_logs.js:387
+#: static/js/evolution_data.js:263 static/js/gc_logs.js:387
 #: static/js/labs.js:1601 static/js/notifications.js:297
 #: static/js/notifications.js:342 static/js/poses_data.js:155
 msgid "Chargement"
@@ -1889,10 +1889,10 @@ msgstr "Erreur lors du chargement du fichier"
 #: static/js/bdd.js:783 static/js/bdd.js:2056 static/js/bdd.js:2096
 #: static/js/bdd.js:2263 static/js/bdd.js:2271 static/js/bdd.js:2556
 #: static/js/bdd.js:2646 static/js/dnf_data.js:191
-#: static/js/evolution_data.js:260 static/js/evolution_data.js:364
-#: static/js/evolution_data.js:1028 static/js/evolution_data.js:1032
-#: static/js/evolution_data.js:1382 static/js/evolution_data.js:1420
-#: static/js/evolution_data.js:1428 static/js/gc_logs.js:866
+#: static/js/evolution_data.js:192 static/js/evolution_data.js:284
+#: static/js/evolution_data.js:876 static/js/evolution_data.js:880
+#: static/js/evolution_data.js:1215 static/js/evolution_data.js:1250
+#: static/js/evolution_data.js:1258 static/js/gc_logs.js:866
 #: static/js/labs.js:2100 static/js/labs.js:2143 static/js/labs.js:2186
 #: static/js/notifications.js:421 static/js/owner_data.js:185
 #: static/js/poses_data.js:172 static/js/recording_perf.js:187
@@ -1955,11 +1955,11 @@ msgstr "Réponse invalide du serveur"
 msgid "Impossible de lancer l'import GPX"
 msgstr "Impossible de lancer l'import GPX"
 
-#: static/js/bdd.js:1914 static/js/evolution_data.js:981
+#: static/js/bdd.js:1914 static/js/evolution_data.js:832
 msgid "Erreur réseau lors de l'envoi du fichier"
 msgstr "Erreur réseau lors de l'envoi du fichier"
 
-#: static/js/bdd.js:1915 static/js/evolution_data.js:982
+#: static/js/bdd.js:1915 static/js/evolution_data.js:833
 msgid "Envoi du fichier annulé"
 msgstr "Envoi du fichier annulé"
 
@@ -3675,7 +3675,7 @@ msgid "Les ${n} dernières années"
 msgstr "Les ${n} dernières années"
 
 #: static/js/chart_labels.mjs:592 static/js/chart_labels.mjs:609
-#: static/js/stats_page_dashboard.js:74
+#: static/js/stats_page_dashboard.js:64
 msgid "Période du tableau de bord"
 msgstr "Période du tableau de bord"
 
@@ -3935,53 +3935,53 @@ msgstr "caches sans position connue"
 msgid "Actif quand les DNF sont affichés"
 msgstr "Actif quand les DNF sont affichés"
 
-#: static/js/evolution_data.js:226
+#: static/js/evolution_data.js:164
 #, python-brace-format
 msgid "${n} fichiers sélectionnés"
 msgstr "${n} fichiers sélectionnés"
 
-#: static/js/evolution_data.js:260
+#: static/js/evolution_data.js:192
 msgid "Impossible de lire la liste des bases"
 msgstr "Impossible de lire la liste des bases"
 
-#: static/js/evolution_data.js:288 static/js/evolution_data.js:1081
+#: static/js/evolution_data.js:219 static/js/evolution_data.js:925
 #, python-brace-format
 msgid "${name} (${n} caches)"
 msgstr "${name} (${n} caches)"
 
-#: static/js/evolution_data.js:320
+#: static/js/evolution_data.js:246
 msgid "La base sera affichée à la fin de l'animation."
 msgstr "La base sera affichée à la fin de l'animation."
 
-#: static/js/evolution_data.js:320 templates/menu_data_evolution.html:14
+#: static/js/evolution_data.js:246 templates/menu_data_evolution.html:14
 #: templates/menu_data_evolution.html:20
 msgid "Base de caches"
 msgstr "Base de caches"
 
-#: static/js/evolution_data.js:322
+#: static/js/evolution_data.js:248
 msgid "Arrêtez l'animation avant de changer de base."
 msgstr "Arrêtez l'animation avant de changer de base."
 
-#: static/js/evolution_data.js:322 static/js/evolution_data.js:1412
+#: static/js/evolution_data.js:248 static/js/evolution_data.js:1242
 #: static/js/mapgl.js:5175 static/js/mapgl.js:5227 static/js/mapgl.js:5234
 #: static/js/mapgl.js:6448 static/js/notifications.js:425
 msgid "Attention"
 msgstr "Attention"
 
-#: static/js/evolution_data.js:341
+#: static/js/evolution_data.js:263
 msgid "Chargement de la base..."
 msgstr "Chargement de la base..."
 
-#: static/js/evolution_data.js:364
+#: static/js/evolution_data.js:284
 #, python-brace-format
 msgid "Impossible de charger la base : ${message}"
 msgstr "Impossible de charger la base : ${message}"
 
-#: static/js/evolution_data.js:443 static/js/poses_data.js:286
+#: static/js/evolution_data.js:352 static/js/poses_data.js:286
 msgid "Le filtre s'appliquera à la fin de l'animation."
 msgstr "Le filtre s'appliquera à la fin de l'animation."
 
-#: static/js/evolution_data.js:490
+#: static/js/evolution_data.js:390
 #, python-brace-format
 msgid ""
 "${n} caches affichées : la carte peut devenir lente. Filtrez par pays ou "
@@ -3990,103 +3990,103 @@ msgstr ""
 "${n} caches affichées : la carte peut devenir lente. Filtrez par pays ou "
 "région pour alléger."
 
-#: static/js/evolution_data.js:491
+#: static/js/evolution_data.js:391
 msgid "Grosse sélection"
 msgstr "Grosse sélection"
 
-#: static/js/evolution_data.js:824
+#: static/js/evolution_data.js:685
 #, python-brace-format
 msgid "Archivée le ${date}"
 msgstr "Archivée le ${date}"
 
-#: static/js/evolution_data.js:825
+#: static/js/evolution_data.js:686
 msgid "Archivée (date inconnue)"
 msgstr "Archivée (date inconnue)"
 
-#: static/js/evolution_data.js:843
+#: static/js/evolution_data.js:704
 #, python-brace-format
 msgid "Placée le ${date}"
 msgstr "Placée le ${date}"
 
-#: static/js/evolution_data.js:871 static/js/evolution_data.js:875
-#: static/js/evolution_data.js:885 static/js/evolution_data.js:902
+#: static/js/evolution_data.js:729 static/js/evolution_data.js:733
+#: static/js/evolution_data.js:743 static/js/evolution_data.js:758
 #: templates/menu_data.html:545
 msgid "Import"
 msgstr "Import"
 
-#: static/js/evolution_data.js:875 static/js/evolution_data.js:902
+#: static/js/evolution_data.js:733 static/js/evolution_data.js:758
 msgid "Arrêtez l'animation avant d'importer."
 msgstr "Arrêtez l'animation avant d'importer."
 
-#: static/js/evolution_data.js:880
+#: static/js/evolution_data.js:738
 #, python-brace-format
 msgid "${name} : seuls les fichiers .csv sont acceptés"
 msgstr "${name} : seuls les fichiers .csv sont acceptés"
 
-#: static/js/evolution_data.js:881
+#: static/js/evolution_data.js:739
 #, python-brace-format
 msgid "${name} : fichier vide"
 msgstr "${name} : fichier vide"
 
-#: static/js/evolution_data.js:882
+#: static/js/evolution_data.js:740
 #, python-brace-format
 msgid "${name} : fichier trop volumineux (500 Mo au plus)"
 msgstr "${name} : fichier trop volumineux (500 Mo au plus)"
 
-#: static/js/evolution_data.js:918
+#: static/js/evolution_data.js:772
 msgid "Envoi des fichiers..."
 msgstr "Envoi des fichiers..."
 
-#: static/js/evolution_data.js:933 static/js/evolution_data.js:946
+#: static/js/evolution_data.js:787 static/js/evolution_data.js:800
 msgid "Import en cours..."
 msgstr "Import en cours..."
 
-#: static/js/evolution_data.js:951 static/js/labs.js:1267
+#: static/js/evolution_data.js:805 static/js/labs.js:1267
 msgid "L'import a échoué"
 msgstr "L'import a échoué"
 
-#: static/js/evolution_data.js:970
+#: static/js/evolution_data.js:821
 #, python-brace-format
 msgid "Envoi des fichiers : ${pct}%"
 msgstr "Envoi des fichiers : ${pct}%"
 
-#: static/js/evolution_data.js:978
+#: static/js/evolution_data.js:829
 msgid "Impossible de lancer l'import"
 msgstr "Impossible de lancer l'import"
 
-#: static/js/evolution_data.js:1012
+#: static/js/evolution_data.js:860
 msgid "Ma zone"
 msgstr "Ma zone"
 
-#: static/js/evolution_data.js:1028 static/js/evolution_data.js:1032
+#: static/js/evolution_data.js:876 static/js/evolution_data.js:880
 msgid "Impossible de créer la base"
 msgstr "Impossible de créer la base"
 
-#: static/js/evolution_data.js:1056
+#: static/js/evolution_data.js:900
 #, python-brace-format
 msgid "${files} ne correspondent pas aux exports déjà importés dans « ${name} »."
 msgstr "${files} ne correspondent pas aux exports déjà importés dans « ${name} »."
 
-#: static/js/evolution_data.js:1057
+#: static/js/evolution_data.js:901
 #, python-brace-format
 msgid "${file} ne correspond pas aux exports déjà importés dans « ${name} »."
 msgstr "${file} ne correspond pas aux exports déjà importés dans « ${name} »."
 
-#: static/js/evolution_data.js:1062
+#: static/js/evolution_data.js:906
 #, python-brace-format
 msgid "Créer une nouvelle base « ${name} »"
 msgstr "Créer une nouvelle base « ${name} »"
 
-#: static/js/evolution_data.js:1069
+#: static/js/evolution_data.js:913
 #, python-brace-format
 msgid "Ajouter à la base ouverte « ${name} » (${n} caches)"
 msgstr "Ajouter à la base ouverte « ${name} » (${n} caches)"
 
-#: static/js/evolution_data.js:1168
+#: static/js/evolution_data.js:1009
 msgid "Erreur d'import"
 msgstr "Erreur d'import"
 
-#: static/js/evolution_data.js:1201
+#: static/js/evolution_data.js:1041
 #, python-brace-format
 msgid ""
 "${read} lignes lues : ${added} nouvelles, ${updated} mises à jour, "
@@ -4095,22 +4095,22 @@ msgstr ""
 "${read} lignes lues : ${added} nouvelles, ${updated} mises à jour, "
 "${unchanged} inchangées"
 
-#: static/js/evolution_data.js:1205
+#: static/js/evolution_data.js:1045
 #, python-brace-format
 msgid "${n} caches archivées depuis le précédent export"
 msgstr "${n} caches archivées depuis le précédent export"
 
-#: static/js/evolution_data.js:1208
+#: static/js/evolution_data.js:1048
 #, python-brace-format
 msgid "${n} lignes plus anciennes que la version déjà connue, ignorées"
 msgstr "${n} lignes plus anciennes que la version déjà connue, ignorées"
 
-#: static/js/evolution_data.js:1211
+#: static/js/evolution_data.js:1051
 #, python-brace-format
 msgid "${n} doublons dans le fichier (version la plus récente retenue)"
 msgstr "${n} doublons dans le fichier (version la plus récente retenue)"
 
-#: static/js/evolution_data.js:1214
+#: static/js/evolution_data.js:1054
 #, python-brace-format
 msgid ""
 "${n} caches archivées sans date d'archivage : non affichées (option dans "
@@ -4119,12 +4119,12 @@ msgstr ""
 "${n} caches archivées sans date d'archivage : non affichées (option dans "
 "les filtres)"
 
-#: static/js/evolution_data.js:1218
+#: static/js/evolution_data.js:1058
 #, python-brace-format
 msgid "${n} lignes invalides ignorées (${reasons})"
 msgstr "${n} lignes invalides ignorées (${reasons})"
 
-#: static/js/evolution_data.js:1221
+#: static/js/evolution_data.js:1061
 #, python-brace-format
 msgid ""
 "${n} dates d'archivage antérieures au placement (disparition le jour du "
@@ -4133,12 +4133,12 @@ msgstr ""
 "${n} dates d'archivage antérieures au placement (disparition le jour du "
 "placement)"
 
-#: static/js/evolution_data.js:1224
+#: static/js/evolution_data.js:1064
 #, python-brace-format
 msgid "${n} caches réactivées : leur ancienne date d'archivage est ignorée"
 msgstr "${n} caches réactivées : leur ancienne date d'archivage est ignorée"
 
-#: static/js/evolution_data.js:1231
+#: static/js/evolution_data.js:1069
 #, python-brace-format
 msgid ""
 "${n} dates d'archivage illisibles, ignorées (formats lus : AAAA-MM-JJ, "
@@ -4147,7 +4147,7 @@ msgstr ""
 "${n} dates d'archivage illisibles, ignorées (formats lus : AAAA-MM-JJ, "
 "JJ/MM/AAAA)"
 
-#: static/js/evolution_data.js:1242
+#: static/js/evolution_data.js:1077
 msgid ""
 "Colonne « Ajouté » absente ou vide : les caches déjà connues par un "
 "export daté ne sont pas mises à jour"
@@ -4155,7 +4155,7 @@ msgstr ""
 "Colonne « Ajouté » absente ou vide : les caches déjà connues par un "
 "export daté ne sont pas mises à jour"
 
-#: static/js/evolution_data.js:1243
+#: static/js/evolution_data.js:1078
 #, python-brace-format
 msgid ""
 "${n} lignes sans date d'export (colonne « Ajouté ») : elles ne mettent "
@@ -4164,82 +4164,82 @@ msgstr ""
 "${n} lignes sans date d'export (colonne « Ajouté ») : elles ne mettent "
 "pas à jour les caches déjà connues par un export daté"
 
-#: static/js/evolution_data.js:1249
+#: static/js/evolution_data.js:1084
 #, python-brace-format
 msgid "Types non reconnus (couleur par défaut) : ${types}"
 msgstr "Types non reconnus (couleur par défaut) : ${types}"
 
-#: static/js/evolution_data.js:1253
+#: static/js/evolution_data.js:1088
 #, python-brace-format
 msgid "Tailles non reconnues (gardées telles quelles) : ${sizes}"
 msgstr "Tailles non reconnues (gardées telles quelles) : ${sizes}"
 
-#: static/js/evolution_data.js:1260
+#: static/js/evolution_data.js:1095
 msgid "code GC"
 msgstr "code GC"
 
-#: static/js/evolution_data.js:1262
+#: static/js/evolution_data.js:1097
 msgid "date de placement"
 msgstr "date de placement"
 
-#: static/js/evolution_data.js:1275
+#: static/js/evolution_data.js:1109
 msgid "Base vide : importez un export CSV."
 msgstr "Base vide : importez un export CSV."
 
-#: static/js/evolution_data.js:1279 static/js/zone_report_ui.js:86
+#: static/js/evolution_data.js:1113 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} caches"
 msgstr "${n} caches"
 
-#: static/js/evolution_data.js:1280
+#: static/js/evolution_data.js:1114
 #, python-brace-format
 msgid "${n} actives"
 msgstr "${n} actives"
 
-#: static/js/evolution_data.js:1281
+#: static/js/evolution_data.js:1115
 #, python-brace-format
 msgid "${n} archivées"
 msgstr "${n} archivées"
 
-#: static/js/evolution_data.js:1284
+#: static/js/evolution_data.js:1118
 #, python-brace-format
 msgid "${n} archivées sans date"
 msgstr "${n} archivées sans date"
 
-#: static/js/evolution_data.js:1289
+#: static/js/evolution_data.js:1123
 #, python-brace-format
 msgid "placements du ${from} au ${to}"
 msgstr "placements du ${from} au ${to}"
 
-#: static/js/evolution_data.js:1293
+#: static/js/evolution_data.js:1127
 #, python-brace-format
 msgid "export du ${date}"
 msgstr "export du ${date}"
 
-#: static/js/evolution_data.js:1326
+#: static/js/evolution_data.js:1160
 #, python-brace-format
 msgid "${date} · ${file} : ${added} nouvelles, ${updated} mises à jour"
 msgstr "${date} · ${file} : ${added} nouvelles, ${updated} mises à jour"
 
-#: static/js/evolution_data.js:1340 templates/menu_data_evolution.html:26
+#: static/js/evolution_data.js:1173 templates/menu_data_evolution.html:26
 msgid "Renommer la base"
 msgstr "Renommer la base"
 
-#: static/js/evolution_data.js:1340 templates/menu_data_evolution.html:22
+#: static/js/evolution_data.js:1173 templates/menu_data_evolution.html:22
 #: templates/modal_evolution.html:8
 msgid "Nouvelle base"
 msgstr "Nouvelle base"
 
-#: static/js/evolution_data.js:1369
+#: static/js/evolution_data.js:1202
 msgid "Nom refusé"
 msgstr "Nom refusé"
 
-#: static/js/evolution_data.js:1382 static/js/evolution_data.js:1428
+#: static/js/evolution_data.js:1215 static/js/evolution_data.js:1258
 #, python-brace-format
 msgid "Erreur : ${message}"
 msgstr "Erreur : ${message}"
 
-#: static/js/evolution_data.js:1403
+#: static/js/evolution_data.js:1233
 #, python-brace-format
 msgid ""
 "Supprimer la base « ${name} » et ses ${n} caches ? Les fichiers CSV "
@@ -4248,15 +4248,15 @@ msgstr ""
 "Supprimer la base « ${name} » et ses ${n} caches ? Les fichiers CSV "
 "d'origine ne sont pas touchés."
 
-#: static/js/evolution_data.js:1412
+#: static/js/evolution_data.js:1242
 msgid "Arrêtez l'animation avant de supprimer la base."
 msgstr "Arrêtez l'animation avant de supprimer la base."
 
-#: static/js/evolution_data.js:1420
+#: static/js/evolution_data.js:1250
 msgid "Suppression impossible"
 msgstr "Suppression impossible"
 
-#: static/js/evolution_data.js:1447
+#: static/js/evolution_data.js:1276
 msgid ""
 "Déposez vos exports CSV pour les ajouter à la base, une musique ou une "
 "image"
@@ -4719,7 +4719,7 @@ msgstr ""
 "Glissez ce bouton dans la barre de favoris de votre navigateur, puis "
 "cliquez-le depuis une page de geocaching.com."
 
-#: static/js/images_panels.js:563 static/js/stats_page_dashboard.js:59
+#: static/js/images_panels.js:563 static/js/stats_page_dashboard.js:53
 #: static/js/stats_page_gallery.js:103 static/js/stats_page_image.js:82
 #: static/js/stats_page_image.js:155 templates/stats_page.html:686
 msgid "Image"
@@ -4890,8 +4890,8 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:410
-#: static/js/stats_page_cards.js:497 static/js/stats_page_dashboard.js:614
-#: static/js/stats_page_dashboard.js:623 static/js/stats_page_themes.js:342
+#: static/js/stats_page_cards.js:497 static/js/stats_page_dashboard.js:567
+#: static/js/stats_page_dashboard.js:576 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:580 static/js/stats_ui.js:1837 static/js/ui.js:6459
 #: templates/menu_filtre.html:87 templates/menu_style.html:310
 #: templates/modal_evolution.html:85
@@ -6489,7 +6489,7 @@ msgstr "Hébergement"
 msgid "Ravitaillement / eau"
 msgstr "Ravitaillement / eau"
 
-#: static/js/parcours_labels.mjs:115 static/js/stats_page_dashboard.js:89
+#: static/js/parcours_labels.mjs:115 static/js/stats_page_dashboard.js:77
 #: templates/menu_data_parcours.html:341
 msgid "Personnalisée…"
 msgstr "Personnalisée…"
@@ -6601,7 +6601,7 @@ msgid "1 trouvaille"
 msgstr "1 trouvaille"
 
 #: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:692
-#: static/js/stats_page_dashboard.js:252 static/js/zone_layer.js:1273
+#: static/js/stats_page_dashboard.js:227 static/js/zone_layer.js:1273
 #: static/js/zone_layer.js:1308 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} trouvailles"
@@ -8482,7 +8482,7 @@ msgstr "Personnes"
 msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr "Vos trouvailles sont trop homogènes pour être filtrées."
 
-#: static/js/stats_filters_ui.js:159 static/js/stats_page_dashboard.js:648
+#: static/js/stats_filters_ui.js:159 static/js/stats_page_dashboard.js:600
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr "Retirer le filtre ${field}"
@@ -8583,12 +8583,12 @@ msgstr "Ces filtres remplacent ceux du tableau de bord : ${what}"
 msgid "Glisser pour redimensionner"
 msgstr "Glisser pour redimensionner"
 
-#: static/js/stats_page_cards.js:291 static/js/stats_page_dashboard.js:276
+#: static/js/stats_page_cards.js:291 static/js/stats_page_dashboard.js:250
 #, python-brace-format
 msgid "Jeu « ${name} »"
 msgstr "Jeu « ${name} »"
 
-#: static/js/stats_page_cards.js:293 static/js/stats_page_dashboard.js:278
+#: static/js/stats_page_cards.js:293 static/js/stats_page_dashboard.js:252
 #, python-brace-format
 msgid "${names} : données indisponibles"
 msgstr "${names} : données indisponibles"
@@ -8707,160 +8707,188 @@ msgstr "Comparaison à date : chaque période est arrêtée au ${date}."
 msgid "Aucune donnée sur cette période."
 msgstr "Aucune donnée sur cette période."
 
-#: static/js/stats_page_dashboard.js:51
+#: static/js/stats_page_dashboard.js:47
 #, python-brace-format
 msgid "Jeu ${id}"
 msgstr "Jeu ${id}"
 
-#: static/js/stats_page_dashboard.js:161
+#: static/js/stats_page_dashboard.js:135
 #, python-brace-format
 msgid "${n} périodes"
 msgstr "${n} périodes"
 
-#: static/js/stats_page_dashboard.js:165
+#: static/js/stats_page_dashboard.js:139
 #, python-brace-format
 msgid "${a} vs ${b}"
 msgstr "${a} vs ${b}"
 
-#: static/js/stats_page_dashboard.js:214 static/js/stats_page_dashboard.js:298
-#: static/js/stats_page_dashboard.js:405 static/js/stats_page_dashboard.js:425
-#: static/js/stats_page_dashboard.js:575 static/js/stats_page_dashboard.js:595
-#: static/js/stats_page_data.js:188 static/js/stats_page_exports.js:266
+#: static/js/stats_page_dashboard.js:177 static/js/stats_page_dashboard.js:271
+#: static/js/stats_page_dashboard.js:369 static/js/stats_page_dashboard.js:389
+#: static/js/stats_page_dashboard.js:528 static/js/stats_page_dashboard.js:548
+#: static/js/stats_page_data.js:168 static/js/stats_page_exports.js:266
 #: static/js/stats_page_exports.js:290 static/js/stats_page_video.js:1511
 #: static/js/stats_page_video.js:1903
 msgid "Mon tableau de bord"
 msgstr "Mon tableau de bord"
 
-#: static/js/stats_page_dashboard.js:220
+#: static/js/stats_page_dashboard.js:182
 #, python-brace-format
 msgid "${n} tableaux"
 msgstr "${n} tableaux"
 
-#: static/js/stats_page_dashboard.js:223 static/js/stats_page_exports.js:236
+#: static/js/stats_page_dashboard.js:185 static/js/stats_page_exports.js:236
 #, python-brace-format
 msgid "Évolution · ${name}"
 msgstr "Évolution · ${name}"
 
-#: static/js/stats_page_dashboard.js:241
+#: static/js/stats_page_dashboard.js:201
 msgid "Ce jeu Évolution n'existe plus."
 msgstr "Ce jeu Évolution n'existe plus."
 
-#: static/js/stats_page_dashboard.js:245
+#: static/js/stats_page_dashboard.js:204
 #, python-brace-format
 msgid "Jeu « ${name} » : données indisponibles"
 msgstr "Jeu « ${name} » : données indisponibles"
 
-#: static/js/stats_page_dashboard.js:248
+#: static/js/stats_page_dashboard.js:207
 #, python-brace-format
 msgid "${n} caches publiées"
 msgstr "${n} caches publiées"
 
-#: static/js/stats_page_dashboard.js:249
+#: static/js/stats_page_dashboard.js:208
 #, python-brace-format
 msgid "${n} archivages datés"
 msgstr "${n} archivages datés"
 
-#: static/js/stats_page_dashboard.js:254
+#: static/js/stats_page_dashboard.js:217
+msgid "1 archivée sans date, non comptée"
+msgstr "1 archivée sans date, non comptée"
+
+#: static/js/stats_page_dashboard.js:217
+#, python-brace-format
+msgid "${n} archivées sans date, non comptées"
+msgstr "${n} archivées sans date, non comptées"
+
+#: static/js/stats_page_dashboard.js:218
+msgid "1 archivée sans date, comptée active"
+msgstr "1 archivée sans date, comptée active"
+
+#: static/js/stats_page_dashboard.js:218
+#, python-brace-format
+msgid "${n} archivées sans date, comptées actives"
+msgstr "${n} archivées sans date, comptées actives"
+
+#: static/js/stats_page_dashboard.js:220
+#, python-brace-format
+msgid "1 archivée sans date, retirée ${days} jours après sa publication"
+msgstr "1 archivée sans date, retirée ${days} jours après sa publication"
+
+#: static/js/stats_page_dashboard.js:221
+#, python-brace-format
+msgid "${n} archivées sans date, retirées ${days} jours après leur publication"
+msgstr "${n} archivées sans date, retirées ${days} jours après leur publication"
+
+#: static/js/stats_page_dashboard.js:229
 #, python-brace-format
 msgid "${n} DNF"
 msgstr "${n} DNF"
 
-#: static/js/stats_page_dashboard.js:255
+#: static/js/stats_page_dashboard.js:230
 #, python-brace-format
 msgid "${n} caches posées"
 msgstr "${n} caches posées"
 
-#: static/js/stats_page_dashboard.js:256
+#: static/js/stats_page_dashboard.js:231
 #, python-brace-format
 msgid "${n} trouvailles reçues"
 msgstr "${n} trouvailles reçues"
 
-#: static/js/stats_page_dashboard.js:265
+#: static/js/stats_page_dashboard.js:240
 #, python-brace-format
 msgid "${n} avec les filtres"
 msgstr "${n} avec les filtres"
 
-#: static/js/stats_page_dashboard.js:269
+#: static/js/stats_page_dashboard.js:244
 #, python-brace-format
 msgid "${n} sans date de trouvaille, non comptées"
 msgstr "${n} sans date de trouvaille, non comptées"
 
-#: static/js/stats_page_dashboard.js:307
+#: static/js/stats_page_dashboard.js:280
 msgid "Nouveau tableau de bord…"
 msgstr "Nouveau tableau de bord…"
 
-#: static/js/stats_page_dashboard.js:308
+#: static/js/stats_page_dashboard.js:281
 msgid "Dupliquer ce tableau de bord"
 msgstr "Dupliquer ce tableau de bord"
 
-#: static/js/stats_page_dashboard.js:316
+#: static/js/stats_page_dashboard.js:287
 msgid "Importer un tableau de bord…"
 msgstr "Importer un tableau de bord…"
 
-#: static/js/stats_page_dashboard.js:317 static/js/stats_page_dashboard.js:341
+#: static/js/stats_page_dashboard.js:288 static/js/stats_page_dashboard.js:309
 msgid "Exporter ce tableau de bord (fichier)"
 msgstr "Exporter ce tableau de bord (fichier)"
 
-#: static/js/stats_page_dashboard.js:321
+#: static/js/stats_page_dashboard.js:292
 msgid "Supprimer ce tableau de bord"
 msgstr "Supprimer ce tableau de bord"
 
-#: static/js/stats_page_dashboard.js:328
+#: static/js/stats_page_dashboard.js:298
 msgid "Imprimer"
 msgstr "Imprimer"
 
-#: static/js/stats_page_dashboard.js:334 templates/stats_page.html:142
+#: static/js/stats_page_dashboard.js:302 templates/stats_page.html:142
 msgid "Ce tableau de bord est vide."
 msgstr "Ce tableau de bord est vide."
 
-#: static/js/stats_page_dashboard.js:335 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:303 templates/guide.html:782
 msgid "Enregistrer le tableau en image (PNG)"
 msgstr "Enregistrer le tableau en image (PNG)"
 
-#: static/js/stats_page_dashboard.js:336 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:304 templates/guide.html:782
 msgid "Copier l'image du tableau"
 msgstr "Copier l'image du tableau"
 
-#: static/js/stats_page_dashboard.js:337 templates/guide.html:797
+#: static/js/stats_page_dashboard.js:305 templates/guide.html:797
 msgid "Créer la vidéo du tableau…"
 msgstr "Créer la vidéo du tableau…"
 
-#: static/js/stats_page_dashboard.js:350 templates/stats_page.html:799
+#: static/js/stats_page_dashboard.js:316 templates/stats_page.html:799
 msgid "Comme l'écran"
 msgstr "Comme l'écran"
 
-#: static/js/stats_page_dashboard.js:351 templates/_app_header.html:52
+#: static/js/stats_page_dashboard.js:317 templates/_app_header.html:52
 #: templates/menu_info_parcours.html:233 templates/menu_options.html:34
 #: templates/menu_stats.html:368 templates/menu_style.html:169
 #: templates/stats_page.html:800
 msgid "Clair"
 msgstr "Clair"
 
-#: static/js/stats_page_dashboard.js:352 templates/_app_header.html:53
+#: static/js/stats_page_dashboard.js:318 templates/_app_header.html:53
 #: templates/menu_info_parcours.html:236 templates/menu_options.html:35
 #: templates/menu_stats.html:367 templates/menu_style.html:172
 #: templates/stats_page.html:801
 msgid "Sombre"
 msgstr "Sombre"
 
-#: static/js/stats_page_dashboard.js:361
+#: static/js/stats_page_dashboard.js:327
 msgid "Fond des images et des vidéos"
 msgstr "Fond des images et des vidéos"
 
-#: static/js/stats_page_dashboard.js:387 static/js/stats_page_themes.js:356
+#: static/js/stats_page_dashboard.js:353 static/js/stats_page_themes.js:356
 #, python-brace-format
 msgid "${name} (copie)"
 msgstr "${name} (copie)"
 
-#: static/js/stats_page_dashboard.js:409
+#: static/js/stats_page_dashboard.js:373
 msgid "Ce fichier n'est pas un tableau de bord MyGCFlow."
 msgstr "Ce fichier n'est pas un tableau de bord MyGCFlow."
 
-#: static/js/stats_page_dashboard.js:410
+#: static/js/stats_page_dashboard.js:374
 msgid "Ce tableau de bord vient d'une version plus récente de MyGCFlow."
 msgstr "Ce tableau de bord vient d'une version plus récente de MyGCFlow."
 
-#: static/js/stats_page_dashboard.js:411
+#: static/js/stats_page_dashboard.js:375
 msgid ""
 "Ce tableau de bord porte sur une zone Évolution : importez d'abord un jeu"
 " sur la page Évolution."
@@ -8868,92 +8896,92 @@ msgstr ""
 "Ce tableau de bord porte sur une zone Évolution : importez d'abord un jeu"
 " sur la page Évolution."
 
-#: static/js/stats_page_dashboard.js:419 static/js/stats_page_dashboard.js:430
-#: static/js/stats_page_dashboard.js:443
+#: static/js/stats_page_dashboard.js:383 static/js/stats_page_dashboard.js:394
+#: static/js/stats_page_dashboard.js:406
 msgid "Importer un tableau de bord"
 msgstr "Importer un tableau de bord"
 
-#: static/js/stats_page_dashboard.js:427
+#: static/js/stats_page_dashboard.js:391
 msgid "Thème importé"
 msgstr "Thème importé"
 
-#: static/js/stats_page_dashboard.js:442
+#: static/js/stats_page_dashboard.js:405
 #, python-brace-format
 msgid "Jeu Évolution d'origine introuvable : le tableau porte sur « ${name} »."
 msgstr "Jeu Évolution d'origine introuvable : le tableau porte sur « ${name} »."
 
-#: static/js/stats_page_dashboard.js:445
+#: static/js/stats_page_dashboard.js:408
 #, python-brace-format
 msgid "Tableau de bord « ${name} » importé."
 msgstr "Tableau de bord « ${name} » importé."
 
-#: static/js/stats_page_dashboard.js:455 static/js/stats_page_data.js:240
+#: static/js/stats_page_dashboard.js:418 static/js/stats_page_data.js:213
 #, python-brace-format
 msgid "Chargement du jeu Évolution « ${name} »…"
 msgstr "Chargement du jeu Évolution « ${name} »…"
 
-#: static/js/stats_page_dashboard.js:511
+#: static/js/stats_page_dashboard.js:464
 msgid "Actualisation des données…"
 msgstr "Actualisation des données…"
 
-#: static/js/stats_page_dashboard.js:528
+#: static/js/stats_page_dashboard.js:482
 msgid "Données actualisées."
 msgstr "Données actualisées."
 
-#: static/js/stats_page_dashboard.js:532
+#: static/js/stats_page_dashboard.js:486
 msgid "Les données n'ont pas pu être relues : les précédentes restent affichées."
 msgstr "Les données n'ont pas pu être relues : les précédentes restent affichées."
 
-#: static/js/stats_page_dashboard.js:532 templates/stats_page.html:110
+#: static/js/stats_page_dashboard.js:486 templates/stats_page.html:110
 msgid "Actualiser les données"
 msgstr "Actualiser les données"
 
-#: static/js/stats_page_dashboard.js:613
+#: static/js/stats_page_dashboard.js:566
 #, python-brace-format
 msgid "Supprimer le tableau de bord « ${name} » et ses graphiques ?"
 msgstr "Supprimer le tableau de bord « ${name} » et ses graphiques ?"
 
-#: static/js/stats_page_dashboard.js:685
+#: static/js/stats_page_dashboard.js:635
 msgid "Aucune cache ne correspond."
 msgstr "Aucune cache ne correspond."
 
-#: static/js/stats_page_dashboard.js:685
+#: static/js/stats_page_dashboard.js:635
 msgid "Aucune trouvaille ne correspond."
 msgstr "Aucune trouvaille ne correspond."
 
-#: static/js/stats_page_dashboard.js:687
+#: static/js/stats_page_dashboard.js:637
 #, python-brace-format
 msgid "${n} caches publiées sur ${total}"
 msgstr "${n} caches publiées sur ${total}"
 
-#: static/js/stats_page_dashboard.js:687
+#: static/js/stats_page_dashboard.js:637
 #, python-brace-format
 msgid "${n} trouvailles sur ${total}"
 msgstr "${n} trouvailles sur ${total}"
 
-#: static/js/stats_page_dashboard.js:721
+#: static/js/stats_page_dashboard.js:667
 msgid "Filtres de la carte appliqués."
 msgstr "Filtres de la carte appliqués."
 
-#: static/js/stats_page_dashboard.js:744
+#: static/js/stats_page_dashboard.js:689
 #, python-brace-format
 msgid "la recherche « ${text} »"
 msgstr "la recherche « ${text} »"
 
-#: static/js/stats_page_dashboard.js:747
+#: static/js/stats_page_dashboard.js:692
 #, python-brace-format
 msgid "les dates de pose ${range} : la page filtre par année entière"
 msgstr "les dates de pose ${range} : la page filtre par année entière"
 
-#: static/js/stats_page_dashboard.js:749
+#: static/js/stats_page_dashboard.js:694
 msgid "les trouvailles sans pays, que la carte garde"
 msgstr "les trouvailles sans pays, que la carte garde"
 
-#: static/js/stats_page_dashboard.js:750
+#: static/js/stats_page_dashboard.js:695
 msgid "les trouvailles sans région, que la carte garde"
 msgstr "les trouvailles sans région, que la carte garde"
 
-#: static/js/stats_page_dashboard.js:751
+#: static/js/stats_page_dashboard.js:696
 msgid ""
 "les Lab Caches, que la carte garde malgré les filtres propres aux "
 "géocaches"
@@ -8961,7 +8989,7 @@ msgstr ""
 "les Lab Caches, que la carte garde malgré les filtres propres aux "
 "géocaches"
 
-#: static/js/stats_page_dashboard.js:790
+#: static/js/stats_page_dashboard.js:729
 msgid ""
 "Avec ses filtres actuels, la carte n'affiche aucune trouvaille : rien "
 "n'est repris."
@@ -8969,15 +8997,15 @@ msgstr ""
 "Avec ses filtres actuels, la carte n'affiche aucune trouvaille : rien "
 "n'est repris."
 
-#: static/js/stats_page_dashboard.js:798
+#: static/js/stats_page_dashboard.js:737
 msgid "La carte montre toutes vos trouvailles : aucun filtre à reprendre."
 msgstr "La carte montre toutes vos trouvailles : aucun filtre à reprendre."
 
-#: static/js/stats_page_dashboard.js:802
+#: static/js/stats_page_dashboard.js:741
 msgid "Filtres de la carte repris (1 trouvaille) : vérifiez-les, puis appliquez."
 msgstr "Filtres de la carte repris (1 trouvaille) : vérifiez-les, puis appliquez."
 
-#: static/js/stats_page_dashboard.js:803
+#: static/js/stats_page_dashboard.js:742
 #, python-brace-format
 msgid ""
 "Filtres de la carte repris (${n} trouvailles) : vérifiez-les, puis "
@@ -8986,28 +9014,28 @@ msgstr ""
 "Filtres de la carte repris (${n} trouvailles) : vérifiez-les, puis "
 "appliquez."
 
-#: static/js/stats_page_dashboard.js:817
+#: static/js/stats_page_dashboard.js:756
 #, python-brace-format
 msgid "Période du tableau de bord : ${range} (dates de trouvaille de la carte)"
 msgstr "Période du tableau de bord : ${range} (dates de trouvaille de la carte)"
 
-#: static/js/stats_page_dashboard.js:824
+#: static/js/stats_page_dashboard.js:763
 msgid "Sans équivalent ici :"
 msgstr "Sans équivalent ici :"
 
-#: static/js/stats_page_data.js:200 templates/stats_page.html:40
+#: static/js/stats_page_data.js:180 templates/stats_page.html:40
 msgid "Chargement de vos statistiques…"
 msgstr "Chargement de vos statistiques…"
 
-#: static/js/stats_page_data.js:212 templates/stats_page.html:46
+#: static/js/stats_page_data.js:190 templates/stats_page.html:46
 msgid "Vos trouvailles n'ont pas pu être chargées."
 msgstr "Vos trouvailles n'ont pas pu être chargées."
 
-#: static/js/stats_page_data.js:213
+#: static/js/stats_page_data.js:191
 msgid "Vos jeux Évolution n'ont pas pu être chargés."
 msgstr "Vos jeux Évolution n'ont pas pu être chargés."
 
-#: static/js/stats_page_data.js:248
+#: static/js/stats_page_data.js:221
 msgid "Les statistiques n'ont pas pu être chargées."
 msgstr "Les statistiques n'ont pas pu être chargées."
 

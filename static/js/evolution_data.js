@@ -41,6 +41,8 @@ import {
     maxEventsInWindow,
     setUndatedArchivedDelay,
     stepEvolution,
+    UNDATED_VISIBLE_DAYS,
+    undatedArchiveMode,
 } from './evolution_timeline.mjs';
 import { EVO_NEVER_DAY } from './evolution_style.mjs';
 
@@ -51,10 +53,6 @@ const MAX_CSV_BYTES = 500 * 1024 * 1024;
 // sensible (~1 Ko par cache affichée) : l'utilisateur est prévenu.
 const LARGE_SELECTION = 300000;
 const TASK_POLL_MS = 400;
-// Mode « expire » des archivées sans date : disparition arbitraire N jours
-// après le placement — juste assez pour voir le flash d'apparition puis
-// celui de disparition.
-const UNDATED_VISIBLE_DAYS = 7;
 
 let datasets = [];
 let current = null;          // base ouverte (entrée de la liste)
@@ -110,7 +108,7 @@ export async function initEvolutionPage() {
     const undatedSel = el('selectUndatedArchived');
     if (undatedSel) {
         const mode = window.userSettings?.evolution_undated_archives;
-        undatedSel.value = ['hide', 'keep', 'expire'].includes(mode) ? mode : 'hide';
+        undatedSel.value = undatedArchiveMode(mode);
     }
     // Lien d'entrée « ?dataset=<id> » (zone d'une carte Statistiques) : ce
     // jeu plutôt que le dernier mémorisé — loadDataset le mémorise ensuite

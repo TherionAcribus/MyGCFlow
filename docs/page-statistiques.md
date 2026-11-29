@@ -490,8 +490,16 @@ ciblée puis `renderDashboard`), la note de périmètre la signale et
 l'éditeur la suffixe « (indisponible) ». Pour Évolution, seul le 404 est
 traité comme un jeu supprimé (« n'existe plus », pas de relance) — toute
 autre erreur est relançable, la promesse n'étant pas gardée en cache.
-Archivée sans date (Évolution) : comptée parmi les publiées, jamais
-active ni archivée.
+Archivée sans date (Évolution) : même sort que sur la carte `/evolution`
+(préférence `evolution_undated_archives`, lue au chargement du jeu et
+relue par « Actualiser ») — `hide` (défaut) l'écarte des publiées comme
+des archivages, `keep` la compte active jusqu'au bout, `expire` l'archive
+7 jours après son placement (`UNDATED_VISIBLE_DAYS` d'evolution_timeline.mjs,
+partagé avec la carte). Leur nombre et le mode appliqué sont notés sur la
+table des publiées (`undatedArchived`, `undatedMode`) et dits dans la note
+de périmètre du tableau. Jusqu'au 2026-11-29, la page avait sa propre
+règle (publiée, jamais active ni archivée) : ses totaux différaient de la
+carte.
 
 **Performance.** Mesures du 2026-11-08 sur une copie des données réelles
 (19 591 trouvailles, jeu Évolution « France » de 464 475 caches) :
