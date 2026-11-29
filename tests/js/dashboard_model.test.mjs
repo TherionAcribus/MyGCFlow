@@ -474,3 +474,8 @@ test('couleurs partagées : thème fourni par son nom, thème personnel en entie
     // Dupliquer garde les couleurs du tableau.
     assert.equal(duplicateDashboard(dashboard, { newId: seqId }).theme, 'abcdef01');
 });
+
+test('question : hauteur de carte propre (liste longue), M sinon', () => {
+    assert.equal(itemFromQuestion('evo_net_counties', { dataset: 3 }).height, 'L');
+    assert.equal(itemFromQuestion('evo_weekday', { dataset: 3 }).height, 'M');
+});

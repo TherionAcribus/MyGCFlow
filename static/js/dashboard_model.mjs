@@ -318,6 +318,14 @@ export const QUESTIONS = Object.freeze([
     { id: 'evo_best_month', family: 'evolution', group: 'zone_compare', icon: 'ti-trophy', size: 'L', spec: { source: EVO, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'bar', record: true } } },
     { id: 'evo_archive_wave', family: 'evolution', group: 'zone_compare', icon: 'ti-trending-down', size: 'L', spec: { source: EVO_ARCHIVED, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'bar', record: true } } },
     { id: 'evo_peak', family: 'evolution', group: 'zone_compare', icon: 'ti-mountain', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar', record: true } } },
+    // Habitudes et géographie de la zone (2026-11-29, bloc 1).
+    { id: 'evo_weekday', family: 'evolution', group: 'zone', icon: 'ti-calendar-week', size: 'M', spec: { source: EVO, groupBy: 'weekday', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'evo_archive_season', family: 'evolution', group: 'zone', icon: 'ti-calendar-month', size: 'M', spec: { source: EVO_ARCHIVED, groupBy: 'month_of_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'evo_pyramid', family: 'evolution', group: 'zone_caches', icon: 'ti-stack-3', size: 'L', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'published_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'evo_lifetime_types', family: 'evolution', group: 'zone_caches', icon: 'ti-hourglass-high', size: 'M', spec: { source: EVO_ARCHIVED, measure: { op: 'mean', field: 'lifetime' }, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value' } } },
+    { id: 'evo_net_counties', family: 'evolution', group: 'zone_compare', icon: 'ti-arrows-sort', size: 'L', height: 'L', spec: { source: EVO, extraSources: [EVO_ARCHIVED], groupBy: 'county', periods: [{ kind: 'rolling', unit: 'month', count: 12 }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 50 }, compare: { layout: 'delta' } } },
+    { id: 'evo_zones_new', family: 'evolution', group: 'zone_maps', icon: 'ti-map-pin-plus', size: 'L', spec: { source: EVO, groupBy: 'zone_subregion', periods: [{ kind: 'current', unit: 'year' }], view: { chart: 'map' } } },
+    { id: 'evo_zones_gone', family: 'evolution', group: 'zone_maps', icon: 'ti-map-pin-minus', size: 'L', spec: { source: EVO_ARCHIVED, groupBy: 'zone_subregion', periods: [{ kind: 'current', unit: 'year' }], view: { chart: 'map' } } },
     // Ma couverture : la part trouvée hors carte (chart_query.mjs › foundShareAt).
     { id: 'evo_coverage_now', family: 'evolution', group: 'zone_coverage', icon: 'ti-target-arrow', size: 'S', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
     { id: 'evo_coverage_curve', family: 'evolution', group: 'zone_coverage', icon: 'ti-chart-line', size: 'M', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'area' } } },
@@ -348,7 +356,7 @@ export function itemFromQuestion(id, { newId = newChartId, title = '', dataset =
         if (!dataset) return null;
         spec = { ...rebindEvolution(spec, dataset), id: spec.id };
     }
-    return { size: question.size, height: 'M', spec };
+    return { size: question.size, height: question.height || 'M', spec };
 }
 
 // Ce qu'un graphique montre, sans ce qui l'habille (identifiant, titre,

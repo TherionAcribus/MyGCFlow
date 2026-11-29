@@ -707,6 +707,18 @@ objectif suppose un rythme de comptage, sans sens pour une part.
 (`compare.layout: 'delta'`, barres bleues / rouges) — question « Solde net
 chaque année » (et 12 derniers mois).
 
+**Écart trié « par valeur »** (2026-11-29, `sortByDelta` de chart_query.mjs) :
+par l'écart lui-même — ce que montrent les barres —, du plus grand gain à
+la plus forte perte, « Autres » / « Inconnu » en fin ; avant, le tri suivait
+le total des deux séries, calculé avant l'écart. Question « Les
+départements qui gagnent ou perdent » (solde 12 mois, top 50, carte haute :
+`height` d'une question, `itemFromQuestion`). Les autres questions du
+bloc du 2026-11-29 n'utilisent que l'existant : jour de pose, saison des
+archivages, pyramide (caches actives par année de publication — un stock
+ne garde dans ce domaine que les années ayant des caches en place),
+durée de vie moyenne par type, cartes des publications / archivages de
+l'année.
+
 **« Toute la période » s'arrête à aujourd'hui** (le jour de l'export pour un
 tableau Évolution, `dataToday`) : des événements annoncés à l'avance (pose
 datée dans le futur : jusqu'en mai 2027 dans le jeu « France ») étiraient

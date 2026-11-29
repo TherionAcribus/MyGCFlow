@@ -560,3 +560,33 @@ test('« toute la période » s’arrête à aujourd’hui (événements annonc�
     const result = runChartQuery(spec, table, { today: day('2026-11-29') });
     assert.equal(result.keys.at(-1), 2026);
 });
+
+test('Évolution : pyramide des caches en place (sans année encore vide) et solde par catégorie trié par écart', () => {
+    const rows = [
+        { day: day('2019-05-01'), county: 'A' }, { day: day('2020-05-01'), county: 'A' },
+        { day: day('2020-06-01'), endDay: day('2021-01-01'), county: 'B' },
+        // Événement annoncé : posé dans le futur, pas encore en place.
+        { day: day('2031-06-01'), county: 'B' },
+    ];
+    const placed = tableFromRecords(rows.map((r) => ({ ...r, published: r.day })), { source: 'evolution' });
+    const pyramid = runChartQuery(normalizeChartSpec({ source: 'evolution:1', measure: { op: 'active' }, groupBy: 'published_year',
+        periods: [{ kind: 'all' }] }), placed, { today: day('2026-11-29') });
+    assert.deepEqual(pyramid.keys, [2019, 2020]);
+    assert.deepEqual(pyramid.series[0].values, [1, 1]);
+
+    // Solde par département : A +2 (2 posées, aucun archivage) ; B plus
+    // actif (1 posée, 3 archivées) mais −2. Par activité, B passerait
+    // devant ; trié par écart, le gain d'abord.
+    const archived = tableFromRecords(['2021-01-01', '2021-02-01', '2021-03-01'].map((d) => ({ day: day(d), county: 'B' })),
+        { source: 'evolution:archived' });
+    const tables = { 'evolution:1': placed, 'evolution:1:archived': archived };
+    const raw = { source: 'evolution:1', extraSources: ['evolution:1:archived'], groupBy: 'county',
+        periods: [{ kind: 'range', from: '2019-01-01', to: '2026-11-29' }], compare: { layout: 'delta' } };
+    const run = (sort) => runChartQueries(normalizeChartSpec({ ...raw, view: { chart: 'bar', sort } }), (s) => tables[s],
+        { today: day('2026-11-29') });
+    assert.deepEqual(run('natural').keys, ['B', 'A']);
+    const net = run('value');
+    assert.deepEqual(net.keys, ['A', 'B']);
+    assert.deepEqual(net.delta.values, [2, -2]);
+    assert.deepEqual(net.series.map((s) => s.values), [[2, 1], [0, 3]]);
+});

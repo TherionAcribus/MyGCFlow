@@ -588,8 +588,12 @@ export function runChartQuery(spec, table, options = {}) {
             // parmi les archivages), dans l'ordre du domaine.
             axisKeys = FIXED_KEYS[dim].filter((key) => counts.has(key));
         } else if (dim === 'published_year') {
-            // Plusieurs sources : domaine commun passé par `yearDomain`.
-            const domain = options.yearDomain || yearDomainOf(counts);
+            // Plusieurs sources : domaine commun passé par `yearDomain`. Un
+            // stock garde toutes ses valeurs à zéro (rankCountsOf) : son
+            // domaine ne court que sur les années qui ont des caches en place
+            // (pas d'année d'événements annoncés à l'avance, encore vide).
+            const present = stock ? new Map([...counts].filter(([, n]) => n > 0)) : counts;
+            const domain = options.yearDomain || yearDomainOf(present);
             axisKeys = domain ? rangeKeys(domain.max - domain.min + 1)
                 .map((i) => domain.min + i - 1) : [];
         } else {
@@ -823,6 +827,7 @@ export function runChartQuery(spec, table, options = {}) {
             values: a.map((v, i) => (v === null || b[i] === null ? null : v - b[i])),
             ratios: a.map((v, i) => (v === null || b[i] === null || b[i] === 0 ? null : (v - b[i]) / b[i])),
         };
+        axisKeys = sortByDelta({ kind, keys: axisKeys, series, delta }, spec);
     }
 
     return {
@@ -1039,6 +1044,24 @@ function sumCounts(preps, accessorName) {
     return combined;
 }
 
+// Écart par catégorie trié « par valeur » : par l'ÉCART (ce que montrent les
+// barres), du plus grand gain à la plus forte perte — « les départements qui
+// gagnent ou perdent des caches ». « Autres » et « Inconnu » restent en fin.
+// Réordonne séries et écart en place ; rend l'axe trié.
+function sortByDelta({ kind, keys, series, delta }, spec) {
+    if (kind !== 'category' || spec.view.sort !== 'value' || keys.length < 2) return keys;
+    const at = (i) => (delta.values[i] === null ? -Infinity : delta.values[i]);
+    const order = keys.map((_, i) => i).sort((a, b) => tailRank(keys[a]) - tailRank(keys[b]) || at(b) - at(a));
+    for (const s of series) {
+        s.values = order.map((i) => s.values[i]);
+        if (s.dates) s.dates = order.map((i) => s.dates[i]);
+        if (s.records) s.records = order.map((i) => s.records[i]);
+    }
+    delta.values = order.map((i) => delta.values[i]);
+    delta.ratios = order.map((i) => delta.ratios[i]);
+    return order.map((i) => keys[i]);
+}
+
 // Plafonds communs à plusieurs sources : top N de l'axe, top N de la 2ᵉ
 // dimension, étendue des années de publication. Un plafond choisi source
 // par source laisserait une valeur « Autres » ici et principale là — elle
@@ -1154,6 +1177,7 @@ export function runChartQueries(spec, tableOf, options = {}) {
             values: a.map((v, i) => (v === null || b[i] === null ? null : v - b[i])),
             ratios: a.map((v, i) => (v === null || b[i] === null || b[i] === 0 ? null : (v - b[i]) / b[i])),
         };
+        keys = sortByDelta({ kind: base.kind, keys, series: kept, delta }, spec);
     }
     return {
         ...base,

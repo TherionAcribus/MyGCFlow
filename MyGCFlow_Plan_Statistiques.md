@@ -179,7 +179,13 @@ objectif sur une part (projection au rythme sans sens). **E fait le
 2026-11-29** : un clic sur une date d'un graphique Évolution ouvre la carte
 du jeu en pause au dernier jour de la case (`evolutionLinkFor`), une
 catégorie filtre le tableau ; date hors de la plage d'animation signalée
-sur la carte. Reste F (plusieurs jeux par tableau : décision utilisateur).
+sur la carte. F écarté par l'utilisateur (2026-11-29). **Nouveaux graphiques,
+bloc 1 fait le 2026-11-29** : jour de pose, saison des archivages, pyramide
+du parc, durée de vie par type, départements qui gagnent ou perdent (écart
+trié par écart), cartes des publications et archivages de l'année. Proposés,
+non faits : courbes de survie par génération, mélange des types à 100 %,
+« ce qu'il me reste à trouver », médiane (bloc 2) ; colonnes de l'export non
+gardées — PF, Premium, Challenge, altitude, trouvailles (bloc 3).
 
 Décisions prises avec l'utilisateur :
 
