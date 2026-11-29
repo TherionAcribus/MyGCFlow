@@ -364,8 +364,44 @@ test('total au centre des anneaux : la somme des parts, à sa place, à la taill
     // Un trou minuscule : rien d'écrit.
     const tiny = longOption(raw, { width: 120, height: 900 }).option;
     assert.equal(tiny.title.filter((x) => x.textVerticalAlign === 'middle').length, 0);
+});
 
-    // Pas de total quand la somme des parts n'en est pas un.
+test('années vides : anneau en pointillés avec « 0 », petit graphique « Aucune donnée »', () => {
+    // 2020 : aucune trouvaille dans la table de test.
+    const picked = [{ kind: 'picked', unit: 'year', values: ['2020', '2025'] }];
+    const size = { ...ctx, width: 800, height: 300 };
+    const donutSpec = normalizeChartSpec({ groupBy: 'cache_type', view: { chart: 'donut' }, periods: picked, compare: { toDate: false } }, () => 'abcdef');
+    const donut = buildChartOption(runChartQuery(donutSpec, table, { today: TODAY }), donutSpec, size);
+    const [empty, full] = donut.series;
+    assert.equal(empty.data.length, 0);
+    // Le disque gris plein d'ECharts devient un contour en pointillés.
+    assert.equal(empty.showEmptyCircle, true);
+    assert.equal(empty.emptyCircleStyle.color, 'transparent');
+    assert.equal(empty.emptyCircleStyle.borderType, 'dashed');
+    assert.ok(full.data.length > 0);
+    // « 0 » discret au centre de l'anneau vide, sans nom.
+    const centers = donut.title.filter((x) => x.textVerticalAlign === 'middle');
+    assert.deepEqual(centers.map((x) => x.value), ['0', '3']);
+    assert.equal(centers[0].noun, '');
+    assert.equal(centers[0].textStyle.rich.v.color, tokens.textMuted);
+
+    // Barres côte à côte : « Aucune donnée » au milieu de la case vide.
+    const barSpec = normalizeChartSpec({ groupBy: 'month_of_year', periods: picked, compare: { layout: 'side', toDate: false } }, () => 'abcdef');
+    const bars = buildChartOption(runChartQuery(barSpec, table, { today: TODAY }), barSpec, size);
+    const notes = bars.title.filter((x) => x.text === 'Aucune donnée');
+    assert.equal(notes.length, 1);
+    const grid = bars.grid[0];
+    assert.equal(notes[0].left, grid.left + grid.width / 2);
+    assert.equal(notes[0].top, grid.top + grid.height / 2);
+    // Sans taille connue (repli en %) : rien.
+    const unsized = buildChartOption(runChartQuery(barSpec, table, { today: TODAY }), barSpec, ctx);
+    assert.equal(unsized.title.filter((x) => x.text === 'Aucune donnée').length, 0);
+});
+
+// Pas de total quand la somme des parts n'en est pas un (pourcentages, une
+// cache comptée sous plusieurs attributs, des jours sous plusieurs types).
+test('total au centre : seulement quand la somme des parts est un total', () => {
+    const one = option({ groupBy: 'cache_type', view: { chart: 'donut' } });
     const pctSpec = normalizeChartSpec({ groupBy: 'cache_type', view: { chart: 'donut' }, compare: { normalize: 'percent' } }, () => 'abcdef');
     assert.equal(donutTotalShown({ normalize: 'percent', dim: 'cache_type' }, pctSpec), false);
     assert.equal(donutTotalShown({ normalize: 'none', dim: 'attribute' }, one.spec), false);

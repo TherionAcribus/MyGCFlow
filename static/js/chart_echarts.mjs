@@ -796,6 +796,23 @@ function sideOption(result, spec, ctx) {
         perItem,
         axisIndex: { xAxisIndex: s.periodIndex, yAxisIndex: s.periodIndex },
     }));
+    // Petit graphique sans aucune valeur (une année sans trouvaille) : « Aucune
+    // donnée » en son milieu — des axes nus se lisaient comme un graphique
+    // pas encore dessiné. En pixels seulement (le repli en % n'a pas de
+    // centre de case calculable).
+    for (const [i, box] of boxes.entries()) {
+        if (typeof box.grid.left !== 'number') break;
+        const own = result.series.filter((s) => s.periodIndex === i);
+        if (own.some((s) => s.values.some((v) => v !== null && v !== 0))) continue;
+        titles.push({
+            text: labels.t('Aucune donnée'),
+            left: box.grid.left + box.grid.width / 2,
+            top: box.grid.top + box.grid.height / 2,
+            textAlign: 'center',
+            textVerticalAlign: 'middle',
+            textStyle: { fontSize: 12, fontWeight: 400, color: tokens.textMuted },
+        });
+    }
     return {
         ...common(ctx, false),
         legend: splits ? legendOption(tokens, { data: [...new Set(identities.map((d) => d.name))] }) : { show: false },
@@ -940,6 +957,11 @@ function donutOption(result, spec, ctx) {
                 ? (data.length > 1 ? ['38%', '50%'] : ['50%', '50%'])
                 : [`${((i + 0.5) / n) * 100}%`, '52%'],
             avoidLabelOverlap: true,
+            // Anneau sans aucune part (une année sans trouvaille) : un
+            // contour en pointillés — le disque gris plein d'ECharts se
+            // lisait comme une catégorie « Autres » à 100 %.
+            showEmptyCircle: true,
+            emptyCircleStyle: { color: 'transparent', borderColor: tokens.others, borderWidth: 1, borderType: 'dashed' },
             itemStyle: { borderColor: tokens.surface, borderWidth: 2, borderRadius: look.sliceRadius },
             label: spec.view.labels ? {
                 show: true,
@@ -994,8 +1016,8 @@ function donutOption(result, spec, ctx) {
     // de 50 % sur 10 caches ne pèse pas comme sur 500.
     if (donutTotalShown(result, spec)) {
         series.forEach((s, i) => {
-            const total = totals[i];
-            if (!(total > 0)) return;
+            // Anneau vide : « 0 », discret (le contour pointillé l'entoure).
+            const total = totals[i] > 0 ? totals[i] : 0;
             const label = donutCenterLabel(total, donutInnerPx(s, ctx, look), spec, result, ctx, result.series[i].source);
             if (label) titles.push({ ...label, left: s.center[0], top: s.center[1] });
         });
@@ -1040,9 +1062,11 @@ function donutCenterLabel(total, innerPx, spec, result, ctx, source) {
         text = labels.formatValue(total, spec.measure, { compact: true, normalize: result.normalize });
         size = Math.max(10, Math.min(size, Math.floor(width / (text.length * DIGIT_WIDTH))));
     }
-    // Ce qu'elle compte, au pluriel (« Trouvailles ») : pas sous un 1.
+    // Ce qu'elle compte, au pluriel (« Trouvailles ») : pas sous un 1, ni
+    // sous le 0 d'un anneau vide (seul, en gris).
     const nounSize = Math.max(10, Math.min(13, Math.round(size * 0.45)));
-    const name = room >= 30 && total !== 1 ? labels.measureName(spec.measure, source || spec.source) : '';
+    const empty = total === 0;
+    const name = room >= 30 && total !== 1 && !empty ? labels.measureName(spec.measure, source || spec.source) : '';
     const noun = name.length * nounSize * DIGIT_WIDTH <= width ? name : '';
     // Un seul texte sur deux lignes (styles enrichis) : centré comme un bloc
     // — avec un sous-titre, seul le chiffre l'était et le nom pendait dessous.
@@ -1055,7 +1079,9 @@ function donutCenterLabel(total, innerPx, spec, result, ctx, source) {
         textVerticalAlign: 'middle',
         textStyle: {
             rich: {
-                v: { fontSize: size, fontWeight: 700, color: tokens.text, lineHeight: Math.round(size * 1.15) },
+                v: empty
+                    ? { fontSize: Math.round(size * 0.8), fontWeight: 400, color: tokens.textMuted, lineHeight: Math.round(size * 1.15) }
+                    : { fontSize: size, fontWeight: 700, color: tokens.text, lineHeight: Math.round(size * 1.15) },
                 // Les titres ECharts sont en gras par défaut : le nom ne l'est pas.
                 n: { fontSize: nounSize, fontWeight: 400, color: tokens.textMuted, lineHeight: Math.round(nounSize * 1.5) },
             },

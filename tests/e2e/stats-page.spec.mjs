@@ -718,13 +718,19 @@ test('« chaque année » côte à côte : toutes les années, bornes « de … 
     return window.echarts.getInstanceByDom(host).getOption().legend[0].data;
   }, donut.id);
   expect(legend.some((name) => /^20\d\d/.test(name))).toBe(false);
-  // Le total au centre des anneaux non vides (six années avec une trouvaille).
-  const centers = await page.evaluate((id) => {
+  // Le total au centre de chaque anneau : 1 les années avec une trouvaille,
+  // 0 les autres (anneau en pointillés, pas un disque gris plein).
+  const drawn = await page.evaluate((id) => {
     const host = document.querySelector(`.stats-card[data-chart-id="${id}"] .stats-chart`);
-    return window.echarts.getInstanceByDom(host).getOption().title
-      .filter((x) => x.textVerticalAlign === 'middle').map((x) => x.text);
+    const option = window.echarts.getInstanceByDom(host).getOption();
+    return {
+      centers: option.title.filter((x) => x.textVerticalAlign === 'middle').map((x) => x.text),
+      empty: option.series.filter((x) => !x.data.length).map((x) => x.emptyCircleStyle.borderType),
+    };
   }, donut.id);
-  expect(centers).toEqual(Array(6).fill('{v|1}'));
+  expect(drawn.centers).toEqual(['{v|1}', '{v|0}', '{v|1}', '{v|0}', '{v|1}', '{v|0}',
+    '{v|1}', '{v|0}', '{v|1}', '{v|0}', '{v|0}', '{v|1}']);
+  expect(drawn.empty).toEqual(Array(6).fill('dashed'));
 
   // Éditeur : « Chaque année de [2019] à [2023] ».
   await cardAction(page, donut.id, 'edit');

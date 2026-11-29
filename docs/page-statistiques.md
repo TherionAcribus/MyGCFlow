@@ -138,6 +138,13 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   attribut (une cache en porte plusieurs). Absent des vignettes de la
   galerie (`thumbnailOption` retire les titres) ; en vidéo, il suit les
   parts révélées.
+- **Années vides** (2026-11-29) : un anneau sans aucune part garde le
+  cercle vide d'ECharts (`showEmptyCircle`, dessiné seulement quand la série
+  n'a aucune donnée) mais en contour pointillé gris « Autres »
+  (`emptyCircleStyle`) avec « 0 » discret au centre — le disque gris plein
+  se lisait comme une catégorie à 100 %. Un petit graphique côte à côte
+  sans aucune valeur non nulle porte « Aucune donnée » au milieu de sa case
+  (`sideOption`, en pixels seulement).
 
 ## Moteur (`chart_query.mjs`)
 
