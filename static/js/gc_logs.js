@@ -354,7 +354,9 @@ function updateCoordsPager() {
     if (page) {
         const start = total === 0 ? 0 : coordsOffset + 1;
         const end = Math.min(coordsOffset + COORDS_PAGE_SIZE, total);
-        page.textContent = `${start}–${end} / ${countLabel(total, t('cache'), t('caches'))}`;
+        // t() hors du gabarit : pybabel n'extrait pas ce qu'il contient.
+        const unit = countLabel(total, t('cache'), t('caches'));
+        page.textContent = `${start}–${end} / ${unit}`;
     }
 }
 

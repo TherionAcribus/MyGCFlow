@@ -2480,6 +2480,18 @@ function resetPointAppearAnimation() {
     nameLabelsAnimating = false;
 }
 
+// Couche de points WebGL retirée pour de bon : détruite aussi. Retirée
+// seulement, elle perdait son contexte WebGL mais gardait son worker ; le
+// calcul de tampons lancé par le vidage de la source (juste avant) répondait
+// ensuite à une couche sans contexte — « Cannot read properties of undefined
+// (reading 'flushBufferData') » au lancement d'un aperçu. La destruction
+// arrête le worker ; la source, partagée et réutilisée, n'est que détachée.
+function dropWebGLLayer(layer) {
+    if (!layer) return;
+    map.removeLayer(layer);
+    try { layer.dispose(); } catch (e) { console.warn('[clearMap] Couche non détruite :', e?.message || e); }
+}
+
 // supprime les points de la carte (centre et bordures si existantes)
 export function clearMap(){
     evolutionPointsLoaded = false;
@@ -2489,23 +2501,19 @@ export function clearMap(){
     }
 
     // Retirer vectorLayer de la carte avant de perdre la référence
-    if (vectorLayer) {
-        map.removeLayer(vectorLayer);
-        vectorLayer = undefined;
-    }
-    if (posesActivityLayer) {
-        map.removeLayer(posesActivityLayer);
-        posesActivityLayer = undefined;
-    }
+    dropWebGLLayer(vectorLayer);
+    vectorLayer = undefined;
+    dropWebGLLayer(posesActivityLayer);
+    posesActivityLayer = undefined;
     // Couche DNF : même sort (un style changé la recrée aussi).
     if (window.dnfVectorSource) window.dnfVectorSource.clear();
-    for (const layer of [dnfLayer, dnfRingLayer]) if (layer) map.removeLayer(layer);
+    for (const layer of [dnfLayer, dnfRingLayer]) dropWebGLLayer(layer);
     dnfLayer = dnfRingLayer = undefined;
     dnfRingChecked = false;
     dnfStyleUsed = null;
     // Caches posées : idem (deux couches, une source).
     if (window.ownerVectorSource) window.ownerVectorSource.clear();
-    for (const layer of [ownerLayer, ownerRingLayer]) if (layer) map.removeLayer(layer);
+    for (const layer of [ownerLayer, ownerRingLayer]) dropWebGLLayer(layer);
     ownerLayer = ownerRingLayer = undefined;
     ownerRingChecked = false;
 

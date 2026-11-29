@@ -667,7 +667,12 @@ test('glisser-déposer : photos et traces rejoignent le parcours ouvert, le rest
   await expect(page.locator('#photos')).toHaveClass(/active/);
   await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(2);
   await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
-  await expect(page.locator('.gcm-toast.show')).toContainText('evolution-share.csv');
+  // Trois messages à la fois depuis le 2026-11-28 (922d2108) : le fichier
+  // refusé, puis les photos et la trace ajoutées — viser chacun par son
+  // texte (un sélecteur strict sur `.gcm-toast.show` en trouvait trois).
+  await expect(page.locator('.gcm-toast.show', { hasText: 'evolution-share.csv' })).toBeVisible();
+  await expect(page.locator('.gcm-toast.show', { hasText: '2 photos ajoutées' })).toBeVisible();
+  await expect(page.locator('.gcm-toast.show', { hasText: '1 trace ajoutée' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

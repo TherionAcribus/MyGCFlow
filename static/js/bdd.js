@@ -680,7 +680,7 @@ if (isMainPage()) setupGpxDragAndDrop();
 // vide de la carte qui invite à charger un GPX (la modale, purement
 // informative, ne s'ouvre plus que via le lien d'aide de cet état vide).
 // ---- Libellé des informations BDD ------------------------------------------
-// « 6 caches · du 1er au 6 janvier 2026 · importé aujourd'hui à 11:35 » :
+// « 6 géocaches · du 1er au 6 janvier 2026 · importé aujourd'hui à 11:35 » :
 // les dates brutes renvoyées par /db_status (RFC GMT pour les bornes,
 // « YYYY-MM-DD HH:mm:ss » local pour l'import) sont reformattées dans la
 // langue de l'interface.
@@ -749,7 +749,9 @@ function formatBddInfos(data) {
     // Libellé singulier/pluriel résolu hors du template literal pour que
     // l'extracteur Babel voie les deux msgids (nommé cachesLabel : countLabel
     // est le helper importé de utils.js).
-    const cachesLabel = total > 1 ? t('caches') : t('cache');
+    // « géocaches » (décision du 2026-11-29) : le nom de la carte « Mes
+    // Géocaches », et l'état vide « Aucune géocache chargée ».
+    const cachesLabel = total > 1 ? t('géocaches') : t('géocache');
     const parts = [`${total} ${cachesLabel}`];
     if (start && end) parts.push(formatBddDateRange(start, end, locale));
     if (load) parts.push(t('importé ${when}', { when: formatBddLoadWhen(load, locale) }));

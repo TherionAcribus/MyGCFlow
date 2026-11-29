@@ -923,6 +923,12 @@ function prepare() {
 // Options, préférence ou données changées : tout est recalculé, la couche
 // montre le jour courant (animation) ou l'état final (repos).
 export function refreshZoneLayer() {
+    // Une reconstruction remplace celle qui attendait (updateZoneLayer) : le
+    // minuteur restait armé et, 300 ms plus tard, reconstruisait encore — en
+    // remettant l'état final par-dessus un saut fait entre-temps (et un
+    // recalcul complet inutile sur un gros jeu).
+    clearTimeout(rebuildTimer);
+    rebuildTimer = 0;
     styleCache.clear();
     labelFontCache = '';
     // Jour lu avant la reconstruction : computeScale efface shownDay, et un
@@ -999,7 +1005,12 @@ export function updateZoneLayer(now) {
     if (animating && pkg.isAnimationInProgress?.() === false) animating = false;
     if (!animating && enabled() && model && model.revision !== dataRevision()) {
         clearTimeout(rebuildTimer);
-        rebuildTimer = setTimeout(refreshZoneLayer, REBUILD_DELAY_MS);
+        // Revérifié au départ : entre-temps, une autre reconstruction a pu
+        // rattraper les données, ou un aperçu commencer.
+        rebuildTimer = setTimeout(() => {
+            rebuildTimer = 0;
+            if (!animating && model && model.revision !== dataRevision()) refreshZoneLayer();
+        }, REBUILD_DELAY_MS);
     }
     if (!fades.size) return false;
     let running = false;
