@@ -141,14 +141,14 @@ test('préréglages de contenu : minimal, standard, complet et combinaison perso
   await openReady(page);
   await openInfoTab(page);
 
-  const keys = ['name', 'dt', 'owner', 'favorites', 'code', 'type', 'finds', 'step'];
+  const keys = ['name', 'dt', 'owner', 'favorites', 'code', 'type', 'container', 'placed', 'corrected', 'finds', 'step'];
   const content = async () => {
     const settings = (await info(page)).settings;
     return Object.fromEntries(keys.map((key) => [key, settings[key]]));
   };
-  const minimal = { name: true, dt: false, owner: false, favorites: false, code: false, type: false, finds: false, step: false };
-  const standard = { name: true, dt: true, owner: false, favorites: true, code: false, type: false, finds: false, step: false };
-  const complete = { name: true, dt: true, owner: true, favorites: true, code: true, type: true, finds: true, step: true };
+  const minimal = { name: true, dt: false, owner: false, favorites: false, code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false };
+  const standard = { name: true, dt: true, owner: false, favorites: true, code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false };
+  const complete = { name: true, dt: true, owner: true, favorites: true, code: true, type: true, container: true, placed: true, corrected: true, finds: true, step: true };
   const preset = (name) => page.locator(`#parcoursInfo [data-info-preset="${name}"]`);
 
   await expect.poll(content).toEqual(standard);
@@ -216,6 +216,31 @@ test('contraste : avertissement selon les couleurs, l’opacité et le design', 
   await page.locator('#parcoursInfo [data-info-design="tag"]').click();
   await expect.poll(async () => (await info(page)).settings.design).toBe('tag');
   await expect(hint).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('champs additionnels : taille, date de pose et coordonnées corrigées dans la fiche', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/api/parcours/*/inputs', async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const stop of body.days.flatMap((day) => day.stops)) {
+      if (stop.kind === 'find' || stop.kind === 'dnf') Object.assign(stop, { container: 'Small', placedDate: '2011-06-18', posSource: 'corrected' });
+    }
+    await route.fulfill({ json: body });
+  });
+  await openReady(page);
+  await openInfoTab(page);
+
+  const contents = async () => Object.values((await info(page)).cache.contents || {}).filter(Boolean);
+  for (const id of ['#parcoursInfoContainer', '#parcoursInfoPlaced', '#parcoursInfoCorrected']) await page.locator(id).check();
+  await expect.poll(async () => (await info(page)).settings).toMatchObject({ container: true, placed: true, corrected: true });
+  await expect.poll(async () => (await contents()).some((content) => content.container === 'Small'
+    && content.placedDate === '2011-06-18' && content.corrected === true)).toBe(true);
+
+  await page.locator('#parcoursInfoCorrected').uncheck();
+  await expect.poll(async () => (await info(page)).settings.corrected).toBe(false);
+  await expect.poll(async () => (await contents()).some((content) => content.corrected === true)).toBe(false);
+  await expect.poll(async () => (await contents()).some((content) => content.container === 'Small' && content.placedDate === '2011-06-18')).toBe(true);
   expect(errors).toEqual([]);
 });
 

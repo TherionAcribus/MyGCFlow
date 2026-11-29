@@ -830,7 +830,7 @@ export function createParcoursPlayDraw(deps) {
                     size: info.size * ratio * scale,
                     locale: document.documentElement.lang || undefined,
                     glyphs: { user: glyph },
-                    strings: { by: ownerText },
+                    strings: { by: ownerText, corrected: t('coords corrigées') },
                 }),
             });
             infoLayoutMemo.sprites.delete(key);
@@ -1853,9 +1853,12 @@ export function createParcoursPlayDraw(deps) {
 
     function infoCacheStats() {
         const accents = {};
+        const contents = {};
         for (const [key, sprite] of infoLayoutMemo.sprites) accents[key] = sprite.accent ?? null;
+        for (const [key, entry] of infoLayoutMemo.layouts) contents[key] = JSON.parse(entry.contentKey);
         return {
             layouts: infoLayoutMemo.layouts.size,
+            contents,
             sprites: infoLayoutMemo.sprites.size,
             sideMemory: infoSideMemory.size,
             lastDrawn: infoLastDrawn.size,

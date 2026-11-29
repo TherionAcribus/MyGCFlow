@@ -27,7 +27,8 @@ const COLOR_SETS = Object.freeze({
 export function createParcoursInfoUI(deps) {
     const FIELD_IDS = {
         name: 'parcoursInfoName', dt: 'parcoursInfoDt', owner: 'parcoursInfoOwner', favorites: 'parcoursInfoFavorites',
-        code: 'parcoursInfoCode', type: 'parcoursInfoType', finds: 'parcoursInfoFinds', step: 'parcoursInfoStep',
+        code: 'parcoursInfoCode', type: 'parcoursInfoType', container: 'parcoursInfoContainer', placed: 'parcoursInfoPlaced',
+        corrected: 'parcoursInfoCorrected', finds: 'parcoursInfoFinds', step: 'parcoursInfoStep',
     };
     const VALUE_IDS = {
         near: 'parcoursInfoNear', fixed: 'parcoursInfoFixed', duration: 'parcoursInfoDuration',
@@ -67,6 +68,9 @@ export function createParcoursInfoUI(deps) {
             favorites: info.favorites ? 42 : null,
             code: info.code ? 'GC8F2K7' : null,
             type: info.type ? 'Multi-cache' : null,
+            container: info.container ? 'Small' : null,
+            placedDate: info.placed ? '2011-06-18' : null,
+            corrected: info.corrected,
             finds: info.finds ? 137 : null,
             step: info.step ? { n: 3, total: 12 } : null,
         };
@@ -80,7 +84,8 @@ export function createParcoursInfoUI(deps) {
         const pageFamily = getComputedStyle(document.body).fontFamily || null;
         const content = sample(info);
         const empty = !content.name && !content.dt && !content.owner && content.favorites === null
-            && !content.code && !content.type && content.finds === null && !content.step;
+            && !content.code && !content.type && !content.container && !content.placedDate && !content.corrected
+            && content.finds === null && !content.step;
         for (const button of document.querySelectorAll('#parcoursInfo [data-info-design]')) {
             const design = button.dataset.infoDesign;
             button.setAttribute('aria-pressed', String(design === info.design));
@@ -102,7 +107,7 @@ export function createParcoursInfoUI(deps) {
                 size,
                 locale: document.documentElement.lang || undefined,
                 glyphs: { user: deps.tablerGlyph?.('ti-user') || null },
-                strings: { by: (owner) => t('par ${owner}', { owner }) },
+                strings: { by: (owner) => t('par ${owner}', { owner }), corrected: t('coords corrigées') },
             });
             if (!layout) continue;
             // Point de l'étape à gauche, fiche à droite. Échelle constante,

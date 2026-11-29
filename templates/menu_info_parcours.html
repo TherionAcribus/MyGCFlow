@@ -114,6 +114,18 @@
                     <span class="form-check-label">{{ _("Type de cache") }}</span>
                 </label>
                 <label class="form-check mb-0">
+                    <input id="parcoursInfoContainer" class="form-check-input" type="checkbox">
+                    <span class="form-check-label">{{ _("Taille de la cache") }}</span>
+                </label>
+                <label class="form-check mb-0">
+                    <input id="parcoursInfoPlaced" class="form-check-input" type="checkbox">
+                    <span class="form-check-label">{{ _("Date de pose") }}</span>
+                </label>
+                <label class="form-check mb-0">
+                    <input id="parcoursInfoCorrected" class="form-check-input" type="checkbox">
+                    <span class="form-check-label">{{ _("Coordonnées corrigées") }}</span>
+                </label>
+                <label class="form-check mb-0">
                     <input id="parcoursInfoOwner" class="form-check-input" type="checkbox">
                     <span class="form-check-label">{{ _("Propriétaire") }}</span>
                 </label>
@@ -132,7 +144,7 @@
                     <span class="form-check-label">{{ _("Lieux et bases (nom seul)") }}</span>
                 </label>
             </div>
-            <small class="form-hint text-muted">{{ _("Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni propriétaire. Les points favoris reçus et les trouvailles de la cache sont les totaux relevés à la collecte par « Compléter depuis geocaching.com » (onglet Données).") }}</small>
+            <small class="form-hint text-muted">{{ _("Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni propriétaire. Les points favoris reçus et les trouvailles de la cache sont les totaux relevés à la collecte par « Compléter depuis geocaching.com » (onglet Données). Les coordonnées corrigées ne sont marquées que lorsqu'elles sont connues.") }}</small>
             <div id="parcoursInfoFactsAlert" class="alert alert-warning py-2 px-3 mt-2 mb-0 small" hidden>
                 <div class="d-flex align-items-start gap-2">
                     <i class="ti ti-cloud-download mt-1" aria-hidden="true"></i>

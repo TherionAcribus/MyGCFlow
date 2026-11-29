@@ -52,6 +52,22 @@ def _number(value):
     return float(value) if value is not None else None
 
 
+def _first_text(*values):
+    for value in values:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _placed_date(ref, row):
+    for value in (getattr(ref, 'placed_date', None), getattr(row, 'published_date', None)):
+        if isinstance(value, datetime):
+            return value.date().isoformat()
+        if isinstance(value, date):
+            return value.isoformat()
+    return None
+
+
 def _my_logs(session, start: date, end: date):
     """{(code, jour) → plus petit log_id de trouvaille}, liste des DNF
     (log_id, code, jour) et ensemble des (code, jour) dont un log de
@@ -134,7 +150,8 @@ def _find_stops(session, start: date, end: date, find_logs: dict, favorites: set
     refs = _cache_refs(session, {row.gc_code for row in rows})
     for row in rows:
         day = _as_date(row.date_find)
-        position = log_store.cache_position(refs.get(row.gc_code), row)
+        ref = refs.get(row.gc_code)
+        position = log_store.cache_position(ref, row)
         if position is None:
             counts['missing_position'] += 1
             continue
@@ -147,12 +164,14 @@ def _find_stops(session, start: date, end: date, find_logs: dict, favorites: set
             'type': row.cache_type,
             'difficulty': row.difficulty,
             'terrain': row.terrain,
-            'owner': _owner(refs.get(row.gc_code), row),
+            'owner': _owner(ref, row),
+            'container': _first_text(getattr(ref, 'container', None), row.container),
+            'placedDate': _placed_date(ref, row),
             'lon': float(lon),
             'lat': float(lat),
             'posSource': _pos_source(origin),
             'favorite': (row.gc_code, day) in favorites,
-            **_cache_facts(refs.get(row.gc_code)),
+            **_cache_facts(ref),
             'logId': find_logs.get((row.gc_code, day)),
             'localTime': None,
         })
@@ -184,6 +203,8 @@ def _lab_stops(session, start: date, end: date, by_day: dict, counts: dict) -> N
             'difficulty': None,
             'terrain': None,
             'owner': None,
+            'container': None,
+            'placedDate': None,
             'lon': float(row.longitude),
             'lat': float(row.latitude),
             'logId': None,
@@ -226,6 +247,8 @@ def _dnf_stops(session, dnfs: list, by_day: dict, counts: dict) -> None:
             'difficulty': _number(pick('difficulty')),
             'terrain': _number(pick('terrain')),
             'owner': _owner(ref, row),
+            'container': _first_text(getattr(ref, 'container', None), getattr(row, 'container', None)),
+            'placedDate': _placed_date(ref, row),
             'lon': float(lon),
             'lat': float(lat),
             'posSource': _pos_source(origin),

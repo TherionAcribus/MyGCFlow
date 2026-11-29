@@ -556,12 +556,13 @@ ms bruts) et `timeline.dayStartQ`.
 ### Fiche des caches (`points.parcours_info`)
 
 Nom, numéro d'étape (« 3/12 », `index`/`stepTotal` de la reconstruction),
-D/T, code GC, type, propriétaire, points favoris reçus par la cache
+D/T, code GC, type, taille, date de pose, indication de coordonnées
+corrigées, propriétaire, points favoris reçus par la cache
 (`favoritePoints`) et trouvailles de la cache (`foundCount`) d'une étape,
-**au choix** (huit cases ; rien de coché = rien d'affiché). Trois
+**au choix** (onze cases ; rien de coché = rien d'affiché). Trois
 préréglages cochent un ensemble cohérent : « Minimal » (nom seul),
 « Standard » (nom, D/T et points favoris reçus — les défauts) et
-« Complet » (les huit éléments) ; ils ne changent ni « Lieux et bases »
+« Complet » (les onze éléments) ; ils ne changent ni « Lieux et bases »
 ni le nom sur deux lignes, et une combinaison modifiée à la main n'est
 plus marquée comme préréglage. Bloc du thème
 `points.parcours_info` (`parcours_info.py`, copie `parcours_info.mjs`, table
@@ -573,7 +574,12 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
 `none`) : un thème antérieur garde son rendu.
 
 - **Contenu** (`infoContent`) : un élément inconnu est omis — Lab sans D/T
-  ni propriétaire ni code. Les points favoris reçus et les trouvailles de
+  ni propriétaire ni code. La taille et la date de pose viennent du My
+  Finds, la fiche relue par « Compléter depuis geocaching.com » primant
+  quand elle les porte ; l'indication « coords corrigées » n'apparaît que
+  quand la position affichée est identifiée comme telle (fiche relue ou
+  position corrigée connue), jamais pour une position simplement saisie ou
+  déplacée à la main. Les points favoris reçus et les trouvailles de
   la cache sont les totaux relevés à la collecte par « Compléter depuis
   geocaching.com », jamais estimés au jour du passage ; ils restent
   inconnus sans cette collecte. Quand l'un de ces chiffres est demandé
@@ -597,7 +603,8 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   effet hors du mode permanent (la bulle le rappelle) ; « Normale » (null)
   suit les réglages, et l'effacement retire la ligne d'ajustement. À la fiche (design `card`) : numéro d'étape (couleur d'accent,
   en tête), D/T, PF reçus (cœur) et trouvailles (coche) sur la ligne des faits,
-  code, type et propriétaire sur la ligne discrète, séparés de « · » —
+  code, type, taille, date de pose, coords corrigées et propriétaire sur la
+  ligne discrète, séparés de « · » —
   jamais doublé ni en tête sur les designs à ligne unique. Le nom est
   tronqué de « … » à la largeur de la fiche, ou coupé aux mots sur deux
   lignes (`two_lines` — seule la seconde est tronquée ; l'étiquette reste

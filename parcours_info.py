@@ -2,7 +2,8 @@
 caches »).
 
 Bloc du thème `points.parcours_info` : ce que la fiche montre (nom, D/T,
-propriétaire, PF de la fiche — au choix, ou rien), où elle s'affiche et
+propriétaire, taille, date de pose, PF de la fiche — au choix, ou rien),
+où elle s'affiche et
 quand, et son apparence :
 
 - à côté de la cache (`near`) : jamais, le temps de la visite de l'étape en
@@ -33,7 +34,7 @@ DESIGNS = ("tag", "card", "banner", "text")
 FONTS = ("sans", "serif", "mono", "rounded", "condensed", "handwritten")
 ACCENTS = ("stop", "fixed")
 FILTERS = ("all", "favorites", "dt")
-FIELDS = ("name", "dt", "owner", "favorites", "code", "type", "finds", "step")
+FIELDS = ("name", "dt", "owner", "favorites", "code", "type", "container", "placed", "corrected", "finds", "step")
 BOOLS = ("two_lines", "places")
 
 RANGES = {
@@ -61,6 +62,9 @@ def parcours_info_defaults() -> dict:
         "favorites": True,
         "code": False,
         "type": False,
+        "container": False,
+        "placed": False,
+        "corrected": False,
         "finds": False,
         "step": False,
         "two_lines": False,

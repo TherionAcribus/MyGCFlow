@@ -14,7 +14,7 @@
 import { isCountedStop } from './parcours_reconstruct.mjs';
 import { reachedIndex } from './parcours_timeline.mjs';
 
-export const PARCOURS_INFO_FIELDS = Object.freeze(['name', 'dt', 'owner', 'favorites', 'code', 'type', 'finds', 'step']);
+export const PARCOURS_INFO_FIELDS = Object.freeze(['name', 'dt', 'owner', 'favorites', 'code', 'type', 'container', 'placed', 'corrected', 'finds', 'step']);
 export const PARCOURS_INFO_CHOICES = Object.freeze({
     near: Object.freeze(['none', 'current', 'all']),
     fixed: Object.freeze(['none', 'top', 'bottom', 'top_left', 'top_right', 'bottom_left', 'bottom_right']),
@@ -60,6 +60,9 @@ export function parcoursInfoDefaults() {
         favorites: true,
         code: false,
         type: false,
+        container: false,
+        placed: false,
+        corrected: false,
         finds: false,
         step: false,
         two_lines: false,
@@ -140,14 +143,17 @@ export function infoContent(stop, info) {
     const favorites = info?.favorites && pf !== null && pf >= 0 ? Math.round(pf) : null;
     const code = info?.code && typeof stop.code === 'string' && stop.code.trim() ? stop.code.trim() : null;
     const type = info?.type && typeof stop.type === 'string' && stop.type.trim() ? stop.type.trim() : null;
+    const container = info?.container && typeof stop.container === 'string' && stop.container.trim() ? stop.container.trim() : null;
+    const placedDate = info?.placed && typeof stop.placedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stop.placedDate) ? stop.placedDate : null;
+    const corrected = info?.corrected === true && stop.posSource === 'corrected';
     const fc = finite(stop.foundCount);
     const finds = info?.finds && fc !== null && fc >= 0 ? Math.round(fc) : null;
     const n = finite(stop.index);
     const total = finite(stop.stepTotal);
     const step = info?.step && n !== null && n > 0
         ? { n: Math.round(n), total: total !== null && total > 0 ? Math.round(total) : null } : null;
-    if (!name && !dt && !owner && favorites === null && !code && !type && finds === null && !step) return null;
-    return { name, dt, owner, favorites, code, type, finds, step };
+    if (!name && !dt && !owner && favorites === null && !code && !type && !container && !placedDate && !corrected && finds === null && !step) return null;
+    return { name, dt, owner, favorites, code, type, container, placedDate, corrected, finds, step };
 }
 
 // Couverture des chiffres lus sur les fiches geocaching.com, par cache

@@ -87,7 +87,7 @@ test('contenu : éléments cochés et connus, rien pour un lieu', () => {
     const stop = {
         key: 'GC1', kind: 'find', name: ' Le moulin ', difficulty: 2.5, terrain: 3, owner: 'Famille', favoritePoints: 42,
     };
-    const empty = { code: null, type: null, finds: null, step: null };
+    const empty = { code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null };
     assert.deepEqual(infoContent(stop, info), { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: 'Famille', favorites: 42, ...empty });
     // PF inconnus (jamais collectés), D/T absents (Lab) : omis.
     assert.deepEqual(infoContent({ key: 'lab:1', kind: 'lab', name: 'Étape', difficulty: null, terrain: null }, info),
@@ -124,13 +124,37 @@ test('contenu additionnel : code GC, type, trouvailles — à la carte', () => {
     assert.equal(content.finds, 137);
     // Décochés ou inconnus (jamais collectés) : omis.
     assert.deepEqual(infoContent(stop, { ...info, code: false, type: false, finds: false }),
-        { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, finds: null, step: null });
+        { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null });
     assert.equal(infoContent({ ...stop, foundCount: null }, info).finds, null);
     assert.equal(infoContent({ ...stop, foundCount: 0 }, info).finds, 0);
     // Un Lab n'a pas de code, mais son type « Lab Cache » se montre.
     const lab = infoContent({ key: 'lab:1', kind: 'lab', name: null, code: null, type: 'Lab Cache' }, { ...info, name: false, dt: false });
     assert.equal(lab.type, 'Lab Cache');
     assert.equal(lab.code, null);
+});
+
+test('contenu additionnel : taille, date de pose et coordonnées corrigées', () => {
+    const info = normalizeParcoursInfo({ near: 'current', container: true, placed: true, corrected: true });
+    const stop = {
+        key: 'GC1', kind: 'find', name: 'Le moulin', container: ' Small ', placedDate: '2011-06-18', posSource: 'corrected',
+    };
+    const content = infoContent(stop, info);
+    assert.equal(content.container, 'Small');
+    assert.equal(content.placedDate, '2011-06-18');
+    assert.equal(content.corrected, true);
+    assert.equal(infoContent(stop, { ...info, container: false, placed: false, corrected: false }).container, null);
+    assert.equal(infoContent(stop, { ...info, container: false, placed: false, corrected: false }).placedDate, null);
+    assert.equal(infoContent(stop, { ...info, container: false, placed: false, corrected: false }).corrected, false);
+    assert.equal(infoContent({ ...stop, posSource: 'manual' }, info).corrected, false);
+    assert.equal(infoContent({ ...stop, posSource: null }, info).corrected, false);
+    assert.equal(infoContent({ ...stop, container: '', placedDate: '18/06/2011' }, info).container, null);
+    assert.equal(infoContent({ ...stop, container: '', placedDate: '18/06/2011' }, info).placedDate, null);
+    assert.deepEqual(infoContent({ key: 'GC2', kind: 'find', container: 'Micro', placedDate: null, posSource: null }, {
+        ...info, name: false, dt: false, placed: false,
+    }), {
+        name: null, dt: null, owner: null, favorites: null, code: null, type: null,
+        container: 'Micro', placedDate: null, corrected: false, finds: null, step: null,
+    });
 });
 
 test('couverture des chiffres de fiche : caches uniques, zéros connus, lieux ignorés', () => {
@@ -452,7 +476,7 @@ test('mesure des quatre designs : une ligne pour l’étiquette, plusieurs sinon
 
 test('contenu additionnel au dessin : trouvailles avec les faits, code et type en discret', () => {
     const ctx = fakeContext();
-    const full = { ...CONTENT, code: 'GC9ABC', type: 'Multi-cache', finds: 137 };
+    const full = { ...CONTENT, code: 'GC9ABC', type: 'Multi-cache', container: 'Small', placedDate: '2011-06-18', corrected: true, finds: 137 };
     const opts = { size: 12, locale: 'fr' };
     const card = infoLayout(ctx, full, { ...opts, design: 'card' });
     // Trouvailles sur la ligne des faits : coche puis nombre, collés.
@@ -463,7 +487,7 @@ test('contenu additionnel au dessin : trouvailles avec les faits, code et type e
     // Code, type et propriétaire sur la ligne discrète, sans séparateur en tête.
     const meta = card.rows[2].items;
     assert.notEqual(meta[0].kind, 'sep');
-    assert.deepEqual(meta.filter((i) => i.kind !== 'sep').map((i) => i.text).slice(0, 2), ['GC9ABC', 'Multi-cache']);
+    assert.deepEqual(meta.filter((i) => i.kind !== 'sep').map((i) => i.text).slice(0, 5), ['GC9ABC', 'Multi-cache', 'Small', '18/06/2011', 'coords corrigées']);
     assert.ok(meta.some((i) => i.kind === 'sep'), 'éléments séparés de « · »');
     // Ligne unique (étiquette) : un « · » entre groupes, jamais doublé ni en tête.
     const tag = infoLayout(ctx, full, { ...opts, design: 'tag' });
@@ -540,15 +564,15 @@ test('nom sur deux lignes : coupure aux mots, seconde ligne tronquée', () => {
 test('préréglages de contenu : minimal, standard et complet', () => {
     assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.minimal, {
         name: true, dt: false, owner: false, favorites: false,
-        code: false, type: false, finds: false, step: false,
+        code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false,
     });
     assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.standard, {
         name: true, dt: true, owner: false, favorites: true,
-        code: false, type: false, finds: false, step: false,
+        code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false,
     });
     assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.complete, {
         name: true, dt: true, owner: true, favorites: true,
-        code: true, type: true, finds: true, step: true,
+        code: true, type: true, container: true, placed: true, corrected: true, finds: true, step: true,
     });
     assert.equal(infoContentPreset(parcoursInfoDefaults()), 'standard');
     assert.equal(infoContentPreset({ ...parcoursInfoDefaults(), ...PARCOURS_INFO_CONTENT_PRESETS.minimal }), 'minimal');

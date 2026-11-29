@@ -411,6 +411,32 @@ class InputsTests(_Base):
             "dnf:12": (False, None, 4, "2026-11-20"),
         })
 
+    def test_stop_container_and_placed_date_for_the_cache_card(self):
+        # Taille et date de pose : la fiche relue par le favori prime, le
+        # My Finds sert de repli ; les DNF n'ont souvent que la fiche relue.
+        self.find("GC1", "2025-07-12")
+        self.find("GC2", "2025-07-12")
+        self.logs((10, "GC3", "2025-07-12", 3, ME))
+        rows = {row.gc_code: row for row in db.session.query(Geocache).all()}
+        rows["GC1"].container = " Micro "
+        rows["GC1"].published_date = datetime(2008, 4, 21)
+        rows["GC2"].container = "Small"
+        rows["GC2"].published_date = datetime(2012, 9, 3)
+        collection = db.session.query(LogCollection).one()
+        db.session.add_all([
+            CacheRef(collection_id=collection.id, gc_code="GC2", container="Regular", placed_date=date(2011, 6, 18)),
+            CacheRef(collection_id=collection.id, gc_code="GC3", latitude=45.0, longitude=5.0,
+                     container="Large", placed_date=date(2001, 2, 14)),
+        ])
+        db.session.commit()
+        parcours = self.create(date_end="2025-07-12")
+        stops = {s["key"]: s for s in self.inputs(parcours["id"])["days"][0]["stops"]}
+        self.assertEqual({key: (s["container"], s["placedDate"]) for key, s in stops.items()}, {
+            "GC1": ("Micro", "2008-04-21"),
+            "GC2": ("Regular", "2011-06-18"),
+            "dnf:10": ("Large", "2001-02-14"),
+        })
+
     def test_stop_owner_for_the_cache_card(self):
         # Fiche des caches : « placée par » du My Finds, sinon propriétaire
         # lu par le favori, sinon compte propriétaire du GPX.

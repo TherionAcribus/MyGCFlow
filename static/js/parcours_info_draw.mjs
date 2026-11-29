@@ -59,6 +59,7 @@ export function infoLayout(ctx, content, opts = {}) {
     const locale = opts.locale;
     const userGlyph = opts.glyphs?.user || null;
     const by = opts.strings?.by || ((owner) => owner);
+    const correctedText = opts.strings?.corrected || 'coords corrigées';
     const bold = (px) => `700 ${Math.round(px)}px ${family}`;
     const regular = (px) => `400 ${Math.round(px)}px ${family}`;
     const icon = (px) => `${Math.round(px)}px "tabler-icons"`;
@@ -72,7 +73,7 @@ export function infoLayout(ctx, content, opts = {}) {
         ? content.favorites.toLocaleString(locale) : null;
 
     // Éléments de détail : les faits (D/T, PF, trouvailles — rôles non
-    // « muted ») puis la ligne discrète (code, type, propriétaire — « muted »,
+    // « muted ») puis la ligne discrète (code, type, taille, date, coords, propriétaire — « muted »,
     // séparés de « · », le premier séparateur joint les deux groupes sur les
     // designs à ligne unique).
     const detail = (px, chips) => {
@@ -102,6 +103,13 @@ export function infoLayout(ctx, content, opts = {}) {
         const meta = [];
         if (content.code) meta.push([measured(ctx, regular(px), content.code, { kind: 'text', role: 'muted' })]);
         if (content.type) meta.push([measured(ctx, regular(px), content.type, { kind: 'text', role: 'muted' })]);
+        if (content.container) meta.push([measured(ctx, regular(px), content.container, { kind: 'text', role: 'muted' })]);
+        if (content.placedDate) {
+            const [year, month, day] = content.placedDate.split('-').map(Number);
+            const date = new Date(year, month - 1, day, 12).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+            meta.push([measured(ctx, regular(px), date, { kind: 'text', role: 'muted' })]);
+        }
+        if (content.corrected) meta.push([measured(ctx, regular(px), correctedText, { kind: 'text', role: 'muted' })]);
         if (content.owner) {
             if (userGlyph) {
                 meta.push([
