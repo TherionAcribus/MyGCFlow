@@ -136,6 +136,55 @@ test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', asy
   expect(errors).toEqual([]);
 });
 
+test('préréglages de contenu : minimal, standard, complet et combinaison personnalisée', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+
+  const keys = ['name', 'dt', 'owner', 'favorites', 'code', 'type', 'finds', 'step'];
+  const content = async () => {
+    const settings = (await info(page)).settings;
+    return Object.fromEntries(keys.map((key) => [key, settings[key]]));
+  };
+  const minimal = { name: true, dt: false, owner: false, favorites: false, code: false, type: false, finds: false, step: false };
+  const standard = { name: true, dt: true, owner: false, favorites: true, code: false, type: false, finds: false, step: false };
+  const complete = { name: true, dt: true, owner: true, favorites: true, code: true, type: true, finds: true, step: true };
+  const preset = (name) => page.locator(`#parcoursInfo [data-info-preset="${name}"]`);
+
+  await expect.poll(content).toEqual(standard);
+  await expect(preset('minimal')).toHaveAttribute('aria-pressed', 'false');
+  await expect(preset('standard')).toHaveAttribute('aria-pressed', 'true');
+  await expect(preset('complete')).toHaveAttribute('aria-pressed', 'false');
+
+  await page.locator('#parcoursInfoPlaces').check();
+  await expect.poll(async () => (await info(page)).settings.places).toBe(true);
+  await preset('complete').click();
+  await expect.poll(content).toEqual(complete);
+  await expect(preset('complete')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await info(page)).settings.places).toBe(true);
+  await expect(page.locator('#parcoursInfoOwner')).toBeChecked();
+  await expect(page.locator('#parcoursInfoStep')).toBeChecked();
+
+  await preset('minimal').click();
+  await expect.poll(content).toEqual(minimal);
+  await expect(preset('minimal')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await info(page)).settings.places).toBe(true);
+  await expect(page.locator('#parcoursInfoDt')).not.toBeChecked();
+  await expect(page.locator('#parcoursInfoName')).toBeChecked();
+
+  await page.locator('#parcoursInfoOwner').check();
+  await expect.poll(async () => (await info(page)).settings.owner).toBe(true);
+  await expect(preset('minimal')).toHaveAttribute('aria-pressed', 'false');
+  await expect(preset('standard')).toHaveAttribute('aria-pressed', 'false');
+  await expect(preset('complete')).toHaveAttribute('aria-pressed', 'false');
+
+  await preset('standard').click();
+  await expect.poll(content).toEqual(standard);
+  await expect(preset('standard')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await info(page)).settings.places).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('contraste : avertissement selon les couleurs, l’opacité et le design', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

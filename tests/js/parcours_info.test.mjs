@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
     PARCOURS_INFO_CHOICES,
+    PARCOURS_INFO_CONTENT_PRESETS,
     PARCOURS_INFO_FIELDS,
     PARCOURS_INFO_RANGES,
     createInfoVisibility,
@@ -17,6 +18,7 @@ import {
     formatRating,
     infoAlpha,
     infoContent,
+    infoContentPreset,
     infoEnabled,
     infoFactsCoverage,
     infoFactsMissingCount,
@@ -533,6 +535,26 @@ test('nom sur deux lignes : coupure aux mots, seconde ligne tronquée', () => {
     // Un premier mot trop long tient tronqué sur la première ligne.
     const firstWord = infoLayout(ctx, { ...content, name: `${'x'.repeat(60)} court` }, { size: 10, design: 'card', twoLines: true });
     assert.ok(firstWord.rows[0].items[0].text.endsWith('…'));
+});
+
+test('préréglages de contenu : minimal, standard et complet', () => {
+    assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.minimal, {
+        name: true, dt: false, owner: false, favorites: false,
+        code: false, type: false, finds: false, step: false,
+    });
+    assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.standard, {
+        name: true, dt: true, owner: false, favorites: true,
+        code: false, type: false, finds: false, step: false,
+    });
+    assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.complete, {
+        name: true, dt: true, owner: true, favorites: true,
+        code: true, type: true, finds: true, step: true,
+    });
+    assert.equal(infoContentPreset(parcoursInfoDefaults()), 'standard');
+    assert.equal(infoContentPreset({ ...parcoursInfoDefaults(), ...PARCOURS_INFO_CONTENT_PRESETS.minimal }), 'minimal');
+    assert.equal(infoContentPreset({ ...parcoursInfoDefaults(), ...PARCOURS_INFO_CONTENT_PRESETS.complete }), 'complete');
+    assert.equal(infoContentPreset({ ...parcoursInfoDefaults(), places: true, two_lines: true, size: 20 }), 'standard');
+    assert.equal(infoContentPreset({ ...parcoursInfoDefaults(), owner: true }), null);
 });
 
 test('contraste du texte : carte et étiquette mesurés sur fonds clair et sombre', () => {

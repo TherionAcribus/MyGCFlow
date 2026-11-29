@@ -8,7 +8,7 @@
 // L'écriture dans le thème et le rafraîchissement de la carte sont injectés
 // (commitInfo) — pas d'import de parcours_data.js.
 import { showConfirmation, t } from './notifications.js';
-import { infoFactsMissingCount, normalizeParcoursInfo, parcoursInfoDefaults } from './parcours_info.mjs';
+import { PARCOURS_INFO_CONTENT_PRESETS, infoContentPreset, infoFactsMissingCount, normalizeParcoursInfo, parcoursInfoDefaults } from './parcours_info.mjs';
 import { drawInfo, infoFontFamily, infoLayout, infoTextContrastIssue } from './parcours_info_draw.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -193,6 +193,15 @@ export function createParcoursInfoUI(deps) {
         syncFactsHint(deps.getInfo());
     }
 
+    function syncContentPresetButtons(info) {
+        const active = infoContentPreset(info);
+        for (const button of document.querySelectorAll('#parcoursInfo [data-info-preset]')) {
+            const pressed = button.dataset.infoPreset === active;
+            button.classList.toggle('active', pressed);
+            button.setAttribute('aria-pressed', String(pressed));
+        }
+    }
+
     function syncContrastHint(info) {
         const hint = el('parcoursInfoContrastHint');
         if (!hint) return;
@@ -277,6 +286,7 @@ export function createParcoursInfoUI(deps) {
         syncHiddenHint(info);
         syncFactsHint(info);
         syncContrastHint(info);
+        syncContentPresetButtons(info);
         drawThumbs(info);
     }
 
@@ -304,6 +314,12 @@ export function createParcoursInfoUI(deps) {
         });
         for (const button of document.querySelectorAll('#parcoursInfo [data-info-design]')) {
             button.addEventListener('click', () => commit({ design: button.dataset.infoDesign }));
+        }
+        for (const button of document.querySelectorAll('#parcoursInfo [data-info-preset]')) {
+            button.addEventListener('click', () => {
+                const preset = PARCOURS_INFO_CONTENT_PRESETS[button.dataset.infoPreset];
+                if (preset) deps.commitInfo(normalizeParcoursInfo(preset, deps.getInfo()));
+            });
         }
         el('btnParcoursInfoFactsCollect')?.addEventListener('click', () => deps.showCollect?.());
         // Tout réinitialiser : les défauts complets, pas seulement les

@@ -558,7 +558,12 @@ ms bruts) et `timeline.dayStartQ`.
 Nom, numéro d'étape (« 3/12 », `index`/`stepTotal` de la reconstruction),
 D/T, code GC, type, propriétaire, points favoris reçus par la cache
 (`favoritePoints`) et trouvailles de la cache (`foundCount`) d'une étape,
-**au choix** (huit cases ; rien de coché = rien d'affiché). Bloc du thème
+**au choix** (huit cases ; rien de coché = rien d'affiché). Trois
+préréglages cochent un ensemble cohérent : « Minimal » (nom seul),
+« Standard » (nom, D/T et points favoris reçus — les défauts) et
+« Complet » (les huit éléments) ; ils ne changent ni « Lieux et bases »
+ni le nom sur deux lignes, et une combinaison modifiée à la main n'est
+plus marquée comme préréglage. Bloc du thème
 `points.parcours_info` (`parcours_info.py`, copie `parcours_info.mjs`, table
 comparée via `tests/fixtures/parcours/parcours_info.json`), sous-onglet
 Style › Fiches propre à la page (`menu_info_parcours.html`,

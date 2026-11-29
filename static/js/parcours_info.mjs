@@ -30,6 +30,20 @@ export const PARCOURS_INFO_RANGES = Object.freeze({
     filter_dt: Object.freeze([1, 5]),
 });
 
+const contentPreset = (values) => Object.freeze(Object.fromEntries(PARCOURS_INFO_FIELDS.map((key) => [key, values.includes(key)])));
+export const PARCOURS_INFO_CONTENT_PRESETS = Object.freeze({
+    minimal: contentPreset(['name']),
+    standard: contentPreset(['name', 'dt', 'favorites']),
+    complete: contentPreset(PARCOURS_INFO_FIELDS),
+});
+
+export function infoContentPreset(info) {
+    for (const [name, preset] of Object.entries(PARCOURS_INFO_CONTENT_PRESETS)) {
+        if (PARCOURS_INFO_FIELDS.every((key) => info?.[key] === preset[key])) return name;
+    }
+    return null;
+}
+
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const COLOR_KEYS = ['text_color', 'background_color', 'accent_color'];
 
