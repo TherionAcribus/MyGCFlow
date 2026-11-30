@@ -3,7 +3,7 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { editorRecaps } from '../../static/js/stats_editor_model.mjs';
+import { editorRecaps, repairMessages } from '../../static/js/stats_editor_model.mjs';
 import { createChartSpec } from '../../static/js/chart_spec.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 
@@ -80,6 +80,70 @@ test('objectif : valeur formatée, « + projection », projection seule, rien si
     const loneProjection = createChartSpec({ groupBy: 'none', view: { chart: 'number', projection: true } });
     assert.equal(recaps(loneProjection).goal, 'projection');
     assert.equal(recaps(goalSpec()).goal, null);
+});
+
+test('objectif : les caps franchis se disent, seuls ou à la suite de la valeur', () => {
+    // Caps seuls : courbe de cumul sans objectif chiffré.
+    const lone = createChartSpec({ measure: { op: 'cumulative' }, groupBy: 'month', view: { chart: 'line', milestones: true } });
+    assert.equal(recaps(lone).goal, 'caps');
+    // Valeur + caps ; valeur + projection + caps.
+    const withGoal = createChartSpec({ measure: { op: 'cumulative' }, groupBy: 'month', goal: { value: 1000 }, view: { chart: 'line', milestones: true } });
+    const out = recaps(withGoal).goal;
+    assert.ok(out.includes(labels.formatValue(1000, withGoal.measure)), out);
+    assert.ok(out.includes('caps'), out);
+    assert.ok(out.includes('·'), out);
+    const full = createChartSpec({ measure: { op: 'cumulative' }, groupBy: 'month', goal: { value: 1000 }, view: { chart: 'line', projection: true, milestones: true } });
+    const outFull = recaps(full).goal;
+    assert.ok(outFull.includes('projection'), outFull);
+    assert.ok(outFull.includes('caps'), outFull);
+    // Sans les caps, rien ne change (comportement du lot 4).
+    const sansCaps = createChartSpec({ measure: { op: 'cumulative' }, groupBy: 'month', view: { chart: 'line' } });
+    assert.equal(recaps(sansCaps).goal, null);
+});
+
+// Réparations de la normalisation (lot 5) : repairMessages compare les
+// valeurs suivies avant / après — le champ à l'origine du geste est retiré
+// par l'appelant, pas ici.
+const REPAIRED_BASE = { groupBy: 'cache_type', splitBy: null, chart: 'bar', layout: 'overlay', align: 'calendar', normalize: 'none', size: 'M' };
+const repaired = (overrides) => ({ ...REPAIRED_BASE, ...overrides });
+
+test('réparations : un cumul recale le regroupement sur le temps, avec le motif', () => {
+    const out = repairMessages(repaired(), repaired({ groupBy: 'month', measureOp: 'cumulative' }), labels);
+    assert.equal(out.length, 1);
+    assert.equal(out[0].field, 'groupBy');
+    assert.ok(out[0].text.includes('par mois'), out[0].text);
+    assert.ok(out[0].text.includes('un cumul suit le temps'), out[0].text);
+    // Sans cumul : la phrase courte, sans motif.
+    const plain = repairMessages(repaired(), repaired({ groupBy: 'year' }), labels);
+    assert.equal(plain[0].text, 'Regroupement passé à « par année ».');
+});
+
+test('réparations : « au total » passe en chiffre clé, avec le motif', () => {
+    const out = repairMessages(repaired({ groupBy: 'month' }), repaired({ groupBy: 'none', chart: 'number' }), labels);
+    const chart = out.find((repair) => repair.field === 'chart');
+    assert.ok(chart.text.includes('chiffre clé'), chart.text);
+    assert.ok(chart.text.includes('au total'), chart.text);
+    // Un repli ordinaire : la phrase courte.
+    const plain = repairMessages(repaired({ chart: 'donut' }), repaired({ chart: 'bar' }), labels);
+    assert.equal(plain.find((repair) => repair.field === 'chart').text, 'Graphique passé en barres.');
+});
+
+test('réparations : découpage retiré, taille recalée, présentation en écart retirée', () => {
+    const out = repairMessages(
+        repaired({ splitBy: 'container', layout: 'delta', size: 'M' }),
+        repaired({ splitBy: null, layout: 'overlay', size: 'S' }),
+        labels,
+    );
+    assert.deepEqual(out.map((repair) => repair.field), ['splitBy', 'layout', 'size']);
+    assert.equal(out[0].text, 'Découpage retiré.');
+    assert.ok(out[1].text.includes('côte à côte') === false, out[1].text);
+    assert.ok(out[1].text.includes('superposées'), out[1].text);
+    assert.ok(out[1].text.includes('deux séries'), out[1].text);
+    assert.equal(out[2].text, 'Taille passée à Petit.');
+    // Rien n'a changé : rien à dire.
+    assert.deepEqual(repairMessages(repaired(), repaired(), labels), []);
+    // Un découpage qui survit n'est pas une réparation.
+    assert.deepEqual(repairMessages(repaired({ splitBy: null }), repaired({ splitBy: null }), labels), []);
 });
 
 test('dans le tableau de bord : la taille, la hauteur quand grande (pas pour un chiffre clé)', () => {

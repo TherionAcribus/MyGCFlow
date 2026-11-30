@@ -355,6 +355,70 @@ test('éditeur : la phrase se recale, l\'aperçu suit, l\'enregistrement remplac
   expect(errors).toEqual([]);
 });
 
+test("éditeur : une réparation de la normalisation est dite et marquée, puis la note s'efface", async ({ page, request }) => {
+  const { errors } = await openWithChart(page, request, { groupBy: 'cache_type', view: { chart: 'bar' } });
+  await cardAction(page, 'c0ffee', 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  // À l'ouverture : aucune note — rien n'a encore été réparé, le premier
+  // recalage du formulaire ne passe pas par onEditorChange.
+  await expect(page.locator('#statsEdRepairNote')).toBeHidden();
+
+  // Un cumul ne suit pas « par type de cache » : le regroupement est recalé
+  // sur le temps — dit dans la note, marqué d'un bref flash sur le menu.
+  await page.locator('#statsEdMeasure').selectOption('cumulative:all');
+  const note = page.locator('#statsEdRepairNote');
+  await expect(page.locator('#statsEdGroupBy')).toHaveClass(/stats-ed-flash/);
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('par mois');
+  await expect(note).toContainText('un cumul suit le temps');
+  await expect(page.locator('#statsEdGroupBy')).toHaveValue('month');
+  // Le flash ne dure que 1,2 s.
+  await expect(page.locator('#statsEdGroupBy')).not.toHaveClass(/stats-ed-flash/, { timeout: 5000 });
+
+  // Un changement sans réparation efface la note (cumul « depuis toujours »
+  // → « de la période » : le regroupement par mois reste valable).
+  await page.locator('#statsEdMeasure').selectOption('cumulative');
+  await expect(note).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : « au total » passe en chiffre clé, dit dans la note', async ({ page, request }) => {
+  const { errors } = await openWithChart(page, request, { groupBy: 'month', view: { chart: 'line' } });
+  await cardAction(page, 'c0ffee', 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await expect(page.locator('#statsEdRepairNote')).toBeHidden();
+
+  // Le type suit le regroupement sans geste sur lui : chiffre clé, dit —
+  // le sélecteur visuel reflète le repli.
+  await page.locator('#statsEdGroupBy').selectOption('none');
+  const note = page.locator('#statsEdRepairNote');
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('chiffre clé');
+  await expect(note).toContainText('au total');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'number');
+
+  // Retour à un regroupement dans le temps : repli en barres, dit aussi.
+  await page.locator('#statsEdGroupBy').selectOption('month');
+  await expect(note).toContainText('barres');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'bar');
+  expect(errors).toEqual([]);
+});
+
+test("éditeur : l'aide des regroupements grisés paraît avec une mesure qui en exclut", async ({ page, request }) => {
+  const { errors } = await openWithChart(page, request, { groupBy: 'cache_type', view: { chart: 'bar' } });
+  await cardAction(page, 'c0ffee', 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  // « le nombre » : tous les regroupements des trouvailles sont permis — pas d'aide.
+  await expect(page.locator('#statsEdGroupByHint')).toBeHidden();
+  // Un cumul exclut les caractéristiques : des entrées grisées, expliquées.
+  await page.locator('#statsEdMeasure').selectOption('cumulative:all');
+  await expect(page.locator('#statsEdGroupByHint')).toBeVisible();
+  await expect(page.locator('#statsEdGroupByHint')).toHaveText(/grisés/);
+  await page.locator('#statsEdMeasure').selectOption('count');
+  await expect(page.locator('#statsEdGroupByHint')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('éditeur : annuler ne change rien', async ({ page }) => {
   await openStats(page);
   const before = (await snapshot(page)).cards[3];

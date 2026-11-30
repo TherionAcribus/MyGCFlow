@@ -303,6 +303,9 @@
                                     <select id="statsEdMeasure" class="form-select"></select>
                                     <label for="statsEdGroupBy" class="stats-phrase-word">{{ _("regroupé") }}</label>
                                     <select id="statsEdGroupBy" class="form-select"></select>
+                                    <!-- Regroupements grisés par la mesure : dit sous le menu
+                                         (stats_page_editor.js › fillGroupSelect). -->
+                                    <div id="statsEdGroupByHint" class="form-hint" hidden>{{ _("Les regroupements grisés ne s'appliquent pas à cette mesure.") }}</div>
                                     <!-- 2ᵉ dimension (masquée pour un chiffre clé). -->
                                     <div id="statsEdSplitRow" class="stats-compare-list">
                                         <label for="statsEdSplitBy" class="stats-phrase-word">{{ _("découpé par") }}</label>
@@ -566,6 +569,10 @@
                                      (stats_page_editor.js › fillChartPicker). La valeur choisie vit
                                      dans dataset.value du conteneur. -->
                                 <div id="statsEdChart" class="stats-chart-picker" role="radiogroup" aria-label="{{ _("Type de graphique") }}"></div>
+                                <!-- Ce que la normalisation a corrigé sans geste direct
+                                     (stats_page_editor.js › noteRepairs) — annoncé aux lecteurs
+                                     d'écran, effacé au changement suivant sans réparation. -->
+                                <p id="statsEdRepairNote" class="form-hint" role="status" aria-live="polite" hidden></p>
                                 <div class="stats-ed-preview-frame">
                                     <!-- Le titre est dans le cadre : ce que l'on voit est ce que la
                                          carte affichera — vide, l'indication montre le titre

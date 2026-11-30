@@ -775,6 +775,12 @@ body > .ts-dropdown {
     font-weight: 600;
     color: var(--color-accent-on-weak);
 }
+/* Aide des regroupements grisés : dans la colonne des contrôles, resserrée
+   sous le menu du regroupement. */
+.stats-phrase #statsEdGroupByHint {
+    grid-column: 2;
+    margin: -4px 0 2px;
+}
 /* Lignes « comparé à … » : elles rejoignent la grille de la phrase. */
 .stats-compare-list {
     display: contents;
@@ -997,6 +1003,22 @@ body > .ts-dropdown {
 }
 .stats-chart-pick[aria-disabled="true"]:hover {
     border-color: var(--color-border);
+}
+/* Note de réparation : ce que la normalisation a corrigé sans geste
+   direct, dit sous le sélecteur de type (stats_page_editor.js › noteRepairs). */
+#statsEdRepairNote {
+    margin: -2px 2px 10px;
+}
+/* Contrôle réparé : un contour de la couleur d'accent qui paraît puis se
+   dissout (1,2 s, la classe est retirée au terme — pas posée du tout sous
+   prefers-reduced-motion). */
+@keyframes stats-ed-flash-pulse {
+    0% { box-shadow: 0 0 0 0 var(--color-accent); }
+    25% { box-shadow: 0 0 0 3px var(--color-accent); }
+    100% { box-shadow: 0 0 0 3px transparent; }
+}
+.stats-ed-flash {
+    animation: stats-ed-flash-pulse 1.2s ease-out;
 }
 .stats-ed-preview-frame {
     padding: 14px 16px;

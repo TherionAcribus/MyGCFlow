@@ -10,7 +10,7 @@ import {
 import { loadFile, zoneName } from './zone_geo.js';
 import { ELAPSED_UNITS } from './chart_query.mjs';
 import { describeFilters } from './chart_filters.mjs';
-import { editorRecaps } from './stats_editor_model.mjs';
+import { editorRecaps, repairMessages } from './stats_editor_model.mjs';
 import { destroyFilterForm, readFilterForm, renderFilterForm } from './stats_filters_ui.js';
 import { EDITOR_CHARTS, GROUP_CHOICES, MEASURE_CHOICES, measureKey, measureOfKey } from './chart_labels.mjs';
 import {
@@ -83,6 +83,7 @@ function readEditorSources() {
 
 export function addSource() {
     if (!state.editor) return;
+    const before = captureReparable();
     readEditorForm();
     const { item } = state.editor;
     const free = dashboardSources(activeDashboard()).filter((source) => !chartSources(item.spec).includes(source));
@@ -92,12 +93,14 @@ export function addSource() {
     item.spec = normalizeChartSpec({ ...item.spec, extraSources: [...item.spec.extraSources, next] });
     syncEditorForm();
     renderPreview();
+    noteRepairs(before, null);
     $('statsEdExtraSource' + (item.spec.extraSources.length - 1))?.focus();
 }
 
 export function onSourceListClick(event) {
     const button = event.target.closest('[data-remove-source]');
     if (!button || !state.editor) return;
+    const before = captureReparable();
     readEditorForm();
     const { item } = state.editor;
     const extraSources = [...item.spec.extraSources];
@@ -105,6 +108,7 @@ export function onSourceListClick(event) {
     item.spec = normalizeChartSpec({ ...item.spec, extraSources });
     syncEditorForm();
     renderPreview();
+    noteRepairs(before, null);
     $('btnStatsEdAddSource').focus();
 }
 
@@ -138,6 +142,9 @@ function fillGroupSelect(spec) {
         select.append(group);
     }
     select.value = spec.groupBy;
+    // La mesure grise les regroupements qu'elle exclut : dit sous le menu,
+    // sinon rien n'expliquait les entrées inertes.
+    $('statsEdGroupByHint').hidden = ![...select.options].some((option) => option.disabled);
 }
 
 // Sélecteur visuel du type de graphique : un bouton par type, TOUS dans
@@ -213,7 +220,7 @@ export function onChartPickerClick(event) {
     if (button.getAttribute('aria-disabled') === 'true') return;
     if (button.getAttribute('aria-checked') === 'true') return;
     $('statsEdChart').dataset.value = button.dataset.chart;
-    onEditorChange();
+    onEditorChange(event);
 }
 
 // Clavier du radiogroup : les flèches choisissent le type disponible
@@ -236,7 +243,7 @@ export function onChartPickerKeydown(event) {
         if (next.getAttribute('aria-disabled') === 'true') continue;
         if (next.getAttribute('aria-checked') !== 'true') {
             box.dataset.value = next.dataset.chart;
-            onEditorChange();
+            onEditorChange(event);
         }
         next.focus();
         return;
@@ -465,6 +472,7 @@ export function onFilterModeChange() {
     // lit un formulaire pas encore construit (vide) et l'écraserait d'un
     // objet vide.
     const memorized = state.editor.ownFilters;
+    const before = captureReparable();
     readEditorForm();
     const { item } = state.editor;
     // Filtres propres : on repart de ceux saisis pendant cette édition s'il
@@ -477,6 +485,7 @@ export function onFilterModeChange() {
     syncEditorForm();
     syncEditorFilters({ rebuild: true });
     renderPreview();
+    noteRepairs(before, null);
 }
 
 function fillChoiceSelect(select, values, labelOf, current) {
@@ -766,7 +775,7 @@ export function useHighlight() {
 export function useSideBySide() {
     if (!state.editor) return;
     $('statsEdLayout').value = 'side';
-    onEditorChange();
+    onEditorChange(null, 'layout');
     $('statsEdLayout').focus();
 }
 
@@ -839,7 +848,99 @@ function fillMapFrameSelect(current) {
     }
 }
 
-export function onEditorChange(event) {
+// ---------------------------------------------------------------------------
+// Réparations de la normalisation, dites et marquées (lot 5 du chantier UX)
+// ---------------------------------------------------------------------------
+
+// Valeurs que la normalisation peut recaler sans geste direct sur leur
+// contrôle : relevées avant la relecture du formulaire (le spec est l'état
+// recalé du tour précédent, auquel le formulaire est conforme), comparées
+// après dans noteRepairs.
+function captureReparable() {
+    const { item } = state.editor;
+    return {
+        groupBy: item.spec.groupBy,
+        splitBy: item.spec.splitBy,
+        chart: item.spec.view.chart,
+        layout: item.spec.compare.layout,
+        align: item.spec.compare.align,
+        normalize: item.spec.compare.normalize,
+        size: item.size,
+    };
+}
+
+// Contrôle à l'origine du changement → champ suivi qu'il commande : sa
+// variation est le geste de l'utilisateur, pas une réparation.
+const CAUSE_FIELDS = Object.freeze({
+    statsEdGroupBy: 'groupBy',
+    statsEdSplitBy: 'splitBy',
+    statsEdLayout: 'layout',
+    statsEdAlign: 'align',
+    statsEdNormalize: 'normalize',
+    statsEdSize: 'size',
+});
+
+function causeFieldOf(target) {
+    if (!target?.id) return null;
+    // Les types se choisissent par bouton (#statsEdChart-<type>) : leur
+    // conteneur ne porte pas le changement dans CAUSE_FIELDS.
+    if (target.closest?.('#statsEdChart')) return 'chart';
+    return CAUSE_FIELDS[target.id] || null;
+}
+
+// Contrôle qui reçoit le flash d'une réparation : le menu recalé — le
+// bouton du type pour le graphique.
+const REPAIR_TARGETS = Object.freeze({
+    groupBy: () => 'statsEdGroupBy',
+    splitBy: () => 'statsEdSplitBy',
+    chart: (after) => 'statsEdChart-' + after.chart,
+    layout: () => 'statsEdLayout',
+    align: () => 'statsEdAlign',
+    normalize: () => 'statsEdNormalize',
+    size: () => 'statsEdSize',
+});
+
+let repairFlashTimer = null;
+
+function clearRepairFlash() {
+    if (repairFlashTimer) {
+        clearTimeout(repairFlashTimer);
+        repairFlashTimer = null;
+    }
+    for (const el of document.querySelectorAll('.stats-ed-flash')) el.classList.remove('stats-ed-flash');
+}
+
+// Après chaque relecture + normalisation : ce qui a changé sans geste direct
+// sur son contrôle est une réparation — dite dans #statsEdRepairNote
+// (aria-live) et marquée d'un bref flash sur le contrôle recalé. Un
+// changement qui ne répare rien efface la note.
+function noteRepairs(before, causeField) {
+    const { item } = state.editor;
+    const after = { ...captureReparable(), measureOp: item.spec.measure.op };
+    const repairs = repairMessages(before, after, state.labels)
+        .filter((repair) => repair.field !== causeField);
+    const note = $('statsEdRepairNote');
+    note.hidden = !repairs.length;
+    note.textContent = repairs.map((repair) => repair.text).join(' ');
+    clearRepairFlash();
+    if (!repairs.length || state.reduceMotion) return;
+    for (const repair of repairs) {
+        const id = REPAIR_TARGETS[repair.field]?.(after);
+        if (id) document.getElementById(id)?.classList.add('stats-ed-flash');
+    }
+    repairFlashTimer = setTimeout(clearRepairFlash, 1200);
+}
+
+// Réinitialise note et flash (ouverture de l'éditeur : rien n'a encore été
+// réparé — le premier syncEditorForm ne passe pas par onEditorChange).
+function resetRepairNote() {
+    const note = $('statsEdRepairNote');
+    note.hidden = true;
+    note.textContent = '';
+    clearRepairFlash();
+}
+
+export function onEditorChange(event, causeField) {
     // Un menu de périodes demande « Personnalisée… » : la modale de bornes
     // prend le relais ; le formulaire sera relu au choix effectif.
     if (pickRangeIfCustom(event?.target)) return;
@@ -848,10 +949,12 @@ export function onEditorChange(event) {
     // la navigation clavier repartait du haut de la modale. Le focus est
     // rendu au remplaçant (un focus() ne déclenche pas « change »).
     const focused = document.activeElement;
+    const before = captureReparable();
     readEditorForm();
     syncEditorForm();
     syncEditorFilters();
     renderPreview();
+    noteRepairs(before, causeField !== undefined ? causeField : causeFieldOf(event?.target));
     if (focused?.id && !focused.isConnected) document.getElementById(focused.id)?.focus();
 }
 
@@ -859,6 +962,7 @@ export function onEditorChange(event) {
 // la dernière de la liste), le choix le plus courant.
 export function addComparePeriod() {
     if (!state.editor) return;
+    const before = captureReparable();
     readEditorForm();
     const { item } = state.editor;
     const periods = item.spec.periods ? [...item.spec.periods] : [{ kind: 'dashboard' }];
@@ -869,12 +973,14 @@ export function addComparePeriod() {
     item.spec = normalizeChartSpec({ ...item.spec, periods });
     syncEditorForm();
     renderPreview();
+    noteRepairs(before, null);
     $('statsEdCompare' + (periods.length - 2))?.focus();
 }
 
 export function onCompareListClick(event) {
     const button = event.target.closest('[data-remove-compare]');
     if (!button || !state.editor) return;
+    const before = captureReparable();
     readEditorForm();
     const { item } = state.editor;
     const periods = [...(item.spec.periods || [])];
@@ -882,6 +988,7 @@ export function onCompareListClick(event) {
     item.spec = normalizeChartSpec({ ...item.spec, periods });
     syncEditorForm();
     renderPreview();
+    noteRepairs(before, null);
     $('btnStatsEdAddCompare').focus();
 }
 
@@ -913,6 +1020,7 @@ export function openEditor({ mode, index = -1, item }) {
         snapshot: JSON.stringify(clean), discard: false,
     };
     $('statsEditorTitle').textContent = mode === 'new' ? t('Nouveau graphique') : t('Modifier le graphique');
+    resetRepairNote();
     syncEditorForm();
     syncEditorFilters({ rebuild: true });
     // Section des filtres ouverte d'office quand le graphique en a ;

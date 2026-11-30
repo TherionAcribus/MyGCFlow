@@ -15,6 +15,7 @@
 
 import { describeFilters } from './chart_filters.mjs';
 import { CHART_SPEC_DEFAULTS } from './chart_spec.mjs';
+import { ELAPSED_UNITS } from './chart_query.mjs';
 
 const join = (parts) => (parts.length ? parts.join(' · ') : null);
 
@@ -60,11 +61,17 @@ function appearanceRecap(spec, labels) {
 // autres sections (la règle commune prime sur le « aucun » de la maquette).
 function goalRecap(spec, labels) {
     const { t } = labels;
+    let base = null;
     if (spec.goal) {
         const value = labels.formatValue(spec.goal.value, spec.measure);
-        return spec.view.projection ? t('${value} + projection', { value }) : value;
+        base = spec.view.projection ? t('${value} + projection', { value }) : value;
+    } else if (spec.view.projection) {
+        base = t('projection');
     }
-    return spec.view.projection ? t('projection') : null;
+    // Caps franchis sur la courbe : dits aussi, seuls ou à la suite.
+    if (!spec.view.milestones) return base;
+    const caps = t('caps');
+    return base ? `${base} · ${caps}` : caps;
 }
 
 // « Dans le tableau de bord » : la taille, et la hauteur quand elle sort de
@@ -74,6 +81,56 @@ function cardRecap(spec, item, labels) {
     const parts = [labels.size(item.size)];
     if ((item.height || 'M') === 'L' && spec.view.chart !== 'number') parts.push(t('grande hauteur'));
     return join(parts);
+}
+
+// Réparations de la normalisation à dire à l'utilisateur (lot 5 du chantier
+// UX : un réglage qu'on n'a pas touché ne change plus silencieusement).
+// `before` / `after` : les valeurs suivies avant / après relecture du
+// formulaire — { groupBy, splitBy, chart, layout, align, normalize, size } —
+// `after` portant aussi measureOp (motif « un cumul suit le temps »).
+// Résultat : une liste de { field, text } dans l'ordre de la phrase, vide
+// quand rien n'a été réparé. Le champ à l'origine du changement (le contrôle
+// manipulé) est retiré par l'appelant, qui connaît le geste.
+export function repairMessages(before, after, labels) {
+    const { t } = labels;
+    const out = [];
+    if (before.groupBy !== after.groupBy) {
+        const group = labels.groupPhrase(after.groupBy);
+        // Le motif n'est expliqué que pour les cas connus ; sinon la phrase
+        // courte suffit.
+        out.push({ field: 'groupBy', text: after.measureOp === 'cumulative'
+            ? t('Regroupement passé à « ${group} » : un cumul suit le temps.', { group })
+            : t('Regroupement passé à « ${group} ».', { group }) });
+    }
+    // Un découpage incompatible ne survit pas à la normalisation : repli
+    // null, jamais une autre dimension — la réparation est toujours un retrait.
+    if ((before.splitBy || null) !== (after.splitBy || null) && !after.splitBy) {
+        out.push({ field: 'splitBy', text: t('Découpage retiré.') });
+    }
+    if (before.chart !== after.chart) {
+        const chart = labels.chart(after.chart);
+        out.push({ field: 'chart', text: after.chart === 'number' && after.groupBy === 'none'
+            ? t('Graphique passé en ${chart} : « au total » tient en un nombre.', { chart })
+            : t('Graphique passé en ${chart}.', { chart }) });
+    }
+    if (before.layout !== after.layout) {
+        const layout = labels.layout(after.layout);
+        out.push({ field: 'layout', text: before.layout === 'delta'
+            ? t("Présentation passée à « ${layout} » : l'écart oppose exactement deux séries.", { layout })
+            : t('Présentation passée à « ${layout} ».', { layout }) });
+    }
+    if (before.align !== after.align) {
+        const align = labels.align(after.align, ELAPSED_UNITS[after.groupBy]);
+        out.push({ field: 'align', text: t('Alignement passé à « ${align} ».', { align }) });
+    }
+    if (before.normalize !== after.normalize) {
+        const normalize = labels.normalize(after.normalize);
+        out.push({ field: 'normalize', text: t('Unité passée à « ${normalize} ».', { normalize }) });
+    }
+    if (before.size !== after.size) {
+        out.push({ field: 'size', text: t('Taille passée à ${size}.', { size: labels.size(after.size) }) });
+    }
+    return out;
 }
 
 // Récapitulatif de chaque section repliable de l'éditeur : la chaîne à

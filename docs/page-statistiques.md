@@ -1879,7 +1879,30 @@ navigation clavier ne repart pas du haut de la modale. Les filtres propres
 saisis sont gardés en mémoire le temps de l'édition (`state.editor.ownFilters`,
 rien de persisté) : un aller-retour de « Données comptées » sur « Selon les
 filtres du tableau de bord » ne les perd pas — revenir à « propres » repart
-d'eux, sinon d'une copie de ceux du tableau.
+d'eux, sinon d'une copie de ceux du tableau. **Les réparations de la
+normalisation sont dites** (2026-12, lot 5 du chantier UX) : quand la
+relecture + normalisation change un réglage que l'utilisateur n'a pas
+touché (`groupBy`, `splitBy`, `view.chart`, `compare.layout` / `align` /
+`normalize`, `item.size` — la cause directe, le contrôle de l'événement,
+est écartée), `#statsEdRepairNote` (`role="status"`, sous le sélecteur de
+type) énonce chaque recalage — « Regroupement passé à « par mois » : un
+cumul suit le temps. », « Graphique passé en barres. », « Taille passée à
+Petit. » — le motif n'étant donné que pour les cas connus (cumul → temps,
+« au total » → chiffre clé, écart retiré). `repairMessages`
+(stats_editor_model.mjs, pur) compose les phrases ; `noteRepairs`
+(stats_page_editor.js) compare les valeurs suivantes relevées avant
+`readEditorForm` au spec normalisé, dans `onEditorChange` comme dans les
+chemins qui le contournent (ajout / retrait de période ou de source
+comparée, mode des filtres — l'écart « en écart » retiré par une
+troisième période est dit aussi). Le contrôle recalé reçoit la classe
+`stats-ed-flash` pendant 1,2 s (contour `--color-accent` qui paraît puis
+se dissout, keyframes ; rien sous `prefers-reduced-motion`) — le bouton du
+type pour le graphique, le menu sinon. Un changement qui ne répare rien
+efface la note ; à l'ouverture elle est masquée (le premier
+`syncEditorForm` ne passe pas par `onEditorChange`). Les regroupements
+grisés par la mesure sont expliqués sous le menu (`#statsEdGroupByHint`,
+dès qu'une option est `disabled`). Le récapitulatif « Objectif » dit
+aussi les caps (`… · caps`, ou « caps » seul).
 
 ## Tests
 
