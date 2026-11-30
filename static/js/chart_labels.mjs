@@ -374,6 +374,22 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         bump: t('classement'),
     };
 
+    // Raison d'indisponibilité d'un type de graphique (chartRequirement de
+    // chart_spec.mjs) : aide actionnable de la bulle des types grisés du
+    // sélecteur de l'éditeur — le réglage qui débloque le type.
+    const CHART_REQUIREMENTS = {
+        need_total: t('Choisir « au total ».'),
+        need_time: t('Choisir un regroupement dans le temps ou une échelle ordonnée (difficulté, terrain, âge…).'),
+        need_parts_additive: t("Choisir un regroupement par caractéristique, avec une mesure qui s'additionne (nombre, total)."),
+        need_parts: t('Choisir un regroupement par caractéristique.'),
+        need_day: t('Choisir « par jour ».'),
+        need_dt_or_split: t('Choisir « par difficulté / terrain », ou ajouter un découpage.'),
+        need_time_split_single: t('Choisir un regroupement dans le temps et un découpage, sur une seule source.'),
+        need_challenge: t("Choisir « par difficulté / terrain », « par jour de l'année », « par mois » ou « par mois de publication », en comptant, sans découpage et sur une seule source."),
+        need_zone: t('Choisir un regroupement « sur une carte ».'),
+        unavailable: t('Non disponible pour ce regroupement.'),
+    };
+
     const LAYOUTS = {
         overlay: t('superposées'),
         side: t('côte à côte'),
@@ -1074,6 +1090,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         measurePhrase: (key) => MEASURE_PHRASES[key] || key,
         measureName,
         chart: (chart) => CHARTS[chart] || chart,
+        chartRequirement: (key) => CHART_REQUIREMENTS[key] || key,
         size: (size) => SIZES[size] || size,
         question: (id) => ({ title: QUESTIONS[id]?.[0] || id, description: QUESTIONS[id]?.[1] || '', keywords: QUESTIONS[id]?.[2] || '' }),
         questionGroup: (group) => QUESTION_GROUPS[group] || group,

@@ -105,7 +105,11 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   propres au graphique.
 - Compatibilités : `allowedGroupBy(measure)` (un cumul suit le temps),
   `allowedSplitBy`, `allowedAligns`, `allowedCharts` (le premier sert de
-  repli). L'éditeur n'offre que les graphiques du lot 1 (`LOT1_CHARTS`).
+  repli), `chartRequirement(chart, spec)` (null si le type est dessinable,
+  sinon la clé de la règle qui manque — `need_total`, `need_time`,
+  `need_parts_additive`, `need_parts`, `need_day`, `need_dt_or_split`,
+  `need_time_split_single`, `need_challenge`, `need_zone`, `unavailable` —
+  traduite en aide actionnable par `labels.chartRequirement`).
 - Pas de dimension « heure » : l'import GPX pose une heure factice
   (19 h / 20 h UTC).
 - **8 séries au plus** (`MAX_SERIES`) : la taille de la palette
@@ -1810,7 +1814,18 @@ dernière copie valide).
 
 Éditeur : le formulaire est relu en description, normalisé, puis recalé
 dessus (une combinaison impossible est réparée sous les yeux de
-l'utilisateur). Titre et taille restent automatiques tant que l'utilisateur
+l'utilisateur). **Le type de graphique se choisit dans un sélecteur
+visuel** (2026-11-30, `#statsEdChart`, en tête de la colonne de l'aperçu) :
+un bouton par type d'`EDITOR_CHARTS` — tous, toujours, dans le même ordre —
+icône Tabler sur nom. Un type incompatible avec la description courante
+reste visible, atténué (`aria-disabled`, pas `disabled` : il garde le focus
+pour que sa raison soit lue), sa raison en bulle (`chartRequirement`) ; le
+clic n'y a pas d'effet. La valeur choisie vit dans `dataset.value` du
+conteneur (un `div` n'émet pas `change` : clic délégué et clavier —
+motif radiogroup, flèches au type disponible précédent / suivant en boucle,
+les grisés sautés, `tabindex` itinérant). Les boutons sont construits une
+fois puis mis à jour en place : les reconstruire ferait perdre le focus.
+Titre et taille restent automatiques tant que l'utilisateur
 n'y a pas touché : le titre d'une question s'efface quand la mesure ou le
 regroupement change, un chiffre clé devenu graphique passe de S à M.
 Chaque changement reconstruit les lignes « comparé à » et « et dans » sous

@@ -366,7 +366,11 @@ test('éditeur : un regroupement par zones ne propose que la carte', async ({ pa
   const zoneOptions = await page.locator('#statsEdGroupBy optgroup[label="Sur une carte"] option').evaluateAll((list) => list.map((o) => o.value));
   expect(zoneOptions).toEqual(['zone_country', 'zone_region', 'zone_subregion', 'zone_grid']);
   await page.locator('#statsEdGroupBy').selectOption('zone_region');
-  await expect(page.locator('#statsEdChart option')).toHaveText(['carte']);
+  // Tous les types restent visibles dans le sélecteur, mais seule la carte
+  // est disponible (les autres atténués, aria-disabled).
+  await expect(page.locator('#statsEdChart [data-chart]:not([aria-disabled])')).toHaveCount(1);
+  await expect(page.locator('#statsEdChart [data-chart="map"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'map');
   // Mesures propres aux cartes proposées, densité possible.
   await page.locator('#statsEdMeasure').selectOption('dt_coverage');
   await expect(page.locator('#statsEdGroupBy')).toHaveValue('zone_region');

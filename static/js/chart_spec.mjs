@@ -845,6 +845,31 @@ export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } =
     return charts;
 }
 
+// Pourquoi un type de graphique n'est-il pas dessinable pour cette
+// description ? null s'il l'est (présent dans allowedCharts), sinon une
+// clé de raison — traduite en aide actionnable par chart_labels.mjs
+// (labels.chartRequirement) et affichée en bulle des types grisés du
+// sélecteur de l'éditeur. Les clés reprennent les conditions
+// d'allowedCharts : la disponibilité n'est pas redécomptée ici, seule la
+// raison est dérivée du type demandé (chaque type n'a qu'une façon d'être
+// refusé — le repli « unavailable » couvre les barres d'une carte ou du
+// mois de publication).
+export function chartRequirement(chart, spec = {}) {
+    if (!chart || allowedCharts(spec).includes(chart)) return null;
+    switch (chart) {
+        case 'number': return 'need_total';
+        case 'line': case 'area': return 'need_time';
+        case 'donut': return 'need_parts_additive';
+        case 'radar': return 'need_parts';
+        case 'calendar': return 'need_day';
+        case 'heatmap': return 'need_dt_or_split';
+        case 'bump': return 'need_time_split_single';
+        case 'challenge': return 'need_challenge';
+        case 'map': return 'need_zone';
+        default: return 'unavailable';
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Description complète
 // ---------------------------------------------------------------------------

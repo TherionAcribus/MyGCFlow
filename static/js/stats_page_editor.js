@@ -4,7 +4,7 @@ import { t } from './notifications.js';
 import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
-    CHART_TOP_RANGE, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
+    CHART_TOP_RANGE, chartRequirement, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
     highlightApplies, normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
@@ -137,11 +137,107 @@ function fillGroupSelect(spec) {
     select.value = spec.groupBy;
 }
 
-function fillChartSelect(spec) {
-    const select = $('statsEdChart');
+// Sélecteur visuel du type de graphique : un bouton par type, TOUS dans
+// l'ordre d'EDITOR_CHARTS — un type incompatible avec la description
+// courante reste visible, atténué, sa raison en bulle (chartRequirement),
+// plutôt que de disparaître du menu sans laisser de trace. Les boutons sont
+// construits une fois puis mis à jour en place : les reconstruire à chaque
+// changement ferait perdre le focus à la navigation au clavier.
+const CHART_PICKER_ICONS = Object.freeze({
+    bar: 'ti-chart-bar',
+    line: 'ti-chart-line',
+    area: 'ti-chart-area',
+    donut: 'ti-chart-donut',
+    number: 'ti-123',
+    calendar: 'ti-calendar',
+    heatmap: 'ti-grid-dots',
+    radar: 'ti-chart-radar',
+    challenge: 'ti-table',
+    map: 'ti-map',
+    bump: 'ti-chart-arrows',
+});
+
+function fillChartPicker(spec) {
+    const box = $('statsEdChart');
+    if (!box.firstChild) {
+        for (const chart of EDITOR_CHARTS) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'stats-chart-pick';
+            button.id = 'statsEdChart-' + chart;
+            button.dataset.chart = chart;
+            button.setAttribute('role', 'radio');
+            const icon = document.createElement('i');
+            icon.className = 'ti ' + (CHART_PICKER_ICONS[chart] || 'ti-chart-bar');
+            icon.setAttribute('aria-hidden', 'true');
+            const name = document.createElement('span');
+            name.className = 'stats-chart-pick-name';
+            button.append(icon, name);
+            box.append(button);
+        }
+    }
     const charts = allowedCharts(spec).filter((chart) => EDITOR_CHARTS.includes(chart));
-    select.replaceChildren(...charts.map((chart) => new Option(state.labels.chart(chart), chart)));
-    select.value = charts.includes(spec.view.chart) ? spec.view.chart : charts[0];
+    const current = charts.includes(spec.view.chart) ? spec.view.chart : charts[0];
+    box.dataset.value = current;
+    for (const button of box.querySelectorAll('[data-chart]')) {
+        const chart = button.dataset.chart;
+        const checked = chart === current;
+        button.setAttribute('aria-checked', String(checked));
+        // Tabindex itinérant du motif radiogroup : le type choisi seul dans
+        // l'ordre de tabulation, les autres atteignables aux flèches — y
+        // compris les indisponibles, focalisables pour que leur raison
+        // soit lue, mais que les flèches sautent (onChartPickerKeydown).
+        button.tabIndex = checked ? 0 : -1;
+        button.querySelector('.stats-chart-pick-name').textContent = state.labels.chart(chart);
+        const reason = chartRequirement(chart, spec);
+        if (reason) {
+            // Pas l'attribut disabled : le bouton garderait sa raison
+            // inaccessible aux lecteurs d'écran.
+            button.setAttribute('aria-disabled', 'true');
+            button.title = state.labels.chartRequirement(reason);
+        } else {
+            button.removeAttribute('aria-disabled');
+            button.removeAttribute('title');
+        }
+    }
+}
+
+// Clic sur un type : choisi immédiatement. Un type indisponible ne répond
+// pas ; re-cliquer le type choisi ne redessine rien.
+export function onChartPickerClick(event) {
+    const button = event.target.closest('#statsEdChart [data-chart]');
+    if (!button || !state.editor) return;
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    if (button.getAttribute('aria-checked') === 'true') return;
+    $('statsEdChart').dataset.value = button.dataset.chart;
+    onEditorChange();
+}
+
+// Clavier du radiogroup : les flèches choisissent le type disponible
+// précédent / suivant dans l'ordre des boutons, en boucle — les
+// indisponibles sont sautés, où qu'on parte (ils restent focalisables
+// par programme pour que leur raison soit lue).
+export function onChartPickerKeydown(event) {
+    if (!state.editor) return;
+    const button = event.target.closest('#statsEdChart [data-chart]');
+    if (!button) return;
+    const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!dir) return;
+    event.preventDefault();
+    const box = $('statsEdChart');
+    const buttons = [...box.querySelectorAll('[data-chart]')];
+    const start = buttons.indexOf(button);
+    if (start === -1) return;
+    for (let step = 1; step <= buttons.length; step++) {
+        const next = buttons[(((start + dir * step) % buttons.length) + buttons.length) % buttons.length];
+        if (next.getAttribute('aria-disabled') === 'true') continue;
+        if (next.getAttribute('aria-checked') !== 'true') {
+            box.dataset.value = next.dataset.chart;
+            onEditorChange();
+        }
+        next.focus();
+        return;
+    }
 }
 
 // Bornes de « Chaque année / Chaque mois » : années (ou mois) des données,
@@ -405,7 +501,7 @@ export function syncEditorForm() {
     $('statsEdUpTo').checked = upToAble.some((p) => p.upTo);
     renderCompareRows(spec);
     fillSplitSelect(spec);
-    fillChartSelect(spec);
+    fillChartPicker(spec);
 
     // Comparaison : présentation, alignement, « à date » — seulement quand
     // le graphique compare plusieurs périodes ou plusieurs sources.
@@ -528,13 +624,21 @@ function readEditorPeriods() {
 export function readEditorForm() {
     const { item } = state.editor;
     const spec = item.spec;
+    const measure = measureOfKey($('statsEdMeasure').value);
+    const groupBy = $('statsEdGroupBy').value;
+    const splitBy = $('statsEdSplitBy').value || null;
+    const sources = readEditorSources();
+    // Type choisi dans le sélecteur visuel ; vide (pas encore rempli) :
+    // le premier type permis par la description lue.
+    const chart = $('statsEdChart').dataset.value
+        || allowedCharts({ measure, groupBy, splitBy, extraSources: sources.extraSources })[0];
     const raw = {
         ...spec,
-        ...readEditorSources(),
+        ...sources,
         title: $('statsEdTitle').value,
-        measure: measureOfKey($('statsEdMeasure').value),
-        groupBy: $('statsEdGroupBy').value,
-        splitBy: $('statsEdSplitBy').value || null,
+        measure,
+        groupBy,
+        splitBy,
         periods: readEditorPeriods(),
         filters: $('statsEdFilterMode').value === 'own' ? readFilterForm($('statsEdFiltersForm')) : null,
         goal: Number($('statsEdGoal').value) > 0 ? { value: Math.round(Number($('statsEdGoal').value)) } : null,
@@ -548,7 +652,7 @@ export function readEditorForm() {
         },
         view: {
             ...spec.view,
-            chart: $('statsEdChart').value,
+            chart,
             orientation: $('statsEdOrientation').value,
             top: Number($('statsEdTop').value),
             sort: $('statsEdSort').value,

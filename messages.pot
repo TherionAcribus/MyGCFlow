@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-30 11:04+0100\n"
+"POT-Creation-Date: 2026-11-30 14:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -635,8 +635,8 @@ msgstr ""
 
 #: poses_dataset.py:635 static/js/parcours_stops_panel.mjs:954
 #: templates/menu_data_parcours.html:45 templates/menu_data_parcours.html:312
-#: templates/menu_images.html:152 templates/stats_page.html:716
-#: templates/stats_page.html:790
+#: templates/menu_images.html:152 templates/stats_page.html:719
+#: templates/stats_page.html:793
 msgid "Nom"
 msgstr ""
 
@@ -647,7 +647,7 @@ msgstr ""
 
 #: poses_dataset.py:635 static/js/ui.js:11725
 #: templates/_filter_cache_attrs.html:49 templates/_filter_cache_attrs.html:50
-#: templates/menu_photos_parcours.html:206 templates/stats_page.html:366
+#: templates/menu_photos_parcours.html:206 templates/stats_page.html:364
 msgid "Taille"
 msgstr ""
 
@@ -668,7 +668,7 @@ msgid "Longitude"
 msgstr ""
 
 #: poses_dataset.py:636 static/js/chart_labels.mjs:151
-#: static/js/chart_labels.mjs:278 static/js/stats_page_editor.js:743
+#: static/js/chart_labels.mjs:278 static/js/stats_page_editor.js:888
 #: static/js/stats_panels.js:1187 static/js/stats_panels.js:1433
 #: static/js/zone_report_ui.js:65 templates/_filter_country_state.html:6
 #: templates/_filter_country_state.html:7 templates/menu_stats.html:233
@@ -740,7 +740,7 @@ msgstr ""
 msgid "Désactivée"
 msgstr ""
 
-#: poses_dataset.py:668 static/js/chart_labels.mjs:593 static/js/mapgl.js:4110
+#: poses_dataset.py:668 static/js/chart_labels.mjs:609 static/js/mapgl.js:4110
 #: static/js/poses_data.js:919 templates/menu_data_poses.html:85
 msgid "Archivée"
 msgstr ""
@@ -808,7 +808,7 @@ msgstr ""
 #: templates/guide.html:181 templates/guide.html:189 templates/guide.html:739
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:108
 #: templates/menu_data_poses.html:63 templates/menu_filtre.html:65
-#: templates/stats_page.html:106 templates/stats_page.html:433
+#: templates/stats_page.html:106 templates/stats_page.html:431
 #: test_translations.py:28
 msgid "Filtres"
 msgstr ""
@@ -823,7 +823,7 @@ msgstr ""
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
 #: templates/menu_filtre.html:122 templates/menu_filtre.html:131
 #: templates/menu_filtre.html:147 templates/menu_filtre.html:156
-#: templates/stats_page.html:448 templates/stats_page.html:694
+#: templates/stats_page.html:446 templates/stats_page.html:697
 #: test_translations.py:30
 msgid "Données"
 msgstr ""
@@ -903,7 +903,7 @@ msgstr ""
 #: blueprints/core.py:231 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:962
 #: static/js/stats_page_card_actions.js:45
-#: static/js/stats_page_dashboard.js:683 static/js/stats_page_links.js:256
+#: static/js/stats_page_dashboard.js:688 static/js/stats_page_links.js:256
 #: static/js/stats_page_links.js:352 static/js/stats_page_video.js:75
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
@@ -914,10 +914,10 @@ msgstr ""
 #: templates/menu_style.html:362 templates/menu_style.html:393
 #: templates/menu_style.html:421 templates/modal_evolution.html:18
 #: templates/modal_evolution.html:60 templates/modal_evolution.html:84
-#: templates/modal_loading.html:14 templates/stats_page.html:563
-#: templates/stats_page.html:638 templates/stats_page.html:725
-#: templates/stats_page.html:774 templates/stats_page.html:794
-#: templates/stats_page.html:817 templates/stats_page.html:948
+#: templates/modal_loading.html:14 templates/stats_page.html:566
+#: templates/stats_page.html:641 templates/stats_page.html:728
+#: templates/stats_page.html:777 templates/stats_page.html:797
+#: templates/stats_page.html:820 templates/stats_page.html:951
 msgid "Annuler"
 msgstr ""
 
@@ -1708,7 +1708,7 @@ msgstr ""
 #: static/js/ui.js:12281 static/js/ui.js:12340 static/js/ui.js:12348
 #: static/js/ui.js:12356 static/js/ui.js:12526 templates/guide.html:314
 #: templates/menu_animation.html:27 templates/menu_animation.html:392
-#: templates/stats_page.html:887
+#: templates/stats_page.html:890
 msgid "Musique"
 msgstr ""
 
@@ -1852,7 +1852,7 @@ msgid ""
 "une musique ou une image"
 msgstr ""
 
-#: static/js/bdd.js:712 static/js/bdd.js:737 static/js/chart_labels.mjs:935
+#: static/js/bdd.js:712 static/js/bdd.js:737 static/js/chart_labels.mjs:951
 #: static/js/mapgl.js:1276
 #, python-brace-format
 msgid "le ${date}"
@@ -2155,7 +2155,7 @@ msgstr ""
 msgid "Chargement de la carte…"
 msgstr ""
 
-#: static/js/chart_echarts.mjs:2453
+#: static/js/chart_echarts.mjs:2468
 #, python-brace-format
 msgid "Par année : ${list}"
 msgstr ""
@@ -2352,7 +2352,7 @@ msgstr ""
 msgid "Années depuis la pose"
 msgstr ""
 
-#: static/js/chart_labels.mjs:159 static/js/chart_labels.mjs:595
+#: static/js/chart_labels.mjs:159 static/js/chart_labels.mjs:611
 msgid "Premium"
 msgstr ""
 
@@ -2465,7 +2465,7 @@ msgstr ""
 msgid "par difficulté / terrain"
 msgstr ""
 
-#: static/js/chart_labels.mjs:191 static/js/chart_labels.mjs:1047
+#: static/js/chart_labels.mjs:191 static/js/chart_labels.mjs:1063
 msgid "par pays"
 msgstr ""
 
@@ -2749,7 +2749,7 @@ msgstr ""
 msgid "Caches différentes"
 msgstr ""
 
-#: static/js/chart_labels.mjs:276 static/js/chart_labels.mjs:426
+#: static/js/chart_labels.mjs:276 static/js/chart_labels.mjs:442
 msgid "Jours de cache"
 msgstr ""
 
@@ -2879,7 +2879,7 @@ msgstr ""
 msgid "Cumul sur la période"
 msgstr ""
 
-#: static/js/chart_labels.mjs:308 static/js/chart_labels.mjs:458
+#: static/js/chart_labels.mjs:308 static/js/chart_labels.mjs:474
 #: static/js/stats_panels.js:1193 static/js/stats_panels.js:1250
 #: static/js/stats_panels.js:1443 static/js/stats_panels.js:1453
 #: static/js/zone_layer.js:917 templates/menu_stats.html:177
@@ -2925,14 +2925,14 @@ msgstr ""
 msgid "Mes trouvailles"
 msgstr ""
 
-#: static/js/chart_labels.mjs:324 static/js/chart_labels.mjs:536
+#: static/js/chart_labels.mjs:324 static/js/chart_labels.mjs:552
 #: static/js/stats_ui.js:325 static/js/stats_ui.js:844
 #: templates/menu_filtre.html:31 templates/menu_points.html:350
 #: templates/menu_stats.html:102 templates/menu_stats.html:527
 msgid "Mes DNF"
 msgstr ""
 
-#: static/js/chart_labels.mjs:325 static/js/chart_labels.mjs:535
+#: static/js/chart_labels.mjs:325 static/js/chart_labels.mjs:551
 #: static/js/stats_ui.js:325 static/js/stats_ui.js:844
 #: templates/menu_data_poses.html:14 templates/menu_filtre.html:51
 #: templates/menu_points.html:311 templates/menu_stats.html:103
@@ -2983,7 +2983,7 @@ msgstr ""
 msgid "DNF reçus"
 msgstr ""
 
-#: static/js/chart_labels.mjs:338 static/js/chart_labels.mjs:451
+#: static/js/chart_labels.mjs:338 static/js/chart_labels.mjs:467
 #: static/js/stats_panels.js:1154 static/js/stats_panels.js:1408
 #: static/js/stats_panels.js:1412 static/js/stats_ui.js:324
 #: static/js/stats_ui.js:843 templates/menu_stats.html:250
@@ -3067,1486 +3067,1535 @@ msgstr ""
 msgid "classement"
 msgstr ""
 
-#: static/js/chart_labels.mjs:378
-msgid "superposées"
-msgstr ""
-
-#: static/js/chart_labels.mjs:379
-msgid "côte à côte"
-msgstr ""
-
-#: static/js/chart_labels.mjs:380
-msgid "en écart"
-msgstr ""
-
 #: static/js/chart_labels.mjs:381
-msgid "en crêtes"
+msgid "Choisir « au total »."
+msgstr ""
+
+#: static/js/chart_labels.mjs:382
+msgid ""
+"Choisir un regroupement dans le temps ou une échelle ordonnée "
+"(difficulté, terrain, âge…)."
+msgstr ""
+
+#: static/js/chart_labels.mjs:383
+msgid ""
+"Choisir un regroupement par caractéristique, avec une mesure qui "
+"s'additionne (nombre, total)."
+msgstr ""
+
+#: static/js/chart_labels.mjs:384
+msgid "Choisir un regroupement par caractéristique."
 msgstr ""
 
 #: static/js/chart_labels.mjs:385
-msgid "Sur le calendrier (janvier avec janvier)"
+msgid "Choisir « par jour »."
 msgstr ""
 
 #: static/js/chart_labels.mjs:386
-msgid "À leurs vraies dates"
+msgid "Choisir « par difficulté / terrain », ou ajouter un découpage."
+msgstr ""
+
+#: static/js/chart_labels.mjs:387
+msgid ""
+"Choisir un regroupement dans le temps et un découpage, sur une seule "
+"source."
+msgstr ""
+
+#: static/js/chart_labels.mjs:388
+msgid ""
+"Choisir « par difficulté / terrain », « par jour de l'année », « par mois"
+" » ou « par mois de publication », en comptant, sans découpage et sur une"
+" seule source."
 msgstr ""
 
 #: static/js/chart_labels.mjs:389
-msgid "Jour par jour depuis le début"
+msgid "Choisir un regroupement « sur une carte »."
 msgstr ""
 
 #: static/js/chart_labels.mjs:390
-msgid "Semaine par semaine depuis le début"
+msgid "Non disponible pour ce regroupement."
 msgstr ""
 
-#: static/js/chart_labels.mjs:391
-msgid "Mois par mois depuis le début"
+#: static/js/chart_labels.mjs:394
+msgid "superposées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:392
-msgid "Trimestre par trimestre depuis le début"
+#: static/js/chart_labels.mjs:395
+msgid "côte à côte"
 msgstr ""
 
-#: static/js/chart_labels.mjs:393
-msgid "Année par année depuis le début"
+#: static/js/chart_labels.mjs:396
+msgid "en écart"
 msgstr ""
 
-#: static/js/chart_labels.mjs:397 templates/stats_page.html:450
-msgid "Valeurs"
-msgstr ""
-
-#: static/js/chart_labels.mjs:398
-msgid "En pourcentage du total"
-msgstr ""
-
-#: static/js/chart_labels.mjs:399
-msgid "Par jour de la période"
-msgstr ""
-
-#: static/js/chart_labels.mjs:400 templates/menu_zones.html:73
-msgid "Par km² (densité)"
+#: static/js/chart_labels.mjs:397
+msgid "en crêtes"
 msgstr ""
 
 #: static/js/chart_labels.mjs:401
-msgid "En part de chaque case (100 %)"
+msgid "Sur le calendrier (janvier avec janvier)"
 msgstr ""
 
-#: static/js/chart_labels.mjs:405 static/js/parcours_photos_panel.mjs:604
-#: static/js/parcours_photos_panel.mjs:816
-#: static/js/parcours_tracks_panel.mjs:87 templates/menu_flash.html:68
-#: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
-#: templates/menu_flash_dnf.html:125 templates/stats_page.html:403
-msgid "Automatique"
+#: static/js/chart_labels.mjs:402
+msgid "À leurs vraies dates"
 msgstr ""
 
-#: static/js/chart_labels.mjs:406 templates/menu_names.html:311
-msgid "Une seule couleur"
+#: static/js/chart_labels.mjs:405
+msgid "Jour par jour depuis le début"
+msgstr ""
+
+#: static/js/chart_labels.mjs:406
+msgid "Semaine par semaine depuis le début"
 msgstr ""
 
 #: static/js/chart_labels.mjs:407
-msgid "Une couleur par valeur"
+msgid "Mois par mois depuis le début"
 msgstr ""
 
 #: static/js/chart_labels.mjs:408
-msgid "Couleurs des types (carte)"
+msgid "Trimestre par trimestre depuis le début"
 msgstr ""
 
 #: static/js/chart_labels.mjs:409
-msgid "Dégradé selon la valeur"
+msgid "Année par année depuis le début"
 msgstr ""
 
-#: static/js/chart_labels.mjs:413
-msgid "Petit"
+#: static/js/chart_labels.mjs:413 templates/stats_page.html:448
+msgid "Valeurs"
 msgstr ""
 
 #: static/js/chart_labels.mjs:414
-msgid "Moyen"
+msgid "En pourcentage du total"
 msgstr ""
 
 #: static/js/chart_labels.mjs:415
-msgid "Grand"
+msgid "Par jour de la période"
 msgstr ""
 
-#: static/js/chart_labels.mjs:416
-msgid "Toute la largeur"
+#: static/js/chart_labels.mjs:416 templates/menu_zones.html:73
+msgid "Par km² (densité)"
+msgstr ""
+
+#: static/js/chart_labels.mjs:417
+msgid "En part de chaque case (100 %)"
+msgstr ""
+
+#: static/js/chart_labels.mjs:421 static/js/parcours_photos_panel.mjs:604
+#: static/js/parcours_photos_panel.mjs:816
+#: static/js/parcours_tracks_panel.mjs:87 templates/menu_flash.html:68
+#: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
+#: templates/menu_flash_dnf.html:125 templates/stats_page.html:401
+msgid "Automatique"
+msgstr ""
+
+#: static/js/chart_labels.mjs:422 templates/menu_names.html:311
+msgid "Une seule couleur"
 msgstr ""
 
 #: static/js/chart_labels.mjs:423
+msgid "Une couleur par valeur"
+msgstr ""
+
+#: static/js/chart_labels.mjs:424
+msgid "Couleurs des types (carte)"
+msgstr ""
+
+#: static/js/chart_labels.mjs:425
+msgid "Dégradé selon la valeur"
+msgstr ""
+
+#: static/js/chart_labels.mjs:429
+msgid "Petit"
+msgstr ""
+
+#: static/js/chart_labels.mjs:430
+msgid "Moyen"
+msgstr ""
+
+#: static/js/chart_labels.mjs:431
+msgid "Grand"
+msgstr ""
+
+#: static/js/chart_labels.mjs:432
+msgid "Toute la largeur"
+msgstr ""
+
+#: static/js/chart_labels.mjs:439
 msgid "matrice"
 msgstr ""
 
-#: static/js/chart_labels.mjs:425 templates/menu_stats.html:130
+#: static/js/chart_labels.mjs:441 templates/menu_stats.html:130
 #: templates/menu_stats.html:160
 msgid "Nombre de trouvailles"
 msgstr ""
 
-#: static/js/chart_labels.mjs:425
+#: static/js/chart_labels.mjs:441
 msgid "Le total de la période."
 msgstr ""
 
-#: static/js/chart_labels.mjs:426
+#: static/js/chart_labels.mjs:442
 msgid "Les jours où vous avez trouvé au moins une cache."
 msgstr ""
 
-#: static/js/chart_labels.mjs:427
+#: static/js/chart_labels.mjs:443
 msgid "Pays visités"
 msgstr ""
 
-#: static/js/chart_labels.mjs:427
+#: static/js/chart_labels.mjs:443
 msgid "Le nombre de pays de vos trouvailles."
 msgstr ""
 
-#: static/js/chart_labels.mjs:428
+#: static/js/chart_labels.mjs:444
 msgid "Ma meilleure année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:428
+#: static/js/chart_labels.mjs:444
 msgid "Vos trouvailles année par année, sur tout votre historique."
 msgstr ""
 
-#: static/js/chart_labels.mjs:429
+#: static/js/chart_labels.mjs:445
 msgid "Ma progression"
 msgstr ""
 
-#: static/js/chart_labels.mjs:429
+#: static/js/chart_labels.mjs:445
 msgid "Le total de vos trouvailles, mois après mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:430
+#: static/js/chart_labels.mjs:446
 msgid "Mes mois les plus actifs"
 msgstr ""
 
-#: static/js/chart_labels.mjs:430
+#: static/js/chart_labels.mjs:446
 msgid "Janvier, février… : quels mois de l'année vous cachez le plus."
 msgstr ""
 
-#: static/js/chart_labels.mjs:431
+#: static/js/chart_labels.mjs:447
 msgid "Mes jours de la semaine"
 msgstr ""
 
-#: static/js/chart_labels.mjs:431
+#: static/js/chart_labels.mjs:447
 msgid "Du lundi au dimanche : quand vous trouvez vos caches."
 msgstr ""
 
-#: static/js/chart_labels.mjs:432
+#: static/js/chart_labels.mjs:448
 msgid "Mes types de caches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:432
+#: static/js/chart_labels.mjs:448
 msgid "La part de chaque type, avec les couleurs de la carte."
 msgstr ""
 
-#: static/js/chart_labels.mjs:433
+#: static/js/chart_labels.mjs:449
 msgid "Le classement de mes types"
 msgstr ""
 
-#: static/js/chart_labels.mjs:433
+#: static/js/chart_labels.mjs:449
 msgid "Quel type de cache domine chaque année, et lesquels montent ou descendent."
 msgstr ""
 
-#: static/js/chart_labels.mjs:433
+#: static/js/chart_labels.mjs:449
 msgid "rang évolution podium"
 msgstr ""
 
-#: static/js/chart_labels.mjs:434
+#: static/js/chart_labels.mjs:450
 msgid "Mes saisons, année après année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:434
+#: static/js/chart_labels.mjs:450
 msgid "Une crête par année, mois par mois : les saisons fortes sautent aux yeux."
 msgstr ""
 
-#: static/js/chart_labels.mjs:434
+#: static/js/chart_labels.mjs:450
 msgid "crêtes mois été hiver"
 msgstr ""
 
-#: static/js/chart_labels.mjs:435
+#: static/js/chart_labels.mjs:451
 msgid "Difficulté et terrain, année par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:435
+#: static/js/chart_labels.mjs:451
 msgid "Une grille difficulté / terrain par année, côte à côte, à la même échelle."
 msgstr ""
 
-#: static/js/chart_labels.mjs:435
+#: static/js/chart_labels.mjs:451
 msgid "matrice difficulté terrain"
 msgstr ""
 
-#: static/js/chart_labels.mjs:436
+#: static/js/chart_labels.mjs:452
 msgid "Mes pays"
 msgstr ""
 
-#: static/js/chart_labels.mjs:436
+#: static/js/chart_labels.mjs:452
 msgid "Les pays où vous avez le plus trouvé."
 msgstr ""
 
-#: static/js/chart_labels.mjs:437
+#: static/js/chart_labels.mjs:453
 msgid "Mes propriétaires favoris"
 msgstr ""
 
-#: static/js/chart_labels.mjs:437
+#: static/js/chart_labels.mjs:453
 msgid "Les poseurs dont vous avez trouvé le plus de caches."
 msgstr ""
 
-#: static/js/chart_labels.mjs:438
+#: static/js/chart_labels.mjs:454
 msgid "Difficulté des caches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:438
+#: static/js/chart_labels.mjs:454
 msgid "Vos trouvailles par niveau de difficulté."
 msgstr ""
 
-#: static/js/chart_labels.mjs:439
+#: static/js/chart_labels.mjs:455
 msgid "Terrain des caches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:439
+#: static/js/chart_labels.mjs:455
 msgid "Vos trouvailles par niveau de terrain."
 msgstr ""
 
-#: static/js/chart_labels.mjs:440
+#: static/js/chart_labels.mjs:456
 msgid "Tailles des caches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:440
+#: static/js/chart_labels.mjs:456
 msgid "Nano, micro, petite… : les contenants trouvés."
 msgstr ""
 
-#: static/js/chart_labels.mjs:441
+#: static/js/chart_labels.mjs:457
 msgid "Âge des caches à la trouvaille"
 msgstr ""
 
-#: static/js/chart_labels.mjs:441
+#: static/js/chart_labels.mjs:457
 msgid "Trouvées le jour de leur publication, ou des années après."
 msgstr ""
 
-#: static/js/chart_labels.mjs:442
+#: static/js/chart_labels.mjs:458
 msgid "Mon record par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:442
+#: static/js/chart_labels.mjs:458
 msgid "Le plus grand nombre de trouvailles en une journée, chaque année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:443
+#: static/js/chart_labels.mjs:459
 msgid "Suis-je en avance sur l'an dernier ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:443
+#: static/js/chart_labels.mjs:459
 msgid "Le cumul de cette année et celui de l'an dernier, jour après jour."
 msgstr ""
 
-#: static/js/chart_labels.mjs:444
+#: static/js/chart_labels.mjs:460
 msgid "Cette année contre l'an dernier"
 msgstr ""
 
-#: static/js/chart_labels.mjs:444
+#: static/js/chart_labels.mjs:460
 msgid "Vos trouvailles mois par mois, cette année et l'an dernier."
 msgstr ""
 
-#: static/js/chart_labels.mjs:445
+#: static/js/chart_labels.mjs:461
 msgid "Écart avec l'an dernier"
 msgstr ""
 
-#: static/js/chart_labels.mjs:445
+#: static/js/chart_labels.mjs:461
 msgid "Combien de trouvailles en plus ou en moins que l'an dernier, chaque mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:446
+#: static/js/chart_labels.mjs:462
 msgid "12 derniers mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:446
+#: static/js/chart_labels.mjs:462
 msgid "Comparés aux 12 mois précédents."
 msgstr ""
 
-#: static/js/chart_labels.mjs:447
+#: static/js/chart_labels.mjs:463
 msgid "Toutes mes années"
 msgstr ""
 
-#: static/js/chart_labels.mjs:447
+#: static/js/chart_labels.mjs:463
 msgid "Le cumul de chaque année, superposé jour après jour."
 msgstr ""
 
-#: static/js/chart_labels.mjs:448
+#: static/js/chart_labels.mjs:464
 msgid "Mes années mois par mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:448
+#: static/js/chart_labels.mjs:464
 msgid "Une courbe par année, de janvier à décembre."
 msgstr ""
 
-#: static/js/chart_labels.mjs:449
+#: static/js/chart_labels.mjs:465
 msgid "Mes types cette année et l'an dernier"
 msgstr ""
 
-#: static/js/chart_labels.mjs:449
+#: static/js/chart_labels.mjs:465
 msgid "Les parts de chaque type, côte à côte."
 msgstr ""
 
-#: static/js/chart_labels.mjs:450 static/js/stats_panels.js:1164
+#: static/js/chart_labels.mjs:466 static/js/stats_panels.js:1164
 msgid "Trouvailles reçues par mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:450
+#: static/js/chart_labels.mjs:466
 msgid "Les visites sur vos caches posées, mois après mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:451
+#: static/js/chart_labels.mjs:467
 msgid "Les points favoris laissés sur vos caches."
 msgstr ""
 
-#: static/js/chart_labels.mjs:452
+#: static/js/chart_labels.mjs:468
 msgid "Mes caches les plus visitées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:452
+#: static/js/chart_labels.mjs:468
 msgid "Vos caches posées qui reçoivent le plus de trouvailles."
 msgstr ""
 
-#: static/js/chart_labels.mjs:453
+#: static/js/chart_labels.mjs:469
 msgid "Mes visiteurs les plus fidèles"
 msgstr ""
 
-#: static/js/chart_labels.mjs:453 templates/menu_stats.html:514
+#: static/js/chart_labels.mjs:469 templates/menu_stats.html:514
 msgid "Les joueurs qui ont trouvé le plus de vos caches."
 msgstr ""
 
-#: static/js/chart_labels.mjs:454
+#: static/js/chart_labels.mjs:470
 msgid "Mes caches actives"
 msgstr ""
 
-#: static/js/chart_labels.mjs:454
+#: static/js/chart_labels.mjs:470
 msgid "Combien de vos caches étaient en place, mois après mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:455
+#: static/js/chart_labels.mjs:471
 msgid "Trouvées et reçues"
 msgstr ""
 
-#: static/js/chart_labels.mjs:455
+#: static/js/chart_labels.mjs:471
 msgid "Vos trouvailles et celles reçues sur vos caches, année par année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:456
+#: static/js/chart_labels.mjs:472
 msgid "Mes DNF par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:456
+#: static/js/chart_labels.mjs:472
 msgid "Vos recherches infructueuses, année par année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:457
+#: static/js/chart_labels.mjs:473
 msgid "Trouvailles et DNF"
 msgstr ""
 
-#: static/js/chart_labels.mjs:457
+#: static/js/chart_labels.mjs:473
 msgid "Vos réussites et vos échecs, année par année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:458
+#: static/js/chart_labels.mjs:474
 msgid "Les caches en place dans la zone, à la fin de la période."
 msgstr ""
 
-#: static/js/chart_labels.mjs:459
+#: static/js/chart_labels.mjs:475
 msgid "Caches actives au fil du temps"
 msgstr ""
 
-#: static/js/chart_labels.mjs:459
+#: static/js/chart_labels.mjs:475
 msgid "Le nombre de caches en place, mois après mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:460
+#: static/js/chart_labels.mjs:476
 msgid "Publications et archivages"
 msgstr ""
 
-#: static/js/chart_labels.mjs:460
+#: static/js/chart_labels.mjs:476
 msgid "Les caches qui apparaissent et celles qui disparaissent, chaque année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:461
+#: static/js/chart_labels.mjs:477
 msgid "Publications par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:461
+#: static/js/chart_labels.mjs:477
 msgid "Les nouvelles caches de la zone, année par année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:462
+#: static/js/chart_labels.mjs:478
 msgid "Types des caches actives"
 msgstr ""
 
-#: static/js/chart_labels.mjs:462
+#: static/js/chart_labels.mjs:478
 msgid "La part de chaque type parmi les caches en place."
 msgstr ""
 
-#: static/js/chart_labels.mjs:463
+#: static/js/chart_labels.mjs:479
 msgid "Caches actives par département"
 msgstr ""
 
-#: static/js/chart_labels.mjs:463
+#: static/js/chart_labels.mjs:479
 msgid "Où se trouvent les caches en place."
 msgstr ""
 
-#: static/js/chart_labels.mjs:464
+#: static/js/chart_labels.mjs:480
 msgid "Grille D/T de la zone"
 msgstr ""
 
-#: static/js/chart_labels.mjs:464
+#: static/js/chart_labels.mjs:480
 msgid "Difficulté et terrain des caches en place."
 msgstr ""
 
-#: static/js/chart_labels.mjs:465
+#: static/js/chart_labels.mjs:481
 msgid "Que reste-t-il de chaque année ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:465
+#: static/js/chart_labels.mjs:481
 msgid "Les caches publiées chaque année, encore actives ou archivées depuis."
 msgstr ""
 
-#: static/js/chart_labels.mjs:465
+#: static/js/chart_labels.mjs:481
 msgid "survie cohorte statut"
 msgstr ""
 
-#: static/js/chart_labels.mjs:466
+#: static/js/chart_labels.mjs:482
 msgid "Âge moyen des caches actives"
 msgstr ""
 
-#: static/js/chart_labels.mjs:466
+#: static/js/chart_labels.mjs:482
 msgid "Le parc vieillit-il ? L'âge moyen des caches en place, mois après mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:466
+#: static/js/chart_labels.mjs:482
 msgid "vieillissement parc ancienneté"
 msgstr ""
 
-#: static/js/chart_labels.mjs:467
+#: static/js/chart_labels.mjs:483
 msgid "Durée de vie des caches archivées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:467
+#: static/js/chart_labels.mjs:483
 msgid "Combien de temps les caches sont restées en place avant leur archivage."
 msgstr ""
 
-#: static/js/chart_labels.mjs:467
+#: static/js/chart_labels.mjs:483
 msgid "longévité survie"
 msgstr ""
 
-#: static/js/chart_labels.mjs:468
+#: static/js/chart_labels.mjs:484
 msgid "Durée de vie moyenne, par année d'archivage"
 msgstr ""
 
-#: static/js/chart_labels.mjs:468
+#: static/js/chart_labels.mjs:484
 msgid "L'âge moyen des caches archivées, l'année de leur archivage."
 msgstr ""
 
-#: static/js/chart_labels.mjs:468
+#: static/js/chart_labels.mjs:484
 msgid "longévité"
 msgstr ""
 
-#: static/js/chart_labels.mjs:469
+#: static/js/chart_labels.mjs:485
 msgid "Les poseurs les plus présents"
 msgstr ""
 
-#: static/js/chart_labels.mjs:469
+#: static/js/chart_labels.mjs:485
 msgid "Les propriétaires qui ont le plus de caches en place."
 msgstr ""
 
-#: static/js/chart_labels.mjs:469
+#: static/js/chart_labels.mjs:485
 msgid "propriétaires poseurs top classement"
 msgstr ""
 
-#: static/js/chart_labels.mjs:470
+#: static/js/chart_labels.mjs:486
 msgid "Solde net chaque année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:470
+#: static/js/chart_labels.mjs:486
 msgid "Publications moins archivages : la zone gagne ou perd des caches."
 msgstr ""
 
-#: static/js/chart_labels.mjs:470 static/js/chart_labels.mjs:471
+#: static/js/chart_labels.mjs:486 static/js/chart_labels.mjs:487
 msgid "bilan écart différence"
 msgstr ""
 
-#: static/js/chart_labels.mjs:471
+#: static/js/chart_labels.mjs:487
 msgid "Solde net, mois par mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:471
+#: static/js/chart_labels.mjs:487
 msgid "Publications moins archivages sur les 12 derniers mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:472
+#: static/js/chart_labels.mjs:488
 msgid "Plus de publications que l'an dernier ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:472
+#: static/js/chart_labels.mjs:488
 msgid "Les publications cumulées de l'année, face à celles de l'an dernier."
 msgstr ""
 
-#: static/js/chart_labels.mjs:472
+#: static/js/chart_labels.mjs:488
 msgid "comparer avance retard"
 msgstr ""
 
-#: static/js/chart_labels.mjs:473
+#: static/js/chart_labels.mjs:489
 msgid "Publications : cette année et l'an dernier"
 msgstr ""
 
-#: static/js/chart_labels.mjs:473
+#: static/js/chart_labels.mjs:489
 msgid "Les nouvelles caches mois par mois, deux années côte à côte."
 msgstr ""
 
-#: static/js/chart_labels.mjs:473
+#: static/js/chart_labels.mjs:489
 msgid "comparer"
 msgstr ""
 
-#: static/js/chart_labels.mjs:474
+#: static/js/chart_labels.mjs:490
 msgid "Le meilleur mois de publications"
 msgstr ""
 
-#: static/js/chart_labels.mjs:474
+#: static/js/chart_labels.mjs:490
 msgid "Les nouvelles caches mois par mois, le record épinglé."
 msgstr ""
 
-#: static/js/chart_labels.mjs:474 static/js/chart_labels.mjs:475
+#: static/js/chart_labels.mjs:490 static/js/chart_labels.mjs:491
 msgid "record pic"
 msgstr ""
 
-#: static/js/chart_labels.mjs:475
+#: static/js/chart_labels.mjs:491
 msgid "La plus forte vague d'archivages"
 msgstr ""
 
-#: static/js/chart_labels.mjs:475
+#: static/js/chart_labels.mjs:491
 msgid "Les archivages mois par mois, le record épinglé."
 msgstr ""
 
-#: static/js/chart_labels.mjs:476
+#: static/js/chart_labels.mjs:492
 msgid "Le pic de caches actives"
 msgstr ""
 
-#: static/js/chart_labels.mjs:476
+#: static/js/chart_labels.mjs:492
 msgid "Les caches en place à la fin de chaque année, l'année record épinglée."
 msgstr ""
 
-#: static/js/chart_labels.mjs:476
+#: static/js/chart_labels.mjs:492
 msgid "record maximum"
 msgstr ""
 
-#: static/js/chart_labels.mjs:477
+#: static/js/chart_labels.mjs:493
 msgid "Le jour préféré des poseurs"
 msgstr ""
 
-#: static/js/chart_labels.mjs:477
+#: static/js/chart_labels.mjs:493
 msgid "Les caches publiées selon le jour de la semaine de leur pose."
 msgstr ""
 
-#: static/js/chart_labels.mjs:477
+#: static/js/chart_labels.mjs:493
 msgid "semaine dimanche week-end"
 msgstr ""
 
-#: static/js/chart_labels.mjs:478
+#: static/js/chart_labels.mjs:494
 msgid "La saison des archivages"
 msgstr ""
 
-#: static/js/chart_labels.mjs:478
+#: static/js/chart_labels.mjs:494
 msgid "Les archivages selon le mois de l'année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:478
+#: static/js/chart_labels.mjs:494
 msgid "saison mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:479
+#: static/js/chart_labels.mjs:495
 msgid "Les caches en place, par année de publication"
 msgstr ""
 
-#: static/js/chart_labels.mjs:479
+#: static/js/chart_labels.mjs:495
 msgid ""
 "La pyramide des âges du parc : combien de caches de chaque année sont "
 "encore là."
 msgstr ""
 
-#: static/js/chart_labels.mjs:479
+#: static/js/chart_labels.mjs:495
 msgid "pyramide âge ancienneté génération"
 msgstr ""
 
-#: static/js/chart_labels.mjs:480
+#: static/js/chart_labels.mjs:496
 msgid "Durée de vie selon le type"
 msgstr ""
 
-#: static/js/chart_labels.mjs:480
+#: static/js/chart_labels.mjs:496
 msgid ""
 "Combien de temps chaque type de cache est resté en place avant son "
 "archivage (durée médiane)."
 msgstr ""
 
-#: static/js/chart_labels.mjs:480
+#: static/js/chart_labels.mjs:496
 msgid "longévité type médiane"
 msgstr ""
 
-#: static/js/chart_labels.mjs:481
+#: static/js/chart_labels.mjs:497
 msgid "Combien de temps tiennent les caches ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:481
+#: static/js/chart_labels.mjs:497
 msgid ""
 "La part de chaque génération encore en place, année après année depuis sa"
 " pose (événements écartés)."
 msgstr ""
 
-#: static/js/chart_labels.mjs:481
+#: static/js/chart_labels.mjs:497
 msgid "survie génération cohorte longévité"
 msgstr ""
 
-#: static/js/chart_labels.mjs:482
+#: static/js/chart_labels.mjs:498
 msgid "Le mélange des types au fil des ans"
 msgstr ""
 
-#: static/js/chart_labels.mjs:482
+#: static/js/chart_labels.mjs:498
 msgid "La part de chaque type parmi les publications de l'année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:482
+#: static/js/chart_labels.mjs:498
 msgid "types proportion évolution"
 msgstr ""
 
-#: static/js/chart_labels.mjs:483
+#: static/js/chart_labels.mjs:499
 msgid "Ce qu'il me reste à trouver"
 msgstr ""
 
-#: static/js/chart_labels.mjs:483
+#: static/js/chart_labels.mjs:499
 msgid "Les caches en place que vous n'avez pas encore trouvées."
 msgstr ""
 
-#: static/js/chart_labels.mjs:483 static/js/chart_labels.mjs:484
-#: static/js/chart_labels.mjs:485
+#: static/js/chart_labels.mjs:499 static/js/chart_labels.mjs:500
+#: static/js/chart_labels.mjs:501
 msgid "reste restantes non trouvées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:484
+#: static/js/chart_labels.mjs:500
 msgid "Il me reste à trouver, par type"
 msgstr ""
 
-#: static/js/chart_labels.mjs:484
+#: static/js/chart_labels.mjs:500
 msgid "Les caches en place pas encore trouvées, type par type."
 msgstr ""
 
-#: static/js/chart_labels.mjs:485
+#: static/js/chart_labels.mjs:501
 msgid "Il me reste à trouver, par département"
 msgstr ""
 
-#: static/js/chart_labels.mjs:485
+#: static/js/chart_labels.mjs:501
 msgid "Les caches en place pas encore trouvées, département par département."
 msgstr ""
 
-#: static/js/chart_labels.mjs:486
+#: static/js/chart_labels.mjs:502
 msgid "Il me reste à trouver, par D/T"
 msgstr ""
 
-#: static/js/chart_labels.mjs:486
+#: static/js/chart_labels.mjs:502
 msgid ""
 "Les caches en place pas encore trouvées, pour chaque combinaison de "
 "difficulté et de terrain."
 msgstr ""
 
-#: static/js/chart_labels.mjs:486
+#: static/js/chart_labels.mjs:502
 msgid "reste grille matrice"
 msgstr ""
 
-#: static/js/chart_labels.mjs:487
+#: static/js/chart_labels.mjs:503
 msgid "Les départements qui gagnent ou perdent"
 msgstr ""
 
-#: static/js/chart_labels.mjs:487
+#: static/js/chart_labels.mjs:503
 msgid "Publications moins archivages sur 12 mois, département par département."
 msgstr ""
 
-#: static/js/chart_labels.mjs:487
+#: static/js/chart_labels.mjs:503
 msgid "solde bilan écart"
 msgstr ""
 
-#: static/js/chart_labels.mjs:488
+#: static/js/chart_labels.mjs:504
 msgid "Où apparaissent les caches cette année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:488
+#: static/js/chart_labels.mjs:504
 msgid "Les publications de l'année, zone par zone."
 msgstr ""
 
-#: static/js/chart_labels.mjs:488
+#: static/js/chart_labels.mjs:504
 msgid "nouvelles carte"
 msgstr ""
 
-#: static/js/chart_labels.mjs:489
+#: static/js/chart_labels.mjs:505
 msgid "Où disparaissent les caches cette année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:489
+#: static/js/chart_labels.mjs:505
 msgid "Les archivages de l'année, zone par zone."
 msgstr ""
 
-#: static/js/chart_labels.mjs:489
+#: static/js/chart_labels.mjs:505
 msgid "archivages carte"
 msgstr ""
 
-#: static/js/chart_labels.mjs:490
+#: static/js/chart_labels.mjs:506
 msgid "Les types les plus aimés"
 msgstr ""
 
-#: static/js/chart_labels.mjs:490
+#: static/js/chart_labels.mjs:506
 msgid "Les points favoris moyens par cache, type par type."
 msgstr ""
 
-#: static/js/chart_labels.mjs:490 static/js/chart_labels.mjs:491
+#: static/js/chart_labels.mjs:506 static/js/chart_labels.mjs:507
 msgid "favoris PF popularité"
 msgstr ""
 
-#: static/js/chart_labels.mjs:491
+#: static/js/chart_labels.mjs:507
 msgid "Combien de favoris ont les caches ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:491
+#: static/js/chart_labels.mjs:507
 msgid "Les caches en place selon leur nombre de points favoris."
 msgstr ""
 
-#: static/js/chart_labels.mjs:492
+#: static/js/chart_labels.mjs:508
 msgid "Où sont les caches les plus aimées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:492
+#: static/js/chart_labels.mjs:508
 msgid "Les points favoris moyens par cache, zone par zone."
 msgstr ""
 
-#: static/js/chart_labels.mjs:492
+#: static/js/chart_labels.mjs:508
 msgid "favoris PF carte"
 msgstr ""
 
-#: static/js/chart_labels.mjs:493
+#: static/js/chart_labels.mjs:509
 msgid "Les types les plus visités"
 msgstr ""
 
-#: static/js/chart_labels.mjs:493
+#: static/js/chart_labels.mjs:509
 msgid "Les trouvailles moyennes par cache, type par type."
 msgstr ""
 
-#: static/js/chart_labels.mjs:493
+#: static/js/chart_labels.mjs:509
 msgid "trouvailles popularité visites"
 msgstr ""
 
-#: static/js/chart_labels.mjs:494
+#: static/js/chart_labels.mjs:510
 msgid "La part des caches Premium"
 msgstr ""
 
-#: static/js/chart_labels.mjs:494
+#: static/js/chart_labels.mjs:510
 msgid "Les publications de l'année, Premium ou non."
 msgstr ""
 
-#: static/js/chart_labels.mjs:494
+#: static/js/chart_labels.mjs:510
 msgid "premium abonnés"
 msgstr ""
 
-#: static/js/chart_labels.mjs:495
+#: static/js/chart_labels.mjs:511
 msgid "La part des caches défis"
 msgstr ""
 
-#: static/js/chart_labels.mjs:495
+#: static/js/chart_labels.mjs:511
 msgid "Les publications de l'année, défis ou non."
 msgstr ""
 
-#: static/js/chart_labels.mjs:495
+#: static/js/chart_labels.mjs:511
 msgid "challenge défi"
 msgstr ""
 
-#: static/js/chart_labels.mjs:496
+#: static/js/chart_labels.mjs:512
 msgid "À quelle altitude sont les caches ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:496
+#: static/js/chart_labels.mjs:512
 msgid "Les caches en place par tranche d'altitude."
 msgstr ""
 
-#: static/js/chart_labels.mjs:496
+#: static/js/chart_labels.mjs:512
 msgid "altitude montagne relief"
 msgstr ""
 
-#: static/js/chart_labels.mjs:497
+#: static/js/chart_labels.mjs:513
 msgid "L'altitude des caches, zone par zone"
 msgstr ""
 
-#: static/js/chart_labels.mjs:497
+#: static/js/chart_labels.mjs:513
 msgid "L'altitude moyenne des caches publiées dans chaque zone."
 msgstr ""
 
-#: static/js/chart_labels.mjs:497
+#: static/js/chart_labels.mjs:513
 msgid "altitude montagne relief carte"
 msgstr ""
 
-#: static/js/chart_labels.mjs:498
+#: static/js/chart_labels.mjs:514
 msgid "La plus haute cache de la zone"
 msgstr ""
 
-#: static/js/chart_labels.mjs:498
+#: static/js/chart_labels.mjs:514
 msgid "L'altitude de la cache publiée la plus haute."
 msgstr ""
 
-#: static/js/chart_labels.mjs:498
+#: static/js/chart_labels.mjs:514
 msgid "altitude sommet record"
 msgstr ""
 
-#: static/js/chart_labels.mjs:499
+#: static/js/chart_labels.mjs:515
 msgid "Ma part trouvée de la zone"
 msgstr ""
 
-#: static/js/chart_labels.mjs:499
+#: static/js/chart_labels.mjs:515
 msgid "La part des caches en place que vous avez trouvées."
 msgstr ""
 
-#: static/js/chart_labels.mjs:499 static/js/chart_labels.mjs:501
+#: static/js/chart_labels.mjs:515 static/js/chart_labels.mjs:517
 msgid "couverture pourcentage"
 msgstr ""
 
-#: static/js/chart_labels.mjs:500
+#: static/js/chart_labels.mjs:516
 msgid "Ma couverture au fil du temps"
 msgstr ""
 
-#: static/js/chart_labels.mjs:500
+#: static/js/chart_labels.mjs:516
 msgid "Votre part des caches en place, mois après mois."
 msgstr ""
 
-#: static/js/chart_labels.mjs:500
+#: static/js/chart_labels.mjs:516
 msgid "couverture pourcentage progression"
 msgstr ""
 
-#: static/js/chart_labels.mjs:501
+#: static/js/chart_labels.mjs:517
 msgid "Ma couverture par type"
 msgstr ""
 
-#: static/js/chart_labels.mjs:501
+#: static/js/chart_labels.mjs:517
 msgid "Votre part des caches en place, type par type."
 msgstr ""
 
-#: static/js/chart_labels.mjs:502
+#: static/js/chart_labels.mjs:518
 msgid "Ma couverture D/T"
 msgstr ""
 
-#: static/js/chart_labels.mjs:502
+#: static/js/chart_labels.mjs:518
 msgid ""
 "Votre part des caches en place, pour chaque combinaison de difficulté et "
 "de terrain."
 msgstr ""
 
-#: static/js/chart_labels.mjs:502
+#: static/js/chart_labels.mjs:518
 msgid "couverture grille matrice"
 msgstr ""
 
-#: static/js/chart_labels.mjs:503
+#: static/js/chart_labels.mjs:519
 msgid "Poseurs ayant publié chaque année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:503
+#: static/js/chart_labels.mjs:519
 msgid "Le nombre de propriétaires différents qui ont publié dans l'année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:503
+#: static/js/chart_labels.mjs:519
 msgid "propriétaires poseurs"
 msgstr ""
 
-#: static/js/chart_labels.mjs:504
+#: static/js/chart_labels.mjs:520
 msgid "Ma meilleure journée"
 msgstr ""
 
-#: static/js/chart_labels.mjs:504
+#: static/js/chart_labels.mjs:520
 msgid "Le plus de trouvailles en un jour, et quel jour."
 msgstr ""
 
-#: static/js/chart_labels.mjs:505
+#: static/js/chart_labels.mjs:521
 msgid "Ma plus longue série"
 msgstr ""
 
-#: static/js/chart_labels.mjs:505
+#: static/js/chart_labels.mjs:521
 msgid "Le plus de jours d'affilée avec au moins une trouvaille."
 msgstr ""
 
-#: static/js/chart_labels.mjs:506
+#: static/js/chart_labels.mjs:522
 msgid "Ma série en cours"
 msgstr ""
 
-#: static/js/chart_labels.mjs:506
+#: static/js/chart_labels.mjs:522
 msgid ""
 "Les jours d'affilée jusqu'à aujourd'hui (ou hier : la journée n'est pas "
 "finie)."
 msgstr ""
 
-#: static/js/chart_labels.mjs:507
+#: static/js/chart_labels.mjs:523
 msgid "Ma plus longue pause"
 msgstr ""
 
-#: static/js/chart_labels.mjs:507
+#: static/js/chart_labels.mjs:523
 msgid "Le plus de jours sans trouvaille entre deux caches."
 msgstr ""
 
-#: static/js/chart_labels.mjs:508
+#: static/js/chart_labels.mjs:524
 msgid "Mes séries année par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:508
+#: static/js/chart_labels.mjs:524
 msgid "La plus longue série de chaque année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:509
+#: static/js/chart_labels.mjs:525
 msgid "Mon meilleur mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:509
+#: static/js/chart_labels.mjs:525
 msgid "Vos trouvailles mois par mois, le record mis en avant."
 msgstr ""
 
-#: static/js/chart_labels.mjs:510
+#: static/js/chart_labels.mjs:526
 msgid "Mon prochain cap"
 msgstr ""
 
-#: static/js/chart_labels.mjs:510
+#: static/js/chart_labels.mjs:526
 msgid "Le prochain nombre rond, et quand vous y serez à ce rythme."
 msgstr ""
 
-#: static/js/chart_labels.mjs:511
+#: static/js/chart_labels.mjs:527
 msgid "Mon année à ce rythme"
 msgstr ""
 
-#: static/js/chart_labels.mjs:511
+#: static/js/chart_labels.mjs:527
 msgid "Vos trouvailles de l'année, et où vous finirez au 31 décembre."
 msgstr ""
 
-#: static/js/chart_labels.mjs:512
+#: static/js/chart_labels.mjs:528
 msgid "Ma courbe de l'année, prolongée"
 msgstr ""
 
-#: static/js/chart_labels.mjs:512
+#: static/js/chart_labels.mjs:528
 msgid "Le cumul de l'année, prolongé jusqu'au 31 décembre au rythme actuel."
 msgstr ""
 
-#: static/js/chart_labels.mjs:513
+#: static/js/chart_labels.mjs:529
 msgid "Ma grille D/T"
 msgstr ""
 
-#: static/js/chart_labels.mjs:513
+#: static/js/chart_labels.mjs:529
 msgid "Les 81 combinaisons de difficulté et de terrain : celles qui manquent."
 msgstr ""
 
-#: static/js/chart_labels.mjs:514
+#: static/js/chart_labels.mjs:530
 msgid "Mon calendrier 366"
 msgstr ""
 
-#: static/js/chart_labels.mjs:514
+#: static/js/chart_labels.mjs:530
 msgid ""
 "Un jour de l'année sans trouvaille ? Les 366 jours, toutes années "
 "confondues."
 msgstr ""
 
-#: static/js/chart_labels.mjs:515
+#: static/js/chart_labels.mjs:531
 msgid "Ma grille Jasmer"
 msgstr ""
 
-#: static/js/chart_labels.mjs:515
+#: static/js/chart_labels.mjs:531
 msgid "Une cache publiée chaque mois depuis mai 2000 : les mois qui manquent."
 msgstr ""
 
-#: static/js/chart_labels.mjs:516
+#: static/js/chart_labels.mjs:532
 msgid "Mes mois de cache"
 msgstr ""
 
-#: static/js/chart_labels.mjs:516
+#: static/js/chart_labels.mjs:532
 msgid "Chaque mois depuis votre première trouvaille : en avez-vous sauté un ?"
 msgstr ""
 
-#: static/js/chart_labels.mjs:517 templates/menu_zones.html:80
+#: static/js/chart_labels.mjs:533 templates/menu_zones.html:80
 msgid "Ma conquête"
 msgstr ""
 
-#: static/js/chart_labels.mjs:517
+#: static/js/chart_labels.mjs:533
 msgid ""
 "Quand vous avez trouvé votre première cache dans chaque département, "
 "comté…"
 msgstr ""
 
-#: static/js/chart_labels.mjs:518
+#: static/js/chart_labels.mjs:534
 msgid "Mes zones année par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:518
+#: static/js/chart_labels.mjs:534
 msgid "La carte de vos trouvailles à la fin de chaque année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:519
+#: static/js/chart_labels.mjs:535
 msgid "Mes zones à chaque palier"
 msgstr ""
 
-#: static/js/chart_labels.mjs:519
+#: static/js/chart_labels.mjs:535
 msgid "La carte à votre 100ᵉ, 500ᵉ, 1 000ᵉ trouvaille…"
 msgstr ""
 
-#: static/js/chart_labels.mjs:520
+#: static/js/chart_labels.mjs:536
 msgid "Ma carte du monde"
 msgstr ""
 
-#: static/js/chart_labels.mjs:520
+#: static/js/chart_labels.mjs:536
 msgid "Vos trouvailles pays par pays."
 msgstr ""
 
-#: static/js/chart_labels.mjs:521
+#: static/js/chart_labels.mjs:537
 msgid "Types de caches par région"
 msgstr ""
 
-#: static/js/chart_labels.mjs:521
+#: static/js/chart_labels.mjs:537
 msgid "Le nombre de types différents trouvés dans chaque région."
 msgstr ""
 
-#: static/js/chart_labels.mjs:522
+#: static/js/chart_labels.mjs:538
 msgid "Caches actives, année par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:522
+#: static/js/chart_labels.mjs:538
 msgid "La carte des caches en place à la fin de chaque année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:523
+#: static/js/chart_labels.mjs:539
 msgid "Densité des caches actives"
 msgstr ""
 
-#: static/js/chart_labels.mjs:523
+#: static/js/chart_labels.mjs:539
 msgid "Les caches en place pour 1 000 km², zone par zone."
 msgstr ""
 
-#: static/js/chart_labels.mjs:524 static/js/chart_labels.mjs:539
+#: static/js/chart_labels.mjs:540 static/js/chart_labels.mjs:555
 msgid "Ma couverture"
 msgstr ""
 
-#: static/js/chart_labels.mjs:524
+#: static/js/chart_labels.mjs:540
 msgid "La part des caches actives que vous avez trouvées, zone par zone."
 msgstr ""
 
-#: static/js/chart_labels.mjs:525
+#: static/js/chart_labels.mjs:541
 msgid "Ma couverture, année par année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:525
+#: static/js/chart_labels.mjs:541
 msgid "Votre part des caches actives à la fin de chaque année."
 msgstr ""
 
-#: static/js/chart_labels.mjs:526
+#: static/js/chart_labels.mjs:542
 msgid "Grille D/T par région"
 msgstr ""
 
-#: static/js/chart_labels.mjs:526
+#: static/js/chart_labels.mjs:542
 msgid ""
 "Combien des 81 combinaisons de difficulté et de terrain dans chaque "
 "région."
 msgstr ""
 
-#: static/js/chart_labels.mjs:530
+#: static/js/chart_labels.mjs:546
 msgid "Vue d'ensemble"
 msgstr ""
 
-#: static/js/chart_labels.mjs:531
+#: static/js/chart_labels.mjs:547
 msgid "Comparer les périodes"
 msgstr ""
 
-#: static/js/chart_labels.mjs:532
+#: static/js/chart_labels.mjs:548
 msgid "Quand je cache"
 msgstr ""
 
-#: static/js/chart_labels.mjs:533
+#: static/js/chart_labels.mjs:549
 msgid "Les caches trouvées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:534
+#: static/js/chart_labels.mjs:550
 msgid "Lieux et poseurs"
 msgstr ""
 
-#: static/js/chart_labels.mjs:537
+#: static/js/chart_labels.mjs:553
 msgid "La zone au fil du temps"
 msgstr ""
 
-#: static/js/chart_labels.mjs:538
+#: static/js/chart_labels.mjs:554
 msgid "Comparer et records"
 msgstr ""
 
-#: static/js/chart_labels.mjs:540
+#: static/js/chart_labels.mjs:556
 msgid "Popularité et terrain"
 msgstr ""
 
-#: static/js/chart_labels.mjs:541
+#: static/js/chart_labels.mjs:557
 msgid "Les caches de la zone"
 msgstr ""
 
-#: static/js/chart_labels.mjs:542
+#: static/js/chart_labels.mjs:558
 msgid "Cartes de la zone"
 msgstr ""
 
-#: static/js/chart_labels.mjs:543 templates/guide.html:750
+#: static/js/chart_labels.mjs:559 templates/guide.html:750
 msgid "Mes défis"
 msgstr ""
 
-#: static/js/chart_labels.mjs:544 templates/guide.html:761
+#: static/js/chart_labels.mjs:560 templates/guide.html:761
 msgid "Mes cartes"
 msgstr ""
 
-#: static/js/chart_labels.mjs:545 templates/guide.html:771
+#: static/js/chart_labels.mjs:561 templates/guide.html:771
 msgid "Séries et records"
 msgstr ""
 
-#: static/js/chart_labels.mjs:546
+#: static/js/chart_labels.mjs:562
 msgid "Objectifs et projections"
 msgstr ""
 
-#: static/js/chart_labels.mjs:550 static/js/chart_labels.mjs:566
+#: static/js/chart_labels.mjs:566 static/js/chart_labels.mjs:582
 #: static/js/stats_panels.js:1203 static/js/stats_panels.js:1238
 #: templates/_filter_cache_attrs.html:30
 msgid "Autres"
 msgstr ""
 
-#: static/js/chart_labels.mjs:551 static/js/chart_labels.mjs:567
+#: static/js/chart_labels.mjs:567 static/js/chart_labels.mjs:583
 #: static/js/stats_panels.js:1204
 msgid "Inconnu"
 msgstr ""
 
-#: static/js/chart_labels.mjs:556 static/js/stats_page_geo.js:496
+#: static/js/chart_labels.mjs:572 static/js/stats_page_geo.js:496
 #: static/js/zone_layer.js:1264
 msgid "N"
 msgstr ""
 
-#: static/js/chart_labels.mjs:556 static/js/stats_page_geo.js:496
+#: static/js/chart_labels.mjs:572 static/js/stats_page_geo.js:496
 #: static/js/zone_layer.js:1264
 msgid "S"
 msgstr ""
 
-#: static/js/chart_labels.mjs:556 static/js/stats_page_geo.js:496
+#: static/js/chart_labels.mjs:572 static/js/stats_page_geo.js:496
 #: static/js/zone_layer.js:1264
 msgid "E"
 msgstr ""
 
-#: static/js/chart_labels.mjs:556 static/js/stats_page_geo.js:496
+#: static/js/chart_labels.mjs:572 static/js/stats_page_geo.js:496
 #: static/js/zone_layer.js:1264
 msgid "O"
 msgstr ""
 
-#: static/js/chart_labels.mjs:569 static/js/stats_panels.js:3032
+#: static/js/chart_labels.mjs:585 static/js/stats_panels.js:3032
 #: static/js/stats_panels.js:3086 templates/menu_informations.html:97
 #: templates/menu_informations.html:129
 msgid "Total"
 msgstr ""
 
-#: static/js/chart_labels.mjs:571 static/js/chart_labels.mjs:638
-#: static/js/chart_labels.mjs:717
+#: static/js/chart_labels.mjs:587 static/js/chart_labels.mjs:654
+#: static/js/chart_labels.mjs:733
 #, python-brace-format
 msgid "T${q} ${y}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:577
+#: static/js/chart_labels.mjs:593
 #, python-brace-format
 msgid "Semaine du ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:580
+#: static/js/chart_labels.mjs:596
 #, python-brace-format
 msgid "S${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:588
+#: static/js/chart_labels.mjs:604
 #, python-brace-format
 msgid "D${d} / T${t}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:592 static/js/chart_labels.mjs:593
+#: static/js/chart_labels.mjs:608 static/js/chart_labels.mjs:609
 msgid "Encore active"
 msgstr ""
 
-#: static/js/chart_labels.mjs:594
+#: static/js/chart_labels.mjs:610
 msgid "À la pose"
 msgstr ""
 
-#: static/js/chart_labels.mjs:594 static/js/chart_labels.mjs:849
+#: static/js/chart_labels.mjs:610 static/js/chart_labels.mjs:865
 #, python-brace-format
 msgid "${n} an"
 msgstr ""
 
-#: static/js/chart_labels.mjs:594 static/js/chart_labels.mjs:849
+#: static/js/chart_labels.mjs:610 static/js/chart_labels.mjs:865
 #: static/js/stats_panels.js:1532
 #, python-brace-format
 msgid "${n} ans"
 msgstr ""
 
-#: static/js/chart_labels.mjs:595
+#: static/js/chart_labels.mjs:611
 msgid "Non Premium"
 msgstr ""
 
-#: static/js/chart_labels.mjs:596
+#: static/js/chart_labels.mjs:612
 msgid "Défi"
 msgstr ""
 
-#: static/js/chart_labels.mjs:596
+#: static/js/chart_labels.mjs:612
 msgid "Pas un défi"
 msgstr ""
 
-#: static/js/chart_labels.mjs:612 static/js/chart_labels.mjs:774
+#: static/js/chart_labels.mjs:628 static/js/chart_labels.mjs:790
 msgid "Toute la période"
 msgstr ""
 
-#: static/js/chart_labels.mjs:619 static/js/chart_labels.mjs:791
-#: static/js/chart_labels.mjs:808
+#: static/js/chart_labels.mjs:635 static/js/chart_labels.mjs:807
+#: static/js/chart_labels.mjs:824
 #, python-brace-format
 msgid "${from} – ${to}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:626 static/js/chart_labels.mjs:628
+#: static/js/chart_labels.mjs:642 static/js/chart_labels.mjs:644
 #, python-brace-format
 msgid "Jusqu'à fin ${period}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:630 static/js/chart_labels.mjs:692
-#: static/js/chart_labels.mjs:769 static/js/images_ui.js:1771
+#: static/js/chart_labels.mjs:646 static/js/chart_labels.mjs:708
+#: static/js/chart_labels.mjs:785 static/js/images_ui.js:1771
 #, python-brace-format
 msgid "Jusqu'au ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:639
+#: static/js/chart_labels.mjs:655
 #, python-brace-format
 msgid "${n}ᵉ trouvaille"
 msgstr ""
 
-#: static/js/chart_labels.mjs:640
+#: static/js/chart_labels.mjs:656
 #, python-brace-format
 msgid "Nouvelle zone · ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:644 static/js/zone_layer.js:1330
+#: static/js/chart_labels.mjs:660 static/js/zone_layer.js:1330
 #, python-brace-format
 msgid "Au ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:651
+#: static/js/chart_labels.mjs:667
 msgid "La veille"
 msgstr ""
 
-#: static/js/chart_labels.mjs:652
+#: static/js/chart_labels.mjs:668
 msgid "Le mois précédent"
 msgstr ""
 
-#: static/js/chart_labels.mjs:653
+#: static/js/chart_labels.mjs:669
 msgid "L'année précédente"
-msgstr ""
-
-#: static/js/chart_labels.mjs:655
-#, python-brace-format
-msgid "Les ${n} jours précédents"
-msgstr ""
-
-#: static/js/chart_labels.mjs:656
-#, python-brace-format
-msgid "Les ${n} mois précédents"
-msgstr ""
-
-#: static/js/chart_labels.mjs:657
-#, python-brace-format
-msgid "Les ${n} années précédentes"
-msgstr ""
-
-#: static/js/chart_labels.mjs:666
-msgid "par rapport à la veille"
-msgstr ""
-
-#: static/js/chart_labels.mjs:667
-msgid "par rapport au mois précédent"
-msgstr ""
-
-#: static/js/chart_labels.mjs:668
-msgid "par rapport à l'année précédente"
-msgstr ""
-
-#: static/js/chart_labels.mjs:670
-#, python-brace-format
-msgid "par rapport aux ${n} jours précédents"
 msgstr ""
 
 #: static/js/chart_labels.mjs:671
 #, python-brace-format
-msgid "par rapport aux ${n} mois précédents"
+msgid "Les ${n} jours précédents"
 msgstr ""
 
 #: static/js/chart_labels.mjs:672
 #, python-brace-format
+msgid "Les ${n} mois précédents"
+msgstr ""
+
+#: static/js/chart_labels.mjs:673
+#, python-brace-format
+msgid "Les ${n} années précédentes"
+msgstr ""
+
+#: static/js/chart_labels.mjs:682
+msgid "par rapport à la veille"
+msgstr ""
+
+#: static/js/chart_labels.mjs:683
+msgid "par rapport au mois précédent"
+msgstr ""
+
+#: static/js/chart_labels.mjs:684
+msgid "par rapport à l'année précédente"
+msgstr ""
+
+#: static/js/chart_labels.mjs:686
+#, python-brace-format
+msgid "par rapport aux ${n} jours précédents"
+msgstr ""
+
+#: static/js/chart_labels.mjs:687
+#, python-brace-format
+msgid "par rapport aux ${n} mois précédents"
+msgstr ""
+
+#: static/js/chart_labels.mjs:688
+#, python-brace-format
 msgid "par rapport aux ${n} années précédentes"
 msgstr ""
 
-#: static/js/chart_labels.mjs:676 static/js/chart_labels.mjs:678
+#: static/js/chart_labels.mjs:692 static/js/chart_labels.mjs:694
 #, python-brace-format
 msgid "par rapport à fin ${period}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:680 static/js/chart_labels.mjs:683
-#: static/js/chart_labels.mjs:955
+#: static/js/chart_labels.mjs:696 static/js/chart_labels.mjs:699
+#: static/js/chart_labels.mjs:971
 #, python-brace-format
 msgid "par rapport au ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:684
+#: static/js/chart_labels.mjs:700
 #, python-brace-format
 msgid "par rapport à ${period}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:691 static/js/chart_labels.mjs:767
+#: static/js/chart_labels.mjs:707 static/js/chart_labels.mjs:783
 msgid "Jusqu'à aujourd'hui"
 msgstr ""
 
-#: static/js/chart_labels.mjs:695
+#: static/js/chart_labels.mjs:711
 #, python-brace-format
 msgid "${period} (en cours)"
 msgstr ""
 
-#: static/js/chart_labels.mjs:696
+#: static/js/chart_labels.mjs:712
 #, python-brace-format
 msgid "${period} (au ${date})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:704 static/js/parcours_play.mjs:1334
+#: static/js/chart_labels.mjs:720 static/js/parcours_play.mjs:1334
 #: static/js/parcours_tbar.mjs:71 static/js/parcours_tbar.mjs:158
 #, python-brace-format
 msgid "Jour ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:705
+#: static/js/chart_labels.mjs:721
 #, python-brace-format
 msgid "Semaine ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:706
+#: static/js/chart_labels.mjs:722
 #, python-brace-format
 msgid "Mois ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:707
+#: static/js/chart_labels.mjs:723
 #, python-brace-format
 msgid "Trimestre ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:708
+#: static/js/chart_labels.mjs:724
 #, python-brace-format
 msgid "Année ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:725
+#: static/js/chart_labels.mjs:741
 msgid "Aujourd'hui"
 msgstr ""
 
-#: static/js/chart_labels.mjs:726
+#: static/js/chart_labels.mjs:742
 msgid "Le dernier mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:727
+#: static/js/chart_labels.mjs:743
 msgid "La dernière année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:729
+#: static/js/chart_labels.mjs:745
 #, python-brace-format
 msgid "Les ${n} derniers jours"
 msgstr ""
 
-#: static/js/chart_labels.mjs:730
+#: static/js/chart_labels.mjs:746
 #, python-brace-format
 msgid "Les ${n} derniers mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:731
+#: static/js/chart_labels.mjs:747
 #, python-brace-format
 msgid "Les ${n} dernières années"
 msgstr ""
 
-#: static/js/chart_labels.mjs:743
+#: static/js/chart_labels.mjs:759
 #, python-brace-format
 msgid "Chaque mois de ${from} à ${to}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:743
+#: static/js/chart_labels.mjs:759
 #, python-brace-format
 msgid "Chaque année de ${from} à ${to}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:745
+#: static/js/chart_labels.mjs:761
 #, python-brace-format
 msgid "Chaque mois depuis ${from}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:745
+#: static/js/chart_labels.mjs:761
 #, python-brace-format
 msgid "Chaque année depuis ${from}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:746
+#: static/js/chart_labels.mjs:762
 #, python-brace-format
 msgid "Chaque mois jusqu'à ${to}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:746
+#: static/js/chart_labels.mjs:762
 #, python-brace-format
 msgid "Chaque année jusqu'à ${to}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:747
+#: static/js/chart_labels.mjs:763
 msgid "Chaque mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:747
+#: static/js/chart_labels.mjs:763
 msgid "Chaque année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:755
+#: static/js/chart_labels.mjs:771
 #, python-brace-format
 msgid "${n} mois choisis"
 msgstr ""
 
-#: static/js/chart_labels.mjs:755
+#: static/js/chart_labels.mjs:771
 #, python-brace-format
 msgid "${n} années choisies"
 msgstr ""
 
-#: static/js/chart_labels.mjs:764 static/js/chart_labels.mjs:782
+#: static/js/chart_labels.mjs:780 static/js/chart_labels.mjs:798
 #: static/js/stats_page_dashboard.js:64
 msgid "Période du tableau de bord"
 msgstr ""
 
-#: static/js/chart_labels.mjs:780
+#: static/js/chart_labels.mjs:796
 msgid "Ce mois-ci"
 msgstr ""
 
-#: static/js/chart_labels.mjs:780
+#: static/js/chart_labels.mjs:796
 msgid "Cette année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:781
+#: static/js/chart_labels.mjs:797
 msgid "La période précédente"
 msgstr ""
 
-#: static/js/chart_labels.mjs:784
+#: static/js/chart_labels.mjs:800
 msgid "Moments clés : fins de trimestre"
 msgstr ""
 
-#: static/js/chart_labels.mjs:785
+#: static/js/chart_labels.mjs:801
 msgid "Moments clés : paliers (100ᵉ, 1 000ᵉ…)"
 msgstr ""
 
-#: static/js/chart_labels.mjs:786
+#: static/js/chart_labels.mjs:802
 msgid "Moments clés : nouvelles zones"
 msgstr ""
 
-#: static/js/chart_labels.mjs:787
+#: static/js/chart_labels.mjs:803
 msgid "Moments clés : fins d'année"
 msgstr ""
 
-#: static/js/chart_labels.mjs:813
+#: static/js/chart_labels.mjs:829
 msgid "Source"
 msgstr ""
 
-#: static/js/chart_labels.mjs:818 static/js/labs.js:564 static/js/labs.js:606
+#: static/js/chart_labels.mjs:834 static/js/labs.js:564 static/js/labs.js:606
 #: static/js/labs.js:1294 static/js/labs.js:1464 static/js/labs.js:1499
 #: static/js/labs.js:1515 static/js/labs.js:1525
 #: templates/_filter_cache_attrs.html:37 templates/guide.html:579
@@ -4554,187 +4603,187 @@ msgstr ""
 msgid "Lab Caches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:818 templates/guide.html:579
+#: static/js/chart_labels.mjs:834 templates/guide.html:579
 #: templates/menu_filtre.html:18
 msgid "Géocaches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:834 static/js/chart_labels.mjs:844
+#: static/js/chart_labels.mjs:850 static/js/chart_labels.mjs:860
 #, python-brace-format
 msgid "${n} %"
 msgstr ""
 
-#: static/js/chart_labels.mjs:835
+#: static/js/chart_labels.mjs:851
 #, python-brace-format
 msgid "${n} / jour"
 msgstr ""
 
-#: static/js/chart_labels.mjs:840
+#: static/js/chart_labels.mjs:856
 #, python-brace-format
 msgid "${n} / 1 000 km²"
 msgstr ""
 
-#: static/js/chart_labels.mjs:854
+#: static/js/chart_labels.mjs:870
 #, python-brace-format
 msgid "${n} m"
 msgstr ""
 
-#: static/js/chart_labels.mjs:858
+#: static/js/chart_labels.mjs:874
 #, python-brace-format
 msgid "${n} j"
 msgstr ""
 
-#: static/js/chart_labels.mjs:867 static/js/zone_layer.js:909
+#: static/js/chart_labels.mjs:883 static/js/zone_layer.js:909
 msgid "/ 1 000 km²"
 msgstr ""
 
-#: static/js/chart_labels.mjs:906 static/js/stats_panels.js:1271
+#: static/js/chart_labels.mjs:922 static/js/stats_panels.js:1271
 #, python-brace-format
 msgid "Combinaisons : ${filled}/${available} (${pct})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:907 static/js/stats_panels.js:1273
+#: static/js/chart_labels.mjs:923 static/js/stats_panels.js:1273
 #, python-brace-format
 msgid "Jours : ${filled}/${available} (${pct})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:908 static/js/stats_panels.js:1272
+#: static/js/chart_labels.mjs:924 static/js/stats_panels.js:1272
 #, python-brace-format
 msgid "Mois : ${filled}/${available} (${pct})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:911 static/js/stats_panels.js:1279
+#: static/js/chart_labels.mjs:927 static/js/stats_panels.js:1279
 #, python-brace-format
 msgid "Tours de Jasmer : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:912 static/js/stats_panels.js:1280
+#: static/js/chart_labels.mjs:928 static/js/stats_panels.js:1280
 #, python-brace-format
 msgid "Tours année × mois : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:913 static/js/stats_panels.js:1281
+#: static/js/chart_labels.mjs:929 static/js/stats_panels.js:1281
 #, python-brace-format
 msgid "Tours de calendrier : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:914 static/js/stats_panels.js:1282
+#: static/js/chart_labels.mjs:930 static/js/stats_panels.js:1282
 #, python-brace-format
 msgid "Tours de matrice : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:921
+#: static/js/chart_labels.mjs:937
 #, python-brace-format
 msgid "Il manque : ${list}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:922
+#: static/js/chart_labels.mjs:938
 #, python-brace-format
 msgid "Pour le tour ${round} : ${list}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:924
+#: static/js/chart_labels.mjs:940
 #, python-brace-format
 msgid "Il manque ${count} cases"
 msgstr ""
 
-#: static/js/chart_labels.mjs:925
+#: static/js/chart_labels.mjs:941
 #, python-brace-format
 msgid "Pour le tour ${round}, encore ${count} cases"
 msgstr ""
 
-#: static/js/chart_labels.mjs:936 static/js/stats_page_links.js:43
+#: static/js/chart_labels.mjs:952 static/js/stats_page_links.js:43
 #, python-brace-format
 msgid "du ${from} au ${to}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:947
+#: static/js/chart_labels.mjs:963
 #, python-brace-format
 msgid "${period} à ce jour"
 msgstr ""
 
-#: static/js/chart_labels.mjs:951 static/js/stats_page_cards.js:704
+#: static/js/chart_labels.mjs:967 static/js/stats_page_cards.js:704
 #: static/js/zone_geo.js:190
 #, python-brace-format
 msgid "${label} : ${value}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:970
+#: static/js/chart_labels.mjs:986
 #, python-brace-format
 msgid "${value} / ${goal} · ${pct}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:974
+#: static/js/chart_labels.mjs:990
 #, python-brace-format
 msgid "Objectif atteint le ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:975
+#: static/js/chart_labels.mjs:991
 msgid "Objectif atteint"
 msgstr ""
 
-#: static/js/chart_labels.mjs:977
+#: static/js/chart_labels.mjs:993
 #, python-brace-format
 msgid "À ce rythme : ${goal} le ${date}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:980
+#: static/js/chart_labels.mjs:996
 #, python-brace-format
 msgid "À ce rythme : ${n} en fin de période, ${short} de moins que l'objectif"
 msgstr ""
 
-#: static/js/chart_labels.mjs:985
+#: static/js/chart_labels.mjs:1001
 #, python-brace-format
 msgid "À ce rythme : ${n} en fin de période"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1006 static/js/chart_labels.mjs:1060
+#: static/js/chart_labels.mjs:1022 static/js/chart_labels.mjs:1076
 #, python-brace-format
 msgid "${measure} ${group}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1011
+#: static/js/chart_labels.mjs:1027
 msgid "Europe"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1012
+#: static/js/chart_labels.mjs:1028
 msgid "Amérique du Nord"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1013
+#: static/js/chart_labels.mjs:1029
 msgid "Amérique du Sud"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1014
+#: static/js/chart_labels.mjs:1030
 msgid "Afrique"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1015
+#: static/js/chart_labels.mjs:1031
 msgid "Asie"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1016
+#: static/js/chart_labels.mjs:1032
 msgid "Océanie"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1050 static/js/chart_labels.mjs:1055
+#: static/js/chart_labels.mjs:1066 static/js/chart_labels.mjs:1071
 #, python-brace-format
 msgid "par ${zones}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1050
+#: static/js/chart_labels.mjs:1066
 msgid "par régions"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1055
+#: static/js/chart_labels.mjs:1071
 msgid "par départements, comtés…"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1063
+#: static/js/chart_labels.mjs:1079
 msgid "Monde"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1065
+#: static/js/chart_labels.mjs:1081
 #, python-brace-format
 msgid "${title} · ${place}"
 msgstr ""
@@ -5528,7 +5577,7 @@ msgstr ""
 
 #: static/js/images_panels.js:563 static/js/stats_page_dashboard.js:53
 #: static/js/stats_page_gallery.js:103 static/js/stats_page_image.js:82
-#: static/js/stats_page_image.js:155 templates/stats_page.html:744
+#: static/js/stats_page_image.js:155 templates/stats_page.html:747
 msgid "Image"
 msgstr ""
 
@@ -5697,8 +5746,8 @@ msgstr ""
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:417
-#: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:583
-#: static/js/stats_page_dashboard.js:592 static/js/stats_page_themes.js:342
+#: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:588
+#: static/js/stats_page_dashboard.js:597 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:580 static/js/stats_ui.js:1837 static/js/ui.js:6459
 #: templates/menu_filtre.html:87 templates/menu_style.html:310
 #: templates/modal_evolution.html:85
@@ -6334,7 +6383,7 @@ msgstr ""
 #: static/js/labs.js:1866 static/js/parcours_list.mjs:500
 #: static/js/stats_page_image.js:102 templates/menu_data_parcours.html:149
 #: templates/menu_images.html:117 templates/menu_stats.html:70
-#: templates/stats_page.html:564
+#: templates/stats_page.html:567
 msgid "Enregistrer"
 msgstr ""
 
@@ -6862,11 +6911,11 @@ msgstr ""
 #: templates/modal_infos.html:11 templates/modal_video_ready.html:11
 #: templates/modal_video_ready.html:50 templates/stats_page.html:158
 #: templates/stats_page.html:261 templates/stats_page.html:284
-#: templates/stats_page.html:617 templates/stats_page.html:652
-#: templates/stats_page.html:661 templates/stats_page.html:674
-#: templates/stats_page.html:690 templates/stats_page.html:739
-#: templates/stats_page.html:787 templates/stats_page.html:808
-#: templates/stats_page.html:832
+#: templates/stats_page.html:620 templates/stats_page.html:655
+#: templates/stats_page.html:664 templates/stats_page.html:677
+#: templates/stats_page.html:693 templates/stats_page.html:742
+#: templates/stats_page.html:790 templates/stats_page.html:811
+#: templates/stats_page.html:835
 msgid "Fermer"
 msgstr ""
 
@@ -7344,7 +7393,7 @@ msgid "1 trouvaille"
 msgstr ""
 
 #: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:692
-#: static/js/stats_page_dashboard.js:243 static/js/zone_layer.js:1290
+#: static/js/stats_page_dashboard.js:248 static/js/zone_layer.js:1290
 #: static/js/zone_layer.js:1325 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} trouvailles"
@@ -8014,7 +8063,7 @@ msgstr ""
 msgid "Fiche de l’étape"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:419 templates/stats_page.html:372
+#: static/js/parcours_plan.mjs:419 templates/stats_page.html:370
 msgid "Normale"
 msgstr ""
 
@@ -8319,7 +8368,7 @@ msgid "Journée"
 msgstr ""
 
 #: static/js/parcours_stops_panel.mjs:975 static/js/profiles.js:976
-#: static/js/profiles.js:2806 templates/stats_page.html:795
+#: static/js/profiles.js:2806 templates/stats_page.html:798
 msgid "Renommer"
 msgstr ""
 
@@ -8833,7 +8882,7 @@ msgstr ""
 msgid "Thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:1128 static/js/stats_page.js:531
+#: static/js/profiles.js:1128 static/js/stats_page.js:537
 #: templates/menu_style.html:352
 msgid "Modifications non enregistrées"
 msgstr ""
@@ -8909,7 +8958,7 @@ msgid "Enregistrer le thème"
 msgstr ""
 
 #: static/js/profiles.js:2797 templates/menu_style.html:285
-#: templates/stats_page.html:726
+#: templates/stats_page.html:729
 msgid "Créer"
 msgstr ""
 
@@ -9021,7 +9070,7 @@ msgid "La vidéo n’a pas pu être supprimée."
 msgstr ""
 
 #: static/js/recent_videos.js:119 templates/modal_video_ready.html:39
-#: templates/stats_page.html:950
+#: templates/stats_page.html:953
 msgid "Afficher dans le dossier"
 msgstr ""
 
@@ -9091,7 +9140,7 @@ msgstr ""
 
 #: static/js/recording_perf.js:201 templates/guide.html:257
 #: templates/menu_filtre.html:85 templates/menu_informations.html:405
-#: templates/stats_page.html:639 templates/stats_page.html:818
+#: templates/stats_page.html:642 templates/stats_page.html:821
 msgid "Appliquer"
 msgstr ""
 
@@ -9150,7 +9199,7 @@ msgstr ""
 msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr ""
 
-#: static/js/stats_filters_ui.js:159 static/js/stats_page_dashboard.js:616
+#: static/js/stats_filters_ui.js:159 static/js/stats_page_dashboard.js:621
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr ""
@@ -9163,11 +9212,11 @@ msgstr ""
 msgid "Aucun filtre"
 msgstr ""
 
-#: static/js/stats_page.js:530
+#: static/js/stats_page.js:536
 msgid "Fermer sans enregistrer les modifications ?"
 msgstr ""
 
-#: static/js/stats_page.js:537
+#: static/js/stats_page.js:543
 msgid "Fermer sans enregistrer"
 msgstr ""
 
@@ -9251,12 +9300,12 @@ msgstr ""
 msgid "Glisser pour redimensionner"
 msgstr ""
 
-#: static/js/stats_page_cards.js:298 static/js/stats_page_dashboard.js:266
+#: static/js/stats_page_cards.js:298 static/js/stats_page_dashboard.js:271
 #, python-brace-format
 msgid "Jeu « ${name} »"
 msgstr ""
 
-#: static/js/stats_page_cards.js:300 static/js/stats_page_dashboard.js:268
+#: static/js/stats_page_cards.js:300 static/js/stats_page_dashboard.js:273
 #, python-brace-format
 msgid "${names} : données indisponibles"
 msgstr ""
@@ -9321,7 +9370,7 @@ msgstr ""
 msgid "Voir les valeurs"
 msgstr ""
 
-#: static/js/stats_page_cards.js:497 templates/stats_page.html:673
+#: static/js/stats_page_cards.js:497 templates/stats_page.html:676
 msgid "Comprendre ce chiffre"
 msgstr ""
 
@@ -9393,322 +9442,322 @@ msgstr ""
 msgid "Jeu ${id}"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:135
+#: static/js/stats_page_dashboard.js:141
 #, python-brace-format
 msgid "${n} périodes"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:139
+#: static/js/stats_page_dashboard.js:142
 #, python-brace-format
 msgid "${a} vs ${b}"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:177 static/js/stats_page_dashboard.js:287
-#: static/js/stats_page_dashboard.js:385 static/js/stats_page_dashboard.js:405
-#: static/js/stats_page_dashboard.js:544 static/js/stats_page_dashboard.js:564
+#: static/js/stats_page_dashboard.js:182 static/js/stats_page_dashboard.js:292
+#: static/js/stats_page_dashboard.js:390 static/js/stats_page_dashboard.js:410
+#: static/js/stats_page_dashboard.js:549 static/js/stats_page_dashboard.js:569
 #: static/js/stats_page_data.js:209 static/js/stats_page_exports.js:273
 #: static/js/stats_page_exports.js:300 static/js/stats_page_video.js:1511
 #: static/js/stats_page_video.js:1903
 msgid "Mon tableau de bord"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:182
+#: static/js/stats_page_dashboard.js:187
 #, python-brace-format
 msgid "${n} tableaux"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:185 static/js/stats_page_exports.js:236
+#: static/js/stats_page_dashboard.js:190 static/js/stats_page_exports.js:236
 #, python-brace-format
 msgid "Évolution · ${name}"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:201
+#: static/js/stats_page_dashboard.js:206
 msgid "Ce jeu Évolution n'existe plus."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:204
+#: static/js/stats_page_dashboard.js:209
 #, python-brace-format
 msgid "Jeu « ${name} » : données indisponibles"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:214
+#: static/js/stats_page_dashboard.js:219
 #, python-brace-format
 msgid "Données au ${date} (dernier export) : les périodes en cours s'arrêtent là"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:215
+#: static/js/stats_page_dashboard.js:220
 #, python-brace-format
 msgid "Données au ${date} (dernier export)"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:217
+#: static/js/stats_page_dashboard.js:222
 #, python-brace-format
 msgid "${n} caches publiées"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:222
+#: static/js/stats_page_dashboard.js:227
 msgid ""
 "Favoris, trouvailles, altitude, Premium : réimportez vos exports pour les"
 " obtenir"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:224
+#: static/js/stats_page_dashboard.js:229
 #, python-brace-format
 msgid "${n} archivages datés"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:233
+#: static/js/stats_page_dashboard.js:238
 msgid "1 archivée sans date, non comptée"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:233
+#: static/js/stats_page_dashboard.js:238
 #, python-brace-format
 msgid "${n} archivées sans date, non comptées"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:234
+#: static/js/stats_page_dashboard.js:239
 msgid "1 archivée sans date, comptée active"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:234
+#: static/js/stats_page_dashboard.js:239
 #, python-brace-format
 msgid "${n} archivées sans date, comptées actives"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:236
+#: static/js/stats_page_dashboard.js:241
 #, python-brace-format
 msgid "1 archivée sans date, retirée ${days} jours après sa publication"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:237
+#: static/js/stats_page_dashboard.js:242
 #, python-brace-format
 msgid "${n} archivées sans date, retirées ${days} jours après leur publication"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:245
+#: static/js/stats_page_dashboard.js:250
 #, python-brace-format
 msgid "${n} DNF"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:246
+#: static/js/stats_page_dashboard.js:251
 #, python-brace-format
 msgid "${n} caches posées"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:247
+#: static/js/stats_page_dashboard.js:252
 #, python-brace-format
 msgid "${n} trouvailles reçues"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:256
+#: static/js/stats_page_dashboard.js:261
 #, python-brace-format
 msgid "${n} avec les filtres"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:260
+#: static/js/stats_page_dashboard.js:265
 #, python-brace-format
 msgid "${n} sans date de trouvaille, non comptées"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:296
+#: static/js/stats_page_dashboard.js:301
 msgid "Nouveau tableau de bord…"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:297
+#: static/js/stats_page_dashboard.js:302
 msgid "Dupliquer ce tableau de bord"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:303
+#: static/js/stats_page_dashboard.js:308
 msgid "Importer un tableau de bord…"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:304 static/js/stats_page_dashboard.js:325
+#: static/js/stats_page_dashboard.js:309 static/js/stats_page_dashboard.js:330
 msgid "Exporter ce tableau de bord (fichier)"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:308
+#: static/js/stats_page_dashboard.js:313
 msgid "Supprimer ce tableau de bord"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:314
+#: static/js/stats_page_dashboard.js:319
 msgid "Imprimer"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:318 templates/stats_page.html:142
+#: static/js/stats_page_dashboard.js:323 templates/stats_page.html:142
 msgid "Ce tableau de bord est vide."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:319 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:324 templates/guide.html:782
 msgid "Enregistrer le tableau en image (PNG)"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:320 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:325 templates/guide.html:782
 msgid "Copier l'image du tableau"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:321 templates/guide.html:797
+#: static/js/stats_page_dashboard.js:326 templates/guide.html:797
 msgid "Créer la vidéo du tableau…"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:332 templates/stats_page.html:857
+#: static/js/stats_page_dashboard.js:337 templates/stats_page.html:860
 msgid "Comme l'écran"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:333 templates/_app_header.html:52
+#: static/js/stats_page_dashboard.js:338 templates/_app_header.html:52
 #: templates/menu_info_parcours.html:233 templates/menu_options.html:34
 #: templates/menu_stats.html:368 templates/menu_style.html:169
-#: templates/stats_page.html:858
+#: templates/stats_page.html:861
 msgid "Clair"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:334 templates/_app_header.html:53
+#: static/js/stats_page_dashboard.js:339 templates/_app_header.html:53
 #: templates/menu_info_parcours.html:236 templates/menu_options.html:35
 #: templates/menu_stats.html:367 templates/menu_style.html:172
-#: templates/stats_page.html:859
+#: templates/stats_page.html:862
 msgid "Sombre"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:343
+#: static/js/stats_page_dashboard.js:348
 msgid "Fond des images et des vidéos"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:369 static/js/stats_page_themes.js:356
+#: static/js/stats_page_dashboard.js:374 static/js/stats_page_themes.js:356
 #, python-brace-format
 msgid "${name} (copie)"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:389
+#: static/js/stats_page_dashboard.js:394
 msgid "Ce fichier n'est pas un tableau de bord MyGCFlow."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:390
+#: static/js/stats_page_dashboard.js:395
 msgid "Ce tableau de bord vient d'une version plus récente de MyGCFlow."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:391
+#: static/js/stats_page_dashboard.js:396
 msgid ""
 "Ce tableau de bord porte sur une zone Évolution : importez d'abord un jeu"
 " sur la page Évolution."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:399 static/js/stats_page_dashboard.js:410
-#: static/js/stats_page_dashboard.js:422
+#: static/js/stats_page_dashboard.js:404 static/js/stats_page_dashboard.js:415
+#: static/js/stats_page_dashboard.js:427
 msgid "Importer un tableau de bord"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:407
+#: static/js/stats_page_dashboard.js:412
 msgid "Thème importé"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:421
+#: static/js/stats_page_dashboard.js:426
 #, python-brace-format
 msgid "Jeu Évolution d'origine introuvable : le tableau porte sur « ${name} »."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:424
+#: static/js/stats_page_dashboard.js:429
 #, python-brace-format
 msgid "Tableau de bord « ${name} » importé."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:434 static/js/stats_page_data.js:261
+#: static/js/stats_page_dashboard.js:439 static/js/stats_page_data.js:261
 #, python-brace-format
 msgid "Chargement du jeu Évolution « ${name} »…"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:480
+#: static/js/stats_page_dashboard.js:485
 msgid "Actualisation des données…"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:498
+#: static/js/stats_page_dashboard.js:503
 msgid "Données actualisées."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:502
+#: static/js/stats_page_dashboard.js:507
 msgid "Les données n'ont pas pu être relues : les précédentes restent affichées."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:502 templates/stats_page.html:110
+#: static/js/stats_page_dashboard.js:507 templates/stats_page.html:110
 msgid "Actualiser les données"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:582
+#: static/js/stats_page_dashboard.js:587
 #, python-brace-format
 msgid "Supprimer le tableau de bord « ${name} » et ses graphiques ?"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:651
+#: static/js/stats_page_dashboard.js:656
 msgid "Aucune cache ne correspond."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:651
+#: static/js/stats_page_dashboard.js:656
 msgid "Aucune trouvaille ne correspond."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:653
+#: static/js/stats_page_dashboard.js:658
 #, python-brace-format
 msgid "${n} caches publiées sur ${total}"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:653
+#: static/js/stats_page_dashboard.js:658
 #, python-brace-format
 msgid "${n} trouvailles sur ${total}"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:683
+#: static/js/stats_page_dashboard.js:688
 msgid "Filtres de la carte appliqués."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:705
+#: static/js/stats_page_dashboard.js:710
 #, python-brace-format
 msgid "la recherche « ${text} »"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:708
+#: static/js/stats_page_dashboard.js:713
 #, python-brace-format
 msgid "les dates de pose ${range} : la page filtre par année entière"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:710
+#: static/js/stats_page_dashboard.js:715
 msgid "les trouvailles sans pays, que la carte garde"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:711
+#: static/js/stats_page_dashboard.js:716
 msgid "les trouvailles sans région, que la carte garde"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:712
+#: static/js/stats_page_dashboard.js:717
 msgid ""
 "les Lab Caches, que la carte garde malgré les filtres propres aux "
 "géocaches"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:745
+#: static/js/stats_page_dashboard.js:750
 msgid ""
 "Avec ses filtres actuels, la carte n'affiche aucune trouvaille : rien "
 "n'est repris."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:753
+#: static/js/stats_page_dashboard.js:758
 msgid "La carte montre toutes vos trouvailles : aucun filtre à reprendre."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:757
+#: static/js/stats_page_dashboard.js:762
 msgid "Filtres de la carte repris (1 trouvaille) : vérifiez-les, puis appliquez."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:758
+#: static/js/stats_page_dashboard.js:763
 #, python-brace-format
 msgid ""
 "Filtres de la carte repris (${n} trouvailles) : vérifiez-les, puis "
 "appliquez."
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:772
+#: static/js/stats_page_dashboard.js:777
 #, python-brace-format
 msgid "Période du tableau de bord : ${range} (dates de trouvaille de la carte)"
 msgstr ""
 
-#: static/js/stats_page_dashboard.js:779
+#: static/js/stats_page_dashboard.js:784
 msgid "Sans équivalent ici :"
 msgstr ""
 
@@ -9744,89 +9793,89 @@ msgstr ""
 msgid "Retirer cette source"
 msgstr ""
 
-#: static/js/stats_page_editor.js:190
+#: static/js/stats_page_editor.js:304
 msgid "Début"
 msgstr ""
 
-#: static/js/stats_page_editor.js:191
+#: static/js/stats_page_editor.js:305
 msgid "Fin"
 msgstr ""
 
-#: static/js/stats_page_editor.js:206
+#: static/js/stats_page_editor.js:320
 msgid "Mois choisis…"
 msgstr ""
 
-#: static/js/stats_page_editor.js:206
+#: static/js/stats_page_editor.js:320
 msgid "Années choisies…"
 msgstr ""
 
-#: static/js/stats_page_editor.js:313
+#: static/js/stats_page_editor.js:427
 msgid "comparé à"
 msgstr ""
 
-#: static/js/stats_page_editor.js:313
+#: static/js/stats_page_editor.js:427
 msgid "et à"
 msgstr ""
 
-#: static/js/stats_page_editor.js:325 static/js/stats_page_editor.js:326
+#: static/js/stats_page_editor.js:439 static/js/stats_page_editor.js:440
 msgid "Retirer cette période"
 msgstr ""
 
-#: static/js/stats_page_editor.js:340
+#: static/js/stats_page_editor.js:455
 msgid "rien"
 msgstr ""
 
-#: static/js/stats_page_editor.js:385
+#: static/js/stats_page_editor.js:500
 msgid "propres"
 msgstr ""
 
-#: static/js/stats_page_editor.js:451 templates/stats_page.html:382
+#: static/js/stats_page_editor.js:579 templates/stats_page.html:380
 msgid "Périodes"
 msgstr ""
 
-#: static/js/stats_page_editor.js:451 templates/stats_page.html:194
+#: static/js/stats_page_editor.js:579 templates/stats_page.html:194
 msgid "Séries"
 msgstr ""
 
-#: static/js/stats_page_editor.js:537 templates/stats_page.html:463
+#: static/js/stats_page_editor.js:665 templates/stats_page.html:461
 msgid "Les suivantes sont regroupées dans « Autres »."
 msgstr ""
 
-#: static/js/stats_page_editor.js:538
+#: static/js/stats_page_editor.js:666
 #, python-brace-format
 msgid "Au-delà de ${max} valeurs, les suivantes sont regroupées dans « Autres »."
 msgstr ""
 
-#: static/js/stats_page_editor.js:674
+#: static/js/stats_page_editor.js:819
 #, python-brace-format
 msgid "Superposées, seules les ${n} périodes les plus récentes sont affichées."
 msgstr ""
 
-#: static/js/stats_page_editor.js:740
+#: static/js/stats_page_editor.js:885
 msgid "Automatique (zones avec des données)"
 msgstr ""
 
-#: static/js/stats_page_editor.js:741
+#: static/js/stats_page_editor.js:886
 msgid "Monde entier"
 msgstr ""
 
-#: static/js/stats_page_editor.js:742
+#: static/js/stats_page_editor.js:887
 msgid "Continents"
 msgstr ""
 
-#: static/js/stats_page_editor.js:830
+#: static/js/stats_page_editor.js:1007
 msgid "Nouveau graphique"
 msgstr ""
 
-#: static/js/stats_page_editor.js:830 templates/stats_page.html:283
+#: static/js/stats_page_editor.js:1007 templates/stats_page.html:283
 msgid "Modifier le graphique"
 msgstr ""
 
-#: static/js/stats_page_editor.js:860
+#: static/js/stats_page_editor.js:1037
 msgid "Graphique ajouté."
 msgstr ""
 
-#: static/js/stats_page_editor.js:868
+#: static/js/stats_page_editor.js:1045
 msgid "Graphique enregistré."
 msgstr ""
 
@@ -9982,7 +10031,7 @@ msgid ""
 msgstr ""
 
 #: static/js/stats_page_image.js:101 templates/menu_images.html:102
-#: templates/stats_page.html:738
+#: templates/stats_page.html:741
 msgid "Ajouter une image"
 msgstr ""
 
@@ -9993,11 +10042,11 @@ msgstr ""
 #: static/js/stats_page_image.js:102 templates/guide.html:389
 #: templates/guide.html:437 templates/menu_data_parcours.html:351
 #: templates/menu_images.html:103 templates/menu_stats.html:57
-#: templates/stats_page.html:775
+#: templates/stats_page.html:778
 msgid "Ajouter"
 msgstr ""
 
-#: static/js/stats_page_image.js:114 templates/stats_page.html:747
+#: static/js/stats_page_image.js:114 templates/stats_page.html:750
 msgid "Choisir une image…"
 msgstr ""
 
@@ -10294,7 +10343,7 @@ msgstr ""
 #: templates/_filter_country_state.html:22 templates/_filter_county.html:14
 #: templates/menu_data_poses.html:89 templates/menu_data_poses.html:102
 #: templates/menu_names.html:354 templates/menu_points.html:30
-#: templates/menu_trail.html:129 templates/stats_page.html:537
+#: templates/menu_trail.html:129 templates/stats_page.html:535
 msgid "Aucun"
 msgstr ""
 
@@ -10501,17 +10550,17 @@ msgstr ""
 msgid "Vidéo du tableau de bord"
 msgstr ""
 
-#: static/js/stats_page_video.js:252 templates/stats_page.html:831
+#: static/js/stats_page_video.js:252 templates/stats_page.html:834
 msgid "Vidéo animée"
 msgstr ""
 
-#: static/js/stats_page_video.js:255 templates/stats_page.html:598
-#: templates/stats_page.html:599
+#: static/js/stats_page_video.js:255 templates/stats_page.html:601
+#: templates/stats_page.html:602
 msgid "Durée de chaque graphique"
 msgstr ""
 
 #: static/js/stats_page_video.js:255 static/js/ui.js:11727
-#: templates/stats_page.html:849
+#: templates/stats_page.html:852
 msgid "Durée"
 msgstr ""
 
@@ -10560,7 +10609,7 @@ msgid ""
 "réel."
 msgstr ""
 
-#: static/js/stats_page_video.js:450 templates/stats_page.html:875
+#: static/js/stats_page_video.js:450 templates/stats_page.html:878
 msgid "Sans image"
 msgstr ""
 
@@ -10585,7 +10634,7 @@ msgstr ""
 msgid "La musique choisie est introuvable sur le serveur."
 msgstr ""
 
-#: static/js/stats_page_video.js:963 templates/stats_page.html:896
+#: static/js/stats_page_video.js:963 templates/stats_page.html:899
 msgid ""
 "Elle tourne en boucle si elle est plus courte que la vidéo, et s'efface "
 "doucement à la fin."
@@ -10637,7 +10686,7 @@ msgstr ""
 
 #: static/js/stats_page_video.js:1135 static/js/ui.js:991
 #: templates/guide.html:324 templates/menu_animation.html:517
-#: templates/stats_page.html:892
+#: templates/stats_page.html:895
 msgid "Écouter"
 msgstr ""
 
@@ -12828,7 +12877,7 @@ msgstr ""
 #: templates/menu_names.html:282 templates/menu_options.html:31
 #: templates/menu_photos_parcours.html:253 templates/menu_stats.html:356
 #: templates/menu_trail.html:94 templates/menu_zones.html:128
-#: templates/stats_page.html:497
+#: templates/stats_page.html:495
 msgid "Apparence"
 msgstr ""
 
@@ -13388,7 +13437,7 @@ msgstr ""
 msgid "Autre mode"
 msgstr ""
 
-#: templates/guide.html:78 templates/stats_page.html:705
+#: templates/guide.html:78 templates/stats_page.html:708
 msgid "Évolution d'une zone"
 msgstr ""
 
@@ -13891,7 +13940,7 @@ msgstr ""
 
 #: templates/guide.html:248 templates/menu_informations.html:22
 #: templates/menu_informations.html:59 templates/menu_informations.html:60
-#: templates/menu_stats.html:116 templates/stats_page.html:361
+#: templates/menu_stats.html:116 templates/stats_page.html:359
 msgid "Titre"
 msgstr ""
 
@@ -14282,8 +14331,8 @@ msgstr ""
 
 #: templates/guide.html:315 templates/menu_animation.html:407
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:53
-#: templates/stats_page.html:749 templates/stats_page.html:877
-#: templates/stats_page.html:890
+#: templates/stats_page.html:752 templates/stats_page.html:880
+#: templates/stats_page.html:893
 msgid "Parcourir…"
 msgstr ""
 
@@ -14495,7 +14544,7 @@ msgstr ""
 
 #: templates/guide.html:334 templates/menu_recording.html:46
 #: templates/menu_stats.html:395 templates/stats_page.html:115
-#: templates/stats_page.html:506
+#: templates/stats_page.html:504
 msgid "Couleurs"
 msgstr ""
 
@@ -14794,7 +14843,7 @@ msgid "Avec des logs importés, le champ"
 msgstr ""
 
 #: templates/guide.html:400 templates/menu_stats.html:99
-#: templates/menu_stats.html:558 templates/stats_page.html:435
+#: templates/menu_stats.html:558 templates/stats_page.html:433
 msgid "Données comptées"
 msgstr ""
 
@@ -15262,7 +15311,7 @@ msgid ""
 "de MyGCFlow et celui des composants qu'il embarque."
 msgstr ""
 
-#: templates/guide.html:521 templates/stats_page.html:479
+#: templates/guide.html:521 templates/stats_page.html:477
 msgid "Cadrage de la carte"
 msgstr ""
 
@@ -15754,7 +15803,7 @@ msgid ""
 msgstr ""
 
 #: templates/guide.html:671 templates/menu_data_poses.html:31
-#: templates/stats_page.html:660
+#: templates/stats_page.html:663
 msgid "Exporter en CSV"
 msgstr ""
 
@@ -15989,7 +16038,7 @@ msgstr ""
 msgid "Vous avez déjà filtré la carte ? Dans la fenêtre Filtres,"
 msgstr ""
 
-#: templates/guide.html:740 templates/stats_page.html:628
+#: templates/guide.html:740 templates/stats_page.html:631
 msgid "Reprendre les filtres de la carte"
 msgstr ""
 
@@ -16165,8 +16214,8 @@ msgstr ""
 msgid "Dans l'éditeur, la section"
 msgstr ""
 
-#: templates/guide.html:773 templates/stats_page.html:534
-#: templates/stats_page.html:536
+#: templates/guide.html:773 templates/stats_page.html:532
+#: templates/stats_page.html:534
 msgid "Objectif"
 msgstr ""
 
@@ -16509,7 +16558,7 @@ msgid ""
 msgstr ""
 
 #: templates/menu_animation.html:305 templates/menu_photos_parcours.html:95
-#: templates/stats_page.html:756
+#: templates/stats_page.html:759
 msgid "Cadrage"
 msgstr ""
 
@@ -17185,7 +17234,7 @@ msgstr ""
 msgid "Vacances en Croatie, GeoTour du Jura…"
 msgstr ""
 
-#: templates/menu_data_parcours.html:51 templates/stats_page.html:811
+#: templates/menu_data_parcours.html:51 templates/stats_page.html:814
 msgid "Du"
 msgstr ""
 
@@ -17928,7 +17977,7 @@ msgstr ""
 msgid "Ajustement"
 msgstr ""
 
-#: templates/menu_images.html:260 templates/stats_page.html:759
+#: templates/menu_images.html:260 templates/stats_page.html:762
 msgid "Image entière"
 msgstr ""
 
@@ -17962,7 +18011,7 @@ msgstr ""
 
 #: templates/menu_images.html:293 templates/menu_info_parcours.html:215
 #: templates/menu_informations.html:212 templates/menu_names.html:352
-#: templates/menu_stats.html:379 templates/stats_page.html:855
+#: templates/menu_stats.html:379 templates/stats_page.html:858
 msgid "Fond"
 msgstr ""
 
@@ -18347,7 +18396,7 @@ msgstr ""
 msgid "Nom sur deux lignes"
 msgstr ""
 
-#: templates/menu_info_parcours.html:239 templates/stats_page.html:468
+#: templates/menu_info_parcours.html:239 templates/stats_page.html:466
 msgid "Par défaut"
 msgstr ""
 
@@ -18519,7 +18568,7 @@ msgstr ""
 msgid "Gras"
 msgstr ""
 
-#: templates/menu_informations.html:197 templates/stats_page.html:418
+#: templates/menu_informations.html:197 templates/stats_page.html:416
 msgid "Alignement"
 msgstr ""
 
@@ -18922,7 +18971,7 @@ msgid "Douce (ralentit à la fin)"
 msgstr ""
 
 #: templates/menu_names.html:228 templates/menu_zones.html:113
-#: templates/stats_page.html:487
+#: templates/stats_page.html:485
 msgid "Régulière"
 msgstr ""
 
@@ -19289,7 +19338,7 @@ msgstr ""
 
 #: templates/menu_photos_parcours.html:89
 #: templates/menu_photos_parcours.html:275 templates/menu_zones.html:165
-#: templates/stats_page.html:753
+#: templates/stats_page.html:756
 msgid "Légende"
 msgstr ""
 
@@ -20309,7 +20358,7 @@ msgid ""
 " de trouvaille, compte une trouvaille."
 msgstr ""
 
-#: templates/menu_stats.html:157 templates/stats_page.html:466
+#: templates/menu_stats.html:157 templates/stats_page.html:464
 msgid "Ordre"
 msgstr ""
 
@@ -20317,7 +20366,7 @@ msgstr ""
 msgid "Ordre naturel"
 msgstr ""
 
-#: templates/menu_stats.html:161 templates/stats_page.html:470
+#: templates/menu_stats.html:161 templates/stats_page.html:468
 msgid "Alphabétique"
 msgstr ""
 
@@ -20332,11 +20381,11 @@ msgid ""
 "doublent au fil des trouvailles."
 msgstr ""
 
-#: templates/menu_stats.html:169 templates/stats_page.html:502
+#: templates/menu_stats.html:169 templates/stats_page.html:500
 msgid "Horizontales"
 msgstr ""
 
-#: templates/menu_stats.html:170 templates/stats_page.html:501
+#: templates/menu_stats.html:170 templates/stats_page.html:499
 msgid "Verticales"
 msgstr ""
 
@@ -21470,7 +21519,7 @@ msgstr ""
 msgid "D/T à compléter"
 msgstr ""
 
-#: templates/menu_zones.html:87 templates/stats_page.html:711
+#: templates/menu_zones.html:87 templates/stats_page.html:714
 msgid "Jeu Évolution"
 msgstr ""
 
@@ -21500,19 +21549,19 @@ msgstr ""
 msgid "Échelle et nombre de nuances"
 msgstr ""
 
-#: templates/menu_zones.html:110 templates/stats_page.html:484
+#: templates/menu_zones.html:110 templates/stats_page.html:482
 msgid "Échelle des couleurs"
 msgstr ""
 
-#: templates/menu_zones.html:112 templates/stats_page.html:486
+#: templates/menu_zones.html:112 templates/stats_page.html:484
 msgid "Équilibrée (autant de zones par couleur)"
 msgstr ""
 
-#: templates/menu_zones.html:114 templates/stats_page.html:488
+#: templates/menu_zones.html:114 templates/stats_page.html:486
 msgid "Logarithmique (grands écarts)"
 msgstr ""
 
-#: templates/menu_zones.html:118 templates/stats_page.html:492
+#: templates/menu_zones.html:118 templates/stats_page.html:490
 msgid "Nuances"
 msgstr ""
 
@@ -21524,7 +21573,7 @@ msgstr ""
 msgid "Éclat quand une zone fonce"
 msgstr ""
 
-#: templates/menu_zones.html:153 templates/stats_page.html:458
+#: templates/menu_zones.html:153 templates/stats_page.html:456
 msgid "Afficher les valeurs"
 msgstr ""
 
@@ -21682,7 +21731,7 @@ msgstr ""
 msgid "Changer de tableau de bord, en créer, importer, exporter…"
 msgstr ""
 
-#: templates/stats_page.html:86 templates/stats_page.html:786
+#: templates/stats_page.html:86 templates/stats_page.html:789
 msgid "Renommer le tableau de bord"
 msgstr ""
 
@@ -21862,307 +21911,307 @@ msgid ""
 "période du graphique."
 msgstr ""
 
-#: templates/stats_page.html:356
-msgid "en"
-msgstr ""
-
-#: templates/stats_page.html:370
+#: templates/stats_page.html:368
 msgid "Hauteur"
 msgstr ""
 
-#: templates/stats_page.html:373
+#: templates/stats_page.html:371
 msgid "Grande"
 msgstr ""
 
-#: templates/stats_page.html:390
+#: templates/stats_page.html:388
 msgid "Passer en côte à côte"
 msgstr ""
 
-#: templates/stats_page.html:393
+#: templates/stats_page.html:391
 msgid "Mettre la plus récente en avant"
 msgstr ""
 
-#: templates/stats_page.html:401
+#: templates/stats_page.html:399
 msgid "Graphiques par ligne"
 msgstr ""
 
-#: templates/stats_page.html:406
+#: templates/stats_page.html:404
 msgid "Moins par ligne : des graphiques plus grands, le cadre s'allonge."
 msgstr ""
 
-#: templates/stats_page.html:413
+#: templates/stats_page.html:411
 msgid "Mettre en avant la période la plus récente"
 msgstr ""
 
-#: templates/stats_page.html:415
+#: templates/stats_page.html:413
 msgid ""
 "Les autres passent en gris, en fond : elles restent toutes visibles, sans"
 " limite de couleurs."
 msgstr ""
 
-#: templates/stats_page.html:426
+#: templates/stats_page.html:424
 msgid "Arrêter les périodes au même jour (« à date »)"
 msgstr ""
 
-#: templates/stats_page.html:428
+#: templates/stats_page.html:426
 msgid ""
 "Quand une période est en cours, les autres s'arrêtent au même jour : "
 "l'année en cours ne part pas perdante."
 msgstr ""
 
-#: templates/stats_page.html:437
+#: templates/stats_page.html:435
 msgid "Selon les filtres du tableau de bord"
 msgstr ""
 
-#: templates/stats_page.html:438
+#: templates/stats_page.html:436
 msgid "Avec des filtres propres à ce graphique"
 msgstr ""
 
-#: templates/stats_page.html:440
+#: templates/stats_page.html:438
 msgid "Ces filtres ne suivront plus les filtres du tableau de bord."
 msgstr ""
 
-#: templates/stats_page.html:446
+#: templates/stats_page.html:444
 msgid "Options d'affichage"
 msgstr ""
 
-#: templates/stats_page.html:452
+#: templates/stats_page.html:450
 msgid "En pourcentage, des périodes de tailles différentes se comparent mieux."
 msgstr ""
 
-#: templates/stats_page.html:461
+#: templates/stats_page.html:459
 msgid "Nombre de valeurs affichées"
 msgstr ""
 
-#: templates/stats_page.html:469
+#: templates/stats_page.html:467
 msgid "Du plus grand au plus petit"
 msgstr ""
 
-#: templates/stats_page.html:475
+#: templates/stats_page.html:473
 msgid "Empiler les séries"
 msgstr ""
 
-#: templates/stats_page.html:481
+#: templates/stats_page.html:479
 msgid ""
 "Un continent ou un pays ne garde que ses trouvailles : les autres sont "
 "comptées sous la carte (« Hors du cadre »)."
 msgstr ""
 
-#: templates/stats_page.html:499
+#: templates/stats_page.html:497
 msgid "Sens des barres"
 msgstr ""
 
-#: templates/stats_page.html:511
+#: templates/stats_page.html:509
 msgid "Courbe lissée"
 msgstr ""
 
-#: templates/stats_page.html:515
+#: templates/stats_page.html:513
 msgid "Échelle logarithmique"
 msgstr ""
 
-#: templates/stats_page.html:521
+#: templates/stats_page.html:519
 msgid "Situer le chiffre (écart avec la période précédente, ou année par année)"
 msgstr ""
 
-#: templates/stats_page.html:525
+#: templates/stats_page.html:523
 msgid "Mettre le record en avant"
 msgstr ""
 
-#: templates/stats_page.html:541
+#: templates/stats_page.html:539
 msgid "Prolonger à ce rythme"
 msgstr ""
 
-#: templates/stats_page.html:547
+#: templates/stats_page.html:545
 msgid "Marquer les caps franchis"
 msgstr ""
 
-#: templates/stats_page.html:549
+#: templates/stats_page.html:547
 msgid ""
 "Des nombres ronds (100, 500, 1 000…) selon la hauteur de la courbe, datés"
 " au jour près."
 msgstr ""
 
-#: templates/stats_page.html:586
+#: templates/stats_page.html:556
+msgid "Type de graphique"
+msgstr ""
+
+#: templates/stats_page.html:589
 msgid "Graphique précédent"
 msgstr ""
 
-#: templates/stats_page.html:591
+#: templates/stats_page.html:594
 msgid "Graphique suivant"
 msgstr ""
 
-#: templates/stats_page.html:596
+#: templates/stats_page.html:599
 msgid "Défilement automatique"
 msgstr ""
 
-#: templates/stats_page.html:606
+#: templates/stats_page.html:609
 msgid "Quitter la présentation (Échap)"
 msgstr ""
 
-#: templates/stats_page.html:616
+#: templates/stats_page.html:619
 msgid "Filtres du tableau de bord"
 msgstr ""
 
-#: templates/stats_page.html:620
+#: templates/stats_page.html:623
 msgid ""
 "Ils s'appliquent à tous les graphiques, sauf à ceux qui ont leurs propres"
 " filtres. Un champ vide ne filtre rien."
 msgstr ""
 
-#: templates/stats_page.html:635
+#: templates/stats_page.html:638
 msgid "Tout effacer"
 msgstr ""
 
-#: templates/stats_page.html:651
+#: templates/stats_page.html:654
 msgid "Valeurs du graphique"
 msgstr ""
 
-#: templates/stats_page.html:689
+#: templates/stats_page.html:692
 msgid "Nouveau tableau de bord"
 msgstr ""
 
-#: templates/stats_page.html:698
+#: templates/stats_page.html:701
 msgid "Mes données"
 msgstr ""
 
-#: templates/stats_page.html:699
+#: templates/stats_page.html:702
 msgid "Mes trouvailles, mes DNF, mes caches posées et ce qu'elles reçoivent."
 msgstr ""
 
-#: templates/stats_page.html:706
+#: templates/stats_page.html:709
 msgid ""
 "Toutes les caches d'un jeu importé sur la page Évolution, sans rapport "
 "avec vos propres données."
 msgstr ""
 
-#: templates/stats_page.html:714
+#: templates/stats_page.html:717
 msgid ""
 "Aucun jeu Évolution : importez d'abord des exports CSV sur la page "
 "Évolution."
 msgstr ""
 
-#: templates/stats_page.html:721
+#: templates/stats_page.html:724
 msgid "Commencer avec des graphiques prêts"
 msgstr ""
 
-#: templates/stats_page.html:752
+#: templates/stats_page.html:755
 msgid ""
 "Les images de l'onglet Images de la carte ; un nouveau fichier les "
 "rejoint."
 msgstr ""
 
-#: templates/stats_page.html:755
+#: templates/stats_page.html:758
 msgid "Facultative : affichée en titre de la tuile"
 msgstr ""
 
-#: templates/stats_page.html:761
+#: templates/stats_page.html:764
 msgid "Remplir la tuile"
 msgstr ""
 
-#: templates/stats_page.html:763
+#: templates/stats_page.html:766
 msgid ""
 "« Remplir la tuile » recadre l'image au centre. En présentation et en "
 "vidéo, l'image est toujours montrée entière."
 msgstr ""
 
-#: templates/stats_page.html:766 templates/stats_page.html:956
+#: templates/stats_page.html:769 templates/stats_page.html:959
 msgid "Aperçu"
 msgstr ""
 
-#: templates/stats_page.html:768
+#: templates/stats_page.html:771
 msgid "Aucune image choisie."
 msgstr ""
 
-#: templates/stats_page.html:807
+#: templates/stats_page.html:810
 msgid "Période personnalisée"
 msgstr ""
 
-#: templates/stats_page.html:813
+#: templates/stats_page.html:816
 msgid "au"
 msgstr ""
 
-#: templates/stats_page.html:836
+#: templates/stats_page.html:839
 msgid ""
 "Les valeurs apparaissent au fil de l'axe, puis le graphique complet reste"
 " affiché quelques instants."
 msgstr ""
 
-#: templates/stats_page.html:837
+#: templates/stats_page.html:840
 msgid ""
 "Un écran d'ouverture, puis chaque graphique du tableau à tour de rôle : "
 "les courbes et les barres se dessinent, les chiffres clés comptent."
 msgstr ""
 
-#: templates/stats_page.html:840
+#: templates/stats_page.html:843
 msgid "Format"
 msgstr ""
 
-#: templates/stats_page.html:842
+#: templates/stats_page.html:845
 msgid "Paysage HD (1280 × 720)"
 msgstr ""
 
-#: templates/stats_page.html:843
+#: templates/stats_page.html:846
 msgid "Paysage Full HD (1920 × 1080)"
 msgstr ""
 
-#: templates/stats_page.html:844
+#: templates/stats_page.html:847
 msgid "Carré (1080 × 1080)"
 msgstr ""
 
-#: templates/stats_page.html:845
+#: templates/stats_page.html:848
 msgid "Portrait 9:16 (1080 × 1920)"
 msgstr ""
 
-#: templates/stats_page.html:865
+#: templates/stats_page.html:868
 msgid "Écrans"
 msgstr ""
 
-#: templates/stats_page.html:872
+#: templates/stats_page.html:875
 msgid "Image de l'écran d'ouverture"
 msgstr ""
 
-#: templates/stats_page.html:880
+#: templates/stats_page.html:883
 msgid ""
 "Un logo ou une photo, au-dessus du nom du tableau. Les images de l'onglet"
 " Images de la carte sont proposées ; un nouveau fichier les rejoint."
 msgstr ""
 
-#: templates/stats_page.html:883
+#: templates/stats_page.html:886
 msgid "Terminer sur l'écran d'ouverture"
 msgstr ""
 
-#: templates/stats_page.html:901
+#: templates/stats_page.html:904
 msgid "Volume"
 msgstr ""
 
-#: templates/stats_page.html:908
+#: templates/stats_page.html:911
 msgid "Fondu d'entrée (s)"
 msgstr ""
 
-#: templates/stats_page.html:912
+#: templates/stats_page.html:915
 msgid "Fondu de sortie (s)"
 msgstr ""
 
-#: templates/stats_page.html:920
+#: templates/stats_page.html:923
 msgid "Caler la durée sur la musique"
 msgstr ""
 
-#: templates/stats_page.html:922
+#: templates/stats_page.html:925
 msgid "Reprendre les réglages de la carte"
 msgstr ""
 
-#: templates/stats_page.html:943
+#: templates/stats_page.html:946
 msgid "Modifier les réglages"
 msgstr ""
 
-#: templates/stats_page.html:946
+#: templates/stats_page.html:949
 msgid "Arrêter l'aperçu"
 msgstr ""
 
-#: templates/stats_page.html:953
+#: templates/stats_page.html:956
 msgid "Enregistrer une copie"
 msgstr ""
 
-#: templates/stats_page.html:959
+#: templates/stats_page.html:962
 msgid "Créer la vidéo"
 msgstr ""
 

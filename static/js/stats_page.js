@@ -30,7 +30,7 @@ import {
 } from './stats_page_dashboard.js';
 import { dataToday, loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
 import {
-    addComparePeriod, addSource, onCompareListClick, onEditorChange, onPickClick, useHighlight, useSideBySide, onFilterModeChange, onSourceListClick,
+    addComparePeriod, addSource, onChartPickerClick, onChartPickerKeydown, onCompareListClick, onEditorChange, onPickClick, useHighlight, useSideBySide, onFilterModeChange, onSourceListClick,
     readEditorForm, renderPreview, saveEditor, syncEditorForm,
 } from './stats_page_editor.js';
 import { downloadValuesCsv, onAfterPrint, onBeforePrint } from './stats_page_exports.js';
@@ -415,7 +415,11 @@ function bindEvents() {
     $('statsFiltersModal').addEventListener('hidden.bs.modal', () => destroyFilterForm($('statsFiltersForm')));
     $('statsFiltersSummary').addEventListener('click', onFiltersSummaryClick);
     $('statsEdFilterMode').addEventListener('change', onFilterModeChange);
-    for (const id of ['statsEdSource', 'statsEdSourceList', 'statsEdMeasure', 'statsEdGroupBy', 'statsEdSplitBy', 'statsEdPeriod', 'statsEdEachFrom', 'statsEdEachTo', 'statsEdUpTo', 'statsEdChart', 'statsEdSize',
+    // Type de graphique : un conteneur de boutons n'émet pas « change » —
+    // choix au clic (délégation) et aux flèches (motif radiogroup).
+    $('statsEdChart').addEventListener('click', onChartPickerClick);
+    $('statsEdChart').addEventListener('keydown', onChartPickerKeydown);
+    for (const id of ['statsEdSource', 'statsEdSourceList', 'statsEdMeasure', 'statsEdGroupBy', 'statsEdSplitBy', 'statsEdPeriod', 'statsEdEachFrom', 'statsEdEachTo', 'statsEdUpTo', 'statsEdSize',
         'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdContext', 'statsEdGoal', 'statsEdProjection', 'statsEdMilestones', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
         'statsEdLayout', 'statsEdColumns', 'statsEdAlign', 'statsEdToDate', 'statsEdHighlight', 'statsEdNormalize', 'statsEdCompareList',
         'statsEdMapFrame', 'statsEdMapScale', 'statsEdMapClasses', 'statsEdGridSize']) {

@@ -17,6 +17,7 @@ import {
     overlayCutsPeriods,
     allowedGroupBy,
     allowedSplitBy,
+    chartRequirement,
     columnsApply,
     createChartSpec,
     dimensionKind,
@@ -243,6 +244,51 @@ test('graphiques compatibles selon l\'axe et la mesure', () => {
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'dt' }), ['bar', 'donut', 'heatmap', 'radar', 'challenge']);
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'weekday' }), ['bar', 'line', 'area', 'donut', 'radar']);
     assert.ok(allowedCharts({ measure: { op: 'count' }, groupBy: 'month_of_year', splitBy: 'year' }).includes('heatmap'));
+});
+
+test('raison d\'indisponibilité d\'un type de graphique (chartRequirement)', () => {
+    // Disponible → null, pour chaque type dans au moins une configuration.
+    assert.equal(chartRequirement('bar', { measure: { op: 'count' }, groupBy: 'year' }), null);
+    assert.equal(chartRequirement('line', { measure: { op: 'count' }, groupBy: 'year' }), null);
+    assert.equal(chartRequirement('area', { measure: { op: 'count' }, groupBy: 'difficulty' }), null);
+    assert.equal(chartRequirement('donut', { measure: { op: 'count' }, groupBy: 'cache_type' }), null);
+    assert.equal(chartRequirement('number', { measure: { op: 'count' }, groupBy: 'none' }), null);
+    assert.equal(chartRequirement('calendar', { measure: { op: 'count' }, groupBy: 'day' }), null);
+    assert.equal(chartRequirement('heatmap', { measure: { op: 'count' }, groupBy: 'dt' }), null);
+    assert.equal(chartRequirement('heatmap', { measure: { op: 'count' }, groupBy: 'year', splitBy: 'cache_type' }), null);
+    assert.equal(chartRequirement('radar', { measure: { op: 'mean', field: 'difficulty' }, groupBy: 'cache_type' }), null);
+    assert.equal(chartRequirement('challenge', { measure: { op: 'count' }, groupBy: 'dt' }), null);
+    assert.equal(chartRequirement('map', { measure: { op: 'count' }, groupBy: 'zone_country' }), null);
+    assert.equal(chartRequirement('bump', { measure: { op: 'count' }, groupBy: 'year', splitBy: 'cache_type' }), null);
+    // Indisponible → la clé de la règle qui manque, sur un regroupement
+    // « par année » (barres, courbe et aire seules y sont dessinables).
+    const year = { measure: { op: 'count' }, groupBy: 'year' };
+    assert.equal(chartRequirement('number', year), 'need_total');
+    assert.equal(chartRequirement('donut', year), 'need_parts_additive');
+    assert.equal(chartRequirement('radar', year), 'need_parts');
+    assert.equal(chartRequirement('calendar', year), 'need_day');
+    assert.equal(chartRequirement('heatmap', year), 'need_dt_or_split');
+    assert.equal(chartRequirement('bump', year), 'need_time_split_single');
+    assert.equal(chartRequirement('challenge', year), 'need_challenge');
+    assert.equal(chartRequirement('map', year), 'need_zone');
+    // Courbe et aire sur une catégorie sans ordre : le temps leur manque.
+    assert.equal(chartRequirement('line', { measure: { op: 'count' }, groupBy: 'cache_type' }), 'need_time');
+    assert.equal(chartRequirement('area', { measure: { op: 'count' }, groupBy: 'cache_type' }), 'need_time');
+    // Anneau : une mesure qui ne s'additionne pas le refuse même sur une
+    // caractéristique.
+    assert.equal(chartRequirement('donut', { measure: { op: 'mean', field: 'difficulty' }, groupBy: 'cache_type' }), 'need_parts_additive');
+    // Classement : le découpage seul ne suffit pas hors du temps, ni avec
+    // plusieurs sources.
+    assert.equal(chartRequirement('bump', { measure: { op: 'count' }, groupBy: 'cache_type', splitBy: 'year' }), 'need_time_split_single');
+    assert.equal(chartRequirement('bump', { measure: { op: 'count' }, groupBy: 'year', splitBy: 'cache_type', extraSources: ['dnf'] }), 'need_time_split_single');
+    // Grille de défi : refusée par une mesure qui ne compte pas.
+    assert.equal(chartRequirement('challenge', { measure: { op: 'mean', field: 'difficulty' }, groupBy: 'dt' }), 'need_challenge');
+    // Repli : les barres d'une carte ou du mois de publication.
+    assert.equal(chartRequirement('bar', { measure: { op: 'count' }, groupBy: 'zone_country' }), 'unavailable');
+    assert.equal(chartRequirement('bar', { measure: { op: 'count' }, groupBy: 'published_month' }), 'unavailable');
+    // Un type inconnu n'est jamais dessinable : repli, sans erreur.
+    assert.equal(chartRequirement('unknown', year), 'unavailable');
+    assert.equal(chartRequirement(null, year), null);
 });
 
 test('grille de défi : un comptage d’une source, sans 2ᵉ dimension ; Jasmer n’a qu’elle', () => {

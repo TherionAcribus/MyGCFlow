@@ -938,6 +938,59 @@ body > .ts-dropdown {
 .dropdown-submenu > .dropdown-menu.show {
     display: block;
 }
+/* Sélecteur visuel du type de graphique : tous les types en boutons
+   (icône + nom), en tête de la colonne de l'aperçu. Les types
+   incompatibles avec la description courante restent visibles, atténués,
+   leur raison en bulle — plutôt que d'être introuvables. */
+.stats-chart-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.stats-chart-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 64px;
+    min-height: 52px;
+    padding: 6px 5px 4px;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.stats-chart-pick .ti {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+.stats-chart-pick-name {
+    font-size: 0.68rem;
+    line-height: 1.1;
+    text-align: center;
+}
+.stats-chart-pick:hover {
+    border-color: var(--color-accent);
+}
+/* Choisi : fond plein, même convention que .stats-pick-chip[aria-pressed]. */
+.stats-chart-pick[aria-checked="true"] {
+    color: #ffffff;
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+/* Indisponible : atténué et sans effet au clic, mais focalisable — sa
+   raison reste lisible (bulle, aria-disabled). */
+.stats-chart-pick[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.stats-chart-pick[aria-disabled="true"]:hover {
+    border-color: var(--color-border);
+}
 .stats-ed-preview-frame {
     padding: 14px 16px;
     border: 1px solid var(--color-border);

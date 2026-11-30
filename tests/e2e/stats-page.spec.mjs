@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { importGpx } from './gpx-import.mjs';
 import { openDataSubTab } from './data-subtabs.mjs';
+import { pickChart } from './stats-editor.mjs';
 import { wavFile } from './wav.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -333,8 +334,8 @@ test('éditeur : la phrase se recale, l\'aperçu suit, l\'enregistrement remplac
   await page.locator('#statsEdMeasure').selectOption('count');
   await page.locator('#statsEdGroupBy').selectOption('weekday');
   await expect(page.locator('#statsEdGoalSection')).toBeHidden();
-  await expect(page.locator('#statsEdChart option[value="number"]')).toHaveCount(0);
-  await expect(page.locator('#statsEdChart')).toHaveValue('bar');
+  await expect(page.locator('#statsEdChart [data-chart="number"]')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'bar');
   await expect(page.locator('#statsEdPreview canvas')).toHaveCount(1);
   // Le chiffre clé devenu graphique quitte la petite taille.
   await expect(page.locator('#statsEdSize')).toHaveValue('M');
@@ -408,7 +409,7 @@ test('graphique personnalisé depuis la galerie', async ({ page }) => {
   await expect(page.locator('#statsEditorModal')).toBeVisible();
   await expect(page.locator('#statsEditorTitle')).toHaveText(/Nouveau graphique|New chart/);
   await page.locator('#statsEdGroupBy').selectOption('cache_type');
-  await page.locator('#statsEdChart').selectOption('donut');
+  await pickChart(page, 'donut');
   // Un anneau colore chaque part : au-delà de 7 valeurs, « Autres » —
   // le champ « Nombre de valeurs affichées » est borné et le dit.
   await page.locator('#statsEdOptions summary').click();
@@ -418,6 +419,101 @@ test('graphique personnalisé depuis la galerie', async ({ page }) => {
   const added = (await snapshot(page)).cards.at(-1);
   expect(added).toMatchObject({ chart: 'donut', groupBy: 'cache_type' });
   expect(added.series).toEqual([[3, 2, 1]]);
+});
+
+test('éditeur : tous les types visibles, les incompatibles atténués avec leur raison', async ({ page }) => {
+  const errors = await openStats(page);
+  await page.locator('#btnStatsAddChart').click();
+  await page.locator('#statsGalleryModal [data-question="custom"]').click();
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+
+  // Regroupement « par année » : les onze types sont là, mais seuls
+  // barres, courbe et aire sont disponibles — les autres, atténués,
+  // portent la raison en bulle.
+  await page.locator('#statsEdGroupBy').selectOption('year');
+  await expect(page.locator('#statsEdChart [data-chart]')).toHaveCount(11);
+  await expect(page.locator('#statsEdChart [data-chart]:not([aria-disabled])')).toHaveCount(3);
+  for (const chart of ['donut', 'number', 'calendar', 'radar', 'map', 'challenge', 'heatmap', 'bump']) {
+    const button = page.locator(`#statsEdChart [data-chart="${chart}"]`);
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    await expect(button).not.toHaveAttribute('title', '');
+  }
+  // Un clic sur un type indisponible ne change rien (force : Playwright
+  // refuse de cliquer un élément aria-disabled, justement parce qu'il le
+  // lit comme indisponible).
+  await page.locator('#statsEdChart [data-chart="donut"]').click({ force: true });
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'bar');
+
+  // « Par type de cache » débloque l'anneau : cliqué, l'aperçu devient un
+  // anneau et la valeur du sélecteur suit.
+  await page.locator('#statsEdGroupBy').selectOption('cache_type');
+  const donut = page.locator('#statsEdChart [data-chart="donut"]');
+  await expect(donut).not.toHaveAttribute('aria-disabled', 'true');
+  await donut.click();
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'donut');
+  await expect(donut).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(() => page.evaluate(() => {
+    const chart = window.echarts.getInstanceByDom(document.getElementById('statsEdPreview'));
+    return chart?.getOption()?.series?.[0]?.type ?? null;
+  })).toBe('pie');
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : les flèches choisissent le type disponible suivant, en sautant les grisés', async ({ page }) => {
+  const errors = await openStats(page);
+  await page.locator('#btnStatsAddChart').click();
+  await page.locator('#statsGalleryModal [data-question="custom"]').click();
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  // À la fin de la transition d'ouverture, la prison à focus de Bootstrap
+  // focalise la modale elle-même — une seule fois. Sans attendre ce vol de
+  // focus, la flèche part tantôt sur un bouton, tantôt sur la modale (qui
+  // l'ignore), ou le focus rendu à l'anneau est repris juste après.
+  await expect(page.locator('#statsEditorModal')).toBeFocused();
+
+  // « Par type de cache » : seuls barres, anneau et radar sont disponibles.
+  // Une flèche depuis les barres choisit l'anneau — courbe et aire,
+  // indisponibles, sont sautées.
+  await page.locator('#statsEdGroupBy').selectOption('cache_type');
+  const bar = page.locator('#statsEdChart [data-chart="bar"]');
+  await expect(bar).toHaveAttribute('aria-checked', 'true');
+  await bar.focus();
+  await page.keyboard.press('ArrowRight');
+  const donut = page.locator('#statsEdChart [data-chart="donut"]');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'donut');
+  await expect(donut).toBeFocused();
+  await expect.poll(() => page.evaluate(() => {
+    const chart = window.echarts.getInstanceByDom(document.getElementById('statsEdPreview'));
+    return chart?.getOption()?.series?.[0]?.type ?? null;
+  })).toBe('pie');
+  // Encore une flèche : le radar ; en sens inverse, retour à l'anneau.
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'radar');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'donut');
+  // En boucle : depuis les barres, la flèche gauche passe au radar.
+  await pickChart(page, 'bar');
+  await page.locator('#statsEdChart [data-chart="bar"]').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'radar');
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : chaque type du sélecteur a son icône (sous-ensemble Tabler)', async ({ page }) => {
+  const errors = await openStats(page);
+  await page.locator('#btnStatsAddChart').click();
+  await page.locator('#statsGalleryModal [data-question="custom"]').click();
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  // Une icône absente du sous-ensemble n'a pas de glyphe : le <i> reste
+  // vide, de largeur nulle, sans erreur (AGENTS.md, « Icônes »).
+  const widths = await page.locator('#statsEdChart [data-chart] i.ti').evaluateAll((icons) => icons.map((icon) => ({
+    cls: icon.className,
+    width: icon.getBoundingClientRect().width,
+  })));
+  expect(widths.length).toBe(11);
+  for (const { cls, width } of widths) {
+    expect(width, `icône rendue pour ${cls}`).toBeGreaterThan(0);
+  }
+  expect(errors).toEqual([]);
 });
 
 test('galerie : la recherche filtre les questions et leurs sections', async ({ page }) => {
@@ -944,9 +1040,9 @@ test('plus de huit périodes superposées : la plus récente en avant, toutes le
   // Plus rien de coupé : l'aide disparaît.
   await expect(page.locator('#statsEdOverlayHint')).toBeHidden();
   // Des barres n'ont pas la mise en avant.
-  await page.locator('#statsEdChart').selectOption('bar');
+  await pickChart(page, 'bar');
   await expect(page.locator('#statsEdHighlightRow')).toBeHidden();
-  await page.locator('#statsEdChart').selectOption('line');
+  await pickChart(page, 'line');
   await expect(page.locator('#statsEdHighlightRow')).toBeVisible();
   await page.locator('#statsEdHighlight').check();
   await page.locator('#btnStatsEdSave').click();
@@ -1074,7 +1170,7 @@ test('nouvelles formes : en crêtes, grilles côte à côte, classement (galerie
   // parmi les graphiques d'une année découpée par type.
   await cardAction(page, ridge.id, 'edit');
   await expect(page.locator('#statsEdLayout option[value="ridge"]')).toHaveText('en crêtes');
-  await page.locator('#statsEdChart').selectOption('bar');
+  await pickChart(page, 'bar');
   await expect(page.locator('#statsEdLayout option[value="ridge"]')).toHaveCount(0);
   // Modifié : fermer sans enregistrer passe par la confirmation.
   await page.locator('#statsEditorModal [data-bs-dismiss="modal"]').last().click();

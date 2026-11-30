@@ -353,8 +353,6 @@
                                             <label class="form-check-label" for="statsEdUpTo">{{ _("Depuis le début") }}</label>
                                         </div>
                                     </div>
-                                    <label for="statsEdChart" class="stats-phrase-word">{{ _("en") }}</label>
-                                    <select id="statsEdChart" class="form-select"></select>
                                 </div>
 
                                 <div class="mb-3">
@@ -551,6 +549,11 @@
                                 </details>
                             </div>
                             <div class="col-lg-7">
+                                <!-- Type de graphique : tous les types en boutons, les incompatibles
+                                     avec le regroupement courant atténués, leur raison en bulle
+                                     (stats_page_editor.js › fillChartPicker). La valeur choisie vit
+                                     dans dataset.value du conteneur. -->
+                                <div id="statsEdChart" class="stats-chart-picker" role="radiogroup" aria-label="{{ _("Type de graphique") }}"></div>
                                 <div class="stats-ed-preview-frame">
                                     <h3 id="statsEdPreviewTitle" class="stats-card-title"></h3>
                                     <div id="statsEdPreview" class="stats-chart"></div>
