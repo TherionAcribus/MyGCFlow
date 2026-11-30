@@ -9,7 +9,7 @@ import { milestoneThresholds, runChartQuery } from '../../static/js/chart_query.
 import { lockOption, revealResult } from '../../static/js/chart_video.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 import {
-    CALENDAR_MAX_YEARS, buildChartOption, bumpRanks, calendarCell, laidOutInPixels, seriesIdentity, RIDGE_PEAK, ridgeHeight, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
+    CALENDAR_MAX_YEARS, buildChartOption, heatCellLabel, bumpRanks, calendarCell, laidOutInPixels, seriesIdentity, RIDGE_PEAK, ridgeHeight, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
 } from '../../static/js/chart_echarts.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -726,6 +726,27 @@ test('grille D/T côte à côte : une grille par année, une seule échelle de c
     // Ancien graphique « superposées » : la première période seule.
     const first = buildChartOption(result, { ...spec, compare: { ...spec.compare, layout: 'overlay' } }, ctx);
     assert.equal(first.series.length, 1);
+    // Valeurs des cases en texte enrichi (couleur choisie par case), rien
+    // sur une case vide.
+    assert.match(option.series[2].label.formatter({ value: [2, 2, 3] }), /^\{(light|dark)\|3\}$/);
+    assert.equal(option.series[0].label.formatter({ value: [2, 2, '-'] }), '');
+});
+
+test('valeurs des grilles : texte foncé sur case claire, blanc sur case foncée', () => {
+    const tone = (heat, v, max) => heatCellLabel({ show: true, fontSize: 10, max, tokens: { heat }, text: String })
+        .formatter({ value: [0, 0, v] }).match(/^\{(\w+)\|/)[1];
+    // Dégradé du mode clair : du très clair au très foncé.
+    const light = ['#cde2fb', '#86b6ef', '#3987e5', '#1c5cab', '#0d366b'];
+    assert.equal(tone(light, 1, 20), 'dark');
+    assert.equal(tone(light, 20, 20), 'light');
+    // Mode sombre : le dégradé s'inverse, le texte aussi.
+    const dark = ['#1c3554', '#1c5cab', '#2a78d6', '#5598e7', '#9ec5f4'];
+    assert.equal(tone(dark, 1, 20), 'light');
+    assert.equal(tone(dark, 20, 20), 'dark');
+    // Chaque ton a son style : le blanc garde son cerne, le foncé n'en a pas.
+    const { rich } = heatCellLabel({ show: true, fontSize: 9, max: 1, tokens: { heat: light }, text: String });
+    assert.equal(rich.light.color, '#ffffff');
+    assert.equal(rich.dark.textBorderWidth, 0);
 });
 
 test('classement dans le temps : le rang de chaque type, année après année', () => {

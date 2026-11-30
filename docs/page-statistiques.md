@@ -393,6 +393,15 @@ l'échelle), valeurs dans les cases dès 18 px. D/T : terrain 1 en haut, et
 Hauteur : une rangée de 220 px par ligne de grilles (même sous neuf
 périodes), dessin en pixels (`laidOutInPixels`).
 
+**Valeurs lisibles dans les cases** (2026-11-30, grille seule et côte à
+côte) : `heatCellLabel` recalcule la teinte de chaque case comme la pose
+`visualMapOption` (`rampColor(tokens.heat, v / max)`) et choisit, par
+`labelColorOn`, blanc cerné de sombre ou presque noir sans cerne — le blanc
+seul ne se lisait pas sur le bas du dégradé (et sur le haut en mode
+sombre). Le choix passe par du texte enrichi (`{light|…}` / `{dark|…}`) :
+les données de la série restent des tableaux `[x, y, v]`. La grille de
+défi faisait déjà ce choix case par case (`challengeOption`).
+
 **Classement dans le temps** (`view.chart: 'bump'`, 2026-11-30) : axe de
 temps avec un « découpé par » (types, régions…), une source, pas une
 survie (`allowedCharts`) ; présentation `overlay` seule (première période,

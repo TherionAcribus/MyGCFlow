@@ -2154,6 +2154,30 @@ function visualMapOption(max, spec, result, ctx, extra = {}) {
     };
 }
 
+// Valeurs écrites dans les cases d'une grille : blanc cerné de sombre sur
+// une case foncée, presque noir sur une case claire (labelColorOn) — le
+// blanc seul ne se lisait pas sur le bas du dégradé. La teinte de la case
+// est recalculée comme visualMapOption la pose (rampe tokens.heat, linéaire
+// de 0 à max) ; le choix passe par du texte enrichi (`{light|…}` /
+// `{dark|…}`), sans toucher aux données de la série.
+export function heatCellLabel({ show, fontSize, max, tokens, text }) {
+    return {
+        show,
+        fontSize,
+        formatter: (p) => {
+            const v = p.value?.[2];
+            if (v === '-' || !v) return '';
+            const shown = text(v);
+            const tone = labelColorOn(rampColor(tokens.heat, max ? v / max : 0)) === '#ffffff' ? 'light' : 'dark';
+            return `{${tone}|${shown}}`;
+        },
+        rich: {
+            light: { color: '#ffffff', textBorderColor: 'rgba(0,0,0,0.45)', textBorderWidth: 2, fontSize },
+            dark: { color: DARK_LABEL, textBorderWidth: 0, fontSize },
+        },
+    };
+}
+
 // ---------------------------------------------------------------------------
 // Grille (carte de chaleur)
 // ---------------------------------------------------------------------------
@@ -2236,14 +2260,13 @@ function heatmapSideOption(result, spec, ctx) {
             yAxisIndex: i,
             data: per[i].cells.map(([x, y, v]) => [x, y, v ? v : '-']),
             itemStyle: { borderColor: tokens.surface, borderWidth: 1, borderRadius: 2 },
-            label: {
+            label: heatCellLabel({
                 show: spec.view.labels && cellPx >= 18,
-                color: '#ffffff',
-                textBorderColor: 'rgba(0,0,0,0.45)',
-                textBorderWidth: 2,
                 fontSize: 9,
-                formatter: (p) => labels.formatValue(p.value[2], spec.measure, { compact: true, normalize: result.normalize }),
-            },
+                max,
+                tokens,
+                text: (v) => labels.formatValue(v, spec.measure, { compact: true, normalize: result.normalize }),
+            }),
             emphasis: { itemStyle: { borderColor: tokens.text, borderWidth: 1 } },
         });
     }
@@ -2318,14 +2341,13 @@ function heatmapOption(result, spec, ctx) {
             // Les cases vides restent au fond : seule une valeur colore.
             data: cells.map(([x, y, v]) => [x, y, v ? v : '-']),
             itemStyle: { borderColor: tokens.surface, borderWidth: 2, borderRadius: 3 },
-            label: {
+            label: heatCellLabel({
                 show: spec.view.labels && cells.length <= 150,
-                color: '#ffffff',
-                textBorderColor: 'rgba(0,0,0,0.45)',
-                textBorderWidth: 2,
                 fontSize: 10,
-                formatter: (p) => labels.formatValue(p.value[2], spec.measure, { compact: true, normalize: result.normalize }),
-            },
+                max,
+                tokens,
+                text: (v) => labels.formatValue(v, spec.measure, { compact: true, normalize: result.normalize }),
+            }),
             emphasis: { itemStyle: { borderColor: tokens.text, borderWidth: 1 } },
         }],
     };
