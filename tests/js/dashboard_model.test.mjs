@@ -21,6 +21,8 @@ import {
     QUESTION_GROUPS,
     chartPeriodChoices,
     comparePeriodChoices,
+    nextComparePeriod,
+    withoutVoidCompares,
     periodChoices,
     periodOfValue,
     periodValue,
@@ -31,9 +33,9 @@ import {
     withEachBounds,
 } from '../../static/js/dashboard_model.mjs';
 import {
-    CHART_SPEC_VERSION, SIDE_MAX_FRAMES, allowedCharts, normalizePeriod, periodIsMultiple, periodsAreMultiple,
+    CHART_SPEC_VERSION, SIDE_MAX_FRAMES, allowedCharts, normalizePeriod, normalizePeriods, periodIsMultiple, periodsAreMultiple,
 } from '../../static/js/chart_spec.mjs';
-import { expandPeriods } from '../../static/js/chart_periods.mjs';
+import { expandPeriods, periodYields } from '../../static/js/chart_periods.mjs';
 import { GROUP_CHOICES, MEASURE_CHOICES, makeLabels, measureKey, measureOfKey } from '../../static/js/chart_labels.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -158,6 +160,56 @@ test('périodes proposées : tout, 12 mois, année et mois en cours, puis les an
     assert.equal(periodValue(null), '');
     assert.equal(periodOfValue(''), null);
     assert.equal(periodOfValue('{pas du json'), null);
+});
+
+test('comparaisons : « la période précédente » enchaînée remonte le temps, sans effet après « Toute la période »', () => {
+    const extent = { first: day(2001, 5, 1), last: day(2026, 11, 20) };
+    const today = day(2026, 11, 30);
+    const opts = { extent, today };
+    const prev = { kind: 'previous' };
+    // Chaînées derrière une année : 2026, 2025, 2024, 2023.
+    assert.deepEqual(periodYields([{ kind: 'current', unit: 'year' }, prev, prev, prev], opts), [1, 1, 1, 1]);
+    const chained = expandPeriods([{ kind: 'current', unit: 'year' }, prev, prev], opts).periods.map((e) => e.as.year);
+    assert.deepEqual(chained, [2026, 2025, 2024]);
+    // Derrière « Toute la période » : rien (pas de pas).
+    assert.deepEqual(periodYields([{ kind: 'all' }, prev, prev], opts), [1, 0, 0]);
+    // Une année après une précédente vide repart d'elle-même.
+    assert.deepEqual(periodYields([{ kind: 'all' }, prev, { kind: 'year', year: 2024 }, prev], opts), [1, 0, 1, 1]);
+
+    // Le cas relevé : période du tableau = tout, sept « précédente » vides.
+    const dashboard = { period: { kind: 'all' } };
+    const spec = { periods: [{ kind: 'dashboard' }, ...Array(7).fill(prev)] };
+    assert.deepEqual(withoutVoidCompares(spec, dashboard, opts), [{ kind: 'dashboard' }]);
+    // Sur l'année en cours, elles comptent : rien de retiré (même liste).
+    const yearly = { period: { kind: 'current', unit: 'year' } };
+    assert.equal(withoutVoidCompares(spec, yearly, opts), spec.periods);
+    // Héritée ou seule : intacte.
+    assert.equal(withoutVoidCompares({ periods: null }, dashboard, opts), null);
+
+    // « Comparer à une autre période » : la précédente quand elle existe…
+    assert.deepEqual(nextComparePeriod({ periods: null }, yearly, opts), prev);
+    assert.deepEqual(nextComparePeriod({ periods: [{ kind: 'current', unit: 'year' }, prev] }, dashboard, opts), prev);
+    // … sinon la première proposition utile qui n'est pas déjà là.
+    assert.deepEqual(nextComparePeriod({ periods: null }, dashboard, opts), { kind: 'rolling', unit: 'month', count: 12 });
+    const after = nextComparePeriod({ periods: [{ kind: 'all' }, { kind: 'rolling', unit: 'month', count: 12 }, prev] }, dashboard, opts);
+    // 12 derniers mois → 12 mois d'avant : la précédente redevient possible.
+    assert.deepEqual(after, prev);
+    assert.deepEqual(
+        nextComparePeriod({ periods: [{ kind: 'all' }, { kind: 'rolling', unit: 'month', count: 12, label: 'Récent' }] }, dashboard, opts),
+        prev,
+    );
+});
+
+test('périodes en double écartées, sauf « la période précédente » (enchaînée)', () => {
+    const prev = { kind: 'previous' };
+    assert.deepEqual(normalizePeriods([{ kind: 'year', year: 2024 }, { kind: 'year', year: '2024' }, { kind: 'year', year: 2023 }]),
+        [{ kind: 'year', year: 2024 }, { kind: 'year', year: 2023 }]);
+    // Même période, autre libellé : un doublon aussi (la première reste).
+    assert.deepEqual(normalizePeriods([{ kind: 'all' }, { kind: 'year', year: 2024, label: 'A' }, { kind: 'year', year: 2024, label: 'B' }]),
+        [{ kind: 'all' }, { kind: 'year', year: 2024, label: 'A' }]);
+    assert.deepEqual(normalizePeriods([{ kind: 'current', unit: 'year' }, prev, prev, prev]),
+        [{ kind: 'current', unit: 'year' }, prev, prev, prev]);
+    assert.deepEqual(normalizePeriods([{ kind: 'dashboard' }, { kind: 'dashboard' }]), null);
 });
 
 test('libellés : mesures et regroupements du menu, clés aller-retour', () => {

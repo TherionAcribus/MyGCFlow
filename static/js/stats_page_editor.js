@@ -14,8 +14,8 @@ import { destroyFilterForm, readFilterForm, renderFilterForm } from './stats_fil
 import { EDITOR_CHARTS, GROUP_CHOICES, MEASURE_CHOICES, measureKey, measureOfKey } from './chart_labels.mjs';
 import {
     chartPeriodChoices, comparePeriodChoices, DASHBOARD_HEIGHTS, DASHBOARD_SIZES, dashboardSources, eachBoundValue,
-    eachBoundValues, effectiveQueryOptions, HEIGHT_PIXELS, MAX_ITEMS, numberContext, periodOfValue, pickedDefaults, QUESTIONS,
-    withEachBounds,
+    eachBoundValues, effectiveQueryOptions, HEIGHT_PIXELS, MAX_ITEMS, nextComparePeriod, numberContext, periodOfValue, pickedDefaults, QUESTIONS,
+    withEachBounds, withoutVoidCompares,
 } from './dashboard_model.mjs';
 import { withUndo } from './stats_page_card_actions.js';
 import {
@@ -303,7 +303,8 @@ function renderCompareRows(spec) {
         row.append(select, remove);
         list.append(label, row);
     });
-    $('btnStatsEdAddCompare').disabled = (spec.periods?.length || 1) >= MAX_SERIES;
+    $('btnStatsEdAddCompare').disabled = (spec.periods?.length || 1) >= MAX_SERIES
+        || !nextComparePeriod(spec, activeDashboard(), { extent: dashboardExtent(), today: dataToday() });
 }
 
 function fillSplitSelect(spec) {
@@ -699,7 +700,9 @@ export function addComparePeriod() {
     const { item } = state.editor;
     const periods = item.spec.periods ? [...item.spec.periods] : [{ kind: 'dashboard' }];
     if (periods.length >= MAX_SERIES) return;
-    periods.push({ kind: 'previous' });
+    const next = nextComparePeriod(item.spec, activeDashboard(), { extent: dashboardExtent(), today: dataToday() });
+    if (!next) return;
+    periods.push(next);
     item.spec = normalizeChartSpec({ ...item.spec, periods });
     syncEditorForm();
     renderPreview();
@@ -726,12 +729,20 @@ export function openEditor({ mode, index = -1, item }) {
     // titre d'une question redevient automatique (il ne décrivait plus le
     // graphique). Voir readEditorForm.
     const questionTitle = QUESTIONS.some((q) => state.labels.question(q.id).title === item.spec?.title);
+    // Comparaisons sans effet (« la période précédente » de « Toute la
+    // période ») retirées d'office : la phrase ne montre que ce qui compte,
+    // la carte les perd à l'enregistrement.
+    const clean = structuredClone(item);
+    if (clean.spec) {
+        const periods = withoutVoidCompares(clean.spec, activeDashboard(), { extent: dashboardExtent(), today: dataToday() });
+        if (periods !== clean.spec.periods) clean.spec = normalizeChartSpec({ ...clean.spec, periods });
+    }
     state.editor = {
-        mode, index, item: structuredClone(item),
+        mode, index, item: clean,
         titleTouched: Boolean(item.spec?.title) && !questionTitle, sizeTouched: false,
         // Contenu à l'ouverture : sert à distinguer une fermeture qui perd
         // des modifications (confirmation) d'une sortie sans changement.
-        snapshot: JSON.stringify(item), discard: false,
+        snapshot: JSON.stringify(clean), discard: false,
     };
     $('statsEditorTitle').textContent = mode === 'new' ? t('Nouveau graphique') : t('Modifier le graphique');
     syncEditorForm();

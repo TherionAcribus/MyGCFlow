@@ -264,7 +264,18 @@ grille de la phrase) ; bloc « Périodes / Alignement / à date » visible
 dès plusieurs périodes ; « Valeurs » dans les options. Menus : global =
 tout, 12 derniers mois, cette année, ce mois-ci, années passées ;
 graphique = + chaque année / chaque mois ; « comparé à » = + la période
-précédente. « Chaque année / mois » se borne par deux menus « de … à … »
+précédente. **« La période précédente » se lit d'après la ligne d'avant**
+(`expandPeriods`) : enchaînée derrière une période datée, elle remonte le
+temps (2026 → 2025 → 2024) ; derrière « Toute la période » (sans pas), elle
+ne donne rien. D'où (2026-11-30) : « Comparer à une autre période » ajoute
+la précédente seulement si elle existe, sinon la première proposition du
+menu qui donne quelque chose et n'est pas déjà là (`nextComparePeriod`,
+dashboard_model.mjs ; bouton grisé quand il n'y en a plus) ; l'éditeur
+retire à l'ouverture les « précédente » vides (`withoutVoidCompares`,
+via `periodYields` de chart_periods.mjs — enregistré seulement si on
+enregistre) ; `normalizePeriods` écarte les vrais doublons (même
+description, libellé mis à part), jamais « la période précédente ».
+« Chaque année / mois » se borne par deux menus « de … à … »
 (`#statsEdEachRow`, années ou mois abrégés des données, « Début » / « Fin » =
 toutes — des libellés courts : les deux menus partagent une colonne étroite) : la période
 garde des dates (`from` = début, `to` = fin de l'année ou du mois choisi,
@@ -614,7 +625,10 @@ La pastille d'une carte résout aussi les périodes relatives comme le moteur
 pastille étant posée avant le calcul) : « 2026 vs 2025 » plutôt que « Cette
 année · La période précédente », « novembre 2026 vs octobre 2026 ». Deux
 périodes sont jointes par « vs », une seule garde son nom ; au-delà de deux,
-« n périodes ». Gardent leur nom de règle : « chaque année » / « chaque
+« n périodes » — n compté sur les périodes RÉSOLUES (2026-11-30) : une
+période qui ne donne rien n'est ni nommée ni comptée (un chiffre clé sur
+« Toute la période » suivi de sept « période précédente » vides affichait
+« 8 périodes »). Gardent leur nom de règle : « chaque année » / « chaque
 mois » et les moments clés (plusieurs entrées), et « depuis le début »
 choisi au menu, déjà nommé par sa fin (« Jusqu'à aujourd'hui »).
 

@@ -130,24 +130,29 @@ export function syncUpToSwitch(row, input, period, on) {
 // plusieurs, nommées par ce qu'elles couvrent : « 2026 vs 2025 » plutôt que
 // « Cette année · La période précédente », « 2013 – 2026 » plutôt que
 // « Toute la période ».
+// Comptées sur les périodes RÉSOLUES : « la période précédente » de « Toute
+// la période » n'existe pas — huit lignes dont sept vides affichaient
+// « 8 périodes » au-dessus d'un seul chiffre.
 export function periodsBadge(spec, dashboard = activeDashboard()) {
     if (!Array.isArray(spec.periods)) return '';
-    if (spec.periods.length > 2) return t('${n} périodes', { n: spec.periods.length });
     const span = allPeriodSpan(state.results.get(spec.id)?.result, dashboard);
     const names = resolvedPeriodNames(spec, dashboard, span)
         || spec.periods.map((p) => state.labels.periodShownLabel(p, span));
+    if (names.length > 2) return t('${n} périodes', { n: names.length });
     return names.length === 2 ? t('${a} vs ${b}', { a: names[0], b: names[1] }) : names.join(' · ');
 }
 
 // Noms des périodes résolues comme le fait le moteur (expandPeriods) — la
-// pastille est posée avant le calcul du graphique. null : une règle qui
-// donne plusieurs entrées (chaque année, moments clés) garde son nom.
+// pastille est posée avant le calcul du graphique ; une période qui ne
+// donne rien (précédente de « Toute la période ») n'est pas nommée. null :
+// une règle qui donne plusieurs entrées (chaque année, moments clés) garde
+// son nom, ou rien de résolu.
 function resolvedPeriodNames(spec, dashboard, span) {
     const { periods } = effectiveQueryOptions(spec, dashboard);
     if (periods.some((p) => periodIsMultiple(p) || p.kind === 'moments')) return null;
     const extent = span ? { first: span.from, last: span.to } : null;
-    const { periods: entries } = expandPeriods(periods, { extent, today: dataToday(dashboard) });
-    if (entries.length !== periods.length) return null;
+    const { periods: entries } = expandPeriods(periods, { extent, today: dataToday(dashboard), max: Infinity });
+    if (!entries.length) return null;
     // « Depuis le début » choisi au menu se nomme par sa fin, déjà précise
     // (« Jusqu'à aujourd'hui », « Jusqu'à fin 2024 ») ; celle qu'en hérite
     // « la période précédente », par sa fin résolue.

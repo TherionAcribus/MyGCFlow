@@ -32,6 +32,7 @@ import {
     sourceFamily,
 } from './chart_spec.mjs';
 import { ymdOfDay } from './stats_model.mjs';
+import { periodYields } from './chart_periods.mjs';
 import { isImageSpec } from './image_tile.mjs';
 import { nextMilestone } from './chart_goal.mjs';
 import { adoptTheme, exportTheme, findTheme, isBuiltinTheme, isThemeRef, normalizeThemes } from './stats_theme_model.mjs';
@@ -538,6 +539,39 @@ export function pickedDefaults(unit, extent) {
 // puis les mêmes que pour le graphique.
 export function comparePeriodChoices(extent, today) {
     return [{ kind: 'previous' }, ...chartPeriodChoices(extent, today)];
+}
+
+// Une période sans son libellé, comparable (normalisée : même ordre de clés).
+function periodKey(period) {
+    const { label: _label, ...rest } = normalizePeriod(period) || {};
+    return JSON.stringify(rest);
+}
+
+// Comparaisons sans effet, retirées à l'ouverture de l'éditeur : « la
+// période précédente » qui ne précède rien — après « Toute la période » (sans
+// pas), ou à la suite d'une autre restée vide. Chaînées derrière une période
+// datée, elles remontent le temps (2026 → 2025 → 2024) et restent. Rend la
+// liste d'origine quand rien n'est retiré.
+export function withoutVoidCompares(spec, dashboard, { extent = null, today }) {
+    if (!Array.isArray(spec.periods) || spec.periods.length < 2) return spec.periods;
+    const yields = periodYields(effectiveQueryOptions(spec, dashboard).periods, { extent, today });
+    const kept = spec.periods.filter((period, i) => i === 0 || period.kind !== 'previous' || yields[i] > 0);
+    return kept.length === spec.periods.length ? spec.periods : kept;
+}
+
+// Période ajoutée par « Comparer à une autre période » : la précédente de la
+// dernière de la liste quand elle existe (2026 → 2025 → 2024…), sinon la
+// première des propositions du menu qui donne quelque chose et n'est pas
+// déjà dans la liste — sept clics sur « Toute la période » posaient sept
+// « période précédente » vides. null : rien de plus à proposer.
+export function nextComparePeriod(spec, dashboard, { extent = null, today }) {
+    const periods = Array.isArray(spec.periods) ? spec.periods : [{ kind: 'dashboard' }];
+    const effective = effectiveQueryOptions({ ...spec, periods }, dashboard).periods;
+    const yields = (candidate) => periodYields([...effective, candidate], { extent, today }).at(-1) > 0;
+    const previous = { kind: 'previous' };
+    if (yields(previous)) return previous;
+    const used = new Set([...periods, ...effective].map(periodKey));
+    return chartPeriodChoices(extent, today).find((choice) => !used.has(periodKey(choice)) && yields(choice)) || null;
 }
 
 // Valeur stable d'une période pour un <select> (null = héritée).

@@ -882,6 +882,39 @@ test('plus de huit périodes superposées : la note et l’éditeur proposent le
   expect(errors).toEqual([]);
 });
 
+test('« la période précédente » de « Toute la période » : ni comptée, ni proposée, retirée à l’édition', async ({ page, request }) => {
+  // Le cas relevé : un chiffre clé sur la période du tableau (« Toute la
+  // période »), sept « comparé à la période précédente » qui ne donnent rien.
+  const previous = { kind: 'previous' };
+  const { errors, card: number } = await openWithChart(page, request, {
+    groupBy: 'none', view: { chart: 'number' }, periods: [{ kind: 'dashboard' }, ...Array(7).fill(previous)],
+  }, 'S');
+  const box = card(page, number.id);
+  // Pastille : la seule période obtenue, pas « 8 périodes ».
+  await expect(box.locator('.stats-card-period')).not.toContainText('périodes');
+  // (Données de la fixture : 2026 seulement — « 2026 », sinon « 2001 – 2026 ».)
+  await expect(box.locator('.stats-card-period')).toHaveText(/^\d{4}( – \d{4})?$/);
+
+  // Éditeur : les sept lignes vides sont retirées d'office…
+  await cardAction(page, number.id, 'edit');
+  await expect(page.locator('#statsEdCompareList select')).toHaveCount(0);
+  // … et « Comparer à une autre période » propose une période qui existe.
+  await page.locator('#btnStatsEdAddCompare').click();
+  await expect(page.locator('#statsEdCompareList select')).toHaveCount(1);
+  expect(JSON.parse(await page.locator('#statsEdCompare0').inputValue())).toEqual({ kind: 'rolling', unit: 'month', count: 12 });
+  // Puis la précédente de celle-ci (les 12 mois d'avant), qui existe.
+  await page.locator('#btnStatsEdAddCompare').click();
+  expect(JSON.parse(await page.locator('#statsEdCompare1').inputValue())).toEqual(previous);
+  await page.locator('#statsEdCompareList [data-remove-compare="1"]').click();
+  await page.locator('#statsEdCompareList [data-remove-compare="0"]').click();
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  // Enregistré sans les lignes vides : la période du tableau, héritée.
+  await expect.poll(async () => (await savedDoc(request)).dashboards[0].items[0].spec.periods).toBeNull();
+  await expect(box.locator('.stats-card-period')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('plus de huit périodes superposées : la plus récente en avant, toutes les autres en gris', async ({ page, request }) => {
   // Mêmes données que le test précédent : 2015 → 2026, douze années.
   await page.route('**/api/stats/finds', async (route) => {
@@ -1133,8 +1166,20 @@ test('éditeur : retirer une comparaison revient à une seule période', async (
   // Comparaison qui suit la période du tableau : pastille, mais pas épinglée.
   await expect(card(page, target.id).locator('.stats-card-period')).toBeVisible();
   await expect(card(page, target.id).locator('.stats-card-period .ti-pin')).toHaveCount(0);
+  // Cette « précédente » ne donne rien : l'éditeur la retire d'office.
   await cardAction(page, target.id, 'edit');
   await expect(page.locator('#statsEdPeriod')).toHaveValue('');
+  await expect(page.locator('#statsEdCompare0')).toHaveCount(0);
+  expect((await snapshot(page)).editor.spec.periods).toBeNull();
+  await page.locator('#statsEditorModal .btn-close, #statsEditorModal [data-bs-dismiss="modal"]').first().click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+
+  // Une vraie comparaison (2025) : la retirer revient à une seule période.
+  const { card: real } = await openWithChart(page, request, {
+    groupBy: 'cache_type', periods: [{ kind: 'dashboard' }, { kind: 'year', year: 2025 }], view: { chart: 'bar' },
+  });
+  expect(real.periods.length).toBe(2);
+  await cardAction(page, real.id, 'edit');
   await expect(page.locator('#statsEdCompare0')).toBeVisible();
   await page.locator('[data-remove-compare="0"]').click();
   await expect(page.locator('#statsEdCompare0')).toHaveCount(0);

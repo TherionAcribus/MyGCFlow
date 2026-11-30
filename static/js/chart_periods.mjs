@@ -167,6 +167,21 @@ function expandBase(period, extent, today, previous) {
     }
 }
 
+// Nombre d'entrées que donne chaque période de la liste, dans l'ordre et
+// sans plafond, comme les déploie expandPeriods. 0 : sans effet — « la
+// période précédente » de « Toute la période » (qui n'a pas de pas), ou
+// d'une autre qui n'a rien donné.
+export function periodYields(periods, { extent = null, today }) {
+    const counts = [];
+    let last = null;
+    for (const period of periods || []) {
+        const entries = expandOne(period, extent, today, last);
+        counts.push(entries.length);
+        if (entries.length) last = entries[entries.length - 1];
+    }
+    return counts;
+}
+
 // Liste de périodes → entrées concrètes, dans l'ordre de la liste. Au-delà
 // de `max` entrées (MAX_SERIES par défaut ; « chaque mois » sur dix ans),
 // seules les plus récentes restent et `truncated` le signale.

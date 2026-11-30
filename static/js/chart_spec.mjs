@@ -611,13 +611,23 @@ export function normalizePeriod(raw) {
 
 // null = période du tableau de bord (héritée). Une liste dont aucune entrée
 // n'est valide retombe aussi sur l'héritage. « La période précédente » en
-// tête de liste ne précède rien : écartée.
+// tête de liste ne précède rien : écartée. Une période déjà dans la liste
+// (même description, libellé mis à part) est écartée aussi — sauf « la
+// période précédente », qui se lit d'après la ligne d'avant : enchaînée,
+// elle remonte le temps (2026 → 2025 → 2024).
 export function normalizePeriods(raw) {
     if (!Array.isArray(raw)) return null;
     const periods = [];
+    const seen = new Set();
     for (const item of raw) {
         const period = normalizePeriod(item);
         if (!period || (period.kind === 'previous' && !periods.length)) continue;
+        if (period.kind !== 'previous') {
+            const { label: _label, ...rest } = period;
+            const key = JSON.stringify(rest);
+            if (seen.has(key)) continue;
+            seen.add(key);
+        }
         periods.push(period);
         if (periods.length >= MAX_PERIODS) break;
     }
