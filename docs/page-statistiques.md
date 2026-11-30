@@ -284,7 +284,36 @@ permis, pas une survie) : la note de la carte le dit (« Seules les 8
 périodes les plus récentes sont superposées : « côte à côte » les montre
 toutes ») et l'éditeur pose sous « Périodes » une aide avec le bouton
 « Passer en côte à côte » (`#statsEdOverlayHint`, `syncOverlayHint`,
-`useSideBySide`). Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
+`useSideBySide`) — et, pour des courbes, « Mettre la plus récente en
+avant » (`#btnStatsEdHighlight`, `useHighlight`).
+
+**Période mise en avant** (`compare.highlight`, 2026-11-29) : case
+« Mettre en avant la période la plus récente » sous « Périodes »
+(`#statsEdHighlightRow`), seulement quand `highlightApplies` (chart_spec.mjs) :
+superposées, courbe ou aire, plusieurs périodes, une seule source, sans
+2ᵉ dimension, pas une survie — une série par période. Pas pour les barres
+(des dizaines de barres grises groupées ne se lisent pas). Coupée par
+défaut ; la normalisation la remet à `false` dès que la combinaison ne
+s'y prête plus (passer en barres puis revenir en courbe la décoche). Effets :
+- calcul : `expandPeriods` garde jusqu'à `SIDE_MAX_FRAMES` (40) périodes au
+  lieu de huit (`periodsHighlighted`), `overlayCutsPeriods` ne signale plus
+  rien ; `result.highlight` = index de la période qui finit le plus tard
+  (`highlightedPeriod` de chart_query.mjs : « 2026, puis l'année d'avant »
+  met 2026 en avant bien qu'il soit en tête) ;
+- rendu (`highlightSeries`) : la période en 1ʳᵉ teinte, trait plus épais,
+  au-dessus, son nom court au bout de la courbe (`endLabel`, sans « (en
+  cours) », marge droite réservée) ; les autres au gris de « Autres », fines,
+  translucides, sans points, aire ni surbrillance (l'infobulle d'axe les
+  allumait toutes d'un bloc), sous un nom commun « Autres périodes » —
+  légende à deux entrées, un clic les masque toutes. `seriesIdentity` garde
+  les vrais noms (tableau « Voir les valeurs ») et marque `muted`. Seule la
+  période en couleur porte la projection ;
+- infobulle (`highlightTooltipFormatter`) : sa valeur, « Rang 2 sur 13 »
+  (« ex æquo » à égalité), puis « Plus haut » / « Plus bas » des autres
+  avec leur nom — une seule ligne « Autres périodes : 0 » quand toutes ont
+  la même valeur.
+
+Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
 aperçu côte à côte), `.stats-ed-preview-frame` est en `position: sticky` en
 haut du corps de la fenêtre — filtres, options et objectif dépliés, le
 formulaire défile et l'aperçu reste en vue. En dessous, colonnes empilées,

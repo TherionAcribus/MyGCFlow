@@ -5,7 +5,7 @@ import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
     CHART_TOP_RANGE, chartSources, goalApplies, hasSeveralSeries, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
-    normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
+    highlightApplies, normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
 import { ELAPSED_UNITS } from './chart_query.mjs';
@@ -412,6 +412,8 @@ export function syncEditorForm() {
         (align) => state.labels.align(align, ELAPSED_UNITS[spec.groupBy]), spec.compare.align);
     $('statsEdAlignRow').hidden = aligns.length < 2;
     $('statsEdToDate').checked = spec.compare.toDate;
+    $('statsEdHighlightRow').hidden = !highlightApplies(spec);
+    $('statsEdHighlight').checked = spec.compare.highlight;
     const normalizes = allowedNormalize(spec);
     fillChoiceSelect($('statsEdNormalize'), normalizes, state.labels.normalize, spec.compare.normalize);
     $('statsEdNormalizeRow').hidden = normalizes.length < 2;
@@ -527,6 +529,7 @@ export function readEditorForm() {
             layout: $('statsEdLayout').value || spec.compare.layout,
             align: $('statsEdAlign').value || spec.compare.align,
             toDate: $('statsEdToDate').checked,
+            highlight: $('statsEdHighlight').checked,
             normalize: $('statsEdNormalize').value || spec.compare.normalize,
         },
         view: {
@@ -577,14 +580,23 @@ export function readEditorForm() {
 }
 
 // Périodes superposées coupées à huit : l'aide sous « Périodes » propose
-// le côte à côte (bouton btnStatsEdSideBySide → useSideBySide).
+// le côte à côte (bouton btnStatsEdSideBySide → useSideBySide) et, pour des
+// courbes, la mise en avant de la plus récente (→ useHighlight).
 function syncOverlayHint(spec, result) {
     const show = overlayCutsPeriods(spec, result);
     $('statsEdOverlayHint').hidden = !show;
     if (show) {
         $('statsEdOverlayHintText').textContent = t('Superposées, seules les ${n} périodes les plus récentes sont affichées.',
             { n: result.periods.length });
+        $('btnStatsEdHighlight').hidden = !highlightApplies(spec);
     }
+}
+
+export function useHighlight() {
+    if (!state.editor) return;
+    $('statsEdHighlight').checked = true;
+    onEditorChange();
+    $('statsEdHighlight').focus();
 }
 
 export function useSideBySide() {

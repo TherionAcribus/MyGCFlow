@@ -272,10 +272,14 @@ export function seriesIdentity(result, spec, ctx, { side = false } = {}) {
             // — sinon, au-delà de huit périodes, elle bouclait sur la palette.
             const index = side ? (s.sourceIndex || 0)
                 : multiSource ? (s.sourceIndex || 0) * periods + s.periodIndex : s.periodIndex;
-            return {
-                name: seriesName(result, s, spec, labels, { withPeriod: !side }),
-                color: tokens.series[index % tokens.series.length],
-            };
+            const name = seriesName(result, s, spec, labels, { withPeriod: !side });
+            // Période mise en avant : elle prend la 1ʳᵉ teinte, les autres le
+            // gris de « Autres » (elles peuvent être des dizaines).
+            if (highlighted(result) && !side) {
+                const focus = s.periodIndex === result.highlight;
+                return { name, color: focus ? tokens.series[0] : tokens.others, muted: !focus };
+            }
+            return { name, color: tokens.series[index % tokens.series.length] };
         }
         if (!splitColors.has(s.split)) {
             const special = s.split === OTHERS_KEY || s.split === UNKNOWN_KEY || spec.splitBy === 'cache_type';
@@ -288,6 +292,9 @@ export function seriesIdentity(result, spec, ctx, { side = false } = {}) {
         return { name: [...prefix, splitName].join(' · '), color: splitColors.get(s.split) };
     });
 }
+
+// Le résultat met-il une période en avant (chart_query.mjs › highlightedPeriod) ?
+const highlighted = (result) => Number.isInteger(result?.highlight);
 
 // Libellés de l'axe des clés : rang « depuis le début » (Mois 1…) ou clé.
 export function axisLabels(result, ctx, { long = false } = {}) {
@@ -367,6 +374,72 @@ function axisTooltipFormatter(result, spec, ctx, identities) {
             const name = identities.length > 1 ? `${escapeHtml(identity.name)} : ` : '';
             return `<div>${marker(color)}${name}<b>${escapeHtml(format(raw))}</b>${note}</div>`;
         });
+        return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[i] ?? '')}</div>${rows.join('')}`;
+    };
+}
+
+// Infobulle d'une période mise en avant : sa valeur, son rang parmi toutes,
+// puis la plus haute et la plus basse des autres — des dizaines de lignes
+// grises ne se liraient pas une à une. Les séries ajoutées après celles du
+// résultat (projection) sont listées comme d'habitude.
+function highlightTooltipFormatter(result, spec, ctx, identities, focusIndex) {
+    const { labels, tokens } = ctx;
+    const heads = axisLabels(result, ctx, { long: true });
+    const format = valueFormatter(spec, result, ctx);
+    const ongoing = labels.t('en cours');
+    const muted = (html) => `<div style="color:${tokens.textMuted}">${html}</div>`;
+    const known = (v) => v !== null && v !== undefined;
+    return (params) => {
+        const list = Array.isArray(params) ? params : [params];
+        if (!list.length) return '';
+        const i = list[0].dataIndex;
+        const rows = [];
+        const focus = result.series[focusIndex];
+        const own = focus.values[i];
+        if (known(own)) {
+            const notes = [];
+            if (known(focus.dates?.[i])) notes.push(labels.dateInUnit(result.elapsedUnit, focus.dates[i]));
+            if (focus.partial === i) notes.push(ongoing);
+            const note = notes.length ? ` <span style="opacity:.7">(${escapeHtml(notes.join(', '))})</span>` : '';
+            const identity = identities[focusIndex];
+            rows.push(`<div>${marker(identity.color)}${escapeHtml(identity.name)} : <b>${escapeHtml(format(own))}</b>${note}</div>`);
+        }
+        // Projection : là où elle a une valeur.
+        for (const p of list) {
+            if (p.seriesIndex < result.series.length) continue;
+            const raw = typeof p.value === 'object' && p.value !== null ? p.value.value : p.value;
+            if (!known(raw) || raw === '-') continue;
+            const identity = identities[p.seriesIndex] || {};
+            rows.push(`<div>${marker(identity.color)}${escapeHtml(identity.name)} : <b>${escapeHtml(format(raw))}</b></div>`);
+        }
+        const others = [];
+        result.series.forEach((s, k) => {
+            if (k !== focusIndex && known(s.values[i])) others.push({ name: identities[k].name, value: s.values[i] });
+        });
+        if (known(own) && others.length) {
+            const rank = 1 + others.filter((o) => o.value > own).length;
+            const n = others.length + 1;
+            const tied = others.some((o) => o.value === own);
+            rows.push(muted(escapeHtml(tied ? labels.t('Rang ${rank} sur ${n}, ex æquo', { rank, n })
+                : labels.t('Rang ${rank} sur ${n}', { rank, n }))));
+        }
+        if (others.length) {
+            let high = others[0];
+            let low = others[0];
+            for (const o of others) {
+                if (o.value > high.value) high = o;
+                if (o.value < low.value) low = o;
+            }
+            const line = (label, o) => muted(`${marker(tokens.others)}${escapeHtml(label)} : ${escapeHtml(o.name)} `
+                + `<b>${escapeHtml(format(o.value))}</b>`);
+            if (high.value === low.value) {
+                // Toutes à la même valeur (souvent 0) : une ligne suffit.
+                rows.push(muted(`${marker(tokens.others)}${escapeHtml(labels.t('Autres périodes'))} : <b>${escapeHtml(format(high.value))}</b>`));
+            } else {
+                rows.push(line(labels.t('Plus haut'), high));
+                rows.push(line(labels.t('Plus bas'), low));
+            }
+        }
         return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[i] ?? '')}</div>${rows.join('')}`;
     };
 }
@@ -626,6 +699,12 @@ function overlayOption(result, spec, ctx) {
     const series = result.series.map((s, i) => seriesOption(s, identities[i], result, spec, ctx, {
         chart, horizontal, stacked, single, perItem,
     }));
+    // Une période mise en avant, les autres en gris dessous.
+    const focusIndex = highlighted(result) && !isBar ? identities.findIndex((identity) => !identity.muted) : -1;
+    const othersName = ctx.labels.t('Autres périodes');
+    // Au bout de la courbe, la période sans « (en cours) » : la légende le dit.
+    const endName = focusIndex >= 0 ? ctx.labels.periodLabel(result.periods[result.highlight]) : '';
+    if (focusIndex >= 0) highlightSeries(series, identities, focusIndex, { othersName, endName }, ctx);
     // Projection et objectif (courbe de cumul) : courbes prolongées en
     // tirets, ligne de l'objectif, axe qui les contient.
     const tooltipIdentities = [...identities];
@@ -633,6 +712,8 @@ function overlayOption(result, spec, ctx) {
     let reach = goal ?? 0;
     if (spec.view.projection && !stacked && ctx.today !== null && ctx.today !== undefined) {
         result.series.forEach((s, i) => {
+            // Mise en avant : seule la période en couleur se prolonge.
+            if (focusIndex >= 0 && i !== focusIndex) return;
             const values = projectionValues(result, s, ctx.today);
             if (!values) return;
             reach = Math.max(reach, ...values.filter((v) => v !== null));
@@ -667,8 +748,9 @@ function overlayOption(result, spec, ctx) {
         grid: {
             left: 8,
             // Barres horizontales : place de l'étiquette de valeur ; courbe :
-            // la dernière date est centrée sur le bord droit.
-            right: horizontal ? 32 : (isBar ? 16 : 36),
+            // la dernière date est centrée sur le bord droit — ou le nom de
+            // la période mise en avant, au bout de sa courbe.
+            right: horizontal ? 32 : (isBar ? 16 : Math.max(36, focusIndex >= 0 ? endLabelWidth(endName) : 0)),
             // Record épinglé au-dessus de la plus haute valeur : place pour
             // l'épingle.
             // Objectif : place pour son étiquette, au-dessus de la ligne.
@@ -681,8 +763,60 @@ function overlayOption(result, spec, ctx) {
         yAxis: horizontal ? keys : values,
         series,
     };
+    if (focusIndex >= 0) {
+        option.tooltip.formatter = highlightTooltipFormatter(result, spec, ctx, tooltipIdentities, focusIndex);
+        // Légende : la période en couleur et « Autres périodes » (les séries
+        // grises portent ce nom commun : un clic les masque toutes).
+        option.legend.data = [identities[focusIndex].name, othersName];
+    }
     if (zoom) option.dataZoom = zoom;
     return option;
+}
+
+// Nom au bout d'une courbe : place à réserver à droite du repère (12 px,
+// ~0,6 em par caractère).
+function endLabelWidth(name) {
+    return Math.ceil(String(name).length * 12 * DIGIT_WIDTH) + 14;
+}
+
+// Séries d'une période mise en avant (overlayOption) : la période en
+// couleur, épaisse, nommée au bout de sa courbe ; les autres fines, en gris
+// translucide, sans points ni aire, sous elle — l'infobulle nomme la plus
+// haute et la plus basse.
+function highlightSeries(series, identities, focusIndex, { othersName, endName }, ctx) {
+    const { tokens } = ctx;
+    const look = lookOf(tokens);
+    series.forEach((s, i) => {
+        if (s.type !== 'line') return;
+        if (i === focusIndex) {
+            Object.assign(s, {
+                z: 3,
+                lineStyle: { ...s.lineStyle, width: look.lineWidth + 0.5 },
+                endLabel: {
+                    show: true,
+                    formatter: endName,
+                    color: identities[i].color,
+                    fontWeight: 600,
+                    distance: 6,
+                },
+                emphasis: { focus: 'none' },
+            });
+            return;
+        }
+        const width = Math.max(1, Math.round(look.lineWidth * 0.6 * 10) / 10);
+        Object.assign(s, {
+            name: othersName,
+            z: 2,
+            showSymbol: false,
+            areaStyle: undefined,
+            markPoint: undefined,
+            label: { show: false },
+            lineStyle: { ...s.lineStyle, width, opacity: 0.55 },
+            // Pas de surbrillance : l'infobulle d'axe les allume toutes à
+            // la fois, le fond gris foncerait d'un bloc.
+            emphasis: { disabled: true },
+        });
+    });
 }
 
 // Répartition de n petits graphiques : au plus 4 par ligne.

@@ -8,7 +8,7 @@ import { findsTable } from '../../static/js/chart_sources.mjs';
 import { runChartQuery } from '../../static/js/chart_query.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 import {
-    CALENDAR_MAX_YEARS, buildChartOption, calendarCell, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
+    CALENDAR_MAX_YEARS, buildChartOption, calendarCell, seriesIdentity, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
 } from '../../static/js/chart_echarts.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -461,6 +461,82 @@ test('« chaque année » côte à côte : toutes les années, grille qui s’al
     // Jusqu'à huit petits graphiques : hauteur de la carte du tableau.
     const two = longOption({ ...raw, periods: [{ kind: 'year', year: 2026 }, { kind: 'year', year: 2025 }] });
     assert.equal(chartHeight(two.result, two.spec, 600), null);
+});
+
+test('période mise en avant : la plus récente en couleur, toutes les autres en gris', () => {
+    const raw = { groupBy: 'month_of_year', periods: eachYear, view: { chart: 'line' },
+        compare: { layout: 'overlay', toDate: false, highlight: true } };
+    const { spec, result, option } = longOption(raw);
+    // Plus de coupe à huit : les douze années sont là.
+    assert.equal(result.periods.length, 12);
+    assert.equal(result.truncated, false);
+    assert.equal(overlayCutsPeriods(spec, result), false);
+    assert.equal(result.highlight, 11);
+    const lines = option.series;
+    assert.equal(lines.length, 12);
+    const focus = lines[11];
+    assert.equal(focus.color, tokens.series[0]);
+    assert.equal(focus.name, '2026 (en cours)');
+    assert.equal(focus.endLabel.show, true);
+    assert.equal(focus.endLabel.formatter, '2026');
+    assert.ok(focus.z > lines[0].z);
+    for (const grey of lines.slice(0, 11)) {
+        assert.equal(grey.color, tokens.others);
+        assert.equal(grey.name, 'Autres périodes');
+        assert.equal(grey.showSymbol, false);
+        assert.ok(grey.lineStyle.width < focus.lineStyle.width);
+        // L'infobulle d'axe ne les fonce pas toutes à la fois.
+        assert.equal(grey.emphasis.disabled, true);
+    }
+    assert.deepEqual(option.legend.data, ['2026 (en cours)', 'Autres périodes']);
+    // Infobulle : en mars, chaque année a une trouvaille — rang ex æquo,
+    // une seule ligne pour les autres.
+    const html = option.tooltip.formatter([{ dataIndex: 2, seriesIndex: 0 }]);
+    assert.match(html, /2026 \(en cours\) : <b>1<\/b>/);
+    assert.match(html, /Rang 1 sur 12, ex æquo/);
+    assert.match(html, /Autres périodes : <b>1<\/b>/);
+    assert.doesNotMatch(html, /Plus haut/);
+    // Le tableau des valeurs garde le vrai nom de chaque année.
+    assert.deepEqual(seriesIdentity(result, spec, ctx).map((s) => s.name), [...YEARS.slice(0, 11).map(String), '2026 (en cours)']);
+
+    // Aire : seule la période en couleur garde son remplissage.
+    const area = longOption({ ...raw, view: { chart: 'area' } }).option.series;
+    assert.ok(area[11].areaStyle);
+    assert.equal(area[0].areaStyle, undefined);
+
+    // Sans la mise en avant : huit teintes, comme avant.
+    const plain = longOption({ ...raw, compare: { layout: 'overlay', toDate: false } });
+    assert.equal(plain.result.highlight, null);
+    assert.equal(plain.result.periods.length, 8);
+    assert.equal(new Set(plain.option.series.map((s) => s.color)).size, 8);
+});
+
+test('période mise en avant : rang et extrêmes des autres dans l’infobulle', () => {
+    // Mars : 2023 → 3 trouvailles, 2024 → 1, 2025 → 0, 2026 → 2.
+    const dates = ['2023-03-01', '2023-03-02', '2023-03-03', '2024-03-01', '2025-09-01', '2026-03-01', '2026-03-02'];
+    const t4 = findsTable({
+        count: dates.length, date: dates, published: dates.map(() => null), kind: dates.map(() => 0),
+        code: dates.map((_, i) => `GCX${i}`), cache_type: dates.map(() => 0), dicts: { cache_type: ['Traditional Cache'] },
+    });
+    const spec = normalizeChartSpec({ groupBy: 'month_of_year', view: { chart: 'line' },
+        periods: [{ kind: 'picked', unit: 'year', values: ['2023', '2024', '2025', '2026'] }],
+        compare: { layout: 'overlay', toDate: false, highlight: true } }, () => 'abcdef');
+    const result = runChartQuery(spec, t4, { today: TODAY });
+    const html = buildChartOption(result, spec, ctx).tooltip.formatter([{ dataIndex: 2, seriesIndex: 0 }]);
+    assert.match(html, /2026 \(en cours\) : <b>2<\/b>/);
+    assert.match(html, /Rang 2 sur 4</);
+    assert.match(html, /Plus haut : 2023 <b>3<\/b>/);
+    assert.match(html, /Plus bas : 2025 <b>0<\/b>/);
+});
+
+test('période mise en avant : la plus récente, quel que soit son rang dans la liste', () => {
+    // « 2026, puis l'année d'avant » : 2026 est en tête.
+    const { result, option } = longOption({ groupBy: 'month_of_year', view: { chart: 'line' },
+        periods: [{ kind: 'year', year: 2026 }, { kind: 'previous' }],
+        compare: { layout: 'overlay', toDate: false, highlight: true } });
+    assert.equal(result.highlight, 0);
+    assert.equal(option.series[0].color, tokens.series[0]);
+    assert.equal(option.series[1].color, tokens.others);
 });
 
 test('petits graphiques : axes écrits une fois, tracés de même taille', () => {

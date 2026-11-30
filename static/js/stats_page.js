@@ -30,7 +30,7 @@ import {
 } from './stats_page_dashboard.js';
 import { dataToday, loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
 import {
-    addComparePeriod, addSource, onCompareListClick, onEditorChange, onPickClick, useSideBySide, onFilterModeChange, onSourceListClick,
+    addComparePeriod, addSource, onCompareListClick, onEditorChange, onPickClick, useHighlight, useSideBySide, onFilterModeChange, onSourceListClick,
     readEditorForm, renderPreview, saveEditor, syncEditorForm,
 } from './stats_page_editor.js';
 import { downloadValuesCsv, onAfterPrint, onBeforePrint } from './stats_page_exports.js';
@@ -409,13 +409,14 @@ function bindEvents() {
     $('statsEdFilterMode').addEventListener('change', onFilterModeChange);
     for (const id of ['statsEdSource', 'statsEdSourceList', 'statsEdMeasure', 'statsEdGroupBy', 'statsEdSplitBy', 'statsEdPeriod', 'statsEdEachFrom', 'statsEdEachTo', 'statsEdUpTo', 'statsEdChart', 'statsEdSize',
         'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdGoal', 'statsEdProjection', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
-        'statsEdLayout', 'statsEdAlign', 'statsEdToDate', 'statsEdNormalize', 'statsEdCompareList',
+        'statsEdLayout', 'statsEdAlign', 'statsEdToDate', 'statsEdHighlight', 'statsEdNormalize', 'statsEdCompareList',
         'statsEdMapFrame', 'statsEdMapScale', 'statsEdMapClasses', 'statsEdGridSize']) {
         $(id).addEventListener('change', onEditorChange);
     }
     $('statsEdCompareList').addEventListener('click', onCompareListClick);
     $('statsEdPick').addEventListener('click', onPickClick);
     $('btnStatsEdSideBySide').addEventListener('click', useSideBySide);
+    $('btnStatsEdHighlight').addEventListener('click', useHighlight);
     $('btnStatsEdAddCompare').addEventListener('click', addComparePeriod);
     $('statsEdTop').addEventListener('change', onEditorChange);
     $('statsEdSize').addEventListener('change', () => {

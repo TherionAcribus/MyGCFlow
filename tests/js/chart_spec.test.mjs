@@ -12,6 +12,9 @@ import {
     allowedLayouts,
     allowedNormalize,
     periodsAreMultiple,
+    highlightApplies,
+    periodsHighlighted,
+    overlayCutsPeriods,
     allowedGroupBy,
     allowedSplitBy,
     createChartSpec,
@@ -64,7 +67,7 @@ test('une description valide ressort identique (point fixe)', () => {
         filters: { cache_type: ['Traditional Cache'], country: ['France'] },
         periods: [{ kind: 'year', year: 2025 }, { kind: 'year', year: 2024, label: 'L\'an dernier' }],
         goal: null,
-        compare: { layout: 'delta', align: 'elapsed', normalize: 'percent', toDate: false },
+        compare: { layout: 'delta', align: 'elapsed', normalize: 'percent', toDate: false, highlight: false },
         view: {
             chart: 'line', orientation: 'horizontal', stack: true, palette: 'gc',
             labels: true, log: true, top: 20, sort: 'value', smooth: true, record: true, projection: false,
@@ -330,9 +333,44 @@ test('comparaison : normalisation et « à date »', () => {
     const compare = normalizeChartSpec({
         groupBy: 'country', compare: { normalize: 'per_day', toDate: false, layout: 'side' },
     }).compare;
-    assert.deepEqual(compare, { layout: 'side', align: 'calendar', normalize: 'per_day', toDate: false });
+    assert.deepEqual(compare, { layout: 'side', align: 'calendar', normalize: 'per_day', toDate: false, highlight: false });
     assert.equal(normalizeChartSpec({ compare: { normalize: 'log' } }).compare.normalize, 'none');
     assert.equal(normalizeChartSpec({ compare: 'overlay' }).compare.layout, 'overlay');
+});
+
+test('mise en avant de la plus récente : courbes superposées de plusieurs périodes, une série chacune', () => {
+    const base = {
+        groupBy: 'month_of_year', periods: [{ kind: 'each', unit: 'year' }],
+        view: { chart: 'line' }, compare: { layout: 'overlay', highlight: true },
+    };
+    const on = normalizeChartSpec(base);
+    assert.equal(on.compare.highlight, true);
+    assert.equal(highlightApplies(on), true);
+    assert.equal(periodsHighlighted(on), true);
+    assert.equal(normalizeChartSpec({ ...base, view: { chart: 'area' } }).compare.highlight, true);
+    // Deux périodes listées suffisent.
+    assert.equal(normalizeChartSpec({ ...base, periods: [{ kind: 'year', year: 2025 }, { kind: 'year', year: 2024 }] }).compare.highlight, true);
+    // Sans objet : barres, côte à côte, une seule période, 2ᵉ dimension,
+    // plusieurs sources, survie.
+    const off = [
+        { ...base, view: { chart: 'bar' } },
+        { ...base, compare: { layout: 'side', highlight: true } },
+        { ...base, periods: [{ kind: 'year', year: 2025 }] },
+        { ...base, periods: null },
+        { ...base, splitBy: 'cache_type' },
+        { ...base, extraSources: ['dnf'] },
+    ];
+    for (const raw of off) {
+        const spec = normalizeChartSpec(raw);
+        assert.equal(spec.compare.highlight, false, JSON.stringify(raw));
+        assert.equal(periodsHighlighted({ ...spec, compare: { ...spec.compare, highlight: true } }), false, JSON.stringify(raw));
+    }
+    // Défaut : coupé ; une valeur non booléenne ne l'allume pas.
+    assert.equal(normalizeChartSpec({ ...base, compare: { layout: 'overlay' } }).compare.highlight, false);
+    assert.equal(normalizeChartSpec({ ...base, compare: { layout: 'overlay', highlight: 'yes' } }).compare.highlight, false);
+    // Plus de coupe à huit à signaler : la mise en avant les garde toutes.
+    assert.equal(overlayCutsPeriods(on, { truncated: true, periods: new Array(40) }), false);
+    assert.equal(overlayCutsPeriods({ ...on, compare: { ...on.compare, highlight: false } }, { truncated: true, periods: new Array(8) }), true);
 });
 
 test('la normalisation est idempotente sur des entrées abîmées', () => {

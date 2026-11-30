@@ -858,6 +858,51 @@ test('plus de huit périodes superposées : la note et l’éditeur proposent le
   expect(errors).toEqual([]);
 });
 
+test('plus de huit périodes superposées : la plus récente en avant, toutes les autres en gris', async ({ page, request }) => {
+  // Mêmes données que le test précédent : 2015 → 2026, douze années.
+  await page.route('**/api/stats/finds', async (route) => {
+    const headers = { ...route.request().headers() };
+    delete headers['if-none-match'];
+    const response = await route.fetch({ headers });
+    const json = await response.json();
+    const years = [2015, 2017, 2019, 2021, 2023];
+    json.date = json.date.map((d, i) => (i < years.length && d ? `${years[i]}${d.slice(4)}` : d));
+    await route.fulfill({ response, json });
+  });
+  const { errors, card: lines } = await openWithChart(page, request, {
+    groupBy: 'month_of_year', view: { chart: 'line' }, periods: [{ kind: 'each', unit: 'year' }],
+    compare: { layout: 'overlay', toDate: false },
+  });
+  expect(lines.periods).toHaveLength(8);
+  const box = card(page, lines.id);
+
+  // Éditeur : la case sous « Périodes », et le raccourci dans l'aide.
+  await cardAction(page, lines.id, 'edit');
+  await expect(page.locator('#statsEdHighlightRow')).toBeVisible();
+  await expect(page.locator('#statsEdHighlight')).not.toBeChecked();
+  await expect(page.locator('#btnStatsEdHighlight')).toBeVisible();
+  await page.locator('#btnStatsEdHighlight').click();
+  await expect(page.locator('#statsEdHighlight')).toBeChecked();
+  await expect(page.locator('#statsEdHighlight')).toBeFocused();
+  // Plus rien de coupé : l'aide disparaît.
+  await expect(page.locator('#statsEdOverlayHint')).toBeHidden();
+  // Des barres n'ont pas la mise en avant.
+  await page.locator('#statsEdChart').selectOption('bar');
+  await expect(page.locator('#statsEdHighlightRow')).toBeHidden();
+  await page.locator('#statsEdChart').selectOption('line');
+  await expect(page.locator('#statsEdHighlightRow')).toBeVisible();
+  await page.locator('#statsEdHighlight').check();
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+
+  const saved = (await snapshot(page)).cards[0];
+  expect(saved.periods).toHaveLength(12);
+  expect(saved.periods[0]).toBe('2015');
+  expect((await savedDoc(request)).dashboards[0].items[0].spec.compare.highlight).toBe(true);
+  await expect(box.locator('.stats-card-note')).not.toContainText('côte à côte');
+  expect(errors).toEqual([]);
+});
+
 test('chiffre clé situé : mini-barres sur tout, écart sur une période, option décochable', async ({ page, request }) => {
   // Deux trouvailles servies en 2024 : l'historique couvre plusieurs années.
   await page.route('**/api/stats/finds', async (route) => {
