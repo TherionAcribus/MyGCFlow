@@ -25,3 +25,26 @@ export async function openEdSection(page, id) {
   if (await section.evaluate((el) => el.open)) return;
   await section.locator('summary').first().click();
 }
+
+// Tab en boucle jusqu'à ce que le sélecteur soit focalisé (la prison à focus
+// de Bootstrap fait tourner dans la modale, on y arrive toujours). Vrai si
+// atteint — faux, le test en cours doit échouer explicitement.
+export async function tabUntilFocused(page, selector, max = 80) {
+  for (let i = 0; i < max; i += 1) {
+    if (await page.evaluate((sel) => document.activeElement?.matches(sel), selector)) return true;
+    await page.keyboard.press('Tab');
+  }
+  return false;
+}
+
+// Nombre de flèches nécessaires pour passer un select de sa valeur courante
+// à la valeur cible, en ne comptant que les entrées actives : aux flèches,
+// un select fermé focalisé change de valeur à chaque pression (et ne choisit
+// jamais une entrée grisée). Sens : positif = ArrowDown, négatif = ArrowUp.
+export async function arrowDelta(page, id, target) {
+  return page.evaluate(({ selectId, value }) => {
+    const select = document.getElementById(selectId);
+    const values = [...select.options].filter((o) => !o.disabled).map((o) => o.value);
+    return values.indexOf(value) - values.indexOf(select.value);
+  }, { selectId: id, value: target });
+}

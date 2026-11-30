@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { importGpx } from './gpx-import.mjs';
 import { openDataSubTab } from './data-subtabs.mjs';
-import { openEdSection, pickChart } from './stats-editor.mjs';
+import { arrowDelta, openEdSection, pickChart, tabUntilFocused } from './stats-editor.mjs';
 import { wavFile } from './wav.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -4938,6 +4938,105 @@ test('période personnalisée « du … au … » : tableau de bord et éditeur'
   snap = await snapshot(page);
   expect(snap.editor.spec.periods[0]).toMatchObject({ from: '2023-03-01', to: '2023-03-31' });
   expect(errors).toEqual([]);
+});
+
+test('éditeur : parcours au clavier seul, le focus ne retombe jamais sur <body>', async ({ page, request }) => {
+  // Recette finale du chantier UX (docs/notes/README_TODO_ux_editeur_graphique.md,
+  // section 6) : ouverture à la souris (acceptée), puis tout au clavier —
+  // mesure, regroupement, type aux flèches du radiogroup, comparaison ajoutée
+  // puis retirée, enregistrement. La reconstruction des lignes « comparé à »
+  // et « et dans » à chaque changement rendait le focus à <body> (constat C2
+  // de l'audit) : vérifié après chaque étape.
+  const { errors } = await openWithChart(page, request, { groupBy: 'month', view: { chart: 'bar' } });
+  await cardAction(page, 'c0ffee', 'edit');
+  const editor = page.locator('#statsEditorModal');
+  await expect(editor).toBeVisible();
+  // Fin de la transition : la prison à focus de Bootstrap focalise la modale.
+  await expect(editor).toBeFocused();
+
+  const notBody = async (step) => expect(
+    await page.evaluate(() => document.activeElement?.tagName),
+    `focus tombé sur <body> après « ${step} »`,
+  ).not.toBe('BODY');
+
+  // Mesure : « le nombre » → les jours distincts, aux flèches du menu fermé.
+  expect(await tabUntilFocused(page, '#statsEdMeasure'), 'menu mesure atteint au clavier').toBe(true);
+  let delta = await arrowDelta(page, 'statsEdMeasure', 'distinct:days');
+  for (let i = 0; i < Math.abs(delta); i += 1) await page.keyboard.press(delta > 0 ? 'ArrowDown' : 'ArrowUp');
+  await expect(page.locator('#statsEdMeasure')).toHaveValue('distinct:days');
+  await notBody('changement de mesure');
+
+  // Regroupement : « par type de cache ».
+  expect(await tabUntilFocused(page, '#statsEdGroupBy'), 'menu regroupement atteint au clavier').toBe(true);
+  delta = await arrowDelta(page, 'statsEdGroupBy', 'cache_type');
+  for (let i = 0; i < Math.abs(delta); i += 1) await page.keyboard.press(delta > 0 ? 'ArrowDown' : 'ArrowUp');
+  await expect(page.locator('#statsEdGroupBy')).toHaveValue('cache_type');
+  await notBody('changement de regroupement');
+
+  // Type : les flèches du radiogroup — des barres à l'anneau (courbe et aire,
+  // indisponibles par type de cache, sont sautées). Le motif à tabindex
+  // itinérant fait entrer Tab sur le type choisi.
+  expect(await tabUntilFocused(page, '#statsEdChart [data-chart]'), 'radiogroup atteint au clavier').toBe(true);
+  await expect(page.locator('#statsEdChart [data-chart="bar"]')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'donut');
+  await notBody('choix du type aux flèches');
+
+  // Comparaison : le bouton de la phrase, atteint au clavier, validé à Entrée.
+  expect(await tabUntilFocused(page, '#btnStatsEdAddCompare'), 'bouton « Comparer » atteint au clavier').toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#statsEdCompare0')).toBeVisible();
+  await notBody('ajout d’une comparaison');
+
+  // …puis retirée par son bouton ×, lui aussi atteint et validé au clavier —
+  // le focus est rendu au bouton « Comparer » (stats_page_editor.js).
+  expect(await tabUntilFocused(page, '[data-remove-compare="0"]'), 'bouton × atteint au clavier').toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#statsEdCompare0')).toHaveCount(0);
+  await expect(page.locator('#btnStatsEdAddCompare')).toBeFocused();
+  await notBody('retrait de la comparaison');
+
+  // Enregistrer, toujours au clavier.
+  expect(await tabUntilFocused(page, '#btnStatsEdSave'), 'bouton « Enregistrer » atteint au clavier').toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(editor).toBeHidden();
+
+  const edited = (await snapshot(page)).cards[0];
+  expect(edited).toMatchObject({ chart: 'donut', groupBy: 'cache_type', measure: 'distinct:days' });
+  expect(edited.periods).toHaveLength(1);
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.items?.[0]?.spec?.measure)
+    .toEqual({ op: 'distinct', field: 'days' });
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : enregistrer ou annuler sans rien changer laisse dashboards.json identique', async ({ page, request }) => {
+  // Recette finale, section 6 : à réglages égaux, l'écriture de l'éditeur est
+  // identique au document d'avant — comparaison récursive (toEqual), aucune
+  // clé nouvelle ni perdue.
+  await openStats(page);
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.items?.length).toBe(8);
+  const before = await savedDoc(request);
+  const first = (await snapshot(page)).cards[0];
+
+  // « Enregistrer » sans rien toucher : le document réécrit est identique.
+  await cardAction(page, first.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  const put = page.waitForResponse((r) => r.url().includes('/api/dashboards') && r.request().method() === 'PUT');
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  await put;
+  expect(await savedDoc(request)).toEqual(before);
+
+  // « Annuler » sans rien toucher : fermeture directe, sans confirmation —
+  // et rien n'est réécrit (le délai couvre une hypothétique sauvegarde
+  // différée partie au mauvais moment).
+  await cardAction(page, first.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await page.locator('#statsEditorModal [data-bs-dismiss="modal"]').last().click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  await expect(page.locator('.gcm-confirm-modal')).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  expect(await savedDoc(request)).toEqual(before);
 });
 
 test('base vide : la page invite à importer ses trouvailles', async ({ page, request }) => {

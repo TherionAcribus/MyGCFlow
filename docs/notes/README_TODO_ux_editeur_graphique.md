@@ -5,6 +5,24 @@ graphique » (`#statsEditorModal`, page `/stats`). Ce document est le cahier
 des charges de l'agent qui fera les modifications : constats mesurés, puis
 lots à livrer, classés par rapport effet / effort.
 
+> **Statut** — Lots 1 à 6 implémentés et commités (2026-11-30) : lot 1
+> `f10eab0e`, lot 2 `8f64a110`, lot 3 `cf1a556b`, lot 4 `4514d12c`,
+> lot 5 `68f0959f`, lot 6 `56133c66`. Lot 7 (finitions facultatives)
+> écarté par l'utilisateur. Recette finale validée
+> (2026-11-30) : parcours clavier permanent, dashboards.json identique à
+> réglages égaux, état par défaut allégé (524 px contre 648 px de colonne,
+> sans défilement), suite e2e complète 770/772 (les 2 échecs sont
+> l'intermittent 429 des tuiles OSM préexistant, verts en isolation).
+> Point résiduel connu : le menu « sur » tronque le libellé hérité long
+> (« Période du tableau de bord (Toute la période) ») à 1440 px et moins —
+> et le test de troncature du lot 6 ne détecte pas le clipping de texte
+> des selects (scrollWidth == clientWidth dans Chromium).
+> Écart notable : « Objectif » ne dit pas « aucun » sans contenu (la règle
+> « rien à dire → pas de récapitulatif » prime, cohérente avec les autres
+> sections) ; les réparations d'alignement, de présentation et d'unité ne
+> sont annoncées que quand leur contrôle est visible (filtrage ajouté en
+> review du lot 5).
+
 **Lire d'abord** : `AGENTS.md` (pièges e2e, Node 22 obligatoire pour
 Playwright), `docs/page-statistiques.md` (sections « Éditeur », « Comparer
 des périodes », « Tests »).
