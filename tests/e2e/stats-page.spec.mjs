@@ -1127,6 +1127,43 @@ test('chiffre clé situé : mini-barres sur tout, écart sur une période, optio
   expect(errors).toEqual([]);
 });
 
+test('éditeur : « Situer le chiffre » redessine l\'aperçu et compte comme modification', async ({ page }) => {
+  // Deux trouvailles servies en 2024 : la situation année par année a
+  // plusieurs barres (une seule année ne dessine rien).
+  await page.route('**/api/stats/finds', async (route) => {
+    const headers = { ...route.request().headers() };
+    delete headers['if-none-match'];
+    const response = await route.fetch({ headers });
+    const json = await response.json();
+    json.date = json.date.map((d, i) => (i < 2 && d ? `2024${d.slice(4)}` : d));
+    await route.fulfill({ response, json });
+  });
+  const errors = await openStats(page);
+  const first = (await snapshot(page)).cards[0];
+  expect(first.chart).toBe('number');
+  await cardAction(page, first.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await page.locator('#statsEdOptions summary').click();
+  await expect(page.locator('#statsEdContextRow')).toBeVisible();
+  await expect(page.locator('#statsEdContext')).toBeChecked();
+  // « Toute la période » : la situation est la mini-barre de chaque année.
+  await expect(page.locator('#statsEdPreviewNumber .stats-number-trend')).toBeVisible();
+
+  // Décochée : le bloc disparaît de l'aperçu sans autre action.
+  await page.locator('#statsEdContext').uncheck();
+  await expect(page.locator('#statsEdPreviewNumber .stats-number-trend')).toHaveCount(0);
+
+  // La modification est détectée : fermer par la croix demande confirmation.
+  await page.locator('#statsEditorModal .btn-close').click();
+  const confirm = page.locator('.gcm-confirm-modal');
+  await expect(confirm).toContainText('Fermer sans enregistrer les modifications ?');
+  await confirm.locator('[data-gcm-role="confirm"]').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  // Rien d'enregistré : la carte garde sa situation.
+  await expect(card(page, first.id).locator('.stats-number-trend')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('éditeur : comparer à la période précédente, puis présenter en écart', async ({ page, request }) => {
   const { errors, card: target } = await openWithChart(page, request, { groupBy: 'month_of_year', view: { chart: 'bar' } });
   await cardAction(page, target.id, 'edit');
@@ -1185,6 +1222,41 @@ test('éditeur : retirer une comparaison revient à une seule période', async (
   await expect(page.locator('#statsEdCompare0')).toHaveCount(0);
   await expect(page.locator('#statsEdCompareBlock')).toBeHidden();
   expect((await snapshot(page)).editor.spec.periods).toBeNull();
+});
+
+test('éditeur : le focus survit à la reconstruction des lignes « comparé à » et « et dans »', async ({ page, request }) => {
+  const { errors, card: target } = await openWithChart(page, request, { groupBy: 'cache_type', view: { chart: 'bar' } });
+  await cardAction(page, target.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+
+  // Changer la valeur du menu « comparé à » reconstruit sa ligne : le menu
+  // reprend le focus sous le même id (la navigation clavier continue).
+  await page.locator('#btnStatsEdAddCompare').click();
+  const compare = page.locator('#statsEdCompare0');
+  await expect(compare).toBeVisible();
+  const period = await compare.inputValue();
+  const other = await compare.locator('option').evaluateAll(
+    (options, current) => options.find((o) => o.value !== current && o.value.startsWith('{'))?.value, period);
+  expect(other).toBeTruthy();
+  await compare.selectOption(other);
+  await expect(compare).toBeFocused();
+
+  // Même reconstruction pour une ligne « et dans » (source ajoutée). Ni la
+  // source en place ni la principale (un doublon serait retiré par la
+  // normalisation, ligne comprise).
+  await page.locator('#btnStatsEdAddSource').click();
+  const extra = page.locator('#statsEdExtraSource0');
+  await expect(extra).toBeVisible();
+  const taken = [await extra.inputValue(), await page.locator('#statsEdSource').inputValue()];
+  const otherSource = await extra.locator('option').evaluateAll(
+    (options, busy) => options.find((o) => !busy.includes(o.value))?.value, taken);
+  expect(otherSource).toBeTruthy();
+  await extra.selectOption(otherSource);
+  await expect(extra).toBeFocused();
+
+  // Le focus rendu ne boucle pas : une seule reconstruction par changement.
+  await expect(page.locator('#statsEdCompare0')).toHaveCount(1);
+  expect(errors).toEqual([]);
 });
 
 test('côte à côte : un repère par période, et chaque année en courbes', async ({ page, request }) => {
@@ -1333,6 +1405,33 @@ test('filtres propres à un graphique : partent de ceux du tableau, ignorent les
   const cards = (await snapshot(page)).cards;
   expect(cards[0].series).toEqual([[2]]);
   expect(cards[1].series).toEqual([[1]]);
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : les filtres propres saisis survivent à un aller-retour sur ceux du tableau de bord', async ({ page }) => {
+  const errors = await openStats(page);
+  const target = (await snapshot(page)).cards[0];
+  await cardAction(page, target.id, 'edit');
+  await page.locator('#statsEdFiltersSection summary').click();
+  await page.locator('#statsEdFilterMode').selectOption('own');
+  const toggle = page.locator('#statsEdFiltersForm [data-filter-row="cache_type"] [data-filter-value="Multi-cache"]');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#statsEdPreviewNumber .stats-number-value')).toHaveText('2');
+
+  // Retour sur « Selon les filtres du tableau de bord » : le formulaire
+  // propre est démonté, mais les filtres saisis ne sont pas perdus.
+  await page.locator('#statsEdFilterMode').selectOption('inherit');
+  await expect(page.locator('#statsEdFiltersForm select[data-filter-field]')).toHaveCount(0);
+  await page.locator('#statsEdFilterMode').selectOption('own');
+  const again = page.locator('#statsEdFiltersForm [data-filter-row="cache_type"] [data-filter-value="Multi-cache"]');
+  await expect(again).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#statsEdPreviewNumber .stats-number-value')).toHaveText('2');
+
+  // Fermeture propre : la modification est détectée, confirmation acceptée.
+  await page.locator('#statsEditorModal .btn-close').click();
+  await page.locator('.gcm-confirm-modal [data-gcm-role="confirm"]').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

@@ -355,10 +355,18 @@ function syncEditorFilters({ rebuild = false } = {}) {
 
 export function onFilterModeChange() {
     if (!state.editor) return;
+    // Mémoire relevée avant readEditorForm : en entrant en « propres », il
+    // lit un formulaire pas encore construit (vide) et l'écraserait d'un
+    // objet vide.
+    const memorized = state.editor.ownFilters;
     readEditorForm();
     const { item } = state.editor;
-    // Filtres propres : on part de ceux du tableau de bord.
-    const filters = $('statsEdFilterMode').value === 'own' ? structuredClone(activeDashboard().filters || {}) : null;
+    // Filtres propres : on repart de ceux saisis pendant cette édition s'il
+    // y en a, sinon de ceux du tableau de bord. En quittant « propres », la
+    // mémoire n'est pas effacée : y revenir retrouve les filtres saisis.
+    const entering = $('statsEdFilterMode').value === 'own';
+    const filters = entering ? structuredClone(memorized || activeDashboard().filters || {}) : null;
+    if (entering) state.editor.ownFilters = structuredClone(filters);
     item.spec = normalizeChartSpec({ ...item.spec, filters });
     syncEditorForm();
     syncEditorFilters({ rebuild: true });
@@ -566,6 +574,10 @@ export function readEditorForm() {
             } : {}),
         },
     };
+    // Filtres propres saisis : gardés en mémoire le temps de l'édition —
+    // un aller-retour sur « Selon les filtres du tableau de bord » les
+    // retrouve (onFilterModeChange) au lieu de repartir de ceux du tableau.
+    if ($('statsEdFilterMode').value === 'own') state.editor.ownFilters = structuredClone(raw.filters);
     // Titre venu d'une question (« Nombre de trouvailles ») : il ne décrit
     // plus le graphique dès que la mesure ou le regroupement change. Tant
     // que l'utilisateur n'a pas écrit le sien, il redevient automatique.
@@ -686,10 +698,16 @@ export function onEditorChange(event) {
     // Un menu de périodes demande « Personnalisée… » : la modale de bornes
     // prend le relais ; le formulaire sera relu au choix effectif.
     if (pickRangeIfCustom(event?.target)) return;
+    // Les lignes « comparé à » et « et dans » sont reconstruites sous les
+    // mêmes ids : le menu qui avait le focus est détruit avec sa ligne et
+    // la navigation clavier repartait du haut de la modale. Le focus est
+    // rendu au remplaçant (un focus() ne déclenche pas « change »).
+    const focused = document.activeElement;
     readEditorForm();
     syncEditorForm();
     syncEditorFilters();
     renderPreview();
+    if (focused?.id && !focused.isConnected) document.getElementById(focused.id)?.focus();
 }
 
 // « Comparer à une autre période » : ajoute « la période précédente » (de
@@ -740,6 +758,11 @@ export function openEditor({ mode, index = -1, item }) {
     state.editor = {
         mode, index, item: clean,
         titleTouched: Boolean(item.spec?.title) && !questionTitle, sizeTouched: false,
+        // Filtres propres — d'abord ceux du graphique, puis ceux saisis
+        // pendant l'édition : mémoire de la session d'édition (rien de
+        // persisté), pour qu'un aller-retour sur « Selon les filtres du
+        // tableau de bord » ne les perde pas (onFilterModeChange).
+        ownFilters: clean.spec?.filters ? structuredClone(clean.spec.filters) : null,
         // Contenu à l'ouverture : sert à distinguer une fermeture qui perd
         // des modifications (confirmation) d'une sortie sans changement.
         snapshot: JSON.stringify(clean), discard: false,

@@ -1463,7 +1463,8 @@ tel qu'il est affiché — même disposition, même thème clair ou sombre.
 **Filtres** : `dashboard.filters` (fenêtre « Filtres », pastilles
 retirables sous la barre, badge du nombre de champs) et `spec.filters`
 (section « Filtres » de l'éditeur : `null` = ceux du tableau de bord ; un
-objet = propres, partant d'une copie de ceux du tableau ; icône d'entonnoir
+objet = propres, partant des filtres déjà saisis pendant l'édition s'il y
+en a, sinon d'une copie de ceux du tableau ; icône d'entonnoir
 sur la carte). Formulaire : `renderFilterForm` (stats_filters_ui.js),
 refondu le 2026-11-15 (avant : treize menus « Aucun filtre » identiques
 empilés, à faire défiler, comptes figés, aucun aperçu du résultat) :
@@ -1812,6 +1813,14 @@ dessus (une combinaison impossible est réparée sous les yeux de
 l'utilisateur). Titre et taille restent automatiques tant que l'utilisateur
 n'y a pas touché : le titre d'une question s'efface quand la mesure ou le
 regroupement change, un chiffre clé devenu graphique passe de S à M.
+Chaque changement reconstruit les lignes « comparé à » et « et dans » sous
+les mêmes ids (`statsEdCompare<i>`, `statsEdExtraSource<i>`) : le menu qui
+avait le focus le retrouve sur son remplaçant (`onEditorChange`), la
+navigation clavier ne repart pas du haut de la modale. Les filtres propres
+saisis sont gardés en mémoire le temps de l'édition (`state.editor.ownFilters`,
+rien de persisté) : un aller-retour de « Données comptées » sur « Selon les
+filtres du tableau de bord » ne les perd pas — revenir à « propres » repart
+d'eux, sinon d'une copie de ceux du tableau.
 
 ## Tests
 
