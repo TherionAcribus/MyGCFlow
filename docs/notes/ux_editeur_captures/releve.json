@@ -1,0 +1,1988 @@
+{
+  "notes": [
+    "statsEdGoalSection absent ou invisible",
+    "statsEdGoalSection absent ou invisible",
+    "statsEdGoalSection absent ou invisible"
+  ],
+  "errors": [],
+  "states": {
+    "number": {
+      "modalBody": {
+        "scrollHeight": 678,
+        "clientHeight": 678
+      },
+      "leftColumn": {
+        "height": 630,
+        "width": 464.15625
+      },
+      "rightColumn": {
+        "width": 649.828125
+      },
+      "previewFrame": {
+        "height": 174,
+        "width": 625.828125
+      },
+      "visibleControlCount": 21
+    },
+    "bar": {
+      "modalBody": {
+        "scrollHeight": 696,
+        "clientHeight": 696
+      },
+      "leftColumn": {
+        "height": 648,
+        "width": 464.15625
+      },
+      "rightColumn": {
+        "width": 649.828125
+      },
+      "previewFrame": {
+        "height": 394,
+        "width": 625.828125
+      },
+      "visibleControlCount": 23
+    },
+    "all-open": {
+      "modalBody": {
+        "scrollHeight": 1557,
+        "clientHeight": 709
+      },
+      "leftColumn": {
+        "height": 1508.6875,
+        "width": 464.15625
+      },
+      "rightColumn": {
+        "width": 649.828125
+      },
+      "previewFrame": {
+        "height": 394,
+        "width": 625.828125
+      },
+      "visibleControlCount": 43,
+      "visibleControls": [
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Fermer"
+        },
+        {
+          "id": "statsEdSource",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Dans"
+        },
+        {
+          "id": "btnStatsEdAddSource",
+          "tag": "button",
+          "type": "button",
+          "label": "Comparer à une autre source"
+        },
+        {
+          "id": "statsEdMeasure",
+          "tag": "select",
+          "type": "select-one",
+          "label": "afficher"
+        },
+        {
+          "id": "statsEdGroupBy",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Regroupement"
+        },
+        {
+          "id": "statsEdSplitBy",
+          "tag": "select",
+          "type": "select-one",
+          "label": "découpé par"
+        },
+        {
+          "id": "statsEdPeriod",
+          "tag": "select",
+          "type": "select-one",
+          "label": "sur"
+        },
+        {
+          "id": "btnStatsEdAddCompare",
+          "tag": "button",
+          "type": "button",
+          "label": "Comparer à une autre période"
+        },
+        {
+          "id": "statsEdChart",
+          "tag": "select",
+          "type": "select-one",
+          "label": "en"
+        },
+        {
+          "id": "statsEdTitle",
+          "tag": "input",
+          "type": "text",
+          "label": "Titre"
+        },
+        {
+          "id": "statsEdSize",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Taille"
+        },
+        {
+          "id": "statsEdHeight",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Hauteur"
+        },
+        {
+          "id": null,
+          "tag": "summary",
+          "type": null,
+          "label": "Filtres propres"
+        },
+        {
+          "id": "statsEdFilterMode",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Données comptées"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Traditional Cache3"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Multi-cache2"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Event Cache1"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Micro1"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Small1"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Regular1"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Large1"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Other2"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "11"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "1,51"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "21"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "2,51"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "31"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "3,51"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "11"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "1,51"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "21"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "2,51"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "31"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "3,51"
+        },
+        {
+          "id": null,
+          "tag": "summary",
+          "type": null,
+          "label": "Options d'affichage"
+        },
+        {
+          "id": "statsEdNormalize",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Valeurs"
+        },
+        {
+          "id": "statsEdLabels",
+          "tag": "input",
+          "type": "checkbox",
+          "label": "Afficher les valeurs"
+        },
+        {
+          "id": "statsEdOrientation",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Sens des barres"
+        },
+        {
+          "id": "statsEdPalette",
+          "tag": "select",
+          "type": "select-one",
+          "label": "Couleurs"
+        },
+        {
+          "id": "statsEdLog",
+          "tag": "input",
+          "type": "checkbox",
+          "label": "Échelle logarithmique"
+        },
+        {
+          "id": "statsEdRecord",
+          "tag": "input",
+          "type": "checkbox",
+          "label": "Mettre le record en avant"
+        },
+        {
+          "id": null,
+          "tag": "button",
+          "type": "button",
+          "label": "Annuler"
+        },
+        {
+          "id": "btnStatsEdSave",
+          "tag": "button",
+          "type": "button",
+          "label": "Enregistrer"
+        }
+      ]
+    }
+  },
+  "selects": {
+    "number": [
+      {
+        "id": "statsEdSource",
+        "visible": true,
+        "optionCount": 6,
+        "options": [
+          {
+            "group": null,
+            "text": "Mes trouvailles",
+            "value": "finds",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Mes DNF (aucune donnée)",
+            "value": "dnf",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Mes caches posées (aucune donnée)",
+            "value": "owned",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Trouvailles reçues sur mes caches (aucune donnée)",
+            "value": "poses.received",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "DNF reçus sur mes caches (aucune donnée)",
+            "value": "poses.dnf",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Favoris reçus sur mes caches (aucune donnée)",
+            "value": "poses.favorites",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdMeasure",
+        "visible": true,
+        "optionCount": 21,
+        "options": [
+          {
+            "group": null,
+            "text": "le nombre",
+            "value": "count",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de caches différentes",
+            "value": "distinct:caches",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de jours différents",
+            "value": "distinct:days",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de types de caches",
+            "value": "distinct:cache_type",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de pays",
+            "value": "distinct:country",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de régions",
+            "value": "distinct:state",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de propriétaires",
+            "value": "distinct:owner",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la difficulté moyenne",
+            "value": "mean:difficulty",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le terrain moyen",
+            "value": "mean:terrain",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "l'âge moyen des caches",
+            "value": "mean:age",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la difficulté médiane",
+            "value": "median:difficulty",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le terrain médian",
+            "value": "median:terrain",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "l'âge médian des caches",
+            "value": "median:age",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le record sur une journée",
+            "value": "max_per_day",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la plus longue série de jours de cache",
+            "value": "streak",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la série de jours de cache en cours",
+            "value": "streak:current",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la plus longue pause sans trouvaille",
+            "value": "gap",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le cumul depuis le début",
+            "value": "cumulative:all",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le cumul sur la période",
+            "value": "cumulative",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de combinaisons D/T",
+            "value": "dt_coverage",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la date de la première trouvaille",
+            "value": "first_day",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdGroupBy",
+        "visible": true,
+        "optionCount": 26,
+        "options": [
+          {
+            "group": "Un seul chiffre",
+            "text": "au total",
+            "value": "none",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par année",
+            "value": "year",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par trimestre",
+            "value": "quarter",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par mois",
+            "value": "month",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par semaine",
+            "value": "week",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par jour",
+            "value": "day",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par mois de l'année",
+            "value": "month_of_year",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par semaine de l'année",
+            "value": "week_of_year",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par jour de l'année",
+            "value": "day_of_year",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par jour de la semaine",
+            "value": "weekday",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par type de cache",
+            "value": "cache_type",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par contenant",
+            "value": "container",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par difficulté",
+            "value": "difficulty",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par terrain",
+            "value": "terrain",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par difficulté / terrain",
+            "value": "dt",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par pays",
+            "value": "country",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par région",
+            "value": "state",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par propriétaire",
+            "value": "owner",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par attribut",
+            "value": "attribute",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par âge de la cache",
+            "value": "age",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par année de publication",
+            "value": "published_year",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par mois de publication",
+            "value": "published_month",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une carte des pays",
+            "value": "zone_country",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une carte des régions",
+            "value": "zone_region",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une carte des départements, comtés…",
+            "value": "zone_subregion",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une grille de cases",
+            "value": "zone_grid",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdSplitBy",
+        "visible": false,
+        "optionCount": 1,
+        "options": [
+          {
+            "group": null,
+            "text": "rien",
+            "value": "",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdGridSize",
+        "visible": false,
+        "optionCount": 5,
+        "options": [
+          {
+            "group": null,
+            "text": "5 km",
+            "value": "5",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "10 km",
+            "value": "10",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "25 km",
+            "value": "25",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "50 km",
+            "value": "50",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "100 km",
+            "value": "100",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdPeriod",
+        "visible": true,
+        "optionCount": 10,
+        "options": [
+          {
+            "group": null,
+            "text": "Période du tableau de bord",
+            "value": "",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Toute la période",
+            "value": "{\"kind\":\"all\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Les 12 derniers mois",
+            "value": "{\"kind\":\"rolling\",\"unit\":\"month\",\"count\":12}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Cette année",
+            "value": "{\"kind\":\"current\",\"unit\":\"year\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Ce mois-ci",
+            "value": "{\"kind\":\"current\",\"unit\":\"month\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Chaque année",
+            "value": "{\"kind\":\"each\",\"unit\":\"year\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Chaque mois",
+            "value": "{\"kind\":\"each\",\"unit\":\"month\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Années choisies…",
+            "value": "picked:year",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Mois choisis…",
+            "value": "picked:month",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Personnalisée…",
+            "value": "custom",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdEachFrom",
+        "visible": false,
+        "optionCount": 0,
+        "options": []
+      },
+      {
+        "id": "statsEdEachTo",
+        "visible": false,
+        "optionCount": 0,
+        "options": []
+      },
+      {
+        "id": "statsEdChart",
+        "visible": true,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "chiffre clé",
+            "value": "number",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "barres",
+            "value": "bar",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdSize",
+        "visible": true,
+        "optionCount": 4,
+        "options": [
+          {
+            "group": null,
+            "text": "Petit",
+            "value": "S",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Moyen",
+            "value": "M",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Grand",
+            "value": "L",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Toute la largeur",
+            "value": "XL",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdHeight",
+        "visible": false,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Normale",
+            "value": "M",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Grande",
+            "value": "L",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdLayout",
+        "visible": false,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "superposées",
+            "value": "overlay",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "côte à côte",
+            "value": "side",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "en écart",
+            "value": "delta",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdColumns",
+        "visible": false,
+        "optionCount": 9,
+        "options": [
+          {
+            "group": null,
+            "text": "Automatique",
+            "value": "0",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "1",
+            "value": "1",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "2",
+            "value": "2",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "3",
+            "value": "3",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "4",
+            "value": "4",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "5",
+            "value": "5",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "6",
+            "value": "6",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "7",
+            "value": "7",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "8",
+            "value": "8",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdAlign",
+        "visible": false,
+        "optionCount": 1,
+        "options": [
+          {
+            "group": null,
+            "text": "Sur le calendrier (janvier avec janvier)",
+            "value": "calendar",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdFilterMode",
+        "visible": true,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Selon les filtres du tableau de bord",
+            "value": "inherit",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Avec des filtres propres à ce graphique",
+            "value": "own",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdNormalize",
+        "visible": true,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "Valeurs",
+            "value": "none",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "En pourcentage du total",
+            "value": "percent",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Par jour de la période",
+            "value": "per_day",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdSort",
+        "visible": false,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "Par défaut",
+            "value": "natural",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Du plus grand au plus petit",
+            "value": "value",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Alphabétique",
+            "value": "label",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdMapFrame",
+        "visible": false,
+        "optionCount": 0,
+        "options": []
+      },
+      {
+        "id": "statsEdMapScale",
+        "visible": false,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "Équilibrée (autant de zones par couleur)",
+            "value": "quantile",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Régulière",
+            "value": "linear",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Logarithmique (grands écarts)",
+            "value": "log",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdOrientation",
+        "visible": false,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Verticales",
+            "value": "vertical",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Horizontales",
+            "value": "horizontal",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdPalette",
+        "visible": false,
+        "optionCount": 1,
+        "options": [
+          {
+            "group": null,
+            "text": "Automatique",
+            "value": "auto",
+            "disabled": false
+          }
+        ]
+      }
+    ],
+    "bar": [
+      {
+        "id": "statsEdSource",
+        "visible": true,
+        "optionCount": 6,
+        "options": [
+          {
+            "group": null,
+            "text": "Mes trouvailles",
+            "value": "finds",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Mes DNF (aucune donnée)",
+            "value": "dnf",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Mes caches posées (aucune donnée)",
+            "value": "owned",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Trouvailles reçues sur mes caches (aucune donnée)",
+            "value": "poses.received",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "DNF reçus sur mes caches (aucune donnée)",
+            "value": "poses.dnf",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Favoris reçus sur mes caches (aucune donnée)",
+            "value": "poses.favorites",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdMeasure",
+        "visible": true,
+        "optionCount": 21,
+        "options": [
+          {
+            "group": null,
+            "text": "le nombre",
+            "value": "count",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de caches différentes",
+            "value": "distinct:caches",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de jours différents",
+            "value": "distinct:days",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de types de caches",
+            "value": "distinct:cache_type",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de pays",
+            "value": "distinct:country",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de régions",
+            "value": "distinct:state",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de propriétaires",
+            "value": "distinct:owner",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la difficulté moyenne",
+            "value": "mean:difficulty",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le terrain moyen",
+            "value": "mean:terrain",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "l'âge moyen des caches",
+            "value": "mean:age",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la difficulté médiane",
+            "value": "median:difficulty",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le terrain médian",
+            "value": "median:terrain",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "l'âge médian des caches",
+            "value": "median:age",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le record sur une journée",
+            "value": "max_per_day",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la plus longue série de jours de cache",
+            "value": "streak",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la série de jours de cache en cours",
+            "value": "streak:current",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la plus longue pause sans trouvaille",
+            "value": "gap",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le cumul depuis le début",
+            "value": "cumulative:all",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le cumul sur la période",
+            "value": "cumulative",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "le nombre de combinaisons D/T",
+            "value": "dt_coverage",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "la date de la première trouvaille",
+            "value": "first_day",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdGroupBy",
+        "visible": true,
+        "optionCount": 26,
+        "options": [
+          {
+            "group": "Un seul chiffre",
+            "text": "au total",
+            "value": "none",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par année",
+            "value": "year",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par trimestre",
+            "value": "quarter",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par mois",
+            "value": "month",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par semaine",
+            "value": "week",
+            "disabled": false
+          },
+          {
+            "group": "Au fil du temps",
+            "text": "par jour",
+            "value": "day",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par mois de l'année",
+            "value": "month_of_year",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par semaine de l'année",
+            "value": "week_of_year",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par jour de l'année",
+            "value": "day_of_year",
+            "disabled": false
+          },
+          {
+            "group": "Pour comparer les périodes",
+            "text": "par jour de la semaine",
+            "value": "weekday",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par type de cache",
+            "value": "cache_type",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par contenant",
+            "value": "container",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par difficulté",
+            "value": "difficulty",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par terrain",
+            "value": "terrain",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par difficulté / terrain",
+            "value": "dt",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par pays",
+            "value": "country",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par région",
+            "value": "state",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par propriétaire",
+            "value": "owner",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par attribut",
+            "value": "attribute",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par âge de la cache",
+            "value": "age",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par année de publication",
+            "value": "published_year",
+            "disabled": false
+          },
+          {
+            "group": "Par caractéristique",
+            "text": "par mois de publication",
+            "value": "published_month",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une carte des pays",
+            "value": "zone_country",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une carte des régions",
+            "value": "zone_region",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une carte des départements, comtés…",
+            "value": "zone_subregion",
+            "disabled": false
+          },
+          {
+            "group": "Sur une carte",
+            "text": "sur une grille de cases",
+            "value": "zone_grid",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdSplitBy",
+        "visible": true,
+        "optionCount": 12,
+        "options": [
+          {
+            "group": null,
+            "text": "rien",
+            "value": "",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Type de cache",
+            "value": "cache_type",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Contenant",
+            "value": "container",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Difficulté",
+            "value": "difficulty",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Terrain",
+            "value": "terrain",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Difficulté / terrain",
+            "value": "dt",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Pays",
+            "value": "country",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Région",
+            "value": "state",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Propriétaire",
+            "value": "owner",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Attribut",
+            "value": "attribute",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Âge de la cache",
+            "value": "age",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Année de publication",
+            "value": "published_year",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdGridSize",
+        "visible": false,
+        "optionCount": 5,
+        "options": [
+          {
+            "group": null,
+            "text": "5 km",
+            "value": "5",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "10 km",
+            "value": "10",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "25 km",
+            "value": "25",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "50 km",
+            "value": "50",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "100 km",
+            "value": "100",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdPeriod",
+        "visible": true,
+        "optionCount": 10,
+        "options": [
+          {
+            "group": null,
+            "text": "Période du tableau de bord",
+            "value": "",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Toute la période",
+            "value": "{\"kind\":\"all\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Les 12 derniers mois",
+            "value": "{\"kind\":\"rolling\",\"unit\":\"month\",\"count\":12}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Cette année",
+            "value": "{\"kind\":\"current\",\"unit\":\"year\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Ce mois-ci",
+            "value": "{\"kind\":\"current\",\"unit\":\"month\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Chaque année",
+            "value": "{\"kind\":\"each\",\"unit\":\"year\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Chaque mois",
+            "value": "{\"kind\":\"each\",\"unit\":\"month\"}",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Années choisies…",
+            "value": "picked:year",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Mois choisis…",
+            "value": "picked:month",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Personnalisée…",
+            "value": "custom",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdEachFrom",
+        "visible": false,
+        "optionCount": 0,
+        "options": []
+      },
+      {
+        "id": "statsEdEachTo",
+        "visible": false,
+        "optionCount": 0,
+        "options": []
+      },
+      {
+        "id": "statsEdChart",
+        "visible": true,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "barres",
+            "value": "bar",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "courbe",
+            "value": "line",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "aire",
+            "value": "area",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdSize",
+        "visible": true,
+        "optionCount": 4,
+        "options": [
+          {
+            "group": null,
+            "text": "Petit",
+            "value": "S",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Moyen",
+            "value": "M",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Grand",
+            "value": "L",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Toute la largeur",
+            "value": "XL",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdHeight",
+        "visible": true,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Normale",
+            "value": "M",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Grande",
+            "value": "L",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdLayout",
+        "visible": false,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "superposées",
+            "value": "overlay",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "côte à côte",
+            "value": "side",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdColumns",
+        "visible": false,
+        "optionCount": 9,
+        "options": [
+          {
+            "group": null,
+            "text": "Automatique",
+            "value": "0",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "1",
+            "value": "1",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "2",
+            "value": "2",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "3",
+            "value": "3",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "4",
+            "value": "4",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "5",
+            "value": "5",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "6",
+            "value": "6",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "7",
+            "value": "7",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "8",
+            "value": "8",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdAlign",
+        "visible": false,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Année par année depuis le début",
+            "value": "elapsed",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "À leurs vraies dates",
+            "value": "absolute",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdFilterMode",
+        "visible": true,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Selon les filtres du tableau de bord",
+            "value": "inherit",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Avec des filtres propres à ce graphique",
+            "value": "own",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdNormalize",
+        "visible": true,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Valeurs",
+            "value": "none",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "En pourcentage du total",
+            "value": "percent",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdSort",
+        "visible": false,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "Par défaut",
+            "value": "natural",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Du plus grand au plus petit",
+            "value": "value",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Alphabétique",
+            "value": "label",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdMapFrame",
+        "visible": false,
+        "optionCount": 0,
+        "options": []
+      },
+      {
+        "id": "statsEdMapScale",
+        "visible": false,
+        "optionCount": 3,
+        "options": [
+          {
+            "group": null,
+            "text": "Équilibrée (autant de zones par couleur)",
+            "value": "quantile",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Régulière",
+            "value": "linear",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Logarithmique (grands écarts)",
+            "value": "log",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdOrientation",
+        "visible": true,
+        "optionCount": 2,
+        "options": [
+          {
+            "group": null,
+            "text": "Verticales",
+            "value": "vertical",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Horizontales",
+            "value": "horizontal",
+            "disabled": false
+          }
+        ]
+      },
+      {
+        "id": "statsEdPalette",
+        "visible": true,
+        "optionCount": 4,
+        "options": [
+          {
+            "group": null,
+            "text": "Automatique",
+            "value": "auto",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Une seule couleur",
+            "value": "accent",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Une couleur par valeur",
+            "value": "multi",
+            "disabled": false
+          },
+          {
+            "group": null,
+            "text": "Dégradé selon la valeur",
+            "value": "heat",
+            "disabled": false
+          }
+        ]
+      }
+    ]
+  },
+  "positions": {
+    "number": {
+      "statsEdChart": 302,
+      "statsEdTitle": 404,
+      "statsEdSize": 488,
+      "btnStatsEdSave": 697
+    },
+    "bar": {
+      "statsEdChart": 350,
+      "statsEdTitle": 452,
+      "statsEdSize": 536,
+      "btnStatsEdSave": 715
+    },
+    "all-open": {
+      "statsEdChart": 350,
+      "statsEdTitle": 452,
+      "statsEdSize": 536,
+      "btnStatsEdSave": 728
+    }
+  },
+  "files": [
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\01-number.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\02-bar-default.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\03-all-open-top.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\03-all-open-bottom.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\03-left-column-full.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\04-compare-1.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\04-each-year.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\04-picked-year.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\04-picked-month.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\05-source-added.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\06-map-options.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\07-1024-default.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\07-1024-open.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\07-800-default.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\07-800-open-fullpage.png",
+    "C:\\Users\\fabie\\AppData\\Local\\Temp\\ux-editor\\08-new-blank.png"
+  ]
+}

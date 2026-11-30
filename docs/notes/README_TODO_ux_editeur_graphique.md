@@ -27,17 +27,26 @@ change pas — aucune migration, aucune clé nouvelle dans `dashboards.json`.
 Le moteur (`chart_query.mjs`), l'adaptateur ECharts, la galerie et l'éditeur
 d'image ne sont pas concernés. Tout est de la réorganisation d'interface.
 
-**Attention** : l'arbre de travail contient des modifications non commitées
-de l'utilisateur dans `stats_page_editor.js`, `chart_spec.mjs`,
-`dashboard_model.mjs`, `chart_periods.mjs`, `stats_page_dashboard.js`,
-`stats-page.spec.mjs`, `dashboard_model.test.mjs`,
-`docs/page-statistiques.md`. Ne pas les annuler ; partir de l'état présent.
+**État de référence** (2026-11-30, commit `1eea39c3`, branche `main`, arbre
+propre) — tout échec ultérieur vient du chantier :
+
+| Suite | Commande | Résultat |
+|---|---|---|
+| Unitaires JS | `npm run test:unit` | 749 passés, 0 échec (0,6 s) |
+| E2E Statistiques | `"C:\Users\fabie\AppData\Local\nvm\v22.22.2\node.exe" tests/e2e/run-tests.mjs stats-page stats-zones stats-sources stats-poses stats-evolution stats-themes` | 163 passés, 0 échec (7,9 min ; `stats-page` 131, `stats-zones` 11, `stats-themes` 10, `stats-sources` 7, `stats-poses` 5, `stats-evolution` 4) |
+
+Avant de lancer l'e2e, vérifier qu'aucun `tests/e2e/run_server.py` orphelin
+n'occupe le port 5011 (vu une fois pendant l'audit : le lanceur attend
+alors sans fin).
 
 ## 2. État actuel (mesuré)
 
 Relevé Playwright sur le runtime e2e (fixture `my-finds.gpx`, 6
 trouvailles), sans erreur console. Captures et `releve.json` :
-`%TEMP%\ux-editor\` (dossier temporaire, à régénérer s'il a disparu).
+`docs/notes/ux_editeur_captures/` (`02-bar-default.png` = état par défaut,
+`03-left-column-full.png` = colonne entièrement dépliée, `04-*` =
+comparaisons, `07-*` = fenêtres étroites ; `releve.json` = options de chaque
+menu, tailles, liste ordonnée des contrôles).
 
 Structure, de haut en bas dans la colonne gauche (`col-lg-5`) :
 
@@ -174,8 +183,8 @@ après enregistrement (`withUndo`).
 │ │  Dans      [source]   [+] │  │  ← types de graphique, tous       │ │
 │ │  afficher  [mesure]       │  │    visibles, incompatibles grisés │ │
 │ │  regroupé  [par année]    │  │ ┌──────────────────────────────┐ │ │
-│ │  découpé   [— aucun —]    │  │ │ Titre (aperçu)               │ │ │
-│ │  sur       [période]      │  │ │ graphique                    │ │ │
+│ │  découpé   [— aucun —]    │  │ │ Titre du graphique (champ)  │ │ │
+│ │  sur       [période]      │  │ │ aperçu                       │ │ │
 │ │  comparé à [période]  [×] │  │ └──────────────────────────────┘ │ │
 │ │  + Comparer à une période │  │ note de réparation (aria-live)    │ │
 │ │ ┌ Comparaison ──────────┐ │  └──────────────────────────────────┘ │
@@ -185,7 +194,7 @@ après enregistrement (`withUndo`).
 │ │ ▸ Valeurs et tri · 10 premières, par nombre                       │
 │ │ ▸ Apparence · verticales, valeurs affichées                       │
 │ │ ▸ Objectif · aucun                                                │
-│ │ ▸ Dans le tableau de bord · titre automatique, Moyen              │
+│ │ ▸ Dans le tableau de bord · Moyen                                 │
 │ └───────────────────────────┘                                       │
 │                                            [Annuler] [Enregistrer]  │
 └─────────────────────────────────────────────────────────────────────┘
@@ -211,6 +220,13 @@ Chaque lot est livrable seul. Ordre conseillé : 1 → 2 → 3 → 4 → 5 → 6
 - Chaînes : toute chaîne nouvelle passe par `_()` (gabarit) ou `t()` (JS)
   et suit `docs/translations.md` (section « Traductions » d'`AGENTS.md`).
 - Thèmes clair et sombre : n'utiliser que les variables `--color-*`.
+- Masquage : les rangées se masquent par l'attribut `hidden`. Un élément
+  qui reçoit `display: flex` / `grid` en CSS ignore `hidden` : lui ajouter
+  la règle `[hidden] { display: none; }` (motif déjà présent, ex.
+  `.stats-ed-overlay-hint[hidden]`) — voir `AGENTS.md`, « Piège hidden +
+  classes d'affichage Bootstrap ».
+- Un commit par lot, message en français au format du dépôt
+  (« Statistiques > … »).
 - Vérification par lot : `npm run test:unit`, puis sous Node 22
   `tests/e2e/run-tests.mjs stats-page stats-zones stats-sources stats-poses
   stats-evolution stats-themes`. Suite complète une seule fois, à la fin.
@@ -253,8 +269,12 @@ colonne droite, au-dessus de `.stats-ed-preview-frame`.
   `ti-chart-bar`, line `ti-chart-line`, area `ti-chart-area`, donut
   `ti-chart-donut`, number `ti-123`, calendar `ti-calendar`, heatmap
   `ti-grid-dots`, radar `ti-chart-radar`, challenge `ti-table`, map
-  `ti-map`, bump `ti-chart-arrows` (vérifier que chaque classe existe dans
-  `static/vendor/tabler-icons/` ; sinon prendre la plus proche présente).
+  `ti-map`, bump `ti-chart-arrows`. La page charge un **sous-ensemble**
+  d'icônes (`tabler-icons-subset.css`) : `ti-chart-area`, `ti-chart-radar`
+  et `ti-chart-arrows` n'y sont pas encore (vérifié ; les huit autres y
+  sont) — relancer `generate_icons_subset.py` après les avoir écrites dans
+  le code, sinon case vide sans erreur (`AGENTS.md`, « Icônes »). Test e2e :
+  chaque bouton a une icône de largeur non nulle.
 - Types hors `allowedCharts(spec)` : `aria-disabled="true"` (pas
   `disabled` : le bouton doit rester focalisable pour que sa raison soit
   lue), style atténué, clic sans effet, et `title` + `aria-describedby`
@@ -272,9 +292,11 @@ colonne droite, au-dessus de `.stats-ed-preview-frame`.
     découpage. »
   - `bump` : « Choisir un regroupement dans le temps et un découpage, sur
     une seule source. »
-  - `challenge` : « Choisir un regroupement de défi (difficulté / terrain,
-    jour de l'année, mois de publication…). » — vérifier la liste exacte
-    dans `CHALLENGE_GROUPS`.
+  - `challenge` : « Choisir “par difficulté / terrain”, “par jour de
+    l'année”, “par mois” ou “par mois de publication”, en comptant, sans
+    découpage et sur une seule source. » (`CHALLENGE_GROUPS` = `dt`,
+    `day_of_year`, `month`, `published_month` ; `CHALLENGE_OPS` = `count`,
+    `distinct`.)
   - `map` : « Choisir un regroupement “sur une carte”. »
   - `bar` : toujours disponible sauf zone / mois de publication : « Non
     disponible pour ce regroupement. »
@@ -283,6 +305,9 @@ colonne droite, au-dessus de `.stats-ed-preview-frame`.
   disponible suivant, `tabindex` itinérant, Espace / Entrée choisit).
 - `readEditorForm` : `chart: $('statsEdChart').dataset.value`. Le clic sur
   un bouton disponible pose `dataset.value` puis appelle `onEditorChange`.
+  Retirer `'statsEdChart'` de la liste des écouteurs `change` de
+  `stats_page.js` (un `div` n'émet pas `change`) et y brancher le clic et
+  le clavier du groupe.
 - CSS : boutons de 64×52 px au moins, `flex-wrap`, état choisi =
   `--color-accent` (fond plein, même convention que
   `.stats-pick-chip[aria-pressed="true"]`).
@@ -335,27 +360,52 @@ Déplacements dans le gabarit, ids inchangés.
      sous-titres « Données » / « Apparence » disparaissent ;
    - `#statsEdGoalSection` « Objectif » : le champ s'appelle « Valeur à
      atteindre » ;
-   - **nouveau** `#statsEdCardSection` « Dans le tableau de bord » : Titre,
-     Taille, Hauteur.
+   - **nouveau** `#statsEdCardSection` « Dans le tableau de bord » : Taille,
+     Hauteur (pas le titre — voir 7).
    Une section dont toutes les rangées sont masquées est masquée elle-même
    (à calculer en fin de `syncEditorForm` : `section.hidden =
    ![...rows].some((row) => !row.hidden)`).
 4. Libellés : menu « Valeurs » → libellé « Unité », options « Nombre »,
-   « En pourcentage du total », « Par jour de la période »… (changer
-   `NORMALIZE.none` dans `chart_labels.mjs` seulement s'il ne sert pas
-   ailleurs — sinon libellé propre à l'éditeur) ; l'aide « En pourcentage,
+   « En pourcentage du total », « Par jour de la période »… : changer
+   `NORMALIZE.none` dans `chart_labels.mjs` (« Valeurs » → « Nombre ») —
+   vérifié, `labels.normalize` ne sert qu'à ce menu et à
+   `stats_page_exports.js`, qui saute `none` ; l'aide « En pourcentage,
    des périodes de tailles différentes… » seulement quand
    `hasSeveralSeries(spec)`.
 5. Ouverture (`openEditor`) : « Filtres » et « Objectif » gardent leur règle
    (ouvertes quand elles ont un contenu) ; « Dans le tableau de bord »
-   ouverte en mode `new` et quand `titleTouched`.
-6. Tests à adapter : toute spec qui touche `#statsEdTitle`, `#statsEdSize`,
+   ouverte en mode `new` (la taille se choisit à la création ; en
+   modification, elle est déjà réglable par le coin de la carte).
+6. Tests à adapter : toute spec qui touche `#statsEdSize` ou
    `#statsEdHeight` ouvre d'abord `#statsEdCardSection summary` ; celles qui
    touchent `#statsEdNormalize`, `#statsEdTop`, `#statsEdSort`,
    `#statsEdStack`, `#statsEdMap*` ouvrent `#statsEdValuesSection` au lieu
-   de `#statsEdOptions`. Écrire un helper `openEdSection(page, id)` qui
-   n'ouvre que si fermé (lire la propriété `open`). Le test « l'aperçu reste
-   en vue quand le formulaire défile » doit ouvrir toutes les sections.
+   de `#statsEdOptions`. `#statsEdTitle` n'est dans aucune section (voir 7)
+   : les specs qui le remplissent n'ont rien à ouvrir. Écrire un helper
+   `openEdSection(page, id)` qui n'ouvre que si fermé (lire la propriété
+   `open`). Le test « l'aperçu reste en vue quand le formulaire défile »
+   doit ouvrir toutes les sections.
+7. **Le titre est toujours visible, dans le cadre d'aperçu** (choix
+   utilisateur du 2026-11-30) : déplacer le champ `#statsEdTitle` dans
+   `.stats-ed-preview-frame`, à la place du `<h3 id="statsEdPreviewTitle">`,
+   qu'il remplace — stylé comme le titre de la carte (gras, sans bordure au
+   repos, bordure au survol / focus, pleine largeur), `aria-label` « Titre
+   du graphique », indication = titre automatique (comportement du
+   `placeholder` actuel). Ce que l'on voit est ce que la carte affichera :
+   vide, le titre automatique ; rempli, le titre choisi — sans duplication.
+   - `renderPreview` ne pose plus `textContent` sur `#statsEdPreviewTitle` :
+     il rafraîchit le `placeholder` de `#statsEdTitle` (déjà fait dans
+     `syncEditorForm` — à y laisser ou à déplacer, mais une seule fois).
+   - L'écouteur `input` de `stats_page.js` ne met plus à jour
+     `#statsEdPreviewTitle` (le champ est lui-même l'affichage) ; il garde
+     `titleTouched` et `readEditorForm`.
+   - Le `<label>` « Titre » et le `<h3>` sont retirés du gabarit.
+   - Tests : les 2 occurrences de `#statsEdPreviewTitle` deviennent
+     `#statsEdTitle` — `toHaveAttribute('placeholder', 'Jours de cache')`
+     pour le titre automatique, `toHaveValue` pour le titre écrit.
+   - Attention, largeur : le cadre d'aperçu est aussi la colonne qui
+     rétrécit sous 1 200 px ; le champ ne doit pas forcer une largeur
+     minimale (`min-width: 0`).
 
 ### Lot 4 — Sections qui se résument, périodes qui se nomment (C7, C12)
 
@@ -363,14 +413,15 @@ Déplacements dans le gabarit, ids inchangés.
    recalculé en fin de `syncEditorForm`, visible section fermée comme
    ouverte :
    - Filtres : « ceux du tableau de bord » ou le résumé des filtres propres
-     (réutiliser la fonction de résumé de `chart_filters.mjs` déjà employée
-     par `.stats-card-scope`) — remplace le badge « propres » ;
+     (`describeFilters(filters, valueLabel)` de `chart_filters.mjs`, employée
+     comme dans `stats_page_cards.js` l. 201-205 : `champ : valeurs`, joints
+     par « · ») — remplace le badge « propres » ;
    - Valeurs et tri : unité si ≠ nombre, « 10 premières », ordre si ≠ défaut,
      « empilées » ;
    - Apparence : « valeurs affichées », orientation si horizontale, palette
      si ≠ automatique, « lissée », « échelle log », « record » ;
    - Objectif : la valeur, « + projection », ou « aucun » ;
-   - Dans le tableau de bord : « titre automatique » ou le titre, la taille.
+   - Dans le tableau de bord : la taille (et la hauteur si « Grande »).
    Rien à dire → pas de récapitulatif. Fonction pure
    `editorRecaps(spec, item, labels)` dans un module pur testé sous Node
    (`dashboard_model.mjs` ou un nouveau `stats_editor_model.mjs`).
@@ -379,9 +430,9 @@ Déplacements dans le gabarit, ids inchangés.
    ce tableau de bord. »).
 3. Option héritée du menu de période : « Période du tableau de bord
    (2026) » — le libellé de la période du tableau entre parenthèses
-   (`state.labels.periodChoiceLabel(activeDashboard().period)` ; vérifier le
-   nom exact du champ dans `dashboard_model.mjs`). Dans `fillPeriodSelect`,
-   derrière `inherit: true` seulement.
+   (`state.labels.periodChoiceLabel(activeDashboard().period)` — le champ
+   est bien `period`). Dans `fillPeriodSelect`, derrière `inherit: true`
+   seulement.
 
 ### Lot 5 — Dire ce que l'éditeur a corrigé (C14, C13)
 
@@ -443,12 +494,10 @@ Déplacements dans le gabarit, ids inchangés.
    dans chaque groupe reste celui d'aujourd'hui ; un groupe vide n'est pas
    affiché.
 2. Aperçu à la largeur de la carte : borner `.stats-ed-preview-frame` par
-   la taille choisie (Petit : `max-width: 320px` ; les autres : pleine
-   largeur de la colonne) pour que le chiffre clé et les petites cartes se
+   la taille choisie (`SIZE_COLUMNS` : S 4, M 6, L 8, XL 12 colonnes sur
+   12 — Petit : `max-width: 320px` ; les autres : pleine largeur de la
+   colonne) pour que le chiffre clé et les petites cartes se
    jugent à leur vraie échelle.
-3. Titre éditable dans l'aperçu (remplacer `#statsEdPreviewTitle` par le
-   champ `#statsEdTitle` stylé en titre, indication = titre automatique) :
-   à ne faire que si le lot 3 laisse le titre trop caché à l'usage.
 
 ## 6. Recette finale
 
