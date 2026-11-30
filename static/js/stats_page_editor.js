@@ -21,7 +21,7 @@ import { withUndo } from './stats_page_card_actions.js';
 import {
     cardSelector, computeResult, renderChartInto, renderNumber, unavailableBlock,
 } from './stats_page_cards.js';
-import { activeDashboard, attributeName, chartTitle, fillPeriodSelect, pickRangeIfCustom } from './stats_page_dashboard.js';
+import { activeDashboard, attributeName, fillPeriodSelect, pickRangeIfCustom } from './stats_page_dashboard.js';
 import { dashboardExtent, dashboardTables, dataToday, tableOf } from './stats_page_data.js';
 import { $, state } from './stats_page_state.js';
 
@@ -69,7 +69,9 @@ function fillSourceSelects(spec) {
         list.append(label, row);
     });
     const free = allowed.filter((source) => !chartSources(spec).includes(source));
-    $('statsEdAddSourceRow').hidden = !free.length || spec.extraSources.length >= MAX_EXTRA_SOURCES;
+    // Le « + » à droite du menu de source : masqué quand toutes les sources
+    // sont prises (ou le maximum atteint).
+    $('btnStatsEdAddSource').hidden = !free.length || spec.extraSources.length >= MAX_EXTRA_SOURCES;
 }
 
 function readEditorSources() {
@@ -406,7 +408,7 @@ function renderCompareRows(spec) {
 function fillSplitSelect(spec) {
     const dims = allowedSplitBy(spec.groupBy, chartSources(spec), spec.measure);
     const select = $('statsEdSplitBy');
-    select.replaceChildren(new Option(t('rien'), ''), ...dims.map((dim) => new Option(state.labels.dimension(dim), dim)));
+    select.replaceChildren(new Option(t('— aucun découpage —'), ''), ...dims.map((dim) => new Option(state.labels.dimension(dim), dim)));
     select.value = spec.splitBy || '';
     $('statsEdSplitRow').hidden = !dims.length;
 }
@@ -507,9 +509,9 @@ export function syncEditorForm() {
     // le graphique compare plusieurs périodes ou plusieurs sources.
     $('statsEdCompareBlock').hidden = !hasSeveralSeries(spec);
     // Avec une seule période, ce sont des sources qu'on compare : le menu
-    // dit « Séries », et « à date » (qui coupe les périodes) est sans objet.
+    // dit « séries », et « à date » (qui coupe les périodes) est sans objet.
     const multiplePeriods = periodsAreMultiple(spec.periods);
-    $('statsEdLayoutLabel').textContent = multiplePeriods ? t('Périodes') : t('Séries');
+    $('statsEdLayoutLabel').textContent = multiplePeriods ? t('Présentation des périodes') : t('Présentation des séries');
     $('statsEdToDateRow').hidden = !multiplePeriods;
     fillChoiceSelect($('statsEdLayout'), allowedLayouts(spec), state.labels.layout, spec.compare.layout);
     const aligns = allowedAligns(spec.groupBy);
@@ -525,6 +527,9 @@ export function syncEditorForm() {
     const normalizes = allowedNormalize(spec);
     fillChoiceSelect($('statsEdNormalize'), normalizes, state.labels.normalize, spec.compare.normalize);
     $('statsEdNormalizeRow').hidden = normalizes.length < 2;
+    // L'aide du pourcentage ne vaut que pour des séries qu'on compare :
+    // avec une seule, des « tailles différentes » sont sans objet.
+    $('statsEdNormalizeHint').hidden = !hasSeveralSeries(spec);
     // Carte par zones : taille des cases (grille), échelle et nuances.
     const map = spec.view.chart === 'map' ? spec.view.map : null;
     $('statsEdGridRow').hidden = spec.groupBy !== 'zone_grid';
@@ -599,6 +604,16 @@ export function syncEditorForm() {
         || spec.compare.layout === 'delta';
     // Record mis en avant : une seule série, en barres, courbe ou aire.
     $('statsEdRecordRow').hidden = several || !['bar', 'line', 'area'].includes(chart) || spec.compare.layout === 'delta';
+    // Une section dont toutes les rangées sont masquées est masquée
+    // elle-même (un chiffre clé n'a ni tri ni allure de séries à régler).
+    for (const [sectionId, rowIds] of [
+        ['statsEdValuesSection', ['statsEdNormalizeRow', 'statsEdTopRow', 'statsEdSortRow', 'statsEdStackRow',
+            'statsEdMapFrameRow', 'statsEdMapScaleRow', 'statsEdMapClassesRow']],
+        ['statsEdOptions', ['statsEdLabelsRow', 'statsEdOrientationRow', 'statsEdPaletteRow', 'statsEdSmoothRow',
+            'statsEdLogRow', 'statsEdContextRow', 'statsEdRecordRow']],
+    ]) {
+        $(sectionId).hidden = !rowIds.some((rowId) => !$(rowId).hidden);
+    }
 }
 
 // Périodes de la phrase : la première (vide = celle du tableau de bord),
@@ -735,7 +750,9 @@ export function renderPreview() {
     if (!state.editor) return;
     const { spec } = state.editor.item;
     const dashboard = activeDashboard();
-    $('statsEdPreviewTitle').textContent = chartTitle(spec);
+    // Le titre n'est plus rendu ici : le champ #statsEdTitle du cadre en
+    // tient lieu (sa valeur, ou le titre automatique en indication — posé
+    // dans syncEditorForm, une seule fois).
     const host = $('statsEdPreview');
     const number = $('statsEdPreviewNumber');
     // Même règle que la carte : une source en échec n'est pas un zéro —
@@ -875,9 +892,12 @@ export function openEditor({ mode, index = -1, item }) {
     syncEditorForm();
     syncEditorFilters({ rebuild: true });
     // Section des filtres ouverte d'office quand le graphique en a ;
-    // « Objectif » ouverte quand il en a un (ou une projection).
+    // « Objectif » ouverte quand il en a un (ou une projection) ; « Dans le
+    // tableau de bord » ouverte à la création (la taille se choisit alors —
+    // en modification, elle est déjà réglable par le coin de la carte).
     $('statsEdFiltersSection').open = state.editor.item.spec.filters !== null;
     $('statsEdGoalSection').open = Boolean(item.spec?.goal || item.spec?.view?.projection || item.spec?.view?.milestones);
+    $('statsEdCardSection').open = mode === 'new';
     const modal = getBsModal('statsEditorModal');
     modal?.show();
 }

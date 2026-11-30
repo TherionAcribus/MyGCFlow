@@ -775,11 +775,6 @@ body > .ts-dropdown {
     font-weight: 600;
     color: var(--color-accent-on-weak);
 }
-/* Le regroupement suit la mesure sur la même ligne logique : il prend la
-   colonne des menus, sous elle. */
-.stats-phrase #statsEdGroupBy {
-    grid-column: 2;
-}
 /* Lignes « comparé à … » : elles rejoignent la grille de la phrase. */
 .stats-compare-list {
     display: contents;
@@ -996,6 +991,37 @@ body > .ts-dropdown {
     border: 1px solid var(--color-border);
     border-radius: 12px;
     background: var(--color-surface);
+}
+/* Titre du graphique, dans le cadre d'aperçu : le champ EST le titre que
+   la carte affichera — gras comme lui, sans bordure au repos ; la bordure
+   paraît au survol et au focus pour dire qu'on peut l'écrire. Vide,
+   l'indication montre le titre automatique. Pleine largeur, mais sans
+   largeur minimale : le cadre rétrécit sous 1 200 px. */
+#statsEdTitle {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0 0 6px;
+    padding: 2px 6px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+#statsEdTitle::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+#statsEdTitle:hover {
+    border-color: var(--color-border);
+}
+#statsEdTitle:focus {
+    background: var(--color-surface);
+    border-color: var(--color-accent);
+    outline: none;
 }
 .stats-ed-preview-frame .stats-chart {
     height: 340px;

@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { importGpx } from './gpx-import.mjs';
 import { openDataSubTab } from './data-subtabs.mjs';
-import { pickChart } from './stats-editor.mjs';
+import { openEdSection, pickChart } from './stats-editor.mjs';
 import { wavFile } from './wav.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -314,7 +314,8 @@ test('éditeur : la phrase se recale, l\'aperçu suit, l\'enregistrement remplac
   await expect(editor).toBeVisible();
 
   // Jours de cache, au total : chiffre clé — la section « Objectif » est
-  // là (un chiffre clé qui compte en a un), hors de « Options d'affichage ».
+  // là (un chiffre clé qui compte en a un), sa propre section. Le titre
+  // vit dans le cadre d'aperçu : c'est le champ #statsEdTitle lui-même.
   await expect(page.locator('#statsEdTitle')).toHaveValue('Nombre de trouvailles');
   await expect(page.locator('#statsEdGoalSection')).toBeVisible();
   await page.locator('#statsEdMeasure').selectOption('distinct:days');
@@ -322,7 +323,7 @@ test('éditeur : la phrase se recale, l\'aperçu suit, l\'enregistrement remplac
   // Le titre de la question ne décrit plus le graphique : il redevient
   // automatique (vide, le titre par défaut en indication).
   await expect(page.locator('#statsEdTitle')).toHaveValue('');
-  await expect(page.locator('#statsEdPreviewTitle')).toHaveText('Jours de cache');
+  await expect(page.locator('#statsEdTitle')).toHaveAttribute('placeholder', 'Jours de cache');
 
   // Un cumul n'accepte que des regroupements dans le temps.
   await page.locator('#statsEdMeasure').selectOption('cumulative:all');
@@ -337,7 +338,9 @@ test('éditeur : la phrase se recale, l\'aperçu suit, l\'enregistrement remplac
   await expect(page.locator('#statsEdChart [data-chart="number"]')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'bar');
   await expect(page.locator('#statsEdPreview canvas')).toHaveCount(1);
-  // Le chiffre clé devenu graphique quitte la petite taille.
+  // Le chiffre clé devenu graphique quitte la petite taille — la taille se
+  // règle dans la section « Dans le tableau de bord » (fermée en modification).
+  await openEdSection(page, 'statsEdCardSection');
   await expect(page.locator('#statsEdSize')).toHaveValue('M');
   await page.locator('#statsEdTitle').fill('Mes jours');
   await page.locator('#statsEdSize').selectOption('L');
@@ -390,12 +393,12 @@ test('éditeur : un titre écrit est conservé à la réédition', async ({ page
   await expect(page.locator('#statsEditorModal')).toBeHidden();
 
   // Réouvert puis mesure changée : le titre posé par l'utilisateur reste —
-  // seul celui d'une question de la galerie redevient automatique.
+  // seul celui d'une question de la galerie redevient automatique. Le champ
+  // est en tête de l'aperçu : il est lui-même le titre affiché.
   await cardAction(page, before.id, 'edit');
   await expect(page.locator('#statsEdTitle')).toHaveValue('Mon titre à moi');
   await page.locator('#statsEdMeasure').selectOption('distinct:days');
   await expect(page.locator('#statsEdTitle')).toHaveValue('Mon titre à moi');
-  await expect(page.locator('#statsEdPreviewTitle')).toHaveText('Mon titre à moi');
   await page.locator('#btnStatsEdSave').click();
   await expect(page.locator('#statsEditorModal')).toBeHidden();
   await expect(card(page, before.id).locator('.stats-card-title')).toHaveText('Mon titre à moi');
@@ -411,8 +414,9 @@ test('graphique personnalisé depuis la galerie', async ({ page }) => {
   await page.locator('#statsEdGroupBy').selectOption('cache_type');
   await pickChart(page, 'donut');
   // Un anneau colore chaque part : au-delà de 7 valeurs, « Autres » —
-  // le champ « Nombre de valeurs affichées » est borné et le dit.
-  await page.locator('#statsEdOptions summary').click();
+  // le champ « Nombre de valeurs affichées » est borné et le dit (section
+  // « Valeurs et tri »).
+  await openEdSection(page, 'statsEdValuesSection');
   await expect(page.locator('#statsEdTop')).toHaveAttribute('max', '7');
   await expect(page.locator('#statsEdTopHint')).toContainText('7');
   await page.locator('#btnStatsEdSave').click();
@@ -739,8 +743,9 @@ test('éditeur : l\'aperçu reste en vue quand le formulaire défile', async ({ 
   const best = (await snapshot(page)).cards[3];
   await cardAction(page, best.id, 'edit');
   await expect(page.locator('#statsEditorModal')).toBeVisible();
-  for (const section of ['#statsEdFiltersSection', '#statsEdOptions']) {
-    await page.locator(`${section} summary`).click();
+  // Toutes les sections dépliées : la colonne est à sa plus grande hauteur.
+  for (const section of ['statsEdFiltersSection', 'statsEdValuesSection', 'statsEdOptions', 'statsEdGoalSection', 'statsEdCardSection']) {
+    await openEdSection(page, section);
   }
   const body = page.locator('#statsEditorModal .modal-body');
   // Le formulaire déplié dépasse la fenêtre : il défile jusqu'en bas.
@@ -1214,7 +1219,7 @@ test('chiffre clé situé : mini-barres sur tout, écart sur une période, optio
 
   // Décochée dans l'éditeur : le chiffre seul.
   await cardAction(page, number.id, 'edit');
-  await page.locator('#statsEdOptions summary').click();
+  await openEdSection(page, 'statsEdOptions');
   await expect(page.locator('#statsEdContextRow')).toBeVisible();
   await page.locator('#statsEdContext').uncheck();
   await page.locator('#btnStatsEdSave').click();
@@ -1239,7 +1244,7 @@ test('éditeur : « Situer le chiffre » redessine l\'aperçu et compte comme mo
   expect(first.chart).toBe('number');
   await cardAction(page, first.id, 'edit');
   await expect(page.locator('#statsEditorModal')).toBeVisible();
-  await page.locator('#statsEdOptions summary').click();
+  await openEdSection(page, 'statsEdOptions');
   await expect(page.locator('#statsEdContextRow')).toBeVisible();
   await expect(page.locator('#statsEdContext')).toBeChecked();
   // « Toute la période » : la situation est la mini-barre de chaque année.
@@ -1271,7 +1276,7 @@ test('éditeur : comparer à la période précédente, puis présenter en écart
   await expect(page.locator('#statsEdCompare0')).toHaveValue('{"kind":"previous"}');
   await expect(page.locator('#statsEdCompareBlock')).toBeVisible();
   // Plusieurs périodes : le bloc parle de « périodes », « à date » proposé.
-  await expect(page.locator('#statsEdLayoutLabel')).toHaveText('Périodes');
+  await expect(page.locator('#statsEdLayoutLabel')).toHaveText('Présentation des périodes');
   await expect(page.locator('#statsEdToDateRow')).toBeVisible();
   await expect(page.locator('#statsEdLayout option')).toHaveCount(3);
 
@@ -1537,7 +1542,7 @@ test('2ᵉ dimension : par année découpé par type, empilé', async ({ page })
   await cardAction(page, target.id, 'edit');
   await expect(page.locator('#statsEdSplitRow')).toBeVisible();
   await page.locator('#statsEdSplitBy').selectOption('cache_type');
-  await page.locator('#statsEdOptions summary').click();
+  await openEdSection(page, 'statsEdValuesSection');
   await expect(page.locator('#statsEdStackRow')).toBeVisible();
   await page.locator('#statsEdStack').check();
   await page.locator('#btnStatsEdSave').click();
@@ -1573,7 +1578,7 @@ test('grille D/T, calendrier et radar se dessinent', async ({ page, request }) =
 test('éditeur : la palette se choisit pour des barres d\'une série', async ({ page, request }) => {
   const { card: target } = await openWithChart(page, request, { groupBy: 'container', view: { chart: 'bar' } }, 'M');
   await cardAction(page, target.id, 'edit');
-  await page.locator('#statsEdOptions summary').click();
+  await openEdSection(page, 'statsEdOptions');
   await expect(page.locator('#statsEdPaletteRow')).toBeVisible();
   await expect(page.locator('#statsEdPalette option')).toHaveCount(4);
   await page.locator('#statsEdPalette').selectOption('heat');
@@ -1658,7 +1663,7 @@ test('Mes poses : trouvailles et favoris reçus, comparés à mes trouvailles', 
     // Une seule période, deux sources : le bloc de comparaison parle de
     // « séries », et « à date » (qui coupe des périodes) est masqué.
     await expect(page.locator('#statsEdCompareBlock')).toBeVisible();
-    await expect(page.locator('#statsEdLayoutLabel')).toHaveText('Séries');
+    await expect(page.locator('#statsEdLayoutLabel')).toHaveText('Présentation des séries');
     await expect(page.locator('#statsEdToDateRow')).toBeHidden();
     await page.locator('#statsEdExtraSource0').selectOption('poses.received');
     await expect(page.locator('#statsEdPreviewNumber .stats-number-block')).toHaveCount(2);
@@ -2375,10 +2380,15 @@ test('le coin de la carte change sa largeur et sa hauteur', async ({ page, reque
 test('éditeur : la hauteur se choisit, sauf pour un chiffre clé', async ({ page }) => {
   await openStats(page);
   const cards = (await snapshot(page)).cards;
+  // Taille et hauteur vivent dans la section « Dans le tableau de bord »,
+  // fermée en modification : l'ouvrir pour éprouver le masquage réel.
   await cardAction(page, cards[0].id, 'edit');
+  await openEdSection(page, 'statsEdCardSection');
   await expect(page.locator('#statsEdHeightCol')).toBeHidden();
   await page.locator('#statsEditorModal [data-bs-dismiss="modal"]').last().click();
   await cardAction(page, cards[3].id, 'edit');
+  await openEdSection(page, 'statsEdCardSection');
+  await expect(page.locator('#statsEdHeightCol')).toBeVisible();
   await page.locator('#statsEdHeight').selectOption('L');
   await page.locator('#btnStatsEdSave').click();
   expect((await snapshot(page)).cards[3].height).toBe(460);

@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { importGpx } from './gpx-import.mjs';
+import { openEdSection } from './stats-editor.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE = path.join(HERE, 'fixtures', 'my-finds.gpx');
@@ -339,7 +340,8 @@ test('éditeur : menu « Cadrage de la carte » (continents, pays par leur nom)'
   await page.locator('#statsGalleryModal [data-question="custom"]').click();
   await expect(page.locator('#statsEditorModal')).toBeVisible();
   await page.locator('#statsEdGroupBy').selectOption('zone_region');
-  await page.locator('#statsEdOptions summary').click();
+  // Cadrage, échelle et nuances de la carte : section « Valeurs et tri ».
+  await openEdSection(page, 'statsEdValuesSection');
   await expect(page.locator('#statsEdMapFrame')).toBeVisible();
   await expect(page.locator('#statsEdMapFrame')).toHaveValue('auto');
   await expect.poll(() => page.locator('#statsEdMapFrame option[value="country:FR"]').count(), { timeout: 15_000 }).toBe(1);

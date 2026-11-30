@@ -409,8 +409,10 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         year: t('Année par année depuis le début'),
     };
 
+    // Options du menu « Unité » de l'éditeur (« Valeurs et tri »). Le libellé
+    // de none ne sert qu'à ce menu : stats_page_exports.js saute none.
     const NORMALIZE = {
-        none: t('Valeurs'),
+        none: t('Nombre'),
         percent: t('En pourcentage du total'),
         per_day: t('Par jour de la période'),
         per_km2: t('Par km² (densité)'),

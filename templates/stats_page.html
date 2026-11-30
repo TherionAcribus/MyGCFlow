@@ -287,19 +287,21 @@
                         <div class="row g-4">
                             <div class="col-lg-5">
                                 <div class="stats-phrase" role="group" aria-label="{{ _("Ce que montre le graphique") }}">
-                                    <!-- Sources : celles de la famille du tableau seulement. -->
+                                    <!-- Sources : celles de la famille du tableau seulement. Le « + »
+                                         à droite du menu ajoute une source comparée (usage rare : une
+                                         icône plutôt qu'une rangée entière de la phrase). -->
                                     <label for="statsEdSource" class="stats-phrase-word">{{ _("Dans") }}</label>
-                                    <select id="statsEdSource" class="form-select"></select>
-                                    <div id="statsEdSourceList" class="stats-compare-list"></div>
-                                    <div id="statsEdAddSourceRow" class="stats-compare-list">
-                                        <span aria-hidden="true"></span>
-                                        <button type="button" id="btnStatsEdAddSource" class="btn btn-sm btn-ghost-primary stats-add-compare">
-                                            <i class="ti ti-plus" aria-hidden="true"></i> {{ _("Comparer à une autre source") }}
+                                    <div class="stats-compare-row">
+                                        <select id="statsEdSource" class="form-select"></select>
+                                        <button type="button" id="btnStatsEdAddSource" class="btn btn-ghost-primary btn-icon"
+                                                aria-label="{{ _("Comparer à une autre source") }}" title="{{ _("Comparer à une autre source") }}">
+                                            <i class="ti ti-plus" aria-hidden="true"></i>
                                         </button>
                                     </div>
+                                    <div id="statsEdSourceList" class="stats-compare-list"></div>
                                     <label for="statsEdMeasure" class="stats-phrase-word">{{ _("afficher") }}</label>
                                     <select id="statsEdMeasure" class="form-select"></select>
-                                    <label for="statsEdGroupBy" class="visually-hidden">{{ _("Regroupement") }}</label>
+                                    <label for="statsEdGroupBy" class="stats-phrase-word">{{ _("regroupé") }}</label>
                                     <select id="statsEdGroupBy" class="form-select"></select>
                                     <!-- 2ᵉ dimension (masquée pour un chiffre clé). -->
                                     <div id="statsEdSplitRow" class="stats-compare-list">
@@ -355,29 +357,13 @@
                                     </div>
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="statsEdTitle" class="form-label">{{ _("Titre") }}</label>
-                                    <input type="text" id="statsEdTitle" class="form-control" maxlength="80">
-                                </div>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-7">
-                                        <label for="statsEdSize" class="form-label">{{ _("Taille") }}</label>
-                                        <select id="statsEdSize" class="form-select"></select>
-                                    </div>
-                                    <div class="col-5" id="statsEdHeightCol">
-                                        <label for="statsEdHeight" class="form-label">{{ _("Hauteur") }}</label>
-                                        <select id="statsEdHeight" class="form-select">
-                                            <option value="M">{{ _("Normale") }}</option>
-                                            <option value="L">{{ _("Grande") }}</option>
-                                        </select>
-                                    </div>
-                                </div>
-
                                 <!-- Comparaison : visible dès que le graphique compare plusieurs périodes
-                                     ou plusieurs sources (le libellé dit alors « Séries »). -->
+                                     ou plusieurs sources (le libellé dit alors « séries »). Juste sous la
+                                     phrase : c'est elle qui le déclenche (« Comparer à… »). -->
                                 <div id="statsEdCompareBlock" class="stats-ed-compare" hidden>
+                                    <div class="stats-ed-group-title">{{ _("Comparaison") }}</div>
                                     <div class="mb-3">
-                                        <label for="statsEdLayout" id="statsEdLayoutLabel" class="form-label">{{ _("Périodes") }}</label>
+                                        <label for="statsEdLayout" id="statsEdLayoutLabel" class="form-label">{{ _("Présentation des périodes") }}</label>
                                         <select id="statsEdLayout" class="form-select"></select>
                                         <!-- Superposées et coupées à huit (une teinte chacune) : proposer
                                              le côte à côte, qui les montre toutes, ou (courbes) la mise
@@ -440,98 +426,100 @@
                                     <div id="statsEdFiltersForm" class="stats-filters-form"></div>
                                 </details>
 
-                                <details id="statsEdOptions" class="stats-ed-options">
-                                    <summary>{{ _("Options d'affichage") }}</summary>
-                                    <div class="stats-ed-group">
-                                        <div class="stats-ed-group-title">{{ _("Données") }}</div>
-                                        <div class="mb-3" id="statsEdNormalizeRow">
-                                            <label for="statsEdNormalize" class="form-label">{{ _("Valeurs") }}</label>
-                                            <select id="statsEdNormalize" class="form-select"></select>
-                                            <div class="form-hint">{{ _("En pourcentage, des périodes de tailles différentes se comparent mieux.") }}</div>
-                                        </div>
-                                        <!-- Juste sous « Valeurs » : la case écrit sur le graphique
-                                             les valeurs que ce menu définit (nombre, pourcentage…). -->
-                                        <div class="form-check mb-3" id="statsEdLabelsRow">
-                                            <input type="checkbox" id="statsEdLabels" class="form-check-input">
-                                            <label for="statsEdLabels" class="form-check-label">{{ _("Afficher les valeurs") }}</label>
-                                        </div>
-                                        <div class="mb-3" id="statsEdTopRow">
-                                            <label for="statsEdTop" class="form-label">{{ _("Nombre de valeurs affichées") }}</label>
-                                            <input type="number" id="statsEdTop" class="form-control" min="3" max="50" step="1">
-                                            <div class="form-hint" id="statsEdTopHint">{{ _("Les suivantes sont regroupées dans « Autres ».") }}</div>
-                                        </div>
-                                        <div class="mb-3" id="statsEdSortRow">
-                                            <label for="statsEdSort" class="form-label">{{ _("Ordre") }}</label>
-                                            <select id="statsEdSort" class="form-select">
-                                                <option value="natural">{{ _("Par défaut") }}</option>
-                                                <option value="value">{{ _("Du plus grand au plus petit") }}</option>
-                                                <option value="label">{{ _("Alphabétique") }}</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-check mb-2" id="statsEdStackRow">
-                                            <input type="checkbox" id="statsEdStack" class="form-check-input">
-                                            <label for="statsEdStack" class="form-check-label">{{ _("Empiler les séries") }}</label>
-                                        </div>
-                                        <!-- Carte par zones : cadrage, échelle et nuances de la légende. -->
-                                        <div class="mb-3" id="statsEdMapFrameRow" hidden>
-                                            <label for="statsEdMapFrame" class="form-label">{{ _("Cadrage de la carte") }}</label>
-                                            <select id="statsEdMapFrame" class="form-select"></select>
-                                            <div class="form-hint">{{ _("Un continent ou un pays ne garde que ses trouvailles : les autres sont comptées sous la carte (« Hors du cadre »).") }}</div>
-                                        </div>
-                                        <div class="mb-3" id="statsEdMapScaleRow" hidden>
-                                            <label for="statsEdMapScale" class="form-label">{{ _("Échelle des couleurs") }}</label>
-                                            <select id="statsEdMapScale" class="form-select">
-                                                <option value="quantile">{{ _("Équilibrée (autant de zones par couleur)") }}</option>
-                                                <option value="linear">{{ _("Régulière") }}</option>
-                                                <option value="log">{{ _("Logarithmique (grands écarts)") }}</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3" id="statsEdMapClassesRow" hidden>
-                                            <label for="statsEdMapClasses" class="form-label">{{ _("Nuances") }}</label>
-                                            <input type="number" id="statsEdMapClasses" class="form-control" min="3" max="7" step="1">
-                                        </div>
+                                <!-- Ce que le graphique compte et comment il le trie : réglages de
+                                     données, à part de l'apparence. Masquée entièrement quand aucune
+                                     de ses rangées n'a d'objet (stats_page_editor.js › syncEditorForm). -->
+                                <details id="statsEdValuesSection" class="stats-ed-options">
+                                    <summary>{{ _("Valeurs et tri") }}</summary>
+                                    <div class="mb-3" id="statsEdNormalizeRow">
+                                        <label for="statsEdNormalize" class="form-label">{{ _("Unité") }}</label>
+                                        <select id="statsEdNormalize" class="form-select"></select>
+                                        <!-- Sans objet avec une seule série : rien à comparer. -->
+                                        <div class="form-hint" id="statsEdNormalizeHint">{{ _("En pourcentage, des périodes de tailles différentes se comparent mieux.") }}</div>
                                     </div>
-                                    <div class="stats-ed-group">
-                                        <div class="stats-ed-group-title">{{ _("Apparence") }}</div>
-                                        <div class="mb-3" id="statsEdOrientationRow">
-                                            <label for="statsEdOrientation" class="form-label">{{ _("Sens des barres") }}</label>
-                                            <select id="statsEdOrientation" class="form-select">
-                                                <option value="vertical">{{ _("Verticales") }}</option>
-                                                <option value="horizontal">{{ _("Horizontales") }}</option>
-                                            </select>
-                                        </div>
-                                        <div class="mb-3" id="statsEdPaletteRow">
-                                            <label for="statsEdPalette" class="form-label">{{ _("Couleurs") }}</label>
-                                            <select id="statsEdPalette" class="form-select"></select>
-                                        </div>
-                                        <div class="form-check mb-2" id="statsEdSmoothRow">
-                                            <input type="checkbox" id="statsEdSmooth" class="form-check-input">
-                                            <label for="statsEdSmooth" class="form-check-label">{{ _("Courbe lissée") }}</label>
-                                        </div>
-                                        <div class="form-check mb-2" id="statsEdLogRow">
-                                            <input type="checkbox" id="statsEdLog" class="form-check-input">
-                                            <label for="statsEdLog" class="form-check-label">{{ _("Échelle logarithmique") }}</label>
-                                        </div>
-                                        <!-- Chiffre clé : écart avec la période précédente, ou
-                                             mini-barres année par année (numberContext). -->
-                                        <div class="form-check mb-2" id="statsEdContextRow">
-                                            <input type="checkbox" id="statsEdContext" class="form-check-input">
-                                            <label for="statsEdContext" class="form-check-label">{{ _("Situer le chiffre (écart avec la période précédente, ou année par année)") }}</label>
-                                        </div>
-                                        <div class="form-check mb-2" id="statsEdRecordRow">
-                                            <input type="checkbox" id="statsEdRecord" class="form-check-input">
-                                            <label for="statsEdRecord" class="form-check-label">{{ _("Mettre le record en avant") }}</label>
-                                        </div>
+                                    <div class="mb-3" id="statsEdTopRow">
+                                        <label for="statsEdTop" class="form-label">{{ _("Nombre de valeurs affichées") }}</label>
+                                        <input type="number" id="statsEdTop" class="form-control" min="3" max="50" step="1">
+                                        <div class="form-hint" id="statsEdTopHint">{{ _("Les suivantes sont regroupées dans « Autres ».") }}</div>
+                                    </div>
+                                    <div class="mb-3" id="statsEdSortRow">
+                                        <label for="statsEdSort" class="form-label">{{ _("Ordre") }}</label>
+                                        <select id="statsEdSort" class="form-select">
+                                            <option value="natural">{{ _("Par défaut") }}</option>
+                                            <option value="value">{{ _("Du plus grand au plus petit") }}</option>
+                                            <option value="label">{{ _("Alphabétique") }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-check mb-2" id="statsEdStackRow">
+                                        <input type="checkbox" id="statsEdStack" class="form-check-input">
+                                        <label for="statsEdStack" class="form-check-label">{{ _("Empiler les séries") }}</label>
+                                    </div>
+                                    <!-- Carte par zones : cadrage, échelle et nuances de la légende. -->
+                                    <div class="mb-3" id="statsEdMapFrameRow" hidden>
+                                        <label for="statsEdMapFrame" class="form-label">{{ _("Cadrage de la carte") }}</label>
+                                        <select id="statsEdMapFrame" class="form-select"></select>
+                                        <div class="form-hint">{{ _("Un continent ou un pays ne garde que ses trouvailles : les autres sont comptées sous la carte (« Hors du cadre »).") }}</div>
+                                    </div>
+                                    <div class="mb-3" id="statsEdMapScaleRow" hidden>
+                                        <label for="statsEdMapScale" class="form-label">{{ _("Échelle des couleurs") }}</label>
+                                        <select id="statsEdMapScale" class="form-select">
+                                            <option value="quantile">{{ _("Équilibrée (autant de zones par couleur)") }}</option>
+                                            <option value="linear">{{ _("Régulière") }}</option>
+                                            <option value="log">{{ _("Logarithmique (grands écarts)") }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3" id="statsEdMapClassesRow" hidden>
+                                        <label for="statsEdMapClasses" class="form-label">{{ _("Nuances") }}</label>
+                                        <input type="number" id="statsEdMapClasses" class="form-control" min="3" max="7" step="1">
                                     </div>
                                 </details>
 
-                                <!-- Objectif et projection : leur propre section, découvrable sans
-                                     ouvrir « Options d'affichage » ; masquée quand le graphique
-                                     n'a pas d'objectif possible (goalApplies). -->
+                                <!-- L'allure du graphique, sans effet sur ce qu'il compte. -->
+                                <details id="statsEdOptions" class="stats-ed-options">
+                                    <summary>{{ _("Apparence") }}</summary>
+                                    <!-- La case écrit sur le graphique les valeurs que le menu
+                                         « Unité » définit (nombre, pourcentage…). -->
+                                    <div class="form-check mb-3" id="statsEdLabelsRow">
+                                        <input type="checkbox" id="statsEdLabels" class="form-check-input">
+                                        <label for="statsEdLabels" class="form-check-label">{{ _("Afficher les valeurs") }}</label>
+                                    </div>
+                                    <div class="mb-3" id="statsEdOrientationRow">
+                                        <label for="statsEdOrientation" class="form-label">{{ _("Sens des barres") }}</label>
+                                        <select id="statsEdOrientation" class="form-select">
+                                            <option value="vertical">{{ _("Verticales") }}</option>
+                                            <option value="horizontal">{{ _("Horizontales") }}</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3" id="statsEdPaletteRow">
+                                        <label for="statsEdPalette" class="form-label">{{ _("Couleurs") }}</label>
+                                        <select id="statsEdPalette" class="form-select"></select>
+                                    </div>
+                                    <div class="form-check mb-2" id="statsEdSmoothRow">
+                                        <input type="checkbox" id="statsEdSmooth" class="form-check-input">
+                                        <label for="statsEdSmooth" class="form-check-label">{{ _("Courbe lissée") }}</label>
+                                    </div>
+                                    <div class="form-check mb-2" id="statsEdLogRow">
+                                        <input type="checkbox" id="statsEdLog" class="form-check-input">
+                                        <label for="statsEdLog" class="form-check-label">{{ _("Échelle logarithmique") }}</label>
+                                    </div>
+                                    <!-- Chiffre clé : écart avec la période précédente, ou
+                                         mini-barres année par année (numberContext). -->
+                                    <div class="form-check mb-2" id="statsEdContextRow">
+                                        <input type="checkbox" id="statsEdContext" class="form-check-input">
+                                        <label for="statsEdContext" class="form-check-label">{{ _("Situer le chiffre (écart avec la période précédente, ou année par année)") }}</label>
+                                    </div>
+                                    <div class="form-check mb-2" id="statsEdRecordRow">
+                                        <input type="checkbox" id="statsEdRecord" class="form-check-input">
+                                        <label for="statsEdRecord" class="form-check-label">{{ _("Mettre le record en avant") }}</label>
+                                    </div>
+                                </details>
+
+                                <!-- Objectif et projection : leur propre section ; masquée quand le
+                                     graphique n'a pas d'objectif possible (goalApplies). -->
                                 <details id="statsEdGoalSection" class="stats-ed-options">
                                     <summary>{{ _("Objectif") }}</summary>
                                     <div class="mb-2" id="statsEdGoalRow">
-                                        <label for="statsEdGoal" class="form-label">{{ _("Objectif") }}</label>
+                                        <label for="statsEdGoal" class="form-label">{{ _("Valeur à atteindre") }}</label>
                                         <input type="number" id="statsEdGoal" class="form-control form-control-sm stats-ed-goal" min="1" max="10000000" step="1" inputmode="numeric" placeholder="{{ _("Aucun") }}">
                                     </div>
                                     <div class="form-check mb-2" id="statsEdProjectionRow">
@@ -547,6 +535,27 @@
                                         <div class="form-hint">{{ _("Des nombres ronds (100, 500, 1 000…) selon la hauteur de la courbe, datés au jour près.") }}</div>
                                     </div>
                                 </details>
+
+                                <!-- Place du graphique dans le tableau de bord : réglable aussi en
+                                     tirant le coin de la carte — dernière section, ouverte d'office
+                                     à la création seulement (openEditor). Le titre n'y est pas : il
+                                     vit dans le cadre d'aperçu, en regard de ce qu'il nomme. -->
+                                <details id="statsEdCardSection" class="stats-ed-options">
+                                    <summary>{{ _("Dans le tableau de bord") }}</summary>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-7">
+                                            <label for="statsEdSize" class="form-label">{{ _("Taille") }}</label>
+                                            <select id="statsEdSize" class="form-select"></select>
+                                        </div>
+                                        <div class="col-5" id="statsEdHeightCol">
+                                            <label for="statsEdHeight" class="form-label">{{ _("Hauteur") }}</label>
+                                            <select id="statsEdHeight" class="form-select">
+                                                <option value="M">{{ _("Normale") }}</option>
+                                                <option value="L">{{ _("Grande") }}</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </details>
                             </div>
                             <div class="col-lg-7">
                                 <!-- Type de graphique : tous les types en boutons, les incompatibles
@@ -555,7 +564,11 @@
                                      dans dataset.value du conteneur. -->
                                 <div id="statsEdChart" class="stats-chart-picker" role="radiogroup" aria-label="{{ _("Type de graphique") }}"></div>
                                 <div class="stats-ed-preview-frame">
-                                    <h3 id="statsEdPreviewTitle" class="stats-card-title"></h3>
+                                    <!-- Le titre est dans le cadre : ce que l'on voit est ce que la
+                                         carte affichera — vide, l'indication montre le titre
+                                         automatique ; rempli, le titre choisi. -->
+                                    <input type="text" id="statsEdTitle" maxlength="80"
+                                           aria-label="{{ _("Titre du graphique") }}">
                                     <div id="statsEdPreview" class="stats-chart"></div>
                                     <div id="statsEdPreviewNumber" class="stats-number" hidden></div>
                                 </div>

@@ -434,10 +434,12 @@ function bindEvents() {
     $('statsEdSize').addEventListener('change', () => {
         if (state.editor) state.editor.sizeTouched = true;
     });
+    // Le champ est lui-même le titre affiché en tête de l'aperçu : rien à
+    // reporter, juste la saisie lue (titleTouched, confirmation à la
+    // fermeture).
     $('statsEdTitle').addEventListener('input', () => {
         state.editor.titleTouched = true;
         readEditorForm();
-        $('statsEdPreviewTitle').textContent = chartTitle(state.editor.item.spec);
     });
     $('btnStatsEdSave').addEventListener('click', saveEditor);
     const editor = $('statsEditorModal');

@@ -264,8 +264,10 @@ du tableau.
 
 **Éditeur** : « sur [période] comparé à [la période précédente] [×] /
 + Comparer à une autre période » (lignes en `display: contents` dans la
-grille de la phrase) ; bloc « Périodes / Alignement / à date » visible
-dès plusieurs périodes ; « Valeurs » dans les options. Menus : global =
+grille de la phrase) ; bloc « Comparaison » juste sous la phrase
+(« Présentation des périodes » / Alignement / « à date ») visible dès
+plusieurs périodes ou sources ; l'unité (nombre, pourcentage, par jour)
+dans la section « Valeurs et tri ». Menus : global =
 tout, 12 derniers mois, cette année, ce mois-ci, années passées ;
 graphique = + chaque année / chaque mois ; « comparé à » = + la période
 précédente. **« La période précédente » se lit d'après la ligne d'avant**
@@ -305,14 +307,14 @@ Superposées et coupées à huit (`overlayCutsPeriods` de chart_spec.mjs :
 résultat `truncated`, au moins `MAX_SERIES` périodes, « côte à côte »
 permis, pas une survie) : la note de la carte le dit (« Seules les 8
 périodes les plus récentes sont superposées : « côte à côte » les montre
-toutes ») et l'éditeur pose sous « Périodes » une aide avec le bouton
-« Passer en côte à côte » (`#statsEdOverlayHint`, `syncOverlayHint`,
-`useSideBySide`) — et, pour des courbes, « Mettre la plus récente en
-avant » (`#btnStatsEdHighlight`, `useHighlight`).
+toutes ») et l'éditeur pose sous « Présentation des périodes » une aide
+avec le bouton « Passer en côte à côte » (`#statsEdOverlayHint`,
+`syncOverlayHint`, `useSideBySide`) — et, pour des courbes, « Mettre la
+plus récente en avant » (`#btnStatsEdHighlight`, `useHighlight`).
 
 **Période mise en avant** (`compare.highlight`, 2026-11-29) : case
-« Mettre en avant la période la plus récente » sous « Périodes »
-(`#statsEdHighlightRow`), seulement quand `highlightApplies` (chart_spec.mjs) :
+« Mettre en avant la période la plus récente » sous « Présentation des
+périodes » (`#statsEdHighlightRow`), seulement quand `highlightApplies` (chart_spec.mjs) :
 superposées, courbe ou aire, plusieurs périodes, une seule source, sans
 2ᵉ dimension, pas une survie — une série par période. Pas pour les barres
 (des dizaines de barres grises groupées ne se lisent pas). Coupée par
@@ -1661,12 +1663,11 @@ chart_goal.mjs.
   Seulement une période en cours, des valeurs non mises à l'échelle, et
   hors vidéo (`ctx.today` absent : une courbe à moitié révélée ne se
   prolonge pas).
-- Éditeur : champ « Objectif » et case « Prolonger à ce rythme » dans leur
-  propre section « Objectif » (`#statsEdGoalSection`, à la suite de
-  « Options d'affichage », masquée quand `goalApplies` est faux, ouverte
-  quand le graphique en a un) — découvrable sans ouvrir les options.
-  Panneau vidéo : objectif et projection ne suivent pas
-  (`dropped: 'goal'`, signalé).
+- Éditeur : champ « Valeur à atteindre » et case « Prolonger à ce rythme »
+  dans leur propre section « Objectif » (`#statsEdGoalSection`, après
+  « Apparence », masquée quand `goalApplies` est faux, ouverte quand le
+  graphique en a un). Panneau vidéo : objectif et projection ne suivent
+  pas (`dropped: 'goal'`, signalé).
 - Galerie : groupe « Objectifs et projections » — `next_milestone` (objectif
   posé à l'ajout : le cap rond au-dessus du total, `nextMilestone`),
   `year_pace`, `year_curve` ; « Suis-je en avance sur l'an dernier ? »
@@ -1814,7 +1815,27 @@ dernière copie valide).
 
 Éditeur : le formulaire est relu en description, normalisé, puis recalé
 dessus (une combinaison impossible est réparée sous les yeux de
-l'utilisateur). **Le type de graphique se choisit dans un sélecteur
+l'utilisateur). **Colonne gauche** (2026-11-30, lot 3 du chantier UX) :
+la phrase à compléter en tête (« Dans [source] [+] / afficher / regroupé /
+découpé par — « — aucun découpage — » pour l'absence — / sur / comparé à » —
+« Comparer à une autre source » est le bouton icône `+` à droite du menu de
+source, masqué quand toutes les sources sont prises), puis le bloc
+« Comparaison » (`#statsEdCompareBlock`, dès plusieurs périodes ou
+sources), puis les sections repliables dans l'ordre : « Filtres »,
+« Valeurs et tri » (`#statsEdValuesSection` : unité — libellé « Unité »,
+options « Nombre » / « En pourcentage du total » /…, nombre de valeurs,
+ordre, empilement, réglages des cartes par zones ; l'aide du pourcentage
+seulement quand plusieurs séries se comparent), « Apparence »
+(`#statsEdOptions` : valeurs affichées, sens des barres, couleurs, lissage,
+échelle log, chiffre situé, record), « Objectif », « Dans le tableau de
+bord » (`#statsEdCardSection` : taille et hauteur — ouverte d'office à la
+création seulement). Une section dont toutes les rangées sont masquées est
+masquée elle-même (fin de `syncEditorForm`). **Le titre est le champ en
+tête du cadre d'aperçu** (`#statsEdTitle` a remplacé le `<h3>` d'aperçu) :
+ce que l'on voit est ce que la carte affichera — vide, son indication est
+le titre automatique (rafraîchie dans `syncEditorForm`) ; rempli, le titre
+choisi — gras, sans bordure au repos, la bordure paraît au survol et au
+focus. **Le type de graphique se choisit dans un sélecteur
 visuel** (2026-11-30, `#statsEdChart`, en tête de la colonne de l'aperçu) :
 un bouton par type d'`EDITOR_CHARTS` — tous, toujours, dans le même ordre —
 icône Tabler sur nom. Un type incompatible avec la description courante
