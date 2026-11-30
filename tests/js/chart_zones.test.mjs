@@ -289,7 +289,11 @@ test('options ECharts : vignettes, légende, contours des zones changées', () =
     assert.equal(option.series.length, 3);
     assert.ok(option.series.every((x, i) => x.type === 'map' && x.geoIndex === i));
     assert.deepEqual(option.geo[0].boundingCoords, zoneMap.bounds);
+    // Contour marqué pour les zones qui ont changé depuis la vignette
+    // précédente ; les frontières, une seule couleur (le fond) partout.
     assert.deepEqual(option.geo[2].regions.map((r) => r.name), ['FR-BRE', 'BE-VLI']);
+    assert.ok(option.geo[2].regions.every((r) => r.itemStyle.borderWidth > 1));
+    assert.ok(option.geo.every((g) => g.itemStyle.borderColor === tokens.surface));
     assert.equal(option.visualMap.type, 'piecewise');
     assert.equal(option.visualMap.pieces.length, result.zones.scale.classes);
     assert.deepEqual(option.series[0].data, [{ name: 'FR-BRE', value: 2 }]);

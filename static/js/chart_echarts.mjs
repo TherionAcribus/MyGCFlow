@@ -1920,13 +1920,24 @@ function mapOption(result, spec, ctx) {
             width: `${width - 2}%`,
             height: `${height - titleBand - 2}%`,
         };
+        // Contour des zones qui ont changé depuis la vignette précédente :
+        // une seule couleur (le texte), comme les frontières — un contour
+        // noir ou blanc selon la zone rendait la carte disparate.
+        const changedRegions = (highlight ? s.changed : []).map((name) => ({
+            name, itemStyle: { borderColor: tokens.text, borderWidth: 1.4 },
+        }));
         geo.push({
             map: zm.name,
             roam: false,
             ...(zm.aspectScale ? { aspectScale: zm.aspectScale } : {}),
             ...place,
             ...(zm.bounds ? { boundingCoords: zm.bounds } : {}),
-            itemStyle: { areaColor: tokens.empty, borderColor: tokens.grid, borderWidth: 0.6 },
+            // Frontières : une seule couleur pour toute la carte, celle du
+            // fond (blanc en clair, fond de carte en sombre) — un liseré entre
+            // les zones, comme entre les cases d'une grille, juste avec
+            // toutes les palettes. Le gris du quadrillage (--chart-grid)
+            // disparaissait entre zones claires et cernait durement les autres.
+            itemStyle: { areaColor: tokens.empty, borderColor: tokens.surface, borderWidth: 0.8 },
             emphasis: { label: { show: false }, itemStyle: { areaColor: tokens.empty, borderColor: tokens.text, borderWidth: 1.2 } },
             select: { disabled: true },
             regions: [
@@ -1936,10 +1947,7 @@ function mapOption(result, spec, ctx) {
                     name, silent: true,
                     itemStyle: { areaColor: tokens.surface, borderColor: tokens.grid, borderWidth: 0.5 },
                 })),
-                // Zones qui ont changé depuis la vignette précédente : contour.
-                ...(highlight ? s.changed.map((name) => ({
-                    name, itemStyle: { borderColor: tokens.text, borderWidth: 1.4 },
-                })) : []),
+                ...changedRegions,
             ],
         });
         const values = zoneValueSeries(result, spec, ctx, zm, legend, i, place);

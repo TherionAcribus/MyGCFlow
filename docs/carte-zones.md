@@ -300,7 +300,17 @@ sous-régions et régions de ces pays.
   ECharts.
 - `visualMap` `piecewise` commun, légende de `zoneLegend` (classes entières
   « 4–7 », années, ou intervalles avec l'unité sur la dernière classe).
-- Contour des zones changées par `geo.regions`.
+- **Frontières d'une seule couleur, celle du fond** (2026-11-30,
+  `tokens.surface`, 0,8 px) : un liseré entre les zones, comme entre les
+  cases d'une grille, juste avec toutes les palettes et les deux modes.
+  L'ancien gris (`--chart-grid`) disparaissait entre zones claires et
+  cernait durement les autres (trait quasi noir sur le haut du dégradé en
+  mode sombre). Essai écarté le même jour : une frontière ton sur ton par
+  zone (teinte de sa classe) — une carte bariolée de traits différents.
+  Les voisins d'un cadrage gardent le gris (`backdrop`).
+- Contour des zones changées par `geo.regions` (1,4 px) : une seule
+  couleur, celle du texte (`tokens.text`). Essai écarté le même jour :
+  noir ou blanc selon la zone (`labelColorOn`), contours disparates.
 - Titre de vignette : « départements : 41 · Trouvailles : 312 ».
 - Infobulle : nom, valeur, rang, écart avec la vignette précédente.
 - `mapHeight` : la carte du tableau s'allonge avec le nombre de rangées de
