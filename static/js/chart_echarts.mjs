@@ -100,6 +100,13 @@ function visibleOn(color, tokens) {
     return ratio !== null && ratio < 1.4 ? tokens.textMuted : color;
 }
 
+// Texte dans une couleur de série : gardée si elle se lit sur le fond (3:1,
+// texte gras), sinon la couleur du texte.
+function readableOn(color, tokens) {
+    const ratio = contrastRatio(color, tokens.surface);
+    return ratio !== null && ratio < 3 ? tokens.text : color;
+}
+
 // Couleur dans l'espace OKLab (écarts perçus comparables d'une teinte à
 // l'autre, contrairement au RGB).
 function oklab(hex) {
@@ -550,7 +557,11 @@ function common(ctx, showLegend) {
     return {
         // « Réduire les animations » : les graphiques sont posés d'un coup.
         animationDuration: ctx.reduceMotion ? 0 : 400,
-        animationDurationUpdate: ctx.reduceMotion ? 0 : 300,
+        // Changement de période ou de filtres : barres, parts et courbes
+        // glissent vers leurs nouvelles valeurs (renderChartInto ne doit pas
+        // appeler resize() derrière, qui couperait la transition).
+        animationDurationUpdate: ctx.reduceMotion ? 0 : 500,
+        animationEasingUpdate: 'cubicOut',
         backgroundColor: 'transparent',
         // Police de la page (stats_page_state.js › readTokens) : un canvas refuse
         // « inherit » et retombait sur 10 px sans-serif, quelle que soit la
@@ -879,6 +890,233 @@ function highlightSeries(series, identities, focusIndex, { othersName, endName }
     });
 }
 
+// ---------------------------------------------------------------------------
+// Classement dans le temps (`view.chart: 'bump'`)
+// ---------------------------------------------------------------------------
+
+// Rang de chaque série (valeur de la 2ᵉ dimension) à chaque clé, 1 = la plus
+// forte : seulement la première période, sans « Autres » ni « Inconnu »
+// (qui ne sont pas des concurrents), et seulement là où la valeur est
+// positive — absent, pas de point. À égalité, l'ordre des séries (le total
+// décroissant du moteur) départage : les lignes restent stables.
+//   → { ranks: [[rang | null par clé] par série], ranked: [bool par série], count }
+export function bumpRanks(result) {
+    const ranked = result.series.map((s) => s.periodIndex === 0 && s.split !== OTHERS_KEY && s.split !== UNKNOWN_KEY);
+    const ranks = result.series.map(() => result.keys.map(() => null));
+    result.keys.forEach((_, k) => {
+        const present = [];
+        result.series.forEach((s, i) => {
+            const v = s.values[k];
+            if (ranked[i] && v !== null && v !== undefined && v > 0) present.push({ i, v });
+        });
+        present.sort((a, b) => b.v - a.v || a.i - b.i);
+        present.forEach(({ i }, r) => { ranks[i][k] = r + 1; });
+    });
+    return { ranks, ranked, count: ranked.filter(Boolean).length };
+}
+
+function bumpOption(result, spec, ctx) {
+    const { tokens, labels } = ctx;
+    const look = lookOf(tokens);
+    const identities = seriesIdentity(result, spec, ctx);
+    const { ranks, ranked, count } = bumpRanks(result);
+    const format = valueFormatter(spec, result, ctx);
+    const heads = axisLabels(result, ctx, { long: true });
+    const withLabels = Boolean(spec.view.labels);
+    // Le nom au bout de chaque ligne (pas de légende) : place à droite.
+    const names = identities.map((identity, i) => (ranked[i] ? identity.name : ''));
+    const right = Math.min(170, Math.max(24, ...names.map((name) => (name ? endLabelWidth(name) : 0))));
+    const series = result.series.map((s, i) => ({
+        type: 'line',
+        name: identities[i].name,
+        color: identities[i].color,
+        // Séries alignées sur celles du résultat (clic → clickTarget) ;
+        // « Autres », « Inconnu » et les autres périodes restent vides.
+        data: ranked[i] ? ranks[i] : ranks[i].map(() => null),
+        smooth: spec.view.smooth ? 0.35 : false,
+        connectNulls: false,
+        symbol: 'circle',
+        symbolSize: withLabels ? 18 : Math.max(8, look.symbolSize),
+        showSymbol: result.keys.length <= MAX_SYMBOL_KEYS,
+        lineStyle: { width: look.lineWidth + 1, cap: 'round', join: 'round' },
+        itemStyle: { borderColor: tokens.surface, borderWidth: withLabels ? 0 : 2 },
+        // Rang écrit dans le point.
+        label: withLabels ? {
+            show: true, position: 'inside', fontSize: 10, fontWeight: 600,
+            color: labelColorOn(identities[i].color), formatter: (p) => String(p.value),
+        } : { show: false },
+        // Nom lisible sur le fond (3:1) : le vert des traditionnelles sur
+        // fond sombre passe à la couleur du texte, la ligne garde la sienne.
+        endLabel: ranked[i] ? {
+            show: true, formatter: () => identities[i].name, color: readableOn(identities[i].color, tokens), fontWeight: 600, distance: 8,
+            width: right - 14, overflow: 'truncate',
+        } : { show: false },
+        emphasis: { focus: 'series', lineStyle: { width: look.lineWidth + 2 } },
+        triggerLineEvent: true,
+    }));
+    return {
+        ...common(ctx, false),
+        grid: { left: 8, right, top: 14, bottom: 8, containLabel: true },
+        tooltip: {
+            ...tooltipBase(tokens),
+            trigger: 'axis',
+            axisPointer: { type: 'line', lineStyle: { color: tokens.textMuted, width: 1 } },
+            // Du premier au dernier : rang, nom, valeur.
+            formatter: (params) => {
+                const list = Array.isArray(params) ? params : [params];
+                if (!list.length) return '';
+                const k = list[0].dataIndex;
+                const rows = result.series.map((s, i) => ({ i, rank: ranks[i][k] }))
+                    .filter((row) => ranked[row.i] && row.rank !== null)
+                    .sort((a, b) => a.rank - b.rank)
+                    .map(({ i, rank }) => `<div>${marker(identities[i].color)}${rank}. ${escapeHtml(identities[i].name)} `
+                        + `<span style="color:${tokens.textMuted}">${escapeHtml(format(result.series[i].values[k]))}</span></div>`);
+                return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[k] ?? '')}</div>${rows.join('')}`;
+            },
+        },
+        // Demi-case de marge aux deux bouts : les points des bords ne
+        // mordent ni sur l'axe des rangs ni sur le bord.
+        xAxis: { ...categoryAxis(result, ctx, { isBar: false }), boundaryGap: true },
+        yAxis: {
+            id: 'rank',
+            type: 'value',
+            inverse: true,
+            min: 1,
+            max: Math.max(1, count),
+            interval: 1,
+            ...axisStyle(tokens),
+            axisLine: { show: false },
+            splitLine: { show: true, lineStyle: { color: tokens.grid } },
+            // Rangs écrits dans les points : l'axe n'a plus à les répéter.
+            axisLabel: { show: !withLabels, color: tokens.textMuted, formatter: (v) => (Number.isInteger(v) ? String(v) : '') },
+        },
+        series,
+    };
+}
+
+// ---------------------------------------------------------------------------
+// En crêtes (`compare.layout: 'ridge'`)
+// ---------------------------------------------------------------------------
+
+// Une ligne de base par période, la plus ancienne en haut ; le sommet de
+// la plus haute valeur monte de RIDGE_PEAK lignes, sur celles du dessus.
+// Échelle commune : une crête plus haute est une période plus forte.
+export const RIDGE_ROW = 30;
+export const RIDGE_PEAK = 1.8;
+const RIDGE_EXTRA = 56;
+
+export function ridgeHeight(rows) {
+    const height = Math.round(RIDGE_EXTRA + (rows - 1 + RIDGE_PEAK) * RIDGE_ROW);
+    // Peu de périodes : la hauteur de la carte suffit.
+    return height > 260 ? height : null;
+}
+
+// Couleur à mi-chemin de deux teintes (`t` = part de `b`), en hex.
+function mixHex(a, b, t) {
+    const [ra, ga, ba] = hexToRgb(a);
+    const [rb, gb, bb] = hexToRgb(b);
+    const c = (x, y) => Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
+    return `#${c(ra, rb)}${c(ga, gb)}${c(ba, bb)}`;
+}
+
+// Rang de chaque série du haut (0, la plus ancienne) vers le bas — dans
+// l'ordre du calendrier, quel que soit celui de la liste.
+function ridgeOrder(result) {
+    const order = result.series.map((s, i) => i)
+        .sort((a, b) => result.periods[result.series[a].periodIndex].from - result.periods[result.series[b].periodIndex].from);
+    const rank = new Array(result.series.length);
+    order.forEach((i, k) => { rank[i] = k; });
+    return { order, rank };
+}
+
+function ridgeOption(result, spec, ctx) {
+    const { tokens, labels } = ctx;
+    const look = lookOf(tokens);
+    const rows = result.series.length;
+    const { order, rank } = ridgeOrder(result);
+    // Vidéo : l'échelle de la courbe entière dès la première image.
+    let max = ctx.lockedMax ?? 0;
+    if (!max) for (const s of result.series) for (const v of s.values) if (v > max) max = v;
+    const scale = max > 0 ? RIDGE_PEAK / max : 0;
+    const line = tokens.series[0];
+    const names = result.series.map((s) => labels.periodLabel(result.periods[s.periodIndex]));
+    // Ligne de base de chaque série (la plus récente en bas, à 0).
+    const base = (i) => rows - 1 - rank[i];
+    const nameAtRow = new Map(result.series.map((s, i) => [base(i), names[i]]));
+    const series = result.series.map((s, i) => {
+        const newest = rank[i] === rows - 1;
+        const b = base(i);
+        return {
+            type: 'line',
+            name: names[i],
+            data: s.values.map((v) => (v === null || v === undefined ? null : b + Math.max(0, v) * scale)),
+            smooth: spec.view.smooth ? 0.4 : false,
+            connectNulls: false,
+            showSymbol: false,
+            symbol: 'none',
+            color: line,
+            // Les plus récentes devant : chaque crête cache le bas de celle
+            // du dessus.
+            z: 2 + rank[i],
+            lineStyle: { color: line, width: newest ? look.lineWidth : Math.max(1, look.lineWidth * 0.75) },
+            // Fond opaque (teinte mêlée à la carte) jusqu'à la ligne de base.
+            areaStyle: { color: mixHex(line, tokens.surface, newest ? 0.55 : 0.8), opacity: 1, origin: b },
+            emphasis: { disabled: true },
+        };
+    });
+    const heads = axisLabels(result, ctx, { long: true });
+    const format = valueFormatter(spec, result, ctx);
+    return {
+        ...common(ctx, false),
+        grid: { left: 8, right: 16, top: 8, bottom: 8, containLabel: true },
+        tooltip: {
+            ...tooltipBase(tokens),
+            trigger: 'axis',
+            axisPointer: { type: 'line', lineStyle: { color: tokens.textMuted, width: 1 } },
+            // Une ligne par période, de la plus récente à la plus ancienne ;
+            // en colonnes au-delà de douze.
+            formatter: (params) => {
+                const list = Array.isArray(params) ? params : [params];
+                if (!list.length) return '';
+                const k = list[0].dataIndex;
+                const shown = [...order].reverse();
+                const cols = Math.ceil(shown.length / 12);
+                const lines = Math.ceil(shown.length / cols);
+                // Colonne par colonne : on lit de haut en bas.
+                const cells = shown.map((i, n) => {
+                    const v = result.series[i].values[k];
+                    const col = 2 * Math.floor(n / lines) + 1;
+                    const row = (n % lines) + 1;
+                    return `<span style="grid-column:${col};grid-row:${row}">${escapeHtml(names[i])}</span>`
+                        + `<b style="text-align:right;grid-column:${col + 1};grid-row:${row}">`
+                        + `${escapeHtml(v === null || v === undefined ? '–' : format(v))}</b>`;
+                });
+                return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[k] ?? '')}</div>`
+                    + `<div style="display:grid;grid-template-columns:repeat(${cols},auto auto);gap:0 10px">${cells.join('')}</div>`;
+            },
+        },
+        xAxis: { ...categoryAxis(result, ctx, { isBar: false }), boundaryGap: false },
+        yAxis: {
+            id: 'ridge',
+            type: 'value',
+            min: 0,
+            max: rows - 1 + RIDGE_PEAK,
+            interval: 1,
+            axisLine: { show: false },
+            axisTick: { show: false },
+            // Le fond de chaque crête marque sa ligne de base : pas de
+            // quadrillage (il en ajoutait au-dessus de la première).
+            splitLine: { show: false },
+            axisLabel: {
+                color: tokens.textMuted,
+                showMaxLabel: false,
+                formatter: (v) => (Number.isInteger(v) ? nameAtRow.get(v) ?? '' : ''),
+            },
+        },
+        series,
+    };
+}
+
 // Répartition de n petits graphiques : au plus 4 par ligne.
 function sideCells(n) {
     const cols = n <= 4 ? n : Math.ceil(n / 2);
@@ -963,7 +1201,7 @@ const SIDE_TITLE = 22;
 // 14 px (« 1 0 », « nov. janv. »).
 const SIDE_GAP_X = 24;
 const SIDE_GAP_Y = 8;
-export function sharedAxisBoxes(n, ctx, { topPx = 0, gutter = 40, band = 22 } = {}) {
+export function sharedAxisBoxes(n, ctx, { topPx = 0, bottomPx = 0, gutter = 40, band = 22 } = {}) {
     const { width, height } = ctx;
     if (!(width > 0 && height > 0)) return null;
     const cells = gridCells(n, width);
@@ -972,7 +1210,7 @@ export function sharedAxisBoxes(n, ctx, { topPx = 0, gutter = 40, band = 22 } = 
     const banded = Array.from({ length: rows }, (_, r) => cells.some((c, i) => c.row === r && bottomOf(i)));
     const plotW = Math.max(1, (width - gutter - cols * SIDE_GAP_X) / cols);
     const bands = banded.filter(Boolean).length * band;
-    const plotH = Math.max(1, (height - topPx - bands - rows * (SIDE_TITLE + SIDE_GAP_Y)) / rows);
+    const plotH = Math.max(1, (height - topPx - bottomPx - bands - rows * (SIDE_TITLE + SIDE_GAP_Y)) / rows);
     const rowTop = [];
     let y = topPx;
     for (let r = 0; r < rows; r++) {
@@ -1764,8 +2002,10 @@ export function buildChartOption(result, spec, ctx) {
     if (chart === 'calendar') return calendarOption(result, spec, ctx);
     if (chart === 'radar') return radarOption(result, spec, ctx);
     if (chart === 'challenge') return challengeOption(result, spec, ctx);
+    if (chart === 'bump') return bumpOption(result, spec, ctx);
     if (result.delta) return deltaOption(result, spec, ctx);
     if (spec.compare.layout === 'side' && result.periods.length > 1) return sideOption(result, spec, ctx);
+    if (spec.compare.layout === 'ridge' && result.periods.length > 1) return ridgeOption(result, spec, ctx);
     return overlayOption(result, spec, ctx);
 }
 
@@ -1900,28 +2140,126 @@ const HALF_STEPS = Array.from({ length: 9 }, (_, i) => String(1 + i / 2));
 
 // Grille : difficulté × terrain (regroupement D/T), ou regroupement × 2ᵉ
 // dimension. Une seule période : la première.
-function heatmapOption(result, spec, ctx) {
-    const { tokens, labels, attributeName } = ctx;
-    const format = valueFormatter(spec, result, ctx);
-    let xLabels;
-    let yLabels;
+// Cases d'une période de la grille : D/T (9 × 9, difficulté en colonnes,
+// terrain en rangées) ou clés × valeurs de la 2ᵉ dimension.
+function heatmapCells(result, spec, ctx, periodIndex) {
+    const { labels, attributeName } = ctx;
     const cells = [];
     if (result.dim === 'dt') {
-        xLabels = HALF_STEPS.map((v) => labels.axisLabel('difficulty', v));
-        yLabels = HALF_STEPS.map((v) => labels.axisLabel('terrain', v));
-        const values = result.series[0]?.values || [];
+        const values = result.series.find((s) => s.periodIndex === periodIndex)?.values || [];
         const byKey = new Map(result.keys.map((key, i) => [key, values[i]]));
         HALF_STEPS.forEach((d, i) => HALF_STEPS.forEach((tr, j) => {
             cells.push([i, j, byKey.get(`${Number(d)}|${Number(tr)}`) ?? 0]);
         }));
-    } else {
-        const rows = result.series.filter((s) => s.periodIndex === 0);
-        xLabels = axisLabels(result, ctx);
-        yLabels = rows.map((s) => (s.split === null
-            ? labels.measureName(spec.measure, spec.source)
-            : labels.axisLabel(spec.splitBy, s.split, { attributeName })));
-        rows.forEach((s, j) => s.values.forEach((v, i) => cells.push([i, j, v ?? 0])));
+        return {
+            xLabels: HALF_STEPS.map((v) => labels.axisLabel('difficulty', v)),
+            yLabels: HALF_STEPS.map((v) => labels.axisLabel('terrain', v)),
+            cells,
+        };
     }
+    const rows = result.series.filter((s) => s.periodIndex === periodIndex);
+    rows.forEach((s, j) => s.values.forEach((v, i) => cells.push([i, j, v ?? 0])));
+    return {
+        xLabels: axisLabels(result, ctx),
+        yLabels: rows.map((s) => (s.split === null
+            ? labels.measureName(spec.measure, spec.source)
+            : labels.axisLabel(spec.splitBy, s.split, { attributeName }))),
+        cells,
+    };
+}
+
+// Grilles côte à côte : une par période, une seule échelle de couleurs
+// (une case plus foncée = plus de trouvailles, d'une année à l'autre) ;
+// étiquettes écrites une fois (sharedAxisBoxes), comme les petits
+// graphiques.
+const HEAT_LEGEND = 40;
+function heatmapSideOption(result, spec, ctx) {
+    const { tokens, labels } = ctx;
+    const format = valueFormatter(spec, result, ctx);
+    const n = result.periods.length;
+    const per = result.periods.map((_, p) => heatmapCells(result, spec, ctx, p));
+    const { xLabels, yLabels } = per[0];
+    let max = 0;
+    for (const { cells } of per) for (const c of cells) if (c[2] > max) max = c[2];
+    const dt = result.dim === 'dt';
+    const shared = sharedAxisBoxes(n, ctx, { gutter: keyGutter(yLabels), bottomPx: HEAT_LEGEND });
+    const boxes = shared || sideBoxes(n, ctx, { bottomPx: HEAT_LEGEND, bottomPct: 12 });
+    const names = result.periods.map((entry) => labels.seriesPeriodLabel(entry));
+    const axis = (data, i, extra) => ({
+        type: 'category', gridIndex: i, data, ...axisStyle(tokens), splitArea: { show: false }, ...extra,
+    });
+    const grids = [];
+    const titles = [];
+    const xAxis = [];
+    const yAxis = [];
+    const series = [];
+    for (const [i, box] of boxes.entries()) {
+        grids.push(shared ? box.grid : { ...box.grid, containLabel: true });
+        titles.push({ text: names[i], ...box.title, textAlign: 'center', textStyle: { fontSize: 12, fontWeight: 600, color: tokens.textMuted } });
+        xAxis.push(axis(xLabels, i, { axisLabel: { ...axisStyle(tokens).axisLabel, show: shared ? box.bottom : true } }));
+        yAxis.push(axis(yLabels, i, {
+            inverse: dt,
+            axisLabel: {
+                ...axisStyle(tokens).axisLabel,
+                show: shared ? box.firstColumn : true,
+                ...(shared ? { width: keyGutter(yLabels) - 10, overflow: 'truncate' } : {}),
+            },
+        }));
+        // Valeurs dans les cases quand elles ont la place.
+        const cellPx = shared ? Math.min(box.grid.width / xLabels.length, box.grid.height / yLabels.length) : 0;
+        series.push({
+            type: 'heatmap',
+            name: names[i],
+            xAxisIndex: i,
+            yAxisIndex: i,
+            data: per[i].cells.map(([x, y, v]) => [x, y, v ? v : '-']),
+            itemStyle: { borderColor: tokens.surface, borderWidth: 1, borderRadius: 2 },
+            label: {
+                show: spec.view.labels && cellPx >= 18,
+                color: '#ffffff',
+                textBorderColor: 'rgba(0,0,0,0.45)',
+                textBorderWidth: 2,
+                fontSize: 9,
+                formatter: (p) => labels.formatValue(p.value[2], spec.measure, { compact: true, normalize: result.normalize }),
+            },
+            emphasis: { itemStyle: { borderColor: tokens.text, borderWidth: 1 } },
+        });
+    }
+    // D/T : les noms d'axes ne sont plus écrits sur chaque grille — une
+    // ligne les rappelle, à côté de l'échelle.
+    if (dt) {
+        titles.push({
+            text: `${labels.dimension('difficulty')} → · ${labels.dimension('terrain')} ↓`,
+            left: 0, bottom: 2,
+            textStyle: { fontSize: 11, fontWeight: 400, color: tokens.textMuted },
+        });
+    }
+    return {
+        ...common(ctx, false),
+        title: titles,
+        tooltip: {
+            ...tooltipBase(tokens),
+            trigger: 'item',
+            formatter: (p) => {
+                const [x, y, v] = p.value;
+                const cell = dt ? labels.axisLabel('dt', `${Number(HALF_STEPS[x])}|${Number(HALF_STEPS[y])}`) : `${xLabels[x]} · ${yLabels[y]}`;
+                return `<div style="font-weight:600;margin-bottom:4px">${escapeHtml(names[p.seriesIndex])} · ${escapeHtml(cell)}</div>`
+                    + `<b>${escapeHtml(format(v === '-' ? 0 : v))}</b>`;
+            },
+        },
+        grid: grids,
+        xAxis,
+        yAxis,
+        visualMap: visualMapOption(max, spec, result, ctx, { left: 'center', bottom: 0, seriesIndex: series.map((_, i) => i) }),
+        series,
+    };
+}
+
+function heatmapOption(result, spec, ctx) {
+    if (spec.compare?.layout === 'side' && result.periods.length > 1) return heatmapSideOption(result, spec, ctx);
+    const { tokens, labels } = ctx;
+    const format = valueFormatter(spec, result, ctx);
+    const { xLabels, yLabels, cells } = heatmapCells(result, spec, ctx, 0);
     const max = Math.max(0, ...cells.map((c) => c[2]));
     const xName = result.dim === 'dt' ? labels.dimension('difficulty') : '';
     const yName = result.dim === 'dt' ? labels.dimension('terrain') : '';
@@ -2014,7 +2352,7 @@ export function laidOutInPixels(result, spec) {
     const chart = spec.view.chart;
     if (chart === 'map') return true;
     if (chart === 'donut') return result.series.length > 1;
-    return ['bar', 'line', 'area'].includes(chart) && spec.compare?.layout === 'side' && result.periods.length > 1
+    return ['bar', 'line', 'area', 'heatmap'].includes(chart) && spec.compare?.layout === 'side' && result.periods.length > 1
         && !result.delta;
 }
 
@@ -2025,6 +2363,13 @@ export function chartHeight(result, spec, width = 0) {
     if (spec.view.chart === 'donut') return gridHeight(result.series.length, width, 34);
     if (['bar', 'line', 'area'].includes(spec.view.chart) && spec.compare?.layout === 'side' && result.periods.length > 1) {
         return gridHeight(result.periods.length, width, spec.splitBy ? 30 : 0);
+    }
+    if (spec.compare?.layout === 'ridge' && result.periods.length > 1) return ridgeHeight(result.series.length);
+    // Grilles côte à côte : une rangée de SIDE_ROW_HEIGHT par ligne de
+    // grilles, même à moins de neuf (sinon deux rangées de grilles D/T
+    // tenaient dans la hauteur d'une carte), plus l'échelle de couleurs.
+    if (spec.view.chart === 'heatmap' && spec.compare?.layout === 'side' && result.periods.length > 1) {
+        return gridCells(result.periods.length, width)[0].rows * (SIDE_ROW_HEIGHT + 30) + HEAT_LEGEND;
     }
     if (spec.view.chart !== 'calendar') return null;
     const { years } = calendarYears(result);

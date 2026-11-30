@@ -209,9 +209,17 @@ test('présentations : anneau côte à côte seulement, écart sans 2ᵉ dimensi
     const donut = normalizeChartSpec({ groupBy: 'cache_type', periods: two, view: { chart: 'donut' }, compare: { layout: 'overlay' } });
     assert.equal(donut.compare.layout, 'side');
     assert.deepEqual(allowedAligns('weekday'), ['calendar']);
-    for (const chart of ['calendar', 'heatmap', 'radar']) {
+    for (const chart of ['calendar', 'radar']) {
         assert.deepEqual(allowedLayouts({ periods: two, view: { chart } }), ['overlay'], chart);
     }
+    // Grille : une par période côte à côte (d'abord) ; « superposées » garde
+    // l'ancien rendu, la première période seule.
+    assert.deepEqual(allowedLayouts({ periods: two, view: { chart: 'heatmap' } }), ['side', 'overlay']);
+    const kept = normalizeChartSpec({ groupBy: 'dt', periods: two, view: { chart: 'heatmap' }, compare: { layout: 'overlay' } });
+    assert.equal(kept.compare.layout, 'overlay');
+    assert.equal(normalizeChartSpec({ groupBy: 'dt', periods: two, view: { chart: 'heatmap' } }).compare.layout, 'side');
+    // En crêtes : courbes et aires de plusieurs périodes.
+    assert.deepEqual(allowedLayouts({ periods: two, view: { chart: 'line' } }), ['overlay', 'side', 'delta', 'ridge']);
 });
 
 test('écart : exactement deux périodes fixes, sinon superposé ; gardé si les périodes sont héritées', () => {

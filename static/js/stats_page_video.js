@@ -1081,7 +1081,7 @@ function videoPainter(spec, result, { width, height }, { reveal = true } = {}) {
     // 'bar' = croissance de la clé en cours : elle balaie la part d'anneau
     // ou monte l'intensité de la case ; 'line' = glisse depuis la clé
     // précédente, pour les courbes et aires seulement.
-    const kind = ['line', 'area'].includes(spec.view.chart) ? 'line' : 'bar';
+    const kind = ['line', 'area', 'bump'].includes(spec.view.chart) ? 'line' : 'bar';
     // Sans « aujourd'hui » : pas de projection prolongeant une courbe à
     // moitié révélée.
     // `layoutResult` : la mise en page (place de l'anneau, légende) suit le

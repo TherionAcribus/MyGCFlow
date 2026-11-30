@@ -3,13 +3,13 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { milestonesApply, normalizeChartSpec, overlayCutsPeriods } from '../../static/js/chart_spec.mjs';
+import { allowedCharts, allowedLayouts, milestonesApply, normalizeChartSpec, overlayCutsPeriods } from '../../static/js/chart_spec.mjs';
 import { findsTable } from '../../static/js/chart_sources.mjs';
 import { milestoneThresholds, runChartQuery } from '../../static/js/chart_query.mjs';
-import { revealResult } from '../../static/js/chart_video.mjs';
+import { lockOption, revealResult } from '../../static/js/chart_video.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 import {
-    CALENDAR_MAX_YEARS, buildChartOption, calendarCell, seriesIdentity, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
+    CALENDAR_MAX_YEARS, buildChartOption, bumpRanks, calendarCell, laidOutInPixels, seriesIdentity, RIDGE_PEAK, ridgeHeight, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
 } from '../../static/js/chart_echarts.mjs';
 import { dayNumber } from '../../static/js/stats_model.mjs';
 
@@ -602,6 +602,156 @@ test('caps franchis en vidéo : chacun apparaît quand la courbe l’a dépassé
     assert.deepEqual(at(caps[0].index - 1), []);
     assert.deepEqual(at(caps[0].index + 1).map((m) => m.value), [5]);
     assert.equal(at(result.keys.length - 1).length, 4);
+});
+
+test('en crêtes : une ligne par année, la plus ancienne en haut, échelle commune', () => {
+    const raw = { groupBy: 'month_of_year', periods: eachYear, view: { chart: 'area' },
+        compare: { layout: 'ridge', toDate: false } };
+    const { spec, result, option } = longOption(raw);
+    assert.equal(spec.compare.layout, 'ridge');
+    // Pas de coupe à huit : douze années.
+    assert.equal(result.periods.length, 12);
+    assert.equal(result.truncated, false);
+    assert.equal(option.series.length, 12);
+    const axis = option.yAxis;
+    assert.equal(axis.id, 'ridge');
+    assert.equal(axis.max, 11 + RIDGE_PEAK);
+    // Lignes de base : 2015 tout en haut, 2026 à 0.
+    assert.equal(axis.axisLabel.formatter(11), '2015');
+    assert.equal(axis.axisLabel.formatter(0), '2026');
+    assert.equal(axis.axisLabel.formatter(0.5), '');
+    assert.equal(option.series[0].areaStyle.origin, 11);
+    assert.equal(option.series[11].areaStyle.origin, 0);
+    // Les plus récentes dessinées devant.
+    assert.ok(option.series[11].z > option.series[0].z);
+    // Échelle commune : 1 trouvaille (mars) sur un maximum de 1 → sommet.
+    assert.equal(option.series[11].data[2], RIDGE_PEAK);
+    assert.equal(option.series[0].data[2], 11 + RIDGE_PEAK);
+    assert.equal(option.series[0].data[0], 11);
+    // Grand : la carte s'allonge.
+    assert.equal(chartHeight(result, spec, 600), ridgeHeight(12));
+    assert.ok(ridgeHeight(12) > 400);
+    assert.equal(ridgeHeight(2), null);
+    // Infobulle : toutes les années, de la plus récente à la plus ancienne.
+    const html = option.tooltip.formatter([{ dataIndex: 2 }]);
+    assert.ok(html.indexOf('2026') < html.indexOf('2015'));
+    assert.equal((html.match(/<b /g) || []).length, 12);
+    // Vidéo : l'axe des crêtes n'est pas figé comme un axe de valeurs.
+    const locked = lockOption(structuredClone({ ...option, tooltip: null, yAxis: { ...option.yAxis, axisLabel: {} } }), 5);
+    assert.equal(locked.yAxis.max, 11 + RIDGE_PEAK);
+    // L'échelle figée de la vidéo l'emporte sur celle des valeurs.
+    const video = buildChartOption(result, spec, { ...ctx, lockedMax: 2 });
+    assert.equal(video.series[11].data[2], RIDGE_PEAK / 2);
+});
+
+test('en crêtes : courbes et aires de plusieurs périodes d’une source, sans 2ᵉ dimension', () => {
+    const base = { groupBy: 'month_of_year', periods: eachYear, view: { chart: 'line' } };
+    assert.ok(allowedLayouts(normalizeChartSpec(base)).includes('ridge'));
+    const none = [
+        { ...base, view: { chart: 'bar' } },
+        { ...base, periods: [{ kind: 'year', year: 2025 }] },
+        { ...base, periods: null },
+        { ...base, splitBy: 'cache_type' },
+        { ...base, extraSources: ['dnf'] },
+    ];
+    for (const raw of none) {
+        const spec = normalizeChartSpec({ ...raw, compare: { layout: 'ridge' } });
+        assert.ok(!allowedLayouts(spec).includes('ridge'), JSON.stringify(raw));
+        assert.notEqual(spec.compare.layout, 'ridge', JSON.stringify(raw));
+    }
+});
+
+test('grille D/T côte à côte : une grille par année, une seule échelle de couleurs', () => {
+    // Deux types : Traditional en D1/T1, Multi en D2/T2 (findsTable de longTable
+    // n'a pas de D/T) — table dédiée sur quatre ans.
+    const dates = ['2023-03-01', '2024-03-01', '2024-04-01', '2025-05-01', '2025-05-02', '2025-05-03', '2026-01-01'];
+    const t4 = findsTable({
+        count: dates.length, date: dates, published: dates.map(() => null), kind: dates.map(() => 0),
+        code: dates.map((_, i) => `GCD${i}`), cache_type: dates.map(() => 0), dicts: { cache_type: ['Traditional Cache'] },
+        difficulty: [1, 1, 2, 2, 2, 2, 5], terrain: [1, 1.5, 2, 2, 2, 2, 5],
+    });
+    const spec = normalizeChartSpec({ groupBy: 'dt', view: { chart: 'heatmap' },
+        periods: [{ kind: 'picked', unit: 'year', values: ['2023', '2024', '2025', '2026'] }], compare: { toDate: false } }, () => 'abcdef');
+    assert.equal(spec.compare.layout, 'side');
+    const result = runChartQuery(spec, t4, { today: TODAY });
+    const option = buildChartOption(result, spec, { ...ctx, width: 800, height: 300 });
+    assert.equal(option.series.length, 4);
+    assert.equal(option.grid.length, 4);
+    assert.deepEqual(option.title.map((x) => x.text), ['2023', '2024', '2025', '2026 (en cours)', 'Difficulté → · Terrain ↓']);
+    // Une échelle : la case D2/T2 de 2025 (3 trouvailles) en fixe le haut.
+    assert.equal(option.visualMap.max, 3);
+    assert.deepEqual(option.visualMap.seriesIndex, [0, 1, 2, 3]);
+    const cell = (s, d, tr) => s.data.find(([x, y]) => x === (d - 1) * 2 && y === (tr - 1) * 2)?.[2];
+    assert.equal(cell(option.series[2], 2, 2), 3);
+    assert.equal(cell(option.series[0], 1, 1), 1);
+    assert.equal(cell(option.series[0], 2, 2), '-');
+    // Terrain 1 en haut ; étiquettes écrites une fois (une seule rangée de
+    // quatre : en bas partout, à gauche sur la première).
+    assert.ok(option.yAxis.every((a) => a.inverse));
+    assert.deepEqual(option.yAxis.map((a) => a.axisLabel.show), [true, false, false, false]);
+    assert.deepEqual(option.xAxis.map((a) => a.axisLabel.show), [true, true, true, true]);
+    // Infobulle : l'année avec la case.
+    assert.match(option.tooltip.formatter({ seriesIndex: 2, value: [2, 2, 3] }), /2025 · .*<b>3<\/b>/);
+    // La carte s'allonge et se redessine à sa taille.
+    assert.ok(chartHeight(result, spec, 800) > 200);
+    assert.equal(laidOutInPixels(result, spec), true);
+    // Ancien graphique « superposées » : la première période seule.
+    const first = buildChartOption(result, { ...spec, compare: { ...spec.compare, layout: 'overlay' } }, ctx);
+    assert.equal(first.series.length, 1);
+});
+
+test('classement dans le temps : le rang de chaque type, année après année', () => {
+    // Traditionnelles devant jusqu'en 2024, Multis devant en 2025 ; un
+    // Événement seul en 2024.
+    const rows = [
+        ['2023-01-01', 0], ['2023-02-01', 0], ['2023-03-01', 1],
+        ['2024-01-01', 0], ['2024-02-01', 0], ['2024-03-01', 1], ['2024-04-01', 2],
+        ['2025-01-01', 1], ['2025-02-01', 1], ['2025-03-01', 0],
+    ];
+    const t3 = findsTable({
+        count: rows.length, date: rows.map((r) => r[0]), published: rows.map(() => null), kind: rows.map(() => 0),
+        code: rows.map((_, i) => `GCR${i}`), cache_type: rows.map((r) => r[1]),
+        dicts: { cache_type: ['Traditional Cache', 'Multi-cache', 'Event Cache'] },
+    });
+    const spec = normalizeChartSpec({ groupBy: 'year', splitBy: 'cache_type', periods: [{ kind: 'range', from: '2023-01-01', to: '2025-12-31' }],
+        view: { chart: 'bump' } }, () => 'abcdef');
+    assert.equal(spec.view.chart, 'bump');
+    const result = runChartQuery(spec, t3, { today: TODAY });
+    const { ranks, count } = bumpRanks(result);
+    const bySplit = (name) => result.series.findIndex((x) => x.split === name);
+    const trad = bySplit('Traditional Cache');
+    const multi = bySplit('Multi-cache');
+    const event = bySplit('Event Cache');
+    assert.equal(count, 3);
+    assert.deepEqual(ranks[trad], [1, 1, 2]);
+    assert.deepEqual(ranks[multi], [2, 2, 1]);
+    // Absent une année : pas de point.
+    assert.deepEqual(ranks[event], [null, 3, null]);
+
+    const option = buildChartOption(result, spec, ctx);
+    assert.equal(option.yAxis.id, 'rank');
+    assert.equal(option.yAxis.inverse, true);
+    assert.equal(option.yAxis.max, 3);
+    assert.deepEqual(option.series[multi].data, [2, 2, 1]);
+    assert.equal(option.series[multi].endLabel.formatter(), 'Multi-cache');
+    // Couleurs de la carte pour les types.
+    assert.equal(option.series[trad].color, typeColors['Traditional Cache']);
+    // Infobulle : du premier au dernier.
+    const html = option.tooltip.formatter([{ dataIndex: 2 }]);
+    assert.ok(html.indexOf('1. Multi-cache') < html.indexOf('2. Traditional Cache'));
+    assert.doesNotMatch(html, /Event/);
+    // Vidéo : l'axe des rangs n'est pas figé comme un axe de valeurs.
+    assert.equal(lockOption(structuredClone({ yAxis: { id: 'rank', type: 'value', max: 3 } }), 99).yAxis.max, 3);
+
+    // « Autres » ne concourt pas.
+    assert.deepEqual(bumpRanks({ keys: ['a'], series: [
+        { periodIndex: 0, split: '__others__', values: [9] },
+        { periodIndex: 0, split: 'x', values: [1] },
+    ] }).ranks.map((r) => r[0]).slice(1), [1]);
+    // Seulement sur un axe de temps avec un « découpé par », une source.
+    assert.ok(!allowedCharts({ measure: { op: 'count' }, groupBy: 'year' }).includes('bump'));
+    assert.ok(!allowedCharts({ measure: { op: 'count' }, groupBy: 'cache_type', splitBy: 'country' }).includes('bump'));
+    assert.ok(!allowedCharts({ measure: { op: 'count' }, groupBy: 'year', splitBy: 'cache_type', extraSources: ['dnf'] }).includes('bump'));
 });
 
 test('petits graphiques : axes écrits une fois, tracés de même taille', () => {

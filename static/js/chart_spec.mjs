@@ -338,20 +338,27 @@ export const periodsHighlighted = (spec) => Boolean(spec?.compare?.highlight) &&
 
 // Les périodes d'un graphique sont-elles dessinées côte à côte ? (Anneau et
 // carte le sont toujours, leur présentation normalisée est « side ».)
+// Périodes que la palette ne borne pas : côte à côte, en crêtes (une ligne
+// chacune, une seule teinte) ou grises autour de la plus récente — jusqu'à
+// SIDE_MAX_FRAMES.
+export function periodsUncapped(spec) {
+    return periodsSideBySide(spec) || spec?.compare?.layout === 'ridge' || periodsHighlighted(spec);
+}
+
 export function periodsSideBySide(spec) {
     return spec?.compare?.layout === 'side' || spec?.view?.chart === 'donut' || spec?.view?.chart === 'map';
 }
 export const PERIOD_LABEL_MAX = 40;
 
 // Comparaison.
-export const COMPARE_LAYOUTS = Object.freeze(['overlay', 'side', 'delta']);
+export const COMPARE_LAYOUTS = Object.freeze(['overlay', 'side', 'delta', 'ridge']);
 export const COMPARE_ALIGNS = Object.freeze(['calendar', 'elapsed', 'absolute']);
 // `share` : part de chaque case (barre) entre les valeurs de la 2ᵉ dimension
 // — une barre empilée fait 100 % (« le mélange des types au fil des ans »).
 export const COMPARE_NORMALIZE = Object.freeze(['none', 'percent', 'per_day', 'per_km2', 'share']);
 
 // Vue.
-export const CHART_TYPES = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map']);
+export const CHART_TYPES = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map', 'bump']);
 // Carte par zones : échelle de couleurs (zone_model.mjs › zoneScale),
 // nombre de classes, cadrage.
 export const MAP_SCALES = Object.freeze(['quantile', 'linear', 'log']);
@@ -749,13 +756,17 @@ export function allowedNormalize({ measure, groupBy, splitBy = null, extraSource
 // fixes, sans 2ᵉ dimension, sur un graphique qui sait le montrer ; un anneau
 // ne se superpose pas (côte à côte seulement). Périodes héritées (null) :
 // rien à vérifier, tout reste possible sauf ce que le graphique exclut.
-export function allowedLayouts({ periods, splitBy, view, extraSources = [] } = {}) {
+export function allowedLayouts({ periods, splitBy, view, measure, extraSources = [] } = {}) {
     const chart = view?.chart;
     // Carte : une vignette par période.
     if (chart === 'map') return ['side'];
-    // Calendrier et grille ne dessinent qu'une période (la première) ; le
-    // radar superpose ses polygones.
-    if (chart === 'calendar' || chart === 'heatmap' || chart === 'radar' || chart === 'challenge') return ['overlay'];
+    // Grille (carte de chaleur) : une grille par période, côte à côte
+    // (grille D/T de chaque année) — d'abord, pour un nouveau graphique ;
+    // « superposées » n'y dessine que la première (anciens graphiques).
+    if (chart === 'heatmap') return ['side', 'overlay'];
+    // Calendrier et grille de défi ne dessinent qu'une période (la
+    // première) ; le radar superpose ses polygones.
+    if (chart === 'calendar' || chart === 'radar' || chart === 'challenge' || chart === 'bump') return ['overlay'];
     const layouts = chart === 'donut' ? ['side'] : ['overlay', 'side'];
     const deltaCharts = ['bar', 'line', 'area', 'number'];
     const known = Array.isArray(periods);
@@ -766,6 +777,11 @@ export function allowedLayouts({ periods, splitBy, view, extraSources = [] } = {
     if (extra === 0) pair = !known || (periods.length === 2 && !periods.some(periodIsMultiple));
     else if (extra === 1) pair = !known || (periods.length === 1 && !periodIsMultiple(periods[0]));
     if (pair && !splitBy && deltaCharts.includes(chart)) layouts.push('delta');
+    // En crêtes : une courbe par période, chacune sur sa ligne, qui déborde
+    // sur celle du dessus (ridgeOption de chart_echarts.mjs) — courbes et
+    // aires de plusieurs périodes d'une source, sans 2ᵉ dimension.
+    if (['line', 'area'].includes(chart) && known && periodsAreMultiple(periods) && !splitBy && !extra
+        && measure?.op !== 'survival') layouts.push('ridge');
     return layouts;
 }
 
@@ -798,6 +814,9 @@ export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } =
     if (parts && ADDITIVE_OPS.includes(measure?.op)) charts.push('donut');
     if (groupBy === 'day') charts.push('calendar');
     if (groupBy === 'dt' || splitBy) charts.push('heatmap');
+    // Classement dans le temps : le rang de chaque valeur de la 2ᵉ dimension
+    // (types, régions…) à chaque case de l'axe de temps (bumpRanks).
+    if (splitBy && kind === 'time' && !(extraSources || []).length && measure?.op !== 'survival') charts.push('bump');
     if (parts) charts.push('radar');
     if (CHALLENGE_GROUPS.includes(groupBy) && !splitBy && !(extraSources || []).length
         && CHALLENGE_OPS.includes(measure?.op)) charts.push('challenge');

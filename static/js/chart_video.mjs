@@ -50,7 +50,9 @@ export const SWEEP_CHARTS = new Set(['donut', 'heatmap', 'calendar', 'challenge'
 export function chartAnimates(spec, result = null) {
     if (result && (result.delta || result.keys.length < 2)) return false;
     if (SWEEP_CHARTS.has(spec.view.chart)) return true;
-    if (!['bar', 'line', 'area'].includes(spec.view.chart)) return false;
+    // Classement : les lignes avancent comme des courbes (rangs recalculés
+    // sur les valeurs déjà révélées).
+    if (!['bar', 'line', 'area', 'bump'].includes(spec.view.chart)) return false;
     if (!ORDERED_DIMS.has(spec.groupBy)) return false;
     return true;
 }
@@ -221,7 +223,9 @@ export function fitFontSize(text, baseSize, maxWidth, measure, minRatio = 0.5) {
 export function lockOption(option, max) {
     const lock = (axes) => {
         for (const axis of Array.isArray(axes) ? axes : [axes]) {
-            if (axis && axis.type === 'value') {
+            // En crêtes : axe de lignes de base (échelle figée par
+            // ctx.lockedMax dans ridgeOption).
+            if (axis && axis.type === 'value' && axis.id !== 'ridge' && axis.id !== 'rank') {
                 axis.max = max;
                 if (axis.min === undefined) axis.min = 0;
             }

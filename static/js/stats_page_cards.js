@@ -540,7 +540,8 @@ export function cardNote(result, spec) {
         const n = result.meta.unknown;
         notes.push(spec.groupBy === 'dt' ? t('Sans D/T : ${n}', { n }) : t('Sans date de publication : ${n}', { n }));
     }
-    if ((chart === 'calendar' || chart === 'heatmap' || chart === 'challenge') && result.periods.length > 1) {
+    if ((chart === 'calendar' || chart === 'challenge' || chart === 'bump' || (chart === 'heatmap' && spec.compare.layout !== 'side'))
+        && result.periods.length > 1) {
         notes.push(t('Seule la première période est dessinée.'));
     }
     if (chart === 'calendar' && calendarYears(result).truncated) {
@@ -725,6 +726,12 @@ export function challengeSnapshot(result) {
 
 // `fill` : hauteur à prendre quand le graphique n'impose pas la sienne
 // (présentation : tout l'écran).
+// Redimensionne une instance dont l'hôte a changé de taille, sans toucher
+// aux autres (voir renderChartInto).
+export function resizeIfNeeded(chart, host) {
+    if (chart && (chart.getWidth() !== host.clientWidth || chart.getHeight() !== host.clientHeight)) chart.resize();
+}
+
 export function renderChartInto(host, result, spec, { fill = 0 } = {}) {
     const width = host.clientWidth || host.parentElement?.clientWidth || 0;
     // Calendrier : un bandeau par année, la carte s'allonge.
@@ -756,12 +763,22 @@ export function renderChartInto(host, result, spec, { fill = 0 } = {}) {
     if (spec.view.chart === 'challenge') host.dataset.challengeWidth = String(width);
     else delete host.dataset.challengeWidth;
     let chart = window.echarts.getInstanceByDom(host);
-    if (!chart) {
+    const first = !chart;
+    if (first) {
         chart = window.echarts.init(host, null, { locale: echartsLocale(), renderer: 'canvas' });
         chart.on('click', (params) => onChartClick(host, params));
+    } else {
+        // Hauteur changée (grille qui s'allonge…) : l'ancien dessin prend
+        // d'abord la nouvelle taille, la transition part de là.
+        resizeIfNeeded(chart, host);
     }
-    chart.setOption(option, true);
-    chart.resize();
+    // Premier dessin posé d'un coup (comme toujours à l'écran : le resize()
+    // qui suivait coupait aussi l'entrée) ; ensuite, transitions.
+    chart.setOption(first ? { ...option, animation: false } : option, true);
+    // Seulement si la taille a changé : resize() redessine sans animation et
+    // terminait d'un coup la transition que setOption vient de lancer (les
+    // barres sautaient à leur nouvelle hauteur au lieu d'y glisser).
+    resizeIfNeeded(chart, host);
     return chart;
 }
 
@@ -975,7 +992,8 @@ export function onHostsResized(entries) {
             resizedCalendars.add(host);
             continue;
         }
-        window.echarts.getInstanceByDom(host)?.resize();
+        // Un observe() neuf rappelle aussitôt, même sans changement de taille.
+        resizeIfNeeded(window.echarts.getInstanceByDom(host), host);
     }
 }
 

@@ -283,7 +283,7 @@ test('galerie : une question ajoute son graphique, qui survit au rechargement', 
   await expect(gallery).toBeVisible();
   // Questions de la famille « Mes données » seulement (pas celles d'Évolution),
   // plus « Graphique personnalisé » et « Image ».
-  await expect(gallery.locator('[data-question]')).toHaveCount(51);
+  await expect(gallery.locator('[data-question]')).toHaveCount(54);
   await expect(gallery.locator('#statsGallerySection-custom [data-question]')).toHaveCount(2);
   await expect(gallery.locator('.stats-gallery-heading')).toHaveCount(12);
   await expect(gallery.locator('[data-question^="evo_"]')).toHaveCount(0);
@@ -929,6 +929,107 @@ test('caps franchis : case « Marquer les caps franchis », datés au jour près
   await cardAction(page, cumul.id, 'edit');
   await expect(page.locator('#statsEdMilestones')).toBeChecked();
   await expect(page.locator('#statsEdMilestones')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// Hauteurs de la plus haute barre, relevées à chaque image pendant le
+// changement de période du tableau de bord.
+async function barHeightsDuring(page, change) {
+  await page.evaluate(() => {
+    const chart = window.echarts.getInstanceByDom(document.querySelector('.stats-card .stats-chart'));
+    window.__barHeights = [];
+    const t0 = performance.now();
+    const tick = () => {
+      const bars = chart.getZr().storage.getDisplayList(true)
+        .filter((e) => e.type === 'rect' && e.shape && e.shape.width > 1 && e.shape.width < 80);
+      window.__barHeights.push(Math.max(0, ...bars.map((e) => Math.abs(Math.round(e.shape.height)))));
+      if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await change();
+  await page.waitForTimeout(1300);
+  return page.evaluate(() => window.__barHeights);
+}
+
+test('changement de période : les barres glissent vers leurs nouvelles valeurs, sauf mouvement réduit', async ({ page, request }) => {
+  const doc = { v: 1, active: 'aaaaaa', dashboards: [{ id: 'aaaaaa', name: 'Test', period: { kind: 'year', year: 2025 },
+    items: [{ size: 'L', spec: { id: 'c0ffee', groupBy: 'month_of_year', view: { chart: 'bar' } } }] }] };
+  expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+  const errors = await openStats(page);
+  await page.waitForTimeout(600);
+  // 2025 : rien ; toute la période : six trouvailles en janvier.
+  const heights = await barHeightsDuring(page, () => page.locator('#statsGlobalPeriod').selectOption({ label: 'Toute la période' }));
+  const top = heights.at(-1);
+  expect(top).toBeGreaterThan(50);
+  // Des hauteurs intermédiaires : la barre monte au lieu d'apparaître
+  // (avant, le resize() qui suivait setOption coupait la transition).
+  expect(new Set(heights.filter((h) => h > 0 && h < top)).size).toBeGreaterThanOrEqual(3);
+
+  // Mouvement réduit : la nouvelle valeur d'un coup.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const reduced = await barHeightsDuring(page, () => page.locator('#statsGlobalPeriod').selectOption({ label: '2025' }));
+  expect(reduced.at(-1)).toBe(0);
+  expect(reduced.filter((h) => h > 0 && h < top)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('nouvelles formes : en crêtes, grilles côte à côte, classement (galerie comprise)', async ({ page, request }) => {
+  // Trouvailles servies de 2015 à 2023, la dernière en 2026 (cf. tests
+  // précédents) : une par année, de types variés.
+  await page.route('**/api/stats/finds', async (route) => {
+    const headers = { ...route.request().headers() };
+    delete headers['if-none-match'];
+    const response = await route.fetch({ headers });
+    const json = await response.json();
+    const years = [2015, 2017, 2019, 2021, 2023];
+    json.date = json.date.map((d, i) => (i < years.length && d ? `${years[i]}${d.slice(4)}` : d));
+    await route.fulfill({ response, json });
+  });
+  const each = [{ kind: 'each', unit: 'year' }];
+  const items = [
+    { size: 'L', spec: { id: 'aaaa0001', groupBy: 'month_of_year', periods: each, view: { chart: 'area' }, compare: { layout: 'ridge', toDate: false } } },
+    { size: 'L', spec: { id: 'aaaa0002', groupBy: 'dt', periods: each, view: { chart: 'heatmap' }, compare: { layout: 'side', toDate: false } } },
+    { size: 'L', spec: { id: 'aaaa0003', groupBy: 'year', splitBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bump' } } },
+  ];
+  const doc = { v: 1, active: 'aaaaaa', dashboards: [{ id: 'aaaaaa', name: 'Test', period: { kind: 'all' }, items }] };
+  expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+  const errors = await openStats(page);
+  const [ridge, grids, bump] = (await snapshot(page)).cards;
+  // Crêtes : toutes les années (plus de coupe à huit), la carte s'allonge.
+  expect(ridge).toMatchObject({ chart: 'area', layout: 'ridge', rendered: true });
+  expect(ridge.periods).toHaveLength(12);
+  expect(ridge.height).toBeGreaterThan(400);
+  await expect(card(page, ridge.id).locator('.stats-card-note')).toBeHidden();
+  // Grilles D/T : une par année, sans la note « première période seule ».
+  expect(grids).toMatchObject({ chart: 'heatmap', layout: 'side', grids: 12 });
+  await expect(card(page, grids.id).locator('.stats-card-note')).toBeHidden();
+  // Classement : une ligne par type, rangs inversés (1 en haut).
+  expect(bump).toMatchObject({ chart: 'bump', splitBy: 'cache_type', rendered: true });
+  const rank = await page.evaluate(() => {
+    const host = document.querySelector('.stats-card[data-chart-id="aaaa0003"] .stats-chart');
+    const option = window.echarts.getInstanceByDom(host).getOption();
+    return { inverse: option.yAxis[0].inverse, id: option.yAxis[0].id, lines: option.series.filter((s) => s.data.some((v) => v !== null)).length };
+  });
+  expect(rank).toEqual({ inverse: true, id: 'rank', lines: 3 });
+
+  // Éditeur : « en crêtes » au menu des périodes d'une courbe, « classement »
+  // parmi les graphiques d'une année découpée par type.
+  await cardAction(page, ridge.id, 'edit');
+  await expect(page.locator('#statsEdLayout option[value="ridge"]')).toHaveText('en crêtes');
+  await page.locator('#statsEdChart').selectOption('bar');
+  await expect(page.locator('#statsEdLayout option[value="ridge"]')).toHaveCount(0);
+  // Modifié : fermer sans enregistrer passe par la confirmation.
+  await page.locator('#statsEditorModal [data-bs-dismiss="modal"]').last().click();
+  await page.locator('.gcm-confirm-modal [data-gcm-role="confirm"]').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+
+  // Galerie : la question « classement » pose le graphique.
+  await page.locator('#btnStatsAddChart').click();
+  await page.locator('#statsGalleryModal [data-question="types_rank"]').click();
+  await expect(page.locator('#statsGalleryModal')).toBeHidden();
+  await expect(page.locator('.stats-card')).toHaveCount(4);
+  expect((await snapshot(page)).cards.at(-1)).toMatchObject({ chart: 'bump', groupBy: 'year', splitBy: 'cache_type' });
   expect(errors).toEqual([]);
 });
 
@@ -3807,8 +3908,8 @@ test('galerie : chaque question montre un aperçu sur mes données, l\'ajout s\'
   await page.locator('#btnStatsAddChart').click();
   const gallery = page.locator('#statsGalleryModal');
   await expect(gallery).toBeVisible();
-  // « Partir de zéro » n'a pas d'aperçu ; les 49 questions en ont un.
-  await expect(gallery.locator('[data-preview]')).toHaveCount(49);
+  // « Partir de zéro » n'a pas d'aperçu ; les 52 questions en ont un.
+  await expect(gallery.locator('[data-preview]')).toHaveCount(52);
   await expect(gallery.locator('[data-question="custom"] [data-preview]')).toHaveCount(0);
   const preview = async (id) => (await snapshot(page)).gallery.find((g) => g.id === id);
   // Haut de la galerie : dessiné dès l'ouverture.

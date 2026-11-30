@@ -309,7 +309,8 @@ test('allure : barres, cartes et pastilles des périodes changent avec le thème
   // Pastel : barres en pilule, cartes teintées (fond des graphiques compris).
   await page.locator('#statsThemeList [data-theme-id="pastel"] [data-theme-action="pick"]').click();
   await expect.poll(async () => (await look()).radius).toBe('20px');
-  expect((await look()).barRadius).toEqual([100, 100, 0, 0]);
+  // Les graphiques se redessinent après le style de la carte : attendre.
+  await expect.poll(async () => (await look()).barRadius).toEqual([100, 100, 0, 0]);
   const surface = (await snapshot(page)).colors;
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--stats-card-bg').trim())).not.toBe('');
   expect(surface.series[0]).toBe(PASTEL_LIGHT);
@@ -322,7 +323,8 @@ test('allure : barres, cartes et pastilles des périodes changent avec le thème
   await page.locator('#statsThemeLook select[data-look="cards"]').selectOption('band');
   await page.locator('#statsThemeLook select[data-look="bars"]').selectOption('pill');
   await expect.poll(async () => (await look()).bandWidth).toBe('4px');
-  expect((await look()).barRadius).toEqual([100, 100, 0, 0]);
+  // Deux réglages de suite : le second (barres) peut arriver après.
+  await expect.poll(async () => (await look()).barRadius).toEqual([100, 100, 0, 0]);
   await page.locator('#statsThemeAccentCustom').check();
   await page.locator('#statsThemeAccent input').fill('#c2185b');
   await expect.poll(async () => page.evaluate(() => getComputedStyle(document.querySelector('#statsGrid .stats-card')).borderTopColor))

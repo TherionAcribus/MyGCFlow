@@ -88,7 +88,7 @@ export const GROUP_CHOICES = Object.freeze([
 ]);
 
 // Graphiques proposés par l'éditeur (tous ceux que l'adaptateur dessine).
-export const EDITOR_CHARTS = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map']);
+export const EDITOR_CHARTS = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map', 'bump']);
 
 const UTC_DAY = 86400000;
 
@@ -371,12 +371,14 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         radar: t('radar'),
         challenge: t('grille de défi'),
         map: t('carte'),
+        bump: t('classement'),
     };
 
     const LAYOUTS = {
         overlay: t('superposées'),
         side: t('côte à côte'),
         delta: t('en écart'),
+        ridge: t('en crêtes'),
     };
 
     const ALIGNS = {
@@ -428,6 +430,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         months: [t('Mes mois les plus actifs'), t("Janvier, février… : quels mois de l'année vous cachez le plus.")],
         weekdays: [t('Mes jours de la semaine'), t('Du lundi au dimanche : quand vous trouvez vos caches.')],
         types: [t('Mes types de caches'), t('La part de chaque type, avec les couleurs de la carte.')],
+        types_rank: [t('Le classement de mes types'), t('Quel type de cache domine chaque année, et lesquels montent ou descendent.'), t('rang évolution podium')],
+        seasons_ridge: [t('Mes saisons, année après année'), t('Une crête par année, mois par mois : les saisons fortes sautent aux yeux.'), t('crêtes mois été hiver')],
+        dt_by_year: [t('Difficulté et terrain, année par année'), t('Une grille difficulté / terrain par année, côte à côte, à la même échelle.'), t('matrice difficulté terrain')],
         countries: [t('Mes pays'), t('Les pays où vous avez le plus trouvé.')],
         owners: [t('Mes propriétaires favoris'), t('Les poseurs dont vous avez trouvé le plus de caches.')],
         difficulty: [t('Difficulté des caches'), t('Vos trouvailles par niveau de difficulté.')],

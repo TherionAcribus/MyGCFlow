@@ -352,6 +352,78 @@ courbes 2 px ; aire à 10 % ; quadrillage 1 px plein ; légende dès deux
 séries ; texte toujours aux couleurs de texte. Zoom à la molette au-delà de
 60 clés de temps, glissière au-delà de 400.
 
+**En crêtes** (`compare.layout: 'ridge'`, 2026-11-30) : quatrième
+présentation de plusieurs périodes, pour courbes et aires d'une source sans
+2ᵉ dimension (`allowedLayouts`, pas une survie). Une ligne de base par
+période, la plus ancienne en haut, la plus récente à 0 en bas
+(`ridgeOrder` : ordre du calendrier, pas celui de la liste) ; chaque courbe
+monte d'au plus `RIDGE_PEAK` (1,8) lignes au-dessus de la sienne, échelle
+commune (une crête plus haute = une période plus forte). Fond opaque (teinte
+mêlée au fond de carte, `mixHex`) jusqu'à la ligne de base
+(`areaStyle.origin`), les plus récentes devant (`z`) : chaque crête cache
+le bas de celle du dessus ; la plus récente plus foncée et plus épaisse.
+Axe vertical `id: 'ridge'` : un entier par ligne de base, nommé par
+`periodLabel` (« 2026 », sans « (en cours) »), pas de quadrillage (le fond
+marque la base). Infobulle : toutes les périodes, de la plus récente à la
+plus ancienne, en colonnes de douze. Hauteur : `ridgeHeight` (30 px par
+ligne, au-delà de 260 px). Jusqu'à `SIDE_MAX_FRAMES` périodes
+(`periodsUncapped`). Vidéo : `ctx.lockedMax` fixe l'échelle dès la première
+image, et `lockOption` laisse l'axe `ridge` tranquille. Pas d'objectif, de
+projection ni de caps (une période par ligne).
+
+**Grilles côte à côte** (carte de chaleur, 2026-11-30) : `allowedLayouts`
+donne `['side', 'overlay']` à la grille — côte à côte d'abord pour un
+nouveau graphique, « superposées » gardé par les anciens (la première
+période seule, note « Seule la première période est dessinée »).
+`heatmapSideOption` : une grille par période (`heatmapCells`, D/T 9 × 9 ou
+clés × valeurs de la 2ᵉ dimension), titre = période, une seule échelle de
+couleurs (`visualMap.seriesIndex` = toutes les grilles, maximum commun :
+une case plus foncée = plus de trouvailles d'une année à l'autre),
+étiquettes écrites une fois (`sharedAxisBoxes`, bande `bottomPx` pour
+l'échelle), valeurs dans les cases dès 18 px. D/T : terrain 1 en haut, et
+« Difficulté → · Terrain ↓ » en bas à gauche à la place des noms d'axes.
+Hauteur : une rangée de 220 px par ligne de grilles (même sous neuf
+périodes), dessin en pixels (`laidOutInPixels`).
+
+**Classement dans le temps** (`view.chart: 'bump'`, 2026-11-30) : axe de
+temps avec un « découpé par » (types, régions…), une source, pas une
+survie (`allowedCharts`) ; présentation `overlay` seule (première période,
+note sinon). `bumpRanks` : rang de chaque valeur de la 2ᵉ dimension à
+chaque clé (1 = la plus forte), sans « Autres » ni « Inconnu », absent
+quand la valeur est nulle ou à 0 ; égalité départagée par l'ordre des
+séries (total décroissant). `bumpOption` : une ligne par valeur (couleurs
+de `seriesIdentity` — celles de la carte pour les types), séries alignées
+sur le résultat (clic), axe `id: 'rank'` inversé (1 en haut), demi-case de
+marge aux bouts, nom au bout de chaque ligne (`endLabel`, couleur ramenée
+à celle du texte sous 3:1 de contraste — `readableOn`), pas de légende.
+« Afficher les valeurs » écrit le rang dans le point (et masque les
+chiffres de l'axe). Infobulle : du premier au dernier, avec la valeur.
+Vidéo : les lignes avancent comme des courbes (`chartAnimates`, rangs
+recalculés sur les valeurs révélées) ; `lockOption` laisse l'axe `rank`.
+
+Galerie : `seasons_ridge` (« Mes saisons, année après année », crêtes),
+`types_rank` (« Le classement de mes types ») et `dt_by_year` (« Difficulté
+et terrain, année par année » — pas « Ma grille D/T… », titre de la grille
+de défi).
+
+**Transitions** (2026-11-30) : changer la période ou les filtres du tableau
+(ou un réglage dans l'éditeur) fait glisser barres, parts d'anneau et
+courbes vers leurs nouvelles valeurs — `animationDurationUpdate` 500 ms,
+`animationEasingUpdate: 'cubicOut'` (`common`), coupées en mouvement
+réduit. `setOption(option, true)` les anime très bien sur une instance
+gardée ; c'est `resize()` qui les tuait : il redessine sans animation et
+termine aussitôt la transition en cours (les barres sautaient en une
+image). `renderChartInto` ne redimensionne donc que si la taille de l'hôte
+a changé (`resizeIfNeeded`), AVANT le `setOption` (l'ancien dessin prend
+la nouvelle taille, la transition part de là) ; même garde dans
+`onHostsResized` (un `observe()` neuf rappelle aussitôt) et plus de
+`resize()` après l'aperçu de l'éditeur. Le PREMIER dessin d'une instance
+reste posé d'un coup (`animation: false`) : l'entrée de 400 ms prévue par
+`animationDuration` n'avait jamais joué (même `resize()`), et la rendre
+aurait fait cliquer les specs sur des barres encore en train de pousser.
+Test e2e : hauteurs de barre relevées à chaque image (`barHeightsDuring`
+de stats-page.spec.mjs).
+
 **Couleurs** (`stats_page.css`, lues par `readTokens`) : palette
 catégorielle de 8 teintes dans un ordre fixe, réglée pour le clair et le
 sombre et vérifiée sur les fonds de l'app (#ffffff, #1b2635) — séparation

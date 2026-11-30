@@ -479,7 +479,7 @@ export function syncEditorForm() {
     $('statsEdSortRow').hidden = !category || chart === 'number';
     // Un chiffre clé n'a rien à « afficher » comme valeurs sur le graphique.
     $('statsEdLabelsRow').hidden = chart === 'number';
-    $('statsEdSmoothRow').hidden = chart !== 'line' && chart !== 'area';
+    $('statsEdSmoothRow').hidden = !['line', 'area', 'bump'].includes(chart);
     $('statsEdLogRow').hidden = !['bar', 'line', 'area'].includes(chart);
     const palettes = paletteChoices(spec);
     fillChoiceSelect($('statsEdPalette'), palettes.length ? palettes : ['auto'], state.labels.palette, spec.view.palette);
@@ -640,7 +640,6 @@ export function renderPreview() {
     host.hidden = false;
     host.style.setProperty('--stats-chart-height', HEIGHT_PIXELS[state.editor.item.height || 'M'] + 'px');
     state.previewChart = renderChartInto(host, result, spec);
-    state.previewChart.resize();
     // Fenêtre redimensionnée : l'aperçu suit (calendrier redessiné).
     state.resizeObserver.observe(host);
 }

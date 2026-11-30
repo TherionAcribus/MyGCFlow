@@ -33,7 +33,7 @@
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
 import {
-    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide,
+    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
 } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
@@ -515,7 +515,7 @@ function prepareQuery(spec, table, options = {}) {
     // quand seule la plus récente est en couleur, les autres en gris.
     const { periods: entries, truncated } = expandPeriods(periods || [{ kind: 'all' }], {
         extent: options.extent !== undefined ? options.extent : table.extent, today,
-        max: periodsSideBySide(spec) || periodsHighlighted(spec) ? SIDE_MAX_FRAMES : MAX_SERIES,
+        max: periodsUncapped(spec) ? SIDE_MAX_FRAMES : MAX_SERIES,
     });
     const toDate = applyToDate(entries, spec, today);
 

@@ -231,12 +231,15 @@ export const QUESTIONS = Object.freeze([
     { id: 'vs_previous_12', group: 'compare', icon: 'ti-scale', size: 'S', spec: { groupBy: 'none', periods: [{ kind: 'rolling', unit: 'month', count: 12 }, { kind: 'previous' }], view: { chart: 'number' } } },
     { id: 'all_years', group: 'compare', icon: 'ti-chart-arrows-vertical', size: 'L', spec: { groupBy: 'day_of_year', measure: { op: 'cumulative' }, periods: EACH_YEAR, view: { chart: 'line' }, compare: { toDate: false } } },
     { id: 'months_by_year', group: 'compare', icon: 'ti-chart-dots', size: 'L', spec: { groupBy: 'month_of_year', periods: EACH_YEAR, view: { chart: 'line' }, compare: { toDate: false } } },
+    { id: 'seasons_ridge', group: 'compare', icon: 'ti-chart-area-line', size: 'L', spec: { groupBy: 'month_of_year', periods: EACH_YEAR, view: { chart: 'area', smooth: true }, compare: { layout: 'ridge', toDate: false } } },
     { id: 'types_vs_last', group: 'compare', icon: 'ti-chart-donut-2', size: 'L', spec: { groupBy: 'cache_type', periods: THIS_AND_LAST_YEAR, view: { chart: 'donut' }, compare: { layout: 'side' } } },
 
     { id: 'months', group: 'when', icon: 'ti-calendar-month', size: 'M', spec: { groupBy: 'month_of_year', view: { chart: 'bar' } } },
     { id: 'weekdays', group: 'when', icon: 'ti-calendar-week', size: 'M', spec: { groupBy: 'weekday', view: { chart: 'bar' } } },
 
     { id: 'types', group: 'caches', icon: 'ti-chart-donut', size: 'M', spec: { groupBy: 'cache_type', view: { chart: 'donut' } } },
+    { id: 'types_rank', group: 'caches', icon: 'ti-trophy', size: 'L', spec: { groupBy: 'year', splitBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bump' } } },
+    { id: 'dt_by_year', group: 'caches', icon: 'ti-grid-dots', size: 'L', spec: { groupBy: 'dt', periods: EACH_YEAR, view: { chart: 'heatmap' }, compare: { layout: 'side', toDate: false } } },
     { id: 'difficulty', group: 'caches', icon: 'ti-stairs-up', size: 'M', spec: { groupBy: 'difficulty', view: { chart: 'bar' } } },
     { id: 'terrain', group: 'caches', icon: 'ti-mountain', size: 'M', spec: { groupBy: 'terrain', view: { chart: 'bar' } } },
     { id: 'containers', group: 'caches', icon: 'ti-box', size: 'M', spec: { groupBy: 'container', view: { chart: 'bar' } } },

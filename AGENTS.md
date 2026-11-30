@@ -763,6 +763,15 @@ invisible. Un symbole porteur d'étiquette se rend transparent par sa
 couleur (`rgba(0,0,0,0)`) : valeurs des mini-cartes par zones
 (`zoneValueSeries`, docs/carte-zones.md).
 
+Transitions : `setOption(option, true)` anime bien le passage d'un état à
+l'autre sur une instance gardée, mais un `resize()` appelé derrière
+redessine sans animation et TERMINE la transition d'un coup (barres qui
+sautent, sans erreur). Ne redimensionner que si la taille a changé, avant
+le `setOption` (`resizeIfNeeded` de stats_page_cards.js, 2026-11-30). Le
+premier dessin d'une carte y est posé sans animation : un spec qui clique
+une barre juste après un changement de période ou de filtres doit attendre
+la fin de la transition (500 ms).
+
 Une carte de chaleur (grille D/T, calendrier, grille de défi) est dessinée
 sur **plusieurs canevas** : les cases sur un calque à part, ce qui suit
 (titre de la grille de défi) sur un troisième. Copier le seul premier

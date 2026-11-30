@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=abcfef0862") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=079e8c2944") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -69,6 +69,7 @@
 .ti-campfire:before { content: "\f5a7"; }
 .ti-car:before { content: "\ebbb"; }
 .ti-category:before { content: "\f1f6"; }
+.ti-chart-area-line:before { content: "\ea57"; }
 .ti-chart-arrows-vertical:before { content: "\ee29"; }
 .ti-chart-bar:before { content: "\ea59"; }
 .ti-chart-donut:before { content: "\ea5b"; }
