@@ -892,6 +892,18 @@ body > .ts-dropdown {
     font-weight: 600;
     cursor: pointer;
 }
+/* Récapitulatif d'une section dans son titre (« Filtres · ceux du tableau
+   de bord ») : atténué, sans la graisse du titre — une section fermée dit
+   ce qu'elle contient. Le séparateur est en contenu généré : il se masque
+   avec le span et ne fait pas partie du texte relevé. */
+.stats-ed-recap {
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--color-text-muted);
+}
+.stats-ed-recap::before {
+    content: '· ';
+}
 /* Sous-groupes des « Options d'affichage » (« Données », « Apparence ») :
    petit titre de section, même style que les sections de la galerie. */
 .stats-ed-group + .stats-ed-group {

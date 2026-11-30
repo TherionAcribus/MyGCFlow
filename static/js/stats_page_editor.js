@@ -9,7 +9,8 @@ import {
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
 import { ELAPSED_UNITS } from './chart_query.mjs';
-import { activeFilterCount } from './chart_filters.mjs';
+import { describeFilters } from './chart_filters.mjs';
+import { editorRecaps } from './stats_editor_model.mjs';
 import { destroyFilterForm, readFilterForm, renderFilterForm } from './stats_filters_ui.js';
 import { EDITOR_CHARTS, GROUP_CHOICES, MEASURE_CHOICES, measureKey, measureOfKey } from './chart_labels.mjs';
 import {
@@ -21,7 +22,7 @@ import { withUndo } from './stats_page_card_actions.js';
 import {
     cardSelector, computeResult, renderChartInto, renderNumber, unavailableBlock,
 } from './stats_page_cards.js';
-import { activeDashboard, attributeName, fillPeriodSelect, pickRangeIfCustom } from './stats_page_dashboard.js';
+import { activeDashboard, attributeName, fillPeriodSelect, filterValueLabel, pickRangeIfCustom } from './stats_page_dashboard.js';
 import { dashboardExtent, dashboardTables, dataToday, tableOf } from './stats_page_data.js';
 import { $, state } from './stats_page_state.js';
 
@@ -431,6 +432,16 @@ function syncEditorFilters({ rebuild = false } = {}) {
     $('statsEdFilterMode').value = own ? 'own' : 'inherit';
     // Avec des filtres propres, le tableau de bord n'y touche plus : dit.
     $('statsEdFilterOwnHint').hidden = !own;
+    // En héritage : le résumé de ce que le tableau de bord retient, en
+    // lecture seule (même forme que la pastille des cartes) — le formulaire
+    // propre prend le relais en mode « own », le récapitulatif est masqué.
+    const inheritRecap = $('statsEdFilterInheritRecap');
+    inheritRecap.hidden = own;
+    if (!own) {
+        const described = describeFilters(activeDashboard().filters, filterValueLabel)
+            .map(({ field, values }) => state.labels.filterField(field) + ' : ' + values.join(', '));
+        inheritRecap.textContent = described.length ? described.join(' · ') : t('Aucun filtre sur ce tableau de bord.');
+    }
     const container = $('statsEdFiltersForm');
     if (rebuild) {
         destroyFilterForm(container);
@@ -446,9 +457,6 @@ function syncEditorFilters({ rebuild = false } = {}) {
             });
         }
     }
-    const count = activeFilterCount(spec.filters);
-    $('statsEdFiltersBadge').hidden = !own;
-    $('statsEdFiltersBadge').textContent = count ? String(count) : t('propres');
 }
 
 export function onFilterModeChange() {
@@ -613,6 +621,22 @@ export function syncEditorForm() {
             'statsEdLogRow', 'statsEdContextRow', 'statsEdRecordRow']],
     ]) {
         $(sectionId).hidden = !rowIds.some((rowId) => !$(rowId).hidden);
+    }
+    // Récapitulatif de chaque section dans son <summary> : une section
+    // fermée dit ce qu'elle contient (masqué quand tout est au défaut).
+    // filterValue y est lié aux noms d'attributs des données, comme sur les
+    // cartes.
+    const recaps = editorRecaps(spec, item, { ...state.labels, filterValue: filterValueLabel });
+    for (const [spanId, text] of [
+        ['statsEdRecapFilters', recaps.filters],
+        ['statsEdRecapValues', recaps.values],
+        ['statsEdRecapAppearance', recaps.appearance],
+        ['statsEdRecapGoal', recaps.goal],
+        ['statsEdRecapCard', recaps.card],
+    ]) {
+        const span = $(spanId);
+        span.hidden = !text;
+        span.textContent = text || '';
     }
 }
 

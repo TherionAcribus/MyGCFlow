@@ -1488,7 +1488,9 @@ test('filtres propres à un graphique : partent de ceux du tableau, ignorent les
   await expect(page.locator('#statsEdFilter-cache_type')).toBeAttached();
   await pickFilter(page, 'statsEdFilter-cache_type', 'Multi-cache');
   await expect(page.locator('#statsEdPreviewNumber .stats-number-value')).toHaveText('2');
-  await expect(page.locator('#statsEdFiltersBadge')).toHaveText('1');
+  // Le récapitulatif de la section (qui a remplacé le badge « propres »)
+  // nomme le filtre, visible même section fermée.
+  await expect(page.locator('#statsEdRecapFilters')).toHaveText('Type de cache : Multi-cache');
   await page.locator('#btnStatsEdSave').click();
   await expect(page.locator('#statsEditorModal')).toBeHidden();
 
@@ -1549,6 +1551,100 @@ test('2ᵉ dimension : par année découpé par type, empilé', async ({ page })
   const saved = (await snapshot(page)).cards[3];
   expect(saved.splitBy).toBe('cache_type');
   expect(saved.series).toEqual([[3], [2], [1]]);
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : les sections se résument dans leur titre, visible section fermée', async ({ page, request }) => {
+  const { errors } = await openWithChart(page, request, { groupBy: 'cache_type', view: { chart: 'bar' } });
+  await cardAction(page, 'c0ffee', 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+
+  // Au défaut : rien à dire pour « Valeurs et tri » ni « Apparence » ;
+  // « Filtres » dit l'héritage, « Dans le tableau de bord » la taille.
+  await expect(page.locator('#statsEdRecapValues')).toBeHidden();
+  await expect(page.locator('#statsEdRecapAppearance')).toBeHidden();
+  await expect(page.locator('#statsEdRecapFilters')).toHaveText('ceux du tableau de bord');
+  await expect(page.locator('#statsEdRecapCard')).toHaveText('Grand');
+
+  // « Afficher les valeurs » coché : dit dans le titre d'« Apparence »,
+  // section refermée.
+  await openEdSection(page, 'statsEdOptions');
+  await page.locator('#statsEdLabels').check();
+  await expect(page.locator('#statsEdRecapAppearance')).toHaveText('valeurs affichées');
+  await page.locator('#statsEdOptions summary').click();
+  expect(await page.locator('#statsEdOptions').evaluate((el) => el.open)).toBe(false);
+  await expect(page.locator('#statsEdRecapAppearance')).toBeVisible();
+  await expect(page.locator('#statsEdRecapAppearance')).toHaveText('valeurs affichées');
+
+  // Plusieurs réglages se joignent par « · » ; revenir au défaut vide le récapitulatif.
+  await openEdSection(page, 'statsEdOptions');
+  await page.locator('#statsEdOrientation').selectOption('horizontal');
+  await expect(page.locator('#statsEdRecapAppearance')).toHaveText('valeurs affichées · horizontales');
+  await openEdSection(page, 'statsEdValuesSection');
+  await page.locator('#statsEdSort').selectOption('value');
+  await expect(page.locator('#statsEdRecapValues')).toHaveText('du plus grand au plus petit');
+  await page.locator('#statsEdSort').selectOption('natural');
+  await expect(page.locator('#statsEdRecapValues')).toBeHidden();
+
+  // « Dans le tableau de bord » : taille et grande hauteur.
+  await openEdSection(page, 'statsEdCardSection');
+  await page.locator('#statsEdHeight').selectOption('L');
+  await expect(page.locator('#statsEdRecapCard')).toHaveText('Grand · grande hauteur');
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : « Période du tableau de bord » nomme la période du tableau', async ({ page, request }) => {
+  const { errors } = await openWithChart(page, request, { groupBy: 'none', view: { chart: 'number' } }, 'S');
+  // Période du tableau : « Cette année ».
+  await page.locator('#statsGlobalPeriod').selectOption({ label: 'Cette année' });
+  await expect(page.locator('#statsGlobalPeriod')).toHaveValue('{"kind":"current","unit":"year"}');
+
+  await cardAction(page, 'c0ffee', 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await expect(page.locator('#statsEdPeriod option[value=""]')).toHaveText('Période du tableau de bord (Cette année)');
+  // Les lignes « comparé à », elles, ne la nomment pas (pas d'héritage).
+  await page.locator('#btnStatsEdAddCompare').click();
+  await expect(page.locator('#statsEdCompare0 option[value=""]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : les filtres du tableau de bord se lisent en mode hérité', async ({ page, request }) => {
+  const errors = await openStats(page);
+  // Un filtre sur le tableau de bord.
+  await page.locator('#btnStatsFilters').click();
+  await expect(page.locator('#statsFiltersModal')).toBeVisible();
+  await pickFilter(page, 'statsFilter-cache_type', 'Traditional Cache');
+  await page.locator('#btnStatsFiltersApply').click();
+  await expect(page.locator('#statsFiltersModal')).toBeHidden();
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.filters)
+    .toEqual({ cache_type: ['Traditional Cache'] });
+
+  const target = (await snapshot(page)).cards[0];
+  await cardAction(page, target.id, 'edit');
+  await page.locator('#statsEdFiltersSection summary').click();
+  // En héritage : le résumé en lecture seule ; il disparaît en filtres
+  // propres (le formulaire prend le relais), revient en héritage.
+  const recap = page.locator('#statsEdFilterInheritRecap');
+  await expect(recap).toBeVisible();
+  await expect(recap).toHaveText('Type de cache : Traditional Cache');
+  await page.locator('#statsEdFilterMode').selectOption('own');
+  await expect(recap).toBeHidden();
+  await page.locator('#statsEdFilterMode').selectOption('inherit');
+  await expect(recap).toBeVisible();
+  await expect(recap).toHaveText('Type de cache : Traditional Cache');
+
+  // Sans filtre sur le tableau de bord : dit. (L'aller-retour de mode n'a
+  // rien changé : la fermeture ne demande pas confirmation.)
+  await page.locator('#statsEditorModal .btn-close').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  const doc = await savedDoc(request);
+  doc.dashboards[0].filters = {};
+  expect((await request.put('/api/dashboards', { data: doc })).ok()).toBeTruthy();
+  await page.reload();
+  await page.waitForFunction(() => window.mygcflowStatsReady === true);
+  await cardAction(page, target.id, 'edit');
+  await page.locator('#statsEdFiltersSection summary').click();
+  await expect(page.locator('#statsEdFilterInheritRecap')).toHaveText('Aucun filtre sur ce tableau de bord.');
   expect(errors).toEqual([]);
 });
 

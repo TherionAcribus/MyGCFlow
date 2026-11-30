@@ -61,7 +61,13 @@ export function fillPeriodSelect(select, period, { inherit = false, choices = nu
     const current = withUpTo(period, false);
     const list = choices || periodChoices(dashboardExtent(), dataToday());
     select.replaceChildren();
-    if (inherit) select.append(new Option(t('Période du tableau de bord'), ''));
+    // « Période du tableau de bord » nommée par la période du tableau actif
+    // (« … (2026) ») : sans elle, il fallait fermer l'éditeur pour savoir
+    // laquelle c'était.
+    if (inherit) {
+        const named = state.labels.periodChoiceLabel(activeDashboard().period);
+        select.append(new Option(t('Période du tableau de bord (${period})', { period: named }), ''));
+    }
     const values = new Set();
     for (const period of list) {
         const value = periodValue(period);

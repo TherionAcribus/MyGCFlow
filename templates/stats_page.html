@@ -414,13 +414,16 @@
                                 </div>
 
                                 <details id="statsEdFiltersSection" class="stats-ed-options stats-ed-filters">
-                                    <summary>{{ _("Filtres") }} <span id="statsEdFiltersBadge" class="badge bg-primary text-white ms-1" hidden></span></summary>
+                                    <summary>{{ _("Filtres") }} <span class="stats-ed-recap" id="statsEdRecapFilters" hidden></span></summary>
                                     <div class="mb-3">
                                         <label for="statsEdFilterMode" class="form-label">{{ _("Données comptées") }}</label>
                                         <select id="statsEdFilterMode" class="form-select">
                                             <option value="inherit">{{ _("Selon les filtres du tableau de bord") }}</option>
                                             <option value="own">{{ _("Avec des filtres propres à ce graphique") }}</option>
                                         </select>
+                                        <!-- En héritage : ce que les filtres du tableau de bord retiennent,
+                                             en lecture seule — plus besoin de fermer l'éditeur pour le savoir. -->
+                                        <div class="form-hint" id="statsEdFilterInheritRecap" hidden></div>
                                         <div class="form-hint" id="statsEdFilterOwnHint" hidden>{{ _("Ces filtres ne suivront plus les filtres du tableau de bord.") }}</div>
                                     </div>
                                     <div id="statsEdFiltersForm" class="stats-filters-form"></div>
@@ -430,7 +433,7 @@
                                      données, à part de l'apparence. Masquée entièrement quand aucune
                                      de ses rangées n'a d'objet (stats_page_editor.js › syncEditorForm). -->
                                 <details id="statsEdValuesSection" class="stats-ed-options">
-                                    <summary>{{ _("Valeurs et tri") }}</summary>
+                                    <summary>{{ _("Valeurs et tri") }} <span class="stats-ed-recap" id="statsEdRecapValues" hidden></span></summary>
                                     <div class="mb-3" id="statsEdNormalizeRow">
                                         <label for="statsEdNormalize" class="form-label">{{ _("Unité") }}</label>
                                         <select id="statsEdNormalize" class="form-select"></select>
@@ -476,7 +479,7 @@
 
                                 <!-- L'allure du graphique, sans effet sur ce qu'il compte. -->
                                 <details id="statsEdOptions" class="stats-ed-options">
-                                    <summary>{{ _("Apparence") }}</summary>
+                                    <summary>{{ _("Apparence") }} <span class="stats-ed-recap" id="statsEdRecapAppearance" hidden></span></summary>
                                     <!-- La case écrit sur le graphique les valeurs que le menu
                                          « Unité » définit (nombre, pourcentage…). -->
                                     <div class="form-check mb-3" id="statsEdLabelsRow">
@@ -517,7 +520,7 @@
                                 <!-- Objectif et projection : leur propre section ; masquée quand le
                                      graphique n'a pas d'objectif possible (goalApplies). -->
                                 <details id="statsEdGoalSection" class="stats-ed-options">
-                                    <summary>{{ _("Objectif") }}</summary>
+                                    <summary>{{ _("Objectif") }} <span class="stats-ed-recap" id="statsEdRecapGoal" hidden></span></summary>
                                     <div class="mb-2" id="statsEdGoalRow">
                                         <label for="statsEdGoal" class="form-label">{{ _("Valeur à atteindre") }}</label>
                                         <input type="number" id="statsEdGoal" class="form-control form-control-sm stats-ed-goal" min="1" max="10000000" step="1" inputmode="numeric" placeholder="{{ _("Aucun") }}">
@@ -541,7 +544,7 @@
                                      à la création seulement (openEditor). Le titre n'y est pas : il
                                      vit dans le cadre d'aperçu, en regard de ce qu'il nomme. -->
                                 <details id="statsEdCardSection" class="stats-ed-options">
-                                    <summary>{{ _("Dans le tableau de bord") }}</summary>
+                                    <summary>{{ _("Dans le tableau de bord") }} <span class="stats-ed-recap" id="statsEdRecapCard" hidden></span></summary>
                                     <div class="row g-2 mb-3">
                                         <div class="col-7">
                                             <label for="statsEdSize" class="form-label">{{ _("Taille") }}</label>

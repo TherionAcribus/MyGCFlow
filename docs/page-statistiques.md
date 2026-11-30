@@ -1830,7 +1830,30 @@ seulement quand plusieurs séries se comparent), « Apparence »
 échelle log, chiffre situé, record), « Objectif », « Dans le tableau de
 bord » (`#statsEdCardSection` : taille et hauteur — ouverte d'office à la
 création seulement). Une section dont toutes les rangées sont masquées est
-masquée elle-même (fin de `syncEditorForm`). **Le titre est le champ en
+masquée elle-même (fin de `syncEditorForm`). **Chaque section se résume
+dans son titre** (2026-11-30, lot 4 du chantier UX) : un
+`<span class="stats-ed-recap">` atténué après le titre du `<summary>`,
+recalculé en fin de `syncEditorForm`, visible section fermée comme ouverte,
+masqué quand tout est au défaut (rien à dire) — sauf « Filtres », dont
+l'héritage est un choix : « · ceux du tableau de bord ». Contenus
+(`editorRecaps` de stats_editor_model.mjs, module pur) : « Filtres » =
+« ceux du tableau de bord » ou le résumé des filtres propres (même forme
+que la pastille des cartes, `describeFilters` — remplace le badge
+« propres » des lots précédents) ; « Valeurs et tri » = unité si ≠ nombre,
+« N premières » si ≠ 12, ordre si ≠ défaut, « empilées » ; « Apparence » =
+« valeurs affichées », « horizontales », palette si ≠ automatique,
+« lissée », « échelle log », « record » ; « Objectif » = la valeur
+formatée, « + projection » le cas échéant (rien si ni objectif ni
+projection — la règle commune prime sur le « aucun » de la maquette) ;
+« Dans le tableau de bord » = la taille, et « grande hauteur » si elle est
+grande (pas pour un chiffre clé, sans hauteur réglable). En mode « Selon
+les filtres du tableau de bord », le résumé des filtres du tableau actif
+s'affiche en lecture seule sous le menu (`#statsEdFilterInheritRecap`, ou
+« Aucun filtre sur ce tableau de bord. ») — masqué en filtres propres, où
+le formulaire prend le relais. L'option héritée du menu de période nomme
+la période du tableau : « Période du tableau de bord (2026) »
+(`fillPeriodSelect`, derrière `inherit: true` seulement — les lignes
+« comparé à », sans héritage, ne la nomment pas). **Le titre est le champ en
 tête du cadre d'aperçu** (`#statsEdTitle` a remplacé le `<h3>` d'aperçu) :
 ce que l'on voit est ce que la carte affichera — vide, son indication est
 le titre automatique (rafraîchie dans `syncEditorForm`) ; rempli, le titre
