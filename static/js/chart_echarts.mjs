@@ -1132,9 +1132,11 @@ function cellsOf(n, cols) {
 // carte) : jusqu'à huit, deux rangées au plus dans la hauteur de la carte du
 // tableau ; au-delà (« chaque année » sur toute l'histoire), autant de
 // colonnes que la largeur en loge à `minCell` px, au moins quatre, et la
-// grille s'allonge en rangées (gridHeight).
+// grille s'allonge en rangées (gridHeight). `columns` (view.columns, choisi
+// dans l'éditeur) impose le nombre de colonnes, borné au nombre de cases.
 export const SIDE_GRID_FROM = 9;
-export function gridCells(n, width = 0, minCell = SIDE_CELL_MIN) {
+export function gridCells(n, width = 0, minCell = SIDE_CELL_MIN, columns = 0) {
+    if (columns > 0) return cellsOf(n, Math.max(1, Math.min(n, columns)));
     if (n < SIDE_GRID_FROM) return sideCells(n);
     return cellsOf(n, Math.min(n, Math.max(4, Math.floor((width || 0) / minCell))));
 }
@@ -1143,12 +1145,27 @@ export function gridCells(n, width = 0, minCell = SIDE_CELL_MIN) {
 // rangée (titre compris).
 const SIDE_CELL_MIN = 200;
 const SIDE_ROW_HEIGHT = 190;
+// Colonnes choisies : la rangée suit la largeur de la case (hauteur =
+// largeur × `aspect`), entre SIDE_ROW_HEIGHT et SIDE_ROW_MAX — moins de
+// colonnes, des graphiques plus grands, sans qu'un seul par ligne ne
+// devienne plus haut que l'écran.
+const SIDE_ROW_MAX = 420;
+const SIDE_ASPECT = 0.6;
+const DONUT_ASPECT = 0.85;
+export function chosenRowHeight(cellWidth, aspect = SIDE_ASPECT) {
+    return Math.round(Math.min(SIDE_ROW_MAX, Math.max(SIDE_ROW_HEIGHT, cellWidth * aspect)));
+}
 
 // Hauteur d'une grille de petits graphiques qui s'allonge (au moins
-// SIDE_GRID_FROM) ; null = hauteur de la carte du tableau. `extra` : bandes
-// hors grille (légende).
-function gridHeight(n, width, extra = 0) {
-    if (n < SIDE_GRID_FROM || !width) return null;
+// SIDE_GRID_FROM, ou colonnes choisies) ; null = hauteur de la carte du
+// tableau. `extra` : bandes hors grille (légende).
+function gridHeight(n, width, extra = 0, columns = 0, aspect = SIDE_ASPECT) {
+    if (!width) return null;
+    if (columns > 0) {
+        const { cols, rows } = gridCells(n, width, SIDE_CELL_MIN, columns)[0];
+        return rows * chosenRowHeight(width / cols, aspect) + extra;
+    }
+    if (n < SIDE_GRID_FROM) return null;
     return gridCells(n, width)[0].rows * SIDE_ROW_HEIGHT + extra;
 }
 
@@ -1157,7 +1174,7 @@ function gridHeight(n, width, extra = 0) {
 // sept rangées, le bandeau de titre mangeait la case), en % sinon. `top` :
 // bande réservée au-dessus (légende), en px ou en %.
 function sideBoxes(n, ctx, { topPx = 0, topPct = 0, bottomPx = 0, bottomPct = 0, title = 22 } = {}) {
-    const cells = gridCells(n, ctx.width);
+    const cells = gridCells(n, ctx.width, SIDE_CELL_MIN, ctx.columns);
     const { width, height } = ctx;
     if (width > 0 && height > 0) {
         const cellW = width / cells[0].cols;
@@ -1204,7 +1221,7 @@ const SIDE_GAP_Y = 8;
 export function sharedAxisBoxes(n, ctx, { topPx = 0, bottomPx = 0, gutter = 40, band = 22 } = {}) {
     const { width, height } = ctx;
     if (!(width > 0 && height > 0)) return null;
-    const cells = gridCells(n, width);
+    const cells = gridCells(n, width, SIDE_CELL_MIN, ctx.columns);
     const { cols, rows } = cells[0];
     const bottomOf = (i) => i + cols >= n;
     const banded = Array.from({ length: rows }, (_, r) => cells.some((c, i) => c.row === r && bottomOf(i)));
@@ -1838,8 +1855,8 @@ export function mapAspect(zm) {
 }
 
 const MAP_CELL_MIN = 170;
-export function mapCells(n, width = 0) {
-    return gridCells(n, width, MAP_CELL_MIN);
+export function mapCells(n, width = 0, columns = 0) {
+    return gridCells(n, width, MAP_CELL_MIN, columns);
 }
 
 // Place des vignettes en pixels : une case par vignette (bandeau de titre
@@ -1848,9 +1865,9 @@ export function mapCells(n, width = 0) {
 // étirait la carte pour la remplir : pays aplati dans une tuile large,
 // allongé dans une tuile haute. null quand la taille du graphique n'est
 // pas connue.
-export function mapCellBoxes(count, { width, height, aspect, titled }) {
+export function mapCellBoxes(count, { width, height, aspect, titled, columns = 0 }) {
     if (!(width > 0 && height > 0 && aspect > 0)) return null;
-    const cells = mapCells(Math.max(1, count), width);
+    const cells = mapCells(Math.max(1, count), width, columns);
     const legend = Math.min(40, Math.max(24, height * 0.12));
     const title = titled ? 34 : 0;
     const pad = 4;
@@ -1879,14 +1896,14 @@ function mapOption(result, spec, ctx) {
     if (zm?.empty) return mapPlaceholder(ctx, labels.t('Aucune donnée'));
     if (!zm?.name) return mapPlaceholder(ctx, labels.t('Chargement de la carte…'));
     const legend = zoneLegend(result, spec, ctx);
-    const cells = mapCells(Math.max(1, result.series.length), ctx.width);
+    const cells = mapCells(Math.max(1, result.series.length), ctx.width, ctx.columns);
     const many = result.series.length > 1;
     const legendBand = 12;
     const titleBand = many ? 13 : 0;
     const highlight = spec.view.map?.highlight !== false;
     const additive = ZONE_ADDITIVE.includes(spec.measure.op) && result.normalize === 'none';
     const boxes = mapCellBoxes(result.series.length, {
-        width: ctx.width, height: ctx.height, aspect: mapAspect(zm), titled: many,
+        width: ctx.width, height: ctx.height, aspect: mapAspect(zm), titled: many, columns: ctx.columns,
     });
     const geo = [];
     const titles = [];
@@ -1985,16 +2002,21 @@ function mapOption(result, spec, ctx) {
 
 // Hauteur d'une carte à plusieurs vignettes : chacune garde une taille
 // lisible, la carte du tableau s'allonge.
-function mapHeight(result, width) {
+function mapHeight(result, width, columns = 0) {
     const n = result.series.length;
     if (n <= 1 || !width) return null;
-    const { cols, rows } = mapCells(n, width)[0];
-    const cell = Math.round(Math.min(320, Math.max(170, (width / cols) * 0.8)));
+    const { cols, rows } = mapCells(n, width, columns)[0];
+    // Colonnes choisies : une vignette peut grandir jusqu'à SIDE_ROW_MAX.
+    const cell = Math.round(Math.min(columns > 0 ? SIDE_ROW_MAX : 320, Math.max(170, (width / cols) * 0.8)));
     return rows * cell + 48;
 }
 
-export function buildChartOption(result, spec, ctx) {
+// Petits graphiques par ligne choisis (view.columns), 0 = automatique.
+const chosenColumns = (spec) => spec?.view?.columns || 0;
+
+export function buildChartOption(result, spec, rawCtx) {
     const chart = spec.view.chart;
+    const ctx = { ...rawCtx, columns: chosenColumns(spec) };
     if (chart === 'number') return null;
     if (chart === 'map') return mapOption(result, spec, ctx);
     if (chart === 'donut') return donutOption(result, spec, ctx);
@@ -2358,18 +2380,24 @@ export function laidOutInPixels(result, spec) {
 
 export function chartHeight(result, spec, width = 0) {
     if (spec.view.chart === 'challenge') return challengeHeight(result, width);
-    if (spec.view.chart === 'map') return mapHeight(result, width);
-    // Petits graphiques nombreux (« chaque année ») : la grille s'allonge.
-    if (spec.view.chart === 'donut') return gridHeight(result.series.length, width, 34);
+    const columns = chosenColumns(spec);
+    if (spec.view.chart === 'map') return mapHeight(result, width, columns);
+    // Petits graphiques nombreux (« chaque année ») ou colonnes choisies :
+    // la grille s'allonge.
+    if (spec.view.chart === 'donut') {
+        return result.series.length > 1 ? gridHeight(result.series.length, width, 34, columns, DONUT_ASPECT) : null;
+    }
     if (['bar', 'line', 'area'].includes(spec.view.chart) && spec.compare?.layout === 'side' && result.periods.length > 1) {
-        return gridHeight(result.periods.length, width, spec.splitBy ? 30 : 0);
+        return gridHeight(result.periods.length, width, spec.splitBy ? 30 : 0, columns);
     }
     if (spec.compare?.layout === 'ridge' && result.periods.length > 1) return ridgeHeight(result.series.length);
     // Grilles côte à côte : une rangée de SIDE_ROW_HEIGHT par ligne de
     // grilles, même à moins de neuf (sinon deux rangées de grilles D/T
     // tenaient dans la hauteur d'une carte), plus l'échelle de couleurs.
     if (spec.view.chart === 'heatmap' && spec.compare?.layout === 'side' && result.periods.length > 1) {
-        return gridCells(result.periods.length, width)[0].rows * (SIDE_ROW_HEIGHT + 30) + HEAT_LEGEND;
+        const { cols, rows } = gridCells(result.periods.length, width, SIDE_CELL_MIN, columns)[0];
+        const row = columns > 0 && width ? chosenRowHeight(width / cols, DONUT_ASPECT) : SIDE_ROW_HEIGHT;
+        return rows * (row + 30) + HEAT_LEGEND;
     }
     if (spec.view.chart !== 'calendar') return null;
     const { years } = calendarYears(result);

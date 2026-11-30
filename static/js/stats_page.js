@@ -417,7 +417,7 @@ function bindEvents() {
     $('statsEdFilterMode').addEventListener('change', onFilterModeChange);
     for (const id of ['statsEdSource', 'statsEdSourceList', 'statsEdMeasure', 'statsEdGroupBy', 'statsEdSplitBy', 'statsEdPeriod', 'statsEdEachFrom', 'statsEdEachTo', 'statsEdUpTo', 'statsEdChart', 'statsEdSize',
         'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdGoal', 'statsEdProjection', 'statsEdMilestones', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
-        'statsEdLayout', 'statsEdAlign', 'statsEdToDate', 'statsEdHighlight', 'statsEdNormalize', 'statsEdCompareList',
+        'statsEdLayout', 'statsEdColumns', 'statsEdAlign', 'statsEdToDate', 'statsEdHighlight', 'statsEdNormalize', 'statsEdCompareList',
         'statsEdMapFrame', 'statsEdMapScale', 'statsEdMapClasses', 'statsEdGridSize']) {
         $(id).addEventListener('change', onEditorChange);
     }

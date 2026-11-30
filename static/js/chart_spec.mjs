@@ -348,6 +348,18 @@ export function periodsUncapped(spec) {
 export function periodsSideBySide(spec) {
     return spec?.compare?.layout === 'side' || spec?.view?.chart === 'donut' || spec?.view?.chart === 'map';
 }
+
+// Petits graphiques par ligne (`view.columns`) : absent = disposition
+// automatique (gridCells, chart_echarts.mjs) ; un nombre impose les
+// colonnes, et la carte prend la hauteur de ses rangées — moins par ligne,
+// des graphiques plus grands. Pour les graphiques dessinés en petits
+// graphiques : barres, courbes, aires et grilles côte à côte, anneaux,
+// vignettes de carte, quand il y a plusieurs séries.
+export const CHART_COLUMNS_RANGE = Object.freeze([1, 8]);
+export function columnsApply(spec) {
+    return ['bar', 'line', 'area', 'heatmap', 'donut', 'map'].includes(spec?.view?.chart)
+        && periodsSideBySide(spec) && hasSeveralSeries(spec);
+}
 export const PERIOD_LABEL_MAX = 40;
 
 // Comparaison.
@@ -872,6 +884,7 @@ function normalizeView(raw, spec) {
     const defaults = CHART_SPEC_DEFAULTS.view;
     const charts = allowedCharts(spec);
     const chart = choice(src.chart, charts, charts[0]);
+    const columns = strictInt(src.columns, CHART_COLUMNS_RANGE);
     return {
         chart,
         orientation: choice(src.orientation, CHART_ORIENTATIONS, defaults.orientation),
@@ -897,6 +910,10 @@ function normalizeView(raw, spec) {
         // année par année) : dashboard_model.mjs › numberContext. Activé par
         // défaut, seulement sur un chiffre clé.
         ...(chart === 'number' ? { context: bool(src.context, true) } : {}),
+        // Petits graphiques par ligne : seulement quand il est choisi (absent
+        // = automatique) ; gardé d'une présentation à l'autre, sans effet
+        // hors des petits graphiques (columnsApply).
+        ...(columns !== null ? { columns } : {}),
     };
 }
 

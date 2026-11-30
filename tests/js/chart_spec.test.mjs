@@ -17,6 +17,7 @@ import {
     overlayCutsPeriods,
     allowedGroupBy,
     allowedSplitBy,
+    columnsApply,
     createChartSpec,
     dimensionKind,
     isChartSource,
@@ -280,6 +281,28 @@ test('vue : valeurs inconnues remplacées, top borné', () => {
     assert.equal(view.sort, 'natural');
     assert.equal(normalizeChartSpec({ view: { top: 1 } }).view.top, 3);
     assert.equal(normalizeChartSpec({ view: { top: '7' } }).view.top, 7);
+});
+
+test('petits graphiques par ligne : absent = automatique, 1 à 8, proposé seulement en petits graphiques', () => {
+    // Automatique : la clé n'existe pas (descriptions existantes inchangées).
+    assert.equal('columns' in normalizeChartSpec({}).view, false);
+    assert.equal('columns' in normalizeChartSpec({ view: { columns: 0 } }).view, false);
+    assert.equal('columns' in normalizeChartSpec({ view: { columns: 9 } }).view, false);
+    assert.equal('columns' in normalizeChartSpec({ view: { columns: 2.5 } }).view, false);
+    assert.equal(normalizeChartSpec({ view: { columns: 3 } }).view.columns, 3);
+    assert.equal(normalizeChartSpec({ view: { columns: '2' } }).view.columns, 2);
+    const years = [{ kind: 'year', year: 2025 }, { kind: 'year', year: 2024 }];
+    const side = normalizeChartSpec({ groupBy: 'month_of_year', periods: years, compare: { layout: 'side' } });
+    assert.equal(columnsApply(side), true);
+    assert.equal(columnsApply({ ...side, compare: { ...side.compare, layout: 'overlay' } }), false);
+    // Une seule période : un seul graphique, rien à répartir.
+    assert.equal(columnsApply({ ...side, periods: null }), false);
+    // « Chaque année » : plusieurs graphiques.
+    assert.equal(columnsApply({ ...side, periods: [{ kind: 'each', unit: 'year' }] }), true);
+    // Anneaux : toujours côte à côte.
+    const donut = normalizeChartSpec({ groupBy: 'cache_type', periods: years, view: { chart: 'donut' } });
+    assert.equal(columnsApply(donut), true);
+    assert.equal(columnsApply({ ...side, view: { ...side.view, chart: 'radar' } }), false);
 });
 
 test('filtres : null hérite, objet propre (même vide), valeurs canoniques et dédoublonnées', () => {

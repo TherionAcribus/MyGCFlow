@@ -464,6 +464,34 @@ test('« chaque année » côte à côte : toutes les années, grille qui s’al
     assert.equal(chartHeight(two.result, two.spec, 600), null);
 });
 
+test('petits graphiques par ligne choisis : colonnes imposées, rangées à la taille des cases', () => {
+    const raw = { groupBy: 'month_of_year', periods: eachYear, compare: { layout: 'side', toDate: false } };
+    const cols = (o) => new Set(o.grid.map((g) => g.left)).size;
+    const rows = (o) => new Set(o.grid.map((g) => g.top)).size;
+    // Deux par ligne à 1000 px : six rangées, chaque case de 500 px de
+    // large → rangée de 300 px (0,6 × la largeur).
+    const two = longOption({ ...raw, view: { columns: 2 } });
+    const height = chartHeight(two.result, two.spec, 1000);
+    assert.equal(height, 6 * 300);
+    const { option } = longOption({ ...raw, view: { columns: 2 } }, { width: 1000, height });
+    assert.equal(option.grid.length, 12);
+    assert.equal(cols(option), 2);
+    assert.equal(rows(option), 6);
+    // Plus grands qu'en automatique (4 colonnes à 1000 px… ou plus).
+    const auto = longOption(raw, { width: 1000, height: chartHeight(longOption(raw).result, longOption(raw).spec, 1000) });
+    assert.ok(option.grid[0].width > auto.option.grid[0].width * 1.5);
+    assert.ok(option.grid[0].height > auto.option.grid[0].height);
+    // Un seul par ligne : rangée plafonnée (un graphique pas plus haut que l'écran).
+    const one = longOption({ ...raw, view: { columns: 1 } });
+    assert.equal(chartHeight(one.result, one.spec, 1000), 12 * 420);
+    // Plus de colonnes que de graphiques : autant que de graphiques.
+    const few = longOption({ ...raw, periods: [{ kind: 'year', year: 2026 }, { kind: 'year', year: 2025 }], view: { columns: 6 } });
+    const fewOption = buildChartOption(few.result, few.spec, { ...ctx, width: 1000, height: chartHeight(few.result, few.spec, 1000) });
+    assert.equal(cols(fewOption), 2);
+    // Sans largeur connue : hauteur de la carte du tableau.
+    assert.equal(chartHeight(two.result, two.spec, 0), null);
+});
+
 test('période mise en avant : la plus récente en couleur, toutes les autres en gris', () => {
     const raw = { groupBy: 'month_of_year', periods: eachYear, view: { chart: 'line' },
         compare: { layout: 'overlay', toDate: false, highlight: true } };

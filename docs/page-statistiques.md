@@ -122,7 +122,15 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   bouclait. Disposition (`gridCells`, chart_echarts.mjs) : jusqu'à 8, deux
   rangées au plus dans la hauteur de la carte ; dès 9, colonnes de 200 px
   au moins (4 au minimum), rangées de 190 px et carte qui s'allonge
-  (`gridHeight` via `chartHeight`). Cases en pixels (`sideBoxes`) : un
+  (`gridHeight` via `chartHeight`). **Graphiques par ligne** (2026-11-30,
+  `view.columns`, 1 à 8, absent = automatique) : choisi dans l'éditeur sous
+  la présentation des périodes, quand `columnsApply` (barres, courbes,
+  aires et grilles côte à côte, anneaux, vignettes de carte, plusieurs
+  séries). Il impose les colonnes (bornées au nombre de graphiques) et la
+  carte prend la hauteur de ses rangées, proportionnelle à la largeur
+  d'une case (`chosenRowHeight` : 0,6 × la largeur — 0,85 pour anneaux et
+  grilles —, entre 190 et 420 px ; vignettes de carte jusqu'à 420 px) :
+  moins par ligne, des graphiques plus grands. Cases en pixels (`sideBoxes`) : un
   redimensionnement redessine (`laidOutInPixels` → `data-map-size`,
   `onHostsResized`). La légende d'anneaux liste les catégories seules
   (`legend.data`) : sans, ECharts y ajoutait le nom d'un anneau vide.

@@ -394,6 +394,17 @@
                                             </button>
                                         </div>
                                     </div>
+                                    <!-- Petits graphiques par ligne (columnsApply : côte à côte,
+                                         anneaux, vignettes de carte) ; « Automatique » = la
+                                         disposition calculée sur la largeur (gridCells). -->
+                                    <div id="statsEdColumnsRow" class="mb-3" hidden>
+                                        <label for="statsEdColumns" class="form-label">{{ _("Graphiques par ligne") }}</label>
+                                        <select id="statsEdColumns" class="form-select">
+                                            <option value="0">{{ _("Automatique") }}</option>
+                                            {% for n in range(1, 9) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+                                        </select>
+                                        <div class="form-hint">{{ _("Moins par ligne : des graphiques plus grands, le cadre s'allonge.") }}</div>
+                                    </div>
                                     <!-- Courbes superposées de plusieurs périodes (highlightApplies) :
                                          la plus récente en couleur, les autres en gris. -->
                                     <div id="statsEdHighlightRow" class="mb-3" hidden>

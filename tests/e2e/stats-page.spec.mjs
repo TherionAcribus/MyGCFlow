@@ -845,16 +845,40 @@ test('plus de huit périodes superposées : la note et l’éditeur proposent le
   await cardAction(page, lines.id, 'edit');
   await expect(page.locator('#statsEdOverlayHint')).toBeVisible();
   await expect(page.locator('#statsEdOverlayHintText')).toHaveText('Superposées, seules les 8 périodes les plus récentes sont affichées.');
+  // « Graphiques par ligne » : seulement pour des petits graphiques.
+  await expect(page.locator('#statsEdColumnsRow')).toBeHidden();
   await page.locator('#btnStatsEdSideBySide').click();
   await expect(page.locator('#statsEdLayout')).toHaveValue('side');
   await expect(page.locator('#statsEdLayout')).toBeFocused();
   await expect(page.locator('#statsEdOverlayHint')).toBeHidden();
+  await expect(page.locator('#statsEdColumnsRow')).toBeVisible();
+  await expect(page.locator('#statsEdColumns')).toHaveValue('0');
   await page.locator('#btnStatsEdSave').click();
   await expect(page.locator('#statsEditorModal')).toBeHidden();
   const side = (await snapshot(page)).cards[0];
   expect(side.periods).toHaveLength(12);
-  expect((await savedDoc(request)).dashboards[0].items[0].spec.compare.layout).toBe('side');
+  const saved = (await savedDoc(request)).dashboards[0].items[0].spec;
+  expect(saved.compare.layout).toBe('side');
+  // Automatique : rien d'enregistré.
+  expect(saved.view.columns).toBeUndefined();
   await expect(box.locator('.stats-card-note')).not.toContainText('côte à côte');
+
+  // Deux par ligne : deux colonnes de petits graphiques, une carte plus haute.
+  const layout = () => box.locator('.stats-chart').evaluate((host) => {
+    const grids = window.echarts.getInstanceByDom(host).getOption().grid;
+    return { cols: new Set(grids.map((g) => g.left)).size, rows: new Set(grids.map((g) => g.top)).size, height: host.clientHeight };
+  });
+  const auto = await layout();
+  expect(auto.cols).toBeGreaterThan(2);
+  await cardAction(page, lines.id, 'edit');
+  await page.locator('#statsEdColumns').selectOption('2');
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  expect((await savedDoc(request)).dashboards[0].items[0].spec.view.columns).toBe(2);
+  await expect.poll(async () => (await layout()).cols).toBe(2);
+  const two = await layout();
+  expect(two.rows).toBe(6);
+  expect(two.height).toBeGreaterThan(auto.height);
   expect(errors).toEqual([]);
 });
 

@@ -4,7 +4,7 @@ import { t } from './notifications.js';
 import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
-    CHART_TOP_RANGE, chartSources, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
+    CHART_TOP_RANGE, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
     highlightApplies, normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
@@ -414,6 +414,9 @@ export function syncEditorForm() {
     $('statsEdToDate').checked = spec.compare.toDate;
     $('statsEdHighlightRow').hidden = !highlightApplies(spec);
     $('statsEdHighlight').checked = spec.compare.highlight;
+    // Petits graphiques par ligne : 0 = automatique.
+    $('statsEdColumnsRow').hidden = !columnsApply(spec);
+    $('statsEdColumns').value = String(spec.view.columns || 0);
     const normalizes = allowedNormalize(spec);
     fillChoiceSelect($('statsEdNormalize'), normalizes, state.labels.normalize, spec.compare.normalize);
     $('statsEdNormalizeRow').hidden = normalizes.length < 2;
@@ -548,6 +551,8 @@ export function readEditorForm() {
             milestones: $('statsEdMilestones').checked,
             log: $('statsEdLog').checked,
             stack: $('statsEdStack').checked,
+            // 0 (automatique) : la normalisation retire la clé.
+            columns: Number($('statsEdColumns').value) || 0,
             palette: $('statsEdPaletteRow').hidden ? spec.view.palette : $('statsEdPalette').value,
             ...(spec.view.map ? {
                 map: {
