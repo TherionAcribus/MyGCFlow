@@ -299,8 +299,15 @@ jusqu'à trois, « 5 années choisies » au-delà, `pickedLabel`). Dans le menu
 de période, deux entrées qui ne sont pas du JSON (`picked:year`,
 `picked:month`, `addPickChoices`) ; les valeurs viennent du sélecteur
 `#statsEdPick` (`syncPicked`) : une pastille par année des données, ou une
-grille d'une rangée de douze cases par année (la plus récente en haut,
-défile). Choisie sans case cochée : les trois dernières des données
+grille d'une rangée de douze cases par année (la plus récente en haut).
+Pour les mois (2026-12, lot 6 du chantier UX) : une rangée d'en-tête porte
+l'initiale de chaque mois au-dessus de sa colonne et les cases sont sans
+texte (pleines ou vides — les initiales dans les cases étaient ambiguës,
+J J J) ; le nom complet du mois reste en `aria-label` et en bulle. Cases de
+24 px de haut au moins (WCAG 2.2 § 2.5.8). Le défilement imbriqué
+(`max-height` + `overflow-y`, classe `is-scrollable`) ne s'impose qu'au-delà
+de huit années : en dessous, la modale défile déjà — pas de double
+défilement. Choisie sans case cochée : les trois dernières des données
 (`pickedDefaults`). La dernière case cochée le reste. Le sélecteur n'est
 reconstruit que si ses années changent : un clic garde le focus.
 Superposées et coupées à huit (`overlayCutsPeriods` de chart_spec.mjs :
@@ -341,8 +348,23 @@ s'y prête plus (passer en barres puis revenir en courbe la décoche). Effets :
 Aperçu collant (2026-11-15) : à partir de 992 px (formulaire et
 aperçu côte à côte), `.stats-ed-preview-frame` est en `position: sticky` en
 haut du corps de la fenêtre — filtres, options et objectif dépliés, le
-formulaire défile et l'aperçu reste en vue. En dessous, colonnes empilées,
-il reste sous le formulaire.
+formulaire défile et l'aperçu reste en vue.
+
+Fenêtres étroites (lot 6 du chantier UX, 2026-12) : en dessous de 992 px,
+la colonne de l'aperçu passe **avant** le formulaire (`order-first` /
+`order-lg-last` sur les colonnes) et reste collée en haut du corps de la
+fenêtre qui défile (`.stats-ed-preview-col` en `position: sticky`, fond
+opaque, marge et décalage négatifs compensés par le padding — motif de
+`.stats-gallery-top`) : on ne règle plus à l'aveugle. Le graphique est
+plafonné à 220 px (`max-height` en media query) pour ne pas remplir la
+fenêtre, et le sélecteur de type défile horizontalement sur une ligne
+(`flex-wrap: nowrap; overflow-x: auto`). Entre 992 et 1 199 px, la colonne
+du formulaire tombe à ~290 px : la phrase passe alors à une colonne (le mot
+au-dessus de son menu) plutôt que de tronquer ses menus — requête de
+conteneur sur `.stats-ed-form-col` (`container-type: inline-size`, seuil
+360 px ; la requête ne peut pas styler le conteneur lui-même, d'où la
+colonne pour conteneur) ; « + Comparer à une autre période » passe à la
+ligne au lieu de déborder (`white-space: normal`).
 
 ## « Depuis le début » (2026-11-11)
 
@@ -1899,7 +1921,14 @@ troisième période est dit aussi). Le contrôle recalé reçoit la classe
 se dissout, keyframes ; rien sous `prefers-reduced-motion`) — le bouton du
 type pour le graphique, le menu sinon. Un changement qui ne répare rien
 efface la note ; à l'ouverture elle est masquée (le premier
-`syncEditorForm` ne passe pas par `onEditorChange`). Les regroupements
+`syncEditorForm` ne passe pas par `onEditorChange`). Une réparation dont
+le contrôle est masqué n'est pas dite (2026-12, revue du lot 5) : sans
+plusieurs séries, le bloc Comparaison entier est invisible et
+présentation / alignement sont sans effet — `after.severalSeries` (posé
+par `noteRepairs` via `hasSeveralSeries`) écarte ces messages ; de même,
+le recalage de l'unité n'est dit que si le menu est visible, c'est-à-dire
+quand au moins deux unités sont permises (`after.normalizeChoices` =
+`allowedNormalize(spec).length`). Les regroupements
 grisés par la mesure sont expliqués sous le menu (`#statsEdGroupByHint`,
 dès qu'une option est `disabled`). Le récapitulatif « Objectif » dit
 aussi les caps (`… · caps`, ou « caps » seul).

@@ -285,7 +285,7 @@
                     </div>
                     <div class="modal-body">
                         <div class="row g-4">
-                            <div class="col-lg-5">
+                            <div class="col-lg-5 order-last order-lg-first stats-ed-form-col">
                                 <div class="stats-phrase" role="group" aria-label="{{ _("Ce que montre le graphique") }}">
                                     <!-- Sources : celles de la famille du tableau seulement. Le « + »
                                          à droite du menu ajoute une source comparée (usage rare : une
@@ -563,7 +563,10 @@
                                     </div>
                                 </details>
                             </div>
-                            <div class="col-lg-7">
+                            <!-- Sous 992 px : la colonne de l'aperçu passe avant le formulaire
+                                 (order-first) et reste collée en haut du corps qui défile —
+                                 on ne règle jamais à l'aveugle (stats_page.css). -->
+                            <div class="col-lg-7 order-first order-lg-last stats-ed-preview-col">
                                 <!-- Type de graphique : tous les types en boutons, les incompatibles
                                      avec le regroupement courant atténués, leur raison en bulle
                                      (stats_page_editor.js › fillChartPicker). La valeur choisie vit

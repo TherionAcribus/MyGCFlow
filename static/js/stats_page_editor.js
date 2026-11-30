@@ -319,6 +319,9 @@ function syncPicked(period) {
     if (box.dataset.layout !== layout) {
         box.dataset.layout = layout;
         box.classList.toggle('is-months', month);
+        // Défilement imbriqué seulement au-delà de huit années : en dessous
+        // (le plus souvent), la modale défile déjà — pas de double défilement.
+        box.classList.toggle('is-scrollable', years.length > 8);
         const chip = (value, text, label) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -338,6 +341,18 @@ function syncPicked(period) {
             const short = new Intl.DateTimeFormat(locale, { month: 'narrow', timeZone: 'UTC' });
             const long = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
             const cells = [];
+            // Rangée d'en-tête : l'initiale de chaque mois au-dessus de sa
+            // colonne. Les cases sont alors sans texte (pleines ou vides) —
+            // les initiales dans chaque case étaient ambiguës (J J J, M M) ;
+            // le nom complet reste porté par l'aria-label et la bulle.
+            cells.push(document.createElement('span'));
+            for (let m = 1; m <= 12; m++) {
+                const head = document.createElement('span');
+                head.className = 'stats-pick-month';
+                head.setAttribute('aria-hidden', 'true');
+                head.textContent = short.format(Date.UTC(2020, m - 1, 1));
+                cells.push(head);
+            }
             for (const year of [...years].reverse()) {
                 const head = document.createElement('span');
                 head.className = 'stats-pick-year';
@@ -345,7 +360,7 @@ function syncPicked(period) {
                 cells.push(head);
                 for (let m = 1; m <= 12; m++) {
                     const date = Date.UTC(Number(year), m - 1, 1);
-                    cells.push(chip(`${year}-${String(m).padStart(2, '0')}`, short.format(date), long.format(date)));
+                    cells.push(chip(`${year}-${String(m).padStart(2, '0')}`, '', long.format(date)));
                 }
             }
             box.replaceChildren(...cells);
@@ -916,7 +931,16 @@ function clearRepairFlash() {
 // changement qui ne répare rien efface la note.
 function noteRepairs(before, causeField) {
     const { item } = state.editor;
-    const after = { ...captureReparable(), measureOp: item.spec.measure.op };
+    // severalSeries / normalizeChoices : une réparation dont le contrôle est
+    // masqué (bloc Comparaison absent sans plusieurs séries, menu « Unité »
+    // masqué quand une seule unité est permise) n'est pas annoncée —
+    // repairMessages les filtre.
+    const after = {
+        ...captureReparable(),
+        measureOp: item.spec.measure.op,
+        severalSeries: hasSeveralSeries(item.spec),
+        normalizeChoices: allowedNormalize(item.spec).length,
+    };
     const repairs = repairMessages(before, after, state.labels)
         .filter((repair) => repair.field !== causeField);
     const note = $('statsEdRepairNote');

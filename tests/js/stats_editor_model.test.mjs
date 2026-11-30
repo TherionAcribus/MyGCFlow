@@ -103,8 +103,10 @@ test('objectif : les caps franchis se disent, seuls ou à la suite de la valeur'
 
 // Réparations de la normalisation (lot 5) : repairMessages compare les
 // valeurs suivies avant / après — le champ à l'origine du geste est retiré
-// par l'appelant, pas ici.
-const REPAIRED_BASE = { groupBy: 'cache_type', splitBy: null, chart: 'bar', layout: 'overlay', align: 'calendar', normalize: 'none', size: 'M' };
+// par l'appelant, pas ici. severalSeries / normalizeChoices décrivent la
+// visibilité des contrôles : une réparation sur un contrôle masqué n'est
+// pas dite.
+const REPAIRED_BASE = { groupBy: 'cache_type', splitBy: null, chart: 'bar', layout: 'overlay', align: 'calendar', normalize: 'none', size: 'M', severalSeries: true, normalizeChoices: 2 };
 const repaired = (overrides) => ({ ...REPAIRED_BASE, ...overrides });
 
 test('réparations : un cumul recale le regroupement sur le temps, avec le motif', () => {
@@ -144,6 +146,43 @@ test('réparations : découpage retiré, taille recalée, présentation en écar
     assert.deepEqual(repairMessages(repaired(), repaired(), labels), []);
     // Un découpage qui survit n'est pas une réparation.
     assert.deepEqual(repairMessages(repaired({ splitBy: null }), repaired({ splitBy: null }), labels), []);
+});
+
+test('réparations : une seule série — présentation et alignement recalés ne se disent pas (bloc masqué, sans effet)', () => {
+    const out = repairMessages(
+        repaired({ layout: 'delta', align: 'elapsed' }),
+        repaired({ layout: 'overlay', align: 'calendar', severalSeries: false }),
+        labels,
+    );
+    assert.deepEqual(out, []);
+    // Les autres réparations, elles, restent dites : leurs contrôles sont visibles.
+    const mixed = repairMessages(
+        repaired({ layout: 'delta', chart: 'donut' }),
+        repaired({ layout: 'overlay', chart: 'bar', severalSeries: false }),
+        labels,
+    );
+    assert.deepEqual(mixed.map((repair) => repair.field), ['chart']);
+});
+
+test('réparations : une seule unité permise — son recalage ne se dit pas (menu masqué)', () => {
+    const out = repairMessages(
+        repaired({ normalize: 'percent' }),
+        repaired({ normalize: 'none', normalizeChoices: 1 }),
+        labels,
+    );
+    assert.deepEqual(out, []);
+    // Deux unités ou plus : le menu est visible, la réparation se dit.
+    const shown = repairMessages(
+        repaired({ normalize: 'percent' }),
+        repaired({ normalize: 'none', normalizeChoices: 2 }),
+        labels,
+    );
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0].field, 'normalize');
+    assert.ok(shown[0].text.includes('Nombre'), shown[0].text);
+    // L'information absente n'efface rien (appelant simple).
+    const lenient = repairMessages(repaired({ normalize: 'percent' }), { ...repaired({ normalize: 'none' }), normalizeChoices: undefined }, labels);
+    assert.equal(lenient.length, 1);
 });
 
 test('dans le tableau de bord : la taille, la hauteur quand grande (pas pour un chiffre clé)', () => {

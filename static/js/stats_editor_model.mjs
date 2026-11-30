@@ -87,13 +87,23 @@ function cardRecap(spec, item, labels) {
 // UX : un réglage qu'on n'a pas touché ne change plus silencieusement).
 // `before` / `after` : les valeurs suivies avant / après relecture du
 // formulaire — { groupBy, splitBy, chart, layout, align, normalize, size } —
-// `after` portant aussi measureOp (motif « un cumul suit le temps »).
+// `after` portant aussi measureOp (motif « un cumul suit le temps »),
+// severalSeries (le bloc Comparaison est-il visible ?) et normalizeChoices
+// (nombre d'unités permises : une seule masque le menu « Unité »).
 // Résultat : une liste de { field, text } dans l'ordre de la phrase, vide
 // quand rien n'a été réparé. Le champ à l'origine du changement (le contrôle
 // manipulé) est retiré par l'appelant, qui connaît le geste.
+//
+// Une réparation sur un réglage dont le contrôle est masqué n'est pas dite :
+// sans plusieurs séries, présentation et alignement sont sans effet et le
+// bloc Comparaison entier est invisible — annoncer leur recalage tromperait
+// (rien ne change à l'écran). Même silence pour l'unité quand une seule est
+// permise. L'information absente n'efface rien (appelant simple, tests).
 export function repairMessages(before, after, labels) {
     const { t } = labels;
     const out = [];
+    const comparisonVisible = after.severalSeries !== false;
+    const normalizeVisible = after.normalizeChoices === undefined || after.normalizeChoices >= 2;
     if (before.groupBy !== after.groupBy) {
         const group = labels.groupPhrase(after.groupBy);
         // Le motif n'est expliqué que pour les cas connus ; sinon la phrase
@@ -113,17 +123,17 @@ export function repairMessages(before, after, labels) {
             ? t('Graphique passé en ${chart} : « au total » tient en un nombre.', { chart })
             : t('Graphique passé en ${chart}.', { chart }) });
     }
-    if (before.layout !== after.layout) {
+    if (before.layout !== after.layout && comparisonVisible) {
         const layout = labels.layout(after.layout);
         out.push({ field: 'layout', text: before.layout === 'delta'
             ? t("Présentation passée à « ${layout} » : l'écart oppose exactement deux séries.", { layout })
             : t('Présentation passée à « ${layout} ».', { layout }) });
     }
-    if (before.align !== after.align) {
+    if (before.align !== after.align && comparisonVisible) {
         const align = labels.align(after.align, ELAPSED_UNITS[after.groupBy]);
         out.push({ field: 'align', text: t('Alignement passé à « ${align} ».', { align }) });
     }
-    if (before.normalize !== after.normalize) {
+    if (before.normalize !== after.normalize && normalizeVisible) {
         const normalize = labels.normalize(after.normalize);
         out.push({ field: 'normalize', text: t('Unité passée à « ${normalize} ».', { normalize }) });
     }

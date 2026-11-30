@@ -761,6 +761,13 @@ body > .ts-dropdown {
 }
 
 /* ----- Éditeur : la phrase à compléter ----- */
+/* Conteneur de la requête de taille de la phrase : la colonne du formulaire
+   (une requête de conteneur ne peut pas styler le conteneur lui-même).
+   La largeur de la colonne vient des classes col- de Bootstrap, jamais de
+   son contenu : la containment inline-size ne change rien au rendu. */
+.stats-ed-form-col {
+    container-type: inline-size;
+}
 .stats-phrase {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -770,6 +777,21 @@ body > .ts-dropdown {
     padding: 14px;
     background: var(--color-accent-weak);
     border-radius: 10px;
+}
+/* Phrase étroite (~290 px entre 992 et 1 199 px de fenêtre : la colonne du
+   formulaire y est à son plus étroit) : une seule colonne, le mot au-dessus
+   de son menu — les menus gardent leur largeur au lieu d'être tronqués. */
+@container (max-width: 360px) {
+    .stats-phrase {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .stats-phrase #statsEdGroupByHint {
+        grid-column: 1;
+    }
+    /* Le mot collerait à son menu sans l'espace de rangée de la grille. */
+    .stats-phrase .stats-phrase-word {
+        margin-bottom: -4px;
+    }
 }
 .stats-phrase-word {
     font-weight: 600;
@@ -809,20 +831,33 @@ body > .ts-dropdown {
     display: none;
 }
 /* « Années choisies » : une pastille par année ; « Mois choisis » : une
-   rangée par année, douze cases. Défile au-delà de quelques rangées. */
+   rangée par année, douze cases. Le défilement imbriqué ne s'impose
+   qu'au-delà de huit années : en dessous (le plus souvent), la grille tient
+   dans la modale, qui défile déjà — pas de double défilement. */
 .stats-pick {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+    min-width: 0;
+}
+.stats-pick.is-scrollable {
     max-height: 220px;
     overflow-y: auto;
-    min-width: 0;
 }
 .stats-pick.is-months {
     display: grid;
     grid-template-columns: auto repeat(12, minmax(0, 1fr));
     align-items: center;
     gap: 3px;
+}
+/* En-tête de la grille des mois : l'initiale de chaque mois au-dessus de sa
+   colonne — les cases restent vides (pleines ou vides), le nom complet du
+   mois étant porté par leur aria-label et leur bulle. */
+.stats-pick-month {
+    font-size: 0.7rem;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--color-text-muted);
 }
 .stats-pick-year {
     padding-right: 6px;
@@ -832,6 +867,8 @@ body > .ts-dropdown {
 }
 .stats-pick-chip {
     padding: 2px 10px;
+    /* Cases assez hautes pour le clic (WCAG 2.2 § 2.5.8). */
+    min-height: 24px;
     font: inherit;
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
@@ -870,8 +907,12 @@ body > .ts-dropdown {
     flex: 1 1 auto;
     min-width: 0;
 }
+/* « + Comparer à une autre période » : le texte passe à la ligne plutôt
+   que de déborder de l'encadré de la phrase quand elle est étroite. */
 .stats-add-compare {
     justify-self: start;
+    white-space: normal;
+    text-align: left;
 }
 .stats-ed-compare {
     margin-bottom: 20px;
@@ -1062,11 +1103,45 @@ body > .ts-dropdown {
 }
 /* Deux colonnes (formulaire | aperçu) : l'aperçu reste en vue pendant que
    le formulaire défile (filtres, options, objectif dépliés) — chaque
-   réglage se voit sans remonter. Empilées, il reste sous le formulaire. */
+   réglage se voit sans remonter. */
 @media (min-width: 992px) {
     .stats-ed-preview-frame {
         position: sticky;
         top: 0;
+    }
+}
+/* Colonnes empilées (étroit) : l'aperçu passe AVANT le formulaire (classes
+   order- du gabarit) et la colonne entière reste collée en haut du corps de
+   la fenêtre, qui défile — sinon on réglait à l'aveugle, l'aperçu étant
+   tout en bas. Marge et décalage négatifs compensés par le padding (motif
+   de .stats-gallery-top) : le contenu garde sa place au repos, et collé,
+   le fond opaque masque le formulaire qui défile dessous, jusque dans la
+   zone de padding du corps. */
+@media (max-width: 991.98px) {
+    .stats-ed-preview-col {
+        position: sticky;
+        top: calc(-1 * var(--tblr-modal-padding, 1rem));
+        z-index: 3;
+        margin-top: calc(-1 * var(--tblr-modal-padding, 1rem));
+        padding-top: var(--tblr-modal-padding, 1rem);
+        padding-bottom: 10px;
+        background: var(--color-surface);
+    }
+    /* Le graphique plafonné : la colonne collée ne doit pas remplir la
+       fenêtre (la hauteur vient de --stats-chart-height, posée en inline
+       par renderPreview, ou du 340 px de la règle large). */
+    .stats-ed-preview-frame .stats-chart {
+        max-height: 220px;
+    }
+    /* Les onze types sur une ligne qui défile horizontalement plutôt
+       qu'en un bloc qui pousse l'aperçu hors de la fenêtre. */
+    .stats-ed-preview-col .stats-chart-picker {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+    .stats-ed-preview-col .stats-chart-pick {
+        flex: 0 0 auto;
     }
 }
 

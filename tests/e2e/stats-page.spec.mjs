@@ -77,6 +77,18 @@ async function cardAction(page, id, action) {
   await menu.locator(`[data-action="${action}"]`).click();
 }
 
+// Ferme l'éditeur en confirmant la perte des modifications si elle est
+// demandée (la fenêtre n'apparaît que s'il y en a, après un délai).
+async function closeEditorDiscarding(page) {
+  await page.locator('#statsEditorModal .btn-close').click();
+  const confirm = page.locator('.gcm-confirm-modal [data-gcm-role="confirm"]');
+  try {
+    await confirm.waitFor({ state: 'visible', timeout: 2_000 });
+    await confirm.click();
+  } catch { /* rien à confirmer : fermeture directe */ }
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+}
+
 // ---------------------------------------------------------------------------
 // Page et en-tête
 // ---------------------------------------------------------------------------
@@ -826,6 +838,104 @@ test('éditeur : l\'aperçu reste en vue quand le formulaire défile', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('éditeur : fenêtre étroite, l\'aperçu précède le formulaire et reste en vue au défilement', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  const errors = await openStats(page);
+  const best = (await snapshot(page)).cards[3];
+  await cardAction(page, best.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  // Sous 992 px, l'aperçu passe avant le formulaire : visible dès l'ouverture
+  // (avant le lot 6, il était tout en bas, hors de la fenêtre — on réglait
+  // à l'aveugle).
+  await expect(page.locator('#statsEdPreview')).toBeInViewport({ ratio: 0.9 });
+  const [previewBox, phraseBox] = await Promise.all([
+    page.locator('#statsEdPreview').boundingBox(),
+    page.locator('.stats-phrase').boundingBox(),
+  ]);
+  expect(previewBox.y).toBeLessThan(phraseBox.y);
+  // Toutes les sections dépliées : la colonne est à sa plus grande hauteur.
+  for (const section of ['statsEdFiltersSection', 'statsEdValuesSection', 'statsEdOptions', 'statsEdGoalSection', 'statsEdCardSection']) {
+    await openEdSection(page, section);
+  }
+  // Le formulaire déplié dépasse la fenêtre : il défile jusqu'en bas…
+  const body = page.locator('#statsEditorModal .modal-body');
+  const scrolled = await body.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  });
+  expect(scrolled).toBeGreaterThan(100);
+  // …et l'aperçu, collé en haut du corps, est toujours dans la fenêtre.
+  await expect(page.locator('#statsEdPreview')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator('.stats-ed-preview-frame')).toBeInViewport({ ratio: 0.9 });
+  // Le graphique est plafonné à 220 px pour ne pas remplir la fenêtre.
+  const height = await page.locator('#statsEdPreview').evaluate((el) => el.getBoundingClientRect().height);
+  expect(height).toBeLessThanOrEqual(220);
+  await closeEditorDiscarding(page);
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : à 1024 px, les menus de la phrase ne sont pas tronqués et le bouton ne déborde pas', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  const errors = await openStats(page);
+  const best = (await snapshot(page)).cards[3];
+  await cardAction(page, best.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  // La colonne du formulaire tombe à ~290 px entre 992 et 1 199 px : la
+  // phrase passe à une colonne plutôt que de tronquer ses menus.
+  const truncated = () => page.evaluate(() => {
+    const out = [];
+    for (const select of document.querySelectorAll('.stats-phrase select')) {
+      if (select.offsetParent !== null && select.scrollWidth > select.clientWidth) {
+        out.push({ id: select.id, scroll: select.scrollWidth, client: select.clientWidth });
+      }
+    }
+    return out;
+  });
+  expect(await truncated()).toEqual([]);
+  // « + Comparer à une autre période » contenu dans l'encadré de la phrase.
+  const [phrase, button] = await Promise.all([
+    page.locator('.stats-phrase').boundingBox(),
+    page.locator('#btnStatsEdAddCompare').boundingBox(),
+  ]);
+  expect(button.x).toBeGreaterThanOrEqual(phrase.x);
+  expect(button.x + button.width).toBeLessThanOrEqual(phrase.x + phrase.width);
+  expect(button.y + button.height).toBeLessThanOrEqual(phrase.y + phrase.height);
+  // Même chose une comparaison ajoutée (ses menus « la période précédente »
+  // étaient parmi les tronqués de la capture d'audit).
+  await page.locator('#btnStatsEdAddCompare').click();
+  await expect(page.locator('#statsEdCompare0')).toBeVisible();
+  expect(await truncated()).toEqual([]);
+  await closeEditorDiscarding(page);
+  expect(errors).toEqual([]);
+});
+
+test('éditeur : les cases des « Mois choisis » font au moins 24 px de haut, sous les initiales des mois', async ({ page }) => {
+  const errors = await openStats(page);
+  const best = (await snapshot(page)).cards[3];
+  await cardAction(page, best.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await page.locator('#statsEdPeriod').selectOption({ label: 'Mois choisis…' });
+  await expect(page.locator('#statsEdPick')).toHaveClass(/is-months/);
+  // Rangée d'en-tête : une initiale par mois au-dessus de la grille ; les
+  // cases sont vides (pleines ou vides), le nom complet en aria-label.
+  await expect(page.locator('#statsEdPick .stats-pick-month')).toHaveCount(12);
+  const cells = await page.locator('#statsEdPick .stats-pick-chip').evaluateAll((chips) => chips.map((chip) => ({
+    height: chip.getBoundingClientRect().height,
+    text: chip.textContent,
+    label: chip.getAttribute('aria-label'),
+  })));
+  expect(cells.length).toBeGreaterThanOrEqual(12);
+  for (const cell of cells) {
+    expect(cell.height).toBeGreaterThanOrEqual(24);
+    expect(cell.text).toBe('');
+    expect(cell.label).toBeTruthy();
+  }
+  // Une seule année de données : pas de défilement imbriqué.
+  await expect(page.locator('#statsEdPick')).not.toHaveClass(/is-scrollable/);
+  await closeEditorDiscarding(page);
+  expect(errors).toEqual([]);
+});
+
 test('trou de fin de grille : une tuile « Ajouter un graphique » le comble, selon la largeur', async ({ page }) => {
   const errors = await openStats(page);
   // Tableau par défaut en 1280 px : S S S / M M / M M / M → 6 colonnes libres.
@@ -979,6 +1089,8 @@ test('années / mois choisis : pastilles à cocher, valeurs gardées, grille des
   await page.locator('#statsEdPeriod').selectOption({ label: 'Mois choisis…' });
   await expect(page.locator('#statsEdPick')).toHaveClass(/is-months/);
   await expect(page.locator('#statsEdPick [data-value]')).toHaveCount(12 * 12);
+  // Douze années (au-delà de huit) : le défilement imbriqué s'impose.
+  await expect(page.locator('#statsEdPick')).toHaveClass(/is-scrollable/);
   await expect(page.locator('#statsEdPick .stats-pick-year').first()).toHaveText('2026');
   await expect(page.locator('#statsEdPick [aria-pressed="true"]')).toHaveCount(3);
   await page.getByRole('button', { name: 'mars 2019' }).click();
