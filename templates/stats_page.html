@@ -440,6 +440,12 @@
                                             <select id="statsEdNormalize" class="form-select"></select>
                                             <div class="form-hint">{{ _("En pourcentage, des périodes de tailles différentes se comparent mieux.") }}</div>
                                         </div>
+                                        <!-- Juste sous « Valeurs » : la case écrit sur le graphique
+                                             les valeurs que ce menu définit (nombre, pourcentage…). -->
+                                        <div class="form-check mb-3" id="statsEdLabelsRow">
+                                            <input type="checkbox" id="statsEdLabels" class="form-check-input">
+                                            <label for="statsEdLabels" class="form-check-label">{{ _("Afficher les valeurs") }}</label>
+                                        </div>
                                         <div class="mb-3" id="statsEdTopRow">
                                             <label for="statsEdTop" class="form-label">{{ _("Nombre de valeurs affichées") }}</label>
                                             <input type="number" id="statsEdTop" class="form-control" min="3" max="50" step="1">
@@ -488,10 +494,6 @@
                                         <div class="mb-3" id="statsEdPaletteRow">
                                             <label for="statsEdPalette" class="form-label">{{ _("Couleurs") }}</label>
                                             <select id="statsEdPalette" class="form-select"></select>
-                                        </div>
-                                        <div class="form-check mb-2" id="statsEdLabelsRow">
-                                            <input type="checkbox" id="statsEdLabels" class="form-check-input">
-                                            <label for="statsEdLabels" class="form-check-label">{{ _("Afficher les valeurs") }}</label>
                                         </div>
                                         <div class="form-check mb-2" id="statsEdSmoothRow">
                                             <input type="checkbox" id="statsEdSmooth" class="form-check-input">
