@@ -3,9 +3,10 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizeChartSpec, overlayCutsPeriods } from '../../static/js/chart_spec.mjs';
+import { milestonesApply, normalizeChartSpec, overlayCutsPeriods } from '../../static/js/chart_spec.mjs';
 import { findsTable } from '../../static/js/chart_sources.mjs';
-import { runChartQuery } from '../../static/js/chart_query.mjs';
+import { milestoneThresholds, runChartQuery } from '../../static/js/chart_query.mjs';
+import { revealResult } from '../../static/js/chart_video.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
 import {
     CALENDAR_MAX_YEARS, buildChartOption, calendarCell, seriesIdentity, clickTarget, calendarYears, chartHeight, contrastRatio, cumulativeFloor, distinctTypeColors, donutTotalShown, escapeHtml, numberModel, rampColor, thumbnailOption, trendModel, verdictModel, withClickHint,
@@ -537,6 +538,70 @@ test('période mise en avant : la plus récente, quel que soit son rang dans la 
     assert.equal(result.highlight, 0);
     assert.equal(option.series[0].color, tokens.series[0]);
     assert.equal(option.series[1].color, tokens.others);
+});
+
+test('caps franchis : nombres ronds datés au jour près sur une courbe de cumul', () => {
+    // 24 trouvailles (mars et septembre de 2015 à 2026) : caps de 5 en 5.
+    const raw = { measure: { op: 'cumulative' }, groupBy: 'month', view: { chart: 'line', milestones: true } };
+    const { spec, result, option } = longOption(raw);
+    assert.equal(milestonesApply(spec), true);
+    const caps = result.series[0].milestones;
+    assert.deepEqual(caps.map((m) => m.value), [5, 10, 15, 20]);
+    // La 5ᵉ : 1ᵉʳ mars 2017, dans la case de mars 2017, où la courbe vaut 5.
+    assert.equal(caps[0].day, dayNumber({ y: 2017, m: 3, d: 1 }));
+    assert.equal(result.series[0].values[caps[0].index], 5);
+    assert.equal(result.series[0].values[caps[0].index - 1], 4);
+    // Sur la courbe : un anneau par cap, posé sur la valeur de sa case.
+    const mark = option.series[0].markPoint;
+    assert.equal(mark.data.length, 4);
+    assert.deepEqual(mark.data[0].coord, [caps[0].index, 5]);
+    assert.equal(mark.label.formatter({ data: mark.data[3] }), '20');
+    // Infobulle de la case : le cap et sa date.
+    const html = option.tooltip.formatter([{ dataIndex: caps[1].index, seriesIndex: 0, value: 10, color: '#000' }]);
+    assert.match(html, /Cap des 10 franchi le 1 sept. 2019/);
+    assert.doesNotMatch(option.tooltip.formatter([{ dataIndex: caps[1].index + 1, seriesIndex: 0, value: 10 }]), /Cap des/);
+
+    // Cumul depuis toujours sur 2020 : il part de 10 (2015 → 2019).
+    const year = longOption({ ...raw, measure: { op: 'cumulative', from: 'all' }, periods: [{ kind: 'year', year: 2020 }] });
+    assert.deepEqual(year.result.series[0].milestones.map((m) => m.value), [11, 12]);
+
+    // Coupé : pas de caps (ni calcul ni marque).
+    const off = longOption({ ...raw, view: { chart: 'line' } });
+    assert.equal(off.result.series[0].milestones, null);
+    assert.equal(off.option.series[0].markPoint, undefined);
+    // Sans objet : 2ᵉ dimension, pourcentages, deux périodes superposées
+    // sans mise en avant, barres.
+    const twoYears = [{ kind: 'year', year: 2025 }, { kind: 'year', year: 2024 }];
+    for (const extra of [{ splitBy: 'cache_type' }, { compare: { normalize: 'percent' } }, { periods: twoYears }]) {
+        const r = longOption({ ...raw, ...extra });
+        assert.equal(milestonesApply(r.spec), false, JSON.stringify(extra));
+        assert.ok(r.result.series.every((x) => !x.milestones), JSON.stringify(extra));
+    }
+    assert.equal(normalizeChartSpec({ ...raw, view: { chart: 'bar', milestones: true } }).view.milestones, false);
+    // Deux périodes, la plus récente en avant : elle seule a ses caps.
+    const hl = longOption({ ...raw, groupBy: 'day_of_year', periods: twoYears,
+        compare: { layout: 'overlay', align: 'calendar', toDate: false, highlight: true } });
+    assert.equal(milestonesApply(hl.spec), true);
+    assert.equal(hl.result.series[1].milestones, null);
+    assert.deepEqual(hl.result.series[0].milestones.map((m) => m.value), [1, 2]);
+});
+
+test('caps franchis : pas rond d’au moins un cinquième de la montée', () => {
+    assert.deepEqual(milestoneThresholds(0, 26), [10, 20]);
+    assert.deepEqual(milestoneThresholds(0, 1234), [500, 1000]);
+    assert.deepEqual(milestoneThresholds(0, 5000), [1000, 2000, 3000, 4000, 5000]);
+    assert.deepEqual(milestoneThresholds(3000, 3400), [3100, 3200, 3300, 3400]);
+    assert.deepEqual(milestoneThresholds(0, 6), [2, 4, 6]);
+    assert.deepEqual(milestoneThresholds(5, 5), []);
+});
+
+test('caps franchis en vidéo : chacun apparaît quand la courbe l’a dépassé', () => {
+    const { result } = longOption({ measure: { op: 'cumulative' }, groupBy: 'month', view: { chart: 'line', milestones: true } });
+    const caps = result.series[0].milestones;
+    const at = (index) => revealResult(result, (index + 0.5) / result.keys.length, { chart: 'line' }).series[0].milestones;
+    assert.deepEqual(at(caps[0].index - 1), []);
+    assert.deepEqual(at(caps[0].index + 1).map((m) => m.value), [5]);
+    assert.equal(at(result.keys.length - 1).length, 4);
 });
 
 test('petits graphiques : axes écrits une fois, tracés de même taille', () => {

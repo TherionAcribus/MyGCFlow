@@ -374,8 +374,32 @@ function axisTooltipFormatter(result, spec, ctx, identities) {
             const name = identities.length > 1 ? `${escapeHtml(identity.name)} : ` : '';
             return `<div>${marker(color)}${name}<b>${escapeHtml(format(raw))}</b>${note}</div>`;
         });
-        return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[i] ?? '')}</div>${rows.join('')}`;
+        return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[i] ?? '')}</div>${rows.join('')}`
+            + milestoneRows(result, spec, ctx, identities, i);
     };
+}
+
+// Pastille d'un cap : un anneau, comme sur la courbe.
+function ring(color) {
+    return `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;box-sizing:border-box;`
+        + `border:2px solid ${color};margin-right:6px"></span>`;
+}
+
+// Caps franchis dans la case survolée : « Cap des 1 000 franchi le 12 mars
+// 2019 ».
+function milestoneRows(result, spec, ctx, identities, i) {
+    const { labels } = ctx;
+    const out = [];
+    result.series.forEach((s, k) => {
+        for (const m of s.milestones || []) {
+            if (m.index !== i) continue;
+            const text = labels.t('Cap des ${n} franchi le ${date}', {
+                n: labels.formatValue(m.value, spec.measure), date: labels.dateInUnit('day', m.day),
+            });
+            out.push(`<div style="margin-top:2px">${ring(identities[k]?.color || ctx.tokens.text)}${escapeHtml(text)}</div>`);
+        }
+    });
+    return out.join('');
 }
 
 // Infobulle d'une période mise en avant : sa valeur, son rang parmi toutes,
@@ -440,7 +464,8 @@ function highlightTooltipFormatter(result, spec, ctx, identities, focusIndex) {
                 rows.push(line(labels.t('Plus bas'), low));
             }
         }
-        return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[i] ?? '')}</div>${rows.join('')}`;
+        return `<div style="margin-bottom:4px;font-weight:600">${escapeHtml(heads[i] ?? '')}</div>${rows.join('')}`
+            + milestoneRows(result, spec, ctx, identities, i);
     };
 }
 
@@ -702,6 +727,13 @@ function overlayOption(result, spec, ctx) {
     // Une période mise en avant, les autres en gris dessous.
     const focusIndex = highlighted(result) && !isBar ? identities.findIndex((identity) => !identity.muted) : -1;
     const othersName = ctx.labels.t('Autres périodes');
+    // Caps franchis (chart_query.mjs › milestonesOf) : remplacent l'épingle
+    // du record, qui sur un cumul ne marquerait que la fin.
+    result.series.forEach((s, i) => {
+        if (s.milestones?.length && series[i]?.type === 'line') {
+            series[i].markPoint = milestoneMark(s, identities[i].color, spec, result, ctx);
+        }
+    });
     // Au bout de la courbe, la période sans « (en cours) » : la légende le dit.
     const endName = focusIndex >= 0 ? ctx.labels.periodLabel(result.periods[result.highlight]) : '';
     if (focusIndex >= 0) highlightSeries(series, identities, focusIndex, { othersName, endName }, ctx);
@@ -771,6 +803,34 @@ function overlayOption(result, spec, ctx) {
     }
     if (zoom) option.dataZoom = zoom;
     return option;
+}
+
+// Caps d'une courbe de cumul : un anneau sur la courbe, le nombre rond en
+// haut à gauche (une courbe qui monte laisse ce coin libre). Deux caps dans
+// la même case (axe trop grossier) : le plus haut seul, l'infobulle les
+// liste tous.
+function milestoneMark(s, color, spec, result, ctx) {
+    const { tokens, labels } = ctx;
+    const byIndex = new Map();
+    for (const m of s.milestones) byIndex.set(m.index, m);
+    return {
+        silent: true,
+        symbol: 'circle',
+        symbolSize: 9,
+        itemStyle: { color: tokens.surface, borderColor: color, borderWidth: 2 },
+        label: {
+            show: true,
+            position: 'top',
+            align: 'right',
+            distance: 4,
+            color: tokens.text,
+            fontSize: 11,
+            fontWeight: 600,
+            // « 1 000 » comme dans l'infobulle ; abrégé au-delà (« 20 k »).
+            formatter: (p) => labels.formatValue(p.data.milestone, spec.measure, { compact: p.data.milestone >= 10000 }),
+        },
+        data: [...byIndex.values()].map((m) => ({ coord: [m.index, s.values[m.index]], value: s.values[m.index], milestone: m.value })),
+    };
 }
 
 // Nom au bout d'une courbe : place à réserver à droite du repère (12 px,

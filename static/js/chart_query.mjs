@@ -33,7 +33,7 @@
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
 import {
-    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, periodsHighlighted, periodsSideBySide,
+    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide,
 } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
@@ -349,6 +349,40 @@ function newCell(op) {
     if (op === 'max') return -Infinity;
     if (BY_DAY_OPS.includes(op)) return new Map();
     return 0;
+}
+
+// Caps d'un cumul qui va de `start` (exclu) à `end` : multiples d'un pas
+// rond (1, 2 ou 5 × 10ⁿ) d'au moins un cinquième de la montée — cinq caps
+// au plus, toujours des nombres ronds (3 100, 3 200… sur une année qui
+// part de 3 000).
+export function milestoneThresholds(start, end) {
+    const span = end - start;
+    if (!(span > 0)) return [];
+    let step = null;
+    for (let p = 1; step === null; p *= 10) step = [1, 2, 5].map((m) => m * p).find((v) => v >= span / 5) ?? null;
+    const out = [];
+    for (let v = (Math.floor(start / step) + 1) * step; v <= end; v += step) out.push(v);
+    return out;
+}
+
+// Jour et case où le cumul (parti de `base`) franchit chaque cap.
+function milestonesOf(tally, base, values) {
+    let end = null;
+    for (const v of values) if (v !== null && v !== undefined) end = v;
+    if (end === null) return [];
+    const thresholds = milestoneThresholds(base, end);
+    const out = [];
+    let running = base;
+    let t = 0;
+    for (const day of [...tally.keys()].sort((a, b) => a - b)) {
+        if (t >= thresholds.length) break;
+        running += tally.get(day);
+        for (; t < thresholds.length && running >= thresholds[t]; t++) {
+            const index = values.findIndex((v) => v !== null && v !== undefined && v >= thresholds[t]);
+            if (index >= 0) out.push({ value: thresholds[t], day, index });
+        }
+    }
+    return out;
 }
 
 // Jour où un compte atteint `goal` (null : pas atteint).
@@ -696,12 +730,16 @@ export function runChartQuery(spec, table, options = {}) {
         return null;
     };
 
+    // Caps franchis d'un cumul : sur la seule période, ou celle mise en avant.
+    const milestoneEntry = op === 'cumulative' && !splitKey && spec.view?.milestones && milestonesApply(spec)
+        ? (entries.length === 1 ? 0 : highlightedPeriod(spec, entries)) : null;
     for (const entry of entries) {
         const keyOf = elapsedUnit ? (r) => rowUnitIndex(elapsedUnit, table, r) - entry.startIndex : groupKey;
         const cells = new Map(splitValues.map((s) => [s, axisKeys.map(() => newCell(op))]));
         // Objectif d'un comptage au total : jour par jour, pour dater le
-        // moment où il a été atteint.
+        // moment où il a été atteint. Même relevé pour les caps d'un cumul.
         const goalTally = spec.goal && kind === 'none' && op === 'count' && !splitKey ? new Map() : null;
+        const capTally = entry.index === milestoneEntry ? new Map() : null;
         // Un stock ne compte pas les événements de la période.
         for (const r of stock ? [] : inPeriod[entry.index]) {
             const split = splitKey ? asList(splitKey(r)).map((k) => (remapSplit ? remapSplit(k) : k)) : [null];
@@ -732,6 +770,7 @@ export function runChartQuery(spec, table, options = {}) {
                     } else {
                         row[i] += 1;
                         if (goalTally) goalTally.set(table.day[r], (goalTally.get(table.day[r]) || 0) + 1);
+                        if (capTally) capTally.set(table.day[r], (capTally.get(table.day[r]) || 0) + 1);
                     }
                 }
             }
@@ -846,6 +885,8 @@ export function runChartQuery(spec, table, options = {}) {
                     ? null : { from: rec.from, to: rec.to })) : null,
                 base,
                 goalDay: goalTally ? goalDayOf(goalTally, spec.goal.value) : null,
+                // Caps franchis : [{ value, day, index }] (index : case de l'axe).
+                milestones: capTally ? milestonesOf(capTally, base, values) : null,
             });
         }
     }

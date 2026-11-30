@@ -4,7 +4,7 @@ import { t } from './notifications.js';
 import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
-    CHART_TOP_RANGE, chartSources, goalApplies, hasSeveralSeries, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
+    CHART_TOP_RANGE, chartSources, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
     highlightApplies, normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
@@ -458,6 +458,8 @@ export function syncEditorForm() {
     $('statsEdProjectionRow').hidden = !goalable;
     $('statsEdGoal').value = spec.goal ? String(spec.goal.value) : '';
     $('statsEdProjection').checked = spec.view.projection;
+    $('statsEdMilestonesRow').hidden = !milestonesApply(spec);
+    $('statsEdMilestones').checked = spec.view.milestones;
     $('statsEdLog').checked = spec.view.log;
 
     const chart = spec.view.chart;
@@ -543,6 +545,7 @@ export function readEditorForm() {
             record: $('statsEdRecord').checked,
             context: $('statsEdContext').checked,
             projection: $('statsEdProjection').checked,
+            milestones: $('statsEdMilestones').checked,
             log: $('statsEdLog').checked,
             stack: $('statsEdStack').checked,
             palette: $('statsEdPaletteRow').hidden ? spec.view.palette : $('statsEdPalette').value,
@@ -732,7 +735,7 @@ export function openEditor({ mode, index = -1, item }) {
     // Section des filtres ouverte d'office quand le graphique en a ;
     // « Objectif » ouverte quand il en a un (ou une projection).
     $('statsEdFiltersSection').open = state.editor.item.spec.filters !== null;
-    $('statsEdGoalSection').open = Boolean(item.spec?.goal || item.spec?.view?.projection);
+    $('statsEdGoalSection').open = Boolean(item.spec?.goal || item.spec?.view?.projection || item.spec?.view?.milestones);
     const modal = getBsModal('statsEditorModal');
     modal?.show();
 }

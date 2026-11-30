@@ -90,6 +90,8 @@ export function revealResult(result, progress, { chart = 'bar' } = {}) {
             const prev = k > 0 ? s.values[k - 1] : null;
             return prev === null || prev === undefined ? v : prev + (v - prev) * frac;
         }),
+        // Caps franchis : chacun apparaît quand la courbe l'a dépassé.
+        ...(s.milestones ? { milestones: s.milestones.filter((m) => m.index < whole) } : {}),
     }));
     return { ...result, series };
 }

@@ -1564,6 +1564,37 @@ chart_goal.mjs.
   `year_pace`, `year_curve` ; « Suis-je en avance sur l'an dernier ? »
   prolonge l'année en cours.
 
+### Caps franchis (2026-11-30)
+
+`view.milestones` : case « Marquer les caps franchis » de la section
+« Objectif » (`#statsEdMilestonesRow`, ouvre la section quand elle est
+cochée). Gardée par la normalisation là où `goalApplies` (courbe / aire de
+cumul), montrée seulement quand `milestonesApply` (chart_spec.mjs) : une
+seule série en valeurs brutes — une période, ou plusieurs avec la plus
+récente mise en avant ; une source ; sans 2ᵉ dimension ; sans mise à
+l'échelle. Coupée par défaut.
+
+- Calcul (`milestonesOf`, chart_query.mjs) : relevé jour par jour des lignes
+  de la période concernée (même relevé que `goalDay`), puis caps
+  `milestoneThresholds(base, fin)` — multiples d'un pas rond (1, 2 ou 5 ×
+  10ⁿ) d'au moins un cinquième de la montée, donc cinq au plus : 10, 20 pour
+  26 trouvailles ; 500, 1 000 pour 1 234 ; 3 100 … 3 400 pour une année
+  « depuis le début » qui part de 3 000 (`series.base`). Chaque cap :
+  `{ value, day, index }` (jour exact du franchissement, case de l'axe où
+  la courbe l'atteint) dans `series.milestones` (null sans caps). Avec la
+  mise en avant, seule la période en couleur en a.
+- Rendu (`milestoneMark`) : anneau (fond de carte, bord de la teinte de la
+  série) posé sur la valeur de la case, nombre au-dessus (« 1 000 »,
+  abrégé à partir de 10 000). Remplace l'épingle du record (sur un cumul,
+  elle ne marquerait que la fin). Deux caps dans une même case : le plus
+  haut seul sur la courbe.
+- Infobulle (`milestoneRows`, aussi dans celle de la mise en avant) :
+  « Cap des 1 000 franchi le 19 nov. 2023 » sous les valeurs de la case.
+- Vidéo animée : `revealResult` (chart_video.mjs) ne garde que les caps
+  des cases déjà dépassées — chacun apparaît au passage de la courbe.
+- Relevé e2e : `cards[].milestones` (`[[valeur, 'AAAA-MM-JJ'], …]` par
+  série) et `milestoneMarks` (anneaux dessinés).
+
 ## Tuiles image (2026-11-15)
 
 Un logo ou une photo posé entre les graphiques : galerie « Ajouter un

@@ -196,6 +196,14 @@ window.getStatsPageSnapshot = () => {
                     series: entry.result.context.result.series.map((s) => s.values),
                 } : null,
                 partial: entry?.result?.series.map((s) => s.partial) ?? null,
+                // Caps franchis d'une courbe de cumul : [[valeur, 'AAAA-MM-JJ'], …]
+                // par série (null : pas de caps), et marques dessinées.
+                milestones: entry?.result?.series.map((s) => (s.milestones
+                    ? s.milestones.map((m) => [m.value, new Date(m.day * 86400000).toISOString().slice(0, 10)]) : null)) ?? null,
+                milestoneMarks: (() => {
+                    const series = state.charts.get(item.spec.id)?.getOption().series;
+                    return Array.isArray(series) ? series.reduce((n, s) => n + (s.markPoint?.data?.length && s.markPoint.symbol === 'circle' ? s.markPoint.data.length : 0), 0) : null;
+                })(),
                 layout: item.spec.compare.layout,
                 splitBy: item.spec.splitBy,
                 source: item.spec.source,
@@ -408,7 +416,7 @@ function bindEvents() {
     $('statsFiltersSummary').addEventListener('click', onFiltersSummaryClick);
     $('statsEdFilterMode').addEventListener('change', onFilterModeChange);
     for (const id of ['statsEdSource', 'statsEdSourceList', 'statsEdMeasure', 'statsEdGroupBy', 'statsEdSplitBy', 'statsEdPeriod', 'statsEdEachFrom', 'statsEdEachTo', 'statsEdUpTo', 'statsEdChart', 'statsEdSize',
-        'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdGoal', 'statsEdProjection', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
+        'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdGoal', 'statsEdProjection', 'statsEdMilestones', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
         'statsEdLayout', 'statsEdAlign', 'statsEdToDate', 'statsEdHighlight', 'statsEdNormalize', 'statsEdCompareList',
         'statsEdMapFrame', 'statsEdMapScale', 'statsEdMapClasses', 'statsEdGridSize']) {
         $(id).addEventListener('change', onEditorChange);

@@ -402,6 +402,7 @@ export const CHART_SPEC_DEFAULTS = Object.freeze({
     view: Object.freeze({
         chart: 'bar', orientation: 'vertical', stack: false, palette: 'auto',
         labels: false, log: false, top: 12, sort: 'natural', smooth: false, record: false, projection: false,
+        milestones: false,
     }),
 });
 
@@ -832,6 +833,15 @@ export function goalApplies({ measure, groupBy, view } = {}) {
     return measure?.op === 'cumulative' && (chart === 'line' || chart === 'area');
 }
 
+// Caps franchis (`view.milestones`) : une courbe de cumul d'une seule série
+// en valeurs brutes — une période (ou celle mise en avant), une source,
+// sans 2ᵉ dimension. chart_query.mjs › milestonesOf les date au jour près.
+export function milestonesApply(spec) {
+    return goalApplies(spec) && !spec.splitBy && !(spec.extraSources || []).length
+        && (spec.compare?.normalize ?? 'none') === 'none'
+        && (!periodsAreMultiple(spec.periods) || periodsHighlighted(spec));
+}
+
 function normalizeGoal(raw, spec) {
     if (!isObject(raw) || !goalApplies(spec)) return null;
     const value = strictInt(raw.value, GOAL_RANGE);
@@ -857,6 +867,10 @@ function normalizeView(raw, spec) {
         record: bool(src.record, defaults.record),
         // Prolonger à ce rythme (chart_goal.mjs), là où un objectif a un sens.
         projection: bool(src.projection, defaults.projection) && goalApplies({ ...spec, view: { chart } }),
+        // Caps franchis (100, 500, 1 000…) sur une courbe de cumul ; montrés
+        // seulement quand milestonesApply (la comparaison est normalisée
+        // après la vue).
+        milestones: bool(src.milestones, defaults.milestones) && goalApplies({ ...spec, view: { chart } }),
         // Réglages de carte, seulement sur une carte (les autres graphiques
         // gardent leur forme).
         ...(chart === 'map' ? { map: normalizeMapView(src.map) } : {}),

@@ -903,6 +903,35 @@ test('plus de huit périodes superposées : la plus récente en avant, toutes le
   expect(errors).toEqual([]);
 });
 
+test('caps franchis : case « Marquer les caps franchis », datés au jour près sur la courbe', async ({ page, request }) => {
+  // Fixture : une trouvaille par jour du 1er au 6 janvier 2026 → caps 2, 4, 6.
+  const { errors, card: cumul } = await openWithChart(page, request, {
+    measure: { op: 'cumulative' }, groupBy: 'day', view: { chart: 'line' },
+  });
+  expect(cumul.milestones).toEqual([null]);
+  await cardAction(page, cumul.id, 'edit');
+  // Section « Objectif » : la case, décochée.
+  await page.locator('#statsEdGoalSection > summary').click();
+  await expect(page.locator('#statsEdMilestonesRow')).toBeVisible();
+  await expect(page.locator('#statsEdMilestones')).not.toBeChecked();
+  // Sans objet avec une 2ᵉ dimension.
+  await page.locator('#statsEdSplitBy').selectOption('cache_type');
+  await expect(page.locator('#statsEdMilestonesRow')).toBeHidden();
+  await page.locator('#statsEdSplitBy').selectOption('');
+  await page.locator('#statsEdMilestones').check();
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  expect((await savedDoc(request)).dashboards[0].items[0].spec.view.milestones).toBe(true);
+  await expect.poll(async () => (await snapshot(page)).cards[0].milestoneMarks).toBe(3);
+  expect((await snapshot(page)).cards[0].milestones)
+    .toEqual([[[2, '2026-01-02'], [4, '2026-01-04'], [6, '2026-01-06']]]);
+  // Rouverte : la section « Objectif » est dépliée d'office.
+  await cardAction(page, cumul.id, 'edit');
+  await expect(page.locator('#statsEdMilestones')).toBeChecked();
+  await expect(page.locator('#statsEdMilestones')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('chiffre clé situé : mini-barres sur tout, écart sur une période, option décochable', async ({ page, request }) => {
   // Deux trouvailles servies en 2024 : l'historique couvre plusieurs années.
   await page.route('**/api/stats/finds', async (route) => {

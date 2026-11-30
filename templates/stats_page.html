@@ -527,6 +527,14 @@
                                         <input type="checkbox" id="statsEdProjection" class="form-check-input">
                                         <label for="statsEdProjection" class="form-check-label">{{ _("Prolonger à ce rythme") }}</label>
                                     </div>
+                                    <!-- Caps franchis : une seule courbe de cumul (milestonesApply). -->
+                                    <div class="mb-2" id="statsEdMilestonesRow">
+                                        <div class="form-check mb-1">
+                                            <input type="checkbox" id="statsEdMilestones" class="form-check-input">
+                                            <label for="statsEdMilestones" class="form-check-label">{{ _("Marquer les caps franchis") }}</label>
+                                        </div>
+                                        <div class="form-hint">{{ _("Des nombres ronds (100, 500, 1 000…) selon la hauteur de la courbe, datés au jour près.") }}</div>
+                                    </div>
                                 </details>
                             </div>
                             <div class="col-lg-7">
