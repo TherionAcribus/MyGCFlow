@@ -13,10 +13,13 @@ lots à livrer, classés par rapport effet / effort.
 > réglages égaux, état par défaut allégé (524 px contre 648 px de colonne,
 > sans défilement), suite e2e complète 770/772 (les 2 échecs sont
 > l'intermittent 429 des tuiles OSM préexistant, verts en isolation).
-> Point résiduel connu : le menu « sur » tronque le libellé hérité long
-> (« Période du tableau de bord (Toute la période) ») à 1440 px et moins —
-> et le test de troncature du lot 6 ne détecte pas le clipping de texte
-> des selects (scrollWidth == clientWidth dans Chromium).
+> Point résiduel corrigé (2026-11-30) : le menu « sur » tronquait le
+> libellé hérité long (« Période du tableau de bord (Toute la période) »)
+> à 1440 px et moins — le libellé est inversé (« Toute la période (tableau
+> de bord) » : la période d'abord, la provenance en suffixe) et le test de
+> troncature du lot 6, qui ne détectait pas le clipping de texte des
+> selects (scrollWidth == clientWidth dans Chromium), mesure désormais le
+> texte affiché par canvas (`measureText`, police calculée).
 > Écart notable : « Objectif » ne dit pas « aucun » sans contenu (la règle
 > « rien à dire → pas de récapitulatif » prime, cohérente avec les autres
 > sections) ; les réparations d'alignement, de présentation et d'unité ne

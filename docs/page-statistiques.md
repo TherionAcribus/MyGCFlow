@@ -1873,7 +1873,9 @@ les filtres du tableau de bord », le résumé des filtres du tableau actif
 s'affiche en lecture seule sous le menu (`#statsEdFilterInheritRecap`, ou
 « Aucun filtre sur ce tableau de bord. ») — masqué en filtres propres, où
 le formulaire prend le relais. L'option héritée du menu de période nomme
-la période du tableau : « Période du tableau de bord (2026) »
+la période du tableau : « 2026 (tableau de bord) » — la période d'abord,
+la provenance en suffixe, car le select fermé coupe la fin du texte quand
+il manque de place et la partie constante est la moins informative
 (`fillPeriodSelect`, derrière `inherit: true` seulement — les lignes
 « comparé à », sans héritage, ne la nomment pas). **Le titre est le champ en
 tête du cadre d'aperçu** (`#statsEdTitle` a remplacé le `<h3>` d'aperçu) :

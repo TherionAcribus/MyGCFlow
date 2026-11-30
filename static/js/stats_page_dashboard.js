@@ -61,12 +61,16 @@ export function fillPeriodSelect(select, period, { inherit = false, choices = nu
     const current = withUpTo(period, false);
     const list = choices || periodChoices(dashboardExtent(), dataToday());
     select.replaceChildren();
-    // « Période du tableau de bord » nommée par la période du tableau actif
-    // (« … (2026) ») : sans elle, il fallait fermer l'éditeur pour savoir
-    // laquelle c'était.
+    // La période du tableau nommée dans l'option héritée (« Toute la
+    // période (tableau de bord) ») : sans elle, il fallait fermer l'éditeur
+    // pour savoir laquelle c'était. La période d'abord, la provenance en
+    // suffixe : le select fermé coupe la fin du texte quand il manque de
+    // place — la partie constante est la moins informative (et, à fenêtre
+    // étroite, le nom de la période reste lisible même si la parenthèse
+    // est coupée).
     if (inherit) {
         const named = state.labels.periodChoiceLabel(activeDashboard().period);
-        select.append(new Option(t('Période du tableau de bord (${period})', { period: named }), ''));
+        select.append(new Option(t('${period} (tableau de bord)', { period: named }), ''));
     }
     const values = new Set();
     for (const period of list) {

@@ -874,24 +874,65 @@ test('éditeur : fenêtre étroite, l\'aperçu précède le formulaire et reste 
   expect(errors).toEqual([]);
 });
 
-test('éditeur : à 1024 px, les menus de la phrase ne sont pas tronqués et le bouton ne déborde pas', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 700 });
-  const errors = await openStats(page);
-  const best = (await snapshot(page)).cards[3];
-  await cardAction(page, best.id, 'edit');
-  await expect(page.locator('#statsEditorModal')).toBeVisible();
-  // La colonne du formulaire tombe à ~290 px entre 992 et 1 199 px : la
-  // phrase passe à une colonne plutôt que de tronquer ses menus.
-  const truncated = () => page.evaluate(() => {
+test('éditeur : les menus de la phrase ne tronquent pas leur texte et le bouton ne déborde pas', async ({ page }) => {
+  // Mesure canvas du texte de l'option affichée, police calculée du select :
+  // scrollWidth ne détecte PAS le clipping d'un <select> Chromium (il reste
+  // égal à clientWidth même quand le texte est coupé — constaté à la
+  // recette du lot 6, où « Période du tableau de bord (Toute la période) »
+  // passait le test alors que la parenthèse était invisible). La zone de
+  // texte utile est la boîte de contenu : le padding droit de .form-select
+  // couvre le chevron.
+  // L'option héritée du menu de période (« Toute la période (tableau de
+  // bord) ») nomme la provenance en suffixe : à fenêtre étroite, la
+  // parenthèse peut être coupée tant que le nom de la période reste
+  // entièrement visible — la mesure porte alors sur ce préfixe.
+  const truncated = (strict) => page.evaluate((strictMode) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
     const out = [];
     for (const select of document.querySelectorAll('.stats-phrase select')) {
-      if (select.offsetParent !== null && select.scrollWidth > select.clientWidth) {
-        out.push({ id: select.id, scroll: select.scrollWidth, client: select.clientWidth });
+      if (select.offsetParent === null) continue;
+      const cs = getComputedStyle(select);
+      ctx.font = `${cs.fontStyle} ${cs.fontVariant} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const usable = select.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const option = select.options[select.selectedIndex];
+      if (!option) continue;
+      const inherited = !strictMode && select.id === 'statsEdPeriod' && option.value === '';
+      const text = inherited ? option.text.replace(/\s*\([^()]*\)$/, '') : option.text;
+      const width = ctx.measureText(text).width;
+      if (width > usable) {
+        out.push({ id: select.id, text, width: Math.round(width), usable: Math.round(usable) });
       }
     }
     return out;
-  });
-  expect(await truncated()).toEqual([]);
+  }, strict);
+
+  // 1440×900 : tout tient en entier, y compris le libellé hérité complet
+  // (carte « total », qui hérite de la période du tableau : c'est elle qui
+  // l'affiche dans le select fermé).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const errors = await openStats(page);
+  const first = (await snapshot(page)).cards[0];
+  await cardAction(page, first.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await expect(page.locator('#statsEdPeriod')).toHaveValue('');
+  expect(await truncated(true)).toEqual([]);
+  await closeEditorDiscarding(page);
+
+  // 1024×700 : la colonne du formulaire tombe à ~290 px entre 992 et
+  // 1 199 px — la phrase passe à une colonne plutôt que de tronquer ses
+  // menus. Le nom de la période de l'option héritée reste entièrement
+  // visible même si la parenthèse est coupée.
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await cardAction(page, first.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  expect(await truncated(false)).toEqual([]);
+  await closeEditorDiscarding(page);
+
+  const best = (await snapshot(page)).cards[3];
+  await cardAction(page, best.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  expect(await truncated(false)).toEqual([]);
   // « + Comparer à une autre période » contenu dans l'encadré de la phrase.
   const [phrase, button] = await Promise.all([
     page.locator('.stats-phrase').boundingBox(),
@@ -904,7 +945,7 @@ test('éditeur : à 1024 px, les menus de la phrase ne sont pas tronqués et le 
   // étaient parmi les tronqués de la capture d'audit).
   await page.locator('#btnStatsEdAddCompare').click();
   await expect(page.locator('#statsEdCompare0')).toBeVisible();
-  expect(await truncated()).toEqual([]);
+  expect(await truncated(false)).toEqual([]);
   await closeEditorDiscarding(page);
   expect(errors).toEqual([]);
 });
@@ -1777,7 +1818,7 @@ test('éditeur : « Période du tableau de bord » nomme la période du tableau'
 
   await cardAction(page, 'c0ffee', 'edit');
   await expect(page.locator('#statsEditorModal')).toBeVisible();
-  await expect(page.locator('#statsEdPeriod option[value=""]')).toHaveText('Période du tableau de bord (Cette année)');
+  await expect(page.locator('#statsEdPeriod option[value=""]')).toHaveText('Cette année (tableau de bord)');
   // Les lignes « comparé à », elles, ne la nomment pas (pas d'héritage).
   await page.locator('#btnStatsEdAddCompare').click();
   await expect(page.locator('#statsEdCompare0 option[value=""]')).toHaveCount(0);
