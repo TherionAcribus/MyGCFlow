@@ -249,6 +249,10 @@ test('graphiques compatibles selon l\'axe et la mesure', () => {
         assert.ok(!charts.includes('donut') && !charts.includes('radar'), groupBy);
     }
     assert.ok(allowedCharts({ measure: { op: 'count' }, groupBy: 'country' }).includes('donut'));
+    // En barres, la grille D/T peut montrer ses 81 cases ; ailleurs, 50 au plus.
+    assert.equal(normalizeChartSpec({ groupBy: 'dt', view: { chart: 'bar', top: 81 } }).view.top, 81);
+    assert.equal(normalizeChartSpec({ groupBy: 'dt', view: { chart: 'bar', top: 500 } }).view.top, 81);
+    assert.equal(normalizeChartSpec({ groupBy: 'owner', view: { chart: 'bar', top: 81 } }).view.top, 50);
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'weekday' }), ['bar', 'line', 'area', 'donut', 'radar']);
     assert.ok(allowedCharts({ measure: { op: 'count' }, groupBy: 'month_of_year', splitBy: 'year' }).includes('heatmap'));
 });

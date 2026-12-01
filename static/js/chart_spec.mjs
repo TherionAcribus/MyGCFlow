@@ -399,6 +399,12 @@ export const CHART_ORIENTATIONS = Object.freeze(['vertical', 'horizontal']);
 export const CHART_PALETTES = Object.freeze(['auto', 'accent', 'gc', 'multi', 'heat']);
 export const CHART_SORTS = Object.freeze(['natural', 'value', 'label']);
 export const CHART_TOP_RANGE = Object.freeze([3, 50]);
+// La grille D/T a un domaine fixe de 81 cases : on doit pouvoir toutes les
+// montrer en barres, sans « Autres ».
+const DT_TOP_RANGE = Object.freeze([3, 81]);
+export function chartTopRange(groupBy) {
+    return groupBy === 'dt' ? DT_TOP_RANGE : CHART_TOP_RANGE;
+}
 export const CHART_TITLE_MAX = 80;
 
 const ID_RE = /^[0-9a-f]{6,32}$/;
@@ -933,7 +939,7 @@ function normalizeView(raw, spec) {
         palette: choice(src.palette, CHART_PALETTES, defaults.palette),
         labels: bool(src.labels, defaults.labels),
         log: bool(src.log, defaults.log),
-        top: intIn(src.top, defaults.top, CHART_TOP_RANGE),
+        top: intIn(src.top, defaults.top, chartTopRange(spec.groupBy)),
         sort: choice(src.sort, CHART_SORTS, defaults.sort),
         smooth: bool(src.smooth, defaults.smooth),
         // Mettre le record en avant (barres, courbes, aires d'une série).

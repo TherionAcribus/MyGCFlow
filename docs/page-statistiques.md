@@ -117,6 +117,10 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
 - **8 séries au plus** (`MAX_SERIES`) : la taille de la palette
   catégorielle. Au-delà, « Autres ». Un anneau a au plus 7 parts nommées
   + « Autres ».
+- **`view.top`** : 3 à 50 (`CHART_TOP_RANGE`), 3 à 81 pour la D/T
+  (`chartTopRange`) — ses 81 cases tiennent en barres. Une grille D/T
+  (carte de chaleur ou grille de défi) passée en barres dans l'éditeur
+  prend `top: 81` et `sort: 'label'` (ordre D puis T, readEditorForm).
 - **Côte à côte, la palette vaut par petit graphique** (2026-11-29) :
   barres, courbes ou aires en présentation « côte à côte », anneaux et
   vignettes de carte (`periodsSideBySide`) gardent jusqu'à 40 périodes

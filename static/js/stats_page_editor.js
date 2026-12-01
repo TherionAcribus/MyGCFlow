@@ -4,7 +4,7 @@ import { t } from './notifications.js';
 import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
-    CHART_TOP_RANGE, chartRequirement, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
+    chartTopRange, chartRequirement, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
     highlightApplies, normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
@@ -616,9 +616,10 @@ export function syncEditorForm() {
     // Anneau et radar colorent chaque part : au-delà de MAX_SERIES - 1
     // valeurs, le moteur regroupe dans « Autres » quoi qu'on saisisse
     // (axisTopLimit) — le champ et son indice le disent.
-    const topCap = ['donut', 'radar'].includes(chart) ? MAX_SERIES - 1 : CHART_TOP_RANGE[1];
+    const topMax = chartTopRange(spec.groupBy)[1];
+    const topCap = ['donut', 'radar'].includes(chart) ? MAX_SERIES - 1 : topMax;
     $('statsEdTop').max = String(topCap);
-    $('statsEdTopHint').textContent = topCap === CHART_TOP_RANGE[1]
+    $('statsEdTopHint').textContent = topCap === topMax
         ? t('Les suivantes sont regroupées dans « Autres ».')
         : t('Au-delà de ${max} valeurs, les suivantes sont regroupées dans « Autres ».', { max: topCap });
     $('statsEdSortRow').hidden = !category || chart === 'number';
@@ -754,6 +755,13 @@ export function readEditorForm() {
     // Passer à « au total » propose le chiffre clé ; le quitter, les barres.
     if (raw.groupBy === 'none' && spec.groupBy !== 'none') raw.view.chart = 'number';
     if (raw.groupBy !== 'none' && spec.view.chart === 'number') raw.view.chart = 'bar';
+    // Grille D/T (carte de chaleur, grille de défi) passée en barres : toutes
+    // ses cases, par ordre alphabétique (D1 / T1, D1 / T1,5… — D puis T).
+    if (raw.groupBy === 'dt' && raw.view.chart === 'bar'
+        && spec.groupBy === 'dt' && ['heatmap', 'challenge'].includes(spec.view.chart)) {
+        raw.view.top = chartTopRange('dt')[1];
+        raw.view.sort = 'label';
+    }
     item.spec = normalizeChartSpec(raw);
     item.size = DASHBOARD_SIZES.includes($('statsEdSize').value) ? $('statsEdSize').value : item.size;
     item.height = DASHBOARD_HEIGHTS.includes($('statsEdHeight').value) ? $('statsEdHeight').value : (item.height || 'M');

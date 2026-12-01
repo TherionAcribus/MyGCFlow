@@ -1889,6 +1889,30 @@ test('grille D/T, calendrier et radar se dessinent', async ({ page, request }) =
   expect(errors).toEqual([]);
 });
 
+test('éditeur : une grille D/T passée en barres garde toutes ses cases, dans l\'ordre D puis T', async ({ page, request }) => {
+  const { errors, card: target } = await openWithChart(page, request, { groupBy: 'dt', view: { chart: 'heatmap' } });
+  await cardAction(page, target.id, 'edit');
+  await expect(page.locator('#statsEditorModal')).toBeVisible();
+  await page.locator('#statsEdChart [data-chart="bar"]').click();
+  await expect(page.locator('#statsEdChart')).toHaveAttribute('data-value', 'bar');
+  await expect(page.locator('#statsEdTop')).toHaveValue('81');
+  await expect(page.locator('#statsEdTop')).toHaveAttribute('max', '81');
+  await expect(page.locator('#statsEdSort')).toHaveValue('label');
+  await page.locator('#btnStatsEdSave').click();
+  await expect(page.locator('#statsEditorModal')).toBeHidden();
+
+  await expect.poll(async () => (await savedDoc(request)).dashboards[0].items[0].spec.view)
+    .toMatchObject({ chart: 'bar', top: 81, sort: 'label' });
+  const bars = (await snapshot(page)).cards[0];
+  expect(bars.chart).toBe('bar');
+  // Les 6 combinaisons de la fixture, sans « Autres », D puis T croissants.
+  expect(bars.keys.length).toBe(6);
+  const pairs = bars.keys.map((key) => String(key).split('|').map(Number));
+  const ordered = [...pairs].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  expect(pairs).toEqual(ordered);
+  expect(errors).toEqual([]);
+});
+
 test('éditeur : la palette se choisit pour des barres d\'une série', async ({ page, request }) => {
   const { card: target } = await openWithChart(page, request, { groupBy: 'container', view: { chart: 'bar' } }, 'M');
   await cardAction(page, target.id, 'edit');
