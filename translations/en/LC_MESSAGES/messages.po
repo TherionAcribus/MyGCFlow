@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-01 07:54+0100\n"
+"POT-Creation-Date: 2026-12-01 08:27+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -677,7 +677,7 @@ msgid "Longitude"
 msgstr "Longitude"
 
 #: poses_dataset.py:636 static/js/chart_labels.mjs:151
-#: static/js/chart_labels.mjs:278 static/js/stats_page_editor.js:842
+#: static/js/chart_labels.mjs:278 static/js/stats_page_editor.js:850
 #: static/js/stats_panels.js:1187 static/js/stats_panels.js:1433
 #: static/js/zone_report_ui.js:65 templates/_filter_country_state.html:6
 #: templates/_filter_country_state.html:7 templates/menu_stats.html:233
@@ -828,7 +828,7 @@ msgstr "Filters"
 msgid "Paramètres"
 msgstr "Settings"
 
-#: static/js/stats_page_exports.js:160 templates/app.html:247
+#: static/js/stats_page_exports.js:160 templates/app.html:255
 #: templates/guide.html:47 templates/guide.html:104 templates/guide.html:126
 #: templates/guide.html:154 templates/guide.html:174
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
@@ -838,14 +838,14 @@ msgstr "Settings"
 msgid "Données"
 msgstr "Data"
 
-#: templates/app.html:248 templates/guide.html:50 templates/guide.html:109
+#: templates/app.html:256 templates/guide.html:50 templates/guide.html:109
 #: templates/guide.html:126 templates/guide.html:204 templates/guide.html:206
 #: templates/guide.html:653 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr "Style"
 
-#: templates/app.html:249 test_translations.py:32
+#: templates/app.html:257 test_translations.py:32
 msgid "Animation"
 msgstr "Animation"
 
@@ -1543,7 +1543,7 @@ msgstr "The trip name is too long (%(max)s characters at most)"
 msgid "Date invalide"
 msgstr "Invalid date"
 
-#: blueprints/parcours.py:39 static/js/parcours_list.mjs:544
+#: blueprints/parcours.py:39 static/js/parcours_list.mjs:564
 msgid "La date de fin précède la date de début"
 msgstr "The end date is before the start date"
 
@@ -1800,7 +1800,7 @@ msgstr "An import is already running, please wait."
 msgid "Import en cours"
 msgstr "Import in progress"
 
-#: static/js/bdd.js:422 static/js/bdd.js:430 templates/app.html:176
+#: static/js/bdd.js:422 static/js/bdd.js:430 templates/app.html:184
 msgid "Analyse du fichier GPX en cours..."
 msgstr "Analyzing GPX file..."
 
@@ -1861,7 +1861,7 @@ msgid "… et 1 autre"
 msgstr "… and 1 more"
 
 #: static/js/bdd.js:532 static/js/gc_logs.js:89 static/js/labs.js:730
-#: static/js/parcours_list.mjs:714
+#: static/js/parcours_list.mjs:737
 #, python-brace-format
 msgid "… et ${n} autres"
 msgstr "… and ${n} more"
@@ -5731,7 +5731,7 @@ msgstr "Wait for the recording to finish before editing the images."
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1971
-#: static/js/images_ui.js:1976 templates/app.html:254 templates/guide.html:59
+#: static/js/images_ui.js:1976 templates/app.html:262 templates/guide.html:59
 #: templates/guide.html:126 templates/guide.html:430 templates/guide.html:432
 #: templates/menu_images.html:32
 msgid "Images"
@@ -7189,8 +7189,8 @@ msgstr "Active when owned caches are shown"
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr "Stop playback before adjusting the trip."
 
-#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:379
-#: static/js/parcours_data.js:890 static/js/parcours_data.js:1209
+#: static/js/parcours_adjust.mjs:39 static/js/parcours_data.js:381
+#: static/js/parcours_data.js:929 static/js/parcours_data.js:1255
 #: static/js/parcours_photos_panel.mjs:1187
 #: static/js/parcours_photos_panel.mjs:1234
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
@@ -7250,43 +7250,66 @@ msgstr "${count} cache pages added or updated."
 msgid "Compléter depuis geocaching.com"
 msgstr "Complete from geocaching.com"
 
-#: static/js/parcours_data.js:379
+#: static/js/parcours_data.js:381
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "The trip will open when the animation ends."
 
-#: static/js/parcours_data.js:708 static/js/parcours_stops_panel.mjs:748
+#: static/js/parcours_data.js:538
+#, python-brace-format
+msgid "Aucune trouvaille dans « ${name} » (${range})."
+msgstr "No finds in “${name}” (${range})."
+
+#: static/js/parcours_data.js:542
+#, python-brace-format
+msgid ""
+"Votre dernière trouvaille importée date du ${date} : réimportez votre "
+"fichier My Finds sur la page Mes Géocaches, ou changez les dates."
+msgstr ""
+"Your latest imported find is from ${date}: re-import your My Finds file "
+"on the My Geocaches page, or change the dates."
+
+#: static/js/parcours_data.js:545
+#, python-brace-format
+msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
+msgstr "Your first find is from ${date}: change the dates of the trip."
+
+#: static/js/parcours_data.js:547
+msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
+msgstr "Change the dates of the trip to cover days with finds."
+
+#: static/js/parcours_data.js:747 static/js/parcours_stops_panel.mjs:748
 msgid "Lire depuis ici"
 msgstr "Play from here"
 
-#: static/js/parcours_data.js:732 static/js/parcours_list.mjs:115
-#: static/js/parcours_list.mjs:546
+#: static/js/parcours_data.js:771 static/js/parcours_list.mjs:115
+#: static/js/parcours_list.mjs:567
 msgid "Une journée"
 msgstr "One day"
 
-#: static/js/parcours_data.js:732 static/js/parcours_list.mjs:115
-#: static/js/parcours_list.mjs:546 static/js/parcours_stops_panel.mjs:240
+#: static/js/parcours_data.js:771 static/js/parcours_list.mjs:115
+#: static/js/parcours_list.mjs:567 static/js/parcours_stops_panel.mjs:240
 #: static/js/stats_panels.js:1534 static/js/ui.js:8729
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} days"
 
-#: static/js/parcours_data.js:798
+#: static/js/parcours_data.js:837
 msgid "Reprendre le suivi"
 msgstr "Resume following"
 
-#: static/js/parcours_data.js:845
+#: static/js/parcours_data.js:884
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routes © OpenStreetMap contributors, openrouteservice"
 
-#: static/js/parcours_data.js:846
+#: static/js/parcours_data.js:885
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routes © OpenStreetMap contributors, FOSSGIS"
 
-#: static/js/parcours_data.js:890
+#: static/js/parcours_data.js:929
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Playback settings could not be saved."
 
-#: static/js/parcours_data.js:1141
+#: static/js/parcours_data.js:1187
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -7294,19 +7317,19 @@ msgstr ""
 "Undo all adjustments of this trip (order, times, days, exclusions)? "
 "Places you added are kept."
 
-#: static/js/parcours_data.js:1142
+#: static/js/parcours_data.js:1188
 msgid "Annuler les ajustements"
 msgstr "Undo the adjustments"
 
-#: static/js/parcours_data.js:1145
+#: static/js/parcours_data.js:1191
 msgid "Tout annuler"
 msgstr "Undo everything"
 
-#: static/js/parcours_data.js:1209
+#: static/js/parcours_data.js:1255
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "The photo settings could not be saved."
 
-#: static/js/parcours_data.js:1312
+#: static/js/parcours_data.js:1358
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Open photo ${name} in the Photos tab"
@@ -7577,7 +7600,7 @@ msgstr "${n} favorite points received"
 msgid "1 trouvaille"
 msgstr "1 find"
 
-#: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:692
+#: static/js/parcours_labels.mjs:201 static/js/parcours_list.mjs:715
 #: static/js/stats_page_dashboard.js:258 static/js/zone_layer.js:1290
 #: static/js/zone_layer.js:1325 static/js/zone_report_ui.js:86
 #, python-brace-format
@@ -7691,8 +7714,8 @@ msgid "Dupliquer le parcours"
 msgstr "Duplicate trip"
 
 #: static/js/parcours_list.mjs:164 static/js/profiles.js:977
-#: static/js/stats_page_cards.js:462 templates/app.html:270
-#: templates/app.html:271 templates/guide.html:136 templates/guide.html:345
+#: static/js/stats_page_cards.js:462 templates/app.html:278
+#: templates/app.html:279 templates/guide.html:136 templates/guide.html:345
 #: templates/guide.html:351 templates/guide.html:585 templates/guide.html:782
 #: templates/menu_animation.html:51 templates/menu_data.html:271
 #: templates/menu_data.html:427 templates/menu_data_evolution.html:35
@@ -7832,31 +7855,41 @@ msgstr "Create trip"
 msgid "Annuler la modification"
 msgstr "Cancel editing"
 
-#: static/js/parcours_list.mjs:545
+#: static/js/parcours_list.mjs:551
+#, python-brace-format
+msgid "Aucune trouvaille importée à ces dates : la dernière date du ${date}"
+msgstr "No imported finds on these dates: the latest is from ${date}"
+
+#: static/js/parcours_list.mjs:555
+#, python-brace-format
+msgid "Aucune trouvaille importée à ces dates : la première date du ${date}"
+msgstr "No imported finds on these dates: the first is from ${date}"
+
+#: static/js/parcours_list.mjs:565
 #, python-brace-format
 msgid "Un parcours couvre ${max} jours au plus"
 msgstr "A trip covers ${max} days at most"
 
-#: static/js/parcours_list.mjs:620
+#: static/js/parcours_list.mjs:643
 #, python-brace-format
 msgid "${n} lieux ou bases seront supprimés"
 msgstr "${n} places or bases will be deleted"
 
-#: static/js/parcours_list.mjs:621
+#: static/js/parcours_list.mjs:644
 #, python-brace-format
 msgid "${n} étapes retrouveront leur journée d’origine"
 msgstr "${n} stops will return to their original day"
 
-#: static/js/parcours_list.mjs:624
+#: static/js/parcours_list.mjs:647
 #, python-brace-format
 msgid "La nouvelle plage laisse des éléments dehors : ${items}."
 msgstr "The new range leaves some items outside: ${items}."
 
-#: static/js/parcours_list.mjs:625
+#: static/js/parcours_list.mjs:648
 msgid "Raccourcir le parcours"
 msgstr "Shorten the parcours"
 
-#: static/js/parcours_list.mjs:629
+#: static/js/parcours_list.mjs:652
 msgid "Raccourcir quand même"
 msgstr "Shorten anyway"
 
@@ -10201,45 +10234,45 @@ msgstr "Period layout"
 msgid "Présentation des séries"
 msgstr "Series layout"
 
-#: static/js/stats_page_editor.js:622 templates/stats_page.html:449
+#: static/js/stats_page_editor.js:623 templates/stats_page.html:449
 msgid "Les suivantes sont regroupées dans « Autres »."
 msgstr "The rest are grouped under “Others”."
 
-#: static/js/stats_page_editor.js:623
+#: static/js/stats_page_editor.js:624
 #, python-brace-format
 msgid "Au-delà de ${max} valeurs, les suivantes sont regroupées dans « Autres »."
 msgstr "Beyond ${max} values, the rest are grouped under “Others”."
 
-#: static/js/stats_page_editor.js:777
+#: static/js/stats_page_editor.js:785
 #, python-brace-format
 msgid "Superposées, seules les ${n} périodes les plus récentes sont affichées."
 msgstr "Overlaid, only the ${n} most recent periods are shown."
 
-#: static/js/stats_page_editor.js:839
+#: static/js/stats_page_editor.js:847
 msgid "Automatique (zones avec des données)"
 msgstr "Automatic (areas with data)"
 
-#: static/js/stats_page_editor.js:840
+#: static/js/stats_page_editor.js:848
 msgid "Monde entier"
 msgstr "Whole world"
 
-#: static/js/stats_page_editor.js:841
+#: static/js/stats_page_editor.js:849
 msgid "Continents"
 msgstr "Continents"
 
-#: static/js/stats_page_editor.js:1046
+#: static/js/stats_page_editor.js:1054
 msgid "Nouveau graphique"
 msgstr "New chart"
 
-#: static/js/stats_page_editor.js:1046 templates/stats_page.html:283
+#: static/js/stats_page_editor.js:1054 templates/stats_page.html:283
 msgid "Modifier le graphique"
 msgstr "Edit chart"
 
-#: static/js/stats_page_editor.js:1074
+#: static/js/stats_page_editor.js:1082
 msgid "Graphique ajouté."
 msgstr "Chart added."
 
-#: static/js/stats_page_editor.js:1080
+#: static/js/stats_page_editor.js:1088
 msgid "Graphique enregistré."
 msgstr "Chart saved."
 
@@ -11071,7 +11104,7 @@ msgid "Réglages de la carte repris."
 msgstr "Map settings applied."
 
 #: static/js/stats_page_video.js:1135 static/js/stats_page_video.js:2333
-#: static/js/ui.js:1000 templates/app.html:279 templates/app.html:280
+#: static/js/ui.js:1000 templates/app.html:287 templates/app.html:288
 #: templates/guide.html:136 templates/guide.html:346
 #: templates/menu_animation.html:61 templates/menu_data_parcours.html:110
 #: templates/menu_photos_parcours.html:26
@@ -13691,8 +13724,8 @@ msgstr "Pause / Resume"
 msgid "Arrêter l'animation"
 msgstr "Stop the animation"
 
-#: templates/app.html:107 templates/app.html:108 templates/app.html:311
-#: templates/app.html:312 templates/guide.html:356 templates/guide.html:363
+#: templates/app.html:107 templates/app.html:108 templates/app.html:319
+#: templates/app.html:320 templates/guide.html:356 templates/guide.html:363
 msgid "Barre de chronologie"
 msgstr "Timeline bar"
 
@@ -13729,21 +13762,25 @@ msgstr ""
 "The “My logs” card of the My Geocaches page collects your hidden caches "
 "and all their logs."
 
-#: templates/app.html:147
+#: templates/app.html:151
 msgid ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
 msgstr "Create a trip in the Data tab: a day or a holiday of your finds"
 
-#: templates/app.html:150
+#: templates/app.html:154
 msgid "Créer un parcours"
 msgstr "Create a trip"
 
-#: templates/app.html:156 templates/menu_data_parcours.html:39
+#: templates/app.html:158
+msgid "Changer les dates"
+msgstr "Change dates"
+
+#: templates/app.html:164 templates/menu_data_parcours.html:39
 msgid "Suggestions"
 msgstr "Suggestions"
 
-#: templates/app.html:159
+#: templates/app.html:167
 msgid ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
@@ -13751,131 +13788,131 @@ msgstr ""
 "A trip without finds cannot be played: choose dates on which you found "
 "caches."
 
-#: templates/app.html:164
+#: templates/app.html:172
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr "Upload your .gpx file to get started"
 
-#: templates/app.html:166 templates/guide.html:174 templates/menu_data.html:40
+#: templates/app.html:174 templates/guide.html:174 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr "Select and upload a .gpx file"
 
-#: templates/app.html:171
+#: templates/app.html:179
 msgid "Comment obtenir mon fichier .gpx ?"
 msgstr "How do I get my .gpx file?"
 
-#: templates/app.html:182 templates/menu_data.html:55
+#: templates/app.html:190 templates/menu_data.html:55
 msgid "ou glissez-déposez votre fichier n'importe où sur la page"
 msgstr "or drag and drop your file anywhere on the page"
 
-#: templates/app.html:195
+#: templates/app.html:203
 msgid "Chronologie de l'animation"
 msgstr "Animation timeline"
 
-#: templates/app.html:203
+#: templates/app.html:211
 msgid "Style de la barre de chronologie"
 msgstr "Timeline bar style"
 
-#: templates/app.html:205 templates/app.html:206
+#: templates/app.html:213 templates/app.html:214
 msgid "Barre simple"
 msgstr "Simple bar"
 
-#: templates/app.html:210
+#: templates/app.html:218
 msgid "Histogramme des poses et archivages"
 msgstr "Placements and archivals histogram"
 
-#: templates/app.html:210
+#: templates/app.html:218
 msgid "Histogramme des logs reçus"
 msgstr "Histogram of logs received"
 
-#: templates/app.html:210
+#: templates/app.html:218
 msgid "Histogramme des étapes"
 msgstr "Histogram of stops"
 
-#: templates/app.html:210
+#: templates/app.html:218
 msgid "Histogramme des trouvailles"
 msgstr "Finds histogram"
 
-#: templates/app.html:216 templates/menu_stats.html:483
+#: templates/app.html:224 templates/menu_stats.html:483
 msgid "Courbe des caches actives"
 msgstr "Active caches curve"
 
-#: templates/app.html:216
+#: templates/app.html:224
 msgid "Courbe des trouvailles reçues"
 msgstr "Curve of finds received"
 
-#: templates/app.html:216
+#: templates/app.html:224
 msgid "Courbe de progression"
 msgstr "Progress curve"
 
-#: templates/app.html:237
+#: templates/app.html:245
 msgid "Redimensionner la carte"
 msgstr "Resize the map"
 
-#: templates/app.html:249 templates/guide.html:53 templates/guide.html:114
+#: templates/app.html:257 templates/guide.html:53 templates/guide.html:114
 #: templates/guide.html:126 templates/guide.html:275 templates/guide.html:277
 msgid "Animation & vidéo"
 msgstr "Animation & video"
 
-#: templates/app.html:253 templates/guide.html:56 templates/guide.html:126
+#: templates/app.html:261 templates/guide.html:56 templates/guide.html:126
 #: templates/guide.html:382 templates/guide.html:384
 msgid "Stats"
 msgstr "Stats"
 
-#: templates/app.html:257
+#: templates/app.html:265
 msgid "Photos"
 msgstr "Photos"
 
-#: templates/app.html:260 templates/guide.html:62 templates/guide.html:126
+#: templates/app.html:268 templates/guide.html:62 templates/guide.html:126
 #: templates/guide.html:468 templates/guide.html:474
 msgid "Zones"
 msgstr "Areas"
 
-#: templates/app.html:262 templates/guide.html:65 templates/guide.html:126
+#: templates/app.html:270 templates/guide.html:65 templates/guide.html:126
 #: templates/guide.html:503 templates/guide.html:505
 msgid "Préférences"
 msgstr "Preferences"
 
-#: templates/app.html:262 templates/menu_informations.html:10
+#: templates/app.html:270 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr "Settings"
 
-#: templates/app.html:266 templates/app.html:267 templates/guide.html:136
+#: templates/app.html:274 templates/app.html:275 templates/guide.html:136
 #: templates/guide.html:344 templates/guide.html:351
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Preview"
 
-#: templates/app.html:274 templates/app.html:275 templates/app.html:276
+#: templates/app.html:282 templates/app.html:283 templates/app.html:284
 #: templates/guide.html:136 templates/guide.html:346
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
 
-#: templates/app.html:275 templates/menu_animation.html:57
+#: templates/app.html:283 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr "Resume"
 
-#: templates/app.html:287
+#: templates/app.html:295
 msgid "Disposition carte / réglages"
 msgstr "Map / settings layout"
 
-#: templates/app.html:289 templates/app.html:290
+#: templates/app.html:297 templates/app.html:298
 msgid "Grande carte"
 msgstr "Large map"
 
-#: templates/app.html:294 templates/app.html:295
+#: templates/app.html:302 templates/app.html:303
 msgid "Disposition équilibrée"
 msgstr "Balanced layout"
 
-#: templates/app.html:299 templates/app.html:300
+#: templates/app.html:307 templates/app.html:308
 msgid "Grands réglages"
 msgstr "Large settings panel"
 
-#: templates/app.html:304 templates/app.html:305
+#: templates/app.html:312 templates/app.html:313
 msgid "Panneau latéral"
 msgstr "Side panel"
 
-#: templates/app.html:321 templates/app.html:322 templates/guide.html:347
+#: templates/app.html:329 templates/app.html:330 templates/guide.html:347
 msgid "Plein écran"
 msgstr "Fullscreen"
 

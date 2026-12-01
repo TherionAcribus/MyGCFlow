@@ -500,6 +500,52 @@ test('une saisie invalide est refusée avec un message', async ({ page, request 
   expect((await snapshot(page)).ids).toEqual([]);
 });
 
+test('dates sans trouvaille : avertissement, puis état vide qui mène aux dates', async ({ page, request }) => {
+  await importFixture(page, request);
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  // Après la dernière trouvaille de la fixture (13 juillet 2025) : le
+  // formulaire prévient, sans bloquer.
+  await page.locator('#parcoursName').fill('Après le My Finds');
+  await page.locator('#parcoursStart').fill('2025-08-01');
+  await page.locator('#parcoursStart').dispatchEvent('change');
+  await expect(page.locator('#parcoursRangeHint')).toContainText('Aucune trouvaille importée à ces dates');
+  await expect(page.locator('#parcoursRangeHint')).toContainText('13 juillet 2025');
+  await expect(page.locator('#parcoursRangeHint')).toHaveClass(/text-warning/);
+  await page.locator('#btnParcoursCreate').click();
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  expect((await snapshot(page)).ids).toHaveLength(1);
+
+  // Le parcours existe mais n'a aucune étape : l'état vide le dit, au lieu
+  // d'inviter à créer un parcours (on croyait la création ratée).
+  const empty = page.locator('#emptyState');
+  await expect(empty).toBeVisible();
+  await expect(empty).toContainText('Aucune trouvaille dans « Après le My Finds »');
+  await expect(empty).toContainText('réimportez votre fichier My Finds');
+  await expect(page.locator('#btnParcoursEmptyCreate')).toBeHidden();
+  // « Changer les dates » : formulaire en modification, même depuis un
+  // autre onglet.
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('#btnParcoursEmptyEdit').click();
+  await expect(page.locator('#mainTabs a[href="#data"]')).toHaveClass(/active/);
+  await expect(page.locator('#parcoursFormTitle')).toHaveText('Modifier le parcours');
+  await expect(page.locator('#parcoursStart')).toHaveValue('2025-08-01');
+  await page.locator('#parcoursStart').fill('2025-07-12');
+  await page.locator('#parcoursStart').dispatchEvent('change');
+  await page.locator('#parcoursEnd').fill('2025-07-13');
+  await page.locator('#parcoursEnd').dispatchEvent('change');
+  await expect(page.locator('#parcoursRangeHint')).toHaveText('2 jours');
+  await page.locator('#btnParcoursCreate').click();
+  await expect(empty).toBeHidden();
+  // Retour à l'invitation d'origine quand plus aucun parcours n'est ouvert.
+  await deleteAllParcours(request);
+  await openParcoursPage(page);
+  await expect(empty).toContainText('Créez un parcours');
+  await expect(page.locator('#btnParcoursEmptyCreate')).toBeVisible();
+  await expect(page.locator('#btnParcoursEmptyEdit')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('suggestions : six visibles, « et N autres » déplie le reste', async ({ page }) => {
   const errors = collectErrors(page);
   const trips = Array.from({ length: 8 }, (_, i) => ({

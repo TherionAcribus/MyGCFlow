@@ -9,7 +9,7 @@
 import { showConfirmation, showToast, t } from './notifications.js';
 import { CONFIG } from './init.js';
 import { FETCH_TIMEOUTS, fetchWithTimeout } from './fetch_with_timeout.mjs';
-import { formatRange, stopsCountText, suggestionName } from './parcours_labels.mjs';
+import { formatDay, formatRange, stopsCountText, suggestionName } from './parcours_labels.mjs';
 import { buildParcoursGpx } from './parcours_gpx.mjs';
 import { rangeDayCount } from './parcours_model.mjs';
 
@@ -468,7 +468,7 @@ export function createParcoursList(deps) {
     }
 
     function updateRangeHint() {
-        const { maxDays } = S();
+        const { maxDays, findsExtent } = S();
         const hint = el('parcoursRangeHint');
         if (!hint) return;
         const startValue = el('parcoursStart')?.value;
@@ -477,13 +477,32 @@ export function createParcoursList(deps) {
         // signaler, le champ requis le dira à l'envoi.
         const days = startValue && endValue ? rangeDayCount(startValue, endValue) : null;
         const invalid = days === 0 || days > maxDays;
-        // text-muted l'emporte sur text-danger : retiré pendant l'erreur.
+        // Plage hors des trouvailles importées (formulaire `novalidate` : les
+        // bornes min/max des champs ne bloquent rien) — le parcours serait
+        // créé vide. Avertissement seulement : Labs et DNF n'entrent pas
+        // dans cette étendue et peuvent la déborder.
+        const short = { day: 'numeric', month: 'long', year: 'numeric' };
+        let outside = '';
+        if (days && !invalid && findsExtent?.last && startValue > findsExtent.last) {
+            outside = t('Aucune trouvaille importée à ces dates : la dernière date du ${date}', {
+                date: formatDay(findsExtent.last, short),
+            });
+        } else if (days && !invalid && findsExtent?.first && endValue < findsExtent.first) {
+            outside = t('Aucune trouvaille importée à ces dates : la première date du ${date}', {
+                date: formatDay(findsExtent.first, short),
+            });
+        }
+        // text-muted l'emporte sur text-danger/warning : retiré pendant l'alerte.
         hint.classList.toggle('text-danger', invalid);
-        hint.classList.toggle('text-muted', !invalid);
+        hint.classList.toggle('text-warning', !!outside);
+        hint.classList.toggle('text-muted', !invalid && !outside);
         if (days === null) hint.textContent = '';
         else if (days === 0) hint.textContent = t('La date de fin précède la date de début');
         else if (days > maxDays) hint.textContent = t('Un parcours couvre ${max} jours au plus', { max: maxDays });
-        else hint.textContent = days === 1 ? t('Une journée') : t('${n} jours', { n: days });
+        else {
+            const length = days === 1 ? t('Une journée') : t('${n} jours', { n: days });
+            hint.textContent = outside ? `${length} · ${outside}` : length;
+        }
     }
 
     function bindForm() {

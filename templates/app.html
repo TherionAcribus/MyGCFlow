@@ -144,10 +144,18 @@
                         {% elif mode == 'parcours' %}
                         <div class="empty-state-card">
                             {% with logo_class='empty-state-logo' %}{% include '_brand_logo.html' %}{% endwith %}
-                            <p class="empty-state-text">{{ _("Créez un parcours dans l'onglet Données : une journée ou des vacances de vos trouvailles") }}</p>
+                            <!-- Texte réécrit quand le parcours ouvert n'a
+                                 aucune étape (syncParcoursEmptyCard,
+                                 parcours_data.js) : l'appel à créer un parcours
+                                 laissait croire que la création avait échoué. -->
+                            <p id="parcoursEmptyText" class="empty-state-text">{{ _("Créez un parcours dans l'onglet Données : une journée ou des vacances de vos trouvailles") }}</p>
                             <!-- Ouvre le formulaire de création (parcours_data.js). -->
                             <button type="button" id="btnParcoursEmptyCreate" class="btn btn-primary">
                                 <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Créer un parcours") }}
+                            </button>
+                            <!-- Parcours ouvert vide : formulaire en modification. -->
+                            <button type="button" id="btnParcoursEmptyEdit" class="btn btn-primary" hidden>
+                                <i class="ti ti-calendar me-1" aria-hidden="true"></i>{{ _("Changer les dates") }}
                             </button>
                             <!-- Puces des parcours suggérés (parcours_list.mjs) :
                                  le contenu engageant de l'état vide — un clic

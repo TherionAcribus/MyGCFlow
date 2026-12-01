@@ -35,7 +35,9 @@ import { registerLifecycleEngine } from './lifecycle_engine.mjs';
 import { DEFAULT_PARCOURS_TEMPLATE, PARCOURS_INFO_TAGS } from './infos_template.mjs';
 import { EVO_NEVER_DAY } from './evolution_style.mjs';
 import {
+    formatDay,
     formatKm,
+    formatRange,
     stopDetail,
     stopLabel,
     stopTime,
@@ -501,6 +503,7 @@ function applyTimeline({ fit = false } = {}) {
     pkg.updateAnimationMenuAfterReadBdd?.(pkg.metadata);
     pkg.setLifecycleFeatures(olFeatures.filter(Boolean));
     pkg.updateDataAvailabilityUI?.({ dataResolved: true });
+    syncParcoursEmptyCard(counted);
     renderLayer({ fit });
     playDraw.preloadPhotos();
     photosPanel.render();
@@ -508,6 +511,42 @@ function applyTimeline({ fit = false } = {}) {
     renderRouting();
     ensureRoutes();
     pkg.refreshTimelineBar?.();
+}
+
+// Carte d'état vide de la carte (app.html) : elle s'affiche dès que le
+// parcours ouvert n'a aucune étape comptée. Sans parcours, elle invite à en
+// créer un ; avec un parcours vide (dates sans trouvaille — typiquement
+// au-delà du dernier My Finds importé), elle le dit et mène à la
+// modification des dates — « Créez un parcours » laissait croire que la
+// création venait d'échouer.
+function syncParcoursEmptyCard(counted) {
+    const text = el('parcoursEmptyText');
+    const createBtn = el('btnParcoursEmptyCreate');
+    const editBtn = el('btnParcoursEmptyEdit');
+    if (!text || !createBtn || !editBtn) return;
+    // Texte d'invitation du gabarit (déjà traduit) : gardé pour y revenir.
+    if (text.dataset.createText === undefined) text.dataset.createText = text.textContent;
+    const item = listing.find((entry) => entry.id === selectedId) || null;
+    const emptyParcours = !!item && status === 'ready' && counted === 0;
+    createBtn.hidden = emptyParcours;
+    editBtn.hidden = !emptyParcours;
+    if (!emptyParcours) {
+        text.textContent = text.dataset.createText;
+        return;
+    }
+    const range = formatRange(item.date_start, item.date_end);
+    const parts = [t('Aucune trouvaille dans « ${name} » (${range}).', { name: item.name, range })];
+    const short = { day: 'numeric', month: 'long', year: 'numeric' };
+    if (findsExtent.last && item.date_start > findsExtent.last) {
+        parts.push(t('Votre dernière trouvaille importée date du ${date} : réimportez votre fichier My Finds sur la page Mes Géocaches, ou changez les dates.',
+            { date: formatDay(findsExtent.last, short) }));
+    } else if (findsExtent.first && item.date_end < findsExtent.first) {
+        parts.push(t('Votre première trouvaille date du ${date} : changez les dates du parcours.',
+            { date: formatDay(findsExtent.first, short) }));
+    } else {
+        parts.push(t('Changez les dates du parcours pour couvrir des jours de trouvailles.'));
+    }
+    text.textContent = parts.join(' ');
 }
 
 function buildMeta() {
@@ -922,6 +961,13 @@ function bindForm() {
     el('btnParcoursEmptyCreate')?.addEventListener('click', () => {
         pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
         listUI.openCreateForm();
+    });
+    // Parcours ouvert sans trouvaille : formulaire en modification.
+    el('btnParcoursEmptyEdit')?.addEventListener('click', () => {
+        const item = listing.find((entry) => entry.id === selectedId);
+        if (!item) return;
+        pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
+        listUI.startEdit(item);
     });
 }
 function fillFormDefaults() { listUI.fillFormDefaults(); }
