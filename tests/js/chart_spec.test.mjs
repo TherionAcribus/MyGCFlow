@@ -241,7 +241,14 @@ test('graphiques compatibles selon l\'axe et la mesure', () => {
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'cache_type' }), ['bar', 'donut', 'radar']);
     assert.deepEqual(allowedCharts({ measure: { op: 'mean' }, groupBy: 'cache_type' }), ['bar', 'radar']);
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'difficulty' }), ['bar', 'line', 'area', 'donut', 'radar']);
-    assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'dt' }), ['bar', 'donut', 'heatmap', 'radar', 'challenge']);
+    // Grille D/T (81 cases) et autres catégories à longue traîne : ni anneau
+    // ni radar, « Autres » y avalerait la plupart des valeurs.
+    assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'dt' }), ['bar', 'heatmap', 'challenge']);
+    for (const groupBy of ['owner', 'cache', 'finder', 'county', 'attribute']) {
+        const charts = allowedCharts({ measure: { op: 'count' }, groupBy });
+        assert.ok(!charts.includes('donut') && !charts.includes('radar'), groupBy);
+    }
+    assert.ok(allowedCharts({ measure: { op: 'count' }, groupBy: 'country' }).includes('donut'));
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'weekday' }), ['bar', 'line', 'area', 'donut', 'radar']);
     assert.ok(allowedCharts({ measure: { op: 'count' }, groupBy: 'month_of_year', splitBy: 'year' }).includes('heatmap'));
 });
@@ -277,6 +284,9 @@ test('raison d\'indisponibilité d\'un type de graphique (chartRequirement)', ()
     // Anneau : une mesure qui ne s'additionne pas le refuse même sur une
     // caractéristique.
     assert.equal(chartRequirement('donut', { measure: { op: 'mean', field: 'difficulty' }, groupBy: 'cache_type' }), 'need_parts_additive');
+    // Anneau et radar d'une catégorie à longue traîne (grille D/T…).
+    assert.equal(chartRequirement('donut', { measure: { op: 'count' }, groupBy: 'dt' }), 'need_few_parts');
+    assert.equal(chartRequirement('radar', { measure: { op: 'count' }, groupBy: 'owner' }), 'need_few_parts');
     // Classement : le découpage seul ne suffit pas hors du temps, ni avec
     // plusieurs sources.
     assert.equal(chartRequirement('bump', { measure: { op: 'count' }, groupBy: 'cache_type', splitBy: 'year' }), 'need_time_split_single');

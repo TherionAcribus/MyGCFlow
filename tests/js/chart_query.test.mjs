@@ -218,7 +218,9 @@ test('catégories : tri par nombre, « Inconnu » en dernier, top N + « Autres 
 });
 
 test('anneau : pas plus de parts que de teintes', () => {
-    const result = run({ groupBy: 'owner', view: { chart: 'donut', top: 50 } });
+    const spec = normalizeChartSpec({ groupBy: 'country', view: { chart: 'donut', top: 50 } }, () => 'abcdef');
+    assert.equal(spec.view.chart, 'donut');
+    const result = runChartQuery(spec, table, { today: TODAY });
     assert.ok(result.keys.length <= 8);
 });
 

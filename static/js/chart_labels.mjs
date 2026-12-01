@@ -382,6 +382,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         need_time: t('Choisir un regroupement dans le temps ou une échelle ordonnée (difficulté, terrain, âge…).'),
         need_parts_additive: t("Choisir un regroupement par caractéristique, avec une mesure qui s'additionne (nombre, total)."),
         need_parts: t('Choisir un regroupement par caractéristique.'),
+        need_few_parts: t('Choisir un regroupement à peu de valeurs (type, contenant, difficulté…) : ici, la plupart tomberaient dans « Autres ».'),
         need_day: t('Choisir « par jour ».'),
         need_dt_or_split: t('Choisir « par difficulté / terrain », ou ajouter un découpage.'),
         need_time_split_single: t('Choisir un regroupement dans le temps et un découpage, sur une seule source.'),

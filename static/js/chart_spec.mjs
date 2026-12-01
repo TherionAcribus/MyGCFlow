@@ -812,6 +812,11 @@ export function allowedLayouts({ periods, splitBy, view, measure, extraSources =
 const ADDITIVE_OPS = ['count', 'distinct', 'max_per_day', 'active', 'unfound', 'sum'];
 // Catégories assez peu nombreuses et sans ordre pour un anneau / un radar.
 const PART_CYCLIC = ['weekday', 'month_of_year'];
+// Catégories à longue traîne : des dizaines de valeurs (81 cases D/T,
+// propriétaires, caches, visiteurs, départements, attributs). Un anneau ou
+// un radar n'en garde que MAX_SERIES - 1 (axisTopLimit de chart_query.mjs) :
+// « Autres » y avalerait la plupart des valeurs — barres et grilles seules.
+const LONG_TAIL_CATEGORIES = ['dt', 'owner', 'cache', 'finder', 'county', 'attribute'];
 // Grilles de défis (chart_challenge.mjs › CHALLENGE_GRIDS) : D/T 81,
 // Calendrier 366, Jasmer, mois de trouvaille — des cases trouvées ou non,
 // donc un comptage, d'une seule source et sans 2ᵉ dimension.
@@ -832,7 +837,7 @@ export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } =
     if (kind === 'time' || kind === 'cyclic' || ORDINAL_CATEGORIES.includes(groupBy)) {
         charts.push('line', 'area');
     }
-    const parts = kind === 'category' || PART_CYCLIC.includes(groupBy);
+    const parts = (kind === 'category' || PART_CYCLIC.includes(groupBy)) && !LONG_TAIL_CATEGORIES.includes(groupBy);
     if (parts && ADDITIVE_OPS.includes(measure?.op)) charts.push('donut');
     if (groupBy === 'day') charts.push('calendar');
     if (groupBy === 'dt' || splitBy) charts.push('heatmap');
@@ -856,6 +861,7 @@ export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } =
 // mois de publication).
 export function chartRequirement(chart, spec = {}) {
     if (!chart || allowedCharts(spec).includes(chart)) return null;
+    if ((chart === 'donut' || chart === 'radar') && LONG_TAIL_CATEGORIES.includes(spec.groupBy)) return 'need_few_parts';
     switch (chart) {
         case 'number': return 'need_total';
         case 'line': case 'area': return 'need_time';

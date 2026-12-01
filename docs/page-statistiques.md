@@ -107,7 +107,9 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   `allowedSplitBy`, `allowedAligns`, `allowedCharts` (le premier sert de
   repli), `chartRequirement(chart, spec)` (null si le type est dessinable,
   sinon la clé de la règle qui manque — `need_total`, `need_time`,
-  `need_parts_additive`, `need_parts`, `need_day`, `need_dt_or_split`,
+  `need_parts_additive`, `need_parts`, `need_few_parts` — anneau et radar
+  refusés aux catégories à longue traîne : D/T, propriétaire, cache,
+  visiteur, département, attribut —, `need_day`, `need_dt_or_split`,
   `need_time_split_single`, `need_challenge`, `need_zone`, `unavailable` —
   traduite en aide actionnable par `labels.chartRequirement`).
 - Pas de dimension « heure » : l'import GPX pose une heure factice
