@@ -16,7 +16,11 @@
 // - tile.openstreetmap.org  : ol.source.OSM, fond « OSM » (et le défaut) ;
 // - tiles.stadiamaps.com    : ol.source.StadiaMaps, fonds « watercolor » et
 //                             « stamenToner » (stamen_watercolor, stamen_toner,
-//                             stamen_toner_lite).
+//                             stamen_toner_lite) ;
+// - data.geopf.fr           : Géoplateforme IGN, fond « planIGN » et calques
+//                             de relief (estompage, courbes de niveau) —
+//                             chargés par fetch (basemaps.js), interceptés
+//                             pareil.
 // La carte vectorielle (« vectorMap ») lit un topojson LOCAL
 // (static/json/world-countries-50m.topo.json) : rien à intercepter.
 //
@@ -49,6 +53,7 @@ export const BLANK_TILE = Buffer.from(
 export const TILE_HOST_PATTERNS = Object.freeze([
   '**://tile.openstreetmap.org/**',
   '**://tiles.stadiamaps.com/**',
+  '**://data.geopf.fr/**',
 ]);
 
 // Pose l'interception des tuiles sur un contexte (fixture automatique pour le

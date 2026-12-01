@@ -4912,3 +4912,25 @@ body[data-mode="parcours"] .rhythm-rate-field {
         linear-gradient(20deg, transparent 70%, rgba(170, 205, 230, 0.8) 70%),
         linear-gradient(100deg, transparent 58%, rgba(24, 38, 52, 0.95) 58.5%);
 }
+
+/* Plan IGN indisponible (caches affichées hors de France) : carte grisée mais
+   cliquable — le clic explique pourquoi (basemaps.js, explainIgnUnavailable). */
+.map-card.is-unavailable {
+    cursor: not-allowed;
+    border-style: dashed;
+}
+.map-card.is-unavailable .map-card-img {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+.map-card.is-unavailable .map-card-label {
+    color: var(--color-text-muted, #6c757d);
+}
+.map-card.is-unavailable:hover {
+    border-color: var(--color-border);
+    box-shadow: none;
+}
+/* Relief IGN : une case désactivée (fieldset) se lit comme telle. */
+#ignReliefFields:disabled .form-check-label {
+    opacity: 0.55;
+}

@@ -13,7 +13,12 @@
                     "fillColor": "#000000",
                     "background": "#8c8b8b"
         },
-        "stamenToner": {"type": "light"}
+        "stamenToner": {"type": "light"},
+        "ignOverlays": {"hillshade": false,
+                        "hillshadeOpacity": 0.6,
+                        "contours": false,
+                        "contoursOpacity": 0.8
+        }
     },
     "point": {
         "mode": "vectoriel",

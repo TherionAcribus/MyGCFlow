@@ -1,5 +1,6 @@
 // Fonds de carte : instance ol.Map, couches de fond (OSM, Stamen Watercolor,
-// Stamen Toner, carte vectorielle), bascule entre fonds, centrage/zoom par
+// Stamen Toner, carte vectorielle, Plan IGN), calques de relief IGN
+// (estompage, courbes de niveau), bascule entre fonds, centrage/zoom par
 // défaut et suivi des erreurs de chargement de tuiles.
 //
 // Extrait de mapgl.js, qui reste responsable des points, popups, animation,
@@ -13,6 +14,8 @@
 import * as pkg from './index.js';
 import { CONFIG } from './init.js';
 import { initPopupOverlay, isRecordingActive } from './mapgl.js';
+import { isLifecyclePage } from './app_mode.mjs';
+import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
 
 // Carte de l'app. Exportée en `let` et non seulement via getMap() : mapgl.js
 // l'importe sous le nom `map` (import { olMap as map }) et profite de la liaison
@@ -67,6 +70,8 @@ export function getBasemapTileUrl(providerId, tonerVariant = 'light') {
         let source;
         if (providerId === 'OSM') {
             source = new ol.source.OSM();
+        } else if (providerId === 'planIGN') {
+            source = new ol.source.XYZ({ url: ignTileUrlTemplate(IGN_LAYERS.plan) });
         } else if (providerId === 'watercolor') {
             source = new ol.source.StadiaMaps({ layer: 'stamen_watercolor' });
         } else if (providerId === 'stamenToner') {
@@ -92,9 +97,14 @@ export function getBasemapTileUrl(providerId, tonerVariant = 'light') {
 // ni conserver un cache disproportionné. Les couches vectorielles sont ignorées.
 export function setCameraTilePreload(enabled) {
     const preload = enabled ? 1 : 0;
-    for (const { layer } of Object.values(basemaps)) {
+    for (const layer of tiledLayers()) {
         if (layer && typeof layer.setPreload === 'function') layer.setPreload(preload);
     }
+}
+
+// Fonds de carte et calques de relief : tout ce qui charge des tuiles.
+function tiledLayers() {
+    return [...Object.values(basemaps).map(({ layer }) => layer), ...Object.values(ignOverlayLayers)];
 }
 
 // Précharge les tuiles du fond de carte actif couvrant une vue donnée. Appelé
@@ -124,7 +134,7 @@ export function prefetchBasemapTiles(center, zoom, limit = CAMERA_PREFETCH_TILE_
         const projection = view.getProjection();
         const pixelRatio = window.devicePixelRatio || 1;
         let budget = Math.max(0, Number(limit) || 0);
-        for (const { layer } of Object.values(basemaps)) {
+        for (const layer of tiledLayers()) {
             if (budget <= 0) break;
             if (!layer || layer.getVisible?.() !== true) continue;
             const source = layer.getSource?.();
@@ -331,7 +341,39 @@ export function addMaps() {
     olMap.addLayer(vectorTileLayer);
     vectorTileLayer.setVisible(false);
     registerBasemap('vectorMap', vectorTileLayer, 'vectorMapOptions');
+
+    // Plan IGN (France seulement, cf. section « Fonds IGN » plus bas). Fond
+    // blanc : hors couverture, les tuiles absentes (404) restent vides, comme
+    // les tuiles blanches que le service renvoie aux petits zooms.
+    const planIGNLayer = new ol.layer.Tile({
+        background: '#ffffff',
+        source: createIgnSource(IGN_LAYERS.plan),
+    });
+    olMap.addLayer(planIGNLayer);
+    planIGNLayer.setVisible(false);
+    watchTileErrors(planIGNLayer.getSource());
+    registerBasemap('planIGN', planIGNLayer);
+
+    // Calques de relief IGN, au-dessus de tous les fonds (ajoutés après eux)
+    // et sous les points, zones et trajets (ajoutés plus tard).
+    ignOverlayLayers.hillshade = new ol.layer.Tile({
+        source: createIgnSource(IGN_LAYERS.hillshade, hillshadeToAlpha),
+        visible: false,
+    });
+    ignOverlayLayers.contours = new ol.layer.Tile({
+        source: createIgnSource(IGN_LAYERS.contours),
+        // Exclusif : visible au-dessus de ce zoom (la pyramide commence à 6).
+        minZoom: IGN_LAYERS.contours.minZoom - 0.001,
+        visible: false,
+    });
+    for (const layer of Object.values(ignOverlayLayers)) {
+        olMap.addLayer(layer);
+        watchTileErrors(layer.getSource());
+    }
+
     setCameraTilePreload(pkg.options.animation?.cameraFollow === true);
+    applyIgnOverlays();
+    renderIgnAvailability();
 }
 
 // Construit le style de la carte vectorielle.
@@ -399,6 +441,320 @@ export function refreshStamenTonerMap(newValues){
     stamenTonerLayerName = layerName;
     // Le fond du mini-aperçu « Apparence » du trait suit la variante clair/sombre.
     pkg.drawTrailStylePreview?.();
+}
+
+
+// --- Fonds IGN (Géoplateforme) ---------------------------------------------
+// Plan IGN v2 (fond), estompage et courbes de niveau (calques superposables à
+// n'importe quel fond). Service public data.geopf.fr : gratuit, sans clé, WMTS
+// « non soumis à limite d'usage », Licence Ouverte Etalab 2.0, CORS ouvert
+// (indispensable : l'enregistrement vidéo relit le canevas de la carte).
+//
+// L'IGN ne couvre que la France (outre-mer compris) : ailleurs, tuiles
+// blanches aux petits zooms puis 404. Ces couches ne sont donc proposées que
+// quand tous les points affichés sont couverts (basemap_coverage.mjs) ; sinon
+// la carte du fond est grisée, les calques coupés, et un thème qui demande le
+// Plan IGN s'affiche sur OSM — sans réécrire le choix du thème, qui revient
+// dès que les données le permettent. Détails : docs/fonds-de-carte.md.
+const IGN_WMTS_URL = 'https://data.geopf.fr/wmts';
+const IGN_ATTRIBUTION = '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> – Géoplateforme';
+// Niveaux de la grille « PM » (Web Mercator) annoncés par le GetCapabilities.
+const IGN_LAYERS = Object.freeze({
+    plan: Object.freeze({ layer: 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', style: 'normal', minZoom: 0, maxZoom: 19 }),
+    hillshade: Object.freeze({ layer: 'ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW', style: 'estompage_grayscale', minZoom: 0, maxZoom: 15 }),
+    contours: Object.freeze({ layer: 'ELEVATION.CONTOUR.LINE', style: 'normal', minZoom: 6, maxZoom: 18 }),
+});
+const IGN_OVERLAY_DEFAULTS = Object.freeze({
+    hillshade: false, hillshadeOpacity: 0.6, contours: false, contoursOpacity: 0.8,
+});
+const TILE_STATE_ERROR = 3;
+
+const ignOverlayLayers = {};
+
+function ignTileUrlTemplate({ layer, style }) {
+    return `${IGN_WMTS_URL}?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0`
+        + `&LAYER=${layer}&STYLE=${style}&TILEMATRIXSET=PM&FORMAT=image/png`
+        + '&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
+}
+
+function createIgnSource(def, transform = null) {
+    return new ol.source.XYZ({
+        url: ignTileUrlTemplate(def),
+        minZoom: def.minZoom,
+        maxZoom: def.maxZoom,
+        crossOrigin: 'anonymous',
+        attributions: IGN_ATTRIBUTION,
+        tileLoadFunction: ignTileLoader(transform),
+    });
+}
+
+// Tuile vide (canevas 1×1 transparent) : une tuile hors couverture est une
+// tuile chargée, pas une erreur.
+function blankTileCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    return canvas;
+}
+
+// Chargement par fetch plutôt que par <img> : seul fetch voit le statut HTTP.
+// Un 404 (hors de la couverture IGN) donne une tuile vide au lieu de
+// déclencher tileloaderror — sinon le moindre bord de carte hors de France
+// afficherait « Certaines tuiles n'ont pas pu être chargées » et fausserait le
+// compte d'erreurs de fin d'enregistrement. Le cache HTTP du navigateur
+// s'applique comme pour une image. `transform(canvas)` retouche les pixels
+// (estompage) ; l'image finale est un canevas, que l'ImageTile d'OpenLayers
+// accepte (setImage).
+function ignTileLoader(transform) {
+    return (tile, src) => {
+        fetch(src, { mode: 'cors', credentials: 'omit' })
+            .then(async (response) => {
+                if (response.status === 404) return blankTileCanvas();
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const bitmap = await createImageBitmap(await response.blob());
+                const canvas = document.createElement('canvas');
+                canvas.width = bitmap.width;
+                canvas.height = bitmap.height;
+                const ctx = canvas.getContext('2d', { willReadFrequently: Boolean(transform) });
+                ctx.drawImage(bitmap, 0, 0);
+                bitmap.close?.();
+                if (transform) transform(ctx, canvas.width, canvas.height);
+                return canvas;
+            })
+            .then((canvas) => tile.setImage(canvas))
+            .catch(() => tile.setState(TILE_STATE_ERROR));
+    };
+}
+
+// L'estompage IGN est une image grise opaque (blanc = plat éclairé) : posée
+// telle quelle, elle masquerait le fond. Chaque pixel devient du noir dont
+// l'opacité suit l'ombre (blanc → transparent), ce qui assombrit n'importe
+// quel fond comme un mode « produit » — et reste fidèle dans la vidéo, qui
+// compose les canevas de la carte sans mode de fusion.
+function hillshadeToAlpha(ctx, width, height) {
+    const image = ctx.getImageData(0, 0, width, height);
+    const data = image.data;
+    for (let i = 0; i < data.length; i += 4) {
+        const light = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        data[i + 3] = Math.round(((255 - light) * data[i + 3]) / 255);
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+    }
+    ctx.putImageData(image, 0, 0);
+}
+
+// Réglages des calques de relief du thème (pkg.options.map.ignOverlays),
+// complétés et bornés.
+export function ignOverlayOptions() {
+    const raw = pkg.options?.map?.ignOverlays;
+    const opts = { ...IGN_OVERLAY_DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+    const opacity = (value, fallback) => {
+        const n = Number(value);
+        return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
+    };
+    return {
+        hillshade: opts.hillshade === true,
+        hillshadeOpacity: opacity(opts.hillshadeOpacity, IGN_OVERLAY_DEFAULTS.hillshadeOpacity),
+        contours: opts.contours === true,
+        contoursOpacity: opacity(opts.contoursOpacity, IGN_OVERLAY_DEFAULTS.contoursOpacity),
+    };
+}
+
+// --- Couverture des données ---
+// 'unknown' (pas encore évaluée, ou contours introuvables : rien n'est
+// bloqué), 'covered' ou 'outside'.
+let ignVerdict = { state: 'unknown', total: 0, outside: 0 };
+let ignCoverageSeq = 0;
+let ignCoverageTimer = null;
+let ignBlockNotified = false;
+const geoFiles = new Map();          // chemin → Promise<GeoJSON|null>
+const ignCoverageCache = { frOnly: null, full: null };
+
+function loadGeoFile(rel) {
+    if (!geoFiles.has(rel)) {
+        geoFiles.set(rel, fetch(`${CONFIG.BASE_URL}/static/geo/${rel}`)
+            .then((response) => (response.ok ? response.json() : null))
+            .catch(() => null));
+    }
+    return geoFiles.get(rel);
+}
+
+// Points affichés par la page, en [lon, lat] : la sélection de la page
+// principale (bdd.js), les caches ou étapes des pages Évolution, Mes poses et
+// Parcours (mapgl.js).
+function displayedLonLats() {
+    try {
+        const points = isLifecyclePage() ? pkg.lifecyclePointLonLats?.() : pkg.displayedPointLonLats?.();
+        return Array.isArray(points) ? points : [];
+    } catch (_) {
+        return [];
+    }
+}
+
+// À appeler quand les points affichés changent. Regroupe les appels d'une même
+// passe (un rechargement reconstruit l'index plusieurs fois).
+export function refreshBasemapCoverage() {
+    if (ignCoverageTimer) return;
+    ignCoverageTimer = setTimeout(() => {
+        ignCoverageTimer = null;
+        evaluateIgnCoverage().catch((e) => console.warn('refreshBasemapCoverage:', e));
+    }, 0);
+}
+
+// Deux temps : les régions de France seules suffisent quand tout est dedans.
+// Sinon, les pays du monde (plus lourds, chargés à la demande) tranchent pour
+// les îles effacées par la simplification et les collectivités d'outre-mer.
+async function evaluateIgnCoverage() {
+    const seq = ++ignCoverageSeq;
+    const points = displayedLonLats();
+    if (points.length === 0) {
+        setIgnVerdict({ state: 'covered', total: 0, outside: 0 });
+        return;
+    }
+    const fr = await loadGeoFile('regions/FR.json');
+    if (seq !== ignCoverageSeq) return;
+    if (!fr) {
+        setIgnVerdict({ state: 'unknown', total: points.length, outside: 0 });
+        return;
+    }
+    ignCoverageCache.frOnly ??= { ...ignCoverageFrom(fr), memo: new Map() };
+    let verdict = coverageVerdict(ignCoverageCache.frOnly.coverage, points, { memo: ignCoverageCache.frOnly.memo });
+    if (!verdict.covered) {
+        const countries = await loadGeoFile('countries.json');
+        if (seq !== ignCoverageSeq) return;
+        if (countries) {
+            ignCoverageCache.full ??= { ...ignCoverageFrom(fr, countries), memo: new Map() };
+            const { coverage, others, memo } = ignCoverageCache.full;
+            verdict = coverageVerdict(coverage, points, { others, memo });
+        }
+    }
+    setIgnVerdict({ state: verdict.covered ? 'covered' : 'outside', total: verdict.total, outside: verdict.outside });
+}
+
+function setIgnVerdict(verdict) {
+    ignVerdict = verdict;
+    if (verdict.state !== 'outside') ignBlockNotified = false;
+    if (Object.keys(basemaps).length > 0) applyEffectiveBasemap();
+    applyIgnOverlays();
+    renderIgnAvailability();
+    notifyIgnBlocked();
+}
+
+export function isIgnAvailable() {
+    return ignVerdict.state !== 'outside';
+}
+
+// Fond réellement affiché pour un fond choisi.
+function effectiveBasemapId(chosen) {
+    return chosen === 'planIGN' && !isIgnAvailable() ? 'OSM' : chosen;
+}
+
+// Un seul message par passage à l'état bloqué, et seulement si le thème
+// demandait quelque chose d'IGN : les autres n'ont rien perdu.
+function notifyIgnBlocked() {
+    if (isIgnAvailable() || ignBlockNotified) return;
+    const opts = ignOverlayOptions();
+    const wanted = pkg.options?.map?.default === 'planIGN' || opts.hillshade || opts.contours;
+    if (!wanted) return;
+    ignBlockNotified = true;
+    const count = ignVerdict.outside;
+    try {
+        pkg.showToast?.(
+            pkg.t("Les fonds IGN ne couvrent que la France : ${count} cache(s) affichée(s) en sont hors. Plan IGN et relief sont mis de côté tant qu'elles restent affichées.", { count }),
+            'warning', pkg.t('Carte'), 8000);
+    } catch (_) {}
+}
+
+// Calques de relief : visibles si le thème les demande et que l'IGN couvre
+// les données.
+export function applyIgnOverlays() {
+    const opts = ignOverlayOptions();
+    const available = isIgnAvailable();
+    const { hillshade, contours } = ignOverlayLayers;
+    if (hillshade) {
+        hillshade.setOpacity(opts.hillshadeOpacity);
+        hillshade.setVisible(available && opts.hillshade);
+    }
+    if (contours) {
+        contours.setOpacity(opts.contoursOpacity);
+        contours.setVisible(available && opts.contours);
+    }
+}
+
+// Reflète la disponibilité dans l'onglet Style › Cartes : carte du Plan IGN
+// grisée (aria-disabled, le clic explique pourquoi), cases du relief
+// désactivées, et une phrase visible — la bulle d'un élément désactivé ne
+// s'affiche pas partout.
+export function renderIgnAvailability() {
+    const available = isIgnAvailable();
+    const card = document.getElementById('planIGN');
+    if (card) {
+        card.classList.toggle('is-unavailable', !available);
+        card.setAttribute('aria-disabled', available ? 'false' : 'true');
+    }
+    const fields = document.getElementById('ignReliefFields');
+    if (fields) fields.disabled = !available;
+    const hint = document.getElementById('ignUnavailableHint');
+    if (hint) {
+        hint.hidden = available;
+        if (!available) {
+            const count = ignVerdict.outside;
+            hint.textContent = pkg.t("Indisponible : ${count} cache(s) affichée(s) hors de France. Les fonds IGN reviennent quand toutes les caches affichées sont en France (outre-mer compris) — un filtre suffit.", { count });
+        }
+    }
+}
+
+// Reflète pkg.options.map.ignOverlays dans les contrôles (n'écrit que le DOM,
+// même contrat que syncMapOptionsUI de ui.js, qui l'appelle).
+export function syncIgnOverlaysUI() {
+    const opts = ignOverlayOptions();
+    const set = (id, prop, value) => {
+        const el = document.getElementById(id);
+        if (el) el[prop] = value;
+    };
+    set('cbIgnHillshade', 'checked', opts.hillshade);
+    set('cbIgnContours', 'checked', opts.contours);
+    set('rangeIgnHillshadeOpacity', 'value', String(opts.hillshadeOpacity));
+    set('rangeIgnContoursOpacity', 'value', String(opts.contoursOpacity));
+    const label = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = `${Math.round(value * 100)} %`;
+    };
+    label('ignHillshadeOpacityValue', opts.hillshadeOpacity);
+    label('ignContoursOpacityValue', opts.contoursOpacity);
+    for (const [range, on] of [['rangeIgnHillshadeOpacity', opts.hillshade], ['rangeIgnContoursOpacity', opts.contours]]) {
+        const el = document.getElementById(range);
+        if (el) el.closest('.ign-overlay-opacity')?.toggleAttribute('hidden', !on);
+    }
+    renderIgnAvailability();
+}
+
+// Écrit un réglage de relief dans le thème, puis couches et contrôles.
+function setIgnOverlayOption(key, value) {
+    const map = pkg.options?.map;
+    if (!map) return;
+    map.ignOverlays = { ...ignOverlayOptions(), [key]: value };
+    applyIgnOverlays();
+    syncIgnOverlaysUI();
+}
+
+// Relevé pour les tests et le débogage.
+export function getBasemapSnapshot() {
+    const opts = ignOverlayOptions();
+    const layerState = (layer) => (layer
+        ? { visible: layer.getVisible(), opacity: layer.getOpacity() }
+        : null);
+    return {
+        chosen: pkg.options?.map?.default ?? null,
+        active: activeBasemapId,
+        ign: { ...ignVerdict, available: isIgnAvailable() },
+        overlays: {
+            hillshade: { enabled: opts.hillshade, ...layerState(ignOverlayLayers.hillshade) },
+            contours: { enabled: opts.contours, ...layerState(ignOverlayLayers.contours) },
+        },
+        tileErrors: tileErrorCount,
+    };
 }
 
 
@@ -482,10 +838,25 @@ export function switchLayer(layerName) {
         return;
     }
 
+    applyEffectiveBasemap();
+}
+
+// Fond effectivement affiché : celui du thème, sauf le Plan IGN quand les
+// données sortent de sa couverture (OSM le remplace, cf. « Fonds IGN »).
+let activeBasemapId = null;
+
+export function getActiveBasemapId() {
+    return activeBasemapId || pkg.options?.map?.default || 'OSM';
+}
+
+function applyEffectiveBasemap() {
+    const effective = effectiveBasemapId(pkg.options?.map?.default);
+    if (!basemaps[effective]) return;
+    activeBasemapId = effective;
     for (const id in basemaps) {
-        basemaps[id].layer.setVisible(id === layerName);
+        basemaps[id].layer.setVisible(id === effective);
     }
-    pkg.selectMapMenu(layerName);
+    pkg.selectMapMenu(effective);
     // Le fond du mini-aperçu « Apparence » du trait suit le fond de carte actif.
     pkg.drawTrailStylePreview?.();
 }
@@ -499,9 +870,37 @@ function initMapMenuDelegation() {
     container.addEventListener('click', event => {
         const mapChoice = event.target.closest?.('.changeMap');
         if (mapChoice && container.contains(mapChoice)) {
+            if (mapChoice.getAttribute('aria-disabled') === 'true') {
+                explainIgnUnavailable();
+                return;
+            }
             switchLayer(mapChoice.id);
         }
     });
+
+    // Calques de relief IGN : cases et curseurs d'opacité.
+    container.addEventListener('change', event => {
+        const target = event.target;
+        if (target.id === 'cbIgnHillshade') setIgnOverlayOption('hillshade', target.checked);
+        else if (target.id === 'cbIgnContours') setIgnOverlayOption('contours', target.checked);
+    });
+    container.addEventListener('input', event => {
+        const target = event.target;
+        const value = parseFloat(target.value);
+        if (!Number.isFinite(value)) return;
+        if (target.id === 'rangeIgnHillshadeOpacity') setIgnOverlayOption('hillshadeOpacity', value);
+        else if (target.id === 'rangeIgnContoursOpacity') setIgnOverlayOption('contoursOpacity', value);
+    });
+}
+
+// Clic sur la carte grisée du Plan IGN.
+function explainIgnUnavailable() {
+    const count = ignVerdict.outside;
+    try {
+        pkg.showToast?.(
+            pkg.t("Plan IGN indisponible : ${count} cache(s) affichée(s) hors de France. Filtrez les caches sur la France (outre-mer compris) pour l'utiliser.", { count }),
+            'info', pkg.t('Carte'), 6000);
+    } catch (_) {}
 }
 
 if (document.readyState === 'loading') {

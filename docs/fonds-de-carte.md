@@ -1,0 +1,126 @@
+# Fonds de carte
+
+Onglet **Style › Cartes**. Le fond choisi et ses options font partie du
+**thème** (`map` du profil, cf. [preferences-et-profils.md](preferences-et-profils.md)).
+Code : `static/js/basemaps.js` (couches, bascule, tuiles), menu dans
+`templates/menu_style.html`, contrôles dans `ui.js` (`syncMapOptionsUI`).
+
+| Id (`tile_provider`) | Fond | Fournisseur | Couverture |
+|---|---|---|---|
+| `OSM` | OpenStreetMap standard | tile.openstreetmap.org | monde |
+| `stamenToner` | Toner clair / sombre | Stadia Maps (Stamen) | monde |
+| `watercolor` | Aquarelle | Stadia Maps (Stamen) | monde |
+| `vectorMap` | Carte vectorielle des pays (couleurs du thème) | fichier local `static/json/world-countries-50m.topo.json` | monde |
+| `planIGN` | Plan IGN v2 | IGN Géoplateforme (data.geopf.fr) | **France** (outre-mer compris) |
+
+Ajouter un fond : une couche dans `addMaps()` + `registerBasemap(id, …)`, une
+carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
+`TILE_PROVIDERS` (`settings_manager.py`), l'hôte dans `TILE_HOST_PATTERNS` de
+`tests/e2e/base-test.mjs`, et la vignette `static/images/<id>.webp` (600×200).
+
+## Fonds IGN
+
+Trois couches du service WMTS public de la Géoplateforme
+(`https://data.geopf.fr/wmts`, grille `PM` = Web Mercator) :
+
+| Couche | Identifiant WMTS | Style | Zooms | Rôle |
+|---|---|---|---|---|
+| Plan IGN | `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` | `normal` | 0–19 | fond `planIGN` |
+| Estompage | `ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW` | `estompage_grayscale` | 0–15 | calque superposé |
+| Courbes de niveau | `ELEVATION.CONTOUR.LINE` | `normal` | 6–18 | calque superposé |
+
+Conditions (vérifiées le 2026-12-01) : gratuit, **sans clé**, WMTS « non soumis
+à limite d'usage » (page *Limites d'usage des API* de cartes.gouv.fr), Licence
+Ouverte Etalab 2.0, CORS ouvert (`Access-Control-Allow-Origin: *`). Le
+SCAN 25 n'est **pas** sur ce service public (accès à clé) : non proposé.
+Attribution « © IGN – Géoplateforme » sur chaque couche.
+
+### Relief superposable
+
+L'estompage et les courbes de niveau se posent sur **n'importe quel fond**
+(OSM, aquarelle, Toner, vectorielle, Plan IGN), chacun avec sa case et son
+curseur d'opacité. Ils sont au-dessus des fonds et sous les points, zones et
+trajets (ordre d'ajout des couches). Réglages du thème :
+`map.ign_overlays = { hillshade, hillshade_opacity, contours, contours_opacity }`
+(`pkg.options.map.ignOverlays` côté page, en camelCase). Un thème antérieur,
+sans la clé, a le relief coupé.
+
+L'estompage IGN est une image grise opaque (blanc = plat éclairé) : posée
+telle quelle, elle masquerait le fond. `hillshadeToAlpha` (basemaps.js) la
+convertit à la volée en noir dont l'opacité suit l'ombre, ce qui assombrit
+n'importe quel fond comme un mode « produit » — sans mode de fusion CSS, que
+la vidéo (composition des canevas de la carte) ne reproduirait pas. Les
+données d'estompage s'arrêtent en marches d'escalier le long des frontières :
+une vue qui déborde sur un pays voisin y montre des blocs sans relief, c'est
+la donnée IGN.
+
+### Seulement quand toutes les caches affichées sont en France
+
+Hors de France, le service renvoie des tuiles blanches (petits zooms) puis des
+404. Les fonds IGN ne sont donc proposés que si **tous les points affichés**
+sont couverts :
+
+- page principale : la sélection affichée (filtres appliqués, locationless
+  masquées exclues — `displayedPointLonLats`, bdd.js) ; un filtre sur la
+  France suffit donc à rendre l'IGN disponible ;
+- pages Évolution, Mes poses, Parcours : les caches ou étapes posées par
+  `setLifecycleFeatures` (`lifecyclePointLonLats`, mapgl.js).
+
+Le verdict est recalculé à chaque changement de données
+(`refreshBasemapCoverage`, appelée par `buildPointsByDateIndex`,
+`clearLocalData` et `setLifecycleFeatures`). Les points DNF et caches posées
+de la page principale (couches annexes) ne comptent pas.
+
+Couverture (module pur `static/js/basemap_coverage.mjs`, tests
+`tests/js/basemap_coverage.test.mjs`) : les régions de
+`static/geo/regions/FR.json` (DROM compris), plus Saint-Martin,
+Saint-Barthélemy et Saint-Pierre-et-Miquelon (`IGN_EXTRA_TERRITORIES`, pays à
+part dans `static/geo/countries.json`, que l'IGN couvre aussi). Un point est
+couvert s'il est dans un contour ou à moins de 3 km (côtes simplifiées), ou à
+moins de 30 km **hors de tout autre pays** : les îlots effacés par la
+simplification (Ouessant est à 23 km du contour, Sein, Porquerolles, la
+Désirade…) restent couverts, Jersey ou Genève non. `countries.json`
+(~800 Ko) n'est chargé que si les régions seules ne suffisent pas.
+
+Quand une cache affichée sort de la couverture :
+
+- la carte **Plan IGN** est grisée (`aria-disabled`, classe `is-unavailable`) ;
+  son clic affiche une explication au lieu de basculer ;
+- les cases du relief sont désactivées (`<fieldset disabled>`) et une phrase
+  visible donne le nombre de caches hors de France ;
+- un thème qui demande le Plan IGN s'affiche sur **OSM**, et son relief est
+  masqué — **sans réécrire le thème** : `options.map.default` garde `planIGN`,
+  le fond affiché est `getActiveBasemapId()`. Dès que les données repassent en
+  France, le Plan IGN revient seul. Un message prévient une fois par passage à
+  l'état bloqué, seulement si le thème demandait de l'IGN.
+
+### Tuiles hors couverture
+
+Les tuiles IGN se chargent par `fetch` (`ignTileLoader`) et non par `<img>` :
+seul `fetch` voit le statut HTTP. Un **404 donne une tuile vide** (canevas 1×1
+transparent, tuile chargée), pas une erreur — sinon le moindre bord de carte
+hors de France déclencherait le toast « Certaines tuiles n'ont pas pu être
+chargées » et fausserait le compte d'erreurs de fin d'enregistrement. Toute
+autre erreur (réseau, 5xx) reste comptée. Le fond `planIGN` a un fond blanc,
+comme les tuiles blanches que le service renvoie aux petits zooms hors de
+France.
+
+### Relevé
+
+`getBasemapSnapshot()` : fond choisi (`chosen`) et affiché (`active`),
+verdict IGN (`ign.state` = `unknown` / `covered` / `outside`, `outside` =
+nombre de caches dehors), état des calques (`overlays.hillshade/contours` :
+`enabled`, `visible`, `opacity`), compteur d'erreurs de tuiles
+(`tileErrors`). Exemple : `tests/e2e/ign-basemap.spec.mjs`.
+
+## Conditions des autres fournisseurs
+
+- **tile.openstreetmap.org** : politique d'usage de l'OSMF — attribution
+  visible, cache selon les en-têtes, pas de téléchargement en masse ni
+  d'usage hors ligne ; le préchargement de tuiles non regardées est
+  explicitement visé. Blocage possible sans préavis.
+- **Stadia Maps** (Toner, Watercolor) : sans clé, l'app profite de la
+  tolérance accordée aux pages servies depuis `localhost`/`127.0.0.1`
+  (prévue pour le développement, limites non publiées, 429 au-delà). Palier
+  gratuit réservé à l'usage non commercial ; l'usage en vidéo y est permis
+  pour un projet non commercial.

@@ -35,6 +35,16 @@ La carte vectorielle lit un topojson local : rien à intercepter. Sur les
 captures de dev `VISUAL_OUT`, les tuiles sont blanches — c'est attendu.
 
 Autres repères :
+- Fonds IGN (docs/fonds-de-carte.md) : `data.geopf.fr` est dans
+  `TILE_HOST_PATTERNS` de base-test.mjs comme OSM et Stadia. Les tuiles IGN
+  se chargent par `fetch` (404 = tuile vide, pas une erreur) : une route
+  posée par un test les atteint pareil. Relevé `getBasemapSnapshot()`
+  (`chosen`/`active`, `ign.state`, calques, `tileErrors`). La carte
+  `#planIGN` grisée porte `aria-disabled` : Playwright refuse de la cliquer
+  (« not enabled »), et un clic forcé tombe sur le toast posé par-dessus le
+  panneau — `dispatchEvent('click')` (exemple : `ign-basemap.spec.mjs`). Le
+  verdict « tout en France » attend `ign.state` (`expect.poll`) : il est
+  calculé après le rechargement des données, contours chargés à la demande.
 - Le serveur e2e est waitress (comme en production, cf. launcher.py), pas le
   serveur de dev werkzeug — `tests/e2e/run_server.py`. Werkzeug envoie
   `Connection: close` sur chaque réponse (keep-alive désactivé volontairement,
@@ -750,7 +760,10 @@ Autres repères :
 **tout** dossier `logs/`, où qu'il soit — `static/logs/` (sources du favori
 « Mes logs ») ne ressortait pas de `git status`. Exception posée :
 `!static/logs/`. Si un nouveau dossier `logs/` doit être versionné,
-ajouter sa propre exception.
+ajouter sa propre exception. Même piège avec `images/` (dossier des images
+de l'utilisateur en dev) : il attrapait `static/images/` — une nouvelle
+vignette de fond de carte n'apparaissait pas dans `git status` ; exception
+`!static/images/` posée le 2026-12-01.
 
 Autre contrainte de ces sources : elles finissent sur **une seule ligne**
 dans le lien `javascript:` (commentaires en lignes entières, instructions

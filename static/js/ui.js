@@ -6296,6 +6296,9 @@ export function syncMapOptionsUI(){
 
     const stamenToner = pkg.options?.map?.stamenToner;
     if (stamenToner && stamenToner.type) changeButtonsStamenToner(stamenToner.type);
+
+    // Calques de relief IGN (basemaps.js).
+    pkg.syncIgnOverlaysUI?.();
 }
 
 
@@ -7944,7 +7947,9 @@ const trailPreviewTiles = new Map();
 // (démarrage) ou sans source, le fond CSS du canvas reste visible.
 function drawTrailPreviewBasemap(ctx, cssW, cssH) {
     try {
-        const layer = pkg.getBasemapLayer?.(pkg.options?.map?.default);
+        // Fond affiché, pas forcément celui du thème : le Plan IGN cède la
+        // place à OSM quand les données sortent de France.
+        const layer = pkg.getBasemapLayer?.(pkg.getActiveBasemapId?.());
         const source = layer?.getSource?.();
         if (!source) return;
         const center = ol.proj.fromLonLat(

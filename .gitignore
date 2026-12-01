@@ -37,6 +37,9 @@ audio/
 # Même chose pour images/ (paths.images_dir()) : avatars, logos et captures
 # envoyés depuis l'onglet Images en développement.
 images/
+# … mais le motif nu attrape aussi static/images/ (vignettes des fonds de
+# carte, ressources de l'app) : exception, comme !static/logs/.
+!static/images/
 # Et pour parcours_photos/ (paths.parcours_photos_dir()) : photos envoyées
 # depuis la page Parcours en développement.
 parcours_photos/

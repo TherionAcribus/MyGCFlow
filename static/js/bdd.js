@@ -876,18 +876,18 @@ function clearLocalData() {
     pkg.refreshStatsPanels?.();
     pkg.refreshTimelineBar?.();
     pkg.refreshImagesForData?.();
+    pkg.refreshBasemapCoverage?.();
 }
 
-// Emprise [ouest, sud, est, nord] (EPSG:4326) des points chargés, null si
-// aucun. Sert au cadrage automatique (préférence map_framing = "fit") et au
-// bouton « Cadrer sur les Geocaches » de l'onglet Paramètres.
-export function dataExtentLonLat() {
+// Positions [lon, lat] des points de la sélection affichée. Locationless
+// masquées exclues : leur position fictive n'est pas affichée (elle ne doit
+// ni étendre l'emprise — un point aux États-Unis dézoomerait toute la carte —
+// ni écarter les fonds IGN, cf. refreshBasemapCoverage).
+export function displayedPointLonLats() {
     const feats = json_data && json_data.features;
-    if (!Array.isArray(feats) || feats.length === 0) return null;
-    // Locationless masquées : leur position fictive ne doit pas étendre
-    // l'emprise (un point aux États-Unis dézoomerait toute la carte).
+    if (!Array.isArray(feats) || feats.length === 0) return [];
     const hideLocationless = !pkg.isLocationlessShown();
-    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    const out = [];
     for (const f of feats) {
         if (hideLocationless && pkg.isLocationlessFeature(f)) continue;
         const c = f && f.geometry && f.geometry.coordinates;
@@ -895,6 +895,17 @@ export function dataExtentLonLat() {
         const lon = Number(c[0]);
         const lat = Number(c[1]);
         if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        out.push([lon, lat]);
+    }
+    return out;
+}
+
+// Emprise [ouest, sud, est, nord] (EPSG:4326) des points chargés, null si
+// aucun. Sert au cadrage automatique (préférence map_framing = "fit") et au
+// bouton « Cadrer sur les Geocaches » de l'onglet Paramètres.
+export function dataExtentLonLat() {
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    for (const [lon, lat] of displayedPointLonLats()) {
         if (lon < west) west = lon;
         if (lon > east) east = lon;
         if (lat < south) south = lat;
@@ -1011,6 +1022,8 @@ function buildPointsByDateIndex(features = []) {
         pkg.refreshTimelineBar?.();
         // Onglet Images : les jalons de trouvailles changent de date.
         pkg.refreshImagesForData?.();
+        // Fonds IGN : proposés seulement si toute la sélection est en France.
+        pkg.refreshBasemapCoverage?.();
     }
 }
 

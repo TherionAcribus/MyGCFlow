@@ -128,6 +128,48 @@
                                     <i class="ti ti-check map-card-check"></i>
                                 </button>
                             </div>
+                            {# Plan IGN : France seulement — grisé (aria-disabled, le clic
+                               explique) quand des caches affichées en sortent, cf. basemaps.js. #}
+                            <div class="col-6 col-md-3">
+                                <button type="button" id="planIGN" class="changeMap map-card" aria-label="{{ _('Plan IGN (France)') }}" title="{{ _('Plan IGN (France)') }}" aria-pressed="false" aria-disabled="false" aria-describedby="ignUnavailableHint">
+                                    <img src="../static/images/planIGN.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                    <span class="map-card-label">{{ _("Plan IGN") }}</span>
+                                    <i class="ti ti-check map-card-check"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Relief IGN : calques superposés à n'importe quel fond. -->
+                        <div id="ignReliefOptions" class="map-options mt-3">
+                            <h6 class="map-options-title">
+                                <i class="ti ti-mountain text-muted me-1"></i>{{ _("Relief IGN (France)") }}
+                            </h6>
+                            <fieldset id="ignReliefFields">
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="cbIgnHillshade">
+                                            <label class="form-check-label" for="cbIgnHillshade">{{ _("Estompage du relief") }}</label>
+                                        </div>
+                                        <div class="ign-overlay-opacity" hidden>
+                                            <label class="form-label small mb-0" for="rangeIgnHillshadeOpacity">{{ _("Intensité") }} <span id="ignHillshadeOpacityValue" class="text-muted"></span></label>
+                                            <input type="range" id="rangeIgnHillshadeOpacity" class="form-range" min="0.1" max="1" step="0.05">
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="cbIgnContours">
+                                            <label class="form-check-label" for="cbIgnContours">{{ _("Courbes de niveau") }}</label>
+                                        </div>
+                                        <div class="ign-overlay-opacity" hidden>
+                                            <label class="form-label small mb-0" for="rangeIgnContoursOpacity">{{ _("Opacité") }} <span id="ignContoursOpacityValue" class="text-muted"></span></label>
+                                            <input type="range" id="rangeIgnContoursOpacity" class="form-range" min="0.1" max="1" step="0.05">
+                                        </div>
+                                    </div>
+                                </div>
+                            </fieldset>
+                            <small class="form-hint text-muted">{{ _("Se superposent à tous les fonds. Courbes visibles à partir d'un zoom régional.") }}</small>
+                            <small id="ignUnavailableHint" class="form-hint text-warning" hidden></small>
                         </div>
 
                         <!-- Options propres au fond choisi (une seule visible à la

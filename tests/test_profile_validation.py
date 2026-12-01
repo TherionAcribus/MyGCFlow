@@ -52,6 +52,27 @@ class CoerceProfileTests(unittest.TestCase):
         self.assertEqual(prof.points.fill_color_type, defaults.points.fill_color_type)
         self.assertEqual(prof.flash, defaults.flash)
 
+    def test_ign_basemap_and_relief_overlays(self):
+        prof = coerce_profile({
+            "map": {
+                "tile_provider": "planIGN",
+                "ign_overlays": {"hillshade": True, "hillshade_opacity": 5,
+                                 "contours": "oui", "contours_opacity": 0.3},
+            },
+        })
+        self.assertEqual(prof.map.tile_provider, "planIGN")
+        self.assertTrue(prof.map.ign_overlays.hillshade)
+        self.assertEqual(prof.map.ign_overlays.hillshade_opacity, 1.0)
+        # Pas un booléen : valeur par défaut (coupé).
+        self.assertFalse(prof.map.ign_overlays.contours)
+        self.assertEqual(prof.map.ign_overlays.contours_opacity, 0.3)
+
+    def test_theme_without_relief_key_gets_relief_off(self):
+        prof = coerce_profile({"map": {"tile_provider": "OSM"}})
+        self.assertEqual(prof.map.ign_overlays, settings_manager.IgnOverlayOptions())
+        self.assertFalse(prof.map.ign_overlays.hillshade)
+        self.assertFalse(prof.map.ign_overlays.contours)
+
     def test_sizes_are_clamped_to_the_ranges_of_the_controls(self):
         prof = coerce_profile({
             "map": {"vector_options": {"stroke_width": 50}},

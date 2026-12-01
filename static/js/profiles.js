@@ -1631,6 +1631,12 @@ class ProfileManager {
                 mapSettings.tonerOptions = { variant: stamenToner.type };
             }
 
+            // Calques de relief IGN : lus complétés/bornés (basemaps.js), pour
+            // que le profil écrive toujours les quatre clés.
+            if (typeof pkg.ignOverlayOptions === 'function') {
+                mapSettings.ignOverlays = pkg.ignOverlayOptions();
+            }
+
             dbgProfiles('Carte lue depuis pkg.options.map - Provider:', mapSettings.tile_provider, 'Settings:', mapSettings);
 
             // Paramètres des points : lus dans pkg.options.point, pour les mêmes
@@ -1889,6 +1895,14 @@ class ProfileManager {
         }
         if (m.tonerOptions) {
             mapNormalized.toner_options = { variant: m.tonerOptions.variant };
+        }
+        if (m.ignOverlays) {
+            mapNormalized.ign_overlays = {
+                hillshade: m.ignOverlays.hillshade,
+                hillshade_opacity: m.ignOverlays.hillshadeOpacity,
+                contours: m.ignOverlays.contours,
+                contours_opacity: m.ignOverlays.contoursOpacity,
+            };
         }
 
         return {
@@ -2573,6 +2587,7 @@ function applyMapSettings(mapOptions) {
             if (typeof pkg.refreshStamenTonerMap === 'function' && pkg.options?.map?.stamenToner?.type) {
                 pkg.refreshStamenTonerMap(pkg.options.map.stamenToner);
             }
+            pkg.applyIgnOverlays?.();
 
             // Centre et zoom : volontairement pas touchés. C'est un état de
             // session (la vue courante) ou une préférence globale
@@ -2618,6 +2633,18 @@ function applyMapSpecificOptions(mapOptions) {
             stamenToner.type = t.variant;
             dbgProfiles('🎯 Options Toner appliquées:', stamenToner);
         }
+
+        // Relief IGN : toujours réécrit (un thème sans la clé, antérieur au
+        // relief, le coupe), sinon le relief d'un thème précédent survivrait.
+        const ign = mapOptions.ign_overlays && typeof mapOptions.ign_overlays === 'object'
+            ? mapOptions.ign_overlays : {};
+        const prev = target.ignOverlays || {};
+        target.ignOverlays = {
+            hillshade: ign.hillshade === true,
+            hillshadeOpacity: Number.isFinite(Number(ign.hillshade_opacity)) ? Number(ign.hillshade_opacity) : (prev.hillshadeOpacity ?? 0.6),
+            contours: ign.contours === true,
+            contoursOpacity: Number.isFinite(Number(ign.contours_opacity)) ? Number(ign.contours_opacity) : (prev.contoursOpacity ?? 0.8),
+        };
     } catch (error) {
         console.error('Erreur lors de l\'application des options spécifiques de carte:', error);
     }

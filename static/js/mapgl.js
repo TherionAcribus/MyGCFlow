@@ -6316,9 +6316,24 @@ export function setLifecycleFeatures(olFeatures) {
         if (features.length > 0) displayWebGLPoints(features, pkg.options.point);
     }
     showLifecycleRestState();
+    // Fonds IGN : proposés seulement si toutes ces caches sont en France.
+    pkg.refreshBasemapCoverage?.();
 }
 // Nom historique, encore appelé par evolution_data.js.
 export const setEvolutionFeatures = setLifecycleFeatures;
+
+// Positions [lon, lat] des caches ou étapes des pages Évolution, Mes poses et
+// Parcours (celles posées par setLifecycleFeatures).
+export function lifecyclePointLonLats() {
+    const out = [];
+    for (const feature of features || []) {
+        const geometry = feature?.getGeometry?.();
+        if (!geometry || geometry.getType?.() !== 'Point') continue;
+        const [lon, lat] = ol.proj.toLonLat(geometry.getCoordinates());
+        if (Number.isFinite(lon) && Number.isFinite(lat)) out.push([lon, lat]);
+    }
+    return out;
+}
 
 // Cadre la vue sur l'étendue [ouest, sud, est, nord] (degrés) d'une base.
 // Sert au mode Évolution et au cadrage automatique du mode principal

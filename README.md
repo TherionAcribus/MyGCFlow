@@ -23,8 +23,10 @@ video (with a music track if you want one).
   finds: history import in one click via a browser bookmarklet or by files
   (JSON / Lab2Gpx GPX), missing positions recovered automatically.
 - **Filters** — by cache type, date range, country/region.
-- **Map styles** — OpenStreetMap, Toner (light/dark), Watercolor, or a vector
-  basemap whose stroke, fill, background and line width you set yourself.
+- **Map styles** — OpenStreetMap, Toner (light/dark), Watercolor, a vector
+  basemap whose stroke, fill, background and line width you set yourself, or
+  the IGN map for France; IGN hillshade and contour lines can be layered on any
+  of them (France only — see `docs/fonds-de-carte.md`).
 - **Point styles** — vector shapes (circle, triangle, size, fill and border) or
   icon sets (Geocaching, Smiley); colors can follow the official cache-type
   colors.

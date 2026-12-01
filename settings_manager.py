@@ -618,10 +618,20 @@ class TonerMapOptions:
     variant: str = "light"  # "light" or "dark"
 
 @dataclass
+class IgnOverlayOptions:
+    """Calques de relief IGN superposés au fond (France seulement, cf.
+    static/js/basemaps.js) : estompage et courbes de niveau, avec opacité."""
+    hillshade: bool = False
+    hillshade_opacity: float = 0.6
+    contours: bool = False
+    contours_opacity: float = 0.8
+
+@dataclass
 class MapOptions:
     tile_provider: str = "OSM"
     vector_options: VectorMapOptions = field(default_factory=VectorMapOptions)
     toner_options: TonerMapOptions = field(default_factory=TonerMapOptions)
+    ign_overlays: IgnOverlayOptions = field(default_factory=IgnOverlayOptions)
     # Réservé à l'avenir: support d'options spécifiques providers (souples)
     # extra: dict = field(default_factory=dict)
     # Le centre et le zoom par défaut ne font PAS partie du thème : ce sont un
@@ -1106,7 +1116,7 @@ def _expand_hex_color(value):
 # enregistrés par static/js/basemaps.js : un thème importé ou édité à la main
 # ne doit pas pouvoir porter une valeur que l'interface ne sait ni afficher ni
 # rendre. Hors de ces listes ou bornes, la valeur précédente est conservée.
-TILE_PROVIDERS = ("OSM", "watercolor", "stamenToner", "vectorMap")
+TILE_PROVIDERS = ("OSM", "watercolor", "stamenToner", "vectorMap", "planIGN")
 TONER_VARIANTS = ("light", "dark")
 POINT_MODES = ("vectoriel", "icone")
 POINT_SHAPES = ("circle", "triangle")
@@ -1143,6 +1153,8 @@ FLASH_SIZE_RANGE = (5, 200)
 # Durée du flash (ms) : même plage que le champ inputTimeFlash.
 FLASH_DURATION_RANGE = (100, 10000)
 STROKE_WIDTH_RANGE = (0.0, 5.0)
+# Opacité des calques de relief IGN (curseurs de l'onglet Style › Cartes).
+IGN_OVERLAY_OPACITY_RANGE = (0.1, 1.0)
 RECENT_GLOW_DAYS_RANGE = (0, 365)
 # Traits de déplacement : miroir de static/js/travel_trail.mjs (TRAIL_*).
 TRAIL_ROUTINGS = ("day", "clusters", "all")
@@ -1622,10 +1634,22 @@ def coerce_profile(d: dict, base: Optional[MapProfile] = None) -> MapProfile:
             variant=_coerce_choice(tm.get("variant"), TONER_VARIANTS, p.map.toner_options.variant),
         )
 
+        # Relief IGN : absent des thèmes antérieurs → coupé (défauts).
+        raw_ign = m.get("ign_overlays") or {}
+        ign = raw_ign if isinstance(raw_ign, dict) else {}
+        pign = IgnOverlayOptions()
+        ign_overlays = IgnOverlayOptions(
+            hillshade=ign.get("hillshade") if isinstance(ign.get("hillshade"), bool) else pign.hillshade,
+            hillshade_opacity=_clamp_float(ign.get("hillshade_opacity"), pign.hillshade_opacity, *IGN_OVERLAY_OPACITY_RANGE),
+            contours=ign.get("contours") if isinstance(ign.get("contours"), bool) else pign.contours,
+            contours_opacity=_clamp_float(ign.get("contours_opacity"), pign.contours_opacity, *IGN_OVERLAY_OPACITY_RANGE),
+        )
+
         p.map = MapOptions(
             tile_provider=_coerce_choice(m.get("tile_provider"), TILE_PROVIDERS, p.map.tile_provider),
             vector_options=vector_options,
             toner_options=toner_options,
+            ign_overlays=ign_overlays,
         )
 
         # Le bloc `animation` des anciens fichiers (speed, camera_follow…) est
