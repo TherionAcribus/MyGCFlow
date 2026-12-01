@@ -3,7 +3,7 @@
 // par *.gpx : git add -f) : samedi 12/07/2025, départ 07:30 UTC, pauses près
 // de GCPAR03 (08:10 UTC, 10 min), GCPAR01 (09:05, 12 min) et GCPAR02 (10:40,
 // 15 min), un point toutes les 30 s. Nettoyage : parcours-helpers.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {

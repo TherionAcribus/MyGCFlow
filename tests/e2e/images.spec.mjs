@@ -7,7 +7,7 @@
 // Fixtures : logo-opaque.png (240 × 120, opaque → stocké en JPEG),
 // avatar-transparent.png (200 × 200, disque sur fond transparent → PNG),
 // blason.svg (viewBox 200 × 100, rastérisé en PNG dans le navigateur).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

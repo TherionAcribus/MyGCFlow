@@ -16,7 +16,7 @@
 // À ne pas utiliser pour un fichier qui n'est pas un My Finds valide (rejeté
 // avant la décision, ou routé vers l'import Labs) : appeler setInputFiles
 // directement. data-panel-compact.spec.mjs teste la fenêtre elle-même.
-import { expect } from '@playwright/test';
+import { expect } from './base-test.mjs';
 
 export async function importGpx(page, files, { input = '#file-input' } = {}) {
     const asksConfirmation = await page.evaluate(async () => {

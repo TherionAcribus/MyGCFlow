@@ -11,7 +11,7 @@
 // (GC1A03 réintégrée en mode « keep » : 9, 6 et 5 ; en « expire » elle
 // disparaît le 12/01/2020, 7 jours après son placement). La préférence est
 // persistée côté serveur et partagée entre les tests : beforeEach la réinitialise.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

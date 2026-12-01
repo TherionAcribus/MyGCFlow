@@ -5,7 +5,7 @@
 // Sans données chargées, l'arrivée est forcée sur l'onglet Données (c'est là
 // que se fait l'import) sans écraser le choix mémorisé ; un hash explicite
 // dans l'URL garde priorité.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

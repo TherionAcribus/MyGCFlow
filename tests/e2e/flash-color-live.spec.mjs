@@ -6,7 +6,7 @@
 // (démarrage d'animation ou d'enregistrement) : le réglage semblait ignoré en
 // cours d'animation, contrairement à la forme, la taille et la durée que les
 // styles relisent telles quelles à chaque frame.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 
 

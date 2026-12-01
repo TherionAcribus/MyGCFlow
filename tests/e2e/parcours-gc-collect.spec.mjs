@@ -5,7 +5,7 @@
 // envoyé à /api/logs/receive/fragment avec l'en-tête de la demande, comme
 // le ferait le favori en fin de collecte. La page le propose ensuite à la
 // validation, puis recharge les étapes (coordonnées corrigées).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,

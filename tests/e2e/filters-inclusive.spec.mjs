@@ -8,7 +8,7 @@
 //   Labs compris (non couvert ici : le GPX généré ne porte que des géocaches).
 // Le GPX est généré en mémoire : la fixture my-finds.gpx ne porte ni
 // <groundspeak:attributes> ni <groundspeak:owner>.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { openDataSubTab } from './data-subtabs.mjs';
 // Alias : ce fichier a déjà sa propre fonction importGpx (GPX généré).

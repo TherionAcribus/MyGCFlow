@@ -3,7 +3,7 @@
 // d'apparence, sections repliables, aperçu du panneau, équivalent textuel
 // accessible, exports PNG/CSV/JSON et export vidéo.
 // Helpers et fixture : stats-panels-helpers.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {

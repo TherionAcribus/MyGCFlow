@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 
 // Thèmes séparés par mode : chaque page (« Mes Géocaches » / « Évolution »)

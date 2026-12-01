@@ -4,7 +4,7 @@
 // une préférence d'affichage globale, pas un filtre). Le nom est demandé par
 // window.prompt ; l'application rejoue le chemin de la restauration au
 // démarrage (restoreSelectedValues + refreshAttributeOwnerFilters).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

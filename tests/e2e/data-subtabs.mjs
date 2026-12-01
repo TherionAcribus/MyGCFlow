@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect } from './base-test.mjs';
 
 // Helper des sous-onglets de l'onglet Données (« Sources » /
 // « Filtres & affichage », lot « réorganisation Données »).

@@ -2,7 +2,7 @@
 // interrupteur général, suppression/duplication/réordonnancement, patch
 // partiel, configurations nommées, touche Suppr.
 // Helpers et fixture : stats-panels-helpers.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   openWithFixture, putStats, resetStats, savedStats, savedStatsWhen,
   snapshot, sum,

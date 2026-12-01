@@ -7,7 +7,7 @@
 // GCPAR01 ; appareil.jpg est rattachée à la main à GCPAR04 (jour 2) ;
 // belvedere.jpg et belvedere-2.jpg, à 30 m l'une de l'autre et à ~1,5 km de
 // GCPAR02, le 12/07 à 14:30 et 14:35 (photo_bytes de test_parcours_photos.py).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {

@@ -3,7 +3,7 @@
 // sur disque, ce qui peut prendre plusieurs secondes), et l'indicateur
 // inline de la carte « état vide » reflète la progression là où
 // l'utilisateur a déposé le fichier.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

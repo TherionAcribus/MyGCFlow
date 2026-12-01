@@ -10,7 +10,7 @@
 //
 // Les logs du My Finds vivent hors de /clear_database : vidés en entrée et en
 // sortie (AGENTS.md), comme les parcours créés et les préférences de la page.
-import { expect } from '@playwright/test';
+import { expect } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';
@@ -50,17 +50,14 @@ export async function createWeekend(request, name = 'Week-end') {
   return (await response.json()).parcours;
 }
 
-// Tuile vide (PNG 1×1 transparent) servie à la place des tuiles OSM : la
-// caméra de la lecture (lot 7) zoome et précharge à chaque lecture, et la
-// suite complète finissait par recevoir des 429 du serveur de tuiles
-// (usage automatisé contraire à ses règles), qui faisaient échouer les specs
-// suivants relevant les erreurs de console.
-const BLANK_TILE = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-
+// Les tuiles des fonds de carte sont neutralisées globalement par la fixture
+// automatique de base-test.mjs (PNG 1×1 transparent, zéro requête réseau vers
+// les serveurs publics — voir son en-tête) : la caméra de la lecture (lot 7)
+// zoome et précharge à chaque lecture, et la suite complète finissait par
+// recevoir des 429 des serveurs de tuiles (usage automatisé contraire à leurs
+// règles), qui faisaient échouer les specs relevant les erreurs de console.
+// Cette route, posée ici à l'origine, n'a donc plus lieu d'être.
 export async function openParcoursPage(page) {
-  await page.route('**://tile.openstreetmap.org/**',
-    (route) => route.fulfill({ contentType: 'image/png', body: BLANK_TILE }));
   await page.goto('/parcours', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 30_000 });

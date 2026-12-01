@@ -5,7 +5,7 @@
 //
 // Fixture my-finds-parcours.gpx : deux journées autour d'Annecy (trois étapes
 // le 12/07/2025, deux le 13), donc une nuit entre les deux.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,

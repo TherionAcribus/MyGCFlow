@@ -4,7 +4,7 @@
 //
 // Réglages posés en mémoire par l'interface, thème jamais enregistré : rien à
 // remettre en sortie hormis les données et la caméra (cleanUp).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,

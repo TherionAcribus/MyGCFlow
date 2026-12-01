@@ -5,7 +5,7 @@
 // Les réglages du titre et des infos appartiennent au thème : rien n'est
 // enregistré ici (le thème reste « modifié » jusqu'au rechargement suivant).
 // `stats` est en revanche une préférence globale : remise à vide en sortant.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

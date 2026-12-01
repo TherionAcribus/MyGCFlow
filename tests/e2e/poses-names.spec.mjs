@@ -6,7 +6,7 @@
 // thème ne sont modifiés qu'en mémoire (thème jamais enregistré) ; la
 // préférence de confidentialité et le rythme sont remis en sortie, les logs
 // vidés en entrée et en sortie (AGENTS.md).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

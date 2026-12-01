@@ -7,7 +7,7 @@
 // `stats` est une préférence globale partagée par tous les specs d'un run :
 // chaque spec repart de la liste vide (resetStats en beforeEach) et la remet
 // en place en sortant (afterEach).
-import { expect } from '@playwright/test';
+import { expect } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

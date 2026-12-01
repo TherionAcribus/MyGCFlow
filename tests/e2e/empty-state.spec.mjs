@@ -1,7 +1,7 @@
 // État vide : sans base chargée, la carte affiche un appel à l'action et les
 // commandes liées aux données (filtres, lecture, enregistrement) sont
 // verrouillées. L'import débloque tout ; le vidage reverrouille.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

@@ -14,6 +14,26 @@ interbloque (diagnostiqué via `--inspect` : pile coincée dans
 → Utiliser Node 22 (`C:\Users\fabie\AppData\Local\nvm\v22.22.2\node.exe` via
 nvm) ou mettre à jour Playwright si une version corrige ce deadlock.
 
+**Import obligatoire : `tests/e2e/base-test.mjs`, jamais `@playwright/test`.**
+Chaque page de l'app charge la carte OpenLayers, dont les fonds raster tapent
+les serveurs publics de tuiles (`tile.openstreetmap.org`,
+`tiles.stadiamaps.com`) : sur une suite complète, le volume cumulé finit en
+429 (throttle de l'IP — usage automatisé contraire aux règles OSM) et des
+specs sans rapport échouent sur les erreurs de console. `base-test.mjs`
+réexporte tout `@playwright/test` et étend `test` d'une fixture automatique
+qui sert un PNG 1×1 transparent à la place de ces tuiles, sur le contexte de
+chaque test — zéro requête réseau vers ces hôtes. Le header
+`Access-Control-Allow-Origin` de la réponse est indispensable (les sources OL
+chargent en `crossOrigin: anonymous` : sans lui, l'image est rejetée et
+`tileloaderror` fausse les compteurs d'erreurs de tuiles). Une route posée
+par un test prime sur la fixture (ordre inverse d'enregistrement — ex.
+`theme-thumbnails.spec.mjs`, qui aborte les tuiles pour tester le repli hors
+ligne). Les contextes créés à la main (`browser.newContext`) ne passent pas
+par la fixture : leur poser l'interception avec `blankTileRoutes(context)`
+s'ils chargent la carte (ex. les `beforeAll` d'import des specs stats/zone).
+La carte vectorielle lit un topojson local : rien à intercepter. Sur les
+captures de dev `VISUAL_OUT`, les tuiles sont blanches — c'est attendu.
+
 Autres repères :
 - Le serveur e2e est waitress (comme en production, cf. launcher.py), pas le
   serveur de dev werkzeug — `tests/e2e/run_server.py`. Werkzeug envoie

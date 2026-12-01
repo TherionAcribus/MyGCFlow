@@ -7,7 +7,7 @@
 // GC345J4 le 22/04/2012) porte un DNF sur GC2PR3N le 20/08/2011 ; le fichier
 // de logs ajoute un DNF jamais résolu sur GC9ZZZZ (02/05/2021), placé par sa
 // fiche.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

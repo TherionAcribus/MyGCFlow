@@ -7,7 +7,7 @@
 //   083021000111 et 083021000222, 13/07/2025 08:00, sans GPS.
 // Le runtime e2e range les photos dans son propre dossier de données ; elles
 // partent avec leur parcours (cleanUp, parcours-helpers.mjs).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

@@ -2,7 +2,7 @@
 // latéral devient inutilisable (barre d'onglets réduite à ~50 px). Le
 // layout retombe en bandeau — sans écraser le choix persisté, qui reprend
 // le dessus au réélargissement (SIDEBAR_MIN_VIEWPORT_PX dans ui.js).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 
 const container = page => page.locator('#mapTabsContainer');
 const resizer = page => page.locator('#mapTabsResizer');

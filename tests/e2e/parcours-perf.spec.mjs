@@ -5,7 +5,7 @@
 // milieu du parcours (~250 pastilles affichées par image). Résultats en
 // console — pas de seuil dur (les machines de test varient), mais le test
 // reste une non-régression fonctionnelle (chronologie, lecture, arrêt).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

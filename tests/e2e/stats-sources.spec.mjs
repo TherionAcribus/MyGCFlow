@@ -11,7 +11,7 @@
 // `stats` est une préférence globale, les logs et la collection Labs
 // vivent hors de /clear_database, le sélecteur de sources est un réglage
 // partagé : tout remettre en sortant (AGENTS.md).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

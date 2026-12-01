@@ -2,7 +2,7 @@
 // reste masqué (la barre collante #quickActions porte les mêmes commandes) ;
 // en plein écran il s'affiche toujours, car c'est lui qui porte le seul
 // bouton de sortie du mode.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

@@ -2,7 +2,7 @@
 // toutes les caches, la carte Mes Géocaches remplace « Vos trouvailles
 // sont prêtes » par un avertissement persistant proposant de réinitialiser
 // les filtres — distinct de l'état « aucune donnée importée ».
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

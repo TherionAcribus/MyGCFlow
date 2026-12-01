@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 
 // Libellés cliquables des radios et cases des menus Style (fix 1.4).

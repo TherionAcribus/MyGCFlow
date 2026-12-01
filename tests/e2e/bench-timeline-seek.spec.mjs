@@ -3,7 +3,7 @@
 // lancer avec :
 //   MYGCFLOW_BENCH=1 [BENCH_N=20000] npm run test:e2e -- bench-timeline-seek
 // Référence et interprétation : AGENTS.md, « Benchmark saut de la barre ».
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

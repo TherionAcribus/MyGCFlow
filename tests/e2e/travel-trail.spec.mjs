@@ -6,7 +6,7 @@
 // options et les styles.
 //
 // Fixture : 6 caches à ~150 m d'intervalle, une par jour du 01 au 06/01/2026.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

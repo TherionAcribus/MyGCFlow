@@ -8,7 +8,7 @@
 //
 // Préférence globale partagée (AGENTS.md) : `zones_display` remise à false
 // en sortie, persistance attendue ; la base est rendue à my-finds.gpx.
-import { expect, test } from '@playwright/test';
+import { expect, test, blankTileRoutes } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +52,7 @@ async function deleteAllDatasets(request) {
 
 test.beforeAll(async ({ browser }, testInfo) => {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  await blankTileRoutes(context);
   const page = await context.newPage();
   await openMap(page);
   await importGpx(page, FIXTURE);
@@ -64,6 +65,7 @@ test.afterAll(async ({ browser, request }, testInfo) => {
   await setDisplay(request, false, 'evolution_zones_display');
   await deleteAllDatasets(request);
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  await blankTileRoutes(context);
   const page = await context.newPage();
   await openMap(page);
   await importGpx(page, DEFAULT_FIXTURE);

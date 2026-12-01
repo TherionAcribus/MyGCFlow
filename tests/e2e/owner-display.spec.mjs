@@ -14,7 +14,7 @@
 //
 // Les logs vivent hors de /clear_database, et owner_display / owner_in_trail
 // sont des préférences globales : tout remettre en sortant (AGENTS.md).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

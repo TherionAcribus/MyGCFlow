@@ -4,7 +4,7 @@
 //
 // Fixture principale : 6 caches, une par jour du 01 au 06/01/2026 — la plage
 // compte 6 jours (curseur 0..5) et le jour k montre k + 1 caches.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

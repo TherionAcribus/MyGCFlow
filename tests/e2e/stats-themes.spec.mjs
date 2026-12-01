@@ -4,7 +4,7 @@
 //
 // Préférences globales partagées (AGENTS.md) : tableaux de bord — et donc
 // thèmes — effacés avant chaque test et en sortie.
-import { expect, test } from '@playwright/test';
+import { expect, test, blankTileRoutes } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';
@@ -23,6 +23,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ browser }, testInfo) => {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  await blankTileRoutes(context);
   const page = await context.newPage();
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);

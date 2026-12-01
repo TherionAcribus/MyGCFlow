@@ -3,7 +3,7 @@
 // et du cartouche d'infos, redimensionnement par les poignées, repère de
 // sélection, « Réorganiser ».
 // Helpers et fixture : stats-panels-helpers.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   openWithFixture, putStats, resetStats, savedStats,
 } from './stats-panels-helpers.mjs';

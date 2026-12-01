@@ -1,7 +1,7 @@
 // Style > Points : le sélecteur « Choisir la couleur » n'a de sens qu'en mode
 // « Couleur unique » (fix). En « Couleurs GC » ou « Transparent », la valeur
 // serait ignorée — le picker doit être masqué (même règle que l'onglet Flash).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 
 const centerPicker = '#pointCenterColor';

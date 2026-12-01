@@ -3,7 +3,7 @@
 // une pile « 1–3 », qui s'écarte en éventail au clic ; la lecture forme les
 // mêmes piles. Fixture et nettoyage : parcours-helpers.mjs — journée 1 :
 // GCPAR03, GCPAR01, GCPAR02 (à ~1,4 km) ; journée 2 : GCPAR04, GCPAR05.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,

@@ -4,7 +4,7 @@
 // parcours-helpers.mjs — journée 1 : GCPAR03, GCPAR01, GCPAR02 ; journée 2 :
 // GCPAR04, GCPAR05.
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,

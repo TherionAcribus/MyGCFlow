@@ -2,7 +2,7 @@
 // d'un autre dossier et retour à celui par défaut. Le sélecteur de dossier du
 // système n'est jamais ouvert ici : la route est interceptée pour simuler son
 // indisponibilité, ce qui exerce la saisie manuelle du chemin.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { dismissFirstUseModal } from './first-use.mjs';
 

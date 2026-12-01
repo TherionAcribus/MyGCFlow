@@ -9,7 +9,7 @@
 //
 // Les logs vivent hors de /clear_database : chaque test les vide en entrée et
 // en sortie (AGENTS.md), et remet les préférences poses_* qu'il touche.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

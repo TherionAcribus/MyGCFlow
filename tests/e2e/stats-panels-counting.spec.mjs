@@ -3,7 +3,7 @@
 // propriétaires, âge, extrêmes, année d'activité), couverture, tours,
 // paliers, redessin ciblé, grand nombre dans une case.
 // Helpers et fixture : stats-panels-helpers.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import {
   GAP_FIXTURE, openWithFixture, putStats, resetStats, savedStats,
   setRhythm, snapshot, sum,

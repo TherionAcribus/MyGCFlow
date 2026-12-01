@@ -6,7 +6,7 @@
 // augmentée ici de 10 trouvailles sur GCP0001 pour atteindre un palier rond.
 // Les effets ne sont modifiés qu'en mémoire (thème jamais enregistré) ; les
 // logs sont vidés en entrée et en sortie (AGENTS.md).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

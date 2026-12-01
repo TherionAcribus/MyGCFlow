@@ -7,7 +7,7 @@
 // Le cache des itinéraires (route_leg_cache) est partagé par le runtime :
 // les comptes de requêtes sont donc relatifs (rechargement = 0 requête,
 // « Recalculer » = une par suite de trajets).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import http from 'node:http';
 import {
   cleanUp,

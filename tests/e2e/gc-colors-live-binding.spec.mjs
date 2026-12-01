@@ -6,7 +6,7 @@
 // ces imports par une copie locale (ou un `const` figé à l'import) casserait
 // silencieusement la colorisation : les points retomberaient sur le noir par
 // défaut et les flashs sur le gris de repli, sans la moindre erreur en console.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './base-test.mjs';
 
 test('les couleurs GC traversent la frontière de module vers points et flashs', async ({ page }) => {
     await page.goto('/');

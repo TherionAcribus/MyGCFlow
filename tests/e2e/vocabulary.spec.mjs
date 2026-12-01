@@ -1,7 +1,7 @@
 // Cohérence du vocabulaire (audit 3.A) : sous-onglet « Cartes » aligné sur
 // le titre de section, noms de fonds en français dans les cartes de choix,
 // icône palette (et non personne) sur le label « Thème ».
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 
 test.beforeEach(async ({ page }) => {

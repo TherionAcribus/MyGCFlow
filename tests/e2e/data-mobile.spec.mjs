@@ -2,7 +2,7 @@
 // « Le favori collecte » s'empilent (flex-column) au lieu de se compresser
 // — les contrôles restent dans la carte, le select passe pleine largeur
 // sous son libellé. Le rendu au-delà de 576 px est inchangé.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

@@ -12,7 +12,7 @@
 //   pic d'actives 5 (05-07/01) ; types actives : Traditional Cache 3, Earthcache 1,
 //   Virtual Cache 1 ; types posées : Traditional Cache 4, Multi-cache 1,
 //   Earthcache 1, Event Cache 1, Virtual Cache 1.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

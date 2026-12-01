@@ -1,6 +1,6 @@
 // Séparateur carte/panneau : focusable clavier (role="separator"), flèches
 // haut/bas, PageUp/PageDown, Home/End — avec aria-valuenow synchronisé.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 
 const mapHeight = page => page.locator('#mapWithFrames').evaluate(el => el.getBoundingClientRect().height);
 const ariaNow = page => page.locator('#mapTabsResizer').getAttribute('aria-valuenow');

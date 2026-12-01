@@ -2,7 +2,7 @@
 // rouvre l'écran de fin d'export et supprime en deux clics. La suppression
 // réelle enverrait le fichier dans la Corbeille de la machine : la route est
 // interceptée et le fichier retiré ici.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { existsSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

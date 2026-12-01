@@ -1,7 +1,7 @@
 // Page Parcours (/parcours, MyGCFlow_Plan_Parcours.md) : parcours enregistrés,
 // étapes dans l'ordre et aux heures reconstruits (lot 1), lecture et vidéo
 // (lot 2). Fixture et règles de nettoyage : parcours-helpers.mjs.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

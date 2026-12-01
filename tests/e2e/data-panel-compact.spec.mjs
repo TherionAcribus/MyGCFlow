@@ -3,7 +3,7 @@
 // par updateDataAvailabilityUI), elle cède la place à une commande
 // secondaire « Importer un autre fichier… » et le bloc « prochaine étape »
 // tient sur une ligne — les filtres remontent dans le champ visible.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dismissFirstUseModal } from './first-use.mjs';

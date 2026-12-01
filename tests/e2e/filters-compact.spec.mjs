@@ -2,7 +2,7 @@
 // (« Tout (n) », « n / total », « Aucun ») ; les actions Tout/Aucun vivent dans
 // le menu déroulant ; la liste des noms sélectionnés reste accessible en
 // tooltip sur le contrôle fermé pour une sélection partielle.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

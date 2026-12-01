@@ -10,7 +10,7 @@
 // (Alice, Bob, Chloé, Testeur). Le « favori » du poseur sur sa propre cache
 // (GCQ0001) est une note du poseur : ni trouvaille ni favori reçu.
 // Préférences globales et logs remis à zéro en sortie (AGENTS.md).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

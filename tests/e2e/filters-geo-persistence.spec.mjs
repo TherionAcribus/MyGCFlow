@@ -8,7 +8,7 @@
 // Le GPX est généré en mémoire : la fixture my-finds.gpx ne porte qu'un
 // pays (France) et qu'une région (Île-de-France) — il en faut deux de
 // chaque pour tester une dé-selection.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { openDataSubTab } from './data-subtabs.mjs';
 // Alias : ce fichier a déjà sa propre fonction importGpx (GPX généré).

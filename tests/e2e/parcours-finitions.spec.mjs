@@ -5,7 +5,7 @@
 // Fixture my-finds-parcours.gpx : deux journées autour d'Annecy, donc un
 // carton « Jour 2 » pendant la nuit. Rythme lent (10 quanta par seconde)
 // pour observer la nuit (20 quanta = 2 s).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {

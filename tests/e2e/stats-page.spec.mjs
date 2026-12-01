@@ -9,7 +9,7 @@
 // Préférences globales partagées par tous les specs du run (AGENTS.md) :
 // les tableaux de bord (`dashboards.json`) sont effacés avant chaque test et
 // en sortie ; le thème est remis à sa valeur et sa persistance attendue.
-import { expect, test } from '@playwright/test';
+import { expect, test, blankTileRoutes } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async ({ browser }, testInfo) => {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  await blankTileRoutes(context);
   const page = await context.newPage();
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
