@@ -67,6 +67,12 @@ class CoerceProfileTests(unittest.TestCase):
         self.assertFalse(prof.map.ign_overlays.contours)
         self.assertEqual(prof.map.ign_overlays.contours_opacity, 0.3)
 
+    def test_stadia_topo_basemaps_are_accepted(self):
+        for provider in ("stamenTerrain", "stadiaOutdoors"):
+            with self.subTest(provider=provider):
+                prof = coerce_profile({"map": {"tile_provider": provider}})
+                self.assertEqual(prof.map.tile_provider, provider)
+
     def test_theme_without_relief_key_gets_relief_off(self):
         prof = coerce_profile({"map": {"tile_provider": "OSM"}})
         self.assertEqual(prof.map.ign_overlays, settings_manager.IgnOverlayOptions())

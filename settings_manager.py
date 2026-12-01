@@ -1116,7 +1116,9 @@ def _expand_hex_color(value):
 # enregistrés par static/js/basemaps.js : un thème importé ou édité à la main
 # ne doit pas pouvoir porter une valeur que l'interface ne sait ni afficher ni
 # rendre. Hors de ces listes ou bornes, la valeur précédente est conservée.
-TILE_PROVIDERS = ("OSM", "watercolor", "stamenToner", "vectorMap", "planIGN")
+TILE_PROVIDERS = (
+    "OSM", "watercolor", "stamenToner", "stamenTerrain", "stadiaOutdoors", "vectorMap", "planIGN",
+)
 TONER_VARIANTS = ("light", "dark")
 POINT_MODES = ("vectoriel", "icone")
 POINT_SHAPES = ("circle", "triangle")

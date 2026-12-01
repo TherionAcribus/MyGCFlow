@@ -25,9 +25,11 @@ exportez le résultat en vidéo (avec une musique si vous le souhaitez).
   ou par fichiers (JSON / GPX Lab2Gpx), positions manquantes récupérées
   automatiquement.
 - **Filtres** — par type de cache, par période, par pays ou région.
-- **Fonds de carte** — OpenStreetMap, Toner (clair/sombre), Watercolor, ou une
-  carte vectorielle dont vous réglez contour, remplissage, fond et épaisseur des
-  traits.
+- **Fonds de carte** — OpenStreetMap, Toner (clair/sombre), Watercolor, les
+  cartes topo Relief et Randonnée, une carte vectorielle dont vous réglez
+  contour, remplissage, fond et épaisseur des traits, ou le Plan IGN pour la
+  France ; l'estompage et les courbes de niveau IGN se superposent à tous les
+  fonds.
 - **Style des points** — mode vectoriel (forme, taille, couleur du centre et de
   la bordure) ou jeux d'icônes (Geocaching, Smiley) ; les couleurs peuvent
   suivre celles des types de cache.

@@ -10,13 +10,25 @@ Code : `static/js/basemaps.js` (couches, bascule, tuiles), menu dans
 | `OSM` | OpenStreetMap standard | tile.openstreetmap.org | monde |
 | `stamenToner` | Toner clair / sombre | Stadia Maps (Stamen) | monde |
 | `watercolor` | Aquarelle | Stadia Maps (Stamen) | monde |
+| `stamenTerrain` | Relief (Stamen Terrain) : relief ombré, végétation | Stadia Maps (Stamen) | monde |
+| `stadiaOutdoors` | Randonnée (Stadia Outdoors) : sentiers, sommets, courbes | Stadia Maps | monde |
 | `vectorMap` | Carte vectorielle des pays (couleurs du thème) | fichier local `static/json/world-countries-50m.topo.json` | monde |
 | `planIGN` | Plan IGN v2 | IGN Géoplateforme (data.geopf.fr) | **France** (outre-mer compris) |
 
-Ajouter un fond : une couche dans `addMaps()` + `registerBasemap(id, …)`, une
+Ajouter un fond : une couche dans `addMaps()` + `registerBasemap(id, …)` (pour
+un style Stadia sans option, une entrée de `STADIA_TOPO_LAYERS` suffit), une
 carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
 `TILE_PROVIDERS` (`settings_manager.py`), l'hôte dans `TILE_HOST_PATTERNS` de
 `tests/e2e/base-test.mjs`, et la vignette `static/images/<id>.webp` (600×200).
+
+## Fonds topo hors de France (Stadia)
+
+`stamenTerrain` et `stadiaOutdoors` sont les fonds topo **mondiaux** : styles
+Stadia sans option propre, déclarés dans `STADIA_TOPO_LAYERS` (basemaps.js).
+Stamen Terrain s'arrête au zoom 18 (le 19 est un agrandissement du 18, comme
+l'aquarelle). Ils dépendent de la même tolérance Stadia que Toner et
+l'aquarelle (cf. conditions en bas de page). Les calques de relief IGN s'y
+superposent en France comme sur les autres fonds.
 
 ## Fonds IGN
 
@@ -119,8 +131,8 @@ nombre de caches dehors), état des calques (`overlays.hillshade/contours` :
   visible, cache selon les en-têtes, pas de téléchargement en masse ni
   d'usage hors ligne ; le préchargement de tuiles non regardées est
   explicitement visé. Blocage possible sans préavis.
-- **Stadia Maps** (Toner, Watercolor) : sans clé, l'app profite de la
-  tolérance accordée aux pages servies depuis `localhost`/`127.0.0.1`
+- **Stadia Maps** (Toner, Watercolor, Terrain, Outdoors) : sans clé, l'app
+  profite de la tolérance accordée aux pages servies depuis `localhost`/`127.0.0.1`
   (prévue pour le développement, limites non publiées, 429 au-delà). Palier
   gratuit réservé à l'usage non commercial ; l'usage en vidéo y est permis
   pour un projet non commercial.

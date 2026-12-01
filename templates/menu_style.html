@@ -128,6 +128,21 @@
                                     <i class="ti ti-check map-card-check"></i>
                                 </button>
                             </div>
+                            {# Fonds topo de Stadia Maps, monde entier (STADIA_TOPO_LAYERS, basemaps.js). #}
+                            <div class="col-6 col-md-3">
+                                <button type="button" id="stamenTerrain" class="changeMap map-card" aria-label="{{ _('Relief (Stamen Terrain)') }}" title="{{ _('Relief (Stamen Terrain)') }}" aria-pressed="false">
+                                    <img src="../static/images/stamenTerrain.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                    <span class="map-card-label">{{ _("Relief") }}</span>
+                                    <i class="ti ti-check map-card-check"></i>
+                                </button>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <button type="button" id="stadiaOutdoors" class="changeMap map-card" aria-label="{{ _('Randonnée (Stadia Outdoors)') }}" title="{{ _('Randonnée (Stadia Outdoors)') }}" aria-pressed="false">
+                                    <img src="../static/images/stadiaOutdoors.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                    <span class="map-card-label">{{ _("Randonnée") }}</span>
+                                    <i class="ti ti-check map-card-check"></i>
+                                </button>
+                            </div>
                             {# Plan IGN : France seulement — grisé (aria-disabled, le clic
                                explique) quand des caches affichées en sortent, cf. basemaps.js. #}
                             <div class="col-6 col-md-3">

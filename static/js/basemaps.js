@@ -1,7 +1,7 @@
 // Fonds de carte : instance ol.Map, couches de fond (OSM, Stamen Watercolor,
-// Stamen Toner, carte vectorielle, Plan IGN), calques de relief IGN
-// (estompage, courbes de niveau), bascule entre fonds, centrage/zoom par
-// défaut et suivi des erreurs de chargement de tuiles.
+// Stamen Toner, Stamen Terrain, Stadia Outdoors, carte vectorielle, Plan IGN),
+// calques de relief IGN (estompage, courbes de niveau), bascule entre fonds,
+// centrage/zoom par défaut et suivi des erreurs de chargement de tuiles.
 //
 // Extrait de mapgl.js, qui reste responsable des points, popups, animation,
 // enregistrement vidéo et audio de fond.
@@ -43,6 +43,15 @@ function registerBasemap(id, layer, optionsPanelId = null) {
     pkg.registerMapMenu(id, optionsPanelId);
 }
 
+// Fonds topo de Stadia Maps, monde entier : id du fond -> couche Stadia. Mêmes
+// conditions que Toner et Aquarelle (sans clé, tolérance localhost — cf.
+// docs/fonds-de-carte.md). Pas d'option propre : une entrée ici, une carte
+// d'id identique dans menu_style.html, l'id dans TILE_PROVIDERS.
+const STADIA_TOPO_LAYERS = {
+    stamenTerrain: 'stamen_terrain',   // relief ombré et végétation, z0-18
+    stadiaOutdoors: 'outdoors',        // randonnée : sentiers, sommets, courbes
+};
+
 // Couche OpenLayers d'un fond de carte par son id ('OSM', 'watercolor',
 // 'stamenToner', 'vectorMap'), ou null si l'id est inconnu ou que les couches
 // ne sont pas encore créées. Le mini-aperçu « Apparence » du trait (ui.js)
@@ -76,6 +85,8 @@ export function getBasemapTileUrl(providerId, tonerVariant = 'light') {
             source = new ol.source.StadiaMaps({ layer: 'stamen_watercolor' });
         } else if (providerId === 'stamenToner') {
             source = new ol.source.StadiaMaps({ layer: tonerVariant === 'dark' ? 'stamen_toner' : 'stamen_toner_lite' });
+        } else if (STADIA_TOPO_LAYERS[providerId]) {
+            source = new ol.source.StadiaMaps({ layer: STADIA_TOPO_LAYERS[providerId] });
         } else {
             return null;
         }
@@ -322,6 +333,16 @@ export function addMaps() {
     stamenTonerLayerName = null; // source provisoire : toujours remplacée ci-dessous
     refreshStamenTonerMap(defaultSettings.stamenToner);
     registerBasemap('stamenToner', stamenTonerLayer, 'tonerMapOptions');
+
+    for (const [id, layerName] of Object.entries(STADIA_TOPO_LAYERS)) {
+        const layer = new ol.layer.Tile({
+            source: new ol.source.StadiaMaps({ layer: layerName }),
+            visible: false,
+        });
+        olMap.addLayer(layer);
+        watchTileErrors(layer.getSource());
+        registerBasemap(id, layer);
+    }
 
     // Frontières mondiales servies en local (fichier statique, cf. static/json/) au
     // lieu du serveur de démonstration OpenLayers (ahocevar.com) : ce dernier n'offre

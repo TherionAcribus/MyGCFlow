@@ -54,11 +54,13 @@ test('le menu délègue les clics aux boutons remplacés après le chargement', 
 });
 
 
-test('le menu générique synchronise les quatre boutons et leurs panneaux d\'options', async ({ page }) => {
+test('le menu générique synchronise tous les boutons et leurs panneaux d\'options', async ({ page }) => {
   const cases = [
     { layerName: 'vectorMap', optionsPanelId: 'vectorMapOptions' },
     { layerName: 'stamenToner', optionsPanelId: 'tonerMapOptions' },
     { layerName: 'watercolor', optionsPanelId: null },
+    { layerName: 'stamenTerrain', optionsPanelId: null },
+    { layerName: 'stadiaOutdoors', optionsPanelId: null },
     { layerName: 'OSM', optionsPanelId: null },
   ];
 
@@ -88,6 +90,25 @@ test('le menu générique synchronise les quatre boutons et leurs panneaux d\'op
         await expect(panel).not.toHaveClass(/show/);
       }
     }
+  }
+});
+
+
+test('fonds topo Stadia : affichés, attribués et enregistrés dans le thème', async ({ page }) => {
+  for (const id of ['stamenTerrain', 'stadiaOutdoors']) {
+    await page.locator(`#${id}`).click();
+    const state = await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      window.profileManager.loadCurrentSettings();
+      return {
+        active: app.getBasemapSnapshot().active,
+        visible: app.getBasemapLayer(app.getActiveBasemapId())?.getVisible(),
+        provider: window.profileManager.currentSettings.map.tile_provider,
+      };
+    });
+    expect(state).toEqual({ active: id, visible: true, provider: id });
+    // Attribution obligatoire de Stadia Maps (et OpenMapTiles / OSM).
+    await expect(page.locator('.ol-attribution')).toContainText('Stadia Maps');
   }
 });
 

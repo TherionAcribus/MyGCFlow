@@ -14,9 +14,11 @@
 //
 // Hôtes couverts (vendored static/vendor/ol/ol.js) :
 // - tile.openstreetmap.org  : ol.source.OSM, fond « OSM » (et le défaut) ;
-// - tiles.stadiamaps.com    : ol.source.StadiaMaps, fonds « watercolor » et
-//                             « stamenToner » (stamen_watercolor, stamen_toner,
-//                             stamen_toner_lite) ;
+// - tiles.stadiamaps.com    : ol.source.StadiaMaps, fonds « watercolor »,
+//                             « stamenToner », « stamenTerrain » et
+//                             « stadiaOutdoors » (stamen_watercolor,
+//                             stamen_toner, stamen_toner_lite, stamen_terrain,
+//                             outdoors) ;
 // - data.geopf.fr           : Géoplateforme IGN, fond « planIGN » et calques
 //                             de relief (estompage, courbes de niveau) —
 //                             chargés par fetch (basemaps.js), interceptés
