@@ -12,6 +12,7 @@
 // disparaît le 12/01/2020, 7 jours après son placement). La préférence est
 // persistée côté serveur et partagée entre les tests : beforeEach la réinitialise.
 import { expect, test } from './base-test.mjs';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -293,6 +294,41 @@ test('filtre Région, « Aucun », et restauration de la base au rechargement', 
   await expect(page.locator('#selectEvolutionDataset')).toHaveValue(/\d+/);
   await expect(page.locator('#filtersCounter')).toContainText('8 / 8');
   await expect(page.locator('#spanNbCaches')).toHaveText('4');
+});
+
+test('export GPX de la sélection filtrée, avec ou sans les archivées', async ({ page }) => {
+  await openEvolution(page);
+  await importFixtures(page);
+
+  async function exportGpx(buttonId) {
+    await page.locator('#btnEvolutionExport').click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator(buttonId).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('evolution-a.gpx');
+    const text = fs.readFileSync(await download.path(), 'utf-8');
+    expect(text).toContain('xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1"');
+    return [...text.matchAll(/<name>(GC[0-9A-Z]+)<\/name>[\s\S]*?archived="(True|False)"/g)]
+      .map((m) => ({ code: m[1], archived: m[2] === 'True' }));
+  }
+
+  // Toute la sélection affichée : 8 caches, l'archivée sans date masquée absente.
+  const all = await exportGpx('#btnEvolutionExportGpxAll');
+  expect(all).toHaveLength(8);
+  expect(all.map((c) => c.code)).not.toContain('GC1A03');
+  const archived = all.filter((c) => c.archived).map((c) => c.code);
+  expect(archived).toEqual(expect.arrayContaining(['GC1A01', 'GC1A02']));
+
+  // Non archivées seulement : le compte du menu et le fichier concordent.
+  await page.locator('#btnEvolutionExport').click();
+  const activeCount = all.length - archived.length;
+  await expect(page.locator('#btnEvolutionExportGpxActive [data-export-count]')).toHaveText(`(${activeCount})`);
+  await expect(page.locator('#btnEvolutionExportGpxAll [data-export-count]')).toHaveText('(8)');
+  await page.keyboard.press('Escape');
+  const active = await exportGpx('#btnEvolutionExportGpxActive');
+  expect(active).toHaveLength(activeCount);
+  expect(active.every((c) => !c.archived)).toBe(true);
 });
 
 test('le mode principal reste indépendant du mode Évolution', async ({ page }) => {

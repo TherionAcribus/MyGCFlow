@@ -26,11 +26,12 @@ import io
 import json
 import logging
 import os
+import re
 import sqlite3
 import tempfile
 import threading
 from collections import OrderedDict
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional
 
@@ -871,6 +872,179 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
                 pending = 0
         if pending:
             yield buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Export GPX
+# ---------------------------------------------------------------------------
+
+# Format des Pocket Queries de geocaching.com (GPX 1.0 + extension Groundspeak
+# 1.0.1) : le plus largement lu (GSAK, c:geo, Locus, GPS Garmin…). Une
+# cache par <wpt>, sans description, indice ni logs : les exports CSV ne les
+# contiennent pas.
+_GPX_HEADER = (
+    '<?xml version="1.0" encoding="utf-8"?>\r\n'
+    '<gpx xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+    'xmlns:xsd="http://www.w3.org/2001/XMLSchema" version="1.0" creator="MyGCFlow" '
+    'xsi:schemaLocation="http://www.topografix.com/GPX/1/0 '
+    'http://www.topografix.com/GPX/1/0/gpx.xsd '
+    'http://www.groundspeak.com/cache/1/0/1 '
+    'http://www.groundspeak.com/cache/1/0/1/cache.xsd" '
+    'xmlns="http://www.topografix.com/GPX/1/0" '
+    'xmlns:groundspeak="http://www.groundspeak.com/cache/1/0/1">\r\n'
+)
+_GPX_CHUNK = 2000
+# Caractères interdits en XML 1.0 (contrôles hors tabulation / sauts de
+# ligne) : un nom de cache qui en porte rendrait tout le fichier illisible.
+_XML_INVALID_RE = re.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ufffe\\uffff]")
+# Alphabet des codes GC au-delà de GCFFFF (base 31, sans I, L, O, S, U).
+_GC_ALPHABET = "0123456789ABCDEFGHJKMNPQRTVWXYZ"
+
+
+def gc_code_to_id(gc_code: str) -> Optional[int]:
+    """Identifiant numérique geocaching.com d'un code GC (attribut `id`).
+
+    Jusqu'à GCFFFF le code est l'id en hexadécimal ; au-delà, base 31
+    décalée de 411 120 (GCG000 = 65 536). None si le code est illisible.
+    """
+    body = str(gc_code or "").upper()[2:]
+    if not body:
+        return None
+    if len(body) <= 4:
+        try:
+            value = int(body, 16)
+        except ValueError:
+            value = None
+        if value is not None and value < 0x10000:
+            return value
+    total = 0
+    for char in body:
+        digit = _GC_ALPHABET.find(char)
+        if digit < 0:
+            return None
+        total = total * 31 + digit
+    return total - 411120
+
+
+def _xml_text(value) -> str:
+    text = _XML_INVALID_RE.sub("", "" if value is None else str(value))
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _xml_attr(value) -> str:
+    return _xml_text(value).replace('"', "&quot;")
+
+
+def _gpx_waypoint(r: sqlite3.Row) -> str:
+    code = r["gc_code"]
+    name = r["name"] or code
+    cache_type = r["type"] or ""
+    size = r["size"] or "Not chosen"
+    owner = r["owner"] or ""
+    placed_by = r["placed_by"] or owner
+    difficulty = "" if r["difficulty"] is None else f"{r['difficulty']:g}"
+    terrain = "" if r["terrain"] is None else f"{r['terrain']:g}"
+    archived = bool(r["is_archived"])
+    cache_id = gc_code_to_id(code)
+
+    desc = name
+    if placed_by:
+        desc += f" by {placed_by}"
+    if cache_type:
+        desc += f", {cache_type}"
+    if difficulty or terrain:
+        desc += f" ({difficulty or '?'}/{terrain or '?'})"
+
+    parts = [f'  <wpt lat="{float(r["lat"])!r}" lon="{float(r["lon"])!r}">\r\n']
+    if r["elevation"] is not None:
+        parts.append(f"    <ele>{int(r['elevation'])}</ele>\r\n")
+    parts.append(f"    <time>{_xml_text(r['placed'])}T00:00:00</time>\r\n")
+    parts.append(f"    <name>{_xml_text(code)}</name>\r\n")
+    parts.append(f"    <desc>{_xml_text(desc)}</desc>\r\n")
+    parts.append(f"    <url>https://coord.info/{_xml_text(code)}</url>\r\n")
+    parts.append(f"    <urlname>{_xml_text(name)}</urlname>\r\n")
+    parts.append("    <sym>Geocache</sym>\r\n")
+    parts.append(f"    <type>Geocache{'|' + _xml_text(cache_type) if cache_type else ''}</type>\r\n")
+    id_attr = f'id="{cache_id}" ' if cache_id is not None else ""
+    parts.append(
+        f'    <groundspeak:cache {id_attr}available="{"False" if archived else "True"}" '
+        f'archived="{"True" if archived else "False"}">\r\n'
+    )
+    parts.append(f"      <groundspeak:name>{_xml_text(name)}</groundspeak:name>\r\n")
+    parts.append(f"      <groundspeak:placed_by>{_xml_text(placed_by)}</groundspeak:placed_by>\r\n")
+    parts.append(f"      <groundspeak:owner>{_xml_text(owner)}</groundspeak:owner>\r\n")
+    parts.append(f"      <groundspeak:type>{_xml_text(cache_type)}</groundspeak:type>\r\n")
+    parts.append(f"      <groundspeak:container>{_xml_text(size)}</groundspeak:container>\r\n")
+    parts.append("      <groundspeak:attributes />\r\n")
+    parts.append(f"      <groundspeak:difficulty>{difficulty}</groundspeak:difficulty>\r\n")
+    parts.append(f"      <groundspeak:terrain>{terrain}</groundspeak:terrain>\r\n")
+    parts.append(f"      <groundspeak:country>{_xml_text(r['country'])}</groundspeak:country>\r\n")
+    parts.append(f"      <groundspeak:state>{_xml_text(r['region'])}</groundspeak:state>\r\n")
+    parts.append('      <groundspeak:short_description html="False" />\r\n')
+    parts.append('      <groundspeak:long_description html="False" />\r\n')
+    parts.append("      <groundspeak:encoded_hints />\r\n")
+    parts.append("      <groundspeak:logs />\r\n")
+    parts.append("      <groundspeak:travelbugs />\r\n")
+    parts.append("    </groundspeak:cache>\r\n")
+    parts.append("  </wpt>\r\n")
+    return "".join(parts)
+
+
+_GPX_COLUMNS = (
+    "c.gc_code, c.name, c.type, c.size, c.difficulty, c.terrain, c.owner, "
+    "c.placed_by, c.country, c.region, c.lat, c.lon, c.placed, c.is_archived, "
+    "c.elevation"
+)
+
+
+def export_gpx(db_path, dataset_id: int, codes: Optional[List[str]] = None,
+               title: str = "", now: Optional[datetime] = None) -> Iterator[str]:
+    """GPX des caches d'une base, produit en flux (morceaux de texte UTF-8).
+
+    `codes` restreint l'export à ces codes GC (sélection filtrée de la
+    carte) ; None exporte toute la base. Les caches archivées gardent
+    `archived="True"` : l'appelant choisit de les inclure ou non. Ordre
+    (placement, code), comme l'export CSV. L'existence de la base est
+    vérifiée par l'appelant.
+    """
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with _closing(connect(db_path)) as conn:
+        if codes is None:
+            cursor = conn.execute(
+                f"SELECT {_GPX_COLUMNS} FROM caches c WHERE c.dataset_id = ? "
+                "ORDER BY c.placed, c.gc_code",
+                (dataset_id,),
+            )
+        else:
+            # Table temporaire plutôt que IN (...) : une sélection peut
+            # compter des centaines de milliers de codes.
+            conn.execute("CREATE TEMP TABLE IF NOT EXISTS gpx_selection (code TEXT PRIMARY KEY)")
+            conn.execute("DELETE FROM gpx_selection")
+            conn.executemany(
+                "INSERT OR IGNORE INTO gpx_selection (code) VALUES (?)",
+                ((str(c).strip().upper(),) for c in codes if c),
+            )
+            cursor = conn.execute(
+                f"SELECT {_GPX_COLUMNS} FROM caches c "
+                "JOIN gpx_selection s ON s.code = c.gc_code "
+                "WHERE c.dataset_id = ? ORDER BY c.placed, c.gc_code",
+                (dataset_id,),
+            )
+        yield _GPX_HEADER
+        yield f"  <name>{_xml_text(title or 'MyGCFlow')}</name>\r\n"
+        yield "  <desc>Geocache file generated by MyGCFlow</desc>\r\n"
+        yield "  <author>MyGCFlow</author>\r\n"
+        yield f"  <time>{stamp}</time>\r\n"
+        yield "  <keywords>cache, geocache</keywords>\r\n"
+        chunk = []
+        for r in cursor:
+            chunk.append(_gpx_waypoint(r))
+            if len(chunk) >= _GPX_CHUNK:
+                yield "".join(chunk)
+                chunk = []
+        if chunk:
+            yield "".join(chunk)
+        yield "</gpx>\r\n"
 
 
 class _closing:

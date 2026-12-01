@@ -195,6 +195,110 @@ class EvolutionApiTests(unittest.TestCase):
         self.assertEqual(snapshot(other_db, other['id'])['GC1'][0],
                          'Grotte "Secrète", Nord')
 
+    def _import_gpx_fixture(self):
+        dataset = self.create('Bretagne été')
+        response = self.upload(dataset['id'], ('a.csv', _csv(
+            row('GC1', name='Grotte <Secrète> & Nord', type_='Cache Mystère',
+                size='Micro', d='', t='', placed='2001-01-07'),
+            row('GC2', placed='2001-01-05', archived='true', archived_on='2010-05-01'),
+            row('GCG000', placed='2001-01-03', d='2', t='3.5'),
+        )))
+        self.assertEqual(response.status_code, 202, response.get_json())
+        status = self.wait(response.get_json()['task_id'])
+        self.assertEqual(status.state, 'finished', status.error)
+        return dataset
+
+    def _parse_gpx(self, response):
+        import xml.etree.ElementTree as ET
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('application/gpx+xml', response.content_type)
+        root = ET.fromstring(response.get_data())
+        ns = {'gpx': 'http://www.topografix.com/GPX/1/0',
+              'gs': 'http://www.groundspeak.com/cache/1/0/1'}
+        self.assertEqual(root.tag, '{http://www.topografix.com/GPX/1/0}gpx')
+        self.assertEqual(root.get('version'), '1.0')
+        return root, ns
+
+    def test_export_gpx_whole_dataset(self):
+        dataset = self._import_gpx_fixture()
+        response = self.client.get(f"/api/evolution/datasets/{dataset['id']}/export.gpx")
+        self.assertIn('Bretagne_ete.gpx', response.headers['Content-Disposition'])
+        root, ns = self._parse_gpx(response)
+        self.assertEqual(root.findtext('gpx:name', namespaces=ns), 'Bretagne été')
+        wpts = root.findall('gpx:wpt', ns)
+        # Ordre de placement, comme l'export CSV.
+        self.assertEqual([w.findtext('gpx:name', namespaces=ns) for w in wpts],
+                         ['GCG000', 'GC2', 'GC1'])
+        by_code = {w.findtext('gpx:name', namespaces=ns): w for w in wpts}
+
+        mystery = by_code['GC1']
+        self.assertEqual(mystery.get('lat'), '48.710167')
+        self.assertEqual(mystery.get('lon'), '2.260833')
+        self.assertEqual(mystery.findtext('gpx:time', namespaces=ns), '2001-01-07T00:00:00')
+        self.assertEqual(mystery.findtext('gpx:url', namespaces=ns), 'https://coord.info/GC1')
+        self.assertEqual(mystery.findtext('gpx:type', namespaces=ns), 'Geocache|Unknown Cache')
+        self.assertEqual(mystery.findtext('gpx:ele', namespaces=ns), '72')
+        cache = mystery.find('gs:cache', ns)
+        self.assertEqual(cache.get('id'), '1')
+        self.assertEqual(cache.get('archived'), 'False')
+        self.assertEqual(cache.get('available'), 'True')
+        # Caractères XML échappés puis relus à l'identique.
+        self.assertEqual(cache.findtext('gs:name', namespaces=ns), 'Grotte <Secrète> & Nord')
+        self.assertEqual(cache.findtext('gs:type', namespaces=ns), 'Unknown Cache')
+        self.assertEqual(cache.findtext('gs:container', namespaces=ns), 'Micro')
+        self.assertEqual(cache.findtext('gs:difficulty', namespaces=ns), '')
+        self.assertEqual(cache.findtext('gs:owner', namespaces=ns), 'owner')
+        self.assertEqual(cache.findtext('gs:placed_by', namespaces=ns), 'placed by')
+        self.assertEqual(cache.findtext('gs:country', namespaces=ns), 'France')
+        self.assertEqual(cache.findtext('gs:state', namespaces=ns), 'Île-de-France')
+
+        archived = by_code['GC2'].find('gs:cache', ns)
+        self.assertEqual(archived.get('archived'), 'True')
+        self.assertEqual(archived.get('available'), 'False')
+
+        late = by_code['GCG000'].find('gs:cache', ns)
+        # Au-delà de GCFFFF : base 31 décalée (GCG000 = 65 536).
+        self.assertEqual(late.get('id'), '65536')
+        self.assertEqual(late.findtext('gs:difficulty', namespaces=ns), '2')
+        self.assertEqual(late.findtext('gs:terrain', namespaces=ns), '3.5')
+        self.assertEqual(late.findtext('gs:type', namespaces=ns), 'Traditional Cache')
+        self.assertEqual(late.findtext('gs:container', namespaces=ns), 'Small')
+
+        self.assertEqual(self.client.get('/api/evolution/datasets/999/export.gpx').status_code, 404)
+
+    def test_export_gpx_selection(self):
+        dataset = self._import_gpx_fixture()
+        url = f"/api/evolution/datasets/{dataset['id']}/export.gpx"
+        # Codes inconnus ignorés, casse et doublons sans effet.
+        response = self.client.post(url, json={'codes': ['gc1', 'GC1', 'GC2', 'GCZZZZZ']})
+        self.assertEqual(response.status_code, 201, response.get_json())
+        token = response.get_json()['token']
+        root, ns = self._parse_gpx(self.client.get(f'{url}?selection={token}'))
+        self.assertEqual([w.findtext('gpx:name', namespaces=ns) for w in root.findall('gpx:wpt', ns)],
+                         ['GC2', 'GC1'])
+        # Le jeton reste valable (reprise d'un téléchargement), mais pour sa base seulement.
+        self.assertEqual(self.client.get(f'{url}?selection={token}').status_code, 200)
+        other = self.create('Autre')
+        response = self.client.get(f"/api/evolution/datasets/{other['id']}/export.gpx?selection={token}")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.get_json()['error'], 'selection-expired')
+        self.assertEqual(self.client.get(f'{url}?selection=inconnu').status_code, 404)
+
+        self.assertEqual(self.client.post(url, json={'codes': []}).status_code, 400)
+        self.assertEqual(self.client.post(url, json={'codes': 'GC1'}).status_code, 400)
+        self.assertEqual(self.client.post(url, json={'codes': [1, 2]}).status_code, 400)
+        self.assertEqual(self.client.post('/api/evolution/datasets/999/export.gpx',
+                                          json={'codes': ['GC1']}).status_code, 404)
+
+    def test_export_gpx_selection_expires(self):
+        from blueprints import evolution as evolution_bp
+        dataset = self._import_gpx_fixture()
+        url = f"/api/evolution/datasets/{dataset['id']}/export.gpx"
+        token = self.client.post(url, json={'codes': ['GC1']}).get_json()['token']
+        with mock.patch.object(evolution_bp.time, 'monotonic',
+                               return_value=time.monotonic() + evolution_bp.GPX_SELECTION_TTL_S + 1):
+            self.assertEqual(self.client.get(f'{url}?selection={token}').status_code, 404)
+
     def test_foreign_origin_is_rejected(self):
         response = self.client.post('/api/evolution/datasets', json={'name': 'x'},
                                     headers={'Origin': 'https://evil.example'})

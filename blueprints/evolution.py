@@ -8,7 +8,10 @@ en colonnes pour l'affichage, détails d'une cache pour la popup.
 import gzip
 import os
 import re
+import secrets
 import tempfile
+import threading
+import time
 import unicodedata
 
 from flask import (Blueprint, Response, current_app, jsonify, make_response,
@@ -136,7 +139,7 @@ def export_dataset(dataset_id):
     )
 
 
-def _export_filename(name) -> str:
+def _export_filename(name, extension='.csv') -> str:
     # Nom ASCII pour Content-Disposition : accents retirés (NFKD), caractères
     # spéciaux remplacés — un filename ASCII dispense du paramètre filename*.
     decomposed = unicodedata.normalize('NFKD', name or '')
@@ -144,7 +147,82 @@ def _export_filename(name) -> str:
     # \w accepte encore des caractères non ASCII (idéogrammes…) : ils sont
     # éliminés par l'encodage pour garder un en-tête purement ASCII.
     slug = re.sub(r'[^\w.-]+', '_', base).encode('ascii', 'ignore').decode('ascii')
-    return (slug.strip('_')[:80] or 'zone') + '.csv'
+    return (slug.strip('_')[:80] or 'zone') + extension
+
+
+# Sélections en attente de téléchargement GPX : jeton -> (base, codes,
+# échéance). La sélection filtrée vit dans le navigateur ; elle est envoyée
+# en JSON (une liste de codes peut dépasser la limite des champs de
+# formulaire), puis le fichier est téléchargé par une simple navigation
+# (GET), en flux : un blob de plusieurs centaines de Mo dans la page serait
+# fragile. En mémoire : un seul processus sert l'application.
+GPX_SELECTION_TTL_S = 15 * 60
+GPX_SELECTION_MAX = 8
+_gpx_selections = {}
+_gpx_lock = threading.Lock()
+
+
+def _remember_gpx_selection(dataset_id, codes) -> str:
+    now = time.monotonic()
+    token = secrets.token_urlsafe(16)
+    with _gpx_lock:
+        for key in [k for k, v in _gpx_selections.items() if v[2] < now]:
+            del _gpx_selections[key]
+        while len(_gpx_selections) >= GPX_SELECTION_MAX:
+            oldest = min(_gpx_selections, key=lambda k: _gpx_selections[k][2])
+            del _gpx_selections[oldest]
+        _gpx_selections[token] = (dataset_id, codes, now + GPX_SELECTION_TTL_S)
+    return token
+
+
+def _gpx_selection(dataset_id, token):
+    with _gpx_lock:
+        entry = _gpx_selections.get(token)
+    if not entry or entry[0] != dataset_id or entry[2] < time.monotonic():
+        return None
+    return entry[1]
+
+
+@evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/export.gpx', methods=['POST'])
+def prepare_gpx_export(dataset_id):
+    """Retient une sélection de codes GC ; renvoie le jeton du téléchargement."""
+    try:
+        store.get_dataset(_db_path(), dataset_id)
+    except store.EvolutionStoreError as exc:
+        return _store_error(exc)
+    data = request.get_json(silent=True) or {}
+    codes = data.get('codes')
+    if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
+        return jsonify({'success': False, 'error': 'codes',
+                        'message': _('Liste de codes GC attendue')}), 400
+    if not codes:
+        return jsonify({'success': False, 'error': 'empty',
+                        'message': _('Aucune cache à exporter')}), 400
+    token = _remember_gpx_selection(dataset_id, codes)
+    return jsonify({'success': True, 'token': token, 'count': len(codes)}), 201
+
+
+@evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/export.gpx', methods=['GET'])
+def export_dataset_gpx(dataset_id):
+    """GPX (format Pocket Query) de la base, ou de la sélection `selection`."""
+    db_path = _db_path()
+    try:
+        dataset = store.get_dataset(db_path, dataset_id)
+    except store.EvolutionStoreError as exc:
+        return _store_error(exc)
+    codes = None
+    token = request.args.get('selection')
+    if token:
+        codes = _gpx_selection(dataset_id, token)
+        if codes is None:
+            return jsonify({'success': False, 'error': 'selection-expired',
+                            'message': _('Sélection expirée : relancez l\'export')}), 404
+    return Response(
+        stream_with_context(store.export_gpx(str(db_path), dataset_id, codes, title=dataset['name'])),
+        mimetype='application/gpx+xml',
+        headers={'Content-Disposition':
+                 f'attachment; filename="{_export_filename(dataset["name"], ".gpx")}"'},
+    )
 
 
 @evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/import', methods=['POST'])

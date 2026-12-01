@@ -50,6 +50,25 @@ base, au même format que les exports importés : il sert de sauvegarde avant
 une fusion délicate ou pour déplacer une zone vers une autre installation, et
 se ré-importe tel quel.
 
+## Export GPX
+
+Le menu du bouton d'export (onglet Données) produit aussi un **GPX de la
+sélection filtrée** affichée — filtres de l'onglet et sort des archivées sans
+date compris — au choix sans les caches archivées (`status` 0 seulement) ou
+avec (`archived="True"`, `available="False"`). Format des Pocket Queries
+(GPX 1.0 + extension `groundspeak:cache` 1.0.1), lu par GSAK, c:geo, Locus,
+les GPS Garmin… : un `<wpt>` par cache, nom, type, taille, D/T,
+propriétaire, pays/région, date de placement, altitude si connue, `id`
+numérique déduit du code GC (`gc_code_to_id`). Ni description, ni indice,
+ni logs : les exports CSV ne les contiennent pas.
+
+La sélection vit dans le navigateur : ses codes partent en JSON
+(`POST …/export.gpx`, une liste peut dépasser la limite des champs de
+formulaire), le serveur les garde en mémoire sous un jeton (15 min, 8
+sélections au plus), puis le fichier est téléchargé en flux par une simple
+navigation (`GET …/export.gpx?selection=<jeton>`) — pas de blob de plusieurs
+centaines de Mo dans la page.
+
 ## Format CSV
 
 Lecture en flux (`evolution_csv.py`), UTF-8 avec ou sans BOM, repli `cp1252`,
@@ -156,6 +175,8 @@ aux bases du mode Évolution.
 | `PATCH /api/evolution/datasets/<id>` | renommage `{ name }` |
 | `DELETE /api/evolution/datasets/<id>` | suppression (409 pendant un import) |
 | `GET /api/evolution/datasets/<id>/export.csv` | CSV fusionné de la base (en flux, BOM UTF-8, ré-importable tel quel) |
+| `POST /api/evolution/datasets/<id>/export.gpx` | sélection `{ codes: [...] }` retenue 15 min → 201 `{ token, count }` |
+| `GET /api/evolution/datasets/<id>/export.gpx` | GPX (format Pocket Query, en flux) de la base, ou de la sélection `?selection=<jeton>` (404 `selection-expired` sinon) |
 | `POST /api/evolution/datasets/<id>/import` | multipart `files` (plusieurs .csv, 500 Mo max chacun) → 202 `{ task_id }` |
 | `GET /api/evolution/datasets/<id>/data` | données en colonnes pour la carte et la page Statistiques (ETag par révision, 304 sans lire les données, corps gzip servi tel quel ; format v5 : + propriétaire, « [unknown name] » servi comme inconnu) |
 | `GET /api/evolution/datasets/<id>/caches/<code>` | détails d'une cache (popup) |

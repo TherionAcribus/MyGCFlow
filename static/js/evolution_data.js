@@ -138,7 +138,10 @@ function bindControls() {
     });
     el('btnEvolutionCreate')?.addEventListener('click', () => openNameModal('create'));
     el('btnEvolutionRename')?.addEventListener('click', () => openNameModal('rename'));
-    el('btnEvolutionExport')?.addEventListener('click', exportCurrentDataset);
+    el('btnEvolutionExport')?.addEventListener('show.bs.dropdown', refreshExportMenu);
+    el('btnEvolutionExportCsv')?.addEventListener('click', exportCurrentDataset);
+    el('btnEvolutionExportGpxActive')?.addEventListener('click', () => exportSelectionGpx(false));
+    el('btnEvolutionExportGpxAll')?.addEventListener('click', () => exportSelectionGpx(true));
     el('btnEvolutionDelete')?.addEventListener('click', openDeleteModal);
     el('btnEvolutionNameConfirm')?.addEventListener('click', confirmNameModal);
     el('inputEvolutionName')?.addEventListener('keydown', (e) => {
@@ -1222,6 +1225,61 @@ async function confirmNameModal() {
 function exportCurrentDataset() {
     if (!current) return;
     window.location.assign(`${CONFIG.BASE_URL}/api/evolution/datasets/${current.id}/export.csv`);
+}
+
+// Codes GC de la sélection filtrée affichée (filtres de l'onglet Données,
+// archivées sans date masquées selon le réglage). `withArchived` faux : les
+// seules caches encore actives au dernier export (status 0).
+function selectionCodes(withArchived) {
+    if (!base) return [];
+    const codes = [];
+    for (let k = 0; k < rows.length; k++) {
+        const i = rows[k];
+        if (!withArchived && base.status[i] !== 0) continue;
+        codes.push(base.code[i]);
+    }
+    return codes;
+}
+
+// Comptes affichés dans le menu d'export, recalculés à son ouverture.
+function refreshExportMenu() {
+    const counts = {
+        btnEvolutionExportGpxActive: selectionCodes(false).length,
+        btnEvolutionExportGpxAll: rows.length,
+    };
+    for (const [id, n] of Object.entries(counts)) {
+        const btn = el(id);
+        if (!btn) continue;
+        btn.disabled = n === 0;
+        const badge = btn.querySelector('[data-export-count]');
+        if (badge) badge.textContent = `(${formatNumber(n)})`;
+    }
+}
+
+// GPX de la sélection filtrée (format Pocket Query). Les codes partent en
+// JSON (une sélection peut en compter des centaines de milliers), puis le
+// fichier est téléchargé en flux par une simple navigation.
+async function exportSelectionGpx(withArchived) {
+    if (!current) return;
+    const codes = selectionCodes(withArchived);
+    if (codes.length === 0) {
+        pkg.showToast(t('Aucune cache à exporter dans la sélection.'), 'warning', t('Export GPX'));
+        return;
+    }
+    const url = `${CONFIG.BASE_URL}/api/evolution/datasets/${current.id}/export.gpx`;
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ codes }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.token) throw new Error(data.message || `HTTP ${response.status}`);
+        window.location.assign(`${url}?selection=${encodeURIComponent(data.token)}`);
+        pkg.showToast(t('${n} caches exportées en GPX.', { n: formatNumber(codes.length) }), 'success', t('Export GPX'));
+    } catch (e) {
+        pkg.showToast(t('Erreur : ${message}', { message: e.message }), 'error', t('Export GPX'));
+    }
 }
 
 function openDeleteModal() {

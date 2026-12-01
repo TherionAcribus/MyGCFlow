@@ -26,10 +26,31 @@
                                 title="{{ _('Renommer la base') }}" aria-label="{{ _('Renommer la base') }}">
                             <i class="ti ti-edit" aria-hidden="true"></i>
                         </button>
-                        <button type="button" id="btnEvolutionExport" class="btn btn-outline-secondary btn-icon"
-                                title="{{ _('Exporter la base en CSV') }}" aria-label="{{ _('Exporter la base en CSV') }}">
-                            <i class="ti ti-download" aria-hidden="true"></i>
-                        </button>
+                        <!-- GPX : sélection filtrée de la carte (format Pocket
+                             Query, pour GSAK, c:geo, un GPS…) ; CSV : base
+                             complète, ré-importable (sauvegarde). -->
+                        <div class="dropdown">
+                            <button type="button" id="btnEvolutionExport" class="btn btn-outline-secondary btn-icon"
+                                    data-bs-toggle="dropdown" aria-expanded="false"
+                                    title="{{ _('Exporter') }}" aria-label="{{ _('Exporter') }}">
+                                <i class="ti ti-download" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><h6 class="dropdown-header" id="evolutionExportGpxHeader">{{ _("Caches de la sélection filtrée, en GPX") }}</h6></li>
+                                <li><button type="button" id="btnEvolutionExportGpxActive" class="dropdown-item">
+                                    <i class="ti ti-map-pin me-1" aria-hidden="true"></i><span>{{ _("Caches non archivées") }}</span>
+                                    <span class="text-muted ms-1" data-export-count></span>
+                                </button></li>
+                                <li><button type="button" id="btnEvolutionExportGpxAll" class="dropdown-item">
+                                    <i class="ti ti-map-pins me-1" aria-hidden="true"></i><span>{{ _("Archivées comprises") }}</span>
+                                    <span class="text-muted ms-1" data-export-count></span>
+                                </button></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><button type="button" id="btnEvolutionExportCsv" class="dropdown-item">
+                                    <i class="ti ti-file-type-csv me-1" aria-hidden="true"></i><span>{{ _("Base complète en CSV (sauvegarde)") }}</span>
+                                </button></li>
+                            </ul>
+                        </div>
                         <button type="button" id="btnEvolutionDelete" class="btn btn-outline-danger btn-icon"
                                 title="{{ _('Supprimer la base') }}" aria-label="{{ _('Supprimer la base') }}">
                             <i class="ti ti-trash" aria-hidden="true"></i>
