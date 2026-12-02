@@ -363,14 +363,27 @@ EXPORT_FORMAT = 'mygcflow-parcours'
 EXPORT_VERSION = 1
 
 
+# Clé d'ajustement du mode d'un trajet : « leg:<départ>><arrivée> ».
+LEG_KEY_PREFIX = 'leg:'
+# « place:<id> », suivi ou non d'un suffixe de passage de base.
+_PLACE_KEY_RE = re.compile(r'place:(\d+)(:.*)?')
+
+
 def _remap_place_key(key: str, place_ids: dict) -> str:
     """Clé « place:<ancien id> » recollée sur l'id du lieu copié (les lieux
-    reçoivent un nouvel id à la duplication comme à l'import). Les autres
-    clés — trouvailles, Labs, DNF, lieux disparus — restent telles quelles."""
-    if key.startswith('place:') and key[6:].isdigit():
-        mapped = place_ids.get(int(key[6:]))
+    reçoivent un nouvel id à la duplication comme à l'import), ainsi que les
+    passages d'une base (« place:<id>:<date>:start ») et les deux bouts d'un
+    trajet (« leg:<départ>><arrivée> », mode imposé du segment). Les autres
+    clés — trouvailles, Labs, DNF, lieux disparus — restent telles quelles.
+    Même règle que `remapPlaceKey` de parcours_adjust.mjs."""
+    if key.startswith(LEG_KEY_PREFIX) and '>' in key:
+        sides = key[len(LEG_KEY_PREFIX):].split('>')
+        return LEG_KEY_PREFIX + '>'.join(_remap_place_key(side, place_ids) for side in sides)
+    match = _PLACE_KEY_RE.fullmatch(key)
+    if match:
+        mapped = place_ids.get(int(match.group(1)))
         if mapped is not None:
-            return f'place:{mapped}'
+            return f'place:{mapped}{match.group(2) or ""}'
     return key
 
 
@@ -525,12 +538,13 @@ def count_orphaned_gc_overrides(session, parcours_id: int) -> int:
     """Ajustements du parcours visant un code GC absent de la base.
 
     Seules les clés nues sont comptées : « lab: », « dnf: » et « place: »
-    renvoient à d'autres sources, hors de ce contrôle. Les clés sont peu
+    renvoient à d'autres sources, hors de ce contrôle, et « leg: » à un
+    trajet (mode imposé d'un segment). Les clés sont peu
     nombreuses (MAX_OVERRIDES) mais la base peut être grande : la présence
     est relevée par lots plutôt qu'en chargeant tous les codes."""
     rows = session.query(ParcoursOverride.stop_key).filter_by(parcours_id=parcours_id).all()
     keys = [key for (key,) in rows
-            if isinstance(key, str) and not key.startswith(('lab:', 'dnf:', 'place:'))]
+            if isinstance(key, str) and not key.startswith(('lab:', 'dnf:', 'place:', LEG_KEY_PREFIX))]
     unique = list(dict.fromkeys(keys))
     missing = set(unique)
     for start in range(0, len(unique), 500):
@@ -569,8 +583,10 @@ BASE_ROLES = ('both', 'start', 'end')
 PLACE_CATEGORIES = ('other', 'parking', 'meal', 'viewpoint', 'lodging', 'supply', 'custom')
 # Icône Tabler libre pour la catégorie « custom » (« ti-flag »…).
 _ICON_RE = re.compile(r'ti-[a-z0-9][a-z0-9-]{0,46}')
-# Mode du trajet vers l'étape suivante (lot 6) ; `straight` : ligne droite,
-# sans itinéraire (avion, ferry…).
+# Mode d'un trajet (lot 6) ; `straight` : ligne droite, sans itinéraire
+# (avion, ferry…). Posé sur la clé du segment, « leg:<départ>><arrivée> »
+# (`legOverrideKey` de parcours_reconstruct.mjs) ; une clé d'étape portant
+# `legMode` est l'ancien format, encore lu par la page.
 LEG_MODES = ('walk', 'bike', 'car', 'straight')
 # Fiche de l'étape forcée ou masquée ; absent/null : suit les réglages.
 INFO_CARD_STATES = ('force', 'hide')

@@ -6,21 +6,27 @@
 // POST /api/parcours/routes), un appel par SUITE de trajets consécutifs de
 // même profil dans une journée : une journée coûte une poignée d'appels.
 //
-// Mode d'un trajet : celui imposé par l'étape de départ (`legMode` de ses
-// ajustements), sinon à pied jusqu'à walkMaxKm (1,5 km), en voiture
-// jusqu'à STRAIGHT_BEYOND_KM, en ligne droite au-delà (avion, ferry : pas
-// d'itinéraire). La nuit n'est jamais routée (d'une journée à l'autre), ni
-// un trajet qui suit déjà une trace GPS (prioritaire).
+// Mode d'un trajet : celui imposé pour ce segment (`forcedLegMode`, clé
+// d'ajustement `leg:<départ>><arrivée>`), sinon à pied jusqu'à walkMaxKm
+// (1,5 km), en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne droite au-delà
+// (avion, ferry : pas d'itinéraire) — `legModeFor` de parcours_reconstruct.mjs.
+// La nuit n'est jamais routée (d'une journée à l'autre), ni un trajet qui
+// suit déjà une trace GPS (prioritaire).
 //
 // Aucune dépendance au DOM ni à OpenLayers : testé sous Node
 // (tests/js/parcours_routing.test.mjs).
 
 import { groundDistanceKm } from './travel_trail.mjs';
-import { RECONSTRUCT_DEFAULTS } from './parcours_reconstruct.mjs';
+import {
+    LEG_MODES,
+    RECONSTRUCT_DEFAULTS,
+    STRAIGHT_BEYOND_KM,
+    forcedLegMode,
+    legModeFor,
+} from './parcours_reconstruct.mjs';
 
-export const LEG_MODES = Object.freeze(['walk', 'bike', 'car', 'straight']);
+export { LEG_MODES, STRAIGHT_BEYOND_KM, legModeFor };
 export const ROUTE_PROFILES = Object.freeze({ walk: 'foot', bike: 'bike', car: 'car' });
-export const STRAIGHT_BEYOND_KM = 300;
 // openrouteservice : 50 points au plus par itinéraire.
 export const MAX_RUN_WAYPOINTS = 50;
 
@@ -28,17 +34,10 @@ export function legKey(fromKey, toKey) {
     return `${fromKey}>${toKey}`;
 }
 
-// Mode d'un trajet de `km` km, `forced` : mode imposé ou null.
-export function legModeFor(km, forced = null, opts = RECONSTRUCT_DEFAULTS) {
-    if (LEG_MODES.includes(forced)) return forced;
-    if (km <= opts.walkMaxKm) return 'walk';
-    return km <= STRAIGHT_BEYOND_KM ? 'car' : 'straight';
-}
-
 // Requêtes à envoyer : [{ profile, keys: [« from>to »], waypoints: [[lon,
 // lat]] }], une par suite de trajets consécutifs de même profil dans une
-// journée. `overrides` : Map clé d'étape → ajustements ; `skip` : trajets à
-// ne pas router (déjà sur une trace).
+// journée. `overrides` : Map clé d'ajustement → ajustements ; `skip` :
+// trajets à ne pas router (déjà sur une trace).
 export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set(), opts = RECONSTRUCT_DEFAULTS } = {}) {
     const runs = [];
     for (const day of reconstructed?.days || []) {
@@ -48,7 +47,7 @@ export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set
             const b = day.stops[i];
             const key = legKey(a.key, b.key);
             const km = groundDistanceKm([a.lon, a.lat], [b.lon, b.lat]);
-            const mode = legModeFor(km, overrides.get(a.key)?.legMode ?? null, opts);
+            const mode = legModeFor(km, forcedLegMode(overrides, a.key, b.key), opts);
             const profile = ROUTE_PROFILES[mode];
             // Deux étapes au même endroit : rien à router.
             if (!profile || skip.has(key) || km < 0.005) {

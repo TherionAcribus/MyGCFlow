@@ -263,6 +263,9 @@ export function buildParcoursTimeline(reconstructed, {
                     km: legKm,
                     // Chemin d'un itinéraire (lot 6) : son mode ; d'une trace : « track ».
                     mode: night ? 'night' : (leg?.routed ? leg.mode : path ? 'track' : (leg?.mode || 'walk')),
+                    // Mode imposé par l'utilisateur pour ce trajet : prime
+                    // pour le pictogramme, y compris sur une trace.
+                    forced: night ? null : (leg?.forced || null),
                     night,
                     photos: legPhotos,
                     photoQ: legPhotoQ,
@@ -520,6 +523,13 @@ function cumulativeKm(path) {
         cum.push(cum[i - 1] + distanceKm({ lon: path[i - 1][0], lat: path[i - 1][1] }, { lon: path[i][0], lat: path[i][1] }));
     }
     return cum;
+}
+
+// Longueur d'un chemin [[lon, lat], …] en km (trajet sur une trace GPS).
+export function pathLengthKm(path) {
+    if (!Array.isArray(path) || path.length < 2) return 0;
+    const cum = cumulativeKm(path);
+    return cum[cum.length - 1];
 }
 
 // Avancement `progress` (0..1, en distance) le long d'un trajet : { index, f }
@@ -933,18 +943,20 @@ export function endCardAt(timeline, qf, options = {}) {
 
 export const HEAD_MODES = Object.freeze(['walk', 'bike', 'car', 'plane', 'night']);
 
-// Mode de déplacement d'un trajet, pour le pictogramme de la tête : celui de
-// l'itinéraire ou imposé ; sur une trace ou en ligne droite, déduit de la
-// vitesse de l'horaire (au-delà de 150 km en ligne droite : l'avion).
-export function legTravelMode(timeline, legIndex) {
-    const leg = timeline?.legs?.[legIndex];
+const GROUND_MODES = Object.freeze(['walk', 'bike', 'car']);
+
+// Mode de déplacement d'un trajet `leg` ({ mode, km, forced?, night? }) qui
+// dure `minutes` dans l'horaire, pour le pictogramme : le mode imposé à pied,
+// vélo ou voiture (même sur une trace GPS), sinon celui de l'itinéraire ou de
+// l'estimation ; sur une trace ou en ligne droite, déduit de la vitesse
+// (au-delà de 150 km en ligne droite : l'avion). Partagé par la tête et la
+// liste des étapes (parcours_stops_panel.mjs).
+export function travelModeOf(leg, minutes) {
     if (!leg) return 'walk';
     if (leg.night) return 'night';
-    if (leg.mode === 'walk' || leg.mode === 'bike' || leg.mode === 'car') return leg.mode;
-    if (leg.mode === 'straight' && leg.km > 150) return 'plane';
-    const a = timeline.stops[leg.from];
-    const b = timeline.stops[leg.to];
-    const minutes = (b.arrivalMin ?? NaN) - ((a.arrivalMin ?? NaN) + (a.visitMin ?? 0));
+    if (GROUND_MODES.includes(leg.forced)) return leg.forced;
+    if (GROUND_MODES.includes(leg.mode)) return leg.mode;
+    if ((leg.mode === 'straight' || leg.forced === 'straight') && leg.km > 150) return 'plane';
     if (Number.isFinite(minutes) && minutes > 0) {
         const speed = leg.km / (minutes / 60);
         if (speed < 7) return 'walk';
@@ -952,6 +964,16 @@ export function legTravelMode(timeline, legIndex) {
         return speed > 250 ? 'plane' : 'car';
     }
     return leg.km <= 1.5 ? 'walk' : 'car';
+}
+
+// Mode du trajet `legIndex` de la chronologie (pictogramme de la tête).
+export function legTravelMode(timeline, legIndex) {
+    const leg = timeline?.legs?.[legIndex];
+    if (!leg) return 'walk';
+    if (leg.night) return 'night';
+    const a = timeline.stops[leg.from];
+    const b = timeline.stops[leg.to];
+    return travelModeOf(leg, (b?.arrivalMin ?? NaN) - ((a?.arrivalMin ?? NaN) + (a?.visitMin ?? 0)));
 }
 
 // Pictogramme de la tête à `qf` : le trajet en cours ; à l'arrêt, le trajet

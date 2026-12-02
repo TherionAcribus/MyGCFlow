@@ -177,6 +177,40 @@ export function legForKm(km, opts = RECONSTRUCT_DEFAULTS, mode = null) {
     return { km, mode: 'car', minutes: opts.parkMin + (km * opts.carDetour / speed) * 60 };
 }
 
+// Modes d'un trajet (lot 6) ; `straight` : ligne droite, sans itinéraire
+// (avion, ferry). Au-delà de STRAIGHT_BEYOND_KM, le choix automatique.
+export const LEG_MODES = Object.freeze(['walk', 'bike', 'car', 'straight']);
+export const STRAIGHT_BEYOND_KM = 300;
+
+// Mode d'un trajet de `km` km à vol d'oiseau, `forced` : mode imposé ou null.
+// À pied jusqu'à walkMaxKm, en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne
+// droite au-delà.
+export function legModeFor(km, forced = null, opts = RECONSTRUCT_DEFAULTS) {
+    if (LEG_MODES.includes(forced)) return forced;
+    if (km <= opts.walkMaxKm) return 'walk';
+    return km <= STRAIGHT_BEYOND_KM ? 'car' : 'straight';
+}
+
+// Mode imposé d'un trajet : attaché au SEGMENT (départ → arrivée), sous la
+// clé d'ajustement `leg:<départ>><arrivée>` — réordonner les étapes ne le
+// reporte pas sur un autre trajet ; revenir à l'ordre d'avant le retrouve.
+export const LEG_KEY_PREFIX = 'leg:';
+
+export function legOverrideKey(fromKey, toKey) {
+    return `${LEG_KEY_PREFIX}${fromKey}>${toKey}`;
+}
+
+// Mode imposé du trajet `fromKey` → `toKey`, ou null. Ancien format (avant
+// le 2026-12-02) : `legMode` posé sur l'étape de départ, valable pour le
+// trajet qui en part, quel qu'il soit — lu à défaut du segment, converti
+// dès que l'utilisateur rechoisit le mode de ce trajet.
+export function forcedLegMode(overrides, fromKey, toKey) {
+    const own = overrides?.get?.(legOverrideKey(fromKey, toKey))?.legMode;
+    if (LEG_MODES.includes(own)) return own;
+    const legacy = overrides?.get?.(fromKey)?.legMode;
+    return LEG_MODES.includes(legacy) ? legacy : null;
+}
+
 // Durée de trajet servant au coût d'une insertion : à pied jusqu'à
 // walkMaxKm, puis seuls les kilomètres AU-DELÀ vont en voiture, sans
 // stationnement. Pentes décroissantes (concave) : l'inégalité triangulaire
@@ -477,8 +511,11 @@ function orderDay(stops, anchorMin, start, end, opts) {
 // estimées, < 1 = journée comprimée, > 1 = étirée entre deux ancres. Les
 // durées de visite rendues sont les durées mises à l'échelle.
 // Trajets : itinéraire calculé (`legHints`, « from>to » → { minutes, km,
-// mode }, lot 6) s'il y en a un, sinon estimation, au mode imposé par
-// l'étape de départ (`overrides`, legMode) le cas échéant.
+// mode }, lot 6) s'il y en a un, sinon estimation, au mode imposé pour ce
+// trajet (`forcedLegMode`) le cas échéant. Chaque trajet garde son mode
+// imposé (`forced`) : le pictogramme le suit même sur une trace GPS. Un
+// trajet en ligne droite (imposée, ou au-delà de STRAIGHT_BEYOND_KM) a le
+// mode `straight`, sa durée reste estimée comme en voiture.
 function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints = null } = {}) {
     const m = order.length;
     // Durée de visite imposée (lot « durée réglable ») ou estimée du type.
@@ -492,11 +529,16 @@ function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints
         const from = stops[order[k - 1]];
         const to = stops[order[k]];
         const hint = legHints?.get?.(`${from.key}>${to.key}`);
-        const forced = overrides?.get?.(from.key)?.legMode;
-        const leg = hint && Number.isFinite(hint.minutes)
-            ? { km: hint.km, mode: hint.mode, minutes: hint.minutes, routed: true }
-            : legForKm(groundDistanceKm(point(from), point(to)), opts, forced === 'straight' ? null : forced);
-        legs.push({ from: from.key, to: to.key, ...leg });
+        const forced = forcedLegMode(overrides, from.key, to.key);
+        let leg;
+        if (hint && Number.isFinite(hint.minutes)) {
+            leg = { km: hint.km, mode: hint.mode, minutes: hint.minutes, routed: true };
+        } else {
+            const km = groundDistanceKm(point(from), point(to));
+            leg = legForKm(km, opts, forced === 'straight' ? null : forced);
+            if (legModeFor(km, forced, opts) === 'straight') leg.mode = 'straight';
+        }
+        legs.push({ from: from.key, to: to.key, ...leg, forced });
         travel.push(leg.minutes);
     }
     // Durée estimée de l'arrivée en k à l'arrivée en k + 1 ; la dernière

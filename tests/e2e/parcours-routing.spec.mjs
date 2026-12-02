@@ -104,11 +104,16 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   await expect.poll(() => requests.length).toBe(before + 2);
   await expect.poll(async () => (await snapshot(page)).routing.state).toBe('ready');
 
-  // Mode imposé : GCPAR01 → GCPAR02 en voiture (profil car), stationnement compris.
+  // Mode imposé : GCPAR01 → GCPAR02 en voiture (profil car), stationnement
+  // compris — choisi sur la ligne de trajet entre les deux étapes.
   const revision = state.adjustmentRevision;
-  await page.locator('.parcours-stop[data-stop-key="GCPAR01"] .parcours-stop-text').click();
-  await page.locator('.parcours-stop-edit[data-edit-key="GCPAR01"] .parcours-edit-leg').selectOption('car');
+  const leg = page.locator('.parcours-leg[data-leg-key="GCPAR01>GCPAR02"]');
+  await expect(leg).toHaveAttribute('data-mode', 'walk');
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-mode[data-mode="car"]').click();
   await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(revision);
+  await expect(leg).toHaveAttribute('data-forced', 'car');
+  await expect(leg).toHaveAttribute('data-mode', 'car');
   await expect.poll(() => requests.some((url) => url.includes('/routed-car/'))).toBe(true);
   await expect.poll(async () => (await snapshot(page)).routing.modes).toEqual(['walk', 'car', 'walk']);
   // GCPAR02 : 09:40 + 10 min de visite + 30 min de route + 5 min de stationnement.

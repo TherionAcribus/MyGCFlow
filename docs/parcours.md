@@ -87,7 +87,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces et appareils repris au mieux. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
 | `GET /api/parcours/<id>/inputs` | Entrées de la reconstruction (ci-dessous), avec `overrides` et `places` |
 | `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces avec leurs points |
-| `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. Renvoie `{overrides}` |
+| `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `legMode` se pose sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet ») ; posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |
 | `DELETE /api/parcours/<id>/overrides` | Annule tous les ajustements (les lieux restent). Renvoie `{overrides}` |
 | `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}` ou base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) |
 | `PATCH` / `DELETE /api/parcours/<id>/places/<pid>` | Modification (patch), suppression |
@@ -835,8 +835,10 @@ Relevé : `listPlaying` de `getParcoursSnapshot()`.
 **Tête** (réglage « Géocacheur », défaut : pictogramme) : un rond de la
 couleur du trait et un glyphe Tabler (`ti-walk`, `ti-bike`, `ti-car`,
 `ti-plane`, `ti-moon`), lu dans la feuille de style et dessiné au canevas.
-Le mode vient de `headModeAt` / `legTravelMode` :
-- l'itinéraire ou le mode imposé ;
+Le mode vient de `headModeAt` / `legTravelMode` (règle commune
+`travelModeOf`, aussi utilisée par la ligne de trajet de la liste) :
+- le mode imposé à pied, à vélo ou en voiture — même sur une trace GPS ;
+- celui de l'itinéraire ou de l'estimation ;
 - sur une trace ou en ligne droite, déduit de la vitesse de l'horaire :
   moins de 7 km/h à pied, moins de 22 km/h à vélo, au-delà en voiture,
   au-delà de 250 km/h en avion ;
@@ -1573,16 +1575,47 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 - la clé openrouteservice est stockée dans settings.json mais **jamais
   renvoyée** par `GET /api/settings` (`ors_key_set` seulement).
 
-**Mode d'un trajet** (`legModeFor`) :
-- celui imposé depuis l'étape de départ (« Trajet vers l'étape suivante » :
-  à pied, vélo, voiture, ligne droite ; `legMode` des ajustements,
-  migration v14) ;
+**Mode d'un trajet** (`legModeFor`, `forcedLegMode` de
+parcours_reconstruct.mjs) :
+- celui imposé pour ce trajet : à pied, vélo, voiture, ligne droite ;
 - sinon à pied jusqu'à 1,5 km, en voiture jusqu'à 300 km, en ligne droite
-  au-delà (avion, ferry).
+  au-delà (avion, ferry) — à vol d'oiseau.
+
+**Choisir le mode** : dans la liste des étapes, une ligne de trajet
+(`.parcours-leg`, `data-leg-key="<départ>><arrivée>"`) sépare deux étapes
+consécutives — pictogramme et mode effectif (le même que la tête de
+lecture), distance, durée de l'horaire, « trace GPS » le cas échéant ; un
+cadenas et la couleur d'accent signalent un mode imposé. Un clic ouvre le
+choix : « Automatique (…) » (ce que l'app choisirait : selon la distance
+à vol d'oiseau, ou la vitesse sur une trace), à pied, à vélo, en voiture,
+en ligne droite. Aussi au départ d'une base (le trajet du matin depuis
+l'hôtel). Lignes masquées dans une vue filtrée (recherche, « à
+vérifier »), où deux lignes voisines ne sont pas deux étapes consécutives.
+Lâcher une étape glissée sur une ligne de trajet l'insère entre ses deux
+étapes.
+
+Le choix est **attaché au segment** : ajustement de clé
+`leg:<départ>><arrivée>` (`legOverrideKey`), avec `legMode` seul.
+Réordonner les étapes ne le reporte sur aucun autre trajet ; revenir à
+l'ordre d'avant le retrouve (la ligne reste en base, sans effet, tant
+qu'elle n'est pas remise à « Automatique » ou effacée par « Réinitialiser
+les ajustements »). Ses bouts « place:<id> », passages de base
+compris (`place:<id>:<date>:start`), sont recollés à la duplication, à
+l'import (`_remap_place_key`) et à l'annulation d'une suppression de lieu
+(`remapPlaceKey` de parcours_adjust.mjs) ; elle n'entre pas dans le compte
+`orphanedOverrides`. Ancien format (avant le 2026-12-02) : `legMode` posé
+sur la clé de l'étape de départ, valable pour le trajet qui en part quel
+qu'il soit — lu à défaut du segment, et converti (segment posé, ancienne
+valeur effacée dans le même envoi) dès que le mode de ce trajet est
+rechoisi.
 
 Ni la nuit ni un trajet déjà sur une trace GPS ne sont routés. Sans
 itinéraire, un mode imposé change quand même l'estimation (vélo : 15 km/h,
-détour ×1,2).
+détour ×1,2). Un trajet en ligne droite (imposée, ou au-delà de 300 km)
+porte le mode `straight` dans la reconstruction ; sa durée reste estimée
+comme en voiture. Chaque trajet reconstruit garde son mode imposé
+(`forced`), repris par la chronologie : sur une trace, le pictogramme suit
+le mode imposé plutôt que la vitesse.
 
 **Côté page** (`rebuild` puis `ensureRoutes` de parcours_data.js) :
 1. le parcours s'affiche d'abord avec ce qui est connu ;
@@ -1694,7 +1727,7 @@ corrigées » de la liste.
   moins de 60 m d'un lieu ou d'une base de la journée (ou sans date)
   écartés. « Créer ce lieu » pose un lieu de catégorie `parking`, sans
   heure : la reconstruction le place, et son tronçon se règle comme les
-  autres (`legMode` : voiture jusqu'au parking, puis à pied). Rien n'est
+  autres (lignes de trajet : voiture jusqu'au parking, puis à pied). Rien n'est
   retenu d'une proposition ignorée. Relevé `parkings` (date → liste) de
   `getParcoursSnapshot()`.
 

@@ -794,8 +794,9 @@ class AdjustmentTests(_Base):
         self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
             {"key": "GC1", "rank": 1, "visitMin": 30},
             {"key": "GC2", "position": {"lat": 45.2, "lon": 5.2}}]})
-        self.post(f"/api/parcours/{pid}/places",
-                  {"kind": "base", "name": "Hôtel", "lat": 45.9, "lon": 6.12, "role": "end"})
+        hotel = self.post(f"/api/parcours/{pid}/places",
+                          {"kind": "base", "name": "Hôtel", "lat": 45.9, "lon": 6.12, "role": "end"}
+                          ).get_json()["place"]
         resto = self.post(f"/api/parcours/{pid}/places",
                           {"kind": "place", "name": "Resto", "lat": 45.5, "lon": 6.5,
                            "date": "2025-07-12", "category": "custom", "icon": "ti-tree"}
@@ -804,6 +805,18 @@ class AdjustmentTests(_Base):
         # nouvel id du lieu copié ou importé, pas celui de la source.
         self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
             {"key": f"place:{resto['id']}", "pinnedTime": "12:00", "legMode": "bike"}]})
+        # Modes imposés de trajets (clé du segment) : leurs bouts « place:<id> »,
+        # passage de base compris, suivent aussi les lieux recréés.
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": f"leg:GC1>place:{resto['id']}", "legMode": "car"},
+            {"key": f"leg:place:{resto['id']}>place:{hotel['id']}:2025-07-12:end", "legMode": "walk"}]})
+
+        def leg_keys(inputs):
+            places = {p["name"]: p["id"] for p in inputs["places"]}
+            expected = {f"leg:GC1>place:{places['Resto']}": "car",
+                        f"leg:place:{places['Resto']}>place:{places['Hôtel']}:2025-07-12:end": "walk"}
+            found = {o["key"]: o["legMode"] for o in inputs["overrides"] if o["key"].startswith("leg:")}
+            self.assertEqual(found, expected)
 
         # Duplication : sélection, ajustements et lieux copiés.
         copy = self.post(f"/api/parcours/{pid}/duplicate", {})
@@ -819,12 +832,13 @@ class AdjustmentTests(_Base):
         place_override = next(o for o in inputs["overrides"] if o["key"].startswith("place:"))
         self.assertEqual(place_override["key"], f"place:{inputs['places'][1]['id']}")
         self.assertEqual((place_override["pinnedTime"], place_override["legMode"]), ("12:00", "bike"))
+        leg_keys(inputs)
 
         # Export : le document porte tout le nécessaire.
         exported = self.get(f"/api/parcours/{pid}/export").get_json()
         self.assertEqual(exported["format"], "mygcflow-parcours")
         self.assertEqual(exported["version"], 1)
-        self.assertEqual(len(exported["overrides"]), 3)
+        self.assertEqual(len(exported["overrides"]), 5)
         self.assertEqual(len(exported["places"]), 2)
 
         # Import : le parcours recréé retrouve ajustements et lieux.
@@ -838,6 +852,7 @@ class AdjustmentTests(_Base):
         self.assertEqual(inputs["places"][0]["name"], "Hôtel")
         place_override = next(o for o in inputs["overrides"] if o["key"].startswith("place:"))
         self.assertEqual(place_override["key"], f"place:{inputs['places'][1]['id']}")
+        leg_keys(inputs)
 
         # Document invalide ou ajustement hors plage : rien n'est importé.
         for body in [{"format": "autre"}, {"parcours": {"name": "X"}},
@@ -926,6 +941,8 @@ class ImportFeedbackTests(_Base):
             {"key": "dnf:123", "rank": 4},
             {"key": "place:99", "rank": 5},
             {"key": "GCOK", "rank": 6},
+            # Mode imposé d'un trajet : pas une trouvaille.
+            {"key": "leg:GCABSENT>GCOK", "legMode": "car"},
         ])
         response = self.post("/api/parcours/import", payload)
         self.assertEqual(response.status_code, 201, response.get_json())

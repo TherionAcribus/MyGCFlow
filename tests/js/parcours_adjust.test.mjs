@@ -4,7 +4,7 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createParcoursAdjust } from '../../static/js/parcours_adjust.mjs';
+import { createParcoursAdjust, remapPlaceKey } from '../../static/js/parcours_adjust.mjs';
 
 // updateButtons touche le DOM (boutons Annuler/Rétablir de la page) : absents.
 globalThis.document = { getElementById: () => null };
@@ -161,4 +161,14 @@ test('fermeture avec des écritures en file : closingWrites les renvoie toutes',
     await drain();
     assert.equal(adjust.closingWrites().length, 0);
     assert.deepEqual(server.overrides.map((o) => o.key).sort(), ['gc:1', 'gc:2']);
+});
+
+test('recollage d’un lieu recréé : clé du lieu, passages de base, bouts d’un trajet', () => {
+    const remap = (key) => remapPlaceKey(key, 'place:5', 'place:9');
+    assert.equal(remap('place:5'), 'place:9');
+    assert.equal(remap('place:5:2025-07-12:start'), 'place:9:2025-07-12:start');
+    assert.equal(remap('leg:place:5:2025-07-12:start>GC1'), 'leg:place:9:2025-07-12:start>GC1');
+    assert.equal(remap('leg:GC1>place:5'), 'leg:GC1>place:9');
+    // Un autre lieu (préfixe commun) et les autres clés restent tels quels.
+    for (const key of ['place:55', 'leg:place:55>GC1', 'GC5', 'lab:abc', 'dnf:5']) assert.equal(remap(key), key);
 });

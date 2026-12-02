@@ -578,6 +578,13 @@ Autres repères :
   seule ; la fixture n'en a que sur la journée 2) — le bouton porte le
   compte des étapes concernées (`.parcours-review-count`, masqué à zéro,
   hors recherche texte et hors exclues).
+  Mode d'un trajet : ligne `.parcours-leg[data-leg-key="<départ>><arrivée>"]`
+  entre deux étapes (`data-mode` effectif, `data-forced` si imposé ; absente
+  en vue filtrée), `.parcours-leg-toggle` puis
+  `.parcours-leg-mode[data-mode="car"|…|"auto"]` ; l'ajustement vit sous la
+  clé `leg:<départ>><arrivée>`, pas sur l'étape — exemple dans le dernier
+  test de `parcours-adjust.spec.mjs`. Une ligne de trajet n'est pas une
+  `.parcours-stop` : un compte de `li` de la liste les inclut.
   Actions des lignes d'étape (lire, monter, descendre, poignée) : dans un
   conteneur `.parcours-stop-actions` superposé au bout de la ligne, hors du
   flux — le texte prend toute la largeur au repos — visible au

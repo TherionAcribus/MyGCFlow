@@ -27,6 +27,8 @@ import {
     headModeAt,
     lastStopReached,
     legTravelMode,
+    pathLengthKm,
+    travelModeOf,
     nightLevelAt,
     normalizePlayback,
     openCardAt,
@@ -318,6 +320,29 @@ test('tête : mode du trajet, déduit de la vitesse sur une trace ou en ligne dr
     assert.equal(legTravelMode(fake('track', 40, 30), 0), 'car');
     assert.equal(legTravelMode(fake('straight', 600, 90), 0), 'plane');
     assert.equal(legTravelMode(fake('straight', 3, NaN), 0), 'car');
+    // Mode imposé : prime, même sur une trace (la vitesse dirait « vélo »).
+    const forced = (mode, km, minutes, by) => {
+        const tl2 = fake(mode, km, minutes);
+        tl2.legs[0].forced = by;
+        return tl2;
+    };
+    assert.equal(legTravelMode(forced('track', 8, 30, 'car'), 0), 'car');
+    assert.equal(legTravelMode(forced('track', 40, 30, 'walk'), 0), 'walk');
+    assert.equal(legTravelMode(forced('track', 600, 90, 'straight'), 0), 'plane');
+    assert.equal(legTravelMode(forced('track', 8, 30, 'straight'), 0), 'bike');
+    assert.equal(travelModeOf({ mode: 'car', km: 3, forced: 'bike' }, 10), 'bike');
+    assert.equal(travelModeOf({ mode: 'walk', km: 1, night: true }, 10), 'night');
+});
+
+test('chronologie : le mode imposé d’un trajet passe sur ses jambes', () => {
+    const recon = sample();
+    recon.days[0].legs = recon.days[0].legs.map((leg, i) => (i === 0 ? { ...leg, forced: 'bike' } : leg));
+    const tl = buildParcoursTimeline(recon);
+    assert.equal(tl.legs[0].forced, 'bike');
+    assert.equal(tl.legs.find((l) => l.night)?.forced ?? null, null);
+    assert.equal(legTravelMode(tl, 0), 'bike');
+    assert.equal(Math.round(pathLengthKm([[5, 45], [5, 46]]) * 10) / 10, 111.2);
+    assert.equal(pathLengthKm(null), 0);
 });
 
 test('barre de chronologie : arrivées par quantum, Labs à part, cumul', () => {

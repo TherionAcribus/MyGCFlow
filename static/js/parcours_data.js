@@ -1522,6 +1522,9 @@ const stopsPanel = createStopsPanel({
     getMap: () => pkg.getMap?.(),
     showDataTab: () => pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]')),
     photoStrip: stopPhotoStrip,
+    // Chemin connu d'un trajet « from>to » (trace GPS ou itinéraire) : la
+    // ligne de trajet de la liste y lit la vraie longueur d'une trace.
+    legPathOf: (key) => legPaths.get(key) || null,
     // « Lire depuis ici » : l'étape directement, la journée depuis sa nuit
     // (le carton « Jour n » s'affiche donc aussi). `timeline.days` ne liste
     // que les journées avec étapes : le rang se relit par la première étape.

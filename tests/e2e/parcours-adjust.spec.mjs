@@ -741,3 +741,60 @@ test('export GPX : une route par journée, étapes dans l’ordre', async ({ pag
   expect(gpx.indexOf('GCPAR03')).toBeGreaterThan(-1);
   expect(gpx.indexOf('GCPAR03')).toBeLessThan(gpx.indexOf('GCPAR05'));
 });
+
+test('mode d’un trajet : choisi sur la ligne entre deux étapes, attaché au segment, au départ d’une base', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const hotel = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'base', name: 'Hôtel', lat: 45.91, lon: 6.13, role: 'start' },
+  });
+  expect(hotel.status()).toBe(201);
+  const baseKey = `place:${(await hotel.json()).place.id}:2025-07-12:start`;
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+  expect(state.days[0].keys).toEqual([baseKey, 'GCPAR03', 'GCPAR01', 'GCPAR02']);
+  // Une ligne de trajet entre deux étapes consécutives de chaque journée.
+  await expect(page.locator(`section[data-date="2025-07-12"] .parcours-leg`)).toHaveCount(3);
+  await expect(page.locator(`section[data-date="2025-07-13"] .parcours-leg`)).toHaveCount(2);
+
+  const leg = (from, to) => page.locator(`.parcours-leg[data-leg-key="${from}>${to}"]`);
+  async function chooseMode(from, to, mode) {
+    const revision = (await snapshot(page)).adjustmentRevision;
+    await leg(from, to).locator('.parcours-leg-toggle').click();
+    await expect(leg(from, to).locator('.parcours-leg-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(leg(from, to).locator('.parcours-leg-mode[data-mode="auto"]')).toContainText('Automatique');
+    await leg(from, to).locator(`.parcours-leg-mode[data-mode="${mode}"]`).click();
+    return adjusted(page, revision);
+  }
+
+  // Au départ de la base : le trajet du matin se fait en voiture.
+  state = await chooseMode(baseKey, 'GCPAR03', 'car');
+  await expect(leg(baseKey, 'GCPAR03')).toHaveAttribute('data-forced', 'car');
+  await expect(leg(baseKey, 'GCPAR03')).toHaveAttribute('data-mode', 'car');
+  await expect(leg(baseKey, 'GCPAR03').locator('.parcours-leg-modes')).toHaveCount(0);
+  expect(state.overrides.find((o) => o.key === `leg:${baseKey}>GCPAR03`)?.legMode).toBe('car');
+
+  // GCPAR03 → GCPAR01 à vélo, puis GCPAR03 descend : ce segment n'existe
+  // plus, aucun autre trajet n'hérite du vélo ni de la voiture.
+  state = await chooseMode('GCPAR03', 'GCPAR01', 'bike');
+  await expect(leg('GCPAR03', 'GCPAR01')).toHaveAttribute('data-mode', 'bike');
+  await clickAction(page, 'GCPAR03', '.parcours-stop-down');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual([baseKey, 'GCPAR01', 'GCPAR03', 'GCPAR02']);
+  await expect(page.locator('.parcours-leg[data-forced]')).toHaveCount(0);
+
+  // Retour à l'ordre automatique : les deux segments et leurs modes reviennent.
+  await page.locator('.parcours-day-auto').click();
+  state = await adjusted(page, state.adjustmentRevision);
+  await expect(leg('GCPAR03', 'GCPAR01')).toHaveAttribute('data-forced', 'bike');
+  await expect(leg(baseKey, 'GCPAR03')).toHaveAttribute('data-forced', 'car');
+
+  // Enregistré : rechargement, mêmes modes ; « Automatique » retire l'ajustement.
+  await openReady(page);
+  await expect(leg(baseKey, 'GCPAR03')).toHaveAttribute('data-forced', 'car');
+  state = await chooseMode(baseKey, 'GCPAR03', 'auto');
+  await expect(leg(baseKey, 'GCPAR03')).not.toHaveAttribute('data-forced', /.*/);
+  expect(state.overrides.map((o) => o.key)).toEqual(['leg:GCPAR03>GCPAR01']);
+  expect(errors).toEqual([]);
+});
+

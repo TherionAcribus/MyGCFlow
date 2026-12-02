@@ -2,7 +2,7 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reconstructParcours } from '../../static/js/parcours_reconstruct.mjs';
+import { forcedLegMode, legOverrideKey, reconstructParcours } from '../../static/js/parcours_reconstruct.mjs';
 import {
     cacheKey,
     legModeFor,
@@ -12,6 +12,7 @@ import {
 } from '../../static/js/parcours_routing.mjs';
 
 const LON_PER_KM = 1 / (111.195 * Math.cos(45 * Math.PI / 180));
+const applyMap = (rows) => new Map(rows.map((o) => [o.key, o]));
 const stop = (key, km, extra = {}) => ({
     key, kind: 'find', type: 'Traditional Cache', lon: 5 + km * LON_PER_KM, lat: 45, logId: null, localTime: null, ...extra,
 });
@@ -76,4 +77,43 @@ test('reconstruction : la durée d’un itinéraire remplace l’estimation', ()
     // Mode imposé, sans itinéraire : estimation au vélo.
     const bike = reconstructParcours({ days: DAYS, overrides: [{ key: 'C', legMode: 'bike' }] }).days[0];
     assert.equal(bike.legs.find((l) => l.from === 'C').mode, 'bike');
+});
+
+test('mode imposé attaché au segment : clé « leg:départ>arrivée », perdu si l’ordre change', () => {
+    const forced = { days: DAYS, overrides: [{ key: legOverrideKey('C', 'D'), legMode: 'bike' }] };
+    const day = reconstructParcours(forced).days[0];
+    const cd = day.legs.find((l) => l.from === 'C');
+    assert.deepEqual([cd.mode, cd.forced], ['bike', 'bike']);
+    assert.equal(day.legs.find((l) => l.from === 'A').forced, null);
+    assert.deepEqual(routeRuns(reconstructParcours(forced), applyMap(forced.overrides)).map((r) => r.profile),
+        ['foot', 'bike', 'foot']);
+    // D placée avant C : le segment C → D n'existe plus, rien d'imposé.
+    const moved = reconstructParcours({ ...forced, overrides: [...forced.overrides,
+        { key: 'A', rank: 0 }, { key: 'B', rank: 1 }, { key: 'D', rank: 2 }, { key: 'C', rank: 3 }, { key: 'E', rank: 4 }] }).days[0];
+    assert.deepEqual(moved.stops.map((s) => s.key), ['A', 'B', 'D', 'C', 'E']);
+    assert.ok(moved.legs.every((l) => l.forced === null));
+});
+
+test('mode imposé : ancien format sur l’étape de départ lu à défaut du segment', () => {
+    const overrides = applyMap([{ key: 'C', legMode: 'car' }, { key: legOverrideKey('A', 'B'), legMode: 'bike' }]);
+    assert.equal(forcedLegMode(overrides, 'C', 'D'), 'car');
+    assert.equal(forcedLegMode(overrides, 'A', 'B'), 'bike');
+    assert.equal(forcedLegMode(overrides, 'B', 'C'), null);
+    // Le segment prime sur l'ancien format.
+    overrides.set(legOverrideKey('C', 'D'), { legMode: 'walk' });
+    assert.equal(forcedLegMode(overrides, 'C', 'D'), 'walk');
+    assert.equal(forcedLegMode(applyMap([{ key: legOverrideKey('C', 'D'), legMode: 'avion' }]), 'C', 'D'), null);
+});
+
+test('ligne droite : mode « straight », imposée ou au-delà de 300 km, jamais routée', () => {
+    const far = [{ date: '2025-07-12', stops: [stop('A', 0, { logId: 1 }), stop('B', 400, { logId: 2 }), stop('C', 401, { logId: 3 })] }];
+    const day = reconstructParcours({ days: far }).days[0];
+    assert.deepEqual(day.legs.map((l) => l.mode), ['straight', 'walk']);
+    const forced = reconstructParcours({ days: DAYS, overrides: [{ key: legOverrideKey('C', 'D'), legMode: 'straight' }] });
+    const leg = forced.days[0].legs.find((l) => l.from === 'C');
+    assert.deepEqual([leg.mode, leg.forced], ['straight', 'straight']);
+    // Durée estimée comme en voiture.
+    assert.ok(leg.minutes > 0);
+    assert.ok(!routeRuns(forced, applyMap([{ key: legOverrideKey('C', 'D'), legMode: 'straight' }]))
+        .some((r) => r.keys.includes('C>D')));
 });

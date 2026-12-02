@@ -8,9 +8,22 @@
 // L'état du parcours ouvert arrive par `getState()` ; `inputs` est muté en
 // place (même référence que parcours_data.js). Reconstruction, liste, plan et
 // chronologie sont injectés — pas d'import de parcours_data.js.
-import { KIND_BASE } from './parcours_reconstruct.mjs';
+import { KIND_BASE, LEG_KEY_PREFIX } from './parcours_reconstruct.mjs';
 
 const el = (id) => document.getElementById(id);
+
+// Clé d'ajustement recollée d'un lieu `oldKey` (« place:<id> ») sur
+// `newKey` : la clé du lieu, celles de ses passages de base
+// (« place:<id>:<date>:start ») et les deux bouts d'un trajet
+// (« leg:<départ>><arrivée> »). Même règle que `_remap_place_key` du serveur.
+export function remapPlaceKey(key, oldKey, newKey) {
+    const side = (k) => (k === oldKey || k.startsWith(`${oldKey}:`) ? newKey + k.slice(oldKey.length) : k);
+    if (typeof key !== 'string') return key;
+    if (key.startsWith(LEG_KEY_PREFIX) && key.includes('>')) {
+        return LEG_KEY_PREFIX + key.slice(LEG_KEY_PREFIX.length).split('>').map(side).join('>');
+    }
+    return side(key);
+}
 
 // deps : { getState, fetchJson, rebuild, renderStops, applyTimeline,
 //          renderLayer, linkPhoto, clockRunning, showToast, t }
@@ -247,12 +260,16 @@ export function createParcoursAdjust(deps) {
         // SQLite peut réattribuer le même id à la recréation : les références
         // « place:oldId » redeviennent valides d'elles-mêmes, rien à recoller.
         if (oldId === newId) return;
-        const stale = `"place:${oldId}"`;
-        const fresh = `"place:${newId}"`;
+        const oldKey = `place:${oldId}`;
+        const newKey = `place:${newId}`;
+        const remap = (key) => remapPlaceKey(key, oldKey, newKey);
         for (const stack of [undoStack, redoStack]) {
             stack.forEach((entry, index) => {
                 if (typeof entry === 'string') {
-                    if (entry.includes(stale)) stack[index] = entry.replaceAll(stale, fresh);
+                    const rows = JSON.parse(entry);
+                    if (rows.some((o) => remap(o.key) !== o.key)) {
+                        stack[index] = JSON.stringify(rows.map((o) => ({ ...o, key: remap(o.key) })));
+                    }
                 } else {
                     if (entry.place === oldId) entry.place = newId;
                     if (entry.placeCreate === oldId) entry.placeCreate = newId;
@@ -260,10 +277,9 @@ export function createParcoursAdjust(deps) {
                 }
             });
         }
-        const oldKey = `place:${oldId}`;
-        const newKey = `place:${newId}`;
-        const patches = (s().inputs?.overrides || []).filter((o) => o.key === oldKey).map((o) => ({
-            key: newKey,
+        const moved = (s().inputs?.overrides || []).filter((o) => remap(o.key) !== o.key);
+        const patches = moved.map((o) => ({
+            key: remap(o.key),
             rank: o.rank ?? null,
             pinnedTime: o.pinnedTime ?? null,
             day: o.day ?? null,
@@ -274,7 +290,9 @@ export function createParcoursAdjust(deps) {
             infoCard: o.infoCard ?? null,
         }));
         if (patches.length) {
-            patches.push({ key: oldKey, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null });
+            for (const o of moved) {
+                patches.push({ key: o.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null });
+            }
             writeOverrides(patches);
         }
         for (const photo of s().inputs?.photos || []) {

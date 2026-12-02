@@ -1,8 +1,9 @@
 // Liste des étapes du parcours ouvert (onglet Données) : une journée par
-// section pliable, lignes réordonnables (flèches et glisser-déposer), panneau
-// d'ajustement de l'étape (heure épinglée, durée, trajet, journée, exclusion ;
-// pour un lieu : nom, type, rôle, catégorie, déplacement, suppression) et
-// parkings suggérés.
+// section pliable, lignes réordonnables (flèches et glisser-déposer), ligne
+// de trajet entre deux étapes (mode effectif, choix du mode de ce segment),
+// panneau d'ajustement de l'étape (heure épinglée, durée, journée,
+// exclusion ; pour un lieu : nom, type, rôle, catégorie, déplacement,
+// suppression) et parkings suggérés.
 //
 // L'état du parcours ouvert arrive par `getState()` ; l'état du panneau
 // (étape ouverte, journées repliées, glisser-déposer) est interne. Toutes les
@@ -13,6 +14,7 @@ import {
     categoryOptionLabel,
     dayDiagnostic,
     formatDay,
+    formatKm,
     reasonLabel,
     stopCategoryIcon,
     stopDetail,
@@ -26,11 +28,15 @@ import {
     KIND_BASE,
     KIND_PLACE,
     REASON_PINNED,
+    forcedLegMode,
     isCountedStop,
+    legModeFor,
+    legOverrideKey,
     minutesToTime,
     visitMinutes,
 } from './parcours_reconstruct.mjs';
-import { legModeFor } from './parcours_routing.mjs';
+import { pathLengthKm, travelModeOf } from './parcours_timeline.mjs';
+import { groundDistanceKm } from './travel_trail.mjs';
 import { suggestParkings } from './parcours_parkings.mjs';
 import { dayColor, paintTextColor } from './parcours_style.mjs';
 
@@ -41,12 +47,33 @@ const el = (id) => document.getElementById(id);
 // après « Monter », le bouton de l'étape déplacée le récupère.
 const FOCUSABLE_CLASSES = [
     'parcours-stop-up', 'parcours-stop-down', 'parcours-stop-text', 'parcours-stop-restore',
-    'parcours-edit-time', 'parcours-edit-pin', 'parcours-edit-unpin', 'parcours-edit-leg', 'parcours-edit-visit',
+    'parcours-edit-time', 'parcours-edit-pin', 'parcours-edit-unpin', 'parcours-edit-visit',
     'parcours-edit-day', 'parcours-edit-exclude', 'parcours-edit-delete-place',
     'parcours-edit-place-name', 'parcours-edit-place-rename', 'parcours-edit-place-kind',
     'parcours-edit-place-day', 'parcours-edit-place-role', 'parcours-edit-place-move', 'parcours-edit-locate',
     'parcours-edit-place-category',
 ];
+
+// Pictogramme d'un mode de trajet (mêmes glyphes que la tête de lecture).
+const LEG_ICONS = Object.freeze({ walk: 'ti-walk', bike: 'ti-bike', car: 'ti-car', plane: 'ti-plane', straight: 'ti-plane' });
+// Choix proposés pour un trajet : '' = automatique.
+const LEG_CHOICES = Object.freeze(['', 'walk', 'bike', 'car', 'straight']);
+
+function legModeLabel(mode) {
+    switch (mode) {
+        case 'bike': return t('à vélo');
+        case 'car': return t('en voiture');
+        case 'plane': return t('en avion');
+        case 'straight': return t('en ligne droite');
+        default: return t('à pied');
+    }
+}
+
+function legDurationText(minutes) {
+    const m = Math.max(1, Math.round(minutes));
+    if (m < 60) return t('${n} min', { n: m });
+    return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+}
 
 // deps : { getState, button, pruneHoverRows, updateUndoButtons,
 //          setHoveredStop, saveOverrides, createPlace, updatePlace,
@@ -54,7 +81,7 @@ const FOCUSABLE_CLASSES = [
 //          moveStopToDay, resetDayOrder, overrideOf, placeOf, pinnedTimeOf,
 //          pinStopTime, excludeStop, startPlaceMove, buildIconPicker,
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
-//          placeCategories, customIcons, getMap, showDataTab }
+//          placeCategories, customIcons, getMap, showDataTab, legPathOf }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -62,6 +89,7 @@ export function createStopsPanel(deps) {
     const button = deps.button;
 
     let editKey = null;            // étape dont le panneau d'ajustement est ouvert
+    let editLegKey = null;         // trajet dont le choix du mode est ouvert (« from>to »)
     let collapsedDays = new Set(); // journées repliées dans la liste (dates ISO)
     let playingKey = null;         // étape en cours pendant la lecture
     let filterText = '';           // recherche dans la liste (nom, code GC)
@@ -84,6 +112,10 @@ export function createStopsPanel(deps) {
     }
 
     function focusMarkerOf(el) {
+        // Ligne de trajet : le focus revient sur son bouton (le choix du mode
+        // se referme après un clic).
+        const legRow = el?.closest?.('[data-leg-key]');
+        if (legRow) return { leg: legRow.dataset.legKey };
         const row = el?.closest?.('[data-stop-key], [data-edit-key]');
         if (!row) return null;
         const key = row.dataset.stopKey || row.dataset.editKey;
@@ -221,7 +253,9 @@ export function createStopsPanel(deps) {
             box.append(empty);
         }
         deps.pruneHoverRows();
-        if (focus) {
+        if (focus?.leg) {
+            box.querySelector(`[data-leg-key="${CSS.escape(focus.leg)}"] .parcours-leg-toggle`)?.focus();
+        } else if (focus) {
             const node = box.querySelector(
                 `[data-stop-key="${focus.key}"] .${focus.cls}, [data-edit-key="${focus.key}"] .${focus.cls}`)
                 || box.querySelector(`[data-stop-key="${focus.key}"] .parcours-stop-text`);
@@ -337,7 +371,12 @@ export function createStopsPanel(deps) {
             const list = document.createElement('ol');
             list.className = 'list-unstyled mb-0 parcours-stop-list';
             const movable = filtered ? [] : day.stops.filter((stop) => stop.kind !== KIND_BASE);
-            for (const stop of stops) list.append(...renderStopRow(stop, day, movable));
+            stops.forEach((stop, i) => {
+                list.append(...renderStopRow(stop, day, movable));
+                // Trajet vers l'étape suivante — seulement hors filtre, où
+                // deux lignes voisines sont deux étapes consécutives.
+                if (!filtered && i + 1 < stops.length) list.append(renderLegRow(day, stop, stops[i + 1]));
+            });
             for (const stop of excluded) list.append(...renderExcludedRow(stop));
             body.append(list);
         }
@@ -401,13 +440,30 @@ export function createStopsPanel(deps) {
         clearDropMark();
         const box = el('parcoursStops');
         const under = document.elementFromPoint(event.clientX, event.clientY);
-        const row = under?.closest?.('.parcours-stop');
+        let row = under?.closest?.('.parcours-stop');
+        let legAfter = null;
+        // Ligne de trajet entre deux étapes : l'insertion se fait entre
+        // elles — au-dessus de l'arrivée, ou sous le départ si l'arrivée ne
+        // se déplace pas (base).
+        const legRow = row ? null : under?.closest?.('.parcours-leg');
+        if (legRow && box?.contains(legRow)) {
+            const rowOf = (key) => box.querySelector(`.parcours-stop[data-stop-key="${CSS.escape(key)}"]`);
+            const to = rowOf(legRow.dataset.toKey);
+            const from = rowOf(legRow.dataset.fromKey);
+            if (to?.querySelector('.parcours-stop-grip') && to.dataset.stopKey !== drag.key) {
+                row = to;
+                legAfter = false;
+            } else if (from?.querySelector('.parcours-stop-grip')) {
+                row = from;
+                legAfter = true;
+            }
+        }
         // Une ligne déplaçable (poignée présente) reçoit l'insertion ;
         // lignes exclues/base et vide → la journée entière (dépôt en fin).
         if (row && box?.contains(row) && row.querySelector('.parcours-stop-grip')
             && row.dataset.stopKey !== drag.key) {
             const rect = row.getBoundingClientRect();
-            const after = event.clientY > rect.top + rect.height / 2;
+            const after = legAfter ?? event.clientY > rect.top + rect.height / 2;
             dropMark = { kind: 'row', row, after };
             row.classList.add(after ? 'is-drop-below' : 'is-drop-above');
         } else {
@@ -674,6 +730,125 @@ export function createStopsPanel(deps) {
         return editKey === stop.key ? [item, renderEditPanel(stop, day)] : [item];
     }
 
+    // Ajustements par clé, recalculés quand la liste change (la fusion locale
+    // la remplace à chaque geste) : une ligne de trajet en lit plusieurs.
+    let overridesMemo = { list: null, map: new Map() };
+    function overridesMap() {
+        const list = s().inputs?.overrides || null;
+        if (overridesMemo.list !== list) {
+            overridesMemo = { list, map: new Map((list || []).map((o) => [o.key, o])) };
+        }
+        return overridesMemo.map;
+    }
+
+    // Longueur des chemins de trace, par identité du chemin.
+    const pathKmMemo = new WeakMap();
+
+    // Ligne de trajet entre deux étapes consécutives : pictogramme et mode
+    // effectif (le même que la tête de lecture), distance et durée de
+    // l'horaire. Un clic ouvre le choix du mode, attaché à CE segment
+    // (`leg:<départ>><arrivée>`, parcours_reconstruct.mjs) — y compris au
+    // départ d'une base.
+    function renderLegRow(day, from, to) {
+        const pairKey = `${from.key}>${to.key}`;
+        const leg = day.legs.find((l) => l.from === from.key && l.to === to.key) || null;
+        const forced = forcedLegMode(overridesMap(), from.key, to.key);
+        const groundKm = groundDistanceKm([from.lon, from.lat], [to.lon, to.lat]);
+        // Trajet sur une trace GPS : chemin connu sans itinéraire calculé.
+        const path = leg?.routed ? null : (deps.legPathOf?.(pairKey) || null);
+        let km = leg?.km ?? groundKm;
+        if (path) {
+            if (!pathKmMemo.has(path)) pathKmMemo.set(path, pathLengthKm(path));
+            km = pathKmMemo.get(path);
+        }
+        const scheduled = (to.arrivalMin ?? NaN) - ((from.arrivalMin ?? NaN) + (from.visitMin ?? 0));
+        const minutes = Number.isFinite(scheduled) && scheduled > 0 ? scheduled : (leg?.minutes ?? NaN);
+        const travel = { mode: path ? 'track' : (leg?.mode || 'walk'), km, forced };
+        const mode = travelModeOf(travel, minutes);
+        // Ce que l'app choisirait sans mode imposé : selon la vitesse sur une
+        // trace, selon la distance à vol d'oiseau sinon (comme le routage).
+        const auto = path ? travelModeOf({ ...travel, forced: null }, minutes) : legModeFor(groundKm);
+        const open = editLegKey === pairKey;
+
+        const item = document.createElement('li');
+        item.className = 'parcours-leg';
+        if (open) item.classList.add('is-open');
+        item.dataset.legKey = pairKey;
+        item.dataset.fromKey = from.key;
+        item.dataset.toKey = to.key;
+        item.dataset.mode = mode;
+        if (forced) item.dataset.forced = forced;
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'btn btn-link btn-sm p-0 parcours-leg-toggle';
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.title = t('Choisir comment est fait ce trajet');
+        const icon = document.createElement('i');
+        icon.className = `ti ${LEG_ICONS[mode] || 'ti-walk'}`;
+        icon.setAttribute('aria-hidden', 'true');
+        const parts = [legModeLabel(mode), formatKm(km)];
+        if (Number.isFinite(minutes)) parts.push(legDurationText(minutes));
+        if (path) parts.push(t('trace GPS'));
+        const text = document.createElement('span');
+        text.className = 'parcours-leg-text';
+        text.textContent = parts.join(' · ');
+        toggle.append(icon, text);
+        if (forced) {
+            const lock = document.createElement('i');
+            lock.className = 'ti ti-lock parcours-leg-forced';
+            lock.setAttribute('aria-hidden', 'true');
+            const hidden = document.createElement('span');
+            hidden.className = 'visually-hidden';
+            hidden.textContent = t('mode imposé');
+            toggle.append(lock, hidden);
+        }
+        toggle.addEventListener('click', () => {
+            editLegKey = open ? null : pairKey;
+            render();
+        });
+        item.append(toggle);
+
+        if (open) {
+            const group = document.createElement('div');
+            group.className = 'btn-group btn-group-sm flex-wrap parcours-leg-modes';
+            group.setAttribute('role', 'group');
+            group.setAttribute('aria-label', t('Mode du trajet'));
+            for (const choice of LEG_CHOICES) {
+                const active = (forced || '') === choice;
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = `btn ${active ? 'btn-primary' : 'btn-outline-secondary'} parcours-leg-mode`;
+                option.dataset.mode = choice || 'auto';
+                option.setAttribute('aria-pressed', String(active));
+                option.textContent = choice
+                    ? legModeLabel(choice)
+                    : t('Automatique (${mode})', { mode: legModeLabel(auto) });
+                option.addEventListener('click', () => {
+                    editLegKey = null;
+                    saveLegMode(from, to, choice || null, forced);
+                });
+                group.append(option);
+            }
+            item.append(group);
+        }
+        return item;
+    }
+
+    // Mode imposé d'un trajet (null : automatique). Un ancien ajustement posé
+    // sur l'étape de départ (avant le 2026-12-02) est converti en ajustement
+    // du segment dans le même envoi.
+    function saveLegMode(from, to, mode, current) {
+        const legacy = overridesMap().get(from.key)?.legMode;
+        if (mode === current && !legacy) {
+            render();
+            return;
+        }
+        const patches = [{ key: legOverrideKey(from.key, to.key), legMode: mode }];
+        if (legacy) patches.push({ key: from.key, legMode: null });
+        deps.saveOverrides(patches);
+    }
+
     function renderExcludedRow(stop) {
         const item = document.createElement('li');
         item.className = 'parcours-stop is-excluded d-flex align-items-center gap-2 py-1';
@@ -776,33 +951,6 @@ export function createStopsPanel(deps) {
             });
             visitRow.append(visitLabel, visitInput, visitHint);
             panel.append(visitRow);
-        }
-
-        const next = day.stops[day.stops.indexOf(stop) + 1];
-        if (next && stop.kind !== KIND_BASE) {
-            const row = document.createElement('div');
-            row.className = 'd-flex align-items-center gap-2 flex-wrap mb-2';
-            const label = document.createElement('label');
-            label.className = 'small';
-            label.textContent = t('Trajet vers l’étape suivante');
-            const select = document.createElement('select');
-            select.className = 'form-select form-select-sm w-auto parcours-edit-leg';
-            label.htmlFor = select.id = `parcoursEditLeg-${stop.key.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-            const leg = day.legs.find((l) => l.from === stop.key);
-            const auto = legModeFor(leg?.km ?? 0);
-            const labels = { walk: t('à pied'), bike: t('à vélo'), car: t('en voiture'), straight: t('en ligne droite') };
-            const options = [['', t('Automatique (${mode})', { mode: labels[auto] })],
-                ['walk', labels.walk], ['bike', labels.bike], ['car', labels.car], ['straight', labels.straight]];
-            for (const [value, text] of options) {
-                const opt = document.createElement('option');
-                opt.value = value;
-                opt.textContent = text;
-                select.append(opt);
-            }
-            select.value = deps.overrideOf(stop.key)?.legMode || '';
-            select.addEventListener('change', () => deps.saveOverrides([{ key: stop.key, legMode: select.value || null }]));
-            row.append(label, select);
-            panel.append(row);
         }
 
         if (isCountedStop(stop) && ordered.days.length > 1) {
@@ -1022,6 +1170,7 @@ export function createStopsPanel(deps) {
     // Parcours changé ou fermé : rien de la liste précédente ne se reporte.
     function reset() {
         editKey = null;
+        editLegKey = null;
         playingKey = null;
         collapsedDays.clear();
         cancelDrag();
