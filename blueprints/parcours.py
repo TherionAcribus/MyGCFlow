@@ -7,12 +7,15 @@ suppression, entrées de la reconstruction (`parcours_dataset`) et
 ajustements manuels (rang, heure, journée, exclusion, lieux et bases).
 """
 
-from flask import Blueprint, abort, jsonify, request, send_file
-from flask_babel import gettext as _
+from contextlib import nullcontext
+
+from flask import Blueprint, abort, current_app, jsonify, request, send_file
+from flask_babel import force_locale, gettext as _
 
 import image_library
 import parcours_dataset
 import parcours_export
+import parcours_log_photos
 import parcours_photos
 import parcours_routing
 import parcours_store as store
@@ -20,6 +23,8 @@ import parcours_suggest
 import parcours_tracks
 from settings_manager import get_settings_manager
 from extensions import db
+from localization import get_locale
+from task_manager import TaskAlreadyRunning, task_manager
 from . import gc_logs
 from .core import render_app_page
 
@@ -221,11 +226,66 @@ def _collect_state(parcours_id: int) -> dict:
         'unread': len(codes['unread']),
         'max': gc_logs.MAX_COLLECT_CODES,
         'request': ({'id': current['id'], 'count': len(current['codes']),
+                     'photos': bool(current.get('photos')),
                      'created_at': current['created_at']} if mine else None),
         # Demande d'un autre parcours en attente : la nouvelle la remplacera.
         'otherRequest': current.get('label') if current is not None and not mine else None,
         'bookmarklet': bool(get_settings_manager().get_app_settings().logs_receive_token),
+        # Photos des logs du joueur relevées par le favori pour ce parcours :
+        # connues, déjà dans le parcours, à télécharger (et la tâche en cours).
+        'logPhotos': {**parcours_log_photos.status(db.session, parcours_id),
+                      'task': _log_photos_task(parcours_id)},
     }
+
+
+# --- Photos des logs (§ 15.2) ------------------------------------------------------
+#
+# Une tâche de fond par parcours, une seule à la fois pour toute
+# l'application : le serveur d'images n'a pas à recevoir deux rafales.
+
+TASK_TYPE_LOG_PHOTOS = 'parcours_log_photos'
+_log_photos_parcours = {}     # id de tâche → parcours
+
+
+def _log_photos_task(parcours_id: int) -> str | None:
+    active = task_manager.get_active(TASK_TYPE_LOG_PHOTOS)
+    return active.id if active is not None and _log_photos_parcours.get(active.id) == parcours_id else None
+
+
+def run_log_photos_task(status, app, parcours_id: int, locale=None):
+    with app.app_context():
+        with force_locale(locale) if locale else nullcontext():
+            try:
+                def progress(done, total):
+                    status.set_progress(100 * done / total if total else 100,
+                                        _("Photos de vos logs : %(done)s / %(total)s", done=done, total=total))
+                status.set_result(parcours_log_photos.import_photos(
+                    db.session, parcours_id, progress=progress,
+                    should_stop=lambda: status.cancel_requested))
+            except Exception as exc:  # noqa: BLE001 — toute erreur doit passer en failed
+                db.session.rollback()
+                current_app.logger.exception("Photos des logs du parcours %s", parcours_id)
+                status.fail(exc)
+            finally:
+                db.session.remove()
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/log-photos', methods=['POST'])
+def import_log_photos(parcours_id):
+    try:
+        state = parcours_log_photos.status(db.session, parcours_id)
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    if not state['missing']:
+        return jsonify({'success': False, 'message': _('Aucune photo de log à récupérer')}), 400
+    try:
+        task = task_manager.submit(TASK_TYPE_LOG_PHOTOS, run_log_photos_task,
+                                   current_app._get_current_object(), parcours_id, get_locale(),
+                                   exclusive=True)
+    except TaskAlreadyRunning:
+        return jsonify({'success': False, 'message': _('Des photos de logs sont déjà en cours de récupération')}), 409
+    _log_photos_parcours[task.id] = parcours_id
+    return jsonify({'success': True, 'task_id': task.id, 'state': task.state, **state}), 202
 
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/collect', methods=['GET'])
@@ -238,9 +298,13 @@ def parcours_collect_state(parcours_id):
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/collect', methods=['POST'])
 def parcours_collect_request(parcours_id):
-    mode = (request.get_json(silent=True) or {}).get('mode', 'unread')
+    body = request.get_json(silent=True) or {}
+    mode = body.get('mode', 'unread')
     if mode not in ('unread', 'all'):
         return jsonify({'success': False, 'message': _('Choix de caches invalide')}), 400
+    photos = body.get('photos', False)
+    if not isinstance(photos, bool):
+        return jsonify({'success': False, 'message': _('Choix des photos invalide')}), 400
     try:
         parcours = store.get(db.session, parcours_id)
         codes = parcours_dataset.collect_codes(db.session, parcours_id)
@@ -253,7 +317,7 @@ def parcours_collect_request(parcours_id):
         return jsonify({'success': False, 'message': _(
             '%(count)s caches à relire : le favori en lit %(max)s au plus par collecte',
             count=len(chosen), max=gc_logs.MAX_COLLECT_CODES)}), 400
-    gc_logs.save_collect_request(parcours.name, chosen, parcours_id=parcours_id)
+    gc_logs.save_collect_request(parcours.name, chosen, parcours_id=parcours_id, photos=photos)
     return jsonify(_collect_state(parcours_id))
 
 

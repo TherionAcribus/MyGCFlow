@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     MATCH_GPS,
+    MATCH_LOG,
     MATCH_MANUAL,
     MATCH_TIME,
     PHOTO_FILTER_FAVORITE,
@@ -19,6 +20,7 @@ import {
     pairOffset,
     photoAnchors,
     photoClock,
+    photoDay,
     photoGridGroups,
     photoTimeTrusted,
     photoTimeVerified,
@@ -378,4 +380,32 @@ test('lieux proposés : photos géolocalisées hors étapes, groupées par journ
     assert.equal(suggestPhotoPlaces(far, matchPhotos(ordered, far)).length, 2);
     // Sans position, rien à proposer (rattachement à la main).
     assert.deepEqual(suggestPhotoPlaces([photo(3, { takenAt: '2025-07-12T15:00:00', camera: 'Nikon' })], new Map()), []);
+});
+
+test('photo d’un log geocaching.com : à l’étape de sa cache, DNF de son log, jour le plus proche', () => {
+    const days = [
+        { date: '2025-07-12', stops: [stop('A', 0, { code: 'GCA', logId: 1 }), stop('dnf:77', 10, { kind: 'dnf', code: 'GCB', logId: 77 })] },
+        { date: '2025-07-13', stops: [stop('GCB', 10, { code: 'GCB', logId: 2 }), stop('C', 20, { code: 'GCC', logId: 3 })] },
+    ];
+    const ordered = reconstructParcours({ days });
+    const log = (code, date, logId = 9) => ({ gcLog: { code, logId, date } });
+    const photos = [
+        photo(1, log('GCA', '2025-07-12')),
+        photo(2, log('GCB', '2025-07-12', 77)),      // photo du log DNF : le DNF
+        photo(3, log('GCB', '2025-07-13')),          // trouvaille du lendemain
+        photo(4, log('GCB', '2025-07-15')),          // log écrit plus tard : jour le plus proche
+        photo(5, log('GCZ', '2025-07-12')),          // cache hors du parcours
+        photo(6, { ...log('GCA', '2025-07-12'), stopKey: 'C' }),   // choix manuel prioritaire
+    ];
+    const matches = matchPhotos(ordered, photos);
+    assert.deepEqual(matches.get(1), { key: 'A', source: MATCH_LOG });
+    assert.deepEqual(matches.get(2), { key: 'dnf:77', source: MATCH_LOG });
+    assert.deepEqual(matches.get(3), { key: 'GCB', source: MATCH_LOG });
+    assert.deepEqual(matches.get(4), { key: 'GCB', source: MATCH_LOG });
+    assert.deepEqual(matches.get(5), { key: null, source: null });
+    assert.deepEqual(matches.get(6), { key: 'C', source: MATCH_MANUAL });
+    // Jour de la photo : celui du log, en tête de la journée dans la grille.
+    assert.equal(photoDay(photos[0]), '2025-07-12');
+    const groups = photoGridGroups([photo(10, { takenAt: '2025-07-12T08:00:00' }), photos[0]], matches);
+    assert.deepEqual(groups, [{ date: '2025-07-12', ids: [1, 10] }]);
 });

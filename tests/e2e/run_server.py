@@ -34,6 +34,14 @@ CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     encoding="utf-8",
 )
 
+# Photos des logs Geocaching (page Parcours, parcours_log_photos.py) : le
+# serveur les télécharge depuis geocaching.com. En e2e, il les prend dans ses
+# propres images statiques — un spec nomme `osm.webp`, `vector.webp`… comme
+# fichiers de log : aucune requête ne sort du poste.
+os.environ.setdefault(
+    "MYGCFLOW_GC_LOG_IMAGE_URL",
+    f"http://127.0.0.1:{os.environ.get('MYGCFLOW_E2E_PORT', '5011')}/static/images/{{file}}")
+
 database_path = (INSTANCE / "geocaching.db").as_posix()
 os.environ["DATABASE_URI"] = f"sqlite:///{database_path}"
 

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import re
 import shutil
 from datetime import datetime
@@ -132,6 +133,15 @@ def read_metadata(data: bytes) -> dict:
     return meta
 
 
+def gc_duplicates(row) -> list:
+    """Fichiers de logs au contenu identique à cette photo (gc_duplicates)."""
+    try:
+        value = json.loads(row.gc_duplicates or '[]')
+    except ValueError:
+        return []
+    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+
+
 def parcours_dir(parcours_id: int) -> Path:
     return paths.parcours_photos_dir() / str(int(parcours_id))
 
@@ -190,6 +200,12 @@ def photo_to_dict(row: ParcoursPhoto) -> dict:
         'focusX': 50 if row.focus_x is None else row.focus_x,
         'focusY': 50 if row.focus_y is None else row.focus_y,
         'zoom': 100 if row.zoom is None else row.zoom,
+        # Photo d'un log Geocaching : rattachée à l'étape de sa cache
+        # (matchPhotos de parcours_photos.mjs), null pour une photo envoyée.
+        'gcLog': ({'code': row.gc_code, 'logId': row.gc_log_id,
+                   'date': row.log_date.isoformat() if row.log_date else None,
+                   'file': row.gc_image, 'duplicates': gc_duplicates(row)}
+                  if row.gc_image else None),
     }
 
 
@@ -201,16 +217,27 @@ def list_photos(session, parcours_id: int) -> dict:
     """{photos, cameras} d'un parcours, photos dans l'ordre de prise de vue
     (sans heure : à la fin, dans l'ordre d'envoi)."""
     photos = session.query(ParcoursPhoto).filter_by(parcours_id=parcours_id).all()
-    photos.sort(key=lambda row: (row.taken_at is None, row.taken_at or '', row.id))
+    # Photo de log : pas d'heure, mais son jour — rangée en tête de ce jour.
+    photos.sort(key=lambda row: (row.taken_at is None and row.log_date is None,
+                                 row.taken_at or (row.log_date.isoformat() if row.log_date else ''), row.id))
     cameras = session.query(ParcoursCamera).filter_by(parcours_id=parcours_id) \
         .order_by(ParcoursCamera.camera).all()
     return {'photos': [photo_to_dict(r) for r in photos], 'cameras': [camera_to_dict(r) for r in cameras]}
 
 
-def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> tuple[dict, bool]:
+# Colonnes d'origine d'une photo téléchargée depuis un log Geocaching
+# (parcours_log_photos.py) : seules acceptées dans `origin`.
+ORIGIN_COLUMNS = ('gc_image', 'gc_log_id', 'gc_code', 'log_date')
+
+
+def save_photo(session, parcours_id: int, data: bytes, name: str = '',
+               origin: dict | None = None) -> tuple[dict, bool]:
     """Lit l'EXIF, normalise et range une photo → (photo, créée). Un contenu
     déjà présent rend la ligne existante avec False. Lève InvalidImage
-    (fichier refusé) ou ParcoursError (`photos-full`)."""
+    (fichier refusé) ou ParcoursError (`photos-full`). `origin` : colonnes
+    d'une photo de log (ORIGIN_COLUMNS) — posées aussi sur une ligne
+    existante qui n'en a pas, pour qu'elle ne soit plus retéléchargée."""
+    origin = {k: v for k, v in (origin or {}).items() if k in ORIGIN_COLUMNS}
     parcours = parcours_store.get(session, parcours_id)
     meta = read_metadata(data)
     normalized, ext, (width, height) = image_library.normalize_image(data)
@@ -221,6 +248,18 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> tuple[
     with parcours_store.save_lock(parcours.id):
         existing = session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id, file=file).one_or_none()
         if existing is not None:
+            if origin and existing.gc_image is None:
+                for column, value in origin.items():
+                    setattr(existing, column, value)
+                session.commit()
+            elif origin.get('gc_image') and origin['gc_image'] != existing.gc_image:
+                # Même image sous un autre fichier de log (envoyée deux fois
+                # sur le site) : notée sur la photo gardée, pour ne plus être
+                # proposée ni retéléchargée.
+                others = gc_duplicates(existing)
+                if origin['gc_image'] not in others:
+                    existing.gc_duplicates = json.dumps(others + [origin['gc_image']])
+                    session.commit()
             return photo_to_dict(existing), False
         if session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id).count() >= MAX_PHOTOS:
             raise ParcoursError('photos-full')
@@ -229,7 +268,7 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '') -> tuple[
             parcours_id=parcours.id, file=file, original_name=(name or '')[:255],
             taken_at=meta['taken_at'], offset_minutes=meta['offset_minutes'],
             latitude=meta['lat'], longitude=meta['lon'], camera=meta['camera'], camera_serial=meta['serial'],
-            width=width, height=height, created_at=datetime.now(),
+            width=width, height=height, created_at=datetime.now(), **origin,
         )
         session.add(row)
         parcours.updated_at = datetime.now()

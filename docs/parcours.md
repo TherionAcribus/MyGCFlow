@@ -1615,7 +1615,8 @@ PF, aux DNF (fiche et position) et à l'indication « coordonnées
 corrigées » de la liste.
 
 - **Demande** : `POST /api/parcours/<id>/collect` (`mode` : `unread` =
-  caches sans fiche lue par le favori, `all` = toutes). Codes =
+  caches sans fiche lue par le favori, `all` = toutes ; sans caches jamais
+  relues, la carte désactive `unread` et coche `all` — sinon refus 400). Codes =
   trouvailles et DNF de la plage (`collect_codes`, parcours_dataset.py),
   étapes exclues et caches sans position comprises ; ni Labs ni lieux. Au
   plus `MAX_COLLECT_CODES` (1 000) : au-delà, refus. `GET` donne
@@ -1648,6 +1649,44 @@ corrigées » de la liste.
   bilan de la collecte affiche le nombre de parkings relevés et les
   fiches dont les compteurs ont été lus (`facts_count`) : un « 0 »
   inattendu y trahit une casse des sélecteurs de la fiche, muette sinon.
+- **Photos des logs** (2026-12-02, `parcours_log_photos.py`) : case
+  « Récupérer aussi les photos de mes logs » (cochée par défaut, choix
+  gardé dans `localStorage`, clé `parcoursCollectPhotos`) → `photos: true`
+  dans la demande (`POST …/collect`), servi au favori. Le favori garde
+  alors, pour les logs DU JOUEUR, le champ `Images` du carnet JSON (déjà
+  dans la réponse : aucune requête de plus sur le site) → `logs[].images`
+  du contrat (`{file, name}`, docs/logs-geocaching.md), table `log_image`
+  à l'import. Le bilan affiche `log_photos` ; à la validation, la page
+  lance le téléchargement (`POST /api/parcours/<id>/log-photos`, tâche de
+  fond `parcours_log_photos`, une seule à la fois dans l'application,
+  suivie et reprise après rechargement via `logPhotos.task` de
+  `GET …/collect`). Candidates : photos des logs du joueur datés dans la
+  plage, sur une cache de `collect_codes` (trouvailles, DNF si inclus).
+  Téléchargées en taille « large » (`img.geocaching.com/cache/log/large/`,
+  repli `imgcdn.`), 0,3 s entre deux, une photo en échec n'arrête pas les
+  autres, le plafond `MAX_PHOTOS` si ; rangées comme un envoi
+  (`save_photo`, `origin` : `gc_image`, `gc_log_id`, `gc_code`,
+  `log_date` — migration v28). Une photo déjà là (même `gc_image`) n'est
+  pas reprise ; la même image sous un autre fichier de log (envoyée deux
+  fois sur le site — cas réel du 2026-12-02) n'est gardée qu'une fois, son
+  fichier noté sur la photo gardée (`gc_duplicates`, migration v29 ;
+  `duplicates` du bilan et de `gcLog`) — sans quoi elle restait « manquante »
+  et retéléchargée à chaque clic. Une erreur imprévue sur une photo est
+  écrite au journal et comptée en échec, sans arrêter les autres ; le bilan
+  et l'erreur d'une récupération restent affichés dans la carte
+  (`#parcoursCollectStatus`), pas seulement dans un toast. Supprimée du
+  parcours, une photo redevient candidate (avec ses doublons) — le bloc
+  `#parcoursLogPhotos` (« N sur M dans le parcours », « Récupérer les N
+  photos manquantes ») relance. Pas d'EXIF (le site le retire) : ni heure
+  ni position. `gcLog` de la photo (`{code, logId, date, file}`) la
+  rattache à l'étape de sa cache (`MATCH_LOG`, `logStop` de
+  parcours_photos.mjs : le DNF de ce log, sinon l'étape de la cache le
+  jour du log — trouvaille avant DNF —, sinon au jour le plus proche) ;
+  seul un choix manuel passe avant. Rangée en tête de son jour
+  (`photoDay`). Jamais une ancre (pas d'heure). Gardée par l'export ZIP
+  (`gcLog` réimporté). En e2e, `MYGCFLOW_GC_LOG_IMAGE_URL` (posé par
+  run_server.py) sert les images statiques de l'app : un spec nomme
+  `osm.webp`… comme fichiers de log (`parcours-gc-collect.spec.mjs`).
 - **Parkings** (lot 14) : sous le bilan de chaque journée, un bloc replié
   « N parkings connus pour cette journée » (`suggestParkings`,
   parcours_parkings.mjs) : parkings des étapes gardées de la journée, ceux

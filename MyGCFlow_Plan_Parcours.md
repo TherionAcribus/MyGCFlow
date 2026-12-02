@@ -953,8 +953,12 @@ trail de 300 caches ~8 min.
   reconfirmer sur la ligne « Champs d'un log du carnet » de la console ;
 - le **texte des logs** : le contrat ne le lit jamais (et il est déjà dans
   le My Finds) ;
-- les **photos des logs** : téléchargement lourd, EXIF probablement retiré
-  par le site. À revoir à la demande.
+- ~~les **photos des logs**~~ : repris le 2026-12-02 à la demande de
+  l'utilisateur (seulement les siennes, désactivable). EXIF bien retiré
+  par le site, mais la photo appartient à un log, donc à une cache : elle
+  rejoint l'étape de cette cache, sans heure. Repérées dans le carnet
+  déjà lu (aucune requête de plus côté site), téléchargées par
+  l'application après validation (docs/parcours.md, « Photos des logs »).
 
 Le total de PF et le nombre de trouvailles valent **à la date de la
 collecte**, pas à celle du passage : à dire dans la bulle (« 87 PF

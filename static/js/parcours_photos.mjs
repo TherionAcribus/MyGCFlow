@@ -13,6 +13,11 @@
 //    la visite (± marge) contient son heure, sinon à l'arrivée la plus proche
 //    dans PHOTO_TIME_WINDOW_MIN.
 //
+// Une photo téléchargée depuis un LOG Geocaching (`gcLog` : code, log, jour
+// — parcours_log_photos.py) n'a ni heure ni position (le site retire
+// l'EXIF) : elle va à l'étape de sa cache (`logStop`), avant tout autre
+// critère sauf le choix manuel.
+//
 // Heure de la photo : celle de l'appareil, supposée juste (un téléphone suit
 // le réseau), corrigée du décalage de son horloge quand l'utilisateur l'a
 // recalée (`cameras[].offsetMinutes` ; clé : `cameraKey`, « appareil
@@ -45,6 +50,7 @@ export const MATCH_GPS = 'gps';
 // géolocalisée, mais jamais ancre — la trace cale déjà ses étapes.
 export const MATCH_TRACK = 'track';
 export const MATCH_TIME = 'time';
+export const MATCH_LOG = 'log';
 export const POSITION_TRACK = 'track';
 
 const TAKEN_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/;
@@ -170,6 +176,26 @@ function candidates(reconstructed) {
     return out;
 }
 
+// Étape d'une photo de log : le DNF de ce log s'il est une étape, sinon
+// l'étape de la cache le jour du log (la trouvaille avant le DNF), sinon
+// celle du jour le plus proche (log écrit le lendemain) ; null si la cache
+// n'est pas une étape du parcours (exclue, sans position).
+function logStop(all, gcLog) {
+    if (!gcLog?.code) return null;
+    const dnfKey = Number.isFinite(gcLog.logId) ? `dnf:${gcLog.logId}` : null;
+    const own = all.find((c) => c.stop.key === dnfKey);
+    if (own) return own.stop;
+    const day = Date.parse(`${gcLog.date}T00:00:00Z`);
+    let best = null;
+    for (const c of all) {
+        if (c.stop.code !== gcLog.code) continue;
+        const gap = Number.isFinite(day) ? Math.abs(Date.parse(`${c.date}T00:00:00Z`) - day) : 0;
+        const rank = c.stop.kind === 'find' ? 0 : 1;
+        if (!best || gap < best.gap || (gap === best.gap && rank < best.rank)) best = { stop: c.stop, gap, rank };
+    }
+    return best ? best.stop : null;
+}
+
 // Rattachement de chaque photo : Map id → { key, source, distanceM?,
 // lostKey? } ; key null si la photo n'est rattachée à rien.
 //
@@ -190,6 +216,11 @@ export function matchPhotos(reconstructed, photos, offsets = new Map(),
             continue;
         }
         const lost = photo.stopKey ? { lostKey: photo.stopKey } : null;
+        if (photo.gcLog) {
+            const stop = logStop(all, photo.gcLog);
+            result.set(photo.id, { ...(stop ? { key: stop.key, source: MATCH_LOG } : { key: null, source: null }), ...lost });
+            continue;
+        }
         const clock = photoClock(photo, offsets);
         if (hasPosition(photo)) {
             const source = photo.posSource === POSITION_TRACK ? MATCH_TRACK : MATCH_GPS;
@@ -249,10 +280,18 @@ export function photoAnchors(reconstructed, photos, matches, offsets = new Map()
 }
 
 // Ordre de prise de vue (heure corrigée), sans heure à la fin, puis par id.
+// Jour d'une photo : celui de son heure, sinon celui de son log (photo de
+// log Geocaching, sans heure) ; null sinon.
+export function photoDay(photo, offsets = new Map()) {
+    return photoClock(photo, offsets)?.date || photo?.gcLog?.date || null;
+}
+
 function byShot(offsets) {
+    // Photo de log sans heure : en tête de son jour.
     const key = (photo) => {
         const c = photoClock(photo, offsets);
-        return c ? `${c.date}${String(Math.round(c.minutes * 60)).padStart(6, '0')}` : '~';
+        if (c) return `${c.date}${String(Math.round(c.minutes * 60)).padStart(6, '0')}`;
+        return photo?.gcLog?.date ? `${photo.gcLog.date}-` : '~';
     };
     return (a, b) => {
         const ka = key(a);
@@ -358,7 +397,7 @@ export function photoGridGroups(photos, matches, offsets = new Map(), filter = P
         .filter((photo) => photo && photoInFilter(photo, matches?.get?.(photo.id), filter))
         .sort(byShot(offsets));
     for (const photo of sorted) {
-        const date = photoClock(photo, offsets)?.date || null;
+        const date = photoDay(photo, offsets);
         const last = groups[groups.length - 1];
         if (last && last.date === date) last.ids.push(photo.id);
         else groups.push({ date, ids: [photo.id] });

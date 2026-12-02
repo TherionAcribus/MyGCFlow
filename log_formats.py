@@ -280,6 +280,11 @@ class LogDraft:
     author_name: str | None = None
     favorite: bool | None = None
     type_label: str | None = None
+    # Photos jointes au log (`logs[].images`, relevées par le favori pour
+    # une demande de la page Parcours) : None = champ absent (rien à
+    # changer), liste (même vide) = celles du log, qui remplacent les
+    # précédentes.
+    images: list | None = None
     warnings: list = field(default_factory=list)
 
 
@@ -440,9 +445,38 @@ def _parse_log_record(rec) -> tuple[LogDraft | None, str | None]:
         warnings.append(_("favorite non booléen — ignoré"))
         favorite = None
 
+    images = _parse_log_images(rec.get("images"), warnings)
+
     return LogDraft(log_id=log_id, gc_code=gc_code, type_id=type_id, log_date=log_date,
                     author_id=author_id, author_name=author_name, favorite=favorite,
-                    type_label=type_label, warnings=warnings), None
+                    type_label=type_label, images=images, warnings=warnings), None
+
+
+# Photos d'un log : nom du fichier sur le serveur d'images de geocaching.com
+# (`file`, téléchargé en taille « large » par la page Parcours) et titre
+# donné par le joueur. Même motif que le favori (LOG_IMAGE_FILE) : jamais
+# de chemin, l'URL est reconstruite côté application.
+MAX_LOG_IMAGES = 30
+LOG_IMAGE_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+
+def _parse_log_images(raw, warnings) -> list | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        warnings.append(_("images non liste — ignorées"))
+        return None
+    kept, seen = [], set()
+    for item in raw[:MAX_LOG_IMAGES]:
+        file = item.get("file") if isinstance(item, dict) else None
+        if not isinstance(file, str) or not LOG_IMAGE_FILE_RE.match(file):
+            warnings.append(_("photo de log illisible — ignorée"))
+            continue
+        if file.lower() in seen:
+            continue
+        seen.add(file.lower())
+        kept.append({"file": file, "name": _clean_str(item.get("name"), 200)})
+    return kept
 
 
 def _coords(lat, lon, warnings, label) -> tuple:

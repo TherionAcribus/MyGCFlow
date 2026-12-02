@@ -137,6 +137,7 @@ Champs inconnus : ignorés à tous les niveaux (compatibilité ascendante). Une
 | `author.id` | conseillé | identifiant numérique du joueur — c'est lui qui dit « moi » ou « un autre » |
 | `author.name` | conseillé | pseudo au moment de l'export (un pseudo peut changer, l'`id` non) |
 | `favorite` | non | `true` / `false` si l'auteur a donné un point favori avec ce log, `null` ou absent = inconnu |
+| `images` | non | photos jointes au log : `[{file, name}]`, `file` = nom du fichier sur le serveur d'images du site (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, jamais un chemin), `name` = titre donné par le joueur. Absent = rien à changer ; liste (même vide) = celles du log, qui remplacent les précédentes. 30 au plus. Relevé par le favori seulement pour une demande de la page Parcours qui les veut (docs/parcours.md) |
 | `text` | — | **jamais lu ni stocké**, même présent |
 
 ### Caches
@@ -311,6 +312,14 @@ bornes de l'animation.
 Table `cache_waypoint` (migration v20) : `collection_id`, `gc_code`, `kind`,
 `name`, `latitude`, `longitude` — waypoints retenus d'une cache, remplacés
 en bloc ; vidée avec les logs (`/api/logs/clear`) et réexportée par
+`/api/logs/export`.
+
+Table `log_image` (migration v28) : `collection_id`, `log_id`, `gc_code`,
+`file`, `name` — photos jointes à un log (champ `images`), remplacées en
+bloc par log, seulement par une version du log au moins aussi récente
+(§ Fusion). Seuls les noms sont stockés : la page Parcours télécharge les
+images à la demande (`parcours_log_photos.py`). Retirées avec leur log
+(couverture complète) et vidées avec les logs ; pas réexportées par
 `/api/logs/export`.
 | `source_format`, `source_exported_at`, `imported_at`, `updated_at` | |
 
@@ -831,6 +840,13 @@ ou un GPX plus riche.
 - Point favori **par log** : absent de tout GPX, mais présent dans le carnet
   JSON du site (`FavoritePointUsed`, relevé le 2026-10-24) — un fichier
   `mygcflow-logs` peut donc le porter.
+- Photos d'un log dans le carnet JSON : champ `Images` (`FileName`,
+  `Name`), image en taille « large » sous
+  `https://img.geocaching.com/cache/log/large/<FileName>` (repli
+  `imgcdn.geocaching.com`) — forme connue des clients tiers, **pas encore
+  vérifiée sur un compte réel** au 2026-12-02. Le favori écrit en console
+  les champs d'un log du carnet et le nombre de photos relevées : un 0
+  inattendu = champ renommé.
 - L'identifiant d'auteur du carnet (`AccountID`) est bien le `finder id` des
   GPX (vérifié sur un compte réel, 2026-10-24) : les deux sources se
   rapprochent par l'identifiant, sans passer par le pseudo.

@@ -23,6 +23,7 @@ import {
 } from './parcours_reconstruct.mjs';
 import {
     MATCH_GPS,
+    MATCH_LOG,
     MATCH_MANUAL,
     MATCH_TRACK,
     photoClock,
@@ -256,6 +257,7 @@ export function matchLabel(match, stop) {
     if (match.source === MATCH_MANUAL) return t('${name} (à la main)', { name });
     if (match.source === MATCH_GPS) return t('${name} (position)', { name });
     if (match.source === MATCH_TRACK) return t('${name} (trace)', { name });
+    if (match.source === MATCH_LOG) return t('${name} (log geocaching.com)', { name });
     return t('${name} (heure)', { name });
 }
 

@@ -10,6 +10,12 @@
 // couverture — il ajoute et met à jour, ne retire rien —, d'où un bilan
 // court plutôt que la fenêtre d'aperçu complète de « Mes logs ».
 //
+// Photos des logs (case « Récupérer aussi les photos de mes logs », gardée
+// dans localStorage) : la demande les réclame au favori, qui relève leurs
+// noms ; à la validation de l'import, la page lance leur téléchargement
+// (`POST /api/parcours/<id>/log-photos`, tâche de fond). Le bloc
+// `#parcoursLogPhotos` permet de relancer celles qui manquent.
+//
 // Module feuille : parcours_data.js lui passe de quoi recharger les étapes
 // (initParcoursCollect), puis le prévient à chaque ouverture de parcours
 // (refreshParcoursCollect).
@@ -34,6 +40,27 @@ let lastRequestId = null;     // demande servie (disparaît au scellement)
 let pollTimer = null;
 let busy = false;
 let bookmarkletLoaded = false;
+let photoTask = null;         // tâche de téléchargement suivie (id)
+let photoTaskParcours = null; // parcours de cette tâche
+let photoProgress = null;     // { message } de cette tâche
+
+const PHOTOS_KEY = 'parcoursCollectPhotos';
+
+function readPhotosChoice() {
+    try {
+        return localStorage.getItem(PHOTOS_KEY) !== '0';
+    } catch (e) {
+        return true;
+    }
+}
+
+function savePhotosChoice(value) {
+    try {
+        localStorage.setItem(PHOTOS_KEY, value ? '1' : '0');
+    } catch (e) {
+        // Stockage indisponible : la case reprend « coché » au prochain affichage.
+    }
+}
 
 function el(id) {
     return document.getElementById(id);
@@ -80,6 +107,16 @@ function render() {
     if (request || pending || progress) card.open = true;
     const choose = el('parcoursCollectChoose');
     if (choose) choose.hidden = !!request || !collect.total;
+    // Plus aucune cache jamais relue : « Caches jamais relues » ne
+    // demanderait rien (refus du serveur) — « Toutes les caches » d'office.
+    const unreadChoice = el('parcoursCollectUnread');
+    if (unreadChoice) {
+        unreadChoice.disabled = !collect.unread;
+        if (!collect.unread && unreadChoice.checked) {
+            const allChoice = el('parcoursCollectAll');
+            if (allChoice) allChoice.checked = true;
+        }
+    }
     const other = el('parcoursCollectOther');
     if (other) {
         other.hidden = !collect.otherRequest;
@@ -94,8 +131,11 @@ function render() {
     if (request) {
         const text = el('parcoursCollectReadyText');
         if (text) {
-            text.textContent = t('Collecte prête : ${count} caches à relire (au moins ${minutes} min).',
-                { count: request.count, minutes: minutesFor(request.count) });
+            text.textContent = request.photos
+                ? t('Collecte prête : ${count} caches à relire, avec les photos de vos logs (au moins ${minutes} min).',
+                    { count: request.count, minutes: minutesFor(request.count) })
+                : t('Collecte prête : ${count} caches à relire (au moins ${minutes} min).',
+                    { count: request.count, minutes: minutesFor(request.count) });
         }
         loadBookmarklet();
     }
@@ -112,16 +152,57 @@ function render() {
         const s = pending.summary || {};
         const text = el('parcoursCollectPendingText');
         if (text) {
-            text.textContent = t('Export reçu : ${caches} fiches de caches, dont ${corrected} aux coordonnées corrigées, ${favorites} points favoris donnés, ${parkings} parkings — compteurs de trouvailles lus sur ${facts} fiches.',
+            let line = t('Export reçu : ${caches} fiches de caches, dont ${corrected} aux coordonnées corrigées, ${favorites} points favoris donnés, ${parkings} parkings — compteurs de trouvailles lus sur ${facts} fiches.',
                 { caches: s.caches_in_file || 0, corrected: s.caches_corrected || 0, favorites: s.favorites_mine || 0,
                   parkings: s.parkings || 0, facts: s.facts_count || 0 });
+            if (pending.photos) {
+                const photosLine = s.log_photos
+                    ? t('${count} photos de vos logs, téléchargées à la validation.', { count: s.log_photos })
+                    : t('Aucune photo jointe à vos logs.');
+                line = `${line} ${photosLine}`;
+            }
+            text.textContent = line;
         }
         const apply = el('btnParcoursCollectApply');
         if (apply) apply.disabled = busy;
     }
     const cancel = el('btnParcoursCollectCancel');
     if (cancel) cancel.disabled = busy;
+    renderLogPhotos();
     syncPolling();
+}
+
+// Photos des logs connues pour ce parcours : combien y sont déjà, combien
+// restent à télécharger (bouton), ou l'avancement du téléchargement.
+function renderLogPhotos() {
+    const box = el('parcoursLogPhotos');
+    if (!box) return;
+    const state = collect?.logPhotos;
+    const mine = !!photoTask && photoTaskParcours === parcoursId;
+    box.hidden = !state || (!state.available && !mine);
+    if (box.hidden) return;
+    const text = el('parcoursLogPhotosText');
+    const button = el('btnParcoursLogPhotos');
+    if (mine) {
+        if (text) text.textContent = photoProgress?.message || t('Téléchargement des photos de vos logs…');
+        if (button) button.hidden = true;
+        return;
+    }
+    if (text) {
+        text.textContent = t('Photos de vos logs : ${imported} sur ${available} dans le parcours.',
+            { imported: state.imported, available: state.available });
+    }
+    if (button) {
+        button.hidden = !state.missing;
+        // Une seule récupération à la fois dans l'application.
+        button.disabled = busy || !!photoTask;
+        const label = el('btnParcoursLogPhotosLabel');
+        if (label) {
+            label.textContent = state.missing === 1
+                ? t('Récupérer la photo manquante')
+                : t('Récupérer les ${count} photos manquantes', { count: state.missing });
+        }
+    }
 }
 
 // Le favori se glisse dans la barre : chargé une fois, à la première
@@ -209,12 +290,13 @@ async function refreshLogsStatus() {
 async function onPrepare() {
     if (busy || parcoursId == null) return;
     const mode = document.querySelector('input[name="parcoursCollectMode"]:checked')?.value || 'unread';
+    const photos = !!el('parcoursCollectPhotos')?.checked;
     busy = true;
     setStatus('');
     render();
     try {
         collect = await fetchJson(`/api/parcours/${parcoursId}/collect`, {
-            method: 'POST', body: JSON.stringify({ mode }),
+            method: 'POST', body: JSON.stringify({ mode, photos }),
         });
         lastRequestId = collect.request?.id || null;
     } catch (error) {
@@ -241,7 +323,7 @@ async function onCancel() {
     }
 }
 
-async function waitTask(taskId) {
+async function waitTask(taskId, onProgress = null) {
     for (;;) {
         const response = await fetchWithTimeout(
             `${CONFIG.BASE_URL}/tasks/${encodeURIComponent(taskId)}?include_result=true`,
@@ -249,8 +331,64 @@ async function waitTask(taskId) {
         const body = await response.json().catch(() => ({}));
         if (body?.state === 'finished') return body.result || {};
         if (body?.state === 'failed') throw new Error(body.error || t('Import échoué'));
+        if (onProgress && body?.message) onProgress(body);
         await new Promise((resolve) => setTimeout(resolve, TASK_POLL_MS));
     }
+}
+
+// Téléchargement des photos des logs : lancé (ou repris si une tâche de ce
+// parcours tourne déjà), suivi jusqu'au bout, puis étapes et photos
+// rechargées. Un échec d'image n'arrête pas les autres : le bilan le dit.
+async function runLogPhotos(existingTask = null) {
+    const id = parcoursId;
+    if (id == null || photoTask) return;
+    let taskId = existingTask;
+    try {
+        if (!taskId) {
+            const body = await fetchJson(`/api/parcours/${id}/log-photos`, { method: 'POST' });
+            taskId = body.task_id;
+        }
+        photoTask = taskId;
+        photoTaskParcours = id;
+        photoProgress = null;
+        render();
+        const result = await waitTask(taskId, (body) => {
+            photoProgress = { message: body.message };
+            if (id === parcoursId) renderLogPhotos();
+        });
+        photoTask = null;
+        photoTaskParcours = null;
+        photoProgress = null;
+        const parts = [t('${count} photos de vos logs ajoutées au parcours.', { count: result.imported || 0 })];
+        if (result.duplicates) parts.push(t('${count} en double (même image), gardées une fois.', { count: result.duplicates }));
+        if (result.failed) parts.push(t('${count} introuvables sur geocaching.com (réessayez plus tard).', { count: result.failed }));
+        if (result.refused) parts.push(t('${count} illisibles, écartées.', { count: result.refused }));
+        if (result.full) parts.push(t('Le parcours a atteint son nombre maximal de photos.'));
+        showToast(parts.join(' '), result.failed || result.full ? 'warning' : 'success',
+            t('Photos de vos logs'));
+        // Bilan gardé dans la carte : un toast s'efface vite.
+        if (id === parcoursId) setStatus(parts.join(' '), !!(result.failed || result.full));
+        if (id === parcoursId) {
+            await refreshCollectState();
+            if (result.imported) await reloadParcours();
+        }
+    } catch (error) {
+        photoTask = null;
+        photoTaskParcours = null;
+        photoProgress = null;
+        console.error('[PARCOURS] Photos des logs :', error);
+        const message = error.message || t('Téléchargement impossible');
+        showError(message, t('Photos de vos logs'));
+        // Le message reste lisible dans la carte après le toast.
+        if (id === parcoursId) setStatus(t('Photos de vos logs : ${message}', { message }), true);
+    } finally {
+        render();
+    }
+}
+
+async function onLogPhotos() {
+    if (busy || photoTask) return;
+    await runLogPhotos();
 }
 
 async function onApply() {
@@ -264,6 +402,7 @@ async function onApply() {
             method: 'POST', body: JSON.stringify({ import_token: token }),
         });
         const result = await waitTask(body.task_id);
+        const wantedPhotos = !!pending.photos;
         pending = null;
         lastRequestId = null;
         setStatus('');
@@ -272,6 +411,8 @@ async function onApply() {
         'success', t('Compléter depuis geocaching.com'));
         await refreshCollectState();
         await reloadParcours();
+        // Photos réclamées par la demande : téléchargées dans la foulée.
+        if (wantedPhotos && collect?.logPhotos?.missing) runLogPhotos();
     } catch (error) {
         setStatus('');
         showError(error.message || t("Erreur lors de l'import"), t('Compléter depuis geocaching.com'));
@@ -286,6 +427,12 @@ export function initParcoursCollect({ reload }) {
     el('btnParcoursCollectPrepare')?.addEventListener('click', onPrepare);
     el('btnParcoursCollectCancel')?.addEventListener('click', onCancel);
     el('btnParcoursCollectApply')?.addEventListener('click', onApply);
+    el('btnParcoursLogPhotos')?.addEventListener('click', onLogPhotos);
+    const photos = el('parcoursCollectPhotos');
+    if (photos) {
+        photos.checked = readPhotosChoice();
+        photos.addEventListener('change', () => savePhotosChoice(photos.checked));
+    }
 }
 
 // Parcours ouvert (ou aucun) : état de la demande et export éventuel.
@@ -304,6 +451,10 @@ export async function refreshParcoursCollect(id) {
     }
     await refreshCollectState();
     if (parcoursId !== id) return;
+    // Téléchargement de ce parcours en cours (page rechargée entre-temps) :
+    // la carte le suit à nouveau.
+    const running = collect?.logPhotos?.task;
+    if (running && !photoTask) runLogPhotos(running);
     await refreshLogsStatus();
 }
 
@@ -316,5 +467,7 @@ export function parcoursCollectSnapshot() {
         progress: progress ? { caches: progress.caches } : null,
         lastRequestId,
         polling: !!pollTimer,
+        logPhotos: collect?.logPhotos || null,
+        photoTask,
     };
 }

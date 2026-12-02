@@ -31,7 +31,7 @@ from log_formats import (
     SOURCE_GPX_MYFINDS, USER_CORRECTION, LogsParseResult,
     log_category,
 )
-from models import CacheRef, CacheWaypoint, Geocache, LogCollection, LogEvent
+from models import CacheRef, CacheWaypoint, Geocache, LogCollection, LogEvent, LogImage
 
 COLLECTION_UID = "default"
 # Type Geocaching « Didn't find it » : le scope « author » qui déclare les
@@ -141,6 +141,9 @@ class _Plan:
     # {code → waypoints} des fiches qui les remplacent (liste vide : les
     # retirer).
     waypoint_replacements: dict = field(default_factory=dict)
+    # {log_id → (code, photos)} des logs dont les photos remplacent les
+    # précédentes (liste vide : les retirer).
+    image_replacements: dict = field(default_factory=dict)
     counts: Counter = field(default_factory=Counter)
     removed_sample: list = field(default_factory=list)
     pending_codes: int = 0
@@ -187,10 +190,30 @@ def _existing_caches(session, collection_id, codes) -> dict:
     return found
 
 
-def _plan_logs(plan, parsed, existing, incoming_at, source, now):
+def _existing_images(session, collection_id, log_ids) -> dict:
+    """{log_id → photos enregistrées}, sous la forme du contrat analysé."""
+    found = {}
+    if collection_id is None:
+        return found
+    for chunk in _chunks(log_ids, _IN_CHUNK):
+        for row in session.query(LogImage).filter(
+                LogImage.collection_id == collection_id,
+                LogImage.log_id.in_(chunk)).order_by(LogImage.id):
+            found.setdefault(row.log_id, []).append({"file": row.file, "name": row.name})
+    return found
+
+
+def _plan_images(plan, draft, images):
+    """Photos du log : celles du fichier remplacent les enregistrées."""
+    if draft.images is not None and draft.images != images.get(draft.log_id, []):
+        plan.image_replacements[draft.log_id] = (draft.gc_code, draft.images)
+
+
+def _plan_logs(plan, parsed, existing, images, incoming_at, source, now):
     for draft in parsed.logs:
         row = existing.get(draft.log_id)
         if row is None:
+            _plan_images(plan, draft, images)
             plan.counts["added"] += 1
             plan.log_inserts.append({
                 "log_id": draft.log_id, "gc_code": draft.gc_code, "type_id": draft.type_id,
@@ -209,6 +232,8 @@ def _plan_logs(plan, parsed, existing, incoming_at, source, now):
         if changes and not newer:
             plan.counts["stale"] += 1
             continue
+        if newer:
+            _plan_images(plan, draft, images)
         if changes:
             plan.counts["updated"] += 1
         else:
@@ -341,6 +366,8 @@ def _plan(session, parsed: LogsParseResult) -> _Plan:
 
     log_ids = [d.log_id for d in parsed.logs]
     _plan_logs(plan, parsed, _existing_logs(session, collection_id, log_ids),
+               _existing_images(session, collection_id,
+                                [d.log_id for d in parsed.logs if d.images is not None]),
                incoming_at, source, now)
     _plan_removals(plan, session, collection_id, parsed)
     codes = [d.gc_code for d in parsed.caches]
@@ -401,6 +428,11 @@ def _summary(plan: _Plan, parsed: LogsParseResult) -> dict:
         # côté favori — visible dans le bilan au lieu d'un silence console.
         "facts_count": sum(1 for c in parsed.caches
                          if c.found_count is not None or c.favorite_points is not None),
+        # Photos jointes aux logs du joueur (collecte de parcours qui les
+        # demande) : seulement leurs noms, téléchargées par la page Parcours.
+        "log_photos": sum(len(d.images or []) for d in parsed.logs
+                          if plan.account_user_id is not None
+                          and d.author_id == plan.account_user_id),
     }
 
 
@@ -442,6 +474,21 @@ def _execute(session, plan: _Plan) -> LogCollection:
                  for code, items in plan.waypoint_replacements.items() for w in items]
     for rows in _chunks(waypoints, _WRITE_CHUNK):
         session.bulk_insert_mappings(CacheWaypoint, rows)
+    for chunk in _chunks(sorted(plan.image_replacements), _IN_CHUNK):
+        session.query(LogImage).filter(
+            LogImage.collection_id == collection.id,
+            LogImage.log_id.in_(chunk)).delete(synchronize_session=False)
+    images = [{**image, "collection_id": collection.id, "log_id": log_id, "gc_code": code}
+              for log_id, (code, items) in plan.image_replacements.items() for image in items]
+    for rows in _chunks(images, _WRITE_CHUNK):
+        session.bulk_insert_mappings(LogImage, rows)
+    if plan.log_removals:
+        # Photos des logs retirés (couverture complète) : elles n'ont plus
+        # de log auquel se rattacher.
+        kept = session.query(LogEvent.log_id).filter(LogEvent.collection_id == collection.id)
+        session.query(LogImage).filter(
+            LogImage.collection_id == collection.id,
+            LogImage.log_id.not_in(kept)).delete(synchronize_session=False)
     collection.revision = (collection.revision or 0) + 1
     collection.last_import_at = _utcnow()
     return collection
@@ -681,6 +728,7 @@ def clear_logs(session) -> dict:
         try:
             removed = session.query(LogEvent).delete(synchronize_session=False)
             session.query(CacheWaypoint).delete(synchronize_session=False)
+            session.query(LogImage).delete(synchronize_session=False)
             caches = session.query(CacheRef).delete(synchronize_session=False)
             session.query(LogCollection).delete(synchronize_session=False)
             session.commit()

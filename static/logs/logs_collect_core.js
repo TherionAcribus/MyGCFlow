@@ -261,6 +261,35 @@ function normalizeLogbookEntry(entry, gcCode) {
   };
 }
 
+// Photos jointes à un log du carnet (champ Images : FileName, Name…). Seul
+// le nom du fichier sur le serveur d'images de geocaching.com est gardé,
+// avec le titre donné par le joueur : l'application télécharge elle-même
+// l'image en taille « large ». Une URL complète (ImageUrl, Url) donne son
+// dernier segment. [] sans photo ; null si le champ manque (carnet d'un
+// autre format : rien à conclure, les photos déjà connues restent).
+var MAX_LOG_IMAGES = 30;
+var LOG_IMAGE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+function logImages(raw) {
+  if (!Array.isArray(raw)) return null;
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < raw.length && out.length < MAX_LOG_IMAGES; i++) {
+    var image = raw[i];
+    if (!image || typeof image !== 'object') continue;
+    var file = image.FileName ? String(image.FileName).trim() : '';
+    if (!file) {
+      var url = String(image.ImageUrl || image.Url || image.url || '');
+      file = url.split('?')[0].split('/').pop() || '';
+    }
+    if (!LOG_IMAGE_FILE.test(file) || seen[file.toLowerCase()]) continue;
+    seen[file.toLowerCase()] = true;
+    var name = image.Name ? String(image.Name).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    out.push({ file: file, name: name || null });
+  }
+  return out;
+}
+
 function sameName(a, b) {
   return !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 }
@@ -275,7 +304,7 @@ function buildPayload(state, order) {
       rejected.push({ gc_code: raw.gc_code, log_id: raw.log_id, date_text: raw.date_text, type_id: raw.type_id });
       return;
     }
-    logs.push({
+    var log = {
       log_id: raw.log_id,
       gc_code: raw.gc_code,
       type_id: raw.type_id,
@@ -283,7 +312,11 @@ function buildPayload(state, order) {
       date: date,
       author: raw.author,
       favorite: raw.favorite === undefined ? null : raw.favorite
-    });
+    };
+    // Photos : seulement quand la collecte les a relevées (demande de la
+    // page Parcours qui les veut) — absentes, l'import ne touche à rien.
+    if (Array.isArray(raw.images)) log.images = raw.images;
+    logs.push(log);
   });
   logs.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.log_id - b.log_id; });
 
@@ -802,6 +835,9 @@ async function processCache(state, ref, ownOnly) {
   if (!info.token) throw new Error('jeton du carnet introuvable sur la page');
   var book = await fetchLogbook(info.token, ownOnly);
   var others = 0;
+  // Photos de VOS logs, seulement quand la demande de la page Parcours les
+  // veut : elles sont dans la réponse du carnet, sans requête de plus.
+  var withPhotos = !!(state.request && state.request.photos);
   for (var i = 0; i < book.entries.length; i++) {
     var log = normalizeLogbookEntry(book.entries[i], info.gc_code);
     var mine = sameName(log.author.name, state.me.name);
@@ -809,6 +845,13 @@ async function processCache(state, ref, ownOnly) {
     if (ownOnly && !mine) {
       others++;
       continue;
+    }
+    if (withPhotos && mine) {
+      var images = logImages(book.entries[i].Images);
+      if (images !== null) {
+        log.images = images;
+        state.photoCount = (state.photoCount || 0) + images.length;
+      }
     }
     if (log.log_id !== null) state.logs.set(log.log_id, log);
   }
@@ -1043,6 +1086,10 @@ function mygcflowGcLogsFinish(state, order) {
     payload.caches.length + ' caches (' + payload.caches.filter(function (c) { return c.latitude === null; }).length +
     ' sans coordonnées), ' + result.rejected.length + ' logs écartés (date ou identité illisible).');
   if (result.rejected.length) console.table(result.rejected.slice(0, 20));
+  if (state.request && state.request.photos) {
+    console.log('[mygcflow-logs] Photos de vos logs relevées : ' + (state.photoCount || 0) +
+      ' (téléchargées ensuite par l\'application).');
+  }
   if (!payload.coverage.length) {
     console.warn('[mygcflow-logs] Export partiel : aucun périmètre déclaré complet ' +
       '(l\'import ne pourra qu\'ajouter et mettre à jour, jamais retirer).');

@@ -227,6 +227,14 @@ Autres repères :
   compteurs de la fiche ont été lus) — un 0 inattendu = sélecteurs du
   favori cassés ; testable via `summary["facts_count"]` et le texte
   `#parcoursCollectPendingText`.
+  Photos des logs (case `#parcoursCollectPhotos`, cochée par défaut,
+  gardée dans le `localStorage` du contexte) : le serveur les télécharge
+  lui-même, hors de portée de `page.route` — run_server.py pose
+  `MYGCFLOW_GC_LOG_IMAGE_URL` sur ses propres `static/images/`, un spec
+  nomme donc `osm.webp`, `vector.webp`… comme fichiers de log. Bloc
+  `#parcoursLogPhotos`, relevé `logPhotos` / `photoTask` de
+  `getParcoursCollectSnapshot()`, rattachement `match.source === 'log'`
+  dans `getParcoursSnapshot().photos`.
 - `reportSave` (saved_indicator.mjs) résout `true`/`false`, ne rejette
   jamais : un `try/catch` autour est du code mort — l'échec se teste sur le
   retour (`revertSetting` de dnf_data.js/owner_data.js remet alors la case

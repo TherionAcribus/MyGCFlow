@@ -200,6 +200,13 @@
                                 <span class="form-check-label">{{ _("Toutes les caches") }}</span>
                             </label>
                         </div>
+                        <label class="form-check mb-1">
+                            <input type="checkbox" id="parcoursCollectPhotos" class="form-check-input" checked>
+                            <span class="form-check-label">{{ _("Récupérer aussi les photos de mes logs") }}</span>
+                        </label>
+                        <div class="form-hint text-muted mb-2">
+                            {{ _("Sans heure ni position (geocaching.com les retire) : chaque photo rejoint l'étape de sa cache. Téléchargées après la validation de l'import.") }}
+                        </div>
                         <div id="parcoursCollectOther" class="form-hint text-warning mb-2" hidden></div>
                         <button type="button" id="btnParcoursCollectPrepare" class="btn btn-sm btn-outline-primary">
                             <i class="ti ti-player-play me-1" aria-hidden="true"></i>{{ _("Préparer la collecte") }}
@@ -224,6 +231,14 @@
                         <div id="parcoursCollectPendingText" class="mb-2"></div>
                         <button type="button" id="btnParcoursCollectApply" class="btn btn-sm btn-primary">
                             <i class="ti ti-check me-1" aria-hidden="true"></i>{{ _("Valider l'import") }}
+                        </button>
+                    </div>
+                    <!-- Photos des logs relevées par le favori (parcours_log_photos.py) :
+                         téléchargées dans le parcours à la validation, ou ici plus tard. -->
+                    <div id="parcoursLogPhotos" class="small mt-2" hidden>
+                        <div id="parcoursLogPhotosText" class="mb-1" aria-live="polite"></div>
+                        <button type="button" id="btnParcoursLogPhotos" class="btn btn-sm btn-outline-primary" hidden>
+                            <i class="ti ti-photo me-1" aria-hidden="true"></i><span id="btnParcoursLogPhotosLabel"></span>
                         </button>
                     </div>
                     <div id="parcoursCollectStatus" class="small text-muted mt-2" aria-live="polite"></div>

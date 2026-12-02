@@ -1004,7 +1004,7 @@ class LogsAutomationTests(LogsApiTests):
         asked = gc_logs_mod.save_collect_request("Vacances", ["GC2", "GC1", "GC1"], parcours_id=5)
         state = self._state().get_json()
         self.assertEqual(state["request"], {"id": asked["id"], "label": "Vacances",
-                                            "codes": ["GC1", "GC2"]})
+                                            "codes": ["GC1", "GC2"], "photos": False})
         self.assertTrue(self.client.get("/api/logs/status").get_json()["full_collect_planned"])
 
         doc = json.loads(CONTRACT.read_text(encoding="utf-8"))

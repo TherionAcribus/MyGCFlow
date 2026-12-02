@@ -266,6 +266,26 @@ class CacheWaypoint(db.Model):
     )
 
 
+class LogImage(db.Model):
+    """Photo jointe à un log Geocaching (contrat `logs[].images`, relevée
+    par le favori « Mes logs » pour une demande de la page Parcours) : le
+    nom du fichier sur le serveur d'images du site, pas l'image elle-même —
+    la page Parcours la télécharge à la demande. Celles d'un log sont
+    remplacées en bloc à chaque import qui les porte."""
+    __tablename__ = 'log_image'
+
+    id = db.Column(db.Integer, primary_key=True)
+    collection_id = db.Column(db.Integer, db.ForeignKey('log_collection.id'), nullable=False)
+    log_id = db.Column(db.Integer, nullable=False)       # identifiant Geocaching du log
+    gc_code = db.Column(db.String(16), nullable=False)
+    file = db.Column(db.String(128), nullable=False)
+    name = db.Column(db.String(200))
+
+    __table_args__ = (
+        db.Index('ix_log_image_log', 'collection_id', 'log_id'),
+    )
+
+
 class Parcours(db.Model):
     """Un parcours : une journée ou des vacances rejouées cache par cache
     (MyGCFlow_Plan_Parcours.md). On stocke la sélection et, plus tard, les
@@ -386,6 +406,16 @@ class ParcoursPhoto(db.Model):
     focus_x = db.Column(db.Integer)
     focus_y = db.Column(db.Integer)
     zoom = db.Column(db.Integer)
+    # Photo d'un log Geocaching (téléchargée depuis le site, sans EXIF) :
+    # fichier d'origine (`log_image.file`, évite de la retélécharger),
+    # log, cache et jour du log — elle se rattache à l'étape de sa cache.
+    gc_image = db.Column(db.String(128))
+    # Autres fichiers de logs au contenu identique (même photo envoyée deux
+    # fois sur le site), JSON : traités, jamais retéléchargés (migration v29).
+    gc_duplicates = db.Column(db.Text)
+    gc_log_id = db.Column(db.Integer)
+    gc_code = db.Column(db.String(16))
+    log_date = db.Column(db.Date)
 
 
 class ParcoursCamera(db.Model):

@@ -480,6 +480,36 @@ def _v27_fiche_etape_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_override ADD COLUMN info_card VARCHAR(8)")
 
 
+def _v28_photos_des_logs(db):
+    # Logs : photos jointes aux logs du joueur (noms de fichiers relevés par
+    # le favori) ; Parcours : origine d'une photo téléchargée depuis un log.
+    # Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE IF NOT EXISTS log_image ("
+            "id INTEGER PRIMARY KEY, "
+            "collection_id INTEGER NOT NULL REFERENCES log_collection(id), "
+            "log_id INTEGER NOT NULL, gc_code VARCHAR(16) NOT NULL, "
+            "file VARCHAR(128) NOT NULL, name VARCHAR(200))"
+        )
+        conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_log_image_log ON log_image (collection_id, log_id)")
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_photo)")}
+        for name, ddl in (("gc_image", "VARCHAR(128)"), ("gc_log_id", "INTEGER"),
+                          ("gc_code", "VARCHAR(16)"), ("log_date", "DATE")):
+            if name not in columns:
+                conn.exec_driver_sql(f"ALTER TABLE parcours_photo ADD COLUMN {name} {ddl}")
+
+
+def _v29_photos_des_logs_en_double(db):
+    # Parcours : fichiers de logs au contenu identique à une photo déjà
+    # gardée (même image envoyée deux fois sur le site). Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_photo)")}
+        if "gc_duplicates" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN gc_duplicates TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -508,6 +538,8 @@ MIGRATIONS = [
     (25, _v25_affichage_photos_par_parcours),
     (26, _v26_ids_lieux_parcours),
     (27, _v27_fiche_etape_parcours),
+    (28, _v28_photos_des_logs),
+    (29, _v29_photos_des_logs_en_double),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

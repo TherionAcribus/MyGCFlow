@@ -134,6 +134,94 @@ test('demande limitée au parcours, export reçu puis validé dans la page', asy
   expect(errors).toEqual([]);
 });
 
+// Photos des logs : la case (cochée par défaut) les réclame au favori ;
+// l'export porte leurs noms de fichiers, et la validation lance leur
+// téléchargement (servi en e2e par les images statiques de l'app, cf.
+// run_server.py). Chaque photo rejoint l'étape de sa cache.
+test('photos des logs : réclamées, téléchargées à la validation, rattachées à leur étape', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await openEnrichSection(page, 'collect');
+  await expect(page.locator('#parcoursCollectPhotos')).toBeChecked();
+  await page.locator('#btnParcoursCollectPrepare').click();
+  await expect(page.locator('#parcoursCollectReadyText')).toContainText('photos de vos logs');
+
+  const token = await receiveToken(request);
+  const state = await (await request.get('/api/logs/receive/state',
+    { headers: { 'X-MyGCFlow-Token': token } })).json();
+  expect(state.request.photos).toBe(true);
+  const doc = {
+    format: 'mygcflow-logs',
+    schema_version: 1,
+    exported_at: new Date().toISOString(),
+    account: { user_id: 4242, username: 'e2e-parcours' },
+    coverage: [],
+    caches: [],
+    logs: [
+      { log_id: 9101, gc_code: 'GCPAR01', type_id: 2, date: '2025-07-12',
+        author: { id: 4242, name: 'e2e-parcours' }, images: [{ file: 'osm.webp', name: 'Au bord du lac' }] },
+      { log_id: 9102, gc_code: 'GCPAR02', type_id: 2, date: '2025-07-12',
+        author: { id: 4242, name: 'e2e-parcours' }, images: [{ file: 'vector.webp', name: null }] },
+    ],
+  };
+  const sealed = await request.post('/api/logs/receive/fragment', {
+    data: doc,
+    headers: {
+      'X-MyGCFlow-Token': token,
+      'X-MyGCFlow-Run-Id': 'run-parcours-photos-e2e',
+      'X-MyGCFlow-Final': '1',
+      'X-MyGCFlow-Request': state.request.id,
+    },
+  });
+  expect(sealed.status()).toBe(202);
+  await expect(page.locator('#parcoursCollectPending')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#parcoursCollectPendingText')).toContainText('2 photos de vos logs');
+
+  await page.locator('#btnParcoursCollectApply').click();
+  await expect(page.locator('#parcoursLogPhotosText')).toHaveText(
+    'Photos de vos logs : 2 sur 2 dans le parcours.', { timeout: 20_000 });
+  await expect(page.locator('#btnParcoursLogPhotos')).toBeHidden();
+  const photos = (await (await request.get(`/api/parcours/${parcours.id}/adjustments`)).json()).photos;
+  expect(photos.map((p) => [p.name, p.gcLog.code, p.takenAt])).toEqual([
+    ['Au bord du lac', 'GCPAR01', null], ['vector.webp', 'GCPAR02', null]]);
+  // Étapes et photos rechargées : chacune rattachée à l'étape de sa cache.
+  await expect.poll(async () => (await snapshot(page)).photos
+    .map((p) => p.match && [p.match.key, p.match.source]).sort())
+    .toEqual([['GCPAR01', 'log'], ['GCPAR02', 'log']]);
+
+  // Une photo retirée du parcours redevient récupérable depuis la carte.
+  const removed = photos.find((p) => p.gcLog.code === 'GCPAR02');
+  expect((await request.delete(`/api/parcours/${parcours.id}/photos/${removed.id}`)).ok()).toBe(true);
+  await page.reload();
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await openEnrichSection(page, 'collect');
+  await expect(page.locator('#btnParcoursLogPhotos')).toHaveText('Récupérer la photo manquante');
+  await page.locator('#btnParcoursLogPhotos').click();
+  await expect(page.locator('#parcoursLogPhotosText')).toHaveText(
+    'Photos de vos logs : 2 sur 2 dans le parcours.', { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test('photos des logs non réclamées : la demande ne les veut pas', async ({ page, request }) => {
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await openEnrichSection(page, 'collect');
+  await page.locator('#parcoursCollectPhotos').uncheck();
+  await page.locator('#btnParcoursCollectPrepare').click();
+  await expect(page.locator('#parcoursCollectReady')).toBeVisible();
+  const token = await receiveToken(request);
+  const state = await (await request.get('/api/logs/receive/state',
+    { headers: { 'X-MyGCFlow-Token': token } })).json();
+  expect(state.request.photos).toBe(false);
+  // Choix retenu pour la prochaine demande (localStorage du contexte).
+  await page.locator('#btnParcoursCollectCancel').click();
+  await expect(page.locator('#btnParcoursCollectPrepare')).toBeVisible();
+  await page.reload();
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await expect(page.locator('#parcoursCollectPhotos')).not.toBeChecked();
+});
+
 test('annuler la demande', async ({ page, request }) => {
   await openParcoursPage(page);
   await expect.poll(async () => (await snapshot(page)).status).toBe('ready');

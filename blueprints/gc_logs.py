@@ -96,13 +96,16 @@ def _request_path() -> Path:
     return root / "logs_collect_request.json"
 
 
-def save_collect_request(label: str, codes, parcours_id=None) -> dict:
-    """Pose la demande (remplace la précédente) et la renvoie."""
+def save_collect_request(label: str, codes, parcours_id=None, photos: bool = False) -> dict:
+    """Pose la demande (remplace la précédente) et la renvoie. `photos` :
+    le favori relève aussi les photos jointes aux logs du joueur (leurs
+    noms de fichiers ; l'application les télécharge après l'import)."""
     request_doc = {
         "id": uuid.uuid4().hex,
         "label": label,
         "parcours_id": parcours_id,
         "codes": sorted(set(codes)),
+        "photos": bool(photos),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     path = _request_path()
@@ -226,6 +229,7 @@ def _store_pending(raw: bytes, name: str, revision: int,
         manifest["request_id"] = collect_request["id"]
         manifest["parcours_id"] = collect_request.get("parcours_id")
         manifest["label"] = collect_request.get("label")
+        manifest["photos"] = bool(collect_request.get("photos"))
     (folder / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False), "utf-8")
     return token
@@ -321,7 +325,8 @@ def _received_pending() -> dict | None:
             "summary": manifest.get("summary"),
             "request_id": manifest.get("request_id"),
             "parcours_id": manifest.get("parcours_id"),
-            "label": manifest.get("label")}
+            "label": manifest.get("label"),
+            "photos": bool(manifest.get("photos"))}
 
 
 def _collection_in_progress() -> dict | None:
@@ -854,9 +859,10 @@ def logs_receive_state():
     - `logs_collect_full_once` (« forcer la prochaine collecte complète »)
       est consommé à la lecture : la requête suivante revoit `since` ;
     - `request` : demande de collecte posée par la page Parcours (`id`,
-      `label`, `codes`) — le favori ne lit alors QUE ces caches, sans
-      couverture, et ignore `scope` et `since`. Non consommée à la lecture :
-      elle disparaît au scellement de la collecte qui la porte."""
+      `label`, `codes`, `photos`) — le favori ne lit alors QUE ces caches,
+      sans couverture, et ignore `scope` et `since` ; `photos` lui fait
+      garder les photos jointes aux logs du joueur. Non consommée à la
+      lecture : elle disparaît au scellement de la collecte qui la porte."""
     if request.method == 'OPTIONS':
         return _receive_cors_headers(current_app.make_response(('', 204)))
 
@@ -884,7 +890,8 @@ def logs_receive_state():
         'since': since.isoformat() if since else None,
         'scope': settings.logs_collect_scope,
         'request': ({'id': collect_request['id'], 'label': collect_request.get('label'),
-                     'codes': collect_request['codes']}
+                     'codes': collect_request['codes'],
+                     'photos': bool(collect_request.get('photos'))}
                     if collect_request else None),
         'pending': ({'name': pending['name'],
                      'received_at': pending['received_at']}

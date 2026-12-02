@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
 import image_library
+import log_formats as lf
 import parcours_photos
 import parcours_store as store
 import parcours_tracks
@@ -187,6 +188,25 @@ def _meta_text(meta, key, max_length):
     return value[:max_length]
 
 
+def _gc_log_columns(gc_log) -> dict:
+    """Origine d'une photo de log Geocaching (`gcLog` de photo_to_dict) :
+    gardée seulement entière et valide — sinon la photo redevient une photo
+    ordinaire (rattachement manuel), sans erreur."""
+    if not isinstance(gc_log, dict):
+        return {}
+    file, code, log_id = gc_log.get('file'), lf.normalize_gc_code(gc_log.get('code')), gc_log.get('logId')
+    day = lf.parse_civil_date(gc_log.get('date'))
+    if not isinstance(file, str) or not lf.LOG_IMAGE_FILE_RE.match(file) or code is None or day is None:
+        return {}
+    if isinstance(log_id, bool) or not isinstance(log_id, int) or log_id <= 0:
+        log_id = None
+    duplicates = gc_log.get('duplicates')
+    duplicates = [d for d in duplicates if isinstance(d, str) and lf.LOG_IMAGE_FILE_RE.match(d)][:50] \
+        if isinstance(duplicates, list) else []
+    return {'gc_image': file, 'gc_code': code, 'gc_log_id': log_id, 'log_date': day,
+            'gc_duplicates': json.dumps(duplicates) if duplicates else None}
+
+
 def _photo_columns(meta, place_ids):
     """Colonnes d'une photo réimportée, validées champ par champ : display
     (légende, cadrage…) par les règles de `_photo_changes` — une valeur
@@ -208,6 +228,7 @@ def _photo_columns(meta, place_ids):
 
     name = meta.get('name')
     return {
+        **_gc_log_columns(meta.get('gcLog')),
         'original_name': (name[:255] if isinstance(name, str) else ''),
         'taken_at': taken if isinstance(taken, str) and len(taken) <= 19 else None,
         'offset_minutes': (offset if not isinstance(offset, bool) and isinstance(offset, int)

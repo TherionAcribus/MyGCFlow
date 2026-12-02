@@ -130,3 +130,68 @@ test('ancienne fiche : mapLatLng fusionné côté serveur', () => {
   assert.equal(info.longitude, 3.5);
   assert.deepEqual({ ...info.corrected }, { latitude: 45.12345, longitude: 3.54321 });
 });
+
+test('photos d\'un log du carnet : nom de fichier et titre, doublons et noms douteux écartés', () => {
+  const images = JSON.parse(JSON.stringify(core.logImages([
+    { ImageID: 1, FileName: 'a1b2c3d4-0000-4000-8000-000000000001.jpg', Name: '  Le   sommet ' },
+    { ImageID: 2, FileName: 'A1B2C3D4-0000-4000-8000-000000000001.JPG', Name: 'doublon' },
+    { ImageUrl: 'https://img.geocaching.com/cache/log/large/f00d.png?x=1', Name: '' },
+    { FileName: '../etc/passwd' },
+    null,
+  ])));
+  assert.deepEqual(images, [
+    { file: 'a1b2c3d4-0000-4000-8000-000000000001.jpg', name: 'Le sommet' },
+    { file: 'f00d.png', name: null },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(core.logImages([]))), []);
+  assert.equal(core.logImages(undefined), null);
+});
+
+// Même collecte simulée qu'au-dessus, carnet avec une photo par log : les
+// photos ne partent que si la demande les veut, et seulement pour vos logs.
+async function collectWithImages(photos) {
+  const page = (code) => `<script>var userToken = 'tk${code}';
+mapLatLng = {"lat":45.1,"lng":3.5,"type":2,"name":"x"};</script>`;
+  const ctx = vm.createContext({
+    console: { log() {}, warn() {}, error() {}, table() {} },
+    setTimeout, URLSearchParams,
+    window: { serverParameters: { 'user:info': { username: 'Moi' } } },
+    document: { querySelectorAll: () => [] },
+    DOMParser: class { parseFromString() { return { ...emptyDoc, title: '' }; } },
+    fetch: async (url) => {
+      const base = 'https://www.geocaching.com';
+      if (url.startsWith('/seek/geocache.logbook')) {
+        return {
+          ok: true, status: 200, url: base + url,
+          json: async () => ({
+            status: 'success', pageInfo: { totalPages: 1 },
+            data: [
+              { LogID: 101, LogTypeID: 2, LogType: 'Found it', Visited: '2025-07-12', AccountID: 7,
+                UserName: 'Moi', Images: [{ FileName: 'moi.jpg', Name: 'Vue' }] },
+              { LogID: 102, LogTypeID: 2, LogType: 'Found it', Visited: '2025-07-12', AccountID: 8,
+                UserName: 'Autre', Images: [{ FileName: 'autre.jpg', Name: 'x' }] },
+            ],
+          }),
+        };
+      }
+      return { ok: true, status: 200, url: base + url, text: async () => page(url.split('/').pop()) };
+    },
+  });
+  vm.runInContext(source, ctx);
+  vm.runInContext('LOGS_DELAY_MS = 0;', ctx);
+  const state = ctx.newState();
+  state.request = { id: 'a'.repeat(32), label: 'Vacances', codes: ['GC1'], photos };
+  await ctx.mygcflowCollectGcLogs(state, () => {});
+  return JSON.parse(JSON.stringify(ctx.buildPayload(state, 'YMD').payload));
+}
+
+test('demande de parcours avec photos : images de vos logs seulement', async () => {
+  const payload = await collectWithImages(true);
+  assert.deepEqual(payload.logs.map((l) => [l.log_id, l.images]), [[101, [{ file: 'moi.jpg', name: 'Vue' }]]]);
+});
+
+test('demande de parcours sans photos : aucun champ images', async () => {
+  const payload = await collectWithImages(false);
+  assert.deepEqual(payload.logs.map((l) => l.log_id), [101]);
+  assert.ok(payload.logs.every((l) => !('images' in l)));
+});
