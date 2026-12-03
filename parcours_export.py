@@ -218,7 +218,12 @@ def _photo_columns(meta, place_ids):
              if key in meta}
     changes = parcours_photos._photo_changes(patch)      # lève photo-invalid
     if changes.get('stop_key'):
-        changes['stop_key'] = store._remap_place_key(changes['stop_key'], place_ids)
+        if store._place_key_alive(changes['stop_key'], place_ids):
+            changes['stop_key'] = store._remap_place_key(changes['stop_key'], place_ids)
+        else:
+            # Lieu supprimé avant l'export : la clé orpheline retomberait
+            # sur un lieu recréé sans rapport — rattachement automatique.
+            changes['stop_key'] = None
     taken = meta.get('takenAt')
     offset = meta.get('offsetMinutes')
     lat, lon = meta.get('lat'), meta.get('lon')

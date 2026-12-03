@@ -387,6 +387,24 @@ def _remap_place_key(key: str, place_ids: dict) -> str:
     return key
 
 
+def _place_key_alive(key: str, place_ids: dict) -> bool:
+    """La clé ne renvoie à aucun lieu absent du document importé. Les clés
+    « place:<id> » d'un lieu supprimé avant l'export ne doivent pas être
+    reprises : les lieux sont recréés sous de nouveaux ids — l'orpheline ne
+    recollerait jamais — et l'id réattribué la rattacherait à un lieu sans
+    rapport (mauvaise étape ajustée, voire doublon sur l'unicité avec
+    l'ajustement de ce lieu). Les clés sans lieu (trouvailles, Labs, DNF)
+    sont toujours vivantes : leur source peut revenir par un réimport des
+    données — cf. count_orphaned_gc_overrides."""
+    if key.startswith(LEG_KEY_PREFIX) and '>' in key:
+        sides = key[len(LEG_KEY_PREFIX):].split('>')
+        return all(_place_key_alive(side, place_ids) for side in sides)
+    match = _PLACE_KEY_RE.fullmatch(key)
+    if match:
+        return int(match.group(1)) in place_ids
+    return True
+
+
 def duplicate(session, parcours_id: int) -> Parcours:
     """Copie un parcours et ses ajustements/lieux ; les photos et traces
     ne sont pas copiées."""
@@ -517,6 +535,10 @@ def _import_core(session, data: dict) -> tuple:
                 place_ids[src_id] = new_place.id
         for patch in overrides:
             columns = _override_columns(patch, row)
+            # Ajustement d'un lieu supprimé avant l'export : écarté, sinon
+            # l'id réattribué le rattacherait à un lieu sans rapport.
+            if not _place_key_alive(columns['stop_key'], place_ids):
+                continue
             columns['stop_key'] = _remap_place_key(columns['stop_key'], place_ids)
             o = ParcoursOverride(parcours_id=row.id, **columns)
             if o.excluded is None:

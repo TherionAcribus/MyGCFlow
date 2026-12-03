@@ -37,7 +37,16 @@ Trois exports, trois usages. Sur la liste, « Exporter » produit le document
 JSON réimportable (sélection, ajustements, lieux — pas de photos ni de
 traces). Les lieux copiés ou recréés reçoivent un nouvel id : les clés
 « place:<id> » des ajustements y sont recollées (duplication comme
-import). Toujours sur la liste, « Exporter tout » produit une archive ZIP
+import). Exception à l'import : les clés d'un lieu **supprimé avant
+l'export** — ajustement `place:<id>`, trajet `leg:` dont un bout est le
+lieu, `stopKey` d'une photo — sont écartées (`_place_key_alive` de
+`parcours_store.py`) plutôt que recollées : ne renvoyant à aucun lieu du
+document, elles ne recolleraient jamais, et l'id réattribué sur la machine
+de destination les rattacherait à un lieu sans rapport (mauvaise étape
+ajustée ou photographiée, voire doublon sur l'unicité avec l'ajustement de
+ce lieu). Les clés de trouvailles, Labs et DNF, elles, sont toujours
+importées : leur source peut revenir par un réimport des données (cf.
+`orphanedOverrides`). Toujours sur la liste, « Exporter tout » produit une archive ZIP
 de sauvegarde (`parcours_export.py`, `GET /api/parcours/<id>/export.zip`) :
 le même document JSON **enrichi** des métadonnées `photos`, `cameras` et
 `tracks` — un sur-ensemble du document v1, que l'import JSON ignore sans

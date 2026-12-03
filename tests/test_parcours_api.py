@@ -882,6 +882,50 @@ class AdjustmentTests(_Base):
         self.assertFalse(list(db.session.new))
         self.assertFalse(list(db.session.dirty))
 
+    def test_import_drops_adjustments_of_places_deleted_before_export(self):
+        """Les ajustements d'un lieu supprimé avant l'export restent dans le
+        document sous leur clé « place:<id> » orpheline. À l'import, les
+        lieux sont recréés sous de nouveaux ids : ces clés ne doivent être
+        recollées sur rien — l'id réattribué les rattacherait à un lieu
+        sans rapport (mauvaise étape ajustée, voire doublon sur l'unicité
+        avec l'ajustement de ce lieu)."""
+        pid = self.create()["id"]
+        gone = self.post(f"/api/parcours/{pid}/places",
+                         {"kind": "place", "name": "Disparu", "lat": 45.1, "lon": 6.1,
+                          "date": "2025-07-12"}).get_json()["place"]
+        resto = self.post(f"/api/parcours/{pid}/places",
+                          {"kind": "place", "name": "Resto", "lat": 45.5, "lon": 6.5,
+                           "date": "2025-07-12"}).get_json()["place"]
+        hotel = self.post(f"/api/parcours/{pid}/places",
+                          {"kind": "base", "name": "Hôtel", "lat": 45.9, "lon": 6.12}).get_json()["place"]
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": f"place:{gone['id']}", "pinnedTime": "10:00", "rank": 1},
+            {"key": f"place:{resto['id']}", "pinnedTime": "12:00"},
+            {"key": f"leg:GC1>place:{gone['id']}", "legMode": "car"},
+            {"key": f"leg:place:{resto['id']}>place:{hotel['id']}:2025-07-12:end", "legMode": "walk"},
+            {"key": "GC2", "rank": 2}]})
+        self.assertEqual(self.delete(f"/api/parcours/{pid}/places/{gone['id']}").status_code, 200)
+
+        exported = self.get(f"/api/parcours/{pid}/export").get_json()
+        exported["parcours"]["name"] = "Réimporté"
+        response = self.post("/api/parcours/import", exported)
+        self.assertEqual(response.status_code, 201, response.get_json())
+        inputs = self.get(f"/api/parcours/{response.get_json()['parcours']['id']}/inputs").get_json()
+
+        keys = {o["key"] for o in inputs["overrides"]}
+        places = {p["name"]: p["id"] for p in inputs["places"]}
+        # Écartés : l'ajustement du lieu disparu et le mode du trajet vers lui.
+        self.assertNotIn(f"place:{gone['id']}", keys)
+        self.assertNotIn(f"leg:GC1>place:{gone['id']}", keys)
+        # Recollés sur les lieux recréés : ajustement du lieu vivant, trajet
+        # entre lieux vivants (passage de base compris), trouvaille inchangée.
+        self.assertIn(f"place:{places['Resto']}", keys)
+        self.assertIn(f"leg:place:{places['Resto']}>place:{places['Hôtel']}:2025-07-12:end", keys)
+        self.assertIn("GC2", keys)
+        resto_override = next(o for o in inputs["overrides"] if o["key"] == f"place:{places['Resto']}")
+        self.assertEqual(resto_override["pinnedTime"], "12:00")
+        self.assertIsNone(resto_override["rank"])
+
     def test_deleting_a_parcours_deletes_its_adjustments(self):
         pid = self.create()["id"]
         self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [{"key": "GC1", "rank": 1}]})
@@ -1104,6 +1148,29 @@ class ZipImportTests(_Base):
             self.assertEqual(len(inputs["places"]), 1)
             self.assertEqual(len(inputs["tracks"]), 1)
             self.assertEqual(len(inputs["cameras"]), 1)
+
+    def test_zip_import_drops_photo_stopkey_of_a_deleted_place(self):
+        """Le rattachement manuel d'une photo à un lieu supprimé avant
+        l'export ne doit pas être repris : la clé « place:<id> » orpheline
+        retomberait sur un lieu recréé sans rapport. La photo revient au
+        rattachement automatique (stopKey null)."""
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid = self.create()["id"]
+            resto = self.post(f"/api/parcours/{pid}/places",
+                              {"kind": "place", "name": "Resto", "lat": 45.5, "lon": 6.5,
+                               "date": "2025-07-12"}).get_json()["place"]
+            photo = self.upload_photo(pid, photo_bytes(), "IMG_0001.jpg").get_json()["photo"]
+            self.patch(f"/api/parcours/{pid}/photos/{photo['id']}",
+                       {"stopKey": f"place:{resto['id']}"})
+            self.assertEqual(self.delete(f"/api/parcours/{pid}/places/{resto['id']}").status_code, 200)
+
+            archive = self.get(f"/api/parcours/{pid}/export.zip").data
+            response = self.import_zip(archive)
+            self.assertEqual(response.status_code, 201, response.get_json())
+            inputs = self.get(f"/api/parcours/{response.get_json()['parcours']['id']}/inputs").get_json()
+            self.assertEqual(len(inputs["photos"]), 1)
+            self.assertIsNone(inputs["photos"][0]["stopKey"])
 
     def test_zip_import_carries_name_and_orphan_feedback(self):
         # Un parcours de même nom existe déjà ; le document de l'archive
