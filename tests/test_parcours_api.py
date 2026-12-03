@@ -134,10 +134,12 @@ class CrudTests(_Base):
 
         body = self.patch(f"/api/parcours/{pid}", {"photo_display": {
             "layout": "strip", "frame": "cadre", "size": 9999, "duration": 2.04,
-            "pin": True, "stack": "oui", "caption": "  {etape}   · {heure} ", "unknown": 1}})
+            "pin": True, "stack": "oui", "caption": "  {etape}   · {heure} ", "unknown": 1,
+            "strip_all": True, "strip_edge": "right"}})
         self.assertEqual(body.status_code, 200)
         self.assertEqual(body.get_json()["parcours"]["photo_display"], {
-            "layout": "strip", "size": 600, "duration": 2.0, "pin": True, "caption": "{etape} · {heure}"})
+            "layout": "strip", "size": 600, "duration": 2.0, "pin": True, "caption": "{etape} · {heure}",
+            "strip_all": True, "strip_edge": "right"})
         # Les réglages de lecture n'en sont pas touchés, et inversement.
         self.assertEqual(body.get_json()["parcours"]["playback"], {})
         body = self.patch(f"/api/parcours/{pid}", {"playback": {"camera": "fixed"}})

@@ -426,6 +426,51 @@ test('placements : près de l’étape avec trait, emplacement fixe, bande de vi
   expect(errors).toEqual([]);
 });
 
+test('bande complète : toutes les photos en gris, celle du moment sort de sa case', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const { phone, camera } = await withTwoPhotos(page, request);
+  await page.locator('#parcoursPhotoAutoPreview').uncheck();
+  await expect(page.locator('#parcoursPhotoStripAllRow')).toBeHidden();
+
+  // Style « Diaporama » : bande complète en bas.
+  await page.locator('[data-photo-preset="slideshow"]').click();
+  await expect(page.locator('[data-photo-preset="slideshow"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => {
+    const saved = await savedDisplay(request);
+    return [saved.layout, saved.strip_all, saved.strip_edge];
+  }).toEqual(['strip', true, 'bottom']);
+  await expect(page.locator('#parcoursPhotoStripAll')).toBeChecked();
+  // Pas d'effet d'apparition : la photo sort de sa case.
+  await expect(page.locator('#parcoursPhotoEffectRow')).toBeHidden();
+  await expect(page.locator('#parcoursPhotoStripResetAll')).toBeVisible();
+  await expect(page.locator('#parcoursPhotoStripResetGrow')).toBeHidden();
+
+  // Sur la photo du jour 1 : celle du jour 2 est déjà dans la bande, en gris.
+  const cardsOf = async () => Object.fromEntries((await snapshot(page)).photoCards.map((c) => [c.photoId, c]));
+  await page.locator(`.parcours-photo-thumb[data-photo-id="${phone}"]`).click();
+  await page.locator('.parcours-photo-preview').click();
+  await expect.poll(async () => (await cardsOf())[phone]?.grey ?? null).toBe(0);
+  let cards = await cardsOf();
+  expect(cards[camera]).toMatchObject({ grey: 1, thumb: true });
+  expect(cards[camera].alpha).toBeCloseTo(0.7, 5);
+  expect(cards[camera].scale).toBeLessThan(0.6);
+  expect(cards[phone].alpha).toBe(1);
+  expect(cards[phone].y).toBeLessThan(cards[camera].y);   // sortie au-dessus de la bande
+
+  // Bande à gauche : la photo sort vers la droite.
+  await page.locator('#parcoursPhotoStripEdge').selectOption('left');
+  await expect.poll(async () => (await savedDisplay(request)).strip_edge).toBe('left');
+  await expect.poll(async () => {
+    const c = await cardsOf();
+    return c[phone] && c[camera] ? c[phone].x > c[camera].x : false;
+  }).toBe(true);
+
+  // Une journée à la fois : sur la photo du jour 1, plus celle du jour 2.
+  await page.locator('#parcoursPhotoStripReset').check();
+  await expect.poll(async () => (await snapshot(page)).photoCards.map((c) => c.photoId)).toEqual([phone]);
+  expect(errors).toEqual([]);
+});
+
 test('pile : les photos d’une étape se posent les unes sur les autres', async ({ page, request }) => {
   const errors = collectErrors(page);
   const { parcours, phone, camera } = await withTwoPhotos(page, request);

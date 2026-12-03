@@ -65,6 +65,7 @@ const PHOTO_DISPLAY_FIELDS = Object.freeze({
 const PHOTO_DISPLAY_FLAGS = Object.freeze({
     leader: 'parcoursPhotoLeader',
     strip_reset: 'parcoursPhotoStripReset',
+    strip_all: 'parcoursPhotoStripAll',
     stack: 'parcoursPhotoStack',
     pin: 'parcoursPhotoPin',
     tilt: 'parcoursPhotoTilt',
@@ -961,6 +962,13 @@ export function createPhotosPanel(deps) {
         show('parcoursPhotoAnchorRow', layout === 'fixed');
         show('parcoursPhotoStripEdgeRow', layout === 'strip');
         show('parcoursPhotoStripResetRow', layout === 'strip');
+        show('parcoursPhotoStripAllRow', layout === 'strip');
+        // Bande complète : la journée en cours au lieu d'une bande vidée, et
+        // pas d'effet d'apparition (la photo sort de sa case).
+        const stripAll = layout === 'strip' && photoDisplay.strip_all;
+        show('parcoursPhotoStripResetGrow', !stripAll);
+        show('parcoursPhotoStripResetAll', stripAll);
+        show('parcoursPhotoEffectRow', !stripAll);
         show('parcoursPhotoLeaderRow', layout === 'stop' || layout === 'fixed');
         show('parcoursPhotoStackRow', layout === 'stop' || layout === 'fixed');
         show('parcoursPhotoPinRow', layout === 'stop' || layout === 'fixed');

@@ -155,6 +155,9 @@
                         <button type="button" class="parcours-photo-preset" data-photo-preset="film" aria-pressed="false">
                             <i class="ti ti-movie" aria-hidden="true"></i><span>{{ _("Pellicule") }}</span>
                         </button>
+                        <button type="button" class="parcours-photo-preset" data-photo-preset="slideshow" aria-pressed="false">
+                            <i class="ti ti-library-photo" aria-hidden="true"></i><span>{{ _("Diaporama") }}</span>
+                        </button>
                     </div>
 
                     <h6 class="parcours-photo-subtitle">{{ _("Placement") }}</h6>
@@ -199,6 +202,8 @@
                                 <select id="parcoursPhotoStripEdge" class="form-select form-select-sm">
                                     <option value="bottom">{{ _("En bas") }}</option>
                                     <option value="top">{{ _("En haut") }}</option>
+                                    <option value="left">{{ _("À gauche") }}</option>
+                                    <option value="right">{{ _("À droite") }}</option>
                                 </select>
                             </div>
                             <div class="col-6">
@@ -245,9 +250,15 @@
                                 <span class="form-hint text-muted">{{ _("Vue d'ensemble, zoom arrière : seule la plus récente reste, avec le nombre de photos regroupées.") }}</span>
                             </label>
                         </div>
+                        <label class="form-check mb-1" id="parcoursPhotoStripAllRow">
+                            <input type="checkbox" id="parcoursPhotoStripAll" class="form-check-input">
+                            <span class="form-check-label">{{ _("Toutes les photos dès le départ") }}</span>
+                            <span class="form-hint text-muted">{{ _("En gris dans la bande ; celle du moment en sort en grandissant et reprend ses couleurs. La bande défile si elle est trop longue.") }}</span>
+                        </label>
                         <label class="form-check mb-1" id="parcoursPhotoStripResetRow">
                             <input type="checkbox" id="parcoursPhotoStripReset" class="form-check-input">
-                            <span class="form-check-label">{{ _("Vider la bande à chaque journée") }}</span>
+                            <span class="form-check-label" id="parcoursPhotoStripResetGrow">{{ _("Vider la bande à chaque journée") }}</span>
+                            <span class="form-check-label" id="parcoursPhotoStripResetAll" hidden>{{ _("Seulement les photos de la journée en cours") }}</span>
                         </label>
 
                         <h6 class="parcours-photo-subtitle">{{ _("Apparence") }}</h6>
@@ -281,7 +292,7 @@
                         </div>
 
                         <h6 class="parcours-photo-subtitle">{{ _("Mouvement") }}</h6>
-                        <div class="mb-2">
+                        <div class="mb-2" id="parcoursPhotoEffectRow">
                             <label class="form-label small mb-1" for="parcoursPhotoEffect">{{ _("Apparition") }}</label>
                             <select id="parcoursPhotoEffect" class="form-select form-select-sm">
                                 <option value="fade">{{ _("Fondu") }}</option>

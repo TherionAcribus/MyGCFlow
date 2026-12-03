@@ -1264,7 +1264,7 @@ parcours ouvert elle reste active, puisqu'elle écrit le défaut. Clés :
 | `pin`, `pin_size` | vignettes sur la carte (près de l'étape, emplacement fixe) : au lieu de s'effacer, chaque photo (la pile entière avec `stack`) descend en 4 quanta vers une petite pile attachée à son étape, et y reste jusqu'à la fin ; grand côté 40-160 px CSS : `false`, 72 |
 | `pin_shape` | forme des vignettes : `card` (la carte en petit, en petite pile inclinée) ou `round` (médaillon : voir ci-dessous) : `card` |
 | `pin_group` | regroupement des vignettes qui se chevauchent à l'écran (voir ci-dessous) : `true` |
-| `strip_edge`, `strip_reset` | bande : `bottom` / `top` ; vidée à l'arrivée sur la première étape d'une nouvelle journée : `false` |
+| `strip_edge`, `strip_reset`, `strip_all` | bande : `bottom` / `top` / `left` / `right` ; vidée à l'arrivée sur la première étape d'une nouvelle journée (bande complète : seulement les photos de la journée en cours) : `false` ; bande complète, toutes les photos en gris dès le départ : `false` |
 | `size` | grand côté de l'image, 120-600 px CSS : 220 |
 | `frame` | `postcard` (marge blanche, ombre), `polaroid` (marge basse épaisse), `rounded` (coins arrondis, ombre), `plain`, `stamp` (timbre : papier blanc dentelé, un chemin creusé de demi-cercles — rien n'est effacé du canevas de la carte), `tape` (marge de carte postale et deux bandes de scotch translucides aux coins du haut), `film` (pellicule : bandes noires perforées en haut et en bas, légende sur bandeau) |
 | `tilt` | ± 2,5° en alternance : `true` |
@@ -1292,7 +1292,8 @@ parcours ouvert elle reste active, puisqu'elle écrit le défaut. Clés :
 - **Styles tout faits** (`PHOTO_DISPLAY_PRESETS`, `photoDisplayPreset`) :
   Carte postale (= défaut), Carnet de voyage (scotch, pile, vignettes,
   depuis l'étape), Sobre (emplacement fixe, coins arrondis, zoom lent),
-  Pellicule (bande vidée chaque jour, cadre pellicule). Ils ne posent que placement et
+  Pellicule (bande vidée chaque jour, cadre pellicule), Diaporama (bande
+  complète en bas, coins arrondis, zoom lent). Ils ne posent que placement et
   apparence — jamais durée, plafond, photos en chemin, légende ni taille ;
   le bouton du style que les réglages reproduisent est pressé
   (`aria-pressed`). Les réglages sont rangés sous des intertitres
@@ -1317,9 +1318,29 @@ parcours ouvert elle reste active, puisqu'elle écrit le défaut. Clés :
   chercher les photos linéairement coûtait ~17 ms par image pour 300
   photos (mesuré sous Node, 2026-11-23).
 - **Bande** : la photo entre en grand au-dessus de la bande (en dessous pour
-  une bande en haut), puis rejoint sa case en rétrécissant pendant le
-  dernier tiers de son temps (4 quanta au plus) ; la bande défile vers la
-  gauche quand elle déborde, les vignettes sorties s'effacent.
+  une bande en haut, à côté pour une bande latérale — vignettes de même
+  largeur, l'une sous l'autre), puis rejoint sa case en rétrécissant pendant
+  le dernier tiers de son temps (4 quanta au plus) ; la bande défile vers la
+  gauche (le haut) quand elle déborde, les vignettes sorties s'effacent.
+- **Bande complète** (`strip_all`, `stripAllCards`) : toutes les photos de
+  la lecture sont dans la bande dès le départ, centrée, en gris
+  (`grey`, `ctx.filter = grayscale()` sur l'image seule, le cadre garde sa
+  couleur) et estompées (`STRIP_DIM_ALPHA` = 0,7). Celle du moment sort de
+  sa case du côté intérieur (`stripFocus` : montée sur le premier quart du
+  créneau, 4 quanta au plus, descente sur le dernier), grandit jusqu'à la
+  taille réglée avec un petit rebond (courbe `zoom`) et l'inclinaison
+  réglée, reprend ses couleurs et sa légende, puis rentre et redevient
+  grise. Trop longue, la bande défile en douceur pour garder la photo en
+  cours au milieu (la suivante dès que la précédente rentre), fondu aux
+  deux bords. Avec `strip_reset`, seulement la journée de la dernière étape
+  atteinte, en fondu (`STRIP_DAY_FADE_Q`) autour des arrivées qui la
+  bornent. L'effet d'apparition n'y a pas cours (champ masqué) ; mouvement
+  réduit : ni rebond ni inclinaison. Vignettes au repos préparées une fois
+  (`sprite`, comme les vignettes posées — `pinSprite`, gris compris dans la
+  clé) ; la photo qui sort part de la miniature, gardée tant que la pleine
+  taille n'est pas prête (`strip`). Relevé : `grey` et `thumb` des
+  `photoCards` (exemple « bande complète » de
+  `parcours-photo-display.spec.mjs`).
 - **Vignettes sur la carte** : côté choisi par `pinDirection` parmi 8
   directions, la moins encombrée par le trajet (tout le parcours, chemins
   réels compris, passé et à venir) et les autres étapes dans un rayon de

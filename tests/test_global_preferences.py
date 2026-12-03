@@ -668,6 +668,17 @@ class SettingsApiTests(unittest.TestCase):
         photo = self.client.get('/api/settings').get_json()['parcours_photo_display']
         self.assertEqual((photo['layout'], photo['effect'], photo['stack'], photo['pin'], photo['pin_size']),
                          ('strip', 'zoom', True, True, 40))
+        # Bande complète (toutes les photos en gris dès le départ) et bande
+        # sur un côté de l'écran.
+        self.assertFalse(photo['strip_all'])
+        self.client.put('/api/settings', json={'parcours_photo_display': {
+            'strip_all': True, 'strip_edge': 'left'}})
+        photo = self.client.get('/api/settings').get_json()['parcours_photo_display']
+        self.assertEqual((photo['strip_all'], photo['strip_edge']), (True, 'left'))
+        self.client.put('/api/settings', json={'parcours_photo_display': {
+            'strip_all': 'oui', 'strip_edge': 'milieu'}})
+        photo = self.client.get('/api/settings').get_json()['parcours_photo_display']
+        self.assertEqual((photo['strip_all'], photo['strip_edge']), (True, 'left'))
 
     def test_theme_survives_a_round_trip(self):
         self.assertEqual(self.client.put('/api/settings', json={'theme': 'dark'}).status_code, 200)

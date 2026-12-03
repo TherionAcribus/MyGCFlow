@@ -12,7 +12,9 @@
 // - `stop`  : près de l'étape, sur un côté (auto : vers le centre de l'écran) ;
 // - `fixed` : un emplacement fixe de l'écran (8 ancres) ;
 // - `strip` : une bande de vignettes le long d'un bord ; la photo courante
-//   entre en grand au-dessus, puis rejoint sa case en rétrécissant.
+//   entre en grand au-dessus, puis rejoint sa case en rétrécissant — ou,
+//   avec `strip_all`, toutes les photos y sont dès le départ, en gris, et
+//   celle du moment sort de sa case en grandissant et en couleurs.
 // `photoFrameAt` rend, pour une position du moteur, la liste des cartes à
 // dessiner (parcours_photo_draw.mjs) : centre, taille, cadre, rotation,
 // opacité, effet, légende, trait vers l'étape.
@@ -182,7 +184,7 @@ export const PHOTO_SIDES = Object.freeze(['auto', 'top-right', 'top-left', 'bott
 export const PHOTO_ANCHORS = Object.freeze([
     'top-left', 'top-center', 'top-right', 'middle-left', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right',
 ]);
-export const PHOTO_STRIP_EDGES = Object.freeze(['bottom', 'top']);
+export const PHOTO_STRIP_EDGES = Object.freeze(['bottom', 'top', 'left', 'right']);
 export const PHOTO_FRAMES = Object.freeze(['postcard', 'polaroid', 'rounded', 'plain', 'stamp', 'tape', 'film']);
 // `pop` : la photo sort du point de son étape en grandissant, et y rentre à
 // la sortie (repli sur `zoom` quand l'étape n'est pas à l'écran).
@@ -208,6 +210,8 @@ export const PHOTO_DISPLAY_DEFAULTS = Object.freeze({
     leader: false,
     strip_edge: 'bottom',
     strip_reset: false,
+    // Bande complète dès le départ, vignettes en gris (stripAllCards).
+    strip_all: false,
     stack: false,
     pin: false,
     pin_size: 72,
@@ -249,6 +253,7 @@ export function normalizePhotoDisplay(raw) {
         leader: flag('leader'),
         strip_edge: choice('strip_edge', PHOTO_STRIP_EDGES),
         strip_reset: flag('strip_reset'),
+        strip_all: flag('strip_all'),
         stack: flag('stack'),
         pin: flag('pin'),
         pin_size: Math.round(numberIn(o.pin_size, PHOTO_PIN_SIZE_RANGE, d.pin_size)),
@@ -288,8 +293,12 @@ export const PHOTO_DISPLAY_PRESETS = Object.freeze({
         stack: false, pin: false, leader: false, ken_burns: true,
     }),
     film: Object.freeze({
-        layout: PHOTO_LAYOUT_STRIP, strip_edge: 'bottom', strip_reset: true, frame: 'film', tilt: false,
-        effect: 'fade', ken_burns: false,
+        layout: PHOTO_LAYOUT_STRIP, strip_edge: 'bottom', strip_reset: true, strip_all: false, frame: 'film',
+        tilt: false, effect: 'fade', ken_burns: false,
+    }),
+    slideshow: Object.freeze({
+        layout: PHOTO_LAYOUT_STRIP, strip_edge: 'bottom', strip_reset: false, strip_all: true, frame: 'rounded',
+        tilt: false, ken_burns: true,
     }),
 });
 
@@ -603,6 +612,8 @@ function insideScreen(p, width, height) {
 //   aspectOf(id)   — proportions de la photo montrée (photoAspect) ;
 //   panoramaOf(id) — vrai pour un panorama (isPanorama) ;
 //   captionOf(slot) — légende déjà composée ('' : aucune) ;
+//   reduced        — facultatif, mouvement réduit (bande complète : pas de
+//                    rebond ni d'inclinaison) ;
 //   sideMemo       — facultatif, { timeline, sides } gardé d'une image à
 //                    l'autre : côté `auto` de chaque pile montrée (stopSide).
 // Retour : { cards: [{ photoId, slot, x, y, w, h, frame, scale, rotation,
@@ -614,7 +625,11 @@ function insideScreen(p, width, height) {
 // part du médaillon (vignette ronde) dans le fondu depuis la carte, pinSize
 // son diamètre (px réels) ; badge : nombre de photos d'une vignette
 // regroupée ; thumb : vignette posée dans la bande, dessinée depuis la
-// miniature plutôt que la pleine taille (qui peut être évincée).
+// miniature plutôt que la pleine taille (qui peut être évincée) ; grey
+// (0..1) : part de gris (bande complète) ; sprite : vignette immobile, à
+// préparer une fois (comme les vignettes posées) ; strip : carte de la
+// bande complète, dessinée depuis la miniature tant que la pleine taille
+// n'est pas prête.
 export function photoFrameAt(timeline, qf, display, view) {
     const out = { cards: [] };
     if (!timeline || display.layout === PHOTO_LAYOUT_NONE) return out;
@@ -687,9 +702,12 @@ export function photoFrameAt(timeline, qf, display, view) {
     if (display.layout === PHOTO_LAYOUT_STRIP) {
         // Repère d'une photo de la bande, pour l'effet `pop`.
         const originOf = (slot) => (slot.route ? view.pointPixel?.(slot.at) : view.stopPixel?.(slot.stop)) || null;
-        stripCards(out, slots, qf, display, {
+        const stripCtx = {
             width, height, margin, ratio, cardOf, applyEffect, rectOf, kenBurns, timeline, originOf,
-        });
+            reduced: !!view.reduced,
+        };
+        if (display.strip_all) stripAllCards(out, slots, qf, display, stripCtx);
+        else stripCards(out, slots, qf, display, stripCtx);
         return out;
     }
 
@@ -1035,17 +1053,56 @@ function freestDirection(timeline, lon, lat, self) {
     return best;
 }
 
-// Bande de vignettes : chaque photo entre en grand au-dessus de la bande
-// (en dessous pour une bande en haut), puis rejoint sa case en
-// rétrécissant pendant la fin de son temps. La bande s'allonge vers la
-// droite et défile vers la gauche quand elle déborde ; les vignettes
-// sorties s'effacent.
+// --- Bande de vignettes -------------------------------------------------------------
+
+// Géométrie de la bande, le long d'un bord : en haut / en bas (vignettes de
+// même hauteur, côte à côte) ou à gauche / à droite (même largeur, l'une
+// sous l'autre). Coordonnées « le long » (`a`) et « en travers » (`c`) de
+// la bande ; `far` : bande au bord bas ou droit, la grande photo entre du
+// côté intérieur. → { vertical, far, thick (épaisseur, px réels), length,
+// rowC (centre en travers), gap, at(a, c) → [x, y], along(card),
+// across(card) }.
+function stripGeometry(display, ctx) {
+    const { width, height, margin, ratio } = ctx;
+    const edge = display.strip_edge;
+    const vertical = edge === 'left' || edge === 'right';
+    const far = edge === 'bottom' || edge === 'right';
+    const thick = clamp(display.size * 0.36, 44, 140) * ratio;
+    const depth = vertical ? width : height;
+    return {
+        vertical,
+        far,
+        thick,
+        length: vertical ? height : width,
+        rowC: far ? depth - margin - thick / 2 : margin + thick / 2,
+        gap: 6 * ratio,
+        at: (a, c) => (vertical ? [c, a] : [a, c]),
+        along: (card) => (vertical ? card.cardH : card.cardW),
+        across: (card) => (vertical ? card.cardW : card.cardH),
+    };
+}
+
+// Centre en travers d'une grande carte entrée du côté intérieur de la bande.
+function stripBigC(geo, card) {
+    const offset = geo.thick / 2 + geo.gap * 2 + geo.across(card) / 2;
+    return geo.far ? geo.rowC - offset : geo.rowC + offset;
+}
+
+function placeCard(card, geo, a, c) {
+    const [x, y] = geo.at(a, c);
+    card.x = x;
+    card.y = y;
+}
+
+// Bande qui se remplit : chaque photo entre en grand au-dessus de la bande
+// (en dessous pour une bande en haut, à côté pour une bande latérale), puis
+// rejoint sa case en rétrécissant pendant la fin de son temps. La bande
+// s'allonge vers la droite (le bas) et défile vers la gauche (le haut) quand
+// elle déborde ; les vignettes sorties s'effacent.
 function stripCards(out, slots, qf, display, ctx) {
-    const { width, height, margin, ratio, cardOf, applyEffect, rectOf, kenBurns, timeline, originOf } = ctx;
-    const thumbH = clamp(display.size * 0.36, 44, 140) * ratio;
-    const gap = 6 * ratio;
-    const bottom = display.strip_edge !== 'top';
-    const rowY = bottom ? height - margin - thumbH / 2 : margin + thumbH / 2;
+    const { margin, applyEffect, rectOf, kenBurns, timeline, originOf, cardOf } = ctx;
+    const geo = stripGeometry(display, ctx);
+    const { gap } = geo;
     let day = null;
     if (display.strip_reset) {
         // Journée de la dernière étape atteinte : la bande se vide à
@@ -1061,21 +1118,20 @@ function stripCards(out, slots, qf, display, ctx) {
         const card = cardOf(slot);
         const landQ = clamp((slot.toQ - slot.fromQ) * 0.3, 1, 4);
         const land = clamp((qf - (slot.toQ - landQ)) / landQ, 0, 1);
-        const thumbScale = thumbH / card.cardH;
-        members.push({ slot, card, land, thumbW: card.cardW * thumbScale, thumbScale });
+        const thumbScale = geo.thick / geo.across(card);
+        members.push({ slot, card, land, thumbAlong: geo.along(card) * thumbScale, thumbScale });
     }
     if (members.length === 0) return;
-    const available = width - 2 * margin;
-    const total = members.reduce((sum, m) => sum + (m.thumbW + gap) * m.land, 0) - (members.some((m) => m.land > 0) ? gap : 0);
+    const available = geo.length - 2 * margin;
+    const total = members.reduce((sum, m) => sum + (m.thumbAlong + gap) * m.land, 0) - (members.some((m) => m.land > 0) ? gap : 0);
     let cursor = margin + Math.min(0, available - total);
     const big = [];
     for (const m of members) {
         const { card, land } = m;
-        const thumbX = cursor + m.thumbW / 2;
-        cursor += (m.thumbW + gap) * land;
+        const thumbA = cursor + m.thumbAlong / 2;
+        cursor += (m.thumbAlong + gap) * land;
         if (land >= 1) {
-            card.x = thumbX;
-            card.y = rowY;
+            placeCard(card, geo, thumbA, geo.rowC);
             card.scale = m.thumbScale;
             card.rotation = 0;
             card.captionAlpha = 0;
@@ -1085,30 +1141,162 @@ function stripCards(out, slots, qf, display, ctx) {
             // la miniature (320 px, toujours chargée), comme les vignettes
             // laissées sur la carte.
             card.thumb = true;
-            // Vignette sortie à gauche : effacée à mesure.
-            const left = thumbX - m.thumbW / 2;
-            card.alpha = clamp((left + m.thumbW - margin) / m.thumbW, 0, 1);
+            // Vignette sortie au début de la bande : effacée à mesure.
+            const start = thumbA - m.thumbAlong / 2;
+            card.alpha = clamp((start + m.thumbAlong - margin) / m.thumbAlong, 0, 1);
             if (card.alpha > 0) out.cards.push(card);
             continue;
         }
-        const bigY = bottom
-            ? height - margin - thumbH - gap * 2 - card.cardH / 2
-            : margin + thumbH + gap * 2 + card.cardH / 2;
-        const bigX = width / 2;
+        const bigA = geo.length / 2;
+        const bigC = stripBigC(geo, card);
         const t = eased('slide', land);
-        card.x = bigX + (thumbX - bigX) * t;
-        card.y = bigY + (rowY - bigY) * t;
+        placeCard(card, geo, bigA + (thumbA - bigA) * t, bigC + (geo.rowC - bigC) * t);
         card.scale = 1 + (m.thumbScale - 1) * t;
         card.rotation *= 1 - t;
         card.captionAlpha = 1 - land;
         if (land === 0) {
             const enter = (qf - m.slot.fromQ) / PHOTO_FADE_Q;
-            card.x = bigX;
-            card.y = bigY;
+            placeCard(card, geo, bigA, bigC);
             applyEffect(card, enter, rectOf(card), originOf(m.slot));
         }
         kenBurns(card, m.slot, m.slot.toQ);
         if (card.alpha > 0) big.push(card);
     }
     out.cards.push(...big);
+}
+
+// Bande complète (`strip_all`) : toutes les photos de la lecture (de la
+// journée avec `strip_reset`) sont dans la bande dès le départ, en gris et
+// estompées. Celle du moment sort de sa case en grandissant (petit rebond,
+// légère inclinaison), reprend ses couleurs, puis y retourne à la fin de
+// son temps. Trop longue pour l'écran, la bande défile en douceur pour
+// garder la photo en cours au milieu (la suivante dès que la précédente est
+// rentrée) ; les vignettes coupées par le bord s'y effacent.
+export const STRIP_DIM_ALPHA = 0.7;   // opacité des vignettes en gris
+export const STRIP_DAY_FADE_Q = 5;    // fondu de la bande d'une journée à l'autre (`strip_reset`)
+
+// Avancement (0..1) de la photo du créneau hors de sa case à la position
+// `qf` : monte au début du créneau, redescend à la fin.
+export function stripFocus(slot, qf) {
+    if (!(qf > slot.fromQ) || !(qf < slot.toQ)) return 0;
+    const ease = stripEaseQ(slot);
+    return Math.min(1, (qf - slot.fromQ) / ease, (slot.toQ - qf) / ease);
+}
+
+function stripEaseQ(slot) {
+    return clamp((slot.toQ - slot.fromQ) * 0.25, 1, 4);
+}
+
+// Journée montrée par la bande complète avec `strip_reset` : celle de la
+// dernière étape atteinte (de la première avant le départ), et son fondu
+// d'entrée et de sortie autour des arrivées qui la bornent. → { day, alpha }.
+function stripDay(timeline, qf) {
+    const stops = timeline.stops || [];
+    if (!stops.length) return { day: null, alpha: 1 };
+    let reached = -1;
+    for (let i = 0; i < stops.length && stops[i].q <= qf; i++) reached = i;
+    const day = stops[Math.max(0, reached)].day;
+    let first = Math.max(0, reached);
+    while (first > 0 && stops[first - 1].day === day) first--;
+    let next = Math.max(0, reached) + 1;
+    while (next < stops.length && stops[next].day === day) next++;
+    const fromQ = first > 0 ? stops[first].q : -Infinity;
+    const toQ = next < stops.length ? stops[next].q : Infinity;
+    const alpha = Math.min(
+        clamp((qf - fromQ) / STRIP_DAY_FADE_Q, 0, 1),
+        clamp((toQ - qf) / STRIP_DAY_FADE_Q, 0, 1),
+    );
+    return { day, alpha };
+}
+
+function stripAllCards(out, slots, qf, display, ctx) {
+    const { margin, cardOf, kenBurns, timeline, reduced } = ctx;
+    const geo = stripGeometry(display, ctx);
+    const { gap } = geo;
+    let members = slots;
+    let fade = 1;
+    if (display.strip_reset) {
+        const shown = stripDay(timeline, qf);
+        fade = shown.alpha;
+        if (shown.day !== null) members = slots.filter((slot) => slot.day === shown.day);
+    }
+    if (!members.length || fade <= 0) return;
+    // Cases : centre le long de la bande depuis son début, taille.
+    const items = [];
+    let length = 0;
+    for (const slot of members) {
+        const card = cardOf(slot);
+        const thumbScale = geo.thick / geo.across(card);
+        const thumbAlong = geo.along(card) * thumbScale;
+        items.push({ slot, card, thumbScale, thumbAlong, center: length + thumbAlong / 2 });
+        length += thumbAlong + gap;
+    }
+    length -= gap;
+    const available = geo.length - 2 * margin;
+    let start = margin + (available - length) / 2;
+    const overflow = length > available;
+    if (overflow) {
+        // Point suivi : la case de la photo en cours, puis celle de la
+        // suivante pendant que la photo rentre dans la sienne.
+        let i = -1;
+        while (i + 1 < items.length && items[i + 1].slot.fromQ <= qf) i++;
+        let focus = items[0].center;
+        if (i >= 0) {
+            focus = items[i].center;
+            const next = items[i + 1];
+            if (next) {
+                const slot = items[i].slot;
+                const ease = stripEaseQ(slot);
+                const t = smooth(clamp((qf - (slot.toQ - ease)) / ease, 0, 1));
+                focus += (next.center - focus) * t;
+            }
+        }
+        start = clamp(margin + available / 2 - focus, margin + available - length, margin);
+    }
+    const resting = [];
+    const raised = [];
+    for (const item of items) {
+        const { slot, card } = item;
+        const a = start + item.center;
+        const half = item.thumbAlong / 2;
+        // Part de la case dans la bande visible (fondu aux bords).
+        const inside = overflow
+            ? clamp((Math.min(a + half, margin + available) - Math.max(a - half, margin)) / item.thumbAlong, 0, 1)
+            : 1;
+        const e = stripFocus(slot, qf);
+        if (e <= 0) {
+            if (inside <= 0) continue;
+            placeCard(card, geo, a, geo.rowC);
+            card.scale = item.thumbScale;
+            card.rotation = 0;
+            card.captionAlpha = 0;
+            card.alpha = fade * inside * STRIP_DIM_ALPHA;
+            card.grey = 1;
+            card.thumb = true;
+            card.sprite = true;
+            resting.push(card);
+            continue;
+        }
+        // Hors de sa case : grandit vers la taille réglée, du côté intérieur
+        // de la bande, gardée dans l'écran (le long de la bande).
+        const k = smooth(e);
+        const t = reduced ? k : eased('zoom', e);
+        const bigAlong = geo.along(card);
+        const bigA = clamp(a, margin + bigAlong / 2, geo.length - margin - bigAlong / 2);
+        const bigC = stripBigC(geo, card);
+        placeCard(card, geo, a + (bigA - a) * t, geo.rowC + (bigC - geo.rowC) * t);
+        card.scale = item.thumbScale + (1 - item.thumbScale) * t;
+        card.rotation = reduced ? 0 : card.rotation * k;
+        card.captionAlpha = clamp((e - 0.6) / 0.4, 0, 1);
+        card.alpha = fade * (inside * STRIP_DIM_ALPHA * (1 - k) + k);
+        card.grey = 1 - k;
+        // Petite : la miniature suffit (la pleine taille arrive pendant ce temps).
+        card.thumb = e < 0.35;
+        card.strip = true;
+        kenBurns(card, slot, slot.toQ);
+        raised.push({ card, e });
+    }
+    // La plus sortie par-dessus.
+    raised.sort((x, y) => x.e - y.e);
+    out.cards.push(...resting, ...raised.map((r) => r.card));
 }

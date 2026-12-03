@@ -1289,7 +1289,9 @@ function makePhotoDisplayDefault() {
 function shownPhotoId() {
     const cards = playDraw.lastPhotoCards();
     for (let i = cards.length - 1; i >= 0; i--) {
-        if (!cards[i].pinned) return cards[i].photoId;
+        // Vignette posée sur la carte ou au repos dans la bande complète :
+        // pas « la photo montrée ».
+        if (!cards[i].pinned && !cards[i].sprite) return cards[i].photoId;
     }
     return null;
 }
@@ -1754,6 +1756,8 @@ export function getParcoursSnapshot() {
             ring: card.ring ?? null,
             kenBurns: card.kenBurns ?? null,
             kenBurnsShift: card.kenBurnsShift ?? 0,
+            grey: card.grey ?? 0,
+            thumb: !!card.thumb,
         })),
         photoFlashes: [...playDraw.lastFlashes()],
         tracks: (inputs?.tracks || []).map((track) => ({ id: track.id, name: track.name, pointCount: track.pointCount })),

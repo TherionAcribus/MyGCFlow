@@ -7,6 +7,7 @@ import {
     PHOTO_DISPLAY_DEFAULTS,
     PHOTO_DISPLAY_PRESETS,
     PHOTO_FADE_Q,
+    STRIP_DIM_ALPHA,
     cardPhotos,
     isFullFrame,
     isPanorama,
@@ -24,6 +25,7 @@ import {
     photoFrameMetrics,
     photoScreenTime,
     recapSheetLayout,
+    stripFocus,
     photoSlots,
     photoTimelineOptions,
     pinDirection,
@@ -368,6 +370,147 @@ test('bande : défile vers la gauche quand elle déborde', () => {
     assert.ok(Math.abs(last.x + (last.cardW * last.scale) / 2 - (1000 - 16)) < 1e-6);
     assert.ok(cards.length < 12); // les premières sont sorties à gauche
     assert.ok(cards.every((c) => c.alpha > 0));
+});
+
+test('bande complète : toutes les photos en gris dès le départ, celle du moment sort de sa case', () => {
+    const display = normalizePhotoDisplay({ layout: 'strip', strip_all: true, tilt: false });
+    // Avant la première photo : les trois vignettes, grises et estompées,
+    // centrées le long du bas.
+    let cards = photoFrameAt(timeline(), 5, display, VIEW).cards;
+    assert.deepEqual(cards.map((c) => c.photoId), [1, 2, 3]);
+    for (const c of cards) {
+        assert.equal(c.grey, 1);
+        assert.equal(c.alpha, STRIP_DIM_ALPHA);
+        assert.equal(c.thumb, true);
+        assert.equal(c.sprite, true);
+        assert.equal(c.captionAlpha, 0);
+        assert.ok(c.scale < 0.5);
+    }
+    const edges = (c) => [c.x - (c.cardW * c.scale) / 2, c.x + (c.cardW * c.scale) / 2];
+    assert.ok(Math.abs(edges(cards[0])[0] - (1000 - edges(cards[2])[1])) < 1e-6);
+    const rowY = cards[0].y;
+    assert.ok(rowY > 500);
+    // En plein créneau : la photo 1 est sortie, en couleurs, à sa taille,
+    // au-dessus de la bande et par-dessus les autres.
+    cards = photoFrameAt(timeline(), 20, display, VIEW).cards;
+    const up = cards[cards.length - 1];
+    assert.equal(up.photoId, 1);
+    assert.equal(up.grey, 0);
+    assert.equal(up.scale, 1);
+    assert.equal(up.alpha, 1);
+    assert.equal(up.captionAlpha, 1);
+    assert.equal(up.thumb, false);
+    assert.equal(up.strip, true);
+    assert.ok(up.y + (up.cardH / 2) < rowY);
+    assert.ok(cards.slice(0, -1).every((c) => c.grey === 1));
+    // Elle sort et rentre : en route, en partie grise, entre deux tailles.
+    const half = photoFrameAt(timeline(), 12 + 0.75, display, VIEW).cards.find((c) => c.photoId === 1);
+    assert.ok(half.grey > 0 && half.grey < 1);
+    assert.ok(half.scale < 1 && half.y < rowY);
+    assert.equal(stripFocus(photoSlots(timeline())[0], 27), 0);
+    // Rentrée : de nouveau grise, à sa place.
+    cards = photoFrameAt(timeline(), 60, display, VIEW).cards;
+    assert.ok(cards.every((c) => c.grey === 1 && c.y === rowY));
+    // Bande en haut : la photo sort vers le bas.
+    cards = photoFrameAt(timeline(), 20, { ...display, strip_edge: 'top' }, VIEW).cards;
+    assert.ok(cards[0].y < 100 && cards[cards.length - 1].y > cards[0].y);
+});
+
+test('bande complète : une journée à la fois, en fondu', () => {
+    const display = normalizePhotoDisplay({ layout: 'strip', strip_all: true, strip_reset: true });
+    // Avant le départ : la première journée.
+    assert.deepEqual(photoFrameAt(timeline(), 5, display, VIEW).cards.map((c) => c.photoId), [1, 2]);
+    // Juste avant l'arrivée sur la journée suivante (q 80) : elle s'efface…
+    const out = photoFrameAt(timeline(), 78, display, VIEW).cards;
+    assert.deepEqual(out.map((c) => c.photoId), [1, 2]);
+    assert.ok(Math.abs(out[0].alpha - STRIP_DIM_ALPHA * 0.4) < 1e-9);
+    // … et celle du jour 2 paraît.
+    assert.deepEqual(photoFrameAt(timeline(), 80, display, VIEW).cards, []);
+    assert.deepEqual(photoFrameAt(timeline(), 90, display, VIEW).cards.map((c) => c.photoId), [3]);
+});
+
+test('bande complète : sur un côté, défilement, mouvement réduit', () => {
+    // À gauche : vignettes l'une sous l'autre, la photo sort vers la droite.
+    const side = normalizePhotoDisplay({ layout: 'strip', strip_all: true, strip_edge: 'left' });
+    let cards = photoFrameAt(timeline(), 20, side, VIEW).cards;
+    const resting = cards.filter((c) => c.grey === 1);
+    assert.ok(resting.every((c) => c.x < 100));
+    assert.ok(resting[0].y < resting[1].y);
+    const up = cards.find((c) => c.photoId === 1);
+    assert.ok(up.x - (up.cardW / 2) > resting[0].x);
+    // À droite : vers la gauche.
+    cards = photoFrameAt(timeline(), 20, { ...side, strip_edge: 'right' }, VIEW).cards;
+    assert.ok(cards.find((c) => c.photoId === 2).x > 900 && cards.find((c) => c.photoId === 1).x < 900);
+
+    // Trop de photos : la bande défile pour garder la photo en cours au milieu.
+    const stops = Array.from({ length: 12 }, (_, i) => ({ q: 10 + i * 40, day: 0, photos: [i + 1], photoQ: 15 }));
+    const display = normalizePhotoDisplay({ layout: 'strip', strip_all: true, size: 400 });
+    const at = (qf) => photoFrameAt({ stops }, qf, display, VIEW).cards;
+    cards = at(6 * 40 + 20);
+    const current = cards[cards.length - 1];
+    assert.equal(current.photoId, 7);
+    assert.ok(Math.abs(current.x - 500) < 1e-6);
+    assert.ok(cards.length < 12);
+    assert.ok(cards.every((c) => c.alpha > 0));
+    assert.ok(cards.some((c) => c.alpha < STRIP_DIM_ALPHA)); // coupée par le bord : en fondu
+    // Au départ, le début de la bande ; à la fin, sa fin.
+    assert.equal(at(0)[0].photoId, 1);
+    assert.equal(at(0)[0].x - (at(0)[0].cardW * at(0)[0].scale) / 2, 16);
+    const end = at(10000);
+    assert.equal(end[end.length - 1].photoId, 12);
+    // Entre deux photos, la bande glisse de l'une à l'autre.
+    const between = at(6 * 40 + 12 + 14).find((c) => c.photoId === 7);
+    assert.ok(between.x < 500);
+
+    // Mouvement réduit : ni rebond ni inclinaison.
+    const tilted = normalizePhotoDisplay({ layout: 'strip', strip_all: true, tilt: true });
+    for (let q = 12; q <= 27; q += 0.5) {
+        const card = photoFrameAt(timeline(), q, tilted, { ...VIEW, reduced: true }).cards.find((c) => c.photoId === 1);
+        assert.ok(card.scale <= 1 + 1e-9);
+        assert.equal(card.rotation, 0);
+    }
+    // Sinon, petit rebond en sortant de la case.
+    const scales = [];
+    for (let q = 12; q <= 16; q += 0.25) {
+        scales.push(photoFrameAt(timeline(), q, tilted, VIEW).cards.find((c) => c.photoId === 1).scale);
+    }
+    assert.ok(Math.max(...scales) > 1);
+});
+
+test('bande complète : style « Diaporama », bords et drapeau normalisés', () => {
+    assert.equal(normalizePhotoDisplay({ strip_edge: 'right' }).strip_edge, 'right');
+    assert.equal(normalizePhotoDisplay({ strip_edge: 'milieu' }).strip_edge, 'bottom');
+    assert.equal(normalizePhotoDisplay({ strip_all: 'oui' }).strip_all, false);
+    assert.equal(PHOTO_DISPLAY_DEFAULTS.strip_all, false);
+    const slideshow = normalizePhotoDisplay(PHOTO_DISPLAY_PRESETS.slideshow);
+    assert.equal(photoDisplayPreset(slideshow), 'slideshow');
+    assert.equal(photoDisplayPreset({ ...slideshow, strip_all: false }), null);
+    assert.equal(photoDisplayPreset(normalizePhotoDisplay(PHOTO_DISPLAY_PRESETS.film)), 'film');
+});
+
+test('dessin : image en gris, cadre intact', () => {
+    const filters = [];
+    const ctx = new Proxy({}, {
+        set(target, key, value) {
+            if (key === 'filter') filters.push(value);
+            target[key] = value;
+            return true;
+        },
+        get(target, key) {
+            if (key in target) return target[key];
+            if (key === 'measureText') return (text) => ({ width: text.length * 7 });
+            if (key === 'createLinearGradient') return () => ({ addColorStop() {} });
+            return () => {};
+        },
+    });
+    const img = { naturalWidth: 400, naturalHeight: 300 };
+    const display = normalizePhotoDisplay({ layout: 'strip', strip_all: true });
+    const cards = photoFrameAt(timeline(), 5, display, VIEW).cards;
+    drawPhotoCard(ctx, cards[0], img, {});
+    assert.deepEqual(filters, ['grayscale(1)', 'none']);
+    filters.length = 0;
+    drawPhotoCard(ctx, { ...cards[0], grey: 0 }, img, {});
+    assert.deepEqual(filters, []);
 });
 
 test('dessin : cadres, légende, trait, sans erreur sur un contexte factice', () => {

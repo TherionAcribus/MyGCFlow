@@ -378,7 +378,7 @@ PARCOURS_PHOTO_LAYOUTS = ("stop", "fixed", "strip", "none")
 PARCOURS_PHOTO_SIDES = ("auto", "top-right", "top-left", "bottom-right", "bottom-left")
 PARCOURS_PHOTO_ANCHORS = ("top-left", "top-center", "top-right", "middle-left", "middle-right",
                           "bottom-left", "bottom-center", "bottom-right")
-PARCOURS_PHOTO_STRIP_EDGES = ("bottom", "top")
+PARCOURS_PHOTO_STRIP_EDGES = ("bottom", "top", "left", "right")
 PARCOURS_PHOTO_FRAMES = ("postcard", "polaroid", "rounded", "plain", "stamp", "tape", "film")
 PARCOURS_PHOTO_EFFECTS = ("fade", "slide", "zoom", "pop")
 PARCOURS_PHOTO_OVERFLOWS = ("share", "first")
@@ -390,6 +390,7 @@ PARCOURS_PHOTO_DISPLAY_DEFAULTS = {
     "leader": False,
     "strip_edge": "bottom",
     "strip_reset": False,
+    "strip_all": False,
     "stack": False,
     "pin": False,
     "pin_size": 72,
@@ -742,7 +743,7 @@ _PHOTO_DISPLAY_CHOICES = {
     "overflow": PARCOURS_PHOTO_OVERFLOWS,
     "pin_shape": PARCOURS_PHOTO_PIN_SHAPES,
 }
-_PHOTO_DISPLAY_FLAGS = ("leader", "strip_reset", "stack", "pin", "tilt", "ken_burns", "en_route", "pano_pan",
+_PHOTO_DISPLAY_FLAGS = ("leader", "strip_reset", "strip_all", "stack", "pin", "tilt", "ken_burns", "en_route", "pano_pan",
                         "day_recap", "pin_group", "flash")
 _PHOTO_DISPLAY_NUMBERS = {
     "size": (PARCOURS_PHOTO_SIZE_RANGE, int),

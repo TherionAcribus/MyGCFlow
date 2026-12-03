@@ -1656,6 +1656,7 @@ export function createParcoursPlayDraw(deps) {
             panoramaOf: (id) => isPanorama(photoById(id)),
             captionOf: memoCaption,
             sideMemo,
+            reduced: reducedMotion(),
         };
     }
 
@@ -1733,7 +1734,7 @@ export function createParcoursPlayDraw(deps) {
     function pinSprite(card, img, photo, ratio) {
         if (typeof document === 'undefined') return null;
         const key = [card.photoId, card.round, card.pinSize, card.scale, card.rotation, card.frame.kind,
-            card.w, card.h, card.ring, ratio].join('|');
+            card.w, card.h, card.ring, card.grey, ratio].join('|');
         let entry = pinSprites.get(key);
         if (!entry || entry.img !== img) {
             // Le carré qui contient la carte tournée, son ombre et son scotch.
@@ -1790,14 +1791,19 @@ export function createParcoursPlayDraw(deps) {
             // toutes chargées et jamais évincées — la pleine taille d'une
             // photo loin derrière la tête est relâchée hors enregistrement.
             const thumb = card.pinned || card.round || card.thumb ? photoThumbs.get(card.photoId) : null;
-            const img = imageReady(thumb) ? thumb : photoImages.get(card.photoId);
+            let img = imageReady(thumb) ? thumb : photoImages.get(card.photoId);
+            // Bande complète : la photo qui sort de sa case part de la
+            // miniature, qu'elle garde tant que la pleine taille n'est pas là.
+            if (!imageReady(img) && card.strip) img = photoThumbs.get(card.photoId);
             if (!imageReady(img)) continue;
             const photo = photoById(card.photoId);
             if (card.round || card.badge) card.ring = slotDayColor(slots[card.slot]);
             drawPhotoLeader(ctx, card, view.ratio);
             // Vers le médaillon : la carte s'efface pendant qu'il paraît.
+            // Vignette posée ou immobile dans la bande complète : préparée
+            // une fois (pinSprite), recopiée ensuite.
             const round = card.round || 0;
-            const sprite = card.pinned ? pinSprite(card, img, photo, view.ratio) : null;
+            const sprite = card.pinned || card.sprite ? pinSprite(card, img, photo, view.ratio) : null;
             if (sprite) {
                 ctx.save();
                 ctx.globalAlpha = card.alpha;

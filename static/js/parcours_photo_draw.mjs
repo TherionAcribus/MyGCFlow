@@ -228,6 +228,8 @@ export function drawPhotoLeader(ctx, card, ratio = 1) {
 }
 
 // Une carte : `img` décodée, `photo` (cadrage), `font` (famille CSS).
+// `card.grey` (0..1, bande complète) passe l'image seule en gris — le cadre
+// garde sa couleur.
 export function drawPhotoCard(ctx, card, img, photo, { font = 'sans-serif', ratio = 1 } = {}) {
     if (!img || card.alpha <= 0) return;
     const natural = { width: img.naturalWidth || img.width || 0, height: img.naturalHeight || img.height || 0 };
@@ -282,7 +284,10 @@ export function drawPhotoCard(ctx, card, img, photo, { font = 'sans-serif', rati
     ctx.clip();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    const grey = Math.min(1, Math.max(0, Number(card.grey) || 0));
+    if (grey > 0) ctx.filter = `grayscale(${grey})`;
     ctx.drawImage(img, src.x, src.y, src.width, src.height, imageX, imageY, w, h);
+    if (grey > 0) ctx.filter = 'none';
 
     const captionAlpha = card.captionAlpha ?? 1;
     const size = frame.captionSize;
