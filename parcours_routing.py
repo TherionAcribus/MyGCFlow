@@ -75,6 +75,22 @@ _ORS_PROFILES = {'foot': 'foot-walking', 'bike': 'cycling-regular', 'car': 'driv
 _throttle_lock = threading.Lock()
 _last_call: dict[str, float] = {}
 
+# Écritures dans le cache : la lecture du verdict puis l'insertion doivent
+# être atomiques — deux calculs simultanés du même trajet (deux onglets)
+# inséreraient sinon la même ligne et le second finirait en violation de la
+# contrainte d'unicité. Le réseau reste hors du verrou (les écritures, seules,
+# sont sérialisées — elles sont rapides).
+_cache_write_lock = threading.Lock()
+# Budget d'appels au fournisseur par requête : une suite entièrement sans
+# route est re-découpée jusqu'aux trajets isolés, et l'arbre complet d'une
+# longue suite coûterait jusqu'à une centaine d'appels temporisés dans une
+# seule requête HTTP. Au-delà, les trajets non tranchés restent non calculés
+# (rien n'est gardé pour eux) : chaque calcul en résout quelques-uns de plus.
+MAX_CALLS_PER_REQUEST = 20
+# Trajet dont la bissection n'a pas pu trancher faute de budget — distinct
+# de None, verdict « pas de route » qui, lui, est gardé dans le cache.
+_UNRESOLVED = object()
+
 
 class RoutingError(Exception):
     """Échec d'un fournisseur. `code` : 'unavailable' (réseau, serveur),
@@ -207,21 +223,26 @@ def _leg_dict(row: RouteLegCache, cached: bool) -> dict | None:
             'cached': cached}
 
 
-def _route_chunk(call, provider: str, points: list) -> tuple[list, int]:
+def _route_chunk(call, provider: str, points: list, budget: list) -> tuple[list, int]:
     """(résultats par trajet, nombre d'appels) pour une suite de points.
 
     Quand le fournisseur répond « pas de route » pour toute la suite (OSRM
     NoRoute/NoSegment, openrouteservice 2009/2010), l'échec peut venir d'un
     seul trajet ou d'un seul point : on découpe par dichotomie jusqu'aux
     trajets isolés pour ne condamner que les vrais coupables. Un trajet
-    None au sein d'une réponse « Ok » est déjà un verdict propre."""
+    None au sein d'une réponse « Ok » est déjà un verdict propre. Le budget
+    épuisé, la bissection s'arrête et les trajets restent `_UNRESOLVED` —
+    non gardés, redemandés au prochain calcul."""
+    if budget[0] <= 0:
+        return [_UNRESOLVED] * (len(points) - 1), 0
     _throttle(provider)
     results = call(points)
+    budget[0] -= 1
     calls = 1
     if len(points) > 2 and all(result is None for result in results):
         mid = len(points) // 2
-        left, left_calls = _route_chunk(call, provider, points[:mid + 1])
-        right, right_calls = _route_chunk(call, provider, points[mid:])
+        left, left_calls = _route_chunk(call, provider, points[:mid + 1], budget)
+        right, right_calls = _route_chunk(call, provider, points[mid:], budget)
         return left + right, calls + left_calls + right_calls
     return results, calls
 
@@ -278,28 +299,38 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
             runs[-1].append(i)
         else:
             runs.append([i])
+    budget = [MAX_CALLS_PER_REQUEST]
+    truncated = False
     for run in runs:
         chunk = points[run[0]:run[-1] + 2]
         try:
-            results, calls = _route_chunk(call, provider, chunk)
+            results, calls = _route_chunk(call, provider, chunk, budget)
         except RoutingError as exc:
             error = exc.code
             break
         requested += calls
         now = datetime.now()
-        for offset, result in enumerate(results):
-            i = run[0] + offset
-            row = session.query(RouteLegCache).filter_by(provider=provider, profile=profile, leg_key=keys[i]).one_or_none()
-            if row is None:
-                row = RouteLegCache(provider=provider, profile=profile, leg_key=keys[i])
-                session.add(row)
-            row.geometry = json.dumps(result[0], separators=(',', ':')) if result else None
-            row.distance_m = result[1] if result else None
-            row.duration_s = result[2] if result else None
-            row.fetched_at = now
-            legs[i] = _leg_dict(row, False)
-        session.commit()
-    return {'legs': legs, 'provider': provider, 'requested': requested, 'error': error}
+        # Lecture du verdict puis insertion sous verrou : un calcul simultané
+        # du même trajet (autre onglet) met à jour la ligne plutôt que de la
+        # réinsérer en violation d'unicité.
+        with _cache_write_lock:
+            for offset, result in enumerate(results):
+                if result is _UNRESOLVED:
+                    truncated = True
+                    continue
+                i = run[0] + offset
+                row = session.query(RouteLegCache).filter_by(provider=provider, profile=profile, leg_key=keys[i]).one_or_none()
+                if row is None:
+                    row = RouteLegCache(provider=provider, profile=profile, leg_key=keys[i])
+                    session.add(row)
+                row.geometry = json.dumps(result[0], separators=(',', ':')) if result else None
+                row.distance_m = result[1] if result else None
+                row.duration_s = result[2] if result else None
+                row.fetched_at = now
+                legs[i] = _leg_dict(row, False)
+            session.commit()
+    return {'legs': legs, 'provider': provider, 'requested': requested, 'error': error,
+            'truncated': truncated}
 
 
 def cache_stats(session) -> dict:

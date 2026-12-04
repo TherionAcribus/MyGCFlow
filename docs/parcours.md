@@ -109,7 +109,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/<id>/tracks` | Envoi d'une trace GPX (multipart, champ `track`, 30 Mo au plus), simplifiée à l'import ; une trace de contenu identique n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
 | `DELETE /api/parcours/<id>/tracks/<tid>` | Suppression d'une trace |
 | `PATCH /api/parcours/<id>` `{utc_offset_minutes}` | Heure locale des traces (minutes, −12 h à +14 h ; null : automatique) |
-| `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` → `{legs, provider, requested, error, message}` ; 409 si les itinéraires ne sont pas activés |
+| `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 si les itinéraires ne sont pas activés |
 
 Erreurs : `{success: false, error, message}` avec les codes `not-found`,
 `name-empty`, `name-too-long`, `date-invalid`, `range-reversed`,
@@ -131,7 +131,7 @@ un voyage), chacun avec ses étapes :
 |---|---|---|---|
 | `find` | `geocache` (My Finds) | code GC | `logId` : plus petit identifiant de log de trouvaille du même jour (`log_event`, compte du joueur) |
 | `lab` | `lab_discovery` résolue et datée | `lab:<uuid d'étape>` (sinon `local_uid`) | `localTime` : heure locale réelle (`lab_geojson.found_local_time`) |
-| `dnf` | `log_event` (DNF du joueur) | `dnf:<log_id>` | `logId` |
+| `dnf` | `log_event` (DNF du joueur) | `dnf:<log_id>` | `logId` — un DNF par cache et par jour, le premier essai (plus petit `log_id`), comme la trouvaille : deux logs le même jour ne font pas deux étapes au même endroit |
 
 - **Position** d'une trouvaille ou d'un DNF : `log_store.cache_position`
   (fiche `cache_ref` et ligne `geocache`), dans l'ordre : position saisie
@@ -1604,6 +1604,15 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
   une requête de plusieurs trajets, elle
   est re-découpée par dichotomie jusqu'à isoler le ou les coupables
   (`_route_chunk`) — les trajets routables voisins gardent leur itinéraire.
+  La bissection est bornée par un budget d'appels par requête
+  (`MAX_CALLS_PER_REQUEST`) : une suite entièrement sans route (île sans
+  voirie) y coûterait sinon jusqu'à une centaine d'appels temporisés dans
+  une seule requête HTTP — les trajets non tranchés restent non calculés
+  et non gardés, et chaque calcul en résout de nouveaux (`truncated` de la
+  réponse). La lecture du verdict puis l'insertion sont sous un verrou
+  (`_cache_write_lock`) : deux calculs simultanés du même trajet (deux
+  onglets) mettent à jour la même ligne au lieu que le second la réinsère
+  en violation de la contrainte d'unicité.
   « Recalculer » ignore le cache (`force`) ; « Réessayer », proposé après
   un échec ou une annulation, reprend le calcul sans l'ignorer ; « Vider
   le cache » oublie tous les itinéraires gardés (tous fournisseurs, tous
@@ -1746,7 +1755,13 @@ corrigées » de la liste.
   fois sur le site — cas réel du 2026-12-02) n'est gardée qu'une fois, son
   fichier noté sur la photo gardée (`gc_duplicates`, migration v29 ;
   `duplicates` du bilan et de `gcLog`) — sans quoi elle restait « manquante »
-  et retéléchargée à chaque clic. Une erreur imprévue sur une photo est
+  et retéléchargée à chaque clic. Une image durablement indisponible —
+  refusée à la normalisation (format, taille : les octets du serveur ne
+  changeront pas) ou absente des deux hôtes (404 partout) — est écartée
+  (`parcours_log_photo_skip`, migration v30, comptée en `skipped` du
+  statut) : ni comptée « à télécharger » ni retéléchargée à chaque clic,
+  et supprimée avec le parcours. Une erreur réseau ou un 5xx reste
+  réessayable : rien n'est noté. Une erreur imprévue sur une photo est
   écrite au journal et comptée en échec, sans arrêter les autres ; le bilan
   et l'erreur d'une récupération restent affichés dans la carte
   (`#parcoursCollectStatus`), pas seulement dans un toast. Supprimée du

@@ -418,6 +418,26 @@ class ParcoursPhoto(db.Model):
     log_date = db.Column(db.Date)
 
 
+class ParcoursLogPhotoSkip(db.Model):
+    """Photo de log durablement indisponible pour un parcours (migration
+    v30) : refusée à la normalisation (format, taille — les octets du
+    serveur ne changeront pas) ou absente des deux hôtes d'images (404).
+    Notée pour ne plus être comptée « à télécharger » ni retéléchargée à
+    chaque clic ; une erreur réseau, elle, reste réessayable et n'est pas
+    notée."""
+    __tablename__ = 'parcours_log_photo_skip'
+
+    id = db.Column(db.Integer, primary_key=True)
+    parcours_id = db.Column(db.Integer, db.ForeignKey('parcours.id'), nullable=False)
+    gc_image = db.Column(db.String(128), nullable=False)
+    reason = db.Column(db.String(12), nullable=False)      # « refused » / « missing »
+    created_at = db.Column(db.DateTime)
+
+    __table_args__ = (
+        db.UniqueConstraint('parcours_id', 'gc_image', name='uq_parcours_log_photo_skip'),
+    )
+
+
 class ParcoursCamera(db.Model):
     """Décalage de l'horloge d'un appareil photo pour un parcours (lot 4) :
     minutes à ajouter à l'heure de ses photos. `camera` est la clé

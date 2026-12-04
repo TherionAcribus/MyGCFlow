@@ -17,7 +17,7 @@ import log_store
 import parcours_log_photos
 import settings_manager
 from extensions import db
-from models import LogCollection, LogImage, ParcoursPhoto
+from models import LogCollection, LogImage, ParcoursLogPhotoSkip, ParcoursPhoto
 from tests.test_parcours_api import HOST, ME, OTHER, _Base
 from tests.test_parcours_photos import photo_bytes
 
@@ -116,12 +116,15 @@ class _ParcoursPhotos(_Base):
                                     name=f"Titre {file}"))
         db.session.commit()
 
-    def fake_fetch(self, missing=()):
+    def fake_fetch(self, missing=(), transient=()):
         # Une couleur par fichier : deux images identiques ne feraient
-        # qu'une photo (dédoublonnage par contenu).
+        # qu'une photo (dédoublonnage par contenu). `missing` : 404 sur tous
+        # les hôtes (durable) ; `transient` : serveur injoignable (réessayable).
         def fetch(file):
             if file in missing:
-                raise parcours_log_photos.LogPhotoUnavailable("404")
+                raise parcours_log_photos.LogPhotoMissing("404")
+            if file in transient:
+                raise parcours_log_photos.LogPhotoUnavailable("ConnectTimeout")
             return photo_bytes((sum(file.encode()) * 7 % 255, 50, 90))
         return mock.patch.object(parcours_log_photos, "fetch_log_image", side_effect=fetch)
 
@@ -142,7 +145,7 @@ class ImportTests(_ParcoursPhotos):
         with self.fake_fetch(missing={"b.jpg"}):
             result = parcours_log_photos.import_photos(db.session, parcours["id"])
         self.assertEqual((result["imported"], result["failed"], result["total"]), (3, 1, 4))
-        self.assertEqual(result["status"], {"available": 4, "imported": 3, "missing": 1})
+        self.assertEqual(result["status"], {"available": 4, "imported": 3, "skipped": 1, "missing": 0})
         rows = {r.gc_image: r for r in db.session.query(ParcoursPhoto)}
         a = rows["a.jpg"]
         self.assertEqual((a.gc_code, a.gc_log_id, a.log_date, a.original_name, a.taken_at, a.latitude),
@@ -151,11 +154,55 @@ class ImportTests(_ParcoursPhotos):
         self.assertEqual(photos["Titre a.jpg"]["gcLog"], {"code": "GC1", "logId": 10, "date": "2025-07-12", "file": "a.jpg",
                           "duplicates": []})
 
-        # Seconde passe : seule la manquante est retéléchargée.
+        # Seconde passe : l'absente durable est écartée — rien n'est
+        # retéléchargé et le compteur « à télécharger » retombe à zéro.
         with self.fake_fetch() as fetch:
             result = parcours_log_photos.import_photos(db.session, parcours["id"])
-        self.assertEqual([c.args[0] for c in fetch.call_args_list], ["b.jpg"])
+        self.assertEqual([c.args[0] for c in fetch.call_args_list], [])
         self.assertEqual(result["status"]["missing"], 0)
+
+    def test_transient_failure_is_retried_and_never_counted_out(self):
+        self.setup_data()
+        parcours = self.create()
+        # Serveur injoignable : réessayable — ni écartée ni retranchée.
+        with self.fake_fetch(transient={"b.jpg"}):
+            result = parcours_log_photos.import_photos(db.session, parcours["id"])
+        self.assertEqual(result["status"], {"available": 4, "imported": 3, "skipped": 0, "missing": 1})
+        with self.fake_fetch(transient={"b.jpg"}) as fetch:
+            parcours_log_photos.import_photos(db.session, parcours["id"])
+        self.assertEqual([c.args[0] for c in fetch.call_args_list], ["b.jpg"])
+        self.assertEqual(db.session.query(ParcoursLogPhotoSkip).count(), 0)
+        # Revenue : tout rentre dans l'ordre.
+        with self.fake_fetch():
+            result = parcours_log_photos.import_photos(db.session, parcours["id"])
+        self.assertEqual(result["status"]["missing"], 0)
+
+    def test_refused_image_is_skipped_and_never_downloaded_again(self):
+        self.setup_data()
+        parcours = self.create()
+
+        def fetch(file):
+            if file == "b.jpg":
+                return b"pas une image"
+            return photo_bytes((sum(file.encode()) * 7 % 255, 50, 90))
+        with mock.patch.object(parcours_log_photos, "fetch_log_image", side_effect=fetch):
+            result = parcours_log_photos.import_photos(db.session, parcours["id"])
+        self.assertEqual((result["imported"], result["refused"]), (3, 1))
+        self.assertEqual(result["status"], {"available": 4, "imported": 3, "skipped": 1, "missing": 0})
+        skip = db.session.query(ParcoursLogPhotoSkip).one()
+        self.assertEqual((skip.gc_image, skip.reason), ("b.jpg", "refused"))
+        with mock.patch.object(parcours_log_photos, "fetch_log_image", side_effect=fetch) as again:
+            parcours_log_photos.import_photos(db.session, parcours["id"])
+        self.assertEqual([c.args[0] for c in again.call_args_list], [])
+
+    def test_skips_go_with_the_parcours(self):
+        self.setup_data()
+        parcours = self.create()
+        with self.fake_fetch(missing={"b.jpg"}):
+            parcours_log_photos.import_photos(db.session, parcours["id"])
+        self.assertEqual(db.session.query(ParcoursLogPhotoSkip).count(), 1)
+        self.assertEqual(self.delete(f"/api/parcours/{parcours['id']}").status_code, 200)
+        self.assertEqual(db.session.query(ParcoursLogPhotoSkip).count(), 0)
 
     def get_photos(self, parcours_id):
         return self.get(f"/api/parcours/{parcours_id}/adjustments").get_json()["photos"]
@@ -171,7 +218,7 @@ class ImportTests(_ParcoursPhotos):
         with mock.patch.object(parcours_log_photos, "fetch_log_image", side_effect=fetch):
             result = parcours_log_photos.import_photos(db.session, parcours["id"])
         self.assertEqual((result["imported"], result["duplicates"]), (3, 1))
-        self.assertEqual(result["status"], {"available": 4, "imported": 4, "missing": 0})
+        self.assertEqual(result["status"], {"available": 4, "imported": 4, "skipped": 0, "missing": 0})
         kept = db.session.query(ParcoursPhoto).filter_by(gc_image="a.jpg").one()
         self.assertEqual(parcours_log_photos.parcours_photos.gc_duplicates(kept), ["b.jpg"])
         # Supprimée, la photo libère aussi son doublon.
@@ -274,7 +321,7 @@ class ApiTests(_ParcoursPhotos):
         self.assertEqual(self.post(url, {"mode": "all", "photos": "oui"}).status_code, 400)
         state = self.post(url, {"mode": "all", "photos": True}).get_json()
         self.assertTrue(state["request"]["photos"])
-        self.assertEqual(state["logPhotos"], {"available": 0, "imported": 0, "missing": 0, "task": None})
+        self.assertEqual(state["logPhotos"], {"available": 0, "imported": 0, "skipped": 0, "missing": 0, "task": None})
         self.assertTrue(self.gc_logs.current_collect_request()["photos"])
         # Le favori la lit dans /receive/state.
         self.manager.update_app_settings(lambda s: replace(s, logs_receive_token="jeton"))
@@ -306,7 +353,7 @@ class ApiTests(_ParcoursPhotos):
         self.assertEqual(body["state"], "finished", body)
         self.assertEqual(body["result"]["imported"], 4)
         state = self.get(f"/api/parcours/{parcours['id']}/collect").get_json()["logPhotos"]
-        self.assertEqual(state, {"available": 4, "imported": 4, "missing": 0, "task": None})
+        self.assertEqual(state, {"available": 4, "imported": 4, "skipped": 0, "missing": 0, "task": None})
         # Plus rien à récupérer.
         self.assertEqual(self.post(url, {}).status_code, 400)
         self.assertEqual(self.post("/api/parcours/999/log-photos", {}).status_code, 404)
@@ -325,4 +372,4 @@ class ExportTests(_ParcoursPhotos):
         self.assertEqual(response.status_code, 201, response.get_json())
         copy = response.get_json()["parcours"]["id"]
         self.assertEqual(parcours_log_photos.status(db.session, copy),
-                         {"available": 4, "imported": 4, "missing": 0})
+                         {"available": 4, "imported": 4, "skipped": 0, "missing": 0})

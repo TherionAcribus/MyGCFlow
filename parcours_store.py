@@ -23,8 +23,8 @@ from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func
 
-from models import (Geocache, LabDiscovery, Parcours, ParcoursOverride,
-                    ParcoursPhoto, ParcoursPlace, ParcoursTrack)
+from models import (Geocache, LabDiscovery, Parcours, ParcoursLogPhotoSkip,
+                    ParcoursOverride, ParcoursPhoto, ParcoursPlace, ParcoursTrack)
 from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               PARCOURS_HEAD_STYLES,
                               PARCOURS_HOURS_DISPLAYS, PARCOURS_PACES,
@@ -346,6 +346,7 @@ def delete(session, parcours_id: int) -> None:
     pid = row.id
     session.query(ParcoursOverride).filter_by(parcours_id=pid).delete()
     session.query(ParcoursPlace).filter_by(parcours_id=pid).delete()
+    session.query(ParcoursLogPhotoSkip).filter_by(parcours_id=pid).delete()
     parcours_photos.delete_all(session, pid)
     parcours_tracks.delete_all(session, pid)
     session.delete(row)

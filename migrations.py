@@ -510,6 +510,22 @@ def _v29_photos_des_logs_en_double(db):
             conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN gc_duplicates TEXT")
 
 
+def _v30_photos_de_logs_ecartees(db):
+    # Parcours : photos de logs durablement indisponibles (refusées à la
+    # normalisation ou absentes des hôtes d'images), pour ne plus les
+    # compter « à télécharger » ni les retélécharger à chaque clic.
+    # Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE IF NOT EXISTS parcours_log_photo_skip ("
+            "id INTEGER PRIMARY KEY, "
+            "parcours_id INTEGER NOT NULL REFERENCES parcours (id), "
+            "gc_image VARCHAR(128) NOT NULL, reason VARCHAR(12) NOT NULL, "
+            "created_at DATETIME, "
+            "CONSTRAINT uq_parcours_log_photo_skip UNIQUE (parcours_id, gc_image))"
+        )
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -540,6 +556,7 @@ MIGRATIONS = [
     (27, _v27_fiche_etape_parcours),
     (28, _v28_photos_des_logs),
     (29, _v29_photos_des_logs_en_double),
+    (30, _v30_photos_de_logs_ecartees),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

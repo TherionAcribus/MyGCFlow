@@ -216,7 +216,18 @@ def _lab_stops(session, start: date, end: date, by_day: dict, counts: dict) -> N
 def _dnf_stops(session, dnfs: list, by_day: dict, counts: dict) -> None:
     found_days = {(stop['code'], day) for day, stops in by_day.items()
                   for stop in stops if stop['kind'] == KIND_FIND}
-    kept = [(log_id, code, day) for log_id, code, day in dnfs if (code, day) not in found_days]
+    # Comme les trouvailles : un DNF par cache et par jour — deux logs DNF
+    # le même jour sur la même cache (artifacte de log ou seconde tentative)
+    # ne font pas deux étapes au même endroit comptées deux fois ; le plus
+    # petit log_id (le premier essai) fait foi. Les photos de l'autre log se
+    # rattachent à l'étape de la cache ce jour-là — la même.
+    first = {}
+    for log_id, code, day in dnfs:
+        key = (code, day)
+        if key not in first or log_id < first[key]:
+            first[key] = log_id
+    kept = [(log_id, code, day) for log_id, code, day in dnfs
+            if (code, day) not in found_days and first[(code, day)] == log_id]
     if not kept:
         return
     codes = {code for _, code, _ in kept}

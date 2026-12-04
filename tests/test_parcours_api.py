@@ -333,6 +333,21 @@ class InputsTests(_Base):
         stops = self.inputs(parcours["id"])["days"][0]["stops"]
         self.assertEqual([s["key"] for s in stops], ["GC1"])
 
+    def test_two_dnfs_the_same_day_make_one_stop(self):
+        # Deux logs DNF le même jour sur la même cache (artifacte ou seconde
+        # tentative) : une seule étape, comme la trouvaille — le premier
+        # essai (plus petit log_id) fait foi.
+        self.find("GC1", "2025-07-20")
+        self.logs((12, "GC1", "2025-07-12", 3, ME),
+                  (10, "GC1", "2025-07-12", 3, ME),
+                  (11, "GC1", "2025-07-13", 3, ME))   # autre jour : étape propre
+        db.session.commit()
+        payload = self.inputs(self.create(date_end="2025-07-13")["id"])
+        first, second = payload["days"]
+        self.assertEqual([(s["key"], s["kind"]) for s in first["stops"]], [("dnf:10", "dnf")])
+        self.assertEqual([(s["key"], s["kind"]) for s in second["stops"]], [("dnf:11", "dnf")])
+        self.assertEqual(payload["counts"]["dnf"], 2)
+
     def test_lab_stops_carry_their_local_time(self):
         collection = LabCollection(uid="default", revision=1)
         db.session.add(collection)

@@ -298,6 +298,67 @@ class CacheTests(_Db):
             result = pr.route_legs(db.session, self.CONFIG, 'car', [C, d])
         self.assertEqual(get.call_count, 1)
 
+    def test_fully_unroutable_suite_is_bounded_by_the_call_budget(self):
+        """Toute une suite sans route (île sans voirie) : la bissection
+        complète coûterait ~2 appels par trajet, temporisés, dans une seule
+        requête HTTP. Le budget la borne ; les trajets non tranchés restent
+        non calculés et non gardés — chaque calcul en résout de nouveaux."""
+        points = [[6.0 + i * 0.01, 45.0] for i in range(30)]   # 29 trajets
+        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get,                 mock.patch.object(pr, 'MAX_CALLS_PER_REQUEST', 9):
+            result = pr.route_legs(db.session, self.CONFIG, 'car', points)
+            self.assertEqual((result['requested'], get.call_count), (9, 9))
+            self.assertTrue(result['truncated'])
+            unresolved = sum(1 for leg in result['legs'] if leg is None)
+            self.assertGreater(unresolved, 0)
+            # Les tranchés, eux, sont des verdicts gardés — pas les autres.
+            cached = RouteLegCache.query.filter_by(profile='car').count()
+            self.assertEqual(cached, 29 - unresolved)
+            # Les calculs suivants reprennent où ils en étaient : tout est
+            # tranché et gardé en quelques passages, jamais au prix d'une
+            # longue requête.
+            for _ in range(30):
+                again = pr.route_legs(db.session, self.CONFIG, 'car', points)
+                self.assertLessEqual(again['requested'], 9)
+                if not again['truncated']:
+                    break
+            self.assertFalse(again['truncated'])
+            self.assertEqual([leg['path'] for leg in again['legs']], [None] * 29)
+            self.assertEqual(RouteLegCache.query.filter_by(profile='car').count(), 29)
+
+    def test_concurrent_computation_of_the_same_leg_uses_one_row(self):
+        """Deux calculs simultanés du même trajet (deux onglets) : les deux
+        passent la lecture du cache avant que le premier n'écrive (barrière
+        dans la réponse du fournisseur). Sans le verrou de la section
+        d'écriture, les deux inséreraient la même ligne — violation
+        d'unicité. Avec lui, le second met à jour la ligne du premier."""
+        import threading
+        barrier = threading.Barrier(2, timeout=30)
+
+        def fake_get(url, **kwargs):
+            barrier.wait()
+            return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
+
+        errors, results = [], []
+
+        def work():
+            try:
+                with self.app.app_context():
+                    results.append(pr.route_legs(db.session, self.CONFIG, 'car', [A, B]))
+                    db.session.remove()
+            except Exception as exc:  # noqa: BLE001 — relevé pour l'assertion
+                errors.append(exc)
+
+        with mock.patch('requests.get', side_effect=fake_get):
+            threads = [threading.Thread(target=work) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(30)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(result['legs'][0] and result['legs'][0]['path'] for result in results))
+        self.assertEqual(RouteLegCache.query.filter_by(profile='car').count(), 1)
+
     def test_invalid_requests(self):
         for profile, waypoints in [('plane', [A, B]), ('foot', [A]), ('foot', [[200, 0], B]), ('foot', 'x')]:
             with self.assertRaises(pr.RoutingError):
