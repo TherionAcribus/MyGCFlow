@@ -923,13 +923,16 @@ const playbackUI = createParcoursPlaybackUI({
         applyParcoursTitle();
     },
     saveParcoursPlayback: async (patch) => {
+        // Le parcours ciblé est capturé au geste : ouvrir un autre parcours
+        // pendant l'envoi ne doit pas lui poser les réglages renvoyés ici.
+        const pid = selectedId;
         playbackOverrides = { ...playbackOverrides, ...patch };
         try {
-            const body = await fetchJson(`/api/parcours/${selectedId}`, {
+            const body = await fetchJson(`/api/parcours/${pid}`, {
                 method: 'PATCH',
                 body: JSON.stringify({ playback: playbackOverrides }),
             });
-            const item = listing.find((entry) => entry.id === selectedId);
+            const item = listing.find((entry) => entry.id === pid);
             if (item) item.playback = { ...(body?.parcours?.playback || {}) };
         } catch (error) {
             console.warn('[PARCOURS] Réglages de lecture non enregistrés :', error);

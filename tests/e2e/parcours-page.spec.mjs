@@ -173,6 +173,48 @@ test('ouvrir deux parcours coup sur coup ne mélange pas leurs entrées', async 
   expect(errors).toEqual([]);
 });
 
+test('réglages de lecture enregistrés pendant un changement de parcours ne le polluent pas', async ({ page, request }) => {
+  // L'enregistrement des réglages de lecture du premier parcours est retenu
+  // jusqu'après l'ouverture du second : sans capture du parcours ciblé au
+  // geste, la réponse posait ses réglages en mémoire sur le second, qui les
+  // reprenait à sa prochaine ouverture.
+  await importFixture(page, request);
+  const a = await createWeekend(request, 'Alpha');
+  const b = await createWeekend(request, 'Beta');
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  await page.locator(`.parcours-list-item[data-parcours-id="${a.id}"] .parcours-open`).click();
+  await expect.poll(async () => (await snapshot(page)).selectedId).toBe(a.id);
+
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route(`**/api/parcours/${a.id}`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue();
+    await gate;
+    await route.continue();
+  });
+  const sent = page.waitForRequest((req) => req.method() === 'PATCH' && req.url().endsWith(`/api/parcours/${a.id}`));
+  await page.locator('a[href="#animation"]').click();
+  await page.locator('#cameraConfigTab').click();
+  await page.locator('#parcoursCamera').selectOption('fixed');
+  await sent;
+  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return state.status === 'ready' && state.selectedId === b.id;
+  }).toBe(true);
+  release();
+  await page.waitForResponse((res) => res.request().method() === 'PATCH' && res.url().endsWith(`/api/parcours/${a.id}`));
+  await page.waitForTimeout(300);
+
+  // Rouverture du second parcours : ses réglages relus — la caméra reste au
+  // défaut (« follow »), pas le « fixed » enregistré pour le premier.
+  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  expect((await snapshot(page)).playback.camera).toBe('follow');
+  expect(errors).toEqual([]);
+});
+
 test('lecture : étapes qui apparaissent, géocacheur, heure et distance, puis repos', async ({ page, request }) => {
   await importFixture(page, request);
   expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 20 } } })).ok())
