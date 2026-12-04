@@ -112,7 +112,10 @@ export function createPhotosPanel(deps) {
     let cropQueue = Promise.resolve();
 
     function photoUrl(photo, thumb = false) {
-        return `${CONFIG.BASE_URL}/api/parcours/${s().selectedId}/photos/${photo.id}/${thumb ? 'thumb' : 'file'}`;
+        // `?v=` : empreinte du fichier — un id réattribué après une
+        // suppression ne ressort pas l'ancienne image du cache (immutable).
+        const version = photo.file ? `?v=${encodeURIComponent(photo.file)}` : '';
+        return `${CONFIG.BASE_URL}/api/parcours/${s().selectedId}/photos/${photo.id}/${thumb ? 'thumb' : 'file'}${version}`;
     }
 
     function photoById(id) {

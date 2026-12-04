@@ -173,6 +173,11 @@ export function createParcoursAdjust(deps) {
     function writeOverrides(patches, historySlot = null) {
         if (!patches.length) return;
         const pid = s().selectedId;
+        // Pendant le chargement d'un autre parcours, `inputs` désigne encore
+        // le précédent : fusionner ici enverrait les patches du geste au
+        // nouveau parcours. Le geste est inerte tant que les entrées ne sont
+        // pas celles du parcours ciblé.
+        if (s().inputs?.parcours?.id !== pid) return;
         mergeOverrides(patches);
         deps.rebuild();
         deps.renderStops();

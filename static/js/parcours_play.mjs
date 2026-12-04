@@ -1430,8 +1430,12 @@ export function createParcoursPlayDraw(deps) {
     const photoImages = new Map();   // id → HTMLImageElement
     const photoThumbs = new Map();   // id → HTMLImageElement (vignettes laissées sur la carte)
 
+    // `?v=` : empreinte du fichier. L'identifiant d'une photo supprimée est
+    // réattribué à la suivante (SQLite), et l'image est servie en immutable :
+    // sans la version, le navigateur ressortait l'ancienne photo.
     function photoUrl(photo, thumb = false) {
-        return `${CONFIG.BASE_URL}/api/parcours/${S().selectedId}/photos/${photo.id}/${thumb ? 'thumb' : 'file'}`;
+        const version = photo.file ? `?v=${encodeURIComponent(photo.file)}` : '';
+        return `${CONFIG.BASE_URL}/api/parcours/${S().selectedId}/photos/${photo.id}/${thumb ? 'thumb' : 'file'}${version}`;
     }
 
     // Index des photos par id, refait quand la liste est remplacée (un
@@ -1449,14 +1453,18 @@ export function createParcoursPlayDraw(deps) {
 
     function loadPhotoImage(id, thumb) {
         const cache = thumb ? photoThumbs : photoImages;
-        if (cache.has(id)) return;
+        const photo = photoById(id) || { id };
+        // Même id, autre fichier (id réattribué après une suppression) :
+        // l'image gardée est celle de l'ancienne photo.
+        if (cache.get(id)?.photoFile === (photo.file || null)) return;
         const img = new Image();
+        img.photoFile = photo.file || null;
         img.decoding = 'async';
         // En pause ou au repos, la prochaine image peinte attendrait un
         // geste : invalider la couche pour que la carte apparaisse dès
         // l'image reçue.
         img.onload = () => playHeadLayer?.changed();
-        img.src = photoUrl({ id }, thumb);
+        img.src = photoUrl(photo, thumb);
         cache.set(id, img);
     }
 

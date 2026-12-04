@@ -493,7 +493,12 @@ Autres repères :
   En spec, faire échouer les images via `page.route('**/api/parcours/*/photos/**')`
   — le `**` final requis : `photos/*` n'atteint que l'identifiant, pas
   `…/file` ni `…/thumb` — exemple « image échoue » de
-  `parcours-photos.spec.mjs`. La caméra de la
+  `parcours-photos.spec.mjs`. Les adresses d'image portent `?v=<empreinte>`
+  (l'id d'une photo supprimée est réattribué par SQLite, l'image servie en
+  immutable : sans version, le navigateur ressortait l'ancienne) — viser
+  la seule pleine taille par `…/photos/*/file?*`. Le cache HTTP ne se
+  reproduit pas en e2e (Playwright le coupe dès qu'une route est posée).
+  La caméra de la
   lecture (`parcours_camera.mjs`) déplace la vue : un spec qui relève la
   vue après un glisser attend la fin de l'inertie d'OpenLayers (deux
   relevés identiques) — exemple dans `parcours-finitions.spec.mjs`.

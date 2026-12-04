@@ -103,8 +103,9 @@ test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', asy
   await page.locator('#parcoursInfo [data-info-design="card"]').click();
   await expect(page.locator('#parcoursInfoTextColor')).toBeEnabled();
   await expect(page.locator('#parcoursInfoBackgroundColor')).toBeEnabled();
-  // La taille du texte se juge dans la vignette : grande taille, fiche
-  // dessinée plus large.
+  // La taille du texte se juge dans la vignette : la fiche y est à sa taille
+  // réelle, réduite seulement si elle déborde — grande taille, fiche
+  // dessinée plus large (plafonnée par la largeur de la vignette).
   const drawnSpan = () => page.locator('#parcoursInfo [data-info-design="card"] canvas').evaluate((canvas) => {
     const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     let minX = canvas.width;
@@ -125,7 +126,7 @@ test('défauts : fiche coupée, sous-onglet Fiches avec ses quatre designs', asy
   await page.locator('#parcoursInfoSize').fill('28');
   await expect.poll(async () => (await info(page)).settings.size).toBe(28);
   const large = await drawnSpan();
-  expect(large).toBeGreaterThan(small * 1.8);
+  expect(large).toBeGreaterThan(small * 1.2);
 
   // Nom sur deux lignes : la case écrit le réglage du thème.
   await expect(page.locator('#parcoursInfoTwoLines')).not.toBeChecked();

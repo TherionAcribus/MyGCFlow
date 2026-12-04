@@ -110,15 +110,14 @@ export function createParcoursInfoUI(deps) {
                 strings: { by: (owner) => t('par ${owner}', { owner }), corrected: t('coords corrigées') },
             });
             if (!layout) continue;
-            // Point de l'étape à gauche, fiche à droite. Échelle constante,
-            // calée pour que la taille maximale (28 px) remplisse la
-            // vignette : les tailles moindres dessinent une fiche plus
-            // petite — le réglage « Taille du texte » se juge enfin.
+            // Point de l'étape à gauche, fiche à droite, à sa taille réelle
+            // sur la carte (le réglage « Taille du texte » s'y juge tel
+            // quel) ; réduite seulement si elle déborde de la vignette.
             const dotX = 14 * ratio;
             const dotY = canvas.height / 2;
-            const room = canvas.width - dotX - 18 * ratio;
-            const fit = Math.min(room / layout.w, (canvas.height - 8 * ratio) / layout.h);
-            const scale = fit * Math.min(info.size, 28) / 28;
+            const room = canvas.width - dotX - 22 * ratio;
+            const fit = Math.min(room / layout.w, (canvas.height - 12 * ratio) / layout.h);
+            const scale = Math.min(1, fit);
             ctx.save();
             ctx.fillStyle = accent;
             ctx.strokeStyle = '#ffffff';
@@ -352,6 +351,20 @@ export function createParcoursInfoUI(deps) {
         // (dont celle des icônes) arrivent.
         document.querySelector('a[href="#tabParcoursInfo"]')?.addEventListener('shown.bs.tab', sync);
         document.fonts?.ready?.then(() => sync());
+        // … et quand leur largeur change (panneau latéral redimensionné,
+        // fenêtre) : le canevas garderait sinon l'ancienne résolution.
+        const designs = document.querySelector('#parcoursInfo .parcours-info-designs');
+        if (designs && typeof ResizeObserver === 'function') {
+            let lastWidth = 0;
+            let frame = 0;
+            new ResizeObserver(([entry]) => {
+                const width = Math.round(entry.contentRect.width);
+                if (!width || width === lastWidth) return;
+                lastWidth = width;
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(() => drawThumbs(deps.getInfo()));
+            }).observe(designs);
+        }
         // Fiche épinglée d'exemple : la carte est redessinée quand le
         // sous-onglet — ou l'onglet Style qui le contient — apparaît ou
         // disparaît.

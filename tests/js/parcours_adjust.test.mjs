@@ -35,7 +35,9 @@ function harness() {
     const holds = new Map();   // 'METHOD url' → promesse à attendre avant de répondre (consommée une fois)
     const server = { overrides: [] };
     const toasts = [];
-    const state = { selectedId: 7, inputs: { overrides: [], places: [], photos: [], cameras: [], tracks: [] } };
+    // `inputs.parcours.id` reflète la charge réelle de /inputs : les gestes
+    // sont inertes tant que les entrées ne sont pas celles du parcours ouvert.
+    const state = { selectedId: 7, inputs: { parcours: { id: 7 }, overrides: [], places: [], photos: [], cameras: [], tracks: [] } };
     const adjust = createParcoursAdjust({
         getState: () => state,
         fetchJson: async (url, options = {}) => {
@@ -84,6 +86,17 @@ test('deux gestes en file partent dans l’ordre et composent', async () => {
     assert.deepEqual(state.inputs.overrides.map((o) => o.key), ['gc:1']);
     assert.equal(reloadCalls(calls).length, 0);
     assert.equal(adjust.queued(), 0);
+});
+
+test('un geste est inerte tant que les entrées sont celles d’un autre parcours', async () => {
+    // Fenêtre de chargement d'un parcours : `inputs` désigne encore le
+    // précédent — rien ne fusionne ni ne part vers le parcours ouvert.
+    const { adjust, calls, state } = harness();
+    state.inputs = { parcours: { id: 8 }, overrides: [], places: [], photos: [], cameras: [], tracks: [] };
+    adjust.save([{ key: 'gc:1', rank: 0 }]);
+    await drain();
+    assert.equal(patchCalls(calls).length, 0);
+    assert.deepEqual(state.inputs.overrides, []);
 });
 
 test('infoCard est fusionné localement et rejoué par annuler/rétablir', async () => {

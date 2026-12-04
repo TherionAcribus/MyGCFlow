@@ -123,6 +123,56 @@ test('état vide : les suggestions s’y montrent, un clic mène au formulaire r
   expect(errors).toEqual([]);
 });
 
+test('ouvrir deux parcours coup sur coup ne mélange pas leurs entrées', async ({ page, request }) => {
+  // Réponse du premier parcours retenue par la route : elle arrive APRÈS
+  // l'ouverture complète du second. Sans le contrôle de séquence
+  // d'openParcours, ses entrées (lieux, photos, ajustements) s'installaient
+  // sous l'identité du second — reconstruction et envois d'ajustements
+  // repartaient alors des étapes du premier.
+  await importFixture(page, request);
+  const create = async (name, start, end) => {
+    const response = await request.post('/api/parcours', { data: { name, date_start: start, date_end: end } });
+    expect(response.status()).toBe(201);
+    return (await response.json()).parcours;
+  };
+  const a = await create('Alpha', '2025-07-12', '2025-07-12');
+  const b = await create('Beta', '2025-07-13', '2025-07-13');
+  // Le lieu pose un repère propre au premier parcours, lisible dans le snapshot.
+  expect((await request.post(`/api/parcours/${a.id}/places`, {
+    data: { kind: 'place', name: 'Resto Alpha', lat: 45.9, lon: 6.1, date: '2025-07-12' },
+  })).status()).toBe(201);
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+
+  let releaseA;
+  const gate = new Promise((resolve) => { releaseA = resolve; });
+  await page.route(`**/api/parcours/${a.id}/inputs`, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const firedA = page.waitForRequest(`**/api/parcours/${a.id}/inputs`);
+  await page.locator(`.parcours-list-item[data-parcours-id="${a.id}"] .parcours-open`).click();
+  await firedA;
+  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await expect.poll(async () => {
+    const state = await snapshot(page);
+    return state.status === 'ready' && state.selectedId === b.id;
+  }).toBe(true);
+  releaseA();
+  await page.waitForResponse(`**/api/parcours/${a.id}/inputs`);
+  await page.waitForTimeout(300);
+
+  const state = await snapshot(page);
+  expect(state.selectedId).toBe(b.id);
+  expect(state.status).toBe('ready');
+  // Les entrées restent celles du second parcours : pas de lieu, une seule
+  // journée, celle du 13.
+  expect(state.places).toEqual([]);
+  expect(state.days.map((day) => day.date)).toEqual(['2025-07-13']);
+  expect(errors).toEqual([]);
+});
+
 test('lecture : étapes qui apparaissent, géocacheur, heure et distance, puis repos', async ({ page, request }) => {
   await importFixture(page, request);
   expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 20 } } })).ok())

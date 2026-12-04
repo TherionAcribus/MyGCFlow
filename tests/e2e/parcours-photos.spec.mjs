@@ -727,6 +727,39 @@ test('envoi de photos : succès compté et doublon signalé à part', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('photo supprimée puis nouvelle photo : l’id réattribué ne ressort pas l’ancienne image', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const parcours = await createWeekend(request);
+  await openReady(page);
+  await openPhotosTab(page);
+  const thumb = (id) => page.locator(`.parcours-photo-thumb[data-photo-id="${id}"] img`);
+  const thumbShape = (id) => thumb(id)
+    .evaluate((img) => (img.complete && img.naturalWidth ? (img.naturalWidth > img.naturalHeight ? 'paysage' : 'portrait') : null));
+
+  // Portrait : son image est servie en immutable. Le cache HTTP lui-même ne
+  // se reproduit pas ici — Playwright le coupe dès qu'une interception est
+  // posée (fixture des tuiles) — d'où le contrôle sur l'adresse versionnée.
+  await page.locator('#parcoursPhotoInput').setInputFiles([files[2]]);
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(1);
+  const [old] = (await (await request.get(`/api/parcours/${parcours.id}/inputs`)).json()).photos;
+  await expect.poll(() => thumbShape(old.id)).toBe('portrait');
+  const oldSrc = await thumb(old.id).getAttribute('src');
+  expect(oldSrc).toContain(`?v=${old.file}`);
+  await page.locator(`.parcours-photo-thumb[data-photo-id="${old.id}"]`).click();
+  await page.locator('.parcours-photo-delete').click();
+  await expect.poll(async () => (await snapshot(page)).photos.length).toBe(0);
+
+  // Nouvelle photo, en paysage : SQLite lui redonne l'id de la supprimée.
+  await page.locator('#parcoursPhotoInput').setInputFiles([files[0]]);
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(1);
+  const [fresh] = (await (await request.get(`/api/parcours/${parcours.id}/inputs`)).json()).photos;
+  expect(fresh.id).toBe(old.id);
+  expect(fresh.file).not.toBe(old.file);
+  await expect(thumb(fresh.id)).toHaveAttribute('src', new RegExp(`\\?v=${fresh.file.replace('.', '\\.')}$`));
+  await expect.poll(() => thumbShape(fresh.id)).toBe('paysage');
+  expect(errors).toEqual([]);
+});
+
 test('photos refusées : un toast regroupe les fichiers par cause', async ({ page, request }) => {
   const errors = collectErrors(page);
   await createWeekend(request);
@@ -753,7 +786,7 @@ test('enregistrement : une photo encore en chargement est attendue', async ({ pa
 
   // Rechargée, la page doit refaire ses images : leur réponse est retardée,
   // comme sur une connexion lente.
-  await page.route('**/api/parcours/*/photos/*/file', async (route) => {
+  await page.route('**/api/parcours/*/photos/*/file?*', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 900));
     await route.continue();
   });
@@ -808,7 +841,7 @@ test('enregistrement : le plafond d’attente est proportionnel au nombre de pho
 
   // Rechargée, la pleine taille est re-demandée : sa réponse est retardée,
   // comme sur une connexion lente (la vignette, elle, arrive vite).
-  await page.route('**/api/parcours/*/photos/*/file', async (route) => {
+  await page.route('**/api/parcours/*/photos/*/file?*', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue();
   });

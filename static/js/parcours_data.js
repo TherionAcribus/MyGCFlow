@@ -401,8 +401,14 @@ export async function openParcours(id) {
     // d'un parcours à l'autre.
     playDraw.clearImages();
     playDraw.clearInfo();
+    // La réponse arrive dans une variable locale : une ouverture plus récente
+    // peut finir pendant l'attente — écrire `inputs` avant le contrôle de
+    // séquence y poserait les entrées de CE parcours sous l'identité de
+    // l'autre (reconstruction et envois d'ajustements repartiraient des
+    // étapes du mauvais parcours).
+    let fresh;
     try {
-        inputs = await fetchJson(`/api/parcours/${id}/inputs`);
+        fresh = await fetchJson(`/api/parcours/${id}/inputs`);
     } catch (error) {
         if (seq !== loadSeq) return;
         console.warn('[PARCOURS] Étapes indisponibles :', error);
@@ -417,6 +423,7 @@ export async function openParcours(id) {
         return;
     }
     if (seq !== loadSeq) return;
+    inputs = fresh;
     playDraw.clearInfo();
     rebuild();
     counts = inputs.counts || null;
@@ -1359,7 +1366,9 @@ function stopPhotoStrip(stopKey, { max = 4 } = {}) {
         open.title = photo?.caption || photo?.name || '';
         open.setAttribute('aria-label', t('Ouvrir la photo ${name} dans l’onglet Photos', { name: photo?.name || '' }));
         const img = document.createElement('img');
-        img.src = `${CONFIG.BASE_URL}/api/parcours/${selectedId}/photos/${id}/thumb`;
+        // `?v=` : empreinte du fichier (id réattribué après une suppression).
+        const version = photo?.file ? `?v=${encodeURIComponent(photo.file)}` : '';
+        img.src = `${CONFIG.BASE_URL}/api/parcours/${selectedId}/photos/${id}/thumb${version}`;
         img.alt = '';
         img.loading = 'lazy';
         open.append(img);
