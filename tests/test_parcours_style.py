@@ -53,9 +53,21 @@ class ParcoursStyleTests(unittest.TestCase):
         # Couleur par journée / type, trait aux couleurs des journées.
         self.assertEqual(ps.coerce_parcours_style({"color_by": "day"})["color_by"], "day")
         self.assertEqual(ps.coerce_parcours_style({"color_by": "rainbow"})["color_by"], "kind")
-        self.assertIs(ps.coerce_parcours_style({"trail_by_day": True})["trail_by_day"], True)
-        self.assertIs(ps.coerce_parcours_style({"trail_by_day": "yes"})["trail_by_day"], False)
-        self.assertIs(ps.coerce_parcours_style({}, {"trail_by_day": True})["trail_by_day"], True)
+        # Couleur du trait : unique, par journée, par mode de transport ;
+        # l'ancien booléen `trail_by_day` est encore lu.
+        coerce = ps.coerce_parcours_style
+        self.assertEqual(coerce({"trail_color_by": "mode"})["trail_color_by"], "mode")
+        self.assertEqual(coerce({"trail_color_by": "rainbow"})["trail_color_by"], "single")
+        self.assertEqual(coerce({"trail_by_day": True})["trail_color_by"], "day")
+        self.assertEqual(coerce({"trail_by_day": "yes"})["trail_color_by"], "single")
+        self.assertEqual(coerce({}, {"trail_by_day": True})["trail_color_by"], "day")
+        self.assertEqual(coerce({}, {"trail_color_by": "mode"})["trail_color_by"], "mode")
+        self.assertEqual(coerce({"trail_by_day": False}, {"trail_color_by": "mode"})["trail_color_by"], "single")
+        self.assertEqual(coerce({"trail_color_by": "mode", "trail_by_day": True})["trail_color_by"], "mode")
+        self.assertNotIn("trail_by_day", coerce({"trail_by_day": True}))
+        modes = coerce({"mode_colors": {"bike": "#ABCDEF", "car": "blue", "boat": "#000000"}})["mode_colors"]
+        self.assertEqual(modes, {**ps.mode_colors_defaults(), "bike": "#abcdef"})
+        self.assertEqual(coerce({}, {"mode_colors": {"walk": "#111111"}})["mode_colors"]["walk"], "#111111")
         # Lecture : étape en cours, étapes passées, aperçu de la suite.
         out = ps.coerce_parcours_style({"play_current": False, "play_past": "dim_days", "play_preview": True})
         self.assertEqual((out["play_current"], out["play_past"], out["play_preview"]), (False, "dim_days", True))

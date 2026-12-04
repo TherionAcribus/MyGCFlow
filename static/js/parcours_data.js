@@ -1686,6 +1686,7 @@ const planMap = createParcoursPlan({
     photoStrip: stopPhotoStrip,
     drawInfoLabels: (event, entries, info) => playDraw.drawNearLabels(event, entries, info),
     drawInfoFixedPreview: (event, stop, info) => playDraw.drawInfoFixedPreview(event, stop, info),
+    legPathOf: (key) => legPaths.get(key) || null,
 });
 
 function renderLayer(options) { planMap.render(options); }
@@ -1849,6 +1850,14 @@ export function getParcoursSnapshot() {
         planLineColors: Object.fromEntries((source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'line')
             .map((f) => [f.get('date'), lineStyle(dayIndexes().byDate.get(f.get('date')) ?? 0)?.getStroke().getColor() ?? null])),
+        // Aux couleurs des modes : une ligne par trajet (date, mode, couleur).
+        planLegs: (source?.getFeatures() || [])
+            .filter((f) => f.get('role') === 'line' && f.get('mode'))
+            .map((f) => ({
+                date: f.get('date'),
+                mode: f.get('mode'),
+                color: lineStyle(dayIndexes().byDate.get(f.get('date')) ?? 0, f.get('mode'))?.getStroke().getColor() ?? null,
+            })),
         dayColors: Object.fromEntries((ordered?.days || []).map((day, i) => [day.date, dayColor(i, stopStyle().day_palette)])),
         trail: playDraw.trailOptions(),
         layer: source ? {

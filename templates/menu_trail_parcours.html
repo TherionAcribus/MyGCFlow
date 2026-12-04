@@ -15,13 +15,15 @@
         </div>
         <div class="card-body">
             <div class="row g-3">
-                <div class="col-6 col-md-4">
-                    <label class="form-label" for="parcoursStyleTrailColor">{{ _("Couleur du trait") }}</label>
-                    <input type="color" class="form-control form-control-color" id="parcoursStyleTrailColor" value="#00b8d4">
-                    <label class="form-check mt-2 mb-0">
-                        <input id="parcoursStyleTrailByDay" class="form-check-input" type="checkbox">
-                        <span class="form-check-label">{{ _("Aux couleurs des journées") }}</span>
-                    </label>
+                <div class="col-12 col-md-4">
+                    <label class="form-label" for="parcoursStyleTrailColorBy">{{ _("Couleur du trait") }}</label>
+                    <select id="parcoursStyleTrailColorBy" class="form-select">
+                        <option value="single">{{ _("Une seule couleur") }}</option>
+                        <option value="day">{{ _("Par journée") }}</option>
+                        <option value="mode">{{ _("Par mode de transport") }}</option>
+                    </select>
+                    <input type="color" class="form-control form-control-color mt-2" id="parcoursStyleTrailColor" value="#00b8d4"
+                           title="{{ _('Couleur du trait') }}" aria-label="{{ _('Couleur du trait') }}">
                 </div>
                 <div class="col-6 col-md-4">
                     <label class="form-label" for="parcoursStyleTrailWidth">{{ _("Épaisseur") }}</label>
@@ -38,7 +40,30 @@
                     </div>
                 </div>
             </div>
-            <small class="form-hint text-muted">{{ _("Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo. Le géocacheur en prend la couleur. Aux couleurs des journées : chaque journée, nuit d'arrivée comprise, a la couleur de la palette de l'onglet Points. Les trajets estimés en pointillés se règlent dans l'onglet Animation & vidéo › Rythme, section « Lecture ».") }}</small>
+            <!-- Couleurs par mode de transport (points.parcours_style.mode_colors),
+                 montrées en « Par mode de transport ». -->
+            <div id="parcoursStyleModeColors" class="parcours-mode-colors mt-3" hidden>
+                <label class="parcours-mode-color" title="{{ _('À pied') }}">
+                    <i class="ti ti-walk" aria-hidden="true"></i><span>{{ _("À pied") }}</span>
+                    <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorWalk" data-mode-color="walk" aria-label="{{ _('Couleur du trait à pied') }}">
+                </label>
+                <label class="parcours-mode-color" title="{{ _('À vélo') }}">
+                    <i class="ti ti-bike" aria-hidden="true"></i><span>{{ _("À vélo") }}</span>
+                    <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorBike" data-mode-color="bike" aria-label="{{ _('Couleur du trait à vélo') }}">
+                </label>
+                <label class="parcours-mode-color" title="{{ _('En voiture') }}">
+                    <i class="ti ti-car" aria-hidden="true"></i><span>{{ _("En voiture") }}</span>
+                    <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorCar" data-mode-color="car" aria-label="{{ _('Couleur du trait en voiture') }}">
+                </label>
+                <label class="parcours-mode-color" title="{{ _('En avion') }}">
+                    <i class="ti ti-plane" aria-hidden="true"></i><span>{{ _("En avion") }}</span>
+                    <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorPlane" data-mode-color="plane" aria-label="{{ _('Couleur du trait en avion') }}">
+                </label>
+                <button type="button" id="btnParcoursModeColorsReset" class="btn btn-sm btn-ghost-secondary">
+                    <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Couleurs par défaut") }}
+                </button>
+            </div>
+            <small class="form-hint text-muted">{{ _("Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo. Le géocacheur en prend la couleur. Par journée : chaque journée, nuit d'arrivée comprise, a la couleur de la palette de l'onglet Points. Par mode de transport : chaque trajet a la couleur de son mode (celui de la liste des étapes, imposé ou déduit) ; la nuit garde la couleur unique. Les trajets estimés en pointillés se règlent dans l'onglet Animation & vidéo › Rythme, section « Lecture ».") }}</small>
             <button type="button" id="btnParcoursEstimatedDashedGo" class="btn btn-link btn-sm p-0 mt-1 d-block"><i class="ti ti-arrow-right me-1" aria-hidden="true"></i>{{ _("Trajets estimés (ligne droite) en pointillés") }}</button>
         </div>
     </div>

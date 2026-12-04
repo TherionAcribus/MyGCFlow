@@ -28,6 +28,7 @@ import {
     headAt,
     headModeAt,
     legPoints,
+    legTravelMode,
     nightLevelAt,
     reachedIndex,
     sceneTimingOptions,
@@ -132,10 +133,11 @@ export function createParcoursPlayDraw(deps) {
 
     // Trait de la lecture (thème, `points.parcours_style`) : `color` avec son
     // opacité pour le trait, `solid` sans, pour le géocacheur. Aux couleurs
-    // des journées, celle de la journée `dayIndex`.
-    function trailOptions(dayIndex = 0) {
+    // des journées, celle de la journée `dayIndex` ; aux couleurs des modes,
+    // celle de `mode` (legTravelMode — la nuit garde la couleur unique).
+    function trailOptions(dayIndex = 0, mode = null) {
         const style = paints.stopStyle();
-        const solid = trailColorFor(style, dayIndex);
+        const solid = trailColorFor(style, dayIndex, mode);
         return {
             color: hexToRgba(solid, style.trail_opacity / 100),
             solid,
@@ -161,8 +163,14 @@ export function createParcoursPlayDraw(deps) {
         return paints.dayIndexes().byKey.get(timeline.stops[reached]?.key) ?? 0;
     }
 
-    function trailStyle(kind, dayIndex) {
-        const { color, width } = trailOptions(dayIndex);
+    // Mode du trajet d'index `legIndex`, seulement s'il donne sa couleur au
+    // trait (sinon null : les trajets ne se distinguent pas par le mode).
+    function legColorMode(legIndex) {
+        return paints.stopStyle().trail_color_by === 'mode' ? legTravelMode(S().timeline, legIndex) : null;
+    }
+
+    function trailStyle(kind, dayIndex, mode = null) {
+        const { color, width } = trailOptions(dayIndex, mode);
         return paints.cachedStyle(`trail:${kind}:${color}`, () => {
             if (kind === 'night') {
                 return new ol.style.Style({ stroke: new ol.style.Stroke({ color, width: Math.max(1, width * 0.6), lineDash: [width * 2, width * 2] }) });
@@ -213,7 +221,8 @@ export function createParcoursPlayDraw(deps) {
     // cours. La nuit (d'une journée à la suivante) en pointillés.
     //
     // Les trajets terminés sont regroupés par style — nature du trajet et,
-    // aux couleurs des journées, journée — en MultiLineString persistants,
+    // aux couleurs des journées, journée ; aux couleurs des modes, mode — en
+    // MultiLineString persistants,
     // allongés à mesure que la lecture avance : une géométrie par style à
     // l'image au lieu d'une LineString par trajet (des centaines de trajets
     // routés recréés à chaque image sinon).
@@ -226,10 +235,11 @@ export function createParcoursPlayDraw(deps) {
 
     function doneTrailGroups(done) {
         const { timeline, playback } = S();
-        const byDay = paints.stopStyle().trail_by_day;
+        const colorBy = paints.stopStyle().trail_color_by;
+        const byDay = colorBy === 'day';
         if (!trailGroups || trailGroups.timeline !== timeline || trailGroups.dashed !== playback.estimated_dashed
-                || trailGroups.byDay !== byDay) {
-            trailGroups = { timeline, dashed: playback.estimated_dashed, byDay, done: 0, groups: new Map() };
+                || trailGroups.colorBy !== colorBy) {
+            trailGroups = { timeline, dashed: playback.estimated_dashed, colorBy, done: 0, groups: new Map() };
         }
         // Retour en arrière dans la lecture : tout se refait depuis le début.
         if (done < trailGroups.done) {
@@ -243,10 +253,11 @@ export function createParcoursPlayDraw(deps) {
             const coords = S().legProjected[k] || [S().projected[leg.from], S().projected[leg.to]];
             const kind = legKind(leg, trailGroups.dashed);
             const dayIndex = byDay ? legDayIndex(leg) : 0;
-            const key = `${kind}:${dayIndex}`;
+            const mode = legColorMode(k);
+            const key = `${kind}:${dayIndex}:${mode}`;
             let g = trailGroups.groups.get(key);
             if (!g) {
-                g = { kind, dayIndex, coords: [], geom: new ol.geom.MultiLineString([]) };
+                g = { kind, dayIndex, mode, coords: [], geom: new ol.geom.MultiLineString([]) };
                 trailGroups.groups.set(key, g);
             }
             g.coords.push(coords);
@@ -266,7 +277,7 @@ export function createParcoursPlayDraw(deps) {
         for (const kind of TRAIL_KINDS) {
             for (const g of groups.values()) {
                 if (g.kind !== kind || !g.coords.length) continue;
-                context.setStyle(trailStyle(kind, g.dayIndex));
+                context.setStyle(trailStyle(kind, g.dayIndex, g.mode));
                 context.drawGeometry(g.geom);
             }
         }
@@ -275,7 +286,7 @@ export function createParcoursPlayDraw(deps) {
             const coords = current.progress >= 1
                 ? (legProjected[current.leg] || [projected[leg.from], projected[leg.to]])
                 : legPoints(timeline, current.leg, current.progress).map((p) => ol.proj.fromLonLat(p));
-            context.setStyle(trailStyle(legKind(leg, playback.estimated_dashed), legDayIndex(leg)));
+            context.setStyle(trailStyle(legKind(leg, playback.estimated_dashed), legDayIndex(leg), legColorMode(current.leg)));
             currentLegGeom.setCoordinates(coords);
             context.drawGeometry(currentLegGeom);
         }
@@ -301,7 +312,9 @@ export function createParcoursPlayDraw(deps) {
             ctx.restore();
         }
         drawPlayPlaces(context);
-        const { solid: color } = trailOptions(headDayIndex(frame().trail.current));
+        // Aux couleurs des modes : celle du pictogramme (trajet en cours, ou
+        // celui qui a mené à l'étape).
+        const { solid: color } = trailOptions(headDayIndex(frame().trail.current), frame().mode);
         playStopsDrawn.headColor = color;
         const position = ol.proj.fromLonLat([head.lon, head.lat]);
         const glyph = playback.head === HEAD_PICTOGRAM ? headGlyph(frame().mode) : null;
@@ -617,9 +630,10 @@ export function createParcoursPlayDraw(deps) {
         const coords = upcoming.map((i) => projected[i]);
         if (head) coords.unshift(ol.proj.fromLonLat([head.lon, head.lat]));
         const width = paints.stopStyle().trail_width;
-        context.setStyle(paints.cachedStyle(`preview:line:${trailOptions(day).solid}`, () => new ol.style.Style({
+        const previewColor = trailOptions(day, frame().mode).solid;
+        context.setStyle(paints.cachedStyle(`preview:line:${previewColor}`, () => new ol.style.Style({
             stroke: new ol.style.Stroke({
-                color: hexToRgba(trailOptions(day).solid, 0.5),
+                color: hexToRgba(previewColor, 0.5),
                 width: Math.max(1, width * 0.5),
                 lineDash: [3, 5],
             }),

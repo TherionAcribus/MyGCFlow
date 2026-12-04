@@ -14,7 +14,11 @@ export const PARCOURS_STYLE_CHOICES = Object.freeze({
     numbers: Object.freeze(['trip', 'day', 'none']),
     plan_line: Object.freeze(['dashed', 'solid', 'none']),
     play_past: Object.freeze(['normal', 'dim', 'dim_days']),
+    trail_color_by: Object.freeze(['single', 'day', 'mode']),
 });
+// Modes de transport qui ont leur couleur de trait (`mode_colors`) ; la nuit
+// garde la couleur unique (`trail_color`).
+export const PARCOURS_TRAVEL_MODES = Object.freeze(['walk', 'bike', 'car', 'plane']);
 export const PARCOURS_STYLE_RANGES = Object.freeze({
     size: Object.freeze([7, 18]),
     trail_width: Object.freeze([1, 12]),
@@ -41,7 +45,8 @@ export function parcoursStyleDefaults() {
         colors: { find: '#0072c6', lab: '#f59f00', dnf: '#868e96', place: '#ae3ec9', base: '#343a40' },
         plan_line: 'dashed',
         trail_color: '#00b8d4',
-        trail_by_day: false,
+        trail_color_by: 'single',
+        mode_colors: { walk: '#2f9e44', bike: '#e8590c', car: '#1971c2', plane: '#6741d9' },
         day_palette: [...PARCOURS_DAY_PALETTE],
         trail_width: 3,
         trail_opacity: 100,
@@ -92,8 +97,7 @@ export function normalizeParcoursStyle(raw, current = null) {
         render: choice('render'),
         numbers: choice('numbers'),
         color_by: choice('color_by'),
-        trail_by_day: typeof src.trail_by_day === 'boolean' ? src.trail_by_day
-            : (typeof base.trail_by_day === 'boolean' ? base.trail_by_day : defaults.trail_by_day),
+        trail_color_by: trailColorBy(src) || trailColorBy(cur) || defaults.trail_color_by,
         plan_line: choice('plan_line'),
         trail_color: color(src.trail_color, color(base.trail_color, defaults.trail_color)),
         day_palette: palette(src.day_palette, palette(base.day_palette, defaults.day_palette)),
@@ -112,7 +116,21 @@ export function normalizeParcoursStyle(raw, current = null) {
     for (const kind of PARCOURS_STYLE_KINDS) {
         out.colors[kind] = color(colorsSrc[kind], color(colorsCur[kind], defaults.colors[kind]));
     }
+    const modesSrc = isObject(src.mode_colors) ? src.mode_colors : {};
+    const modesCur = isObject(base.mode_colors) ? base.mode_colors : {};
+    out.mode_colors = {};
+    for (const mode of PARCOURS_TRAVEL_MODES) {
+        out.mode_colors[mode] = color(modesSrc[mode], color(modesCur[mode], defaults.mode_colors[mode]));
+    }
     return Object.fromEntries(Object.keys(defaults).map((key) => [key, out[key]]));
+}
+
+// Comme _trail_color_by : `trail_color_by` valide du bloc, sinon son ancien
+// booléen `trail_by_day` (thème d'avant le 2026-12-04), sinon null.
+function trailColorBy(block) {
+    if (PARCOURS_STYLE_CHOICES.trail_color_by.includes(block?.trail_color_by)) return block.trail_color_by;
+    if (typeof block?.trail_by_day === 'boolean') return block.trail_by_day ? 'day' : 'single';
+    return null;
 }
 
 // Numéro affiché de chaque étape comptée (clé → texte) : rang sur tout le
@@ -210,9 +228,15 @@ export function paintTextColor(paint) {
     return contrastTextColor(paint.fill) === '#ffffff' ? color(paint.fill, '#212529') : '#212529';
 }
 
-// Couleur du trait (et de la ligne du plan, du géocacheur) d'une journée.
-export function trailColorFor(style, dayIndex) {
-    if (style?.trail_by_day) return dayColor(dayIndex, style.day_palette);
+// Couleur du trait (et de la ligne du plan, du géocacheur) d'un trajet de la
+// journée `dayIndex` fait en `mode` (travelModeOf : walk, bike, car, plane,
+// night). Par mode, la nuit — et un mode inconnu — garde la couleur unique.
+export function trailColorFor(style, dayIndex, mode = null) {
+    const by = style?.trail_color_by;
+    if (by === 'day') return dayColor(dayIndex, style.day_palette);
+    if (by === 'mode' && PARCOURS_TRAVEL_MODES.includes(mode)) {
+        return color(style.mode_colors?.[mode], parcoursStyleDefaults().mode_colors[mode]);
+    }
     return color(style?.trail_color, parcoursStyleDefaults().trail_color);
 }
 

@@ -29,6 +29,7 @@ import {
     legTravelMode,
     pathLengthKm,
     travelModeOf,
+    pairTravelMode,
     nightLevelAt,
     normalizePlayback,
     openCardAt,
@@ -332,6 +333,21 @@ test('tête : mode du trajet, déduit de la vitesse sur une trace ou en ligne dr
     assert.equal(legTravelMode(forced('track', 8, 30, 'straight'), 0), 'bike');
     assert.equal(travelModeOf({ mode: 'car', km: 3, forced: 'bike' }, 10), 'bike');
     assert.equal(travelModeOf({ mode: 'walk', km: 1, night: true }, 10), 'night');
+});
+
+test('mode d’un trajet au repos : le même que la tête de lecture', () => {
+    const from = { key: 'A', lon: 5, lat: 45, arrivalMin: 600, visitMin: 20 };
+    const to = { key: 'B', lon: 5.1, lat: 45, arrivalMin: 650 };
+    // Itinéraire ou estimation : son mode ; mode imposé : il prime.
+    assert.equal(pairTravelMode(from, to, { leg: { mode: 'car', km: 9 } }), 'car');
+    assert.equal(pairTravelMode(from, to, { leg: { mode: 'car', km: 9 }, forced: 'bike' }), 'bike');
+    // Trace GPS : déduit de la vitesse (8 km en 30 min : vélo).
+    assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 8 }), 'bike');
+    assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 2 }), 'walk');
+    // Ligne droite au-delà de 150 km : l'avion.
+    assert.equal(pairTravelMode(from, { ...to, lon: 8 }, { leg: { mode: 'straight', km: 240 } }), 'plane');
+    // Sans trajet connu : à pied.
+    assert.equal(pairTravelMode(from, to), 'walk');
 });
 
 test('chronologie : le mode imposé d’un trajet passe sur ses jambes', () => {

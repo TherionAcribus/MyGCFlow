@@ -274,8 +274,8 @@ test('couleur des étapes par journée ou par type ; trait aux couleurs des jour
   // Trait aux couleurs des journées : ligne du plan de chaque journée, trait
   // et géocacheur de la lecture ; la couleur fixe n'est plus réglable.
   await openStyleSubtab(page, '#tabParcoursTrail');
-  await page.locator('#parcoursStyleTrailByDay').check();
-  await expect.poll(async () => (await snapshot(page)).style.trail_by_day).toBe(true);
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('day');
+  await expect.poll(async () => (await snapshot(page)).style.trail_color_by).toBe('day');
   await expect(page.locator('#parcoursStyleTrailColor')).toBeDisabled();
   snap = await snapshot(page);
   const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${a})`;
@@ -286,6 +286,58 @@ test('couleur des étapes par journée ou par type ; trait aux couleurs des jour
   await expect.poll(async () => (await snapshot(page)).playStops.headColor).toBe(c1);
   await page.locator('#btnQuickStop').click();
   await expect.poll(async () => (await snapshot(page)).running).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('trait aux couleurs des modes de transport : plan, liste, lecture', async ({ page }) => {
+  const errors = collectErrors(page);
+  let snap = await openReady(page);
+  const defaults = snap.style.mode_colors;
+  expect(Object.keys(defaults)).toEqual(['walk', 'bike', 'car', 'plane']);
+  // Une ligne par journée tant que le trait n'est pas par mode.
+  expect(snap.planLegs).toEqual([]);
+  await openStyleSubtab(page, '#tabParcoursTrail');
+  const modeColors = page.locator('#parcoursStyleModeColors');
+  await expect(modeColors).toBeHidden();
+
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('mode');
+  await expect.poll(async () => (await snapshot(page)).style.trail_color_by).toBe('mode');
+  await expect(modeColors).toBeVisible();
+  // La couleur unique reste réglable : c'est celle de la nuit.
+  await expect(page.locator('#parcoursStyleTrailColor')).toBeEnabled();
+  const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${a})`;
+  // Plan : une ligne par trajet, de la couleur de son mode — le même que
+  // la ligne de trajet de la liste.
+  snap = await snapshot(page);
+  expect(snap.planLegs.length).toBeGreaterThan(1);
+  for (const leg of snap.planLegs) expect(leg.color).toBe(rgba(defaults[leg.mode], 0.55));
+  const listModes = await page.locator('.parcours-leg').evaluateAll((rows) => rows.map((r) => r.dataset.mode));
+  expect(snap.planLegs.map((leg) => leg.mode)).toEqual(listModes);
+  const first = snap.planLegs[0].mode;
+  await expect(page.locator(`.parcours-leg[data-mode="${first}"] .parcours-leg-toggle i`).first())
+    .toHaveCSS('color', hexToRgb(defaults[first]));
+
+  // Couleur d'un mode changée : plan et liste suivent.
+  await page.locator(`#parcoursStyleModeColors [data-mode-color="${first}"]`).fill('#ff0000');
+  await expect.poll(async () => (await snapshot(page)).style.mode_colors[first]).toBe('#ff0000');
+  snap = await snapshot(page);
+  expect(snap.planLegs.find((leg) => leg.mode === first).color).toBe('rgba(255, 0, 0, 0.55)');
+  await expect(page.locator(`.parcours-leg[data-mode="${first}"] .parcours-leg-toggle i`).first())
+    .toHaveCSS('color', 'rgb(255, 0, 0)');
+
+  // Lecture : le géocacheur prend la couleur du mode de son trajet.
+  const used = new Set(snap.planLegs.map((leg) => snap.style.mode_colors[leg.mode]));
+  await page.locator('#btnQuickPreview').click();
+  await expect.poll(async () => used.has((await snapshot(page)).playStops.headColor)).toBe(true);
+  await page.locator('#btnQuickStop').click();
+  await expect.poll(async () => (await snapshot(page)).running).toBe(false);
+
+  // Couleurs par défaut ; retour à une seule couleur : une ligne par journée.
+  await page.locator('#btnParcoursModeColorsReset').click();
+  await expect.poll(async () => (await snapshot(page)).style.mode_colors).toEqual(defaults);
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('single');
+  await expect.poll(async () => (await snapshot(page)).planLegs).toEqual([]);
+  await expect(modeColors).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -302,7 +354,7 @@ test('palette des journées modifiable : une couleur, ajout, retrait, retour aux
   // Montrée par le trait aux couleurs des journées aussi.
   await expect(palette).toBeHidden();
   await openStyleSubtab(page, '#tabParcoursTrail');
-  await page.locator('#parcoursStyleTrailByDay').check();
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('day');
   await openStyleSubtab(page, '#tabPoints');
   await expect(palette).toBeVisible();
   await page.locator('#parcoursStyleColorBy').selectOption('day');

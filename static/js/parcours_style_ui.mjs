@@ -1,13 +1,15 @@
 // Panneau « Style du parcours » (carte Étapes, onglet Données) : contrôles
 // reflétant le bloc `points.parcours_style` du thème (parcours_style.mjs) —
 // rendu, numéros, coloriage (nature/journée/couleurs par nature), palette des
-// journées, comportement pendant la lecture, plan et trait — et lecture du
+// journées, comportement pendant la lecture, plan et trait (couleur unique,
+// par journée ou par mode de transport) — et lecture du
 // formulaire vers un objet de style normalisé. L'écriture dans le thème et
 // le rafraîchissement du plan sont injectés (commitStyle) — pas d'import de
 // parcours_data.js.
 import { t } from './notifications.js';
 import {
     PARCOURS_PALETTE_SIZE,
+    PARCOURS_TRAVEL_MODES,
     nextPaletteColor,
     normalizeParcoursStyle,
     parcoursStyleDefaults,
@@ -27,13 +29,18 @@ export function createParcoursStyleUI(deps) {
         };
     }
 
+    function modeColorInputs() {
+        return [...document.querySelectorAll('#parcoursStyleModeColors [data-mode-color]')];
+    }
+
     function readStyleUI() {
         const value = (id) => el(id)?.value;
         return normalizeParcoursStyle({
             render: value('parcoursStyleRender'),
             numbers: value('parcoursStyleNumbers'),
             color_by: value('parcoursStyleColorBy'),
-            trail_by_day: el('parcoursStyleTrailByDay') ? el('parcoursStyleTrailByDay').checked : undefined,
+            trail_color_by: value('parcoursStyleTrailColorBy'),
+            mode_colors: Object.fromEntries(modeColorInputs().map((input) => [input.dataset.modeColor, input.value])),
             day_palette: paletteInputs().map((input) => input.value),
             play_current: el('parcoursStylePlayCurrent') ? el('parcoursStylePlayCurrent').checked : undefined,
             play_past: value('parcoursStylePlayPast'),
@@ -70,12 +77,22 @@ export function createParcoursStyleUI(deps) {
         }
         // Palette des journées : montrée dès qu'elle sert (étapes ou trait).
         const palette = el('parcoursStyleDayPalette');
-        if (palette) palette.hidden = style.color_by !== 'day' && !style.trail_by_day;
+        if (palette) palette.hidden = style.color_by !== 'day' && style.trail_color_by !== 'day';
         syncPaletteInputs(style.day_palette);
-        const byDay = el('parcoursStyleTrailByDay');
-        if (byDay) byDay.checked = style.trail_by_day;
+        set('parcoursStyleTrailColorBy', style.trail_color_by);
+        // Couleur unique : sert seule, et pour la nuit en couleur par mode.
         const trailColor = el('parcoursStyleTrailColor');
-        if (trailColor) trailColor.disabled = style.trail_by_day;
+        if (trailColor) {
+            trailColor.disabled = style.trail_color_by === 'day';
+            const label = style.trail_color_by === 'mode' ? t('Couleur du trait la nuit') : t('Couleur du trait');
+            trailColor.title = label;
+            trailColor.setAttribute('aria-label', label);
+        }
+        const modeColors = el('parcoursStyleModeColors');
+        if (modeColors) modeColors.hidden = style.trail_color_by !== 'mode';
+        for (const input of modeColorInputs()) {
+            if (PARCOURS_TRAVEL_MODES.includes(input.dataset.modeColor)) input.value = style.mode_colors[input.dataset.modeColor];
+        }
         // Pendant la lecture : atténuation et aperçu en rendu « pastilles » seulement.
         const themed = style.render === deps.renderTheme;
         const playCurrent = el('parcoursStylePlayCurrent');
@@ -140,13 +157,17 @@ export function createParcoursStyleUI(deps) {
 
     function bind() {
         const commit = () => deps.commitStyle(readStyleUI());
-        for (const id of ['parcoursStyleRender', 'parcoursStyleNumbers', 'parcoursStyleColorBy', 'parcoursStyleTrailByDay',
+        for (const id of ['parcoursStyleRender', 'parcoursStyleNumbers', 'parcoursStyleColorBy', 'parcoursStyleTrailColorBy',
             'parcoursStylePlayCurrent', 'parcoursStylePlayPast', 'parcoursStylePlayPreview',
             'parcoursStyleFavoriteMark', 'parcoursStyleFavoriteBurst',
             'parcoursStyleSize', 'parcoursStylePlanLine',
             'parcoursStyleTrailColor', 'parcoursStyleTrailWidth', ...Object.values(styleColorIds())]) {
             el(id)?.addEventListener('change', commit);
         }
+        for (const input of modeColorInputs()) input.addEventListener('change', commit);
+        el('btnParcoursModeColorsReset')?.addEventListener('click', () => {
+            deps.commitStyle(normalizeParcoursStyle({ mode_colors: parcoursStyleDefaults().mode_colors }, deps.getStyle()));
+        });
         // Valeur bornée réaffichée à la sortie du champ (25 → 18).
         for (const id of ['parcoursStyleSize', 'parcoursStyleTrailWidth']) {
             el(id)?.addEventListener('blur', sync);

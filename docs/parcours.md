@@ -249,13 +249,14 @@ numérotés colorés par nature (trouvaille, Lab, DNF) et une ligne par jour
 | `colors` | `find` #0072c6, `lab` #f59f00, `dnf` #868e96, `place` #ae3ec9, `base` #343a40 | idem |
 | `plan_line` | `dashed`, `solid`, `none` | Style › Trajet (sous-onglet propre à la page) |
 | `trail_color`, `trail_width`, `trail_opacity` | #00b8d4, 1-12 px : 3, 10-100 % : 100 | idem |
-| `trail_by_day` | `false` ; vrai : trait, ligne du plan et géocacheur aux couleurs des journées | idem |
+| `trail_color_by` | `single` (`trail_color`), `day` (trait, ligne du plan et géocacheur aux couleurs des journées), `mode` (aux couleurs des modes de transport : `mode_colors`) — remplace le booléen `trail_by_day` (2026-12-04), encore lu dans un thème qui n'a pas la clé (vrai → `day`) | idem |
+| `mode_colors` | `walk` #2f9e44, `bike` #e8590c, `car` #1971c2, `plane` #6741d9 | idem (montrées en `mode`) |
 | `play_current` | `true` : l'étape en cours entourée d'un anneau qui pulse | Style › Points, rubrique « Pendant la lecture » |
 | `play_past` | `normal`, `dim` (étapes quittées atténuées), `dim_days` (celles des journées précédentes) | idem — rendu « pastilles » |
 | `play_preview` | `false` ; vrai : aperçu pâle des étapes à venir de la journée, reliées par un fil | idem — rendu « pastilles » |
 | `favorite_mark` | `true` : cœur sur un rond blanc en haut à gauche des étapes où un PF a été donné (une pile : si l'une de ses étapes en a un), au repos, en lecture et dans la vidéo | Style › Points, rubrique « Points favoris donnés » |
 | `favorite_burst` | `true` : envol de cinq cœurs à l'arrivée sur l'étape (`favoriteBurst`, 12 quanta, la durée d'une visite au rythme régulier) | idem |
-| `day_palette` | 2 à 12 couleurs, `DAY_PALETTE` (8) par défaut | Style › Points, sous « Couleur des étapes » (montrée en couleur par journée ou avec `trail_by_day`) |
+| `day_palette` | 2 à 12 couleurs, `DAY_PALETTE` (8) par défaut | Style › Points, sous « Couleur des étapes » (montrée en couleur par journée ou avec le trait par journée) |
 
 **Lecture plus lisible** (depuis le 2026-11-20, `playPhase` et
 `currentRingRadius` de `parcours_style.mjs`) :
@@ -312,14 +313,25 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
 - trait aux couleurs des journées : un trajet prend la couleur de la
   journée de son arrivée — la nuit, celle du lendemain ; le géocacheur,
   celle du trajet en cours ou de la dernière étape atteinte. Les trajets
-  terminés sont regroupés par nature et par journée (`doneTrailGroups`).
+  terminés sont regroupés par nature et par journée (`doneTrailGroups`) ;
+- trait aux couleurs des modes de transport (depuis le 2026-12-04) : un
+  trajet prend la couleur de son mode effectif — le pictogramme de la tête
+  (`legTravelMode`) en lecture, `pairTravelMode` au repos (le même calcul
+  que la ligne de trajet de la liste : mode imposé, itinéraire, vitesse
+  sur une trace, avion en ligne droite au-delà de 150 km). La nuit garde la
+  couleur unique (`trail_color`, réglable sous le choix). Au repos, la
+  ligne du plan est alors découpée en un trajet par feature (`mode` posé
+  sur la feature, relevé `planLegs` de `getParcoursSnapshot()`), au lieu
+  d'une ligne par journée ; le pictogramme des lignes de trajet de la liste
+  prend la couleur du mode. Les trajets terminés sont regroupés aussi par
+  mode.
 
 - La liste de l'onglet Données reprend la couleur et le numéro du plan
   (sans numéros sur la carte, elle garde le rang sur tout le parcours).
 - Le numéro passe en sombre sur une couleur claire (`contrastTextColor`) et
   rétrécit à partir de trois chiffres (`numberFontPx`).
-- La ligne du plan prend la couleur (celle de sa journée avec
-  `trail_by_day`) et l'épaisseur du trait, à 55 % de son opacité ; le
+- La ligne du plan prend la couleur (celle de sa journée ou de son mode
+  selon `trail_color_by`) et l'épaisseur du trait, à 55 % de son opacité ; le
   géocacheur prend la couleur du trait, opaque.
 - **Un seul rendu** (depuis le 2026-11-20), au repos, pendant la lecture
   et dans la vidéo :

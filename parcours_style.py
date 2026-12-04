@@ -11,8 +11,10 @@ Bloc du thème `points.parcours_style` :
   (couleurs Geocaching) ; les lieux et les bases gardent la leur dans tous
   les cas ;
 - ligne du plan entre les étapes d'une journée : pointillés, pleine, aucune ;
-- trait de la lecture (et de la vidéo) : couleur — ou celle de chaque
-  journée —, épaisseur, opacité. Le géocacheur en prend la couleur ;
+- trait de la lecture (et de la vidéo) : couleur unique, celle de chaque
+  journée ou celle de chaque mode de transport (`mode_colors` : à pied,
+  vélo, voiture, avion), épaisseur, opacité. Le géocacheur en prend la
+  couleur ;
 - pendant la lecture (rendu « pastilles » pour les deux derniers) : étape
   en cours entourée d'un anneau qui pulse, étapes passées atténuées
   (toutes, ou celles des journées précédentes), aperçu pâle des étapes à
@@ -48,6 +50,11 @@ DAY_PALETTE = (
 NUMBERS = ("trip", "day", "none")
 PLAN_LINES = ("dashed", "solid", "none")
 PLAY_PAST = ("normal", "dim", "dim_days")
+# Couleur du trait : unique (`trail_color`), par journée (`day_palette`), par
+# mode de transport (`mode_colors`). Remplace le booléen `trail_by_day`
+# (avant le 2026-12-04), encore lu dans un thème qui n'a pas la clé.
+TRAIL_COLOR_BY = ("single", "day", "mode")
+TRAVEL_MODES = ("walk", "bike", "car", "plane")
 
 RANGES = {
     "size": (7, 18),
@@ -67,6 +74,11 @@ def colors_defaults() -> dict:
     }
 
 
+def mode_colors_defaults() -> dict:
+    """Vert (à pied), orange (vélo), bleu (voiture), violet (avion)."""
+    return {"walk": "#2f9e44", "bike": "#e8590c", "car": "#1971c2", "plane": "#6741d9"}
+
+
 def parcours_style_defaults() -> dict:
     """Bloc du thème par défaut : pastilles du parcours au repos comme en
     lecture, numérotées sur tout le parcours."""
@@ -78,7 +90,8 @@ def parcours_style_defaults() -> dict:
         "colors": colors_defaults(),
         "plan_line": "dashed",
         "trail_color": "#00b8d4",
-        "trail_by_day": False,
+        "trail_color_by": "single",
+        "mode_colors": mode_colors_defaults(),
         "day_palette": list(DAY_PALETTE),
         "trail_width": 3,
         "trail_opacity": 100,
@@ -123,6 +136,16 @@ def _int(value, default, low, high):
     return math.floor(max(low, min(high, number)) + 0.5)
 
 
+def _trail_color_by(block: dict):
+    """`trail_color_by` valide du bloc, sinon son ancien booléen
+    `trail_by_day` (vrai : par journée, faux : unique), sinon None."""
+    if block.get("trail_color_by") in TRAIL_COLOR_BY:
+        return block["trail_color_by"]
+    if isinstance(block.get("trail_by_day"), bool):
+        return "day" if block["trail_by_day"] else "single"
+    return None
+
+
 def coerce_parcours_style(raw, current: dict | None = None) -> dict:
     """Bloc normalisé : valeurs bornées, champs absents = valeur courante
     (défaut sinon)."""
@@ -134,7 +157,7 @@ def coerce_parcours_style(raw, current: dict | None = None) -> dict:
         "render": _choice(src.get("render"), RENDERS, base["render"]),
         "numbers": _choice(src.get("numbers"), NUMBERS, base["numbers"]),
         "color_by": _choice(src.get("color_by"), COLOR_BY, base["color_by"]),
-        "trail_by_day": _bool(src.get("trail_by_day"), _bool(base["trail_by_day"], defaults["trail_by_day"])),
+        "trail_color_by": _trail_color_by(src) or _trail_color_by(cur) or defaults["trail_color_by"],
         "plan_line": _choice(src.get("plan_line"), PLAN_LINES, base["plan_line"]),
         "trail_color": _color(src.get("trail_color"), base["trail_color"]),
         "day_palette": _palette(src.get("day_palette"), _palette(base["day_palette"], defaults["day_palette"])),
@@ -151,6 +174,11 @@ def coerce_parcours_style(raw, current: dict | None = None) -> dict:
     out["colors"] = {
         k: _color(colors_src.get(k), _color(colors_cur.get(k), defaults["colors"][k])) for k in KINDS
     }
+    modes_src = src.get("mode_colors") if isinstance(src.get("mode_colors"), dict) else {}
+    modes_cur = base.get("mode_colors") if isinstance(base.get("mode_colors"), dict) else {}
+    out["mode_colors"] = {
+        m: _color(modes_src.get(m), _color(modes_cur.get(m), defaults["mode_colors"][m])) for m in TRAVEL_MODES
+    }
     return {key: out[key] for key in defaults}
 
 
@@ -162,7 +190,8 @@ def parcours_style_table() -> dict:
         "day_palette": list(DAY_PALETTE),
         "palette_size": list(PALETTE_SIZE),
         "choices": {"render": list(RENDERS), "color_by": list(COLOR_BY), "numbers": list(NUMBERS), "plan_line": list(PLAN_LINES),
-                    "play_past": list(PLAY_PAST)},
+                    "play_past": list(PLAY_PAST), "trail_color_by": list(TRAIL_COLOR_BY)},
+        "travel_modes": list(TRAVEL_MODES),
         "ranges": {key: list(r) for key, r in RANGES.items()},
         "rounding": {
             "size": [[10.5, 11], [12.5, 13], [12.49, 12]],

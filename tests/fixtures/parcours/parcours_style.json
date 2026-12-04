@@ -23,6 +23,11 @@
     "render": [
       "stops",
       "theme"
+    ],
+    "trail_color_by": [
+      "single",
+      "day",
+      "mode"
     ]
   },
   "day_palette": [
@@ -56,6 +61,12 @@
     ],
     "favorite_burst": true,
     "favorite_mark": true,
+    "mode_colors": {
+      "bike": "#e8590c",
+      "car": "#1971c2",
+      "plane": "#6741d9",
+      "walk": "#2f9e44"
+    },
     "numbers": "trip",
     "plan_line": "dashed",
     "play_current": true,
@@ -63,8 +74,8 @@
     "play_preview": false,
     "render": "stops",
     "size": 11,
-    "trail_by_day": false,
     "trail_color": "#00b8d4",
+    "trail_color_by": "single",
     "trail_opacity": 100,
     "trail_width": 3
   },
@@ -136,5 +147,11 @@
         4
       ]
     ]
-  }
+  },
+  "travel_modes": [
+    "walk",
+    "bike",
+    "car",
+    "plane"
+  ]
 }

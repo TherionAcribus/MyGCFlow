@@ -351,10 +351,11 @@ export function createParcoursPaints(deps) {
     }
 
     // Ligne d'une journée au repos : couleur (aux couleurs des journées, celle
-    // de la journée) et épaisseur du trait, plus transparente ; pointillés,
-    // pleine, ou aucune (null).
-    function lineStyle(dayIndex = 0) {
-        const color = trailColorFor(stopStyle(), dayIndex);
+    // de la journée ; aux couleurs des modes, celle du trajet en `mode`) et
+    // épaisseur du trait, plus transparente ; pointillés, pleine, ou aucune
+    // (null).
+    function lineStyle(dayIndex = 0, mode = null) {
+        const color = trailColorFor(stopStyle(), dayIndex, mode);
         return cachedStyle(`line:${color}`, (style) => {
             if (style.plan_line === 'none') return null;
             const width = style.trail_width;

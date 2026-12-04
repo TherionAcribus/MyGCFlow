@@ -4547,6 +4547,27 @@ body[data-mode="parcours"] .rhythm-rate-field {
     height: 1.9rem;
     padding: 2px;
 }
+/* Onglet Style › Trajet : une couleur de trait par mode de transport. */
+.parcours-mode-colors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+.parcours-mode-colors[hidden] {
+    display: none;
+}
+.parcours-mode-color {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+}
+.parcours-mode-color .form-control-color {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 2px;
+}
 /* Pastille de couleur d'une journée (en-tête de journée de la liste). */
 .parcours-day-dot {
     display: inline-block;

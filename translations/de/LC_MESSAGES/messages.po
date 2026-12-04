@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 20:23+0100\n"
+"POT-Creation-Date: 2026-12-04 08:05+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -656,14 +656,14 @@ msgstr "die Logs haben sich seit der Vorschau geändert: Starten Sie diese erneu
 msgid "Code GC"
 msgstr "GC-Code"
 
-#: poses_dataset.py:635 static/js/parcours_stops_panel.mjs:1127
+#: poses_dataset.py:635 static/js/parcours_stops_panel.mjs:1131
 #: templates/menu_data_parcours.html:45 templates/menu_data_parcours.html:327
 #: templates/menu_images.html:152 templates/stats_page.html:745
 #: templates/stats_page.html:819
 msgid "Nom"
 msgstr "Name"
 
-#: poses_dataset.py:635 static/js/parcours_stops_panel.mjs:1161
+#: poses_dataset.py:635 static/js/parcours_stops_panel.mjs:1165
 #: static/js/ui.js:9760 templates/menu_data_parcours.html:320
 msgid "Type"
 msgstr "Typ"
@@ -929,7 +929,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:231 static/js/notifications.js:448
-#: static/js/parcours_photos_panel.mjs:963
+#: static/js/parcours_photos_panel.mjs:968
 #: static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:698 static/js/stats_page_links.js:256
 #: static/js/stats_page_links.js:352 static/js/stats_page_video.js:75
@@ -3344,8 +3344,8 @@ msgstr "Pro km² (Dichte)"
 msgid "En part de chaque case (100 %)"
 msgstr "Als Anteil jedes Balkens (100 %)"
 
-#: static/js/chart_labels.mjs:424 static/js/parcours_photos_panel.mjs:605
-#: static/js/parcours_photos_panel.mjs:817
+#: static/js/chart_labels.mjs:424 static/js/parcours_photos_panel.mjs:610
+#: static/js/parcours_photos_panel.mjs:822
 #: static/js/parcours_tracks_panel.mjs:87 templates/menu_flash.html:68
 #: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
 #: templates/menu_flash_dnf.html:125 templates/stats_page.html:390
@@ -3353,6 +3353,7 @@ msgid "Automatique"
 msgstr "Automatisch"
 
 #: static/js/chart_labels.mjs:425 templates/menu_names.html:311
+#: templates/menu_trail_parcours.html:21
 msgid "Une seule couleur"
 msgstr "Eine einzige Farbe"
 
@@ -4649,7 +4650,7 @@ msgstr "${period} (läuft)"
 msgid "${period} (au ${date})"
 msgstr "${period} (Stand ${date})"
 
-#: static/js/chart_labels.mjs:723 static/js/parcours_play.mjs:1139
+#: static/js/chart_labels.mjs:723 static/js/parcours_play.mjs:1354
 #: static/js/parcours_tbar.mjs:71 static/js/parcours_tbar.mjs:158
 #, python-brace-format
 msgid "Jour ${n}"
@@ -5987,9 +5988,9 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/images_ui.js:1107 static/js/images_ui.js:1153
 #: static/js/images_ui.js:1356 static/js/images_ui.js:2453
 #: static/js/parcours_list.mjs:173 static/js/parcours_list.mjs:419
-#: static/js/parcours_photos_panel.mjs:630
-#: static/js/parcours_photos_panel.mjs:637 static/js/parcours_plan.mjs:452
-#: static/js/parcours_plan.mjs:459 static/js/profiles.js:803
+#: static/js/parcours_photos_panel.mjs:635
+#: static/js/parcours_photos_panel.mjs:642 static/js/parcours_plan.mjs:455
+#: static/js/parcours_plan.mjs:462 static/js/profiles.js:803
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:417
@@ -7334,10 +7335,10 @@ msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr "Beenden Sie die Wiedergabe, bevor Sie die Tour anpassen."
 
-#: static/js/parcours_adjust.mjs:56 static/js/parcours_data.js:381
-#: static/js/parcours_data.js:929 static/js/parcours_data.js:1255
-#: static/js/parcours_photos_panel.mjs:1197
-#: static/js/parcours_photos_panel.mjs:1244
+#: static/js/parcours_adjust.mjs:56 static/js/parcours_data.js:475
+#: static/js/parcours_data.js:1121 static/js/parcours_data.js:1495
+#: static/js/parcours_photos_panel.mjs:1202
+#: static/js/parcours_photos_panel.mjs:1249
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
 #: static/js/parcours_upload.mjs:121 static/js/parcours_upload.mjs:122
 #: static/js/parcours_upload.mjs:132 static/js/parcours_upload.mjs:166
@@ -7468,16 +7469,16 @@ msgstr "${count} Cache-Seiten hinzugefügt oder aktualisiert."
 msgid "Compléter depuis geocaching.com"
 msgstr "Von geocaching.com ergänzen"
 
-#: static/js/parcours_data.js:381
+#: static/js/parcours_data.js:475
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "Die Tour wird nach dem Ende der Animation geöffnet."
 
-#: static/js/parcours_data.js:538
+#: static/js/parcours_data.js:676
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr "Keine Funde in „${name}“ (${range})."
 
-#: static/js/parcours_data.js:542
+#: static/js/parcours_data.js:680
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
@@ -7487,48 +7488,48 @@ msgstr ""
 "Finds-Datei auf der Seite „Meine Geocaches“ erneut oder ändern Sie die "
 "Daten."
 
-#: static/js/parcours_data.js:545
+#: static/js/parcours_data.js:683
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr "Ihr erster Fund ist vom ${date}: Ändern Sie die Daten der Tour."
 
-#: static/js/parcours_data.js:547
+#: static/js/parcours_data.js:685
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Ändern Sie die Daten der Tour, sodass sie Tage mit Funden abdeckt."
 
-#: static/js/parcours_data.js:747 static/js/parcours_stops_panel.mjs:815
+#: static/js/parcours_data.js:905 static/js/parcours_stops_panel.mjs:815
 msgid "Lire depuis ici"
 msgstr "Ab hier abspielen"
 
-#: static/js/parcours_data.js:771 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:938 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:567
 msgid "Une journée"
 msgstr "Ein Tag"
 
-#: static/js/parcours_data.js:771 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:938 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:567 static/js/parcours_stops_panel.mjs:278
 #: static/js/stats_panels.js:1534 static/js/ui.js:7197
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} Tage"
 
-#: static/js/parcours_data.js:837
+#: static/js/parcours_data.js:1010
 msgid "Reprendre le suivi"
 msgstr "Verfolgung fortsetzen"
 
-#: static/js/parcours_data.js:884
+#: static/js/parcours_data.js:1069
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routen © OpenStreetMap-Mitwirkende, openrouteservice"
 
-#: static/js/parcours_data.js:885
+#: static/js/parcours_data.js:1070
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routen © OpenStreetMap-Mitwirkende, FOSSGIS"
 
-#: static/js/parcours_data.js:929
+#: static/js/parcours_data.js:1121
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Wiedergabeeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1187
+#: static/js/parcours_data.js:1420
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -7536,19 +7537,19 @@ msgstr ""
 "Alle Anpassungen dieser Tour rückgängig machen (Reihenfolge, Uhrzeiten, "
 "Tage, Ausschlüsse)? Gesetzte Orte bleiben erhalten."
 
-#: static/js/parcours_data.js:1188
+#: static/js/parcours_data.js:1421
 msgid "Annuler les ajustements"
 msgstr "Anpassungen rückgängig machen"
 
-#: static/js/parcours_data.js:1191
+#: static/js/parcours_data.js:1424
 msgid "Tout annuler"
 msgstr "Alles rückgängig machen"
 
-#: static/js/parcours_data.js:1255
+#: static/js/parcours_data.js:1495
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Die Fotoeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1360
+#: static/js/parcours_data.js:1620
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Foto ${name} im Tab Fotos öffnen"
@@ -7557,26 +7558,26 @@ msgstr "Foto ${name} im Tab Fotos öffnen"
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "Der versteckte Schatz der alten Talmühle"
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:910
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1088
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "von ${owner}"
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:833
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1005
 msgid "coords corrigées"
 msgstr "korr. Koordinaten"
 
-#: static/js/parcours_info_ui.mjs:197
+#: static/js/parcours_info_ui.mjs:195
 #, python-brace-format
 msgid "${count} fiches actuellement masquées faute de place."
 msgstr "${count} Cache-Karten werden derzeit aus Platzgründen ausgeblendet."
 
-#: static/js/parcours_info_ui.mjs:198
+#: static/js/parcours_info_ui.mjs:196
 #, python-brace-format
 msgid "${count} fiche actuellement masquée faute de place."
 msgstr "${count} Cache-Karte wird derzeit aus Platzgründen ausgeblendet."
 
-#: static/js/parcours_info_ui.mjs:225
+#: static/js/parcours_info_ui.mjs:223
 #, python-brace-format
 msgid ""
 "Les chiffres de la fiche manquent encore pour ${count} caches de ce "
@@ -7585,7 +7586,7 @@ msgstr ""
 "Favoritenpunkte oder Fundzahlen fehlen noch für ${count} Caches in dieser"
 " Tour."
 
-#: static/js/parcours_info_ui.mjs:226
+#: static/js/parcours_info_ui.mjs:224
 #, python-brace-format
 msgid ""
 "Les chiffres de la fiche manquent encore pour ${count} cache de ce "
@@ -7594,7 +7595,7 @@ msgstr ""
 "Favoritenpunkte oder Fundzahlen fehlen noch für ${count} Cache in dieser "
 "Tour."
 
-#: static/js/parcours_info_ui.mjs:260
+#: static/js/parcours_info_ui.mjs:258
 #, python-brace-format
 msgid ""
 "Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; "
@@ -7605,7 +7606,7 @@ msgstr ""
 "(${ratio}:1; empfohlen: ${threshold}:1). Erhöhen Sie die Deckkraft des "
 "Hintergrunds oder wählen Sie eine besser lesbare Farbe."
 
-#: static/js/parcours_info_ui.mjs:262
+#: static/js/parcours_info_ui.mjs:260
 #, python-brace-format
 msgid ""
 "Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 "
@@ -7616,7 +7617,7 @@ msgstr ""
 "empfohlen: ${threshold}:1). Erhöhen Sie die Deckkraft des Hintergrunds "
 "oder wählen Sie eine besser lesbare Farbe."
 
-#: static/js/parcours_info_ui.mjs:264
+#: static/js/parcours_info_ui.mjs:262
 #, python-brace-format
 msgid ""
 "Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 "
@@ -7627,11 +7628,11 @@ msgstr ""
 "empfohlen: ${threshold}:1). Erhöhen Sie die Deckkraft des Hintergrunds "
 "oder wählen Sie eine besser lesbare Farbe."
 
-#: static/js/parcours_info_ui.mjs:393
+#: static/js/parcours_info_ui.mjs:391
 msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr "Alle Einstellungen der Cache-Karte zurücksetzen?"
 
-#: static/js/parcours_info_ui.mjs:394 static/js/parcours_info_ui.mjs:397
+#: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
 #: static/js/profiles.js:802 templates/menu_style.html:392
 msgid "Réinitialiser"
 msgstr "Zurücksetzen"
@@ -7717,12 +7718,12 @@ msgstr "Benutzerdefiniert…"
 msgid "Autre"
 msgstr "Sonstiges"
 
-#: static/js/parcours_labels.mjs:135 static/js/parcours_stops_panel.mjs:1165
+#: static/js/parcours_labels.mjs:135 static/js/parcours_stops_panel.mjs:1169
 #: templates/menu_data_evolution.html:18
 msgid "Base"
 msgstr "Datenbank"
 
-#: static/js/parcours_labels.mjs:136 static/js/parcours_stops_panel.mjs:1165
+#: static/js/parcours_labels.mjs:136 static/js/parcours_stops_panel.mjs:1169
 msgid "Lieu"
 msgstr "Ort"
 
@@ -7792,15 +7793,15 @@ msgid "déplacée du ${day}"
 msgstr "verschoben vom ${day}"
 
 #: static/js/parcours_labels.mjs:185 static/js/parcours_list.mjs:197
-#: static/js/parcours_list.mjs:290 static/js/parcours_photos_panel.mjs:472
-#: static/js/parcours_photos_panel.mjs:750 static/js/parcours_tbar.mjs:192
+#: static/js/parcours_list.mjs:290 static/js/parcours_photos_panel.mjs:477
+#: static/js/parcours_photos_panel.mjs:755 static/js/parcours_tbar.mjs:192
 msgid "1 photo"
 msgstr "1 Foto"
 
 #: static/js/parcours_labels.mjs:185 static/js/parcours_list.mjs:197
 #: static/js/parcours_list.mjs:290 static/js/parcours_list.mjs:408
-#: static/js/parcours_photos_panel.mjs:472
-#: static/js/parcours_photos_panel.mjs:750
+#: static/js/parcours_photos_panel.mjs:477
+#: static/js/parcours_photos_panel.mjs:755
 #: static/js/parcours_stops_panel.mjs:287 static/js/parcours_tbar.mjs:192
 #, python-brace-format
 msgid "${n} photos"
@@ -8121,201 +8122,201 @@ msgstr "Parcours kürzen"
 msgid "Raccourcir quand même"
 msgstr "Trotzdem kürzen"
 
-#: static/js/parcours_photos_panel.mjs:157
+#: static/js/parcours_photos_panel.mjs:162
 #, python-brace-format
 msgid "${camera} (n° ${serial})"
 msgstr "${camera} (Nr. ${serial})"
 
-#: static/js/parcours_photos_panel.mjs:166
+#: static/js/parcours_photos_panel.mjs:171
 msgid "Appareil inconnu"
 msgstr "Unbekannte Kamera"
 
-#: static/js/parcours_photos_panel.mjs:337
+#: static/js/parcours_photos_panel.mjs:342
 msgid "Aucune photo pour ce parcours."
 msgstr "Keine Fotos für diese Tour."
 
-#: static/js/parcours_photos_panel.mjs:339
+#: static/js/parcours_photos_panel.mjs:344
 msgid "1 photo, rattachée à une étape"
 msgstr "1 Foto, einer Station zugeordnet"
 
-#: static/js/parcours_photos_panel.mjs:339
+#: static/js/parcours_photos_panel.mjs:344
 msgid "1 photo, non rattachée"
 msgstr "1 Foto, nicht zugeordnet"
 
-#: static/js/parcours_photos_panel.mjs:342
+#: static/js/parcours_photos_panel.mjs:347
 #, python-brace-format
 msgid "${n} photos, 1 rattachée à une étape"
 msgstr "${n} Fotos, 1 einer Station zugeordnet"
 
-#: static/js/parcours_photos_panel.mjs:343
+#: static/js/parcours_photos_panel.mjs:348
 #, python-brace-format
 msgid "${n} photos, ${linked} rattachées à une étape"
 msgstr "${n} Fotos, ${linked} einer Station zugeordnet"
 
-#: static/js/parcours_photos_panel.mjs:377
+#: static/js/parcours_photos_panel.mjs:382
 #, python-brace-format
 msgid "${camera} : horloge recalée (${offset})"
 msgstr "${camera}: Uhr korrigiert (${offset})"
 
-#: static/js/parcours_photos_panel.mjs:379
+#: static/js/parcours_photos_panel.mjs:384
 #, python-brace-format
 msgid "${camera} : horloge recalée comme le modèle (${offset})"
 msgstr "${camera}: Uhr wie das Modell korrigiert (${offset})"
 
-#: static/js/parcours_photos_panel.mjs:380
+#: static/js/parcours_photos_panel.mjs:385
 #, python-brace-format
 msgid "${camera} : heure de l’appareil, supposée juste"
 msgstr "${camera}: Uhrzeit der Kamera, gilt als richtig"
 
-#: static/js/parcours_photos_panel.mjs:388
+#: static/js/parcours_photos_panel.mjs:393
 msgid "Décalage en minutes"
 msgstr "Korrektur in Minuten"
 
-#: static/js/parcours_photos_panel.mjs:391
-#: static/js/parcours_stops_panel.mjs:1080
+#: static/js/parcours_photos_panel.mjs:396
+#: static/js/parcours_stops_panel.mjs:1084
 msgid "min"
 msgstr "Min."
 
-#: static/js/parcours_photos_panel.mjs:393
-#: static/js/parcours_photos_panel.mjs:952
+#: static/js/parcours_photos_panel.mjs:398
+#: static/js/parcours_photos_panel.mjs:957
 msgid "Recaler l’horloge"
 msgstr "Uhr korrigieren"
 
-#: static/js/parcours_photos_panel.mjs:400
+#: static/js/parcours_photos_panel.mjs:405
 msgid "Oublier ce recalage"
 msgstr "Diese Korrektur verwerfen"
 
-#: static/js/parcours_photos_panel.mjs:430
+#: static/js/parcours_photos_panel.mjs:435
 #, python-brace-format
 msgid "Toutes (${n})"
 msgstr "Alle (${n})"
 
-#: static/js/parcours_photos_panel.mjs:431
+#: static/js/parcours_photos_panel.mjs:436
 #, python-brace-format
 msgid "Non rattachées (${n})"
 msgstr "Nicht zugeordnet (${n})"
 
-#: static/js/parcours_photos_panel.mjs:432
+#: static/js/parcours_photos_panel.mjs:437
 #, python-brace-format
 msgid "Favorites (${n})"
 msgstr "Favoriten (${n})"
 
-#: static/js/parcours_photos_panel.mjs:433
+#: static/js/parcours_photos_panel.mjs:438
 #, python-brace-format
 msgid "Masquées (${n})"
 msgstr "Ausgeblendet (${n})"
 
-#: static/js/parcours_photos_panel.mjs:453
+#: static/js/parcours_photos_panel.mjs:458
 msgid "Aucune photo dans ce filtre."
 msgstr "Keine Fotos in diesem Filter."
 
-#: static/js/parcours_photos_panel.mjs:469
+#: static/js/parcours_photos_panel.mjs:474
 msgid "Sans date"
 msgstr "Ohne Datum"
 
-#: static/js/parcours_photos_panel.mjs:477
-#: static/js/parcours_photos_panel.mjs:640
-#: static/js/parcours_photos_panel.mjs:641
+#: static/js/parcours_photos_panel.mjs:482
+#: static/js/parcours_photos_panel.mjs:645
+#: static/js/parcours_photos_panel.mjs:646
 msgid "Désélectionner"
 msgstr "Auswahl aufheben"
 
-#: static/js/parcours_photos_panel.mjs:477
+#: static/js/parcours_photos_panel.mjs:482
 msgid "Tout sélectionner"
 msgstr "Alle auswählen"
 
-#: static/js/parcours_photos_panel.mjs:479
+#: static/js/parcours_photos_panel.mjs:484
 #, python-brace-format
 msgid "Désélectionner les photos de : ${day}"
 msgstr "Auswahl der Fotos aufheben: ${day}"
 
-#: static/js/parcours_photos_panel.mjs:480
+#: static/js/parcours_photos_panel.mjs:485
 #, python-brace-format
 msgid "Sélectionner les photos de : ${day}"
 msgstr "Fotos auswählen: ${day}"
 
-#: static/js/parcours_photos_panel.mjs:497
+#: static/js/parcours_photos_panel.mjs:502
 msgid "masquée dans la vidéo"
 msgstr "im Video ausgeblendet"
 
-#: static/js/parcours_photos_panel.mjs:498
+#: static/js/parcours_photos_panel.mjs:503
 msgid "étape choisie retirée du parcours"
 msgstr "gewählte Station aus der Tour entfernt"
 
-#: static/js/parcours_photos_panel.mjs:499
+#: static/js/parcours_photos_panel.mjs:504
 msgid "sélectionnée"
 msgstr "ausgewählt"
 
-#: static/js/parcours_photos_panel.mjs:500
+#: static/js/parcours_photos_panel.mjs:505
 msgid "favorite"
 msgstr "Favorit"
 
-#: static/js/parcours_photos_panel.mjs:594
+#: static/js/parcours_photos_panel.mjs:599
 msgid "1 photo sélectionnée"
 msgstr "1 Foto ausgewählt"
 
-#: static/js/parcours_photos_panel.mjs:594
+#: static/js/parcours_photos_panel.mjs:599
 #, python-brace-format
 msgid "${n} photos sélectionnées"
 msgstr "${n} Fotos ausgewählt"
 
-#: static/js/parcours_photos_panel.mjs:598
+#: static/js/parcours_photos_panel.mjs:603
 msgid "Rattacher les photos sélectionnées à une étape"
 msgstr "Ausgewählte Fotos einer Etappe zuordnen"
 
-#: static/js/parcours_photos_panel.mjs:601
+#: static/js/parcours_photos_panel.mjs:606
 msgid "Rattacher à…"
 msgstr "Zuordnen zu …"
 
-#: static/js/parcours_photos_panel.mjs:614
+#: static/js/parcours_photos_panel.mjs:619
 msgid "Masquer les photos sélectionnées dans la vidéo"
 msgstr "Ausgewählte Fotos im Video ausblenden"
 
-#: static/js/parcours_photos_panel.mjs:614
+#: static/js/parcours_photos_panel.mjs:619
 msgid "Masquer"
 msgstr "Ausblenden"
 
-#: static/js/parcours_photos_panel.mjs:618
+#: static/js/parcours_photos_panel.mjs:623
 msgid "Montrer les photos sélectionnées dans la vidéo"
 msgstr "Ausgewählte Fotos im Video zeigen"
 
-#: static/js/parcours_photos_panel.mjs:618
+#: static/js/parcours_photos_panel.mjs:623
 msgid "Montrer"
 msgstr "Zeigen"
 
-#: static/js/parcours_photos_panel.mjs:626
+#: static/js/parcours_photos_panel.mjs:631
 msgid "Retirer les photos sélectionnées des favorites"
 msgstr "Ausgewählte Fotos aus den Favoriten entfernen"
 
-#: static/js/parcours_photos_panel.mjs:626
+#: static/js/parcours_photos_panel.mjs:631
 msgid "Mettre les photos sélectionnées en favorites"
 msgstr "Ausgewählte Fotos als Favoriten markieren"
 
-#: static/js/parcours_photos_panel.mjs:627
+#: static/js/parcours_photos_panel.mjs:632
 msgid "Retirer des favorites"
 msgstr "Aus Favoriten entfernen"
 
-#: static/js/parcours_photos_panel.mjs:627
+#: static/js/parcours_photos_panel.mjs:632
 msgid "Favorites"
 msgstr "Favoriten"
 
-#: static/js/parcours_photos_panel.mjs:630
+#: static/js/parcours_photos_panel.mjs:635
 msgid "Supprimer les photos sélectionnées"
 msgstr "Ausgewählte Fotos löschen"
 
-#: static/js/parcours_photos_panel.mjs:633
+#: static/js/parcours_photos_panel.mjs:638
 msgid "Supprimer la photo sélectionnée du parcours ?"
 msgstr "Das ausgewählte Foto aus der Tour löschen?"
 
-#: static/js/parcours_photos_panel.mjs:633
+#: static/js/parcours_photos_panel.mjs:638
 #, python-brace-format
 msgid "Supprimer les ${n} photos sélectionnées du parcours ?"
 msgstr "Die ${n} ausgewählten Fotos aus der Tour löschen?"
 
-#: static/js/parcours_photos_panel.mjs:634
+#: static/js/parcours_photos_panel.mjs:639
 msgid "Supprimer les photos"
 msgstr "Fotos löschen"
 
-#: static/js/parcours_photos_panel.mjs:725
+#: static/js/parcours_photos_panel.mjs:730
 msgid ""
 "Prises loin de toute étape, elles sont montrées en chemin. Faites de "
 "chaque endroit un lieu du parcours pour qu’il devienne une étape."
@@ -8323,7 +8324,7 @@ msgstr ""
 "Fern von jeder Etappe aufgenommen, werden sie unterwegs gezeigt. Machen "
 "Sie jeden Ort zu einem Ort der Tour, damit er eine Etappe wird."
 
-#: static/js/parcours_photos_panel.mjs:726
+#: static/js/parcours_photos_panel.mjs:731
 #: templates/menu_photos_parcours.html:59
 msgid ""
 "Prises loin de toute étape, elles ne sont pas montrées dans la vidéo. "
@@ -8334,58 +8335,58 @@ msgstr ""
 "Machen Sie jede Stelle zu einem Ort der Tour: Ihre Fotos werden ihm "
 "zugeordnet."
 
-#: static/js/parcours_photos_panel.mjs:731
+#: static/js/parcours_photos_panel.mjs:736
 msgid "1 photo hors des étapes"
 msgstr "1 Foto abseits der Etappen"
 
-#: static/js/parcours_photos_panel.mjs:731
+#: static/js/parcours_photos_panel.mjs:736
 #, python-brace-format
 msgid "${n} photos hors des étapes"
 msgstr "${n} Fotos abseits der Etappen"
 
-#: static/js/parcours_photos_panel.mjs:760
+#: static/js/parcours_photos_panel.mjs:765
 msgid "Nom du lieu (facultatif)"
 msgstr "Name des Orts (optional)"
 
-#: static/js/parcours_photos_panel.mjs:761
+#: static/js/parcours_photos_panel.mjs:766
 msgid "Nom du lieu"
 msgstr "Name des Orts"
 
-#: static/js/parcours_photos_panel.mjs:763
+#: static/js/parcours_photos_panel.mjs:768
 #: static/js/parcours_stops_panel.mjs:684
 msgid "Créer ce lieu"
 msgstr "Diesen Ort anlegen"
 
-#: static/js/parcours_photos_panel.mjs:796
+#: static/js/parcours_photos_panel.mjs:801
 msgid "sans heure"
 msgstr "ohne Uhrzeit"
 
-#: static/js/parcours_photos_panel.mjs:797
+#: static/js/parcours_photos_panel.mjs:802
 msgid "géolocalisée"
 msgstr "mit Standort"
 
-#: static/js/parcours_photos_panel.mjs:797
+#: static/js/parcours_photos_panel.mjs:802
 msgid "située par la trace GPS"
 msgstr "per GPS-Track verortet"
 
-#: static/js/parcours_photos_panel.mjs:797
+#: static/js/parcours_photos_panel.mjs:802
 msgid "sans position"
 msgstr "ohne Standort"
 
-#: static/js/parcours_photos_panel.mjs:804
+#: static/js/parcours_photos_panel.mjs:809
 msgid "Étape"
 msgstr "Station"
 
-#: static/js/parcours_photos_panel.mjs:817
+#: static/js/parcours_photos_panel.mjs:822
 #, python-brace-format
 msgid "Automatique : ${label}"
 msgstr "Automatisch: ${label}"
 
-#: static/js/parcours_photos_panel.mjs:822
+#: static/js/parcours_photos_panel.mjs:827
 msgid "Étape retirée du parcours"
 msgstr "Station aus der Tour entfernt"
 
-#: static/js/parcours_photos_panel.mjs:836
+#: static/js/parcours_photos_panel.mjs:841
 msgid ""
 "L’étape choisie pour cette photo a été retirée du parcours : la photo "
 "suit le rattachement automatique, et retrouvera son étape si elle "
@@ -8395,7 +8396,7 @@ msgstr ""
 "Foto folgt der automatischen Zuordnung und kehrt zu seiner Station "
 "zurück, sobald sie wieder dabei ist."
 
-#: static/js/parcours_photos_panel.mjs:842
+#: static/js/parcours_photos_panel.mjs:847
 msgid ""
 "Prise hors des heures couvertes par les traces GPS du parcours : elle n’y"
 " est pas située. Si l’horloge de l’appareil est décalée, recalez-la."
@@ -8404,40 +8405,40 @@ msgstr ""
 "darauf nicht verortet. Geht die Uhr der Kamera falsch, korrigieren Sie "
 "sie."
 
-#: static/js/parcours_photos_panel.mjs:864
+#: static/js/parcours_photos_panel.mjs:869
 msgid "Caler l’horloge de l’appareil sur cette étape"
 msgstr "Kamerauhr an dieser Station ausrichten"
 
-#: static/js/parcours_photos_panel.mjs:865
+#: static/js/parcours_photos_panel.mjs:870
 #, python-brace-format
 msgid "Caler l’horloge sur l’étape (${offset})"
 msgstr "Uhr an der Station ausrichten (${offset})"
 
-#: static/js/parcours_photos_panel.mjs:875
+#: static/js/parcours_photos_panel.mjs:880
 msgid "Caler l’horloge de l’appareil sur une photo prise au même moment"
 msgstr "Die Uhr der Kamera nach einem gleichzeitig aufgenommenen Foto stellen"
 
-#: static/js/parcours_photos_panel.mjs:876
+#: static/js/parcours_photos_panel.mjs:881
 msgid "Caler sur une autre photo"
 msgstr "Nach einem anderen Foto stellen"
 
-#: static/js/parcours_photos_panel.mjs:889
+#: static/js/parcours_photos_panel.mjs:894
 msgid "Ouvrir l’aperçu en pause sur cette photo"
 msgstr "Vorschau pausiert bei diesem Foto öffnen"
 
-#: static/js/parcours_photos_panel.mjs:889
-#: static/js/parcours_stops_panel.mjs:1258 static/js/stats_page_cards.js:666
+#: static/js/parcours_photos_panel.mjs:894
+#: static/js/parcours_stops_panel.mjs:1262 static/js/stats_page_cards.js:666
 #: static/js/stats_page_links.js:299 static/js/stats_page_links.js:362
 #: static/js/stats_page_links.js:416 static/js/stats_page_links.js:436
 msgid "Voir sur la carte"
 msgstr "Auf der Karte anzeigen"
 
-#: static/js/parcours_photos_panel.mjs:893
-#: static/js/parcours_photos_panel.mjs:894
+#: static/js/parcours_photos_panel.mjs:898
+#: static/js/parcours_photos_panel.mjs:899
 msgid "Supprimer la photo"
 msgstr "Foto löschen"
 
-#: static/js/parcours_photos_panel.mjs:916
+#: static/js/parcours_photos_panel.mjs:921
 msgid ""
 "Choisissez une photo prise au même moment par un téléphone ou par un "
 "appareil déjà recalé :"
@@ -8445,16 +8446,16 @@ msgstr ""
 "Wählen Sie ein Foto, das im selben Moment mit einem Handy oder einer "
 "bereits korrigierten Kamera aufgenommen wurde:"
 
-#: static/js/parcours_photos_panel.mjs:920
+#: static/js/parcours_photos_panel.mjs:925
 msgid "Photos de référence"
 msgstr "Referenzfotos"
 
-#: static/js/parcours_photos_panel.mjs:950
+#: static/js/parcours_photos_panel.mjs:955
 #, python-brace-format
 msgid "Décalage de ${camera} : ${offset}"
 msgstr "Abweichung von ${camera}: ${offset}"
 
-#: static/js/parcours_photos_panel.mjs:1006
+#: static/js/parcours_photos_panel.mjs:1011
 msgid ""
 "Photo entière : choisissez un cadrage ou un zoom pour n’en garder qu’une "
 "partie."
@@ -8462,39 +8463,39 @@ msgstr ""
 "Ganzes Foto: Wählen Sie einen Ausschnitt oder einen Zoom, um nur einen "
 "Teil zu behalten."
 
-#: static/js/parcours_photos_panel.mjs:1007
+#: static/js/parcours_photos_panel.mjs:1012
 msgid "Glissez sur la photo pour choisir la partie gardée."
 msgstr "Ziehen Sie auf dem Foto, um den behaltenen Teil zu wählen."
 
-#: static/js/parcours_photos_panel.mjs:1107
+#: static/js/parcours_photos_panel.mjs:1112
 msgid "Aucune photo dans la vidéo."
 msgstr "Keine Fotos im Video."
 
-#: static/js/parcours_photos_panel.mjs:1114
+#: static/js/parcours_photos_panel.mjs:1119
 #, python-brace-format
 msgid "1 photo montrée : ${photos} sur ${total} de vidéo."
 msgstr "1 Foto gezeigt: ${photos} von ${total} Video."
 
-#: static/js/parcours_photos_panel.mjs:1115
+#: static/js/parcours_photos_panel.mjs:1120
 #, python-brace-format
 msgid "${n} photos montrées : ${photos} sur ${total} de vidéo."
 msgstr "${n} Fotos gezeigt: ${photos} von ${total} Video."
 
-#: static/js/parcours_photos_panel.mjs:1136
+#: static/js/parcours_photos_panel.mjs:1141
 msgid "Réglages propres à ce parcours."
 msgstr "Eigene Einstellungen dieser Tour."
 
-#: static/js/parcours_photos_panel.mjs:1197
+#: static/js/parcours_photos_panel.mjs:1202
 #: static/js/parcours_playback_ui.mjs:109 static/js/poses_data.js:131
 msgid "Le réglage s'appliquera à la fin de l'animation."
 msgstr "Die Einstellung wird am Ende der Animation angewendet."
 
-#: static/js/parcours_photos_panel.mjs:1244
+#: static/js/parcours_photos_panel.mjs:1249
 msgid "Ces réglages sont désormais ceux par défaut des parcours."
 msgstr "Diese Einstellungen sind jetzt der Standard für Touren."
 
 #: static/js/parcours_place_form.mjs:114
-#: static/js/parcours_stops_panel.mjs:1189
+#: static/js/parcours_stops_panel.mjs:1193
 msgid "Toutes les journées"
 msgstr "Alle Tage"
 
@@ -8503,44 +8504,44 @@ msgstr "Alle Tage"
 msgid "Icône ${icon}"
 msgstr "Symbol ${icon}"
 
-#: static/js/parcours_plan.mjs:384 static/js/parcours_stops_panel.mjs:1026
+#: static/js/parcours_plan.mjs:387 static/js/parcours_stops_panel.mjs:1030
 #: templates/menu_informations.html:86
 msgid "Heure"
 msgstr "Uhrzeit"
 
-#: static/js/parcours_plan.mjs:387 static/js/parcours_stops_panel.mjs:1033
+#: static/js/parcours_plan.mjs:390 static/js/parcours_stops_panel.mjs:1037
 msgid "Épingler cette heure"
 msgstr "Diese Uhrzeit festlegen"
 
-#: static/js/parcours_plan.mjs:388 static/js/parcours_stops_panel.mjs:1034
+#: static/js/parcours_plan.mjs:391 static/js/parcours_stops_panel.mjs:1038
 msgid "Épingler"
 msgstr "Festlegen"
 
-#: static/js/parcours_plan.mjs:396 static/js/parcours_stops_panel.mjs:1038
+#: static/js/parcours_plan.mjs:399 static/js/parcours_stops_panel.mjs:1042
 msgid "Retirer l’heure épinglée"
 msgstr "Festgelegte Uhrzeit entfernen"
 
-#: static/js/parcours_plan.mjs:415 templates/menu_info_parcours.html:171
+#: static/js/parcours_plan.mjs:418 templates/menu_info_parcours.html:171
 msgid "Fiche"
 msgstr "Karte"
 
-#: static/js/parcours_plan.mjs:418
+#: static/js/parcours_plan.mjs:421
 msgid "Fiche de l’étape"
 msgstr "Karte der Station"
 
-#: static/js/parcours_plan.mjs:419 templates/stats_page.html:559
+#: static/js/parcours_plan.mjs:422 templates/stats_page.html:559
 msgid "Normale"
 msgstr "Normal"
 
-#: static/js/parcours_plan.mjs:419
+#: static/js/parcours_plan.mjs:422
 msgid "Prioritaire en permanent"
 msgstr "Priorität im Dauermodus"
 
-#: static/js/parcours_plan.mjs:419 templates/menu_info_parcours.html:24
+#: static/js/parcours_plan.mjs:422 templates/menu_info_parcours.html:24
 msgid "Jamais"
 msgstr "Nie"
 
-#: static/js/parcours_plan.mjs:432
+#: static/js/parcours_plan.mjs:435
 msgid ""
 "« Prioritaire en permanent » passe le filtre et donne la priorité de "
 "placement à cette fiche ; sans effet hors du mode permanent."
@@ -8548,80 +8549,80 @@ msgstr ""
 "„Priorität im Dauermodus“ umgeht den Filter und priorisiert diese Karte "
 "bei der Platzierung; außerhalb des Dauermodus ohne Wirkung."
 
-#: static/js/parcours_plan.mjs:440 static/js/parcours_stops_panel.mjs:1277
+#: static/js/parcours_plan.mjs:443 static/js/parcours_stops_panel.mjs:1281
 msgid "Exclure du parcours"
 msgstr "Aus der Tour ausschließen"
 
-#: static/js/parcours_plan.mjs:440
+#: static/js/parcours_plan.mjs:443
 msgid "Exclure"
 msgstr "Ausschließen"
 
-#: static/js/parcours_plan.mjs:445
+#: static/js/parcours_plan.mjs:448
 msgid "Revenir à la position de la cache"
 msgstr "Zurück zur Position des Caches"
 
-#: static/js/parcours_plan.mjs:445
+#: static/js/parcours_plan.mjs:448
 msgid "Position d’origine"
 msgstr "Ursprüngliche Position"
 
-#: static/js/parcours_plan.mjs:450 static/js/parcours_stops_panel.mjs:1282
-#: static/js/parcours_stops_panel.mjs:1283
+#: static/js/parcours_plan.mjs:453 static/js/parcours_stops_panel.mjs:1286
+#: static/js/parcours_stops_panel.mjs:1287
 #: templates/menu_data_evolution.html:55 templates/modal_evolution.html:74
 msgid "Supprimer la base"
 msgstr "Datenbank löschen"
 
-#: static/js/parcours_plan.mjs:450 static/js/parcours_stops_panel.mjs:1282
-#: static/js/parcours_stops_panel.mjs:1283
+#: static/js/parcours_plan.mjs:453 static/js/parcours_stops_panel.mjs:1286
+#: static/js/parcours_stops_panel.mjs:1287
 msgid "Supprimer le lieu"
 msgstr "Ort löschen"
 
-#: static/js/parcours_plan.mjs:455
+#: static/js/parcours_plan.mjs:458
 msgid "Supprimer cette base du parcours ?"
 msgstr "Diese Basis aus der Tour löschen?"
 
-#: static/js/parcours_plan.mjs:455
+#: static/js/parcours_plan.mjs:458
 msgid "Supprimer ce lieu du parcours ?"
 msgstr "Diesen Ort aus der Tour löschen?"
 
-#: static/js/parcours_plan.mjs:465
+#: static/js/parcours_plan.mjs:468
 msgid "Tous les réglages de l’étape"
 msgstr "Alle Einstellungen der Station"
 
-#: static/js/parcours_plan.mjs:465
+#: static/js/parcours_plan.mjs:468
 msgid "Détails"
 msgstr "Details"
 
-#: static/js/parcours_plan.mjs:472
+#: static/js/parcours_plan.mjs:475
 msgid "Glissez le repère sur la carte pour le déplacer."
 msgstr "Ziehen Sie die Markierung auf der Karte, um sie zu verschieben."
 
-#: static/js/parcours_plan.mjs:473
+#: static/js/parcours_plan.mjs:476
 msgid "Glissez l’étape sur la carte pour corriger sa position."
 msgstr "Ziehen Sie die Station auf der Karte, um ihre Position zu korrigieren."
 
-#: static/js/parcours_plan.mjs:504
+#: static/js/parcours_plan.mjs:507
 msgid "Poser un lieu ici"
 msgstr "Hier einen Ort setzen"
 
-#: static/js/parcours_plan.mjs:505
+#: static/js/parcours_plan.mjs:508
 msgid "Poser une base ici"
 msgstr "Hier eine Basis setzen"
 
-#: static/js/parcours_play.mjs:1133
+#: static/js/parcours_play.mjs:1348
 #, python-brace-format
 msgid "${n} jours plus tard · ${date}"
 msgstr "${n} Tage später · ${date}"
 
-#: static/js/parcours_play.mjs:1154 static/js/parcours_play.mjs:1169
+#: static/js/parcours_play.mjs:1372 static/js/parcours_play.mjs:1389
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} Tage"
 
-#: static/js/parcours_play.mjs:1156
+#: static/js/parcours_play.mjs:1374
 msgid "Le parcours"
 msgstr "Die Tour"
 
-#: static/js/parcours_play.mjs:1170 static/js/parcours_tbar.mjs:94
+#: static/js/parcours_play.mjs:1390 static/js/parcours_tbar.mjs:94
 msgid "Fin du parcours"
 msgstr "Ende der Tour"
 
@@ -8700,7 +8701,7 @@ msgid "en ligne droite"
 msgstr "Luftlinie"
 
 #: static/js/parcours_stops_panel.mjs:90
-#: static/js/parcours_stops_panel.mjs:1072
+#: static/js/parcours_stops_panel.mjs:1076
 #, python-brace-format
 msgid "${n} min"
 msgstr "${n} Min."
@@ -8816,80 +8817,89 @@ msgstr "Zum Ändern der Reihenfolge ziehen"
 msgid "Choisir comment est fait ce trajet"
 msgstr "Wählen, wie diese Strecke zurückgelegt wird"
 
-#: static/js/parcours_stops_panel.mjs:918
+#: static/js/parcours_stops_panel.mjs:922
 msgid "trace GPS"
 msgstr "GPS-Track"
 
-#: static/js/parcours_stops_panel.mjs:929
+#: static/js/parcours_stops_panel.mjs:933
 msgid "mode imposé"
 msgstr "Modus manuell festgelegt"
 
-#: static/js/parcours_stops_panel.mjs:942
+#: static/js/parcours_stops_panel.mjs:946
 msgid "Mode du trajet"
 msgstr "Fortbewegungsart"
 
-#: static/js/parcours_stops_panel.mjs:952
+#: static/js/parcours_stops_panel.mjs:956
 #, python-brace-format
 msgid "Automatique (${mode})"
 msgstr "Automatisch (${mode})"
 
-#: static/js/parcours_stops_panel.mjs:993
+#: static/js/parcours_stops_panel.mjs:997
 msgid "exclue du parcours"
 msgstr "aus der Tour ausgeschlossen"
 
-#: static/js/parcours_stops_panel.mjs:996
+#: static/js/parcours_stops_panel.mjs:1000
 msgid "Réintégrer"
 msgstr "Wieder aufnehmen"
 
-#: static/js/parcours_stops_panel.mjs:1039 templates/guide.html:315
+#: static/js/parcours_stops_panel.mjs:1043 templates/guide.html:315
 #: templates/menu_animation.html:423 templates/menu_images.html:96
 msgid "Retirer"
 msgstr "Entfernen"
 
-#: static/js/parcours_stops_panel.mjs:1066
+#: static/js/parcours_stops_panel.mjs:1070
 msgid "Durée de visite"
 msgstr "Besuchsdauer"
 
-#: static/js/parcours_stops_panel.mjs:1099
-#: static/js/parcours_stops_panel.mjs:1183
+#: static/js/parcours_stops_panel.mjs:1103
+#: static/js/parcours_stops_panel.mjs:1187
 #: templates/menu_data_parcours.html:332
 msgid "Journée"
 msgstr "Tag"
 
-#: static/js/parcours_stops_panel.mjs:1148 static/js/profiles.js:800
+#: static/js/parcours_stops_panel.mjs:1152 static/js/profiles.js:800
 #: static/js/profiles.js:2232 templates/stats_page.html:824
 msgid "Renommer"
 msgstr "Umbenennen"
 
-#: static/js/parcours_stops_panel.mjs:1209
+#: static/js/parcours_stops_panel.mjs:1213
 msgid "Rôle"
 msgstr "Rolle"
 
-#: static/js/parcours_stops_panel.mjs:1213
+#: static/js/parcours_stops_panel.mjs:1217
 #: templates/menu_data_parcours.html:342
 msgid "Départ et retour"
 msgstr "Start und Rückkehr"
 
-#: static/js/parcours_stops_panel.mjs:1214
+#: static/js/parcours_stops_panel.mjs:1218
 #: templates/menu_data_parcours.html:343
 msgid "Départ seulement"
 msgstr "Nur Start"
 
-#: static/js/parcours_stops_panel.mjs:1214
+#: static/js/parcours_stops_panel.mjs:1218
 #: templates/menu_data_parcours.html:344
 msgid "Arrivée seulement"
 msgstr "Nur Ankunft"
 
-#: static/js/parcours_stops_panel.mjs:1230 static/js/stats_panels.js:3048
+#: static/js/parcours_stops_panel.mjs:1234 static/js/stats_panels.js:3048
 #: static/js/stats_panels.js:3091 templates/menu_data_parcours.html:348
 msgid "Catégorie"
 msgstr "Kategorie"
 
-#: static/js/parcours_stops_panel.mjs:1271
+#: static/js/parcours_stops_panel.mjs:1275
 msgid "Déplacer sur la carte"
 msgstr "Auf der Karte verschieben"
 
-#: static/js/parcours_style_ui.mjs:149
+#: static/js/parcours_style_ui.mjs:105
+msgid "Couleur du trait la nuit"
+msgstr "Linienfarbe in der Nacht"
+
+#: static/js/parcours_style_ui.mjs:105 templates/menu_trail.html:105
+#: templates/menu_trail_parcours.html:19 templates/menu_trail_parcours.html:26
+msgid "Couleur du trait"
+msgstr "Farbe der Linie"
+
+#: static/js/parcours_style_ui.mjs:168
 #, python-brace-format
 msgid "Couleur de la journée ${n}"
 msgstr "Farbe von Tag ${n}"
@@ -18051,7 +18061,7 @@ msgstr "Tageszeiten (Vormittag, Mittag…)"
 
 #: templates/menu_animation.html:263 templates/menu_informations.html:235
 #: templates/menu_points.html:173 templates/menu_trail.html:135
-#: templates/menu_trail_parcours.html:55
+#: templates/menu_trail_parcours.html:80
 msgid "Aucune"
 msgstr "Kein"
 
@@ -18064,7 +18074,7 @@ msgstr "Platzhalter {heure} der Infozeile (Reiter Stil › Titel)"
 msgid "Nuit et carton « Jour 2 » entre deux journées, carton final de synthèse"
 msgstr "Nacht und Karte „Tag 2“ zwischen den Tagen, abschließende Übersichtskarte"
 
-#: templates/menu_animation.html:275 templates/menu_trail_parcours.html:42
+#: templates/menu_animation.html:275 templates/menu_trail_parcours.html:67
 msgid "Trajets estimés (ligne droite) en pointillés"
 msgstr "Geschätzte Wege (Luftlinie) gestrichelt"
 
@@ -20103,7 +20113,7 @@ msgstr "Textgröße"
 #: templates/menu_points.html:37 templates/menu_points.html:207
 #: templates/menu_points.html:272 templates/menu_points.html:331
 #: templates/menu_points.html:381 templates/menu_points.html:545
-#: templates/menu_trail.html:111 templates/menu_trail_parcours.html:30
+#: templates/menu_trail.html:111 templates/menu_trail_parcours.html:32
 msgid "px"
 msgstr "px"
 
@@ -20317,7 +20327,7 @@ msgid "Taille (px)"
 msgstr "Größe (px)"
 
 #: templates/menu_informations.html:178 templates/menu_trail.html:108
-#: templates/menu_trail_parcours.html:27
+#: templates/menu_trail_parcours.html:29
 msgid "Épaisseur"
 msgstr "Stärke"
 
@@ -20357,7 +20367,7 @@ msgstr "Rahmen (px)"
 msgid "Style de bordure"
 msgstr "Rahmenstil"
 
-#: templates/menu_informations.html:236 templates/menu_trail_parcours.html:54
+#: templates/menu_informations.html:236 templates/menu_trail_parcours.html:79
 msgid "Pleine"
 msgstr "Durchgezogen"
 
@@ -20366,7 +20376,7 @@ msgid "Tirets"
 msgstr "Gestrichelt"
 
 #: templates/menu_informations.html:238 templates/menu_trail.html:79
-#: templates/menu_trail_parcours.html:53
+#: templates/menu_trail_parcours.html:78
 msgid "Pointillés"
 msgstr "Gepunktet"
 
@@ -20434,7 +20444,7 @@ msgstr "Links (px)"
 
 #: templates/menu_informations.html:388 templates/menu_names.html:331
 #: templates/menu_style.html:180 templates/menu_trail.html:114
-#: templates/menu_trail_parcours.html:34 templates/menu_zones.html:139
+#: templates/menu_trail_parcours.html:36 templates/menu_zones.html:139
 msgid "Opacité"
 msgstr "Deckkraft"
 
@@ -21495,6 +21505,7 @@ msgid "Sur tout le parcours"
 msgstr "Über die ganze Tour"
 
 #: templates/menu_points.html:29 templates/menu_points.html:44
+#: templates/menu_trail_parcours.html:22
 msgid "Par journée"
 msgstr "Pro Tag"
 
@@ -21546,7 +21557,7 @@ msgstr "Lab-Stationen"
 msgid "Bases"
 msgstr "Basen"
 
-#: templates/menu_points.html:92
+#: templates/menu_points.html:92 templates/menu_trail_parcours.html:63
 msgid "Couleurs par défaut"
 msgstr "Standardfarben"
 
@@ -23347,10 +23358,6 @@ msgstr "Reise"
 msgid "Parcours complet"
 msgstr "Gesamte Strecke"
 
-#: templates/menu_trail.html:105 templates/menu_trail_parcours.html:19
-msgid "Couleur du trait"
-msgstr "Farbe der Linie"
-
 #: templates/menu_trail.html:106
 msgid "Choisir la couleur du trait"
 msgstr "Farbe der Linie wählen"
@@ -23416,32 +23423,69 @@ msgid "Trait de la lecture"
 msgstr "Linie der Wiedergabe"
 
 #: templates/menu_trail_parcours.html:23
-msgid "Aux couleurs des journées"
-msgstr "In den Farben der Tage"
+msgid "Par mode de transport"
+msgstr "Nach Verkehrsmittel"
 
-#: templates/menu_trail_parcours.html:41
-msgid ""
-"Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo."
-" Le géocacheur en prend la couleur. Aux couleurs des journées : chaque "
-"journée, nuit d'arrivée comprise, a la couleur de la palette de l'onglet "
-"Points. Les trajets estimés en pointillés se règlent dans l'onglet "
-"Animation & vidéo › Rythme, section « Lecture »."
-msgstr ""
-"Linie hinter dem Geocacher während der Wiedergabe und im Video. Der "
-"Geocacher übernimmt ihre Farbe. In den Farben der Tage: jeder Tag, "
-"einschließlich der Nacht davor, erhält seine Farbe aus der Palette des "
-"Tabs Punkte. Gestrichelte geschätzte Abschnitte werden im Tab Animation &"
-" Video › Rhythmus, Abschnitt „Wiedergabe“, eingestellt."
+#: templates/menu_trail_parcours.html:46 templates/menu_trail_parcours.html:47
+msgid "À pied"
+msgstr "Zu Fuß"
 
 #: templates/menu_trail_parcours.html:48
+msgid "Couleur du trait à pied"
+msgstr "Linienfarbe zu Fuß"
+
+#: templates/menu_trail_parcours.html:50 templates/menu_trail_parcours.html:51
+msgid "À vélo"
+msgstr "Mit dem Fahrrad"
+
+#: templates/menu_trail_parcours.html:52
+msgid "Couleur du trait à vélo"
+msgstr "Linienfarbe mit dem Fahrrad"
+
+#: templates/menu_trail_parcours.html:54 templates/menu_trail_parcours.html:55
+msgid "En voiture"
+msgstr "Mit dem Auto"
+
+#: templates/menu_trail_parcours.html:56
+msgid "Couleur du trait en voiture"
+msgstr "Linienfarbe mit dem Auto"
+
+#: templates/menu_trail_parcours.html:58 templates/menu_trail_parcours.html:59
+msgid "En avion"
+msgstr "Mit dem Flugzeug"
+
+#: templates/menu_trail_parcours.html:60
+msgid "Couleur du trait en avion"
+msgstr "Linienfarbe mit dem Flugzeug"
+
+#: templates/menu_trail_parcours.html:66
+msgid ""
+"Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo."
+" Le géocacheur en prend la couleur. Par journée : chaque journée, nuit "
+"d'arrivée comprise, a la couleur de la palette de l'onglet Points. Par "
+"mode de transport : chaque trajet a la couleur de son mode (celui de la "
+"liste des étapes, imposé ou déduit) ; la nuit garde la couleur unique. "
+"Les trajets estimés en pointillés se règlent dans l'onglet Animation & "
+"vidéo › Rythme, section « Lecture »."
+msgstr ""
+"Linie, die während der Wiedergabe und im Video hinter dem Geocacher "
+"gezeichnet wird. Der Geocacher übernimmt ihre Farbe. Nach Tag: Jeder Tag,"
+" einschließlich der Nacht davor, erhält die Farbe aus der Palette im "
+"Reiter Punkte. Nach Verkehrsmittel: Jede Strecke erhält die Farbe ihres "
+"Verkehrsmittels (das in der Etappenliste, festgelegt oder abgeleitet); "
+"die Nacht behält die einheitliche Farbe. Geschätzte Strecken als "
+"gestrichelte Linie werden im Reiter Animation & Video › Rhythmus, "
+"Abschnitt „Wiedergabe“, eingestellt."
+
+#: templates/menu_trail_parcours.html:73
 msgid "Ligne du plan"
 msgstr "Linie der Übersicht"
 
-#: templates/menu_trail_parcours.html:51
+#: templates/menu_trail_parcours.html:76
 msgid "Entre les étapes d'une journée"
 msgstr "Zwischen den Stationen eines Tages"
 
-#: templates/menu_trail_parcours.html:57
+#: templates/menu_trail_parcours.html:82
 msgid ""
 "Plan affiché au repos : la ligne prend la couleur et l'épaisseur du "
 "trait, en plus transparent."
@@ -24708,4 +24752,30 @@ msgstr "Video erstellen"
 
 #~ msgid "Trajet vers l’étape suivante"
 #~ msgstr "Weg zur nächsten Station"
+
+#~ msgid "Aux couleurs des journées"
+#~ msgstr "In den Farben der Tage"
+
+#~ msgid ""
+#~ "Trait dessiné derrière le géocacheur "
+#~ "pendant la lecture et dans la "
+#~ "vidéo. Le géocacheur en prend la "
+#~ "couleur. Aux couleurs des journées : "
+#~ "chaque journée, nuit d'arrivée comprise, "
+#~ "a la couleur de la palette de "
+#~ "l'onglet Points. Les trajets estimés en"
+#~ " pointillés se règlent dans l'onglet "
+#~ "Animation & vidéo › Rythme, section "
+#~ "« Lecture »."
+#~ msgstr ""
+#~ "Linie hinter dem Geocacher während der"
+#~ " Wiedergabe und im Video. Der "
+#~ "Geocacher übernimmt ihre Farbe. In den"
+#~ " Farben der Tage: jeder Tag, "
+#~ "einschließlich der Nacht davor, erhält "
+#~ "seine Farbe aus der Palette des "
+#~ "Tabs Punkte. Gestrichelte geschätzte "
+#~ "Abschnitte werden im Tab Animation & "
+#~ "Video › Rhythmus, Abschnitt „Wiedergabe“, "
+#~ "eingestellt."
 

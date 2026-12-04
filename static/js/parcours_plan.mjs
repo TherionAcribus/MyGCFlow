@@ -9,7 +9,8 @@
 // par `getState()`, gestes (ajustements, lieux, pose) injectés — pas
 // d'import de parcours_data.js.
 import { showConfirmation, t } from './notifications.js';
-import { KIND_BASE, KIND_PLACE, isCountedStop, minutesToTime } from './parcours_reconstruct.mjs';
+import { KIND_BASE, KIND_PLACE, forcedLegMode, isCountedStop, minutesToTime } from './parcours_reconstruct.mjs';
+import { pairTravelMode } from './parcours_timeline.mjs';
 import { stopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
@@ -24,7 +25,7 @@ const FIT_MAX_ZOOM = 16;
 //   button, pinnedTimeOf, pinStopTime, excludeStop, saveOverrides, placeById,
 //   updatePlace, pushHistory, deletePlace, openStopDetails,
 //   closeDetailsExcept, adjustmentsLocked, getMap, hidePopup, showPopup,
-//   showDataTab, drawInfoLabels, drawInfoFixedPreview }
+//   showDataTab, drawInfoLabels, drawInfoFixedPreview, legPathOf }
 export function createParcoursPlan(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -64,7 +65,9 @@ export function createParcoursPlan(deps) {
                 style: (feature) => {
                     const role = feature.get('role');
                     if (role === 'track') return paints.trackStyle;
-                    if (role === 'line') return paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0);
+                    if (role === 'line') {
+                        return paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode'));
+                    }
                     if (role === 'fan') return paints.fanStopStyle(feature);
                     if (role === 'fanline') return paints.fanLineStyle();
                     if (role === 'fancenter') return paints.fanCenterStyle();
@@ -648,6 +651,15 @@ export function createParcoursPlan(deps) {
         mapHoverRows = rows;
     }
 
+    // Mode effectif d'un trajet de la journée (le même que la ligne de trajet
+    // de la liste et la tête de lecture).
+    function legModeOf(day, from, to, overrides) {
+        const leg = (day.legs || []).find((l) => l.from === from.key && l.to === to.key) || null;
+        const path = leg?.routed ? null : (deps.legPathOf?.(`${from.key}>${to.key}`) || null);
+        const forced = forcedLegMode(overrides, from.key, to.key);
+        return pairTravelMode(from, to, { leg, path, forced });
+    }
+
     function renderLayer({ fit = false } = {}) {
         const { ordered, inputs } = S();
         const layer = ensureLayer();
@@ -669,13 +681,29 @@ export function createParcoursPlan(deps) {
                 }));
             }
         }
+        // Aux couleurs des modes : une ligne par trajet, de la couleur de son
+        // mode (celui de la liste des étapes) ; sinon une par jour.
+        const byMode = paints.stopStyle().trail_color_by === 'mode';
+        const overrides = byMode ? new Map((inputs?.overrides || []).map((o) => [o.key, o])) : null;
         for (const day of ordered.days) {
-            // Une ligne par jour : la nuit n'est pas un trajet.
-            if (day.stops.length > 1) {
+            // La nuit n'est pas un trajet.
+            if (day.stops.length < 2) continue;
+            if (!byMode) {
                 features.push(new ol.Feature({
                     role: 'line',
                     date: day.date,
                     geometry: new ol.geom.LineString(day.stops.map((stop) => ol.proj.fromLonLat([stop.lon, stop.lat]))),
+                }));
+                continue;
+            }
+            for (let k = 1; k < day.stops.length; k++) {
+                const from = day.stops[k - 1];
+                const to = day.stops[k];
+                features.push(new ol.Feature({
+                    role: 'line',
+                    date: day.date,
+                    mode: legModeOf(day, from, to, overrides),
+                    geometry: new ol.geom.LineString([from, to].map((stop) => ol.proj.fromLonLat([stop.lon, stop.lat]))),
                 }));
             }
         }

@@ -31,6 +31,7 @@ import {
     stopPopScale,
     themeNumberBadge,
     trailColorFor,
+    PARCOURS_TRAVEL_MODES,
 } from '../../static/js/parcours_style.mjs';
 
 const table = JSON.parse(readFileSync(new URL('../fixtures/parcours/parcours_style.json', import.meta.url), 'utf8'));
@@ -43,6 +44,7 @@ test('mêmes défauts, choix et bornes que le serveur', () => {
     assert.deepEqual(plain(PARCOURS_STYLE_RANGES), table.ranges);
     assert.deepEqual([...PARCOURS_DAY_PALETTE], table.day_palette);
     assert.deepEqual([...PARCOURS_PALETTE_SIZE], table.palette_size);
+    assert.deepEqual([...PARCOURS_TRAVEL_MODES], table.travel_modes);
 });
 
 test('normalisation : bornes, choix, couleurs, comme coerce_parcours_style', () => {
@@ -177,11 +179,27 @@ test('peinture d’une étape : par nature, par journée, par type ; lieux et ba
     }
 });
 
-test('trait : couleur choisie, ou celle de la journée', () => {
+test('trait : couleur choisie, celle de la journée ou celle du mode de transport', () => {
     assert.equal(trailColorFor(parcoursStyleDefaults(), 3), '#00b8d4');
-    assert.equal(trailColorFor(normalizeParcoursStyle({ trail_by_day: true }), 3), PARCOURS_DAY_PALETTE[3]);
-    assert.equal(normalizeParcoursStyle({ trail_by_day: 'oui' }).trail_by_day, false);
-    assert.equal(normalizeParcoursStyle({}, { trail_by_day: true }).trail_by_day, true);
+    assert.equal(trailColorFor(parcoursStyleDefaults(), 3, 'car'), '#00b8d4');
+    const byDay = normalizeParcoursStyle({ trail_color_by: 'day' });
+    assert.equal(trailColorFor(byDay, 3, 'car'), PARCOURS_DAY_PALETTE[3]);
+    const byMode = normalizeParcoursStyle({ trail_color_by: 'mode', mode_colors: { bike: '#ABCDEF', car: 'blue' } });
+    assert.equal(trailColorFor(byMode, 3, 'bike'), '#abcdef');
+    assert.equal(trailColorFor(byMode, 3, 'car'), parcoursStyleDefaults().mode_colors.car);
+    assert.equal(trailColorFor(byMode, 3, 'walk'), parcoursStyleDefaults().mode_colors.walk);
+    assert.equal(trailColorFor(byMode, 3, 'plane'), parcoursStyleDefaults().mode_colors.plane);
+    // La nuit (et un mode inconnu) : la couleur unique.
+    assert.equal(trailColorFor(byMode, 3, 'night'), '#00b8d4');
+    assert.equal(trailColorFor(byMode, 3, null), '#00b8d4');
+    assert.deepEqual(Object.keys(byMode.mode_colors), [...PARCOURS_TRAVEL_MODES]);
+    // Ancien booléen `trail_by_day` : encore lu, plus écrit.
+    assert.equal(normalizeParcoursStyle({ trail_by_day: true }).trail_color_by, 'day');
+    assert.equal(normalizeParcoursStyle({ trail_by_day: 'oui' }).trail_color_by, 'single');
+    assert.equal(normalizeParcoursStyle({}, { trail_by_day: true }).trail_color_by, 'day');
+    assert.equal(normalizeParcoursStyle({}, { trail_color_by: 'mode' }).trail_color_by, 'mode');
+    assert.equal(normalizeParcoursStyle({ trail_color_by: 'rainbow' }).trail_color_by, 'single');
+    assert.equal('trail_by_day' in normalizeParcoursStyle({ trail_by_day: true }), false);
 });
 
 test('palette des journées modifiable : normalisée comme le serveur, suivie par les couleurs', () => {
@@ -191,7 +209,7 @@ test('palette des journées modifiable : normalisée comme le serveur, suivie pa
     assert.equal(normalizeParcoursStyle({ day_palette: Array(20).fill('#111111') }).day_palette.length, 12);
     assert.deepEqual(normalizeParcoursStyle({}, { day_palette: ['#111111', '#222222'] }).day_palette,
         ['#111111', '#222222']);
-    const style = normalizeParcoursStyle({ color_by: 'day', trail_by_day: true, day_palette: ['#111111', '#222222', '#333333'] });
+    const style = normalizeParcoursStyle({ color_by: 'day', trail_color_by: 'day', day_palette: ['#111111', '#222222', '#333333'] });
     assert.equal(stopPaint({ kind: 'find' }, style, { dayIndex: 4 }).fill, '#222222');
     assert.equal(trailColorFor(style, 2), '#333333');
     assert.equal(dayColor(3, style.day_palette), '#111111');

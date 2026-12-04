@@ -966,6 +966,20 @@ export function travelModeOf(leg, minutes) {
     return leg.km <= 1.5 ? 'walk' : 'car';
 }
 
+// Mode effectif du trajet entre deux étapes consécutives `from` → `to` d'une
+// journée reconstruite, hors chronologie : `leg` (celui de `day.legs`),
+// `path` (chemin d'une trace GPS, sans itinéraire calculé), `forced` (mode
+// imposé), `km` (longueur connue ; sinon celle du trajet, ou à vol
+// d'oiseau). Le même que la tête de lecture : ligne de trajet de la liste,
+// ligne du plan au repos aux couleurs des modes.
+export function pairTravelMode(from, to, { leg = null, path = null, forced = null, km = NaN } = {}) {
+    const scheduled = (to?.arrivalMin ?? NaN) - ((from?.arrivalMin ?? NaN) + (from?.visitMin ?? 0));
+    const minutes = Number.isFinite(scheduled) && scheduled > 0 ? scheduled : (leg?.minutes ?? NaN);
+    const length = Number.isFinite(km) ? km
+        : (path ? pathLengthKm(path) : (leg?.km ?? distanceKm(from, to)));
+    return travelModeOf({ mode: path ? 'track' : (leg?.mode || 'walk'), km: length, forced }, minutes);
+}
+
 // Mode du trajet `legIndex` de la chronologie (pictogramme de la tête).
 export function legTravelMode(timeline, legIndex) {
     const leg = timeline?.legs?.[legIndex];

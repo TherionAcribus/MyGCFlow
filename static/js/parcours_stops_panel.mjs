@@ -38,7 +38,7 @@ import {
 import { pathLengthKm, travelModeOf } from './parcours_timeline.mjs';
 import { groundDistanceKm } from './travel_trail.mjs';
 import { suggestParkings } from './parcours_parkings.mjs';
-import { dayColor, paintTextColor } from './parcours_style.mjs';
+import { dayColor, paintTextColor, trailColorFor } from './parcours_style.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -325,8 +325,8 @@ export function createStopsPanel(deps) {
         const dayText = formatDay(day.date);
         title.textContent = dayText.charAt(0).toLocaleUpperCase() + dayText.slice(1);
         // Couleur de la journée, quand les étapes ou le trait la prennent.
-        const { color_by: colorBy, trail_by_day: trailByDay } = deps.stopStyle();
-        if (colorBy === 'day' || trailByDay) {
+        const { color_by: colorBy, trail_color_by: trailBy } = deps.stopStyle();
+        if (colorBy === 'day' || trailBy === 'day') {
             const dot = document.createElement('span');
             dot.className = 'parcours-day-dot';
             dot.setAttribute('aria-hidden', 'true');
@@ -787,6 +787,9 @@ export function createStopsPanel(deps) {
         const icon = document.createElement('i');
         icon.className = `ti ${LEG_ICONS[mode] || 'ti-walk'}`;
         icon.setAttribute('aria-hidden', 'true');
+        // Trait aux couleurs des modes : le pictogramme en prend la couleur.
+        const style = deps.stopStyle();
+        if (style.trail_color_by === 'mode') icon.style.color = trailColorFor(style, 0, mode);
         const parts = [legModeLabel(mode), formatKm(km)];
         if (Number.isFinite(minutes)) parts.push(legDurationText(minutes));
         if (path) parts.push(t('trace GPS'));
