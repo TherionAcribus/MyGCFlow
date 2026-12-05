@@ -454,6 +454,34 @@ test('parking : la boucle à pied revient à la voiture avant de la reprendre', 
         days, places: [parking], overrides: [{ key: 'leg:B>C', legMode: 'car' }],
     }).days;
     assert.deepEqual(keys(forced), ['A', 'place:7', 'B', 'place:7:back', 'C', 'E']);
+
+    // Parcours à vélo : la boucle depuis le parking se fait à vélo, et le
+    // retour à la voiture précède le long trajet suivant (30 km : voiture).
+    const [bike] = reconstructParcours({
+        parcours: { soft_mode: 'bike' },
+        days: [{ date: '2025-07-12', stops: [
+            stop('A', -300, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 300, { logId: 4 }),
+        ] }],
+        places: [parking],
+    }).days;
+    assert.deepEqual(bike.legs.map((l) => `${l.from}>${l.to}:${l.mode}`), [
+        'A>place:7:car', 'place:7>B:bike', 'B>C:bike', 'C>place:7:back:bike', 'place:7:back>E:car',
+    ]);
+});
+
+test('parcours à vélo : estimations au vélo jusqu’à bikeMaxKm, ordre et heures recalculés', () => {
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', 0, { logId: 1, localTime: '09:00' }), stop('B', 30, { logId: 2 }), stop('C', 80, { logId: 3 }),
+    ] }];
+    const [walk] = reconstructParcours({ days }).days;
+    const [bike] = reconstructParcours({ days, parcours: { soft_mode: 'bike' } }).days;
+    assert.deepEqual(walk.legs.map((l) => l.mode), ['car', 'car']);              // 3 km et 5 km
+    assert.deepEqual(bike.legs.map((l) => l.mode), ['bike', 'bike']);
+    // 3 km à vélo (15 km/h, détour 1,2) : 14 min 24 s.
+    assert.equal(Math.round(bike.legs[0].minutes * 10) / 10, 14.4);
+    // Option explicite : prime sur le réglage du parcours.
+    const [forcedWalk] = reconstructParcours({ days, parcours: { soft_mode: 'bike' } }, { options: { softMode: 'walk' } }).days;
+    assert.deepEqual(forcedWalk.legs.map((l) => l.mode), ['car', 'car']);
 });
 
 test('parking en base : retour à la voiture avant de repartir, pas de doublon au retour du soir', () => {

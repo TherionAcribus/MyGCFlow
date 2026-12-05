@@ -28,6 +28,7 @@ import {
     KIND_BASE,
     KIND_PLACE,
     REASON_PINNED,
+    RECONSTRUCT_DEFAULTS,
     forcedLegMode,
     isCountedStop,
     isDerivedStop,
@@ -177,6 +178,22 @@ export function createStopsPanel(deps) {
             review.classList.toggle('active', filterReview);
             render();
         });
+        // Mode des trajets courts du parcours : à pied ou à vélo (`soft_mode`,
+        // enregistré dans le parcours puis reconstruit par parcours_data.js).
+        for (const button of document.querySelectorAll('#parcoursSoftMode [data-soft-mode]')) {
+            button.addEventListener('click', () => deps.saveSoftMode?.(button.dataset.softMode));
+        }
+    }
+
+    // Boutons « À pied » / « À vélo » : reflètent le mode doux du parcours
+    // ouvert (celui de la reconstruction).
+    function syncSoftMode() {
+        const mode = s().ordered?.softMode || s().inputs?.parcours?.soft_mode || 'walk';
+        for (const button of document.querySelectorAll('#parcoursSoftMode [data-soft-mode]')) {
+            const active = button.dataset.softMode === mode;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        }
     }
 
     function render(errorMessage = '') {
@@ -188,6 +205,7 @@ export function createStopsPanel(deps) {
         bindDrag(box);
         bindSearch();
         updateReviewCount();
+        syncSoftMode();
         if (tools) tools.hidden = !ordered;
         if (status === 'loading') {
             if (summary) summary.textContent = t('Chargement…');
@@ -770,11 +788,14 @@ export function createStopsPanel(deps) {
         }
         const scheduled = (to.arrivalMin ?? NaN) - ((from.arrivalMin ?? NaN) + (from.visitMin ?? 0));
         const minutes = Number.isFinite(scheduled) && scheduled > 0 ? scheduled : (leg?.minutes ?? NaN);
-        const travel = { mode: path ? 'track' : (leg?.mode || 'walk'), km, forced };
-        const mode = travelModeOf(travel, minutes);
+        // Mode doux du parcours (à pied, ou à vélo) : celui des trajets courts.
+        const softMode = s().ordered?.softMode || 'walk';
+        const travel = { mode: path ? 'track' : (leg?.mode || softMode), km, forced };
+        const mode = travelModeOf(travel, minutes, softMode);
         // Ce que l'app choisirait sans mode imposé : selon la vitesse sur une
         // trace, selon la distance à vol d'oiseau sinon (comme le routage).
-        const auto = path ? travelModeOf({ ...travel, forced: null }, minutes) : legModeFor(groundKm);
+        const auto = path ? travelModeOf({ ...travel, forced: null }, minutes, softMode)
+            : legModeFor(groundKm, null, { ...RECONSTRUCT_DEFAULTS, softMode });
         const open = editLegKey === pairKey;
 
         const item = document.createElement('li');

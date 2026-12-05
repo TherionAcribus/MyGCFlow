@@ -317,8 +317,16 @@ test('tête : mode du trajet, déduit de la vitesse sur une trace ou en ligne dr
     });
     assert.equal(legTravelMode(fake('bike', 2, 60), 0), 'bike');
     assert.equal(legTravelMode(fake('track', 2, 30), 0), 'walk');
-    assert.equal(legTravelMode(fake('track', 8, 30), 0), 'bike');
+    // Parcours à pied (défaut) : le vélo n'est jamais deviné — 16 km/h sur
+    // une trace, c'est une voiture en ville.
+    assert.equal(legTravelMode(fake('track', 8, 30), 0), 'car');
     assert.equal(legTravelMode(fake('track', 40, 30), 0), 'car');
+    // Parcours à vélo : la vitesse départage vélo et voiture, jamais la marche.
+    const onBike = (tl) => ({ ...tl, softMode: 'bike' });
+    assert.equal(legTravelMode(onBike(fake('track', 2, 30)), 0), 'bike');
+    assert.equal(legTravelMode(onBike(fake('track', 8, 30)), 0), 'bike');
+    assert.equal(legTravelMode(onBike(fake('track', 40, 30)), 0), 'car');
+    assert.equal(legTravelMode(onBike(fake('walk', 1, 15)), 0), 'walk');
     assert.equal(legTravelMode(fake('straight', 600, 90), 0), 'plane');
     assert.equal(legTravelMode(fake('straight', 3, NaN), 0), 'car');
     // Mode imposé : prime, même sur une trace (la vitesse dirait « vélo »).
@@ -330,7 +338,7 @@ test('tête : mode du trajet, déduit de la vitesse sur une trace ou en ligne dr
     assert.equal(legTravelMode(forced('track', 8, 30, 'car'), 0), 'car');
     assert.equal(legTravelMode(forced('track', 40, 30, 'walk'), 0), 'walk');
     assert.equal(legTravelMode(forced('track', 600, 90, 'straight'), 0), 'plane');
-    assert.equal(legTravelMode(forced('track', 8, 30, 'straight'), 0), 'bike');
+    assert.equal(legTravelMode(forced('track', 8, 30, 'straight'), 0), 'car');
     assert.equal(travelModeOf({ mode: 'car', km: 3, forced: 'bike' }, 10), 'bike');
     assert.equal(travelModeOf({ mode: 'walk', km: 1, night: true }, 10), 'night');
 });
@@ -341,13 +349,17 @@ test('mode d’un trajet au repos : le même que la tête de lecture', () => {
     // Itinéraire ou estimation : son mode ; mode imposé : il prime.
     assert.equal(pairTravelMode(from, to, { leg: { mode: 'car', km: 9 } }), 'car');
     assert.equal(pairTravelMode(from, to, { leg: { mode: 'car', km: 9 }, forced: 'bike' }), 'bike');
-    // Trace GPS : déduit de la vitesse (8 km en 30 min : vélo).
-    assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 8 }), 'bike');
+    // Trace GPS : déduit de la vitesse, entre le mode doux du parcours et la
+    // voiture (8 km en 30 min : voiture à pied, vélo dans un parcours à vélo).
+    assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 8 }), 'car');
+    assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 8, softMode: 'bike' }), 'bike');
     assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 2 }), 'walk');
+    assert.equal(pairTravelMode(from, to, { path: [[5, 45], [5.1, 45]], km: 2, softMode: 'bike' }), 'bike');
     // Ligne droite au-delà de 150 km : l'avion.
     assert.equal(pairTravelMode(from, { ...to, lon: 8 }, { leg: { mode: 'straight', km: 240 } }), 'plane');
-    // Sans trajet connu : à pied.
+    // Sans trajet connu : le mode doux du parcours.
     assert.equal(pairTravelMode(from, to), 'walk');
+    assert.equal(pairTravelMode(from, to, { softMode: 'bike' }), 'bike');
 });
 
 test('chronologie : le mode imposé d’un trajet passe sur ses jambes', () => {

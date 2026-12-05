@@ -657,7 +657,7 @@ export function createParcoursPlan(deps) {
         const leg = (day.legs || []).find((l) => l.from === from.key && l.to === to.key) || null;
         const path = leg?.routed ? null : (deps.legPathOf?.(`${from.key}>${to.key}`) || null);
         const forced = forcedLegMode(overrides, from.key, to.key);
-        return pairTravelMode(from, to, { leg, path, forced });
+        return pairTravelMode(from, to, { leg, path, forced, softMode: S().ordered?.softMode });
     }
 
     function renderLayer({ fit = false } = {}) {

@@ -7,9 +7,11 @@
 // même profil dans une journée : une journée coûte une poignée d'appels.
 //
 // Mode d'un trajet : celui imposé pour ce segment (`forcedLegMode`, clé
-// d'ajustement `leg:<départ>><arrivée>`), sinon à pied jusqu'à walkMaxKm
-// (1,5 km), en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne droite au-delà
-// (avion, ferry : pas d'itinéraire) — `legModeFor` de parcours_reconstruct.mjs.
+// d'ajustement `leg:<départ>><arrivée>`), sinon le mode doux du parcours
+// (à pied jusqu'à walkMaxKm, 1,5 km ; à vélo jusqu'à bikeMaxKm dans un
+// parcours à vélo), en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne droite
+// au-delà (avion, ferry : pas d'itinéraire) — `legModeFor` de
+// parcours_reconstruct.mjs.
 // La nuit n'est jamais routée (d'une journée à l'autre), ni un trajet qui
 // suit déjà une trace GPS (prioritaire).
 //
@@ -37,8 +39,10 @@ export function legKey(fromKey, toKey) {
 // Requêtes à envoyer : [{ profile, keys: [« from>to »], waypoints: [[lon,
 // lat]] }], une par suite de trajets consécutifs de même profil dans une
 // journée. `overrides` : Map clé d'ajustement → ajustements ; `skip` :
-// trajets à ne pas router (déjà sur une trace).
+// trajets à ne pas router (déjà sur une trace). Le mode doux est celui de
+// la reconstruction (`reconstructed.softMode`).
 export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set(), opts = RECONSTRUCT_DEFAULTS } = {}) {
+    if (reconstructed?.softMode) opts = { ...opts, softMode: reconstructed.softMode };
     const runs = [];
     for (const day of reconstructed?.days || []) {
         let run = null;

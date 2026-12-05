@@ -117,3 +117,33 @@ test('ligne droite : mode « straight », imposée ou au-delà de 300 km, jamais
     assert.ok(!routeRuns(forced, applyMap([{ key: legOverrideKey('C', 'D'), legMode: 'straight' }]))
         .some((r) => r.keys.includes('C>D')));
 });
+
+test('parcours à vélo : les trajets courts au vélo, la voiture au-delà de bikeMaxKm', () => {
+    const opts = { softMode: 'bike', bikeMaxKm: 20, walkMaxKm: 1.5 };
+    assert.equal(legModeFor(0.8, null, opts), 'bike');
+    assert.equal(legModeFor(12, null, opts), 'bike');
+    assert.equal(legModeFor(25, null, opts), 'car');
+    assert.equal(legModeFor(0.8, 'walk', opts), 'walk');                       // imposé : prime
+    // Le mode doux vient du parcours (`soft_mode`), passe par la
+    // reconstruction jusqu'aux requêtes : profil vélo, plus de voiture pour
+    // les 12 km de C à D ; voiture pour les 40 km de D à E.
+    const days = [{
+        date: '2025-07-12',
+        stops: [stop('A', 0, { logId: 1 }), stop('B', 0.5, { logId: 2 }), stop('C', 1, { logId: 3 }),
+            stop('D', 13, { logId: 4 }), stop('E', 53, { logId: 5 })],
+    }];
+    const recon = reconstructParcours({ days, parcours: { soft_mode: 'bike' } });
+    assert.equal(recon.softMode, 'bike');
+    assert.deepEqual(routeRuns(recon).map((r) => [r.profile, r.keys]), [
+        ['bike', ['A>B', 'B>C', 'C>D']],
+        ['car', ['D>E']],
+    ]);
+    assert.deepEqual(recon.days[0].legs.map((l) => l.mode), ['bike', 'bike', 'bike', 'car']);
+    // Parcours à pied (défaut, ou valeur inconnue) : jamais de vélo deviné.
+    const onFoot = reconstructParcours({ days, parcours: { soft_mode: 'trottinette' } });
+    assert.equal(onFoot.softMode, 'walk');
+    assert.deepEqual(onFoot.days[0].legs.map((l) => l.mode), ['walk', 'walk', 'car', 'car']);
+    // Mêmes trajets : le vélo va plus vite que la marche.
+    const minutes = (r) => r.days[0].legs[0].minutes;
+    assert.ok(minutes(recon) < minutes(onFoot));
+});

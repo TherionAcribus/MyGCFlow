@@ -390,6 +390,14 @@ export function createParcoursList(deps) {
         await deps.refreshParcoursList({ select: S().selectedId });
     }
 
+    // Choix « à pied / à vélo » du formulaire (`soft_mode` du parcours).
+    function setSoftModeChoice(mode) {
+        const bike = el('parcoursSoftModeChoiceBike');
+        const walk = el('parcoursSoftModeChoiceWalk');
+        if (bike) bike.checked = mode === 'bike';
+        if (walk) walk.checked = mode !== 'bike';
+    }
+
     function startEditParcours(item) {
         editingParcoursId = item.id;
         el('parcoursName').value = item.name;
@@ -397,6 +405,7 @@ export function createParcoursList(deps) {
         el('parcoursEnd').value = item.date_end;
         el('parcoursIncludeLabs').checked = item.include_labs !== false;
         el('parcoursIncludeDnf').checked = item.include_dnf !== false;
+        setSoftModeChoice(item.soft_mode);
         updateRangeHint();
         syncParcoursForm();
         el('parcoursName')?.focus();
@@ -413,6 +422,9 @@ export function createParcoursList(deps) {
 
     function openCreateForm() {
         cancelEditParcours();
+        // Un nouveau parcours part à pied, même après la modification d'un
+        // parcours à vélo.
+        setSoftModeChoice('walk');
         formOpen = true;
         syncParcoursForm();
         el('parcoursName')?.focus();
@@ -536,6 +548,7 @@ export function createParcoursList(deps) {
                 date_end: end?.value || '',
                 include_labs: el('parcoursIncludeLabs')?.checked !== false,
                 include_dnf: el('parcoursIncludeDnf')?.checked !== false,
+                soft_mode: el('parcoursSoftModeChoiceBike')?.checked ? 'bike' : 'walk',
             };
             const updateParcours = async (id, extra = {}) => {
                 const body = await deps.fetchJson(`/api/parcours/${id}`, {

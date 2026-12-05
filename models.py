@@ -300,6 +300,9 @@ class Parcours(db.Model):
     # Sources retenues en plus des trouvailles.
     include_labs = db.Column(db.Boolean, nullable=False, default=True)
     include_dnf = db.Column(db.Boolean, nullable=False, default=True)
+    # Mode des trajets courts (`walk` par défaut, ou `bike`) : un parcours se
+    # fait entièrement à pied ou à vélo, la voiture pour les longs trajets.
+    soft_mode = db.Column(db.String(8), nullable=False, default='walk', server_default='walk')
     # Décalage UTC des traces GPS (lot 5), en minutes ; null : déduit
     # (photos, Labs sur la trace, fuseau de l'ordinateur).
     utc_offset_minutes = db.Column(db.Integer)

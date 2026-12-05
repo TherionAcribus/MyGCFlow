@@ -773,6 +773,46 @@ test('export GPX : une route par journée, étapes dans l’ordre', async ({ pag
   expect(gpx.indexOf('GCPAR03')).toBeLessThan(gpx.indexOf('GCPAR05'));
 });
 
+test('parcours à vélo : tous les trajets courts passent au vélo, et retour à pied', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const errors = collectErrors(page);
+  await openReady(page);
+  const softButton = (mode) => page.locator(`#parcoursSoftMode [data-soft-mode="${mode}"]`);
+  // À pied par défaut : aucun trajet n'est deviné à vélo.
+  let state = await snapshot(page);
+  expect(state.softMode).toBe('walk');
+  await expect(softButton('walk')).toHaveAttribute('aria-pressed', 'true');
+  expect(state.days.flatMap((d) => d.legModes)).not.toContain('bike');
+  await expect(page.locator('.parcours-leg[data-mode="bike"]')).toHaveCount(0);
+  const walked = state.days.flatMap((d) => d.legModes).filter((m) => m === 'walk').length;
+  expect(walked).toBeGreaterThan(0);
+
+  // Bascule : enregistrée dans le parcours, les trajets à pied passent au vélo.
+  await softButton('bike').click();
+  await expect.poll(async () => (await snapshot(page)).softMode).toBe('bike');
+  await expect(softButton('bike')).toHaveAttribute('aria-pressed', 'true');
+  state = await snapshot(page);
+  expect(state.days.flatMap((d) => d.legModes)).not.toContain('walk');
+  await expect(page.locator('.parcours-leg[data-mode="walk"]')).toHaveCount(0);
+  await expect(page.locator('.parcours-leg[data-mode="bike"]')).not.toHaveCount(0);
+  expect((await (await request.get(`/api/parcours/${id}`)).json()).parcours.soft_mode).toBe('bike');
+  // Le choix « Automatique » d'un trajet annonce le vélo.
+  const firstLeg = page.locator('.parcours-leg[data-mode="bike"]').first();
+  await firstLeg.locator('.parcours-leg-toggle').click();
+  await expect(firstLeg.locator('.parcours-leg-mode[data-mode="auto"]')).toContainText('vélo');
+  await firstLeg.locator('.parcours-leg-toggle').click();
+
+  // Rechargement : toujours à vélo ; retour à pied.
+  await openReady(page);
+  await expect(softButton('bike')).toHaveAttribute('aria-pressed', 'true');
+  await softButton('walk').click();
+  await expect.poll(async () => (await snapshot(page)).softMode).toBe('walk');
+  state = await snapshot(page);
+  expect(state.days.flatMap((d) => d.legModes)).not.toContain('bike');
+  expect(state.days.flatMap((d) => d.legModes).filter((m) => m === 'walk').length).toBe(walked);
+  expect(errors).toEqual([]);
+});
+
 test('mode d’un trajet : choisi sur la ligne entre deux étapes, attaché au segment, au départ d’une base', async ({ page, request }) => {
   const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
   const hotel = await request.post(`/api/parcours/${id}/places`, {

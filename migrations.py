@@ -526,6 +526,17 @@ def _v30_photos_de_logs_ecartees(db):
         )
 
 
+def _v31_mode_doux_parcours(db):
+    # Parcours : mode des trajets courts, à pied (défaut) ou à vélo — tout le
+    # parcours se fait de l'un ou de l'autre, la voiture pour les longs
+    # trajets. Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours)")}
+        if "soft_mode" not in columns:
+            conn.exec_driver_sql(
+                "ALTER TABLE parcours ADD COLUMN soft_mode VARCHAR(8) NOT NULL DEFAULT 'walk'")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -557,6 +568,7 @@ MIGRATIONS = [
     (28, _v28_photos_des_logs),
     (29, _v29_photos_des_logs_en_double),
     (30, _v30_photos_de_logs_ecartees),
+    (31, _v31_mode_doux_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

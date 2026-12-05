@@ -65,6 +65,20 @@
                             <input type="checkbox" id="parcoursIncludeDnf" class="form-check-input" checked>
                             <span class="form-check-label">{{ _("Inclure mes DNF (je me suis tout de même déplacé)") }}</span>
                         </label>
+                        <!-- Trajets courts (`soft_mode`) : à pied par défaut ;
+                             la voiture reste choisie pour les longs trajets. -->
+                        <div class="mb-2" role="radiogroup" aria-labelledby="parcoursSoftModeLabel">
+                            <div id="parcoursSoftModeLabel" class="form-label mb-1">{{ _("Entre les caches proches") }}</div>
+                            <label class="form-check form-check-inline">
+                                <input type="radio" name="parcoursSoftModeChoice" id="parcoursSoftModeChoiceWalk" value="walk" class="form-check-input" checked>
+                                <span class="form-check-label"><i class="ti ti-walk me-1" aria-hidden="true"></i>{{ _("À pied") }}</span>
+                            </label>
+                            <label class="form-check form-check-inline">
+                                <input type="radio" name="parcoursSoftModeChoice" id="parcoursSoftModeChoiceBike" value="bike" class="form-check-input">
+                                <span class="form-check-label"><i class="ti ti-bike me-1" aria-hidden="true"></i>{{ _("À vélo") }}</span>
+                            </label>
+                            <div class="form-hint text-muted">{{ _("La voiture reste choisie pour les longs trajets.") }}</div>
+                        </div>
                         <button type="submit" id="btnParcoursCreate" class="btn btn-sm btn-primary">
                             <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Créer le parcours") }}
                         </button>
@@ -272,6 +286,21 @@
                                 title="{{ _('Astuce : un clic droit sur la carte pose un lieu ou une base à cet endroit.') }}">
                             <i class="ti ti-map-pin-plus me-1" aria-hidden="true"></i>{{ _("Poser un lieu ou une base sur la carte") }}
                         </button>
+                        <!-- Trajets courts du parcours (`soft_mode`) : tout à
+                             pied (défaut) ou tout à vélo ; la voiture reste
+                             choisie pour les longs trajets. Le vélo n'est
+                             jamais deviné dans un parcours à pied. -->
+                        <div id="parcoursSoftMode" class="btn-group btn-group-sm" role="group"
+                             aria-label="{{ _('Trajets courts du parcours') }}">
+                            <button type="button" class="btn btn-outline-secondary active" data-soft-mode="walk" aria-pressed="true"
+                                    title="{{ _('Parcours à pied : les trajets courts se font à pied, la voiture pour les longs trajets') }}">
+                                <i class="ti ti-walk" aria-hidden="true"></i><span class="visually-hidden">{{ _("À pied") }}</span>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" data-soft-mode="bike" aria-pressed="false"
+                                    title="{{ _('Parcours à vélo : les trajets courts (jusqu’à 20 km) se font à vélo, la voiture au-delà') }}">
+                                <i class="ti ti-bike" aria-hidden="true"></i><span class="visually-hidden">{{ _("À vélo") }}</span>
+                            </button>
+                        </div>
                         <!-- Actions secondaires dans un menu « ⋯ » : la barre
                              reste lisible. « Réinitialiser les ajustements »
                              n'apparaît que quand il y en a (son <li> est

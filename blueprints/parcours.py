@@ -53,6 +53,7 @@ def _store_error(exc: store.ParcoursError):
         'photos-full': (_('Un parcours garde %(max)s photos au plus', max=parcours_photos.MAX_PHOTOS), 400),
         'camera-invalid': (_("Décalage d'horloge invalide"), 400),
         'utc-offset-invalid': (_('Décalage UTC invalide (de −12 h à +14 h)'), 400),
+        'soft-mode-invalid': (_('Mode de déplacement invalide (à pied ou à vélo)'), 400),
         'tracks-full': (_('Un parcours garde %(max)s traces au plus', max=parcours_tracks.MAX_TRACKS), 400),
         'track-not-found': (_('Trace introuvable'), 404),
         'import-invalid': (_('Ce fichier n\'est pas un export de parcours valide'), 400),

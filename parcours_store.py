@@ -81,6 +81,19 @@ def _bool(value, default: bool) -> bool:
     return value if isinstance(value, bool) else default
 
 
+# Mode des trajets courts du parcours : à pied (défaut) ou à vélo. Le vélo
+# n'est jamais deviné dans un parcours à pied (parcours_reconstruct.mjs).
+SOFT_MODES = ('walk', 'bike')
+
+
+def _soft_mode(value, default: str = 'walk') -> str:
+    if value is None:
+        return default
+    if value not in SOFT_MODES:
+        raise ParcoursError('soft-mode-invalid')
+    return value
+
+
 def _check_range(start: date, end: date) -> None:
     if end < start:
         raise ParcoursError('range-reversed')
@@ -148,6 +161,7 @@ def to_dict(parcours: Parcours) -> dict:
         'date_end': parcours.date_end.isoformat(),
         'include_labs': bool(parcours.include_labs),
         'include_dnf': bool(parcours.include_dnf),
+        'soft_mode': parcours.soft_mode if parcours.soft_mode in SOFT_MODES else 'walk',
         'utc_offset_minutes': parcours.utc_offset_minutes,
         'playback': _playback_out(parcours.playback),
         'photo_display': _photo_display_out(parcours.photo_display),
@@ -258,6 +272,7 @@ def create(session, data: dict) -> Parcours:
         date_end=end,
         include_labs=_bool(data.get('include_labs'), True),
         include_dnf=_bool(data.get('include_dnf'), True),
+        soft_mode=_soft_mode(data.get('soft_mode')),
         created_at=now,
         updated_at=now,
     )
@@ -314,6 +329,8 @@ def update(session, parcours_id: int, data: dict) -> Parcours:
     row.date_end = end
     row.include_labs = _bool(data.get('include_labs'), row.include_labs)
     row.include_dnf = _bool(data.get('include_dnf'), row.include_dnf)
+    if 'soft_mode' in data:
+        row.soft_mode = _soft_mode(data['soft_mode'])
     if 'utc_offset_minutes' in data:
         row.utc_offset_minutes = _utc_offset(data['utc_offset_minutes'])
     if 'playback' in data:
@@ -417,6 +434,7 @@ def duplicate(session, parcours_id: int) -> Parcours:
         date_end=src.date_end,
         include_labs=src.include_labs,
         include_dnf=src.include_dnf,
+        soft_mode=src.soft_mode,
         utc_offset_minutes=src.utc_offset_minutes,
         playback=src.playback,
         photo_display=src.photo_display,
@@ -458,6 +476,7 @@ def export_payload(session, parcours_id: int) -> dict:
             'date_end': parcours.date_end.isoformat(),
             'include_labs': bool(parcours.include_labs),
             'include_dnf': bool(parcours.include_dnf),
+            'soft_mode': parcours.soft_mode if parcours.soft_mode in SOFT_MODES else 'walk',
             'utc_offset_minutes': parcours.utc_offset_minutes,
             'playback': _playback_out(parcours.playback),
             'photo_display': _photo_display_out(parcours.photo_display),
@@ -508,6 +527,7 @@ def _import_core(session, data: dict) -> tuple:
         date_end=end,
         include_labs=_bool(p.get('include_labs'), True),
         include_dnf=_bool(p.get('include_dnf'), True),
+        soft_mode=p.get('soft_mode') if p.get('soft_mode') in SOFT_MODES else 'walk',
         utc_offset_minutes=_utc_offset(p.get('utc_offset_minutes')),
         playback=_playback_in(p.get('playback')),
         photo_display=_photo_display_in(p.get('photo_display')),

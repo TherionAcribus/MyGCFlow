@@ -50,9 +50,9 @@ export function isCountedStop(stop) {
 }
 
 // Retour au parking : quand un lieu ou une base de catégorie « parking »
-// ouvre une boucle à pied, la reconstruction ramène le géocacheur à sa
-// voiture avant le trajet suivant qui n'est pas à pied (ou en fin de
-// journée). Étape dérivée, comme les passages de base : clé
+// ouvre une boucle à pied (ou à vélo), la reconstruction ramène le
+// géocacheur à sa voiture avant le trajet suivant en voiture ou en ligne
+// droite (ou en fin de journée). Étape dérivée, comme les passages de base : clé
 // `<clé du parking>:back`, `returnOf` = clé du parking, ni rang, ni heure,
 // ni photo, ni trace. Une étape à moins de PARKING_SAME_SPOT_M du parking
 // y est déjà : pas de retour.
@@ -105,7 +105,9 @@ export const RECONSTRUCT_DEFAULTS = Object.freeze({
     intruderMinKm: 0.5,
     intruderFraction: 0.15,
     intruderMaxShare: 0.2,
-    // Trajets : à pied jusqu'à walkMaxKm, en voiture au-delà.
+    // Trajets : à pied jusqu'à walkMaxKm, en voiture au-delà ; dans un
+    // parcours à vélo (`softMode`), à vélo jusqu'à bikeMaxKm.
+    softMode: 'walk',
     walkMaxKm: 1.5,
     walkKmh: 4.5,
     walkDetour: 1.25,
@@ -114,7 +116,8 @@ export const RECONSTRUCT_DEFAULTS = Object.freeze({
     carFastFromKm: 30,
     carDetour: 1.3,
     parkMin: 5,
-    // Vélo (mode imposé par l'utilisateur, lot 6).
+    // Vélo : parcours à vélo, ou mode imposé d'un trajet (lot 6).
+    bikeMaxKm: 20,
     bikeKmh: 15,
     bikeDetour: 1.2,
     // Durée de visite par type (minutes).
@@ -185,15 +188,37 @@ export function visitMinutes(stop, opts = RECONSTRUCT_DEFAULTS) {
     return Number.isFinite(value) ? value : opts.defaultVisitMin;
 }
 
+// Mode « doux » d'un parcours (réglage `soft_mode` du parcours) : celui
+// des trajets courts, à pied par défaut. Un parcours se fait entièrement à
+// pied ou entièrement à vélo — la voiture reste choisie pour les longs
+// trajets ; le vélo n'est jamais deviné dans un parcours à pied (seulement
+// imposé, trajet par trajet).
+export const SOFT_MODES = Object.freeze(['walk', 'bike']);
+
+export function softModeOf(value) {
+    return value === 'bike' ? 'bike' : 'walk';
+}
+
+function softProfile(opts) {
+    return softModeOf(opts?.softMode) === 'bike'
+        ? { mode: 'bike', maxKm: opts.bikeMaxKm, kmh: opts.bikeKmh, detour: opts.bikeDetour }
+        : { mode: 'walk', maxKm: opts.walkMaxKm, kmh: opts.walkKmh, detour: opts.walkDetour };
+}
+
 // Trajet estimé pour une distance à vol d'oiseau : { km, mode, minutes }.
-// `mode` (lot 6) : mode imposé ('walk', 'bike', 'car') ; sinon à pied
-// jusqu'à walkMaxKm, en voiture au-delà.
+// `mode` (lot 6) : mode imposé ('walk', 'bike', 'car') ; sinon le mode doux
+// du parcours (à pied jusqu'à walkMaxKm, ou à vélo jusqu'à bikeMaxKm), en
+// voiture au-delà.
 export function legForKm(km, opts = RECONSTRUCT_DEFAULTS, mode = null) {
     if (mode === 'bike') {
         return { km, mode: 'bike', minutes: (km * opts.bikeDetour / opts.bikeKmh) * 60 };
     }
-    if (mode === 'walk' || (mode !== 'car' && km <= opts.walkMaxKm)) {
+    if (mode === 'walk') {
         return { km, mode: 'walk', minutes: (km * opts.walkDetour / opts.walkKmh) * 60 };
+    }
+    if (mode !== 'car') {
+        const soft = softProfile(opts);
+        if (km <= soft.maxKm) return { km, mode: soft.mode, minutes: (km * soft.detour / soft.kmh) * 60 };
     }
     const speed = km >= opts.carFastFromKm ? opts.carFastKmh : opts.carKmh;
     return { km, mode: 'car', minutes: opts.parkMin + (km * opts.carDetour / speed) * 60 };
@@ -205,11 +230,12 @@ export const LEG_MODES = Object.freeze(['walk', 'bike', 'car', 'straight']);
 export const STRAIGHT_BEYOND_KM = 300;
 
 // Mode d'un trajet de `km` km à vol d'oiseau, `forced` : mode imposé ou null.
-// À pied jusqu'à walkMaxKm, en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne
-// droite au-delà.
+// Mode doux du parcours (à pied jusqu'à walkMaxKm, ou à vélo jusqu'à
+// bikeMaxKm), en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne droite au-delà.
 export function legModeFor(km, forced = null, opts = RECONSTRUCT_DEFAULTS) {
     if (LEG_MODES.includes(forced)) return forced;
-    if (km <= opts.walkMaxKm) return 'walk';
+    const soft = softProfile(opts);
+    if (km <= soft.maxKm) return soft.mode;
     return km <= STRAIGHT_BEYOND_KM ? 'car' : 'straight';
 }
 
@@ -233,19 +259,20 @@ export function forcedLegMode(overrides, fromKey, toKey) {
     return LEG_MODES.includes(legacy) ? legacy : null;
 }
 
-// Durée de trajet servant au coût d'une insertion : à pied jusqu'à
-// walkMaxKm, puis seuls les kilomètres AU-DELÀ vont en voiture, sans
-// stationnement. Pentes décroissantes (concave) : l'inégalité triangulaire
+// Durée de trajet servant au coût d'une insertion : au mode doux (à pied
+// jusqu'à walkMaxKm, ou à vélo jusqu'à bikeMaxKm), puis seuls les
+// kilomètres AU-DELÀ vont en voiture, sans stationnement. Pentes décroissantes (concave) : l'inégalité triangulaire
 // tient. Avec legForKm, le saut marche → voiture la cassait (marcher 1 km :
 // 17 min ; rouler 2 km : 8) — passer entre deux étapes proches coûtait plus
 // qu'un retour lointain en voiture, et une journée sans logs semait ses
 // étapes libres à contresens entre ses ancres (vallée entière logée entre
 // deux photos à 15 min d'écart). Mesures : docs/parcours.md (2026-11-23).
 function detourMinutes(km, opts) {
-    const walkKm = Math.min(km, opts.walkMaxKm);
-    const slowKm = Math.max(0, Math.min(km, opts.carFastFromKm) - opts.walkMaxKm);
-    const fastKm = Math.max(0, km - opts.carFastFromKm);
-    return 60 * (walkKm * opts.walkDetour / opts.walkKmh
+    const soft = softProfile(opts);
+    const softKm = Math.min(km, soft.maxKm);
+    const slowKm = Math.max(0, Math.min(km, opts.carFastFromKm) - soft.maxKm);
+    const fastKm = Math.max(0, km - Math.max(opts.carFastFromKm, soft.maxKm));
+    return 60 * (softKm * soft.detour / soft.kmh
         + slowKm * opts.carDetour / opts.carKmh + fastKm * opts.carDetour / opts.carFastKmh);
 }
 
@@ -651,9 +678,9 @@ function isParkingStop(stop) {
         && !isParkingReturn(stop);
 }
 
-// Boucles à pied depuis un parking : `order` (indices dans `all`) reçoit,
+// Boucles à pied (ou à vélo) depuis un parking : `order` (indices dans `all`) reçoit,
 // pour chaque parking où l'on arrive, un retour à la voiture avant le premier
-// trajet qui n'est pas à pied, ou en fin de journée. Rien si la boucle finit
+// trajet ni à pied ni à vélo, ou en fin de journée. Rien si la boucle finit
 // déjà au parking (dernière étape à moins de PARKING_SAME_SPOT_M, ou trajet
 // suivant qui y mène). Un parking atteint à pied pendant une boucle n'en
 // ouvre pas d'autre : la voiture est restée au premier. `onAdd(stop)` est
@@ -691,7 +718,7 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
             break;
         }
         const next = all[nextIndex];
-        if (effectiveLegMode(cur, next, opts, overrides, legHints) !== 'walk') {
+        if (!SOFT_MODES.includes(effectiveLegMode(cur, next, opts, overrides, legHints))) {
             close(cur, next);
             // Le trajet suivant mène peut-être à un autre parking : il ouvrira
             // sa propre boucle au tour suivant.
@@ -879,8 +906,12 @@ export function applyAdjustments(inputs) {
 // (`inputs.overrides`, `inputs.places`) sont appliqués. Numérotation globale
 // `index` des étapes comptées (pas des lieux ni des bases).
 export function reconstructParcours(inputs, {
-    options: raw = null, trackAnchors = null, photoAnchors = null, legHints = null,
+    options = null, trackAnchors = null, photoAnchors = null, legHints = null,
 } = {}) {
+    // Mode doux du parcours (`soft_mode`, à pied par défaut), sauf option
+    // explicite : rendu avec le résultat pour le routage et les pictogrammes.
+    const softMode = softModeOf(options?.softMode ?? inputs?.parcours?.soft_mode);
+    const raw = { ...(options && typeof options === 'object' ? options : {}), softMode };
     const { days: adjusted, overrides, bases } = applyAdjustments(inputs);
     adjusted.sort((a, b) => (String(a?.date) < String(b?.date) ? -1 : String(a?.date) > String(b?.date) ? 1 : 0));
     const days = [];
@@ -910,5 +941,5 @@ export function reconstructParcours(inputs, {
         days.push(day);
     }
     for (const day of days) for (const stop of day.stops) if (stop.index) stop.stepTotal = index;
-    return { days, stopCount: index, dropped };
+    return { days, stopCount: index, dropped, softMode };
 }

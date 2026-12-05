@@ -98,6 +98,38 @@ class CrudTests(_Base):
         self.assertEqual(self.get(f"/api/parcours/{created['id']}").status_code, 404)
         self.assertEqual(self.get("/api/parcours").get_json()["parcours"], [])
 
+    def test_soft_mode(self):
+        # Trajets courts du parcours : à pied par défaut, à vélo sur demande ;
+        # suivi par la copie, l'export et l'import.
+        created = self.create()
+        self.assertEqual(created["soft_mode"], "walk")
+        pid = created["id"]
+        body = self.patch(f"/api/parcours/{pid}", {"soft_mode": "bike"})
+        self.assertEqual(body.status_code, 200)
+        self.assertEqual(body.get_json()["parcours"]["soft_mode"], "bike")
+        # Clé absente : inchangée ; valeur inconnue : refusée.
+        self.assertEqual(self.patch(f"/api/parcours/{pid}", {"name": "Vélo"}).get_json()["parcours"]["soft_mode"],
+                         "bike")
+        refused = self.patch(f"/api/parcours/{pid}", {"soft_mode": "car"})
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(self.get(f"/api/parcours/{pid}").get_json()["parcours"]["soft_mode"], "bike")
+        self.assertEqual(self.get(f"/api/parcours/{pid}/inputs").get_json()["parcours"]["soft_mode"], "bike")
+
+        copy = self.post(f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
+        self.assertEqual(copy["soft_mode"], "bike")
+        exported = self.get(f"/api/parcours/{pid}/export").get_json()
+        self.assertEqual(exported["parcours"]["soft_mode"], "bike")
+        imported = self.post("/api/parcours/import", exported)
+        self.assertEqual(imported.status_code, 201, imported.get_json())
+        self.assertEqual(imported.get_json()["parcours"]["soft_mode"], "bike")
+        # Ancien export (sans la clé) : à pied.
+        del exported["parcours"]["soft_mode"]
+        self.assertEqual(self.post("/api/parcours/import", exported).get_json()["parcours"]["soft_mode"], "walk")
+
+        self.assertEqual(self.create(soft_mode="bike")["soft_mode"], "bike")
+        self.assertEqual(self.post("/api/parcours", {"name": "X", "date_start": "2025-07-12",
+                                                     "soft_mode": "roller"}).status_code, 400)
+
     def test_playback_overrides(self):
         # Réglages de lecture propres au parcours : JSON épars, les clés
         # inconnues ou invalides tombent, le défaut global sert pour le reste.

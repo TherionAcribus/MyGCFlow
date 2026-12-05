@@ -1558,10 +1558,41 @@ const stopsPanel = createStopsPanel({
         const startQ = first ? timeline.days[first.day]?.startQ : null;
         return playFromQ(startQ ?? qOfStop(day?.stops?.[0]));
     },
+    saveSoftMode: (mode) => saveSoftMode(mode),
 });
 
 function renderStops(errorMessage = '') {
     stopsPanel.render(errorMessage);
+}
+
+// Trajets courts du parcours ouvert : à pied (défaut) ou à vélo
+// (`soft_mode`). Enregistré dans le parcours, puis reconstruction : durées,
+// ordre, itinéraires (profil vélo ou piéton) et pictogrammes suivent.
+async function saveSoftMode(mode) {
+    const pid = selectedId;
+    const next = mode === 'bike' ? 'bike' : 'walk';
+    if (pid == null || !inputs?.parcours || adjustmentsLocked()) return;
+    if ((inputs.parcours.soft_mode || 'walk') === next) return;
+    let body;
+    try {
+        body = await fetchJson(`/api/parcours/${pid}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ soft_mode: next }),
+        });
+    } catch (error) {
+        console.warn('[PARCOURS] Mode des trajets non enregistré :', error);
+        showToast(error.message || t('Le mode des trajets n’a pas pu être enregistré.'), 'error', t('Parcours'));
+        renderStops();
+        return;
+    }
+    const saved = body?.parcours?.soft_mode === 'bike' ? 'bike' : 'walk';
+    const item = listing.find((entry) => entry.id === pid);
+    if (item) item.soft_mode = saved;
+    if (pid !== selectedId || !inputs?.parcours) return;
+    inputs.parcours = { ...inputs.parcours, soft_mode: saved };
+    rebuild();
+    renderStops();
+    applyTimeline();
 }
 
 
@@ -1819,7 +1850,10 @@ export function getParcoursSnapshot() {
             clockBacktrack: day.diagnostics.clockBacktrack,
             manual: day.manual,
             excluded: day.excluded.map((stop) => stop.key),
+            legModes: day.legs.map((leg) => leg.mode),
         })),
+        // Mode des trajets courts de la reconstruction (`soft_mode`).
+        softMode: ordered?.softMode || null,
         overrides: (inputs?.overrides || []).map((o) => ({ ...o })),
         places: (inputs?.places || []).map((p) => ({ ...p })),
         // Parkings proposés par journée (date → [{ name, lat, lon, codes }]).

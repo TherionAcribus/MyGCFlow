@@ -100,7 +100,7 @@ invalide), jamais dans les routes.
 | `GET /parcours` | La page (`render_app_page('parcours')`) |
 | `GET /api/parcours` | `{parcours, finds: {first, last}, maxDays, home, suggestions, suggestionsTotal}` — `finds` borne le formulaire de création ; le relevé des journées de trouvailles est partagé entre le centre habituel et les suggestions, et mémoïsé (`find_days`) sur l'empreinte du fichier de données : tout commit le rebâtit |
 | `GET /api/parcours/suggestions` | Parcours suggérés `{suggestions: [{kind: trip / day, start, end, days, findDays, finds, place}], total}` (lot 7, ci-dessous), hors plages déjà enregistrées — seul « … et N autres » l'appelle encore (`limit=0`), la liste les reçoit déjà avec `GET /api/parcours` |
-| `POST /api/parcours` | Création `{name, date_start, date_end?, include_labs?, include_dnf?}` ; `date_end` absente = une journée |
+| `POST /api/parcours` | Création `{name, date_start, date_end?, include_labs?, include_dnf?, soft_mode?}` ; `date_end` absente = une journée ; `soft_mode` : `walk` (défaut) ou `bike` |
 | `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback` et `photo_display` (JSON épars, voir « Préférences globales » et « Affichage dans la vidéo »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements et lieux (`<nom> (copie)` ; pas les photos ni les traces) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
@@ -1004,9 +1004,12 @@ Le mode vient de `headModeAt` / `legTravelMode` (règle commune
 `travelModeOf`, aussi utilisée par la ligne de trajet de la liste) :
 - le mode imposé à pied, à vélo ou en voiture — même sur une trace GPS ;
 - celui de l'itinéraire ou de l'estimation ;
-- sur une trace ou en ligne droite, déduit de la vitesse de l'horaire :
-  moins de 7 km/h à pied, moins de 22 km/h à vélo, au-delà en voiture,
-  au-delà de 250 km/h en avion ;
+- sur une trace ou en ligne droite, déduit de la vitesse de l'horaire,
+  entre le mode doux du parcours et la voiture : parcours à pied, moins de
+  7 km/h à pied ; parcours à vélo, moins de 22 km/h à vélo ; au-delà en
+  voiture, au-delà de 250 km/h en avion. Le vélo n'est jamais deviné dans
+  un parcours à pied (une voiture en ville roule souvent sous 22 km/h), ni
+  la marche dans un parcours à vélo ;
 - en ligne droite au-delà de 150 km : l'avion ;
 - à l'arrêt, le mode du trajet d'arrivée.
 
@@ -1777,8 +1780,25 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 **Mode d'un trajet** (`legModeFor`, `forcedLegMode` de
 parcours_reconstruct.mjs) :
 - celui imposé pour ce trajet : à pied, vélo, voiture, ligne droite ;
-- sinon à pied jusqu'à 1,5 km, en voiture jusqu'à 300 km, en ligne droite
-  au-delà (avion, ferry) — à vol d'oiseau.
+- sinon le mode doux du parcours — à pied jusqu'à 1,5 km, ou à vélo
+  jusqu'à 20 km (`bikeMaxKm`) dans un parcours à vélo —, en voiture
+  jusqu'à 300 km, en ligne droite au-delà (avion, ferry) — à vol d'oiseau.
+
+**Parcours à pied ou à vélo** (`soft_mode` du parcours, `walk` par
+défaut) : un parcours se fait entièrement à pied ou entièrement à vélo, la
+voiture restant choisie pour les longs trajets. Réglé au formulaire du
+parcours (« Entre les caches proches ») ou par la bascule `#parcoursSoftMode`
+de la barre des étapes (PATCH, puis reconstruction : durées, ordre — le
+coût d'insertion `detourMinutes` suit le mode doux —, itinéraires au
+profil vélo ou piéton, pictogrammes). Lu par `reconstructParcours` dans
+`inputs.parcours.soft_mode` (une option `softMode` explicite prime) et
+rendu dans le résultat (`softMode`), d'où le routage (`routeRuns`), la
+chronologie (`timeline.softMode`) et la liste le reprennent. Copié à la
+duplication, exporté, importé (absent d'un ancien export : à pied). Un
+retour au parking (boucle depuis un lieu « parking ») vaut aussi pour une
+boucle à vélo. Relevé : `softMode` et `days[].legModes` de
+`getParcoursSnapshot()` — exemple « parcours à vélo » de
+`parcours-adjust.spec.mjs`.
 
 **Choisir le mode** : dans la liste des étapes, une ligne de trajet
 (`.parcours-leg`, `data-leg-key="<départ>><arrivée>"`) sépare deux étapes

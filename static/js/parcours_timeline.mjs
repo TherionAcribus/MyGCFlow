@@ -319,6 +319,7 @@ export function buildParcoursTimeline(reconstructed, {
         {
             quanta: quantaCount, endCardQ: endCard ? o.endCardQ : 0,
             openCardQ, openDescentQ, stops, legs, days, totalKm: km,
+            softMode: reconstructed?.softMode === 'bike' ? 'bike' : 'walk',
         },
         timing, o,
     );
@@ -950,20 +951,24 @@ const GROUND_MODES = Object.freeze(['walk', 'bike', 'car']);
 // dure `minutes` dans l'horaire, pour le pictogramme : le mode imposé à pied,
 // vélo ou voiture (même sur une trace GPS), sinon celui de l'itinéraire ou de
 // l'estimation ; sur une trace ou en ligne droite, déduit de la vitesse
-// (au-delà de 150 km en ligne droite : l'avion). Partagé par la tête et la
-// liste des étapes (parcours_stops_panel.mjs).
-export function travelModeOf(leg, minutes) {
-    if (!leg) return 'walk';
+// (au-delà de 150 km en ligne droite : l'avion). La vitesse ne départage que
+// le mode doux du parcours (`softMode` : 'walk' par défaut, ou 'bike') et la
+// voiture : un parcours à pied ne devine jamais le vélo (une voiture en
+// ville roule souvent sous 22 km/h), un parcours à vélo jamais la marche.
+// Partagé par la tête et la liste des étapes (parcours_stops_panel.mjs).
+export function travelModeOf(leg, minutes, softMode = 'walk') {
+    if (!leg) return softMode === 'bike' ? 'bike' : 'walk';
     if (leg.night) return 'night';
     if (GROUND_MODES.includes(leg.forced)) return leg.forced;
     if (GROUND_MODES.includes(leg.mode)) return leg.mode;
     if ((leg.mode === 'straight' || leg.forced === 'straight') && leg.km > 150) return 'plane';
+    const bike = softMode === 'bike';
     if (Number.isFinite(minutes) && minutes > 0) {
         const speed = leg.km / (minutes / 60);
-        if (speed < 7) return 'walk';
-        if (speed < 22) return 'bike';
+        if (speed < (bike ? 22 : 7)) return bike ? 'bike' : 'walk';
         return speed > 250 ? 'plane' : 'car';
     }
+    if (bike) return leg.km <= 20 ? 'bike' : 'car';
     return leg.km <= 1.5 ? 'walk' : 'car';
 }
 
@@ -971,31 +976,33 @@ export function travelModeOf(leg, minutes) {
 // journée reconstruite, hors chronologie : `leg` (celui de `day.legs`),
 // `path` (chemin d'une trace GPS, sans itinéraire calculé), `forced` (mode
 // imposé), `km` (longueur connue ; sinon celle du trajet, ou à vol
-// d'oiseau). Le même que la tête de lecture : ligne de trajet de la liste,
-// ligne du plan au repos aux couleurs des modes.
-export function pairTravelMode(from, to, { leg = null, path = null, forced = null, km = NaN } = {}) {
+// d'oiseau), `softMode` (mode doux du parcours). Le même que la tête de
+// lecture : ligne de trajet de la liste, ligne du plan au repos aux couleurs
+// des modes.
+export function pairTravelMode(from, to, { leg = null, path = null, forced = null, km = NaN, softMode = 'walk' } = {}) {
     const scheduled = (to?.arrivalMin ?? NaN) - ((from?.arrivalMin ?? NaN) + (from?.visitMin ?? 0));
     const minutes = Number.isFinite(scheduled) && scheduled > 0 ? scheduled : (leg?.minutes ?? NaN);
     const length = Number.isFinite(km) ? km
         : (path ? pathLengthKm(path) : (leg?.km ?? distanceKm(from, to)));
-    return travelModeOf({ mode: path ? 'track' : (leg?.mode || 'walk'), km: length, forced }, minutes);
+    return travelModeOf({ mode: path ? 'track' : (leg?.mode || softMode), km: length, forced }, minutes, softMode);
 }
 
 // Mode du trajet `legIndex` de la chronologie (pictogramme de la tête).
 export function legTravelMode(timeline, legIndex) {
     const leg = timeline?.legs?.[legIndex];
-    if (!leg) return 'walk';
+    if (!leg) return timeline?.softMode === 'bike' ? 'bike' : 'walk';
     if (leg.night) return 'night';
     const a = timeline.stops[leg.from];
     const b = timeline.stops[leg.to];
-    return travelModeOf(leg, (b?.arrivalMin ?? NaN) - ((a?.arrivalMin ?? NaN) + (a?.visitMin ?? 0)));
+    return travelModeOf(leg, (b?.arrivalMin ?? NaN) - ((a?.arrivalMin ?? NaN) + (a?.visitMin ?? 0)),
+        timeline.softMode);
 }
 
 // Pictogramme de la tête à `qf` : le trajet en cours ; à l'arrêt, le trajet
 // qui y a mené (sinon le suivant).
 export function headModeAt(timeline, qf) {
     const legs = timeline?.legs || [];
-    if (legs.length === 0) return 'walk';
+    if (legs.length === 0) return timeline?.softMode === 'bike' ? 'bike' : 'walk';
     const legIndex = legIndexAt(timeline, qf);
     if (legIndex >= 0) return legTravelMode(timeline, legIndex);
     const reached = Math.max(0, reachedIndex(timeline, qf));
