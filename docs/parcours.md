@@ -603,7 +603,10 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
 `none`) : un thème antérieur garde son rendu.
 
 - **Contenu** (`infoContent`) : un élément inconnu est omis — Lab sans D/T
-  ni propriétaire ni code. La taille et la date de pose viennent du My
+  ni propriétaire ni code. La fiche d'un DNF porte toujours le marqueur
+  « DNF » en tête de ses faits (pastille en carte, texte gras ailleurs) :
+  ce n'est pas un élément coché — sans lui, elle se lirait comme une
+  trouvaille. La taille et la date de pose viennent du My
   Finds, la fiche relue par « Compléter depuis geocaching.com » primant
   quand elle les porte ; l'indication « coords corrigées » n'apparaît que
   quand la position affichée est identifiée comme telle (fiche relue ou

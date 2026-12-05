@@ -107,7 +107,7 @@ export function createParcoursInfoUI(deps) {
                 size,
                 locale: document.documentElement.lang || undefined,
                 glyphs: { user: deps.tablerGlyph?.('ti-user') || null },
-                strings: { by: (owner) => t('par ${owner}', { owner }), corrected: t('coords corrigées') },
+                strings: { by: (owner) => t('par ${owner}', { owner }), corrected: t('coords corrigées'), dnf: t('DNF') },
             });
             if (!layout) continue;
             // Point de l'étape à gauche, fiche à droite, à sa taille réelle

@@ -60,6 +60,7 @@ export function infoLayout(ctx, content, opts = {}) {
     const userGlyph = opts.glyphs?.user || null;
     const by = opts.strings?.by || ((owner) => owner);
     const correctedText = opts.strings?.corrected || 'coords corrigées';
+    const dnfText = opts.strings?.dnf || 'DNF';
     const bold = (px) => `700 ${Math.round(px)}px ${family}`;
     const regular = (px) => `400 ${Math.round(px)}px ${family}`;
     const icon = (px) => `${Math.round(px)}px "tabler-icons"`;
@@ -78,6 +79,10 @@ export function infoLayout(ctx, content, opts = {}) {
     // designs à ligne unique).
     const detail = (px, chips) => {
         const items = [];
+        if (content.dnf) {
+            if (chips) items.push(measured(ctx, bold(px * 0.92), dnfText, { kind: 'chip', px }));
+            else items.push(measured(ctx, bold(px), dnfText, { kind: 'text', role: 'dnf' }));
+        }
         if (content.step) {
             const total = content.step.total;
             items.push(measured(ctx, bold(px), total ? `${content.step.n}/${total}` : `${content.step.n}`, { kind: 'text', role: 'step' }));
@@ -399,7 +404,7 @@ export function drawInfo(ctx, layout, x, y, opts = {}) {
                 ctx.fillText(item.text, ix + layout.chipPad, cy);
                 continue;
             }
-            const color = item.role === 'heart' ? colors.heart : item.role === 'step' ? colors.accent : item.role === 'muted' || item.role === 'finds' ? colors.muted : colors.text;
+            const color = item.role === 'heart' ? colors.heart : item.role === 'step' || item.role === 'dnf' ? colors.accent : item.role === 'muted' || item.role === 'finds' ? colors.muted : colors.text;
             if (colors.halo) {
                 ctx.save();
                 ctx.lineJoin = 'round';

@@ -131,7 +131,9 @@ function finite(value) {
 
 // Contenu de la fiche d'une étape comptée (trouvaille, Lab, DNF) selon les
 // éléments cochés : null pour un lieu, une base, ou quand rien de coché
-// n'est connu (Lab sans D/T ni propriétaire, PF jamais collectés…).
+// n'est connu (Lab sans D/T ni propriétaire, PF jamais collectés…). `dnf`
+// n'est pas un élément coché : sans lui, la fiche d'un DNF se lirait comme
+// une trouvaille — il s'affiche donc dès que la fiche existe.
 export function infoContent(stop, info) {
     if (!stop || stop.infoCard === 'hide' || (!isCountedStop(stop) && !info?.places)) return null;
     const name = info?.name && typeof stop.name === 'string' && stop.name.trim() ? stop.name.trim() : null;
@@ -153,7 +155,7 @@ export function infoContent(stop, info) {
     const step = info?.step && n !== null && n > 0
         ? { n: Math.round(n), total: total !== null && total > 0 ? Math.round(total) : null } : null;
     if (!name && !dt && !owner && favorites === null && !code && !type && !container && !placedDate && !corrected && finds === null && !step) return null;
-    return { name, dt, owner, favorites, code, type, container, placedDate, corrected, finds, step };
+    return { name, dt, owner, favorites, code, type, container, placedDate, corrected, finds, step, dnf: stop.kind === 'dnf' };
 }
 
 // Couverture des chiffres lus sur les fiches geocaching.com, par cache

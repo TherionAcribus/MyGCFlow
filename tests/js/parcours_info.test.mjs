@@ -87,7 +87,7 @@ test('contenu : éléments cochés et connus, rien pour un lieu', () => {
     const stop = {
         key: 'GC1', kind: 'find', name: ' Le moulin ', difficulty: 2.5, terrain: 3, owner: 'Famille', favoritePoints: 42,
     };
-    const empty = { code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null };
+    const empty = { code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null, dnf: false };
     assert.deepEqual(infoContent(stop, info), { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: 'Famille', favorites: 42, ...empty });
     // PF inconnus (jamais collectés), D/T absents (Lab) : omis.
     assert.deepEqual(infoContent({ key: 'lab:1', kind: 'lab', name: 'Étape', difficulty: null, terrain: null }, info),
@@ -112,6 +112,15 @@ test('contenu : éléments cochés et connus, rien pour un lieu', () => {
     });
 });
 
+test('contenu : un DNF est marqué, sans faire la fiche à lui seul', () => {
+    const info = normalizeParcoursInfo({ near: 'current' });
+    const dnf = { key: 'dnf:1', kind: 'dnf', name: 'Le moulin', difficulty: 2.5, terrain: 3 };
+    assert.equal(infoContent(dnf, info).dnf, true);
+    assert.equal(infoContent({ ...dnf, kind: 'find' }, info).dnf, false);
+    // Rien de coché de connu : pas de fiche, même pour un DNF.
+    assert.equal(infoContent({ key: 'dnf:2', kind: 'dnf', name: '' }, info), null);
+});
+
 test('contenu additionnel : code GC, type, trouvailles — à la carte', () => {
     const info = normalizeParcoursInfo({ near: 'current', code: true, type: true, finds: true });
     const stop = {
@@ -124,7 +133,7 @@ test('contenu additionnel : code GC, type, trouvailles — à la carte', () => {
     assert.equal(content.finds, 137);
     // Décochés ou inconnus (jamais collectés) : omis.
     assert.deepEqual(infoContent(stop, { ...info, code: false, type: false, finds: false }),
-        { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null });
+        { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null, dnf: false });
     assert.equal(infoContent({ ...stop, foundCount: null }, info).finds, null);
     assert.equal(infoContent({ ...stop, foundCount: 0 }, info).finds, 0);
     // Un Lab n'a pas de code, mais son type « Lab Cache » se montre.
@@ -153,7 +162,7 @@ test('contenu additionnel : taille, date de pose et coordonnées corrigées', ()
         ...info, name: false, dt: false, placed: false,
     }), {
         name: null, dt: null, owner: null, favorites: null, code: null, type: null,
-        container: 'Micro', placedDate: null, corrected: false, finds: null, step: null,
+        container: 'Micro', placedDate: null, corrected: false, finds: null, step: null, dnf: false,
     });
 });
 
@@ -512,6 +521,30 @@ test('numéro d\'étape au dessin : en tête des faits, coloré accent', () => {
     // Sans total : le numéro seul.
     const alone = infoLayout(ctx, { ...content, step: { n: 3, total: null } }, { size: 10, design: 'card' });
     assert.equal(alone.rows[1].items[0].text, '3');
+});
+
+test('marqueur DNF au dessin : pastille en tête des faits, texte en étiquette', () => {
+    const ctx = fakeContext();
+    const content = { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, finds: null, step: { n: 3, total: 12 }, dnf: true };
+    const card = infoLayout(ctx, content, { size: 10, design: 'card', strings: { dnf: 'DNF' } });
+    const facts = card.rows[1].items;
+    // La pastille DNF précède le numéro d'étape.
+    assert.equal(facts[0].kind, 'chip');
+    assert.equal(facts[0].text, 'DNF');
+    assert.equal(facts.find((i) => i.role === 'step')?.text, '3/12');
+    // Une trouvaille n'a pas de marqueur.
+    const find = infoLayout(ctx, { ...content, dnf: false }, { size: 10, design: 'card' });
+    assert.equal(find.rows[1].items[0].text, '3/12');
+    // Étiquette (ligne unique) : texte gras en tête, sans séparateur initial.
+    const tag = infoLayout(ctx, content, { size: 10, design: 'tag' });
+    const items = tag.rows[0].items;
+    const at = items.findIndex((i) => i.text === 'DNF');
+    assert.ok(at > 0, 'après le nom');
+    assert.equal(items[at].role, 'dnf');
+    assert.notEqual(items[at + 1]?.kind, undefined);
+    // Sans la chaîne fournie : repli « DNF ».
+    const fallback = infoLayout(ctx, content, { size: 10, design: 'card' });
+    assert.equal(fallback.rows[1].items[0].text, 'DNF');
 });
 
 test('nom trop long tronqué, contenu partiel', () => {

@@ -844,7 +844,7 @@ export function createParcoursPlayDraw(deps) {
                     size: info.size * ratio * scale,
                     locale: document.documentElement.lang || undefined,
                     glyphs: { user: glyph },
-                    strings: { by: ownerText, corrected: t('coords corrigées') },
+                    strings: { by: ownerText, corrected: t('coords corrigées'), dnf: t('DNF') },
                 }),
             });
             infoLayoutMemo.sprites.delete(key);
