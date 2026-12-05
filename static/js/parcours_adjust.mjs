@@ -8,7 +8,7 @@
 // L'état du parcours ouvert arrive par `getState()` ; `inputs` est muté en
 // place (même référence que parcours_data.js). Reconstruction, liste, plan et
 // chronologie sont injectés — pas d'import de parcours_data.js.
-import { KIND_BASE, LEG_KEY_PREFIX } from './parcours_reconstruct.mjs';
+import { LEG_KEY_PREFIX, isDerivedStop } from './parcours_reconstruct.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -385,7 +385,7 @@ export function createParcoursAdjust(deps) {
     }
 
     function moveStop(day, key, delta) {
-        const keys = day.stops.filter((stop) => stop.kind !== KIND_BASE).map((stop) => stop.key);
+        const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
         const from = keys.indexOf(key);
         const to = from + delta;
         if (from < 0 || to < 0 || to >= keys.length) return;
@@ -400,7 +400,7 @@ export function createParcoursAdjust(deps) {
         const sourceDay = s().ordered?.days.find((d) => d.stops.some((stop) => stop.key === key));
         const source = sourceDay?.stops.find((stop) => stop.key === key);
         const original = source?.movedFrom || sourceDay?.date;
-        const keys = day.stops.filter((stop) => stop.kind !== KIND_BASE).map((stop) => stop.key);
+        const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
         keys.splice(Math.min(index, keys.length), 0, key);
         save(keys.map((k, rank) => (k === key
             ? { key: k, day: day.date === original ? null : day.date, rank }
@@ -408,7 +408,7 @@ export function createParcoursAdjust(deps) {
     }
 
     function resetDayOrder(day) {
-        save(day.stops.filter((stop) => stop.kind !== KIND_BASE).map((stop) => ({ key: stop.key, rank: null })));
+        save(day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => ({ key: stop.key, rank: null })));
     }
 
     // Écritures encore en file ou en vol quand la page se ferme : renvoyées

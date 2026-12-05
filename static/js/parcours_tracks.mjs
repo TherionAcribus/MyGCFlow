@@ -30,7 +30,7 @@
 // Aucune dépendance au DOM ni à OpenLayers : testé sous Node
 // (tests/js/parcours_tracks.test.mjs).
 
-import { KIND_BASE, reconstructParcours } from './parcours_reconstruct.mjs';
+import { isDerivedStop, reconstructParcours } from './parcours_reconstruct.mjs';
 import {
     cameraOffsets,
     hasPosition,
@@ -277,7 +277,7 @@ export function matchStopsToTracks(reconstructed, tracks, offsetMin,
     if (!tracks?.length) return matches;
     for (const day of reconstructed?.days || []) {
         for (const stop of day.stops) {
-            if (stop.kind === KIND_BASE) continue;
+            if (isDerivedStop(stop)) continue;
             let best = null;
             for (const pass of passesNear([stop.lon, stop.lat], tracks, radiusM)) {
                 const closest = pass.pieces.reduce((a, b) => (b.d < a.d ? b : a));

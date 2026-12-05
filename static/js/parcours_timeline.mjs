@@ -276,7 +276,8 @@ export function buildParcoursTimeline(reconstructed, {
                 km += legKm;
             }
             let dwell;
-            if (stop.kind === 'base') dwell = o.baseQ;
+            // Retour au parking (`returnOf`) : bref arrêt, comme une base.
+            if (stop.kind === 'base' || stop.returnOf) dwell = o.baseQ;
             else if (proportional) dwell = quanta((stop.visitMin ?? 0) * o.propQPerMinute, o.propMinStopQ);
             else dwell = o.stopQ;
             // Photos : chacune a son temps d'écran, ajouté à celui de l'étape.

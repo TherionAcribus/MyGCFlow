@@ -7,7 +7,7 @@
 import { showToast, t } from './notifications.js';
 import { formatUtcOffset, offsetSourceLabel, trackRange } from './parcours_labels.mjs';
 import { parcoursStops } from './parcours_model.mjs';
-import { KIND_BASE } from './parcours_reconstruct.mjs';
+import { isDerivedStop } from './parcours_reconstruct.mjs';
 import { OFFSET_COMPUTER, OFFSET_MANUAL, trackDiagnosis } from './parcours_tracks.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -86,7 +86,7 @@ export function createTracksPanel(deps) {
             // « 0 étape calée » n'est un problème que s'il y a des étapes à
             // caler : les bases ne sont jamais rattachées, elles ne comptent pas.
             const hasStops = parcoursStops(ordered).some(
-                (stop) => stop.kind !== KIND_BASE && Number.isFinite(stop.lon) && Number.isFinite(stop.lat));
+                (stop) => !isDerivedStop(stop) && Number.isFinite(stop.lon) && Number.isFinite(stop.lat));
             list.replaceChildren(...tracks.map((track) => {
                 const item = document.createElement('div');
                 item.className = 'd-flex align-items-center gap-2 py-1 parcours-track';

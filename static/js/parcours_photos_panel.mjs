@@ -17,8 +17,8 @@ import {
     stopLabel,
 } from './parcours_labels.mjs';
 import {
-    KIND_BASE,
     KIND_PLACE,
+    isDerivedStop,
     minutesToTime,
 } from './parcours_reconstruct.mjs';
 import {
@@ -628,7 +628,7 @@ export function createPhotosPanel(deps) {
             const group = document.createElement('optgroup');
             group.label = formatDay(day.date, { weekday: 'short', day: 'numeric', month: 'short' });
             for (const stop of day.stops) {
-                if (stop.kind === KIND_BASE) continue;
+                if (isDerivedStop(stop)) continue;
                 const opt = document.createElement('option');
                 opt.value = stop.key;
                 opt.textContent = `${Number.isFinite(stop.index) ? `${stop.index}. ` : ''}${stopLabel(stop)}`;

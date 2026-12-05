@@ -36,7 +36,7 @@
 // (tests/js/parcours_photos.test.mjs).
 
 import { groundDistanceKm } from './travel_trail.mjs';
-import { KIND_BASE, reconstructParcours } from './parcours_reconstruct.mjs';
+import { isDerivedStop, reconstructParcours } from './parcours_reconstruct.mjs';
 
 export const PHOTO_MATCH_RADIUS_M = 150;
 export const PHOTO_TIME_WINDOW_MIN = 45;
@@ -164,13 +164,13 @@ export function photoTimeVerified(photo, offsets = new Map()) {
     return hasPosition(photo) || photoCameraOffset(photo, offsets) !== undefined;
 }
 
-// Étapes candidates : toutes sauf les bases (on ne photographie pas « le
-// retour à l'hôtel » comme une étape), avec leur journée.
+// Étapes candidates : toutes sauf les bases et les retours au parking (on ne
+// photographie pas « le retour à l'hôtel » comme une étape), avec leur journée.
 function candidates(reconstructed) {
     const out = [];
     for (const day of reconstructed?.days || []) {
         for (const stop of day.stops) {
-            if (stop.kind !== KIND_BASE) out.push({ stop, date: day.date });
+            if (!isDerivedStop(stop)) out.push({ stop, date: day.date });
         }
     }
     return out;

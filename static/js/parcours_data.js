@@ -113,6 +113,8 @@ import {
     REASON_TIME,
     REASON_TRACK,
     isCountedStop,
+    isDerivedStop,
+    isParkingReturn,
     minutesToTime,
 } from './parcours_reconstruct.mjs';
 import {
@@ -1080,11 +1082,13 @@ function tablerGlyph(className) {
 }
 
 function pinnedTimeOf(stop) {
+    // Retour au parking : étape dérivée, l'heure du lieu est celle de l'aller.
+    if (isParkingReturn(stop)) return null;
     return stop.kind === KIND_PLACE ? placeOf(stop)?.time || null : overrideOf(stop.key)?.pinnedTime || null;
 }
 
 function pinStopTime(stop, time) {
-    if (time === '') return;
+    if (time === '' || isDerivedStop(stop)) return;
     if (stop.kind === KIND_PLACE) updatePlace(stop.placeId, { time });
     else saveOverrides([{ key: stop.key, pinnedTime: time }]);
 }

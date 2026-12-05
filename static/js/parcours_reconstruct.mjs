@@ -49,6 +49,27 @@ export function isCountedStop(stop) {
     return !UNCOUNTED_KINDS.has(stop?.kind);
 }
 
+// Retour au parking : quand un lieu ou une base de catégorie « parking »
+// ouvre une boucle à pied, la reconstruction ramène le géocacheur à sa
+// voiture avant le trajet suivant qui n'est pas à pied (ou en fin de
+// journée). Étape dérivée, comme les passages de base : clé
+// `<clé du parking>:back`, `returnOf` = clé du parking, ni rang, ni heure,
+// ni photo, ni trace. Une étape à moins de PARKING_SAME_SPOT_M du parking
+// y est déjà : pas de retour.
+export const PARKING_CATEGORY = 'parking';
+export const PARKING_RETURN_SUFFIX = ':back';
+export const PARKING_SAME_SPOT_M = 60;
+
+export function isParkingReturn(stop) {
+    return typeof stop?.returnOf === 'string';
+}
+
+// Étape posée par la reconstruction elle-même (passage de base, retour au
+// parking) : pas de rang, pas d'heure épinglée, pas de photo ni de trace.
+export function isDerivedStop(stop) {
+    return stop?.kind === KIND_BASE || isParkingReturn(stop);
+}
+
 // Raisons de la place d'une étape (codes, traduits par l'appelant).
 export const REASON_TIME = 'time';            // heure sûre (Lab, épinglée)
 export const REASON_LOG_ORDER = 'log-order';  // ordre de saisie des logs, retenu
@@ -61,6 +82,7 @@ export const REASON_MANUAL = 'manual';        // ordre fixé par l'utilisateur
 export const REASON_BASE = 'base';            // départ ou retour à la base
 export const REASON_PHOTO = 'photo';          // heure d'une photo rattachée (lot 4)
 export const REASON_TRACK = 'track';          // heure de passage d'une trace GPS (lot 5)
+export const REASON_PARKING_RETURN = 'parking-return'; // retour à la voiture
 
 // Verdict sur l'ordre des logs d'une journée.
 export const LOG_ORDER_TRUSTED = 'trusted';
@@ -157,7 +179,7 @@ export function minutesToTime(minutes) {
 
 export function visitMinutes(stop, opts = RECONSTRUCT_DEFAULTS) {
     if (stop.kind === 'dnf') return opts.dnfVisitMin;
-    if (stop.kind === KIND_BASE) return 0;
+    if (stop.kind === KIND_BASE || isParkingReturn(stop)) return 0;
     if (stop.kind === KIND_PLACE) return opts.placeVisitMin;
     const value = opts.visitMin[stop.type];
     return Number.isFinite(value) ? value : opts.defaultVisitMin;
@@ -616,6 +638,68 @@ function applyManualRanks(stops, order, ranks, reasons, confidence, anchorMin, o
     return insertCheapestFirst([...ranked], order.filter((i) => !rankedSet.has(i)), makeDistance(stops), opts);
 }
 
+// Mode effectif du trajet `from` → `to`, comme scheduleDay le choisira :
+// itinéraire calculé, sinon mode imposé, sinon selon la distance.
+function effectiveLegMode(from, to, opts, overrides, legHints) {
+    const hint = legHints?.get?.(`${from.key}>${to.key}`);
+    if (hint && Number.isFinite(hint.minutes) && hint.mode) return hint.mode;
+    return legModeFor(groundDistanceKm(point(from), point(to)), forcedLegMode(overrides, from.key, to.key), opts);
+}
+
+function isParkingStop(stop) {
+    return (stop.kind === KIND_PLACE || stop.kind === KIND_BASE) && stop.category === PARKING_CATEGORY
+        && !isParkingReturn(stop);
+}
+
+// Boucles à pied depuis un parking : `order` (indices dans `all`) reçoit,
+// pour chaque parking où l'on arrive, un retour à la voiture avant le premier
+// trajet qui n'est pas à pied, ou en fin de journée. Rien si la boucle finit
+// déjà au parking (dernière étape à moins de PARKING_SAME_SPOT_M, ou trajet
+// suivant qui y mène). Un parking atteint à pied pendant une boucle n'en
+// ouvre pas d'autre : la voiture est restée au premier. `onAdd(stop)` est
+// appelé pour chaque retour ajouté à `all` (pour compléter les tableaux
+// parallèles) ; retourne le nouvel ordre.
+function insertParkingReturns(all, order, opts, { overrides = null, legHints = null, onAdd } = {}) {
+    if (!order.some((i) => isParkingStop(all[i]))) return order;
+    const atSpot = (stop, parking) => groundDistanceKm(point(stop), point(parking)) * 1000 <= PARKING_SAME_SPOT_M;
+    const out = [];
+    let open = null;
+    const close = (cur, next) => {
+        const parking = open;
+        open = null;
+        if (atSpot(cur, parking) || (next && atSpot(next, parking))) return;
+        const back = {
+            key: `${parking.key}${PARKING_RETURN_SUFFIX}`, kind: parking.kind, type: parking.type,
+            name: parking.name || '', code: null, lon: parking.lon, lat: parking.lat, logId: null,
+            localTime: null, placeId: parking.placeId ?? null, category: parking.category,
+            icon: parking.icon || null, returnOf: parking.key,
+        };
+        all.push(back);
+        onAdd(back);
+        out.push(all.length - 1);
+    };
+    for (let k = 0; k < order.length; k++) {
+        const cur = all[order[k]];
+        out.push(order[k]);
+        if (!open && isParkingStop(cur)) {
+            open = cur;
+        }
+        if (!open) continue;
+        const nextIndex = order[k + 1];
+        if (nextIndex === undefined) {
+            close(cur, null);
+            break;
+        }
+        const next = all[nextIndex];
+        if (effectiveLegMode(cur, next, opts, overrides, legHints) !== 'walk') {
+            close(cur, next);
+            // Le trajet suivant mène peut-être à un autre parking : il ouvrira
+            // sa propre boucle au tour suivant.
+        }
+    }
+    return out;
+}
+
 // Reconstruit une journée : `day` = { date, stops } des entrées
 // (parcours_dataset.py). Options :
 //   overrides : Map clé → { rank?, pinnedTime? } (ajustements, lot 3) ;
@@ -707,6 +791,15 @@ export function reconstructDay(day, {
         pushBase();
         order = [...order, all.length - 1];
     }
+    all = [...all];
+    order = insertParkingReturns(all, order, opts, {
+        overrides, legHints,
+        onAdd: () => {
+            anchorMin.push(null);
+            reasons.push(REASON_PARKING_RETURN);
+            confidence.push(CONFIDENCE_MANUAL);
+        },
+    });
     const { arrival, visit, legs, compressed } = scheduleDay(all, order, anchorMin, opts, { overrides, legHints });
     // Ordre contraire aux heures sûres (manuel, ou ancres en contradiction) :
     // l'horloge affichée recule au passage d'une ancre à l'autre.

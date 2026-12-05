@@ -9,7 +9,7 @@
 // par `getState()`, gestes (ajustements, lieux, pose) injectés — pas
 // d'import de parcours_data.js.
 import { showConfirmation, t } from './notifications.js';
-import { KIND_BASE, KIND_PLACE, forcedLegMode, isCountedStop, minutesToTime } from './parcours_reconstruct.mjs';
+import { KIND_BASE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
 import { stopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
@@ -321,7 +321,7 @@ export function createParcoursPlan(deps) {
         };
         const place = deps.placeOf(stop);
 
-        if (stop.kind !== KIND_BASE) {
+        if (!isDerivedStop(stop)) {
             const row = document.createElement('div');
             row.className = 'parcours-bubble-row';
             const input = document.createElement('input');
@@ -709,10 +709,11 @@ export function createParcoursPlan(deps) {
         }
         // Points ensuite, du dernier au premier : le n° 1 est dessiné
         // au-dessus quand deux étapes se recouvrent. Une base n'est dessinée
-        // qu'une fois.
+        // qu'une fois, un parking aussi (son retour n'a pas de point à lui).
         const labels = paints.currentStopLabels();
         const seen = new Set();
         for (const stop of [...parcoursStops(ordered)].reverse()) {
+            if (stop.returnOf && stop.kind !== KIND_BASE) continue;
             const id = stop.kind === KIND_BASE ? `base:${stop.placeId}` : stop.key;
             if (seen.has(id)) continue;
             seen.add(id);

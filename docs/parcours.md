@@ -1155,6 +1155,7 @@ Ce que la reconstruction en fait (`applyAdjustments`, puis
 | `day` | L'étape passe à une autre journée de la plage (`movedFrom` garde la date d'origine, « déplacée du… ») ; son rang est effacé |
 | `excluded` | L'étape sort du parcours, de la chronologie et des comptes ; listée barrée en fin de journée, « Réintégrer » |
 | lieu (`place`) | Une étape de plus dans sa journée, à son heure si elle en a une (raison `pinned`), sinon au moindre détour ; visite de 30 min ; jamais comptée (`index` null, `{etapes}`, résumé) |
+| parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`) |
 | base (`base`) | Départ et retour de chaque journée qui a des étapes (clés `place:<id>:<date>:start` / `:end`, visite 0) ; une base datée prime sur une base « toutes les journées » ; elle oriente l'ordre géographique de la journée. Son `role` restreint l'extrémité servie : `start` (départ seul), `end` (retour seul) ou `both` — pour chaque extrémité, la base datée prime (rôle précis puis `both`), sinon celle de toutes les journées |
 
 Pendant la lecture, lieux et bases n'ont pas de point WebGL. Ils sont
@@ -1931,8 +1932,9 @@ corrigées » de la liste.
   moins de 60 m d'un lieu ou d'une base de la journée (ou sans date)
   écartés. « Créer ce lieu » pose un lieu de catégorie `parking`, sans
   heure : la reconstruction le place, et son tronçon se règle comme les
-  autres (lignes de trajet : voiture jusqu'au parking, puis à pied). Rien n'est
-  retenu d'une proposition ignorée. Relevé `parkings` (date → liste) de
+  autres (lignes de trajet : voiture jusqu'au parking, puis à pied, et retour
+  à la voiture en fin de boucle — voir « parking » dans le tableau des
+  ajustements). Rien n'est retenu d'une proposition ignorée. Relevé `parkings` (date → liste) de
   `getParcoursSnapshot()`.
 
 ## Reconstruction (`parcours_reconstruct.mjs`)

@@ -639,6 +639,37 @@ test('un lieu posé à son heure devient une étape de sa journée', async ({ pa
   await expect(page.locator('#parcoursSummary')).toContainText('5 étapes');
 });
 
+test('parking : la boucle à pied revient à la voiture, étape dérivée sans réglage', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  // Près de GCPAR03 : la journée 1 se fait à pied depuis le parking.
+  const created = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'place', name: 'Parking du lac', lat: 45.8985, lon: 6.114, date: '2025-07-12', category: 'parking' },
+  });
+  expect(created.status()).toBe(201);
+  const placeKey = `place:${(await created.json()).place.id}`;
+  const backKey = `${placeKey}:back`;
+  await openReady(page);
+  const day1 = (await snapshot(page)).days[0];
+  expect(day1.keys[0]).toBe(placeKey);
+  // Fin de journée : retour à la voiture, sans compter d'étape de plus.
+  expect(day1.keys.at(-1)).toBe(backKey);
+  expect(day1.reasons.at(-1)).toBe('parking-return');
+  await expect(page.locator('#parcoursSummary')).toContainText('5 étapes');
+  await expect(row(page, backKey)).toContainText('retour à la voiture');
+  // Ni flèches ni poignée ; son panneau n'offre ni heure ni durée.
+  await row(page, backKey).hover();
+  await expect(row(page, backKey).locator('.parcours-stop-up')).toHaveCount(0);
+  await row(page, backKey).locator('.parcours-stop-text').click();
+  const panel = page.locator(`.parcours-stop-edit[data-edit-key="${backKey}"]`);
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.parcours-edit-time')).toHaveCount(0);
+  await expect(panel.locator('.parcours-edit-visit')).toHaveCount(0);
+  // Un seul point sur le plan : celui du parking.
+  const styled = Object.keys((await snapshot(page)).stopStyles);
+  expect(styled).toContain(placeKey);
+  expect(styled).not.toContain(backKey);
+});
+
 test('annuler / rétablir : création et suppression de lieu', async ({ page, request }) => {
   const errors = collectErrors(page);
   await openReady(page);

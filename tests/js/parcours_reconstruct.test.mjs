@@ -11,6 +11,9 @@ import {
     KIND_PLACE,
     REASON_BASE,
     REASON_MANUAL,
+    REASON_PARKING_RETURN,
+    isDerivedStop,
+    isParkingReturn,
     REASON_PINNED,
     LOG_ORDER_NONE,
     LOG_ORDER_REJECTED,
@@ -402,6 +405,67 @@ test('base : départ et retour de chaque journée, la base datée prime', () => 
     assert.equal(d2.stops[0].category, 'other');
     assert.equal(d1.stops[1].arrivalMin > 540, true);
     assert.equal(result.stopCount, 3);
+});
+
+test('parking : la boucle à pied revient à la voiture avant de la reprendre', () => {
+    const parking = { id: 7, kind: KIND_PLACE, name: 'Parking du lac', lat: 45, lon: at(0), date: '2025-07-12',
+        time: null, category: 'parking', icon: null };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 100, { logId: 4 }),
+    ] }];
+    const [day] = reconstructParcours({ days, places: [parking] }).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+    const back = day.stops[4];
+    assert.equal(isParkingReturn(back), true);
+    assert.equal(isDerivedStop(back), true);
+    assert.equal(isDerivedStop(day.stops[1]), false);
+    assert.deepEqual([back.kind, back.returnOf, back.placeId, back.category, back.lon], [KIND_PLACE, 'place:7', 7, 'parking', at(0)]);
+    assert.equal(back.reason, REASON_PARKING_RETURN);
+    assert.equal(back.visitMin, 0);
+    assert.equal(back.index, null);
+    assert.deepEqual(day.stops.map((s) => s.index), [1, null, 2, 3, null, 4]);
+    // À pied jusqu'au parking, puis en voiture depuis le parking.
+    assert.deepEqual(day.legs.map((l) => `${l.from}>${l.to}:${l.mode}`), [
+        'A>place:7:car', 'place:7>B:walk', 'B>C:walk', 'C>place:7:back:walk', 'place:7:back>E:car',
+    ]);
+
+    // Boucle en fin de journée : retour à la voiture quand même.
+    const [last] = reconstructParcours({
+        days: [{ date: '2025-07-12', stops: [stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 })] }],
+        places: [parking],
+    }).days;
+    assert.deepEqual(keys(last), ['A', 'place:7', 'B', 'C', 'place:7:back']);
+
+    // Boucle qui finit déjà au parking (dernière cache à 30 m) : pas de retour.
+    const [near] = reconstructParcours({
+        days: [{ date: '2025-07-12', stops: [
+            stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 0.3, { logId: 3 }), stop('E', 100, { logId: 4 }),
+        ] }],
+        places: [parking],
+    }).days;
+    assert.equal(near.stops.some(isParkingReturn), false, keys(near).join(' '));
+
+    // Lieu d'une autre catégorie : aucun retour.
+    const [view] = reconstructParcours({ days, places: [{ ...parking, category: 'viewpoint' }] }).days;
+    assert.equal(view.stops.some(isParkingReturn), false);
+
+    // Trajet imposé en voiture au milieu de la boucle : elle s'arrête là.
+    const [forced] = reconstructParcours({
+        days, places: [parking], overrides: [{ key: 'leg:B>C', legMode: 'car' }],
+    }).days;
+    assert.deepEqual(keys(forced), ['A', 'place:7', 'B', 'place:7:back', 'C', 'E']);
+});
+
+test('parking en base : retour à la voiture avant de repartir, pas de doublon au retour du soir', () => {
+    const [day] = reconstructParcours({
+        days: [{ date: '2025-07-12', stops: [stop('B', 3, { logId: 1 }), stop('C', 6, { logId: 2 }), stop('E', 100, { logId: 3 })] }],
+        places: [{ id: 1, kind: KIND_BASE, name: 'Parking', lat: 45, lon: at(0), date: null, category: 'parking' }],
+    }).days;
+    assert.deepEqual(keys(day), [
+        'place:1:2025-07-12:start', 'B', 'C', 'place:1:2025-07-12:start:back', 'E', 'place:1:2025-07-12:end',
+    ]);
+    assert.equal(day.stops[3].kind, KIND_BASE);
+    assert.equal(day.stops[3].visitMin, 0);
 });
 
 test('bases à rôles : partir d’un hôtel, dormir au camping', () => {

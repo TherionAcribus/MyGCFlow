@@ -15,6 +15,7 @@ import {
     REASON_LATE_TYPE,
     REASON_LOG_ORDER,
     REASON_MANUAL,
+    REASON_PARKING_RETURN,
     REASON_PHOTO,
     REASON_PINNED,
     REASON_TIME,
@@ -141,6 +142,7 @@ export function reasonLabel(reason) {
         case REASON_PINNED: return t('heure épinglée');
         case REASON_MANUAL: return t('ordre manuel');
         case REASON_BASE: return t('base');
+        case REASON_PARKING_RETURN: return t('retour à la voiture');
         case REASON_PHOTO: return t('heure d’une photo');
         case REASON_TRACK: return t('heure de la trace');
         default: return '';
@@ -153,6 +155,7 @@ export function stopDetail(stop, photoCount = 0) {
     const parts = [];
     if (stop.code) parts.push(stop.code);
     if (stop.kind === 'dnf') parts.push(t('DNF'));
+    else if (stop.returnOf) parts.push(t('retour à la voiture'));
     else if (stop.kind === KIND_PLACE) parts.push(categoryLabel(stop.category) || t('lieu'));
     else if (stop.kind === KIND_BASE) { const c = categoryLabel(stop.category); if (c) parts.push(c); }
     else if (stop.type) parts.push(stop.type);

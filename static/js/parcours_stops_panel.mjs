@@ -30,6 +30,7 @@ import {
     REASON_PINNED,
     forcedLegMode,
     isCountedStop,
+    isDerivedStop,
     legModeFor,
     legOverrideKey,
     minutesToTime,
@@ -370,7 +371,7 @@ export function createStopsPanel(deps) {
         if (stops.length > 0 || excluded.length > 0) {
             const list = document.createElement('ol');
             list.className = 'list-unstyled mb-0 parcours-stop-list';
-            const movable = filtered ? [] : day.stops.filter((stop) => stop.kind !== KIND_BASE);
+            const movable = filtered ? [] : day.stops.filter((stop) => !isDerivedStop(stop));
             stops.forEach((stop, i) => {
                 list.append(...renderStopRow(stop, day, movable));
                 // Trajet vers l'étape suivante — seulement hors filtre, où
@@ -496,7 +497,7 @@ export function createStopsPanel(deps) {
             if (!day) return;
             collapsedDays.delete(day.date);
             if (day.date === date) {
-                const keys = day.stops.filter((stop) => stop.kind !== KIND_BASE).map((stop) => stop.key);
+                const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
                 keys.push(...keys.splice(keys.indexOf(key), 1));
                 deps.reorderDay(keys);
             } else {
@@ -508,16 +509,22 @@ export function createStopsPanel(deps) {
         const day = days.find((d) => d.date === section?.dataset.date);
         const target = mark.row.dataset.stopKey;
         if (!day || !target) return;
+        // Rang de dépôt parmi les étapes classables : lâchée sur une étape
+        // dérivée (passage de base, retour au parking), l'étape prend la
+        // place de la première étape classable qui la suit.
+        const at = day.stops.findIndex((stop) => stop.key === target);
+        if (at < 0) return;
+        const targetStop = day.stops[at];
+        const before = (keys) => day.stops.slice(0, at).filter((stop) => !isDerivedStop(stop) && keys(stop)).length;
+        const offset = isDerivedStop(targetStop) ? 0 : (mark.after ? 1 : 0);
         if (day.date === date) {
-            const keys = day.stops.filter((stop) => stop.kind !== KIND_BASE).map((stop) => stop.key)
+            const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key)
                 .filter((k) => k !== key);
-            keys.splice(keys.indexOf(target) + (mark.after ? 1 : 0), 0, key);
+            keys.splice(before((stop) => stop.key !== key) + offset, 0, key);
             deps.reorderDay(keys);
         } else {
             // Autre journée : insérée au rang où elle est lâchée.
-            const rank = day.stops.filter((stop) => stop.kind !== KIND_BASE)
-                .findIndex((stop) => stop.key === target);
-            if (rank >= 0) deps.moveStopToDay(day, key, rank + (mark.after ? 1 : 0));
+            deps.moveStopToDay(day, key, before(() => true) + offset);
         }
     }
 
@@ -889,7 +896,7 @@ export function createStopsPanel(deps) {
         });
         const place = deps.placeOf(stop);
 
-        if (stop.kind !== KIND_BASE) {
+        if (!isDerivedStop(stop)) {
             const row = document.createElement('div');
             row.className = 'd-flex align-items-center gap-2 flex-wrap mb-2';
             const label = document.createElement('label');
