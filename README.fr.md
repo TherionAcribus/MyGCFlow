@@ -282,7 +282,12 @@ Release GitHub.
 - [docs/preferences-et-profils.md](docs/preferences-et-profils.md) — réglages globaux vs profils
 - [docs/async-tasks.md](docs/async-tasks.md) — API des tâches de fond
 - [docs/mode-evolution.md](docs/mode-evolution.md) — mode Évolution (apparition et disparition des caches d'une zone, imports CSV)
+- [docs/mode-poses.md](docs/mode-poses.md) — page Mes poses (vie des caches posées, moteur de cycle de vie, pseudos des visiteurs)
 - [docs/parcours.md](docs/parcours.md) — page Parcours (reconstruction de l'ordre et des heures, lecture et vidéo, ajustements, photos, traces GPS, itinéraires, fiche des caches, cartons)
+- [docs/page-statistiques.md](docs/page-statistiques.md) — page Statistiques (tableaux de bord, galerie de graphiques, filtres et périodes, exports, mode présentation, vidéo du tableau)
+- [docs/carte-zones.md](docs/carte-zones.md) — cartes par zones (moteur des zones, couche de la carte, mini-cartes de la page Statistiques)
+- [docs/zones-ajouter-un-pays.md](docs/zones-ajouter-un-pays.md) — ajouter les subdivisions d'un pays aux cartes par zones (recettes, données générées)
+- [docs/fonds-de-carte.md](docs/fonds-de-carte.md) — fonds de carte (Plan IGN et calques pour la France, fonds topo Stadia, disponibilité)
 - [docs/lab-caches.md](docs/lab-caches.md) — étapes Adventure Lab (exports par fichiers, import, sources affichées, cas en attente)
 - [docs/logs-geocaching.md](docs/logs-geocaching.md) — logs Geocaching (DNF, actions de poseur, logs reçus sur ses caches) : contrat `mygcflow-logs`, stockage, import
 - [docs/traits-de-deplacement.md](docs/traits-de-deplacement.md) — traits de déplacement (calcul du trajet, synchronisation, coût)

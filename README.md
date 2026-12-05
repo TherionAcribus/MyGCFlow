@@ -264,7 +264,12 @@ GitHub Release.
 - [docs/preferences-et-profils.md](docs/preferences-et-profils.md) — global settings vs. profiles
 - [docs/async-tasks.md](docs/async-tasks.md) — background tasks API
 - [docs/mode-evolution.md](docs/mode-evolution.md) — Evolution mode (caches of an area appearing and disappearing, CSV imports)
-- [docs/parcours.md](docs/parcours.md) — Trips page, in French (order and time reconstruction, playback and video, adjustments, photos, GPS tracks, routes, cache cards, title cards)
+- [docs/mode-poses.md](docs/mode-poses.md) — My hides page (life of your hidden caches, lifecycle engine, visitor names)
+- [docs/parcours.md](docs/parcours.md) — Trips page (order and time reconstruction, playback and video, adjustments, photos, GPS tracks, routes, cache cards, title cards)
+- [docs/page-statistiques.md](docs/page-statistiques.md) — Statistics page (dashboards, chart gallery, filters and periods, exports, presentation mode, dashboard video)
+- [docs/carte-zones.md](docs/carte-zones.md) — colored areas (zone engine, map layer, area maps of the Statistics page)
+- [docs/zones-ajouter-un-pays.md](docs/zones-ajouter-un-pays.md) — adding a country's subdivisions to the colored areas (recipes, generated data)
+- [docs/fonds-de-carte.md](docs/fonds-de-carte.md) — basemaps (IGN map and layers for France, Stadia topo maps, availability)
 - [docs/lab-caches.md](docs/lab-caches.md) — Adventure Lab stages (file exports, import, displayed sources, pending cases)
 - [docs/logs-geocaching.md](docs/logs-geocaching.md) — Geocaching logs (DNFs, owner actions, logs on your caches): `mygcflow-logs` contract, storage, import
 - [docs/traits-de-deplacement.md](docs/traits-de-deplacement.md) — travel trail (route computation, timing, cost)
