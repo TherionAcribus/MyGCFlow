@@ -69,7 +69,7 @@ import {
     createInfoVisibility, currentInfo, fixedInfoPosition, fixedInfoScale, infoContent, infoEnabled, infoFilterPass, placeInfoLabels,
     secondsToQuanta,
 } from './parcours_info.mjs';
-import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
+import { drawInfo, drawInfoLeader, infoColors, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
 import { slotLabels } from './parcours_tbar.mjs';
@@ -1270,7 +1270,15 @@ export function createParcoursPlayDraw(deps) {
     // précédé, s'il y en a, de ses photos favorites (`photoIds` ; `mosaic` :
     // vignettes carrées en rangée).
     function drawCard(ctx, ratio, text, alpha, photoIds = [], mosaic = false) {
-        const font = pageFontFamily();
+        // Couleurs, police et design du bloc fiche du thème : le carton parle
+        // avec la même voix que la fiche des caches. Sans étape en cours,
+        // l'accent « de l'étape » ne peut se résoudre : la couleur d'accent fixe.
+        const info = paints.infoSettings();
+        const font = infoFontFamily(info.font, pageFontFamily());
+        const colors = infoColors(info.design, {
+            textColor: info.text_color, backgroundColor: info.background_color,
+            backgroundOpacity: info.background_opacity, accent: info.accent_color,
+        });
         const titleSize = 30 * ratio;
         const subtitleSize = 17 * ratio;
         const detailSize = 13 * ratio;
@@ -1302,23 +1310,32 @@ export function createParcoursPlayDraw(deps) {
             paintCardTiles(ctx, ratio, photos, groupTop + 6 * ratio);
             top = groupTop + photos.height + 12 * ratio + between;
         }
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-        ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') ctx.roundRect(cx - boxW / 2, top, boxW, boxH, 14 * ratio);
-        else ctx.rect(cx - boxW / 2, top, boxW, boxH);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
+        if (colors.fill) {
+            ctx.fillStyle = colors.fill;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') ctx.roundRect(cx - boxW / 2, top, boxW, boxH, 14 * ratio);
+            else ctx.rect(cx - boxW / 2, top, boxW, boxH);
+            ctx.fill();
+        }
+        // Sans fond (design « texte »), le liseré détache le titre de la carte.
+        const halo = colors.fill ? null : colors.halo;
+        const line = (txt, y, size, weight, color) => {
+            ctx.font = `${weight} ${size}px ${font}`;
+            if (halo) {
+                ctx.strokeStyle = halo;
+                ctx.lineWidth = Math.max(2 * ratio, size * 0.22);
+                ctx.lineJoin = 'round';
+                ctx.strokeText(txt, cx, y);
+            }
+            ctx.fillStyle = color;
+            ctx.fillText(txt, cx, y);
+        };
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.font = `700 ${titleSize}px ${font}`;
-        ctx.fillText(text.title, cx, top + padY);
-        ctx.font = `400 ${subtitleSize}px ${font}`;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.fillText(text.subtitle, cx, top + padY + titleSize + gap);
+        line(text.title, top + padY, titleSize, 700, colors.text);
+        line(text.subtitle, top + padY + titleSize + gap, subtitleSize, 400, colors.muted);
         if (text.detail) {
-            ctx.font = `400 ${detailSize}px ${font}`;
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-            ctx.fillText(text.detail, cx, top + padY + titleSize + gap + subtitleSize + gap);
+            line(text.detail, top + padY + titleSize + gap + subtitleSize + gap, detailSize, 400, colors.muted);
         }
         ctx.restore();
     }

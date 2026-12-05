@@ -80,6 +80,12 @@ test('captures repos et lecture de chaque thème', async ({ page }) => {
     // Lecture : la capture vise le milieu de la deuxième journée — trait des
     // deux couleurs de journées, étapes passées, fiche éventuelle.
     await page.locator('#btnQuickPreview').click();
+    // Carton d'ouverture « Jour 1 » : couleurs et police du bloc fiche du thème.
+    await expect.poll(
+      async () => (await snapshot(page)).scene?.cardText?.title ?? null,
+      { timeout: 20_000, intervals: [50] },
+    ).toBe('Jour 1');
+    await page.locator('#map').screenshot({ path: path.join(OUT, `${label}-carton.png`) });
     await expect.poll(
       async () => {
         const p = (await snapshot(page)).playStops;

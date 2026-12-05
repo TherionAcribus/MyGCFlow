@@ -864,6 +864,16 @@ Relevé : `listPlaying` de `getParcoursSnapshot()`.
   clôture ajoutés après l'outro quand les cartons sont actifs, fondu de
   3 quanta aux deux bouts.
 
+Le dessin des cartons parle avec la même voix que la fiche des caches :
+couleurs, police et design du bloc `points.parcours_info` du thème
+(`infoColors` — fond arrondi de la couleur de fond en carte et étiquette,
+fond d'accent en bandeau, texte seul liseré dans le design « texte »).
+L'accent « couleur de l'étape » ne pouvant se résoudre sans étape en
+cours, c'est toujours la couleur d'accent fixe. Le titre est au texte
+plein, date et bilan au texte atténué. La planche de fin de journée
+(`day_recap`), elle, reste un effet de nuit : voile sombre et titre
+blanc, quel que soit le thème.
+
 **Tête** (réglage « Géocacheur », défaut : pictogramme) : un rond de la
 couleur du trait et un glyphe Tabler (`ti-walk`, `ti-bike`, `ti-car`,
 `ti-plane`, `ti-moon`), lu dans la feuille de style et dessiné au canevas.
