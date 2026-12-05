@@ -1437,13 +1437,27 @@ appareils, détail d'une photo, lieux proposés, réglages d'affichage. Un
 contrôle d'un onglet fermé n'est pas visible : les specs ouvrent
 `a[href="#photos"]` avant d'y toucher.
 
-**Grille** (`photoGridGroups`, parcours_photos.mjs) : une rubrique par
-journée de prise de vue (date corrigée par le recalage de l'appareil), les
-photos sans heure en dernier ; filtres Toutes / Non rattachées / Masquées,
-avec leurs comptes. Clic simple : détail de la photo. Ctrl (Cmd) + clic
+**Grille** (`photoGridGroups`, parcours_photos.mjs), **rangée par étape**
+(2026-12-05) : une rubrique par journée, et dans chacune une section par
+étape qui a des photos (`.parcours-photo-section[data-stop-key]` : numéro
+de la liste, nom, heure), dans l'ordre du parcours. Les photos rattachées à
+rien forment des sections « n photos non rattachées » (`.is-loose`, bord en
+pointillés, heures de prise de vue), glissées à leur heure entre les étapes
+(avant l'étape dont l'arrivée suit leur heure ; sans heure, en tête). Une
+photo rattachée est rangée dans la journée de SON ÉTAPE — prise un autre
+jour ou sans heure (photo sans EXIF rattachée à la main) comprise ; une
+photo libre, dans celle de sa prise de vue (date corrigée par le recalage
+de l'appareil), les sans heure en dernier (« Sans date »). Chaque vignette
+rattachée porte en bas à gauche la source du rattachement
+(`.parcours-photo-source-badge[data-source]` : main, position, trace,
+heure, log — `MATCH_ICONS` du panneau ; libellé complet dans la bulle). Le
+résultat du calcul se lit ainsi d'un coup d'œil : une photo mal rangée saute
+aux yeux. Filtres Toutes / Non rattachées / Favorites / Masquées, avec leurs
+comptes. Clic simple : détail de la photo. Ctrl (Cmd) + clic
 ajoute ou retire une photo de la sélection — celle dont le détail était
-ouvert y entre aussi —, Maj + clic ajoute la plage depuis le dernier clic,
-et « Tout sélectionner » prend une journée. La barre de la sélection
+ouvert y entre aussi —, Maj + clic ajoute la plage depuis le dernier clic
+(dans l'ordre affiché, sections comprises), « Tout sélectionner » prend
+une journée et « Sélectionner » (au survol d'une section) une étape. La barre de la sélection
 rattache à une étape (ou rend l'automatique), masque, montre ou supprime
 (après confirmation), en une requête. La sélection se réduit aux photos
 affichées : une photo qui sort du filtre (rattachée sous « Non

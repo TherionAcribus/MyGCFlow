@@ -388,21 +388,70 @@ export function favoritePhotoIds(photos) {
     return new Set((Array.isArray(photos) ? photos : []).filter((p) => p?.favorite).map((p) => p.id));
 }
 
-// → [{ date: 'AAAA-MM-JJ' | null (sans heure), ids }] : journées dans
-// l'ordre, photos sans heure en dernier ; dans une journée, l'ordre de prise
-// de vue.
-export function photoGridGroups(photos, matches, offsets = new Map(), filter = PHOTO_FILTER_ALL) {
-    const groups = [];
+// Rangée par étape : dans chaque journée, une section par étape qui a des
+// photos (dans l'ordre du parcours), et les photos rattachées à rien
+// glissées à leur heure entre ces sections — le résultat du rattachement se
+// lit d'un coup d'œil, une erreur saute aux yeux. Une photo rattachée est
+// rangée dans la journée de SON ÉTAPE (`ordered`, parcours reconstruit), même
+// prise un autre jour ou sans heure ; une photo libre, dans celle de sa prise
+// de vue. Sans `ordered`, les étapes suivent l'ordre de leur première photo.
+//
+// → [{ date: 'AAAA-MM-JJ' | null (sans heure), ids, sections: [{ key: clé
+// d'étape | null (hors étape), ids }] }] : journées dans l'ordre, sans heure
+// en dernier ; `ids` = les ids des sections mises bout à bout (ordre
+// affiché) ; dans une section, l'ordre de prise de vue.
+export function photoGridGroups(photos, matches, offsets = new Map(), filter = PHOTO_FILTER_ALL, ordered = null) {
+    const stops = new Map();
+    for (const day of ordered?.days || []) {
+        (day.stops || []).forEach((stop, rank) => stops.set(stop.key, { date: day.date, rank, arrivalMin: stop.arrivalMin }));
+    }
     const sorted = (Array.isArray(photos) ? photos : [])
         .filter((photo) => photo && photoInFilter(photo, matches?.get?.(photo.id), filter))
         .sort(byShot(offsets));
+    // date → { linked: Map clé → ids, first: Map clé → heure de la première
+    // photo, loose: [{ id, minutes }] }
+    const days = new Map();
     for (const photo of sorted) {
-        const date = photoDay(photo, offsets);
-        const last = groups[groups.length - 1];
-        if (last && last.date === date) last.ids.push(photo.id);
-        else groups.push({ date, ids: [photo.id] });
+        const key = matches?.get?.(photo.id)?.key || null;
+        const date = (key && stops.get(key)?.date) || photoDay(photo, offsets);
+        if (!days.has(date)) days.set(date, { linked: new Map(), first: new Map(), loose: [] });
+        const day = days.get(date);
+        const minutes = photoClock(photo, offsets)?.minutes ?? null;
+        if (key) {
+            if (!day.linked.has(key)) {
+                day.linked.set(key, []);
+                day.first.set(key, minutes);
+            }
+            day.linked.get(key).push(photo.id);
+        } else {
+            // Ordre de prise de vue : les sans heure (photo de log) en tête.
+            day.loose.push({ id: photo.id, minutes });
+        }
     }
-    return groups;
+    const dates = [...days.keys()].sort((a, b) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1));
+    return dates.map((date) => {
+        const { linked, first, loose } = days.get(date);
+        const rank = (key) => stops.get(key)?.rank ?? Infinity;
+        const sections = [];
+        const pushLoose = (id) => {
+            const last = sections[sections.length - 1];
+            if (last && last.key === null) last.ids.push(id);
+            else sections.push({ key: null, ids: [id] });
+        };
+        let i = 0;
+        // Tri stable : une étape inconnue garde l'ordre de sa première photo,
+        // dont l'heure tient lieu d'arrivée pour placer les photos libres.
+        for (const [key, ids] of [...linked].sort((a, b) => rank(a[0]) - rank(b[0]))) {
+            const known = stops.get(key)?.arrivalMin;
+            const arrival = Number.isFinite(known) ? known : first.get(key);
+            if (Number.isFinite(arrival)) {
+                while (i < loose.length && (loose[i].minutes === null || loose[i].minutes < arrival)) pushLoose(loose[i++].id);
+            }
+            sections.push({ key, ids });
+        }
+        while (i < loose.length) pushLoose(loose[i++].id);
+        return { date, ids: sections.flatMap((section) => section.ids), sections };
+    });
 }
 
 // Lieux proposés (lot 10) pour les photos géolocalisées qui ne tombent sur

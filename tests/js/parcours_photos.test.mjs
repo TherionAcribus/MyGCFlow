@@ -294,13 +294,16 @@ test('grille : regroupée par journée (heure corrigée), filtres non rattachée
         photo(5, { takenAt: '2025-07-12T08:00:00' }),
     ];
     const matches = new Map([[1, { key: 'A', source: MATCH_MANUAL }], [3, { key: 'B', source: MATCH_GPS }]]);
+    // Sans parcours reconstruit : la photo libre se place à son heure par
+    // rapport à la première photo de chaque étape.
     assert.deepEqual(photoGridGroups(photos, matches, offsets), [
-        { date: '2025-07-12', ids: [5, 3] },
-        { date: '2025-07-13', ids: [2, 1] },
-        { date: null, ids: [4] },
+        { date: '2025-07-12', ids: [5, 3], sections: [{ key: null, ids: [5] }, { key: 'B', ids: [3] }] },
+        { date: '2025-07-13', ids: [2, 1], sections: [{ key: null, ids: [2] }, { key: 'A', ids: [1] }] },
+        { date: null, ids: [4], sections: [{ key: null, ids: [4] }] },
     ]);
     assert.deepEqual(photoGridGroups(photos, matches, offsets, PHOTO_FILTER_UNLINKED).map((g) => g.ids), [[5], [2], [4]]);
-    assert.deepEqual(photoGridGroups(photos, matches, offsets, PHOTO_FILTER_HIDDEN), [{ date: '2025-07-12', ids: [3] }]);
+    assert.deepEqual(photoGridGroups(photos, matches, offsets, PHOTO_FILTER_HIDDEN),
+        [{ date: '2025-07-12', ids: [3], sections: [{ key: 'B', ids: [3] }] }]);
     const starred = photos.map((p) => (p.id === 4 || p.id === 5 ? { ...p, favorite: true } : p));
     assert.deepEqual(photoGridGroups(starred, matches, offsets, PHOTO_FILTER_FAVORITE).map((g) => g.ids), [[5], [4]]);
     assert.deepEqual([...favoritePhotoIds(starred)], [4, 5]);
@@ -407,5 +410,48 @@ test('photo d’un log geocaching.com : à l’étape de sa cache, DNF de son lo
     // Jour de la photo : celui du log, en tête de la journée dans la grille.
     assert.equal(photoDay(photos[0]), '2025-07-12');
     const groups = photoGridGroups([photo(10, { takenAt: '2025-07-12T08:00:00' }), photos[0]], matches);
-    assert.deepEqual(groups, [{ date: '2025-07-12', ids: [1, 10] }]);
+    assert.deepEqual(groups, [{ date: '2025-07-12', ids: [1, 10], sections: [{ key: 'A', ids: [1] }, { key: null, ids: [10] }] }]);
+});
+
+test('grille rangée par étape : ordre du parcours, photos libres à leur heure, journée de l’étape', () => {
+    // A, B, C le 12 (visites estimées dans la journée), D le 13.
+    const days = [...DAYS, { date: '2025-07-13', stops: [stop('D', 30, { logId: 4 })] }];
+    const ordered = reconstructParcours({ days });
+    const [a, b, c] = ordered.days[0].stops;
+    const hhmm = (min) => {
+        const m = Math.round(min);
+        return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    };
+    const between = (x, y) => hhmm((x.arrivalMin + y.arrivalMin) / 2);
+    const photos = [
+        photo(1, { takenAt: `2025-07-12T${between(b, c)}:00` }),               // libre, entre B et C
+        photo(2, { takenAt: `2025-07-12T${hhmm(c.arrivalMin + 5)}:00` }),     // C (heure)
+        photo(3, { takenAt: `2025-07-12T${hhmm(a.arrivalMin + 1)}:00` }),     // A
+        photo(4, { takenAt: `2025-07-12T${hhmm(a.arrivalMin - 30)}:00` }),    // libre, avant A
+        photo(5, { takenAt: `2025-07-12T${between(b, c)}:30` }),               // libre, avec la 1
+        photo(6, { takenAt: `2025-07-12T${hhmm(a.arrivalMin + 2)}:00` }),     // C à la main, prise à A
+        photo(7),                                                              // sans heure, D à la main
+        photo(8, { takenAt: '2025-07-12T23:50:00' }),                          // libre, après C
+    ];
+    const matches = new Map([
+        [2, { key: 'C', source: MATCH_TIME }], [3, { key: 'A', source: MATCH_TIME }],
+        [6, { key: 'C', source: MATCH_MANUAL }], [7, { key: 'D', source: MATCH_MANUAL }],
+    ]);
+    const groups = photoGridGroups(photos, matches, new Map(), undefined, ordered);
+    assert.deepEqual(groups.map((g) => [g.date, g.sections]), [
+        ['2025-07-12', [
+            { key: null, ids: [4] },
+            { key: 'A', ids: [3] },
+            { key: null, ids: [1, 5] },
+            { key: 'C', ids: [6, 2] },       // ordre de prise de vue dans l'étape
+            { key: null, ids: [8] },
+        ]],
+        // Sans heure mais rattachée : rangée dans la journée de son étape.
+        ['2025-07-13', [{ key: 'D', ids: [7] }]],
+    ]);
+    // `ids` suit l'ordre affiché (plage d'un Maj + clic).
+    assert.deepEqual(groups[0].ids, [4, 3, 1, 5, 6, 2, 8]);
+    // Filtre « non rattachées » : une seule section libre par journée.
+    assert.deepEqual(photoGridGroups(photos, matches, new Map(), PHOTO_FILTER_UNLINKED, ordered).map((g) => g.sections),
+        [[{ key: null, ids: [4, 1, 5, 8] }]]);
 });

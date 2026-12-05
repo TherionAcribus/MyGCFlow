@@ -130,6 +130,16 @@ test('grille : par journée, filtres, sélection de plusieurs photos et actions 
   await expect(page.locator('.parcours-photo-day').nth(0)).toHaveAttribute('data-date', '2025-07-12');
   await expect(page.locator('.parcours-photo-day').nth(2)).toContainText('Sans date');
   await expect(bulk).toBeHidden();
+  // Rangée par étape : la photo du téléphone sous GCPAR01 (son numéro dans
+  // la liste, l'ancre de la photo peut le déplacer), pastille « position » ;
+  // les deux autres dans une section « non rattachée ».
+  const section = (key) => page.locator(`.parcours-photo-section[data-stop-key="${key}"]`);
+  await expect(section('GCPAR01').locator('.parcours-photo-section-index')).toHaveText(/^\d+$/);
+  await expect(section('GCPAR01').locator(`[data-photo-id="${id('telephone.jpg')}"] .parcours-photo-source-badge`))
+    .toHaveAttribute('data-source', 'gps');
+  await expect(page.locator('.parcours-photo-section.is-loose')).toHaveCount(2);
+  await expect(page.locator('.parcours-photo-section.is-loose').first()).toContainText('1 photo non rattachée');
+  await expect(thumb('appareil.jpg').locator('.parcours-photo-source-badge')).toHaveCount(0);
 
   // Filtre « non rattachées » : l'appareil non recalé et la photo sans EXIF.
   const filter = (name) => page.locator(`#parcoursPhotoFilters [data-photo-filter="${name}"]`);
@@ -153,8 +163,14 @@ test('grille : par journée, filtres, sélection de plusieurs photos et actions 
   await expect(page.locator('#parcoursPhotos')).toContainText('Aucune photo dans ce filtre.');
   await expect(bulk).toBeHidden();
 
-  // Toutes : Maj + clic sélectionne la plage depuis le dernier clic.
+  // Toutes : rattachées à la main, les deux rejoignent la section de GCPAR04,
+  // dans la journée de l'étape — la photo sans heure comprise.
   await filter('all').click();
+  await expect(page.locator('.parcours-photo-day')).toHaveCount(2);
+  await expect(section('GCPAR04').locator('.parcours-photo-thumb')).toHaveCount(2);
+  await expect(section('GCPAR04').locator('.parcours-photo-source-badge[data-source="manual"]')).toHaveCount(2);
+  await expect(page.locator('.parcours-photo-section.is-loose')).toHaveCount(0);
+  // Maj + clic sélectionne la plage depuis le dernier clic.
   await thumb('telephone.jpg').click();
   await expect(page.locator('#parcoursPhotoDetail')).toBeVisible();
   await thumb('sans-exif.png').click({ modifiers: ['Shift'] });
@@ -174,8 +190,13 @@ test('grille : par journée, filtres, sélection de plusieurs photos et actions 
   await page.locator('.parcours-photo-bulk-clear').click();
   await expect(bulk).toBeHidden();
   await page.locator('.parcours-photo-day').nth(1).locator('.parcours-photo-day-select').click();
-  await expect(page.locator('.parcours-photo-thumb.is-selected')).toHaveCount(1);
+  await expect(page.locator('.parcours-photo-thumb.is-selected')).toHaveCount(2);
   await expect(thumb('appareil.jpg')).toHaveClass(/is-selected/);
+  // « Sélectionner » d'une étape : ses seules photos.
+  await page.locator('.parcours-photo-bulk-clear').click();
+  await section('GCPAR01').locator('.parcours-photo-section-select').click();
+  await expect(page.locator('.parcours-photo-thumb.is-selected')).toHaveCount(1);
+  await expect(thumb('telephone.jpg')).toHaveClass(/is-selected/);
   await thumb('telephone.jpg').click();
   await expect(bulk).toBeHidden();
 

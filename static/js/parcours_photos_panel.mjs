@@ -15,6 +15,7 @@ import {
     formatOffset,
     matchLabel,
     stopLabel,
+    stopTime,
 } from './parcours_labels.mjs';
 import {
     KIND_PLACE,
@@ -22,6 +23,11 @@ import {
     minutesToTime,
 } from './parcours_reconstruct.mjs';
 import {
+    MATCH_GPS,
+    MATCH_LOG,
+    MATCH_MANUAL,
+    MATCH_TIME,
+    MATCH_TRACK,
     PHOTO_FILTERS,
     PHOTO_FILTER_ALL,
     cameraKey,
@@ -51,6 +57,16 @@ import {
 import { formatDurationHuman } from './video_timing.mjs';
 
 const el = (id) => document.getElementById(id);
+
+// Pictogramme de la source du rattachement, en bas à gauche de la vignette
+// (le libellé complet reste dans la bulle `title`).
+const MATCH_ICONS = Object.freeze({
+    [MATCH_MANUAL]: 'ti-hand-click',
+    [MATCH_GPS]: 'ti-map-pin',
+    [MATCH_TRACK]: 'ti-route',
+    [MATCH_TIME]: 'ti-clock',
+    [MATCH_LOG]: 'ti-message-circle',
+});
 
 const PHOTO_DISPLAY_FIELDS = Object.freeze({
     layout: 'parcoursPhotoLayout',
@@ -356,10 +372,10 @@ export function createPhotosPanel(deps) {
         renderPhotoDisplay();
     }
 
-    // Grille des vignettes, par journée (heure corrigée de l'appareil), avec
+    // Grille des vignettes, par journée puis par étape (photoGridGroups), avec
     // le filtre courant ; la sélection se réduit aux photos affichées.
     function renderPhotoGrid(photos, offsets) {
-        const { photoMatches } = s();
+        const { photoMatches, ordered } = s();
         const toolbar = el('parcoursPhotoToolbar');
         if (toolbar) toolbar.hidden = photos.length === 0;
         const counts = {
@@ -381,14 +397,17 @@ export function createPhotosPanel(deps) {
             btn.setAttribute('aria-pressed', String(active));
         }
 
-        const groups = photoGridGroups(photos, photoMatches, offsets, photoFilter);
+        const groups = photoGridGroups(photos, photoMatches, offsets, photoFilter, ordered);
         gridOrder = groups.flatMap((group) => group.ids);
         const shown = new Set(gridOrder);
         for (const id of [...selectedIds]) if (!shown.has(id)) selectedIds.delete(id);
 
         const grid = el('parcoursPhotos');
         if (grid) {
-            const blocks = groups.flatMap((group) => [dayHeader(group), dayGrid(group)]);
+            const blocks = groups.flatMap((group) => [
+                dayHeader(group),
+                ...group.sections.map((section) => photoSection(section, offsets)),
+            ]);
             if (!groups.length && photos.length) {
                 const empty = document.createElement('div');
                 empty.className = 'small text-muted';
@@ -420,19 +439,92 @@ export function createPhotosPanel(deps) {
         select.setAttribute('aria-label', all
             ? t('Désélectionner les photos de : ${day}', { day: title.textContent })
             : t('Sélectionner les photos de : ${day}', { day: title.textContent }));
-        select.addEventListener('click', () => {
-            for (const id of group.ids) {
-                if (all) selectedIds.delete(id);
-                else selectedIds.add(id);
-            }
-            photoDetailId = null;
-            render();
-        });
+        select.addEventListener('click', () => toggleSelection(group.ids, all));
         header.append(title, count, select);
         return header;
     }
 
-    function dayGrid(group) {
+    // Ajoute des photos à la sélection, ou les en retire (`all` : toutes y
+    // sont déjà) ; le détail se referme, comme pour un Ctrl + clic.
+    function toggleSelection(ids, all) {
+        for (const id of ids) {
+            if (all) selectedIds.delete(id);
+            else selectedIds.add(id);
+        }
+        photoDetailId = null;
+        render();
+    }
+
+    // Section d'une journée : les photos d'une étape (numéro, nom, heure),
+    // ou celles rattachées à rien entre deux étapes (`key` null, heures de
+    // prise de vue) — puis leurs vignettes.
+    function photoSection(section, offsets) {
+        const box = document.createElement('div');
+        box.className = 'parcours-photo-section';
+        const head = document.createElement('div');
+        head.className = 'parcours-photo-section-head';
+        const stop = section.key ? deps.stopByKey(section.key) : null;
+        let name;
+        if (section.key) {
+            box.dataset.stopKey = section.key;
+            name = stop ? stopLabel(stop) : section.key;
+            if (Number.isFinite(stop?.index)) {
+                const index = document.createElement('span');
+                index.className = 'parcours-photo-section-index';
+                index.textContent = String(stop.index);
+                head.append(index);
+            }
+            const label = document.createElement('span');
+            label.className = 'parcours-photo-section-name';
+            label.textContent = name;
+            label.title = name;
+            head.append(label);
+            const time = stop ? stopTime(stop) : '';
+            if (time) {
+                const node = document.createElement('span');
+                node.className = 'small text-muted';
+                node.textContent = time;
+                head.append(node);
+            }
+        } else {
+            box.classList.add('is-loose');
+            const icon = document.createElement('i');
+            icon.className = 'ti ti-map-pin-off';
+            icon.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.className = 'parcours-photo-section-name';
+            name = section.ids.length === 1
+                ? t('1 photo non rattachée')
+                : t('${n} photos non rattachées', { n: section.ids.length });
+            label.textContent = name;
+            head.append(icon, label);
+            // Heures de prise de vue : situent ces photos entre deux étapes.
+            const times = section.ids.map((id) => photoClock(photoById(id), offsets)?.minutes)
+                .filter(Number.isFinite);
+            if (times.length) {
+                const from = minutesToTime(Math.min(...times));
+                const to = minutesToTime(Math.max(...times));
+                const node = document.createElement('span');
+                node.className = 'small text-muted';
+                node.textContent = from === to ? from : `${from} – ${to}`;
+                head.append(node);
+            }
+        }
+        const all = section.ids.every((id) => selectedIds.has(id));
+        const select = document.createElement('button');
+        select.type = 'button';
+        select.className = 'btn btn-sm btn-link p-0 parcours-photo-section-select';
+        select.textContent = all ? t('Désélectionner') : t('Sélectionner');
+        select.setAttribute('aria-label', all
+            ? t('Désélectionner les photos de : ${name}', { name })
+            : t('Sélectionner les photos de : ${name}', { name }));
+        select.addEventListener('click', () => toggleSelection(section.ids, all));
+        head.append(select);
+        box.append(head, photoGrid(section.ids));
+        return box;
+    }
+
+    function photoGrid(ids) {
         const { photoMatches } = s();
         const grid = document.createElement('div');
         grid.className = 'parcours-photo-grid';
@@ -440,7 +532,7 @@ export function createPhotosPanel(deps) {
         const lostNote = t('étape choisie retirée du parcours');
         const selectedNote = t('sélectionnée');
         const favoriteNote = t('favorite');
-        grid.append(...group.ids.map(photoById).filter(Boolean).map((photo) => {
+        grid.append(...ids.map(photoById).filter(Boolean).map((photo) => {
             const match = photoMatches.get(photo.id);
             const selected = selectedIds.has(photo.id);
             const cell = document.createElement('button');
@@ -465,6 +557,14 @@ export function createPhotosPanel(deps) {
             img.alt = photo.name || '';
             img.loading = 'lazy';
             cell.append(img);
+            const sourceIcon = match?.key ? MATCH_ICONS[match.source] : null;
+            if (sourceIcon) {
+                const badge = document.createElement('i');
+                badge.className = `ti ${sourceIcon} parcours-photo-source-badge`;
+                badge.dataset.source = match.source;
+                badge.setAttribute('aria-hidden', 'true');
+                cell.append(badge);
+            }
             if (photo.hidden) {
                 const badge = document.createElement('i');
                 badge.className = 'ti ti-eye-off parcours-photo-hidden-badge';

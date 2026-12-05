@@ -4831,6 +4831,80 @@ body[data-mode="parcours"] .rhythm-rate-field {
     margin-top: 0;
 }
 
+/* Grille rangée par étape : une section par étape (numéro, nom, heure),
+   les photos rattachées à rien entre deux, en retrait et estompées. */
+.parcours-photo-section {
+    margin: 0 0 0.5rem 0.25rem;
+    padding-left: 0.5rem;
+    border-left: 2px solid var(--tblr-border-color, #dce1e7);
+}
+
+.parcours-photo-section.is-loose {
+    border-left-style: dashed;
+}
+
+.parcours-photo-section-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+}
+
+.parcours-photo-section.is-loose .parcours-photo-section-head {
+    color: var(--tblr-secondary, #6b7280);
+}
+
+.parcours-photo-section-index {
+    flex: none;
+    min-width: 1.35rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--tblr-primary, #0072c6);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.35rem;
+    text-align: center;
+}
+
+.parcours-photo-section-name {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Sélection d'une étape : discrète tant que la section n'est pas visée. */
+.parcours-photo-section-select {
+    margin-left: auto;
+    flex: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.parcours-photo-section:hover .parcours-photo-section-select,
+.parcours-photo-section:has(.is-selected) .parcours-photo-section-select,
+.parcours-photo-section-select:focus-visible {
+    opacity: 1;
+}
+
+/* Source du rattachement (main, position, trace, heure, log) : coin bas
+   gauche de la vignette. */
+.parcours-photo-source-badge {
+    position: absolute;
+    left: 3px;
+    bottom: 3px;
+    padding: 1px 3px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.8rem;
+    line-height: 1;
+}
+
 /* Pas de d-flex sur ces conteneurs masqués par `hidden` (AGENTS.md) : le
    [hidden] de Bootstrap l'emporte sur ce display. */
 .parcours-photo-toolbar,
