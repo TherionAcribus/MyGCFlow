@@ -258,7 +258,11 @@ class EvolutionExampleUpgradeTests(_IsolatedConfigTestCase):
     def test_an_existing_installation_receives_the_evolution_themes_and_their_default(self):
         manager = SettingsManager()
 
-        self.assertEqual(manager.list_profiles("main"), ["Mon Profil"])
+        # … et, depuis, le lot Parcours du mode principal (EXAMPLES_VERSION 5).
+        self.assertEqual(
+            manager.list_profiles("main"),
+            sorted({"Mon Profil"} | EXAMPLE_PROFILE_BATCHES[5]),
+        )
         self.assertEqual(set(manager.list_profiles("evolution")), EXAMPLE_PROFILE_BATCHES[4])
         settings = manager.get_app_settings()
         self.assertIsNone(settings.default_profile_uid)

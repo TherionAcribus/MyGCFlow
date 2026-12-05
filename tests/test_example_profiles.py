@@ -12,11 +12,14 @@ from pathlib import Path
 from unittest import mock
 
 import settings_manager
+from parcours_info import coerce_parcours_info, parcours_info_defaults
+from parcours_style import coerce_parcours_style, parcours_style_defaults
 from settings_manager import (
     EXAMPLE_PROFILE_BATCHES,
     EXAMPLES_ADDED_AFTER_V1,
     EXAMPLES_VERSION,
     FIRST_LAUNCH_PROFILE,
+    PROFILE_MODE_MAIN,
     SettingsManager,
 )
 
@@ -85,9 +88,11 @@ class ExampleProfileSeedingTests(unittest.TestCase):
 
         profiles = SettingsManager().list_profiles()
 
-        # … et les lots parus depuis (thèmes du mode Évolution).
-        self.assertEqual(set(profiles), EXAMPLE_PROFILE_BATCHES[3] | EXAMPLE_PROFILE_BATCHES[4])
-        self.assertNotIn("Épure", profiles)
+        # … et les lots parus depuis (thèmes du mode Évolution et Parcours).
+        self.assertEqual(
+            set(profiles),
+            EXAMPLE_PROFILE_BATCHES[3] | EXAMPLE_PROFILE_BATCHES[4] | EXAMPLE_PROFILE_BATCHES[5],
+        )
         self.assertNotIn("Cinématique", profiles)
 
     def test_a_new_example_deleted_by_the_user_does_not_come_back(self):
@@ -109,29 +114,24 @@ class ExampleProfileSeedingTests(unittest.TestCase):
         for name in list(EXAMPLES_ADDED_AFTER_V1) + ["Default"]:
             self.assertNotIn(name, profiles)
 
-    def test_the_animation_styles_use_the_new_flash_and_appearance(self):
+    def test_the_animation_style_uses_the_new_flash_and_appearance(self):
         manager = SettingsManager()
-        balanced = manager.load_profile("Épure")
         cinematic = manager.load_profile("Cinématique")
 
-        self.assertEqual(balanced.flash.mode, "impulse")
         self.assertEqual(cinematic.flash.mode, "impulse")
-        # « Épure » vise les grosses bases : pas d'apparition animée.
-        self.assertFalse(balanced.points.appear_animation)
         self.assertTrue(cinematic.points.appear_animation)
         # « Cinématique » met aussi en avant les caches des 30 derniers jours.
-        self.assertEqual(balanced.points.recent_glow_days, 0)
         self.assertEqual(cinematic.points.recent_glow_days, 30)
         # La durée du flash est un réglage de thème (Style > Flash) : elle
         # existe sur FlashOptions, bornée comme le champ.
-        self.assertGreaterEqual(balanced.flash.duration, 100)
-        self.assertLessEqual(balanced.flash.duration, 10000)
+        self.assertGreaterEqual(cinematic.flash.duration, 100)
+        self.assertLessEqual(cinematic.flash.duration, 10000)
 
     def test_the_aesthetic_collection_stays_compact_and_explores_distinct_settings(self):
         manager = SettingsManager()
         collection = [manager.load_profile(name) for name in EXAMPLE_PROFILE_BATCHES[3]]
 
-        self.assertEqual(len(collection), 5)
+        self.assertEqual(len(collection), 3)
         self.assertTrue(all(profile.points.size <= 7 for profile in collection))
         self.assertTrue(all(
             profile.points.mode != "icone" or profile.points.icon_size <= 18
@@ -139,19 +139,88 @@ class ExampleProfileSeedingTests(unittest.TestCase):
         ))
         self.assertEqual(
             {profile.map.tile_provider for profile in collection},
-            {"OSM", "stamenToner", "vectorMap", "watercolor"},
+            {"stamenToner", "watercolor", "stadiaOutdoors"},
         )
         self.assertEqual(
             {profile.flash.mode for profile in collection},
-            {"none", "echo", "star", "square", "target"},
+            {"none", "star", "target"},
         )
         # Aucun réglage temporel dans un thème : rythme, suivi de caméra et
         # dates vivent dans les préférences globales (AppSettings.animation).
         self.assertTrue(all(not hasattr(profile, "animation") for profile in collection))
         self.assertTrue(all(not hasattr(profile.map, "center") for profile in collection))
         self.assertTrue(all(not hasattr(profile.map, "zoom") for profile in collection))
-        self.assertTrue(any(profile.points.fill_color_type == "none" for profile in collection))
         self.assertTrue(any(profile.points.mode == "icone" for profile in collection))
+
+    def test_the_main_collection_explores_distinct_parcours_settings(self):
+        collection = [
+            profile
+            for profile in SettingsManager._example_profile_definitions().values()
+            if profile.mode == PROFILE_MODE_MAIN and profile.name != "Default"
+        ]
+
+        # Les blocs Parcours de chaque thème passent la coercion sans perte.
+        for profile in collection:
+            self.assertEqual(
+                profile.points.parcours_style,
+                coerce_parcours_style(profile.points.parcours_style),
+            )
+            self.assertEqual(
+                profile.points.parcours_info,
+                coerce_parcours_info(profile.points.parcours_info),
+            )
+        # La collection explore les mécanismes du rendu Parcours : couleurs
+        # par journée et par type, trait coloré par journée ou par mode de
+        # transport, étapes passées atténuées.
+        self.assertEqual(
+            {profile.points.parcours_style["color_by"] for profile in collection},
+            {"kind", "day", "type"},
+        )
+        self.assertEqual(
+            {profile.points.parcours_style["trail_color_by"] for profile in collection},
+            {"single", "day", "mode"},
+        )
+        self.assertTrue(any(
+            profile.points.parcours_style["play_past"] != "normal" for profile in collection
+        ))
+        # La fiche des caches : au moins un thème la place près de l'étape,
+        # un autre en cartouche fixe, un autre la laisse coupée.
+        self.assertTrue(any(
+            profile.points.parcours_info["near"] != "none" for profile in collection
+        ))
+        self.assertTrue(any(
+            profile.points.parcours_info["fixed"] != "none" for profile in collection
+        ))
+        self.assertTrue(any(
+            profile.points.parcours_info["near"] == "none"
+            and profile.points.parcours_info["fixed"] == "none"
+            for profile in collection
+        ))
+        # Les fiches affichées ne se ressemblent pas toutes.
+        designs = {
+            profile.points.parcours_info["design"] for profile in collection
+            if profile.points.parcours_info["near"] != "none"
+            or profile.points.parcours_info["fixed"] != "none"
+        }
+        self.assertGreaterEqual(len(designs), 3)
+
+    def test_existing_examples_get_their_own_parcours_look(self):
+        definitions = SettingsManager._example_profile_definitions()
+        for name, profile in definitions.items():
+            if profile.mode != PROFILE_MODE_MAIN:
+                continue
+            if name == "Default":
+                # Baseline : les deux blocs Parcours restent au défaut.
+                self.assertEqual(
+                    profile.points.parcours_style, parcours_style_defaults()
+                )
+                self.assertEqual(
+                    profile.points.parcours_info, parcours_info_defaults()
+                )
+            else:
+                self.assertNotEqual(
+                    profile.points.parcours_style, parcours_style_defaults()
+                )
 
 
 if __name__ == "__main__":

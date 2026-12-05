@@ -37,17 +37,19 @@ COORDINATE_ORDER_VERSION = 2
 # que celui qu'elle a déjà vu : supprimer volontairement un ancien exemple ne le
 # fait donc pas revenir lors de l'ajout d'une nouvelle collection.
 EXAMPLE_PROFILE_BATCHES = {
-    2: {"Épure", "Cinématique"},
+    2: {"Cinématique"},
     3: {
         "Encre & Papier",
-        "Aurore Polaire",
         "Sakura Pastel",
-        "Signal Technique",
         "Randonnée Topo",
     },
     # Thèmes du mode Évolution : points minuscules et flashs courts, pour des
     # dizaines de milliers de caches (voir PROFILE_MODES).
     4: {"Évolution Classique", "Évolution Black", "Évolution Encre", "Évolution Nuit"},
+    # Thème pensé pour la page Parcours : couleurs par journée et fiche fixe.
+    # Les autres thèmes de la collection ont leur propre habillage Parcours
+    # dans leur définition d'origine.
+    5: {"Road Trip"},
 }
 EXAMPLES_VERSION = max(EXAMPLE_PROFILE_BATCHES)
 # Thème chargé à la toute première ouverture. Sans lui, l'application démarrait
@@ -2079,6 +2081,13 @@ class SettingsManager:
                 infos_css=infos_css.strip(),
             )
 
+        def parcours(style: dict | None = None, info: dict | None = None) -> dict:
+            """Blocs Parcours d'un thème d'exemple, complétés et bornés."""
+            return {
+                "parcours_style": coerce_parcours_style(style),
+                "parcours_info": coerce_parcours_info(info),
+            }
+
         # Chaque exemple doit montrer quelque chose que les autres ne montrent
         # pas (fond, forme, couleurs GC ou non, flash, trajet…) : la liste sert
         # d'inspiration, pas de nuancier. Un exemple retiré d'ici reste chez
@@ -2156,7 +2165,30 @@ class SettingsManager:
                     border_size=2,
                     fill_color_type="fix",
                     border_color_type="fix",
-                    mode="vectoriel"
+                    mode="vectoriel",
+                    **parcours(
+                        {
+                            "colors": {
+                                "find": "#22d3ee", "lab": "#facc15",
+                                "dnf": "#64748b", "place": "#a21caf",
+                                "base": "#475569",
+                            },
+                            "trail_color": "#ff4fd8",
+                            "trail_width": 4,
+                            "play_past": "dim",
+                        },
+                        {
+                            "fixed": "bottom",
+                            "design": "banner",
+                            "font": "mono",
+                            "size": 14,
+                            "text_color": "#f8fafc",
+                            "background_color": "#0b1020",
+                            "background_opacity": 85,
+                            "accent": "fixed",
+                            "accent_color": "#ff4fd8",
+                        },
+                    )
                 ),
                 flash=FlashOptions(
                     mode="diamond",
@@ -2223,7 +2255,30 @@ class SettingsManager:
                     mode="icone",
                     icon_set="geocaching",
                     icon_size=22,
-                    appear_animation=True
+                    appear_animation=True,
+                    **parcours(
+                        {
+                            "color_by": "day",
+                            "day_palette": [
+                                "#9c5221", "#2b6f77", "#8a3d62",
+                                "#5a6b2a", "#4b4f8a", "#a0522d",
+                            ],
+                            "trail_color": "#7c4a21",
+                            "trail_opacity": 85,
+                        },
+                        {
+                            "near": "current",
+                            "design": "text",
+                            "font": "handwritten",
+                            "size": 17,
+                            "dt": False,
+                            "favorites": True,
+                            "duration": 4,
+                            "text_color": "#3b2a1a",
+                            "background_color": "#fff8eb",
+                            "background_opacity": 80,
+                        },
+                    )
                 ),
                 # Pas de flash : seule l'apparition animée des icônes donne le
                 # mouvement.
@@ -2232,6 +2287,18 @@ class SettingsManager:
                     size=35,
                     color="#d7c1a2",
                     color_type="none"
+                ),
+                # Le trait fin en pointillés sépia, comme un tracé d'encre sur
+                # le carnet.
+                trail=TrailOptions(
+                    enabled=True,
+                    curve="smooth",
+                    color="#7c4a21",
+                    width=3,
+                    opacity=80,
+                    line_style="dotted",
+                    head="dot",
+                    persist_days=0
                 ),
                 infos=build_infos(
                     "Carnet de Geocaching",
@@ -2279,7 +2346,25 @@ class SettingsManager:
                     border_color_type="fix",
                     mode="vectoriel",
                     appear_animation=True,
-                    recent_glow_days=30
+                    recent_glow_days=30,
+                    **parcours(
+                        {
+                            "colors": {
+                                "find": "#8b3a2e", "lab": "#b7791f",
+                                "dnf": "#8d8377", "place": "#5f4339",
+                                "base": "#4e342e",
+                            },
+                            "trail_color": "#8b3a2e",
+                            "plan_line": "solid",
+                        },
+                        {
+                            "font": "serif",
+                            "text_color": "#4e342e",
+                            "background_color": "#efe6d2",
+                            "accent": "fixed",
+                            "accent_color": "#8b3a2e",
+                        },
+                    )
                 ),
                 flash=FlashOptions(
                     mode="implode",
@@ -2331,7 +2416,29 @@ class SettingsManager:
                     border_size=2,
                     fill_color_type="gc",
                     border_color_type="fix",
-                    mode="vectoriel"
+                    mode="vectoriel",
+                    **parcours(
+                        {
+                            "color_by": "type",
+                            "size": 13,
+                            "trail_color": "#ff6b35",
+                            "trail_width": 5,
+                            "plan_line": "solid",
+                        },
+                        {
+                            "near": "current",
+                            "design": "card",
+                            "size": 14,
+                            "type": True,
+                            "container": True,
+                            "owner": True,
+                            "two_lines": True,
+                            "text_color": "#111827",
+                            "background_opacity": 95,
+                            "accent": "fixed",
+                            "accent_color": "#ff6b35",
+                        },
+                    )
                 ),
                 flash=FlashOptions(
                     mode="square",
@@ -2362,119 +2469,9 @@ class SettingsManager:
                 )
             ),
 
-            "Fête Confetti": MapProfile(
-                name="Fête Confetti",
-                map=MapOptions(
-                    tile_provider="OSM",
-                    vector_options=VectorMapOptions(
-                        stroke_color="#7b2ff7",
-                        fill_color="#ffd166",
-                        background_color="#fffdf5",
-                        stroke_width=2.2
-                    ),
-                    toner_options=TonerMapOptions(variant="light")
-                ),
-                points=PointStyle(
-                    size=9,
-                    color="#7b2ff7",
-                    shape="circle",
-                    halo=True,
-                    border_color="#ffffff",
-                    border_size=2,
-                    fill_color_type="gc",
-                    border_color_type="gc",
-                    mode="vectoriel"
-                ),
-                flash=FlashOptions(
-                    mode="sparkle",
-                    size=65,
-                    color="#ff4fd8",
-                    color_type="gc"
-                ),
-                infos=build_infos(
-                    "Cache Party!",
-                    """
-                    color: #ffffff;
-                    background: linear-gradient(135deg, #7b2ff7 0%, #ff4fd8 50%, #ffd166 100%);
-                    padding: 12px 20px;
-                    border-radius: 14px;
-                    font-weight: 800;
-                    letter-spacing: 0.8px;
-                    box-shadow: 0 12px 28px rgba(123, 47, 247, 0.28);
-                    """,
-                    """
-                    color: #4a148c;
-                    background: rgba(255, 253, 245, 0.94);
-                    padding: 8px 14px;
-                    border-radius: 12px;
-                    border-left: 4px solid #ff4fd8;
-                    box-shadow: 0 8px 20px rgba(123, 47, 247, 0.16);
-                    """
-                )
-            ),
-
-            # Les deux profils ci-dessous sont des styles d'animation (EXAMPLES_VERSION 2) :
-            # ils mettent en scène le flash « impulsion » et l'apparition animée des
-            # points, éteints par défaut ailleurs.
-            # Anciennement « Équilibré ».
-            "Épure": MapProfile(
-                name="Épure",
-                map=MapOptions(
-                    tile_provider="stamenToner",
-                    vector_options=VectorMapOptions(
-                        stroke_color="#94a3b8",
-                        fill_color="#e2e8f0",
-                        background_color="#f8fafc",
-                        stroke_width=1.2
-                    ),
-                    toner_options=TonerMapOptions(variant="light")
-                ),
-                # Bordure fine et points un peu plus petits : sur une grosse base,
-                # la carte reste lisible quand les points se densifient.
-                points=PointStyle(
-                    size=7,
-                    color="#0ea5e9",
-                    shape="circle",
-                    halo=True,
-                    border_color="#000000",
-                    border_size=3,
-                    fill_color_type="gc",
-                    border_color_type="fix",
-                    mode="vectoriel",
-                    appear_animation=False
-                ),
-                # Flash court et net : l'animation reste nerveuse même quand
-                # beaucoup de caches tombent le même jour.
-                flash=FlashOptions(
-                    mode="impulse",
-                    size=40,
-                    color="#0ea5e9",
-                    color_type="gc"
-                ),
-                infos=build_infos(
-                    "My Geocaching Map",
-                    """
-                    color: #0f172a;
-                    background: rgba(255, 255, 255, 0.9);
-                    padding: 10px 18px;
-                    border-radius: 12px;
-                    border: 1px solid rgba(148, 163, 184, 0.45);
-                    font-weight: 600;
-                    letter-spacing: 0.3px;
-                    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
-                    """,
-                    """
-                    color: #0f172a;
-                    background: rgba(255, 255, 255, 0.9);
-                    padding: 8px 14px;
-                    border-radius: 10px;
-                    border: 1px solid rgba(148, 163, 184, 0.45);
-                    font-variant-numeric: tabular-nums;
-                    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.1);
-                    """
-                )
-            ),
-
+            # Un style d'animation (EXAMPLES_VERSION 2) : il met en scène le
+            # flash « impulsion » et l'apparition animée des points, éteints
+            # par défaut ailleurs.
             "Cinématique": MapProfile(
                 name="Cinématique",
                 map=MapOptions(
@@ -2501,7 +2498,27 @@ class SettingsManager:
                     border_color_type="fix",
                     mode="vectoriel",
                     appear_animation=True,
-                    recent_glow_days=30
+                    recent_glow_days=30,
+                    **parcours(
+                        {
+                            "colors": {
+                                "find": "#38bdf8", "lab": "#fbbf24",
+                                "dnf": "#64748b", "place": "#818cf8",
+                                "base": "#334155",
+                            },
+                            "trail_color": "#f8fafc",
+                            "trail_opacity": 90,
+                            "play_past": "dim",
+                        },
+                        {
+                            "font": "condensed",
+                            "text_color": "#f8fafc",
+                            "background_color": "#0f172a",
+                            "background_opacity": 85,
+                            "accent": "fixed",
+                            "accent_color": "#38bdf8",
+                        },
+                    )
                 ),
                 flash=FlashOptions(
                     mode="impulse",
@@ -2558,7 +2575,28 @@ class SettingsManager:
                     border_size=1,
                     fill_color_type="fix",
                     border_color_type="fix",
-                    mode="vectoriel"
+                    mode="vectoriel",
+                    **parcours(
+                        {
+                            "colors": {
+                                "find": "#1c1917", "lab": "#57534e",
+                                "dnf": "#a8a29e", "place": "#44403c",
+                                "base": "#292524",
+                            },
+                            "trail_color": "#1c1917",
+                            "trail_width": 2,
+                            "favorite_burst": False,
+                        },
+                        {
+                            "design": "text",
+                            "font": "serif",
+                            "text_color": "#1c1917",
+                            "background_color": "#fafaf9",
+                            "background_opacity": 95,
+                            "accent": "fixed",
+                            "accent_color": "#292524",
+                        },
+                    )
                 ),
                 flash=FlashOptions(
                     mode="none",
@@ -2589,61 +2627,6 @@ class SettingsManager:
                 )
             ),
 
-            "Aurore Polaire": MapProfile(
-                name="Aurore Polaire",
-                map=MapOptions(
-                    tile_provider="vectorMap",
-                    vector_options=VectorMapOptions(
-                        stroke_color="#334155",
-                        fill_color="#111827",
-                        background_color="#030712",
-                        stroke_width=1.2
-                    ),
-                    toner_options=TonerMapOptions(variant="dark")
-                ),
-                points=PointStyle(
-                    size=7,
-                    color="#5eead4",
-                    shape="triangle",
-                    halo=True,
-                    border_color="#082f49",
-                    border_size=1,
-                    fill_color_type="fix",
-                    border_color_type="fix",
-                    mode="vectoriel",
-                    appear_animation=True,
-                    recent_glow_days=7
-                ),
-                flash=FlashOptions(
-                    mode="echo",
-                    duration=1800,
-                    size=55,
-                    color="#67e8f9",
-                    color_type="fix"
-                ),
-                infos=build_infos(
-                    "AURORA CACHE FLOW",
-                    """
-                    color: #ecfeff;
-                    background: linear-gradient(135deg, rgba(8, 47, 73, 0.88), rgba(76, 29, 149, 0.78));
-                    padding: 11px 18px;
-                    border-radius: 999px;
-                    border: 1px solid rgba(94, 234, 212, 0.7);
-                    font-weight: 700;
-                    letter-spacing: 1.8px;
-                    box-shadow: 0 0 26px rgba(94, 234, 212, 0.2);
-                    """,
-                    """
-                    color: #cffafe;
-                    background: rgba(3, 7, 18, 0.76);
-                    padding: 8px 13px;
-                    border-radius: 999px;
-                    border: 1px solid rgba(103, 232, 249, 0.38);
-                    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-                    """
-                )
-            ),
-
             "Sakura Pastel": MapProfile(
                 name="Sakura Pastel",
                 map=MapOptions(
@@ -2667,7 +2650,26 @@ class SettingsManager:
                     border_color_type="fix",
                     mode="vectoriel",
                     appear_animation=True,
-                    recent_glow_days=30
+                    recent_glow_days=30,
+                    **parcours(
+                        {
+                            "colors": {
+                                "find": "#db2777", "lab": "#c084fc",
+                                "dnf": "#a1a1aa", "place": "#9333ea",
+                                "base": "#831843",
+                            },
+                            "trail_color": "#f472b6",
+                        },
+                        {
+                            "font": "handwritten",
+                            "size": 15,
+                            "text_color": "#831843",
+                            "background_color": "#fff7fb",
+                            "background_opacity": 90,
+                            "accent": "fixed",
+                            "accent_color": "#f472b6",
+                        },
+                    )
                 ),
                 flash=FlashOptions(
                     mode="star",
@@ -2698,66 +2700,10 @@ class SettingsManager:
                 )
             ),
 
-            # Aucun point affiché, volontairement (centre « aucun », contour
-            # désactivé) : seuls les flashs aux couleurs GC signalent les
-            # caches, la carte se vide entre deux trouvailles.
-            "Signal Technique": MapProfile(
-                name="Signal Technique",
-                map=MapOptions(
-                    tile_provider="stamenToner",
-                    vector_options=VectorMapOptions(
-                        stroke_color="#334155",
-                        fill_color="#cbd5e1",
-                        background_color="#f8fafc",
-                        stroke_width=1.0
-                    ),
-                    toner_options=TonerMapOptions(variant="light")
-                ),
-                points=PointStyle(
-                    size=5,
-                    color="#ffffff",
-                    shape="circle",
-                    halo=False,
-                    border_color="#2563eb",
-                    border_size=2,
-                    fill_color_type="none",
-                    border_color_type="gc",
-                    mode="vectoriel"
-                ),
-                flash=FlashOptions(
-                    mode="square",
-                    size=36,
-                    color="#2563eb",
-                    color_type="gc"
-                ),
-                infos=build_infos(
-                    "CACHE // SIGNAL",
-                    """
-                    color: #f8fafc;
-                    background: rgba(15, 23, 42, 0.9);
-                    padding: 9px 14px;
-                    border-radius: 0px;
-                    border-left: 4px solid #22d3ee;
-                    font-family: monospace;
-                    font-weight: 700;
-                    letter-spacing: 2px;
-                    """,
-                    """
-                    color: #0f172a;
-                    background: rgba(248, 250, 252, 0.94);
-                    padding: 7px 11px;
-                    border-radius: 0px;
-                    border: 1px solid #64748b;
-                    font-family: monospace;
-                    font-variant-numeric: tabular-nums;
-                    """
-                )
-            ),
-
             "Randonnée Topo": MapProfile(
                 name="Randonnée Topo",
                 map=MapOptions(
-                    tile_provider="OSM",
+                    tile_provider="stadiaOutdoors",
                     vector_options=VectorMapOptions(
                         stroke_color="#3f6212",
                         fill_color="#d9f99d",
@@ -2779,7 +2725,35 @@ class SettingsManager:
                     icon_set="geocaching",
                     icon_size=18,
                     appear_animation=True,
-                    recent_glow_days=90
+                    recent_glow_days=90,
+                    **parcours(
+                        {
+                            "size": 12,
+                            "colors": {
+                                "find": "#2f7d32", "lab": "#e67700",
+                                "dnf": "#868e96", "place": "#7048e8",
+                                "base": "#5c3d1e",
+                            },
+                            "trail_color_by": "mode",
+                            "mode_colors": {
+                                "walk": "#2f7d32", "bike": "#e67700",
+                                "car": "#495057", "plane": "#7048e8",
+                            },
+                            "trail_color": "#c2410c",
+                            "trail_width": 4,
+                            "play_past": "dim",
+                            "play_preview": True,
+                        },
+                        {
+                            "near": "current",
+                            "design": "tag",
+                            "font": "condensed",
+                            "size": 14,
+                            "container": True,
+                            "text_color": "#1c1917",
+                            "background_opacity": 94,
+                        },
+                    )
                 ),
                 # Flash « cible » : le point de passage atteint, aux couleurs
                 # du type de cache.
@@ -2826,6 +2800,96 @@ class SettingsManager:
                     border-bottom: 3px solid #c2410c;
                     font-variant-numeric: tabular-nums;
                     box-shadow: 0 6px 16px rgba(28, 25, 23, 0.14);
+                    """
+                )
+            ),
+
+            # Thème pensé pour la page Parcours (EXAMPLES_VERSION 5) : couleurs
+            # par journée, fiche fixe en cartouche. Les autres thèmes de la
+            # collection ont leur habillage Parcours dans leur définition
+            # d'origine (`parcours_style` / `parcours_info`).
+            "Road Trip": MapProfile(
+                name="Road Trip",
+                map=MapOptions(
+                    tile_provider="OSM",
+                    vector_options=VectorMapOptions(
+                        stroke_color="#1f2937",
+                        fill_color="#ffd43b",
+                        background_color="#fffdf5",
+                        stroke_width=2
+                    ),
+                    toner_options=TonerMapOptions(variant="light")
+                ),
+                points=PointStyle(
+                    size=7,
+                    color="#e8590c",
+                    shape="circle",
+                    halo=True,
+                    border_color="#ffffff",
+                    border_size=2,
+                    fill_color_type="fix",
+                    border_color_type="fix",
+                    mode="vectoriel",
+                    appear_animation=True,
+                    **parcours(
+                        {
+                            "size": 12,
+                            "numbers": "day",
+                            "color_by": "day",
+                            "trail_color_by": "day",
+                            "day_palette": [
+                                "#e8590c", "#1971c2", "#2f9e44", "#c2255c",
+                                "#6741d9", "#0c8599", "#f08c00", "#5c940d",
+                            ],
+                            "plan_line": "solid",
+                            "trail_width": 5,
+                            "play_past": "dim_days",
+                        },
+                        {
+                            "fixed": "bottom_left",
+                            "design": "card",
+                            "font": "rounded",
+                            "size": 14,
+                            "type": True,
+                            "text_color": "#212529",
+                        },
+                    )
+                ),
+                flash=FlashOptions(
+                    mode="impulse",
+                    size=50,
+                    color="#e8590c",
+                    color_type="fix"
+                ),
+                trail=TrailOptions(
+                    enabled=True,
+                    curve="smooth",
+                    color="#e8590c",
+                    width=5,
+                    opacity=90,
+                    line_style="solid",
+                    head="dot",
+                    persist_days=0
+                ),
+                infos=build_infos(
+                    "Road Trip",
+                    """
+                    color: #ffffff;
+                    background: rgba(232, 89, 12, 0.92);
+                    padding: 10px 18px;
+                    border-radius: 10px;
+                    font-weight: 800;
+                    text-transform: uppercase;
+                    letter-spacing: 2px;
+                    box-shadow: 0 10px 26px rgba(232, 89, 12, 0.3);
+                    """,
+                    """
+                    color: #212529;
+                    background: rgba(255, 253, 245, 0.94);
+                    padding: 8px 14px;
+                    border-radius: 10px;
+                    border-left: 4px solid #e8590c;
+                    font-variant-numeric: tabular-nums;
                     """
                 )
             ),

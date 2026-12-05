@@ -86,7 +86,7 @@ class ProfileResetTests(unittest.TestCase):
         self.assertEqual(reset.map.tile_provider, "OSM")
 
     def test_reset_of_an_example_restores_its_original_design(self):
-        name = "Aurore Polaire"
+        name = "Sakura Pastel"
         self.manager.save_profile(SettingsManager._example_profile_definitions()[name])
         # Relu du disque : le CSS y est normalisé par sanitize_overlay_css.
         original = self.manager.load_profile(name)

@@ -371,6 +371,14 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
 - Un thème chargé passe par `syncPointOptionsUI` (→ `syncParcoursStyleUI`)
   puis `refreshPoints` (→ moteur › `styleChanged`, qui redessine le plan et
   la liste).
+- Thèmes d'exemple : tous les exemples du mode principal sauf « Default »
+  ont un habillage Parcours assorti (`parcours_style`, `parcours_info`),
+  construit par le helper `parcours()` de `_example_profile_definitions` —
+  plusieurs y activent la fiche des caches (bandeau de « Nocturne Neon »,
+  manuscrite de « Carnet Aquarelle », étiquette de « Randonnée Topo », carte
+  de « Présentation Impact » et de « Road Trip »). « Road Trip » (lot 5 de
+  `EXAMPLE_PROFILE_BATCHES`) est le seul exemple ajouté spécifiquement pour
+  cette page : couleurs par journée et fiche fixe.
 
 **Onglets** : Données, Style, Animation & vidéo, Préférences. Stats et
 Images ne sont pas encore branchés : leurs volets restent dans la page

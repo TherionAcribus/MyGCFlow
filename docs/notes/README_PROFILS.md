@@ -135,17 +135,22 @@ fetch('/api/profiles/Mon Profil', {
 
 ## Profils d'exemple inclus
 
-Au premier lancement, MyGCFlow crée automatiquement 19 profils d'exemple. Les
+Au premier lancement, MyGCFlow crée automatiquement 14 profils d'exemple. Les
 collections ajoutées après coup sont versionnées : une installation existante ne
 reçoit que les collections qu'elle n'a pas encore vues, sans faire revenir les
 anciens exemples qu'elle a supprimés (voir `EXAMPLE_PROFILE_BATCHES` dans
 `settings_manager.py`).
 
-Treize thèmes pour le mode principal, choisis pour ne pas se ressembler : chacun
-montre une possibilité que les autres ne montrent pas. Les anciens exemples
-retirés de la liste (Bonbon Pop, Océan Bubble, Arcade 80, Coucher Tropical,
-Forêt Émeraude, Cuivre & Ardoise — doublons d'un thème conservé) restent chez
-ceux qui les avaient déjà reçus.
+Dix thèmes pour le mode principal, choisis pour ne pas se ressembler : chacun
+montre une possibilité que les autres ne montrent pas, sur la page principale
+comme sur la page Parcours. Les anciens exemples retirés de la liste (Bonbon
+Pop, Océan Bubble, Arcade 80, Coucher Tropical, Forêt Émeraude, Cuivre &
+Ardoise, Épure, Aurore Polaire, Signal Technique, Fête Confetti — doublons
+d'un thème conservé) restent chez ceux qui les avaient déjà reçus.
+
+Tous les thèmes du mode principal sauf « Default » emportent un habillage
+Parcours assorti (`parcours_style`, `parcours_info`) : pastilles, trait de
+lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
 
 ### 🏠 **Default** (Par défaut)
 - **Carte** : OpenStreetMap centrée sur Paris (zoom 6)
@@ -157,6 +162,8 @@ ceux qui les avaient déjà reçus.
 - **Carte** : Stamen Toner sombre centrée sur Paris (zoom 7)
 - **Points** : Triangles cyan avec halo sombre
 - **Trajet** : Activé — trait rose courbe avec lueur et tête pulsée
+- **Parcours** : Trait rose fluo, étapes passées atténuées ; fiche « bandeau »
+  monochrome magenta en bas de l'image
 - **Animation** : Activée, légèrement accélérée
 - **Usage** : Rendu nocturne fort pour captures, vidéos et démos
 
@@ -164,6 +171,9 @@ ceux qui les avaient déjà reçus.
 - **Carte** : Watercolor centrée sur la France (zoom 6)
 - **Points** : Icônes geocaching avec encarts style carnet, apparition animée
 - **Flash** : Aucun — seule l'apparition des icônes donne le mouvement
+- **Trajet** : Activé — trait fin en pointillés sépia, comme un tracé d'encre
+- **Parcours** : Pastilles colorées par journée en teintes d'encre ; fiche
+  manuscrite à côté de la cache
 - **Usage** : Ambiance voyage, douce et illustrative
 
 ### 🗺️ **Atlas Vintage**
@@ -171,25 +181,17 @@ ceux qui les avaient déjà reçus.
 - **Points** : Triangles terracotta avec bordure crème, apparition animée et
   persistance sur 30 jours
 - **Flash** : Implosion terracotta (800 ms, 38 px), comme un tampon qui se pose
+- **Parcours** : Pastilles et trait brique, ligne du plan pleine ; fiche serif
+  pré-stylée
 - **Usage** : Rendu cartographique rétro
 
 ### 📣 **Présentation Impact**
 - **Carte** : OpenStreetMap vue large sur la France (zoom 5)
 - **Points** : Cercles de 7 px aux couleurs GC, cernés de sombre
 - **Flash** : Carré jaune (50 px) ; titre en 22 px
+- **Parcours** : Grosses pastilles colorées par type de cache, trait orange
+  épais ; fiche « carte » détaillée (type, poseur) à côté de la cache
 - **Usage** : Profil conçu pour présentation, projection ou vidéo
-
-### 🎉 **Fête Confetti**
-- **Carte** : OSM vue large sur la France (zoom 5)
-- **Points** : Cercles colorés par type de cache (remplissage + bordure), flash étoile par type
-- **Animation** : Activée, enjouée
-- **Usage** : Le plus multicolore, esprit festif
-
-### ⚖️ **Épure** (anciennement « Équilibré »)
-- **Carte** : Stamen Toner clair centrée sur Paris (zoom 6)
-- **Points** : Petits cercles aux couleurs GC, bordure noire de 3 px
-- **Flash** : Impulsion courte (600 ms, 40 px) aux couleurs GC
-- **Usage** : Grosses bases — la carte reste lisible quand les points se densifient
 
 ### 🎬 **Cinématique**
 - **Carte** : Carte vectorielle sombre centrée sur Paris (zoom 6). C'est le seul
@@ -198,42 +200,43 @@ ceux qui les avaient déjà reçus.
 - **Points** : Couleurs GC avec apparition animée (léger rebond à chaque arrivée)
   et persistance des 30 derniers jours (les caches récentes restent plus claires)
 - **Flash** : Impulsion (750 ms, 60 px) — halo et onde ressortent sur le fond sombre
+- **Parcours** : Trait blanc fin, étapes passées atténuées ; fiche coupée —
+  la lecture avant tout
 - **Usage** : Vidéos et présentations
 
 ### 🖋️ **Encre & Papier**
 - **Carte** : Stamen Toner clair, vue large sur la France
 - **Points** : Cercles noirs minimalistes de 3 px, sans halo ni flash
+- **Parcours** : Pastilles noires, trait fin noir ; fiche serif pré-stylée
 - **Animation** : Désactivée pour privilégier la composition statique
 - **Usage** : Exports sobres, impressions et présentations éditoriales
-
-### 🌌 **Aurore Polaire**
-- **Carte** : Fond vectoriel bleu nuit centré sur l'Islande
-- **Points** : Triangles turquoise de 7 px, aura et persistance sur 7 jours
-- **Animation** : Apparition animée, flash écho cyan lent (1800 ms)
-- **Usage** : Démonstration nocturne fluide et immersive
 
 ### 🌸 **Sakura Pastel**
 - **Carte** : Watercolor centrée sur Kyoto
 - **Points** : Cercles roses de 6 px avec apparition douce et persistance sur 30 jours
 - **Animation** : Flash étoile violet bref (600 ms)
+- **Parcours** : Pastilles et trait rose tendre ; fiche manuscrite pré-stylée
 - **Usage** : Carnet de voyage délicat et illustré
 
-### 📡 **Signal Technique**
-- **Carte** : Stamen Toner clair, cadrage européen
-- **Points** : Aucun point affiché, volontairement (centre « aucun », contour
-  désactivé)
-- **Animation** : Seuls de petits flashs carrés aux couleurs GC signalent les
-  caches ; la carte se vide entre deux trouvailles
-- **Usage** : Montrer qu'une animation peut se passer de points
-
 ### 🥾 **Randonnée Topo**
-- **Carte** : OpenStreetMap centrée sur les Alpes
+- **Carte** : Stadia Outdoors (sentiers, sommets, courbes de niveau) centrée sur les Alpes
 - **Points** : Icônes geocaching compactes de 18 px, apparition animée,
   persistance sur 90 jours
 - **Trajet** : Activé — sentier en tirets rouille (4 px), courbes douces, arcs
   pour les grands sauts, tête pulsée ; tout le parcours reste affiché
 - **Flash** : Cible aux couleurs GC (900 ms, 46 px)
+- **Parcours** : Trait coloré par mode de transport (marche, vélo, voiture,
+  avion), étapes passées atténuées et aperçu de la suite ; fiche « étiquette »
+  à côté de la cache
 - **Usage** : Le thème vitrine — parcours régionaux et récits d'itinérance
+
+### 🚗 **Road Trip**
+- **Carte** : OpenStreetMap, palette jaune soleil
+- **Points** : Cercles orange de 7 px, apparition animée
+- **Parcours** : Pastilles et trait aux couleurs de chaque journée (8 teintes),
+  numérotation par journée, journées passées atténuées ; fiche « carte » dans
+  le coin inférieur gauche
+- **Usage** : Longs itinéraires en journées bien marquées
 
 ### Extension
 
