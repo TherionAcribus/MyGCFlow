@@ -151,6 +151,84 @@ export function pairCandidates(photos, photo, offsets = new Map()) {
         .map((c) => c.photo);
 }
 
+// --- Recalage proposé (horloge d'un appareil manifestement décalée) ----------
+//
+// Un appareil resté à l'heure d'hiver ou du pays de départ : ses photos sans
+// position tombent loin de toute visite et ne se rattachent à rien. Pour
+// chaque appareil, on essaie les décalages par demi-heure de
+// ±OFFSET_SUGGEST_RANGE_MIN et l'on compte les photos qui se rattacheraient
+// alors par l'heure (mêmes critères que matchPhotos). Le meilleur n'est
+// proposé que s'il change nettement la donne — au moins la moitié des photos
+// rattachées, et au moins un quart (2 au minimum) de plus qu'aujourd'hui :
+// sur une journée dense en étapes, presque tout décalage « rattache », et
+// rien n'est alors proposé tant que l'heure actuelle rattache déjà.
+// À égalité : plus de photos DANS une visite (pas seulement dans sa marge),
+// puis un décalage en heures pleines (fuseau, heure d'été), puis le plus
+// petit changement.
+export const OFFSET_SUGGEST_RANGE_MIN = 14 * 60;
+export const OFFSET_SUGGEST_STEP_MIN = 30;
+
+// Photos qui comptent pour l'horloge d'un appareil : datées, sans position
+// EXIF, ni photo de log ni étape choisie à la main (leur rattachement ne
+// dépend pas de l'heure).
+function clockDependent(photo) {
+    return photo && !hasPosition(photo) && !photo.gcLog && !photo.stopKey && photoTimeTrusted(photo);
+}
+
+// → [{ camera: clé d'appareil, offsetMinutes (absolu, à poser tel quel),
+// before (photos rattachées aujourd'hui), after (avec ce décalage), total }].
+// `matches` : rattachement actuel (matchPhotos, traces comprises).
+export function suggestCameraOffsets(reconstructed, photos, matches, offsets = new Map(),
+    { windowMin = PHOTO_TIME_WINDOW_MIN } = {}) {
+    const byDate = new Map();
+    for (const c of candidates(reconstructed)) {
+        if (!Number.isFinite(c.stop.arrivalMin)) continue;
+        if (!byDate.has(c.date)) byDate.set(c.date, []);
+        byDate.get(c.date).push(c);
+    }
+    if (byDate.size === 0) return [];
+    const groups = new Map();
+    for (const photo of Array.isArray(photos) ? photos : []) {
+        if (!clockDependent(photo)) continue;
+        const key = cameraKey(photo);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(photo);
+    }
+    const out = [];
+    for (const [camera, list] of groups) {
+        const total = list.length;
+        if (total < 2) continue;
+        const current = photoCameraOffset(list[0], offsets) || 0;
+        const before = list.filter((photo) => matches?.get?.(photo.id)?.key).length;
+        let best = null;
+        for (let offset = -OFFSET_SUGGEST_RANGE_MIN; offset <= OFFSET_SUGGEST_RANGE_MIN; offset += OFFSET_SUGGEST_STEP_MIN) {
+            if (offset === current) continue;
+            const trial = new Map(offsets).set(camera, offset);
+            let linked = 0;
+            let inside = 0;
+            for (const photo of list) {
+                const clock = photoClock(photo, trial);
+                const hit = nearestVisit(byDate.get(clock.date) || [], clock.minutes, windowMin);
+                if (!hit) continue;
+                linked += 1;
+                if (hit.core === 0) inside += 1;
+            }
+            const cand = { offset, linked, inside, hours: offset % 60 === 0, change: Math.abs(offset - current) };
+            if (!best || cand.linked > best.linked
+                || (cand.linked === best.linked && (cand.inside > best.inside
+                    || (cand.inside === best.inside && (cand.hours > best.hours
+                        || (cand.hours === best.hours && cand.change < best.change)))))) {
+                best = cand;
+            }
+        }
+        if (!best) continue;
+        if (best.linked < Math.ceil(total / 2)) continue;
+        if (best.linked - before < Math.max(2, Math.ceil(total / 4))) continue;
+        out.push({ camera, offsetMinutes: best.offset, before, after: best.linked, total });
+    }
+    return out.sort((a, b) => (a.camera < b.camera ? -1 : a.camera > b.camera ? 1 : 0));
+}
+
 // Heure utilisable (ancre, rattachement par l'heure, trace) : toute photo
 // datée — l'horloge de l'appareil est supposée juste, sauf recalage.
 export function photoTimeTrusted(photo) {
@@ -196,6 +274,29 @@ function logStop(all, gcLog) {
     return best ? best.stop : null;
 }
 
+// Rattachement par l'heure : parmi les étapes d'UNE journée (`cands`,
+// candidates() filtrées), celle dont la visite élargie de la marge est la
+// plus proche de `minutes`, dans `windowMin` ; à égalité (deux visites
+// voisines dont les marges se chevauchent), celle dont la visite elle-même
+// est la plus proche — une photo prise à l'arrivée sur une étape n'est pas
+// donnée à la précédente. → { key, gap, core (écart à la visite elle-même) }
+// ou null.
+function nearestVisit(cands, minutes, windowMin) {
+    const outside = (start, end) => (minutes < start ? start - minutes : minutes > end ? minutes - end : 0);
+    let best = null;
+    for (const c of cands) {
+        if (!Number.isFinite(c.stop.arrivalMin)) continue;
+        const arrival = c.stop.arrivalMin;
+        const leave = arrival + (c.stop.visitMin || 0);
+        const gap = outside(arrival - VISIT_MARGIN_MIN, leave + VISIT_MARGIN_MIN);
+        const core = outside(arrival, leave);
+        if (gap <= windowMin && (!best || gap < best.gap || (gap === best.gap && core < best.core))) {
+            best = { key: c.stop.key, gap, core };
+        }
+    }
+    return best;
+}
+
 // Rattachement de chaque photo : Map id → { key, source, distanceM?,
 // lostKey? } ; key null si la photo n'est rattachée à rien.
 //
@@ -234,23 +335,7 @@ export function matchPhotos(reconstructed, photos, offsets = new Map(),
             continue;
         }
         if (clock && photoTimeTrusted(photo)) {
-            // Écart à la visite élargie de la marge, puis, à égalité (deux
-            // visites voisines dont les marges se chevauchent), écart à la
-            // visite elle-même : une photo prise à l'arrivée sur une étape
-            // n'est pas donnée à la précédente.
-            const outside = (start, end) => (clock.minutes < start ? start - clock.minutes
-                : clock.minutes > end ? clock.minutes - end : 0);
-            let best = null;
-            for (const c of all) {
-                if (c.date !== clock.date || !Number.isFinite(c.stop.arrivalMin)) continue;
-                const arrival = c.stop.arrivalMin;
-                const leave = arrival + (c.stop.visitMin || 0);
-                const gap = outside(arrival - VISIT_MARGIN_MIN, leave + VISIT_MARGIN_MIN);
-                const core = outside(arrival, leave);
-                if (gap <= windowMin && (!best || gap < best.gap || (gap === best.gap && core < best.core))) {
-                    best = { key: c.stop.key, source: MATCH_TIME, gap, core };
-                }
-            }
+            const best = nearestVisit(all.filter((c) => c.date === clock.date), clock.minutes, windowMin);
             result.set(photo.id, { ...(best ? { key: best.key, source: MATCH_TIME } : { key: null, source: null }), ...lost });
             continue;
         }
@@ -306,14 +391,8 @@ export function explainUnlinked(reconstructed, photo, offsets = new Map(),
     if (!clock) return { reason: UNLINKED_NO_DATA, suggestion: null };
     const timed = sameDay.filter((c) => Number.isFinite(c.stop.arrivalMin));
     if (timed.length === 0) return { reason: UNLINKED_DAY_OUTSIDE, date: clock.date, suggestion: null };
-    let best = null;
-    for (const c of timed) {
-        const start = c.stop.arrivalMin - VISIT_MARGIN_MIN;
-        const end = c.stop.arrivalMin + (c.stop.visitMin || 0) + VISIT_MARGIN_MIN;
-        const gap = clock.minutes < start ? start - clock.minutes : clock.minutes > end ? clock.minutes - end : 0;
-        if (!best || gap < best.gapMin) best = { key: c.stop.key, gapMin: gap, date: c.date };
-    }
-    return { reason: UNLINKED_TIME_GAP, suggestion: best };
+    const best = nearestVisit(timed, clock.minutes, Infinity);
+    return { reason: UNLINKED_TIME_GAP, suggestion: { key: best.key, gapMin: best.gap, date: clock.date } };
 }
 
 // Ancres tirées des photos : Map clé d'étape → minutes (la plus tôt des

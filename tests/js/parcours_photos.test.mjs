@@ -20,6 +20,7 @@ import {
     UNLINKED_TIME_GAP,
     cameraKey,
     explainUnlinked,
+    suggestCameraOffsets,
     favoritePhotoIds,
     cameraOffsets,
     photoCameraOffset,
@@ -419,6 +420,44 @@ test('photo d’un log geocaching.com : à l’étape de sa cache, DNF de son lo
     assert.equal(photoDay(photos[0]), '2025-07-12');
     const groups = photoGridGroups([photo(10, { takenAt: '2025-07-12T08:00:00' }), photos[0]], matches);
     assert.deepEqual(groups, [{ date: '2025-07-12', ids: [1, 10], sections: [{ key: 'A', ids: [1] }, { key: null, ids: [10] }] }]);
+});
+
+test('recalage proposé : l’horloge décalée de 6 h qui rattache les photos d’un appareil', () => {
+    const ordered = reconstructParcours({ days: DAYS });
+    const stops = ordered.days[0].stops;
+    // « AAAA-MM-JJTHH:MM:SS » de l'heure murale `minutes` du 12/07, décalée.
+    const shot = (minutes, shift = 0) => {
+        const d = new Date(Date.UTC(2025, 6, 12, 0, Math.round(minutes) + shift));
+        return d.toISOString().slice(0, 19);
+    };
+    // Olympus resté 6 h en retard (heure de New York) : une photo par étape.
+    const late = stops.map((s, i) => photo(i + 1, { camera: 'Olympus', takenAt: shot(s.arrivalMin + 1, -360) }));
+    const extra = [
+        photo(10, { camera: 'Olympus', takenAt: shot(stops[0].arrivalMin, -360), lat: 45, lon: at(0) }),   // position : ignorée
+        photo(11, { camera: 'Olympus', takenAt: shot(stops[1].arrivalMin, -360), stopKey: 'B' }),          // à la main
+        photo(12, { camera: 'Olympus', takenAt: shot(stops[1].arrivalMin, -360), gcLog: { code: 'GCZ', date: '2025-07-12' } }),
+    ];
+    const photos = [...late, ...extra];
+    const matches = matchPhotos(ordered, photos);
+    for (const p of late) assert.equal(matches.get(p.id).key, null);
+    assert.deepEqual(suggestCameraOffsets(ordered, photos, matches),
+        [{ camera: 'Olympus', offsetMinutes: 360, before: 0, after: 3, total: 3 }]);
+    // Le décalage proposé est absolu : un recalage faux déjà posé est remplacé.
+    const wrong = cameraOffsets([{ camera: 'Olympus', offsetMinutes: 60 }]);
+    assert.deepEqual(suggestCameraOffsets(ordered, photos, matchPhotos(ordered, photos, wrong), wrong)
+        .map((s) => [s.offsetMinutes, s.before]), [[360, 0]]);
+    // Appliqué : les photos se rattachent chacune à son étape.
+    const fixed = cameraOffsets([{ camera: 'Olympus', offsetMinutes: 360 }]);
+    const after = matchPhotos(ordered, late, fixed);
+    assert.deepEqual(late.map((p) => after.get(p.id).key), stops.map((s) => s.key));
+    // Heure déjà juste : rien à proposer (tout décalage voisin « rattache »
+    // aussi, mais sans rien gagner).
+    const right = stops.map((s, i) => photo(i + 1, { camera: 'Olympus', takenAt: shot(s.arrivalMin + 1) }));
+    assert.deepEqual(suggestCameraOffsets(ordered, right, matchPhotos(ordered, right)), []);
+    // Une seule photo : trop peu pour juger.
+    assert.deepEqual(suggestCameraOffsets(ordered, late.slice(0, 1), matchPhotos(ordered, late.slice(0, 1))), []);
+    // Sans étape datée : rien.
+    assert.deepEqual(suggestCameraOffsets({ days: [] }, photos, matches), []);
 });
 
 test('photo non rattachée : la raison, et l’étape la plus proche à proposer', () => {

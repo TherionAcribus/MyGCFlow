@@ -4,7 +4,10 @@
 // - appareil.jpg  : Canon EOS 80D, sans GPS, 13/07/2025 08:00 (horloge fausse) ;
 // - sans-exif.png : rien ;
 // - boitier-a.jpg, boitier-b.jpg : deux Canon EOS 80D, numéros de série
-//   083021000111 et 083021000222, 13/07/2025 08:00, sans GPS.
+//   083021000111 et 083021000222, 13/07/2025 08:00, sans GPS ;
+// - decale-1.jpg, decale-2.jpg, decale-3.jpg : OLYMPUS TG-6 sans GPS,
+//   12/07/2025 03:02, 03:21, 03:44 — horloge 6 h en retard (générées par
+//   Pillow : Make, Model et DateTimeOriginal seulement).
 // Le runtime e2e range les photos dans son propre dossier de données ; elles
 // partent avec leur parcours (cleanUp, parcours-helpers.mjs).
 import { expect, test } from './base-test.mjs';
@@ -426,6 +429,43 @@ test('deux boîtiers du même modèle : une horloge chacun, et le recalage du mo
   await expect(row(B)).toContainText('recalée comme le modèle (+1 h 00)');
   await expect(row(B).locator('.parcours-camera-clear')).toHaveCount(0);
   await expect(row(A)).toContainText('recalée (+2 h 30)');
+  expect(errors).toEqual([]);
+});
+
+test('recalage proposé : un appareil resté 6 h en retard, recalé d’un clic', async ({ page, request }) => {
+  // decale-1..3.jpg : OLYMPUS TG-6 sans GPS, prises à 09:02, 09:21 et 09:44 le
+  // 12/07 (GCPAR03, GCPAR01, GCPAR02) mais horodatées 6 h plus tôt.
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  await openPhotosTab(page);
+  await page.locator('#parcoursPhotoInput')
+    .setInputFiles(['decale-1.jpg', 'decale-2.jpg', 'decale-3.jpg'].map((name) => path.join(PHOTOS, name)));
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(3);
+  expect((await snapshot(page)).photos.map((p) => p.match.key)).toEqual([null, null, null]);
+
+  const camera = page.locator('.parcours-camera[data-camera="OLYMPUS TG-6"]');
+  const proposal = camera.locator('.parcours-camera-suggestion');
+  await expect(proposal).toContainText('+6 h 00');
+  await expect(proposal).toContainText('3 photos sur 3');
+  await expect(proposal).toContainText('heure d’été');
+  // Le détail d'une de ses photos y renvoie.
+  await page.locator('.parcours-photo-thumb').first().click();
+  await expect(page.locator('.parcours-photo-offset-hint')).toContainText('+6 h 00');
+
+  // Ignorée : elle disparaît (détail compris) pour la session…
+  await proposal.locator('.parcours-camera-suggest-dismiss').click();
+  await expect(proposal).toHaveCount(0);
+  await expect(page.locator('.parcours-photo-offset-hint')).toHaveCount(0);
+  // … et revient à l'ouverture suivante de la page ; appliquée, les trois
+  // photos se rattachent et la proposition s'efface.
+  await openReady(page);
+  await openPhotosTab(page);
+  await proposal.locator('.parcours-camera-suggest-apply').click();
+  await expect.poll(async () => (await snapshot(page)).cameras).toEqual([{ camera: 'OLYMPUS TG-6', offsetMinutes: 360 }]);
+  await expect.poll(async () => (await snapshot(page)).photos.filter((p) => p.match.key).length).toBe(3);
+  await expect(camera).toContainText('recalée (+6 h 00)');
+  await expect(proposal).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

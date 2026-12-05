@@ -42,6 +42,7 @@ import {
     cameraOffsets,
     explainUnlinked,
     hasPosition,
+    suggestCameraOffsets,
     pairCandidates,
     pairOffset,
     photoClock,
@@ -169,6 +170,13 @@ export function createPhotosPanel(deps) {
     // Photos des lieux proposés (renderPhotoPlaces, avant le détail) : le
     // détail d'une photo trop loin des étapes y renvoie.
     let placePhotoIds = new Set();
+    // Recalages proposés (suggestCameraOffsets) : Map clé d'appareil →
+    // proposition, recalculée seulement quand parcours, photos, rattachements
+    // ou recalages changent ; propositions écartées (« clé|décalage ») pour
+    // la session — une autre valeur proposée plus tard se montre à nouveau.
+    let offsetSuggestions = new Map();
+    let offsetSuggestionsFor = null;
+    const dismissedOffsets = new Set();
     // Recalage par une paire : photo dont le sélecteur de référence est
     // ouvert, et référence choisie (ids).
     let pairFor = null;
@@ -373,6 +381,7 @@ export function createPhotosPanel(deps) {
         // série, ou « appareil inconnu » pour des photos datées sans marque ni
         // modèle) ; un modèle recalé garde sa ligne tant qu'un boîtier de ce
         // modèle en hérite, pour pouvoir l'oublier.
+        refreshOffsetSuggestions();
         const cameras = el('parcoursCameras');
         if (cameras) {
             const shown = photos.filter((p) => !hasPosition(p) && (p.camera || photoTimeTrusted(p)));
@@ -419,6 +428,11 @@ export function createPhotosPanel(deps) {
                     controls.append(clear);
                 }
                 row.append(label, controls);
+                const proposal = pendingOffsetSuggestion(key);
+                if (proposal) {
+                    const current = offsets.get(key) ?? (inherited ? offsets.get(model) : 0);
+                    row.append(offsetSuggestionBox(key, proposal, current));
+                }
                 return row;
             }));
         }
@@ -427,6 +441,60 @@ export function createPhotosPanel(deps) {
         renderPhotoPlaces(ordered);
         renderPhotoDetail();
         renderPhotoDisplay();
+    }
+
+    // Recalages proposés : recalculés quand le parcours reconstruit, les
+    // photos, leurs rattachements ou les recalages changent (objets
+    // remplacés à chaque reconstruction), jamais à chaque rendu.
+    function refreshOffsetSuggestions() {
+        const { inputs, ordered, photoMatches } = s();
+        const key = [ordered, inputs?.photos, photoMatches, inputs?.cameras];
+        if (offsetSuggestionsFor && key.every((part, i) => part === offsetSuggestionsFor[i])) return;
+        offsetSuggestionsFor = key;
+        const list = suggestCameraOffsets(ordered, inputs?.photos || [], photoMatches, cameraOffsets(inputs?.cameras));
+        offsetSuggestions = new Map(list.map((item) => [item.camera, item]));
+    }
+
+    function pendingOffsetSuggestion(camera) {
+        const proposal = offsetSuggestions.get(camera);
+        return proposal && !dismissedOffsets.has(`${camera}|${proposal.offsetMinutes}`) ? proposal : null;
+    }
+
+    // Encart d'un recalage proposé, sous la ligne de l'appareil : ce que le
+    // décalage changerait, l'appliquer d'un clic ou l'écarter.
+    function offsetSuggestionBox(camera, proposal, current) {
+        const box = document.createElement('div');
+        box.className = 'parcours-camera-suggestion';
+        box.setAttribute('role', 'status');
+        const icon = document.createElement('i');
+        icon.className = 'ti ti-bulb';
+        icon.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('div');
+        text.className = 'small';
+        const offset = formatOffset(proposal.offsetMinutes);
+        const parts = [t('Avec un décalage de ${offset}, ${after} photos sur ${total} se rattacheraient à une étape (${before} aujourd’hui).', {
+            offset, after: proposal.after, total: proposal.total, before: proposal.before,
+        })];
+        if ((proposal.offsetMinutes - current) % 60 === 0) {
+            parts.push(t('Un écart d’heures pleines vient souvent de l’heure d’été ou du fuseau d’origine de l’appareil.'));
+        }
+        text.textContent = parts.join(' ');
+        const actions = document.createElement('div');
+        actions.className = 'd-flex gap-2 flex-wrap mt-1';
+        const apply = deps.button('btn btn-sm btn-primary parcours-camera-suggest-apply', 'ti-clock',
+            t('Recaler l’horloge de cet appareil de ${offset}', { offset }), { text: t('Appliquer ${offset}', { offset }) });
+        apply.addEventListener('click', () => setCameraOffset(camera, proposal.offsetMinutes));
+        const dismiss = deps.button('btn btn-sm btn-link parcours-camera-suggest-dismiss', 'ti-x',
+            t('Ne plus proposer ce recalage'), { text: t('Ignorer') });
+        dismiss.addEventListener('click', () => {
+            dismissedOffsets.add(`${camera}|${proposal.offsetMinutes}`);
+            render();
+        });
+        actions.append(apply, dismiss);
+        const body = document.createElement('div');
+        body.append(text, actions);
+        box.append(icon, body);
+        return box;
     }
 
     // Grille des vignettes, par journée puis par étape (photoGridGroups), avec
@@ -928,6 +996,12 @@ export function createPhotosPanel(deps) {
             const near = why.suggestion ? deps.stopByKey(why.suggestion.key) : null;
             const text = unlinkedText(why, near, clock, placePhotoIds.has(photo.id));
             if (text) hint('parcours-photo-unlinked', text);
+            const proposal = !hasPosition(photo) ? pendingOffsetSuggestion(cameraKey(photo)) : null;
+            if (proposal) {
+                hint('parcours-photo-offset-hint', t('Un recalage de ${offset} est proposé pour cet appareil, plus haut : il rattacherait ${after} de ses ${total} photos.', {
+                    offset: formatOffset(proposal.offsetMinutes), after: proposal.after, total: proposal.total,
+                }));
+            }
             if (near) {
                 const suggest = deps.button('btn btn-sm btn-outline-primary parcours-photo-suggest', 'ti-link',
                     t('Rattacher cette photo à l’étape proposée'),

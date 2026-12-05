@@ -1385,6 +1385,30 @@ décalage vaut heure de la référence (corrigée) − heure brute de la photo
 comme le serveur). Avec une trace GPS, c'est le chemin le plus court pour
 situer toute une carte mémoire.
 
+**Recalage proposé** (2026-12-05, `suggestCameraOffsets`,
+parcours_photos.mjs) : un appareil resté à l'heure d'hiver ou du pays de
+départ a des photos sans position qui ne tombent sur aucune visite. Pour
+chaque clé d'appareil (au moins 2 photos datées, sans position EXIF, ni
+photo de log ni étape choisie à la main), les décalages ABSOLUS de −14 h à
++14 h par demi-heure sont essayés avec le rattachement par l'heure de
+`matchPhotos` (helper `nearestVisit`, partagé). Le meilleur — plus de
+photos rattachées, puis plus de photos DANS une visite, puis heures
+pleines, puis le plus petit changement — n'est proposé que s'il rattache au
+moins la moitié des photos ET un quart de plus (2 au minimum) qu'aujourd'hui
+(compte réel, traces comprises). Sur une journée dense en étapes, presque
+tout décalage « rattache » : rien n'est proposé tant que l'heure actuelle
+rattache déjà — un écart d'une heure n'y est donc pas détectable, seul un
+gros décalage l'est. L'encart (`.parcours-camera-suggestion`, sous la ligne
+de l'appareil) dit combien de photos se rattacheraient, applique le
+décalage (`.parcours-camera-suggest-apply`, même `PUT` qu'un recalage
+saisi) ou l'écarte pour la session (`.parcours-camera-suggest-dismiss`,
+« clé|décalage » : une autre valeur proposée plus tard se montre). Le
+détail d'une photo non rattachée de cet appareil y renvoie
+(`.parcours-photo-offset-hint`). Calcul mémoïsé sur l'identité du parcours
+reconstruit, des photos, des rattachements et des recalages. Exemple e2e :
+« recalage proposé » de `parcours-photos.spec.mjs` (fixtures
+`decale-1..3.jpg`, OLYMPUS TG-6 horodaté 6 h trop tôt, générées par Pillow).
+
 **Clé d'appareil** (`cameraKey`, parcours_photos.mjs) : « marque modèle »,
 suivie de « #numéro de série » quand l'EXIF donne celui du boîtier
 (`BodySerialNumber`, colonne `camera_serial`, migration v23) — deux

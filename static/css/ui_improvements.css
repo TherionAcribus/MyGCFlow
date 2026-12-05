@@ -4891,6 +4891,23 @@ body[data-mode="parcours"] .rhythm-rate-field {
     opacity: 1;
 }
 
+/* Recalage proposé sous la ligne d'un appareil (suggestCameraOffsets). */
+.parcours-camera-suggestion {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-top: 0.4rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    background: var(--tblr-warning-lt, rgba(247, 103, 7, 0.08));
+}
+
+.parcours-camera-suggestion > .ti {
+    flex: none;
+    margin-top: 0.1rem;
+    color: var(--tblr-warning, #f76707);
+}
+
 /* Source du rattachement (main, position, trace, heure, log) : coin bas
    gauche de la vignette. */
 .parcours-photo-source-badge {
