@@ -5024,7 +5024,10 @@ body[data-mode="parcours"] .rhythm-rate-field {
    les vignettes des designs (dont la grille est reprise). */
 .parcours-cards-preview {
     display: block;
-    width: 100%;
+    /* Bornée en largeur et en hauteur : dans un panneau sur toute la largeur
+       de l'écran, 100 % donnait un aperçu plus haut que la fenêtre. */
+    width: min(100%, 44rem, calc(40vh * 16 / 9));
+    margin-inline: auto;
     aspect-ratio: 16 / 9;
     border-radius: 6px;
     border: 1px solid var(--tblr-border-color, rgba(127, 127, 127, 0.35));
@@ -5033,6 +5036,26 @@ body[data-mode="parcours"] .rhythm-rate-field {
         linear-gradient(115deg, transparent 46%, rgba(255, 255, 255, 0.9) 46%, rgba(255, 255, 255, 0.9) 50%, transparent 50%),
         linear-gradient(20deg, transparent 70%, rgba(170, 205, 230, 0.8) 70%),
         linear-gradient(100deg, transparent 58%, rgba(24, 38, 52, 0.95) 58.5%);
+}
+/* Panneau large : aperçu à gauche, collant pendant le défilement des
+   réglages à droite. */
+#parcoursCards {
+    container-type: inline-size;
+}
+@container (min-width: 52rem) {
+    .parcours-cards-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1rem;
+        align-items: start;
+    }
+    .parcours-cards-aside {
+        position: sticky;
+        /* Sous la barre collante des onglets (hauteur posée par
+           parcours_cards_ui.mjs). */
+        top: calc(var(--parcours-cards-sticky-top, 0px) + 0.5rem);
+        z-index: 2;
+    }
 }
 .parcours-cards-designs .parcours-info-design canvas {
     height: 110px;

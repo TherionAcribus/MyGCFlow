@@ -304,7 +304,8 @@ export function createParcoursCardsUI(deps) {
         });
         // Canevas redessinés quand l'onglet devient visible (taille inconnue
         // tant qu'il est masqué), quand les polices arrivent et quand la
-        // largeur du panneau change.
+        // largeur du panneau ou la taille de l'aperçu (bornée par la hauteur
+        // de la fenêtre) change.
         document.querySelector('a[href="#tabParcoursCards"]')?.addEventListener('shown.bs.tab', sync);
         document.fonts?.ready?.then(() => sync());
         const root = el('parcoursCards');
@@ -318,6 +319,26 @@ export function createParcoursCardsUI(deps) {
                 cancelAnimationFrame(frame);
                 frame = requestAnimationFrame(sync);
             }).observe(root);
+        }
+        const canvas = el('parcoursCardsPreview');
+        if (canvas && root && typeof ResizeObserver === 'function') {
+            let lastSize = '';
+            let frame = 0;
+            new ResizeObserver(([entry]) => {
+                const size = `${Math.round(entry.contentRect.width)}x${Math.round(entry.contentRect.height)}`;
+                if (!entry.contentRect.width || size === lastSize) return;
+                lastSize = size;
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(() => drawPreview(deps.getCards(), deps.getInfo()));
+            }).observe(canvas);
+        }
+        // Panneau large : l'aperçu reste collé sous la barre des onglets
+        // (#panelToolbar, collante elle aussi, de hauteur variable).
+        const toolbar = document.getElementById('panelToolbar');
+        if (root && toolbar) {
+            const place = () => root.style.setProperty('--parcours-cards-sticky-top', `${toolbar.offsetHeight}px`);
+            place();
+            if (typeof ResizeObserver === 'function') new ResizeObserver(place).observe(toolbar);
         }
         sync();
     }
