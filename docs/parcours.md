@@ -193,7 +193,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_stack.mjs` | Pur : étapes empilées (piles, libellé, éventail). Tests : `tests/js/parcours_stack.test.mjs` |
 | `static/js/parcours_labels.mjs` | Libellés et formatage de la page (dates, distances, icônes, diagnostics) — pur, `parcours_data.js` lui passe l'état courant. `parcours_gpx.mjs` : export GPX (ci-dessus) |
 | `static/js/parcours_tbar.mjs` | Barre de chronologie : série, repères (nuits, jours, DNF, photos), textes et sauts de journée pour `timeline_bar.js`, survol (`hoverAt` : halo de l'étape visée sur le plan). Fabrique `createParcoursTimelineBar` — l'état du parcours ouvert arrive par `getState()` |
-| `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues |
+| `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, sélection multiple et barre d'actions groupées (`renderBulk`), parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview`/`selectedKeys` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues |
 | `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône ; code GC et type de cache d'une géocache ajoutée à la main, coordonnées saisies ou pointées, recherche du code dans la base locale). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes. `MANUAL_CACHE_TYPES` : types proposés (ceux de `RECONSTRUCT_DEFAULTS.visitMin` hors Lab) |
 | `static/js/coords_parse.mjs` | Coordonnées saisies → `{lat, lon}` : décimal (virgule décimale admise), format geocaching.com `N 48° 51.502 E 002° 17.669`, DMS. Pur, testé sous Node |
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
@@ -1072,11 +1072,43 @@ Dans l'onglet Données :
   `filterReview`) ne garde que les étapes dont l'heure est déduite de la
   géographie seule (`stop.confidence === CONFIDENCE_GEO`). Combinable avec
   la recherche, mêmes règles de vue filtrée ;
+- **la sélection multiple** (depuis le 2026-12-05, même grammaire que
+  l'onglet Photos) : Ctrl/Cmd + clic ajoute ou retire une étape, Maj + clic
+  ajoute la plage depuis le dernier clic (lignes visibles, d'une journée à
+  l'autre), un clic simple vide la sélection et ouvre le panneau, Échap
+  (focus dans la liste ou la barre) désélectionne ; « Tout sélectionner »
+  du menu « ⋯ » prend les étapes de la vue (filtre compris, journées
+  repliées incluses). Seules les étapes à ligne propre se sélectionnent
+  (ni base, ni retour au parking, ni exclue) ; la sélection survit aux
+  filtres et aux reconstructions, une étape exclue ou disparue en sort.
+  Les lignes sélectionnées portent `.is-selected`, leurs points du plan un
+  halo plus appuyé que le survol (`isSelectedFeature` de
+  parcours_plan.mjs, lu par `haloOf` de parcours_paints.mjs ; une pile dès
+  qu'un membre l'est). La barre `#parcoursStopsBulk` (collée en haut de la
+  zone qui défile, reconstruite seulement quand ce qu'elle montre change)
+  propose :
+  - **« Déplacer vers… »** une journée : comme la liste « Journée » du
+    panneau, `day` (null au retour à la journée d'origine) et `rank: null`
+    — la reconstruction place les étapes ; un lieu ou une géocache
+    ajoutée à la main change de journée par son lieu (une requête par
+    lieu, hors historique, comme le panneau) ;
+  - **« Trajet pour y aller… »** : le mode imposé (ou « Automatique ») du
+    trajet qui MÈNE à chaque étape sélectionnée, depuis l'étape précédente
+    de sa journée (base, retour au parking compris) — sélectionner une
+    boucle et choisir « à pied » règle toute la boucle, approche comprise ;
+    la première étape d'une journée n'a pas de trajet d'arrivée (liste
+    grisée si aucune n'en a). Mêmes clés `leg:<départ>><arrivée>` que la
+    ligne de trajet ; un ancien `legMode` posé sur l'étape de départ est
+    converti au passage ;
+  - **« Exclure »** (étapes comptées hors lieux), « Tout sélectionner (n) »
+    quand la vue en montre plus, « Désélectionner ».
+  Les ajustements d'une action partent en un seul `PATCH /overrides` :
+  un seul Annuler les défait tous ;
 - **le menu « ⋯ »** de la barre d'outils regroupe les actions secondaires :
-  « Tout plier / Tout déplier », « Exporter GPX » et « Réinitialiser les
-  ajustements » — ce dernier masqué (son `<li>`) tant qu'il n'y a pas
-  d'ajustement. Annuler / Rétablir et « Poser un lieu » restent dans la
-  barre.
+  « Tout sélectionner », « Tout plier / Tout déplier », « Exporter GPX » et
+  « Réinitialiser les ajustements » — ce dernier masqué (son `<li>`) tant
+  qu'il n'y a pas d'ajustement. Annuler / Rétablir et « Poser un lieu »
+  restent dans la barre.
 
 Le résumé d'en-tête rappelle aussi l'état d'enrichissement du parcours
 ouvert, suffixé par « · » : photos et traces posées, itinéraires calculés
@@ -2214,6 +2246,10 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
     contrôlée par `video_validator.py`, MP4 supprimé ensuite).
   - Ajustements : flèches, glisser-déposer (`dragTo`), persistance,
     heure, journée, exclusion, annulation, base posée d'un clic sur la carte.
+  - Sélection multiple et actions groupées :
+    `tests/e2e/parcours-bulk.spec.mjs` (`click({ modifiers: ['Control'] })`
+    / `['Shift']` sur `.parcours-stop-text`, barre `#parcoursStopsBulk`,
+    relevés `selection` — ordre du parcours — et `selectedOnMap`).
   - Relevé : `window.getParcoursSnapshot()` (`timeline`, `running`,
     `currentQ`, `head`, `infos`, `playLayers`, `camera`, `scene`,
     `routeCredit`, `suggestions`, `overrides`, `places`, `photos`

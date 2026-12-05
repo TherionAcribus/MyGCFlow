@@ -1230,6 +1230,7 @@ function bindAdjustments() {
         }
     });
     el('btnParcoursCollapseDays')?.addEventListener('click', () => stopsPanel.toggleCollapseAll());
+    el('btnParcoursSelectAll')?.addEventListener('click', () => stopsPanel.selectAll());
     el('btnParcoursExportGpx')?.addEventListener('click', exportGpx);
     placeForm.bind();
 }
@@ -1430,6 +1431,7 @@ const paints = createParcoursPaints({
     getPoint: () => pkg.options?.point,
     getOrdered: () => ordered,
     getFan: () => planMap.fan(),
+    isSelectedFeature: (feature) => planMap.isSelectedFeature(feature),
     getGcColors: () => pkg.defaultGcColors,
     tablerGlyph,
     renderTheme: RENDER_THEME,
@@ -1555,6 +1557,8 @@ const stopsPanel = createStopsPanel({
     // Chemin connu d'un trajet « from>to » (trace GPS ou itinéraire) : la
     // ligne de trajet de la liste y lit la vraie longueur d'une trace.
     legPathOf: (key) => legPaths.get(key) || null,
+    // Étapes sélectionnées dans la liste : halo sur le plan.
+    setSelectedStops: (keys) => planMap.setSelectedKeys(keys),
     // « Lire depuis ici » : l'étape directement, la journée depuis sa nuit
     // (le carton « Jour n » s'affiche donc aussi). `timeline.days` ne liste
     // que les journées avec étapes : le rang se relit par la première étape.
@@ -1876,6 +1880,12 @@ export function getParcoursSnapshot() {
         undoDepth: adjust.depths().undo,
         redoDepth: adjust.depths().redo,
         editKey: stopsPanel.getEditKey(),
+        // Sélection multiple de la liste (ordre du parcours) et étapes du
+        // plan qui portent son halo (une pile : si l'un de ses membres l'est).
+        selection: stopsPanel.selectedKeys(),
+        selectedOnMap: (source?.getFeatures() || [])
+            .filter((f) => f.get('role') === 'stop' && planMap.isSelectedFeature(f))
+            .map((f) => f.get('key')),
         picking: placeForm.isPicking(),
         placeDraft: placeForm.draft() ? { ...placeForm.draft() } : null,
         photos: (inputs?.photos || []).map((photo) => ({

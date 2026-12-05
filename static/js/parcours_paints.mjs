@@ -34,7 +34,7 @@ const FAN_Z = 20;
 // Rendu « points du thème » : disque invisible qui garde l'étape cliquable.
 const HIT_FILL = 'rgba(255, 255, 255, 0.01)';
 
-// deps : { getPoint, getOrdered, getFan, getGcColors, tablerGlyph, renderTheme }
+// deps : { getPoint, getOrdered, getFan, isSelectedFeature, getGcColors, tablerGlyph, renderTheme }
 export function createParcoursPaints(deps) {
     // Apparence des étapes et du trait : bloc du thème `points.parcours_style`
     // (parcours_style.mjs). Normalisé une fois par objet de réglages — l'onglet
@@ -141,6 +141,25 @@ export function createParcoursPaints(deps) {
         }));
     }
 
+    // Halo des étapes sélectionnées dans la liste (sélection multiple) : plus
+    // appuyé que le survol, pour rester lisible quand on survole une autre
+    // étape.
+    function selectedHaloStyle() {
+        return cachedStyle('halo:selected', ({ size }) => new ol.style.Style({
+            image: new ol.style.Circle({
+                radius: size + 6,
+                fill: new ol.style.Fill({ color: 'rgba(32, 107, 196, 0.32)' }),
+                stroke: new ol.style.Stroke({ color: 'rgba(32, 107, 196, 1)', width: 3 }),
+            }),
+        }));
+    }
+
+    // Halo d'une feature du plan : sélection, sinon survol ou déplacement armé.
+    function haloOf(feature) {
+        if (deps.isSelectedFeature?.(feature)) return selectedHaloStyle();
+        return feature.get('hovered') || feature.get('moving') ? haloStyle() : null;
+    }
+
     // Classe d'icône de catégorie portée par une feature du plan (lieu, base ou
     // brouillon de pose) : « custom » lit l'icône libre.
     function featureIconClass(feature) {
@@ -169,7 +188,8 @@ export function createParcoursPaints(deps) {
         }
         if (featureShowsFavorite(feature)) normal = [...(Array.isArray(normal) ? normal : [normal]), favoriteMarkStyle(pile)];
         const styles = Array.isArray(normal) ? normal : [normal];
-        return feature.get('hovered') || feature.get('moving') ? [haloStyle(), ...styles] : normal;
+        const halo = haloOf(feature);
+        return halo ? [halo, ...styles] : normal;
     }
 
     // Cœur d'un PF donné sur une étape du plan (une pile : si l'une de ses
@@ -272,7 +292,8 @@ export function createParcoursPaints(deps) {
                 return copy;
             }));
         }
-        return feature.get('hovered') || feature.get('moving') ? [haloStyle(), ...styles] : styles;
+        const halo = haloOf(feature);
+        return halo ? [halo, ...styles] : styles;
     }
 
     function fanLineStyle() {

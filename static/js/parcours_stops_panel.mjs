@@ -3,10 +3,12 @@
 // de trajet entre deux étapes (mode effectif, choix du mode de ce segment),
 // panneau d'ajustement de l'étape (heure épinglée, durée, journée,
 // exclusion ; pour un lieu : nom, type, rôle, catégorie, déplacement,
-// suppression) et parkings suggérés.
+// suppression) et parkings suggérés. Sélection multiple (Ctrl/Maj + clic,
+// comme les photos) et barre d'actions groupées : journée, mode du trajet
+// d'arrivée, exclusion.
 //
 // L'état du parcours ouvert arrive par `getState()` ; l'état du panneau
-// (étape ouverte, journées repliées, glisser-déposer) est interne. Toutes les
+// (étape ouverte, journées repliées, glisser-déposer, sélection) est interne. Toutes les
 // écritures (ajustements, lieux) et ce qui touche la carte ou le style sont
 // injectés — pas d'import de parcours_data.js.
 import { t } from './notifications.js';
@@ -85,7 +87,8 @@ function legDurationText(minutes) {
 //          moveStopToDay, resetDayOrder, overrideOf, placeOf, pinnedTimeOf,
 //          pinStopTime, excludeStop, startPlaceMove, buildIconPicker,
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
-//          placeCategories, customIcons, getMap, showDataTab, legPathOf }
+//          placeCategories, customIcons, getMap, showDataTab, legPathOf,
+//          setSelectedStops }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -100,6 +103,18 @@ export function createStopsPanel(deps) {
     let filterReview = false;      // « à vérifier » : heure déduite de la géo
     let searchBound = false;
     let searchTimer = null;
+    let currentPredicate = null;   // filtre de la vue rendue (null : tout)
+
+    // Sélection multiple (même grammaire que l'onglet Photos) : Ctrl/Cmd +
+    // clic ajoute ou retire une étape, Maj + clic ajoute la plage depuis le
+    // dernier clic, un clic simple vide la sélection. Seules les étapes qui
+    // ont une ligne propre se sélectionnent (ni base, ni retour au parking,
+    // ni exclue). La sélection survit aux filtres et aux reconstructions.
+    let selectedKeys = new Set();
+    let selectAnchor = null;
+    let publishedSelection = '';   // dernière sélection envoyée à la carte
+    let bulkSignature = '';        // barre d'actions rendue pour cet état
+    let selectionKeysBound = false;
 
     // Glisser-déposer par Pointer Events depuis la poignée de la ligne :
     // un seul chemin pour souris, tactile et stylet (le drag & drop HTML5 ne
@@ -206,12 +221,15 @@ export function createStopsPanel(deps) {
         if (!box) return;
         bindDrag(box);
         bindSearch();
+        bindSelectionKeys(box);
         updateReviewCount();
         syncSoftMode();
         if (tools) tools.hidden = !ordered;
+        pruneSelection();
         if (status === 'loading') {
             if (summary) summary.textContent = t('Chargement…');
             box.replaceChildren();
+            renderBulk();
             return;
         }
         if (!ordered) {
@@ -221,6 +239,7 @@ export function createStopsPanel(deps) {
                     : t('Ouvrez ou créez un parcours pour voir ses étapes.');
             }
             box.replaceChildren();
+            renderBulk();
             return;
         }
         const needle = normalized(filterText);
@@ -232,6 +251,7 @@ export function createStopsPanel(deps) {
             ? (stop) => (!filterReview || isReviewStop(stop))
                 && (!needle || stopMatches(stop, needle))
             : null;
+        currentPredicate = predicate;
         if (summary) {
             if (filtered) {
                 const matched = ordered.days.reduce(
@@ -283,7 +303,296 @@ export function createStopsPanel(deps) {
             node?.focus();
         }
         updateCollapseAll();
+        renderBulk();
         deps.updateUndoButtons();
+    }
+
+    // --- Sélection multiple et actions groupées ---------------------------
+
+    // Étapes sélectionnables, dans l'ordre du parcours : celles qui ont une
+    // ligne propre dans la liste (les étapes dérivées n'en ont pas de
+    // réglable, les exclues sont rangées à part).
+    function selectableEntries() {
+        return (s().ordered?.days || []).flatMap((day) => day.stops
+            .filter((stop) => !isDerivedStop(stop))
+            .map((stop) => ({ stop, day })));
+    }
+
+    function selectedEntries() {
+        if (!selectedKeys.size) return [];
+        return selectableEntries().filter(({ stop }) => selectedKeys.has(stop.key));
+    }
+
+    // Une étape exclue, supprimée ou devenue dérivée quitte la sélection ;
+    // la carte suit (halo des étapes sélectionnées).
+    function pruneSelection() {
+        if (selectedKeys.size) {
+            const valid = new Set(selectableEntries().map(({ stop }) => stop.key));
+            for (const key of selectedKeys) if (!valid.has(key)) selectedKeys.delete(key);
+        }
+        if (!s().ordered) selectedKeys.clear();
+        publishSelection();
+    }
+
+    function publishSelection() {
+        const signature = [...selectedKeys].sort().join('\n');
+        if (signature === publishedSelection) return;
+        publishedSelection = signature;
+        deps.setSelectedStops?.(new Set(selectedKeys));
+    }
+
+    // Lignes sélectionnables visibles, dans l'ordre affiché : la plage d'un
+    // Maj + clic ne prend pas les étapes d'une journée repliée.
+    function visibleSelectableKeys() {
+        const box = el('parcoursStops');
+        if (!box) return [];
+        return [...box.querySelectorAll('.parcours-stop[data-selectable]')]
+            .filter((row) => !row.closest('[hidden]'))
+            .map((row) => row.dataset.stopKey);
+    }
+
+    // Étapes que « Tout sélectionner » prendrait : celles de la vue (filtre
+    // compris), journées repliées incluses.
+    function selectAllKeys() {
+        const predicate = currentPredicate;
+        return selectableEntries()
+            .filter(({ stop }) => !predicate || predicate(stop))
+            .map(({ stop }) => stop.key);
+    }
+
+    function clickStop(key, event) {
+        // Base ou retour au parking : pas sélectionnables, le clic ouvre
+        // leur panneau quelle que soit la touche.
+        const modifier = (event.ctrlKey || event.metaKey || event.shiftKey)
+            && selectableEntries().some(({ stop }) => stop.key === key);
+        const range = modifier && event.shiftKey && selectAnchor !== null ? visibleSelectableKeys() : null;
+        if (range && range.includes(selectAnchor) && range.includes(key)) {
+            const a = range.indexOf(selectAnchor);
+            const b = range.indexOf(key);
+            for (const k of range.slice(Math.min(a, b), Math.max(a, b) + 1)) selectedKeys.add(k);
+            editKey = null;
+        } else if (modifier) {
+            // L'étape dont le panneau était ouvert entre dans la sélection.
+            if (!selectedKeys.size && editKey && editKey !== key
+                && selectableEntries().some(({ stop }) => stop.key === editKey)) {
+                selectedKeys.add(editKey);
+            }
+            if (selectedKeys.has(key)) selectedKeys.delete(key);
+            else selectedKeys.add(key);
+            selectAnchor = key;
+            editKey = null;
+        } else {
+            selectedKeys.clear();
+            selectAnchor = key;
+            editKey = editKey === key ? null : key;
+        }
+        render();
+    }
+
+    function clearSelection() {
+        if (!selectedKeys.size) return;
+        selectedKeys.clear();
+        render();
+    }
+
+    function selectAll() {
+        for (const key of selectAllKeys()) selectedKeys.add(key);
+        editKey = null;
+        render();
+    }
+
+    // Échap dans la liste ou la barre vide la sélection.
+    function bindSelectionKeys(box) {
+        if (selectionKeysBound) return;
+        selectionKeysBound = true;
+        const onKey = (event) => {
+            if (event.key !== 'Escape' || !selectedKeys.size) return;
+            if (event.target.closest?.('select')) return; // ferme d'abord la liste déroulante
+            clearSelection();
+        };
+        box.addEventListener('keydown', onKey);
+        el('parcoursStopsBulk')?.addEventListener('keydown', onKey);
+    }
+
+    // Trajet qui mène à l'étape : celui depuis l'étape précédente de sa
+    // journée (base et retour au parking compris) ; aucun pour la première.
+    function arrivalFrom({ stop, day }) {
+        const at = day.stops.indexOf(stop);
+        return at > 0 ? day.stops[at - 1] : null;
+    }
+
+    // Changer de journée : comme la liste « Journée » du panneau, le rang
+    // tombe et la reconstruction place l'étape dans sa nouvelle journée ;
+    // revenue à sa journée d'origine, l'ajustement disparaît. Un lieu ou une
+    // géocache ajoutée à la main change de journée par son lieu — une
+    // requête par lieu, hors de l'historique d'annulation (comme le panneau).
+    function moveSelectionToDay(date) {
+        const patches = [];
+        const places = [];
+        for (const entry of selectedEntries()) {
+            const { stop, day } = entry;
+            if (day.date === date) continue;
+            const place = deps.placeOf(stop);
+            if (place) {
+                places.push(place);
+                if (deps.overrideOf(stop.key)?.rank != null) patches.push({ key: stop.key, rank: null });
+                continue;
+            }
+            if (!isCountedStop(stop)) continue;
+            const original = stop.movedFrom || day.date;
+            patches.push({ key: stop.key, day: date === original ? null : date, rank: null });
+        }
+        // La journée d'arrivée se déplie pour montrer le résultat.
+        collapsedDays.delete(date);
+        if (patches.length) deps.saveOverrides(patches);
+        else render();
+        if (places.length) {
+            (async () => {
+                for (const place of places) {
+                    if (!(await deps.updatePlace(place.id, { date }))) break;
+                }
+            })();
+        }
+    }
+
+    // Mode imposé (null : automatique) du trajet d'arrivée de chaque étape
+    // sélectionnée : sélectionner une boucle et choisir « à pied » règle
+    // toute la boucle, approche comprise. Un ancien ajustement posé sur
+    // l'étape de départ est converti au passage (comme `saveLegMode`).
+    function setSelectionLegMode(mode) {
+        const overrides = overridesMap();
+        const patches = [];
+        for (const entry of selectedEntries()) {
+            const from = arrivalFrom(entry);
+            if (!from) continue;
+            const legacy = overrides.get(from.key)?.legMode;
+            if (forcedLegMode(overrides, from.key, entry.stop.key) === mode && !legacy) continue;
+            patches.push({ key: legOverrideKey(from.key, entry.stop.key), legMode: mode });
+            if (legacy) patches.push({ key: from.key, legMode: null });
+        }
+        if (patches.length) deps.saveOverrides(patches);
+        else render();
+    }
+
+    const isExcludable = (stop) => isCountedStop(stop) && !deps.placeOf(stop);
+
+    function excludeSelection() {
+        const patches = selectedEntries()
+            .filter(({ stop }) => isExcludable(stop))
+            .map(({ stop }) => ({ key: stop.key, excluded: true, rank: null }));
+        if (!patches.length) return;
+        if (patches.some((patch) => patch.key === editKey)) editKey = null;
+        deps.saveOverrides(patches);
+    }
+
+    // Barre des étapes sélectionnées. Reconstruite seulement quand ce
+    // qu'elle montre change : un rendu de la liste (relevé périodique,
+    // reconstruction) ne doit pas refermer une liste déroulante ouverte.
+    function renderBulk() {
+        const box = el('parcoursStopsBulk');
+        const hint = el('parcoursStopsSelectHint');
+        const { ordered } = s();
+        const chosen = ordered ? selectedEntries() : [];
+        if (hint) hint.hidden = !ordered || chosen.length > 0;
+        if (!box) return;
+        if (!chosen.length) {
+            box.hidden = true;
+            box.replaceChildren();
+            bulkSignature = '';
+            return;
+        }
+        const locked = deps.adjustmentsLocked();
+        const days = ordered.days;
+        const dates = new Set(chosen.map(({ day }) => day.date));
+        const withArrival = chosen.filter((entry) => arrivalFrom(entry)).length;
+        const excludable = chosen.filter(({ stop }) => isExcludable(stop)).length;
+        const allCount = selectAllKeys().length;
+        const signature = JSON.stringify([chosen.map(({ stop }) => stop.key), [...dates],
+            days.map((day) => day.date), withArrival, excludable, allCount, locked]);
+        box.hidden = false;
+        if (signature === bulkSignature) return;
+        bulkSignature = signature;
+        const focusClass = box.contains(document.activeElement)
+            ? [...document.activeElement.classList].find((c) => c.startsWith('parcours-bulk-'))
+            : null;
+
+        const n = chosen.length;
+        const count = document.createElement('span');
+        count.className = 'small fw-medium parcours-bulk-count';
+        count.textContent = n === 1 ? t('1 étape sélectionnée') : t('${n} étapes sélectionnées', { n });
+        const controls = [count];
+
+        if (days.length > 1) {
+            const daySelect = document.createElement('select');
+            daySelect.className = 'form-select form-select-sm w-auto parcours-bulk-day';
+            daySelect.setAttribute('aria-label', t('Déplacer les étapes sélectionnées vers une journée'));
+            const prompt = document.createElement('option');
+            prompt.value = '__';
+            prompt.textContent = t('Déplacer vers…');
+            prompt.disabled = true;
+            daySelect.append(prompt);
+            for (const day of days) {
+                const opt = document.createElement('option');
+                opt.value = day.date;
+                opt.textContent = formatDay(day.date, { weekday: 'short', day: 'numeric', month: 'short' });
+                // Toutes déjà dans cette journée : rien à y déplacer.
+                opt.disabled = dates.size === 1 && dates.has(day.date);
+                daySelect.append(opt);
+            }
+            daySelect.value = '__';
+            daySelect.disabled = locked;
+            daySelect.addEventListener('change', () => {
+                const date = daySelect.value;
+                // Retour à l'invite : la barre n'est pas forcément refaite.
+                daySelect.value = '__';
+                if (date !== '__') moveSelectionToDay(date);
+            });
+            controls.push(daySelect);
+        }
+
+        const modeSelect = document.createElement('select');
+        modeSelect.className = 'form-select form-select-sm w-auto parcours-bulk-mode';
+        modeSelect.setAttribute('aria-label', t('Mode du trajet qui mène à chaque étape sélectionnée'));
+        modeSelect.title = t('Mode du trajet qui mène à chaque étape sélectionnée');
+        const modePrompt = document.createElement('option');
+        modePrompt.value = '__';
+        modePrompt.textContent = t('Trajet pour y aller…');
+        modePrompt.disabled = true;
+        modeSelect.append(modePrompt);
+        for (const choice of LEG_CHOICES) {
+            const opt = document.createElement('option');
+            opt.value = choice || 'auto';
+            opt.textContent = choice ? legModeLabel(choice) : t('Automatique');
+            modeSelect.append(opt);
+        }
+        modeSelect.value = '__';
+        modeSelect.disabled = locked || withArrival === 0;
+        modeSelect.addEventListener('change', () => {
+            const mode = modeSelect.value;
+            modeSelect.value = '__';
+            if (mode !== '__') setSelectionLegMode(mode === 'auto' ? null : mode);
+        });
+        controls.push(modeSelect);
+
+        const exclude = button('btn btn-sm btn-outline-danger parcours-bulk-exclude', 'ti-eye-off',
+            t('Exclure du parcours les étapes sélectionnées'), { text: t('Exclure') });
+        exclude.disabled = locked || excludable === 0;
+        exclude.addEventListener('click', excludeSelection);
+        controls.push(exclude);
+
+        if (allCount > n) {
+            const all = button('btn btn-sm btn-link parcours-bulk-all', 'ti-checks',
+                t('Sélectionner toutes les étapes affichées'),
+                { text: t('Tout sélectionner (${n})', { n: allCount }) });
+            all.addEventListener('click', selectAll);
+            controls.push(all);
+        }
+        const clear = button('btn btn-sm btn-link parcours-bulk-clear', 'ti-x', t('Désélectionner (Échap)'),
+            { text: t('Désélectionner') });
+        clear.addEventListener('click', clearSelection);
+        controls.push(clear);
+        box.replaceChildren(...controls);
+        if (focusClass) box.querySelector(`.${focusClass}`)?.focus();
     }
 
     // « Tout plier / Tout déplier » : libellé et état selon les journées repliées.
@@ -641,6 +950,10 @@ export function createStopsPanel(deps) {
         if (stop.key === playingKey) item.classList.add('is-playing');
         // Panneau d'ajustement ouvert : ses actions restent affichées.
         if (stop.key === editKey) item.classList.add('is-editing');
+        if (!isDerivedStop(stop)) {
+            item.dataset.selectable = '';
+            if (selectedKeys.has(stop.key)) item.classList.add('is-selected');
+        }
         item.dataset.kind = stop.kind;
         item.dataset.confidence = stop.confidence;
         item.dataset.reason = stop.reason;
@@ -702,10 +1015,18 @@ export function createStopsPanel(deps) {
         detail.className = 'small text-muted';
         detail.textContent = stopDetail(stop, s().photoByStop?.get(stop.key)?.length || 0);
         text.append(name, detail);
-        text.addEventListener('click', () => {
-            editKey = editKey === stop.key ? null : stop.key;
-            render();
+        if (selectedKeys.has(stop.key)) {
+            const mark = document.createElement('span');
+            mark.className = 'visually-hidden';
+            mark.textContent = t('(sélectionnée)');
+            name.append(' ', mark);
+        }
+        // Clic simple : panneau d'ajustement ; Ctrl/Maj + clic : sélection
+        // multiple (clickStop). Maj + appui : pas de sélection de texte.
+        text.addEventListener('mousedown', (event) => {
+            if (event.shiftKey) event.preventDefault();
         });
+        text.addEventListener('click', (event) => clickStop(stop.key, event));
         // Ses photos sous le texte (hors du bouton : un bouton n'en contient
         // pas d'autre) — un clic ouvre la photo dans l'onglet Photos.
         const photos = deps.photoStrip?.(stop.key, { max: 5 });
@@ -1262,6 +1583,9 @@ export function createStopsPanel(deps) {
         editKey = null;
         editLegKey = null;
         playingKey = null;
+        selectedKeys.clear();
+        selectAnchor = null;
+        publishSelection();
         collapsedDays.clear();
         cancelDrag();
         filterText = '';
@@ -1286,6 +1610,9 @@ export function createStopsPanel(deps) {
         playingKey: () => playingKey,
         setEditKey: (key) => { editKey = key; },
         getEditKey: () => editKey,
+        selectAll,
+        clearSelection,
+        selectedKeys: () => selectedEntries().map(({ stop }) => stop.key),
         parkingsByDate: dayParkings,
     };
 }

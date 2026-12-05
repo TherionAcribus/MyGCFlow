@@ -47,6 +47,7 @@ export function createParcoursPlan(deps) {
     let hoverBound = false;
     let hoveredFeature = null;    // point du plan mis en évidence par la liste
     let mapHoverRows = [];        // lignes de la liste mises en évidence par la carte
+    let selectedKeys = new Set(); // étapes sélectionnées dans la liste (halo)
 
     // Au repos, les étapes comptées d'une même journée qui se recouvrent au
     // zoom courant forment une pile (parcours_stack.mjs) : la première étape
@@ -529,6 +530,22 @@ export function createParcoursPlan(deps) {
         return features.find((f) => f.get('role') === 'stop' && f.get('stackKeys')?.includes(stop.key)) || feature;
     }
 
+    // Sélection multiple de la liste : le style lit l'ensemble à chaque
+    // dessin (parcours_paints.mjs › haloOf) — une pile porte le halo dès
+    // qu'un de ses membres est sélectionné.
+    function isSelectedFeature(feature) {
+        if (!selectedKeys.size) return false;
+        const role = feature.get('role');
+        if (role !== 'stop' && role !== 'fan') return false;
+        if (selectedKeys.has(feature.get('key'))) return true;
+        return role === 'stop' && !!feature.get('stackKeys')?.some((key) => selectedKeys.has(key));
+    }
+
+    function setSelectedKeys(keys) {
+        selectedKeys = keys instanceof Set ? keys : new Set(keys || []);
+        parcoursLayer?.changed();
+    }
+
     function setHoveredStop(stop) {
         const feature = stopFeatureFor(stop);
         if (feature === hoveredFeature) return;
@@ -858,6 +875,8 @@ export function createParcoursPlan(deps) {
         fan: () => fan,
         closeFan,
         setHoveredStop,
+        setSelectedKeys,
+        isSelectedFeature,
         pruneHoverRows: () => { mapHoverRows = mapHoverRows.filter((row) => row.isConnected); },
         hoveredFeature: () => hoveredFeature,
         armedMove: () => (armed ? { ...armed } : null),

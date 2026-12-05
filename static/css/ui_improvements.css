@@ -4438,6 +4438,34 @@ body[data-mode="parcours"] .rhythm-rate-field {
     border-radius: 4px;
 }
 
+/* Sélection multiple (Ctrl/Maj + clic) : fond plus soutenu que le survol,
+   contour d'accent — le liseré gauche reste à l'étape en cours de lecture. */
+.parcours-stop.is-selected {
+    background: rgba(var(--color-accent-rgb, 0, 114, 198), 0.16);
+    box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb, 0, 114, 198), 0.45);
+    border-radius: 4px;
+}
+
+/* Barre des étapes sélectionnées. Pas de d-flex dans le gabarit : elle est
+   masquée par `hidden` (AGENTS.md). Collée en haut de la zone qui défile,
+   pour rester sous la main en descendant une longue liste. */
+.parcours-stops-bulk {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    /* Teinte posée sur un fond opaque : la liste ne se lit pas au travers
+       en défilant. */
+    background-color: var(--tblr-card-bg, #fff);
+    background-image: linear-gradient(var(--tblr-primary-lt, rgba(0, 114, 198, 0.08)),
+        var(--tblr-primary-lt, rgba(0, 114, 198, 0.08)));
+}
+
 /* Style › Points sur /parcours, rendu « pastilles » : le graphisme des points
    du thème ne se voit pas (couche masquée). !important : ui.js pose
    style.display sur #iconeOptions selon le mode icône / vectoriel. */
