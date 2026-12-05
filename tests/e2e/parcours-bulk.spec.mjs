@@ -215,3 +215,95 @@ test('tout sélectionner (vue filtrée comprise) puis exclure', async ({ page })
   await expect(page.locator('#parcoursSummary')).toContainText('3 étapes');
   expect(errors).toEqual([]);
 });
+
+// Les actions d'une ligne sont superposées, sans pointer-events au repos :
+// survoler la ligne avant de les cliquer (comme parcours-adjust.spec.mjs).
+async function clickAction(page, key, selector) {
+  await row(page, key).hover();
+  await row(page, key).locator(selector).click();
+}
+
+test('flèches sur une étape sélectionnée : toute la sélection bouge, journée par journée', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+
+  // GCPAR01 + GCPAR02 montent d'un cran ensemble : GCPAR03 passe dessous.
+  await text(page, 'GCPAR01').click({ modifiers: ['Control'] });
+  await text(page, 'GCPAR02').click({ modifiers: ['Control'] });
+  const undoBefore = state.undoDepth;
+  await clickAction(page, 'GCPAR02', '.parcours-stop-up');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+  expect(state.undoDepth).toBe(undoBefore + 1);
+  expect(state.selection).toEqual(['GCPAR01', 'GCPAR02']);
+  // En tête de journée : la sélection ne peut plus monter.
+  await row(page, 'GCPAR02').hover();
+  await expect(row(page, 'GCPAR02').locator('.parcours-stop-up')).toBeDisabled();
+  await expect(row(page, 'GCPAR01').locator('.parcours-stop-up')).toBeDisabled();
+  await clickAction(page, 'GCPAR01', '.parcours-stop-down');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+
+  // Sélection sur deux journées : chacune bouge dans la sienne ; en queue
+  // des deux journées, « descendre » est grisé.
+  await bulk(page).locator('.parcours-bulk-clear').click();
+  await text(page, 'GCPAR02').click({ modifiers: ['Control'] });
+  await text(page, 'GCPAR05').click({ modifiers: ['Control'] });
+  await row(page, 'GCPAR05').hover();
+  await expect(row(page, 'GCPAR05').locator('.parcours-stop-down')).toBeDisabled();
+  await clickAction(page, 'GCPAR05', '.parcours-stop-up');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR02', 'GCPAR01']);
+  expect(state.days[1].keys).toEqual(['GCPAR05', 'GCPAR04']);
+
+  // Une étape hors sélection garde ses flèches à elle seule.
+  await clickAction(page, 'GCPAR03', '.parcours-stop-down');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR02', 'GCPAR03', 'GCPAR01']);
+  expect(errors).toEqual([]);
+});
+
+test('glisser une étape sélectionnée emmène tout le groupe, d’une journée à l’autre', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+
+  await text(page, 'GCPAR04').click({ modifiers: ['Control'] });
+  await text(page, 'GCPAR05').click({ modifiers: ['Control'] });
+  const undoBefore = state.undoDepth;
+  // Pendant le geste : tout le groupe est estompé, le repère dit « 2 étapes ».
+  await row(page, 'GCPAR05').hover();
+  const grip = await row(page, 'GCPAR05').locator('.parcours-stop-grip').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  const target = await row(page, 'GCPAR01').boundingBox();
+  await page.mouse.move(target.x + 20, target.y + 3, { steps: 8 });
+  await expect(row(page, 'GCPAR01')).toHaveClass(/is-drop-above/);
+  await expect(row(page, 'GCPAR01')).toHaveAttribute('data-drop-label', '2 étapes');
+  await expect(row(page, 'GCPAR04')).toHaveClass(/is-dragging/);
+  await expect(row(page, 'GCPAR05')).toHaveClass(/is-dragging/);
+  await page.mouse.up();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR04', 'GCPAR05', 'GCPAR01', 'GCPAR02']);
+  expect(state.days.find((d) => d.date === '2025-07-13')?.keys ?? []).toEqual([]);
+  expect(state.overrides.filter((o) => o.day).map((o) => o.key).sort()).toEqual(['GCPAR04', 'GCPAR05']);
+  expect(state.undoDepth).toBe(undoBefore + 1);
+  await expect(page.locator('[data-drop-label]')).toHaveCount(0);
+
+  // Dans la même journée : le bloc GCPAR03 + GCPAR01 lâché sous GCPAR02.
+  await bulk(page).locator('.parcours-bulk-clear').click();
+  await text(page, 'GCPAR03').click({ modifiers: ['Control'] });
+  await text(page, 'GCPAR01').click({ modifiers: ['Control'] });
+  await row(page, 'GCPAR01').hover();
+  await row(page, 'GCPAR01').locator('.parcours-stop-grip')
+    .dragTo(row(page, 'GCPAR02'), { targetPosition: { x: 20, y: 30 } });
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR04', 'GCPAR05', 'GCPAR02', 'GCPAR03', 'GCPAR01']);
+
+  // Un seul Annuler défait le glisser du groupe.
+  await page.locator('#btnParcoursUndo').click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR04', 'GCPAR05', 'GCPAR01', 'GCPAR02']);
+  expect(errors).toEqual([]);
+});

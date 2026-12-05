@@ -115,6 +115,7 @@ export function createStopsPanel(deps) {
     let publishedSelection = '';   // dernière sélection envoyée à la carte
     let bulkSignature = '';        // barre d'actions rendue pour cet état
     let selectionKeysBound = false;
+    let canShift = { up: false, down: false }; // flèches d'une sélection, au dernier rendu
 
     // Glisser-déposer par Pointer Events depuis la poignée de la ligne :
     // un seul chemin pour souris, tactile et stylet (le drag & drop HTML5 ne
@@ -283,6 +284,10 @@ export function createStopsPanel(deps) {
                 ? t('Ordre et heures reconstruits d’après l’ordre de saisie de vos logs, l’heure de vos Labs et la géographie. « ≈ » : heure estimée.')
                 : t('Sans identifiants de logs, l’ordre vient de vos Labs et de la géographie : réimportez votre fichier My Finds pour en profiter. « ≈ » : heure estimée.');
         }
+        // La sélection peut-elle encore monter / descendre (flèches groupées) ?
+        canShift = selectedKeys.size > 1 && !filtered
+            ? { up: selectionShift(-1).length > 0, down: selectionShift(1).length > 0 }
+            : { up: false, down: false };
         const focus = box.contains(document.activeElement) ? focusMarkerOf(document.activeElement) : null;
         box.replaceChildren(...ordered.days.map((day) => renderDay(day, predicate)).filter(Boolean));
         if (filtered && box.children.length === 0) {
@@ -730,9 +735,13 @@ export function createStopsPanel(deps) {
         const section = row?.closest('.parcours-day');
         if (!row || !section) return;
         event.preventDefault(); // souris : pas de sélection de texte
+        const key = row.dataset.stopKey;
         drag = {
-            key: row.dataset.stopKey,
+            key,
             date: section.dataset.date,
+            // Ligne prise dans une sélection de plusieurs étapes : tout le
+            // groupe suit, dans l'ordre du parcours.
+            group: groupOf(key),
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
@@ -763,8 +772,10 @@ export function createStopsPanel(deps) {
         if (!drag.moved) {
             drag.moved = true;
             const box = el('parcoursStops');
-            box?.querySelector(`.parcours-stop[data-stop-key="${CSS.escape(drag.key)}"]`)
-                ?.classList.add('is-dragging');
+            for (const key of drag.group) {
+                box?.querySelector(`.parcours-stop[data-stop-key="${CSS.escape(key)}"]`)
+                    ?.classList.add('is-dragging');
+            }
         }
         event.preventDefault();
         clearDropMark();
@@ -796,6 +807,8 @@ export function createStopsPanel(deps) {
             const after = legAfter ?? event.clientY > rect.top + rect.height / 2;
             dropMark = { kind: 'row', row, after };
             row.classList.add(after ? 'is-drop-below' : 'is-drop-above');
+            // Groupe : le repère d'insertion dit combien d'étapes arrivent.
+            if (drag.group.length > 1) row.dataset.dropLabel = t('${n} étapes', { n: drag.group.length });
         } else {
             const section = under?.closest?.('.parcours-day');
             if (section && box?.contains(section)) {
@@ -813,11 +826,15 @@ export function createStopsPanel(deps) {
 
     function onDragEnd(event) {
         if (!drag || event.pointerId !== drag.pointerId) return;
-        const { key, date, moved } = drag;
+        const { key, date, moved, group } = drag;
         const mark = dropMark;
         cancelDrag();
         if (!moved || !mark) return;
         const days = s().ordered?.days || [];
+        if (group.length > 1) {
+            dropGroup(days, mark, group);
+            return;
+        }
         if (mark.kind === 'day') {
             // Déposé sur la journée (jour vide ou creux de la liste) : l'étape
             // la rejoint à la fin ; sur sa propre journée, elle finit en
@@ -857,17 +874,111 @@ export function createStopsPanel(deps) {
         }
     }
 
+    // Dépôt d'un groupe : les étapes sélectionnées, dans l'ordre du
+    // parcours, sont insérées d'un bloc au point de dépôt (en fin de
+    // journée sur un creux de la liste). Lâché sur une étape du groupe, le
+    // bloc se pose à sa place.
+    function dropGroup(days, mark, group) {
+        const inGroup = new Set(group);
+        if (mark.kind === 'day') {
+            const day = days.find((d) => d.date === mark.section.dataset.date);
+            if (day) moveGroupTo(day, group, Number.MAX_SAFE_INTEGER);
+            return;
+        }
+        const section = mark.row.closest('.parcours-day');
+        const day = days.find((d) => d.date === section?.dataset.date);
+        const target = mark.row.dataset.stopKey;
+        const at = day ? day.stops.findIndex((stop) => stop.key === target) : -1;
+        if (at < 0) return;
+        const targetStop = day.stops[at];
+        const before = day.stops.slice(0, at)
+            .filter((stop) => !isDerivedStop(stop) && !inGroup.has(stop.key)).length;
+        const offset = isDerivedStop(targetStop) || inGroup.has(target) ? 0 : (mark.after ? 1 : 0);
+        moveGroupTo(day, group, before + offset);
+    }
+
+    // Pose `group` (clés, ordre du parcours) au rang `index` de la journée,
+    // parmi ses autres étapes classables : un rang pour chacune. Une étape
+    // venue d'une autre journée y est rattachée comme par `moveStopToDay`
+    // (journée d'origine : ajustement retiré ; lieu : par son lieu). Un seul
+    // envoi d'ajustements, donc un seul Annuler.
+    function moveGroupTo(day, group, index) {
+        const inGroup = new Set(group);
+        const entries = new Map(selectableEntries().map((entry) => [entry.stop.key, entry]));
+        const keys = day.stops.filter((stop) => !isDerivedStop(stop) && !inGroup.has(stop.key))
+            .map((stop) => stop.key);
+        keys.splice(Math.min(index, keys.length), 0, ...group);
+        const places = [];
+        const patches = keys.map((key, rank) => {
+            const patch = { key, rank };
+            const entry = inGroup.has(key) ? entries.get(key) : null;
+            if (!entry || entry.day.date === day.date) return patch;
+            const place = deps.placeOf(entry.stop);
+            if (place) places.push(place);
+            else if (isCountedStop(entry.stop)) {
+                const original = entry.stop.movedFrom || entry.day.date;
+                patch.day = day.date === original ? null : day.date;
+            }
+            return patch;
+        });
+        collapsedDays.delete(day.date);
+        deps.saveOverrides(patches);
+        if (places.length) {
+            (async () => {
+                for (const place of places) {
+                    if (!(await deps.updatePlace(place.id, { date: day.date }))) break;
+                }
+            })();
+        }
+    }
+
+    // Groupe que déplace un geste sur l'étape `key` : toute la sélection si
+    // elle en fait partie (et compte plusieurs étapes), sinon l'étape seule.
+    function groupOf(key) {
+        if (selectedKeys.size < 2 || !selectedKeys.has(key)) return [key];
+        return selectedEntries().map(({ stop }) => stop.key);
+    }
+
+    // Flèches sur une étape sélectionnée : chaque étape de la sélection
+    // passe par-dessus sa voisine non sélectionnée, journée par journée — un
+    // bloc bouge d'un cran, une étape bloquée en tête (ou en queue) bloque
+    // celles qui la suivent. Un envoi pour toutes les journées touchées.
+    function selectionShift(delta) {
+        const patches = [];
+        for (const day of s().ordered?.days || []) {
+            const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
+            if (!keys.some((key) => selectedKeys.has(key))) continue;
+            const next = [...keys];
+            const order = delta < 0 ? next.map((_, i) => i).slice(1) : next.map((_, i) => i).slice(0, -1).reverse();
+            for (const i of order) {
+                const j = i + delta;
+                if (selectedKeys.has(next[i]) && !selectedKeys.has(next[j])) [next[i], next[j]] = [next[j], next[i]];
+            }
+            if (next.some((key, i) => key !== keys[i])) patches.push(...next.map((key, rank) => ({ key, rank })));
+        }
+        return patches;
+    }
+
+    function moveSelection(delta) {
+        const patches = selectionShift(delta);
+        if (patches.length) deps.saveOverrides(patches);
+    }
+
     function cancelDrag() {
         clearDropMark();
-        el('parcoursStops')?.querySelector('.parcours-stop.is-dragging')
-            ?.classList.remove('is-dragging');
+        for (const row of el('parcoursStops')?.querySelectorAll('.parcours-stop.is-dragging') || []) {
+            row.classList.remove('is-dragging');
+        }
         drag = null;
         scrollParent = null;
     }
 
     function clearDropMark() {
         if (!dropMark) return;
-        if (dropMark.kind === 'row') dropMark.row.classList.remove('is-drop-above', 'is-drop-below');
+        if (dropMark.kind === 'row') {
+            dropMark.row.classList.remove('is-drop-above', 'is-drop-below');
+            delete dropMark.row.dataset.dropLabel;
+        }
         else dropMark.section.classList.remove('is-drop-target');
         dropMark = null;
     }
@@ -1055,12 +1166,17 @@ export function createStopsPanel(deps) {
 
         const position = movable.indexOf(stop);
         if (position >= 0) {
-            const up = button('btn btn-sm btn-ghost-secondary parcours-stop-up', 'ti-arrow-up', t('Monter'));
-            up.disabled = position === 0;
-            up.addEventListener('click', () => deps.moveStop(day, stop.key, -1));
-            const down = button('btn btn-sm btn-ghost-secondary parcours-stop-down', 'ti-arrow-down', t('Descendre'));
-            down.disabled = position === movable.length - 1;
-            down.addEventListener('click', () => deps.moveStop(day, stop.key, 1));
+            // Étape d'une sélection de plusieurs : les flèches déplacent
+            // toute la sélection (grisées si elle ne peut plus bouger).
+            const grouped = selectedKeys.size > 1 && selectedKeys.has(stop.key);
+            const up = button('btn btn-sm btn-ghost-secondary parcours-stop-up', 'ti-arrow-up',
+                grouped ? t('Monter les étapes sélectionnées') : t('Monter'));
+            up.disabled = grouped ? !canShift.up : position === 0;
+            up.addEventListener('click', () => (grouped ? moveSelection(-1) : deps.moveStop(day, stop.key, -1)));
+            const down = button('btn btn-sm btn-ghost-secondary parcours-stop-down', 'ti-arrow-down',
+                grouped ? t('Descendre les étapes sélectionnées') : t('Descendre'));
+            down.disabled = grouped ? !canShift.down : position === movable.length - 1;
+            down.addEventListener('click', () => (grouped ? moveSelection(1) : deps.moveStop(day, stop.key, 1)));
             actions.append(up, down);
             // Poignée de glisser-déposer (Pointer Events, cf. bindDrag) :
             // décorative — le clavier réordonne par les flèches et la liste
@@ -1068,7 +1184,7 @@ export function createStopsPanel(deps) {
             const grip = document.createElement('span');
             grip.className = 'parcours-stop-grip';
             grip.setAttribute('aria-hidden', 'true');
-            grip.title = t('Glisser pour réordonner');
+            grip.title = grouped ? t('Glisser pour déplacer les étapes sélectionnées') : t('Glisser pour réordonner');
             const gripIcon = document.createElement('i');
             gripIcon.className = 'ti ti-grip-vertical';
             grip.append(gripIcon);

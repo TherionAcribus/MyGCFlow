@@ -1102,6 +1102,16 @@ Dans l'onglet Données :
     converti au passage ;
   - **« Exclure »** (étapes comptées hors lieux), « Tout sélectionner (n) »
     quand la vue en montre plus, « Désélectionner ».
+  Les **flèches** et la **poignée** d'une étape sélectionnée (sélection
+  d'au moins deux étapes) déplacent toute la sélection : chaque flèche
+  fait passer chaque étape sélectionnée par-dessus sa voisine non
+  sélectionnée, journée par journée (`selectionShift` — un bloc bouge d'un
+  cran, une étape bloquée en tête bloque celles qui la suivent ; flèche
+  grisée quand plus rien ne peut bouger) ; le glisser pose le groupe d'un
+  bloc, dans l'ordre du parcours, au point de dépôt (`moveGroupTo`, d'une
+  journée à l'autre comme `moveStopToDay`), lignes du groupe estompées et
+  « n étapes » sur le repère d'insertion (`data-drop-label`). Une étape
+  hors sélection garde ses flèches à elle seule.
   Les ajustements d'une action partent en un seul `PATCH /overrides` :
   un seul Annuler les défait tous ;
 - **le menu « ⋯ »** de la barre d'outils regroupe les actions secondaires :

@@ -4445,6 +4445,36 @@ body[data-mode="parcours"] .rhythm-rate-field {
     box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb, 0, 114, 198), 0.45);
     border-radius: 4px;
 }
+/* Une ligne sélectionnée visée par un dépôt garde son repère d'insertion
+   (sinon le contour de sélection, déclaré plus bas, l'effaçait). */
+.parcours-stop.is-selected.is-drop-above {
+    box-shadow: 0 -2px 0 var(--tblr-primary, #206bc4),
+        inset 0 0 0 1px rgba(var(--color-accent-rgb, 0, 114, 198), 0.45);
+}
+.parcours-stop.is-selected.is-drop-below {
+    box-shadow: 0 2px 0 var(--tblr-primary, #206bc4),
+        inset 0 0 0 1px rgba(var(--color-accent-rgb, 0, 114, 198), 0.45);
+}
+/* Glisser d'un groupe : « n étapes » posé sur le repère d'insertion. */
+.parcours-stop[data-drop-label]::after {
+    content: attr(data-drop-label);
+    position: absolute;
+    right: 0.5rem;
+    z-index: 4;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    line-height: 1.1rem;
+    color: #fff;
+    background: var(--tblr-primary, #206bc4);
+    pointer-events: none;
+}
+.parcours-stop.is-drop-above[data-drop-label]::after {
+    top: -0.6rem;
+}
+.parcours-stop.is-drop-below[data-drop-label]::after {
+    bottom: -0.6rem;
+}
 
 /* Barre des étapes sélectionnées. Pas de d-flex dans le gabarit : elle est
    masquée par `hidden` (AGENTS.md). Collée en haut de la zone qui défile,
