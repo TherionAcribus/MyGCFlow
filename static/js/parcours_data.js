@@ -1362,6 +1362,10 @@ const photosPanel = createPhotosPanel({
     clockRunning: () => clock.running,
     deferTimeline: () => { pendingTimeline = true; },
     applyTimeline: () => applyTimeline(),
+    // Photo ouverte marquée sur le plan, étape choisie d'un clic sur la carte.
+    setPhotoFocus: (focus) => planMap.setPhotoFocus(focus),
+    pickStop: (options) => planMap.pickStop(options),
+    cancelStopPick: () => planMap.cancelStopPick(),
 });
 
 // Photos d'une étape en vignettes cliquables (bulle de la carte, liste des
@@ -1888,6 +1892,11 @@ export function getParcoursSnapshot() {
             .map((f) => f.get('key')),
         picking: placeForm.isPicking(),
         placeDraft: placeForm.draft() ? { ...placeForm.draft() } : null,
+        // Photo ouverte dans l'onglet Photos, marquée sur le plan ({ id,
+        // stopKey, lon, lat, drawn: rôles dessinés }), et mode « choisir
+        // l'étape sur la carte ».
+        photoFocus: planMap.photoFocus(),
+        stopPicking: planMap.stopPicking(),
         photos: (inputs?.photos || []).map((photo) => ({
             id: photo.id,
             stopKey: photo.stopKey,

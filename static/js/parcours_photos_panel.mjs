@@ -154,8 +154,10 @@ const PHOTO_DISPLAY_FLAGS = Object.freeze({
 //          setPhotoDisplay, savePhotoDisplay, resetPhotoDisplay,
 //          makePhotoDisplayDefault, photoDisplayScope, previewState,
 //          shownPhotoId, reopenPausedAt, msPerQuantum, clockRunning,
-//          deferTimeline, applyTimeline }
-// getState() → { inputs, ordered, photoMatches, timeline, selectedId }
+//          deferTimeline, applyTimeline, setPhotoFocus, pickStop,
+//          cancelStopPick }
+// getState() → { inputs, ordered, photoMatches, photoPositions, timeline,
+//                selectedId }
 export function createPhotosPanel(deps) {
     const s = () => deps.getState() || {};
     let photoDetailId = null;    // photo dont le panneau est ouvert
@@ -174,6 +176,9 @@ export function createPhotosPanel(deps) {
     // proposition, recalculée seulement quand parcours, photos, rattachements
     // ou recalages changent ; propositions écartées (« clé|décalage ») pour
     // la session — une autre valeur proposée plus tard se montre à nouveau.
+    // « Sur la carte » : photos dont l'étape se choisit d'un clic sur le plan
+    // (parcours_plan.mjs › pickStop), null hors de ce mode.
+    let pickTarget = null;       // { ids }
     let offsetSuggestions = new Map();
     let offsetSuggestionsFor = null;
     const dismissedOffsets = new Set();
@@ -357,6 +362,7 @@ export function createPhotosPanel(deps) {
         const pane = card.closest('.tab-pane');
         if (pane && !pane.classList.contains('active')) {
             photosDirty = true;
+            deps.setPhotoFocus?.(null);
             return;
         }
         photosDirty = false;
@@ -571,7 +577,50 @@ export function createPhotosPanel(deps) {
 
     // Ajoute des photos à la sélection, ou les en retire (`all` : toutes y
     // sont déjà) ; le détail se referme, comme pour un Ctrl + clic.
+    // Choisir l'étape sur la carte pour `ids` : le clic suivant sur une étape
+    // du plan les y rattache ; un second appui, Échap ou un clic hors des
+    // étapes renonce. Le bouton suit l'état (`aria-pressed`).
+    function togglePick(ids) {
+        if (pickTarget) {
+            deps.cancelStopPick?.();
+            return;
+        }
+        const target = [...ids];
+        pickTarget = { ids: target };
+        deps.pickStop?.({
+            message: target.length === 1
+                ? t('Cliquez sur l’étape de cette photo, sur la carte (Échap pour annuler).')
+                : t('Cliquez sur l’étape de ces ${n} photos, sur la carte (Échap pour annuler).', { n: target.length }),
+            onPick: (stop) => {
+                if (target.length === 1) linkPhoto(target[0], stop.key);
+                else patchPhotos(target, { stopKey: stop.key });
+            },
+            onEnd: () => {
+                pickTarget = null;
+                renderPhotoDetail();
+                renderBulk();
+            },
+        });
+        renderPhotoDetail();
+        renderBulk();
+    }
+
+    function pickButton(ids, className) {
+        const picking = !!pickTarget;
+        const btn = deps.button(`btn btn-sm ${picking ? 'btn-primary' : 'btn-outline-primary'} ${className}`, 'ti-hand-click',
+            picking ? t('Renoncer à choisir l’étape sur la carte') : t('Choisir l’étape en cliquant sur la carte'),
+            { text: picking ? t('Cliquez une étape…') : t('Sur la carte') });
+        btn.setAttribute('aria-pressed', String(picking));
+        btn.addEventListener('click', () => togglePick(ids));
+        return btn;
+    }
+
+    function cancelPick() {
+        if (pickTarget) deps.cancelStopPick?.();
+    }
+
     function toggleSelection(ids, all) {
+        cancelPick();
         for (const id of ids) {
             if (all) selectedIds.delete(id);
             else selectedIds.add(id);
@@ -719,6 +768,7 @@ export function createPhotosPanel(deps) {
     // ouvert entre dans la sélection. Maj + clic : la plage depuis le dernier
     // clic, ajoutée.
     function clickThumb(id, event) {
+        cancelPick();
         if (event.shiftKey && selectAnchor !== null && gridOrder.includes(selectAnchor)) {
             const a = gridOrder.indexOf(selectAnchor);
             const b = gridOrder.indexOf(id);
@@ -770,6 +820,7 @@ export function createPhotosPanel(deps) {
         select.addEventListener('change', () => {
             if (select.value !== '__') patchSelection({ stopKey: select.value || null });
         });
+        const pick = pickButton(selectedIds, 'parcours-photo-bulk-pick');
 
         const hide = deps.button('btn btn-sm btn-outline-secondary parcours-photo-bulk-hide', 'ti-eye-off',
             t('Masquer les photos sélectionnées dans la vidéo'), { text: t('Masquer') });
@@ -800,22 +851,28 @@ export function createPhotosPanel(deps) {
         const clear = deps.button('btn btn-sm btn-link parcours-photo-bulk-clear', 'ti-x', t('Désélectionner'),
             { text: t('Désélectionner') });
         clear.addEventListener('click', () => {
+            cancelPick();
             selectedIds.clear();
             render();
         });
-        box.replaceChildren(count, select, favorite, hide, show, remove, clear);
+        box.replaceChildren(count, select, pick, favorite, hide, show, remove, clear);
     }
 
-    async function patchSelection(changes) {
+    function patchSelection(changes) {
+        return patchPhotos([...selectedIds], changes);
+    }
+
+    // Plusieurs photos d'un coup (une requête, tout ou rien).
+    async function patchPhotos(ids, changes) {
         const pid = s().selectedId;
-        if (!pid || !selectedIds.size) return;
+        if (!pid || !ids.length) return;
         if (deps.adjustmentsLocked()) {
             render();
             return;
         }
         try {
             const payload = await deps.fetchJson(`/api/parcours/${pid}/photos`, {
-                method: 'PATCH', body: JSON.stringify({ ids: [...selectedIds], changes }),
+                method: 'PATCH', body: JSON.stringify({ ids, changes }),
             });
             deps.receiveAdjustments(payload, pid);
         } catch (error) {
@@ -941,11 +998,23 @@ export function createPhotosPanel(deps) {
         if (!box) return;
         const photo = photoById(photoDetailId);
         box.hidden = !photo;
-        if (!photo) return;
+        if (!photo) {
+            deps.setPhotoFocus?.(null);
+            return;
+        }
         const match = photoMatches.get(photo.id);
         const offsets = cameraOffsets(inputs.cameras);
         const clock = photoClock(photo, offsets);
         const onTrack = s().photoPositions?.has(photo.id);
+        // Sur le plan : anneau sur son étape, repère à l'endroit de la prise
+        // de vue (EXIF ou trace), trait entre les deux.
+        const placed = withTrackPositions([photo], s().photoPositions)[0];
+        deps.setPhotoFocus?.({
+            id: photo.id,
+            stopKey: match?.key || null,
+            lon: hasPosition(placed) ? placed.lon : null,
+            lat: hasPosition(placed) ? placed.lat : null,
+        });
         const info = el('parcoursPhotoInfo');
         if (info) {
             info.textContent = [
@@ -979,7 +1048,7 @@ export function createPhotosPanel(deps) {
         appendStopOptions(select);
         select.value = photo.stopKey || '';
         select.addEventListener('change', () => linkPhoto(photo.id, select.value || null));
-        const linkRow = [label, select];
+        const linkRow = [label, select, pickButton([photo.id], 'parcours-photo-pick')];
         const hint = (className, text) => {
             const node = document.createElement('div');
             node.className = `form-hint text-muted w-100 ${className}`;
@@ -991,7 +1060,6 @@ export function createPhotosPanel(deps) {
         }
         // Rattachée à rien : pourquoi, et l'étape la plus proche en un clic.
         if (!match?.key) {
-            const placed = withTrackPositions([photo], s().photoPositions)[0];
             const why = explainUnlinked(ordered, placed, offsets);
             const near = why.suggestion ? deps.stopByKey(why.suggestion.key) : null;
             const text = unlinkedText(why, near, clock, placePhotoIds.has(photo.id));
@@ -1513,8 +1581,15 @@ export function createPhotosPanel(deps) {
         bindPhotoDetail();
         bindPhotoDisplay();
         // Rendu différé quand l'onglet n'est pas affiché : refait à l'ouverture.
-        document.querySelector('#mainTabs a[href="#photos"]')?.addEventListener('shown.bs.tab', () => {
+        // La photo ouverte n'est marquée sur le plan que onglet affiché.
+        const tab = document.querySelector('#mainTabs a[href="#photos"]');
+        tab?.addEventListener('shown.bs.tab', () => {
             if (photosDirty) render();
+            else renderPhotoDetail();
+        });
+        tab?.addEventListener('hidden.bs.tab', () => {
+            cancelPick();
+            deps.setPhotoFocus?.(null);
         });
         for (const btn of el('parcoursPhotoFilters')?.querySelectorAll('[data-photo-filter]') || []) {
             btn.addEventListener('click', () => {

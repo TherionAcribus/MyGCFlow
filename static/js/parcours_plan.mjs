@@ -156,7 +156,9 @@ export function createParcoursPlan(deps) {
             highlightRowsFor(feature?.get('role') === 'draft' ? null : feature);
             setInfoHover(feature);
             const target = map.getTargetElement();
-            if (target && !placeForm.isPicking()) target.style.cursor = feature ? (isDraggable(feature) ? 'grab' : 'pointer') : '';
+            if (target && !placeForm.isPicking()) {
+                target.style.cursor = feature ? (isDraggable(feature) ? 'grab' : 'pointer') : (stopPick ? 'crosshair' : '');
+            }
         });
         bindPlanDrag(map);
         map.getViewport().addEventListener('contextmenu', (event) => onMapContextMenu(map, event));
@@ -170,6 +172,7 @@ export function createParcoursPlan(deps) {
             if (event.key !== 'Escape') return;
             closeFan();
             disarmMove();
+            cancelStopPick();
         });
     }
 
@@ -324,6 +327,7 @@ export function createParcoursPlan(deps) {
         // Un clic (ailleurs ou sur le repère, sans le glisser) renonce au
         // déplacement armé.
         disarmMove();
+        if (stopPick) return pickStopAt(map, pixel);
         const feature = planFeatureAt(map, pixel, ['stop', 'fan']);
         // Clic hors de l'éventail ouvert : il se referme.
         if (fan && feature?.get('role') !== 'fan') closeFan();
@@ -340,6 +344,140 @@ export function createParcoursPlan(deps) {
         el('parcoursStops')?.querySelector(`[data-stop-key="${CSS.escape(stop.key)}"]`)
             ?.scrollIntoView({ block: 'nearest' });
         return { coordinate: feature.getGeometry().getCoordinates(), render: (box) => fillStopBubble(box, stop) };
+    }
+
+    // --- Photo choisie dans l'onglet Photos ----------------------------------
+    //
+    // Couche à part (sous le plan, jamais cliquable) : anneau orange autour de
+    // l'étape de la photo ouverte, repère à l'endroit de la prise de vue
+    // (EXIF ou trace) et trait pointillé entre les deux — distincts du halo
+    // bleu de la sélection de la liste. Une nouvelle photo hors de la vue
+    // l'y ramène (sans zoomer davantage).
+    //
+    // « Choisir l'étape sur la carte » : le clic suivant sur une étape la
+    // donne à `onPick` (une pile s'ouvre d'abord en éventail) ; Échap, ou un
+    // clic hors des étapes, renonce. `onEnd` suit la fin dans tous les cas.
+    let focusLayer = null;
+    let photoFocus = null;        // { id, stopKey, lon, lat }
+    let stopPick = null;          // { onPick, onEnd, toast }
+
+    const FOCUS_COLOR = 'rgba(247, 103, 7, 0.95)';
+    let focusStyles = null;       // construits au premier dessin (ol chargé)
+
+    function focusStyle(role) {
+        focusStyles ??= {
+            ring: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 17,
+                    fill: new ol.style.Fill({ color: 'rgba(247, 103, 7, 0.12)' }),
+                    stroke: new ol.style.Stroke({ color: FOCUS_COLOR, width: 3 }),
+                }),
+            }),
+            link: new ol.style.Style({ stroke: new ol.style.Stroke({ color: FOCUS_COLOR, width: 2, lineDash: [6, 5] }) }),
+            photo: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 7,
+                    fill: new ol.style.Fill({ color: '#fff' }),
+                    stroke: new ol.style.Stroke({ color: FOCUS_COLOR, width: 3 }),
+                }),
+            }),
+        };
+        return focusStyles[role] || null;
+    }
+
+    function ensureFocusLayer() {
+        const map = deps.getMap();
+        if (!map) return null;
+        if (!focusLayer) {
+            focusLayer = new ol.layer.Vector({
+                source: new ol.source.Vector(),
+                // Sous le plan : l'anneau fait halo autour de la pastille, dont
+                // le numéro reste lisible ; le repère d'une photo prise sur
+                // l'étape même passe dessous.
+                zIndex: LAYER_Z_INDEX - 1,
+                style: (feature) => focusStyle(feature.get('role')),
+            });
+            focusLayer.set('name', 'parcours-photo-focus');
+            focusLayer.setVisible(parcoursLayer?.getVisible() ?? true);
+        }
+        if (!map.getLayers().getArray().includes(focusLayer)) map.addLayer(focusLayer);
+        return focusLayer;
+    }
+
+    // Redessinée avec le plan : l'étape a pu bouger (reconstruction).
+    function drawPhotoFocus() {
+        const layer = photoFocus ? ensureFocusLayer() : focusLayer;
+        if (!layer) return;
+        const source = layer.getSource();
+        source.clear();
+        if (!photoFocus) return;
+        const stop = photoFocus.stopKey ? deps.stopByKey(photoFocus.stopKey) : null;
+        const stopAt = stop ? ol.proj.fromLonLat([stop.lon, stop.lat]) : null;
+        const at = Number.isFinite(photoFocus.lon) && Number.isFinite(photoFocus.lat)
+            ? ol.proj.fromLonLat([photoFocus.lon, photoFocus.lat]) : null;
+        const features = [];
+        if (at && stopAt) features.push(new ol.Feature({ role: 'link', geometry: new ol.geom.LineString([at, stopAt]) }));
+        if (stopAt) features.push(new ol.Feature({ role: 'ring', geometry: new ol.geom.Point(stopAt) }));
+        if (at) features.push(new ol.Feature({ role: 'photo', geometry: new ol.geom.Point(at) }));
+        source.addFeatures(features);
+    }
+
+    function setPhotoFocus(focus) {
+        const before = photoFocus?.id ?? null;
+        photoFocus = focus ? { ...focus } : null;
+        drawPhotoFocus();
+        if (photoFocus && photoFocus.id !== before) bringFocusIntoView();
+    }
+
+    // Anneau ou repère hors de la vue (marge de 40 px) : la vue se recentre
+    // dessus, et ne dézoome que s'il le faut pour tout montrer.
+    function bringFocusIntoView() {
+        const map = deps.getMap();
+        const size = map?.getSize();
+        const extent = focusLayer?.getSource().getExtent();
+        if (!map || !size || !extent || ol.extent.isEmpty(extent) || S().clock.running) return;
+        const view = map.getView();
+        const inner = ol.extent.buffer(view.calculateExtent(size), -40 * view.getResolution());
+        if (ol.extent.containsExtent(inner, extent)) return;
+        view.fit(ol.extent.buffer(extent, 1), { padding: [80, 80, 80, 80], maxZoom: view.getZoom(), duration: 300, size });
+    }
+
+    function pickStop({ onPick, onEnd = null, message }) {
+        cancelStopPick();
+        stopPick = { onPick, onEnd, toast: showToast(message, 'info', '', 0) };
+    }
+
+    function cancelStopPick() {
+        if (!stopPick) return;
+        const { toast, onEnd } = stopPick;
+        stopPick = null;
+        if (toast) hideToast(toast);
+        const target = deps.getMap()?.getTargetElement();
+        if (target?.style.cursor === 'crosshair') target.style.cursor = '';
+        onEnd?.();
+    }
+
+    function pickStopAt(map, pixel) {
+        const feature = planFeatureAt(map, pixel, ['stop', 'fan']);
+        if (fan && feature?.get('role') !== 'fan') closeFan();
+        if (feature?.get('role') === 'stop' && (feature.get('stackKeys')?.length || 0) > 1) {
+            openFan(feature);
+            return { handled: true };
+        }
+        const stop = feature ? deps.stopByKey(feature.get('key')) : null;
+        if (!stop) {
+            cancelStopPick();
+            return { handled: true };
+        }
+        if (isDerivedStop(stop)) {
+            showToast(t('Une base ne reçoit pas de photo : choisissez une étape.'), 'warning');
+            return { handled: true };
+        }
+        const { onPick } = stopPick;
+        cancelStopPick();
+        closeFan();
+        onPick(stop);
+        return { handled: true };
     }
 
     // Bulle : nom, heure et raison de la place, puis les gestes courants —
@@ -828,6 +966,7 @@ export function createParcoursPlan(deps) {
             if (extent) fitParcours(extent);
         }
         updateStacks();
+        drawPhotoFocus();
     }
 
     // Cadrage posé par la page : tant que la vue n'a pas bougé depuis, un
@@ -868,7 +1007,16 @@ export function createParcoursPlan(deps) {
         render: renderLayer,
         fit: fitParcours,
         popupAt: parcoursPopupAt,
-        setVisible: (visible) => parcoursLayer?.setVisible(visible),
+        setVisible: (visible) => {
+            parcoursLayer?.setVisible(visible);
+            focusLayer?.setVisible(visible);
+            if (!visible) cancelStopPick();
+        },
+        setPhotoFocus,
+        photoFocus: () => (photoFocus ? { ...photoFocus, drawn: focusLayer?.getSource().getFeatures().map((f) => f.get('role')).sort() || [] } : null),
+        pickStop,
+        cancelStopPick,
+        stopPicking: () => !!stopPick,
         infoState: () => ({ ...restInfo, hover: infoHover?.key ?? null }),
         refreshInfo: () => parcoursLayer?.changed(),
         layer: () => parcoursLayer,

@@ -469,6 +469,84 @@ test('recalage proposé : un appareil resté 6 h en retard, recalé d’un clic'
   expect(errors).toEqual([]);
 });
 
+test('carte : la photo ouverte marquée sur le plan, son étape choisie d’un clic sur la carte', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  // Deux clics au même pixel feraient un double-clic (zoom) ; un cran de zoom
+  // arrière éloigne les étapes des bords (cf. parcours-map-actions.spec.mjs).
+  await page.evaluate(async () => {
+    const map = (await import('/static/js/index.js')).getMap();
+    map.getInteractions().forEach((i) => {
+      if (i instanceof ol.interaction.DoubleClickZoom) i.setActive(false);
+    });
+    const view = map.getView();
+    await new Promise((resolve) => {
+      map.once('moveend', resolve);
+      view.setZoom(view.getZoom() - 1);
+    });
+    map.renderSync();
+  });
+  await openPhotosTab(page);
+  await page.locator('#parcoursPhotoInput').setInputFiles(files);
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(3);
+  const { photos: listed } = await (await request.get(`/api/parcours/${(await snapshot(page)).selectedId}/inputs`)).json();
+  const id = (name) => listed.find((p) => p.name === name).id;
+  const thumb = (name) => page.locator(`.parcours-photo-thumb[data-photo-id="${id(name)}"]`);
+  const focus = async () => (await snapshot(page)).photoFocus;
+  const matchOf = async (name) => (await snapshot(page)).photos.find((p) => p.id === id(name)).match;
+  const clickStop = async (key) => {
+    const pixel = (await snapshot(page)).stopPixels[key];
+    const box = await page.locator('.ol-viewport').boundingBox();
+    await page.mouse.click(box.x + pixel[0], box.y + pixel[1]);
+  };
+
+  // Téléphone géolocalisé : anneau sur GCPAR01, repère et trait.
+  await thumb('telephone.jpg').click();
+  await expect.poll(focus).toMatchObject({ id: id('telephone.jpg'), stopKey: 'GCPAR01', drawn: ['link', 'photo', 'ring'] });
+  // Appareil sans position ni étape : rien à marquer.
+  await thumb('appareil.jpg').click();
+  await expect.poll(focus).toMatchObject({ id: id('appareil.jpg'), stopKey: null, drawn: [] });
+
+  // « Sur la carte », puis un clic sur GCPAR05 : rattachée à la main, sans
+  // bulle ; l'anneau la suit.
+  const pick = page.locator('.parcours-photo-pick');
+  await pick.click();
+  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  expect((await snapshot(page)).stopPicking).toBe(true);
+  await clickStop('GCPAR05');
+  await expect.poll(() => matchOf('appareil.jpg')).toEqual({ key: 'GCPAR05', source: 'manual' });
+  expect((await snapshot(page)).stopPicking).toBe(false);
+  await expect(page.locator('#gcPopup.is-visible')).toHaveCount(0);
+  await expect(page.locator('#parcoursPhotoStop')).toHaveValue('GCPAR05');
+  await expect(pick).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(focus).toMatchObject({ stopKey: 'GCPAR05', drawn: ['ring'] });
+
+  // Échap renonce.
+  await pick.click();
+  await expect.poll(async () => (await snapshot(page)).stopPicking).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await snapshot(page)).stopPicking).toBe(false);
+  await expect(pick).toHaveAttribute('aria-pressed', 'false');
+
+  // Une sélection se rattache de même, d'un seul clic (photo ouverte + Ctrl+clic).
+  await thumb('sans-exif.png').click({ modifiers: ['Control'] });
+  await expect(page.locator('#parcoursPhotoBulk')).toContainText('2 photos sélectionnées');
+  await page.locator('.parcours-photo-bulk-pick').click();
+  await clickStop('GCPAR04');
+  await expect.poll(() => matchOf('sans-exif.png')).toEqual({ key: 'GCPAR04', source: 'manual' });
+  expect(await matchOf('appareil.jpg')).toEqual({ key: 'GCPAR04', source: 'manual' });
+
+  // Quitter l'onglet Photos efface le marquage ; y revenir le remet.
+  await thumb('telephone.jpg').click();
+  await expect.poll(focus).toMatchObject({ stopKey: 'GCPAR01' });
+  await page.locator('#mainTabs a[href="#data"]').click();
+  await expect.poll(focus).toBeNull();
+  await openPhotosTab(page);
+  await expect.poll(focus).toMatchObject({ stopKey: 'GCPAR01' });
+  expect(errors).toEqual([]);
+});
+
 test('étape choisie retirée du parcours : la photo suit le rattachement automatique, puis la retrouve', async ({ page, request }) => {
   const errors = collectErrors(page);
   const parcours = await createWeekend(request);

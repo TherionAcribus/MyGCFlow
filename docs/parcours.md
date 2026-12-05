@@ -1504,6 +1504,28 @@ affichées : une photo qui sort du filtre (rattachée sous « Non
 rattachées ») la quitte. Les conteneurs masqués par `hidden` n'ont pas de
 `d-flex` (AGENTS.md) : leur `display` vient de la feuille de style.
 
+**Photo ouverte sur la carte, étape choisie d'un clic** (2026-12-05,
+parcours_plan.mjs › `setPhotoFocus` / `pickStop`) : tant que le détail
+d'une photo est ouvert ET l'onglet Photos affiché, une couche à part
+(`parcours-photo-focus`, z 1059 — SOUS le plan, pour que la pastille et
+son numéro restent lisibles ; jamais cliquable) marque d'un anneau orange
+l'étape de la photo, d'un repère l'endroit de la prise de vue (EXIF ou
+trace) et d'un trait pointillé les deux. Orange : distinct du halo bleu de
+la sélection de la liste des étapes. Une nouvelle photo hors de la vue
+(marge 40 px) y ramène la vue, sans zoomer davantage (`view.fit`, `maxZoom`
+= zoom courant). La couche suit la visibilité du plan (cachée en lecture)
+et est redessinée avec lui (l'étape a pu bouger). « Sur la carte »
+(`.parcours-photo-pick` dans le détail, `.parcours-photo-bulk-pick` dans
+la barre de sélection, `aria-pressed`) arme le choix : le clic suivant sur
+une étape y rattache la photo ou la sélection (choix manuel, une requête),
+sans ouvrir de bulle — une pile s'ouvre d'abord en éventail, une base est
+refusée (toast), un clic hors des étapes, Échap, un second appui, un clic
+de vignette, un changement de sélection, la sortie de l'onglet ou le départ
+d'une lecture renoncent. Relevés `photoFocus` (`{ id, stopKey, lon, lat,
+drawn }`, `drawn` = rôles dessinés triés : `link`, `photo`, `ring`) et
+`stopPicking` de `getParcoursSnapshot()` ; exemple e2e « carte : la photo
+ouverte… » de `parcours-photos.spec.mjs`.
+
 **Photos d'une étape ailleurs dans la page** (`stopPhotoStrip`,
 parcours_data.js) : la bulle d'une étape sur la carte (4 vignettes au
 plus) et sa ligne dans la liste des étapes (5, sous le texte — hors du
