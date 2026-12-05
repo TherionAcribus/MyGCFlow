@@ -135,23 +135,76 @@ test('sous-onglet Trajet : trait de la lecture, ligne du plan, rien du trajet du
   expect(errors).toEqual([]);
 });
 
-test('un thème chargé remet ses réglages dans les contrôles et le plan', async ({ page }) => {
+// Cycle réel du thème sur cette page : chargement du thème par le
+// gestionnaire, modification par l'interface (« • » allumé), sauvegarde,
+// rechargement complet — les réglages sont retrouvés, et le trajet du mode
+// principal du thème (que cette page n'affiche pas) n'a pas été perdu.
+test('cycle du thème : charger, modifier, sauvegarder, recharger — trajet principal intact', async ({ page }) => {
   const errors = collectErrors(page);
-  await openReady(page);
-  await openStyleSubtab(page, '#tabPoints');
-  // Chargement d'un thème : options remplacées, puis reflet et redessin
-  // (syncPointOptionsUI, refreshPoints → moteur › styleChanged).
+  // Thème distinctif posé côté serveur : pastilles de 14, trajet du mode
+  // principal #123456 (le patch partiel du PUT conserve le reste).
   await page.evaluate(async () => {
-    const app = await import('/static/js/index.js');
-    app.options.point.parcoursStyle = { ...app.options.point.parcoursStyle, numbers: 'day', size: 9 };
-    app.syncPointOptionsUI();
-    app.refreshPoints(app.options);
+    const post = (method, url, body) => fetch(url, {
+      method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    await post('POST', '/api/profiles', { name: 'CycleTest' });
+    await post('PUT', '/api/profiles/CycleTest', {
+      points: { parcours_style: { size: 14 } },
+      trail: { color: '#123456' },
+    });
   });
-  await expect(page.locator('#parcoursStyleNumbers')).toHaveValue('day');
-  await expect(page.locator('#parcoursStyleSize')).toHaveValue('9');
-  const snap = await snapshot(page);
+  await openReady(page);
+
+  // Chargement réel : les contrôles et le plan reflètent le thème.
+  await page.evaluate(async () => {
+    await window.profileManager.loadProfilesList();
+    await window.profileManager.loadProfile('CycleTest');
+  });
+  await openStyleSubtab(page, '#tabPoints');
+  await expect(page.locator('#parcoursStyleSize')).toHaveValue('14');
+  let snap = await snapshot(page);
   const [, day2] = countedKeys(snap);
-  expect(snap.stopStyles[day2[0]]).toMatchObject({ label: '1', radius: 9 });
+  expect(snap.stopStyles[day2[0]].radius).toBe(14);
+
+  // Modification par l'interface : la marque « modifications en attente ».
+  await page.locator('#parcoursStyleSize').fill('15');
+  await page.locator('#parcoursStyleSize').blur();
+  await expect.poll(() => page.evaluate(() => window.profileManager?.hasUnsavedChanges)).toBe(true);
+
+  // Sauvegarde directe : la marque s'éteint une fois les réglages écrits.
+  await page.locator('#btn-save-profile').click();
+  await expect.poll(() => page.evaluate(() => window.profileManager?.hasUnsavedChanges)).toBe(false);
+
+  // Rechargement complet : le thème de la page est retrouvé, avec la taille
+  // sauvegardée dans les contrôles comme sur le plan.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  expect(await page.evaluate(() => window.profileManager?.currentProfile?.name)).toBe('CycleTest');
+  await openStyleSubtab(page, '#tabPoints');
+  await expect(page.locator('#parcoursStyleSize')).toHaveValue('15');
+  snap = await snapshot(page);
+  expect(snap.stopStyles[day2[0]].radius).toBe(15);
+
+  // Côté serveur : la taille est écrite, le trajet du mode principal intact.
+  const saved = await page.evaluate(async () => (await fetch('/api/profiles/CycleTest')).json());
+  expect(saved.points.parcours_style.size).toBe(15);
+  expect(saved.trail.color).toBe('#123456');
+
+  // Sortie : thème et référence retirés — cleanUp ne remet pas
+  // `parcours_last_profile_uid`, les specs suivantes ouvriraient la page
+  // avec CycleTest chargé.
+  await page.evaluate(async () => {
+    await fetch('/api/profiles/CycleTest', { method: 'DELETE' });
+    await fetch('/api/settings', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parcours_last_profile_uid: null }),
+    });
+  });
+  await expect.poll(async () => page.evaluate(async () => {
+    const s = await (await fetch('/api/settings')).json();
+    return s.parcours_last_profile_uid ?? null;
+  })).toBeNull();
   expect(errors).toEqual([]);
 });
 
