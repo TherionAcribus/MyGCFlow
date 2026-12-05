@@ -1,6 +1,8 @@
 # Parcours : une journée ou des vacances, cache par cache
 
-Plan rédigé le 2026-11-16. **Rien n'est codé.**
+Plan rédigé le 2026-11-16. **Entièrement livré** (lots 0 à 15, au
+2026-11-21 ; finitions jusqu'au 2026-12-05) — état au § 0, comportement
+actuel dans `docs/parcours.md`, qui fait foi quand les deux divergent.
 
 Idée : animer un parcours court (une journée, un week-end, des vacances) non
 plus jour par jour, mais **cache par cache**, avec la progression des heures
@@ -107,9 +109,21 @@ parcours entier. Détails dans docs/parcours.md › Barre de chronologie.
 
 **Suite (2026-11-21)** : compléter un parcours depuis geocaching.com
 (coordonnées corrigées, PF donnés, parkings), collecte limitée aux caches
-du parcours en cours (§ 15, lots 11 à 15). **Lots 11 et 12 livrés le
-2026-11-21** ; restent 13 (PF et compteurs), 14 (parkings), 15
-(déplacer une étape).
+du parcours en cours (§ 15, lots 11 à 15). **Lots 11 à 15 livrés le
+2026-11-21** (§ 15.9) : positions connues, collecte, PF et compteurs,
+parkings, étape déplacée à la main.
+
+**Après le plan (2026-11-19 → 2026-12-05)**, hors découpage en lots — détails
+dans `docs/parcours.md` : apparence des étapes et du trait
+(`points.parcours_style` : pastilles numérotées, couleurs par nature,
+journée, type ou mode de transport, piles et éventail) ; actions depuis la
+carte ; réglages de lecture et d'affichage des photos propres à chaque
+parcours (le global devient le défaut) ; export complet en ZIP et
+réimport ; chapitres de la vidéo ; fiche des caches
+(`points.parcours_info`) ; mode de chaque trajet choisi dans la liste ;
+photos des logs récupérées à la collecte ; styles photo (dont Diaporama,
+planche de la journée, photos en chemin) ; cartons réglables
+(`points.parcours_cards`) ; habillage Parcours des thèmes d'exemple.
 
 Écarts et constats des lots 8 à 10 :
 - **Côté « auto »** : vers le centre de l'écran, mais haut-droite tant que

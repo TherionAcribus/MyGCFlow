@@ -79,6 +79,12 @@ exportez le résultat en vidéo (avec une musique si vous le souhaitez).
   publication, puis vivent au fil des trouvailles, favoris et DNF des autres
   joueurs, de la maintenance et de l'archivage, avec les pseudos des visiteurs
   qui passent (en initiales ou masqués si vous le souhaitez).
+- **Page Parcours** — une journée ou des vacances rejouées cache par cache :
+  ordre de passage et heures reconstruits depuis vos logs (et ajustables),
+  le géocacheur qui avance d'étape en étape avec l'heure et les kilomètres,
+  nuits et cartons de journée, caméra qui suit ; vos photos, traces GPS et
+  itinéraires réels enrichissent le trajet, et une fiche peut présenter
+  chaque cache.
 - **Zones colorées** — pays, régions ou départements (découpage fin pour la
   France, l'Allemagne, le Royaume-Uni, l'Irlande et les États-Unis), ou une
   grille partout, se colorent au fil de vos trouvailles, sur la carte et dans
@@ -276,6 +282,7 @@ Release GitHub.
 - [docs/preferences-et-profils.md](docs/preferences-et-profils.md) — réglages globaux vs profils
 - [docs/async-tasks.md](docs/async-tasks.md) — API des tâches de fond
 - [docs/mode-evolution.md](docs/mode-evolution.md) — mode Évolution (apparition et disparition des caches d'une zone, imports CSV)
+- [docs/parcours.md](docs/parcours.md) — page Parcours (reconstruction de l'ordre et des heures, lecture et vidéo, ajustements, photos, traces GPS, itinéraires, fiche des caches, cartons)
 - [docs/lab-caches.md](docs/lab-caches.md) — étapes Adventure Lab (exports par fichiers, import, sources affichées, cas en attente)
 - [docs/logs-geocaching.md](docs/logs-geocaching.md) — logs Geocaching (DNF, actions de poseur, logs reçus sur ses caches) : contrat `mygcflow-logs`, stockage, import
 - [docs/traits-de-deplacement.md](docs/traits-de-deplacement.md) — traits de déplacement (calcul du trajet, synchronisation, coût)

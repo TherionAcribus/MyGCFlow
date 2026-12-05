@@ -7,15 +7,27 @@ le quatrième mode de l'application, à côté de « Mes Géocaches » (`/`),
 lien `#linkParcoursMode` de l'en-tête.
 
 Plan, choix produit et découpage : `MyGCFlow_Plan_Parcours.md`. État au
-2026-11-16 : **lots 0 à 6** — parcours enregistrés, ordre de passage et
-heures reconstruits, lecture et vidéo (géocacheur, trait, heure, distance),
-ajustements manuels (ordre, heure épinglée, journée, exclusion, lieux et
-bases), photos (rattachement, heure comme ancre, carte postale), traces GPS
-(heures de passage, vrai chemin, fuseau), itinéraires réels (FOSSGIS ou
-openrouteservice, cache local). Le 2026-11-17 : **lots 8 à 10** — onglet
-Photos, réglages par photo (masquée, légende, cadrage), affichage modulable
-(près de l'étape, emplacement fixe, bande de vignettes), lieux proposés pour
-les photos hors étapes.
+2026-12-05 : **plan entièrement livré** (lots 0 à 15).
+- 2026-11-16, **lots 0 à 7** — parcours enregistrés, ordre de passage et
+  heures reconstruits, lecture et vidéo (géocacheur, trait, heure,
+  distance), ajustements manuels (ordre, heure épinglée, journée,
+  exclusion, lieux et bases), photos (rattachement, heure comme ancre,
+  carte postale), traces GPS (heures de passage, vrai chemin, fuseau),
+  itinéraires réels (FOSSGIS ou openrouteservice, cache local), finitions
+  (caméra, nuit et cartons, pictogramme, parcours suggérés).
+- 2026-11-17, **lots 8 à 10** — onglet Photos, réglages par photo
+  (masquée, légende, cadrage), affichage modulable (près de l'étape,
+  emplacement fixe, bande de vignettes), lieux proposés pour les photos
+  hors étapes ; barre de chronologie.
+- 2026-11-21, **lots 11 à 15** — compléter un parcours depuis
+  geocaching.com (coordonnées corrigées, PF, compteurs, parkings), étape
+  déplacée à la main.
+- Ensuite, hors plan : apparence des étapes et du trait
+  (`points.parcours_style`), réglages de lecture et d'affichage des photos
+  propres à chaque parcours, export complet en ZIP, fiche des caches
+  (`points.parcours_info`), mode de chaque trajet, photos des logs,
+  style Diaporama, trait coloré par mode de transport, cartons réglables
+  (`points.parcours_cards`), habillage Parcours des thèmes d'exemple.
 
 ## Parcours enregistrés
 
@@ -89,7 +101,7 @@ invalide), jamais dans les routes.
 | `GET /api/parcours` | `{parcours, finds: {first, last}, maxDays, home, suggestions, suggestionsTotal}` — `finds` borne le formulaire de création ; le relevé des journées de trouvailles est partagé entre le centre habituel et les suggestions, et mémoïsé (`find_days`) sur l'empreinte du fichier de données : tout commit le rebâtit |
 | `GET /api/parcours/suggestions` | Parcours suggérés `{suggestions: [{kind: trip / day, start, end, days, findDays, finds, place}], total}` (lot 7, ci-dessous), hors plages déjà enregistrées — seul « … et N autres » l'appelle encore (`limit=0`), la liste les reçoit déjà avec `GET /api/parcours` |
 | `POST /api/parcours` | Création `{name, date_start, date_end?, include_labs?, include_dnf?}` ; `date_end` absente = une journée |
-| `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
+| `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback` et `photo_display` (JSON épars, voir « Préférences globales » et « Affichage dans la vidéo »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements et lieux (`<nom> (copie)` ; pas les photos ni les traces) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
 | `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées et traces reconstruites en GPX (`parcours_export.py`) |
@@ -101,7 +113,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}` ou base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) |
 | `PATCH` / `DELETE /api/parcours/<id>/places/<pid>` | Modification (patch), suppression |
 | `POST /api/parcours/<id>/photos` | Envoi d'une photo (multipart, champ `photo`, 15 Mo au plus) ; la même photo deux fois n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
-| `GET /api/parcours/<id>/photos/<ph>/file` / `thumb` | Photo normalisée / vignette 320 px (cache long, nom = empreinte) |
+| `GET /api/parcours/<id>/photos/<ph>/file` / `thumb` | Photo normalisée / vignette 320 px (cache long, nom = empreinte). La page ajoute `?v=<empreinte>` à l'adresse : SQLite réattribue l'id d'une photo supprimée, et sans version le navigateur ressortait l'ancienne image, servie en `immutable` |
 | `PATCH` / `DELETE /api/parcours/<id>/photos/<ph>` | Rattachement manuel `{stopKey}` (null : automatique), affichage `{hidden, caption, aspect, focusX, focusY, zoom}` (lot 8 ; tout ou rien) ; suppression (fichiers compris) |
 | `PATCH /api/parcours/<id>/photos` | Sélection de l'onglet Photos : `{ids, changes}`, mêmes champs que ci-dessus, appliqués à toutes ou à aucune (un id inconnu ou en double refuse tout) → `{photos, cameras}` |
 | `POST /api/parcours/<id>/photos/delete` | Suppression d'une sélection `{ids}`, tout ou rien, fichiers après le commit → `{photos, cameras}` |
@@ -200,19 +212,29 @@ un voyage), chacun avec ses étapes :
 | `templates/menu_data_parcours.html` | Onglet Données |
 
 Dans l'onglet Données, chaque étape porte son heure d'arrivée (exacte pour
-une ancre, « ≈ » sinon) et la raison de sa place ; chaque journée, sa
-distance et le verdict sur l'ordre des logs. L'en-tête de journée
+une ancre, « ≈ » sinon ; une épingle discrète `.parcours-stop-pin` suit
+une heure épinglée) ; chaque journée, sa distance et le verdict sur l'ordre
+des logs. La provenance de l'heure (« ordre des logs », « géographie »…)
+n'est plus dans le détail des lignes ni dans les bulles de la carte —
+jargon redondant avec le « ≈ » : elle s'explique dans le panneau
+d'ajustement, ligne « Heure » (`.parcours-edit-reason`, étapes non ancrées
+seulement), là où l'heure s'épingle. L'en-tête de journée
 (« Samedi 12 juillet 2025 », majuscule au premier mot seulement, compte
 d'étapes au singulier comme au pluriel) est plus grand que les étapes et
 souligné. Les actions d'une ligne (lire depuis ici, monter, descendre,
-poignée) sont effacées au repos et apparaissent au survol, au focus clavier,
-au survol du point sur la carte (`is-map-hover`) et pendant l'ajustement
-(`is-editing`) — opacité, pas `display` : la ligne ne bouge pas.
+poignée) vivent dans un conteneur `.parcours-stop-actions` superposé au
+bout de la ligne, hors du flux : le texte prend toute la largeur au repos.
+Elles apparaissent, sur fond opaque, au survol, au focus clavier, au survol
+du point sur la carte (`is-map-hover`) et pendant l'ajustement
+(`is-editing`) ; cachées, elles ne reçoivent pas les clics
+(`pointer-events`).
 
 Disposition de l'onglet (grille `.parcours-data-grid`, trois zones) :
 « Mes parcours », « Étapes », « Enrichir le parcours ». Large : étapes à
 droite. Étroit — fenêtre < 992 px ou panneau latéral, où le viewport reste
-large — : une colonne, étapes juste sous la liste. Le formulaire de
+large — : une colonne, « Enrichir le parcours » avant les étapes, dont la
+liste a une hauteur bornée et défile en interne (barre d'outils et titre
+restent au-dessus). Le formulaire de
 création (suggestions et import compris) est replié derrière « Nouveau
 parcours » dès qu'un parcours existe ; il s'ouvre d'office sans parcours
 et en modification (crayon), « Fermer » le replie. « Enrichir le
@@ -228,10 +250,29 @@ parcours_plan.mjs) est refait quand la carte change de taille
 (disposition, séparateur, fenêtre) tant que la vue n'a pas bougé depuis et
 qu'aucune lecture ne tourne — une vue déplacée par l'utilisateur n'est
 jamais recadrée. Un clic sur une étape de la carte referme le panneau
-d'ajustement d'une autre étape (`closeDetailsExcept`). Sans parcours, l'état
-vide de la carte porte un bouton « Créer un parcours » (onglet Données,
-curseur dans le nom). Dans la liste des parcours, les comptes s'écrivent
-en clair et s'accordent (« 1 ajustement », « 5 étapes »).
+d'ajustement d'une autre étape (`closeDetailsExcept`). Dans la liste des
+parcours, les comptes s'écrivent en clair et s'accordent (« 1 ajustement »,
+« 5 étapes »).
+
+**État vide de la carte** (`#emptyState` d'app.html, affiché tant que le
+parcours ouvert n'a aucune étape comptée) :
+- sans parcours : bouton « Créer un parcours » (onglet Données, curseur
+  dans le nom) et les puces des parcours suggérés (`#parcoursEmptySuggestions`,
+  mêmes puces que le formulaire, rendues en deux exemplaires par
+  `fillSuggestionList`) — un clic bascule sur l'onglet Données et remplit
+  le formulaire ;
+- parcours ouvert sans trouvaille (`syncParcoursEmptyCard`,
+  parcours_data.js) : le texte le dit et en donne la raison d'après
+  l'étendue des trouvailles importées — plage après la dernière (« réimportez
+  votre fichier My Finds… »), avant la première, ou entre deux — et le
+  bouton devient « Changer les dates » (`#btnParcoursEmptyEdit`, formulaire
+  en modification). « Créez un parcours » laissait croire que la création
+  avait échoué.
+
+Le formulaire de création avertit de même, sans bloquer, quand la plage
+saisie tombe hors des trouvailles importées (« Aucune trouvaille importée
+à ces dates : la dernière date du… ») : Labs et DNF peuvent déborder de
+cette étendue.
 
 **Plan au repos** : couche vectorielle propre (`parcoursLayer`, zIndex 1060,
 au-dessus des points WebGL pour garder les numéros lisibles), points
@@ -395,9 +436,10 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
   pays : à l'échelle d'un parcours, le fond est un aplat — c'est voulu (rendu
   abstrait), la fiche en cartouche d'« Atlas Vintage » situe les étapes.
 
-**Onglets** : Données, Style, Animation & vidéo, Préférences. Stats et
-Images ne sont pas encore branchés : leurs volets restent dans la page
-(ui.js les attend), sans onglet. La plage de dates et le champ « jours par
+**Onglets** : Données, Style, Animation & vidéo, Photos, Préférences.
+Stats et Images ne sont pas branchés : leurs volets restent dans la page
+(ui.js les attend), sans onglet — l'onglet Photos (ci-dessous) tient la
+place d'Images. La plage de dates et le champ « jours par
 seconde » de l'onglet Animation sont masqués par CSS
 (`body[data-mode="parcours"]`) ; la barre de chronologie est adaptée
 (ci-dessous).
@@ -515,10 +557,27 @@ repli de `perPage` sur la page principale faisait réécrire ses clés
 | `parcours_last_profile_uid` | Dernier thème de la page (thèmes du mode principal ; première visite : celui de la page principale) |
 | `stats.parcours_panels`, `images.parcours_items` | Listes par page, vides tant que les onglets ne sont pas branchés |
 
+**Réglages de lecture propres au parcours** (depuis le 2026-11-22, colonne
+`parcours.playback`, migration v22) : `parcours_playback` n'est que le
+**défaut**. Avec un parcours ouvert, un réglage de lecture (rythme, heures,
+caméra, cadrage, tête, cartons, pointillés, titre) s'écrit dans le
+parcours, en surcharges éparses — seules les clés réglées y vivent
+(`_playback_in` de parcours_store.py ne garde que les clés connues et
+valides ; rien de valable → NULL) ; les autres suivent le défaut. Sans
+parcours ouvert, le réglage écrit le défaut. Les surcharges suivent la
+duplication et l'export. La pastille « Parcours » (`parcours_scope_badge`
+de `_scope_badges.html`) marque ces réglages. Le parcours visé est celui
+ouvert **au geste** : en ouvrir un autre pendant l'envoi ne lui pose pas
+les réglages renvoyés (test e2e de parcours-page.spec.mjs). Même principe
+pour l'affichage des photos (`photo_display`, voir « Affichage dans la
+vidéo »).
+
 Limites actuelles :
 - trajets en lignes droites sans itinéraires (option du lot 6, désactivée
   par défaut) ;
-- un DNF apparaît comme une cache de son type.
+- en rendu « points du thème », un DNF reste un point WebGL de son type de
+  cache (les pastilles, elles, le distinguent : couleur propre ou pastille
+  creuse, et la fiche porte le marqueur « DNF »).
 
 ### Barre de chronologie
 
@@ -615,7 +674,13 @@ Style › Fiches propre à la page (`menu_info_parcours.html`,
 `parcours_info_ui.mjs` ; « Tout réinitialiser » en bas remet tous les
 réglages de la fiche aux défauts après confirmation, là où le « Par
 défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`near` et `fixed` à
-`none`) : un thème antérieur garde son rendu.
+`none`) : un thème antérieur garde son rendu. L'interrupteur « Afficher la
+fiche » en tête du sous-onglet (`#parcoursInfoOn`) n'est pas une clé du
+bloc : le couper pose `near` et `fixed` à `none`, le réenclencher restaure
+la dernière configuration active de la session (temporaire à côté de la
+cache à défaut). Sous les emplacements, une aide courte par mode choisi
+(temporaire, permanent, cartouche) remplace l'ancien pavé commun ; la
+durée minimale est signalée sans effet en permanent sans cartouche.
 
 - **Contenu** (`infoContent`) : un élément inconnu est omis — Lab sans D/T
   ni propriétaire ni code. La fiche d'un DNF porte toujours le marqueur
@@ -718,7 +783,9 @@ défaut » des couleurs ne touche qu'aux couleurs). **Coupée par défaut** (`ne
   ligne en pilule), `card` (nom, D et T en pastilles, PF reçus, propriétaire,
   barre d'accent), `banner` (fond à la couleur d'accent, texte contrasté),
   `text` (texte seul, liseré de la couleur du fond) ; police (piles de
-  `name_labels.mjs`), taille, couleurs du texte et du fond, opacité,
+  `name_labels.mjs`), taille, couleurs du texte et du fond (grisées en
+  bandeau, dont le fond est l'accent et le texte contrasté ; appliquées
+  pendant le choix au nuancier), opacité,
   accent « couleur de l'étape » (`paintOfStop`) ou fixe. Fondu de 0,3 s
   (et glissement du cartouche), sans mouvement en lecture réduite — borné
   au quart de la fenêtre de l'étape : une fenêtre courte (étapes
@@ -916,7 +983,12 @@ réglage.
   est coupée d'une ellipse. Relevé : `cards.settings` et `cards.look`
   (apparence effective) de `getParcoursSnapshot()`.
 - L'aperçu de l'onglet figure une carte de 1 100 px de large ; les photos
-  favorites du parcours ouvert y sont des cadres gris. « Voir sur la
+  favorites du parcours ouvert y sont des cadres gris. Son canevas est
+  borné (44rem de large, 40 % de la hauteur de fenêtre en 16:9) et
+  redessiné quand sa taille change ; dans un panneau large (conteneur
+  ≥ 52rem), il passe à gauche des réglages et reste collé sous la barre
+  des onglets pendant leur défilement (`.parcours-cards-aside`, hauteur de
+  `#panelToolbar` suivie par `--parcours-cards-sticky-top`). « Voir sur la
   carte » ouvre l'aperçu en pause au cœur du carton choisi
   (`cardPeakQ` : milieu de l'ouverture et de la fin, premier quantum
   pleinement visible du carton « Jour 2 » — ou « Jour 1 » pour un parcours
@@ -961,9 +1033,10 @@ Ils n'apparaissent que si un trajet suit un itinéraire.
 - nom : la région si elle fait 60 % d'un séjour dans un seul pays (80 %),
   sinon le pays, sinon les deux pays principaux. La page y ajoute les dates.
 
-Les six plus récents sont proposés, hors plages déjà enregistrées. Un clic
-remplit le formulaire (replié derrière « Nouveau parcours » quand des
-parcours existent).
+Les six plus récents sont proposés, hors plages déjà enregistrées, dans le
+formulaire (replié derrière « Nouveau parcours » quand des parcours
+existent) et dans l'état vide de la carte. Un clic remplit le formulaire
+de création, en basculant sur l'onglet Données au besoin.
 
 ## Ajustements manuels (lot 3)
 
@@ -971,7 +1044,8 @@ Dans l'onglet Données :
 - **les flèches** d'une étape et **le glisser-déposer** dans sa journée
   fixent l'ordre de la journée : un rang pour chacune de ses étapes ;
 - **un clic sur une étape** ouvre son panneau : heure épinglée (« Épingler »
-  / « Retirer »), durée de visite (vide : durée estimée du type de l'étape),
+  / « Retirer » ; une heure estimée y est suivie de sa provenance),
+  durée de visite (vide : durée estimée du type de l'étape),
   journée (logs datés du mauvais jour), « Exclure du parcours » ;
 - **« Poser un lieu ou une base sur la carte »** attend un clic sur la carte
   (Échap annule ; un point provisoire cerclé de pointillés marque l'endroit
@@ -1005,7 +1079,8 @@ et caches jamais relues — ce dernier relevé à la cadence de la collecte
 lecture, même en pause) :
 - **clic sur une étape** : bulle d'actions (la bulle `#gcPopup` de
   mapgl.js, remplie par le crochet moteur `popupAt` avant les points du
-  thème) — numéro et nom, heure et raison de sa place, champ d'heure et
+  thème) — numéro et nom, heure et détail (sans la provenance de l'heure,
+  depuis le 2026-11-28), champ d'heure et
   « Épingler » (« Retirer » si épinglée), « Exclure » (étape comptée) ou
   « Supprimer » (lieu, base : avec confirmation), « Détails » (le panneau
   de l'onglet Données). La ligne de la liste est amenée en vue ; chaque
@@ -1979,7 +2054,12 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   `tests/test_parcours_routing.py` (réponses OSRM et openrouteservice
   simulées, découpage par trajet, cache, échecs, API),
   `tests/test_parcours_suggest.py` (centre habituel, séjours, grosses
-  journées, noms, API) ; préférences de la
+  journées, noms, API), `tests/test_parcours_log_photos.py` (photos des
+  logs : contrat `logs[].images`, table `log_image`, demande de collecte,
+  téléchargement, doublons, images écartées), `tests/test_parcours_style.py`,
+  `tests/test_parcours_info.py`, `tests/test_parcours_cards.py` (blocs du
+  thème, tables comparées au JS) ; export et réimport ZIP dans
+  test_parcours_api.py ; préférences de la
   page dans `tests/test_global_preferences.py`
   (`test_parcours_preferences_have_their_own_keys`, clé openrouteservice
   jamais renvoyée, `parcours_photo_display` borné).
@@ -1990,7 +2070,13 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   `tests/js/parcours_camera.test.mjs`, `tests/js/parcours_model.test.mjs`,
   `tests/js/parcours_photo_layout.test.mjs` (cadrage, réglages, légende,
   créneaux, trois placements, effets, dessin sur un contexte factice),
-  `tests/js/parcours_chapters.test.mjs`, `tests/js/app_mode.test.mjs`.
+  `tests/js/parcours_chapters.test.mjs`, `tests/js/app_mode.test.mjs`,
+  `tests/js/parcours_adjust.test.mjs` (file d'écritures des ajustements :
+  fusion, envois séquentiels, resynchronisation après refus, recollage des
+  clés `place:`), `tests/js/parcours_gpx.test.mjs` (export GPX),
+  `tests/js/parcours_stack.test.mjs`, `tests/js/parcours_style.test.mjs`,
+  `tests/js/parcours_info.test.mjs`, `tests/js/parcours_cards.test.mjs` ;
+  banc hors suite `tests/js/parcours_perf_bench.mjs`.
 - Chapitres : `tests/test_video_chapters.py` (validation, formats,
   regroupement YouTube, encodages ffmpeg réels avec et sans musique),
   `test_delete_takes_the_youtube_chapters_along` de
@@ -2024,7 +2110,16 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   `tests/e2e/parcours-style.spec.mjs` (apparence des étapes et du trait :
   relevés `style`, `stopStyles` (`favorite` : cœur affiché), `planLine`,
   `trail`, `playStops` (`favorites`, `bursts`) ; PF servis par
-  `page.route` sur `/inputs`), aides communes dans
+  `page.route` sur `/inputs`), `tests/e2e/parcours-info.spec.mjs` (fiche
+  des caches), `tests/e2e/parcours-cards.spec.mjs` (Style › Cartons,
+  textes lus dans `scene`), `tests/e2e/parcours-map-actions.spec.mjs`
+  (bulle d'une étape, glisser un lieu, clic droit),
+  `tests/e2e/parcours-stack.spec.mjs` (piles et éventail),
+  `tests/e2e/parcours-perf.spec.mjs` (500 étapes générées) et
+  `tests/e2e/parcours-gc-collect.spec.mjs` (ci-dessus) ; captures de dev
+  hors suite : `tests/e2e/parcours-theme-capture.spec.mjs` (repos et
+  lecture de chaque thème d'exemple, ignorée sans `PARCOURS_CAPTURES` =
+  dossier de sortie). Aides communes dans
   `tests/e2e/parcours-helpers.mjs`. Fixture
   `tests/e2e/fixtures/my-finds-parcours.gpx` (deux journées, compte 4242 :
   ordre des logs retenu le premier jour, earthcache loguée après coup le

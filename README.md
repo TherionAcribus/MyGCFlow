@@ -74,6 +74,11 @@ video (with a music track if you want one).
 - **Colored areas** — countries, regions or counties (finer levels for France,
   Germany, the UK, Ireland and the US), or a grid anywhere, fill with color as
   your finds come in, on the map and in the video.
+- **Trips page** — replay a day or a holiday cache by cache: visit order and
+  times rebuilt from your logs (and adjustable), the geocacher moving from
+  stop to stop with the clock and distance, nights and day title cards, a
+  following camera; your photos, GPS tracks and real routes enrich the
+  journey, and an info card can present each cache.
 - **Statistics page** — dashboards of charts built on all your data: period
   comparisons, challenge grids (D/T, 366 days, Jasmer), streaks and records,
   goals, area maps, PNG/SVG export, presentation mode and dashboard videos.
@@ -259,6 +264,7 @@ GitHub Release.
 - [docs/preferences-et-profils.md](docs/preferences-et-profils.md) — global settings vs. profiles
 - [docs/async-tasks.md](docs/async-tasks.md) — background tasks API
 - [docs/mode-evolution.md](docs/mode-evolution.md) — Evolution mode (caches of an area appearing and disappearing, CSV imports)
+- [docs/parcours.md](docs/parcours.md) — Trips page, in French (order and time reconstruction, playback and video, adjustments, photos, GPS tracks, routes, cache cards, title cards)
 - [docs/lab-caches.md](docs/lab-caches.md) — Adventure Lab stages (file exports, import, displayed sources, pending cases)
 - [docs/logs-geocaching.md](docs/logs-geocaching.md) — Geocaching logs (DNFs, owner actions, logs on your caches): `mygcflow-logs` contract, storage, import
 - [docs/traits-de-deplacement.md](docs/traits-de-deplacement.md) — travel trail (route computation, timing, cost)

@@ -38,7 +38,15 @@ comme la forme, avec repli sur la valeur courante quand la clé est absente.
 | Portée | Contenu | Stockage | Sauvegarde |
 | --- | --- | --- | --- |
 | **Globale** | langue, thème de l'app, vérification des mises à jour, thème par défaut, dernier thème actif, cadrage de la carte (`map_framing`) et centre/zoom par défaut, réglages d'enregistrement vidéo (mode, FPS, bitrate, codec, ralentissement, échelle, destinations, musique), réglages d'animation (rythme, durées, suivi de caméra, durée du tracé des traits — `flash_duration_ms` n'y est qu'un miroir de repli de la durée de thème), et pour le mode Évolution son propre rythme (`evolution_animation`), la dernière base ouverte (`evolution_dataset_id`) et le sort des archivées sans date (`evolution_undated_archives`) | `%APPDATA%\MyGCFlow\settings.json` (serveur) | automatique, à chaque modification |
-| **Thème** | fond de carte et ses options, style des points, flash (forme/taille/durée/couleur), flash de disparition du mode Évolution (`flash.disappear`), traits de déplacement (`trail`, voir [traits-de-deplacement.md](traits-de-deplacement.md)), titre et bloc d'infos (+ CSS) | `%APPDATA%\MyGCFlow\profiles\<nom>.json` (serveur) | manuelle, bouton **Sauvegarder** de la section Thèmes |
+| **Thème** | fond de carte et ses options, style des points, flash (forme/taille/durée/couleur), flash de disparition du mode Évolution (`flash.disappear`), traits de déplacement (`trail`, voir [traits-de-deplacement.md](traits-de-deplacement.md)), titre et bloc d'infos (+ CSS), habillage de la page Parcours (`points.parcours_style`, `parcours_info`, `parcours_cards`) | `%APPDATA%\MyGCFlow\profiles\<nom>.json` (serveur) | manuelle, bouton **Sauvegarder** de la section Thèmes |
+
+Cas particulier de la page Parcours ([parcours.md](parcours.md)) : ses
+réglages de lecture (`parcours_playback`) et d'affichage des photos
+(`parcours_photo_display`) sont des préférences globales qui ne servent que
+de **défaut**. Avec un parcours ouvert, un réglage s'écrit dans le parcours
+lui-même (colonnes `playback` et `photo_display`, surcharges éparses en
+base de données), automatiquement ; sans parcours ouvert, il écrit le
+défaut global. Ces réglages portent la pastille « Parcours ».
 
 ## Le plan de timing partagé
 
@@ -63,7 +71,9 @@ champ. Seul `music` verrouille les deux champs en lecture seule.
 ## Ce que l'interface montre
 
 - **Badge de portée** (`templates/_scope_badges.html`) à côté de chaque titre de
-  section : pastille violette « Thème », pastille bleue « Global », avec une
+  section : pastille violette « Thème », pastille bleue « Global » — et, sur
+  la page Parcours, pastille « Parcours » (réglage enregistré dans le
+  parcours ouvert, le global servant de défaut) —, avec une
   infobulle qui rappelle la règle de sauvegarde. Une pastille orange
   « Expérimental » (même base de style) marque les fonctionnalités en cours de
   validation. Les styles vivent dans
