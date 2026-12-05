@@ -135,22 +135,23 @@ fetch('/api/profiles/Mon Profil', {
 
 ## Profils d'exemple inclus
 
-Au premier lancement, MyGCFlow crée automatiquement 14 profils d'exemple. Les
+Au premier lancement, MyGCFlow crée automatiquement 17 profils d'exemple (13 pour le mode principal, 4 pour le mode Évolution). Les
 collections ajoutées après coup sont versionnées : une installation existante ne
 reçoit que les collections qu'elle n'a pas encore vues, sans faire revenir les
 anciens exemples qu'elle a supprimés (voir `EXAMPLE_PROFILE_BATCHES` dans
 `settings_manager.py`).
 
-Dix thèmes pour le mode principal, choisis pour ne pas se ressembler : chacun
+Treize thèmes pour le mode principal, choisis pour ne pas se ressembler : chacun
 montre une possibilité que les autres ne montrent pas, sur la page principale
 comme sur la page Parcours. Les anciens exemples retirés de la liste (Bonbon
 Pop, Océan Bubble, Arcade 80, Coucher Tropical, Forêt Émeraude, Cuivre &
-Ardoise, Épure, Aurore Polaire, Signal Technique, Fête Confetti — doublons
-d'un thème conservé) restent chez ceux qui les avaient déjà reçus.
+Ardoise, Épure, Aurore Polaire, Signal Technique, Fête Confetti, puis Sakura
+Pastel le 2026-12-05 — doublons d'un thème conservé) restent chez ceux qui les avaient déjà reçus.
 
 Tous les thèmes du mode principal sauf « Default » emportent un habillage
-Parcours assorti (`parcours_style`, `parcours_info`) : pastilles, trait de
-lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
+Parcours assorti (`parcours_style`, `parcours_info`, `parcours_cards`) :
+pastilles, trait de lecture, palette des journées, fiche des caches et, pour
+plusieurs, des cartons de lecture propres.
 
 ### 🏠 **Default** (Par défaut)
 - **Carte** : OpenStreetMap centrée sur Paris (zoom 6)
@@ -163,7 +164,7 @@ lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
 - **Points** : Triangles cyan avec halo sombre
 - **Trajet** : Activé — trait rose courbe avec lueur et tête pulsée
 - **Parcours** : Trait rose fluo, étapes passées atténuées ; fiche « bandeau »
-  monochrome magenta en bas de l'image
+  monochrome magenta en bas de l'image ; cartons en capitales, titre rose
 - **Animation** : Activée, légèrement accélérée
 - **Usage** : Rendu nocturne fort pour captures, vidéos et démos
 
@@ -173,7 +174,7 @@ lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
 - **Flash** : Aucun — seule l'apparition des icônes donne le mouvement
 - **Trajet** : Activé — trait fin en pointillés sépia, comme un tracé d'encre
 - **Parcours** : Pastilles colorées par journée en teintes d'encre ; fiche
-  manuscrite à côté de la cache
+  manuscrite à côté de la cache ; cartons manuscrits agrandis
 - **Usage** : Ambiance voyage, douce et illustrative
 
 ### 🗺️ **Atlas Vintage**
@@ -182,7 +183,9 @@ lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
   persistance sur 30 jours
 - **Flash** : Implosion terracotta (800 ms, 38 px), comme un tampon qui se pose
 - **Parcours** : Pastilles et trait brique, ligne du plan pleine ; fiche serif
-  pré-stylée
+  en cartouche de carte ancienne dans le coin inférieur droit (avec la date de
+  pose). La carte vectorielle n'a que les contours des pays : à l'échelle d'un
+  parcours, le fond est un aplat papier — c'est le cartouche qui situe l'étape
 - **Usage** : Rendu cartographique rétro
 
 ### 📣 **Présentation Impact**
@@ -201,22 +204,18 @@ lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
   et persistance des 30 derniers jours (les caches récentes restent plus claires)
 - **Flash** : Impulsion (750 ms, 60 px) — halo et onde ressortent sur le fond sombre
 - **Parcours** : Trait blanc fin, étapes passées atténuées ; fiche coupée —
-  la lecture avant tout
+  la lecture avant tout ; cartons de générique (texte seul, capitales, au
+  tiers bas). Fond uni à l'échelle d'un parcours (mêmes contours de pays)
 - **Usage** : Vidéos et présentations
 
 ### 🖋️ **Encre & Papier**
 - **Carte** : Stamen Toner clair, vue large sur la France
 - **Points** : Cercles noirs minimalistes de 3 px, sans halo ni flash
-- **Parcours** : Pastilles noires, trait fin noir ; fiche serif pré-stylée
+- **Parcours** : Pastilles noires, trait fin noir ; légendes permanentes —
+  le nom de chaque étape atteinte reste écrit, en serif, comme sur une carte
+  imprimée
 - **Animation** : Désactivée pour privilégier la composition statique
 - **Usage** : Exports sobres, impressions et présentations éditoriales
-
-### 🌸 **Sakura Pastel**
-- **Carte** : Watercolor centrée sur Kyoto
-- **Points** : Cercles roses de 6 px avec apparition douce et persistance sur 30 jours
-- **Animation** : Flash étoile violet bref (600 ms)
-- **Parcours** : Pastilles et trait rose tendre ; fiche manuscrite pré-stylée
-- **Usage** : Carnet de voyage délicat et illustré
 
 ### 🥾 **Randonnée Topo**
 - **Carte** : Stadia Outdoors (sentiers, sommets, courbes de niveau) centrée sur les Alpes
@@ -235,8 +234,46 @@ lecture, palette des journées et, dans plusieurs thèmes, la fiche des caches.
 - **Points** : Cercles orange de 7 px, apparition animée
 - **Parcours** : Pastilles et trait aux couleurs de chaque journée (8 teintes),
   numérotation par journée, journées passées atténuées ; fiche « carte » dans
-  le coin inférieur gauche
+  le coin inférieur gauche ; cartons en bande orange pleine largeur
 - **Usage** : Longs itinéraires en journées bien marquées
+
+### Collection geocaching (lot 6)
+
+Quatre thèmes tirés d'objets du jeu, chacun avec un mécanisme du rendu
+Parcours que les autres exemples n'utilisent pas.
+
+### 😊 **Found it!**
+- **Carte** : OpenStreetMap
+- **Points** : Smileys « Found it » des logs (jeu d'icônes `smiley`, 22 px),
+  apparition animée, flash étoile jaune
+- **Parcours** : Seul exemple en « points du thème » : chaque étape apparaît en
+  smiley, numéro à côté ; trait ambre ; étiquette avec le code GC à côté de la
+  cache ; carton final signé « TFTC ! »
+- **Usage** : Le plus « geocaching » de la liste, joyeux
+
+### 🪖 **Ammo Box**
+- **Carte** : Stamen Terrain (relief)
+- **Points** : Triangles kaki, flash triangle laiton
+- **Parcours** : Pastilles olive numérotées par journée, trait laiton ; fiche
+  en bandeau fixe en haut (code GC, contenant, D/T) ; cartons en bande kaki
+  pleine largeur au tiers bas, en capitales
+- **Usage** : Ambiance boîte militaire, contenant emblématique
+
+### 📟 **GPSr**
+- **Carte** : Stamen Toner clair (gris)
+- **Points** : Petits points vert sombre, flash « écho » (le signal)
+- **Parcours** : Trace seule — ni numéros ni ligne du plan, petites pastilles
+  vert LCD, aperçu de la suite ; cadran de données fixe en haut à droite
+  (police mono, code GC) ; cartons mono en capitales
+- **Usage** : Écran de GPS de randonnée, rendu épuré
+
+### 💗 **Coups de cœur**
+- **Carte** : OpenStreetMap
+- **Points** : Couleurs GC, persistance sur 30 jours, flash scintillement rose
+- **Parcours** : Étapes grises et discrètes ; seules celles où un point
+  favori a été donné portent le cœur, lancent l'envol de cœurs et ouvrent la
+  fiche (filtre « favoris », avec le nombre de trouvailles de la cache)
+- **Usage** : Vidéo des meilleurs moments d'un parcours
 
 ### Extension
 

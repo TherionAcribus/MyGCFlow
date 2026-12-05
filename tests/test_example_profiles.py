@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import settings_manager
+from parcours_cards import coerce_parcours_cards
 from parcours_info import coerce_parcours_info, parcours_info_defaults
 from parcours_style import coerce_parcours_style, parcours_style_defaults
 from settings_manager import (
@@ -88,10 +89,13 @@ class ExampleProfileSeedingTests(unittest.TestCase):
 
         profiles = SettingsManager().list_profiles()
 
-        # … et les lots parus depuis (thèmes du mode Évolution et Parcours).
+        # … et les lots parus depuis (thèmes du mode Évolution, Parcours,
+        # collection geocaching).
         self.assertEqual(
             set(profiles),
-            EXAMPLE_PROFILE_BATCHES[3] | EXAMPLE_PROFILE_BATCHES[4] | EXAMPLE_PROFILE_BATCHES[5],
+            set().union(*(
+                EXAMPLE_PROFILE_BATCHES[version] for version in (3, 4, 5, 6)
+            )),
         )
         self.assertNotIn("Cinématique", profiles)
 
@@ -131,7 +135,8 @@ class ExampleProfileSeedingTests(unittest.TestCase):
         manager = SettingsManager()
         collection = [manager.load_profile(name) for name in EXAMPLE_PROFILE_BATCHES[3]]
 
-        self.assertEqual(len(collection), 3)
+        # « Sakura Pastel », retiré (doublon de « Carnet Aquarelle »).
+        self.assertEqual(len(collection), 2)
         self.assertTrue(all(profile.points.size <= 7 for profile in collection))
         self.assertTrue(all(
             profile.points.mode != "icone" or profile.points.icon_size <= 18
@@ -139,11 +144,11 @@ class ExampleProfileSeedingTests(unittest.TestCase):
         ))
         self.assertEqual(
             {profile.map.tile_provider for profile in collection},
-            {"stamenToner", "watercolor", "stadiaOutdoors"},
+            {"stamenToner", "stadiaOutdoors"},
         )
         self.assertEqual(
             {profile.flash.mode for profile in collection},
-            {"none", "star", "target"},
+            {"none", "target"},
         )
         # Aucun réglage temporel dans un thème : rythme, suivi de caméra et
         # dates vivent dans les préférences globales (AppSettings.animation).
@@ -168,6 +173,10 @@ class ExampleProfileSeedingTests(unittest.TestCase):
             self.assertEqual(
                 profile.points.parcours_info,
                 coerce_parcours_info(profile.points.parcours_info),
+            )
+            self.assertEqual(
+                profile.points.parcours_cards,
+                coerce_parcours_cards(profile.points.parcours_cards),
             )
         # La collection explore les mécanismes du rendu Parcours : couleurs
         # par journée et par type, trait coloré par journée ou par mode de
@@ -203,6 +212,40 @@ class ExampleProfileSeedingTests(unittest.TestCase):
             or profile.points.parcours_info["fixed"] != "none"
         }
         self.assertGreaterEqual(len(designs), 3)
+
+    def test_the_geocaching_collection_shows_what_the_others_do_not(self):
+        definitions = SettingsManager._example_profile_definitions()
+        collection = [definitions[name] for name in EXAMPLE_PROFILE_BATCHES[6]]
+        others = [
+            profile for name, profile in definitions.items()
+            if profile.mode == PROFILE_MODE_MAIN and name not in EXAMPLE_PROFILE_BATCHES[6]
+        ]
+
+        def styles(profiles, key):
+            return {profile.points.parcours_style[key] for profile in profiles}
+
+        def infos(profiles, key):
+            return {profile.points.parcours_info[key] for profile in profiles}
+
+        # Points du thème sur le Parcours (smileys de « Found it! »).
+        self.assertIn("theme", styles(collection, "render"))
+        self.assertNotIn("theme", styles(others, "render"))
+        self.assertEqual(definitions["Found it!"].points.icon_set, "smiley")
+        # Trace seule : ni numéros ni ligne du plan (« GPSr »).
+        self.assertIn("none", styles(collection, "numbers"))
+        self.assertIn("none", styles(collection, "plan_line"))
+        # Code GC dans la fiche, fiche réservée aux PF donnés.
+        self.assertIn(True, infos(collection, "code"))
+        self.assertNotIn(True, infos(others, "code"))
+        self.assertIn("favorites", infos(collection, "filter"))
+        # Chaque thème de la collection affiche sa fiche.
+        for profile in collection:
+            info = profile.points.parcours_info
+            self.assertTrue(info["near"] != "none" or info["fixed"] != "none", profile.name)
+        # Fonds et flashs : pas deux fois le même dans la collection.
+        self.assertEqual(len({p.flash.mode for p in collection}), len(collection))
+        # Le carton final de « Found it! » signe comme un log.
+        self.assertEqual(definitions["Found it!"].points.parcours_cards["end_text"], "TFTC !")
 
     def test_existing_examples_get_their_own_parcours_look(self):
         definitions = SettingsManager._example_profile_definitions()

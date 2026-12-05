@@ -27,16 +27,19 @@ const OUT = process.env.PARCOURS_CAPTURES;
 
 // Thèmes du mode principal, dans l'ordre de la liste.
 const THEMES = [
+  'Ammo Box',
   'Atlas Vintage',
   'Carnet Aquarelle',
   'Cinématique',
+  'Coups de cœur',
   'Default',
   'Encre & Papier',
+  'Found it!',
+  'GPSr',
   'Nocturne Neon',
   'Présentation Impact',
   'Randonnée Topo',
   'Road Trip',
-  'Sakura Pastel',
 ];
 
 test.skip(!OUT, 'captures de dev : poser PARCOURS_CAPTURES');

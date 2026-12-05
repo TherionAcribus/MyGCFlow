@@ -258,10 +258,11 @@ class EvolutionExampleUpgradeTests(_IsolatedConfigTestCase):
     def test_an_existing_installation_receives_the_evolution_themes_and_their_default(self):
         manager = SettingsManager()
 
-        # … et, depuis, le lot Parcours du mode principal (EXAMPLES_VERSION 5).
+        # … et, depuis, les lots du mode principal (Parcours, EXAMPLES_VERSION 5 ;
+        # collection geocaching, EXAMPLES_VERSION 6).
         self.assertEqual(
             manager.list_profiles("main"),
-            sorted({"Mon Profil"} | EXAMPLE_PROFILE_BATCHES[5]),
+            sorted({"Mon Profil"} | EXAMPLE_PROFILE_BATCHES[5] | EXAMPLE_PROFILE_BATCHES[6]),
         )
         self.assertEqual(set(manager.list_profiles("evolution")), EXAMPLE_PROFILE_BATCHES[4])
         settings = manager.get_app_settings()

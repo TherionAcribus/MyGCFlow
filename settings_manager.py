@@ -39,9 +39,11 @@ COORDINATE_ORDER_VERSION = 2
 # fait donc pas revenir lors de l'ajout d'une nouvelle collection.
 EXAMPLE_PROFILE_BATCHES = {
     2: {"Cinématique"},
+    # « Sakura Pastel », retiré le 2026-12-05 (doublon de « Carnet
+    # Aquarelle » : même fond aquarelle, même fiche manuscrite), reste chez
+    # ceux qui l'ont déjà reçu.
     3: {
         "Encre & Papier",
-        "Sakura Pastel",
         "Randonnée Topo",
     },
     # Thèmes du mode Évolution : points minuscules et flashs courts, pour des
@@ -51,6 +53,10 @@ EXAMPLE_PROFILE_BATCHES = {
     # Les autres thèmes de la collection ont leur propre habillage Parcours
     # dans leur définition d'origine.
     5: {"Road Trip"},
+    # Thèmes tirés du geocaching lui-même (smiley des logs, boîte militaire,
+    # écran de GPS, points favoris donnés), chacun montrant un mécanisme du
+    # rendu Parcours que les autres n'utilisent pas.
+    6: {"Found it!", "Ammo Box", "GPSr", "Coups de cœur"},
 }
 EXAMPLES_VERSION = max(EXAMPLE_PROFILE_BATCHES)
 # Thème chargé à la toute première ouverture. Sans lui, l'application démarrait
@@ -2087,11 +2093,16 @@ class SettingsManager:
                 infos_css=infos_css.strip(),
             )
 
-        def parcours(style: dict | None = None, info: dict | None = None) -> dict:
+        def parcours(
+            style: dict | None = None,
+            info: dict | None = None,
+            cards: dict | None = None,
+        ) -> dict:
             """Blocs Parcours d'un thème d'exemple, complétés et bornés."""
             return {
                 "parcours_style": coerce_parcours_style(style),
                 "parcours_info": coerce_parcours_info(info),
+                "parcours_cards": coerce_parcours_cards(cards),
             }
 
         # Chaque exemple doit montrer quelque chose que les autres ne montrent
@@ -2194,6 +2205,9 @@ class SettingsManager:
                             "accent": "fixed",
                             "accent_color": "#ff4fd8",
                         },
+                        # Cartons : bandeau mono de la fiche, en capitales,
+                        # titre rose fluo.
+                        {"uppercase": True, "title_accent": True},
                     )
                 ),
                 flash=FlashOptions(
@@ -2284,6 +2298,9 @@ class SettingsManager:
                             "background_color": "#fff8eb",
                             "background_opacity": 80,
                         },
+                        # Cartons manuscrits, un peu plus grands, comme une
+                        # date notée en tête de page du carnet.
+                        {"size": 115},
                     )
                 ),
                 # Pas de flash : seule l'apparition animée des icônes donne le
@@ -2363,13 +2380,23 @@ class SettingsManager:
                             "trail_color": "#8b3a2e",
                             "plan_line": "solid",
                         },
+                        # La fiche en cartouche de carte ancienne, dans le
+                        # coin : la carte vectorielle n'ayant que les contours
+                        # des pays, c'est elle qui situe l'étape à l'échelle
+                        # d'un parcours.
                         {
+                            "fixed": "bottom_right",
+                            "design": "card",
                             "font": "serif",
+                            "size": 14,
+                            "placed": True,
                             "text_color": "#4e342e",
                             "background_color": "#efe6d2",
+                            "background_opacity": 94,
                             "accent": "fixed",
                             "accent_color": "#8b3a2e",
                         },
+                        {"title_accent": True},
                     )
                 ),
                 flash=FlashOptions(
@@ -2524,6 +2551,22 @@ class SettingsManager:
                             "accent": "fixed",
                             "accent_color": "#38bdf8",
                         },
+                        # Cartons de générique : texte seul, en capitales,
+                        # au tiers bas de l'image (le centre est la place de
+                        # la tête du géocacheur, que la caméra y garde).
+                        {
+                            "follow_info": False,
+                            "design": "text",
+                            "font": "condensed",
+                            "size": 125,
+                            "position": "bottom",
+                            "uppercase": True,
+                            "title_accent": True,
+                            "text_color": "#f8fafc",
+                            "background_color": "#020617",
+                            "background_opacity": 0,
+                            "accent_color": "#38bdf8",
+                        },
                     )
                 ),
                 flash=FlashOptions(
@@ -2593,9 +2636,15 @@ class SettingsManager:
                             "trail_width": 2,
                             "favorite_burst": False,
                         },
+                        # Légendes permanentes : le nom de chaque étape
+                        # atteinte reste écrit, comme sur une carte imprimée.
                         {
+                            "near": "all",
                             "design": "text",
                             "font": "serif",
+                            "size": 12,
+                            "dt": False,
+                            "favorites": False,
                             "text_color": "#1c1917",
                             "background_color": "#fafaf9",
                             "background_opacity": 95,
@@ -2629,79 +2678,6 @@ class SettingsManager:
                     border-radius: 2px;
                     border-bottom: 2px solid #292524;
                     font-variant-numeric: tabular-nums;
-                    """
-                )
-            ),
-
-            "Sakura Pastel": MapProfile(
-                name="Sakura Pastel",
-                map=MapOptions(
-                    tile_provider="watercolor",
-                    vector_options=VectorMapOptions(
-                        stroke_color="#9f7aea",
-                        fill_color="#fce7f3",
-                        background_color="#fff7fb",
-                        stroke_width=1.2
-                    ),
-                    toner_options=TonerMapOptions(variant="light")
-                ),
-                points=PointStyle(
-                    size=6,
-                    color="#f472b6",
-                    shape="circle",
-                    halo=True,
-                    border_color="#fff7fb",
-                    border_size=1,
-                    fill_color_type="fix",
-                    border_color_type="fix",
-                    mode="vectoriel",
-                    appear_animation=True,
-                    recent_glow_days=30,
-                    **parcours(
-                        {
-                            "colors": {
-                                "find": "#db2777", "lab": "#c084fc",
-                                "dnf": "#a1a1aa", "place": "#9333ea",
-                                "base": "#831843",
-                            },
-                            "trail_color": "#f472b6",
-                        },
-                        {
-                            "font": "handwritten",
-                            "size": 15,
-                            "text_color": "#831843",
-                            "background_color": "#fff7fb",
-                            "background_opacity": 90,
-                            "accent": "fixed",
-                            "accent_color": "#f472b6",
-                        },
-                    )
-                ),
-                flash=FlashOptions(
-                    mode="star",
-                    duration=600,
-                    size=45,
-                    color="#c084fc",
-                    color_type="fix"
-                ),
-                infos=build_infos(
-                    "Sakura Cache Diary",
-                    """
-                    color: #831843;
-                    background: rgba(255, 247, 251, 0.9);
-                    padding: 10px 17px;
-                    border-radius: 16px 4px 16px 4px;
-                    border: 1px solid #f9a8d4;
-                    font-family: Georgia;
-                    font-weight: 700;
-                    box-shadow: 0 10px 24px rgba(244, 114, 182, 0.18);
-                    """,
-                    """
-                    color: #701a75;
-                    background: rgba(253, 242, 248, 0.9);
-                    padding: 8px 12px;
-                    border-radius: 12px 3px 12px 3px;
-                    border-left: 3px solid #c084fc;
                     """
                 )
             ),
@@ -2859,6 +2835,21 @@ class SettingsManager:
                             "type": True,
                             "text_color": "#212529",
                         },
+                        # Cartons en bande orange pleine largeur, comme le
+                        # titre du thème, au tiers haut (la fiche occupe le
+                        # coin inférieur gauche).
+                        {
+                            "follow_info": False,
+                            "design": "band",
+                            "font": "rounded",
+                            "position": "top",
+                            "uppercase": True,
+                            "title_accent": True,
+                            "text_color": "#ffffff",
+                            "background_color": "#e8590c",
+                            "background_opacity": 92,
+                            "accent_color": "#ffd43b",
+                        },
                     )
                 ),
                 flash=FlashOptions(
@@ -2895,6 +2886,386 @@ class SettingsManager:
                     padding: 8px 14px;
                     border-radius: 10px;
                     border-left: 4px solid #e8590c;
+                    font-variant-numeric: tabular-nums;
+                    """
+                )
+            ),
+
+            # Collection geocaching (EXAMPLES_VERSION 6) : chaque thème part
+            # d'un objet du jeu et montre un mécanisme du rendu Parcours que
+            # les autres exemples n'utilisent pas.
+            #
+            # « Found it! » : le smiley des logs. Seul exemple qui garde les
+            # points du thème sur le Parcours (`render: theme`) — chaque étape
+            # apparaît en smiley, numéro à côté — et qui affiche le code GC.
+            "Found it!": MapProfile(
+                name="Found it!",
+                map=MapOptions(
+                    tile_provider="OSM",
+                    vector_options=VectorMapOptions(
+                        stroke_color="#5c3d00",
+                        fill_color="#ffe066",
+                        background_color="#fffbea",
+                        stroke_width=1.6
+                    ),
+                    toner_options=TonerMapOptions(variant="light")
+                ),
+                points=PointStyle(
+                    size=7,
+                    color="#fcc419",
+                    shape="circle",
+                    halo=False,
+                    border_color="#5c3d00",
+                    border_size=1,
+                    fill_color_type="fix",
+                    border_color_type="fix",
+                    mode="icone",
+                    icon_set="smiley",
+                    icon_size=22,
+                    appear_animation=True,
+                    **parcours(
+                        {
+                            "render": "theme",
+                            "colors": {
+                                "find": "#f08c00", "lab": "#1971c2",
+                                "dnf": "#495057", "place": "#ae3ec9",
+                                "base": "#5c3d00",
+                            },
+                            "trail_color": "#f59f00",
+                            "trail_width": 4,
+                        },
+                        {
+                            "near": "current",
+                            "design": "tag",
+                            "font": "rounded",
+                            "size": 14,
+                            "code": True,
+                            "favorites": False,
+                            "text_color": "#3d2c00",
+                            "background_color": "#fff3bf",
+                            "background_opacity": 95,
+                            "accent": "fixed",
+                            "accent_color": "#f59f00",
+                        },
+                        # Le carton final signe comme un log.
+                        {"title_accent": True, "end_text": "TFTC !"},
+                    )
+                ),
+                flash=FlashOptions(
+                    mode="star",
+                    duration=700,
+                    size=48,
+                    color="#fcc419",
+                    color_type="fix"
+                ),
+                infos=build_infos(
+                    "Found it!",
+                    """
+                    color: #3d2c00;
+                    background: rgba(255, 212, 59, 0.94);
+                    padding: 10px 18px;
+                    border-radius: 999px;
+                    border: 2px solid #3d2c00;
+                    font-weight: 800;
+                    letter-spacing: 0.5px;
+                    box-shadow: 0 8px 20px rgba(61, 44, 0, 0.22);
+                    """,
+                    """
+                    color: #3d2c00;
+                    background: rgba(255, 249, 219, 0.94);
+                    padding: 8px 14px;
+                    border-radius: 999px;
+                    border: 1px solid #f59f00;
+                    font-variant-numeric: tabular-nums;
+                    """
+                )
+            ),
+
+            # « Ammo Box » : la boîte militaire, contenant emblématique.
+            # Kaki et laiton sur le relief ; fiche en bandeau fixe en haut
+            # (code, taille du contenant, D/T), cartons en bande pleine
+            # largeur, en capitales.
+            "Ammo Box": MapProfile(
+                name="Ammo Box",
+                map=MapOptions(
+                    tile_provider="stamenTerrain",
+                    vector_options=VectorMapOptions(
+                        stroke_color="#3a4120",
+                        fill_color="#c9c29a",
+                        background_color="#ece8d4",
+                        stroke_width=1.6
+                    ),
+                    toner_options=TonerMapOptions(variant="light")
+                ),
+                points=PointStyle(
+                    size=7,
+                    color="#4b5320",
+                    shape="triangle",
+                    halo=False,
+                    border_color="#f1ecd3",
+                    border_size=1,
+                    fill_color_type="fix",
+                    border_color_type="fix",
+                    mode="vectoriel",
+                    appear_animation=True,
+                    **parcours(
+                        {
+                            "size": 12,
+                            "numbers": "day",
+                            "colors": {
+                                "find": "#4b5320", "lab": "#b08d57",
+                                "dnf": "#8a8a7a", "place": "#7a3b1d",
+                                "base": "#2f3324",
+                            },
+                            "plan_line": "solid",
+                            "trail_color": "#c99a2e",
+                            "trail_width": 4,
+                            "play_past": "dim",
+                        },
+                        {
+                            "fixed": "top",
+                            "design": "banner",
+                            "font": "condensed",
+                            "size": 15,
+                            "code": True,
+                            "container": True,
+                            "favorites": False,
+                            "text_color": "#f1ecd3",
+                            "background_color": "#3a4120",
+                            "background_opacity": 92,
+                            "accent": "fixed",
+                            "accent_color": "#d4a72c",
+                        },
+                        # Au tiers bas : la fiche est en haut, et le centre
+                        # est la place de la tête du géocacheur.
+                        {
+                            "follow_info": False,
+                            "design": "band",
+                            "font": "condensed",
+                            "position": "bottom",
+                            "uppercase": True,
+                            "title_accent": True,
+                            "text_color": "#f1ecd3",
+                            "background_color": "#3a4120",
+                            "background_opacity": 90,
+                            "accent_color": "#d4a72c",
+                        },
+                    )
+                ),
+                flash=FlashOptions(
+                    mode="triangle",
+                    duration=700,
+                    size=40,
+                    color="#d4a72c",
+                    color_type="fix"
+                ),
+                infos=build_infos(
+                    "AMMO BOX",
+                    """
+                    color: #f1ecd3;
+                    background: rgba(58, 65, 32, 0.94);
+                    padding: 9px 16px;
+                    border-radius: 3px;
+                    border: 2px solid #d4a72c;
+                    font-weight: 800;
+                    text-transform: uppercase;
+                    letter-spacing: 3px;
+                    box-shadow: 0 8px 20px rgba(30, 33, 16, 0.3);
+                    """,
+                    """
+                    color: #f1ecd3;
+                    background: rgba(58, 65, 32, 0.88);
+                    padding: 7px 12px;
+                    border-radius: 3px;
+                    border-left: 4px solid #d4a72c;
+                    text-transform: uppercase;
+                    letter-spacing: 1px;
+                    font-variant-numeric: tabular-nums;
+                    """
+                )
+            ),
+
+            # « GPSr » : l'écran d'un GPS de randonnée. Gris du Toner clair,
+            # vert d'écran LCD, police mono ; ni numéros ni ligne du plan —
+            # la trace seule, avec un cadran de données fixe dans le coin.
+            "GPSr": MapProfile(
+                name="GPSr",
+                map=MapOptions(
+                    tile_provider="stamenToner",
+                    vector_options=VectorMapOptions(
+                        stroke_color="#1d2b12",
+                        fill_color="#b5c48f",
+                        background_color="#c7d3a3",
+                        stroke_width=1.2
+                    ),
+                    toner_options=TonerMapOptions(variant="light")
+                ),
+                points=PointStyle(
+                    size=5,
+                    color="#1d2b12",
+                    shape="circle",
+                    halo=False,
+                    border_color="#c7d3a3",
+                    border_size=1,
+                    fill_color_type="fix",
+                    border_color_type="fix",
+                    mode="vectoriel",
+                    **parcours(
+                        {
+                            "size": 8,
+                            "numbers": "none",
+                            "colors": {
+                                "find": "#1d2b12", "lab": "#4f6b2a",
+                                "dnf": "#7d8a6a", "place": "#30441a",
+                                "base": "#111a0a",
+                            },
+                            "plan_line": "none",
+                            "trail_color": "#2f5d1e",
+                            "trail_width": 3,
+                            "play_preview": True,
+                            "favorite_mark": False,
+                            "favorite_burst": False,
+                        },
+                        {
+                            "fixed": "top_right",
+                            "design": "card",
+                            "font": "mono",
+                            "size": 13,
+                            "code": True,
+                            "favorites": False,
+                            "two_lines": True,
+                            "text_color": "#1d2b12",
+                            "background_color": "#c7d3a3",
+                            "background_opacity": 96,
+                            "accent": "fixed",
+                            "accent_color": "#1d2b12",
+                        },
+                        {
+                            "follow_info": False,
+                            "design": "box",
+                            "font": "mono",
+                            "size": 90,
+                            "uppercase": True,
+                            "text_color": "#1d2b12",
+                            "background_color": "#c7d3a3",
+                            "background_opacity": 94,
+                            "accent_color": "#1d2b12",
+                        },
+                    )
+                ),
+                # « Écho » : le signal qui se propage depuis la position.
+                flash=FlashOptions(
+                    mode="echo",
+                    duration=900,
+                    size=40,
+                    color="#2f5d1e",
+                    color_type="fix"
+                ),
+                infos=build_infos(
+                    "GPSr",
+                    """
+                    color: #1d2b12;
+                    background: rgba(199, 211, 163, 0.96);
+                    padding: 8px 14px;
+                    border-radius: 6px;
+                    border: 2px solid #1d2b12;
+                    font-family: Consolas, monospace;
+                    font-weight: 700;
+                    letter-spacing: 1px;
+                    box-shadow: inset 0 0 12px rgba(29, 43, 18, 0.25);
+                    """,
+                    """
+                    color: #1d2b12;
+                    background: rgba(199, 211, 163, 0.94);
+                    padding: 7px 12px;
+                    border-radius: 6px;
+                    border: 1px solid #1d2b12;
+                    font-family: Consolas, monospace;
+                    font-variant-numeric: tabular-nums;
+                    """
+                )
+            ),
+
+            # « Coups de cœur » : les points favoris DONNÉS. Les étapes
+            # restent grises et discrètes ; seules celles qui ont reçu un PF
+            # portent le cœur, lancent l'envol de cœurs et ouvrent la fiche
+            # (filtre `favorites`).
+            "Coups de cœur": MapProfile(
+                name="Coups de cœur",
+                map=MapOptions(
+                    tile_provider="OSM",
+                    vector_options=VectorMapOptions(
+                        stroke_color="#495057",
+                        fill_color="#f1f3f5",
+                        background_color="#ffffff",
+                        stroke_width=1.4
+                    ),
+                    toner_options=TonerMapOptions(variant="light")
+                ),
+                points=PointStyle(
+                    size=6,
+                    color="#e64980",
+                    shape="circle",
+                    halo=True,
+                    border_color="#ffffff",
+                    border_size=1,
+                    fill_color_type="gc",
+                    border_color_type="fix",
+                    mode="vectoriel",
+                    recent_glow_days=30,
+                    **parcours(
+                        {
+                            "size": 10,
+                            "colors": {
+                                "find": "#868e96", "lab": "#adb5bd",
+                                "dnf": "#ced4da", "place": "#495057",
+                                "base": "#343a40",
+                            },
+                            "trail_color": "#e64980",
+                            "trail_opacity": 85,
+                            "play_past": "dim",
+                        },
+                        {
+                            "near": "current",
+                            "filter": "favorites",
+                            "design": "card",
+                            "font": "sans",
+                            "size": 15,
+                            "dt": False,
+                            "finds": True,
+                            "duration": 5,
+                            "text_color": "#212529",
+                            "background_opacity": 96,
+                            "accent": "fixed",
+                            "accent_color": "#e64980",
+                        },
+                        {"title_accent": True},
+                    )
+                ),
+                flash=FlashOptions(
+                    mode="sparkle",
+                    duration=800,
+                    size=44,
+                    color="#e64980",
+                    color_type="fix"
+                ),
+                infos=build_infos(
+                    "Coups de cœur",
+                    """
+                    color: #ffffff;
+                    background: rgba(230, 73, 128, 0.92);
+                    padding: 10px 18px;
+                    border-radius: 14px;
+                    font-weight: 800;
+                    letter-spacing: 0.4px;
+                    box-shadow: 0 10px 24px rgba(230, 73, 128, 0.28);
+                    """,
+                    """
+                    color: #212529;
+                    background: rgba(255, 255, 255, 0.94);
+                    padding: 8px 14px;
+                    border-radius: 12px;
+                    border-left: 4px solid #e64980;
                     font-variant-numeric: tabular-nums;
                     """
                 )

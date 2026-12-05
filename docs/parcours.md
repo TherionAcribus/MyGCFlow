@@ -375,13 +375,25 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
   puis `refreshPoints` (→ moteur › `styleChanged`, qui redessine le plan et
   la liste).
 - Thèmes d'exemple : tous les exemples du mode principal sauf « Default »
-  ont un habillage Parcours assorti (`parcours_style`, `parcours_info`),
-  construit par le helper `parcours()` de `_example_profile_definitions` —
-  plusieurs y activent la fiche des caches (bandeau de « Nocturne Neon »,
-  manuscrite de « Carnet Aquarelle », étiquette de « Randonnée Topo », carte
-  de « Présentation Impact » et de « Road Trip »). « Road Trip » (lot 5 de
-  `EXAMPLE_PROFILE_BATCHES`) est le seul exemple ajouté spécifiquement pour
-  cette page : couleurs par journée et fiche fixe.
+  ont un habillage Parcours assorti (`parcours_style`, `parcours_info`,
+  `parcours_cards`), construit par le helper `parcours()` de
+  `_example_profile_definitions` — la plupart y activent la fiche des caches
+  (bandeau de « Nocturne Neon », manuscrite de « Carnet Aquarelle »,
+  cartouche de carte ancienne d'« Atlas Vintage », légendes permanentes
+  d'« Encre & Papier », étiquette de « Randonnée Topo », carte de
+  « Présentation Impact » et de « Road Trip ») ; seule « Cinématique » la
+  laisse coupée. Plusieurs ont leurs propres cartons (générique au tiers bas de
+  « Cinématique », bande orange de « Road Trip »…). « Road Trip » (lot 5 de
+  `EXAMPLE_PROFILE_BATCHES`) a été ajouté pour cette page : couleurs par
+  journée et fiche fixe. Le lot 6 (collection geocaching) montre ce que les
+  autres n'utilisent pas : smileys des logs en points du thème
+  (`render: theme`, « Found it! », carton final « TFTC ! »), code GC et
+  contenant dans un bandeau fixe (« Ammo Box »), trace seule sans numéros ni
+  ligne du plan avec cadran mono (« GPSr »), fiche réservée aux PF donnés
+  (`filter: favorites`, « Coups de cœur »). « Atlas Vintage » et
+  « Cinématique » gardent la carte vectorielle, qui n'a que les contours des
+  pays : à l'échelle d'un parcours, le fond est un aplat — c'est voulu (rendu
+  abstrait), la fiche en cartouche d'« Atlas Vintage » situe les étapes.
 
 **Onglets** : Données, Style, Animation & vidéo, Préférences. Stats et
 Images ne sont pas encore branchés : leurs volets restent dans la page
@@ -897,7 +909,9 @@ réglage.
   (liseré de la couleur du fond), police, couleurs, opacité. Couper la
   reprise copie l'apparence de la fiche (`cardsFromInfo`) : l'image ne
   change pas. Dans les deux cas : taille (60-160 %), position (`top` au
-  tiers haut — place d'avant —, `center`, `bottom`), titre à l'accent
+  tiers haut — place d'avant —, `center`, `bottom` ; en caméra suivie,
+  `center` recouvre la tête du géocacheur, que la caméra garde au milieu :
+  les thèmes d'exemple l'évitent), titre à l'accent
   (sauf bandeau), titre en majuscules. Une ligne trop large pour l'image
   est coupée d'une ellipse. Relevé : `cards.settings` et `cards.look`
   (apparence effective) de `getParcoursSnapshot()`.
