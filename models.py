@@ -403,6 +403,11 @@ class ParcoursPhoto(db.Model):
     height = db.Column(db.Integer)
     # Étape rattachée à la main (null : rattachement automatique, calculé).
     stop_key = db.Column(db.String(96))
+    # Ordre choisi à la main parmi les photos d'une étape (migration v33) :
+    # rang dans l'étape `sort_stop` — ignoré si la photo n'y est plus
+    # rattachée. Null : ordre de prise de vue.
+    sort_stop = db.Column(db.String(96))
+    sort_index = db.Column(db.Integer)
     created_at = db.Column(db.DateTime)
     # Affichage dans la lecture (lot 8) : masquée (reste un indice), légende,
     # cadrage (proportions, point focal en %, zoom en %). Null : défaut.

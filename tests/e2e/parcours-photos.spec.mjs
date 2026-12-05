@@ -575,6 +575,68 @@ test('carte : la photo ouverte marquée sur le plan, son étape choisie d’un c
   expect(errors).toEqual([]);
 });
 
+test('ordre des photos : glisser dans une étape, vers une autre étape, ou « avant / après » — sans doublon', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  await openPhotosTab(page);
+  await page.locator('#parcoursPhotoInput').setInputFiles(files);
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(3);
+  const { photos: listed } = await (await request.get(`/api/parcours/${(await snapshot(page)).selectedId}/inputs`)).json();
+  const id = (name) => listed.find((p) => p.name === name).id;
+  const thumb = (name) => page.locator(`.parcours-photo-thumb[data-photo-id="${id(name)}"]`);
+  const stopPhotos = async (key) => (await snapshot(page)).photoStops[key] || [];
+  // Avant le correctif, glisser une vignette la renvoyait comme fichier
+  // déposé : une copie à 320 px s'ajoutait au parcours.
+  const uploads = [];
+  page.on('request', (req) => { if (req.method() === 'POST' && /\/photos$/.test(req.url())) uploads.push(req.url()); });
+  const drag = async (from, to, { after = false } = {}) => {
+    const a = await from.boundingBox();
+    const b = await to.boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2, { steps: 3 });
+    await page.mouse.move(b.x + b.width * (after ? 0.8 : 0.2), b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+  };
+
+  // Deux photos dans GCPAR04 : ordre de prise de vue (la sans heure après).
+  await thumb('appareil.jpg').click({ modifiers: ['Control'] });
+  await thumb('sans-exif.png').click({ modifiers: ['Control'] });
+  await page.locator('.parcours-photo-bulk-stop').selectOption('GCPAR04');
+  await expect.poll(() => stopPhotos('GCPAR04')).toEqual([id('appareil.jpg'), id('sans-exif.png')]);
+  await page.locator('.parcours-photo-bulk-clear').click();
+
+  // Glissée avant l'autre : nouvel ordre de lecture, et le relâcher n'ouvre
+  // pas le détail.
+  await drag(thumb('sans-exif.png'), thumb('appareil.jpg'));
+  await expect.poll(() => stopPhotos('GCPAR04')).toEqual([id('sans-exif.png'), id('appareil.jpg')]);
+  await expect(page.locator('#parcoursPhotoDetail')).toBeHidden();
+
+  // « Avant » / « Après » du détail.
+  await thumb('appareil.jpg').click();
+  await expect(page.locator('.parcours-photo-rank')).toHaveText('2 / 2');
+  await expect(page.locator('.parcours-photo-move-next')).toBeDisabled();
+  await page.locator('.parcours-photo-move-prev').click();
+  await expect.poll(() => stopPhotos('GCPAR04')).toEqual([id('appareil.jpg'), id('sans-exif.png')]);
+  await expect(page.locator('.parcours-photo-rank')).toHaveText('1 / 2');
+  await expect(page.locator('.parcours-photo-move-prev')).toBeDisabled();
+  await thumb('appareil.jpg').click();
+  await expect(page.locator('#parcoursPhotoDetail')).toBeHidden();
+
+  // Venue d'une autre étape (GCPAR01, par sa position) : déposée après
+  // l'appareil, rattachée à la main à GCPAR04, à cette place.
+  await drag(thumb('telephone.jpg'), thumb('appareil.jpg'), { after: true });
+  await expect.poll(async () => (await snapshot(page)).photos.find((p) => p.id === id('telephone.jpg')).match)
+    .toEqual({ key: 'GCPAR04', source: 'manual' });
+  await expect.poll(() => stopPhotos('GCPAR04'))
+    .toEqual([id('appareil.jpg'), id('telephone.jpg'), id('sans-exif.png')]);
+
+  expect(uploads).toEqual([]);
+  expect((await snapshot(page)).photos).toHaveLength(3);
+  expect(errors).toEqual([]);
+});
+
 test('étape choisie retirée du parcours : la photo suit le rattachement automatique, puis la retrouve', async ({ page, request }) => {
   const errors = collectErrors(page);
   const parcours = await createWeekend(request);

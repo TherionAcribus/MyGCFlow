@@ -4891,6 +4891,52 @@ body[data-mode="parcours"] .rhythm-rate-field {
     opacity: 1;
 }
 
+/* Glisser une vignette (ordre dans l'étape, ou autre étape) : la vignette
+   prise s'estompe, une barre marque l'insertion, une section d'étape
+   survolée hors des vignettes reçoit la photo en fin. */
+.parcours-photo-thumb {
+    cursor: grab;
+}
+
+body.parcours-photo-dragging,
+body.parcours-photo-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
+}
+
+.parcours-photo-thumb.is-dragging {
+    opacity: 0.35;
+}
+
+.parcours-photo-thumb.is-drop-before,
+.parcours-photo-thumb.is-drop-after {
+    overflow: visible;
+}
+
+.parcours-photo-thumb.is-drop-before::after,
+.parcours-photo-thumb.is-drop-after::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--tblr-primary, #0072c6);
+}
+
+.parcours-photo-thumb.is-drop-before::after {
+    left: -6px;
+}
+
+.parcours-photo-thumb.is-drop-after::after {
+    right: -6px;
+}
+
+.parcours-photo-section.is-drop-target {
+    border-left-color: var(--tblr-primary, #0072c6);
+    background: var(--tblr-primary-lt, rgba(0, 114, 198, 0.08));
+}
+
 /* Détail d'une photo logé dans la grille, sous la rangée de sa vignette
    (placeDetail du panneau) : toute la largeur, une pointe vers la vignette.
    L'id l'emporte sur l'utilitaire mt-2 du gabarit. */

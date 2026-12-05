@@ -483,6 +483,19 @@ def update_photos(parcours_id):
     return jsonify({'success': True, **payload})
 
 
+# Ordre des photos d'une étape (glisser dans la grille de l'onglet Photos) :
+# {stopKey, ids, link?} ; réponse {photos, cameras} comme /inputs.
+@parcours_bp.route('/api/parcours/<int:parcours_id>/photos/order', methods=['PUT'])
+def order_photos(parcours_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        payload = parcours_photos.order_photos(db.session, parcours_id, data.get('stopKey'),
+                                               data.get('ids'), data.get('link'))
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    return jsonify({'success': True, **payload})
+
+
 @parcours_bp.route('/api/parcours/<int:parcours_id>/photos/delete', methods=['POST'])
 def delete_photos(parcours_id):
     data = request.get_json(silent=True) or {}

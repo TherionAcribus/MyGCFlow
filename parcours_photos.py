@@ -193,6 +193,10 @@ def photo_to_dict(row: ParcoursPhoto) -> dict:
         'width': row.width,
         'height': row.height,
         'stopKey': row.stop_key,
+        # Rang choisi à la main dans l'étape `sortStop` (null : ordre de
+        # prise de vue) — sans effet si la photo n'y est plus rattachée.
+        'sortStop': row.sort_stop,
+        'sortIndex': row.sort_index,
         'hidden': bool(row.hidden),
         'favorite': bool(row.favorite),
         'caption': row.caption or '',
@@ -330,6 +334,42 @@ def update_photos(session, parcours_id: int, ids, data: dict) -> dict:
     for row in rows:
         for column, value in changes.items():
             setattr(row, column, value)
+    parcours.updated_at = datetime.now()
+    session.commit()
+    return list_photos(session, parcours.id)
+
+
+def _valid_stop_key(key) -> bool:
+    return isinstance(key, str) and bool(key) and len(key) <= parcours_store.STOP_KEY_MAX_LENGTH
+
+
+def order_photos(session, parcours_id: int, stop_key, ids, link=None) -> dict:
+    """Ordre des photos de l'étape `stop_key`, tel que la grille de l'onglet
+    Photos le montre après un glisser : `ids` dans l'ordre voulu (rangs 0..n-1).
+    Les photos qui portaient un rang pour cette étape sans figurer dans `ids`
+    le perdent. `link` (sous-ensemble de `ids`) : photos déposées depuis une
+    autre étape, rattachées à la main à celle-ci dans la même écriture. Tout
+    ou rien → {photos, cameras}."""
+    if not _valid_stop_key(stop_key):
+        raise ParcoursError('photo-invalid')
+    parcours = parcours_store.get(session, parcours_id)
+    rows = _photo_rows(session, parcours.id, ids)
+    link = [] if link is None else link
+    if (not isinstance(link, list) or any(isinstance(i, bool) or not isinstance(i, int) for i in link)
+            or not set(link) <= set(ids)):
+        raise ParcoursError('photo-invalid')
+    by_id = {row.id: row for row in rows}
+    for row in session.query(ParcoursPhoto).filter(ParcoursPhoto.parcours_id == parcours.id,
+                                                   ParcoursPhoto.sort_stop == stop_key).all():
+        if row.id not in by_id:
+            row.sort_stop = None
+            row.sort_index = None
+    for index, photo_id in enumerate(ids):
+        row = by_id[photo_id]
+        row.sort_stop = stop_key
+        row.sort_index = index
+        if photo_id in link:
+            row.stop_key = stop_key
     parcours.updated_at = datetime.now()
     session.commit()
     return list_photos(session, parcours.id)

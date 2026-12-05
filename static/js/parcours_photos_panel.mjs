@@ -625,6 +625,149 @@ export function createPhotosPanel(deps) {
         if (pickTarget) deps.cancelStopPick?.();
     }
 
+    // --- Ordre des photos d'une étape -----------------------------------------
+    //
+    // Glisser une vignette (souris, tactile, stylet : événements pointeur —
+    // le glisser natif d'une image est coupé) la dépose avant ou après une
+    // autre vignette d'une ÉTAPE, ou en fin d'étape sur le reste de sa
+    // section : nouvel ordre de l'étape (`PUT …/photos/order`), et, venue
+    // d'ailleurs (autre étape, non rattachée), rattachement à la main à cette
+    // étape dans la même écriture. Les sections « non rattachées » ne
+    // reçoivent rien. Le détail offre aussi « Avant » / « Après ».
+    let photoDrag = null;        // { id, pointerId, startX, startY, moved, cell, scroller }
+    let dropMark = null;         // { section, cell?, after? }
+    let muteClick = false;       // le clic qui suit un glisser n'ouvre rien
+
+    async function orderPhotos(stopKey, ids, link = []) {
+        const pid = s().selectedId;
+        if (!pid || deps.adjustmentsLocked()) {
+            render();
+            return;
+        }
+        try {
+            const payload = await deps.fetchJson(`/api/parcours/${pid}/photos/order`, {
+                method: 'PUT', body: JSON.stringify({ stopKey, ids, link }),
+            });
+            deps.receiveAdjustments(payload, pid);
+        } catch (error) {
+            showToast(error.message, 'error');
+            render();
+        }
+    }
+
+    // Ids d'une section d'étape, dans l'ordre affiché.
+    function sectionIds(section) {
+        return [...section.querySelectorAll('.parcours-photo-thumb')].map((cell) => Number(cell.dataset.photoId));
+    }
+
+    function stopSection(key) {
+        return el('parcoursPhotos')?.querySelector(`.parcours-photo-section[data-stop-key="${CSS.escape(key)}"]`) || null;
+    }
+
+    // « Avant » / « Après » du détail : un cran dans l'ordre de son étape.
+    function movePhoto(id, step) {
+        const key = s().photoMatches?.get(id)?.key;
+        const section = key ? stopSection(key) : null;
+        if (!section) return;
+        const ids = sectionIds(section);
+        const at = ids.indexOf(id);
+        const to = at + step;
+        if (at < 0 || to < 0 || to >= ids.length) return;
+        [ids[at], ids[to]] = [ids[to], ids[at]];
+        orderPhotos(key, ids);
+    }
+
+    function clearDropMark() {
+        dropMark?.cell?.classList.remove('is-drop-before', 'is-drop-after');
+        dropMark?.section?.classList.remove('is-drop-target');
+        dropMark = null;
+    }
+
+    function endPhotoDrag() {
+        clearDropMark();
+        photoDrag?.cell.classList.remove('is-dragging');
+        document.body.classList.remove('parcours-photo-dragging');
+        photoDrag = null;
+    }
+
+    function onPhotoPointerDown(event) {
+        const cell = event.target.closest?.('.parcours-photo-thumb');
+        if (!cell || event.button !== 0 || !el('parcoursPhotos')?.contains(cell)) return;
+        // Ancêtre défilant de la grille, pour l'auto-défilement en bordure.
+        let scroller = el('parcoursPhotos').parentElement;
+        while (scroller && !(scroller.scrollHeight > scroller.clientHeight
+            && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+        photoDrag = {
+            id: Number(cell.dataset.photoId), pointerId: event.pointerId,
+            startX: event.clientX, startY: event.clientY, moved: false, cell, scroller,
+        };
+    }
+
+    function onPhotoPointerMove(event) {
+        if (!photoDrag || event.pointerId !== photoDrag.pointerId || photoDrag.cancelled) return;
+        if (!photoDrag.moved) {
+            if (Math.hypot(event.clientX - photoDrag.startX, event.clientY - photoDrag.startY) < 6) return;
+            photoDrag.moved = true;
+            cancelPick();
+            photoDrag.cell.classList.add('is-dragging');
+            document.body.classList.add('parcours-photo-dragging');
+            try { photoDrag.cell.setPointerCapture(event.pointerId); } catch { /* pointeur déjà relâché */ }
+        }
+        event.preventDefault();
+        clearDropMark();
+        const under = document.elementFromPoint(event.clientX, event.clientY);
+        const section = under?.closest?.('.parcours-photo-section[data-stop-key]');
+        if (section && el('parcoursPhotos')?.contains(section)) {
+            const cell = under.closest('.parcours-photo-thumb');
+            if (cell && cell !== photoDrag.cell && section.contains(cell)) {
+                const rect = cell.getBoundingClientRect();
+                const after = event.clientX > rect.left + rect.width / 2;
+                dropMark = { section, cell, after };
+                cell.classList.add(after ? 'is-drop-after' : 'is-drop-before');
+            } else if (!cell) {
+                dropMark = { section };
+                section.classList.add('is-drop-target');
+            }
+        }
+        const scroller = photoDrag.scroller;
+        if (scroller) {
+            const rect = scroller.getBoundingClientRect();
+            if (event.clientY < rect.top + 40) scroller.scrollTop -= 12;
+            else if (event.clientY > rect.bottom - 40) scroller.scrollTop += 12;
+        }
+    }
+
+    function onPhotoPointerUp(event) {
+        if (!photoDrag || event.pointerId !== photoDrag.pointerId) return;
+        const { id, moved, cell, cancelled } = photoDrag;
+        const mark = dropMark;
+        endPhotoDrag();
+        if (!moved) return;
+        // Le clic qui suit le relâcher n'ouvre pas le détail (ni ne le ferme).
+        muteClick = true;
+        setTimeout(() => { muteClick = false; }, 0);
+        if (!mark || cancelled) return;
+        const key = mark.section.dataset.stopKey;
+        const ids = sectionIds(mark.section).filter((other) => other !== id);
+        let at = ids.length;
+        if (mark.cell) {
+            const target = ids.indexOf(Number(mark.cell.dataset.photoId));
+            if (target >= 0) at = mark.after ? target + 1 : target;
+        }
+        ids.splice(at, 0, id);
+        const fromKey = s().photoMatches?.get(id)?.key || null;
+        if (fromKey === key && ids.join() === sectionIds(mark.section).join()) return;
+        // Tout de suite à l'écran ; l'enregistrement redessine ensuite.
+        const grid = mark.section.querySelector('.parcours-photo-grid');
+        if (mark.cell) mark.cell[mark.after ? 'after' : 'before'](cell);
+        else grid?.append(cell);
+        orderPhotos(key, ids, fromKey === key ? [] : [id]);
+    }
+
+    function onPhotoPointerCancel(event) {
+        if (photoDrag && event.pointerId === photoDrag.pointerId) endPhotoDrag();
+    }
+
     // --- Détail au plus près de sa vignette ------------------------------------
     //
     // Ouvert, le détail s'insère dans la grille juste après la rangée de la
@@ -798,6 +941,9 @@ export function createPhotosPanel(deps) {
             img.src = photoUrl(photo, true);
             img.alt = photo.name || '';
             img.loading = 'lazy';
+            // Glisser natif coupé : la vignette se glisse pour changer
+            // d'ordre (onPhotoPointer*), jamais comme un fichier.
+            img.draggable = false;
             cell.append(img);
             const sourceIcon = match?.key ? MATCH_ICONS[match.source] : null;
             if (sourceIcon) {
@@ -836,6 +982,7 @@ export function createPhotosPanel(deps) {
     // ouvert entre dans la sélection. Maj + clic : la plage depuis le dernier
     // clic, ajoutée.
     function clickThumb(id, event) {
+        if (muteClick) return;
         cancelPick();
         if (event.shiftKey && selectAnchor !== null && gridOrder.includes(selectAnchor)) {
             const a = gridOrder.indexOf(selectAnchor);
@@ -1122,6 +1269,31 @@ export function createPhotosPanel(deps) {
         select.value = photo.stopKey || '';
         select.addEventListener('change', () => linkPhoto(photo.id, select.value || null));
         const linkRow = [label, select, pickButton([photo.id], 'parcours-photo-pick')];
+        // Ordre dans son étape (celui de la lecture) : un cran avant ou après
+        // — comme un glisser de la vignette dans sa section.
+        const section = match?.key ? stopSection(match.key) : null;
+        const order = section ? sectionIds(section) : [];
+        const rank = order.indexOf(photo.id);
+        if (order.length > 1 && rank >= 0) {
+            const box = document.createElement('div');
+            box.className = 'parcours-photo-order d-flex align-items-center gap-1 w-100';
+            const name = document.createElement('span');
+            name.className = 'small text-muted me-1';
+            name.textContent = t('Ordre dans l’étape');
+            const prev = deps.button('btn btn-sm btn-outline-secondary parcours-photo-move-prev', 'ti-arrow-left',
+                t('Montrer cette photo plus tôt dans son étape'));
+            prev.disabled = rank === 0;
+            prev.addEventListener('click', () => movePhoto(photo.id, -1));
+            const where = document.createElement('span');
+            where.className = 'small parcours-photo-rank';
+            where.textContent = `${rank + 1} / ${order.length}`;
+            const next = deps.button('btn btn-sm btn-outline-secondary parcours-photo-move-next', 'ti-arrow-right',
+                t('Montrer cette photo plus tard dans son étape'));
+            next.disabled = rank === order.length - 1;
+            next.addEventListener('click', () => movePhoto(photo.id, 1));
+            box.append(name, prev, where, next);
+            linkRow.push(box);
+        }
         const hint = (className, text) => {
             const node = document.createElement('div');
             node.className = `form-hint text-muted w-100 ${className}`;
@@ -1663,6 +1835,23 @@ export function createPhotosPanel(deps) {
         tab?.addEventListener('hidden.bs.tab', () => {
             cancelPick();
             deps.setPhotoFocus?.(null);
+        });
+        // Glisser une vignette : ordre de son étape, ou autre étape.
+        const photosBox = el('parcoursPhotos');
+        photosBox?.addEventListener('pointerdown', onPhotoPointerDown);
+        photosBox?.addEventListener('dragstart', (event) => {
+            if (event.target.closest?.('.parcours-photo-thumb')) event.preventDefault();
+        });
+        window.addEventListener('pointermove', onPhotoPointerMove, { passive: false });
+        window.addEventListener('pointerup', onPhotoPointerUp);
+        window.addEventListener('pointercancel', onPhotoPointerCancel);
+        // Échap renonce ; le relâcher qui suit ne dépose rien et n'ouvre rien.
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !photoDrag?.moved) return;
+            clearDropMark();
+            photoDrag.cancelled = true;
+            photoDrag.cell.classList.remove('is-dragging');
+            document.body.classList.remove('parcours-photo-dragging');
         });
         // Largeur de la grille changée (séparateur, fenêtre, onglet affiché) :
         // le nombre de vignettes par rangée aussi — le détail suit sa rangée.

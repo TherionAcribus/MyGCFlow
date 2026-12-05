@@ -206,6 +206,33 @@ class ApiTests(unittest.TestCase):
             self.assertFalse((self.photos_dir / str(self.pid) / file).exists())
         self.assertEqual(self.call('POST', f'/api/parcours/999/photos/delete', json={'ids': [ids[2]]}).status_code, 404)
 
+    def test_order_within_a_stop(self):
+        ids = [self.upload(photo_bytes((i * 40, 10, 10)), name=f'{i}.jpg').get_json()['photo']['id']
+               for i in range(4)]
+        url = f'/api/parcours/{self.pid}/photos/order'
+        ranks = lambda payload: {p['id']: (p['sortStop'], p['sortIndex'], p['stopKey']) for p in payload['photos']}
+        # Rangs 0..n-1 dans l'ordre donné ; `link` rattache à la main en plus.
+        payload = self.call('PUT', url, json={'stopKey': 'GC1', 'ids': [ids[2], ids[0], ids[1]],
+                                              'link': [ids[2]]}).get_json()
+        self.assertEqual(ranks(payload), {ids[0]: ('GC1', 1, None), ids[1]: ('GC1', 2, None),
+                                          ids[2]: ('GC1', 0, 'GC1'), ids[3]: (None, None, None)})
+        # Nouvel ordre sans ids[1] : il perd son rang pour cette étape ;
+        # un rang d'une autre étape n'est pas touché.
+        self.call('PUT', url, json={'stopKey': 'GC2', 'ids': [ids[3]]})
+        payload = self.call('PUT', url, json={'stopKey': 'GC1', 'ids': [ids[0], ids[2]]}).get_json()
+        self.assertEqual(ranks(payload), {ids[0]: ('GC1', 0, None), ids[1]: (None, None, None),
+                                          ids[2]: ('GC1', 1, 'GC1'), ids[3]: ('GC2', 0, None)})
+        # Tout ou rien.
+        for body, error in (({'stopKey': '', 'ids': [ids[0]]}, 'photo-invalid'),
+                            ({'stopKey': 'GC1', 'ids': [ids[0], 999]}, 'photo-not-found'),
+                            ({'stopKey': 'GC1', 'ids': [ids[0], ids[0]]}, 'photo-invalid'),
+                            ({'stopKey': 'GC1', 'ids': [ids[1]], 'link': [ids[0]]}, 'photo-invalid'),
+                            ({'stopKey': 'GC1', 'ids': [ids[1]], 'link': 'x'}, 'photo-invalid')):
+            self.assertEqual(self.call('PUT', url, json=body).get_json()['error'], error, body)
+        self.assertEqual(db.session.get(ParcoursPhoto, ids[0]).sort_index, 0)
+        self.assertEqual(self.call('PUT', '/api/parcours/999/photos/order',
+                                   json={'stopKey': 'GC1', 'ids': [ids[0]]}).status_code, 404)
+
     def test_display_settings(self):
         photo = self.upload(photo_bytes()).get_json()['photo']
         self.assertEqual((photo['hidden'], photo['caption'], photo['aspect'], photo['focusX'], photo['focusY'],

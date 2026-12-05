@@ -436,9 +436,31 @@ function byShot(offsets) {
     };
 }
 
-// Photos à montrer par étape (ordre de prise de vue) : Map clé → [id]. Une
-// photo masquée (`hidden`, lot 8) reste un indice (rattachement, ancre)
-// mais n'est pas montrée : elle n'y figure pas.
+// Ordre des photos d'une étape (`ids` déjà dans l'ordre de prise de vue) :
+// d'abord celles qui portent un rang choisi à la main POUR CETTE ÉTAPE
+// (`sortStop`, `sortIndex` — glisser dans la grille de l'onglet Photos),
+// par rang ; puis les autres, dans l'ordre reçu. Un rang posé pour une autre
+// étape (photo rattachée ailleurs depuis) ne compte pas.
+export function orderInStop(ids, key, photoById) {
+    const rank = (id) => {
+        const photo = photoById(id);
+        return photo?.sortStop === key && Number.isInteger(photo.sortIndex) ? photo.sortIndex : null;
+    };
+    return ids
+        .map((id, at) => ({ id, at, rank: rank(id) }))
+        .sort((a, b) => (a.rank === null) - (b.rank === null)
+            || (a.rank !== null && a.rank - b.rank) || a.at - b.at)
+        .map((item) => item.id);
+}
+
+function photoLookup(photos) {
+    const byId = new Map((Array.isArray(photos) ? photos : []).filter(Boolean).map((photo) => [photo.id, photo]));
+    return (id) => byId.get(id);
+}
+
+// Photos à montrer par étape (ordre choisi, sinon de prise de vue) : Map
+// clé → [id]. Une photo masquée (`hidden`, lot 8) reste un indice
+// (rattachement, ancre) mais n'est pas montrée : elle n'y figure pas.
 export function photosByStop(photos, matches, offsets = new Map()) {
     const byKey = new Map();
     const sorted = (Array.isArray(photos) ? photos : []).filter((photo) => photo && !photo.hidden).sort(byShot(offsets));
@@ -448,6 +470,8 @@ export function photosByStop(photos, matches, offsets = new Map()) {
         if (!byKey.has(key)) byKey.set(key, []);
         byKey.get(key).push(photo.id);
     }
+    const lookup = photoLookup(photos);
+    for (const [key, ids] of byKey) byKey.set(key, orderInStop(ids, key, lookup));
     return byKey;
 }
 
@@ -565,6 +589,7 @@ export function photoGridGroups(photos, matches, offsets = new Map(), filter = P
         }
     }
     const dates = [...days.keys()].sort((a, b) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1));
+    const lookup = photoLookup(photos);
     return dates.map((date) => {
         const { linked, first, loose } = days.get(date);
         const rank = (key) => stops.get(key)?.rank ?? Infinity;
@@ -577,7 +602,9 @@ export function photoGridGroups(photos, matches, offsets = new Map(), filter = P
         let i = 0;
         // Tri stable : une étape inconnue garde l'ordre de sa première photo,
         // dont l'heure tient lieu d'arrivée pour placer les photos libres.
-        for (const [key, ids] of [...linked].sort((a, b) => rank(a[0]) - rank(b[0]))) {
+        // Dans une étape, l'ordre choisi à la main d'abord (orderInStop).
+        for (const [key, shot] of [...linked].sort((a, b) => rank(a[0]) - rank(b[0]))) {
+            const ids = orderInStop(shot, key, lookup);
             const known = stops.get(key)?.arrivalMin;
             const arrival = Number.isFinite(known) ? known : first.get(key);
             if (Number.isFinite(arrival)) {

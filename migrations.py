@@ -548,6 +548,17 @@ def _v32_geocaches_manuelles_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN cache_type VARCHAR(50)")
 
 
+def _v33_ordre_photos_parcours(db):
+    # Parcours : ordre des photos d'une étape choisi à la main (étape visée,
+    # rang). Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_photo)")}
+        if "sort_stop" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN sort_stop VARCHAR(96)")
+        if "sort_index" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN sort_index INTEGER")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -581,6 +592,7 @@ MIGRATIONS = [
     (30, _v30_photos_de_logs_ecartees),
     (31, _v31_mode_doux_parcours),
     (32, _v32_geocaches_manuelles_parcours),
+    (33, _v33_ordre_photos_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

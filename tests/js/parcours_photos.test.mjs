@@ -20,6 +20,7 @@ import {
     UNLINKED_TIME_GAP,
     cameraKey,
     explainUnlinked,
+    orderInStop,
     suggestCameraOffsets,
     favoritePhotoIds,
     cameraOffsets,
@@ -458,6 +459,22 @@ test('recalage proposé : l’horloge décalée de 6 h qui rattache les photos d
     assert.deepEqual(suggestCameraOffsets(ordered, late.slice(0, 1), matchPhotos(ordered, late.slice(0, 1))), []);
     // Sans étape datée : rien.
     assert.deepEqual(suggestCameraOffsets({ days: [] }, photos, matches), []);
+});
+
+test('ordre choisi dans une étape : rangs d’abord, puis prise de vue ; un rang d’une autre étape ne compte pas', () => {
+    const photos = [
+        photo(1, { takenAt: '2025-07-12T10:00:00' }),
+        photo(2, { takenAt: '2025-07-12T10:01:00', sortStop: 'A', sortIndex: 1 }),
+        photo(3, { takenAt: '2025-07-12T10:02:00', sortStop: 'A', sortIndex: 0 }),
+        photo(4, { takenAt: '2025-07-12T10:03:00', sortStop: 'B', sortIndex: 0 }),   // rang pour B, rattachée à A
+        photo(5, { takenAt: '2025-07-12T10:04:00', sortStop: 'A', sortIndex: 2, hidden: true }),
+    ];
+    const matches = new Map(photos.map((p) => [p.id, { key: 'A', source: MATCH_MANUAL }]));
+    // Lecture : masquée exclue.
+    assert.deepEqual(photosByStop(photos, matches).get('A'), [3, 2, 1, 4]);
+    // Grille : masquée comprise, à son rang.
+    assert.deepEqual(photoGridGroups(photos, matches).map((g) => g.sections), [[{ key: 'A', ids: [3, 2, 5, 1, 4] }]]);
+    assert.deepEqual(orderInStop([1, 2, 3], 'Z', (id) => photos.find((p) => p.id === id)), [1, 2, 3]);
 });
 
 test('photo non rattachée : la raison, et l’étape la plus proche à proposer', () => {

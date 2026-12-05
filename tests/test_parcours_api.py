@@ -1282,6 +1282,27 @@ class ZipImportTests(_Base):
             self.assertEqual(len(inputs["photos"]), 1)
             self.assertIsNone(inputs["photos"][0]["stopKey"])
 
+    def test_zip_roundtrip_keeps_photo_order(self):
+        """L'ordre choisi dans une étape (sortStop, sortIndex) survit à
+        « Exporter tout » puis à la réimportation ; celui d'un lieu supprimé
+        avant l'export est oublié, comme son rattachement."""
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid = self.create()["id"]
+            resto = self.post(f"/api/parcours/{pid}/places",
+                              {"kind": "place", "name": "Resto", "lat": 45.5, "lon": 6.5,
+                               "date": "2025-07-12"}).get_json()["place"]
+            ids = [self.upload_photo(pid, photo_bytes((40 * i, 10, 10)), f"{i}.jpg").get_json()["photo"]["id"]
+                   for i in range(3)]
+            self.put(f"/api/parcours/{pid}/photos/order", {"stopKey": "GC1", "ids": [ids[1], ids[0]]})
+            self.put(f"/api/parcours/{pid}/photos/order", {"stopKey": f"place:{resto['id']}", "ids": [ids[2]]})
+            self.assertEqual(self.delete(f"/api/parcours/{pid}/places/{resto['id']}").status_code, 200)
+            response = self.import_zip(self.get(f"/api/parcours/{pid}/export.zip").data)
+            self.assertEqual(response.status_code, 201, response.get_json())
+            photos = self.get(f"/api/parcours/{response.get_json()['parcours']['id']}/inputs").get_json()["photos"]
+            self.assertEqual(sorted((p["name"], p["sortStop"], p["sortIndex"]) for p in photos),
+                             [("0.jpg", "GC1", 1), ("1.jpg", "GC1", 0), ("2.jpg", None, None)])
+
     def test_zip_import_carries_name_and_orphan_feedback(self):
         # Un parcours de même nom existe déjà ; le document de l'archive
         # ajuste un code GC absent de la base. Les deux retours du JSON
@@ -1382,6 +1403,18 @@ class MigrationTests(_Base):
         with db.engine.connect() as conn:
             columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_place)")}
         self.assertTrue({"code", "cache_type"} <= columns)
+
+    def test_v33_adds_photo_order_columns(self):
+        """Une table parcours_photo d'avant la v33 reçoit `sort_stop` et
+        `sort_index` ; la migration est idempotente."""
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE parcours_photo DROP COLUMN sort_stop")
+            conn.exec_driver_sql("ALTER TABLE parcours_photo DROP COLUMN sort_index")
+        migrations._v33_ordre_photos_parcours(db)
+        migrations._v33_ordre_photos_parcours(db)
+        with db.engine.connect() as conn:
+            columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_photo)")}
+        self.assertTrue({"sort_stop", "sort_index"} <= columns)
 
 
 if __name__ == "__main__":

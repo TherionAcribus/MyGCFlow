@@ -224,6 +224,14 @@ def _photo_columns(meta, place_ids):
             # Lieu supprimé avant l'export : la clé orpheline retomberait
             # sur un lieu recréé sans rapport — rattachement automatique.
             changes['stop_key'] = None
+    # Ordre choisi à la main dans une étape : même sort qu'une clé d'étape
+    # (lieu remappé, ou oublié avec lui) ; rang entier borné, sinon ignoré.
+    sort_stop, sort_index = meta.get('sortStop'), meta.get('sortIndex')
+    if (parcours_photos._valid_stop_key(sort_stop) and not isinstance(sort_index, bool)
+            and isinstance(sort_index, int) and 0 <= sort_index < parcours_photos.MAX_PHOTOS
+            and store._place_key_alive(sort_stop, place_ids)):
+        changes['sort_stop'] = store._remap_place_key(sort_stop, place_ids)
+        changes['sort_index'] = sort_index
     taken = meta.get('takenAt')
     offset = meta.get('offsetMinutes')
     lat, lon = meta.get('lat'), meta.get('lon')

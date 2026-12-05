@@ -119,6 +119,7 @@ invalide), jamais dans les routes.
 | `PATCH` / `DELETE /api/parcours/<id>/photos/<ph>` | Rattachement manuel `{stopKey}` (null : automatique), affichage `{hidden, caption, aspect, focusX, focusY, zoom}` (lot 8 ; tout ou rien) ; suppression (fichiers compris) |
 | `PATCH /api/parcours/<id>/photos` | Sélection de l'onglet Photos : `{ids, changes}`, mêmes champs que ci-dessus, appliqués à toutes ou à aucune (un id inconnu ou en double refuse tout) → `{photos, cameras}` |
 | `POST /api/parcours/<id>/photos/delete` | Suppression d'une sélection `{ids}`, tout ou rien, fichiers après le commit → `{photos, cameras}` |
+| `PUT /api/parcours/<id>/photos/order` | Ordre des photos d'une étape `{stopKey, ids, link?}` : rangs 0..n-1 dans l'ordre de `ids` (`sort_stop`, `sort_index`, migration v33) ; une photo qui portait un rang pour cette étape sans figurer dans `ids` le perd ; `link` (⊂ `ids`) : rattachées à la main à `stopKey` dans la même écriture. Tout ou rien → `{photos, cameras}` |
 | `PUT /api/parcours/<id>/cameras` | Décalage d'horloge d'un appareil `{camera, offsetMinutes}` (null : l'oublie ; ±2 jours au plus) |
 | `POST /api/parcours/<id>/tracks` | Envoi d'une trace GPX (multipart, champ `track`, 30 Mo au plus), simplifiée à l'import ; une trace de contenu identique n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
 | `DELETE /api/parcours/<id>/tracks/<tid>` | Suppression d'une trace |
@@ -1516,6 +1517,26 @@ affichées : une photo qui sort du filtre (rattachée sous « Non
 rattachées ») la quitte. Les conteneurs masqués par `hidden` n'ont pas de
 `d-flex` (AGENTS.md) : leur `display` vient de la feuille de style.
 
+**Ordre des photos d'une étape** (2026-12-05) : par défaut, l'ordre de
+prise de vue ; glisser une vignette (événements pointeur, seuil 6 px — le
+glisser natif des images est coupé) la dépose avant ou après une autre
+vignette d'une section d'étape (barre `is-drop-before` / `is-drop-after`),
+ou en fin d'étape sur le reste de la section (`is-drop-target`) ; les
+sections « non rattachées » ne reçoivent rien, Échap renonce, le clic du
+relâcher n'ouvre pas le détail. Venue d'une autre étape ou d'une section
+libre, la photo y est en plus rattachée à la main (`link`). Le détail
+offre « Ordre dans l'étape » : `.parcours-photo-move-prev` / `-next` et le
+rang `.parcours-photo-rank` (« 2 / 5 »). Rangs stockés par photo pour UNE
+étape (`sortStop`, `sortIndex`) : `orderInStop` (parcours_photos.mjs) met
+d'abord les photos qui ont un rang pour l'étape où elles sont rattachées,
+puis les autres dans l'ordre de prise de vue — une photo rattachée ailleurs
+depuis garde un rang sans effet, une photo nouvellement rattachée arrive à
+la fin. L'ordre vaut pour la grille et pour la lecture (`photosByStop`,
+masquées exclues), et survit à « Exporter tout » (clé de lieu remappée,
+oubliée avec un lieu supprimé avant l'export). Relevé : `photoStops` de
+`getParcoursSnapshot()` ; exemple e2e « ordre des photos » de
+`parcours-photos.spec.mjs`.
+
 **Photo ouverte sur la carte, étape choisie d'un clic** (2026-12-05,
 parcours_plan.mjs › `setPhotoFocus` / `pickStop`) : tant que le détail
 d'une photo est ouvert ET l'onglet Photos affiché, une couche à part
@@ -1555,7 +1576,11 @@ ouvert. Exception : un export de parcours (`.json` ou archive `.zip`
 « Exporter tout ») est **importé** — il crée un parcours et passe donc même
 sans parcours ouvert ; un json qui n'est pas un export reçoit le refus du
 serveur, comme par le sélecteur de fichiers. Sans ce gestionnaire, le
-navigateur ouvrirait le fichier à la place de l'application.
+navigateur ouvrirait le fichier à la place de l'application. Un glisser
+parti de la page elle-même (`dragstart` vu par le document) n'est jamais
+un envoi : Chrome présente une image glissée comme un fichier (`Files`),
+et une vignette glissée puis lâchée revenait en double, à 320 px
+(corrigé le 2026-12-05).
 
 ### Réglages par photo (lot 8, migration v15)
 

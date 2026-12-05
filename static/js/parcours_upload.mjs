@@ -194,7 +194,14 @@ export function bindParcoursFileDrop(deps) {
 
     // Compteur de profondeur : dragenter/dragleave se déclenchent aussi d'un
     // élément enfant à l'autre.
-    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    // Un glisser parti de la page elle-même (une image, une vignette) n'est
+    // jamais un envoi : Chrome le présente pourtant comme un fichier
+    // (« Files ») — la vignette déposée revenait en double, à 320 px.
+    // `dragstart` ne se déclenche que pour un glisser né dans ce document.
+    let internalDrag = false;
+    window.addEventListener('dragstart', () => { internalDrag = true; }, true);
+    window.addEventListener('dragend', () => { internalDrag = false; }, true);
+    const hasFiles = (e) => !internalDrag && [...(e.dataTransfer?.types || [])].includes('Files');
     let depth = 0;
     const hide = () => { depth = 0; overlay.classList.remove('is-visible'); };
     window.addEventListener('dragenter', (e) => {
@@ -214,6 +221,13 @@ export function bindParcoursFileDrop(deps) {
         if (depth === 0) hide();
     });
     window.addEventListener('drop', (e) => {
+        if (internalDrag) {
+            // Lâché dans la page : ni envoi, ni ouverture de l'image par le
+            // navigateur.
+            e.preventDefault();
+            internalDrag = false;
+            return;
+        }
         if (!hasFiles(e)) return;
         e.preventDefault();
         hide();
