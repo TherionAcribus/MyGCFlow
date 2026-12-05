@@ -169,7 +169,7 @@ export function createParcoursPaints(deps) {
         }
         if (featureShowsFavorite(feature)) normal = [...(Array.isArray(normal) ? normal : [normal]), favoriteMarkStyle(pile)];
         const styles = Array.isArray(normal) ? normal : [normal];
-        return feature.get('hovered') ? [haloStyle(), ...styles] : normal;
+        return feature.get('hovered') || feature.get('moving') ? [haloStyle(), ...styles] : normal;
     }
 
     // Cœur d'un PF donné sur une étape du plan (une pile : si l'une de ses
@@ -272,7 +272,7 @@ export function createParcoursPaints(deps) {
                 return copy;
             }));
         }
-        return feature.get('hovered') ? [haloStyle(), ...styles] : styles;
+        return feature.get('hovered') || feature.get('moving') ? [haloStyle(), ...styles] : styles;
     }
 
     function fanLineStyle() {

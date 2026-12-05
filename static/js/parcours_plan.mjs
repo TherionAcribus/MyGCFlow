@@ -1,14 +1,15 @@
 // Plan du parcours au repos (couche `parcours`, z 1060) : étapes reliées
 // par journée, traces GPS, point provisoire de la pose de lieu ; piles des
 // étapes recouvertes (éventail au clic), lien liste ↔ carte (halo, lignes
-// surlignées), glisser des repères (lieu, base, étape → ajustement), bulle
+// surlignées), glisser des repères armés par « Déplacer » de leur bulle
+// (lieu, base, étape → ajustement), bulle
 // d'actions au clic et menu « Poser un lieu » au clic droit.
 //
 // La couche et son état (piles, éventail, survol, glisser) vivent ici ;
 // peintures partagées via `paints` (parcours_paints.mjs), moteur et entrées
 // par `getState()`, gestes (ajustements, lieux, pose) injectés — pas
 // d'import de parcours_data.js.
-import { showConfirmation, t } from './notifications.js';
+import { hideToast, showConfirmation, showToast, t } from './notifications.js';
 import { KIND_BASE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
 import { stopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
@@ -38,7 +39,8 @@ export function createParcoursPlan(deps) {
     // `setHoveredStop`. Agir depuis la carte, au repos :
     // - clic sur une étape : bulle d'actions (moteur › popupAt, bulle de
     //   mapgl.js), sa ligne amenée dans la liste ;
-    // - glisser un lieu, une base ou le point provisoire de la pose ;
+    // - glisser un lieu, une base ou une étape armés par « Déplacer », ou le
+    //   point provisoire de la pose ;
     // - clic droit : la bulle de l'étape, ou « Poser un lieu / une base
     //   ici ».
     let dragging = false;         // un repère est en train d'être glissé
@@ -92,13 +94,53 @@ export function createParcoursPlan(deps) {
             { layerFilter: (layer) => layer === parcoursLayer, hitTolerance: 5 });
     }
 
+    // Déplacer une étape ou un lieu est rare, et un glisser involontaire
+    // (en voulant déplacer la carte ou cliquer) le déplaçait : seul le repère
+    // « armé » par « Déplacer » de sa bulle se glisse, le temps d'un geste
+    // (Échap ou un clic ailleurs l'annule). Le point provisoire de la pose,
+    // lui, se glisse toujours : le placer est le but du formulaire.
+    let armed = null;             // { key, placeId } du repère à déplacer
+    let armedToast = null;
+
+    function isArmedFeature(feature) {
+        if (!armed) return false;
+        const role = feature.get('role');
+        if (role !== 'stop' && role !== 'fan') return false;
+        return armed.placeId != null ? feature.get('placeId') === armed.placeId : feature.get('key') === armed.key;
+    }
+
+    function markArmed() {
+        for (const f of parcoursLayer?.getSource().getFeatures() || []) {
+            const moving = isArmedFeature(f);
+            if (!!f.get('moving') !== moving) f.set('moving', moving, true);
+        }
+        parcoursLayer?.changed();
+    }
+
+    function armMove(stop, place) {
+        armed = { key: stop.key, placeId: place?.id ?? stop.placeId ?? null };
+        markArmed();
+        if (armedToast) hideToast(armedToast);
+        armedToast = showToast(place
+            ? t('Glissez le repère à sa nouvelle place (Échap pour annuler).')
+            : t('Glissez l’étape à sa nouvelle place (Échap pour annuler).'), 'info', '', 8000);
+    }
+
+    function disarmMove() {
+        if (!armed) return;
+        armed = null;
+        if (armedToast) hideToast(armedToast);
+        armedToast = null;
+        markArmed();
+    }
+
     function isDraggable(feature) {
         const role = feature.get('role');
         if (role === 'draft') return true;
+        if (!isArmedFeature(feature)) return false;
         // Étape comptée (lot 15) : seule, ou sortie de sa pile par
         // l'éventail.
         if (role === 'fan') return true;
-        if (role !== 'stop') return false;
         const kind = feature.get('kind');
         if (kind === KIND_PLACE || kind === KIND_BASE) return feature.get('placeId') != null;
         return (feature.get('stackKeys')?.length || 0) < 2;
@@ -124,7 +166,9 @@ export function createParcoursPlan(deps) {
             updateStacks();
         });
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeFan();
+            if (event.key !== 'Escape') return;
+            closeFan();
+            disarmMove();
         });
     }
 
@@ -187,7 +231,7 @@ export function createParcoursPlan(deps) {
         });
         fan = { repKey: feature.get('key'), keys };
         source.addFeatures(features);
-        parcoursLayer.changed();
+        markArmed();
     }
 
     function closeFan() {
@@ -229,6 +273,8 @@ export function createParcoursPlan(deps) {
                 placeForm.setDraft({ lon, lat });
                 return;
             }
+            // Un geste par « Déplacer » : le suivant redemande la bulle.
+            disarmMove();
             if (feature.get('placeId') == null) {
                 moveStopTo(feature.get('key'), lon, lat);
                 return;
@@ -271,6 +317,9 @@ export function createParcoursPlan(deps) {
         if (placeForm.isPicking() || clock.running || placeForm.isClickMuted()) return null;
         const map = deps.getMap();
         if (!map || !parcoursLayer?.getVisible()) return null;
+        // Un clic (ailleurs ou sur le repère, sans le glisser) renonce au
+        // déplacement armé.
+        disarmMove();
         const feature = planFeatureAt(map, pixel, ['stop', 'fan']);
         // Clic hors de l'éventail ouvert : il se referme.
         if (fan && feature?.get('role') !== 'fan') closeFan();
@@ -377,6 +426,13 @@ export function createParcoursPlan(deps) {
 
         const actions = document.createElement('div');
         actions.className = 'parcours-bubble-row';
+        if (place || isCountedStop(stop)) {
+            const move = deps.button('btn btn-sm btn-outline-light parcours-bubble-move', 'ti-arrows-move',
+                place ? t('Déplacer le repère sur la carte') : t('Corriger la position de l’étape sur la carte'),
+                { text: t('Déplacer') });
+            move.addEventListener('click', done(() => armMove(stop, place)));
+            actions.append(move);
+        }
         if (isCountedStop(stop)) {
             const exclude = deps.button('btn btn-sm btn-outline-light parcours-bubble-exclude', 'ti-eye-off',
                 t('Exclure du parcours'), { text: t('Exclure') });
@@ -408,13 +464,6 @@ export function createParcoursPlan(deps) {
         more.addEventListener('click', done(() => deps.openStopDetails(stop.key)));
         actions.append(more);
         wrap.append(actions);
-        if (place || isCountedStop(stop)) {
-            const hint = document.createElement('div');
-            hint.className = 'gc-popup-note';
-            hint.textContent = place ? t('Glissez le repère sur la carte pour le déplacer.')
-                : t('Glissez l’étape sur la carte pour corriger sa position.');
-            wrap.append(hint);
-        }
         box.append(wrap);
     }
 
@@ -746,6 +795,9 @@ export function createParcoursPlan(deps) {
             }));
         }
         source.addFeatures(features);
+        // Repère armé disparu du plan (autre parcours, étape exclue…).
+        if (armed && !features.some(isArmedFeature)) disarmMove();
+        markArmed();
         if (fit) {
             const extent = parcoursExtent(parcoursStops(ordered));
             if (extent) fitParcours(extent);
@@ -800,6 +852,7 @@ export function createParcoursPlan(deps) {
         setHoveredStop,
         pruneHoverRows: () => { mapHoverRows = mapHoverRows.filter((row) => row.isConnected); },
         hoveredFeature: () => hoveredFeature,
+        armedMove: () => (armed ? { ...armed } : null),
         hoverRows: () => mapHoverRows,
     };
 }

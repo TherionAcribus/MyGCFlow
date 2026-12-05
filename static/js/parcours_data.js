@@ -2014,6 +2014,8 @@ export function getParcoursSnapshot() {
         } : null,
         // Lien liste ↔ carte : point entouré d'un halo, lignes surlignées.
         hovered: planMap.hoveredFeature()?.get('key') || null,
+        // Repère armé par « Déplacer » de sa bulle (seul glissable).
+        armedMove: planMap.armedMove(),
         mapHover: planMap.hoverRows().filter((row) => row.isConnected).map((row) => row.dataset.stopKey),
         stopPixels: Object.fromEntries((source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'stop')

@@ -1085,10 +1085,19 @@ lecture, même en pause) :
   thème) — numéro et nom, heure et détail (sans la provenance de l'heure,
   depuis le 2026-11-28), champ d'heure et
   « Épingler » (« Retirer » si épinglée), « Exclure » (étape comptée) ou
-  « Supprimer » (lieu, base : avec confirmation), « Détails » (le panneau
-  de l'onglet Données). La ligne de la liste est amenée en vue ; chaque
-  geste ferme la bulle, comme un plan refait (`renderLayer`) ;
-- **glisser un lieu ou une base** (curseur « attraper ») : la position est
+  « Supprimer » (lieu, base : avec confirmation), « Déplacer » (étape
+  comptée, lieu, base), « Détails » (le panneau de l'onglet Données). La
+  ligne de la liste est amenée en vue ; chaque geste ferme la bulle, comme
+  un plan refait (`renderLayer`) ;
+- **déplacer, armé depuis la bulle** (depuis le 2026-12-05) : un repère ne
+  se glisse plus d'emblée — un glisser involontaire, en voulant déplacer
+  la carte ou cliquer une étape, le déplaçait. « Déplacer » arme ce seul
+  repère (halo, curseur « attraper », toast « Glissez… (Échap pour
+  annuler) ») pour UN geste ; le lâcher, Échap, un clic sur la carte ou un
+  plan où il n'existe plus le désarment (`armMove` / `disarmMove` de
+  parcours_plan.mjs, relevé `armedMove` de `getParcoursSnapshot()`). Le
+  point provisoire du formulaire de pose reste glissable sans armement ;
+- **glisser un lieu ou une base** (une fois armé) : la position est
   enregistrée au lâcher (`ol.interaction.Translate`, `movePlaceTo`) ; un
   refus remet le repère en place. Le déplacement entre dans l'historique
   des ajustements (boutons Annuler / Rétablir, Ctrl+Z / Ctrl+Y) ; supprimer
@@ -1101,8 +1110,8 @@ lecture, même en pause) :
   suivant héritait des ajustements et des photos gardés pour l'annulation.
   Le point provisoire du formulaire de pose
   se glisse aussi (coordonnées du formulaire mises à jour) ;
-- **glisser une étape comptée** (lot 15, depuis le 2026-11-21 ; seule ou
-  sortie de sa pile par l'éventail) : sa position devient un ajustement
+- **glisser une étape comptée** (lot 15, depuis le 2026-11-21 ; une fois
+  armée ; seule ou sortie de sa pile par l'éventail) : sa position devient un ajustement
   (`parcours_override.latitude/longitude`, migration v21, champ
   `position: {lat, lon}` des overrides, arrondi à 6 décimales). Elle prime
   sur toute autre (`applyAdjustments` : `posSource: 'manual'`,

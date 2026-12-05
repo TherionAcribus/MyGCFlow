@@ -74,6 +74,33 @@ async function clickStop(page, key, options = {}) {
   return bubble;
 }
 
+// « Déplacer » de la bulle arme le repère pour un geste.
+async function armMove(page, key) {
+  const bubble = await clickStop(page, key);
+  await bubble.locator('.parcours-bubble-move').click();
+  await expect(page.locator('#gcPopup')).toBeHidden();
+  await expect.poll(async () => (await snapshot(page)).armedMove?.key).toBe(key);
+}
+
+async function mapCenter(page) {
+  return page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    return app.getMap().getView().getCenter().join(',');
+  });
+}
+
+// Fin de l'inertie d'OpenLayers après un glisser de la carte : deux
+// relevés identiques.
+async function waitViewStill(page) {
+  let last = null;
+  await expect.poll(async () => {
+    const now = await mapCenter(page);
+    const still = now === last;
+    last = now;
+    return still;
+  }, { intervals: [150] }).toBe(true);
+}
+
 async function drag(page, from, dx, dy) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -170,7 +197,7 @@ test('photos d’une étape : vignettes dans sa bulle et dans la liste, ouvertes
   expect(errors).toEqual([]);
 });
 
-test('glisser un lieu le déplace ; sa bulle propose de le supprimer', async ({ page, request }) => {
+test('un lieu ne se glisse qu’armé par « Déplacer » ; sa bulle propose de le supprimer', async ({ page, request }) => {
   const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
   const created = await request.post(`/api/parcours/${id}/places`, {
     data: { kind: 'place', name: 'Belvédère', lat: 45.903, lon: 6.125, date: '2025-07-12' },
@@ -181,26 +208,35 @@ test('glisser un lieu le déplace ; sa bulle propose de le supprimer', async ({ 
   const errors = collectErrors(page);
   await openReady(page);
   let state = await snapshot(page);
-  const view = await page.evaluate(async () => {
-    const app = await import('/static/js/index.js');
-    return app.getMap().getView().getCenter().join(',');
-  });
-
-  // Survol : curseur « attraper » sur un repère déplaçable.
   const start = await stopPoint(page, placeKey);
-  await page.mouse.move(start.x, start.y);
-  await expect.poll(() => page.evaluate(() => document.getElementById('map').style.cursor)).toBe('grab');
 
-  await drag(page, start, 90, 60);
+  // Sans « Déplacer » : simple main au survol, et un glisser déplace la
+  // carte, pas le repère.
+  await page.mouse.move(start.x, start.y);
+  await expect.poll(() => page.evaluate(() => document.getElementById('map').style.cursor)).toBe('pointer');
+  const before = await mapCenter(page);
+  await drag(page, start, 40, 30);
+  await expect.poll(() => mapCenter(page)).not.toBe(before);
+  await waitViewStill(page);
+  expect((await snapshot(page)).places.find((p) => p.id === placeId)).toMatchObject({ lat: 45.903, lon: 6.125 });
+  expect((await snapshot(page)).adjustmentRevision).toBe(state.adjustmentRevision);
+
+  // Armé : curseur « attraper » sur ce repère, et le glisser le déplace.
+  await armMove(page, placeKey);
+  const armedAt = await stopPoint(page, placeKey);
+  await page.mouse.move(armedAt.x, armedAt.y);
+  await expect.poll(() => page.evaluate(() => document.getElementById('map').style.cursor)).toBe('grab');
+  const view = await mapCenter(page);
+
+  await drag(page, armedAt, 90, 60);
   state = await adjusted(page, state.adjustmentRevision);
   const moved = state.places.find((p) => p.id === placeId);
   expect(moved.lon).toBeGreaterThan(6.125);
   expect(moved.lat).toBeLessThan(45.903);
   // La carte n'a pas suivi le geste (pas de déplacement de la vue).
-  expect(await page.evaluate(async () => {
-    const app = await import('/static/js/index.js');
-    return app.getMap().getView().getCenter().join(',');
-  })).toBe(view);
+  expect(await mapCenter(page)).toBe(view);
+  // Un geste par armement.
+  expect((await snapshot(page)).armedMove).toBe(null);
 
   // Le déplacement s'annule et se rétablit comme un ajustement.
   const undo = page.locator('#btnParcoursUndo');
@@ -215,7 +251,6 @@ test('glisser un lieu le déplace ; sa bulle propose de le supprimer', async ({ 
   await expect(undo).toBeEnabled();
 
   const bubble = await clickStop(page, placeKey);
-  await expect(bubble).toContainText('Glissez le repère');
   await expect(bubble.locator('.parcours-bubble-exclude')).toHaveCount(0);
   await bubble.locator('.parcours-bubble-delete').click();
   await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
@@ -237,12 +272,29 @@ test('glisser un lieu le déplace ; sa bulle propose de le supprimer', async ({ 
   expect(errors).toEqual([]);
 });
 
-// Lot 15 : une mystery jamais corrigée sur le site se replace à la main.
-test('glisser une étape corrige sa position ; annulable, et la bulle la remet', async ({ page }) => {
+// Lot 15 : une mystery jamais corrigée sur le site se replace à la main —
+// seulement après « Déplacer » de sa bulle (glisser involontaire évité).
+test('glisser une étape armée corrige sa position ; annulable, et la bulle la remet', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);
   let state = await snapshot(page);
-  const start = await stopPoint(page, 'GCPAR02');
+
+  // Armée puis Échap : plus rien à glisser.
+  await armMove(page, 'GCPAR02');
+  await page.keyboard.press('Escape');
+  expect((await snapshot(page)).armedMove).toBe(null);
+  let start = await stopPoint(page, 'GCPAR02');
+  await page.mouse.move(start.x, start.y);
+  await expect.poll(() => page.evaluate(() => document.getElementById('map').style.cursor)).toBe('pointer');
+
+  // Armée : un clic sur la carte y renonce aussi.
+  await armMove(page, 'GCPAR02');
+  const box0 = await page.locator('.ol-viewport').boundingBox();
+  await page.mouse.click(box0.x + 30, box0.y + box0.height - 30);
+  await expect.poll(async () => (await snapshot(page)).armedMove).toBe(null);
+
+  await armMove(page, 'GCPAR02');
+  start = await stopPoint(page, 'GCPAR02');
   await page.mouse.move(start.x, start.y);
   await expect.poll(() => page.evaluate(() => document.getElementById('map').style.cursor)).toBe('grab');
 
@@ -270,7 +322,6 @@ test('glisser une étape corrige sa position ; annulable, et la bulle la remet',
 
   // Bulle : « Position d'origine » retire l'ajustement.
   const bubble = await clickStop(page, 'GCPAR02');
-  await expect(bubble).toContainText('Glissez l’étape');
   await bubble.locator('.parcours-bubble-position').click();
   state = await adjusted(page, state.adjustmentRevision);
   expect(state.overrides.find((o) => o.key === 'GCPAR02')).toBeUndefined();
