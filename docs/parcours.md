@@ -1524,7 +1524,12 @@ vignette d'une section d'étape (barre `is-drop-before` / `is-drop-after`),
 ou en fin d'étape sur le reste de la section (`is-drop-target`) ; les
 sections « non rattachées » ne reçoivent rien, Échap renonce, le clic du
 relâcher n'ouvre pas le détail. Venue d'une autre étape ou d'une section
-libre, la photo y est en plus rattachée à la main (`link`). Le détail
+libre, la photo y est en plus rattachée à la main (`link`). Saisie sur
+une vignette d'une sélection de plusieurs photos, c'est toute la sélection
+qui part (ordre de la grille conservé, compteur
+`.parcours-photo-drag-count` sous le pointeur) et se dépose en bloc, les
+photos venues d'ailleurs rattachées dans la même écriture ; saisie hors de
+la sélection, seule la vignette saisie part. Le détail
 offre « Ordre dans l'étape » : `.parcours-photo-move-prev` / `-next` et le
 rang `.parcours-photo-rank` (« 2 / 5 »). Rangs stockés par photo pour UNE
 étape (`sortStop`, `sortIndex`) : `orderInStop` (parcours_photos.mjs) met

@@ -634,7 +634,10 @@ export function createPhotosPanel(deps) {
     // d'ailleurs (autre étape, non rattachée), rattachement à la main à cette
     // étape dans la même écriture. Les sections « non rattachées » ne
     // reçoivent rien. Le détail offre aussi « Avant » / « Après ».
-    let photoDrag = null;        // { id, pointerId, startX, startY, moved, cell, scroller }
+    // Saisie sur une vignette sélectionnée (sélection de plusieurs photos) :
+    // toute la sélection part, dans l'ordre de la grille, et se dépose en
+    // bloc ; saisie ailleurs, seule cette vignette part.
+    let photoDrag = null;        // { id, ids, cells, pointerId, startX, startY, moved, cell, scroller, badge }
     let dropMark = null;         // { section, cell?, after? }
     let muteClick = false;       // le clic qui suit un glisser n'ouvre rien
 
@@ -683,23 +686,46 @@ export function createPhotosPanel(deps) {
         dropMark = null;
     }
 
+    // Vignettes estompées et compteur sous le pointeur (plusieurs photos).
+    function dragVisuals(on) {
+        if (!photoDrag) return;
+        for (const cell of photoDrag.cells) cell.classList.toggle('is-dragging', on);
+        document.body.classList.toggle('parcours-photo-dragging', on);
+        if (on && photoDrag.cells.length > 1 && !photoDrag.badge) {
+            const badge = document.createElement('div');
+            badge.className = 'parcours-photo-drag-count';
+            badge.setAttribute('aria-hidden', 'true');
+            badge.textContent = String(photoDrag.cells.length);
+            document.body.append(badge);
+            photoDrag.badge = badge;
+        } else if (!on) {
+            photoDrag.badge?.remove();
+            photoDrag.badge = null;
+        }
+    }
+
     function endPhotoDrag() {
         clearDropMark();
-        photoDrag?.cell.classList.remove('is-dragging');
-        document.body.classList.remove('parcours-photo-dragging');
+        dragVisuals(false);
         photoDrag = null;
     }
 
     function onPhotoPointerDown(event) {
         const cell = event.target.closest?.('.parcours-photo-thumb');
-        if (!cell || event.button !== 0 || !el('parcoursPhotos')?.contains(cell)) return;
+        const grid = el('parcoursPhotos');
+        if (!cell || event.button !== 0 || !grid?.contains(cell)) return;
         // Ancêtre défilant de la grille, pour l'auto-défilement en bordure.
-        let scroller = el('parcoursPhotos').parentElement;
+        let scroller = grid.parentElement;
         while (scroller && !(scroller.scrollHeight > scroller.clientHeight
             && /(auto|scroll)/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+        const id = Number(cell.dataset.photoId);
+        const cells = selectedIds.has(id) && selectedIds.size > 1
+            ? [...grid.querySelectorAll('.parcours-photo-thumb')].filter((other) => selectedIds.has(Number(other.dataset.photoId)))
+            : [cell];
         photoDrag = {
-            id: Number(cell.dataset.photoId), pointerId: event.pointerId,
-            startX: event.clientX, startY: event.clientY, moved: false, cell, scroller,
+            id, ids: cells.map((other) => Number(other.dataset.photoId)), cells,
+            pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+            moved: false, cell, scroller, badge: null,
         };
     }
 
@@ -709,17 +735,20 @@ export function createPhotosPanel(deps) {
             if (Math.hypot(event.clientX - photoDrag.startX, event.clientY - photoDrag.startY) < 6) return;
             photoDrag.moved = true;
             cancelPick();
-            photoDrag.cell.classList.add('is-dragging');
-            document.body.classList.add('parcours-photo-dragging');
+            dragVisuals(true);
             try { photoDrag.cell.setPointerCapture(event.pointerId); } catch { /* pointeur déjà relâché */ }
         }
         event.preventDefault();
+        if (photoDrag.badge) {
+            photoDrag.badge.style.left = `${event.clientX + 14}px`;
+            photoDrag.badge.style.top = `${event.clientY + 14}px`;
+        }
         clearDropMark();
         const under = document.elementFromPoint(event.clientX, event.clientY);
         const section = under?.closest?.('.parcours-photo-section[data-stop-key]');
         if (section && el('parcoursPhotos')?.contains(section)) {
             const cell = under.closest('.parcours-photo-thumb');
-            if (cell && cell !== photoDrag.cell && section.contains(cell)) {
+            if (cell && !photoDrag.cells.includes(cell) && section.contains(cell)) {
                 const rect = cell.getBoundingClientRect();
                 const after = event.clientX > rect.left + rect.width / 2;
                 dropMark = { section, cell, after };
@@ -739,7 +768,7 @@ export function createPhotosPanel(deps) {
 
     function onPhotoPointerUp(event) {
         if (!photoDrag || event.pointerId !== photoDrag.pointerId) return;
-        const { id, moved, cell, cancelled } = photoDrag;
+        const { ids: moving, cells, moved, cancelled } = photoDrag;
         const mark = dropMark;
         endPhotoDrag();
         if (!moved) return;
@@ -748,20 +777,20 @@ export function createPhotosPanel(deps) {
         setTimeout(() => { muteClick = false; }, 0);
         if (!mark || cancelled) return;
         const key = mark.section.dataset.stopKey;
-        const ids = sectionIds(mark.section).filter((other) => other !== id);
+        const ids = sectionIds(mark.section).filter((other) => !moving.includes(other));
         let at = ids.length;
         if (mark.cell) {
             const target = ids.indexOf(Number(mark.cell.dataset.photoId));
             if (target >= 0) at = mark.after ? target + 1 : target;
         }
-        ids.splice(at, 0, id);
-        const fromKey = s().photoMatches?.get(id)?.key || null;
-        if (fromKey === key && ids.join() === sectionIds(mark.section).join()) return;
+        ids.splice(at, 0, ...moving);
+        const link = moving.filter((id) => (s().photoMatches?.get(id)?.key || null) !== key);
+        if (!link.length && ids.join() === sectionIds(mark.section).join()) return;
         // Tout de suite à l'écran ; l'enregistrement redessine ensuite.
         const grid = mark.section.querySelector('.parcours-photo-grid');
-        if (mark.cell) mark.cell[mark.after ? 'after' : 'before'](cell);
-        else grid?.append(cell);
-        orderPhotos(key, ids, fromKey === key ? [] : [id]);
+        if (mark.cell) mark.cell[mark.after ? 'after' : 'before'](...cells);
+        else grid?.append(...cells);
+        orderPhotos(key, ids, link);
     }
 
     function onPhotoPointerCancel(event) {
@@ -1850,8 +1879,7 @@ export function createPhotosPanel(deps) {
             if (event.key !== 'Escape' || !photoDrag?.moved) return;
             clearDropMark();
             photoDrag.cancelled = true;
-            photoDrag.cell.classList.remove('is-dragging');
-            document.body.classList.remove('parcours-photo-dragging');
+            dragVisuals(false);
         });
         // Largeur de la grille changée (séparateur, fenêtre, onglet affiché) :
         // le nombre de vignettes par rangée aussi — le détail suit sa rangée.

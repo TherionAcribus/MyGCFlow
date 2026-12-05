@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-05 19:41+0100\n"
+"POT-Creation-Date: 2026-12-05 21:20+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -932,7 +932,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:231 static/js/notifications.js:448
-#: static/js/parcours_photos_panel.mjs:1601
+#: static/js/parcours_photos_panel.mjs:1634
 #: static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:698 static/js/stats_page_links.js:256
 #: static/js/stats_page_links.js:352 static/js/stats_page_video.js:75
@@ -3360,8 +3360,8 @@ msgstr "Pro km² (Dichte)"
 msgid "En part de chaque case (100 %)"
 msgstr "Als Anteil jedes Balkens (100 %)"
 
-#: static/js/chart_labels.mjs:424 static/js/parcours_photos_panel.mjs:1170
-#: static/js/parcours_photos_panel.mjs:1406
+#: static/js/chart_labels.mjs:424 static/js/parcours_photos_panel.mjs:1203
+#: static/js/parcours_photos_panel.mjs:1439
 #: static/js/parcours_stops_panel.mjs:681
 #: static/js/parcours_tracks_panel.mjs:72 templates/menu_flash.html:68
 #: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
@@ -6006,8 +6006,8 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/images_ui.js:1107 static/js/images_ui.js:1153
 #: static/js/images_ui.js:1356 static/js/images_ui.js:2453
 #: static/js/parcours_list.mjs:149 static/js/parcours_list.mjs:374
-#: static/js/parcours_photos_panel.mjs:1196
-#: static/js/parcours_photos_panel.mjs:1203 static/js/parcours_plan.mjs:691
+#: static/js/parcours_photos_panel.mjs:1229
+#: static/js/parcours_photos_panel.mjs:1236 static/js/parcours_plan.mjs:691
 #: static/js/parcours_plan.mjs:698 static/js/profiles.js:991
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
@@ -7356,8 +7356,8 @@ msgstr "Beenden Sie die Wiedergabe, bevor Sie die Tour anpassen."
 #: static/js/parcours_adjust.mjs:56 static/js/parcours_data.js:480
 #: static/js/parcours_data.js:1137 static/js/parcours_data.js:1515
 #: static/js/parcours_data.js:1894 static/js/parcours_data.js:2078
-#: static/js/parcours_photos_panel.mjs:1835
-#: static/js/parcours_photos_panel.mjs:1882
+#: static/js/parcours_photos_panel.mjs:1868
+#: static/js/parcours_photos_panel.mjs:1915
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
 #: static/js/parcours_upload.mjs:121 static/js/parcours_upload.mjs:122
 #: static/js/parcours_upload.mjs:132 static/js/parcours_upload.mjs:166
@@ -7857,14 +7857,14 @@ msgstr "verschoben vom ${day}"
 
 #: static/js/parcours_labels.mjs:195 static/js/parcours_list.mjs:169
 #: static/js/parcours_list.mjs:254 static/js/parcours_photos_panel.mjs:658
-#: static/js/parcours_photos_panel.mjs:1324 static/js/parcours_tbar.mjs:192
+#: static/js/parcours_photos_panel.mjs:1357 static/js/parcours_tbar.mjs:192
 msgid "1 photo"
 msgstr "1 Foto"
 
 #: static/js/parcours_labels.mjs:195 static/js/parcours_list.mjs:169
 #: static/js/parcours_list.mjs:254 static/js/parcours_list.mjs:363
 #: static/js/parcours_photos_panel.mjs:658
-#: static/js/parcours_photos_panel.mjs:1324
+#: static/js/parcours_photos_panel.mjs:1357
 #: static/js/parcours_stops_panel.mjs:345 static/js/parcours_tbar.mjs:192
 #, python-brace-format
 msgid "${n} photos"
@@ -8305,7 +8305,7 @@ msgid "min"
 msgstr "Min."
 
 #: static/js/parcours_photos_panel.mjs:504
-#: static/js/parcours_photos_panel.mjs:1590
+#: static/js/parcours_photos_panel.mjs:1623
 msgid "Recaler l’horloge"
 msgstr "Uhr korrigieren"
 
@@ -8377,9 +8377,9 @@ msgid "Sans date"
 msgstr "Ohne Datum"
 
 #: static/js/parcours_photos_panel.mjs:663
-#: static/js/parcours_photos_panel.mjs:1028
-#: static/js/parcours_photos_panel.mjs:1206
-#: static/js/parcours_photos_panel.mjs:1207
+#: static/js/parcours_photos_panel.mjs:1061
+#: static/js/parcours_photos_panel.mjs:1239
+#: static/js/parcours_photos_panel.mjs:1240
 #: static/js/parcours_stops_panel.mjs:707
 msgid "Désélectionner"
 msgstr "Auswahl aufheben"
@@ -8426,112 +8426,112 @@ msgstr "Etappe anklicken…"
 msgid "Sur la carte"
 msgstr "Auf der Karte"
 
-#: static/js/parcours_photos_panel.mjs:1007
+#: static/js/parcours_photos_panel.mjs:1040
 msgid "1 photo non rattachée"
 msgstr "1 nicht zugeordnetes Foto"
 
-#: static/js/parcours_photos_panel.mjs:1008
+#: static/js/parcours_photos_panel.mjs:1041
 #, python-brace-format
 msgid "${n} photos non rattachées"
 msgstr "${n} nicht zugeordnete Fotos"
 
-#: static/js/parcours_photos_panel.mjs:1028
+#: static/js/parcours_photos_panel.mjs:1061
 msgid "Sélectionner"
 msgstr "Auswählen"
 
-#: static/js/parcours_photos_panel.mjs:1030
+#: static/js/parcours_photos_panel.mjs:1063
 #, python-brace-format
 msgid "Désélectionner les photos de : ${name}"
 msgstr "Auswahl der Fotos aufheben: ${name}"
 
-#: static/js/parcours_photos_panel.mjs:1031
+#: static/js/parcours_photos_panel.mjs:1064
 #, python-brace-format
 msgid "Sélectionner les photos de : ${name}"
 msgstr "Fotos auswählen: ${name}"
 
-#: static/js/parcours_photos_panel.mjs:1042
+#: static/js/parcours_photos_panel.mjs:1075
 msgid "masquée dans la vidéo"
 msgstr "im Video ausgeblendet"
 
-#: static/js/parcours_photos_panel.mjs:1043
+#: static/js/parcours_photos_panel.mjs:1076
 msgid "étape choisie retirée du parcours"
 msgstr "gewählte Station aus der Tour entfernt"
 
-#: static/js/parcours_photos_panel.mjs:1044
+#: static/js/parcours_photos_panel.mjs:1077
 msgid "sélectionnée"
 msgstr "ausgewählt"
 
-#: static/js/parcours_photos_panel.mjs:1045
+#: static/js/parcours_photos_panel.mjs:1078
 msgid "favorite"
 msgstr "Favorit"
 
-#: static/js/parcours_photos_panel.mjs:1159
+#: static/js/parcours_photos_panel.mjs:1192
 msgid "1 photo sélectionnée"
 msgstr "1 Foto ausgewählt"
 
-#: static/js/parcours_photos_panel.mjs:1159
+#: static/js/parcours_photos_panel.mjs:1192
 #, python-brace-format
 msgid "${n} photos sélectionnées"
 msgstr "${n} Fotos ausgewählt"
 
-#: static/js/parcours_photos_panel.mjs:1163
+#: static/js/parcours_photos_panel.mjs:1196
 msgid "Rattacher les photos sélectionnées à une étape"
 msgstr "Ausgewählte Fotos einer Etappe zuordnen"
 
-#: static/js/parcours_photos_panel.mjs:1166
+#: static/js/parcours_photos_panel.mjs:1199
 msgid "Rattacher à…"
 msgstr "Zuordnen zu …"
 
-#: static/js/parcours_photos_panel.mjs:1180
+#: static/js/parcours_photos_panel.mjs:1213
 msgid "Masquer les photos sélectionnées dans la vidéo"
 msgstr "Ausgewählte Fotos im Video ausblenden"
 
-#: static/js/parcours_photos_panel.mjs:1180
+#: static/js/parcours_photos_panel.mjs:1213
 msgid "Masquer"
 msgstr "Ausblenden"
 
-#: static/js/parcours_photos_panel.mjs:1184
+#: static/js/parcours_photos_panel.mjs:1217
 msgid "Montrer les photos sélectionnées dans la vidéo"
 msgstr "Ausgewählte Fotos im Video zeigen"
 
-#: static/js/parcours_photos_panel.mjs:1184
+#: static/js/parcours_photos_panel.mjs:1217
 msgid "Montrer"
 msgstr "Zeigen"
 
-#: static/js/parcours_photos_panel.mjs:1192
+#: static/js/parcours_photos_panel.mjs:1225
 msgid "Retirer les photos sélectionnées des favorites"
 msgstr "Ausgewählte Fotos aus den Favoriten entfernen"
 
-#: static/js/parcours_photos_panel.mjs:1192
+#: static/js/parcours_photos_panel.mjs:1225
 msgid "Mettre les photos sélectionnées en favorites"
 msgstr "Ausgewählte Fotos als Favoriten markieren"
 
-#: static/js/parcours_photos_panel.mjs:1193
+#: static/js/parcours_photos_panel.mjs:1226
 msgid "Retirer des favorites"
 msgstr "Aus Favoriten entfernen"
 
-#: static/js/parcours_photos_panel.mjs:1193
+#: static/js/parcours_photos_panel.mjs:1226
 msgid "Favorites"
 msgstr "Favoriten"
 
-#: static/js/parcours_photos_panel.mjs:1196
+#: static/js/parcours_photos_panel.mjs:1229
 msgid "Supprimer les photos sélectionnées"
 msgstr "Ausgewählte Fotos löschen"
 
-#: static/js/parcours_photos_panel.mjs:1199
+#: static/js/parcours_photos_panel.mjs:1232
 msgid "Supprimer la photo sélectionnée du parcours ?"
 msgstr "Das ausgewählte Foto aus der Tour löschen?"
 
-#: static/js/parcours_photos_panel.mjs:1199
+#: static/js/parcours_photos_panel.mjs:1232
 #, python-brace-format
 msgid "Supprimer les ${n} photos sélectionnées du parcours ?"
 msgstr "Die ${n} ausgewählten Fotos aus der Tour löschen?"
 
-#: static/js/parcours_photos_panel.mjs:1200
+#: static/js/parcours_photos_panel.mjs:1233
 msgid "Supprimer les photos"
 msgstr "Fotos löschen"
 
-#: static/js/parcours_photos_panel.mjs:1299
+#: static/js/parcours_photos_panel.mjs:1332
 msgid ""
 "Prises loin de toute étape, elles sont montrées en chemin. Faites de "
 "chaque endroit un lieu du parcours pour qu’il devienne une étape."
@@ -8539,7 +8539,7 @@ msgstr ""
 "Fern von jeder Etappe aufgenommen, werden sie unterwegs gezeigt. Machen "
 "Sie jeden Ort zu einem Ort der Tour, damit er eine Etappe wird."
 
-#: static/js/parcours_photos_panel.mjs:1300
+#: static/js/parcours_photos_panel.mjs:1333
 #: templates/menu_photos_parcours.html:59
 msgid ""
 "Prises loin de toute étape, elles ne sont pas montrées dans la vidéo. "
@@ -8550,70 +8550,70 @@ msgstr ""
 "Machen Sie jede Stelle zu einem Ort der Tour: Ihre Fotos werden ihm "
 "zugeordnet."
 
-#: static/js/parcours_photos_panel.mjs:1305
+#: static/js/parcours_photos_panel.mjs:1338
 msgid "1 photo hors des étapes"
 msgstr "1 Foto abseits der Etappen"
 
-#: static/js/parcours_photos_panel.mjs:1305
+#: static/js/parcours_photos_panel.mjs:1338
 #, python-brace-format
 msgid "${n} photos hors des étapes"
 msgstr "${n} Fotos abseits der Etappen"
 
-#: static/js/parcours_photos_panel.mjs:1334
+#: static/js/parcours_photos_panel.mjs:1367
 msgid "Nom du lieu (facultatif)"
 msgstr "Name des Orts (optional)"
 
-#: static/js/parcours_photos_panel.mjs:1335
+#: static/js/parcours_photos_panel.mjs:1368
 msgid "Nom du lieu"
 msgstr "Name des Orts"
 
-#: static/js/parcours_photos_panel.mjs:1337
+#: static/js/parcours_photos_panel.mjs:1370
 #: static/js/parcours_stops_panel.mjs:1201
 msgid "Créer ce lieu"
 msgstr "Diesen Ort anlegen"
 
-#: static/js/parcours_photos_panel.mjs:1385
+#: static/js/parcours_photos_panel.mjs:1418
 msgid "sans heure"
 msgstr "ohne Uhrzeit"
 
-#: static/js/parcours_photos_panel.mjs:1386
+#: static/js/parcours_photos_panel.mjs:1419
 msgid "géolocalisée"
 msgstr "mit Standort"
 
-#: static/js/parcours_photos_panel.mjs:1386
+#: static/js/parcours_photos_panel.mjs:1419
 msgid "située par la trace GPS"
 msgstr "per GPS-Track verortet"
 
-#: static/js/parcours_photos_panel.mjs:1386
+#: static/js/parcours_photos_panel.mjs:1419
 msgid "sans position"
 msgstr "ohne Standort"
 
-#: static/js/parcours_photos_panel.mjs:1393
+#: static/js/parcours_photos_panel.mjs:1426
 msgid "Étape"
 msgstr "Station"
 
-#: static/js/parcours_photos_panel.mjs:1406
+#: static/js/parcours_photos_panel.mjs:1439
 #, python-brace-format
 msgid "Automatique : ${label}"
 msgstr "Automatisch: ${label}"
 
-#: static/js/parcours_photos_panel.mjs:1411
+#: static/js/parcours_photos_panel.mjs:1444
 msgid "Étape retirée du parcours"
 msgstr "Station aus der Tour entfernt"
 
-#: static/js/parcours_photos_panel.mjs:1430
+#: static/js/parcours_photos_panel.mjs:1463
 msgid "Ordre dans l’étape"
 msgstr "Reihenfolge in der Etappe"
 
-#: static/js/parcours_photos_panel.mjs:1432
+#: static/js/parcours_photos_panel.mjs:1465
 msgid "Montrer cette photo plus tôt dans son étape"
 msgstr "Dieses Foto früher in seiner Etappe zeigen"
 
-#: static/js/parcours_photos_panel.mjs:1439
+#: static/js/parcours_photos_panel.mjs:1472
 msgid "Montrer cette photo plus tard dans son étape"
 msgstr "Dieses Foto später in seiner Etappe zeigen"
 
-#: static/js/parcours_photos_panel.mjs:1452
+#: static/js/parcours_photos_panel.mjs:1485
 msgid ""
 "L’étape choisie pour cette photo a été retirée du parcours : la photo "
 "suit le rattachement automatique, et retrouvera son étape si elle "
@@ -8623,7 +8623,7 @@ msgstr ""
 "Foto folgt der automatischen Zuordnung und kehrt zu seiner Station "
 "zurück, sobald sie wieder dabei ist."
 
-#: static/js/parcours_photos_panel.mjs:1464
+#: static/js/parcours_photos_panel.mjs:1497
 #, python-brace-format
 msgid ""
 "Un recalage de ${offset} est proposé pour cet appareil, plus haut : il "
@@ -8632,16 +8632,16 @@ msgstr ""
 "Für diese Kamera wird weiter oben eine Korrektur um ${offset} "
 "vorgeschlagen: Sie würde ${after} ihrer ${total} Fotos zuordnen."
 
-#: static/js/parcours_photos_panel.mjs:1469
+#: static/js/parcours_photos_panel.mjs:1502
 msgid "Rattacher cette photo à l’étape proposée"
 msgstr "Dieses Foto der vorgeschlagenen Etappe zuordnen"
 
-#: static/js/parcours_photos_panel.mjs:1470
+#: static/js/parcours_photos_panel.mjs:1503
 #, python-brace-format
 msgid "Rattacher à ${stop}"
 msgstr "Zuordnen zu ${stop}"
 
-#: static/js/parcours_photos_panel.mjs:1480
+#: static/js/parcours_photos_panel.mjs:1513
 msgid ""
 "Prise hors des heures couvertes par les traces GPS du parcours : elle n’y"
 " est pas située. Si l’horloge de l’appareil est décalée, recalez-la."
@@ -8650,28 +8650,28 @@ msgstr ""
 "darauf nicht verortet. Geht die Uhr der Kamera falsch, korrigieren Sie "
 "sie."
 
-#: static/js/parcours_photos_panel.mjs:1502
+#: static/js/parcours_photos_panel.mjs:1535
 msgid "Caler l’horloge de l’appareil sur cette étape"
 msgstr "Kamerauhr an dieser Station ausrichten"
 
-#: static/js/parcours_photos_panel.mjs:1503
+#: static/js/parcours_photos_panel.mjs:1536
 #, python-brace-format
 msgid "Caler l’horloge sur l’étape (${offset})"
 msgstr "Uhr an der Station ausrichten (${offset})"
 
-#: static/js/parcours_photos_panel.mjs:1513
+#: static/js/parcours_photos_panel.mjs:1546
 msgid "Caler l’horloge de l’appareil sur une photo prise au même moment"
 msgstr "Die Uhr der Kamera nach einem gleichzeitig aufgenommenen Foto stellen"
 
-#: static/js/parcours_photos_panel.mjs:1514
+#: static/js/parcours_photos_panel.mjs:1547
 msgid "Caler sur une autre photo"
 msgstr "Nach einem anderen Foto stellen"
 
-#: static/js/parcours_photos_panel.mjs:1527
+#: static/js/parcours_photos_panel.mjs:1560
 msgid "Ouvrir l’aperçu en pause sur cette photo"
 msgstr "Vorschau pausiert bei diesem Foto öffnen"
 
-#: static/js/parcours_photos_panel.mjs:1527
+#: static/js/parcours_photos_panel.mjs:1560
 #: static/js/parcours_stops_panel.mjs:1815 static/js/stats_page_cards.js:666
 #: static/js/stats_page_links.js:299 static/js/stats_page_links.js:362
 #: static/js/stats_page_links.js:416 static/js/stats_page_links.js:436
@@ -8679,12 +8679,12 @@ msgstr "Vorschau pausiert bei diesem Foto öffnen"
 msgid "Voir sur la carte"
 msgstr "Auf der Karte anzeigen"
 
-#: static/js/parcours_photos_panel.mjs:1531
-#: static/js/parcours_photos_panel.mjs:1532
+#: static/js/parcours_photos_panel.mjs:1564
+#: static/js/parcours_photos_panel.mjs:1565
 msgid "Supprimer la photo"
 msgstr "Foto löschen"
 
-#: static/js/parcours_photos_panel.mjs:1554
+#: static/js/parcours_photos_panel.mjs:1587
 msgid ""
 "Choisissez une photo prise au même moment par un téléphone ou par un "
 "appareil déjà recalé :"
@@ -8692,16 +8692,16 @@ msgstr ""
 "Wählen Sie ein Foto, das im selben Moment mit einem Handy oder einer "
 "bereits korrigierten Kamera aufgenommen wurde:"
 
-#: static/js/parcours_photos_panel.mjs:1558
+#: static/js/parcours_photos_panel.mjs:1591
 msgid "Photos de référence"
 msgstr "Referenzfotos"
 
-#: static/js/parcours_photos_panel.mjs:1588
+#: static/js/parcours_photos_panel.mjs:1621
 #, python-brace-format
 msgid "Décalage de ${camera} : ${offset}"
 msgstr "Abweichung von ${camera}: ${offset}"
 
-#: static/js/parcours_photos_panel.mjs:1644
+#: static/js/parcours_photos_panel.mjs:1677
 msgid ""
 "Photo entière : choisissez un cadrage ou un zoom pour n’en garder qu’une "
 "partie."
@@ -8709,34 +8709,34 @@ msgstr ""
 "Ganzes Foto: Wählen Sie einen Ausschnitt oder einen Zoom, um nur einen "
 "Teil zu behalten."
 
-#: static/js/parcours_photos_panel.mjs:1645
+#: static/js/parcours_photos_panel.mjs:1678
 msgid "Glissez sur la photo pour choisir la partie gardée."
 msgstr "Ziehen Sie auf dem Foto, um den behaltenen Teil zu wählen."
 
-#: static/js/parcours_photos_panel.mjs:1745
+#: static/js/parcours_photos_panel.mjs:1778
 msgid "Aucune photo dans la vidéo."
 msgstr "Keine Fotos im Video."
 
-#: static/js/parcours_photos_panel.mjs:1752
+#: static/js/parcours_photos_panel.mjs:1785
 #, python-brace-format
 msgid "1 photo montrée : ${photos} sur ${total} de vidéo."
 msgstr "1 Foto gezeigt: ${photos} von ${total} Video."
 
-#: static/js/parcours_photos_panel.mjs:1753
+#: static/js/parcours_photos_panel.mjs:1786
 #, python-brace-format
 msgid "${n} photos montrées : ${photos} sur ${total} de vidéo."
 msgstr "${n} Fotos gezeigt: ${photos} von ${total} Video."
 
-#: static/js/parcours_photos_panel.mjs:1774
+#: static/js/parcours_photos_panel.mjs:1807
 msgid "Réglages propres à ce parcours."
 msgstr "Eigene Einstellungen dieser Tour."
 
-#: static/js/parcours_photos_panel.mjs:1835
+#: static/js/parcours_photos_panel.mjs:1868
 #: static/js/parcours_playback_ui.mjs:109 static/js/poses_data.js:131
 msgid "Le réglage s'appliquera à la fin de l'animation."
 msgstr "Die Einstellung wird am Ende der Animation angewendet."
 
-#: static/js/parcours_photos_panel.mjs:1882
+#: static/js/parcours_photos_panel.mjs:1915
 msgid "Ces réglages sont désormais ceux par défaut des parcours."
 msgstr "Diese Einstellungen sind jetzt der Standard für Touren."
 
@@ -21725,11 +21725,12 @@ msgstr "Angezeigte Fotos"
 #: templates/menu_photos_parcours.html:49
 msgid ""
 "Ctrl+clic ou Maj+clic : sélectionner plusieurs photos. Glisser une photo "
-": changer son ordre dans l’étape, ou la déposer sur une autre étape."
+"(ou la sélection) : changer son ordre dans l’étape, ou la déposer sur une"
+" autre étape."
 msgstr ""
-"Strg+Klick oder Umschalt+Klick: mehrere Fotos auswählen. Foto ziehen: "
-"seine Reihenfolge in der Etappe ändern oder es auf einer anderen Etappe "
-"ablegen."
+"Strg+Klick oder Umschalt+Klick: mehrere Fotos auswählen. Foto (oder die "
+"Auswahl) ziehen: Reihenfolge in der Etappe ändern oder auf einer anderen "
+"Etappe ablegen."
 
 #: templates/menu_photos_parcours.html:52
 msgid "Photos sélectionnées"
@@ -25385,4 +25386,15 @@ msgstr "Video erstellen"
 
 #~ msgid "Ctrl+clic ou Maj+clic : sélectionner plusieurs photos."
 #~ msgstr "Strg+Klick oder Umschalt+Klick: mehrere Fotos auswählen."
+
+#~ msgid ""
+#~ "Ctrl+clic ou Maj+clic : sélectionner "
+#~ "plusieurs photos. Glisser une photo :"
+#~ " changer son ordre dans l’étape, ou"
+#~ " la déposer sur une autre étape."
+#~ msgstr ""
+#~ "Strg+Klick oder Umschalt+Klick: mehrere Fotos"
+#~ " auswählen. Foto ziehen: seine Reihenfolge"
+#~ " in der Etappe ändern oder es "
+#~ "auf einer anderen Etappe ablegen."
 

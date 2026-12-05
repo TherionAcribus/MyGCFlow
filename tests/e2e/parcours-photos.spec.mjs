@@ -632,6 +632,31 @@ test('ordre des photos : glisser dans une étape, vers une autre étape, ou « a
   await expect.poll(() => stopPhotos('GCPAR04'))
     .toEqual([id('appareil.jpg'), id('telephone.jpg'), id('sans-exif.png')]);
 
+  // Sélection de deux photos : saisie sur l'une d'elles, les deux partent en
+  // bloc, dans l'ordre de la grille ; un compteur suit le pointeur.
+  await thumb('telephone.jpg').click({ modifiers: ['Control'] });
+  await thumb('sans-exif.png').click({ modifiers: ['Control'] });
+  const a = await thumb('sans-exif.png').boundingBox();
+  const b = await thumb('appareil.jpg').boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2, { steps: 3 });
+  await page.mouse.move(b.x + b.width * 0.2, b.y + b.height / 2, { steps: 8 });
+  await expect(page.locator('.parcours-photo-drag-count')).toHaveText('2');
+  await expect(page.locator('.parcours-photo-thumb.is-dragging')).toHaveCount(2);
+  await page.mouse.up();
+  await expect(page.locator('.parcours-photo-drag-count')).toHaveCount(0);
+  await expect.poll(() => stopPhotos('GCPAR04'))
+    .toEqual([id('telephone.jpg'), id('sans-exif.png'), id('appareil.jpg')]);
+  await page.locator('.parcours-photo-bulk-clear').click();
+
+  // Saisie hors de la sélection : seule la vignette saisie part.
+  await thumb('telephone.jpg').click({ modifiers: ['Control'] });
+  await drag(thumb('appareil.jpg'), thumb('telephone.jpg'));
+  await expect.poll(() => stopPhotos('GCPAR04'))
+    .toEqual([id('appareil.jpg'), id('telephone.jpg'), id('sans-exif.png')]);
+  await page.locator('.parcours-photo-bulk-clear').click();
+
   expect(uploads).toEqual([]);
   expect((await snapshot(page)).photos).toHaveLength(3);
   expect(errors).toEqual([]);
