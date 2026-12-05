@@ -1,0 +1,235 @@
+{% from '_scope_badges.html' import profile_scope_badge with context %}
+<!-- Page Parcours : cartons de la lecture — ouverture, journées, fin — ce
+     qu'ils disent et leur apparence (points.parcours_cards du thème,
+     parcours_cards.mjs, docs/parcours.md « Cartons »). Piloté par
+     parcours_cards_ui.mjs (bindParcoursStyle de parcours_data.js). -->
+<div id="parcoursCards">
+    <h5 class="gc-section-title">
+        <i class="ti ti-layout-navbar text-muted me-1"></i>{{ _("Cartons") }}{{ profile_scope_badge() }}
+    </h5>
+
+    <div id="parcoursCardsOffAlert" class="alert alert-info py-2 px-3 mb-3 small" hidden>
+        <div class="d-flex align-items-start gap-2">
+            <i class="ti ti-eye-off mt-1" aria-hidden="true"></i>
+            <div>
+                <div>{{ _("Les cartons sont coupés : ils s'allument avec « Nuit et carton » dans les réglages de lecture.") }}</div>
+                <button type="button" id="btnParcoursCardsPlayback" class="btn btn-sm btn-outline-primary mt-2">
+                    <i class="ti ti-arrow-right me-1" aria-hidden="true"></i>{{ _("Aller aux réglages de lecture") }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <h6 class="card-title m-0">{{ _("Aperçu") }}</h6>
+            <div class="btn-group btn-group-sm" role="group" aria-label="{{ _('Carton montré') }}">
+                <button type="button" class="btn btn-outline-secondary" data-cards-preview="open" aria-pressed="true">{{ _("Ouverture") }}</button>
+                <button type="button" class="btn btn-outline-secondary" data-cards-preview="day" aria-pressed="false">{{ _("Journée") }}</button>
+                <button type="button" class="btn btn-outline-secondary" data-cards-preview="end" aria-pressed="false">{{ _("Fin") }}</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <canvas id="parcoursCardsPreview" class="parcours-cards-preview" role="img" aria-label="{{ _('Aperçu du carton') }}"></canvas>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <button type="button" id="btnParcoursCardsShow" class="btn btn-sm btn-outline-primary">
+                    <i class="ti ti-player-pause me-1" aria-hidden="true"></i>{{ _("Voir sur la carte") }}
+                </button>
+                <small id="parcoursCardsPreviewHint" class="text-muted">{{ _("Avec le parcours ouvert : ses vrais textes ; ses photos favorites sont figurées par des cadres gris.") }}</small>
+            </div>
+            <small id="parcoursCardsEmptyHint" class="form-hint text-warning" hidden>{{ _("Aucune ligne cochée pour ce carton : seules ses photos s'afficheront, s'il en a.") }}</small>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <h6 class="card-title m-0">{{ _("Contenu") }}</h6>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <span class="form-label d-block">{{ _("Ouverture") }}</span>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsOpenTitle" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Nom du parcours") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsOpenDates" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Dates") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsOpenStats" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Bilan") }}</span>
+                    </label>
+                    <label class="form-check mb-2">
+                        <input id="parcoursCardsOpenPhoto" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Photo favorite") }}</span>
+                    </label>
+                    <label class="form-label" for="parcoursCardsOpenText">{{ _("Ligne libre") }}</label>
+                    <input id="parcoursCardsOpenText" type="text" class="form-control form-control-sm" maxlength="80" placeholder="{{ _('Ex. : Une semaine en Bretagne') }}">
+                </div>
+                <div class="col-12 col-md-4">
+                    <span class="form-label d-block">{{ _("Journées") }}</span>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsDayTitle" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("« Jour n »") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsDayDate" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Date") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsDayGap" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("« n jours plus tard »") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsDayStats" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Bilan de la journée") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsDayPhoto" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Photo favorite") }}</span>
+                    </label>
+                </div>
+                <div class="col-12 col-md-4">
+                    <span class="form-label d-block">{{ _("Fin") }}</span>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsEndTitle" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Nom du parcours") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsEndDates" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Dates") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsEndStats" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Bilan") }}</span>
+                    </label>
+                    <label class="form-check mb-2">
+                        <input id="parcoursCardsEndPhotos" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Mosaïque des photos favorites") }}</span>
+                    </label>
+                    <label class="form-label" for="parcoursCardsEndText">{{ _("Ligne libre") }}</label>
+                    <input id="parcoursCardsEndText" type="text" class="form-control form-control-sm" maxlength="80" placeholder="{{ _('Ex. : À bientôt sur les chemins') }}">
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3 mt-3 pt-2 border-top">
+                <span class="form-label m-0">{{ _("Le bilan compte") }}</span>
+                <label class="form-check mb-0">
+                    <input id="parcoursCardsStatsSteps" class="form-check-input" type="checkbox">
+                    <span class="form-check-label">{{ _("Les étapes") }}</span>
+                </label>
+                <label class="form-check mb-0">
+                    <input id="parcoursCardsStatsKm" class="form-check-input" type="checkbox">
+                    <span class="form-check-label">{{ _("La distance") }}</span>
+                </label>
+                <label class="form-check mb-0">
+                    <input id="parcoursCardsStatsDays" class="form-check-input" type="checkbox">
+                    <span class="form-check-label">{{ _("Les journées") }}</span>
+                </label>
+            </div>
+            <small class="form-hint text-muted">{{ _("Une ligne décochée disparaît et les suivantes remontent : la première ligne affichée prend le style du titre. Les photos favorites se choisissent dans l'onglet Photos ; le nombre de journées n'apparaît que pour un parcours de plusieurs jours.") }}</small>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <h6 class="card-title m-0">{{ _("Apparence") }}</h6>
+            <label class="form-check form-switch m-0">
+                <input id="parcoursCardsFollowInfo" class="form-check-input" type="checkbox" role="switch">
+                <span class="form-check-label">{{ _("Couleurs et police de la fiche des caches") }}</span>
+            </label>
+        </div>
+        <div class="card-body">
+            <small id="parcoursCardsFollowHint" class="form-hint text-muted mt-0 mb-2" hidden>{{ _("Les cartons reprennent le design, la police et les couleurs de la fiche des caches (sous-onglet Fiches). Coupez l'interrupteur pour leur donner les leurs, en partant de ce que vous voyez.") }}</small>
+            <fieldset id="parcoursCardsOwnLook">
+                <div class="parcours-info-designs parcours-cards-designs" role="group" aria-label="{{ _('Design des cartons') }}">
+                    {% for name, label in [
+                        ('box', _('Encadré')),
+                        ('banner', _('Bandeau')),
+                        ('band', _('Bande pleine largeur')),
+                        ('text', _('Texte seul'))] %}
+                    <button type="button" class="btn parcours-info-design" data-cards-design="{{ name }}" aria-pressed="false">
+                        <canvas aria-hidden="true"></canvas>
+                        <span class="parcours-info-design-label">{{ label }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-6 col-md-4">
+                        <label class="form-label" for="parcoursCardsFont">{{ _("Police") }}</label>
+                        <select id="parcoursCardsFont" class="form-select">
+                            <option value="sans">{{ _("Sans empattement") }}</option>
+                            <option value="serif">{{ _("Avec empattement") }}</option>
+                            <option value="rounded">{{ _("Arrondie") }}</option>
+                            <option value="condensed">{{ _("Condensée") }}</option>
+                            <option value="mono">{{ _("Machine à écrire") }}</option>
+                            <option value="handwritten">{{ _("Manuscrite") }}</option>
+                        </select>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label" for="parcoursCardsTextColor">{{ _("Texte") }}</label>
+                        <input type="color" class="form-control form-control-color" id="parcoursCardsTextColor" value="#ffffff">
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label" for="parcoursCardsBackgroundColor">{{ _("Fond") }}</label>
+                        <input type="color" class="form-control form-control-color" id="parcoursCardsBackgroundColor" value="#0f172a">
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label" for="parcoursCardsAccentColor">{{ _("Accent") }}</label>
+                        <input type="color" class="form-control form-control-color" id="parcoursCardsAccentColor" value="#0072c6">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label" for="parcoursCardsBackgroundOpacity">{{ _("Opacité du fond") }}</label>
+                        <div class="vector-slider-container">
+                            <input id="parcoursCardsBackgroundOpacity" type="range" min="0" max="100" step="5" value="82" class="form-range vector-slider">
+                            <span id="parcoursCardsBackgroundOpacityValue" class="vector-slider-value">82%</span>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-8 d-flex align-items-end gap-1 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-ghost-secondary" data-cards-colors="dark">
+                            <i class="ti ti-moon me-1"></i>{{ _("Sombre") }}
+                        </button>
+                        <button type="button" class="btn btn-sm btn-ghost-secondary" data-cards-colors="light">
+                            <i class="ti ti-palette me-1"></i>{{ _("Clair") }}
+                        </button>
+                    </div>
+                </div>
+                <small id="parcoursCardsContrastHint" class="form-hint text-warning mt-2" role="status" hidden></small>
+            </fieldset>
+            <div class="row g-3 mt-1 pt-2 border-top">
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="parcoursCardsSize">{{ _("Taille") }}</label>
+                    <div class="input-group input-group-sm">
+                        <input id="parcoursCardsSize" type="number" class="form-control" min="60" max="160" step="5">
+                        <span class="input-group-text">%</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="parcoursCardsPosition">{{ _("Position") }}</label>
+                    <select id="parcoursCardsPosition" class="form-select">
+                        <option value="top">{{ _("En haut") }}</option>
+                        <option value="center">{{ _("Au centre") }}</option>
+                        <option value="bottom">{{ _("En bas") }}</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-6 d-flex flex-column justify-content-end">
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsTitleAccent" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Titre à la couleur d'accent") }}</span>
+                    </label>
+                    <label class="form-check mb-1">
+                        <input id="parcoursCardsUppercase" class="form-check-input" type="checkbox">
+                        <span class="form-check-label">{{ _("Titre en majuscules") }}</span>
+                    </label>
+                </div>
+            </div>
+            <small class="form-hint text-muted">{{ _("Bandeau : le fond prend la couleur d'accent, le texte s'y adapte. Bande pleine largeur : filets d'accent en haut et en bas. Texte seul : le fond devient le liseré des lettres. La planche de fin de journée garde son effet de nuit.") }}</small>
+        </div>
+    </div>
+    <div class="mt-2">
+        <button type="button" id="parcoursCardsReset" class="btn btn-sm btn-outline-danger">
+            <i class="ti ti-restore me-1"></i>{{ _("Tout réinitialiser") }}
+        </button>
+    </div>
+</div>

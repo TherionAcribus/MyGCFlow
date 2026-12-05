@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 08:05+0100\n"
+"POT-Creation-Date: 2026-12-05 08:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -328,7 +328,8 @@ msgstr ""
 
 #: event_flash.py:64 poses_dataset.py:638 static/js/chart_labels.mjs:334
 #: static/js/gc_logs.js:59 static/js/gc_logs.js:81 static/js/mapgl.js:915
-#: static/js/parcours_labels.mjs:166 static/js/stats_panels.js:1406
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:166
+#: static/js/parcours_play.mjs:1007 static/js/stats_panels.js:1406
 #: static/js/stats_panels.js:1839 templates/menu_informations.html:82
 #: templates/menu_informations.html:131 templates/menu_names.html:64
 #: templates/menu_names.html:327 templates/menu_points.html:80
@@ -655,6 +656,7 @@ msgstr ""
 
 #: poses_dataset.py:635 static/js/ui.js:9759
 #: templates/_filter_cache_attrs.html:49 templates/_filter_cache_attrs.html:50
+#: templates/menu_cards_parcours.html:202
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:553
 msgid "Taille"
 msgstr ""
@@ -753,52 +755,52 @@ msgstr ""
 msgid "Archivée"
 msgstr ""
 
-#: settings_manager.py:3162
+#: settings_manager.py:3232
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
 "lettre ou un chiffre est nécessaire)"
 msgstr ""
 
-#: blueprints/profiles.py:607 settings_manager.py:3202 settings_manager.py:3279
-#: settings_manager.py:3331
+#: blueprints/profiles.py:607 settings_manager.py:3272 settings_manager.py:3349
+#: settings_manager.py:3401
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr ""
 
-#: settings_manager.py:3223
+#: settings_manager.py:3293
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr ""
 
-#: settings_manager.py:3259 settings_manager.py:3284
+#: settings_manager.py:3329 settings_manager.py:3354
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr ""
 
-#: settings_manager.py:3296
+#: settings_manager.py:3366
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr ""
 
-#: settings_manager.py:3312
+#: settings_manager.py:3382
 msgid "Mode de thème inconnu"
 msgstr ""
 
-#: settings_manager.py:3315
+#: settings_manager.py:3385
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr ""
 
-#: settings_manager.py:3508
+#: settings_manager.py:3579
 msgid "Payload invalide"
 msgstr ""
 
-#: settings_manager.py:3511
+#: settings_manager.py:3582
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr ""
 
-#: settings_manager.py:3515
+#: settings_manager.py:3586
 msgid "Section 'profile' manquante"
 msgstr ""
 
@@ -871,7 +873,7 @@ msgid "Choisir fichier"
 msgstr ""
 
 #: blueprints/core.py:199 templates/guide.html:211 templates/menu_style.html:77
-#: templates/menu_style.html:100
+#: templates/menu_style.html:101
 msgid "Cartes"
 msgstr ""
 
@@ -916,10 +918,10 @@ msgstr ""
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:164 templates/menu_data_parcours.html:265
 #: templates/menu_data_parcours.html:368 templates/menu_images.html:118
-#: templates/menu_stats.html:71 templates/menu_style.html:341
-#: templates/menu_style.html:366 templates/menu_style.html:391
-#: templates/menu_style.html:419 templates/menu_style.html:450
-#: templates/menu_style.html:478 templates/modal_evolution.html:18
+#: templates/menu_stats.html:71 templates/menu_style.html:346
+#: templates/menu_style.html:371 templates/menu_style.html:396
+#: templates/menu_style.html:424 templates/menu_style.html:455
+#: templates/menu_style.html:483 templates/modal_evolution.html:18
 #: templates/modal_evolution.html:60 templates/modal_evolution.html:84
 #: templates/modal_loading.html:14 templates/stats_page.html:592
 #: templates/stats_page.html:667 templates/stats_page.html:754
@@ -4525,8 +4527,9 @@ msgstr ""
 msgid "${period} (au ${date})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:723 static/js/parcours_play.mjs:1354
-#: static/js/parcours_tbar.mjs:71 static/js/parcours_tbar.mjs:158
+#: static/js/chart_labels.mjs:723 static/js/parcours_cards_ui.mjs:86
+#: static/js/parcours_play.mjs:1356 static/js/parcours_tbar.mjs:71
+#: static/js/parcours_tbar.mjs:158
 #, python-brace-format
 msgid "Jour ${n}"
 msgstr ""
@@ -5554,7 +5557,7 @@ msgid "doublons ignorés"
 msgstr ""
 
 #: static/js/gc_logs.js:787 static/js/labs.js:1106
-#: static/js/parcours_collect.js:379 static/js/profiles.js:262
+#: static/js/parcours_collect.js:379 static/js/profiles.js:263
 msgid "Import échoué"
 msgstr ""
 
@@ -5824,14 +5827,14 @@ msgstr ""
 #: static/js/parcours_list.mjs:173 static/js/parcours_list.mjs:419
 #: static/js/parcours_photos_panel.mjs:635
 #: static/js/parcours_photos_panel.mjs:642 static/js/parcours_plan.mjs:455
-#: static/js/parcours_plan.mjs:462 static/js/profiles.js:803
+#: static/js/parcours_plan.mjs:462 static/js/profiles.js:804
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:417
 #: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:598
 #: static/js/stats_page_dashboard.js:607 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:580 static/js/stats_ui.js:1837 static/js/ui.js:5324
-#: templates/menu_filtre.html:87 templates/menu_style.html:367
+#: templates/menu_filtre.html:87 templates/menu_style.html:372
 #: templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr ""
@@ -5879,7 +5882,7 @@ msgid "Descendre"
 msgstr ""
 
 #: static/js/images_ui.js:1355 static/js/parcours_list.mjs:162
-#: static/js/profiles.js:794 static/js/profiles.js:2247
+#: static/js/profiles.js:795 static/js/profiles.js:2250
 #: static/js/stats_page_cards.js:410 static/js/stats_page_cards.js:493
 #: static/js/stats_ui.js:579
 msgid "Dupliquer"
@@ -6267,7 +6270,7 @@ msgstr ""
 msgid "Garder"
 msgstr ""
 
-#: static/js/labs.js:938 templates/menu_style.html:479
+#: static/js/labs.js:938 templates/menu_style.html:484
 msgid "Remplacer"
 msgstr ""
 
@@ -6444,8 +6447,8 @@ msgid ""
 msgstr ""
 
 #: static/js/labs.js:1821 templates/guide.html:249
-#: templates/menu_images.html:163 templates/menu_informations.html:147
-#: templates/menu_stats.html:304
+#: templates/menu_cards_parcours.html:209 templates/menu_images.html:163
+#: templates/menu_informations.html:147 templates/menu_stats.html:304
 msgid "Position"
 msgstr ""
 
@@ -6985,9 +6988,9 @@ msgstr ""
 #: templates/menu_data.html:661 templates/menu_data.html:678
 #: templates/menu_data.html:690 templates/menu_data.html:707
 #: templates/menu_stats.html:565 templates/menu_style.html:52
-#: templates/menu_style.html:328 templates/menu_style.html:360
-#: templates/menu_style.html:385 templates/menu_style.html:413
-#: templates/menu_style.html:436 templates/menu_style.html:472
+#: templates/menu_style.html:333 templates/menu_style.html:365
+#: templates/menu_style.html:390 templates/menu_style.html:418
+#: templates/menu_style.html:441 templates/menu_style.html:477
 #: templates/modal_evolution.html:9 templates/modal_evolution.html:39
 #: templates/modal_evolution.html:78 templates/modal_first_use.html:33
 #: templates/modal_infos.html:11 templates/modal_video_ready.html:11
@@ -7104,9 +7107,9 @@ msgstr ""
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr ""
 
-#: static/js/parcours_adjust.mjs:56 static/js/parcours_data.js:475
-#: static/js/parcours_data.js:1121 static/js/parcours_data.js:1495
-#: static/js/parcours_photos_panel.mjs:1202
+#: static/js/parcours_adjust.mjs:56 static/js/parcours_data.js:383
+#: static/js/parcours_data.js:945 static/js/parcours_data.js:1271
+#: static/js/parcours_data.js:1707 static/js/parcours_photos_panel.mjs:1202
 #: static/js/parcours_photos_panel.mjs:1249
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:116
 #: static/js/parcours_upload.mjs:121 static/js/parcours_upload.mjs:122
@@ -7114,6 +7117,54 @@ msgstr ""
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 msgid "Parcours"
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:88 static/js/parcours_play.mjs:1358
+#, python-brace-format
+msgid "${n} jours plus tard"
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:94 static/js/parcours_cards_ui.mjs:175
+msgid "Mon parcours"
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:98 static/js/parcours_play.mjs:1378
+#, python-brace-format
+msgid "${n} journées"
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:207 static/js/parcours_info_ui.mjs:258
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; "
+"${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une"
+" couleur plus lisible."
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:209 static/js/parcours_info_ui.mjs:260
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 "
+"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
+"lisible."
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:211 static/js/parcours_info_ui.mjs:262
+#, python-brace-format
+msgid ""
+"Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 "
+"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
+"lisible."
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:298
+msgid "Remettre tous les réglages des cartons par défaut ?"
+msgstr ""
+
+#: static/js/parcours_cards_ui.mjs:299 static/js/parcours_cards_ui.mjs:302
+#: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
+#: static/js/profiles.js:803 templates/menu_style.html:397
+msgid "Réinitialiser"
 msgstr ""
 
 #: static/js/parcours_collect.js:130
@@ -7233,96 +7284,106 @@ msgstr ""
 msgid "Compléter depuis geocaching.com"
 msgstr ""
 
-#: static/js/parcours_data.js:475
+#: static/js/parcours_data.js:383
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr ""
 
-#: static/js/parcours_data.js:676
+#: static/js/parcours_data.js:549
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr ""
 
-#: static/js/parcours_data.js:680
+#: static/js/parcours_data.js:553
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
 "fichier My Finds sur la page Mes Géocaches, ou changez les dates."
 msgstr ""
 
-#: static/js/parcours_data.js:683
+#: static/js/parcours_data.js:556
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr ""
 
-#: static/js/parcours_data.js:685
+#: static/js/parcours_data.js:558
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr ""
 
-#: static/js/parcours_data.js:905 static/js/parcours_stops_panel.mjs:815
+#: static/js/parcours_data.js:758 static/js/parcours_stops_panel.mjs:815
 msgid "Lire depuis ici"
 msgstr ""
 
-#: static/js/parcours_data.js:938 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:782 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:567
 msgid "Une journée"
 msgstr ""
 
-#: static/js/parcours_data.js:938 static/js/parcours_list.mjs:115
+#: static/js/parcours_data.js:782 static/js/parcours_list.mjs:115
 #: static/js/parcours_list.mjs:567 static/js/parcours_stops_panel.mjs:278
 #: static/js/stats_panels.js:1534 static/js/ui.js:7197
 #, python-brace-format
 msgid "${n} jours"
 msgstr ""
 
-#: static/js/parcours_data.js:1010
+#: static/js/parcours_data.js:848
 msgid "Reprendre le suivi"
 msgstr ""
 
-#: static/js/parcours_data.js:1069
+#: static/js/parcours_data.js:895
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr ""
 
-#: static/js/parcours_data.js:1070
+#: static/js/parcours_data.js:896
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr ""
 
-#: static/js/parcours_data.js:1121
+#: static/js/parcours_data.js:945
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:1420
+#: static/js/parcours_data.js:1203
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
 msgstr ""
 
-#: static/js/parcours_data.js:1421
+#: static/js/parcours_data.js:1204
 msgid "Annuler les ajustements"
 msgstr ""
 
-#: static/js/parcours_data.js:1424
+#: static/js/parcours_data.js:1207
 msgid "Tout annuler"
 msgstr ""
 
-#: static/js/parcours_data.js:1495
+#: static/js/parcours_data.js:1271
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:1620
+#: static/js/parcours_data.js:1376
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
+msgstr ""
+
+#: static/js/parcours_data.js:1706
+msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
+msgstr ""
+
+#: static/js/parcours_data.js:1707
+msgid ""
+"Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
+" lecture."
 msgstr ""
 
 #: static/js/parcours_info_ui.mjs:81
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1088
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1090
 #, python-brace-format
 msgid "par ${owner}"
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1005
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1007
 msgid "coords corrigées"
 msgstr ""
 
@@ -7350,37 +7411,8 @@ msgid ""
 "parcours."
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:258
-#, python-brace-format
-msgid ""
-"Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; "
-"${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une"
-" couleur plus lisible."
-msgstr ""
-
-#: static/js/parcours_info_ui.mjs:260
-#, python-brace-format
-msgid ""
-"Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 "
-"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
-"lisible."
-msgstr ""
-
-#: static/js/parcours_info_ui.mjs:262
-#, python-brace-format
-msgid ""
-"Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 "
-"recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
-"lisible."
-msgstr ""
-
 #: static/js/parcours_info_ui.mjs:391
 msgid "Remettre tous les réglages de la fiche par défaut ?"
-msgstr ""
-
-#: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:802 templates/menu_style.html:392
-msgid "Réinitialiser"
 msgstr ""
 
 #: static/js/parcours_labels.mjs:72 static/js/parcours_labels.mjs:225
@@ -7684,7 +7716,7 @@ msgstr ""
 msgid "Dupliquer le parcours"
 msgstr ""
 
-#: static/js/parcours_list.mjs:164 static/js/profiles.js:801
+#: static/js/parcours_list.mjs:164 static/js/profiles.js:802
 #: static/js/stats_page_cards.js:462 templates/app.html:278
 #: templates/app.html:279 templates/guide.html:136 templates/guide.html:345
 #: templates/guide.html:351 templates/guide.html:585 templates/guide.html:782
@@ -8157,6 +8189,7 @@ msgstr ""
 #: static/js/parcours_stops_panel.mjs:1262 static/js/stats_page_cards.js:666
 #: static/js/stats_page_links.js:299 static/js/stats_page_links.js:362
 #: static/js/stats_page_links.js:416 static/js/stats_page_links.js:436
+#: templates/menu_cards_parcours.html:36
 msgid "Voir sur la carte"
 msgstr ""
 
@@ -8329,21 +8362,11 @@ msgstr ""
 msgid "Poser une base ici"
 msgstr ""
 
-#: static/js/parcours_play.mjs:1348
-#, python-brace-format
-msgid "${n} jours plus tard · ${date}"
-msgstr ""
-
-#: static/js/parcours_play.mjs:1372 static/js/parcours_play.mjs:1389
-#, python-brace-format
-msgid "${n} journées"
-msgstr ""
-
-#: static/js/parcours_play.mjs:1374
+#: static/js/parcours_play.mjs:1387
 msgid "Le parcours"
 msgstr ""
 
-#: static/js/parcours_play.mjs:1390 static/js/parcours_tbar.mjs:94
+#: static/js/parcours_play.mjs:1395 static/js/parcours_tbar.mjs:94
 msgid "Fin du parcours"
 msgstr ""
 
@@ -8565,12 +8588,12 @@ msgstr ""
 
 #: static/js/parcours_stops_panel.mjs:1103
 #: static/js/parcours_stops_panel.mjs:1187
-#: templates/menu_data_parcours.html:332
+#: templates/menu_cards_parcours.html:28 templates/menu_data_parcours.html:332
 msgid "Journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1152 static/js/profiles.js:800
-#: static/js/profiles.js:2232 templates/stats_page.html:824
+#: static/js/parcours_stops_panel.mjs:1152 static/js/profiles.js:801
+#: static/js/profiles.js:2235 templates/stats_page.html:824
 msgid "Renommer"
 msgstr ""
 
@@ -8965,283 +8988,283 @@ msgstr ""
 msgid "un par visiteur"
 msgstr ""
 
-#: static/js/profiles.js:45 static/js/stats_page_links.js:453
+#: static/js/profiles.js:46 static/js/stats_page_links.js:453
 #: templates/_app_header.html:19 templates/_app_header.html:21
 #: templates/app.html:41 templates/guide.html:131 templates/guide.html:640
 msgid "Évolution"
 msgstr ""
 
-#: static/js/profiles.js:45 static/js/stats_page_links.js:451
+#: static/js/profiles.js:46 static/js/stats_page_links.js:451
 #: templates/_app_header.html:14 templates/_app_header.html:16
 #: templates/guide.html:131 templates/guide.html:174 templates/guide.html:640
 #: templates/menu_data.html:27
 msgid "Mes Géocaches"
 msgstr ""
 
-#: static/js/profiles.js:99
+#: static/js/profiles.js:100
 msgid "espace"
 msgstr ""
 
-#: static/js/profiles.js:269
+#: static/js/profiles.js:270
 #, python-brace-format
 msgid "Thème \"${name}\" importé dans le mode « ${mode} »"
 msgstr ""
 
-#: static/js/profiles.js:273
+#: static/js/profiles.js:274
 #, python-brace-format
 msgid "Thème \"${name}\" importé"
 msgstr ""
 
-#: static/js/profiles.js:278
+#: static/js/profiles.js:279
 msgid "Erreur import du thème"
 msgstr ""
 
-#: static/js/profiles.js:303
+#: static/js/profiles.js:304
 msgid "Erreur API"
 msgstr ""
 
-#: static/js/profiles.js:309
+#: static/js/profiles.js:310
 #, python-brace-format
 msgid "Erreur: ${message}"
 msgstr ""
 
-#: static/js/profiles.js:418 static/js/profiles.js:1302
+#: static/js/profiles.js:419 static/js/profiles.js:1303
 #, python-brace-format
 msgid "Thème \"${name}\" chargé"
 msgstr ""
 
-#: static/js/profiles.js:448
+#: static/js/profiles.js:449
 #, python-brace-format
 msgid "Thème \"${name}\" sauvegardé"
 msgstr ""
 
-#: static/js/profiles.js:488
+#: static/js/profiles.js:489
 #, python-brace-format
 msgid "Thème \"${name}\" créé, mais l'enregistrement des réglages a échoué"
 msgstr ""
 
-#: static/js/profiles.js:498
+#: static/js/profiles.js:499
 #, python-brace-format
 msgid "Thème \"${name}\" créé"
 msgstr ""
 
-#: static/js/profiles.js:513
+#: static/js/profiles.js:514
 #, python-brace-format
 msgid "Thème dupliqué: \"${name}\""
 msgstr ""
 
-#: static/js/profiles.js:533
+#: static/js/profiles.js:534
 #, python-brace-format
 msgid "Thème copié dans le mode « ${mode} » : \"${name}\""
 msgstr ""
 
-#: static/js/profiles.js:548
+#: static/js/profiles.js:549
 #, python-brace-format
 msgid "Thème \"${name}\" supprimé"
 msgstr ""
 
-#: static/js/profiles.js:603
+#: static/js/profiles.js:604
 #, python-brace-format
 msgid "Thème \"${name}\" réinitialisé"
 msgstr ""
 
-#: static/js/profiles.js:630 static/js/stats_page_exports.js:330
+#: static/js/profiles.js:631 static/js/stats_page_exports.js:330
 #: static/js/stats_page_exports.js:356
 msgid "Export échoué"
 msgstr ""
 
-#: static/js/profiles.js:641
+#: static/js/profiles.js:642
 #, python-brace-format
 msgid "Thème \"${name}\" exporté"
 msgstr ""
 
-#: static/js/profiles.js:644
+#: static/js/profiles.js:645
 msgid "Erreur export du thème"
 msgstr ""
 
-#: static/js/profiles.js:664
+#: static/js/profiles.js:665
 msgid "Thème introuvable ou UID manquant"
 msgstr ""
 
-#: static/js/profiles.js:677
+#: static/js/profiles.js:678
 msgid "Échec de la sauvegarde du thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:682
+#: static/js/profiles.js:683
 #, python-brace-format
 msgid "Thème \"${name}\" défini comme thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:692
+#: static/js/profiles.js:693
 msgid "Erreur lors de la définition du thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:706 static/js/profiles.js:946
+#: static/js/profiles.js:707 static/js/profiles.js:947
 msgid "Aucun thème"
 msgstr ""
 
-#: static/js/profiles.js:797
+#: static/js/profiles.js:798
 #, python-brace-format
 msgid "Copier vers « ${mode} »"
 msgstr ""
 
-#: static/js/profiles.js:807
+#: static/js/profiles.js:808
 msgid "Définir comme par défaut"
 msgstr ""
 
-#: static/js/profiles.js:869
+#: static/js/profiles.js:870
 msgid "Thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:916 static/js/stats_page.js:542
-#: templates/menu_style.html:409
+#: static/js/profiles.js:917 static/js/stats_page.js:542
+#: templates/menu_style.html:414
 msgid "Modifications non enregistrées"
 msgstr ""
 
-#: static/js/profiles.js:957
+#: static/js/profiles.js:958
 msgid "Choisir un thème"
 msgstr ""
 
-#: static/js/profiles.js:1133
+#: static/js/profiles.js:1134
 #, python-brace-format
 msgid ""
 "Le thème \"${name}\" contient des modifications non enregistrées. Que "
 "voulez-vous faire ?"
 msgstr ""
 
-#: static/js/profiles.js:1134
+#: static/js/profiles.js:1135
 msgid "Vous avez des modifications non enregistrées. Que voulez-vous faire ?"
 msgstr ""
 
-#: static/js/profiles.js:1306
+#: static/js/profiles.js:1307
 msgid "Erreur lors du chargement du thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:1333
+#: static/js/profiles.js:1334
 msgid "Aucun thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:1419
+#: static/js/profiles.js:1420
 #, python-brace-format
 msgid "Thème \"${selectedProfile}\" appliqué et défini comme thème par défaut"
 msgstr ""
 
-#: static/js/profiles.js:1420
+#: static/js/profiles.js:1421
 msgid "Aucun thème par défaut défini"
 msgstr ""
 
-#: static/js/profiles.js:1589
+#: static/js/profiles.js:1590
 msgid "Le thème n'a pas pu être chargé : aucun thème n'est actif."
 msgstr ""
 
-#: static/js/profiles.js:1997
+#: static/js/profiles.js:2000
 #, python-brace-format
 msgid "Créer le thème \"${name}\""
 msgstr ""
 
-#: static/js/profiles.js:2082 static/js/profiles.js:2426
+#: static/js/profiles.js:2085 static/js/profiles.js:2429
 msgid "Veuillez saisir un nom de thème"
 msgstr ""
 
-#: static/js/profiles.js:2135
+#: static/js/profiles.js:2138
 #, python-brace-format
 msgid ""
 "Le thème « ${name} » existe déjà. Les réglages affichés remplaceront ceux"
 " enregistrés."
 msgstr ""
 
-#: static/js/profiles.js:2175
+#: static/js/profiles.js:2178
 #, python-brace-format
 msgid "Réglages enregistrés dans \"${name}\""
 msgstr ""
 
-#: static/js/profiles.js:2219
+#: static/js/profiles.js:2222
 msgid "Enregistrer dans un nouveau thème"
 msgstr ""
 
-#: static/js/profiles.js:2219 templates/menu_style.html:327
+#: static/js/profiles.js:2222 templates/menu_style.html:332
 #: templates/stats_page.html:172
 msgid "Nouveau thème"
 msgstr ""
 
-#: static/js/profiles.js:2223 templates/menu_style.html:451
+#: static/js/profiles.js:2226 templates/menu_style.html:456
 msgid "Enregistrer le thème"
 msgstr ""
 
-#: static/js/profiles.js:2223 templates/menu_style.html:342
+#: static/js/profiles.js:2226 templates/menu_style.html:347
 #: templates/stats_page.html:755
 msgid "Créer"
 msgstr ""
 
-#: static/js/profiles.js:2230
+#: static/js/profiles.js:2233
 msgid "Renommer le thème"
 msgstr ""
 
-#: static/js/profiles.js:2245
+#: static/js/profiles.js:2248
 msgid "Dupliquer le thème"
 msgstr ""
 
-#: static/js/profiles.js:2261
+#: static/js/profiles.js:2264
 #, python-brace-format
 msgid "Copier le thème vers « ${mode} »"
 msgstr ""
 
-#: static/js/profiles.js:2263
+#: static/js/profiles.js:2266
 msgid "Copier"
 msgstr ""
 
-#: static/js/profiles.js:2304
+#: static/js/profiles.js:2307
 msgid "Le nom doit contenir au moins une lettre ou un chiffre"
 msgstr ""
 
-#: static/js/profiles.js:2324 static/js/profiles.js:2342
+#: static/js/profiles.js:2327 static/js/profiles.js:2345
 #, python-brace-format
 msgid "« ${conflict} » existe déjà : la copie sera nommée « ${suggested} »"
 msgstr ""
 
-#: static/js/profiles.js:2330
+#: static/js/profiles.js:2333
 #, python-brace-format
 msgid "Ce nom est déjà pris par un thème du mode « ${mode} »"
 msgstr ""
 
-#: static/js/profiles.js:2354
+#: static/js/profiles.js:2357
 #, python-brace-format
 msgid "« ${name} » est le thème actif : ses réglages seront mis à jour"
 msgstr ""
 
-#: static/js/profiles.js:2360
+#: static/js/profiles.js:2363
 #, python-brace-format
 msgid "« ${name} » existe déjà : ses réglages seront remplacés"
 msgstr ""
 
-#: static/js/profiles.js:2367
+#: static/js/profiles.js:2370
 #, python-brace-format
 msgid "Un thème nommé « ${name} » existe déjà"
 msgstr ""
 
-#: static/js/profiles.js:2368
+#: static/js/profiles.js:2371
 #, python-brace-format
 msgid ""
 "Ce nom est déjà pris par « ${conflict} » : les deux se réduisent au "
 "fichier « ${key} »"
 msgstr ""
 
-#: static/js/profiles.js:2377
+#: static/js/profiles.js:2380
 #, python-brace-format
 msgid "Caractères ignorés (${dropped}) : le thème sera enregistré sous « ${key} »"
 msgstr ""
 
-#: static/js/profiles.js:2479
+#: static/js/profiles.js:2482
 #, python-brace-format
 msgid "Thème renommé en \"${name}\""
 msgstr ""
 
-#: static/js/profiles.js:2492
+#: static/js/profiles.js:2495
 #, python-brace-format
 msgid "Êtes-vous sûr de vouloir supprimer le thème \"${name}\" ?"
 msgstr ""
 
-#: static/js/profiles.js:2511
+#: static/js/profiles.js:2514
 #, python-brace-format
 msgid ""
 "Êtes-vous sûr de vouloir réinitialiser le thème \"${name}\" aux valeurs "
@@ -9929,16 +9952,16 @@ msgid "Comme l'écran"
 msgstr ""
 
 #: static/js/stats_page_dashboard.js:348 templates/_app_header.html:52
-#: templates/menu_info_parcours.html:233 templates/menu_options.html:34
-#: templates/menu_stats.html:368 templates/menu_style.html:226
-#: templates/stats_page.html:887
+#: templates/menu_cards_parcours.html:194 templates/menu_info_parcours.html:233
+#: templates/menu_options.html:34 templates/menu_stats.html:368
+#: templates/menu_style.html:227 templates/stats_page.html:887
 msgid "Clair"
 msgstr ""
 
 #: static/js/stats_page_dashboard.js:349 templates/_app_header.html:53
-#: templates/menu_info_parcours.html:236 templates/menu_options.html:35
-#: templates/menu_stats.html:367 templates/menu_style.html:229
-#: templates/stats_page.html:888
+#: templates/menu_cards_parcours.html:191 templates/menu_info_parcours.html:236
+#: templates/menu_options.html:35 templates/menu_stats.html:367
+#: templates/menu_style.html:230 templates/stats_page.html:888
 msgid "Sombre"
 msgstr ""
 
@@ -10122,7 +10145,8 @@ msgstr ""
 msgid "Début"
 msgstr ""
 
-#: static/js/stats_page_editor.js:281
+#: static/js/stats_page_editor.js:281 templates/menu_cards_parcours.html:29
+#: templates/menu_cards_parcours.html:95
 msgid "Fin"
 msgstr ""
 
@@ -11751,7 +11775,8 @@ msgid "Détail"
 msgstr ""
 
 #: static/js/stats_panels.js:3032 static/js/stats_panels.js:3086
-#: templates/menu_informations.html:72 templates/menu_informations.html:127
+#: templates/menu_cards_parcours.html:79 templates/menu_informations.html:72
+#: templates/menu_informations.html:127
 msgid "Date"
 msgstr ""
 
@@ -12617,6 +12642,7 @@ msgid "Dossier vidéo: ${folder}"
 msgstr ""
 
 #: static/js/ui.js:7630 static/js/ui.js:7632 static/js/ui.js:7637
+#: templates/menu_cards_parcours.html:27 templates/menu_cards_parcours.html:51
 msgid "Ouverture"
 msgstr ""
 
@@ -13193,11 +13219,11 @@ msgid "Guide"
 msgstr ""
 
 #: templates/_app_header.html:50 templates/guide.html:236
-#: templates/guide.html:513 templates/menu_images.html:215
-#: templates/menu_names.html:282 templates/menu_options.html:31
-#: templates/menu_photos_parcours.html:264 templates/menu_stats.html:356
-#: templates/menu_trail.html:94 templates/menu_zones.html:128
-#: templates/stats_page.html:485
+#: templates/guide.html:513 templates/menu_cards_parcours.html:137
+#: templates/menu_images.html:215 templates/menu_names.html:282
+#: templates/menu_options.html:31 templates/menu_photos_parcours.html:264
+#: templates/menu_stats.html:356 templates/menu_trail.html:94
+#: templates/menu_zones.html:128 templates/stats_page.html:485
 msgid "Apparence"
 msgstr ""
 
@@ -14120,7 +14146,7 @@ msgstr ""
 msgid "noir et blanc, version claire ou sombre"
 msgstr ""
 
-#: templates/guide.html:215 templates/menu_style.html:120
+#: templates/guide.html:215 templates/menu_style.html:121
 msgid "Vectorielle"
 msgstr ""
 
@@ -14130,8 +14156,8 @@ msgid ""
 "fond) et l'épaisseur des traits"
 msgstr ""
 
-#: templates/guide.html:216 templates/menu_style.html:125
-#: templates/menu_style.html:127
+#: templates/guide.html:216 templates/menu_style.html:126
+#: templates/menu_style.html:128
 msgid "Aquarelle"
 msgstr ""
 
@@ -14244,7 +14270,7 @@ msgstr ""
 msgid "Ajoutez un titre et des informations"
 msgstr ""
 
-#: templates/guide.html:246 templates/menu_style.html:93
+#: templates/guide.html:246 templates/menu_style.html:94
 msgid "Titres"
 msgstr ""
 
@@ -14281,9 +14307,9 @@ msgstr ""
 msgid "Réglez le"
 msgstr ""
 
-#: templates/guide.html:249 templates/menu_info_parcours.html:211
-#: templates/menu_informations.html:144 templates/menu_informations.html:285
-#: templates/menu_stats.html:383
+#: templates/guide.html:249 templates/menu_cards_parcours.html:171
+#: templates/menu_info_parcours.html:211 templates/menu_informations.html:144
+#: templates/menu_informations.html:285 templates/menu_stats.html:383
 msgid "Texte"
 msgstr ""
 
@@ -17149,6 +17175,240 @@ msgstr ""
 msgid "Durée du fondu de sortie, en secondes"
 msgstr ""
 
+#: templates/menu_cards_parcours.html:8 templates/menu_style.html:92
+msgid "Cartons"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:15
+msgid ""
+"Les cartons sont coupés : ils s'allument avec « Nuit et carton » dans les"
+" réglages de lecture."
+msgstr ""
+
+#: templates/menu_cards_parcours.html:17
+msgid "Aller aux réglages de lecture"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:25 templates/stats_page.html:795
+#: templates/stats_page.html:985
+msgid "Aperçu"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:26
+msgid "Carton montré"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:33
+msgid "Aperçu du carton"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:38
+msgid ""
+"Avec le parcours ouvert : ses vrais textes ; ses photos favorites sont "
+"figurées par des cadres gris."
+msgstr ""
+
+#: templates/menu_cards_parcours.html:40
+msgid ""
+"Aucune ligne cochée pour ce carton : seules ses photos s'afficheront, "
+"s'il en a."
+msgstr ""
+
+#: templates/menu_cards_parcours.html:46 templates/menu_info_parcours.html:81
+#: templates/menu_stats.html:90
+msgid "Contenu"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:54 templates/menu_cards_parcours.html:98
+#: templates/menu_informations.html:52
+msgid "Nom du parcours"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:58 templates/menu_cards_parcours.html:102
+msgid "Dates"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:62 templates/menu_cards_parcours.html:106
+msgid "Bilan"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:66 templates/menu_cards_parcours.html:91
+#: templates/menu_photos_parcours.html:85
+msgid "Photo favorite"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:68 templates/menu_cards_parcours.html:112
+msgid "Ligne libre"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:69
+msgid "Ex. : Une semaine en Bretagne"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:72
+msgid "Journées"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:75
+msgid "« Jour n »"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:83
+msgid "« n jours plus tard »"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:87
+msgid "Bilan de la journée"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:110
+msgid "Mosaïque des photos favorites"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:113
+msgid "Ex. : À bientôt sur les chemins"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:117
+msgid "Le bilan compte"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:120
+msgid "Les étapes"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:124
+msgid "La distance"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:128
+msgid "Les journées"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:131
+msgid ""
+"Une ligne décochée disparaît et les suivantes remontent : la première "
+"ligne affichée prend le style du titre. Les photos favorites se "
+"choisissent dans l'onglet Photos ; le nombre de journées n'apparaît que "
+"pour un parcours de plusieurs jours."
+msgstr ""
+
+#: templates/menu_cards_parcours.html:140
+msgid "Couleurs et police de la fiche des caches"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:144
+msgid ""
+"Les cartons reprennent le design, la police et les couleurs de la fiche "
+"des caches (sous-onglet Fiches). Coupez l'interrupteur pour leur donner "
+"les leurs, en partant de ce que vous voyez."
+msgstr ""
+
+#: templates/menu_cards_parcours.html:146
+msgid "Design des cartons"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:148
+msgid "Encadré"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:149 templates/menu_info_parcours.html:172
+msgid "Bandeau"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:150
+msgid "Bande pleine largeur"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:151 templates/menu_info_parcours.html:173
+msgid "Texte seul"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:160 templates/menu_info_parcours.html:183
+#: templates/menu_informations.html:164 templates/menu_names.html:284
+msgid "Police"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:162 templates/menu_info_parcours.html:185
+#: templates/menu_names.html:286
+msgid "Sans empattement"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:163 templates/menu_info_parcours.html:186
+#: templates/menu_names.html:287
+msgid "Avec empattement"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:164 templates/menu_info_parcours.html:187
+#: templates/menu_names.html:289
+msgid "Arrondie"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:165 templates/menu_info_parcours.html:188
+msgid "Condensée"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:166 templates/menu_info_parcours.html:189
+#: templates/menu_names.html:43 templates/menu_names.html:288
+msgid "Machine à écrire"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:167 templates/menu_info_parcours.html:190
+#: templates/menu_names.html:291
+msgid "Manuscrite"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:175 templates/menu_images.html:293
+#: templates/menu_info_parcours.html:215 templates/menu_informations.html:212
+#: templates/menu_names.html:352 templates/menu_stats.html:379
+#: templates/stats_page.html:884
+msgid "Fond"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:179
+msgid "Accent"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:183 templates/menu_images.html:297
+#: templates/menu_info_parcours.html:225 templates/menu_names.html:364
+#: templates/menu_stats.html:391
+msgid "Opacité du fond"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:211 templates/menu_info_parcours.html:33
+#: templates/menu_photos_parcours.html:204
+msgid "En haut"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:212 templates/menu_stats.html:311
+msgid "Au centre"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:213 templates/menu_info_parcours.html:34
+#: templates/menu_photos_parcours.html:203
+msgid "En bas"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:219
+msgid "Titre à la couleur d'accent"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:223
+msgid "Titre en majuscules"
+msgstr ""
+
+#: templates/menu_cards_parcours.html:227
+msgid ""
+"Bandeau : le fond prend la couleur d'accent, le texte s'y adapte. Bande "
+"pleine largeur : filets d'accent en haut et en bas. Texte seul : le fond "
+"devient le liseré des lettres. La planche de fin de journée garde son "
+"effet de nuit."
+msgstr ""
+
+#: templates/menu_cards_parcours.html:232 templates/menu_info_parcours.html:249
+msgid "Tout réinitialiser"
+msgstr ""
+
 #: templates/menu_data.html:12
 msgid "action en attente"
 msgstr ""
@@ -18354,17 +18614,6 @@ msgstr ""
 msgid "Retourner en miroir"
 msgstr ""
 
-#: templates/menu_images.html:293 templates/menu_info_parcours.html:215
-#: templates/menu_informations.html:212 templates/menu_names.html:352
-#: templates/menu_stats.html:379 templates/stats_page.html:884
-msgid "Fond"
-msgstr ""
-
-#: templates/menu_images.html:297 templates/menu_info_parcours.html:225
-#: templates/menu_names.html:364 templates/menu_stats.html:391
-msgid "Opacité du fond"
-msgstr ""
-
 #: templates/menu_images.html:301
 msgid "Marge intérieure"
 msgstr ""
@@ -18520,14 +18769,6 @@ msgstr ""
 msgid "Nulle part"
 msgstr ""
 
-#: templates/menu_info_parcours.html:33 templates/menu_photos_parcours.html:204
-msgid "En haut"
-msgstr ""
-
-#: templates/menu_info_parcours.html:34 templates/menu_photos_parcours.html:203
-msgid "En bas"
-msgstr ""
-
 #: templates/menu_info_parcours.html:45
 msgid "Durée minimale"
 msgstr ""
@@ -18589,10 +18830,6 @@ msgstr ""
 msgid ""
 "La fiche est coupée — celle épinglée sur la carte est un exemple : rien "
 "ne s'affichera dans la lecture ni dans la vidéo."
-msgstr ""
-
-#: templates/menu_info_parcours.html:81 templates/menu_stats.html:90
-msgid "Contenu"
 msgstr ""
 
 #: templates/menu_info_parcours.html:88
@@ -18670,44 +18907,6 @@ msgstr ""
 msgid "Étiquette"
 msgstr ""
 
-#: templates/menu_info_parcours.html:172
-msgid "Bandeau"
-msgstr ""
-
-#: templates/menu_info_parcours.html:173
-msgid "Texte seul"
-msgstr ""
-
-#: templates/menu_info_parcours.html:183 templates/menu_informations.html:164
-#: templates/menu_names.html:284
-msgid "Police"
-msgstr ""
-
-#: templates/menu_info_parcours.html:185 templates/menu_names.html:286
-msgid "Sans empattement"
-msgstr ""
-
-#: templates/menu_info_parcours.html:186 templates/menu_names.html:287
-msgid "Avec empattement"
-msgstr ""
-
-#: templates/menu_info_parcours.html:187 templates/menu_names.html:289
-msgid "Arrondie"
-msgstr ""
-
-#: templates/menu_info_parcours.html:188
-msgid "Condensée"
-msgstr ""
-
-#: templates/menu_info_parcours.html:189 templates/menu_names.html:43
-#: templates/menu_names.html:288
-msgid "Machine à écrire"
-msgstr ""
-
-#: templates/menu_info_parcours.html:190 templates/menu_names.html:291
-msgid "Manuscrite"
-msgstr ""
-
 #: templates/menu_info_parcours.html:194 templates/menu_names.html:79
 #: templates/menu_stats.html:404
 msgid "Taille du texte"
@@ -18753,10 +18952,6 @@ msgid ""
 "plus grand que la fiche posée à côté de la cache."
 msgstr ""
 
-#: templates/menu_info_parcours.html:249
-msgid "Tout réinitialiser"
-msgstr ""
-
 #: templates/menu_informations.html:11
 msgid "Mode de réglage"
 msgstr ""
@@ -18785,10 +18980,6 @@ msgstr ""
 
 #: templates/menu_informations.html:50
 msgid "Titre affiché"
-msgstr ""
-
-#: templates/menu_informations.html:52
-msgid "Nom du parcours"
 msgstr ""
 
 #: templates/menu_informations.html:53 templates/menu_informations.html:59
@@ -19015,7 +19206,7 @@ msgid "Gauche (px)"
 msgstr ""
 
 #: templates/menu_informations.html:388 templates/menu_names.html:331
-#: templates/menu_style.html:180 templates/menu_trail.html:114
+#: templates/menu_style.html:181 templates/menu_trail.html:114
 #: templates/menu_trail_parcours.html:36 templates/menu_zones.html:139
 msgid "Opacité"
 msgstr ""
@@ -19671,10 +19862,6 @@ msgstr ""
 msgid "Montrer dans la lecture et la vidéo"
 msgstr ""
 
-#: templates/menu_photos_parcours.html:85
-msgid "Photo favorite"
-msgstr ""
-
 #: templates/menu_photos_parcours.html:86
 msgid ""
 "Les favorites ornent les cartons d'ouverture, de journée et de fin, et "
@@ -20318,7 +20505,7 @@ msgid "jours"
 msgstr ""
 
 #: templates/menu_points.html:468 templates/menu_points.html:490
-#: templates/menu_style.html:170
+#: templates/menu_style.html:171
 msgid "Intensité"
 msgstr ""
 
@@ -20850,10 +21037,6 @@ msgstr ""
 msgid "Coin d'ancrage"
 msgstr ""
 
-#: templates/menu_stats.html:311
-msgid "Au centre"
-msgstr ""
-
 #: templates/menu_stats.html:338
 msgid "Vide : hauteur automatique ; ignoré pour les grilles (cases carrées)."
 msgstr ""
@@ -21369,7 +21552,7 @@ msgstr ""
 msgid "Autres options d'enregistrement"
 msgstr ""
 
-#: templates/menu_style.html:29 templates/menu_style.html:435
+#: templates/menu_style.html:29 templates/menu_style.html:440
 msgid "Enregistrer sous…"
 msgstr ""
 
@@ -21394,188 +21577,188 @@ msgstr ""
 msgid "Fiches"
 msgstr ""
 
-#: templates/menu_style.html:104
+#: templates/menu_style.html:105
 msgid "OpenStreetMap"
 msgstr ""
 
-#: templates/menu_style.html:111
+#: templates/menu_style.html:112
 msgid "Stamen Toner"
 msgstr ""
 
-#: templates/menu_style.html:118 templates/menu_style.html:196
+#: templates/menu_style.html:119 templates/menu_style.html:197
 msgid "Carte vectorielle"
 msgstr ""
 
-#: templates/menu_style.html:133
+#: templates/menu_style.html:134
 msgid "Relief (Stamen Terrain)"
 msgstr ""
 
-#: templates/menu_style.html:135
+#: templates/menu_style.html:136
 msgid "Relief"
 msgstr ""
 
-#: templates/menu_style.html:140
+#: templates/menu_style.html:141
 msgid "Randonnée (Stadia Outdoors)"
 msgstr ""
 
-#: templates/menu_style.html:142
+#: templates/menu_style.html:143
 msgid "Randonnée"
 msgstr ""
 
-#: templates/menu_style.html:149
+#: templates/menu_style.html:150
 msgid "Plan IGN (France)"
 msgstr ""
 
-#: templates/menu_style.html:151
+#: templates/menu_style.html:152
 msgid "Plan IGN"
 msgstr ""
 
-#: templates/menu_style.html:160
+#: templates/menu_style.html:161
 msgid "Relief IGN (France)"
 msgstr ""
 
-#: templates/menu_style.html:167
+#: templates/menu_style.html:168
 msgid "Estompage du relief"
 msgstr ""
 
-#: templates/menu_style.html:177
+#: templates/menu_style.html:178
 msgid "Courbes de niveau"
 msgstr ""
 
-#: templates/menu_style.html:186
+#: templates/menu_style.html:187
 msgid ""
 "Se superposent à tous les fonds. Courbes visibles à partir d'un zoom "
 "régional."
 msgstr ""
 
-#: templates/menu_style.html:200
+#: templates/menu_style.html:201
 msgid "Définit la couleur des contours de la carte"
 msgstr ""
 
-#: templates/menu_style.html:200
+#: templates/menu_style.html:201
 msgid "Couleur contour"
 msgstr ""
 
-#: templates/menu_style.html:201
+#: templates/menu_style.html:202
 msgid "Cliquez pour choisir la couleur des contours"
 msgstr ""
 
-#: templates/menu_style.html:204
+#: templates/menu_style.html:205
 msgid "Définit la couleur de remplissage de la carte"
 msgstr ""
 
-#: templates/menu_style.html:204
+#: templates/menu_style.html:205
 msgid "Couleur remplissage"
 msgstr ""
 
-#: templates/menu_style.html:205
+#: templates/menu_style.html:206
 msgid "Cliquez pour choisir la couleur de remplissage"
 msgstr ""
 
-#: templates/menu_style.html:208
+#: templates/menu_style.html:209
 msgid "Définit la couleur de fond de la carte"
 msgstr ""
 
-#: templates/menu_style.html:208
+#: templates/menu_style.html:209
 msgid "Couleur fond"
 msgstr ""
 
-#: templates/menu_style.html:209
+#: templates/menu_style.html:210
 msgid "Cliquez pour choisir la couleur de fond"
 msgstr ""
 
-#: templates/menu_style.html:212
+#: templates/menu_style.html:213
 msgid "Définit l'épaisseur des contours de la carte (0 = aucun contour)"
 msgstr ""
 
-#: templates/menu_style.html:212
+#: templates/menu_style.html:213
 msgid "Largeur contour (0 = aucun)"
 msgstr ""
 
-#: templates/menu_style.html:214
+#: templates/menu_style.html:215
 msgid "Faites glisser pour ajuster l'épaisseur"
 msgstr ""
 
-#: templates/menu_style.html:222 templates/menu_style.html:224
+#: templates/menu_style.html:223 templates/menu_style.html:225
 msgid "Style Toner"
 msgstr ""
 
-#: templates/menu_style.html:247
+#: templates/menu_style.html:248
 msgid "Aperçu du flash"
 msgstr ""
 
-#: templates/menu_style.html:249
+#: templates/menu_style.html:250
 msgid ""
 "Rejoue le flash en boucle sur quelques caches visibles, sans lancer "
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
 " En mode « Couleurs GC », plusieurs types de caches clignotent ensemble."
 msgstr ""
 
-#: templates/menu_style.html:303
+#: templates/menu_style.html:308
 msgid "Titre et informations"
 msgstr ""
 
-#: templates/menu_style.html:332 templates/menu_style.html:333
+#: templates/menu_style.html:337 templates/menu_style.html:338
 #: templates/stats_page.html:184
 msgid "Nom du thème"
 msgstr ""
 
-#: templates/menu_style.html:356
+#: templates/menu_style.html:361
 msgid "Confirmer la suppression"
 msgstr ""
 
-#: templates/menu_style.html:357 templates/menu_style.html:382
+#: templates/menu_style.html:362 templates/menu_style.html:387
 #: templates/modal_evolution.html:75
 msgid "Cette action est définitive"
 msgstr ""
 
-#: templates/menu_style.html:363
+#: templates/menu_style.html:368
 msgid "Êtes-vous sûr de vouloir supprimer ce thème ?"
 msgstr ""
 
-#: templates/menu_style.html:381
+#: templates/menu_style.html:386
 msgid "Confirmer la réinitialisation"
 msgstr ""
 
-#: templates/menu_style.html:388
+#: templates/menu_style.html:393
 msgid "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 msgstr ""
 
-#: templates/menu_style.html:410
+#: templates/menu_style.html:415
 msgid "Le thème actif a été modifié"
 msgstr ""
 
-#: templates/menu_style.html:416
+#: templates/menu_style.html:421
 msgid "Vous avez des modifications non enregistrées."
 msgstr ""
 
-#: templates/menu_style.html:420
+#: templates/menu_style.html:425
 msgid "Abandonner"
 msgstr ""
 
-#: templates/menu_style.html:421
+#: templates/menu_style.html:426
 msgid "Enregistrer et charger"
 msgstr ""
 
-#: templates/menu_style.html:440
+#: templates/menu_style.html:445
 msgid "Thème de destination"
 msgstr ""
 
-#: templates/menu_style.html:441
+#: templates/menu_style.html:446
 msgid "Choisir un thème ou saisir un nouveau nom"
 msgstr ""
 
-#: templates/menu_style.html:442
+#: templates/menu_style.html:447
 msgid ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
 msgstr ""
 
-#: templates/menu_style.html:468
+#: templates/menu_style.html:473
 msgid "Remplacer le thème ?"
 msgstr ""
 
-#: templates/menu_style.html:469
+#: templates/menu_style.html:474
 msgid "Les réglages enregistrés du thème seront perdus"
 msgstr ""
 
@@ -22572,10 +22755,6 @@ msgstr ""
 msgid ""
 "« Remplir la tuile » recadre l'image au centre. En présentation et en "
 "vidéo, l'image est toujours montrée entière."
-msgstr ""
-
-#: templates/stats_page.html:795 templates/stats_page.html:985
-msgid "Aperçu"
 msgstr ""
 
 #: templates/stats_page.html:797

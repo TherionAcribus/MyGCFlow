@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=31fcfc64f8") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=3829294b8c") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -160,6 +160,7 @@
 .ti-layout-collage:before { content: "\f389"; }
 .ti-layout-dashboard:before { content: "\f02c"; }
 .ti-layout-grid:before { content: "\edba"; }
+.ti-layout-navbar:before { content: "\ead7"; }
 .ti-layout-sidebar-right:before { content: "\ead9"; }
 .ti-leaf:before { content: "\ed4f"; }
 .ti-library-photo:before { content: "\fd4a"; }

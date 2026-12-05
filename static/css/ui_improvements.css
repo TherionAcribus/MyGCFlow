@@ -5018,3 +5018,22 @@ body[data-mode="parcours"] .rhythm-rate-field {
 #ignReliefFields:disabled .form-check-label {
     opacity: 0.55;
 }
+
+/* Page Parcours, Style › Cartons (parcours_cards_ui.mjs) : aperçu du carton
+   choisi aux proportions d'une vidéo, sur le même fond de carte stylisé que
+   les vignettes des designs (dont la grille est reprise). */
+.parcours-cards-preview {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 6px;
+    border: 1px solid var(--tblr-border-color, rgba(127, 127, 127, 0.35));
+    background-color: #e9efe6;
+    background-image:
+        linear-gradient(115deg, transparent 46%, rgba(255, 255, 255, 0.9) 46%, rgba(255, 255, 255, 0.9) 50%, transparent 50%),
+        linear-gradient(20deg, transparent 70%, rgba(170, 205, 230, 0.8) 70%),
+        linear-gradient(100deg, transparent 58%, rgba(24, 38, 52, 0.95) 58.5%);
+}
+.parcours-cards-designs .parcours-info-design canvas {
+    height: 110px;
+}

@@ -17,6 +17,7 @@ import { normalizePosesEffects } from './poses_effects.mjs';
 import { normalizePosesNames } from './poses_names.mjs';
 import { normalizeParcoursStyle } from './parcours_style.mjs';
 import { normalizeParcoursInfo } from './parcours_info.mjs';
+import { normalizeParcoursCards } from './parcours_cards.mjs';
 
 // Chaque mode de thème a sa propre liste (champ `mode` du thème, voir
 // PROFILE_MODES dans settings_manager.py) : un thème réglé pour quelques
@@ -1686,6 +1687,8 @@ class ProfileManager {
                 parcours_style: normalizeParcoursStyle(point.parcoursStyle),
                 // Page Parcours : fiche des caches (parcours_info.mjs).
                 parcours_info: normalizeParcoursInfo(point.parcoursInfo),
+                // Page Parcours : cartons de la lecture (parcours_cards.mjs).
+                parcours_cards: normalizeParcoursCards(point.parcoursCards),
             };
 
             dbgProfiles('Paramètres points récupérés:', pointSettings);
@@ -2715,6 +2718,9 @@ function applyPointState(pointOptions) {
         point.parcoursStyle = normalizeParcoursStyle(pointOptions.parcours_style);
         // Thèmes antérieurs à la fiche des caches Parcours : coupée.
         point.parcoursInfo = normalizeParcoursInfo(pointOptions.parcours_info);
+        // Thèmes antérieurs aux réglages des cartons : contenu complet,
+        // couleurs de la fiche des caches (rendu d'avant).
+        point.parcoursCards = normalizeParcoursCards(pointOptions.parcours_cards);
 
         dbgProfiles('Paramètres des points appliqués:', point);
     } catch (error) {

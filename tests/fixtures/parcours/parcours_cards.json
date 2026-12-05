@@ -1,0 +1,123 @@
+{
+  "choices": {
+    "design": [
+      "box",
+      "banner",
+      "band",
+      "text"
+    ],
+    "font": [
+      "sans",
+      "serif",
+      "mono",
+      "rounded",
+      "condensed",
+      "handwritten"
+    ],
+    "position": [
+      "top",
+      "center",
+      "bottom"
+    ]
+  },
+  "content": [
+    "open_title",
+    "open_dates",
+    "open_stats",
+    "open_photo",
+    "day_title",
+    "day_date",
+    "day_gap",
+    "day_stats",
+    "day_photo",
+    "end_title",
+    "end_dates",
+    "end_stats",
+    "end_photos",
+    "stats_steps",
+    "stats_km",
+    "stats_days"
+  ],
+  "defaults": {
+    "accent_color": "#0072c6",
+    "background_color": "#0f172a",
+    "background_opacity": 82,
+    "day_date": true,
+    "day_gap": true,
+    "day_photo": true,
+    "day_stats": true,
+    "day_title": true,
+    "design": "box",
+    "end_dates": false,
+    "end_photos": true,
+    "end_stats": true,
+    "end_text": "",
+    "end_title": true,
+    "follow_info": true,
+    "font": "sans",
+    "open_dates": true,
+    "open_photo": true,
+    "open_stats": true,
+    "open_text": "",
+    "open_title": true,
+    "position": "top",
+    "size": 100,
+    "stats_days": true,
+    "stats_km": true,
+    "stats_steps": true,
+    "text_color": "#ffffff",
+    "title_accent": false,
+    "uppercase": false
+  },
+  "ranges": {
+    "background_opacity": [
+      0,
+      100
+    ],
+    "size": [
+      60,
+      160
+    ]
+  },
+  "rounding": {
+    "background_opacity": [
+      [
+        82.5,
+        83
+      ],
+      [
+        84.5,
+        85
+      ],
+      [
+        84.49,
+        84
+      ]
+    ],
+    "size": [
+      [
+        100.5,
+        101
+      ],
+      [
+        99.5,
+        100
+      ],
+      [
+        99.49,
+        99
+      ]
+    ]
+  },
+  "text_max": 80,
+  "texts": [
+    [
+      "  Merci   d'avoir\n regardé  ",
+      "Merci d'avoir regardé"
+    ],
+    [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+  ]
+}

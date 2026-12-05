@@ -192,6 +192,9 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_routing_ui.mjs` | Carte « Itinéraires » : réglages (activation, fournisseur, clé ORS), calcul des routes en chaîne, cache de page, progression et « Réessayer »/« Arrêter »/« Recalculer ». Fabrique `createParcoursRouting` — `routeCache`/`routeSeq`/`routeState`/`routeRunsNow`/`routeEffectsNow` y sont internes, `computeRuns` sert la reconstruction |
 | `static/js/parcours_camera_ui.mjs` | Caméra de la lecture : suivi du géocacheur (pose pré-rendu de `parcours_camera.mjs`), vue sauvegardée/restituée, suspension quand l'utilisateur reprend la main, tuiles préchargées. Fabrique `createParcoursCamera` |
 | `static/js/parcours_playback_ui.mjs` | Section « Lecture » (onglet Animation & vidéo) et sous-onglet « Caméra » : rythme, heures, caméra, tête, cartons, nuit — persiste `parcours_playback` et redessine ou reporte la chronologie. Fabrique `createParcoursPlaybackUI` |
+| `parcours_cards.py`, `static/js/parcours_cards.mjs` | Bloc du thème `points.parcours_cards` (« Cartons ») : défauts, choix, bornes (Python = source de vérité, table comparée via `tests/fixtures/parcours/parcours_cards.json`), lignes de chaque carton (`cardLines`), apparence effective (`cardAppearance`). Tests : `tests/test_parcours_cards.py`, `tests/js/parcours_cards.test.mjs` |
+| `static/js/parcours_cards_draw.mjs` | Dessin du bloc texte d'un carton (`cardLayout`, `drawCardBox`) : lecture, vidéo et vignettes de l'onglet — sans DOM |
+| `static/js/parcours_cards_ui.mjs` | Sous-onglet Style › Cartons (`menu_cards_parcours.html`) : contrôles, aperçu 16:9 du carton choisi avec les vrais textes du parcours ouvert, vignettes des designs, « Voir sur la carte ». Fabrique `createParcoursCardsUI` |
 | `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée, traces GPS, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), glisser des repères (lieu, base, étape → ajustement), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
 | `static/js/parcours_data.js` | Module de page : liste, création, suppression, étapes, plan, actions depuis la carte, moteur de lecture |
 | `templates/menu_data_parcours.html` | Onglet Données |
@@ -864,15 +867,49 @@ Relevé : `listPlaying` de `getParcoursSnapshot()`.
   clôture ajoutés après l'outro quand les cartons sont actifs, fondu de
   3 quanta aux deux bouts.
 
-Le dessin des cartons parle avec la même voix que la fiche des caches :
-couleurs, police et design du bloc `points.parcours_info` du thème
-(`infoColors` — fond arrondi de la couleur de fond en carte et étiquette,
-fond d'accent en bandeau, texte seul liseré dans le design « texte »).
-L'accent « couleur de l'étape » ne pouvant se résoudre sans étape en
-cours, c'est toujours la couleur d'accent fixe. Le titre est au texte
-plein, date et bilan au texte atténué. La planche de fin de journée
-(`day_recap`), elle, reste un effet de nuit : voile sombre et titre
-blanc, quel que soit le thème.
+**Cartons** (sous-onglet Style › Cartons, bloc du thème
+`points.parcours_cards`, `parcours_cards.py` / `parcours_cards.mjs`) : ce
+que dit chaque carton et son apparence. Leur présence reste le réglage de
+lecture « Nuit et carton » (`day_cards`) — le bloc n'ajoute ni ne retire de
+temps à la chronologie ; l'onglet signale quand ils sont coupés et mène au
+réglage.
+
+- Contenu, carton par carton : ouverture (nom, dates, bilan, photo
+  favorite, ligne libre `open_text`), journées (« Jour n », date, « n jours
+  plus tard », bilan de la journée, photo), fin (nom, dates — décochées par
+  défaut —, bilan, mosaïque, ligne libre `end_text`). Le bilan compte au
+  choix étapes, distance, journées (`stats_*`, communs aux trois ; jamais
+  de journées dans celui d'une journée). Lignes libres : une ligne, blancs
+  réduits, 80 caractères. `cardLines` retire les lignes décochées ou vides
+  et fait remonter les suivantes : la première prend le style du titre
+  (30 px), la deuxième du sous-titre (17 px), les autres du détail (13 px).
+  Le relevé `scene.openCardText` / `cardText` / `endCardText` porte
+  `lines` et les alias `title`, `subtitle`, `detail` (troisième ligne et
+  suivantes jointes). Les photos décochées ne sont ni dessinées ni
+  attendues avant une capture (`cardPhotoIds`), leur choix
+  (`scene.cardPhotos`) ne change pas.
+- Apparence : par défaut (`follow_info`, rendu d'avant le bloc), design,
+  police et couleurs de la fiche des caches (`cardAppearance` — étiquette
+  et fiche deviennent l'encadré ; l'accent « couleur de l'étape » ne se
+  résolvant pas sans étape en cours, c'est la couleur d'accent fixe).
+  Sinon les leurs : `box` (encadré arrondi), `banner` (fond d'accent, texte
+  contrasté), `band` (bande sur toute la largeur, filets d'accent), `text`
+  (liseré de la couleur du fond), police, couleurs, opacité. Couper la
+  reprise copie l'apparence de la fiche (`cardsFromInfo`) : l'image ne
+  change pas. Dans les deux cas : taille (60-160 %), position (`top` au
+  tiers haut — place d'avant —, `center`, `bottom`), titre à l'accent
+  (sauf bandeau), titre en majuscules. Une ligne trop large pour l'image
+  est coupée d'une ellipse. Relevé : `cards.settings` et `cards.look`
+  (apparence effective) de `getParcoursSnapshot()`.
+- L'aperçu de l'onglet figure une carte de 1 100 px de large ; les photos
+  favorites du parcours ouvert y sont des cadres gris. « Voir sur la
+  carte » ouvre l'aperçu en pause au cœur du carton choisi
+  (`cardPeakQ` : milieu de l'ouverture et de la fin, premier quantum
+  pleinement visible du carton « Jour 2 » — ou « Jour 1 » pour un parcours
+  d'un jour).
+
+La planche de fin de journée (`day_recap`), elle, reste un effet de nuit :
+voile sombre et titre blanc, quel que soit le thème.
 
 **Tête** (réglage « Géocacheur », défaut : pictogramme) : un rond de la
 couleur du trait et un glyphe Tabler (`ti-walk`, `ti-bike`, `ti-car`,

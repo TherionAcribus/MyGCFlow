@@ -69,7 +69,9 @@ import {
     createInfoVisibility, currentInfo, fixedInfoPosition, fixedInfoScale, infoContent, infoEnabled, infoFilterPass, placeInfoLabels,
     secondsToQuanta,
 } from './parcours_info.mjs';
-import { drawInfo, drawInfoLeader, infoColors, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
+import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
+import { cardAnchorY, cardAppearance, cardLines, cardShowsPhotos } from './parcours_cards.mjs';
+import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
 import { slotLabels } from './parcours_tbar.mjs';
@@ -1133,55 +1135,54 @@ export function createParcoursPlayDraw(deps) {
         return pageFont;
     }
 
+    // Les textes des cartons suivent le contenu coché du bloc du thème
+    // `points.parcours_cards` (cardLines de parcours_cards.mjs) : lignes
+    // décochées retirées, les suivantes remontent. → { lines, title,
+    // subtitle, detail }.
+
     // Carton « Jour 2 · dimanche 13 juillet 2025 » d'un parcours de plusieurs
-    // journées, au tiers haut de la carte.
+    // journées. Ellipse : « n jours plus tard » devant la date quand des
+    // journées calendaires ont été sautées ; bilan en troisième ligne.
     function dayCardText(dayIndex) {
         const { timeline } = S();
         const day = timeline?.days?.[dayIndex];
         if (!day) return null;
         const stats = dayStats(timeline, dayIndex);
-        // Ellipse : « n jours plus tard » devant la date quand des journées
-        // calendaires ont été sautées ; bilan en troisième ligne.
-        const date = formatDay(day.date);
-        const subtitle = stats && stats.gapDays > 1
-            ? t('${n} jours plus tard · ${date}', { n: stats.gapDays, date })
-            : date;
-        const parts = [];
-        if (stats?.counted) parts.push(stopsCountText(stats.counted));
-        if (stats?.km >= 0.05) parts.push(formatKm(stats.km));
-        return {
+        return cardLines('day', paints.cardsSettings(), {
             title: t('Jour ${n}', { n: day.dayNumber }),
-            subtitle,
-            detail: parts.join(' · ') || null,
-        };
+            date: formatDay(day.date),
+            gap: stats && stats.gapDays > 1 ? t('${n} jours plus tard', { n: stats.gapDays }) : null,
+            steps: stats?.counted ? stopsCountText(stats.counted) : null,
+            km: stats?.km >= 0.05 ? formatKm(stats.km) : null,
+        });
     }
 
-    // Carton d'ouverture, sur la vue d'ensemble en début de lecture : nom du
-    // parcours, ses dates (« 13 juil. 2025 → 20 juil. 2025 ») et son bilan —
-    // le miroir du carton final.
-    function openCardText() {
+    // Nom du parcours, ses dates (« 13 juil. 2025 → 20 juil. 2025 ») et son
+    // bilan : matière commune de l'ouverture et de la fin.
+    function parcoursCardParts(fallbackTitle) {
         const { listing, selectedId, timeline } = S();
         const item = listing.find((p) => p.id === selectedId);
         const days = timeline?.days || [];
         const counted = timeline?.stops?.filter(isCountedStop).length || 0;
-        const parts = [stopsCountText(counted), formatKm(timeline?.totalKm || 0)];
-        if (days.length > 1) parts.push(t('${n} journées', { n: days.length }));
         return {
-            title: item?.name || t('Le parcours'),
-            subtitle: days.length ? formatRange(days[0].date, days[days.length - 1].date) : '',
-            detail: parts.join(' · '),
+            title: item?.name || fallbackTitle,
+            date: days.length ? formatRange(days[0].date, days[days.length - 1].date) : null,
+            steps: stopsCountText(counted),
+            km: formatKm(timeline?.totalKm || 0),
+            days: days.length > 1 ? t('${n} journées', { n: days.length }) : null,
         };
     }
 
+    // Carton d'ouverture, sur la vue d'ensemble en début de lecture — le
+    // miroir du carton final.
+    function openCardText() {
+        return cardLines('open', paints.cardsSettings(), parcoursCardParts(t('Le parcours')));
+    }
+
     // Carton final de synthèse : nom du parcours, puis « 5 étapes · 7,9 km »
-    // et les journées quand il y en a plusieurs.
+    // et les journées quand il y en a plusieurs (dates si cochées).
     function endCardText() {
-        const { listing, selectedId, timeline } = S();
-        const item = listing.find((p) => p.id === selectedId);
-        const counted = timeline?.stops?.filter(isCountedStop).length || 0;
-        const parts = [stopsCountText(counted), formatKm(timeline?.totalKm || 0)];
-        if ((timeline?.days?.length || 0) > 1) parts.push(t('${n} journées', { n: timeline.days.length }));
-        return { title: item?.name || t('Fin du parcours'), subtitle: parts.join(' · ') };
+        return cardLines('end', paints.cardsSettings(), parcoursCardParts(t('Fin du parcours')));
     }
 
     // Photos favorites des cartons (`cardPhotos` de parcours_photo_layout.mjs),
@@ -1197,11 +1198,18 @@ export function createParcoursPlayDraw(deps) {
         return cardMemo.value;
     }
 
-    // Ids des photos des cartons — seulement quand les cartons sont montrés.
+    // Ids des photos des cartons — seulement quand les cartons sont montrés,
+    // et pour les cartons dont les photos sont cochées (points.parcours_cards).
     function cardPhotoIds() {
         if (!S().playback?.day_cards) return [];
+        const cards = paints.cardsSettings();
         const c = currentCardPhotos();
-        return [...new Set([c.open, ...c.days, ...c.end].filter((id) => id != null))];
+        const ids = [
+            ...(cardShowsPhotos('open', cards) ? [c.open] : []),
+            ...(cardShowsPhotos('day', cards) ? c.days : []),
+            ...(cardShowsPhotos('end', cards) ? c.end : []),
+        ];
+        return [...new Set(ids.filter((id) => id != null))];
     }
 
     // Image prête d'une photo : la pleine taille, sinon la vignette.
@@ -1266,77 +1274,33 @@ export function createParcoursPlayDraw(deps) {
         }
     }
 
-    // Dessin commun d'un carton {title, subtitle} centré au tiers haut —
-    // précédé, s'il y en a, de ses photos favorites (`photoIds` ; `mosaic` :
-    // vignettes carrées en rangée).
+    // Dessin commun d'un carton (lignes de cardLines), à la hauteur choisie
+    // — précédé, s'il y en a, de ses photos favorites (`photoIds` ; `mosaic` :
+    // vignettes carrées en rangée). Design, police et couleurs : le bloc du
+    // thème `points.parcours_cards`, ou ceux de la fiche des caches quand il
+    // les reprend (cardAppearance).
     function drawCard(ctx, ratio, text, alpha, photoIds = [], mosaic = false) {
-        // Couleurs, police et design du bloc fiche du thème : le carton parle
-        // avec la même voix que la fiche des caches. Sans étape en cours,
-        // l'accent « de l'étape » ne peut se résoudre : la couleur d'accent fixe.
-        const info = paints.infoSettings();
-        const font = infoFontFamily(info.font, pageFontFamily());
-        const colors = infoColors(info.design, {
-            textColor: info.text_color, backgroundColor: info.background_color,
-            backgroundOpacity: info.background_opacity, accent: info.accent_color,
-        });
-        const titleSize = 30 * ratio;
-        const subtitleSize = 17 * ratio;
-        const detailSize = 13 * ratio;
-        const gap = 8 * ratio;
-        const padX = 28 * ratio;
-        const padY = 18 * ratio;
+        const W = ctx.canvas.width;
+        const H = ctx.canvas.height;
+        const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());
+        const layout = cardLayout(ctx, text?.lines, look, { ratio, pageFamily: pageFontFamily(), maxWidth: W * 0.92 });
+        const photos = photoIds.length ? cardPhotoTiles(ctx, ratio, photoIds, mosaic) : null;
+        if (!layout && !photos?.tiles.length) return;
+        const margin = 12 * ratio;
+        const anchor = cardAnchorY(look.position);
+        const boxH = layout?.h || 0;
+        let top = Math.max(margin, Math.min(H - boxH - margin, H * anchor - boxH / 2));
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.font = `700 ${titleSize}px ${font}`;
-        const titleW = ctx.measureText(text.title).width;
-        ctx.font = `400 ${subtitleSize}px ${font}`;
-        const subtitleW = ctx.measureText(text.subtitle).width;
-        let detailW = 0;
-        if (text.detail) {
-            ctx.font = `400 ${detailSize}px ${font}`;
-            detailW = ctx.measureText(text.detail).width;
-        }
-        const boxW = Math.max(titleW, subtitleW, detailW) + padX * 2;
-        const boxH = titleSize + gap + subtitleSize
-            + (text.detail ? gap + detailSize : 0) + padY * 2;
-        const cx = ctx.canvas.width / 2;
-        let top = ctx.canvas.height * 0.36 - boxH / 2;
-        const photos = photoIds.length ? cardPhotoTiles(ctx, ratio, photoIds, mosaic) : null;
         if (photos?.tiles.length) {
             // Photos puis texte, le tout centré un peu plus bas que le texte seul.
-            const between = 18 * ratio;
+            const between = layout ? 18 * ratio : 0;
             const groupH = photos.height + 12 * ratio + between + boxH;
-            const groupTop = Math.max(12 * ratio, ctx.canvas.height * 0.42 - groupH / 2);
+            const groupTop = Math.max(margin, Math.min(H - groupH - margin, H * (anchor + 0.06) - groupH / 2));
             paintCardTiles(ctx, ratio, photos, groupTop + 6 * ratio);
             top = groupTop + photos.height + 12 * ratio + between;
         }
-        if (colors.fill) {
-            ctx.fillStyle = colors.fill;
-            ctx.beginPath();
-            if (typeof ctx.roundRect === 'function') ctx.roundRect(cx - boxW / 2, top, boxW, boxH, 14 * ratio);
-            else ctx.rect(cx - boxW / 2, top, boxW, boxH);
-            ctx.fill();
-        }
-        // Sans fond (design « texte »), le liseré détache le titre de la carte.
-        const halo = colors.fill ? null : colors.halo;
-        const line = (txt, y, size, weight, color) => {
-            ctx.font = `${weight} ${size}px ${font}`;
-            if (halo) {
-                ctx.strokeStyle = halo;
-                ctx.lineWidth = Math.max(2 * ratio, size * 0.22);
-                ctx.lineJoin = 'round';
-                ctx.strokeText(txt, cx, y);
-            }
-            ctx.fillStyle = color;
-            ctx.fillText(txt, cx, y);
-        };
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        line(text.title, top + padY, titleSize, 700, colors.text);
-        line(text.subtitle, top + padY + titleSize + gap, subtitleSize, 400, colors.muted);
-        if (text.detail) {
-            line(text.detail, top + padY + titleSize + gap + subtitleSize + gap, detailSize, 400, colors.muted);
-        }
+        if (layout) drawCardBox(ctx, layout, W / 2, top, { width: W });
         ctx.restore();
     }
 
@@ -1415,7 +1379,7 @@ export function createParcoursPlayDraw(deps) {
         const { playback, timeline, currentQ, msPerDay } = S();
         const card = playback.day_cards ? dayCardAt(timeline, currentQ, sceneTimingOptions(msPerDay)) : null;
         const text = card && card.alpha > 0 ? dayCardText(card.day) : null;
-        const photo = text ? currentCardPhotos().days[card.day] : null;
+        const photo = text && cardShowsPhotos('day', paints.cardsSettings()) ? currentCardPhotos().days[card.day] : null;
         if (text) drawCard(ctx, ratio, text, card.alpha, photo != null ? [photo] : []);
     }
 
@@ -1423,14 +1387,16 @@ export function createParcoursPlayDraw(deps) {
         const { playback, timeline, currentQ, msPerDay } = S();
         const card = playback.day_cards ? openCardAt(timeline, currentQ, sceneTimingOptions(msPerDay)) : null;
         if (!card || !(card.alpha > 0)) return;
-        const photo = currentCardPhotos().open;
+        const photo = cardShowsPhotos('open', paints.cardsSettings()) ? currentCardPhotos().open : null;
         drawCard(ctx, ratio, openCardText(), card.alpha, photo != null ? [photo] : []);
     }
 
     function drawEndCard(ctx, ratio) {
         const { playback, timeline, currentQ, msPerDay } = S();
         const card = playback.day_cards ? endCardAt(timeline, currentQ, sceneTimingOptions(msPerDay)) : null;
-        if (card && card.alpha > 0) drawCard(ctx, ratio, endCardText(), card.alpha, currentCardPhotos().end, true);
+        if (!card || !(card.alpha > 0)) return;
+        const photos = cardShowsPhotos('end', paints.cardsSettings()) ? currentCardPhotos().end : [];
+        drawCard(ctx, ratio, endCardText(), card.alpha, photos, true);
     }
 
     // Crédits des itinéraires (CGU des fournisseurs), peints en bas à droite

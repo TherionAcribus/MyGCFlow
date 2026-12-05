@@ -79,6 +79,8 @@ import { createParcoursTimelineBar, slotLabels } from './parcours_tbar.mjs';
 import { createParcoursAdjust } from './parcours_adjust.mjs';
 import { createParcoursStyleUI } from './parcours_style_ui.mjs';
 import { createParcoursInfoUI } from './parcours_info_ui.mjs';
+import { createParcoursCardsUI } from './parcours_cards_ui.mjs';
+import { cardAppearance } from './parcours_cards.mjs';
 import { infoFactsCoverage } from './parcours_info.mjs';
 import { createParcoursPaints } from './parcours_paints.mjs';
 import { createParcoursPlayDraw } from './parcours_play.mjs';
@@ -505,6 +507,8 @@ function applyTimeline({ fit = false } = {}) {
     })));
     const counted = stops.filter(isCountedStop).length;
     timelineRevision++;
+    // Aperçu de Style › Cartons : les vrais textes du parcours.
+    cardsUI.sync();
     pkg.setExternalDatasetState(buildMeta(), { selected: counted, total: counted });
     pkg.setPickerDates?.(pkg.metadata);
     pkg.updateAnimationMenuAfterReadBdd?.(pkg.metadata);
@@ -921,6 +925,8 @@ const playbackUI = createParcoursPlaybackUI({
         playback = next;
         if (selectedId == null) playbackDefaults = next;
         applyParcoursTitle();
+        // « Nuit et carton » coupé : Style › Cartons le signale.
+        cardsUI.sync();
     },
     saveParcoursPlayback: async (patch) => {
         // Le parcours ciblé est capturé au geste : ouvrir un autre parcours
@@ -1624,10 +1630,100 @@ const infoUI = createParcoursInfoUI({
     },
 });
 
+// Sous-onglet Style › Cartons : contenu et apparence des cartons de la
+// lecture (points.parcours_cards, parcours_cards_ui.mjs).
+const cardsUI = createParcoursCardsUI({
+    getCards: () => paints.cardsSettings(),
+    getInfo: () => paints.infoSettings(),
+    commitCards: commitParcoursCards,
+    previewLines: (kind) => {
+        if (!timeline?.stops?.length) return null;
+        if (kind === 'open') return playDraw.openCardText();
+        if (kind === 'end') return playDraw.endCardText();
+        return playDraw.dayCardText(timeline.days?.length > 1 ? 1 : 0);
+    },
+    cardsOn: () => !!playback.day_cards,
+    showPlayback: () => {
+        pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#animation"]'));
+        const box = el('parcoursDayCards');
+        const pane = box?.closest('.tab-pane');
+        // Sous-onglets d'Animation : boutons à `data-bs-target`.
+        if (pane?.id) pkg.showBsTab?.(document.querySelector(`[data-bs-target="#${pane.id}"], a[href="#${pane.id}"]`));
+        setTimeout(() => {
+            if (!box) return;
+            box.scrollIntoView({ block: 'center' });
+            box.focus({ preventScroll: true });
+            const row = box.closest('label') || box;
+            row.classList.add('gc-control-flash');
+            setTimeout(() => row.classList.remove('gc-control-flash'), 2000);
+        }, 250);
+    },
+    showOnMap: showCardOnMap,
+    cardHasPhotos: (kind) => {
+        if (!timeline?.stops?.length) return null;
+        const chosen = playDraw.cardPhotos();
+        if (kind === 'open') return chosen.open != null;
+        if (kind === 'end') return chosen.end.length > 0;
+        return chosen.days[timeline.days?.length > 1 ? 1 : 0] != null;
+    },
+});
+
+function commitParcoursCards(cards) {
+    if (!pkg.options?.point) return;
+    pkg.options.point.parcoursCards = cards;
+    cardsUI.sync();
+    // En pause, rien ne redessine la carte de lui-même.
+    pkg.getMap?.()?.render();
+}
+
+// Quantum au cœur d'un carton (`kind` : open, day, end) — pleinement
+// visible —, ou null quand la chronologie n'en a pas (cartons coupés).
+function cardPeakQ(kind) {
+    if (!timeline?.stops?.length || !playback.day_cards) return null;
+    if (kind === 'open') return timeline.openCardQ > 0 ? timeline.openCardQ / 2 : null;
+    if (kind === 'end') return timeline.endCardQ > 0 ? timeline.quanta - timeline.endCardQ / 2 : null;
+    const day = timeline.days?.length > 1 ? 1 : 0;
+    const options = sceneTimingOptions(playMsPerDay);
+    let best = null;
+    for (let q = 0; q <= timeline.quanta; q++) {
+        const card = dayCardAt(timeline, q, options);
+        if (card?.day !== day) {
+            if (best) break;
+            continue;
+        }
+        if (!best || card.alpha > best.alpha) best = { q, alpha: card.alpha };
+        if (card.alpha >= 1) break;
+    }
+    return best ? best.q : null;
+}
+
+// « Voir sur la carte » de Style › Cartons : l'aperçu s'ouvre en pause sur
+// le carton — comme un saut de la barre de chronologie.
+function showCardOnMap(kind) {
+    const q = cardPeakQ(kind);
+    if (q == null) {
+        showToast(!timeline?.stops?.length
+            ? t('Ouvrez un parcours pour voir ses cartons sur la carte.')
+            : t('Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de lecture.'), 'info', t('Parcours'));
+        return false;
+    }
+    const state = pkg.previewPlaybackState?.();
+    if (state === 'recording') return false;
+    if (state === 'idle') {
+        if (pkg.startPausedPreview?.() === false) return false;
+    } else if (state === 'playing') {
+        pkg.setPreviewPaused?.(true);
+    }
+    const target = dateOfDayIndex(quantumBase, Math.max(0, Math.min(timeline.quanta - 1, Math.round(q))));
+    return pkg.seekAnimationToDate?.(target) !== false;
+}
+
 function commitParcoursInfo(info) {
     if (!pkg.options?.point) return;
     pkg.options.point.parcoursInfo = info;
     infoUI.sync();
+    // Cartons qui reprennent les couleurs de la fiche.
+    cardsUI.sync();
     // Au repos ou en pause, rien ne redessine la carte de lui-même.
     planMap.refreshInfo();
     pkg.getMap?.()?.render();
@@ -1654,11 +1750,13 @@ function parcoursStyleChanged() {
 export function syncParcoursStyleUI() {
     styleUI.sync();
     infoUI.sync();
+    cardsUI.sync();
 }
 
 function bindParcoursStyle() {
     styleUI.bind();
     infoUI.bind();
+    cardsUI.bind();
 }
 
 
@@ -1805,6 +1903,12 @@ export function getParcoursSnapshot() {
             rest: planMap.infoState(),
             cache: playDraw.infoCacheStats(),
             facts: currentInfoFactsCoverage(),
+        },
+        // Cartons de la lecture (thème, points.parcours_cards) : réglages et
+        // apparence effective (la leur ou celle de la fiche des caches).
+        cards: {
+            settings: paints.cardsSettings(),
+            look: cardAppearance(paints.cardsSettings(), paints.infoSettings()),
         },
         stopStyles: Object.fromEntries((source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'stop')

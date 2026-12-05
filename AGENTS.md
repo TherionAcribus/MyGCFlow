@@ -631,6 +631,12 @@ Autres repères :
   fiche par cache unique — trouvailles et DNF du parcours reconstruit,
   étapes exclues/Labs/lieux ignorés — qui alimente le bandeau menant à
   « Compléter depuis geocaching.com ») — exemple `parcours-info.spec.mjs`.
+  Même contrat pour les cartons (`points.parcours_cards`, thème, Style ›
+  Cartons `a[href="#tabParcoursCards"]`), rien à remettre ; relevé
+  `cards.settings` / `cards.look`, textes dans `scene.*CardText.lines` ;
+  « Voir sur la carte » (`#btnParcoursCardsShow`, carton choisi par
+  `[data-cards-preview]`) ouvre l'aperçu en pause — l'arrêter en fin de
+  test. Exemple : `parcours-cards.spec.mjs`.
   Dans les libellés, distinguer `favorite` (point favori DONNÉ par le
   joueur sur sa trouvaille) de `favoritePoints`/`foundCount` (totaux
   REÇUS par la cache, relevés sur sa fiche à la collecte) ; `infoCard` `force` est libellé

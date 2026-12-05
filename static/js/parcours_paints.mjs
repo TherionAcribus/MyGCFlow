@@ -24,6 +24,7 @@ import {
     trailColorFor,
 } from './parcours_style.mjs';
 import { normalizeParcoursInfo } from './parcours_info.mjs';
+import { normalizeParcoursCards } from './parcours_cards.mjs';
 
 const HEART = '♥';
 const PLAN_LINE_ALPHA = 0.55;
@@ -59,6 +60,16 @@ export function createParcoursPaints(deps) {
         const raw = deps.getPoint()?.parcoursInfo;
         if (infoMemo.raw !== raw || !infoMemo.value) infoMemo = { raw, value: normalizeParcoursInfo(raw) };
         return infoMemo.value;
+    }
+
+    // Cartons de la lecture : bloc du thème `points.parcours_cards`
+    // (parcours_cards.mjs), même contrat.
+    let cardsMemo = { raw: undefined, value: null };
+
+    function cardsSettings() {
+        const raw = deps.getPoint()?.parcoursCards;
+        if (cardsMemo.raw !== raw || !cardsMemo.value) cardsMemo = { raw, value: normalizeParcoursCards(raw) };
+        return cardsMemo.value;
     }
 
     function cachedStyle(key, build) {
@@ -379,7 +390,7 @@ export function createParcoursPaints(deps) {
     });
 
     return {
-        stopStyle, infoSettings, cachedStyle, kindColor, dayIndexes, paintOfStop, featurePaint,
+        stopStyle, infoSettings, cardsSettings, cachedStyle, kindColor, dayIndexes, paintOfStop, featurePaint,
         currentStopLabels, haloStyle, featureIconClass, stopIconClass, pointStyle,
         featureShowsFavorite, favoriteBaseRadius, favoriteMarkStyle,
         numberedStyleFor, numberedStyle, featureLabel,
