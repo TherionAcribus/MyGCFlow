@@ -44,6 +44,21 @@ export const CONFIDENCE_MANUAL = 'manual';
 // compté parmi les étapes du parcours (numérotation, {etapes}).
 export const KIND_PLACE = 'place';
 export const KIND_BASE = 'base';
+// Géocache ajoutée à la main (type de lieu « cache » côté serveur) :
+// trouvée mais absente des données importées. Elle devient une étape
+// `find` comptée comme les autres (numéro, {etapes}, points du thème),
+// marquée `manual` et portée par son lieu (`placeId`, clé « place:<id> ») :
+// heure, journée, position, suppression et annulation passent par le lieu.
+export const KIND_CACHE = 'cache';
+export const KIND_FIND = 'find';
+export function isManualCache(stop) {
+    return stop?.manual === true && stop.placeId != null;
+}
+// Étape portée par un lieu posé (lieu, géocache ajoutée à la main) : son
+// heure épinglée et sa journée sont celles du lieu, pas un ajustement.
+export function isPlaceBacked(stop) {
+    return stop?.kind === KIND_PLACE || isManualCache(stop);
+}
 const UNCOUNTED_KINDS = new Set([KIND_PLACE, KIND_BASE]);
 export function isCountedStop(stop) {
     return !UNCOUNTED_KINDS.has(stop?.kind);
@@ -783,7 +798,7 @@ export function reconstructDay(day, {
     const { reasons, confidence, diagnostics } = ordered;
     for (let i = 0; i < stops.length; i++) {
         // Heure épinglée, ou lieu posé à son heure : un choix de l'utilisateur.
-        if (Number.isFinite(pinned[i]) || (stops[i].kind === KIND_PLACE && timeToMinutes(stops[i].localTime) !== null)) {
+        if (Number.isFinite(pinned[i]) || (isPlaceBacked(stops[i]) && timeToMinutes(stops[i].localTime) !== null)) {
             reasons[i] = REASON_PINNED;
         } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromTrack[i])) {
             reasons[i] = REASON_TRACK;
@@ -896,6 +911,17 @@ export function applyAdjustments(inputs) {
                 lon: place.lon, lat: place.lat, logId: null, localTime: place.time || null, placeId: place.id,
                 category: place.category || 'other', icon: place.icon || null,
             });
+        } else if (place.kind === KIND_CACHE && byDate.has(place.date)) {
+            // Exclue par un ajustement (« Exclure » de la bulle) : listée
+            // barrée comme les trouvailles, « Réintégrer » la rend.
+            const stop = {
+                key, kind: KIND_FIND, manual: true, type: place.cacheType || 'Traditional Cache',
+                name: place.name || '', code: place.code || null,
+                lon: place.lon, lat: place.lat, logId: null, localTime: place.time || null, placeId: place.id,
+                favorite: false, posSource: null,
+            };
+            const day = byDate.get(place.date);
+            (overrides.get(key)?.excluded ? day.excluded : day.stops).push(stop);
         }
     }
     return { days, overrides, bases };

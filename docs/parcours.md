@@ -27,7 +27,8 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Parcours.md`. État au
   propres à chaque parcours, export complet en ZIP, fiche des caches
   (`points.parcours_info`), mode de chaque trajet, photos des logs,
   style Diaporama, trait coloré par mode de transport, cartons réglables
-  (`points.parcours_cards`), habillage Parcours des thèmes d'exemple.
+  (`points.parcours_cards`), habillage Parcours des thèmes d'exemple,
+  géocaches ajoutées à la main (2026-12-05, ci-dessous).
 
 ## Parcours enregistrés
 
@@ -110,7 +111,8 @@ invalide), jamais dans les routes.
 | `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces avec leurs points |
 | `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `legMode` se pose sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet ») ; posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |
 | `DELETE /api/parcours/<id>/overrides` | Annule tous les ajustements (les lieux restent). Renvoie `{overrides}` |
-| `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}` ou base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) |
+| `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}`, base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) ou géocache ajoutée à la main `{kind: cache, name?, code?, cacheType?, lat, lon, date, time?}` (nom ou code exigé, `code` normalisé en majuscules, `GC` + 1 à 8 lettres/chiffres ; `cacheType` 50 caractères au plus, `Traditional Cache` par défaut ; catégorie et icône forcées à `other`/null). Toutes les formes servent `code` et `cacheType` (null hors géocache) |
+| `GET /api/parcours/cache-lookup?code=GC…` | Ce que la base locale sait d'un code (My Finds, fiche lue par le favori) : `{cache: {code, known, name, type, lat, lon, foundOn}}` — position par `log_store.cache_position`, `foundOn` jour de trouvaille du My Finds. Pré-remplit l'ajout d'une géocache |
 | `PATCH` / `DELETE /api/parcours/<id>/places/<pid>` | Modification (patch), suppression |
 | `POST /api/parcours/<id>/photos` | Envoi d'une photo (multipart, champ `photo`, 15 Mo au plus) ; la même photo deux fois n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
 | `GET /api/parcours/<id>/photos/<ph>/file` / `thumb` | Photo normalisée / vignette 320 px (cache long, nom = empreinte). La page ajoute `?v=<empreinte>` à l'adresse : SQLite réattribue l'id d'une photo supprimée, et sans version le navigateur ressortait l'ancienne image, servie en `immutable` |
@@ -126,7 +128,7 @@ invalide), jamais dans les routes.
 Erreurs : `{success: false, error, message}` avec les codes `not-found`,
 `name-empty`, `name-too-long`, `date-invalid`, `range-reversed`,
 `range-too-long`, `time-invalid` (« HH:MM » attendu), `day-out-of-range`,
-`override-invalid`, `place-invalid`, `place-not-found`, `photo-not-found`,
+`override-invalid`, `place-invalid`, `place-not-found`, `cache-code-invalid`, `cache-name-empty`, `photo-not-found`,
 `photo-invalid`, `photos-full` (300 photos par parcours), `camera-invalid`,
 `photo-refused` (fichier refusé : `reason` comme l'onglet Images),
 `track-refused` (`reason` : `too_large`, `not_gpx`, `no_time`),
@@ -192,7 +194,8 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_labels.mjs` | Libellés et formatage de la page (dates, distances, icônes, diagnostics) — pur, `parcours_data.js` lui passe l'état courant. `parcours_gpx.mjs` : export GPX (ci-dessus) |
 | `static/js/parcours_tbar.mjs` | Barre de chronologie : série, repères (nuits, jours, DNF, photos), textes et sauts de journée pour `timeline_bar.js`, survol (`hoverAt` : halo de l'étape visée sur le plan). Fabrique `createParcoursTimelineBar` — l'état du parcours ouvert arrive par `getState()` |
 | `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues |
-| `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes |
+| `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône ; code GC et type de cache d'une géocache ajoutée à la main, coordonnées saisies ou pointées, recherche du code dans la base locale). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes. `MANUAL_CACHE_TYPES` : types proposés (ceux de `RECONSTRUCT_DEFAULTS.visitMin` hors Lab) |
+| `static/js/coords_parse.mjs` | Coordonnées saisies → `{lat, lon}` : décimal (virgule décimale admise), format geocaching.com `N 48° 51.502 E 002° 17.669`, DMS. Pur, testé sous Node |
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
 | `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
 | `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, cœur des PF, lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
@@ -1057,6 +1060,9 @@ Dans l'onglet Données :
   hébergement, ravitaillement, personnalisée à icône libre), et pour une
   base son rôle (départ et retour, ou une seule extrémité — partir d'un
   hôtel, dormir ailleurs) ;
+- **« Ajouter une géocache »** (`#btnParcoursAddCache`) ouvre le même
+  formulaire, type « Géocache trouvée » choisi, **sans position** : voir
+  « Géocache ajoutée à la main » ci-dessous ;
 - **la recherche** (champ de la barre des étapes) filtre la liste sur le
   nom, le code GC, la clé ou l'adventure d'une Lab — casse et accents
   ignorés, frappe temporisée. Une journée sans résultat disparaît ; les
@@ -1121,9 +1127,52 @@ lecture, même en pause) :
   ajustements ; la liste dit « position déplacée sur la carte », la bulle
   propose « Position d'origine » (`position: null`) ;
 - **clic droit** : sur une étape, sa bulle ; ailleurs, « Poser un lieu ici »
-  / « Poser une base ici », qui ouvre le formulaire de pose à cet endroit,
-  type choisi d'avance (onglet Données affiché). Sans parcours ouvert, le
-  menu du navigateur.
+  / « Poser une base ici » / « Ajouter une géocache ici », qui ouvre le
+  formulaire de pose à cet endroit, type choisi d'avance (onglet Données
+  affiché). Sans parcours ouvert, le menu du navigateur.
+
+**Géocache ajoutée à la main** (2026-12-05, migration v32) : une cache
+trouvée qui manque au parcours (log oublié ou daté d'un autre jour, My
+Finds pas à jour, trouvaille d'un proche) s'ajoute sans passer par
+geocaching.com. Elle est stockée comme un lieu de type `cache`
+(`parcours_place`, colonnes `code` et `cache_type`) — et profite ainsi de
+tous les gestes des lieux : clé `place:<id>`, déplacement armé depuis la
+bulle, suppression et annulation (recréée avec code et type), photos,
+duplication, export et import. Mais la reconstruction en fait une étape
+`find` **comptée** (`manual: true`, `isManualCache`) : numéro, `{etapes}`,
+point du thème selon son type, durée de visite du type, compteurs de la
+lecture. Ses particularités :
+- **formulaire** : type « Géocache trouvée (absente de la liste) » — code
+  GC (facultatif), type de cache, nom (nom ou code exigé), journée, heure
+  facultative (heure épinglée, comme un lieu). Le champ « Coordonnées »
+  (de tous les types) est éditable : décimal ou format geocaching.com
+  (`coords_parse.mjs`) ; le bouton de pointe arme un clic sur la carte
+  sans fermer le formulaire ; le point provisoire se glisse. Sans
+  position, l'ajout est refusé (champ marqué). Le code validé (Entrée ou
+  sortie du champ) interroge `GET /api/parcours/cache-lookup` : connu de
+  la base locale, il remplit le nom (s'il est vide), le type et la
+  position (s'il n'y en a pas encore) et dit le jour de trouvaille du My
+  Finds ; déjà dans le parcours, il le signale (doublon probable) ;
+- **gestes portés par le lieu** (`isPlaceBacked`) : heure épinglée =
+  `time` du lieu, journée = `date` du lieu (panneau, et glisser-déposer
+  vers une autre journée — `moveStopToDay` met à jour le lieu ; corrige au
+  passage les lieux, dont l'ajustement « journée » était ignoré),
+  position = celle du lieu. Rang et durée de visite restent des
+  ajustements de sa clé ;
+- **bulle et panneau** : « Supprimer » (confirmation) au lieu
+  d'« Exclure » ; le panneau édite nom, code GC et type ; la liste dit
+  « ajoutée à la main ». Un ajustement `excluded` sur sa clé est respecté
+  (listée barrée) mais l'interface ne le propose pas ;
+- **hors collecte** : sans fiche lue par le favori, elle n'a ni PF reçus
+  ni compteurs — elle n'entre pas dans la couverture `facts` de la fiche
+  des caches (pas de bandeau qui réclamerait une collecte impossible), ni
+  dans les codes relus par « Compléter depuis geocaching.com ».
+
+Relevé `manualCaches` de `getParcoursSnapshot()` (`key`, `date`, `index`,
+`code`, `type`, position) et `stopCount` ; spec
+`parcours-manual-cache.spec.mjs` (clic droit ; liste avec recherche
+simulée par `page.route('**/api/parcours/cache-lookup*')` ; coordonnées
+saisies ; panneau).
 
 **Étapes empilées** (depuis le 2026-11-20, `parcours_stack.mjs`) : au zoom
 courant, les étapes comptées d'une même journée dont les centres sont à
@@ -1166,6 +1215,7 @@ Ce que la reconstruction en fait (`applyAdjustments`, puis
 | `visitMin` | Durée de visite imposée en minutes (0 à 720, null : estimée selon le type) ; les arrivées des étapes suivantes s'en décalent, et la chronologie proportionnelle allonge l'arrêt à l'écran |
 | `day` | L'étape passe à une autre journée de la plage (`movedFrom` garde la date d'origine, « déplacée du… ») ; son rang est effacé |
 | `excluded` | L'étape sort du parcours, de la chronologie et des comptes ; listée barrée en fin de journée, « Réintégrer » |
+| géocache ajoutée à la main (`cache`) | Une étape `find` comptée de sa journée (`manual: true`, clé `place:<id>`, `type` = `cacheType`) : à son heure si elle en a une (raison `pinned`), sinon placée comme une trouvaille sans log |
 | lieu (`place`) | Une étape de plus dans sa journée, à son heure si elle en a une (raison `pinned`), sinon au moindre détour ; visite de 30 min ; jamais comptée (`index` null, `{etapes}`, résumé) |
 | parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`) |
 | base (`base`) | Départ et retour de chaque journée qui a des étapes (clés `place:<id>:<date>:start` / `:end`, visite 0) ; une base datée prime sur une base « toutes les journées » ; elle oriente l'ordre géographique de la journée. Son `role` restreint l'extrémité servie : `start` (départ seul), `end` (retour seul) ou `both` — pour chaque extrémité, la base datée prime (rôle précis puis `both`), sinon celle de toutes les journées |

@@ -351,13 +351,13 @@ test('clic droit : poser une base ici, point provisoire déplaçable avant valid
   await expect(form.locator('#parcoursPlaceKind')).toHaveValue('base');
   await expect(form.locator('#parcoursPlaceRoleRow')).toBeVisible();
   const coords = form.locator('#parcoursPlaceCoords');
-  const before = await coords.textContent();
+  const before = await coords.inputValue();
   expect((await snapshot(page)).layer.draft).toBe(1);
 
   // Le point provisoire se glisse : les coordonnées du formulaire suivent.
   await drag(page, spot, 70, -50);
-  await expect(coords).not.toHaveText(before);
-  const [lat, lon] = (await coords.textContent()).split(',').map(Number);
+  await expect(coords).not.toHaveValue(before);
+  const [lat, lon] = (await coords.inputValue()).split(',').map(Number);
   const [lat0, lon0] = before.split(',').map(Number);
   expect(lon).toBeGreaterThan(lon0);
   expect(lat).toBeGreaterThan(lat0);

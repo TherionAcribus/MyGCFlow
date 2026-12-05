@@ -48,6 +48,8 @@ def _store_error(exc: store.ParcoursError):
         'override-invalid': (_('Ajustement invalide'), 400),
         'place-invalid': (_('Lieu invalide'), 400),
         'place-not-found': (_('Lieu introuvable'), 404),
+        'cache-code-invalid': (_('Code GC invalide (GC suivi de lettres et de chiffres)'), 400),
+        'cache-name-empty': (_('Indiquez le nom ou le code GC de la géocache'), 400),
         'photo-not-found': (_('Photo introuvable'), 404),
         'photo-invalid': (_('Rattachement invalide'), 400),
         'photos-full': (_('Un parcours garde %(max)s photos au plus', max=parcours_photos.MAX_PHOTOS), 400),
@@ -361,6 +363,17 @@ def create_place(parcours_id):
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'place': place}), 201
+
+
+@parcours_bp.route('/api/parcours/cache-lookup', methods=['GET'])
+def lookup_cache():
+    """Ce que la base locale sait d'un code GC (My Finds, fiches lues par le
+    favori) : pré-remplit l'ajout d'une géocache à la main."""
+    try:
+        cache = store.lookup_cache(db.session, request.args.get('code'))
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    return jsonify({'success': True, 'cache': cache})
 
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/places/<int:place_id>', methods=['PATCH'])

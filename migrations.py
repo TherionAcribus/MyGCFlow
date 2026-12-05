@@ -537,6 +537,17 @@ def _v31_mode_doux_parcours(db):
                 "ALTER TABLE parcours ADD COLUMN soft_mode VARCHAR(8) NOT NULL DEFAULT 'walk'")
 
 
+def _v32_geocaches_manuelles_parcours(db):
+    # Parcours : géocache ajoutée à la main (lieu de type « cache ») — code
+    # GC facultatif et type de cache. Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_place)")}
+        if "code" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN code VARCHAR(16)")
+        if "cache_type" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN cache_type VARCHAR(50)")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -569,6 +580,7 @@ MIGRATIONS = [
     (29, _v29_photos_des_logs_en_double),
     (30, _v30_photos_de_logs_ecartees),
     (31, _v31_mode_doux_parcours),
+    (32, _v32_geocaches_manuelles_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

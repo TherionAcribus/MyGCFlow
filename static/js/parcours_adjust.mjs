@@ -8,7 +8,7 @@
 // L'état du parcours ouvert arrive par `getState()` ; `inputs` est muté en
 // place (même référence que parcours_data.js). Reconstruction, liste, plan et
 // chronologie sont injectés — pas d'import de parcours_data.js.
-import { LEG_KEY_PREFIX, isDerivedStop } from './parcours_reconstruct.mjs';
+import { LEG_KEY_PREFIX, isDerivedStop, isPlaceBacked } from './parcours_reconstruct.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -395,13 +395,20 @@ export function createParcoursAdjust(deps) {
 
     // Déplacer une étape vers une autre journée, au rang où elle est lâchée :
     // sa clé rejoint les rangs de la journée cible ; revenue à sa journée
-    // d'origine, l'ajustement « journée » disparaît (comme le panneau).
+    // d'origine, l'ajustement « journée » disparaît (comme le panneau). Un
+    // lieu ou une géocache ajoutée à la main change de journée par son lieu
+    // (la reconstruction ignore l'ajustement « journée » de leur clé).
     function moveStopToDay(day, key, index) {
         const sourceDay = s().ordered?.days.find((d) => d.stops.some((stop) => stop.key === key));
         const source = sourceDay?.stops.find((stop) => stop.key === key);
         const original = source?.movedFrom || sourceDay?.date;
         const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
         keys.splice(Math.min(index, keys.length), 0, key);
+        if (isPlaceBacked(source)) {
+            updatePlace(source.placeId, { date: day.date });
+            save(keys.map((k, rank) => ({ key: k, rank })));
+            return;
+        }
         save(keys.map((k, rank) => (k === key
             ? { key: k, day: day.date === original ? null : day.date, rank }
             : { key: k, rank })));

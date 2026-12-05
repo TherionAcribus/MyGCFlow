@@ -782,6 +782,69 @@ class AdjustmentTests(_Base):
         other = self.create(name="Autre")["id"]
         self.assertEqual(self.delete(f"/api/parcours/{other}/places/{base.get_json()['place']['id']}").status_code, 404)
 
+    def test_manual_geocache(self):
+        """Géocache ajoutée à la main (lieu de type « cache ») : code GC
+        normalisé, type par défaut, nom ou code exigé, journée requise ;
+        gardée à la duplication et à l'export."""
+        pid = self.create()["id"]
+        cache = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "cache", "name": "La cache oubliée", "code": " gc12ab ",
+            "lat": 45.5, "lon": 6.5, "date": "2025-07-12", "time": "11:00",
+            "category": "parking", "icon": "ti-flag"})
+        self.assertEqual(cache.status_code, 201, cache.get_json())
+        cache = cache.get_json()["place"]
+        self.assertEqual((cache["kind"], cache["code"], cache["cacheType"], cache["time"]),
+                         ("cache", "GC12AB", store.DEFAULT_CACHE_TYPE, "11:00"))
+        # Ni catégorie ni icône : son repère est celui d'une trouvaille.
+        self.assertEqual((cache["category"], cache["icon"]), ("other", None))
+        coded = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "cache", "code": "GC9", "cacheType": "Multi-cache",
+            "lat": 45.6, "lon": 6.6, "date": "2025-07-13"}).get_json()["place"]
+        self.assertEqual((coded["name"], coded["cacheType"]), ("", "Multi-cache"))
+        for body, code in [
+            ({"kind": "cache", "lat": 45, "lon": 6, "date": "2025-07-12"}, "cache-name-empty"),
+            ({"kind": "cache", "name": "X", "code": "AB12", "lat": 45, "lon": 6, "date": "2025-07-12"},
+             "cache-code-invalid"),
+            ({"kind": "cache", "name": "X", "lat": 45, "lon": 6}, "place-invalid"),
+            ({"kind": "cache", "name": "X", "cacheType": "x" * 60, "lat": 45, "lon": 6,
+              "date": "2025-07-12"}, "place-invalid"),
+        ]:
+            response = self.post(f"/api/parcours/{pid}/places", body)
+            self.assertEqual(response.get_json()["error"], code, body)
+        updated = self.patch(f"/api/parcours/{pid}/places/{cache['id']}",
+                             {"code": "GC34", "cacheType": "Unknown Cache"}).get_json()["place"]
+        self.assertEqual((updated["code"], updated["cacheType"]), ("GC34", "Unknown Cache"))
+        # Vider le nom d'une géocache sans code : refusé.
+        response = self.patch(f"/api/parcours/{pid}/places/{coded['id']}", {"code": None})
+        self.assertEqual(response.get_json()["error"], "cache-name-empty")
+        # Devenue un lieu, elle perd code et type.
+        demoted = self.patch(f"/api/parcours/{pid}/places/{coded['id']}", {"kind": "place"}).get_json()
+        self.assertEqual((demoted["place"]["code"], demoted["place"]["cacheType"]), (None, None))
+        # Copie et export gardent code et type.
+        copy = self.post(f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
+        places = self.get(f"/api/parcours/{copy['id']}/inputs").get_json()["places"]
+        self.assertIn(("cache", "GC34", "Unknown Cache"),
+                      [(p["kind"], p["code"], p["cacheType"]) for p in places])
+        document = self.get(f"/api/parcours/{pid}/export").get_json()
+        imported = self.post("/api/parcours/import", document).get_json()["parcours"]
+        places = self.get(f"/api/parcours/{imported['id']}/inputs").get_json()["places"]
+        self.assertIn(("cache", "GC34", "Unknown Cache"),
+                      [(p["kind"], p["code"], p["cacheType"]) for p in places])
+
+    def test_cache_lookup(self):
+        """Pré-remplissage de l'ajout à la main : ce que la base locale sait
+        d'un code (My Finds, puis fiche lue par le favori)."""
+        self.find("GCAAA1", "2025-06-01", lat=44.5, lon=4.5, cache_type="Multi-cache")
+        db.session.commit()
+        data = self.get("/api/parcours/cache-lookup?code=gcaaa1").get_json()["cache"]
+        self.assertEqual(data, {"code": "GCAAA1", "known": True, "name": "Cache GCAAA1",
+                                "type": "Multi-cache", "lat": 44.5, "lon": 4.5,
+                                "foundOn": "2025-06-01"})
+        unknown = self.get("/api/parcours/cache-lookup?code=GCZZZ9").get_json()["cache"]
+        self.assertEqual((unknown["known"], unknown["lat"], unknown["foundOn"]), (False, None, None))
+        response = self.get("/api/parcours/cache-lookup?code=hello")
+        self.assertEqual((response.status_code, response.get_json()["error"]), (400, "cache-code-invalid"))
+
     def test_place_ids_are_not_reused(self):
         """AUTOINCREMENT (migration v26) : l'id d'un lieu supprimé n'est pas
         réattribué — ses ajustements, gardés pour qu'Annuler les restaure,
@@ -1307,6 +1370,18 @@ class MigrationTests(_Base):
                 f"VALUES ({pid}, 'place', 46, 7)")
             self.assertGreater(
                 conn.exec_driver_sql("SELECT MAX(id) FROM parcours_place").scalar(), 1)
+
+    def test_v32_adds_manual_geocache_columns(self):
+        """Une table parcours_place d'avant la v32 reçoit `code` et
+        `cache_type` ; la migration est idempotente."""
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE parcours_place DROP COLUMN code")
+            conn.exec_driver_sql("ALTER TABLE parcours_place DROP COLUMN cache_type")
+        migrations._v32_geocaches_manuelles_parcours(db)
+        migrations._v32_geocaches_manuelles_parcours(db)
+        with db.engine.connect() as conn:
+            columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_place)")}
+        self.assertTrue({"code", "cache_type"} <= columns)
 
 
 if __name__ == "__main__":

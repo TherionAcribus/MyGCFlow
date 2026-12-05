@@ -167,6 +167,9 @@ export function infoFactsCoverage(stops) {
     const caches = new Map();
     for (const stop of stops || []) {
         if (!stop || (stop.kind !== 'find' && stop.kind !== 'dnf')) continue;
+        // Géocache ajoutée à la main : hors de la collecte geocaching.com,
+        // ses chiffres ne viendront jamais — ne pas les réclamer.
+        if (stop.manual) continue;
         const code = typeof stop.code === 'string' ? stop.code.trim() : '';
         if (!code) continue;
         if (!caches.has(code)) caches.set(code, { favorites: false, finds: false });

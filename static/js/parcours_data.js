@@ -115,6 +115,7 @@ import {
     isCountedStop,
     isDerivedStop,
     isParkingReturn,
+    isPlaceBacked,
     minutesToTime,
 } from './parcours_reconstruct.mjs';
 import {
@@ -1084,12 +1085,12 @@ function tablerGlyph(className) {
 function pinnedTimeOf(stop) {
     // Retour au parking : étape dérivée, l'heure du lieu est celle de l'aller.
     if (isParkingReturn(stop)) return null;
-    return stop.kind === KIND_PLACE ? placeOf(stop)?.time || null : overrideOf(stop.key)?.pinnedTime || null;
+    return isPlaceBacked(stop) ? placeOf(stop)?.time || null : overrideOf(stop.key)?.pinnedTime || null;
 }
 
 function pinStopTime(stop, time) {
     if (time === '' || isDerivedStop(stop)) return;
-    if (stop.kind === KIND_PLACE) updatePlace(stop.placeId, { time });
+    if (isPlaceBacked(stop)) updatePlace(stop.placeId, { time });
     else saveOverrides([{ key: stop.key, pinnedTime: time }]);
 }
 
@@ -1499,6 +1500,11 @@ const placeForm = createPlaceForm({
     renderLayer,
     getMap: () => pkg.getMap?.(),
     customIcons: CUSTOM_ICONS,
+    // Géocache ajoutée à la main : ce que la base locale sait de son code,
+    // et les étapes qui le portent déjà (doublon signalé).
+    lookupCache: async (code) => (await fetchJson(`/api/parcours/cache-lookup?code=${encodeURIComponent(code)}`)).cache,
+    stopsWithCode: (code) => (ordered?.days || []).flatMap((day) => [...day.stops, ...(day.excluded || [])])
+        .filter((stop) => stop.code === code),
 });
 
 const stopsPanel = createStopsPanel({
@@ -1854,6 +1860,13 @@ export function getParcoursSnapshot() {
         })),
         // Mode des trajets courts de la reconstruction (`soft_mode`).
         softMode: ordered?.softMode || null,
+        // Étapes comptées du parcours, et géocaches ajoutées à la main
+        // (étapes `find` portées par un lieu « cache »).
+        stopCount: ordered?.stopCount ?? 0,
+        manualCaches: (ordered?.days || []).flatMap((day) => day.stops
+            .filter((stop) => stop.manual)
+            .map((stop) => ({ key: stop.key, date: day.date, index: stop.index, code: stop.code,
+                name: stop.name, type: stop.type, lat: stop.lat, lon: stop.lon }))),
         overrides: (inputs?.overrides || []).map((o) => ({ ...o })),
         places: (inputs?.places || []).map((p) => ({ ...p })),
         // Parkings proposés par journée (date → [{ name, lat, lon, codes }]).

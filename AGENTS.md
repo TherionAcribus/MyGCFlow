@@ -653,6 +653,12 @@ Autres repères :
   nulle : `setPositioning` de l'overlay n'y fait rien, sa place vient de
   sa transformation CSS (`fitPopupAround`, mapgl.js) ; et le conteneur
   n'a de taille mesurable qu'une fois l'overlay positionné.
+  Géocache ajoutée à la main (lieu `kind: 'cache'`, étape `find`
+  comptée marquée `manual`) : `parcours-manual-cache.spec.mjs`, relevés
+  `manualCaches` et `stopCount` ; `#parcoursPlaceCoords` est un CHAMP
+  (`inputValue`/`toHaveValue`, plus `textContent`). Un nouveau geste sur
+  une étape portée par un lieu passe par le lieu (`isPlaceBacked`) : la
+  reconstruction ignore les ajustements `day`/`position` de sa clé.
   Étapes empilées : `parcours-stack.spec.mjs` — zoom 10 sur la fixture
   pour former une pile par journée ; relevés `stacks`, `stacked`, `fan`,
   `fanPixels`, et `playStops.piles` (libellés de la dernière image). La

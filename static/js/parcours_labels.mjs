@@ -5,6 +5,7 @@ import { t } from './notifications.js';
 import {
     CONFIDENCE_ANCHORED,
     KIND_BASE,
+    KIND_CACHE,
     KIND_PLACE,
     LOG_ORDER_REJECTED,
     LOG_ORDER_TRUSTED,
@@ -38,6 +39,8 @@ import {
 
 export const KIND_ICONS = Object.freeze({
     find: 'ti-map-pin', lab: 'ti-flask', dnf: 'ti-mood-sad', [KIND_PLACE]: 'ti-flag', [KIND_BASE]: 'ti-home',
+    // Point provisoire d'une géocache ajoutée à la main (formulaire de pose).
+    [KIND_CACHE]: 'ti-map-pin',
 });
 
 export const CATEGORY_ICONS = Object.freeze({
@@ -159,6 +162,8 @@ export function stopDetail(stop, photoCount = 0) {
     else if (stop.kind === KIND_PLACE) parts.push(categoryLabel(stop.category) || t('lieu'));
     else if (stop.kind === KIND_BASE) { const c = categoryLabel(stop.category); if (c) parts.push(c); }
     else if (stop.type) parts.push(stop.type);
+    // Géocache ajoutée à la main (absente des données importées).
+    if (stop.manual) parts.push(t('ajoutée à la main'));
     // Position autre que celle publiée : corrigée sur geocaching.com ou
     // saisie dans « Caches sans position » (log_store.cache_position).
     if (stop.positionMoved) parts.push(t('position déplacée sur la carte'));

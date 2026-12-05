@@ -10,7 +10,7 @@
 // par `getState()`, gestes (ajustements, lieux, pose) injectés — pas
 // d'import de parcours_data.js.
 import { hideToast, showConfirmation, showToast, t } from './notifications.js';
-import { KIND_BASE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
+import { KIND_BASE, KIND_CACHE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
 import { stopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
@@ -222,6 +222,9 @@ export function createParcoursPlan(deps) {
             features.push(new ol.Feature({
                 role: 'fan',
                 key,
+                // Géocache ajoutée à la main : son lieu se déplace, pas un
+                // ajustement de position.
+                placeId: stop.get('placeId') ?? null,
                 kind: stop.get('kind'),
                 type: stop.get('type'),
                 label: stop.get('label'),
@@ -433,7 +436,7 @@ export function createParcoursPlan(deps) {
             move.addEventListener('click', done(() => armMove(stop, place)));
             actions.append(move);
         }
-        if (isCountedStop(stop)) {
+        if (isCountedStop(stop) && !place) {
             const exclude = deps.button('btn btn-sm btn-outline-light parcours-bubble-exclude', 'ti-eye-off',
                 t('Exclure du parcours'), { text: t('Exclure') });
             exclude.addEventListener('click', done(() => deps.excludeStop(stop)));
@@ -445,12 +448,16 @@ export function createParcoursPlan(deps) {
                 actions.append(reset);
             }
         } else if (place) {
-            const label = place.kind === KIND_BASE ? t('Supprimer la base') : t('Supprimer le lieu');
+            const label = place.kind === KIND_BASE ? t('Supprimer la base')
+                : place.kind === KIND_CACHE ? t('Supprimer la géocache') : t('Supprimer le lieu');
+            const question = place.kind === KIND_BASE ? t('Supprimer cette base du parcours ?')
+                : place.kind === KIND_CACHE ? t('Retirer du parcours cette géocache ajoutée à la main ?')
+                    : t('Supprimer ce lieu du parcours ?');
             const remove = deps.button('btn btn-sm btn-outline-light parcours-bubble-delete', 'ti-trash', label,
                 { text: t('Supprimer') });
             remove.addEventListener('click', done(() => {
                 showConfirmation(
-                    place.kind === KIND_BASE ? t('Supprimer cette base du parcours ?') : t('Supprimer ce lieu du parcours ?'),
+                    question,
                     label,
                     () => deps.deletePlace(place.id),
                     null,
@@ -468,8 +475,8 @@ export function createParcoursPlan(deps) {
     }
 
     // Clic droit au repos : la bulle de l'étape visée, sinon un menu pour
-    // poser un lieu ou une base à cet endroit (formulaire de l'onglet
-    // Données, type choisi d'avance). Sans parcours ouvert, le menu du
+    // poser un lieu, une base ou une géocache oubliée à cet endroit
+    // (formulaire de l'onglet Données, type choisi d'avance). Sans parcours ouvert, le menu du
     // navigateur.
     function onMapContextMenu(map, event) {
         const { ordered, selectedId, clock } = S();
@@ -489,7 +496,8 @@ export function createParcoursPlan(deps) {
             const wrap = document.createElement('div');
             wrap.className = 'parcours-bubble parcours-bubble-menu';
             for (const [kind, icon, text] of [[KIND_PLACE, 'ti-map-pin-plus', t('Poser un lieu ici')],
-                [KIND_BASE, 'ti-home-plus', t('Poser une base ici')]]) {
+                [KIND_BASE, 'ti-home-plus', t('Poser une base ici')],
+                [KIND_CACHE, 'ti-plus', t('Ajouter une géocache ici')]]) {
                 const item = deps.button(`btn btn-sm btn-light parcours-bubble-add-${kind}`, icon, text, { text });
                 item.addEventListener('click', () => {
                     deps.hidePopup();

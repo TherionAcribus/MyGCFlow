@@ -8,8 +8,11 @@ import {
     CONFIDENCE_LOGGED,
     CONFIDENCE_MANUAL,
     KIND_BASE,
+    KIND_CACHE,
     KIND_PLACE,
     REASON_BASE,
+    isManualCache,
+    isPlaceBacked,
     REASON_MANUAL,
     REASON_PARKING_RETURN,
     isDerivedStop,
@@ -375,6 +378,44 @@ test('lieu posé : une étape de plus, à son heure, non comptée', () => {
     assert.equal(place.icon, null);
     assert.equal(result.stopCount, 2);
     assert.deepEqual(day.stops.map((s) => s.index), [1, null, 2]);
+});
+
+test('géocache ajoutée à la main : une trouvaille comptée, portée par son lieu', () => {
+    const result = reconstructParcours({
+        days: [
+            { date: '2025-07-12', stops: [stop('A', 0, { logId: 1 }), stop('B', 6, { logId: 2 })] },
+            { date: '2025-07-13', stops: [] },
+        ],
+        places: [
+            { id: 9, kind: KIND_CACHE, name: 'Oubliée', code: 'GC9', cacheType: 'Multi-cache',
+                lat: 45, lon: stop('M', 3).lon, date: '2025-07-12', time: null },
+            // Sans type : traditionnelle ; à son heure : épinglée.
+            { id: 10, kind: KIND_CACHE, name: '', code: 'GC10', cacheType: null,
+                lat: 45, lon: stop('N', 1).lon, date: '2025-07-13', time: '10:30' },
+            { id: 11, kind: KIND_CACHE, name: 'Exclue', code: null, cacheType: 'Traditional Cache',
+                lat: 45, lon: stop('X', 2).lon, date: '2025-07-12', time: null },
+            { id: 12, kind: KIND_CACHE, name: 'Hors plage', lat: 45, lon: 5, date: '2025-08-01', time: null },
+        ],
+        overrides: [{ key: 'place:11', excluded: true }],
+    });
+    const [first, second] = result.days;
+    assert.deepEqual(first.stops.map((s) => s.key), ['A', 'place:9', 'B']);
+    const manual = first.stops[1];
+    assert.equal(manual.kind, 'find');
+    assert.equal(manual.code, 'GC9');
+    assert.equal(manual.type, 'Multi-cache');
+    assert.equal(manual.visitMin, 40);
+    assert.ok(isManualCache(manual));
+    assert.ok(isPlaceBacked(manual));
+    assert.ok(!isPlaceBacked(first.stops[0]));
+    assert.deepEqual(first.stops.map((s) => s.index), [1, 2, 3]);
+    assert.deepEqual(first.excluded.map((s) => s.key), ['place:11']);
+    const [pinned] = second.stops;
+    assert.equal(pinned.type, 'Traditional Cache');
+    assert.equal(pinned.reason, REASON_PINNED);
+    assert.equal(minutesToTime(pinned.arrivalMin), '10:30');
+    assert.equal(pinned.index, 4);
+    assert.equal(result.stopCount, 4);
 });
 
 test('base : départ et retour de chaque journée, la base datée prime', () => {

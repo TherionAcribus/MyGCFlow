@@ -449,7 +449,8 @@ def duplicate(session, parcours_id: int) -> Parcours:
             parcours_id=row.id, kind=p.kind, name=p.name,
             latitude=p.latitude, longitude=p.longitude,
             date=p.date, time=p.time, role=p.role or 'both',
-            category=p.category, icon=p.icon, created_at=now)
+            category=p.category, icon=p.icon, code=p.code, cache_type=p.cache_type,
+            created_at=now)
         session.add(place)
         created.append((p.id, place))
     session.flush()                      # ids des lieux copiés
@@ -618,7 +619,15 @@ def import_feedback(session, parcours: Parcours) -> dict:
 # ---------------------------------------------------------------------------
 
 STOP_KEY_MAX_LENGTH = 96
-PLACE_KINDS = ('base', 'place')
+# `cache` : géocache trouvée mais absente des données importées (log
+# oublié, mauvaise date, compte d'un proche) — une étape comptée comme une
+# trouvaille, portée par la table des lieux pour profiter de leurs gestes
+# (déplacer, supprimer, annuler, exporter).
+PLACE_KINDS = ('base', 'place', 'cache')
+# Code GC d'une géocache ajoutée à la main (facultatif).
+_GC_CODE_RE = re.compile(r'GC[0-9A-Z]{1,8}')
+CACHE_TYPE_MAX_LENGTH = 50
+DEFAULT_CACHE_TYPE = 'Traditional Cache'
 # Rôle d'une base : départ et retour, départ seul ou retour seul.
 BASE_ROLES = ('both', 'start', 'end')
 # Catégorie d'affichage d'un lieu ou d'une base : icône dans la liste et sur
@@ -683,6 +692,8 @@ def place_to_dict(row: ParcoursPlace) -> dict:
         'role': row.role or 'both',
         'category': row.category or 'other',
         'icon': row.icon,
+        'code': row.code,
+        'cacheType': row.cache_type,
     }
 
 
@@ -850,15 +861,42 @@ def _place_fields(data: dict, parcours: Parcours, current: ParcoursPlace | None 
         if icon and not _ICON_RE.fullmatch(icon):
             raise ParcoursError('place-invalid')
         fields['icon'] = icon or None
+    if 'code' in data or current is None:
+        code = data.get('code')
+        code = code.strip().upper() if isinstance(code, str) else ''
+        if code and not _GC_CODE_RE.fullmatch(code):
+            raise ParcoursError('cache-code-invalid')
+        fields['code'] = code or None
+    if 'cacheType' in data or current is None:
+        cache_type = data.get('cacheType')
+        cache_type = cache_type.strip() if isinstance(cache_type, str) else ''
+        if len(cache_type) > CACHE_TYPE_MAX_LENGTH:
+            raise ParcoursError('place-invalid')
+        fields['cache_type'] = cache_type or None
     date_value = fields.get('date', current.date if current else None)
-    # Un lieu est une étape d'une journée : sa date est requise. Une base
-    # sans date vaut pour toutes les journées.
-    if kind == 'place' and date_value is None:
+    # Un lieu ou une géocache est une étape d'une journée : sa date est
+    # requise. Une base sans date vaut pour toutes les journées.
+    if kind in ('place', 'cache') and date_value is None:
         raise ParcoursError('place-invalid')
     # Le rôle ne vaut que pour les bases : un lieu (nouveau, converti, ou
     # rôle explicitement posé dessus) garde « both ».
-    if kind == 'place' and ('role' in fields or 'kind' in fields):
+    if kind != 'base' and ('role' in fields or 'kind' in fields):
         fields['role'] = 'both'
+    if kind == 'cache':
+        # Une géocache se reconnaît à son nom ou à son code ; son type
+        # décide de la durée de visite et du point du thème.
+        name_value = fields.get('name', current.name if current else '')
+        code_value = fields.get('code', current.code if current else None)
+        if not name_value and not code_value:
+            raise ParcoursError('cache-name-empty')
+        if not fields.get('cache_type', current.cache_type if current else None):
+            fields['cache_type'] = DEFAULT_CACHE_TYPE
+        # Ni catégorie ni icône : son repère est celui d'une trouvaille.
+        if 'kind' in fields or 'category' in fields or 'icon' in fields:
+            fields['category'], fields['icon'] = 'other', None
+    elif 'kind' in fields and current is not None and current.kind == 'cache':
+        # Géocache devenue lieu ou base : code et type n'ont plus de sens.
+        fields['code'] = fields['cache_type'] = None
     # L'icône libre ne vaut que pour la catégorie « custom » : quitter cette
     # catégorie (ou l'icône envoyée sans elle) efface l'icône.
     category_value = fields.get('category', current.category if current else 'other')
@@ -905,3 +943,41 @@ def delete_place(session, parcours_id: int, place_id: int) -> None:
     session.delete(_get_place(session, parcours, place_id))
     parcours.updated_at = datetime.now()
     session.commit()
+
+
+def lookup_cache(session, code) -> dict:
+    """Ce que la base locale sait d'une géocache, pour pré-remplir l'ajout
+    à la main : {code, known, name, type, lat, lon, foundOn}. `known` est
+    faux quand ni le My Finds ni une fiche lue par le favori ne la
+    connaissent — le formulaire reste alors à remplir. `foundOn` : jour de
+    la trouvaille dans le My Finds (souvent hors de la plage : c'est
+    pourquoi elle manquait au parcours)."""
+    import log_store
+    from models import CacheRef
+    code = code.strip().upper() if isinstance(code, str) else ''
+    if not _GC_CODE_RE.fullmatch(code):
+        raise ParcoursError('cache-code-invalid')
+    row = session.query(Geocache).filter(Geocache.gc_code == code)         .order_by(Geocache.found.desc(), Geocache.id).first()
+    ref = None
+    collection = log_store.get_collection(session)
+    if collection is not None:
+        ref = session.query(CacheRef).filter_by(collection_id=collection.id, gc_code=code).first()
+    position = log_store.cache_position(ref, row)
+
+    def first(*values):
+        for value in values:
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        return None
+
+    found_on = row.date_find if row is not None and row.found and row.date_find else None
+    return {
+        'code': code,
+        'known': row is not None or ref is not None,
+        'name': first(getattr(ref, 'name', None), getattr(row, 'cache_name', None)),
+        'type': first(getattr(ref, 'cache_type', None), getattr(row, 'cache_type', None)),
+        'lat': float(position[0]) if position else None,
+        'lon': float(position[1]) if position else None,
+        'foundOn': found_on.date().isoformat() if isinstance(found_on, datetime) else
+                   (found_on.isoformat() if found_on else None),
+    }

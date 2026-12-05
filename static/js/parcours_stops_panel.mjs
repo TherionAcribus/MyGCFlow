@@ -26,6 +26,7 @@ import {
     CONFIDENCE_ANCHORED,
     CONFIDENCE_GEO,
     KIND_BASE,
+    KIND_CACHE,
     KIND_PLACE,
     REASON_PINNED,
     RECONSTRUCT_DEFAULTS,
@@ -38,6 +39,7 @@ import {
     visitMinutes,
 } from './parcours_reconstruct.mjs';
 import { pathLengthKm, travelModeOf } from './parcours_timeline.mjs';
+import { MANUAL_CACHE_TYPES } from './parcours_place_form.mjs';
 import { groundDistanceKm } from './travel_trail.mjs';
 import { suggestParkings } from './parcours_parkings.mjs';
 import { dayColor, paintTextColor, trailColorFor } from './parcours_style.mjs';
@@ -1001,6 +1003,13 @@ export function createStopsPanel(deps) {
                 select.append(opt);
             }
             select.addEventListener('change', () => {
+                // Géocache ajoutée à la main : la journée est celle de son
+                // lieu (son rang dans l'ancienne journée tombe).
+                if (place) {
+                    deps.updatePlace(place.id, { date: select.value });
+                    if (deps.overrideOf(stop.key)?.rank != null) deps.saveOverrides([{ key: stop.key, rank: null }]);
+                    return;
+                }
                 // Retour à la journée d'origine : l'ajustement disparaît.
                 const original = stop.movedFrom || day.date;
                 deps.saveOverrides([{ key: stop.key, day: select.value === original ? null : select.value, rank: null }]);
@@ -1038,7 +1047,9 @@ export function createStopsPanel(deps) {
             rename.addEventListener('click', saveName);
             nameRow.append(nameLabel, nameInput, rename);
             panel.append(nameRow);
-
+            if (place.kind === KIND_CACHE) panel.append(renderManualCacheFields(place));
+        }
+        if (place && place.kind !== KIND_CACHE) {
             // Type et journée : un lieu est rattaché à une journée, une base peut
             // valoir pour toutes.
             const metaRow = document.createElement('div');
@@ -1152,15 +1163,16 @@ export function createStopsPanel(deps) {
             move.addEventListener('click', () => deps.startPlaceMove(place));
             actions.append(move);
         }
-        if (isCountedStop(stop)) {
+        if (isCountedStop(stop) && !place) {
             const exclude = button('btn btn-sm btn-outline-danger parcours-edit-exclude', 'ti-eye-off',
                 t('Exclure du parcours'), { text: t('Exclure du parcours') });
             exclude.addEventListener('click', () => deps.excludeStop(stop));
             actions.append(exclude);
         } else if (place) {
+            const label = place.kind === KIND_BASE ? t('Supprimer la base')
+                : place.kind === KIND_CACHE ? t('Supprimer la géocache') : t('Supprimer le lieu');
             const remove = button('btn btn-sm btn-outline-danger parcours-edit-delete-place', 'ti-trash',
-                place.kind === KIND_BASE ? t('Supprimer la base') : t('Supprimer le lieu'),
-                { text: place.kind === KIND_BASE ? t('Supprimer la base') : t('Supprimer le lieu') });
+                label, { text: label });
             remove.addEventListener('click', () => {
                 editKey = null;
                 deps.deletePlace(place.id);
@@ -1169,6 +1181,53 @@ export function createStopsPanel(deps) {
         }
         panel.append(actions);
         return panel;
+    }
+
+    // Géocache ajoutée à la main : code GC et type de cache, enregistrés au
+    // changement. Un code refusé par le serveur est signalé par un toast et
+    // le panneau se redessine avec la valeur gardée.
+    function renderManualCacheFields(place) {
+        const row = document.createElement('div');
+        row.className = 'd-flex align-items-center gap-2 flex-wrap mb-2';
+        const codeLabel = document.createElement('label');
+        codeLabel.className = 'small';
+        codeLabel.textContent = t('Code GC');
+        const codeInput = document.createElement('input');
+        codeInput.type = 'text';
+        codeInput.maxLength = 10;
+        codeInput.spellcheck = false;
+        codeInput.className = 'form-control form-control-sm text-uppercase parcours-edit-cache-code';
+        codeInput.style.width = '7.5rem';
+        codeInput.placeholder = 'GC…';
+        codeInput.value = place.code || '';
+        codeLabel.htmlFor = codeInput.id = `parcoursEditCacheCode-${place.id}`;
+        let applied = place.code || '';
+        const saveCode = () => {
+            const code = codeInput.value.trim().toUpperCase();
+            if (code === applied) return;
+            applied = code;
+            deps.updatePlace(place.id, { code: code || null });
+        };
+        codeInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') saveCode(); });
+        codeInput.addEventListener('change', saveCode);
+        const typeLabel = document.createElement('label');
+        typeLabel.className = 'small';
+        typeLabel.textContent = t('Type de cache');
+        const typeSelect = document.createElement('select');
+        typeSelect.className = 'form-select form-select-sm w-auto parcours-edit-cache-type';
+        typeLabel.htmlFor = typeSelect.id = `parcoursEditCacheType-${place.id}`;
+        const types = [...MANUAL_CACHE_TYPES];
+        if (place.cacheType && !types.includes(place.cacheType)) types.push(place.cacheType);
+        for (const type of types) {
+            const opt = document.createElement('option');
+            opt.value = type;
+            opt.textContent = type;
+            typeSelect.append(opt);
+        }
+        typeSelect.value = place.cacheType || types[0];
+        typeSelect.addEventListener('change', () => deps.updatePlace(place.id, { cacheType: typeSelect.value }));
+        row.append(codeLabel, codeInput, typeLabel, typeSelect);
+        return row;
     }
 
     // Panneau d'ajustement d'une étape ouvert dans la liste (onglet Données).

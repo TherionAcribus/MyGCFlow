@@ -350,8 +350,9 @@ class ParcoursOverride(db.Model):
 
 class ParcoursPlace(db.Model):
     """Lieu posé par l'utilisateur sur un parcours (lot 3) : `place` (point de
-    vue, restaurant… : une étape de plus) ou `base` (hôtel, domicile : départ
-    et retour de la journée)."""
+    vue, restaurant… : une étape de plus), `base` (hôtel, domicile : départ
+    et retour de la journée) ou `cache` (géocache trouvée mais absente des
+    données importées : une étape comptée comme une trouvaille)."""
     __tablename__ = 'parcours_place'
     # Ajustements et photos d'un lieu supprimé survivent sous sa clé
     # « place:<id> » pour qu'Annuler les restaure : un id jamais réattribué
@@ -375,6 +376,10 @@ class ParcoursPlace(db.Model):
     category = db.Column(db.String(16), nullable=False, default='other')
     # Icône Tabler libre (« ti-… ») pour la catégorie « custom », sinon NULL.
     icon = db.Column(db.String(48))
+    # Géocache ajoutée à la main (`kind` « cache », absente des données
+    # importées) : code GC facultatif et type de cache (migration v32).
+    code = db.Column(db.String(16))
+    cache_type = db.Column(db.String(50))
     created_at = db.Column(db.DateTime)
 
 

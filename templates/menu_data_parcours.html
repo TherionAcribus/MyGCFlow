@@ -286,6 +286,14 @@
                                 title="{{ _('Astuce : un clic droit sur la carte pose un lieu ou une base à cet endroit.') }}">
                             <i class="ti ti-map-pin-plus me-1" aria-hidden="true"></i>{{ _("Poser un lieu ou une base sur la carte") }}
                         </button>
+                        <!-- Géocache trouvée mais absente de la liste (log
+                             oublié, mauvaise date…) : formulaire sans
+                             position, à saisir, pointer sur la carte ou
+                             reprendre de la base locale par son code GC. -->
+                        <button type="button" id="btnParcoursAddCache" class="btn btn-sm btn-outline-primary"
+                                title="{{ _('Ajouter une géocache absente de la liste. Astuce : un clic droit sur la carte l’ajoute à cet endroit.') }}">
+                            <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Ajouter une géocache") }}
+                        </button>
                         <!-- Trajets courts du parcours (`soft_mode`) : tout à
                              pied (défaut) ou tout à vélo ; la voiture reste
                              choisie pour les longs trajets. Le vélo n'est
@@ -338,7 +346,7 @@
                         </div>
                     </div>
                     <div id="parcoursPlaceHint" class="alert alert-info py-2 px-3 small" role="status" hidden>
-                        {{ _("Cliquez sur la carte à l'endroit du lieu (Échap pour annuler).") }}
+                        {{ _("Cliquez sur la carte à l'endroit voulu (Échap pour annuler).") }}
                     </div>
                     <form id="parcoursPlaceForm" class="card card-body py-2 px-3 mb-3" hidden novalidate>
                         <div class="row g-2">
@@ -350,12 +358,31 @@
                                 <select id="parcoursPlaceKind" class="form-select form-select-sm">
                                     <option value="place">{{ _("Lieu (une étape de plus)") }}</option>
                                     <option value="base">{{ _("Base (départ et retour de la journée)") }}</option>
+                                    <option value="cache">{{ _("Géocache trouvée (absente de la liste)") }}</option>
                                 </select>
+                            </div>
+                            <!-- Géocache ajoutée à la main : code GC (facultatif ;
+                                 connu de la base locale, il remplit nom, type
+                                 et position) et type de cache. -->
+                            <div class="col-5" id="parcoursPlaceCodeRow" hidden>
+                                <label class="form-label small mb-1" for="parcoursPlaceCode">{{ _("Code GC") }}</label>
+                                <input type="text" id="parcoursPlaceCode" class="form-control form-control-sm text-uppercase"
+                                       maxlength="10" placeholder="GC…" autocomplete="off" spellcheck="false"
+                                       aria-describedby="parcoursPlaceLookup">
+                            </div>
+                            <div class="col-7" id="parcoursPlaceCacheTypeRow" hidden>
+                                <label class="form-label small mb-1" for="parcoursPlaceCacheType">{{ _("Type de cache") }}</label>
+                                <select id="parcoursPlaceCacheType" class="form-select form-select-sm"></select>
+                            </div>
+                            <div class="col-12" id="parcoursPlaceLookupRow" hidden>
+                                <div id="parcoursPlaceLookup" class="form-hint text-muted" aria-live="polite"></div>
                             </div>
                             <div class="col-7">
                                 <label class="form-label small mb-1" for="parcoursPlaceName">{{ _("Nom") }}</label>
                                 <input type="text" id="parcoursPlaceName" class="form-control form-control-sm" maxlength="80"
-                                       placeholder="{{ _('Belvédère, hôtel, restaurant…') }}">
+                                       placeholder="{{ _('Belvédère, hôtel, restaurant…') }}"
+                                       data-placeholder-place="{{ _('Belvédère, hôtel, restaurant…') }}"
+                                       data-placeholder-cache="{{ _('Nom de la géocache') }}">
                             </div>
                             <div class="col-7">
                                 <label class="form-label small mb-1" for="parcoursPlaceDay">{{ _("Journée") }}</label>
@@ -373,7 +400,7 @@
                                     <option value="end">{{ _("Arrivée seulement") }}</option>
                                 </select>
                             </div>
-                            <div class="col-7">
+                            <div class="col-7" id="parcoursPlaceCategoryRow">
                                 <label class="form-label small mb-1" for="parcoursPlaceCategory">{{ _("Catégorie") }}</label>
                                 <select id="parcoursPlaceCategory" class="form-select form-select-sm">
                                     <option value="other">{{ _("Autre") }}</option>
@@ -389,13 +416,26 @@
                                 <div class="form-label small mb-1">{{ _("Icône") }}</div>
                                 <div id="parcoursPlaceIcons" class="parcours-icon-picker" role="group"></div>
                             </div>
+                            <!-- Position : posée par le clic sur la carte,
+                                 saisie (décimal ou « N 48° 51.123 E 002°
+                                 17.456 »), ou pointée après coup. -->
+                            <div class="col-12">
+                                <label class="form-label small mb-1" for="parcoursPlaceCoords">{{ _("Coordonnées") }}</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" id="parcoursPlaceCoords" class="form-control" autocomplete="off"
+                                           spellcheck="false" placeholder="{{ _('48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669') }}">
+                                    <button type="button" id="btnParcoursPlacePick" class="btn btn-outline-secondary"
+                                            title="{{ _('Pointer l’endroit sur la carte') }}">
+                                        <i class="ti ti-current-location" aria-hidden="true"></i><span class="visually-hidden">{{ _("Pointer sur la carte") }}</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                         <div class="d-flex align-items-center gap-2 mt-2">
                             <button type="submit" id="btnParcoursPlaceSave" class="btn btn-sm btn-primary">
                                 <i class="ti ti-check me-1" aria-hidden="true"></i>{{ _("Ajouter") }}
                             </button>
                             <button type="button" id="btnParcoursPlaceCancel" class="btn btn-sm btn-link">{{ _("Annuler") }}</button>
-                            <span id="parcoursPlaceCoords" class="small text-muted ms-auto"></span>
                         </div>
                     </form>
 

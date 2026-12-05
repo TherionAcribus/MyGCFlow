@@ -1,21 +1,37 @@
-// Pose d'un lieu ou d'une base du parcours ouvert : « Ajouter un lieu »
-// arme un clic sur la carte (curseur `parcours-picking`, Échap annule), le
-// formulaire recueille nom/journée/heure/type/rôle/catégorie — et l'icône
-// libre de la catégorie « custom » — puis crée le lieu. Le point provisoire
-// dessiné par le plan entre le clic et la validation lit `draft()`.
-// Déplacer un lieu posé (`startMove`) reprend la même mécanique.
+// Pose d'un lieu, d'une base ou d'une géocache oubliée du parcours ouvert :
+// « Ajouter un lieu » arme un clic sur la carte (curseur `parcours-picking`,
+// Échap annule), le formulaire recueille nom/journée/heure/type/rôle/
+// catégorie — et l'icône libre de la catégorie « custom » — puis crée le
+// lieu. Le point provisoire dessiné par le plan entre le clic et la
+// validation lit `draft()`. Déplacer un lieu posé (`startMove`) reprend la
+// même mécanique.
+//
+// Géocache ajoutée à la main (type « cache ») : code GC, type de cache. Le
+// formulaire peut s'ouvrir sans position (« Ajouter une géocache » de la
+// liste) : coordonnées saisies, pointées sur la carte (`startPicking` garde
+// le formulaire ouvert), ou reprises de la base locale par le code GC
+// (`lookupCache`).
 //
 // L'état du parcours (journées, verrou de lecture) et les écritures de lieux
 // sont injectés — pas d'import de parcours_data.js.
 import { t } from './notifications.js';
 import { formatDay } from './parcours_labels.mjs';
-import { KIND_BASE, KIND_PLACE } from './parcours_reconstruct.mjs';
+import { KIND_BASE, KIND_CACHE, KIND_PLACE, RECONSTRUCT_DEFAULTS } from './parcours_reconstruct.mjs';
+import { formatLatLon, parseLatLon } from './coords_parse.mjs';
 
 const el = (id) => document.getElementById(id);
+const KINDS = [KIND_PLACE, KIND_BASE, KIND_CACHE];
+// Types proposés pour une géocache ajoutée à la main : ceux dont la
+// reconstruction connaît la durée de visite (une Lab a sa propre source).
+export const MANUAL_CACHE_TYPES = Object.freeze(Object.keys(RECONSTRUCT_DEFAULTS.visitMin)
+    .filter((type) => type !== 'Lab Cache'));
+const GC_CODE_RE = /^GC[0-9A-Z]{1,8}$/;
 
 // deps : { getState, adjustmentsLocked, createPlace, updatePlace, button,
-//          renderLayer, getMap, customIcons }
+//          renderLayer, getMap, customIcons, lookupCache?, stopsWithCode? }
 // getState() → { ordered }
+// lookupCache(code) → Promise<{ known, name, type, lat, lon, foundOn }>
+// stopsWithCode(code) → étapes du parcours portant ce code (doublon signalé)
 export function createPlaceForm(deps) {
     const s = () => deps.getState() || {};
 
@@ -25,7 +41,11 @@ export function createPlaceForm(deps) {
     let placeIconDraft = null;    // icône choisie pour la catégorie « custom »
     let placeMoveId = null;       // lieu déplacé par un clic (startMove)
     let clickMutedUntil = 0;      // clic de pose/déplacement : ne pas l'ouvrir en étape
+    let lookupSeq = 0;            // recherche de code GC en vol (la dernière gagne)
+    let lookedUp = '';            // dernier code recherché
 
+    // Formulaire ouvert : le clic pose (ou repose) le point provisoire sans
+    // rouvrir le formulaire — « Pointer sur la carte ». Fermé : il l'ouvre.
     function startPicking() {
         if (!s().ordered || deps.adjustmentsLocked()) return;
         const map = deps.getMap();
@@ -35,13 +55,24 @@ export function createPlaceForm(deps) {
         map.getTargetElement()?.classList.add('parcours-picking');
         const hint = el('parcoursPlaceHint');
         if (hint) hint.hidden = false;
+        const formOpen = isFormOpen();
         pickListener = map.once('singleclick', (event) => {
             pickListener = null;
             clickMutedUntil = performance.now() + 400;
             stopPicking();
             const [lon, lat] = ol.proj.toLonLat(event.coordinate);
-            openForm({ lon, lat });
+            if (formOpen && isFormOpen()) {
+                setDraft({ lon, lat });
+                deps.renderLayer();
+            } else {
+                openForm({ lon, lat });
+            }
         });
+    }
+
+    function isFormOpen() {
+        const form = el('parcoursPlaceForm');
+        return !!form && !form.hidden;
     }
 
     function stopPicking() {
@@ -83,10 +114,12 @@ export function createPlaceForm(deps) {
         });
     }
 
-    function openForm({ lon, lat }, { kind = KIND_PLACE } = {}) {
+    // `at` : { lon, lat } du clic, ou null (géocache ajoutée depuis la liste :
+    // position à saisir, pointer ou reprendre de la base locale).
+    function openForm(at, { kind = KIND_PLACE } = {}) {
         const form = el('parcoursPlaceForm');
         if (!form) return;
-        placeDraft = { lon, lat };
+        placeDraft = at && Number.isFinite(at.lon) && Number.isFinite(at.lat) ? { lon: at.lon, lat: at.lat } : null;
         const days = el('parcoursPlaceDay');
         if (days) {
             days.replaceChildren();
@@ -108,7 +141,12 @@ export function createPlaceForm(deps) {
         showDraftCoords();
         el('parcoursPlaceName').value = '';
         el('parcoursPlaceTime').value = '';
-        el('parcoursPlaceKind').value = kind === KIND_BASE ? KIND_BASE : KIND_PLACE;
+        el('parcoursPlaceKind').value = KINDS.includes(kind) ? kind : KIND_PLACE;
+        el('parcoursPlaceCode').value = '';
+        fillCacheTypes(MANUAL_CACHE_TYPES[0]);
+        lookedUp = '';
+        lookupSeq++;
+        setLookup('');
         el('parcoursPlaceRole').value = 'both';
         el('parcoursPlaceCategory').value = 'other';
         placeIconDraft = deps.customIcons[0];
@@ -119,12 +157,130 @@ export function createPlaceForm(deps) {
         });
         syncForm();
         form.hidden = false;
-        el('parcoursPlaceName')?.focus();
+        // Géocache : le code d'abord (il peut tout remplir) ; sans position,
+        // les coordonnées sinon.
+        el(kind === KIND_CACHE ? 'parcoursPlaceCode' : 'parcoursPlaceName')?.focus();
     }
 
     function showDraftCoords() {
         const coords = el('parcoursPlaceCoords');
-        if (coords && placeDraft) coords.textContent = `${placeDraft.lat.toFixed(5)}, ${placeDraft.lon.toFixed(5)}`;
+        if (!coords) return;
+        coords.value = placeDraft ? formatLatLon(placeDraft) : '';
+        coords.classList.remove('is-invalid');
+    }
+
+    function setDraft({ lon, lat }) {
+        placeDraft = { lon, lat };
+        showDraftCoords();
+    }
+
+    // Coordonnées saisies : le point provisoire suit (et la carte s'y
+    // centre s'il sort de la vue) ; illisibles, le champ est marqué.
+    function applyTypedCoords() {
+        const coords = el('parcoursPlaceCoords');
+        if (!coords) return;
+        if (!coords.value.trim()) {
+            placeDraft = null;
+            coords.classList.remove('is-invalid');
+            deps.renderLayer();
+            return;
+        }
+        const parsed = parseLatLon(coords.value);
+        if (!parsed) {
+            coords.classList.add('is-invalid');
+            return;
+        }
+        setDraft(parsed);
+        deps.renderLayer();
+        revealDraft();
+    }
+
+    function revealDraft() {
+        const map = deps.getMap();
+        if (!map || !placeDraft) return;
+        const view = map.getView();
+        const point = ol.proj.fromLonLat([placeDraft.lon, placeDraft.lat]);
+        const extent = view.calculateExtent(map.getSize());
+        if (!ol.extent.containsCoordinate(extent, point)) view.animate({ center: point, duration: 300 });
+    }
+
+    // Types de cache du formulaire ; un type venu de la base locale hors de
+    // la liste (Project APE…) y est ajouté pour rester choisi.
+    function fillCacheTypes(selected) {
+        const select = el('parcoursPlaceCacheType');
+        if (!select) return;
+        const types = [...MANUAL_CACHE_TYPES];
+        if (selected && !types.includes(selected)) types.push(selected);
+        select.replaceChildren(...types.map((type) => {
+            const opt = document.createElement('option');
+            opt.value = type;
+            opt.textContent = type;
+            return opt;
+        }));
+        select.value = selected || types[0];
+    }
+
+    function setLookup(text, { warn = false } = {}) {
+        const box = el('parcoursPlaceLookup');
+        const row = el('parcoursPlaceLookupRow');
+        if (box) {
+            box.textContent = text;
+            box.classList.toggle('text-warning', warn);
+            box.classList.toggle('text-muted', !warn);
+        }
+        if (row) row.hidden = !text || el('parcoursPlaceKind')?.value !== KIND_CACHE;
+    }
+
+    // Code GC saisi : ce que la base locale en sait (My Finds, fiches lues
+    // par le favori) remplit les champs encore vides — jamais un champ déjà
+    // rempli à la main. Une cache déjà dans le parcours est signalée.
+    async function lookupCode() {
+        const input = el('parcoursPlaceCode');
+        if (!input) return;
+        const code = input.value.trim().toUpperCase();
+        input.value = code;
+        if (code === lookedUp) return;
+        lookedUp = code;
+        const seq = ++lookupSeq;
+        input.classList.remove('is-invalid');
+        if (!code) {
+            setLookup('');
+            return;
+        }
+        if (!GC_CODE_RE.test(code)) {
+            input.classList.add('is-invalid');
+            setLookup(t('Code GC invalide (GC suivi de lettres et de chiffres)'), { warn: true });
+            return;
+        }
+        const notes = [];
+        const already = deps.stopsWithCode?.(code) || [];
+        if (already.length) notes.push(t('Déjà dans le parcours : vérifiez avant d’ajouter un doublon.'));
+        let cache = null;
+        if (deps.lookupCache) {
+            try {
+                cache = await deps.lookupCache(code);
+            } catch {
+                cache = null;
+            }
+        }
+        if (seq !== lookupSeq) return;
+        if (cache?.known) {
+            const name = el('parcoursPlaceName');
+            if (name && !name.value.trim() && cache.name) name.value = cache.name.slice(0, 80);
+            if (cache.type) fillCacheTypes(cache.type);
+            if (!placeDraft && Number.isFinite(cache.lat) && Number.isFinite(cache.lon)) {
+                setDraft({ lon: cache.lon, lat: cache.lat });
+                deps.renderLayer();
+                revealDraft();
+            }
+            notes.unshift(cache.foundOn
+                ? t('Connue de vos données (trouvée le ${day}) : champs remplis.',
+                    { day: formatDay(cache.foundOn, { day: 'numeric', month: 'short', year: 'numeric' }) })
+                : t('Connue de vos données : champs remplis.'));
+        } else if (cache) {
+            notes.unshift(t('Inconnue de vos données : complétez le nom, le type et la position.'));
+        }
+        setLookup(notes.join(' '), { warn: already.length > 0 });
     }
 
     // Grille d'icônes Tabler de la catégorie « custom » : boutons `aria-pressed`,
@@ -152,7 +308,9 @@ export function createPlaceForm(deps) {
     // Une base peut valoir pour toutes les journées et n'a pas d'heure ; un lieu
     // a toujours sa journée.
     function syncForm() {
-        const base = el('parcoursPlaceKind')?.value === KIND_BASE;
+        const kind = el('parcoursPlaceKind')?.value;
+        const base = kind === KIND_BASE;
+        const cache = kind === KIND_CACHE;
         const days = el('parcoursPlaceDay');
         const all = days?.querySelector('option[data-base-only]');
         if (all) {
@@ -164,14 +322,29 @@ export function createPlaceForm(deps) {
         if (timeRow) timeRow.hidden = base;
         const roleRow = el('parcoursPlaceRoleRow');
         if (roleRow) roleRow.hidden = !base;
+        // Géocache : code et type au lieu de la catégorie (son repère est
+        // celui d'une trouvaille).
+        for (const id of ['parcoursPlaceCodeRow', 'parcoursPlaceCacheTypeRow']) {
+            const row = el(id);
+            if (row) row.hidden = !cache;
+        }
+        const lookupRow = el('parcoursPlaceLookupRow');
+        if (lookupRow) lookupRow.hidden = !cache || !el('parcoursPlaceLookup')?.textContent;
+        const categoryRow = el('parcoursPlaceCategoryRow');
+        if (categoryRow) categoryRow.hidden = cache;
         const iconRow = el('parcoursPlaceIconRow');
-        if (iconRow) iconRow.hidden = el('parcoursPlaceCategory')?.value !== 'custom';
+        if (iconRow) iconRow.hidden = cache || el('parcoursPlaceCategory')?.value !== 'custom';
+        const name = el('parcoursPlaceName');
+        if (name) name.placeholder = (cache ? name.dataset.placeholderCache : name.dataset.placeholderPlace) || '';
         // Le point provisoire prend la forme du type et de la catégorie choisis.
         deps.renderLayer();
     }
 
     function closeForm() {
         placeDraft = null;
+        lookupSeq++;
+        // Une pointe en attente pour ce formulaire n'a plus d'objet.
+        if (picking && !placeMoveId) cancel();
         const form = el('parcoursPlaceForm');
         if (form) form.hidden = true;
         deps.renderLayer();
@@ -183,24 +356,61 @@ export function createPlaceForm(deps) {
             if (picking) cancel();
             else startPicking();
         });
+        // Géocache oubliée : formulaire tout de suite, position à venir.
+        el('btnParcoursAddCache')?.addEventListener('click', () => {
+            if (!s().ordered || deps.adjustmentsLocked()) return;
+            cancel();
+            openForm(null, { kind: KIND_CACHE });
+            el('parcoursPlaceForm')?.scrollIntoView({ block: 'nearest' });
+        });
+        el('btnParcoursPlacePick')?.addEventListener('click', () => {
+            if (picking) cancel();
+            else startPicking();
+        });
+        el('parcoursPlaceCoords')?.addEventListener('change', applyTypedCoords);
+        el('parcoursPlaceCoords')?.addEventListener('keydown', (event) => {
+            // Entrée dans le champ : appliquer sans soumettre le formulaire.
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            applyTypedCoords();
+        });
+        el('parcoursPlaceCode')?.addEventListener('change', lookupCode);
+        el('parcoursPlaceCode')?.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            lookupCode();
+        });
         el('parcoursPlaceKind')?.addEventListener('change', syncForm);
         el('parcoursPlaceCategory')?.addEventListener('change', syncForm);
         el('btnParcoursPlaceCancel')?.addEventListener('click', closeForm);
         el('parcoursPlaceForm')?.addEventListener('submit', async (event) => {
             event.preventDefault();
-            if (!placeDraft) return;
+            // Coordonnées tapées puis validées d'un clic : pas encore lues.
+            const coords = el('parcoursPlaceCoords');
+            if (coords && coords.value.trim() && !coords.classList.contains('is-invalid')) {
+                const typed = parseLatLon(coords.value);
+                if (typed && (!placeDraft || formatLatLon(typed) !== formatLatLon(placeDraft))) setDraft(typed);
+            }
+            if (!placeDraft) {
+                coords?.classList.add('is-invalid');
+                coords?.focus();
+                return;
+            }
             const kind = el('parcoursPlaceKind').value;
-            const category = el('parcoursPlaceCategory').value;
+            const cache = kind === KIND_CACHE;
+            const category = cache ? 'other' : el('parcoursPlaceCategory').value;
+            const code = el('parcoursPlaceCode').value.trim().toUpperCase();
             const ok = await deps.createPlace({
                 kind,
                 name: el('parcoursPlaceName').value,
                 lat: placeDraft.lat,
                 lon: placeDraft.lon,
                 date: el('parcoursPlaceDay').value || null,
-                time: kind === KIND_PLACE ? (el('parcoursPlaceTime').value || null) : null,
+                time: kind !== KIND_BASE ? (el('parcoursPlaceTime').value || null) : null,
                 role: kind === KIND_BASE ? (el('parcoursPlaceRole').value || 'both') : 'both',
                 category,
                 icon: category === 'custom' ? placeIconDraft : null,
+                ...(cache ? { code: code || null, cacheType: el('parcoursPlaceCacheType').value || null } : {}),
             });
             if (ok) closeForm();
         });
@@ -219,7 +429,7 @@ export function createPlaceForm(deps) {
         cancel,
         // Pose annulée et formulaire fermé (parcours quitté).
         dismiss: () => { cancel(); closeForm(); },
-        setDraft: ({ lon, lat }) => { placeDraft = { lon, lat }; showDraftCoords(); },
+        setDraft,
         isPicking: () => picking,
         draft: () => placeDraft,
         draftIcon: () => placeIconDraft,
