@@ -786,6 +786,12 @@ class ProfileManager {
             toggleBtn.type = 'button';
             toggleBtn.setAttribute('data-bs-toggle', 'dropdown');
             toggleBtn.setAttribute('aria-expanded', 'false');
+            // La liste défile (`overflow-y: auto`, max 400 px) : un menu en
+            // position absolue y est rogné et paraît passer sous les
+            // sous-onglets qui suivent (Cartes, Points, Flash…). En
+            // positionnement fixe, Popper le place par rapport à la fenêtre,
+            // hors de tout conteneur défilant.
+            toggleBtn.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
             const dotsIcon = document.createElement('i');
             dotsIcon.className = 'ti ti-dots-vertical';
             toggleBtn.appendChild(dotsIcon);

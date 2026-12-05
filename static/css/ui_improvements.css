@@ -2075,6 +2075,14 @@ top: 20px;
 .profile-manager-panel #profiles-list .row {
     align-items: center;
 }
+/* Menu « ⋯ » d'un thème : en position fixe (popperConfig de profiles.js)
+   pour sortir de la liste défilante, il doit aussi passer au-dessus de la
+   barre collante des onglets (#panelToolbar, z-index 1020) quand il s'ouvre
+   vers le haut — le z-index par défaut des menus Bootstrap (1000) l'y
+   glissait dessous. Toujours sous les modales (~1055). */
+.profile-manager-panel #profiles-list .dropdown-menu {
+    z-index: 1030;
+}
 @media (prefers-reduced-motion: reduce) {
     .profile-manager-panel,
     .profile-manager-chevron {
