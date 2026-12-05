@@ -12,6 +12,7 @@ import { CONFIG } from './init.js';
 import {
     calibrationOffset,
     formatDay,
+    formatKm,
     formatOffset,
     matchLabel,
     stopLabel,
@@ -30,8 +31,16 @@ import {
     MATCH_TRACK,
     PHOTO_FILTERS,
     PHOTO_FILTER_ALL,
+    PHOTO_MATCH_RADIUS_M,
+    PHOTO_TIME_WINDOW_MIN,
+    UNLINKED_DAY_OUTSIDE,
+    UNLINKED_FAR,
+    UNLINKED_LOG_ABSENT,
+    UNLINKED_OTHER_DAY,
+    UNLINKED_TIME_GAP,
     cameraKey,
     cameraOffsets,
+    explainUnlinked,
     hasPosition,
     pairCandidates,
     pairOffset,
@@ -67,6 +76,51 @@ const MATCH_ICONS = Object.freeze({
     [MATCH_TIME]: 'ti-clock',
     [MATCH_LOG]: 'ti-message-circle',
 });
+
+// « 420 m » (à 10 m près), « 1,2 km » au-delà.
+function formatMeters(m) {
+    return m < 1000 ? t('${m} m', { m: Math.round(m / 10) * 10 }) : formatKm(m / 1000);
+}
+
+// Étape telle que la liste la nomme : « 3. Le vieux pont ».
+function stopRef(stop) {
+    return `${Number.isFinite(stop?.index) ? `${stop.index}. ` : ''}${stopLabel(stop)}`;
+}
+
+// Explication d'une photo rattachée à rien (explainUnlinked) : `near` =
+// étape proposée, `clock` = heure corrigée de la photo, `inPlaces` = elle
+// figure dans les lieux proposés, plus bas dans l'onglet.
+function unlinkedText(why, near, clock, inPlaces) {
+    const day = (iso) => formatDay(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+    const s = why.suggestion;
+    switch (why.reason) {
+        case UNLINKED_LOG_ABSENT:
+            return t('Photo du log de ${code}, une cache qui n’est pas une étape du parcours (exclue ou sans position).',
+                { code: why.code || '?' });
+        case UNLINKED_OTHER_DAY:
+            return near ? t('Prise à ${distance} de ${stop}, mais datée du ${day} alors que cette étape est le ${stopDay} : l’horloge de l’appareil est peut-être décalée.', {
+                distance: formatMeters(s.distanceM), stop: stopRef(near), day: day(why.date), stopDay: day(s.date),
+            }) : '';
+        case UNLINKED_FAR: {
+            if (!near) return '';
+            const text = t('À ${distance} de l’étape la plus proche (${stop}) : au-delà de ${radius}, elle n’est rattachée à aucune étape.', {
+                distance: formatMeters(s.distanceM), stop: stopRef(near), radius: formatMeters(PHOTO_MATCH_RADIUS_M),
+            });
+            if (!inPlaces) return text;
+            const place = t('Vous pouvez aussi faire de cet endroit un lieu du parcours (« Photos hors des étapes », plus bas).');
+            return `${text} ${place}`;
+        }
+        case UNLINKED_DAY_OUTSIDE:
+            return t('Datée du ${day}, un jour sans étape dans le parcours : si l’horloge de l’appareil est décalée, recalez-la ; sinon, choisissez l’étape à la main.',
+                { day: day(why.date) });
+        case UNLINKED_TIME_GAP:
+            return near ? t('Prise à ${time}, sans position : aucune étape visitée à moins de ${window} min de cette heure. La plus proche : ${stop} (${stopTime}).', {
+                time: minutesToTime(clock?.minutes), window: PHOTO_TIME_WINDOW_MIN, stop: stopRef(near), stopTime: stopTime(near),
+            }) : '';
+        default:
+            return t('Ni heure ni position dans la photo : choisissez son étape à la main.');
+    }
+}
 
 const PHOTO_DISPLAY_FIELDS = Object.freeze({
     layout: 'parcoursPhotoLayout',
@@ -112,6 +166,9 @@ export function createPhotosPanel(deps) {
     const selectedIds = new Set();
     let selectAnchor = null;
     let gridOrder = [];
+    // Photos des lieux proposés (renderPhotoPlaces, avant le détail) : le
+    // détail d'une photo trop loin des étapes y renvoie.
+    let placePhotoIds = new Set();
     // Recalage par une paire : photo dont le sélecteur de référence est
     // ouvert, et référence choisie (ids).
     let pairFor = null;
@@ -731,7 +788,7 @@ export function createPhotosPanel(deps) {
                 if (isDerivedStop(stop)) continue;
                 const opt = document.createElement('option');
                 opt.value = stop.key;
-                opt.textContent = `${Number.isFinite(stop.index) ? `${stop.index}. ` : ''}${stopLabel(stop)}`;
+                opt.textContent = stopRef(stop);
                 group.append(opt);
             }
             if (group.children.length) select.append(group);
@@ -749,6 +806,7 @@ export function createPhotosPanel(deps) {
         // Photos d'appareil situées par la trace comprises.
         const placed = withTrackPositions(inputs?.photos || [], s().photoPositions);
         const places = suggestPhotoPlaces(placed, photoMatches, cameraOffsets(inputs?.cameras), { dates });
+        placePhotoIds = new Set(places.flatMap((place) => place.photoIds));
         box.hidden = places.length === 0;
         const hint = el('parcoursPhotoPlacesHint');
         if (hint) {
@@ -862,6 +920,22 @@ export function createPhotosPanel(deps) {
         };
         if (match?.lostKey) {
             hint('parcours-photo-lost', t('L’étape choisie pour cette photo a été retirée du parcours : la photo suit le rattachement automatique, et retrouvera son étape si elle revient.'));
+        }
+        // Rattachée à rien : pourquoi, et l'étape la plus proche en un clic.
+        if (!match?.key) {
+            const placed = withTrackPositions([photo], s().photoPositions)[0];
+            const why = explainUnlinked(ordered, placed, offsets);
+            const near = why.suggestion ? deps.stopByKey(why.suggestion.key) : null;
+            const text = unlinkedText(why, near, clock, placePhotoIds.has(photo.id));
+            if (text) hint('parcours-photo-unlinked', text);
+            if (near) {
+                const suggest = deps.button('btn btn-sm btn-outline-primary parcours-photo-suggest', 'ti-link',
+                    t('Rattacher cette photo à l’étape proposée'),
+                    { text: t('Rattacher à ${stop}', { stop: stopRef(near) }) });
+                suggest.dataset.stopKey = near.key;
+                suggest.addEventListener('click', () => linkPhoto(photo.id, near.key));
+                linkRow.push(suggest);
+            }
         }
         // Sans GPS, avec une trace : ce qui manque pour l'y situer.
         if (!hasPosition(photo) && !onTrack && clock && (inputs.tracks || []).length) {

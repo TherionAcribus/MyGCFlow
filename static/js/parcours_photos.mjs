@@ -259,6 +259,63 @@ export function matchPhotos(reconstructed, photos, offsets = new Map(),
     return result;
 }
 
+// Pourquoi une photo n'est rattachée à rien, et l'étape la plus proche à
+// proposer en un clic — mêmes critères que matchPhotos, qui l'a écartée.
+// `photo` porte sa position de trace s'il y a lieu (withTrackPositions).
+// → { reason, suggestion: { key, distanceM?, gapMin?, date } | null,
+//     date?, code? } :
+// - UNLINKED_LOG_ABSENT : photo d'un log dont la cache n'est pas une étape ;
+// - UNLINKED_OTHER_DAY : à moins de radiusM d'une étape, mais d'un autre jour
+//   (horloge décalée, ou étape revue un autre jour) — proposée ;
+// - UNLINKED_FAR : trop loin de toute étape du jour (ou de toutes, sans
+//   heure) — la plus proche proposée avec sa distance ;
+// - UNLINKED_DAY_OUTSIDE : datée d'un jour sans étape (`date`) ;
+// - UNLINKED_TIME_GAP : sans position, aucune visite du jour assez proche en
+//   heure — la plus proche proposée avec l'écart (minutes) ;
+// - UNLINKED_NO_DATA : ni heure ni position.
+export const UNLINKED_LOG_ABSENT = 'log-absent';
+export const UNLINKED_OTHER_DAY = 'other-day';
+export const UNLINKED_FAR = 'far';
+export const UNLINKED_DAY_OUTSIDE = 'day-outside';
+export const UNLINKED_TIME_GAP = 'time-gap';
+export const UNLINKED_NO_DATA = 'no-data';
+
+export function explainUnlinked(reconstructed, photo, offsets = new Map(),
+    { radiusM = PHOTO_MATCH_RADIUS_M } = {}) {
+    const all = candidates(reconstructed);
+    if (photo?.gcLog) return { reason: UNLINKED_LOG_ABSENT, code: photo.gcLog.code || null, suggestion: null };
+    const clock = photoClock(photo, offsets);
+    const sameDay = clock ? all.filter((c) => c.date === clock.date) : all;
+    if (hasPosition(photo)) {
+        const nearest = (list) => {
+            let best = null;
+            for (const c of list) {
+                const m = groundDistanceKm([photo.lon, photo.lat], [c.stop.lon, c.stop.lat]) * 1000;
+                if (Number.isFinite(m) && (!best || m < best.distanceM)) best = { key: c.stop.key, distanceM: m, date: c.date };
+            }
+            return best;
+        };
+        const any = nearest(all);
+        if (clock && any && any.distanceM <= radiusM && any.date !== clock.date) {
+            return { reason: UNLINKED_OTHER_DAY, date: clock.date, suggestion: any };
+        }
+        if (clock && sameDay.length === 0) return { reason: UNLINKED_DAY_OUTSIDE, date: clock.date, suggestion: null };
+        const near = nearest(sameDay);
+        return near ? { reason: UNLINKED_FAR, suggestion: near } : { reason: UNLINKED_NO_DATA, suggestion: null };
+    }
+    if (!clock) return { reason: UNLINKED_NO_DATA, suggestion: null };
+    const timed = sameDay.filter((c) => Number.isFinite(c.stop.arrivalMin));
+    if (timed.length === 0) return { reason: UNLINKED_DAY_OUTSIDE, date: clock.date, suggestion: null };
+    let best = null;
+    for (const c of timed) {
+        const start = c.stop.arrivalMin - VISIT_MARGIN_MIN;
+        const end = c.stop.arrivalMin + (c.stop.visitMin || 0) + VISIT_MARGIN_MIN;
+        const gap = clock.minutes < start ? start - clock.minutes : clock.minutes > end ? clock.minutes - end : 0;
+        if (!best || gap < best.gapMin) best = { key: c.stop.key, gapMin: gap, date: c.date };
+    }
+    return { reason: UNLINKED_TIME_GAP, suggestion: best };
+}
+
 // Ancres tirées des photos : Map clé d'étape → minutes (la plus tôt des
 // photos de l'étape). Seulement les rattachements manuels ou par position
 // (celui par l'heure découle de l'horaire : il ne peut pas le caler),

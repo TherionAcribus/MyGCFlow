@@ -85,8 +85,22 @@ test('photos : rattachement par position, heure comme ancre, rattachement manuel
   expect(state.photos.find((p) => p.id === id('sans-exif.png')).match).toEqual({ key: null, source: null });
   await expect(page.locator('.parcours-camera[data-camera="Canon EOS 80D"]')).toContainText('supposée juste');
 
-  // Rattachement manuel de la photo de l'appareil à GCPAR04.
+  // Non rattachée : le détail dit pourquoi (sans position, loin de toute
+  // visite en heure) et propose l'étape la plus proche, rattachée d'un clic.
+  await page.locator(`.parcours-photo-thumb[data-photo-id="${id('sans-exif.png')}"]`).click();
+  await expect(page.locator('.parcours-photo-unlinked')).toContainText('Ni heure ni position');
+  await expect(page.locator('.parcours-photo-suggest')).toHaveCount(0);
   await page.locator(`.parcours-photo-thumb[data-photo-id="${id('appareil.jpg')}"]`).click();
+  await expect(page.locator('.parcours-photo-unlinked')).toContainText('Prise à 08:00, sans position');
+  const suggest = page.locator('.parcours-photo-suggest');
+  const proposed = await suggest.getAttribute('data-stop-key');
+  expect(proposed).toBeTruthy();
+  await suggest.click();
+  await expect.poll(async () => (await snapshot(page)).photos.find((p) => p.id === id('appareil.jpg')).match)
+    .toEqual({ key: proposed, source: 'manual' });
+  await expect(page.locator('.parcours-photo-unlinked')).toHaveCount(0);
+
+  // Rattachement manuel de la photo de l'appareil à GCPAR04.
   await page.locator('#parcoursPhotoStop').selectOption('GCPAR04');
   await expect.poll(async () => (await snapshot(page)).photos.find((p) => p.id === id('appareil.jpg')).match)
     .toEqual({ key: 'GCPAR04', source: 'manual' });
@@ -257,11 +271,20 @@ test('appareil sans GPS recalé : situé par la trace, rattaché à l’étape o
   await expect.poll(async () => (await photoState()).match).toEqual({ key: null, source: null });
   await expect(page.locator('#parcoursPhotoPlaces')).toBeVisible();
   await expect(page.locator(`.parcours-photo-place[data-photo-ids="${id}"]`)).toBeVisible();
+  // Le détail dit pourquoi (distance à l'étape la plus proche), propose de la
+  // rattacher en un clic et renvoie au lieu proposé.
+  const detail = page.locator('#parcoursPhotoDetail');
+  if (!(await detail.isVisible())) await thumb.click();
+  await expect(detail).toBeVisible();
+  await expect(page.locator('.parcours-photo-unlinked')).toContainText(/À \d+ m de l’étape la plus proche/);
+  await expect(page.locator('.parcours-photo-unlinked')).toContainText('plus bas');
+  await expect(page.locator('.parcours-photo-suggest')).toBeVisible();
 
-  // Hors des heures de la trace (13/07) : plus située, le détail le dit.
+  // Hors des heures de la trace (13/07) : plus située, le détail le dit
+  // (resté ouvert, il suit le recalage).
   await recaler(0);
   await expect.poll(async () => (await photoState()).trackPosition).toBeNull();
-  await thumb.click();
+  await expect(detail).toBeVisible();
   await expect(page.locator('.parcours-photo-track-hint')).toContainText('hors des heures');
   expect(errors).toEqual([]);
 });

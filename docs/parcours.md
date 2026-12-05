@@ -1324,6 +1324,22 @@ située (prise hors des heures des traces) et propose de recaler une
 horloge décalée. Exemple e2e :
 « appareil sans GPS recalé » de `parcours-photos.spec.mjs`.
 
+**Photo non rattachée : pourquoi, et l'étape proposée** (2026-12-05,
+`explainUnlinked`, parcours_photos.mjs — mêmes critères que `matchPhotos`,
+sur la photo avec sa position de trace) : le détail d'une photo rattachée à
+rien (`.parcours-photo-unlinked`) donne la raison, et un bouton
+« Rattacher à n. Étape » (`.parcours-photo-suggest[data-stop-key]`) la
+rattache à la main d'un clic quand une étape peut être proposée :
+
+| Raison | Cas | Proposée |
+|---|---|---|
+| `far` | position à plus de 150 m de toute étape du jour (de toutes, sans heure) ; renvoie aux lieux proposés si elle y figure | la plus proche, avec sa distance |
+| `other-day` | position à moins de 150 m d'une étape d'un AUTRE jour (horloge décalée ?) | cette étape |
+| `time-gap` | sans position, aucune visite du jour à moins de 45 min (marges de 10 min comprises) | la visite la plus proche en heure |
+| `day-outside` | datée d'un jour sans étape : recaler l'horloge, ou choisir à la main | — |
+| `log-absent` | photo d'un log dont la cache n'est pas une étape | — |
+| `no-data` | ni heure ni position | — |
+
 Une étape choisie à la main qui disparaît du parcours (cache exclue, lieu
 supprimé) n'est pas oubliée : `stopKey` reste stocké, pour que la photo la
 retrouve si elle revient (annulation, cache réincluse). En attendant, la

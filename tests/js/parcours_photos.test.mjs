@@ -10,8 +10,16 @@ import {
     PHOTO_FILTER_FAVORITE,
     PHOTO_FILTER_HIDDEN,
     PHOTO_FILTER_UNLINKED,
+    PHOTO_TIME_WINDOW_MIN,
     UNKNOWN_CAMERA,
+    UNLINKED_DAY_OUTSIDE,
+    UNLINKED_FAR,
+    UNLINKED_LOG_ABSENT,
+    UNLINKED_NO_DATA,
+    UNLINKED_OTHER_DAY,
+    UNLINKED_TIME_GAP,
     cameraKey,
+    explainUnlinked,
     favoritePhotoIds,
     cameraOffsets,
     photoCameraOffset,
@@ -411,6 +419,41 @@ test('photo d’un log geocaching.com : à l’étape de sa cache, DNF de son lo
     assert.equal(photoDay(photos[0]), '2025-07-12');
     const groups = photoGridGroups([photo(10, { takenAt: '2025-07-12T08:00:00' }), photos[0]], matches);
     assert.deepEqual(groups, [{ date: '2025-07-12', ids: [1, 10], sections: [{ key: 'A', ids: [1] }, { key: null, ids: [10] }] }]);
+});
+
+test('photo non rattachée : la raison, et l’étape la plus proche à proposer', () => {
+    const days = [...DAYS, { date: '2025-07-13', stops: [stop('D', 30, { logId: 4 })] }];
+    const ordered = reconstructParcours({ days });
+    const photos = [
+        photo(1, { lat: 45, lon: at(4), takenAt: '2025-07-12T12:00:00' }),     // à 400 m de A
+        photo(2, { lat: 45, lon: at(10.5), takenAt: '2025-07-13T12:00:00' }),  // sur B, mais le 13
+        photo(3, { lat: 45, lon: at(5), takenAt: '2025-07-20T12:00:00' }),     // un jour sans étape
+        photo(4, { camera: 'Nikon', takenAt: '2025-07-12T23:50:00' }),         // sans position, tard
+        photo(5),                                                              // ni heure ni position
+        photo(6, { gcLog: { code: 'GCZ', logId: 9, date: '2025-07-12' } }),   // cache hors du parcours
+        photo(7, { lat: 45, lon: at(4) }),                                     // position sans heure
+        photo(8, { camera: 'Nikon', takenAt: '2025-07-20T10:00:00' }),         // sans position, jour sans étape
+    ];
+    const matches = matchPhotos(ordered, photos);
+    for (const p of photos) assert.equal(matches.get(p.id).key, null, `photo ${p.id} rattachée`);
+    const why = (id) => explainUnlinked(ordered, photos.find((p) => p.id === id));
+
+    const far = why(1);
+    assert.equal(far.reason, UNLINKED_FAR);
+    assert.equal(far.suggestion.key, 'A');
+    assert.ok(Math.abs(far.suggestion.distanceM - 400) < 1, String(far.suggestion.distanceM));
+    assert.deepEqual(why(2).reason, UNLINKED_OTHER_DAY);
+    assert.deepEqual([why(2).date, why(2).suggestion.key, why(2).suggestion.date], ['2025-07-13', 'B', '2025-07-12']);
+    assert.deepEqual(why(3), { reason: UNLINKED_DAY_OUTSIDE, date: '2025-07-20', suggestion: null });
+    const late = why(4);
+    assert.equal(late.reason, UNLINKED_TIME_GAP);
+    assert.equal(late.suggestion.key, 'C');
+    assert.ok(late.suggestion.gapMin > PHOTO_TIME_WINDOW_MIN, String(late.suggestion.gapMin));
+    assert.deepEqual(why(5), { reason: UNLINKED_NO_DATA, suggestion: null });
+    assert.deepEqual(why(6), { reason: UNLINKED_LOG_ABSENT, code: 'GCZ', suggestion: null });
+    // Sans heure : la plus proche de toutes les journées.
+    assert.deepEqual([why(7).reason, why(7).suggestion.key], [UNLINKED_FAR, 'A']);
+    assert.deepEqual(why(8), { reason: UNLINKED_DAY_OUTSIDE, date: '2025-07-20', suggestion: null });
 });
 
 test('grille rangée par étape : ordre du parcours, photos libres à leur heure, journée de l’étape', () => {
