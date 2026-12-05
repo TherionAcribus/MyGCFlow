@@ -187,6 +187,16 @@ test('grille : par journée, filtres, sélection de plusieurs photos et actions 
   await expect(section('GCPAR04').locator('.parcours-photo-thumb')).toHaveCount(2);
   await expect(section('GCPAR04').locator('.parcours-photo-source-badge[data-source="manual"]')).toHaveCount(2);
   await expect(page.locator('.parcours-photo-section.is-loose')).toHaveCount(0);
+  // Le détail s'ouvre sous la vignette cliquée, dans la grille de son étape,
+  // et la suit d'une section à l'autre ; refermé, il reprend sa place.
+  const detail = page.locator('#parcoursPhotoDetail');
+  await thumb('appareil.jpg').click();
+  await expect(section('GCPAR04').locator('.parcours-photo-grid > #parcoursPhotoDetail.is-inline')).toBeVisible();
+  await thumb('telephone.jpg').click();
+  await expect(section('GCPAR01').locator('.parcours-photo-grid > #parcoursPhotoDetail.is-inline')).toBeVisible();
+  await thumb('telephone.jpg').click();
+  await expect(detail).toBeHidden();
+  await expect(page.locator('#parcoursPhotos #parcoursPhotoDetail')).toHaveCount(0);
   // Maj + clic sélectionne la plage depuis le dernier clic.
   await thumb('telephone.jpg').click();
   await expect(page.locator('#parcoursPhotoDetail')).toBeVisible();
@@ -449,9 +459,26 @@ test('recalage proposé : un appareil resté 6 h en retard, recalé d’un clic'
   await expect(proposal).toContainText('+6 h 00');
   await expect(proposal).toContainText('3 photos sur 3');
   await expect(proposal).toContainText('heure d’été');
-  // Le détail d'une de ses photos y renvoie.
+  // Le détail d'une de ses photos y renvoie. Ouvert sur la première vignette
+  // d'une rangée de trois, il se loge après la rangée entière, pas au milieu.
   await page.locator('.parcours-photo-thumb').first().click();
   await expect(page.locator('.parcours-photo-offset-hint')).toContainText('+6 h 00');
+  expect(await page.evaluate(() => {
+    const box = document.getElementById('parcoursPhotoDetail');
+    const cells = [...box.parentNode.querySelectorAll('.parcours-photo-thumb')];
+    return box.previousElementSibling === cells.at(-1) && cells.length === 3;
+  })).toBe(true);
+  // Légende en cours de saisie : un envoi qui se termine redessine toute la
+  // grille (le détail y est déplacé) sans lui faire perdre focus ni texte.
+  const caption = page.locator('#parcoursPhotoCaption');
+  await caption.click();
+  await caption.pressSequentially('Plage');
+  // Sans EXIF : n'ancre aucune étape, les heures du parcours ne bougent pas.
+  await page.locator('#parcoursPhotoInput').setInputFiles(files[2]);
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(4);
+  await expect(page.locator('.parcours-photo-thumb')).toHaveCount(4);
+  await expect(caption).toBeFocused();
+  await expect(caption).toHaveValue('Plage');
 
   // Ignorée : elle disparaît (détail compris) pour la session…
   await proposal.locator('.parcours-camera-suggest-dismiss').click();
@@ -463,6 +490,7 @@ test('recalage proposé : un appareil resté 6 h en retard, recalé d’un clic'
   await openPhotosTab(page);
   await proposal.locator('.parcours-camera-suggest-apply').click();
   await expect.poll(async () => (await snapshot(page)).cameras).toEqual([{ camera: 'OLYMPUS TG-6', offsetMinutes: 360 }]);
+  // Les trois de l'Olympus (la photo sans EXIF reste libre).
   await expect.poll(async () => (await snapshot(page)).photos.filter((p) => p.match.key).length).toBe(3);
   await expect(camera).toContainText('recalée (+6 h 00)');
   await expect(proposal).toHaveCount(0);

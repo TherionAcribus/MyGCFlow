@@ -1493,7 +1493,19 @@ rattachée porte en bas à gauche la source du rattachement
 heure, log — `MATCH_ICONS` du panneau ; libellé complet dans la bulle). Le
 résultat du calcul se lit ainsi d'un coup d'œil : une photo mal rangée saute
 aux yeux. Filtres Toutes / Non rattachées / Favorites / Masquées, avec leurs
-comptes. Clic simple : détail de la photo. Ctrl (Cmd) + clic
+comptes. Clic simple : détail de la photo, **ouvert dans la grille sous
+la rangée de la vignette** (2026-12-05, `placeDetail` du panneau) : toute
+la largeur (`#parcoursPhotoDetail.is-inline`, `grid-column: 1 / -1`), une
+pointe vers la vignette (`--caret-x`), amené en vue au clic — avant, il
+était sous toute la grille et il fallait descendre le chercher. Les
+colonnes réelles de la grille (auto-fill) donnent la fin de la rangée ; un
+`ResizeObserver` le replace quand la largeur change. Fermé, il retourne à
+sa place d'origine (fin de la carte) : toujours dans le document, ses
+champs restent trouvés par leur id — `renderPhotoGrid` l'en sort avant de
+remplacer la grille. Déplacer un élément lui retire le focus :
+`keepDetailFocus` le rend au champ en cours (texte de la légende et
+sélection compris) après le rendu, si c'est la même photo — sinon une
+légende en cours de frappe perdait son texte à la fin d'un envoi. Ctrl (Cmd) + clic
 ajoute ou retire une photo de la sélection — celle dont le détail était
 ouvert y entre aussi —, Maj + clic ajoute la plage depuis le dernier clic
 (dans l'ordre affiché, sections comprises), « Tout sélectionner » prend

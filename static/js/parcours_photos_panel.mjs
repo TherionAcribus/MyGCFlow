@@ -443,9 +443,11 @@ export function createPhotosPanel(deps) {
             }));
         }
 
+        const restoreFocus = keepDetailFocus();
         renderPhotoGrid(photos, offsets);
         renderPhotoPlaces(ordered);
         renderPhotoDetail();
+        restoreFocus();
         renderPhotoDisplay();
     }
 
@@ -535,6 +537,10 @@ export function createPhotosPanel(deps) {
 
         const grid = el('parcoursPhotos');
         if (grid) {
+            // Le détail logé dans l'ancienne grille en sort d'abord (sinon
+            // détaché du document avec elle) ; renderPhotoDetail le replace.
+            const detail = el('parcoursPhotoDetail');
+            if (detail && grid.contains(detail)) homeDetail(detail);
             const blocks = groups.flatMap((group) => [
                 dayHeader(group),
                 ...group.sections.map((section) => photoSection(section, offsets)),
@@ -617,6 +623,68 @@ export function createPhotosPanel(deps) {
 
     function cancelPick() {
         if (pickTarget) deps.cancelStopPick?.();
+    }
+
+    // --- Détail au plus près de sa vignette ------------------------------------
+    //
+    // Ouvert, le détail s'insère dans la grille juste après la rangée de la
+    // vignette cliquée, sur toute la largeur (`is-inline`), une pointe vers
+    // elle (`--caret-x`) — plus besoin de descendre sous toute la grille.
+    // Fermé, il retourne à sa place d'origine (fin de la carte) : il reste
+    // toujours dans le document, ses champs sont trouvés par leur id.
+    let detailHome = null;
+
+    function homeDetail(box) {
+        detailHome ??= box.parentNode;
+        if (box.parentNode !== detailHome) detailHome.append(box);
+        box.classList.remove('is-inline');
+    }
+
+    function placeDetail() {
+        const box = el('parcoursPhotoDetail');
+        if (!box) return;
+        detailHome ??= box.parentNode;
+        const cell = !box.hidden && photoDetailId !== null
+            ? el('parcoursPhotos')?.querySelector(`.parcours-photo-thumb[data-photo-id="${photoDetailId}"]`) : null;
+        const grid = cell?.parentNode;
+        if (!grid) {
+            homeDetail(box);
+            return;
+        }
+        // Colonnes réelles de la grille (auto-fill) ; onglet pas encore mis
+        // en page : juste après la vignette.
+        const cells = [...grid.children].filter((node) => node !== box);
+        const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter((v) => v.endsWith('px')).length);
+        const at = cells.indexOf(cell);
+        const rowEnd = cells[Math.min(cells.length - 1, Math.floor(at / cols) * cols + cols - 1)];
+        if (box.parentNode !== grid || box.previousElementSibling !== rowEnd) rowEnd.after(box);
+        box.classList.add('is-inline');
+        const g = grid.getBoundingClientRect();
+        const c = cell.getBoundingClientRect();
+        if (g.width) box.style.setProperty('--caret-x', `${Math.round(c.left + c.width / 2 - g.left)}px`);
+    }
+
+    // Déplacer le détail dans le document lui retire le focus : le champ en
+    // cours de saisie (légende, sélecteur…) le retrouve, avec son texte et sa
+    // sélection — tant que c'est la même photo.
+    function keepDetailFocus() {
+        const box = el('parcoursPhotoDetail');
+        const active = document.activeElement;
+        if (!box || !active || active === document.body || !box.contains(active)) return () => {};
+        const id = photoDetailId;
+        const caption = active.id === 'parcoursPhotoCaption' ? active.value : null;
+        let range = null;
+        try {
+            if (typeof active.selectionStart === 'number') range = [active.selectionStart, active.selectionEnd];
+        } catch { /* champ sans sélection de texte */ }
+        return () => {
+            if (photoDetailId !== id || box.hidden || !active.isConnected || document.activeElement === active) return;
+            if (caption !== null) active.value = caption;
+            active.focus({ preventScroll: true });
+            if (range) {
+                try { active.setSelectionRange(range[0], range[1]); } catch { /* idem */ }
+            }
+        };
     }
 
     function toggleSelection(ids, all) {
@@ -786,6 +854,10 @@ export function createPhotosPanel(deps) {
             photoDetailId = photoDetailId === id ? null : id;
         }
         render();
+        // Détail ouvert sous la vignette : amené en vue s'il dépasse.
+        if (photoDetailId !== null) {
+            requestAnimationFrame(() => el('parcoursPhotoDetail')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+        }
     }
 
     // Barre des photos sélectionnées : rattacher à une étape, masquer,
@@ -998,6 +1070,7 @@ export function createPhotosPanel(deps) {
         if (!box) return;
         const photo = photoById(photoDetailId);
         box.hidden = !photo;
+        placeDetail();
         if (!photo) {
             deps.setPhotoFocus?.(null);
             return;
@@ -1591,6 +1664,17 @@ export function createPhotosPanel(deps) {
             cancelPick();
             deps.setPhotoFocus?.(null);
         });
+        // Largeur de la grille changée (séparateur, fenêtre, onglet affiché) :
+        // le nombre de vignettes par rangée aussi — le détail suit sa rangée.
+        const gridBox = el('parcoursPhotos');
+        if (gridBox && typeof ResizeObserver === 'function') {
+            new ResizeObserver(() => {
+                if (!el('parcoursPhotoDetail')?.classList.contains('is-inline')) return;
+                const restoreFocus = keepDetailFocus();
+                placeDetail();
+                restoreFocus();
+            }).observe(gridBox);
+        }
         for (const btn of el('parcoursPhotoFilters')?.querySelectorAll('[data-photo-filter]') || []) {
             btn.addEventListener('click', () => {
                 if (!PHOTO_FILTERS.includes(btn.dataset.photoFilter)) return;

@@ -4891,6 +4891,30 @@ body[data-mode="parcours"] .rhythm-rate-field {
     opacity: 1;
 }
 
+/* Détail d'une photo logé dans la grille, sous la rangée de sa vignette
+   (placeDetail du panneau) : toute la largeur, une pointe vers la vignette.
+   L'id l'emporte sur l'utilitaire mt-2 du gabarit. */
+#parcoursPhotoDetail.is-inline {
+    position: relative;
+    grid-column: 1 / -1;
+    margin-top: 8px !important;
+    margin-bottom: 4px;
+    border-color: var(--tblr-primary, #0072c6);
+}
+
+#parcoursPhotoDetail.is-inline::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: calc(var(--caret-x, 36px) - 6px);
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    border-left: 1px solid var(--tblr-primary, #0072c6);
+    border-top: 1px solid var(--tblr-primary, #0072c6);
+    transform: rotate(45deg);
+}
+
 /* Recalage proposé sous la ligne d'un appareil (suggestCameraOffsets). */
 .parcours-camera-suggestion {
     display: flex;
