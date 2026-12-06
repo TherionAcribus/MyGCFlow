@@ -1957,7 +1957,7 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 | Fournisseur | Accès | Conditions |
 |---|---|---|
 | **FOSSGIS** (défaut) | OSRM, `routing.openstreetmap.de/routed-<foot\|bike\|car>/route/v1/driving/...`, sans clé | 1 requête/s au plus, sans garantie de disponibilité ; adresse réglable (`fossgis_url`) |
-| **openrouteservice** (option « plus fiable ») | `api.openrouteservice.org/v2/directions/<profil>/geojson`, clé gratuite de l'utilisateur | 2 000 itinéraires par jour, 40 par minute, 50 points par itinéraire |
+| **openrouteservice** (option « plus fiable ») | `api.heigit.org/openrouteservice/v2/directions/<profil>/geojson` (ex-`api.openrouteservice.org`, fermée le 2026-11-24 ; l'ancienne adresse enregistrée est réécrite au chargement), clé gratuite de l'utilisateur | 2 000 itinéraires par jour, 40 par minute, 50 points par itinéraire |
 
 **Côté serveur** :
 - appels faits par Flask, jamais par la page, avec un User-Agent

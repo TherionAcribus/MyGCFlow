@@ -50,7 +50,8 @@ PROVIDER_ORS = 'ors'
 PROVIDERS = (PROVIDER_FOSSGIS, PROVIDER_ORS)
 PROFILES = ('foot', 'bike', 'car')
 FOSSGIS_DEFAULT_URL = 'https://routing.openstreetmap.de'
-ORS_DEFAULT_URL = 'https://api.openrouteservice.org'
+# api.openrouteservice.org est fermée (410) depuis le 2026-11-24.
+ORS_DEFAULT_URL = 'https://api.heigit.org/openrouteservice'
 # openrouteservice refuse plus de 50 points par itinéraire (offre gratuite).
 MAX_WAYPOINTS = 50
 MAX_REQUEST_WAYPOINTS = 400

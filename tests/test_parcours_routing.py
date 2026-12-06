@@ -421,6 +421,19 @@ class SettingsTests(unittest.TestCase):
         # Patch partiel : la clé reste si elle n'est pas renvoyée.
         self.assertEqual(coerce_parcours_routing({'enabled': False}, out)['ors_key'], 'abc')
 
+    def test_retired_ors_url_is_migrated(self):
+        # api.openrouteservice.org répond 410 depuis le 2026-11-24 : une
+        # adresse enregistrée avant le changement repasse au défaut, une
+        # adresse personnalisée (serveur ORS local) reste telle quelle.
+        from settings_manager import PARCOURS_ROUTING_DEFAULTS, coerce_parcours_routing
+        new = 'https://api.heigit.org/openrouteservice'
+        self.assertEqual(PARCOURS_ROUTING_DEFAULTS['ors_url'], new)
+        for old in ('https://api.openrouteservice.org', 'https://api.openrouteservice.org/'):
+            self.assertEqual(coerce_parcours_routing({'ors_url': old})['ors_url'], new)
+            self.assertEqual(coerce_parcours_routing(None, {'ors_url': old})['ors_url'], new)
+        self.assertEqual(coerce_parcours_routing({'ors_url': 'http://localhost:8082/ors'})['ors_url'],
+                         'http://localhost:8082/ors')
+
 
 if __name__ == '__main__':
     unittest.main()

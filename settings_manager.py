@@ -431,8 +431,14 @@ PARCOURS_ROUTING_DEFAULTS = {
     "enabled": False,
     "provider": "fossgis",
     "fossgis_url": "https://routing.openstreetmap.de",
-    "ors_url": "https://api.openrouteservice.org",
+    "ors_url": "https://api.heigit.org/openrouteservice",
     "ors_key": "",
+}
+# Adresses d'openrouteservice retirées par leur fournisseur : réécrites vers
+# le défaut au chargement. api.openrouteservice.org répond 410 depuis le
+# 2026-11-24 (remplacée par api.heigit.org/openrouteservice, mêmes clés).
+PARCOURS_ROUTING_RETIRED_URLS = {
+    "ors_url": ("https://api.openrouteservice.org", "http://api.openrouteservice.org"),
 }
 
 
@@ -813,19 +819,24 @@ def coerce_parcours_routing(value, current: dict | None = None) -> dict:
         out["enabled"] = False
     if out.get("provider") not in PARCOURS_ROUTING_PROVIDERS:
         out["provider"] = PARCOURS_ROUTING_DEFAULTS["provider"]
-    if not isinstance(value, dict):
-        return out
-    if isinstance(value.get("enabled"), bool):
-        out["enabled"] = value["enabled"]
-    if value.get("provider") in PARCOURS_ROUTING_PROVIDERS:
-        out["provider"] = value["provider"]
-    for key in ("fossgis_url", "ors_url"):
-        if key in value:
-            url = value[key].strip() if isinstance(value[key], str) else ""
-            out[key] = url if url.startswith(("http://", "https://")) and len(url) <= 300 \
-                else PARCOURS_ROUTING_DEFAULTS[key]
-    if isinstance(value.get("ors_key"), str) and len(value["ors_key"]) <= 200:
-        out["ors_key"] = value["ors_key"].strip()
+    if isinstance(value, dict):
+        if isinstance(value.get("enabled"), bool):
+            out["enabled"] = value["enabled"]
+        if value.get("provider") in PARCOURS_ROUTING_PROVIDERS:
+            out["provider"] = value["provider"]
+        for key in ("fossgis_url", "ors_url"):
+            if key in value:
+                url = value[key].strip() if isinstance(value[key], str) else ""
+                out[key] = url if url.startswith(("http://", "https://")) and len(url) <= 300 \
+                    else PARCOURS_ROUTING_DEFAULTS[key]
+        if isinstance(value.get("ors_key"), str) and len(value["ors_key"]) <= 200:
+            out["ors_key"] = value["ors_key"].strip()
+    # Une adresse retirée par le fournisseur (venue du fichier ou du patch)
+    # repasse au défaut : settings.json garde l'adresse du premier
+    # enregistrement, l'utilisateur ne la voit pas dans l'interface.
+    for key, retired in PARCOURS_ROUTING_RETIRED_URLS.items():
+        if str(out.get(key) or "").rstrip("/").lower() in retired:
+            out[key] = PARCOURS_ROUTING_DEFAULTS[key]
     return out
 
 
