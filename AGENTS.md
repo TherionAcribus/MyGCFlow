@@ -442,7 +442,14 @@ Autres repères :
   en interne (barre d'outils et titre stables au-dessus ; un spec ne doit pas
   compter sur tout visible sans défiler). Après
   un ajustement (PATCH puis reconstruction), attendre que
-  `adjustmentRevision` augmente avant de lire l'ordre. `parcours_playback`
+  `adjustmentRevision` augmente avant de lire l'ordre. Côté app, une
+  relecture `/adjustments` partie pendant qu'une écriture d'ajustements
+  était en vol (ou avant qu'une autre parte) n'applique pas ses
+  `overrides` (`since`/`clean` de `receive`, parcours_adjust.mjs) : le
+  serveur a pu lire avant l'écriture, et `overridesQueued` décroît au
+  DÉPART d'une écriture, pas à sa réponse. Sans cette garde, déplacer
+  ensemble un lieu et une étape perdait parfois la journée de l'étape
+  (parcours-bulk.spec.mjs, 1 fois sur 3, 2026-12-06). `parcours_playback`
   accepte un patch partiel : une nouvelle sous-clé doit entrer dans la
   remise de `resetParcoursSettings`, sinon elle fuit d'un spec à l'autre
   (la caméra fixe d'un spec figerait la vue des suivants). Une nouvelle

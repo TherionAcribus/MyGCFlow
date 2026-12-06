@@ -61,16 +61,27 @@ export function createParcoursAdjust(deps) {
         return true;
     }
 
-    function receive(payload, forId) {
+    // `since` : numéro d'écriture (`overridesWrites`) relevé au départ de la
+    // relecture qui apporte `payload` — une écriture partie depuis a pu être
+    // enregistrée APRÈS que le serveur a lu les ajustements. `clean` : aucune
+    // écriture n'était en vol à ce départ (sinon le serveur a pu lire avant
+    // ou après elle : inconnu).
+    function receive(payload, forId, { since = null, clean = true } = {}) {
         const { inputs, selectedId } = s();
         if (!inputs || forId !== selectedId) return;
         // Des écritures d'ajustements locales sont en avance sur le serveur :
         // ne pas les écraser par une vue datée — le dernier envoi refera foi.
-        if (Array.isArray(payload?.overrides) && overridesQueued === 0) inputs.overrides = payload.overrides;
+        // Datée aussi : une relecture partie avant une écriture, même déjà
+        // répondue (déplacer un lieu et une étape d'un même geste : la
+        // relecture du lieu, traitée avant l'écriture de l'étape, rendait
+        // l'ancienne journée et effaçait le geste — parcours-bulk.spec.mjs).
+        const stale = since !== null && (since !== overridesWrites || !clean);
+        if (Array.isArray(payload?.overrides) && overridesQueued === 0 && !stale) inputs.overrides = payload.overrides;
         if (Array.isArray(payload?.places)) inputs.places = payload.places;
         if (Array.isArray(payload?.photos)) inputs.photos = payload.photos;
         if (Array.isArray(payload?.cameras)) inputs.cameras = payload.cameras;
         if (Array.isArray(payload?.tracks)) inputs.tracks = payload.tracks;
+        if (Array.isArray(payload?.planned)) inputs.planned = payload.planned;
         deps.rebuild();
         deps.renderStops();
         deps.applyTimeline();
@@ -84,6 +95,12 @@ export function createParcoursAdjust(deps) {
     // même déplacement et l'un serait perdu.
     let overridesChain = Promise.resolve();
     let overridesQueued = 0;
+    // Écritures d'ajustements parties, et répondues (ou échouées), depuis le
+    // chargement (jamais remises à zéro) : datent les relectures (`receive`,
+    // options `since` et `clean`). `overridesQueued` ne suffit pas : il
+    // décroît au DÉPART de chaque écriture, pas à sa réponse.
+    let overridesWrites = 0;
+    let overridesSettled = 0;
     // Chaque écriture emporte l'entrée d'historique de son geste (même ordre) :
     // un envoi refusé la fait sortir, sinon Ctrl+Z rejouerait un geste jamais
     // enregistré (et l'entrée dépilée revient, comme pour les lieux).
@@ -108,15 +125,15 @@ export function createParcoursAdjust(deps) {
         for (const patch of patches) {
             const row = rows.get(patch.key) || {
                 key: patch.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null,
-                position: null, infoCard: null, via: null,
+                position: null, infoCard: null, via: null, plannedOff: null,
             };
-            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard', 'via']) {
+            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard', 'via', 'plannedOff']) {
                 // Points de passage : [] les efface, comme le serveur.
                 if (field in patch) row[field] = field === 'via' && !patch.via?.length ? null : patch[field];
             }
             if (row.rank === null && row.pinnedTime === null && row.day === null && !row.excluded
                     && row.legMode === null && row.visitMin === null && (row.position ?? null) === null
-                    && (row.infoCard ?? null) === null && (row.via ?? null) === null) {
+                    && (row.infoCard ?? null) === null && (row.via ?? null) === null && !row.plannedOff) {
                 rows.delete(patch.key);
             } else {
                 rows.set(patch.key, row);
@@ -144,7 +161,7 @@ export function createParcoursAdjust(deps) {
     // voulue est posée entière, chaque ligne disparue est vidée (ce qui la
     // retire, même sémantique de fusion que le serveur).
     function patchesTo(target) {
-        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null };
+        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null, plannedOff: null };
         // `position` et `via` sont des objets : comparés par valeur.
         const same = (f, a, b) => (f === 'position' || f === 'via'
             ? JSON.stringify(a ?? null) === JSON.stringify(b ?? null) : a === b);
@@ -188,6 +205,7 @@ export function createParcoursAdjust(deps) {
         const pending = { pid, patches };
         pendingWrites.push(pending);
         overridesQueued++;
+        overridesWrites++;
         overridesChain = overridesChain.then(async () => {
             overridesQueued--;
             const slot = pendingHistory.shift();
@@ -220,6 +238,7 @@ export function createParcoursAdjust(deps) {
                 resyncNeeded = true;
             } finally {
                 pendingWrites = pendingWrites.filter((w) => w !== pending);
+                overridesSettled++;
             }
             // File écoulée et état à resynchroniser : la relecture est
             // absorbée (voir `resyncNeeded` ci-dessus).
@@ -296,10 +315,11 @@ export function createParcoursAdjust(deps) {
             position: o.position ?? null,
             infoCard: o.infoCard ?? null,
             via: o.via ?? null,
+            plannedOff: o.plannedOff ?? null,
         }));
         if (patches.length) {
             for (const o of moved) {
-                patches.push({ key: o.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null });
+                patches.push({ key: o.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null, plannedOff: null });
             }
             writeOverrides(patches);
         }
@@ -452,8 +472,10 @@ export function createParcoursAdjust(deps) {
     async function reload(forId, { tracks = false } = {}) {
         // Le parcours a changé pendant la requête : rien à appliquer.
         if (forId !== s().selectedId) return;
+        const since = overridesWrites;
+        const clean = overridesSettled === overridesWrites;
         const fresh = await deps.fetchJson(`/api/parcours/${forId}/adjustments${tracks ? '?tracks=1' : ''}`);
-        receive(fresh, forId);
+        receive(fresh, forId, { since, clean });
     }
 
     async function createPlace(data, { record = true } = {}) {

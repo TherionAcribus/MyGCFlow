@@ -72,6 +72,7 @@ export function createParcoursPlan(deps) {
                 style: (feature) => {
                     const role = feature.get('role');
                     if (role === 'track') return paints.trackStyle;
+                    if (role === 'planned') return plannedStyle();
                     if (role === 'line') {
                         return paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode'));
                     }
@@ -187,6 +188,7 @@ export function createParcoursPlan(deps) {
             closeFan();
             disarmMove();
             cancelStopPick();
+            cancelLegDraw();
         });
     }
 
@@ -327,6 +329,14 @@ export function createParcoursPlan(deps) {
     // retirent depuis leur bulle. Gardés sur l'ajustement du segment
     // (`leg:<départ>><arrivée>`, champ `via`). Pas sur un trajet porté par
     // une trace GPS : elle prime.
+    let plannedStyleCache = null;
+    function plannedStyle() {
+        plannedStyleCache ??= new ol.style.Style({
+            stroke: new ol.style.Stroke({ color: 'rgba(47, 158, 68, 0.75)', width: 2.5, lineDash: [5, 6] }),
+        });
+        return plannedStyleCache;
+    }
+
     const VIA_COLOR = '#0072c6';
     const VIA_LINE_COLOR = '#f76707';
     const MAX_VIA_POINTS = 25;
@@ -365,7 +375,7 @@ export function createParcoursPlan(deps) {
     function canEditLegs() {
         const { selectedId, ordered, clock } = S();
         return !!selectedId && !!ordered && !clock.running && !placeForm.isPicking() && !stopPick
-            && !deps.adjustmentsLocked();
+            && !drawing && !deps.adjustmentsLocked();
     }
 
     // Trajet sous le pixel : le tracé touché, puis son segment le plus
@@ -555,6 +565,236 @@ export function createParcoursPlan(deps) {
         box.append(wrap);
     }
 
+    // --- Tracé à la main d'un trajet --------------------------------------------
+    //
+    // « Dessiner le trajet » (panneau du trajet dans la liste, ou clic droit
+    // sur son tracé) : chaque clic sur la carte ajoute un point, du départ
+    // vers l'arrivée ; la carte se déplace et zoome toujours. Terminer
+    // (bouton, Entrée, double-clic ou clic sur l'étape d'arrivée) remplace
+    // les points de passage du trajet par ceux du tracé — en ligne droite,
+    // ou reliés par les chemins du service si « Suivre les chemins » est
+    // coché (liaison automatique). Retour arrière retire le dernier point,
+    // Échap ou « Annuler » renonce sans rien changer. Barre d'outils
+    // flottante dans le viewport de la carte (`.parcours-draw-bar`), tracé
+    // en cours sur une couche à part (au-dessus du plan, jamais cliquable).
+    let drawing = null;          // { from, to, points: [[lon, lat]], cursor, bar, keys }
+    let drawSnap = false;        // « Suivre les chemins » : retenu d'un tracé à l'autre
+    let drawLayer = null;
+    let drawStyles = null;
+    const DRAW_COLOR = '#f76707';
+
+    function drawStyle(role) {
+        drawStyles ??= {
+            drawLine: new ol.style.Style({ stroke: new ol.style.Stroke({ color: DRAW_COLOR, width: 3 }) }),
+            drawRest: new ol.style.Style({ stroke: new ol.style.Stroke({ color: DRAW_COLOR, width: 2, lineDash: [6, 6] }) }),
+            drawPoint: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 5,
+                    fill: new ol.style.Fill({ color: '#fff' }),
+                    stroke: new ol.style.Stroke({ color: DRAW_COLOR, width: 2.5 }),
+                }),
+            }),
+        };
+        return drawStyles[role] || null;
+    }
+
+    function ensureDrawLayer(map) {
+        if (!drawLayer) {
+            drawLayer = new ol.layer.Vector({
+                source: new ol.source.Vector(),
+                zIndex: LAYER_Z_INDEX + 1,
+                style: (feature) => drawStyle(feature.get('role')),
+            });
+            drawLayer.set('name', 'parcours-draw');
+        }
+        if (!map.getLayers().getArray().includes(drawLayer)) map.addLayer(drawLayer);
+        return drawLayer;
+    }
+
+    function drawEnds() {
+        const from = drawing && deps.stopByKey(drawing.from);
+        const to = drawing && deps.stopByKey(drawing.to);
+        return from && to ? { a: [from.lon, from.lat], b: [to.lon, to.lat] } : null;
+    }
+
+    // Tracé en cours : départ → points → pointeur (trait plein), pointeur →
+    // arrivée (pointillé : ce qui reste à tracer).
+    function renderDraw() {
+        const map = deps.getMap();
+        if (!map) return;
+        const source = ensureDrawLayer(map).getSource();
+        source.clear();
+        const ends = drawEnds();
+        if (!drawing || !ends) return;
+        const project = (p) => ol.proj.fromLonLat([p[0], p[1]]);
+        const done = [ends.a, ...drawing.points];
+        const head = drawing.cursor || done[done.length - 1];
+        source.addFeatures([
+            new ol.Feature({ role: 'drawLine', geometry: new ol.geom.LineString([...done, head].map(project)) }),
+            new ol.Feature({ role: 'drawRest', geometry: new ol.geom.LineString([head, ends.b].map(project)) }),
+            ...drawing.points.map((p) => new ol.Feature({ role: 'drawPoint', geometry: new ol.geom.Point(project(p)) })),
+        ]);
+        syncDrawBar();
+    }
+
+    function startLegDraw(fromKey, toKey) {
+        if (!canEditLegs() || deps.trackPathOf?.(`${fromKey}>${toKey}`)) return false;
+        const map = deps.getMap();
+        if (!map || !deps.stopByKey(fromKey) || !deps.stopByKey(toKey)) return false;
+        closeFan();
+        disarmMove();
+        deps.hidePopup();
+        drawing = { from: fromKey, to: toKey, points: [], cursor: null };
+        // Double-clic : termine le tracé au lieu de zoomer.
+        drawing.zoomers = map.getInteractions().getArray()
+            .filter((i) => i instanceof ol.interaction.DoubleClickZoom && i.getActive());
+        drawing.zoomers.forEach((i) => i.setActive(false));
+        drawing.onMove = (event) => {
+            if (event.dragging || !drawing) return;
+            drawing.cursor = ol.proj.toLonLat(event.coordinate);
+            renderDraw();
+        };
+        // Double-clic du navigateur (même endroit), pas celui d'OpenLayers :
+        // il apparie deux clics rapides même éloignés, et un clic suivi d'un
+        // double-clic ailleurs avalait ce dernier. Le second clic tombe sur
+        // le point que le premier vient de poser, donc ignoré (`repeat`) :
+        // cliquer vite le chemin ne coupe pas le tracé.
+        drawing.onDblClick = (event) => {
+            if (!drawing?.repeat) return;
+            event.preventDefault();
+            finishLegDraw();
+        };
+        drawing.onKey = (event) => {
+            if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                finishLegDraw();
+            } else if (event.key === 'Backspace') {
+                event.preventDefault();
+                undoDrawPoint();
+            }
+        };
+        map.on('pointermove', drawing.onMove);
+        map.getViewport().addEventListener('dblclick', drawing.onDblClick);
+        document.addEventListener('keydown', drawing.onKey);
+        map.getTargetElement()?.classList.add('parcours-picking');
+        drawing.bar = buildDrawBar(map);
+        renderDraw();
+        return true;
+    }
+
+    function buildDrawBar(map) {
+        const bar = document.createElement('div');
+        bar.className = 'parcours-draw-bar';
+        bar.setAttribute('role', 'toolbar');
+        bar.setAttribute('aria-label', t('Tracé à la main'));
+        // Dans le viewport de la carte : ses clics ne doivent pas en être.
+        for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu']) {
+            bar.addEventListener(type, (event) => event.stopPropagation());
+        }
+        const text = document.createElement('div');
+        text.className = 'small parcours-draw-text';
+        const snapLabel = document.createElement('label');
+        snapLabel.className = 'form-check form-check-inline small mb-0';
+        const snap = document.createElement('input');
+        snap.type = 'checkbox';
+        snap.className = 'form-check-input parcours-draw-snap';
+        snap.checked = drawSnap;
+        snap.addEventListener('change', () => { drawSnap = snap.checked; });
+        const snapText = document.createElement('span');
+        snapText.className = 'form-check-label';
+        snapText.textContent = t('Suivre les chemins entre les points');
+        snapLabel.append(snap, snapText);
+        const undo = deps.button('btn btn-sm btn-outline-secondary parcours-draw-undo', 'ti-arrow-back-up',
+            t('Retirer le dernier point (Retour arrière)'));
+        undo.addEventListener('click', undoDrawPoint);
+        const finish = deps.button('btn btn-sm btn-primary parcours-draw-finish', 'ti-check',
+            t('Terminer le tracé (Entrée)'), { text: t('Terminer') });
+        finish.addEventListener('click', finishLegDraw);
+        const cancel = deps.button('btn btn-sm btn-outline-secondary parcours-draw-cancel', 'ti-x',
+            t('Annuler le tracé (Échap)'), { text: t('Annuler') });
+        cancel.addEventListener('click', cancelLegDraw);
+        const actions = document.createElement('div');
+        actions.className = 'd-flex align-items-center gap-1 flex-wrap';
+        actions.append(snapLabel, undo, finish, cancel);
+        bar.append(text, actions);
+        map.getViewport().append(bar);
+        return bar;
+    }
+
+    function syncDrawBar() {
+        if (!drawing?.bar) return;
+        const from = deps.stopByKey(drawing.from);
+        const to = deps.stopByKey(drawing.to);
+        const n = drawing.points.length;
+        const intro = t('Tracé à la main de ${from} à ${to} : cliquez le chemin sur la carte.', {
+            from: from ? stopLabel(from) : '', to: to ? stopLabel(to) : '',
+        });
+        const count = n === 1 ? t('1 point posé') : t('${n} points posés', { n });
+        drawing.bar.querySelector('.parcours-draw-text').textContent = `${intro} ${count}`;
+        const undo = drawing.bar.querySelector('.parcours-draw-undo');
+        if (undo) undo.disabled = n === 0;
+    }
+
+    function undoDrawPoint() {
+        if (!drawing?.points.length) return;
+        drawing.points.pop();
+        renderDraw();
+    }
+
+    // Clic pendant le tracé (moteur › popupAt) : un point de plus, ou la fin
+    // sur l'étape d'arrivée. Le second clic d'un double-clic tombe au même
+    // pixel que le point qu'il vient de poser : ignoré (le double-clic
+    // termine).
+    function drawClickAt(map, pixel) {
+        const stop = planFeatureAt(map, pixel, ['stop']);
+        if (stop && (stop.get('key') === drawing.to || stop.get('stackKeys')?.includes(drawing.to))) {
+            finishLegDraw();
+            return { handled: true };
+        }
+        const last = drawing.points[drawing.points.length - 1];
+        const lastAt = last && map.getPixelFromCoordinate(ol.proj.fromLonLat([last[0], last[1]]));
+        drawing.repeat = !!lastAt && Math.hypot(lastAt[0] - pixel[0], lastAt[1] - pixel[1]) < 6;
+        if (drawing.repeat) return { handled: true };
+        if (drawing.points.length >= MAX_VIA_POINTS) {
+            showToast(t('${n} points de passage au plus par trajet.', { n: MAX_VIA_POINTS }), 'warning');
+            return { handled: true };
+        }
+        const coordinate = map.getCoordinateFromPixel(pixel);
+        if (coordinate) drawing.points.push(ol.proj.toLonLat(coordinate));
+        renderDraw();
+        return { handled: true };
+    }
+
+    function endLegDraw() {
+        const done = drawing;
+        if (!done) return null;
+        drawing = null;
+        const map = deps.getMap();
+        if (map) {
+            map.un('pointermove', done.onMove);
+            map.getViewport().removeEventListener('dblclick', done.onDblClick);
+            map.getTargetElement()?.classList.remove('parcours-picking');
+        }
+        done.zoomers?.forEach((i) => i.setActive(true));
+        document.removeEventListener('keydown', done.onKey);
+        done.bar?.remove();
+        drawLayer?.getSource().clear();
+        return done;
+    }
+
+    function cancelLegDraw() {
+        endLegDraw();
+    }
+
+    // Les points tracés remplacent ceux du trajet (aucun point : rien ne
+    // change — « Effacer les points de passage » sert à revenir au calcul).
+    function finishLegDraw() {
+        const done = endLegDraw();
+        if (!done || done.points.length === 0) return;
+        saveVia(done.from, done.to, done.points.map(([lon, lat]) => (drawSnap ? [lon, lat] : [lon, lat, 'line'])));
+    }
+
     // Relevé des tests : points de passage dessinés (pixel compris) et, pour
     // chaque trajet tracé, un pixel au milieu de son tracé (où le saisir).
     function viaState() {
@@ -618,6 +858,14 @@ export function createParcoursPlan(deps) {
     // glisser.
     function parcoursPopupAt(pixel) {
         const { clock } = S();
+        if (drawing) {
+            // Une lecture lancée pendant le tracé y met fin.
+            if (clock.running) cancelLegDraw();
+            else {
+                const map = deps.getMap();
+                return map ? drawClickAt(map, pixel) : null;
+            }
+        }
         if (placeForm.isPicking() || clock.running || placeForm.isClickMuted()) return null;
         const map = deps.getMap();
         if (!map || !parcoursLayer?.getVisible()) return null;
@@ -921,9 +1169,12 @@ export function createParcoursPlan(deps) {
         const { ordered, selectedId, clock } = S();
         if (!ordered || !selectedId) return;
         event.preventDefault();
-        if (placeForm.isPicking() || clock.running) return;
+        if (placeForm.isPicking() || clock.running || drawing) return;
         const pixel = map.getEventPixel(event);
-        const own = parcoursPopupAt(pixel);
+        // Sur le tracé d'un trajet (hors repère) : « Dessiner ce trajet à la
+        // main », avant les poses de lieux.
+        const leg = !planFeatureAt(map, pixel, ['stop', 'fan', 'via']) && canEditLegs() ? legAtPixel(map, pixel) : null;
+        const own = leg ? null : parcoursPopupAt(pixel);
         if (own) {
             if (own.coordinate) deps.showPopup(own.coordinate, own.render);
             return;
@@ -934,6 +1185,15 @@ export function createParcoursPlan(deps) {
         deps.showPopup(coordinate, (box) => {
             const wrap = document.createElement('div');
             wrap.className = 'parcours-bubble parcours-bubble-menu';
+            if (leg) {
+                const text = t('Dessiner ce trajet à la main');
+                const item = deps.button('btn btn-sm btn-light parcours-bubble-draw', 'ti-pencil', text, { text });
+                item.addEventListener('click', () => {
+                    deps.hidePopup();
+                    startLegDraw(leg.from, leg.to);
+                });
+                wrap.append(item);
+            }
             for (const [kind, icon, text] of [[KIND_PLACE, 'ti-map-pin-plus', t('Poser un lieu ici')],
                 [KIND_BASE, 'ti-home-plus', t('Poser une base ici')],
                 [KIND_CACHE, 'ti-plus', t('Ajouter une géocache ici')]]) {
@@ -1182,6 +1442,9 @@ export function createParcoursPlan(deps) {
         source.clear();
         hoveredFeature = null;
         fan = null;
+        // Parcours changé ou étapes disparues : le tracé en cours n'a plus
+        // de sens.
+        if (drawing && (!ordered || !drawEnds())) cancelLegDraw();
         if (!ordered) return;
         const features = [];
         for (const track of inputs?.tracks || []) {
@@ -1189,6 +1452,18 @@ export function createParcoursPlan(deps) {
                 if (segment.length < 2) continue;
                 features.push(new ol.Feature({
                     role: 'track',
+                    geometry: new ol.geom.LineString(segment.map((p) => ol.proj.fromLonLat([p[0], p[1]]))),
+                }));
+            }
+        }
+        // Tracés prévus (GPX sans heures) : fin pointillé vert, sous le plan —
+        // les trajets qui les suivent sont dessinés par-dessus.
+        for (const route of inputs?.planned || []) {
+            for (const segment of route.segments || []) {
+                if (segment.length < 2) continue;
+                features.push(new ol.Feature({
+                    role: 'planned',
+                    plannedId: route.id,
                     geometry: new ol.geom.LineString(segment.map((p) => ol.proj.fromLonLat([p[0], p[1]]))),
                 }));
             }
@@ -1376,6 +1651,9 @@ export function createParcoursPlan(deps) {
         hoveredFeature: () => hoveredFeature,
         armedMove: () => (armed ? { ...armed } : null),
         viaState,
+        startLegDraw,
+        cancelLegDraw,
+        drawState: () => (drawing ? { from: drawing.from, to: drawing.to, points: drawing.points.map((p) => [...p]), snap: drawSnap } : null),
         hoverRows: () => mapHoverRows,
     };
 }

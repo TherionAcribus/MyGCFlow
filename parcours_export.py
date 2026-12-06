@@ -27,8 +27,9 @@ import image_library
 import log_formats as lf
 import parcours_photos
 import parcours_store as store
+import parcours_planned
 import parcours_tracks
-from models import ParcoursCamera, ParcoursPhoto, ParcoursTrack
+from models import ParcoursCamera, ParcoursPhoto, ParcoursPlanned, ParcoursTrack
 from parcours_photos import camera_to_dict, photo_to_dict
 from parcours_store import ParcoursError
 from parcours_tracks import track_to_dict
@@ -66,6 +67,7 @@ def export_zip(session, parcours_id) -> io.BytesIO:
         .order_by(ParcoursPhoto.id).all()
     tracks = session.query(ParcoursTrack).filter_by(parcours_id=parcours.id) \
         .order_by(ParcoursTrack.id).all()
+    planned = session.query(ParcoursPlanned).filter_by(parcours_id=parcours.id)         .order_by(ParcoursPlanned.id).all()
     cameras = session.query(ParcoursCamera).filter_by(parcours_id=parcours.id) \
         .order_by(ParcoursCamera.id).all()
 
@@ -82,6 +84,16 @@ def export_zip(session, parcours_id) -> io.BytesIO:
         meta['file'] = member
         payload['tracks'].append(meta)
         track_members.append((row, member))
+    # Tracés prévus : GPX sans heures (altitude comprise), relus par
+    # save_planned à l'import.
+    payload['planned'] = []
+    planned_members = []
+    for i, row in enumerate(planned, 1):
+        member = f'planned/{i}-{slug(row.name, "trace-prevue")}.gpx'
+        meta = {k: v for k, v in parcours_planned.planned_to_dict(row, with_points=False).items() if k != 'id'}
+        meta['file'] = member
+        payload['planned'].append(meta)
+        planned_members.append((row, member))
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -93,6 +105,8 @@ def export_zip(session, parcours_id) -> io.BytesIO:
                 z.write(path, f'photos/{row.file}')
         for row, member in track_members:
             z.writestr(member, _track_gpx(row))
+        for row, member in planned_members:
+            z.writestr(member, parcours_planned.planned_gpx(row))
     buffer.seek(0)
     return buffer
 
@@ -154,6 +168,36 @@ def _import_tracks(session, zf, document, parcours_id, report) -> None:
             report['skipped'].append({'type': 'track', 'name': name, 'reason': exc.reason})
         except ParcoursError as exc:
             report['skipped'].append({'type': 'track', 'name': name, 'reason': exc.code})
+
+
+def _import_planned(session, zf, document, parcours_id, report) -> None:
+    """Tracés prévus : relus par save_planned, comme les traces par
+    save_track ; un refusé part dans `skipped`."""
+    metas = document.get('planned')
+    if not isinstance(metas, list):
+        return
+    for index, meta in enumerate(metas):
+        name = meta.get('file') if isinstance(meta, dict) else None
+        if index >= parcours_planned.MAX_PLANNED:
+            report['skipped'].append({'type': 'planned', 'name': str(name or ''), 'reason': 'too_many'})
+            continue
+        if not _member_safe(name):
+            report['skipped'].append({'type': 'planned', 'name': str(name or ''), 'reason': 'invalid'})
+            continue
+        data = _read_member(zf, name, parcours_tracks.MAX_TRACK_BYTES + 1)
+        if data is None:
+            report['skipped'].append({'type': 'planned', 'name': name, 'reason': 'missing'})
+            continue
+        try:
+            _planned, created = parcours_planned.save_planned(session, parcours_id, data, name)
+            if created:
+                report['planned'] += 1
+            else:
+                report['skipped'].append({'type': 'planned', 'name': name, 'reason': 'duplicate'})
+        except parcours_tracks.InvalidTrack as exc:
+            report['skipped'].append({'type': 'planned', 'name': name, 'reason': exc.reason})
+        except ParcoursError as exc:
+            report['skipped'].append({'type': 'planned', 'name': name, 'reason': exc.code})
 
 
 def _import_cameras(session, document, parcours_id) -> int:
@@ -322,8 +366,9 @@ def import_zip(session, stream) -> tuple:
         # Seule étape « tout ou rien » : un document invalide refuse tout,
         # comme à l'import JSON.
         row, place_ids = store._import_core(session, document)
-        report = {'photos': 0, 'tracks': 0, 'cameras': 0, 'skipped': []}
+        report = {'photos': 0, 'tracks': 0, 'planned': 0, 'cameras': 0, 'skipped': []}
         _import_tracks(session, zf, document, row.id, report)
+        _import_planned(session, zf, document, row.id, report)
         report['cameras'] = _import_cameras(session, document, row.id)
         report['photos'] = _import_photos(session, zf, document, row.id, place_ids, report)
         if report['cameras'] or report['photos']:

@@ -20,6 +20,7 @@ import parcours_photos
 import parcours_routing
 import parcours_store as store
 import parcours_suggest
+import parcours_planned
 import parcours_tracks
 from settings_manager import get_settings_manager
 from extensions import db
@@ -58,6 +59,8 @@ def _store_error(exc: store.ParcoursError):
         'soft-mode-invalid': (_('Mode de déplacement invalide (à pied ou à vélo)'), 400),
         'tracks-full': (_('Un parcours garde %(max)s traces au plus', max=parcours_tracks.MAX_TRACKS), 400),
         'track-not-found': (_('Trace introuvable'), 404),
+        'planned-full': (_('Un parcours garde %(max)s tracés prévus au plus', max=parcours_planned.MAX_PLANNED), 400),
+        'planned-not-found': (_('Tracé prévu introuvable'), 404),
         'import-invalid': (_('Ce fichier n\'est pas un export de parcours valide'), 400),
         'import-version': (_('Cet export vient d’une version plus récente de l’application : mettez MyGCFlow à jour pour l’importer'), 400),
         'out-of-range': (_('La nouvelle plage laisse des lieux ou des étapes déplacées dehors'), 409),
@@ -525,6 +528,8 @@ def _track_refused(reason):
                     max=parcours_tracks.MAX_TRACK_BYTES // (1024 * 1024))
     elif reason == 'no_time':
         message = _("Cette trace n'a aucun point horodaté : impossible d'en tirer des heures.")
+    elif reason == 'empty':
+        message = _("Ce fichier GPX ne contient ni trace ni route.")
     elif reason == 'waypoints':
         message = _("Ce fichier contient des géocaches (waypoints), pas une trace : "
                     "il s'importe depuis l'onglet Données de « Mes Géocaches ».")
@@ -544,10 +549,28 @@ def upload_track(parcours_id):
         track, created = parcours_tracks.save_track(db.session, parcours_id, data, upload.filename or '')
     except parcours_tracks.InvalidTrack as exc:
         db.session.rollback()
-        return _track_refused(exc.reason)
+        # Aucun point horodaté (export Visorando, IGN Rando… : des points de
+        # trace ou de route sans heures, souvent avec des waypoints) : c'est
+        # un tracé prévu. Un seul bouton, un seul dépôt pour les deux.
+        if exc.reason not in ('no_time', 'waypoints'):
+            return _track_refused(exc.reason)
+        try:
+            planned, created = parcours_planned.save_planned(db.session, parcours_id, data,
+                                                             upload.filename or '')
+        except parcours_tracks.InvalidTrack as planned_exc:
+            db.session.rollback()
+            # Ni trace ni route : le refus de la trace (waypoints seuls =
+            # fichier de géocaches) reste le plus parlant.
+            return _track_refused(exc.reason if planned_exc.reason == 'waypoints' else planned_exc.reason)
+        except store.ParcoursError as store_exc:
+            return _store_error(store_exc)
+        payload = {'success': True, 'planned': planned, 'kind': 'planned'}
+        if not created:
+            payload['duplicate'] = True
+        return jsonify(payload), 201
     except store.ParcoursError as exc:
         return _store_error(exc)
-    payload = {'success': True, 'track': track}
+    payload = {'success': True, 'track': track, 'kind': 'track'}
     if not created:
         payload['duplicate'] = True
     return jsonify(payload), 201
@@ -557,6 +580,15 @@ def upload_track(parcours_id):
 def delete_track(parcours_id, track_id):
     try:
         parcours_tracks.delete_track(db.session, parcours_id, track_id)
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    return jsonify({'success': True})
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/planned/<int:planned_id>', methods=['DELETE'])
+def delete_planned(parcours_id, planned_id):
+    try:
+        parcours_planned.delete_planned(db.session, parcours_id, planned_id)
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True})

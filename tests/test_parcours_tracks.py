@@ -177,9 +177,11 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(track['pointCount'], sum(len(s) for s in track['segments']))
 
     def test_refused_and_deleted(self):
+        # Sans heures, un GPX devient un tracé prévu (parcours_planned.py) ;
+        # un seul point n'en fait pas un : refusé, « ni trace ni route ».
         response = self.upload(gpx([[(6.1, 45.9, None)]]))
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.get_json()['reason'], 'no_time')
+        self.assertEqual(response.get_json()['reason'], 'empty')
         self.assertEqual(self.upload(b'nope').get_json()['reason'], 'not_gpx')
         track = self.upload(gpx([straight_walk(10)])).get_json()['track']
         url = f'/api/parcours/{self.pid}/tracks/{track["id"]}'

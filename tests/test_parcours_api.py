@@ -637,11 +637,11 @@ class AdjustmentTests(_Base):
         self.assertEqual(response.status_code, 200, response.get_json())
         self.assertEqual(response.get_json()["overrides"], [
             {"key": "GC1", "rank": 2, "pinnedTime": "10:15", "day": None, "excluded": False,
-             "legMode": None, "visitMin": 45, "position": None, "infoCard": None, "via": None},
+             "legMode": None, "visitMin": 45, "position": None, "infoCard": None, "via": None, "plannedOff": None},
             {"key": "GC2", "rank": None, "pinnedTime": None, "day": "2025-07-13", "excluded": True,
-             "legMode": "car", "visitMin": None, "position": None, "infoCard": None, "via": None},
+             "legMode": "car", "visitMin": None, "position": None, "infoCard": None, "via": None, "plannedOff": None},
             {"key": "GC3", "rank": None, "pinnedTime": None, "day": None, "excluded": False,
-             "legMode": None, "visitMin": None, "position": {"lat": 45.123457, "lon": 5.5}, "infoCard": None, "via": None},
+             "legMode": None, "visitMin": None, "position": {"lat": 45.123457, "lon": 5.5}, "infoCard": None, "via": None, "plannedOff": None},
         ])
         # Patch partiel ; une étape sans plus d'ajustement perd sa ligne.
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
@@ -651,7 +651,7 @@ class AdjustmentTests(_Base):
         ]}).get_json()
         self.assertEqual(payload["overrides"], [
             {"key": "GC1", "rank": None, "pinnedTime": "10:15", "day": None, "excluded": False,
-             "legMode": None, "visitMin": 45, "position": None, "infoCard": None, "via": None}])
+             "legMode": None, "visitMin": 45, "position": None, "infoCard": None, "via": None, "plannedOff": None}])
         # Points de passage d'un trajet : gardés dans l'ordre, arrondis au
         # 1e-6° ; [] les efface, et la ligne qui n'a plus qu'eux disparaît.
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
@@ -683,7 +683,7 @@ class AdjustmentTests(_Base):
         ]}).get_json()
         self.assertEqual([o["key"] for o in payload["overrides"]], ["GC1", "GC4"])
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
-            {"key": "GC4", "infoCard": None, "via": None},
+            {"key": "GC4", "infoCard": None, "via": None, "plannedOff": None},
         ]}).get_json()
         self.assertEqual([o["key"] for o in payload["overrides"]], ["GC1"])
         inputs = self.get(f"/api/parcours/{pid}/inputs").get_json()

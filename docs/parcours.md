@@ -1949,6 +1949,75 @@ Au repos, les traces sont tracées sous le plan (fin trait gris). La
 `reconstructWithEvidence` de parcours_tracks.mjs enchaîne traces puis
 photos et remplace `reconstructWithPhotos` dans la page.
 
+## Tracés prévus (`parcours_planned.py`, `parcours_planned.mjs`)
+
+Un GPX préparé (Visorando, IGN Rando…) donne la forme du sentier sans
+heures. Il ne cale aucune étape, contrairement à une trace GPS, mais il
+guide les trajets.
+
+**Import** : même bouton et même dépôt que les traces. `upload_track`
+tente d'abord une trace (`parcours_tracks.save_track`). Sur un refus
+`no_time` ou `waypoints` (aucun point horodaté : Visorando joint ses
+waypoints d'étapes à la trace), le fichier passe à
+`parcours_planned.save_planned`. La réponse porte `kind` (`track` ou
+`planned`), et le toast le dit (« 1 tracé prévu ajouté »). Seul un fichier
+de waypoints sans trace ni route garde le refus « fichier de géocaches ».
+Un GPX sans aucun segment de 2 points est refusé `empty` (« ni trace ni
+route »). Les points de trace (`trkseg`) comme de route (`rte`, exports
+IGN) sont lus, horodatés ou non, altitude (`ele`) comprise. Chaque segment
+est simplifié par un Douglas-Peucker spatial (5 m), qui garde aussi tout
+point s'écartant de plus de 5 m de la pente du tronçon gardé (sommets,
+cols : le dénivelé d'une portion reste juste). Longueur et dénivelé
+positif (hystérésis 3 m) sont mesurés sur le tracé complet. Table
+`parcours_planned` (migration v35), 50 tracés au plus par parcours,
+dédoublonnés sur le contenu simplifié comme les traces. Servis avec les
+traces (`planned` de `/inputs` et de `/adjustments?tracks=1`). Supprimés
+avec le parcours, exportés dans l'archive (`planned/*.gpx`, relus par
+`save_planned`), non copiés à la duplication (comme les traces).
+
+**Rattachement** (`matchPlanned`, côté page, à chaque reconstruction) :
+géographique. Pour chaque journée et chaque segment de tracé :
+1. chaque étape est projetée sur le tracé : chaque passage à moins de
+   300 m (`PLANNED_RADIUS_KM`) donne une position candidate — une boucle
+   ou un aller-retour en donnent plusieurs. Les étapes hors de l'emprise
+   du tracé (élargie du rayon) sont écartées sans parcourir ses segments ;
+2. une programmation dynamique choisit, étape par étape, un candidat ou
+   aucun, de sorte que deux étapes consécutives rattachées avancent le
+   long du tracé. Les deux sens sont essayés (tracé dessiné à l'envers).
+   Elle vise le plus de trajets possible, au plus près du tracé. Une
+   portion absurde (plus de 5 × la distance entre les étapes + 2 km) ne
+   compte pas ;
+3. un trajet entre deux étapes consécutives rattachées prend la portion
+   entre leurs positions. Plusieurs tracés : chaque trajet garde le plus
+   proche.
+
+Ambiguïté connue : une boucle dont seules les étapes de départ et
+d'arrivée (au même endroit) et une étape du milieu sont connues se lit
+dans les deux sens ; une étape de plus lève le doute (test « boucle » de
+tests/js/parcours_planned.test.mjs).
+
+**Effets** (`plannedEffects`) : la portion est raccordée aux étapes
+(`anchorPath`). Sa durée est au pas du mode doux (ou du mode imposé, à
+pied ou à vélo), plus 1 h par 600 m de montée (`ASCENT_M_PER_HOUR`), plus
+les bouts hors sentier à pied. Elle entre dans l'horaire comme un
+itinéraire (`legHints`) : le trajet reste à pied même au-delà de 1,5 km.
+Les trajets d'un tracé prévu ne sont pas routés.
+**Priorités** (`rebuild` de parcours_data.js) : trace GPS > retouche du
+trajet (points de passage, tracé à la main) > tracé prévu > itinéraire
+calculé > ligne droite. Un trajet en voiture ou en ligne droite imposée ne
+suit pas le tracé. Un trajet peut s'en **détacher** : `plannedOff` de
+l'ajustement du segment `leg:<départ>><arrivée>` (colonne
+`parcours_override.planned_off`), géré par « Détacher du tracé » /
+« Suivre le tracé prévu » dans son panneau de la liste.
+
+**Affichage** : le tracé est en fin pointillé vert sous le plan (rôle
+`planned`), les trajets qui le suivent sont dessinés par-dessus. La ligne
+de trajet de la liste dit « tracé prévu » (`data-planned` : `on` /
+`off`). Le panneau Traces GPS liste chaque tracé : longueur, D+, nombre de
+trajets qui le suivent, et un avertissement s'il n'en guide aucun.
+Relevé : `planned` de `getParcoursSnapshot()` (`routes`, `legs`,
+`drawn`). Exemple : `parcours-planned.spec.mjs`.
+
 ## Itinéraires (lot 6 : `parcours_routing.py`, `parcours_routing.mjs`)
 
 Option globale `parcours_routing`, **désactivée par défaut** (carte
@@ -2167,14 +2236,38 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
   en ligne droite (imposée ou détectée). Le tracé survolé prend le curseur « main » et une bulle
   d'aide. Au repos seulement, ajustements déverrouillés.
 - **Dans la liste** : la ligne de trajet affiche « n points de passage »
-  (`data-via`). Son panneau propose « Effacer les points de passage », ou
-  explique le geste.
+  (`data-via`). Son panneau explique le geste et propose « Dessiner le
+  trajet » et « Effacer les points de passage ».
+- **Tracé à la main** (`startLegDraw` de parcours_plan.mjs) : depuis le
+  panneau du trajet, ou le clic droit sur son tracé (« Dessiner ce trajet
+  à la main »). Chaque clic sur la carte ajoute un point, du départ vers
+  l'arrivée. La carte se déplace et zoome toujours. Le tracé en cours vit
+  sur une couche à part (`parcours-draw`, orange : trait plein jusqu'au
+  pointeur, pointillé jusqu'à l'arrivée), avec une barre flottante dans le
+  viewport (`.parcours-draw-bar`, ses événements ne vont pas à la carte).
+  Terminer : bouton, Entrée, double-clic, ou clic sur l'étape d'arrivée.
+  Les points tracés REMPLACENT ceux du trajet, en liaison `line`, ou
+  automatique si « Suivre les chemins entre les points » est coché (retenu
+  d'un tracé à l'autre). Retour arrière retire le dernier point. Échap ou
+  « Annuler » renonce sans rien changer, et zéro point ne change rien.
+  Pendant le tracé, les autres gestes sur les trajets sont suspendus
+  (`canEditLegs`), le clic droit est ignoré, et une lecture lancée y met
+  fin. `DoubleClickZoom` est coupé le temps du tracé.
+  **Double-clic** : on écoute le `dblclick` du navigateur sur le viewport
+  (même endroit), pas celui d'OpenLayers, qui apparie deux clics rapides
+  même éloignés. Avec celui d'OpenLayers, cliquer vite le chemin coupait
+  le tracé, et un clic suivi d'un double-clic ailleurs avalait ce
+  dernier. Le second clic d'un double-clic tombe sur le point que le
+  premier vient de poser : il est ignoré (`repeat`), et seul un `dblclick`
+  qui suit un tel clic termine le tracé. Relevé : `legDraw` de
+  `getParcoursSnapshot()` ({ from, to, points, snap } ou null).
 - **Relevé** : `planVia` de `getParcoursSnapshot()` donne `points`
   ([{ legKey, index, link, straight, lonLat, pixel }]) et `legMid` (trajet → pixel au
   milieu de son tracé, où le saisir). Exemples : `parcours-via.spec.mjs`
   (geste, itinéraires désactivés) et les deux derniers tests de
   `parcours-routing.spec.mjs` (routage par tronçons ; point hors des
-  chemins du service, liaisons imposées).
+  chemins du service, liaisons imposées) ; tracé à la main : dernier test
+  de `parcours-via.spec.mjs`.
 
 Après un échec (ou une annulation), les nouvelles tentatives sont
 suspendues jusqu'à une action (réglage, « Réessayer », « Recalculer ») :

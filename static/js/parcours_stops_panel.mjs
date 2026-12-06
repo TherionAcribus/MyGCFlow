@@ -88,7 +88,7 @@ function legDurationText(minutes) {
 //          pinStopTime, excludeStop, startPlaceMove, buildIconPicker,
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
 //          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
-//          legViaOf, setSelectedStops }
+//          legViaOf, startLegDraw, plannedLegOf, setSelectedStops }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -1233,8 +1233,13 @@ export function createStopsPanel(deps) {
         const mode = travelModeOf(travel, minutes, softMode);
         // Ce que l'app choisirait sans mode imposé : selon la vitesse sur une
         // trace, selon la distance à vol d'oiseau sinon (comme le routage).
+        // Tracé prévu (parcours_planned.mjs) : { plannedId, name, detached }.
+        const planned = path ? null : (deps.plannedLegOf?.(pairKey) || null);
+        const onPlanned = !!planned && !planned.detached;
+        // Sur un tracé prévu, l'automatique est le mode doux (randonnée).
         const auto = path ? travelModeOf({ ...travel, forced: null }, minutes, softMode)
-            : legModeFor(groundKm, null, { ...RECONSTRUCT_DEFAULTS, softMode });
+            : onPlanned ? softMode
+                : legModeFor(groundKm, null, { ...RECONSTRUCT_DEFAULTS, softMode });
         const open = editLegKey === pairKey;
 
         const item = document.createElement('li');
@@ -1245,6 +1250,7 @@ export function createStopsPanel(deps) {
         item.dataset.toKey = to.key;
         item.dataset.mode = mode;
         if (forced) item.dataset.forced = forced;
+        if (planned) item.dataset.planned = planned.detached ? 'off' : 'on';
         // Points de passage (glissés sur le plan) : comptés dans la ligne,
         // effaçables depuis son panneau.
         const via = deps.legViaOf?.(from.key, to.key) || null;
@@ -1264,6 +1270,7 @@ export function createStopsPanel(deps) {
         const parts = [legModeLabel(mode), formatKm(km)];
         if (Number.isFinite(minutes)) parts.push(legDurationText(minutes));
         if (path) parts.push(t('trace GPS'));
+        else if (onPlanned) parts.push(t('tracé prévu'));
         else if (via) {
             parts.push(via.length === 1 ? t('1 point de passage')
                 : t('${n} points de passage', { n: via.length }));
@@ -1311,18 +1318,56 @@ export function createStopsPanel(deps) {
             item.append(group);
             const viaBox = document.createElement('div');
             viaBox.className = 'small text-muted parcours-leg-via';
-            if (path) viaBox.textContent = t('Ce trajet suit la trace GPS.');
-            else if (!via) {
-                viaBox.textContent = t('Faites glisser son tracé sur la carte pour le faire passer par un point.');
-            } else {
-                const clear = button('btn btn-link btn-sm p-0 parcours-leg-via-clear', 'ti-eraser',
-                    t('Effacer les points de passage'), { text: t('Effacer les points de passage') });
-                clear.disabled = deps.adjustmentsLocked();
-                clear.addEventListener('click', () => {
+            if (planned) {
+                // Tracé prévu : le suivre ou s'en détacher (ajustement du
+                // segment, `plannedOff`).
+                const line = document.createElement('div');
+                line.className = 'd-flex gap-2 flex-wrap align-items-center parcours-leg-planned';
+                const text = document.createElement('span');
+                text.textContent = planned.detached
+                    ? t('Détaché du tracé prévu « ${name} ».', { name: planned.name || t('Tracé prévu') })
+                    : t('Ce trajet suit le tracé prévu « ${name} ».', { name: planned.name || t('Tracé prévu') });
+                const toggle = planned.detached
+                    ? button('btn btn-link btn-sm p-0 parcours-leg-planned-follow', 'ti-link',
+                        t('Faire suivre le tracé prévu à ce trajet'), { text: t('Suivre le tracé prévu') })
+                    : button('btn btn-link btn-sm p-0 parcours-leg-planned-detach', 'ti-x',
+                        t('Ne plus faire suivre le tracé prévu à ce trajet'), { text: t('Détacher du tracé') });
+                toggle.disabled = deps.adjustmentsLocked();
+                toggle.addEventListener('click', () => {
                     editLegKey = null;
-                    deps.saveOverrides([{ key: legOverrideKey(from.key, to.key), via: null }]);
+                    deps.saveOverrides([{ key: legOverrideKey(from.key, to.key), plannedOff: planned.detached ? null : true }]);
                 });
-                viaBox.append(clear);
+                line.append(text, toggle);
+                viaBox.append(line);
+            }
+            if (path) viaBox.textContent = t('Ce trajet suit la trace GPS.');
+            else if (!onPlanned) {
+                const hint = document.createElement('div');
+                hint.textContent = t('Faites glisser son tracé sur la carte pour le faire passer par un point, ou dessinez-le.');
+                const actions = document.createElement('div');
+                actions.className = 'd-flex gap-3 flex-wrap';
+                // Tracé à la main : clics sur la carte, du départ à l'arrivée
+                // (parcours_plan.mjs › startLegDraw).
+                const draw = button('btn btn-link btn-sm p-0 parcours-leg-draw', 'ti-pencil',
+                    t('Dessiner ce trajet à la main sur la carte'), { text: t('Dessiner le trajet') });
+                draw.disabled = deps.adjustmentsLocked();
+                draw.addEventListener('click', () => {
+                    editLegKey = null;
+                    render();
+                    deps.startLegDraw?.(from.key, to.key);
+                });
+                actions.append(draw);
+                if (via) {
+                    const clear = button('btn btn-link btn-sm p-0 parcours-leg-via-clear', 'ti-eraser',
+                        t('Effacer les points de passage'), { text: t('Effacer les points de passage') });
+                    clear.disabled = deps.adjustmentsLocked();
+                    clear.addEventListener('click', () => {
+                        editLegKey = null;
+                        deps.saveOverrides([{ key: legOverrideKey(from.key, to.key), via: null }]);
+                    });
+                    actions.append(clear);
+                }
+                viaBox.append(hint, actions);
             }
             item.append(viaBox);
         }

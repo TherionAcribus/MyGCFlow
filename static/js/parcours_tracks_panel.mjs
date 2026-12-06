@@ -23,7 +23,8 @@ const UTC_SUSPECT_LON_DEG = 10;
 
 // deps : { getState, button, fetchJson, adjustmentsLocked, runUpload,
 //          reloadAdjustments, receiveAdjustments }
-// getState() → { inputs, ordered, utcOffset, homeCenter, trackMatches, selectedId }
+// getState() → { inputs, ordered, utcOffset, homeCenter, trackMatches,
+//                plannedLegs, selectedId }
 export function createTracksPanel(deps) {
     const s = () => deps.getState() || {};
 
@@ -43,12 +44,18 @@ export function createTracksPanel(deps) {
         if (!card) return;
         card.hidden = !inputs;
         if (!inputs) return;
+        renderPlanned();
         const tracks = inputs.tracks || [];
+        const planned = inputs.planned || [];
         const count = tracks.length === 1 ? t('1 trace') : t('${n} traces', { n: tracks.length });
         const matched = trackMatches.size === 1
             ? t('1 étape calée sur une trace')
             : t('${n} étapes calées sur une trace', { n: trackMatches.size });
-        const summaryText = tracks.length ? `${count}, ${matched}` : t('Aucune trace pour ce parcours.');
+        const plannedCount = planned.length === 1 ? t('1 tracé prévu') : t('${n} tracés prévus', { n: planned.length });
+        const parts = [];
+        if (tracks.length) parts.push(`${count}, ${matched}`);
+        if (planned.length) parts.push(plannedCount);
+        const summaryText = parts.length ? parts.join(' · ') : t('Aucune trace pour ce parcours.');
         const summary = el('parcoursTrackSummary');
         if (summary) summary.textContent = summaryText;
         // Résumé lisible section repliée (en-tête de la section).
@@ -135,6 +142,63 @@ export function createTracksPanel(deps) {
                 item.append(text, remove);
                 return item;
             }));
+        }
+    }
+
+    // Tracés prévus : nom, longueur, dénivelé, trajets qui le suivent
+    // (détachés exclus), suppression.
+    function renderPlanned() {
+        const { inputs, plannedLegs } = s();
+        const list = el('parcoursPlannedList');
+        if (!list) return;
+        const legs = [...(plannedLegs?.values() || [])];
+        list.replaceChildren(...(inputs?.planned || []).map((route) => {
+            const item = document.createElement('div');
+            item.className = 'd-flex align-items-center gap-2 py-1 parcours-planned';
+            item.dataset.plannedId = String(route.id);
+            const icon = document.createElement('i');
+            icon.className = 'ti ti-route text-muted';
+            icon.setAttribute('aria-hidden', 'true');
+            const text = document.createElement('div');
+            text.className = 'flex-grow-1 min-w-0';
+            const name = document.createElement('div');
+            name.className = 'text-truncate';
+            name.textContent = route.name || t('Tracé prévu');
+            const detail = document.createElement('div');
+            detail.className = 'small text-muted';
+            const following = legs.filter((leg) => leg.plannedId === route.id && !leg.detached).length;
+            detail.textContent = [
+                t('tracé prévu'),
+                Number.isFinite(route.lengthM) ? t('${km} km', { km: (route.lengthM / 1000).toFixed(1) }) : '',
+                Number.isFinite(route.ascentM) ? t('D+ ${m} m', { m: Math.round(route.ascentM) }) : '',
+                following === 1 ? t('1 trajet le suit') : t('${n} trajets le suivent', { n: following }),
+            ].filter(Boolean).join(' · ');
+            text.append(name, detail);
+            if (following === 0) {
+                // Aucune étape à moins de 300 m : tracé d'une autre sortie,
+                // ou étapes ailleurs.
+                const warning = document.createElement('div');
+                warning.className = 'small text-warning parcours-planned-warning';
+                warning.textContent = t('Ne passe près d’aucune paire d’étapes consécutives (300 m)');
+                text.append(warning);
+            }
+            const remove = deps.button('btn btn-sm btn-ghost-danger parcours-planned-delete', 'ti-trash',
+                t('Supprimer le tracé prévu'));
+            remove.addEventListener('click', () => deletePlanned(route.id));
+            item.append(icon, text, remove);
+            return item;
+        }));
+    }
+
+    async function deletePlanned(id) {
+        const { selectedId } = s();
+        if (!selectedId || deps.adjustmentsLocked()) return;
+        const pid = selectedId;
+        try {
+            await deps.fetchJson(`/api/parcours/${pid}/planned/${id}`, { method: 'DELETE' });
+            await deps.reloadAdjustments(pid, { tracks: true });
+        } catch (error) {
+            showToast(error.message, 'error');
         }
     }
 

@@ -4527,6 +4527,25 @@ body[data-mode="parcours"] .rhythm-rate-field {
     z-index: 6;
 }
 
+/* Tracé à la main d'un trajet : barre d'outils flottante en haut de la
+   carte, le temps du tracé (parcours_plan.mjs › startLegDraw). */
+.parcours-draw-bar {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    max-width: calc(100% - 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--tblr-border-radius, 6px);
+    background: var(--tblr-bg-surface, #fff);
+    color: var(--tblr-body-color, inherit);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
 /* Actions d'une étape (lire depuis ici, monter, descendre, poignée) : quatre
    icônes par ligne encombraient la liste — même masquées, elles réservaient
    leur largeur en bout de ligne et compressaient le texte. Elles vivent

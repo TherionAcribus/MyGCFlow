@@ -41,6 +41,8 @@ const UPLOAD_KINDS = {
         added: (n) => (n === 1 ? t('1 trace ajoutée') : t('${n} traces ajoutées', { n })),
         duplicates: (n) => (n === 1 ? t('1 trace déjà présente, ignorée') : t('${n} traces déjà présentes, ignorées', { n })),
         stopped: (sent, total) => t('Envoi interrompu : ${sent} traces sur ${total} envoyées', { sent, total }),
+        // GPX sans heures (Visorando, IGN Rando…) : rangé en tracé prévu.
+        plannedAdded: (n) => (n === 1 ? t('1 tracé prévu ajouté') : t('${n} tracés prévus ajoutés', { n })),
     },
 };
 
@@ -66,6 +68,7 @@ export function createParcoursUploads(deps) {
         refreshUploadStop(kind);
         const refused = [];
         const added = [];
+        const plannedAdded = [];
         const duplicates = [];
         let done = 0;
         let index = 0;
@@ -87,6 +90,7 @@ export function createParcoursUploads(deps) {
                     const payload = await response.json().catch(() => ({}));
                     if (response.ok) {
                         if (payload.duplicate === true) duplicates.push(file.name);
+                        else if (payload.kind === 'planned') plannedAdded.push(file.name);
                         else added.push(file.name);
                     } else {
                         const message = payload.message || `HTTP ${response.status}`;
@@ -119,6 +123,7 @@ export function createParcoursUploads(deps) {
         // En interruption, le toast « Arrêter » reste le seul bilan.
         if (!job.cancel) {
             if (added.length) showToast(spec.added(added.length), 'success', t('Parcours'));
+            if (plannedAdded.length) showToast(spec.plannedAdded(plannedAdded.length), 'success', t('Parcours'));
             if (duplicates.length) showToast(spec.duplicates(duplicates.length), 'info', t('Parcours'));
         }
         // Autre parcours ouvert entre-temps : ses entrées sont déjà fraîches.

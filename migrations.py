@@ -568,6 +568,24 @@ def _v34_points_de_passage_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_override ADD COLUMN via TEXT")
 
 
+def _v35_traces_prevues_parcours(db):
+    # Parcours : tracés prévus (GPX sans heures) et trajet détaché du tracé.
+    # Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE IF NOT EXISTS parcours_planned ("
+            "id INTEGER PRIMARY KEY, "
+            "parcours_id INTEGER NOT NULL REFERENCES parcours (id), "
+            "name VARCHAR(255), segments TEXT NOT NULL, "
+            "point_count INTEGER NOT NULL DEFAULT 0, "
+            "source_point_count INTEGER NOT NULL DEFAULT 0, "
+            "length_m FLOAT, ascent_m FLOAT, created_at DATETIME)"
+        )
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_override)")}
+        if "planned_off" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_override ADD COLUMN planned_off BOOLEAN")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -603,6 +621,7 @@ MIGRATIONS = [
     (32, _v32_geocaches_manuelles_parcours),
     (33, _v33_ordre_photos_parcours),
     (34, _v34_points_de_passage_parcours),
+    (35, _v35_traces_prevues_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

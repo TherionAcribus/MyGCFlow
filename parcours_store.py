@@ -366,6 +366,8 @@ def delete(session, parcours_id: int) -> None:
     session.query(ParcoursLogPhotoSkip).filter_by(parcours_id=pid).delete()
     parcours_photos.delete_all(session, pid)
     parcours_tracks.delete_all(session, pid)
+    import parcours_planned
+    parcours_planned.delete_all(session, pid)
     session.delete(row)
     session.commit()
     # Fichiers après le commit : un échec laisserait des lignes sans fichiers.
@@ -460,7 +462,8 @@ def duplicate(session, parcours_id: int) -> Parcours:
             parcours_id=row.id, stop_key=_remap_place_key(o.stop_key, place_ids), rank=o.rank,
             pinned_time=o.pinned_time, day=o.day, excluded=o.excluded,
             leg_mode=o.leg_mode, visit_min=o.visit_min,
-            latitude=o.latitude, longitude=o.longitude, info_card=o.info_card, via=o.via))
+            latitude=o.latitude, longitude=o.longitude, info_card=o.info_card, via=o.via,
+            planned_off=o.planned_off))
     session.commit()
     return row
 
@@ -568,7 +571,7 @@ def _import_core(session, data: dict) -> tuple:
             # Une ligne vide n'a pas de sens, comme dans patch_overrides.
             if not o.excluded and all(getattr(o, f) is None for f in
                                       ('rank', 'pinned_time', 'day', 'leg_mode', 'visit_min', 'latitude',
-                                       'info_card', 'via')):
+                                       'info_card', 'via', 'planned_off')):
                 continue
             session.add(o)
         session.commit()
@@ -686,6 +689,7 @@ def override_to_dict(row: ParcoursOverride) -> dict:
                      if row.latitude is not None and row.longitude is not None else None),
         'infoCard': row.info_card,
         'via': _via_list(row.via),
+        'plannedOff': True if row.planned_off else None,
     }
 
 
@@ -749,6 +753,7 @@ def adjustments(session, parcours_id: int, with_tracks: bool = True) -> dict:
     traces (leurs points GPS pèsent lourd) pour les relectures de gestes qui
     n'y touchent pas."""
     import parcours_photos
+    import parcours_planned
     import parcours_tracks
     places = session.query(ParcoursPlace).filter_by(parcours_id=parcours_id) \
         .order_by(ParcoursPlace.id).all()
@@ -759,6 +764,8 @@ def adjustments(session, parcours_id: int, with_tracks: bool = True) -> dict:
     }
     if with_tracks:
         payload['tracks'] = parcours_tracks.list_tracks(session, parcours_id)
+        # Tracés prévus : avec les traces (même poids, mêmes relectures).
+        payload['planned'] = parcours_planned.list_planned(session, parcours_id)
     return payload
 
 
@@ -810,6 +817,12 @@ def _override_columns(patch, parcours: Parcours) -> dict:
         columns['info_card'] = patch['infoCard']
     if 'via' in patch:
         columns['via'] = _via_json(patch['via'], key)
+    if 'plannedOff' in patch:
+        # Trajet détaché du tracé prévu : `true` (clé « leg: ») ou null.
+        value = patch['plannedOff']
+        if value not in (True, None, False) or (value and not key.startswith(LEG_KEY_PREFIX)):
+            raise ParcoursError('override-invalid')
+        columns['planned_off'] = True if value else None
     return columns
 
 
@@ -817,7 +830,7 @@ def _override_is_empty(row: ParcoursOverride) -> bool:
     """Une ligne sans plus aucun ajustement n'a pas de sens : à retirer."""
     return (row.rank is None and row.pinned_time is None and row.day is None and not row.excluded
             and row.leg_mode is None and row.visit_min is None and row.latitude is None
-            and row.info_card is None and row.via is None)
+            and row.info_card is None and row.via is None and not row.planned_off)
 
 
 def patch_overrides(session, parcours_id: int, patches) -> dict:

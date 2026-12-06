@@ -346,6 +346,9 @@ class ParcoursOverride(db.Model):
     # [[lon, lat], …] dans l'ordre du trajet : repères donnés au calcul
     # d'itinéraire (ou sommets d'une ligne droite brisée sans itinéraire).
     via = db.Column(db.Text)
+    # Trajet détaché du tracé prévu (clé « leg: ») : il ne le suit plus,
+    # même quand ses deux étapes s'y rattachent.
+    planned_off = db.Column(db.Boolean)
 
     __table_args__ = (
         db.UniqueConstraint('parcours_id', 'stop_key', name='uq_parcours_override_key'),
@@ -470,6 +473,24 @@ class ParcoursCamera(db.Model):
     __table_args__ = (
         db.UniqueConstraint('parcours_id', 'camera', name='uq_parcours_camera'),
     )
+
+
+class ParcoursPlanned(db.Model):
+    """Tracé prévu d'un parcours (GPX sans heures : Visorando, IGN Rando…),
+    simplifié à l'import (parcours_planned.py). `segments` : JSON
+    [[[lon, lat(, ele)], ...], ...] ; longueur et dénivelé positif du tracé
+    entier."""
+    __tablename__ = 'parcours_planned'
+
+    id = db.Column(db.Integer, primary_key=True)
+    parcours_id = db.Column(db.Integer, db.ForeignKey('parcours.id'), nullable=False)
+    name = db.Column(db.String(255))
+    segments = db.Column(db.Text, nullable=False)
+    point_count = db.Column(db.Integer, nullable=False, default=0)
+    source_point_count = db.Column(db.Integer, nullable=False, default=0)
+    length_m = db.Column(db.Float)
+    ascent_m = db.Column(db.Float)
+    created_at = db.Column(db.DateTime)
 
 
 class ParcoursTrack(db.Model):

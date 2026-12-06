@@ -151,3 +151,82 @@ test('un simple clic sur le tracé ne pose rien', async ({ page }) => {
   expect((await snapshot(page)).planVia.points).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('tracé à la main : clics sur la carte, retirer le dernier, terminer ou annuler', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+  const mid = state.planVia.legMid[LEG];
+  const at = async (dx, dy) => toPage(page, [mid[0] + dx, mid[1] + dy]);
+  const click = async (dx, dy) => {
+    const p = await at(dx, dy);
+    await page.mouse.click(p.x, p.y);
+  };
+  const drawn = async () => (await snapshot(page)).legDraw;
+  const leg = page.locator(`.parcours-leg[data-leg-key="${LEG}"]`);
+
+  // Depuis le panneau du trajet.
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-draw').click();
+  await expect.poll(async () => (await drawn())?.to).toBe('GCPAR02');
+  const bar = page.locator('.parcours-draw-bar');
+  await expect(bar).toBeVisible();
+  await expect(bar.locator('.parcours-draw-undo')).toBeDisabled();
+  await click(0, -50);
+  await click(40, -70);
+  await expect.poll(async () => (await drawn())?.points.length).toBe(2);
+  await expect(bar).toContainText('2 points posés');
+  // Retour arrière : le dernier point s'en va ; un autre le remplace.
+  await page.keyboard.press('Backspace');
+  await expect.poll(async () => (await drawn())?.points.length).toBe(1);
+  await click(60, -40);
+  await expect.poll(async () => (await drawn())?.points.length).toBe(2);
+  const revision = state.adjustmentRevision;
+  await bar.locator('.parcours-draw-finish').click();
+  await expect(bar).toHaveCount(0);
+  expect(await drawn()).toBe(null);
+  state = await adjusted(page, revision);
+  await expect.poll(async () => (await viaOf(page)).map((p) => p.link)).toEqual(['line', 'line']);
+  await expect(leg).toHaveAttribute('data-via', '2');
+  const day1 = state.days[0].date;
+  await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(state.days[0].times.length + 2);
+
+  // Clic droit sur le tracé : « Dessiner ce trajet à la main » ; Échap
+  // renonce sans rien changer.
+  state = await snapshot(page);
+  const lineAt = await toPage(page, state.planVia.legMid[LEG]);
+  await page.mouse.click(lineAt.x, lineAt.y, { button: 'right' });
+  await page.locator('#gcPopup.is-visible .parcours-bubble-draw').click();
+  await expect.poll(async () => (await drawn())?.from).toBe('GCPAR01');
+  await click(-30, 60);
+  await expect.poll(async () => (await drawn())?.points.length).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(bar).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect((await snapshot(page)).adjustmentRevision).toBe(state.adjustmentRevision);
+  expect(await viaOf(page)).toHaveLength(2);
+
+  // Double-clic : termine (le second clic ne pose pas de point en double).
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-draw').click();
+  await click(-30, 60);
+  const end = await at(-60, 40);
+  await page.mouse.dblclick(end.x, end.y);
+  await expect(bar).toHaveCount(0);
+  await expect.poll(async () => (await viaOf(page)).length).toBe(2);
+  const replaced = await viaOf(page);
+  // Les points du nouveau tracé remplacent les anciens.
+  expect(Math.abs(replaced[1].pixel[0] - (mid[0] - 60))).toBeLessThan(3);
+
+  // « Suivre les chemins » coché, fin par un clic sur l'étape d'arrivée :
+  // points en liaison automatique.
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-draw').click();
+  await bar.locator('.parcours-draw-snap').check();
+  await click(20, 50);
+  const arrival = await toPage(page, (await snapshot(page)).stopPixels.GCPAR02);
+  await page.mouse.click(arrival.x, arrival.y);
+  await expect(bar).toHaveCount(0);
+  await expect.poll(async () => (await viaOf(page)).map((p) => p.link)).toEqual(['auto']);
+  expect(errors).toEqual([]);
+});
