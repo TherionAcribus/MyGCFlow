@@ -7,7 +7,8 @@ le quatrième mode de l'application, à côté de « Mes Géocaches » (`/`),
 lien `#linkParcoursMode` de l'en-tête.
 
 Plan, choix produit et découpage : `MyGCFlow_Plan_Parcours.md`. État au
-2026-12-05 : **plan entièrement livré** (lots 0 à 15).
+2026-12-06 : **plan entièrement livré** (lots 0 à 15), enrichi depuis hors
+plan (dernier point ci-dessous).
 - 2026-11-16, **lots 0 à 7** — parcours enregistrés, ordre de passage et
   heures reconstruits, lecture et vidéo (géocacheur, trait, heure,
   distance), ajustements manuels (ordre, heure épinglée, journée,
@@ -29,6 +30,19 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Parcours.md`. État au
   style Diaporama, trait coloré par mode de transport, cartons réglables
   (`points.parcours_cards`), habillage Parcours des thèmes d'exemple,
   géocaches ajoutées à la main (2026-12-05, ci-dessous).
+- 2026-12-05 et 2026-12-06, hors plan : retour au parking en fin de boucle,
+  parcours à pied ou à vélo (`soft_mode`), déplacement armé depuis la
+  bulle, sélection multiple et actions groupées des étapes ; grille des
+  photos rangée par étape, raison d'un non-rattachement, recalage
+  d'horloge proposé, photo ouverte montrée sur la carte, ordre des photos
+  d'une étape ; itinéraires (openrouteservice sur `api.heigit.org`,
+  sentiers de randonnée, raccord aux étapes, état du calcul par trajet et
+  « Recalculer ce trajet », purge du cache non relu), plan au repos qui
+  suit les chemins connus, points de passage et tracé à la main d'un
+  trajet (100 points au plus), tracés prévus (GPX sans heures), retouches
+  réparties au réordonnancement, suppression des traces confirmée par une
+  modale, liens vers geocaching.com ; mémoïsations (ordonnancement,
+  features du plan, index des tracés prévus).
 
 ## Parcours enregistrés
 
@@ -61,16 +75,18 @@ ce lieu). Les clés de trouvailles, Labs et DNF, elles, sont toujours
 importées : leur source peut revenir par un réimport des données (cf.
 `orphanedOverrides`). Toujours sur la liste, « Exporter tout » produit une archive ZIP
 de sauvegarde (`parcours_export.py`, `GET /api/parcours/<id>/export.zip`) :
-le même document JSON **enrichi** des métadonnées `photos`, `cameras` et
-`tracks` — un sur-ensemble du document v1, que l'import JSON ignore sans
-relever de version — plus les fichiers, photos normalisées sous `photos/`
-et traces reconstruites en GPX sous `tracks/` (géométrie et heures de la
-trace simplifiée ; le fichier d'origine n'est pas conservé). But :
+le même document JSON **enrichi** des métadonnées `photos`, `cameras`,
+`tracks` et `planned` — un sur-ensemble du document v1, que l'import JSON
+ignore sans relever de version — plus les fichiers, photos normalisées sous
+`photos/`, traces reconstruites en GPX sous `tracks/` (géométrie et heures
+de la trace simplifiée ; le fichier d'origine n'est pas conservé) et tracés
+prévus sous `planned/` (géométrie simplifiée, altitude comprise). But :
 sauvegarde et transfert entre machines. « Importer un export » reprend
 aussi l'archive : le document est recréé comme à l'import JSON (tout ou
-rien), puis photos, traces et appareils sont repris au mieux, fichier par
-fichier — chacun est relu par le chemin normal (re-normalisation des
-images, relecture et resimplification des GPX ; la géométrie déjà
+rien), puis photos, traces, tracés prévus et appareils sont repris au
+mieux, fichier par fichier — chacun est relu par le chemin normal
+(re-normalisation des images, relecture et resimplification des GPX —
+`save_track` ou `save_planned` ; la géométrie déjà
 simplifiée est un point fixe de Douglas-Peucker à la tolérance près), ses
 métadonnées validées champ par champ depuis le JSON (l'EXIF, retiré à la
 première normalisation, n'est plus dans le fichier) et les clés
@@ -105,37 +121,45 @@ invalide), jamais dans les routes.
 | `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback` et `photo_display` (JSON épars, voir « Préférences globales » et « Affichage dans la vidéo »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements, lieux et tracés prévus (`<nom> (copie)` ; pas les photos ni les traces GPS) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
-| `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées et traces reconstruites en GPX (`parcours_export.py`) |
-| `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces et appareils repris au mieux. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
-| `GET /api/parcours/<id>/inputs` | Entrées de la reconstruction (ci-dessous), avec `overrides` et `places` |
-| `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces avec leurs points |
-| `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `legMode` se pose sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet ») ; posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |
+| `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks`, `planned` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées, traces reconstruites et tracés prévus en GPX (`parcours_export.py`) |
+| `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces, tracés prévus et appareils repris au mieux. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `planned`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
+| `GET /api/parcours/<id>/inputs` | Entrées de la reconstruction (ci-dessous) avec `parkings`, plus tout ce que renvoie `/adjustments?tracks=1` : `overrides`, `places`, `photos`, `cameras`, traces (`tracks`) et tracés prévus (`planned`) |
+| `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces et les tracés prévus avec leurs points |
+| `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?, position?, infoCard?, via?, plannedOff?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `position` : `{lat, lon}` (étape déplacée sur la carte) ; `infoCard` : état de la fiche de l'étape (voir « Fiche des caches ») ; `legMode`, `via` (points de passage) et `plannedOff` (détaché du tracé prévu) se posent sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet », « Points de passage », « Tracés prévus ») — `legMode` posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |
 | `DELETE /api/parcours/<id>/overrides` | Annule tous les ajustements (les lieux restent). Renvoie `{overrides}` |
 | `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}`, base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) ou géocache ajoutée à la main `{kind: cache, name?, code?, cacheType?, lat, lon, date, time?}` (nom ou code exigé, `code` normalisé en majuscules, `GC` + 1 à 8 lettres/chiffres ; `cacheType` 50 caractères au plus, `Traditional Cache` par défaut ; catégorie et icône forcées à `other`/null). Toutes les formes servent `code` et `cacheType` (null hors géocache) |
 | `GET /api/parcours/cache-lookup?code=GC…` | Ce que la base locale sait d'un code (My Finds, fiche lue par le favori) : `{cache: {code, known, name, type, lat, lon, foundOn}}` — position par `log_store.cache_position`, `foundOn` jour de trouvaille du My Finds. Pré-remplit l'ajout d'une géocache |
 | `PATCH` / `DELETE /api/parcours/<id>/places/<pid>` | Modification (patch), suppression |
 | `POST /api/parcours/<id>/photos` | Envoi d'une photo (multipart, champ `photo`, 15 Mo au plus) ; la même photo deux fois n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
 | `GET /api/parcours/<id>/photos/<ph>/file` / `thumb` | Photo normalisée / vignette 320 px (cache long, nom = empreinte). La page ajoute `?v=<empreinte>` à l'adresse : SQLite réattribue l'id d'une photo supprimée, et sans version le navigateur ressortait l'ancienne image, servie en `immutable` |
-| `PATCH` / `DELETE /api/parcours/<id>/photos/<ph>` | Rattachement manuel `{stopKey}` (null : automatique), affichage `{hidden, caption, aspect, focusX, focusY, zoom}` (lot 8 ; tout ou rien) ; suppression (fichiers compris) |
+| `PATCH` / `DELETE /api/parcours/<id>/photos/<ph>` | Rattachement manuel `{stopKey}` (null : automatique), affichage `{hidden, favorite, caption, aspect, focusX, focusY, zoom}` (lot 8 ; tout ou rien) ; suppression (fichiers compris) |
 | `PATCH /api/parcours/<id>/photos` | Sélection de l'onglet Photos : `{ids, changes}`, mêmes champs que ci-dessus, appliqués à toutes ou à aucune (un id inconnu ou en double refuse tout) → `{photos, cameras}` |
 | `POST /api/parcours/<id>/photos/delete` | Suppression d'une sélection `{ids}`, tout ou rien, fichiers après le commit → `{photos, cameras}` |
 | `PUT /api/parcours/<id>/photos/order` | Ordre des photos d'une étape `{stopKey, ids, link?}` : rangs 0..n-1 dans l'ordre de `ids` (`sort_stop`, `sort_index`, migration v33) ; une photo qui portait un rang pour cette étape sans figurer dans `ids` le perd ; `link` (⊂ `ids`) : rattachées à la main à `stopKey` dans la même écriture. Tout ou rien → `{photos, cameras}` |
 | `PUT /api/parcours/<id>/cameras` | Décalage d'horloge d'un appareil `{camera, offsetMinutes}` (null : l'oublie ; ±2 jours au plus) |
-| `POST /api/parcours/<id>/tracks` | Envoi d'une trace GPX (multipart, champ `track`, 30 Mo au plus), simplifiée à l'import ; une trace de contenu identique n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
+| `POST /api/parcours/<id>/tracks` | Envoi d'un GPX (multipart, champ `track`, 30 Mo au plus), simplifié à l'import. Avec des points horodatés : une trace GPS (`kind: track`, `track`) ; sans aucun point horodaté : un tracé prévu (`kind: planned`, `planned`, voir « Tracés prévus »). Un contenu identique n'est gardé qu'une fois, la seconde réponse porte `duplicate: true` |
 | `DELETE /api/parcours/<id>/tracks/<tid>` | Suppression d'une trace |
+| `DELETE /api/parcours/<id>/planned/<pid>` | Suppression d'un tracé prévu ; le dernier emporte les détachements `plannedOff` devenus sans objet |
 | `PATCH /api/parcours/<id>` `{utc_offset_minutes}` | Heure locale des traces (minutes, −12 h à +14 h ; null : automatique) |
-| `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 si les itinéraires ne sont pas activés |
+| `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` (le profil `hike` des sentiers est déduit côté serveur du réglage `foot_profile`) → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 `routing-disabled` si les itinéraires ne sont pas activés |
+| `GET` / `DELETE /api/parcours/routes/cache` | Contenu du cache des itinéraires (`cache_stats`) / « Vider le cache » (tous fournisseurs, tous parcours ; `removed`) |
+| `GET` / `POST` / `DELETE /api/parcours/<id>/collect` | État, pose et retrait de la demande de collecte du favori (voir « Compléter depuis geocaching.com ») |
+| `POST /api/parcours/<id>/log-photos` | Téléchargement des photos des logs, en tâche de fond (202 `{task_id, …}`, 409 si une récupération tourne déjà ; voir « Compléter depuis geocaching.com ») |
 
 Erreurs : `{success: false, error, message}` avec les codes `not-found`,
 `name-empty`, `name-too-long`, `date-invalid`, `range-reversed`,
 `range-too-long`, `time-invalid` (« HH:MM » attendu), `day-out-of-range`,
-`override-invalid`, `place-invalid`, `place-not-found`, `cache-code-invalid`, `cache-name-empty`, `photo-not-found`,
-`photo-invalid`, `photos-full` (300 photos par parcours), `camera-invalid`,
-`photo-refused` (fichier refusé : `reason` comme l'onglet Images),
-`track-refused` (`reason` : `too_large`, `not_gpx`, `no_time`),
-`tracks-full` (50 traces par parcours), `track-not-found`,
+`soft-mode-invalid`, `override-invalid`, `place-invalid`,
+`place-not-found`, `cache-code-invalid`, `cache-name-empty`,
+`photo-not-found`, `photo-invalid`, `photos-full` (300 photos par
+parcours), `camera-invalid`, `photo-refused` (fichier refusé : `reason`
+comme l'onglet Images), `track-refused` (`reason` : `too_large`,
+`not_gpx`, `waypoints` — fichier de géocaches —, `empty` — ni trace ni
+route), `tracks-full` (50 traces par parcours), `track-not-found`,
+`planned-full` (50 tracés prévus par parcours), `planned-not-found`,
 `utc-offset-invalid`, `import-invalid`, `import-version` (export écrit par
-une version plus récente), `out-of-range` (409).
+une version plus récente), `out-of-range` (409), `routing-disabled` (409),
+`routing-invalid`.
 
 ## Entrées (`parcours_dataset.py`)
 
@@ -194,13 +218,16 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_stack.mjs` | Pur : étapes empilées (piles, libellé, éventail). Tests : `tests/js/parcours_stack.test.mjs` |
 | `static/js/parcours_labels.mjs` | Libellés et formatage de la page (dates, distances, icônes, diagnostics) — pur, `parcours_data.js` lui passe l'état courant. `parcours_gpx.mjs` : export GPX (ci-dessus) |
 | `static/js/parcours_tbar.mjs` | Barre de chronologie : série, repères (nuits, jours, DNF, photos), textes et sauts de journée pour `timeline_bar.js`, survol (`hoverAt` : halo de l'étape visée sur le plan). Fabrique `createParcoursTimelineBar` — l'état du parcours ouvert arrive par `getState()` |
-| `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, sélection multiple et barre d'actions groupées (`renderBulk`), parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview`/`selectedKeys` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues |
+| `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, lignes de trajet (mode, état du calcul d'itinéraire, points de passage, tracé prévu), sélection multiple et barre d'actions groupées (`renderBulk`), parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview`/`selectedKeys` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues |
 | `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône ; code GC et type de cache d'une géocache ajoutée à la main, coordonnées saisies ou pointées, recherche du code dans la base locale). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes. `MANUAL_CACHE_TYPES` : types proposés (ceux de `RECONSTRUCT_DEFAULTS.visitMin` hors Lab) |
 | `static/js/coords_parse.mjs` | Coordonnées saisies → `{lat, lon}` : décimal (virgule décimale admise), format geocaching.com `N 48° 51.502 E 002° 17.669`, DMS. Pur, testé sous Node |
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
 | `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
 | `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, cœur des PF, lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
-| `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : liste (avec le diagnostic des traces qui ne calent rien), réglage du décalage UTC, envoi et suppression. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
+| `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : traces et tracés prévus (diagnostic des traces qui ne calent rien, tracés qui ne guident aucun trajet), réglage du décalage UTC, envoi et suppression confirmée par une modale. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
+| `static/js/parcours_planned.mjs` | Pur : rattachement des tracés prévus aux trajets (`matchPlanned`) et leurs effets sur l'horaire (`plannedEffects`). Tests : `tests/js/parcours_planned.test.mjs` |
+| `static/js/parcours_via.mjs` | Pur : plafond des points de passage (`MAX_VIA_POINTS`) et prolongation d'un tracé à la main (`appendDrawnVia`). Tests : `tests/js/parcours_via.test.mjs` |
+| `static/js/parcours_leg_split.mjs` | Pur : répartition des retouches d'un trajet brisé par un réordonnancement (`redistributeBrokenLegs`). Tests : `tests/js/parcours_leg_split.test.mjs` |
 | `static/js/parcours_photos_panel.mjs` | Panneau « Photos » : grille, lieux proposés, détail (rattachement, légende, cadrage), réglages d'affichage. Fabrique `createPhotosPanel` — `photoDetailId`/`photosDirty` y sont internes |
 | `static/js/parcours_upload.mjs` | Envois mutualisés photos/traces (`createParcoursUploads` : concurrence bornée, « Arrêter », cible figée au départ) et glisser-déposer de fichiers sur la page (`bindParcoursFileDrop`) |
 | `static/js/parcours_play.mjs` | Dessin de la lecture : couches `parcours-trail`/`parcours-head` (postrender), trait parcouru et trajet en cours, géocacheur, étapes atteintes, nuit, cartons, crédits des itinéraires, cartes postales des photos (chargement vignette/pleine taille, `photosReady`, `previewPhoto`). Fabrique `createParcoursPlayDraw` — couches et caches d'images y sont internes, état par `getState()`, peintures partagées via `paints` |
@@ -211,7 +238,7 @@ un voyage), chacun avec ses étapes :
 | `parcours_cards.py`, `static/js/parcours_cards.mjs` | Bloc du thème `points.parcours_cards` (« Cartons ») : défauts, choix, bornes (Python = source de vérité, table comparée via `tests/fixtures/parcours/parcours_cards.json`), lignes de chaque carton (`cardLines`), apparence effective (`cardAppearance`). Tests : `tests/test_parcours_cards.py`, `tests/js/parcours_cards.test.mjs` |
 | `static/js/parcours_cards_draw.mjs` | Dessin du bloc texte d'un carton (`cardLayout`, `drawCardBox`) : lecture, vidéo et vignettes de l'onglet — sans DOM |
 | `static/js/parcours_cards_ui.mjs` | Sous-onglet Style › Cartons (`menu_cards_parcours.html`) : contrôles, aperçu 16:9 du carton choisi avec les vrais textes du parcours ouvert, vignettes des designs, « Voir sur la carte ». Fabrique `createParcoursCardsUI` |
-| `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée, traces GPS, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), glisser des repères (lieu, base, étape → ajustement), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
+| `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée le long des chemins connus, traces GPS et tracés prévus, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), déplacement armé des repères (lieu, base, étape → ajustement), points de passage (insertion en glissant un tracé, déplacement, bulle) et tracé à la main d'un trajet (`startLegDraw`), photo ouverte (`setPhotoFocus`) et choix d'une étape d'un clic (`pickStop`), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
 | `static/js/parcours_plan_features.mjs` | Features des traces GPS et tracés prévus du plan, mémoïsées en WeakMap sur l'objet trace/tracé (jamais muté en place : une relecture le remplace) — leur géométrie reprojetée n'est pas refaite à chaque geste. Pur, testé sous Node |
 | `static/js/parcours_data.js` | Module de page : liste, création, suppression, étapes, plan, actions depuis la carte, moteur de lecture |
 | `templates/menu_data_parcours.html` | Onglet Données |
@@ -353,7 +380,11 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
   compris (`dayIndexes` de parcours_data.js) : une journée garde sa couleur
   quand une autre se vide ;
 - par type de cache : couleur Geocaching du type (`Adventure Lab` pour une
-  étape Lab), à défaut celle de la nature ;
+  étape Lab), à défaut celle de la nature. Le type des étapes Lab est
+  « Lab Cache » sur /parcours et /evolution : depuis le 2026-12-06,
+  `gc_colors.js` lui donne la couleur d'« Adventure Lab » et
+  `point_webgl_style.js` son icône (`adventurelab`) — avant, point noir,
+  flash sans couleur et icône de la traditionnelle en points du thème ;
 - hors du mode par nature, un DNF n'a plus de couleur propre : il passe en
   **pastille creuse** (fond blanc, contour et numéro de la couleur) ;
 - lieux et bases gardent toujours leur couleur ;
@@ -591,8 +622,9 @@ pour l'affichage des photos (`photo_display`, voir « Affichage dans la
 vidéo »).
 
 Limites actuelles :
-- trajets en lignes droites sans itinéraires (option du lot 6, désactivée
-  par défaut) ;
+- trajets en lignes droites sans chemin connu : ni trace GPS, ni tracé
+  prévu, ni itinéraire (option du lot 6, désactivée par défaut), ni points
+  de passage ou tracé à la main ;
 - en rendu « points du thème », un DNF reste un point WebGL de son type de
   cache (les pastilles, elles, le distinguent : couleur propre ou pastille
   creuse, et la fiche porte le marqueur « DNF »).
@@ -1034,8 +1066,9 @@ Le mode vient de `headModeAt` / `legTravelMode` (règle commune
 Sans police chargée, la tête redevient un point.
 
 **Trajets estimés en pointillés** (option, désactivée par défaut) : un
-trajet sans trace ni itinéraire se dessine en tirets dans le trait de la
-lecture.
+trajet sans chemin connu (`!leg.path` : ni trace GPS, ni tracé prévu, ni
+itinéraire, ni ligne brisée de points de passage) se dessine en tirets dans
+le trait de la lecture.
 
 **Crédits des itinéraires** :
 - à l'écran, dans l'attribution de la carte (sources du plan et du trait) ;
@@ -1281,6 +1314,9 @@ Ce que la reconstruction en fait (`applyAdjustments`, puis
 | `visitMin` | Durée de visite imposée en minutes (0 à 720, null : estimée selon le type) ; les arrivées des étapes suivantes s'en décalent, et la chronologie proportionnelle allonge l'arrêt à l'écran |
 | `day` | L'étape passe à une autre journée de la plage (`movedFrom` garde la date d'origine, « déplacée du… ») ; son rang est effacé |
 | `excluded` | L'étape sort du parcours, de la chronologie et des comptes ; listée barrée en fin de journée, « Réintégrer » |
+| `position` | Position déplacée sur la carte (voir « glisser une étape comptée » ci-dessus) : prime sur toute autre, `posSource: 'manual'` |
+| `infoCard` | État de la fiche de l'étape (voir « Fiche des caches ») ; sans effet sur l'ordre ni l'horaire |
+| `legMode`, `via`, `plannedOff` (clé `leg:<départ>><arrivée>`) | Mode imposé, points de passage et détachement du tracé prévu d'un trajet : voir « Itinéraires » et « Tracés prévus » |
 | géocache ajoutée à la main (`cache`) | Une étape `find` comptée de sa journée (`manual: true`, clé `place:<id>`, `type` = `cacheType`) : à son heure si elle en a une (raison `pinned`), sinon placée comme une trouvaille sans log |
 | lieu (`place`) | Une étape de plus dans sa journée, à son heure si elle en a une (raison `pinned`), sinon au moindre détour ; visite de 30 min ; jamais comptée (`index` null, `{etapes}`, résumé) |
 | parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`) |
@@ -1895,20 +1931,21 @@ sont pas proposées.
 `parcours.utc_offset_minutes`) :
 - seuls les points de trace (`trk/trkseg/trkpt`) **horodatés** sont gardés,
   segment par segment (GPX 1.0 et 1.1) ;
-- le périmètre est volontairement limité à ces traces GPX : les traces
-  sans heures, les routes `<rte>` et les formats TCX, FIT ou KML ne sont
-  pas lus. Sans horodatage, une trace ne peut ni caler les étapes ni
-  guider les trajets — toutes ces fonctions du moteur actuel reposent sur
-  les heures ;
+- une trace GPS est un GPX horodaté : les formats TCX, FIT ou KML ne sont
+  pas lus. Un GPX sans aucun point horodaté (traces sans heures, routes
+  `<rte>`) ne peut pas caler les étapes : depuis le 2026-12-06, il devient
+  un **tracé prévu**, qui guide seulement les trajets (section suivante) ;
 - le nom retenu est celui du `<name>` enfant direct de `<trk>` (le premier
   si plusieurs traces), à défaut celui de `<metadata>` — une pile de
   balises donne le parent exact : le `<name>` d'un waypoint, d'un point de
   trace ou d'une extension ne compte pas (un export Garmin pose ses
   waypoints avant la trace, et le nom du premier ne devenait pas celui de
   la trace) ;
-- un fichier sans point horodaté mais avec des `<wpt>` est refusé
+- un fichier sans point horodaté est refusé comme trace (`no_time`, ou
+  `waypoints` s'il porte des `<wpt>`), puis repris comme tracé prévu ;
+  seul un fichier de `<wpt>` sans trace ni route garde le refus
   `waypoints` (« c'est un fichier de géocaches, il s'importe depuis
-  l'onglet Données de « Mes Géocaches » ») plutôt que `no_time` ;
+  l'onglet Données de « Mes Géocaches » ») ;
 - chaque segment est simplifié par un Douglas-Peucker en **distance
   synchronisée** (10 m) : un point est comparé à la position qu'aurait le
   marcheur à son heure sur le tronçon gardé. Un Douglas-Peucker purement
@@ -2018,7 +2055,9 @@ positif (hystérésis 3 m) sont mesurés sur le tracé complet. Table
 dédoublonnés sur le contenu simplifié comme les traces. Servis avec les
 traces (`planned` de `/inputs` et de `/adjustments?tracks=1`). Supprimés
 avec le parcours, exportés dans l'archive (`planned/*.gpx`, relus par
-`save_planned`), non copiés à la duplication (comme les traces).
+`save_planned`) et, depuis le 2026-12-06, copiés à la duplication — à la
+différence des photos et des traces GPS : ils sont légers, et les détachements
+`plannedOff` copiés avec les ajustements resteraient sinon sans objet.
 
 **Rattachement** (`matchPlanned`, côté page, à chaque reconstruction) :
 géographique. Pour chaque journée et chaque segment de tracé :
@@ -2594,15 +2633,20 @@ Journée par journée, la dernière étape de la veille orientant la suivante.
 - départ à 9 h sans ancre ;
 - durée de visite par type (traditionnelle 10 min, multi 40, mystery 15,
   event 90…, étape Lab 1, DNF 15) ;
-- trajet à pied jusqu'à 1,5 km (4,5 km/h, détour ×1,25), en voiture au-delà
-  (50 km/h, 80 au-delà de 30 km, détour ×1,3, +5 min de stationnement).
+- trajet à pied jusqu'à 1,5 km (4,5 km/h, détour ×1,25) — dans un parcours
+  à vélo, à vélo jusqu'à 20 km (15 km/h, détour ×1,2) —, en voiture au-delà
+  (50 km/h, 80 au-delà de 30 km, détour ×1,3, +5 min de stationnement) ;
+  un mode imposé, un itinéraire calculé, un tracé prévu ou une trace GPS
+  remplacent cette estimation (voir « Itinéraires », « Tracés prévus »).
 
 Entre deux ancres, les durées sont mises à l'échelle pour tomber juste.
 Avant la première, l'horaire se calcule à rebours, sans descendre sous 5 h.
 Une journée qui finirait après 22 h est comprimée (`compressed`).
 
-**Confiance** (`anchored`, `logged`, `geo`) et **raison** (`time`,
-`log-order`, `late-type`, `intruder`, `geo`, `inserted`) par étape ;
+**Confiance** (`anchored`, `logged`, `geo`, `manual`) et **raison**
+(`time`, `log-order`, `late-type`, `intruder`, `geo`, `inserted` ; posées
+par les ajustements et les indices : `pinned`, `manual`, `track`, `photo`,
+`base`, `parking-return`) par étape ;
 `diagnostics` par journée : `logOrder` (`trusted` / `rejected` / `none`),
 `logRatio`, `lateTypes`, `intruders`, `anchors`, `compressed`.
 
@@ -2672,7 +2716,10 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   `tests/test_parcours_routing.py` (réponses OSRM et openrouteservice
   simulées, découpage par trajet, cache, échecs, API),
   `tests/test_parcours_suggest.py` (centre habituel, séjours, grosses
-  journées, noms, API), `tests/test_parcours_log_photos.py` (photos des
+  journées, noms, API), `tests/test_parcours_planned.py` (tracés prévus :
+  GPX Visorando et IGN, refus, simplification qui garde les sommets,
+  longueur et D+, bascule d'un GPX sans heures, `plannedOff`, duplication,
+  nettoyage des détachements, archive ZIP), `tests/test_parcours_log_photos.py` (photos des
   logs : contrat `logs[].images`, table `log_image`, demande de collecte,
   téléchargement, doublons, images écartées), `tests/test_parcours_style.py`,
   `tests/test_parcours_info.py`, `tests/test_parcours_cards.py` (blocs du
@@ -2693,8 +2740,16 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   fusion, envois séquentiels, resynchronisation après refus, recollage des
   clés `place:`), `tests/js/parcours_gpx.test.mjs` (export GPX),
   `tests/js/parcours_stack.test.mjs`, `tests/js/parcours_style.test.mjs`,
-  `tests/js/parcours_info.test.mjs`, `tests/js/parcours_cards.test.mjs` ;
-  banc hors suite `tests/js/parcours_perf_bench.mjs`.
+  `tests/js/parcours_info.test.mjs`, `tests/js/parcours_cards.test.mjs`,
+  `tests/js/parcours_planned.test.mjs` (rattachement des tracés prévus,
+  boucle ambiguë), `tests/js/parcours_via.test.mjs` (plafond partagé,
+  prolongation d'un tracé à la main), `tests/js/parcours_leg_split.test.mjs`
+  (répartition des retouches au réordonnancement),
+  `tests/js/parcours_plan_features.test.mjs` (features mémoïsées du plan),
+  `tests/js/coords_parse.test.mjs` (coordonnées saisies) ; bancs hors
+  suite `tests/js/parcours_perf_bench.mjs`, `tools/parcours_plan_bench.mjs`,
+  `tools/parcours_planned_bench.mjs` et `tools/parcours_rebuild_bench.mjs`
+  (voir leurs sections).
 - Chapitres : `tests/test_video_chapters.py` (validation, formats,
   regroupement YouTube, encodages ffmpeg réels avec et sans musique),
   `test_delete_takes_the_youtube_chapters_along` de
@@ -2733,6 +2788,10 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   textes lus dans `scene`), `tests/e2e/parcours-map-actions.spec.mjs`
   (bulle d'une étape, glisser un lieu, clic droit),
   `tests/e2e/parcours-stack.spec.mjs` (piles et éventail),
+  `tests/e2e/parcours-manual-cache.spec.mjs` (géocache ajoutée à la main),
+  `tests/e2e/parcours-planned.spec.mjs` (tracés prévus : trajets guidés,
+  détachement, suppression confirmée), `tests/e2e/parcours-via.spec.mjs`
+  (points de passage, tracé à la main, répartition au réordonnancement),
   `tests/e2e/parcours-perf.spec.mjs` (500 étapes générées) et
   `tests/e2e/parcours-gc-collect.spec.mjs` (ci-dessus) ; captures de dev
   hors suite : `tests/e2e/parcours-theme-capture.spec.mjs` (repos et

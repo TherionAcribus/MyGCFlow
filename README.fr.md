@@ -82,9 +82,10 @@ exportez le résultat en vidéo (avec une musique si vous le souhaitez).
 - **Page Parcours** — une journée ou des vacances rejouées cache par cache :
   ordre de passage et heures reconstruits depuis vos logs (et ajustables),
   le géocacheur qui avance d'étape en étape avec l'heure et les kilomètres,
-  nuits et cartons de journée, caméra qui suit ; vos photos, traces GPS et
-  itinéraires réels enrichissent le trajet, et une fiche peut présenter
-  chaque cache.
+  nuits et cartons de journée, caméra qui suit ; vos photos, traces GPS,
+  tracés de randonnée préparés et itinéraires réels enrichissent le trajet,
+  retouchable à la main (points de passage, tracé dessiné), et une fiche
+  peut présenter chaque cache.
 - **Zones colorées** — pays, régions ou départements (découpage fin pour la
   France, l'Allemagne, le Royaume-Uni, l'Irlande et les États-Unis), ou une
   grille partout, se colorent au fil de vos trouvailles, sur la carte et dans
@@ -283,7 +284,7 @@ Release GitHub.
 - [docs/async-tasks.md](docs/async-tasks.md) — API des tâches de fond
 - [docs/mode-evolution.md](docs/mode-evolution.md) — mode Évolution (apparition et disparition des caches d'une zone, imports CSV)
 - [docs/mode-poses.md](docs/mode-poses.md) — page Mes poses (vie des caches posées, moteur de cycle de vie, pseudos des visiteurs)
-- [docs/parcours.md](docs/parcours.md) — page Parcours (reconstruction de l'ordre et des heures, lecture et vidéo, ajustements, photos, traces GPS, itinéraires, fiche des caches, cartons)
+- [docs/parcours.md](docs/parcours.md) — page Parcours (reconstruction de l'ordre et des heures, lecture et vidéo, ajustements, photos, traces GPS, tracés prévus, itinéraires et points de passage, fiche des caches, cartons)
 - [docs/page-statistiques.md](docs/page-statistiques.md) — page Statistiques (tableaux de bord, galerie de graphiques, filtres et périodes, exports, mode présentation, vidéo du tableau)
 - [docs/carte-zones.md](docs/carte-zones.md) — cartes par zones (moteur des zones, couche de la carte, mini-cartes de la page Statistiques)
 - [docs/zones-ajouter-un-pays.md](docs/zones-ajouter-un-pays.md) — ajouter les subdivisions d'un pays aux cartes par zones (recettes, données générées)

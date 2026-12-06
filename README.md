@@ -77,8 +77,9 @@ video (with a music track if you want one).
 - **Trips page** — replay a day or a holiday cache by cache: visit order and
   times rebuilt from your logs (and adjustable), the geocacher moving from
   stop to stop with the clock and distance, nights and day title cards, a
-  following camera; your photos, GPS tracks and real routes enrich the
-  journey, and an info card can present each cache.
+  following camera; your photos, GPS tracks, prepared hiking routes and real
+  routes enrich the journey, which you can retouch by hand (waypoints, drawn
+  path), and an info card can present each cache.
 - **Statistics page** — dashboards of charts built on all your data: period
   comparisons, challenge grids (D/T, 366 days, Jasmer), streaks and records,
   goals, area maps, PNG/SVG export, presentation mode and dashboard videos.
@@ -265,7 +266,7 @@ GitHub Release.
 - [docs/async-tasks.md](docs/async-tasks.md) — background tasks API
 - [docs/mode-evolution.md](docs/mode-evolution.md) — Evolution mode (caches of an area appearing and disappearing, CSV imports)
 - [docs/mode-poses.md](docs/mode-poses.md) — My hides page (life of your hidden caches, lifecycle engine, visitor names)
-- [docs/parcours.md](docs/parcours.md) — Trips page (order and time reconstruction, playback and video, adjustments, photos, GPS tracks, routes, cache cards, title cards)
+- [docs/parcours.md](docs/parcours.md) — Trips page (order and time reconstruction, playback and video, adjustments, photos, GPS tracks, planned routes, routes and waypoints, cache cards, title cards)
 - [docs/page-statistiques.md](docs/page-statistiques.md) — Statistics page (dashboards, chart gallery, filters and periods, exports, presentation mode, dashboard video)
 - [docs/carte-zones.md](docs/carte-zones.md) — colored areas (zone engine, map layer, area maps of the Statistics page)
 - [docs/zones-ajouter-un-pays.md](docs/zones-ajouter-un-pays.md) — adding a country's subdivisions to the colored areas (recipes, generated data)
