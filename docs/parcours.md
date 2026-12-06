@@ -212,6 +212,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_cards_draw.mjs` | Dessin du bloc texte d'un carton (`cardLayout`, `drawCardBox`) : lecture, vidéo et vignettes de l'onglet — sans DOM |
 | `static/js/parcours_cards_ui.mjs` | Sous-onglet Style › Cartons (`menu_cards_parcours.html`) : contrôles, aperçu 16:9 du carton choisi avec les vrais textes du parcours ouvert, vignettes des designs, « Voir sur la carte ». Fabrique `createParcoursCardsUI` |
 | `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée, traces GPS, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), glisser des repères (lieu, base, étape → ajustement), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
+| `static/js/parcours_plan_features.mjs` | Features des traces GPS et tracés prévus du plan, mémoïsées en WeakMap sur l'objet trace/tracé (jamais muté en place : une relecture le remplace) — leur géométrie reprojetée n'est pas refaite à chaque geste. Pur, testé sous Node |
 | `static/js/parcours_data.js` | Module de page : liste, création, suppression, étapes, plan, actions depuis la carte, moteur de lecture |
 | `templates/menu_data_parcours.html` | Onglet Données |
 
@@ -1957,6 +1958,22 @@ l'estimation seule.
 Au repos, les traces sont tracées sous le plan (fin trait gris). La
 `reconstructWithEvidence` de parcours_tracks.mjs enchaîne traces puis
 photos et remplace `reconstructWithPhotos` dans la page.
+
+**Features mémoïsées** (`parcours_plan_features.mjs`, 2026-12-06) : le
+plan est entièrement reconstruit à chaque geste (vidé puis rempli), et la
+projection des dizaines de milliers de points d'une trace y dominait tout
+(~80 % d'un rendu sur une trace de 50 000 points, banc
+`tools/parcours_plan_bench.mjs` — ~7 ms ramenés à ~1,6 ms par geste, ×4,5).
+Or ces features ne dépendent que des segments de la trace ou du tracé
+prévu — style fixe, jamais de survol ni de sélection — et leurs objets ne
+sont jamais mutés en place : une relecture (envoi ou retrait d'un fichier,
+changement de parcours) les remplace entièrement. Leurs features
+reprojetées sont donc mémoïsées en WeakMap sur l'identité de l'objet
+trace/tracé et remises dans la source aux mêmes rangs ; l'invalidation est
+automatique, sans chemin à maintenir. Testé sous Node
+(`tests/js/parcours_plan_features.test.mjs`, le bundle `ol` vendored y est
+chargé en global) et en e2e (dessin identique après un geste, features
+retirées à la suppression — `parcours-tracks.spec.mjs`).
 
 ## Tracés prévus (`parcours_planned.py`, `parcours_planned.mjs`)
 

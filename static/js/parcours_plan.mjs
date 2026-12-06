@@ -18,6 +18,7 @@ import { fillStopDetail, stopFacts, stopLabel, stopTime } from './parcours_label
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
 import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
+import { buildPlannedFeatures, buildTrackFeatures } from './parcours_plan_features.mjs';
 import { viaLink } from './parcours_routing.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -1451,27 +1452,15 @@ export function createParcoursPlan(deps) {
         if (drawing && (!ordered || !drawEnds())) cancelLegDraw();
         if (!ordered) return;
         const features = [];
-        for (const track of inputs?.tracks || []) {
-            for (const segment of track.segments || []) {
-                if (segment.length < 2) continue;
-                features.push(new ol.Feature({
-                    role: 'track',
-                    geometry: new ol.geom.LineString(segment.map((p) => ol.proj.fromLonLat([p[0], p[1]]))),
-                }));
-            }
-        }
+        // Traces GPS et tracés prévus : features mémoïsées sur l'objet
+        // trace/tracé (parcours_plan_features.mjs) — leur géométrie
+        // reprojetée, jusqu'à des dizaines de milliers de points, n'est pas
+        // refaite à chaque geste. Ajoutées aux mêmes rangs qu'avant, le
+        // dessin est inchangé.
+        for (const track of inputs?.tracks || []) features.push(...buildTrackFeatures(track));
         // Tracés prévus (GPX sans heures) : fin pointillé vert, sous le plan —
         // les trajets qui les suivent sont dessinés par-dessus.
-        for (const route of inputs?.planned || []) {
-            for (const segment of route.segments || []) {
-                if (segment.length < 2) continue;
-                features.push(new ol.Feature({
-                    role: 'planned',
-                    plannedId: route.id,
-                    geometry: new ol.geom.LineString(segment.map((p) => ol.proj.fromLonLat([p[0], p[1]]))),
-                }));
-            }
-        }
+        for (const route of inputs?.planned || []) features.push(...buildPlannedFeatures(route));
         // Aux couleurs des modes : une ligne par trajet, de la couleur de son
         // mode (celui de la liste des étapes) ; sinon une par jour. Chaque
         // trajet suit son chemin connu — portion de trace GPS, itinéraire

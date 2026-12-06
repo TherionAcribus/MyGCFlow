@@ -169,3 +169,60 @@ test('lecture : le géocacheur suit la trace jusqu’au bout', async ({ page, re
   await expect.poll(async () => (await snapshot(page)).running, { timeout: 30_000 }).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('plan : la trace reste dessinée à l’identique après un geste, suit la suppression', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+
+  // Trace dense générée (zigzag de ±20 m au nord des caches, un point
+  // toutes les 2 s : la simplification à 10 m n'en retire presque rien) —
+  // le plan porte ses milliers de sommets reprojetés.
+  const n = 3000;
+  const t0 = 1752300000; // 2025-07-12 ~07:00 UTC
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const lon = 6.10 + (i * 5.0) / 77300;
+    const lat = 45.920 + (i % 2 ? 20.0 : -20.0) / 111195;
+    const time = new Date((t0 + i * 2) * 1000).toISOString();
+    rows.push(`    <trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"><time>${time}</time></trkpt>`);
+  }
+  const denseGpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Trace dense</name><trkseg>
+${rows.join('\n')}
+  </trkseg></trk>
+</gpx>`;
+  const send = (name) => page.locator('#parcoursTrackInput').setInputFiles({
+    name, mimeType: 'application/gpx+xml', buffer: Buffer.from(denseGpx),
+  });
+
+  // Trace envoyée : dessinée sur le plan, autant de sommets reprojetés que
+  // de points gardés (une feature par segment).
+  await send('dense.gpx');
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
+  let state = await snapshot(page);
+  expect(state.tracks[0].pointCount).toBeGreaterThan(2000);
+  expect(state.tracksDrawn.features).toBeGreaterThanOrEqual(1);
+  expect(state.tracksDrawn.vertices).toBe(state.tracks[0].pointCount);
+  const drawn = { ...state.tracksDrawn };
+
+  // Un geste qui refait le plan sans toucher aux traces (fuseau réglé à la
+  // main : PATCH puis reconstruction) la laisse dessinée à l'identique.
+  await page.locator('#parcoursUtcOffset').selectOption('120');
+  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual' });
+  expect((await snapshot(page)).tracksDrawn).toEqual(drawn);
+
+  // Même trace renvoyée sous un autre nom : reconnue, pas de doublon — le
+  // dessin ne change pas non plus.
+  await send('copie.gpx');
+  await expect(page.locator('.gcm-toast.show').last()).toContainText('déjà présente');
+  expect((await snapshot(page)).tracks).toHaveLength(1);
+  expect((await snapshot(page)).tracksDrawn).toEqual(drawn);
+
+  // Suppression : les features de la trace ne survivent pas au plan refait.
+  await page.locator('.parcours-track-delete').first().click();
+  await expect.poll(async () => (await snapshot(page)).tracks.length).toBe(0);
+  expect((await snapshot(page)).tracksDrawn).toEqual({ features: 0, vertices: 0 });
+  expect(errors).toEqual([]);
+});

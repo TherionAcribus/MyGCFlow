@@ -1988,6 +1988,11 @@ export function getParcoursSnapshot() {
         })),
         photoFlashes: [...playDraw.lastFlashes()],
         tracks: (inputs?.tracks || []).map((track) => ({ id: track.id, name: track.name, pointCount: track.pointCount })),
+        // Traces dessinées sur le plan : features et sommets reprojetés
+        // (mémoïsés d'un geste à l'autre, parcours_plan_features.mjs).
+        tracksDrawn: (source?.getFeatures() || []).filter((f) => f.get('role') === 'track')
+            .reduce((out, f) => ({ features: out.features + 1, vertices: out.vertices + f.getGeometry().getCoordinates().length }),
+                { features: 0, vertices: 0 }),
         trackTimes: Object.fromEntries([...trackMatches].map(([key, m]) => [key, minutesToTime(m.minutes)])),
         utcOffset: { ...utcOffset },
         utcOffsetSuspect: tracksPanel.offsetSuspect(),
