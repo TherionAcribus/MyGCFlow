@@ -71,7 +71,20 @@ NO_ROUTE_TTL_DAYS = 30
 USER_AGENT = f"MyGCFlow/{__version__} (parcours ; +{REPO_URL})"
 
 _OSRM_PROFILES = {'foot': 'foot', 'bike': 'bike', 'car': 'car'}
-_ORS_PROFILES = {'foot': 'foot-walking', 'bike': 'cycling-regular', 'car': 'driving-car'}
+# `hike` : profil interne, jamais demandé par la page — les trajets à pied
+# y passent quand l'utilisateur préfère les sentiers chez openrouteservice
+# (`foot_profile: hiking`). Gardé sous son nom dans le cache : les deux
+# variantes d'un même trajet ne s'écrasent pas.
+_ORS_PROFILES = {'foot': 'foot-walking', 'hike': 'foot-hiking', 'bike': 'cycling-regular', 'car': 'driving-car'}
+# Rayon de recherche du chemin le plus proche de chaque étape, chez
+# openrouteservice (défaut du service : 350 m). Une cache dans les bois à
+# 400 m du premier sentier faisait échouer tout le trajet (erreur 2010) :
+# il passait en ligne droite. Au-delà de ce rayon, la ligne droite reste
+# le bon verdict (île, mer). OSRM, lui, cherche sans limite.
+ORS_SNAP_RADIUS_M = {'foot': 1000, 'hike': 1000, 'bike': 1000, 'car': 3000}
+# Serveurs openrouteservice qui ont refusé `radiuses` (limite de leur
+# configuration, erreurs 2003/2004) : redemandés sans, au défaut du service.
+_ors_radius_refused: set[str] = set()
 
 _throttle_lock = threading.Lock()
 _last_call: dict[str, float] = {}
@@ -141,8 +154,12 @@ def route_osrm(base_url: str, profile: str, points: list) -> list:
     au format FOSSGIS (`/routed-<profil>/route/v1/driving/...`)."""
     coords = ';'.join(f"{lon:.6f},{lat:.6f}" for lon, lat in points)
     url = f"{base_url.rstrip('/')}/routed-{_OSRM_PROFILES[profile]}/route/v1/driving/{coords}"
+    # continue_straight=false : demi-tour permis à chaque étape. Le profil
+    # voiture l'interdit par défaut — arrivé à une cache par la route, le
+    # trajet suivant devait repartir droit devant et revenir par une boucle.
+    params = {'overview': 'false', 'steps': 'true', 'geometries': 'geojson', 'continue_straight': 'false'}
     try:
-        response = requests.get(url, params={'overview': 'false', 'steps': 'true', 'geometries': 'geojson'},
+        response = requests.get(url, params=params,
                                 headers={'User-Agent': USER_AGENT}, timeout=REQUEST_TIMEOUT_S)
     except requests.RequestException as exc:
         raise RoutingError('unavailable', str(exc))
@@ -172,23 +189,37 @@ def route_ors(base_url: str, key: str, profile: str, points: list) -> list:
     if not key:
         raise RoutingError('key')
     url = f"{base_url.rstrip('/')}/v2/directions/{_ORS_PROFILES[profile]}/geojson"
-    try:
-        response = requests.post(url, json={'coordinates': [list(p) for p in points]},
-                                 headers={'Authorization': key, 'User-Agent': USER_AGENT},
-                                 timeout=REQUEST_TIMEOUT_S)
-    except requests.RequestException as exc:
-        raise RoutingError('unavailable', str(exc))
-    if response.status_code in (401, 403):
-        raise RoutingError('key')
-    if response.status_code == 429:
-        raise RoutingError('quota')
-    try:
-        body = response.json()
-    except ValueError:
-        raise RoutingError('unavailable', f'HTTP {response.status_code}')
+    with_radius = url not in _ors_radius_refused
+    while True:
+        payload = {'coordinates': [list(p) for p in points]}
+        if with_radius:
+            payload['radiuses'] = [ORS_SNAP_RADIUS_M[profile]] * len(points)
+        try:
+            response = requests.post(url, json=payload,
+                                     headers={'Authorization': key, 'User-Agent': USER_AGENT},
+                                     timeout=REQUEST_TIMEOUT_S)
+        except requests.RequestException as exc:
+            raise RoutingError('unavailable', str(exc))
+        if response.status_code in (401, 403):
+            raise RoutingError('key')
+        if response.status_code == 429:
+            raise RoutingError('quota')
+        try:
+            body = response.json()
+        except ValueError:
+            raise RoutingError('unavailable', f'HTTP {response.status_code}')
+        error = body.get('error') if isinstance(body, dict) else None
+        error_code = error.get('code') if isinstance(error, dict) else None
+        # 2003 / 2004 : paramètre refusé ou au-delà des limites du serveur —
+        # le rayon élargi n'y est pas permis : retenu, puis redemandé sans.
+        if response.status_code != 200 and with_radius and error_code in (2003, 2004):
+            _ors_radius_refused.add(url)
+            with_radius = False
+            continue
+        break
     if response.status_code != 200:
         # 2009 : pas d'itinéraire ; 2010 : point inaccessible par la route.
-        if (body.get('error') or {}).get('code') in (2009, 2010):
+        if error_code in (2009, 2010):
             return [None] * (len(points) - 1)
         raise RoutingError('unavailable', f'HTTP {response.status_code}')
     features = body.get('features') or []
@@ -263,6 +294,10 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
     except (TypeError, ValueError, IndexError):
         raise RoutingError('invalid')
     keys = [leg_key(points[i], points[i + 1]) for i in range(len(points) - 1)]
+    # Trajets à pied sur les sentiers (openrouteservice seulement) : profil
+    # interne `hike`, qui sert aussi de clé de cache.
+    if profile == 'foot' and provider == PROVIDER_ORS and config.get('foot_profile') == 'hiking':
+        profile = 'hike'
 
     def request_call(pts):
         if provider == PROVIDER_ORS:

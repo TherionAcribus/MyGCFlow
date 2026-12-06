@@ -78,31 +78,62 @@ export function cacheKey(profile, key) {
 
 const MODE_OF_PROFILE = Object.freeze({ foot: 'walk', bike: 'bike', car: 'car' });
 
+// Écart en deçà duquel un bout d'itinéraire est considéré sur l'étape
+// (arrondis du fournisseur) : pas de raccord.
+export const ANCHOR_MIN_KM = 0.003;
+
+// Chemin `path` raccordé à ses deux étapes `a` et `b` ([lon, lat]) : le
+// fournisseur rattache chaque étape au chemin le plus proche, et son
+// itinéraire commence et finit SUR ce chemin. Une cache à 150 m d'un
+// sentier laissait le trait passer à côté de sa pastille, et deux trajets
+// consécutifs rattachés à deux chemins différents « sautaient » de l'un à
+// l'autre. Le raccord est le bout hors sentier — en ligne droite, comme on
+// quitte le chemin pour aller à la cache. Retourne { path, offKm }.
+export function anchorPath(path, a, b) {
+    let offKm = 0;
+    const out = path.slice();
+    const head = groundDistanceKm(a, out[0]);
+    if (head >= ANCHOR_MIN_KM) {
+        out.unshift([a[0], a[1]]);
+        offKm += head;
+    }
+    const tail = groundDistanceKm(out[out.length - 1], b);
+    if (tail >= ANCHOR_MIN_KM) {
+        out.push([b[0], b[1]]);
+        offKm += tail;
+    }
+    return { path: out, offKm };
+}
+
 // Ce que les itinéraires calculés apportent aux trajets demandés :
 // { hints: Map « from>to » → { minutes, km, mode }, paths: Map « from>to » →
 // [[lon, lat]], missing: nombre de trajets pas encore calculés }. `cache` :
 // Map cacheKey → réponse du serveur pour ce trajet ({ path, distanceM,
-// durationS } ; path null : pas de route, ligne droite).
+// durationS } ; path null : pas de route, ligne droite). Les chemins sont
+// raccordés à leurs étapes (`anchorPath`) ; les bouts hors sentier
+// s'ajoutent à la distance et se font à pied (walkKmh), quel que soit le
+// mode — en voiture, c'est la marche de la route à la cache.
 export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
     const hints = new Map();
     const paths = new Map();
     let missing = 0;
     for (const run of runs) {
         const mode = MODE_OF_PROFILE[run.profile];
-        for (const key of run.keys) {
+        run.keys.forEach((key, i) => {
             const leg = cache.get(cacheKey(run.profile, key));
             if (leg === undefined) {
                 missing++;
-                continue;
+                return;
             }
-            if (!leg?.path || !Number.isFinite(leg.durationS)) continue;
+            if (!leg?.path || leg.path.length < 2 || !Number.isFinite(leg.durationS)) return;
+            const { path, offKm } = anchorPath(leg.path, run.waypoints[i], run.waypoints[i + 1]);
             hints.set(key, {
-                minutes: leg.durationS / 60 + (mode === 'car' ? opts.parkMin : 0),
-                km: (leg.distanceM || 0) / 1000,
+                minutes: leg.durationS / 60 + (mode === 'car' ? opts.parkMin : 0) + (offKm / opts.walkKmh) * 60,
+                km: (leg.distanceM || 0) / 1000 + offKm,
                 mode,
             });
-            paths.set(key, leg.path);
-        }
+            paths.set(key, path);
+        });
     }
     return { hints, paths, missing };
 }

@@ -6,6 +6,7 @@ import { forcedLegMode, legOverrideKey, reconstructParcours } from '../../static
 import {
     cacheKey,
     legModeFor,
+    anchorPath,
     pendingRuns,
     routeEffects,
     routeRuns,
@@ -47,13 +48,18 @@ test('requêtes : une par suite de même profil, ni ligne droite ni trace', () =
     assert.deepEqual(forced.map((r) => [r.profile, r.keys]), [['foot', ['B>C']], ['bike', ['D>E']]]);
 });
 
+const at = (key) => {
+    const s = DAYS[0].stops.find((x) => x.key === key);
+    return [s.lon, s.lat];
+};
+
 test('effets : durées (stationnement compris en voiture), chemins, trajets manquants', () => {
     const recon = reconstructParcours({ days: DAYS });
     const runs = routeRuns(recon);
     const cache = new Map([
-        [cacheKey('foot', 'A>B'), { path: [[5, 45], [5.003, 45.001], [5.006, 45]], distanceM: 650, durationS: 480 }],
+        [cacheKey('foot', 'A>B'), { path: [at('A'), [5.003, 45.001], at('B')], distanceM: 650, durationS: 480 }],
         [cacheKey('foot', 'B>C'), { path: null }],                               // pas de route
-        [cacheKey('car', 'C>D'), { path: [[1, 1], [2, 2]], distanceM: 26000, durationS: 1500 }],
+        [cacheKey('car', 'C>D'), { path: [at('C'), [5.2, 45.05], at('D')], distanceM: 26000, durationS: 1500 }],
     ]);
     const { hints, paths, missing } = routeEffects(runs, cache);
     assert.deepEqual(hints.get('A>B'), { minutes: 8, km: 0.65, mode: 'walk' });
@@ -62,6 +68,33 @@ test('effets : durées (stationnement compris en voiture), chemins, trajets manq
     assert.deepEqual([...paths.keys()], ['A>B', 'C>D']);
     assert.equal(missing, 1);                                                   // D>E
     assert.deepEqual(pendingRuns(runs, cache).map((r) => r.keys), [['D>E']]);
+});
+
+test('raccord : le chemin rejoint ses deux étapes, bouts hors sentier comptés à pied', () => {
+    // Itinéraire rattaché à un sentier à ~110 m au nord de A et de B.
+    const north = 0.001;
+    const raw = [[at('A')[0], 45 + north], [at('B')[0], 45 + north]];
+    const anchored = anchorPath(raw, at('A'), at('B'));
+    assert.deepEqual(anchored.path, [at('A'), ...raw, at('B')]);
+    assert.ok(Math.abs(anchored.offKm - 2 * 0.1112) < 0.002);
+    // Sur l'étape (arrondi du fournisseur) : rien n'est ajouté.
+    const exact = anchorPath([[at('A')[0] + 1e-6, 45], at('B')], at('A'), at('B'));
+    assert.equal(exact.path.length, 2);
+    assert.equal(exact.offKm, 0);
+
+    const runs = routeRuns(reconstructParcours({ days: DAYS }));
+    const cache = new Map([
+        [cacheKey('foot', 'A>B'), { path: raw, distanceM: 500, durationS: 400 }],
+        // Deuxième trajet rattaché à un AUTRE sentier, au sud : sans raccord,
+        // le trait sautait du sentier nord au sentier sud en B.
+        [cacheKey('foot', 'B>C'), { path: [[at('B')[0], 45 - north], [at('C')[0], 45 - north]], distanceM: 500, durationS: 400 }],
+    ]);
+    const { hints, paths } = routeEffects(runs, cache);
+    assert.deepEqual(paths.get('A>B').at(-1), at('B'));
+    assert.deepEqual(paths.get('B>C')[0], at('B'));
+    const ab = hints.get('A>B');
+    assert.ok(Math.abs(ab.km - (0.5 + anchored.offKm)) < 1e-9);
+    assert.ok(Math.abs(ab.minutes - (400 / 60 + anchored.offKm / 4.5 * 60)) < 1e-9);
 });
 
 test('reconstruction : la durée d’un itinéraire remplace l’estimation', () => {

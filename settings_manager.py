@@ -433,7 +433,12 @@ PARCOURS_ROUTING_DEFAULTS = {
     "fossgis_url": "https://routing.openstreetmap.de",
     "ors_url": "https://api.heigit.org/openrouteservice",
     "ors_key": "",
+    # Profil des trajets à pied chez openrouteservice : `walking`
+    # (foot-walking, généraliste) ou `hiking` (foot-hiking, préfère les
+    # sentiers). FOSSGIS n'a qu'un profil piéton : sans effet.
+    "foot_profile": "walking",
 }
+PARCOURS_ROUTING_FOOT_PROFILES = ("walking", "hiking")
 # Adresses d'openrouteservice retirées par leur fournisseur : réécrites vers
 # le défaut au chargement. api.openrouteservice.org répond 410 depuis le
 # 2026-11-24 (remplacée par api.heigit.org/openrouteservice, mêmes clés).
@@ -819,11 +824,15 @@ def coerce_parcours_routing(value, current: dict | None = None) -> dict:
         out["enabled"] = False
     if out.get("provider") not in PARCOURS_ROUTING_PROVIDERS:
         out["provider"] = PARCOURS_ROUTING_DEFAULTS["provider"]
+    if out.get("foot_profile") not in PARCOURS_ROUTING_FOOT_PROFILES:
+        out["foot_profile"] = PARCOURS_ROUTING_DEFAULTS["foot_profile"]
     if isinstance(value, dict):
         if isinstance(value.get("enabled"), bool):
             out["enabled"] = value["enabled"]
         if value.get("provider") in PARCOURS_ROUTING_PROVIDERS:
             out["provider"] = value["provider"]
+        if value.get("foot_profile") in PARCOURS_ROUTING_FOOT_PROFILES:
+            out["foot_profile"] = value["foot_profile"]
         for key in ("fossgis_url", "ors_url"):
             if key in value:
                 url = value[key].strip() if isinstance(value[key], str) else ""

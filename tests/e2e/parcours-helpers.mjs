@@ -111,6 +111,7 @@ export async function resetParcoursSettings(request) {
       },
       parcours_routing: {
         enabled: false, provider: 'fossgis', fossgis_url: 'https://routing.openstreetmap.de', ors_key: '',
+        foot_profile: 'walking',
       },
       parcours_photo_display: PHOTO_DISPLAY_DEFAULTS,
       parcours_infos_template: '{date} · {heure} · {etapes} / {total} · {km}',

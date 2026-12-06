@@ -1994,7 +1994,20 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 - en cas d'échec (réseau, quota, clé), les trajets restent non calculés,
   avec un message, et l'API répond quand même 200 ;
 - la clé openrouteservice est stockée dans settings.json mais **jamais
-  renvoyée** par `GET /api/settings` (`ors_key_set` seulement).
+  renvoyée** par `GET /api/settings` (`ors_key_set` seulement) ;
+- OSRM est appelé avec `continue_straight=false` : le profil voiture
+  interdit sinon le demi-tour aux étapes, et le trajet qui repart d'une
+  cache faisait une boucle pour revenir ;
+- openrouteservice cherche le chemin le plus proche de chaque étape dans
+  un rayon de 350 m par défaut : au-delà (cache dans les bois), erreur 2010
+  et trajet en ligne droite. On envoie `radiuses` (`ORS_SNAP_RADIUS_M` :
+  1 km à pied et à vélo, 3 km en voiture) ; un serveur qui le refuse
+  (erreurs 2003/2004) est retenu (`_ors_radius_refused`) et redemandé sans ;
+- **sentiers de randonnée** (case de la carte, `foot_profile: hiking`,
+  `walking` par défaut) : les trajets à pied passent en `foot-hiking` chez
+  openrouteservice, profil interne `hike` — aussi la clé du cache, les deux
+  variantes d'un trajet ne s'écrasent pas. Sans effet sur FOSSGIS (un seul
+  profil piéton) : la case y est grisée.
 
 **Mode d'un trajet** (`legModeFor`, `forcedLegMode` de
 parcours_reconstruct.mjs) :
@@ -2063,6 +2076,23 @@ le mode imposé plutôt que la vitesse.
    voiture) remplacent les estimations dans l'horaire, et leurs chemins
    s'ajoutent aux tracés (la trace GPS reste prioritaire). Un trajet routé
    garde son mode (`walk`, `bike`, `car`).
+
+**Raccord aux étapes** (`anchorPath` de parcours_routing.mjs) : le
+fournisseur rattache chaque étape au chemin le plus proche, et son
+itinéraire commence et finit sur ce chemin. Le trait passait donc à côté
+d'une cache éloignée du sentier, et deux trajets consécutifs rattachés à
+deux chemins différents « sautaient » de l'un à l'autre. Chaque chemin est
+prolongé en ligne droite jusqu'à ses deux étapes (au-delà de 3 m,
+`ANCHOR_MIN_KM`) : c'est le bout hors sentier. Sa longueur s'ajoute à la
+distance, et sa durée est comptée à pied (`walkKmh`), quel que soit le
+mode : en voiture, c'est la marche de la route à la cache. Le raccord est
+fait par la page : le cache du serveur garde l'itinéraire brut, et les
+itinéraires déjà gardés en profitent. Relevé : `routing.pathEnds` de
+`getParcoursSnapshot()` (« from>to » → [début, fin]).
+
+Une **journée de randonnée** entière à pied (trajets de plus de 1,5 km
+compris) : sélectionner ses étapes (Maj+clic), puis « Trajet pour y
+aller… » → « À pied » dans la barre de sélection.
 
 Après un échec (ou une annulation), les nouvelles tentatives sont
 suspendues jusqu'à une action (réglage, « Réessayer », « Recalculer ») :

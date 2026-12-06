@@ -24,15 +24,22 @@ import {
 let server;
 let baseUrl;
 let delayMs = 0;
+// Décalage (en degrés de latitude) du chemin sur lequel le faux serveur
+// rattache chaque étape : 0 = itinéraire qui part pile de l'étape.
+let snapLat = 0;
 const requests = [];
+// Étapes reçues par le faux serveur (« lon,lat » à 6 décimales).
+const seenPoints = new Set();
 
 test.beforeAll(async () => {
   server = http.createServer((req, res) => {
     requests.push(req.url);
     const match = /\/routed-(foot|bike|car)\/route\/v1\/driving\/([^?]+)/.exec(req.url);
     const points = match ? decodeURIComponent(match[2]).split(';').map((p) => p.split(',').map(Number)) : [];
-    const legs = points.slice(1).map((b, i) => {
-      const a = points[i];
+    for (const p of points) seenPoints.add(`${p[0].toFixed(6)},${p[1].toFixed(6)}`);
+    const legs = points.slice(1).map((raw, i) => {
+      const a = [points[i][0], points[i][1] + snapLat];
+      const b = [raw[0], raw[1] + snapLat];
       const mid = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 0.003];
       return { distance: 2500, duration: 1800, steps: [{ geometry: { coordinates: [a, mid] } }, { geometry: { coordinates: [mid, b] } }] };
     });
@@ -52,6 +59,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ page, request }) => {
   delayMs = 0;
+  snapLat = 0;
   await deleteAllParcours(request);
   await clearLogs(request);
   await importFixture(page, request);
@@ -224,4 +232,48 @@ test('fournisseur en échec : lignes droites et message, sans boucle de tentativ
   await expect.poll(async () => (await (await request.get('/api/settings')).json()).parcours_routing.ors_key_set).toBe(true);
   expect(JSON.stringify(await (await request.get('/api/settings')).json())).not.toContain('cle-de-test');
   expect(errors).toEqual([]);
+});
+
+test('étapes hors sentier : le trait rejoint chaque cache, sentiers de randonnée réservés à openrouteservice', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await enableRouting(request);
+  // Chaque étape rattachée à un sentier ~220 m au nord : l'itinéraire du
+  // service commence et finit sur ce sentier, pas sur la cache.
+  snapLat = 0.002;
+  try {
+    await openRouted(page);
+    await page.locator('#btnParcoursRoutesRecompute').click();
+    await expect.poll(async () => (await snapshot(page)).routing.state).toBe('ready');
+    const fmt = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
+    await expect.poll(async () => {
+      const ends = Object.values((await snapshot(page)).routing.pathEnds);
+      return ends.length === 3 && ends.flat().every((p) => seenPoints.has(fmt(p)));
+    }).toBe(true);
+    // Deux trajets consécutifs se rejoignent sur l'étape commune.
+    const ends = (await snapshot(page)).routing.pathEnds;
+    const into = Object.entries(ends).find(([key]) => key.endsWith('>GCPAR01'));
+    expect(into).toBeTruthy();
+    expect(fmt(ends['GCPAR01>GCPAR02'][0])).toBe(fmt(into[1][1]));
+    // Les bouts hors sentier se font à pied : le trajet dure plus que les
+    // 30 min du service.
+    expect((await snapshot(page)).days[0].times[1]).not.toBe('09:40');
+
+    // FOSSGIS n'a qu'un profil piéton : la case est grisée ; avec
+    // openrouteservice, elle est enregistrée dans la préférence (sans clé,
+    // le serveur refuse le calcul avant tout appel réseau).
+    const hiking = page.locator('#parcoursRoutingHiking');
+    await expect(hiking).toBeDisabled();
+    await expect(page.locator('#parcoursRoutingHikingHint')).toContainText('openrouteservice');
+    await page.locator('#parcoursRoutingProvider').selectOption('ors');
+    await expect(hiking).toBeEnabled();
+    await hiking.check();
+    await expect.poll(async () => (await (await request.get('/api/settings')).json()).parcours_routing.foot_profile)
+      .toBe('hiking');
+    expect((await snapshot(page)).routing.hiking).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    // Itinéraires décalés gardés dans le cache partagé du runtime : oubliés.
+    snapLat = 0;
+    await request.delete('/api/parcours/routes/cache');
+  }
 });

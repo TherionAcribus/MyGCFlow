@@ -167,6 +167,11 @@
                                 — {{ _("2 000 itinéraires par jour. La clé reste sur cet ordinateur.") }}
                             </div>
                         </div>
+                        <label class="form-check mb-0">
+                            <input type="checkbox" id="parcoursRoutingHiking" class="form-check-input">
+                            <span class="form-check-label">{{ _("Trajets à pied : préférer les sentiers de randonnée") }}</span>
+                        </label>
+                        <div id="parcoursRoutingHikingHint" class="form-hint text-muted mb-2"></div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <button type="button" id="btnParcoursRoutesRecompute" class="btn btn-sm btn-outline-secondary">
                                 <i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>{{ _("Recalculer les itinéraires") }}

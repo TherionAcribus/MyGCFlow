@@ -1952,6 +1952,9 @@ export function getParcoursSnapshot() {
             revision: routing.revision(),
             requests: routing.runs().length,
             routed: routing.effects().paths.size,
+            // Extrémités de chaque itinéraire (« from>to » → [début, fin]),
+            // raccordées aux étapes (anchorPath de parcours_routing.mjs).
+            pathEnds: Object.fromEntries([...routing.effects().paths].map(([key, path]) => [key, [path[0], path.at(-1)]])),
             modes: (timeline?.legs || []).filter((leg) => !leg.night).map((leg) => leg.mode),
         },
         // Apparence des étapes et du trait (thème, points.parcours_style) et

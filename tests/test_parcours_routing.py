@@ -124,6 +124,42 @@ class ProviderTests(unittest.TestCase):
         with mock.patch('requests.post', return_value=FakeResponse(404, {'error': {'code': 2010}})):
             self.assertEqual(pr.route_ors('u', 'k', 'car', [A, B]), [None])
 
+    def test_osrm_allows_u_turns_at_waypoints(self):
+        # Le profil voiture d'OSRM interdit le demi-tour aux étapes par
+        # défaut : le trajet suivant repartait droit devant puis bouclait.
+        with mock.patch('requests.get', return_value=FakeResponse(200, osrm_ok([A, B]))) as get:
+            pr.route_osrm('u', 'car', [A, B])
+        self.assertEqual(get.call_args.kwargs['params']['continue_straight'], 'false')
+
+    def test_ors_widens_the_snap_radius(self):
+        # Défaut du service : 350 m — une cache à 400 m du premier sentier
+        # faisait passer le trajet en ligne droite.
+        with mock.patch.object(pr, '_ors_radius_refused', set()), \
+                mock.patch('requests.post', side_effect=lambda url, json=None, **kw:
+                           FakeResponse(200, ors_ok(json['coordinates']))) as post:
+            pr.route_ors('https://ors.example', 'k', 'foot', [A, B, C])
+            pr.route_ors('https://ors.example', 'k', 'car', [A, B])
+        self.assertEqual(post.call_args_list[0].kwargs['json']['radiuses'], [1000, 1000, 1000])
+        self.assertEqual(post.call_args_list[1].kwargs['json']['radiuses'], [3000, 3000])
+
+    def test_ors_radius_refused_falls_back_and_is_remembered(self):
+        replies = [FakeResponse(400, {'error': {'code': 2004, 'message': 'radius'}}),
+                   FakeResponse(200, ors_ok([A, B])), FakeResponse(200, ors_ok([A, B]))]
+        with mock.patch.object(pr, '_ors_radius_refused', set()), \
+                mock.patch('requests.post', side_effect=replies) as post:
+            legs = pr.route_ors('https://ors.example', 'k', 'foot', [A, B])
+            pr.route_ors('https://ors.example', 'k', 'foot', [A, B])
+        self.assertEqual(legs[0][0][0], A)
+        sent = [call.kwargs['json'] for call in post.call_args_list]
+        self.assertIn('radiuses', sent[0])
+        self.assertNotIn('radiuses', sent[1])
+        self.assertNotIn('radiuses', sent[2])   # retenu : plus de tentative perdue
+
+    def test_ors_hiking_profile(self):
+        with mock.patch('requests.post', return_value=FakeResponse(200, ors_ok([A, B]))) as post:
+            pr.route_ors('https://ors.example', 'k', 'hike', [A, B])
+        self.assertEqual(post.call_args.args[0], 'https://ors.example/v2/directions/foot-hiking/geojson')
+
 
 class CacheTests(_Db):
     CONFIG = {'provider': 'fossgis', 'fossgis_url': 'https://routing.example'}
@@ -214,6 +250,23 @@ class CacheTests(_Db):
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
+
+    def test_hiking_preference_routes_foot_legs_on_trails(self):
+        """`foot_profile: hiking` : trajets à pied en foot-hiking chez
+        openrouteservice, gardés à part des trajets foot-walking ; sans
+        effet sur FOSSGIS (un seul profil piéton)."""
+        ors = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        with mock.patch('requests.post', side_effect=lambda url, json=None, **kw:
+                        FakeResponse(200, ors_ok(json['coordinates']))) as post:
+            pr.route_legs(db.session, ors, 'foot', [A, B])
+            pr.route_legs(db.session, {**ors, 'foot_profile': 'hiking'}, 'foot', [A, B])
+            pr.route_legs(db.session, {**ors, 'foot_profile': 'hiking'}, 'car', [A, B])
+        self.assertEqual([call.args[0].split('/')[-2] for call in post.call_args_list],
+                         ['foot-walking', 'foot-hiking', 'driving-car'])
+        self.assertEqual(sorted(row.profile for row in RouteLegCache.query.all()), ['car', 'foot', 'hike'])
+        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+            pr.route_legs(db.session, {**self.CONFIG, 'foot_profile': 'hiking'}, 'foot', [A, C])
+        self.assertIn('/routed-foot/', get.call_args.args[0])
 
     def test_provider_failure_leaves_legs_uncomputed(self):
         with mock.patch('requests.get', side_effect=requests.Timeout('lent')) as get:
@@ -433,6 +486,14 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(coerce_parcours_routing(None, {'ors_url': old})['ors_url'], new)
         self.assertEqual(coerce_parcours_routing({'ors_url': 'http://localhost:8082/ors'})['ors_url'],
                          'http://localhost:8082/ors')
+
+    def test_foot_profile(self):
+        from settings_manager import coerce_parcours_routing
+        self.assertEqual(coerce_parcours_routing(None)['foot_profile'], 'walking')
+        out = coerce_parcours_routing({'foot_profile': 'hiking'})
+        self.assertEqual(out['foot_profile'], 'hiking')
+        self.assertEqual(coerce_parcours_routing({'foot_profile': 'escalade'}, out)['foot_profile'], 'hiking')
+        self.assertEqual(coerce_parcours_routing(None, {'foot_profile': 42})['foot_profile'], 'walking')
 
 
 if __name__ == '__main__':

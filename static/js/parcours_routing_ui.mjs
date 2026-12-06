@@ -46,6 +46,7 @@ export function createParcoursRouting(deps) {
             enabled: raw.enabled === true,
             provider: raw.provider === 'ors' ? 'ors' : 'fossgis',
             orsKeySet: raw.ors_key_set === true,
+            hiking: raw.foot_profile === 'hiking',
         };
     }
 
@@ -148,6 +149,20 @@ export function createParcoursRouting(deps) {
         if (keyRow) keyRow.hidden = cfg.provider !== 'ors';
         const key = el('parcoursOrsKey');
         if (key) key.placeholder = cfg.orsKeySet ? t('Clé enregistrée (la remplacer)') : t('Clé openrouteservice');
+        // Sentiers de randonnée : profil foot-hiking d'openrouteservice ;
+        // FOSSGIS n'a qu'un profil piéton — la case y reste visible, grisée,
+        // pour dire que l'option existe.
+        const hiking = el('parcoursRoutingHiking');
+        if (hiking) {
+            hiking.checked = cfg.hiking;
+            hiking.disabled = cfg.provider !== 'ors';
+        }
+        const hikingHint = el('parcoursRoutingHikingHint');
+        if (hikingHint) {
+            hikingHint.textContent = cfg.provider === 'ors'
+                ? t('Sentiers et chemins plutôt que les rues, même un peu plus longs.')
+                : t('Avec openrouteservice seulement : FOSSGIS n’a qu’un profil piéton.');
+        }
         const details = el('parcoursRoutingDetails');
         if (details) details.hidden = !cfg.enabled;
         const status = el('parcoursRoutingStatus');
@@ -219,6 +234,17 @@ export function createParcoursRouting(deps) {
             await save({ provider: provider.value });
             // Autre fournisseur, autres itinéraires : le cache de la page
             // repart.
+            routeCache.clear();
+            routeState = { state: 'idle', message: '' };
+            deps.receiveAdjustments({}, pid);
+        });
+        const hiking = el('parcoursRoutingHiking');
+        hiking?.addEventListener('change', async () => {
+            const pid = S().selectedId;
+            await save({ foot_profile: hiking.checked ? 'hiking' : 'walking' });
+            // Autres trajets à pied (gardés à part côté serveur) : le cache
+            // de la page repart ; voitures et vélos reviennent du cache
+            // serveur sans appel au service.
             routeCache.clear();
             routeState = { state: 'idle', message: '' };
             deps.receiveAdjustments({}, pid);
