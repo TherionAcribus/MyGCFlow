@@ -223,23 +223,44 @@ test('rendu des étapes : pastilles ou points du thème, identique au repos et e
   await page.locator('#btnQuickStop').click();
   await expect.poll(async () => (await snapshot(page)).running).toBe(false);
 
-  // En pastilles, le graphisme des points du thème (icône / vectoriel,
-  // apparition, persistance) ne se voit pas : son bloc est masqué, un
-  // bandeau le remplace et bascule vers les points du thème. La carte des
-  // étapes vient en tête de l'onglet.
+  // Un seul choix d'apparence en tête de la carte des étapes. En pastilles,
+  // le graphisme des points du thème (icône / vectoriel, apparition,
+  // persistance) ne se voit pas : ses réglages sont masqués. Pas de bloc
+  // « Graphisme des points » séparé ni d'interrupteur Icône/Vectoriel visible
+  // sur /parcours.
   await openStyleSubtab(page, '#tabPoints');
-  const top = (selector) => page.locator(selector).evaluate((node) => node.getBoundingClientRect().top);
-  await expect(page.locator('#parcoursThemePointsHint')).toBeVisible();
-  await expect(page.locator('#pointsThemeBlock')).toBeHidden();
+  const look = (value) => page.locator(`label:has(input[name="parcoursLook"][value="${value}"])`);
+  await expect(page.locator('#parcoursLookStops')).toBeChecked();
+  await expect(page.locator('#parcoursLookPoints')).toBeHidden();
   await expect(page.locator('#switchPointAppear')).toBeHidden();
-  expect(await top('#parcoursStopsCard')).toBeLessThan(await top('#parcoursThemePointsHint'));
-  await page.locator('#btnParcoursUseThemePoints').click();
+  await expect(page.locator('#pointsThemeBlock')).toHaveCount(0);
+  await expect(page.locator('#switchIconeVectoriel')).toBeHidden();
+  await expect(page.locator('#parcoursStyleSize')).toHaveAccessibleName('Taille des pastilles');
+
+  // Icônes des caches : points du thème en mode icône, réglages des icônes
+  // dans la même carte, numéro décalé selon la taille de l'icône.
+  await look('icons').click();
   await expect.poll(async () => (await snapshot(page)).themePoints).toBe(true);
-  await expect(page.locator('#parcoursStyleRender')).toHaveValue('theme');
-  await expect(page.locator('#parcoursThemePointsHint')).toBeHidden();
-  await expect(page.locator('#pointsThemeBlock')).toBeVisible();
-  await expect(page.locator('#switchIconeVectoriel')).toBeVisible();
-  expect(await top('#parcoursStopsCard')).toBeLessThan(await top('#pointsThemeBlock'));
+  await expect.poll(() => page.evaluate(async () => (await import('/static/js/index.js')).options.point.mode)).toBe('icone');
+  await expect(page.locator('#parcoursLookIcons')).toBeChecked();
+  await expect(page.locator('#parcoursStopsCard #iconeOptions')).toBeVisible();
+  await expect(page.locator('#parcoursStopsCard #vectorielOptions')).toBeHidden();
+  await expect(page.locator('#switchPointAppear')).toBeVisible();
+  await expect(page.locator('#switchIconeVectoriel')).toBeHidden();
+  await expect(page.locator('#parcoursStyleSize')).toHaveAccessibleName('Taille des numéros');
+  await expect(page.locator('#parcoursStyleColorBy')).toHaveAccessibleName('Couleur des numéros');
+  const iconBadge = (await snapshot(page)).stopStyles[day1[0]];
+  const iconSize = await page.evaluate(async () => (await import('/static/js/index.js')).options.point.iconSize);
+  // Coin haut-droit : au-delà de la demi-largeur de l'icône, moins le recouvrement du badge.
+  expect(iconBadge.offset[0]).toBeGreaterThanOrEqual(Math.round((iconSize / 2 + iconBadge.radius * 0.45) * Math.SQRT1_2));
+
+  // Points vectoriels : même rendu, graphisme vectoriel.
+  await look('vector').click();
+  await expect.poll(() => page.evaluate(async () => (await import('/static/js/index.js')).options.point.mode)).toBe('vectoriel');
+  await expect(page.locator('#parcoursLookVector')).toBeChecked();
+  await expect(page.locator('#parcoursStopsCard #vectorielOptions')).toBeVisible();
+  await expect(page.locator('#parcoursStopsCard #iconeOptions')).toBeHidden();
+  expect((await snapshot(page)).themePoints).toBe(true);
   snap = await snapshot(page);
   // Numéro dans une petite pastille, décalée en haut à droite du point.
   const badge = snap.stopStyles[day1[0]];
@@ -266,10 +287,9 @@ test('rendu des étapes : pastilles ou points du thème, identique au repos et e
   await page.locator('#btnQuickStop').click();
   await expect.poll(async () => (await snapshot(page)).running).toBe(false);
 
-  await page.locator('#parcoursStyleRender').selectOption('stops');
+  await look('stops').click();
   await expect.poll(async () => (await snapshot(page)).themePoints).toBe(false);
-  await expect(page.locator('#parcoursThemePointsHint')).toBeVisible();
-  await expect(page.locator('#pointsThemeBlock')).toBeHidden();
+  await expect(page.locator('#parcoursLookPoints')).toBeHidden();
   await expect(page.locator('#iconeOptions')).toBeHidden();
   expect((await snapshot(page)).stopStyles[day1[0]]).toMatchObject({ label: '1', radius: 11, offset: [0, 0] });
   expect(errors).toEqual([]);
@@ -491,7 +511,7 @@ test('lecture plus lisible : étape en cours, étapes passées, aperçu, base à
   await stopPlayback(page);
 
   // Rendu « points du thème » : atténuation et aperçu indisponibles.
-  await page.locator('#parcoursStyleRender').selectOption('theme');
+  await page.locator('label:has(#parcoursLookVector)').click();
   await expect(page.locator('#parcoursStylePlayPast')).toBeDisabled();
   await expect(page.locator('#parcoursStylePlayPreview')).toBeDisabled();
   await expect(page.locator('#parcoursStylePlayCurrent')).toBeEnabled();

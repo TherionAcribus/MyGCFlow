@@ -1,27 +1,254 @@
 {% from '_scope_badges.html' import profile_scope_badge with context %}
+{#- Blocs du graphisme des points, partagés : les autres pages les posent dans
+    le bloc « Graphisme des points » ; /parcours dans sa carte « Étapes du
+    parcours », sous le choix de l'apparence (parcours_style_ui.mjs). -#}
+{% macro point_mode_switch() %}
+    <div class="d-flex align-items-center gap-2">
+        <span id="labelPointModeIcone" class="point-mode-label">{{ _("Icône") }}</span>
+        <div class="form-check form-switch point-mode-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="switchIconeVectoriel" role="switch"
+                   aria-labelledby="labelPointModeVectoriel">
+        </div>
+        <label class="form-check-label point-mode-label" for="switchIconeVectoriel" id="labelPointModeVectoriel">{{ _("Vectoriel") }}</label>
+    </div>
+{% endmacro %}
+
+{% macro point_motion(mode) %}
+    <div class="form-check form-switch mt-2">
+        <input class="form-check-input" type="checkbox" id="switchPointAppear" role="switch" aria-describedby="helpPointAppear">
+        <label class="form-check-label" for="switchPointAppear">{{ _("Apparition animée des points") }}</label>
+    </div>
+    <small id="helpPointAppear" class="form-hint text-muted">{{ _("Chaque nouveau point surgit avec un léger rebond pendant l'animation.") }}</small>
+
+    <label class="form-label mt-3" for="selectPointRecentGlow">{{ _("Persistance des points récents") }}</label>
+    <select id="selectPointRecentGlow" class="form-select" aria-describedby="helpPointRecentGlow">
+        <option value="0">{{ _("Aucune") }}</option>
+        <option value="7">{{ _("7 derniers jours") }}</option>
+        <option value="30">{{ _("30 derniers jours") }}</option>
+        <option value="90">{{ _("90 derniers jours") }}</option>
+    </select>
+    {% if mode == 'evolution' %}
+    <small id="helpPointRecentGlow" class="form-hint text-muted">{{ _("Les Geocaches apparues récemment restent plus claires, puis rejoignent le style normal : on suit ainsi le déplacement de l'activité.") }}</small>
+    {% else %}
+    <small id="helpPointRecentGlow" class="form-hint text-muted">{{ _("Les caches trouvées récemment restent plus claires, puis rejoignent le style normal : on suit ainsi le déplacement de l'activité.") }}</small>
+    {% endif %}
+{% endmacro %}
+
+{% macro vector_options() %}
+    <!-- Sous-menu Vectoriel -->
+    <div id="vectorielOptions" class="point-options">
+        <div class="row g-3">
+            <!-- Section Centre du point -->
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card card-accent card-accent-primary h-100">
+                    <div class="card-header">
+                        <h6 class="card-title m-0">
+                            <i class="ti ti-circle-filled text-primary me-1"></i>{{ _("Centre du point") }}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <!-- Taille du centre -->
+                        <label class="form-label" for="sliderSizePoint">{{ _("Taille du centre") }}</label>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-7">
+                                <input type="range" class="form-range" id="sliderSizePoint" min="1" max="10" aria-label="{{ _('Taille du centre') }}">
+                            </div>
+                            <div class="col-5">
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="inputSizePoint" min="1" max="10" aria-label="{{ _('Taille en pixels') }}">
+                                    <span class="input-group-text">{{ _("px") }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Couleur du centre -->
+                        <label class="form-label mt-3">{{ _("Couleur du centre") }}</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="fillColorPoint" id="fillColorPointGc" value="gc" aria-labelledby="fillColorPointGcLabel">
+                            <label class="form-check-label" id="fillColorPointGcLabel" for="fillColorPointGc">{{ _("Couleurs GC (par type)") }}</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="fillColorPoint" id="fillColorPointNone" value="none" aria-labelledby="fillColorPointNoneLabel">
+                            <label class="form-check-label" id="fillColorPointNoneLabel" for="fillColorPointNone">{{ _("Transparent") }}</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="fillColorPoint" id="fillColorPointFix" value="fix" aria-labelledby="fillColorPointFixLabel">
+                            <label class="form-check-label" id="fillColorPointFixLabel" for="fillColorPointFix">{{ _("Couleur unique") }}</label>
+                        </div>
+
+                        <!-- Color Picker Centre -->
+                        <div class="mt-2">
+                            <label class="form-label" for="pointCenterColor">{{ _("Choisir la couleur") }}</label>
+                            <input type="color" class="form-control form-control-color" id="pointCenterColor" value="#ffffff" aria-label="{{ _('Choisir la couleur du centre') }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section Forme du point -->
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card card-accent card-accent-success h-100">
+                    <div class="card-header">
+                        <h6 class="card-title m-0">
+                            <i class="ti ti-shape text-success me-1"></i>{{ _("Forme du point") }}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label" for="selectShape">{{ _("Forme des points") }}</label>
+                        <select id="selectShape" class="form-select" aria-label="{{ _('Forme des points') }}">
+                            <option value="circle">{{ _("Cercle") }}</option>
+                            <option value="triangle">{{ _("Triangle") }}</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section Bordure du point -->
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="card card-accent card-accent-warning h-100">
+                    <div class="card-header">
+                        <h6 class="card-title m-0">
+                            <i class="ti ti-border-outer text-warning me-1"></i>{{ _("Bordure du point") }}
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <!-- Taille de la bordure -->
+                        <label class="form-label" for="sliderSizeBorder">{{ _("Épaisseur de la bordure (0 = aucune)") }}</label>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-7">
+                                <input type="range" class="form-range" id="sliderSizeBorder" min="0" max="10" aria-label="{{ _('Épaisseur de la bordure') }}">
+                            </div>
+                            <div class="col-5">
+                                <div class="input-group input-group-sm">
+                                    <input type="number" class="form-control" id="inputSizeBorder" min="0" max="10" aria-label="{{ _('Épaisseur en pixels') }}">
+                                    <span class="input-group-text">{{ _("px") }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Couleur de la bordure -->
+                        <label class="form-label mt-3">{{ _("Couleur de la bordure") }}</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="borderColorPoint" id="borderColorPointGc" value="gc" aria-labelledby="borderColorPointGcLabel">
+                            <label class="form-check-label" id="borderColorPointGcLabel" for="borderColorPointGc">{{ _("Couleurs GC (par type)") }}</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="borderColorPoint" id="borderColorPointNone" value="none" aria-labelledby="borderColorPointNoneLabel">
+                            <label class="form-check-label" id="borderColorPointNoneLabel" for="borderColorPointNone">{{ _("Transparent") }}</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="borderColorPoint" id="borderColorPointFix" value="fix" aria-labelledby="borderColorPointFixLabel">
+                            <label class="form-check-label" id="borderColorPointFixLabel" for="borderColorPointFix">{{ _("Couleur unique") }}</label>
+                        </div>
+
+                        <!-- Color Picker Bordure -->
+                        <div class="mt-2">
+                            <label class="form-label" for="pointBorderColor">{{ _("Choisir la couleur") }}</label>
+                            <input type="color" class="form-control form-control-color" id="pointBorderColor" value="#000000" aria-label="{{ _('Choisir la couleur de la bordure') }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro icon_options(bare=false) %}
+<!-- Sous-menu Icône -->
+<div id="iconeOptions" class="point-options" style="display: none;">
+    {% if not bare %}
+    <div class="card">
+        <div class="card-header">
+            <h6 class="card-title m-0">
+                <i class="ti ti-icons text-muted me-1"></i>{{ _("Configuration des icônes") }}
+            </h6>
+        </div>
+        <div class="card-body">
+    {% endif %}
+    <!-- Choix du jeu d'icônes -->
+    <label class="form-label" for="selectIconSet">{{ _("Jeu d'icônes") }}</label>
+    <select id="selectIconSet" class="form-select mb-3" aria-label="{{ _("Jeu d'icônes") }}">
+        <option value="geocaching">Geocaching</option>
+        <option value="smiley">Smiley</option>
+    </select>
+
+    <!-- Taille des icônes -->
+    <label class="form-label" for="sliderSizeIcon">{{ _("Taille des icônes") }}</label>
+    <div class="row g-2 align-items-center">
+        <div class="col-7">
+            <input type="range" class="form-range" id="sliderSizeIcon" min="12" max="40" aria-label="{{ _('Taille des icônes') }}">
+        </div>
+        <div class="col-5">
+            <div class="input-group input-group-sm">
+                <input type="number" class="form-control" id="inputSizeIcon" min="12" max="40" aria-label="{{ _('Taille en pixels') }}">
+                <span class="input-group-text">{{ _("px") }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aperçu des icônes disponibles -->
+    <label class="form-label mt-3">{{ _("Aperçu des icônes") }}</label>
+    <div id="iconPreview" class="icon-grid" aria-live="polite">
+        <!-- Les icônes seront générées dynamiquement ici -->
+    </div>
+    {% if not bare %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
 <!-- Graphisme des points avec UX améliorée -->
 
 <div id="points">
     {% if mode == 'parcours' %}
-    <!-- Parcours : pastilles numérotées du plan (points.parcours_style du
-         thème, parcours_style.mjs, docs/parcours.md). Les couleurs des
+    <!-- Parcours : apparence des étapes (points.parcours_style du thème,
+         parcours_style.mjs, docs/parcours.md) — pastilles numérotées du plan,
+         ou points du thème dont le graphisme se règle ici même. Les couleurs des
          lieux et des bases servent aussi pendant la lecture. Piloté par
          parcours_data.js (bindParcoursStyle). -->
     <div id="parcoursStopsCard" class="card mb-3">
         <div class="card-header">
             <h6 class="card-title m-0">
-                <i class="ti ti-map-pins text-muted me-1"></i>{{ _("Étapes du parcours") }}
+                <i class="ti ti-map-pins text-muted me-1"></i>{{ _("Étapes du parcours") }}{{ profile_scope_badge() }}
             </h6>
         </div>
         <div class="card-body">
-            <div class="row g-3">
-                <div class="col-12 col-md-4">
-                    <label class="form-label" for="parcoursStyleRender">{{ _("Rendu des étapes") }}</label>
-                    <select id="parcoursStyleRender" class="form-select" aria-describedby="helpParcoursStops">
-                        <option value="stops">{{ _("Pastilles du parcours") }}</option>
-                        <option value="theme">{{ _("Points du thème") }}</option>
-                    </select>
+            <!-- Apparence des étapes : pastilles numérotées (render « stops »),
+                 ou points du thème en icônes / en vectoriel (render « theme »
+                 + point.mode). Les réglages du graphisme choisi suivent juste
+                 dessous (parcours_style_ui.mjs). -->
+            <span id="labelParcoursLook" class="form-label">{{ _("Apparence des étapes") }}</span>
+            <div class="form-selectgroup parcours-look" role="radiogroup" aria-labelledby="labelParcoursLook" aria-describedby="helpParcoursLook">
+                <label class="form-selectgroup-item">
+                    <input type="radio" name="parcoursLook" id="parcoursLookStops" value="stops" class="form-selectgroup-input">
+                    <span class="form-selectgroup-label"><i class="ti ti-map-pins me-1" aria-hidden="true"></i>{{ _("Pastilles numérotées") }}</span>
+                </label>
+                <label class="form-selectgroup-item">
+                    <input type="radio" name="parcoursLook" id="parcoursLookIcons" value="icons" class="form-selectgroup-input">
+                    <span class="form-selectgroup-label"><i class="ti ti-icons me-1" aria-hidden="true"></i>{{ _("Icônes des caches") }}</span>
+                </label>
+                <label class="form-selectgroup-item">
+                    <input type="radio" name="parcoursLook" id="parcoursLookVector" value="vector" class="form-selectgroup-input">
+                    <span class="form-selectgroup-label"><i class="ti ti-shape me-1" aria-hidden="true"></i>{{ _("Points vectoriels") }}</span>
+                </label>
+            </div>
+            <small id="helpParcoursLook" class="form-hint text-muted">{{ _("Le même rendu au repos, pendant la lecture et dans la vidéo. Pastilles : le numéro au centre. Icônes et points vectoriels : le numéro dans une petite pastille à côté du point.") }}</small>
+            <!-- Graphisme des points du thème (icônes ou vectoriel) : masqué
+                 en pastilles. L'interrupteur Icône/Vectoriel reste dans le
+                 DOM (état lu par ui.js et profiles.js), piloté par le choix
+                 ci-dessus. -->
+            <div id="parcoursLookPoints" class="border rounded p-3 mt-3" hidden>
+                <div hidden>
+{{ point_mode_switch() | indent(20, true) }}
                 </div>
+{{ icon_options(bare=true) | indent(16, true) }}
+{{ vector_options() | indent(12, true) }}
+                <div class="mt-3">
+{{ point_motion(mode) | indent(16, true) }}
+                </div>
+            </div>
+            <div class="row g-3 mt-1">
                 <div class="col-6 col-md-4">
                     <label class="form-label" for="parcoursStyleNumbers">{{ _("Numéros des étapes") }}</label>
                     <select id="parcoursStyleNumbers" class="form-select" aria-describedby="helpParcoursStops">
@@ -31,14 +258,14 @@
                     </select>
                 </div>
                 <div class="col-6 col-md-4">
-                    <label class="form-label" for="parcoursStyleSize">{{ _("Taille des pastilles") }}</label>
+                    <label class="form-label" for="parcoursStyleSize"><span data-look-text="stops">{{ _("Taille des pastilles") }}</span><span data-look-text="points" hidden>{{ _("Taille des numéros") }}</span></label>
                     <div class="input-group input-group-sm">
                         <input type="number" class="form-control" id="parcoursStyleSize" min="7" max="18" step="1">
                         <span class="input-group-text">{{ _("px") }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
-                    <label class="form-label" for="parcoursStyleColorBy">{{ _("Couleur des étapes") }}</label>
+                    <label class="form-label" for="parcoursStyleColorBy"><span data-look-text="stops">{{ _("Couleur des étapes") }}</span><span data-look-text="points" hidden>{{ _("Couleur des numéros") }}</span></label>
                     <select id="parcoursStyleColorBy" class="form-select" aria-describedby="helpParcoursStops">
                         <option value="kind">{{ _("Par nature d'étape") }}</option>
                         <option value="day">{{ _("Par journée") }}</option>
@@ -92,7 +319,7 @@
                     <i class="ti ti-refresh me-1"></i>{{ _("Couleurs par défaut") }}
                 </button>
             </div>
-            <small id="helpParcoursStops" class="form-hint text-muted">{{ _("Le même rendu au repos, pendant la lecture et dans la vidéo. Pastilles : numéro au centre. Points du thème : le graphisme réglé ci-dessous, numéro dans une petite pastille à côté. Couleur par journée ou par type de cache (couleurs Geocaching) : les DNF passent en pastille creuse. Les lieux et les bases gardent toujours leur couleur ; le texte des numéros passe en sombre sur une couleur claire.") }}</small>
+            <small id="helpParcoursStops" class="form-hint text-muted">{{ _("Couleur par journée ou par type de cache (couleurs Geocaching) : les DNF passent en pastille creuse. Les lieux et les bases gardent toujours leur couleur ; le texte des numéros passe en sombre sur une couleur claire.") }}</small>
             <!-- Pendant la lecture (points.parcours_style.play_*) : étape en
                  cours, étapes passées, aperçu de la suite. -->
             <div class="mt-3 pt-3 border-top">
@@ -115,7 +342,7 @@
                     <input id="parcoursStylePlayPreview" class="form-check-input" type="checkbox" aria-describedby="helpParcoursPlay">
                     <span class="form-check-label">{{ _("Aperçu des étapes à venir de la journée") }}</span>
                 </label>
-                <small id="helpParcoursPlay" class="form-hint text-muted">{{ _("L'anneau suit le géocacheur d'étape en étape. Les étapes passées atténuées et l'aperçu de la suite (pâle, relié par un fil) demandent le rendu « Pastilles du parcours » : en points du thème, les points apparaissent seuls.") }}</small>
+                <small id="helpParcoursPlay" class="form-hint text-muted">{{ _("L'anneau suit le géocacheur d'étape en étape. Les étapes passées atténuées et l'aperçu de la suite (pâle, relié par un fil) demandent l'apparence « Pastilles numérotées » : en icônes ou en points vectoriels, les points apparaissent seuls.") }}</small>
             </div>
             <!-- Points favoris donnés (points.parcours_style.favorite_*) : lus
                  sur geocaching.com par « Compléter depuis geocaching.com ». -->
@@ -133,19 +360,7 @@
             </div>
         </div>
     </div>
-    <!-- Rendu « pastilles » (défaut) : le graphisme des points du thème
-         (icône, vectoriel, apparition, persistance) ne se voit pas — son
-         bloc est masqué et ce bandeau le remplace (parcours_style_ui.mjs). -->
-    <div id="parcoursThemePointsHint" class="alert alert-info py-2 px-3 mb-3 small" role="status" hidden>
-        <div class="flex-fill">
-            {{ _("Les étapes sont dessinées en « Pastilles du parcours » : le graphisme des points (icônes ou vectoriel) ne s'applique qu'au rendu « Points du thème ».") }}
-            <button type="button" id="btnParcoursUseThemePoints" class="btn btn-link btn-sm p-0 align-baseline">{{ _("Utiliser les points du thème") }}</button>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Graphisme des points du thème ; sur /parcours, masqué en rendu
-         « pastilles » (parcours_style_ui.mjs). -->
+    {% else %}
     <div id="pointsThemeBlock">
         <h5 class="gc-section-title">
             <i class="ti ti-dots-circle-horizontal text-muted me-1"></i>{{ _("Graphisme des points") }}{{ profile_scope_badge() }}
@@ -154,152 +369,14 @@
         <!-- Section principale -->
         <div class="card mb-3">
             <div class="card-body">
-                <div class="d-flex align-items-center gap-2">
-                    <span id="labelPointModeIcone" class="point-mode-label">{{ _("Icône") }}</span>
-                    <div class="form-check form-switch point-mode-switch mb-0">
-                        <input class="form-check-input" type="checkbox" id="switchIconeVectoriel" role="switch"
-                               aria-labelledby="labelPointModeVectoriel">
-                    </div>
-                    <label class="form-check-label point-mode-label" for="switchIconeVectoriel" id="labelPointModeVectoriel">{{ _("Vectoriel") }}</label>
-                </div>
-                <div class="form-check form-switch mt-2">
-                    <input class="form-check-input" type="checkbox" id="switchPointAppear" role="switch" aria-describedby="helpPointAppear">
-                    <label class="form-check-label" for="switchPointAppear">{{ _("Apparition animée des points") }}</label>
-                </div>
-                <small id="helpPointAppear" class="form-hint text-muted">{{ _("Chaque nouveau point surgit avec un léger rebond pendant l'animation.") }}</small>
-
-                <label class="form-label mt-3" for="selectPointRecentGlow">{{ _("Persistance des points récents") }}</label>
-                <select id="selectPointRecentGlow" class="form-select" aria-describedby="helpPointRecentGlow">
-                    <option value="0">{{ _("Aucune") }}</option>
-                    <option value="7">{{ _("7 derniers jours") }}</option>
-                    <option value="30">{{ _("30 derniers jours") }}</option>
-                    <option value="90">{{ _("90 derniers jours") }}</option>
-                </select>
-                {% if mode == 'evolution' %}
-                <small id="helpPointRecentGlow" class="form-hint text-muted">{{ _("Les Geocaches apparues récemment restent plus claires, puis rejoignent le style normal : on suit ainsi le déplacement de l'activité.") }}</small>
-                {% else %}
-                <small id="helpPointRecentGlow" class="form-hint text-muted">{{ _("Les caches trouvées récemment restent plus claires, puis rejoignent le style normal : on suit ainsi le déplacement de l'activité.") }}</small>
-                {% endif %}
+{{ point_mode_switch() | indent(12, true) }}
+{{ point_motion(mode) | indent(12, true) }}
             </div>
         </div>
 
-        <!-- Sous-menu Vectoriel -->
-        <div id="vectorielOptions" class="point-options">
-            <div class="row g-3">
-                <!-- Section Centre du point -->
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="card card-accent card-accent-primary h-100">
-                        <div class="card-header">
-                            <h6 class="card-title m-0">
-                                <i class="ti ti-circle-filled text-primary me-1"></i>{{ _("Centre du point") }}
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            <!-- Taille du centre -->
-                            <label class="form-label" for="sliderSizePoint">{{ _("Taille du centre") }}</label>
-                            <div class="row g-2 align-items-center">
-                                <div class="col-7">
-                                    <input type="range" class="form-range" id="sliderSizePoint" min="1" max="10" aria-label="{{ _('Taille du centre') }}">
-                                </div>
-                                <div class="col-5">
-                                    <div class="input-group input-group-sm">
-                                        <input type="number" class="form-control" id="inputSizePoint" min="1" max="10" aria-label="{{ _('Taille en pixels') }}">
-                                        <span class="input-group-text">{{ _("px") }}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Couleur du centre -->
-                            <label class="form-label mt-3">{{ _("Couleur du centre") }}</label>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="fillColorPoint" id="fillColorPointGc" value="gc" aria-labelledby="fillColorPointGcLabel">
-                                <label class="form-check-label" id="fillColorPointGcLabel" for="fillColorPointGc">{{ _("Couleurs GC (par type)") }}</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="fillColorPoint" id="fillColorPointNone" value="none" aria-labelledby="fillColorPointNoneLabel">
-                                <label class="form-check-label" id="fillColorPointNoneLabel" for="fillColorPointNone">{{ _("Transparent") }}</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="fillColorPoint" id="fillColorPointFix" value="fix" aria-labelledby="fillColorPointFixLabel">
-                                <label class="form-check-label" id="fillColorPointFixLabel" for="fillColorPointFix">{{ _("Couleur unique") }}</label>
-                            </div>
-
-                            <!-- Color Picker Centre -->
-                            <div class="mt-2">
-                                <label class="form-label" for="pointCenterColor">{{ _("Choisir la couleur") }}</label>
-                                <input type="color" class="form-control form-control-color" id="pointCenterColor" value="#ffffff" aria-label="{{ _('Choisir la couleur du centre') }}">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Section Forme du point -->
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="card card-accent card-accent-success h-100">
-                        <div class="card-header">
-                            <h6 class="card-title m-0">
-                                <i class="ti ti-shape text-success me-1"></i>{{ _("Forme du point") }}
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            <label class="form-label" for="selectShape">{{ _("Forme des points") }}</label>
-                            <select id="selectShape" class="form-select" aria-label="{{ _('Forme des points') }}">
-                                <option value="circle">{{ _("Cercle") }}</option>
-                                <option value="triangle">{{ _("Triangle") }}</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Section Bordure du point -->
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="card card-accent card-accent-warning h-100">
-                        <div class="card-header">
-                            <h6 class="card-title m-0">
-                                <i class="ti ti-border-outer text-warning me-1"></i>{{ _("Bordure du point") }}
-                            </h6>
-                        </div>
-                        <div class="card-body">
-                            <!-- Taille de la bordure -->
-                            <label class="form-label" for="sliderSizeBorder">{{ _("Épaisseur de la bordure (0 = aucune)") }}</label>
-                            <div class="row g-2 align-items-center">
-                                <div class="col-7">
-                                    <input type="range" class="form-range" id="sliderSizeBorder" min="0" max="10" aria-label="{{ _('Épaisseur de la bordure') }}">
-                                </div>
-                                <div class="col-5">
-                                    <div class="input-group input-group-sm">
-                                        <input type="number" class="form-control" id="inputSizeBorder" min="0" max="10" aria-label="{{ _('Épaisseur en pixels') }}">
-                                        <span class="input-group-text">{{ _("px") }}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Couleur de la bordure -->
-                            <label class="form-label mt-3">{{ _("Couleur de la bordure") }}</label>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="borderColorPoint" id="borderColorPointGc" value="gc" aria-labelledby="borderColorPointGcLabel">
-                                <label class="form-check-label" id="borderColorPointGcLabel" for="borderColorPointGc">{{ _("Couleurs GC (par type)") }}</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="borderColorPoint" id="borderColorPointNone" value="none" aria-labelledby="borderColorPointNoneLabel">
-                                <label class="form-check-label" id="borderColorPointNoneLabel" for="borderColorPointNone">{{ _("Transparent") }}</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="borderColorPoint" id="borderColorPointFix" value="fix" aria-labelledby="borderColorPointFixLabel">
-                                <label class="form-check-label" id="borderColorPointFixLabel" for="borderColorPointFix">{{ _("Couleur unique") }}</label>
-                            </div>
-
-                            <!-- Color Picker Bordure -->
-                            <div class="mt-2">
-                                <label class="form-label" for="pointBorderColor">{{ _("Choisir la couleur") }}</label>
-                                <input type="color" class="form-control form-control-color" id="pointBorderColor" value="#000000" aria-label="{{ _('Choisir la couleur de la bordure') }}">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+{{ vector_options() }}
     </div>
+    {% endif %}
 
     {% if mode == 'main' %}
     <!-- Caches posées (owner_data.js) : forme et contour propres, pour les
@@ -517,43 +594,7 @@
     </div>
     {% endif %}
 
-    <!-- Sous-menu Icône -->
-    <div id="iconeOptions" class="point-options" style="display: none;">
-        <div class="card">
-            <div class="card-header">
-                <h6 class="card-title m-0">
-                    <i class="ti ti-icons text-muted me-1"></i>{{ _("Configuration des icônes") }}
-                </h6>
-            </div>
-            <div class="card-body">
-                <!-- Choix du jeu d'icônes -->
-                <label class="form-label" for="selectIconSet">{{ _("Jeu d'icônes") }}</label>
-                <select id="selectIconSet" class="form-select mb-3" aria-label="{{ _("Jeu d'icônes") }}">
-                    <option value="geocaching">Geocaching</option>
-                    <option value="smiley">Smiley</option>
-                </select>
-
-                <!-- Taille des icônes -->
-                <label class="form-label" for="sliderSizeIcon">{{ _("Taille des icônes") }}</label>
-                <div class="row g-2 align-items-center">
-                    <div class="col-7">
-                        <input type="range" class="form-range" id="sliderSizeIcon" min="12" max="40" aria-label="{{ _('Taille des icônes') }}">
-                    </div>
-                    <div class="col-5">
-                        <div class="input-group input-group-sm">
-                            <input type="number" class="form-control" id="inputSizeIcon" min="12" max="40" aria-label="{{ _('Taille en pixels') }}">
-                            <span class="input-group-text">{{ _("px") }}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Aperçu des icônes disponibles -->
-                <label class="form-label mt-3">{{ _("Aperçu des icônes") }}</label>
-                <div id="iconPreview" class="icon-grid" aria-live="polite">
-                    <!-- Les icônes seront générées dynamiquement ici -->
-                </div>
-            </div>
-        </div>
-    </div>
-
+    {% if mode != 'parcours' %}
+{{ icon_options() | indent(4, true) }}
+    {% endif %}
 </div>

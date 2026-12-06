@@ -291,7 +291,7 @@ numérotés colorés par nature (trouvaille, Lab, DNF) et une ligne par jour
 
 | Clé | Valeurs (défaut en premier) | Où |
 |---|---|---|
-| `render` | `stops` (pastilles du parcours), `theme` (points du thème) | Style › Points, carte « Étapes du parcours » |
+| `render` | `stops` (pastilles numérotées), `theme` (points du thème : icônes ou vectoriel selon `point.mode`) | Style › Points, carte « Étapes du parcours » |
 | `numbers` | `trip` (rang sur tout le parcours), `day` (rang dans la journée), `none` | Style › Points, carte « Étapes du parcours » |
 | `size` | rayon des pastilles, 7-18 px : 11 | idem |
 | `color_by` | `kind` (par nature : `colors`), `day` (par journée : `day_palette`), `type` (par type de cache : couleurs Geocaching, `defaultGcColors`) | idem |
@@ -391,17 +391,30 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
     features : flashs, compteurs et étendue en dépendent. Le graphisme des
     points du thème (Icône / Vectoriel, apparition animée, persistance —
     les pastilles ont leur propre apparition) n'y a donc aucun effet
-    visible : son bloc (`#pointsThemeBlock`, `#iconeOptions`) est masqué
-    par la classe `parcours-stops-render` de `#points`, et un bandeau le
-    remplace, qui propose de passer en `theme` (`#parcoursThemePointsHint`,
-    2026-11-21 — sans lui, « Icône » semblait ne rien afficher ; bloc
-    masqué depuis le 2026-11-23). Sur /parcours, la carte « Étapes du
-    parcours » ouvre l'onglet Points, avant ce bloc.
+    visible.
   - `theme` : les points du thème (onglet Points) sont affichés ; le plan
     et la lecture n'y ajoutent que le numéro, dans une petite pastille en
     haut à droite (`themeNumberBadge`, posée d'après le rayon approché du
-    point : centre + contour). Au repos, un disque invisible garde l'étape
-    survolable et cliquable.
+    point : centre + contour ; en icônes, la demi-largeur de l'icône,
+    `iconSize` / 2 — avant le 2026-12-06, le rayon vectoriel faisait
+    chevaucher le numéro et l'icône). Au repos, un disque invisible garde
+    l'étape survolable et cliquable.
+  - Interface (2026-12-06) : un seul choix « Apparence des étapes » en tête
+    de la carte « Étapes du parcours » (onglet Style › Points), trois cases
+    `input[name="parcoursLook"]` — « Pastilles numérotées » (`stops`),
+    « Icônes des caches » et « Points vectoriels » (`theme` + `point.mode`
+    `icone` / `vectoriel`). Les réglages du graphisme choisi (jeu et taille
+    des icônes, ou centre / forme / bordure, puis apparition et
+    persistance) s'affichent juste dessous (`#parcoursLookPoints`, masqué
+    en pastilles) : sur /parcours, `menu_points.html` pose ces blocs
+    (macros `icon_options`, `vector_options`, `point_motion`) dans la carte
+    au lieu du bloc « Graphisme des points ». L'interrupteur Icône/Vectoriel
+    reste dans le DOM, masqué : il porte l'état lu par ui.js et les thèmes,
+    et le choix d'apparence le bascule (`setPointMode` de
+    parcours_data.js). Avant, il fallait passer « Rendu des étapes » en
+    « Points du thème » puis trouver cet interrupteur plus bas. Hors
+    pastilles, « Taille » et « Couleur » ne règlent que le numéro : leurs
+    libellés le disent (`data-look-text`).
   - En lecture, une étape qui arrive grossit de rien à sa taille en 3
     quanta (`stopPopScale`, léger dépassement) ; la dernière arrivée est
     dessinée au-dessus (au repos, c'est le n° 1). Lieux et bases gardent

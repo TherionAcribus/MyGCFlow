@@ -1,7 +1,8 @@
 // Panneau « Style du parcours » (carte Étapes, onglet Données) : contrôles
 // reflétant le bloc `points.parcours_style` du thème (parcours_style.mjs) —
-// rendu, numéros, coloriage (nature/journée/couleurs par nature), palette des
-// journées, comportement pendant la lecture, plan et trait (couleur unique,
+// apparence (pastilles numérotées, ou points du thème en icônes / en
+// vectoriel : rendu + `point.mode`), numéros, coloriage (nature/journée/
+// couleurs par nature), palette des journées, comportement pendant la lecture, plan et trait (couleur unique,
 // par journée ou par mode de transport) — et lecture du
 // formulaire vers un objet de style normalisé. L'écriture dans le thème et
 // le rafraîchissement du plan sont injectés (commitStyle) — pas d'import de
@@ -17,11 +18,24 @@ import {
 
 const el = (id) => document.getElementById(id);
 
-// deps : { getStyle, commitStyle, renderTheme, showBsTab }
+// deps : { getStyle, commitStyle, renderTheme, getPointMode, setPointMode, showBsTab }
 // getStyle() → style parcours normalisé courant ; commitStyle(style) écrit
-// dans le thème, resynchronise les contrôles et redessine. showBsTab active
-// un onglet Bootstrap (navigation vers les réglages d'ailleurs).
+// dans le thème, resynchronise les contrôles et redessine. getPointMode() /
+// setPointMode(mode) : graphisme des points du thème ('icone' ou
+// 'vectoriel'). showBsTab active un onglet Bootstrap (navigation vers les
+// réglages d'ailleurs).
 export function createParcoursStyleUI(deps) {
+    // Apparence choisie : « stops » (pastilles), sinon points du thème en
+    // « icons » ou en « vector » selon le graphisme des points.
+    function currentLook(style = deps.getStyle()) {
+        if (style.render !== deps.renderTheme) return 'stops';
+        return deps.getPointMode?.() === 'icone' ? 'icons' : 'vector';
+    }
+
+    function lookInputs() {
+        return [...document.querySelectorAll('input[name="parcoursLook"]')];
+    }
+
     function styleColorIds() {
         return {
             find: 'parcoursStyleColorFind', lab: 'parcoursStyleColorLab', dnf: 'parcoursStyleColorDnf',
@@ -36,7 +50,6 @@ export function createParcoursStyleUI(deps) {
     function readStyleUI() {
         const value = (id) => el(id)?.value;
         return normalizeParcoursStyle({
-            render: value('parcoursStyleRender'),
             numbers: value('parcoursStyleNumbers'),
             color_by: value('parcoursStyleColorBy'),
             trail_color_by: value('parcoursStyleTrailColorBy'),
@@ -67,7 +80,8 @@ export function createParcoursStyleUI(deps) {
             if (input) input.value = String(value);
         };
         numbers.value = style.numbers;
-        set('parcoursStyleRender', style.render);
+        const look = currentLook(style);
+        for (const input of lookInputs()) input.checked = input.value === look;
         set('parcoursStyleSize', style.size);
         set('parcoursStyleColorBy', style.color_by);
         // Couleurs par nature des étapes comptées : utiles en mode « par nature »
@@ -105,12 +119,13 @@ export function createParcoursStyleUI(deps) {
             if (input) input.disabled = themed;
         }
         // Pastilles : points du thème masqués, leur graphisme (icône,
-        // vectoriel, apparition, persistance) ne se voit pas — son bloc est
-        // masqué (classe sur #points, ui_improvements.css) et un bandeau le
-        // remplace, avec de quoi passer aux points du thème.
-        const themeHint = el('parcoursThemePointsHint');
-        if (themeHint) themeHint.hidden = themed;
-        el('points')?.classList.toggle('parcours-stops-render', !themed);
+        // vectoriel, apparition, persistance) ne se voit pas — ses réglages
+        // aussi. Hors pastilles, taille et couleur ne règlent que le numéro.
+        const points = el('parcoursLookPoints');
+        if (points) points.hidden = !themed;
+        for (const text of document.querySelectorAll('#parcoursStopsCard [data-look-text]')) {
+            text.hidden = (text.dataset.lookText === 'points') !== themed;
+        }
         const favoriteMark = el('parcoursStyleFavoriteMark');
         if (favoriteMark) favoriteMark.checked = style.favorite_mark;
         const favoriteBurst = el('parcoursStyleFavoriteBurst');
@@ -157,7 +172,7 @@ export function createParcoursStyleUI(deps) {
 
     function bind() {
         const commit = () => deps.commitStyle(readStyleUI());
-        for (const id of ['parcoursStyleRender', 'parcoursStyleNumbers', 'parcoursStyleColorBy', 'parcoursStyleTrailColorBy',
+        for (const id of ['parcoursStyleNumbers', 'parcoursStyleColorBy', 'parcoursStyleTrailColorBy',
             'parcoursStylePlayCurrent', 'parcoursStylePlayPast', 'parcoursStylePlayPreview',
             'parcoursStyleFavoriteMark', 'parcoursStyleFavoriteBurst',
             'parcoursStyleSize', 'parcoursStylePlanLine',
@@ -189,9 +204,16 @@ export function createParcoursStyleUI(deps) {
         el('btnParcoursStyleColorsReset')?.addEventListener('click', () => {
             deps.commitStyle(normalizeParcoursStyle({ colors: parcoursStyleDefaults().colors }, deps.getStyle()));
         });
-        el('btnParcoursUseThemePoints')?.addEventListener('click', () => {
-            deps.commitStyle(normalizeParcoursStyle({ render: deps.renderTheme }, deps.getStyle()));
-        });
+        // Apparence : icônes et vectoriel passent d'abord le graphisme des
+        // points du thème, puis le rendu (le commit relit les deux).
+        for (const input of lookInputs()) {
+            input.addEventListener('change', () => {
+                if (!input.checked) return;
+                if (input.value !== 'stops') deps.setPointMode?.(input.value === 'icons' ? 'icone' : 'vectoriel');
+                const render = input.value === 'stops' ? 'stops' : deps.renderTheme;
+                deps.commitStyle(normalizeParcoursStyle({ render }, deps.getStyle()));
+            });
+        }
         // Lien de navigation vers la case « Trajets estimés en pointillés »,
         // qui vit dans Animation › Rythme (portée parcours — on ne la déplace
         // pas dans cette carte, de portée thème) : onglet Animation, sous-

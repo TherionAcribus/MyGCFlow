@@ -1689,6 +1689,17 @@ const styleUI = createParcoursStyleUI({
     getStyle: stopStyle,
     commitStyle: commitParcoursStyle,
     renderTheme: RENDER_THEME,
+    // Graphisme des points du thème : l'interrupteur Icône/Vectoriel (masqué
+    // sur /parcours) reste la source lue par ui.js et les thèmes — le
+    // basculer passe par son `change` (options, aperçu, rafraîchissement).
+    getPointMode: () => pkg.options?.point?.mode,
+    setPointMode: (mode) => {
+        const toggle = document.getElementById('switchIconeVectoriel');
+        const vector = mode !== 'icone';
+        if (!toggle || toggle.checked === vector) return;
+        toggle.checked = vector;
+        toggle.dispatchEvent(new Event('change'));
+    },
     showBsTab: (a) => pkg.showBsTab?.(a),
 });
 

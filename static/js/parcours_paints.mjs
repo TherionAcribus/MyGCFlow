@@ -318,6 +318,9 @@ export function createParcoursPaints(deps) {
     // à côté.
     function themePointRadius() {
         const point = deps.getPoint() || {};
+        // Icônes : demi-largeur de l'icône (`iconSize` px, cf. buildPointStyle) —
+        // sur le rayon vectoriel, le numéro chevauchait l'icône.
+        if (point.mode === 'icone') return Math.max(1, parseInt(point.iconSize, 10) || 24) / 2;
         const center = Math.max(1, parseInt(point.center?.size, 10) || 3);
         const border = point.border?.mode === 'none' ? 0 : Math.max(0, parseInt(point.border?.size, 10) || 0) / 5;
         return center + border;
