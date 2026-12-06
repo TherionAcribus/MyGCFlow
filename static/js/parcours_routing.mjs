@@ -39,8 +39,9 @@ export function legKey(fromKey, toKey) {
 
 // Points de passage du trajet `fromKey` → `toKey` ([[lon, lat, link?], …],
 // dans l'ordre du trajet), ou null. Posés sur l'ajustement du segment
-// (`leg:<départ>><arrivée>`, champ `via`) : réordonner les étapes ne les
-// reporte sur aucun autre trajet, comme le mode imposé.
+// (`leg:<départ>><arrivée>`, champ `via`) : si un réordonnancement brise le
+// segment, parcours_leg_split.mjs les répartit sur les trajets de
+// remplacement, comme le mode imposé.
 export function legVia(overrides, fromKey, toKey) {
     const via = overrides?.get?.(legOverrideKey(fromKey, toKey))?.via;
     return Array.isArray(via) && via.length > 0 ? via : null;

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 16:02+0100\n"
+"POT-Creation-Date: 2026-12-06 17:35+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -7273,13 +7273,15 @@ msgstr "caches without a date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Active when owned caches are shown"
 
-#: static/js/parcours_adjust.mjs:56
+#: static/js/parcours_adjust.mjs:87
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
 msgstr "Stop playback before adjusting the trip."
 
-#: static/js/parcours_adjust.mjs:56 static/js/parcours_data.js:494
-#: static/js/parcours_data.js:1156 static/js/parcours_data.js:1559
-#: static/js/parcours_data.js:1947 static/js/parcours_data.js:2150
+#: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
+#: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
+#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:494
+#: static/js/parcours_data.js:1156 static/js/parcours_data.js:1566
+#: static/js/parcours_data.js:1954 static/js/parcours_data.js:2157
 #: static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:134
@@ -7290,6 +7292,53 @@ msgstr "Stop playback before adjusting the trip."
 #: templates/app.html:41
 msgid "Parcours"
 msgstr "Trips"
+
+#: static/js/parcours_adjust.mjs:300
+#, python-brace-format
+msgid ""
+"Point de passage du trajet ${from} → ${to} réparti sur les nouveaux "
+"trajets."
+msgstr "Waypoint from the ${from} → ${to} leg assigned to the new legs."
+
+#: static/js/parcours_adjust.mjs:301
+#, python-brace-format
+msgid ""
+"Points de passage du trajet ${from} → ${to} répartis sur les nouveaux "
+"trajets."
+msgstr "Waypoints from the ${from} → ${to} leg redistributed across the new legs."
+
+#: static/js/parcours_adjust.mjs:303
+#, python-brace-format
+msgid "Mode imposé du trajet ${from} → ${to} reporté sur les nouveaux trajets."
+msgstr "Forced mode of the ${from} → ${to} leg applied to the new legs."
+
+#: static/js/parcours_adjust.mjs:305
+#, python-brace-format
+msgid "Retouches du trajet ${from} → ${to} réparties sur les nouveaux trajets."
+msgstr "Adjustments to the ${from} → ${to} leg redistributed across the new legs."
+
+#: static/js/parcours_adjust.mjs:309
+#, python-brace-format
+msgid "Retouches de ${n} trajets réparties sur les nouveaux trajets."
+msgstr "Adjustments to ${n} legs redistributed across the new legs."
+
+#: static/js/parcours_adjust.mjs:312
+#, python-brace-format
+msgid ""
+"Retouches du trajet ${from} → ${to} retirées : il n’existe plus de suite "
+"de trajets entre les deux étapes."
+msgstr ""
+"Adjustments to the ${from} → ${to} leg removed: there is no longer a "
+"chain of legs between the two stops."
+
+#: static/js/parcours_adjust.mjs:314
+#, python-brace-format
+msgid ""
+"Retouches de ${n} trajets retirées : il n’existe plus de suite de trajets"
+" entre leurs étapes."
+msgstr ""
+"Adjustments to ${n} legs removed: there is no longer a chain of legs "
+"between their stops."
 
 #: static/js/parcours_cards_ui.mjs:113 static/js/parcours_play.mjs:1358
 #, python-brace-format
@@ -7529,7 +7578,7 @@ msgstr "Routes © OpenStreetMap contributors, FOSSGIS"
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Playback settings could not be saved."
 
-#: static/js/parcours_data.js:1483
+#: static/js/parcours_data.js:1490
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -7537,32 +7586,32 @@ msgstr ""
 "Undo all adjustments of this trip (order, times, days, exclusions)? "
 "Places you added are kept."
 
-#: static/js/parcours_data.js:1484
+#: static/js/parcours_data.js:1491
 msgid "Annuler les ajustements"
 msgstr "Undo the adjustments"
 
-#: static/js/parcours_data.js:1487
+#: static/js/parcours_data.js:1494
 msgid "Tout annuler"
 msgstr "Undo everything"
 
-#: static/js/parcours_data.js:1559
+#: static/js/parcours_data.js:1566
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "The photo settings could not be saved."
 
-#: static/js/parcours_data.js:1689
+#: static/js/parcours_data.js:1696
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Open photo ${name} in the Photos tab"
 
-#: static/js/parcours_data.js:1947
+#: static/js/parcours_data.js:1954
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "The travel mode could not be saved."
 
-#: static/js/parcours_data.js:2149
+#: static/js/parcours_data.js:2156
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Open a trip to see its title cards on the map."
 
-#: static/js/parcours_data.js:2150
+#: static/js/parcours_data.js:2157
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."

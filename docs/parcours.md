@@ -2190,11 +2190,12 @@ Lâcher une étape glissée sur une ligne de trajet l'insère entre ses deux
 étapes.
 
 Le choix est **attaché au segment** : ajustement de clé
-`leg:<départ>><arrivée>` (`legOverrideKey`), avec `legMode` seul.
-Réordonner les étapes ne le reporte sur aucun autre trajet ; revenir à
-l'ordre d'avant le retrouve (la ligne reste en base, sans effet, tant
-qu'elle n'est pas remise à « Automatique » ou effacée par « Réinitialiser
-les ajustements »). Ses bouts « place:<id> », passages de base
+`leg:<départ>><arrivée>` (`legOverrideKey`), avec `legMode` seul. Depuis le
+2026-12-06, un réordonnancement qui brise le segment reporte ce mode sur les
+trajets de remplacement (voir « Points de passage » ci-dessous), dans le
+même geste annulable ; avant, la ligne restait en base, sans effet, tant
+qu'elle n'était pas remise à « Automatique » ou effacée par « Réinitialiser
+les ajustements ». Ses bouts « place:<id> », passages de base
 compris (`place:<id>:<date>:start`), sont recollés à la duplication, à
 l'import (`_remap_place_key`) et à l'annulation d'une suppression de lieu
 (`remapPlaceKey` de parcours_adjust.mjs) ; elle n'entre pas dans le compte
@@ -2290,10 +2291,27 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
   arrondis au 1e-6°. Liaison facultative (3e élément, `VIA_LINKS`) :
   `line` (ligne droite imposée) ou `route` (chemins du service imposés) ;
   absente = automatique ; `[]` ou `null` les effacent, et la ligne qui n'a
-  plus qu'eux disparaît. Copiés à la duplication, exportés, importés ;
-  réordonner les étapes ne les reporte sur aucun autre trajet (comme le
-  mode imposé). Les quatre listes de champs de parcours_adjust.mjs
-  (fusion locale, historique, recollage d'un lieu) les portent.
+  plus qu'eux disparaît. Copiés à la duplication, exportés, importés. La
+  table unique des champs de parcours_adjust.mjs (fusion locale,
+  historique, recollage d'un lieu) les porte.
+- **Répartition au réordonnancement** (2026-12-06,
+  `parcours_leg_split.mjs`) : quand un geste d'ordre (flèches,
+  glisser-déposer, groupe, retour à l'ordre automatique) brise un trajet
+  retouché, ses retouches ne restent plus orphelines. Les points de passage
+  — y compris ceux produits par un tracé à la main, qui est enregistré sous
+  cette même forme — sont projetés sur le chemin parcouru avant le geste
+  quand il est connu (trace, itinéraire, ligne brisée), sinon sur la
+  polyligne de contrôle départ → points → arrivée ; chacun rejoint le
+  nouveau trajet dont la portion le couvre. Le mode imposé et le
+  détachement du tracé prévu sont reportés sur toute la chaîne. À
+  l'envers (inversion), les points sont retournés ; si les deux étapes ne
+  sont plus dans la même journée, il n'y a plus de suite de trajets et les
+  retouches sont retirées. L'ancienne clé est vidée, un toast résume la
+  répartition (ou ce retrait), et l'opération complète — réordonnancement,
+  répartition, nettoyage — forme un seul Annuler/Rétablir. Si plusieurs
+  étapes insérées ne suivent pas l'ordre géographique, le premier passage
+  sur une portion de l'ancien chemin garde ses points, sans les dupliquer
+  sur le trajet qui y revient en arrière.
 - **Calcul** (`routeRuns` de parcours_routing.mjs) : un trajet à points
   de passage devient des tronçons [départ, p1], [p1, p2]…, routés dans la
   même suite que ses voisins. Leur clé de page (`partKey`) contient leurs

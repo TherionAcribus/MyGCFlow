@@ -9,8 +9,36 @@
 // place (même référence que parcours_data.js). Reconstruction, liste, plan et
 // chronologie sont injectés — pas d'import de parcours_data.js.
 import { LEG_KEY_PREFIX, isDerivedStop, isPlaceBacked } from './parcours_reconstruct.mjs';
+import { redistributeBrokenLegs } from './parcours_leg_split.mjs';
 
 const el = (id) => document.getElementById(id);
+
+// Champs portés par une ligne d'ajustement, avec leur valeur « vide » — même
+// critère que `_override_is_empty` du serveur. Une seule table sert à la
+// fusion locale, aux patchs d'annulation et au recollage des lieux.
+const OVERRIDE_DEFAULTS = Object.freeze({
+    rank: null,
+    pinnedTime: null,
+    day: null,
+    excluded: false,
+    legMode: null,
+    visitMin: null,
+    position: null,
+    infoCard: null,
+    via: null,
+    plannedOff: null,
+});
+const OVERRIDE_FIELDS = Object.freeze(Object.keys(OVERRIDE_DEFAULTS));
+
+function emptyOverridePatch(key) {
+    return { key, ...OVERRIDE_DEFAULTS };
+}
+
+function overrideIsEmpty(row) {
+    return OVERRIDE_FIELDS.every((field) => (
+        field === 'excluded' || field === 'plannedOff' ? !row[field] : (row[field] ?? null) === null
+    ));
+}
 
 // Clé d'ajustement recollée d'un lieu `oldKey` (« place:<id> ») sur
 // `newKey` : la clé du lieu, celles de ses passages de base
@@ -26,7 +54,7 @@ export function remapPlaceKey(key, oldKey, newKey) {
 }
 
 // deps : { getState, fetchJson, rebuild, renderStops, applyTimeline,
-//          renderLayer, linkPhoto, clockRunning, showToast, t }
+//          renderLayer, linkPhoto, clockRunning, showToast, t, legPaths? }
 // getState() → { selectedId, inputs, ordered }
 export function createParcoursAdjust(deps) {
     const s = () => deps.getState() || {};
@@ -123,21 +151,13 @@ export function createParcoursAdjust(deps) {
         const { inputs } = s();
         const rows = new Map((inputs.overrides || []).map((o) => [o.key, { ...o }]));
         for (const patch of patches) {
-            const row = rows.get(patch.key) || {
-                key: patch.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null,
-                position: null, infoCard: null, via: null, plannedOff: null,
-            };
-            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard', 'via', 'plannedOff']) {
+            const row = rows.get(patch.key) || { key: patch.key, ...OVERRIDE_DEFAULTS };
+            for (const field of OVERRIDE_FIELDS) {
                 // Points de passage : [] les efface, comme le serveur.
                 if (field in patch) row[field] = field === 'via' && !patch.via?.length ? null : patch[field];
             }
-            if (row.rank === null && row.pinnedTime === null && row.day === null && !row.excluded
-                    && row.legMode === null && row.visitMin === null && (row.position ?? null) === null
-                    && (row.infoCard ?? null) === null && (row.via ?? null) === null && !row.plannedOff) {
-                rows.delete(patch.key);
-            } else {
-                rows.set(patch.key, row);
-            }
+            if (overrideIsEmpty(row)) rows.delete(patch.key);
+            else rows.set(patch.key, row);
         }
         inputs.overrides = [...rows.values()];
     }
@@ -161,7 +181,7 @@ export function createParcoursAdjust(deps) {
     // voulue est posée entière, chaque ligne disparue est vidée (ce qui la
     // retire, même sémantique de fusion que le serveur).
     function patchesTo(target) {
-        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null, plannedOff: null };
+        const fields = { ...OVERRIDE_DEFAULTS };
         // `position` et `via` sont des objets : comparés par valeur.
         const same = (f, a, b) => (f === 'position' || f === 'via'
             ? JSON.stringify(a ?? null) === JSON.stringify(b ?? null) : a === b);
@@ -184,12 +204,49 @@ export function createParcoursAdjust(deps) {
         return patches;
     }
 
+    // Bilan visible d'une répartition : ce qui a changé de trajet, sans
+    // dérouler chaque point. Plusieurs trajets brisés (inversion d'une
+    // journée, déplacement d'un groupe) sont regroupés dans un seul toast.
+    function toastLegsRedistribution(reports) {
+        const label = (report) => ({
+            from: report.fromName || report.from,
+            to: report.toName || report.to,
+        });
+        const moved = reports.filter((report) => !report.dropped);
+        const dropped = reports.filter((report) => report.dropped);
+        if (moved.length === 1) {
+            const report = moved[0];
+            const vars = label(report);
+            let message;
+            if (report.viaCount > 0 && !report.mode && !report.plannedOff) {
+                message = report.viaCount === 1
+                    ? t('Point de passage du trajet ${from} → ${to} réparti sur les nouveaux trajets.', vars)
+                    : t('Points de passage du trajet ${from} → ${to} répartis sur les nouveaux trajets.', vars);
+            } else if (report.viaCount === 0 && report.mode && !report.plannedOff) {
+                message = t('Mode imposé du trajet ${from} → ${to} reporté sur les nouveaux trajets.', vars);
+            } else {
+                message = t('Retouches du trajet ${from} → ${to} réparties sur les nouveaux trajets.', vars);
+            }
+            showToast(message, 'info', t('Parcours'));
+        } else if (moved.length > 1) {
+            showToast(t('Retouches de ${n} trajets réparties sur les nouveaux trajets.', { n: moved.length }), 'info', t('Parcours'));
+        }
+        if (dropped.length === 1) {
+            showToast(t('Retouches du trajet ${from} → ${to} retirées : il n’existe plus de suite de trajets entre les deux étapes.', label(dropped[0])), 'warning', t('Parcours'));
+        } else if (dropped.length > 1) {
+            showToast(t('Retouches de ${n} trajets retirées : il n’existe plus de suite de trajets entre leurs étapes.', { n: dropped.length }), 'warning', t('Parcours'));
+        }
+    }
+
     // Écrit les patches : fusion locale, reconstruction, envoi en file — sans
     // enregistrer dans l'historique (utilisé par l'annulation elle-même).
     // `historySlot` : { history? } rempli par l'appelant quand il empile une
     // entrée ; en cas de refus, l'entrée sort de sa pile (et `restore` remet
-    // l'entrée dépilée par un annuler/rétablir).
-    function writeOverrides(patches, historySlot = null) {
+    // l'entrée dépilée par un annuler/rétablir). `gesture` décrit l'état
+    // d'avant un geste utilisateur pour répartir les retouches des trajets
+    // qu'il brise ; il est absent pendant un annuler/rétablir, qui rejoue un
+    // état complet et ne doit pas redécouper les trajets.
+    function writeOverrides(patches, historySlot = null, gesture = null) {
         if (!patches.length) return;
         const pid = s().selectedId;
         // Pendant le chargement d'un autre parcours, `inputs` désigne encore
@@ -199,10 +256,29 @@ export function createParcoursAdjust(deps) {
         if (s().inputs?.parcours?.id !== pid) return;
         mergeOverrides(patches);
         deps.rebuild();
+        let written = patches;
+        if (gesture?.beforeOrdered && gesture.beforeOverrides) {
+            const split = redistributeBrokenLegs(gesture.beforeOrdered, s().ordered, gesture.beforeOverrides, {
+                paths: gesture.paths || new Map(),
+                ignoreKeys: gesture.ignoreKeys || new Set(),
+            });
+            const extra = [
+                ...split.removals.map((key) => emptyOverridePatch(key)),
+                ...split.patches,
+            ];
+            if (extra.length) {
+                mergeOverrides(extra);
+                // Les modes reportés entrent à leur tour dans l'horaire et
+                // les chemins : la reconstruction doit les voir tout de suite.
+                deps.rebuild();
+                written = [...patches, ...extra];
+            }
+            if (split.reports.length) toastLegsRedistribution(split.reports);
+        }
         deps.renderStops();
         deps.applyTimeline();
         pendingHistory.push(historySlot);
-        const pending = { pid, patches };
+        const pending = { pid, patches: written };
         pendingWrites.push(pending);
         overridesQueued++;
         overridesWrites++;
@@ -212,7 +288,7 @@ export function createParcoursAdjust(deps) {
             try {
                 const payload = await deps.fetchJson(`/api/parcours/${pid}/overrides`, {
                     method: 'PATCH',
-                    body: JSON.stringify({ overrides: patches }),
+                    body: JSON.stringify({ overrides: written }),
                     // Survit à la fermeture de la page (les patches sont
                     // minuscules, loin de la limite keepalive de 64 Kio).
                     keepalive: true,
@@ -258,9 +334,21 @@ export function createParcoursAdjust(deps) {
         if (!selectedId || locked() || !inputs) return;
         const before = snapshotOverrides();
         const historySlot = {};
-        writeOverrides(patches, historySlot);
+        // État figé avant la fusion : c'est lui qui dit quels trajets
+        // retouchés étaient consécutifs, et où passait leur chemin. Les clés
+        // de trajet explicitement patchées par le geste (effacement,
+        // réinitialisation) ne sont jamais ressuscitées par la répartition.
+        const gesture = {
+            beforeOrdered: s().ordered,
+            beforeOverrides: JSON.parse(before),
+            paths: new Map(typeof deps.legPaths === 'function' ? deps.legPaths() : []),
+            ignoreKeys: new Set(patches.map((patch) => patch.key).filter((key) => typeof key === 'string' && key.startsWith(LEG_KEY_PREFIX))),
+        };
+        writeOverrides(patches, historySlot, gesture);
         // Le geste n'entre dans l'historique que s'il a changé quelque chose ;
-        // l'entrée suit l'écriture : un refus du serveur la fait sortir.
+        // l'entrée suit l'écriture : un refus du serveur la fait sortir. La
+        // répartition est fusionnée avant cette comparaison : réordonnancement
+        // et déplacement des retouches forment donc un seul Annuler.
         if (snapshotOverrides() !== before) {
             push(before);
             historySlot.history = { stack: undoStack, value: before };
@@ -304,23 +392,15 @@ export function createParcoursAdjust(deps) {
             });
         }
         const moved = (s().inputs?.overrides || []).filter((o) => remap(o.key) !== o.key);
-        const patches = moved.map((o) => ({
-            key: remap(o.key),
-            rank: o.rank ?? null,
-            pinnedTime: o.pinnedTime ?? null,
-            day: o.day ?? null,
-            excluded: !!o.excluded,
-            legMode: o.legMode ?? null,
-            visitMin: o.visitMin ?? null,
-            position: o.position ?? null,
-            infoCard: o.infoCard ?? null,
-            via: o.via ?? null,
-            plannedOff: o.plannedOff ?? null,
-        }));
-        if (patches.length) {
-            for (const o of moved) {
-                patches.push({ key: o.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null, plannedOff: null });
+        const patches = moved.map((o) => {
+            const patch = { key: remap(o.key) };
+            for (const field of OVERRIDE_FIELDS) {
+                patch[field] = field === 'excluded' ? !!o[field] : (o[field] ?? null);
             }
+            return patch;
+        });
+        if (patches.length) {
+            for (const o of moved) patches.push(emptyOverridePatch(o.key));
             writeOverrides(patches);
         }
         for (const photo of s().inputs?.photos || []) {

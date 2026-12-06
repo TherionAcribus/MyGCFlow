@@ -12,15 +12,15 @@ globalThis.document = { getElementById: () => null };
 // Mini-serveur : même fusion que parcours_store.patch_overrides (champ
 // présent remplacé, ligne vidée retirée), journal des requêtes et échecs
 // scriptés (`failures` consommée une fois).
-const OVERRIDE_FIELDS = ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard'];
-const EMPTY_ROW = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null };
+const OVERRIDE_FIELDS = ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard', 'via', 'plannedOff'];
+const EMPTY_ROW = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null, plannedOff: null };
 
 function mergeInto(serverRows, patches) {
     const rows = new Map(serverRows.map((o) => [o.key, { ...o }]));
     for (const patch of patches) {
         const row = rows.get(patch.key) || { key: patch.key, ...EMPTY_ROW };
         for (const field of OVERRIDE_FIELDS) {
-            if (field in patch) row[field] = patch[field];
+            if (field in patch) row[field] = field === 'via' && !patch.via?.length ? null : patch[field];
         }
         const empty = OVERRIDE_FIELDS.every((f) => (row[f] ?? null) === null || row[f] === false);
         if (empty) rows.delete(patch.key);
@@ -29,7 +29,7 @@ function mergeInto(serverRows, patches) {
     return [...rows.values()];
 }
 
-function harness() {
+function harness({ rebuild = () => {} } = {}) {
     const calls = [];
     const failures = new Set();
     const holds = new Map();   // 'METHOD url' → promesse à attendre avant de répondre (consommée une fois)
@@ -58,14 +58,14 @@ function harness() {
             }
             throw new Error(`unexpected ${method} ${url}`);
         },
-        rebuild: () => {},
+        rebuild,
         renderStops: () => {},
         applyTimeline: () => {},
         renderLayer: () => {},
         linkPhoto: () => {},
         clockRunning: () => false,
         showToast: (message, type) => toasts.push({ message, type }),
-        t: (x) => x,
+        t: (x, vars = {}) => x.replace(/\$\{(\w+)\}/g, (_, name) => vars[name] ?? ''),
     });
     return { adjust, calls, failures, holds, server, state, toasts };
 }
@@ -184,4 +184,68 @@ test('recollage d’un lieu recréé : clé du lieu, passages de base, bouts d�
     assert.equal(remap('leg:GC1>place:5'), 'leg:GC1>place:9');
     // Un autre lieu (préfixe commun) et les autres clés restent tels quels.
     for (const key of ['place:55', 'leg:place:55>GC1', 'GC5', 'lab:abc', 'dnf:5']) assert.equal(remap(key), key);
+});
+
+test('réordonnancement : les retouches du trajet brisé sont réparties dans le même annuler', async () => {
+    const coords = { A: [0, 0], X: [4, 0], B: [10, 0] };
+    const baseOrder = ['A', 'B', 'X'];
+    let stateRef = null;
+    const rebuild = () => {
+        const rows = new Map((stateRef.inputs.overrides || []).map((o) => [o.key, o]));
+        const rankOf = (key) => rows.get(key)?.rank;
+        const keys = [...baseOrder].sort((a, b) => {
+            const ra = rankOf(a);
+            const rb = rankOf(b);
+            if (Number.isFinite(ra) && Number.isFinite(rb)) return ra - rb;
+            if (Number.isFinite(ra)) return -1;
+            if (Number.isFinite(rb)) return 1;
+            return baseOrder.indexOf(a) - baseOrder.indexOf(b);
+        });
+        stateRef.ordered = {
+            days: [{
+                date: '2025-07-12',
+                stops: keys.map((key) => ({ key, lon: coords[key][0], lat: coords[key][1], name: key })),
+            }],
+        };
+    };
+    const { adjust, server, state, toasts } = harness({ rebuild });
+    stateRef = state;
+    const original = { key: 'leg:A>B', via: [[2, 0], [6, 0]], legMode: 'walk' };
+    state.inputs.overrides = [{ ...original, via: original.via.map((p) => [...p]) }];
+    server.overrides = [{ ...original, via: original.via.map((p) => [...p]) }];
+    rebuild();
+
+    // Nouvel ordre A, X, B : X s'insère dans le trajet retouché A>B.
+    adjust.save([{ key: 'A', rank: 0 }, { key: 'X', rank: 1 }, { key: 'B', rank: 2 }]);
+    const local = new Map(state.inputs.overrides.map((o) => [o.key, o]));
+    assert.equal(local.has('leg:A>B'), false);
+    assert.deepEqual(local.get('leg:A>X')?.via, [[2, 0]]);
+    assert.deepEqual(local.get('leg:X>B')?.via, [[6, 0]]);
+    assert.equal(local.get('leg:A>X')?.legMode, 'walk');
+    assert.equal(local.get('leg:X>B')?.legMode, 'walk');
+    assert.deepEqual(toasts.map((toast) => toast.type), ['info']);
+    assert.match(toasts[0].message, /Retouches du trajet A → B réparties/);
+
+    // Une seule écriture porte le réordonnancement, le retrait de l'ancienne
+    // clé et les nouvelles lignes : le serveur aboutit au même état.
+    await drain();
+    const stored = new Map(server.overrides.map((o) => [o.key, o]));
+    assert.equal(stored.has('leg:A>B'), false);
+    assert.deepEqual(stored.get('leg:A>X')?.via, [[2, 0]]);
+    assert.deepEqual(stored.get('leg:X>B')?.via, [[6, 0]]);
+
+    // Ctrl+Z restaure les rangs et le trajet retouché d'origine en un pas,
+    // sans redécouper ni émettre un second toast de répartition.
+    adjust.undo();
+    const undone = new Map(state.inputs.overrides.map((o) => [o.key, o]));
+    assert.deepEqual(undone.get('leg:A>B')?.via, [[2, 0], [6, 0]]);
+    assert.equal(undone.get('leg:A>B')?.legMode, 'walk');
+    assert.equal(undone.has('leg:A>X'), false);
+    assert.equal(undone.has('leg:X>B'), false);
+    assert.equal(state.ordered.days[0].stops.map((stop) => stop.key).join(','), 'A,B,X');
+    assert.equal(toasts.length, 1);
+    await drain();
+    const storedUndo = new Map(server.overrides.map((o) => [o.key, o]));
+    assert.deepEqual(storedUndo.get('leg:A>B')?.via, [[2, 0], [6, 0]]);
+    assert.equal(storedUndo.has('leg:A>X'), false);
 });

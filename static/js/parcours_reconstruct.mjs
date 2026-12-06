@@ -255,8 +255,9 @@ export function legModeFor(km, forced = null, opts = RECONSTRUCT_DEFAULTS) {
 }
 
 // Mode imposé d'un trajet : attaché au SEGMENT (départ → arrivée), sous la
-// clé d'ajustement `leg:<départ>><arrivée>` — réordonner les étapes ne le
-// reporte pas sur un autre trajet ; revenir à l'ordre d'avant le retrouve.
+// clé d'ajustement `leg:<départ>><arrivée>`. Quand un réordonnancement brise
+// ce segment, parcours_adjust.mjs le reporte sur les trajets de remplacement
+// (parcours_leg_split.mjs) dans le même geste annulable.
 export const LEG_KEY_PREFIX = 'leg:';
 
 export function legOverrideKey(fromKey, toKey) {

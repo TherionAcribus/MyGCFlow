@@ -18,6 +18,12 @@ import {
 } from './parcours-helpers.mjs';
 
 const LEG = 'GCPAR01>GCPAR02';
+const stopRow = (page, key) => page.locator(`.parcours-stop[data-stop-key="${key}"]`);
+
+async function clickStopAction(page, key, selector) {
+  await stopRow(page, key).hover();
+  await stopRow(page, key).locator(selector).click();
+}
 
 test.beforeEach(async ({ page, request }) => {
   await deleteAllParcours(request);
@@ -228,5 +234,69 @@ test('tracé à la main : clics sur la carte, retirer le dernier, terminer ou an
   await page.mouse.click(arrival.x, arrival.y);
   await expect(bar).toHaveCount(0);
   await expect.poll(async () => (await viaOf(page)).map((p) => p.link)).toEqual(['auto']);
+  expect(errors).toEqual([]);
+});
+
+test('réordonnancement : les retouches du trajet brisé sont réparties, annulées avec lui', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  // Pause est géographiquement entre GCPAR01 et GCPAR02, mais rangée après
+  // GCPAR02 pour la suite : le trajet retouché GCPAR01>GCPAR02 existe.
+  const created = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'place', name: 'Pause', lat: 45.903, lon: 6.125, date: '2025-07-12' },
+  });
+  expect(created.status()).toBe(201);
+  const placeKey = `place:${(await created.json()).place.id}`;
+  const ranks = ['GCPAR03', 'GCPAR01', 'GCPAR02', placeKey]
+    .map((key, rank) => ({ key, rank }));
+  expect((await request.patch(`/api/parcours/${id}/overrides`, {
+    data: { overrides: ranks },
+  })).ok()).toBeTruthy();
+  expect((await request.patch(`/api/parcours/${id}/overrides`, {
+    data: {
+      overrides: [{
+        key: `leg:${LEG}`,
+        via: [[6.123, 45.902], [6.128, 45.904]],
+        legMode: 'walk',
+      }],
+    },
+  })).ok()).toBeTruthy();
+
+  await openReady(page);
+  let state = await snapshot(page);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02', placeKey]);
+  expect(state.overrides.find((o) => o.key === `leg:${LEG}`)?.via).toHaveLength(2);
+
+  // « Pause » monte entre les deux étapes : les points de passage et le mode
+  // imposé suivent les deux nouveaux trajets, dans un seul geste annulable.
+  await clickStopAction(page, placeKey, '.parcours-stop-up');
+  state = await adjusted(page, state.adjustmentRevision);
+  const firstLeg = `GCPAR01>${placeKey}`;
+  const secondLeg = `${placeKey}>GCPAR02`;
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', placeKey, 'GCPAR02']);
+  expect(state.overrides.some((o) => o.key === `leg:${LEG}`)).toBe(false);
+  expect(state.overrides.find((o) => o.key === `leg:${firstLeg}`)).toMatchObject({
+    via: [[6.123, 45.902]], legMode: 'walk',
+  });
+  expect(state.overrides.find((o) => o.key === `leg:${secondLeg}`)).toMatchObject({
+    via: [[6.128, 45.904]], legMode: 'walk',
+  });
+  await expect(page.locator(`.parcours-leg[data-leg-key="${firstLeg}"]`)).toHaveAttribute('data-via', '1');
+  await expect(page.locator(`.parcours-leg[data-leg-key="${firstLeg}"]`)).toHaveAttribute('data-forced', 'walk');
+  await expect(page.locator(`.parcours-leg[data-leg-key="${secondLeg}"]`)).toHaveAttribute('data-via', '1');
+  await expect(page.locator(`.parcours-leg[data-leg-key="${secondLeg}"]`)).toHaveAttribute('data-forced', 'walk');
+  await expect(page.locator('.gcm-toast.show').last()).toContainText('réparties sur les nouveaux trajets');
+  await expect(page.locator('.gcm-toast.show').last()).toContainText('Le vieux pont');
+
+  // Le Ctrl+Z du réordonnancement défait aussi la répartition : la retouche
+  // revient entièrement sur le trajet d'origine, sans ligne orpheline.
+  await page.keyboard.press('Control+z');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02', placeKey]);
+  expect(state.overrides.find((o) => o.key === `leg:${LEG}`)).toMatchObject({
+    via: [[6.123, 45.902], [6.128, 45.904]], legMode: 'walk',
+  });
+  expect(state.overrides.some((o) => o.key === `leg:${firstLeg}`)).toBe(false);
+  expect(state.overrides.some((o) => o.key === `leg:${secondLeg}`)).toBe(false);
   expect(errors).toEqual([]);
 });

@@ -1133,6 +1133,10 @@ const adjust = createParcoursAdjust({
     renderLayer,
     linkPhoto: (id, key) => photosPanel.linkPhoto(id, key),
     clockRunning: () => clock.running,
+    // Chemins dessinés avant un réordonnancement : la répartition des points
+    // de passage s'y projette (copie des entrées, la reconstruction remplace
+    // la Map elle-même).
+    legPaths: () => [...legPaths.entries()],
     showToast,
     t,
 });
