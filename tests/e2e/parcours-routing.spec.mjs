@@ -212,6 +212,49 @@ test('interruption : « Réessayer » reprend le calcul sans ignorer le cache', 
   expect(errors).toEqual([]);
 });
 
+test('geste pendant le calcul : ni relance ni doublon, les nouveaux trajets chaînent', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const routeCalls = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('/api/parcours/routes')) routeCalls.push(req.postDataJSON());
+  });
+  await enableRouting(request);
+  await openRouted(page);
+  try {
+    // Seuls les POST à partir du recalcul comptent : ceux de l'ouverture
+    // (cache de la page vide) sont servis par le cache du serveur.
+    routeCalls.length = 0;
+    // Recalcul forcé avec un fournisseur lent : le calcul est long même
+    // cache serveur chaud, le geste a le temps de tomber pendant la boucle.
+    delayMs = 1500;
+    await page.locator('#btnParcoursRoutesRecompute').click();
+    await expect.poll(async () => (await snapshot(page)).routing.state).toBe('loading');
+    // Pendant le calcul : mode voiture imposé sur GCPAR01 → GCPAR02. Avant
+    // la garde de réentrance, ce geste tuait la boucle en vol et relançait
+    // un calcul — la suite en cours, déjà partie chez le fournisseur, était
+    // redemandée (doublons côté service, threads waitress occupés).
+    const leg = page.locator('.parcours-leg[data-leg-key="GCPAR01>GCPAR02"]');
+    await leg.locator('.parcours-leg-toggle').click();
+    await leg.locator('.parcours-leg-mode[data-mode="car"]').click();
+    await expect.poll(async () => (await snapshot(page)).routing.state, { timeout: 30_000 }).toBe('ready');
+    await expect.poll(async () => (await snapshot(page)).routing.modes).toEqual(['walk', 'car', 'walk']);
+    expect((await snapshot(page)).routing.routed).toBe(3);
+    // Aucun couple (profil, points) n'est demandé deux fois — le champ
+    // `force` est ignoré : avec le bug, la première suite était renvoyée
+    // sans force après la relance.
+    const key = (body) => `${body.profile}|${JSON.stringify(body.waypoints)}`;
+    const counts = new Map();
+    for (const body of routeCalls) counts.set(key(body), (counts.get(key(body)) || 0) + 1);
+    expect([...counts.values()].filter((n) => n > 1)).toEqual([]);
+    // Exactement trois POST : les deux suites du recalcul forcé, puis la
+    // suite voiture chaînée à la fin du calcul (pas de relance en vol).
+    expect(routeCalls.length).toBe(3);
+    expect(errors).toEqual([]);
+  } finally {
+    delayMs = 0;
+  }
+});
+
 test('fournisseur en échec : lignes droites et message, sans boucle de tentatives', async ({ page, request }) => {
   const errors = collectErrors(page);
   const calls = [];

@@ -2160,6 +2160,20 @@ extrémités du trajet : une étape déplacée (glisser sur le plan, ajustement
 `position`, déplacement d'un lieu) fait redemander ses itinéraires au lieu de
 resservir l'ancien chemin.
 
+Depuis le 2026-12-06 aussi, une seule boucle de calcul tourne à la fois
+(`activeLoop` de parcours_routing_ui.mjs) : un geste pendant le calcul
+(déplacement, mode imposé, réordonnancement) ne le relance pas — les trajets
+nouvellement utiles sont demandés à sa fin, par la chaîne reconstruction →
+chronologie → `ensureRoutes`. Avant, chaque geste tuait la boucle en vol et
+en repartait une : la réponse déjà demandée au fournisseur était jetée avant
+d'être gardée, puis les mêmes suites étaient redemandées — doublons chez le
+fournisseur (quota openrouteservice, règle 1 req/s de FOSSGIS) et threads
+waitress occupés. Changer de parcours, de fournisseur, de clé
+openrouteservice, de profil sentiers, ou désactiver les itinéraires
+interrompt la boucle en vol (`routeSeq++`) : ses itinéraires déjà calculés
+restent gardés côté serveur, et la boucle tuée relit l'état courant à sa fin
+pour couvrir ce que l'appel qui l'a remplacée ne demandait pas.
+
 **Raccord aux étapes** (`anchorPath` de parcours_routing.mjs) : le
 fournisseur rattache chaque étape au chemin le plus proche, et son
 itinéraire commence et finit sur ce chemin. Le trait passait donc à côté

@@ -32,6 +32,7 @@ export function createParcoursRouting(deps) {
     let routeEffectsNow = emptyEffects();
     let routeState = { state: 'idle', message: '' };
     let routeSeq = 0;
+    let activeLoop = 0;  // seq de la boucle de calcul en vol, 0 sinon
     let routeRevision = 0;
     let cacheStats = null;       // relevé du cache serveur (tous parcours)
 
@@ -87,6 +88,14 @@ export function createParcoursRouting(deps) {
         // Erreur ou annulation : suspendues jusqu'à une action de
         // l'utilisateur.
         if ((routeState.state === 'error' || routeState.state === 'cancelled') && !force) return;
+        // Une boucle à la fois : un geste pendant le calcul ne le relance
+        // pas — les trajets nouvellement utiles seront demandés à sa fin
+        // (chaîne rebuild → applyTimeline → ensureRoutes). « Recalculer »
+        // (force) la tue et repart aussitôt.
+        if (activeLoop) {
+            if (!force) return;
+            routeSeq++;
+        }
         // Suites sans tronçon à demander (lignes droites imposées seules) :
         // jamais envoyées, même au recalcul.
         const runs = force ? routeRunsNow.filter((run) => run.keys.length > 0) : pendingRuns(routeRunsNow, routeCache);
@@ -95,41 +104,57 @@ export function createParcoursRouting(deps) {
             return;
         }
         const seq = ++routeSeq;
+        activeLoop = seq;
         const total = runs.reduce((n, run) => n + run.keys.length, 0);
         let done = 0;
         routeState = { state: 'loading', message: '', done, total };
         render();
         let message = '';
         let failed = false;
-        for (const run of runs) {
-            let body;
-            try {
-                body = await deps.fetchJson('/api/parcours/routes', {
-                    method: 'POST',
-                    body: JSON.stringify({ profile: run.profile, waypoints: run.waypoints, force }),
-                    // Le serveur chaîne des appels fournisseur temporisés
-                    // (throttle + découverte des trajets sans route).
-                    timeoutMs: 300_000,
+        try {
+            for (const run of runs) {
+                let body;
+                try {
+                    body = await deps.fetchJson('/api/parcours/routes', {
+                        method: 'POST',
+                        body: JSON.stringify({ profile: run.profile, waypoints: run.waypoints, force }),
+                        // Le serveur chaîne des appels fournisseur temporisés
+                        // (throttle + découverte des trajets sans route).
+                        timeoutMs: 300_000,
+                    });
+                } catch (error) {
+                    message = error.message;
+                    failed = true;
+                    break;
+                }
+                if (seq !== routeSeq) break;  // tuée : rien n'est gardé, rattrapage après le finally
+                body.legs.forEach((leg, i) => {
+                    // Pendant la fenêtre où un changement de fournisseur
+                    // vient d'être fait côté page mais pas encore persisté
+                    // côté serveur, la réponse peut venir de l'ancien
+                    // fournisseur — ne pas la garder.
+                    if (leg && body.provider === config().provider) routeCache.set(cacheKey(run.profile, run.keys[i]), leg);
                 });
-            } catch (error) {
-                message = error.message;
-                failed = true;
-                break;
+                done += run.keys.length;
+                routeState = { state: 'loading', message: '', done, total };
+                render();
+                if (body.error) {
+                    message = body.message || '';
+                    failed = true;
+                    break;
+                }
             }
-            if (seq !== routeSeq) return;
-            body.legs.forEach((leg, i) => {
-                if (leg) routeCache.set(cacheKey(run.profile, run.keys[i]), leg);
-            });
-            done += run.keys.length;
-            routeState = { state: 'loading', message: '', done, total };
-            render();
-            if (body.error) {
-                message = body.message || '';
-                failed = true;
-                break;
-            }
+        } finally {
+            if (activeLoop === seq) activeLoop = 0;
         }
-        if (seq !== routeSeq) return;
+        if (seq !== routeSeq) {
+            // Tuée (réglage, annulation, autre parcours, recalcul) : l'appel
+            // qui l'a remplacée ne couvre pas forcément tout — relire l'état
+            // courant. Sans effet si un calcul est déjà reparti ou si l'état
+            // suspend les relances (annulé, erreur, itinéraires désactivés).
+            ensure();
+            return;
+        }
         routeState = failed ? { state: 'error', message } : { state: 'ready', message: '' };
         routeRevision++;
         loadCacheStats();
@@ -232,6 +257,9 @@ export function createParcoursRouting(deps) {
     function bind() {
         const enabled = el('parcoursRoutingEnabled');
         enabled?.addEventListener('change', async () => {
+            // Tue la boucle en vol : ses résultats seraient ceux de
+            // l'ancien réglage.
+            routeSeq++;
             const pid = S().selectedId;
             await save({ enabled: enabled.checked });
             routeState = { state: 'idle', message: '' };
@@ -239,6 +267,9 @@ export function createParcoursRouting(deps) {
         });
         const provider = el('parcoursRoutingProvider');
         provider?.addEventListener('change', async () => {
+            // Tue la boucle en vol : ses résultats seraient ceux de
+            // l'ancien réglage.
+            routeSeq++;
             const pid = S().selectedId;
             await save({ provider: provider.value });
             // Autre fournisseur, autres itinéraires : le cache de la page
@@ -249,6 +280,9 @@ export function createParcoursRouting(deps) {
         });
         const hiking = el('parcoursRoutingHiking');
         hiking?.addEventListener('change', async () => {
+            // Tue la boucle en vol : ses résultats seraient ceux de
+            // l'ancien réglage.
+            routeSeq++;
             const pid = S().selectedId;
             await save({ foot_profile: hiking.checked ? 'hiking' : 'walking' });
             // Autres trajets à pied (gardés à part côté serveur) : le cache
@@ -259,6 +293,9 @@ export function createParcoursRouting(deps) {
             deps.receiveAdjustments({}, pid);
         });
         el('btnParcoursOrsKeySave')?.addEventListener('click', async () => {
+            // Tue la boucle en vol : ses résultats seraient ceux de
+            // l'ancien réglage.
+            routeSeq++;
             const input = el('parcoursOrsKey');
             const value = (input?.value || '').trim();
             const pid = S().selectedId;
