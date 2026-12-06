@@ -2308,8 +2308,11 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
 - **Donnée** : champ `via` ([[lon, lat, liaison?], …], dans l'ordre du trajet) de
   l'ajustement du segment `leg:<départ>><arrivée>` (colonne
   `parcours_override.via`, JSON, migration v34), à côté de `legMode`.
-  Réservé aux clés `leg:`, 25 points au plus (`MAX_VIA_POINTS`),
-  arrondis au 1e-6°. Liaison facultative (3e élément, `VIA_LINKS`) :
+  Réservé aux clés `leg:`, 100 points au plus depuis le 2026-12-06
+  (`MAX_VIA_POINTS` — 25 auparavant), arrondis au 1e-6°. La constante
+  cliente est partagée dans `parcours_via.mjs` ; celle du serveur vit dans
+  `parcours_store.py`, sans mécanisme de synchronisation autre qu'un test
+  qui les compare. Liaison facultative (3e élément, `VIA_LINKS`) :
   `line` (ligne droite imposée) ou `route` (chemins du service imposés) ;
   absente = automatique ; `[]` ou `null` les effacent, et la ligne qui n'a
   plus qu'eux disparaît. Copiés à la duplication, exportés, importés. La
@@ -2339,7 +2342,19 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
   deux bouts : déplacer un point ne redemande que les deux tronçons qui
   le touchent. Le serveur ne change pas : il route une suite de points et
   garde chaque tronçon par coordonnées. `run.legs[i]` dit de quel trajet
-  est chaque tronçon.
+  est chaque tronçon. Le plafond de 100 n'est pas une limite fournisseur :
+  openrouteservice accepte 50 points par requête (la borne commune retenue,
+  `MAX_RUN_WAYPOINTS` / `MAX_WAYPOINTS` ; OSRM rend sa propre borne
+  configurable côté serveur), et les suites sont déjà découpées à
+  cette taille. Il borne le coût d'un trajet dessiné puis routé — 101
+  tronçons, donc trois lots de calcul pour ce seul trajet quand tout est
+  routable — et la taille de l'ajustement. La bissection des lots
+  entièrement sans route peut multiplier les appels, bornée par
+  `MAX_CALLS_PER_REQUEST` et le temps de requête.
+  Un tracé à la main laissé en lignes droites, cas courant d'un sentier
+  inconnu du service, ne coûte lui aucune requête. L'export GPX des étapes
+  ne porte pas ces points ; hors
+  calcul, durées et rendu les traitent linéairement sans autre plafond.
 - **Liaison d'un point** (`viaLink`) : un tronçon qui touche un point
   `line` n'est pas demandé au service (`run.lines` ; une suite peut n'avoir
   que des lignes, `keys` vide, jamais envoyée). En automatique, un point
@@ -2388,17 +2403,25 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
   trajet » et « Effacer les points de passage ».
 - **Tracé à la main** (`startLegDraw` de parcours_plan.mjs) : depuis le
   panneau du trajet, ou le clic droit sur son tracé (« Dessiner ce trajet
-  à la main »). Chaque clic sur la carte ajoute un point, du départ vers
-  l'arrivée. La carte se déplace et zoome toujours. Le tracé en cours vit
-  sur une couche à part (`parcours-draw`, orange : trait plein jusqu'au
-  pointeur, pointillé jusqu'à l'arrivée), avec une barre flottante dans le
-  viewport (`.parcours-draw-bar`, ses événements ne vont pas à la carte).
-  Terminer : bouton, Entrée, double-clic, ou clic sur l'étape d'arrivée.
-  Les points tracés REMPLACENT ceux du trajet, en liaison `line`, ou
+  à la main »). Chaque clic sur la carte ajoute un point. La carte se
+  déplace et zoome toujours. Le tracé en cours vit sur une couche à part
+  (`parcours-draw`, orange : trait plein jusqu'au pointeur, pointillé
+  jusqu'à l'arrivée), avec une barre flottante dans le viewport
+  (`.parcours-draw-bar`, ses événements ne vont pas à la carte). Terminer :
+  bouton, Entrée, double-clic, ou clic sur l'étape d'arrivée.
+  Depuis le 2026-12-06, les points tracés **prolongent** ceux du trajet au
+  lieu de les remplacer : sans point existant, le dessin part du départ ;
+  sinon le trait plein reprend les points existants et repart de leur
+  dernier, que la suite clicquée prolonge. Les liaisons des points
+  existants ne changent pas ; les nouveaux sont en liaison `line`, ou
   automatique si « Suivre les chemins entre les points » est coché (retenu
-  d'un tracé à l'autre). Retour arrière retire le dernier point. Échap ou
-  « Annuler » renonce sans rien changer, et zéro point ne change rien.
-  Pendant le tracé, les autres gestes sur les trajets sont suspendus
+  d'un tracé à l'autre). Le plafond compte existants et nouveaux : au
+  démarrage sur un trajet déjà plein, puis au clic au-delà, un toast
+  rappelle la limite. Retour arrière retire le dernier point du tracé en
+  cours, jamais un point existant. Échap ou « Annuler » renonce sans rien
+  changer, et zéro nouveau point ne change rien. Pour repartir de zéro,
+  « Effacer les points de passage » du panneau du trajet vide d'abord la
+  liste. Pendant le tracé, les autres gestes sur les trajets sont suspendus
   (`canEditLegs`), le clic droit est ignoré, et une lecture lancée y met
   fin. `DoubleClickZoom` est coupé le temps du tracé.
   **Double-clic** : on écoute le `dblclick` du navigateur sur le viewport
@@ -2408,14 +2431,15 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
   dernier. Le second clic d'un double-clic tombe sur le point que le
   premier vient de poser : il est ignoré (`repeat`), et seul un `dblclick`
   qui suit un tel clic termine le tracé. Relevé : `legDraw` de
-  `getParcoursSnapshot()` ({ from, to, points, snap } ou null).
+  `getParcoursSnapshot()` ({ from, to, base (points existants au départ du
+  geste), points (nouveaux), snap } ou null).
 - **Relevé** : `planVia` de `getParcoursSnapshot()` donne `points`
   ([{ legKey, index, link, straight, lonLat, pixel }]) et `legMid` (trajet → pixel au
   milieu de son tracé, où le saisir). Exemples : `parcours-via.spec.mjs`
   (geste, itinéraires désactivés) et les deux derniers tests de
   `parcours-routing.spec.mjs` (routage par tronçons ; point hors des
-  chemins du service, liaisons imposées) ; tracé à la main : dernier test
-  de `parcours-via.spec.mjs`.
+  chemins du service, liaisons imposées) ; tracé à la main : tests « tracé
+  à la main » de `parcours-via.spec.mjs` (prolongation et plafond compris).
 
 Après un échec (ou une annulation), les nouvelles tentatives sont
 suspendues jusqu'à une action (réglage, « Réessayer », « Recalculer ») :

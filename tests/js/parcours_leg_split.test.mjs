@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { redistributeBrokenLegs } from '../../static/js/parcours_leg_split.mjs';
+import { MAX_VIA_POINTS } from '../../static/js/parcours_via.mjs';
 
 const stop = (key, lon, lat = 0, name = key) => ({ key, lon, lat, name });
 const ordered = (keys, coords, date = '2025-07-12') => ({
@@ -175,4 +176,20 @@ test('mode seul : reporté sur toute la chaîne sans créer de points', () => {
     assert.deepEqual(patchFor(result, 'leg:X>B'), {
         key: 'leg:X>B', legMode: 'straight', via: null, plannedOff: null,
     });
+});
+
+test('répartition bornée au plafond partagé de points de passage', () => {
+    // Collision extrême (donnée ancienne ou plusieurs répartitions qui se
+    // rejoindraient) : le patch ne doit jamais dépasser le plafond validé par
+    // le serveur. X est au-delà de l'ancienne arrivée : tout l'ancien chemin
+    // tombe dans le premier trajet de remplacement.
+    const coords = { ...LINE, X: [15, 0] };
+    const via = Array.from({ length: MAX_VIA_POINTS + 20 }, (_, i) => [1 + i * 0.05, 0]);
+    const result = redistributeBrokenLegs(
+        ordered(['A', 'B', 'X'], coords),
+        ordered(['A', 'X', 'B'], coords),
+        [{ key: 'leg:A>B', via }],
+    );
+    assert.equal(patchFor(result, 'leg:A>X').via.length, MAX_VIA_POINTS);
+    assert.equal(patchFor(result, 'leg:X>B').via, null);
 });

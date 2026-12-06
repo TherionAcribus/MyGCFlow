@@ -657,8 +657,12 @@ INFO_CARD_STATES = ('force', 'hide')
 # selon le calcul : ligne droite si le service ne connaît pas de chemin
 # à cet endroit), ou [lon, lat, VIA_LINK] pour l'imposer — `line` : relié
 # en ligne droite (sentier inconnu des services), `route` : par les
-# chemins du service, même loin de lui.
-MAX_VIA_POINTS = 25
+# chemins du service, même loin de lui. 100 borne le coût d'un trajet
+# (101 tronçons, requêtes déjà découpées à 50 points pour les services —
+# trois lots quand tout est routable), pas une limite fournisseur ; la
+# constante cliente partagée vit dans
+# static/js/parcours_via.mjs et les tests comparent les deux valeurs.
+MAX_VIA_POINTS = 100
 VIA_LINKS = ('line', 'route')
 MAX_VISIT_MIN = 12 * 60                    # douze heures de visite à une étape
 MAX_OVERRIDES = 2000

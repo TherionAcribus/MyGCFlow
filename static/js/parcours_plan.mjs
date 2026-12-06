@@ -20,6 +20,7 @@ import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
 import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
 import { buildPlannedFeatures, buildTrackFeatures } from './parcours_plan_features.mjs';
 import { viaLink } from './parcours_routing.mjs';
+import { MAX_VIA_POINTS, appendDrawnVia } from './parcours_via.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -340,7 +341,6 @@ export function createParcoursPlan(deps) {
 
     const VIA_COLOR = '#0072c6';
     const VIA_LINE_COLOR = '#f76707';
-    const MAX_VIA_POINTS = 25;
     let viaStyles = null;        // construits au premier dessin (ol chargé)
 
     function viaStyle(role) {
@@ -569,16 +569,20 @@ export function createParcoursPlan(deps) {
     // --- Tracé à la main d'un trajet --------------------------------------------
     //
     // « Dessiner le trajet » (panneau du trajet dans la liste, ou clic droit
-    // sur son tracé) : chaque clic sur la carte ajoute un point, du départ
-    // vers l'arrivée ; la carte se déplace et zoome toujours. Terminer
-    // (bouton, Entrée, double-clic ou clic sur l'étape d'arrivée) remplace
-    // les points de passage du trajet par ceux du tracé — en ligne droite,
-    // ou reliés par les chemins du service si « Suivre les chemins » est
-    // coché (liaison automatique). Retour arrière retire le dernier point,
-    // Échap ou « Annuler » renonce sans rien changer. Barre d'outils
-    // flottante dans le viewport de la carte (`.parcours-draw-bar`), tracé
-    // en cours sur une couche à part (au-dessus du plan, jamais cliquable).
-    let drawing = null;          // { from, to, points: [[lon, lat]], cursor, bar, keys }
+    // sur son tracé) : chaque clic sur la carte ajoute un point. Sans point
+    // de passage existant, le tracé part du départ ; sinon il part du dernier
+    // point existant et le prolonge — terminer (bouton, Entrée, double-clic
+    // ou clic sur l'étape d'arrivée) AJOUTE les points tracés à la suite des
+    // existants, dans la limite de MAX_VIA_POINTS. Les nouveaux points sont
+    // en ligne droite, ou reliés par les chemins du service si « Suivre les
+    // chemins » est coché (liaison automatique) ; les liaisons des points
+    // existants ne changent pas. Retour arrière retire le dernier point du
+    // tracé en cours (jamais un point existant), Échap ou « Annuler » renonce
+    // sans rien changer. Barre d'outils flottante dans le viewport de la
+    // carte (`.parcours-draw-bar`), tracé en cours sur une couche à part
+    // (au-dessus du plan, jamais cliquable). Pour repartir de zéro, le
+    // panneau du trajet propose déjà « Effacer les points de passage ».
+    let drawing = null;          // { from, to, baseVia, points: [[lon, lat]], cursor, bar, keys }
     let drawSnap = false;        // « Suivre les chemins » : retenu d'un tracé à l'autre
     let drawLayer = null;
     let drawStyles = null;
@@ -618,8 +622,8 @@ export function createParcoursPlan(deps) {
         return from && to ? { a: [from.lon, from.lat], b: [to.lon, to.lat] } : null;
     }
 
-    // Tracé en cours : départ → points → pointeur (trait plein), pointeur →
-    // arrivée (pointillé : ce qui reste à tracer).
+    // Tracé en cours : départ → points existants → points ajoutés → pointeur
+    // (trait plein), pointeur → arrivée (pointillé : ce qui reste à tracer).
     function renderDraw() {
         const map = deps.getMap();
         if (!map) return;
@@ -628,7 +632,7 @@ export function createParcoursPlan(deps) {
         const ends = drawEnds();
         if (!drawing || !ends) return;
         const project = (p) => ol.proj.fromLonLat([p[0], p[1]]);
-        const done = [ends.a, ...drawing.points];
+        const done = [ends.a, ...drawing.baseVia, ...drawing.points];
         const head = drawing.cursor || done[done.length - 1];
         source.addFeatures([
             new ol.Feature({ role: 'drawLine', geometry: new ol.geom.LineString([...done, head].map(project)) }),
@@ -645,7 +649,15 @@ export function createParcoursPlan(deps) {
         closeFan();
         disarmMove();
         deps.hidePopup();
-        drawing = { from: fromKey, to: toKey, points: [], cursor: null };
+        const baseVia = (deps.legViaOf?.(fromKey, toKey) || []).map((point) => point.slice(0, 3));
+        if (baseVia.length >= MAX_VIA_POINTS) {
+            // Le mode n'a plus rien à ajouter : le dire tout de suite plutôt
+            // qu'à chaque clic. Le panneau du trajet permet déjà d'effacer
+            // les points pour repartir de zéro.
+            showToast(t('${n} points de passage au plus par trajet.', { n: MAX_VIA_POINTS }), 'warning');
+            return false;
+        }
+        drawing = { from: fromKey, to: toKey, baseVia, points: [], cursor: null };
         // Double-clic : termine le tracé au lieu de zoomer.
         drawing.zoomers = map.getInteractions().getArray()
             .filter((i) => i instanceof ol.interaction.DoubleClickZoom && i.getActive());
@@ -728,9 +740,10 @@ export function createParcoursPlan(deps) {
         const from = deps.stopByKey(drawing.from);
         const to = deps.stopByKey(drawing.to);
         const n = drawing.points.length;
-        const intro = t('Tracé à la main de ${from} à ${to} : cliquez le chemin sur la carte.', {
-            from: from ? stopLabel(from) : '', to: to ? stopLabel(to) : '',
-        });
+        const labels = { from: from ? stopLabel(from) : '', to: to ? stopLabel(to) : '' };
+        const intro = drawing.baseVia.length
+            ? t('Tracé à la main de ${from} à ${to} : cliquez la suite du chemin sur la carte.', labels)
+            : t('Tracé à la main de ${from} à ${to} : cliquez le chemin sur la carte.', labels);
         const count = n === 1 ? t('1 point posé') : t('${n} points posés', { n });
         drawing.bar.querySelector('.parcours-draw-text').textContent = `${intro} ${count}`;
         const undo = drawing.bar.querySelector('.parcours-draw-undo');
@@ -757,7 +770,7 @@ export function createParcoursPlan(deps) {
         const lastAt = last && map.getPixelFromCoordinate(ol.proj.fromLonLat([last[0], last[1]]));
         drawing.repeat = !!lastAt && Math.hypot(lastAt[0] - pixel[0], lastAt[1] - pixel[1]) < 6;
         if (drawing.repeat) return { handled: true };
-        if (drawing.points.length >= MAX_VIA_POINTS) {
+        if (drawing.baseVia.length + drawing.points.length >= MAX_VIA_POINTS) {
             showToast(t('${n} points de passage au plus par trajet.', { n: MAX_VIA_POINTS }), 'warning');
             return { handled: true };
         }
@@ -788,12 +801,18 @@ export function createParcoursPlan(deps) {
         endLegDraw();
     }
 
-    // Les points tracés remplacent ceux du trajet (aucun point : rien ne
-    // change — « Effacer les points de passage » sert à revenir au calcul).
+    // Les points tracés prolongent ceux du trajet (aucun nouveau point : rien
+    // ne change — « Effacer les points de passage » sert à repartir de zéro).
     function finishLegDraw() {
         const done = endLegDraw();
         if (!done || done.points.length === 0) return;
-        saveVia(done.from, done.to, done.points.map(([lon, lat]) => (drawSnap ? [lon, lat] : [lon, lat, 'line'])));
+        const drawn = done.points.map(([lon, lat]) => (drawSnap ? [lon, lat] : [lon, lat, 'line']));
+        const merged = appendDrawnVia(done.baseVia, drawn);
+        if (!merged.added) return;
+        if (merged.dropped) {
+            showToast(t('${n} points de passage au plus par trajet.', { n: MAX_VIA_POINTS }), 'warning');
+        }
+        saveVia(done.from, done.to, merged.via);
     }
 
     // Relevé des tests : points de passage dessinés (pixel compris) et, pour
@@ -1646,7 +1665,13 @@ export function createParcoursPlan(deps) {
         viaState,
         startLegDraw,
         cancelLegDraw,
-        drawState: () => (drawing ? { from: drawing.from, to: drawing.to, points: drawing.points.map((p) => [...p]), snap: drawSnap } : null),
+        drawState: () => (drawing ? {
+            from: drawing.from,
+            to: drawing.to,
+            base: drawing.baseVia.map((p) => [...p]),
+            points: drawing.points.map((p) => [...p]),
+            snap: drawSnap,
+        } : null),
         hoverRows: () => mapHoverRows,
     };
 }

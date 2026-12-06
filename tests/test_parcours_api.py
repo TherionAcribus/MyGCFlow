@@ -665,6 +665,12 @@ class AdjustmentTests(_Base):
             {"key": "leg:GC1>GC2", "legMode": "walk"}]}).get_json()
         leg = next(o for o in payload["overrides"] if o["key"] == "leg:GC1>GC2")
         self.assertEqual((leg["legMode"], len(leg["via"])), ("walk", 2))
+        # Le plafond exact est accepté (un sentier dessiné à la main peut en
+        # compter bien plus que les 25 d'origine).
+        payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "via": [[5, 45]] * store.MAX_VIA_POINTS}]}).get_json()
+        leg = next(o for o in payload["overrides"] if o["key"] == "leg:GC1>GC2")
+        self.assertEqual(len(leg["via"]), store.MAX_VIA_POINTS)
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
             {"key": "leg:GC1>GC2", "via": [], "legMode": None}]}).get_json()
         self.assertFalse(any(o["key"] == "leg:GC1>GC2" for o in payload["overrides"]))
@@ -737,7 +743,7 @@ class AdjustmentTests(_Base):
             ([{"key": "leg:GC1>GC2", "via": [[5]]}], "override-invalid"),
             ([{"key": "leg:GC1>GC2", "via": [[True, 45]]}], "override-invalid"),
             ([{"key": "leg:GC1>GC2", "via": "5,45"}], "override-invalid"),
-            ([{"key": "leg:GC1>GC2", "via": [[5, 45]] * 26}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[5, 45]] * (store.MAX_VIA_POINTS + 1)}], "override-invalid"),
             ([{"key": "leg:GC1>GC2", "via": [[5, 45, "avion"]]}], "override-invalid"),
             ([{"key": "leg:GC1>GC2", "via": [[5, 45, None, 1]]}], "override-invalid"),
             ("pas une liste", "override-invalid"),
@@ -749,6 +755,12 @@ class AdjustmentTests(_Base):
         # Tout ou rien : le rang 5 du premier cas n'a pas été écrit.
         inputs = self.get(f"/api/parcours/{pid}/inputs").get_json()
         self.assertEqual(inputs["overrides"][0]["rank"], 1)
+
+    def test_via_limit_matches_shared_client_constant(self):
+        # Pas de mécanisme de synchronisation entre Python et JS : le test est
+        # le garde-fou qui empêche les deux plafonds de diverger.
+        source = Path("static/js/parcours_via.mjs").read_text(encoding="utf-8")
+        self.assertIn(f"export const MAX_VIA_POINTS = {store.MAX_VIA_POINTS};", source)
 
     def test_places_and_bases(self):
         pid = self.create()["id"]

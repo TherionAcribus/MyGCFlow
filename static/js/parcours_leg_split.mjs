@@ -16,11 +16,11 @@
 // quand l'étape insérée est avant le départ, après l'arrivée, ou dans le
 // désordre géographique. Aucune dépendance au DOM : testé sous Node.
 import { LEG_KEY_PREFIX, legOverrideKey } from './parcours_reconstruct.mjs';
+import { MAX_VIA_POINTS } from './parcours_via.mjs';
 
 const EPS = 1e-9;
-// Même plafond que le serveur (parcours_store.py) : une collision de
-// répartitions ne doit jamais produire un patch refusé.
-const MAX_VIA_POINTS = 25;
+// Plafond partagé côté client (parcours_via.mjs), aligné sur le serveur :
+// une collision de répartitions ne doit jamais produire un patch refusé.
 
 export function parseLegOverrideKey(key) {
     if (typeof key !== 'string' || !key.startsWith(LEG_KEY_PREFIX)) return null;

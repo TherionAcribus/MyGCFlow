@@ -6,6 +6,7 @@ import { forcedLegMode, legOverrideKey, reconstructParcours } from '../../static
 import {
     cacheKey,
     legModeFor,
+    MAX_RUN_WAYPOINTS,
     anchorPath,
     legVia,
     partKey,
@@ -16,6 +17,7 @@ import {
     routeRuns,
     runsForLeg,
 } from '../../static/js/parcours_routing.mjs';
+import { MAX_VIA_POINTS } from '../../static/js/parcours_via.mjs';
 
 const LON_PER_KM = 1 / (111.195 * Math.cos(45 * Math.PI / 180));
 const applyMap = (rows) => new Map(rows.map((o) => [o.key, o]));
@@ -235,6 +237,27 @@ test('points de passage : un trajet découpé en tronçons, routés dans la mêm
     assert.equal(moved.keys[0], walk.keys[0]);
     assert.notEqual(moved.keys[1], walk.keys[1]);
     assert.notEqual(moved.keys[2], walk.keys[2]);
+});
+
+test('100 points de passage : tronçons découpés en requêtes de 50 points au plus', () => {
+    // Le plafond utilisateur ne change pas la limite fournisseur : 101
+    // tronçons pour un trajet complet, répartis en trois suites (49 + 49 + 3
+    // tronçons, donc 50 points au plus par requête).
+    assert.equal(MAX_VIA_POINTS, 100);
+    assert.equal(MAX_RUN_WAYPOINTS, 50);
+    const a = DAYS[0].stops[0];
+    const b = DAYS[0].stops[1];
+    const via = Array.from({ length: MAX_VIA_POINTS }, (_, i) => [
+        a.lon + (b.lon - a.lon) * (i + 1) / (MAX_VIA_POINTS + 1),
+        a.lat + (b.lat - a.lat) * (i + 1) / (MAX_VIA_POINTS + 1) + 0.00001,
+    ]);
+    const days = [{ date: '2025-07-12', stops: [a, b] }];
+    const runs = routeRuns(reconstructParcours({ days }),
+        applyMap([{ key: legOverrideKey('A', 'B'), via }]));
+    assert.deepEqual(runs.map((run) => run.keys.length), [49, 49, 3]);
+    assert.deepEqual(runs.map((run) => run.waypoints.length), [50, 50, 4]);
+    assert.equal(runs.every((run) => run.waypoints.length <= MAX_RUN_WAYPOINTS), true);
+    assert.equal(runs.flatMap((run) => run.legs).every((leg) => leg.key === 'A>B'), true);
 });
 
 test('points de passage : tronçons recollés, bouts raccordés aux étapes seulement', () => {

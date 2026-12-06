@@ -158,6 +158,48 @@ test('un simple clic sur le tracé ne pose rien', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('tracé à la main : le plafond compte les points existants et les points ajoutés', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const seeded = Array.from({ length: 99 }, () => [6.08, 45.86, 'line']);
+  expect((await request.patch(`/api/parcours/${id}/overrides`, {
+    data: { overrides: [{ key: `leg:${LEG}`, via: seeded }] },
+  })).ok()).toBeTruthy();
+
+  await openReady(page);
+  const state = await snapshot(page);
+  const leg = page.locator(`.parcours-leg[data-leg-key="${LEG}"]`);
+  await expect(leg).toHaveAttribute('data-via', '99');
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-draw').click();
+  const bar = page.locator('.parcours-draw-bar');
+  await expect(bar).toBeVisible();
+  await expect(bar).toContainText('cliquez la suite du chemin');
+  await expect.poll(async () => (await snapshot(page)).legDraw?.base.length).toBe(99);
+
+  const box = await page.locator('.ol-viewport').boundingBox();
+  const clickAt = async (fx, fy) => page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+  await clickAt(0.72, 0.72);
+  await expect.poll(async () => (await snapshot(page)).legDraw?.points.length).toBe(1);
+  // Le centième point est accepté ; le suivant est refusé et expliqué.
+  await clickAt(0.78, 0.78);
+  await expect.poll(async () => (await snapshot(page)).legDraw?.points.length).toBe(1);
+  await expect(page.locator('.gcm-toast.show').last()).toContainText('100 points de passage au plus par trajet.');
+
+  await bar.locator('.parcours-draw-finish').click();
+  const after = await adjusted(page, state.adjustmentRevision);
+  expect(after.overrides.find((o) => o.key === `leg:${LEG}`)?.via).toHaveLength(100);
+  await expect(leg).toHaveAttribute('data-via', '100');
+
+  // Trajet déjà plein : le mode dessin ne s'ouvre plus, le toast l'explique
+  // plutôt que de laisser cliquer sans effet.
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-draw').click();
+  await expect(page.locator('.parcours-draw-bar')).toHaveCount(0);
+  await expect(page.locator('.gcm-toast.show').last()).toContainText('100 points de passage au plus par trajet.');
+  expect(errors).toEqual([]);
+});
+
 test('tracé à la main : clics sur la carte, retirer le dernier, terminer ou annuler', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);
@@ -194,6 +236,8 @@ test('tracé à la main : clics sur la carte, retirer le dernier, terminer ou an
   state = await adjusted(page, revision);
   await expect.poll(async () => (await viaOf(page)).map((p) => p.link)).toEqual(['line', 'line']);
   await expect(leg).toHaveAttribute('data-via', '2');
+  const firstDrawn = state.overrides.find((o) => o.key === `leg:${LEG}`)?.via;
+  expect(firstDrawn).toHaveLength(2);
   const day1 = state.days[0].date;
   await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(state.days[0].times.length + 2);
 
@@ -213,19 +257,29 @@ test('tracé à la main : clics sur la carte, retirer le dernier, terminer ou an
   expect(await viaOf(page)).toHaveLength(2);
 
   // Double-clic : termine (le second clic ne pose pas de point en double).
+  // Le tracé prolonge les deux points déjà posés au lieu de les remplacer.
+  const beforeSecondDraw = state.adjustmentRevision;
   await leg.locator('.parcours-leg-toggle').click();
   await leg.locator('.parcours-leg-draw').click();
+  await expect(bar).toContainText('cliquez la suite du chemin');
+  await expect.poll(async () => (await drawn())?.base.length).toBe(2);
   await click(-30, 60);
   const end = await at(-60, 40);
   await page.mouse.dblclick(end.x, end.y);
   await expect(bar).toHaveCount(0);
-  await expect.poll(async () => (await viaOf(page)).length).toBe(2);
-  const replaced = await viaOf(page);
-  // Les points du nouveau tracé remplacent les anciens.
-  expect(Math.abs(replaced[1].pixel[0] - (mid[0] - 60))).toBeLessThan(3);
+  state = await adjusted(page, beforeSecondDraw);
+  let savedVia = state.overrides.find((o) => o.key === `leg:${LEG}`)?.via;
+  expect(savedVia).toHaveLength(4);
+  // Les deux premiers points sont inchangés ; les deux nouveaux leur succèdent.
+  expect(savedVia.slice(0, 2)).toEqual(firstDrawn);
+  const fourDrawn = savedVia.map((point) => [...point]);
+  await expect.poll(async () => (await viaOf(page)).length).toBe(4);
+  const prolonged = await viaOf(page);
+  expect(Math.abs(prolonged[3].pixel[0] - (mid[0] - 60))).toBeLessThan(3);
 
   // « Suivre les chemins » coché, fin par un clic sur l'étape d'arrivée :
-  // points en liaison automatique.
+  // le nouveau point est en liaison automatique, les anciens gardent la leur.
+  const beforeSnapDraw = state.adjustmentRevision;
   await leg.locator('.parcours-leg-toggle').click();
   await leg.locator('.parcours-leg-draw').click();
   await bar.locator('.parcours-draw-snap').check();
@@ -233,7 +287,11 @@ test('tracé à la main : clics sur la carte, retirer le dernier, terminer ou an
   const arrival = await toPage(page, (await snapshot(page)).stopPixels.GCPAR02);
   await page.mouse.click(arrival.x, arrival.y);
   await expect(bar).toHaveCount(0);
-  await expect.poll(async () => (await viaOf(page)).map((p) => p.link)).toEqual(['auto']);
+  state = await adjusted(page, beforeSnapDraw);
+  savedVia = state.overrides.find((o) => o.key === `leg:${LEG}`)?.via;
+  expect(savedVia).toHaveLength(5);
+  expect(savedVia.slice(0, 4)).toEqual(fourDrawn);
+  await expect.poll(async () => (await viaOf(page)).map((p) => p.link)).toEqual(['line', 'line', 'line', 'line', 'auto']);
   expect(errors).toEqual([]);
 });
 
