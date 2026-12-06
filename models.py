@@ -514,7 +514,10 @@ class RouteLegCache(db.Model):
     """Itinéraire d'un trajet calculé par un fournisseur (lot 6,
     parcours_routing.py), partagé par tous les parcours. `geometry` null :
     pas de route possible (ligne droite), re-vérifié après quelques
-    semaines."""
+    semaines. `fetched_at` : écriture ; `last_hit_at` : dernière lecture
+    servie du cache — une ligne non relue depuis CACHE_PURGE_AFTER_DAYS
+    jours est purgée au démarrage (les positions intermédiaires d'un point
+    de passage glissé n'y sont jamais redemandées)."""
     __tablename__ = 'route_leg_cache'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -525,6 +528,7 @@ class RouteLegCache(db.Model):
     distance_m = db.Column(db.Float)
     duration_s = db.Column(db.Float)
     fetched_at = db.Column(db.DateTime)
+    last_hit_at = db.Column(db.DateTime)
 
     __table_args__ = (
         db.UniqueConstraint('provider', 'profile', 'leg_key', name='uq_route_leg_cache'),

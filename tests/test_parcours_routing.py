@@ -518,6 +518,122 @@ class CacheTests(_Db):
                 pr.route_legs(db.session, self.CONFIG, profile, waypoints)
 
 
+class PurgeTests(_Db):
+    """Purge du cache d'itinéraires : une ligne non relue depuis
+    CACHE_PURGE_AFTER_DAYS jours est du bruit (positions intermédiaires
+    d'un point de passage glissé, jamais redemandées) ; une ligne encore
+    relue voit son last_hit_at rafraîchi et n'est jamais purgée."""
+
+    CONFIG = CacheTests.CONFIG
+
+    def fake_get(self, url, **kwargs):
+        return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
+
+    def _row(self, a=A, b=B):
+        return RouteLegCache.query.filter_by(
+            provider='fossgis', profile='foot',
+            leg_key=pr.leg_key(a, b, self.CONFIG['fossgis_url'])).one()
+
+    def test_write_and_hit_refresh_last_hit_at(self):
+        """Une écriture pose last_hit_at ; une lecture servie du cache le
+        rafraîchit quand il a plus d'un jour — sans nouvel appel réseau."""
+        with mock.patch('requests.get', side_effect=self.fake_get):
+            pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+        first_hit = self._row().last_hit_at
+        self.assertIsNotNone(first_hit)
+        self.assertGreater(first_hit, datetime.now() - timedelta(minutes=1))
+        # Lecture dans la foulée : pas de réécriture inutile, la valeur ne
+        # bouge pas (le suivi ne doit pas ajouter une écriture par calcul).
+        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+            again = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+        self.assertEqual((again['requested'], get.call_count), (0, 0))
+        db.session.expire_all()
+        self.assertEqual(self._row().last_hit_at, first_hit)
+        # Lecture plus d'un jour après : last_hit_at est rafraîchi, toujours
+        # sans réseau.
+        row = self._row()
+        row.last_hit_at = datetime.now() - timedelta(days=2)
+        db.session.commit()
+        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+            again = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+        self.assertEqual((again['requested'], get.call_count), (0, 0))
+        self.assertEqual(again['legs'][0]['cached'], True)
+        db.session.expire_all()
+        self.assertGreater(self._row().last_hit_at, datetime.now() - timedelta(minutes=1))
+
+    def test_noroute_hit_also_refreshes_last_hit_at(self):
+        """Un verdict « pas de route » servi du cache compte comme une
+        lecture : il n'est pas purgé tant que le trajet est redemandé."""
+        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
+            pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+        row = self._row()
+        row.last_hit_at = datetime.now() - timedelta(days=2)
+        db.session.commit()
+        with mock.patch('requests.get') as get:
+            pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+        get.assert_not_called()
+        db.session.expire_all()
+        self.assertGreater(self._row().last_hit_at, datetime.now() - timedelta(minutes=1))
+
+    def test_purge_cache_removes_only_unread_rows(self):
+        """purge_cache oublie les lignes non relues depuis
+        CACHE_PURGE_AFTER_DAYS jours — trouvées ou verdicts « pas de
+        route » — et garde les lignes relues récemment ou jamais suivies
+        (last_hit_at NULL, conservatisme)."""
+        now = datetime.now()
+        old = now - timedelta(days=pr.CACHE_PURGE_AFTER_DAYS + 1)
+        rows = [
+            # relue récemment : gardée
+            RouteLegCache(provider='fossgis', profile='car', leg_key='recent',
+                          geometry='[[6.1,45.9],[6.12,45.91]]',
+                          fetched_at=old, last_hit_at=now - timedelta(days=5)),
+            # trouvée mais non relue depuis longtemps : purgée
+            RouteLegCache(provider='fossgis', profile='car', leg_key='vieille',
+                          geometry='[[6.1,45.9],[6.12,45.91]]',
+                          fetched_at=now - timedelta(days=200),
+                          last_hit_at=old),
+            # verdict « pas de route » non relu : purgé aussi (le TTL de
+            # re-vérification ne joue que sur les lignes encore demandées)
+            RouteLegCache(provider='fossgis', profile='car', leg_key='noroute',
+                          geometry=None, fetched_at=old, last_hit_at=old),
+            # jamais suivie (NULL) : gardée par prudence
+            RouteLegCache(provider='fossgis', profile='car', leg_key='orpbeline',
+                          geometry='[[6.1,45.9],[6.12,45.91]]',
+                          fetched_at=old, last_hit_at=None),
+            # limite exacte : relue dans les CACHE_PURGE_AFTER_DAYS jours
+            RouteLegCache(provider='ors', profile='hike', leg_key='limite',
+                          geometry='[[6.1,45.9]]', fetched_at=old,
+                          last_hit_at=now - timedelta(days=pr.CACHE_PURGE_AFTER_DAYS - 1)),
+        ]
+        db.session.add_all(rows)
+        db.session.commit()
+        removed = pr.purge_cache(db.session)
+        self.assertEqual(removed, 2)
+        self.assertEqual(sorted(row.leg_key for row in RouteLegCache.query.all()),
+                         ['limite', 'orpbeline', 'recent'])
+        # Rien à purger une seconde fois.
+        self.assertEqual(pr.purge_cache(db.session), 0)
+
+    def test_purge_runs_at_startup(self):
+        """La purge est lancée à l'ouverture de l'application (create_app),
+        après les migrations — une fois par lancement, jamais par requête."""
+        old = datetime.now() - timedelta(days=pr.CACHE_PURGE_AFTER_DAYS + 1)
+        db.session.add(RouteLegCache(
+            provider='fossgis', profile='car', leg_key='bruit-de-glisser',
+            geometry='[[6.1,45.9],[6.12,45.91]]', fetched_at=old, last_hit_at=old))
+        db.session.commit()
+        self.assertEqual(RouteLegCache.query.count(), 1)
+        # Une seconde application sur la même base (même fichier SQLite) :
+        # son ouverture purge la ligne non relue.
+        from app import create_app
+        uri = self.app.config['SQLALCHEMY_DATABASE_URI']
+        other = create_app({'SQLALCHEMY_DATABASE_URI': uri})
+        with other.app_context():
+            db.engine.dispose()
+        db.session.expire_all()
+        self.assertEqual(RouteLegCache.query.count(), 0)
+
+
 class ApiTests(_Db):
     def setUp(self):
         super().setUp()

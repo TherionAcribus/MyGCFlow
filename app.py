@@ -46,6 +46,14 @@ def create_app(config_object=None):
     with app.app_context():
         db.create_all()
         migrations.upgrade(db)
+        # Entretien du cache d'itinéraires : une ligne non relue depuis
+        # longtemps (positions intermédiaires d'un point de passage glissé)
+        # est oubliée — une fois par lancement, jamais par requête.
+        import parcours_routing
+        removed = parcours_routing.purge_cache(db.session)
+        if removed:
+            print(f"[parcours] cache d'itinéraires : {removed} tronçon(s) "
+                  f"non relu(s) depuis {parcours_routing.CACHE_PURGE_AFTER_DAYS} jours oublié(s)")
 
     return app
 

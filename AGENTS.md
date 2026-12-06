@@ -968,7 +968,12 @@ s'il manque (cas constaté le 2026-11-07 : filtres réduits à la France).
   `MIN_INTERVAL_S`) ; `quota` et `key` ne sont jamais retentés.
 - Un verdict « sans route » (`route_leg_cache.geometry` NULL) est
   re-vérifié après `NO_ROUTE_TTL_DAYS` = 30 jours ; un `fetched_at` NULL
-  vaut périmé. Les itinéraires trouvés, eux, sont gardés indéfiniment.
+  vaut périmé. Les itinéraires trouvés, eux, sont gardés tant qu'ils sont
+  relus : chaque lecture servie du cache rafraîchit `last_hit_at` (migration
+  v37, au plus une écriture par jour et par ligne), et `purge_cache` —
+  lancée au démarrage par `create_app` — oublie les lignes non relues depuis
+  `CACHE_PURGE_AFTER_DAYS` = 90 jours (bruit des positions intermédiaires
+  de points de passage glissés).
 
 ## Benchmark saut de la barre de chronologie
 

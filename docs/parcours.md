@@ -2099,7 +2099,16 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
   sans route possible y est gardé sans géométrie : le verdict est
   re-vérifié après 30 jours (`NO_ROUTE_TTL_DAYS`) — une route nouvelle ou
   un fournisseur réparé peut alors répondre ; les itinéraires trouvés, eux,
-  sont gardés (vidéo reproductible). « Pas de route » portant sur toute
+  sont gardés (vidéo reproductible) tant qu'ils sont relus. Chaque lecture
+  servie du cache rafraîchit `last_hit_at` (au plus une écriture par jour
+  et par ligne) ; au démarrage de l'application, `purge_cache` oublie les
+  lignes non relues depuis 90 jours (`CACHE_PURGE_AFTER_DAYS`) — chaque
+  glisser d'un point de passage écrit deux tronçons à des positions
+  intermédiaires jamais redemandées, et la table grossirait sans fin. Le
+  critère est la relecture plutôt que la correspondance avec les parcours
+  actuels : la table ne garde des extrémités que leur empreinte sha1, pas
+  leurs coordonnées, et une ligne encore utile à la reproductibilité est
+  précisément une ligne encore relue. « Pas de route » portant sur toute
   une requête de plusieurs trajets, elle
   est re-découpée par dichotomie jusqu'à isoler le ou les coupables
   (`_route_chunk`) — les trajets routables voisins gardent leur itinéraire.

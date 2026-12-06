@@ -596,6 +596,25 @@ def _v36_serveur_cache_itineraires(db):
         conn.exec_driver_sql("DELETE FROM route_leg_cache")
 
 
+def _v37_derniere_lecture_cache_itineraires(db):
+    # Itinéraires : suivi de la dernière lecture servie du cache
+    # (route_leg_cache.last_hit_at), pour purger les lignes non relues —
+    # les positions intermédiaires d'un point de passage glissé ne sont
+    # jamais redemandées et la table grossissait sans fin. Les lignes
+    # existantes démarrent à l'instant de la migration : période de grâce,
+    # rien n'est purgé avant d'avoir eu le temps d'être relu. Idempotent.
+    from datetime import datetime
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in
+                   conn.exec_driver_sql("PRAGMA table_info(route_leg_cache)")}
+        if "last_hit_at" not in columns:
+            conn.exec_driver_sql(
+                "ALTER TABLE route_leg_cache ADD COLUMN last_hit_at DATETIME")
+        conn.exec_driver_sql(
+            "UPDATE route_leg_cache SET last_hit_at = ? WHERE last_hit_at IS NULL",
+            (datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f'),))
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -633,6 +652,7 @@ MIGRATIONS = [
     (34, _v34_points_de_passage_parcours),
     (35, _v35_traces_prevues_parcours),
     (36, _v36_serveur_cache_itineraires),
+    (37, _v37_derniere_lecture_cache_itineraires),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

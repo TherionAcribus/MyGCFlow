@@ -28,6 +28,17 @@ ne sont jamais retentés — insister ne changerait rien.
 Une requête couvre une suite de trajets de même profil (MAX_WAYPOINTS points
 au plus) : une journée coûte une poignée d'appels, découpés ensuite trajet
 par trajet.
+
+Le cache se purge au démarrage de l'application (purge_cache, appelée par
+create_app) : une ligne non relue depuis CACHE_PURGE_AFTER_DAYS jours est
+oubliée. Chaque glisser d'un point de passage y écrit deux tronçons à des
+positions intermédiaires qui ne seront jamais redemandées — sans purge, la
+table grossirait indéfiniment. Le critère est la relecture, pas la
+correspondance avec les parcours actuels : la table ne garde des extrémités
+que leur empreinte sha1 (leg_key), pas leurs coordonnées — et c'est la
+relecture qui mesure justement le bruit. Les lignes encore demandées (vidéo
+reproductible hors ligne) voient leur `last_hit_at` rafraîchi à chaque
+lecture et ne sont jamais purgées.
 """
 
 from __future__ import annotations
@@ -68,6 +79,18 @@ RETRY_DELAY_S = {PROVIDER_FOSSGIS: 2.0, PROVIDER_ORS: 3.0}
 # fournisseur réparé peut alors répondre. Les itinéraires trouvés, eux,
 # sont gardés : la vidéo reste reproductible.
 NO_ROUTE_TTL_DAYS = 30
+# Durée de conservation d'une ligne du cache non relue (purge au démarrage,
+# purge_cache). Chaque glisser d'un point de passage écrit deux tronçons à
+# des positions intermédiaires jamais redemandées : sans purge, la table
+# grossirait indéfiniment. 90 jours sans relecture : le trajet n'entre plus
+# dans aucun usage courant — sa reproductibilité hors ligne n'a plus lieu
+# d'être, et le cas échéant il serait simplement recalculé.
+CACHE_PURGE_AFTER_DAYS = 90
+# Une lecture servie du cache rafraîchit last_hit_at au plus une fois par
+# jour par ligne : le suivi ne doit pas ajouter une écriture à chaque calcul
+# entièrement servi du cache — la résolution d'un jour est sans effet sur
+# une purge à 90 jours.
+CACHE_HIT_REFRESH_DAYS = 1
 USER_AGENT = f"MyGCFlow/{__version__} (parcours ; +{REPO_URL})"
 
 _OSRM_PROFILES = {'foot': 'foot', 'bike': 'bike', 'car': 'car'}
@@ -341,6 +364,7 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
     stale = datetime.now() - timedelta(days=NO_ROUTE_TTL_DAYS)
     def usable(row):
         return row.geometry is not None or (row.fetched_at or datetime.min) >= stale
+    hits = [rows[k] for k in keys if k in rows and usable(rows[k])]
     legs = [_leg_dict(rows[k], True) if k in rows and usable(rows[k]) else None for k in keys]
     missing = [i for i, leg in enumerate(legs) if leg is None]
     requested = 0
@@ -381,13 +405,40 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
                 row.distance_m = result[1] if result else None
                 row.duration_s = result[2] if result else None
                 row.fetched_at = now
+                row.last_hit_at = now   # une ligne fraîchement calculée est demandée à l'instant
                 legs[i] = _leg_dict(row, False)
             session.commit()
         if errors:
             error = errors[0].code
             break
+    # Suivi de lecture : les lignes servies du cache rafraîchissent leur
+    # last_hit_at — une ligne non relue depuis CACHE_PURGE_AFTER_DAYS jours
+    # sera purgée au prochain démarrage. Au plus une écriture par jour et
+    # par ligne : un calcul entièrement servi du cache reste sans écriture.
+    now = datetime.now()
+    refresh_before = now - timedelta(days=CACHE_HIT_REFRESH_DAYS)
+    stale_hits = {row.id: row for row in hits
+                  if (row.last_hit_at or datetime.min) < refresh_before}
+    if stale_hits:
+        with _cache_write_lock:
+            for row in stale_hits.values():
+                row.last_hit_at = now
+            session.commit()
     return {'legs': legs, 'provider': provider, 'requested': requested, 'error': error,
             'truncated': truncated}
+
+
+def purge_cache(session, now: datetime | None = None) -> int:
+    """Oublie les lignes non relues depuis CACHE_PURGE_AFTER_DAYS jours et
+    renvoie leur nombre. Lancée au démarrage de l'application (create_app),
+    pas à chaque requête. Une ligne jamais suivie (last_hit_at NULL) est
+    gardée par prudence — le suivi existe depuis la migration v37, qui a
+    rempli les lignes antérieures à l'instant de la migration."""
+    cutoff = (now or datetime.now()) - timedelta(days=CACHE_PURGE_AFTER_DAYS)
+    removed = session.query(RouteLegCache).filter(
+        RouteLegCache.last_hit_at < cutoff).delete(synchronize_session=False)
+    session.commit()
+    return removed
 
 
 def cache_stats(session) -> dict:

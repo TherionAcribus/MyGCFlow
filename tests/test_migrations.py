@@ -360,6 +360,45 @@ class SchemaMigrationTests(unittest.TestCase):
             count = conn.execute("SELECT COUNT(*) FROM route_leg_cache").fetchone()[0]
         self.assertEqual(count, 0)
 
+    def test_route_leg_cache_gains_last_hit_at(self):
+        # Base v36 : le suivi de dernière lecture n'existe pas ; la migration
+        # crée la colonne et la remplit à l'instant de la migration — période
+        # de grâce : rien n'est purgé avant d'avoir eu le temps d'être relu.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO route_leg_cache (provider, profile, leg_key, geometry, fetched_at) "
+                "VALUES ('fossgis', 'car', 'empreinte', '[[6.1,45.9],[6.12,45.91]]', "
+                "'2026-01-01 00:00:00')")
+            conn.execute("ALTER TABLE route_leg_cache DROP COLUMN last_hit_at")
+            conn.execute("PRAGMA user_version = 36")
+        self.assertNotIn('last_hit_at', self._columns('route_leg_cache'))
+
+        app = self._create_app()
+
+        self.assertIn('last_hit_at', self._columns('route_leg_cache'))
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT last_hit_at, fetched_at FROM route_leg_cache").fetchone()
+        self.assertIsNotNone(row[0])
+        # Remplie à l'instant de la migration, pas au fetched_at d'origine.
+        self.assertFalse(str(row[0]).startswith('2026-01-01'), row)
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
+        # Idempotent : rejouer la migration ne casse rien — la valeur déjà
+        # remplie n'est pas réécrite (les lectures suivies entre-temps ne
+        # seraient pas perdues).
+        with self._connect() as conn:
+            before = conn.execute(
+                "SELECT last_hit_at FROM route_leg_cache").fetchone()[0]
+        with app.app_context():
+            migrations._v37_derniere_lecture_cache_itineraires(db)
+            migrations._v37_derniere_lecture_cache_itineraires(db)
+        with self._connect() as conn:
+            after = conn.execute(
+                "SELECT last_hit_at FROM route_leg_cache").fetchone()[0]
+        self.assertEqual(before, after)
+
 
 if __name__ == '__main__':
     unittest.main()
