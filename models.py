@@ -342,6 +342,10 @@ class ParcoursOverride(db.Model):
     # Fiche de l'étape (lot « fiches ») : « force » (toujours, même filtrée)
     # ou « hide » (jamais) ; null : suit les réglages de l'onglet Style.
     info_card = db.Column(db.String(8))
+    # Points de passage d'un trajet (clé « leg:<départ>><arrivée> »), JSON
+    # [[lon, lat], …] dans l'ordre du trajet : repères donnés au calcul
+    # d'itinéraire (ou sommets d'une ligne droite brisée sans itinéraire).
+    via = db.Column(db.Text)
 
     __table_args__ = (
         db.UniqueConstraint('parcours_id', 'stop_key', name='uq_parcours_override_key'),

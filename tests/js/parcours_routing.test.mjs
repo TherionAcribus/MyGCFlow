@@ -7,7 +7,11 @@ import {
     cacheKey,
     legModeFor,
     anchorPath,
+    legVia,
+    partKey,
     pendingRuns,
+    VIA_SNAP_KM,
+    straightViaPaths,
     routeEffects,
     routeRuns,
 } from '../../static/js/parcours_routing.mjs';
@@ -179,4 +183,112 @@ test('parcours à vélo : les trajets courts au vélo, la voiture au-delà de bi
     // Mêmes trajets : le vélo va plus vite que la marche.
     const minutes = (r) => r.days[0].legs[0].minutes;
     assert.ok(minutes(recon) < minutes(onFoot));
+});
+
+test('points de passage : un trajet découpé en tronçons, routés dans la même suite', () => {
+    const v1 = [5.003, 45.002];
+    const v2 = [5.005, 45.002];
+    const overrides = applyMap([{ key: legOverrideKey('A', 'B'), via: [v1, v2] }]);
+    assert.deepEqual(legVia(overrides, 'A', 'B'), [v1, v2]);
+    assert.equal(legVia(overrides, 'B', 'C'), null);
+    const runs = routeRuns(reconstructParcours({ days: DAYS }), overrides);
+    const walk = runs[0];
+    assert.deepEqual(walk.keys, [partKey('A>B', at('A'), v1), partKey('A>B', v1, v2), partKey('A>B', v2, at('B')), 'B>C']);
+    assert.deepEqual(walk.waypoints, [at('A'), v1, v2, at('B'), at('C')]);
+    assert.deepEqual(walk.legs.map((l) => [l.key, l.part, l.parts]),
+        [['A>B', 0, 3], ['A>B', 1, 3], ['A>B', 2, 3], ['B>C', 0, 1]]);
+    // Déplacer un point ne change que les deux tronçons qui le touchent.
+    const moved = routeRuns(reconstructParcours({ days: DAYS }),
+        applyMap([{ key: legOverrideKey('A', 'B'), via: [v1, [5.0051, 45.002]] }]))[0];
+    assert.equal(moved.keys[0], walk.keys[0]);
+    assert.notEqual(moved.keys[1], walk.keys[1]);
+    assert.notEqual(moved.keys[2], walk.keys[2]);
+});
+
+test('points de passage : tronçons recollés, bouts raccordés aux étapes seulement', () => {
+    const v1 = [5.003, 45.002];
+    const overrides = applyMap([{ key: legOverrideKey('A', 'B'), via: [v1] }]);
+    const runs = routeRuns(reconstructParcours({ days: DAYS }), overrides);
+    const [k0, k1] = runs[0].keys;
+    // Pas encore calculé : ligne brisée par les points (brouillon), sans durée.
+    let effects = routeEffects(runs, new Map());
+    assert.deepEqual(effects.drafts.get('A>B'), [at('A'), v1, at('B')]);
+    assert.equal(effects.paths.has('A>B'), false);
+    assert.equal(effects.missing, 4);                                           // A>B (une fois), B>C, C>D, D>E
+    // Calculé : le service rattache v1 à un sentier voisin (v1s) — le trajet
+    // passe par v1s sans aller-retour jusqu'à v1 ; seuls ses bouts rejoignent
+    // les étapes.
+    const v1s = [5.003, 45.0021];
+    const a0 = [at('A')[0], 45.0001];
+    const cache = new Map([
+        [cacheKey('foot', k0), { path: [a0, v1s], distanceM: 300, durationS: 240 }],
+        [cacheKey('foot', k1), { path: [v1s, at('B')], distanceM: 400, durationS: 300 }],
+    ]);
+    effects = routeEffects(runs, cache);
+    assert.deepEqual(effects.paths.get('A>B'), [at('A'), a0, v1s, at('B')]);
+    const hint = effects.hints.get('A>B');
+    const off = anchorPath([a0, v1s, at('B')], at('A'), at('B')).offKm;
+    assert.ok(Math.abs(hint.km - (0.7 + off)) < 1e-9);
+    assert.ok(Math.abs(hint.minutes - (540 / 60 + off / 4.5 * 60)) < 1e-9);
+    assert.equal(effects.drafts.has('A>B'), false);
+    // Un tronçon sans route : ligne droite au pas du mode, le reste routé.
+    cache.set(cacheKey('foot', k1), { path: null });
+    effects = routeEffects(runs, cache);
+    assert.deepEqual(effects.paths.get('A>B').slice(-2), [v1, at('B')]);
+    const straight = effects.hints.get('A>B');
+    assert.ok(straight.km > 0.3);
+});
+
+test('points de passage sans itinéraire : ligne brisée par les points', () => {
+    const v1 = [5.2, 45.1];
+    const recon = reconstructParcours({ days: DAYS });
+    // C → D en ligne droite imposée : jamais routé, ligne brisée.
+    const straight = applyMap([{ key: legOverrideKey('C', 'D'), legMode: 'straight', via: [v1] }]);
+    assert.deepEqual(straightViaPaths(recon, straight), new Map([['C>D', [at('C'), v1, at('D')]]]));
+    assert.equal(routeRuns(recon, straight).some((r) => r.legs.some((l) => l.key === 'C>D')), false);
+    // Trajet routable : laissé au calcul… sauf itinéraires désactivés.
+    const routable = applyMap([{ key: legOverrideKey('A', 'B'), via: [v1] }]);
+    assert.equal(straightViaPaths(recon, routable).size, 0);
+    assert.deepEqual(straightViaPaths(recon, routable, { routing: false }).get('A>B'), [at('A'), v1, at('B')]);
+    // Trajet sur une trace : la trace prime.
+    assert.equal(straightViaPaths(recon, routable, { routing: false, skip: new Set(['A>B']) }).size, 0);
+});
+
+test('point hors des chemins du service : ses tronçons passent en ligne droite', () => {
+    // Sentier inconnu du service : il rattache le point à une route à
+    // ~220 m (au nord) et y fait passer le trajet.
+    const v1 = [5.003, 45.0];
+    const road = [5.003, 45.002];
+    const recon = reconstructParcours({ days: DAYS });
+    const runsOf = (via) => routeRuns(recon, applyMap([{ key: legOverrideKey('A', 'B'), via: [via] }]));
+    const routed = (runs) => new Map([
+        [cacheKey('foot', runs[0].keys[0]), { path: [at('A'), road], distanceM: 900, durationS: 700 }],
+        [cacheKey('foot', runs[0].keys[1]), { path: [road, at('B')], distanceM: 900, durationS: 700 }],
+    ]);
+    assert.ok(VIA_SNAP_KM < 0.2);
+
+    // Automatique : rattaché loin → ligne droite A → v1 → B, au pas.
+    let runs = runsOf(v1);
+    let effects = routeEffects(runs, routed(runs));
+    assert.deepEqual(effects.paths.get('A>B'), [at('A'), v1, at('B')]);
+    assert.deepEqual(effects.autoLines.get('A>B'), [0]);
+    const km = effects.hints.get('A>B').km;
+    assert.ok(Math.abs(effects.hints.get('A>B').minutes - km / 4.5 * 60) < 1e-9);
+
+    // « Par les chemins » imposé : le trajet du service, même loin.
+    runs = runsOf([...v1, 'route']);
+    effects = routeEffects(runs, routed(runs));
+    assert.deepEqual(effects.paths.get('A>B'), [at('A'), road, at('B')]);
+    assert.equal(effects.autoLines.has('A>B'), false);
+
+    // « Ligne droite » imposée : ses tronçons ne sont même pas demandés.
+    runs = runsOf([...v1, 'line']);
+    assert.equal(runs[0].keys.some((k) => k.startsWith('A>B')), false);
+    assert.deepEqual(runs[0].lines.map((l) => [l.key, l.part]), [['A>B', 0], ['A>B', 1]]);
+    assert.deepEqual(pendingRuns(runs, new Map()).flatMap((r) => r.keys), ['B>C', 'C>D', 'D>E']);
+    effects = routeEffects(runs, new Map());
+    assert.deepEqual(effects.paths.get('A>B'), [at('A'), v1, at('B')]);
+    assert.equal(effects.drafts.has('A>B'), false);
+    // Les trajets voisins reprennent leur suite après la ligne droite.
+    assert.deepEqual(runs[1].waypoints[0], at('B'));
 });

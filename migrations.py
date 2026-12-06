@@ -559,6 +559,15 @@ def _v33_ordre_photos_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN sort_index INTEGER")
 
 
+def _v34_points_de_passage_parcours(db):
+    # Parcours : points de passage d'un trajet (JSON [[lon, lat], …] sur
+    # l'ajustement « leg:<départ>><arrivée> »). Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_override)")}
+        if "via" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_override ADD COLUMN via TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -593,6 +602,7 @@ MIGRATIONS = [
     (31, _v31_mode_doux_parcours),
     (32, _v32_geocaches_manuelles_parcours),
     (33, _v33_ordre_photos_parcours),
+    (34, _v34_points_de_passage_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

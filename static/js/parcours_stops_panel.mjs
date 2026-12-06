@@ -87,8 +87,8 @@ function legDurationText(minutes) {
 //          moveStopToDay, resetDayOrder, overrideOf, placeOf, pinnedTimeOf,
 //          pinStopTime, excludeStop, startPlaceMove, buildIconPicker,
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
-//          placeCategories, customIcons, getMap, showDataTab, legPathOf,
-//          setSelectedStops }
+//          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
+//          legViaOf, setSelectedStops }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -1219,7 +1219,7 @@ export function createStopsPanel(deps) {
         const forced = forcedLegMode(overridesMap(), from.key, to.key);
         const groundKm = groundDistanceKm([from.lon, from.lat], [to.lon, to.lat]);
         // Trajet sur une trace GPS : chemin connu sans itinéraire calculé.
-        const path = leg?.routed ? null : (deps.legPathOf?.(pairKey) || null);
+        const path = leg?.routed ? null : (deps.trackPathOf?.(pairKey) || null);
         let km = leg?.km ?? groundKm;
         if (path) {
             if (!pathKmMemo.has(path)) pathKmMemo.set(path, pathLengthKm(path));
@@ -1245,6 +1245,10 @@ export function createStopsPanel(deps) {
         item.dataset.toKey = to.key;
         item.dataset.mode = mode;
         if (forced) item.dataset.forced = forced;
+        // Points de passage (glissés sur le plan) : comptés dans la ligne,
+        // effaçables depuis son panneau.
+        const via = deps.legViaOf?.(from.key, to.key) || null;
+        if (via) item.dataset.via = String(via.length);
 
         const toggle = document.createElement('button');
         toggle.type = 'button';
@@ -1260,6 +1264,10 @@ export function createStopsPanel(deps) {
         const parts = [legModeLabel(mode), formatKm(km)];
         if (Number.isFinite(minutes)) parts.push(legDurationText(minutes));
         if (path) parts.push(t('trace GPS'));
+        else if (via) {
+            parts.push(via.length === 1 ? t('1 point de passage')
+                : t('${n} points de passage', { n: via.length }));
+        }
         const text = document.createElement('span');
         text.className = 'parcours-leg-text';
         text.textContent = parts.join(' · ');
@@ -1301,6 +1309,22 @@ export function createStopsPanel(deps) {
                 group.append(option);
             }
             item.append(group);
+            const viaBox = document.createElement('div');
+            viaBox.className = 'small text-muted parcours-leg-via';
+            if (path) viaBox.textContent = t('Ce trajet suit la trace GPS.');
+            else if (!via) {
+                viaBox.textContent = t('Faites glisser son tracé sur la carte pour le faire passer par un point.');
+            } else {
+                const clear = button('btn btn-link btn-sm p-0 parcours-leg-via-clear', 'ti-eraser',
+                    t('Effacer les points de passage'), { text: t('Effacer les points de passage') });
+                clear.disabled = deps.adjustmentsLocked();
+                clear.addEventListener('click', () => {
+                    editLegKey = null;
+                    deps.saveOverrides([{ key: legOverrideKey(from.key, to.key), via: null }]);
+                });
+                viaBox.append(clear);
+            }
+            item.append(viaBox);
         }
         return item;
     }

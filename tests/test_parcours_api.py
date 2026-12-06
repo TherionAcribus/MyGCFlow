@@ -637,11 +637,11 @@ class AdjustmentTests(_Base):
         self.assertEqual(response.status_code, 200, response.get_json())
         self.assertEqual(response.get_json()["overrides"], [
             {"key": "GC1", "rank": 2, "pinnedTime": "10:15", "day": None, "excluded": False,
-             "legMode": None, "visitMin": 45, "position": None, "infoCard": None},
+             "legMode": None, "visitMin": 45, "position": None, "infoCard": None, "via": None},
             {"key": "GC2", "rank": None, "pinnedTime": None, "day": "2025-07-13", "excluded": True,
-             "legMode": "car", "visitMin": None, "position": None, "infoCard": None},
+             "legMode": "car", "visitMin": None, "position": None, "infoCard": None, "via": None},
             {"key": "GC3", "rank": None, "pinnedTime": None, "day": None, "excluded": False,
-             "legMode": None, "visitMin": None, "position": {"lat": 45.123457, "lon": 5.5}, "infoCard": None},
+             "legMode": None, "visitMin": None, "position": {"lat": 45.123457, "lon": 5.5}, "infoCard": None, "via": None},
         ])
         # Patch partiel ; une étape sans plus d'ajustement perd sa ligne.
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
@@ -651,7 +651,23 @@ class AdjustmentTests(_Base):
         ]}).get_json()
         self.assertEqual(payload["overrides"], [
             {"key": "GC1", "rank": None, "pinnedTime": "10:15", "day": None, "excluded": False,
-             "legMode": None, "visitMin": 45, "position": None, "infoCard": None}])
+             "legMode": None, "visitMin": 45, "position": None, "infoCard": None, "via": None}])
+        # Points de passage d'un trajet : gardés dans l'ordre, arrondis au
+        # 1e-6° ; [] les efface, et la ligne qui n'a plus qu'eux disparaît.
+        payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "via": [[5.12345678, 45.1], [5.2, 45.2, "line"]]},
+        ]}).get_json()
+        leg = next(o for o in payload["overrides"] if o["key"] == "leg:GC1>GC2")
+        # Liaison imposée d'un point (`line` / `route`) : gardée.
+        self.assertEqual(leg["via"], [[5.123457, 45.1], [5.2, 45.2, "line"]])
+        self.assertIsNone(leg["legMode"])
+        payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "legMode": "walk"}]}).get_json()
+        leg = next(o for o in payload["overrides"] if o["key"] == "leg:GC1>GC2")
+        self.assertEqual((leg["legMode"], len(leg["via"])), ("walk", 2))
+        payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "via": [], "legMode": None}]}).get_json()
+        self.assertFalse(any(o["key"] == "leg:GC1>GC2" for o in payload["overrides"]))
         # Fiche forcée ou masquée : posée, gardée au patch partiel, effacée
         # par null — une étape qui n'a plus que cela garde sa ligne.
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
@@ -667,7 +683,7 @@ class AdjustmentTests(_Base):
         ]}).get_json()
         self.assertEqual([o["key"] for o in payload["overrides"]], ["GC1", "GC4"])
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
-            {"key": "GC4", "infoCard": None},
+            {"key": "GC4", "infoCard": None, "via": None},
         ]}).get_json()
         self.assertEqual([o["key"] for o in payload["overrides"]], ["GC1"])
         inputs = self.get(f"/api/parcours/{pid}/inputs").get_json()
@@ -715,6 +731,15 @@ class AdjustmentTests(_Base):
             ([{"key": "GC1", "position": {"lat": 45}}], "override-invalid"),
             ([{"key": "GC1", "position": [45, 5]}], "override-invalid"),
             ([{"key": "GC1", "position": {"lat": True, "lon": 5}}], "override-invalid"),
+            # Points de passage : trajets seulement, coordonnées valides, bornés.
+            ([{"key": "GC1", "via": [[5, 45]]}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[5, 95]]}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[5]]}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[True, 45]]}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": "5,45"}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[5, 45]] * 26}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[5, 45, "avion"]]}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "via": [[5, 45, None, 1]]}], "override-invalid"),
             ("pas une liste", "override-invalid"),
         ]
         for overrides, code in cases:
@@ -921,7 +946,8 @@ class AdjustmentTests(_Base):
         # passage de base compris, suivent aussi les lieux recréés.
         self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
             {"key": f"leg:GC1>place:{resto['id']}", "legMode": "car"},
-            {"key": f"leg:place:{resto['id']}>place:{hotel['id']}:2025-07-12:end", "legMode": "walk"}]})
+            {"key": f"leg:place:{resto['id']}>place:{hotel['id']}:2025-07-12:end", "legMode": "walk",
+             "via": [[5.3, 45.3]]}]})
 
         def leg_keys(inputs):
             places = {p["name"]: p["id"] for p in inputs["places"]}
@@ -929,6 +955,9 @@ class AdjustmentTests(_Base):
                         f"leg:place:{places['Resto']}>place:{places['Hôtel']}:2025-07-12:end": "walk"}
             found = {o["key"]: o["legMode"] for o in inputs["overrides"] if o["key"].startswith("leg:")}
             self.assertEqual(found, expected)
+            # Points de passage : copiés avec le trajet.
+            via = {o["key"]: o["via"] for o in inputs["overrides"] if o["key"].startswith("leg:")}
+            self.assertEqual(via[f"leg:place:{places['Resto']}>place:{places['Hôtel']}:2025-07-12:end"], [[5.3, 45.3]])
 
         # Duplication : sélection, ajustements et lieux copiés.
         copy = self.post(f"/api/parcours/{pid}/duplicate", {})

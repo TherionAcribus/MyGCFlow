@@ -460,7 +460,7 @@ def duplicate(session, parcours_id: int) -> Parcours:
             parcours_id=row.id, stop_key=_remap_place_key(o.stop_key, place_ids), rank=o.rank,
             pinned_time=o.pinned_time, day=o.day, excluded=o.excluded,
             leg_mode=o.leg_mode, visit_min=o.visit_min,
-            latitude=o.latitude, longitude=o.longitude, info_card=o.info_card))
+            latitude=o.latitude, longitude=o.longitude, info_card=o.info_card, via=o.via))
     session.commit()
     return row
 
@@ -568,7 +568,7 @@ def _import_core(session, data: dict) -> tuple:
             # Une ligne vide n'a pas de sens, comme dans patch_overrides.
             if not o.excluded and all(getattr(o, f) is None for f in
                                       ('rank', 'pinned_time', 'day', 'leg_mode', 'visit_min', 'latitude',
-                                       'info_card')):
+                                       'info_card', 'via')):
                 continue
             session.add(o)
         session.commit()
@@ -642,6 +642,14 @@ _ICON_RE = re.compile(r'ti-[a-z0-9][a-z0-9-]{0,46}')
 LEG_MODES = ('walk', 'bike', 'car', 'straight')
 # Fiche de l'étape forcée ou masquée ; absent/null : suit les réglages.
 INFO_CARD_STATES = ('force', 'hide')
+# Points de passage d'un trajet (`via`, clé « leg: » seulement) : au plus
+# MAX_VIA_POINTS, dans l'ordre du trajet. Chaque point : [lon, lat] (relié
+# selon le calcul : ligne droite si le service ne connaît pas de chemin
+# à cet endroit), ou [lon, lat, VIA_LINK] pour l'imposer — `line` : relié
+# en ligne droite (sentier inconnu des services), `route` : par les
+# chemins du service, même loin de lui.
+MAX_VIA_POINTS = 25
+VIA_LINKS = ('line', 'route')
 MAX_VISIT_MIN = 12 * 60                    # douze heures de visite à une étape
 MAX_OVERRIDES = 2000
 MAX_PLACES = 200
@@ -677,7 +685,40 @@ def override_to_dict(row: ParcoursOverride) -> dict:
         'position': ({'lat': row.latitude, 'lon': row.longitude}
                      if row.latitude is not None and row.longitude is not None else None),
         'infoCard': row.info_card,
+        'via': _via_list(row.via),
     }
+
+
+def _via_list(raw) -> list | None:
+    """Points de passage gardés (JSON) → [[lon, lat], …], None sans."""
+    if not raw:
+        return None
+    try:
+        points = json.loads(raw)
+    except ValueError:
+        return None
+    return points if isinstance(points, list) and points else None
+
+
+def _via_json(value, key: str) -> str | None:
+    """Points de passage d'un patch → JSON gardé ; [] ou None les efface.
+    Réservés aux trajets (clé « leg: ») ; coordonnées arrondies au 1e-6°."""
+    if value is None or value == []:
+        return None
+    if not key.startswith(LEG_KEY_PREFIX) or not isinstance(value, list) or len(value) > MAX_VIA_POINTS:
+        raise ParcoursError('override-invalid')
+    points = []
+    for point in value:
+        if not isinstance(point, (list, tuple)) or len(point) not in (2, 3)                 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in point[:2]):
+            raise ParcoursError('override-invalid')
+        link = point[2] if len(point) == 3 else None
+        if link is not None and link not in VIA_LINKS:
+            raise ParcoursError('override-invalid')
+        lon, lat = float(point[0]), float(point[1])
+        if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+            raise ParcoursError('override-invalid')
+        points.append([round(lon, 6), round(lat, 6)] + ([link] if link else []))
+    return json.dumps(points, separators=(',', ':'))
 
 
 def place_to_dict(row: ParcoursPlace) -> dict:
@@ -767,6 +808,8 @@ def _override_columns(patch, parcours: Parcours) -> dict:
         if patch['infoCard'] is not None and patch['infoCard'] not in INFO_CARD_STATES:
             raise ParcoursError('override-invalid')
         columns['info_card'] = patch['infoCard']
+    if 'via' in patch:
+        columns['via'] = _via_json(patch['via'], key)
     return columns
 
 
@@ -774,7 +817,7 @@ def _override_is_empty(row: ParcoursOverride) -> bool:
     """Une ligne sans plus aucun ajustement n'a pas de sens : à retirer."""
     return (row.rank is None and row.pinned_time is None and row.day is None and not row.excluded
             and row.leg_mode is None and row.visit_min is None and row.latitude is None
-            and row.info_card is None)
+            and row.info_card is None and row.via is None)
 
 
 def patch_overrides(session, parcours_id: int, patches) -> dict:

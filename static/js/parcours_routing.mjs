@@ -25,6 +25,7 @@ import {
     STRAIGHT_BEYOND_KM,
     forcedLegMode,
     legModeFor,
+    legOverrideKey,
 } from './parcours_reconstruct.mjs';
 
 export { LEG_MODES, STRAIGHT_BEYOND_KM, legModeFor };
@@ -36,16 +37,63 @@ export function legKey(fromKey, toKey) {
     return `${fromKey}>${toKey}`;
 }
 
-// Requêtes à envoyer : [{ profile, keys: [« from>to »], waypoints: [[lon,
-// lat]] }], une par suite de trajets consécutifs de même profil dans une
-// journée. `overrides` : Map clé d'ajustement → ajustements ; `skip` :
-// trajets à ne pas router (déjà sur une trace). Le mode doux est celui de
-// la reconstruction (`reconstructed.softMode`).
+// Points de passage du trajet `fromKey` → `toKey` ([[lon, lat, link?], …],
+// dans l'ordre du trajet), ou null. Posés sur l'ajustement du segment
+// (`leg:<départ>><arrivée>`, champ `via`) : réordonner les étapes ne les
+// reporte sur aucun autre trajet, comme le mode imposé.
+export function legVia(overrides, fromKey, toKey) {
+    const via = overrides?.get?.(legOverrideKey(fromKey, toKey))?.via;
+    return Array.isArray(via) && via.length > 0 ? via : null;
+}
+
+// Liaison d'un point de passage aux tronçons qui le touchent : `line`
+// (imposée : ligne droite — sentier inconnu des services), `route`
+// (imposée : par les chemins du service), `auto` (défaut : par les
+// chemins, sauf si le service rattache le point à plus de VIA_SNAP_KM de
+// lui — il ne connaît pas de chemin à cet endroit).
+export const VIA_LINKS = Object.freeze(['line', 'route']);
+export function viaLink(point) {
+    return VIA_LINKS.includes(point?.[2]) ? point[2] : 'auto';
+}
+
+// Écart au-delà duquel un point de passage rattaché par le service est
+// jugé hors de ses chemins : le service l'a ramené sur une route ou un
+// chemin voisin, le trajet aurait ignoré le sentier voulu.
+export const VIA_SNAP_KM = 0.05;
+
+// Points de contrôle d'un trajet : départ, points de passage, arrivée
+// ([lon, lat], liaison retirée).
+export function legControlPoints(a, b, via) {
+    return [[a.lon, a.lat], ...(via || []).map((p) => [p[0], p[1]]), [b.lon, b.lat]];
+}
+
+const fmtPoint = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
+
+// Clé d'un tronçon d'un trajet à points de passage : ses deux bouts y
+// entrent — déplacer un point ne redemande que les deux tronçons qui le
+// touchent, et le cache de la page ne sert jamais un tronçon périmé.
+export function partKey(key, p, q) {
+    return `${key}@${fmtPoint(p)}>${fmtPoint(q)}`;
+}
+
+// Requêtes à envoyer : [{ profile, keys, waypoints, legs, lines }], une par
+// suite de trajets consécutifs de même profil dans une journée. `keys[i]`
+// est le trajet (« from>to ») ou, pour un trajet à points de passage, un de
+// ses tronçons (`partKey`) entre waypoints[i] et waypoints[i + 1] ;
+// `legs[i]` dit de quel trajet il est le tronçon ({ key, part, parts, ends
+// } — `ends` : liaison de ses deux bouts, `stop` pour une étape). Les
+// tronçons en ligne droite imposée (point `line`) ne sont pas demandés :
+// `lines` ({ key, part, parts, a, b }), rattachés à la suite où ils
+// tombent — une suite peut n'avoir qu'eux (`keys` vide). `overrides` : Map
+// clé d'ajustement → ajustements ; `skip` : trajets à ne pas router (déjà
+// sur une trace). Le mode doux est celui de la reconstruction
+// (`reconstructed.softMode`).
 export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set(), opts = RECONSTRUCT_DEFAULTS } = {}) {
     if (reconstructed?.softMode) opts = { ...opts, softMode: reconstructed.softMode };
     const runs = [];
     for (const day of reconstructed?.days || []) {
         let run = null;
+        let holder = null;       // suite qui porte les dernières lignes droites
         for (let i = 1; i < day.stops.length; i++) {
             const a = day.stops[i - 1];
             const b = day.stops[i];
@@ -53,21 +101,72 @@ export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set
             const km = groundDistanceKm([a.lon, a.lat], [b.lon, b.lat]);
             const mode = legModeFor(km, forcedLegMode(overrides, a.key, b.key), opts);
             const profile = ROUTE_PROFILES[mode];
-            // Deux étapes au même endroit : rien à router.
-            if (!profile || skip.has(key) || km < 0.005) {
+            const via = legVia(overrides, a.key, b.key);
+            // Deux étapes au même endroit : rien à router (sauf détour posé).
+            if (!profile || skip.has(key) || (km < 0.005 && !via)) {
                 run = null;
+                holder = null;
                 continue;
             }
-            if (run && run.profile === profile && run.keys.length < MAX_RUN_WAYPOINTS - 1) {
-                run.keys.push(key);
-                run.waypoints.push([b.lon, b.lat]);
-            } else {
-                run = { profile, keys: [key], waypoints: [[a.lon, a.lat], [b.lon, b.lat]] };
-                runs.push(run);
+            const points = legControlPoints(a, b, via);
+            const links = ['stop', ...(via || []).map(viaLink), 'stop'];
+            const parts = points.length - 1;
+            for (let j = 0; j < parts; j++) {
+                const ends = [links[j], links[j + 1]];
+                if (ends.includes('line')) {
+                    // Ligne droite imposée : rien à demander, et la suite
+                    // reprend après ce tronçon. Les lignes consécutives
+                    // restent dans la même suite.
+                    holder = run && run.profile === profile ? run
+                        : holder && holder.profile === profile ? holder : null;
+                    if (!holder) {
+                        holder = { profile, keys: [], legs: [], waypoints: [], lines: [] };
+                        runs.push(holder);
+                    }
+                    holder.lines.push({ key, part: j, parts, a: points[j], b: points[j + 1] });
+                    run = null;
+                    continue;
+                }
+                holder = null;
+                const segment = via ? partKey(key, points[j], points[j + 1]) : key;
+                const leg = { key, part: j, parts, ends };
+                if (run && run.profile === profile && run.keys.length < MAX_RUN_WAYPOINTS - 1) {
+                    run.keys.push(segment);
+                    run.legs.push(leg);
+                    run.waypoints.push(points[j + 1]);
+                } else {
+                    run = { profile, keys: [segment], legs: [leg], waypoints: [points[j], points[j + 1]], lines: [] };
+                    runs.push(run);
+                }
             }
         }
     }
     return runs;
+}
+
+// Trajets à points de passage qui ne sont pas routés — ligne droite
+// (imposée, ou au-delà de 300 km), ou tous quand les itinéraires sont
+// désactivés (`routing: false`) : chemin en ligne brisée par leurs points.
+// Map « from>to » → [[lon, lat]]. Pas de durée : l'estimation reste celle
+// du trajet (comme une trace GPS, le chemin ne change que le tracé).
+export function straightViaPaths(reconstructed, overrides = new Map(), { skip = new Set(), routing = true, opts = RECONSTRUCT_DEFAULTS } = {}) {
+    if (reconstructed?.softMode) opts = { ...opts, softMode: reconstructed.softMode };
+    const paths = new Map();
+    for (const day of reconstructed?.days || []) {
+        for (let i = 1; i < day.stops.length; i++) {
+            const a = day.stops[i - 1];
+            const b = day.stops[i];
+            const key = legKey(a.key, b.key);
+            const via = legVia(overrides, a.key, b.key);
+            if (!via || skip.has(key)) continue;
+            if (routing) {
+                const km = groundDistanceKm([a.lon, a.lat], [b.lon, b.lat]);
+                if (ROUTE_PROFILES[legModeFor(km, forcedLegMode(overrides, a.key, b.key), opts)]) continue;
+            }
+            paths.set(key, legControlPoints(a, b, via));
+        }
+    }
+    return paths;
 }
 
 // Clé de cache côté page : un même trajet peut être demandé à pied puis en
@@ -107,38 +206,120 @@ export function anchorPath(path, a, b) {
 
 // Ce que les itinéraires calculés apportent aux trajets demandés :
 // { hints: Map « from>to » → { minutes, km, mode }, paths: Map « from>to » →
-// [[lon, lat]], missing: nombre de trajets pas encore calculés }. `cache` :
-// Map cacheKey → réponse du serveur pour ce trajet ({ path, distanceM,
-// durationS } ; path null : pas de route, ligne droite). Les chemins sont
-// raccordés à leurs étapes (`anchorPath`) ; les bouts hors sentier
-// s'ajoutent à la distance et se font à pied (walkKmh), quel que soit le
-// mode — en voiture, c'est la marche de la route à la cache.
+// [[lon, lat]], drafts, autoLines, missing: nombre de trajets pas encore
+// calculés }. `cache` : Map cacheKey → réponse du serveur pour ce trajet ou
+// tronçon ({ path, distanceM, durationS } ; path null : pas de route,
+// ligne droite). Les chemins sont raccordés à leurs étapes (`anchorPath`) ;
+// les bouts hors sentier s'ajoutent à la distance et se font à pied
+// (walkKmh), quel que soit le mode — en voiture, c'est la marche de la
+// route à la cache.
+//
+// Trajet à points de passage : ses tronçons sont recollés dans l'ordre.
+// Passe en ligne droite (au pas du mode) un tronçon sans route, celui
+// d'un point `line`, et celui d'un point `auto` que le service a rattaché
+// à plus de VIA_SNAP_KM de lui — il ne connaît pas de chemin là : sans
+// cela, le trajet repartait par la route en laissant le point à l'écart
+// (`autoLines` : « from>to » → rangs des points concernés). Seuls les deux
+// bouts du trajet sont raccordés aux étapes — un point relié par les
+// chemins est un repère pour le calcul, pas un lieu où aller. Tant qu'un
+// tronçon manque, `drafts` donne la ligne brisée par ses points : le geste
+// se voit tout de suite sur le plan.
 export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
     const hints = new Map();
     const paths = new Map();
-    let missing = 0;
+    const drafts = new Map();
+    const autoLines = new Map();
+    const legs = new Map();      // « from>to » → { mode, parts: [{ cached?, line?, ends?, a, b }] }
+    const entryOf = (key, parts, mode) => {
+        let entry = legs.get(key);
+        if (!entry) {
+            entry = { mode, parts: new Array(parts) };
+            legs.set(key, entry);
+        }
+        return entry;
+    };
     for (const run of runs) {
         const mode = MODE_OF_PROFILE[run.profile];
-        run.keys.forEach((key, i) => {
-            const leg = cache.get(cacheKey(run.profile, key));
-            if (leg === undefined) {
-                missing++;
-                return;
-            }
-            if (!leg?.path || leg.path.length < 2 || !Number.isFinite(leg.durationS)) return;
-            const { path, offKm } = anchorPath(leg.path, run.waypoints[i], run.waypoints[i + 1]);
-            hints.set(key, {
-                minutes: leg.durationS / 60 + (mode === 'car' ? opts.parkMin : 0) + (offKm / opts.walkKmh) * 60,
-                km: (leg.distanceM || 0) / 1000 + offKm,
-                mode,
-            });
-            paths.set(key, path);
+        run.keys.forEach((segment, i) => {
+            const of = run.legs?.[i] || { key: segment, part: 0, parts: 1, ends: ['stop', 'stop'] };
+            entryOf(of.key, of.parts, mode).parts[of.part] = {
+                cached: cache.get(cacheKey(run.profile, segment)),
+                ends: of.ends || ['stop', 'stop'],
+                a: run.waypoints[i],
+                b: run.waypoints[i + 1],
+            };
         });
+        for (const line of run.lines || []) {
+            entryOf(line.key, line.parts, mode).parts[line.part] = { line: true, a: line.a, b: line.b };
+        }
     }
-    return { hints, paths, missing };
+    let missing = 0;
+    const speed = { walk: opts.walkKmh, bike: opts.bikeKmh, car: opts.carKmh };
+    const brokenLine = (parts) => [parts[0].a, ...parts.map((part) => part.b)];
+    for (const [key, { mode, parts }] of legs) {
+        if (parts.some((part) => !part.line && part.cached === undefined)) {
+            missing++;
+            if (parts.length > 1) drafts.set(key, brokenLine(parts));
+            continue;
+        }
+        let coords = [];
+        let km = 0;
+        let minutes = 0;
+        let routed = false;
+        const offRoad = new Set();
+        parts.forEach((part, j) => {
+            const { cached, a, b } = part;
+            let segment = null;
+            if (!part.line && cached?.path?.length >= 2 && Number.isFinite(cached.durationS)) {
+                // Point `auto` rattaché loin de lui : le service ne connaît
+                // pas de chemin à cet endroit.
+                const [endA, endB] = part.ends;
+                const farA = endA === 'auto' && groundDistanceKm(a, cached.path[0]) > VIA_SNAP_KM;
+                const farB = endB === 'auto' && groundDistanceKm(b, cached.path[cached.path.length - 1]) > VIA_SNAP_KM;
+                if (farA) offRoad.add(j - 1);
+                if (farB) offRoad.add(j);
+                if (!farA && !farB) {
+                    segment = cached.path;
+                    km += (cached.distanceM || 0) / 1000;
+                    minutes += cached.durationS / 60;
+                    routed = true;
+                }
+            }
+            if (!segment) {
+                // Pas de route (un trajet simple garde alors l'estimation,
+                // sans effet) ; le tronçon d'un trajet à points de passage
+                // passe en ligne droite.
+                if (parts.length === 1) return;
+                segment = [a, b];
+                const straight = groundDistanceKm(a, b);
+                km += straight;
+                minutes += (straight / (speed[mode] || opts.walkKmh)) * 60;
+            }
+            const last = coords[coords.length - 1];
+            const joined = last && last[0] === segment[0][0] && last[1] === segment[0][1];
+            coords = coords.concat(joined ? segment.slice(1) : segment);
+        });
+        if (offRoad.size) autoLines.set(key, [...offRoad].sort((x, y) => x - y));
+        // Trajet simple sans route : l'estimation reste.
+        if (parts.length === 1 && !routed) continue;
+        // Trajet à points de passage tout en lignes droites : la ligne
+        // brisée, au pas du mode (le tracé voulu par l'utilisateur).
+        const { path, offKm } = routed
+            ? anchorPath(coords, parts[0].a, parts[parts.length - 1].b)
+            : { path: coords, offKm: 0 };
+        hints.set(key, {
+            minutes: minutes + (mode === 'car' ? opts.parkMin : 0) + (offKm / opts.walkKmh) * 60,
+            km: km + offKm,
+            mode,
+        });
+        paths.set(key, path);
+    }
+    return { hints, paths, drafts, autoLines, missing };
 }
 
-// Requêtes encore utiles : les suites dont au moins un trajet manque.
+// Requêtes encore utiles : les suites dont au moins un trajet manque (une
+// suite sans tronçon à demander — lignes droites imposées seules — n'en est
+// jamais une).
 export function pendingRuns(runs, cache) {
     return runs.filter((run) => run.keys.some((key) => !cache.has(cacheKey(run.profile, key))));
 }

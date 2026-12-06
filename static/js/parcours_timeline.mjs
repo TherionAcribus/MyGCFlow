@@ -148,7 +148,9 @@ function dayNumber(iso) {
 //   donne — le trajet s'allonge de leur temps d'écran (`legPauses`) ;
 //   vrai chemin d'un trajet : `path` ([[lon, lat], ...], extrémités
 //   comprises) et `cum` (km cumulés) quand `legPaths` (« from>to ») en donne
-//   — sa longueur remplace la distance à vol d'oiseau.
+//   — sa longueur remplace la distance à vol d'oiseau. `trackLegKeys` (Set
+//   « from>to ») : trajets portés par une trace GPS, seuls à prendre le mode
+//   `track` ; sans lui, tout chemin non routé est une trace.
 //   endCard : ajoute `endCardQ` quanta de clôture après l'outro, le temps
 //             d'afficher le carton final de synthèse (cartons activés).
 //   openCard : ajoute `openCardQ` + `openDescentQ` quanta d'ouverture avant
@@ -186,6 +188,7 @@ function keepFirstPhotos(ids, max, favorites) {
 
 export function buildParcoursTimeline(reconstructed, {
     pace = PACE_REGULAR, photosByStop = null, photosByLeg = null, photoFavorites = null, legPaths = null,
+    trackLegKeys = null,
     endCard = false, openCard = false, options = null, timing = null,
 } = {}) {
     const o = { ...TIMELINE_DEFAULTS, ...(options || {}) };
@@ -262,7 +265,11 @@ export function buildParcoursTimeline(reconstructed, {
                     endQ: q + duration,
                     km: legKm,
                     // Chemin d'un itinéraire (lot 6) : son mode ; d'une trace : « track ».
-                    mode: night ? 'night' : (leg?.routed ? leg.mode : path ? 'track' : (leg?.mode || 'walk')),
+                    // Chemin hors trace (`trackLegKeys`, quand donné) : ligne
+                    // brisée par des points de passage — le mode du trajet.
+                    mode: night ? 'night' : (leg?.routed ? leg.mode
+                        : path && (!trackLegKeys || trackLegKeys.has(`${prev.key}>${stop.key}`)) ? 'track'
+                            : (leg?.mode || 'walk')),
                     // Mode imposé par l'utilisateur pour ce trajet : prime
                     // pour le pictogramme, y compris sur une trace.
                     forced: night ? null : (leg?.forced || null),

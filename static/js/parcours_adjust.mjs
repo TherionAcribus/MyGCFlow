@@ -108,14 +108,15 @@ export function createParcoursAdjust(deps) {
         for (const patch of patches) {
             const row = rows.get(patch.key) || {
                 key: patch.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null,
-                position: null, infoCard: null,
+                position: null, infoCard: null, via: null,
             };
-            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard']) {
-                if (field in patch) row[field] = patch[field];
+            for (const field of ['rank', 'pinnedTime', 'day', 'excluded', 'legMode', 'visitMin', 'position', 'infoCard', 'via']) {
+                // Points de passage : [] les efface, comme le serveur.
+                if (field in patch) row[field] = field === 'via' && !patch.via?.length ? null : patch[field];
             }
             if (row.rank === null && row.pinnedTime === null && row.day === null && !row.excluded
                     && row.legMode === null && row.visitMin === null && (row.position ?? null) === null
-                    && (row.infoCard ?? null) === null) {
+                    && (row.infoCard ?? null) === null && (row.via ?? null) === null) {
                 rows.delete(patch.key);
             } else {
                 rows.set(patch.key, row);
@@ -143,9 +144,10 @@ export function createParcoursAdjust(deps) {
     // voulue est posée entière, chaque ligne disparue est vidée (ce qui la
     // retire, même sémantique de fusion que le serveur).
     function patchesTo(target) {
-        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null };
-        // `position` est un objet : comparée par valeur.
-        const same = (f, a, b) => (f === 'position' ? JSON.stringify(a ?? null) === JSON.stringify(b ?? null) : a === b);
+        const fields = { rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null };
+        // `position` et `via` sont des objets : comparés par valeur.
+        const same = (f, a, b) => (f === 'position' || f === 'via'
+            ? JSON.stringify(a ?? null) === JSON.stringify(b ?? null) : a === b);
         const current = new Map((s().inputs.overrides || []).map((o) => [o.key, o]));
         const wanted = new Map(target.map((o) => [o.key, o]));
         const patches = [];
@@ -293,10 +295,11 @@ export function createParcoursAdjust(deps) {
             visitMin: o.visitMin ?? null,
             position: o.position ?? null,
             infoCard: o.infoCard ?? null,
+            via: o.via ?? null,
         }));
         if (patches.length) {
             for (const o of moved) {
-                patches.push({ key: o.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null });
+                patches.push({ key: o.key, rank: null, pinnedTime: null, day: null, excluded: false, legMode: null, visitMin: null, position: null, infoCard: null, via: null });
             }
             writeOverrides(patches);
         }

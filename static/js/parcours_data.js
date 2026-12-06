@@ -128,6 +128,7 @@ import {
 import { favoritePhotoIds } from './parcours_photos.mjs';
 import { reconstructWithEvidence } from './parcours_tracks.mjs';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
+import { legVia, straightViaPaths } from './parcours_routing.mjs';
 import { dayColor } from './parcours_style.mjs';
 
 const LAST_ID_KEY = 'parcours.lastId';
@@ -154,6 +155,10 @@ let photoByLeg = new Map();    // photos en chemin : « from>to » → [{ id, lo
 let photoByStop = new Map();  // clé d'étape → photos, dans l'ordre d'affichage
 let trackMatches = new Map(); // clé d'étape → passage d'une trace (parcours_tracks.mjs)
 let legPaths = new Map();     // « from>to » → vrai chemin [[lon, lat], ...]
+// Trajets portés par une trace GPS (« from>to » → portion de la trace) : un
+// chemin de `legPaths` hors de cette table est un itinéraire ou une ligne
+// brisée par des points de passage, jamais « trace GPS ».
+let trackLegPaths = new Map();
 let utcOffset = { minutes: 0, source: 'computer' };
 let legProjected = [];        // chemin de chaque trajet, en coordonnées carte
 // Itinéraires (lot 6).
@@ -486,6 +491,7 @@ function applyTimeline({ fit = false } = {}) {
         photosByLeg: photoDisplay.layout !== PHOTO_LAYOUT_NONE && photoDisplay.en_route ? photoByLeg : null,
         photoFavorites: favoritePhotoIds(inputs?.photos),
         legPaths,
+        trackLegKeys: new Set(trackLegPaths.keys()),
         // Cartons d'ouverture (vue d'ensemble puis descente) et final :
         // temps d'écran ajoutés avec les cartons.
         endCard: playback.day_cards,
@@ -1179,10 +1185,11 @@ function reportInfoFacts() {
 function rebuild() {
     let result = reconstructWithEvidence(inputs);
     routing.clearRunState();
-    if (routingConfig().enabled) {
+    const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
+    const enabled = routingConfig().enabled;
+    if (enabled) {
         // Itinéraires déjà connus : leurs durées entrent dans l'horaire, leurs
         // chemins dans le tracé. Les trajets sur une trace n'en ont pas besoin.
-        const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
         const effects = routing.computeRuns(result.ordered, overrides, new Set(result.legPaths.keys()));
         if (effects.hints.size > 0) {
             result = reconstructWithEvidence(inputs, null, { legHints: effects.hints });
@@ -1192,8 +1199,11 @@ function rebuild() {
     photoMatches = result.matches;
     photoByStop = result.byStop;
     trackMatches = result.trackMatches;
-    // Trace GPS d'abord, itinéraire ensuite.
-    legPaths = new Map([...routing.effects().paths, ...result.legPaths]);
+    // Trace GPS d'abord, itinéraire ensuite, puis ligne brisée par les
+    // points de passage (trajet non routé, ou tronçons pas encore calculés).
+    trackLegPaths = result.legPaths;
+    const viaPaths = straightViaPaths(ordered, overrides, { skip: new Set(trackLegPaths.keys()), routing: enabled });
+    legPaths = new Map([...viaPaths, ...routing.effects().drafts, ...routing.effects().paths, ...trackLegPaths]);
     utcOffset = result.utcOffset;
     photoPositions = result.photoPositions;
     photoByLeg = result.byLeg;
@@ -1558,9 +1568,11 @@ const stopsPanel = createStopsPanel({
     getMap: () => pkg.getMap?.(),
     showDataTab: () => pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]')),
     photoStrip: stopPhotoStrip,
-    // Chemin connu d'un trajet « from>to » (trace GPS ou itinéraire) : la
-    // ligne de trajet de la liste y lit la vraie longueur d'une trace.
-    legPathOf: (key) => legPaths.get(key) || null,
+    // Portion de trace GPS d'un trajet « from>to » : la ligne de trajet de
+    // la liste y lit la vraie longueur et la vitesse d'une trace.
+    trackPathOf: (key) => trackLegPaths.get(key) || null,
+    // Points de passage d'un trajet (panneau du trajet : compte, effacer).
+    legViaOf: (fromKey, toKey) => legViaOf(fromKey, toKey),
     // Étapes sélectionnées dans la liste : halo sur le plan.
     setSelectedStops: (keys) => planMap.setSelectedKeys(keys),
     // « Lire depuis ici » : l'étape directement, la journée depuis sa nuit
@@ -1629,6 +1641,10 @@ const routing = createParcoursRouting({
 });
 
 function routingConfig() { return routing.config(); }
+// Points de passage du trajet « from>to » ([[lon, lat], …]) ou null.
+function legViaOf(fromKey, toKey) {
+    return legVia(new Map((inputs?.overrides || []).map((o) => [o.key, o])), fromKey, toKey);
+}
 function renderRouting() { routing.render(); }
 function bindRouting() { routing.bind(); }
 function ensureRoutes(options) { return routing.ensure(options); }
@@ -1836,7 +1852,12 @@ const planMap = createParcoursPlan({
     photoStrip: stopPhotoStrip,
     drawInfoLabels: (event, entries, info) => playDraw.drawNearLabels(event, entries, info),
     drawInfoFixedPreview: (event, stop, info) => playDraw.drawInfoFixedPreview(event, stop, info),
+    // Chemin dessiné d'un trajet (trace, itinéraire ou ligne brisée) ; la
+    // portion de trace seule pour le mode du trajet.
     legPathOf: (key) => legPaths.get(key) || null,
+    trackPathOf: (key) => trackLegPaths.get(key) || null,
+    legViaOf: (fromKey, toKey) => legViaOf(fromKey, toKey),
+    viaAutoLines: (key) => routing.autoLines(key),
 });
 
 function renderLayer(options) { planMap.render(options); }
@@ -1950,7 +1971,7 @@ export function getParcoursSnapshot() {
             ...routingConfig(),
             ...routing.state(),
             revision: routing.revision(),
-            requests: routing.runs().length,
+            requests: routing.runs().filter((run) => run.keys.length > 0).length,
             routed: routing.effects().paths.size,
             // Extrémités de chaque itinéraire (« from>to » → [début, fin]),
             // raccordées aux étapes (anchorPath de parcours_routing.mjs).
@@ -2038,6 +2059,9 @@ export function getParcoursSnapshot() {
                 out[f.get('date')] = (out[f.get('date')] || 0) + f.getGeometry().getCoordinates().length;
                 return out;
             }, {}),
+        // Points de passage dessinés (trajet, rang, position, pixel) et pixel
+        // du milieu du tracé de chaque trajet (où le saisir pour en poser un).
+        planVia: planMap.viaState(),
         // Aux couleurs des modes : une ligne par trajet (date, mode, couleur).
         planLegs: (source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'line' && f.get('mode'))

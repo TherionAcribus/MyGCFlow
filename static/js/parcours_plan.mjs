@@ -3,19 +3,22 @@
 // étapes recouvertes (éventail au clic), lien liste ↔ carte (halo, lignes
 // surlignées), glisser des repères armés par « Déplacer » de leur bulle
 // (lieu, base, étape → ajustement), bulle
-// d'actions au clic et menu « Poser un lieu » au clic droit.
+// d'actions au clic et menu « Poser un lieu » au clic droit ; points de
+// passage des trajets (glisser le tracé pour en poser un, glisser un point
+// pour le déplacer, clic pour le retirer).
 //
 // La couche et son état (piles, éventail, survol, glisser) vivent ici ;
 // peintures partagées via `paints` (parcours_paints.mjs), moteur et entrées
 // par `getState()`, gestes (ajustements, lieux, pose) injectés — pas
 // d'import de parcours_data.js.
 import { hideToast, showConfirmation, showToast, t } from './notifications.js';
-import { KIND_BASE, KIND_CACHE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, minutesToTime } from './parcours_reconstruct.mjs';
+import { KIND_BASE, KIND_CACHE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
 import { stopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
 import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
+import { viaLink } from './parcours_routing.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -26,7 +29,8 @@ const FIT_MAX_ZOOM = 16;
 //   button, pinnedTimeOf, pinStopTime, excludeStop, saveOverrides, placeById,
 //   updatePlace, pushHistory, deletePlace, openStopDetails,
 //   closeDetailsExcept, adjustmentsLocked, getMap, hidePopup, showPopup,
-//   showDataTab, drawInfoLabels, drawInfoFixedPreview, legPathOf }
+//   showDataTab, drawInfoLabels, drawInfoFixedPreview, legPathOf,
+//   trackPathOf, legViaOf, viaAutoLines }
 export function createParcoursPlan(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -71,6 +75,8 @@ export function createParcoursPlan(deps) {
                     if (role === 'line') {
                         return paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode'));
                     }
+                    if (role === 'via') return viaStyle(feature.get('straight') ? 'viaLine' : 'via');
+                    if (role === 'viaGhost' || role === 'viaRubber') return viaStyle(role);
                     if (role === 'fan') return paints.fanStopStyle(feature);
                     if (role === 'fanline') return paints.fanLineStyle();
                     if (role === 'fancenter') return paints.fanCenterStyle();
@@ -138,6 +144,8 @@ export function createParcoursPlan(deps) {
     function isDraggable(feature) {
         const role = feature.get('role');
         if (role === 'draft') return true;
+        // Point de passage d'un trajet : toujours glissable au repos.
+        if (role === 'via') return canEditLegs();
         if (!isArmedFeature(feature)) return false;
         // Étape comptée (lot 15) : seule, ou sortie de sa pile par
         // l'éventail.
@@ -152,12 +160,18 @@ export function createParcoursPlan(deps) {
         hoverBound = true;
         map.on('pointermove', (event) => {
             if (event.dragging || dragging) return;
-            const feature = planFeatureAt(map, event.pixel, ['stop', 'draft', 'fan']);
-            highlightRowsFor(feature?.get('role') === 'draft' ? null : feature);
-            setInfoHover(feature);
+            const feature = planFeatureAt(map, event.pixel, ['stop', 'draft', 'fan', 'via']);
+            const role = feature?.get('role');
+            highlightRowsFor(role === 'draft' || role === 'via' ? null : feature);
+            setInfoHover(role === 'via' ? null : feature);
             const target = map.getTargetElement();
             if (target && !placeForm.isPicking()) {
-                target.style.cursor = feature ? (isDraggable(feature) ? 'grab' : 'pointer') : (stopPick ? 'crosshair' : '');
+                // Tracé d'un trajet : se glisse pour poser un point de passage.
+                const leg = !feature && !stopPick && canEditLegs() ? legAtPixel(map, event.pixel) : null;
+                target.style.cursor = feature ? (isDraggable(feature) ? 'grab' : 'pointer')
+                    : leg ? 'grab' : (stopPick ? 'crosshair' : '');
+                const hint = leg ? t('Glisser pour faire passer ce trajet par un point') : '';
+                if (target.title !== hint) target.title = hint;
             }
         });
         bindPlanDrag(map);
@@ -280,6 +294,17 @@ export function createParcoursPlan(deps) {
                 placeForm.setDraft({ lon, lat });
                 return;
             }
+            if (feature.get('role') === 'via') {
+                const via = [...(deps.legViaOf?.(feature.get('from'), feature.get('to')) || [])];
+                if (!via[feature.get('index')]) {
+                    renderLayer();
+                    return;
+                }
+                // Déplacé : sa liaison imposée le suit.
+                via[feature.get('index')] = [lon, lat, ...via[feature.get('index')].slice(2)];
+                saveVia(feature.get('from'), feature.get('to'), via);
+                return;
+            }
             // Un geste par « Déplacer » : le suivant redemande la bulle.
             disarmMove();
             if (feature.get('placeId') == null) {
@@ -289,6 +314,278 @@ export function createParcoursPlan(deps) {
             movePlaceTo(feature.get('placeId'), lon, lat);
         });
         map.addInteraction(translate);
+        // Ajouté après Translate : consulté avant lui (et avant le
+        // déplacement de la carte) ; ne prend que les appuis sur un tracé.
+        bindLegDrag(map);
+    }
+
+    // --- Points de passage des trajets ----------------------------------------
+    //
+    // Glisser le tracé d'un trajet pose un point de passage là où on le
+    // lâche (repère au calcul d'itinéraire, ou sommet de la ligne brisée d'un
+    // trajet sans itinéraire) ; ses points se glissent (Translate) et se
+    // retirent depuis leur bulle. Gardés sur l'ajustement du segment
+    // (`leg:<départ>><arrivée>`, champ `via`). Pas sur un trajet porté par
+    // une trace GPS : elle prime.
+    const VIA_COLOR = '#0072c6';
+    const VIA_LINE_COLOR = '#f76707';
+    const MAX_VIA_POINTS = 25;
+    let viaStyles = null;        // construits au premier dessin (ol chargé)
+
+    function viaStyle(role) {
+        viaStyles ??= {
+            via: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 6,
+                    fill: new ol.style.Fill({ color: '#fff' }),
+                    stroke: new ol.style.Stroke({ color: VIA_COLOR, width: 2.5 }),
+                }),
+            }),
+            viaLine: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 6,
+                    fill: new ol.style.Fill({ color: '#fff' }),
+                    stroke: new ol.style.Stroke({ color: VIA_LINE_COLOR, width: 2.5 }),
+                }),
+            }),
+            viaGhost: new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: 6,
+                    fill: new ol.style.Fill({ color: 'rgba(0, 114, 198, 0.35)' }),
+                    stroke: new ol.style.Stroke({ color: VIA_COLOR, width: 2.5 }),
+                }),
+            }),
+            viaRubber: new ol.style.Style({
+                stroke: new ol.style.Stroke({ color: VIA_COLOR, width: 2, lineDash: [6, 5] }),
+            }),
+        };
+        return viaStyles[role] || null;
+    }
+
+    function canEditLegs() {
+        const { selectedId, ordered, clock } = S();
+        return !!selectedId && !!ordered && !clock.running && !placeForm.isPicking() && !stopPick
+            && !deps.adjustmentsLocked();
+    }
+
+    // Trajet sous le pixel : le tracé touché, puis son segment le plus
+    // proche du pointeur — { key, from, to, segment (dans le trajet),
+    // coords (sommets du trajet, coordonnées carte) } ; null hors tracé, ou
+    // sur un trajet porté par une trace GPS.
+    function legAtPixel(map, pixel) {
+        const feature = planFeatureAt(map, pixel, ['line']);
+        if (!feature) return null;
+        const coords = feature.getGeometry().getCoordinates();
+        const at = map.getCoordinateFromPixel(pixel);
+        if (!at || coords.length < 2) return null;
+        let best = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < coords.length - 1; i++) {
+            const dist = segmentDistance2(at, coords[i], coords[i + 1]);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+            }
+        }
+        const legs = feature.get('legs') || [];
+        const leg = legs.find((l) => best >= l.start && best < l.end) || null;
+        if (!leg || deps.trackPathOf?.(leg.key)) return null;
+        return { ...leg, segment: best - leg.start, coords: coords.slice(leg.start, leg.end + 1) };
+    }
+
+    function segmentDistance2(p, a, b) {
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const len2 = dx * dx + dy * dy;
+        const f = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0;
+        const x = a[0] + f * dx - p[0];
+        const y = a[1] + f * dy - p[1];
+        return x * x + y * y;
+    }
+
+    // Rang du nouveau point dans les points de passage du trajet : après
+    // ceux que le tracé atteint avant le segment saisi (leur sommet le plus
+    // proche le long du tracé).
+    function viaInsertIndex(hit, via) {
+        const along = (point) => {
+            const c = ol.proj.fromLonLat([point[0], point[1]]);
+            let index = 0;
+            let bestDist = Infinity;
+            hit.coords.forEach((q, i) => {
+                const dist = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2;
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    index = i;
+                }
+            });
+            return index;
+        };
+        return via.filter((point) => along(point) <= hit.segment).length;
+    }
+
+    function saveVia(fromKey, toKey, via) {
+        if (!canEditLegs() || via.length > MAX_VIA_POINTS) {
+            if (via.length > MAX_VIA_POINTS) {
+                showToast(t('${n} points de passage au plus par trajet.', { n: MAX_VIA_POINTS }), 'warning');
+            }
+            renderLayer();
+            return;
+        }
+        const round = (value) => Math.round(value * 1e6) / 1e6;
+        // Liaison imposée d'un point (3e élément) : gardée telle quelle.
+        deps.saveOverrides([{
+            key: legOverrideKey(fromKey, toKey),
+            via: via.length ? via.map(([lon, lat, link]) => (link ? [round(lon), round(lat), link] : [round(lon), round(lat)])) : null,
+        }]);
+    }
+
+    function bindLegDrag(map) {
+        let pending = null;      // { hit, via, index, startPixel, moved, ghost, rubber }
+        const clearGhost = () => {
+            const source = parcoursLayer?.getSource();
+            for (const feature of [pending?.ghost, pending?.rubber]) {
+                if (feature && source?.hasFeature(feature)) source.removeFeature(feature);
+            }
+        };
+        map.addInteraction(new ol.interaction.Pointer({
+            handleDownEvent: (event) => {
+                if (!canEditLegs()) return false;
+                // Un repère sous le pointeur garde la main (bulle, glisser).
+                if (planFeatureAt(map, event.pixel, ['stop', 'fan', 'draft', 'via'])) return false;
+                const hit = legAtPixel(map, event.pixel);
+                if (!hit) return false;
+                const via = deps.legViaOf?.(hit.from, hit.to) || [];
+                pending = { hit, via, index: viaInsertIndex(hit, via), startPixel: event.pixel, moved: false };
+                return true;
+            },
+            handleDragEvent: (event) => {
+                if (!pending) return;
+                if (!pending.moved) {
+                    // Petit tremblement d'un clic : pas un glisser.
+                    if (Math.hypot(event.pixel[0] - pending.startPixel[0], event.pixel[1] - pending.startPixel[1]) < 4) return;
+                    pending.moved = true;
+                    dragging = true;
+                    deps.hidePopup();
+                    const target = map.getTargetElement();
+                    if (target) target.style.cursor = 'grabbing';
+                    const from = deps.stopByKey(pending.hit.from);
+                    const to = deps.stopByKey(pending.hit.to);
+                    const controls = [[from.lon, from.lat], ...pending.via, [to.lon, to.lat]]
+                        .map((p) => ol.proj.fromLonLat([p[0], p[1]]));
+                    pending.before = controls[pending.index];
+                    pending.after = controls[pending.index + 1];
+                    pending.ghost = new ol.Feature({ role: 'viaGhost', geometry: new ol.geom.Point(event.coordinate) });
+                    pending.rubber = new ol.Feature({
+                        role: 'viaRubber',
+                        geometry: new ol.geom.LineString([pending.before, event.coordinate, pending.after]),
+                    });
+                    parcoursLayer.getSource().addFeatures([pending.rubber, pending.ghost]);
+                }
+                pending.ghost.getGeometry().setCoordinates(event.coordinate);
+                pending.rubber.getGeometry().setCoordinates([pending.before, event.coordinate, pending.after]);
+            },
+            handleUpEvent: (event) => {
+                const done = pending;
+                clearGhost();
+                pending = null;
+                if (done?.moved) {
+                    dragging = false;
+                    const target = map.getTargetElement();
+                    if (target) target.style.cursor = '';
+                    const [lon, lat] = ol.proj.toLonLat(event.coordinate);
+                    const via = [...done.via];
+                    via.splice(done.index, 0, [lon, lat]);
+                    saveVia(done.hit.from, done.hit.to, via);
+                }
+                return false;
+            },
+        }));
+    }
+
+    function fillViaBubble(box, feature) {
+        const wrap = document.createElement('div');
+        wrap.className = 'parcours-bubble parcours-bubble-via';
+        const title = document.createElement('div');
+        title.className = 'fw-medium';
+        title.textContent = t('Point de passage');
+        // Liaison aux tronçons qui le touchent : ce que fait le plan, puis le
+        // choix (automatique, par les chemins, en ligne droite).
+        const link = feature.get('link');
+        const state = document.createElement('div');
+        state.className = 'small mb-1 parcours-via-state';
+        state.textContent = link === 'line' ? t('Relié en ligne droite.')
+            : link === 'route' ? t('Relié par les chemins du service, même loin de lui.')
+                : feature.get('straight')
+                    ? t('Le service ne connaît pas de chemin ici : relié en ligne droite.')
+                    : t('Relié par les chemins du service.');
+        const group = document.createElement('div');
+        group.className = 'btn-group btn-group-sm mb-1 parcours-via-links';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', t('Liaison du point de passage'));
+        for (const [value, text] of [['auto', t('Automatique')], ['route', t('Chemins')], ['line', t('Ligne droite')]]) {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = `btn ${link === value ? 'btn-primary' : 'btn-outline-secondary'} parcours-via-link`;
+            option.dataset.link = value;
+            option.setAttribute('aria-pressed', String(link === value));
+            option.textContent = text;
+            option.addEventListener('click', () => {
+                deps.hidePopup();
+                if (value === link) return;
+                const via = [...(deps.legViaOf?.(feature.get('from'), feature.get('to')) || [])];
+                const point = via[feature.get('index')];
+                if (!point) return;
+                via[feature.get('index')] = value === 'auto' ? [point[0], point[1]] : [point[0], point[1], value];
+                saveVia(feature.get('from'), feature.get('to'), via);
+            });
+            group.append(option);
+        }
+        const hint = document.createElement('div');
+        hint.className = 'small text-muted mb-1';
+        hint.textContent = t('Glissez-le pour le déplacer.');
+        const remove = deps.button('btn btn-sm btn-light parcours-via-remove', 'ti-trash', t('Retirer ce point de passage'),
+            { text: t('Retirer') });
+        remove.addEventListener('click', () => {
+            deps.hidePopup();
+            const via = [...(deps.legViaOf?.(feature.get('from'), feature.get('to')) || [])];
+            via.splice(feature.get('index'), 1);
+            saveVia(feature.get('from'), feature.get('to'), via);
+        });
+        wrap.append(title, state, group, hint, remove);
+        box.append(wrap);
+    }
+
+    // Relevé des tests : points de passage dessinés (pixel compris) et, pour
+    // chaque trajet tracé, un pixel au milieu de son tracé (où le saisir).
+    function viaState() {
+        const map = deps.getMap();
+        const features = parcoursLayer?.getSource().getFeatures() || [];
+        const pixel = (c) => map?.getPixelFromCoordinate(c) || null;
+        const legMid = {};
+        for (const feature of features) {
+            if (feature.get('role') !== 'line') continue;
+            const coords = feature.getGeometry().getCoordinates();
+            for (const leg of feature.get('legs') || []) {
+                const a = coords[leg.start];
+                const b = coords[leg.end];
+                // Milieu du segment central du trajet : sur le tracé.
+                const mid = Math.floor((leg.start + leg.end) / 2);
+                const p = coords[mid];
+                const q = coords[Math.min(mid + 1, leg.end)];
+                legMid[leg.key] = a && b ? pixel([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]) : null;
+            }
+        }
+        return {
+            points: features.filter((f) => f.get('role') === 'via').map((f) => ({
+                legKey: f.get('legKey'),
+                index: f.get('index'),
+                link: f.get('link'),
+                straight: !!f.get('straight'),
+                lonLat: ol.proj.toLonLat(f.getGeometry().getCoordinates()),
+                pixel: pixel(f.getGeometry().getCoordinates()),
+            })),
+            legMid,
+        };
     }
 
     // Étape glissée (lot 15) : sa position devient un ajustement, qui prime
@@ -328,9 +625,12 @@ export function createParcoursPlan(deps) {
         // déplacement armé.
         disarmMove();
         if (stopPick) return pickStopAt(map, pixel);
-        const feature = planFeatureAt(map, pixel, ['stop', 'fan']);
+        const feature = planFeatureAt(map, pixel, ['stop', 'fan', 'via']);
         // Clic hors de l'éventail ouvert : il se referme.
         if (fan && feature?.get('role') !== 'fan') closeFan();
+        if (feature?.get('role') === 'via') {
+            return { coordinate: feature.getGeometry().getCoordinates(), render: (box) => fillViaBubble(box, feature) };
+        }
         // Une pile s'écarte en éventail, sans bulle.
         if (feature?.get('role') === 'stop' && (feature.get('stackKeys')?.length || 0) > 1) {
             openFan(feature);
@@ -867,7 +1167,7 @@ export function createParcoursPlan(deps) {
     // de la liste et la tête de lecture).
     function legModeOf(day, from, to, overrides) {
         const leg = (day.legs || []).find((l) => l.from === from.key && l.to === to.key) || null;
-        const path = leg?.routed ? null : (deps.legPathOf?.(`${from.key}>${to.key}`) || null);
+        const path = leg?.routed ? null : (deps.trackPathOf?.(`${from.key}>${to.key}`) || null);
         const forced = forcedLegMode(overrides, from.key, to.key);
         return pairTravelMode(from, to, { leg, path, forced, softMode: S().ordered?.softMode });
     }
@@ -895,44 +1195,77 @@ export function createParcoursPlan(deps) {
         }
         // Aux couleurs des modes : une ligne par trajet, de la couleur de son
         // mode (celui de la liste des étapes) ; sinon une par jour. Chaque
-        // trajet suit son chemin connu — portion de trace GPS ou itinéraire
-        // déjà calculé (`legPathOf`, celui de la lecture), raccordé aux
-        // étapes —, la ligne droite à défaut : le plan au repos montre ce
-        // que la vidéo parcourra.
+        // trajet suit son chemin connu — portion de trace GPS, itinéraire
+        // déjà calculé ou ligne brisée par ses points de passage
+        // (`legPathOf`, celui de la lecture) —, la ligne droite à défaut : le
+        // plan au repos montre ce que la vidéo parcourra.
+        //
+        // Chaque ligne porte `legs` : [{ key, from, to, start, end }], le
+        // trajet de chaque portion (indices de sommets) — glisser le tracé y
+        // retrouve le trajet visé (`legAtPixel`).
         const legCoords = (from, to) => {
             const path = deps.legPathOf?.(`${from.key}>${to.key}`);
             return path && path.length >= 2 ? path : [[from.lon, from.lat], [to.lon, to.lat]];
         };
         const lineOf = (coords) => new ol.geom.LineString(coords.map((p) => ol.proj.fromLonLat([p[0], p[1]])));
         const byMode = paints.stopStyle().trail_color_by === 'mode';
-        const overrides = byMode ? new Map((inputs?.overrides || []).map((o) => [o.key, o])) : null;
+        const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
+        const viaFeatures = [];
+        const legInfo = (from, to) => ({ key: `${from.key}>${to.key}`, from: from.key, to: to.key });
         for (const day of ordered.days) {
             // La nuit n'est pas un trajet.
             if (day.stops.length < 2) continue;
+            for (let k = 1; k < day.stops.length; k++) {
+                const from = day.stops[k - 1];
+                const to = day.stops[k];
+                // Repères des points de passage (pas sur une trace : elle
+                // prime, ses points seraient sans effet).
+                const key = `${from.key}>${to.key}`;
+                const via = deps.trackPathOf?.(key) ? null : deps.legViaOf?.(from.key, to.key);
+                const offRoad = via ? (deps.viaAutoLines?.(key) || []) : [];
+                (via || []).forEach((point, index) => viaFeatures.push(new ol.Feature({
+                    role: 'via',
+                    legKey: key,
+                    from: from.key,
+                    to: to.key,
+                    index,
+                    link: viaLink(point),
+                    // Relié en ligne droite : imposé, ou jugé hors des
+                    // chemins du service (repère orange).
+                    straight: viaLink(point) === 'line' || (viaLink(point) === 'auto' && offRoad.includes(index)),
+                    geometry: new ol.geom.Point(ol.proj.fromLonLat([point[0], point[1]])),
+                })));
+            }
             if (!byMode) {
                 const coords = [];
+                const legs = [];
                 for (let k = 1; k < day.stops.length; k++) {
                     const leg = legCoords(day.stops[k - 1], day.stops[k]);
                     // Jonction de deux trajets au même point : gardé une fois
                     // (une portion de trace peut, elle, finir à côté).
                     const last = coords[coords.length - 1];
                     const same = last && last[0] === leg[0][0] && last[1] === leg[0][1];
+                    const startIndex = same ? coords.length - 1 : coords.length;
                     coords.push(...(same ? leg.slice(1) : leg));
+                    legs.push({ ...legInfo(day.stops[k - 1], day.stops[k]), start: startIndex, end: coords.length - 1 });
                 }
-                features.push(new ol.Feature({ role: 'line', date: day.date, geometry: lineOf(coords) }));
+                features.push(new ol.Feature({ role: 'line', date: day.date, legs, geometry: lineOf(coords) }));
                 continue;
             }
             for (let k = 1; k < day.stops.length; k++) {
                 const from = day.stops[k - 1];
                 const to = day.stops[k];
+                const coords = legCoords(from, to);
                 features.push(new ol.Feature({
                     role: 'line',
                     date: day.date,
                     mode: legModeOf(day, from, to, overrides),
-                    geometry: lineOf(legCoords(from, to)),
+                    legs: [{ ...legInfo(from, to), start: 0, end: coords.length - 1 }],
+                    geometry: lineOf(coords),
                 }));
             }
         }
+        features.push(...viaFeatures);
         // Points ensuite, du dernier au premier : le n° 1 est dessiné
         // au-dessus quand deux étapes se recouvrent. Une base n'est dessinée
         // qu'une fois, un parking aussi (son retour n'a pas de point à lui).
@@ -1042,6 +1375,7 @@ export function createParcoursPlan(deps) {
         pruneHoverRows: () => { mapHoverRows = mapHoverRows.filter((row) => row.isConnected); },
         hoveredFeature: () => hoveredFeature,
         armedMove: () => (armed ? { ...armed } : null),
+        viaState,
         hoverRows: () => mapHoverRows,
     };
 }

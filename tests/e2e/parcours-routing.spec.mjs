@@ -283,3 +283,99 @@ test('étapes hors sentier : le trait rejoint chaque cache, sentiers de randonn�
     await request.delete('/api/parcours/routes/cache');
   }
 });
+
+test('points de passage : le trajet est routé par tronçons et passe par chaque point', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await enableRouting(request);
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  // Un point de passage posé sur GCPAR01 → GCPAR02 (comme un glisser du tracé).
+  const via = [6.1255, 45.904];
+  const patch = await request.patch(`/api/parcours/${id}/overrides`,
+    { data: { overrides: [{ key: 'leg:GCPAR01>GCPAR02', via: [via] }] } });
+  expect(patch.ok()).toBeTruthy();
+  const fmt = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
+  const state = await openRouted(page);
+  // Le point est un waypoint de la requête, au milieu du trajet…
+  expect(seenPoints.has(fmt(via))).toBe(true);
+  // … un seul trajet compté, routé, qui garde son mode.
+  expect(state.routing.routed).toBe(3);
+  expect(state.routing.modes).toEqual(['walk', 'walk', 'walk']);
+  await expect(page.locator('#parcoursRoutingStatus')).toContainText('3 trajets sur 3');
+  // Les tronçons recollés : départ et arrivée sur les étapes, le point de
+  // passage sur le chemin (le faux service y passe exactement).
+  const ends = state.routing.pathEnds['GCPAR01>GCPAR02'];
+  expect(fmt(ends[0])).toBe(fmt(state.routing.pathEnds['GCPAR03>GCPAR01'][1]));
+  const line = state.planVia.points.find((p) => p.legKey === 'GCPAR01>GCPAR02');
+  expect(line.lonLat[0]).toBeCloseTo(via[0], 5);
+  // Plan : deux tronçons à détour (3 sommets chacun, jonction partagée) au
+  // lieu d'un seul.
+  const day1 = state.days[0].date;
+  expect(state.planLineVertices[day1]).toBe(3 + 5 - 1);
+  expect(errors).toEqual([]);
+});
+
+test('point de passage hors des chemins du service : ligne droite, sauf choix contraire', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await enableRouting(request);
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const via = [6.1255, 45.904];
+  const patch = await request.patch(`/api/parcours/${id}/overrides`,
+    { data: { overrides: [{ key: 'leg:GCPAR01>GCPAR02', via: [via] }] } });
+  expect(patch.ok()).toBeTruthy();
+  // Le service rattache chaque point à un chemin ~220 m au nord : il ne
+  // connaît pas le sentier où le point a été posé.
+  snapLat = 0.002;
+  try {
+    await openRouted(page);
+    await page.locator('#btnParcoursRoutesRecompute').click();
+    await expect.poll(async () => (await snapshot(page)).routing.state).toBe('ready');
+    const pointOf = async () => (await snapshot(page)).planVia.points.find((p) => p.legKey === 'GCPAR01>GCPAR02');
+    // Automatique : relié en ligne droite (repère orange), le trajet reste
+    // à pied et compté.
+    await expect.poll(async () => (await pointOf())?.straight).toBe(true);
+    let state = await snapshot(page);
+    expect(state.routing.routed).toBe(3);
+    expect(state.routing.modes).toEqual(['walk', 'walk', 'walk']);
+    const day1 = state.days[0].date;
+    // Ligne brisée GCPAR01 → point → GCPAR02 : 3 sommets pour ce trajet.
+    const straightVertices = state.planLineVertices[day1];
+
+    // Bulle du point : le constat, puis « Chemins » impose le service.
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.getMap().getInteractions().forEach((i) => {
+        if (i instanceof ol.interaction.DoubleClickZoom) i.setActive(false);
+      });
+    });
+    const box = await page.locator('.ol-viewport').boundingBox();
+    const clickVia = async () => {
+      const { pixel } = await pointOf();
+      await page.mouse.click(box.x + pixel[0], box.y + pixel[1]);
+      const bubble = page.locator('#gcPopup.is-visible .parcours-bubble-via');
+      await expect(bubble).toBeVisible();
+      return bubble;
+    };
+    let bubble = await clickVia();
+    await expect(bubble.locator('.parcours-via-state')).toContainText('ne connaît pas de chemin');
+    await expect(bubble.locator('.parcours-via-link[data-link="auto"]')).toHaveAttribute('aria-pressed', 'true');
+    await bubble.locator('.parcours-via-link[data-link="route"]').click();
+    await expect.poll(async () => (await pointOf())?.link).toBe('route');
+    await expect.poll(async () => (await pointOf())?.straight).toBe(false);
+    // Par le service : deux tronçons à détour, plus de sommets.
+    await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBeGreaterThan(straightVertices);
+
+    // « Ligne droite » imposée : gardée, sans redemander ses tronçons.
+    bubble = await clickVia();
+    await bubble.locator('.parcours-via-link[data-link="line"]').click();
+    await expect.poll(async () => (await pointOf())?.link).toBe('line');
+    expect((await pointOf()).straight).toBe(true);
+    const saved = (await (await request.get(`/api/parcours/${id}/inputs`)).json()).overrides
+      .find((o) => o.key === 'leg:GCPAR01>GCPAR02');
+    expect(saved.via).toEqual([[...via, 'line']]);
+    await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(straightVertices);
+    expect(errors).toEqual([]);
+  } finally {
+    snapLat = 0;
+    await request.delete('/api/parcours/routes/cache');
+  }
+});

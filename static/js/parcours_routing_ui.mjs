@@ -13,6 +13,13 @@ import { saveSettingsPatch } from './settings_api.mjs';
 import { cacheKey, pendingRuns, routeEffects, routeRuns } from './parcours_routing.mjs';
 
 const el = (id) => document.getElementById(id);
+const emptyEffects = () => ({ hints: new Map(), paths: new Map(), drafts: new Map(), autoLines: new Map(), missing: 0 });
+// Trajets d'une liste de requêtes : un trajet à points de passage y compte
+// plusieurs tronçons, mais un seul trajet.
+const legCount = (runs) => new Set(runs.flatMap((run) => [
+    ...(run.legs?.map((leg) => leg.key) || run.keys),
+    ...(run.lines || []).map((line) => line.key),
+])).size;
 
 // deps : { getState, fetchJson, adjustmentsLocked, receiveAdjustments,
 //   rebuild, renderStops, applyTimeline, clockRunning, deferTimeline,
@@ -22,7 +29,7 @@ export function createParcoursRouting(deps) {
 
     let routeCache = new Map();  // cacheKey(profil, « from>to ») → réponse du serveur
     let routeRunsNow = [];       // requêtes utiles au parcours ouvert
-    let routeEffectsNow = { hints: new Map(), paths: new Map(), missing: 0 };
+    let routeEffectsNow = emptyEffects();
     let routeState = { state: 'idle', message: '' };
     let routeSeq = 0;
     let routeRevision = 0;
@@ -80,7 +87,9 @@ export function createParcoursRouting(deps) {
         // Erreur ou annulation : suspendues jusqu'à une action de
         // l'utilisateur.
         if ((routeState.state === 'error' || routeState.state === 'cancelled') && !force) return;
-        const runs = force ? routeRunsNow : pendingRuns(routeRunsNow, routeCache);
+        // Suites sans tronçon à demander (lignes droites imposées seules) :
+        // jamais envoyées, même au recalcul.
+        const runs = force ? routeRunsNow.filter((run) => run.keys.length > 0) : pendingRuns(routeRunsNow, routeCache);
         if (runs.length === 0) {
             render();
             return;
@@ -183,7 +192,7 @@ export function createParcoursRouting(deps) {
             progress.value = routeState.done || 0;
         }
         const routed = routeEffectsNow.paths.size;
-        const legs = routeRunsNow.reduce((total, run) => total + run.keys.length, 0);
+        const legs = legCount(routeRunsNow);
         if (!cfg.enabled) status.textContent = '';
         else if (routeState.state === 'loading') {
             status.textContent = t('Calcul des itinéraires : ${done} / ${total} trajets…',
@@ -339,10 +348,13 @@ export function createParcoursRouting(deps) {
         computeRuns,
         clearRunState: () => {
             routeRunsNow = [];
-            routeEffectsNow = { hints: new Map(), paths: new Map(), missing: 0 };
+            routeEffectsNow = emptyEffects();
         },
         runs: () => routeRunsNow,
         effects: () => routeEffectsNow,
+        // Points de passage jugés hors des chemins du service (« from>to »
+        // → rangs), reliés en ligne droite.
+        autoLines: (key) => routeEffectsNow.autoLines?.get(key) || [],
         revision: () => routeRevision,
         state: () => ({
             state: routeState.state,

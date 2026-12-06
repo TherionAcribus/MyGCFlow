@@ -2100,6 +2100,82 @@ Une **journée de randonnée** entière à pied (trajets de plus de 1,5 km
 compris) : sélectionner ses étapes (Maj+clic), puis « Trajet pour y
 aller… » → « À pied » dans la barre de sélection.
 
+### Points de passage d'un trajet
+
+Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
+(sentier parallèle, route au lieu du chemin).
+
+- **Donnée** : champ `via` ([[lon, lat, liaison?], …], dans l'ordre du trajet) de
+  l'ajustement du segment `leg:<départ>><arrivée>` (colonne
+  `parcours_override.via`, JSON, migration v34), à côté de `legMode`.
+  Réservé aux clés `leg:`, 25 points au plus (`MAX_VIA_POINTS`),
+  arrondis au 1e-6°. Liaison facultative (3e élément, `VIA_LINKS`) :
+  `line` (ligne droite imposée) ou `route` (chemins du service imposés) ;
+  absente = automatique ; `[]` ou `null` les effacent, et la ligne qui n'a
+  plus qu'eux disparaît. Copiés à la duplication, exportés, importés ;
+  réordonner les étapes ne les reporte sur aucun autre trajet (comme le
+  mode imposé). Les quatre listes de champs de parcours_adjust.mjs
+  (fusion locale, historique, recollage d'un lieu) les portent.
+- **Calcul** (`routeRuns` de parcours_routing.mjs) : un trajet à points
+  de passage devient des tronçons [départ, p1], [p1, p2]…, routés dans la
+  même suite que ses voisins. Leur clé de page (`partKey`) contient leurs
+  deux bouts : déplacer un point ne redemande que les deux tronçons qui
+  le touchent. Le serveur ne change pas : il route une suite de points et
+  garde chaque tronçon par coordonnées. `run.legs[i]` dit de quel trajet
+  est chaque tronçon.
+- **Liaison d'un point** (`viaLink`) : un tronçon qui touche un point
+  `line` n'est pas demandé au service (`run.lines` ; une suite peut n'avoir
+  que des lignes, `keys` vide, jamais envoyée). En automatique, un point
+  que le service rattache à plus de 50 m de lui (`VIA_SNAP_KM`) est jugé
+  hors de ses chemins : ses deux tronçons passent en ligne droite
+  (`autoLines` des effets). Sans cela, un sentier inconnu du service (cas
+  réel du 2026-12-06) faisait repasser le trajet par la route : le point,
+  rattaché à la route voisine, restait à l'écart du tracé. `route`
+  impose le service quand la détection se trompe (point posé un peu loin
+  d'un chemin connu).
+- **Recollage** (`routeEffects`) : tronçons mis bout à bout, durées et
+  distances additionnées. Un tronçon sans route ou relié en ligne droite
+  passe en ligne droite, au pas du mode. Un trajet entièrement en lignes
+  droites garde sa ligne brisée et sa durée au pas (le tracé voulu). Seuls les deux bouts du trajet sont raccordés aux étapes
+  (`anchorPath`) : un point de passage est un repère pour le calcul, pas
+  un lieu où aller, et le chemin passe par le sentier le plus proche sans
+  aller-retour jusqu'au point. Tant qu'un tronçon manque, `drafts` donne
+  la ligne brisée par les points : le geste se voit tout de suite.
+- **Sans itinéraire** (ligne droite imposée, au-delà de 300 km, ou
+  itinéraires désactivés) : `straightViaPaths` trace la ligne brisée par
+  les points, sans changer l'estimation de durée — c'est déjà un tracé à
+  la main. Un trajet porté par une trace GPS ignore ses points : la trace
+  prime, et ses repères ne sont pas dessinés.
+- **Trace GPS ou pas** : `legPaths` mêle désormais traces, itinéraires et
+  lignes brisées. Les usages qui en déduisent « trace GPS » (mode de la
+  ligne de trajet, pictogramme) lisent `trackPathOf` ; la chronologie
+  reçoit `trackLegKeys` (sans elle, tout chemin non routé reste une
+  trace).
+- **Sur le plan** (parcours_plan.mjs) : glisser le tracé d'un trajet pose
+  un point là où on le lâche. Un `ol.interaction.Pointer` est ajouté après
+  `Translate`, donc consulté avant lui et avant le déplacement de la
+  carte. Il ne prend que les appuis sur un tracé (repère sous le pointeur :
+  la main reste au repère). Un appui sans mouvement (< 4 px) reste un
+  clic. Pendant le geste, un repère fantôme et deux traits pointillés
+  montrent où le point s'insère. Le rang du nouveau point : après les
+  points que le tracé atteint avant le segment saisi (`viaInsertIndex`).
+  Chaque ligne du plan porte `legs` ([{ key, from, to, start, end }],
+  indices de sommets) pour retrouver le trajet visé (`legAtPixel`). Les
+  points se glissent (Translate, leur liaison les suit) ; leur bulle dit
+  comment ils sont reliés et propose « Automatique / Chemins / Ligne
+  droite », et « Retirer ». Repère bleu : relié par les chemins ; orange :
+  en ligne droite (imposée ou détectée). Le tracé survolé prend le curseur « main » et une bulle
+  d'aide. Au repos seulement, ajustements déverrouillés.
+- **Dans la liste** : la ligne de trajet affiche « n points de passage »
+  (`data-via`). Son panneau propose « Effacer les points de passage », ou
+  explique le geste.
+- **Relevé** : `planVia` de `getParcoursSnapshot()` donne `points`
+  ([{ legKey, index, link, straight, lonLat, pixel }]) et `legMid` (trajet → pixel au
+  milieu de son tracé, où le saisir). Exemples : `parcours-via.spec.mjs`
+  (geste, itinéraires désactivés) et les deux derniers tests de
+  `parcours-routing.spec.mjs` (routage par tronçons ; point hors des
+  chemins du service, liaisons imposées).
+
 Après un échec (ou une annulation), les nouvelles tentatives sont
 suspendues jusqu'à une action (réglage, « Réessayer », « Recalculer ») :
 sinon chaque reconstruction relancerait le fournisseur en panne.
