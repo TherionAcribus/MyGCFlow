@@ -62,5 +62,11 @@ export async function requetedefaultGcColors(){
         };
         console.warn('Utilisation des couleurs GC par défaut suite à une erreur de chargement');
     }
+    // Les Labs s'appellent « Adventure Lab » sur la carte principale, mais
+    // « Lab Cache » sur /parcours et /evolution (type des étapes, CSV
+    // normalisés) : même couleur, sinon point noir et flash sans couleur.
+    if (defaultGcColors['Adventure Lab'] && !defaultGcColors['Lab Cache']) {
+        defaultGcColors['Lab Cache'] = defaultGcColors['Adventure Lab'];
+    }
     gcColorsFlat = Object.entries(defaultGcColors).flat();
 }

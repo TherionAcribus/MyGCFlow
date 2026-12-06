@@ -1395,10 +1395,19 @@ test('couleur et icône dédiées Adventure Lab sont déclarées', async ({ page
   const style = await page.evaluate(async () => {
     const app = await import('/static/js/index.js');
     app.setPointIconSet('geocaching');
+    // « Lab Cache » : type des Labs sur /parcours et /evolution.
+    const offsets = app.buildPointStyle({ ...app.options.point, mode: 'icone' })['icon-offset'];
+    const offsetOf = (type) => {
+      const i = offsets.indexOf(type, 2);
+      return i < 0 ? offsets[offsets.length - 1] : offsets[i + 1];
+    };
     return {
       color: app.defaultGcColors?.['Adventure Lab'],
+      labCacheColor: app.defaultGcColors?.['Lab Cache'],
       flat: app.gcColorsFlat || [],
       sprite: app.options?.point?.sprite?.map?.adventurelab || null,
+      labCacheOffset: offsetOf('Lab Cache'),
+      tradOffset: offsetOf('Traditional Cache'),
     };
   });
 
@@ -1407,6 +1416,11 @@ test('couleur et icône dédiées Adventure Lab sont déclarées', async ({ page
   expect(idx).toBeGreaterThanOrEqual(0);
   expect(style.flat[idx + 1]).toBe('#00C5A1');
   expect(style.sprite).toMatchObject({ x: 1800, y: 0, w: 50, h: 50 });
+  // Avant : « Lab Cache » visait une case « lab » absente des feuilles et
+  // retombait sur l'icône Traditional.
+  expect(style.labCacheColor).toBe('#00C5A1');
+  expect(style.labCacheOffset).toEqual([1800, 0]);
+  expect(style.labCacheOffset).not.toEqual(style.tradOffset);
 });
 
 

@@ -109,7 +109,10 @@ export function buildPointStyle(pointOptions, { evolution = false, poses = false
                 'Earthcache': 'earth',
                 'Virtual Cache': 'virtual',
                 'Wherigo Cache': 'wherigo',
-                'Lab Cache': 'lab',
+                // Aucune feuille n'a de case « lab » : sans cet alias, les
+                // Labs de /parcours et /evolution prenaient la première icône
+                // de la feuille (Traditional).
+                'Lab Cache': 'adventurelab',
                 'Adventure Lab': 'adventurelab',
                 'Cache In Trash Out Event': 'cito',
                 'Community Celebration Event': 'event',
