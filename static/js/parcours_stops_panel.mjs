@@ -65,6 +65,36 @@ const FOCUSABLE_CLASSES = [
 const LEG_ICONS = Object.freeze({ walk: 'ti-walk', bike: 'ti-bike', car: 'ti-car', plane: 'ti-plane', straight: 'ti-plane' });
 // Choix proposés pour un trajet : '' = automatique.
 const LEG_CHOICES = Object.freeze(['', 'walk', 'bike', 'car', 'straight']);
+// État du calcul d'itinéraire d'un trajet routable. Les lignes droites
+// voulues (mode imposé, longue distance, point `line`) n'entrent pas dans
+// ces états : elles ne sont ni une erreur ni un calcul en attente.
+const LEG_ROUTE_ICONS = Object.freeze({
+    ready: 'ti-map-route',
+    'no-route': 'ti-map-pin-off',
+    pending: 'ti-clock',
+    loading: 'ti-clock',
+    error: 'ti-alert-triangle',
+});
+
+function legRouteStateLabel(state) {
+    switch (state) {
+        case 'ready': return t('itinéraire calculé');
+        case 'no-route': return t('pas de route : ligne droite');
+        case 'loading': return t('calcul en cours');
+        case 'error': return t('erreur de calcul');
+        default: return t('calcul en attente');
+    }
+}
+
+function legRouteStateTitle(state) {
+    switch (state) {
+        case 'ready': return t('L’itinéraire de ce trajet est calculé.');
+        case 'no-route': return t('Le service n’a trouvé aucune route pour ce trajet : il reste en ligne droite.');
+        case 'loading': return t('Le calcul de cet itinéraire est en cours.');
+        case 'error': return t('Le calcul de cet itinéraire a échoué : la ligne affichée n’est pas définitive.');
+        default: return t('Cet itinéraire n’a pas encore été calculé : la ligne affichée n’est pas définitive.');
+    }
+}
 
 function legModeLabel(mode) {
     switch (mode) {
@@ -89,7 +119,8 @@ function legDurationText(minutes) {
 //          pinStopTime, excludeStop, startPlaceMove, buildIconPicker,
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
 //          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
-//          legViaOf, startLegDraw, plannedLegOf, setSelectedStops }
+//          legViaOf, startLegDraw, plannedLegOf, setSelectedStops,
+//          routeLegState, routeBusy, recomputeLegRoute }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -271,6 +302,8 @@ export function createStopsPanel(deps) {
                 const routes = s().routes;
                 if (routes && routes.total > 0) {
                     parts.push(t('itinéraires ${done}/${total}', { done: routes.done, total: routes.total }));
+                    // L'échec doit se voir sans ouvrir la carte « Itinéraires ».
+                    if (routes.error) parts.push(t('échec des itinéraires'));
                 }
                 if (s().collectUnread > 0) parts.push(t('${n} jamais relues', { n: s().collectUnread }));
                 summary.textContent = parts.join(' · ');
@@ -1237,6 +1270,10 @@ export function createStopsPanel(deps) {
         // Tracé prévu (parcours_planned.mjs) : { plannedId, name, detached }.
         const planned = path ? null : (deps.plannedLegOf?.(pairKey) || null);
         const onPlanned = !!planned && !planned.detached;
+        // État du calcul d'itinéraire (trajets routables seulement) :
+        // calculé, pas de route, en attente/en cours, erreur. Ni trace GPS,
+        // ni tracé prévu, ni ligne droite voulue.
+        const routeState = path || onPlanned ? null : (deps.routeLegState?.(pairKey) || null);
         // Sur un tracé prévu, l'automatique est le mode doux (randonnée).
         const auto = path ? travelModeOf({ ...travel, forced: null }, minutes, softMode)
             : onPlanned ? softMode
@@ -1252,6 +1289,7 @@ export function createStopsPanel(deps) {
         item.dataset.mode = mode;
         if (forced) item.dataset.forced = forced;
         if (planned) item.dataset.planned = planned.detached ? 'off' : 'on';
+        if (routeState) item.dataset.routeState = routeState;
         // Points de passage (glissés sur le plan) : comptés dans la ligne,
         // effaçables depuis son panneau.
         const via = deps.legViaOf?.(from.key, to.key) || null;
@@ -1276,10 +1314,19 @@ export function createStopsPanel(deps) {
             parts.push(via.length === 1 ? t('1 point de passage')
                 : t('${n} points de passage', { n: via.length }));
         }
+        if (routeState) parts.push(legRouteStateLabel(routeState));
         const text = document.createElement('span');
         text.className = 'parcours-leg-text';
         text.textContent = parts.join(' · ');
-        toggle.append(icon, text);
+        if (routeState) {
+            const stateIcon = document.createElement('i');
+            stateIcon.className = `ti ${LEG_ROUTE_ICONS[routeState] || 'ti-clock'} parcours-leg-route-icon`;
+            stateIcon.title = legRouteStateTitle(routeState);
+            stateIcon.setAttribute('aria-hidden', 'true');
+            toggle.append(icon, stateIcon, text);
+        } else {
+            toggle.append(icon, text);
+        }
         if (forced) {
             const lock = document.createElement('i');
             lock.className = 'ti ti-lock parcours-leg-forced';
@@ -1317,6 +1364,23 @@ export function createStopsPanel(deps) {
                 group.append(option);
             }
             item.append(group);
+            if (routeState) {
+                // État et action ciblée : le recalcul n'envoie que les
+                // waypoints de ce trajet (parcours_routing_ui.mjs), jamais
+                // ceux de toute la journée.
+                const routeLine = document.createElement('div');
+                routeLine.className = `d-flex gap-2 flex-wrap align-items-center small parcours-leg-route-detail is-${routeState}`;
+                const stateText = document.createElement('span');
+                stateText.textContent = legRouteStateTitle(routeState);
+                const again = button('btn btn-link btn-sm p-0 parcours-leg-route-recompute', 'ti-refresh',
+                    t('Recalculer l’itinéraire de ce trajet'), { text: t('Recalculer ce trajet') });
+                again.disabled = deps.adjustmentsLocked() || deps.routeBusy?.() === true;
+                again.addEventListener('click', () => {
+                    deps.recomputeLegRoute?.(pairKey);
+                });
+                routeLine.append(stateText, again);
+                item.append(routeLine);
+            }
             const viaBox = document.createElement('div');
             viaBox.className = 'small text-muted parcours-leg-via';
             if (planned) {

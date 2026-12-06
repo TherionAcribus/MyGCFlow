@@ -27,6 +27,8 @@ let delayMs = 0;
 // Décalage (en degrés de latitude) du chemin sur lequel le faux serveur
 // rattache chaque étape : 0 = itinéraire qui part pile de l'étape.
 let snapLat = 0;
+// Paire « lon,lat » → « lon,lat » à laquelle le faux serveur répond NoRoute.
+let noRoutePair = null;
 const requests = [];
 // Étapes reçues par le faux serveur (« lon,lat » à 6 décimales).
 const seenPoints = new Set();
@@ -44,8 +46,10 @@ test.beforeAll(async () => {
       return { distance: 2500, duration: 1800, steps: [{ geometry: { coordinates: [a, mid] } }, { geometry: { coordinates: [mid, b] } }] };
     });
     const respond = () => {
+      const fmt = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
+      const noRoute = !!noRoutePair && points.slice(1).some((_, i) => fmt(points[i]) === noRoutePair[0] && fmt(points[i + 1]) === noRoutePair[1]);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ code: 'Ok', routes: [{ legs }] }));
+      res.end(JSON.stringify(noRoute ? { code: 'NoRoute' } : { code: 'Ok', routes: [{ legs }] }));
     };
     if (delayMs > 0) setTimeout(respond, delayMs); else respond();
   });
@@ -60,6 +64,7 @@ test.afterAll(async () => {
 test.beforeEach(async ({ page, request }) => {
   delayMs = 0;
   snapLat = 0;
+  noRoutePair = null;
   await deleteAllParcours(request);
   await clearLogs(request);
   await importFixture(page, request);
@@ -138,6 +143,49 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(stops1);
   expect((await snapshot(page)).days[0].times[1]).not.toBe('09:40');
   expect(errors).toEqual([]);
+});
+
+test('trajet sans route : distingué dans la liste, puis recalculé seul', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const routeCalls = [];
+  page.on('request', (req) => {
+    if (req.url().endsWith('/api/parcours/routes')) routeCalls.push(req.postDataJSON());
+  });
+  // Cache serveur vidé : le verdict « pas de route » ne doit pas être masqué
+  // par l'itinéraire calculé dans les specs précédentes.
+  await request.delete('/api/parcours/routes/cache');
+  noRoutePair = ['6.121000,45.901000', '6.130000,45.905000'];  // GCPAR01 → GCPAR02
+  try {
+    await enableRouting(request);
+    const state = await openRouted(page);
+    const key = 'GCPAR01>GCPAR02';
+    expect(state.routing.legStates[key]).toBe('no-route');
+    expect(state.routing.legStates['GCPAR03>GCPAR01']).toBe('ready');
+    const leg = page.locator(`.parcours-leg[data-leg-key="${key}"]`);
+    await expect(leg).toHaveAttribute('data-route-state', 'no-route');
+    await expect(leg).toContainText('pas de route');
+    await expect(page.locator('.parcours-leg[data-leg-key="GCPAR03>GCPAR01"]')).toHaveAttribute('data-route-state', 'ready');
+
+    // Le service retrouve une route : « Recalculer ce trajet » ne force que
+    // ce segment (deux waypoints), sans redemander les trajets voisins.
+    noRoutePair = null;
+    routeCalls.length = 0;
+    const providerBefore = requests.length;
+    await leg.locator('.parcours-leg-toggle').click();
+    await leg.locator('.parcours-leg-route-recompute').click();
+    await expect.poll(async () => (await snapshot(page)).routing.legStates[key], { timeout: 30_000 }).toBe('ready');
+    await expect(page.locator(`.parcours-leg[data-leg-key="${key}"]`)).toHaveAttribute('data-route-state', 'ready');
+    expect(routeCalls.length).toBe(1);
+    expect(routeCalls[0].force).toBe(true);
+    expect(routeCalls[0].waypoints.length).toBe(2);
+    expect(routeCalls[0].waypoints[0][0]).toBeCloseTo(6.121, 6);
+    expect(routeCalls[0].waypoints[1][0]).toBeCloseTo(6.13, 6);
+    expect(requests.length).toBe(providerBefore + 1);
+    expect(errors).toEqual([]);
+  } finally {
+    noRoutePair = null;
+    await request.delete('/api/parcours/routes/cache');
+  }
 });
 
 test('calcul en cours : progression affichée, annulation suspend le calcul', async ({ page, request }) => {
@@ -274,6 +322,11 @@ test('fournisseur en échec : lignes droites et message, sans boucle de tentativ
   expect(calls.length).toBe(afterError);
   expect(afterError).toBe(1);
   await expect(page.locator('#parcoursRoutingStatus')).toContainText('openrouteservice');
+  // Visible sans ouvrir la section : chaque trajet non calculé porte l'erreur,
+  // et le résumé des étapes la signale aussi.
+  await expect(page.locator('.parcours-leg[data-route-state="error"]')).toHaveCount(3);
+  await expect(page.locator('.parcours-leg[data-route-state="error"]').first()).toContainText('erreur de calcul');
+  await expect(page.locator('#parcoursSummary')).toContainText('échec des itinéraires');
   await expect(page.locator('#parcoursOrsKeyRow')).toBeVisible();
   // La clé saisie n'est jamais renvoyée par le serveur.
   await page.locator('#parcoursOrsKey').fill('cle-de-test');

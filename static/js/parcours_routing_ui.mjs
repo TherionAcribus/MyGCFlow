@@ -10,10 +10,10 @@
 // parcours_data.js.
 import { showConfirmation, showToast, t } from './notifications.js';
 import { saveSettingsPatch } from './settings_api.mjs';
-import { cacheKey, pendingRuns, routeEffects, routeRuns } from './parcours_routing.mjs';
+import { cacheKey, pendingRuns, routeEffects, routeRuns, runsForLeg } from './parcours_routing.mjs';
 
 const el = (id) => document.getElementById(id);
-const emptyEffects = () => ({ hints: new Map(), paths: new Map(), drafts: new Map(), autoLines: new Map(), missing: 0 });
+const emptyEffects = () => ({ hints: new Map(), paths: new Map(), drafts: new Map(), autoLines: new Map(), states: new Map(), missing: 0 });
 // Trajets d'une liste de requêtes : un trajet à points de passage y compte
 // plusieurs tronçons, mais un seul trajet.
 const legCount = (runs) => new Set(runs.flatMap((run) => [
@@ -33,6 +33,7 @@ export function createParcoursRouting(deps) {
     let routeState = { state: 'idle', message: '' };
     let routeSeq = 0;
     let activeLoop = 0;  // seq de la boucle de calcul en vol, 0 sinon
+    let activeLegKeys = new Set();  // trajets (« from>to ») de la requête en vol
     let routeRevision = 0;
     let cacheStats = null;       // relevé du cache serveur (tous parcours)
 
@@ -78,31 +79,47 @@ export function createParcoursRouting(deps) {
     // en manquent, puis rejoue le parcours. Une erreur suspend les nouvelles
     // tentatives jusqu'à une action de l'utilisateur (« Recalculer »,
     // réglage) : sinon chaque reconstruction relancerait un fournisseur en
-    // panne.
-    async function ensure({ force = false } = {}) {
+    // panne. `onlyKey` (« from>to ») restreint la demande aux tronçons d'un
+    // seul trajet — action « Recalculer ce trajet », toujours forcée.
+    async function ensure({ force = false, onlyKey = null } = {}) {
         const { selectedId, ordered } = S();
         if (!config().enabled || !selectedId || !ordered) {
             render();
-            return;
+            return false;
         }
         // Erreur ou annulation : suspendues jusqu'à une action de
         // l'utilisateur.
-        if ((routeState.state === 'error' || routeState.state === 'cancelled') && !force) return;
+        if ((routeState.state === 'error' || routeState.state === 'cancelled') && !force) return false;
         // Une boucle à la fois : un geste pendant le calcul ne le relance
         // pas — les trajets nouvellement utiles seront demandés à sa fin
         // (chaîne rebuild → applyTimeline → ensureRoutes). « Recalculer »
-        // (force) la tue et repart aussitôt.
+        // global (force) la tue et repart aussitôt ; le recalcul ciblé, lui,
+        // attendra plutôt que de jeter une requête déjà partie chez le
+        // fournisseur.
         if (activeLoop) {
-            if (!force) return;
+            if (!force || onlyKey) return false;
             routeSeq++;
         }
         // Suites sans tronçon à demander (lignes droites imposées seules) :
         // jamais envoyées, même au recalcul.
-        const runs = force ? routeRunsNow.filter((run) => run.keys.length > 0) : pendingRuns(routeRunsNow, routeCache);
+        let runs;
+        if (onlyKey) {
+            const targeted = runsForLeg(routeRunsNow, onlyKey).filter((run) => run.keys.length > 0);
+            runs = force ? targeted : pendingRuns(targeted, routeCache);
+        } else {
+            runs = force ? routeRunsNow.filter((run) => run.keys.length > 0) : pendingRuns(routeRunsNow, routeCache);
+        }
         if (runs.length === 0) {
             render();
-            return;
+            return false;
         }
+        // Recalcul ciblé pendant une suspension (échec ou annulation) : si
+        // d'autres trajets restent non calculés à la fin, l'état suspendu
+        // est restauré — la réussite de ce seul trajet ne doit pas faire
+        // disparaître le diagnostic global. S'il ne reste rien, l'état
+        // repasse naturellement à « prêt ».
+        const suspended = onlyKey && (routeState.state === 'error' || routeState.state === 'cancelled')
+            ? { ...routeState } : null;
         const seq = ++routeSeq;
         activeLoop = seq;
         const total = runs.reduce((n, run) => n + run.keys.length, 0);
@@ -113,6 +130,10 @@ export function createParcoursRouting(deps) {
         let failed = false;
         try {
             for (const run of runs) {
+                // Seuls les trajets de la requête en vol sont « en cours » ;
+                // les suivants restent « en attente » dans la liste.
+                activeLegKeys = new Set((run.legs || []).map((leg) => leg.key).filter(Boolean));
+                deps.renderStops();
                 let body;
                 try {
                     body = await deps.fetchJson('/api/parcours/routes', {
@@ -137,7 +158,12 @@ export function createParcoursRouting(deps) {
                 });
                 done += run.keys.length;
                 routeState = { state: 'loading', message: '', done, total };
+                // Les trajets déjà reçus repassent tout de suite à « calculé »
+                // ou « pas de route » dans la liste, sans attendre la fin de
+                // la boucle (la reconstruction du parcours, elle, attend la fin).
+                routeEffectsNow = routeEffects(routeRunsNow, routeCache);
                 render();
+                deps.renderStops();
                 if (body.error) {
                     message = body.message || '';
                     failed = true;
@@ -145,7 +171,10 @@ export function createParcoursRouting(deps) {
                 }
             }
         } finally {
-            if (activeLoop === seq) activeLoop = 0;
+            if (activeLoop === seq) {
+                activeLoop = 0;
+                activeLegKeys = new Set();
+            }
         }
         if (seq !== routeSeq) {
             // Tuée (réglage, annulation, autre parcours, recalcul) : l'appel
@@ -153,19 +182,22 @@ export function createParcoursRouting(deps) {
             // courant. Sans effet si un calcul est déjà reparti ou si l'état
             // suspend les relances (annulé, erreur, itinéraires désactivés).
             ensure();
-            return;
+            return false;
         }
-        routeState = failed ? { state: 'error', message } : { state: 'ready', message: '' };
+        if (failed) routeState = { state: 'error', message };
+        else if (suspended && pendingRuns(routeRunsNow, routeCache).length > 0) routeState = suspended;
+        else routeState = { state: 'ready', message: '' };
         routeRevision++;
         loadCacheStats();
         if (deps.clockRunning()) {
             deps.deferTimeline();
             render();
-            return;
+            return true;
         }
         deps.rebuild();
         deps.renderStops();
         deps.applyTimeline();
+        return true;
     }
 
     function render() {
@@ -363,6 +395,7 @@ export function createParcoursRouting(deps) {
     function reset() {
         routeSeq++;
         routeState = { state: 'idle', message: '' };
+        activeLegKeys = new Set();
         routeCache.clear();
     }
 
@@ -375,10 +408,19 @@ export function createParcoursRouting(deps) {
         return routeEffectsNow;
     }
 
+    // Action individuelle du panneau d'un trajet : force le calcul de ses
+    // seuls tronçons. Refusé pendant une boucle en vol plutôt que de la
+    // tuer — le bouton est grisé dans ce cas, la garde couvre la course.
+    async function recomputeLeg(key) {
+        if (!key || activeLoop) return false;
+        return ensure({ force: true, onlyKey: key });
+    }
+
     return {
         config,
         save,
         ensure,
+        recomputeLeg,
         render,
         bind,
         reset,
@@ -392,6 +434,7 @@ export function createParcoursRouting(deps) {
         // Points de passage jugés hors des chemins du service (« from>to »
         // → rangs), reliés en ligne droite.
         autoLines: (key) => routeEffectsNow.autoLines?.get(key) || [],
+        legActive: (key) => activeLegKeys.has(key),
         revision: () => routeRevision,
         state: () => ({
             state: routeState.state,

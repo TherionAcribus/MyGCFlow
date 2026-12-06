@@ -145,6 +145,34 @@ export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set
     return runs;
 }
 
+// Suites `runs` restreintes aux tronçons routables du trajet `key` — la
+// requête ciblée de « Recalculer ce trajet ». Un trajet à beaucoup de points
+// de passage, ou coupé par un tronçon en ligne droite imposée, peut couvrir
+// plusieurs suites : chacune est retournée avec les seuls waypoints de ce
+// trajet (les lignes droites imposées, qui ne se demandent jamais, sont
+// seulement recopiées pour mémoire).
+export function runsForLeg(runs, key) {
+    const out = [];
+    for (const run of runs || []) {
+        const indexes = [];
+        run.keys.forEach((segment, i) => {
+            const owner = run.legs?.[i]?.key || segment.split('@')[0];
+            if (owner === key) indexes.push(i);
+        });
+        if (indexes.length === 0) continue;
+        const first = indexes[0];
+        const last = indexes[indexes.length - 1];
+        out.push({
+            ...run,
+            keys: run.keys.slice(first, last + 1),
+            legs: (run.legs || []).slice(first, last + 1),
+            waypoints: run.waypoints.slice(first, last + 2),
+            lines: (run.lines || []).filter((line) => line.key === key),
+        });
+    }
+    return out;
+}
+
 // Trajets à points de passage qui ne sont pas routés — ligne droite
 // (imposée, ou au-delà de 300 km), ou tous quand les itinéraires sont
 // désactivés (`routing: false`) : chemin en ligne brisée par leurs points.
@@ -207,7 +235,8 @@ export function anchorPath(path, a, b) {
 
 // Ce que les itinéraires calculés apportent aux trajets demandés :
 // { hints: Map « from>to » → { minutes, km, mode }, paths: Map « from>to » →
-// [[lon, lat]], drafts, autoLines, missing: nombre de trajets pas encore
+// [[lon, lat]], drafts, autoLines, states: Map « from>to » →
+// 'ready' / 'no-route' / 'pending', missing: nombre de trajets pas encore
 // calculés }. `cache` : Map cacheKey → réponse du serveur pour ce trajet ou
 // tronçon ({ path, distanceM, durationS } ; path null : pas de route,
 // ligne droite). Les chemins sont raccordés à leurs étapes (`anchorPath`) ;
@@ -230,6 +259,7 @@ export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
     const paths = new Map();
     const drafts = new Map();
     const autoLines = new Map();
+    const states = new Map();
     const legs = new Map();      // « from>to » → { mode, parts: [{ cached?, line?, ends?, a, b }] }
     const entryOf = (key, parts, mode) => {
         let entry = legs.get(key);
@@ -258,8 +288,12 @@ export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
     const speed = { walk: opts.walkKmh, bike: opts.bikeKmh, car: opts.carKmh };
     const brokenLine = (parts) => [parts[0].a, ...parts.map((part) => part.b)];
     for (const [key, { mode, parts }] of legs) {
+        // Un trajet entièrement en ligne droite imposée (points `line`) n'a
+        // pas d'état de routage : ce n'est ni une erreur ni un calcul à faire.
+        const hasRoutablePart = parts.some((part) => !part.line);
         if (parts.some((part) => !part.line && part.cached === undefined)) {
             missing++;
+            if (hasRoutablePart) states.set(key, 'pending');
             if (parts.length > 1) drafts.set(key, brokenLine(parts));
             continue;
         }
@@ -301,6 +335,9 @@ export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
             coords = coords.concat(joined ? segment.slice(1) : segment);
         });
         if (offRoad.size) autoLines.set(key, [...offRoad].sort((x, y) => x - y));
+        // Verdict du fournisseur, distinct de la ligne droite choisie :
+        // aucun tronçon routable n'a produit de chemin utilisable.
+        if (hasRoutablePart) states.set(key, routed ? 'ready' : 'no-route');
         // Trajet simple sans route : l'estimation reste.
         if (parts.length === 1 && !routed) continue;
         // Trajet à points de passage tout en lignes droites : la ligne
@@ -315,7 +352,7 @@ export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
         });
         paths.set(key, path);
     }
-    return { hints, paths, drafts, autoLines, missing };
+    return { hints, paths, drafts, autoLines, states, missing };
 }
 
 // Requêtes encore utiles : les suites dont au moins un trajet manque (une

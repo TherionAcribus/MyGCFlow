@@ -1556,9 +1556,10 @@ const stopsPanel = createStopsPanel({
         // routes » est active et qu'il y a des trajets.
         routes: (() => {
             if (!routingConfig().enabled) return null;
-            const eff = routing.effects();
-            const total = eff.paths.size + eff.missing;
-            return total > 0 ? { done: eff.paths.size, total } : null;
+            const states = [...(routing.effects().states?.values() || [])];
+            const total = states.length;
+            const done = states.filter((state) => state === 'ready').length;
+            return total > 0 ? { done, total, error: routing.state().state === 'error' } : null;
         })(),
         // Approximation : le compteur « jamais relues » se met à jour à la
         // cadence de la collecte (4 s) et le résumé au prochain render().
@@ -1602,6 +1603,13 @@ const stopsPanel = createStopsPanel({
     startLegDraw: (fromKey, toKey) => planMap.startLegDraw(fromKey, toKey),
     // Tracé prévu suivi (ou dont le trajet est détaché).
     plannedLegOf: (key) => plannedLegs.get(key) || null,
+    // État de calcul d'un trajet routable, tel qu'affiché dans sa ligne :
+    // 'ready' / 'no-route' / 'pending' (routeEffects), décliné en 'loading'
+    // pendant la boucle et en 'error' pour les trajets restés non calculés
+    // après un échec du fournisseur.
+    routeLegState: (key) => visibleRouteLegState(key),
+    routeBusy: () => routing.state().state === 'loading',
+    recomputeLegRoute: (key) => routing.recomputeLeg(key),
     // Étapes sélectionnées dans la liste : halo sur le plan.
     setSelectedStops: (keys) => planMap.setSelectedKeys(keys),
     // « Lire depuis ici » : l'étape directement, la journée depuis sa nuit
@@ -1670,6 +1678,20 @@ const routing = createParcoursRouting({
 });
 
 function routingConfig() { return routing.config(); }
+
+// État de routage montré dans la liste des étapes : l'état intrinsèque du
+// trajet ('ready' / 'no-route' / 'pending'), décliné avec la boucle globale —
+// en cours pendant le calcul, en erreur pour les trajets restés non calculés
+// après un échec du fournisseur.
+function visibleRouteLegState(key) {
+    const base = routing.effects().states?.get(key) || null;
+    if (!base || base !== 'pending') return base;
+    const global = routing.state().state;
+    if (global === 'error') return 'error';
+    if (global === 'loading' && routing.legActive(key)) return 'loading';
+    return 'pending';
+}
+
 // Points de passage du trajet « from>to » ([[lon, lat], …]) ou null.
 function legViaOf(fromKey, toKey) {
     return legVia(new Map((inputs?.overrides || []).map((o) => [o.key, o])), fromKey, toKey);
@@ -2021,6 +2043,10 @@ export function getParcoursSnapshot() {
             // Extrémités de chaque itinéraire (« from>to » → [début, fin]),
             // raccordées aux étapes (anchorPath de parcours_routing.mjs).
             pathEnds: Object.fromEntries([...routing.effects().paths].map(([key, path]) => [key, [path[0], path.at(-1)]])),
+            // États affichés dans les lignes de trajet (« from>to » →
+            // ready / no-route / pending / loading / error).
+            legStates: Object.fromEntries([...(routing.effects().states?.keys() || [])]
+                .map((key) => [key, visibleRouteLegState(key)])),
             modes: (timeline?.legs || []).filter((leg) => !leg.night).map((leg) => leg.mode),
         },
         // Apparence des étapes et du trait (thème, points.parcours_style) et

@@ -4413,6 +4413,31 @@ body[data-mode="parcours"] .rhythm-rate-field {
 .parcours-leg-forced {
     font-size: 0.7rem;
 }
+/* État du calcul d'itinéraire dans la ligne de trajet : discret au repos,
+   coloré seulement quand il demande l'attention (pas de route, erreur). */
+.parcours-leg-route-icon {
+    font-size: 0.75rem;
+}
+.parcours-leg[data-route-state="ready"] .parcours-leg-route-icon {
+    color: var(--tblr-green, #2fb344);
+}
+.parcours-leg[data-route-state="pending"] .parcours-leg-route-icon,
+.parcours-leg[data-route-state="loading"] .parcours-leg-route-icon {
+    color: var(--tblr-secondary, #6c7a91);
+}
+.parcours-leg[data-route-state="no-route"] .parcours-leg-route-icon,
+.parcours-leg[data-route-state="no-route"] .parcours-leg-route-detail {
+    color: var(--tblr-orange, #f59f00);
+}
+.parcours-leg[data-route-state="error"] .parcours-leg-route-icon,
+.parcours-leg[data-route-state="error"] .parcours-leg-route-detail {
+    color: var(--tblr-danger, #d63939);
+}
+.parcours-leg-route-detail {
+    flex-basis: 100%;
+    order: 3;
+    margin: 0 0 0.25rem 0.75rem;
+}
 .parcours-leg-modes {
     flex: 0 0 auto;
     max-width: calc(100% - 0.75rem);

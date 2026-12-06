@@ -2198,6 +2198,18 @@ vérifier »), où deux lignes voisines ne sont pas deux étapes consécutives.
 Lâcher une étape glissée sur une ligne de trajet l'insère entre ses deux
 étapes.
 
+Depuis le 2026-12-06, quand les itinéraires sont actifs, la ligne porte aussi
+l'état du calcul (`data-route-state`) : « itinéraire calculé », « pas de
+route : ligne droite » (verdict du service, distinct d'une ligne droite
+choisie), « calcul en attente » ou « en cours », « erreur de calcul ». Le
+panneau du trajet répète le diagnostic et propose « Recalculer ce trajet »
+(`.parcours-leg-route-recompute`) : la requête forcée ne reprend que les
+waypoints de ce segment (`runsForLeg`), sans redemander les trajets voisins ;
+pendant une boucle de calcul, l'action est grisée plutôt que de tuer la
+requête en vol. Un échec du fournisseur est aussi suffixé au résumé des
+étapes (« échec des itinéraires »), visible sans ouvrir la section
+« Itinéraires ». Relevé : `routing.legStates` de `getParcoursSnapshot()`.
+
 Le choix est **attaché au segment** : ajustement de clé
 `leg:<départ>><arrivée>` (`legOverrideKey`), avec `legMode` seul. Depuis le
 2026-12-06, un réordonnancement qui brise le segment reporte ce mode sur les
