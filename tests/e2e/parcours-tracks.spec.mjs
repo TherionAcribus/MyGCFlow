@@ -84,10 +84,12 @@ test('trace : heures de passage comme ancres, vrai chemin, fuseau réglable', as
   // Les deux trajets du samedi suivent la trace.
   expect(state.trackLegs).toBe(2);
 
-  // Retour à l'automatique ; puis suppression : les heures estimées reviennent.
+  // Retour à l'automatique ; puis suppression (confirmée) : les heures
+  // estimées reviennent.
   await page.locator('#parcoursUtcOffset').selectOption('');
   await expect.poll(async () => (await snapshot(page)).utcOffset.source).toBe('computer');
   await page.locator('.parcours-track-delete').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
   await expect.poll(async () => (await snapshot(page)).tracks.length).toBe(0);
   state = await snapshot(page);
   expect(state.trackTimes).toEqual({});
@@ -220,9 +222,51 @@ ${rows.join('\n')}
   expect((await snapshot(page)).tracks).toHaveLength(1);
   expect((await snapshot(page)).tracksDrawn).toEqual(drawn);
 
-  // Suppression : les features de la trace ne survivent pas au plan refait.
+  // Suppression (confirmée) : les features de la trace ne survivent pas au
+  // plan refait.
   await page.locator('.parcours-track-delete').first().click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
   await expect.poll(async () => (await snapshot(page)).tracks.length).toBe(0);
   expect((await snapshot(page)).tracksDrawn).toEqual({ features: 0, vertices: 0 });
+  expect(errors).toEqual([]);
+});
+
+test('suppression d’une trace : confirmation nommée, annuler la conserve, rien avant confirmer', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  await page.locator('#parcoursTrackInput').setInputFiles(TRACE);
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
+
+  // Clic sur supprimer : la modale nomme la trace et dit la suppression
+  // définitive ; la trace est toujours là tant que rien n'est confirmé.
+  await page.locator('.parcours-track-delete').click();
+  const modal = page.locator('.gcm-confirm-modal.show');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.gcm-confirm-title')).toHaveText('Supprimer la trace');
+  await expect(modal.locator('.gcm-confirm-message')).toContainText('Balade du samedi');
+  await expect(modal.locator('.gcm-confirm-message')).toContainText('définitive');
+  await expect(modal.locator('[data-gcm-role="confirm"]')).toHaveClass(/btn-danger/);
+  expect((await snapshot(page)).tracks).toHaveLength(1);
+
+  // Annuler : la trace est conservée.
+  await modal.locator('[data-gcm-role="cancel"]').click();
+  await expect(page.locator('.gcm-confirm-modal')).toHaveCount(0);
+  expect((await snapshot(page)).tracks).toHaveLength(1);
+
+  // Échap (autre chemin d'annulation) : conservée aussi. Le focus va sur
+  // Annuler (action destructive) à la fin de la transition d'ouverture —
+  // sans lui dans la modale, la touche n'atteindrait pas Bootstrap.
+  await page.locator('.parcours-track-delete').click();
+  await expect(page.locator('.gcm-confirm-modal.show')).toBeVisible();
+  await expect(page.locator('.gcm-confirm-modal.show [data-gcm-role="cancel"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.gcm-confirm-modal')).toHaveCount(0);
+  expect((await snapshot(page)).tracks).toHaveLength(1);
+
+  // Confirmer : la trace est supprimée.
+  await page.locator('.parcours-track-delete').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
+  await expect.poll(async () => (await snapshot(page)).tracks.length).toBe(0);
   expect(errors).toEqual([]);
 });

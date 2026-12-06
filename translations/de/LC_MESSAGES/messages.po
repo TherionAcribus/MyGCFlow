@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-06 17:35+0100\n"
+"POT-Creation-Date: 2026-12-06 17:49+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -6021,7 +6021,8 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/parcours_list.mjs:149 static/js/parcours_list.mjs:375
 #: static/js/parcours_photos_panel.mjs:1236
 #: static/js/parcours_photos_panel.mjs:1243 static/js/parcours_plan.mjs:1307
-#: static/js/parcours_plan.mjs:1314 static/js/profiles.js:991
+#: static/js/parcours_plan.mjs:1314 static/js/parcours_tracks_panel.mjs:241
+#: static/js/parcours_tracks_panel.mjs:284 static/js/profiles.js:991
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:417
@@ -9566,6 +9567,7 @@ msgstr ""
 "einer Tour fern von zu Hause bitte prüfen."
 
 #: static/js/parcours_tracks_panel.mjs:123
+#: static/js/parcours_tracks_panel.mjs:278
 msgid "Trace"
 msgstr "Track"
 
@@ -9600,10 +9602,12 @@ msgstr ""
 " unten"
 
 #: static/js/parcours_tracks_panel.mjs:161
+#: static/js/parcours_tracks_panel.mjs:281
 msgid "Supprimer la trace"
 msgstr "Track löschen"
 
 #: static/js/parcours_tracks_panel.mjs:189
+#: static/js/parcours_tracks_panel.mjs:227
 msgid "Tracé prévu"
 msgstr "Geplante Route"
 
@@ -9626,8 +9630,37 @@ msgid "Ne passe près d’aucune paire d’étapes consécutives (300 m)"
 msgstr "Führt an keinem Paar aufeinanderfolgender Etappen vorbei (300 m)"
 
 #: static/js/parcours_tracks_panel.mjs:211
+#: static/js/parcours_tracks_panel.mjs:238
 msgid "Supprimer le tracé prévu"
 msgstr "Geplante Route löschen"
+
+#: static/js/parcours_tracks_panel.mjs:230
+#, python-brace-format
+msgid ""
+"Supprimer le tracé prévu « ${name} » ? Le trajet qui le suit ne le suivra"
+" plus. Cette suppression est définitive."
+msgstr ""
+"Geplante Route „${name}“ löschen? Die Strecke, die ihr folgt, wird ihr "
+"nicht mehr folgen. Das Löschen ist endgültig."
+
+#: static/js/parcours_tracks_panel.mjs:232
+#, python-brace-format
+msgid ""
+"Supprimer le tracé prévu « ${name} » ? Les ${n} trajets qui le suivent ne"
+" le suivront plus. Cette suppression est définitive."
+msgstr ""
+"Geplante Route „${name}“ löschen? Die ${n} Strecken, die ihr folgen, "
+"werden ihr nicht mehr folgen. Das Löschen ist endgültig."
+
+#: static/js/parcours_tracks_panel.mjs:234
+#, python-brace-format
+msgid "Supprimer le tracé prévu « ${name} » ? Cette suppression est définitive."
+msgstr "Geplante Route „${name}“ löschen? Das Löschen ist endgültig."
+
+#: static/js/parcours_tracks_panel.mjs:280
+#, python-brace-format
+msgid "Supprimer la trace « ${name} » ? Cette suppression est définitive."
+msgstr "Track „${name}“ löschen? Das Löschen ist endgültig."
 
 #: static/js/parcours_upload.mjs:36
 #, python-brace-format

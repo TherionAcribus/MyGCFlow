@@ -1972,6 +1972,12 @@ Au repos, les traces sont tracées sous le plan (fin trait gris). La
 `reconstructWithEvidence` de parcours_tracks.mjs enchaîne traces puis
 photos et remplace `reconstructWithPhotos` dans la page.
 
+**Suppression** (bouton de la ligne de la trace, panneau Traces GPS) :
+confirmée par une modale qui nomme la trace et dit la suppression
+définitive — la trace n'existe plus côté serveur ensuite, irrécupérable
+sans le fichier d'origine. Elle n'entre pas dans Annuler/Rétablir, qui ne
+porte que sur les ajustements.
+
 **Features mémoïsées** (`parcours_plan_features.mjs`, 2026-12-06) : le
 plan est entièrement reconstruit à chaque geste (vidé puis rempli), et la
 projection des dizaines de milliers de points d'une trace y dominait tout
@@ -2070,7 +2076,10 @@ objet — sans quoi ils survivraient orphelins dans les ajustements.
 `planned`), les trajets qui le suivent sont dessinés par-dessus. La ligne
 de trajet de la liste dit « tracé prévu » (`data-planned` : `on` /
 `off`). Le panneau Traces GPS liste chaque tracé : longueur, D+, nombre de
-trajets qui le suivent, et un avertissement s'il n'en guide aucun.
+trajets qui le suivent, et un avertissement s'il n'en guide aucun. Sa
+suppression (bouton de la ligne) est confirmée par une modale qui nomme le
+tracé et, le cas échéant, dit le nombre de trajets qui le suivent — ils
+repasseront à l'itinéraire calculé ou à la ligne droite.
 Relevé : `planned` de `getParcoursSnapshot()` (`routes`, `legs`,
 `drawn`). Exemple : `parcours-planned.spec.mjs`.
 

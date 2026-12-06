@@ -4,7 +4,7 @@
 // — le module reste sans import de parcours_data.js ; les opérations qui
 // touchent le parcours entier (envoi mutualisé, rechargement, verrou) sont
 // injectées en dépendances.
-import { showToast, t } from './notifications.js';
+import { showConfirmation, showToast, t } from './notifications.js';
 import { formatUtcOffset, offsetSourceLabel, trackRange } from './parcours_labels.mjs';
 import { parcoursStops } from './parcours_model.mjs';
 import { isDerivedStop } from './parcours_reconstruct.mjs';
@@ -138,7 +138,7 @@ export function createTracksPanel(deps) {
                     text.append(warning);
                 }
                 const remove = deps.button('btn btn-sm btn-ghost-danger parcours-track-delete', 'ti-trash', t('Supprimer la trace'));
-                remove.addEventListener('click', () => deleteTrack(track.id));
+                remove.addEventListener('click', () => confirmDeleteTrack(track));
                 item.append(text, remove);
                 return item;
             }));
@@ -184,10 +184,34 @@ export function createTracksPanel(deps) {
             }
             const remove = deps.button('btn btn-sm btn-ghost-danger parcours-planned-delete', 'ti-trash',
                 t('Supprimer le tracé prévu'));
-            remove.addEventListener('click', () => deletePlanned(route.id));
+            remove.addEventListener('click', () => confirmDeletePlanned(route, following));
             item.append(icon, text, remove);
             return item;
         }));
+    }
+
+    // Suppression d'un tracé prévu : confirmation — les trajets qui le
+    // suivent repasseront à l'itinéraire calculé ou à la ligne droite, et
+    // le fichier importé n'est pas récupérable sans l'original.
+    function confirmDeletePlanned(route, following) {
+        const { selectedId } = s();
+        if (!selectedId || deps.adjustmentsLocked()) return;
+        const name = route.name || t('Tracé prévu');
+        let message;
+        if (following === 1) {
+            message = t('Supprimer le tracé prévu « ${name} » ? Le trajet qui le suit ne le suivra plus. Cette suppression est définitive.', { name });
+        } else if (following > 1) {
+            message = t('Supprimer le tracé prévu « ${name} » ? Les ${n} trajets qui le suivent ne le suivront plus. Cette suppression est définitive.', { name, n: following });
+        } else {
+            message = t('Supprimer le tracé prévu « ${name} » ? Cette suppression est définitive.', { name });
+        }
+        showConfirmation(
+            message,
+            t('Supprimer le tracé prévu'),
+            () => deletePlanned(route.id),
+            null,
+            { danger: true, confirmText: t('Supprimer') },
+        );
     }
 
     async function deletePlanned(id) {
@@ -211,6 +235,21 @@ export function createTracksPanel(deps) {
         // Même garde que les photos : la destination est le parcours ouvert
         // au début de l'envoi (partagée dans runUpload).
         await deps.runUpload('track', files);
+    }
+
+    // Suppression d'une trace : confirmation — la trace n'existe plus côté
+    // serveur ensuite, irrécupérable sans le fichier d'origine.
+    function confirmDeleteTrack(track) {
+        const { selectedId } = s();
+        if (!selectedId || deps.adjustmentsLocked()) return;
+        const name = track.name || t('Trace');
+        showConfirmation(
+            t('Supprimer la trace « ${name} » ? Cette suppression est définitive.', { name }),
+            t('Supprimer la trace'),
+            () => deleteTrack(track.id),
+            null,
+            { danger: true, confirmText: t('Supprimer') },
+        );
     }
 
     async function deleteTrack(id) {

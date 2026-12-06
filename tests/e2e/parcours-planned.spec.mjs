@@ -110,11 +110,46 @@ test('GPX sans heures : tracé prévu, trajets qui le suivent, détacher, suppri
   await openReady(page);
   await expect.poll(async () => Object.keys((await snapshot(page)).planned.legs).length).toBe(2);
 
-  // Suppression : retour aux lignes droites.
+  // Suppression (confirmée) : retour aux lignes droites.
   await openEnrichSection(page, 'tracks');
   await page.locator('.parcours-planned-delete').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
   await expect.poll(async () => (await snapshot(page)).planned.routes.length).toBe(0);
   await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(stops1);
   expect((await snapshot(page)).planned.legs).toEqual({});
+  expect(errors).toEqual([]);
+});
+
+test('suppression d’un tracé prévu : confirmation nommée avec les trajets guidés, annuler le conserve', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openEnrichSection(page, 'tracks');
+  await page.locator('#parcoursTrackInput').setInputFiles({
+    name: 'tour-du-vieux-pont.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(VISORANDO_GPX),
+  });
+  await expect.poll(async () => (await snapshot(page)).planned.routes.length).toBe(1);
+
+  // Clic sur supprimer : la modale nomme le tracé, dit les trajets qui le
+  // suivent et la suppression définitive ; rien n'est supprimé avant.
+  await page.locator('.parcours-planned-delete').click();
+  const modal = page.locator('.gcm-confirm-modal.show');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.gcm-confirm-title')).toHaveText('Supprimer le tracé prévu');
+  await expect(modal.locator('.gcm-confirm-message')).toContainText('Le tour du vieux pont');
+  await expect(modal.locator('.gcm-confirm-message')).toContainText('2 trajets');
+  await expect(modal.locator('.gcm-confirm-message')).toContainText('définitive');
+  await expect(modal.locator('[data-gcm-role="confirm"]')).toHaveClass(/btn-danger/);
+  expect((await snapshot(page)).planned.routes).toHaveLength(1);
+
+  // Annuler : le tracé est conservé, ses trajets aussi.
+  await modal.locator('[data-gcm-role="cancel"]').click();
+  await expect(page.locator('.gcm-confirm-modal')).toHaveCount(0);
+  expect((await snapshot(page)).planned.routes).toHaveLength(1);
+  expect(Object.keys((await snapshot(page)).planned.legs)).toHaveLength(2);
+
+  // Confirmer : le tracé est supprimé.
+  await page.locator('.parcours-planned-delete').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
+  await expect.poll(async () => (await snapshot(page)).planned.routes.length).toBe(0);
   expect(errors).toEqual([]);
 });
