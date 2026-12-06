@@ -2030,6 +2030,14 @@ export function getParcoursSnapshot() {
         planLineColors: Object.fromEntries((source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'line')
             .map((f) => [f.get('date'), lineStyle(dayIndexes().byDate.get(f.get('date')) ?? 0)?.getStroke().getColor() ?? null])),
+        // Sommets de la ligne du plan par journée : plus que d'étapes quand
+        // les trajets suivent leurs itinéraires ou traces (au repos aussi).
+        planLineVertices: (source?.getFeatures() || [])
+            .filter((f) => f.get('role') === 'line')
+            .reduce((out, f) => {
+                out[f.get('date')] = (out[f.get('date')] || 0) + f.getGeometry().getCoordinates().length;
+                return out;
+            }, {}),
         // Aux couleurs des modes : une ligne par trajet (date, mode, couleur).
         planLegs: (source?.getFeatures() || [])
             .filter((f) => f.get('role') === 'line' && f.get('mode'))

@@ -97,6 +97,11 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   // Durées de l'itinéraire : départ 09:00, visite de 10 min, trajet de 30 min.
   expect(state.days[0].times.slice(0, 2)).toEqual(['09:00', '09:40']);
   await expect(page.locator('#parcoursRoutingStatus')).toContainText('3 trajets sur 3');
+  // Plan au repos : les trajets suivent leurs itinéraires (chacun passe par
+  // un détour au nord), pas la ligne droite d'étape en étape.
+  const day1 = state.days[0].date;
+  const stops1 = state.days[0].times.length;
+  expect(state.planLineVertices[day1]).toBeGreaterThan(stops1);
   // Crédits du fournisseur : dans l'attribution de la carte (et la vidéo).
   expect(state.routeCredit).toContain('FOSSGIS');
   await expect(page.locator('.ol-attribution')).toContainText('FOSSGIS');
@@ -130,6 +135,7 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   // Désactivé : retour aux lignes droites et aux estimations.
   await page.locator('#parcoursRoutingEnabled').uncheck();
   await expect.poll(async () => (await snapshot(page)).routing.routed).toBe(0);
+  await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(stops1);
   expect((await snapshot(page)).days[0].times[1]).not.toBe('09:40');
   expect(errors).toEqual([]);
 });

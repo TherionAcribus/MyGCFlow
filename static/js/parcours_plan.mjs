@@ -894,18 +894,32 @@ export function createParcoursPlan(deps) {
             }
         }
         // Aux couleurs des modes : une ligne par trajet, de la couleur de son
-        // mode (celui de la liste des étapes) ; sinon une par jour.
+        // mode (celui de la liste des étapes) ; sinon une par jour. Chaque
+        // trajet suit son chemin connu — portion de trace GPS ou itinéraire
+        // déjà calculé (`legPathOf`, celui de la lecture), raccordé aux
+        // étapes —, la ligne droite à défaut : le plan au repos montre ce
+        // que la vidéo parcourra.
+        const legCoords = (from, to) => {
+            const path = deps.legPathOf?.(`${from.key}>${to.key}`);
+            return path && path.length >= 2 ? path : [[from.lon, from.lat], [to.lon, to.lat]];
+        };
+        const lineOf = (coords) => new ol.geom.LineString(coords.map((p) => ol.proj.fromLonLat([p[0], p[1]])));
         const byMode = paints.stopStyle().trail_color_by === 'mode';
         const overrides = byMode ? new Map((inputs?.overrides || []).map((o) => [o.key, o])) : null;
         for (const day of ordered.days) {
             // La nuit n'est pas un trajet.
             if (day.stops.length < 2) continue;
             if (!byMode) {
-                features.push(new ol.Feature({
-                    role: 'line',
-                    date: day.date,
-                    geometry: new ol.geom.LineString(day.stops.map((stop) => ol.proj.fromLonLat([stop.lon, stop.lat]))),
-                }));
+                const coords = [];
+                for (let k = 1; k < day.stops.length; k++) {
+                    const leg = legCoords(day.stops[k - 1], day.stops[k]);
+                    // Jonction de deux trajets au même point : gardé une fois
+                    // (une portion de trace peut, elle, finir à côté).
+                    const last = coords[coords.length - 1];
+                    const same = last && last[0] === leg[0][0] && last[1] === leg[0][1];
+                    coords.push(...(same ? leg.slice(1) : leg));
+                }
+                features.push(new ol.Feature({ role: 'line', date: day.date, geometry: lineOf(coords) }));
                 continue;
             }
             for (let k = 1; k < day.stops.length; k++) {
@@ -915,7 +929,7 @@ export function createParcoursPlan(deps) {
                     role: 'line',
                     date: day.date,
                     mode: legModeOf(day, from, to, overrides),
-                    geometry: new ol.geom.LineString([from, to].map((stop) => ol.proj.fromLonLat([stop.lon, stop.lat]))),
+                    geometry: lineOf(legCoords(from, to)),
                 }));
             }
         }

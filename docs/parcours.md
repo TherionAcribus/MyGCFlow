@@ -2090,6 +2090,12 @@ fait par la page : le cache du serveur garde l'itinéraire brut, et les
 itinéraires déjà gardés en profitent. Relevé : `routing.pathEnds` de
 `getParcoursSnapshot()` (« from>to » → [début, fin]).
 
+**Plan au repos** (`renderLayer` de parcours_plan.mjs) : la ligne du plan
+suit le chemin connu de chaque trajet — portion de trace GPS ou itinéraire
+calculé (`legPathOf`, le même que la lecture) —, la ligne droite à défaut ;
+redessinée à la fin de chaque calcul. Relevé : `planLineVertices` (date →
+sommets de la ligne, plus que d'étapes dès qu'un trajet suit un chemin).
+
 Une **journée de randonnée** entière à pied (trajets de plus de 1,5 km
 compris) : sélectionner ses étapes (Maj+clic), puis « Trajet pour y
 aller… » → « À pied » dans la barre de sélection.
