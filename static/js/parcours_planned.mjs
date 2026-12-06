@@ -75,21 +75,94 @@ function prepare(points) {
     };
 }
 
+// Index spatial des segments d'une polyligne préparée : grille de cellules
+// de CELL_KM dans la projection locale xy (la même que les mesures de
+// distance — l'index et la recherche sont cohérents au centimètre près).
+// Chaque segment est rangé dans les cellules de sa boîte élargie de
+// GRID_MARGIN_KM : tout segment passant à moins de GRID_MARGIN_KM du point
+// cherché est inscrit dans la cellule du point, et une recherche n'a à
+// mesurer que les segments de cette seule cellule au lieu de balayer toute
+// la polyligne — résultat identique, sans l'O(étapes × points du tracé).
+// Le modèle est l'index des traces GPS (parcours_tracks.mjs). La marge doit
+// couvrir le rayon de recherche : au-delà, repli sur le balayage complet.
+// Cellule de 256 m : plus fine, la marge l'inscrirait dans ~50 cellules
+// (construction coûteuse) ; plus large, chaque recherche mesurerait les
+// branches voisines d'un sentier en lacets. Clés numériques (les indices
+// de cellule restent très en-deçà de 32768 pour tout tracé réel) : la
+// construction y est deux fois plus rapide qu'avec des chaînes.
+const CELL_KM = 0.256;
+const GRID_MARGIN_KM = PLANNED_RADIUS_KM + 0.064;
+const cellKey = (cx, cy) => (cx + 32768) * 65536 + (cy + 32768);
+
+function buildGrid(line) {
+    const grid = new Map();
+    // Segments inscrits dans l'ordre de la polyligne : la liste de chaque
+    // cellule est triée par indice croissant, comme le balayage complet.
+    for (let i = 0; i < line.xy.length - 1; i++) {
+        const [ax, ay] = line.xy[i];
+        const [bx, by] = line.xy[i + 1];
+        const cx1 = Math.floor((Math.min(ax, bx) - GRID_MARGIN_KM) / CELL_KM);
+        const cx2 = Math.floor((Math.max(ax, bx) + GRID_MARGIN_KM) / CELL_KM);
+        const cy1 = Math.floor((Math.min(ay, by) - GRID_MARGIN_KM) / CELL_KM);
+        const cy2 = Math.floor((Math.max(ay, by) + GRID_MARGIN_KM) / CELL_KM);
+        for (let cx = cx1; cx <= cx2; cx++) {
+            for (let cy = cy1; cy <= cy2; cy++) {
+                const key = cellKey(cx, cy);
+                let cell = grid.get(key);
+                if (!cell) grid.set(key, (cell = []));
+                cell.push(i);
+            }
+        }
+    }
+    return grid;
+}
+
+// Distance du point p (xy) au segment i : { f, d } — la mesure du balayage.
+function measureSegment(line, p, i) {
+    const [ax, ay] = line.xy[i];
+    const [bx, by] = line.xy[i + 1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const f = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / len2)) : 0;
+    return { f, d: Math.hypot(ax + f * dx - p[0], ay + f * dy - p[1]) };
+}
+
 // Positions candidates d'un point sur une polyligne : un candidat par
 // passage à moins de `radiusKm` (suite de segments proches), au plus près.
 // [{ pos (km le long du tracé), i (segment), f, d (km) }].
 export function candidatesOn(line, point, radiusKm = PLANNED_RADIUS_KM) {
     const p = line.toXY(point);
     const out = [];
+    // Chemin indexé : seuls les segments de la cellule du point sont
+    // mesurés. Un passage est une suite de segments CONSÉCUTIFS à moins du
+    // rayon ; un segment à moins du rayon est forcément inscrit dans la
+    // cellule (marge ≥ rayon), et la contiguïté des indices suffit donc à
+    // regrouper les passages exactement comme le balayage complet — les
+    // segments hors rayon, où qu'ils soient, n'y changent rien.
+    if (line.grid && radiusKm <= GRID_MARGIN_KM) {
+        const cell = line.grid.get(cellKey(Math.floor(p[0] / CELL_KM), Math.floor(p[1] / CELL_KM)));
+        if (!cell) return out;
+        let run = null;
+        let lastInRun = -1;
+        const close = () => {
+            if (run) out.push(run);
+            run = null;
+        };
+        for (const i of cell) {
+            const { f, d } = measureSegment(line, p, i);
+            if (d > radiusKm) continue;
+            if (run && i !== lastInRun + 1) close();
+            const pos = line.cum[i] + f * (line.cum[i + 1] - line.cum[i]);
+            if (!run || d < run.d) run = { pos, i, f, d };
+            lastInRun = i;
+        }
+        close();
+        return out;
+    }
     let run = null;
     for (let i = 0; i < line.points.length - 1; i++) {
-        const [ax, ay] = line.xy[i];
-        const [bx, by] = line.xy[i + 1];
-        const dx = bx - ax;
-        const dy = by - ay;
-        const len2 = dx * dx + dy * dy;
-        const f = len2 > 0 ? Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / len2)) : 0;
-        const d = Math.hypot(ax + f * dx - p[0], ay + f * dy - p[1]);
+        const { f, d } = measureSegment(line, p, i);
         if (d <= radiusKm) {
             const pos = line.cum[i] + f * (line.cum[i + 1] - line.cum[i]);
             if (!run || d < run.d) run = { pos, i, f, d };
@@ -202,6 +275,28 @@ function bestSequence(line, stops, cands, dir, radiusKm) {
     return { legs: legs.reverse(), total };
 }
 
+// Polylignes préparées, mémoïsées sur l'identité du tableau de points :
+// les tracés prévus viennent d'une réponse du serveur et ne sont jamais
+// mutés en place — une relecture (envoi ou retrait d'un fichier, changement
+// de parcours) remplace `inputs.planned` entièrement (parcours_adjust.mjs ›
+// receive). L'identité de l'objet est donc une clé de cache sûre, en
+// WeakMap pour être libérée avec lui — aucune invalidation explicite à
+// maintenir (le même motif que parcours_plan_features.mjs). Sans ce cache,
+// chaque reconstruction — donc chaque geste — paierait la projection, les
+// longueurs cumulées et la grille de tous les segments alors que la donnée
+// n'a pas bougé.
+const preparedCache = new WeakMap();
+
+function preparedLine(points) {
+    let line = preparedCache.get(points);
+    if (!line) {
+        line = prepare(points);
+        line.grid = buildGrid(line);
+        preparedCache.set(points, line);
+    }
+    return line;
+}
+
 // Trajets qui suivent un tracé prévu : Map « from>to » → { plannedId,
 // name, path ([[lon, lat]], du point du tracé le plus proche de l'étape de
 // départ à celui de l'arrivée), km, ascentM, snapKm: [départ, arrivée] }.
@@ -212,7 +307,7 @@ export function matchPlanned(reconstructed, planned, { skip = new Set(), radiusK
     const lines = [];
     for (const route of planned || []) {
         for (const segment of route.segments || []) {
-            if (Array.isArray(segment) && segment.length >= 2) lines.push({ route, line: prepare(segment) });
+            if (Array.isArray(segment) && segment.length >= 2) lines.push({ route, line: preparedLine(segment) });
         }
     }
     if (!lines.length) return out;

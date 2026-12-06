@@ -2030,6 +2030,21 @@ géographique. Pour chaque journée et chaque segment de tracé :
    entre leurs positions. Plusieurs tracés : chaque trajet garde le plus
    proche.
 
+Le coût du rattachement ne dépend pas de la taille des tracés : chaque
+segment n'est projeté (longueurs cumulées, emprise) et indexé qu'une fois
+par version de la donnée — les objets viennent du serveur et ne sont
+jamais mutés en place, l'identité du tableau de points est donc une clé de
+cache sûre (WeakMap, libérée avec lui, comme pour les features du plan de
+`parcours_plan_features.mjs`) —, et la recherche des passages d'une étape
+ne mesure que les segments de sa cellule d'une grille spatiale (256 m,
+marge 364 m, dans la projection locale du tracé ; au-delà de la marge, un
+rayon de recherche plus large rebascule sur le balayage complet). Le
+regroupement des passages par indices de segments consécutifs reproduit
+exactement le balayage séquentiel : le rattachement est inchangé, mesuré
+par le harnais `tools/parcours_planned_bench.mjs` (trois tracés de
+8 000 points, cent étapes : ~16 ms par reconstruction avant, moins d'une
+après) et par comparaison bit à bit sur entrées aléatoires.
+
 Ambiguïté connue : une boucle dont seules les étapes de départ et
 d'arrivée (au même endroit) et une étape du milieu sont connues se lit
 dans les deux sens ; une étape de plus lève le doute (test « boucle » de

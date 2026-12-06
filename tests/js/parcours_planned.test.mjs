@@ -106,3 +106,67 @@ test('effets : durée au pas + montée, raccord aux étapes, détaché, retouche
     effects = plannedEffects(recon, planned, map([{ key: legOverrideKey('A', 'B'), legMode: 'bike' }]));
     assert.equal(effects.hints.get('A>B').mode, 'bike');
 });
+
+test('grille spatiale : lacets denses, passages voisins dans la même cellule', () => {
+    // Sentier en lacets serrés (~120 m de portée, l'ordre de la cellule de
+    // l'index) sur 4 km, un point tous les ~10 m : plusieurs branches se
+    // côtoient dans chaque cellule et les passages à moins du rayon en
+    // comptent plusieurs — le regroupement par indices consécutifs est mis
+    // à l'épreuve. Les étapes suivent la branche centrale, du bas vers le
+    // haut du sentier.
+    const trail = [];
+    const points = 400;
+    for (let i = 0; i < points; i++) {
+        const f = i / (points - 1);
+        trail.push(at(f * 4, Math.abs((f * 20) % 2 - 1) * 0.12 + f * 0.6, 500 + f * 300));
+    }
+    // Étapes le long de la branche « nord en montant » du premier lacet,
+    // puis de la suivante : positions croissantes sur le sentier.
+    const posAt = (f) => {
+        const i = Math.round(f * (points - 1));
+        return [trail[i][0], trail[i][1]];
+    };
+    const stops = ['A', 'B', 'C', 'D'].map((key, k) => {
+        const [lon, lat] = posAt(0.1 + k * 0.2);
+        return stop(key, (lon - 5) / KM, (lat - 45) / NORTH_KM);
+    });
+    const recon = day(stops);
+    const legs = matchPlanned(recon, [route([trail])]);
+    assert.deepEqual([...legs.keys()], ['A>B', 'B>C', 'C>D']);
+    // Chaque trajet parcourt ~0,8 km de sentier (0,2 × 4 km), à la précision
+    // du raccrochage près — jamais le détour par la branche d'en face.
+    for (const key of ['A>B', 'B>C', 'C>D']) {
+        assert.ok(Math.abs(legs.get(key).km - 0.8) < 0.15, `${key} : ${legs.get(key).km}`);
+    }
+});
+
+test('mémoïsation des tracés : résultats identiques d’un appel à l’autre', () => {
+    // Mêmes objets segments d'un appel à l'autre (polylignes préparées et
+    // grille reprises du cache) : la sortie est strictement la même.
+    const recon = day([stop('A', 0, 0.05), stop('B', 1.5, 0.55), stop('C', 3, 0.05)]);
+    const planned = [route([TRAIL])];
+    const first = matchPlanned(recon, planned);
+    const second = matchPlanned(recon, planned);
+    assert.deepEqual([...second.entries()], [...first.entries()]);
+    // Données re-lues (copie à l'identique, identité nouvelle — cache
+    // manqué, tout est recalculé) : la sortie ne change pas non plus.
+    const copy = [route([TRAIL.map((p) => [...p])])];
+    const fresh = matchPlanned(recon, copy);
+    assert.deepEqual([...fresh.entries()], [...first.entries()]);
+    // plannedEffects, qui enrobe matchPlanned, est stable de la même façon.
+    const a = plannedEffects(recon, planned);
+    const b = plannedEffects(recon, planned);
+    assert.deepEqual([...b.hints.entries()], [...a.hints.entries()]);
+    assert.deepEqual([...b.paths.entries()], [...a.paths.entries()]);
+});
+
+test('rayon au-delà de la marge de l’index : le rattachement reste juste', () => {
+    // Un rayon large (au-delà de la marge de la grille) rabat sur le
+    // balayage complet : une étape loin du sentier mais dans ce rayon est
+    // rattachée, au bon endroit.
+    const recon = day([stop('A', 0, 0.05), stop('B', 1.5, 0.9), stop('C', 3, 0.05)]);
+    const legs = matchPlanned(recon, [route([TRAIL])], { radiusKm: 0.5 });
+    assert.deepEqual([...legs.keys()], ['A>B', 'B>C']);
+    assert.ok(legs.get('A>B').snapKm[1] < 0.5);
+    assert.ok(Math.abs(legs.get('A>B').km - 2) < 0.02, legs.get('A>B').km);
+});
