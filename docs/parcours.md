@@ -1138,6 +1138,15 @@ lecture, même en pause) :
   comptée, lieu, base), « Détails » (le panneau de l'onglet Données). La
   ligne de la liste est amenée en vue ; chaque geste ferme la bulle, comme
   un plan refait (`renderLayer`) ;
+- **fiche geocaching.com** (depuis le 2026-12-06) : le code GC du détail
+  est un lien `https://coord.info/<code>` (nouvel onglet), dans la bulle du
+  plan comme dans celle de la lecture (`fillStopDetail`) ; aussi en tête
+  du panneau d'ajustement de l'étape (`.parcours-edit-gc` — pas dans la
+  ligne de la liste : son texte est un bouton, et ses actions superposées,
+  élargies, couvraient le texte des lignes courtes) et dans l'en-tête des
+  sections de l'onglet Photos (`.parcours-photo-section-gc`). Seulement
+  pour un vrai code GC (`gcCacheUrl`, parcours_labels.mjs) : ni Lab, ni
+  lieu, ni base ;
 - **déplacer, armé depuis la bulle** (depuis le 2026-12-05) : un repère ne
   se glisse plus d'emblée — un glisser involontaire, en voulant déplacer
   la carte ou cliquer une étape, le déplaçait. « Déplacer » arme ce seul
@@ -2145,6 +2154,11 @@ le mode imposé plutôt que la vitesse.
    voiture) remplacent les estimations dans l'horaire, et leurs chemins
    s'ajoutent aux tracés (la trace GPS reste prioritaire). Un trajet routé
    garde son mode (`walk`, `bike`, `car`).
+
+Depuis le 2026-12-06, la clé du cache de page porte les coordonnées des
+extrémités du trajet : une étape déplacée (glisser sur le plan, ajustement
+`position`, déplacement d'un lieu) fait redemander ses itinéraires au lieu de
+resservir l'ancien chemin.
 
 **Raccord aux étapes** (`anchorPath` de parcours_routing.mjs) : le
 fournisseur rattache chaque étape au chemin le plus proche, et son

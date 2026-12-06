@@ -18,6 +18,7 @@ import {
 
 const LON_PER_KM = 1 / (111.195 * Math.cos(45 * Math.PI / 180));
 const applyMap = (rows) => new Map(rows.map((o) => [o.key, o]));
+const bareKeys = (keys) => keys.map((k) => k.split('@')[0]);
 const stop = (key, km, extra = {}) => ({
     key, kind: 'find', type: 'Traditional Cache', lon: 5 + km * LON_PER_KM, lat: 45, logId: null, localTime: null, ...extra,
 });
@@ -40,7 +41,7 @@ test('mode d’un trajet : imposé, sinon selon la distance', () => {
 test('requêtes : une par suite de même profil, ni ligne droite ni trace', () => {
     const recon = reconstructParcours({ days: DAYS });
     const runs = routeRuns(recon);
-    assert.deepEqual(runs.map((r) => [r.profile, r.keys]), [
+    assert.deepEqual(runs.map((r) => [r.profile, bareKeys(r.keys)]), [
         ['foot', ['A>B', 'B>C']],
         ['car', ['C>D']],
         ['foot', ['D>E']],
@@ -49,7 +50,7 @@ test('requêtes : une par suite de même profil, ni ligne droite ni trace', () =
     // Mode imposé et trajet déjà sur une trace.
     const forced = routeRuns(recon, new Map([['C', { legMode: 'straight' }], ['D', { legMode: 'bike' }]]),
         { skip: new Set(['A>B']) });
-    assert.deepEqual(forced.map((r) => [r.profile, r.keys]), [['foot', ['B>C']], ['bike', ['D>E']]]);
+    assert.deepEqual(forced.map((r) => [r.profile, bareKeys(r.keys)]), [['foot', ['B>C']], ['bike', ['D>E']]]);
 });
 
 const at = (key) => {
@@ -57,13 +58,38 @@ const at = (key) => {
     return [s.lon, s.lat];
 };
 
+test('cache de page : déplacer une étape redemande le trajet', () => {
+    const a = stop('A', 0, { logId: 1 });
+    const b = stop('B', 0.5, { logId: 2 });
+    const dayOf = (last) => [{ date: '2025-07-12', stops: [a, last] }];
+    const runs = routeRuns(reconstructParcours({ days: dayOf(b) }));
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0].keys.length, 1);
+    const cache = new Map([
+        [cacheKey('foot', runs[0].keys[0]), { path: [[a.lon, 45], [b.lon, 45]], distanceM: 500, durationS: 400 }],
+    ]);
+    // Sans déplacement : le cache est servi, rien n'est redemandé.
+    assert.deepEqual(pendingRuns(runs, cache), []);
+    assert.deepEqual(routeEffects(runs, cache).paths.get('A>B'), [[a.lon, 45], [b.lon, 45]]);
+
+    // B glissée ~500 m plus loin : l'ancien chemin ne vaut plus.
+    const movedB = stop('B', 1, { logId: 2 });
+    const movedRuns = routeRuns(reconstructParcours({ days: dayOf(movedB) }));
+    assert.notEqual(movedRuns[0].keys[0], runs[0].keys[0]);
+    assert.equal(pendingRuns(movedRuns, cache).length, 1);
+    const effects = routeEffects(movedRuns, cache);
+    assert.equal(effects.paths.has('A>B'), false);
+    assert.equal(effects.hints.has('A>B'), false);
+    assert.equal(effects.missing, 1);
+});
+
 test('effets : durées (stationnement compris en voiture), chemins, trajets manquants', () => {
     const recon = reconstructParcours({ days: DAYS });
     const runs = routeRuns(recon);
     const cache = new Map([
-        [cacheKey('foot', 'A>B'), { path: [at('A'), [5.003, 45.001], at('B')], distanceM: 650, durationS: 480 }],
-        [cacheKey('foot', 'B>C'), { path: null }],                               // pas de route
-        [cacheKey('car', 'C>D'), { path: [at('C'), [5.2, 45.05], at('D')], distanceM: 26000, durationS: 1500 }],
+        [cacheKey('foot', runs[0].keys[0]), { path: [at('A'), [5.003, 45.001], at('B')], distanceM: 650, durationS: 480 }],
+        [cacheKey('foot', runs[0].keys[1]), { path: null }],                     // pas de route
+        [cacheKey('car', runs[1].keys[0]), { path: [at('C'), [5.2, 45.05], at('D')], distanceM: 26000, durationS: 1500 }],
     ]);
     const { hints, paths, missing } = routeEffects(runs, cache);
     assert.deepEqual(hints.get('A>B'), { minutes: 8, km: 0.65, mode: 'walk' });
@@ -71,7 +97,7 @@ test('effets : durées (stationnement compris en voiture), chemins, trajets manq
     assert.equal(hints.has('B>C'), false);
     assert.deepEqual([...paths.keys()], ['A>B', 'C>D']);
     assert.equal(missing, 1);                                                   // D>E
-    assert.deepEqual(pendingRuns(runs, cache).map((r) => r.keys), [['D>E']]);
+    assert.deepEqual(pendingRuns(runs, cache).map((r) => bareKeys(r.keys)), [['D>E']]);
 });
 
 test('raccord : le chemin rejoint ses deux étapes, bouts hors sentier comptés à pied', () => {
@@ -88,10 +114,10 @@ test('raccord : le chemin rejoint ses deux étapes, bouts hors sentier comptés 
 
     const runs = routeRuns(reconstructParcours({ days: DAYS }));
     const cache = new Map([
-        [cacheKey('foot', 'A>B'), { path: raw, distanceM: 500, durationS: 400 }],
+        [cacheKey('foot', runs[0].keys[0]), { path: raw, distanceM: 500, durationS: 400 }],
         // Deuxième trajet rattaché à un AUTRE sentier, au sud : sans raccord,
         // le trait sautait du sentier nord au sentier sud en B.
-        [cacheKey('foot', 'B>C'), { path: [[at('B')[0], 45 - north], [at('C')[0], 45 - north]], distanceM: 500, durationS: 400 }],
+        [cacheKey('foot', runs[0].keys[1]), { path: [[at('B')[0], 45 - north], [at('C')[0], 45 - north]], distanceM: 500, durationS: 400 }],
     ]);
     const { hints, paths } = routeEffects(runs, cache);
     assert.deepEqual(paths.get('A>B').at(-1), at('B'));
@@ -152,7 +178,7 @@ test('ligne droite : mode « straight », imposée ou au-delà de 300 km, jamais
     // Durée estimée comme en voiture.
     assert.ok(leg.minutes > 0);
     assert.ok(!routeRuns(forced, applyMap([{ key: legOverrideKey('C', 'D'), legMode: 'straight' }]))
-        .some((r) => r.keys.includes('C>D')));
+        .some((r) => bareKeys(r.keys).includes('C>D')));
 });
 
 test('parcours à vélo : les trajets courts au vélo, la voiture au-delà de bikeMaxKm', () => {
@@ -171,7 +197,7 @@ test('parcours à vélo : les trajets courts au vélo, la voiture au-delà de bi
     }];
     const recon = reconstructParcours({ days, parcours: { soft_mode: 'bike' } });
     assert.equal(recon.softMode, 'bike');
-    assert.deepEqual(routeRuns(recon).map((r) => [r.profile, r.keys]), [
+    assert.deepEqual(routeRuns(recon).map((r) => [r.profile, bareKeys(r.keys)]), [
         ['bike', ['A>B', 'B>C', 'C>D']],
         ['car', ['D>E']],
     ]);
@@ -193,7 +219,8 @@ test('points de passage : un trajet découpé en tronçons, routés dans la mêm
     assert.equal(legVia(overrides, 'B', 'C'), null);
     const runs = routeRuns(reconstructParcours({ days: DAYS }), overrides);
     const walk = runs[0];
-    assert.deepEqual(walk.keys, [partKey('A>B', at('A'), v1), partKey('A>B', v1, v2), partKey('A>B', v2, at('B')), 'B>C']);
+    assert.deepEqual(walk.keys, [partKey('A>B', at('A'), v1), partKey('A>B', v1, v2), partKey('A>B', v2, at('B')),
+        partKey('B>C', at('B'), at('C'))]);
     assert.deepEqual(walk.waypoints, [at('A'), v1, v2, at('B'), at('C')]);
     assert.deepEqual(walk.legs.map((l) => [l.key, l.part, l.parts]),
         [['A>B', 0, 3], ['A>B', 1, 3], ['A>B', 2, 3], ['B>C', 0, 1]]);
@@ -285,7 +312,7 @@ test('point hors des chemins du service : ses tronçons passent en ligne droite'
     runs = runsOf([...v1, 'line']);
     assert.equal(runs[0].keys.some((k) => k.startsWith('A>B')), false);
     assert.deepEqual(runs[0].lines.map((l) => [l.key, l.part]), [['A>B', 0], ['A>B', 1]]);
-    assert.deepEqual(pendingRuns(runs, new Map()).flatMap((r) => r.keys), ['B>C', 'C>D', 'D>E']);
+    assert.deepEqual(pendingRuns(runs, new Map()).flatMap((r) => bareKeys(r.keys)), ['B>C', 'C>D', 'D>E']);
     effects = routeEffects(runs, new Map());
     assert.deepEqual(effects.paths.get('A>B'), [at('A'), v1, at('B')]);
     assert.equal(effects.drafts.has('A>B'), false);

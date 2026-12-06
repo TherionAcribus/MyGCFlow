@@ -4888,6 +4888,16 @@ body[data-mode="parcours"] .rhythm-rate-field {
     text-align: center;
 }
 
+/* Lien vers la fiche geocaching.com de l'étape, discret à côté du nom. */
+.parcours-photo-section-gc {
+    flex: none;
+    color: var(--tblr-secondary, #6b7280);
+    line-height: 1;
+}
+.parcours-photo-section-gc:hover,
+.parcours-photo-section-gc:focus-visible {
+    color: var(--tblr-primary, #0072c6);
+}
 .parcours-photo-section-name {
     min-width: 0;
     overflow: hidden;

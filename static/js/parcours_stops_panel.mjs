@@ -17,6 +17,7 @@ import {
     dayDiagnostic,
     formatDay,
     formatKm,
+    gcCacheLink,
     reasonLabel,
     stopCategoryIcon,
     stopDetail,
@@ -1424,6 +1425,21 @@ export function createStopsPanel(deps) {
             if (!panel.contains(event.relatedTarget)) deps.setHoveredStop(null);
         });
         const place = deps.placeOf(stop);
+
+        // Fiche de la cache sur geocaching.com. Pas dans la ligne : son texte
+        // est un bouton (pas de lien dedans), et ses actions superposées,
+        // élargies, couvriraient le texte des lignes courtes.
+        const gcLink = gcCacheLink(stop, {
+            className: 'small parcours-edit-gc',
+            text: t('Voir ${code} sur geocaching.com', { code: stop.code }),
+            icon: 'ti-external-link me-1',
+        });
+        if (gcLink) {
+            const gcRow = document.createElement('div');
+            gcRow.className = 'mb-2';
+            gcRow.append(gcLink);
+            panel.append(gcRow);
+        }
 
         if (!isDerivedStop(stop)) {
             const row = document.createElement('div');

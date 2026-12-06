@@ -152,9 +152,62 @@ export function reasonLabel(reason) {
     }
 }
 
+// Page de la cache sur geocaching.com (coord.info redirige, comme dans les
+// bulles des autres pages) — seulement pour un vrai code GC : ni Lab, ni
+// lieu, ni base.
+const GC_CODE_RE = /^GC[0-9A-Z]{1,8}$/i;
+export function gcCacheUrl(stop) {
+    if (!stop || stop.kind === 'lab' || stop.kind === KIND_PLACE || stop.kind === KIND_BASE) return null;
+    const code = typeof stop.code === 'string' ? stop.code.trim() : '';
+    return GC_CODE_RE.test(code) ? `https://coord.info/${encodeURIComponent(code.toUpperCase())}` : null;
+}
+
+// Lien vers la fiche de la cache, ouvert dans un nouvel onglet. `text` vide :
+// lien-icône (libellé accessible porté par aria-label).
+export function gcCacheLink(stop, { className = '', text = stop?.code || '', icon = '' } = {}) {
+    const href = gcCacheUrl(stop);
+    if (!href) return null;
+    const link = document.createElement('a');
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = className;
+    const label = t('Voir ${code} sur geocaching.com', { code: stop.code });
+    link.title = label;
+    if (icon) {
+        const node = document.createElement('i');
+        node.className = `ti ${icon}`;
+        node.setAttribute('aria-hidden', 'true');
+        link.append(node);
+    }
+    if (text) link.append(text);
+    else link.setAttribute('aria-label', label);
+    return link;
+}
+
+// Remplit `el` de la ligne de détail d'une étape (heure, puis stopDetail),
+// le code GC devenant un lien vers la fiche. Pas dans un bouton : un lien
+// n'y a pas sa place (la liste des étapes passe par ses actions).
+export function fillStopDetail(el, stop, { photoCount = 0, time = '', linkClass = '' } = {}) {
+    const parts = stopDetailParts(stop, photoCount);
+    const link = gcCacheLink(stop, { className: linkClass });
+    const nodes = [];
+    if (time) nodes.push(time);
+    for (const part of parts) nodes.push(link && part === stop.code ? link : part);
+    el.replaceChildren();
+    nodes.forEach((node, i) => {
+        if (i) el.append(' · ');
+        el.append(node);
+    });
+}
+
 // `photoCount` : nombre de photos rattachées à l'étape (photoByStop du
 // parcours ouvert — la fonction reste sans état).
 export function stopDetail(stop, photoCount = 0) {
+    return stopDetailParts(stop, photoCount).join(' · ');
+}
+
+function stopDetailParts(stop, photoCount = 0) {
     const parts = [];
     if (stop.code) parts.push(stop.code);
     if (stop.kind === 'dnf') parts.push(t('DNF'));
@@ -175,7 +228,7 @@ export function stopDetail(stop, photoCount = 0) {
     // estimées ; elle est expliquée dans le panneau d'ajustement, ligne Heure.
     if (stop.movedFrom) parts.push(t('déplacée du ${day}', { day: formatDay(stop.movedFrom, { day: 'numeric', month: 'short' }) }));
     if (photoCount) parts.push(photoCount === 1 ? t('1 photo') : t('${n} photos', { n: photoCount }));
-    return parts.join(' · ');
+    return parts;
 }
 
 // Total de PF et nombre de trouvailles lus sur la fiche par le favori

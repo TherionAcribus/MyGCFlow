@@ -14,6 +14,7 @@ import {
     formatDay,
     formatKm,
     formatOffset,
+    gcCacheLink,
     matchLabel,
     stopLabel,
     stopTime,
@@ -893,6 +894,12 @@ export function createPhotosPanel(deps) {
             label.textContent = name;
             label.title = name;
             head.append(label);
+            const gcLink = gcCacheLink(stop, {
+                className: 'parcours-photo-section-gc',
+                text: '',
+                icon: 'ti-external-link',
+            });
+            if (gcLink) head.append(gcLink);
             const time = stop ? stopTime(stop) : '';
             if (time) {
                 const node = document.createElement('span');

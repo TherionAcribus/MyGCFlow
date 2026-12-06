@@ -69,17 +69,17 @@ export function legControlPoints(a, b, via) {
 
 const fmtPoint = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
 
-// Clé d'un tronçon d'un trajet à points de passage : ses deux bouts y
-// entrent — déplacer un point ne redemande que les deux tronçons qui le
-// touchent, et le cache de la page ne sert jamais un tronçon périmé.
+// Clé de requête/cache d'un trajet ou d'un tronçon : ses deux bouts y
+// entrent — déplacer une étape ou un point de passage redemande les tronçons
+// touchés, et le cache de la page ne sert jamais un chemin périmé.
 export function partKey(key, p, q) {
     return `${key}@${fmtPoint(p)}>${fmtPoint(q)}`;
 }
 
 // Requêtes à envoyer : [{ profile, keys, waypoints, legs, lines }], une par
 // suite de trajets consécutifs de même profil dans une journée. `keys[i]`
-// est le trajet (« from>to ») ou, pour un trajet à points de passage, un de
-// ses tronçons (`partKey`) entre waypoints[i] et waypoints[i + 1] ;
+// est la clé `partKey` (« from>to@lon,lat>lon,lat ») du trajet ou tronçon
+// entre waypoints[i] et waypoints[i + 1] ;
 // `legs[i]` dit de quel trajet il est le tronçon ({ key, part, parts, ends
 // } — `ends` : liaison de ses deux bouts, `stop` pour une étape). Les
 // tronçons en ligne droite imposée (point `line`) ne sont pas demandés :
@@ -128,7 +128,7 @@ export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set
                     continue;
                 }
                 holder = null;
-                const segment = via ? partKey(key, points[j], points[j + 1]) : key;
+                const segment = partKey(key, points[j], points[j + 1]);
                 const leg = { key, part: j, parts, ends };
                 if (run && run.profile === profile && run.keys.length < MAX_RUN_WAYPOINTS - 1) {
                     run.keys.push(segment);
@@ -241,7 +241,7 @@ export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
     for (const run of runs) {
         const mode = MODE_OF_PROFILE[run.profile];
         run.keys.forEach((segment, i) => {
-            const of = run.legs?.[i] || { key: segment, part: 0, parts: 1, ends: ['stop', 'stop'] };
+            const of = run.legs?.[i] || { key: segment.split('@')[0], part: 0, parts: 1, ends: ['stop', 'stop'] };
             entryOf(of.key, of.parts, mode).parts[of.part] = {
                 cached: cache.get(cacheKey(run.profile, segment)),
                 ends: of.ends || ['stop', 'stop'],

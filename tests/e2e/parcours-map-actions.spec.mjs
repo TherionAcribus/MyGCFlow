@@ -158,6 +158,49 @@ test('bulle d’une étape : épingler l’heure, la retirer, exclure, ouvrir le
   expect(errors).toEqual([]);
 });
 
+test('lien vers la fiche geocaching.com : bulle, liste des étapes, rien pour un lieu', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const created = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'place', name: 'Belvédère', lat: 45.903, lon: 6.125, date: '2025-07-12' },
+  });
+  expect(created.status()).toBe(201);
+  const placeKey = `place:${(await created.json()).place.id}`;
+  const errors = collectErrors(page);
+  await openReady(page);
+
+  // Bulle de la carte : le code GC du détail devient un lien, nouvel onglet.
+  let bubble = await clickStop(page, 'GCPAR01');
+  const link = bubble.locator('a.parcours-bubble-gc');
+  await expect(link).toHaveText('GCPAR01');
+  await expect(link).toHaveAttribute('href', 'https://coord.info/GCPAR01');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', /noopener/);
+
+  // Un lieu n'a pas de fiche.
+  bubble = await clickStop(page, placeKey);
+  await expect(bubble.locator('a.parcours-bubble-gc')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // Liste des étapes : le lien est dans le panneau d'ajustement (le texte
+  // de la ligne est un bouton, un lien n'y a pas sa place).
+  await page.locator('.parcours-stop[data-stop-key="GCPAR02"] .parcours-stop-text').click();
+  const panelLink = page.locator('.parcours-stop-edit[data-edit-key="GCPAR02"] a.parcours-edit-gc');
+  await expect(panelLink).toBeVisible();
+  await expect(panelLink).toHaveAttribute('href', 'https://coord.info/GCPAR02');
+  await expect(panelLink).toContainText('GCPAR02');
+  // Le clic ouvre un nouvel onglet, le panneau reste ouvert.
+  await page.context().route('https://coord.info/**', (route) => route.fulfill({ status: 200, body: 'fiche' }));
+  const [popup] = await Promise.all([page.waitForEvent('popup'), panelLink.click()]);
+  expect(popup.url()).toBe('https://coord.info/GCPAR02');
+  await popup.close();
+  await expect(panelLink).toBeVisible();
+  // Rien pour un lieu.
+  await page.locator(`.parcours-stop[data-stop-key="${placeKey}"] .parcours-stop-text`).click();
+  await expect(page.locator(`.parcours-stop-edit[data-edit-key="${placeKey}"]`)).toBeVisible();
+  await expect(page.locator('a.parcours-edit-gc')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('photos d’une étape : vignettes dans sa bulle et dans la liste, ouvertes dans l’onglet Photos', async ({ page, request }) => {
   const errors = collectErrors(page);
   // La photo du téléphone se rattache seule à GCPAR01 (position).
@@ -178,6 +221,12 @@ test('photos d’une étape : vignettes dans sa bulle et dans la liste, ouvertes
   // Bulle de la carte : la vignette, qui ouvre la photo dans l'onglet Photos
   // — même filtrée par « Non rattachées », la grille revient à « Toutes ».
   await page.locator('a[href="#photos"]').click();
+  await page.locator('#parcoursPhotoFilters [data-photo-filter="unlinked"]').click();
+  await expect(page.locator('.parcours-photo-thumb')).toHaveCount(0);
+  // L'en-tête de la section de l'étape porte le lien vers sa fiche.
+  await page.locator('#parcoursPhotoFilters [data-photo-filter="all"]').click();
+  await expect(page.locator('.parcours-photo-section[data-stop-key="GCPAR01"] a.parcours-photo-section-gc'))
+    .toHaveAttribute('href', 'https://coord.info/GCPAR01');
   await page.locator('#parcoursPhotoFilters [data-photo-filter="unlinked"]').click();
   await expect(page.locator('.parcours-photo-thumb')).toHaveCount(0);
   const bubble = await clickStop(page, 'GCPAR01');

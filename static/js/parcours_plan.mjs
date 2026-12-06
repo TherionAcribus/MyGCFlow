@@ -14,7 +14,7 @@
 import { hideToast, showConfirmation, showToast, t } from './notifications.js';
 import { KIND_BASE, KIND_CACHE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
-import { stopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
+import { fillStopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
 import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
@@ -1042,7 +1042,11 @@ export function createParcoursPlan(deps) {
         title.textContent = number ? `${number} · ${stopLabel(stop)}` : stopLabel(stop);
         const detail = document.createElement('div');
         detail.className = 'gc-popup-note';
-        detail.textContent = [stopTime(stop), stopDetail(stop, photoByStop.get(stop.key)?.length || 0)].filter(Boolean).join(' · ');
+        fillStopDetail(detail, stop, {
+            time: stopTime(stop),
+            photoCount: photoByStop.get(stop.key)?.length || 0,
+            linkClass: 'gc-popup-link parcours-bubble-gc',
+        });
         wrap.append(title, detail);
         const facts = stopFacts(stop);
         if (facts) {

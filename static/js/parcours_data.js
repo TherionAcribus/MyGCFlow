@@ -35,10 +35,10 @@ import { registerLifecycleEngine } from './lifecycle_engine.mjs';
 import { DEFAULT_PARCOURS_TEMPLATE, PARCOURS_INFO_TAGS } from './infos_template.mjs';
 import { EVO_NEVER_DAY } from './evolution_style.mjs';
 import {
+    fillStopDetail,
     formatDay,
     formatKm,
     formatRange,
-    stopDetail,
     stopLabel,
     stopTime,
     stopsCountText,
@@ -765,7 +765,11 @@ function renderParcoursPopup(feature, container) {
     title.textContent = stopLabel(stop);
     const detail = document.createElement('div');
     detail.className = 'small text-muted';
-    detail.textContent = [stopTime(stop), stopDetail(stop, photoByStop.get(stop.key)?.length || 0)].filter(Boolean).join(' · ');
+    fillStopDetail(detail, stop, {
+        time: stopTime(stop),
+        photoCount: photoByStop.get(stop.key)?.length || 0,
+        linkClass: 'gc-popup-link parcours-popup-gc',
+    });
     // « Lire depuis ici » : la lecture (re)démarre à cette étape.
     const play = button('btn btn-sm btn-primary w-100 mt-1 parcours-popup-play', 'ti-player-play',
         t('Lire depuis ici'), { text: t('Lire depuis ici') });
