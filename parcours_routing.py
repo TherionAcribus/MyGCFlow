@@ -11,15 +11,15 @@ droite. Deux fournisseurs, appelés PAR LE SERVEUR (jamais par la page) :
   fiable ».
 
 Chaque trajet calculé est gardé dans `route_leg_cache` (par fournisseur,
-profil et coordonnées arrondies au 1e-5°) : la vidéo reste reproductible et
-se refait hors ligne. Un trajet sans route possible (île, mer) est gardé
-aussi, sans géométrie — le client trace la ligne droite — mais le verdict
-est re-vérifié après NO_ROUTE_TTL_DAYS jours : une route nouvelle ou un
-fournisseur réparé peut alors répondre. Une réponse « pas de route »
-portant sur plusieurs trajets ne dit pas lequel échoue : la requête est
-alors re-découpée jusqu'à isoler le ou les coupables — les trajets
-routables voisins gardent leur itinéraire. « Recalculer » (`force`) ignore
-le cache.
+profil, adresse du serveur et coordonnées arrondies au 1e-5°) : la vidéo
+reste reproductible et se refait hors ligne. Un trajet sans route possible
+(île, mer) est gardé aussi, sans géométrie — le client trace la ligne
+droite — mais le verdict est re-vérifié après NO_ROUTE_TTL_DAYS jours :
+une route nouvelle ou un fournisseur réparé peut alors répondre. Une
+réponse « pas de route » portant sur plusieurs trajets ne dit pas lequel
+échoue : la requête est alors re-découpée jusqu'à isoler le ou les
+coupables — les trajets routables voisins gardent leur itinéraire.
+« Recalculer » (`force`) ignore le cache.
 
 Une erreur « indisponible » (réseau, serveur) est retentée une fois,
 espacée : une panne passagère ne suspend pas tout le calcul. Quota et clé
@@ -101,8 +101,13 @@ _cache_write_lock = threading.Lock()
 # seule requête HTTP. Au-delà, les trajets non tranchés restent non calculés
 # (rien n'est gardé pour eux) : chaque calcul en résout quelques-uns de plus.
 MAX_CALLS_PER_REQUEST = 20
-# Trajet dont la bissection n'a pas pu trancher faute de budget — distinct
-# de None, verdict « pas de route » qui, lui, est gardé dans le cache.
+# Durée maximale d'une requête de calcul, toutes bissections confondues :
+# sous le délai client de 300 s pour que la page reçoive les résultats
+# partiels ; le décompte `truncated` de la réponse fait redemander la suite
+# au prochain calcul.
+MAX_REQUEST_DURATION_S = 240
+# Trajet dont la bissection n'a pas pu trancher faute de budget ou de temps —
+# distinct de None, verdict « pas de route » qui, lui, est gardé dans le cache.
 _UNRESOLVED = object()
 
 
@@ -132,8 +137,8 @@ def _point(p) -> tuple[float, float]:
     return lon, lat
 
 
-def leg_key(a, b) -> str:
-    raw = f"{a[0]:.5f},{a[1]:.5f}|{b[0]:.5f},{b[1]:.5f}"
+def leg_key(a, b, server='') -> str:
+    raw = f"{server}|{a[0]:.5f},{a[1]:.5f}|{b[0]:.5f},{b[1]:.5f}"
     return hashlib.sha1(raw.encode('ascii')).hexdigest()
 
 
@@ -255,7 +260,8 @@ def _leg_dict(row: RouteLegCache, cached: bool) -> dict | None:
             'cached': cached}
 
 
-def _route_chunk(call, provider: str, points: list, budget: list) -> tuple[list, int]:
+def _route_chunk(call, provider: str, points: list, budget: list, errors: list,
+                 deadline: float) -> tuple[list, int]:
     """(résultats par trajet, nombre d'appels) pour une suite de points.
 
     Quand le fournisseur répond « pas de route » pour toute la suite (OSRM
@@ -263,18 +269,25 @@ def _route_chunk(call, provider: str, points: list, budget: list) -> tuple[list,
     seul trajet ou d'un seul point : on découpe par dichotomie jusqu'aux
     trajets isolés pour ne condamner que les vrais coupables. Un trajet
     None au sein d'une réponse « Ok » est déjà un verdict propre. Le budget
-    épuisé, la bissection s'arrête et les trajets restent `_UNRESOLVED` —
-    non gardés, redemandés au prochain calcul."""
-    if budget[0] <= 0:
+    ou le temps épuisé, la bissection s'arrête et les trajets restent
+    `_UNRESOLVED` — non gardés, redemandés au prochain calcul. Une erreur
+    fournisseur ne se propage pas : elle est relevée dans `errors`, les
+    résultats déjà obtenus de la bissection restent écrits en cache, et le
+    fournisseur probablement en panne n'est plus sollicité de la requête."""
+    if budget[0] <= 0 or errors or time.monotonic() >= deadline:
         return [_UNRESOLVED] * (len(points) - 1), 0
     _throttle(provider)
-    results = call(points)
+    try:
+        results = call(points)
+    except RoutingError as exc:
+        errors.append(exc)
+        return [_UNRESOLVED] * (len(points) - 1), 0
     budget[0] -= 1
     calls = 1
     if len(points) > 2 and all(result is None for result in results):
         mid = len(points) // 2
-        left, left_calls = _route_chunk(call, provider, points[:mid + 1], budget)
-        right, right_calls = _route_chunk(call, provider, points[mid:], budget)
+        left, left_calls = _route_chunk(call, provider, points[:mid + 1], budget, errors, deadline)
+        right, right_calls = _route_chunk(call, provider, points[mid:], budget, errors, deadline)
         return left + right, calls + left_calls + right_calls
     return results, calls
 
@@ -293,7 +306,13 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
         points = [_point(p) for p in waypoints]
     except (TypeError, ValueError, IndexError):
         raise RoutingError('invalid')
-    keys = [leg_key(points[i], points[i + 1]) for i in range(len(points) - 1)]
+    started_at = time.monotonic()
+    deadline = started_at + MAX_REQUEST_DURATION_S
+    if provider == PROVIDER_ORS:
+        server = (config.get('ors_url') or ORS_DEFAULT_URL).rstrip('/')
+    else:
+        server = (config.get('fossgis_url') or FOSSGIS_DEFAULT_URL).rstrip('/')
+    keys = [leg_key(points[i], points[i + 1], server) for i in range(len(points) - 1)]
     # Trajets à pied sur les sentiers (openrouteservice seulement) : profil
     # interne `hike`, qui sert aussi de clé de cache.
     if profile == 'foot' and provider == PROVIDER_ORS and config.get('foot_profile') == 'hiking':
@@ -301,9 +320,8 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
 
     def request_call(pts):
         if provider == PROVIDER_ORS:
-            return route_ors(config.get('ors_url') or ORS_DEFAULT_URL,
-                             config.get('ors_key') or '', profile, pts)
-        return route_osrm(config.get('fossgis_url') or FOSSGIS_DEFAULT_URL, profile, pts)
+            return route_ors(server, config.get('ors_key') or '', profile, pts)
+        return route_osrm(server, profile, pts)
 
     def call(pts):
         try:
@@ -336,14 +354,14 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
         else:
             runs.append([i])
     budget = [MAX_CALLS_PER_REQUEST]
+    errors = []
     truncated = False
     for run in runs:
-        chunk = points[run[0]:run[-1] + 2]
-        try:
-            results, calls = _route_chunk(call, provider, chunk, budget)
-        except RoutingError as exc:
-            error = exc.code
+        if time.monotonic() >= deadline:
+            truncated = True
             break
+        chunk = points[run[0]:run[-1] + 2]
+        results, calls = _route_chunk(call, provider, chunk, budget, errors, deadline)
         requested += calls
         now = datetime.now()
         # Lecture du verdict puis insertion sous verrou : un calcul simultané
@@ -365,6 +383,9 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
                 row.fetched_at = now
                 legs[i] = _leg_dict(row, False)
             session.commit()
+        if errors:
+            error = errors[0].code
+            break
     return {'legs': legs, 'provider': provider, 'requested': requested, 'error': error,
             'truncated': truncated}
 

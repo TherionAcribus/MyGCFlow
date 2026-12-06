@@ -586,6 +586,16 @@ def _v35_traces_prevues_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_override ADD COLUMN planned_off BOOLEAN")
 
 
+def _v36_serveur_cache_itineraires(db):
+    # Itinéraires : l'adresse effective du serveur entre désormais dans
+    # l'empreinte d'un trajet — changer de serveur ne doit pas resservir les
+    # géométries de l'ancien. Les lignes existantes, calculées sans elle, ne
+    # correspondraient plus jamais à une clé recherchée : autant les vider.
+    # Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql("DELETE FROM route_leg_cache")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -622,6 +632,7 @@ MIGRATIONS = [
     (33, _v33_ordre_photos_parcours),
     (34, _v34_points_de_passage_parcours),
     (35, _v35_traces_prevues_parcours),
+    (36, _v36_serveur_cache_itineraires),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

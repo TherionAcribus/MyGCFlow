@@ -520,7 +520,7 @@ class RouteLegCache(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     provider = db.Column(db.String(16), nullable=False)
     profile = db.Column(db.String(8), nullable=False)
-    leg_key = db.Column(db.String(40), nullable=False)    # sha1 des extrémités arrondies
+    leg_key = db.Column(db.String(40), nullable=False)    # sha1 de l'adresse du serveur et des extrémités arrondies
     geometry = db.Column(db.Text)                           # JSON [[lon, lat], ...]
     distance_m = db.Column(db.Float)
     duration_s = db.Column(db.Float)

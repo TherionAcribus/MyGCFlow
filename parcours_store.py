@@ -24,7 +24,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import func
 
 from models import (Geocache, LabDiscovery, Parcours, ParcoursLogPhotoSkip,
-                    ParcoursOverride, ParcoursPhoto, ParcoursPlace, ParcoursTrack)
+                    ParcoursOverride, ParcoursPhoto, ParcoursPlace, ParcoursPlanned, ParcoursTrack)
 from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               PARCOURS_HEAD_STYLES,
                               PARCOURS_HOURS_DISPLAYS, PARCOURS_PACES,
@@ -427,7 +427,7 @@ def _place_key_alive(key: str, place_ids: dict) -> bool:
 
 def duplicate(session, parcours_id: int) -> Parcours:
     """Copie un parcours et ses ajustements/lieux ; les photos et traces
-    ne sont pas copiées."""
+    GPS ne sont pas copiées ; les tracés prévus, si."""
     src = get(session, parcours_id)
     now = datetime.now()
     row = Parcours(
@@ -464,6 +464,13 @@ def duplicate(session, parcours_id: int) -> Parcours:
             leg_mode=o.leg_mode, visit_min=o.visit_min,
             latitude=o.latitude, longitude=o.longitude, info_card=o.info_card, via=o.via,
             planned_off=o.planned_off))
+    # Tracés prévus copiés (légers, à l'inverse des photos et traces GPS) :
+    # les ajustements « détaché du tracé » copiés gardent leur sens.
+    for p in session.query(ParcoursPlanned).filter_by(parcours_id=src.id).order_by(ParcoursPlanned.id):
+        session.add(ParcoursPlanned(
+            parcours_id=row.id, name=p.name, segments=p.segments,
+            point_count=p.point_count, source_point_count=p.source_point_count,
+            length_m=p.length_m, ascent_m=p.ascent_m, created_at=now))
     session.commit()
     return row
 

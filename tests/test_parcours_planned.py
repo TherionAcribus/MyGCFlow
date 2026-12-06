@@ -148,6 +148,77 @@ class PlannedApiTests(_Base):
             {"key": "leg:GC1>GC2", "plannedOff": None}]}).get_json()
         self.assertEqual(payload["overrides"], [])
 
+    def test_duplicate_copies_planned(self):
+        pid = self.create()["id"]
+        first = self.upload(pid, VISORANDO).get_json()["planned"]
+        second = self.upload(pid, IGN_ROUTE).get_json()["planned"]
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "plannedOff": True}]})
+
+        copy = self.post(f"/api/parcours/{pid}/duplicate", {})
+        self.assertEqual(copy.status_code, 201, copy.get_json())
+        copy_id = copy.get_json()["parcours"]["id"]
+
+        source_planned = self.adjustments(pid)["planned"]
+        copy_planned = self.adjustments(copy_id)["planned"]
+        self.assertEqual(len(copy_planned), 2)
+        # Mêmes noms, segments et métriques, dans le même ordre — ids nouveaux.
+        self.assertEqual([p["name"] for p in copy_planned],
+                         [p["name"] for p in source_planned])
+        for copied, source in zip(copy_planned, source_planned):
+            self.assertNotEqual(copied["id"], source["id"])
+            self.assertNotIn(copied["id"], (first["id"], second["id"]))
+            self.assertEqual(copied["segments"], source["segments"])
+            self.assertEqual(copied["pointCount"], source["pointCount"])
+            self.assertEqual(copied["sourcePointCount"], source["sourcePointCount"])
+            self.assertAlmostEqual(copied["lengthM"], source["lengthM"])
+            self.assertEqual(copied["ascentM"], source["ascentM"])
+        # L'ajustement « détaché du tracé » copié garde son sens : la copie
+        # a bien les tracés qui guideraient ces trajets.
+        overrides = self.get(f"/api/parcours/{copy_id}/inputs").get_json()["overrides"]
+        self.assertEqual([o["plannedOff"] for o in overrides], [True])
+        # La source garde les siens.
+        self.assertEqual(len(self.adjustments(pid)["planned"]), 2)
+        self.assertEqual([p["id"] for p in self.adjustments(pid)["planned"]],
+                         [first["id"], second["id"]])
+
+    def test_delete_last_planned_cleans_planned_off(self):
+        pid = self.create()["id"]
+        first = self.upload(pid, VISORANDO).get_json()["planned"]
+        second = self.upload(pid, IGN_ROUTE).get_json()["planned"]
+        # Un trajet détaché du tracé, et un ajustement sans rapport ailleurs.
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "plannedOff": True},
+            {"key": "leg:GC3>GC4", "plannedOff": True, "legMode": "car"},
+            {"key": "GC5", "rank": 3}]})
+
+        # Tant qu'un tracé prévu reste, il peut guider ces trajets : le
+        # détachement survit à la suppression du premier.
+        self.assertEqual(self.delete(f"/api/parcours/{pid}/planned/{first['id']}").status_code, 200)
+        overrides = self.adjustments(pid)["overrides"]
+        detached = {o["key"]: o for o in overrides if o["plannedOff"]}
+        self.assertEqual(sorted(detached), ["leg:GC1>GC2", "leg:GC3>GC4"])
+
+        # Plus aucun tracé prévu : le détachement n'a plus de sens. La ligne
+        # qui ne portait que lui disparaît ; les autres champs survivent.
+        self.assertEqual(self.delete(f"/api/parcours/{pid}/planned/{second['id']}").status_code, 200)
+        overrides = self.adjustments(pid)["overrides"]
+        by_key = {o["key"]: o for o in overrides}
+        self.assertNotIn("leg:GC1>GC2", by_key)
+        self.assertEqual(by_key["leg:GC3>GC4"]["plannedOff"], None)
+        self.assertEqual(by_key["leg:GC3>GC4"]["legMode"], "car")
+        self.assertEqual(by_key["GC5"]["rank"], 3)
+
+    def test_delete_last_planned_direct_call(self):
+        # Même nettoyage en appelant delete_planned directement (session).
+        from extensions import db
+        pid = self.create()["id"]
+        planned = self.upload(pid, VISORANDO).get_json()["planned"]
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": "leg:GC1>GC2", "plannedOff": True}]})
+        pp.delete_planned(db.session, pid, planned["id"])
+        self.assertEqual(self.adjustments(pid)["overrides"], [])
+
     def test_zip_roundtrip(self):
         photos_dir = Path(self.tmpdir.name) / "parcours_photos"
         with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):

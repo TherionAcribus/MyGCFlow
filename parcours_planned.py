@@ -32,7 +32,7 @@ from datetime import datetime
 import parcours_store
 from parcours_store import ParcoursError
 from parcours_tracks import MAX_TRACK_BYTES, InvalidTrack, _BytesReader, _local
-from models import ParcoursPlanned
+from models import ParcoursOverride, ParcoursPlanned
 
 MAX_PLANNED = 50
 SIMPLIFY_TOLERANCE_M = 5.0
@@ -257,6 +257,19 @@ def delete_planned(session, parcours_id: int, planned_id: int) -> None:
     if row is None or row.parcours_id != parcours.id:
         raise ParcoursError('planned-not-found')
     session.delete(row)
+    session.flush()
+    if session.query(ParcoursPlanned).filter_by(parcours_id=parcours.id).count() == 0:
+        # Plus aucun tracé prévu : aucun trajet ne peut plus être guidé,
+        # les ajustements « détaché du tracé » sont orphelins. (Tant qu'un
+        # tracé reste, ils gardent leur sens : l'ajustement ne nomme pas le
+        # tracé.) Une ligne qui ne portait que lui n'a plus de sens non
+        # plus : retirée, même critère que patch_overrides.
+        for override in session.query(ParcoursOverride).filter_by(parcours_id=parcours.id).all():
+            if not override.planned_off:
+                continue
+            override.planned_off = None
+            if parcours_store._override_is_empty(override):
+                session.delete(override)
     parcours.updated_at = datetime.now()
     session.commit()
 

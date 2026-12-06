@@ -330,6 +330,36 @@ class SchemaMigrationTests(unittest.TestCase):
         self.assertEqual(row, ('Sortie', None))
         self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
 
+    def test_route_leg_cache_is_emptied_for_server_scoped_keys(self):
+        # Base v35 : les itinéraires gardés ont une empreinte sans l'adresse
+        # du serveur. La migration v36 les vide — ils ne correspondraient plus
+        # aux nouvelles clés — et le vidage peut être rejoué sans erreur.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO route_leg_cache (provider, profile, leg_key, geometry) "
+                "VALUES ('fossgis', 'car', 'ancienne-empreinte', '[[6.1,45.9],[6.12,45.91]]')")
+            conn.execute("PRAGMA user_version = 35")
+
+        app = self._create_app()
+
+        with self._connect() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM route_leg_cache").fetchone()[0]
+        self.assertEqual(count, 0)
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
+        # Idempotent : rejouer le vidage ne casse rien, table vide ou non.
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO route_leg_cache (provider, profile, leg_key) "
+                "VALUES ('fossgis', 'car', 'empreinte-quelconque')")
+        with app.app_context():
+            migrations._v36_serveur_cache_itineraires(db)
+            migrations._v36_serveur_cache_itineraires(db)
+        with self._connect() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM route_leg_cache").fetchone()[0]
+        self.assertEqual(count, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

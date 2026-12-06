@@ -103,7 +103,7 @@ invalide), jamais dans les routes.
 | `GET /api/parcours/suggestions` | Parcours suggérés `{suggestions: [{kind: trip / day, start, end, days, findDays, finds, place}], total}` (lot 7, ci-dessous), hors plages déjà enregistrées — seul « … et N autres » l'appelle encore (`limit=0`), la liste les reçoit déjà avec `GET /api/parcours` |
 | `POST /api/parcours` | Création `{name, date_start, date_end?, include_labs?, include_dnf?, soft_mode?}` ; `date_end` absente = une journée ; `soft_mode` : `walk` (défaut) ou `bike` |
 | `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback` et `photo_display` (JSON épars, voir « Préférences globales » et « Affichage dans la vidéo »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
-| `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements et lieux (`<nom> (copie)` ; pas les photos ni les traces) |
+| `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements, lieux et tracés prévus (`<nom> (copie)` ; pas les photos ni les traces GPS) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
 | `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées et traces reconstruites en GPX (`parcours_export.py`) |
 | `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces et appareils repris au mieux. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
@@ -2017,7 +2017,9 @@ calculé > ligne droite. Un trajet en voiture ou en ligne droite imposée ne
 suit pas le tracé. Un trajet peut s'en **détacher** : `plannedOff` de
 l'ajustement du segment `leg:<départ>><arrivée>` (colonne
 `parcours_override.planned_off`), géré par « Détacher du tracé » /
-« Suivre le tracé prévu » dans son panneau de la liste.
+« Suivre le tracé prévu » dans son panneau de la liste. Supprimer le
+dernier tracé prévu d'un parcours efface ces détachements devenus sans
+objet — sans quoi ils survivraient orphelins dans les ajustements.
 
 **Affichage** : le tracé est en fin pointillé vert sous le plan (rôle
 `planned`), les trajets qui le suivent sont dessinés par-dessus. La ligne
@@ -2044,7 +2046,11 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
   journée (50 points au plus), découpée ensuite trajet par trajet : les
   étapes d'OSRM, les `way_points` d'openrouteservice ;
 - chaque trajet est gardé dans **`route_leg_cache`** (fournisseur, profil,
-  extrémités arrondies au 1e-5°), partagé par tous les parcours. Un trajet
+  adresse effective du serveur, extrémités arrondies au 1e-5°), partagé par
+  tous les parcours — changer `fossgis_url` ou `ors_url` ne ressert pas les
+  géométries de l'ancien serveur, qui restent retrouvées si l'adresse
+  revient (les lignes antérieures à ce périmètre de clé ont été vidées,
+  migration v36). Un trajet
   sans route possible y est gardé sans géométrie : le verdict est
   re-vérifié après 30 jours (`NO_ROUTE_TTL_DAYS`) — une route nouvelle ou
   un fournisseur réparé peut alors répondre ; les itinéraires trouvés, eux,
@@ -2053,11 +2059,17 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
   est re-découpée par dichotomie jusqu'à isoler le ou les coupables
   (`_route_chunk`) — les trajets routables voisins gardent leur itinéraire.
   La bissection est bornée par un budget d'appels par requête
-  (`MAX_CALLS_PER_REQUEST`) : une suite entièrement sans route (île sans
-  voirie) y coûterait sinon jusqu'à une centaine d'appels temporisés dans
-  une seule requête HTTP — les trajets non tranchés restent non calculés
+  (`MAX_CALLS_PER_REQUEST`) et par une durée maximale
+  (`MAX_REQUEST_DURATION_S`, 240 s — sous le délai client de 300 s pour que
+  la page reçoive toujours les résultats partiels) : une suite entièrement
+  sans route (île sans voirie) y coûterait sinon jusqu'à une centaine
+  d'appels temporisés dans une seule requête HTTP — les trajets non
+  tranchés restent non calculés
   et non gardés, et chaque calcul en résout de nouveaux (`truncated` de la
-  réponse). La lecture du verdict puis l'insertion sont sous un verrou
+  réponse). Une erreur fournisseur en cours de bissection ne fait pas tout
+  perdre : les verdicts déjà tranchés sont écrits en cache, et le
+  fournisseur probablement en panne n'est plus sollicité de la requête.
+  La lecture du verdict puis l'insertion sont sous un verrou
   (`_cache_write_lock`) : deux calculs simultanés du même trajet (deux
   onglets) mettent à jour la même ligne au lieu que le second la réinsère
   en violation de la contrainte d'unicité.

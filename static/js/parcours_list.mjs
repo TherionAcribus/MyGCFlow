@@ -186,8 +186,9 @@ export function createParcoursList(deps) {
         return box;
     }
 
-    // Copie côté serveur : sélection, ajustements, lieux et bases — jamais les
-    // photos ni les traces (fichiers lourds, ré-envoyables).
+    // Copie côté serveur : sélection, ajustements, lieux, bases et tracés
+    // prévus — jamais les photos ni les traces GPS (fichiers lourds,
+    // ré-envoyables).
     async function duplicateParcours(id) {
         try {
             await deps.fetchJson(`/api/parcours/${id}/duplicate`, { method: 'POST' });
@@ -196,7 +197,7 @@ export function createParcoursList(deps) {
             return;
         }
         await deps.refreshParcoursList({ select: S().selectedId });
-        showToast(t('Parcours dupliqué — les photos et traces ne sont pas copiées'), 'info');
+        showToast(t('Parcours dupliqué — les photos et traces GPS ne sont pas copiées'), 'info');
     }
 
     function parcoursSlug(name) {

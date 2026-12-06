@@ -3,6 +3,7 @@
 Aucun appel réseau : `requests.get` / `requests.post` sont remplacés par des
 réponses simulées au format OSRM (FOSSGIS) et openrouteservice."""
 
+import hashlib
 import os
 import tempfile
 import unittest
@@ -303,7 +304,7 @@ class CacheTests(_Db):
     def test_recent_noroute_verdict_is_kept(self):
         """Un verdict « pas de route » récent n'est pas redemandé."""
         db.session.add(RouteLegCache(
-            provider='fossgis', profile='car', leg_key=pr.leg_key(A, B),
+            provider='fossgis', profile='car', leg_key=pr.leg_key(A, B, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=datetime.now() - timedelta(days=5)))
         db.session.commit()
         with mock.patch('requests.get') as get:
@@ -317,7 +318,7 @@ class CacheTests(_Db):
         itinéraire trouvé, ou fetched_at simplement rafraîchi."""
         stale_date = datetime.now() - timedelta(days=pr.NO_ROUTE_TTL_DAYS + 1)
         db.session.add(RouteLegCache(
-            provider='fossgis', profile='car', leg_key=pr.leg_key(A, B),
+            provider='fossgis', profile='car', leg_key=pr.leg_key(A, B, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=stale_date))
         db.session.commit()
         # Le fournisseur a maintenant une route : la ligne est mise à jour.
@@ -325,26 +326,26 @@ class CacheTests(_Db):
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B])
         self.assertEqual(get.call_count, 1)
         self.assertEqual(result['legs'][0]['cached'], False)
-        row = RouteLegCache.query.filter_by(leg_key=pr.leg_key(A, B)).one()
+        row = RouteLegCache.query.filter_by(leg_key=pr.leg_key(A, B, self.CONFIG['fossgis_url'])).one()
         self.assertIsNotNone(row.geometry)
         self.assertGreater(row.fetched_at, stale_date)
         # Encore « pas de route » : géométrie toujours nulle, mais le
         # verdict est repoussé d'autant.
         db.session.add(RouteLegCache(
-            provider='fossgis', profile='car', leg_key=pr.leg_key(B, C),
+            provider='fossgis', profile='car', leg_key=pr.leg_key(B, C, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=stale_date))
         db.session.commit()
         with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [B, C])
         self.assertEqual(get.call_count, 1)
         self.assertEqual(result['legs'], [{'path': None, 'cached': False}])
-        row = RouteLegCache.query.filter_by(leg_key=pr.leg_key(B, C)).one()
+        row = RouteLegCache.query.filter_by(leg_key=pr.leg_key(B, C, self.CONFIG['fossgis_url'])).one()
         self.assertIsNone(row.geometry)
         self.assertGreater(row.fetched_at, stale_date)
         # fetched_at NULL (vieille ligne) : vaut périmé, donc redemandé.
         d = [6.16, 45.92]
         db.session.add(RouteLegCache(
-            provider='fossgis', profile='car', leg_key=pr.leg_key(C, d),
+            provider='fossgis', profile='car', leg_key=pr.leg_key(C, d, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=None))
         db.session.commit()
         with mock.patch('requests.get', side_effect=self.fake_get) as get:
@@ -377,6 +378,105 @@ class CacheTests(_Db):
             self.assertFalse(again['truncated'])
             self.assertEqual([leg['path'] for leg in again['legs']], [None] * 29)
             self.assertEqual(RouteLegCache.query.filter_by(profile='car').count(), 29)
+
+    def test_zero_deadline_makes_no_provider_call(self):
+        """Deadline déjà passée : aucun appel, rien n'est gardé, et la
+        réponse est tronquée pour que le prochain calcul reprenne la suite."""
+        with mock.patch('requests.get', side_effect=self.fake_get) as get, \
+                mock.patch.object(pr, 'MAX_REQUEST_DURATION_S', 0):
+            result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B, C])
+        self.assertEqual((result['requested'], get.call_count), (0, 0))
+        self.assertEqual(result['legs'], [None, None])
+        self.assertTrue(result['truncated'])
+        self.assertEqual(RouteLegCache.query.count(), 0)
+
+    def test_deadline_stops_later_runs_and_keeps_partial_cache(self):
+        """Deadline atteinte entre deux requêtes de la même suite : les
+        trajets déjà résolus restent gardés et ne sont pas redemandés."""
+        points = [[6.0 + i * 0.001, 45.0] for i in range(60)]   # deux requêtes
+        now = [0.0]
+
+        def slow_get(url, **kwargs):
+            now[0] += 2.0   # chaque réponse fait franchir la deadline
+            return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
+
+        with mock.patch('requests.get', side_effect=slow_get) as get, \
+                mock.patch('time.monotonic', side_effect=lambda: now[0]), \
+                mock.patch.object(pr, '_last_call', {}), \
+                mock.patch.object(pr, 'MAX_REQUEST_DURATION_S', 1.0):
+            first = pr.route_legs(db.session, self.CONFIG, 'car', points)
+            self.assertEqual((first['requested'], get.call_count), (1, 1))
+            self.assertTrue(first['truncated'])
+            self.assertTrue(all(leg and leg['path'] for leg in first['legs'][:49]))
+            self.assertEqual(first['legs'][49:], [None] * 10)
+            self.assertEqual(RouteLegCache.query.filter_by(profile='car').count(), 49)
+            # Le calcul suivant ne redemande que la seconde requête : les
+            # trajets déjà résolus avant la deadline viennent du cache.
+            now[0] = 0.0
+            second = pr.route_legs(db.session, self.CONFIG, 'car', points)
+            self.assertEqual((second['requested'], get.call_count), (1, 2))
+            self.assertTrue(all(leg and leg['path'] for leg in second['legs']))
+        self.assertEqual(RouteLegCache.query.filter_by(profile='car').count(), 59)
+
+    def test_bisection_error_keeps_partial_verdicts_and_stops_at_once(self):
+        """Erreur du fournisseur au milieu d'une dichotomie : les verdicts
+        déjà tranchés sont gardés, les trajets non tranchés ne le sont pas,
+        et plus aucun appel n'est tenté dans la requête."""
+        d = [6.16, 45.92]
+        calls = []
+
+        def fake_get(url, **kwargs):
+            pts = points_of_osrm_url(url)
+            calls.append(pts)
+            # Requête entière, moitié gauche, premier trajet isolé : pas de
+            # route. Le second trajet isolé tombe en panne de quota ; sans
+            # fail-fast, la moitié droite serait demandée en cinquième appel.
+            if len(calls) == 4:
+                return FakeResponse(429, {})
+            return FakeResponse(200, {'code': 'NoRoute'})
+
+        with mock.patch('requests.get', side_effect=fake_get) as get:
+            result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual(result['error'], 'quota')
+        self.assertEqual(result['legs'][0], {'path': None, 'cached': False})
+        self.assertEqual(result['legs'][1:], [None, None])
+        self.assertEqual(RouteLegCache.query.filter_by(profile='car').count(), 1)
+
+        # En relançant, le verdict A → B vient du cache : il n'est dans
+        # aucune des suites redemandées au fournisseur.
+        with mock.patch('requests.get', return_value=FakeResponse(429, {})) as retried_get:
+            again = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
+        self.assertEqual(again['error'], 'quota')
+        self.assertGreater(retried_get.call_count, 0)
+        for call in retried_get.call_args_list:
+            pts = points_of_osrm_url(call.args[0])
+            self.assertFalse(any(a == A and b == B for a, b in zip(pts, pts[1:])))
+
+    def test_server_url_is_part_of_cache_key(self):
+        """Changer l'adresse du serveur FOSSGIS change l'empreinte du cache :
+        les itinéraires de l'ancien serveur ne sont pas resservis, mais restent
+        retrouvés si l'adresse revient. La barre finale n'y change rien."""
+        one = {'provider': 'fossgis', 'fossgis_url': 'https://routing-one.example/'}
+        two = {'provider': 'fossgis', 'fossgis_url': 'https://routing-two.example'}
+        raw = 'https://routing-one.example|6.10000,45.90000|6.12000,45.91000'
+        self.assertEqual(pr.leg_key(A, B, 'https://routing-one.example'),
+                         hashlib.sha1(raw.encode('ascii')).hexdigest())
+        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+            first = pr.route_legs(db.session, one, 'foot', [A, B])
+            self.assertEqual((first['requested'], get.call_count), (1, 1))
+            second = pr.route_legs(db.session, two, 'foot', [A, B])
+            self.assertEqual((second['requested'], get.call_count), (1, 2))
+            rows = RouteLegCache.query.filter_by(profile='foot').all()
+            self.assertEqual(len(rows), 2)
+            self.assertEqual({row.leg_key for row in rows}, {
+                pr.leg_key(A, B, 'https://routing-one.example'),
+                pr.leg_key(A, B, 'https://routing-two.example')})
+            self.assertTrue(all(len(row.leg_key) == 40 for row in rows))
+            again = pr.route_legs(db.session, {**one, 'fossgis_url': one['fossgis_url'].rstrip('/')},
+                                  'foot', [A, B])
+            self.assertEqual((again['requested'], get.call_count), (0, 2))
+            self.assertTrue(again['legs'][0]['cached'])
 
     def test_concurrent_computation_of_the_same_leg_uses_one_row(self):
         """Deux calculs simultanés du même trajet (deux onglets) : les deux
