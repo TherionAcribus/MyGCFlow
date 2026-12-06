@@ -2167,6 +2167,21 @@ le mode imposé plutôt que la vitesse.
    s'ajoutent aux tracés (la trace GPS reste prioritaire). Un trajet routé
    garde son mode (`walk`, `bike`, `car`).
 
+**Mémoire de l'ordonnancement** (2026-12-06, `orderMemo`) : un rebuild en
+chaîne jusqu'à six reconstructions complètes — trois passes internes de
+`reconstructWithEvidence` (sans ancres, ancres traces, ancres photos),
+rejouées avec les indices de trajets. Or les indices n'entrent que dans les
+retours au parking et l'horaire, jamais dans l'ordre de passage : chaque
+rebuild porte une Map partagée par toutes ses reconstructions, et une
+journée dont la clé (date, heures sûres et leur provenance, extrémités dont
+la fin de la veille, réglages) est déjà connue saute intrus, 2-opt et
+insertion au moindre détour pour ne garder que la suite — retours au
+parking et horaire, qui dépendent des indices. Sorties rigoureusement
+identiques (harnais `tools/parcours_rebuild_bench.mjs`, comparaison complète
+anciens/nouveaux résultats) ; rebuilds mesurés 27 à 50 % plus courts, sans
+surcoût quand l'ordonnancement change d'une passe à l'autre. La mémoire
+meurt avec le rebuild : un geste suivant repart d'une Map neuve.
+
 Depuis le 2026-12-06, la clé du cache de page porte les coordonnées des
 extrémités du trajet : une étape déplacée (glisser sur le plan, ajustement
 `position`, déplacement d'un lieu) fait redemander ses itinéraires au lieu de

@@ -756,10 +756,12 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
 //                  parcours_photos.mjs) — en dernier.
 //   legHints : Map « from>to » → { minutes, km, mode }, itinéraires calculés
 //              (lot 6, parcours_routing.mjs).
+//   orderMemo : Map partagée entre les reconstructions d'un même rebuild —
+//              mémoïse l'ordonnancement (voir ci-dessous).
 export function reconstructDay(day, {
     overrides = null, prevEnd = null, baseStart = null, baseEnd = null,
     trackAnchors = null, photoAnchors = null, legHints = null,
-    options: raw = null,
+    options: raw = null, orderMemo = null,
 } = {}) {
     const opts = options(raw);
     const rawStops = Array.isArray(day?.stops) ? day.stops : [];
@@ -794,46 +796,93 @@ export function reconstructDay(day, {
     const hasEnd = !!baseEnd && Number.isFinite(baseEnd.lon) && Number.isFinite(baseEnd.lat);
     const start = hasStart ? [baseStart.lon, baseStart.lat] : prevEnd;
     const end = hasEnd ? [baseEnd.lon, baseEnd.lat] : null;
-    const ordered = orderDay(stops, anchorMin, start, end, opts);
-    const { reasons, confidence, diagnostics } = ordered;
-    for (let i = 0; i < stops.length; i++) {
-        // Heure épinglée, ou lieu posé à son heure : un choix de l'utilisateur.
-        if (Number.isFinite(pinned[i]) || (isPlaceBacked(stops[i]) && timeToMinutes(stops[i].localTime) !== null)) {
-            reasons[i] = REASON_PINNED;
-        } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromTrack[i])) {
-            reasons[i] = REASON_TRACK;
-        } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromPhoto[i])) {
-            reasons[i] = REASON_PHOTO;
+
+    // Ordonnancement (ordre des étapes, avant les retours au parking et
+    // l'horaire) : le coût de la reconstruction — intrus, 2-opt, insertions.
+    // Il ne dépend PAS des indices de durée (`legHints` n'entre que dans
+    // insertParkingReturns et scheduleDay, plus bas) : avec `orderMemo`
+    // (partagée entre les reconstructions d'un même rebuild, parcours_data.js),
+    // les passes rejouant les mêmes entrées le reprennent sans le recalculer.
+    // La clé retient tout ce qui varie d'une passe à l'autre : heures sûres
+    // et leur provenance, extrémités (dont la dernière étape de la veille) ;
+    // étapes, ajustements, bases et réglages sont figés le temps d'un rebuild.
+    // Le résultat mémoïsé est recopié à l'usage : la suite mute les tableaux.
+    let memoKey = null;
+    let core = null;
+    if (orderMemo) {
+        // Les réglages entrent dans la clé par l'empreinte de `raw` (petit,
+        // le plus souvent null), pas celle de `opts` résolu — le coût de la
+        // clé reste négligeable devant l'ordonnancement.
+        memoKey = (raw ? JSON.stringify(raw) : '') + JSON.stringify([day?.date, anchorMin, fromTrack, fromPhoto, start, end]);
+        core = orderMemo.get(memoKey) || null;
+    }
+    let all;
+    let order;
+    let reasons;
+    let confidence;
+    let diagnostics;
+    if (core) {
+        all = [...core.all];
+        order = [...core.order];
+        anchorMin.length = 0;
+        anchorMin.push(...core.anchorMin);
+        reasons = [...core.reasons];
+        confidence = [...core.confidence];
+        diagnostics = core.diagnostics;
+        result.manual = core.manual;
+    } else {
+        const ordered = orderDay(stops, anchorMin, start, end, opts);
+        reasons = ordered.reasons;
+        confidence = ordered.confidence;
+        diagnostics = ordered.diagnostics;
+        for (let i = 0; i < stops.length; i++) {
+            // Heure épinglée, ou lieu posé à son heure : un choix de l'utilisateur.
+            if (Number.isFinite(pinned[i]) || (isPlaceBacked(stops[i]) && timeToMinutes(stops[i].localTime) !== null)) {
+                reasons[i] = REASON_PINNED;
+            } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromTrack[i])) {
+                reasons[i] = REASON_TRACK;
+            } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromPhoto[i])) {
+                reasons[i] = REASON_PHOTO;
+            }
+        }
+        order = applyManualRanks(stops, ordered.order, ranks, reasons, confidence, anchorMin, opts);
+        result.manual = order !== ordered.order;
+
+        // Bases : départ et retour de la journée, aux deux bouts du chemin — deux
+        // bases distinctes possibles (rôles « start »/« end »). Clé propre à la
+        // journée : une même base sert plusieurs jours.
+        all = stops;
+        const baseStop = (base, suffix) => ({
+            key: `${base.key}:${day.date}:${suffix}`, kind: KIND_BASE, type: 'Base', name: base.name || '', code: null,
+            lon: base.lon, lat: base.lat, logId: null, localTime: null, placeId: base.id ?? null,
+            category: base.category || 'other', icon: base.icon || null,
+        });
+        const pushBase = () => {
+            anchorMin.push(null);
+            reasons.push(REASON_BASE);
+            confidence.push(CONFIDENCE_MANUAL);
+        };
+        if (hasStart) {
+            all = [...all, baseStop(baseStart, 'start')];
+            pushBase();
+            order = [all.length - 1, ...order];
+        }
+        if (hasEnd) {
+            all = [...all, baseStop(baseEnd, 'end')];
+            pushBase();
+            order = [...order, all.length - 1];
+        }
+        all = [...all];
+        if (orderMemo) {
+            // Copies figées : l'insertion des retours au parking continue de
+            // pousser dans ces tableaux.
+            orderMemo.set(memoKey, {
+                all: [...all], order: [...order], anchorMin: [...anchorMin],
+                reasons: [...reasons], confidence: [...confidence],
+                diagnostics, manual: result.manual,
+            });
         }
     }
-    let order = applyManualRanks(stops, ordered.order, ranks, reasons, confidence, anchorMin, opts);
-    result.manual = order !== ordered.order;
-
-    // Bases : départ et retour de la journée, aux deux bouts du chemin — deux
-    // bases distinctes possibles (rôles « start »/« end »). Clé propre à la
-    // journée : une même base sert plusieurs jours.
-    let all = stops;
-    const baseStop = (base, suffix) => ({
-        key: `${base.key}:${day.date}:${suffix}`, kind: KIND_BASE, type: 'Base', name: base.name || '', code: null,
-        lon: base.lon, lat: base.lat, logId: null, localTime: null, placeId: base.id ?? null,
-        category: base.category || 'other', icon: base.icon || null,
-    });
-    const pushBase = () => {
-        anchorMin.push(null);
-        reasons.push(REASON_BASE);
-        confidence.push(CONFIDENCE_MANUAL);
-    };
-    if (hasStart) {
-        all = [...all, baseStop(baseStart, 'start')];
-        pushBase();
-        order = [all.length - 1, ...order];
-    }
-    if (hasEnd) {
-        all = [...all, baseStop(baseEnd, 'end')];
-        pushBase();
-        order = [...order, all.length - 1];
-    }
-    all = [...all];
     order = insertParkingReturns(all, order, opts, {
         overrides, legHints,
         onAdd: () => {
@@ -931,8 +980,11 @@ export function applyAdjustments(inputs) {
 // étape d'une journée oriente la suivante. Les ajustements du lot 3
 // (`inputs.overrides`, `inputs.places`) sont appliqués. Numérotation globale
 // `index` des étapes comptées (pas des lieux ni des bases).
+// `orderMemo` : Map partagée entre les reconstructions d'un même rebuild —
+// l'ordonnancement des journées, indépendant des indices de durée, n'y est
+// calculé qu'une fois (reconstructDay).
 export function reconstructParcours(inputs, {
-    options = null, trackAnchors = null, photoAnchors = null, legHints = null,
+    options = null, trackAnchors = null, photoAnchors = null, legHints = null, orderMemo = null,
 } = {}) {
     // Mode doux du parcours (`soft_mode`, à pied par défaut), sauf option
     // explicite : rendu avec le résultat pour le routage et les pictogrammes.
@@ -954,7 +1006,7 @@ export function reconstructParcours(inputs, {
             && (scope?.start || scope?.both || bases.all.start || bases.all.both || null);
         const baseEnd = hasStops
             && (scope?.end || scope?.both || bases.all.end || bases.all.both || null);
-        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, legHints, options: raw });
+        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, legHints, options: raw, orderMemo });
         for (const stop of day.stops) {
             stop.index = isCountedStop(stop) ? ++index : null;
             stop.infoCard = overrides?.get?.(stop.key)?.infoCard || null;

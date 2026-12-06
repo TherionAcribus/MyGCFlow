@@ -1006,6 +1006,16 @@ contient des positions et des noms de caches : à garder hors du dépôt
 l'exporteur) : sans `--myfinds`, l'ordre des logs n'est jugé sur presque
 aucune journée.
 
+**Banc du pipeline rebuild** (performance, distinct du banc d'ordonnancement
+ci-dessus) : `python tools/parcours_rebuild_bench_export.py` exporte les
+entrées complètes de chaque parcours de la base (comme
+`/api/parcours/<id>/inputs`, tracés prévus compris), puis
+`node tools/parcours_rebuild_bench.mjs inputs.json [--runs n] [--dump out.json]`
+rejoue le pipeline de `rebuild()` instrumenté phase par phase — ancien
+(sans `orderMemo`) et nouveau (avec) entrelacés dans le même processus —
+et `--compare a.json b.json` vérifie l'identité stricte de deux dumps.
+JSON dans un dossier temporaire, jamais dans le dépôt.
+
 ## Benchmark aperçu → commit Labs (lot 5.4)
 
 `tools/bench_lab_import.py [tailles]` mesure le parcours réel (test client

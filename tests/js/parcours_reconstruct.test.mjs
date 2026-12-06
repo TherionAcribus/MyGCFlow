@@ -573,3 +573,83 @@ test('déterministe : même entrée, même résultat', () => {
     };
     assert.deepEqual(reconstructParcours(input), reconstructParcours(input));
 });
+
+test('mémoire de l’ordonnancement (orderMemo) : ordonnancement partagé, sorties identiques', () => {
+    const input = () => ({
+        days: [
+            {
+                date: '2025-07-12',
+                stops: [stop('A', 0, { logId: 1, localTime: '09:00' }), stop('B', 5, { logId: 2 }),
+                    stop('C', 2, { logId: 3 }), stop('D', 8, { logId: 4 })],
+            },
+            {
+                date: '2025-07-13',
+                stops: [stop('E', 10, { logId: 5 }), stop('F', 15, { logId: 6 }), stop('G', 12, { logId: 7 })],
+            },
+        ],
+    });
+    const hints = new Map([['B>D', { minutes: 15, km: 3, mode: 'car' }]]);
+    // Séquence d'un rebuild : sans indices puis avec, mémoire partagée.
+    const memo = new Map();
+    const passe1 = reconstructParcours(input(), { orderMemo: memo });
+    const passe2 = reconstructParcours(input(), { orderMemo: memo, legHints: hints });
+    // Chaque passe est identique à une reconstruction indépendante sans mémoire.
+    assert.deepEqual(passe1, reconstructParcours(input()));
+    assert.deepEqual(passe2, reconstructParcours(input(), { legHints: hints }));
+    // L'ordonnancement a été réutilisé : la mémoire porte une entrée par journée.
+    assert.equal(memo.size, 2);
+});
+
+test('mémoire de l’ordonnancement : les indices de trajet gardent leur effet malgré un ordonnancement réutilisé', () => {
+    // Cas limite du parking : la boucle se referme avant le premier trajet
+    // « dur » — un indice qui rend ce trajet doux déplace le retour à la
+    // voiture alors même que l'ordonnancement (sans les retours) est mémoïsé.
+    const parking = { id: 7, kind: KIND_PLACE, name: 'Parking du lac', lat: 45, lon: at(0), date: '2025-07-12',
+        time: null, category: 'parking', icon: null };
+    const input = () => ({
+        days: [{ date: '2025-07-12', stops: [
+            stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 100, { logId: 4 }),
+        ] }],
+        places: [parking],
+    });
+    const hints = new Map([['C>E', { minutes: 130, km: 9.4, mode: 'walk' }]]);
+    const memo = new Map();
+    const [sansIndices] = reconstructParcours(input(), { orderMemo: memo }).days;
+    assert.deepEqual(keys(sansIndices), ['A', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+    // L'indice rend le trajet C>E « à pied » : la boucle ne se referme plus avant E.
+    const [avecIndices] = reconstructParcours(input(), { orderMemo: memo, legHints: hints }).days;
+    assert.deepEqual(keys(avecIndices), ['A', 'place:7', 'B', 'C', 'E', 'place:7:back']);
+    // Identique à la reconstruction indépendante avec les mêmes indices.
+    assert.deepEqual(avecIndices, reconstructParcours(input(), { legHints: hints }).days[0]);
+});
+
+test('mémoire de l’ordonnancement : ancres et fin de la veille entrent dans la clé', () => {
+    // La même mémoire ne doit pas servir une journée dont l'ancrage ou la fin
+    // de la veille a changé (passe avec traces GPS, journées chaînées).
+    const input = (timeB) => ({
+        days: [
+            { date: '2025-07-12', stops: [stop('A', 0, { logId: 1 }), stop('B', 5, { logId: 2, localTime: timeB })] },
+            { date: '2025-07-13', stops: [stop('C', 6, { logId: 3 }), stop('D', 9, { logId: 4 })] },
+        ],
+    });
+    const memo = new Map();
+    const matin = reconstructParcours(input('09:30'), { orderMemo: memo });
+    const size1 = memo.size;
+    const soir = reconstructParcours(input('21:30'), { orderMemo: memo });
+    // L'ancre de la première journée a changé : nouvelle entrée, pas de recyclage.
+    assert.ok(memo.size > size1);
+    assert.deepEqual(soir, reconstructParcours(input('21:30')));
+    assert.deepEqual(matin, reconstructParcours(input('09:30')));
+});
+
+test('mémoire de l’ordonnancement : réglages et périmètre entrent dans la clé', () => {
+    const input = () => ({
+        days: [{ date: '2025-07-12', stops: [stop('A', 0, { logId: 1 }), stop('B', 30, { logId: 2 }), stop('C', 80, { logId: 3 })] }],
+    });
+    const memo = new Map();
+    const walk = reconstructParcours(input(), { orderMemo: memo, options: { softMode: 'walk' } }).days[0];
+    const bike = reconstructParcours(input(), { orderMemo: memo, options: { softMode: 'bike' } }).days[0];
+    assert.deepEqual(walk.legs.map((l) => l.mode), ['car', 'car']);
+    assert.deepEqual(bike.legs.map((l) => l.mode), ['bike', 'bike']);
+    assert.deepEqual(bike, reconstructParcours(input(), { options: { softMode: 'bike' } }).days[0]);
+});

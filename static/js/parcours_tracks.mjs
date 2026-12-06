@@ -423,18 +423,21 @@ export function trackLegPaths(reconstructed, matches, tracks) {
 // Reconstruction complète, traces et photos comprises : { ordered, matches
 // (photos), byStop, byLeg (photos en chemin), trackMatches, legPaths,
 // utcOffset, photoPositions (photos situées par la trace) }. `legHints` : durées des itinéraires
-// calculés (lot 6), passées à chaque reconstruction.
-export function reconstructWithEvidence(inputs, options = null, { legHints = null } = {}) {
+// calculés (lot 6), passées à chaque reconstruction. `orderMemo` : Map
+// partagée entre les reconstructions d'un même rebuild (parcours_data.js) —
+// l'ordonnancement, indépendant des indices de durée, n'y est calculé qu'une
+// fois par journée et par jeu d'ancres (reconstructDay).
+export function reconstructWithEvidence(inputs, options = null, { legHints = null, orderMemo = null } = {}) {
     const photos = Array.isArray(inputs?.photos) ? inputs.photos : [];
     const tracks = Array.isArray(inputs?.tracks) ? inputs.tracks : [];
     const offsets = cameraOffsets(inputs?.cameras);
-    let ordered = reconstructParcours(inputs, { options, legHints });
+    let ordered = reconstructParcours(inputs, { options, legHints, orderMemo });
     // Fuseau : sur les positions de l'EXIF seulement (une position lue sur la
     // trace en découle).
     const utcOffset = resolveUtcOffset({ parcours: inputs?.parcours, photos, tracks, reconstructed: ordered });
     const trackMatches = matchStopsToTracks(ordered, tracks, utcOffset.minutes);
     const fromTracks = trackAnchors(trackMatches);
-    if (fromTracks.size > 0) ordered = reconstructParcours(inputs, { options, trackAnchors: fromTracks, legHints });
+    if (fromTracks.size > 0) ordered = reconstructParcours(inputs, { options, trackAnchors: fromTracks, legHints, orderMemo });
     const photoPositions = locatePhotosOnTracks(photos, tracks, offsets, utcOffset.minutes);
     const placed = withTrackPositions(photos, photoPositions);
     let matches = new Map();
@@ -442,7 +445,7 @@ export function reconstructWithEvidence(inputs, options = null, { legHints = nul
         matches = matchPhotos(ordered, placed, offsets);
         const fromPhotos = photoAnchors(ordered, placed, matches, offsets);
         if (fromPhotos.size > 0) {
-            ordered = reconstructParcours(inputs, { options, trackAnchors: fromTracks, photoAnchors: fromPhotos, legHints });
+            ordered = reconstructParcours(inputs, { options, trackAnchors: fromTracks, photoAnchors: fromPhotos, legHints, orderMemo });
             matches = matchPhotos(ordered, placed, offsets);
         }
     }

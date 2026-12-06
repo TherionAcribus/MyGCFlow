@@ -1191,7 +1191,12 @@ function reportInfoFacts() {
 // vrai chemin) et photos (rattachement, heures) comme ancres
 // (parcours_tracks.mjs).
 function rebuild() {
-    let result = reconstructWithEvidence(inputs);
+    // Mémoire de l'ordonnancement des journées, partagée par toutes les
+    // passes de ce rebuild (reconstructDay, parcours_reconstruct.mjs) : les
+    // indices de durée ne changent pas l'ordre — les passes qui les
+    // appliquent ne recalculent que retours au parking et horaire.
+    const orderMemo = new Map();
+    let result = reconstructWithEvidence(inputs, null, { orderMemo });
     routing.clearRunState();
     const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
     const enabled = routingConfig().enabled;
@@ -1209,7 +1214,7 @@ function rebuild() {
             new Set([...result.legPaths.keys(), ...planned.paths.keys()]));
         hints = new Map([...effects.hints, ...planned.hints]);
     }
-    if (hints.size > 0) result = reconstructWithEvidence(inputs, null, { legHints: hints });
+    if (hints.size > 0) result = reconstructWithEvidence(inputs, null, { legHints: hints, orderMemo });
     ordered = result.ordered;
     photoMatches = result.matches;
     photoByStop = result.byStop;
