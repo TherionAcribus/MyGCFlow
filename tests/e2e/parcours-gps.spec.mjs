@@ -9,6 +9,7 @@
 import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   cleanUp,
   clearLogs,
@@ -21,6 +22,7 @@ import {
   snapshot,
 } from './parcours-helpers.mjs';
 
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GPS_ROOT = path.join(process.env.MYGCFLOW_E2E_RUNTIME, 'gps');
 const GARMIN = path.join(GPS_ROOT, 'Garmin');
 
@@ -51,6 +53,23 @@ function plugGps() {
   fs.writeFileSync(path.join(GARMIN, 'geocache_visits.txt'),
     Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(VISITS, 'utf16le')]));
   fs.writeFileSync(path.join(GARMIN, 'GPX', 'vacances.gpx'), PQ, 'utf8');
+}
+
+// Traces du GPS : celle du samedi en cours (Current), une archive d'une
+// autre semaine (jamais proposée) et une archive au nom libre le dimanche.
+function plugTracks() {
+  const gpx = path.join(GARMIN, 'GPX');
+  fs.mkdirSync(path.join(gpx, 'Current'), { recursive: true });
+  fs.mkdirSync(path.join(gpx, 'Archive'), { recursive: true });
+  fs.copyFileSync(path.join(HERE, 'fixtures', 'parcours-trace.gpx'), path.join(gpx, 'Current', 'Current.gpx'));
+  fs.copyFileSync(path.join(HERE, 'fixtures', 'parcours-trace-avant.gpx'),
+    path.join(gpx, 'Archive', '2025-07-05 08.00.00 Day.gpx'));
+  const points = Array.from({ length: 61 }, (_, i) => {
+    const at = new Date(Date.UTC(2025, 6, 13, 8, i)).toISOString().replace('.000', '');
+    return `<trkpt lat="${(45.855 + i * 0.0001).toFixed(6)}" lon="${(6.165 + i * 0.0001).toFixed(6)}"><time>${at}</time></trkpt>`;
+  }).join('');
+  fs.writeFileSync(path.join(gpx, 'Archive', 'Tour du lac.gpx'),
+    `<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Tour du lac</name><trkseg>${points}</trkseg></trk></gpx>`);
 }
 
 function unplugGps() {
@@ -181,4 +200,64 @@ test('fichier choisi à la main, sans GPS branché', async ({ page, request }) =
   });
   await expect(page.locator('.gcm-toast.show').filter({ hasText: 'journal de visites Garmin' })).toBeVisible();
   expect((await snapshot(page)).gps.visits.count).toBe(7);
+});
+
+test('traces du GPS : proposées après la lecture, ajoutées au parcours', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  plugGps();
+  plugTracks();
+  await openWeekend(page, request);
+  await openEnrichSection(page, 'gps');
+  await page.locator('#btnParcoursGpsRead').click();
+  // Après les visites : les traces du GPS aux dates du parcours sont proposées.
+  const offer = page.locator('#parcoursGpsTracksOffer');
+  await expect(offer).toBeVisible();
+  await expect(page.locator('#parcoursGpsTracksOfferText')).toContainText('2 traces aux dates du parcours');
+  await offer.locator('#btnParcoursGpsTracksOffer').click();
+  await expect(offer).toBeHidden();
+
+  // Section Traces GPS ouverte, les deux traces listées et cochées ;
+  // l'archive de l'autre semaine n'y est pas.
+  await expect(page.locator('details[data-enrich-key="tracks"]')).toHaveAttribute('open', '');
+  const items = page.locator('#parcoursGpsTracksList [data-gps-track]');
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(0)).toContainText('Current.gpx');
+  await expect(items.nth(0)).toContainText('09:30 →');   // 07:30 UTC, heure locale UTC+2
+  await expect(items.nth(1)).toContainText('Tour du lac.gpx');
+  await expect(page.locator('#parcoursGpsTracksList input:checked')).toHaveCount(2);
+  if (process.env.VISUAL_OUT) await page.locator('#parcoursTracksCard').screenshot({ path: `${process.env.VISUAL_OUT}/parcours-gps-tracks.png` });
+
+  // N'en garder qu'une, puis l'autre : le bouton suit les cases.
+  await items.nth(1).locator('input').uncheck();
+  await expect(page.locator('#btnParcoursGpsTracksAddLabel')).toHaveText('Ajouter 1 trace au parcours');
+  await page.locator('#btnParcoursGpsTracksAdd').click();
+  await expect.poll(async () => (await snapshot(page)).tracks.map((track) => track.name)).toEqual(['Balade du samedi']);
+  await expect(items.nth(0)).toHaveAttribute('data-status', 'imported');
+  await expect(items.nth(0)).toContainText('déjà ajoutée');
+  await expect(items.nth(0).locator('input')).toBeDisabled();
+  await expect(page.locator('#parcoursGpsTracksDetail')).toHaveText('1 trace ajoutée');
+
+  await page.locator('#btnParcoursGpsTracksAdd').click();
+  await expect.poll(async () => (await snapshot(page)).tracks.map((track) => track.name).sort())
+    .toEqual(['Balade du samedi', 'Tour du lac']);
+  await expect(page.locator('#btnParcoursGpsTracksAdd')).toBeHidden();
+  // La trace calée sert la reconstruction comme une trace ajoutée à la main.
+  expect(Object.keys((await snapshot(page)).trackTimes).length).toBeGreaterThan(0);
+
+  // Relire le GPS ne propose plus rien.
+  await page.locator('#btnParcoursGpsRead').click();
+  await expect(page.locator('#parcoursGpsResult')).toBeVisible();
+  expect((await snapshot(page)).gps.offer).toBe(0);
+  await expect(offer).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('traces du GPS : sans GPS branché, on le dit', async ({ page, request }) => {
+  await openWeekend(page, request);
+  await openEnrichSection(page, 'tracks');
+  await page.locator('#btnParcoursGpsTracksFind').click();
+  await expect(page.locator('#parcoursGpsTracksTitle')).toContainText('Aucun GPS Garmin détecté');
+  await expect(page.locator('#btnParcoursGpsTracksAdd')).toBeHidden();
+  await page.locator('#btnParcoursGpsTracksClose').click();
+  await expect(page.locator('#parcoursGpsTracks')).toBeHidden();
 });

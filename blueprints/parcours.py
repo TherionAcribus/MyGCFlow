@@ -12,6 +12,7 @@ from contextlib import nullcontext
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 from flask_babel import force_locale, gettext as _
 
+import gps_tracks
 import gps_visits
 import image_library
 import parcours_dataset
@@ -712,6 +713,64 @@ def gps_clear():
     removed = gps_visits.clear(db.session)
     db.session.commit()
     return jsonify({'success': True, 'removed': removed, **gps_visits.status(db.session)})
+
+
+# --- Traces du GPS (gps_tracks.py) -------------------------------------------------------
+
+TASK_TYPE_GPS_TRACKS = 'parcours_gps_tracks'
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/gps-tracks', methods=['GET'])
+def gps_tracks_candidates(parcours_id):
+    """Traces des GPS branchés qui touchent les journées du parcours."""
+    try:
+        return jsonify({'success': True, **gps_tracks.candidates(db.session, parcours_id)})
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+
+
+def run_gps_tracks_task(status, app, parcours_id, ids, locale=None):
+    with app.app_context():
+        with force_locale(locale) if locale else nullcontext():
+            try:
+                def progress(index, total, file_name):
+                    status.set_progress(100 * (index - 1) / total, _(
+                        "Trace %(index)s sur %(total)s : %(file)s", index=index, total=total, file=file_name))
+
+                status.set_result(gps_tracks.import_tracks(
+                    db.session, parcours_id, ids, progress=progress,
+                    should_stop=lambda: status.cancel_requested))
+            except Exception as exc:  # noqa: BLE001 — toute erreur doit passer en failed
+                db.session.rollback()
+                current_app.logger.exception("Traces du GPS du parcours %s", parcours_id)
+                status.fail(_('Un parcours garde %(max)s traces au plus', max=parcours_tracks.MAX_TRACKS)
+                            if isinstance(exc, store.ParcoursError) and exc.code == 'tracks-full' else exc)
+            finally:
+                db.session.remove()
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/gps-tracks', methods=['POST'])
+def gps_tracks_import(parcours_id):
+    """Ajoute au parcours les traces `{ids}` du GPS (identifiants rendus par
+    la route GET), recadrées sur ses journées — tâche de fond (202
+    `{task_id}`), bilan sur `/tasks/<id>`."""
+    body = request.get_json(silent=True) or {}
+    ids = body.get('ids')
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        return jsonify({'success': False, 'error': 'gps-tracks-invalid',
+                        'message': _("Aucune trace choisie")}), 400
+    try:
+        store.get(db.session, parcours_id)
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    try:
+        task = task_manager.submit(TASK_TYPE_GPS_TRACKS, run_gps_tracks_task,
+                                   current_app._get_current_object(), parcours_id, ids[:100], get_locale(),
+                                   exclusive=True)
+    except TaskAlreadyRunning:
+        return jsonify({'success': False, 'error': 'gps-busy',
+                        'message': _("Une lecture du GPS est déjà en cours")}), 409
+    return jsonify({'success': True, 'task_id': task.id, 'state': task.state}), 202
 
 
 # --- Itinéraires (lot 6) -------------------------------------------------------------

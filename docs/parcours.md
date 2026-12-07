@@ -45,7 +45,9 @@ plan (dernier point ci-dessous).
   features du plan, index des tracés prévus).
 - 2026-12-07, hors plan : **visites du GPS Garmin** (journal
   `geocache_visits.txt`) — heure exacte des trouvailles et DNF, caches
-  absentes du My Finds ajoutées au parcours (section « Visites du GPS »).
+  absentes du My Finds ajoutées au parcours (section « Visites du GPS »),
+  puis **traces du GPS** proposées aux dates du parcours (section « Traces
+  du GPS »).
 
 ## Parcours enregistrés
 
@@ -149,6 +151,8 @@ invalide), jamais dans les routes.
 | `GET` / `POST` / `DELETE /api/parcours/<id>/collect` | État, pose et retrait de la demande de collecte du favori (voir « Compléter depuis geocaching.com ») |
 | `GET /api/parcours/gps` | GPS Garmin branchés `{devices: [{id, name, root, size, modified}], count, first, last}` (journal présent ; `count`… : visites gardées) — voir « Visites du GPS » |
 | `POST /api/parcours/gps/import` | Import du journal d'un GPS `{device}` (un `id` rendu par la route précédente, jamais un chemin libre) ou d'un fichier (multipart, champ `visits`). Journal lu et vérifié tout de suite (refus immédiat), puis tâche de fond : 202 `{task_id, visits, finds, dnf, device}` ; résultat sur `/tasks/<id>` : `{report: {visits, added, finds, dnf, located, unlocated, stopped, first, last, device}, count, first, last}`. 409 `gps-busy` si une lecture tourne déjà |
+| `GET /api/parcours/<id>/gps-tracks` | Traces des GPS branchés qui touchent les journées du parcours `{devices, tracks: [{id, file, folder, start, end, fileStart, fileEnd, status}]}` — voir « Traces du GPS » |
+| `POST /api/parcours/<id>/gps-tracks` | Ajoute les traces `{ids}` (identifiants de la route précédente) recadrées sur le parcours, en tâche de fond : 202 `{task_id}`, bilan `{added, replaced, duplicates, skipped: [{file, reason}], stopped}` sur `/tasks/<id>` ; 400 `gps-tracks-invalid` sans id, 409 `gps-busy` |
 | `DELETE /api/parcours/gps/visits` | Oublie toutes les visites gardées (tous parcours) → `{removed, count, …}` |
 | `POST /api/parcours/<id>/log-photos` | Téléchargement des photos des logs, en tâche de fond (202 `{task_id, …}`, 409 si une récupération tourne déjà ; voir « Compléter depuis geocaching.com ») |
 
@@ -2141,9 +2145,61 @@ HH:MM des ancres appliquées), `stops` (clés des étapes du GPS seul),
 `tests/test_gps_visits.py` et `tests/js/parcours_tracks.test.mjs`.
 
 Pistes : enrichir ces étapes depuis geocaching.com à la demande (la
-collecte les inclut déjà), lire `geocache_logs.xml` et les GPS en MTP,
-reprendre les traces du GPS (`Garmin/GPX/Current`, `Archive`) dans la
-même lecture.
+collecte les inclut déjà), lire `geocache_logs.xml` et les GPS en MTP.
+
+## Traces du GPS (`gps_tracks.py`, `parcours_gps_tracks_ui.mjs`)
+
+Le GPS branché a aussi la trace de la balade : plutôt que de la chercher
+dans ses dossiers, « Chercher sur le GPS » (section Traces GPS) liste
+celles qui touchent les journées du parcours, et la lecture des visites
+les propose dans la foulée (« Le GPS a aussi enregistré 2 traces… »,
+bouton « Voir » qui ouvre la section et lance la recherche).
+
+**Où** : `Garmin/GPX/Current/Current.gpx` (trace en cours),
+`Garmin/GPX/Archive/*.gpx` (archives automatiques) et `Garmin/GPX/*.gpx`
+(traces enregistrées à la main), sur tous les volumes `Garmin` branchés
+(mémoire interne et carte SD). Les noms d'archives varient — date et heure
+de début suivies du mode d'archivage, « … Day.gpx », « … Auto.gpx »… selon
+le modèle et le réglage (« quand plein », quotidien, hebdomadaire) — : ils
+ne servent que d'indice.
+
+**Datation** (`time_span`) : heure du premier point de trace lue dans les
+64 premiers Kio, du dernier dans les 64 derniers (chez Garmin, les
+waypoints précèdent la trace) ; relecture complète seulement si ces bords
+ne disent rien et que le fichier fait moins de 8 Mo. Un fichier qui
+mentionne `groundspeak` dans son début est une Pocket Query, écarté. Le
+stockage USB d'un GPS est lent et l'archive peut compter des centaines de
+fichiers : les archives dont le nom porte une date ne sont datées que si
+elle laisse un recouvrement possible (une archive court au plus jusqu'au
+début de la suivante, ± 1 jour pour l'heure du GPS) ; un nom sans date est
+toujours daté. Fenêtre du parcours : minuit du premier jour → minuit après
+le dernier, en heure locale (décalage réglé, sinon fuseau de
+l'ordinateur — `utc_window`).
+
+**Liste** : pour un fichier à cheval sur la fenêtre (archive
+hebdomadaire, trace commencée la veille), la partie gardée est calculée
+en lisant le fichier entier — sans cela, une trace déjà importée (donc
+recadrée) ne serait jamais reconnue. `status` : `new`, `imported` (une
+trace du parcours commence au même instant, à 2 min près, et finit au
+moins aussi tard) ou `grown` (même début, fin plus tardive : la trace en
+cours relue le soir). La page affiche jour et heures locales, nom du
+fichier et état ; cases cochées pour les traces nouvelles, désactivées
+pour les déjà ajoutées. `id` : empreinte opaque du chemin — la page ne
+manipule jamais de chemin, l'import recalcule la liste depuis les GPS
+branchés (`gone` si le fichier a disparu).
+
+**Import** (tâche de fond exclusive, progression « Trace 2 sur 3 :
+… ») : lecture par `parse_gpx` comme une trace envoyée, points hors de la
+fenêtre retirés (`_crop` — les points gardés d'un segment restent d'un
+tenant), puis `save_segments` (simplification, dédoublonnage, plafond de
+50, nom = `<name>` de la trace, sinon le nom du fichier). Une trace
+`grown` remplace l'ancienne dans la même écriture (`replace_id`) : relire
+le soir la trace en cours importée le midi ne fait pas de doublon. Bilan
+dans la section et en toast ; la liste se relit ensuite.
+
+Relevé : `getParcoursSnapshot().gps.tracks` (`phase`, `tracks`) et
+`gps.offer` (traces proposées après la lecture des visites). Tests
+`tests/test_gps_tracks.py`, spec `parcours-gps.spec.mjs`.
 
 ## Tracés prévus (`parcours_planned.py`, `parcours_planned.mjs`)
 

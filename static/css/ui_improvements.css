@@ -4393,6 +4393,23 @@ body[data-mode="parcours"] .rhythm-rate-field {
     background-color: var(--tblr-success, #2fb344);
 }
 
+#parcoursGpsTracksOffer[hidden] { display: none !important; }
+
+.parcours-gps-tracks-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.125rem 0;
+}
+
+.parcours-gps-tracks-item .form-check-input {
+    flex-shrink: 0;
+    float: none;
+    margin: 0;
+    position: relative;
+    top: 0.125em;
+}
+
 /* Étapes que la dernière lecture du GPS vient de caler ou d'ajouter :
    surlignage bref, le temps de les repérer dans la liste. */
 .parcours-stop.is-gps-new {

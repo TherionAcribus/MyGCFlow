@@ -31,7 +31,7 @@ export function gpsReportText(report) {
     return parts.join(', ');
 }
 
-// deps : { getState, fetchJson, reload }
+// deps : { getState, fetchJson, reload, pendingTracks, revealTracks }
 // getState() → { inputs, ordered, gpsAnchors (Map), selectedId }
 export function createGpsPanel(deps) {
     const s = () => deps.getState() || {};
@@ -128,6 +128,7 @@ export function createGpsPanel(deps) {
     let taskId = null;
     let lastResult = '';
     let holdTimer = null;    // effacement différé du bloc « terminé »
+    let offerCount = 0;      // traces du GPS proposées après la lecture
 
     function showProgress(next) {
         // Une nouvelle lecture (ou un échec) reprend la main sur le bloc
@@ -246,6 +247,9 @@ export function createGpsPanel(deps) {
         showProgress({ phase: 'done', detail: text });
         showToast(text, report.stopped ? 'warning' : 'success', report.device || t('GPS Garmin'));
         showResult(text);
+        // Le GPS est branché : ses traces aux dates du parcours sont
+        // proposées dans la foulée (section Traces GPS).
+        showOffer(await deps.pendingTracks?.() || 0);
         // Maintien purement visuel : la carte est de nouveau utilisable tout
         // de suite (un fichier choisi pendant ce temps n'est pas ignoré).
         holdTimer = setTimeout(() => {
@@ -253,6 +257,23 @@ export function createGpsPanel(deps) {
             showProgress(null);
             render();
         }, DONE_HOLD_MS);
+    }
+
+    function showOffer(count) {
+        offerCount = count;
+        const box = el('parcoursGpsTracksOffer');
+        if (box) box.hidden = !count;
+        const text = el('parcoursGpsTracksOfferText');
+        if (text) {
+            text.textContent = count === 1
+                ? t('Le GPS a aussi enregistré 1 trace aux dates du parcours : elle peut caler les autres étapes et dessiner le vrai chemin.')
+                : t('Le GPS a aussi enregistré ${n} traces aux dates du parcours : elles peuvent caler les autres étapes et dessiner le vrai chemin.', { n: count });
+        }
+    }
+
+    function reset() {
+        showOffer(0);
+        showResult('');
     }
 
     async function stopSearch() {
@@ -388,7 +409,16 @@ export function createGpsPanel(deps) {
         });
         el('btnParcoursGpsClear')?.addEventListener('click', () => clearVisits());
         el('btnParcoursGpsStop')?.addEventListener('click', () => stopSearch());
+        el('btnParcoursGpsTracksOffer')?.addEventListener('click', () => {
+            showOffer(0);
+            deps.revealTracks?.();
+        });
     }
 
-    return { bind, render, importFile, progress: () => (progress ? { ...progress } : null), result: () => lastResult };
+    return {
+        bind, render, importFile, reset,
+        progress: () => (progress ? { ...progress } : null),
+        result: () => lastResult,
+        offer: () => offerCount,
+    };
 }

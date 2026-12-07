@@ -221,15 +221,26 @@ def list_tracks(session, parcours_id: int) -> list[dict]:
 def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> tuple[dict, bool]:
     """Range une trace GPX → (trace, créée). Une trace de contenu identique
     rend la ligne existante avec False."""
-    parcours = parcours_store.get(session, parcours_id)
     name, segments, total = parse_gpx(data)
-    simplified = [simplify(segment) for segment in segments]
+    return save_segments(session, parcours_id, name or file_name, segments, total)
+
+
+def save_segments(session, parcours_id: int, name: str, segments, total: int,
+                  replace_id: int | None = None) -> tuple[dict, bool]:
+    """Range des segments déjà lus ([[[lon, lat, t], ...], ...], t en
+    secondes UTC) : simplification, dédoublonnage et plafond comme
+    `save_track`. `replace_id` : trace du parcours remplacée dans la même
+    écriture (trace en cours d'un GPS, relue plus longue)."""
+    parcours = parcours_store.get(session, parcours_id)
+    simplified = [simplify(segment) for segment in segments if segment]
     kept = sum(len(s) for s in simplified)
     if kept > MAX_POINTS:
         step = math.ceil(kept / MAX_POINTS)
         simplified = [s[::step] + ([s[-1]] if (len(s) - 1) % step else []) for s in simplified]
         kept = sum(len(s) for s in simplified)
     simplified = [_round(s) for s in simplified if s]
+    if not simplified:
+        raise InvalidTrack('no_time')
     times = [p[2] for s in simplified for p in s]
     to_dt = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).replace(tzinfo=None)  # noqa: E731
     # Sérialisation exactement comme stockée : déterministe, deux envois du
@@ -245,11 +256,16 @@ def save_track(session, parcours_id: int, data: bytes, file_name: str = '') -> t
         for row in session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).all():
             if hashlib.sha256(row.segments.encode('utf-8')).hexdigest() == digest:
                 return track_to_dict(row, with_points=False), False
+        if replace_id is not None:
+            old = session.get(ParcoursTrack, replace_id)
+            if old is not None and old.parcours_id == parcours.id:
+                session.delete(old)
+                session.flush()
         if session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).count() >= MAX_TRACKS:
             raise ParcoursError('tracks-full')
         row = ParcoursTrack(
             parcours_id=parcours.id,
-            name=(name or file_name or '')[:NAME_MAX_LENGTH],
+            name=(name or '')[:NAME_MAX_LENGTH],
             segments=payload,
             point_count=kept,
             source_point_count=total,

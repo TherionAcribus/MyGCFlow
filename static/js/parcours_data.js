@@ -90,6 +90,7 @@ import { createPlaceForm } from './parcours_place_form.mjs';
 import { createStopsPanel } from './parcours_stops_panel.mjs';
 import { createTracksPanel } from './parcours_tracks_panel.mjs';
 import { createGpsPanel } from './parcours_gps_panel.mjs';
+import { createGpsTracksUI } from './parcours_gps_tracks_ui.mjs';
 import { createPhotosPanel } from './parcours_photos_panel.mjs';
 import { bindParcoursFileDrop, createParcoursUploads } from './parcours_upload.mjs';
 import { cameraPoseAt } from './parcours_camera.mjs';
@@ -304,6 +305,7 @@ export async function initParcoursPage() {
     photosPanel.bind();
     tracksPanel.bind();
     gpsPanel.bind();
+    gpsTracksUI.bind();
     bindRouting();
     bindParcoursStyle();
     bindTimingPlan();
@@ -413,6 +415,9 @@ export async function openParcours(id) {
     // numéro de séquence la tue, son état et son cache ne le suivent pas
     // (deux parcours peuvent partager les clés « place:n » de trajets).
     routing.reset();
+    // Traces du GPS proposées : celles du parcours quitté.
+    gpsTracksUI.reset();
+    gpsPanel.reset();
     // Photos et fiches du parcours quitté : images, bitmaps, fondus et
     // mémoire de placement sont libérés, sinon ils s'accumulent ou traversent
     // d'un parcours à l'autre.
@@ -1473,6 +1478,22 @@ const gpsPanel = createGpsPanel({
     getState: () => ({ inputs, ordered, gpsAnchors: gpsAnchorTimes, selectedId }),
     fetchJson,
     reload: () => refreshParcoursList({ select: selectedId }),
+    // Après la lecture : traces du GPS aux dates du parcours, à proposer.
+    pendingTracks: () => gpsTracksUI.pendingCount(),
+    revealTracks: () => gpsTracksUI.reveal(),
+});
+
+// Traces enregistrées par le GPS (gps_tracks.py), section « Traces GPS ».
+const gpsTracksUI = createGpsTracksUI({
+    getState: () => ({ selectedId, utcOffset }),
+    fetchJson,
+    reloadTracks: (id) => reloadAdjustments(id, { tracks: true }),
+    revealSection: () => {
+        const section = document.querySelector('details[data-enrich-key="tracks"]');
+        if (!section) return;
+        section.open = true;
+        section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
 });
 
 // --- Pose d'un lieu et liste des étapes ------------------------------------------
@@ -2058,6 +2079,8 @@ export function getParcoursSnapshot() {
             // Lecture en cours (phase, titre, détail, valeur) et dernier bilan.
             progress: gpsPanel.progress(),
             result: gpsPanel.result(),
+            offer: gpsPanel.offer(),
+            tracks: gpsTracksUI.snapshot(),
         },
         trackLegs: (timeline?.legs || []).filter((leg) => leg.mode === 'track').length,
         routing: {

@@ -124,7 +124,31 @@
                     <button type="button" id="btnParcoursTracksStop" class="btn btn-sm btn-outline-danger ms-1" hidden>
                         <i class="ti ti-player-stop me-1" aria-hidden="true"></i>{{ _("Arrêter") }}
                     </button>
+                    <button type="button" id="btnParcoursGpsTracksFind" class="btn btn-sm btn-outline-secondary ms-1"
+                            title="{{ _('Chercher dans le GPS Garmin branché les traces enregistrées aux dates du parcours') }}">
+                        <i class="ti ti-device-mobile me-1 parcours-gps-tracks-icon" aria-hidden="true"></i><span class="spinner-border spinner-border-sm me-1 parcours-gps-tracks-spinner" aria-hidden="true" hidden></span>{{ _("Chercher sur le GPS") }}
+                    </button>
                     <span id="parcoursTrackStatus" class="small text-muted ms-2" aria-live="polite"></span>
+                    <!-- Traces du GPS branché aux dates du parcours (gps_tracks.py,
+                         parcours_gps_tracks_ui.mjs) : cochées si nouvelles,
+                         recadrées sur les journées du parcours à l'ajout. -->
+                    <div id="parcoursGpsTracks" class="parcours-gps-progress mt-2" hidden>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="spinner-border spinner-border-sm text-primary flex-shrink-0 parcours-gps-progress-spinner" aria-hidden="true" hidden></span>
+                            <i class="ti ti-device-mobile text-primary flex-shrink-0 parcours-gps-progress-idle" aria-hidden="true"></i>
+                            <span id="parcoursGpsTracksTitle" class="fw-medium small"></span>
+                            <button type="button" id="btnParcoursGpsTracksClose" class="btn-close ms-auto" aria-label="{{ _('Fermer') }}"></button>
+                        </div>
+                        <ul id="parcoursGpsTracksList" class="list-unstyled small mb-2"></ul>
+                        <div id="parcoursGpsTracksProgress" class="progress progress-sm mb-1" hidden>
+                            <div id="parcoursGpsTracksBar" class="progress-bar" role="progressbar" style="width: 0%"
+                                 aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('Ajout des traces du GPS') }}"></div>
+                        </div>
+                        <div id="parcoursGpsTracksDetail" class="form-hint text-muted mb-1" aria-live="polite"></div>
+                        <button type="button" id="btnParcoursGpsTracksAdd" class="btn btn-sm btn-primary" hidden>
+                            <i class="ti ti-plus me-1" aria-hidden="true"></i><span id="btnParcoursGpsTracksAddLabel">{{ _("Ajouter au parcours") }}</span>
+                        </button>
+                    </div>
                     <div class="gpx-dropzone__hint">
                         <i class="ti ti-drag-drop me-1"></i>{{ _("ou glissez-déposez vos fichiers n'importe où sur la page") }}
                     </div>
@@ -184,6 +208,13 @@
                     </div>
                     <div id="parcoursGpsResult" class="parcours-gps-result small mt-2" hidden>
                         <i class="ti ti-circle-check text-success me-1" aria-hidden="true"></i><span id="parcoursGpsResultText"></span>
+                    </div>
+                    <!-- Après la lecture : traces du GPS aux dates du parcours,
+                         pas encore ajoutées — mène à la section Traces GPS. -->
+                    <div id="parcoursGpsTracksOffer" class="alert alert-info py-2 px-3 mt-2 mb-0 small d-flex align-items-center gap-2" hidden>
+                        <i class="ti ti-route flex-shrink-0" aria-hidden="true"></i>
+                        <span id="parcoursGpsTracksOfferText" class="flex-grow-1"></span>
+                        <button type="button" id="btnParcoursGpsTracksOffer" class="btn btn-sm btn-primary flex-shrink-0">{{ _("Voir") }}</button>
                     </div>
                     <div id="parcoursGpsUnplaced" class="form-hint text-warning mt-2" hidden></div>
                     <div class="d-flex align-items-center gap-2 mt-2">

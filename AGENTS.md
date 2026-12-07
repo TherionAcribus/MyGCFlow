@@ -794,7 +794,10 @@ Autres repères :
   parcours, sinon le fuseau du poste décide. L'import est une tâche de
   fond (202 + `/tasks/<id>`) : sur la fixture elle finit avant le premier
   relevé — pour voir le bloc de progression, ralentir `**/tasks/*` par
-  `page.route` (exemple dans le même spec).
+  `page.route` (exemple dans le même spec). Traces du GPS (`gps_tracks.py`)
+  : le faux GPS prend aussi `Garmin/GPX/Current/` et `Archive/` (fixtures
+  `parcours-trace*.gpx` copiées) ; datées par leurs points, pas par leur
+  nom.
 - Vider les processus orphelins si un run est tué : `taskkill /F /T /PID <id>`
   sur les `node.exe`/`python.exe` dont la ligne de commande contient
   `@playwright\test\cli.js`, `run-tests.mjs` ou `run_server.py`. Sous Linux :
