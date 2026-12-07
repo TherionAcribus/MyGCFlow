@@ -21,6 +21,7 @@ import {
     REASON_PINNED,
     REASON_TIME,
     REASON_TRACK,
+    REASON_GPS,
     minutesToTime,
 } from './parcours_reconstruct.mjs';
 import {
@@ -148,6 +149,7 @@ export function reasonLabel(reason) {
         case REASON_PARKING_RETURN: return t('retour à la voiture');
         case REASON_PHOTO: return t('heure d’une photo');
         case REASON_TRACK: return t('heure de la trace');
+        case REASON_GPS: return t('heure du GPS');
         default: return '';
     }
 }
@@ -217,6 +219,9 @@ function stopDetailParts(stop, photoCount = 0) {
     else if (stop.type) parts.push(stop.type);
     // Géocache ajoutée à la main (absente des données importées).
     if (stop.manual) parts.push(t('ajoutée à la main'));
+    // Visitée sur le GPS, absente du My Finds (pas encore loguée en ligne,
+    // ou My Finds pas réimporté) : étape provisoire.
+    if (stop.gps) parts.push(t('lue sur le GPS'));
     // Position autre que celle publiée : corrigée sur geocaching.com ou
     // saisie dans « Caches sans position » (log_store.cache_position).
     if (stop.positionMoved) parts.push(t('position déplacée sur la carte'));

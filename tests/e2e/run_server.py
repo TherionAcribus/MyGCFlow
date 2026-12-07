@@ -42,6 +42,13 @@ os.environ.setdefault(
     "MYGCFLOW_GC_LOG_IMAGE_URL",
     f"http://127.0.0.1:{os.environ.get('MYGCFLOW_E2E_PORT', '5011')}/static/images/{{file}}")
 
+# GPS Garmin (gps_visits.py) : la détection des lecteurs est remplacée par
+# un dossier du runtime, où un spec dépose un faux `Garmin/` — jamais les
+# vrais lecteurs du poste (un GPS branché fausserait le test).
+GPS_ROOT = RUNTIME / "gps"
+GPS_ROOT.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("MYGCFLOW_GPS_ROOTS", str(GPS_ROOT))
+
 database_path = (INSTANCE / "geocaching.db").as_posix()
 os.environ["DATABASE_URI"] = f"sqlite:///{database_path}"
 

@@ -142,6 +142,38 @@
                 </div>
             </details>
 
+            <!-- Visites du GPS Garmin (gps_visits.py, parcours_gps_panel.mjs) :
+                 journal geocache_visits.txt, importé une fois pour tous les
+                 parcours ; heures sûres et caches absentes du My Finds. -->
+            <details id="parcoursGpsCard" class="stats-form-section parcours-enrich" data-enrich-key="gps" hidden>
+                <summary class="gc-subsection-title"><i class="ti ti-device-mobile text-muted me-1" aria-hidden="true"></i>{{ _("GPS Garmin") }}<span id="parcoursGpsHint" class="stats-form-summary-hint"></span><i class="ti ti-chevron-right stats-form-chevron" aria-hidden="true"></i></summary>
+                <div class="stats-form-section-body">
+                    <div id="parcoursGpsSummary" class="fw-medium mb-1" aria-live="polite"></div>
+                    <div class="form-hint text-muted mb-2">
+                        {{ _("Branchez votre GPS Garmin : son journal des caches loguées sur place (geocache_visits.txt) donne l'heure exacte de chaque trouvaille et de chaque DNF. Une cache trouvée sur le GPS mais absente de votre My Finds est ajoutée au parcours, en attendant d'être loguée en ligne.") }}
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" id="btnParcoursGpsRead" class="btn btn-sm btn-outline-primary">
+                            <i class="ti ti-plug-connected me-1" aria-hidden="true"></i>{{ _("Lire le GPS") }}
+                        </button>
+                        <input type="file" id="parcoursGpsInput" class="visually-hidden"
+                               accept=".txt,text/plain" aria-label="{{ _('Journal des visites du GPS') }}">
+                        <button type="button" id="btnParcoursGpsFile" class="btn btn-sm btn-outline-secondary">
+                            <i class="ti ti-file-upload me-1" aria-hidden="true"></i>{{ _("Choisir le fichier…") }}
+                        </button>
+                        <span id="parcoursGpsStatus" class="small text-muted" aria-live="polite"></span>
+                    </div>
+                    <div id="parcoursGpsDevices" class="d-flex flex-wrap gap-2 mt-2" hidden></div>
+                    <div id="parcoursGpsUnplaced" class="form-hint text-warning mt-2" hidden></div>
+                    <div class="d-flex align-items-center gap-2 mt-2">
+                        <span id="parcoursGpsStored" class="small text-muted"></span>
+                        <button type="button" id="btnParcoursGpsClear" class="btn btn-sm btn-link text-danger p-0" hidden>
+                            {{ _("Oublier ces visites") }}
+                        </button>
+                    </div>
+                </div>
+            </details>
+
             <!-- Itinéraires réels (lot 6, parcours_routing.py / .mjs) :
                  préférence globale `parcours_routing`, désactivée par défaut. -->
             <details id="parcoursRoutingCard" class="stats-form-section parcours-enrich" data-enrich-key="routing" hidden>

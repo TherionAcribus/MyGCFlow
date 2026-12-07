@@ -97,6 +97,7 @@ export const REASON_MANUAL = 'manual';        // ordre fixé par l'utilisateur
 export const REASON_BASE = 'base';            // départ ou retour à la base
 export const REASON_PHOTO = 'photo';          // heure d'une photo rattachée (lot 4)
 export const REASON_TRACK = 'track';          // heure de passage d'une trace GPS (lot 5)
+export const REASON_GPS = 'gps';              // heure du log sur le GPS (geocache_visits.txt)
 export const REASON_PARKING_RETURN = 'parking-return'; // retour à la voiture
 
 // Verdict sur l'ordre des logs d'une journée.
@@ -761,7 +762,7 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
 //              mémoïse l'ordonnancement (voir ci-dessous).
 export function reconstructDay(day, {
     overrides = null, prevEnd = null, baseStart = null, baseEnd = null,
-    trackAnchors = null, photoAnchors = null, legHints = null,
+    trackAnchors = null, photoAnchors = null, gpsAnchors = null, legHints = null,
     options: raw = null, orderMemo = null,
 } = {}) {
     const opts = options(raw);
@@ -783,10 +784,14 @@ export function reconstructDay(day, {
         const value = map?.get?.(stop.key);
         return Number.isFinite(value) ? value : null;
     });
+    const fromGps = anchorOf(gpsAnchors);
     const fromTrack = anchorOf(trackAnchors);
     const fromPhoto = anchorOf(photoAnchors);
+    // Heure du GPS avant celle de la trace : c'est l'instant où le joueur a
+    // validé sur place, la trace n'en donne qu'une approche (passage le plus
+    // long à moins de 100 m).
     const anchorMin = stops.map((stop, i) => {
-        const value = pinned[i] ?? timeToMinutes(stop.localTime) ?? fromTrack[i] ?? fromPhoto[i];
+        const value = pinned[i] ?? timeToMinutes(stop.localTime) ?? fromGps[i] ?? fromTrack[i] ?? fromPhoto[i];
         return Number.isFinite(value) ? value : null;
     });
     const ranks = stops.map((stop) => {
@@ -814,7 +819,7 @@ export function reconstructDay(day, {
         // Les réglages entrent dans la clé par l'empreinte de `raw` (petit,
         // le plus souvent null), pas celle de `opts` résolu — le coût de la
         // clé reste négligeable devant l'ordonnancement.
-        memoKey = (raw ? JSON.stringify(raw) : '') + JSON.stringify([day?.date, anchorMin, fromTrack, fromPhoto, start, end]);
+        memoKey = (raw ? JSON.stringify(raw) : '') + JSON.stringify([day?.date, anchorMin, fromGps, fromTrack, fromPhoto, start, end]);
         core = orderMemo.get(memoKey) || null;
     }
     let all;
@@ -840,6 +845,8 @@ export function reconstructDay(day, {
             // Heure épinglée, ou lieu posé à son heure : un choix de l'utilisateur.
             if (Number.isFinite(pinned[i]) || (isPlaceBacked(stops[i]) && timeToMinutes(stops[i].localTime) !== null)) {
                 reasons[i] = REASON_PINNED;
+            } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromGps[i])) {
+                reasons[i] = REASON_GPS;
             } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromTrack[i])) {
                 reasons[i] = REASON_TRACK;
             } else if (timeToMinutes(stops[i].localTime) === null && Number.isFinite(fromPhoto[i])) {
@@ -985,7 +992,7 @@ export function applyAdjustments(inputs) {
 // l'ordonnancement des journées, indépendant des indices de durée, n'y est
 // calculé qu'une fois (reconstructDay).
 export function reconstructParcours(inputs, {
-    options = null, trackAnchors = null, photoAnchors = null, legHints = null, orderMemo = null,
+    options = null, trackAnchors = null, photoAnchors = null, gpsAnchors = null, legHints = null, orderMemo = null,
 } = {}) {
     // Mode doux du parcours (`soft_mode`, à pied par défaut), sauf option
     // explicite : rendu avec le résultat pour le routage et les pictogrammes.
@@ -1007,7 +1014,7 @@ export function reconstructParcours(inputs, {
             && (scope?.start || scope?.both || bases.all.start || bases.all.both || null);
         const baseEnd = hasStops
             && (scope?.end || scope?.both || bases.all.end || bases.all.both || null);
-        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, legHints, options: raw, orderMemo });
+        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo });
         for (const stop of day.stops) {
             stop.index = isCountedStop(stop) ? ++index : null;
             stop.infoCard = overrides?.get?.(stop.key)?.infoCard || null;

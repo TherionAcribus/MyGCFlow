@@ -1103,6 +1103,7 @@ export function createStopsPanel(deps) {
         item.dataset.confidence = stop.confidence;
         item.dataset.reason = stop.reason;
         if (stop.posSource) item.dataset.posSource = stop.posSource;
+        if (stop.gps) item.dataset.gps = '';
         if (stop.placeId != null) item.dataset.placeId = stop.placeId;
         // Survol ou focus clavier : le point correspondant du plan s'entoure
         // d'un halo (lien liste ↔ carte).

@@ -23,7 +23,7 @@ from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func
 
-from models import (Geocache, LabDiscovery, Parcours, ParcoursLogPhotoSkip,
+from models import (Geocache, GpsVisit, LabDiscovery, Parcours, ParcoursLogPhotoSkip,
                     ParcoursOverride, ParcoursPhoto, ParcoursPlace, ParcoursPlanned, ParcoursTrack)
 from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               PARCOURS_HEAD_STYLES,
@@ -605,6 +605,10 @@ def count_orphaned_gc_overrides(session, parcours_id: int) -> int:
         chunk = unique[start:start + 500]
         present = session.query(Geocache.gc_code).filter(Geocache.gc_code.in_(chunk))
         missing.difference_update(code for (code,) in present)
+        # Cache trouvée sur le GPS, pas encore dans le My Finds : son étape
+        # existe (gps_visits.py), l'ajustement n'est pas orphelin.
+        visited = session.query(GpsVisit.gc_code).filter(GpsVisit.gc_code.in_(chunk))
+        missing.difference_update(code for (code,) in visited)
     # Doubler une même clé est impossible par l'unicité, mais compter les
     # lignes plutôt que les clés garde le compte exact si elle venait à sauter.
     return sum(1 for key in keys if key in missing)

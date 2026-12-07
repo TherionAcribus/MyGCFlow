@@ -43,6 +43,9 @@ plan (dernier point ci-dessous).
   réparties au réordonnancement, suppression des traces confirmée par une
   modale, liens vers geocaching.com ; mémoïsations (ordonnancement,
   features du plan, index des tracés prévus).
+- 2026-12-07, hors plan : **visites du GPS Garmin** (journal
+  `geocache_visits.txt`) — heure exacte des trouvailles et DNF, caches
+  absentes du My Finds ajoutées au parcours (section « Visites du GPS »).
 
 ## Parcours enregistrés
 
@@ -144,6 +147,9 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` (le profil `hike` des sentiers est déduit côté serveur du réglage `foot_profile`) → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 `routing-disabled` si les itinéraires ne sont pas activés |
 | `GET` / `DELETE /api/parcours/routes/cache` | Contenu du cache des itinéraires (`cache_stats`) / « Vider le cache » (tous fournisseurs, tous parcours ; `removed`) |
 | `GET` / `POST` / `DELETE /api/parcours/<id>/collect` | État, pose et retrait de la demande de collecte du favori (voir « Compléter depuis geocaching.com ») |
+| `GET /api/parcours/gps` | GPS Garmin branchés `{devices: [{id, name, root, size, modified}], count, first, last}` (journal présent ; `count`… : visites gardées) — voir « Visites du GPS » |
+| `POST /api/parcours/gps/import` | Import du journal d'un GPS `{device}` (un `id` rendu par la route précédente, jamais un chemin libre) ou d'un fichier (multipart, champ `visits`) → `{report: {visits, added, finds, dnf, located, unlocated, first, last, device}, count, first, last}` |
+| `DELETE /api/parcours/gps/visits` | Oublie toutes les visites gardées (tous parcours) → `{removed, count, …}` |
 | `POST /api/parcours/<id>/log-photos` | Téléchargement des photos des logs, en tâche de fond (202 `{task_id, …}`, 409 si une récupération tourne déjà ; voir « Compléter depuis geocaching.com ») |
 
 Erreurs : `{success: false, error, message}` avec les codes `not-found`,
@@ -159,7 +165,8 @@ route), `tracks-full` (50 traces par parcours), `track-not-found`,
 `planned-full` (50 tracés prévus par parcours), `planned-not-found`,
 `utc-offset-invalid`, `import-invalid`, `import-version` (export écrit par
 une version plus récente), `out-of-range` (409), `routing-disabled` (409),
-`routing-invalid`.
+`routing-invalid`, `gps-not-found` (404 : GPS débranché ou inconnu),
+`gps-refused` (`reason` : `too_large`, `not_visits`), `gps-unreadable` (500).
 
 ## Entrées (`parcours_dataset.py`)
 
@@ -203,6 +210,12 @@ un voyage), chacun avec ses étapes :
   trouvaille représente déjà le passage.
 - L'heure des trouvailles (`time_find`) n'est **jamais** servie : elle est
   factice dans les GPX (19:00 / 20:00 UTC).
+- **Visites du GPS** (section du même nom) : `gpsTime` (instant UTC du log
+  sur le GPS) sur les trouvailles et DNF visités ce jour-là ; étapes
+  `gps: true` pour les caches que seul le GPS connaît ; `counts.gps`,
+  `counts.gps_times`, `gpsUnplaced` (caches du GPS sans position) et
+  `gpsVisits` (`{count, first, last}` des visites gardées) à côté de
+  `days`.
 - Une étape sans position est comptée dans `counts.missing_position`, jamais
   placée.
 
@@ -2031,6 +2044,87 @@ automatique, sans chemin à maintenir. Testé sous Node
 chargé en global) et en e2e (dessin identique après un geste, features
 retirées à la suppression — `parcours-tracks.spec.mjs`).
 
+## Visites du GPS (`gps_visits.py`, `parcours_gps_panel.mjs`)
+
+Un GPS Garmin de géocaching tient le journal des caches loguées sur place
+dans `Garmin/geocache_visits.txt` (« field notes ») : une ligne par log,
+`code,instant UTC,type,"commentaire"`, en UTF-16 avec BOM
+(`GC12ABC,2025-07-12T08:14Z,Found it,"TFTC"`). L'instant est celui où le
+joueur a validé **sur place** : la meilleure heure possible pour une étape.
+
+**Import** (carte « GPS Garmin » d'Enrichir, bouton « Lire le GPS ») :
+- détection des volumes portant un dossier `Garmin` (lecteurs amovibles ou
+  fixes sous Windows — `GetDriveTypeW` 2 ou 3, ni réseau ni CD, boîte « pas
+  de disque » coupée par `SetThreadErrorMode` ; `/media`, `/run/media`,
+  `/mnt` sous Linux ; `/Volumes` sous macOS). `MYGCFLOW_GPS_ROOTS`
+  (chemins séparés par `os.pathsep`) remplace la détection — tests et GPS
+  montés ailleurs. Un GPS = un `id` (sa racine), seule clé acceptée par
+  l'import ; plusieurs branchés : la carte propose de choisir. Le modèle
+  affiché vient de `Garmin/GarminDevice.xml` ;
+- repli « Choisir le fichier… » (même route, multipart) ;
+- les GPS récents en **MTP** (sans lettre de lecteur : GPSMAP 65/66/67…)
+  ne sont pas détectés — passer par le fichier ; certains écrivent
+  `geocache_logs.xml` au lieu du journal texte, format non lu à ce jour ;
+- décodage : BOM UTF-16/UTF-8, sinon UTF-16 deviné aux octets nuls, sinon
+  UTF-8 puis Latin-1 ; CSV (virgules et retours à la ligne dans le
+  commentaire entre guillemets) ; lignes illisibles ignorées, fichier sans
+  aucune ligne lisible refusé (`not_visits`) ;
+- types : `Found it`, `Attended`, `Webcam Photo Taken` → trouvaille ;
+  `Didn't find it` → DNF ; le reste (note, maintenance, non tenté) est
+  gardé mais ignoré du parcours.
+
+**Stockage** : table `gps_visit` (migration v38), **partagée par tous les
+parcours** — le journal est cumulatif, un parcours créé plus tard en
+profite même GPS vidé depuis. Clé d'unicité code + instant + type : relire
+le GPS n'ajoute que les nouvelles visites. Hors de `/clear_database` et
+des exports de parcours ; « Oublier ces visites » vide la table.
+
+**Situer une cache inconnue** : à l'import, les caches visitées que ni le
+My Finds ni une fiche lue par le favori ne placent sont cherchées dans les
+GPX (`Garmin/GPX/*.gpx`) et GGZ (`Garmin/GGZ/*.ggz`, zip de GPX) des GPS
+branchés — sans sous-dossiers (traces archivées). Nom, type, D/T et
+position sont recopiés dans la ligne : l'étape reste placée GPS débranché.
+
+**Dans les entrées** (`parcours_dataset.build_days`) : fenêtre UTC
+débordant d'un jour de chaque côté de la plage, jour local d'une visite
+par le décalage réglé du parcours, sinon le fuseau de l'ordinateur à cet
+instant (repli du client `resolveUtcOffset`).
+- trouvaille ou DNF existant : `gpsTime` = la visite de même catégorie du
+  même jour local, sinon la plus proche à un jour près ;
+- trouvaille du GPS dont le code est **absent du My Finds** (à toute date)
+  et qui n'est pas déjà posée à la main dans ce parcours : étape `find`
+  marquée `gps`, **clé = code GC** — la même qu'une fois le My Finds
+  réimporté, les ajustements la suivent. Position : saisie ou corrigée sur
+  la fiche lue > relevée sur le GPS > publiée de la fiche ; sans position,
+  comptée `missing_position` et listée dans `gpsUnplaced` ;
+- DNF du GPS sans log DNF ni trouvaille de la cache ce jour-là (et
+  parcours avec DNF) : étape `dnf` marquée `gps`, clé
+  `dnf:gps:<code>:<jour>` ;
+- `collect_codes` y ajoute les codes GC visités : « Compléter depuis
+  geocaching.com » peut relire leur fiche (nom, type, position) ;
+- `finds_extent` compte les trouvailles du GPS (jour local de
+  l'ordinateur) : au retour de vacances, le formulaire de création propose
+  le dernier jour du GPS, avant tout réimport du My Finds.
+
+**Reconstruction** (`gpsAnchors` de parcours_tracks.mjs) : sur le parcours
+reconstruit, `gpsTime` + décalage des traces → minutes locales, gardées
+seulement si l'heure tombe le jour de l'étape (une étape déplacée vers une
+autre journée perd son heure du GPS). Ancre de raison `gps`, après l'heure
+épinglée et celle des Labs, **avant la trace** : c'est l'instant de la
+validation, la trace n'en donne qu'une approche. Calculées avant le
+rattachement aux traces, qui se cale sur l'ordre qu'elles règlent.
+
+**Liste et relevé** : une étape du GPS seul porte `data-gps` et « lue sur
+le GPS » dans son détail. `getParcoursSnapshot().gps` : `times` (clé →
+HH:MM des ancres appliquées), `stops` (clés des étapes du GPS seul),
+`unplaced`, `visits`. Spec `parcours-gps.spec.mjs` ; tests
+`tests/test_gps_visits.py` et `tests/js/parcours_tracks.test.mjs`.
+
+Pistes : enrichir ces étapes depuis geocaching.com à la demande (la
+collecte les inclut déjà), lire `geocache_logs.xml` et les GPS en MTP,
+reprendre les traces du GPS (`Garmin/GPX/Current`, `Archive`) dans la
+même lecture.
+
 ## Tracés prévus (`parcours_planned.py`, `parcours_planned.mjs`)
 
 Un GPX préparé (Visorando, IGN Rando…) donne la forme du sentier sans
@@ -2598,8 +2692,9 @@ Journée par journée, la dernière étape de la veille orientant la suivante.
 
 **Ordre de passage** :
 
-1. **Ancres** : étapes à heure sûre (heure de validation des Labs ; plus
-   tard heure épinglée, trace, photo). Ossature dans l'ordre chronologique.
+1. **Ancres** : étapes à heure sûre, par priorité : heure épinglée, heure
+   de validation des Labs, heure du GPS (`gps`), trace (`track`), photo
+   (`photo`). Ossature dans l'ordre chronologique.
 2. **Ordre des logs** :
    - les types souvent logués après coup (virtuelle, earthcache, webcam,
      locationless) sont mis de côté (`late-type`) ;

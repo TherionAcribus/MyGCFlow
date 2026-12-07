@@ -615,6 +615,26 @@ def _v37_derniere_lecture_cache_itineraires(db):
             (datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f'),))
 
 
+def _v38_visites_gps(db):
+    # Visites lues dans le journal d'un GPS Garmin (geocache_visits.txt,
+    # gps_visits.py), partagées par tous les parcours. Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE IF NOT EXISTS gps_visit ("
+            "id INTEGER PRIMARY KEY, "
+            "gc_code VARCHAR(16) NOT NULL, visited_at DATETIME NOT NULL, "
+            "log_type VARCHAR(40) NOT NULL, category VARCHAR(8) NOT NULL, "
+            "comment TEXT, cache_name VARCHAR(255), cache_type VARCHAR(50), "
+            "difficulty FLOAT, terrain FLOAT, latitude FLOAT, longitude FLOAT, "
+            "device VARCHAR(80), imported_at DATETIME, "
+            "CONSTRAINT uq_gps_visit UNIQUE (gc_code, visited_at, log_type))"
+        )
+        conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_gps_visit_gc_code ON gps_visit (gc_code)")
+        conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_gps_visit_visited_at ON gps_visit (visited_at)")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -653,6 +673,7 @@ MIGRATIONS = [
     (35, _v35_traces_prevues_parcours),
     (36, _v36_serveur_cache_itineraires),
     (37, _v37_derniere_lecture_cache_itineraires),
+    (38, _v38_visites_gps),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

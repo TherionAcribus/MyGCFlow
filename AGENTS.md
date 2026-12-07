@@ -783,6 +783,15 @@ Autres repères :
   poste épuisés (chaque page charge ~200 modules) : environnement, pas
   régression — le test passe seul. Constaté deux fois sur
   `parcours-photos.spec.mjs` › « étape choisie retirée… » (2026-11-23).
+- Visites du GPS Garmin (page Parcours, `gps_visits.py`) : le serveur e2e
+  ne lit jamais les vrais lecteurs — run_server.py pose
+  `MYGCFLOW_GPS_ROOTS` sur `<runtime>/gps`, où un spec dépose un faux
+  dossier `Garmin/` (journal UTF-16 + PQ) et le retire en sortie ; les
+  visites (table `gps_visit`, hors `/clear_database`, partagée par tous
+  les parcours) se vident par `DELETE /api/parcours/gps/visits` en entrée
+  et en sortie — exemple `parcours-gps.spec.mjs`. Le jour local d'une
+  visite dépend du décalage : un spec règle `utc_offset_minutes` du
+  parcours, sinon le fuseau du poste décide.
 - Vider les processus orphelins si un run est tué : `taskkill /F /T /PID <id>`
   sur les `node.exe`/`python.exe` dont la ligne de commande contient
   `@playwright\test\cli.js`, `run-tests.mjs` ou `run_server.py`. Sous Linux :

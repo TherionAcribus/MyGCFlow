@@ -16,6 +16,14 @@ l'ordre et des heures, qui se fait côté client (parcours_model.mjs).
   sans trouver. Écarté quand la même cache est trouvée le même jour : la
   trouvaille représente déjà le passage.
 
+Visites du GPS (`gps_visit`, gps_visits.py) : une trouvaille ou un DNF
+visité le même jour reçoit `gpsTime`, l'instant UTC du log sur le GPS —
+converti en heure locale côté client, avec le décalage des traces. Une
+cache trouvée sur le GPS mais absente du My Finds devient une étape `find`
+marquée `gps` (clé = code GC, la même qu'une fois le My Finds réimporté :
+les ajustements la suivent) ; un DNF du GPS sans log DNF ce jour-là, une
+étape `dnf` marquée `gps`, clé `dnf:gps:<code>:<jour>`.
+
 L'heure des trouvailles (`time_find`) n'est jamais servie : elle est
 factice dans les GPX (19:00 / 20:00 UTC).
 """
@@ -23,15 +31,16 @@ factice dans les GPX (19:00 / 20:00 UTC).
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import func
 
+import gps_visits
 import log_store
 import parcours_store
 from lab_geojson import found_local_time
 from log_formats import CATEGORY_DNF, CATEGORY_FIND, SOURCE_LOGS, log_category
-from models import CacheRef, CacheWaypoint, Geocache, LabDiscovery, LogEvent
+from models import CacheRef, CacheWaypoint, Geocache, GpsVisit, LabDiscovery, LogEvent
 
 KIND_FIND = 'find'
 KIND_LAB = 'lab'
@@ -271,24 +280,192 @@ def _dnf_stops(session, dnfs: list, by_day: dict, counts: dict) -> None:
         counts['dnf'] += 1
 
 
+# ---------------------------------------------------------------------------
+# Visites du GPS (gps_visits.py)
+# ---------------------------------------------------------------------------
+
+def local_day(utc: datetime, utc_offset_minutes=None) -> date:
+    """Jour local d'un instant UTC naïf : décalage réglé du parcours, sinon
+    fuseau de cet ordinateur à cet instant — le repli du client
+    (`resolveUtcOffset`, parcours_tracks.mjs) quand rien d'autre ne le
+    donne."""
+    if utc_offset_minutes is not None:
+        return (utc + timedelta(minutes=int(utc_offset_minutes))).date()
+    try:
+        return utc.replace(tzinfo=timezone.utc).astimezone().date()
+    except (OverflowError, OSError, ValueError):
+        return utc.date()
+
+
+def _gps_visits(session, start: date, end: date, utc_offset_minutes):
+    """Visites trouvées / DNF dont le jour local peut tomber dans la plage :
+    [(visite, jour local)], par instant croissant. La fenêtre UTC déborde
+    d'un jour de chaque côté (fuseaux de −12 h à +14 h)."""
+    low = datetime.combine(start - timedelta(days=1), time.min)
+    high = datetime.combine(end + timedelta(days=2), time.min)
+    rows = session.query(GpsVisit).filter(
+        GpsVisit.visited_at >= low, GpsVisit.visited_at < high,
+        GpsVisit.category.in_((gps_visits.CATEGORY_FIND, gps_visits.CATEGORY_DNF)),
+    ).order_by(GpsVisit.visited_at, GpsVisit.id).all()
+    return [(row, local_day(row.visited_at, utc_offset_minutes)) for row in rows]
+
+
+def _gps_time_for(visits, code, category, day):
+    """Instant UTC (ISO) de la visite de `code` qui correspond à l'étape du
+    jour `day` : la première du même jour local, sinon la plus proche à un
+    jour près (décalage du serveur et du client différents). Le client
+    revérifie le jour avec son propre décalage."""
+    best = None
+    for row, local in visits:
+        if row.gc_code != code or row.category != category:
+            continue
+        gap = abs((local - day).days)
+        if gap > 1:
+            continue
+        if best is None or gap < best[0]:
+            best = (gap, row)
+    return gps_visits.iso_utc(best[1].visited_at) if best else None
+
+
+def _attach_gps_times(by_day: dict, visits, counts: dict) -> None:
+    for day, stops in by_day.items():
+        for stop in stops:
+            category = {KIND_FIND: gps_visits.CATEGORY_FIND, KIND_DNF: gps_visits.CATEGORY_DNF}.get(stop['kind'])
+            if not category or not stop.get('code') or stop.get('gpsTime'):
+                continue
+            value = _gps_time_for(visits, stop['code'], category, day)
+            if value:
+                stop['gpsTime'] = value
+                counts['gps_times'] += 1
+
+
+def _ref_or(ref, attr, fallback):
+    value = getattr(ref, attr, None) if ref is not None else None
+    return fallback if value is None else value
+
+
+def _gps_stop(row, ref, day, kind, key, find_logs, favorites, counts, unplaced):
+    """Étape d'une cache visitée sur le GPS, absente des autres sources.
+    Position : saisie ou corrigée sur la fiche lue par le favori, sinon
+    celle relevée sur le GPS, sinon les coordonnées publiées de la fiche."""
+    position = log_store.cache_position(ref, None)
+    if (position is None or position[2] == log_store.POSITION_PUBLISHED) \
+            and row.latitude is not None and row.longitude is not None:
+        position = (row.latitude, row.longitude, None)
+    name = _first_text(getattr(ref, 'name', None), row.cache_name)
+    if position is None:
+        counts['missing_position'] += 1
+        unplaced.append({'code': row.gc_code, 'name': name, 'date': day.isoformat(), 'kind': kind})
+        return None
+    lat, lon, origin = position
+    return {
+        'key': key,
+        'kind': kind,
+        'code': row.gc_code,
+        'name': name,
+        'type': _first_text(getattr(ref, 'cache_type', None), row.cache_type),
+        'difficulty': _number(_ref_or(ref, 'difficulty', row.difficulty)),
+        'terrain': _number(_ref_or(ref, 'terrain', row.terrain)),
+        'owner': _owner(ref, None),
+        'container': _first_text(getattr(ref, 'container', None)),
+        'placedDate': _placed_date(ref, None),
+        'lon': float(lon),
+        'lat': float(lat),
+        'posSource': _pos_source(origin),
+        'favorite': kind == KIND_FIND and (row.gc_code, day) in favorites,
+        **_cache_facts(ref),
+        'logId': find_logs.get((row.gc_code, day)) if kind == KIND_FIND else None,
+        'localTime': None,
+        'gps': True,
+        'gpsTime': gps_visits.iso_utc(row.visited_at),
+    }
+
+
+def _gps_find_stops(session, start, end, visits, by_day, find_logs, favorites, counts,
+                    unplaced, skip_codes) -> None:
+    """Trouvailles du GPS absentes du My Finds : une étape par cache, à la
+    première visite « trouvée » de la plage. Une cache que le My Finds
+    connaît (même à une autre date) n'en crée jamais : sa trouvaille est
+    déjà ailleurs, le GPS ne fait que donner l'heure."""
+    first = {}
+    for row, day in visits:
+        if row.category != gps_visits.CATEGORY_FIND or not (start <= day <= end):
+            continue
+        if not gps_visits.is_gc_code(row.gc_code) or row.gc_code in skip_codes:
+            continue
+        first.setdefault(row.gc_code, (row, day))
+    if not first:
+        return
+    codes = sorted(first)
+    known = set()
+    for chunk in _chunks(codes):
+        known.update(code for (code,) in session.query(Geocache.gc_code).filter(
+            Geocache.found.is_(True), Geocache.gc_code.in_(chunk)))
+    codes = [code for code in codes if code not in known]
+    refs = _cache_refs(session, codes)
+    for code in codes:
+        row, day = first[code]
+        stop = _gps_stop(row, refs.get(code), day, KIND_FIND, code,
+                         find_logs, favorites, counts, unplaced)
+        if stop:
+            by_day[day].append(stop)
+            counts['gps'] += 1
+
+
+def _gps_dnf_stops(session, start, end, visits, by_day, counts, unplaced) -> None:
+    """DNF du GPS sans log DNF ni trouvaille de la même cache ce jour-là :
+    une étape par cache et par jour, à la première tentative."""
+    taken = {(stop['code'], day) for day, stops in by_day.items() for stop in stops
+             if stop['kind'] in (KIND_FIND, KIND_DNF) and stop.get('code')}
+    first = {}
+    for row, day in visits:
+        if row.category != gps_visits.CATEGORY_DNF or not (start <= day <= end):
+            continue
+        if not gps_visits.is_gc_code(row.gc_code) or (row.gc_code, day) in taken:
+            continue
+        first.setdefault((row.gc_code, day), row)
+    if not first:
+        return
+    refs = _cache_refs(session, {code for code, _ in first})
+    for (code, day), row in first.items():
+        stop = _gps_stop(row, refs.get(code), day, KIND_DNF, f"dnf:gps:{code}:{day.isoformat()}",
+                         {}, set(), counts, unplaced)
+        if stop:
+            by_day[day].append(stop)
+            counts['gps'] += 1
+
+
 def _stop_sort_key(stop: dict):
     # Ordre stable du transport ; l'ordre de passage est décidé côté client.
     return (stop['logId'] is None, stop['logId'] or 0, stop['localTime'] or '', stop['key'])
 
 
 def build_days(session, start: date, end: date, include_labs=True, include_dnf=True,
-               keep_empty=True) -> dict:
-    """{days: [{date, stops}], counts, logsAvailable} sur [start, end] — un
-    jour par date, même sans étape quand `keep_empty` (les jours vides
-    comptent dans un voyage). Sans parcours enregistré : sert aussi au banc
-    de calibration (tools/parcours_bench_export.py)."""
-    counts = {'finds': 0, 'labs': 0, 'dnf': 0, 'missing_position': 0}
+               keep_empty=True, include_gps=True, utc_offset_minutes=None,
+               skip_gps_codes=()) -> dict:
+    """{days: [{date, stops}], counts, logsAvailable, gpsUnplaced} sur
+    [start, end] — un jour par date, même sans étape quand `keep_empty` (les
+    jours vides comptent dans un voyage). Sans parcours enregistré : sert
+    aussi au banc de calibration (tools/parcours_bench_export.py).
+    `utc_offset_minutes` : décalage réglé du parcours, pour le jour local
+    des visites du GPS ; `skip_gps_codes` : codes déjà posés à la main dans
+    le parcours (pas d'étape GPS en double)."""
+    counts = {'finds': 0, 'labs': 0, 'dnf': 0, 'missing_position': 0, 'gps': 0, 'gps_times': 0}
+    unplaced = []
     find_logs, dnfs, favorites, logs_available = _my_logs(session, start, end)
     by_day = _find_stops(session, start, end, find_logs, favorites, counts)
+    visits = _gps_visits(session, start, end, utc_offset_minutes) if include_gps else []
+    if visits:
+        _gps_find_stops(session, start, end, visits, by_day, find_logs, favorites, counts,
+                        unplaced, set(skip_gps_codes))
     if include_labs:
         _lab_stops(session, start, end, by_day, counts)
     if include_dnf:
         _dnf_stops(session, dnfs, by_day, counts)
+        if visits:
+            _gps_dnf_stops(session, start, end, visits, by_day, counts, unplaced)
+    if visits:
+        _attach_gps_times(by_day, visits, counts)
     days = []
     day = start
     while day <= end:
@@ -296,7 +473,7 @@ def build_days(session, start: date, end: date, include_labs=True, include_dnf=T
         if stops or keep_empty:
             days.append({'date': day.isoformat(), 'stops': sorted(stops, key=_stop_sort_key)})
         day += timedelta(days=1)
-    return {'days': days, 'counts': counts, 'logsAvailable': logs_available}
+    return {'days': days, 'counts': counts, 'logsAvailable': logs_available, 'gpsUnplaced': unplaced}
 
 
 def _parkings(session, days: list) -> list:
@@ -321,11 +498,17 @@ def build_inputs(session, parcours_id: int) -> dict:
     """{parcours, days: [{date, stops}], counts, logsAvailable, parkings,
     overrides, places} du parcours — ajustements manuels compris (lot 3)."""
     parcours = parcours_store.get(session, parcours_id)
+    adjustments = parcours_store.adjustments(session, parcours.id)
+    manual_codes = {place.get('code') for place in adjustments.get('places') or []
+                    if place.get('kind') == 'cache' and place.get('code')}
     payload = build_days(session, parcours.date_start, parcours.date_end,
-                         include_labs=parcours.include_labs, include_dnf=parcours.include_dnf)
+                         include_labs=parcours.include_labs, include_dnf=parcours.include_dnf,
+                         utc_offset_minutes=parcours.utc_offset_minutes,
+                         skip_gps_codes=manual_codes)
     return {'parcours': parcours_store.to_dict(parcours), **payload,
             'parkings': _parkings(session, payload['days']),
-            **parcours_store.adjustments(session, parcours.id)}
+            'gpsVisits': gps_visits.status(session),
+            **adjustments}
 
 
 def collect_codes(session, parcours_id: int) -> dict:
@@ -344,6 +527,12 @@ def collect_codes(session, parcours_id: int) -> dict:
     )}
     if parcours.include_dnf:
         codes.update(code for _, code, _ in _my_logs(session, start, end)[1])
+    # Caches visitées sur le GPS : la fiche lue leur donne nom, type et
+    # position quand le My Finds ne les connaît pas encore.
+    for row, day in _gps_visits(session, start, end, parcours.utc_offset_minutes):
+        if start <= day <= end and gps_visits.is_gc_code(row.gc_code) and (
+                row.category == gps_visits.CATEGORY_FIND or parcours.include_dnf):
+            codes.add(row.gc_code)
     codes = sorted(code for code in codes if code)
     refs = _cache_refs(session, codes)
     unread = [code for code in codes
@@ -353,10 +542,19 @@ def collect_codes(session, parcours_id: int) -> dict:
 
 def finds_extent(session) -> dict:
     """Première et dernière date de trouvaille : bornes du formulaire de
-    création (la dernière sert de date proposée)."""
+    création (la dernière sert de date proposée). Les trouvailles lues sur
+    un GPS comptent (jour local de cet ordinateur) : au retour de vacances,
+    elles précèdent le My Finds réimporté."""
     first, last = session.query(func.min(Geocache.date_find), func.max(Geocache.date_find)).filter(
         Geocache.found.is_(True)).one()
+    first, last = _as_date(first), _as_date(last)
+    gps_first, gps_last = session.query(func.min(GpsVisit.visited_at), func.max(GpsVisit.visited_at)).filter(
+        GpsVisit.category == gps_visits.CATEGORY_FIND).one()
+    if gps_first is not None:
+        gps_first, gps_last = local_day(gps_first), local_day(gps_last)
+        first = min(first, gps_first) if first else gps_first
+        last = max(last, gps_last) if last else gps_last
     return {
-        'first': _as_date(first).isoformat() if first else None,
-        'last': _as_date(last).isoformat() if last else None,
+        'first': first.isoformat() if first else None,
+        'last': last.isoformat() if last else None,
     }

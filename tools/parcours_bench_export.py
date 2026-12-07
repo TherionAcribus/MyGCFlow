@@ -80,7 +80,9 @@ def main():
             func.min(LabDiscovery.found_date), func.max(LabDiscovery.found_date)).one()
         bounds = [d.date() if hasattr(d, "date") else d for d in (first, last, lab_first, lab_last) if d]
         start, end = min(bounds), max(bounds)
-        payload = parcours_dataset.build_days(db.session, start, end, keep_empty=False)
+        # Sans les visites du GPS : le banc juge l'ordre reconstruit à partir
+        # des logs et de la géographie, pas des heures sûres du GPS.
+        payload = parcours_dataset.build_days(db.session, start, end, keep_empty=False, include_gps=False)
         payload["days"] = [day for day in payload["days"] if len(day["stops"]) >= 2]
         payload["exportedAt"] = date.today().isoformat()
         Path(args.out).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")

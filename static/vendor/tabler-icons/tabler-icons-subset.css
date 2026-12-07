@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=3829294b8c") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=5e4df24b4e") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -107,6 +107,7 @@
 .ti-device-desktop-analytics:before { content: "\ee77"; }
 .ti-device-floppy:before { content: "\eb62"; }
 .ti-device-gamepad-2:before { content: "\f1d2"; }
+.ti-device-mobile:before { content: "\ea8a"; }
 .ti-dots:before { content: "\ea95"; }
 .ti-dots-circle-horizontal:before { content: "\ea91"; }
 .ti-dots-vertical:before { content: "\ea94"; }
@@ -209,6 +210,7 @@
 .ti-player-record:before { content: "\ed47"; }
 .ti-player-stop:before { content: "\ed4a"; }
 .ti-playlist-add:before { content: "\f008"; }
+.ti-plug-connected:before { content: "\f00a"; }
 .ti-plus:before { content: "\eb0b"; }
 .ti-plus-minus:before { content: "\f7ae"; }
 .ti-power:before { content: "\eb0d"; }

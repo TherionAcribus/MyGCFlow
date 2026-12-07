@@ -89,6 +89,7 @@ import { createParcoursPlan } from './parcours_plan.mjs';
 import { createPlaceForm } from './parcours_place_form.mjs';
 import { createStopsPanel } from './parcours_stops_panel.mjs';
 import { createTracksPanel } from './parcours_tracks_panel.mjs';
+import { createGpsPanel } from './parcours_gps_panel.mjs';
 import { createPhotosPanel } from './parcours_photos_panel.mjs';
 import { bindParcoursFileDrop, createParcoursUploads } from './parcours_upload.mjs';
 import { cameraPoseAt } from './parcours_camera.mjs';
@@ -155,6 +156,7 @@ let photoPositions = new Map(); // photos sans GPS situées par la trace : id �
 let photoByLeg = new Map();    // photos en chemin : « from>to » → [{ id, lon, lat }] (routePhotos)
 let photoByStop = new Map();  // clé d'étape → photos, dans l'ordre d'affichage
 let trackMatches = new Map(); // clé d'étape → passage d'une trace (parcours_tracks.mjs)
+let gpsAnchorTimes = new Map(); // clé d'étape → minutes locales de l'heure du GPS (gpsAnchors)
 let legPaths = new Map();     // « from>to » → vrai chemin [[lon, lat], ...]
 // Trajets portés par une trace GPS (« from>to » → portion de la trace) : un
 // chemin de `legPaths` hors de cette table est un itinéraire ou une ligne
@@ -301,6 +303,7 @@ export async function initParcoursPage() {
     bindAdjustments();
     photosPanel.bind();
     tracksPanel.bind();
+    gpsPanel.bind();
     bindRouting();
     bindParcoursStyle();
     bindTimingPlan();
@@ -532,6 +535,7 @@ function applyTimeline({ fit = false } = {}) {
     playDraw.preloadPhotos();
     photosPanel.render();
     tracksPanel.render();
+    gpsPanel.render();
     renderRouting();
     ensureRoutes();
     pkg.refreshTimelineBar?.();
@@ -1223,6 +1227,7 @@ function rebuild() {
     photoMatches = result.matches;
     photoByStop = result.byStop;
     trackMatches = result.trackMatches;
+    gpsAnchorTimes = result.gpsAnchors || new Map();
     // Trace GPS d'abord, itinéraire ensuite, puis ligne brisée par les
     // points de passage (trajet non routé, ou tronçons pas encore calculés).
     trackLegPaths = result.legPaths;
@@ -1458,6 +1463,16 @@ const tracksPanel = createTracksPanel({
     reloadAdjustments,
     receiveAdjustments,
     cancelUploads: uploads.cancel,
+});
+
+// --- Visites du GPS Garmin (gps_visits.py) ---------------------------------------
+
+// Après un import (ou l'oubli des visites) : liste et parcours relus — les
+// bornes du formulaire de création suivent les trouvailles du GPS.
+const gpsPanel = createGpsPanel({
+    getState: () => ({ inputs, ordered, gpsAnchors: gpsAnchorTimes, selectedId }),
+    fetchJson,
+    reload: () => refreshParcoursList({ select: selectedId }),
 });
 
 // --- Pose d'un lieu et liste des étapes ------------------------------------------
@@ -2033,6 +2048,14 @@ export function getParcoursSnapshot() {
         trackTimes: Object.fromEntries([...trackMatches].map(([key, m]) => [key, minutesToTime(m.minutes)])),
         utcOffset: { ...utcOffset },
         utcOffsetSuspect: tracksPanel.offsetSuspect(),
+        // Visites du GPS : heures appliquées (clé → HH:MM locale), étapes
+        // lues sur le GPS seul, caches sans position, visites gardées.
+        gps: {
+            times: Object.fromEntries([...gpsAnchorTimes].map(([key, minutes]) => [key, minutesToTime(minutes)])),
+            stops: orderedStops().filter((stop) => stop.gps).map((stop) => stop.key),
+            unplaced: (inputs?.gpsUnplaced || []).map((item) => item.code),
+            visits: inputs?.gpsVisits ? { ...inputs.gpsVisits } : null,
+        },
         trackLegs: (timeline?.legs || []).filter((leg) => leg.mode === 'track').length,
         routing: {
             ...routingConfig(),

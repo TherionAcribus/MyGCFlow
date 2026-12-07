@@ -2,13 +2,14 @@
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { REASON_TRACK, reconstructParcours } from '../../static/js/parcours_reconstruct.mjs';
+import { REASON_GPS, REASON_TRACK, reconstructParcours } from '../../static/js/parcours_reconstruct.mjs';
 import { buildParcoursTimeline, headAt, legCut } from '../../static/js/parcours_timeline.mjs';
 import {
     OFFSET_COMPUTER,
     OFFSET_EVIDENCE,
     OFFSET_MANUAL,
     OFFSET_PHOTOS,
+    gpsAnchors,
     localClock,
     locatePhotosOnTracks,
     matchStopsToTracks,
@@ -224,4 +225,45 @@ test('reconstruction : heures de la trace comme ancres, trajets sur la trace', (
     const mid = headAt(tl, (leg.startQ + leg.endQ) / 2);
     assert.ok(Math.abs(mid.lon - lon(0)) < 1e-6 && Math.abs(mid.lat - lat(10)) < 1e-6, JSON.stringify(mid));
     assert.deepEqual(legCut({ path: [[0, 0], [1, 0], [2, 0]], cum: [0, 1, 2] }, 0.75), { index: 1, f: 0.5 });
+});
+
+test('heures du GPS : ancres en heure locale, avant la trace, ordre réglé', () => {
+    // Saisie des logs A, B, C, mais le GPS dit C (08:00 UTC), A (09:00), B (10:30).
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', 0, 0, { logId: 1, gpsTime: '2025-07-12T09:00:00Z' }),
+        stop('B', 3, 0, { logId: 2, gpsTime: '2025-07-12T10:30:00Z' }),
+        stop('C', 6, 0, { logId: 3, gpsTime: '2025-07-12T08:00:00Z' }),
+        // Heure du GPS d'un autre jour local : ignorée.
+        stop('D', 9, 0, { logId: 4, gpsTime: '2025-07-12T23:30:00Z' }),
+    ] }];
+    const result = reconstructWithEvidence({ parcours: { utc_offset_minutes: 120 }, days });
+    assert.deepEqual([...result.gpsAnchors], [['A', 660], ['B', 750], ['C', 600]]);
+    // D, sans heure, s'insère au moindre détour : seules les ancres sont
+    // vérifiées ici.
+    const all = result.ordered.days[0].stops;
+    const stops = all.filter((s) => s.key !== 'D');
+    assert.deepEqual(stops.map((s) => s.key), ['C', 'A', 'B']);
+    for (const s of stops) assert.equal(s.reason, REASON_GPS);
+    assert.deepEqual(stops.map((s) => Math.round(s.arrivalMin)), [600, 660, 750]);
+    assert.notEqual(all.find((s) => s.key === 'D').reason, REASON_GPS);
+    // Sans décalage connu, aucune ancre.
+    assert.equal(gpsAnchors(result.ordered, NaN).size, 0);
+});
+
+test('heures du GPS : priment sur la trace, cèdent à une heure épinglée', () => {
+    const corner = { id: 1, segments: [[pt(0, 0, 0), pt(0, 10, 20), pt(10, 10, 40)]] };
+    const inputs = {
+        parcours: { utc_offset_minutes: 120 },
+        days: [{ date: '2025-07-12', stops: [
+            stop('A', 0, 0, { gpsTime: '2025-07-12T08:05:00Z' }),
+            stop('B', 10, 10, { gpsTime: '2025-07-12T08:45:00Z' }),
+        ] }],
+        tracks: [corner],
+        overrides: [{ key: 'B', pinnedTime: '11:00' }],
+    };
+    const [a, b] = reconstructWithEvidence(inputs).ordered.days[0].stops;
+    assert.equal(a.reason, REASON_GPS);
+    assert.equal(Math.round(a.arrivalMin), 10 * 60 + 5);   // pas 10:00 de la trace
+    assert.equal(Math.round(b.arrivalMin), 11 * 60);        // épinglée
+    assert.notEqual(b.reason, REASON_GPS);
 });

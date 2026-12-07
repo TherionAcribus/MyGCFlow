@@ -339,7 +339,8 @@ class InputsTests(_Base):
         self.assertEqual((stop["kind"], stop["name"], stop["type"], stop["lat"]),
                          ("find", "Cache GC1", "Traditional Cache", 45.1))
         self.assertIsNone(stop["localTime"])     # l'heure des GPX n'est jamais servie
-        self.assertEqual(payload["counts"], {"finds": 3, "labs": 0, "dnf": 0, "missing_position": 0})
+        self.assertEqual(payload["counts"], {"finds": 3, "labs": 0, "dnf": 0, "missing_position": 0,
+                                             "gps": 0, "gps_times": 0})
 
     def test_empty_days_are_kept(self):
         self.find("GC1", "2025-07-12")

@@ -12,6 +12,7 @@ from contextlib import nullcontext
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 from flask_babel import force_locale, gettext as _
 
+import gps_visits
 import image_library
 import parcours_dataset
 import parcours_export
@@ -592,6 +593,67 @@ def delete_planned(parcours_id, planned_id):
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True})
+
+
+# --- Visites du GPS (gps_visits.py) ----------------------------------------------------
+
+def _gps_refused(reason):
+    db.session.rollback()
+    messages = {
+        'too_large': _("Ce fichier est trop gros pour être un journal de GPS"),
+        'not_visits': _("Ce fichier n'est pas un journal de visites Garmin (geocache_visits.txt)"),
+    }
+    return jsonify({'success': False, 'error': 'gps-refused', 'reason': reason,
+                    'message': messages.get(reason, _("Fichier refusé"))}), 400
+
+
+@parcours_bp.route('/api/parcours/gps', methods=['GET'])
+def gps_status():
+    """GPS Garmin branchés (journal des visites présent) et visites gardées."""
+    return jsonify({'success': True, 'devices': gps_visits.find_devices(),
+                    **gps_visits.status(db.session)})
+
+
+@parcours_bp.route('/api/parcours/gps/import', methods=['POST'])
+def gps_import():
+    """Import du journal d'un GPS branché `{device}` (racine rendue par
+    `GET /api/parcours/gps`), ou d'un fichier envoyé (multipart, champ
+    `visits`). Les caches à situer sont cherchées dans les GPX/GGZ des GPS
+    branchés dans les deux cas."""
+    upload = request.files.get('visits') if request.files else None
+    device_name = None
+    try:
+        if upload is not None:
+            data = upload.stream.read(gps_visits.MAX_VISITS_BYTES + 1)
+        else:
+            body = request.get_json(silent=True) or {}
+            device_id = body.get('device')
+            if not isinstance(device_id, str) or not device_id:
+                return jsonify({'success': False, 'error': 'gps-not-found',
+                                'message': _("Aucun GPS indiqué")}), 400
+            data, device = gps_visits.read_device(device_id)
+            device_name = device['name']
+        visits = gps_visits.parse_visits(data)
+        report = gps_visits.import_visits(db.session, visits, device=device_name)
+        db.session.commit()
+    except gps_visits.DeviceNotFound:
+        return jsonify({'success': False, 'error': 'gps-not-found',
+                        'message': _("GPS introuvable : est-il toujours branché ?")}), 404
+    except gps_visits.InvalidVisits as exc:
+        return _gps_refused(exc.reason)
+    except OSError:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': 'gps-unreadable',
+                        'message': _("Lecture du GPS impossible : rebranchez-le puis réessayez")}), 500
+    return jsonify({'success': True, 'report': report, **gps_visits.status(db.session)})
+
+
+@parcours_bp.route('/api/parcours/gps/visits', methods=['DELETE'])
+def gps_clear():
+    """Oublie toutes les visites lues sur les GPS (tous parcours)."""
+    removed = gps_visits.clear(db.session)
+    db.session.commit()
+    return jsonify({'success': True, 'removed': removed, **gps_visits.status(db.session)})
 
 
 # --- Itinéraires (lot 6) -------------------------------------------------------------

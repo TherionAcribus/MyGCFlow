@@ -533,3 +533,35 @@ class RouteLegCache(db.Model):
     __table_args__ = (
         db.UniqueConstraint('provider', 'profile', 'leg_key', name='uq_route_leg_cache'),
     )
+
+
+class GpsVisit(db.Model):
+    """Visite lue dans le journal d'un GPS Garmin (`geocache_visits.txt`,
+    gps_visits.py), partagée par tous les parcours : le fichier est cumulatif
+    et un parcours créé plus tard doit en profiter, même GPS vidé depuis.
+
+    `visited_at` : instant UTC (naïf) du log sur le GPS — l'heure où le
+    joueur a validé sur place. `category` : `find`, `dnf` ou `other` (note,
+    maintenance, non tenté…). Nom, type, D/T et position : ce que le GPS
+    savait de la cache (GPX/GGZ chargés), relevé à l'import pour qu'une
+    cache absente du My Finds reste placée une fois le GPS débranché."""
+    __tablename__ = 'gps_visit'
+
+    id = db.Column(db.Integer, primary_key=True)
+    gc_code = db.Column(db.String(16), nullable=False, index=True)
+    visited_at = db.Column(db.DateTime, nullable=False, index=True)
+    log_type = db.Column(db.String(40), nullable=False)
+    category = db.Column(db.String(8), nullable=False)
+    comment = db.Column(db.Text)
+    cache_name = db.Column(db.String(255))
+    cache_type = db.Column(db.String(50))
+    difficulty = db.Column(db.Float)
+    terrain = db.Column(db.Float)
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
+    device = db.Column(db.String(80))
+    imported_at = db.Column(db.DateTime)
+
+    __table_args__ = (
+        db.UniqueConstraint('gc_code', 'visited_at', 'log_type', name='uq_gps_visit'),
+    )

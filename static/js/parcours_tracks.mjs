@@ -390,6 +390,27 @@ export function locatePhotosOnTracks(photos, tracks, offsets, offsetMin) {
     return located;
 }
 
+// Heures du GPS (`gpsTime`, instant UTC du log sur le GPS, posé par le
+// serveur — parcours_dataset.py) : Map clé → minutes locales, pour les
+// étapes dont l'heure locale tombe bien le jour de l'étape (le serveur a
+// choisi la visite avec son propre décalage, qui peut différer). Sur le
+// parcours reconstruit : une étape déplacée vers une autre journée perd
+// son heure du GPS, qui ne parle plus de ce jour-là.
+export function gpsAnchors(reconstructed, offsetMin) {
+    const anchors = new Map();
+    if (!Number.isFinite(offsetMin)) return anchors;
+    for (const day of reconstructed?.days || []) {
+        for (const stop of day.stops || []) {
+            if (typeof stop?.gpsTime !== 'string' || isDerivedStop(stop)) continue;
+            const ms = Date.parse(stop.gpsTime);
+            if (!Number.isFinite(ms)) continue;
+            const clock = localClock(ms / 1000, offsetMin);
+            if (clock.date === day.date) anchors.set(stop.key, clock.minutes);
+        }
+    }
+    return anchors;
+}
+
 export function trackAnchors(matches) {
     const anchors = new Map();
     for (const [key, match] of matches) anchors.set(key, match.minutes);
@@ -420,8 +441,9 @@ export function trackLegPaths(reconstructed, matches, tracks) {
     return paths;
 }
 
-// Reconstruction complète, traces et photos comprises : { ordered, matches
-// (photos), byStop, byLeg (photos en chemin), trackMatches, legPaths,
+// Reconstruction complète, heures du GPS, traces et photos comprises :
+// { ordered, matches (photos), byStop, byLeg (photos en chemin),
+// trackMatches, gpsAnchors (clé → minutes locales), legPaths,
 // utcOffset, photoPositions (photos situées par la trace) }. `legHints` : durées des itinéraires
 // calculés (lot 6), passées à chaque reconstruction. `orderMemo` : Map
 // partagée entre les reconstructions d'un même rebuild (parcours_data.js) —
@@ -435,9 +457,13 @@ export function reconstructWithEvidence(inputs, options = null, { legHints = nul
     // Fuseau : sur les positions de l'EXIF seulement (une position lue sur la
     // trace en découle).
     const utcOffset = resolveUtcOffset({ parcours: inputs?.parcours, photos, tracks, reconstructed: ordered });
+    // Heures du GPS d'abord : elles règlent l'ordre, sur lequel se calent
+    // ensuite traces et photos.
+    const fromGps = gpsAnchors(ordered, utcOffset.minutes);
+    if (fromGps.size > 0) ordered = reconstructParcours(inputs, { options, gpsAnchors: fromGps, legHints, orderMemo });
     const trackMatches = matchStopsToTracks(ordered, tracks, utcOffset.minutes);
     const fromTracks = trackAnchors(trackMatches);
-    if (fromTracks.size > 0) ordered = reconstructParcours(inputs, { options, trackAnchors: fromTracks, legHints, orderMemo });
+    if (fromTracks.size > 0) ordered = reconstructParcours(inputs, { options, gpsAnchors: fromGps, trackAnchors: fromTracks, legHints, orderMemo });
     const photoPositions = locatePhotosOnTracks(photos, tracks, offsets, utcOffset.minutes);
     const placed = withTrackPositions(photos, photoPositions);
     let matches = new Map();
@@ -445,7 +471,7 @@ export function reconstructWithEvidence(inputs, options = null, { legHints = nul
         matches = matchPhotos(ordered, placed, offsets);
         const fromPhotos = photoAnchors(ordered, placed, matches, offsets);
         if (fromPhotos.size > 0) {
-            ordered = reconstructParcours(inputs, { options, trackAnchors: fromTracks, photoAnchors: fromPhotos, legHints, orderMemo });
+            ordered = reconstructParcours(inputs, { options, gpsAnchors: fromGps, trackAnchors: fromTracks, photoAnchors: fromPhotos, legHints, orderMemo });
             matches = matchPhotos(ordered, placed, offsets);
         }
     }
@@ -456,6 +482,7 @@ export function reconstructWithEvidence(inputs, options = null, { legHints = nul
         // Photos rattachées à rien, prises en chemin (option `en_route`).
         byLeg: routePhotos(ordered, placed, matches, offsets),
         trackMatches,
+        gpsAnchors: fromGps,
         legPaths: trackLegPaths(ordered, trackMatches, tracks),
         utcOffset,
         photoPositions,
