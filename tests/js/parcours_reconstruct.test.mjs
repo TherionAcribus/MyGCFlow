@@ -496,6 +496,21 @@ test('parking : la boucle à pied revient à la voiture avant de la reprendre', 
     }).days;
     assert.deepEqual(keys(forced), ['A', 'place:7', 'B', 'place:7:back', 'C', 'E']);
 
+    // « En ligne droite » imposé sur un trajet court (dessin, pas transport) :
+    // la boucle reste à pied — depuis le parking comme au milieu, et le
+    // retour à la voiture est bien posé en fin de journée.
+    const [straight] = reconstructParcours({
+        days: [{ date: '2025-07-12', stops: [stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 })] }],
+        places: [parking],
+        overrides: [
+            { key: 'place:7', rank: 0 }, { key: 'B', rank: 1 }, { key: 'C', rank: 2 },
+            { key: 'leg:place:7>B', legMode: 'straight' }, { key: 'leg:B>C', legMode: 'straight' },
+        ],
+    }).days;
+    assert.deepEqual(keys(straight), ['place:7', 'B', 'C', 'place:7:back']);
+    // Le pictogramme garde la ligne droite choisie.
+    assert.deepEqual(straight.legs.map((l) => l.mode), ['straight', 'straight', 'walk']);
+
     // Parcours à vélo : la boucle depuis le parking se fait à vélo, et le
     // retour à la voiture précède le long trajet suivant (30 km : voiture).
     const [bike] = reconstructParcours({

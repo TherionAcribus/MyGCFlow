@@ -682,12 +682,18 @@ function applyManualRanks(stops, order, ranks, reasons, confidence, anchorMin, o
     return insertCheapestFirst([...ranked], order.filter((i) => !rankedSet.has(i)), makeDistance(stops), opts);
 }
 
-// Mode effectif du trajet `from` → `to`, comme scheduleDay le choisira :
-// itinéraire calculé, sinon mode imposé, sinon selon la distance.
+// Moyen de transport du trajet `from` → `to`, comme scheduleDay l'estime :
+// itinéraire calculé, sinon mode imposé, sinon selon la distance. « En
+// ligne droite » imposé est un choix de DESSIN, pas un moyen de transport :
+// scheduleDay en estime la durée au mode de la distance, la boucle du
+// parking aussi — sinon les 100 m du parking à la première cache tracés en
+// ligne droite passaient pour un départ en voiture, et la boucle n'était
+// jamais ouverte (pas de retour à la voiture, 2026-12-07).
 function effectiveLegMode(from, to, opts, overrides, legHints) {
     const hint = legHints?.get?.(`${from.key}>${to.key}`);
     if (hint && Number.isFinite(hint.minutes) && hint.mode) return hint.mode;
-    return legModeFor(groundDistanceKm(point(from), point(to)), forcedLegMode(overrides, from.key, to.key), opts);
+    const forced = forcedLegMode(overrides, from.key, to.key);
+    return legModeFor(groundDistanceKm(point(from), point(to)), forced === 'straight' ? null : forced, opts);
 }
 
 function isParkingStop(stop) {
