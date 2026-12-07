@@ -288,10 +288,38 @@ test('raccourcir une trace : garder une partie, retirer un morceau au milieu, cl
   const editor = page.locator('.parcours-track-trim');
   await expect(editor).toBeVisible();
   let state = await snapshot(page);
-  expect(state.trackTrim.edit).toEqual({ trackId: state.tracks[0].id, start: utc(7, 30), end: utc(11, 20) });
+  expect(state.trackTrim.edit).toMatchObject({ trackId: state.tracks[0].id, day: '2025-07-12', start: utc(7, 30), end: utc(11, 20) });
   expect(state.trackTrim.plan).toMatchObject({ drawn: true, pieces: 1 });
   await expect(editor.locator('.parcours-trim-keep')).toBeDisabled();
-  await expect(editor.locator('.parcours-trim-summary')).toHaveText('Toute la trace est choisie.');
+  await expect(editor.locator('.parcours-trim-summary')).toHaveText('Toute la journée est choisie.');
+  // Trace d'une seule journée, dans les dates : ni choix du jour, ni débordement.
+  await expect(editor.locator('.parcours-trim-day')).toHaveCount(0);
+  await expect(editor.locator('.parcours-trim-overflow')).toHaveCount(0);
+
+  // Repères : arrivée à la première cache (GCPAR03, pause de 08:10) et
+  // départ de la dernière (GCPAR02, pause de 10:40), sous chaque curseur.
+  const marks = state.trackTrim.edit.marks;
+  expect(marks.map((m) => [m.kind, m.key])).toEqual([['first', 'GCPAR03'], ['last', 'GCPAR02']]);
+  expect(marks[0].t).toBeGreaterThanOrEqual(utc(8, 5));
+  expect(marks[0].t).toBeLessThanOrEqual(utc(8, 15));
+  // Calées sur la trace : le départ de GCPAR02 est la fin de sa pause
+  // (10:55), pas l'arrivée plus la visite estimée d'une multi (40 min).
+  expect(marks.map((m) => m.onTrack)).toEqual([true, true]);
+  expect(marks[1].t).toBeGreaterThanOrEqual(utc(10, 50));
+  expect(marks[1].t).toBeLessThanOrEqual(utc(11, 0));
+  await expect(editor.locator('.parcours-trim-marks .parcours-trim-mark')).toHaveCount(4);
+  await expect(editor.locator('.parcours-trim-mark-pick.is-first')).toContainText('Première cache');
+  // « De la première à la dernière cache » : la sélection entre les deux.
+  await editor.locator('.parcours-trim-between').click();
+  await expect.poll(async () => (await snapshot(page)).trackTrim.edit)
+    .toMatchObject({ start: marks[0].t, end: marks[1].t });
+  await expect.poll(async () => (await snapshot(page)).trackTrim.plan.start).toBe(marks[0].t);
+  // Un drapeau sous le curseur : la borne la plus proche y vient.
+  await editor.locator('.parcours-trim-end').fill(String(utc(11, 20)));
+  await editor.locator('.parcours-trim-mark-pick.is-last').click();
+  await expect.poll(async () => (await snapshot(page)).trackTrim.edit.end).toBe(marks[1].t);
+  await editor.locator('.parcours-trim-start').fill(String(utc(7, 30)));
+  await editor.locator('.parcours-trim-end').fill(String(utc(11, 20)));
 
   // Garder à partir de 08:30 UTC : la pause près de GCPAR03 (08:10) s'en va.
   await editor.locator('.parcours-trim-start').fill(String(utc(8, 30)));
@@ -353,5 +381,76 @@ test('raccourcir une trace : garder une partie, retirer un morceau au milieu, cl
   await expect(editor).toHaveCount(0);
   state = await snapshot(page);
   expect(state.trackTrim).toEqual({ edit: null, plan: null });
+  expect(errors).toEqual([]);
+});
+
+// Trace de plusieurs jours (montre jamais arrêtée, archive du GPS) : du 11
+// au 13 juillet, un point toutes les 2 min en zigzag (la simplification les
+// garde), pour un parcours du 12 au 13.
+function multiDayGpx() {
+  const pts = [];
+  const add = (day, fromH, toH) => {
+    for (let m = fromH * 60, i = 0; m <= toH * 60; m += 2, i++) {
+      const time = new Date(Date.UTC(2025, 6, day, 0, m)).toISOString().replace('.000', '');
+      pts.push(`<trkpt lat="${45.86 + (i % 2) * 0.0006}" lon="${6.07 + i * 0.0004}"><time>${time}</time></trkpt>`);
+    }
+  };
+  add(11, 10, 12);
+  add(12, 8, 11);
+  add(13, 9, 10);
+  return Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Montre</name><trkseg>${pts.join('')}</trkseg></trk></gpx>`);
+}
+
+test('raccourcir une trace de plusieurs jours : une journée du parcours à la fois, débordement retiré', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  // Heure locale UTC+2 : journées du 11/07 22:00 UTC au 12/07 22:00 UTC, etc.
+  await page.locator('#parcoursUtcOffset').selectOption('120');
+  await expect.poll(async () => (await snapshot(page)).utcOffset.minutes).toBe(120);
+  await page.locator('#parcoursTrackInput').setInputFiles({ name: 'montre.gpx', mimeType: 'application/gpx+xml', buffer: multiDayGpx() });
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
+  const at = (day, h, m = 0) => Date.UTC(2025, 6, day, h, m) / 1000;
+  const iso = (day, h, m = 0) => new Date(at(day, h, m) * 1000).toISOString().replace('.000Z', '+00:00');
+
+  // Curseurs sur la première journée du parcours seulement, pas sur les
+  // trois jours de la trace.
+  await page.locator('.parcours-track-trim-toggle').click();
+  const editor = page.locator('.parcours-track-trim');
+  let state = await snapshot(page);
+  expect(state.trackTrim.edit).toMatchObject({ day: '2025-07-12', start: at(12, 8), end: at(12, 11) });
+  await expect(editor.locator('.parcours-trim-start')).toHaveAttribute('min', String(at(12, 8)));
+  await expect(editor.locator('.parcours-trim-end')).toHaveAttribute('max', String(at(12, 11)));
+  await expect(editor.locator('.parcours-trim-start-time')).toHaveText('10:00:00');
+  // Deux journées du parcours dans la trace : le choix du jour ; le 11
+  // déborde des dates.
+  const day = editor.locator('.parcours-trim-day');
+  await expect(day.locator('option')).toHaveCount(2);
+  await expect(editor.locator('.parcours-trim-overflow')).toBeVisible();
+  // Toute la journée choisie : « Garder » sert encore à retirer le débordement.
+  await expect(editor.locator('.parcours-trim-keep')).toBeEnabled();
+  await expect(editor.locator('.parcours-trim-remove')).toBeDisabled();
+
+  await day.selectOption('2025-07-13');
+  await expect.poll(async () => (await snapshot(page)).trackTrim.edit).toMatchObject({ day: '2025-07-13', start: at(13, 9), end: at(13, 10) });
+  await day.selectOption('2025-07-12');
+
+  // Garder 09:00 → 11:00 UTC du 12 : le 11 (hors dates) s'en va, le 13
+  // (autre journée du parcours) reste.
+  await editor.locator('.parcours-trim-start').fill(String(at(12, 9)));
+  await editor.locator('.parcours-trim-keep').click();
+  await expect.poll(async () => (await snapshot(page)).tracks[0]?.start).toBe(iso(12, 9));
+  state = await snapshot(page);
+  expect(state.tracks[0]).toMatchObject({ trimmed: true, end: iso(13, 10) });
+  await expect(editor.locator('.parcours-trim-overflow')).toHaveCount(0);
+  expect(state.trackTrim.edit).toMatchObject({ day: '2025-07-12', start: at(12, 9), end: at(12, 11) });
+
+  // Rétablir, puis « Ne garder que les dates du parcours » : seul le 11 part.
+  await page.locator('.parcours-track-restore').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
+  await expect.poll(async () => (await snapshot(page)).tracks[0]?.start).toBe(iso(11, 10));
+  await editor.locator('.parcours-trim-window').click();
+  await expect.poll(async () => (await snapshot(page)).tracks[0]?.start).toBe(iso(12, 8));
+  expect((await snapshot(page)).tracks[0].end).toBe(iso(13, 10));
   expect(errors).toEqual([]);
 });

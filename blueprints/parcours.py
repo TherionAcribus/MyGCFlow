@@ -592,11 +592,12 @@ def delete_track(parcours_id, track_id):
 @parcours_bp.route('/api/parcours/<int:parcours_id>/tracks/<int:track_id>/cut', methods=['POST'])
 def cut_track(parcours_id, track_id):
     """Raccourcir une trace : {start, end (secondes UTC), mode: 'keep' |
-    'remove'} — garder ou retirer cet intervalle."""
+    'remove'} — garder ou retirer cet intervalle —, ou {ops: [...]}, une
+    suite de telles coupes appliquées dans l'ordre en une écriture."""
     body = request.get_json(silent=True) or {}
+    ops = body.get('ops') if 'ops' in body else [body]
     try:
-        track = parcours_tracks.cut_track(db.session, parcours_id, track_id,
-                                          body.get('start'), body.get('end'), body.get('mode'))
+        track = parcours_tracks.cut_track(db.session, parcours_id, track_id, ops)
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'track': track})

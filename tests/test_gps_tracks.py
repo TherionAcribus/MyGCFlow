@@ -112,7 +112,11 @@ class GpsTracksTests(_Base):
     def test_trimmed_track_stays_imported(self):
         # Raccourcie (début et fin coupés), la trace reste reconnue par sa
         # version complète : ni « nouvelle », ni « plus longue ».
-        self.write('Current/Current.gpx', [walk(utc(2025, 7, 12, 7, 30), 180)], name='ACTIVE LOG')
+        # Marche en zigzag (une ligne droite simplifiée n'aurait que ses
+        # deux bouts, à trois heures l'un de l'autre).
+        zigzag = [(lon, lat + (i % 2) * 0.0003, when)
+                  for i, (lon, lat, when) in enumerate(walk(utc(2025, 7, 12, 7, 30), 180))]
+        self.write('Current/Current.gpx', [zigzag], name='ACTIVE LOG')
         self.add([self.listing()['Current.gpx']['id']])
         row = ParcoursTrack.query.filter_by(parcours_id=self.pid).one()
         start = utc(2025, 7, 12, 8, 0).timestamp()

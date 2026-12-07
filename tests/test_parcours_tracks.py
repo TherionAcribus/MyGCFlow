@@ -160,6 +160,16 @@ class CutTests(unittest.TestCase):
         self.assertEqual(parcours_tracks.cut_segments([self.SEG], 250, 999, 'remove'),
                          [[[0.0, 0.0, 0], [1.0, 0.0, 100], [2.0, 0.0, 200], [2.5, 0.0, 250]]])
 
+    def test_a_cut_in_a_recording_gap_invents_no_point(self):
+        # GPS éteint la nuit : deux journées d'un seul segment. Couper la
+        # première journée ne laisse ni point inventé dans la nuit ni bout
+        # de trait vers le lendemain.
+        night = [[0.0, 0.0, 0], [1.0, 0.0, 100], [5.0, 0.0, 80_000], [6.0, 0.0, 80_100]]
+        self.assertEqual(parcours_tracks.cut_segments([night], 50, 40_000, 'remove'),
+                         [[[0.0, 0.0, 0], [0.5, 0.0, 50]], [[5.0, 0.0, 80_000], [6.0, 0.0, 80_100]]])
+        self.assertEqual(parcours_tracks.cut_segments([night], 40_000, 90_000, 'keep'),
+                         [[[5.0, 0.0, 80_000], [6.0, 0.0, 80_100]]])
+
     def test_segments_out_of_the_interval_and_empty_result(self):
         other = [[10.0, 0.0, 1000], [11.0, 0.0, 1100]]
         self.assertEqual(parcours_tracks.cut_segments([self.SEG, other], 0, 300, 'keep'), [self.SEG])
@@ -270,6 +280,22 @@ class ApiTests(unittest.TestCase):
         self.assertEqual([s[0][2] - t0 for s in served['segments']], [60, 300])
         self.assertEqual([s[-1][2] - t0 for s in served['segments']], [200, 540])
         self.assertEqual(served['end'], '2025-07-12T08:09:00+00:00')
+        # Suite de coupes en une écriture : garder 08:01 → 08:08, puis
+        # retirer 08:01 → 08:02 — le premier segment commence à 08:02.
+        ops = self.call('POST', f'{url}/cut', json={'ops': [
+            {'start': t0 + 60, 'end': t0 + 480, 'mode': 'keep'},
+            {'start': t0 + 60, 'end': t0 + 120, 'mode': 'remove'},
+        ]})
+        self.assertEqual(ops.status_code, 200, ops.get_json())
+        [served] = self.call('GET', f'/api/parcours/{self.pid}/inputs').get_json()['tracks']
+        self.assertEqual([(s[0][2] - t0, s[-1][2] - t0) for s in served['segments']], [(120, 200), (300, 480)])
+        self.assertEqual(self.call('POST', f'{url}/cut', json={'ops': []}).get_json()['error'], 'track-cut-invalid')
+        self.assertEqual(self.call('POST', f'{url}/cut', json={'ops': [
+            {'start': t0 + 130, 'end': t0 + 190, 'mode': 'keep'}, {'start': t0, 'end': t0 + 10, 'mode': 'nope'},
+        ]}).get_json()['error'], 'track-cut-invalid')
+        # Rien n'a bougé après un refus.
+        [still] = self.call('GET', f'/api/parcours/{self.pid}/inputs').get_json()['tracks']
+        self.assertEqual(still['segments'], served['segments'])
         # Refus : intervalle à l'envers, mode inconnu, plus rien après la coupe.
         self.assertEqual(self.call('POST', f'{url}/cut', json={'start': t0 + 300, 'end': t0 + 100, 'mode': 'keep'}).get_json()['error'], 'track-cut-invalid')
         self.assertEqual(self.call('POST', f'{url}/cut', json={'start': t0, 'end': t0 + 100, 'mode': 'crop'}).get_json()['error'], 'track-cut-invalid')

@@ -517,6 +517,9 @@ export function createParcoursPlan(deps) {
     }
 
     // `next` : { trackId, start, end, onPick } (secondes UTC) ou null.
+    // `next` : { trackId, start, end, view, viewKey, onPick } (secondes UTC)
+    // ou null — `view` : partie de la trace que l'éditeur travaille (une
+    // journée du parcours), cadrée quand `viewKey` change.
     function setTrackTrim(next) {
         const before = trim;
         trim = next && Number.isFinite(next.start) && Number.isFinite(next.end) ? { ...next } : null;
@@ -525,28 +528,32 @@ export function createParcoursPlan(deps) {
         // plan est refait ; sinon seule la sélection bouge.
         if (!before !== !trim || (trim && (trimFeatures?.trackId !== trim.trackId || trimFeatures?.track !== track))) {
             if (parcoursLayer) renderLayer();
-            // Éditeur ouvert sur une trace : la carte la cadre (une coupe
-            // ou un retour en arrière ne recadre pas).
-            if (track && before?.trackId !== trim.trackId) {
-                const extent = [Infinity, Infinity, -Infinity, -Infinity];
-                for (const segment of track.segments || []) {
-                    for (const [lon, lat] of segment) {
-                        extent[0] = Math.min(extent[0], lon);
-                        extent[1] = Math.min(extent[1], lat);
-                        extent[2] = Math.max(extent[2], lon);
-                        extent[3] = Math.max(extent[3], lat);
-                    }
-                }
-                if (Number.isFinite(extent[0])) fitParcours(extent);
-            }
-            return;
+        } else {
+            updateTrimSelection();
         }
-        updateTrimSelection();
+        // Éditeur ouvert, ou autre journée : la carte cadre la partie de la
+        // trace travaillée (une coupe ou un retour en arrière ne recadre pas).
+        if (track && trim.viewKey !== before?.viewKey) {
+            const part = trim.view ? clipSegments(track.segments, trim.view[0], trim.view[1]) : track.segments;
+            const extent = [Infinity, Infinity, -Infinity, -Infinity];
+            for (const segment of part || []) {
+                for (const [lon, lat] of segment) {
+                    extent[0] = Math.min(extent[0], lon);
+                    extent[1] = Math.min(extent[1], lat);
+                    extent[2] = Math.max(extent[2], lon);
+                    extent[3] = Math.max(extent[3], lat);
+                }
+            }
+            if (Number.isFinite(extent[0])) fitParcours(extent);
+        }
     }
 
+    // Clic près de la partie travaillée de la trace (pas d'une autre journée).
     function trimClickAt(map, pixel) {
         if (!trim || !trimFeatures) return false;
-        const hit = nearestTime(trimFeatures.track.segments, pixel,
+        const part = trim.view ? clipSegments(trimFeatures.track.segments, trim.view[0], trim.view[1])
+            : trimFeatures.track.segments;
+        const hit = nearestTime(part, pixel,
             (p) => map.getPixelFromCoordinate(ol.proj.fromLonLat([p[0], p[1]])) || [Infinity, Infinity]);
         if (!hit || hit.dist > TRIM_PICK_PX) return false;
         trim.onPick?.(Math.round(hit.t));

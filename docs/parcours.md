@@ -144,7 +144,7 @@ invalide), jamais dans les routes.
 | `PUT /api/parcours/<id>/cameras` | Décalage d'horloge d'un appareil `{camera, offsetMinutes}` (null : l'oublie ; ±2 jours au plus) |
 | `POST /api/parcours/<id>/tracks` | Envoi d'un GPX (multipart, champ `track`, 30 Mo au plus), simplifié à l'import. Avec des points horodatés : une trace GPS (`kind: track`, `track`) ; sans aucun point horodaté : un tracé prévu (`kind: planned`, `planned`, voir « Tracés prévus »). Un contenu identique n'est gardé qu'une fois, la seconde réponse porte `duplicate: true` |
 | `DELETE /api/parcours/<id>/tracks/<tid>` | Suppression d'une trace |
-| `POST /api/parcours/<id>/tracks/<tid>/cut` | Raccourcir une trace `{start, end, mode}` (secondes UTC ; `mode` : `keep` garde l'intervalle, `remove` le retire — au milieu, la trace est coupée en deux segments). Bornes interpolées ; la trace complète est gardée à la première coupe (`original_segments`, migration v39). Refus `track-cut-invalid` (intervalle vide ou à l'envers, mode inconnu), `track-cut-empty` (il ne resterait rien) → `{track}` (avec `trimmed`, `fullStart`, `fullEnd`) |
+| `POST /api/parcours/<id>/tracks/<tid>/cut` | Raccourcir une trace `{start, end, mode}` (secondes UTC ; `mode` : `keep` garde l'intervalle, `remove` le retire — au milieu, la trace est coupée en deux segments), ou `{ops: [{start, end, mode}, …]}` (1 à 8 coupes appliquées dans l'ordre, en une écriture : couper une journée sans toucher aux autres). Bornes interpolées, sauf dans un trou d'enregistrement (`CUT_GAP_S` 30 min ET `CUT_GAP_M` 50 m entre deux points : la coupe se fait au bord du trou) ; la trace complète est gardée à la première coupe (`original_segments`, migration v39). Refus `track-cut-invalid` (intervalle vide ou à l'envers, mode inconnu), `track-cut-empty` (il ne resterait rien) → `{track}` (avec `trimmed`, `fullStart`, `fullEnd`) |
 | `POST /api/parcours/<id>/tracks/<tid>/restore` | Rétablir la trace complète telle qu'importée (toutes les coupes annulées) → `{track}` |
 | `DELETE /api/parcours/<id>/planned/<pid>` | Suppression d'un tracé prévu ; le dernier emporte les détachements `plannedOff` devenus sans objet |
 | `PATCH /api/parcours/<id>` `{utc_offset_minutes}` | Heure locale des traces (minutes, −12 h à +14 h ; null : automatique) |
@@ -245,7 +245,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
 | `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, cœur des PF, lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
 | `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : traces et tracés prévus (diagnostic des traces qui ne calent rien, tracés qui ne guident aucun trajet), réglage du décalage UTC, envoi, éditeur de coupe (« Raccourcir », « Rétablir la trace complète ») et suppression confirmée par une modale. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
-| `static/js/parcours_track_trim.mjs` | Pur : géométrie de l'éditeur de coupe — étendue d'une trace (`trackTimeSpan`), partie choisie aux bornes interpolées comme au serveur (`clipSegments`), instant visé par un clic (`nearestTime`), borne déplacée (`moveNearestHandle`). Tests : `tests/js/parcours_track_trim.test.mjs` |
+| `static/js/parcours_track_trim.mjs` | Pur : géométrie de l'éditeur de coupe — étendue d'une trace (`trackTimeSpan`), partie choisie aux bornes interpolées comme au serveur (`clipSegments`), instant visé par un clic (`nearestTime`), borne déplacée (`moveNearestHandle`), journées du parcours touchées par la trace (`trimDays`, `parcoursWindow`) et coupes de « Garder cette partie » d'une journée (`keepOps`). Tests : `tests/js/parcours_track_trim.test.mjs` |
 | `static/js/parcours_planned.mjs` | Pur : rattachement des tracés prévus aux trajets (`matchPlanned`) et leurs effets sur l'horaire (`plannedEffects`). Tests : `tests/js/parcours_planned.test.mjs` |
 | `static/js/parcours_via.mjs` | Pur : plafond des points de passage (`MAX_VIA_POINTS`) et prolongation d'un tracé à la main (`appendDrawnVia`). Tests : `tests/js/parcours_via.test.mjs` |
 | `static/js/parcours_leg_split.mjs` | Pur : répartition des retouches d'un trajet brisé par un réordonnancement (`redistributeBrokenLegs`). Tests : `tests/js/parcours_leg_split.test.mjs` |
@@ -2037,10 +2037,39 @@ sans le fichier d'origine. Elle n'entre pas dans Annuler/Rétablir, qui ne
 porte que sur les ajustements.
 
 **Raccourcir une trace** (2026-12-07) : bouton ciseaux de la ligne de la
-trace. L'éditeur s'ouvre sous la ligne (`.parcours-track-trim`), cadre la
-carte sur la trace et propose deux curseurs « Début » / « Fin » sur sa
-durée (heure locale du parcours, à la seconde ; la date devant l'heure si
-la trace couvre plusieurs jours). La trace éditée est repassée en foncé
+trace. L'éditeur s'ouvre sous la ligne (`.parcours-track-trim`) et
+travaille **une journée du parcours à la fois** (heure locale du
+parcours) : une trace peut couvrir plusieurs jours (archive hebdomadaire
+du GPS, montre jamais arrêtée) quand le parcours n'en couvre qu'un. Choix
+de la journée (`.parcours-trim-day`) quand la trace en touche plusieurs ;
+curseurs « Début » / « Fin » du premier au dernier point ENREGISTRÉ de la
+journée (`trimDays` de parcours_track_trim.mjs, à la seconde) ; la carte
+cadre cette partie de la trace. Trace hors des dates du parcours : toute
+sa durée, avec un avertissement. « Garder cette partie » retire le début
+et la fin de la journée jusqu'à ses bornes, sans toucher aux autres
+journées du parcours, et ce qui déborde des dates du parcours
+(`keepOps`, une seule requête `ops`) ; garder toute la journée reste
+possible quand la trace déborde. « Ne garder que les dates du parcours »
+(`.parcours-trim-window`, affiché si la trace déborde) retire seulement
+le débordement. Une trace d'un seul tenant sur plusieurs jours (GPS
+éteint la nuit, sans nouveau segment) : une coupe qui tombe dans le trou
+de la nuit n'invente pas de point (`CUT_GAP_S`/`CUT_GAP_M`, même règle
+côté page et serveur) — sinon couper une journée laissait un bout de
+trait vers minuit. Un clic sur une autre journée de la trace est ignoré.
+**Repères des caches** : sous chaque curseur, un drapeau vert à
+l'arrivée à la première cache de la journée et un drapeau rouge au départ
+de la dernière (`cacheMarks` ; lieux, bases et retours au parking
+exclus), pour couper l'approche depuis le parking ou le retour. Une cache
+calée sur la trace éditée prend ses heures sur la trace : arrivée `t` et
+départ `leaveT` du rattachement (`matchStopsToTracks`, dernier instant du
+passage au plus près de la cache) — la visite reconstruite n'est qu'une
+estimation selon le type (40 min pour une multi). Sinon, l'horaire
+reconstruit (arrivée, arrivée + visite), marqué « ≈ » dans la légende.
+Un clic sur un drapeau ou sur la légende y place la borne la plus proche ;
+« De la première à la dernière cache » choisit la partie entre les deux.
+Un repère hors de la trace de la journée n'a pas de drapeau et sa légende
+est grisée. Relevé : `trackTrim.edit.marks` (`kind`, `key`, `t`,
+`onTrack`). La trace éditée est repassée en foncé
 sur le plan, la partie choisie en jaune sous liseré sombre (features
 `trimTrack` / `trimSel` de parcours_plan.mjs, sous les étapes ; un
 déplacement des curseurs ne change que leur géométrie). Un clic à moins de
@@ -2064,9 +2093,9 @@ reste « déjà importée ». Limites : une trace en cours du GPS relue plus
 longue (`grown`) remplace la trace raccourcie, coupes comprises ; l'export
 ZIP du parcours écrit la trace raccourcie (sans la version complète).
 Relevés : `tracks[].trimmed/start/end/segments` et `trackTrim` (`edit` de
-l'éditeur, `plan` : partie peinte, nombre de morceaux et de points) de
-`getParcoursSnapshot()` ; test « raccourcir une trace » de
-`parcours-tracks.spec.mjs`, `CutTests` de `tests/test_parcours_tracks.py`.
+l'éditeur avec sa journée `day`, `plan` : partie peinte, nombre de morceaux et de points) de
+`getParcoursSnapshot()` ; tests « raccourcir une trace » et « … de
+plusieurs jours » de `parcours-tracks.spec.mjs`, `CutTests` de `tests/test_parcours_tracks.py`.
 
 **Features mémoïsées** (`parcours_plan_features.mjs`, 2026-12-06) : le
 plan est entièrement reconstruit à chaque geste (vidé puis rempli), et la

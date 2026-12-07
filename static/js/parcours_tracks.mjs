@@ -270,7 +270,9 @@ export function trackDiagnosis(track, { matchedCount = 0, dateStart = null, date
 }
 
 // Rattachement des étapes aux traces : Map clé → { trackId, segment, k, u,
-// lon, lat, date, minutes, distanceM, dwellS }.
+// lon, lat, date, minutes, distanceM, dwellS, leaveT } — `t` : arrivée (le
+// premier instant du passage à moins de `limit`), `leaveT` : départ (le
+// dernier), en secondes UTC.
 export function matchStopsToTracks(reconstructed, tracks, offsetMin,
     { radiusM = TRACK_MATCH_RADIUS_M, arrivalRadiusM = TRACK_ARRIVAL_RADIUS_M } = {}) {
     const matches = new Map();
@@ -290,6 +292,8 @@ export function matchStopsToTracks(reconstructed, tracks, offsetMin,
             if (!best) continue;
             const limit = Math.max(arrivalRadiusM, 2 * best.pass.minD);
             const arrival = best.pass.pieces.find((piece) => piece.d <= limit) || best.pass.pieces[0];
+            let leave = arrival;
+            for (const piece of best.pass.pieces) if (piece.d <= limit) leave = piece;
             const clock = localClock(arrival.t, offsetMin);
             matches.set(stop.key, {
                 trackId: best.pass.trackId,
@@ -303,6 +307,7 @@ export function matchStopsToTracks(reconstructed, tracks, offsetMin,
                 minutes: clock.minutes,
                 distanceM: best.pass.minD,
                 dwellS: best.dwell,
+                leaveT: Math.max(leave.t, arrival.t),
             });
         }
     }

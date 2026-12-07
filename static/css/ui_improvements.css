@@ -5463,3 +5463,26 @@ body.parcours-photo-dragging * {
 .parcours-track-trim .form-range {
     display: block;
 }
+/* Repères des caches sous la piste des curseurs (première : arrivée, en
+   vert ; dernière : départ, en rouge) — même course que le pouce. */
+.parcours-trim-marks {
+    position: relative;
+    height: 1rem;
+    margin-top: -0.35rem;
+}
+.parcours-trim-mark {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.parcours-trim-mark.is-first,
+.parcours-trim-mark-pick.is-first {
+    color: var(--tblr-green, #2fb344);
+}
+.parcours-trim-mark.is-last,
+.parcours-trim-mark-pick.is-last {
+    color: var(--tblr-red, #d63939);
+}

@@ -321,6 +321,23 @@ def save_segments(session, parcours_id: int, name: str, segments, total: int,
 # gardée à la première (`original_segments`) et « Rétablir » la rend.
 CUT_KEEP = 'keep'
 CUT_REMOVE = 'remove'
+# Trou d'enregistrement (GPS éteint la nuit, trace de plusieurs jours d'un
+# seul tenant) : une borne qui tombe entre deux points séparés de plus de
+# CUT_GAP_S ET de plus de CUT_GAP_M n'invente pas de point — la coupe se
+# fait au bord du trou. En mouvement, la trace simplifiée garde des points
+# rapprochés ; une pause (deux points confondus) reste interpolée et garde
+# ses heures.
+CUT_GAP_S = 30 * 60
+CUT_GAP_M = 50.0
+
+
+def _bridged(a, b) -> bool:
+    if abs(b[2] - a[2]) <= CUT_GAP_S:
+        return True
+    lat = math.radians((a[1] + b[1]) / 2)
+    dx = math.radians(b[0] - a[0]) * math.cos(lat) * _EARTH_M
+    dy = math.radians(b[1] - a[1]) * _EARTH_M
+    return math.hypot(dx, dy) <= CUT_GAP_M
 
 
 def _interpolate(a, b, t):
@@ -331,24 +348,27 @@ def _interpolate(a, b, t):
 
 
 def _clip(segment, low, high):
-    """Morceaux du segment dans [low, high] (bornes interpolées). Un
-    segment aux heures non croissantes (GPS capricieux) peut en donner
+    """Morceaux du segment dans [low, high] (bornes interpolées, sauf dans
+    un trou d'enregistrement : CUT_GAP_S, CUT_GAP_M). Un segment aux heures non
+    croissantes (GPS capricieux) peut en donner
     plusieurs ; un morceau de moins de deux points distincts est écarté."""
     pieces = []
     current = []
     prev = None
     for point in segment:
         t = point[2]
+        bridged = prev is not None and _bridged(prev, point)
         if low <= t <= high:
-            if not current and prev is not None:
+            if not current and bridged:
                 current.append(_interpolate(prev, point, low if prev[2] < low else high))
             current.append(point)
         else:
             if current:
-                current.append(_interpolate(prev, point, high if t > high else low))
+                if bridged:
+                    current.append(_interpolate(prev, point, high if t > high else low))
                 pieces.append(current)
                 current = []
-            elif prev is not None and min(prev[2], t) < low and max(prev[2], t) > high:
+            elif bridged and min(prev[2], t) < low and max(prev[2], t) > high:
                 # Les deux points encadrent tout l'intervalle.
                 edges = (low, high) if prev[2] < t else (high, low)
                 pieces.append([_interpolate(prev, point, edges[0]), _interpolate(prev, point, edges[1])])
@@ -390,24 +410,39 @@ def _store_segments(row, segments) -> None:
     row.end_utc = _to_dt(max(times))
 
 
-def cut_track(session, parcours_id: int, track_id: int, start, end, mode) -> dict:
-    """Coupe la trace (`mode` : 'keep' ou 'remove' l'intervalle [start,
-    end], secondes UTC). Refus : intervalle invalide ('track-cut-invalid'),
-    rien ne resterait ('track-cut-empty'). Renvoie la trace, sans points."""
-    parcours = parcours_store.get(session, parcours_id)
-    if mode not in (CUT_KEEP, CUT_REMOVE):
+MAX_CUT_OPS = 8
+
+
+def _cut_op(op) -> tuple[float, float, str]:
+    if not isinstance(op, dict) or op.get('mode') not in (CUT_KEEP, CUT_REMOVE):
         raise ParcoursError('track-cut-invalid')
     try:
-        start = float(start)
-        end = float(end)
+        start = float(op.get('start'))
+        end = float(op.get('end'))
     except (TypeError, ValueError):
         raise ParcoursError('track-cut-invalid') from None
     if not (math.isfinite(start) and math.isfinite(end)) or end <= start:
         raise ParcoursError('track-cut-invalid')
+    return start, end, op['mode']
+
+
+def cut_track(session, parcours_id: int, track_id: int, ops) -> dict:
+    """Coupe la trace : `ops`, suite de coupes {start, end (secondes UTC),
+    mode: 'keep' | 'remove'} appliquées dans l'ordre, en une écriture (la
+    page coupe une journée sans toucher aux autres : garder les dates du
+    parcours, puis retirer le début et la fin de la journée). Refus : coupe
+    invalide ('track-cut-invalid'), rien ne resterait ('track-cut-empty').
+    Renvoie la trace, sans points."""
+    parcours = parcours_store.get(session, parcours_id)
+    if not isinstance(ops, list) or not 1 <= len(ops) <= MAX_CUT_OPS:
+        raise ParcoursError('track-cut-invalid')
+    ops = [_cut_op(op) for op in ops]
     with parcours_store.save_lock(parcours.id):
         row = _get_row(session, parcours, track_id)
         current = json.loads(row.segments)
-        cut = cut_segments(current, start, end, mode)
+        cut = current
+        for start, end, mode in ops:
+            cut = cut_segments(cut, start, end, mode)
         if not cut:
             raise ParcoursError('track-cut-empty')
         if cut != current:
