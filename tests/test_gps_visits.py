@@ -3,6 +3,7 @@ entrées d'un parcours (parcours_dataset.py, routes /api/parcours/gps*)."""
 
 import io
 import os
+import time
 import tempfile
 import unittest
 import zipfile
@@ -122,6 +123,21 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual((found['GC1BBBB']['difficulty'], found['GC1BBBB']['terrain']), (1.5, 2.0))
         self.assertEqual((found['GC1CCCC']['lat'], found['GC1CCCC']['lon']), (45.2, 5.2))
 
+    def test_lookup_progress_and_stop(self):
+        calls = []
+        gps_visits.lookup_on_devices({'GC1BBBB', 'GC1CCCC'}, progress=lambda *args: calls.append(args))
+        # Un appel avant chaque fichier (le GPX, puis le GGZ et son entrée),
+        # puis la fin ; la fraction ne recule jamais.
+        files = [(name, index, total) for _f, name, index, total, _found, _needed in calls if name]
+        self.assertEqual(files[0], ('pq.gpx', 1, 2))
+        self.assertIn(('caches.ggz', 2, 2), files)
+        self.assertEqual(calls[-1][0], 1.0)
+        self.assertEqual(calls[-1][4:], (2, 2))
+        fractions = [call[0] for call in calls]
+        self.assertEqual(fractions, sorted(fractions))
+        # Arrêt demandé : rien de plus n'est lu, la recherche rend ce qu'elle a.
+        self.assertEqual(gps_visits.lookup_on_devices({'GC1BBBB'}, should_stop=lambda: True), {})
+
 
 class _GpsBase(_Base):
     def visit(self, code, at, log_type='Found it', lat=None, lon=None, name=None):
@@ -224,6 +240,27 @@ class DatasetTests(_GpsBase):
 
 
 class ApiTests(_GpsBase):
+    def wait(self, task_id):
+        for _ in range(200):
+            body = self.get(f"/tasks/{task_id}?include_result=true").get_json()
+            if body["state"] in ("finished", "failed"):
+                return body
+            time.sleep(0.05)
+        self.fail("tâche d'import du GPS jamais terminée")
+
+    def run_import(self, **kwargs):
+        """POST d'import (JSON `json` ou multipart `data`) puis attente de la
+        tâche : (réponse immédiate, résultat final)."""
+        if 'data' in kwargs:
+            response = self.client.post('/api/parcours/gps/import', headers={'Origin': HOST}, base_url=HOST,
+                                        data=kwargs['data'], content_type='multipart/form-data')
+        else:
+            response = self.post('/api/parcours/gps/import', kwargs['json'])
+        self.assertEqual(response.status_code, 202, response.get_json())
+        done = self.wait(response.get_json()['task_id'])
+        self.assertEqual(done['state'], 'finished', done)
+        return response.get_json(), done['result']
+
     def setUp(self):
         super().setUp()
         self.gps = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -241,8 +278,8 @@ class ApiTests(_GpsBase):
         self.assertEqual([d['id'] for d in status['devices']], [self.gps.name])
         self.assertEqual(status['count'], 0)
 
-        body = self.post('/api/parcours/gps/import', {'device': self.gps.name}).get_json()
-        self.assertTrue(body['success'], body)
+        started, body = self.run_import(json={'device': self.gps.name})
+        self.assertEqual((started['visits'], started['finds'], started['dnf'], started['device']), (4, 2, 1, 'Garmin'))
         report = body['report']
         self.assertEqual((report['visits'], report['added'], report['finds'], report['dnf']), (4, 4, 2, 1))
         # GC1AAAA, GC1CCCC : ni My Finds ni GPX ; GC1BBBB : situé par le GPX.
@@ -252,10 +289,9 @@ class ApiTests(_GpsBase):
         self.assertEqual((row.cache_name, row.latitude, row.device), ('La source', 45.1, 'Garmin'))
 
         # Le même fichier envoyé à la main : rien de nouveau.
-        again = self.client.post('/api/parcours/gps/import', headers={'Origin': HOST}, base_url=HOST,
-                                 data={'visits': (io.BytesIO(utf16(VISITS)), 'geocache_visits.txt')},
-                                 content_type='multipart/form-data').get_json()
+        _, again = self.run_import(data={'visits': (io.BytesIO(utf16(VISITS)), 'geocache_visits.txt')})
         self.assertEqual(again['report']['added'], 0)
+        self.assertFalse(again['report']['stopped'])
         self.assertEqual(again['count'], 4)
 
         refused = self.client.post('/api/parcours/gps/import', headers={'Origin': HOST}, base_url=HOST,
@@ -274,7 +310,7 @@ class ApiTests(_GpsBase):
         pid = self.create()['id']
         self.find('GC1AAAA', '2025-07-12')
         db.session.commit()
-        self.post('/api/parcours/gps/import', {'device': self.gps.name})
+        self.run_import(json={'device': self.gps.name})
         stops, body = self.stops(pid, offset=120)
         self.assertEqual(stops['GC1AAAA'][1]['gpsTime'], '2025-07-12T07:14:00Z')
         self.assertTrue(stops['GC1BBBB'][1]['gps'])

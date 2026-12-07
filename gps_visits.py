@@ -335,13 +335,23 @@ def _float(value):
     return number if number == number else None
 
 
-def _scan_gpx(stream, wanted: set, found: dict) -> None:
+class _Stopped(Exception):
+    """Recherche interrompue à la demande (bouton « Arrêter »)."""
+
+
+def _scan_gpx(stream, wanted: set, found: dict, should_stop=None) -> None:
     """Relève dans un GPX (PQ, GGZ) les géocaches de `wanted` : nom, type,
-    D/T, position. S'arrête dès qu'elles sont toutes trouvées."""
+    D/T, position. S'arrête dès qu'elles sont toutes trouvées ; lève
+    `_Stopped` quand `should_stop()` répond vrai (vérifié tous les 2 000
+    waypoints : une grosse PQ en compte des dizaines de milliers)."""
+    seen = 0
     try:
         for _event, element in ET.iterparse(stream, events=('end',)):
             if _local(element.tag) != 'wpt':
                 continue
+            seen += 1
+            if should_stop and seen % 2000 == 0 and should_stop():
+                raise _Stopped()
             code, cache = None, None
             for child in element:
                 name = _local(child.tag)
@@ -381,48 +391,90 @@ def _scan_gpx(stream, wanted: set, found: dict) -> None:
         return
 
 
-def lookup_on_devices(codes) -> dict:
+def _lookup_files() -> list[tuple[str, str, int]]:
+    """[(chemin, nom, taille)] des GPX et GGZ des GPS branchés, dans l'ordre
+    de lecture — listés d'avance pour annoncer une progression."""
+    files = []
+    for _root, garmin in _garmin_dirs():
+        for folder, suffix in (('GPX', '.gpx'), ('GGZ', '.ggz')):
+            directory = _child(garmin, folder)
+            if not directory or not os.path.isdir(directory):
+                continue
+            try:
+                names = sorted(os.listdir(directory))
+            except OSError:
+                continue
+            for name in names:
+                path = os.path.join(directory, name)
+                if not name.lower().endswith(suffix):
+                    continue
+                try:
+                    if not os.path.isfile(path):
+                        continue
+                    size = os.path.getsize(path)
+                except OSError:
+                    continue
+                if suffix == '.gpx' and size > MAX_LOOKUP_BYTES:
+                    continue
+                files.append((path, name, size))
+    return files
+
+
+def lookup_on_devices(codes, progress=None, should_stop=None) -> dict:
     """{code → {name, type, difficulty, terrain, lat, lon}} des caches de
     `codes` chargées sur les GPS branchés (dossiers `Garmin/GPX/*.gpx` et
     `Garmin/GGZ/*.ggz`, sans les sous-dossiers : les traces archivées n'y
-    apportent rien). Au mieux : un fichier illisible est ignoré."""
+    apportent rien). Au mieux : un fichier illisible est ignoré.
+
+    `progress(fraction, fichier, rang, total, trouvées, cherchées)` : appelé
+    avant chaque fichier et à la fin, `fraction` au prorata des tailles
+    lues. `should_stop()` vrai : la recherche s'arrête là et rend ce
+    qu'elle a déjà trouvé."""
     wanted = {code for code in codes if code}
     found = {}
     if not wanted:
         return found
+
+    def report(fraction, name, index, total):
+        if progress:
+            progress(min(1.0, fraction), name, index, total, len(found), len(wanted))
+
     with _QuietDriveErrors():
-        for _root, garmin in _garmin_dirs():
-            for folder, suffix in (('GPX', '.gpx'), ('GGZ', '.ggz')):
-                directory = _child(garmin, folder)
-                if not directory or not os.path.isdir(directory):
-                    continue
+        files = _lookup_files()
+        total_bytes = sum(size for _path, _name, size in files) or 1
+        done_bytes = 0
+        try:
+            for index, (path, name, size) in enumerate(files, start=1):
+                if len(found) >= len(wanted):
+                    break
+                if should_stop and should_stop():
+                    raise _Stopped()
+                base = done_bytes
+                report(base / total_bytes, name, index, len(files))
                 try:
-                    names = sorted(os.listdir(directory))
-                except OSError:
-                    continue
-                for name in names:
-                    if len(found) >= len(wanted):
-                        return found
-                    path = os.path.join(directory, name)
-                    if not name.lower().endswith(suffix) or not os.path.isfile(path):
-                        continue
-                    try:
-                        if os.path.getsize(path) > MAX_LOOKUP_BYTES and suffix == '.gpx':
-                            continue
-                        if suffix == '.gpx':
-                            with open(path, 'rb') as handle:
-                                _scan_gpx(handle, wanted, found)
-                        else:
-                            with zipfile.ZipFile(path) as archive:
-                                for info in archive.infolist():
-                                    if len(found) >= len(wanted):
-                                        break
-                                    if not info.filename.lower().endswith('.gpx') or info.file_size > MAX_LOOKUP_BYTES:
-                                        continue
-                                    with archive.open(info) as handle:
-                                        _scan_gpx(handle, wanted, found)
-                    except (OSError, zipfile.BadZipFile, RuntimeError):
-                        continue
+                    if name.lower().endswith('.gpx'):
+                        with open(path, 'rb') as handle:
+                            _scan_gpx(handle, wanted, found, should_stop)
+                    else:
+                        with zipfile.ZipFile(path) as archive:
+                            entries = [info for info in archive.infolist()
+                                       if info.filename.lower().endswith('.gpx')
+                                       and info.file_size <= MAX_LOOKUP_BYTES]
+                            packed = sum(info.compress_size for info in entries) or 1
+                            read = 0
+                            for info in entries:
+                                if len(found) >= len(wanted):
+                                    break
+                                with archive.open(info) as handle:
+                                    _scan_gpx(handle, wanted, found, should_stop)
+                                read += info.compress_size
+                                report((base + size * read / packed) / total_bytes, name, index, len(files))
+                except (OSError, zipfile.BadZipFile, RuntimeError):
+                    pass
+                done_bytes = base + size
+        except _Stopped:
+            pass
+        report(1.0, None, len(files), len(files))
     return found
 
 
@@ -452,10 +504,12 @@ def _known_positions(session, codes) -> set:
 
 
 def import_visits(session, visits: list[dict], device: str | None = None,
-                  lookup=lookup_on_devices) -> dict:
+                  lookup=lookup_on_devices, stage=None) -> dict:
     """Ajoute les visites absentes de la table (clé code + instant + type) et
     complète la fiche des caches que le GPS situe. `lookup(codes)` : relevé
-    des caches sur le GPS (None : aucun, cas d'un fichier envoyé à la main).
+    des caches sur le GPS (None : aucun). `stage(nom, valeur)` : étapes
+    annoncées à la tâche de fond — `locate` (nombre de caches à situer,
+    avant la recherche), `save` (avant l'écriture).
     Renvoie le bilan de l'import ; le commit revient à l'appelant."""
     now = datetime.now()
     codes = {visit['code'] for visit in visits}
@@ -470,7 +524,11 @@ def import_visits(session, visits: list[dict], device: str | None = None,
     located_before = {key[0] for key, row in existing.items() if row.latitude is not None}
     relevant = {v['code'] for v in visits if v['category'] in (CATEGORY_FIND, CATEGORY_DNF)}
     needed = relevant - located_before - _known_positions(session, relevant)
+    if stage:
+        stage('locate', len(needed))
     found = lookup(needed) if (lookup and needed) else {}
+    if stage:
+        stage('save', len(visits))
 
     added = 0
     for visit in visits:

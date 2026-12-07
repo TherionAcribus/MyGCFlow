@@ -791,7 +791,10 @@ Autres repères :
   les parcours) se vident par `DELETE /api/parcours/gps/visits` en entrée
   et en sortie — exemple `parcours-gps.spec.mjs`. Le jour local d'une
   visite dépend du décalage : un spec règle `utc_offset_minutes` du
-  parcours, sinon le fuseau du poste décide.
+  parcours, sinon le fuseau du poste décide. L'import est une tâche de
+  fond (202 + `/tasks/<id>`) : sur la fixture elle finit avant le premier
+  relevé — pour voir le bloc de progression, ralentir `**/tasks/*` par
+  `page.route` (exemple dans le même spec).
 - Vider les processus orphelins si un run est tué : `taskkill /F /T /PID <id>`
   sur les `node.exe`/`python.exe` dont la ligne de commande contient
   `@playwright\test\cli.js`, `run-tests.mjs` ou `run_server.py`. Sous Linux :

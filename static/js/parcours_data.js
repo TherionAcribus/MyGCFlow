@@ -2055,6 +2055,9 @@ export function getParcoursSnapshot() {
             stops: orderedStops().filter((stop) => stop.gps).map((stop) => stop.key),
             unplaced: (inputs?.gpsUnplaced || []).map((item) => item.code),
             visits: inputs?.gpsVisits ? { ...inputs.gpsVisits } : null,
+            // Lecture en cours (phase, titre, détail, valeur) et dernier bilan.
+            progress: gpsPanel.progress(),
+            result: gpsPanel.result(),
         },
         trackLegs: (timeline?.legs || []).filter((leg) => leg.mode === 'track').length,
         routing: {

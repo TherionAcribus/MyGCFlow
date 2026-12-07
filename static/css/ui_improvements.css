@@ -4371,6 +4371,47 @@ body[data-mode="parcours"] .rhythm-rate-field {
     opacity: 0.75;
 }
 
+/* Lecture du GPS (parcours_gps_panel.mjs) : bloc de progression encadré,
+   barre qui suit les fichiers du GPS parcourus, puis bilan gardé. */
+.parcours-gps-progress {
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--tblr-border-color, #dce1e7);
+    border-left: 3px solid var(--tblr-primary, #206bc4);
+    border-radius: 4px;
+    background: var(--tblr-bg-surface-secondary, rgba(0, 0, 0, 0.02));
+}
+
+.parcours-gps-progress .progress-bar {
+    transition: width 0.3s ease;
+}
+
+.parcours-gps-progress.is-done {
+    border-left-color: var(--tblr-success, #2fb344);
+}
+
+.parcours-gps-progress.is-done .progress-bar {
+    background-color: var(--tblr-success, #2fb344);
+}
+
+/* Étapes que la dernière lecture du GPS vient de caler ou d'ajouter :
+   surlignage bref, le temps de les repérer dans la liste. */
+.parcours-stop.is-gps-new {
+    animation: parcours-gps-new 2.4s ease-out;
+}
+
+@keyframes parcours-gps-new {
+    0%, 35% { background-color: rgba(var(--tblr-primary-rgb, 32, 107, 196), 0.18); }
+    100% { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .parcours-gps-progress .progress-bar { transition: none; }
+    .parcours-stop.is-gps-new {
+        animation: none;
+        box-shadow: inset 3px 0 0 var(--tblr-primary, #206bc4);
+    }
+}
+
 /* Ligne de trajet entre deux étapes (renderLegRow) : mode effectif,
    distance et durée, discrets ; un pointillé vertical relie les pastilles
    (colonne de l'heure 3,6rem + écart 0,5rem, puis le milieu de la

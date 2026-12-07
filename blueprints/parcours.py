@@ -614,12 +614,61 @@ def gps_status():
                     **gps_visits.status(db.session)})
 
 
+TASK_TYPE_GPS_IMPORT = 'parcours_gps_import'
+
+
+def run_gps_import_task(status, app, visits, device_name, locale=None):
+    """Recherche des caches à situer dans les fichiers du GPS, puis écriture
+    des visites. Étapes et fichier en cours dans le message de la tâche
+    (`/tasks/<id>`) : la page les affiche, la lecture ne paraît pas figée.
+    « Arrêter » (annulation coopérative) écourte la recherche seulement —
+    les visites sont toujours enregistrées, avec les caches déjà situées."""
+    with app.app_context():
+        with force_locale(locale) if locale else nullcontext():
+            try:
+                wanted = {'count': 0}
+
+                def stage(name, value):
+                    if name == 'locate':
+                        wanted['count'] = value
+                        status.set_progress(5, _("%(count)s caches à situer dans les fichiers du GPS",
+                                                 count=value) if value else _("Toutes les caches sont déjà situées"))
+                    elif name == 'save':
+                        status.set_progress(95, _("Enregistrement de %(count)s visites…", count=value))
+
+                def progress(fraction, file_name, index, total, found, needed):
+                    if file_name is None:
+                        return
+                    status.set_progress(5 + 90 * fraction, _(
+                        "Fichier %(index)s sur %(total)s : %(file)s · %(found)s / %(needed)s caches situées",
+                        index=index, total=total, file=file_name, found=found, needed=needed))
+
+                def lookup(codes):
+                    return gps_visits.lookup_on_devices(
+                        codes, progress=progress, should_stop=lambda: status.cancel_requested)
+
+                report = gps_visits.import_visits(db.session, visits, device=device_name,
+                                                  lookup=lookup, stage=stage)
+                report['stopped'] = bool(status.cancel_requested) and report['unlocated'] > 0
+                db.session.commit()
+                status.set_result({'report': report, **gps_visits.status(db.session)})
+            except Exception as exc:  # noqa: BLE001 — toute erreur doit passer en failed
+                db.session.rollback()
+                current_app.logger.exception("Import des visites du GPS")
+                status.fail(exc)
+            finally:
+                db.session.remove()
+
+
 @parcours_bp.route('/api/parcours/gps/import', methods=['POST'])
 def gps_import():
     """Import du journal d'un GPS branché `{device}` (racine rendue par
     `GET /api/parcours/gps`), ou d'un fichier envoyé (multipart, champ
-    `visits`). Les caches à situer sont cherchées dans les GPX/GGZ des GPS
-    branchés dans les deux cas."""
+    `visits`). Le journal est lu et vérifié tout de suite (refus immédiat
+    d'un mauvais fichier) ; la recherche des caches à situer dans les
+    GPX/GGZ des GPS branchés et l'écriture passent en tâche de fond :
+    202 `{task_id, visits, finds, dnf, device}`, résultat
+    `{report, count, first, last}` sur `/tasks/<id>`."""
     upload = request.files.get('visits') if request.files else None
     device_name = None
     try:
@@ -634,18 +683,27 @@ def gps_import():
             data, device = gps_visits.read_device(device_id)
             device_name = device['name']
         visits = gps_visits.parse_visits(data)
-        report = gps_visits.import_visits(db.session, visits, device=device_name)
-        db.session.commit()
     except gps_visits.DeviceNotFound:
         return jsonify({'success': False, 'error': 'gps-not-found',
                         'message': _("GPS introuvable : est-il toujours branché ?")}), 404
     except gps_visits.InvalidVisits as exc:
         return _gps_refused(exc.reason)
     except OSError:
-        db.session.rollback()
         return jsonify({'success': False, 'error': 'gps-unreadable',
                         'message': _("Lecture du GPS impossible : rebranchez-le puis réessayez")}), 500
-    return jsonify({'success': True, 'report': report, **gps_visits.status(db.session)})
+    try:
+        task = task_manager.submit(TASK_TYPE_GPS_IMPORT, run_gps_import_task,
+                                   current_app._get_current_object(), visits, device_name, get_locale(),
+                                   exclusive=True)
+    except TaskAlreadyRunning:
+        return jsonify({'success': False, 'error': 'gps-busy',
+                        'message': _("Une lecture du GPS est déjà en cours")}), 409
+    return jsonify({
+        'success': True, 'task_id': task.id, 'state': task.state, 'device': device_name,
+        'visits': len(visits),
+        'finds': sum(1 for v in visits if v['category'] == gps_visits.CATEGORY_FIND),
+        'dnf': sum(1 for v in visits if v['category'] == gps_visits.CATEGORY_DNF),
+    }), 202
 
 
 @parcours_bp.route('/api/parcours/gps/visits', methods=['DELETE'])

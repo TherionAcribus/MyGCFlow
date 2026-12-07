@@ -97,7 +97,30 @@ test('GPS branché : heures du GPS, caches absentes du My Finds, oubli', async (
   await expect(page.locator('#parcoursGpsStatus')).toContainText('Aucun GPS Garmin détecté');
 
   plugGps();
+  // Suivi de la tâche ralenti : la lecture est trop rapide ici pour voir
+  // passer le bloc de progression autrement.
+  await page.route('**/tasks/*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
   await page.locator('#btnParcoursGpsRead').click();
+  await expect(page.locator('#parcoursGpsProgress')).toBeVisible();
+  await expect(page.locator('#parcoursGpsProgressTitle'))
+    .toHaveText('Garmin : 7 visites lues (5 trouvailles, 1 DNF)');
+  await expect(page.locator('#btnParcoursGpsRead')).toBeDisabled();
+  await expect(page.locator('#btnParcoursGpsRead .parcours-gps-read-spinner')).toBeVisible();
+  if (process.env.VISUAL_OUT) await page.locator('#parcoursGpsCard').screenshot({ path: `${process.env.VISUAL_OUT}/parcours-gps-reading.png` });
+  // Étapes calées par cette lecture : surlignées un instant dans la liste.
+  await expect(page.locator('.parcours-stop[data-stop-key="GCPAR02"]')).toHaveClass(/is-gps-new/);
+  await expect(page.locator('#parcoursGpsProgress')).toHaveClass(/is-done/);
+  if (process.env.VISUAL_OUT) await page.locator('.parcours-area-enrich').locator('..').screenshot({ path: `${process.env.VISUAL_OUT}/parcours-gps-done.png` });
+  // Puis le bloc s'efface, le bilan reste.
+  await expect(page.locator('#parcoursGpsProgress')).toBeHidden();
+  await expect(page.locator('#parcoursGpsResult')).toBeVisible();
+  await expect(page.locator('#parcoursGpsResultText')).toHaveText(/^7 visites lues, 7 nouvelles, 2 caches situées grâce aux fichiers du GPS, 5 étapes mises à jour$/);
+  await expect(page.locator('#btnParcoursGpsRead')).toBeEnabled();
+  if (process.env.VISUAL_OUT) await page.locator('#parcoursGpsCard').screenshot({ path: `${process.env.VISUAL_OUT}/parcours-gps-result.png` });
+  await page.unroute('**/tasks/*');
   await expect.poll(async () => Object.keys((await snapshot(page)).gps.times).length).toBe(5);
 
   const after = await snapshot(page);

@@ -154,7 +154,7 @@
                     </div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <button type="button" id="btnParcoursGpsRead" class="btn btn-sm btn-outline-primary">
-                            <i class="ti ti-plug-connected me-1" aria-hidden="true"></i>{{ _("Lire le GPS") }}
+                            <i class="ti ti-plug-connected me-1 parcours-gps-read-icon" aria-hidden="true"></i><span class="spinner-border spinner-border-sm me-1 parcours-gps-read-spinner" aria-hidden="true" hidden></span>{{ _("Lire le GPS") }}
                         </button>
                         <input type="file" id="parcoursGpsInput" class="visually-hidden"
                                accept=".txt,text/plain" aria-label="{{ _('Journal des visites du GPS') }}">
@@ -164,6 +164,27 @@
                         <span id="parcoursGpsStatus" class="small text-muted" aria-live="polite"></span>
                     </div>
                     <div id="parcoursGpsDevices" class="d-flex flex-wrap gap-2 mt-2" hidden></div>
+                    <!-- Lecture en cours (tâche de fond, parcours_gps_panel.mjs) :
+                         étape et fichier lus, barre au prorata des fichiers du
+                         GPS parcourus ; « Arrêter » écourte la recherche des
+                         caches, les visites sont enregistrées quand même. -->
+                    <div id="parcoursGpsProgress" class="parcours-gps-progress mt-2" role="status" hidden>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="spinner-border spinner-border-sm text-primary flex-shrink-0 parcours-gps-progress-spinner" aria-hidden="true"></span>
+                            <i class="ti ti-circle-check text-success flex-shrink-0 parcours-gps-progress-done" aria-hidden="true" hidden></i>
+                            <span id="parcoursGpsProgressTitle" class="fw-medium small"></span>
+                            <button type="button" id="btnParcoursGpsStop" class="btn btn-sm btn-outline-danger ms-auto py-0 flex-shrink-0 text-nowrap"
+                                    title="{{ _('Arrêter la recherche des caches dans les fichiers du GPS : les visites sont enregistrées quand même') }}" hidden>{{ _("Arrêter") }}</button>
+                        </div>
+                        <div class="progress progress-sm mb-1">
+                            <div id="parcoursGpsProgressBar" class="progress-bar progress-bar-indeterminate" role="progressbar"
+                                 style="width: 100%" aria-valuemin="0" aria-valuemax="100" aria-label="{{ _('Lecture du GPS') }}"></div>
+                        </div>
+                        <div id="parcoursGpsProgressDetail" class="form-hint text-muted" aria-live="polite"></div>
+                    </div>
+                    <div id="parcoursGpsResult" class="parcours-gps-result small mt-2" hidden>
+                        <i class="ti ti-circle-check text-success me-1" aria-hidden="true"></i><span id="parcoursGpsResultText"></span>
+                    </div>
                     <div id="parcoursGpsUnplaced" class="form-hint text-warning mt-2" hidden></div>
                     <div class="d-flex align-items-center gap-2 mt-2">
                         <span id="parcoursGpsStored" class="small text-muted"></span>

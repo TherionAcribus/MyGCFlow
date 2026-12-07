@@ -148,7 +148,7 @@ invalide), jamais dans les routes.
 | `GET` / `DELETE /api/parcours/routes/cache` | Contenu du cache des itinéraires (`cache_stats`) / « Vider le cache » (tous fournisseurs, tous parcours ; `removed`) |
 | `GET` / `POST` / `DELETE /api/parcours/<id>/collect` | État, pose et retrait de la demande de collecte du favori (voir « Compléter depuis geocaching.com ») |
 | `GET /api/parcours/gps` | GPS Garmin branchés `{devices: [{id, name, root, size, modified}], count, first, last}` (journal présent ; `count`… : visites gardées) — voir « Visites du GPS » |
-| `POST /api/parcours/gps/import` | Import du journal d'un GPS `{device}` (un `id` rendu par la route précédente, jamais un chemin libre) ou d'un fichier (multipart, champ `visits`) → `{report: {visits, added, finds, dnf, located, unlocated, first, last, device}, count, first, last}` |
+| `POST /api/parcours/gps/import` | Import du journal d'un GPS `{device}` (un `id` rendu par la route précédente, jamais un chemin libre) ou d'un fichier (multipart, champ `visits`). Journal lu et vérifié tout de suite (refus immédiat), puis tâche de fond : 202 `{task_id, visits, finds, dnf, device}` ; résultat sur `/tasks/<id>` : `{report: {visits, added, finds, dnf, located, unlocated, stopped, first, last, device}, count, first, last}`. 409 `gps-busy` si une lecture tourne déjà |
 | `DELETE /api/parcours/gps/visits` | Oublie toutes les visites gardées (tous parcours) → `{removed, count, …}` |
 | `POST /api/parcours/<id>/log-photos` | Téléchargement des photos des logs, en tâche de fond (202 `{task_id, …}`, 409 si une récupération tourne déjà ; voir « Compléter depuis geocaching.com ») |
 
@@ -166,7 +166,8 @@ route), `tracks-full` (50 traces par parcours), `track-not-found`,
 `utc-offset-invalid`, `import-invalid`, `import-version` (export écrit par
 une version plus récente), `out-of-range` (409), `routing-disabled` (409),
 `routing-invalid`, `gps-not-found` (404 : GPS débranché ou inconnu),
-`gps-refused` (`reason` : `too_large`, `not_visits`), `gps-unreadable` (500).
+`gps-refused` (`reason` : `too_large`, `not_visits`), `gps-unreadable` (500),
+`gps-busy` (409 : une lecture du GPS tourne déjà).
 
 ## Entrées (`parcours_dataset.py`)
 
@@ -2072,6 +2073,25 @@ joueur a validé **sur place** : la meilleure heure possible pour une étape.
 - types : `Found it`, `Attended`, `Webcam Photo Taken` → trouvaille ;
   `Didn't find it` → DNF ; le reste (note, maintenance, non tenté) est
   gardé mais ignoré du parcours.
+
+**Progression** : la lecture du journal est immédiate, mais la recherche
+des caches à situer parcourt tous les GPX/GGZ du GPS — plusieurs secondes
+sur un gros GGZ, sans quoi la page semblait figée. Elle tourne donc en
+tâche de fond (`run_gps_import_task`, exclusive) dont le message dit
+l'étape et le fichier en cours (« Fichier 2 sur 5 : vacances.ggz · 3 / 5
+caches situées »), la valeur suivant les octets lus (au prorata des
+entrées compressées dans un GGZ). La carte affiche un bloc de progression
+(titre : GPS, visites lues, trouvailles et DNF ; barre indéterminée le
+temps de lire le journal, puis déterminée ; pastille qui tourne dans
+« Lire le GPS ») et un bouton « Arrêter » : annulation coopérative,
+vérifiée entre fichiers et tous les 2 000 waypoints, qui écourte la
+recherche seulement — les visites sont enregistrées avec les caches déjà
+situées (`report.stopped`). Fin : barre verte et coche ~1,2 s (maintien
+purement visuel, la carte reste utilisable), bilan gardé sous les boutons
+(`#parcoursGpsResult`), toast, et surlignage bref (`is-gps-new`) des
+étapes que la lecture vient de caler ou d'ajouter. Relevé
+`getParcoursSnapshot().gps.progress` (`phase` : `detect`, `read`,
+`search`, `done` ; `title`, `detail`, `value`) et `gps.result`.
 
 **Stockage** : table `gps_visit` (migration v38), **partagée par tous les
 parcours** — le journal est cumulatif, un parcours créé plus tard en
