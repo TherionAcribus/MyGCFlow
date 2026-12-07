@@ -14,6 +14,7 @@ import {
   importFixture,
   openParcoursPage,
   snapshot,
+  openFromList,
 } from './parcours-helpers.mjs';
 
 test.beforeEach(async ({ page, request }) => {
@@ -685,7 +686,7 @@ test('changement de parcours : mémoire, fondus et bitmaps des fiches sont réin
   const state = await snapshot(page);
   const otherId = state.ids.find((id) => id !== state.selectedId);
   expect(otherId).toBeTruthy();
-  await page.locator(`.parcours-list-item[data-parcours-id="${otherId}"] .parcours-open`).click();
+  await openFromList(page, otherId);
   await expect.poll(async () => (await snapshot(page)).selectedId).toBe(otherId);
   await expect.poll(async () => (await info(page)).cache).toMatchObject({
     layouts: 0, sprites: 0, sideMemory: 0, lastDrawn: 0, visibility: 0,

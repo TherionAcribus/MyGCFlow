@@ -15,6 +15,7 @@ import {
   openEnrichSection,
   openParcoursPage,
   snapshot,
+  showStopsView,
 } from './parcours-helpers.mjs';
 
 // Sentier du samedi : GCPAR03 (6.1150, 45.8990) → GCPAR01 (6.1210, 45.9010)
@@ -87,6 +88,7 @@ test('GPX sans heures : tracé prévu, trajets qui le suivent, détacher, suppri
   const leg = page.locator('.parcours-leg[data-leg-key="GCPAR01>GCPAR02"]');
   await expect(leg).toHaveAttribute('data-planned', 'on');
   await expect(leg.locator('.parcours-leg-text')).toContainText('tracé prévu');
+  await showStopsView(page);
   await leg.locator('.parcours-leg-toggle').click();
   await expect(leg.locator('.parcours-leg-planned')).toContainText('Le tour du vieux pont');
   await leg.locator('.parcours-leg-planned-detach').click();

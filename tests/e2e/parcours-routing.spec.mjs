@@ -19,6 +19,7 @@ import {
   openEnrichSection,
   openParcoursPage,
   snapshot,
+  showStopsView,
 } from './parcours-helpers.mjs';
 
 let server;
@@ -127,6 +128,9 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   const revision = state.adjustmentRevision;
   const leg = page.locator('.parcours-leg[data-leg-key="GCPAR01>GCPAR02"]');
   await expect(leg).toHaveAttribute('data-mode', 'walk');
+  // Trajets dans la vue « Étapes » (colonne étroite) ; retour ensuite à
+  // « Enrichir » pour la carte Itinéraires.
+  await showStopsView(page);
   await leg.locator('.parcours-leg-toggle').click();
   await leg.locator('.parcours-leg-mode[data-mode="car"]').click();
   await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(revision);
@@ -138,6 +142,7 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   await expect.poll(async () => (await snapshot(page)).days[0].times[2]).toBe('10:25');
 
   // Désactivé : retour aux lignes droites et aux estimations.
+  await openEnrichSection(page, 'routing');
   await page.locator('#parcoursRoutingEnabled').uncheck();
   await expect.poll(async () => (await snapshot(page)).routing.routed).toBe(0);
   await expect.poll(async () => (await snapshot(page)).planLineVertices[day1]).toBe(stops1);
@@ -171,6 +176,7 @@ test('trajet sans route : distingué dans la liste, puis recalculé seul', async
     noRoutePair = null;
     routeCalls.length = 0;
     const providerBefore = requests.length;
+    await showStopsView(page);
     await leg.locator('.parcours-leg-toggle').click();
     await leg.locator('.parcours-leg-route-recompute').click();
     await expect.poll(async () => (await snapshot(page)).routing.legStates[key], { timeout: 30_000 }).toBe('ready');
@@ -282,6 +288,7 @@ test('geste pendant le calcul : ni relance ni doublon, les nouveaux trajets cha�
     // un calcul — la suite en cours, déjà partie chez le fournisseur, était
     // redemandée (doublons côté service, threads waitress occupés).
     const leg = page.locator('.parcours-leg[data-leg-key="GCPAR01>GCPAR02"]');
+    await showStopsView(page);
     await leg.locator('.parcours-leg-toggle').click();
     await leg.locator('.parcours-leg-mode[data-mode="car"]').click();
     await expect.poll(async () => (await snapshot(page)).routing.state, { timeout: 30_000 }).toBe('ready');

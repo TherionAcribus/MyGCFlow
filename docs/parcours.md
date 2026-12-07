@@ -284,15 +284,30 @@ du point sur la carte (`is-map-hover`) et pendant l'ajustement
 
 Disposition de l'onglet (grille `.parcours-data-grid`, trois zones) :
 « Mes parcours », « Étapes », « Enrichir le parcours ». Large : étapes à
-droite. Étroit — fenêtre < 992 px ou panneau latéral, où le viewport reste
-large — : une colonne, « Enrichir le parcours » avant les étapes, dont la
-liste a une hauteur bornée et défile en interne (barre d'outils et titre
-restent au-dessus). Le formulaire de
-création (suggestions et import compris) est replié derrière « Nouveau
-parcours » dès qu'un parcours existe ; il s'ouvre d'office sans parcours
-et en modification (crayon), « Fermer » le replie. « Enrichir le
-parcours » regroupe Traces GPS, Itinéraires et Compléter depuis
-geocaching.com en `<details>` repliés (`data-enrich-key` : `tracks`,
+droite, enrichissements sous la liste. Étroit — fenêtre < 992 px ou
+panneau latéral, où le viewport reste large — : une colonne et deux vues,
+« Étapes » (par défaut) ou « Enrichir », choisies par la barre
+`#parcoursDataNav` (attribut `data-view` de la grille,
+`parcours_data_view.mjs`) : une seule zone affichée à la fois — empilées,
+les sections d'enrichissement repoussaient les étapes sous la ligne de
+flottaison. La barre est masquée en large et sans parcours ouvert. La liste
+des étapes a une hauteur bornée (52vh) et défile en interne (barre d'outils
+et titre restent au-dessus). Tout chemin qui mène à une section
+d'enrichissement passe par `revealSection` (offre de traces du GPS, dépôt de
+traces, bandeau « Compléter depuis geocaching.com ») ; tout chemin qui mène
+à une étape (panneau d'ajustement, clic sur la carte) rouvre la vue
+« Étapes ».
+
+« Mes parcours » : un parcours ouvert, la liste se replie sur sa seule
+ligne (classe `is-collapsed`, un sélecteur) ; « N parcours »
+(`#btnParcoursSwitch`) ou un clic sur cette ligne la déplie, ouvrir un
+autre parcours la replie, dupliquer ou importer la déplie (le nouveau
+parcours doit se voir). Rien à replier avec un seul parcours. Le formulaire
+de création (suggestions et import compris) est replié derrière « Nouveau
+parcours » dès qu'un parcours existe ; il s'ouvre d'office sans parcours et
+en modification (crayon), « Fermer » le replie. « Enrichir le parcours »
+regroupe Traces GPS, GPS Garmin, Itinéraires et Compléter depuis
+geocaching.com en `<details>` repliés (`data-enrich-key` : `tracks`, `gps`,
 `routing`, `collect`), avec un état lisible dans l'en-tête ; l'ouverture
 est retenue par le navigateur (`localStorage` `parcours.enrichOpen`). Un
 envoi de traces ouvre leur section, une demande de collecte ou un export

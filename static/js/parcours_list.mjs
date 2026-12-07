@@ -37,6 +37,18 @@ export function createParcoursList(deps) {
     let suggestionsTotal = 0;   // total côté serveur (la réponse est plafonnée)
     let suggestionsExpanded = false;
 
+    // Liste dépliée : avec un parcours ouvert, elle se replie sur sa seule
+    // ligne (un sélecteur) — une liste de dix parcours occupait le haut de
+    // l'onglet, au-dessus des étapes. Un clic sur la ligne ouverte ou sur
+    // « N parcours » la déplie ; ouvrir un autre parcours la replie ;
+    // dupliquer ou importer la déplie (le nouveau parcours doit se voir).
+    let listExpanded = false;
+
+    function setListExpanded(on) {
+        listExpanded = !!on;
+        renderList(S().selectedId);
+    }
+
     function renderListError() {
         const list = el('parcoursList');
         if (!list) return;
@@ -63,6 +75,7 @@ export function createParcoursList(deps) {
         const { listing, selectedId } = S();
         const list = el('parcoursList');
         if (!list) return;
+        syncListSwitch(activeId);
         if (listing.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'text-muted small p-3';
@@ -73,6 +86,7 @@ export function createParcoursList(deps) {
             return;
         }
         syncParcoursForm();
+        const collapsed = list.classList.contains('is-collapsed');
         list.replaceChildren(...listing.map((item) => {
             const row = document.createElement('div');
             row.className = 'list-group-item d-flex align-items-center gap-2 parcours-list-item';
@@ -94,8 +108,20 @@ export function createParcoursList(deps) {
                     + (days === 1 ? t('Une journée') : t('${n} jours', { n: days }))
                 : formatRange(item.date_start, item.date_end);
             open.append(name, range, listCounts(item));
+            // Ligne ouverte : elle sert de sélecteur (déplie ou replie la
+            // liste).
+            if (item.id === activeId && listing.length > 1) {
+                open.setAttribute('aria-expanded', String(!collapsed));
+                open.setAttribute('aria-controls', 'parcoursList');
+                open.title = collapsed ? t('Afficher tous les parcours') : t('Replier la liste des parcours');
+            }
             open.addEventListener('click', () => {
-                if (item.id !== selectedId) deps.openParcours(item.id);
+                if (item.id !== selectedId) {
+                    listExpanded = false;
+                    deps.openParcours(item.id);
+                } else if (listing.length > 1) {
+                    setListExpanded(!listExpanded);
+                }
             });
 
             const edit = document.createElement('button');
@@ -155,6 +181,22 @@ export function createParcoursList(deps) {
         }));
     }
 
+    // Repli de la liste et bouton « N parcours » : rien à replier sans
+    // parcours ouvert ou avec un seul parcours.
+    function syncListSwitch(activeId) {
+        const count = S().listing.length;
+        const collapsible = activeId != null && count > 1;
+        const collapsed = collapsible && !listExpanded;
+        el('parcoursList')?.classList.toggle('is-collapsed', collapsed);
+        const toggle = el('btnParcoursSwitch');
+        if (!toggle) return;
+        toggle.hidden = !collapsible;
+        toggle.setAttribute('aria-expanded', String(collapsible && listExpanded));
+        toggle.title = listExpanded ? t('Replier la liste des parcours') : t('Afficher tous les parcours');
+        const label = el('btnParcoursSwitchLabel');
+        if (label) label.textContent = t('${n} parcours', { n: count });
+    }
+
     // Pastilles de la ligne : toujours les étapes, puis les autres comptes
     // quand ils ne sont pas nuls (rien d'autre à dire d'un parcours vide).
     function listCounts(item) {
@@ -196,6 +238,7 @@ export function createParcoursList(deps) {
             showToast(error.message, 'error');
             return;
         }
+        listExpanded = true;
         await deps.refreshParcoursList({ select: S().selectedId });
         showToast(t('Parcours dupliqué — les photos et traces GPS ne sont pas copiées'), 'info');
     }
@@ -304,6 +347,7 @@ export function createParcoursList(deps) {
                 return;
             }
             formOpen = false;
+            listExpanded = true;
             await deps.refreshParcoursList({ select: S().selectedId });
             toastImportReport(body);
         } catch (error) {
@@ -333,6 +377,7 @@ export function createParcoursList(deps) {
             return;
         }
         formOpen = false;
+        listExpanded = true;
         await deps.refreshParcoursList({ select: S().selectedId });
         toastImportReport(body || {});
     }
@@ -359,10 +404,14 @@ export function createParcoursList(deps) {
     async function confirmDelete(item) {
         const counts = await deleteCounts(item);
         const parts = [];
-        if (counts?.places) parts.push(t('${n} lieux ou bases', { n: counts.places }));
-        if (counts?.overrides) parts.push(t('${n} ajustements', { n: counts.overrides }));
-        if (counts?.photos) parts.push(t('${n} photos', { n: counts.photos }));
-        if (counts?.tracks) parts.push(t('${n} traces', { n: counts.tracks }));
+        if (counts?.places) {
+            parts.push(counts.places === 1 ? t('1 lieu ou base') : t('${n} lieux ou bases', { n: counts.places }));
+        }
+        if (counts?.overrides) {
+            parts.push(counts.overrides === 1 ? t('1 ajustement') : t('${n} ajustements', { n: counts.overrides }));
+        }
+        if (counts?.photos) parts.push(counts.photos === 1 ? t('1 photo') : t('${n} photos', { n: counts.photos }));
+        if (counts?.tracks) parts.push(counts.tracks === 1 ? t('1 trace') : t('${n} traces', { n: counts.tracks }));
         const detail = parts.length
             ? t('Supprimés avec lui : ${items}.', { items: parts.join(', ') })
             : t('Ses lieux, ajustements, photos et traces seront supprimés avec lui.');
@@ -533,6 +582,7 @@ export function createParcoursList(deps) {
         end?.addEventListener('change', updateRangeHint);
         el('btnParcoursEditCancel')?.addEventListener('click', closeForm);
         el('btnParcoursNew')?.addEventListener('click', openCreateForm);
+        el('btnParcoursSwitch')?.addEventListener('click', () => setListExpanded(!listExpanded));
         el('btnParcoursImport')?.addEventListener('click', () => el('parcoursImportInput')?.click());
         el('parcoursImportInput')?.addEventListener('change', (event) => {
             const file = event.target.files?.[0];
@@ -722,6 +772,8 @@ export function createParcoursList(deps) {
         loadSuggestions,
         expandSuggestions,
         renderSuggestions,
+        setListExpanded,
+        listExpanded: () => listExpanded,
         suggestions: () => suggestions,
         totalSuggestions: () => suggestionsTotal,
         exportGpx,

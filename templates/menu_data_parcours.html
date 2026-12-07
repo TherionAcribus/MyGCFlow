@@ -4,21 +4,29 @@
 <div id="data" class="col-12 tab-pane fade show active">
     {% include '_mode_switch.html' %}
 
-    <!-- Grille à trois zones (ui_improvements.css, .parcours-data-grid) :
-         parcours, étapes, enrichissements. Large : étapes à droite ; étroit
-         (panneau latéral, fenêtre < 992 px) : enrichissements repliés juste
-         sous la liste, étapes en dernier, liste bornée en hauteur : elle
-         défile en interne, titre et barre d'outils stables au-dessus. -->
-    <div class="parcours-data-grid">
-        <!-- Parcours enregistrés + création -->
+    <!-- Grille (ui_improvements.css, .parcours-data-grid) : parcours,
+         étapes, enrichissements. Large : étapes à droite, enrichissements
+         sous la liste. Étroit (panneau latéral, fenêtre < 992 px) : une
+         colonne, et deux vues — « Étapes » ou « Enrichir » — choisies par la
+         barre #parcoursDataNav (data-view de la grille, parcours_data_view.mjs) ;
+         la liste des étapes y défile en interne. -->
+    <div class="parcours-data-grid" id="parcoursDataGrid" data-view="stops">
+        <!-- Parcours enregistrés + création. Un parcours ouvert : la liste se
+             replie sur sa seule ligne (sélecteur), « N parcours » ou un clic
+             sur la ligne la déplie (parcours_list.mjs). -->
         <div class="parcours-area-list">
             <div class="d-flex align-items-center gap-2 mb-2">
-                <h5 class="gc-section-title mb-0">
+                <h5 class="gc-section-title mb-0 me-auto">
                     <i class="ti ti-route text-muted me-1"></i>{{ _("Mes parcours") }}
                 </h5>
+                <button type="button" id="btnParcoursSwitch" class="btn btn-sm btn-ghost-secondary"
+                        aria-controls="parcoursList" aria-expanded="false" hidden
+                        title="{{ _('Afficher tous les parcours') }}">
+                    <span id="btnParcoursSwitchLabel"></span><i class="ti ti-chevron-down ms-1" aria-hidden="true"></i>
+                </button>
                 <!-- Formulaire replié dès qu'un parcours existe
                      (parcours_list.mjs, syncFormVisibility). -->
-                <button type="button" id="btnParcoursNew" class="btn btn-sm btn-outline-primary ms-auto" hidden>
+                <button type="button" id="btnParcoursNew" class="btn btn-sm btn-outline-primary parcours-new" hidden>
                     <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Nouveau parcours") }}
                 </button>
             </div>
@@ -98,12 +106,30 @@
             </div>
         </div>
 
+        <!-- Vues de la colonne étroite (masquée en large, et sans parcours
+             ouvert) : les enrichissements ne repoussent plus les étapes sous
+             la ligne de flottaison. -->
+        <ul id="parcoursDataNav" class="nav nav-tabs nav-tabs-sm parcours-area-nav" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button type="button" class="nav-link active" id="parcoursViewStops" data-parcours-view="stops"
+                        role="tab" aria-selected="true" aria-controls="parcoursAreaStops">
+                    <i class="ti ti-map-pin me-1" aria-hidden="true"></i>{{ _("Étapes") }}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button type="button" class="nav-link" id="parcoursViewEnrich" data-parcours-view="enrich"
+                        role="tab" aria-selected="false" aria-controls="parcoursAreaEnrich">
+                    <i class="ti ti-sparkles me-1" aria-hidden="true"></i>{{ _("Enrichir") }}
+                </button>
+            </li>
+        </ul>
+
         <!-- Enrichir le parcours ouvert : sections repliées par défaut, état
              d'ouverture retenu par ce navigateur (parcours_data.js,
              bindEnrichSections) ; un résumé d'état reste lisible replié. La
              zone disparaît sans parcours ouvert (aucune section affichée). -->
-        <div class="parcours-area-enrich">
-            <h5 class="gc-section-title">
+        <div class="parcours-area-enrich" id="parcoursAreaEnrich" role="tabpanel" aria-labelledby="parcoursViewEnrich">
+            <h5 class="gc-section-title parcours-area-title">
                 <i class="ti ti-sparkles text-muted me-1"></i>{{ _("Enrichir le parcours") }}
             </h5>
 
@@ -354,8 +380,8 @@
         </div>
 
         <!-- Étapes du parcours ouvert -->
-        <div class="parcours-area-stops">
-            <h5 class="gc-section-title">
+        <div class="parcours-area-stops" id="parcoursAreaStops" role="tabpanel" aria-labelledby="parcoursViewStops">
+            <h5 class="gc-section-title parcours-area-title">
                 <i class="ti ti-map-pin text-muted me-1"></i>{{ _("Étapes") }}
             </h5>
             <div class="card">

@@ -433,14 +433,23 @@ Autres repères :
   avec eux ajustements et lieux —, vide les logs, remet
   `parcours_animation` (`days_per_second: 10`) et `parcours_playback`) ;
   relevé `getParcoursSnapshot()`, signal `mygcflowParcoursLoaded`. Onglet
-  Données : Traces GPS, Itinéraires et geocaching.com sont des `<details>`
-  repliés — `openEnrichSection(page, 'tracks' | 'routing' | 'collect')`
-  avant tout clic ou `toBeVisible` (un `toBeHidden` y passerait à tort) ; le
-  formulaire de création est replié dès qu'un parcours existe
-  (`#btnParcoursNew` le rouvre). Onglet Données étroit (panneau latéral,
-  < 992 px) : « Enrichir » avant les étapes, la liste `#parcoursStops` défile
-  en interne (barre d'outils et titre stables au-dessus ; un spec ne doit pas
-  compter sur tout visible sans défiler). Après
+  Données : Traces GPS, GPS Garmin, Itinéraires et geocaching.com sont des
+  `<details>` repliés — `openEnrichSection(page, 'tracks' | 'gps' |
+  'routing' | 'collect')` avant tout clic ou `toBeVisible` (un `toBeHidden`
+  y passerait à tort) ; le formulaire de création est replié dès qu'un
+  parcours existe (`#btnParcoursNew` le rouvre). Onglet Données étroit
+  (panneau latéral — le défaut à 1280 px —, < 992 px) : deux vues, une seule
+  zone affichée (`#parcoursDataNav`, `data-view` de `#parcoursDataGrid`) ;
+  `openEnrichSection` passe sur « Enrichir », qui MASQUE les étapes : avant
+  un clic ou un `toBeVisible` sur une étape, un trajet ou la barre d'outils,
+  `showStopsView(page)` (un `toContainText`/`toHaveAttribute` passe sur un
+  élément masqué, pas un clic). La liste `#parcoursStops` défile en interne
+  (barre d'outils et titre stables au-dessus ; un spec ne doit pas compter
+  sur tout visible sans défiler). La liste des parcours est repliée sur le
+  parcours ouvert : ouvrir un autre parcours par `openFromList(page, id |
+  nom)`, qui revient sur l'onglet Données et déplie la liste
+  (`#btnParcoursSwitch`) au besoin — jamais un clic direct sur
+  `.parcours-open` d'une autre ligne (masquée). Après
   un ajustement (PATCH puis reconstruction), attendre que
   `adjustmentRevision` augmente avant de lire l'ordre. Côté app, une
   relecture `/adjustments` partie pendant qu'une écriture d'ajustements

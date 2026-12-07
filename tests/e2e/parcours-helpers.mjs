@@ -63,10 +63,55 @@ export async function openParcoursPage(page) {
   await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 30_000 });
 }
 
-// Sections « Enrichir le parcours » de l'onglet Données (`tracks`, `routing`,
-// `collect`) : <details> repliés par défaut — les ouvrir avant tout clic ou
+// Vues de l'onglet Données en colonne étroite (panneau latéral, défaut à
+// 1280 px) : « Étapes » ou « Enrichir », une seule zone affichée à la fois
+// (#parcoursDataNav). En large, la barre est masquée et les deux zones
+// visibles : rien à cliquer.
+async function showDataView(page, view) {
+  const tab = page.locator(`#parcoursDataNav [data-parcours-view="${view}"]`);
+  if (await tab.isVisible()) {
+    await tab.click();
+    await expect(page.locator('#parcoursDataGrid')).toHaveAttribute('data-view', view);
+  }
+}
+
+// Vue « Enrichir » sans ouvrir de section (en-têtes repliés et leur état).
+export async function showEnrichView(page) {
+  await showDataView(page, 'enrich');
+}
+
+// Retour aux étapes après une section d'enrichissement : avant tout clic ou
+// `toBeVisible` sur une étape, un trajet ou la barre d'outils.
+export async function showStopsView(page) {
+  await showDataView(page, 'stops');
+}
+
+// Ouvre un parcours depuis la liste. Un parcours ouvert la replie sur sa
+// seule ligne : « N parcours » (#btnParcoursSwitch) la déplie d'abord.
+// `which` : id du parcours, ou texte de sa ligne.
+export async function openFromList(page, which) {
+  const row = typeof which === 'number'
+    ? page.locator(`.parcours-list-item[data-parcours-id="${which}"]`)
+    : page.locator('.parcours-list-item', { hasText: which });
+  // La liste vit dans l'onglet Données : y revenir d'abord.
+  if (!(await page.locator('#data').isVisible())) {
+    await page.locator('#mainTabs a[href="#data"]').click();
+    await expect(page.locator('#data')).toBeVisible();
+  }
+  if (!(await row.isVisible())) {
+    await page.locator('#btnParcoursSwitch').click();
+    await expect(row).toBeVisible();
+  }
+  await row.locator('.parcours-open').click();
+}
+
+// Sections « Enrichir le parcours » de l'onglet Données (`tracks`, `gps`,
+// `routing`, `collect`) : <details> repliés par défaut, dans la vue
+// « Enrichir » en colonne étroite — les ouvrir avant tout clic ou
 // `toBeVisible` sur leur contenu (un `toBeHidden` y passerait à tort).
+// Revenir ensuite aux étapes par `showStopsView`.
 export async function openEnrichSection(page, key) {
+  await showDataView(page, 'enrich');
   const section = page.locator(`details[data-enrich-key="${key}"]`);
   await expect(section).toBeVisible();
   if (!(await section.evaluate((node) => node.open))) await section.locator('summary').click();

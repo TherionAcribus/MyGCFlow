@@ -291,16 +291,22 @@ export function createStopsPanel(deps) {
             if (filtered) {
                 const matched = ordered.days.reduce(
                     (n, day) => n + day.stops.filter(predicate).length, 0);
-                summary.textContent = t('${k} étapes sur ${n}', { k: matched, n: ordered.stopCount });
+                summary.textContent = matched === 1
+                    ? t('1 étape sur ${n}', { n: ordered.stopCount })
+                    : t('${k} étapes sur ${n}', { k: matched, n: ordered.stopCount });
             } else {
-                const parts = [t('${n} étapes', { n: ordered.stopCount }), t('${n} jours', { n: ordered.days.length })];
+                const dayCount = ordered.days.length;
+                const parts = [stopsCountText(ordered.stopCount),
+                    dayCount === 1 ? t('Une journée') : t('${n} jours', { n: dayCount })];
                 if (counts?.missing_position) parts.push(t('${n} sans position', { n: counts.missing_position }));
                 // État d'enrichissement du parcours ouvert, suffixé au
                 // résumé : photos et traces posées, itinéraires calculés,
                 // caches jamais relues (collecte geocaching.com).
                 const inputs = s().inputs || {};
-                if (inputs.photos?.length > 0) parts.push(t('${n} photos', { n: inputs.photos.length }));
-                if (inputs.tracks?.length > 0) parts.push(t('${n} traces', { n: inputs.tracks.length }));
+                const photos = inputs.photos?.length || 0;
+                const tracks = inputs.tracks?.length || 0;
+                if (photos > 0) parts.push(photos === 1 ? t('1 photo') : t('${n} photos', { n: photos }));
+                if (tracks > 0) parts.push(tracks === 1 ? t('1 trace') : t('${n} traces', { n: tracks }));
                 const routes = s().routes;
                 if (routes && routes.total > 0) {
                     parts.push(t('itinéraires ${done}/${total}', { done: routes.done, total: routes.total }));

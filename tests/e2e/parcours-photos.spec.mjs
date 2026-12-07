@@ -24,6 +24,7 @@ import {
   importFixture,
   openParcoursPage,
   snapshot,
+  openFromList,
 } from './parcours-helpers.mjs';
 import { importGpx } from './gpx-import.mjs';
 
@@ -904,7 +905,7 @@ test('envoi de photos : un autre parcours ouvert entre-temps ne détourne pas la
 
   // La liste est dans l'onglet Données : retour dessus pour en changer.
   await page.locator('a[href="#data"]').click();
-  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await openFromList(page, b.id);
   await expect.poll(async () => (await snapshot(page)).selectedId).toBe(b.id);
 
   held = false;

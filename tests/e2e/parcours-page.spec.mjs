@@ -15,6 +15,7 @@ import {
   importFixture,
   openParcoursPage,
   snapshot,
+  openFromList,
 } from './parcours-helpers.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -59,6 +60,8 @@ test('page sans parcours : mode actif, état vide, aucune erreur', async ({ page
   await expect(page.locator('#btnParcoursNew')).toBeHidden();
   await expect(page.locator('#btnParcoursEditCancel')).toBeHidden();
   await expect(page.locator('.parcours-area-enrich')).toBeHidden();
+  await expect(page.locator('#parcoursDataNav')).toBeHidden();
+  await expect(page.locator('#btnParcoursSwitch')).toBeHidden();
   // Date manquante (base sans trouvailles : rien de proposé ; ou saisie en
   // cours) : pas d'erreur de plage annoncée. La base du run peut garder les
   // trouvailles d'un spec précédent : la date est vidée ici.
@@ -152,9 +155,9 @@ test('ouvrir deux parcours coup sur coup ne mélange pas leurs entrées', async 
     await route.continue();
   });
   const firedA = page.waitForRequest(`**/api/parcours/${a.id}/inputs`);
-  await page.locator(`.parcours-list-item[data-parcours-id="${a.id}"] .parcours-open`).click();
+  await openFromList(page, a.id);
   await firedA;
-  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await openFromList(page, b.id);
   await expect.poll(async () => {
     const state = await snapshot(page);
     return state.status === 'ready' && state.selectedId === b.id;
@@ -183,7 +186,7 @@ test('réglages de lecture enregistrés pendant un changement de parcours ne le 
   const b = await createWeekend(request, 'Beta');
   const errors = collectErrors(page);
   await openParcoursPage(page);
-  await page.locator(`.parcours-list-item[data-parcours-id="${a.id}"] .parcours-open`).click();
+  await openFromList(page, a.id);
   await expect.poll(async () => (await snapshot(page)).selectedId).toBe(a.id);
 
   let release;
@@ -198,7 +201,7 @@ test('réglages de lecture enregistrés pendant un changement de parcours ne le 
   await page.locator('#cameraConfigTab').click();
   await page.locator('#parcoursCamera').selectOption('fixed');
   await sent;
-  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await openFromList(page, b.id);
   await expect.poll(async () => {
     const state = await snapshot(page);
     return state.status === 'ready' && state.selectedId === b.id;
@@ -209,7 +212,7 @@ test('réglages de lecture enregistrés pendant un changement de parcours ne le 
 
   // Rouverture du second parcours : ses réglages relus — la caméra reste au
   // défaut (« follow »), pas le « fixed » enregistré pour le premier.
-  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await openFromList(page, b.id);
   await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
   expect((await snapshot(page)).playback.camera).toBe('follow');
   expect(errors).toEqual([]);
@@ -415,25 +418,38 @@ test('créer un parcours : étapes reconstruites par jour, heures, sur la carte'
   await expect(page.locator('#parcoursFormSection')).toBeHidden();
   await expect(page.locator('#btnParcoursNew')).toBeVisible();
 
-  // Disposition. Panneau latéral (défaut à 1280 px) : une colonne, enrichir
-  // juste sous la liste (sections repliées compactes, toujours visibles),
-  // étapes en dernier, bornées en hauteur avec défilement interne. Grands
-  // réglages (panneau sous la carte, large) : étapes à droite de la liste.
+  // Disposition. Panneau latéral (défaut à 1280 px) : une colonne et deux
+  // vues, « Étapes » (par défaut) ou « Enrichir », une seule zone affichée à
+  // la fois sous la liste. Grands réglages (panneau sous la carte, large) :
+  // pas de barre de vues, étapes à droite de la liste, enrichir dessous.
   // Disposition retenue par le localStorage du test.
   const box = (selector) => page.locator(selector).evaluate((node) => {
     const { top, left } = node.getBoundingClientRect();
     return { top, left };
   });
   await expect(page.locator('#mapTabsContainer')).toHaveClass(/layout-sidebar/);
-  const [list, stops, enrich] = await Promise.all(
-    ['.parcours-area-list', '.parcours-area-stops', '.parcours-area-enrich'].map(box));
+  await expect(page.locator('#parcoursDataNav')).toBeVisible();
+  await expect(page.locator('#parcoursViewStops')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.parcours-area-stops')).toBeVisible();
+  await expect(page.locator('.parcours-area-enrich')).toBeHidden();
+  const [list, stops] = await Promise.all(['.parcours-area-list', '.parcours-area-stops'].map(box));
   expect(stops.left).toBe(list.left);
   expect(stops.top).toBeGreaterThan(list.top);
-  expect(stops.top).toBeGreaterThan(enrich.top);
+  await page.locator('#parcoursViewEnrich').click();
+  await expect(page.locator('.parcours-area-enrich')).toBeVisible();
+  await expect(page.locator('.parcours-area-stops')).toBeHidden();
+  await expect(page.locator('#parcoursViewEnrich')).toHaveAttribute('aria-selected', 'true');
+  // Flèche gauche : retour aux étapes au clavier.
+  await page.locator('#parcoursViewEnrich').press('ArrowLeft');
+  await expect(page.locator('#parcoursViewStops')).toBeFocused();
+  await expect(page.locator('.parcours-area-stops')).toBeVisible();
+  await expect(page.locator('.parcours-area-enrich')).toBeHidden();
   await page.locator('#layoutPresets [data-layout="tabs"]').click();
   await page.evaluate(() => document.activeElement.blur());
   await expect.poll(async () => (await box('.parcours-area-stops')).left - (await box('.parcours-area-list')).left)
     .toBeGreaterThan(100);
+  await expect(page.locator('#parcoursDataNav')).toBeHidden();
+  await expect(page.locator('.parcours-area-enrich')).toBeVisible();
   // Carte plus basse : le cadrage automatique (vue non touchée) est refait,
   // aucune étape ne reste coupée au bord.
   await expect.poll(async () => {
@@ -444,9 +460,11 @@ test('créer un parcours : étapes reconstruites par jour, heures, sur la carte'
   await page.locator('#layoutPresets [data-layout="sidebar"]').click();
   await page.evaluate(() => document.activeElement.blur());
 
-  // Liste des étapes bornée en hauteur, barre d'outils stable : « Enrichir »
-  // garde sa place quelle que soit la longueur du parcours, et le titre comme
-  // la barre d'outils restent visibles au-dessus de la liste qui défile.
+  // Liste des étapes bornée en hauteur, barre d'outils stable : le titre
+  // comme la barre d'outils restent visibles au-dessus de la liste qui
+  // défile. Fenêtre basse le temps de la mesure : la boîte (52vh) laisse
+  // sinon tenir les cinq étapes de la fixture sans débordement.
+  await page.setViewportSize({ width: 1280, height: 620 });
   const stopsMetrics = await page.locator('#parcoursStops').evaluate((el) => {
     const style = getComputedStyle(el);
     return { overflowY: style.overflowY, maxHeight: style.maxHeight, clientHeight: el.clientHeight };
@@ -454,7 +472,7 @@ test('créer un parcours : étapes reconstruites par jour, heures, sur la carte'
   expect(stopsMetrics.overflowY).toBe('auto');
   expect(stopsMetrics.maxHeight).not.toBe('none');
   const innerHeight = await page.evaluate(() => window.innerHeight);
-  expect(stopsMetrics.clientHeight).toBeLessThanOrEqual(Math.ceil(innerHeight * 0.42) + 40);
+  expect(stopsMetrics.clientHeight).toBeLessThanOrEqual(Math.ceil(innerHeight * 0.52) + 40);
 
   // Défilée tout en bas, la liste laisse la barre d'outils en place. Avec la
   // fixture, le contenu déborde réellement.
@@ -466,6 +484,7 @@ test('créer un parcours : étapes reconstruites par jour, heures, sur la carte'
   expect(overflow.scrollHeight).toBeGreaterThan(overflow.clientHeight);
   await expect(page.locator('#parcoursStopsTools')).toBeVisible();
   await page.locator('#parcoursStops').evaluate((el) => { el.scrollTop = 0; });
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // Synthèse du minutage : étapes et journées, pas les quanta du moteur
   // (« 178 jours · 10 jours/s » pour un week-end).
@@ -691,7 +710,7 @@ test('supprimer un parcours après confirmation', async ({ page, request }) => {
   await page.locator('.parcours-menu').click();
   await page.locator('.parcours-delete').click();
   const modal = page.locator('.gcm-confirm-modal.show');
-  await expect(modal).toContainText('1 ajustements');
+  await expect(modal).toContainText('1 ajustement');
   await expect(modal).toContainText('trouvailles ne sont pas touchées');
   await modal.locator('[data-gcm-role="confirm"]').click();
   await expect(page.locator('#parcoursListEmpty')).toBeVisible();
@@ -726,6 +745,50 @@ test('liste : jours, étapes et compteurs sur la ligne', async ({ page, request 
   await expect(item.locator('.parcours-count-tracks')).toHaveCount(0);
 });
 
+test('liste repliée sur le parcours ouvert : « N parcours » ou un clic sur sa ligne la déplie', async ({ page, request }) => {
+  await importFixture(page, request);
+  const a = await createWeekend(request, 'Alpha');
+  const b = await createWeekend(request, 'Beta');
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  const openId = (await snapshot(page)).selectedId;
+  const otherId = openId === a.id ? b.id : a.id;
+  const row = (id) => page.locator(`.parcours-list-item[data-parcours-id="${id}"]`);
+  const toggle = page.locator('#btnParcoursSwitch');
+
+  // Repliée : la seule ligne du parcours ouvert, comme un sélecteur.
+  await expect(row(openId)).toBeVisible();
+  await expect(row(otherId)).toBeHidden();
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveText('2 parcours');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  // « 2 parcours » la déplie, puis la replie.
+  await toggle.click();
+  await expect(row(otherId)).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(row(otherId)).toBeHidden();
+
+  // Un clic sur la ligne ouverte la déplie aussi ; ouvrir l'autre la replie.
+  await row(openId).locator('.parcours-open').click();
+  await expect(row(otherId)).toBeVisible();
+  await row(otherId).locator('.parcours-open').click();
+  await expect.poll(async () => (await snapshot(page)).selectedId).toBe(otherId);
+  await expect(row(openId)).toBeHidden();
+  await expect(row(otherId)).toBeVisible();
+
+  // Dupliquer : la liste se déplie, la copie se voit.
+  await row(otherId).locator('.parcours-menu').click();
+  await row(otherId).locator('.parcours-duplicate').click();
+  await expect(page.locator('.parcours-list-item')).toHaveCount(3);
+  await expect(page.locator('.parcours-list-item', { hasText: '(copie)' })).toBeVisible();
+  await expect(toggle).toHaveText('3 parcours');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(errors).toEqual([]);
+});
+
 test('recherche dans les étapes : nom, code GC, aucun résultat', async ({ page, request }) => {
   const errors = collectErrors(page);
   await importFixture(page, request);
@@ -742,7 +805,7 @@ test('recherche dans les étapes : nom, code GC, aucun résultat', async ({ page
   await expect(stops).toHaveCount(1);
   await expect(stops.first()).toContainText('Belvédère');
   await expect(page.locator('.parcours-day')).toHaveCount(1);
-  await expect(page.locator('#parcoursSummary')).toContainText('1 étapes sur 5');
+  await expect(page.locator('#parcoursSummary')).toContainText('1 étape sur 5');
   // Liste tronquée : poignées de glisser-déposer et repli masqués.
   await expect(page.locator('.parcours-stop-grip')).toHaveCount(0);
   await expect(page.locator('.parcours-day-toggle')).toBeHidden();

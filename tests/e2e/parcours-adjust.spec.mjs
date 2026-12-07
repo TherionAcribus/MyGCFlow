@@ -15,6 +15,7 @@ import {
   openParcoursPage,
   openStopsMenu,
   snapshot,
+  openFromList,
 } from './parcours-helpers.mjs';
 
 test.beforeEach(async ({ page, request }) => {
@@ -314,7 +315,7 @@ test('ajustement en vol : la réponse d’un autre parcours n’écrase pas celu
   await expect.poll(() => urls.length, { timeout: 15_000 }).toBe(1);
   expect(urls[0]).toContain(`/parcours/${a}/overrides`);
 
-  await page.locator(`.parcours-list-item[data-parcours-id="${b.id}"] .parcours-open`).click();
+  await openFromList(page, b.id);
   await expect.poll(async () => (await snapshot(page)).selectedId).toBe(b.id);
 
   held = false;

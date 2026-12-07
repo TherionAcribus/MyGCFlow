@@ -176,11 +176,14 @@ function routeDroppedFiles(files, deps) {
         deps.uploadPhotos(photos);
     } else {
         deps.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
+        // Section « Traces GPS » ouverte (vue « Enrichir » en colonne
+        // étroite) : l'envoi y affiche son état.
+        deps.revealTracks?.();
     }
     if (tracks.length) deps.uploadTracks(tracks);
 }
 
-// deps : { getSelectedId, uploadPhotos, uploadTracks, showBsTab, dropMusicFile, importFile }
+// deps : { getSelectedId, uploadPhotos, uploadTracks, showBsTab, revealTracks, dropMusicFile, importFile }
 export function bindParcoursFileDrop(deps) {
     const overlay = document.createElement('div');
     overlay.id = 'parcoursDropOverlay';

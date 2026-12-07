@@ -17,6 +17,7 @@ import {
   importFixture,
   openParcoursPage,
   snapshot,
+  openFromList,
 } from './parcours-helpers.mjs';
 import { importGpx } from './gpx-import.mjs';
 
@@ -334,7 +335,7 @@ test('réglages de lecture propres à chaque parcours', async ({ page, request }
 
   // La liste vit dans l'onglet Données : y revenir pour ouvrir l'autre parcours.
   await page.locator('a[href="#data"]').click();
-  await page.locator('.parcours-open', { hasText: 'Autre parcours' }).click();
+  await openFromList(page, 'Autre parcours');
   await page.locator('a[href="#animation"]').click();
   await expect.poll(async () => (await snapshot(page)).selectedId).toBe(other.id);
   await expect(page.locator('#parcoursCamera')).toHaveValue('follow');
@@ -351,7 +352,7 @@ test('réglages de lecture propres à chaque parcours', async ({ page, request }
 
   // Réouverture du premier : ses réglages reviennent.
   await page.locator('a[href="#data"]').click();
-  await page.locator('.parcours-open', { hasText: 'Week-end' }).click();
+  await openFromList(page, 'Week-end');
   await page.locator('a[href="#animation"]').click();
   await expect.poll(async () => (await snapshot(page)).selectedId).toBe(firstId);
   await expect(page.locator('#parcoursCamera')).toHaveValue('fixed');

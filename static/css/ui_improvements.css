@@ -4175,10 +4175,12 @@ body[data-mode="parcours"] .rhythm-rate-field {
 
 /* Onglet Données de /parcours : parcours, étapes, enrichissements. Large :
    étapes à droite, sur toute la hauteur (la 2e rangée prend le surplus, sans
-   creuser d'écart sous la liste). Étroit — fenêtre < 992 px, ou panneau
-   latéral, où le viewport reste large — : une colonne, enrichir juste sous
-   la liste (trois sections repliées compactes, toujours visibles), étapes
-   en dernier. */
+   creuser d'écart sous la liste), pas de barre de vues. Étroit — fenêtre
+   < 992 px, ou panneau latéral, où le viewport reste large — : une colonne,
+   et une seule des deux zones « Étapes » / « Enrichir » à la fois, choisie
+   par #parcoursDataNav (data-view de la grille) : empilées, les sections
+   d'enrichissement repoussaient les étapes sous la ligne de flottaison.
+   Les règles étroites sont écrites deux fois (média + .layout-sidebar). */
 .parcours-data-grid {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -4192,30 +4194,55 @@ body[data-mode="parcours"] .rhythm-rate-field {
 .parcours-area-list { grid-area: list; }
 .parcours-area-stops { grid-area: stops; }
 .parcours-area-enrich { grid-area: enrich; }
+.parcours-area-nav { grid-area: nav; display: none; }
 @media (max-width: 991.98px) {
     .parcours-data-grid {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: none;
-        grid-template-areas: "list" "enrich" "stops";
+        grid-template-areas: "list" "nav" "enrich" "stops";
+        row-gap: 0.75rem;
     }
+    .parcours-area-nav { display: flex; }
+    .parcours-data-grid > .parcours-area-enrich > .parcours-area-title,
+    .parcours-data-grid > .parcours-area-stops > .parcours-area-title { display: none; }
+    .parcours-data-grid[data-view="stops"] > .parcours-area-enrich { display: none; }
+    .parcours-data-grid[data-view="enrich"] > .parcours-area-stops { display: none; }
+    .parcours-area-enrich > .parcours-enrich:first-of-type { margin-top: 0; }
 }
 .layout-sidebar .parcours-data-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
-    grid-template-areas: "list" "enrich" "stops";
+    grid-template-areas: "list" "nav" "enrich" "stops";
+    row-gap: 0.75rem;
 }
-/* Long parcours : la liste des étapes défile en interne — « Enrichir »
-   garde sa place quelle que soit la longueur, et le titre comme la barre
-   d'outils restent visibles au-dessus de la liste. Les journées se replient
-   (« Tout plier ») : la boîte ne déborde alors plus. */
+.layout-sidebar .parcours-area-nav { display: flex; }
+.layout-sidebar .parcours-data-grid > .parcours-area-enrich > .parcours-area-title,
+.layout-sidebar .parcours-data-grid > .parcours-area-stops > .parcours-area-title { display: none; }
+.layout-sidebar .parcours-data-grid[data-view="stops"] > .parcours-area-enrich { display: none; }
+.layout-sidebar .parcours-data-grid[data-view="enrich"] > .parcours-area-stops { display: none; }
+.layout-sidebar .parcours-area-enrich > .parcours-enrich:first-of-type { margin-top: 0; }
+/* Sans parcours ouvert (aucune section d'enrichissement affichée) : ni
+   barre de vues ni zone « Enrichir », les étapes (état vide) restent. Écrit
+   après les règles étroites : même spécificité, l'ordre décide. */
+.parcours-data-grid:not(:has(.parcours-enrich:not([hidden]))) > .parcours-area-nav {
+    display: none;
+}
+.parcours-data-grid:not(:has(.parcours-enrich:not([hidden]))) > .parcours-area-stops {
+    display: block;
+}
+/* Long parcours : la liste des étapes défile en interne, le titre comme la
+   barre d'outils restent visibles au-dessus. Les journées se replient
+   (« Tout plier ») : la boîte ne déborde alors plus. Plus rien n'est empilé
+   au-dessus des étapes qu'un parcours replié et la barre de vues : la
+   boîte prend plus de hauteur qu'avant (42vh). */
 @media (max-width: 991.98px) {
     #parcoursStops {
-        max-height: max(20rem, 42vh);
+        max-height: max(20rem, 52vh);
         overflow-y: auto;
     }
 }
 .layout-sidebar #parcoursStops {
-    max-height: max(20rem, 42vh);
+    max-height: max(20rem, 52vh);
     overflow-y: auto;
 }
 
@@ -4240,6 +4267,18 @@ body[data-mode="parcours"] .rhythm-rate-field {
 .parcours-list {
     max-height: 18rem;
     overflow-y: auto;
+}
+/* Parcours ouvert, liste repliée : seule sa ligne reste — un sélecteur. Un
+   clic sur elle (ou « N parcours ») déplie la liste (parcours_list.mjs).
+   `!important` : la ligne porte `d-flex` (display: flex !important). */
+.parcours-list.is-collapsed > .parcours-list-item:not(.active) {
+    display: none !important;
+}
+.parcours-list.is-collapsed > .parcours-list-item.active .parcours-open {
+    cursor: pointer;
+}
+#btnParcoursSwitch[aria-expanded="true"] .ti-chevron-down {
+    transform: rotate(180deg);
 }
 
 .parcours-list-item.active {

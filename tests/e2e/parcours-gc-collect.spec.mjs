@@ -16,6 +16,8 @@ import {
   openEnrichSection,
   openParcoursPage,
   snapshot,
+  showStopsView,
+  showEnrichView,
 } from './parcours-helpers.mjs';
 
 let parcours;
@@ -43,6 +45,7 @@ test('demande limitée au parcours, export reçu puis validé dans la page', asy
   await openParcoursPage(page);
   await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
   const card = page.locator('#parcoursCollectCard');
+  await showEnrichView(page);
   await expect(card).toBeVisible();
   // Section repliée : le compte reste lisible dans son en-tête.
   await expect(page.locator('#parcoursCollectHint')).toHaveText('5 caches dans ce parcours, dont 5 jamais relues.');
@@ -116,6 +119,7 @@ test('demande limitée au parcours, export reçu puis validé dans la page', asy
   // lieu « parking », puis plus proposé.
   const parkings = page.locator('.parcours-day-parkings');
   await expect(parkings).toHaveCount(1);
+  await showStopsView(page);
   await parkings.locator('summary').click();
   await expect(parkings).toContainText('Parking du lac');
   const revision = (await snapshot(page)).adjustmentRevision;

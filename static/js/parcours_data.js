@@ -133,6 +133,7 @@ import { createParcoursRouting } from './parcours_routing_ui.mjs';
 import { legVia, straightViaPaths } from './parcours_routing.mjs';
 import { plannedEffects } from './parcours_planned.mjs';
 import { dayColor } from './parcours_style.mjs';
+import { createParcoursDataView } from './parcours_data_view.mjs';
 
 const LAST_ID_KEY = 'parcours.lastId';
 // Opacité de la ligne du plan, relative à celle du trait : elle reste sous
@@ -230,6 +231,17 @@ function readLastId() {
     }
 }
 
+// Vues « Étapes » / « Enrichir » de l'onglet Données en colonne étroite
+// (parcours_data_view.mjs).
+const dataView = createParcoursDataView();
+
+// Onglet Données sur la vue des étapes : panneau d'ajustement, étape visée
+// sur la carte.
+function showStopsInData() {
+    pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
+    dataView.show('stops');
+}
+
 // Sections « Enrichir le parcours » (traces, itinéraires, geocaching.com) :
 // repliées par défaut, état d'ouverture retenu par ce navigateur — simple
 // confort, perdu sans stockage.
@@ -299,6 +311,7 @@ export async function initParcoursPage() {
     const inp = el('inputInfosTemplate');
     if (inp) inp.value = infosTemplate;
     bindForm();
+    dataView.bind();
     bindEnrichSections();
     bindPlayback();
     bindAdjustments();
@@ -314,6 +327,7 @@ export async function initParcoursPage() {
         uploadPhotos: photosPanel.upload,
         uploadTracks: tracksPanel.upload,
         showBsTab: (a) => pkg.showBsTab?.(a),
+        revealTracks: () => dataView.revealSection('tracks'),
         dropMusicFile: (f) => pkg.dropMusicFile?.(f),
         // Import d'un export (.json/.zip) : crée un parcours, ne dépend
         // donc pas du parcours ouvert.
@@ -349,6 +363,8 @@ export async function refreshParcoursList({ select = selectedId } = {}) {
         await openParcours(target.id);
     } else {
         selectedId = null;
+        // Plus rien à enrichir : la vue des étapes porte l'état vide.
+        dataView.show('stops');
         applyPlaybackContext();
         inputs = null;
         ordered = null;
@@ -1490,12 +1506,7 @@ const gpsTracksUI = createGpsTracksUI({
     getState: () => ({ selectedId, utcOffset }),
     fetchJson,
     reloadTracks: (id) => reloadAdjustments(id, { tracks: true }),
-    revealSection: () => {
-        const section = document.querySelector('details[data-enrich-key="tracks"]');
-        if (!section) return;
-        section.open = true;
-        section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    },
+    revealSection: () => dataView.revealSection('tracks'),
 });
 
 // --- Pose d'un lieu et liste des étapes ------------------------------------------
@@ -1630,7 +1641,7 @@ const stopsPanel = createStopsPanel({
     placeCategories: PLACE_CATEGORIES,
     customIcons: CUSTOM_ICONS,
     getMap: () => pkg.getMap?.(),
-    showDataTab: () => pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]')),
+    showDataTab: showStopsInData,
     photoStrip: stopPhotoStrip,
     // Portion de trace GPS d'un trajet « from>to » : la ligne de trajet de
     // la liste y lit la vraie longueur et la vitesse d'une trace.
@@ -1780,11 +1791,10 @@ const infoUI = createParcoursInfoUI({
     // et repérée une fois l'onglet Données réellement affiché (fondu ~150 ms).
     showCollect: () => {
         pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]'));
+        dataView.show('enrich');
         setTimeout(() => {
-            const card = el('parcoursCollectCard');
+            const card = dataView.revealSection('collect', { block: 'center' });
             if (!card) return;
-            card.open = true;
-            card.scrollIntoView({ block: 'center' });
             card.querySelector('summary')?.focus({ preventScroll: true });
             card.classList.add('gc-control-flash');
             setTimeout(() => card.classList.remove('gc-control-flash'), 2000);
@@ -1950,7 +1960,7 @@ const planMap = createParcoursPlan({
     getMap: () => pkg.getMap?.(),
     hidePopup: () => pkg.hideMapPopup?.(),
     showPopup: (coordinate, render) => pkg.showMapPopup?.(coordinate, render),
-    showDataTab: () => pkg.showBsTab?.(document.querySelector('#mainTabs a[href="#data"]')),
+    showDataTab: showStopsInData,
     photoStrip: stopPhotoStrip,
     drawInfoLabels: (event, entries, info) => playDraw.drawNearLabels(event, entries, info),
     drawInfoFixedPreview: (event, stop, info) => playDraw.drawInfoFixedPreview(event, stop, info),

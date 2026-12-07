@@ -16,6 +16,7 @@ import {
   openEnrichSection,
   openParcoursPage,
   snapshot,
+  showEnrichView,
 } from './parcours-helpers.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -49,6 +50,7 @@ test('trace : heures de passage comme ancres, vrai chemin, fuseau réglable', as
   await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
   // Section « Traces GPS » repliée par défaut, son état lisible en en-tête.
   const section = page.locator('#parcoursTracksCard');
+  await showEnrichView(page);
   await expect(section).toBeVisible();
   await expect(section).not.toHaveAttribute('open', '');
   await expect(page.locator('#parcoursTracksHint')).toBeVisible();
