@@ -2610,6 +2610,19 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
 - **Dans la liste** : la ligne de trajet affiche « n points de passage »
   (`data-via`). Son panneau explique le geste et propose « Dessiner le
   trajet » et « Effacer les points de passage ».
+- **Trajet mis en évidence** (2026-12-07) : le trajet qu'on modifie est
+  repeint sur le plan par-dessus son trait, en jaune (`LEG_FOCUS_COLOR`,
+  `#fab005`, absent des palettes du trait) sous un liseré sombre — celui
+  ouvert dans la liste (`setPickedLeg`, appelé par le rendu de la liste
+  avec `editLegKey`), celui survolé sur la carte (son tracé ou l'un de ses
+  points de passage, gardé pendant le glisser, oublié quand le pointeur
+  quitte la carte) et celui en cours de tracé à la main. Sur une ligne de
+  journée, seule la portion `legs[i].start..end` est repeinte
+  (`legFocusStyles`, géométrie mémoïsée par feature) ; montré même avec
+  la ligne du plan masquée. Dans la liste, la ligne du trajet ouvert ou
+  survolé sur la carte (`is-open`, `is-map-hover`) prend la même couleur.
+  Relevé `legFocus` de `getParcoursSnapshot()` ; test dans
+  `parcours-via.spec.mjs`.
 - **Tracé à la main** (`startLegDraw` de parcours_plan.mjs) : depuis le
   panneau du trajet, ou le clic droit sur son tracé (« Dessiner ce trajet
   à la main »). Chaque clic sur la carte ajoute un point. La carte se

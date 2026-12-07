@@ -76,7 +76,10 @@ export function createParcoursPlan(deps) {
                     if (role === 'track') return paints.trackStyle;
                     if (role === 'planned') return plannedStyle();
                     if (role === 'line') {
-                        return paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode'));
+                        const base = paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode'));
+                        const focus = legFocusStyles(feature);
+                        if (!focus) return base;
+                        return base ? [base, ...focus] : focus;
                     }
                     if (role === 'via') return viaStyle(feature.get('straight') ? 'viaLine' : 'via');
                     if (role === 'viaGhost' || role === 'viaRubber') return viaStyle(role);
@@ -165,17 +168,28 @@ export function createParcoursPlan(deps) {
             if (event.dragging || dragging) return;
             const feature = planFeatureAt(map, event.pixel, ['stop', 'draft', 'fan', 'via']);
             const role = feature?.get('role');
-            highlightRowsFor(role === 'draft' || role === 'via' ? null : feature);
+            // Tracé d'un trajet : se glisse pour poser un point de passage.
+            const leg = !feature && !stopPick && canEditLegs() ? legAtPixel(map, event.pixel) : null;
+            // Trajet visé (son tracé, ou l'un de ses points de passage) : mis
+            // en évidence sur le plan et dans la liste avant même le glisser.
+            const legKey = leg?.key ?? (role === 'via' && canEditLegs() ? feature.get('legKey') : null);
+            setHoverLeg(legKey);
+            highlightRowsFor(role === 'draft' || role === 'via' ? null : feature, legKey);
             setInfoHover(role === 'via' ? null : feature);
             const target = map.getTargetElement();
             if (target && !placeForm.isPicking()) {
-                // Tracé d'un trajet : se glisse pour poser un point de passage.
-                const leg = !feature && !stopPick && canEditLegs() ? legAtPixel(map, event.pixel) : null;
                 target.style.cursor = feature ? (isDraggable(feature) ? 'grab' : 'pointer')
                     : leg ? 'grab' : (stopPick ? 'crosshair' : '');
                 const hint = leg ? t('Glisser pour faire passer ce trajet par un point') : '';
                 if (target.title !== hint) target.title = hint;
             }
+        });
+        // Pointeur sorti de la carte : plus de trajet survolé (pendant un
+        // glisser, le trajet saisi reste en évidence jusqu'au lâcher).
+        map.getViewport().addEventListener('pointerleave', () => {
+            if (dragging) return;
+            setHoverLeg(null);
+            highlightRowsFor(null);
         });
         bindPlanDrag(map);
         map.getViewport().addEventListener('contextmenu', (event) => onMapContextMenu(map, event));
@@ -371,6 +385,81 @@ export function createParcoursPlan(deps) {
             }),
         };
         return viaStyles[role] || null;
+    }
+
+    // --- Trajet mis en évidence -----------------------------------------------
+    //
+    // Le trajet qu'on modifie est repeint par-dessus son trait (liseré sombre
+    // et jaune, couleur absente des palettes du trait) : celui ouvert dans la
+    // liste des étapes, celui survolé ou saisi sur la carte, celui en cours
+    // de dessin. Sur une ligne de journée (trait d'une seule couleur ou aux
+    // couleurs des journées), seule sa portion `legs[i].start..end` est
+    // repeinte. Montré même quand le trait du plan est masqué
+    // (`plan_line: 'none'`) : on voit ce qu'on modifie.
+    const LEG_FOCUS_COLOR = '#fab005';
+    const LEG_FOCUS_CASING = 'rgba(33, 37, 41, 0.85)';
+    let pickedLegKey = null;      // trajet ouvert dans la liste (« from>to »)
+    let hoverLegKey = null;       // trajet survolé / saisi sur la carte
+    const legFocusMemo = new WeakMap();  // feature `line` → Map(clé → [styles])
+
+    function focusedLegKeys() {
+        const keys = new Set();
+        if (pickedLegKey) keys.add(pickedLegKey);
+        if (hoverLegKey) keys.add(hoverLegKey);
+        if (drawing) keys.add(`${drawing.from}>${drawing.to}`);
+        return keys;
+    }
+
+    function legFocusStyles(feature) {
+        const keys = focusedLegKeys();
+        if (keys.size === 0) return null;
+        const legs = (feature.get('legs') || []).filter((leg) => keys.has(leg.key));
+        if (legs.length === 0) return null;
+        const width = Math.max(3, paints.stopStyle().trail_width || 0);
+        let memo = legFocusMemo.get(feature);
+        if (!memo) {
+            memo = new Map();
+            legFocusMemo.set(feature, memo);
+        }
+        const styles = [];
+        for (const leg of legs) {
+            const memoKey = `${leg.key}|${width}`;
+            let pair = memo.get(memoKey);
+            if (!pair) {
+                // Géométrie du plan figée : la feature est refaite à chaque
+                // renderLayer, la portion se calcule une fois.
+                const coords = feature.getGeometry().getCoordinates().slice(leg.start, leg.end + 1);
+                if (coords.length < 2) continue;
+                const geometry = new ol.geom.LineString(coords);
+                pair = [
+                    new ol.style.Style({
+                        geometry,
+                        stroke: new ol.style.Stroke({ color: LEG_FOCUS_CASING, width: width + 6, lineCap: 'round', lineJoin: 'round' }),
+                    }),
+                    new ol.style.Style({
+                        geometry,
+                        stroke: new ol.style.Stroke({ color: LEG_FOCUS_COLOR, width: width + 2, lineCap: 'round', lineJoin: 'round' }),
+                    }),
+                ];
+                memo.set(memoKey, pair);
+            }
+            styles.push(...pair);
+        }
+        return styles.length ? styles : null;
+    }
+
+    function setPickedLeg(key) {
+        const next = key || null;
+        if (next === pickedLegKey) return;
+        pickedLegKey = next;
+        parcoursLayer?.changed();
+    }
+
+    function setHoverLeg(key) {
+        const next = key || null;
+        if (next === hoverLegKey) return;
+        hoverLegKey = next;
+        parcoursLayer?.changed();
     }
 
     function canEditLegs() {
@@ -658,6 +747,8 @@ export function createParcoursPlan(deps) {
             return false;
         }
         drawing = { from: fromKey, to: toKey, baseVia, points: [], cursor: null };
+        // Le trajet redessiné est mis en évidence (legFocusStyles).
+        parcoursLayer?.changed();
         // Double-clic : termine le tracé au lieu de zoomer.
         drawing.zoomers = map.getInteractions().getArray()
             .filter((i) => i instanceof ol.interaction.DoubleClickZoom && i.getActive());
@@ -794,6 +885,7 @@ export function createParcoursPlan(deps) {
         document.removeEventListener('keydown', done.onKey);
         done.bar?.remove();
         drawLayer?.getSource().clear();
+        parcoursLayer?.changed();
         return done;
     }
 
@@ -1429,9 +1521,14 @@ export function createParcoursPlan(deps) {
 
     // Lignes de la liste correspondant à un point du plan (toutes celles
     // d'une base : elle n'est dessinée qu'une fois).
-    function highlightRowsFor(feature) {
+    // Trajet survolé sur la carte (`legKey`) : sa ligne de trajet.
+    function highlightRowsFor(feature, legKey = null) {
         const rows = [];
         const box = el('parcoursStops');
+        if (legKey && box) {
+            const row = box.querySelector(`.parcours-leg[data-leg-key="${CSS.escape(legKey)}"]`);
+            if (row) rows.push(row);
+        }
         if (feature && box) {
             // Une pile : les lignes de toutes ses étapes.
             const keys = feature.get('stackKeys') || [feature.get('key')];
@@ -1663,6 +1760,10 @@ export function createParcoursPlan(deps) {
         hoveredFeature: () => hoveredFeature,
         armedMove: () => (armed ? { ...armed } : null),
         viaState,
+        // Trajet ouvert dans la liste (« from>to », null : aucun) : mis en
+        // évidence sur le plan.
+        setPickedLeg,
+        legFocus: () => [...focusedLegKeys()].sort(),
         startLegDraw,
         cancelLegDraw,
         drawState: () => (drawing ? {

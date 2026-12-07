@@ -120,7 +120,7 @@ function legDurationText(minutes) {
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
 //          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
 //          legViaOf, startLegDraw, plannedLegOf, setSelectedStops,
-//          routeLegState, routeBusy, recomputeLegRoute }
+//          routeLegState, routeBusy, recomputeLegRoute, setPickedLeg }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -259,6 +259,8 @@ export function createStopsPanel(deps) {
         syncSoftMode();
         if (tools) tools.hidden = !ordered;
         pruneSelection();
+        // Trajet ouvert : mis en évidence sur le plan (parcours_plan.mjs).
+        deps.setPickedLeg?.(ordered ? editLegKey : null);
         if (status === 'loading') {
             if (summary) summary.textContent = t('Chargement…');
             box.replaceChildren();

@@ -1648,6 +1648,8 @@ const stopsPanel = createStopsPanel({
     recomputeLegRoute: (key) => routing.recomputeLeg(key),
     // Étapes sélectionnées dans la liste : halo sur le plan.
     setSelectedStops: (keys) => planMap.setSelectedKeys(keys),
+    // Trajet ouvert dans la liste : mis en évidence sur le plan.
+    setPickedLeg: (key) => planMap.setPickedLeg(key),
     // « Lire depuis ici » : l'étape directement, la journée depuis sa nuit
     // (le carton « Jour n » s'affiche donc aussi). `timeline.days` ne liste
     // que les journées avec étapes : le rang se relit par la première étape.
@@ -2182,6 +2184,9 @@ export function getParcoursSnapshot() {
         // Points de passage dessinés (trajet, rang, position, pixel) et pixel
         // du milieu du tracé de chaque trajet (où le saisir pour en poser un).
         planVia: planMap.viaState(),
+        // Trajets mis en évidence sur le plan (« from>to », triés) : ouvert
+        // dans la liste, survolé/saisi sur la carte, en cours de dessin.
+        legFocus: planMap.legFocus(),
         // Tracé à la main en cours ({ from, to, points, snap }) ou null.
         legDraw: planMap.drawState(),
         // Tracés prévus : importés (sans les points) et trajets qui les

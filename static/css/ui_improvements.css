@@ -4464,6 +4464,16 @@ body[data-mode="parcours"] .rhythm-rate-field {
 .parcours-leg.is-open .parcours-leg-toggle {
     color: var(--tblr-body-color, #1d273b);
 }
+/* Trajet ouvert, ou survolé sur la carte : le pointillé prend la couleur
+   de sa mise en évidence sur le plan (LEG_FOCUS_COLOR de parcours_plan.mjs). */
+.parcours-leg.is-open .parcours-leg-toggle,
+.parcours-leg.is-map-hover .parcours-leg-toggle {
+    border-left: 3px solid #fab005;
+    padding-left: 0.5rem !important;
+}
+.parcours-leg.is-map-hover .parcours-leg-toggle {
+    color: var(--tblr-body-color, #1d273b);
+}
 /* Mode imposé : couleur d'accent et cadenas. */
 .parcours-leg[data-forced] .parcours-leg-toggle {
     color: var(--color-accent, #0072c6);

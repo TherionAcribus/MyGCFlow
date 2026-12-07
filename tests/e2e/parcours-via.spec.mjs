@@ -158,6 +158,74 @@ test('un simple clic sur le tracé ne pose rien', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// Portions repeintes du plan (style réellement appliqué, LEG_FOCUS_COLOR de
+// parcours_plan.mjs) : { trajet dont la portion est repeinte → couleurs }.
+// En trait d'une seule couleur, une journée est UNE ligne portant tous ses
+// trajets : la portion se reconnaît à ses extrémités.
+async function focusedPortions(page) {
+  return page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    const map = app.getMap();
+    const layer = map.getLayers().getArray().find((l) => l.get('name') === 'parcours');
+    const resolution = map.getView().getResolution();
+    const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+    const out = {};
+    for (const feature of layer.getSource().getFeatures()) {
+      if (feature.get('role') !== 'line') continue;
+      const coords = feature.getGeometry().getCoordinates();
+      const styles = [layer.getStyleFunction()(feature, resolution)].flat().filter(Boolean);
+      for (const style of styles) {
+        const part = style.getGeometry()?.getCoordinates?.();
+        if (!part) continue;
+        const leg = (feature.get('legs') || []).find((l) => same(part[0], coords[l.start])
+          && same(part[part.length - 1], coords[l.end]) && part.length === l.end - l.start + 1);
+        const key = leg?.key || '?';
+        out[key] = [...new Set([...(out[key] || []), style.getStroke()?.getColor()])].sort();
+      }
+    }
+    return out;
+  });
+}
+
+test('le trajet ouvert, survolé ou redessiné est mis en évidence sur le plan', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  const state = await snapshot(page);
+  expect(state.legFocus).toEqual([]);
+  expect(await focusedPortions(page)).toEqual({});
+  const leg = page.locator(`.parcours-leg[data-leg-key="${LEG}"]`);
+
+  // Ouvert dans la liste : repeint en jaune (sous liseré), lui seul.
+  await leg.locator('.parcours-leg-toggle').click();
+  await expect(leg).toHaveClass(/is-open/);
+  await expect.poll(async () => (await snapshot(page)).legFocus).toEqual([LEG]);
+  expect(await focusedPortions(page)).toEqual({ [LEG]: ['#fab005', 'rgba(33, 37, 41, 0.85)'] });
+  // Refermé : plus rien.
+  await leg.locator('.parcours-leg-toggle').click();
+  await expect.poll(async () => (await snapshot(page)).legFocus).toEqual([]);
+  expect(await focusedPortions(page)).toEqual({});
+
+  // Survolé sur la carte : le trajet et sa ligne dans la liste.
+  const mid = await toPage(page, state.planVia.legMid[LEG]);
+  await page.mouse.move(mid.x, mid.y);
+  await expect.poll(async () => (await snapshot(page)).legFocus).toEqual([LEG]);
+  await expect(leg).toHaveClass(/is-map-hover/);
+  // Pointeur sorti de la carte : plus de mise en évidence.
+  await leg.hover();
+  await expect.poll(async () => (await snapshot(page)).legFocus).toEqual([]);
+  await expect(leg).not.toHaveClass(/is-map-hover/);
+
+  // Redessiné à la main : en évidence le temps du dessin.
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-draw').click();
+  await expect.poll(async () => (await snapshot(page)).legDraw?.to).toBe('GCPAR02');
+  expect((await snapshot(page)).legFocus).toEqual([LEG]);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await snapshot(page)).legDraw).toBe(null);
+  await expect.poll(async () => (await snapshot(page)).legFocus).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('tracé à la main : le plafond compte les points existants et les points ajoutés', async ({ page, request }) => {
   const errors = collectErrors(page);
   const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
