@@ -61,6 +61,8 @@ def _store_error(exc: store.ParcoursError):
         'soft-mode-invalid': (_('Mode de déplacement invalide (à pied ou à vélo)'), 400),
         'tracks-full': (_('Un parcours garde %(max)s traces au plus', max=parcours_tracks.MAX_TRACKS), 400),
         'track-not-found': (_('Trace introuvable'), 404),
+        'track-cut-invalid': (_('Coupe invalide : choisissez un début et une fin dans la trace'), 400),
+        'track-cut-empty': (_('Il ne resterait rien de la trace : supprimez-la plutôt'), 400),
         'planned-full': (_('Un parcours garde %(max)s tracés prévus au plus', max=parcours_planned.MAX_PLANNED), 400),
         'planned-not-found': (_('Tracé prévu introuvable'), 404),
         'import-invalid': (_('Ce fichier n\'est pas un export de parcours valide'), 400),
@@ -585,6 +587,29 @@ def delete_track(parcours_id, track_id):
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True})
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/tracks/<int:track_id>/cut', methods=['POST'])
+def cut_track(parcours_id, track_id):
+    """Raccourcir une trace : {start, end (secondes UTC), mode: 'keep' |
+    'remove'} — garder ou retirer cet intervalle."""
+    body = request.get_json(silent=True) or {}
+    try:
+        track = parcours_tracks.cut_track(db.session, parcours_id, track_id,
+                                          body.get('start'), body.get('end'), body.get('mode'))
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    return jsonify({'success': True, 'track': track})
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/tracks/<int:track_id>/restore', methods=['POST'])
+def restore_track(parcours_id, track_id):
+    """Rétablir la trace complète, telle qu'importée."""
+    try:
+        track = parcours_tracks.restore_track(db.session, parcours_id, track_id)
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    return jsonify({'success': True, 'track': track})
 
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/planned/<int:planned_id>', methods=['DELETE'])

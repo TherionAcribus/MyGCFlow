@@ -144,6 +144,8 @@ invalide), jamais dans les routes.
 | `PUT /api/parcours/<id>/cameras` | Décalage d'horloge d'un appareil `{camera, offsetMinutes}` (null : l'oublie ; ±2 jours au plus) |
 | `POST /api/parcours/<id>/tracks` | Envoi d'un GPX (multipart, champ `track`, 30 Mo au plus), simplifié à l'import. Avec des points horodatés : une trace GPS (`kind: track`, `track`) ; sans aucun point horodaté : un tracé prévu (`kind: planned`, `planned`, voir « Tracés prévus »). Un contenu identique n'est gardé qu'une fois, la seconde réponse porte `duplicate: true` |
 | `DELETE /api/parcours/<id>/tracks/<tid>` | Suppression d'une trace |
+| `POST /api/parcours/<id>/tracks/<tid>/cut` | Raccourcir une trace `{start, end, mode}` (secondes UTC ; `mode` : `keep` garde l'intervalle, `remove` le retire — au milieu, la trace est coupée en deux segments). Bornes interpolées ; la trace complète est gardée à la première coupe (`original_segments`, migration v39). Refus `track-cut-invalid` (intervalle vide ou à l'envers, mode inconnu), `track-cut-empty` (il ne resterait rien) → `{track}` (avec `trimmed`, `fullStart`, `fullEnd`) |
+| `POST /api/parcours/<id>/tracks/<tid>/restore` | Rétablir la trace complète telle qu'importée (toutes les coupes annulées) → `{track}` |
 | `DELETE /api/parcours/<id>/planned/<pid>` | Suppression d'un tracé prévu ; le dernier emporte les détachements `plannedOff` devenus sans objet |
 | `PATCH /api/parcours/<id>` `{utc_offset_minutes}` | Heure locale des traces (minutes, −12 h à +14 h ; null : automatique) |
 | `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` (le profil `hike` des sentiers est déduit côté serveur du réglage `foot_profile`) → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 `routing-disabled` si les itinéraires ne sont pas activés |
@@ -242,7 +244,8 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
 | `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
 | `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, cœur des PF, lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
-| `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : traces et tracés prévus (diagnostic des traces qui ne calent rien, tracés qui ne guident aucun trajet), réglage du décalage UTC, envoi et suppression confirmée par une modale. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
+| `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : traces et tracés prévus (diagnostic des traces qui ne calent rien, tracés qui ne guident aucun trajet), réglage du décalage UTC, envoi, éditeur de coupe (« Raccourcir », « Rétablir la trace complète ») et suppression confirmée par une modale. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
+| `static/js/parcours_track_trim.mjs` | Pur : géométrie de l'éditeur de coupe — étendue d'une trace (`trackTimeSpan`), partie choisie aux bornes interpolées comme au serveur (`clipSegments`), instant visé par un clic (`nearestTime`), borne déplacée (`moveNearestHandle`). Tests : `tests/js/parcours_track_trim.test.mjs` |
 | `static/js/parcours_planned.mjs` | Pur : rattachement des tracés prévus aux trajets (`matchPlanned`) et leurs effets sur l'horaire (`plannedEffects`). Tests : `tests/js/parcours_planned.test.mjs` |
 | `static/js/parcours_via.mjs` | Pur : plafond des points de passage (`MAX_VIA_POINTS`) et prolongation d'un tracé à la main (`appendDrawnVia`). Tests : `tests/js/parcours_via.test.mjs` |
 | `static/js/parcours_leg_split.mjs` | Pur : répartition des retouches d'un trajet brisé par un réordonnancement (`redistributeBrokenLegs`). Tests : `tests/js/parcours_leg_split.test.mjs` |
@@ -2032,6 +2035,38 @@ confirmée par une modale qui nomme la trace et dit la suppression
 définitive — la trace n'existe plus côté serveur ensuite, irrécupérable
 sans le fichier d'origine. Elle n'entre pas dans Annuler/Rétablir, qui ne
 porte que sur les ajustements.
+
+**Raccourcir une trace** (2026-12-07) : bouton ciseaux de la ligne de la
+trace. L'éditeur s'ouvre sous la ligne (`.parcours-track-trim`), cadre la
+carte sur la trace et propose deux curseurs « Début » / « Fin » sur sa
+durée (heure locale du parcours, à la seconde ; la date devant l'heure si
+la trace couvre plusieurs jours). La trace éditée est repassée en foncé
+sur le plan, la partie choisie en jaune sous liseré sombre (features
+`trimTrack` / `trimSel` de parcours_plan.mjs, sous les étapes ; un
+déplacement des curseurs ne change que leur géométrie). Un clic à moins de
+12 px de la trace y place la borne la plus proche dans le temps — repéré
+au temps plutôt qu'à la position : une boucle repasse au même endroit.
+Pendant l'édition, les trajets ne se glissent pas (`canEditLegs`).
+« Garder cette partie » coupe le début et la fin ; « Retirer cette
+partie » enlève un morceau (au milieu : deux segments, sans ligne entre
+eux — par exemple le temps passé à autre chose pendant la balade). Les
+coupes s'enchaînent sur la trace courante, l'éditeur reste ouvert et
+reprend toute la trace relue. La première coupe garde la trace complète
+(`parcours_track.original_segments`) : la ligne de la trace l'annonce
+(« Raccourcie — trace complète : … ») et « Rétablir la trace complète »
+(confirmé) annule toutes les coupes d'un coup. Comme la suppression, une
+coupe n'entre pas dans Annuler/Rétablir des ajustements. Effets : la trace
+relue (`reloadAdjustments(…, { tracks: true })`), les heures de passage et
+les trajets sur la trace sont recalculés. Une trace raccourcie reste le
+double de son fichier (un nouvel envoi rend `duplicate`), et une trace du
+GPS se juge sur sa version complète (`full_span`, gps_tracks.py) : elle
+reste « déjà importée ». Limites : une trace en cours du GPS relue plus
+longue (`grown`) remplace la trace raccourcie, coupes comprises ; l'export
+ZIP du parcours écrit la trace raccourcie (sans la version complète).
+Relevés : `tracks[].trimmed/start/end/segments` et `trackTrim` (`edit` de
+l'éditeur, `plan` : partie peinte, nombre de morceaux et de points) de
+`getParcoursSnapshot()` ; test « raccourcir une trace » de
+`parcours-tracks.spec.mjs`, `CutTests` de `tests/test_parcours_tracks.py`.
 
 **Features mémoïsées** (`parcours_plan_features.mjs`, 2026-12-06) : le
 plan est entièrement reconstruit à chaque geste (vidé puis rempli), et la

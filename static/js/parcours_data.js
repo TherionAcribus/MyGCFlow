@@ -1468,6 +1468,8 @@ const tracksPanel = createTracksPanel({
     reloadAdjustments,
     receiveAdjustments,
     cancelUploads: uploads.cancel,
+    // Coupe d'une trace : partie choisie sur le plan, clic sur la trace.
+    setTrackTrim: (trim) => planMap.setTrackTrim(trim),
 });
 
 // --- Visites du GPS Garmin (gps_visits.py) ---------------------------------------
@@ -2062,7 +2064,11 @@ export function getParcoursSnapshot() {
             thumb: !!card.thumb,
         })),
         photoFlashes: [...playDraw.lastFlashes()],
-        tracks: (inputs?.tracks || []).map((track) => ({ id: track.id, name: track.name, pointCount: track.pointCount })),
+        tracks: (inputs?.tracks || []).map((track) => ({
+            id: track.id, name: track.name, pointCount: track.pointCount,
+            start: track.start, end: track.end, trimmed: !!track.trimmed,
+            segments: (track.segments || []).length,
+        })),
         // Traces dessinées sur le plan : features et sommets reprojetés
         // (mémoïsés d'un geste à l'autre, parcours_plan_features.mjs).
         tracksDrawn: (source?.getFeatures() || []).filter((f) => f.get('role') === 'track')
@@ -2187,6 +2193,9 @@ export function getParcoursSnapshot() {
         // Trajets mis en évidence sur le plan (« from>to », triés) : ouvert
         // dans la liste, survolé/saisi sur la carte, en cours de dessin.
         legFocus: planMap.legFocus(),
+        // Coupe d'une trace en cours : éditeur du panneau et partie peinte
+        // sur le plan ({ trackId, start, end, drawn, pieces, points }).
+        trackTrim: { edit: tracksPanel.trimEdit(), plan: planMap.trimState() },
         // Tracé à la main en cours ({ from, to, points, snap }) ou null.
         legDraw: planMap.drawState(),
         // Tracés prévus : importés (sans les points) et trajets qui les

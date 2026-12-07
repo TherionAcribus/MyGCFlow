@@ -230,12 +230,14 @@ def candidates(session, parcours_id: int) -> dict:
 
 def _status(existing, start, end, slack=120):
     """Déjà importée : une trace du parcours qui commence au même instant
-    (à la simplification près) et finit au moins aussi tard."""
+    (à la simplification près) et finit au moins aussi tard. Une trace
+    raccourcie se juge sur sa version complète (`full_span`) : sinon couper
+    son début la ferait proposer de nouveau."""
     for row in existing:
-        if row.start_utc is None or row.end_utc is None:
+        span = parcours_tracks.full_span(row)
+        if span is None:
             continue
-        row_start = row.start_utc.replace(tzinfo=timezone.utc).timestamp()
-        row_end = row.end_utc.replace(tzinfo=timezone.utc).timestamp()
+        row_start, row_end = span
         if abs(row_start - start) <= slack:
             return 'imported' if row_end >= end - slack else 'grown'
     return 'new'
@@ -306,8 +308,8 @@ def import_tracks(session, parcours_id: int, ids, progress=None, should_stop=Non
         replace = None
         if _status(existing, start, end) == 'grown':
             for row in existing:
-                row_start = row.start_utc.replace(tzinfo=timezone.utc).timestamp() if row.start_utc else None
-                if row_start is not None and abs(row_start - start) <= 120:
+                span = parcours_tracks.full_span(row)
+                if span is not None and abs(span[0] - start) <= 120:
                     replace = row.id
                     break
         total = sum(len(segment) for segment in cropped)

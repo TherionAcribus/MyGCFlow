@@ -496,7 +496,9 @@ class ParcoursPlanned(db.Model):
 class ParcoursTrack(db.Model):
     """Trace GPS d'un parcours (lot 5), simplifiée à l'import
     (parcours_tracks.py). `segments` : JSON [[[lon, lat, t], ...], ...], t en
-    secondes UTC depuis l'époque Unix."""
+    secondes UTC depuis l'époque Unix. `original_segments` : la trace
+    complète telle qu'importée, gardée dès la première coupe (« Raccourcir »)
+    pour la rétablir ; null tant que la trace n'a pas été coupée."""
     __tablename__ = 'parcours_track'
 
     id = db.Column(db.Integer, primary_key=True)
@@ -508,6 +510,7 @@ class ParcoursTrack(db.Model):
     start_utc = db.Column(db.DateTime)
     end_utc = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime)
+    original_segments = db.Column(db.Text)
 
 
 class RouteLegCache(db.Model):

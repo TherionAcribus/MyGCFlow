@@ -5449,3 +5449,17 @@ body.parcours-photo-dragging * {
 .parcours-cards-designs .parcours-info-design canvas {
     height: 110px;
 }
+
+/* Raccourcir une trace GPS (parcours_tracks_panel.mjs › trimEditor) :
+   éditeur sous la ligne de la trace, liseré de la couleur de la partie
+   choisie sur le plan (jaune, comme un trajet mis en évidence). */
+.parcours-track-trim {
+    margin: 0 0 0.5rem;
+    padding: 0.4rem 0.6rem 0.5rem;
+    border-left: 3px solid #fab005;
+    background: var(--tblr-bg-surface-secondary, rgba(0, 0, 0, 0.03));
+    border-radius: 0 var(--tblr-border-radius, 4px) var(--tblr-border-radius, 4px) 0;
+}
+.parcours-track-trim .form-range {
+    display: block;
+}

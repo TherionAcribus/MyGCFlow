@@ -635,6 +635,16 @@ def _v38_visites_gps(db):
             "CREATE INDEX IF NOT EXISTS ix_gps_visit_visited_at ON gps_visit (visited_at)")
 
 
+
+def _v39_traces_raccourcies_parcours(db):
+    # Traces GPS raccourcies : la trace complète est gardée à la première
+    # coupe (parcours_track.original_segments) pour la rétablir. Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_track)")}
+        if "original_segments" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_track ADD COLUMN original_segments TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -674,6 +684,7 @@ MIGRATIONS = [
     (36, _v36_serveur_cache_itineraires),
     (37, _v37_derniere_lecture_cache_itineraires),
     (38, _v38_visites_gps),
+    (39, _v39_traces_raccourcies_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

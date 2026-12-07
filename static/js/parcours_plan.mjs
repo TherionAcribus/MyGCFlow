@@ -21,6 +21,7 @@ import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
 import { buildPlannedFeatures, buildTrackFeatures } from './parcours_plan_features.mjs';
 import { viaLink } from './parcours_routing.mjs';
 import { MAX_VIA_POINTS, appendDrawnVia } from './parcours_via.mjs';
+import { clipSegments, nearestTime } from './parcours_track_trim.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -82,6 +83,7 @@ export function createParcoursPlan(deps) {
                         return base ? [base, ...focus] : focus;
                     }
                     if (role === 'via') return viaStyle(feature.get('straight') ? 'viaLine' : 'via');
+                    if (role === 'trimTrack' || role === 'trimSel') return trimStyle(role);
                     if (role === 'viaGhost' || role === 'viaRubber') return viaStyle(role);
                     if (role === 'fan') return paints.fanStopStyle(feature);
                     if (role === 'fanline') return paints.fanLineStyle();
@@ -462,10 +464,112 @@ export function createParcoursPlan(deps) {
         parcoursLayer?.changed();
     }
 
+    // --- Raccourcir une trace GPS ----------------------------------------------
+    //
+    // Éditeur de coupe ouvert dans le panneau Traces GPS (setTrackTrim) : la
+    // trace éditée est repassée en foncé, la partie choisie (intervalle de
+    // temps, bornes interpolées comme au serveur) en jaune sous liseré
+    // sombre, comme un trajet mis en évidence. Deux features à géométrie
+    // multiligne, créées par renderLayer avant les points de passage et les
+    // étapes (qui restent dessus) : un déplacement des curseurs ne fait que
+    // changer leur géométrie. Un clic près de la trace (TRIM_PICK_PX) place
+    // la borne la plus proche dans le temps (`onPick`) ; pendant l'édition,
+    // les trajets ne se glissent pas (canEditLegs).
+    const TRIM_PICK_PX = 12;
+    let trim = null;              // { trackId, start, end, onPick }
+    let trimFeatures = null;      // { trackId, track, full, sel }
+    let trimStyles = null;
+
+    function trimStyle(role) {
+        trimStyles ??= {
+            trimTrack: new ol.style.Style({
+                stroke: new ol.style.Stroke({ color: 'rgba(33, 37, 41, 0.7)', width: 3, lineCap: 'round', lineJoin: 'round' }),
+            }),
+            trimSel: [
+                new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: LEG_FOCUS_CASING, width: 9, lineCap: 'round', lineJoin: 'round' }),
+                }),
+                new ol.style.Style({
+                    stroke: new ol.style.Stroke({ color: LEG_FOCUS_COLOR, width: 5, lineCap: 'round', lineJoin: 'round' }),
+                }),
+            ],
+        };
+        return trimStyles[role];
+    }
+
+    const toMapLines = (segments) => segments.map((segment) => segment.map((p) => ol.proj.fromLonLat([p[0], p[1]])));
+
+    function trimFeaturesFor(inputs) {
+        trimFeatures = null;
+        const track = trim && (inputs?.tracks || []).find((item) => item.id === trim.trackId);
+        if (!track) return [];
+        const full = new ol.Feature({ role: 'trimTrack', geometry: new ol.geom.MultiLineString(toMapLines(track.segments || [])) });
+        const sel = new ol.Feature({ role: 'trimSel', geometry: new ol.geom.MultiLineString([]) });
+        trimFeatures = { trackId: track.id, track, full, sel };
+        updateTrimSelection();
+        return [full, sel];
+    }
+
+    function updateTrimSelection() {
+        if (!trim || !trimFeatures) return;
+        trimFeatures.sel.getGeometry().setCoordinates(
+            toMapLines(clipSegments(trimFeatures.track.segments, trim.start, trim.end)));
+    }
+
+    // `next` : { trackId, start, end, onPick } (secondes UTC) ou null.
+    function setTrackTrim(next) {
+        const before = trim;
+        trim = next && Number.isFinite(next.start) && Number.isFinite(next.end) ? { ...next } : null;
+        const track = trim && (S().inputs?.tracks || []).find((item) => item.id === trim.trackId);
+        // Ouverture, fermeture, autre trace, ou trace relue (coupe) : le
+        // plan est refait ; sinon seule la sélection bouge.
+        if (!before !== !trim || (trim && (trimFeatures?.trackId !== trim.trackId || trimFeatures?.track !== track))) {
+            if (parcoursLayer) renderLayer();
+            // Éditeur ouvert sur une trace : la carte la cadre (une coupe
+            // ou un retour en arrière ne recadre pas).
+            if (track && before?.trackId !== trim.trackId) {
+                const extent = [Infinity, Infinity, -Infinity, -Infinity];
+                for (const segment of track.segments || []) {
+                    for (const [lon, lat] of segment) {
+                        extent[0] = Math.min(extent[0], lon);
+                        extent[1] = Math.min(extent[1], lat);
+                        extent[2] = Math.max(extent[2], lon);
+                        extent[3] = Math.max(extent[3], lat);
+                    }
+                }
+                if (Number.isFinite(extent[0])) fitParcours(extent);
+            }
+            return;
+        }
+        updateTrimSelection();
+    }
+
+    function trimClickAt(map, pixel) {
+        if (!trim || !trimFeatures) return false;
+        const hit = nearestTime(trimFeatures.track.segments, pixel,
+            (p) => map.getPixelFromCoordinate(ol.proj.fromLonLat([p[0], p[1]])) || [Infinity, Infinity]);
+        if (!hit || hit.dist > TRIM_PICK_PX) return false;
+        trim.onPick?.(Math.round(hit.t));
+        return true;
+    }
+
+    function trimState() {
+        if (!trim) return null;
+        const sel = trimFeatures?.sel.getGeometry().getCoordinates() || [];
+        return {
+            trackId: trim.trackId,
+            start: trim.start,
+            end: trim.end,
+            drawn: !!trimFeatures,
+            pieces: sel.length,
+            points: sel.reduce((n, line) => n + line.length, 0),
+        };
+    }
+
     function canEditLegs() {
         const { selectedId, ordered, clock } = S();
         return !!selectedId && !!ordered && !clock.running && !placeForm.isPicking() && !stopPick
-            && !drawing && !deps.adjustmentsLocked();
+            && !drawing && !trim && !deps.adjustmentsLocked();
     }
 
     // Trajet sous le pixel : le tracé touché, puis son segment le plus
@@ -985,6 +1089,8 @@ export function createParcoursPlan(deps) {
         // déplacement armé.
         disarmMove();
         if (stopPick) return pickStopAt(map, pixel);
+        // Coupe d'une trace : un clic près d'elle place une borne.
+        if (trimClickAt(map, pixel)) return { handled: true };
         const feature = planFeatureAt(map, pixel, ['stop', 'fan', 'via']);
         // Clic hors de l'éventail ouvert : il se referme.
         if (fan && feature?.get('role') !== 'fan') closeFan();
@@ -1649,6 +1755,8 @@ export function createParcoursPlan(deps) {
                 }));
             }
         }
+        // Trace en cours de coupe : sous les points de passage et les étapes.
+        features.push(...trimFeaturesFor(inputs));
         features.push(...viaFeatures);
         // Points ensuite, du dernier au premier : le n° 1 est dessiné
         // au-dessus quand deux étapes se recouvrent. Une base n'est dessinée
@@ -1763,6 +1871,9 @@ export function createParcoursPlan(deps) {
         // Trajet ouvert dans la liste (« from>to », null : aucun) : mis en
         // évidence sur le plan.
         setPickedLeg,
+        // Coupe d'une trace (panneau Traces GPS) : partie choisie sur le plan.
+        setTrackTrim,
+        trimState,
         legFocus: () => [...focusedLegKeys()].sort(),
         startLegDraw,
         cancelLegDraw,

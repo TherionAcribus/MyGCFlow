@@ -130,6 +130,45 @@ class ParseTests(unittest.TestCase):
         self.assertLessEqual(len(kept), 6)
 
 
+class CutTests(unittest.TestCase):
+    """Coupes d'une trace (cut_segments) : bornes interpolées, coupe au
+    milieu en deux segments, morceaux trop courts écartés."""
+    SEG = [[0.0, 0.0, 0], [1.0, 0.0, 100], [2.0, 0.0, 200], [3.0, 0.0, 300]]
+
+    def test_keep_interpolates_both_edges(self):
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], 50, 250, 'keep'),
+                         [[[0.5, 0.0, 50], [1.0, 0.0, 100], [2.0, 0.0, 200], [2.5, 0.0, 250]]])
+
+    def test_keep_on_existing_points_adds_nothing(self):
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], 100, 200, 'keep'),
+                         [[[1.0, 0.0, 100], [2.0, 0.0, 200]]])
+
+    def test_keep_between_two_points(self):
+        # Simplifiée, une ligne droite n'a que ses deux bouts : la coupe
+        # tombe entre eux et reste à sa place.
+        self.assertEqual(parcours_tracks.cut_segments([[[0.0, 0.0, 0], [4.0, 0.0, 400]]], 100, 300, 'keep'),
+                         [[[1.0, 0.0, 100], [3.0, 0.0, 300]]])
+
+    def test_remove_in_the_middle_splits_the_segment(self):
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], 150, 250, 'remove'),
+                         [[[0.0, 0.0, 0], [1.0, 0.0, 100], [1.5, 0.0, 150]],
+                          [[2.5, 0.0, 250], [3.0, 0.0, 300]]])
+
+    def test_remove_the_start_or_the_end(self):
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], -10, 150, 'remove'),
+                         [[[1.5, 0.0, 150], [2.0, 0.0, 200], [3.0, 0.0, 300]]])
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], 250, 999, 'remove'),
+                         [[[0.0, 0.0, 0], [1.0, 0.0, 100], [2.0, 0.0, 200], [2.5, 0.0, 250]]])
+
+    def test_segments_out_of_the_interval_and_empty_result(self):
+        other = [[10.0, 0.0, 1000], [11.0, 0.0, 1100]]
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG, other], 0, 300, 'keep'), [self.SEG])
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG, other], 0, 300, 'remove'), [other])
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], 0, 300, 'remove'), [])
+        # Un seul instant gardé : pas un segment.
+        self.assertEqual(parcours_tracks.cut_segments([self.SEG], 300, 400, 'keep'), [])
+
+
 class ApiTests(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -213,6 +252,40 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call('PATCH', url, json={'utc_offset_minutes': 120}).get_json()['parcours']['utc_offset_minutes'], 120)
         self.assertEqual(self.call('PATCH', url, json={'utc_offset_minutes': 15 * 60}).get_json()['error'], 'utc-offset-invalid')
         self.assertIsNone(self.call('PATCH', url, json={'utc_offset_minutes': None}).get_json()['parcours']['utc_offset_minutes'])
+
+    def test_cut_several_times_then_restore(self):
+        track = self.upload(gpx([straight_walk()])).get_json()['track']
+        url = f'/api/parcours/{self.pid}/tracks/{track["id"]}'
+        t0 = int(START.timestamp())
+        # Garder de la 1re à la 9e minute, puis retirer un morceau au milieu.
+        kept = self.call('POST', f'{url}/cut', json={'start': t0 + 60, 'end': t0 + 540, 'mode': 'keep'})
+        self.assertEqual(kept.status_code, 200, kept.get_json())
+        self.assertTrue(kept.get_json()['track']['trimmed'])
+        self.assertEqual(kept.get_json()['track']['start'], '2025-07-12T08:01:00+00:00')
+        self.assertEqual(kept.get_json()['track']['fullStart'], '2025-07-12T08:00:00+00:00')
+        removed = self.call('POST', f'{url}/cut', json={'start': t0 + 200, 'end': t0 + 300, 'mode': 'remove'})
+        self.assertEqual(removed.status_code, 200, removed.get_json())
+        [served] = self.call('GET', f'/api/parcours/{self.pid}/inputs').get_json()['tracks']
+        self.assertEqual(len(served['segments']), 2)
+        self.assertEqual([s[0][2] - t0 for s in served['segments']], [60, 300])
+        self.assertEqual([s[-1][2] - t0 for s in served['segments']], [200, 540])
+        self.assertEqual(served['end'], '2025-07-12T08:09:00+00:00')
+        # Refus : intervalle à l'envers, mode inconnu, plus rien après la coupe.
+        self.assertEqual(self.call('POST', f'{url}/cut', json={'start': t0 + 300, 'end': t0 + 100, 'mode': 'keep'}).get_json()['error'], 'track-cut-invalid')
+        self.assertEqual(self.call('POST', f'{url}/cut', json={'start': t0, 'end': t0 + 100, 'mode': 'crop'}).get_json()['error'], 'track-cut-invalid')
+        self.assertEqual(self.call('POST', f'{url}/cut', json={'start': t0, 'end': t0 + 600, 'mode': 'remove'}).get_json()['error'], 'track-cut-empty')
+        # Le même fichier renvoyé : toujours le double de la trace raccourcie.
+        again = self.upload(gpx([straight_walk()]))
+        self.assertTrue(again.get_json()['duplicate'])
+        self.assertEqual(ParcoursTrack.query.count(), 1)
+        # Rétablir : la trace complète, plus de trace d'origine gardée.
+        restored = self.call('POST', f'{url}/restore')
+        self.assertEqual(restored.status_code, 200)
+        self.assertFalse(restored.get_json()['track']['trimmed'])
+        self.assertEqual(restored.get_json()['track']['start'], track['start'])
+        self.assertEqual(restored.get_json()['track']['end'], track['end'])
+        self.assertIsNone(db.session.get(ParcoursTrack, track['id']).original_segments)
+        self.assertEqual(self.call('POST', f'/api/parcours/{self.pid}/tracks/9999/restore').status_code, 404)
 
     def test_deleting_the_parcours_deletes_its_tracks(self):
         self.upload(gpx([straight_walk(10)]))

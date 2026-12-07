@@ -198,6 +198,28 @@ def _round(points):
     return [[round(p[0], 6), round(p[1], 6), int(round(p[2]))] for p in points]
 
 
+def _iso(ts: float) -> str:
+    return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
+
+
+def _to_dt(ts: float) -> datetime:
+    return datetime.fromtimestamp(ts, tz=timezone.utc).replace(tzinfo=None)
+
+
+def full_span(row: ParcoursTrack) -> tuple[float, float] | None:
+    """(début, fin) UTC en secondes de la trace TELLE QU'IMPORTÉE : celle
+    gardée à la première coupe, sinon la trace elle-même. Les traces du GPS
+    (gps_tracks._status) se reconnaissent à ce début et cette fin — une
+    trace raccourcie ne doit pas repasser pour « nouvelle »."""
+    if row.original_segments:
+        times = [p[2] for segment in json.loads(row.original_segments) for p in segment]
+        return (min(times), max(times)) if times else None
+    if row.start_utc is None or row.end_utc is None:
+        return None
+    return (row.start_utc.replace(tzinfo=timezone.utc).timestamp(),
+            row.end_utc.replace(tzinfo=timezone.utc).timestamp())
+
+
 def track_to_dict(row: ParcoursTrack, with_points=True) -> dict:
     out = {
         'id': row.id,
@@ -206,7 +228,14 @@ def track_to_dict(row: ParcoursTrack, with_points=True) -> dict:
         'sourcePointCount': row.source_point_count,
         'start': row.start_utc.replace(tzinfo=timezone.utc).isoformat() if row.start_utc else None,
         'end': row.end_utc.replace(tzinfo=timezone.utc).isoformat() if row.end_utc else None,
+        # Raccourcie (« Raccourcir ») : début et fin de la trace complète,
+        # que « Rétablir » rendra.
+        'trimmed': bool(row.original_segments),
     }
+    if row.original_segments:
+        span = full_span(row)
+        out['fullStart'] = _iso(span[0]) if span else None
+        out['fullEnd'] = _iso(span[1]) if span else None
     if with_points:
         out['segments'] = json.loads(row.segments)
     return out
@@ -254,7 +283,9 @@ def save_segments(session, parcours_id: int, name: str, segments, total: int,
     # ensemble ne peuvent pas dépasser le plafond.
     with parcours_store.save_lock(parcours.id):
         for row in session.query(ParcoursTrack).filter_by(parcours_id=parcours.id).all():
-            if hashlib.sha256(row.segments.encode('utf-8')).hexdigest() == digest:
+            # Une trace raccourcie reste le double de son fichier d'origine.
+            if any(hashlib.sha256(text.encode('utf-8')).hexdigest() == digest
+                   for text in (row.segments, row.original_segments) if text):
                 return track_to_dict(row, with_points=False), False
         if replace_id is not None:
             old = session.get(ParcoursTrack, replace_id)
@@ -277,6 +308,129 @@ def save_segments(session, parcours_id: int, name: str, segments, total: int,
         parcours.updated_at = datetime.now()
         session.commit()
         return track_to_dict(row, with_points=False), True
+
+
+# --- Raccourcir une trace -------------------------------------------------
+#
+# Une coupe porte sur un intervalle de temps [start, end] (secondes UTC) :
+# « garder » ne laisse que cet intervalle, « retirer » l'enlève — un segment
+# coupé au milieu devient deux segments, sans ligne entre les deux (le temps
+# passé ailleurs). Les bords sont interpolés à l'instant exact de la coupe :
+# la trace simplifiée peut n'avoir qu'un point par minute dans une ligne
+# droite. Coupes successives sur la trace courante ; la trace complète est
+# gardée à la première (`original_segments`) et « Rétablir » la rend.
+CUT_KEEP = 'keep'
+CUT_REMOVE = 'remove'
+
+
+def _interpolate(a, b, t):
+    if b[2] == a[2]:
+        return [a[0], a[1], int(round(t))]
+    f = (t - a[2]) / (b[2] - a[2])
+    return [round(a[0] + (b[0] - a[0]) * f, 6), round(a[1] + (b[1] - a[1]) * f, 6), int(round(t))]
+
+
+def _clip(segment, low, high):
+    """Morceaux du segment dans [low, high] (bornes interpolées). Un
+    segment aux heures non croissantes (GPS capricieux) peut en donner
+    plusieurs ; un morceau de moins de deux points distincts est écarté."""
+    pieces = []
+    current = []
+    prev = None
+    for point in segment:
+        t = point[2]
+        if low <= t <= high:
+            if not current and prev is not None:
+                current.append(_interpolate(prev, point, low if prev[2] < low else high))
+            current.append(point)
+        else:
+            if current:
+                current.append(_interpolate(prev, point, high if t > high else low))
+                pieces.append(current)
+                current = []
+            elif prev is not None and min(prev[2], t) < low and max(prev[2], t) > high:
+                # Les deux points encadrent tout l'intervalle.
+                edges = (low, high) if prev[2] < t else (high, low)
+                pieces.append([_interpolate(prev, point, edges[0]), _interpolate(prev, point, edges[1])])
+        prev = point
+    if current:
+        pieces.append(current)
+    out = []
+    for piece in pieces:
+        kept = [piece[0]]
+        for point in piece[1:]:
+            if point != kept[-1]:
+                kept.append(point)
+        if len(kept) >= 2:
+            out.append(kept)
+    return out
+
+
+def cut_segments(segments, start: float, end: float, mode: str):
+    """Segments après la coupe (fonction pure, testée seule)."""
+    if mode == CUT_KEEP:
+        return [piece for segment in segments for piece in _clip(segment, start, end)]
+    inf = float('inf')
+    return [piece for segment in segments
+            for piece in _clip(segment, -inf, start) + _clip(segment, end, inf)]
+
+
+def _get_row(session, parcours, track_id):
+    row = session.get(ParcoursTrack, track_id)
+    if row is None or row.parcours_id != parcours.id:
+        raise ParcoursError('track-not-found')
+    return row
+
+
+def _store_segments(row, segments) -> None:
+    times = [p[2] for s in segments for p in s]
+    row.segments = json.dumps(segments, separators=(',', ':'))
+    row.point_count = sum(len(s) for s in segments)
+    row.start_utc = _to_dt(min(times))
+    row.end_utc = _to_dt(max(times))
+
+
+def cut_track(session, parcours_id: int, track_id: int, start, end, mode) -> dict:
+    """Coupe la trace (`mode` : 'keep' ou 'remove' l'intervalle [start,
+    end], secondes UTC). Refus : intervalle invalide ('track-cut-invalid'),
+    rien ne resterait ('track-cut-empty'). Renvoie la trace, sans points."""
+    parcours = parcours_store.get(session, parcours_id)
+    if mode not in (CUT_KEEP, CUT_REMOVE):
+        raise ParcoursError('track-cut-invalid')
+    try:
+        start = float(start)
+        end = float(end)
+    except (TypeError, ValueError):
+        raise ParcoursError('track-cut-invalid') from None
+    if not (math.isfinite(start) and math.isfinite(end)) or end <= start:
+        raise ParcoursError('track-cut-invalid')
+    with parcours_store.save_lock(parcours.id):
+        row = _get_row(session, parcours, track_id)
+        current = json.loads(row.segments)
+        cut = cut_segments(current, start, end, mode)
+        if not cut:
+            raise ParcoursError('track-cut-empty')
+        if cut != current:
+            if not row.original_segments:
+                row.original_segments = row.segments
+            _store_segments(row, cut)
+            parcours.updated_at = datetime.now()
+        session.commit()
+        return track_to_dict(row, with_points=False)
+
+
+def restore_track(session, parcours_id: int, track_id: int) -> dict:
+    """Rend la trace complète gardée à la première coupe (sans effet sur
+    une trace jamais coupée)."""
+    parcours = parcours_store.get(session, parcours_id)
+    with parcours_store.save_lock(parcours.id):
+        row = _get_row(session, parcours, track_id)
+        if row.original_segments:
+            _store_segments(row, json.loads(row.original_segments))
+            row.original_segments = None
+            parcours.updated_at = datetime.now()
+        session.commit()
+        return track_to_dict(row, with_points=False)
 
 
 def delete_track(session, parcours_id: int, track_id: int) -> None:

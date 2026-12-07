@@ -9,6 +9,7 @@ import { formatUtcOffset, offsetSourceLabel, trackRange } from './parcours_label
 import { parcoursStops } from './parcours_model.mjs';
 import { isDerivedStop } from './parcours_reconstruct.mjs';
 import { OFFSET_COMPUTER, OFFSET_MANUAL, trackDiagnosis } from './parcours_tracks.mjs';
+import { moveNearestHandle, trackTimeSpan } from './parcours_track_trim.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -22,11 +23,16 @@ const UTC_OFFSET_CHOICES = Array.from({ length: (26 * 60) / 15 + 1 }, (_, i) => 
 const UTC_SUSPECT_LON_DEG = 10;
 
 // deps : { getState, button, fetchJson, adjustmentsLocked, runUpload,
-//          reloadAdjustments, receiveAdjustments }
+//          reloadAdjustments, receiveAdjustments, setTrackTrim }
 // getState() → { inputs, ordered, utcOffset, homeCenter, trackMatches,
 //                plannedLegs, selectedId }
 export function createTracksPanel(deps) {
     const s = () => deps.getState() || {};
+
+    // Éditeur de coupe (« Raccourcir ») : une trace à la fois, intervalle en
+    // secondes UTC. Reste ouvert après une coupe (plusieurs coupes de
+    // suite), l'intervalle repris sur toute la trace relue.
+    let trimEdit = null;          // { trackId, start, end, reset }
 
     function computerOffsetSuspect() {
         const { inputs, ordered, utcOffset, homeCenter } = s();
@@ -137,11 +143,229 @@ export function createTracksPanel(deps) {
                     warning.append(icon, label);
                     text.append(warning);
                 }
+                if (track.trimmed) {
+                    // Raccourcie : la trace complète reste gardée à côté.
+                    const trimmed = document.createElement('div');
+                    trimmed.className = 'small text-muted parcours-track-trimmed';
+                    trimmed.textContent = t('Raccourcie — trace complète : ${range}', {
+                        range: trackRange({ start: track.fullStart, end: track.fullEnd }, utcOffset.minutes),
+                    });
+                    text.append(trimmed);
+                }
+                const editing = trimEdit?.trackId === track.id;
+                const actions = document.createElement('div');
+                actions.className = 'd-flex align-items-center flex-shrink-0';
+                const cut = deps.button(`btn btn-sm ${editing ? 'btn-primary' : 'btn-ghost-secondary'} parcours-track-trim-toggle`,
+                    'ti-scissors', t('Raccourcir la trace'));
+                cut.setAttribute('aria-expanded', String(editing));
+                cut.disabled = deps.adjustmentsLocked();
+                cut.addEventListener('click', () => toggleTrim(track));
+                actions.append(cut);
+                if (track.trimmed) {
+                    const restore = deps.button('btn btn-sm btn-ghost-secondary parcours-track-restore', 'ti-arrow-back-up',
+                        t('Rétablir la trace complète'));
+                    restore.disabled = deps.adjustmentsLocked();
+                    restore.addEventListener('click', () => confirmRestoreTrack(track));
+                    actions.append(restore);
+                }
                 const remove = deps.button('btn btn-sm btn-ghost-danger parcours-track-delete', 'ti-trash', t('Supprimer la trace'));
                 remove.addEventListener('click', () => confirmDeleteTrack(track));
-                item.append(text, remove);
-                return item;
-            }));
+                actions.append(remove);
+                item.append(text, actions);
+                return editing ? [item, trimEditor(track)] : [item];
+            }).flat());
+        }
+        syncTrim();
+    }
+
+    // --- Raccourcir une trace ---------------------------------------------------
+    //
+    // Curseurs « Début » et « Fin » sur la durée de la trace (heure locale du
+    // parcours, à la seconde) ; la partie choisie est peinte sur le plan
+    // (parcours_plan.mjs › setTrackTrim) et un clic sur la trace y place la
+    // borne la plus proche dans le temps. « Garder cette partie » coupe le
+    // début et la fin ; « Retirer cette partie » enlève un morceau (au
+    // milieu : la trace est coupée en deux). La première coupe garde la
+    // trace complète, que « Rétablir la trace complète » rend.
+    function trackOf(id) {
+        return (s().inputs?.tracks || []).find((track) => track.id === id) || null;
+    }
+
+    function toggleTrim(track) {
+        if (trimEdit?.trackId === track.id) {
+            trimEdit = null;
+        } else {
+            const span = trackTimeSpan(track.segments);
+            trimEdit = span ? { trackId: track.id, start: span[0], end: span[1] } : null;
+        }
+        render();
+    }
+
+    // Éditeur fermé si sa trace a disparu ; intervalle borné à la trace
+    // (relue après une coupe : de nouveau toute la trace).
+    function syncTrim() {
+        const track = trimEdit && trackOf(trimEdit.trackId);
+        const span = track && trackTimeSpan(track.segments);
+        if (trimEdit && (!span || !s().selectedId)) trimEdit = null;
+        if (trimEdit) {
+            if (trimEdit.reset) {
+                trimEdit = { trackId: trimEdit.trackId, start: span[0], end: span[1] };
+            } else {
+                trimEdit.start = Math.min(Math.max(trimEdit.start, span[0]), span[1]);
+                trimEdit.end = Math.min(Math.max(trimEdit.end, trimEdit.start), span[1]);
+            }
+        }
+        deps.setTrackTrim?.(trimEdit ? { ...trimEdit, onPick: pickTrimTime } : null);
+    }
+
+    function clockText(seconds, span) {
+        const offset = s().utcOffset?.minutes || 0;
+        const d = new Date((Math.round(seconds) + offset * 60) * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const time = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+        // Trace sur plusieurs jours : la date devant l'heure.
+        const first = new Date((span[0] + offset * 60) * 1000);
+        const last = new Date((span[1] + offset * 60) * 1000);
+        if (first.getUTCDate() === last.getUTCDate() && first.getUTCMonth() === last.getUTCMonth()) return time;
+        return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${time}`;
+    }
+
+    function durationText(seconds) {
+        const minutes = Math.round(seconds / 60);
+        if (minutes < 1) return t('${n} s', { n: Math.round(seconds) });
+        if (minutes < 60) return t('${n} min', { n: minutes });
+        return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+    }
+
+    function trimEditor(track) {
+        const span = trackTimeSpan(track.segments);
+        const box = document.createElement('div');
+        box.className = 'parcours-track-trim';
+        box.dataset.trackId = String(track.id);
+        const help = document.createElement('div');
+        help.className = 'small text-muted';
+        help.textContent = t('Choisissez une partie de la trace avec les curseurs, ou cliquez sur la trace dans la carte pour y placer la borne la plus proche.');
+        box.append(help);
+        const slider = (cls, label) => {
+            const row = document.createElement('label');
+            row.className = 'd-block small mt-1';
+            const head = document.createElement('div');
+            head.className = 'd-flex justify-content-between';
+            const name = document.createElement('span');
+            name.textContent = label;
+            const value = document.createElement('span');
+            value.className = `fw-medium ${cls}-time`;
+            head.append(name, value);
+            const input = document.createElement('input');
+            input.type = 'range';
+            input.className = `form-range ${cls}`;
+            input.min = String(span[0]);
+            input.max = String(span[1]);
+            input.step = '1';
+            row.append(head, input);
+            box.append(row);
+            return { input, value };
+        };
+        const start = slider('parcours-trim-start', t('Début'));
+        const end = slider('parcours-trim-end', t('Fin'));
+        const summary = document.createElement('div');
+        summary.className = 'small mt-1 parcours-trim-summary';
+        box.append(summary);
+        const buttons = document.createElement('div');
+        buttons.className = 'd-flex flex-wrap gap-2 mt-2';
+        const keep = deps.button('btn btn-sm btn-primary parcours-trim-keep', 'ti-scissors',
+            t('Ne garder que la partie choisie (couper le début et la fin)'), { text: t('Garder cette partie') });
+        const drop = deps.button('btn btn-sm btn-outline-danger parcours-trim-remove', 'ti-eraser',
+            t('Retirer la partie choisie (au milieu : la trace est coupée en deux)'), { text: t('Retirer cette partie') });
+        const close = deps.button('btn btn-sm btn-link parcours-trim-close', 'ti-x', t('Fermer'), { text: t('Fermer') });
+        buttons.append(keep, drop, close);
+        box.append(buttons);
+
+        // Mise à jour sur place (pas de render : le curseur garderait mal le
+        // pointeur en plein glisser).
+        const sync = () => {
+            start.input.value = String(trimEdit.start);
+            end.input.value = String(trimEdit.end);
+            start.value.textContent = clockText(trimEdit.start, span);
+            end.value.textContent = clockText(trimEdit.end, span);
+            const whole = trimEdit.start <= span[0] && trimEdit.end >= span[1];
+            summary.textContent = whole
+                ? t('Toute la trace est choisie.')
+                : t('Partie choisie : ${duration}', { duration: durationText(trimEdit.end - trimEdit.start) });
+            const locked = deps.adjustmentsLocked();
+            keep.disabled = locked || whole || trimEdit.end <= trimEdit.start;
+            drop.disabled = locked || whole || trimEdit.end <= trimEdit.start;
+        };
+        box.syncTrim = sync;
+        start.input.addEventListener('input', () => {
+            trimEdit.start = Math.min(Number(start.input.value), trimEdit.end);
+            sync();
+            syncTrim();
+        });
+        end.input.addEventListener('input', () => {
+            trimEdit.end = Math.max(Number(end.input.value), trimEdit.start);
+            sync();
+            syncTrim();
+        });
+        keep.addEventListener('click', () => cutTrack(track, 'keep'));
+        drop.addEventListener('click', () => cutTrack(track, 'remove'));
+        close.addEventListener('click', () => {
+            trimEdit = null;
+            render();
+        });
+        sync();
+        return box;
+    }
+
+    // Clic sur la trace dans la carte : la borne la plus proche dans le temps.
+    function pickTrimTime(seconds) {
+        if (!trimEdit) return;
+        Object.assign(trimEdit, moveNearestHandle(trimEdit, seconds));
+        const box = el('parcoursTracks')?.querySelector(`.parcours-track-trim[data-track-id="${trimEdit.trackId}"]`);
+        box?.syncTrim?.();
+        syncTrim();
+    }
+
+    async function cutTrack(track, mode) {
+        const { selectedId } = s();
+        if (!selectedId || deps.adjustmentsLocked() || trimEdit?.trackId !== track.id) return;
+        const pid = selectedId;
+        try {
+            await deps.fetchJson(`/api/parcours/${pid}/tracks/${track.id}/cut`, {
+                method: 'POST',
+                body: JSON.stringify({ start: trimEdit.start, end: trimEdit.end, mode }),
+            });
+            // Coupes suivantes : la sélection repart de toute la trace relue.
+            if (trimEdit?.trackId === track.id) trimEdit.reset = true;
+            await deps.reloadAdjustments(pid, { tracks: true });
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+
+    function confirmRestoreTrack(track) {
+        const { selectedId } = s();
+        if (!selectedId || deps.adjustmentsLocked()) return;
+        const name = track.name || t('Trace');
+        showConfirmation(
+            t('Rétablir la trace « ${name} » telle qu’importée ? Toutes ses coupes seront annulées.', { name }),
+            t('Rétablir la trace complète'),
+            () => restoreTrack(track.id),
+            null,
+            { confirmText: t('Rétablir') },
+        );
+    }
+
+    async function restoreTrack(id) {
+        const { selectedId } = s();
+        if (!selectedId || deps.adjustmentsLocked()) return;
+        const pid = selectedId;
+        try {
+            await deps.fetchJson(`/api/parcours/${pid}/tracks/${id}/restore`, { method: 'POST' });
+            if (trimEdit?.trackId === id) trimEdit.reset = true;
+            await deps.reloadAdjustments(pid, { tracks: true });
+        } catch (error) {
+            showToast(error.message, 'error');
         }
     }
 
@@ -293,5 +517,9 @@ export function createTracksPanel(deps) {
         offset?.addEventListener('change', () => setUtcOffset(offset.value === '' ? null : Number(offset.value)));
     }
 
-    return { bind, render, upload, offsetSuspect: computerOffsetSuspect };
+    return {
+        bind, render, upload, offsetSuspect: computerOffsetSuspect,
+        // Relevé des tests : éditeur de coupe ouvert ({ trackId, start, end }) ou null.
+        trimEdit: () => (trimEdit ? { trackId: trimEdit.trackId, start: trimEdit.start, end: trimEdit.end } : null),
+    };
 }

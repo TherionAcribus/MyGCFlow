@@ -109,6 +109,21 @@ class GpsTracksTests(_Base):
         again = self.add([tracks['Current.gpx']['id']])
         self.assertEqual((again['added'], again['duplicates']), (0, 1))
 
+    def test_trimmed_track_stays_imported(self):
+        # Raccourcie (début et fin coupés), la trace reste reconnue par sa
+        # version complète : ni « nouvelle », ni « plus longue ».
+        self.write('Current/Current.gpx', [walk(utc(2025, 7, 12, 7, 30), 180)], name='ACTIVE LOG')
+        self.add([self.listing()['Current.gpx']['id']])
+        row = ParcoursTrack.query.filter_by(parcours_id=self.pid).one()
+        start = utc(2025, 7, 12, 8, 0).timestamp()
+        response = self.post(f"/api/parcours/{self.pid}/tracks/{row.id}/cut",
+                             {'start': start, 'end': start + 3600, 'mode': 'keep'})
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertEqual(self.listing()['Current.gpx']['status'], 'imported')
+        again = self.add([self.listing()['Current.gpx']['id']])
+        self.assertEqual((again['added'], again['replaced'], again['duplicates']), (0, 0, 1))
+        self.assertEqual(ParcoursTrack.query.filter_by(parcours_id=self.pid).count(), 1)
+
     def test_current_track_grown_replaces_the_earlier_import(self):
         self.write('Current/Current.gpx', [walk(utc(2025, 7, 12, 7, 30), 120)], name='ACTIVE LOG')
         self.add([self.listing()['Current.gpx']['id']])

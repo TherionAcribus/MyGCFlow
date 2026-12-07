@@ -270,3 +270,88 @@ test('suppression d’une trace : confirmation nommée, annuler la conserve, rie
   await expect.poll(async () => (await snapshot(page)).tracks.length).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('raccourcir une trace : garder une partie, retirer un morceau au milieu, clic sur la carte, rétablir', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  await page.locator('#parcoursTrackInput').setInputFiles(TRACE);
+  await expect.poll(async () => (await snapshot(page)).tracks.length, { timeout: 30_000 }).toBe(1);
+  await expect.poll(async () => Object.keys((await snapshot(page)).trackTimes).sort())
+    .toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+  const utc = (h, m) => Date.UTC(2025, 6, 12, h, m) / 1000;
+  const iso = (h, m) => new Date(utc(h, m) * 1000).toISOString().replace('.000Z', '+00:00');
+
+  // Éditeur ouvert : toute la trace choisie, peinte sur le plan ; rien à
+  // couper tant que la sélection est entière.
+  await page.locator('.parcours-track-trim-toggle').click();
+  const editor = page.locator('.parcours-track-trim');
+  await expect(editor).toBeVisible();
+  let state = await snapshot(page);
+  expect(state.trackTrim.edit).toEqual({ trackId: state.tracks[0].id, start: utc(7, 30), end: utc(11, 20) });
+  expect(state.trackTrim.plan).toMatchObject({ drawn: true, pieces: 1 });
+  await expect(editor.locator('.parcours-trim-keep')).toBeDisabled();
+  await expect(editor.locator('.parcours-trim-summary')).toHaveText('Toute la trace est choisie.');
+
+  // Garder à partir de 08:30 UTC : la pause près de GCPAR03 (08:10) s'en va.
+  await editor.locator('.parcours-trim-start').fill(String(utc(8, 30)));
+  await expect(editor.locator('.parcours-trim-keep')).toBeEnabled();
+  await expect.poll(async () => (await snapshot(page)).trackTrim.plan.start).toBe(utc(8, 30));
+  await editor.locator('.parcours-trim-keep').click();
+  await expect.poll(async () => (await snapshot(page)).tracks[0]?.start).toBe(iso(8, 30));
+  state = await snapshot(page);
+  expect(state.tracks[0]).toMatchObject({ trimmed: true, end: iso(11, 20), segments: 1 });
+  expect(Object.keys(state.trackTimes).sort()).toEqual(['GCPAR01', 'GCPAR02']);
+  await expect(page.locator('.parcours-track-trimmed')).toContainText('Raccourcie');
+  // L'éditeur reste ouvert pour une autre coupe, sur toute la trace relue.
+  await expect(editor).toBeVisible();
+  expect(state.trackTrim.edit).toMatchObject({ start: utc(8, 30), end: utc(11, 20) });
+
+  // Retirer un morceau au milieu (09:30 → 10:20) : deux segments, sans
+  // ligne entre eux ; les deux pauses restantes gardent leur heure.
+  await editor.locator('.parcours-trim-start').fill(String(utc(9, 30)));
+  await editor.locator('.parcours-trim-end').fill(String(utc(10, 20)));
+  await editor.locator('.parcours-trim-remove').click();
+  await expect.poll(async () => (await snapshot(page)).tracks[0]?.segments).toBe(2);
+  expect(Object.keys((await snapshot(page)).trackTimes).sort()).toEqual(['GCPAR01', 'GCPAR02']);
+  await expect.poll(async () => (await snapshot(page)).trackTrim.plan?.pieces).toBe(2);
+
+  // Clic sur la trace dans la carte : la borne la plus proche y vient.
+  const before = (await snapshot(page)).trackTrim.edit;
+  const pixel = await page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    const map = app.getMap();
+    const layer = map.getLayers().getArray().find((l) => l.get('name') === 'parcours');
+    const full = layer.getSource().getFeatures().find((f) => f.get('role') === 'trimTrack');
+    const line = full.getGeometry().getCoordinates()[0];
+    const at = line[Math.floor(line.length / 4)];
+    map.getView().setCenter(at);
+    map.renderSync();
+    return map.getPixelFromCoordinate(at);
+  });
+  const box = await page.locator('.ol-viewport').boundingBox();
+  await page.mouse.click(box.x + pixel[0], box.y + pixel[1]);
+  await expect.poll(async () => (await snapshot(page)).trackTrim.edit.start).toBeGreaterThan(before.start);
+  expect((await snapshot(page)).trackTrim.edit.end).toBe(before.end);
+  // Pas de bulle d'étape ni de point de passage posé par ce clic.
+  await expect(page.locator('#gcPopup.is-visible')).toHaveCount(0);
+
+  // Rétablir : confirmation, puis la trace complète et ses trois étapes.
+  await page.locator('.parcours-track-restore').click();
+  const modal = page.locator('.gcm-confirm-modal.show');
+  await expect(modal.locator('.gcm-confirm-message')).toContainText('Toutes ses coupes seront annulées');
+  await modal.locator('[data-gcm-role="confirm"]').click();
+  await expect.poll(async () => (await snapshot(page)).tracks[0]?.trimmed).toBe(false);
+  state = await snapshot(page);
+  expect(state.tracks[0]).toMatchObject({ start: iso(7, 30), end: iso(11, 20), segments: 1 });
+  await expect.poll(async () => Object.keys((await snapshot(page)).trackTimes).sort())
+    .toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+  await expect(page.locator('.parcours-track-restore')).toHaveCount(0);
+
+  // Fermer : plus rien sur le plan.
+  await editor.locator('.parcours-trim-close').click();
+  await expect(editor).toHaveCount(0);
+  state = await snapshot(page);
+  expect(state.trackTrim).toEqual({ edit: null, plan: null });
+  expect(errors).toEqual([]);
+});
