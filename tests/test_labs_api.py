@@ -37,12 +37,12 @@ NODE = shutil.which("node")
 PLAYER_GUID = "11111111-1111-4111-8111-111111111111"
 
 
-def _lab_logs_page(adventure, *log_ids):
+def _lab_logs_page(adventure, *log_ids, day="2024-05-14"):
     """Une Adventure de l'historique /logs, telle que le site la renvoie."""
     return {"adventureId": adventure, "adventureTitle": f"Adventure {adventure}",
             "isArchived": False,
             "playerLogs": [{"id": i, "stageId": f"stage-{i}", "stageTitle": f"Étape {i}",
-                            "dateLogged": "2024-05-14T10:00:00+02:00",
+                            "dateLogged": f"{day}T10:00:00+02:00",
                             "isArchived": False} for i in log_ids]}
 ADVENTURE_REMOVED = "fa1e0000-0000-4000-8000-000000000004"
 ADVENTURE_PARTIAL = "fa1e0000-0000-4000-8000-000000000002"
@@ -968,8 +968,10 @@ class LabsAutomationTests(LabsApiTests):
         self.addCleanup(shutil.rmtree, folder, True)
         link = folder / "bookmarklet.txt"
         link.write_text(js, encoding="utf-8")
+        scenario_file = folder / "scenario.json"
+        scenario_file.write_text(json.dumps(scenario), encoding="utf-8")
         done = subprocess.run(
-            [NODE, str(BOOKMARKLET_HARNESS), str(link), json.dumps(scenario)],
+            [NODE, str(BOOKMARKLET_HARNESS), str(link), f"@{scenario_file}"],
             capture_output=True, timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", "replace"))
         return json.loads(done.stdout.decode("utf-8"))
@@ -1498,6 +1500,159 @@ class LabsAutomationTests(LabsApiTests):
             self.assertFalse(m.called)
             self.assertIsNone(import_result["fetch_task_id"])
             self.assertIs(task_manager.get_last("lab_fetch_coords"), before)
+
+    # --- Demande de collecte de la page Parcours ----------------------------
+
+    LABS_ORIGIN = "https://labs.geocaching.com"
+
+    def _labs_request(self, fetch_coords=True):
+        import blueprints.labs as labs_mod
+        return labs_mod.save_labs_request("Vacances", date(2024, 6, 1), date(2024, 6, 5),
+                                          parcours_id=7, fetch_coords=fetch_coords)
+
+    def _current_labs_request(self):
+        import blueprints.labs as labs_mod
+        return labs_mod.current_labs_request()
+
+    def _receive(self, **headers):
+        return self.client.post('/api/labs/receive', data=HISTORY.read_bytes(),
+                                content_type='application/json',
+                                headers={"X-MyGCFlow-Token": "tok-receive", **headers})
+
+    def test_receive_state_serves_the_parcours_request(self):
+        self._set_token()
+        self.assertEqual(self.client.get('/api/labs/receive/state').status_code, 403)
+        headers = {"X-MyGCFlow-Token": "tok-receive", "Origin": self.LABS_ORIGIN}
+        rv = self.client.get('/api/labs/receive/state', headers=headers)
+        self.assertEqual(rv.status_code, 200)
+        self.assertIsNone(rv.get_json()["request"])
+        self.assertEqual(rv.headers.get("Access-Control-Allow-Origin"), self.LABS_ORIGIN)
+        asked = self._labs_request()
+        body = self.client.get('/api/labs/receive/state', headers=headers).get_json()
+        self.assertEqual(body["request"], {"id": asked["id"], "label": "Vacances",
+                                           "date_start": "2024-06-01", "date_end": "2024-06-05"})
+        # Lue sans être consommée : elle disparaît à la réception.
+        self.assertIsNotNone(self._current_labs_request())
+        # Preflight : la GET et l'en-tête de demande sont autorisés.
+        rv = self.client.options('/api/labs/receive/state', headers={"Origin": self.LABS_ORIGIN})
+        self.assertIn("GET", rv.headers["Access-Control-Allow-Methods"])
+        self.assertIn("X-MyGCFlow-Request", rv.headers["Access-Control-Allow-Headers"])
+
+    def test_receive_for_the_request_fetches_only_its_dates(self):
+        """Opt-in global coupé : le choix de la demande prime, et lab2gpx
+        n'est interrogé que pour les Adventures des dates du parcours."""
+        self._set_token()
+        asked = self._labs_request()
+        with mock.patch.object(lcp, "fetch_gpx_batches", side_effect=_fake_fetch()) as m:
+            rv = self._receive(**{"X-MyGCFlow-Request": asked["id"]})
+            self.assertEqual(rv.status_code, 202, rv.get_json())
+            st = self._wait_task(rv.get_json()["task_id"])
+            self.assertEqual(st.state, "finished", st.error)
+            self.assertEqual((st.result["request_id"], st.result["parcours_id"]), (asked["id"], 7))
+            self.assertIsNotNone(st.result["fetch_task_id"])
+            self.assertEqual(self._wait_task(st.result["fetch_task_id"]).state, "finished")
+        self.assertEqual(m.call_args[0][0], [ADVENTURE_PARTIAL])
+        self.assertIsNone(self._current_labs_request())
+
+    def test_receive_for_a_request_without_positions_skips_lab2gpx(self):
+        self._set_token()
+        self.client.put('/api/settings', json={"labs_auto_fetch_coords": True})
+        asked = self._labs_request(fetch_coords=False)
+        with mock.patch.object(lcp, "fetch_gpx_batches") as m:
+            rv = self._receive(**{"X-MyGCFlow-Request": asked["id"]})
+            st = self._wait_task(rv.get_json()["task_id"])
+            time.sleep(0.3)
+        self.assertEqual(st.state, "finished", st.error)
+        self.assertIsNone(st.result["fetch_task_id"])
+        self.assertFalse(m.called)
+
+    def test_receive_from_an_older_bookmarklet_satisfies_the_request(self):
+        """Favori installé avant les demandes : pas d'en-tête, mais tout
+        l'historique — la demande est satisfaite elle aussi."""
+        self._set_token()
+        asked = self._labs_request(fetch_coords=False)
+        rv = self._receive()
+        st = self._wait_task(rv.get_json()["task_id"])
+        self.assertEqual(st.result["request_id"], asked["id"])
+        self.assertIsNone(self._current_labs_request())
+
+    def test_receive_for_another_request_keeps_the_current_one(self):
+        self._set_token()
+        asked = self._labs_request()
+        rv = self._receive(**{"X-MyGCFlow-Request": "f" * 32})
+        st = self._wait_task(rv.get_json()["task_id"])
+        self.assertIsNone(st.result["request_id"])
+        self.assertIsNone(st.result["fetch_task_id"])
+        self.assertEqual(self._current_labs_request()["id"], asked["id"])
+
+    def test_fetch_coordinates_limited_to_a_date_range(self):
+        self._import_history()
+        url = '/api/labs/fetch-coordinates'
+        self.assertEqual(self.client.post(url, json={"date_start": "2030-01-01",
+                                                     "date_end": "2030-01-02"}).status_code, 400)
+        self.assertEqual(self.client.post(url, json={"date_start": "hier",
+                                                     "date_end": "2024-06-05"}).status_code, 400)
+        self.assertEqual(self.client.post(url, json={"date_start": "2024-06-05",
+                                                     "date_end": "2024-06-01"}).status_code, 400)
+        with mock.patch.object(lcp, "fetch_gpx_batches", side_effect=_fake_fetch()) as m:
+            rv = self.client.post(url, json={"date_start": "2024-06-01", "date_end": "2024-06-05"})
+            self.assertEqual(rv.status_code, 202, rv.get_json())
+            self.assertEqual(rv.get_json()["adventures"], 1)
+            self.assertEqual(self._wait_task(rv.get_json()["task_id"]).state, "finished")
+        self.assertEqual(m.call_args[0][0], [ADVENTURE_PARTIAL])
+
+    @unittest.skipUnless(NODE, "node introuvable")
+    def test_bookmarklet_sends_only_the_requested_dates(self):
+        pages = [[_lab_logs_page("adv-1", 1, 2), _lab_logs_page("adv-2", 3, day="2024-06-02"),
+                  _lab_logs_page("adv-3", 4, day="2024-06-09")]]
+        asked = {"id": "a" * 32, "label": "Vacances",
+                 "date_start": "2024-06-01", "date_end": "2024-06-05"}
+        out = self._run_bookmarklet(playerId=None, pages=pages, request=asked)
+        received = out["received"]
+        self.assertIsNotNone(received, out["said"])
+        self.assertEqual([d["log_id"] for d in received["body"]["discoveries"]], [3])
+        self.assertEqual(received["body"]["coverage"], "partial")
+        self.assertEqual(received["headers"]["X-MyGCFlow-Request"], "a" * 32)
+        # L'état est lu avec le jeton, sans les cookies de la page.
+        token = self.manager.get_app_settings().labs_receive_token
+        self.assertEqual(out["stateReads"][0]["headers"]["X-MyGCFlow-Token"], token)
+        self.assertEqual(out["stateReads"][0]["credentials"], "omit")
+        self.assertTrue(any("Vacances" in text for text in out["said"]), out["said"])
+        self.assertIn("1", out["said"][-1])
+
+    @unittest.skipUnless(NODE, "node introuvable")
+    def test_bookmarklet_stops_reading_once_past_the_requested_dates(self):
+        """Le site trie les Adventures par dernier log décroissant, avec des
+        écarts : une Adventure en retard derrière 33 plus anciennes est
+        gardée, et la lecture s'arrête après 150 Adventures consécutives
+        plus anciennes que la plage, au lieu de parcourir tout l'historique."""
+        from datetime import timedelta
+        top = date(2026, 12, 7)
+        items = [_lab_logs_page(f"adv-{k}", 1000 + k, day=(top - timedelta(days=k)).isoformat())
+                 for k in range(300)]
+        items.insert(40, _lab_logs_page("adv-late", 1, day="2026-12-05"))
+        asked = {"id": "b" * 32, "label": "Semaine",
+                 "date_start": "2026-12-01", "date_end": "2026-12-07"}
+        out = self._run_bookmarklet(playerId=None, pages=[items], request=asked)
+        received = out["received"]
+        self.assertIsNotNone(received, out["said"])
+        self.assertEqual(sorted(d["log_id"] for d in received["body"]["discoveries"]),
+                         [1] + list(range(1000, 1007)))
+        # 4 pages de 50 lues (arrêt après la 4e) au lieu des 7 de l'historique.
+        self.assertEqual(len([r for r in out["requests"] if r["take"] > 1]), 4)
+        # Le bandeau compte les étapes retenues, pas les étapes lues.
+        self.assertTrue(any("Adventures parcourues, 8 étapes" in text for text in out["said"]),
+                        out["said"])
+
+    @unittest.skipUnless(NODE, "node introuvable")
+    def test_bookmarklet_collects_everything_when_the_state_is_unreadable(self):
+        pages = [[_lab_logs_page("adv-1", 1), _lab_logs_page("adv-2", 2, day="2024-06-02")]]
+        out = self._run_bookmarklet(playerId=None, pages=pages, stateFails=True)
+        received = out["received"]
+        self.assertIsNotNone(received, out["said"])
+        self.assertEqual(len(received["body"]["discoveries"]), 2)
+        self.assertEqual(received["body"]["coverage"], "complete")
+        self.assertNotIn("X-MyGCFlow-Request", received["headers"])
 
 
 if __name__ == "__main__":

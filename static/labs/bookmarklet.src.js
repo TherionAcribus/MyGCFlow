@@ -27,7 +27,10 @@
     sent: __T_SENT__,
     error: __T_ERROR__,
     prefix: __T_PREFIX__,
-    scroll: __T_SCROLL__
+    scroll: __T_SCROLL__,
+    request: __T_REQUEST__,
+    progressRequest: __T_PROGRESS_REQUEST__,
+    sentRequest: __T_SENT_REQUEST__
   };
 
   // @include lab_logs_core.js
@@ -43,6 +46,10 @@
   })();
   var fill = function (template, adventures, stages) {
     return template.replace('${adv}', adventures).replace('${disc}', stages);
+  };
+  var fillRequest = function (template, request, stages, adventures) {
+    return template.replace('${label}', request.label || '').replace('${start}', request.date_start)
+      .replace('${end}', request.date_end).replace('${disc}', stages).replace('${adv}', adventures);
   };
 
   // Sans effet tant qu'aucune interception n'est posée — en particulier quand
@@ -75,6 +82,28 @@
       }).catch(function () {});
     };
     ping(0, 0, true);
+
+    // Demande de la page Parcours (section « Adventure Lab ») : tout
+    // l'historique est parcouru, mais seules les étapes trouvées à ses
+    // dates sont envoyées. État illisible (application ancienne, réseau) :
+    // collecte complète, comme avant.
+    var collectRequest = null;
+    try {
+      var stateResponse = await fetch(ORIGIN + '/api/labs/receive/state', {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        headers: { 'X-MyGCFlow-Token': TOKEN }
+      });
+      if (stateResponse.ok) {
+        collectRequest = (await stateResponse.json()).request || null;
+      }
+    } catch (e) {
+      collectRequest = null;
+    }
+    if (collectRequest) {
+      say(fillRequest(MESSAGES.request, collectRequest, 0));
+    }
 
     var ask = function (id) {
       return fetch(API_URL, {
@@ -250,20 +279,34 @@
       localStorage.setItem(STORAGE_KEY, pick);
     }
 
+    // Demande : le cœur ne garde que les étapes de la plage et s'arrête
+    // une fois la plage dépassée — `stages` compte alors les étapes gardées.
+    var range = collectRequest
+      ? { start: collectRequest.date_start, end: collectRequest.date_end } : null;
     var result = await mygcflowCollectLabLogs(pick, function (adventures, stages) {
-      say(fill(MESSAGES.progress, adventures, stages));
+      say(collectRequest ? fillRequest(MESSAGES.progressRequest, collectRequest, stages, adventures)
+        : fill(MESSAGES.progress, adventures, stages));
       ping(adventures, stages, false);
-    });
+    }, range);
+
+    var payload = mygcflowLabFindsPayload(result.discoveries);
+    var headers = { 'Content-Type': 'application/json', 'X-MyGCFlow-Token': TOKEN };
+    if (collectRequest) {
+      payload.coverage = 'partial';
+      headers['X-MyGCFlow-Request'] = collectRequest.id;
+    }
 
     say(MESSAGES.sending);
     var response = await fetch(ORIGIN + '/api/labs/receive', {
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
-      headers: { 'Content-Type': 'application/json', 'X-MyGCFlow-Token': TOKEN },
-      body: JSON.stringify(mygcflowLabFindsPayload(result.discoveries))
+      headers: headers,
+      body: JSON.stringify(payload)
     });
-    if (response.status === 202) {
+    if (response.status === 202 && collectRequest) {
+      say(fillRequest(MESSAGES.sentRequest, collectRequest, payload.discoveries.length));
+    } else if (response.status === 202) {
       say(fill(MESSAGES.sent, result.adventureIds.length, result.discoveries.length));
     } else {
       var detail = '';

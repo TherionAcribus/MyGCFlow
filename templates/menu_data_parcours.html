@@ -312,6 +312,71 @@
                 </div>
             </details>
 
+            <!-- Adventure Lab des dates du parcours (parcours_labs.js) :
+                 demande de collecte limitée aux dates du parcours, lue par
+                 le favori « Lab Caches » ; positions par lab2gpx. -->
+            <details id="parcoursLabsCard" class="stats-form-section parcours-enrich" data-enrich-key="labs" hidden>
+                <summary class="gc-subsection-title"><i class="ti ti-flask text-muted me-1" aria-hidden="true"></i>{{ _("Adventure Lab") }}<span id="parcoursLabsHint" class="stats-form-summary-hint"></span><i class="ti ti-chevron-right stats-form-chevron" aria-hidden="true"></i></summary>
+                <div class="stats-form-section-body">
+                    <div class="form-hint text-muted mb-2">
+                        {{ _("Le favori « MyGCFlow — Lab Caches » relit votre historique sur labs.geocaching.com et n'envoie que les étapes trouvées aux dates de ce parcours. Elles rejoignent vos Lab Caches : rien n'est retiré.") }}
+                    </div>
+                    <div id="parcoursLabsSummary" class="small mb-2" aria-live="polite"></div>
+                    <div id="parcoursLabsExcluded" class="form-hint text-warning mb-2" hidden>
+                        <i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ _("Ce parcours n'affiche pas les Labs : cochez « Inclure mes étapes Adventure Lab » en modifiant le parcours.") }}
+                    </div>
+                    <div id="parcoursLabsChoose">
+                        <label class="form-check mb-1">
+                            <input type="checkbox" id="parcoursLabsFetchCoords" class="form-check-input" checked>
+                            <span class="form-check-label">{{ _("Placer les étapes sur la carte (service lab2gpx)") }}</span>
+                        </label>
+                        <div class="form-hint text-muted mb-2">
+                            {{ _("Sans position, une étape Lab n'entre pas dans le parcours. Le service public lab2gpx la donne à partir de l'identifiant de l'Adventure — aucun identifiant de compte n'est transmis.") }}
+                        </div>
+                        <div id="parcoursLabsOther" class="form-hint text-warning mb-2" hidden></div>
+                        <button type="button" id="btnParcoursLabsPrepare" class="btn btn-sm btn-outline-primary">
+                            <i class="ti ti-player-play me-1" aria-hidden="true"></i>{{ _("Préparer la collecte") }}
+                        </button>
+                    </div>
+                    <div id="parcoursLabsReady" class="alert alert-info py-2 px-3 mb-0" hidden>
+                        <div id="parcoursLabsReadyText" class="mb-1"></div>
+                        <div class="small mb-2">
+                            {{ _("Ouvrez") }}
+                            <a href="https://labs.geocaching.com/logs" target="_blank" rel="noopener noreferrer">{{ _("vos logs Adventure Lab") }}</a>{{ _(", connectez-vous, puis cliquez ce favori.") }}
+                        </div>
+                        <div class="small mb-2">
+                            {{ _("Pas encore installé, ou installé avant cette version ? Glissez-le dans la barre de favoris de votre navigateur :") }}
+                            <a id="parcoursLabsBookmarklet" class="btn btn-sm btn-primary ms-1" href="#" draggable="false" aria-disabled="true" tabindex="-1">
+                                <i class="ti ti-bookmark me-1" aria-hidden="true"></i><span id="parcoursLabsBookmarkletLabel">{{ _("Préparation du favori…") }}</span>
+                            </a>
+                        </div>
+                        <div id="parcoursLabsProgress" class="small fw-bold mb-2" aria-live="polite" hidden></div>
+                        <button type="button" id="btnParcoursLabsCancel" class="btn btn-sm btn-outline-secondary">{{ _("Annuler la demande") }}</button>
+                    </div>
+                    <!-- Import puis positions (tâches Labs, suivies par
+                         GET /api/parcours/<id>/labs) : la même opération
+                         que la carte « Mes Lab Caches », lancée d'ici ou
+                         d'ailleurs. `hidden` sur le bloc extérieur, `d-flex`
+                         sur l'intérieur : réunis, la classe (!important)
+                         l'emporte et le bloc ne se masque jamais. -->
+                    <div id="parcoursLabsActivity" class="small mt-2" role="status" hidden>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="spinner-border spinner-border-sm text-primary flex-shrink-0" aria-hidden="true"></span>
+                            <span id="parcoursLabsActivityText"></span>
+                        </div>
+                    </div>
+                    <div id="parcoursLabsFetchRow" class="mt-2" hidden>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span id="parcoursLabsFetchText" class="small"></span>
+                            <button type="button" id="btnParcoursLabsFetch" class="btn btn-sm btn-outline-primary">
+                                <i class="ti ti-map-pin-check me-1" aria-hidden="true"></i>{{ _("Placer avec lab2gpx") }}
+                            </button>
+                        </div>
+                    </div>
+                    <div id="parcoursLabsStatus" class="small text-muted mt-2" aria-live="polite"></div>
+                </div>
+            </details>
+
             <!-- Compléter depuis geocaching.com (MyGCFlow_Plan_Parcours.md
                  § 15.3) : demande de collecte limitée aux caches du parcours,
                  lue par le favori « Mes logs ». Piloté par parcours_collect.js. -->

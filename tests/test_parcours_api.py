@@ -624,6 +624,94 @@ class CollectRequestTests(_Base):
         self.assertIsNone(self.gc_logs.current_collect_request())
 
 
+class LabsRequestTests(_Base):
+    """Section « Adventure Lab » d'Enrichir : Labs des dates du parcours et
+    demande de collecte limitée à ces dates, lue par le favori Labs."""
+
+    def setUp(self):
+        super().setUp()
+        import blueprints.labs as labs_mod
+        patcher = mock.patch.object(labs_mod, "PENDING_ROOT", Path(self.tmpdir.name) / "pending_labs")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.labs = labs_mod
+
+    def state(self, parcours_id):
+        response = self.get(f"/api/parcours/{parcours_id}/labs")
+        self.assertEqual(response.status_code, 200, response.get_json())
+        return response.get_json()
+
+    def test_counts_the_labs_of_its_dates(self):
+        collection = LabCollection(uid="default", revision=3)
+        db.session.add(collection)
+        db.session.flush()
+        placed = dict(collection_id=collection.id, coordinate_status=LabDiscovery.COORD_RESOLVED,
+                      latitude=45.3, longitude=5.3)
+        db.session.add(LabDiscovery(local_uid="l1", adventure_uuid="a1", found_date=date(2025, 7, 12), **placed))
+        db.session.add(LabDiscovery(local_uid="l2", adventure_uuid="a1", found_date=date(2025, 7, 13), **placed))
+        db.session.add(LabDiscovery(local_uid="l3", adventure_uuid="a2", found_date=date(2025, 7, 13),
+                                    collection_id=collection.id))                        # sans position
+        db.session.add(LabDiscovery(local_uid="l4", adventure_uuid="a3", found_date=date(2025, 8, 1),
+                                    collection_id=collection.id))                        # hors plage
+        db.session.commit()
+        parcours = self.create()
+        state = self.state(parcours["id"])
+        self.assertEqual((state["ready"], state["unresolved"], state["fetchable"]), (2, 1, 1))
+        self.assertEqual((state["date_start"], state["date_end"]), ("2025-07-12", "2025-07-13"))
+        self.assertEqual(state["revision"], 3)
+        self.assertTrue(state["include_labs"])
+        self.assertIsNone(state["request"])
+        self.assertIsNone(state["active_task"])
+
+    def test_without_collection(self):
+        state = self.state(self.create()["id"])
+        self.assertEqual((state["ready"], state["unresolved"], state["fetchable"], state["revision"]),
+                         (0, 0, 0, 0))
+
+    def test_request_lifecycle(self):
+        parcours = self.create()
+        response = self.post(f"/api/parcours/{parcours['id']}/labs/collect", {"fetch_coords": False})
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertFalse(response.get_json()["request"]["fetch_coords"])
+        asked = self.labs.current_labs_request()
+        self.assertEqual((asked["label"], asked["parcours_id"], asked["date_start"], asked["date_end"]),
+                         ("Vacances", parcours["id"], "2025-07-12", "2025-07-13"))
+
+        # Un autre parcours voit la demande en attente, sans pouvoir la retirer.
+        other = self.create(name="Autre", date_start="2025-08-01", date_end="2025-08-01")
+        self.assertEqual(self.state(other["id"])["otherRequest"], "Vacances")
+        self.delete(f"/api/parcours/{other['id']}/labs/collect")
+        self.assertIsNotNone(self.labs.current_labs_request())
+
+        # Par défaut, les positions sont demandées à lab2gpx.
+        response = self.post(f"/api/parcours/{parcours['id']}/labs/collect", {})
+        self.assertTrue(response.get_json()["request"]["fetch_coords"])
+        response = self.delete(f"/api/parcours/{parcours['id']}/labs/collect")
+        self.assertIsNone(response.get_json()["request"])
+        self.assertIsNone(self.labs.current_labs_request())
+
+    def test_deleting_the_parcours_cancels_its_request(self):
+        parcours = self.create()
+        self.post(f"/api/parcours/{parcours['id']}/labs/collect", {})
+        self.delete(f"/api/parcours/{parcours['id']}")
+        self.assertIsNone(self.labs.current_labs_request())
+
+    def test_refusals(self):
+        parcours = self.create()
+        url = f"/api/parcours/{parcours['id']}/labs/collect"
+        self.assertEqual(self.post(url, {"fetch_coords": "oui"}).status_code, 400)
+        self.assertEqual(self.get("/api/parcours/999/labs").status_code, 404)
+        self.assertEqual(self.post("/api/parcours/999/labs/collect", {}).status_code, 404)
+        self.assertIsNone(self.labs.current_labs_request())
+
+    def test_expired_request_is_forgotten(self):
+        parcours = self.create()
+        self.post(f"/api/parcours/{parcours['id']}/labs/collect", {})
+        with mock.patch.object(self.labs, "LABS_REQUEST_TTL_SECONDS", -1):
+            self.assertIsNone(self.labs.current_labs_request())
+        self.assertIsNone(self.state(parcours["id"])["request"])
+
+
 class AdjustmentTests(_Base):
     def patch(self, url, json):
         return self.client.patch(url, json=json, headers={"Origin": HOST}, base_url=HOST)

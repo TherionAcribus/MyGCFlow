@@ -1,10 +1,10 @@
 // Exécute le favori « MyGCFlow — Lab Caches » généré par l'application dans
 // une fausse page labs.geocaching.com/logs, et imprime ce qu'il a fait.
 //
-//   node bookmarklet_harness.cjs <fichier du lien javascript:> <scénario JSON>
+//   node bookmarklet_harness.cjs <fichier du lien javascript:> <scénario JSON | @fichier>
 //
 // Scénario : { remembered, playerId, pages, html, refuseTakeAbove, prompt,
-//             expireHook }.
+//             expireHook, request, stateFails }.
 // - playerId : seul identifiant auquel le faux site renvoie de l'historique
 //   (null = joueur déduit de la session) ;
 // - pages : pages d'Adventures servies à la suite (tableaux d'items).
@@ -12,7 +12,11 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const href = fs.readFileSync(process.argv[2], 'utf-8').trim();
-const scenario = JSON.parse(process.argv[3] || '{}');
+// `@chemin` : scénario lu dans un fichier (la ligne de commande Windows
+// est bornée à ~32 000 caractères — trop peu pour un long historique).
+const rawScenario = process.argv[3] || '{}';
+const scenario = JSON.parse(rawScenario.startsWith('@')
+  ? fs.readFileSync(rawScenario.slice(1), 'utf-8') : rawScenario);
 if (!href.startsWith('javascript:')) {
   throw new Error('lien javascript: attendu');
 }
@@ -25,6 +29,7 @@ if (scenario.remembered) {
 }
 let received = null;
 const pings = [];
+const stateReads = [];
 
 const playerId = scenario.playerId === undefined ? null : scenario.playerId;
 const pages = scenario.pages || [];
@@ -37,6 +42,15 @@ async function fakeFetch(url, options) {
     received = { url: target, headers: options.headers, body: JSON.parse(options.body),
                  credentials: options.credentials };
     return { status: 202, ok: true, text: async () => '' };
+  }
+  // État lu au démarrage : demande de collecte de la page Parcours
+  // (`scenario.request`, null par défaut) ; `stateFails` simule une
+  // application qui ne connaît pas la route.
+  if (target.endsWith('/api/labs/receive/state')) {
+    stateReads.push({ url: target, headers: options.headers, credentials: options.credentials });
+    if (scenario.stateFails) return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: true, status: 200,
+             json: async () => ({ success: true, request: scenario.request || null }) };
   }
   if (target.endsWith('/api/labs/receive/progress')) {
     pings.push({ url: target, headers: options.headers,
@@ -93,7 +107,7 @@ sandbox.self = sandbox;
   const body = href.slice('javascript:'.length).replace(/;\s*$/, '');
   await vm.runInNewContext(body, sandbox);
   process.stdout.write(JSON.stringify({
-    said, received, pings, requests, remembered: store['mygcflow:playerId'] || null,
+    said, received, pings, requests, stateReads, remembered: store['mygcflow:playerId'] || null,
     fetchRestored: sandbox.fetch === fakeFetch,
   }));
 })().catch((error) => {

@@ -35,7 +35,7 @@ export function createParcoursDataView() {
         }
     }
 
-    // Section d'enrichissement (`tracks`, `gps`, `routing`, `collect`)
+    // Section d'enrichissement (`tracks`, `gps`, `routing`, `labs`, `collect`)
     // ouverte et amenée en vue ; rendue pour qui veut la souligner.
     function revealSection(key, { block = 'nearest' } = {}) {
         show('enrich');

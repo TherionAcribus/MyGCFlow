@@ -10,8 +10,20 @@
 // favori) : commentaires en lignes entières uniquement, chaque instruction
 // terminée par un point-virgule, aucune chaîne sur plusieurs lignes.
 
-async function mygcflowCollectLabLogs(playerId, onPage) {
+// `range` (facultatif, demande de la page Parcours) : `{start, end}` en
+// AAAA-MM-JJ. Seules les étapes trouvées dans la plage sont gardées, et la
+// lecture s'arrête tôt. Le site renvoie les Adventures de la plus récente à
+// la plus ancienne selon leur DERNIER log (une Adventure commencée des
+// années plus tôt et finie à la date voulue est rangée à cette date), avec
+// des écarts : sur un historique réel de 1 121 Adventures, jusqu'à 47
+// Adventures plus anciennes à la suite avant une plus récente. L'arrêt
+// attend donc `RANGE_STOP_AFTER` Adventures consécutives dont tous les logs
+// précèdent le début de la plage — plus de trois fois ce pire cas.
+// `onPage` reçoit alors le compte des étapes gardées, pas des étapes lues.
+async function mygcflowCollectLabLogs(playerId, onPage, range) {
   var API_URL = '/Logs/GetLogsByAdventureGrouping/';
+  var RANGE_STOP_AFTER = 150;
+  var olderRun = 0;
   var DELAY_MS = 300;
   // 50 : le plus grand lot que le site accepte (100 et 200 → HTTP 500).
   var take = 50;
@@ -44,15 +56,26 @@ async function mygcflowCollectLabLogs(playerId, onPage) {
       var item = items[i];
       adventureIds.add(item.adventureId);
       var logs = item.playerLogs || [];
+      // Dernier log de l'Adventure (jour civil). Un log sans date, ou une
+      // Adventure sans log, ne la font jamais compter comme « plus ancienne ».
+      var latest = '';
       for (var j = 0; j < logs.length; j++) {
         var log = logs[j];
+        // Date civile dans l'offset de la source — celle que la page affiche
+        // (« Complétées: JJ/MM/AAAA »), pas la date UTC.
+        var day = /^\d{4}-\d{2}-\d{2}/.exec(log.dateLogged || '');
+        if (!day) {
+          latest = '9999-12-31';
+        } else if (day[0] > latest) {
+          latest = day[0];
+        }
         if (seenLogs.has(log.id)) {
           continue;
         }
         seenLogs.add(log.id);
-        // Date civile dans l'offset de la source — celle que la page affiche
-        // (« Complétées: JJ/MM/AAAA »), pas la date UTC.
-        var day = /^\d{4}-\d{2}-\d{2}/.exec(log.dateLogged || '');
+        if (range && (!day || day[0] < range.start || day[0] > range.end)) {
+          continue;
+        }
         discoveries.push({
           adventure_id: item.adventureId || null,
           stage_id: log.stageId || null,
@@ -73,14 +96,19 @@ async function mygcflowCollectLabLogs(playerId, onPage) {
           adventure_is_archived: !!item.isArchived
         });
       }
+      if (range) {
+        olderRun = latest && latest < range.start ? olderRun + 1 : 0;
+      }
     }
 
     if (onPage) {
       onPage(adventureIds.size, discoveries.length);
     }
     skip += items.length;
-    // Arrêt : page vide, ou plus aucune nouvelle Adventure (borne de sécurité).
-    if (items.length === 0 || adventureIds.size === before || ++guard > 500) {
+    // Arrêt : page vide, ou plus aucune nouvelle Adventure (borne de sécurité),
+    // ou plage dépassée depuis assez longtemps.
+    if (items.length === 0 || adventureIds.size === before || ++guard > 500
+        || olderRun >= RANGE_STOP_AFTER) {
       break;
     }
     await new Promise(function (resolve) { setTimeout(resolve, DELAY_MS); });

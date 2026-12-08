@@ -226,7 +226,16 @@ Autres repères :
   bilan de collecte affiche `parkings` et `facts_count` (fiches dont les
   compteurs de la fiche ont été lus) — un 0 inattendu = sélecteurs du
   favori cassés ; testable via `summary["facts_count"]` et le texte
-  `#parcoursCollectPendingText`.
+  `#parcoursCollectPendingText`. Même famille pour les Labs : la demande
+  de la section « Adventure Lab » (`labs_collect_request.json` des
+  données, servie au favori Labs par `/api/labs/receive/state`, 6 h) — un
+  spec qui en pose une la retire en sortie
+  (`DELETE /api/parcours/<id>/labs/collect`), vide les Lab Caches
+  (`POST /api/labs/clear`) et remet `labs_auto_fetch_coords` (préférence
+  globale) ; il poste sur `/api/labs/receive` des étapes DÉJÀ positionnées
+  (`latitude`/`longitude` + `coordinate_scope: 'stage'`), sinon la
+  récupération des positions interroge le vrai service lab2gpx — exemple
+  `parcours-labs.spec.mjs`, relevé `getParcoursLabsSnapshot()`.
   Photos des logs (case `#parcoursCollectPhotos`, cochée par défaut,
   gardée dans le `localStorage` du contexte) : le serveur les télécharge
   lui-même, hors de portée de `page.route` — run_server.py pose
@@ -433,9 +442,10 @@ Autres repères :
   avec eux ajustements et lieux —, vide les logs, remet
   `parcours_animation` (`days_per_second: 10`) et `parcours_playback`) ;
   relevé `getParcoursSnapshot()`, signal `mygcflowParcoursLoaded`. Onglet
-  Données : Traces GPS, GPS Garmin, Itinéraires et geocaching.com sont des
-  `<details>` repliés — `openEnrichSection(page, 'tracks' | 'gps' |
-  'routing' | 'collect')` avant tout clic ou `toBeVisible` (un `toBeHidden`
+  Données : Traces GPS, GPS Garmin, Itinéraires, Adventure Lab et
+  geocaching.com sont des `<details>` repliés —
+  `openEnrichSection(page, 'tracks' | 'gps' | 'routing' | 'labs' |
+  'collect')` avant tout clic ou `toBeVisible` (un `toBeHidden`
   y passerait à tort) ; le formulaire de création est replié dès qu'un
   parcours existe (`#btnParcoursNew` le rouvre). Onglet Données étroit
   (panneau latéral — le défaut à 1280 px —, < 992 px) : deux vues, une seule

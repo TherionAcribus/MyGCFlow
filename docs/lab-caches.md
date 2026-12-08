@@ -56,6 +56,51 @@ de `#labsActivity` qui reste réservé aux tâches serveur. Le POST final de
 prend le relais. Un journal abandonné est aussi balayé par le ménage des
 jetons expirés passé un jour.
 
+### Collecte limitée aux dates d'un parcours
+
+La page Parcours (section « Adventure Lab » de l'onglet Données ›
+Enrichir, docs/parcours.md) peut poser une **demande de collecte** : un
+fichier `labs_collect_request.json` du répertoire de données
+(`{id, label, parcours_id, date_start, date_end, fetch_coords,
+created_at}`, une seule à la fois, oubliée après 6 h —
+`LABS_REQUEST_TTL_SECONDS`, pour qu'un clic ordinaire bien plus tard
+relise de nouveau tout l'historique). Avant de collecter, le favori lit
+`GET /api/labs/receive/state` (même jeton, même CORS — `GET` ajouté aux
+méthodes autorisées ; un `GET` n'a rien à déclarer dans `security.py`) :
+
+- `request: null` (ou route illisible) : collecte complète, comme avant ;
+- sinon : seules les étapes dont `found_date` tombe dans la plage sont
+  gardées (`range` de `mygcflowCollectLabLogs`, lab_logs_core.js) et
+  envoyées, en couverture `partial`, avec l'en-tête `X-MyGCFlow-Request`
+  (ajouté aux en-têtes CORS autorisés). Le site ne filtre pas par date,
+  mais renvoie les Adventures de la plus récente à la plus ancienne selon
+  leur **dernier** log (une Adventure commencée en 2021 et finie en 2026
+  est rangée en 2026), avec des écarts : jusqu'à 47 Adventures plus
+  anciennes à la suite devant une plus récente, sur un historique réel de
+  1 121 Adventures (relevé du 2026-12-08). La lecture s'arrête donc après
+  `RANGE_STOP_AFTER` = 150 Adventures consécutives dont tous les logs
+  précèdent le début de la plage. Rejouée sur cet historique pour une
+  journée à chacune de ses 224 dates : aucune étape manquée ; un parcours
+  récent se lit en quelques pages au lieu de tout l'historique. Le bandeau
+  du favori annonce la plage au départ, puis « n Adventures parcourues,
+  k étapes du … au … » (étapes GARDÉES — les pings de progression portent
+  ce compte), et le compte envoyé à la fin.
+
+À la réception, l'export qui porte la demande la satisfait et la retire.
+Un favori installé avant cette version n'envoie pas l'en-tête mais tout
+l'historique : il la satisfait aussi. Un export portant un AUTRE
+identifiant (demande expirée ou remplacée) laisse la demande en cours. La
+demande satisfaite décide seule de la suite : `fetch_coords` (case de la
+page, cochée par défaut) lance `lab_fetch_coords` **limitée aux étapes de
+la plage**, même si l'option globale ci-dessous est coupée — et rien sinon,
+même si elle est cochée. Le bilan de l'import porte `request_id` et
+`parcours_id`.
+
+`POST /api/labs/fetch-coordinates` accepte de même `{date_start,
+date_end}` (ISO, ensemble) : seules les Adventures dont une étape trouvée à
+ces dates est sans position sont demandées (400 si aucune, ou dates
+invalides).
+
 ### Placement automatique des étapes
 
 Tant que **« Placer automatiquement les étapes sur la carte après un

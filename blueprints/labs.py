@@ -19,12 +19,14 @@ from __future__ import annotations
 import http.client
 import io
 import json
+import re
 import secrets
 import shutil
+import threading
 import uuid
 import zipfile
 from contextlib import nullcontext
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from flask import Blueprint, current_app, jsonify, request
@@ -88,6 +90,125 @@ def _pending_root() -> Path:
 
 def _collect_progress_path() -> Path:
     return _pending_root() / COLLECT_PROGRESS_FILENAME
+
+
+# ---------------------------------------------------------------------------
+# Demande de collecte limitée à une plage de dates (page Parcours, section
+# « Adventure Lab » d'Enrichir) : posée par l'application, lue par le favori
+# dans /api/labs/receive/state, qui n'envoie alors que les étapes trouvées à
+# ces dates ; retirée à la réception de l'export. Un état d'exécution, pas
+# une préférence : un fichier à côté des jetons (hors de leur dossier, que
+# le ménage balaie), rien dans settings.json. Même contrat que la demande
+# du favori « Mes logs » (blueprints/gc_logs.py).
+# ---------------------------------------------------------------------------
+
+# Une collecte Labs dure quelques secondes à quelques minutes : une demande
+# plus ancienne est oubliée, pour qu'un clic ordinaire sur le favori, bien
+# plus tard, relise de nouveau tout l'historique.
+LABS_REQUEST_TTL_SECONDS = 6 * 3600
+_REQUEST_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_REQUEST_LOCK = threading.Lock()
+
+
+def _labs_request_path() -> Path:
+    root = PENDING_ROOT.parent if PENDING_ROOT else paths.data_dir()
+    return root / "labs_collect_request.json"
+
+
+def save_labs_request(label: str, date_start: date, date_end: date,
+                      parcours_id=None, fetch_coords: bool = True) -> dict:
+    """Pose la demande (remplace la précédente) et la renvoie.
+    `fetch_coords` : à la réception, les positions des étapes de la plage
+    sont demandées à lab2gpx — choix explicite de la page, indépendant de
+    l'option « récupération automatique » de la carte « Mes Lab Caches »."""
+    request_doc = {
+        "id": uuid.uuid4().hex,
+        "label": label,
+        "parcours_id": parcours_id,
+        "date_start": date_start.isoformat(),
+        "date_end": date_end.isoformat(),
+        "fetch_coords": bool(fetch_coords),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    path = _labs_request_path()
+    with _REQUEST_LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(request_doc, ensure_ascii=False), "utf-8")
+    return request_doc
+
+
+def current_labs_request() -> dict | None:
+    """La demande en cours, ou None (absente, illisible ou expirée)."""
+    path = _labs_request_path()
+    try:
+        request_doc = json.loads(path.read_text("utf-8"))
+        created = datetime.fromisoformat(request_doc["created_at"])
+        date.fromisoformat(request_doc["date_start"])
+        date.fromisoformat(request_doc["date_end"])
+    except FileNotFoundError:
+        return None
+    except Exception:
+        clear_labs_request()
+        return None
+    if datetime.now(timezone.utc) - created > timedelta(seconds=LABS_REQUEST_TTL_SECONDS):
+        clear_labs_request()
+        return None
+    return request_doc
+
+
+def clear_labs_request(request_id: str | None = None) -> bool:
+    """Retire la demande — seulement si c'est `request_id` quand il est
+    donné (une réception tardive n'efface pas une demande plus récente)."""
+    path = _labs_request_path()
+    with _REQUEST_LOCK:
+        if request_id is not None:
+            try:
+                if json.loads(path.read_text("utf-8")).get("id") != request_id:
+                    return False
+            except Exception:
+                return False
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            return False
+    return True
+
+
+def range_status(session, day_range: tuple[date, date]) -> dict:
+    """Étapes Lab trouvées dans `day_range` (début, fin inclus) : placées
+    (`ready`, celles qu'un parcours affiche), sans position (`unresolved`)
+    et Adventures dont la position peut encore être demandée à lab2gpx
+    (`fetchable`, mêmes exclusions que /api/labs/status). Plus l'état
+    global utile à la page Parcours : révision de la collection et
+    opération Labs en cours."""
+    collection = lab_store.get_collection(session)
+    ready = unresolved = 0
+    if collection is not None:
+        base = session.query(LabDiscovery).filter(
+            LabDiscovery.collection_id == collection.id,
+            LabDiscovery.found_date >= day_range[0],
+            LabDiscovery.found_date <= day_range[1])
+        ready = base.filter(LabDiscovery.ready_clause()).count()
+        unresolved = base.filter(LabDiscovery.coords_missing_clause()).count()
+    query = _unresolved_coord_query(session, skip_recent_failures=True, day_range=day_range)
+    active = task_manager.get_active(TASK_TYPE_LAB_IMPORT) \
+        or task_manager.get_active(TASK_TYPE_LAB_FETCH)
+    return {
+        "ready": ready,
+        "unresolved": unresolved,
+        "fetchable": query.count() if query is not None else 0,
+        "revision": collection.revision if collection is not None else 0,
+        "active_task": active.to_dict() if active is not None else None,
+        "collection_in_progress": _collection_in_progress(),
+        "bookmarklet": bool(get_settings_manager().get_app_settings().labs_receive_token),
+    }
+
+
+def _request_range(request_doc: dict | None) -> tuple[date, date] | None:
+    if not request_doc:
+        return None
+    return (date.fromisoformat(request_doc["date_start"]),
+            date.fromisoformat(request_doc["date_end"]))
 
 # Ordre d'application : l'historique crée les découvertes, les coordonnées
 # les enrichissent — un GPX seul ne doit jamais créer de find.
@@ -259,12 +380,15 @@ def _override_keys(items) -> frozenset:
         for o in _clean_overrides(items))
 
 
-def _submit_import(folder: Path, manifest: dict):
+def _submit_import(folder: Path, manifest: dict, collect_request: dict | None = None):
     """Consomme le jeton puis lance la tâche d'import des fichiers en attente.
 
     Le jeton est consommé dès la soumission : un second commit avec le même
     jeton échouera, même si la tâche plante ensuite. Si une tâche tourne
-    déjà, le dossier est supprimé et TaskAlreadyRunning remonte."""
+    déjà, le dossier est supprimé et TaskAlreadyRunning remonte.
+    `collect_request` : demande de collecte (page Parcours) que l'export
+    satisfait — la récupération des positions suit alors son choix et se
+    limite à sa plage de dates."""
     manifest["_consumed"] = True
     try:
         (folder / "manifest.json").write_text(
@@ -275,7 +399,8 @@ def _submit_import(folder: Path, manifest: dict):
         return task_manager.submit(
             TASK_TYPE_LAB_IMPORT, run_lab_import_task,
             current_app._get_current_object(), str(folder),
-            manifest.get("collection_revision"), get_locale(), exclusive=True)
+            manifest.get("collection_revision"), get_locale(),
+            collect_request, exclusive=True)
     except TaskAlreadyRunning:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -312,7 +437,8 @@ def _collection_in_progress() -> dict | None:
 # Tâche d'import
 # ---------------------------------------------------------------------------
 
-def run_lab_import_task(status, app, folder_path: str, manifest_rev, locale=None):
+def run_lab_import_task(status, app, folder_path: str, manifest_rev, locale=None,
+                        collect_request=None):
     """Reparse et applique les fichiers d'un jeton consommé (thread de fond)."""
     folder = Path(folder_path)
     try:
@@ -372,7 +498,14 @@ def run_lab_import_task(status, app, folder_path: str, manifest_rev, locale=None
                     # l'opération terminée. Elle a sa propre tâche/session, et
                     # un lancement impossible n'invalide pas l'import réussi
                     # (_maybe_autofetch ne lève jamais).
-                    fetch_task_id = _maybe_autofetch(app, locale)
+                    if collect_request is None:
+                        fetch_task_id = _maybe_autofetch(app, locale)
+                    elif collect_request.get("fetch_coords"):
+                        fetch_task_id = _maybe_autofetch(
+                            app, locale, day_range=_request_range(collect_request),
+                            consent=True)
+                    else:
+                        fetch_task_id = None
                     status.set_result({
                         "success": True,
                         **totals,
@@ -384,6 +517,8 @@ def run_lab_import_task(status, app, folder_path: str, manifest_rev, locale=None
                         "files": results,
                         "warnings": _cap_items(warnings),
                         "fetch_task_id": fetch_task_id,
+                        "request_id": (collect_request or {}).get("id"),
+                        "parcours_id": (collect_request or {}).get("parcours_id"),
                     })
                 except Exception as exc:  # noqa: BLE001 — toute erreur doit passer en failed
                     db.session.rollback()
@@ -408,12 +543,14 @@ def _slim_summary(summary: dict) -> dict:
 # Récupération des coordonnées via lab2gpx (fournisseur fichier → réseau)
 # ---------------------------------------------------------------------------
 
-def _unresolved_coord_query(session, skip_recent_failures=False):
+def _unresolved_coord_query(session, skip_recent_failures=False, day_range=None):
     """Requête `distinct` des UUID d'Adventures ayant au moins une
     découverte sans coordonnées — None sans collection.
 
     `skip_recent_failures` écarte les étapes dont l'Adventure a déjà été
-    refusée par lab2gpx depuis moins de FETCH_RETRY_AFTER_DAYS."""
+    refusée par lab2gpx depuis moins de FETCH_RETRY_AFTER_DAYS.
+    `day_range` (début, fin inclus) : seulement les étapes trouvées à ces
+    dates (page Parcours)."""
     collection = lab_store.get_collection(session)
     if collection is None:
         return None
@@ -422,6 +559,9 @@ def _unresolved_coord_query(session, skip_recent_failures=False):
         LabDiscovery.adventure_uuid.isnot(None),
         LabDiscovery.coords_missing_clause(),
     )
+    if day_range is not None:
+        query = query.filter(LabDiscovery.found_date >= day_range[0],
+                             LabDiscovery.found_date <= day_range[1])
     if skip_recent_failures:
         cutoff = lab_store._utcnow() - timedelta(days=FETCH_RETRY_AFTER_DAYS)
         query = query.filter(
@@ -430,9 +570,9 @@ def _unresolved_coord_query(session, skip_recent_failures=False):
     return query.distinct()
 
 
-def _unresolved_coord_uuids(session, skip_recent_failures=False) -> list[str]:
+def _unresolved_coord_uuids(session, skip_recent_failures=False, day_range=None) -> list[str]:
     """UUID d'Adventures ayant au moins une découverte sans coordonnées."""
-    query = _unresolved_coord_query(session, skip_recent_failures)
+    query = _unresolved_coord_query(session, skip_recent_failures, day_range)
     return [r[0] for r in query.all()] if query is not None else []
 
 
@@ -531,15 +671,17 @@ def run_lab_fetch_task(status, app, uuids, user_guid, locale=None):
                 status.fail(exc)
 
 
-def _maybe_autofetch(app_obj, locale=None) -> str | None:
+def _maybe_autofetch(app_obj, locale=None, day_range=None, consent=False) -> str | None:
     """Enchaîne la récupération lab2gpx après un import si l'opt-in est actif
-    et qu'il reste des coordonnées à résoudre. Renvoie l'id de tâche ou None."""
+    (ou `consent` : choix explicite d'une demande de collecte) et qu'il
+    reste des coordonnées à résoudre — dans `day_range` s'il est donné.
+    Renvoie l'id de tâche ou None."""
     try:
-        if not get_settings_manager().get_app_settings().labs_auto_fetch_coords:
+        if not consent and not get_settings_manager().get_app_settings().labs_auto_fetch_coords:
             return None
         with app_obj.app_context():
             uuids = _unresolved_coord_uuids(
-                db.session, skip_recent_failures=True)
+                db.session, skip_recent_failures=True, day_range=day_range)
         if not uuids:
             return None
         task_status = task_manager.submit(
@@ -970,8 +1112,22 @@ def labs_export():
 
 @labs_bp.route('/api/labs/fetch-coordinates', methods=['POST'])
 def labs_fetch_coordinates():
-    """Lance la récupération lab2gpx des coordonnées manquantes (opt-in UI)."""
-    uuids = _unresolved_coord_uuids(db.session)
+    """Lance la récupération lab2gpx des coordonnées manquantes (opt-in UI).
+
+    `date_start` / `date_end` (ISO, facultatifs, ensemble) : seulement les
+    Adventures dont une étape trouvée à ces dates est sans position — la
+    section « Adventure Lab » de la page Parcours."""
+    data = request.get_json(silent=True) or {}
+    day_range = None
+    if data.get("date_start") is not None or data.get("date_end") is not None:
+        try:
+            day_range = (date.fromisoformat(str(data.get("date_start"))),
+                         date.fromisoformat(str(data.get("date_end"))))
+        except ValueError:
+            return jsonify({'success': False, 'message': _("Date invalide")}), 400
+        if day_range[1] < day_range[0]:
+            return jsonify({'success': False, 'message': _("Date invalide")}), 400
+    uuids = _unresolved_coord_uuids(db.session, day_range=day_range)
     if not uuids:
         return jsonify({'success': False,
                         'message': _("Aucune étape en attente de coordonnées")}), 400
@@ -979,7 +1135,6 @@ def labs_fetch_coordinates():
             or task_manager.get_active(TASK_TYPE_LAB_FETCH) is not None:
         return jsonify({'success': False,
                         'message': _("Une opération Labs est déjà en cours")}), 409
-    data = request.get_json(silent=True) or {}
     user_guid = data.get("user_guid") or None
     app_obj = current_app._get_current_object()
     try:
@@ -1002,9 +1157,9 @@ def _receive_cors_headers(resp):
     ne reçoit aucun en-tête : le navigateur bloque la requête."""
     if request.headers.get("Origin") == LABS_ORIGIN:
         resp.headers["Access-Control-Allow-Origin"] = LABS_ORIGIN
-        resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         resp.headers["Access-Control-Allow-Headers"] = \
-            "Content-Type, X-MyGCFlow-Token"
+            "Content-Type, X-MyGCFlow-Token, X-MyGCFlow-Request"
         resp.headers["Access-Control-Allow-Private-Network"] = "true"
         resp.headers["Access-Control-Max-Age"] = "600"
         resp.headers["Vary"] = "Origin"
@@ -1050,18 +1205,62 @@ def labs_receive():
         _collect_progress_path().unlink(missing_ok=True)
     except OSError:
         pass
+    # Demande de collecte de la page Parcours : l'export qui la porte
+    # (en-tête X-MyGCFlow-Request) la satisfait ; un favori installé avant
+    # les demandes n'envoie pas l'en-tête mais relit tout l'historique, ce
+    # qui la satisfait aussi. Un export portant une AUTRE demande (expirée,
+    # remplacée) ne touche pas à la demande en cours.
+    sent_request = request.headers.get('X-MyGCFlow-Request', '')
+    if sent_request and not _REQUEST_ID_RE.match(sent_request):
+        sent_request = ''
+    collect_request = current_labs_request()
+    if collect_request is not None and sent_request \
+            and sent_request != collect_request["id"]:
+        collect_request = None
     _token, folder = _store_pending(
         [{"name": "bookmarklet-lab-finds.json", "format": fmt, "raw": raw}])
     manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
     try:
-        task_status = _submit_import(folder, manifest)
+        task_status = _submit_import(folder, manifest, collect_request)
     except TaskAlreadyRunning as e:
         return reject(str(e), 409)
+    if collect_request is not None:
+        clear_labs_request(collect_request["id"])
 
     resp = jsonify({'success': True,
                     'message': _("Historique Labs reçu — import lancé"),
                     'task_id': task_status.id})
     return _receive_cors_headers(resp), 202
+
+
+@labs_bp.route('/api/labs/receive/state', methods=['GET', 'OPTIONS'])
+def labs_receive_state():
+    """État lu par le favori avant de collecter (mêmes jeton + CORS que
+    /receive ; une simple GET, donc rien à déclarer dans security.py).
+
+    `request` : demande posée par la page Parcours (`id`, `label`,
+    `date_start`, `date_end`) — le favori parcourt tout l'historique mais
+    n'envoie que les étapes trouvées à ces dates, sans couverture complète.
+    Non consommée à la lecture : elle disparaît à la réception de
+    l'export."""
+    if request.method == 'OPTIONS':
+        return _receive_cors_headers(current_app.make_response(('', 204)))
+
+    expected = get_settings_manager().get_app_settings().labs_receive_token
+    token = request.headers.get('X-MyGCFlow-Token', '')
+    if not expected or not secrets.compare_digest(token, expected):
+        return _receive_cors_headers(jsonify({
+            'success': False,
+            'message': _("Jeton de réception invalide — régénérer le bookmarklet")})), 403
+    collect_request = current_labs_request()
+    return _receive_cors_headers(jsonify({
+        'success': True,
+        'request': ({'id': collect_request['id'],
+                     'label': collect_request.get('label'),
+                     'date_start': collect_request['date_start'],
+                     'date_end': collect_request['date_end']}
+                    if collect_request else None),
+    }))
 
 
 @labs_bp.route('/api/labs/receive/progress', methods=['POST', 'OPTIONS'])
@@ -1168,6 +1367,12 @@ def _bookmarklet_strings():
         '__T_SENT__': _("✔ Envoyé à MyGCFlow — import en cours "
                         "(${adv} Adventures, ${disc} étapes)"),
         '__T_ERROR__': _("MyGCFlow : erreur"),
+        '__T_REQUEST__': _("MyGCFlow : parcours « ${label} » — seules les étapes "
+                           "trouvées du ${start} au ${end} seront envoyées…"),
+        '__T_PROGRESS_REQUEST__': _("MyGCFlow : ${adv} Adventures parcourues, "
+                                    "${disc} étapes du ${start} au ${end}…"),
+        '__T_SENT_REQUEST__': _("✔ Envoyé à MyGCFlow — ${disc} étapes trouvées "
+                                "du ${start} au ${end} (parcours « ${label} »)"),
         '__T_PREFIX__': _("MyGCFlow :"),
     }
 

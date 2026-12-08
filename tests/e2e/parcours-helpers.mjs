@@ -106,7 +106,7 @@ export async function openFromList(page, which) {
 }
 
 // Sections « Enrichir le parcours » de l'onglet Données (`tracks`, `gps`,
-// `routing`, `collect`) : <details> repliés par défaut, dans la vue
+// `routing`, `labs`, `collect`) : <details> repliés par défaut, dans la vue
 // « Enrichir » en colonne étroite — les ouvrir avant tout clic ou
 // `toBeVisible` sur leur contenu (un `toBeHidden` y passerait à tort).
 // Revenir ensuite aux étapes par `showStopsView`.

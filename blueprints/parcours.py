@@ -29,6 +29,7 @@ from extensions import db
 from localization import get_locale
 from task_manager import TaskAlreadyRunning, task_manager
 from . import gc_logs
+from . import labs as labs_api
 from .core import render_app_page
 
 parcours_bp = Blueprint('parcours', __name__)
@@ -149,6 +150,9 @@ def delete_parcours(parcours_id):
     current = gc_logs.current_collect_request()
     if current is not None and current.get('parcours_id') == parcours_id:
         gc_logs.clear_collect_request(current['id'])
+    current = labs_api.current_labs_request()
+    if current is not None and current.get('parcours_id') == parcours_id:
+        labs_api.clear_labs_request(current['id'])
     return jsonify({'success': True})
 
 
@@ -338,6 +342,64 @@ def parcours_collect_cancel(parcours_id):
         gc_logs.clear_collect_request(current['id'])
     try:
         return jsonify(_collect_state(parcours_id))
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+
+
+# --- Adventure Lab des dates du parcours ----------------------------------------
+#
+# La page pose une demande de collecte limitée aux dates du parcours ; le
+# favori « Lab Caches » la lit dans /api/labs/receive/state
+# (blueprints/labs.py) et n'envoie que les étapes trouvées à ces dates.
+
+def _labs_state(parcours_id: int) -> dict:
+    parcours = store.get(db.session, parcours_id)
+    day_range = (parcours.date_start, parcours.date_end)
+    current = labs_api.current_labs_request()
+    mine = current is not None and current.get('parcours_id') == parcours_id
+    return {
+        'success': True,
+        'include_labs': bool(parcours.include_labs),
+        'date_start': parcours.date_start.isoformat(),
+        'date_end': parcours.date_end.isoformat(),
+        **labs_api.range_status(db.session, day_range),
+        'request': ({'id': current['id'], 'fetch_coords': bool(current.get('fetch_coords')),
+                     'created_at': current['created_at']} if mine else None),
+        # Demande d'un autre parcours en attente : la nouvelle la remplacera.
+        'otherRequest': current.get('label') if current is not None and not mine else None,
+    }
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/labs', methods=['GET'])
+def parcours_labs_state(parcours_id):
+    try:
+        return jsonify(_labs_state(parcours_id))
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/labs/collect', methods=['POST'])
+def parcours_labs_request(parcours_id):
+    body = request.get_json(silent=True) or {}
+    fetch_coords = body.get('fetch_coords', True)
+    if not isinstance(fetch_coords, bool):
+        return jsonify({'success': False, 'message': _('Choix des positions invalide')}), 400
+    try:
+        parcours = store.get(db.session, parcours_id)
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    labs_api.save_labs_request(parcours.name, parcours.date_start, parcours.date_end,
+                               parcours_id=parcours_id, fetch_coords=fetch_coords)
+    return jsonify(_labs_state(parcours_id))
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/labs/collect', methods=['DELETE'])
+def parcours_labs_cancel(parcours_id):
+    current = labs_api.current_labs_request()
+    if current is not None and current.get('parcours_id') == parcours_id:
+        labs_api.clear_labs_request(current['id'])
+    try:
+        return jsonify(_labs_state(parcours_id))
     except store.ParcoursError as exc:
         return _store_error(exc)
 

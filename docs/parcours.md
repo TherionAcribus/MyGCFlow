@@ -151,6 +151,8 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` (le profil `hike` des sentiers est déduit côté serveur du réglage `foot_profile`) → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 `routing-disabled` si les itinéraires ne sont pas activés |
 | `GET` / `DELETE /api/parcours/routes/cache` | Contenu du cache des itinéraires (`cache_stats`) / « Vider le cache » (tous fournisseurs, tous parcours ; `removed`) |
 | `GET` / `POST` / `DELETE /api/parcours/<id>/collect` | État, pose et retrait de la demande de collecte du favori (voir « Compléter depuis geocaching.com ») |
+| `GET /api/parcours/<id>/labs` | Étapes Lab des dates du parcours `{include_labs, date_start, date_end, ready, unresolved, fetchable, revision, active_task, collection_in_progress, bookmarklet, request, otherRequest}` (voir « Adventure Lab des dates du parcours ») |
+| `POST` / `DELETE /api/parcours/<id>/labs/collect` | Pose `{fetch_coords?}` (défaut `true`) et retrait de la demande de collecte du favori « Lab Caches » limitée aux dates du parcours → même état que le `GET` |
 | `GET /api/parcours/gps` | GPS Garmin branchés `{devices: [{id, name, root, size, modified}], count, first, last}` (journal présent ; `count`… : visites gardées) — voir « Visites du GPS » |
 | `POST /api/parcours/gps/import` | Import du journal d'un GPS `{device}` (un `id` rendu par la route précédente, jamais un chemin libre) ou d'un fichier (multipart, champ `visits`). Journal lu et vérifié tout de suite (refus immédiat), puis tâche de fond : 202 `{task_id, visits, finds, dnf, device}` ; résultat sur `/tasks/<id>` : `{report: {visits, added, finds, dnf, located, unlocated, stopped, first, last, device}, count, first, last}`. 409 `gps-busy` si une lecture tourne déjà |
 | `GET /api/parcours/<id>/gps-tracks` | Traces des GPS branchés qui touchent les journées du parcours `{devices, tracks: [{id, file, folder, start, end, fileStart, fileEnd, status}]}` — voir « Traces du GPS » |
@@ -2786,6 +2788,44 @@ Vérifié une fois contre le vrai FOSSGIS (2026-11-16) : deux trajets à pied
 à Annecy, 670 m / 9 min et 1,26 km / 17 min, 89 et 68 points.
 openrouteservice n'est testé que par des réponses simulées (format v2).
 
+## Adventure Lab des dates du parcours (`parcours_labs.js`)
+
+Section « Adventure Lab » de l'onglet Données › Enrichir (2026-12-08,
+`data-enrich-key="labs"`, entre Itinéraires et geocaching.com). Elle
+récupère les étapes Lab trouvées **aux dates du parcours seulement**, sans
+passer par la carte « Mes Lab Caches » de la page principale : sans elles,
+une journée Lab restait vide tant que tout l'historique n'avait pas été
+importé et placé là-bas.
+
+- **État** : `GET /api/parcours/<id>/labs` compte les étapes Lab de la
+  plage — placées (`ready`, celles que le parcours affiche), sans position
+  (`unresolved`), Adventures dont la position peut encore être demandée
+  (`fetchable`, hors échecs lab2gpx récents) — avec la révision de la
+  collection et l'opération Labs en cours (`active_task`, import ou
+  positions, d'où qu'elle vienne). En-tête replié : « n étapes Lab ».
+  Parcours sans Labs (`include_labs` faux) : avertissement, la section
+  reste utilisable.
+- **Demande** : « Préparer la collecte » → `POST …/labs/collect`
+  `{fetch_coords}` (case « Placer les étapes sur la carte (service
+  lab2gpx) », cochée par défaut, choix gardé dans `localStorage`, clé
+  `parcoursLabsFetchCoords`). Une seule demande à la fois pour
+  l'application (`otherRequest` : celle d'un autre parcours, remplacée) ;
+  supprimer le parcours retire la sienne. Contrat côté favori et serveur :
+  docs/lab-caches.md, « Collecte limitée aux dates d'un parcours ». La
+  carte montre le favori à glisser (« installé avant cette version » :
+  l'ancien relit tout l'historique, ce qui satisfait aussi la demande).
+- **Suivi** : relevé de `GET …/labs` toutes les 2 s tant qu'une demande,
+  une collecte (`collection_in_progress`) ou une opération est en cours.
+  À la fin, bilan (« n étapes Lab ajoutées au parcours », plus les étapes
+  restées sans position), toast, et rechargement du parcours si la
+  révision de la collection a bougé.
+- **Positions** : « Placer avec lab2gpx » (étapes de la plage sans
+  position) → `POST /api/labs/fetch-coordinates {date_start, date_end}`.
+- Relevé e2e : `getParcoursLabsSnapshot()` (`labs` = dernier état,
+  `watching`, `polling`) — exemple `parcours-labs.spec.mjs`, qui simule le
+  favori par un POST sur `/api/labs/receive` d'étapes déjà positionnées
+  (aucun appel à lab2gpx).
+
 ## Compléter depuis geocaching.com (lot 12 : `parcours_collect.js`)
 
 Carte de l'onglet Données (MyGCFlow_Plan_Parcours.md § 15). Le favori
@@ -3059,6 +3099,11 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   dans `tests/js/logs_collect_core.test.mjs`, e2e
   `tests/e2e/parcours-gc-collect.spec.mjs` (export du favori simulé par un
   envoi direct à `/api/logs/receive/fragment`).
+- Adventure Lab des dates du parcours : `LabsRequestTests` de
+  test_parcours_api.py, demande, réception, positions limitées à la plage
+  et favori (banc Node `bookmarklet_harness.cjs`, scénario `request` /
+  `stateFails`) dans `LabsAutomationTests` de tests/test_labs_api.py, e2e
+  `tests/e2e/parcours-labs.spec.mjs`.
 - E2E : `tests/e2e/parcours-page.spec.mjs` (lots 0 à 2),
   `tests/e2e/parcours-adjust.spec.mjs` (lot 3),
   `tests/e2e/parcours-photos.spec.mjs` (lot 4, photos de

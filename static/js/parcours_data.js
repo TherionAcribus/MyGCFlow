@@ -98,6 +98,7 @@ import { createParcoursCamera } from './parcours_camera_ui.mjs';
 import { createParcoursPlaybackUI } from './parcours_playback_ui.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { initParcoursCollect, parcoursCollectSnapshot, refreshParcoursCollect } from './parcours_collect.js';
+import { initParcoursLabs, parcoursLabsSnapshot, refreshParcoursLabs } from './parcours_labs.js';
 import {
     KIND_BASE,
     KIND_PLACE,
@@ -335,6 +336,8 @@ export async function initParcoursPage() {
     });
     // Compléter depuis geocaching.com : rechargement des étapes après import.
     initParcoursCollect({ reload: () => (selectedId != null ? openParcours(selectedId) : Promise.resolve()) });
+    // Adventure Lab des dates du parcours : de même après import ou positions.
+    initParcoursLabs({ reload: () => (selectedId != null ? openParcours(selectedId) : Promise.resolve()) });
     pkg.syncOverlayVisibility?.();
     await refreshParcoursList({ select: readLastId() });
 }
@@ -378,6 +381,7 @@ export async function refreshParcoursList({ select = selectedId } = {}) {
         status = 'idle';
         signalLoaded();
         refreshParcoursCollect(null);
+        refreshParcoursLabs(null);
     }
 }
 
@@ -471,6 +475,7 @@ export async function openParcours(id) {
     applyTimeline({ fit: true });
     signalLoaded();
     refreshParcoursCollect(id);
+    refreshParcoursLabs(id);
 }
 
 // --- Chronologie et moteur ------------------------------------------------------
@@ -2320,6 +2325,7 @@ if (isParcoursPage()) {
     registerLifecycleEngine(PARCOURS_ENGINE);
     window.getParcoursSnapshot = getParcoursSnapshot;
     window.getParcoursCollectSnapshot = parcoursCollectSnapshot;
+    window.getParcoursLabsSnapshot = parcoursLabsSnapshot;
     window.parcoursPhotosReady = parcoursPhotosReady;
     window.parcoursPhotosMissing = parcoursPhotosMissing;
 }
