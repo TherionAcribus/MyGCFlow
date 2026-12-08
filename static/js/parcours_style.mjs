@@ -19,6 +19,38 @@ export const PARCOURS_STYLE_CHOICES = Object.freeze({
 // Modes de transport qui ont leur couleur de trait (`mode_colors`) ; la nuit
 // garde la couleur unique (`trail_color`).
 export const PARCOURS_TRAVEL_MODES = Object.freeze(['walk', 'bike', 'car', 'plane']);
+// Mise en avant des PF donnés et des DNF (`emphasis`, EMPHASIS_* de
+// parcours_style.py).
+export const PARCOURS_EMPHASIS_KINDS = Object.freeze(['favorite', 'dnf']);
+export const PARCOURS_EMPHASIS_CHOICES = Object.freeze({
+    symbol: Object.freeze(['heart', 'star', 'cross', 'question', 'exclamation']),
+    halo: Object.freeze(['none', 'glow', 'ring']),
+    effect: Object.freeze(['none', 'burst', 'sparkle', 'wave', 'pulse', 'shake']),
+    intensity: Object.freeze(['low', 'normal', 'high']),
+});
+// `grow` : agrandissement de la pastille (%) ; `duration` : durée de l'effet
+// en quanta (dixièmes de seconde d'écran au rythme naturel).
+export const PARCOURS_EMPHASIS_RANGES = Object.freeze({
+    grow: Object.freeze([0, 60]),
+    duration: Object.freeze([6, 40]),
+});
+export const EMPHASIS_SYMBOLS = Object.freeze({
+    heart: '♥', star: '★', cross: '✕', question: '?', exclamation: '!',
+});
+
+export function emphasisDefaults() {
+    return {
+        favorite: {
+            mark: true, symbol: 'heart', color: '#e03131', halo: 'none', grow: 0,
+            effect: 'burst', duration: 12, intensity: 'normal',
+        },
+        dnf: {
+            mark: false, symbol: 'cross', color: '#f08c00', halo: 'none', grow: 0,
+            effect: 'none', duration: 12, intensity: 'normal',
+        },
+    };
+}
+
 export const PARCOURS_STYLE_RANGES = Object.freeze({
     size: Object.freeze([7, 18]),
     trail_width: Object.freeze([1, 12]),
@@ -53,8 +85,7 @@ export function parcoursStyleDefaults() {
         play_current: true,
         play_past: 'normal',
         play_preview: false,
-        favorite_mark: true,
-        favorite_burst: true,
+        emphasis: emphasisDefaults(),
     };
 }
 
@@ -104,8 +135,7 @@ export function normalizeParcoursStyle(raw, current = null) {
         play_current: bool('play_current'),
         play_past: choice('play_past'),
         play_preview: bool('play_preview'),
-        favorite_mark: bool('favorite_mark'),
-        favorite_burst: bool('favorite_burst'),
+        emphasis: normalizeEmphasis(src, cur),
     };
     for (const [key, range] of Object.entries(PARCOURS_STYLE_RANGES)) {
         out[key] = integer(src[key], integer(base[key], defaults[key], range), range);
@@ -123,6 +153,57 @@ export function normalizeParcoursStyle(raw, current = null) {
         out.mode_colors[mode] = color(modesSrc[mode], color(modesCur[mode], defaults.mode_colors[mode]));
     }
     return Object.fromEntries(Object.keys(defaults).map((key) => [key, out[key]]));
+}
+
+// Comme _int_or_none : entier arrondi et borné, null si invalide.
+function integerOrNull(value, [low, high]) {
+    if (typeof value === 'boolean' || value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    if (!Number.isFinite(number)) return null;
+    return Math.round(Math.min(high, Math.max(low, number)));
+}
+
+function emphasisValue(field, value) {
+    if (field === 'mark') return typeof value === 'boolean' ? value : null;
+    if (field === 'color') return color(value, null);
+    if (field in PARCOURS_EMPHASIS_CHOICES) return PARCOURS_EMPHASIS_CHOICES[field].includes(value) ? value : null;
+    return integerOrNull(value, PARCOURS_EMPHASIS_RANGES[field]);
+}
+
+// Mise en avant des PF déduite des anciens booléens `favorite_mark` /
+// `favorite_burst` (avant le 2026-12-07).
+function emphasisLegacy(block, kind) {
+    if (kind !== 'favorite' || !isObject(block)) return {};
+    const out = {};
+    if (typeof block.favorite_mark === 'boolean') out.mark = block.favorite_mark;
+    if (typeof block.favorite_burst === 'boolean') out.effect = block.favorite_burst ? 'burst' : 'none';
+    return out;
+}
+
+function emphasisEntry(block, kind) {
+    const entry = isObject(block?.emphasis) ? block.emphasis[kind] : null;
+    return isObject(entry) ? entry : {};
+}
+
+// Comme _emphasis : champ par champ, la dernière valeur valide de : défaut,
+// anciens booléens du bloc courant, sa mise en avant, anciens booléens du
+// bloc reçu, sa mise en avant.
+function normalizeEmphasis(src, cur) {
+    const out = {};
+    for (const [kind, defaults] of Object.entries(emphasisDefaults())) {
+        const layers = [emphasisLegacy(cur, kind), emphasisEntry(cur, kind), emphasisLegacy(src, kind), emphasisEntry(src, kind)];
+        const entry = {};
+        for (const [field, fallback] of Object.entries(defaults)) {
+            let value = fallback;
+            for (const layer of layers) {
+                const candidate = emphasisValue(field, layer[field]);
+                if (candidate !== null) value = candidate;
+            }
+            entry[field] = value;
+        }
+        out[kind] = entry;
+    }
+    return out;
 }
 
 // Comme _trail_color_by : `trail_color_by` valide du bloc, sinon son ancien
@@ -281,48 +362,129 @@ export function stopPopScale(elapsedQ) {
     return 1 + (c1 + 1) * t ** 3 + c1 * t ** 2;
 }
 
-// Point favori donné (log de trouvaille de l'étape, `stop.favorite`) :
-// cœur sur un rond blanc posé en haut à gauche de la pastille de rayon
-// `radius` — le numéro du rendu « points du thème » occupe le haut à droite.
-// Décalage en px, y vers le haut (convention `displacement` d'OpenLayers).
-export const FAVORITE_COLOR = '#e03131';
+// Catégories de mise en avant d'une étape de la chronologie ou de la
+// reconstruction : `favorite` (PF donné sur sa trouvaille, `stop.favorite`)
+// et `dnf` (étape DNF). Dans l'ordre de PARCOURS_EMPHASIS_KINDS.
+export function stopEmphasisKinds(stop) {
+    const kinds = [];
+    if (stop?.favorite === true && stop?.kind !== 'dnf') kinds.push('favorite');
+    if (stop?.kind === 'dnf') kinds.push('dnf');
+    return kinds;
+}
 
-export function favoriteBadge(radius) {
+// Facteur d'échelle de la pastille d'une étape mise en avant : le plus grand
+// agrandissement (`grow`, %) des catégories `kinds`.
+export function emphasisScale(emphasis, kinds) {
+    let grow = 0;
+    for (const kind of kinds || []) grow = Math.max(grow, Number(emphasis?.[kind]?.grow) || 0);
+    return 1 + grow / 100;
+}
+
+// Symbole posé sur un rond blanc contre la pastille de rayon `radius` : en
+// haut à gauche (`slot` 0), en bas à gauche (`slot` 1, second symbole d'une
+// pile qui porte un PF et un DNF) — le numéro du rendu « points du thème »
+// occupe le haut à droite. Décalage en px, y vers le haut (convention
+// `displacement` d'OpenLayers).
+export function emphasisBadge(radius, slot = 0) {
     const r = Math.max(1, Number(radius) || 1);
     const badge = Math.max(5, Math.round(r * 0.55));
     const offset = Math.round((r + badge * 0.2) * Math.SQRT1_2);
-    return { radius: badge, offset: [-offset, offset] };
+    return { radius: badge, offset: [-offset, slot === 1 ? -offset : offset] };
 }
 
-// Effet à l'arrivée sur une étape où un PF a été donné : cinq cœurs qui
-// s'envolent en éventail vers le haut et s'effacent, en
-// FAVORITE_BURST_QUANTA quanta (1,2 s d'écran). Fonction de la position du
-// moteur seule, comme l'anneau de l'étape en cours. `elapsedQ` : quanta
-// écoulés depuis l'arrivée ; `radius` : rayon de la pastille. Chaque cœur :
-// décalage `dx`, `dy` (px, y vers le bas), `alpha`, `scale`. Hors de
-// l'effet : [].
-export const FAVORITE_BURST_QUANTA = 12;
-const BURST_ANGLES = [-60, -30, 0, 30, 60];
-
-export function favoriteBurst(elapsedQ, radius) {
-    const value = Number(elapsedQ);
-    if (!Number.isFinite(value) || value <= 0 || value >= FAVORITE_BURST_QUANTA) return [];
-    const t = value / FAVORITE_BURST_QUANTA;
-    const travel = 1 - (1 - t) ** 3;
+// Halo d'une étape mise en avant, autour d'une pastille de rayon `radius` :
+// `glow` (disque coloré diffus), `ring` (anneau net) ; null sans halo.
+export function emphasisHalo(halo, radius) {
     const r = Math.max(1, Number(radius) || 1);
-    const distance = r + 4 + 26 * travel;
-    const alpha = t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.5);
-    return BURST_ANGLES.map((deg, i) => {
-        const angle = (deg * Math.PI) / 180;
-        // Les cœurs du bord partent un peu moins loin : un éventail arrondi.
-        const reach = distance * (i === 2 ? 1 : (i === 1 || i === 3 ? 0.9 : 0.75));
-        return {
-            dx: +(Math.sin(angle) * reach).toFixed(2),
-            dy: +(-Math.cos(angle) * reach).toFixed(2),
-            alpha: +alpha.toFixed(3),
-            scale: +(0.6 + 0.5 * travel).toFixed(3),
-        };
-    });
+    if (halo === 'glow') return { radius: r + 7, fillAlpha: 0.3, strokeAlpha: 0.55, width: 1 };
+    if (halo === 'ring') return { radius: r + 4, fillAlpha: 0, strokeAlpha: 1, width: 2.5 };
+    return null;
+}
+
+const EMPHASIS_INTENSITY = Object.freeze({ low: 0.6, normal: 1, high: 1.5 });
+const PARTICLE_COUNTS = Object.freeze({
+    burst: Object.freeze({ low: 3, normal: 5, high: 7 }),
+    sparkle: Object.freeze({ low: 6, normal: 8, high: 12 }),
+});
+const WAVE_COUNTS = Object.freeze({ low: 1, normal: 2, high: 3 });
+// Glyphe des étincelles (le symbole de la catégorie pour l'envol).
+export const SPARKLE_GLYPH = '✦';
+
+// Effet à l'arrivée sur une étape mise en avant, fonction de la position du
+// moteur seule (identique en aperçu et en capture image par image).
+// `elapsedQ` : quanta écoulés depuis l'arrivée ; `radius` : rayon de la
+// pastille ; `entry` : réglages de la catégorie (`effect`, `duration`,
+// `intensity`). Renvoie null hors de l'effet, sinon :
+// - `particles` (envol en éventail vers le haut, étincelles tout autour) :
+//   décalage `dx`, `dy` (px, y vers le bas), `alpha`, `scale` ;
+// - `rings` (onde) : `radius`, `alpha`, `width` ;
+// - `scale` (pulsation) : facteur appliqué à la pastille ;
+// - `shiftX` (tremblement) : décalage horizontal de la pastille, en px.
+export function emphasisEffect(elapsedQ, radius, entry) {
+    const effect = entry?.effect;
+    if (!effect || effect === 'none') return null;
+    const value = Number(elapsedQ);
+    const duration = Math.max(1, Number(entry.duration) || 12);
+    if (!Number.isFinite(value) || value <= 0 || value >= duration) return null;
+    const intensity = PARCOURS_EMPHASIS_CHOICES.intensity.includes(entry.intensity) ? entry.intensity : 'normal';
+    const k = EMPHASIS_INTENSITY[intensity];
+    const t = value / duration;
+    const r = Math.max(1, Number(radius) || 1);
+    const out = { particles: [], rings: [], scale: 1, shiftX: 0 };
+    const fade = t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.5);
+    const travel = 1 - (1 - t) ** 3;
+    if (effect === 'burst') {
+        // Éventail de -60° à 60° ; les symboles du bord partent un peu moins
+        // loin : un éventail arrondi.
+        const n = PARTICLE_COUNTS.burst[intensity];
+        const distance = r + 4 + 26 * k * travel;
+        for (let i = 0; i < n; i++) {
+            const u = n === 1 ? 0 : (2 * i) / (n - 1) - 1;
+            const angle = (u * 60 * Math.PI) / 180;
+            const reach = distance * (1 - 0.25 * u * u);
+            out.particles.push({
+                dx: +(Math.sin(angle) * reach).toFixed(2),
+                dy: +(-Math.cos(angle) * reach).toFixed(2),
+                alpha: +fade.toFixed(3),
+                scale: +(0.6 + 0.5 * travel).toFixed(3),
+            });
+        }
+    } else if (effect === 'sparkle') {
+        // Étincelles tout autour, qui scintillent en s'éloignant.
+        const n = PARTICLE_COUNTS.sparkle[intensity];
+        const distance = r + 2 + 22 * k * travel;
+        for (let i = 0; i < n; i++) {
+            const angle = (2 * Math.PI * i) / n + Math.PI / n;
+            const reach = distance * (i % 2 ? 0.8 : 1);
+            const twinkle = 0.6 + 0.4 * Math.abs(Math.cos(Math.PI * (4 * t + i / 2)));
+            out.particles.push({
+                dx: +(Math.cos(angle) * reach).toFixed(2),
+                dy: +(Math.sin(angle) * reach).toFixed(2),
+                alpha: +(fade * twinkle).toFixed(3),
+                scale: +(0.45 + 0.35 * (1 - t)).toFixed(3),
+            });
+        }
+    } else if (effect === 'wave') {
+        // Ondes concentriques, décalées d'un quart de l'effet.
+        const n = WAVE_COUNTS[intensity];
+        const span = 1 - 0.25 * (n - 1);
+        for (let i = 0; i < n; i++) {
+            const p = (t - 0.25 * i) / span;
+            if (p <= 0 || p >= 1) continue;
+            out.rings.push({
+                radius: +(r + 2 + (6 + 26 * k) * p).toFixed(2),
+                alpha: +(0.9 * (1 - p)).toFixed(3),
+                width: +(1 + 2.5 * (1 - p)).toFixed(2),
+            });
+        }
+    } else if (effect === 'pulse') {
+        // Deux battements qui s'amortissent.
+        out.scale = +(1 + 0.4 * k * Math.abs(Math.sin(2 * Math.PI * t)) * (1 - t)).toFixed(3);
+    } else if (effect === 'shake') {
+        // Trois allers-retours amortis : « pas trouvée ».
+        out.shiftX = +(5 * k * Math.sin(6 * Math.PI * t) * (1 - t)).toFixed(2);
+    }
+    return out;
 }
 
 // Rendu « points du thème » : numéro dans une petite pastille posée en haut

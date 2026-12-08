@@ -73,9 +73,11 @@ class ParcoursStyleTests(unittest.TestCase):
         self.assertEqual((out["play_current"], out["play_past"], out["play_preview"]), (False, "dim_days", True))
         out = ps.coerce_parcours_style({"play_current": 0, "play_past": "fade", "play_preview": "yes"})
         self.assertEqual((out["play_current"], out["play_past"], out["play_preview"]), (True, "normal", False))
-        # PF donné : cœur sur la pastille, effet à l'arrivée.
+        # PF donné : anciens booléens, lus comme la mise en avant des PF.
         out = ps.coerce_parcours_style({"favorite_mark": False, "favorite_burst": "no"})
-        self.assertEqual((out["favorite_mark"], out["favorite_burst"]), (False, True))
+        self.assertEqual((out["emphasis"]["favorite"]["mark"], out["emphasis"]["favorite"]["effect"]), (False, "burst"))
+        self.assertNotIn("favorite_mark", out)
+        self.assertNotIn("favorite_burst", out)
         # Palette des journées : 2 à 12 couleurs valides, en minuscules.
         self.assertEqual(ps.coerce_parcours_style({"day_palette": ["#ABCDEF", "red", "#000000"]})["day_palette"],
                          ["#abcdef", "#000000"])
@@ -83,6 +85,29 @@ class ParcoursStyleTests(unittest.TestCase):
         self.assertEqual(len(ps.coerce_parcours_style({"day_palette": ["#111111"] * 20})["day_palette"]), 12)
         self.assertEqual(ps.coerce_parcours_style({}, {"day_palette": ["#111111", "#222222"]})["day_palette"],
                          ["#111111", "#222222"])
+
+    def test_emphasis(self):
+        defaults = ps.parcours_style_defaults()["emphasis"]
+        # PF : le comportement d'avant (cœur et envol) ; DNF : rien d'actif.
+        self.assertEqual((defaults["favorite"]["mark"], defaults["favorite"]["effect"]), (True, "burst"))
+        self.assertEqual((defaults["dnf"]["mark"], defaults["dnf"]["effect"], defaults["dnf"]["halo"],
+                          defaults["dnf"]["grow"]), (False, "none", "none", 0))
+        coerce = ps.coerce_parcours_style
+        # Anciens booléens d'un thème d'avant la mise en avant.
+        old = coerce({"favorite_mark": False, "favorite_burst": False})["emphasis"]["favorite"]
+        self.assertEqual((old["mark"], old["effect"]), (False, "none"))
+        # Le bloc reçu prime sur ses anciens booléens et sur le bloc courant.
+        out = coerce({"favorite_burst": False, "emphasis": {"favorite": {"effect": "sparkle"}}})
+        self.assertEqual(out["emphasis"]["favorite"]["effect"], "sparkle")
+        out = coerce({"emphasis": {"dnf": {"halo": "ring"}}}, {"emphasis": {"dnf": {"halo": "glow", "mark": True}}})
+        self.assertEqual((out["emphasis"]["dnf"]["halo"], out["emphasis"]["dnf"]["mark"]), ("ring", True))
+        # Bornes, choix, couleur.
+        dnf = coerce({"emphasis": {"dnf": {"grow": 200, "duration": 2, "color": "#ABCDEF", "symbol": "skull"}}})["emphasis"]["dnf"]
+        self.assertEqual((dnf["grow"], dnf["duration"], dnf["color"], dnf["symbol"]), (60, 6, "#abcdef", "cross"))
+        # Cas partagés avec le test JS (emphasis_cases de la table).
+        for src, cur, expected in ps.parcours_style_table()["emphasis_cases"]:
+            with self.subTest(src=src, cur=cur):
+                self.assertEqual(coerce(src, cur)["emphasis"], expected)
 
     def test_rounding_matches_javascript(self):
         for key, cases in ps.parcours_style_table()["rounding"].items():

@@ -2,13 +2,16 @@
 // reflétant le bloc `points.parcours_style` du thème (parcours_style.mjs) —
 // apparence (pastilles numérotées, ou points du thème en icônes / en
 // vectoriel : rendu + `point.mode`), numéros, coloriage (nature/journée/
-// couleurs par nature), palette des journées, comportement pendant la lecture, plan et trait (couleur unique,
+// couleurs par nature), palette des journées, comportement pendant la lecture, mise en avant des PF
+// donnés et des DNF (avec aperçu animé), plan et trait (couleur unique,
 // par journée ou par mode de transport) — et lecture du
 // formulaire vers un objet de style normalisé. L'écriture dans le thème et
 // le rafraîchissement du plan sont injectés (commitStyle) — pas d'import de
 // parcours_data.js.
 import { t } from './notifications.js';
+import { createEmphasisPreview } from './parcours_emphasis_preview.mjs';
 import {
+    PARCOURS_EMPHASIS_KINDS,
     PARCOURS_PALETTE_SIZE,
     PARCOURS_TRAVEL_MODES,
     nextPaletteColor,
@@ -47,6 +50,54 @@ export function createParcoursStyleUI(deps) {
         return [...document.querySelectorAll('#parcoursStyleModeColors [data-mode-color]')];
     }
 
+    // Mise en avant (bloc `emphasis`) : contrôles `data-emph` (catégorie) /
+    // `data-emph-field` (champ). La durée s'affiche en secondes, se range en
+    // quanta (dixièmes de seconde).
+    function emphasisInputs(kind) {
+        return [...document.querySelectorAll(`[data-emph="${kind}"][data-emph-field]`)];
+    }
+
+    function readEmphasis() {
+        const out = {};
+        for (const kind of PARCOURS_EMPHASIS_KINDS) {
+            const entry = {};
+            for (const input of emphasisInputs(kind)) {
+                const field = input.dataset.emphField;
+                if (input.type === 'checkbox') entry[field] = input.checked;
+                else if (input.value === '') continue;
+                else if (field === 'duration') entry[field] = Math.round(Number(input.value) * 10);
+                else entry[field] = input.value;
+            }
+            out[kind] = entry;
+        }
+        return out;
+    }
+
+    function syncEmphasis(style) {
+        const themed = style.render === deps.renderTheme;
+        for (const kind of PARCOURS_EMPHASIS_KINDS) {
+            const entry = style.emphasis[kind];
+            for (const input of emphasisInputs(kind)) {
+                const field = input.dataset.emphField;
+                if (input.type === 'checkbox') input.checked = !!entry[field];
+                else if (field === 'duration') input.value = (entry.duration / 10).toFixed(1);
+                else input.value = String(entry[field]);
+                // Champs sans effet : symbole sans marque, durée et intensité
+                // sans effet, agrandissement en points du thème.
+                if (field === 'symbol') input.disabled = !entry.mark;
+                else if (field === 'duration' || field === 'intensity') input.disabled = entry.effect === 'none';
+                else if (field === 'grow') input.disabled = themed;
+            }
+            const block = document.querySelector(`[data-emph-block="${kind}"]`);
+            const grow = block?.querySelector('[data-emph-value="grow"]');
+            if (grow) grow.textContent = entry.grow ? `+${entry.grow} %` : '';
+            previews.get(kind)?.refresh();
+        }
+    }
+
+    // Aperçus animés, un par catégorie (créés au premier bind).
+    const previews = new Map();
+
     function readStyleUI() {
         const value = (id) => el(id)?.value;
         return normalizeParcoursStyle({
@@ -58,8 +109,7 @@ export function createParcoursStyleUI(deps) {
             play_current: el('parcoursStylePlayCurrent') ? el('parcoursStylePlayCurrent').checked : undefined,
             play_past: value('parcoursStylePlayPast'),
             play_preview: el('parcoursStylePlayPreview') ? el('parcoursStylePlayPreview').checked : undefined,
-            favorite_mark: el('parcoursStyleFavoriteMark') ? el('parcoursStyleFavoriteMark').checked : undefined,
-            favorite_burst: el('parcoursStyleFavoriteBurst') ? el('parcoursStyleFavoriteBurst').checked : undefined,
+            emphasis: readEmphasis(),
             size: value('parcoursStyleSize'),
             colors: Object.fromEntries(Object.entries(styleColorIds()).map(([kind, id]) => [kind, value(id)])),
             plan_line: value('parcoursStylePlanLine'),
@@ -126,10 +176,7 @@ export function createParcoursStyleUI(deps) {
         for (const text of document.querySelectorAll('#parcoursStopsCard [data-look-text]')) {
             text.hidden = (text.dataset.lookText === 'points') !== themed;
         }
-        const favoriteMark = el('parcoursStyleFavoriteMark');
-        if (favoriteMark) favoriteMark.checked = style.favorite_mark;
-        const favoriteBurst = el('parcoursStyleFavoriteBurst');
-        if (favoriteBurst) favoriteBurst.checked = style.favorite_burst;
+        syncEmphasis(style);
         for (const [kind, id] of Object.entries(styleColorIds())) set(id, style.colors[kind]);
         set('parcoursStylePlanLine', style.plan_line);
         set('parcoursStyleTrailColor', style.trail_color);
@@ -174,12 +221,28 @@ export function createParcoursStyleUI(deps) {
         const commit = () => deps.commitStyle(readStyleUI());
         for (const id of ['parcoursStyleNumbers', 'parcoursStyleColorBy', 'parcoursStyleTrailColorBy',
             'parcoursStylePlayCurrent', 'parcoursStylePlayPast', 'parcoursStylePlayPreview',
-            'parcoursStyleFavoriteMark', 'parcoursStyleFavoriteBurst',
             'parcoursStyleSize', 'parcoursStylePlanLine',
             'parcoursStyleTrailColor', 'parcoursStyleTrailWidth', ...Object.values(styleColorIds())]) {
             el(id)?.addEventListener('change', commit);
         }
         for (const input of modeColorInputs()) input.addEventListener('change', commit);
+        for (const kind of PARCOURS_EMPHASIS_KINDS) {
+            for (const input of emphasisInputs(kind)) {
+                input.addEventListener('change', commit);
+                // Agrandissement : suivi pendant le glisser ; durée bornée
+                // réaffichée à la sortie du champ.
+                if (input.type === 'range') input.addEventListener('input', commit);
+                if (input.dataset.emphField === 'duration') input.addEventListener('blur', sync);
+            }
+            const canvas = document.querySelector(`[data-emph-preview="${kind}"]`);
+            if (canvas && !previews.has(kind)) {
+                previews.set(kind, createEmphasisPreview(canvas, kind, {
+                    getStyle: deps.getStyle,
+                    renderTheme: deps.renderTheme,
+                    reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+                }));
+            }
+        }
         el('btnParcoursModeColorsReset')?.addEventListener('click', () => {
             deps.commitStyle(normalizeParcoursStyle({ mode_colors: parcoursStyleDefaults().mode_colors }, deps.getStyle()));
         });
@@ -238,5 +301,9 @@ export function createParcoursStyleUI(deps) {
         sync();
     }
 
-    return { bind, sync };
+    function previewsSnapshot() {
+        return Object.fromEntries([...previews].map(([kind, preview]) => [kind, preview.snapshot()]));
+    }
+
+    return { bind, sync, previewsSnapshot };
 }

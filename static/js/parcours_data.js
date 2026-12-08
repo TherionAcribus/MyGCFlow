@@ -1527,7 +1527,7 @@ const paints = createParcoursPaints({
 const {
     stopStyle, cachedStyle, kindColor, dayIndexes, paintOfStop, featurePaint,
     currentStopLabels, haloStyle, featureIconClass, stopIconClass, pointStyle,
-    featureShowsFavorite, favoriteBaseRadius, favoriteMarkStyle,
+    featureEmphasisKinds, featureShowsMark, featureShowsFavorite, emphasisGrowth,
     numberedStyleFor, numberedStyle, featureLabel,
     pileShadowStyle, fanStopStyle, fanLineStyle, fanCenterStyle,
     themePointRadius, themeNumberStyle, placeStyle, lineStyle, trackStyle,
@@ -2162,9 +2162,15 @@ export function getParcoursSnapshot() {
                     radius: image?.getRadius?.() ?? null,
                     offset: image?.getDisplacement?.() || null,
                     favorite: featureShowsFavorite(f),
+                    // Mise en avant : catégories, symbole DNF, agrandissement.
+                    emphasis: featureEmphasisKinds(f),
+                    dnfMark: featureShowsMark(f, 'dnf'),
+                    grow: emphasisGrowth(featureEmphasisKinds(f)),
                 }];
             })),
         themePoints: !!pkg.mainPointsLayerVisible?.(),
+        // Aperçus animés de la mise en avant (Style › Points).
+        emphasisPreviews: styleUI.previewsSnapshot(),
         // Piles du plan (tête, étapes, libellé), éventail ouvert et position
         // écran de ses étapes.
         stacks: (source?.getFeatures() || [])

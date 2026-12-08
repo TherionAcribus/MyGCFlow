@@ -1,6 +1,7 @@
 // Peintures des étapes du plan et de la lecture : pastilles numérotées
 // (couleur par nature ou par journée), lieux et bases (pictogramme), piles et
-// éventails, halo de survol, cœur des PF donnés, lignes de journées, points
+// éventails, halo de survol, mise en avant des PF donnés et des DNF
+// (symbole, halo, agrandissement), lignes de journées, points
 // du thème (« pastilles » off). Tout est fonction du bloc
 // `points.parcours_style` du thème (parcours_style.mjs) et de la
 // reconstruction — mémoïsé par objet de réglages (`styleMemo.cache`), refait
@@ -12,13 +13,16 @@
 import { CATEGORY_ICONS, KIND_ICONS } from './parcours_labels.mjs';
 import { KIND_BASE, KIND_PLACE } from './parcours_reconstruct.mjs';
 import {
-    FAVORITE_COLOR,
-    favoriteBadge,
+    EMPHASIS_SYMBOLS,
+    emphasisBadge,
+    emphasisHalo,
+    emphasisScale,
     hexToRgba,
     normalizeParcoursStyle,
     numberFontPx,
     paintTextColor,
     stopNumberLabels,
+    stopEmphasisKinds,
     stopPaint,
     themeNumberBadge,
     trailColorFor,
@@ -26,13 +30,20 @@ import {
 import { normalizeParcoursInfo } from './parcours_info.mjs';
 import { normalizeParcoursCards } from './parcours_cards.mjs';
 
-const HEART = '♥';
 const PLAN_LINE_ALPHA = 0.55;
 // Éventail d'une pile ouverte : les étapes à leur place autour du centre,
 // reliées à lui par un fil, au-dessus du reste du plan (zIndex).
 const FAN_Z = 20;
 // Rendu « points du thème » : disque invisible qui garde l'étape cliquable.
 const HIT_FILL = 'rgba(255, 255, 255, 0.01)';
+
+// Taille du symbole dans son rond : les glyphes étroits (« ! », « ? »)
+// peuvent être plus grands que le cœur ou la croix.
+function symbolFontFactor(symbol) {
+    if (symbol === 'exclamation' || symbol === 'question') return 1.5;
+    if (symbol === 'cross') return 1.15;
+    return 1.4;
+}
 
 // deps : { getPoint, getOrdered, getFan, isSelectedFeature, getGcColors, tablerGlyph, renderTheme }
 export function createParcoursPaints(deps) {
@@ -178,6 +189,8 @@ export function createParcoursPaints(deps) {
         // dessin ni clic) — la pile ou l'éventail la représente.
         if (feature.get('stacked') || (fan && fan.repKey === feature.get('key'))) return null;
         const pile = (feature.get('stackKeys')?.length || 0) > 1;
+        const kinds = featureEmphasisKinds(feature);
+        const scale = emphasisGrowth(kinds);
         let normal;
         if (kind === KIND_BASE || kind === KIND_PLACE) {
             normal = placeStyle(kind, featureIconClass(feature));
@@ -185,51 +198,137 @@ export function createParcoursPaints(deps) {
             normal = themeNumberStyle(featurePaint(feature), featureLabel(feature), { hit: true });
         } else {
             normal = pile ? [pileShadowStyle(featurePaint(feature)), numberedStyle(feature)] : numberedStyle(feature);
+            if (scale !== 1) normal = Array.isArray(normal) ? normal.map((s) => grownStyle(s, scale)) : grownStyle(normal, scale);
         }
-        if (featureShowsFavorite(feature)) normal = [...(Array.isArray(normal) ? normal : [normal]), favoriteMarkStyle(pile)];
-        const styles = Array.isArray(normal) ? normal : [normal];
+        const styles = [
+            ...emphasisHaloStyles(kinds, pile, scale),
+            ...(Array.isArray(normal) ? normal : [normal]),
+            ...emphasisMarkStyles(kinds, pile, scale),
+        ];
         const halo = haloOf(feature);
-        return halo ? [halo, ...styles] : normal;
+        return halo ? [halo, ...styles] : (styles.length === 1 ? styles[0] : styles);
     }
 
-    // Cœur d'un PF donné sur une étape du plan (une pile : si l'une de ses
-    // étapes en a un), selon « Marquer les PF donnés » du thème.
-    function featureShowsFavorite(feature) {
+    // Mise en avant (bloc `emphasis` du thème) : catégories d'une feature
+    // d'étape du plan (`favorite` : PF donné, `dnf`) — une pile : celles de
+    // ses étapes (`stackEmphasis`, posé par parcours_plan.mjs).
+    function featureEmphasisKinds(feature) {
         const kind = feature.get('kind');
-        if (kind === KIND_BASE || kind === KIND_PLACE || !stopStyle().favorite_mark) return false;
-        return (feature.get('stackKeys')?.length || 0) > 1 ? !!feature.get('stackFavorite') : !!feature.get('favorite');
+        if (kind === KIND_BASE || kind === KIND_PLACE) return [];
+        if ((feature.get('stackKeys')?.length || 0) > 1) return feature.get('stackEmphasis') || [];
+        return stopEmphasisKinds({ kind, favorite: feature.get('favorite') });
     }
 
-    // Rayon du marqueur auquel le cœur s'accroche : la pastille (une pile : un
-    // peu plus grande), ou le point du thème.
-    function favoriteBaseRadius(pile) {
+    // Symbole de la catégorie `kind` affiché sur une feature du plan.
+    function featureShowsMark(feature, kind) {
+        return !!stopStyle().emphasis[kind]?.mark && featureEmphasisKinds(feature).includes(kind);
+    }
+
+    function featureShowsFavorite(feature) {
+        return featureShowsMark(feature, 'favorite');
+    }
+
+    // Agrandissement des pastilles mises en avant (rendu « pastilles » : les
+    // points du thème sont dessinés par leur couche WebGL).
+    function emphasisGrowth(kinds) {
+        if (!kinds?.length || stopStyle().render === deps.renderTheme) return 1;
+        return emphasisScale(stopStyle().emphasis, kinds);
+    }
+
+    // Rayon du marqueur auquel symbole et halo s'accrochent : la pastille
+    // (une pile : un peu plus grande ; agrandie de `scale`), ou le point du
+    // thème.
+    function emphasisBaseRadius(pile = false, scale = 1) {
         const style = stopStyle();
         if (style.render === deps.renderTheme) return themePointRadius();
-        return pile ? style.size + 2 : style.size;
+        return Math.round((pile ? style.size + 2 : style.size) * scale * 4) / 4;
     }
 
-    // Cœur sur un rond blanc, en haut à gauche de l'étape (favoriteBadge).
-    function favoriteMarkStyle(pile = false) {
-        const base = favoriteBaseRadius(pile);
-        return cachedStyle(`fav:${base}`, () => {
-            const { radius, offset } = favoriteBadge(base);
+    // Symboles des catégories `kinds` dont la marque est active : le premier
+    // en haut à gauche, le second en bas à gauche (emphasisBadge).
+    function emphasisMarkStyles(kinds, pile = false, scale = 1) {
+        const emphasis = stopStyle().emphasis;
+        const shown = (kinds || []).filter((kind) => emphasis[kind]?.mark);
+        return shown.map((kind, slot) => emphasisMarkStyle(kind, slot, emphasisBaseRadius(pile, scale)));
+    }
+
+    // Symbole sur un rond blanc cerclé de la couleur de la catégorie.
+    function emphasisMarkStyle(kind, slot, base) {
+        return cachedStyle(`emph:mark:${kind}:${slot}:${base}`, ({ emphasis }) => {
+            const entry = emphasis[kind];
+            const { radius, offset } = emphasisBadge(base, slot);
             return new ol.style.Style({
                 image: new ol.style.Circle({
                     radius,
                     displacement: offset,
                     fill: new ol.style.Fill({ color: '#ffffff' }),
-                    stroke: new ol.style.Stroke({ color: FAVORITE_COLOR, width: 1.5 }),
+                    stroke: new ol.style.Stroke({ color: entry.color, width: 1.5 }),
                 }),
                 text: new ol.style.Text({
-                    text: HEART,
-                    font: `${Math.max(8, Math.round(radius * 1.4))}px system-ui, sans-serif`,
-                    fill: new ol.style.Fill({ color: FAVORITE_COLOR }),
+                    text: EMPHASIS_SYMBOLS[entry.symbol] || EMPHASIS_SYMBOLS.heart,
+                    font: `700 ${Math.max(8, Math.round(radius * symbolFontFactor(entry.symbol)))}px system-ui, sans-serif`,
+                    fill: new ol.style.Fill({ color: entry.color }),
                     // Texte : y vers le bas, à l'inverse de `displacement`.
                     offsetX: offset[0],
                     offsetY: -offset[1] + 0.5,
                 }),
             });
         });
+    }
+
+    // Halos des catégories `kinds` qui en ont un, sous la pastille.
+    function emphasisHaloStyles(kinds, pile = false, scale = 1) {
+        const emphasis = stopStyle().emphasis;
+        const out = [];
+        for (const kind of kinds || []) {
+            if (emphasis[kind]?.halo && emphasis[kind].halo !== 'none') {
+                out.push(emphasisHaloStyle(kind, emphasisBaseRadius(pile, scale)));
+            }
+        }
+        return out;
+    }
+
+    function emphasisHaloStyle(kind, base) {
+        return cachedStyle(`emph:halo:${kind}:${base}`, ({ emphasis }) => {
+            const entry = emphasis[kind];
+            const halo = emphasisHalo(entry.halo, base);
+            return new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: halo.radius,
+                    fill: halo.fillAlpha ? new ol.style.Fill({ color: hexToRgba(entry.color, halo.fillAlpha) }) : undefined,
+                    stroke: new ol.style.Stroke({ color: hexToRgba(entry.color, halo.strokeAlpha), width: halo.width }),
+                }),
+            });
+        });
+    }
+
+    // Pastille agrandie : copie à l'échelle, décalages compris, mémorisée par
+    // style et facteur (le cache de styles est refait au changement de
+    // réglages, ces copies avec lui).
+    let grownMemo = { cache: null, copies: new WeakMap() };
+
+    function grownStyle(style, scale) {
+        if (!style || scale === 1) return style;
+        if (grownMemo.cache !== styleMemo.cache) grownMemo = { cache: styleMemo.cache, copies: new WeakMap() };
+        let variants = grownMemo.copies.get(style);
+        if (!variants) grownMemo.copies.set(style, (variants = new Map()));
+        if (!variants.has(scale)) {
+            const copy = style.clone();
+            const image = copy.getImage();
+            if (image) {
+                image.setScale(scale);
+                const shift = image.getDisplacement();
+                if (shift[0] || shift[1]) image.setDisplacement([shift[0] * scale, shift[1] * scale]);
+            }
+            const text = copy.getText();
+            if (text) {
+                text.setScale(scale);
+                text.setOffsetX(text.getOffsetX() * scale);
+                text.setOffsetY(text.getOffsetY() * scale);
+            }
+            variants.set(scale, copy);
+        }
+        return variants.get(scale);
     }
 
     // Pastille d'une étape comptée, avec son numéro (aucun : pastille seule).
@@ -285,13 +384,14 @@ export function createParcoursPaints(deps) {
                 return copy;
             });
         const styles = [style];
-        if (stopStyle().favorite_mark && feature.get('favorite')) {
-            styles.push(cachedStyle('fan:fav', () => {
-                const copy = favoriteMarkStyle(false).clone();
+        const kinds = featureEmphasisKinds(feature);
+        emphasisMarkStyles(kinds).forEach((mark, slot) => {
+            styles.push(cachedStyle(`fan:mark:${kinds.join(',')}:${slot}`, () => {
+                const copy = mark.clone();
                 copy.setZIndex(FAN_Z + 3);
                 return copy;
             }));
-        }
+        });
         const halo = haloOf(feature);
         return halo ? [halo, ...styles] : styles;
     }
@@ -416,7 +516,8 @@ export function createParcoursPaints(deps) {
     return {
         stopStyle, infoSettings, cardsSettings, cachedStyle, kindColor, dayIndexes, paintOfStop, featurePaint,
         currentStopLabels, haloStyle, featureIconClass, stopIconClass, pointStyle,
-        featureShowsFavorite, favoriteBaseRadius, favoriteMarkStyle,
+        featureEmphasisKinds, featureShowsMark, featureShowsFavorite, emphasisGrowth, emphasisBaseRadius,
+        emphasisMarkStyles, emphasisHaloStyles, grownStyle,
         numberedStyleFor, numberedStyle, featureLabel,
         pileShadowStyle, fanStopStyle, fanLineStyle, fanCenterStyle,
         themePointRadius, themeNumberStyle, placeStyle, lineStyle, trackStyle,

@@ -242,8 +242,9 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône ; code GC et type de cache d'une géocache ajoutée à la main, coordonnées saisies ou pointées, recherche du code dans la base locale). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes. `MANUAL_CACHE_TYPES` : types proposés (ceux de `RECONSTRUCT_DEFAULTS.visitMin` hors Lab) |
 | `static/js/coords_parse.mjs` | Coordonnées saisies → `{lat, lon}` : décimal (virgule décimale admise), format geocaching.com `N 48° 51.502 E 002° 17.669`, DMS. Pur, testé sous Node |
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
-| `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
-| `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, cœur des PF, lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
+| `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, mise en avant, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
+| `static/js/parcours_emphasis_preview.mjs` | Aperçu animé de la mise en avant d'une catégorie (PF donnés, DNF) dans Style › Points : canevas 2D, mêmes fonctions pures que la carte |
+| `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, mise en avant des PF et des DNF (symbole, halo, agrandissement), lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
 | `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : traces et tracés prévus (diagnostic des traces qui ne calent rien, tracés qui ne guident aucun trajet), réglage du décalage UTC, envoi, éditeur de coupe (« Raccourcir », « Rétablir la trace complète ») et suppression confirmée par une modale. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
 | `static/js/parcours_track_trim.mjs` | Pur : géométrie de l'éditeur de coupe — étendue d'une trace (`trackTimeSpan`), partie choisie aux bornes interpolées comme au serveur (`clipSegments`), instant visé par un clic (`nearestTime`), borne déplacée (`moveNearestHandle`), journées du parcours touchées par la trace (`trimDays`, `parcoursWindow`) et coupes de « Garder cette partie » d'une journée (`keepOps`). Tests : `tests/js/parcours_track_trim.test.mjs` |
 | `static/js/parcours_planned.mjs` | Pur : rattachement des tracés prévus aux trajets (`matchPlanned`) et leurs effets sur l'horaire (`plannedEffects`). Tests : `tests/js/parcours_planned.test.mjs` |
@@ -366,9 +367,40 @@ numérotés colorés par nature (trouvaille, Lab, DNF) et une ligne par jour
 | `play_current` | `true` : l'étape en cours entourée d'un anneau qui pulse | Style › Points, rubrique « Pendant la lecture » |
 | `play_past` | `normal`, `dim` (étapes quittées atténuées), `dim_days` (celles des journées précédentes) | idem — rendu « pastilles » |
 | `play_preview` | `false` ; vrai : aperçu pâle des étapes à venir de la journée, reliées par un fil | idem — rendu « pastilles » |
-| `favorite_mark` | `true` : cœur sur un rond blanc en haut à gauche des étapes où un PF a été donné (une pile : si l'une de ses étapes en a un), au repos, en lecture et dans la vidéo | Style › Points, rubrique « Points favoris donnés » |
-| `favorite_burst` | `true` : envol de cinq cœurs à l'arrivée sur l'étape (`favoriteBurst`, 12 quanta, la durée d'une visite au rythme régulier) | idem |
+| `emphasis` | mise en avant des étapes où un PF a été donné (`favorite`) et des DNF (`dnf`) — détail ci-dessous | Style › Points, rubrique « Mise en avant » |
 | `day_palette` | 2 à 12 couleurs, `DAY_PALETTE` (8) par défaut | Style › Points, sous « Couleur des étapes » (montrée en couleur par journée ou avec le trait par journée) |
+
+**Mise en avant** (`emphasis`, depuis le 2026-12-07) : un bloc par
+catégorie, `favorite` (étape d'une trouvaille où un PF a été donné,
+`stop.favorite`) et `dnf` (étape DNF) — `stopEmphasisKinds` de
+`parcours_style.mjs`. Une pile hérite des catégories de ses étapes.
+Chaque champ est facultatif, au repos, en lecture et dans la vidéo :
+
+| Champ | Valeurs (PF / DNF par défaut) |
+|---|---|
+| `mark` | symbole sur un rond blanc cerclé de `color`, en haut à gauche de la pastille ; le second d'une pile qui porte les deux en bas à gauche (`emphasisBadge`) — `true` / `false` |
+| `symbol` | `heart` ♥, `star` ★, `cross` ✕, `question` ?, `exclamation` ! — `heart` / `cross` |
+| `color` | symbole, halo et effet — #e03131 / #f08c00 |
+| `halo` | `none`, `glow` (disque diffus), `ring` (anneau net), sous la pastille (`emphasisHalo`) |
+| `grow` | agrandissement de la pastille, 0-60 % — rendu « pastilles » seulement (`emphasisScale` ; le plus grand des catégories d'une pile) |
+| `effect` | à l'arrivée : `none`, `burst` (envol du symbole en éventail), `sparkle` (étincelles tout autour), `wave` (ondes concentriques), `pulse` (la pastille bat deux fois), `shake` (elle tremble) — `burst` / `none` |
+| `duration` | 6-40 quanta : 12 (l'interface l'affiche en secondes, 0,6-4 s au rythme naturel) |
+| `intensity` | `low`, `normal`, `high` : nombre de symboles, portée, amplitude |
+
+`emphasisEffect(elapsedQ, radius, entry)` est fonction de la position du
+moteur seule (comme l'anneau de l'étape en cours) : `particles`, `rings`,
+`scale` (pulsation), `shiftX` (tremblement, px). Envol, étincelles et
+ondes se dessinent par-dessus les pastilles (`drawEmphasisEffects` de
+parcours_play.mjs, styles mutés en place) ; pulsation et tremblement
+transforment la pastille de la pile. Coupés en mouvement réduit, comme
+les pops. Anciens booléens (avant le 2026-12-07), encore lus dans un thème
+qui n'a pas `emphasis.favorite` : `favorite_mark` → `mark`,
+`favorite_burst` → `effect` `burst` / `none` ; la normalisation prend,
+champ par champ, la dernière valeur valide de : défaut, anciens booléens
+du bloc courant, sa mise en avant, anciens booléens du bloc reçu, sa mise
+en avant (cas partagés Python/JS : `emphasis_cases` de la table). Aperçu
+animé dans l'onglet (`parcours_emphasis_preview.mjs`, canevas 2D, boucle
+seulement à l'écran, `emphasisPreviews` du relevé).
 
 **Lecture plus lisible** (depuis le 2026-11-20, `playPhase` et
 `currentRingRadius` de `parcours_style.mjs`) :
@@ -399,7 +431,8 @@ mécanismes le bornent : les piles sont regroupées par mémo (`playStacksMemo`)
 dont la résolution est lue par paliers de ~3 % (en zoom continu, le
 regroupement serait sinon refait à chaque image) ; les piles hors écran ne
 sont pas peintes (`drawn` du relevé = peintes ; `dimmed`, `favorites`,
-`piles`, `current`, `ring` restent des états atteints) ; anneau et cœurs
+`dnfMarks`, `piles`, `current`, `ring` restent des états atteints) ;
+anneau et effets de mise en avant
 réutilisent leurs styles (palier de 0,25 px ; style muté en place) au lieu
 d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
 
@@ -3044,9 +3077,10 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   (barre de chronologie : repères, sauts, clavier, bulle ; relevé
   `getTimelineBarSnapshot()`, `ticks` et `rangeEditable`),
   `tests/e2e/parcours-style.spec.mjs` (apparence des étapes et du trait :
-  relevés `style`, `stopStyles` (`favorite` : cœur affiché), `planLine`,
-  `trail`, `playStops` (`favorites`, `bursts`) ; PF servis par
-  `page.route` sur `/inputs`), `tests/e2e/parcours-info.spec.mjs` (fiche
+  relevés `style`, `stopStyles` (`favorite` : cœur affiché, `dnfMark`,
+  `emphasis`, `grow`), `planLine`, `trail`, `playStops` (`favorites`,
+  `dnfMarks`, `effects` par catégorie, `pulsing`, `shaking`),
+  `emphasisPreviews` ; PF et DNF servis par `page.route` sur `/inputs`), `tests/e2e/parcours-info.spec.mjs` (fiche
   des caches), `tests/e2e/parcours-cards.spec.mjs` (Style › Cartons,
   textes lus dans `scene`), `tests/e2e/parcours-map-actions.spec.mjs`
   (bulle d'une étape, glisser un lieu, clic droit),

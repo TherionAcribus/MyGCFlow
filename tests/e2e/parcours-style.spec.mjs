@@ -535,7 +535,7 @@ test('PF donnés : cœur sur l’étape, envol à l’arrivée, {pf}, chiffres d
   });
   const errors = collectErrors(page);
   let snap = await openReady(page);
-  expect(snap.style).toMatchObject({ favorite_mark: true, favorite_burst: true });
+  expect(snap.style.emphasis.favorite).toMatchObject({ mark: true, symbol: 'heart', effect: 'burst' });
   expect(snap.stopStyles.GCPAR01.favorite).toBe(true);
   expect(snap.stopStyles.GCPAR02.favorite).toBe(false);
   await expect(page.locator('.parcours-stop[data-stop-key="GCPAR01"] .parcours-stop-text')).toContainText('PF donné');
@@ -550,9 +550,10 @@ test('PF donnés : cœur sur l’étape, envol à l’arrivée, {pf}, chiffres d
 
   // Marque coupée : plus de cœur au repos.
   await openStyleSubtab(page, '#tabPoints');
-  await page.locator('#parcoursStyleFavoriteMark').uncheck();
+  await page.locator('#parcoursEmphFavoriteMark').uncheck();
   await expect.poll(async () => (await snapshot(page)).stopStyles.GCPAR01.favorite).toBe(false);
-  await page.locator('#parcoursStyleFavoriteMark').check();
+  await expect(page.locator('#parcoursEmphFavoriteSymbol')).toBeDisabled();
+  await page.locator('#parcoursEmphFavoriteMark').check();
   await expect.poll(async () => (await snapshot(page)).stopStyles.GCPAR01.favorite).toBe(true);
 
   // Ligne d'infos : {pf} compte les PF des trouvailles atteintes.
@@ -564,21 +565,79 @@ test('PF donnés : cœur sur l’étape, envol à l’arrivée, {pf}, chiffres d
   // Lecture : GCPAR03 (avant GCPAR01) sans cœur ; à l'arrivée sur
   // GCPAR01, le cœur et l'envol, et {pf} passe à 1.
   await page.locator('#btnQuickPreview').click();
-  await playUntil(page, (p) => p.current === 'GCPAR03' && p.favorites === 0 && p.bursts === 0);
+  await playUntil(page, (p) => p.current === 'GCPAR03' && p.favorites === 0 && p.effects.favorite === 0);
   await expect(line).toContainText('PF:0');
-  await playUntil(page, (p) => p.current === 'GCPAR01' && p.favorites === 1 && p.bursts === 1);
-  await playUntil(page, (p) => p.current === 'GCPAR02' && p.favorites === 1 && p.bursts === 0);
+  await playUntil(page, (p) => p.current === 'GCPAR01' && p.favorites === 1 && p.effects.favorite === 1);
+  await playUntil(page, (p) => p.current === 'GCPAR02' && p.favorites === 1 && p.effects.favorite === 0);
   await expect(line).toContainText('PF:1');
   await stopPlayback(page);
 
-  // Envol coupé : le cœur reste, plus d'effet.
+  // Effet coupé : le cœur reste, plus d'effet.
   await page.locator('a[href="#tabPoints"]').click();
-  await page.locator('#parcoursStyleFavoriteBurst').uncheck();
-  await expect.poll(async () => (await snapshot(page)).style.favorite_burst).toBe(false);
+  await page.locator('#parcoursEmphFavoriteEffect').selectOption('none');
+  await expect.poll(async () => (await snapshot(page)).style.emphasis.favorite.effect).toBe('none');
+  await expect(page.locator('#parcoursEmphFavoriteDuration')).toBeDisabled();
   await page.locator('#btnQuickPreview').click();
-  await playUntil(page, (p) => p.current === 'GCPAR01' && p.favorites === 1 && p.bursts === 0);
+  await playUntil(page, (p) => p.current === 'GCPAR01' && p.favorites === 1 && p.effects.favorite === 0);
   await stopPlayback(page);
   snap = await snapshot(page);
-  expect(snap.style.favorite_mark).toBe(true);
+  expect(snap.style.emphasis.favorite.mark).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+// Mise en avant des DNF (bloc emphasis.dnf du thème), coupée par défaut :
+// symbole, halo, pastille agrandie au repos, puis effets à l'arrivée en
+// lecture — onde (dessinée autour), tremblement (la pastille elle-même) —
+// et aperçu animé de l'onglet Style. GCPAR02 servi comme un DNF.
+test('DNF mis en avant : symbole, halo, agrandissement, effet à l’arrivée, aperçu', async ({ page, request }) => {
+  expect((await request.put('/api/settings', { data: { parcours_playback: { camera: 'fixed' } } })).ok()).toBeTruthy();
+  await page.route('**/api/parcours/*/inputs', async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const stop of body.days.flatMap((day) => day.stops)) {
+      if (stop.key === 'GCPAR02') Object.assign(stop, { kind: 'dnf', key: 'dnf:9003' });
+    }
+    await route.fulfill({ json: body });
+  });
+  const errors = collectErrors(page);
+  let snap = await openReady(page);
+  // Coupé par défaut : le DNF garde sa pastille ordinaire.
+  expect(snap.style.emphasis.dnf).toMatchObject({ mark: false, halo: 'none', grow: 0, effect: 'none' });
+  expect(snap.stopStyles['dnf:9003']).toMatchObject({ emphasis: ['dnf'], dnfMark: false, grow: 1 });
+  expect(snap.stopStyles.GCPAR01).toMatchObject({ emphasis: [], dnfMark: false });
+
+  await openStyleSubtab(page, '#tabPoints');
+  await page.locator('#parcoursEmphDnfMark').check();
+  await page.locator('#parcoursEmphDnfSymbol').selectOption('question');
+  await page.locator('#parcoursEmphDnfHalo').selectOption('ring');
+  await page.locator('#parcoursEmphDnfGrow').fill('40');
+  await expect.poll(async () => (await snapshot(page)).stopStyles['dnf:9003'])
+    .toMatchObject({ dnfMark: true, grow: 1.4 });
+  snap = await snapshot(page);
+  expect(snap.style.emphasis.dnf).toMatchObject({ mark: true, symbol: 'question', halo: 'ring', grow: 40 });
+  // Les autres étapes ne bougent pas.
+  expect(snap.stopStyles.GCPAR01).toMatchObject({ dnfMark: false, grow: 1 });
+  // Aperçu : image fixe tant qu'il n'y a pas d'effet.
+  expect(snap.emphasisPreviews.dnf.animating).toBe(false);
+
+  // Onde : comptée en cours à l'arrivée sur le DNF, plus après. L'aperçu
+  // de l'onglet la rejoue en boucle.
+  await page.locator('#parcoursEmphDnfEffect').selectOption('wave');
+  await page.locator('#parcoursEmphDnfDuration').fill('2');
+  await page.locator('#parcoursEmphDnfDuration').blur();
+  await expect.poll(async () => (await snapshot(page)).style.emphasis.dnf).toMatchObject({ effect: 'wave', duration: 20 });
+  await expect.poll(async () => (await snapshot(page)).emphasisPreviews.dnf.animating).toBe(true);
+  const frames = (await snapshot(page)).emphasisPreviews.dnf.frames;
+  await expect.poll(async () => (await snapshot(page)).emphasisPreviews.dnf.frames).toBeGreaterThan(frames);
+  await page.locator('#btnQuickPreview').click();
+  await playUntil(page, (p) => p.current === 'GCPAR01' && p.dnfMarks === 0 && p.effects.dnf === 0);
+  await playUntil(page, (p) => p.current === 'dnf:9003' && p.dnfMarks === 1 && p.effects.dnf === 1);
+  await stopPlayback(page);
+
+  // Tremblement : la pastille du DNF elle-même.
+  await page.locator('#parcoursEmphDnfEffect').selectOption('shake');
+  await expect.poll(async () => (await snapshot(page)).style.emphasis.dnf.effect).toBe('shake');
+  await page.locator('#btnQuickPreview').click();
+  await playUntil(page, (p) => p.current === 'dnf:9003' && p.effects.dnf === 1 && p.shaking === 1);
+  await stopPlayback(page);
   expect(errors).toEqual([]);
 });

@@ -18,6 +18,7 @@ import { fillStopDetail, stopFacts, stopLabel, stopTime } from './parcours_label
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
 import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
+import { PARCOURS_EMPHASIS_KINDS, stopEmphasisKinds } from './parcours_style.mjs';
 import { buildPlannedFeatures, buildTrackFeatures } from './parcours_plan_features.mjs';
 import { viaLink } from './parcours_routing.mjs';
 import { MAX_VIA_POINTS, appendDrawnVia } from './parcours_via.mjs';
@@ -223,7 +224,7 @@ export function createParcoursPlan(deps) {
         const resolution = map.getView().getResolution();
         stackResolution = resolution;
         const stops = stackableFeatures(source);
-        for (const f of stops) f.setProperties({ stacked: false, stackKeys: null, stackLabel: null, stackFavorite: false }, true);
+        for (const f of stops) f.setProperties({ stacked: false, stackKeys: null, stackLabel: null, stackEmphasis: null }, true);
         if (resolution) {
             const stacks = stackStops(stops.map((f) => deps.stackItem(f.getGeometry().getCoordinates(), f.get('key'), resolution)),
                 paints.stopStyle().size * STACK_DISTANCE);
@@ -232,7 +233,10 @@ export function createParcoursPlan(deps) {
                 stops[rep].setProperties({
                     stackKeys: members.map((m) => stops[m].get('key')),
                     stackLabel: stackLabel(members.map((m) => stops[m].get('label') || '')),
-                    stackFavorite: members.some((m) => stops[m].get('favorite')),
+                    // Mise en avant de la pile : catégories de ses étapes.
+                    stackEmphasis: PARCOURS_EMPHASIS_KINDS.filter((kind) => members.some((m) => stopEmphasisKinds({
+                        kind: stops[m].get('kind'), favorite: stops[m].get('favorite'),
+                    }).includes(kind))),
                 }, true);
                 for (const m of members.slice(1)) stops[m].set('stacked', true, true);
             }

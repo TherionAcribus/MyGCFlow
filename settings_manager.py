@@ -2654,7 +2654,7 @@ class SettingsManager:
                             },
                             "trail_color": "#1c1917",
                             "trail_width": 2,
-                            "favorite_burst": False,
+                            "emphasis": {"favorite": {"effect": "none"}},
                         },
                         # Légendes permanentes : le nom de chaque étape
                         # atteinte reste écrit, comme sur une carte imprimée.
@@ -3143,8 +3143,7 @@ class SettingsManager:
                             "trail_color": "#2f5d1e",
                             "trail_width": 3,
                             "play_preview": True,
-                            "favorite_mark": False,
-                            "favorite_burst": False,
+                            "emphasis": {"favorite": {"mark": False, "effect": "none"}},
                         },
                         {
                             "fixed": "top_right",

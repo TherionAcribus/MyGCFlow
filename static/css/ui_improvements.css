@@ -4830,6 +4830,22 @@ body[data-mode="parcours"] .rhythm-rate-field {
     margin-bottom: 0.25rem;
 }
 
+/* Style › Points : mise en avant des PF donnés et des DNF — aperçu animé
+   (parcours_emphasis_preview.mjs) dans l'en-tête du bloc, sur un fond de
+   carte neutre. */
+.parcours-emphasis-preview {
+    flex: 0 0 auto;
+    width: 96px;
+    height: 96px;
+    border-radius: var(--tblr-border-radius, 4px);
+    background: #eef1ee;
+    border: 1px solid var(--tblr-border-color, #dee2e6);
+}
+
+.parcours-emphasis .form-label {
+    margin-bottom: 0.25rem;
+}
+
 /* Grille d'icônes de la catégorie « personnalisée ». */
 .parcours-icon-picker {
     display: flex;

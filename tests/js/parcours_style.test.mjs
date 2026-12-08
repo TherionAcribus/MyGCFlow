@@ -13,12 +13,17 @@ import {
     PARCOURS_STYLE_RANGES,
     STOP_POP_QUANTA,
     CURRENT_RING_PERIOD,
-    FAVORITE_BURST_QUANTA,
+    EMPHASIS_SYMBOLS,
+    PARCOURS_EMPHASIS_CHOICES,
+    PARCOURS_EMPHASIS_KINDS,
+    PARCOURS_EMPHASIS_RANGES,
     contrastTextColor,
     currentRingRadius,
     dayColor,
-    favoriteBadge,
-    favoriteBurst,
+    emphasisBadge,
+    emphasisEffect,
+    emphasisHalo,
+    emphasisScale,
     hexToRgba,
     nextPaletteColor,
     normalizeParcoursStyle,
@@ -26,6 +31,7 @@ import {
     paintTextColor,
     parcoursStyleDefaults,
     playPhase,
+    stopEmphasisKinds,
     stopNumberLabels,
     stopPaint,
     stopPopScale,
@@ -45,6 +51,19 @@ test('mêmes défauts, choix et bornes que le serveur', () => {
     assert.deepEqual([...PARCOURS_DAY_PALETTE], table.day_palette);
     assert.deepEqual([...PARCOURS_PALETTE_SIZE], table.palette_size);
     assert.deepEqual([...PARCOURS_TRAVEL_MODES], table.travel_modes);
+    assert.deepEqual([...PARCOURS_EMPHASIS_KINDS], table.emphasis_kinds);
+    assert.deepEqual(plain(PARCOURS_EMPHASIS_CHOICES), table.emphasis_choices);
+    assert.deepEqual(plain(PARCOURS_EMPHASIS_RANGES), table.emphasis_ranges);
+    assert.deepEqual(Object.keys(EMPHASIS_SYMBOLS), table.emphasis_choices.symbol);
+});
+
+test('mise en avant : même normalisation que le serveur (anciens booléens compris)', () => {
+    for (const [src, cur, expected] of table.emphasis_cases) {
+        assert.deepEqual(normalizeParcoursStyle(src, cur).emphasis, expected, JSON.stringify([src, cur]));
+    }
+    const out = normalizeParcoursStyle({ favorite_mark: false, favorite_burst: false });
+    assert.equal('favorite_mark' in out, false);
+    assert.deepEqual([out.emphasis.favorite.mark, out.emphasis.favorite.effect], [false, 'none']);
 });
 
 test('normalisation : bornes, choix, couleurs, comme coerce_parcours_style', () => {
@@ -237,30 +256,78 @@ test('case ajoutée à la palette : couleur par défaut absente, sinon une teint
     }
 });
 
-test('PF donné : réglages, cœur sur la pastille, effet à l’arrivée', () => {
-    const d = parcoursStyleDefaults();
-    assert.deepEqual([d.favorite_mark, d.favorite_burst], [true, true]);
-    const out = normalizeParcoursStyle({ favorite_mark: false, favorite_burst: 'no' }, { favorite_burst: false });
-    assert.deepEqual([out.favorite_mark, out.favorite_burst], [false, false]);
+test('mise en avant : catégories, symbole, halo, agrandissement', () => {
+    assert.deepEqual(stopEmphasisKinds({ kind: 'find', favorite: true }), ['favorite']);
+    assert.deepEqual(stopEmphasisKinds({ kind: 'dnf' }), ['dnf']);
+    assert.deepEqual(stopEmphasisKinds({ kind: 'dnf', favorite: true }), ['dnf']);
+    assert.deepEqual(stopEmphasisKinds({ kind: 'find' }), []);
+    assert.deepEqual(stopEmphasisKinds(null), []);
 
-    // Cœur en haut à gauche, hors du centre de la pastille.
-    const badge = favoriteBadge(11);
-    assert.ok(badge.offset[0] < 0 && badge.offset[1] > 0);
-    assert.ok(Math.hypot(...badge.offset) > 11 - badge.radius);
+    const emphasis = normalizeParcoursStyle({ emphasis: { favorite: { grow: 20 }, dnf: { grow: 50 } } }).emphasis;
+    assert.equal(emphasisScale(emphasis, []), 1);
+    assert.equal(emphasisScale(emphasis, ['favorite']), 1.2);
+    assert.equal(emphasisScale(emphasis, ['favorite', 'dnf']), 1.5);
 
-    assert.deepEqual(favoriteBurst(0, 11), []);
-    assert.deepEqual(favoriteBurst(FAVORITE_BURST_QUANTA, 11), []);
-    assert.deepEqual(favoriteBurst(Number.NaN, 11), []);
-    const early = favoriteBurst(2, 11);
-    const late = favoriteBurst(FAVORITE_BURST_QUANTA - 1, 11);
+    // Symbole en haut à gauche, le second en bas à gauche, hors du centre.
+    const top = emphasisBadge(11);
+    const bottom = emphasisBadge(11, 1);
+    assert.ok(top.offset[0] < 0 && top.offset[1] > 0);
+    assert.ok(bottom.offset[0] < 0 && bottom.offset[1] < 0);
+    assert.ok(Math.hypot(...top.offset) > 11 - top.radius);
+
+    assert.equal(emphasisHalo('none', 11), null);
+    assert.ok(emphasisHalo('glow', 11).radius > emphasisHalo('ring', 11).radius);
+    assert.equal(emphasisHalo('ring', 11).fillAlpha, 0);
+});
+
+test('mise en avant : effets à l’arrivée', () => {
+    const entry = (effect, extra = {}) => ({ effect, duration: 12, intensity: 'normal', ...extra });
+    // Hors de l'effet : rien.
+    for (const effect of ['burst', 'sparkle', 'wave', 'pulse', 'shake']) {
+        assert.equal(emphasisEffect(0, 11, entry(effect)), null);
+        assert.equal(emphasisEffect(12, 11, entry(effect)), null);
+        assert.equal(emphasisEffect(Number.NaN, 11, entry(effect)), null);
+        assert.ok(emphasisEffect(6, 11, entry(effect)), effect);
+    }
+    assert.equal(emphasisEffect(6, 11, entry('none')), null);
+    assert.equal(emphasisEffect(6, 11, null), null);
+    // Durée réglable.
+    assert.equal(emphasisEffect(20, 11, entry('burst')), null);
+    assert.ok(emphasisEffect(20, 11, entry('burst', { duration: 30 })));
+
+    // Envol : éventail symétrique vers le haut, qui s'éloigne et s'efface.
+    const early = emphasisEffect(2, 11, entry('burst')).particles;
+    const late = emphasisEffect(11, 11, entry('burst')).particles;
     assert.equal(early.length, 5);
-    // Vers le haut (y vers le bas : négatif), en s'éloignant et en s'effaçant.
-    assert.ok(early.every((h) => h.dy < 0));
+    assert.ok(early.every((p) => p.dy < 0));
     assert.ok(Math.hypot(late[2].dx, late[2].dy) > Math.hypot(early[2].dx, early[2].dy));
     assert.equal(early[2].alpha, 1);
     assert.ok(late[2].alpha < 0.3);
-    // Éventail symétrique.
     assert.equal(early[0].dx, -early[4].dx);
+    // Intensité : plus de symboles, plus loin.
+    const strong = emphasisEffect(6, 11, entry('burst', { intensity: 'high' })).particles;
+    const soft = emphasisEffect(6, 11, entry('burst', { intensity: 'low' })).particles;
+    assert.deepEqual([soft.length, strong.length], [3, 7]);
+    assert.ok(Math.abs(strong[3].dy) > Math.abs(soft[1].dy));
+
+    // Étincelles : tout autour.
+    const sparks = emphasisEffect(4, 11, entry('sparkle')).particles;
+    assert.equal(sparks.length, 8);
+    assert.ok(sparks.some((p) => p.dy > 0) && sparks.some((p) => p.dy < 0));
+
+    // Onde : des cercles hors de la pastille, qui grandissent.
+    const wave1 = emphasisEffect(2, 11, entry('wave')).rings;
+    const wave2 = emphasisEffect(5, 11, entry('wave')).rings;
+    assert.ok(wave1.length >= 1 && wave1.every((r) => r.radius > 11));
+    assert.ok(wave2[0].radius > wave1[0].radius);
+
+    // Pulsation : la pastille grossit puis revient ; tremblement : décalage
+    // horizontal amorti.
+    const pulse = emphasisEffect(3, 11, entry('pulse'));
+    assert.ok(pulse.scale > 1 && !pulse.particles.length && !pulse.shiftX);
+    const shakes = [1, 2, 3, 4, 5].map((q) => emphasisEffect(q, 11, entry('shake')).shiftX);
+    assert.ok(shakes.some((x) => x > 0) && shakes.some((x) => x < 0));
+    assert.equal(emphasisEffect(3, 11, entry('shake')).scale, 1);
 });
 
 test('lecture : réglages, phase d’une étape, anneau de l’étape en cours', () => {

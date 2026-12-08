@@ -59,8 +59,28 @@
       "#5c940d",
       "#9c5221"
     ],
-    "favorite_burst": true,
-    "favorite_mark": true,
+    "emphasis": {
+      "dnf": {
+        "color": "#f08c00",
+        "duration": 12,
+        "effect": "none",
+        "grow": 0,
+        "halo": "none",
+        "intensity": "normal",
+        "mark": false,
+        "symbol": "cross"
+      },
+      "favorite": {
+        "color": "#e03131",
+        "duration": 12,
+        "effect": "burst",
+        "grow": 0,
+        "halo": "none",
+        "intensity": "normal",
+        "mark": true,
+        "symbol": "heart"
+      }
+    },
     "mode_colors": {
       "bike": "#e8590c",
       "car": "#1971c2",
@@ -78,6 +98,384 @@
     "trail_color_by": "single",
     "trail_opacity": 100,
     "trail_width": 3
+  },
+  "emphasis_cases": [
+    [
+      {},
+      {},
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "favorite_burst": false,
+        "favorite_mark": false
+      },
+      {},
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "favorite_burst": true
+      },
+      {
+        "emphasis": {
+          "favorite": {
+            "effect": "wave"
+          }
+        }
+      },
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "emphasis": {
+          "favorite": {
+            "effect": "sparkle"
+          }
+        },
+        "favorite_burst": false
+      },
+      {},
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "sparkle",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {},
+      {
+        "favorite_mark": false
+      },
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "emphasis": {
+          "favorite": {
+            "mark": true
+          }
+        }
+      },
+      {
+        "favorite_mark": false
+      },
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "emphasis": {
+          "dnf": {
+            "color": "#ABCDEF",
+            "duration": 25,
+            "effect": "shake",
+            "grow": 33.5,
+            "halo": "ring",
+            "intensity": "high",
+            "mark": true,
+            "symbol": "question"
+          }
+        }
+      },
+      {},
+      {
+        "dnf": {
+          "color": "#abcdef",
+          "duration": 25,
+          "effect": "shake",
+          "grow": 34,
+          "halo": "ring",
+          "intensity": "high",
+          "mark": true,
+          "symbol": "question"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "emphasis": {
+          "dnf": {
+            "color": "red",
+            "duration": 2,
+            "effect": "explode",
+            "grow": 200,
+            "halo": 1,
+            "intensity": "max",
+            "mark": "yes",
+            "symbol": "skull"
+          }
+        }
+      },
+      {
+        "emphasis": {
+          "dnf": {
+            "duration": 30,
+            "halo": "glow"
+          }
+        }
+      },
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 6,
+          "effect": "none",
+          "grow": 60,
+          "halo": "glow",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "emphasis": {
+          "dnf": {
+            "duration": "18.5",
+            "grow": -5
+          }
+        }
+      },
+      {},
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 19,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ],
+    [
+      {
+        "emphasis": {
+          "dnf": null,
+          "favorite": "heart"
+        }
+      },
+      {
+        "emphasis": []
+      },
+      {
+        "dnf": {
+          "color": "#f08c00",
+          "duration": 12,
+          "effect": "none",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": false,
+          "symbol": "cross"
+        },
+        "favorite": {
+          "color": "#e03131",
+          "duration": 12,
+          "effect": "burst",
+          "grow": 0,
+          "halo": "none",
+          "intensity": "normal",
+          "mark": true,
+          "symbol": "heart"
+        }
+      }
+    ]
+  ],
+  "emphasis_choices": {
+    "effect": [
+      "none",
+      "burst",
+      "sparkle",
+      "wave",
+      "pulse",
+      "shake"
+    ],
+    "halo": [
+      "none",
+      "glow",
+      "ring"
+    ],
+    "intensity": [
+      "low",
+      "normal",
+      "high"
+    ],
+    "symbol": [
+      "heart",
+      "star",
+      "cross",
+      "question",
+      "exclamation"
+    ]
+  },
+  "emphasis_kinds": [
+    "favorite",
+    "dnf"
+  ],
+  "emphasis_ranges": {
+    "duration": [
+      6,
+      40
+    ],
+    "grow": [
+      0,
+      60
+    ]
   },
   "kinds": [
     "find",

@@ -2,6 +2,80 @@
 {#- Blocs du graphisme des points, partagés : les autres pages les posent dans
     le bloc « Graphisme des points » ; /parcours dans sa carte « Étapes du
     parcours », sous le choix de l'apparence (parcours_style_ui.mjs). -#}
+{#- Mise en avant d'une catégorie d'étapes de /parcours (PF donnés, DNF) :
+    contrôles `data-emph` / `data-emph-field`, lus par parcours_style_ui.mjs. -#}
+{% macro emphasis_block(kind, suffix, icon, title, hint) %}
+                <div class="parcours-emphasis border rounded p-3 mb-3" data-emph-block="{{ kind }}">
+                    <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
+                        <div>
+                            <div class="fw-semibold"><i class="ti {{ icon }} text-muted me-1" aria-hidden="true"></i>{{ title }}</div>
+                            <small class="form-hint text-muted">{{ hint }}</small>
+                        </div>
+                        <canvas class="parcours-emphasis-preview" width="96" height="96" data-emph-preview="{{ kind }}"
+                                role="img" aria-label="{{ _('Aperçu de la mise en avant') }}"></canvas>
+                    </div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-md-6">
+                                    <label class="form-check mb-1">
+                                        <input id="parcoursEmph{{ suffix }}Mark" class="form-check-input" type="checkbox" data-emph="{{ kind }}" data-emph-field="mark">
+                                        <span class="form-check-label">{{ _("Symbole sur la pastille") }}</span>
+                                    </label>
+                                    <select id="parcoursEmph{{ suffix }}Symbol" class="form-select form-select-sm" data-emph="{{ kind }}" data-emph-field="symbol"
+                                            aria-label="{{ _('Symbole') }}">
+                                        <option value="heart">♥ {{ _("Cœur") }}</option>
+                                        <option value="star">★ {{ _("Étoile") }}</option>
+                                        <option value="cross">✕ {{ _("Croix") }}</option>
+                                        <option value="question">? {{ _("Point d'interrogation") }}</option>
+                                        <option value="exclamation">! {{ _("Point d'exclamation") }}</option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Color">{{ _("Couleur") }}</label>
+                                    <input type="color" class="form-control form-control-color" id="parcoursEmph{{ suffix }}Color" data-emph="{{ kind }}" data-emph-field="color">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Halo">{{ _("Halo") }}</label>
+                                    <select id="parcoursEmph{{ suffix }}Halo" class="form-select form-select-sm" data-emph="{{ kind }}" data-emph-field="halo">
+                                        <option value="none">{{ _("Aucun") }}</option>
+                                        <option value="glow">{{ _("Lueur") }}</option>
+                                        <option value="ring">{{ _("Anneau net") }}</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Grow">{{ _("Agrandir la pastille") }}
+                                        <span class="text-muted" data-emph-value="grow"></span></label>
+                                    <input type="range" class="form-range" id="parcoursEmph{{ suffix }}Grow" min="0" max="60" step="5" data-emph="{{ kind }}" data-emph-field="grow">
+                                </div>
+                                <div class="col-12 col-md-5">
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Effect">{{ _("Effet à l'arrivée") }}</label>
+                                    <select id="parcoursEmph{{ suffix }}Effect" class="form-select form-select-sm" data-emph="{{ kind }}" data-emph-field="effect">
+                                        <option value="none">{{ _("Aucun") }}</option>
+                                        <option value="burst">{{ _("Envol de symboles") }}</option>
+                                        <option value="sparkle">{{ _("Étincelles") }}</option>
+                                        <option value="wave">{{ _("Onde") }}</option>
+                                        <option value="pulse">{{ _("Pulsation") }}</option>
+                                        <option value="shake">{{ _("Tremblement") }}</option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Duration">{{ _("Durée") }}</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" class="form-control" id="parcoursEmph{{ suffix }}Duration" min="0.6" max="4" step="0.1" data-emph="{{ kind }}" data-emph-field="duration">
+                                        <span class="input-group-text">{{ _("s") }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Intensity">{{ _("Intensité") }}</label>
+                                    <select id="parcoursEmph{{ suffix }}Intensity" class="form-select form-select-sm" data-emph="{{ kind }}" data-emph-field="intensity">
+                                        <option value="low">{{ _("Discrète") }}</option>
+                                        <option value="normal">{{ _("Normale") }}</option>
+                                        <option value="high">{{ _("Forte") }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                </div>
+{% endmacro %}
+
 {% macro point_mode_switch() %}
     <div class="d-flex align-items-center gap-2">
         <span id="labelPointModeIcone" class="point-mode-label">{{ _("Icône") }}</span>
@@ -344,19 +418,16 @@
                 </label>
                 <small id="helpParcoursPlay" class="form-hint text-muted">{{ _("L'anneau suit le géocacheur d'étape en étape. Les étapes passées atténuées et l'aperçu de la suite (pâle, relié par un fil) demandent l'apparence « Pastilles numérotées » : en icônes ou en points vectoriels, les points apparaissent seuls.") }}</small>
             </div>
-            <!-- Points favoris donnés (points.parcours_style.favorite_*) : lus
-                 sur geocaching.com par « Compléter depuis geocaching.com ». -->
+            <!-- Mise en avant des PF donnés et des DNF
+                 (points.parcours_style.emphasis, parcours_style_ui.mjs) :
+                 symbole, halo, agrandissement, effet à l'arrivée — chacun
+                 optionnel. Aperçu animé par parcours_emphasis_preview.mjs. -->
             <div class="mt-3 pt-3 border-top">
-                <h6 class="mb-2">{{ _("Points favoris donnés") }}</h6>
-                <label class="form-check mb-2">
-                    <input id="parcoursStyleFavoriteMark" class="form-check-input" type="checkbox" aria-describedby="helpParcoursFavorite">
-                    <span class="form-check-label">{{ _("Marquer d'un cœur les étapes où j'ai donné un PF") }}</span>
-                </label>
-                <label class="form-check mb-0">
-                    <input id="parcoursStyleFavoriteBurst" class="form-check-input" type="checkbox" aria-describedby="helpParcoursFavorite">
-                    <span class="form-check-label">{{ _("Envol de cœurs à l'arrivée sur l'étape") }}</span>
-                </label>
-                <small id="helpParcoursFavorite" class="form-hint text-muted">{{ _("Au repos, pendant la lecture et dans la vidéo. Les PF donnés viennent de geocaching.com : onglet Données, « Compléter depuis geocaching.com ». La balise {pf} de la ligne d'infos les compte.") }}</small>
+                <h6 class="mb-1">{{ _("Mise en avant") }}</h6>
+                <small id="helpParcoursEmphasis" class="form-hint text-muted d-block mb-2">{{ _("Faire ressortir certaines étapes sur la carte, au repos, pendant la lecture et dans la vidéo. Chaque réglage est facultatif.") }}</small>
+{{ emphasis_block('favorite', 'Favorite', 'ti-heart', _("Points favoris donnés"), _("Les PF donnés viennent de geocaching.com : onglet Données, « Compléter depuis geocaching.com ». La balise {pf} de la ligne d'infos les compte.")) }}
+{{ emphasis_block('dnf', 'Dnf', 'ti-mood-sad', _("DNF"), _("Les DNF viennent de vos logs Geocaching importés. En couleur par journée ou par type de cache, ils sont aussi en pastille creuse.")) }}
+                <small class="form-hint text-muted">{{ _("L'agrandissement demande l'apparence « Pastilles numérotées ». Pulsation et tremblement animent la pastille elle-même ; avec la réduction des animations du système, les effets sont coupés dans l'aperçu, jamais dans la vidéo.") }}</small>
             </div>
         </div>
     </div>

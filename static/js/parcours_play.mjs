@@ -36,13 +36,16 @@ import {
 } from './parcours_timeline.mjs';
 import {
     CURRENT_RING_PERIOD,
-    FAVORITE_COLOR,
+    EMPHASIS_SYMBOLS,
+    PARCOURS_EMPHASIS_KINDS,
+    SPARKLE_GLYPH,
     contrastTextColor,
     currentRingRadius,
     dayColor,
-    favoriteBurst,
+    emphasisEffect,
     hexToRgba,
     playPhase,
+    stopEmphasisKinds,
     stopPopScale,
     trailColorFor,
 } from './parcours_style.mjs';
@@ -82,10 +85,6 @@ const PLAY_TRAIL_Z_INDEX = 1000;
 const PLAY_HEAD_Z_INDEX = 1050;
 
 const NIGHT_ALPHA = 0.5;
-// Cœur des PF donnés (marque et effet à l'arrivée) : glyphe texte, sans
-// attendre la police d'icônes.
-const HEART = '♥';
-
 // Étapes passées : plus transparentes et un peu plus petites ; aperçu de la
 // suite : à peine visibles. Variantes d'un style, gardées tant qu'il vit.
 const DIM_PAST = { opacity: 0.4, scale: 0.85 };
@@ -372,7 +371,7 @@ export function createParcoursPlayDraw(deps) {
     function emptyPlayStops() {
         return {
             drawn: 0, popping: 0, headColor: null, piles: [], current: null, ring: null, dimmed: 0, preview: 0, places: 0,
-            favorites: 0, bursts: 0,
+            favorites: 0, dnfMarks: 0, effects: { favorite: 0, dnf: 0 }, pulsing: 0, shaking: 0,
         };
     }
 
@@ -420,7 +419,7 @@ export function createParcoursPlayDraw(deps) {
         playStopsDrawn = { ...playStopsDrawn, current: null, ring: null, dimmed: 0, preview: 0 };
         if (!themed && style.play_preview) drawPlayPreview(context, day, labels);
         const reached = [];
-        const favIdx = [];
+        const emphIdx = [];
         let fp = 0;
         // Quantas croissants : reachedIndex donne la dernière étape arrivée,
         // le balayage s'arrête là au lieu de lire toute la chronologie.
@@ -429,7 +428,7 @@ export function createParcoursPlayDraw(deps) {
             const stop = timeline.stops[i];
             if (isCountedStop(stop)) {
                 reached.push(i);
-                if (stop.favorite) favIdx.push(i);
+                if (stop.favorite || stop.kind === 'dnf') emphIdx.push(i);
                 // Décalage d'un : sinon la première étape atteinte (i = 0)
                 // laisserait l'empreinte à 0, comme « aucune étape ».
                 fp = ((fp * 31) + (i + 1)) | 0;
@@ -469,6 +468,11 @@ export function createParcoursPlayDraw(deps) {
         let popping = 0;
         let dimmed = 0;
         let favorites = 0;
+        let dnfMarks = 0;
+        let pulsing = 0;
+        let shaking = 0;
+        const emphasis = style.emphasis;
+        const motion = !reducedMotion();
         const piles = [];
         for (const { rep, members } of stacks) {
             const head = timeline.stops[reached[rep]];
@@ -490,71 +494,119 @@ export function createParcoursPlayDraw(deps) {
                 playStopsDrawn.current = current.key;
                 if (style.play_current) playStopsDrawn.ring = current.key;
             }
-            const hasFavorite = style.favorite_mark
-                && members.some((m) => timeline.stops[reached[m]].favorite);
-            if (hasFavorite) favorites++;
+            // Mise en avant (bloc `emphasis`) : catégories de la pile,
+            // symboles, agrandissement ; pulsation et tremblement des effets
+            // en cours de ses étapes.
+            const kinds = pile ? PARCOURS_EMPHASIS_KINDS.filter((kind) => members.some(
+                (m) => stopEmphasisKinds(timeline.stops[reached[m]]).includes(kind))) : stopEmphasisKinds(head);
+            if (emphasis.favorite.mark && kinds.includes('favorite')) favorites++;
+            if (emphasis.dnf.mark && kinds.includes('dnf')) dnfMarks++;
             const coords = projected[reached[rep]];
             if (!inExtent(coords)) continue;
+            const grow = paints.emphasisGrowth(kinds);
+            let effectScale = 1;
+            let shiftX = 0;
+            if (kinds.length && motion) {
+                const radius = paints.emphasisBaseRadius(pile, grow);
+                for (const m of members) {
+                    const stop = timeline.stops[reached[m]];
+                    for (const kind of stopEmphasisKinds(stop)) {
+                        const fx = emphasisEffect(currentQ - stop.q, radius, emphasis[kind]);
+                        if (!fx) continue;
+                        effectScale = Math.max(effectScale, fx.scale);
+                        shiftX += fx.shiftX;
+                    }
+                }
+                if (effectScale !== 1) pulsing++;
+                if (shiftX) shaking++;
+            }
             const paint = paints.paintOfStop(head);
-            point.setCoordinates(coords);
+            point.setCoordinates(shiftX ? [coords[0] + shiftX * resolution, coords[1]] : coords);
+            const transient = scale * effectScale;
             if (currentIndex >= 0 && style.play_current) {
                 const current = timeline.stops[reached[members[currentIndex]]];
-                const radius = themed ? paints.themePointRadius() + 2 : (pile ? style.size + 2 : style.size);
-                drawCurrentRing(context, point, paint.fill, radius * scale, currentQ - current.q);
+                const radius = themed ? paints.themePointRadius() + 2 : (pile ? style.size + 2 : style.size) * grow;
+                drawCurrentRing(context, point, paint.fill, radius * transient, currentQ - current.q);
             }
-            const styles = themed ? [paints.themeNumberStyle(paint, label)]
-                : [...(pile ? [paints.pileShadowStyle(paint)] : []), paints.numberedStyleFor(paint, label, { pile })];
-            if (hasFavorite) styles.push(paints.favoriteMarkStyle(pile));
+            const styles = [
+                ...paints.emphasisHaloStyles(kinds, pile),
+                ...(themed ? [paints.themeNumberStyle(paint, label)]
+                    : [...(pile ? [paints.pileShadowStyle(paint)] : []), paints.numberedStyleFor(paint, label, { pile })]),
+                ...paints.emphasisMarkStyles(kinds, pile),
+            ];
             for (const s of styles) {
                 if (!s) continue;
-                const shown = dim ? dimmedStyle(s, DIM_PAST) : s;
-                context.setStyle(scale === 1 ? shown : scaledStyle(shown, scale));
+                const grown = paints.grownStyle(s, grow);
+                const shown = dim ? dimmedStyle(grown, DIM_PAST) : grown;
+                context.setStyle(transient === 1 ? shown : scaledStyle(shown, transient));
                 context.drawGeometry(point);
             }
             drawn += members.length;
         }
-        const bursts = style.favorite_burst && !reducedMotion() ? drawFavoriteBursts(context, favIdx) : 0;
-        playStopsDrawn = { ...playStopsDrawn, drawn, popping, piles, dimmed, favorites, bursts };
+        const effects = motion ? drawEmphasisEffects(context, emphIdx, resolution) : { favorite: 0, dnf: 0 };
+        playStopsDrawn = { ...playStopsDrawn, drawn, popping, piles, dimmed, favorites, dnfMarks, effects, pulsing, shaking };
     }
 
-    // Effet à l'arrivée sur une étape où un PF a été donné (favoriteBurst :
-    // cœurs qui s'envolent), par-dessus les pastilles. Renvoie le nombre
-    // d'effets en cours. `favIdx` : indexes atteints déjà filtrés par
-    // drawPlayStops (un balayage de toute la chronologie de moins par image).
-    // Un seul style muté en place : scale, décalage et alpha bougent à
-    // chaque image, une allocation par cœur serait sinon faite à chacune.
-    const heartText = new ol.style.Text({
-        text: HEART,
+    // Effets à l'arrivée sur une étape mise en avant (emphasisEffect) dont
+    // le dessin s'ajoute aux pastilles : envol et étincelles (symboles qui
+    // s'éloignent), onde (cercles qui s'élargissent). Pulsation et
+    // tremblement transforment la pastille elle-même (drawPlayStops).
+    // Renvoie le nombre d'effets en cours par catégorie. `emphIdx` :
+    // indexes atteints déjà filtrés par drawPlayStops. Styles mutés en place :
+    // échelle, décalage et alpha bougent à chaque image, une allocation par
+    // symbole serait sinon faite à chacune.
+    const particleText = new ol.style.Text({
+        text: EMPHASIS_SYMBOLS.heart,
         font: '16px system-ui, sans-serif',
-        fill: new ol.style.Fill({ color: FAVORITE_COLOR }),
+        fill: new ol.style.Fill({ color: '#e03131' }),
         stroke: new ol.style.Stroke({ color: '#ffffff', width: 2 }),
     });
-    const heartStyle = new ol.style.Style({ text: heartText });
-    const heartFill = heartText.getFill();
-    const heartStroke = heartText.getStroke();
+    const particleStyle = new ol.style.Style({ text: particleText });
+    const particleFill = particleText.getFill();
+    const particleStroke = particleText.getStroke();
+    const waveStroke = new ol.style.Stroke({ color: '#e03131', width: 2 });
+    const waveStyle = new ol.style.Style({ stroke: waveStroke });
+    const waveGeom = new ol.geom.Circle([0, 0], 1);
 
-    function drawFavoriteBursts(context, favIdx) {
+    function drawEmphasisEffects(context, emphIdx, resolution) {
         const { timeline, currentQ, projected } = S();
-        const radius = paints.favoriteBaseRadius(false);
+        const emphasis = paints.stopStyle().emphasis;
         const point = scratchPoint;
-        let bursts = 0;
-        for (const i of favIdx) {
+        const counts = { favorite: 0, dnf: 0 };
+        for (const i of emphIdx) {
             const stop = timeline.stops[i];
-            const hearts = favoriteBurst(currentQ - stop.q, radius);
-            if (!hearts.length) continue;
-            bursts++;
-            point.setCoordinates(projected[i]);
-            for (const heart of hearts) {
-                heartText.setScale(heart.scale);
-                heartText.setOffsetX(heart.dx);
-                heartText.setOffsetY(heart.dy);
-                heartFill.setColor(hexToRgba(FAVORITE_COLOR, heart.alpha));
-                heartStroke.setColor(`rgba(255, 255, 255, ${heart.alpha.toFixed(3)})`);
-                context.setStyle(heartStyle);
-                context.drawGeometry(point);
+            const kinds = stopEmphasisKinds(stop);
+            const radius = paints.emphasisBaseRadius(false, paints.emphasisGrowth(kinds));
+            for (const kind of kinds) {
+                const entry = emphasis[kind];
+                const fx = emphasisEffect(currentQ - stop.q, radius, entry);
+                if (!fx) continue;
+                counts[kind]++;
+                if (fx.rings.length) {
+                    for (const ring of fx.rings) {
+                        waveGeom.setCenterAndRadius(projected[i], ring.radius * resolution);
+                        waveStroke.setColor(hexToRgba(entry.color, ring.alpha));
+                        waveStroke.setWidth(ring.width);
+                        context.setStyle(waveStyle);
+                        context.drawGeometry(waveGeom);
+                    }
+                }
+                if (!fx.particles.length) continue;
+                point.setCoordinates(projected[i]);
+                const sparkle = entry.effect === 'sparkle';
+                particleText.setText(sparkle ? SPARKLE_GLYPH : (EMPHASIS_SYMBOLS[entry.symbol] || EMPHASIS_SYMBOLS.heart));
+                for (const particle of fx.particles) {
+                    particleText.setScale(particle.scale);
+                    particleText.setOffsetX(particle.dx);
+                    particleText.setOffsetY(particle.dy);
+                    particleFill.setColor(hexToRgba(entry.color, particle.alpha));
+                    particleStroke.setColor(`rgba(255, 255, 255, ${particle.alpha.toFixed(3)})`);
+                    context.setStyle(particleStyle);
+                    context.drawGeometry(point);
+                }
             }
         }
-        return bursts;
+        return counts;
     }
 
     // Anneau de l'étape en cours (currentRingRadius : pulse d'une seconde
@@ -594,13 +646,13 @@ export function createParcoursPlayDraw(deps) {
             const image = copy.getImage();
             if (image) {
                 image.setOpacity(opacity);
-                image.setScale(scale);
+                image.setScale(scaleOf(image) * scale);
                 const shift = image.getDisplacement();
                 if (shift[0] || shift[1]) image.setDisplacement([shift[0] * scale, shift[1] * scale]);
             }
             const text = copy.getText();
             if (text) {
-                text.setScale(scale);
+                text.setScale(scaleOf(text) * scale);
                 text.setOffsetX(text.getOffsetX() * scale);
                 text.setOffsetY(text.getOffsetY() * scale);
                 const fill = text.getFill()?.getColor();
@@ -714,19 +766,27 @@ export function createParcoursPlayDraw(deps) {
         playStopsDrawn.places = places;
     }
 
+    // Échelle portée par une image ou un texte (pastille agrandie : déjà
+    // différente de 1) ; nombre, ou paire [x, y] dont on garde x.
+    function scaleOf(item) {
+        const value = item.getScale?.();
+        const number = Array.isArray(value) ? value[0] : value;
+        return Number.isFinite(number) && number > 0 ? number : 1;
+    }
+
     // Copie d'un style à l'échelle `scale`, décalages compris (numéro posé à
     // côté d'un point du thème).
     function scaledStyle(style, scale) {
         const copy = style.clone();
         const image = copy.getImage();
         if (image) {
-            image.setScale(scale);
+            image.setScale(scaleOf(image) * scale);
             const shift = image.getDisplacement();
             if (shift[0] || shift[1]) image.setDisplacement([shift[0] * scale, shift[1] * scale]);
         }
         const text = copy.getText();
         if (text) {
-            text.setScale(scale);
+            text.setScale(scaleOf(text) * scale);
             text.setOffsetX(text.getOffsetX() * scale);
             text.setOffsetY(text.getOffsetY() * scale);
         }

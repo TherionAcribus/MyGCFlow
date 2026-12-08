@@ -627,8 +627,13 @@ Autres repères :
   rendu « pastilles ») et `playStops` (étapes peintes à la dernière image
   de lecture, remis à zéro au départ ; `headColor` du géocacheur ;
   `current` / `ring` : étape en cours et étape entourée, `dimmed`,
-  `preview`, `places` : lieux et bases peints) de
-  `getParcoursSnapshot()`, exemple dans `parcours-style.spec.mjs`. La
+  `preview`, `places` : lieux et bases peints ; mise en avant :
+  `favorites`, `dnfMarks`, `effects` par catégorie, `pulsing`, `shaking`) de
+  `getParcoursSnapshot()`, exemple dans `parcours-style.spec.mjs`. Mise en
+  avant des PF donnés et des DNF (`emphasis` du style, Style › Points) :
+  `stopStyles[k].emphasis`/`dnfMark`/`grow`, aperçus animés de l'onglet
+  dans `emphasisPreviews` ; un effet ne dure que 0,6 à 4 s — relevé serré
+  (`playUntil`, intervalles de 100 ms). La
   fixture Parcours n'a pas de DNF : ce spec en simule un en réécrivant
   `GET /api/parcours/<id>/inputs` (`page.route`). Pour une lecture,
   attendre une image entière dans UN prédicat (`playUntil` de ce spec :

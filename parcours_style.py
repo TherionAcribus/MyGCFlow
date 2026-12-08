@@ -18,7 +18,14 @@ Bloc du thème `points.parcours_style` :
 - pendant la lecture (rendu « pastilles » pour les deux derniers) : étape
   en cours entourée d'un anneau qui pulse, étapes passées atténuées
   (toutes, ou celles des journées précédentes), aperçu pâle des étapes à
-  venir de la journée.
+  venir de la journée ;
+- mise en avant (`emphasis`) des étapes où un PF a été donné (`favorite`)
+  et des DNF (`dnf`), chacune optionnelle : pastille marquée d'un symbole,
+  halo ou anneau, pastille agrandie, et effet à l'arrivée pendant la
+  lecture (envol, étincelles, onde, pulsation, tremblement) de durée et
+  d'intensité réglables. Remplace les booléens `favorite_mark` /
+  `favorite_burst` (avant le 2026-12-07), encore lus dans un thème qui n'a
+  pas la mise en avant des PF.
 
 Le trait du mode principal (`trail`) ne sert plus sur cette page :
 le thème étant partagé, le régler ici ne change pas la page principale.
@@ -56,6 +63,18 @@ PLAY_PAST = ("normal", "dim", "dim_days")
 TRAIL_COLOR_BY = ("single", "day", "mode")
 TRAVEL_MODES = ("walk", "bike", "car", "plane")
 
+# Mise en avant des PF donnés et des DNF (`emphasis`).
+EMPHASIS_KINDS = ("favorite", "dnf")
+EMPHASIS_CHOICES = {
+    "symbol": ("heart", "star", "cross", "question", "exclamation"),
+    "halo": ("none", "glow", "ring"),
+    "effect": ("none", "burst", "sparkle", "wave", "pulse", "shake"),
+    "intensity": ("low", "normal", "high"),
+}
+# `grow` : agrandissement de la pastille (%) ; `duration` : durée de l'effet
+# en quanta (dixièmes de seconde d'écran au rythme naturel).
+EMPHASIS_RANGES = {"grow": (0, 60), "duration": (6, 40)}
+
 RANGES = {
     "size": (7, 18),
     "trail_width": (1, 12),
@@ -79,6 +98,21 @@ def mode_colors_defaults() -> dict:
     return {"walk": "#2f9e44", "bike": "#e8590c", "car": "#1971c2", "plane": "#6741d9"}
 
 
+def emphasis_defaults() -> dict:
+    """PF donnés : cœur rouge et envol de cœurs (le comportement d'avant la
+    mise en avant réglable). DNF : rien — tout est à activer."""
+    return {
+        "favorite": {
+            "mark": True, "symbol": "heart", "color": "#e03131", "halo": "none", "grow": 0,
+            "effect": "burst", "duration": 12, "intensity": "normal",
+        },
+        "dnf": {
+            "mark": False, "symbol": "cross", "color": "#f08c00", "halo": "none", "grow": 0,
+            "effect": "none", "duration": 12, "intensity": "normal",
+        },
+    }
+
+
 def parcours_style_defaults() -> dict:
     """Bloc du thème par défaut : pastilles du parcours au repos comme en
     lecture, numérotées sur tout le parcours."""
@@ -98,8 +132,7 @@ def parcours_style_defaults() -> dict:
         "play_current": True,
         "play_past": "normal",
         "play_preview": False,
-        "favorite_mark": True,
-        "favorite_burst": True,
+        "emphasis": emphasis_defaults(),
     }
 
 
@@ -146,6 +179,68 @@ def _trail_color_by(block: dict):
     return None
 
 
+def _int_or_none(value, low, high):
+    if isinstance(value, bool) or value is None or value == "":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number in (math.inf, -math.inf):
+        return None
+    return math.floor(max(low, min(high, number)) + 0.5)
+
+
+def _emphasis_value(field: str, value):
+    """Valeur normalisée d'un champ de mise en avant, None si invalide."""
+    if field == "mark":
+        return value if isinstance(value, bool) else None
+    if field == "color":
+        return _color(value, None)
+    if field in EMPHASIS_CHOICES:
+        return value if value in EMPHASIS_CHOICES[field] else None
+    low, high = EMPHASIS_RANGES[field]
+    return _int_or_none(value, low, high)
+
+
+def _emphasis_legacy(block: dict, kind: str) -> dict:
+    """Mise en avant des PF déduite des anciens booléens `favorite_mark` /
+    `favorite_burst` (avant le 2026-12-07)."""
+    if kind != "favorite":
+        return {}
+    out = {}
+    if isinstance(block.get("favorite_mark"), bool):
+        out["mark"] = block["favorite_mark"]
+    if isinstance(block.get("favorite_burst"), bool):
+        out["effect"] = "burst" if block["favorite_burst"] else "none"
+    return out
+
+
+def _emphasis_entry(block: dict, kind: str) -> dict:
+    emphasis = block.get("emphasis")
+    entry = emphasis.get(kind) if isinstance(emphasis, dict) else None
+    return entry if isinstance(entry, dict) else {}
+
+
+def _emphasis(src: dict, cur: dict) -> dict:
+    """Champ par champ, la dernière valeur valide de : défaut, anciens
+    booléens du bloc courant, sa mise en avant, anciens booléens du bloc
+    reçu, sa mise en avant."""
+    out = {}
+    for kind, defaults in emphasis_defaults().items():
+        layers = (_emphasis_legacy(cur, kind), _emphasis_entry(cur, kind),
+                  _emphasis_legacy(src, kind), _emphasis_entry(src, kind))
+        entry = {}
+        for field, value in defaults.items():
+            for layer in layers:
+                candidate = _emphasis_value(field, layer.get(field))
+                if candidate is not None:
+                    value = candidate
+            entry[field] = value
+        out[kind] = entry
+    return out
+
+
 def coerce_parcours_style(raw, current: dict | None = None) -> dict:
     """Bloc normalisé : valeurs bornées, champs absents = valeur courante
     (défaut sinon)."""
@@ -164,8 +259,7 @@ def coerce_parcours_style(raw, current: dict | None = None) -> dict:
         "play_current": _bool(src.get("play_current"), _bool(base["play_current"], defaults["play_current"])),
         "play_past": _choice(src.get("play_past"), PLAY_PAST, base["play_past"]),
         "play_preview": _bool(src.get("play_preview"), _bool(base["play_preview"], defaults["play_preview"])),
-        "favorite_mark": _bool(src.get("favorite_mark"), _bool(base["favorite_mark"], defaults["favorite_mark"])),
-        "favorite_burst": _bool(src.get("favorite_burst"), _bool(base["favorite_burst"], defaults["favorite_burst"])),
+        "emphasis": _emphasis(src, cur),
     }
     for key, (low, high) in RANGES.items():
         out[key] = _int(src.get(key), _int(base[key], defaults[key], low, high), low, high)
@@ -193,9 +287,36 @@ def parcours_style_table() -> dict:
                     "play_past": list(PLAY_PAST), "trail_color_by": list(TRAIL_COLOR_BY)},
         "travel_modes": list(TRAVEL_MODES),
         "ranges": {key: list(r) for key, r in RANGES.items()},
+        "emphasis_kinds": list(EMPHASIS_KINDS),
+        "emphasis_choices": {key: list(v) for key, v in EMPHASIS_CHOICES.items()},
+        "emphasis_ranges": {key: list(r) for key, r in EMPHASIS_RANGES.items()},
         "rounding": {
             "size": [[10.5, 11], [12.5, 13], [12.49, 12]],
             "trail_width": [[2.5, 3], [4.5, 5], [4.49, 4]],
             "trail_opacity": [[54.5, 55], [92.5, 93], [92.49, 92]],
         },
+        # Mise en avant : (bloc reçu, bloc courant, attendu), le test JS
+        # vérifie le même résultat.
+        "emphasis_cases": [
+            [src, cur, _emphasis(src, cur)] for src, cur in _EMPHASIS_CASES
+        ],
     }
+
+
+# Cas de normalisation de la mise en avant partagés avec le test JS :
+# anciens booléens, priorité du bloc reçu, valeurs invalides, bornes.
+_EMPHASIS_CASES = (
+    ({}, {}),
+    ({"favorite_mark": False, "favorite_burst": False}, {}),
+    ({"favorite_burst": True}, {"emphasis": {"favorite": {"effect": "wave"}}}),
+    ({"favorite_burst": False, "emphasis": {"favorite": {"effect": "sparkle"}}}, {}),
+    ({}, {"favorite_mark": False}),
+    ({"emphasis": {"favorite": {"mark": True}}}, {"favorite_mark": False}),
+    ({"emphasis": {"dnf": {"mark": True, "symbol": "question", "color": "#ABCDEF", "halo": "ring",
+                           "grow": 33.5, "effect": "shake", "duration": 25, "intensity": "high"}}}, {}),
+    ({"emphasis": {"dnf": {"mark": "yes", "symbol": "skull", "color": "red", "halo": 1,
+                           "grow": 200, "effect": "explode", "duration": 2, "intensity": "max"}}},
+     {"emphasis": {"dnf": {"halo": "glow", "duration": 30}}}),
+    ({"emphasis": {"dnf": {"grow": -5, "duration": "18.5"}}}, {}),
+    ({"emphasis": {"favorite": "heart", "dnf": None}}, {"emphasis": []}),
+)
