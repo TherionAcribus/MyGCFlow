@@ -165,7 +165,10 @@ Autres repères :
   `PUT /api/settings {stats: {enabled: true, panels: []}}` en sortant, sinon
   les suivants démarrent avec des canvas `.stats-panel` sur la carte —
   exemple dans les specs `stats-panels-*.spec.mjs` (`resetStats`, helpers dans
-  `stats-panels-helpers.mjs`). Pour lire les comptes :
+  `stats-panels-helpers.mjs`). Les pages /poses et /parcours ont leur liste
+  (`poses_panels`, `parcours_panels`) : la remettre vide de même
+  (`stats-poses.spec.mjs`, `stats-parcours.spec.mjs`). Sur /parcours, la
+  tête de courbe (`drawnHeads`) est un VRAI jour, pas un quantum du moteur. Pour lire les comptes :
   `app.getStatsSnapshot()` (mode, total, comptes par métrique,
   `videoDrawCount`). Un `id` de panneau posé dans un spec doit être
   hexadécimal (`/^[0-9a-f]{6,32}$/`, `ID_RE` de stats_model.mjs) : un id

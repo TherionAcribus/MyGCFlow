@@ -75,6 +75,7 @@ import {
     stopsInRange,
 } from './parcours_timeline.mjs';
 import { chaptersForUpload, createChapterLog } from './parcours_chapters.mjs';
+import { parcoursDayOfQ, parcoursStatsByDate } from './parcours_stats.mjs';
 import { createParcoursTimelineBar, slotLabels } from './parcours_tbar.mjs';
 import { createParcoursAdjust } from './parcours_adjust.mjs';
 import { createParcoursStyleUI } from './parcours_style_ui.mjs';
@@ -565,6 +566,9 @@ function applyTimeline({ fit = false } = {}) {
     renderRouting();
     ensureRoutes();
     pkg.refreshTimelineBar?.();
+    // Panneaux Stats : l'index (parcoursStatsFinds) suit timelineRevision,
+    // il suffit de redessiner — totaux du parcours au repos.
+    pkg.refreshStatsPanels?.();
 }
 
 // Carte d'état vide de la carte (app.html) : elle s'affiche dès que le
@@ -723,6 +727,36 @@ function parcoursRecordingChapters(speed) {
         return (date && pkg.formatDateDisplay?.(date)) || iso || '';
     };
     return chaptersForUpload(chapterLog.entries(), speed, display);
+}
+
+// --- Panneaux Stats (parcours_stats.mjs) ------------------------------------
+
+let statsFindsMemo = null;    // { revision, byDate } de `timeline`
+
+// Événements comptés par les panneaux Stats de la page, par jour du moteur
+// (clés Date.toDateString() des quanta, comme le `dates` de step) : les
+// trouvailles et les Labs du parcours, avec la vraie date de leur journée.
+// Seule la source « finds » existe ici (null pour toute autre).
+export function parcoursStatsFinds(source = 'finds') {
+    if (source !== 'finds' || !timeline) return null;
+    if (statsFindsMemo?.revision !== timelineRevision) {
+        statsFindsMemo = {
+            revision: timelineRevision,
+            byDate: parcoursStatsByDate(timeline,
+                (q) => dateOfDayIndex(quantumBase, q).toDateString()),
+        };
+    }
+    return statsFindsMemo;
+}
+
+// Vraie date de la journée jouée à une date du moteur (quantum fictif) :
+// tête de la courbe, année d'activité et fin de la grille Jasmer des
+// panneaux Stats. null sans parcours.
+export function parcoursStatsDate(date) {
+    if (!timeline || !(date instanceof Date)) return null;
+    const iso = parcoursDayOfQ(timeline, dayIndexOf(quantumBase, date));
+    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null;
 }
 
 function parcoursEnd() {

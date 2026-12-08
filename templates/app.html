@@ -255,10 +255,10 @@
                     <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#data" role="tab" aria-selected="true">{{ _("Données") }}<span id="dataTabBadge" class="data-tab-badge" style="display:none;"></span></a></li>
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#style" role="tab" aria-selected="false">{{ _("Style") }}</a></li>
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#animation" role="tab" aria-selected="false"><span class="tab-label-full">{{ _("Animation & vidéo") }}</span><span class="tab-label-short">{{ _("Animation") }}</span></a></li>
-                    {# Parcours : Stats et Images pas encore branchés (MyGCFlow_Plan_Parcours.md) —
-                       les volets restent dans la page (ui.js les attend), sans onglet. #}
-                    {% if mode != 'parcours' %}
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#stats" role="tab" aria-selected="false">{{ _("Stats") }}</a></li>
+                    {# Parcours : Images pas encore branché (MyGCFlow_Plan_Parcours.md) —
+                       le volet reste dans la page (ui.js l'attend), sans onglet. #}
+                    {% if mode != 'parcours' %}
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#images" role="tab" aria-selected="false">{{ _("Images") }}</a></li>
                     {% endif %}
                     {% if mode == 'parcours' %}
@@ -354,7 +354,7 @@
                         <!-- Onglet Animation -->
                         {% include 'menu_animation.html' %}
 
-                        <!-- Onglet Stats (mode principal seulement) -->
+                        <!-- Onglet Stats (toutes les pages, une liste de panneaux chacune) -->
                         {% include 'menu_stats.html' %}
 
                         <!-- Onglet Images (avatar, logo… ; une liste pour les deux modes) -->

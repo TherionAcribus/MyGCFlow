@@ -74,6 +74,9 @@ export const STATS_SOURCES = Object.freeze(['finds', 'dnf', 'owned']);
 // reçue portant un point favori) — même valeur « dnf », autre sens que sur
 // la page principale, mais les listes de panneaux sont séparées.
 export const POSES_STATS_SOURCES = Object.freeze(['finds', 'dnf', 'favorites']);
+// Page Parcours : les trouvailles et Labs du parcours ouvert, seule source —
+// registre et tuiles du mode principal (parcours_stats.mjs).
+export const PARCOURS_STATS_SOURCES = Object.freeze(['finds']);
 // Union de toutes les pages : la normalisation accepte la valeur quelle que
 // soit la liste (`stats.panels` / `stats.poses_panels`), l'interprétation par
 // page est celle de statsPanelSource — « owned » sur Mes poses et
@@ -175,7 +178,8 @@ export function statsCounterItemsFor(mode, source = 'finds') {
 // n'existe pas sur la page ('owned' sur Mes poses, 'favorites' ailleurs).
 export function statsPanelSource(panel, mode = 'main') {
     const source = panel?.options?.source;
-    const allowed = modeOf(mode) === 'poses' ? POSES_STATS_SOURCES : STATS_SOURCES;
+    const m = modeOf(mode);
+    const allowed = m === 'poses' ? POSES_STATS_SOURCES : m === 'parcours' ? PARCOURS_STATS_SOURCES : STATS_SOURCES;
     return allowed.includes(source) ? source : 'finds';
 }
 export function statsSourceRegistry(source) {

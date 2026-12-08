@@ -487,6 +487,33 @@ class InputsTests(_Base):
             "dnf:10": ("Large", "2001-02-14"),
         })
 
+    def test_stop_country_state_attributes_for_stats_panels(self):
+        # Panneaux Stats de la page : pays, région et attributs comme les
+        # trouvailles de la carte principale — My Finds d'abord, la fiche
+        # relue par le favori complète (les attributs ne viennent que du
+        # My Finds ; illisibles → None).
+        self.find("GC1", "2025-07-12")
+        self.find("GC2", "2025-07-12")
+        self.logs((10, "GC3", "2025-07-12", 3, ME))
+        rows = {row.gc_code: row for row in db.session.query(Geocache).all()}
+        rows["GC1"].country, rows["GC1"].state = "France", "Isère"
+        rows["GC1"].attributes = '[{"id": "1", "name": "Dogs", "inc": "1"}]'
+        rows["GC2"].attributes = "pas du JSON"
+        collection = db.session.query(LogCollection).one()
+        db.session.add_all([
+            CacheRef(collection_id=collection.id, gc_code="GC2", country="Germany", state="Bayern"),
+            CacheRef(collection_id=collection.id, gc_code="GC3", latitude=45.0, longitude=5.0,
+                     country="Italy", state="Piemonte"),
+        ])
+        db.session.commit()
+        parcours = self.create(date_end="2025-07-12")
+        stops = {s["key"]: s for s in self.inputs(parcours["id"])["days"][0]["stops"]}
+        self.assertEqual({key: (s["country"], s["state"], s["attributes"]) for key, s in stops.items()}, {
+            "GC1": ("France", "Isère", [{"id": "1", "name": "Dogs", "inc": "1"}]),
+            "GC2": ("Germany", "Bayern", None),
+            "dnf:10": ("Italy", "Piemonte", None),
+        })
+
     def test_stop_owner_for_the_cache_card(self):
         # Fiche des caches : « placée par » du My Finds, sinon propriétaire
         # lu par le favori, sinon compte propriétaire du GPX.

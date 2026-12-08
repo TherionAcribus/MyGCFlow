@@ -54,6 +54,10 @@ const panelsKey = () => statsPanelsKey(pageMode);
 const modePanels = (s) => s[panelsKey()] || [];
 const metricRegistry = statsMetricsRegistry(pageMode);
 const mainPage = pageMode === 'main';
+// Page Parcours : une sélection de trouvailles, comptée comme sur la page
+// principale (même registre, mêmes tuiles) — les cartes de la galerie et les
+// tuiles du gabarit marquées « main » s'y appliquent (data-stats-modes).
+const templateMode = pageMode === 'parcours' ? 'main' : pageMode;
 // Registre et tuiles suivent la source du panneau (stats_model ›
 // statsPanelSource — trouvailles/DNF/caches posées sur la page principale,
 // trouvailles reçues/DNF reçus/favoris reçus sur Mes poses).
@@ -75,6 +79,8 @@ const POSES_SOURCE_COUNTER_DEFAULTS = {
 function sourceAvailable(source) {
     if (source === 'finds') return true;
     if (pageMode === 'poses') return pkg.posesSourceAvailable?.(source) === true;
+    // Parcours : les trouvailles du parcours seulement (PARCOURS_STATS_SOURCES).
+    if (pageMode === 'parcours') return false;
     // « favorites » n'existe que sur Mes poses ; jamais proposée ici.
     if (source === 'favorites') return false;
     return source === 'dnf' ? !!pkg.hasDnfData?.() : !!pkg.hasOwnedCaches?.();
@@ -299,7 +305,7 @@ function galleryMetricOffered(el) {
 // pas au fil de la page : filtrage unique à l'init ; la recherche
 // (filterGallery) n'agit ensuite que sur les cartes du mode.
 function syncGalleryMode() {
-    const mode = pageMode;
+    const mode = templateMode;
     document.querySelectorAll('#statsAddMenu [data-stats-modes]').forEach((el) => {
         // Cartes d'une source (DNF, caches posées) : seulement avec ses données.
         const source = el.dataset.statsSource;
@@ -846,14 +852,14 @@ function renderForm() {
     if (o.columns !== undefined) setValue('selectStatsColumns', String(o.columns));
     // Tuiles : seules celles du mode courant sont proposées (les autres restent
     // dans options.items, préservées à l'enregistrement).
-    const mode = pageMode;
+    const mode = templateMode;
     const sourceItems = counterItemsOf(panel);
     document.querySelectorAll('#statsCounterItems [data-counter-item]').forEach((box) => {
         const item = box.dataset.counterItem;
         const wrap = box.closest('[data-stats-modes]');
         if (wrap) {
             wrap.hidden = !(wrap.dataset.statsModes || '').split(' ').includes(mode)
-                || ((mainPage || pageMode === 'poses') && !sourceItems.includes(item));
+                || (!evolutionMode && !sourceItems.includes(item));
         }
         // Libellé selon la source (« Trouvailles » / « DNF » / « Caches posées » /
         // « Favoris reçus »…).

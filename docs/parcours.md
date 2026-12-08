@@ -675,7 +675,8 @@ repli de `perPage` sur la page principale faisait réécrire ses clés
 | `parcours_infos_template` | Modèle de la ligne d'infos (défaut `{date} · {heure} · {etapes} / {total} · {km}`) |
 | `parcours_playback` | `{pace: regular / proportional, hours: approx / exact / slots / none, camera: follow / fixed, framing: tight / balanced / wide, day_cards, head: mode / dot, estimated_dashed, title: name / theme}` (défauts : `regular`, `approx`, `follow`, `balanced`, `true`, `mode`, `false`, `name`) — `title` : titre de la carte et de la vidéo, nom du parcours ouvert ou titre du thème (Style › Titres, « Titre affiché ») ; le titre du thème, partagé avec les autres pages, n'est jamais réécrit — le crochet moteur `titleText()` le remplace à l'affichage (`updateTitleFrame`, frames.js), et la vidéo peint `#titleFrame` |
 | `parcours_last_profile_uid` | Dernier thème de la page (thèmes du mode principal ; première visite : celui de la page principale) |
-| `stats.parcours_panels`, `images.parcours_items` | Listes par page, vides tant que les onglets ne sont pas branchés |
+| `stats.parcours_panels` | Panneaux de l'onglet Stats de la page (trouvailles et Labs du parcours ouvert, docs/panneaux-stats.md § Page Parcours) |
+| `images.parcours_items` | Liste par page, vide tant que l'onglet Images n'est pas branché |
 
 **Réglages de lecture propres au parcours** (depuis le 2026-11-22, colonne
 `parcours.playback`, migration v22) : `parcours_playback` n'est que le
@@ -699,6 +700,16 @@ Limites actuelles :
 - en rendu « points du thème », un DNF reste un point WebGL de son type de
   cache (les pastilles, elles, le distinguent : couleur propre ou pastille
   creuse, et la fiche porte le marqueur « DNF »).
+
+### Panneaux Stats
+
+L'onglet **Stats** (2026-12-08) pose les mêmes panneaux que sur Mes
+géocaches — matrice D/T, Jasmer, types, tailles, pays, attributs,
+progression, chiffres clés… — qui comptent les trouvailles et les Labs du
+parcours ouvert et se remplissent étape par étape pendant la lecture et
+dans la vidéo. Liste propre `stats.parcours_panels` ; pas de DNF ni de
+caches posées. Détails (index par quantum, vraies dates, `realDate`) :
+docs/panneaux-stats.md § Page Parcours.
 
 ### Barre de chronologie
 
@@ -3064,6 +3075,7 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   page dans `tests/test_global_preferences.py`
   (`test_parcours_preferences_have_their_own_keys`, clé openrouteservice
   jamais renvoyée, `parcours_photo_display` borné).
+- Stats : `tests/js/parcours_stats.test.mjs`, e2e `stats-parcours.spec.mjs`.
 - JS : `tests/js/parcours_reconstruct.test.mjs`,
   `tests/js/parcours_timeline.test.mjs` (dont `barSeries` / `barTicks` de la
   barre de chronologie), `tests/js/parcours_photos.test.mjs`,

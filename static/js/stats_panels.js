@@ -18,7 +18,7 @@
 // l'animation, l'état courant, mis à l'échelle de la RÉFÉRENCE (comptes à la
 // date de fin) pour que rien ne se redimensionne ni ne change de rang.
 import * as pkg from './index.js';
-import { appMode, isEvolutionPage, isMainPage, isPosesPage } from './app_mode.mjs';
+import { appMode, isEvolutionPage, isMainPage, isParcoursPage, isPosesPage } from './app_mode.mjs';
 import {
     ALL_STATS_SOURCES,
     DT_LABELS,
@@ -288,6 +288,12 @@ function evolutionIndex() {
 // jour d'apparition (dnf_data.js, owner_data.js), affichés ou non sur la
 // carte ; 'favorites' (et toute autre) n'y a pas de source.
 function findIndexes(S = FINDS) {
+    // Page Parcours : trouvailles et Labs du parcours ouvert, rangés par
+    // quantum du moteur (parcours_data.js › parcoursStatsFinds).
+    if (isParcoursPage()) {
+        const source = pkg.parcoursStatsFinds?.(S.key);
+        return { revision: `parcours:${S.key}:${source?.revision ?? 'none'}`, maps: source ? [source.byDate] : [] };
+    }
     if (isPosesPage()) {
         const source = pkg.posesStatsFinds?.(S.key);
         return { revision: `poses:${S.key}:${source?.revision ?? 'none'}`, maps: source ? [source.byDate] : [] };
@@ -551,8 +557,9 @@ export function accumulateLifecycleStats(dates, ev, now) {
     if (!ev) return;
     if (isEvolutionPage()) accumulateEvolutionStats(dates, ev.placed, ev.archived, now);
     // Mes poses : les trouvailles reçues des jours affichés, comme le mode
-    // principal compte celles de la carte.
-    else if (isPosesPage()) accumulateStatsForDates(dates, now);
+    // principal compte celles de la carte ; Parcours : les étapes atteintes
+    // aux quanta joués.
+    else if (isPosesPage() || isParcoursPage()) accumulateStatsForDates(dates, now);
 }
 
 function touch() {
@@ -1065,6 +1072,14 @@ function resolveFontFamily(panel) {
     return (panel.style.inherit_font && fontFamilyCache.infos) || fontFamilyCache.app;
 }
 
+// Page Parcours : les dates du moteur sont des quanta fictifs (depuis le
+// 2000-01-01). Tête de courbe, année d'activité et fin de Jasmer lisent la
+// vraie date de la journée jouée (parcours_data.js › parcoursStatsDate).
+function realDate(date) {
+    if (!isParcoursPage() || !(date instanceof Date)) return date;
+    return pkg.parcoursStatsDate?.(date) || date;
+}
+
 // Fin de la grille Jasmer : on ne peut pas avoir trouvé une cache publiée
 // après sa dernière trouvaille.
 function jasmerEndOf(date) {
@@ -1072,7 +1087,7 @@ function jasmerEndOf(date) {
     return { y: d.getFullYear(), m: d.getMonth() + 1 };
 }
 function jasmerEnd(animating = mode === 'animating') {
-    return jasmerEndOf((animating && animation?.endDate) || pkg.metadata?.endDate);
+    return jasmerEndOf(realDate((animating && animation?.endDate) || pkg.metadata?.endDate));
 }
 
 // Année de la grille d'activité : celle du jour affiché pendant l'animation
@@ -1083,8 +1098,8 @@ function activityYearOf(date) {
     return d.getFullYear();
 }
 function activityYear(animating = mode === 'animating') {
-    if (animating && animation) return activityYearOf(animation.lastDate || animation.startDate);
-    return activityYearOf(pkg.metadata?.endDate);
+    if (animating && animation) return activityYearOf(realDate(animation.lastDate || animation.startDate));
+    return activityYearOf(realDate(pkg.metadata?.endDate));
 }
 
 // Contexte des grilles : fin de Jasmer, année d'activité.
@@ -1428,8 +1443,8 @@ function buildView(panel, source = null) {
     }
 
     if (panel.kind === 'line') {
-        const headDay = animating && animation?.lastDate ? dayNumberOfDate(animation.lastDate) : undefined;
-        const endDay = animating && animation?.endDate ? dayNumberOfDate(animation.endDate) : undefined;
+        const headDay = animating && animation?.lastDate ? dayNumberOfDate(realDate(animation.lastDate)) : undefined;
+        const endDay = animating && animation?.endDate ? dayNumberOfDate(realDate(animation.endDate)) : undefined;
         const model = lineModel(state, reference, { headDay, endDay });
         model.shownTotal = tweens.set(`${panel.id}:total`, model.total, now);
         model.shownHeadDay = tweens.set(`${panel.id}:head`, model.headDay, now);
@@ -2531,7 +2546,7 @@ export function statsPanelCsv(id) {
     } else if (panel.kind === 'grid') {
         push(pkg.t('Case'), pkg.t('Nombre'));
         const model = gridModel(panel.metric, ref, ref,
-            { end: jasmerEndOf(pkg.metadata?.endDate), year: activityYearOf(pkg.metadata?.endDate) });
+            { end: jasmerEndOf(realDate(pkg.metadata?.endDate)), year: activityYearOf(realDate(pkg.metadata?.endDate)) });
         if (model) {
             const labels = gridAxisLabels(panel.metric, model, number);
             for (let r = 0; r < model.rows; r++) {

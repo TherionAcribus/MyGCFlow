@@ -69,7 +69,9 @@ test('page sans parcours : mode actif, état vide, aucune erreur', async ({ page
   await page.locator('#parcoursEnd').dispatchEvent('change');
   await expect(page.locator('#parcoursRangeHint')).toHaveText('');
   await expect(page.locator('#mainTabs a[href="#animation"]')).toBeVisible();
-  await expect(page.locator('#mainTabs a[href="#stats"]')).toHaveCount(0);
+  // Stats branché (stats-parcours.spec.mjs) ; Images pas encore.
+  await expect(page.locator('#mainTabs a[href="#stats"]')).toBeVisible();
+  await expect(page.locator('#mainTabs a[href="#images"]')).toHaveCount(0);
   // Rien à jouer : lecture désactivée, état vide propre à la page.
   await expect(page.locator('#btnQuickPreview')).toBeDisabled();
   await expect(page.locator('#emptyState')).toBeVisible();

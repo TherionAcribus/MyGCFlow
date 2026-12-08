@@ -117,7 +117,7 @@ import { buildDnfRingStyle } from './dnf_point_style.mjs';
 import { DNF_NOT_VANISHING } from './point_decorators.mjs';
 import { createAppearClock, POINT_APPEAR_MS, STATIC_APPEAR } from './point_appear.mjs';
 import { EVO_FILTER, EVO_STATIC_FROM, POINT_DISAPPEAR_MS } from './evolution_style.mjs';
-import { isLifecyclePage, isPosesPage } from './app_mode.mjs';
+import { isLifecyclePage, isParcoursPage, isPosesPage } from './app_mode.mjs';
 import { buildPosesActivityStyle, POSES_ACTIVITY_FILTER } from './poses_point_style.mjs';
 import { posesEffectsAnimate } from './poses_effects.mjs';
 import { normalizePosesNames } from './poses_names.mjs';
@@ -2673,6 +2673,13 @@ export function animationDayEventFlags() {
     return { startDayNumber: startDay, dayCount: count, flags };
 }
 
+// Pages « cycle de vie » dont les panneaux Stats comptent des trouvailles
+// jour après jour (accumulateStatsForDates) : Mes poses (trouvailles reçues)
+// et Parcours (étapes atteintes). Évolution s'initialise au premier lot.
+function lifecycleCountsFinds() {
+    return isPosesPage() || isParcoursPage();
+}
+
 // Panneaux de stats : l'accumulateur repart des caches antérieures à la date
 // de début, comme la carte et le compteur. Appelé par les TROIS démarrages
 // (aperçu, capture image par image, MediaRecorder) : un oubli ferait partir
@@ -3529,9 +3536,9 @@ export function startAnimation(restart=false) {
         currentDate = new Date(pkg.metadata.startDate);
         if (isLifecyclePage()) {
             infos = createObjectInfos(beginLifecycleTimeline(currentDate));
-            // Mes poses : Stats (trouvailles reçues) et images repartent de la
-            // date de début, comme en mode principal.
-            if (isPosesPage()) resetStatsPanelsForAnimation();
+            // Mes poses et Parcours : Stats et images repartent de la date de
+            // début, comme en mode principal.
+            if (lifecycleCountsFinds()) resetStatsPanelsForAnimation();
         }
     }
     // Sans effet à la reprise d'une pause : l'approche n'est planifiée qu'une fois.
@@ -4395,7 +4402,7 @@ function startRecordingProcess(session){
         ensureLifecyclePoints();
         createFlashElements();
         initialCount = beginLifecycleTimeline(currentDate);
-        if (isPosesPage()) resetStatsPanelsForAnimation();
+        if (lifecycleCountsFinds()) resetStatsPanelsForAnimation();
     } else {
         window.vectorSource.clear();
 
@@ -5165,7 +5172,7 @@ function recordAnimationMediaRecorder(){
         ensureLifecyclePoints();
         createFlashElements();
         initialCount = beginLifecycleTimeline(currentDate);
-        if (isPosesPage()) resetStatsPanelsForAnimation();
+        if (lifecycleCountsFinds()) resetStatsPanelsForAnimation();
     } else {
         window.vectorSource.clear();
 

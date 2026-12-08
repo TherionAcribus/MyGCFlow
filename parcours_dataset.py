@@ -30,6 +30,7 @@ factice dans les GPX (19:00 / 20:00 UTC).
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 
@@ -136,6 +137,27 @@ def _cache_facts(ref) -> dict:
             'factsAt': at.date().isoformat() if at else None}
 
 
+def _cache_place(ref, row) -> dict:
+    """Pays, région et attributs de la cache : comptés par les panneaux
+    Stats de la page (mêmes propriétés que les trouvailles de la carte
+    principale, bdd.py). Le My Finds prime, la fiche lue par le favori
+    « Mes logs » complète ; les attributs ne viennent que du My Finds."""
+    attributes = None
+    raw = getattr(row, 'attributes', None)
+    if isinstance(raw, str) and raw:
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, list):
+            attributes = parsed
+    return {
+        'country': _first_text(getattr(row, 'country', None), getattr(ref, 'country', None)),
+        'state': _first_text(getattr(row, 'state', None), getattr(ref, 'state', None)),
+        'attributes': attributes,
+    }
+
+
 def _owner(ref, row) -> str | None:
     """Propriétaire affiché par la fiche de l'étape : le « placée par » du
     My Finds (le nom que montre geocaching.com), sinon le propriétaire lu
@@ -176,6 +198,7 @@ def _find_stops(session, start: date, end: date, find_logs: dict, favorites: set
             'owner': _owner(ref, row),
             'container': _first_text(getattr(ref, 'container', None), row.container),
             'placedDate': _placed_date(ref, row),
+            **_cache_place(ref, row),
             'lon': float(lon),
             'lat': float(lat),
             'posSource': _pos_source(origin),
@@ -269,6 +292,7 @@ def _dnf_stops(session, dnfs: list, by_day: dict, counts: dict) -> None:
             'owner': _owner(ref, row),
             'container': _first_text(getattr(ref, 'container', None), getattr(row, 'container', None)),
             'placedDate': _placed_date(ref, row),
+            **_cache_place(ref, row),
             'lon': float(lon),
             'lat': float(lat),
             'posSource': _pos_source(origin),
@@ -369,6 +393,7 @@ def _gps_stop(row, ref, day, kind, key, find_logs, favorites, counts, unplaced):
         'owner': _owner(ref, None),
         'container': _first_text(getattr(ref, 'container', None)),
         'placedDate': _placed_date(ref, None),
+        **_cache_place(ref, None),
         'lon': float(lon),
         'lat': float(lat),
         'posSource': _pos_source(origin),
