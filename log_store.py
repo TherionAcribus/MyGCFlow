@@ -52,7 +52,7 @@ _LOG_REQUIRED = frozenset({"gc_code", "type_id", "log_date"})
 _CACHE_FIELDS = ("name", "cache_type", "container", "difficulty", "terrain", "country",
                  "state", "latitude", "longitude", "corrected_latitude",
                  "corrected_longitude", "owner_id", "owner_name", "placed_date",
-                 "status", "favorite_points", "found_count")
+                 "status", "favorite_points", "found_count", "attributes")
 _COORD_FIELDS = frozenset({"latitude", "longitude"})
 
 
@@ -428,6 +428,9 @@ def _summary(plan: _Plan, parsed: LogsParseResult) -> dict:
         # côté favori — visible dans le bilan au lieu d'un silence console.
         "facts_count": sum(1 for c in parsed.caches
                          if c.found_count is not None or c.favorite_points is not None),
+        # Fiches portant au moins un attribut : même rôle (une fiche sans
+        # attribut est courante, toutes sans attribut ne l'est pas).
+        "attributes_count": sum(1 for c in parsed.caches if c.attributes not in (None, "[]")),
         # Photos jointes aux logs du joueur (collecte de parcours qui les
         # demande) : seulement leurs noms, téléchargées par la page Parcours.
         "log_photos": sum(len(d.images or []) for d in parsed.logs

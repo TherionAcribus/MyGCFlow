@@ -155,6 +155,8 @@ function render() {
             let line = t('Export reçu : ${caches} fiches de caches, dont ${corrected} aux coordonnées corrigées, ${favorites} points favoris donnés, ${parkings} parkings — compteurs de trouvailles lus sur ${facts} fiches.',
                 { caches: s.caches_in_file || 0, corrected: s.caches_corrected || 0, favorites: s.favorites_mine || 0,
                   parkings: s.parkings || 0, facts: s.facts_count || 0 });
+            const attributesLine = t('Attributs lus sur ${count} fiches.', { count: s.attributes_count || 0 });
+            line = `${line} ${attributesLine}`;
             if (pending.photos) {
                 const photosLine = s.log_photos
                     ? t('${count} photos de vos logs, téléchargées à la validation.', { count: s.log_photos })

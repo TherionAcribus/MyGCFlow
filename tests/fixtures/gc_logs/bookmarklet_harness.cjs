@@ -12,7 +12,10 @@
 //                        //             owner, favs, archived, failStatus,
 //                        //             corrected: [lat, lng],
 //                        //             counts: {type de log : nombre},
-//                        //             waypoints: [[icône, nom, coords]]}}
+//                        //             waypoints: [[icône, nom, coords]],
+//                        //             attributes: [[icône, 'yes'|'no']],
+//                        //             description: HTML de la description,
+//                        //             location: texte du bloc « In …, … »}}
 //   books,               // {jeton : [[entrée,…],…]} — carnet par page idx
 //   finish,              // ordre passé à window.mygcflowLogsFinish après la
 //                        // collecte (dates ambiguës)
@@ -96,6 +99,12 @@ function parseHtml(html) {
     });
     el.querySelector = (sel) => queryIn(el.children, sel)[0] || null;
     el.querySelectorAll = (sel) => queryIn(el.children, sel);
+    el.closest = (sel) => {
+      for (let a = el; a; a = a.parent) {
+        if (sel.split(',').some((part) => matchSelector(a, part))) return a;
+      }
+      return null;
+    };
   });
   function descendants(list, out) {
     for (const el of list) { out.push(el); descendants(el.children, out); }
@@ -228,6 +237,14 @@ function cachePageHtml(code, info) {
         `<td><a href="/wpt">${name}</a></td><td>${coords}&nbsp;</td></tr>` +
         '<tr><td>Note:</td><td colspan="3">texte</td></tr>').join('') +
       '</tbody></table>' : '') +
+    // Attributs ([[nom de l'icône, 'yes'|'no']]) : bloc de la fiche, alt
+    // traduit et case vide finale comme sur le site.
+    (info.attributes ? '<div class="WidgetBody">' +
+      info.attributes.map(([icon, yn]) =>
+        `<img src="/images/attributes/${icon}-${yn}.png" alt="traduit" title="traduit" width="30" height="30" /> `).join('') +
+      '<img src="/images/attributes/attribute-blank.gif" alt="blank" width="30" height="30" /></div>' : '') +
+    (info.description ? `<span id="ctl00_ContentBody_LongDescription">${info.description}</span>` : '') +
+    (info.location ? `<span id="ctl00_ContentBody_Location">${info.location}</span>` : '') +
     (info.archived ? '<div id="ctl00_ContentBody_archivedMessage"></div>' : '') +
     '</body></html>';
 }

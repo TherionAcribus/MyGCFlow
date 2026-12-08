@@ -236,6 +236,9 @@ class CacheRef(db.Model):
     # Logs de trouvaille de la fiche (Found it, Attended, Webcam), à la
     # date de l'export — comme favorite_points.
     found_count = db.Column(db.Integer)
+    # Attributs Groundspeak de la fiche, texte JSON comme geocache.attributes
+    # (gc_attributes) ; « [] » = lus, aucun — NULL = jamais lus.
+    attributes = db.Column(db.Text)
     source_format = db.Column(db.String(32))
     source_exported_at = db.Column(db.DateTime)
     imported_at = db.Column(db.DateTime)

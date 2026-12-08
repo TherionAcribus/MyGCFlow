@@ -709,7 +709,12 @@ progression, chiffres clés… — qui comptent les trouvailles et les Labs du
 parcours ouvert et se remplissent étape par étape pendant la lecture et
 dans la vidéo. Liste propre `stats.parcours_panels` ; pas de DNF ni de
 caches posées. Détails (index par quantum, vraies dates, `realDate`) :
-docs/panneaux-stats.md § Page Parcours.
+docs/panneaux-stats.md § Page Parcours. Pays, région et attributs d'une
+étape (`_cache_place` de parcours_dataset.py) viennent du My Finds, sinon
+de la fiche relue par la collecte geocaching.com (`cache_ref` ; pays,
+région et attributs lus par le favori depuis 2026-12-08) — une cache
+absente du My Finds (DNF, trouvaille plus récente que le fichier) n'a ni
+pays ni attributs avant une collecte.
 
 ### Barre de chronologie
 

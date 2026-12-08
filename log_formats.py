@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from io import BytesIO
 
+import gc_attributes
 from lab_formats import DTD_RE, validate_coordinates
 
 # Les raisons (erreurs, avertissements) remontent jusqu'à l'interface : elles
@@ -308,6 +309,9 @@ class CacheDraft:
     status: str | None = None
     favorite_points: int | None = None
     found_count: int | None = None
+    # Attributs Groundspeak en texte JSON (gc_attributes.to_json) : None =
+    # champ absent, rien à changer ; « [] » = fiche lue, sans attribut.
+    attributes: str | None = None
     # Waypoints retenus de la fiche (WAYPOINT_KINDS) : None = champ absent
     # (rien à changer), liste (même vide) = ceux de la fiche, qui remplacent
     # les précédents.
@@ -532,6 +536,10 @@ def _parse_cache_record(rec) -> tuple[CacheDraft | None, str | None]:
     draft.favorite_points = fp if fp is not None and fp >= 0 else None
     found = _safe_int(rec.get("found_count"))
     draft.found_count = found if found is not None and found >= 0 else None
+    attributes, dropped = gc_attributes.normalize(rec.get("attributes"))
+    if dropped:
+        w.append(_("attributs illisibles — en partie ignorés"))
+    draft.attributes = gc_attributes.to_json(attributes)
     draft.waypoints = _parse_waypoints(rec.get("waypoints"), w)
     return draft, None
 
@@ -747,6 +755,11 @@ def _cache_draft_from_wpt(wpt, cache_el, code) -> CacheDraft:
     if owner is not None:
         draft.owner_id = _safe_int(owner.get("id"))
         draft.owner_name = _clean_str(owner.text, 255)
+    attrs_el = _child(cache_el, "attributes")
+    if attrs_el is not None:
+        raw = [{"id": a.get("id"), "inc": a.get("inc"), "name": a.text}
+               for a in attrs_el if _local(a.tag) == "attribute"]
+        draft.attributes = gc_attributes.to_json(gc_attributes.normalize(raw)[0])
     # Le <time> d'un waypoint Groundspeak est la date de pose.
     draft.placed_date = parse_civil_date(_child_text(wpt, "time"))
     archived = (cache_el.get("archived") or "").lower()

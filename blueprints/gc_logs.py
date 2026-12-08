@@ -27,6 +27,7 @@ from flask import Blueprint, current_app, jsonify, request
 from flask_babel import force_locale, gettext as _
 
 import dnf_geojson
+import gc_attributes
 import owner_geojson
 import log_formats as lf
 import log_store
@@ -559,6 +560,10 @@ def logs_export():
         }
         if r.found_count is not None:
             item["found_count"] = r.found_count
+        attributes = gc_attributes.from_json(r.attributes)
+        if attributes is not None:
+            item["attributes"] = [{"id": int(a["id"]), "name": a["name"], "inc": int(a["inc"])}
+                                  for a in attributes]
         if r.gc_code in waypoints:
             item["waypoints"] = waypoints[r.gc_code]
         if r.corrected_latitude is not None and r.corrected_longitude is not None:

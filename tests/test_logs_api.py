@@ -203,6 +203,16 @@ class LogsApiTests(unittest.TestCase):
         st = self._import(json.dumps(doc).encode())
         self.assertEqual((st.result["added"], st.result["updated"], st.result["unchanged"]), (0, 0, 7))
 
+    def test_export_carries_attributes(self):
+        doc = json.loads(CONTRACT.read_text(encoding="utf-8"))
+        doc["caches"][0]["attributes"] = [{"id": 24, "inc": 0}]
+        self._import(json.dumps(doc).encode())
+        exported = self.client.get("/api/logs/export").get_json()["caches"]
+        by_code = {c["gc_code"]: c for c in exported}
+        self.assertEqual(by_code[doc["caches"][0]["gc_code"]]["attributes"],
+                         [{"id": 24, "name": "Wheelchair accessible", "inc": 0}])
+        self.assertNotIn("attributes", by_code[doc["caches"][1]["gc_code"]])
+
     def test_clear(self):
         self._import(CONTRACT.read_bytes())
         rv = self.client.post("/api/logs/clear")
@@ -571,8 +581,16 @@ class LogsAutomationTests(LogsApiTests):
                                    # Parking, étape physique, parking caché.
                                    waypoints=[["pkg", "Parking (Parking Area)", "N 49° 15.000 E 006° 12.000"],
                                               ["stage", "Étape 1", "N 49° 15.500 E 006° 12.500"],
-                                              ["pkg", "Parking 2", "??? ???"]]),
-                "GC2BBB": self._gc("GC2BBB", "t2"),
+                                              ["pkg", "Parking 2", "??? ???"]],
+                                   # Attributs : forme barrée, nom à tiret, doublon,
+                                   # icône inconnue ; une icône recopiée dans la
+                                   # description n'en est pas un.
+                                   attributes=[["dogs", "yes"], ["wading", "no"], ["s-tool", "yes"],
+                                               ["dogs", "no"], ["inconnu", "yes"]],
+                                   description='<img src="https://www.geocaching.com/images/attributes/night-yes.png" />',
+                                   title="GC1AAA Pont (Traditional Cache) in Grand Est, France created by Testeur"),
+                # Titre sans lieu : repli sur le bloc de la fiche (préposition traduite).
+                "GC2BBB": self._gc("GC2BBB", "t2", location='Dans Bayern, Germany'),
             },
             "books": {
                 "t1": [[self._entry(11, 2, "12/07/2025", "Testeur", 42, fav=True)]],
@@ -598,6 +616,11 @@ class LogsAutomationTests(LogsApiTests):
         self.assertEqual(caches["GC1AAA"]["waypoints"], [
             {"kind": "parking", "name": "Parking", "latitude": 49.25, "longitude": 6.2}])
         self.assertEqual(caches["GC2BBB"]["waypoints"], [])
+        self.assertEqual(caches["GC1AAA"]["attributes"], [
+            {"id": 1, "inc": 1}, {"id": 11, "inc": 0}, {"id": 51, "inc": 1}])
+        self.assertEqual(caches["GC2BBB"]["attributes"], [])
+        self.assertEqual([(caches[c]["country"], caches[c]["state"]) for c in ("GC1AAA", "GC2BBB")],
+                         [("France", "Grand Est"), ("Germany", "Bayern")])
         self.assertEqual({l["gc_code"]: l["favorite"] for l in body["logs"]},
                          {"GC1AAA": True, "GC2BBB": False})
 
@@ -1012,6 +1035,8 @@ class LogsAutomationTests(LogsApiTests):
         # GC9ZZZZ porte un waypoint parking : le bilan le compte.
         doc["caches"][1]["waypoints"] = [
             {"kind": "parking", "name": "P", "latitude": 48.02, "longitude": 7.02}]
+        doc["caches"][1]["attributes"] = [{"id": 1, "inc": 1}]
+        doc["caches"][0]["attributes"] = []
         headers = {"X-MyGCFlow-Token": "tok-receive", "X-MyGCFlow-Run-Id": "run-parcours-1",
                    "X-MyGCFlow-Request": asked["id"]}
         rv = self.client.post('/api/logs/receive/fragment', data=json.dumps(doc),
@@ -1031,6 +1056,8 @@ class LogsAutomationTests(LogsApiTests):
         self.assertEqual(pending["summary"]["parkings"], 1)
         # Les deux fiches portent favorite_points → compteurs lus sur les 2.
         self.assertEqual(pending["summary"]["facts_count"], 2)
+        # Attributs : seules les fiches qui en portent comptent.
+        self.assertEqual(pending["summary"]["attributes_count"], 1)
         self.assertIsNone(gc_logs_mod.current_collect_request())
         self.assertIsNone(self._state().get_json()["request"])
 

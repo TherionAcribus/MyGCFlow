@@ -30,12 +30,12 @@ factice dans les GPX (19:00 / 20:00 UTC).
 
 from __future__ import annotations
 
-import json
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import func
 
+import gc_attributes
 import gps_visits
 import log_store
 import parcours_store
@@ -141,16 +141,11 @@ def _cache_place(ref, row) -> dict:
     """Pays, région et attributs de la cache : comptés par les panneaux
     Stats de la page (mêmes propriétés que les trouvailles de la carte
     principale, bdd.py). Le My Finds prime, la fiche lue par le favori
-    « Mes logs » complète ; les attributs ne viennent que du My Finds."""
-    attributes = None
-    raw = getattr(row, 'attributes', None)
-    if isinstance(raw, str) and raw:
-        try:
-            parsed = json.loads(raw)
-        except ValueError:
-            parsed = None
-        if isinstance(parsed, list):
-            attributes = parsed
+    « Mes logs » complète — attributs compris (DNF, Labs exclus, caches
+    absentes d'un My Finds plus ancien que le parcours)."""
+    attributes = gc_attributes.from_json(getattr(row, 'attributes', None))
+    if attributes is None:
+        attributes = gc_attributes.from_json(getattr(ref, 'attributes', None))
     return {
         'country': _first_text(getattr(row, 'country', None), getattr(ref, 'country', None)),
         'state': _first_text(getattr(row, 'state', None), getattr(ref, 'state', None)),

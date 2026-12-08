@@ -332,11 +332,14 @@ function buildPayload(state, order) {
       difficulty: info.difficulty,
       terrain: info.terrain,
       container: info.container,
+      country: info.country,
+      state: info.state,
       owner: owned ? { id: state.me.id, name: state.me.name } : { id: null, name: info.owner_name },
       placed_date: parseDateText(info.placed_text, order),
       status: info.status,
       favorite_points: info.favorite_points,
       found_count: info.found_count,
+      attributes: info.attributes,
       waypoints: info.waypoints
     };
     if (info.corrected) cache.corrected = info.corrected;
@@ -476,6 +479,9 @@ function parseCachePage(doc, html, url) {
     status: 'active',
     favorite_points: null,
     found_count: null,
+    attributes: [],
+    country: null,
+    state: null,
     waypoints: [],
     token: null
   };
@@ -538,7 +544,88 @@ function parseCachePage(doc, html, url) {
   info.favorite_points = fav ? countValue(fav.textContent) : null;
   info.found_count = foundCount(html);
   info.waypoints = parkingWaypoints(html);
+  info.attributes = cacheAttributes(doc);
+  var place = cacheLocation(doc);
+  info.country = place.country;
+  info.state = place.state;
   return info;
+}
+
+// Pays et région de la fiche. D'abord le titre (« GC… Nom (Traditional
+// Cache) in Grand Est, France created by … », en anglais comme les GPX —
+// motif de c:geo ; le dernier « ) in » pour un nom qui en contiendrait un) ;
+// sinon le bloc #ctl00_ContentBody_Location (« In Grand Est, France »,
+// préposition traduite : premier mot retiré). Dernière partie = pays, le
+// reste = région ; une seule partie = pays seul. Rien de lisible : null,
+// signalé une fois en console.
+var warnedLocation = false;
+
+function cacheLocation(doc) {
+  var title = String(doc.title || '').replace(/\s+/g, ' ');
+  var m = /.*\) in (.+?) created by /.exec(title);
+  var text = m ? m[1] : textOf(doc, '#ctl00_ContentBody_Location').replace(/^\S+\s+/, '');
+  var parts = text.split(',').map(function (part) { return part.trim(); }).filter(Boolean);
+  if (!parts.length) {
+    if (!warnedLocation) {
+      warnedLocation = true;
+      console.warn('[mygcflow-logs] Pays introuvable sur la fiche : pays et région non relevés.');
+    }
+    return { country: null, state: null };
+  }
+  return { country: parts[parts.length - 1], state: parts.length > 1 ? parts.slice(0, -1).join(', ') : null };
+}
+
+// Attributs Groundspeak : nom de l'icône de la fiche
+// (/images/attributes/<nom>-yes.png, « -no » = forme barrée « pas de… »)
+// → identifiant. Jamais l'alt de l'icône, traduit dans la langue du
+// compte : le serveur pose le nom anglais des GPX (gc_attributes.py).
+// Tirets et soulignés confondus (s-tool / s_tool).
+var GC_ATTRIBUTE_IDS = {
+  dogs: 1, fee: 2, rappelling: 3, boat: 4, scuba: 5, kids: 6, onehour: 7,
+  scenic: 8, hiking: 9, climbing: 10, wading: 11, swimming: 12, available: 13,
+  night: 14, winter: 15, poisonoak: 17, dangerousanimals: 18, snakes: 18,
+  ticks: 19, mine: 20, cliff: 21, hunting: 22, danger: 23, wheelchair: 24,
+  parking: 25, public: 26, water: 27, restrooms: 28, phone: 29, picnic: 30,
+  camping: 31, bicycles: 32, motorcycles: 33, quads: 34, jeeps: 35,
+  snowmobiles: 36, horses: 37, campfires: 38, thorn: 39, stealth: 40,
+  stroller: 41, firstaid: 42, cow: 43, flashlight: 44, landf: 45, rv: 46,
+  field_puzzle: 47, uv: 48, snowshoes: 49, skiis: 50, s_tool: 51,
+  nightcache: 52, parkngrab: 53, abandonedbuilding: 54, hike_short: 55,
+  hike_med: 56, hike_long: 57, fuel: 58, food: 59, wirelessbeacon: 60,
+  partnership: 61, seasonal: 62, touristok: 63, treeclimbing: 64,
+  frontyard: 65, teamwork: 66, geotour: 67, bonuscache: 69, powertrail: 70,
+  challengecache: 71, hqsolutionchecker: 72
+};
+var ATTRIBUTE_ICON = /\/attributes\/([a-z0-9_-]+?)-(yes|no)\.(?:png|gif|svg)/i;
+// Icônes recopiées par le propriétaire dans sa description : pas les
+// attributs de la cache.
+var USER_CONTENT = '#ctl00_ContentBody_ShortDescription, #ctl00_ContentBody_LongDescription';
+var warnedAttributes = {};
+
+// Liste [{id, inc}] de la fiche (inc 1 = attribut, 0 = forme barrée) ;
+// [] sans attribut. Icône vide (attribute-blank) et doublons écartés, nom
+// inconnu signalé une fois en console.
+function cacheAttributes(doc) {
+  var out = [];
+  var seen = {};
+  Array.from(doc.querySelectorAll('img[src*="/attributes/"]')).forEach(function (img) {
+    if (img.closest && img.closest(USER_CONTENT)) return;
+    var m = ATTRIBUTE_ICON.exec(img.getAttribute('src') || '');
+    if (!m) return;
+    var key = m[1].toLowerCase().replace(/-/g, '_');
+    var id = GC_ATTRIBUTE_IDS[key];
+    if (!id) {
+      if (!warnedAttributes[key]) {
+        warnedAttributes[key] = true;
+        console.warn('[mygcflow-logs] Attribut inconnu sur la fiche : ' + key + ' (ignoré).');
+      }
+      return;
+    }
+    if (seen[id]) return;
+    seen[id] = true;
+    out.push({ id: id, inc: m[2].toLowerCase() === 'yes' ? 1 : 0 });
+  });
+  return out;
 }
 
 // Type de waypoint « Parking Area » : identifiant Geocaching et nom de

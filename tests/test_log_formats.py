@@ -200,6 +200,21 @@ class GpxTests(unittest.TestCase):
         self.assertEqual(active.status, "active")
         self.assertIsNone(active.state)            # « None » de geocaching.com
 
+    def test_gpx_cache_attributes(self):
+        # Attributs du GPX : noms de la table (le texte du fichier ne sert
+        # qu'aux identifiants inconnus) ; sans bloc, champ absent.
+        data = MY_FINDS.read_bytes().replace(
+            b"<groundspeak:container>Small</groundspeak:container>",
+            b"<groundspeak:container>Small</groundspeak:container><groundspeak:attributes>"
+            b'<groundspeak:attribute id="14" inc="1">Night</groundspeak:attribute>'
+            b'<groundspeak:attribute id="1" inc="0">Dogs</groundspeak:attribute>'
+            b"</groundspeak:attributes>", 1)
+        caches = {c.gc_code: c for c in lf.parse_gpx_logs(data).caches}
+        self.assertEqual(json.loads(caches["GC2PR3N"].attributes), [
+            {"id": "14", "name": "Recommended at night", "inc": "1"},
+            {"id": "1", "name": "Dogs", "inc": "0"}])
+        self.assertIsNone(caches["GC345J4"].attributes)
+
     def test_dtd_is_refused(self):
         data = b'<?xml version="1.0"?><!DOCTYPE gpx [<!ENTITY x "y">]><gpx></gpx>'
         res = lf.parse_gpx_logs(data)

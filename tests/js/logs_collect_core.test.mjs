@@ -195,3 +195,16 @@ test('demande de parcours sans photos : aucun champ images', async () => {
   assert.deepEqual(payload.logs.map((l) => l.log_id), [101]);
   assert.ok(payload.logs.every((l) => !('images' in l)));
 });
+
+test('pays et région : titre anglais, sinon bloc de la fiche', () => {
+  const place = (title, location = '') => ({ ...core.cacheLocation({
+    title,
+    querySelector: (sel) => (sel === '#ctl00_ContentBody_Location' && location ? { textContent: location } : null),
+  }) });
+  // Un nom qui contient « ) in » : le dernier compte.
+  assert.deepEqual(place('GC1 Pont (vieux) in situ (Traditional Cache) in Grand Est, France created by X'),
+    { country: 'France', state: 'Grand Est' });
+  assert.deepEqual(place('GC1 Île (Traditional Cache) in France created by X'), { country: 'France', state: null });
+  assert.deepEqual(place('GC1 Nom', '  Dans  Bayern,   Germany '), { country: 'Germany', state: 'Bayern' });
+  assert.deepEqual(place('GC1 Nom', ''), { country: null, state: null });
+});

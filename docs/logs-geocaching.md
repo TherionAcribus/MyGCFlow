@@ -148,7 +148,7 @@ de My Finds (DNF jamais résolus, caches posées, archivées…).
 | Champ | Règle |
 |---|---|
 | `gc_code` | requis, même normalisation |
-| `name`, `container`, `country`, `state` | textes ; `None`/`Unknown` traités comme `bdd.clean_geo_text` |
+| `name`, `container`, `country`, `state` | textes ; `None`/`Unknown` traités comme `bdd.clean_geo_text`. Le favori lit pays et région dans le titre de la fiche (« … (Traditional Cache) in Grand Est, France created by … », en anglais comme les GPX), à défaut dans `#ctl00_ContentBody_Location` (préposition traduite retirée) : dernière partie = pays, le reste = région |
 | `type` | libellé Groundspeak anglais, celui de `<groundspeak:type>` (`"Unknown Cache"`, `"Wherigo Cache"`…) : mêmes couleurs, icônes et filtres que les géocaches |
 | `latitude`, `longitude` | coordonnées **publiées** ; règles de `lab_formats.validate_coordinates` (finies, dans les bornes, `(0,0)` conservé mais signalé) |
 | `corrected` | facultatif : `{latitude, longitude}` corrigées par le joueur (mystery résolue) ; même validation ; position d'affichage d'un DNF et d'une étape de Parcours (§ Résolution des coordonnées). Le favori les lit dans `window.userDefinedCoords` de la fiche (forme relevée le 2026-11-21 ; `mapLatLng` porte déjà les corrigées sans le dire) |
@@ -159,6 +159,7 @@ de My Finds (DNF jamais résolus, caches posées, archivées…).
 | `favorite_points` | total à la date d'export |
 | `waypoints` | facultatif : `[{kind, name, latitude, longitude}]`. Seul `kind: "parking"` est retenu (les autres sont ignorés sans avertissement), sans coordonnées valides la ligne est écartée, 50 au plus. Absent : rien ne change ; une liste (même vide) **remplace** les waypoints enregistrés de la cache, et un changement compte comme une mise à jour de la fiche (protégé d'un fichier plus ancien comme les autres champs). Le favori les lit dans le tableau `#ctl00_ContentBody_Waypoints` de la fiche (icône `wpttypes/…/pkg`), à défaut dans `cmapAdditionalWaypoints` (type 217) ; un waypoint caché (« ??? ») n'a pas de coordonnées |
 | `found_count` | facultatif : logs de trouvaille de la fiche (Found it, Attended, Webcam Photo Taken) à la date d'export ; entier ≥ 0, sinon ignoré. Lu par le favori dans `#ctl00_ContentBody_lblFindCounts` |
+| `attributes` | facultatif : `[{id, inc, name?}]` — attributs Groundspeak (`id` = identifiant des GPX, `inc` 1 = attribut, 0 = forme barrée « pas de… »). Le nom stocké vient de la table `gc_attributes.py` (le nom anglais des GPX, clé des panneaux Stats) : `name` ne sert que pour un `id` inconnu de la table. 100 au plus, doublons d'`id` écartés (le premier gagne). Absent : rien ne change ; une liste (même vide) remplace les attributs enregistrés, protégée d'un fichier plus ancien comme les autres champs. Le favori les lit sur les icônes de la fiche (`/images/attributes/<nom>-yes\|no.png` → `id`, `GC_ATTRIBUTE_IDS` de logs_collect_core.js — jamais l'`alt`, traduit dans la langue du compte), hors description du propriétaire. Un import GPX (PQ, My Finds) les reprend de `<groundspeak:attributes>` |
 
 ### Couverture
 
@@ -308,6 +309,7 @@ bornes de l'animation.
 | `status`, `status_at` | état et date d'export qui l'atteste |
 | `favorite_points` | |
 | `found_count` | migration v19 |
+| `attributes` | migration v40 — texte JSON `[{id, name, inc}]` en chaînes, même forme que `geocache.attributes` ; `[]` = fiche lue sans attribut, NULL = jamais lue |
 
 Table `cache_waypoint` (migration v20) : `collection_id`, `gc_code`, `kind`,
 `name`, `latitude`, `longitude` — waypoints retenus d'une cache, remplacés
@@ -499,7 +501,8 @@ ordinaire, n'est pas repris. Le bilan d'aperçu compte aussi
 `caches_corrected` (fiches aux coordonnées corrigées), `favorites_mine`
 (PF donnés par le joueur), `parkings` (waypoints parking des fiches) et
 `facts_count` (fiches dont les compteurs de trouvailles/PF ont été lus —
-un 0 inattendu = sélecteurs de la fiche cassés côté favori).
+un 0 inattendu = sélecteurs de la fiche cassés côté favori) et
+`attributes_count` (fiches portant au moins un attribut — même rôle).
 
 Le favori ne déclare la liste « Vos journaux » complète que s'il y a
 reconnu au moins une ligne (`collectJournal`) : une page sans ligne

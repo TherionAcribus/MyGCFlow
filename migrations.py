@@ -645,6 +645,15 @@ def _v39_traces_raccourcies_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_track ADD COLUMN original_segments TEXT")
 
 
+def _v40_attributs_fiche_cache(db):
+    # Logs : attributs Groundspeak lus sur la fiche d'une cache (contrat
+    # mygcflow-logs, `attributes`). Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(cache_ref)")}
+        if "attributes" not in columns:
+            conn.exec_driver_sql("ALTER TABLE cache_ref ADD COLUMN attributes TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -685,6 +694,7 @@ MIGRATIONS = [
     (37, _v37_derniere_lecture_cache_itineraires),
     (38, _v38_visites_gps),
     (39, _v39_traces_raccourcies_parcours),
+    (40, _v40_attributs_fiche_cache),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

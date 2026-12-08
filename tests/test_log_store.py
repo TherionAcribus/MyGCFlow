@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import bdd
+import gc_attributes
 import log_formats as lf
 import log_store
 from app import create_app
@@ -260,6 +261,38 @@ class LogStoreTests(unittest.TestCase):
         doc["exported_at"] = "2026-10-27T00:00:00Z"
         self._commit(doc)
         self.assertEqual(db.session.query(CacheRef).filter_by(gc_code=first).one().found_count, 125)
+
+    def test_attributes_take_the_english_names_and_are_never_emptied(self):
+        # Le favori envoie {id, inc} (l'alt de l'icône est traduit) : le nom
+        # stocké est celui des GPX, clé des panneaux Stats.
+        doc = _doc()
+        doc["caches"][0]["attributes"] = [
+            {"id": 1, "inc": 1, "name": "Chiens admis"}, {"id": 56, "inc": 0},
+            {"id": 1, "inc": 0}, {"id": 999, "inc": 1, "name": "Nouveau"},
+            {"id": 998, "inc": 1}, {"id": "x", "inc": 1}, {"id": 7, "inc": "peut-être"}]
+        doc["caches"][1]["attributes"] = []
+        summary = self._commit(doc)
+        self.assertEqual(summary["attributes_count"], 1)
+        first, second = (c["gc_code"] for c in doc["caches"][:2])
+
+        def stored(code):
+            return gc_attributes.from_json(db.session.query(CacheRef).filter_by(gc_code=code).one().attributes)
+
+        self.assertEqual(stored(first), [
+            {"id": "1", "name": "Dogs", "inc": "1"},
+            {"id": "56", "name": "Medium hike (1 km–10 km)", "inc": "0"},
+            {"id": "999", "name": "Nouveau", "inc": "1"}])
+        self.assertEqual(stored(second), [])
+        # Absent du fichier suivant : la valeur stockée reste ; une fiche
+        # plus récente la remplace.
+        doc = _doc()
+        doc["exported_at"] = "2026-10-26T00:00:00Z"
+        self._commit(doc)
+        self.assertEqual(len(stored(first)), 3)
+        doc["exported_at"] = "2026-10-27T00:00:00Z"
+        doc["caches"][0]["attributes"] = [{"id": 24, "inc": 1}]
+        self._commit(doc)
+        self.assertEqual(stored(first), [{"id": "24", "name": "Wheelchair accessible", "inc": "1"}])
 
     def test_waypoints_replace_those_of_the_cache(self):
         code = _doc()["caches"][0]["gc_code"]

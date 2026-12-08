@@ -76,6 +76,7 @@ test('demande limitée au parcours, export reçu puis validé dans la page', asy
     caches: [
       { gc_code: 'GCPAR01', type: 'Unknown Cache', latitude: 45.8800, longitude: 6.1000,
         corrected: { latitude: 45.9020, longitude: 6.1230 }, favorite_points: 12, found_count: 340,
+        attributes: [{ id: 1, inc: 1 }, { id: 24, inc: 0 }],
         waypoints: [{ kind: 'parking', name: 'Parking du lac', latitude: 45.9010, longitude: 6.1210 }] },
       { gc_code: 'GCPAR02', type: 'Traditional Cache', latitude: 45.9050, longitude: 6.1300 },
     ],
@@ -103,6 +104,7 @@ test('demande limitée au parcours, export reçu puis validé dans la page', asy
   await expect(page.locator('#parcoursCollectPendingText')).toContainText('1 points favoris');
   await expect(page.locator('#parcoursCollectPendingText')).toContainText('1 parkings');
   await expect(page.locator('#parcoursCollectPendingText')).toContainText('compteurs de trouvailles lus sur 1 fiches');
+  await expect(page.locator('#parcoursCollectPendingText')).toContainText('Attributs lus sur 1 fiches');
 
   await page.locator('#btnParcoursCollectApply').click();
   await expect(pending).toBeHidden({ timeout: 15_000 });

@@ -490,8 +490,8 @@ class InputsTests(_Base):
     def test_stop_country_state_attributes_for_stats_panels(self):
         # Panneaux Stats de la page : pays, région et attributs comme les
         # trouvailles de la carte principale — My Finds d'abord, la fiche
-        # relue par le favori complète (les attributs ne viennent que du
-        # My Finds ; illisibles → None).
+        # relue par le favori complète, attributs compris (illisibles des
+        # deux côtés → None).
         self.find("GC1", "2025-07-12")
         self.find("GC2", "2025-07-12")
         self.logs((10, "GC3", "2025-07-12", 3, ME))
@@ -503,7 +503,9 @@ class InputsTests(_Base):
         db.session.add_all([
             CacheRef(collection_id=collection.id, gc_code="GC2", country="Germany", state="Bayern"),
             CacheRef(collection_id=collection.id, gc_code="GC3", latitude=45.0, longitude=5.0,
-                     country="Italy", state="Piemonte"),
+                     country="Italy", state="Piemonte",
+                     attributes='[{"id":"24","name":"Wheelchair accessible","inc":"0"}]'),
+            CacheRef(collection_id=collection.id, gc_code="GC1", attributes='[]'),
         ])
         db.session.commit()
         parcours = self.create(date_end="2025-07-12")
@@ -511,7 +513,7 @@ class InputsTests(_Base):
         self.assertEqual({key: (s["country"], s["state"], s["attributes"]) for key, s in stops.items()}, {
             "GC1": ("France", "Isère", [{"id": "1", "name": "Dogs", "inc": "1"}]),
             "GC2": ("Germany", "Bayern", None),
-            "dnf:10": ("Italy", "Piemonte", None),
+            "dnf:10": ("Italy", "Piemonte", [{"id": "24", "name": "Wheelchair accessible", "inc": "0"}]),
         })
 
     def test_stop_owner_for_the_cache_card(self):
