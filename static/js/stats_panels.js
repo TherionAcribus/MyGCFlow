@@ -31,6 +31,7 @@ import {
     STATS_METRICS_BY_KIND,
     STATS_WIDTH_RANGE,
     LAB_KEY,
+    PARCOURS_DAY_TILES,
     UNKNOWN_KEY,
     arrangePanels,
     barModel,
@@ -57,11 +58,13 @@ import {
     hasActiveHighlights,
     highlightLevel,
     layoutPanels,
+    lineMetricOf,
     lineMilestones,
     lineModel,
     metricsForPanels,
     normalizeStatsSettings,
     rectsOverlap,
+    statsPageHasSources,
     statsPanelCountsLabs,
     statsPanelRegistry,
     statsPanelSource,
@@ -121,17 +124,21 @@ const FINDS_NO_LABS = sourceStates.get('finds:nolabs');
 function panelState(panel) {
     const m = appMode();
     if ((m === 'main' || m === 'parcours') && !statsPanelCountsLabs(panel, m)) return FINDS_NO_LABS;
-    return (m === 'main' || m === 'poses')
+    return statsPageHasSources(m)
         ? (sourceStates.get(statsPanelSource(panel, m)) || FINDS)
         : FINDS;
 }
 
+// Tuiles du Parcours lues dans la chronologie (distance, rythme, photos…).
+const PARCOURS_TILES = new Set(PARCOURS_DAY_TILES);
+
 // États tenus sur la page courante : trouvailles partout ; DNF et caches
-// posées sur la page principale, DNF et favoris reçus sur Mes poses ; la
-// variante sans Labs sur la page principale et le Parcours.
+// posées sur la page principale, DNF et favoris reçus sur Mes poses, DNF du
+// Parcours ; la variante sans Labs sur la page principale et le Parcours.
 function stateLive(S) {
     if (S === FINDS) return true;
     if (S === FINDS_NO_LABS) return isMainPage() || isParcoursPage();
+    if (isParcoursPage()) return S.key === 'dnf';
     return isMainPage() || (isPosesPage() && S.key !== 'owned');
 }
 
@@ -315,8 +322,8 @@ function findIndexes(S = FINDS) {
 }
 
 function sourceIndexes(S) {
-    // Page Parcours : trouvailles et Labs du parcours ouvert, rangés par
-    // quantum du moteur (parcours_data.js › parcoursStatsFinds).
+    // Page Parcours : trouvailles et Labs du parcours ouvert, ou ses DNF,
+    // rangés par quantum du moteur (parcours_data.js › parcoursStatsFinds).
     if (isParcoursPage()) {
         const source = pkg.parcoursStatsFinds?.(S.key);
         return { revision: `parcours:${S.key}:${source?.revision ?? 'none'}`, maps: source ? [source.byDate] : [] };
@@ -527,6 +534,7 @@ function featuresOfDates(S, dates) {
 function panelFollowsDay(panel) {
     return panel.kind === 'line' || panel.metric === 'activity'
         || (panel.metric === 'status' && panelState(panel).key === 'owned')
+        || panel.metric === 'travel_mode'
         || (panel.kind === 'counter' && (panel.options.items || []).some(DAY_TILES.has, DAY_TILES));
 }
 
@@ -899,9 +907,12 @@ function weekdayNames(style) {
 // dans la liste de l'onglet Stats.
 export function defaultStatsPanelTitle(panel) {
     const page = appMode();
-    const source = (page === 'main' || page === 'poses') ? statsPanelSource(panel, page) : 'finds';
-    if (page === 'main' && source === 'dnf') {
+    const source = statsPageHasSources(page) ? statsPanelSource(panel, page) : 'finds';
+    // DNF de la page principale et du Parcours : mêmes titres.
+    if ((page === 'main' || page === 'parcours') && source === 'dnf') {
         switch (panel.metric) {
+            case 'trip_day': return pkg.t('DNF par journée');
+            case 'hour': return pkg.t('Heures des DNF');
             case 'dt': return pkg.t('Matrice D/T des DNF');
             case 'finds_ym': return pkg.t('DNF mois × année');
             case 'calendar': return pkg.t('Calendrier des DNF');
@@ -1025,6 +1036,9 @@ export function defaultStatsPanelTitle(panel) {
         case 'archivees': return pkg.t('Archivages cumulés');
         case 'cumulative': return pkg.t('Progression des trouvailles');
         case 'summary': return pkg.t('Chiffres clés');
+        case 'trip_day': return pkg.t('Trouvailles par journée');
+        case 'hour': return pkg.t('Heures de trouvaille');
+        case 'travel_mode': return pkg.t('Distance par mode de déplacement');
         default: return '';
     }
 }
@@ -1061,7 +1075,36 @@ const LIFETIME_LABELS = [
     () => pkg.t('10 ans et plus'),
 ];
 
+// Page Parcours : journées du voyage (« sam. 12 », numéro de jour réel),
+// heures (« 09 h » / « 9 AM ») et modes de déplacement.
+const tripDayFormatCache = new Map();
+function tripDayLabel(day) {
+    const lang = locale();
+    if (!tripDayFormatCache.has(lang)) {
+        tripDayFormatCache.set(lang, new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', timeZone: 'UTC' }));
+    }
+    const { y, m, d } = ymdOfDay(day);
+    return tripDayFormatCache.get(lang).format(new Date(Date.UTC(y, m - 1, d)));
+}
+const hourFormatCache = new Map();
+function hourLabel(hour) {
+    const lang = locale();
+    if (!hourFormatCache.has(lang)) {
+        hourFormatCache.set(lang, new Intl.DateTimeFormat(lang, { hour: 'numeric', timeZone: 'UTC' }));
+    }
+    return hourFormatCache.get(lang).format(new Date(Date.UTC(2021, 0, 1, hour)));
+}
+const TRAVEL_LABELS = {
+    walk: () => pkg.t('À pied'),
+    bike: () => pkg.t('À vélo'),
+    car: () => pkg.t('En voiture'),
+    plane: () => pkg.t('En avion'),
+};
+
 function labelFor(metric, number) {
+    if (metric === 'trip_day') return (key) => tripDayLabel(key);
+    if (metric === 'hour') return (key) => hourLabel(key);
+    if (metric === 'travel_mode') return (key) => TRAVEL_LABELS[key]?.() ?? String(key);
     if (metric === 'difficulty' || metric === 'terrain') {
         return (key) => (key === OTHERS_KEY ? pkg.t('Autres')
             : key === LAB_KEY ? pkg.t('Adventure Lab') : number(DT_LABELS[key]));
@@ -1086,8 +1129,9 @@ function excludedLine(metric, n) {
         case 'difficulty': return pkg.t('Sans difficulté : ${n}', { n });
         case 'terrain': return pkg.t('Sans terrain : ${n}', { n });
         case 'jasmer': case 'age': return pkg.t('Sans date de publication : ${n}', { n });
-        case 'day': case 'month': case 'weekday': case 'activity': case 'finds_ym':
+        case 'day': case 'month': case 'weekday': case 'activity': case 'finds_ym': case 'trip_day':
             return pkg.t('Sans date de trouvaille : ${n}', { n });
+        case 'hour': return pkg.t('Sans heure : ${n}', { n });
         case 'attribute': return pkg.t('Sans attribut : ${n}', { n });
         case 'lifetime': return pkg.t('Jamais archivées : ${n}', { n });
         default: return pkg.t('Sans date : ${n}', { n });
@@ -1124,14 +1168,6 @@ function resolveFontFamily(panel) {
     return (panel.style.inherit_font && fontFamilyCache.infos) || fontFamilyCache.app;
 }
 
-// Page Parcours : les dates du moteur sont des quanta fictifs (depuis le
-// 2000-01-01). Tête de courbe, année d'activité et fin de Jasmer lisent la
-// vraie date de la journée jouée (parcours_data.js › parcoursStatsDate).
-function realDate(date) {
-    if (!isParcoursPage() || !(date instanceof Date)) return date;
-    return pkg.parcoursStatsDate?.(date) || date;
-}
-
 // Fin de la grille Jasmer : on ne peut pas avoir trouvé une cache publiée
 // après sa dernière trouvaille.
 function jasmerEndOf(date) {
@@ -1139,7 +1175,7 @@ function jasmerEndOf(date) {
     return { y: d.getFullYear(), m: d.getMonth() + 1 };
 }
 function jasmerEnd(animating = mode === 'animating') {
-    return jasmerEndOf(realDate((animating && animation?.endDate) || pkg.metadata?.endDate));
+    return jasmerEndOf((animating && animation?.endDate) || pkg.metadata?.endDate);
 }
 
 // Année de la grille d'activité : celle du jour affiché pendant l'animation
@@ -1150,8 +1186,8 @@ function activityYearOf(date) {
     return d.getFullYear();
 }
 function activityYear(animating = mode === 'animating') {
-    if (animating && animation) return activityYearOf(realDate(animation.lastDate || animation.startDate));
-    return activityYearOf(realDate(pkg.metadata?.endDate));
+    if (animating && animation) return activityYearOf(animation.lastDate || animation.startDate);
+    return activityYearOf(pkg.metadata?.endDate);
 }
 
 // Contexte des grilles : fin de Jasmer, année d'activité.
@@ -1230,8 +1266,15 @@ const COUNTER_LABELS = {
                 : isPosesPage() ? pkg.t('Trouvailles reçues') : pkg.t('Trouvailles')),
     finders: (source) => (source === 'dnf' ? pkg.t('Chercheurs distincts')
         : source === 'favorites' ? pkg.t('Joueurs favorisants') : pkg.t('Trouveurs différents')),
-    favorites: () => pkg.t('Favoris reçus'),
+    // Parcours : les points favoris DONNÉS par le joueur sur ses trouvailles.
+    favorites: () => (isParcoursPage() ? pkg.t('Favoris donnés') : pkg.t('Favoris reçus')),
     fav_ratio: () => pkg.t('Part de favoris'),
+    km: () => pkg.t('Distance parcourue'),
+    pace: () => pkg.t('Caches par heure'),
+    photos: () => pkg.t('Photos'),
+    dnf_count: () => pkg.t('DNF'),
+    success_ratio: () => pkg.t('Taux de réussite'),
+    labs: () => pkg.t('Adventure Labs'),
     loyal: () => pkg.t('Trouveurs fidèles'),
     ftf_delay: () => pkg.t('Délai moyen avant la première trouvaille'),
     neglected: () => pkg.t('Cache la plus délaissée'),
@@ -1333,6 +1376,101 @@ function ownedStatusAcc(day) {
     };
 }
 
+// Distance « 7,9 km » / « 128 km » (même règle que le carton final du
+// Parcours, parcours_labels.mjs › formatKm).
+const kmFormatCache = new Map();
+function kmText(km) {
+    const value = Math.max(0, Number(km) || 0);
+    const key = `${locale()}|${value < 10 ? 1 : 0}`;
+    if (!kmFormatCache.has(key)) {
+        kmFormatCache.set(key, new Intl.NumberFormat(locale(), { maximumFractionDigits: value < 10 ? 1 : 0 }));
+    }
+    return pkg.t('${km} km', { km: kmFormatCache.get(key).format(value) });
+}
+
+// Distance par mode de déplacement du Parcours à une date du moteur (null :
+// tout le parcours), sous la forme d'une vue de comptage pour barModel —
+// lecture hors accumulateur (parcours_data.js › parcoursStatsTravel), comme
+// ownedStatusAcc. Comptes en DIXIÈMES de km (entiers : barres, parts et
+// valeurs animées arrondies au dixième), rendus par travelNumber.
+function parcoursTravelAcc(date) {
+    const travel = pkg.parcoursStatsTravel?.(date) || { km: 0, byMode: new Map() };
+    const counts = new Map([...travel.byMode].map(([mode, km]) => [mode, Math.round(km * 10)]));
+    return {
+        counts: new Map([['travel_mode', counts]]),
+        excluded: new Map([['travel_mode', 0]]),
+        lastHit: new Map(),
+        total: Math.round(travel.km * 10),
+    };
+}
+const travelNumber = (tenths) => kmText(tenths / 10);
+
+// Tuiles du compteur Parcours lues dans la chronologie (parcours_data.js ›
+// parcoursStatsCounters) : distance, caches par heure de terrain, photos,
+// DNF, taux de réussite et d'échec (tentatives sur géocaches : trouvailles
+// et DNF, Labs exclus comme sur la page principale).
+function parcoursCounterTiles(values, stats, number) {
+    if (!stats) return;
+    values.km = { value: stats.km, km: true };
+    const hours = stats.minutes / 60;
+    values.pace = {
+        // Moins d'un quart d'heure de terrain : pas de rythme significatif.
+        value: hours >= 0.25 ? (stats.finds + stats.labs) / hours : null,
+        float: true,
+        detail: stats.minutes > 0 ? pkg.t('${n} h de terrain', { n: number(Math.round(hours * 10) / 10) }) : '',
+    };
+    values.photos = { value: stats.photos };
+    values.dnf_count = { value: stats.dnf };
+    const tries = stats.dnf + stats.finds;
+    const detail = pkg.t('${dnf} DNF · ${finds} trouvailles', { dnf: stats.dnf, finds: stats.finds });
+    values.success_ratio = { value: tries ? stats.finds / tries : 0, pct: true, detail };
+    values.dnf_ratio = { value: tries ? stats.dnf / tries : 0, pct: true, detail };
+}
+
+// Axe de la courbe du Parcours (parcours_data.js › parcoursStatsLineAxis) :
+// bords = dates de la première et de la dernière journée, ou heures de la
+// première arrivée et du dernier départ pour une seule journée ; un repère
+// au début de chaque journée suivante.
+const tickDateCache = new Map();
+function parcoursLineLabels(axis) {
+    const lang = locale();
+    if (!tickDateCache.has(lang)) {
+        tickDateCache.set(lang, new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' }));
+    }
+    const short = (iso) => {
+        const date = parseIsoDay(iso);
+        return date === null ? '' : tickDateCache.get(lang).format(new Date(date * 86400000));
+    };
+    const clock = (minutes) => {
+        if (!Number.isFinite(minutes)) return '';
+        const total = Math.max(0, Math.min(24 * 60 - 1, Math.round(minutes)));
+        return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    };
+    if (axis.times) {
+        return { startLabel: clock(axis.times[0]), endLabel: clock(axis.times[1]), ticks: [] };
+    }
+    // Le dernier repère ouvre la dernière journée, déjà nommée au bord droit :
+    // son trait reste, sans libellé.
+    return {
+        startLabel: short(axis.dates[0]),
+        endLabel: short(axis.dates[1]),
+        ticks: axis.ticks.map((tick, i) => ({
+            day: tick.day,
+            label: i === axis.ticks.length - 1 && tick.date === axis.dates[1] ? '' : short(tick.date),
+        })),
+    };
+}
+function parseIsoDay(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000 : null;
+}
+
+// Libellé d'un jour de la courbe : la date, ou sur le Parcours le moment du
+// voyage (« 12 juil. · 10:40 ») — l'axe y compte en jours du moteur.
+function lineDayText(view, day) {
+    return view.tripAxis ? (pkg.parcoursStatsMoment?.(day) || '') : formatDay(day);
+}
+
 // Âge moyen des actives (jours) → texte compact : « 3,2 ans »,
 // « 8 mois », « 42 jours » ; « — » sans active.
 function meanAgeText(days, number) {
@@ -1362,6 +1500,9 @@ function counterText(item, entry, number, shown = entry.value, percent = null) {
     }
     if (entry.pct) {
         return { value: percent ? percent(shown) : number(Math.round(shown)), detail: entry.detail || '' };
+    }
+    if (entry.km) {
+        return { value: kmText(Number.isFinite(shown) ? shown : 0), detail: entry.detail || '' };
     }
     if (entry.float) {
         // Moyenne : une décimale (« 1,7 »), « — » tant qu'elle est indéfinie.
@@ -1439,10 +1580,17 @@ function buildView(panel, source = null) {
     const statusDay = ownedStatus
         ? (animating && animation?.lastDate ? dayNumberOfDate(animation.lastDate) : Infinity)
         : 0;
+    // Parcours, distance par mode : lue dans la chronologie à la position
+    // jouée (parcoursTravelAcc), référence = parcours entier.
+    const travel = isParcoursPage() && metric === 'travel_mode';
+    const travelDate = travel && animating ? (animation?.lastDate ?? null) : null;
     const reference = ownedStatus ? ownedStatusAcc(Infinity)
-        : source ? (source.totalsBySource?.get(S.key) ?? source.totals)
-            : (animating ? animationReference(S) : selectionTotals(S));
-    const state = ownedStatus ? ownedStatusAcc(statusDay) : (animating ? S.current : reference);
+        : travel ? parcoursTravelAcc(null)
+            : source ? (source.totalsBySource?.get(S.key) ?? source.totals)
+                : (animating ? animationReference(S) : selectionTotals(S));
+    const state = ownedStatus ? ownedStatusAcc(statusDay)
+        : travel ? (travelDate ? parcoursTravelAcc(travelDate) : reference)
+            : (animating ? S.current : reference);
     const current = S.current;
     // Horloge des valeurs animées : aucune au repos (valeurs immédiates).
     const now = animating ? lastNow : Number.NaN;
@@ -1459,7 +1607,7 @@ function buildView(panel, source = null) {
         showValues: panel.options.show_values,
         showPercent: panel.options.show_percent,
         footer: [],
-        highlight: animating && animation
+        highlight: animating && animation && !travel
             ? { mode: panel.options.highlight, durationMs: animation.highlightMs, hits: current.lastHit.get(countMetricOf(metric)) }
             : null,
     };
@@ -1467,6 +1615,11 @@ function buildView(panel, source = null) {
     // Statut des caches posées : la clé de dessin porte le jour, comme les
     // tuiles d'état — le panneau se redessine même les jours sans événement.
     if (ownedStatus) view.counterDay = animating ? statusDay : 'rest';
+    // Distance par mode : même principe ; valeurs en dixièmes de km.
+    if (travel) {
+        view.counterDay = travelDate ? dayNumberOfDate(travelDate) : 'rest';
+        view.formatNumber = travelNumber;
+    }
     // Présence des lignes de pied décidée sur la référence : la hauteur du
     // panneau ne change pas au premier Lab rencontré.
     const refExcluded = reference.excluded.get(countMetricOf(metric)) || 0;
@@ -1497,22 +1650,39 @@ function buildView(panel, source = null) {
     }
 
     if (panel.kind === 'line') {
-        const headDay = animating && animation?.lastDate ? dayNumberOfDate(realDate(animation.lastDate)) : undefined;
-        const endDay = animating && animation?.endDate ? dayNumberOfDate(realDate(animation.endDate)) : undefined;
-        const model = lineModel(state, reference, { headDay, endDay });
+        // Page Parcours : axe en jours du moteur (un quantum de la vidéo),
+        // de la première à la dernière image — la courbe monte étape après
+        // étape au rythme de la lecture, même sur une seule journée. Au
+        // repos, la tête est au bout de l'axe.
+        const tripAxis = isParcoursPage() ? (pkg.parcoursStatsLineAxis?.() || null) : null;
+        const lineMetric = lineMetricOf(appMode());
+        let headDay = animating && animation?.lastDate ? dayNumberOfDate(animation.lastDate) : undefined;
+        let endDay = animating && animation?.endDate ? dayNumberOfDate(animation.endDate) : undefined;
+        if (tripAxis) {
+            endDay = tripAxis.lastDay;
+            if (!animating) headDay = tripAxis.lastDay;
+        }
+        const model = lineModel(state, reference,
+            { headDay, endDay, metric: lineMetric, firstDay: tripAxis?.firstDay });
         model.shownTotal = tweens.set(`${panel.id}:total`, model.total, now);
         model.shownHeadDay = tweens.set(`${panel.id}:head`, model.headDay, now);
         view.model = model;
         view.showArea = panel.options.show_area;
-        // Axe : années, ou dates complètes si la période tient dans une année ;
-        // jalons annuels entre les deux bords (le dessin éclaircit les
-        // collisions — axe court, dates complètes plus larges qu'une année).
-        if (!model.empty) {
-            const sameYear = ymdOfDay(model.first).y === ymdOfDay(model.last).y;
-            view.startLabel = sameYear ? formatDay(model.first) : String(ymdOfDay(model.first).y);
-            view.endLabel = sameYear ? formatDay(model.last) : String(ymdOfDay(model.last).y);
+        view.tripAxis = !!tripAxis;
+        if (tripAxis) {
+            Object.assign(view, parcoursLineLabels(tripAxis));
+        } else {
+            // Axe : années, ou dates complètes si la période tient dans une
+            // année ; jalons annuels entre les deux bords (le dessin éclaircit
+            // les collisions — axe court, dates complètes plus larges qu'une
+            // année).
+            if (!model.empty) {
+                const sameYear = ymdOfDay(model.first).y === ymdOfDay(model.last).y;
+                view.startLabel = sameYear ? formatDay(model.first) : String(ymdOfDay(model.first).y);
+                view.endLabel = sameYear ? formatDay(model.last) : String(ymdOfDay(model.last).y);
+            }
+            view.ticks = model.empty ? [] : yearTicks(model.first, model.last);
         }
-        view.ticks = model.empty ? [] : yearTicks(model.first, model.last);
         // Paliers (100ᵉ, 500ᵉ… trouvaille) : `level` = éclat au franchissement,
         // porté par le tween 0 → 1 de chaque palier (immédiat au repos et à
         // la première passe d'une animation).
@@ -1530,10 +1700,10 @@ function buildView(panel, source = null) {
         // Halo de la tête tant que la dernière trouvaille est fraîche.
         const lastDay = model.points.at(-1)?.day;
         view.headLevel = animating && animation && lastDay !== undefined
-            ? highlightLevel(current.lastHit.get('day')?.get(lastDay), now, animation.highlightMs,
+            ? highlightLevel(current.lastHit.get(lineMetric)?.get(lastDay), now, animation.highlightMs,
                 panel.options.highlight === 'none' ? 'none' : 'every')
             : 0;
-        if ((reference.excluded.get('day') || 0) > 0) view.footer.push(excludedLine('day', model.excluded));
+        if ((reference.excluded.get(lineMetric) || 0) > 0) view.footer.push(excludedLine('day', model.excluded));
         return view;
     }
 
@@ -1561,6 +1731,13 @@ function buildView(panel, source = null) {
             const day = animating && animation?.lastDate ? dayNumberOfDate(animation.lastDate) : Infinity;
             sourceDayTiles(values, S, day);
             view.counterDay = animating ? day : 'rest';
+        }
+        // Tuiles du Parcours lues dans la chronologie : position jouée, ou
+        // parcours entier au repos.
+        if (isParcoursPage() && panel.options.items.some((item) => PARCOURS_TILES.has(item) || item === 'dnf_ratio')) {
+            const date = animating && animation?.lastDate ? animation.lastDate : null;
+            parcoursCounterTiles(values, pkg.parcoursStatsCounters?.(date), number);
+            view.counterDay = date ? dayNumberOfDate(date) : 'rest';
         }
         view.columns = panel.options.columns;
         view.tiles = panel.options.items.map((item) => {
@@ -1597,9 +1774,11 @@ function buildView(panel, source = null) {
         view.model = model;
         view.hole = panel.options.hole;
         view.showLegend = panel.options.show_legend;
-        view.centerLabel = S.key === 'dnf' ? pkg.t('DNF')
-            : S.key === 'favorites' ? pkg.t('favoris')
-                : S.key === 'owned' ? pkg.t('caches') : pkg.t('trouvailles');
+        // Distance par mode : le total au centre porte déjà son unité.
+        view.centerLabel = travel ? ''
+            : S.key === 'dnf' ? pkg.t('DNF')
+                : S.key === 'favorites' ? pkg.t('favoris')
+                    : S.key === 'owned' ? pkg.t('caches') : pkg.t('trouvailles');
         // Même pied « exclus » que les barres : seule `attribute` peut en
         // produire parmi les catégories (une cache sans attribut n'a pas de
         // ligne « Inconnu », elle est hors sujet).
@@ -1943,20 +2122,21 @@ function refreshAltText(node, panel, view, key) {
     } else if (view.kind === 'line') {
         if (!model.empty) {
             empty = false;
+            const date = lineDayText(view, model.headDay);
             add(isEvolutionPage()
-                ? `${COUNTER_LABELS[view.metric]?.() || view.metric} : ${number(model.total)} (${formatDay(model.headDay)})`
+                ? `${COUNTER_LABELS[view.metric]?.() || view.metric} : ${number(model.total)} (${date})`
                 : view.source === 'dnf'
-                    ? pkg.t('${n} DNF au ${date}', { n: number(model.total), date: formatDay(model.headDay) })
+                    ? pkg.t('${n} DNF au ${date}', { n: number(model.total), date })
                     : view.source === 'owned'
-                        ? pkg.t('${n} caches posées au ${date}', { n: number(model.total), date: formatDay(model.headDay) })
+                        ? pkg.t('${n} caches posées au ${date}', { n: number(model.total), date })
                         : view.source === 'favorites'
-                            ? pkg.t('${n} favoris au ${date}', { n: number(model.total), date: formatDay(model.headDay) })
-                            : pkg.t('${n} trouvailles au ${date}', { n: number(model.total), date: formatDay(model.headDay) }));
+                            ? pkg.t('${n} favoris au ${date}', { n: number(model.total), date })
+                            : pkg.t('${n} trouvailles au ${date}', { n: number(model.total), date }));
         }
         const reached = (view.milestones || []).filter((m) => m.day !== null);
         if (reached.length) {
             empty = false;
-            const list = reached.map((m) => `${m.label} (${formatDay(m.day)})`).join(', ');
+            const list = reached.map((m) => `${m.label} (${lineDayText(view, m.day)})`).join(', ');
             add(pkg.t('Paliers : ${list}', { list }));
         }
     } else if (view.kind === 'grid') {
@@ -1970,7 +2150,8 @@ function refreshAltText(node, panel, view, key) {
         }
     } else {
         for (const row of model.rows) {
-            const label = `${view.labelOf(row.key)} : ${number(row.count)}`;
+            // formatNumber de la vue : une distance (Parcours) porte son unité.
+            const label = `${view.labelOf(row.key)} : ${view.formatNumber(row.count)}`;
             add(view.showPercent && model.total ? `${label} (${percent(row.count / model.total)})` : label);
             empty = false;
         }
@@ -1994,10 +2175,10 @@ function hitText(view, hit) {
         return `${tile.label} : ${tile.value}${tile.detail ? ` (${tile.detail})` : ''}`;
     }
     if (view.kind === 'line') {
-        return `${formatDay(hit.day)} : ${number(hit.total)}`;
+        return `${lineDayText(view, hit.day)} : ${number(hit.total)}`;
     }
     // Barres et anneaux : la ligne « catégorie : nombre (pourcentage) ».
-    const label = `${view.labelOf(hit.row.key)} : ${number(hit.row.count)}`;
+    const label = `${view.labelOf(hit.row.key)} : ${view.formatNumber(hit.row.count)}`;
     return view.showPercent && model.total
         ? `${label} (${percent(hit.row.count / model.total)})`
         : label;
@@ -2592,17 +2773,21 @@ export function statsPanelCsv(id) {
             if (index) posesCounterTiles(values, index.restDay);
         }
         if (isMainPage() && S.key !== 'finds') sourceDayTiles(values, S, Infinity);
+        if (isParcoursPage()) parcoursCounterTiles(values, pkg.parcoursStatsCounters?.(null), number);
         for (const item of panel.options.items) {
             const { value, detail } = counterText(item, values[item] || { value: 0 }, number, undefined, percent);
             push(statsCounterLabel(item, S.key), value, detail);
         }
     } else if (panel.kind === 'line') {
         push(pkg.t('Date'), pkg.t('Total'));
-        for (const p of lineModel(ref, ref).points) push(formatDay(p.day), p.total);
+        const tripAxis = isParcoursPage();
+        for (const p of lineModel(ref, ref, { metric: lineMetricOf(appMode()) }).points) {
+            push(lineDayText({ tripAxis }, p.day), p.total);
+        }
     } else if (panel.kind === 'grid') {
         push(pkg.t('Case'), pkg.t('Nombre'));
         const model = gridModel(panel.metric, ref, ref,
-            { end: jasmerEndOf(realDate(pkg.metadata?.endDate)), year: activityYearOf(realDate(pkg.metadata?.endDate)) });
+            { end: jasmerEndOf(pkg.metadata?.endDate), year: activityYearOf(pkg.metadata?.endDate) });
         if (model) {
             const labels = gridAxisLabels(panel.metric, model, number);
             for (let r = 0; r < model.rows; r++) {
@@ -2619,11 +2804,14 @@ export function statsPanelCsv(id) {
             ? { sort: 'count', max_items: panel.options.max_items }
             : panel.options;
         // Statut des caches posées : lu au jour, hors accumulateur — état
-        // actuel (repos), comme à l'écran.
-        const acc = S.key === 'owned' && panel.metric === 'status' ? ownedStatusAcc(Infinity) : ref;
+        // actuel (repos), comme à l'écran ; distance par mode du Parcours
+        // (dixièmes de km), parcours entier, en km.
+        const travel = isParcoursPage() && panel.metric === 'travel_mode';
+        const acc = S.key === 'owned' && panel.metric === 'status' ? ownedStatusAcc(Infinity)
+            : travel ? parcoursTravelAcc(null) : ref;
         const model = barModel(panel.metric, acc, acc, options, labelOf);
         for (const row of model.rows) {
-            push(labelOf(row.key), row.count,
+            push(labelOf(row.key), travel ? row.count / 10 : row.count,
                 model.total ? percent(row.count / model.total) : '');
         }
     }
@@ -2750,6 +2938,11 @@ export function getStatsSnapshot() {
     for (const S of sourceStates.values()) {
         if (S !== FINDS && S.metrics.size > 0) sources[S.id] = snapshotOf(S);
     }
+    // Parcours : distance par mode (km) à la position affichée — lue dans
+    // la chronologie, hors accumulateur.
+    const travel = isParcoursPage()
+        ? pkg.parcoursStatsTravel?.(mode === 'animating' ? (animation?.lastDate ?? null) : null)
+        : null;
     return {
         mode,
         total: finds.total,
@@ -2757,6 +2950,7 @@ export function getStatsSnapshot() {
         counts: finds.counts,
         excluded: finds.excluded,
         sources,
+        travel: travel ? { km: travel.km, byMode: Object.fromEntries(travel.byMode) } : null,
         revision,
         videoDrawCount,
         draws: panelDrawCounts(),

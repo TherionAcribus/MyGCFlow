@@ -75,7 +75,15 @@ import {
     stopsInRange,
 } from './parcours_timeline.mjs';
 import { chaptersForUpload, createChapterLog } from './parcours_chapters.mjs';
-import { parcoursDayOfQ, parcoursStatsByDate } from './parcours_stats.mjs';
+import {
+    isStatsDnfStop,
+    parcoursCounterStats,
+    parcoursDayOfQ,
+    parcoursLineAxis,
+    parcoursStatsByDate,
+    parcoursTravelAt,
+} from './parcours_stats.mjs';
+import { dayNumberOfDate } from './stats_model.mjs';
 import {
     parcoursFindDayCounts,
     parcoursImageIndex,
@@ -741,27 +749,90 @@ function parcoursRecordingChapters(speed) {
 
 // --- Panneaux Stats (parcours_stats.mjs) ------------------------------------
 
-let statsFindsMemo = null;    // { revision, byDate } de `timeline`
+const statsSourceMemo = new Map();    // source → { revision, byDate } de `timeline`
+
+// Numéro de jour (stats_model › dayNumberOfDate) de la date fictive du
+// quantum `q` : l'axe de la courbe Stats, dans l'unité de la tête
+// (animation.lastDate, une date du moteur).
+function statsTripDayOfQ(q) {
+    return dayNumberOfDate(dateOfDayIndex(quantumBase, q));
+}
 
 // Événements comptés par les panneaux Stats de la page, par jour du moteur
 // (clés Date.toDateString() des quanta, comme le `dates` de step) : les
-// trouvailles et les Labs du parcours, avec la vraie date de leur journée.
-// Seule la source « finds » existe ici (null pour toute autre).
+// trouvailles et les Labs du parcours (source « finds »), ou ses DNF
+// (« dnf »), avec la vraie date de leur journée. null pour toute autre.
 export function parcoursStatsFinds(source = 'finds') {
-    if (source !== 'finds' || !timeline) return null;
-    if (statsFindsMemo?.revision !== timelineRevision) {
-        statsFindsMemo = {
+    if ((source !== 'finds' && source !== 'dnf') || !timeline) return null;
+    let memo = statsSourceMemo.get(source);
+    if (memo?.revision !== timelineRevision) {
+        memo = {
             revision: timelineRevision,
             byDate: parcoursStatsByDate(timeline,
-                (q) => dateOfDayIndex(quantumBase, q).toDateString()),
+                (q) => dateOfDayIndex(quantumBase, q).toDateString(),
+                { source, tripDayOfQ: statsTripDayOfQ }),
         };
+        statsSourceMemo.set(source, memo);
     }
-    return statsFindsMemo;
+    return memo;
+}
+
+// Le parcours ouvert a-t-il des DNF ? (source « DNF » des panneaux Stats)
+export function parcoursHasDnf() {
+    return !!timeline?.stops?.some(isStatsDnfStop);
+}
+
+// Révision de la chronologie : les lectures hors accumulateur des panneaux
+// (distance, tuiles) en dépendent.
+export function parcoursStatsRevision() {
+    return timeline ? timelineRevision : -1;
+}
+
+// Quantum d'une date du moteur, Infinity sans date (repos : parcours entier).
+function statsQuantumOfDate(date) {
+    return date instanceof Date ? dayIndexOf(quantumBase, date) : Infinity;
+}
+
+// Distance parcourue à une date du moteur (null : tout le parcours) — total
+// et Map mode → km (parcours_stats.mjs › parcoursTravelAt).
+export function parcoursStatsTravel(date = null) {
+    return timeline ? parcoursTravelAt(timeline, statsQuantumOfDate(date)) : null;
+}
+
+// Tuiles du compteur lues dans la chronologie à une date du moteur (null :
+// tout le parcours) : distance, temps de terrain, photos, DNF, trouvailles.
+export function parcoursStatsCounters(date = null) {
+    return timeline ? parcoursCounterStats(timeline, statsQuantumOfDate(date)) : null;
+}
+
+// Moment du voyage à un numéro de jour du moteur (axe de la courbe Stats) :
+// « 12 juil. · 10:40 » — infobulle et texte alternatif de la courbe.
+export function parcoursStatsMoment(day) {
+    if (!timeline || !Number.isFinite(day)) return '';
+    const at = stateAt(timeline, day - statsTripDayOfQ(0));
+    if (!at) return '';
+    const date = at.date ? formatDay(at.date, { day: 'numeric', month: 'short' }) : '';
+    const clock = formatClock(at.minutes, false, 'exact');
+    return [date, clock].filter(Boolean).join(' · ');
+}
+
+// Axe de la courbe Stats, en numéros de jour du moteur : de la première à la
+// dernière image, repères au début de chaque journée (`date` réelle) ;
+// `dates` et `times` (une seule journée) servent aux libellés des bords.
+export function parcoursStatsLineAxis() {
+    const axis = timeline ? parcoursLineAxis(timeline) : null;
+    if (!axis) return null;
+    return {
+        firstDay: statsTripDayOfQ(axis.firstQ),
+        lastDay: statsTripDayOfQ(axis.lastQ),
+        ticks: axis.ticks.map((tick) => ({ day: statsTripDayOfQ(Math.round(tick.q)), date: tick.date })),
+        dates: axis.dates,
+        times: axis.times,
+    };
 }
 
 // Vraie date de la journée jouée à une date du moteur (quantum fictif) :
-// tête de la courbe, année d'activité et fin de la grille Jasmer des
-// panneaux Stats. null sans parcours.
+// date affichée de l'onglet Images (images_ui.js). null sans parcours.
 export function parcoursStatsDate(date) {
     if (!timeline || !(date instanceof Date)) return null;
     const iso = parcoursDayOfQ(timeline, dayIndexOf(quantumBase, date));

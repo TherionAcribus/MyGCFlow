@@ -60,6 +60,26 @@ POSES_METRICS_BY_KIND = {
     "counter": ("summary",),
 }
 
+# Page Parcours (/parcours) : le registre des trouvailles sans les mesures
+# pensées pour des années de jeu (Jasmer, mois × année, calendrier, année
+# d'activité, années, mois, jours de la semaine), plus les journées du
+# voyage, l'heure des trouvailles et la distance par mode de déplacement.
+# Liste propre (`parcours_panels`) ; source « DNF » : les DNF du parcours.
+PARCOURS_METRICS_BY_KIND = {
+    "grid": ("dt",),
+    "bar": ("trip_day", "hour", "travel_mode", "cache_type", "container", "difficulty", "terrain", "age", "country", "state", "attribute", "owner"),
+    "donut": ("travel_mode", "cache_type", "container", "country", "state", "attribute", "owner"),
+    "line": ("cumulative",),
+    "counter": ("summary",),
+}
+PARCOURS_DNF_METRICS_BY_KIND = {
+    "grid": ("dt",),
+    "bar": ("cache", "trip_day", "hour", "cache_type", "container", "difficulty", "terrain", "country", "state", "owner"),
+    "donut": ("cache", "cache_type", "container", "country", "state", "owner"),
+    "line": ("cumulative",),
+    "counter": ("summary",),
+}
+
 # Union de toutes les pages : page principale (trouvailles, DNF du joueur,
 # caches posées) et Mes poses (trouvailles reçues, « DNF reçus », « favoris
 # reçus » — même valeur « dnf », autre sens). L'interprétation par page est
@@ -99,13 +119,20 @@ EVOLUTION_COUNTER_ITEMS = ("actives", "placees", "archivees", "peak", "types", "
 # favoris (total, part), caches trouvées… « ftf_delay », « neglected »,
 # « finds_per_cache » et « unfound » sont lues dans la chronologie de la
 # page, pas dans l'accumulateur.
-POSES_COUNTER_ITEMS = ("total", "finders", "loyal", "favorites", "fav_ratio", "caches", "days", "best_day", "streak", "same_day", "types", "countries", "states", "north", "south", "east", "west", "ftf_delay", "neglected", "finds_per_cache", "unfound")
+POSES_COUNTER_ITEMS = ("total", "finders", "loyal", "favorites", "fav_ratio", "caches", "days", "best_day", "streak", "same_day", "types", "countries", "states", "north", "south", "east", "west", "ftf_delay", "neglected", "finds_per_cache", "unfound", "maint_delay", "maint_open", "rescued", "top_fav")
 # Tuiles des sources DNF et caches posées (page principale) ; les tuiles
 # d'état sont lues au jour affiché par le client.
 DNF_COUNTER_ITEMS = ("total", "caches", "dnf_open", "dnf_resolved", "dnf_ratio", "dnf_resolve_delay", "dnf_visits", "days", "best_day", "streak", "types", "countries", "states")
 OWNED_COUNTER_ITEMS = ("total", "owned_active", "owned_disabled", "owned_archived", "maintenances", "days", "best_day", "types", "countries", "states")
+# Tuiles de la page Parcours : favoris DONNÉS (même clé que les favoris
+# reçus), Labs, puis distance, caches par heure, photos, DNF et taux de
+# réussite, lus dans la chronologie par le client ; source DNF : sans les
+# tuiles d'état de la page principale.
+PARCOURS_COUNTER_ITEMS = ("total", "km", "pace", "favorites", "fav_ratio", "labs", "photos", "dnf_count", "success_ratio", "days", "best_day", "types", "countries", "states", "attributes", "owners", "oldest", "same_day", "north", "south", "east", "west")
+PARCOURS_DNF_COUNTER_ITEMS = ("total", "caches", "dnf_ratio", "days", "best_day", "types", "countries", "states")
 _ALL_COUNTER_ITEMS = tuple(dict.fromkeys(STATS_COUNTER_ITEMS + EVOLUTION_COUNTER_ITEMS + POSES_COUNTER_ITEMS
-                                         + DNF_COUNTER_ITEMS + OWNED_COUNTER_ITEMS))
+                                         + DNF_COUNTER_ITEMS + OWNED_COUNTER_ITEMS
+                                         + PARCOURS_COUNTER_ITEMS + PARCOURS_DNF_COUNTER_ITEMS))
 
 STATS_OFFSET_RANGE = (0, 2000)
 STATS_WIDTH_RANGE = (120, 1200)
@@ -270,7 +297,7 @@ def stats_panel_defaults(kind: str, metric: str) -> dict:
             "sort": "count" if metric in ("cache_type", "country", "state", "county", "status", "attribute", "owner", "cache", "finder") else "natural",
             # Âge et durée de vie : grandeurs ordonnées, mais libellés
             # longs (« 6 à 12 mois », « 5 à 10 ans »).
-            "orientation": "horizontal" if metric in _CATEGORICAL or metric in ("age", "lifetime") else "vertical",
+            "orientation": "horizontal" if metric in _CATEGORICAL or metric in ("age", "lifetime", "travel_mode") else "vertical",
             "max_items": 8,
             "hide_empty": False,
         }
@@ -393,10 +420,11 @@ def coerce_stats_panel(raw) -> dict | None:
     metric = raw.get("metric")
     if kind not in STATS_METRICS_BY_KIND:
         return None
-    # Union des deux registres : les panneaux du mode Évolution vivent dans
-    # la même liste, le rendu filtre par mode.
-    if (metric not in STATS_METRICS_BY_KIND[kind] and metric not in EVOLUTION_METRICS_BY_KIND.get(kind, ())
-            and metric not in POSES_METRICS_BY_KIND.get(kind, ())):
+    # Union des registres de toutes les pages : chaque page a sa liste, le
+    # rendu filtre par page (registre et source).
+    if not any(metric in registry.get(kind, ()) for registry in (
+            STATS_METRICS_BY_KIND, EVOLUTION_METRICS_BY_KIND, POSES_METRICS_BY_KIND,
+            PARCOURS_METRICS_BY_KIND, PARCOURS_DNF_METRICS_BY_KIND)):
         return None
     defaults = stats_panel_defaults(kind, metric)
     options = _coerce_block(raw.get("options"), defaults["options"], _OPTION_COERCERS)

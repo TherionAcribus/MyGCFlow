@@ -505,41 +505,78 @@ Tests : mêmes vecteurs que ci-dessus, e2e `stats-poses.spec.mjs`
 
 ### Page Parcours
 
-La page /parcours (2026-12-08) compte les **trouvailles et Labs du parcours
-ouvert**, avec le registre et les tuiles du mode principal
-(`statsMetricsRegistry('parcours')` = `STATS_METRICS_BY_KIND`,
-`statsConfigModeFor('parcours') === 'finds'` : les configurations
-nommées de Mes géocaches s'y appliquent) et sa liste propre
-`stats.parcours_panels`. Une seule source (`PARCOURS_STATS_SOURCES =
-['finds']`) : ni DNF ni caches posées — un panneau importé qui en porte une
-compte les trouvailles. Côté interface (`stats_ui.js`), la page lit les
-cartes et tuiles du gabarit marquées « main » (`templateMode`) ; les
-cartes d'une autre source et les tuiles d'état DNF / caches posées sont
-masquées, le choix « Données » de la galerie aussi.
+La page /parcours (2026-12-08, revue le 2026-12-09) compte les
+**trouvailles et Labs du parcours ouvert**, ou ses **DNF** (source
+« dnf », `PARCOURS_STATS_SOURCES = ['finds', 'dnf']`), dans sa liste propre
+`stats.parcours_panels` (`statsConfigModeFor('parcours') === 'finds'` : les
+configurations nommées de Mes géocaches s'y appliquent, les panneaux sans
+objet ici restent masqués).
 
-Données : `parcours_data.js › parcoursStatsFinds()` — index mémoïsé par
-`timelineRevision`, construit par `parcours_stats.mjs` (pur) : une
-trouvaille par étape `find` ou `lab` (jamais les DNF, lieux et bases),
-rangée sous la clé du **quantum** où l'étape apparaît
-(`Math.ceil(stop.q)`, comme `stopsInRange`), mais avec la **vraie date**
-de sa journée en `date_find` — années, mois, jours, séries et calendrier
-lisent les dates du voyage. Propriétés d'une trouvaille de la carte
-principale ; les Labs prennent le type « Adventure Lab » de la carte
-principale (palettes et libellés communs), pas « Lab Cache » des points
-du thème. Pays, région et attributs viennent de `/api/parcours/<id>/inputs`
-(`_cache_place` de parcours_dataset.py : My Finds d'abord, fiche relue par
-le favori ensuite).
+Registre propre (`PARCOURS_METRICS_BY_KIND`, `PARCOURS_DNF_METRICS_BY_KIND`,
+miroirs dans stats_settings.py) : un parcours dure de quelques heures à
+quelques semaines, les mesures pensées pour des années de jeu en sont
+retirées — Jasmer, mois × année, calendrier 366, année d'activité,
+trouvailles par année, par mois, par jour de la semaine, et la tuile
+« plus longue série ». À la place :
 
-Dates : le moteur compte en dates fictives (quanta depuis le 2000-01-01).
-`realDate` (stats_panels.js) passe par `parcoursStatsDate` pour la tête et
-la fin de la courbe, l'année de la grille d'activité et la fin de Jasmer
-(écran, vignettes, export CSV) — sinon la courbe se figeait sur l'an 2000.
+| Métrique | Contenu |
+|---|---|
+| `trip_day` (barres) | une barre par journée du voyage, plage continue (une journée sans trouvaille garde sa barre vide) ; clé = numéro du vrai jour, libellé « sam. 12 » |
+| `hour` (barres) | heure d'arrivée de l'étape (`arrival_min`, heure reconstruite), plage continue de la première à la dernière heure |
+| `travel_mode` (barres, anneau, trouvailles seulement) | km par mode de déplacement — **hors accumulateur**, lu dans la chronologie à la position jouée (`parcoursTravelAcc` → `parcoursStatsTravel` → `parcours_stats.mjs › parcoursTravelAt`), comme le statut des caches posées. Comptes en dixièmes de km, rendus par un `formatNumber` propre à la vue (« 7,9 km ») |
+
+Mode d'un trajet : celui de la tête de lecture (`legTravelMode`) ; un trajet
+de nuit (entre deux journées, rien ne dit comment il a été fait) vaut le
+mode doux jusqu'à 1,5 km (20 km à vélo), l'avion au-delà de 1 000 km, la
+voiture entre les deux. Distance totale = celle du carton final
+(`timeline.totalKm`, nuits comprises).
+
+Tuiles (`PARCOURS_COUNTER_ITEMS`) : `favorites` / `fav_ratio` y sont les
+favoris DONNÉS (même clé que les favoris reçus de Mes poses, libellé
+« Favoris donnés »), `labs` (accumulateur, métrique `lab`), puis, lues dans
+la chronologie à la position jouée (`PARCOURS_DAY_TILES`,
+`parcoursCounterTiles` → `parcoursStatsCounters` → `parcoursCounterStats`) :
+`km` (distance), `pace` (trouvailles et Labs par heure de terrain — de la
+première arrivée au dernier départ de chaque journée, nuits exclues ; « — »
+sous un quart d'heure), `photos` (étapes atteintes et trajets passés),
+`dnf_count` et `success_ratio` (trouvailles de géocaches / tentatives, Labs
+exclus comme le taux d'échec de la page principale). Source DNF
+(`PARCOURS_DNF_COUNTER_ITEMS`) : sans les tuiles d'état « en cours » /
+« résolus » (la suite après le voyage) ; `dnf_ratio` est lu dans la
+chronologie.
+
+Courbe : sur la page Parcours, elle compte la métrique `trip_q` (jour du
+**moteur** de l'étape, `lineMetricOf('parcours')`) au lieu du jour de
+trouvaille — l'axe court de la première à la dernière image
+(`parcoursStatsLineAxis`), la courbe monte étape après étape au rythme de la
+vidéo, même sur une seule journée. Bords de l'axe : dates de la première et
+de la dernière journée, ou heures de la première arrivée et du dernier
+départ pour une seule journée ; un repère au début de chaque journée
+suivante (le dernier sans libellé, déjà au bord). Infobulle, texte
+alternatif et export CSV lisent le moment du voyage
+(`parcoursStatsMoment` : « 13 juil. · 09:41 »). Au repos, la tête est au
+bout de l'axe.
+
+Données : `parcours_data.js › parcoursStatsFinds(source)` — index mémoïsé
+par source et `timelineRevision`, construit par `parcours_stats.mjs` (pur) :
+un événement par étape `find` ou `lab` (source « finds ») ou `dnf`, rangé
+sous la clé du **quantum** où l'étape apparaît (`Math.ceil(stop.q)`, comme
+`stopsInRange`), avec la **vraie date** de sa journée en `date_find`, son
+heure (`arrival_min`) et son jour du moteur (`trip_q`). Propriétés d'une
+trouvaille de la carte principale ; les Labs prennent le type « Adventure
+Lab » de la carte principale. Pays, région et attributs viennent de
+`/api/parcours/<id>/inputs` (`_cache_place` de parcours_dataset.py).
+`parcoursHasDnf()` décide si la source « DNF » est proposée (galerie,
+formulaire).
+
 Cycle de vie : `accumulateLifecycleStats` compte les lots du moteur comme
 sur Mes poses, `lifecycleCountsFinds()` de mapgl.js remet l'accumulateur aux
 trois démarrages, `applyTimeline` appelle `refreshStatsPanels`.
 
-Limite : la courbe a un axe en jours ; un parcours d'une journée y monte
-d'un coup (les étapes d'une même journée tombent le même jour).
+Interface (`stats_ui.js`) : cartes et tuiles du gabarit marquées
+« parcours » (`data-stats-modes`), section « Le voyage » de la galerie
+(modèles `trip-overview`, `trip-success`), compteur neuf
+`['total', 'km', 'pace', 'favorites']`.
 
 Tests : `tests/js/parcours_stats.test.mjs`,
 `test_stop_country_state_attributes_for_stats_panels` de

@@ -56,18 +56,20 @@ const panelsKey = () => statsPanelsKey(pageMode);
 const modePanels = (s) => s[panelsKey()] || [];
 const metricRegistry = statsMetricsRegistry(pageMode);
 const mainPage = pageMode === 'main';
-// Page Parcours : une sélection de trouvailles, comptée comme sur la page
-// principale (même registre, mêmes tuiles) — les cartes de la galerie et les
-// tuiles du gabarit marquées « main » s'y appliquent (data-stats-modes).
-const templateMode = pageMode === 'parcours' ? 'main' : pageMode;
+const parcoursPage = pageMode === 'parcours';
+// Pages où chaque panneau choisit sa source (trouvailles ou DNF du parcours
+// sur /parcours).
+const sourcesPage = mainPage || pageMode === 'poses' || parcoursPage;
 // Registre et tuiles suivent la source du panneau (stats_model ›
 // statsPanelSource — trouvailles/DNF/caches posées sur la page principale,
 // trouvailles reçues/DNF reçus/favoris reçus sur Mes poses).
 const registryOf = (panel) => statsPanelRegistry(panel, pageMode);
 const counterItemsOf = (panel) => statsCounterItemsFor(pageMode, statsPanelSource(panel, pageMode));
-// Tuiles d'un compteur neuf selon sa source.
+// Tuiles d'un compteur neuf selon sa source. Parcours : pas de DNF « en
+// cours » ni « résolus » (la suite après le voyage).
 const SOURCE_COUNTER_DEFAULTS = {
-    dnf: ['total', 'caches', 'dnf_open', 'dnf_resolved', 'dnf_ratio'],
+    dnf: parcoursPage ? ['total', 'caches', 'dnf_ratio', 'types']
+        : ['total', 'caches', 'dnf_open', 'dnf_resolved', 'dnf_ratio'],
     owned: ['total', 'owned_active', 'owned_archived', 'maintenances'],
 };
 const POSES_SOURCE_COUNTER_DEFAULTS = {
@@ -88,8 +90,8 @@ function labsAvailable() {
 function sourceAvailable(source) {
     if (source === 'finds') return true;
     if (pageMode === 'poses') return pkg.posesSourceAvailable?.(source) === true;
-    // Parcours : les trouvailles du parcours seulement (PARCOURS_STATS_SOURCES).
-    if (pageMode === 'parcours') return false;
+    // Parcours : ses trouvailles, et ses DNF s'il en a (PARCOURS_STATS_SOURCES).
+    if (parcoursPage) return source === 'dnf' && !!pkg.parcoursHasDnf?.();
     // « favorites » n'existe que sur Mes poses ; jamais proposée ici.
     if (source === 'favorites') return false;
     return source === 'dnf' ? !!pkg.hasDnfData?.() : !!pkg.hasOwnedCaches?.();
@@ -97,8 +99,11 @@ function sourceAvailable(source) {
 // Tuiles du compteur « Chiffres clés » créé en Évolution : les chiffres de la
 // chronologie, pas ceux des trouvailles ; sur Mes poses, ceux des trouvailles
 // reçues.
+// Sur le Parcours, ceux du voyage.
+const PARCOURS_COUNTER_DEFAULTS = ['total', 'km', 'pace', 'favorites'];
 const COUNTER_DEFAULT_ITEMS = evolutionMode ? ['actives', 'placees', 'archivees', 'peak']
-    : pageMode === 'poses' ? ['total', 'finders', 'favorites', 'caches'] : null;
+    : pageMode === 'poses' ? ['total', 'finders', 'favorites', 'caches']
+        : parcoursPage ? PARCOURS_COUNTER_DEFAULTS : null;
 
 // Modèles : un clic pose un ou deux panneaux pré-réglés et pré-placés. Les
 // piles de coin contournent d'elles-mêmes le titre et les infos.
@@ -176,6 +181,15 @@ const PRESETS = {
     'owned-dt': [['grid', 'dt', { position: { anchor: 'bottom-left', width: 300 }, options: { source: 'owned' } }]],
     'owned-year': [['bar', 'year', { position: { anchor: 'top-right', width: 280 }, options: { source: 'owned' } }]],
     'owned-sizes': [['bar', 'container', { position: { anchor: 'top-right', width: 260 }, options: { source: 'owned' } }]],
+    // Page Parcours : le voyage.
+    'trip-overview': [
+        ['counter', 'summary', { position: { anchor: 'top-left' }, options: { items: PARCOURS_COUNTER_DEFAULTS } }],
+        ['line', 'cumulative', { position: { anchor: 'bottom-left', width: 340 } }],
+    ],
+    'trip-success': [['counter', 'summary', {
+        position: { anchor: 'top-right', width: 280 },
+        options: { items: ['total', 'dnf_count', 'success_ratio'], columns: 3 },
+    }]],
 };
 
 const KIND_ICONS = {
@@ -279,7 +293,7 @@ function syncGallerySource() {
     const select = $('selectStatsGallerySource');
     if (!select) return;
     const sources = (pageMode === 'poses' ? ['finds', 'dnf', 'favorites']
-        : mainPage ? ['finds', 'dnf', 'owned'] : ['finds']).filter(sourceAvailable);
+        : mainPage ? ['finds', 'dnf', 'owned'] : parcoursPage ? ['finds', 'dnf'] : ['finds']).filter(sourceAvailable);
     if (!sources.includes(gallerySource)) gallerySource = 'finds';
     const labels = pageMode === 'poses'
         ? { finds: pkg.t('Trouvailles reçues'), dnf: pkg.t('DNF reçus'), favorites: pkg.t('Favoris reçus') }
@@ -314,7 +328,7 @@ function galleryMetricOffered(el) {
 // pas au fil de la page : filtrage unique à l'init ; la recherche
 // (filterGallery) n'agit ensuite que sur les cartes du mode.
 function syncGalleryMode() {
-    const mode = templateMode;
+    const mode = pageMode;
     document.querySelectorAll('#statsAddMenu [data-stats-modes]').forEach((el) => {
         // Cartes d'une source (DNF, caches posées) : seulement avec ses données.
         const source = el.dataset.statsSource;
@@ -484,7 +498,7 @@ function renderList() {
         // que compte le panneau. Source sans données (logs vidés ou jamais
         // importés) : le panneau resterait dessiné à zéro sans explication.
         const panelSource = statsPanelSource(panel, pageMode);
-        if ((mainPage || pageMode === 'poses') && panelSource !== 'finds') {
+        if (sourcesPage && panelSource !== 'finds') {
             const sourceBadge = document.createElement('span');
             sourceBadge.className = 'text-muted small ms-1';
             sourceBadge.textContent = panelSource === 'dnf' ? 'DNF'
@@ -498,7 +512,8 @@ function renderList() {
                 const emptyBadge = document.createElement('span');
                 emptyBadge.className = 'text-warning small ms-1';
                 emptyBadge.textContent = pkg.t('(aucune donnée)');
-                emptyBadge.title = pkg.t('Les logs importés ne contiennent rien pour cette source (carte « Mes logs » de l\'onglet Données).');
+                emptyBadge.title = parcoursPage ? pkg.t('Ce parcours n\'a pas de DNF.')
+                    : pkg.t('Les logs importés ne contiennent rien pour cette source (carte « Mes logs » de l\'onglet Données).');
                 name.appendChild(emptyBadge);
             }
         }
@@ -733,14 +748,15 @@ function renderForm() {
     const sourceField = $('statsSourceField');
     if (sourceField) {
         const altSources = mainPage ? ['dnf', 'owned']
-            : pageMode === 'poses' ? ['dnf', 'favorites'] : [];
+            : pageMode === 'poses' ? ['dnf', 'favorites'] : parcoursPage ? ['dnf'] : [];
         sourceField.hidden = !altSources.length
             || (!altSources.some(sourceAvailable) && source === 'finds');
         const help = $('helpStatsSource');
         if (help) {
             help.textContent = pageMode === 'poses'
                 ? pkg.t('Les DNF et les favoris reçus sont comptés à part, avec les mêmes statistiques que les trouvailles reçues.')
-                : pkg.t('Les DNF et les caches posées sont comptés même s\'ils ne sont pas affichés sur la carte.');
+                : parcoursPage ? pkg.t('Les DNF du parcours sont comptés à part, avec les mêmes statistiques que ses trouvailles.')
+                    : pkg.t('Les DNF et les caches posées sont comptés même s\'ils ne sont pas affichés sur la carte.');
         }
         const select = $('selectStatsSource');
         if (select) {
@@ -870,7 +886,7 @@ function renderForm() {
     if (o.columns !== undefined) setValue('selectStatsColumns', String(o.columns));
     // Tuiles : seules celles du mode courant sont proposées (les autres restent
     // dans options.items, préservées à l'enregistrement).
-    const mode = templateMode;
+    const mode = pageMode;
     const sourceItems = counterItemsOf(panel);
     document.querySelectorAll('#statsCounterItems [data-counter-item]').forEach((box) => {
         const item = box.dataset.counterItem;
@@ -881,7 +897,7 @@ function renderForm() {
         }
         // Libellé selon la source (« Trouvailles » / « DNF » / « Caches posées » /
         // « Favoris reçus »…).
-        if (mainPage || pageMode === 'poses') {
+        if (sourcesPage) {
             const label = wrap?.querySelector('label');
             if (label) label.textContent = pkg.statsCounterLabel?.(item, source) ?? label.textContent;
         }

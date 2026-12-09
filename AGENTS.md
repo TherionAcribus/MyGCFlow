@@ -168,7 +168,11 @@ Autres repères :
   `stats-panels-helpers.mjs`). Les pages /poses et /parcours ont leur liste
   (`poses_panels`, `parcours_panels`) : la remettre vide de même
   (`stats-poses.spec.mjs`, `stats-parcours.spec.mjs`). Sur /parcours, la
-  tête de courbe (`drawnHeads`) est un VRAI jour, pas un quantum du moteur. Pour lire les comptes :
+  courbe compte en jours du MOTEUR (`trip_q`, un quantum de la vidéo) :
+  `drawnHeads` est un numéro de jour fictif (an 2000), au bout de l'axe au
+  repos — comparer des têtes entre elles, lire les dates dans le texte
+  alternatif (« 5 trouvailles au 13 juil. · 09:41 ») ; la distance par mode
+  est dans `getStatsSnapshot().travel` (km, hors accumulateur). Pour lire les comptes :
   `app.getStatsSnapshot()` (mode, total, comptes par métrique,
   `videoDrawCount`). Un `id` de panneau posé dans un spec doit être
   hexadécimal (`/^[0-9a-f]{6,32}$/`, `ID_RE` de stats_model.mjs) : un id

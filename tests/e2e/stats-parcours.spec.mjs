@@ -1,12 +1,15 @@
 // Panneaux Stats de la page Parcours (/parcours) : ils comptent les
-// trouvailles et Labs du parcours ouvert — registre et tuiles du mode
-// principal, liste propre `stats.parcours_panels` (parcours_stats.mjs).
+// trouvailles et Labs du parcours ouvert, ou ses DNF — registre propre (sans
+// les mesures sur des années de jeu, avec les journées, les heures et la
+// distance par mode), liste propre `stats.parcours_panels`
+// (parcours_stats.mjs).
 //
 // Fixture my-finds-parcours.gpx (parcours-helpers.mjs) : 5 trouvailles sur
 // deux journées, 3 le 12/07/2025 (GCPAR01, 02, 03) et 2 le 13 (GCPAR04, 05) ;
 // 3 traditionnelles, 1 multi, 1 earthcache, toutes en France.
-// Le moteur compte en quanta (dates fictives depuis le 2000-01-01) : la tête
-// de la courbe et l'année d'activité doivent lire les vraies dates.
+// Le moteur compte en quanta (dates fictives depuis le 2000-01-01) : la
+// courbe avance en jours du moteur (au rythme de la vidéo) mais ses textes,
+// comme les barres par journée, lisent les vraies dates.
 // Préférences globales, parcours et logs remis à zéro en sortie (AGENTS.md).
 import { expect, test } from './base-test.mjs';
 import {
@@ -23,10 +26,11 @@ import {
 const TYPES = { id: 'b0c0de01', kind: 'bar', metric: 'cache_type', enabled: true };
 const SUMMARY = {
   id: 'b0c0de02', kind: 'counter', metric: 'summary', enabled: true,
-  options: { items: ['total', 'days', 'best_day', 'countries'] },
+  options: { items: ['total', 'km', 'pace', 'favorites'] },
 };
 const LINE = { id: 'b0c0de03', kind: 'line', metric: 'cumulative', enabled: true };
-const ACTIVITY = { id: 'b0c0de04', kind: 'grid', metric: 'activity', enabled: true };
+const TRIP_DAYS = { id: 'b0c0de04', kind: 'bar', metric: 'trip_day', enabled: true };
+const TRAVEL = { id: 'b0c0de05', kind: 'bar', metric: 'travel_mode', enabled: true };
 
 // Numéro de jour (stats_model.mjs › dayNumber) d'une date AAAA-MM-JJ.
 const dayNumber = (iso) => {
@@ -47,6 +51,9 @@ async function setPanels(request, panels) {
     .toBeTruthy();
 }
 
+// Texte alternatif d'un panneau (ce que lirait un lecteur d'écran).
+const altOf = (page, id) => page.locator(`canvas.stats-panel[data-panel-id="${id}"] + .stats-panel-alt`);
+
 test.beforeEach(async ({ request }) => {
   await deleteAllParcours(request);
   await clearLogs(request);
@@ -64,7 +71,7 @@ test('les panneaux comptent les trouvailles du parcours, au repos et en lecture'
   expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 20 } } })).ok())
     .toBeTruthy();
   await createWeekend(request);
-  await setPanels(request, [TYPES, SUMMARY, LINE, ACTIVITY]);
+  await setPanels(request, [TYPES, SUMMARY, LINE, TRIP_DAYS, TRAVEL]);
   // Chaque page a sa liste : celle de Mes géocaches n'est pas touchée.
   expect((await (await request.get('/api/settings')).json()).stats.panels).toEqual([]);
 
@@ -75,20 +82,30 @@ test('les panneaux comptent les trouvailles du parcours, au repos et en lecture'
   await expect(page.locator('a[href="#stats"]')).toBeVisible();
 
   await expect.poll(async () => (await stats(page)).visible.sort())
-    .toEqual([TYPES.id, SUMMARY.id, LINE.id, ACTIVITY.id]);
-  await expect(page.locator('canvas.stats-panel')).toHaveCount(4);
+    .toEqual([TYPES.id, SUMMARY.id, LINE.id, TRIP_DAYS.id, TRAVEL.id]);
+  await expect(page.locator('canvas.stats-panel')).toHaveCount(5);
   const rest = await stats(page);
   expect(rest.mode).toBe('rest');
   expect(rest.total).toBe(5);
   expect(rest.counts.cache_type).toEqual({ 'Traditional Cache': 3, 'Multi-cache': 1, Earthcache: 1 });
-  // Deux journées de trouvaille, pas une par quantum du moteur.
-  expect(Object.keys(rest.counts.day).map(Number).sort())
+  // Une barre par journée du voyage (vraies dates), pas une par quantum.
+  expect(Object.keys(rest.counts.trip_day).map(Number).sort())
     .toEqual([dayNumber('2025-07-12'), dayNumber('2025-07-13')]);
-  expect(rest.drawnHeads[LINE.id]).toBe(dayNumber('2025-07-13'));
-  const alt = (id) => page.locator(`canvas.stats-panel[data-panel-id="${id}"] + .stats-panel-alt`);
-  await expect(alt(ACTIVITY.id)).toContainText('2025');
+  expect(rest.counts.trip_day[dayNumber('2025-07-12')]).toBe(3);
+  // Distance : celle du carton final, répartie par mode de déplacement.
+  expect(rest.travel.km).toBeGreaterThan(0);
+  const byMode = Object.values(rest.travel.byMode).reduce((sum, km) => sum + km, 0);
+  expect(Math.abs(byMode - rest.travel.km)).toBeLessThan(1e-6);
+  await expect(altOf(page, SUMMARY.id)).toContainText('Distance parcourue');
+  await expect(altOf(page, SUMMARY.id)).toContainText('km');
+  await expect(altOf(page, SUMMARY.id)).toContainText('Favoris donnés');
+  // Courbe : moment du voyage (date et heure), jamais l'an 2000 du moteur.
+  await expect(altOf(page, LINE.id)).toContainText(/5 trouvailles au .*juil\..*\d\d:\d\d/);
+  await expect(altOf(page, LINE.id)).not.toContainText('2000');
+  const restHead = rest.drawnHeads[LINE.id];
 
-  // Lecture : les comptes repartent de zéro et suivent les étapes atteintes.
+  // Lecture : les comptes repartent de zéro et suivent les étapes atteintes ;
+  // la distance et la tête de la courbe avancent avec la vidéo.
   await page.locator('#btnQuickPreview').click();
   await expect.poll(async () => (await stats(page)).mode, { timeout: 15_000 }).toBe('animating');
   await expect.poll(async () => {
@@ -96,19 +113,20 @@ test('les panneaux comptent les trouvailles du parcours, au repos et en lecture'
     return s.total > 0 && s.total < 5;
   }, { timeout: 20_000 }).toBe(true);
   const during = await stats(page);
-  // Vraies dates, pas les dates fictives du moteur (an 2000).
-  expect(during.drawnHeads[LINE.id]).toBeGreaterThanOrEqual(dayNumber('2025-07-12'));
-  await expect(alt(ACTIVITY.id)).toContainText('2025');
-  await expect(alt(ACTIVITY.id)).not.toContainText('2000');
+  expect(during.travel.km).toBeLessThan(rest.travel.km);
+  expect(during.drawnHeads[LINE.id]).toBeLessThan(restHead);
+  await expect.poll(async () => (await stats(page)).drawnHeads[LINE.id], { timeout: 20_000 })
+    .toBeGreaterThan(during.drawnHeads[LINE.id]);
 
   await expect.poll(() => playbackState(page), { timeout: 60_000 }).toBe('idle');
   const end = await stats(page);
   expect(end.total).toBe(5);
   expect(end.counts.cache_type).toEqual(rest.counts.cache_type);
+  expect(Math.abs(end.travel.km - rest.travel.km)).toBeLessThan(1e-6);
   expect(errors).toEqual([]);
 });
 
-test('la galerie propose les statistiques de Mes géocaches, sans DNF ni caches posées', async ({ page, request }) => {
+test('la galerie propose les statistiques du voyage, sans celles des années de jeu', async ({ page, request }) => {
   await importFixture(page, request);
   await createWeekend(request);
   await setPanels(request, []);
@@ -119,34 +137,86 @@ test('la galerie propose les statistiques de Mes géocaches, sans DNF ni caches 
   await page.locator('#btnStatsAdd').click();
   const modal = page.locator('#statsGalleryModal');
   await expect(modal).toBeVisible();
-  // Une seule source ici : pas de choix « Données ».
+  // Pas de DNF dans ce parcours : une seule source, pas de choix « Données ».
   await expect(page.locator('#selectStatsGallerySource')).toBeHidden();
-  for (const card of ['[data-stats-add="bar:cache_type"]', '[data-stats-add="bar:attribute"]',
-    '[data-stats-preset="jasmer"]', '[data-stats-add="line:cumulative"]']) {
+  for (const card of ['[data-stats-preset="trip-overview"]', '[data-stats-add="bar:trip_day"]',
+    '[data-stats-add="bar:hour"]', '[data-stats-add="bar:travel_mode"]', '[data-stats-preset="trip-success"]',
+    '[data-stats-add="bar:cache_type"]', '[data-stats-add="bar:attribute"]', '[data-stats-add="line:cumulative"]']) {
     await expect(modal.locator(card)).toBeVisible();
   }
-  for (const card of ['[data-stats-preset="dnf-overview"]', '[data-stats-preset="owned-overview"]',
-    '[data-stats-add="bar:cache"]']) {
+  for (const card of ['[data-stats-preset="jasmer"]', '[data-stats-preset="finds_ym"]',
+    '[data-stats-preset="calendar"]', '[data-stats-preset="activity"]', '[data-stats-add="bar:year"]',
+    '[data-stats-add="bar:month"]', '[data-stats-add="bar:weekday"]',
+    '[data-stats-preset="dnf-overview"]', '[data-stats-preset="owned-overview"]', '[data-stats-add="bar:cache"]']) {
     await expect(modal.locator(card)).toBeHidden();
   }
 
-  await modal.locator('[data-stats-add="bar:cache_type"]').click();
+  await modal.locator('[data-stats-add="bar:trip_day"]').click();
   await expect.poll(async () => {
     const list = (await (await request.get('/api/settings')).json()).stats;
     return [list.parcours_panels.map((p) => p.metric), list.panels.length];
-  }).toEqual([['cache_type'], 0]);
+  }).toEqual([['trip_day'], 0]);
   await expect.poll(async () => (await stats(page)).visible.length).toBe(1);
 
-  // Tuiles du compteur : celles des trouvailles de Mes géocaches, sans les
-  // tuiles d'état des DNF ni des caches posées.
+  // Tuiles du compteur : celles du voyage, sans série de jours ni tuiles
+  // d'état des DNF et des caches posées ; favoris DONNÉS.
   await page.locator('#btnStatsAdd').click();
   await expect(modal).toBeVisible();
   await modal.locator('[data-stats-add="counter:summary"]').click();
   const tile = (item) => page.locator(`#statsCounterItems [data-counter-item="${item}"]`);
-  await expect(tile('attributes')).toBeVisible();
-  await expect(tile('dnf_open')).toBeHidden();
-  await expect(tile('owned_active')).toBeHidden();
-  await expect(tile('finders')).toBeHidden();
+  for (const item of ['km', 'pace', 'photos', 'labs', 'dnf_count', 'success_ratio', 'attributes']) {
+    await expect(tile(item)).toBeVisible();
+  }
+  for (const item of ['streak', 'dnf_open', 'owned_active', 'finders']) await expect(tile(item)).toBeHidden();
+  await expect(page.locator('label[for="statsCounter-favorites"]')).toHaveText('Favoris donnés');
+  await expect.poll(async () => (await (await request.get('/api/settings')).json()).stats.parcours_panels
+    .find((p) => p.kind === 'counter')?.options.items).toEqual(['total', 'km', 'pace', 'favorites']);
+});
+
+test('DNF du parcours : source à part, taux de réussite et d’échec', async ({ page, request }) => {
+  await importFixture(page, request);
+  await createWeekend(request);
+  const DNF_SUMMARY = {
+    id: 'b0c0de21', kind: 'counter', metric: 'summary', enabled: true,
+    options: { source: 'dnf', items: ['total', 'caches', 'dnf_ratio'] },
+  };
+  const SUCCESS = {
+    id: 'b0c0de22', kind: 'counter', metric: 'summary', enabled: true,
+    options: { items: ['total', 'dnf_count', 'success_ratio'] },
+  };
+  const DNF_TYPES = { id: 'b0c0de23', kind: 'bar', metric: 'cache_type', enabled: true, options: { source: 'dnf' } };
+  await setPanels(request, [DNF_SUMMARY, SUCCESS, DNF_TYPES]);
+  // GCPAR02 servi comme un DNF (la fixture n'en a pas), comme
+  // parcours-style.spec.mjs.
+  await page.route('**/api/parcours/*/inputs', async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const stop of body.days.flatMap((day) => day.stops)) {
+      if (stop.key === 'GCPAR02') Object.assign(stop, { kind: 'dnf', key: 'dnf:9003' });
+    }
+    await route.fulfill({ json: body });
+  });
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await expect.poll(async () => (await stats(page)).sources.dnf?.total).toBe(1);
+  const rest = await stats(page);
+  expect(rest.total).toBe(4);
+  expect(rest.sources.dnf.counts.cache_type).toEqual({ 'Multi-cache': 1 });
+  // Quatre trouvailles, un DNF : 80 % de réussite, 20 % d'échec.
+  await expect(altOf(page, SUCCESS.id)).toContainText(/Taux de réussite : 80/);
+  await expect(altOf(page, SUCCESS.id)).toContainText(/DNF : 1/);
+  await expect(altOf(page, DNF_SUMMARY.id)).toContainText(/Taux d.échec : 20/);
+
+  // La galerie propose alors la source « Mes DNF » et ses modèles.
+  await page.locator('a[href="#stats"]').click();
+  await page.locator('#btnStatsAdd').click();
+  const modal = page.locator('#statsGalleryModal');
+  await expect(modal).toBeVisible();
+  await expect(page.locator('#selectStatsGallerySource')).toBeVisible();
+  await expect(page.locator('#selectStatsGallerySource option[value="owned"]')).toHaveCount(0);
+  await expect(modal.locator('[data-stats-preset="dnf-cache"]')).toBeVisible();
+  await expect(modal.locator('[data-stats-preset="dnf-year"]')).toBeHidden();
+  expect(errors).toEqual([]);
 });
 
 // Adventure Labs : étapes déjà positionnées postées comme le favori Lab

@@ -4642,5 +4642,322 @@
       ],
       "configs": []
     }
+  },
+  {
+    "name": "Parcours : journées, heures, distance par mode et tuiles du voyage",
+    "input": {
+      "parcours_panels": [
+        {
+          "id": "bbbbbb31",
+          "kind": "bar",
+          "metric": "trip_day"
+        },
+        {
+          "id": "bbbbbb32",
+          "kind": "bar",
+          "metric": "travel_mode"
+        },
+        {
+          "id": "bbbbbb33",
+          "kind": "donut",
+          "metric": "travel_mode"
+        },
+        {
+          "id": "bbbbbb34",
+          "kind": "bar",
+          "metric": "hour",
+          "options": {
+            "source": "dnf"
+          }
+        },
+        {
+          "id": "bbbbbb35",
+          "kind": "counter",
+          "metric": "summary",
+          "options": {
+            "items": [
+              "total",
+              "km",
+              "pace",
+              "photos",
+              "labs",
+              "dnf_count",
+              "success_ratio",
+              "inconnu"
+            ]
+          }
+        },
+        {
+          "id": "bbbbbb36",
+          "kind": "grid",
+          "metric": "travel_mode"
+        }
+      ]
+    },
+    "expected": {
+      "enabled": true,
+      "panels": [],
+      "evolution_panels": [],
+      "poses_panels": [],
+      "parcours_panels": [
+        {
+          "id": "bbbbbb31",
+          "kind": "bar",
+          "metric": "trip_day",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "show_percent": false,
+            "highlight": "new",
+            "sort": "natural",
+            "orientation": "vertical",
+            "max_items": 8,
+            "hide_empty": false
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "bbbbbb32",
+          "kind": "bar",
+          "metric": "travel_mode",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "show_percent": false,
+            "highlight": "new",
+            "sort": "natural",
+            "orientation": "horizontal",
+            "max_items": 8,
+            "hide_empty": false
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "bbbbbb33",
+          "kind": "donut",
+          "metric": "travel_mode",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 300,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "show_percent": true,
+            "highlight": "new",
+            "max_items": 6,
+            "hole": 55,
+            "show_legend": true
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "multi",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "bbbbbb34",
+          "kind": "bar",
+          "metric": "hour",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "show_percent": false,
+            "highlight": "new",
+            "sort": "natural",
+            "orientation": "vertical",
+            "max_items": 8,
+            "hide_empty": false,
+            "source": "dnf"
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "bbbbbb35",
+          "kind": "counter",
+          "metric": "summary",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "highlight": "every",
+            "items": [
+              "total",
+              "km",
+              "pace",
+              "photos",
+              "labs",
+              "dnf_count",
+              "success_ratio"
+            ],
+            "columns": 2
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        }
+      ],
+      "configs": []
+    }
+  },
+  {
+    "name": "Mes poses : tuiles « poseur » de maintenance conservées",
+    "input": {
+      "poses_panels": [
+        {
+          "id": "bbbbbb41",
+          "kind": "counter",
+          "metric": "summary",
+          "options": {
+            "items": [
+              "maint_delay",
+              "maint_open",
+              "rescued",
+              "top_fav"
+            ]
+          }
+        }
+      ]
+    },
+    "expected": {
+      "enabled": true,
+      "panels": [],
+      "evolution_panels": [],
+      "poses_panels": [
+        {
+          "id": "bbbbbb41",
+          "kind": "counter",
+          "metric": "summary",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "highlight": "every",
+            "items": [
+              "maint_delay",
+              "maint_open",
+              "rescued",
+              "top_fav"
+            ],
+            "columns": 2
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        }
+      ],
+      "parcours_panels": [],
+      "configs": []
+    }
   }
 ]

@@ -703,18 +703,28 @@ Limites actuelles :
 
 ### Panneaux Stats
 
-L'onglet **Stats** (2026-12-08) pose les mêmes panneaux que sur Mes
-géocaches — matrice D/T, Jasmer, types, tailles, pays, attributs,
-progression, chiffres clés… — qui comptent les trouvailles et les Labs du
-parcours ouvert et se remplissent étape par étape pendant la lecture et
-dans la vidéo. Liste propre `stats.parcours_panels` ; pas de DNF ni de
-caches posées. Détails (index par quantum, vraies dates, `realDate`) :
-docs/panneaux-stats.md § Page Parcours. Pays, région et attributs d'une
-étape (`_cache_place` de parcours_dataset.py) viennent du My Finds, sinon
-de la fiche relue par la collecte geocaching.com (`cache_ref` ; pays,
-région et attributs lus par le favori depuis 2026-12-08) — une cache
-absente du My Finds (DNF, trouvaille plus récente que le fichier) n'a ni
-pays ni attributs avant une collecte.
+L'onglet **Stats** (2026-12-08, revu le 2026-12-09) pose des panneaux qui
+comptent les trouvailles et les Labs du parcours ouvert — ou ses DNF, source
+à part, proposée quand le parcours en a — et se remplissent étape par étape
+pendant la lecture et dans la vidéo. Liste propre `stats.parcours_panels`.
+
+Registre adapté à un voyage de quelques jours : matrice D/T, types,
+tailles, difficulté, terrain, âge des caches, pays, régions, attributs,
+propriétaires, points extrêmes — sans Jasmer, mois × année, calendrier,
+année d'activité, années, mois ni jours de la semaine. En plus : trouvailles
+**par journée**, **heures** de trouvaille, **distance par mode** de
+déplacement (barres ou anneau, lue dans la chronologie), et les tuiles
+distance parcourue, caches par heure de terrain, photos, Adventure Labs,
+favoris donnés, DNF et taux de réussite. La courbe de progression avance
+sur l'axe de la vidéo (un repère par journée) : elle monte étape après
+étape, même sur une seule journée. Détails : docs/panneaux-stats.md § Page
+Parcours.
+
+Pays, région et attributs d'une étape (`_cache_place` de
+parcours_dataset.py) viennent du My Finds, sinon de la fiche relue par la
+collecte geocaching.com (`cache_ref` ; pays, région et attributs lus par le
+favori depuis 2026-12-08) — une cache absente du My Finds (DNF, trouvaille
+plus récente que le fichier) n'a ni pays ni attributs avant une collecte.
 
 ### Images
 

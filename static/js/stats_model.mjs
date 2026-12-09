@@ -74,9 +74,30 @@ export const STATS_SOURCES = Object.freeze(['finds', 'dnf', 'owned']);
 // reçue portant un point favori) — même valeur « dnf », autre sens que sur
 // la page principale, mais les listes de panneaux sont séparées.
 export const POSES_STATS_SOURCES = Object.freeze(['finds', 'dnf', 'favorites']);
-// Page Parcours : les trouvailles et Labs du parcours ouvert, seule source —
-// registre et tuiles du mode principal (parcours_stats.mjs).
-export const PARCOURS_STATS_SOURCES = Object.freeze(['finds']);
+// Page Parcours : les trouvailles et Labs du parcours ouvert (défaut), ou ses
+// DNF (parcours_stats.mjs) — mêmes propriétés que les trouvailles.
+export const PARCOURS_STATS_SOURCES = Object.freeze(['finds', 'dnf']);
+// Registre de la page Parcours : celui des trouvailles, sans les mesures
+// pensées pour des années de jeu (Jasmer, mois × année, calendrier, année
+// d'activité, années, mois, jours de la semaine) — un parcours dure de
+// quelques heures à quelques semaines. À la place : les journées du voyage
+// (`trip_day`), l'heure des trouvailles (`hour`) et la distance par mode de
+// déplacement (`travel_mode`, lue dans la chronologie, hors accumulateur).
+export const PARCOURS_METRICS_BY_KIND = Object.freeze({
+    grid: Object.freeze(['dt']),
+    bar: Object.freeze(['trip_day', 'hour', 'travel_mode', 'cache_type', 'container', 'difficulty', 'terrain', 'age', 'country', 'state', 'attribute', 'owner']),
+    donut: Object.freeze(['travel_mode', 'cache_type', 'container', 'country', 'state', 'attribute', 'owner']),
+    line: Object.freeze(['cumulative']),
+    counter: Object.freeze(['summary']),
+});
+// Source « DNF » du Parcours : les caches qui ont résisté pendant le voyage.
+export const PARCOURS_DNF_METRICS_BY_KIND = Object.freeze({
+    grid: Object.freeze(['dt']),
+    bar: Object.freeze(['cache', 'trip_day', 'hour', 'cache_type', 'container', 'difficulty', 'terrain', 'country', 'state', 'owner']),
+    donut: Object.freeze(['cache', 'cache_type', 'container', 'country', 'state', 'owner']),
+    line: Object.freeze(['cumulative']),
+    counter: Object.freeze(['summary']),
+});
 // Union de toutes les pages : la normalisation accepte la valeur quelle que
 // soit la liste (`stats.panels` / `stats.poses_panels`), l'interprétation par
 // page est celle de statsPanelSource — « owned » sur Mes poses et
@@ -149,20 +170,37 @@ export const OWNED_COUNTER_ITEMS = Object.freeze(['total', 'owned_active', 'owne
 // Tuiles des sources « DNF reçus » et « favoris reçus » (Mes poses) :
 // accumulateur seul, pas de tuiles « poseur » ni d'état.
 export const POSES_ALT_COUNTER_ITEMS = Object.freeze(['total', 'finders', 'caches', 'days', 'best_day', 'streak', 'types', 'countries', 'states', 'north', 'south', 'east', 'west']);
+// Tuiles de la page Parcours : celles des trouvailles qui ont un sens sur
+// quelques jours (pas de série de jours), les favoris DONNÉS (`favorites`,
+// `fav_ratio` : même clé que les favoris reçus de Mes poses, autre libellé),
+// les Adventure Labs, puis les tuiles lues dans la chronologie à la
+// position jouée (parcours_stats.mjs › parcoursCounterStats) : distance,
+// caches par heure de terrain, photos, DNF et taux de réussite.
+export const PARCOURS_COUNTER_ITEMS = Object.freeze(['total', 'km', 'pace', 'favorites', 'fav_ratio', 'labs', 'photos',
+    'dnf_count', 'success_ratio', 'days', 'best_day', 'types', 'countries', 'states', 'attributes', 'owners',
+    'oldest', 'same_day', 'north', 'south', 'east', 'west']);
+// Source « DNF » du Parcours : sans les tuiles d'état de la page principale
+// (en cours, résolus : ce qui se passe après le voyage) ; le taux d'échec
+// est lu dans la chronologie.
+export const PARCOURS_DNF_COUNTER_ITEMS = Object.freeze(['total', 'caches', 'dnf_ratio', 'days', 'best_day', 'types', 'countries', 'states']);
+// Tuiles Parcours lues dans la chronologie (hors accumulateur).
+export const PARCOURS_DAY_TILES = Object.freeze(['km', 'pace', 'photos', 'dnf_count', 'success_ratio']);
 // Tuiles lues au jour affiché (hors accumulateur) : leur panneau se
 // redessine aussi les jours sans événement compté.
 export const STATS_DAY_TILES = Object.freeze(['ftf_delay', 'neglected', 'finds_per_cache', 'unfound',
     'maint_delay', 'maint_open', 'rescued', 'top_fav',
     'dnf_open', 'dnf_resolved', 'dnf_ratio', 'dnf_resolve_delay', 'dnf_visits',
-    'owned_active', 'owned_disabled', 'owned_archived', 'maintenances']);
+    'owned_active', 'owned_disabled', 'owned_archived', 'maintenances', ...PARCOURS_DAY_TILES]);
 const ALL_COUNTER_ITEMS = [...new Set([...STATS_COUNTER_ITEMS, ...EVOLUTION_COUNTER_ITEMS, ...POSES_COUNTER_ITEMS,
-    ...DNF_COUNTER_ITEMS, ...OWNED_COUNTER_ITEMS, ...POSES_ALT_COUNTER_ITEMS])];
+    ...DNF_COUNTER_ITEMS, ...OWNED_COUNTER_ITEMS, ...POSES_ALT_COUNTER_ITEMS,
+    ...PARCOURS_COUNTER_ITEMS, ...PARCOURS_DNF_COUNTER_ITEMS])];
 
 // Registre de métriques et tuiles de la page (`mode` : nom de mode ou ancien
 // booléen « page Évolution »).
 export function statsMetricsRegistry(mode) {
     const m = modeOf(mode);
-    return m === 'evolution' ? EVOLUTION_METRICS_BY_KIND : m === 'poses' ? POSES_METRICS_BY_KIND : STATS_METRICS_BY_KIND;
+    return m === 'evolution' ? EVOLUTION_METRICS_BY_KIND : m === 'poses' ? POSES_METRICS_BY_KIND
+        : m === 'parcours' ? PARCOURS_METRICS_BY_KIND : STATS_METRICS_BY_KIND;
 }
 // Tuiles de la page : `source` ne joue que sur les pages qui en comptent
 // plusieurs (principale : trouvailles/DNF/posées ; Mes poses : trouvailles
@@ -171,6 +209,7 @@ export function statsCounterItemsFor(mode, source = 'finds') {
     const m = modeOf(mode);
     if (m === 'evolution') return EVOLUTION_COUNTER_ITEMS;
     if (m === 'poses') return source === 'finds' ? POSES_COUNTER_ITEMS : POSES_ALT_COUNTER_ITEMS;
+    if (m === 'parcours') return source === 'dnf' ? PARCOURS_DNF_COUNTER_ITEMS : PARCOURS_COUNTER_ITEMS;
     return statsSourceCounterItems(source);
 }
 
@@ -203,15 +242,22 @@ export function statsSourceRegistry(source) {
 export function statsSourceCounterItems(source) {
     return source === 'dnf' ? DNF_COUNTER_ITEMS : source === 'owned' ? OWNED_COUNTER_ITEMS : STATS_COUNTER_ITEMS;
 }
-// Registre d'un panneau sur une page : la source ne joue que sur la page
-// principale (registre par source). Sur Mes poses, les trois sources
-// partagent POSES_METRICS_BY_KIND — les événements portent les mêmes
+// Registre d'un panneau sur une page : la source joue sur la page
+// principale et le Parcours (registre par source). Sur Mes poses, les trois
+// sources partagent POSES_METRICS_BY_KIND — les événements portent les mêmes
 // propriétés (attributs de la cache, date_find = date du log, trouveur) ;
 // seule la valeur de la source est validée par page (statsPanelSource).
 export function statsPanelRegistry(panel, mode) {
     const m = modeOf(mode);
     const source = statsPanelSource(panel, m);
+    if (m === 'parcours') return source === 'dnf' ? PARCOURS_DNF_METRICS_BY_KIND : PARCOURS_METRICS_BY_KIND;
     return m === 'main' ? statsSourceRegistry(source) : statsMetricsRegistry(m);
+}
+
+// Pages qui comptent plusieurs sources (une par panneau, `options.source`).
+export function statsPageHasSources(mode) {
+    const m = modeOf(mode);
+    return m === 'main' || m === 'poses' || m === 'parcours';
 }
 
 export const STATS_OFFSET_RANGE = Object.freeze([0, 2000]);
@@ -387,7 +433,9 @@ export function statsPanelDefaults(kind, metric) {
             sort: ['cache_type', 'country', 'state', 'county', 'status', 'attribute', 'owner', 'cache', 'finder'].includes(metric) ? 'count' : 'natural',
             // Âge et durée de vie : grandeurs ordonnées, mais libellés
             // longs (« 6 à 12 mois », « 5 à 10 ans »).
-            orientation: CATEGORICAL_METRICS.includes(metric) || metric === 'age' || metric === 'lifetime' ? 'horizontal' : 'vertical',
+            // Modes de déplacement (Parcours) : quatre libellés en mots.
+            orientation: CATEGORICAL_METRICS.includes(metric) || metric === 'age' || metric === 'lifetime'
+                || metric === 'travel_mode' ? 'horizontal' : 'vertical',
             max_items: 8,
             hide_empty: false,
         };
@@ -514,7 +562,9 @@ export function statsPanelsKey(mode) {
 export function metricValidForKind(kind, metric) {
     return (STATS_METRICS_BY_KIND[kind] || []).includes(metric)
         || (EVOLUTION_METRICS_BY_KIND[kind] || []).includes(metric)
-        || (POSES_METRICS_BY_KIND[kind] || []).includes(metric);
+        || (POSES_METRICS_BY_KIND[kind] || []).includes(metric)
+        || (PARCOURS_METRICS_BY_KIND[kind] || []).includes(metric)
+        || (PARCOURS_DNF_METRICS_BY_KIND[kind] || []).includes(metric);
 }
 
 // Panneau normalisé, ou null s'il n'est pas représentable (type ou métrique
@@ -722,6 +772,14 @@ const COUNTER_DEPENDENCIES = {
     owned_disabled: 'total',
     owned_archived: 'total',
     maintenances: 'total',
+    // Page Parcours : Labs comptés dans l'accumulateur ; distance, rythme,
+    // photos, DNF et taux de réussite lus dans la chronologie.
+    labs: 'lab',
+    km: 'total',
+    pace: 'total',
+    photos: 'total',
+    dnf_count: 'total',
+    success_ratio: 'total',
 };
 
 // Métrique de l'accumulateur qui porte les comptes d'une métrique de
@@ -731,11 +789,19 @@ export function countMetricOf(metric) {
     return metric === 'activity' ? 'day' : metric;
 }
 
+// Métrique comptée par la courbe cumulée : le jour de trouvaille, ou sur la
+// page Parcours le jour du MOTEUR (`trip_q`, un quantum de la vidéo) — la
+// courbe y avance au rythme de la lecture, étape après étape, même sur un
+// parcours d'une seule journée.
+export function lineMetricOf(mode) {
+    return modeOf(mode) === 'parcours' ? 'trip_q' : 'day';
+}
+
 // Métriques de l'accumulateur nécessaires à un panneau. La courbe et les
 // compteurs se calculent à partir des comptes par jour, types, pays…
 // En mode Évolution, la courbe, le statut et les compteurs de la chronologie
 // lisent la timeline, pas l'accumulateur : seules les catégories comptent.
-export function accumulatorMetricsFor(panel, { evolution = false } = {}) {
+export function accumulatorMetricsFor(panel, { evolution = false, parcours = false } = {}) {
     if (evolution) {
         if (panel.kind === 'line' || panel.metric === 'status') return [];
         if (panel.kind === 'counter') {
@@ -743,10 +809,11 @@ export function accumulatorMetricsFor(panel, { evolution = false } = {}) {
         }
         return [panel.metric];
     }
-    if (panel.kind === 'line') return ['day'];
+    if (panel.kind === 'line') return [parcours ? 'trip_q' : 'day'];
     // « status » (source caches posées) : lu au jour affiché dans
-    // ownerStatsAtDay, pas dans l'accumulateur — rien à compter.
-    if (panel.metric === 'status') return [];
+    // ownerStatsAtDay, pas dans l'accumulateur — rien à compter ; même
+    // chose pour la distance par mode (Parcours, lue dans la chronologie).
+    if (panel.metric === 'status' || panel.metric === 'travel_mode') return [];
     if (panel.kind === 'counter') {
         return [...new Set((panel.options?.items || []).map((item) => COUNTER_DEPENDENCIES[item]).filter(Boolean))];
     }
@@ -766,13 +833,15 @@ export function metricsForPanels(settings, { evolution = false, mode = null, sou
     if (!settings?.enabled) return metrics;
     for (const panel of settings?.[statsPanelsKey(page)] || []) {
         if (!panel.enabled) continue;
-        if ((page === 'main' || page === 'poses') && statsPanelSource(panel, page) !== source) continue;
+        if (statsPageHasSources(page) && statsPanelSource(panel, page) !== source) continue;
         // `labs` (true/false) : seulement les panneaux qui comptent (ou non)
         // les Adventure Labs — un état de comptage par choix ; null = tous.
         if (labs !== null && statsPanelCountsLabs(panel, page) !== labs) continue;
         const registry = statsPanelRegistry(panel, page);
         if (!(registry[panel.kind] || []).includes(panel.metric)) continue;
-        for (const metric of accumulatorMetricsFor(panel, { evolution: isEvolution })) metrics.add(metric);
+        for (const metric of accumulatorMetricsFor(panel, { evolution: isEvolution, parcours: page === 'parcours' })) {
+            metrics.add(metric);
+        }
     }
     return metrics;
 }
@@ -991,6 +1060,25 @@ const KEY_OF = {
     day(p) {
         const date = parseYmd(p.date_find);
         return date ? dayNumber(date) : null;
+    },
+    // Page Parcours : journée du voyage (même clé que `day` — numéro du jour
+    // réel —, histogramme « par journée »), heure d'arrivée (0-23, heure
+    // reconstruite de l'étape), jour du moteur (axe de la courbe) et Labs
+    // (tuile « Adventure Labs »).
+    trip_day(p) {
+        const date = parseYmd(p.date_find);
+        return date ? dayNumber(date) : null;
+    },
+    hour(p) {
+        const minutes = Number(p.arrival_min);
+        if (p.arrival_min === null || p.arrival_min === undefined || !Number.isFinite(minutes)) return null;
+        return Math.max(0, Math.min(23, Math.floor(minutes / 60)));
+    },
+    trip_q(p) {
+        return Number.isFinite(p.trip_q) ? p.trip_q : null;
+    },
+    lab(p) {
+        return isLab(p) ? 1 : null;
     },
     country(p) {
         return textKey(p.country);
@@ -1793,8 +1881,19 @@ export const CONTAINER_ORDER = Object.freeze([
 const CATEGORICAL = new Set(CATEGORICAL_METRICS);
 
 // Adventure Lab toujours en dernier (après « Inconnu »).
+// Ordre des modes de déplacement (Parcours › parcours_stats.mjs ›
+// TRAVEL_MODES) : du plus lent au plus rapide.
+const TRAVEL_MODE_ORDER = Object.freeze(['walk', 'bike', 'car', 'plane']);
+
 function naturalCompare(metric, labelOf) {
     const lab = (a, b) => (a === LAB_KEY) - (b === LAB_KEY);
+    if (metric === 'travel_mode') {
+        const rank = (key) => {
+            const i = TRAVEL_MODE_ORDER.indexOf(key);
+            return i < 0 ? TRAVEL_MODE_ORDER.length : i;
+        };
+        return (a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b));
+    }
     if (metric === 'container') {
         const rank = (key) => {
             if (key === LAB_KEY) return CONTAINER_ORDER.length + 2;
@@ -1860,7 +1959,9 @@ export function barModel(metric, current, reference, options = {}, labelOf = Str
         keys = Array.from({ length: 7 }, (_, i) => i);
     } else if (metric === 'age') {
         keys = Array.from({ length: AGE_BUCKETS }, (_, i) => i);
-    } else if (metric === 'year') {
+    } else if (metric === 'year' || metric === 'hour' || metric === 'trip_day') {
+        // Plage continue : une année, une heure ou une journée du voyage sans
+        // trouvaille garde sa barre (vide).
         const years = [...refCounts.keys(), ...counts.keys()];
         if (years.length) {
             const min = Math.min(...years);
@@ -2164,16 +2265,20 @@ export function arrangePanels(items, container, obstacles = [], cornerMargins = 
 // chaque frame d'un tween, les comptes ne changent qu'à l'ajout d'un lot
 // (acc.revision). NE JAMAIS muter `days`, `points` ni les objets paresseux
 // retournés : ils sont partagés entre les appels.
-const dayIndexCache = new WeakMap();  // acc → { revision, counts, days, ... }
+// `metric` : 'day' (jours de trouvaille), ou 'trip_q' pour la courbe du
+// Parcours (jours du moteur) — un cache par métrique.
+const dayIndexCache = new WeakMap();  // acc → Map(metric → { revision, counts, days, ... })
 
-function dayIndex(acc) {
-    const counts = acc?.counts?.get('day');
+function dayIndex(acc, metric = 'day') {
+    const counts = acc?.counts?.get(metric);
     if (!counts) return { counts: new Map(), days: [] };
     if (Number.isFinite(acc?.revision)) {
-        let index = dayIndexCache.get(acc);
+        let perMetric = dayIndexCache.get(acc);
+        if (!perMetric) dayIndexCache.set(acc, (perMetric = new Map()));
+        let index = perMetric.get(metric);
         if (!index || index.revision !== acc.revision) {
             index = { revision: acc.revision, counts, days: [...counts.keys()].sort((a, b) => a - b) };
-            dayIndexCache.set(acc, index);
+            perMetric.set(metric, index);
         }
         return index;
     }
@@ -2225,19 +2330,23 @@ function dayStreak(index) {
 
 // `context.headDay` : jour affiché par l'animation (la courbe s'y prolonge à
 // plat s'il n'y a pas eu de trouvaille) ; `context.endDay` : fin de l'axe des
-// x si l'animation s'arrête après la dernière trouvaille.
+// x si l'animation s'arrête après la dernière trouvaille ; `context.firstDay`
+// : début de l'axe avant la première trouvaille (Parcours : début de la
+// lecture). `context.metric` : métrique des jours (lineMetricOf).
 // Axe des y : total de la référence, pour que la courbe finisse en haut.
 export function lineModel(current, reference, context = {}) {
     const ref = reference || current;
-    const refIndex = dayIndex(ref);
-    const index = dayIndex(current);
+    const metric = context.metric || 'day';
+    const refIndex = dayIndex(ref, metric);
+    const index = dayIndex(current, metric);
     const refDays = refIndex.days;
     const days = index.days;
     if (!refDays.length && !days.length) {
         return { empty: true, points: [], first: 0, last: 0, max: 0, total: 0,
-            excluded: current.excluded.get('day') || 0 };
+            excluded: current.excluded.get(metric) || 0 };
     }
-    const first = Math.min(refDays[0] ?? Infinity, days[0] ?? Infinity);
+    let first = Math.min(refDays[0] ?? Infinity, days[0] ?? Infinity);
+    if (Number.isFinite(context.firstDay)) first = Math.min(first, context.firstDay);
     let last = Math.max(refDays.at(-1) ?? -Infinity, days.at(-1) ?? -Infinity);
     if (Number.isFinite(context.endDay)) last = Math.max(last, context.endDay);
     dayPoints(index);
@@ -2254,7 +2363,7 @@ export function lineModel(current, reference, context = {}) {
         max: Math.max(refTotal, total),
         total,
         headDay,
-        excluded: current.excluded.get('day') || 0,
+        excluded: current.excluded.get(metric) || 0,
     };
 }
 
@@ -2365,10 +2474,13 @@ export function counterValues(acc, items) {
             values[item] = { value: null, float: item === 'finds_per_cache' };
         } else if (STATS_DAY_TILES.includes(item)) {
             // Tuiles d'état DNF / caches posées : remplies au jour affiché
-            // par stats_panels (dnfStatsAtDay, ownerStatsAtDay).
-            values[item] = item === 'dnf_ratio' ? { value: 0, pct: true }
+            // par stats_panels (dnfStatsAtDay, ownerStatsAtDay) ; tuiles du
+            // Parcours : lues dans la chronologie (parcoursCounterStats).
+            values[item] = item === 'dnf_ratio' || item === 'success_ratio' ? { value: 0, pct: true }
                 : item === 'dnf_resolve_delay' ? { value: null, duration: true }
-                    : { value: 0 };
+                    : item === 'km' ? { value: 0, km: true }
+                        : item === 'pace' ? { value: null, float: true }
+                            : { value: 0 };
         } else if (item === 'oldest') {
             // `day` = jour de publication de la plus ancienne, null sans date ;
             // `value` = son année (affichée telle quelle, pas animée).
@@ -2376,6 +2488,8 @@ export function counterValues(acc, items) {
             values.oldest = { value: day === null ? 0 : ymdOfDay(day).y, day };
         } else if (item === 'same_day') {
             values.same_day = { value: acc.counts.get('age')?.get(0) || 0 };
+        } else if (item === 'labs') {
+            values.labs = { value: acc.counts.get('lab')?.get(1) || 0 };
         } else if (item === 'north' || item === 'south' || item === 'east' || item === 'west') {
             // `value` = la coordonnée qui fait le record (latitude au nord et
             // au sud, longitude à l'est et à l'ouest) ; `find` = la trouvaille.
