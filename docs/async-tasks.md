@@ -31,11 +31,63 @@ Ce projet exécute désormais les prétraitements lourds (import GPX et généra
   - Réponse: `202` + `{ success, task_id, state }` ; `409` si un import est déjà en cours (tâche exclusive).
   - Résultat de tâche : `{ files: [compte rendu par fichier], dataset }`. Chaque fichier est importé dans sa propre transaction. Détails : `docs/mode-evolution.md`.
 
+### Page Parcours
+Trois tâches, toutes exclusives par type (`exclusive=True` : une seule à la
+fois, `409` sinon). Routes, corps et résultats détaillés dans
+`docs/parcours.md` (§ API).
+
+- **POST** `/api/parcours/<id>/log-photos` — type `parcours_log_photos`
+  - Télécharge les photos des logs du parcours qui ne s'y trouvent pas encore.
+  - Réponse : `202` + `{ success, task_id, state, … }` ; `400` s'il n'y a rien
+    à récupérer, `409` si une récupération tourne déjà.
+  - Progression : une photo après l'autre (« Photos de vos logs : n / total »).
+  - Résultat de tâche : `{ imported, duplicates, failed, refused, full, total, status }`.
+    Une image en échec n'arrête pas les autres ; le plafond de photos du
+    parcours, si.
+
+- **POST** `/api/parcours/gps/import` — type `parcours_gps_import`
+  - Body : `{ device }` (identifiant rendu par `GET /api/parcours/gps`) ou
+    multipart avec le champ `visits`. Le journal est lu et vérifié dans la
+    requête : un mauvais fichier est refusé tout de suite, sans tâche.
+  - Réponse : `202` + `{ success, task_id, state, device, visits, finds, dnf }` ;
+    `409` `gps-busy` si une lecture tourne déjà.
+  - En tâche de fond : recherche des caches à situer dans les GPX/GGZ des GPS
+    branchés (progression par fichier), puis écriture des visites.
+  - Résultat de tâche : `{ report, count, first, last }`.
+  - Le drapeau d'annulation n'écourte que la recherche : les visites sont
+    toujours enregistrées, avec les caches déjà situées (`report.stopped`).
+
+- **POST** `/api/parcours/<id>/gps-tracks` — type `parcours_gps_tracks`
+  - Body : `{ ids }` (identifiants rendus par le `GET` de la même route, 100
+    au plus).
+  - Réponse : `202` + `{ success, task_id, state }` ; `400`
+    `gps-tracks-invalid` sans identifiant, `409` `gps-busy`.
+  - Progression : une trace après l'autre (« Trace n sur total : fichier »).
+  - Résultat de tâche : `{ added, replaced, duplicates, skipped, stopped }`.
+
+Ces trois tâches lisent `status.cancel_requested` entre deux éléments
+(`should_stop`), mais leurs types ne sont pas dans la liste acceptée par
+`/tasks/<task_id>/cancel` (ci-dessous).
+
 ### Suivi générique de tâche
 - **GET** `/tasks/<task_id>?include_result=true`  
   - Réponse: `{ task_id, type, state, progress, message, error, result? }`.  
   - `result` est présent uniquement quand `state == "finished"` et `include_result` n'est pas `false`.  
-  - Types connus: `gpx_import`, `geojson_generation`, `evolution_import`.
+  - La réponse porte aussi `cancel_requested`.
+  - Types connus : `gpx_import`, `geojson_generation` (bdd.py),
+    `evolution_import` (blueprints/evolution.py), `log_import`
+    (blueprints/gc_logs.py), `lab_import`, `lab_fetch_coords`
+    (blueprints/labs.py), `video_assembly`, `video_processing` (capture.py),
+    `parcours_log_photos`, `parcours_gps_import`, `parcours_gps_tracks`
+    (blueprints/parcours.py).
+
+- **POST** `/tasks/<task_id>/cancel` (blueprints/tasks.py)
+  - Annulation coopérative : pose le drapeau `cancel_requested`, que la tâche
+    consulte quand elle le peut.
+  - Réponse : `{ success: true }` ; `400` pour un type non annulable, `409`
+    si la tâche est déjà terminée, `404` si elle est inconnue.
+  - Types acceptés par la route : `lab_fetch_coords` et `video_processing`
+    seulement.
 
 ## Comportement frontend (static/js/bdd.js)
 - Upload GPX (formulaire principal et modale) : envoie `/upload`, récupère `task_id`, puis sonde `/tasks/<id>` et n’affiche le succès qu’après `finished`.
