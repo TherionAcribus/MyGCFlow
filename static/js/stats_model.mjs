@@ -182,6 +182,21 @@ export function statsPanelSource(panel, mode = 'main') {
     const allowed = m === 'poses' ? POSES_STATS_SOURCES : m === 'parcours' ? PARCOURS_STATS_SOURCES : STATS_SOURCES;
     return allowed.includes(source) ? source : 'finds';
 }
+// Adventure Labs comptés par le panneau (case « Compter les Adventure
+// Labs », `options.labs`, cochée par défaut) : seules les trouvailles de la
+// page principale et du Parcours en contiennent — partout ailleurs, true.
+export function statsPanelCountsLabs(panel, mode = 'main') {
+    const m = modeOf(mode);
+    if (m !== 'main' && m !== 'parcours') return true;
+    if (statsPanelSource(panel, m) !== 'finds') return true;
+    return panel?.options?.labs !== false;
+}
+// Panneau qui peut proposer la case : trouvailles de la page principale ou
+// du Parcours.
+export function statsPanelOffersLabs(panel, mode = 'main') {
+    const m = modeOf(mode);
+    return (m === 'main' || m === 'parcours') && statsPanelSource(panel, m) === 'finds';
+}
 export function statsSourceRegistry(source) {
     return source === 'dnf' ? DNF_METRICS_BY_KIND : source === 'owned' ? OWNED_METRICS_BY_KIND : STATS_METRICS_BY_KIND;
 }
@@ -436,6 +451,7 @@ const OPTION_COERCERS = {
     counted: (v, d) => choice(v, STATS_COUNTED, d),
     columns: (v, d) => intIn(v, d, STATS_COLUMNS_RANGE),
     source: (v, d) => choice(v, ALL_STATS_SOURCES, d),
+    labs: bool,
 };
 
 const POSITION_COERCERS = {
@@ -522,6 +538,12 @@ export function normalizeStatsPanel(raw) {
     if (isObject(raw.options) && Object.hasOwn(raw.options, 'source')) {
         const source = OPTION_COERCERS.source(raw.options.source, 'finds');
         if (source !== 'finds') options.source = source;
+    }
+    // « Compter les Adventure Labs » : même règle, conservée seulement si
+    // décochée — la clé absente vaut true.
+    if (isObject(raw.options) && Object.hasOwn(raw.options, 'labs')
+        && OPTION_COERCERS.labs(raw.options.labs, true) === false) {
+        options.labs = false;
     }
     return {
         id: typeof raw.id === 'string' && ID_RE.test(raw.id) ? raw.id : '',
@@ -737,7 +759,7 @@ export function accumulatorMetricsFor(panel, { evolution = false } = {}) {
 // trouvailles), avec son propre registre.
 // `source` (pages principale et Mes poses) : seuls les panneaux de cette
 // source ('finds' par défaut) — chaque source a son accumulateur.
-export function metricsForPanels(settings, { evolution = false, mode = null, source = 'finds' } = {}) {
+export function metricsForPanels(settings, { evolution = false, mode = null, source = 'finds', labs = null } = {}) {
     const page = modeOf(mode ?? evolution);
     const isEvolution = page === 'evolution';
     const metrics = new Set();
@@ -745,6 +767,9 @@ export function metricsForPanels(settings, { evolution = false, mode = null, sou
     for (const panel of settings?.[statsPanelsKey(page)] || []) {
         if (!panel.enabled) continue;
         if ((page === 'main' || page === 'poses') && statsPanelSource(panel, page) !== source) continue;
+        // `labs` (true/false) : seulement les panneaux qui comptent (ou non)
+        // les Adventure Labs — un état de comptage par choix ; null = tous.
+        if (labs !== null && statsPanelCountsLabs(panel, page) !== labs) continue;
         const registry = statsPanelRegistry(panel, page);
         if (!(registry[panel.kind] || []).includes(panel.metric)) continue;
         for (const metric of accumulatorMetricsFor(panel, { evolution: isEvolution })) metrics.add(metric);
@@ -792,6 +817,13 @@ export function parseYmd(value) {
 export const JASMER_START = Object.freeze({ y: 2000, m: 5 });
 
 export const UNKNOWN_KEY = 'unknown';
+// Clé d'un Adventure Lab pour les mesures qu'il n'a pas (taille,
+// difficulté, terrain, D/T, attributs) : une barre « Adventure Lab » au
+// lieu de « Inconnu » / « Sans … ». Les grilles n'ont pas de case pour
+// elle : le pied la compte à part (stats_panels › labsLine).
+export const LAB_KEY = 'adventure_lab';
+export const STATS_LAB_METRICS = Object.freeze(['container', 'difficulty', 'terrain', 'dt', 'attribute']);
+const isLab = (p) => p?.source_kind === 'lab';
 
 // Date de publication valide pour les statistiques : antérieure à mai 2000 =
 // donnée corrompue (même règle que la grille Jasmer).
@@ -866,6 +898,7 @@ const KEY_OF = {
         return 1;
     },
     dt(p) {
+        if (isLab(p)) return LAB_KEY;
         const d = dtIndex(p.difficulty);
         const t = dtIndex(p.terrain);
         return d < 0 || t < 0 ? null : d * 9 + t;
@@ -897,13 +930,15 @@ const KEY_OF = {
         return typeof p.cache_type === 'string' && p.cache_type.trim() ? p.cache_type : UNKNOWN_KEY;
     },
     container(p) {
-        return textKey(p.container);
+        return isLab(p) ? LAB_KEY : textKey(p.container);
     },
     difficulty(p) {
+        if (isLab(p)) return LAB_KEY;
         const i = dtIndex(p.difficulty);
         return i < 0 ? null : i;
     },
     terrain(p) {
+        if (isLab(p)) return LAB_KEY;
         const i = dtIndex(p.terrain);
         return i < 0 ? null : i;
     },
@@ -925,6 +960,7 @@ const KEY_OF = {
     // la valeur de retour est alors une LISTE (tableau de clés). inc 0 / « 0 »
     // / false est la forme négative de l'attribut (« pas de… ») : ignorée.
     attribute(p) {
+        if (isLab(p)) return [LAB_KEY];
         const list = Array.isArray(p.attributes) ? p.attributes : [];
         const keys = [];
         for (const attr of list) {
@@ -1756,9 +1792,12 @@ export const CONTAINER_ORDER = Object.freeze([
 
 const CATEGORICAL = new Set(CATEGORICAL_METRICS);
 
+// Adventure Lab toujours en dernier (après « Inconnu »).
 function naturalCompare(metric, labelOf) {
+    const lab = (a, b) => (a === LAB_KEY) - (b === LAB_KEY);
     if (metric === 'container') {
         const rank = (key) => {
+            if (key === LAB_KEY) return CONTAINER_ORDER.length + 2;
             if (key === UNKNOWN_KEY) return CONTAINER_ORDER.length + 1;
             const i = CONTAINER_ORDER.findIndex((v) => v.toLowerCase() === String(key).toLowerCase());
             return i < 0 ? CONTAINER_ORDER.length : i;
@@ -1766,10 +1805,10 @@ function naturalCompare(metric, labelOf) {
         return (a, b) => rank(a) - rank(b) || String(labelOf(a)).localeCompare(String(labelOf(b)));
     }
     if (CATEGORICAL.has(metric)) {
-        return (a, b) => (a === UNKNOWN_KEY) - (b === UNKNOWN_KEY)
+        return (a, b) => lab(a, b) || (a === UNKNOWN_KEY) - (b === UNKNOWN_KEY)
             || String(labelOf(a)).localeCompare(String(labelOf(b)));
     }
-    return (a, b) => a - b;
+    return (a, b) => lab(a, b) || a - b;
 }
 
 // Modèle mémoïsé par (révision courante, référence, signature d'options) :
@@ -1813,6 +1852,8 @@ export function barModel(metric, current, reference, options = {}, labelOf = Str
     let keys;
     if (metric === 'difficulty' || metric === 'terrain') {
         keys = Array.from({ length: 9 }, (_, i) => i);
+        // Adventure Labs : une dixième ligne, seulement s'il y en a.
+        if (refOf(LAB_KEY) > 0 || countOf(LAB_KEY) > 0) keys.push(LAB_KEY);
     } else if (metric === 'month') {
         keys = Array.from({ length: 12 }, (_, i) => i + 1);
     } else if (metric === 'weekday') {
@@ -2256,7 +2297,7 @@ function knownKeys(acc, metric) {
     // Seules les clés présentes comptent : en Évolution une clé peut rester
     // à 0 après un archivage (la barre glisse vers 0 avant de disparaître).
     for (const [key, count] of (acc.counts.get(metric) || new Map())) {
-        if (key !== UNKNOWN_KEY && count > 0) n += 1;
+        if (key !== UNKNOWN_KEY && key !== LAB_KEY && count > 0) n += 1;
     }
     return n;
 }

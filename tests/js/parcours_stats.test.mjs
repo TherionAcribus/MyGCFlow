@@ -13,7 +13,7 @@ import {
     parcoursStatsRecord,
     statsQuantumOf,
 } from '../../static/js/parcours_stats.mjs';
-import { countFeatures, statsKeyOf } from '../../static/js/stats_model.mjs';
+import { LAB_KEY, countFeatures, statsKeyOf } from '../../static/js/stats_model.mjs';
 
 const DEG_PER_100M = 0.1 / (111.195 * Math.cos(45 * Math.PI / 180));
 const stop = (key, x, extra = {}) => ({
@@ -78,11 +78,12 @@ test('propriétés d’une trouvaille de la carte principale', () => {
     assert.deepEqual(statsKeyOf('attribute', p), ['Dogs']);
     assert.equal(statsKeyOf('year', p), 2025);
     assert.equal(statsKeyOf('weekday', p), 5);   // samedi (lundi = 0)
-    // Lab : type de la carte principale, D/T exclus.
+    // Lab : type de la carte principale, D/T et attributs sous sa clé.
     const lab = parcoursStatsRecord(tl.stops.find((s) => s.kind === 'lab'), '2025-07-14').properties;
     assert.equal(lab.source_kind, 'lab');
     assert.equal(lab.cache_type, STATS_LAB_TYPE);
-    assert.equal(statsKeyOf('dt', lab), null);
+    assert.equal(statsKeyOf('dt', lab), LAB_KEY);
+    assert.deepEqual(statsKeyOf('attribute', lab), [LAB_KEY]);
     assert.equal(lab.published_date, null);
 });
 

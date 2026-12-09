@@ -148,3 +148,75 @@ test('la galerie propose les statistiques de Mes géocaches, sans DNF ni caches 
   await expect(tile('owned_active')).toBeHidden();
   await expect(tile('finders')).toBeHidden();
 });
+
+// Adventure Labs : étapes déjà positionnées postées comme le favori Lab
+// Caches (parcours-labs.spec.mjs), sans demande — Labs vidés et option
+// globale `labs_auto_fetch_coords` remise en sortie.
+test('Adventure Labs : barre à part, case « Compter » par panneau', async ({ page, request }) => {
+  const autoFetch = (await (await request.get('/api/settings')).json()).labs_auto_fetch_coords;
+  await request.put('/api/settings', { data: { labs_auto_fetch_coords: false } });
+  await request.post('/api/labs/clear');
+  try {
+    await importFixture(page, request);
+    await createWeekend(request);
+    const js = (await (await request.get('/api/labs/bookmarklet')).json()).bookmarklet;
+    const token = /TOKEN\s*=\s*"([^"]+)"/.exec(js)[1];
+    const response = await request.post('/api/labs/receive', {
+      headers: { 'X-MyGCFlow-Token': token, 'Content-Type': 'application/json' },
+      data: {
+        format: 'mygcflow-lab-finds', schema_version: 1, exported_at: new Date().toISOString(),
+        account: { username: null }, source: 'labs.geocaching.com/logs', coverage: 'partial',
+        discoveries: [1, 2].map((n) => ({
+          adventure_id: `e2e57a00-0000-4000-8000-00000000000${n}`,
+          stage_id: `e2e57a00-0000-4000-8000-0000000001${n}0`,
+          adventure_title: `Aventure ${n}`, stage_title: `Étape ${n}`,
+          found_date: '2025-07-12', found_at: `2025-07-12T1${n}:00:00+02:00`,
+          date_precision: 'instant', date_basis: 'source_offset',
+          latitude: 45.9 + n * 0.002, longitude: 6.12 + n * 0.002, coordinate_scope: 'stage',
+          log_id: 7100 + n, is_archived: false, adventure_is_archived: false,
+        })),
+      },
+    });
+    expect(response.status()).toBe(202);
+    await expect.poll(async () => (await (await request.get('/api/labs/status')).json()).active_task ?? null,
+      { timeout: 20_000 }).toBeNull();
+
+    const SIZES = { id: 'b0c0de11', kind: 'bar', metric: 'container', enabled: true };
+    const DT = { id: 'b0c0de12', kind: 'grid', metric: 'dt', enabled: true };
+    const ATTRS = { id: 'b0c0de13', kind: 'bar', metric: 'attribute', enabled: true, options: { labs: false } };
+    await setPanels(request, [SIZES, DT, ATTRS]);
+    const errors = collectErrors(page);
+    await openParcoursPage(page);
+    await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+    await expect.poll(async () => (await stats(page)).total).toBe(7);
+
+    // Labs comptés : leur barre en taille, leur ligne en pied de la grille D/T.
+    const rest = await stats(page);
+    expect(rest.counts.container.adventure_lab).toBe(2);
+    expect(rest.counts.dt.adventure_lab).toBe(2);
+    expect(rest.excluded.dt).toBe(0);
+    const alt = (id) => page.locator(`canvas.stats-panel[data-panel-id="${id}"] + .stats-panel-alt`);
+    await expect(alt(DT.id)).toContainText('Adventure Labs : 2');
+    // Attributs, Labs non comptés : état à part, sans les deux Labs.
+    const noLabs = rest.sources['finds:nolabs'];
+    expect(noLabs.total).toBe(5);
+    expect(noLabs.counts.attribute.adventure_lab).toBeUndefined();
+
+    // La case du formulaire suit le panneau choisi et se recoche.
+    await page.locator('a[href="#stats"]').click();
+    await page.locator(`li[data-panel-id="${ATTRS.id}"] .stats-panel-name`).click();
+    const box = page.locator('#switchStatsLabs');
+    await expect(box).toBeVisible();
+    await expect(box).not.toBeChecked();
+    await page.locator(`li[data-panel-id="${DT.id}"] .stats-panel-name`).click();
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    await expect(alt(DT.id)).not.toContainText('Adventure Labs');
+    await expect.poll(async () => (await (await request.get('/api/settings')).json()).stats.parcours_panels
+      .find((p) => p.id === DT.id)?.options.labs).toBe(false);
+    expect(errors).toEqual([]);
+  } finally {
+    await request.post('/api/labs/clear');
+    await request.put('/api/settings', { data: { labs_auto_fetch_coords: autoFetch !== false } });
+  }
+});

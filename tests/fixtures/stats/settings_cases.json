@@ -4441,5 +4441,206 @@
       "parcours_panels": [],
       "configs": []
     }
+  },
+  {
+    "name": "Adventure Labs : case gardée seulement décochée (absente = comptés)",
+    "input": {
+      "panels": [
+        {
+          "id": "aaaaaa21",
+          "kind": "grid",
+          "metric": "dt",
+          "options": {
+            "labs": false
+          }
+        },
+        {
+          "id": "aaaaaa22",
+          "kind": "bar",
+          "metric": "attribute",
+          "options": {
+            "labs": true
+          }
+        },
+        {
+          "id": "aaaaaa23",
+          "kind": "counter",
+          "metric": "summary",
+          "options": {
+            "labs": "non"
+          }
+        }
+      ],
+      "parcours_panels": [
+        {
+          "id": "aaaaaa24",
+          "kind": "bar",
+          "metric": "container",
+          "options": {
+            "labs": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "enabled": true,
+      "panels": [
+        {
+          "id": "aaaaaa21",
+          "kind": "grid",
+          "metric": "dt",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_percent": false,
+            "highlight": "new",
+            "cell_mode": "count",
+            "show_coverage": true,
+            "show_loops": false,
+            "labs": false
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "heat",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "aaaaaa22",
+          "kind": "bar",
+          "metric": "attribute",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "show_percent": false,
+            "highlight": "new",
+            "sort": "count",
+            "orientation": "horizontal",
+            "max_items": 8,
+            "hide_empty": false
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "aaaaaa23",
+          "kind": "counter",
+          "metric": "summary",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "highlight": "every",
+            "items": [
+              "total",
+              "days",
+              "best_day",
+              "streak",
+              "types"
+            ],
+            "columns": 2
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        }
+      ],
+      "evolution_panels": [],
+      "poses_panels": [],
+      "parcours_panels": [
+        {
+          "id": "aaaaaa24",
+          "kind": "bar",
+          "metric": "container",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "show_percent": false,
+            "highlight": "new",
+            "sort": "natural",
+            "orientation": "horizontal",
+            "max_items": 8,
+            "hide_empty": false,
+            "labs": false
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        }
+      ],
+      "configs": []
+    }
   }
 ]

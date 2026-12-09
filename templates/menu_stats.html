@@ -122,6 +122,15 @@
                                 <label class="form-check-label" for="switchStatsShowTitle">{{ _("Afficher le titre") }}</label>
                             </div>
                         </div>
+                        <!-- Adventure Labs : trouvailles de la page principale (Labs
+                             affichés) et du Parcours — stats_ui.js › renderForm. -->
+                        <div class="col-12" id="statsLabsField" hidden>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="switchStatsLabs" role="switch" aria-describedby="helpStatsLabs">
+                                <label class="form-check-label" for="switchStatsLabs">{{ _("Compter les Adventure Labs") }}</label>
+                            </div>
+                            <small id="helpStatsLabs" class="form-hint text-muted">{{ _("Sans taille, difficulté, terrain ni attributs, ils y sont regroupés sous « Adventure Lab ».") }}</small>
+                        </div>
 
                         <!-- Grilles -->
                         <div class="col-12 col-md-6" data-stats-kind="grid">

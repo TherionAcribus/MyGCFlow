@@ -30,6 +30,7 @@ import {
     STATS_HEIGHT_RANGE,
     STATS_METRICS_BY_KIND,
     STATS_WIDTH_RANGE,
+    LAB_KEY,
     UNKNOWN_KEY,
     arrangePanels,
     barModel,
@@ -61,6 +62,7 @@ import {
     metricsForPanels,
     normalizeStatsSettings,
     rectsOverlap,
+    statsPanelCountsLabs,
     statsPanelRegistry,
     statsPanelSource,
     statsPanelsKey,
@@ -91,9 +93,14 @@ let settings = normalizeStatsSettings(STATS_DEFAULTS);
 // vides en pratique : « owned » sur Mes poses, « favorites » sur la page
 // principale (countingStates ne retient que ceux avec métriques). Évolution
 // n'a que la source « finds » (métriques des catégories, accumulateur propre).
-function newSourceState(key) {
+// `key` reste la SOURCE (finds/dnf/owned/favorites) — tout le code qui
+// l'interprète ne change pas ; `id` distingue la variante des panneaux qui
+// ne comptent pas les Adventure Labs (`labs: false`, index filtré).
+function newSourceState(key, labs = true) {
     return {
         key,
+        id: labs ? key : `${key}:nolabs`,
+        labs,
         metrics: new Set(),
         metricsKey: '',
         current: createStatsAccumulator(),
@@ -106,14 +113,26 @@ function newSourceState(key) {
         appliedRev: -1,        // révision de l'index couverte par `current`
     };
 }
-const sourceStates = new Map(ALL_STATS_SOURCES.map((key) => [key, newSourceState(key)]));
+const sourceStates = new Map([...ALL_STATS_SOURCES.map((key) => newSourceState(key)), newSourceState('finds', false)]
+    .map((S) => [S.id, S]));
 const FINDS = sourceStates.get('finds');
+const FINDS_NO_LABS = sourceStates.get('finds:nolabs');
 
 function panelState(panel) {
     const m = appMode();
+    if ((m === 'main' || m === 'parcours') && !statsPanelCountsLabs(panel, m)) return FINDS_NO_LABS;
     return (m === 'main' || m === 'poses')
         ? (sourceStates.get(statsPanelSource(panel, m)) || FINDS)
         : FINDS;
+}
+
+// États tenus sur la page courante : trouvailles partout ; DNF et caches
+// posées sur la page principale, DNF et favoris reçus sur Mes poses ; la
+// variante sans Labs sur la page principale et le Parcours.
+function stateLive(S) {
+    if (S === FINDS) return true;
+    if (S === FINDS_NO_LABS) return isMainPage() || isParcoursPage();
+    return isMainPage() || (isPosesPage() && S.key !== 'owned');
 }
 
 // Sources dont au moins un panneau actif compte quelque chose.
@@ -217,8 +236,8 @@ export function applyStatsSettings(raw) {
     for (const S of sourceStates.values()) {
         // Sources alternatives : page principale (dnf/owned), Mes poses
         // (dnf/favorites — « owned » n'existe pas là : pas de métriques).
-        const nextMetrics = S === FINDS || isMainPage() || (isPosesPage() && S.key !== 'owned')
-            ? metricsForPanels(settings, { mode: appMode(), source: S.key })
+        const nextMetrics = stateLive(S)
+            ? metricsForPanels(settings, { mode: appMode(), source: S.key, labs: S.labs })
             : new Set();
         const nextKey = [...nextMetrics].sort().join(',');
         if (nextKey === S.metricsKey) continue;
@@ -288,6 +307,14 @@ function evolutionIndex() {
 // jour d'apparition (dnf_data.js, owner_data.js), affichés ou non sur la
 // carte ; 'favorites' (et toute autre) n'y a pas de source.
 function findIndexes(S = FINDS) {
+    if (!S.labs) {
+        const base = sourceIndexes(S);
+        return { revision: `${base.revision}:nolabs`, maps: withoutLabs(base.revision, base.maps) };
+    }
+    return sourceIndexes(S);
+}
+
+function sourceIndexes(S) {
     // Page Parcours : trouvailles et Labs du parcours ouvert, rangés par
     // quantum du moteur (parcours_data.js › parcoursStatsFinds).
     if (isParcoursPage()) {
@@ -309,6 +336,24 @@ function findIndexes(S = FINDS) {
         return { revision: source?.revision ?? `${S.key}:none`, maps: source ? [source.byDate] : [] };
     }
     return { revision: `${S.key}:none`, maps: [] };
+}
+
+// Index d'une variante sans Adventure Labs : mêmes jours, Labs retirés,
+// recalculé quand l'index source change (révision).
+const noLabsMemo = new WeakMap();   // Map source → { revision, map }
+function withoutLabs(revision, maps) {
+    return maps.map((map) => {
+        if (!map) return map;
+        const memo = noLabsMemo.get(map);
+        if (memo?.revision === revision) return memo.map;
+        const out = new Map();
+        for (const [date, list] of map) {
+            const kept = (list || []).filter((f) => (f?.properties?.source_kind ?? f?.get?.('source_kind')) !== 'lab');
+            if (kept.length) out.set(date, kept);
+        }
+        noLabsMemo.set(map, { revision, map: out });
+        return out;
+    });
 }
 
 function indexFeaturesUpTo(S, until) {
@@ -987,6 +1032,7 @@ export function defaultStatsPanelTitle(panel) {
 function categoryLabel(key) {
     if (key === OTHERS_KEY) return pkg.t('Autres');
     if (key === UNKNOWN_KEY) return pkg.t('Inconnu');
+    if (key === LAB_KEY) return pkg.t('Adventure Lab');
     return pkg.t(String(key));
 }
 
@@ -1017,7 +1063,8 @@ const LIFETIME_LABELS = [
 
 function labelFor(metric, number) {
     if (metric === 'difficulty' || metric === 'terrain') {
-        return (key) => (key === OTHERS_KEY ? pkg.t('Autres') : number(DT_LABELS[key]));
+        return (key) => (key === OTHERS_KEY ? pkg.t('Autres')
+            : key === LAB_KEY ? pkg.t('Adventure Lab') : number(DT_LABELS[key]));
     }
     if (metric === 'year') return (key) => String(key);
     if (metric === 'month') return (key) => monthNames('short')[key - 1] ?? String(key);
@@ -1045,6 +1092,11 @@ function excludedLine(metric, n) {
         case 'lifetime': return pkg.t('Jamais archivées : ${n}', { n });
         default: return pkg.t('Sans date : ${n}', { n });
     }
+}
+
+// Grille D/T : les Adventure Labs n'ont pas de case (stats_model › LAB_KEY).
+function labsLine(n) {
+    return pkg.t('Adventure Labs : ${n}', { n });
 }
 
 function coverageLine(metric, filled, available, pct) {
@@ -1439,6 +1491,8 @@ function buildView(panel, source = null) {
         // Pas de « tour » d'une année d'activité : chaque jour ne vient qu'une fois.
         if (panel.options.show_loops && metric !== 'activity') view.footer.push(loopsLine(metric, number(model.loops)));
         if (refExcluded > 0) view.footer.push(excludedLine(metric, model.excluded));
+        const labCounts = (m) => m.counts.get(countMetricOf(metric))?.get(LAB_KEY) || 0;
+        if (labCounts(reference) > 0) view.footer.push(labsLine(number(labCounts(state))));
         return view;
     }
 
@@ -2372,8 +2426,10 @@ function gallerySource(panels) {
     // « owned » n'existe pas sur Mes poses).
     const page = appMode();
     const list = { enabled: true, [statsPanelsKey(page)]: panels };
+    // Aperçus de la galerie : options par défaut, Labs comptés — la
+    // variante sans Labs n'y sert pas.
     const perSource = [...sourceStates.values()]
-        .filter((S) => S === FINDS || isMainPage() || (isPosesPage() && S.key !== 'owned'))
+        .filter((S) => S !== FINDS_NO_LABS && stateLive(S))
         .map((S) => {
             const sourceMetrics = metricsForPanels(list, { mode: page, source: S.key });
             return { S, sourceMetrics, sig: `${S.key}:${indexRevision(S)}:${[...sourceMetrics].sort().join(',')}` };
@@ -2692,7 +2748,7 @@ export function getStatsSnapshot() {
     // posées ; Mes poses : DNF reçus et favoris reçus).
     const sources = { finds };
     for (const S of sourceStates.values()) {
-        if (S !== FINDS && S.metrics.size > 0) sources[S.key] = snapshotOf(S);
+        if (S !== FINDS && S.metrics.size > 0) sources[S.id] = snapshotOf(S);
     }
     return {
         mode,

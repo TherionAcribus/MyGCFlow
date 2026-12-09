@@ -209,11 +209,32 @@ la référence. En linéaire, une case à 2 000 trouvailles rendait 1, 10 et 100
 quasi identiques (30 %, 30 %, 33 %) ; en log : 36 %, 52 %, 72 %. Choix de
 l'utilisateur : automatique, sans réglage (ni linéaire ni paliers par rang).
 
-Une cache sans valeur pour une métrique (Lab sans D/T ni taille, GPX sans date
-de publication) est **exclue** de cette métrique mais comptée dans le total ;
+Une cache sans valeur pour une métrique (GPX sans date de publication, D/T
+hors échelle) est **exclue** de cette métrique mais comptée dans le total ;
 le pied du panneau l'annonce (« Sans D/T : 12 ») pour que la somme ne
 surprenne pas. La présence de cette ligne est décidée sur la référence : la
 hauteur du panneau ne change pas au premier Lab rencontré.
+
+Les **Adventure Labs** (2026-12-08) ne sont pas « sans » une mesure qu'ils
+n'ont pas par nature : pour la taille, la difficulté, le terrain, la D/T et
+les attributs (`STATS_LAB_METRICS`), `KEY_OF` les range sous `LAB_KEY`
+(`adventure_lab`, libellé « Adventure Lab »), toujours en dernier dans
+l'ordre naturel. Barres : une ligne « Adventure Lab » (la dixième en
+difficulté/terrain, seulement s'il y en a) ; grille D/T : pas de case, le
+pied les compte (« Adventure Labs : n », `labsLine`) ; la tuile « Attributs
+différents » ne les compte pas.
+
+Case **« Compter les Adventure Labs »** par panneau (`options.labs`,
+cochée par défaut, gardée seulement à `false` comme `source` — même règle
+dans `stats_settings.py`, vecteur partagé de `settings_cases.json`).
+Offerte aux panneaux des trouvailles de la page principale (quand la carte
+affiche les Labs, `getDiscoverySourcesMode()`) et du Parcours
+(`statsPanelOffersLabs`). Décochée, le panneau compte dans un état à part,
+`finds:nolabs` (`id` de l'état ; sa `key` reste `finds`, que tout le reste
+du code interprète comme une source), alimenté par l'index des trouvailles
+sans les Labs (`withoutLabs`, mémoïsé par révision) — totaux compris. Relevé
+`getStatsSnapshot().sources['finds:nolabs']` ; e2e « Adventure Labs » de
+`stats-parcours.spec.mjs`.
 
 Les grilles affichent aussi une ligne de **couverture** en pied
 (`options.show_coverage`, activée par défaut) : « Combinaisons : 45/81

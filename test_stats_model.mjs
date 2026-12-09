@@ -33,6 +33,7 @@ import {
     milestoneStep,
     ymdOfDay,
     UNKNOWN_KEY,
+    LAB_KEY,
     OTHERS_KEY,
     arrangePanels,
     barModel,
@@ -57,6 +58,8 @@ import {
     rectsOverlap,
     statsCounterItemsFor,
     statsKeyOf,
+    statsPanelCountsLabs,
+    statsPanelOffersLabs,
     statsPanelRegistry,
     statsPanelSource,
     statsStylePreset,
@@ -321,7 +324,11 @@ test('clés par métrique : Jasmer depuis mai 2000, calendrier mois×jour, taill
     assert.equal(statsKeyOf('container', { container: 'Unknown' }), UNKNOWN_KEY);
     assert.equal(statsKeyOf('cache_type', lab().properties), 'Adventure Lab');
     assert.equal(statsKeyOf('year', p), 2021);
-    assert.equal(statsKeyOf('difficulty', lab().properties), null);
+    // Adventure Lab : sa propre clé pour les mesures qu'il n'a pas.
+    for (const metric of ['difficulty', 'terrain', 'container', 'dt']) {
+        assert.equal(statsKeyOf(metric, lab().properties), LAB_KEY, metric);
+    }
+    assert.deepEqual(statsKeyOf('attribute', lab().properties), [LAB_KEY]);
 });
 
 test('clés month/weekday : mois 1-12, semaine ISO lundi = 0', () => {
@@ -523,17 +530,19 @@ test('clés attribute/owner : liste multi-valuée, inc négatif ignoré', () => 
 // Accumulateur
 // ---------------------------------------------------------------------------
 
-test('accumulateur : Lab compté en type, exclu de D/T', () => {
+test('accumulateur : Lab compté en type, sous sa clé en D/T et taille', () => {
     const acc = createStatsAccumulator(['dt', 'cache_type', 'container', 'jasmer']);
     acc.add([geocache(1, 1), geocache(1, 1), geocache(5, 5), lab()]);
 
     assert.equal(acc.total, 4);
     assert.equal(acc.count('dt', 0), 2);
     assert.equal(acc.count('dt', 80), 1);
-    assert.equal(acc.excluded.get('dt'), 1);
+    assert.equal(acc.excluded.get('dt'), 0);
+    assert.equal(acc.count('dt', LAB_KEY), 1);
     assert.equal(acc.count('cache_type', 'Adventure Lab'), 1);
     assert.equal(acc.count('cache_type', 'Traditional Cache'), 3);
-    assert.equal(acc.count('container', UNKNOWN_KEY), 1);
+    assert.equal(acc.count('container', UNKNOWN_KEY), 0);
+    assert.equal(acc.count('container', LAB_KEY), 1);
     assert.equal(acc.excluded.get('jasmer'), 1);
     // Somme de la matrice + exclues = total : ce que vérifie le test E2E
     // contre le compteur de caches affiché.
@@ -718,7 +727,11 @@ test('grille D/T : 81 cases, échelle de la référence, couverture', () => {
     assert.equal(model.available, 81);
     assert.equal(model.filled, 1);
     assert.equal(model.max, 3);
-    assert.equal(model.excluded, 1);
+    // Le Lab n'a pas de case et n'est pas « sans D/T » : compté sous sa clé
+    // (pied « Adventure Labs : n » du panneau), hors cases et hors échelle.
+    assert.equal(model.excluded, 0);
+    assert.equal(current.counts.get('dt').get(LAB_KEY), 1);
+    assert.ok(model.cells.every((cell) => cell.key !== LAB_KEY));
     assert.equal(model.loops, 0);
     assert.equal(model.cells[0].count, 1);
 });
@@ -902,12 +915,18 @@ test('barres : ordre naturel des tailles, D/T fixes, années contiguës', () => 
     ];
     const acc = countFeatures(features, ['container', 'difficulty', 'year']);
 
-    assert.deepEqual(barModel('container', acc, acc, { sort: 'natural' }).rows.map((r) => r.key),
-        ['Micro', 'Regular', 'Large', UNKNOWN_KEY]);
+    // Adventure Lab en dernier, après « Inconnu ».
+    const withUnknown = countFeatures([...features, geocache(1, 1, { container: null })], ['container']);
+    assert.deepEqual(barModel('container', withUnknown, withUnknown, { sort: 'natural' }).rows.map((r) => r.key),
+        ['Micro', 'Regular', 'Large', UNKNOWN_KEY, LAB_KEY]);
     const difficulty = barModel('difficulty', acc, acc, { sort: 'natural' });
-    assert.equal(difficulty.rows.length, 9);
-    assert.equal(difficulty.excluded, 1);
-    assert.equal(barModel('difficulty', acc, acc, { hide_empty: true }).rows.length, 1);
+    assert.equal(difficulty.rows.length, 10);
+    assert.equal(difficulty.rows.at(-1).key, LAB_KEY);
+    assert.equal(difficulty.excluded, 0);
+    assert.deepEqual(barModel('difficulty', acc, acc, { hide_empty: true }).rows.map((r) => r.key), [0, LAB_KEY]);
+    // Sans Lab : les 9 lignes fixes, pas de dixième.
+    const geo = countFeatures(features.slice(0, 3), ['difficulty']);
+    assert.equal(barModel('difficulty', geo, geo, { sort: 'natural' }).rows.length, 9);
 
     const years = countFeatures([
         geocache(1, 1, { date_find: '2018-01-01' }),
@@ -1678,4 +1697,33 @@ test('tuiles d\'état : valeurs neutres tant que stats_panels ne les remplit pas
     assert.deepEqual(values.dnf_open, { value: 0 });
     assert.deepEqual(values.dnf_ratio, { value: 0, pct: true });
     assert.deepEqual(values.maintenances, { value: 0 });
+});
+
+test('Adventure Labs : case par panneau, gardée seulement décochée, un état de comptage par choix', () => {
+    const { panels } = normalizeStatsSettings({ panels: [
+        { id: 'aaaaaa01', kind: 'grid', metric: 'dt', options: { labs: false } },
+        { id: 'aaaaaa02', kind: 'bar', metric: 'container', options: { labs: true } },
+        { id: 'aaaaaa03', kind: 'bar', metric: 'year', options: { labs: 'non' } },
+    ] });
+    assert.equal(panels[0].options.labs, false);
+    assert.ok(!Object.hasOwn(panels[1].options, 'labs'));
+    assert.ok(!Object.hasOwn(panels[2].options, 'labs'));
+
+    // Trouvailles de la page principale et du Parcours seulement.
+    assert.equal(statsPanelCountsLabs(panels[0], 'main'), false);
+    assert.equal(statsPanelCountsLabs(panels[0], 'parcours'), false);
+    assert.equal(statsPanelCountsLabs(panels[0], 'poses'), true);
+    assert.equal(statsPanelCountsLabs(panels[1], 'main'), true);
+    const dnf = { ...panels[0], options: { ...panels[0].options, source: 'dnf' } };
+    assert.equal(statsPanelCountsLabs(dnf, 'main'), true);
+    assert.equal(statsPanelOffersLabs(dnf, 'main'), false);
+    assert.equal(statsPanelOffersLabs(panels[1], 'parcours'), true);
+    assert.equal(statsPanelOffersLabs(panels[1], 'evolution'), false);
+
+    const settings = { enabled: true, panels, parcours_panels: panels };
+    for (const mode of ['main', 'parcours']) {
+        assert.deepEqual([...metricsForPanels(settings, { mode, labs: false })], ['dt'], mode);
+        assert.deepEqual([...metricsForPanels(settings, { mode, labs: true })].sort(), ['container', 'year'], mode);
+        assert.deepEqual([...metricsForPanels(settings, { mode })].sort(), ['container', 'dt', 'year'], mode);
+    }
 });

@@ -344,6 +344,7 @@ _OPTION_COERCERS = {
     "counted": lambda v, d: _choice(v, STATS_COUNTED, d),
     "columns": lambda v, d: _int_in(v, d, STATS_COLUMNS_RANGE),
     "source": lambda v, d: _choice(v, STATS_SOURCES, d),
+    "labs": lambda v, d: _bool(v, d),
 }
 
 _POSITION_COERCERS = {
@@ -411,6 +412,10 @@ def coerce_stats_panel(raw) -> dict | None:
         source = _OPTION_COERCERS["source"](raw_options["source"], "finds")
         if source != "finds":
             options["source"] = source
+    # « Compter les Adventure Labs » : même règle, conservée seulement si
+    # décochée (clé absente = true).
+    if isinstance(raw_options, dict) and "labs" in raw_options             and _OPTION_COERCERS["labs"](raw_options["labs"], True) is False:
+        options["labs"] = False
     raw_id = raw.get("id")
     return {
         "id": raw_id if isinstance(raw_id, str) and _ID_RE.fullmatch(raw_id) else "",

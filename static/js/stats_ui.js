@@ -27,6 +27,8 @@ import {
     statsConfigModeFor,
     statsCounterItemsFor,
     statsMetricsRegistry,
+    statsPanelCountsLabs,
+    statsPanelOffersLabs,
     statsPanelRegistry,
     statsPanelSource,
     statsPanelsKey,
@@ -76,6 +78,13 @@ const POSES_SOURCE_COUNTER_DEFAULTS = {
 // toujours) ; un panneau qui la porte déjà la garde.
 // Sûr sans filet : initStatsTab attend le jalon mygcflow:ready (fin de
 // fichier), après l'évaluation de tous les modules — plus de zone morte.
+// Adventure Labs dans les données : sur la page principale, quand la carte
+// les affiche (sources « Labs » ou « les deux ») ; un parcours en a souvent.
+function labsAvailable() {
+    if (pageMode === 'parcours') return true;
+    return pageMode === 'main' && (pkg.getDiscoverySourcesMode?.() || 'geocaches') !== 'geocaches';
+}
+
 function sourceAvailable(source) {
     if (source === 'finds') return true;
     if (pageMode === 'poses') return pkg.posesSourceAvailable?.(source) === true;
@@ -757,6 +766,15 @@ function renderForm() {
             select.value = source;
         }
     }
+    // « Compter les Adventure Labs » : trouvailles de la page principale
+    // (Labs affichés) et du Parcours ; reste visible décochée pour pouvoir
+    // la recocher.
+    const labsField = $('statsLabsField');
+    if (labsField) {
+        const counts = statsPanelCountsLabs(panel, pageMode);
+        labsField.hidden = !statsPanelOffersLabs(panel, pageMode) || (!labsAvailable() && counts);
+        setValue('switchStatsLabs', counts);
+    }
     const registry = registryOf(panel);
 
     const metricSelect = $('selectStatsMetric');
@@ -1004,6 +1022,7 @@ function syncFormPreview(event) {
 const FIELDS = [
     ['inputStatsTitle', 'title', 'text'],
     ['switchStatsShowTitle', 'show_title', 'bool'],
+    ['switchStatsLabs', 'options.labs', 'bool'],
     ['switchStatsValues', 'options.show_values', 'bool'],
     ['selectStatsHighlight', 'options.highlight', 'text'],
     ['selectStatsCellMode', 'options.cell_mode', 'text'],
@@ -1103,9 +1122,11 @@ function bindFormFields() {
             // en gardant titre, position et apparence.
             const source = statsPanelSource(panel, pageMode);
             const fresh = createStatsPanel(panel.kind, metric, {});
+            const labs = panel.options.labs;
             panel.metric = metric;
             panel.options = fresh.options;
             if (source !== 'finds') panel.options.source = source;
+            if (labs === false) panel.options.labs = false;
             if (panel.kind === 'bar' || panel.kind === 'donut') panel.style.palette = fresh.style.palette;
         }, event.target);
         renderStatsTab();
@@ -1118,9 +1139,11 @@ function bindFormFields() {
             const source = statsPanelSource(panel, pageMode);
             const fresh = createStatsPanel(event.target.value, panel.metric, {});
             if (!fresh) return;
+            const labs = panel.options.labs;
             panel.kind = event.target.value;
             panel.options = fresh.options;
             if (source !== 'finds') panel.options.source = source;
+            if (labs === false) panel.options.labs = false;
         }, event.target);
         renderStatsTab();
     });
