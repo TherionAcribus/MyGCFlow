@@ -106,6 +106,8 @@ images: {
                 fade: 0–5000, effect: 'fade'|'slide'|'zoom' }
   }],
   evolution_items: […],  // même schéma, page /evolution (clé absente → [])
+  poses_items: […],      // page /poses
+  parcours_items: […],   // page /parcours (docs/parcours.md § Images)
   configs: [{ name, items: […] }]  // 12 au plus, applicables sur les deux pages
 }
 ```
@@ -199,6 +201,22 @@ disparition jamais atteint → pas de fin. Les deux paires de bornes sont
 gardées : un aller-retour dates ↔ jalons ne perd rien, seul le mode `by`
 compte (`hasSchedule`). Page Évolution : pas de trouvailles, un planing par
 jalons (venu d'une configuration) y est ignoré — l'image reste visible.
+
+**Page Parcours** : le moteur compte en quanta (dates fictives depuis le
+2000-01-01), le planing s'y compare donc en quanta, pas en jours
+(`schedulePosition` / `scheduleLimits` d'images_panels.js, bornes calculées
+par `parcours_images.mjs` via `parcoursImageLimits` de parcours_data.js) :
+une date tombe au début de la première journée jouée à cette date ou après
+(nuit comprise ; le premier jour dès le quantum 0, carton d'ouverture
+compris), un jalon au quantum où la Ne trouvaille apparaît (géocaches
+trouvées et Labs, comme les panneaux Stats) — deux jalons de la même
+journée font donc une vraie fenêtre. Dates des jalons, avertissement
+(`parcoursImageScheduleCheck`), « Jour affiché » (`parcoursStatsDate`) et
+repères de la barre (`parcoursQuantumDayNumber`) lisent les vraies dates du
+voyage. Au repos, le planing est ignoré sur les pages « cycle de vie »
+comme sur la page principale (`syncImagesToRest` dans
+`showLifecycleRestState`, ajouté le 2026-12-09 : une image planifiée y
+gardait l'état du dernier jour joué après l'arrêt).
 
 **Effets d'entrée/sortie** (`effect`) : le fondu accompagne toujours l'effet.
 `slide` : l'image cachée attend juste hors du cadre, par le bord le plus
@@ -395,5 +413,8 @@ signalées.
 - E2E : `tests/e2e/images.spec.mjs` — envoi, affichage, contournement par les
   stats, **comparaison aperçu/vidéo au pixel près**, onglet, bibliothèque et
   limite, image manquante, glisser aimanté et poignées, export/import.
+  Page Parcours : `tests/e2e/images-parcours.spec.mjs` (jalons au quantum,
+  vraies dates, repères de la barre) et unitaires
+  `tests/js/parcours_images.test.mjs`.
 - `images` est une préférence globale partagée par les specs : chaque spec la
   remet à vide en sortant (AGENTS.md).

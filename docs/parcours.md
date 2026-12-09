@@ -556,10 +556,10 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
   pays : à l'échelle d'un parcours, le fond est un aplat — c'est voulu (rendu
   abstrait), la fiche en cartouche d'« Atlas Vintage » situe les étapes.
 
-**Onglets** : Données, Style, Animation & vidéo, Photos, Préférences.
-Stats et Images ne sont pas branchés : leurs volets restent dans la page
-(ui.js les attend), sans onglet — l'onglet Photos (ci-dessous) tient la
-place d'Images. La plage de dates et le champ « jours par
+**Onglets** : Données, Style, Animation & vidéo, Stats, Images, Photos,
+Préférences. Images (avatar, logo… posés sur la carte, 2026-12-09) est
+l'onglet commun aux quatre pages ; Photos (ci-dessous) est propre au
+parcours : les photos du voyage, rattachées aux étapes. La plage de dates et le champ « jours par
 seconde » de l'onglet Animation sont masqués par CSS
 (`body[data-mode="parcours"]`) ; la barre de chronologie est adaptée
 (ci-dessous).
@@ -676,7 +676,7 @@ repli de `perPage` sur la page principale faisait réécrire ses clés
 | `parcours_playback` | `{pace: regular / proportional, hours: approx / exact / slots / none, camera: follow / fixed, framing: tight / balanced / wide, day_cards, head: mode / dot, estimated_dashed, title: name / theme}` (défauts : `regular`, `approx`, `follow`, `balanced`, `true`, `mode`, `false`, `name`) — `title` : titre de la carte et de la vidéo, nom du parcours ouvert ou titre du thème (Style › Titres, « Titre affiché ») ; le titre du thème, partagé avec les autres pages, n'est jamais réécrit — le crochet moteur `titleText()` le remplace à l'affichage (`updateTitleFrame`, frames.js), et la vidéo peint `#titleFrame` |
 | `parcours_last_profile_uid` | Dernier thème de la page (thèmes du mode principal ; première visite : celui de la page principale) |
 | `stats.parcours_panels` | Panneaux de l'onglet Stats de la page (trouvailles et Labs du parcours ouvert, docs/panneaux-stats.md § Page Parcours) |
-| `images.parcours_items` | Liste par page, vide tant que l'onglet Images n'est pas branché |
+| `images.parcours_items` | Images de l'onglet Images de la page (§ Images, docs/images.md) |
 
 **Réglages de lecture propres au parcours** (depuis le 2026-11-22, colonne
 `parcours.playback`, migration v22) : `parcours_playback` n'est que le
@@ -715,6 +715,19 @@ de la fiche relue par la collecte geocaching.com (`cache_ref` ; pays,
 région et attributs lus par le favori depuis 2026-12-08) — une cache
 absente du My Finds (DNF, trouvaille plus récente que le fichier) n'a ni
 pays ni attributs avant une collecte.
+
+### Images
+
+L'onglet **Images** (2026-12-09) pose les mêmes images que sur les autres
+pages (avatar, logo, blason…), liste propre `images.parcours_items`,
+dessinées dans l'aperçu et dans la vidéo. Le planing (« Apparaît / Disparaît
+») se compare en quanta (`parcours_images.mjs`, pur) : une date du voyage
+tombe au début de sa journée (nuit comprise, premier jour dès le départ), un
+jalon « par trouvailles » au quantum de la Ne trouvaille ou étape Lab, au
+quantum près — « de la 2e à la 4e trouvaille » marche dans une seule
+journée. Dates des jalons, avertissement et « Jour affiché » de l'onglet
+lisent les vraies dates ; repères d'apparition sur la barre de chronologie.
+Détails : docs/images.md § Page Parcours.
 
 ### Barre de chronologie
 
@@ -3081,6 +3094,7 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   (`test_parcours_preferences_have_their_own_keys`, clé openrouteservice
   jamais renvoyée, `parcours_photo_display` borné).
 - Stats : `tests/js/parcours_stats.test.mjs`, e2e `stats-parcours.spec.mjs`.
+- Images : `tests/js/parcours_images.test.mjs`, e2e `images-parcours.spec.mjs`.
 - JS : `tests/js/parcours_reconstruct.test.mjs`,
   `tests/js/parcours_timeline.test.mjs` (dont `barSeries` / `barTicks` de la
   barre de chronologie), `tests/js/parcours_photos.test.mjs`,

@@ -21,7 +21,7 @@
 // planing les montre ou non, tout est recalculé sur invalidation seulement.
 
 import * as pkg from './index.js';
-import { appMode, isEvolutionPage, isPosesPage } from './app_mode.mjs';
+import { appMode, isEvolutionPage, isParcoursPage, isPosesPage } from './app_mode.mjs';
 import { lifecycleEngine } from './lifecycle_engine.mjs';
 import { layoutPanels } from './stats_model.mjs';
 import {
@@ -652,6 +652,15 @@ function scheduleOf(item) {
 let findDays = { revision: null, dayCounts: [] };
 
 function findDayCounts() {
+    // Page Parcours : les trouvailles et Labs du parcours ouvert, par vraie
+    // journée (parcours_data.js › parcoursImageFindDays).
+    if (isParcoursPage()) {
+        const source = pkg.parcoursImageFindDays?.();
+        if (findDays.revision !== source?.revision) {
+            findDays = { revision: source?.revision ?? null, dayCounts: source?.dayCounts || [] };
+        }
+        return findDays.dayCounts;
+    }
     // Page Mes poses : les jalons comptent les trouvailles REÇUES (logs des
     // autres joueurs sur les caches posées), fournies par le moteur.
     if (isPosesPage()) {
@@ -702,29 +711,52 @@ export function imageFindTotal() {
 // jalon jamais atteint omis. [{ day (dateToDayNumber), kind, name }].
 export function getImageScheduleMarks() {
     const marks = [];
+    const parcours = isParcoursPage();
     for (const item of drawableItems()) {
         const schedule = scheduleOf(item);
         if (!schedule) continue;
-        const bounds = scheduleBounds(schedule, imageFindDate);
+        const limits = scheduleLimits(schedule);
         // Sans nom : « Image N » comme la liste de l'onglet (images_ui.js).
         const name = item.name || pkg.t('Image ${n}', { n: pageItems().indexOf(item) + 1 });
-        for (const [kind, iso] of [['in', bounds.start], ['out', bounds.end]]) {
-            if (!iso || iso === SCHEDULE_UNREACHED) continue;
-            const day = isoToDayNumber(iso);
+        for (const [kind, value] of [['in', limits.start], ['out', limits.end]]) {
+            if (value == null || !Number.isFinite(value) || value >= UNREACHED_DAY) continue;
+            // Parcours : quantum → jour fictif de l'axe de la barre.
+            const day = parcours ? pkg.parcoursQuantumDayNumber?.(value) : value;
             if (Number.isFinite(day)) marks.push({ day, kind, name });
         }
     }
     return marks;
 }
 
-// Cible binaire au jour `day` (numéro de jour, dateToDayNumber) : 1 si
-// l'image est dedans, 0 sinon. Les jalons sont convertis en dates.
-function scheduleTargetAt(item, day) {
-    const schedule = scheduleOf(item);
-    if (!schedule || !Number.isFinite(day)) return 1;
+// Unité du planing : numéro de jour (dateToDayNumber) ; sur /parcours, le
+// quantum du moteur (dates fictives) — bornes datées au début de leur
+// journée, jalons au quantum de la trouvaille (parcours_images.mjs).
+const UNREACHED_DAY = isoToDayNumber(SCHEDULE_UNREACHED);
+
+function schedulePosition(date) {
+    if (isParcoursPage()) return pkg.parcoursQuantumOf?.(date) ?? NaN;
+    return dateToDayNumber(date);
+}
+
+// Bornes du planing dans l'unité de schedulePosition ({ start, end }, null =
+// pas de borne). Les jalons sont convertis en dates hors /parcours.
+function scheduleLimits(schedule) {
+    if (isParcoursPage()) return pkg.parcoursImageLimits?.(schedule) || { start: null, end: null };
     const bounds = scheduleBounds(schedule, imageFindDate);
-    if (bounds.start && day < isoToDayNumber(bounds.start)) return 0;
-    if (bounds.end && day >= isoToDayNumber(bounds.end)) return 0;
+    return {
+        start: bounds.start ? isoToDayNumber(bounds.start) : null,
+        end: bounds.end ? isoToDayNumber(bounds.end) : null,
+    };
+}
+
+// Cible binaire à la position `pos` (schedulePosition) : 1 si l'image est
+// dedans, 0 sinon.
+function scheduleTargetAt(item, pos) {
+    const schedule = scheduleOf(item);
+    if (!schedule || !Number.isFinite(pos)) return 1;
+    const limits = scheduleLimits(schedule);
+    if (limits.start != null && pos < limits.start) return 0;
+    if (limits.end != null && pos >= limits.end) return 0;
     return 1;
 }
 
@@ -814,13 +846,13 @@ export function refreshImageScheduleOpacity() {
 // accumulateStatsForDates) : lance les fondus dont la cible a changé.
 // `now` = horloge des points ; null = saut (aperçu en pause) : instantané.
 export function syncImagesToDate(day, now) {
-    const dayNumber = dateToDayNumber(day);
-    if (!Number.isFinite(dayNumber)) return;
+    const pos = schedulePosition(day);
+    if (!Number.isFinite(pos)) return;
     let changed = false;
     for (const item of pageItems()) {
         const schedule = scheduleOf(item);
         if (!schedule) continue;
-        const to = scheduleTargetAt(item, dayNumber);
+        const to = scheduleTargetAt(item, pos);
         const state = scheduleStates.get(item.id);
         if ((state ? state.to : 1) === to) continue;
         const instant = !Number.isFinite(now) || !(schedule.fade > 0);
@@ -841,7 +873,7 @@ export function syncImagesToDate(day, now) {
 // déjà dedans est pleine dès la première frame.
 export function resetImagesForAnimation(startDate) {
     if (!(startDate instanceof Date)) return;
-    const dayBefore = dateToDayNumber(startDate) - 1;
+    const dayBefore = schedulePosition(startDate) - 1;
     let changed = false;
     for (const item of pageItems()) {
         const schedule = scheduleOf(item);

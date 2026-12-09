@@ -6376,6 +6376,10 @@ export function showLifecycleRestState() {
     // Panneaux Stats : retour aux totaux de l'état de fin (repos).
     pkg.refreshStatsPanels?.();
     pkg.showZonesRest?.();
+    // Au repos, le planing d'apparition des images est ignoré (comme
+    // showRestInfos de la page principale) — sans cela, une image planifiée
+    // gardait après l'arrêt l'état du dernier jour joué.
+    pkg.syncImagesToRest?.();
     mapDirtyTracker.markDirty();
     try { map.render(); } catch (_) {}
 }

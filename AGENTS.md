@@ -177,7 +177,10 @@ Autres repères :
 - Même famille : `images` (images de l'onglet Images) est une préférence
   globale ; un spec qui en pose doit remettre
   `PUT /api/settings {images: {enabled: true, items: []}}` en sortant —
-  exemple dans `images.spec.mjs` (`afterEach`). Les fichiers envoyés
+  exemple dans `images.spec.mjs` (`afterEach`) ; sur /parcours, la liste
+  `parcours_items` (`images-parcours.spec.mjs`), dont le planing se
+  compare en quanta : un saut vise `new Date(2000, 0, 1 + q)`, `q` pris
+  dans `getParcoursSnapshot().timeline.stopQ` (arrondi au-dessus). Les fichiers envoyés
   (`POST /api/images`) restent dans `images/` du runtime E2E jusqu'au retrait
   manuel dans la bibliothèque ; seuls les envois interrompus sont balayés.
   Une image posée en tuile d'un tableau de la page Statistiques

@@ -76,6 +76,12 @@ import {
 } from './parcours_timeline.mjs';
 import { chaptersForUpload, createChapterLog } from './parcours_chapters.mjs';
 import { parcoursDayOfQ, parcoursStatsByDate } from './parcours_stats.mjs';
+import {
+    parcoursFindDayCounts,
+    parcoursImageIndex,
+    parcoursScheduleIssue,
+    parcoursScheduleQuanta,
+} from './parcours_images.mjs';
 import { createParcoursTimelineBar, slotLabels } from './parcours_tbar.mjs';
 import { createParcoursAdjust } from './parcours_adjust.mjs';
 import { createParcoursStyleUI } from './parcours_style_ui.mjs';
@@ -569,6 +575,10 @@ function applyTimeline({ fit = false } = {}) {
     // Panneaux Stats : l'index (parcoursStatsFinds) suit timelineRevision,
     // il suffit de redessiner — totaux du parcours au repos.
     pkg.refreshStatsPanels?.();
+    // Onglet Images : jalons de trouvailles et avertissement du planing
+    // relus sur la nouvelle chronologie (parcoursImageLimits suit
+    // timelineRevision).
+    pkg.refreshImagesForData?.();
 }
 
 // Carte d'état vide de la carte (app.html) : elle s'affiche dès que le
@@ -757,6 +767,63 @@ export function parcoursStatsDate(date) {
     const iso = parcoursDayOfQ(timeline, dayIndexOf(quantumBase, date));
     const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
     return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null;
+}
+
+// --- Images planifiées (parcours_images.mjs) --------------------------------
+//
+// Le planing des images (onglet Images, images_panels.js) se compare ici en
+// quanta du moteur, pas en jours : bornes datées au début de leur journée,
+// jalons de trouvailles au quantum de la trouvaille.
+
+let imageIndexMemo = null;    // { revision, index, dayCounts } de `timeline`
+
+function imageIndex() {
+    if (!timeline) return null;
+    if (imageIndexMemo?.revision !== timelineRevision) {
+        const index = parcoursImageIndex(timeline);
+        imageIndexMemo = { revision: timelineRevision, index, dayCounts: parcoursFindDayCounts(index) };
+    }
+    return imageIndexMemo;
+}
+
+// Bornes d'un planing en quanta ({ start, end }, null = pas de borne).
+export function parcoursImageLimits(schedule) {
+    const memo = imageIndex();
+    return memo ? parcoursScheduleQuanta(memo.index, schedule) : { start: null, end: null };
+}
+
+// Trouvailles par vraie journée ({ revision, dayCounts }) : dates des
+// jalons affichées par l'onglet, total des trouvailles du parcours.
+export function parcoursImageFindDays() {
+    const memo = imageIndex();
+    return { revision: `parcours:${memo?.revision ?? 'none'}`, dayCounts: memo?.dayCounts || [] };
+}
+
+// Quantum joué à une date du moteur, et numéro de jour (dateToDayNumber)
+// de la date fictive d'un quantum — l'axe de la barre de chronologie.
+export function parcoursQuantumOf(date) {
+    return dayIndexOf(quantumBase, date);
+}
+export function parcoursQuantumDayNumber(q) {
+    return quantumBase.originDay + q;
+}
+
+// Avertissement du planing de l'onglet : `issue` (parcours_images.mjs ›
+// parcoursScheduleIssue) et vraies dates de la première et de la dernière
+// journée, pour le message.
+export function parcoursImageScheduleCheck(schedule) {
+    const memo = imageIndex();
+    if (!memo) return { issue: null, start: null, end: null };
+    const days = memo.index.days;
+    const dateOf = (iso) => {
+        const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+        return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null;
+    };
+    return {
+        issue: parcoursScheduleIssue(parcoursScheduleQuanta(memo.index, schedule), memo.index.quanta),
+        start: dateOf(days[0]?.date),
+        end: dateOf(days[days.length - 1]?.date),
+    };
 }
 
 function parcoursEnd() {

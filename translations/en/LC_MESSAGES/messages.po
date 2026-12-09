@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 21:08+0100\n"
+"POT-Creation-Date: 2026-12-09 08:17+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -5906,7 +5906,7 @@ msgstr ""
 msgid "Image"
 msgstr "Image"
 
-#: static/js/images_panels.js:875 static/js/images_ui.js:226
+#: static/js/images_panels.js:887 static/js/images_ui.js:226
 #, python-brace-format
 msgid "Image ${n}"
 msgstr "Image ${n}"
@@ -5921,8 +5921,8 @@ msgstr "Wait for the recording to finish before editing the images."
 #: static/js/images_ui.js:930 static/js/images_ui.js:938
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
-#: static/js/images_ui.js:1194 static/js/images_ui.js:1971
-#: static/js/images_ui.js:1976 templates/app.html:262 templates/guide.html:59
+#: static/js/images_ui.js:1194 static/js/images_ui.js:1990
+#: static/js/images_ui.js:1995 templates/app.html:259 templates/guide.html:59
 #: templates/guide.html:126 templates/guide.html:430 templates/guide.html:432
 #: templates/menu_images.html:32
 msgid "Images"
@@ -6063,7 +6063,7 @@ msgid "Cette image sera supprimée définitivement de la bibliothèque."
 msgstr "This image will be permanently deleted from the library."
 
 #: static/js/images_ui.js:1107 static/js/images_ui.js:1153
-#: static/js/images_ui.js:1356 static/js/images_ui.js:2453
+#: static/js/images_ui.js:1356 static/js/images_ui.js:2477
 #: static/js/parcours_list.mjs:206 static/js/parcours_list.mjs:479
 #: static/js/parcours_photos_panel.mjs:1236
 #: static/js/parcours_photos_panel.mjs:1243 static/js/parcours_plan.mjs:1377
@@ -6184,7 +6184,7 @@ msgstr "On ${date}"
 msgid "Jamais atteinte : ${total} trouvaille(s) au total"
 msgstr "Never reached: ${total} find(s) in total"
 
-#: static/js/images_ui.js:1932
+#: static/js/images_ui.js:1949
 #, python-brace-format
 msgid ""
 "La trouvaille n°${n} n'est jamais atteinte (${total} au total) : l'image "
@@ -6193,13 +6193,19 @@ msgstr ""
 "Find no. ${n} is never reached (${total} in total): the image will not be"
 " visible."
 
-#: static/js/images_ui.js:1935
+#: static/js/images_ui.js:1952
+msgid ""
+"La disparition ne vient pas après l'apparition : l'image ne sera jamais "
+"visible."
+msgstr "It disappears no later than it appears: the image will never be visible."
+
+#: static/js/images_ui.js:1954
 msgid ""
 "La disparition tombe le jour de l'apparition : l'image ne sera jamais "
 "visible."
 msgstr "It disappears on the day it appears: the image will never be visible."
 
-#: static/js/images_ui.js:1937
+#: static/js/images_ui.js:1956
 msgid ""
 "« Disparaît le » tombe le jour de l'apparition : l'image ne sera jamais "
 "visible."
@@ -6207,7 +6213,7 @@ msgstr ""
 "“Disappears on” falls on the day it appears: the image will never be "
 "visible."
 
-#: static/js/images_ui.js:1940
+#: static/js/images_ui.js:1959
 #, python-brace-format
 msgid ""
 "L'image n'apparaît qu'après la fin de l'animation (${date}) : elle ne "
@@ -6216,7 +6222,7 @@ msgstr ""
 "The image only appears after the end of the animation (${date}): it will "
 "not be visible in the video."
 
-#: static/js/images_ui.js:1943
+#: static/js/images_ui.js:1962
 #, python-brace-format
 msgid ""
 "L'image disparaît avant le début de l'animation (${date}) : elle ne sera "
@@ -6225,11 +6231,11 @@ msgstr ""
 "The image disappears before the start of the animation (${date}): it will"
 " not be visible in the video."
 
-#: static/js/images_ui.js:1971
+#: static/js/images_ui.js:1990
 msgid "Attendez la fin de l'enregistrement."
 msgstr "Wait for the recording to finish."
 
-#: static/js/images_ui.js:1975
+#: static/js/images_ui.js:1994
 msgid ""
 "Lancez l'aperçu et mettez-le en pause sur le jour voulu (barre de "
 "chronologie), puis recliquez."
@@ -6237,17 +6243,17 @@ msgstr ""
 "Start the preview and pause it on the day you want (timeline bar), then "
 "click again."
 
-#: static/js/images_ui.js:2017 static/js/stats_ui.js:1732
+#: static/js/images_ui.js:2041 static/js/stats_ui.js:1732
 #, python-brace-format
 msgid "Préréglage « ${name} » appliqué"
 msgstr "Preset “${name}” applied"
 
-#: static/js/images_ui.js:2451
+#: static/js/images_ui.js:2475
 #, python-brace-format
 msgid "${n} image(s) seront supprimées définitivement de la bibliothèque."
 msgstr "${n} image(s) will be permanently deleted from the library."
 
-#: static/js/images_ui.js:2452
+#: static/js/images_ui.js:2476
 msgid "Nettoyer la bibliothèque"
 msgstr "Clean up the library"
 
@@ -7219,38 +7225,38 @@ msgstr "No canvas found in the map"
 msgid "Échec conversion canvas en blob"
 msgstr "Canvas to blob conversion failed"
 
-#: static/js/mapgl.js:6728 static/js/mapgl.js:6803
+#: static/js/mapgl.js:6732 static/js/mapgl.js:6807
 msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr "No movement to draw for this selection."
 
-#: static/js/mapgl.js:6728 static/js/mapgl.js:6730 static/js/mapgl.js:6803
+#: static/js/mapgl.js:6732 static/js/mapgl.js:6734 static/js/mapgl.js:6807
 #: templates/guide.html:233 templates/menu_style.html:86
 #: templates/menu_style.html:90
 msgid "Trajet"
 msgstr "Route"
 
-#: static/js/mapgl.js:6730
+#: static/js/mapgl.js:6734
 msgid ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
 msgstr "Very busy days: automatic grouping applied at the chosen radius."
 
-#: static/js/mapgl.js:7292 static/js/mapgl.js:7535
+#: static/js/mapgl.js:7296 static/js/mapgl.js:7539
 msgid ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
 msgstr "No cache visible on screen: move the map over your points."
 
-#: static/js/mapgl.js:7292 templates/guide.html:683
+#: static/js/mapgl.js:7296 templates/guide.html:683
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr "Names"
 
-#: static/js/mapgl.js:7531
+#: static/js/mapgl.js:7535
 msgid "Choisissez d’abord une forme de flash."
 msgstr "First choose a flash shape."
 
-#: static/js/mapgl.js:7531 static/js/mapgl.js:7535 templates/guide.html:229
+#: static/js/mapgl.js:7535 static/js/mapgl.js:7539 templates/guide.html:229
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr "Flash"
@@ -7385,9 +7391,9 @@ msgstr "Stop playback before adjusting the trip."
 
 #: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
 #: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
-#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:421
-#: static/js/parcours_data.js:1026 static/js/parcours_data.js:1377
-#: static/js/parcours_data.js:1737 static/js/parcours_data.js:1923
+#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:533
+#: static/js/parcours_data.js:1323 static/js/parcours_data.js:1734
+#: static/js/parcours_data.js:2166 static/js/parcours_data.js:2386
 #: static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
 #: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:134
@@ -7630,16 +7636,16 @@ msgstr "${count} cache pages added or updated."
 msgid "Compléter depuis geocaching.com"
 msgstr "Complete from geocaching.com"
 
-#: static/js/parcours_data.js:421
+#: static/js/parcours_data.js:533
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "The trip will open when the animation ends."
 
-#: static/js/parcours_data.js:596
+#: static/js/parcours_data.js:756
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr "No finds in “${name}” (${range})."
 
-#: static/js/parcours_data.js:600
+#: static/js/parcours_data.js:760
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
@@ -7648,48 +7654,48 @@ msgstr ""
 "Your latest imported find is from ${date}: re-import your My Finds file "
 "on the My Geocaches page, or change the dates."
 
-#: static/js/parcours_data.js:603
+#: static/js/parcours_data.js:763
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr "Your first find is from ${date}: change the dates of the trip."
 
-#: static/js/parcours_data.js:605
+#: static/js/parcours_data.js:765
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Change the dates of the trip to cover days with finds."
 
-#: static/js/parcours_data.js:839 static/js/parcours_stops_panel.mjs:1395
+#: static/js/parcours_data.js:1099 static/js/parcours_stops_panel.mjs:1395
 msgid "Lire depuis ici"
 msgstr "Play from here"
 
-#: static/js/parcours_data.js:863 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1132 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 msgid "Une journée"
 msgstr "One day"
 
-#: static/js/parcours_data.js:863 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1132 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 #: static/js/stats_panels.js:1342 static/js/ui.js:7197
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} days"
 
-#: static/js/parcours_data.js:929
+#: static/js/parcours_data.js:1204
 msgid "Reprendre le suivi"
 msgstr "Resume following"
 
-#: static/js/parcours_data.js:976
+#: static/js/parcours_data.js:1263
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routes © OpenStreetMap contributors, openrouteservice"
 
-#: static/js/parcours_data.js:977
+#: static/js/parcours_data.js:1264
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routes © OpenStreetMap contributors, FOSSGIS"
 
-#: static/js/parcours_data.js:1026
+#: static/js/parcours_data.js:1323
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Playback settings could not be saved."
 
-#: static/js/parcours_data.js:1308
+#: static/js/parcours_data.js:1658
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -7697,32 +7703,32 @@ msgstr ""
 "Undo all adjustments of this trip (order, times, days, exclusions)? "
 "Places you added are kept."
 
-#: static/js/parcours_data.js:1309
+#: static/js/parcours_data.js:1659
 msgid "Annuler les ajustements"
 msgstr "Undo the adjustments"
 
-#: static/js/parcours_data.js:1312
+#: static/js/parcours_data.js:1662
 msgid "Tout annuler"
 msgstr "Undo everything"
 
-#: static/js/parcours_data.js:1377
+#: static/js/parcours_data.js:1734
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "The photo settings could not be saved."
 
-#: static/js/parcours_data.js:1486
+#: static/js/parcours_data.js:1864
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Open photo ${name} in the Photos tab"
 
-#: static/js/parcours_data.js:1737
+#: static/js/parcours_data.js:2166
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "The travel mode could not be saved."
 
-#: static/js/parcours_data.js:1922
+#: static/js/parcours_data.js:2385
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Open a trip to see its title cards on the map."
 
-#: static/js/parcours_data.js:1923
+#: static/js/parcours_data.js:2386
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -7805,7 +7811,7 @@ msgstr "Stopping…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:1135
 #: static/js/stats_page_video.js:2333 static/js/ui.js:804
-#: templates/app.html:287 templates/app.html:288 templates/guide.html:136
+#: templates/app.html:283 templates/app.html:284 templates/guide.html:136
 #: templates/guide.html:346 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
@@ -8508,8 +8514,8 @@ msgid "Dupliquer le parcours"
 msgstr "Duplicate trip"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:989
-#: static/js/stats_page_cards.js:462 templates/app.html:278
-#: templates/app.html:279 templates/guide.html:136 templates/guide.html:345
+#: static/js/stats_page_cards.js:462 templates/app.html:274
+#: templates/app.html:275 templates/guide.html:136 templates/guide.html:345
 #: templates/guide.html:351 templates/guide.html:585 templates/guide.html:782
 #: templates/menu_animation.html:51 templates/menu_data.html:271
 #: templates/menu_data.html:427 templates/menu_data_evolution.html:35
@@ -15257,8 +15263,8 @@ msgstr "Pause / Resume"
 msgid "Arrêter l'animation"
 msgstr "Stop the animation"
 
-#: templates/app.html:107 templates/app.html:108 templates/app.html:319
-#: templates/app.html:320 templates/guide.html:356 templates/guide.html:363
+#: templates/app.html:107 templates/app.html:108 templates/app.html:315
+#: templates/app.html:316 templates/guide.html:356 templates/guide.html:363
 msgid "Barre de chronologie"
 msgstr "Timeline bar"
 
@@ -15391,61 +15397,61 @@ msgstr "Animation & video"
 msgid "Stats"
 msgstr "Stats"
 
-#: templates/app.html:265
+#: templates/app.html:261
 msgid "Photos"
 msgstr "Photos"
 
-#: templates/app.html:268 templates/guide.html:62 templates/guide.html:126
+#: templates/app.html:264 templates/guide.html:62 templates/guide.html:126
 #: templates/guide.html:468 templates/guide.html:474
 msgid "Zones"
 msgstr "Areas"
 
-#: templates/app.html:270 templates/guide.html:65 templates/guide.html:126
+#: templates/app.html:266 templates/guide.html:65 templates/guide.html:126
 #: templates/guide.html:503 templates/guide.html:505
 msgid "Préférences"
 msgstr "Preferences"
 
-#: templates/app.html:270 templates/menu_informations.html:10
+#: templates/app.html:266 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr "Settings"
 
-#: templates/app.html:274 templates/app.html:275 templates/guide.html:136
+#: templates/app.html:270 templates/app.html:271 templates/guide.html:136
 #: templates/guide.html:344 templates/guide.html:351
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Preview"
 
-#: templates/app.html:282 templates/app.html:283 templates/app.html:284
+#: templates/app.html:278 templates/app.html:279 templates/app.html:280
 #: templates/guide.html:136 templates/guide.html:346
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
 
-#: templates/app.html:283 templates/menu_animation.html:57
+#: templates/app.html:279 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr "Resume"
 
-#: templates/app.html:295
+#: templates/app.html:291
 msgid "Disposition carte / réglages"
 msgstr "Map / settings layout"
 
-#: templates/app.html:297 templates/app.html:298
+#: templates/app.html:293 templates/app.html:294
 msgid "Grande carte"
 msgstr "Large map"
 
-#: templates/app.html:302 templates/app.html:303
+#: templates/app.html:298 templates/app.html:299
 msgid "Disposition équilibrée"
 msgstr "Balanced layout"
 
-#: templates/app.html:307 templates/app.html:308
+#: templates/app.html:303 templates/app.html:304
 msgid "Grands réglages"
 msgstr "Large settings panel"
 
-#: templates/app.html:312 templates/app.html:313
+#: templates/app.html:308 templates/app.html:309
 msgid "Panneau latéral"
 msgstr "Side panel"
 
-#: templates/app.html:329 templates/app.html:330 templates/guide.html:347
+#: templates/app.html:325 templates/app.html:326 templates/guide.html:347
 msgid "Plein écran"
 msgstr "Fullscreen"
 

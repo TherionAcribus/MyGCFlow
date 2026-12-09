@@ -8,7 +8,7 @@
 // par un debounce. Les actions discrètes (ajout, suppression,
 // réordonnancement) vident aussitôt la file.
 import * as pkg from './index.js';
-import { APP_MODES, appMode, isEvolutionPage } from './app_mode.mjs';
+import { APP_MODES, appMode, isEvolutionPage, isParcoursPage } from './app_mode.mjs';
 import { makeDebouncedSettingsSaver } from './settings_api.mjs';
 import { reportSave } from './saved_indicator.mjs';
 import {
@@ -1661,20 +1661,35 @@ function renderScheduleWarning(item) {
     const warning = $('imageScheduleWarning');
     if (!warning) return;
     const schedule = effectiveSchedule(item);
-    const range = pkg.getTimelineState?.() || null;
-    const rangeStart = range ? pkg.formatDateIso?.(range.start) : null;
-    const rangeEnd = range ? pkg.formatDateIso?.(range.end) : null;
     const byFind = schedule?.by === 'find';
     const total = byFind ? (pkg.imageFindTotal?.() ?? 0) : 0;
     // Jalons sans données chargées : rien à comparer.
     const bounds = byFind && total === 0
         ? { start: null, end: null }
         : scheduleBounds(schedule, (n) => pkg.imageFindDate?.(n) ?? null);
-    const issue = scheduleRangeIssue(bounds, rangeStart, rangeEnd);
+    let range;
+    let issue;
+    if (isParcoursPage()) {
+        // Page Parcours : dates du moteur fictives — période et verdict
+        // viennent de la chronologie (quanta, parcours_images.mjs), les
+        // jalons au quantum près : deux trouvailles du même jour ne font
+        // pas une fenêtre vide.
+        const check = pkg.parcoursImageScheduleCheck?.(schedule) || {};
+        range = check.start && check.end ? { start: check.start, end: check.end } : null;
+        issue = check.issue ?? null;
+    } else {
+        range = pkg.getTimelineState?.() || null;
+        issue = scheduleRangeIssue(bounds, range ? pkg.formatDateIso?.(range.start) : null,
+            range ? pkg.formatDateIso?.(range.end) : null);
+    }
+    const rangeStart = range ? pkg.formatDateIso?.(range.start) : null;
+    const rangeEnd = range ? pkg.formatDateIso?.(range.end) : null;
     let message = '';
     if (byFind && bounds.start === SCHEDULE_UNREACHED) {
         message = pkg.t("La trouvaille n°${n} n'est jamais atteinte (${total} au total) : l'image ne sera pas visible.",
             { n: schedule.start_find, total });
+    } else if (issue === 'empty' && byFind && isParcoursPage()) {
+        message = pkg.t("La disparition ne vient pas après l'apparition : l'image ne sera jamais visible.");
     } else if (issue === 'empty' && byFind) {
         message = pkg.t("La disparition tombe le jour de l'apparition : l'image ne sera jamais visible.");
     } else if (issue === 'empty') {
@@ -1714,7 +1729,10 @@ function scheduleFromPreview(which, button) {
             'info', pkg.t('Images'), 6000);
         return;
     }
-    const day = pkg.formatDateIso?.(state.position);
+    // Page Parcours : la vraie date de la journée jouée, pas la date fictive
+    // du quantum.
+    const shown = isParcoursPage() ? pkg.parcoursStatsDate?.(state.position) : state.position;
+    const day = shown ? pkg.formatDateIso?.(shown) : null;
     if (!day) return;
     updateSelected((target) => {
         target.schedule.by = 'date';
