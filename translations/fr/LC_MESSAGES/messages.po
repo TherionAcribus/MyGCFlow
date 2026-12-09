@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 08:17+0100\n"
+"POT-Creation-Date: 2026-12-09 12:28+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -253,7 +253,7 @@ msgstr "Traitement vidéo"
 msgid "Traitement ffmpeg"
 msgstr "Traitement ffmpeg"
 
-#: capture.py:1364 static/js/mapgl.js:4665 templates/guide.html:368
+#: capture.py:1364 static/js/mapgl.js:4665 templates/guide.html:371
 #: templates/modal_video_ready.html:9
 msgid "Vidéo prête"
 msgstr "Vidéo prête"
@@ -832,7 +832,7 @@ msgstr "Base de données"
 
 #: blueprints/core.py:198 static/js/evolution_data.js:441
 #: static/js/poses_data.js:286 static/js/stats_page_exports.js:242
-#: templates/guide.html:181 templates/guide.html:189 templates/guide.html:739
+#: templates/guide.html:184 templates/guide.html:192 templates/guide.html:809
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:129
 #: templates/menu_data_poses.html:63 templates/menu_filtre.html:65
 #: templates/stats_page.html:106 templates/stats_page.html:420
@@ -845,8 +845,8 @@ msgid "Paramètres"
 msgstr "Paramètres"
 
 #: static/js/stats_page_exports.js:160 templates/app.html:255
-#: templates/guide.html:47 templates/guide.html:104 templates/guide.html:126
-#: templates/guide.html:154 templates/guide.html:174
+#: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
+#: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
 #: templates/menu_filtre.html:122 templates/menu_filtre.html:131
 #: templates/menu_filtre.html:147 templates/menu_filtre.html:156
@@ -854,9 +854,9 @@ msgstr "Paramètres"
 msgid "Données"
 msgstr "Données"
 
-#: templates/app.html:256 templates/guide.html:50 templates/guide.html:109
-#: templates/guide.html:126 templates/guide.html:204 templates/guide.html:206
-#: templates/guide.html:653 templates/menu_names.html:32
+#: templates/app.html:256 templates/guide.html:50 templates/guide.html:112
+#: templates/guide.html:129 templates/guide.html:207 templates/guide.html:209
+#: templates/guide.html:656 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr "Style"
@@ -889,7 +889,7 @@ msgstr "Jours %(first)s à %(last)s"
 msgid "Choisir fichier"
 msgstr "Choisir fichier"
 
-#: blueprints/core.py:199 templates/guide.html:211 templates/menu_style.html:77
+#: blueprints/core.py:199 templates/guide.html:214 templates/menu_style.html:77
 #: templates/menu_style.html:101
 msgid "Cartes"
 msgstr "Cartes"
@@ -1923,7 +1923,7 @@ msgstr ""
 #: static/js/ui.js:1963 static/js/ui.js:9820 static/js/ui.js:9873
 #: static/js/ui.js:10056 static/js/ui.js:10153 static/js/ui.js:10207
 #: static/js/ui.js:10231 static/js/ui.js:10285 static/js/ui.js:10293
-#: static/js/ui.js:10301 static/js/ui.js:10442 templates/guide.html:314
+#: static/js/ui.js:10301 static/js/ui.js:10442 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:392
 #: templates/stats_page.html:916
 msgid "Musique"
@@ -2288,7 +2288,7 @@ msgstr ""
 msgid "Confirmation de suppression"
 msgstr "Confirmation de suppression"
 
-#: static/js/bdd.js:2049 templates/guide.html:195 templates/menu_data.html:85
+#: static/js/bdd.js:2049 templates/guide.html:198 templates/menu_data.html:85
 msgid "Supprimer mes géocaches"
 msgstr "Supprimer mes géocaches"
 
@@ -2827,7 +2827,7 @@ msgstr "Pour comparer les périodes"
 msgid "Par caractéristique"
 msgstr "Par caractéristique"
 
-#: static/js/chart_labels.mjs:219 templates/guide.html:762
+#: static/js/chart_labels.mjs:219 templates/guide.html:832
 msgid "Sur une carte"
 msgstr "Sur une carte"
 
@@ -4532,15 +4532,15 @@ msgstr "Les caches de la zone"
 msgid "Cartes de la zone"
 msgstr "Cartes de la zone"
 
-#: static/js/chart_labels.mjs:562 templates/guide.html:750
+#: static/js/chart_labels.mjs:562 templates/guide.html:820
 msgid "Mes défis"
 msgstr "Mes défis"
 
-#: static/js/chart_labels.mjs:563 templates/guide.html:761
+#: static/js/chart_labels.mjs:563 templates/guide.html:831
 msgid "Mes cartes"
 msgstr "Mes cartes"
 
-#: static/js/chart_labels.mjs:564 templates/guide.html:771
+#: static/js/chart_labels.mjs:564 templates/guide.html:841
 msgid "Séries et records"
 msgstr "Séries et records"
 
@@ -4898,12 +4898,12 @@ msgstr "Source"
 #: static/js/chart_labels.mjs:837 static/js/labs.js:564 static/js/labs.js:606
 #: static/js/labs.js:1294 static/js/labs.js:1464 static/js/labs.js:1499
 #: static/js/labs.js:1515 static/js/labs.js:1525
-#: templates/_filter_cache_attrs.html:37 templates/guide.html:579
+#: templates/_filter_cache_attrs.html:37 templates/guide.html:582
 #: templates/menu_filtre.html:19
 msgid "Lab Caches"
 msgstr "Lab Caches"
 
-#: static/js/chart_labels.mjs:837 templates/guide.html:579
+#: static/js/chart_labels.mjs:837 templates/guide.html:582
 #: templates/menu_filtre.html:18
 msgid "Géocaches"
 msgstr "Géocaches"
@@ -5865,7 +5865,7 @@ msgid "Erreur lors de la suppression"
 msgstr "Erreur lors de la suppression"
 
 #: static/js/gc_logs.js:897 static/js/gc_logs.js:1053
-#: static/js/parcours_collect.js:268 templates/guide.html:603
+#: static/js/parcours_collect.js:268 templates/guide.html:606
 msgid "MyGCFlow — Mes logs"
 msgstr "MyGCFlow — Mes logs"
 
@@ -5887,8 +5887,8 @@ msgid "Le périmètre de collecte n'a pas pu être enregistré"
 msgstr "Le périmètre de collecte n'a pas pu être enregistré"
 
 #: static/js/gc_logs.js:962 static/js/gc_logs.js:982 static/js/gc_logs.js:1011
-#: templates/guide.html:73 templates/guide.html:177 templates/guide.html:601
-#: templates/guide.html:670 templates/menu_data.html:289
+#: templates/guide.html:73 templates/guide.html:180 templates/guide.html:604
+#: templates/guide.html:673 templates/menu_data.html:289
 msgid "Mes logs"
 msgstr "Mes logs"
 
@@ -5947,7 +5947,7 @@ msgstr "Attendez la fin de l'enregistrement pour modifier les images."
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1990
 #: static/js/images_ui.js:1995 templates/app.html:259 templates/guide.html:59
-#: templates/guide.html:126 templates/guide.html:430 templates/guide.html:432
+#: templates/guide.html:129 templates/guide.html:433 templates/guide.html:435
 #: templates/menu_images.html:32
 msgid "Images"
 msgstr "Images"
@@ -6302,7 +6302,7 @@ msgstr ""
 "cliquez-le depuis la page de vos logs Adventure Lab."
 
 #: static/js/labs.js:167 static/js/labs.js:1394 static/js/parcours_labs.js:231
-#: templates/guide.html:556
+#: templates/guide.html:559
 msgid "MyGCFlow — Lab Caches"
 msgstr "MyGCFlow — Lab Caches"
 
@@ -6752,7 +6752,7 @@ msgstr ""
 "Position et date sont présentes mais leur état est incohérent — aucune "
 "correction possible ici."
 
-#: static/js/labs.js:1821 templates/guide.html:249
+#: static/js/labs.js:1821 templates/guide.html:252
 #: templates/menu_cards_parcours.html:215 templates/menu_images.html:163
 #: templates/menu_informations.html:147 templates/menu_stats.html:313
 msgid "Position"
@@ -6807,7 +6807,7 @@ msgstr ""
 "Supprimer toutes vos étapes Lab Caches ? Vos géocaches sont conservées. "
 "Cette action est irréversible."
 
-#: static/js/labs.js:2168 templates/guide.html:195 templates/guide.html:585
+#: static/js/labs.js:2168 templates/guide.html:198 templates/guide.html:588
 #: templates/menu_data.html:275
 msgid "Supprimer mes Lab Caches"
 msgstr "Supprimer mes Lab Caches"
@@ -7273,8 +7273,8 @@ msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr "Aucun déplacement à tracer pour cette sélection."
 
 #: static/js/mapgl.js:6732 static/js/mapgl.js:6734 static/js/mapgl.js:6807
-#: templates/guide.html:233 templates/menu_style.html:86
-#: templates/menu_style.html:90
+#: templates/guide.html:236 templates/guide.html:757
+#: templates/menu_style.html:86 templates/menu_style.html:90
 msgid "Trajet"
 msgstr "Trajet"
 
@@ -7294,7 +7294,7 @@ msgstr ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
 
-#: static/js/mapgl.js:7296 templates/guide.html:683
+#: static/js/mapgl.js:7296 templates/guide.html:686
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr "Pseudos"
@@ -7303,7 +7303,7 @@ msgstr "Pseudos"
 msgid "Choisissez d’abord une forme de flash."
 msgstr "Choisissez d’abord une forme de flash."
 
-#: static/js/mapgl.js:7535 static/js/mapgl.js:7539 templates/guide.html:229
+#: static/js/mapgl.js:7535 static/js/mapgl.js:7539 templates/guide.html:232
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr "Flash"
@@ -7448,7 +7448,8 @@ msgstr "Arrêtez la lecture avant d’ajuster le parcours."
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
 #: static/js/parcours_upload.mjs:200 templates/_app_header.html:29
 #: templates/_app_header.html:31 templates/_scope_badges.html:43
-#: templates/app.html:41
+#: templates/app.html:41 templates/guide.html:86 templates/guide.html:134
+#: templates/guide.html:715
 msgid "Parcours"
 msgstr "Parcours"
 
@@ -7683,7 +7684,7 @@ msgid "${count} fiches de caches ajoutées ou mises à jour."
 msgstr "${count} fiches de caches ajoutées ou mises à jour."
 
 #: static/js/parcours_collect.js:464 static/js/parcours_collect.js:472
-#: templates/menu_data_parcours.html:384
+#: templates/guide.html:745 templates/menu_data_parcours.html:384
 msgid "Compléter depuis geocaching.com"
 msgstr "Compléter depuis geocaching.com"
 
@@ -7864,8 +7865,8 @@ msgstr "Arrêt…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:1135
 #: static/js/stats_page_video.js:2333 static/js/ui.js:804
-#: templates/app.html:283 templates/app.html:284 templates/guide.html:136
-#: templates/guide.html:346 templates/menu_animation.html:61
+#: templates/app.html:283 templates/app.html:284 templates/guide.html:139
+#: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
 msgid "Arrêter"
@@ -7907,7 +7908,8 @@ msgid "recherche arrêtée avant la fin"
 msgstr "recherche arrêtée avant la fin"
 
 #: static/js/parcours_gps_panel.mjs:248 static/js/parcours_gps_panel.mjs:292
-#: static/js/parcours_gps_panel.mjs:391 templates/menu_data_parcours.html:199
+#: static/js/parcours_gps_panel.mjs:391 templates/guide.html:742
+#: templates/menu_data_parcours.html:199
 msgid "GPS Garmin"
 msgstr "GPS Garmin"
 
@@ -8520,7 +8522,7 @@ msgstr "Aucune nouvelle étape Lab placée à ces dates."
 
 #: static/js/parcours_labs.js:280 static/js/stats_panels.js:1035
 #: static/js/stats_panels.js:1067 templates/_filter_cache_attrs.html:38
-#: templates/menu_data_parcours.html:319
+#: templates/guide.html:744 templates/menu_data_parcours.html:319
 msgid "Adventure Lab"
 msgstr "Adventure Lab"
 
@@ -8569,11 +8571,12 @@ msgstr "Dupliquer le parcours"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:989
 #: static/js/stats_page_cards.js:462 templates/app.html:274
-#: templates/app.html:275 templates/guide.html:136 templates/guide.html:345
-#: templates/guide.html:351 templates/guide.html:585 templates/guide.html:782
-#: templates/menu_animation.html:51 templates/menu_data.html:271
-#: templates/menu_data.html:427 templates/menu_data_evolution.html:35
-#: templates/menu_zones.html:188 templates/stats_page.html:124
+#: templates/app.html:275 templates/guide.html:139 templates/guide.html:348
+#: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
+#: templates/guide.html:852 templates/menu_animation.html:51
+#: templates/menu_data.html:271 templates/menu_data.html:427
+#: templates/menu_data_evolution.html:35 templates/menu_zones.html:188
+#: templates/stats_page.html:124
 msgid "Exporter"
 msgstr "Exporter"
 
@@ -8581,7 +8584,7 @@ msgstr "Exporter"
 msgid "Exporter le parcours (sélection, ajustements, lieux)"
 msgstr "Exporter le parcours (sélection, ajustements, lieux)"
 
-#: static/js/parcours_list.mjs:200
+#: static/js/parcours_list.mjs:200 templates/guide.html:766
 msgid "Exporter tout"
 msgstr "Exporter tout"
 
@@ -9392,7 +9395,7 @@ msgid "Retirer ce point de passage"
 msgstr "Retirer ce point de passage"
 
 #: static/js/parcours_plan.mjs:762 static/js/parcours_stops_panel.mjs:1766
-#: templates/guide.html:315 templates/menu_animation.html:423
+#: templates/guide.html:318 templates/menu_animation.html:423
 #: templates/menu_images.html:96
 msgid "Retirer"
 msgstr "Retirer"
@@ -10645,13 +10648,13 @@ msgstr "un par visiteur"
 
 #: static/js/profiles.js:53 static/js/stats_page_links.js:453
 #: templates/_app_header.html:19 templates/_app_header.html:21
-#: templates/app.html:41 templates/guide.html:131 templates/guide.html:640
+#: templates/app.html:41 templates/guide.html:134 templates/guide.html:643
 msgid "Évolution"
 msgstr "Évolution"
 
 #: static/js/profiles.js:53 static/js/stats_page_links.js:451
 #: templates/_app_header.html:14 templates/_app_header.html:16
-#: templates/guide.html:131 templates/guide.html:174 templates/guide.html:640
+#: templates/guide.html:134 templates/guide.html:177 templates/guide.html:643
 #: templates/menu_data.html:27
 msgid "Mes Géocaches"
 msgstr "Mes Géocaches"
@@ -11042,7 +11045,7 @@ msgstr ""
 msgid "Conseil"
 msgstr "Conseil"
 
-#: static/js/recording_perf.js:201 templates/guide.html:257
+#: static/js/recording_perf.js:201 templates/guide.html:260
 #: templates/menu_filtre.html:85 templates/menu_informations.html:405
 #: templates/stats_page.html:668 templates/stats_page.html:847
 msgid "Appliquer"
@@ -11288,7 +11291,7 @@ msgstr "Image supprimée."
 msgid "Taille du graphique modifiée."
 msgstr "Taille du graphique modifiée."
 
-#: static/js/stats_page_cards.js:119 templates/guide.html:722
+#: static/js/stats_page_cards.js:119 templates/guide.html:792
 #: templates/stats_page.html:129 templates/stats_page.html:144
 #: templates/stats_page.html:260
 msgid "Ajouter un graphique"
@@ -11619,15 +11622,15 @@ msgstr "Imprimer"
 msgid "Ce tableau de bord est vide."
 msgstr "Ce tableau de bord est vide."
 
-#: static/js/stats_page_dashboard.js:334 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:334 templates/guide.html:852
 msgid "Enregistrer le tableau en image (PNG)"
 msgstr "Enregistrer le tableau en image (PNG)"
 
-#: static/js/stats_page_dashboard.js:335 templates/guide.html:782
+#: static/js/stats_page_dashboard.js:335 templates/guide.html:852
 msgid "Copier l'image du tableau"
 msgstr "Copier l'image du tableau"
 
-#: static/js/stats_page_dashboard.js:336 templates/guide.html:797
+#: static/js/stats_page_dashboard.js:336 templates/guide.html:867
 msgid "Créer la vidéo du tableau…"
 msgstr "Créer la vidéo du tableau…"
 
@@ -11912,7 +11915,7 @@ msgid "Graphique enregistré."
 msgstr "Graphique enregistré."
 
 #: static/js/stats_page_exports.js:29 static/js/stats_page_exports.js:138
-#: templates/guide.html:717 templates/stats_page.html:97
+#: templates/guide.html:787 templates/stats_page.html:97
 msgid "Période"
 msgstr "Période"
 
@@ -12075,8 +12078,8 @@ msgstr "Ajouter une image"
 msgid "Modifier l'image"
 msgstr "Modifier l'image"
 
-#: static/js/stats_page_image.js:102 templates/guide.html:389
-#: templates/guide.html:437 templates/menu_data_parcours.html:627
+#: static/js/stats_page_image.js:102 templates/guide.html:392
+#: templates/guide.html:440 templates/menu_data_parcours.html:627
 #: templates/menu_images.html:103 templates/menu_stats.html:57
 #: templates/stats_page.html:804
 msgid "Ajouter"
@@ -12169,7 +12172,7 @@ msgstr ""
 msgid "Filtrer ce tableau sur « ${scope} »."
 msgstr "Filtrer ce tableau sur « ${scope} »."
 
-#: static/js/stats_page_links.js:355 templates/guide.html:792
+#: static/js/stats_page_links.js:355 templates/guide.html:862
 msgid "Filtrer ce tableau"
 msgstr "Filtrer ce tableau"
 
@@ -12197,7 +12200,7 @@ msgstr ""
 
 #: static/js/stats_page_links.js:452 templates/_app_header.html:24
 #: templates/_app_header.html:26 templates/app.html:41 templates/guide.html:83
-#: templates/guide.html:131 templates/guide.html:619 templates/guide.html:670
+#: templates/guide.html:134 templates/guide.html:622 templates/guide.html:673
 msgid "Mes poses"
 msgstr "Mes poses"
 
@@ -12424,7 +12427,7 @@ msgstr "Moyennes"
 msgid "Marquées"
 msgstr "Marquées"
 
-#: static/js/stats_page_themes.js:140 templates/guide.html:396
+#: static/js/stats_page_themes.js:140 templates/guide.html:399
 msgid "Anneaux"
 msgstr "Anneaux"
 
@@ -12750,7 +12753,7 @@ msgid "Réglages de la carte repris."
 msgstr "Réglages de la carte repris."
 
 #: static/js/stats_page_video.js:1135 static/js/ui.js:795
-#: templates/guide.html:324 templates/menu_animation.html:517
+#: templates/guide.html:327 templates/menu_animation.html:517
 #: templates/stats_page.html:921
 msgid "Écouter"
 msgstr "Écouter"
@@ -13150,22 +13153,22 @@ msgstr "Trouvailles reçues mois × année"
 msgid "Chiffres clés de mes poses"
 msgstr "Chiffres clés de mes poses"
 
-#: static/js/stats_panels.js:1002 templates/guide.html:391
+#: static/js/stats_panels.js:1002 templates/guide.html:394
 #: templates/menu_stats.html:482
 msgid "Matrice D/T"
 msgstr "Matrice D/T"
 
-#: static/js/stats_panels.js:1003 templates/guide.html:392
+#: static/js/stats_panels.js:1003 templates/guide.html:395
 #: templates/menu_stats.html:483
 msgid "Grille Jasmer"
 msgstr "Grille Jasmer"
 
-#: static/js/stats_panels.js:1004 templates/guide.html:393
+#: static/js/stats_panels.js:1004 templates/guide.html:396
 #: templates/menu_stats.html:484
 msgid "Trouvailles mois × année"
 msgstr "Trouvailles mois × année"
 
-#: static/js/stats_panels.js:1005 templates/guide.html:394
+#: static/js/stats_panels.js:1005 templates/guide.html:397
 #: templates/menu_stats.html:485
 msgid "Calendrier 366"
 msgstr "Calendrier 366"
@@ -13211,13 +13214,13 @@ msgstr "Poses cumulées"
 msgid "Archivages cumulés"
 msgstr "Archivages cumulés"
 
-#: static/js/stats_panels.js:1026 templates/guide.html:397
+#: static/js/stats_panels.js:1026 templates/guide.html:400
 #: templates/menu_stats.html:491
 msgid "Progression des trouvailles"
 msgstr "Progression des trouvailles"
 
 #: static/js/stats_panels.js:1027 static/js/stats_ui.js:195
-#: templates/guide.html:398 templates/menu_stats.html:489
+#: templates/guide.html:401 templates/menu_stats.html:489
 msgid "Chiffres clés"
 msgstr "Chiffres clés"
 
@@ -14016,7 +14019,7 @@ msgstr "Les morceaux de l'enchaînement sont déjà équilibrés entre eux."
 msgid "Arrêtez l'animation pour écouter la musique seule."
 msgstr "Arrêtez l'animation pour écouter la musique seule."
 
-#: static/js/ui.js:796 templates/guide.html:324
+#: static/js/ui.js:796 templates/guide.html:327
 #: templates/menu_animation.html:521
 msgid "Écouter la fin"
 msgstr "Écouter la fin"
@@ -14156,8 +14159,8 @@ msgstr "Aucun préréglage enregistré"
 msgid "Nombre maximal de préréglages atteint (${max})."
 msgstr "Nombre maximal de préréglages atteint (${max})."
 
-#: static/js/ui.js:5268 static/js/ui.js:5274 templates/guide.html:190
-#: templates/guide.html:480 templates/menu_filtre.html:81
+#: static/js/ui.js:5268 static/js/ui.js:5274 templates/guide.html:193
+#: templates/guide.html:483 templates/menu_filtre.html:81
 #: templates/menu_filtre.html:82 templates/menu_images.html:224
 #: templates/menu_info_parcours.html:85 templates/menu_stats.html:374
 #: templates/menu_zones.html:77
@@ -14556,7 +14559,7 @@ msgstr "Blanc de ${s} s détecté à la fin de la musique."
 msgid "Masquer le favori et les instructions"
 msgstr "Masquer le favori et les instructions"
 
-#: static/js/utils.js:263 templates/guide.html:565 templates/menu_data.html:268
+#: static/js/utils.js:263 templates/guide.html:568 templates/menu_data.html:268
 #: templates/menu_data.html:424
 msgid "Afficher le favori et les instructions"
 msgstr "Afficher le favori et les instructions"
@@ -15020,7 +15023,7 @@ msgid "Mode"
 msgstr "Mode"
 
 #: templates/_app_header.html:36 templates/_app_header.html:38
-#: templates/guide.html:86 templates/guide.html:131 templates/guide.html:712
+#: templates/guide.html:89 templates/guide.html:134 templates/guide.html:782
 #: templates/stats_page.html:27
 msgid "Statistiques"
 msgstr "Statistiques"
@@ -15029,8 +15032,8 @@ msgstr "Statistiques"
 msgid "Guide"
 msgstr "Guide"
 
-#: templates/_app_header.html:50 templates/guide.html:236
-#: templates/guide.html:513 templates/menu_cards_parcours.html:143
+#: templates/_app_header.html:50 templates/guide.html:239
+#: templates/guide.html:516 templates/menu_cards_parcours.html:143
 #: templates/menu_images.html:215 templates/menu_names.html:282
 #: templates/menu_options.html:31 templates/menu_photos_parcours.html:264
 #: templates/menu_stats.html:365 templates/menu_trail.html:94
@@ -15042,7 +15045,7 @@ msgstr "Apparence"
 msgid "Système"
 msgstr "Système"
 
-#: templates/_app_header.html:61 templates/guide.html:516
+#: templates/_app_header.html:61 templates/guide.html:519
 #: templates/menu_options.html:147
 msgid "Quitter MyGCFlow"
 msgstr "Quitter MyGCFlow"
@@ -15324,7 +15327,7 @@ msgstr ""
 "Réglage du thème actif : appliqué immédiatement, mais conservé seulement "
 "après un clic sur « Sauvegarder » dans la section Thèmes."
 
-#: templates/_scope_badges.html:29 templates/guide.html:262
+#: templates/_scope_badges.html:29 templates/guide.html:265
 #: templates/menu_style.html:16
 msgid "Thème"
 msgstr "Thème"
@@ -15387,7 +15390,7 @@ msgid "Arrêter l'animation"
 msgstr "Arrêter l'animation"
 
 #: templates/app.html:107 templates/app.html:108 templates/app.html:315
-#: templates/app.html:316 templates/guide.html:356 templates/guide.html:363
+#: templates/app.html:316 templates/guide.html:359 templates/guide.html:366
 msgid "Barre de chronologie"
 msgstr "Barre de chronologie"
 
@@ -15440,7 +15443,8 @@ msgstr "Créer un parcours"
 msgid "Changer les dates"
 msgstr "Changer les dates"
 
-#: templates/app.html:164 templates/menu_data_parcours.html:47
+#: templates/app.html:164 templates/guide.html:716
+#: templates/menu_data_parcours.html:47
 msgid "Suggestions"
 msgstr "Suggestions"
 
@@ -15456,7 +15460,7 @@ msgstr ""
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr "Chargez votre fichier .gpx pour commencer"
 
-#: templates/app.html:174 templates/guide.html:174 templates/menu_data.html:40
+#: templates/app.html:174 templates/guide.html:177 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr "Sélectionner et charger un fichier .gpx"
 
@@ -15512,27 +15516,28 @@ msgstr "Courbe de progression"
 msgid "Redimensionner la carte"
 msgstr "Redimensionner la carte"
 
-#: templates/app.html:257 templates/guide.html:53 templates/guide.html:114
-#: templates/guide.html:126 templates/guide.html:275 templates/guide.html:277
+#: templates/app.html:257 templates/guide.html:53 templates/guide.html:117
+#: templates/guide.html:129 templates/guide.html:278 templates/guide.html:280
+#: templates/guide.html:756
 msgid "Animation & vidéo"
 msgstr "Animation & vidéo"
 
-#: templates/app.html:258 templates/guide.html:56 templates/guide.html:126
-#: templates/guide.html:382 templates/guide.html:384
+#: templates/app.html:258 templates/guide.html:56 templates/guide.html:129
+#: templates/guide.html:385 templates/guide.html:387
 msgid "Stats"
 msgstr "Stats"
 
-#: templates/app.html:261
+#: templates/app.html:261 templates/guide.html:750
 msgid "Photos"
 msgstr "Photos"
 
-#: templates/app.html:264 templates/guide.html:62 templates/guide.html:126
-#: templates/guide.html:468 templates/guide.html:474
+#: templates/app.html:264 templates/guide.html:62 templates/guide.html:129
+#: templates/guide.html:471 templates/guide.html:477
 msgid "Zones"
 msgstr "Zones"
 
-#: templates/app.html:266 templates/guide.html:65 templates/guide.html:126
-#: templates/guide.html:503 templates/guide.html:505
+#: templates/app.html:266 templates/guide.html:65 templates/guide.html:129
+#: templates/guide.html:506 templates/guide.html:508
 msgid "Préférences"
 msgstr "Préférences"
 
@@ -15540,14 +15545,14 @@ msgstr "Préférences"
 msgid "Réglages"
 msgstr "Réglages"
 
-#: templates/app.html:270 templates/app.html:271 templates/guide.html:136
-#: templates/guide.html:344 templates/guide.html:351
+#: templates/app.html:270 templates/app.html:271 templates/guide.html:139
+#: templates/guide.html:347 templates/guide.html:354
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Prévisualiser"
 
 #: templates/app.html:278 templates/app.html:279 templates/app.html:280
-#: templates/guide.html:136 templates/guide.html:346
+#: templates/guide.html:139 templates/guide.html:349
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
@@ -15576,7 +15581,7 @@ msgstr "Grands réglages"
 msgid "Panneau latéral"
 msgstr "Panneau latéral"
 
-#: templates/app.html:325 templates/app.html:326 templates/guide.html:347
+#: templates/app.html:325 templates/app.html:326 templates/guide.html:350
 msgid "Plein écran"
 msgstr "Plein écran"
 
@@ -15585,7 +15590,7 @@ msgstr "Plein écran"
 msgid "Mode d'emploi"
 msgstr "Mode d'emploi"
 
-#: templates/guide.html:29 templates/guide.html:538
+#: templates/guide.html:29 templates/guide.html:541
 msgid "Retour à l'application"
 msgstr "Retour à l'application"
 
@@ -15605,8 +15610,8 @@ msgstr "Pas à pas"
 msgid "Autres sources"
 msgstr "Autres sources"
 
-#: templates/guide.html:70 templates/guide.html:175 templates/guide.html:195
-#: templates/guide.html:554 templates/menu_data.html:101
+#: templates/guide.html:70 templates/guide.html:178 templates/guide.html:198
+#: templates/guide.html:557 templates/menu_data.html:101
 msgid "Mes Lab Caches"
 msgstr "Mes Lab Caches"
 
@@ -15622,11 +15627,11 @@ msgstr "Évolution d'une zone"
 msgid "Autres pages"
 msgstr "Autres pages"
 
-#: templates/guide.html:97 templates/modal_first_use.html:9
+#: templates/guide.html:100 templates/modal_first_use.html:9
 msgid "Bienvenue dans MyGCFlow !"
 msgstr "Bienvenue dans MyGCFlow !"
 
-#: templates/guide.html:98
+#: templates/guide.html:101
 msgid ""
 "MyGCFlow transforme vos trouvailles de géocaching en une carte animée que"
 " vous pouvez personnaliser et enregistrer en vidéo. Suivez ce guide pas à"
@@ -15638,53 +15643,53 @@ msgstr ""
 " pas : chargez vos données, choisissez un style, lancez l'animation, puis"
 " habillez la carte de statistiques, d'images ou de zones colorées."
 
-#: templates/guide.html:105
+#: templates/guide.html:108
 msgid "Chargez votre fichier .gpx et filtrez vos caches"
 msgstr "Chargez votre fichier .gpx et filtrez vos caches"
 
-#: templates/guide.html:110
+#: templates/guide.html:113
 msgid "Personnalisez la carte, les points et les titres"
 msgstr "Personnalisez la carte, les points et les titres"
 
-#: templates/guide.html:115
+#: templates/guide.html:118
 msgid "Lancez et enregistrez votre vidéo"
 msgstr "Lancez et enregistrez votre vidéo"
 
-#: templates/guide.html:119
+#: templates/guide.html:122
 msgid "Habillage"
 msgstr "Habillage"
 
-#: templates/guide.html:120
+#: templates/guide.html:123
 msgid "Ajoutez statistiques, images et zones colorées"
 msgstr "Ajoutez statistiques, images et zones colorées"
 
-#: templates/guide.html:126
+#: templates/guide.html:129
 msgid "Astuce : en haut de l'application, des onglets"
 msgstr "Astuce : en haut de l'application, des onglets"
 
-#: templates/guide.html:126 templates/guide.html:131 templates/guide.html:248
-#: templates/guide.html:317 templates/guide.html:346 templates/guide.html:517
+#: templates/guide.html:129 templates/guide.html:134 templates/guide.html:251
+#: templates/guide.html:320 templates/guide.html:349 templates/guide.html:520
 #: templates/menu_names.html:105
 msgid "et"
 msgstr "et"
 
-#: templates/guide.html:126
+#: templates/guide.html:129
 msgid "correspondent aux sections de ce guide."
 msgstr "correspondent aux sections de ce guide."
 
-#: templates/guide.html:131
-msgid "L'en-tête mène aux quatre pages de l'application :"
-msgstr "L'en-tête mène aux quatre pages de l'application :"
+#: templates/guide.html:134
+msgid "L'en-tête mène aux cinq pages de l'application :"
+msgstr "L'en-tête mène aux cinq pages de l'application :"
 
-#: templates/guide.html:131
+#: templates/guide.html:134
 msgid "— la carte de vos trouvailles, décrite pas à pas ci-dessous —,"
 msgstr "— la carte de vos trouvailles, décrite pas à pas ci-dessous —,"
 
-#: templates/guide.html:131
+#: templates/guide.html:134
 msgid ", présentées en fin de guide."
 msgstr ", présentées en fin de guide."
 
-#: templates/guide.html:136
+#: templates/guide.html:139
 msgid ""
 "La barre supérieure reste toujours visible : elle regroupe les actions "
 "rapides"
@@ -15692,7 +15697,7 @@ msgstr ""
 "La barre supérieure reste toujours visible : elle regroupe les actions "
 "rapides"
 
-#: templates/guide.html:136
+#: templates/guide.html:139
 msgid ""
 "ainsi que quatre dispositions d'écran — Grande carte, Équilibrée, Grands "
 "réglages ou Panneau latéral."
@@ -15700,11 +15705,11 @@ msgstr ""
 "ainsi que quatre dispositions d'écran — Grande carte, Équilibrée, Grands "
 "réglages ou Panneau latéral."
 
-#: templates/guide.html:141
+#: templates/guide.html:144
 msgid "MyGCFlow est fortement inspiré de"
 msgstr "MyGCFlow est fortement inspiré de"
 
-#: templates/guide.html:141
+#: templates/guide.html:144
 msgid ""
 "le projet de GarenKreiz qui anime les trouvailles de géocaching sur une "
 "carte. Merci à lui pour l'idée !"
@@ -15712,23 +15717,23 @@ msgstr ""
 "le projet de GarenKreiz qui anime les trouvailles de géocaching sur une "
 "carte. Merci à lui pour l'idée !"
 
-#: templates/guide.html:146 templates/menu_options.html:161
+#: templates/guide.html:149 templates/menu_options.html:161
 msgid "Une question, un problème, une suggestion ?"
 msgstr "Une question, un problème, une suggestion ?"
 
-#: templates/guide.html:146
+#: templates/guide.html:149
 msgid "Écrivez-moi via mon"
 msgstr "Écrivez-moi via mon"
 
-#: templates/guide.html:146
+#: templates/guide.html:149
 msgid "profil Geocaching"
 msgstr "profil Geocaching"
 
-#: templates/guide.html:146
+#: templates/guide.html:149
 msgid "ou par mail :"
 msgstr "ou par mail :"
 
-#: templates/guide.html:156
+#: templates/guide.html:159
 msgid ""
 "Tout commence ici : importez vos trouvailles puis sélectionnez celles que"
 " vous voulez afficher."
@@ -15736,27 +15741,27 @@ msgstr ""
 "Tout commence ici : importez vos trouvailles puis sélectionnez celles que"
 " vous voulez afficher."
 
-#: templates/guide.html:160
+#: templates/guide.html:163
 msgid "Récupérez votre fichier .gpx"
 msgstr "Récupérez votre fichier .gpx"
 
-#: templates/guide.html:161
+#: templates/guide.html:164
 msgid "Connectez-vous à geocaching.com, puis allez dans"
 msgstr "Connectez-vous à geocaching.com, puis allez dans"
 
-#: templates/guide.html:161
+#: templates/guide.html:164
 msgid "(en bas de la page). Cliquez sur"
 msgstr "(en bas de la page). Cliquez sur"
 
-#: templates/guide.html:161
+#: templates/guide.html:164
 msgid "pour générer le fichier, puis téléchargez-le une fois prêt."
 msgstr "pour générer le fichier, puis téléchargez-le une fois prêt."
 
-#: templates/guide.html:162 templates/modal_first_use.html:24
+#: templates/guide.html:165 templates/modal_first_use.html:24
 msgid "Ouvrir mes Pocket Queries sur geocaching.com"
 msgstr "Ouvrir mes Pocket Queries sur geocaching.com"
 
-#: templates/guide.html:165
+#: templates/guide.html:168
 msgid ""
 "Le fichier arrive par e-mail et reste téléchargeable dans l'onglet "
 "\"Pocket Queries Ready for Download\" (au format .zip, que MyGCFlow "
@@ -15768,7 +15773,7 @@ msgstr ""
 "accepte directement : inutile de le décompresser). La Pocket Query \"My "
 "Finds\" ne peut être générée qu'une fois tous les 3 jours."
 
-#: templates/guide.html:169
+#: templates/guide.html:172
 msgid ""
 "Le fichier .gpx contient toutes vos caches trouvées avec leur date et "
 "leurs coordonnées : c'est le carburant de l'animation."
@@ -15776,23 +15781,24 @@ msgstr ""
 "Le fichier .gpx contient toutes vos caches trouvées avec leur date et "
 "leurs coordonnées : c'est le carburant de l'animation."
 
-#: templates/guide.html:173
+#: templates/guide.html:176
 msgid "Chargez le fichier dans MyGCFlow"
 msgstr "Chargez le fichier dans MyGCFlow"
 
-#: templates/guide.html:174 templates/guide.html:474 templates/guide.html:653
+#: templates/guide.html:177 templates/guide.html:477 templates/guide.html:656
+#: templates/guide.html:756
 msgid "Dans l'onglet"
 msgstr "Dans l'onglet"
 
-#: templates/guide.html:174
+#: templates/guide.html:177
 msgid "section"
 msgstr "section"
 
-#: templates/guide.html:174
+#: templates/guide.html:177
 msgid "cliquez sur"
 msgstr "cliquez sur"
 
-#: templates/guide.html:174
+#: templates/guide.html:177
 msgid ""
 "et choisissez votre fichier — ou glissez-déposez-le n'importe où sur la "
 "page. Le nombre de caches importées s'affiche une fois le chargement "
@@ -15802,11 +15808,11 @@ msgstr ""
 "page. Le nombre de caches importées s'affiche une fois le chargement "
 "terminé."
 
-#: templates/guide.html:175 templates/guide.html:195
+#: templates/guide.html:178 templates/guide.html:198
 msgid "La carte"
 msgstr "La carte"
 
-#: templates/guide.html:175
+#: templates/guide.html:178
 msgid ""
 "juste en dessous, accueille vos étapes d'Adventure Lab — une autre source"
 " de découvertes, décrite dans la section"
@@ -15814,11 +15820,11 @@ msgstr ""
 "juste en dessous, accueille vos étapes d'Adventure Lab — une autre source"
 " de découvertes, décrite dans la section"
 
-#: templates/guide.html:175
+#: templates/guide.html:178
 msgid "de ce guide."
 msgstr "de ce guide."
 
-#: templates/guide.html:176
+#: templates/guide.html:179
 msgid ""
 "Une base est déjà chargée ? Un aperçu « Remplacer mes géocaches ? » "
 "montre d'abord ce que le nouveau fichier change ; rien n'est remplacé "
@@ -15828,35 +15834,35 @@ msgstr ""
 "montre d'abord ce que le nouveau fichier change ; rien n'est remplacé "
 "avant"
 
-#: templates/guide.html:176 templates/menu_data.html:647
+#: templates/guide.html:179 templates/menu_data.html:647
 msgid "Remplacer ma base"
 msgstr "Remplacer ma base"
 
-#: templates/guide.html:176
+#: templates/guide.html:179
 msgid ". Vos Lab Caches et vos logs sont conservés."
 msgstr ". Vos Lab Caches et vos logs sont conservés."
 
-#: templates/guide.html:177
+#: templates/guide.html:180
 msgid "Plus bas, la carte"
 msgstr "Plus bas, la carte"
 
-#: templates/guide.html:177
+#: templates/guide.html:180
 msgid "ajoute vos DNF et vos caches posées — voir la section"
 msgstr "ajoute vos DNF et vos caches posées — voir la section"
 
-#: templates/guide.html:180
+#: templates/guide.html:183
 msgid "Filtrez vos caches"
 msgstr "Filtrez vos caches"
 
-#: templates/guide.html:181
+#: templates/guide.html:184
 msgid "Dans la section"
 msgstr "Dans la section"
 
-#: templates/guide.html:181
+#: templates/guide.html:184
 msgid "affinez la sélection selon vos besoins :"
 msgstr "affinez la sélection selon vos besoins :"
 
-#: templates/guide.html:183
+#: templates/guide.html:186
 msgid ""
 "par type de cache (Traditional, Mystery, Multi…, Adventure Lab pour les "
 "étapes Lab)"
@@ -15864,28 +15870,28 @@ msgstr ""
 "par type de cache (Traditional, Mystery, Multi…, Adventure Lab pour les "
 "étapes Lab)"
 
-#: templates/guide.html:184
+#: templates/guide.html:187
 msgid "par taille, difficulté ou terrain"
 msgstr "par taille, difficulté ou terrain"
 
-#: templates/guide.html:185
+#: templates/guide.html:188
 msgid "par période — de découverte ou de pose (dates de début et de fin)"
 msgstr "par période — de découverte ou de pose (dates de début et de fin)"
 
-#: templates/guide.html:186
+#: templates/guide.html:189
 msgid "par pays ou région"
 msgstr "par pays ou région"
 
-#: templates/guide.html:188
+#: templates/guide.html:191
 msgid "En tête du panneau, le sélecteur"
 msgstr "En tête du panneau, le sélecteur"
 
-#: templates/guide.html:188 templates/guide.html:579
+#: templates/guide.html:191 templates/guide.html:582
 #: templates/menu_filtre.html:16 templates/menu_filtre.html:17
 msgid "Découvertes affichées"
 msgstr "Découvertes affichées"
 
-#: templates/guide.html:188
+#: templates/guide.html:191
 msgid ""
 "choisit la source des points : les géocaches, les étapes Lab, ou les deux"
 " mélangées chronologiquement."
@@ -15893,24 +15899,24 @@ msgstr ""
 "choisit la source des points : les géocaches, les étapes Lab, ou les deux"
 " mélangées chronologiquement."
 
-#: templates/guide.html:189
+#: templates/guide.html:192
 msgid "Le badge"
 msgstr "Le badge"
 
-#: templates/guide.html:189
+#: templates/guide.html:192
 msgid "dans le titre de la carte"
 msgstr "dans le titre de la carte"
 
-#: templates/guide.html:189
+#: templates/guide.html:192
 msgid "indique combien de caches sont retenues par rapport au total."
 msgstr "indique combien de caches sont retenues par rapport au total."
 
-#: templates/guide.html:190 templates/guide.html:420 templates/guide.html:459
-#: templates/guide.html:717
+#: templates/guide.html:193 templates/guide.html:423 templates/guide.html:462
+#: templates/guide.html:787
 msgid "Le menu"
 msgstr "Le menu"
 
-#: templates/guide.html:190
+#: templates/guide.html:193
 msgid ""
 "enregistre une combinaison de filtres sous un nom, pour la réappliquer "
 "d'un clic ;"
@@ -15918,33 +15924,33 @@ msgstr ""
 "enregistre une combinaison de filtres sous un nom, pour la réappliquer "
 "d'un clic ;"
 
-#: templates/guide.html:190 templates/menu_data_evolution.html:140
+#: templates/guide.html:193 templates/menu_data_evolution.html:140
 #: templates/menu_data_poses.html:70 templates/menu_filtre.html:89
 msgid "Réinitialiser tous les filtres"
 msgstr "Réinitialiser tous les filtres"
 
-#: templates/guide.html:190
+#: templates/guide.html:193
 msgid "repart de toutes vos caches."
 msgstr "repart de toutes vos caches."
 
-#: templates/guide.html:190 templates/menu_filtre.html:98
+#: templates/guide.html:193 templates/menu_filtre.html:98
 msgid "Exporter la sélection"
 msgstr "Exporter la sélection"
 
-#: templates/guide.html:190
+#: templates/guide.html:193
 msgid "enregistre les caches retenues dans un fichier GPX ou CSV."
 msgstr "enregistre les caches retenues dans un fichier GPX ou CSV."
 
-#: templates/guide.html:191
+#: templates/guide.html:194
 msgid "Sous les filtres, le réglage"
 msgstr "Sous les filtres, le réglage"
 
-#: templates/guide.html:191 templates/menu_filtre.html:206
+#: templates/guide.html:194 templates/menu_filtre.html:206
 #: templates/menu_filtre.html:207
 msgid "Caches sans localisation (locationless)"
 msgstr "Caches sans localisation (locationless)"
 
-#: templates/guide.html:191
+#: templates/guide.html:194
 msgid ""
 "décide si ces caches, toujours comptées, ont aussi un point sur la carte "
 ": leur position dans le fichier est fictive."
@@ -15952,34 +15958,34 @@ msgstr ""
 "décide si ces caches, toujours comptées, ont aussi un point sur la carte "
 ": leur position dans le fichier est fictive."
 
-#: templates/guide.html:194
+#: templates/guide.html:197
 msgid "Repartir de zéro (optionnel)"
 msgstr "Repartir de zéro (optionnel)"
 
-#: templates/guide.html:195 templates/guide.html:324 templates/guide.html:325
-#: templates/guide.html:356 templates/guide.html:389 templates/guide.html:437
-#: templates/guide.html:722 templates/guide.html:739 templates/guide.html:782
-#: templates/guide.html:786
+#: templates/guide.html:198 templates/guide.html:327 templates/guide.html:328
+#: templates/guide.html:359 templates/guide.html:392 templates/guide.html:440
+#: templates/guide.html:792 templates/guide.html:809 templates/guide.html:852
+#: templates/guide.html:856
 msgid "Le bouton"
 msgstr "Le bouton"
 
-#: templates/guide.html:195
+#: templates/guide.html:198
 msgid ", dans les options avancées de la carte,"
 msgstr ", dans les options avancées de la carte,"
 
-#: templates/guide.html:195
+#: templates/guide.html:198
 msgid "supprime les données chargées si vous voulez importer un autre fichier."
 msgstr "supprime les données chargées si vous voulez importer un autre fichier."
 
-#: templates/guide.html:195
+#: templates/guide.html:198
 msgid "a son propre bouton"
 msgstr "a son propre bouton"
 
-#: templates/guide.html:195
+#: templates/guide.html:198
 msgid "indépendant."
 msgstr "indépendant."
 
-#: templates/guide.html:206
+#: templates/guide.html:209
 msgid ""
 "Donnez à votre carte l'apparence que vous souhaitez : fond de carte, "
 "points, titres et effets. Tout se règle dans l'onglet"
@@ -15987,33 +15993,33 @@ msgstr ""
 "Donnez à votre carte l'apparence que vous souhaitez : fond de carte, "
 "points, titres et effets. Tout se règle dans l'onglet"
 
-#: templates/guide.html:210
+#: templates/guide.html:213
 msgid "Choisissez un fond de carte"
 msgstr "Choisissez un fond de carte"
 
-#: templates/guide.html:211 templates/guide.html:221 templates/guide.html:229
-#: templates/guide.html:233 templates/guide.html:246 templates/guide.html:329
-#: templates/guide.html:683
+#: templates/guide.html:214 templates/guide.html:224 templates/guide.html:232
+#: templates/guide.html:236 templates/guide.html:249 templates/guide.html:332
+#: templates/guide.html:686
 msgid "Dans le sous-onglet"
 msgstr "Dans le sous-onglet"
 
-#: templates/guide.html:211
+#: templates/guide.html:214
 msgid "sélectionnez un style :"
 msgstr "sélectionnez un style :"
 
-#: templates/guide.html:213
+#: templates/guide.html:216
 msgid "OpenStreetMap, carte classique colorée"
 msgstr "OpenStreetMap, carte classique colorée"
 
-#: templates/guide.html:214
+#: templates/guide.html:217
 msgid "noir et blanc, version claire ou sombre"
 msgstr "noir et blanc, version claire ou sombre"
 
-#: templates/guide.html:215 templates/menu_style.html:121
+#: templates/guide.html:218 templates/menu_style.html:121
 msgid "Vectorielle"
 msgstr "Vectorielle"
 
-#: templates/guide.html:215
+#: templates/guide.html:218
 msgid ""
 "carte vectorielle dont vous réglez les couleurs (contour, remplissage, "
 "fond) et l'épaisseur des traits"
@@ -16021,37 +16027,37 @@ msgstr ""
 "carte vectorielle dont vous réglez les couleurs (contour, remplissage, "
 "fond) et l'épaisseur des traits"
 
-#: templates/guide.html:216 templates/menu_style.html:126
+#: templates/guide.html:219 templates/menu_style.html:126
 #: templates/menu_style.html:128
 msgid "Aquarelle"
 msgstr "Aquarelle"
 
-#: templates/guide.html:216
+#: templates/guide.html:219
 msgid "rendu aquarelle artistique"
 msgstr "rendu aquarelle artistique"
 
-#: templates/guide.html:220
+#: templates/guide.html:223
 msgid "Personnalisez les points"
 msgstr "Personnalisez les points"
 
-#: templates/guide.html:221 templates/menu_style.html:78
+#: templates/guide.html:224 templates/menu_style.html:78
 #: templates/menu_trail.html:124
 msgid "Points"
 msgstr "Points"
 
-#: templates/guide.html:221
+#: templates/guide.html:224
 msgid "choisissez le mode d'affichage avec l'interrupteur"
 msgstr "choisissez le mode d'affichage avec l'interrupteur"
 
-#: templates/guide.html:221
+#: templates/guide.html:224
 msgid "Icône / Vectoriel"
 msgstr "Icône / Vectoriel"
 
-#: templates/guide.html:223 templates/menu_points.html:86
+#: templates/guide.html:226 templates/menu_points.html:86
 msgid "Vectoriel"
 msgstr "Vectoriel"
 
-#: templates/guide.html:223
+#: templates/guide.html:226
 msgid ""
 "réglez la forme (cercle, triangle), la taille, la couleur du centre et de"
 " la bordure. Les couleurs peuvent suivre le type de cache (Couleurs GC), "
@@ -16061,20 +16067,20 @@ msgstr ""
 " la bordure. Les couleurs peuvent suivre le type de cache (Couleurs GC), "
 "être transparentes ou uniques."
 
-#: templates/guide.html:224 templates/menu_data_parcours.html:607
+#: templates/guide.html:227 templates/menu_data_parcours.html:607
 #: templates/menu_points.html:81
 msgid "Icône"
 msgstr "Icône"
 
-#: templates/guide.html:224
+#: templates/guide.html:227
 msgid "choisissez un jeu d'icônes (Geocaching ou Smiley) et leur taille."
 msgstr "choisissez un jeu d'icônes (Geocaching ou Smiley) et leur taille."
 
-#: templates/guide.html:228
+#: templates/guide.html:231
 msgid "Réglez l'effet « Flash »"
 msgstr "Réglez l'effet « Flash »"
 
-#: templates/guide.html:229
+#: templates/guide.html:232
 msgid ""
 "définissez l'effet joué à l'apparition de chaque cache pendant la vidéo "
 "(forme, taille, durée, couleur) — tout y fait partie du thème."
@@ -16082,19 +16088,19 @@ msgstr ""
 "définissez l'effet joué à l'apparition de chaque cache pendant la vidéo "
 "(forme, taille, durée, couleur) — tout y fait partie du thème."
 
-#: templates/guide.html:232
+#: templates/guide.html:235
 msgid "Tracez votre trajet (optionnel)"
 msgstr "Tracez votre trajet (optionnel)"
 
-#: templates/guide.html:233 templates/guide.html:246
+#: templates/guide.html:236 templates/guide.html:249
 msgid "activez"
 msgstr "activez"
 
-#: templates/guide.html:233 templates/menu_trail.html:16
+#: templates/guide.html:236 templates/menu_trail.html:16
 msgid "Afficher le trajet pendant l'animation"
 msgstr "Afficher le trajet pendant l'animation"
 
-#: templates/guide.html:233
+#: templates/guide.html:236
 msgid ""
 "un trait relie les caches d'un jour à l'autre et arrive sur les nouvelles"
 " caches au moment où elles apparaissent. C'est un trajet indicatif, "
@@ -16106,11 +16112,11 @@ msgstr ""
 "reconstitué d'après les dates : il ne suit ni les routes ni l'ordre réel "
 "de vos visites."
 
-#: templates/guide.html:235 templates/menu_trail.html:44
+#: templates/guide.html:238 templates/menu_trail.html:44
 msgid "Tracé"
 msgstr "Tracé"
 
-#: templates/guide.html:235
+#: templates/guide.html:238
 msgid ""
 "choisissez les étapes (un point par jour, groupes de caches proches ou "
 "toutes les caches), la forme du trait et l'affichage des grands sauts "
@@ -16120,7 +16126,7 @@ msgstr ""
 "toutes les caches), la forme du trait et l'affichage des grands sauts "
 "(arc, pointillés, trait normal ou masqué)."
 
-#: templates/guide.html:236
+#: templates/guide.html:239
 msgid ""
 "partez d'un préréglage (Discret, Voyage, Parcours complet), puis ajustez "
 "couleur, épaisseur, opacité, motif, lueur, tête du trait et durée de la "
@@ -16130,11 +16136,11 @@ msgstr ""
 "couleur, épaisseur, opacité, motif, lueur, tête du trait et durée de la "
 "traînée."
 
-#: templates/guide.html:237 templates/menu_trail.html:21
+#: templates/guide.html:240 templates/menu_trail.html:21
 msgid "Aperçu du trajet"
 msgstr "Aperçu du trajet"
 
-#: templates/guide.html:237
+#: templates/guide.html:240
 msgid ""
 "affiche le trajet calculé sur la carte sans lancer l'animation, pour "
 "vérifier vos réglages."
@@ -16142,7 +16148,7 @@ msgstr ""
 "affiche le trajet calculé sur la carte sans lancer l'animation, pour "
 "vérifier vos réglages."
 
-#: templates/guide.html:241
+#: templates/guide.html:244
 msgid ""
 "La durée maximale du tracé est la seule préférence globale de ce sous-"
 "onglet : elle n'est pas enregistrée dans le thème."
@@ -16150,19 +16156,19 @@ msgstr ""
 "La durée maximale du tracé est la seule préférence globale de ce sous-"
 "onglet : elle n'est pas enregistrée dans le thème."
 
-#: templates/guide.html:245
+#: templates/guide.html:248
 msgid "Ajoutez un titre et des informations"
 msgstr "Ajoutez un titre et des informations"
 
-#: templates/guide.html:246 templates/menu_style.html:94
+#: templates/guide.html:249 templates/menu_style.html:94
 msgid "Titres"
 msgstr "Titres"
 
-#: templates/guide.html:246 templates/menu_informations.html:42
+#: templates/guide.html:249 templates/menu_informations.html:42
 msgid "Afficher un titre"
 msgstr "Afficher un titre"
 
-#: templates/guide.html:246
+#: templates/guide.html:249
 msgid ""
 "et saisissez votre texte. Vous pouvez aussi afficher le nombre de caches "
 "trouvées et la date."
@@ -16170,57 +16176,57 @@ msgstr ""
 "et saisissez votre texte. Vous pouvez aussi afficher le nombre de caches "
 "trouvées et la date."
 
-#: templates/guide.html:248
+#: templates/guide.html:251
 msgid "Basculez entre la cible"
 msgstr "Basculez entre la cible"
 
-#: templates/guide.html:248 templates/menu_informations.html:22
+#: templates/guide.html:251 templates/menu_informations.html:22
 #: templates/menu_informations.html:59 templates/menu_informations.html:60
 #: templates/menu_stats.html:116
 msgid "Titre"
 msgstr "Titre"
 
-#: templates/guide.html:248 templates/guide.html:653
+#: templates/guide.html:251 templates/guide.html:656
 #: templates/menu_informations.html:25
 msgid "Infos"
 msgstr "Infos"
 
-#: templates/guide.html:248
+#: templates/guide.html:251
 msgid "pour les styliser séparément."
 msgstr "pour les styliser séparément."
 
-#: templates/guide.html:249
+#: templates/guide.html:252
 msgid "Réglez le"
 msgstr "Réglez le"
 
-#: templates/guide.html:249 templates/menu_cards_parcours.html:177
+#: templates/guide.html:252 templates/menu_cards_parcours.html:177
 #: templates/menu_info_parcours.html:211 templates/menu_informations.html:144
 #: templates/menu_informations.html:285 templates/menu_stats.html:392
 msgid "Texte"
 msgstr "Texte"
 
-#: templates/guide.html:249
+#: templates/guide.html:252
 msgid "la"
 msgstr "la"
 
-#: templates/guide.html:249 templates/menu_informations.html:145
+#: templates/guide.html:252 templates/menu_informations.html:145
 #: templates/menu_informations.html:250
 msgid "Boîte"
 msgstr "Boîte"
 
-#: templates/guide.html:249
+#: templates/guide.html:252
 msgid "l'"
 msgstr "l'"
 
-#: templates/guide.html:249 templates/menu_informations.html:146
+#: templates/guide.html:252 templates/menu_informations.html:146
 msgid "Ombre"
 msgstr "Ombre"
 
-#: templates/guide.html:249 templates/guide.html:283
+#: templates/guide.html:252 templates/guide.html:286
 msgid "et la"
 msgstr "et la"
 
-#: templates/guide.html:249
+#: templates/guide.html:252
 msgid ""
 "via les onglets dédiés — l'ombre se règle séparément pour la boîte et "
 "pour le texte."
@@ -16228,23 +16234,23 @@ msgstr ""
 "via les onglets dédiés — l'ombre se règle séparément pour la boîte et "
 "pour le texte."
 
-#: templates/guide.html:250
+#: templates/guide.html:253
 msgid "Pour un contrôle total, cochez"
 msgstr "Pour un contrôle total, cochez"
 
-#: templates/guide.html:250
+#: templates/guide.html:253
 msgid "et éditez le style à la main."
 msgstr "et éditez le style à la main."
 
-#: templates/guide.html:251
+#: templates/guide.html:254
 msgid "Toujours dans la cible Infos, une"
 msgstr "Toujours dans la cible Infos, une"
 
-#: templates/guide.html:251 templates/menu_informations.html:124
+#: templates/guide.html:254 templates/menu_informations.html:124
 msgid "Ligne d'informations personnalisée"
 msgstr "Ligne d'informations personnalisée"
 
-#: templates/guide.html:251
+#: templates/guide.html:254
 #, python-brace-format
 msgid ""
 "compose votre propre texte avec des balises remplacées en direct ({date},"
@@ -16255,7 +16261,7 @@ msgstr ""
 " {trouvees}, {total}, {pct}, {dnf}…) ; vide, les cases reprennent la "
 "main."
 
-#: templates/guide.html:252
+#: templates/guide.html:255
 msgid ""
 "La cible Infos peut aussi afficher une légende des symboles des DNF et "
 "des caches posées, quand ils sont sur la carte — et dans la vidéo."
@@ -16263,7 +16269,7 @@ msgstr ""
 "La cible Infos peut aussi afficher une légende des symboles des DNF et "
 "des caches posées, quand ils sont sur la carte — et dans la vidéo."
 
-#: templates/guide.html:253
+#: templates/guide.html:256
 msgid ""
 "Tant que le sous-onglet Titres est ouvert, le titre et le bloc "
 "d'informations se déplacent aussi à la souris sur la carte — aimantés aux"
@@ -16273,23 +16279,23 @@ msgstr ""
 "d'informations se déplacent aussi à la souris sur la carte — aimantés aux"
 " emplacements, Alt pour s'en passer."
 
-#: templates/guide.html:257
+#: templates/guide.html:260
 msgid "N'oubliez pas de cliquer sur"
 msgstr "N'oubliez pas de cliquer sur"
 
-#: templates/guide.html:257
+#: templates/guide.html:260
 msgid "pour valider vos modifications."
 msgstr "pour valider vos modifications."
 
-#: templates/guide.html:261
+#: templates/guide.html:264
 msgid "Sauvegardez votre style dans un thème"
 msgstr "Sauvegardez votre style dans un thème"
 
-#: templates/guide.html:262
+#: templates/guide.html:265
 msgid "La barre"
 msgstr "La barre"
 
-#: templates/guide.html:262
+#: templates/guide.html:265
 msgid ""
 "en haut de l'onglet mémorise toute votre configuration de style — jamais "
 "le rythme, les dates ou la musique, qui sont des préférences globales."
@@ -16297,15 +16303,15 @@ msgstr ""
 "en haut de l'onglet mémorise toute votre configuration de style — jamais "
 "le rythme, les dates ou la musique, qui sont des préférences globales."
 
-#: templates/guide.html:264
+#: templates/guide.html:267
 msgid "Choisissez le thème dans la liste déroulante ;"
 msgstr "Choisissez le thème dans la liste déroulante ;"
 
-#: templates/guide.html:264 templates/menu_style.html:21
+#: templates/guide.html:267 templates/menu_style.html:21
 msgid "Sauvegarder"
 msgstr "Sauvegarder"
 
-#: templates/guide.html:264
+#: templates/guide.html:267
 msgid ""
 "enregistre le thème actif, et son menu « Enregistrer sous… » enregistre "
 "les réglages affichés dans un autre thème — écrasement confirmé — ou dans"
@@ -16317,30 +16323,30 @@ msgstr ""
 " un thème nouveau. Un « • » à côté du nom signale des modifications en "
 "attente."
 
-#: templates/guide.html:265 templates/menu_style.html:36
+#: templates/guide.html:268 templates/menu_style.html:36
 #: templates/menu_style.html:50
 msgid "Gérer les thèmes"
 msgstr "Gérer les thèmes"
 
-#: templates/guide.html:265
+#: templates/guide.html:268
 msgid "déplie un tiroir sous la barre :"
 msgstr "déplie un tiroir sous la barre :"
 
-#: templates/guide.html:265 templates/menu_style.html:61
+#: templates/guide.html:268 templates/menu_style.html:61
 msgid "Nouveau"
 msgstr "Nouveau"
 
-#: templates/guide.html:265
+#: templates/guide.html:268
 msgid "crée un thème,"
 msgstr "crée un thème,"
 
-#: templates/guide.html:265 templates/menu_data.html:587
+#: templates/guide.html:268 templates/menu_data.html:587
 #: templates/menu_data.html:617 templates/menu_style.html:64
 #: templates/modal_evolution.html:61
 msgid "Importer"
 msgstr "Importer"
 
-#: templates/guide.html:265
+#: templates/guide.html:268
 msgid ""
 "récupère un thème partagé au format JSON, et la liste permet de renommer,"
 " dupliquer ou supprimer."
@@ -16348,7 +16354,7 @@ msgstr ""
 "récupère un thème partagé au format JSON, et la liste permet de renommer,"
 " dupliquer ou supprimer."
 
-#: templates/guide.html:277
+#: templates/guide.html:280
 msgid ""
 "C'est le moment de donner vie à votre carte et, si vous le souhaitez, de "
 "l'enregistrer en vidéo. Tout se passe dans l'onglet"
@@ -16356,19 +16362,19 @@ msgstr ""
 "C'est le moment de donner vie à votre carte et, si vous le souhaitez, de "
 "l'enregistrer en vidéo. Tout se passe dans l'onglet"
 
-#: templates/guide.html:281
+#: templates/guide.html:284
 msgid "Définissez la période"
 msgstr "Définissez la période"
 
-#: templates/guide.html:282
+#: templates/guide.html:285
 msgid "Dates et rythme se règlent dans le sous-onglet"
 msgstr "Dates et rythme se règlent dans le sous-onglet"
 
-#: templates/guide.html:282 templates/menu_animation.html:12
+#: templates/guide.html:285 templates/menu_animation.html:12
 msgid "Dates & rythme"
 msgstr "Dates & rythme"
 
-#: templates/guide.html:282
+#: templates/guide.html:285
 msgid ""
 "Au-dessus des sous-onglets, une ligne de synthèse rappelle en permanence "
 "la durée obtenue."
@@ -16376,25 +16382,25 @@ msgstr ""
 "Au-dessus des sous-onglets, une ligne de synthèse rappelle en permanence "
 "la durée obtenue."
 
-#: templates/guide.html:283
+#: templates/guide.html:286
 msgid "Renseignez la"
 msgstr "Renseignez la"
 
-#: templates/guide.html:283 templates/menu_animation.html:86
+#: templates/guide.html:286 templates/menu_animation.html:86
 #: templates/menu_animation.html:87 templates/menu_filtre.html:118
 #: templates/menu_filtre.html:119 templates/menu_filtre.html:143
 #: templates/menu_filtre.html:144
 msgid "Date de début"
 msgstr "Date de début"
 
-#: templates/guide.html:283 templates/menu_animation.html:116
+#: templates/guide.html:286 templates/menu_animation.html:116
 #: templates/menu_animation.html:117 templates/menu_filtre.html:127
 #: templates/menu_filtre.html:128 templates/menu_filtre.html:152
 #: templates/menu_filtre.html:153
 msgid "Date de fin"
 msgstr "Date de fin"
 
-#: templates/guide.html:283
+#: templates/guide.html:286
 msgid ""
 "de l'animation. Par défaut elles couvrent toutes vos données. Sous chaque"
 " champ, des raccourcis reprennent la première ou la dernière cache de "
@@ -16406,48 +16412,48 @@ msgstr ""
 "toutes les données, celle de la sélection filtrée, ou la date saisie dans"
 " le filtre."
 
-#: templates/guide.html:286
+#: templates/guide.html:289
 msgid "Réglez le rythme"
 msgstr "Réglez le rythme"
 
-#: templates/guide.html:287
+#: templates/guide.html:290
 msgid "Le"
 msgstr "Le"
 
-#: templates/guide.html:287 templates/menu_animation.html:159
+#: templates/guide.html:290 templates/menu_animation.html:159
 msgid "Rythme de l'animation"
 msgstr "Rythme de l'animation"
 
-#: templates/guide.html:287
+#: templates/guide.html:290
 msgid "offre trois modes exclusifs :"
 msgstr "offre trois modes exclusifs :"
 
-#: templates/guide.html:289 templates/menu_animation.html:166
+#: templates/guide.html:292 templates/menu_animation.html:166
 msgid "Par rythme"
 msgstr "Par rythme"
 
-#: templates/guide.html:289
+#: templates/guide.html:292
 msgid "vous fixez la vitesse en jours par seconde ; la durée finale est calculée."
 msgstr "vous fixez la vitesse en jours par seconde ; la durée finale est calculée."
 
-#: templates/guide.html:290 templates/menu_animation.html:170
+#: templates/guide.html:293 templates/menu_animation.html:170
 msgid "Par durée"
 msgstr "Par durée"
 
-#: templates/guide.html:290
+#: templates/guide.html:293
 msgid "vous fixez la durée finale de la vidéo (mm:ss) ; le rythme est calculé."
 msgstr "vous fixez la durée finale de la vidéo (mm:ss) ; le rythme est calculé."
 
-#: templates/guide.html:291 templates/guide.html:325
+#: templates/guide.html:294 templates/guide.html:328
 #: templates/menu_animation.html:174
 msgid "Sur la musique"
 msgstr "Sur la musique"
 
-#: templates/guide.html:291
+#: templates/guide.html:294
 msgid "la durée suit celle du morceau choisi dans le sous-onglet Musique."
 msgstr "la durée suit celle du morceau choisi dans le sous-onglet Musique."
 
-#: templates/guide.html:293
+#: templates/guide.html:296
 msgid ""
 "Chaque jour de trouvailles reste visible au moins une image. Si la durée "
 "demandée est trop courte pour en donner une à chaque jour, les jours sans"
@@ -16461,31 +16467,31 @@ msgstr ""
 "cela ne suffit pas, la durée réellement nécessaire est appliquée et "
 "affichée."
 
-#: templates/guide.html:294
+#: templates/guide.html:297
 msgid "Un"
 msgstr "Un"
 
-#: templates/guide.html:294 templates/menu_animation.html:196
+#: templates/guide.html:297 templates/menu_animation.html:196
 msgid "Préréglage"
 msgstr "Préréglage"
 
-#: templates/guide.html:294
+#: templates/guide.html:297
 msgid "(Lent, Normal, Rapide) règle le rythme en un clic. Le"
 msgstr "(Lent, Normal, Rapide) règle le rythme en un clic. Le"
 
-#: templates/guide.html:294 templates/menu_animation.html:226
+#: templates/guide.html:297 templates/menu_animation.html:226
 msgid "Temps additionnel en fin (sec)"
 msgstr "Temps additionnel en fin (sec)"
 
-#: templates/guide.html:294
+#: templates/guide.html:297
 msgid "laisse la carte finale visible. La"
 msgstr "laisse la carte finale visible. La"
 
-#: templates/guide.html:294 templates/menu_flash.html:36
+#: templates/guide.html:297 templates/menu_flash.html:36
 msgid "Durée du flash (ms)"
 msgstr "Durée du flash (ms)"
 
-#: templates/guide.html:294
+#: templates/guide.html:297
 msgid ""
 "se règle dans l'onglet Style > Flash : c'est un réglage de thème, comme "
 "la forme et la couleur."
@@ -16493,36 +16499,36 @@ msgstr ""
 "se règle dans l'onglet Style > Flash : c'est un réglage de thème, comme "
 "la forme et la couleur."
 
-#: templates/guide.html:297
+#: templates/guide.html:300
 msgid "Suivi de caméra (expérimental)"
 msgstr "Suivi de caméra (expérimental)"
 
-#: templates/guide.html:298 templates/guide.html:314
+#: templates/guide.html:301 templates/guide.html:317
 msgid "Ces réglages se trouvent dans le sous-onglet"
 msgstr "Ces réglages se trouvent dans le sous-onglet"
 
-#: templates/guide.html:298 templates/menu_animation.html:23
+#: templates/guide.html:301 templates/menu_animation.html:23
 #: templates/menu_animation.html:292 templates/menu_animation.html:297
 msgid "Caméra"
 msgstr "Caméra"
 
-#: templates/guide.html:299 templates/guide.html:315
+#: templates/guide.html:302 templates/guide.html:318
 msgid "Cochez"
 msgstr "Cochez"
 
-#: templates/guide.html:299 templates/menu_animation.html:331
+#: templates/guide.html:302 templates/menu_animation.html:331
 msgid "Activer le suivi de caméra"
 msgstr "Activer le suivi de caméra"
 
-#: templates/guide.html:299
+#: templates/guide.html:302
 msgid "pour que la vue glisse vers les caches du jour, puis choisissez le"
 msgstr "pour que la vue glisse vers les caches du jour, puis choisissez le"
 
-#: templates/guide.html:299 templates/menu_animation.html:342
+#: templates/guide.html:302 templates/menu_animation.html:342
 msgid "Dynamisme de la caméra"
 msgstr "Dynamisme de la caméra"
 
-#: templates/guide.html:299
+#: templates/guide.html:302
 msgid ""
 "de 1 (minimal) à 4 (intense). Pour un grand trajet, la carte dézoome "
 "temporairement puis revient au niveau initial."
@@ -16530,15 +16536,15 @@ msgstr ""
 "de 1 (minimal) à 4 (intense). Pour un grand trajet, la carte dézoome "
 "temporairement puis revient au niveau initial."
 
-#: templates/guide.html:300
+#: templates/guide.html:303
 msgid "La"
 msgstr "La"
 
-#: templates/guide.html:300 templates/menu_animation.html:335
+#: templates/guide.html:303 templates/menu_animation.html:335
 msgid "Cible du suivi"
 msgstr "Cible du suivi"
 
-#: templates/guide.html:300
+#: templates/guide.html:303
 msgid ""
 "choisit ce que la caméra accompagne : chaque jour au moment où il "
 "s'affiche, ou la tête du trajet, que la vue suit alors en continu. Dans "
@@ -16550,15 +16556,15 @@ msgstr ""
 "ce second cas, le trajet doit être activé dans Style > Trajet et le "
 "dynamisme est sans effet."
 
-#: templates/guide.html:301 templates/guide.html:302
+#: templates/guide.html:304 templates/guide.html:305
 msgid "Avec"
 msgstr "Avec"
 
-#: templates/guide.html:301 templates/menu_animation.html:361
+#: templates/guide.html:304 templates/menu_animation.html:361
 msgid "Revenir au cadrage de départ à la fin"
 msgstr "Revenir au cadrage de départ à la fin"
 
-#: templates/guide.html:301
+#: templates/guide.html:304
 msgid ""
 "(coché par défaut), la caméra retrouve après la dernière date la position"
 " et le zoom du lancement, avant la pause de fin. Ce retour est compté "
@@ -16568,22 +16574,22 @@ msgstr ""
 " et le zoom du lancement, avant la pause de fin. Ce retour est compté "
 "dans la durée, comme les autres trajets."
 
-#: templates/guide.html:302 templates/menu_animation.html:354
+#: templates/guide.html:305 templates/menu_animation.html:354
 msgid "Privilégier le cadrage de départ"
 msgstr "Privilégier le cadrage de départ"
 
-#: templates/guide.html:302
-msgid ""
-", un jour dont toutes les caches tiennent dans le cadrage de départ "
-"ramène la caméra sur ce cadrage, au lieu de la centrer sur elles : de "
-"retour d'un voyage, la vue retrouve toujours le même plan."
-msgstr ""
-", un jour dont toutes les caches tiennent dans le cadrage de départ "
-"ramène la caméra sur ce cadrage, au lieu de la centrer sur elles : de "
-"retour d'un voyage, la vue retrouve toujours le même plan."
-
 #: templates/guide.html:305
 msgid ""
+", un jour dont toutes les caches tiennent dans le cadrage de départ "
+"ramène la caméra sur ce cadrage, au lieu de la centrer sur elles : de "
+"retour d'un voyage, la vue retrouve toujours le même plan."
+msgstr ""
+", un jour dont toutes les caches tiennent dans le cadrage de départ "
+"ramène la caméra sur ce cadrage, au lieu de la centrer sur elles : de "
+"retour d'un voyage, la vue retrouve toujours le même plan."
+
+#: templates/guide.html:308
+msgid ""
 "La caméra part en avance : elle se déplace pendant l'affichage des jours "
 "précédents et arrive quand son jour s'affiche. Si un trajet est trop long"
 " pour arriver à temps, les dates marquent une courte pause. En rythme « "
@@ -16598,7 +16604,7 @@ msgstr ""
 ": la vidéo garde la durée demandée. En « Par rythme », il s'ajoute à la "
 "durée affichée."
 
-#: templates/guide.html:309
+#: templates/guide.html:312
 msgid ""
 "Si vous déplacez la carte à la main pendant l'animation, la caméra vous "
 "laisse la main : le suivi reprend au lancement suivant."
@@ -16606,46 +16612,46 @@ msgstr ""
 "Si vous déplacez la carte à la main pendant l'animation, la caméra vous "
 "laisse la main : le suivi reprend au lancement suivant."
 
-#: templates/guide.html:313
+#: templates/guide.html:316
 msgid "Ajoutez une musique (optionnel)"
 msgstr "Ajoutez une musique (optionnel)"
 
-#: templates/guide.html:315 templates/menu_animation.html:399
+#: templates/guide.html:318 templates/menu_animation.html:399
 msgid "Inclure la musique"
 msgstr "Inclure la musique"
 
-#: templates/guide.html:315
+#: templates/guide.html:318
 msgid "puis choisissez un fichier avec"
 msgstr "puis choisissez un fichier avec"
 
-#: templates/guide.html:315 templates/menu_animation.html:407
+#: templates/guide.html:318 templates/menu_animation.html:407
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:74
 #: templates/stats_page.html:778 templates/stats_page.html:906
 #: templates/stats_page.html:919
 msgid "Parcourir…"
 msgstr "Parcourir…"
 
-#: templates/guide.html:315
+#: templates/guide.html:318
 msgid "ou glissez-le sur la page. Le menu"
 msgstr "ou glissez-le sur la page. Le menu"
 
-#: templates/guide.html:315 templates/menu_animation.html:415
+#: templates/guide.html:318 templates/menu_animation.html:415
 msgid "Récentes"
 msgstr "Récentes"
 
-#: templates/guide.html:315
+#: templates/guide.html:318
 msgid "reprend un morceau déjà utilisé sans le renvoyer, et"
 msgstr "reprend un morceau déjà utilisé sans le renvoyer, et"
 
-#: templates/guide.html:315
+#: templates/guide.html:318
 msgid "oublie la sélection."
 msgstr "oublie la sélection."
 
-#: templates/guide.html:316 templates/menu_animation.html:441
+#: templates/guide.html:319 templates/menu_animation.html:441
 msgid "Ajouter un morceau à la suite"
 msgstr "Ajouter un morceau à la suite"
 
-#: templates/guide.html:316
+#: templates/guide.html:319
 msgid ""
 "enchaîne plusieurs musiques en une seule : leurs niveaux sont équilibrés "
 "et les blancs aux raccords retirés. Cochez"
@@ -16653,15 +16659,15 @@ msgstr ""
 "enchaîne plusieurs musiques en une seule : leurs niveaux sont équilibrés "
 "et les blancs aux raccords retirés. Cochez"
 
-#: templates/guide.html:316 templates/menu_animation.html:446
+#: templates/guide.html:319 templates/menu_animation.html:446
 msgid "Enchaîner en fondu"
 msgstr "Enchaîner en fondu"
 
-#: templates/guide.html:316
+#: templates/guide.html:319
 msgid "pour que la fin de chaque morceau s'efface pendant que le suivant monte."
 msgstr "pour que la fin de chaque morceau s'efface pendant que le suivant monte."
 
-#: templates/guide.html:317
+#: templates/guide.html:320
 msgid ""
 "La forme d'onde montre ce que la vidéo fera de la musique — début sauté, "
 "partie non jouée, fondus, reprises de la boucle, fin sans musique. Un "
@@ -16673,83 +16679,83 @@ msgstr ""
 "clic y fait écouter le morceau à partir de cet endroit ; ses deux "
 "poignées règlent où il commence et où il s'arrête, comme les champs"
 
-#: templates/guide.html:317 templates/menu_animation.html:528
+#: templates/guide.html:320 templates/menu_animation.html:528
 msgid "Commencer la musique à"
 msgstr "Commencer la musique à"
 
-#: templates/guide.html:317 templates/menu_animation.html:539
+#: templates/guide.html:320 templates/menu_animation.html:539
 msgid "Terminer la musique à"
 msgstr "Terminer la musique à"
 
-#: templates/guide.html:319
+#: templates/guide.html:322
 msgid "Musique plus courte que la vidéo :"
 msgstr "Musique plus courte que la vidéo :"
 
-#: templates/guide.html:319 templates/menu_animation.html:616
+#: templates/guide.html:322 templates/menu_animation.html:616
 msgid "Répéter la musique en boucle"
 msgstr "Répéter la musique en boucle"
 
-#: templates/guide.html:319
+#: templates/guide.html:322
 msgid "la fait reprendre à son point de départ,"
 msgstr "la fait reprendre à son point de départ,"
 
-#: templates/guide.html:319 templates/menu_animation.html:621
+#: templates/guide.html:322 templates/menu_animation.html:621
 msgid "Enchaîner les reprises en fondu"
 msgstr "Enchaîner les reprises en fondu"
 
-#: templates/guide.html:319
+#: templates/guide.html:322
 msgid "adoucit chaque raccord."
 msgstr "adoucit chaque raccord."
 
-#: templates/guide.html:320
+#: templates/guide.html:323
 msgid "Musique plus longue que la vidéo :"
 msgstr "Musique plus longue que la vidéo :"
 
-#: templates/guide.html:320 templates/menu_animation.html:553
+#: templates/guide.html:323 templates/menu_animation.html:553
 msgid "Garder la fin du morceau"
 msgstr "Garder la fin du morceau"
 
-#: templates/guide.html:320
+#: templates/guide.html:323
 msgid "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 msgstr "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 
-#: templates/guide.html:320 templates/menu_animation.html:647
+#: templates/guide.html:323 templates/menu_animation.html:647
 msgid "Terminer la musique en fondu"
 msgstr "Terminer la musique en fondu"
 
-#: templates/guide.html:320
+#: templates/guide.html:323
 msgid "évite une coupure nette. Si la piste se termine par un blanc,"
 msgstr "évite une coupure nette. Si la piste se termine par un blanc,"
 
-#: templates/guide.html:320 templates/menu_animation.html:564
+#: templates/guide.html:323 templates/menu_animation.html:564
 msgid "Ignorer le blanc de fin"
 msgstr "Ignorer le blanc de fin"
 
-#: templates/guide.html:320
+#: templates/guide.html:323
 msgid "le retire de la durée."
 msgstr "le retire de la durée."
 
-#: templates/guide.html:321 templates/menu_animation.html:635
+#: templates/guide.html:324 templates/menu_animation.html:635
 msgid "Commencer la musique en fondu"
 msgstr "Commencer la musique en fondu"
 
-#: templates/guide.html:321
+#: templates/guide.html:324
 msgid "monte progressivement le volume au début de la vidéo."
 msgstr "monte progressivement le volume au début de la vidéo."
 
-#: templates/guide.html:322 templates/menu_animation.html:574
+#: templates/guide.html:325 templates/menu_animation.html:574
 msgid "Volume musique"
 msgstr "Volume musique"
 
-#: templates/guide.html:322
+#: templates/guide.html:325
 msgid "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 msgstr "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 
-#: templates/guide.html:322 templates/menu_animation.html:592
+#: templates/guide.html:325 templates/menu_animation.html:592
 msgid "Niveau sonore standard"
 msgstr "Niveau sonore standard"
 
-#: templates/guide.html:322
+#: templates/guide.html:325
 msgid ""
 "coché par défaut, place le curseur pour que vos vidéos sonnent aussi fort"
 " quel que soit le morceau."
@@ -16757,7 +16763,7 @@ msgstr ""
 "coché par défaut, place le curseur pour que vos vidéos sonnent aussi fort"
 " quel que soit le morceau."
 
-#: templates/guide.html:324
+#: templates/guide.html:327
 msgid ""
 "fait entendre la musique comme dans la vidéo, sans lancer l'animation — "
 "le curseur de volume agit pendant l'écoute ;"
@@ -16765,47 +16771,47 @@ msgstr ""
 "fait entendre la musique comme dans la vidéo, sans lancer l'animation — "
 "le curseur de volume agit pendant l'écoute ;"
 
-#: templates/guide.html:324
+#: templates/guide.html:327
 msgid "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 msgstr "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 
-#: templates/guide.html:325 templates/menu_animation.html:603
+#: templates/guide.html:328 templates/menu_animation.html:603
 msgid "Caler sur la musique"
 msgstr "Caler sur la musique"
 
-#: templates/guide.html:325
+#: templates/guide.html:328
 msgid "synchronise la durée sur celle du morceau —"
 msgstr "synchronise la durée sur celle du morceau —"
 
-#: templates/guide.html:325 templates/menu_animation.html:608
+#: templates/guide.html:328 templates/menu_animation.html:608
 msgid "Dissocier"
 msgstr "Dissocier"
 
-#: templates/guide.html:325
+#: templates/guide.html:328
 msgid ""
 "annule cette liaison. Vous pouvez aussi choisir directement le mode de "
 "rythme"
 msgstr ""
 "annule cette liaison. Vous pouvez aussi choisir directement le mode de "
 "rythme"
-
-#: templates/guide.html:325
-msgid ""
-"La dernière musique choisie — et son enchaînement — est retrouvée au "
-"prochain démarrage, avec le calage de la durée sur elle."
-msgstr ""
-"La dernière musique choisie — et son enchaînement — est retrouvée au "
-"prochain démarrage, avec le calage de la durée sur elle."
 
 #: templates/guide.html:328
+msgid ""
+"La dernière musique choisie — et son enchaînement — est retrouvée au "
+"prochain démarrage, avec le calage de la durée sur elle."
+msgstr ""
+"La dernière musique choisie — et son enchaînement — est retrouvée au "
+"prochain démarrage, avec le calage de la durée sur elle."
+
+#: templates/guide.html:331
 msgid "Qualité d'export"
 msgstr "Qualité d'export"
 
-#: templates/guide.html:329 templates/menu_animation.html:30
+#: templates/guide.html:332 templates/menu_animation.html:30
 msgid "Export vidéo"
 msgstr "Export vidéo"
 
-#: templates/guide.html:329
+#: templates/guide.html:332
 msgid ""
 "un récapitulatif en haut du panneau résume durée, mode, définition, "
 "musique et destination. Choisissez d'abord le"
@@ -16813,35 +16819,35 @@ msgstr ""
 "un récapitulatif en haut du panneau résume durée, mode, définition, "
 "musique et destination. Choisissez d'abord le"
 
-#: templates/guide.html:329 templates/menu_recording.html:20
+#: templates/guide.html:332 templates/menu_recording.html:20
 msgid "Mode d'export"
 msgstr "Mode d'export"
 
-#: templates/guide.html:331 templates/menu_recording.html:24
+#: templates/guide.html:334 templates/menu_recording.html:24
 msgid "Capture rapide (.webm)"
 msgstr "Capture rapide (.webm)"
 
-#: templates/guide.html:331
+#: templates/guide.html:334
 msgid "rapide et léger, directement dans le navigateur."
 msgstr "rapide et léger, directement dans le navigateur."
 
-#: templates/guide.html:332 templates/menu_recording.html:25
+#: templates/guide.html:335 templates/menu_recording.html:25
 msgid "Rendu image par image (ffmpeg)"
 msgstr "Rendu image par image (ffmpeg)"
 
-#: templates/guide.html:332
+#: templates/guide.html:335
 msgid "plus lent mais plus régulier, assemblage par l'application."
 msgstr "plus lent mais plus régulier, assemblage par l'application."
 
-#: templates/guide.html:334
+#: templates/guide.html:337
 msgid "Ajustez ensuite la"
 msgstr "Ajustez ensuite la"
 
-#: templates/guide.html:334 templates/menu_recording.html:30
+#: templates/guide.html:337 templates/menu_recording.html:30
 msgid "Résolution de sortie"
 msgstr "Résolution de sortie"
 
-#: templates/guide.html:334
+#: templates/guide.html:337
 msgid ""
 "(jusqu'à 4K : la carte est redessinée plus finement, sans changer le "
 "cadrage) et les"
@@ -16849,13 +16855,13 @@ msgstr ""
 "(jusqu'à 4K : la carte est redessinée plus finement, sans changer le "
 "cadrage) et les"
 
-#: templates/guide.html:334 templates/menu_recording.html:46
+#: templates/guide.html:337 templates/menu_recording.html:46
 #: templates/menu_stats.html:404 templates/stats_page.html:115
 #: templates/stats_page.html:500
 msgid "Couleurs"
 msgstr "Couleurs"
 
-#: templates/guide.html:334
+#: templates/guide.html:337
 msgid ""
 "— 4:2:0 pour une compatibilité maximale, 4:4:4 plus fidèle mais illisible"
 " sur certains appareils."
@@ -16863,23 +16869,23 @@ msgstr ""
 "— 4:2:0 pour une compatibilité maximale, 4:4:4 plus fidèle mais illisible"
 " sur certains appareils."
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid "En capture rapide, le préréglage"
 msgstr "En capture rapide, le préréglage"
 
-#: templates/guide.html:335 templates/menu_recording.html:60
+#: templates/guide.html:338 templates/menu_recording.html:60
 msgid "Qualité vidéo"
 msgstr "Qualité vidéo"
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid "(Économique, Standard, Fluide) règle FPS et bitrate d'un coup ; les"
 msgstr "(Économique, Standard, Fluide) règle FPS et bitrate d'un coup ; les"
 
-#: templates/guide.html:335 templates/menu_recording.html:70
+#: templates/guide.html:338 templates/menu_recording.html:70
 msgid "Réglages avancés"
 msgstr "Réglages avancés"
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid ""
 "permettent de tout affiner (FPS, bitrate, ralentissement de capture, "
 "facteur d'échelle, codec VP9/VP8/H.264). Cochez"
@@ -16887,23 +16893,23 @@ msgstr ""
 "permettent de tout affiner (FPS, bitrate, ralentissement de capture, "
 "facteur d'échelle, codec VP9/VP8/H.264). Cochez"
 
-#: templates/guide.html:335 templates/menu_recording.html:126
+#: templates/guide.html:338 templates/menu_recording.html:126
 msgid "Normaliser la vitesse"
 msgstr "Normaliser la vitesse"
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid "si vous avez ralenti la capture."
 msgstr "si vous avez ralenti la capture."
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid "La vidéo est enregistrée dans le dossier Vidéos sous le"
 msgstr "La vidéo est enregistrée dans le dossier Vidéos sous le"
 
-#: templates/guide.html:335 templates/menu_recording.html:136
+#: templates/guide.html:338 templates/menu_recording.html:136
 msgid "Nom du fichier"
 msgstr "Nom du fichier"
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid ""
 "choisi, suivi de la date et de l'heure. L'écran de fin d'export permet de"
 " la lire, de l'afficher dans son dossier ou d'en enregistrer une copie "
@@ -16913,35 +16919,35 @@ msgstr ""
 " la lire, de l'afficher dans son dossier ou d'en enregistrer une copie "
 "ailleurs."
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid "Pour enregistrer vos vidéos ailleurs, changez le"
 msgstr "Pour enregistrer vos vidéos ailleurs, changez le"
 
-#: templates/guide.html:335 templates/menu_recording.html:146
+#: templates/guide.html:338 templates/menu_recording.html:146
 msgid "Dossier des vidéos"
 msgstr "Dossier des vidéos"
 
-#: templates/guide.html:335
+#: templates/guide.html:338
 msgid "juste en dessous."
 msgstr "juste en dessous."
 
-#: templates/guide.html:338
+#: templates/guide.html:341
 msgid "Chaque réglage dispose d'une icône d'aide"
 msgstr "Chaque réglage dispose d'une icône d'aide"
 
-#: templates/guide.html:338
+#: templates/guide.html:341
 msgid "dans l'application : survolez-la pour en savoir plus."
 msgstr "dans l'application : survolez-la pour en savoir plus."
 
-#: templates/guide.html:342
+#: templates/guide.html:345
 msgid "Lancez l'aperçu puis enregistrez"
 msgstr "Lancez l'aperçu puis enregistrez"
 
-#: templates/guide.html:344
+#: templates/guide.html:347
 msgid "joue l'animation à l'écran pour vérifier le rendu."
 msgstr "joue l'animation à l'écran pour vérifier le rendu."
 
-#: templates/guide.html:345
+#: templates/guide.html:348
 msgid ""
 "lance l'animation en capturant la vidéo. Le bouton reste indisponible "
 "tant que la vidéo précédente est en cours de traitement."
@@ -16949,7 +16955,7 @@ msgstr ""
 "lance l'animation en capturant la vidéo. Le bouton reste indisponible "
 "tant que la vidéo précédente est en cours de traitement."
 
-#: templates/guide.html:346
+#: templates/guide.html:349
 msgid ""
 "contrôlent la lecture — ces mêmes actions restent accessibles dans la "
 "barre supérieure, quel que soit l'onglet affiché. Pendant un export, la "
@@ -16959,7 +16965,7 @@ msgstr ""
 "barre supérieure, quel que soit l'onglet affiché. Pendant un export, la "
 "pause est désactivée : utilisez Arrêter."
 
-#: templates/guide.html:347
+#: templates/guide.html:350
 msgid ""
 "agrandit la carte et affiche le menu flottant des commandes de lecture, "
 "qui n'apparaît jamais dans la vidéo enregistrée ; son dernier bouton "
@@ -16969,75 +16975,75 @@ msgstr ""
 "qui n'apparaît jamais dans la vidéo enregistrée ; son dernier bouton "
 "quitte le plein écran."
 
-#: templates/guide.html:351
+#: templates/guide.html:354
 msgid "Lancez d'abord un"
 msgstr "Lancez d'abord un"
 
-#: templates/guide.html:351
+#: templates/guide.html:354
 msgid "pour valider le style et la vitesse, puis seulement"
 msgstr "pour valider le style et la vitesse, puis seulement"
 
-#: templates/guide.html:351
+#: templates/guide.html:354
 msgid "pour la version finale."
 msgstr "pour la version finale."
 
-#: templates/guide.html:355
+#: templates/guide.html:358
 msgid "Parcourez la chronologie (optionnel)"
 msgstr "Parcourez la chronologie (optionnel)"
 
-#: templates/guide.html:356
-msgid ""
-"affiche sous la carte la plage de l'animation. Cliquez ou glissez pour "
-"amener la carte, le compteur et les Stats à une date ; elle n'apparaît "
-"jamais dans la vidéo."
-msgstr ""
-"affiche sous la carte la plage de l'animation. Cliquez ou glissez pour "
-"amener la carte, le compteur et les Stats à une date ; elle n'apparaît "
-"jamais dans la vidéo."
-
-#: templates/guide.html:358
-msgid ""
-"Au survol, une bulle donne la date, les trouvailles du jour, le total et "
-"l'instant de la vidéo — pratique pour caler une musique."
-msgstr ""
-"Au survol, une bulle donne la date, les trouvailles du jour, le total et "
-"l'instant de la vidéo — pratique pour caler une musique."
-
 #: templates/guide.html:359
 msgid ""
-"Les repères signalent les trouvailles rondes (100ᵉ, 1 000ᵉ…) et les "
-"apparitions des images planifiées."
+"affiche sous la carte la plage de l'animation. Cliquez ou glissez pour "
+"amener la carte, le compteur et les Stats à une date ; elle n'apparaît "
+"jamais dans la vidéo."
 msgstr ""
-"Les repères signalent les trouvailles rondes (100ᵉ, 1 000ᵉ…) et les "
-"apparitions des images planifiées."
-
-#: templates/guide.html:360
-msgid ""
-"Tirez les poignées en haut des bornes pour raccourcir ou étendre la plage"
-" ; la zone grisée de chaque côté montre les dates disponibles. Le clic "
-"droit propose aussi de poser le début ou la fin."
-msgstr ""
-"Tirez les poignées en haut des bornes pour raccourcir ou étendre la plage"
-" ; la zone grisée de chaque côté montre les dates disponibles. Le clic "
-"droit propose aussi de poser le début ou la fin."
+"affiche sous la carte la plage de l'animation. Cliquez ou glissez pour "
+"amener la carte, le compteur et les Stats à une date ; elle n'apparaît "
+"jamais dans la vidéo."
 
 #: templates/guide.html:361
 msgid ""
-"À la molette (piste au focus) : un cran promène le curseur d'un jour, "
-"avec Maj d'une semaine."
+"Au survol, une bulle donne la date, les trouvailles du jour, le total et "
+"l'instant de la vidéo — pratique pour caler une musique."
 msgstr ""
-"À la molette (piste au focus) : un cran promène le curseur d'un jour, "
-"avec Maj d'une semaine."
+"Au survol, une bulle donne la date, les trouvailles du jour, le total et "
+"l'instant de la vidéo — pratique pour caler une musique."
 
 #: templates/guide.html:362
 msgid ""
+"Les repères signalent les trouvailles rondes (100ᵉ, 1 000ᵉ…) et les "
+"apparitions des images planifiées."
+msgstr ""
+"Les repères signalent les trouvailles rondes (100ᵉ, 1 000ᵉ…) et les "
+"apparitions des images planifiées."
+
+#: templates/guide.html:363
+msgid ""
+"Tirez les poignées en haut des bornes pour raccourcir ou étendre la plage"
+" ; la zone grisée de chaque côté montre les dates disponibles. Le clic "
+"droit propose aussi de poser le début ou la fin."
+msgstr ""
+"Tirez les poignées en haut des bornes pour raccourcir ou étendre la plage"
+" ; la zone grisée de chaque côté montre les dates disponibles. Le clic "
+"droit propose aussi de poser le début ou la fin."
+
+#: templates/guide.html:364
+msgid ""
+"À la molette (piste au focus) : un cran promène le curseur d'un jour, "
+"avec Maj d'une semaine."
+msgstr ""
+"À la molette (piste au focus) : un cran promène le curseur d'un jour, "
+"avec Maj d'une semaine."
+
+#: templates/guide.html:365
+msgid ""
 "Au clavier, sur la barre : ← → un jour, Maj une semaine, Ctrl le jour "
 "avec trouvaille précédent ou suivant, Espace lecture ou pause."
 msgstr ""
 "Au clavier, sur la barre : ← → un jour, Maj une semaine, Ctrl le jour "
 "avec trouvaille précédent ou suivant, Espace lecture ou pause."
 
-#: templates/guide.html:363
+#: templates/guide.html:366
 msgid ""
 "Trois présentations au choix : barre simple, histogramme des trouvailles "
 "ou courbe de progression. En plein écran, le bouton"
@@ -17045,15 +17051,15 @@ msgstr ""
 "Trois présentations au choix : barre simple, histogramme des trouvailles "
 "ou courbe de progression. En plein écran, le bouton"
 
-#: templates/guide.html:363
+#: templates/guide.html:366
 msgid "du menu flottant l'affiche en surimpression."
 msgstr "du menu flottant l'affiche en surimpression."
 
-#: templates/guide.html:367
+#: templates/guide.html:370
 msgid "Récupérez votre vidéo"
 msgstr "Récupérez votre vidéo"
 
-#: templates/guide.html:368
+#: templates/guide.html:371
 msgid ""
 "La vidéo est créée automatiquement à la fin de l'export : l'application "
 "quitte le plein écran et l'écran"
@@ -17061,7 +17067,7 @@ msgstr ""
 "La vidéo est créée automatiquement à la fin de l'export : l'application "
 "quitte le plein écran et l'écran"
 
-#: templates/guide.html:368
+#: templates/guide.html:371
 msgid ""
 "propose de la lire, de l'afficher dans son dossier ou d'en enregistrer "
 "une copie. Vous la retrouvez ensuite dans la section"
@@ -17069,16 +17075,16 @@ msgstr ""
 "propose de la lire, de l'afficher dans son dossier ou d'en enregistrer "
 "une copie. Vous la retrouvez ensuite dans la section"
 
-#: templates/guide.html:368 templates/menu_recording.html:165
+#: templates/guide.html:371 templates/menu_recording.html:165
 #: templates/menu_recording.html:169
 msgid "Dernières vidéos"
 msgstr "Dernières vidéos"
 
-#: templates/guide.html:368
+#: templates/guide.html:371
 msgid "du sous-onglet Export vidéo :"
 msgstr "du sous-onglet Export vidéo :"
 
-#: templates/guide.html:370
+#: templates/guide.html:373
 msgid ""
 "Cliquez sur une vidéo de la liste pour rouvrir cet écran ; les icônes à "
 "droite l'affichent dans son dossier ou la suppriment — elle part alors à "
@@ -17088,19 +17094,19 @@ msgstr ""
 "droite l'affichent dans son dossier ou la suppriment — elle part alors à "
 "la Corbeille."
 
-#: templates/guide.html:371 templates/menu_recording.html:185
+#: templates/guide.html:374 templates/menu_recording.html:185
 msgid "Ouvrir le dossier vidéo"
 msgstr "Ouvrir le dossier vidéo"
 
-#: templates/guide.html:371
+#: templates/guide.html:374
 msgid "accède au dossier contenant vos vidéos."
 msgstr "accède au dossier contenant vos vidéos."
 
-#: templates/guide.html:372 templates/menu_recording.html:181
+#: templates/guide.html:375 templates/menu_recording.html:181
 msgid "Supprimer les images de capture inutilisées"
 msgstr "Supprimer les images de capture inutilisées"
 
-#: templates/guide.html:372
+#: templates/guide.html:375
 msgid ""
 "n'apparaît qu'après un enregistrement interrompu, quand des images "
 "temporaires sont restées sur le disque."
@@ -17108,7 +17114,7 @@ msgstr ""
 "n'apparaît qu'après un enregistrement interrompu, quand des images "
 "temporaires sont restées sur le disque."
 
-#: templates/guide.html:384
+#: templates/guide.html:387
 msgid ""
 "Posez sur la carte des tableaux de statistiques qui se remplissent au fil"
 " de l'animation et apparaissent dans la vidéo. Ils se règlent dans "
@@ -17118,11 +17124,11 @@ msgstr ""
 " de l'animation et apparaissent dans la vidéo. Ils se règlent dans "
 "l'onglet"
 
-#: templates/guide.html:384
+#: templates/guide.html:387
 msgid "enregistré automatiquement quel que soit le thème."
 msgstr "enregistré automatiquement quel que soit le thème."
 
-#: templates/guide.html:384
+#: templates/guide.html:387
 msgid ""
 "En mode Évolution, des panneaux dédiés comptent les caches posées, "
 "archivées et présentes à la date affichée — jusqu'à la durée de vie des "
@@ -17134,33 +17140,33 @@ msgstr ""
 "archivées et l'âge moyen des actives —, indépendamment des panneaux des "
 "trouvailles."
 
-#: templates/guide.html:388
+#: templates/guide.html:391
 msgid "Ajoutez un panneau"
 msgstr "Ajoutez un panneau"
 
-#: templates/guide.html:389
-msgid ""
-"ouvre une galerie classée par thème : chaque panneau y est dessiné avec "
-"vos propres données, et une recherche retrouve une statistique par son "
-"nom. Six panneaux au maximum :"
-msgstr ""
-"ouvre une galerie classée par thème : chaque panneau y est dessiné avec "
-"vos propres données, et une recherche retrouve une statistique par son "
-"nom. Six panneaux au maximum :"
-
-#: templates/guide.html:391
-msgid ""
-"les 81 combinaisons de difficulté et de terrain, qui se remplissent case "
-"par case."
-msgstr ""
-"les 81 combinaisons de difficulté et de terrain, qui se remplissent case "
-"par case."
-
 #: templates/guide.html:392
+msgid ""
+"ouvre une galerie classée par thème : chaque panneau y est dessiné avec "
+"vos propres données, et une recherche retrouve une statistique par son "
+"nom. Six panneaux au maximum :"
+msgstr ""
+"ouvre une galerie classée par thème : chaque panneau y est dessiné avec "
+"vos propres données, et une recherche retrouve une statistique par son "
+"nom. Six panneaux au maximum :"
+
+#: templates/guide.html:394
+msgid ""
+"les 81 combinaisons de difficulté et de terrain, qui se remplissent case "
+"par case."
+msgstr ""
+"les 81 combinaisons de difficulté et de terrain, qui se remplissent case "
+"par case."
+
+#: templates/guide.html:395
 msgid "un mois de publication par case, de mai 2000 à votre dernière trouvaille."
 msgstr "un mois de publication par case, de mai 2000 à votre dernière trouvaille."
 
-#: templates/guide.html:393
+#: templates/guide.html:396
 msgid ""
 "un mois de trouvaille par case, une ligne par année, de la première à la "
 "dernière."
@@ -17168,15 +17174,15 @@ msgstr ""
 "un mois de trouvaille par case, une ligne par année, de la première à la "
 "dernière."
 
-#: templates/guide.html:394
+#: templates/guide.html:397
 msgid "un jour de l'année par case, d'après vos dates de trouvaille."
 msgstr "un jour de l'année par case, d'après vos dates de trouvaille."
 
-#: templates/guide.html:395
+#: templates/guide.html:398
 msgid "Histogrammes"
 msgstr "Histogrammes"
 
-#: templates/guide.html:395
+#: templates/guide.html:398
 msgid ""
 "types de caches, tailles, difficulté, terrain, trouvailles par année, "
 "pays ou régions ; en « Course », les lignes se doublent au fil des "
@@ -17186,7 +17192,7 @@ msgstr ""
 "pays ou régions ; en « Course », les lignes se doublent au fil des "
 "trouvailles."
 
-#: templates/guide.html:396
+#: templates/guide.html:399
 msgid ""
 "la part de chaque type, taille ou pays ; sans trou central, l'anneau "
 "devient un camembert."
@@ -17194,11 +17200,11 @@ msgstr ""
 "la part de chaque type, taille ou pays ; sans trou central, l'anneau "
 "devient un camembert."
 
-#: templates/guide.html:397
+#: templates/guide.html:400
 msgid "la courbe de vos trouvailles cumulées, tracée au fil de l'animation."
 msgstr "la courbe de vos trouvailles cumulées, tracée au fil de l'animation."
 
-#: templates/guide.html:398
+#: templates/guide.html:401
 msgid ""
 "jours avec trouvaille, record sur une journée, plus longue série, types "
 "différents, pays et régions."
@@ -17206,36 +17212,36 @@ msgstr ""
 "jours avec trouvaille, record sur une journée, plus longue série, types "
 "différents, pays et régions."
 
-#: templates/guide.html:400
+#: templates/guide.html:403
 msgid "Avec des logs importés, le champ"
 msgstr "Avec des logs importés, le champ"
 
-#: templates/guide.html:400 templates/menu_stats.html:99
+#: templates/guide.html:403 templates/menu_stats.html:99
 #: templates/menu_stats.html:567 templates/stats_page.html:422
 msgid "Données comptées"
 msgstr "Données comptées"
 
-#: templates/guide.html:400
+#: templates/guide.html:403
 msgid ""
 "fait compter au panneau vos DNF ou vos caches posées plutôt que vos "
 "trouvailles — même s'ils ne sont pas affichés sur la carte."
 msgstr ""
 "fait compter au panneau vos DNF ou vos caches posées plutôt que vos "
 "trouvailles — même s'ils ne sont pas affichés sur la carte."
-
-#: templates/guide.html:400
-msgid ""
-"Sur la page Mes poses, la galerie propose ses propres panneaux : caches "
-"actives, trouvailles et DNF reçus, favoris…"
-msgstr ""
-"Sur la page Mes poses, la galerie propose ses propres panneaux : caches "
-"actives, trouvailles et DNF reçus, favoris…"
 
 #: templates/guide.html:403
+msgid ""
+"Sur la page Mes poses, la galerie propose ses propres panneaux : caches "
+"actives, trouvailles et DNF reçus, favoris…"
+msgstr ""
+"Sur la page Mes poses, la galerie propose ses propres panneaux : caches "
+"actives, trouvailles et DNF reçus, favoris…"
+
+#: templates/guide.html:406
 msgid "Placez-le et réglez son apparence"
 msgstr "Placez-le et réglez son apparence"
 
-#: templates/guide.html:404
+#: templates/guide.html:407
 msgid ""
 "Choisissez un coin d'ancrage, des marges, une largeur et au besoin une "
 "hauteur : les panneaux qui partagent un coin s'empilent automatiquement "
@@ -17249,7 +17255,7 @@ msgstr ""
 " qui dépasse de la carte ou en chevauche un autre — son bouton « "
 "Réorganiser automatiquement » résout les conflits."
 
-#: templates/guide.html:405
+#: templates/guide.html:408
 msgid ""
 "Tant que l'onglet Stats est ouvert, vous pouvez aussi glisser un panneau "
 "directement sur la carte : lâché près d'un emplacement, il s'y range ; "
@@ -17263,7 +17269,7 @@ msgstr ""
 "ramène à une position ancrée. Les flèches du clavier déplacent le panneau"
 " sélectionné d'un pixel (dix avec Maj) et la touche Suppr le retire."
 
-#: templates/guide.html:406
+#: templates/guide.html:409
 msgid ""
 "Les préréglages Sombre, Clair, Verre et Sans fond règlent l'apparence "
 "d'un clic. Pour harmoniser vos panneaux, réglez l'apparence de l'un d'eux"
@@ -17273,33 +17279,33 @@ msgstr ""
 "d'un clic. Pour harmoniser vos panneaux, réglez l'apparence de l'un d'eux"
 " puis cliquez sur"
 
-#: templates/guide.html:406 templates/menu_stats.html:431
+#: templates/guide.html:409 templates/menu_stats.html:431
 msgid "Appliquer cette apparence à tous les panneaux"
 msgstr "Appliquer cette apparence à tous les panneaux"
 
-#: templates/guide.html:406
+#: templates/guide.html:409
 msgid ""
 " : fond, couleurs, taille du texte et police sont recopiés, les couleurs "
 "des catégories restent celles de chaque panneau."
 msgstr ""
 " : fond, couleurs, taille du texte et police sont recopiés, les couleurs "
 "des catégories restent celles de chaque panneau."
-
-#: templates/guide.html:407
-msgid ""
-"La liste se réordonne aussi par glisser-déposer, et chaque ligne permet "
-"de dupliquer ou de supprimer le panneau — une suppression peut être "
-"annulée."
-msgstr ""
-"La liste se réordonne aussi par glisser-déposer, et chaque ligne permet "
-"de dupliquer ou de supprimer le panneau — une suppression peut être "
-"annulée."
 
 #: templates/guide.html:410
+msgid ""
+"La liste se réordonne aussi par glisser-déposer, et chaque ligne permet "
+"de dupliquer ou de supprimer le panneau — une suppression peut être "
+"annulée."
+msgstr ""
+"La liste se réordonne aussi par glisser-déposer, et chaque ligne permet "
+"de dupliquer ou de supprimer le panneau — une suppression peut être "
+"annulée."
+
+#: templates/guide.html:413
 msgid "Regardez-les se remplir"
 msgstr "Regardez-les se remplir"
 
-#: templates/guide.html:411
+#: templates/guide.html:414
 msgid ""
 "Les panneaux partent des caches trouvées avant la date de début, puis se "
 "remplissent jour après jour ; les nouveautés (une case obtenue, une "
@@ -17312,19 +17318,19 @@ msgstr ""
 "nouvelle catégorie) sont surlignées. L'échelle et l'ordre des lignes sont"
 " calculés sur la fin de l'animation : rien ne bouge en cours de route. Au"
 " repos, les panneaux montrent les totaux de la sélection."
-
-#: templates/guide.html:412
-msgid ""
-"En mode édition, le survol d'un panneau affiche une infobulle avec le "
-"détail de ce qui se trouve sous le pointeur — une case, une barre, une "
-"part."
-msgstr ""
-"En mode édition, le survol d'un panneau affiche une infobulle avec le "
-"détail de ce qui se trouve sous le pointeur — une case, une barre, une "
-"part."
 
 #: templates/guide.html:415
 msgid ""
+"En mode édition, le survol d'un panneau affiche une infobulle avec le "
+"détail de ce qui se trouve sous le pointeur — une case, une barre, une "
+"part."
+msgstr ""
+"En mode édition, le survol d'un panneau affiche une infobulle avec le "
+"détail de ce qui se trouve sous le pointeur — une case, une barre, une "
+"part."
+
+#: templates/guide.html:418
+msgid ""
 "Les Lab Caches n'ont ni difficulté, ni terrain, ni taille : elles "
 "comptent dans les types de caches, pas dans la matrice D/T. Le pied du "
 "panneau indique combien de caches sont ainsi laissées de côté."
@@ -17333,16 +17339,16 @@ msgstr ""
 "comptent dans les types de caches, pas dans la matrice D/T. Le pied du "
 "panneau indique combien de caches sont ainsi laissées de côté."
 
-#: templates/guide.html:419
+#: templates/guide.html:422
 msgid "Enregistrez et exportez vos panneaux"
 msgstr "Enregistrez et exportez vos panneaux"
 
-#: templates/guide.html:420 templates/guide.html:459 templates/guide.html:460
+#: templates/guide.html:423 templates/guide.html:462 templates/guide.html:463
 #: templates/menu_images.html:40 templates/menu_stats.html:36
 msgid "Configurations"
 msgstr "Configurations"
 
-#: templates/guide.html:420
+#: templates/guide.html:423
 msgid ""
 "enregistre la liste des panneaux sous un nom, à réappliquer d'un clic — "
 "une configuration n'est proposée que dans le mode où elle a été créée. Le"
@@ -17356,7 +17362,7 @@ msgstr ""
 "tous les panneaux visibles en une seule image (« Exporter tous les "
 "panneaux (PNG) »)."
 
-#: templates/guide.html:421
+#: templates/guide.html:424
 msgid ""
 "En bas du formulaire du panneau, la zone « Exporter ce panneau » produit "
 "l'image du seul panneau sélectionné — à sa taille d'écran, ou agrandie ×2"
@@ -17368,7 +17374,7 @@ msgstr ""
 " ou ×4 pour rester nette à l'impression — ou ses valeurs dans un tableau "
 "CSV."
 
-#: templates/guide.html:432
+#: templates/guide.html:435
 msgid ""
 "Posez sur la carte votre avatar, le logo de votre association ou toute "
 "autre image : elle apparaît dans l'aperçu et dans la vidéo. Les images se"
@@ -17378,23 +17384,23 @@ msgstr ""
 "autre image : elle apparaît dans l'aperçu et dans la vidéo. Les images se"
 " règlent dans l'onglet"
 
-#: templates/guide.html:432
+#: templates/guide.html:435
 msgid ", enregistré automatiquement quel que soit le thème."
 msgstr ", enregistré automatiquement quel que soit le thème."
 
-#: templates/guide.html:432
+#: templates/guide.html:435
 msgid ""
-"Le mode principal et le mode Évolution ont chacun leur propre liste "
-"d'images."
+"Chaque page carte — Mes Géocaches, Évolution, Mes poses, Parcours — a sa "
+"propre liste d'images."
 msgstr ""
-"Le mode principal et le mode Évolution ont chacun leur propre liste "
-"d'images."
+"Chaque page carte — Mes Géocaches, Évolution, Mes poses, Parcours — a sa "
+"propre liste d'images."
 
-#: templates/guide.html:436
+#: templates/guide.html:439
 msgid "Ajoutez une image"
 msgstr "Ajoutez une image"
 
-#: templates/guide.html:437
+#: templates/guide.html:440
 msgid ""
 "accepte les fichiers PNG, JPEG, WebP, GIF, SVG ou HEIC (photos iPhone), "
 "plusieurs à la fois ; vous pouvez aussi déposer les fichiers sur "
@@ -17404,11 +17410,11 @@ msgstr ""
 "plusieurs à la fois ; vous pouvez aussi déposer les fichiers sur "
 "l'onglet, ou coller une image copiée. Quatre images au maximum."
 
-#: templates/guide.html:437
+#: templates/guide.html:440
 msgid "Déposée directement sur la carte, une image s'y pose là où vous la lâchez."
 msgstr "Déposée directement sur la carte, une image s'y pose là où vous la lâchez."
 
-#: templates/guide.html:438
+#: templates/guide.html:441
 msgid ""
 "L'image est préparée à l'envoi : redressée selon l'orientation de la "
 "photo, réduite à 2048 pixels, débarrassée de ses métadonnées. Sa "
@@ -17418,11 +17424,11 @@ msgstr ""
 "photo, réduite à 2048 pixels, débarrassée de ses métadonnées. Sa "
 "transparence est conservée. Le menu"
 
-#: templates/guide.html:438 templates/menu_images.html:66
+#: templates/guide.html:441 templates/menu_images.html:66
 msgid "Bibliothèque"
 msgstr "Bibliothèque"
 
-#: templates/guide.html:438
+#: templates/guide.html:441
 msgid ""
 "retrouve les images déjà envoyées, pour les reposer sans les renvoyer : "
 "un tri par date, nom ou taille aide à s'y retrouver, et le mode « "
@@ -17432,11 +17438,11 @@ msgstr ""
 "un tri par date, nom ou taille aide à s'y retrouver, et le mode « "
 "Nettoyer » retire d'un coup celles qui ne servent plus."
 
-#: templates/guide.html:441
+#: templates/guide.html:444
 msgid "Placez-la et réglez son apparence"
 msgstr "Placez-la et réglez son apparence"
 
-#: templates/guide.html:442
+#: templates/guide.html:445
 msgid ""
 "Comme pour les panneaux de stats : un emplacement, des marges et une "
 "largeur ; la hauteur suit les proportions de l'image. Choisissez une "
@@ -17448,7 +17454,7 @@ msgstr ""
 "forme — rectangle, coins arrondis ou rond, idéal pour un avatar —, "
 "l'opacité, un fond, une bordure et une ombre portée."
 
-#: templates/guide.html:442
+#: templates/guide.html:445
 msgid ""
 "Les préréglages Avatar, Logo sur fond, Filigrane et Photo encadrée "
 "règlent l'apparence d'un clic."
@@ -17456,7 +17462,7 @@ msgstr ""
 "Les préréglages Avatar, Logo sur fond, Filigrane et Photo encadrée "
 "règlent l'apparence d'un clic."
 
-#: templates/guide.html:443
+#: templates/guide.html:446
 msgid ""
 "Quand la forme ne suit pas les proportions de l'image, l'ajustement "
 "décide du cadrage : « Image entière » la montre complète, « Remplir la "
@@ -17470,7 +17476,7 @@ msgstr ""
 "ligne « Orientation » pivote l'image par quarts de tour ou la retourne en"
 " miroir."
 
-#: templates/guide.html:444
+#: templates/guide.html:447
 msgid ""
 "Tant que l'onglet Images est ouvert, vous pouvez glisser une image sur la"
 " carte : lâchée près d'un emplacement, elle s'y range ; ailleurs, elle "
@@ -17481,38 +17487,38 @@ msgstr ""
 " carte : lâchée près d'un emplacement, elle s'y range ; ailleurs, elle "
 "reste où vous la posez. Maintenez Alt pour vous passer de cet aimantage. "
 "Ses bords se tirent pour l'agrandir."
-
-#: templates/guide.html:445
-msgid ""
-"Au clavier, les flèches déplacent l'image sélectionnée d'un pixel (dix "
-"avec Maj) et la touche Suppr la retire. Chaque ligne de la liste propose "
-"aussi de la dupliquer, et"
-msgstr ""
-"Au clavier, les flèches déplacent l'image sélectionnée d'un pixel (dix "
-"avec Maj) et la touche Suppr la retire. Chaque ligne de la liste propose "
-"aussi de la dupliquer, et"
-
-#: templates/guide.html:445 templates/menu_images.html:141
-msgid "Remplacer l'image…"
-msgstr "Remplacer l'image…"
-
-#: templates/guide.html:445
-msgid "change le fichier en gardant tous les réglages."
-msgstr "change le fichier en gardant tous les réglages."
 
 #: templates/guide.html:448
 msgid ""
+"Au clavier, les flèches déplacent l'image sélectionnée d'un pixel (dix "
+"avec Maj) et la touche Suppr la retire. Chaque ligne de la liste propose "
+"aussi de la dupliquer, et"
+msgstr ""
+"Au clavier, les flèches déplacent l'image sélectionnée d'un pixel (dix "
+"avec Maj) et la touche Suppr la retire. Chaque ligne de la liste propose "
+"aussi de la dupliquer, et"
+
+#: templates/guide.html:448 templates/menu_images.html:141
+msgid "Remplacer l'image…"
+msgstr "Remplacer l'image…"
+
+#: templates/guide.html:448
+msgid "change le fichier en gardant tous les réglages."
+msgstr "change le fichier en gardant tous les réglages."
+
+#: templates/guide.html:451
+msgid ""
 "Le titre et les infos restent prioritaires : les images les contournent, "
 "et les panneaux de stats contournent à leur tour les images."
 msgstr ""
 "Le titre et les infos restent prioritaires : les images les contournent, "
 "et les panneaux de stats contournent à leur tour les images."
 
-#: templates/guide.html:452
+#: templates/guide.html:455
 msgid "Faites-la apparaître au bon moment"
 msgstr "Faites-la apparaître au bon moment"
 
-#: templates/guide.html:453
+#: templates/guide.html:456
 msgid ""
 "Dans la section « Apparition pendant l'animation », une date « Apparaît "
 "le » et une date « Disparaît le » font entrer puis sortir l'image en "
@@ -17522,7 +17528,7 @@ msgstr ""
 "le » et une date « Disparaît le » font entrer puis sortir l'image en "
 "fondu au fil de l'animation. Sans date, elle reste visible tout du long."
 
-#: templates/guide.html:454
+#: templates/guide.html:457
 msgid ""
 "Pour viser un jour précis, mettez l'aperçu en pause sur ce jour (barre de"
 " chronologie) puis cliquez sur « Jour affiché » sous la date. Une image "
@@ -17531,24 +17537,24 @@ msgstr ""
 "Pour viser un jour précis, mettez l'aperçu en pause sur ce jour (barre de"
 " chronologie) puis cliquez sur « Jour affiché » sous la date. Une image "
 "qui ne serait jamais visible pendant l'animation est signalée."
-
-#: templates/guide.html:455
-msgid ""
-"En mode Mes Géocaches, « Par trouvailles » remplace les dates par des "
-"étapes du compteur : l'image apparaît, par exemple, à votre 1000e "
-"trouvaille. L'effet choisit comment elle entre et sort : fondu, "
-"glissement depuis le bord le plus proche ou zoom."
-msgstr ""
-"En mode Mes Géocaches, « Par trouvailles » remplace les dates par des "
-"étapes du compteur : l'image apparaît, par exemple, à votre 1000e "
-"trouvaille. L'effet choisit comment elle entre et sort : fondu, "
-"glissement depuis le bord le plus proche ou zoom."
 
 #: templates/guide.html:458
+msgid ""
+"En mode Mes Géocaches, « Par trouvailles » remplace les dates par des "
+"étapes du compteur : l'image apparaît, par exemple, à votre 1000e "
+"trouvaille. L'effet choisit comment elle entre et sort : fondu, "
+"glissement depuis le bord le plus proche ou zoom."
+msgstr ""
+"En mode Mes Géocaches, « Par trouvailles » remplace les dates par des "
+"étapes du compteur : l'image apparaît, par exemple, à votre 1000e "
+"trouvaille. L'effet choisit comment elle entre et sort : fondu, "
+"glissement depuis le bord le plus proche ou zoom."
+
+#: templates/guide.html:461
 msgid "Partagez votre mise en page"
 msgstr "Partagez votre mise en page"
 
-#: templates/guide.html:459
+#: templates/guide.html:462
 msgid ""
 "enregistre votre liste d'images sous un nom, à réappliquer d'un clic — y "
 "compris sur l'autre mode, pour reprendre en Évolution les images de Mes "
@@ -17558,11 +17564,11 @@ msgstr ""
 "compris sur l'autre mode, pour reprendre en Évolution les images de Mes "
 "Géocaches."
 
-#: templates/guide.html:460
+#: templates/guide.html:463
 msgid "Pour partager votre mise en page, utilisez l'export du menu"
 msgstr "Pour partager votre mise en page, utilisez l'export du menu"
 
-#: templates/guide.html:460
+#: templates/guide.html:463
 msgid ""
 ": il enregistre vos images et leurs réglages dans un seul fichier JSON, à"
 " réimporter sur un autre ordinateur."
@@ -17570,53 +17576,53 @@ msgstr ""
 ": il enregistre vos images et leurs réglages dans un seul fichier JSON, à"
 " réimporter sur un autre ordinateur."
 
-#: templates/guide.html:460
+#: templates/guide.html:463
 msgid ""
 "L'import remplace la liste ; « Importer et ajouter à la liste… » complète"
 " la liste actuelle."
 msgstr ""
 "L'import remplace la liste ; « Importer et ajouter à la liste… » complète"
 " la liste actuelle."
-
-#: templates/guide.html:470
-msgid ""
-"Coloriez les pays, régions ou départements où vous avez trouvé des caches"
-" : pendant l'animation, chaque zone fonce au fil de vos trouvailles, et "
-"la vidéo la reprend avec sa légende. C'est le même calcul que les cartes "
-"de la page Statistiques."
-msgstr ""
-"Coloriez les pays, régions ou départements où vous avez trouvé des caches"
-" : pendant l'animation, chaque zone fonce au fil de vos trouvailles, et "
-"la vidéo la reprend avec sa légende. C'est le même calcul que les cartes "
-"de la page Statistiques."
 
 #: templates/guide.html:473
+msgid ""
+"Coloriez les pays, régions ou départements où vous avez trouvé des caches"
+" : pendant l'animation, chaque zone fonce au fil de vos trouvailles, et "
+"la vidéo la reprend avec sa légende. C'est le même calcul que les cartes "
+"de la page Statistiques."
+msgstr ""
+"Coloriez les pays, régions ou départements où vous avez trouvé des caches"
+" : pendant l'animation, chaque zone fonce au fil de vos trouvailles, et "
+"la vidéo la reprend avec sa légende. C'est le même calcul que les cartes "
+"de la page Statistiques."
+
+#: templates/guide.html:476
 msgid "Affichez les zones"
 msgstr "Affichez les zones"
 
-#: templates/guide.html:474
+#: templates/guide.html:477
 msgid ""
 ", l'interrupteur « Afficher les zones sur la carte » est enregistré tout "
 "de suite, quel que soit le thème."
 msgstr ""
 ", l'interrupteur « Afficher les zones sur la carte » est enregistré tout "
 "de suite, quel que soit le thème."
-
-#: templates/guide.html:475
-msgid ""
-"Sur la page Évolution, l'onglet existe aussi : les zones y suivent les "
-"caches actives du jeu ouvert, elles foncent quand des caches sont posées "
-"et pâlissent quand elles sont archivées."
-msgstr ""
-"Sur la page Évolution, l'onglet existe aussi : les zones y suivent les "
-"caches actives du jeu ouvert, elles foncent quand des caches sont posées "
-"et pâlissent quand elles sont archivées."
 
 #: templates/guide.html:478
+msgid ""
+"Sur la page Évolution, l'onglet existe aussi : les zones y suivent les "
+"caches actives du jeu ouvert, elles foncent quand des caches sont posées "
+"et pâlissent quand elles sont archivées."
+msgstr ""
+"Sur la page Évolution, l'onglet existe aussi : les zones y suivent les "
+"caches actives du jeu ouvert, elles foncent quand des caches sont posées "
+"et pâlissent quand elles sont archivées."
+
+#: templates/guide.html:481
 msgid "Réglez leur apparence"
 msgstr "Réglez leur apparence"
 
-#: templates/guide.html:479
+#: templates/guide.html:482
 msgid ""
 "Choisissez le découpage (pays, régions, départements — Kreise en "
 "Allemagne, comtés au Royaume-Uni, en Irlande et aux États-Unis), ce qui "
@@ -17642,11 +17648,11 @@ msgstr ""
 "bas de l'onglet, les conserve (comme « Sauvegarder » dans l'onglet "
 "Style)."
 
-#: templates/guide.html:480
+#: templates/guide.html:483
 msgid "Pour aller vite, le menu"
 msgstr "Pour aller vite, le menu"
 
-#: templates/guide.html:480
+#: templates/guide.html:483
 msgid ""
 "règle d'un coup la mesure et l'échelle : territoires visités, ma "
 "conquête, couverture D/T, D/T à compléter…"
@@ -17654,7 +17660,7 @@ msgstr ""
 "règle d'un coup la mesure et l'échelle : territoires visités, ma "
 "conquête, couverture D/T, D/T à compléter…"
 
-#: templates/guide.html:480
+#: templates/guide.html:483
 msgid ""
 "« Afficher les valeurs » écrit la valeur de chaque zone assez grande pour"
 " la contenir, et un clic sur une zone ouvre sa fiche : son nom, le jour "
@@ -17664,7 +17670,7 @@ msgstr ""
 " la contenir, et un clic sur une zone ouvre sa fiche : son nom, le jour "
 "montré et sa valeur."
 
-#: templates/guide.html:481
+#: templates/guide.html:484
 msgid ""
 "Le découpage « Grille de cases » marche partout, même sans découpage "
 "administratif fin : des hexagones de 5 à 100 km se colorent selon vos "
@@ -17673,23 +17679,23 @@ msgstr ""
 "Le découpage « Grille de cases » marche partout, même sans découpage "
 "administratif fin : des hexagones de 5 à 100 km se colorent selon vos "
 "trouvailles. Il existe aussi dans les cartes de la page Statistiques."
-
-#: templates/guide.html:482
-msgid ""
-"Pour lire la carte colorée sans surcharge, « Zones seules » masque les "
-"trouvailles, les poses, le trajet et les flashs : seules les zones "
-"restent, cliquables comme avant — décoché, tout réapparaît. « Exporter la"
-" carte en image » télécharge un PNG de la carte telle qu'affichée, "
-"légende comprise ; en « Zones seules », l'image est épurée."
-msgstr ""
-"Pour lire la carte colorée sans surcharge, « Zones seules » masque les "
-"trouvailles, les poses, le trajet et les flashs : seules les zones "
-"restent, cliquables comme avant — décoché, tout réapparaît. « Exporter la"
-" carte en image » télécharge un PNG de la carte telle qu'affichée, "
-"légende comprise ; en « Zones seules », l'image est épurée."
 
 #: templates/guide.html:485
 msgid ""
+"Pour lire la carte colorée sans surcharge, « Zones seules » masque les "
+"trouvailles, les poses, le trajet et les flashs : seules les zones "
+"restent, cliquables comme avant — décoché, tout réapparaît. « Exporter la"
+" carte en image » télécharge un PNG de la carte telle qu'affichée, "
+"légende comprise ; en « Zones seules », l'image est épurée."
+msgstr ""
+"Pour lire la carte colorée sans surcharge, « Zones seules » masque les "
+"trouvailles, les poses, le trajet et les flashs : seules les zones "
+"restent, cliquables comme avant — décoché, tout réapparaît. « Exporter la"
+" carte en image » télécharge un PNG de la carte telle qu'affichée, "
+"légende comprise ; en « Zones seules », l'image est épurée."
+
+#: templates/guide.html:488
+msgid ""
 "Les couleurs sont calculées sur la fin de l'animation : une teinte garde "
 "le même sens du premier au dernier jour. Une zone qui change de nuance "
 "passe en fondu, avec un bref éclat de son contour — sauf si votre système"
@@ -17700,11 +17706,11 @@ msgstr ""
 "passe en fondu, avec un bref éclat de son contour — sauf si votre système"
 " demande de réduire les animations."
 
-#: templates/guide.html:489
+#: templates/guide.html:492
 msgid "Signalez un nom ou demandez un pays"
 msgstr "Signalez un nom ou demandez un pays"
 
-#: templates/guide.html:490
+#: templates/guide.html:493
 msgid ""
 "La carte « Noms reconnus » de l'onglet liste les pays et régions de "
 "Geocaching.com que MyGCFlow ne reconnaît pas encore : ces caches sont "
@@ -17716,11 +17722,11 @@ msgstr ""
 "quand même placées, d'après leur position. « Copier le rapport » puis « "
 "Demander un pays ou un nom » ouvre une demande sur GitHub où le coller."
 
-#: templates/guide.html:493
+#: templates/guide.html:496
 msgid "Mesurez votre couverture"
 msgstr "Mesurez votre couverture"
 
-#: templates/guide.html:494
+#: templates/guide.html:497
 msgid ""
 "Avec un jeu de la page Évolution (toutes les caches d'une région), « La "
 "part trouvée d'un jeu Évolution » colore chaque zone selon la part de ses"
@@ -17732,7 +17738,7 @@ msgstr ""
 " caches que vous avez trouvées. Choisissez le jeu dans l'onglet, puis la "
 "base : les caches actives à la date, ou toutes celles publiées jusque-là."
 
-#: templates/guide.html:495
+#: templates/guide.html:498
 msgid ""
 "Pendant l'animation, la part monte à chaque trouvaille, baisse quand une "
 "cache est publiée et suit les archivages. Sur la page Évolution, c'est le"
@@ -17744,56 +17750,56 @@ msgstr ""
 " jeu ouvert qui est croisé avec vos trouvailles. La page Statistiques "
 "propose les mêmes cartes : « Ma couverture »."
 
-#: templates/guide.html:505
+#: templates/guide.html:508
 msgid "Réglez une fois pour toutes le comportement de l'application dans l'onglet"
 msgstr "Réglez une fois pour toutes le comportement de l'application dans l'onglet"
 
-#: templates/guide.html:509
+#: templates/guide.html:512
 msgid "Préférences générales"
 msgstr "Préférences générales"
 
-#: templates/guide.html:511 templates/menu_options.html:13
+#: templates/guide.html:514 templates/menu_options.html:13
 msgid "Choix de la langue"
 msgstr "Choix de la langue"
 
-#: templates/guide.html:511
+#: templates/guide.html:514
 msgid "basculez entre français, anglais et allemand."
 msgstr "basculez entre français, anglais et allemand."
 
-#: templates/guide.html:512 templates/menu_options.html:22
+#: templates/guide.html:515 templates/menu_options.html:22
 #: templates/menu_options.html:23
 msgid "Format des dates"
 msgstr "Format des dates"
 
-#: templates/guide.html:512
+#: templates/guide.html:515
 msgid "automatique selon la langue, ou jour/mois/année contre mois/jour/année."
 msgstr "automatique selon la langue, ou jour/mois/année contre mois/jour/année."
 
-#: templates/guide.html:513
+#: templates/guide.html:516
 msgid "interface claire, sombre ou alignée sur le système."
 msgstr "interface claire, sombre ou alignée sur le système."
 
-#: templates/guide.html:514 templates/menu_options.html:46
+#: templates/guide.html:517 templates/menu_options.html:46
 msgid "Vérifier les nouvelles versions au démarrage"
 msgstr "Vérifier les nouvelles versions au démarrage"
 
-#: templates/guide.html:514
+#: templates/guide.html:517
 msgid "soyez prévenu d'une nouvelle version ; le bouton"
 msgstr "soyez prévenu d'une nouvelle version ; le bouton"
 
-#: templates/guide.html:514 templates/menu_options.html:133
+#: templates/guide.html:517 templates/menu_options.html:133
 msgid "Vérifier les mises à jour"
 msgstr "Vérifier les mises à jour"
 
-#: templates/guide.html:514
+#: templates/guide.html:517
 msgid "lance la même vérification à la demande."
 msgstr "lance la même vérification à la demande."
 
-#: templates/guide.html:515 templates/menu_options.html:51
+#: templates/guide.html:518 templates/menu_options.html:51
 msgid "Thème visuel par défaut au démarrage"
 msgstr "Thème visuel par défaut au démarrage"
 
-#: templates/guide.html:515
+#: templates/guide.html:518
 msgid ""
 "par défaut, MyGCFlow rouvre le dernier thème utilisé. Cochez « Toujours "
 "démarrer sur ce thème » pour repartir à chaque fois du thème choisi ici "
@@ -17803,7 +17809,7 @@ msgstr ""
 "démarrer sur ce thème » pour repartir à chaque fois du thème choisi ici "
 "(à défaut d'un choix, c'est le thème actif qui est pris)."
 
-#: templates/guide.html:516
+#: templates/guide.html:519
 msgid ""
 "arrête l'application depuis l'interface, en plus de l'icône de la zone de"
 " notification. Le même bouton, en rouge, reste visible dans le bandeau du"
@@ -17813,15 +17819,15 @@ msgstr ""
 " notification. Le même bouton, en rouge, reste visible dans le bandeau du"
 " haut quel que soit l'onglet."
 
-#: templates/guide.html:517 templates/menu_options.html:175
+#: templates/guide.html:520 templates/menu_options.html:175
 msgid "Licence MIT"
 msgstr "Licence MIT"
 
-#: templates/guide.html:517 templates/menu_options.html:178
+#: templates/guide.html:520 templates/menu_options.html:178
 msgid "Composants tiers"
 msgstr "Composants tiers"
 
-#: templates/guide.html:517
+#: templates/guide.html:520
 msgid ""
 "en bas de l'onglet, à côté du numéro de version : le texte de la licence "
 "de MyGCFlow et celui des composants qu'il embarque."
@@ -17829,11 +17835,11 @@ msgstr ""
 "en bas de l'onglet, à côté du numéro de version : le texte de la licence "
 "de MyGCFlow et celui des composants qu'il embarque."
 
-#: templates/guide.html:521 templates/stats_page.html:465
+#: templates/guide.html:524 templates/stats_page.html:465
 msgid "Cadrage de la carte"
 msgstr "Cadrage de la carte"
 
-#: templates/guide.html:522
+#: templates/guide.html:525
 msgid ""
 "Par défaut, la carte se cadre automatiquement sur les Geocaches chargées."
 " Vous pouvez choisir « Centre et zoom personnalisés » : la carte "
@@ -17845,27 +17851,27 @@ msgstr ""
 "s'affiche alors avec le centre (latitude, longitude — saisie combinée ou "
 "en deux champs) et le zoom enregistrés."
 
-#: templates/guide.html:524 templates/menu_options.html:122
+#: templates/guide.html:527 templates/menu_options.html:122
 msgid "Enregistrer le cadrage"
 msgstr "Enregistrer le cadrage"
 
-#: templates/guide.html:524
+#: templates/guide.html:527
 msgid "mémorise la vue actuelle comme centre et zoom personnalisés."
 msgstr "mémorise la vue actuelle comme centre et zoom personnalisés."
 
-#: templates/guide.html:525 templates/menu_options.html:84
+#: templates/guide.html:528 templates/menu_options.html:84
 msgid "Cadrer sur les Geocaches"
 msgstr "Cadrer sur les Geocaches"
 
-#: templates/guide.html:525
+#: templates/guide.html:528
 msgid "recadre la carte sur les données chargées, à la demande."
 msgstr "recadre la carte sur les données chargées, à la demande."
 
-#: templates/guide.html:532
+#: templates/guide.html:535
 msgid "Vous êtes prêt !"
 msgstr "Vous êtes prêt !"
 
-#: templates/guide.html:532
+#: templates/guide.html:535
 msgid ""
 "Chargez vos données, composez votre style, lancez l'animation et partagez"
 " votre carte de géocaching."
@@ -17873,11 +17879,11 @@ msgstr ""
 "Chargez vos données, composez votre style, lancez l'animation et partagez"
 " votre carte de géocaching."
 
-#: templates/guide.html:547
+#: templates/guide.html:550
 msgid "Autre source : les Lab Caches"
 msgstr "Autre source : les Lab Caches"
 
-#: templates/guide.html:549
+#: templates/guide.html:552
 msgid ""
 "Les étapes d'Adventure Lab que vous avez découvertes peuvent rejoindre "
 "vos géocaches sur la carte : chaque étape compte pour une trouvaille et "
@@ -17887,31 +17893,31 @@ msgstr ""
 "vos géocaches sur la carte : chaque étape compte pour une trouvaille et "
 "apparaît à sa date, dans la même animation et la même vidéo."
 
-#: templates/guide.html:553
+#: templates/guide.html:556
 msgid "Importez votre historique"
 msgstr "Importez votre historique"
 
-#: templates/guide.html:554 templates/guide.html:601
+#: templates/guide.html:557 templates/guide.html:604
 msgid "Tout se passe dans la carte"
 msgstr "Tout se passe dans la carte"
 
-#: templates/guide.html:554
+#: templates/guide.html:557
 msgid "de l'onglet Données. Deux méthodes coexistent :"
 msgstr "de l'onglet Données. Deux méthodes coexistent :"
 
-#: templates/guide.html:556
+#: templates/guide.html:559
 msgid "La plus simple — le favori"
 msgstr "La plus simple — le favori"
 
-#: templates/guide.html:556 templates/guide.html:603
+#: templates/guide.html:559 templates/guide.html:606
 msgid "glissez le bouton"
 msgstr "glissez le bouton"
 
-#: templates/guide.html:556
+#: templates/guide.html:559
 msgid "dans la barre de favoris de votre navigateur (une seule fois), ouvrez"
 msgstr "dans la barre de favoris de votre navigateur (une seule fois), ouvrez"
 
-#: templates/guide.html:556
+#: templates/guide.html:559
 msgid ""
 "connecté à votre compte, puis cliquez ce favori : votre historique arrive"
 " directement dans l'application."
@@ -17919,16 +17925,16 @@ msgstr ""
 "connecté à votre compte, puis cliquez ce favori : votre historique arrive"
 " directement dans l'application."
 
-#: templates/guide.html:557 templates/guide.html:605
+#: templates/guide.html:560 templates/guide.html:608
 msgid "L'import de fichiers"
 msgstr "L'import de fichiers"
 
-#: templates/guide.html:557 templates/menu_data.html:181
+#: templates/guide.html:560 templates/menu_data.html:181
 #: templates/menu_data.html:225
 msgid "Importer des fichiers…"
 msgstr "Importer des fichiers…"
 
-#: templates/guide.html:557
+#: templates/guide.html:560
 msgid ""
 "accepte l'historique .json et les coordonnées .gpx ou .zip (exports "
 "Lab2Gpx), ensemble ou séparément. Un aperçu montre ce que le lot changera"
@@ -17938,7 +17944,7 @@ msgstr ""
 "Lab2Gpx), ensemble ou séparément. Un aperçu montre ce que le lot changera"
 " avant que vous ne validiez."
 
-#: templates/guide.html:561 templates/guide.html:609
+#: templates/guide.html:564 templates/guide.html:612
 msgid ""
 "La collecte par un favori n'est pas recommandée par Groundspeak et peut "
 "entrer en conflit avec les conditions d'utilisation de geocaching.com : "
@@ -17950,7 +17956,7 @@ msgstr ""
 "utilisez-la à vos propres risques. L'import de fichiers, lui, ne touche "
 "pas au site."
 
-#: templates/guide.html:565
+#: templates/guide.html:568
 msgid ""
 "Favori supprimé de votre navigateur ? Inutile de régénérer quoi que ce "
 "soit :"
@@ -17958,7 +17964,7 @@ msgstr ""
 "Favori supprimé de votre navigateur ? Inutile de régénérer quoi que ce "
 "soit :"
 
-#: templates/guide.html:565
+#: templates/guide.html:568
 msgid ""
 "(options avancées de la carte) réaffiche le bouton à glisser à nouveau "
 "dans vos favoris."
@@ -17966,11 +17972,11 @@ msgstr ""
 "(options avancées de la carte) réaffiche le bouton à glisser à nouveau "
 "dans vos favoris."
 
-#: templates/guide.html:569
+#: templates/guide.html:572
 msgid "Laissez les étapes se placer"
 msgstr "Laissez les étapes se placer"
 
-#: templates/guide.html:570
+#: templates/guide.html:573
 msgid ""
 "Après un import, l'application récupère seule les positions des étapes "
 "auprès du service public lab2gpx — seuls les identifiants d'Adventures "
@@ -17982,99 +17988,99 @@ msgstr ""
 "sont envoyés, jamais d'identifiant de compte. Ce placement automatique se"
 " coupe dans les"
 
-#: templates/guide.html:570 templates/menu_data.html:82
+#: templates/guide.html:573 templates/menu_data.html:82
 #: templates/menu_data.html:216 templates/menu_data.html:384
 msgid "Options avancées"
 msgstr "Options avancées"
 
-#: templates/guide.html:570
+#: templates/guide.html:573
 msgid ""
 "de la carte (« Placer automatiquement les étapes sur la carte après un "
 "import »)."
 msgstr ""
 "de la carte (« Placer automatiquement les étapes sur la carte après un "
 "import »)."
-
-#: templates/guide.html:571
-msgid ""
-"Les étapes que le service ne connaît pas restent « en attente » : "
-"conservées mais non affichées."
-msgstr ""
-"Les étapes que le service ne connaît pas restent « en attente » : "
-"conservées mais non affichées."
-
-#: templates/guide.html:571 templates/menu_data.html:158
-msgid "Compléter à la main"
-msgstr "Compléter à la main"
-
-#: templates/guide.html:571
-msgid ""
-"les liste regroupées par Adventure : saisissez une position — une seule "
-"suffit pour toutes les étapes d'une même Adventure — ou une date, aux "
-"formats du géocacheur (N 48° 51.504 E 002° 17.670, décimal ou degrés-"
-"minutes-secondes)."
-msgstr ""
-"les liste regroupées par Adventure : saisissez une position — une seule "
-"suffit pour toutes les étapes d'une même Adventure — ou une date, aux "
-"formats du géocacheur (N 48° 51.504 E 002° 17.670, décimal ou degrés-"
-"minutes-secondes)."
-
-#: templates/guide.html:571 templates/menu_data.html:155
-msgid "Récupérer les positions"
-msgstr "Récupérer les positions"
-
-#: templates/guide.html:571
-msgid "relance la récupération automatique à la demande."
-msgstr "relance la récupération automatique à la demande."
 
 #: templates/guide.html:574
 msgid ""
+"Les étapes que le service ne connaît pas restent « en attente » : "
+"conservées mais non affichées."
+msgstr ""
+"Les étapes que le service ne connaît pas restent « en attente » : "
+"conservées mais non affichées."
+
+#: templates/guide.html:574 templates/menu_data.html:158
+msgid "Compléter à la main"
+msgstr "Compléter à la main"
+
+#: templates/guide.html:574
+msgid ""
+"les liste regroupées par Adventure : saisissez une position — une seule "
+"suffit pour toutes les étapes d'une même Adventure — ou une date, aux "
+"formats du géocacheur (N 48° 51.504 E 002° 17.670, décimal ou degrés-"
+"minutes-secondes)."
+msgstr ""
+"les liste regroupées par Adventure : saisissez une position — une seule "
+"suffit pour toutes les étapes d'une même Adventure — ou une date, aux "
+"formats du géocacheur (N 48° 51.504 E 002° 17.670, décimal ou degrés-"
+"minutes-secondes)."
+
+#: templates/guide.html:574 templates/menu_data.html:155
+msgid "Récupérer les positions"
+msgstr "Récupérer les positions"
+
+#: templates/guide.html:574
+msgid "relance la récupération automatique à la demande."
+msgstr "relance la récupération automatique à la demande."
+
+#: templates/guide.html:577
+msgid ""
 "Vos corrections manuelles sont précieuses : un réimport ultérieur ne les "
 "efface jamais."
 msgstr ""
 "Vos corrections manuelles sont précieuses : un réimport ultérieur ne les "
 "efface jamais."
 
-#: templates/guide.html:578
+#: templates/guide.html:581
 msgid "Choisissez ce que la carte affiche"
 msgstr "Choisissez ce que la carte affiche"
 
-#: templates/guide.html:579
+#: templates/guide.html:582
 msgid "En tête des Filtres, le sélecteur"
 msgstr "En tête des Filtres, le sélecteur"
 
-#: templates/guide.html:579
+#: templates/guide.html:582
 msgid "offre trois sources :"
 msgstr "offre trois sources :"
 
-#: templates/guide.html:579 templates/guide.html:782
+#: templates/guide.html:582 templates/guide.html:852
 msgid "ou"
 msgstr "ou"
 
-#: templates/guide.html:579 templates/menu_filtre.html:20
+#: templates/guide.html:582 templates/menu_filtre.html:20
 msgid "Géocaches et Lab Caches"
 msgstr "Géocaches et Lab Caches"
 
-#: templates/guide.html:579
-msgid ""
-"mélangées chronologiquement. Les étapes participent à tout le reste — "
-"compteur, trajet, caméra et vidéo — comme des trouvailles ordinaires."
-msgstr ""
-"mélangées chronologiquement. Les étapes participent à tout le reste — "
-"compteur, trajet, caméra et vidéo — comme des trouvailles ordinaires."
-
-#: templates/guide.html:581
-msgid ""
-"« Adventure Lab » est un type de cache comme les autres ; taille, "
-"difficulté et terrain ne s'appliquent pas aux étapes (désactivés quand "
-"seules les Lab Caches sont affichées)."
-msgstr ""
-"« Adventure Lab » est un type de cache comme les autres ; taille, "
-"difficulté et terrain ne s'appliquent pas aux étapes (désactivés quand "
-"seules les Lab Caches sont affichées)."
-
 #: templates/guide.html:582
 msgid ""
+"mélangées chronologiquement. Les étapes participent à tout le reste — "
+"compteur, trajet, caméra et vidéo — comme des trouvailles ordinaires."
+msgstr ""
+"mélangées chronologiquement. Les étapes participent à tout le reste — "
+"compteur, trajet, caméra et vidéo — comme des trouvailles ordinaires."
+
+#: templates/guide.html:584
+msgid ""
+"« Adventure Lab » est un type de cache comme les autres ; taille, "
+"difficulté et terrain ne s'appliquent pas aux étapes (désactivés quand "
+"seules les Lab Caches sont affichées)."
+msgstr ""
+"« Adventure Lab » est un type de cache comme les autres ; taille, "
+"difficulté et terrain ne s'appliquent pas aux étapes (désactivés quand "
+"seules les Lab Caches sont affichées)."
+
+#: templates/guide.html:585
+msgid ""
 "Pays et région d'une étape sont empruntés à la géocache la plus proche de"
 " votre base — les fichiers de coordonnées n'en portent pas ; au-delà de "
 "dix kilomètres, elles restent « Non renseigné »."
@@ -18083,7 +18089,7 @@ msgstr ""
 " votre base — les fichiers de coordonnées n'en portent pas ; au-delà de "
 "dix kilomètres, elles restent « Non renseigné »."
 
-#: templates/guide.html:583
+#: templates/guide.html:586
 msgid ""
 "Le clic sur un point montre son image, le titre de l'étape, celui de son "
 "Adventure et votre avancement (« 3/5 étapes trouvées »)."
@@ -18091,24 +18097,24 @@ msgstr ""
 "Le clic sur un point montre son image, le titre de l'étape, celui de son "
 "Adventure et votre avancement (« 3/5 étapes trouvées »)."
 
-#: templates/guide.html:585
+#: templates/guide.html:588
 msgid "Côté gestion, dans les options avancées de la carte :"
 msgstr "Côté gestion, dans les options avancées de la carte :"
 
-#: templates/guide.html:585
+#: templates/guide.html:588
 msgid "produit un fichier réimportable pour sauvegarde ou transfert,"
 msgstr "produit un fichier réimportable pour sauvegarde ou transfert,"
 
-#: templates/guide.html:585
+#: templates/guide.html:588
 msgid "vide la collection sans toucher aux géocaches, et"
 msgstr "vide la collection sans toucher aux géocaches, et"
 
-#: templates/guide.html:585 templates/menu_data.html:257
+#: templates/guide.html:588 templates/menu_data.html:257
 #: templates/menu_data.html:402
 msgid "Régénérer le jeton du favori"
 msgstr "Régénérer le jeton du favori"
 
-#: templates/guide.html:585
+#: templates/guide.html:588
 msgid ""
 "invalide un favori partagé par erreur — le nouveau s'affiche aussitôt, à "
 "glisser dans la barre de favoris à la place de l'ancien."
@@ -18116,11 +18122,11 @@ msgstr ""
 "invalide un favori partagé par erreur — le nouveau s'affiche aussitôt, à "
 "glisser dans la barre de favoris à la place de l'ancien."
 
-#: templates/guide.html:594
+#: templates/guide.html:597
 msgid "Autre source : vos logs"
 msgstr "Autre source : vos logs"
 
-#: templates/guide.html:596
+#: templates/guide.html:599
 msgid ""
 "Vos logs Geocaching apportent ce que le fichier My Finds ne contient pas "
 ": vos DNF, vos caches posées et les logs que les autres joueurs y "
@@ -18132,11 +18138,11 @@ msgstr ""
 "laissent. Ils s'affichent à côté de vos trouvailles, se comptent dans les"
 " Stats et la page Statistiques, et font vivre la page Mes poses."
 
-#: templates/guide.html:600
+#: templates/guide.html:603
 msgid "Importez vos logs"
 msgstr "Importez vos logs"
 
-#: templates/guide.html:601
+#: templates/guide.html:604
 msgid ""
 "de l'onglet Données. Choisissez d'abord ce que le favori collecte : tout,"
 " vos DNF seulement ou vos caches posées seulement — un périmètre réduit "
@@ -18146,11 +18152,11 @@ msgstr ""
 " vos DNF seulement ou vos caches posées seulement — un périmètre réduit "
 "raccourcit la collecte."
 
-#: templates/guide.html:603
+#: templates/guide.html:606
 msgid "Le favori"
 msgstr "Le favori"
 
-#: templates/guide.html:603
+#: templates/guide.html:606
 msgid ""
 "dans la barre de favoris de votre navigateur (une seule fois), ouvrez "
 "geocaching.com connecté à votre compte, puis cliquez ce favori. La "
@@ -18162,19 +18168,19 @@ msgstr ""
 "collecte relit vos journaux et vos caches comme une consultation à la "
 "main : elle peut durer plusieurs minutes."
 
-#: templates/guide.html:604
+#: templates/guide.html:607
 msgid "L'aperçu"
 msgstr "L'aperçu"
 
-#: templates/guide.html:604
+#: templates/guide.html:607
 msgid "l'export arrive dans l'application ;"
 msgstr "l'export arrive dans l'application ;"
 
-#: templates/guide.html:604 templates/menu_data.html:339
+#: templates/guide.html:607 templates/menu_data.html:339
 msgid "Voir l'aperçu"
 msgstr "Voir l'aperçu"
 
-#: templates/guide.html:604
+#: templates/guide.html:607
 msgid ""
 "montre ce qu'il change avant que vous ne validiez. Les fois suivantes, le"
 " favori ne relit que ce qui a pu changer."
@@ -18182,11 +18188,11 @@ msgstr ""
 "montre ce qu'il change avant que vous ne validiez. Les fois suivantes, le"
 " favori ne relit que ce qui a pu changer."
 
-#: templates/guide.html:605 templates/menu_data.html:392
+#: templates/guide.html:608 templates/menu_data.html:392
 msgid "Importer un fichier…"
 msgstr "Importer un fichier…"
 
-#: templates/guide.html:605
+#: templates/guide.html:608
 msgid ""
 "(options avancées de la carte) accepte un export mygcflow-logs (.json) ou"
 " un GPX contenant des logs. Les logs de votre fichier My Finds s'ajoutent"
@@ -18196,19 +18202,19 @@ msgstr ""
 " un GPX contenant des logs. Les logs de votre fichier My Finds s'ajoutent"
 " aussi à chaque import."
 
-#: templates/guide.html:613
+#: templates/guide.html:616
 msgid "Affichez vos DNF"
 msgstr "Affichez vos DNF"
 
-#: templates/guide.html:614
+#: templates/guide.html:617
 msgid "Dans les Filtres, la case"
 msgstr "Dans les Filtres, la case"
 
-#: templates/guide.html:614 templates/menu_filtre.html:34
+#: templates/guide.html:617 templates/menu_filtre.html:34
 msgid "Afficher mes DNF sur la carte"
 msgstr "Afficher mes DNF sur la carte"
 
-#: templates/guide.html:614
+#: templates/guide.html:617
 msgid ""
 "pose un point à votre premier DNF sur une cache ; le jour où vous la "
 "trouvez enfin, la trouvaille prend sa place. Les DNF ont leur propre "
@@ -18219,30 +18225,30 @@ msgstr ""
 "trouvez enfin, la trouvaille prend sa place. Les DNF ont leur propre "
 "couche, sous vos trouvailles, et ne comptent jamais comme des "
 "trouvailles."
-
-#: templates/guide.html:615
-msgid ""
-"Ils peuvent rejoindre le trajet, et leur apparence se règle à part dans "
-"l'onglet Style : carte « Mes DNF » des Points, « Flash des DNF » dans "
-"Flash."
-msgstr ""
-"Ils peuvent rejoindre le trajet, et leur apparence se règle à part dans "
-"l'onglet Style : carte « Mes DNF » des Points, « Flash des DNF » dans "
-"Flash."
 
 #: templates/guide.html:618
+msgid ""
+"Ils peuvent rejoindre le trajet, et leur apparence se règle à part dans "
+"l'onglet Style : carte « Mes DNF » des Points, « Flash des DNF » dans "
+"Flash."
+msgstr ""
+"Ils peuvent rejoindre le trajet, et leur apparence se règle à part dans "
+"l'onglet Style : carte « Mes DNF » des Points, « Flash des DNF » dans "
+"Flash."
+
+#: templates/guide.html:621
 msgid "Affichez vos caches posées"
 msgstr "Affichez vos caches posées"
 
-#: templates/guide.html:619
+#: templates/guide.html:622
 msgid "La case"
 msgstr "La case"
 
-#: templates/guide.html:619 templates/menu_filtre.html:54
+#: templates/guide.html:622 templates/menu_filtre.html:54
 msgid "Afficher mes caches posées sur la carte"
 msgstr "Afficher mes caches posées sur la carte"
 
-#: templates/guide.html:619
+#: templates/guide.html:622
 msgid ""
 "fait apparaître chacune de vos caches à sa publication, puis joue vos "
 "étapes de poseur : maintenance, désactivation, archivage — une cache "
@@ -18253,17 +18259,17 @@ msgstr ""
 "étapes de poseur : maintenance, désactivation, archivage — une cache "
 "archivée passe en gris. Seules vos propres actions y figurent : les logs "
 "des autres joueurs sont sur la page"
-
-#: templates/guide.html:620
-msgid ""
-"Comme pour les DNF, pose et entretien peuvent entrer dans le trajet, et "
-"forme, couleurs et flashs se règlent à part dans l'onglet Style."
-msgstr ""
-"Comme pour les DNF, pose et entretien peuvent entrer dans le trajet, et "
-"forme, couleurs et flashs se règlent à part dans l'onglet Style."
 
 #: templates/guide.html:623
 msgid ""
+"Comme pour les DNF, pose et entretien peuvent entrer dans le trajet, et "
+"forme, couleurs et flashs se règlent à part dans l'onglet Style."
+msgstr ""
+"Comme pour les DNF, pose et entretien peuvent entrer dans le trajet, et "
+"forme, couleurs et flashs se règlent à part dans l'onglet Style."
+
+#: templates/guide.html:626
+msgid ""
 "Ces deux cases n'apparaissent qu'une fois des DNF ou des caches posées "
 "importés. Côté gestion, les options avancées de la carte « Mes logs » "
 "exportent vos logs, les suppriment, ou régénèrent le jeton du favori."
@@ -18272,11 +18278,11 @@ msgstr ""
 "importés. Côté gestion, les options avancées de la carte « Mes logs » "
 "exportent vos logs, les suppriment, ou régénèrent le jeton du favori."
 
-#: templates/guide.html:633
+#: templates/guide.html:636
 msgid "Autre mode : évolution d'une zone"
 msgstr "Autre mode : évolution d'une zone"
 
-#: templates/guide.html:635
+#: templates/guide.html:638
 msgid ""
 "Au lieu de vos trouvailles, animez toutes les caches d'une zone : chacune"
 " apparaît à sa date de placement et disparaît à son archivage, et le "
@@ -18286,19 +18292,19 @@ msgstr ""
 " apparaît à sa date de placement et disparaît à son archivage, et le "
 "compteur suit le nombre de caches actives."
 
-#: templates/guide.html:639
+#: templates/guide.html:642
 msgid "Ouvrez le mode Évolution"
 msgstr "Ouvrez le mode Évolution"
 
-#: templates/guide.html:640
+#: templates/guide.html:643
 msgid "Dans l'en-tête, le lien"
 msgstr "Dans l'en-tête, le lien"
 
-#: templates/guide.html:640
+#: templates/guide.html:643
 msgid "ouvre cette page ;"
 msgstr "ouvre cette page ;"
 
-#: templates/guide.html:640
+#: templates/guide.html:643
 msgid ""
 "ramène à vos trouvailles. Chaque page garde ses propres données, ses "
 "thèmes, ses panneaux Stats, ses images et ses zones."
@@ -18306,26 +18312,26 @@ msgstr ""
 "ramène à vos trouvailles. Chaque page garde ses propres données, ses "
 "thèmes, ses panneaux Stats, ses images et ses zones."
 
-#: templates/guide.html:643
+#: templates/guide.html:646
 msgid "Importez les exports CSV de la zone"
 msgstr "Importez les exports CSV de la zone"
 
-#: templates/guide.html:644
-msgid ""
-"Sélectionnez ou glissez-déposez un ou plusieurs fichiers CSV (code GC, "
-"latitude, longitude, date de placement et, si possible, date "
-"d'archivage). Ils sont fusionnés dans une base nommée, que vous pourrez "
-"compléter plus tard avec un export plus récent : les nouvelles caches et "
-"les archivages s'y ajoutent."
-msgstr ""
-"Sélectionnez ou glissez-déposez un ou plusieurs fichiers CSV (code GC, "
-"latitude, longitude, date de placement et, si possible, date "
-"d'archivage). Ils sont fusionnés dans une base nommée, que vous pourrez "
-"compléter plus tard avec un export plus récent : les nouvelles caches et "
-"les archivages s'y ajoutent."
-
 #: templates/guide.html:647
 msgid ""
+"Sélectionnez ou glissez-déposez un ou plusieurs fichiers CSV (code GC, "
+"latitude, longitude, date de placement et, si possible, date "
+"d'archivage). Ils sont fusionnés dans une base nommée, que vous pourrez "
+"compléter plus tard avec un export plus récent : les nouvelles caches et "
+"les archivages s'y ajoutent."
+msgstr ""
+"Sélectionnez ou glissez-déposez un ou plusieurs fichiers CSV (code GC, "
+"latitude, longitude, date de placement et, si possible, date "
+"d'archivage). Ils sont fusionnés dans une base nommée, que vous pourrez "
+"compléter plus tard avec un export plus récent : les nouvelles caches et "
+"les archivages s'y ajoutent."
+
+#: templates/guide.html:650
+msgid ""
 "Une cache archivée sans date d'archivage n'est pas affichée par défaut : "
 "impossible de la faire disparaître au bon moment. Le réglage « Caches "
 "archivées sans date d'archivage » (filtres de l'onglet Données) peut "
@@ -18340,11 +18346,11 @@ msgstr ""
 " leur apparition — délai arbitraire, pour voir les deux flashs. Les "
 "coordonnées corrigées ne sont jamais utilisées."
 
-#: templates/guide.html:651
+#: templates/guide.html:654
 msgid "Réglez puis exportez"
 msgstr "Réglez puis exportez"
 
-#: templates/guide.html:652
+#: templates/guide.html:655
 msgid ""
 "Filtrez par pays, région, type, taille, difficulté, terrain ou "
 "département, choisissez un thème (le flash de disparition se règle dans "
@@ -18356,19 +18362,19 @@ msgstr ""
 "l'onglet Style) et une durée : par défaut, toute la période tient en une "
 "minute."
 
-#: templates/guide.html:653
+#: templates/guide.html:656
 msgid "cible"
 msgstr "cible"
 
-#: templates/guide.html:653
+#: templates/guide.html:656
 msgid "le champ"
 msgstr "le champ"
 
-#: templates/guide.html:653 templates/menu_informations.html:68
+#: templates/guide.html:656 templates/menu_informations.html:68
 msgid "Ligne d'informations"
 msgstr "Ligne d'informations"
 
-#: templates/guide.html:653
+#: templates/guide.html:656
 #, python-brace-format
 msgid ""
 "compose le cartouche en bas de carte : texte libre et balises {date}, "
@@ -18379,11 +18385,11 @@ msgstr ""
 "{actives}, {placees}, {archivees}, {total} remplacées par les valeurs "
 "courantes."
 
-#: templates/guide.html:663
+#: templates/guide.html:666
 msgid "Autre page : la vie de vos caches"
 msgstr "Autre page : la vie de vos caches"
 
-#: templates/guide.html:665
+#: templates/guide.html:668
 msgid ""
 "Pour les poseurs : la page Mes poses anime vos caches et ce qui leur "
 "arrive — leur publication, les trouvailles, favoris et DNF des autres "
@@ -18393,15 +18399,15 @@ msgstr ""
 "arrive — leur publication, les trouvailles, favoris et DNF des autres "
 "joueurs, les signalements, la maintenance et l'archivage."
 
-#: templates/guide.html:669
+#: templates/guide.html:672
 msgid "Ouvrez la page Mes poses"
 msgstr "Ouvrez la page Mes poses"
 
-#: templates/guide.html:670 templates/guide.html:712
+#: templates/guide.html:673 templates/guide.html:715 templates/guide.html:782
 msgid "Le lien"
 msgstr "Le lien"
 
-#: templates/guide.html:670
+#: templates/guide.html:673
 msgid ""
 "de l'en-tête l'ouvre. Rien ne s'importe ici : vos caches et leurs logs "
 "viennent de la carte"
@@ -18409,19 +18415,19 @@ msgstr ""
 "de l'en-tête l'ouvre. Rien ne s'importe ici : vos caches et leurs logs "
 "viennent de la carte"
 
-#: templates/guide.html:670
+#: templates/guide.html:673
 msgid "de la page Mes Géocaches, et"
 msgstr "de la page Mes Géocaches, et"
 
-#: templates/guide.html:670 templates/menu_data_poses.html:24
+#: templates/guide.html:673 templates/menu_data_poses.html:24
 msgid "Mettre à jour mes logs"
 msgstr "Mettre à jour mes logs"
 
-#: templates/guide.html:670
+#: templates/guide.html:673
 msgid "y renvoie pour une nouvelle collecte."
 msgstr "y renvoie pour une nouvelle collecte."
 
-#: templates/guide.html:671
+#: templates/guide.html:674
 msgid ""
 "Les filtres de l'onglet Données trient vos caches par état actuel "
 "(active, désactivée, archivée) et par trouvailles reçues ; les caches "
@@ -18431,20 +18437,20 @@ msgstr ""
 "(active, désactivée, archivée) et par trouvailles reçues ; les caches "
 "archivées restent visibles en gris ou disparaissent."
 
-#: templates/guide.html:671 templates/menu_data_poses.html:31
+#: templates/guide.html:674 templates/menu_data_poses.html:31
 #: templates/stats_page.html:689
 msgid "Exporter en CSV"
 msgstr "Exporter en CSV"
 
-#: templates/guide.html:671
+#: templates/guide.html:674
 msgid "télécharge la liste de toutes vos caches posées."
 msgstr "télécharge la liste de toutes vos caches posées."
 
-#: templates/guide.html:674
+#: templates/guide.html:677
 msgid "Donnez du relief à l'activité"
 msgstr "Donnez du relief à l'activité"
 
-#: templates/guide.html:676
+#: templates/guide.html:679
 msgid ""
 "Dans Style > Points, la taille d'une cache peut suivre sa popularité, et "
 "une lueur s'allume derrière elle à chaque trouvaille, puis s'éteint peu à"
@@ -18454,7 +18460,7 @@ msgstr ""
 "une lueur s'allume derrière elle à chaque trouvaille, puis s'éteint peu à"
 " peu."
 
-#: templates/guide.html:677
+#: templates/guide.html:680
 msgid ""
 "Dans Style > Flash, un flash par cache et par jour : le type de log le "
 "plus marquant l'emporte, et plus la cache reçoit de logs ce jour-là, plus"
@@ -18464,7 +18470,7 @@ msgstr ""
 "plus marquant l'emporte, et plus la cache reçoit de logs ce jour-là, plus"
 " le flash est grand."
 
-#: templates/guide.html:678
+#: templates/guide.html:681
 #, python-brace-format
 msgid ""
 "Dans Style > Titres, cible Infos, la ligne d'informations accepte ses "
@@ -18475,38 +18481,38 @@ msgstr ""
 "propres balises : {actives}, {trouvailles}, {favoris}, {dnf}, "
 "{trouveurs}…"
 
-#: templates/guide.html:682
+#: templates/guide.html:685
 msgid "Faites apparaître les pseudos des visiteurs"
 msgstr "Faites apparaître les pseudos des visiteurs"
 
-#: templates/guide.html:683
+#: templates/guide.html:686
 msgid "de l'onglet Style, activez"
 msgstr "de l'onglet Style, activez"
 
-#: templates/guide.html:683 templates/menu_names.html:18
+#: templates/guide.html:686 templates/menu_names.html:18
 msgid "Afficher les pseudos des visiteurs"
 msgstr "Afficher les pseudos des visiteurs"
 
-#: templates/guide.html:683
-msgid ""
-" : à chaque log reçu, le pseudo du géocacheur apparaît près de la cache, "
-"se déplace puis s'efface — sur la carte comme dans la vidéo."
-msgstr ""
-" : à chaque log reçu, le pseudo du géocacheur apparaît près de la cache, "
-"se déplace puis s'efface — sur la carte comme dans la vidéo."
-
-#: templates/guide.html:685
-msgid ""
-"Huit styles s'appliquent d'un clic ; leurs vignettes s'animent au survol."
-" Le texte, la densité, le mouvement et l'allure se règlent ensuite dans "
-"les sections repliées."
-msgstr ""
-"Huit styles s'appliquent d'un clic ; leurs vignettes s'animent au survol."
-" Le texte, la densité, le mouvement et l'allure se règlent ensuite dans "
-"les sections repliées."
-
 #: templates/guide.html:686
 msgid ""
+" : à chaque log reçu, le pseudo du géocacheur apparaît près de la cache, "
+"se déplace puis s'efface — sur la carte comme dans la vidéo."
+msgstr ""
+" : à chaque log reçu, le pseudo du géocacheur apparaît près de la cache, "
+"se déplace puis s'efface — sur la carte comme dans la vidéo."
+
+#: templates/guide.html:688
+msgid ""
+"Huit styles s'appliquent d'un clic ; leurs vignettes s'animent au survol."
+" Le texte, la densité, le mouvement et l'allure se règlent ensuite dans "
+"les sections repliées."
+msgstr ""
+"Huit styles s'appliquent d'un clic ; leurs vignettes s'animent au survol."
+" Le texte, la densité, le mouvement et l'allure se règlent ensuite dans "
+"les sections repliées."
+
+#: templates/guide.html:689
+msgid ""
 "Choisissez quels logs en reçoivent un — trouvailles, DNF, notes — ou "
 "seulement les plus marquants : première trouvaille, trouvaille ronde, "
 "favori, visiteur fidèle."
@@ -18515,7 +18521,7 @@ msgstr ""
 "seulement les plus marquants : première trouvaille, trouvaille ronde, "
 "favori, visiteur fidèle."
 
-#: templates/guide.html:687
+#: templates/guide.html:690
 msgid ""
 "L'aperçu rejoue des pseudos réels sur quelques caches, sans lancer "
 "l'animation : chaque réglage s'y voit aussitôt."
@@ -18523,7 +18529,7 @@ msgstr ""
 "L'aperçu rejoue des pseudos réels sur quelques caches, sans lancer "
 "l'animation : chaque réglage s'y voit aussitôt."
 
-#: templates/guide.html:691
+#: templates/guide.html:694
 msgid ""
 "Les pseudos sont publics sur Geocaching, mais une vidéo les diffuse "
 "ailleurs. La section Confidentialité les réduit à leurs initiales, et une"
@@ -18533,11 +18539,11 @@ msgstr ""
 "ailleurs. La section Confidentialité les réduit à leurs initiales, et une"
 " liste écarte les pseudos à ne jamais afficher."
 
-#: templates/guide.html:695
+#: templates/guide.html:698
 msgid "Suivez vos chiffres de poseur"
 msgstr "Suivez vos chiffres de poseur"
 
-#: templates/guide.html:696
+#: templates/guide.html:699
 msgid ""
 "L'onglet Stats a ses propres panneaux pour cette page — caches actives, "
 "trouvailles et DNF reçus, favoris… — et l'onglet Images sa propre liste. "
@@ -18549,11 +18555,414 @@ msgstr ""
 "Sur la page Statistiques, « Dans » compte aussi les trouvailles, DNF et "
 "favoris reçus sur vos caches."
 
-#: templates/guide.html:705
+#: templates/guide.html:708
+msgid "Autre page : rejouez une journée ou des vacances"
+msgstr "Autre page : rejouez une journée ou des vacances"
+
+#: templates/guide.html:710
+msgid ""
+"La page Parcours rejoue une sortie cache par cache, dans l'ordre de "
+"passage : le géocacheur avance d'étape en étape, l'heure et les jours "
+"défilent, vos photos apparaissent là où vous les avez prises."
+msgstr ""
+"La page Parcours rejoue une sortie cache par cache, dans l'ordre de "
+"passage : le géocacheur avance d'étape en étape, l'heure et les jours "
+"défilent, vos photos apparaissent là où vous les avez prises."
+
+#: templates/guide.html:714
+msgid "Créez un parcours"
+msgstr "Créez un parcours"
+
+#: templates/guide.html:715
+msgid ""
+"de l'en-tête ouvre la page. Dans l'onglet Données, donnez un nom et des "
+"dates (92 jours au plus) : les trouvailles de votre My Finds à ces dates "
+"deviennent les étapes. Vos étapes Adventure Lab et vos DNF peuvent s'y "
+"ajouter, et vous choisissez si les trajets courts se font à pied ou à "
+"vélo — la voiture reste choisie pour les longs trajets."
+msgstr ""
+"de l'en-tête ouvre la page. Dans l'onglet Données, donnez un nom et des "
+"dates (92 jours au plus) : les trouvailles de votre My Finds à ces dates "
+"deviennent les étapes. Vos étapes Adventure Lab et vos DNF peuvent s'y "
+"ajouter, et vous choisissez si les trajets courts se font à pied ou à "
+"vélo — la voiture reste choisie pour les longs trajets."
+
+#: templates/guide.html:716
+msgid "Les"
+msgstr "Les"
+
+#: templates/guide.html:716
+msgid ""
+"proposent vos séjours loin de chez vous et vos plus grosses journées : un"
+" clic remplit le formulaire. Chaque parcours est enregistré ; la liste en"
+" tête de l'onglet permet d'en ouvrir un autre, de le modifier, de le "
+"dupliquer ou de le supprimer."
+msgstr ""
+"proposent vos séjours loin de chez vous et vos plus grosses journées : un"
+" clic remplit le formulaire. Chaque parcours est enregistré ; la liste en"
+" tête de l'onglet permet d'en ouvrir un autre, de le modifier, de le "
+"dupliquer ou de le supprimer."
+
+#: templates/guide.html:719
+msgid ""
+"Un parcours garde vos choix, jamais l'ordre ni les heures : ils sont "
+"recalculés à chaque ouverture. Réimporter votre My Finds ne perd donc "
+"rien."
+msgstr ""
+"Un parcours garde vos choix, jamais l'ordre ni les heures : ils sont "
+"recalculés à chaque ouverture. Réimporter votre My Finds ne perd donc "
+"rien."
+
+#: templates/guide.html:723
+msgid "Vérifiez l'ordre et les heures"
+msgstr "Vérifiez l'ordre et les heures"
+
+#: templates/guide.html:724
+msgid ""
+"Vos logs ne disent pas à quelle heure vous êtes passé : MyGCFlow "
+"reconstruit l'ordre de chaque journée à partir de l'ordre de vos logs et "
+"de la géographie, puis estime les heures d'après le type de cache et la "
+"distance. Une heure sûre — photo, trace GPS, GPS Garmin, validation d'une"
+" étape Lab — sert d'ancre et recale tout le reste."
+msgstr ""
+"Vos logs ne disent pas à quelle heure vous êtes passé : MyGCFlow "
+"reconstruit l'ordre de chaque journée à partir de l'ordre de vos logs et "
+"de la géographie, puis estime les heures d'après le type de cache et la "
+"distance. Une heure sûre — photo, trace GPS, GPS Garmin, validation d'une"
+" étape Lab — sert d'ancre et recale tout le reste."
+
+#: templates/guide.html:725
+msgid "La liste des étapes, jour par jour, montre le résultat. Le bouton"
+msgstr "La liste des étapes, jour par jour, montre le résultat. Le bouton"
+
+#: templates/guide.html:725
+msgid ""
+"à côté de la recherche ne garde que les étapes à vérifier, celles dont "
+"l'heure ne vient que de la géographie."
+msgstr ""
+"à côté de la recherche ne garde que les étapes à vérifier, celles dont "
+"l'heure ne vient que de la géographie."
+
+#: templates/guide.html:728
+msgid "Ajustez à la main"
+msgstr "Ajustez à la main"
+
+#: templates/guide.html:730
+msgid ""
+"Les flèches et le glisser-déposer changent l'ordre d'une journée ; un "
+"clic sur une étape ouvre son panneau : épingler une heure, changer de "
+"journée, exclure l'étape du parcours."
+msgstr ""
+"Les flèches et le glisser-déposer changent l'ordre d'une journée ; un "
+"clic sur une étape ouvre son panneau : épingler une heure, changer de "
+"journée, exclure l'étape du parcours."
+
+#: templates/guide.html:731
+msgid ""
+"Entre deux étapes, la ligne du trajet impose son mode : à pied, à vélo, "
+"en voiture, en avion."
+msgstr ""
+"Entre deux étapes, la ligne du trajet impose son mode : à pied, à vélo, "
+"en voiture, en avion."
+
+#: templates/guide.html:732
+msgid ""
+"Ctrl+clic ou Maj+clic sélectionne plusieurs étapes, pour les déplacer, "
+"les exclure ou changer leur trajet d'un coup."
+msgstr ""
+"Ctrl+clic ou Maj+clic sélectionne plusieurs étapes, pour les déplacer, "
+"les exclure ou changer leur trajet d'un coup."
+
+#: templates/guide.html:733 templates/menu_data_parcours.html:471
+msgid "Poser un lieu ou une base sur la carte"
+msgstr "Poser un lieu ou une base sur la carte"
+
+#: templates/guide.html:733
+msgid ""
+"ajoute un parking, un repas, un point de vue ou votre hébergement ; une "
+"base sert de départ et de retour de la journée."
+msgstr ""
+"ajoute un parking, un repas, un point de vue ou votre hébergement ; une "
+"base sert de départ et de retour de la journée."
+
+#: templates/guide.html:733 templates/menu_data_parcours.html:479
+msgid "Ajouter une géocache"
+msgstr "Ajouter une géocache"
+
+#: templates/guide.html:733
+msgid ""
+"rattrape une trouvaille absente de la liste. Un clic droit sur la carte "
+"fait la même chose à l'endroit visé."
+msgstr ""
+"rattrape une trouvaille absente de la liste. Un clic droit sur la carte "
+"fait la même chose à l'endroit visé."
+
+#: templates/guide.html:735
+msgid "Ctrl+Z annule le dernier ajustement, Ctrl+Y le rétablit. Le menu"
+msgstr "Ctrl+Z annule le dernier ajustement, Ctrl+Y le rétablit. Le menu"
+
+#: templates/guide.html:735
+msgid ""
+"de la barre des étapes exporte l'itinéraire en GPX (une route par "
+"journée) et réinitialise les ajustements."
+msgstr ""
+"de la barre des étapes exporte l'itinéraire en GPX (une route par "
+"journée) et réinitialise les ajustements."
+
+#: templates/guide.html:738
+msgid "Enrichissez le parcours"
+msgstr "Enrichissez le parcours"
+
+#: templates/guide.html:739
+msgid "Sous la liste, la zone"
+msgstr "Sous la liste, la zone"
+
+#: templates/guide.html:739 templates/menu_data_parcours.html:133
+msgid "Enrichir le parcours"
+msgstr "Enrichir le parcours"
+
+#: templates/guide.html:739
+msgid "regroupe des sections repliées :"
+msgstr "regroupe des sections repliées :"
+
+#: templates/guide.html:741 templates/menu_data_parcours.html:138
+msgid "Traces GPS"
+msgstr "Traces GPS"
+
+#: templates/guide.html:741
+msgid ""
+"une étape proche d'une trace en prend l'heure de passage, et le trajet "
+"suit la trace. Un tracé prévu sans heures (Visorando, IGN Rando…) guide "
+"aussi les trajets. Réglez l'heure locale si les traces viennent d'un "
+"autre fuseau."
+msgstr ""
+"une étape proche d'une trace en prend l'heure de passage, et le trajet "
+"suit la trace. Un tracé prévu sans heures (Visorando, IGN Rando…) guide "
+"aussi les trajets. Réglez l'heure locale si les traces viennent d'un "
+"autre fuseau."
+
+#: templates/guide.html:742
+msgid ""
+"branchez votre GPS : son journal des caches loguées sur place donne "
+"l'heure exacte de chaque trouvaille et de chaque DNF, et ajoute les "
+"caches pas encore loguées en ligne. Ses traces aux dates du parcours vous"
+" sont aussi proposées."
+msgstr ""
+"branchez votre GPS : son journal des caches loguées sur place donne "
+"l'heure exacte de chaque trouvaille et de chaque DNF, et ajoute les "
+"caches pas encore loguées en ligne. Ses traces aux dates du parcours vous"
+" sont aussi proposées."
+
+#: templates/guide.html:743 templates/menu_data_parcours.html:258
+msgid "Itinéraires"
+msgstr "Itinéraires"
+
+#: templates/guide.html:743
+msgid ""
+"les trajets suivent les routes et les chemins, calculés par un service en"
+" ligne puis gardés sur l'ordinateur. Les sentiers de randonnée peuvent "
+"être préférés à pied."
+msgstr ""
+"les trajets suivent les routes et les chemins, calculés par un service en"
+" ligne puis gardés sur l'ordinateur. Les sentiers de randonnée peuvent "
+"être préférés à pied."
+
+#: templates/guide.html:744
+msgid ""
+"le favori Lab Caches ne collecte que les étapes trouvées aux dates du "
+"parcours."
+msgstr ""
+"le favori Lab Caches ne collecte que les étapes trouvées aux dates du "
+"parcours."
+
+#: templates/guide.html:745
+msgid ""
+"le favori Mes logs relit les seules caches du parcours : points favoris "
+"donnés, coordonnées corrigées, fiches des DNF, et au besoin les photos de"
+" vos logs. Rien n'est importé avant votre validation."
+msgstr ""
+"le favori Mes logs relit les seules caches du parcours : points favoris "
+"donnés, coordonnées corrigées, fiches des DNF, et au besoin les photos de"
+" vos logs. Rien n'est importé avant votre validation."
+
+#: templates/guide.html:749
+msgid "Ajoutez vos photos"
+msgstr "Ajoutez vos photos"
+
+#: templates/guide.html:750
+msgid "L'onglet"
+msgstr "L'onglet"
+
+#: templates/guide.html:750
+msgid ""
+"reçoit les photos du voyage. Une photo géolocalisée rejoint seule l'étape"
+" la plus proche, et son heure cale celle de l'étape ; sans position, son "
+"heure la rattache à l'étape visitée à ce moment. Recalez l'horloge d'un "
+"appareil décalé, ou choisissez l'étape à la main."
+msgstr ""
+"reçoit les photos du voyage. Une photo géolocalisée rejoint seule l'étape"
+" la plus proche, et son heure cale celle de l'étape ; sans position, son "
+"heure la rattache à l'étape visitée à ce moment. Recalez l'horloge d'un "
+"appareil décalé, ou choisissez l'étape à la main."
+
+#: templates/guide.html:751
+msgid ""
+"Chaque photo peut être masquée, légendée, recadrée ou marquée favorite. "
+"Les photos prises loin de toute étape attendent qu'un lieu du parcours "
+"les accueille."
+msgstr ""
+"Chaque photo peut être masquée, légendée, recadrée ou marquée favorite. "
+"Les photos prises loin de toute étape attendent qu'un lieu du parcours "
+"les accueille."
+
+#: templates/guide.html:752
+msgid "La partie"
+msgstr "La partie"
+
+#: templates/guide.html:752 templates/menu_photos_parcours.html:128
+msgid "Affichage dans la vidéo"
+msgstr "Affichage dans la vidéo"
+
+#: templates/guide.html:752
+msgid ""
+"règle leur présentation : un style tout fait (Carte postale, Carnet de "
+"voyage, Sobre, Pellicule, Diaporama), puis le placement — près de "
+"l'étape, à un emplacement fixe, en bande de vignettes — le cadre et les "
+"vignettes laissées sur la carte. « Voir sur la carte » montre une photo à"
+" son moment de la lecture."
+msgstr ""
+"règle leur présentation : un style tout fait (Carte postale, Carnet de "
+"voyage, Sobre, Pellicule, Diaporama), puis le placement — près de "
+"l'étape, à un emplacement fixe, en bande de vignettes — le cadre et les "
+"vignettes laissées sur la carte. « Voir sur la carte » montre une photo à"
+" son moment de la lecture."
+
+#: templates/guide.html:755
+msgid "Réglez la lecture"
+msgstr "Réglez la lecture"
+
+#: templates/guide.html:756
+msgid ", sous-onglet"
+msgstr ", sous-onglet"
+
+#: templates/guide.html:756 templates/menu_animation.html:12
+msgid "Rythme"
+msgstr "Rythme"
+
+#: templates/guide.html:756
+msgid ", la section"
+msgstr ", la section"
+
+#: templates/guide.html:756 templates/menu_animation.html:243
+msgid "Lecture"
+msgstr "Lecture"
+
+#: templates/guide.html:756
+msgid ""
+"choisit un rythme régulier (chaque étape a la même durée) ou "
+"proportionnel au temps réel, l'affichage des heures, la nuit et les "
+"cartons entre deux journées. Le sous-onglet Caméra la fait suivre le "
+"géocacheur — serrée à pied, plus large pour un long trajet — ou la laisse"
+" fixe."
+msgstr ""
+"choisit un rythme régulier (chaque étape a la même durée) ou "
+"proportionnel au temps réel, l'affichage des heures, la nuit et les "
+"cartons entre deux journées. Le sous-onglet Caméra la fait suivre le "
+"géocacheur — serrée à pied, plus large pour un long trajet — ou la laisse"
+" fixe."
+
+#: templates/guide.html:757
+msgid "Dans l'onglet Style, trois sous-onglets sont propres à cette page :"
+msgstr "Dans l'onglet Style, trois sous-onglets sont propres à cette page :"
+
+#: templates/guide.html:757
+msgid ""
+"(couleur du trait, par journée ou par mode de transport, et ligne du plan"
+" au repos),"
+msgstr ""
+"(couleur du trait, par journée ou par mode de transport, et ligne du plan"
+" au repos),"
+
+#: templates/guide.html:757 templates/menu_style.html:91
+msgid "Fiches"
+msgstr "Fiches"
+
+#: templates/guide.html:757
+msgid ""
+"(nom, difficulté, terrain, points favoris de chaque cache, à côté d'elle "
+"ou ailleurs sur l'image) et"
+msgstr ""
+"(nom, difficulté, terrain, points favoris de chaque cache, à côté d'elle "
+"ou ailleurs sur l'image) et"
+
+#: templates/guide.html:757 templates/menu_cards_parcours.html:8
+#: templates/menu_style.html:92
+msgid "Cartons"
+msgstr "Cartons"
+
+#: templates/guide.html:757
+msgid ""
+"(textes et photos favorites des cartons d'ouverture, de journée et de "
+"fin)."
+msgstr ""
+"(textes et photos favorites des cartons d'ouverture, de journée et de "
+"fin)."
+
+#: templates/guide.html:760
+msgid ""
+"Le bouton « Lire depuis ici », sur une étape, une journée ou la bulle "
+"d'une étape sur la carte, lance la lecture à cet endroit. La barre de "
+"chronologie compte en journées du parcours."
+msgstr ""
+"Le bouton « Lire depuis ici », sur une étape, une journée ou la bulle "
+"d'une étape sur la carte, lance la lecture à cet endroit. La barre de "
+"chronologie compte en journées du parcours."
+
+#: templates/guide.html:764
+msgid "Habillez et exportez"
+msgstr "Habillez et exportez"
+
+#: templates/guide.html:765
+msgid ""
+"Les onglets Stats et Images ont leur propre liste sur cette page : les "
+"panneaux comptent les trouvailles et les Labs du parcours ouvert, les "
+"images apparaissent aux vraies dates du voyage. La vidéo s'enregistre "
+"comme sur la carte principale."
+msgstr ""
+"Les onglets Stats et Images ont leur propre liste sur cette page : les "
+"panneaux comptent les trouvailles et les Labs du parcours ouvert, les "
+"images apparaissent aux vraies dates du voyage. La vidéo s'enregistre "
+"comme sur la carte principale."
+
+#: templates/guide.html:766
+msgid "Sur la liste des parcours,"
+msgstr "Sur la liste des parcours,"
+
+#: templates/guide.html:766
+msgid "produit un fichier réimportable (vos choix et vos ajustements), et"
+msgstr "produit un fichier réimportable (vos choix et vos ajustements), et"
+
+#: templates/guide.html:766
+msgid ""
+"une archive complète, photos et traces comprises, pour sauvegarder ou "
+"changer d'ordinateur."
+msgstr ""
+"une archive complète, photos et traces comprises, pour sauvegarder ou "
+"changer d'ordinateur."
+
+#: templates/guide.html:766 templates/menu_data_parcours.html:96
+msgid "Importer un export"
+msgstr "Importer un export"
+
+#: templates/guide.html:766
+msgid "reprend l'un comme l'autre."
+msgstr "reprend l'un comme l'autre."
+
+#: templates/guide.html:775
 msgid "Autre page : vos statistiques"
 msgstr "Autre page : vos statistiques"
 
-#: templates/guide.html:707
+#: templates/guide.html:777
 msgid ""
 "Sans carte cette fois : un tableau de bord de graphiques sur vos "
 "trouvailles, que vous composez comme vous voulez."
@@ -18561,11 +18970,11 @@ msgstr ""
 "Sans carte cette fois : un tableau de bord de graphiques sur vos "
 "trouvailles, que vous composez comme vous voulez."
 
-#: templates/guide.html:711
+#: templates/guide.html:781
 msgid "Ouvrez la page Statistiques"
 msgstr "Ouvrez la page Statistiques"
 
-#: templates/guide.html:712
+#: templates/guide.html:782
 msgid ""
 "de l'en-tête l'ouvre. À la première visite, un tableau de bord est déjà "
 "rempli : total, jours de cache, pays, meilleure année, progression, types"
@@ -18575,19 +18984,19 @@ msgstr ""
 "rempli : total, jours de cache, pays, meilleure année, progression, types"
 " de caches, mois les plus actifs."
 
-#: templates/guide.html:713
+#: templates/guide.html:783
 msgid "Après un nouvel import sur la carte, le bouton"
 msgstr "Après un nouvel import sur la carte, le bouton"
 
-#: templates/guide.html:713
+#: templates/guide.html:783
 msgid "de la barre relit vos données sans recharger la page."
 msgstr "de la barre relit vos données sans recharger la page."
 
-#: templates/guide.html:716
+#: templates/guide.html:786
 msgid "Choisissez la période"
 msgstr "Choisissez la période"
 
-#: templates/guide.html:717
+#: templates/guide.html:787
 msgid ""
 "s'applique à tous les graphiques : toutes vos trouvailles, les 12 "
 "derniers mois ou une année. Un graphique peut garder sa propre période — "
@@ -18599,7 +19008,7 @@ msgstr ""
 "il porte alors une pastille, comme « Ma meilleure année », qui couvre "
 "tout votre historique."
 
-#: templates/guide.html:718
+#: templates/guide.html:788
 msgid ""
 "« Personnalisée… », en fin de menu, ouvre un choix de dates « du … au … "
 "». La case"
@@ -18607,12 +19016,12 @@ msgstr ""
 "« Personnalisée… », en fin de menu, ouvre un choix de dates « du … au … "
 "». La case"
 
-#: templates/guide.html:718 templates/stats_page.html:103
+#: templates/guide.html:788 templates/stats_page.html:103
 #: templates/stats_page.html:358
 msgid "Depuis le début"
 msgstr "Depuis le début"
 
-#: templates/guide.html:718
+#: templates/guide.html:788
 msgid ""
 ", à côté du menu, compte aussi tout ce qui précède la fin de la période :"
 " avec 2015, le tableau montre vos totaux à la fin de 2015."
@@ -18620,11 +19029,11 @@ msgstr ""
 ", à côté du menu, compte aussi tout ce qui précède la fin de la période :"
 " avec 2015, le tableau montre vos totaux à la fin de 2015."
 
-#: templates/guide.html:721
+#: templates/guide.html:791
 msgid "Ajoutez et réglez vos graphiques"
 msgstr "Ajoutez et réglez vos graphiques"
 
-#: templates/guide.html:722
+#: templates/guide.html:792
 msgid ""
 "propose des questions toutes faites, qu'une recherche retrouve par leur "
 "nom. Le menu"
@@ -18632,7 +19041,7 @@ msgstr ""
 "propose des questions toutes faites, qu'une recherche retrouve par leur "
 "nom. Le menu"
 
-#: templates/guide.html:722
+#: templates/guide.html:792
 msgid ""
 "de chaque graphique permet de le modifier : une phrase à compléter dit ce"
 " qu'il montre — « Afficher le nombre de trouvailles par mois de l'année "
@@ -18642,7 +19051,7 @@ msgstr ""
 " qu'il montre — « Afficher le nombre de trouvailles par mois de l'année "
 "sur 2025 en barres » — avec un aperçu immédiat."
 
-#: templates/guide.html:725
+#: templates/guide.html:795
 msgid ""
 "Le même menu duplique, déplace ou supprime un graphique ; son sous-menu "
 "Exporter en fait une image, une vidéo ou un panneau vidéo. Tout est "
@@ -18652,7 +19061,7 @@ msgstr ""
 "Exporter en fait une image, une vidéo ou un panneau vidéo. Tout est "
 "enregistré automatiquement."
 
-#: templates/guide.html:725
+#: templates/guide.html:795
 msgid ""
 "« Voir les valeurs » affiche ses chiffres dans un tableau, exportable en "
 "CSV."
@@ -18660,7 +19069,7 @@ msgstr ""
 "« Voir les valeurs » affiche ses chiffres dans un tableau, exportable en "
 "CSV."
 
-#: templates/guide.html:725
+#: templates/guide.html:795
 msgid ""
 "« Comprendre ce chiffre » explique comment le résultat est obtenu : "
 "source, période exacte, filtres, données comptées et limites."
@@ -18668,19 +19077,19 @@ msgstr ""
 "« Comprendre ce chiffre » explique comment le résultat est obtenu : "
 "source, période exacte, filtres, données comptées et limites."
 
-#: templates/guide.html:729
+#: templates/guide.html:799
 msgid "Comparez les années, les mois…"
 msgstr "Comparez les années, les mois…"
 
-#: templates/guide.html:730
+#: templates/guide.html:800
 msgid "Dans l'éditeur,"
 msgstr "Dans l'éditeur,"
 
-#: templates/guide.html:730 templates/stats_page.html:348
+#: templates/guide.html:800 templates/stats_page.html:348
 msgid "Comparer à une autre période"
 msgstr "Comparer à une autre période"
 
-#: templates/guide.html:730
+#: templates/guide.html:800
 msgid ""
 "ajoute une ligne « comparé à » : la période précédente, une année, les 12"
 " derniers mois… ou « chaque année » pour une courbe par année. Les "
@@ -18692,7 +19101,7 @@ msgstr ""
 "périodes se superposent, se placent côte à côte avec la même échelle, ou "
 "s'affichent en écart (bleu au-dessus de zéro, rouge en dessous)."
 
-#: templates/guide.html:733
+#: templates/guide.html:803
 msgid ""
 "Avec une période en cours, « à date » arrête les autres au même jour : "
 "vos 8 premiers mois de cette année contre les 8 premiers de l'an dernier."
@@ -18704,7 +19113,7 @@ msgstr ""
 " La galerie propose des comparaisons toutes prêtes, comme « Suis-je en "
 "avance sur l'an dernier ? »."
 
-#: templates/guide.html:735
+#: templates/guide.html:805
 msgid ""
 "Quand un graphique compare deux périodes, la réponse s'écrit sous son "
 "titre : votre total à ce jour et l'écart avec la même date de l'autre "
@@ -18714,11 +19123,11 @@ msgstr ""
 "titre : votre total à ce jour et l'écart avec la même date de l'autre "
 "période (« 2026 à ce jour : 343 · −10 par rapport au 15 nov. 2025 »)."
 
-#: templates/guide.html:738
+#: templates/guide.html:808
 msgid "Filtrez et changez de forme"
 msgstr "Filtrez et changez de forme"
 
-#: templates/guide.html:739
+#: templates/guide.html:809
 msgid ""
 "limite tout le tableau de bord à certains types, pays, difficultés, "
 "propriétaires… Un graphique peut avoir ses propres filtres (section « "
@@ -18728,15 +19137,15 @@ msgstr ""
 "propriétaires… Un graphique peut avoir ses propres filtres (section « "
 "Filtres » de l'éditeur) : il porte alors une petite icône d'entonnoir."
 
-#: templates/guide.html:740
+#: templates/guide.html:810
 msgid "Vous avez déjà filtré la carte ? Dans la fenêtre Filtres,"
 msgstr "Vous avez déjà filtré la carte ? Dans la fenêtre Filtres,"
 
-#: templates/guide.html:740 templates/stats_page.html:657
+#: templates/guide.html:810 templates/stats_page.html:657
 msgid "Reprendre les filtres de la carte"
 msgstr "Reprendre les filtres de la carte"
 
-#: templates/guide.html:740
+#: templates/guide.html:810
 msgid ""
 "remplit le formulaire avec la même sélection ; ses dates deviennent la "
 "période du tableau. Ce qui n'a pas d'équivalent ici, comme la recherche "
@@ -18746,7 +19155,7 @@ msgstr ""
 "période du tableau. Ce qui n'a pas d'équivalent ici, comme la recherche "
 "par nom, vous est signalé."
 
-#: templates/guide.html:741
+#: templates/guide.html:811
 msgid ""
 "Dans la phrase, « découpé par » ajoute une deuxième dimension (une série "
 "par type, par année…), à empiler si besoin. Formes possibles : barres, "
@@ -18758,11 +19167,11 @@ msgstr ""
 "courbe, aire, anneau, chiffre clé, calendrier de l'année, grille "
 "(difficulté × terrain, ou deux dimensions croisées) et radar."
 
-#: templates/guide.html:744
+#: templates/guide.html:814
 msgid "Mes poses, mes DNF… et les zones Évolution"
 msgstr "Mes poses, mes DNF… et les zones Évolution"
 
-#: templates/guide.html:745
+#: templates/guide.html:815
 msgid ""
 "En tête de la phrase, « Dans » choisit ce qu'on compte : mes trouvailles,"
 " mes DNF, mes caches posées, ou les trouvailles, DNF et favoris reçus sur"
@@ -18774,7 +19183,7 @@ msgstr ""
 " mes caches. « Comparer à une autre source » les met côte à côte, par "
 "exemple mes trouvailles et celles reçues."
 
-#: templates/guide.html:746
+#: templates/guide.html:816
 msgid ""
 "Les caches d'une zone (page Évolution) n'ont rien à voir avec vos propres"
 " données : elles ont leurs tableaux de bord à part. Le menu"
@@ -18782,7 +19191,7 @@ msgstr ""
 "Les caches d'une zone (page Évolution) n'ont rien à voir avec vos propres"
 " données : elles ont leurs tableaux de bord à part. Le menu"
 
-#: templates/guide.html:746
+#: templates/guide.html:816
 msgid ""
 "à côté du nom crée un tableau « Évolution d'une zone » sur un jeu importé"
 " : caches publiées, archivées, actives au fil du temps."
@@ -18790,7 +19199,7 @@ msgstr ""
 "à côté du nom crée un tableau « Évolution d'une zone » sur un jeu importé"
 " : caches publiées, archivées, actives au fil du temps."
 
-#: templates/guide.html:746
+#: templates/guide.html:816
 msgid ""
 "On y trouve aussi la durée de vie des caches archivées, ce qui reste de "
 "chaque année de publication, l'âge moyen des caches en place et les "
@@ -18800,7 +19209,7 @@ msgstr ""
 "chaque année de publication, l'âge moyen des caches en place et les "
 "poseurs les plus présents."
 
-#: templates/guide.html:746
+#: templates/guide.html:816
 msgid ""
 "La rubrique « Ma couverture » croise le jeu avec vos trouvailles : la "
 "part des caches en place que vous avez trouvées, au total, au fil du "
@@ -18810,7 +19219,7 @@ msgstr ""
 "part des caches en place que vous avez trouvées, au total, au fil du "
 "temps, par type ou par difficulté et terrain."
 
-#: templates/guide.html:746
+#: templates/guide.html:816
 msgid ""
 "« Popularité et terrain » lit les points favoris, le nombre de "
 "trouvailles, l'altitude et les caches Premium ou défis de vos exports : "
@@ -18820,23 +19229,23 @@ msgstr ""
 "trouvailles, l'altitude et les caches Premium ou défis de vos exports : "
 "une base importée avant leur prise en compte doit être réimportée."
 
-#: templates/guide.html:749
+#: templates/guide.html:819
 msgid "Relevez vos défis"
 msgstr "Relevez vos défis"
 
-#: templates/guide.html:750 templates/guide.html:761 templates/guide.html:771
+#: templates/guide.html:820 templates/guide.html:831 templates/guide.html:841
 msgid "Le groupe"
 msgstr "Le groupe"
 
-#: templates/guide.html:750
+#: templates/guide.html:820
 msgid "de la galerie propose quatre grilles à remplir :"
 msgstr "de la galerie propose quatre grilles à remplir :"
 
-#: templates/guide.html:752
+#: templates/guide.html:822
 msgid "la grille D/T : les 81 combinaisons de difficulté et de terrain ;"
 msgstr "la grille D/T : les 81 combinaisons de difficulté et de terrain ;"
 
-#: templates/guide.html:753
+#: templates/guide.html:823
 msgid ""
 "le calendrier 366 : une trouvaille chaque jour de l'année, toutes années "
 "confondues ;"
@@ -18844,15 +19253,15 @@ msgstr ""
 "le calendrier 366 : une trouvaille chaque jour de l'année, toutes années "
 "confondues ;"
 
-#: templates/guide.html:754
+#: templates/guide.html:824
 msgid "la grille Jasmer : une cache publiée chaque mois depuis mai 2000 ;"
 msgstr "la grille Jasmer : une cache publiée chaque mois depuis mai 2000 ;"
 
-#: templates/guide.html:755
+#: templates/guide.html:825
 msgid "les mois de cache : chaque mois depuis votre première trouvaille."
 msgstr "les mois de cache : chaque mois depuis votre première trouvaille."
 
-#: templates/guide.html:757
+#: templates/guide.html:827
 msgid ""
 "Au-dessus de la grille, le bilan : cases remplies, tours complets, et les"
 " cases qui manquent pour le tour suivant. Sur la grille D/T, Jasmer ou "
@@ -18864,11 +19273,11 @@ msgstr ""
 "des mois, cliquez sur une case remplie pour voir ses caches sur la carte."
 " Dans l'éditeur, c'est la forme « grille de défi »."
 
-#: templates/guide.html:760
+#: templates/guide.html:830
 msgid "Coloriez vos zones"
 msgstr "Coloriez vos zones"
 
-#: templates/guide.html:761
+#: templates/guide.html:831
 msgid ""
 "colore les pays, les régions ou les départements (Kreise en Allemagne, "
 "comtés au Royaume-Uni, en Irlande et aux États-Unis) selon vos "
@@ -18880,11 +19289,11 @@ msgstr ""
 "trouvailles : « Ma conquête » date votre première cache dans chaque zone,"
 " « Mes zones année par année » montre la carte à la fin de chaque année."
 
-#: templates/guide.html:762
+#: templates/guide.html:832
 msgid "Dans l'éditeur, choisissez un regroupement"
 msgstr "Dans l'éditeur, choisissez un regroupement"
 
-#: templates/guide.html:762
+#: templates/guide.html:832
 msgid ""
 ": la forme devient « carte ». Comptez vos trouvailles, vos types "
 "différents, vos combinaisons D/T, ou la densité (par 1 000 km²). La "
@@ -18900,7 +19309,7 @@ msgstr ""
 "échelle ; les zones qui ont changé depuis la vignette précédente sont "
 "entourées."
 
-#: templates/guide.html:763
+#: templates/guide.html:833
 msgid ""
 "Cliquez sur une zone : la carte s'ouvre en pause à la date de la "
 "vignette, cadrée sur la zone."
@@ -18908,7 +19317,7 @@ msgstr ""
 "Cliquez sur une zone : la carte s'ouvre en pause à la date de la "
 "vignette, cadrée sur la zone."
 
-#: templates/guide.html:763
+#: templates/guide.html:833
 msgid ""
 "Dans un tableau Évolution, un clic sur une date (une année, un mois…) "
 "ouvre aussi la carte de la zone, en pause à ce jour ; un clic sur une "
@@ -18918,7 +19327,7 @@ msgstr ""
 "ouvre aussi la carte de la zone, en pause à ce jour ; un clic sur une "
 "catégorie filtre le tableau."
 
-#: templates/guide.html:766
+#: templates/guide.html:836
 msgid ""
 "Chaque pays a ses régions. Le découpage plus fin existe pour la France, "
 "l'Allemagne, le Royaume-Uni, l'Irlande et les États-Unis ; ailleurs, la "
@@ -18934,11 +19343,11 @@ msgstr ""
 "du Nord comprise dans l'Ulster comme sur le site. Les trouvailles qui ne "
 "tombent dans aucune zone sont comptées sous la carte (« Hors carte »)."
 
-#: templates/guide.html:770
+#: templates/guide.html:840
 msgid "Séries, records et objectifs"
 msgstr "Séries, records et objectifs"
 
-#: templates/guide.html:771
+#: templates/guide.html:841
 msgid ""
 "date vos exploits : meilleure journée, plus longue série de jours "
 "d'affilée, série en cours, plus longue pause. Les jours concernés "
@@ -18952,7 +19361,7 @@ msgstr ""
 "de la journée ou de la série. Sur des barres ou une courbe, l'option « "
 "Mettre le record en avant » épingle la plus haute valeur."
 
-#: templates/guide.html:772
+#: templates/guide.html:842
 msgid ""
 "Un chiffre clé se situe de lui-même : sur une période précise, l'écart "
 "avec la précédente à la même date ; sur toute la période, une mini-barre "
@@ -18964,15 +19373,15 @@ msgstr ""
 "par année. La case « Situer le chiffre » des options d'affichage le "
 "retire."
 
-#: templates/guide.html:773
+#: templates/guide.html:843
 msgid "Dans l'éditeur, la section"
 msgstr "Dans l'éditeur, la section"
 
-#: templates/guide.html:773 templates/stats_page.html:526
+#: templates/guide.html:843 templates/stats_page.html:526
 msgid "Objectif"
 msgstr "Objectif"
 
-#: templates/guide.html:773
+#: templates/guide.html:843
 msgid ""
 "ajoute à un chiffre clé une barre de progression et la date où vous "
 "l'atteindrez à ce rythme. « Prolonger à ce rythme » poursuit en "
@@ -18982,7 +19391,7 @@ msgstr ""
 "l'atteindrez à ce rythme. « Prolonger à ce rythme » poursuit en "
 "pointillés une courbe de cumul de la période en cours jusqu'à sa fin."
 
-#: templates/guide.html:776
+#: templates/guide.html:846
 msgid ""
 "Le groupe « Objectifs et projections » en propose de tout prêts : « Mon "
 "prochain cap » vise le prochain nombre rond, « Mon année à ce rythme » "
@@ -18992,11 +19401,11 @@ msgstr ""
 "prochain cap » vise le prochain nombre rond, « Mon année à ce rythme » "
 "annonce où vous finirez au 31 décembre."
 
-#: templates/guide.html:780
+#: templates/guide.html:850
 msgid "Rangez, partagez, imprimez"
 msgstr "Rangez, partagez, imprimez"
 
-#: templates/guide.html:781
+#: templates/guide.html:851
 msgid ""
 "Glissez une carte par sa poignée pour la déplacer, et tirez son coin "
 "inférieur droit pour l'élargir ou l'allonger. Le sous-menu Exporter de "
@@ -19008,7 +19417,7 @@ msgstr ""
 "chaque graphique en fait une image (PNG ou SVG). Le menu à côté du nom du"
 " tableau de bord en crée un autre, le duplique ou en importe un."
 
-#: templates/guide.html:782
+#: templates/guide.html:852
 msgid ""
 "de la barre imprime le tableau — toujours sur fond clair — ou "
 "l'enregistre dans un fichier à partager. Il en fait aussi une image "
@@ -19020,19 +19429,19 @@ msgstr ""
 "entière, telle qu'elle est affichée, avec son nom, sa période et ses "
 "filtres :"
 
-#: templates/guide.html:782
+#: templates/guide.html:852
 msgid "pour la coller directement dans un message ou sur un forum."
 msgstr "pour la coller directement dans un message ou sur un forum."
 
-#: templates/guide.html:785
+#: templates/guide.html:855
 msgid "Présentez vos statistiques"
 msgstr "Présentez vos statistiques"
 
-#: templates/guide.html:786 templates/stats_page.html:118
+#: templates/guide.html:856 templates/stats_page.html:118
 msgid "Présenter"
 msgstr "Présenter"
 
-#: templates/guide.html:786
+#: templates/guide.html:856
 msgid ""
 "affiche un graphique par écran, en plein écran. Les flèches ou la barre "
 "d'espace passent au suivant, Échap quitte. Le défilement automatique "
@@ -19044,7 +19453,7 @@ msgstr ""
 "enchaîne les graphiques en boucle, toutes les 5 à 30 secondes ; la souris"
 " se cache quand elle ne bouge plus."
 
-#: templates/guide.html:787
+#: templates/guide.html:857
 msgid ""
 "« Présenter à partir d'ici », dans le menu d'un graphique, commence par "
 "celui-ci."
@@ -19052,11 +19461,11 @@ msgstr ""
 "« Présenter à partir d'ici », dans le menu d'un graphique, commence par "
 "celui-ci."
 
-#: templates/guide.html:790
+#: templates/guide.html:860
 msgid "Revenez à la carte"
 msgstr "Revenez à la carte"
 
-#: templates/guide.html:791
+#: templates/guide.html:861
 msgid ""
 "Cliquez sur une barre, un point ou une part d'un graphique de vos "
 "trouvailles : la carte s'ouvre filtrée sur ces caches (le mois, le type, "
@@ -19068,7 +19477,7 @@ msgstr ""
 "le pays…). Ses filtres précédents sont remplacés, une confirmation vous "
 "le rappelle."
 
-#: templates/guide.html:792
+#: templates/guide.html:862
 msgid ""
 "Quand la valeur cliquée existe aussi dans les filtres du tableau, le clic"
 " propose également"
@@ -19076,7 +19485,7 @@ msgstr ""
 "Quand la valeur cliquée existe aussi dans les filtres du tableau, le clic"
 " propose également"
 
-#: templates/guide.html:792
+#: templates/guide.html:862
 msgid ""
 " : un type ou un pays devient un filtre, une année ou un mois devient la "
 "période — le message qui s'affiche permet d'annuler ; ensuite, la croix "
@@ -19088,7 +19497,7 @@ msgstr ""
 "d'une pastille, sous la barre du tableau, retire son filtre. Les grilles "
 "de défis ne le proposent pas : elles ne garderaient que la case cliquée."
 
-#: templates/guide.html:793
+#: templates/guide.html:863
 msgid ""
 "Dans le menu d'un graphique, « Envoyer en panneau vidéo » l'ajoute aux "
 "panneaux Stats de la page correspondante : il se remplira au fil de "
@@ -19098,11 +19507,11 @@ msgstr ""
 "panneaux Stats de la page correspondante : il se remplira au fil de "
 "l'animation de la carte."
 
-#: templates/guide.html:796
+#: templates/guide.html:866
 msgid "Faites-en une vidéo"
 msgstr "Faites-en une vidéo"
 
-#: templates/guide.html:797
+#: templates/guide.html:867
 msgid ""
 "« Créer une vidéo animée », dans le menu d'un graphique, enregistre le "
 "graphique qui se dessine mois après mois — idéal pour voir les années "
@@ -19112,7 +19521,7 @@ msgstr ""
 "graphique qui se dessine mois après mois — idéal pour voir les années "
 "faire la course."
 
-#: templates/guide.html:797
+#: templates/guide.html:867
 msgid ""
 "dans le menu Exporter de la barre, enchaîne tous ses graphiques : une "
 "ouverture avec le nom du tableau, puis chaque graphique en fondu, les "
@@ -19122,7 +19531,7 @@ msgstr ""
 "ouverture avec le nom du tableau, puis chaque graphique en fondu, les "
 "chiffres clés qui comptent jusqu'à leur valeur."
 
-#: templates/guide.html:797
+#: templates/guide.html:867
 msgid ""
 "Vous pouvez y ajouter une image (un logo, une photo) et choisir de "
 "terminer ou non sur cet écran d'ouverture."
@@ -19130,7 +19539,7 @@ msgstr ""
 "Vous pouvez y ajouter une image (un logo, une photo) et choisir de "
 "terminer ou non sur cet écran d'ouverture."
 
-#: templates/guide.html:798
+#: templates/guide.html:868
 msgid ""
 "Une image peut aussi devenir une tuile du tableau : dans « Ajouter un "
 "graphique », choisissez « Image », puis une image de votre bibliothèque "
@@ -19144,7 +19553,7 @@ msgstr ""
 "redimensionne comme un graphique, et apparaît en présentation, en vidéo "
 "et dans l'image du tableau."
 
-#: templates/guide.html:799
+#: templates/guide.html:869
 msgid ""
 "Ajoutez une musique : une de celles déjà choisies pour les vidéos de la "
 "carte, ou un fichier de votre ordinateur. Trop courte, elle est répétée ;"
@@ -19154,17 +19563,13 @@ msgstr ""
 "carte, ou un fichier de votre ordinateur. Trop courte, elle est répétée ;"
 " elle s'éteint en fondu à la fin."
 
-#: templates/guide.html:802
+#: templates/guide.html:872
 msgid ""
 "La vidéo s'enregistre en temps réel : 30 secondes de vidéo prennent 30 "
 "secondes. Le MP4 arrive ensuite dans votre dossier des vidéos."
 msgstr ""
 "La vidéo s'enregistre en temps réel : 30 secondes de vidéo prennent 30 "
 "secondes. Le MP4 arrive ensuite dans votre dossier des vidéos."
-
-#: templates/menu_animation.html:12
-msgid "Rythme"
-msgstr "Rythme"
 
 #: templates/menu_animation.html:23
 msgid "suivi activé"
@@ -19292,10 +19697,6 @@ msgstr "(temps additionnel)"
 #: templates/menu_animation.html:227
 msgid "Temps additionnel (sec)"
 msgstr "Temps additionnel (sec)"
-
-#: templates/menu_animation.html:243
-msgid "Lecture"
-msgstr "Lecture"
 
 #: templates/menu_animation.html:248
 msgid "Rythme des étapes"
@@ -19669,10 +20070,6 @@ msgstr ""
 #: templates/menu_animation.html:650
 msgid "Durée du fondu de sortie, en secondes"
 msgstr "Durée du fondu de sortie, en secondes"
-
-#: templates/menu_cards_parcours.html:8 templates/menu_style.html:92
-msgid "Cartons"
-msgstr "Cartons"
 
 #: templates/menu_cards_parcours.html:15
 msgid ""
@@ -20443,10 +20840,6 @@ msgstr "La voiture reste choisie pour les longs trajets."
 msgid "Export de parcours à importer"
 msgstr "Export de parcours à importer"
 
-#: templates/menu_data_parcours.html:96
-msgid "Importer un export"
-msgstr "Importer un export"
-
 #: templates/menu_data_parcours.html:116 templates/menu_data_parcours.html:450
 #: templates/menu_informations.html:88
 msgid "Étapes"
@@ -20455,14 +20848,6 @@ msgstr "Étapes"
 #: templates/menu_data_parcours.html:122
 msgid "Enrichir"
 msgstr "Enrichir"
-
-#: templates/menu_data_parcours.html:133
-msgid "Enrichir le parcours"
-msgstr "Enrichir le parcours"
-
-#: templates/menu_data_parcours.html:138
-msgid "Traces GPS"
-msgstr "Traces GPS"
 
 #: templates/menu_data_parcours.html:142
 msgid ""
@@ -20557,10 +20942,6 @@ msgstr "Voir"
 #: templates/menu_data_parcours.html:249
 msgid "Oublier ces visites"
 msgstr "Oublier ces visites"
-
-#: templates/menu_data_parcours.html:258
-msgid "Itinéraires"
-msgstr "Itinéraires"
 
 #: templates/menu_data_parcours.html:262
 msgid "Suivre les routes et chemins"
@@ -20728,10 +21109,6 @@ msgstr ""
 "Astuce : un clic droit sur la carte pose un lieu ou une base à cet "
 "endroit."
 
-#: templates/menu_data_parcours.html:471
-msgid "Poser un lieu ou une base sur la carte"
-msgstr "Poser un lieu ou une base sur la carte"
-
 #: templates/menu_data_parcours.html:478
 msgid ""
 "Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
@@ -20739,10 +21116,6 @@ msgid ""
 msgstr ""
 "Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
 "carte l’ajoute à cet endroit."
-
-#: templates/menu_data_parcours.html:479
-msgid "Ajouter une géocache"
-msgstr "Ajouter une géocache"
 
 #: templates/menu_data_parcours.html:486
 msgid "Trajets courts du parcours"
@@ -22821,10 +23194,6 @@ msgstr "Portrait 3:4"
 msgid "Large 16:9"
 msgstr "Large 16:9"
 
-#: templates/menu_photos_parcours.html:128
-msgid "Affichage dans la vidéo"
-msgstr "Affichage dans la vidéo"
-
 #: templates/menu_photos_parcours.html:132
 msgid "Ces réglages s'appliqueront aux photos que vous ajouterez."
 msgstr "Ces réglages s'appliqueront aux photos que vous ajouterez."
@@ -24754,10 +25123,6 @@ msgstr "Créer un thème avec les réglages actuels"
 #: templates/menu_style.html:63
 msgid "Importer un thème JSON"
 msgstr "Importer un thème JSON"
-
-#: templates/menu_style.html:91
-msgid "Fiches"
-msgstr "Fiches"
 
 #: templates/menu_style.html:105
 msgid "OpenStreetMap"
@@ -34153,4 +34518,16 @@ msgstr "Créer la vidéo"
 #~ "Données, « Compléter depuis geocaching.com "
 #~ "». La balise {pf} de la ligne "
 #~ "d'infos les compte."
+
+#~ msgid "L'en-tête mène aux quatre pages de l'application :"
+#~ msgstr "L'en-tête mène aux quatre pages de l'application :"
+
+#~ msgid ""
+#~ "Le mode principal et le mode "
+#~ "Évolution ont chacun leur propre liste"
+#~ " d'images."
+#~ msgstr ""
+#~ "Le mode principal et le mode "
+#~ "Évolution ont chacun leur propre liste"
+#~ " d'images."
 

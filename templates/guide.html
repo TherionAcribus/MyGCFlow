@@ -82,6 +82,9 @@
                 <a href="#poses" class="guide-nav-link">
                     <i class="ti ti-map-pin"></i>{{ _("Mes poses") }}
                 </a>
+                <a href="#parcours" class="guide-nav-link">
+                    <i class="ti ti-route"></i>{{ _("Parcours") }}
+                </a>
                 <a href="#statspage" class="guide-nav-link">
                     <i class="ti ti-chart-bar"></i>{{ _("Statistiques") }}
                 </a>
@@ -128,7 +131,7 @@
 
                 <div class="guide-callout info">
                     <i class="ti ti-layout-dashboard"></i>
-                    <div>{{ _("L'en-tête mène aux quatre pages de l'application :") }} <span class="ui-chip"><i class="ti ti-database"></i> {{ _("Mes Géocaches") }}</span> {{ _("— la carte de vos trouvailles, décrite pas à pas ci-dessous —,") }} <span class="ui-chip"><i class="ti ti-stack"></i> {{ _("Évolution") }}</span>, <span class="ui-chip"><i class="ti ti-map-pin"></i> {{ _("Mes poses") }}</span> {{ _("et") }} <span class="ui-chip"><i class="ti ti-chart-bar"></i> {{ _("Statistiques") }}</span>{{ _(", présentées en fin de guide.") }}</div>
+                    <div>{{ _("L'en-tête mène aux cinq pages de l'application :") }} <span class="ui-chip"><i class="ti ti-database"></i> {{ _("Mes Géocaches") }}</span> {{ _("— la carte de vos trouvailles, décrite pas à pas ci-dessous —,") }} <span class="ui-chip"><i class="ti ti-stack"></i> {{ _("Évolution") }}</span>, <span class="ui-chip"><i class="ti ti-map-pin"></i> {{ _("Mes poses") }}</span>, <span class="ui-chip"><i class="ti ti-route"></i> {{ _("Parcours") }}</span> {{ _("et") }} <span class="ui-chip"><i class="ti ti-chart-bar"></i> {{ _("Statistiques") }}</span>{{ _(", présentées en fin de guide.") }}</div>
                 </div>
 
                 <div class="guide-callout tip">
@@ -429,7 +432,7 @@
                     <span class="sec-badge"><i class="ti ti-photo"></i></span>
                     <h2>5. {{ _("Images") }}</h2>
                 </div>
-                <p class="guide-section-intro">{{ _("Posez sur la carte votre avatar, le logo de votre association ou toute autre image : elle apparaît dans l'aperçu et dans la vidéo. Les images se règlent dans l'onglet") }} <span class="ui-chip">{{ _("Images") }}</span>{{ _(", enregistré automatiquement quel que soit le thème.") }} {{ _("Le mode principal et le mode Évolution ont chacun leur propre liste d'images.") }}</p>
+                <p class="guide-section-intro">{{ _("Posez sur la carte votre avatar, le logo de votre association ou toute autre image : elle apparaît dans l'aperçu et dans la vidéo. Les images se règlent dans l'onglet") }} <span class="ui-chip">{{ _("Images") }}</span>{{ _(", enregistré automatiquement quel que soit le thème.") }} {{ _("Chaque page carte — Mes Géocaches, Évolution, Mes poses, Parcours — a sa propre liste d'images.") }}</p>
 
                 <ol class="guide-steps">
                     <li>
@@ -694,6 +697,73 @@
                     <li>
                         <h3>{{ _("Suivez vos chiffres de poseur") }}</h3>
                         <p>{{ _("L'onglet Stats a ses propres panneaux pour cette page — caches actives, trouvailles et DNF reçus, favoris… — et l'onglet Images sa propre liste. Sur la page Statistiques, « Dans » compte aussi les trouvailles, DNF et favoris reçus sur vos caches.") }}</p>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- ===================== AUTRE PAGE : PARCOURS ===================== -->
+            <section id="parcours" class="guide-section">
+                <div class="guide-section-head">
+                    <span class="sec-badge"><i class="ti ti-route"></i></span>
+                    <h2>{{ _("Autre page : rejouez une journée ou des vacances") }}</h2>
+                </div>
+                <p class="guide-section-intro">{{ _("La page Parcours rejoue une sortie cache par cache, dans l'ordre de passage : le géocacheur avance d'étape en étape, l'heure et les jours défilent, vos photos apparaissent là où vous les avez prises.") }}</p>
+
+                <ol class="guide-steps">
+                    <li>
+                        <h3>{{ _("Créez un parcours") }}</h3>
+                        <p>{{ _("Le lien") }} <span class="ui-chip"><i class="ti ti-route"></i> {{ _("Parcours") }}</span> {{ _("de l'en-tête ouvre la page. Dans l'onglet Données, donnez un nom et des dates (92 jours au plus) : les trouvailles de votre My Finds à ces dates deviennent les étapes. Vos étapes Adventure Lab et vos DNF peuvent s'y ajouter, et vous choisissez si les trajets courts se font à pied ou à vélo — la voiture reste choisie pour les longs trajets.") }}</p>
+                        <p>{{ _("Les") }} <strong>{{ _("Suggestions") }}</strong> {{ _("proposent vos séjours loin de chez vous et vos plus grosses journées : un clic remplit le formulaire. Chaque parcours est enregistré ; la liste en tête de l'onglet permet d'en ouvrir un autre, de le modifier, de le dupliquer ou de le supprimer.") }}</p>
+                        <div class="guide-callout info">
+                            <i class="ti ti-info-circle"></i>
+                            <div>{{ _("Un parcours garde vos choix, jamais l'ordre ni les heures : ils sont recalculés à chaque ouverture. Réimporter votre My Finds ne perd donc rien.") }}</div>
+                        </div>
+                    </li>
+                    <li>
+                        <h3>{{ _("Vérifiez l'ordre et les heures") }}</h3>
+                        <p>{{ _("Vos logs ne disent pas à quelle heure vous êtes passé : MyGCFlow reconstruit l'ordre de chaque journée à partir de l'ordre de vos logs et de la géographie, puis estime les heures d'après le type de cache et la distance. Une heure sûre — photo, trace GPS, GPS Garmin, validation d'une étape Lab — sert d'ancre et recale tout le reste.") }}</p>
+                        <p>{{ _("La liste des étapes, jour par jour, montre le résultat. Le bouton") }} <span class="ui-chip"><i class="ti ti-alert-circle"></i></span> {{ _("à côté de la recherche ne garde que les étapes à vérifier, celles dont l'heure ne vient que de la géographie.") }}</p>
+                    </li>
+                    <li>
+                        <h3>{{ _("Ajustez à la main") }}</h3>
+                        <ul class="sub">
+                            <li>{{ _("Les flèches et le glisser-déposer changent l'ordre d'une journée ; un clic sur une étape ouvre son panneau : épingler une heure, changer de journée, exclure l'étape du parcours.") }}</li>
+                            <li>{{ _("Entre deux étapes, la ligne du trajet impose son mode : à pied, à vélo, en voiture, en avion.") }}</li>
+                            <li>{{ _("Ctrl+clic ou Maj+clic sélectionne plusieurs étapes, pour les déplacer, les exclure ou changer leur trajet d'un coup.") }}</li>
+                            <li><span class="ui-chip"><i class="ti ti-map-pin-plus"></i> {{ _("Poser un lieu ou une base sur la carte") }}</span> {{ _("ajoute un parking, un repas, un point de vue ou votre hébergement ; une base sert de départ et de retour de la journée.") }} <span class="ui-chip"><i class="ti ti-plus"></i> {{ _("Ajouter une géocache") }}</span> {{ _("rattrape une trouvaille absente de la liste. Un clic droit sur la carte fait la même chose à l'endroit visé.") }}</li>
+                        </ul>
+                        <p>{{ _("Ctrl+Z annule le dernier ajustement, Ctrl+Y le rétablit. Le menu") }} <span class="ui-chip"><i class="ti ti-dots"></i></span> {{ _("de la barre des étapes exporte l'itinéraire en GPX (une route par journée) et réinitialise les ajustements.") }}</p>
+                    </li>
+                    <li>
+                        <h3>{{ _("Enrichissez le parcours") }}</h3>
+                        <p>{{ _("Sous la liste, la zone") }} <strong>{{ _("Enrichir le parcours") }}</strong> {{ _("regroupe des sections repliées :") }}</p>
+                        <ul class="sub">
+                            <li><strong>{{ _("Traces GPS") }}</strong> — {{ _("une étape proche d'une trace en prend l'heure de passage, et le trajet suit la trace. Un tracé prévu sans heures (Visorando, IGN Rando…) guide aussi les trajets. Réglez l'heure locale si les traces viennent d'un autre fuseau.") }}</li>
+                            <li><strong>{{ _("GPS Garmin") }}</strong> — {{ _("branchez votre GPS : son journal des caches loguées sur place donne l'heure exacte de chaque trouvaille et de chaque DNF, et ajoute les caches pas encore loguées en ligne. Ses traces aux dates du parcours vous sont aussi proposées.") }}</li>
+                            <li><strong>{{ _("Itinéraires") }}</strong> — {{ _("les trajets suivent les routes et les chemins, calculés par un service en ligne puis gardés sur l'ordinateur. Les sentiers de randonnée peuvent être préférés à pied.") }}</li>
+                            <li><strong>{{ _("Adventure Lab") }}</strong> — {{ _("le favori Lab Caches ne collecte que les étapes trouvées aux dates du parcours.") }}</li>
+                            <li><strong>{{ _("Compléter depuis geocaching.com") }}</strong> — {{ _("le favori Mes logs relit les seules caches du parcours : points favoris donnés, coordonnées corrigées, fiches des DNF, et au besoin les photos de vos logs. Rien n'est importé avant votre validation.") }}</li>
+                        </ul>
+                    </li>
+                    <li>
+                        <h3>{{ _("Ajoutez vos photos") }}</h3>
+                        <p>{{ _("L'onglet") }} <span class="ui-chip">{{ _("Photos") }}</span> {{ _("reçoit les photos du voyage. Une photo géolocalisée rejoint seule l'étape la plus proche, et son heure cale celle de l'étape ; sans position, son heure la rattache à l'étape visitée à ce moment. Recalez l'horloge d'un appareil décalé, ou choisissez l'étape à la main.") }}</p>
+                        <p>{{ _("Chaque photo peut être masquée, légendée, recadrée ou marquée favorite. Les photos prises loin de toute étape attendent qu'un lieu du parcours les accueille.") }}</p>
+                        <p>{{ _("La partie") }} <strong>{{ _("Affichage dans la vidéo") }}</strong> {{ _("règle leur présentation : un style tout fait (Carte postale, Carnet de voyage, Sobre, Pellicule, Diaporama), puis le placement — près de l'étape, à un emplacement fixe, en bande de vignettes — le cadre et les vignettes laissées sur la carte. « Voir sur la carte » montre une photo à son moment de la lecture.") }}</p>
+                    </li>
+                    <li>
+                        <h3>{{ _("Réglez la lecture") }}</h3>
+                        <p>{{ _("Dans l'onglet") }} <span class="ui-chip">{{ _("Animation & vidéo") }}</span>{{ _(", sous-onglet") }} <span class="ui-chip">{{ _("Rythme") }}</span>{{ _(", la section") }} <strong>{{ _("Lecture") }}</strong> {{ _("choisit un rythme régulier (chaque étape a la même durée) ou proportionnel au temps réel, l'affichage des heures, la nuit et les cartons entre deux journées. Le sous-onglet Caméra la fait suivre le géocacheur — serrée à pied, plus large pour un long trajet — ou la laisse fixe.") }}</p>
+                        <p>{{ _("Dans l'onglet Style, trois sous-onglets sont propres à cette page :") }} <strong>{{ _("Trajet") }}</strong> {{ _("(couleur du trait, par journée ou par mode de transport, et ligne du plan au repos),") }} <strong>{{ _("Fiches") }}</strong> {{ _("(nom, difficulté, terrain, points favoris de chaque cache, à côté d'elle ou ailleurs sur l'image) et") }} <strong>{{ _("Cartons") }}</strong> {{ _("(textes et photos favorites des cartons d'ouverture, de journée et de fin).") }}</p>
+                        <div class="guide-callout tip">
+                            <i class="ti ti-player-play"></i>
+                            <div>{{ _("Le bouton « Lire depuis ici », sur une étape, une journée ou la bulle d'une étape sur la carte, lance la lecture à cet endroit. La barre de chronologie compte en journées du parcours.") }}</div>
+                        </div>
+                    </li>
+                    <li>
+                        <h3>{{ _("Habillez et exportez") }}</h3>
+                        <p>{{ _("Les onglets Stats et Images ont leur propre liste sur cette page : les panneaux comptent les trouvailles et les Labs du parcours ouvert, les images apparaissent aux vraies dates du voyage. La vidéo s'enregistre comme sur la carte principale.") }}</p>
+                        <p>{{ _("Sur la liste des parcours,") }} <strong>{{ _("Exporter") }}</strong> {{ _("produit un fichier réimportable (vos choix et vos ajustements), et") }} <strong>{{ _("Exporter tout") }}</strong> {{ _("une archive complète, photos et traces comprises, pour sauvegarder ou changer d'ordinateur.") }} <span class="ui-chip"><i class="ti ti-upload"></i> {{ _("Importer un export") }}</span> {{ _("reprend l'un comme l'autre.") }}</p>
                     </li>
                 </ol>
             </section>
