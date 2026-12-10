@@ -30,7 +30,8 @@
     scroll: __T_SCROLL__,
     request: __T_REQUEST__,
     progressRequest: __T_PROGRESS_REQUEST__,
-    sentRequest: __T_SENT_REQUEST__
+    sentRequest: __T_SENT_REQUEST__,
+    wrongsite: __T_WRONGSITE__
   };
 
   // @include lab_logs_core.js
@@ -57,6 +58,14 @@
   var unhook = function () {};
 
   try {
+    // Mauvais site (typiquement www.geocaching.com, où vit le favori « Mes
+    // logs ») : les sondes y répondaient toutes à vide et le favori finissait
+    // par demander de faire défiler un historique inexistant. On le dit tout
+    // de suite, sans rien annoncer à l'application.
+    if (!/^labs\.geocaching\.com$/i.test(location.hostname)) {
+      say(MESSAGES.wrongsite);
+      return;
+    }
     say(MESSAGES.start);
 
     // « Hello » : la collecte est annoncée tout de suite à l'application

@@ -1048,6 +1048,20 @@ class LabsAutomationTests(LabsApiTests):
                                     expireHook=True)
         self.assertIsNone(out["received"])
 
+    @unittest.skipUnless(NODE, "node introuvable")
+    def test_bookmarklet_off_labs_says_so_and_does_nothing(self):
+        """Lancé sur www.geocaching.com (le terrain du favori « Mes logs »),
+        le favori demandait de faire défiler un historique inexistant."""
+        for host in ("www.geocaching.com", "www.example.com"):
+            out = self._run_bookmarklet(hostname=host, playerId=None,
+                                        pages=[[_lab_logs_page("adv-1", 1)]])
+            self.assertIsNone(out["received"], host)
+            self.assertEqual(out["requests"], [], host)
+            self.assertEqual(out["pings"], [], host)
+            self.assertEqual(len(out["said"]), 1, out["said"])
+            self.assertIn("labs.geocaching.com/logs", out["said"][0])
+            self.assertIn("Mes logs", out["said"][0])
+
     def test_export_script_embeds_the_shared_core(self):
         rv = self.client.get('/api/labs/export-script')
         self.assertEqual(rv.status_code, 200)

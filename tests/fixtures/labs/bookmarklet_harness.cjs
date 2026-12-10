@@ -4,7 +4,7 @@
 //   node bookmarklet_harness.cjs <fichier du lien javascript:> <scénario JSON | @fichier>
 //
 // Scénario : { remembered, playerId, pages, html, refuseTakeAbove, prompt,
-//             expireHook, request, stateFails }.
+//             expireHook, request, stateFails, hostname }.
 // - playerId : seul identifiant auquel le faux site renvoie de l'historique
 //   (null = joueur déduit de la session) ;
 // - pages : pages d'Adventures servies à la suite (tableaux d'items).
@@ -95,6 +95,7 @@ const sandbox = {
     cookie: '',
   },
   XMLHttpRequest,
+  location: { hostname: scenario.hostname || 'labs.geocaching.com' },
   prompt: () => (scenario.prompt === undefined ? null : scenario.prompt),
   fetch: fakeFetch,
 };

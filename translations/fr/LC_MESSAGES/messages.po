@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 08:02+0100\n"
+"POT-Creation-Date: 2026-12-10 13:20+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -339,7 +339,7 @@ msgstr "Trouvaille"
 #: static/js/gc_logs.js:59 static/js/gc_logs.js:81 static/js/mapgl.js:915
 #: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:235
 #: static/js/parcours_play.mjs:1072 static/js/stats_panels.js:1267
-#: static/js/stats_panels.js:1279 static/js/stats_panels.js:1944
+#: static/js/stats_panels.js:1279 static/js/stats_panels.js:1947
 #: templates/menu_informations.html:82 templates/menu_informations.html:131
 #: templates/menu_names.html:64 templates/menu_names.html:327
 #: templates/menu_points.html:381 templates/menu_points.html:429
@@ -1210,19 +1210,27 @@ msgid "à lancer depuis une page de geocaching.com"
 msgstr "à lancer depuis une page de geocaching.com"
 
 #: blueprints/gc_logs.py:965
+msgid ""
+"MyGCFlow — Mes logs : à lancer depuis www.geocaching.com. Sur "
+"labs.geocaching.com, utilisez le favori « MyGCFlow — Lab Caches »."
+msgstr ""
+"MyGCFlow — Mes logs : à lancer depuis www.geocaching.com. Sur "
+"labs.geocaching.com, utilisez le favori « MyGCFlow — Lab Caches »."
+
+#: blueprints/gc_logs.py:968
 #, python-brace-format
 msgid "MyGCFlow : nouveautés depuis le ${a} seulement…"
 msgstr "MyGCFlow : nouveautés depuis le ${a} seulement…"
 
-#: blueprints/gc_logs.py:966
+#: blueprints/gc_logs.py:969
 msgid "MyGCFlow : périmètre « DNF seulement » — caches posées ignorées…"
 msgstr "MyGCFlow : périmètre « DNF seulement » — caches posées ignorées…"
 
-#: blueprints/gc_logs.py:967
+#: blueprints/gc_logs.py:970
 msgid "MyGCFlow : périmètre « caches posées seulement » — DNF ignorés…"
 msgstr "MyGCFlow : périmètre « caches posées seulement » — DNF ignorés…"
 
-#: blueprints/gc_logs.py:968
+#: blueprints/gc_logs.py:971
 msgid ""
 "Un export attend déjà sa validation dans l'application — collecter quand "
 "même ?"
@@ -1230,15 +1238,15 @@ msgstr ""
 "Un export attend déjà sa validation dans l'application — collecter quand "
 "même ?"
 
-#: blueprints/gc_logs.py:969
+#: blueprints/gc_logs.py:972
 msgid "Collecte annulée — ouvrez l'application pour valider l'aperçu en attente."
 msgstr "Collecte annulée — ouvrez l'application pour valider l'aperçu en attente."
 
-#: blueprints/gc_logs.py:970
+#: blueprints/gc_logs.py:973
 msgid "jeton refusé — régénérez le favori dans l'application"
 msgstr "jeton refusé — régénérez le favori dans l'application"
 
-#: blueprints/gc_logs.py:971
+#: blueprints/gc_logs.py:974
 #, python-brace-format
 msgid ""
 "Une collecte interrompue existe (${a}/${b} caches déjà lues) — reprendre "
@@ -1247,12 +1255,12 @@ msgstr ""
 "Une collecte interrompue existe (${a}/${b} caches déjà lues) — reprendre "
 "là où elle s'était arrêtée ?"
 
-#: blueprints/gc_logs.py:972
+#: blueprints/gc_logs.py:975
 #, python-brace-format
 msgid "MyGCFlow : reprise — ${a}/${b} caches déjà lues, on continue…"
 msgstr "MyGCFlow : reprise — ${a}/${b} caches déjà lues, on continue…"
 
-#: blueprints/gc_logs.py:973
+#: blueprints/gc_logs.py:976
 #, python-brace-format
 msgid ""
 "Parcours « ${a} » : relire ses ${b} caches sur geocaching.com (au moins "
@@ -1261,7 +1269,7 @@ msgstr ""
 "Parcours « ${a} » : relire ses ${b} caches sur geocaching.com (au moins "
 "${c} min) ?"
 
-#: blueprints/gc_logs.py:974
+#: blueprints/gc_logs.py:977
 msgid ""
 "Collecte annulée — retirez la demande dans la page Parcours pour une "
 "collecte ordinaire."
@@ -1269,12 +1277,12 @@ msgstr ""
 "Collecte annulée — retirez la demande dans la page Parcours pour une "
 "collecte ordinaire."
 
-#: blueprints/gc_logs.py:975
+#: blueprints/gc_logs.py:978
 #, python-brace-format
 msgid "MyGCFlow : parcours « ${a} » — ${b} caches à relire…"
 msgstr "MyGCFlow : parcours « ${a} » — ${b} caches à relire…"
 
-#: blueprints/gc_logs.py:1026
+#: blueprints/gc_logs.py:1029
 msgid "Périmètre invalide — valeur attendue : all, dnf ou owned"
 msgstr "Périmètre invalide — valeur attendue : all, dnf ou owned"
 
@@ -1499,6 +1507,14 @@ msgid ""
 msgstr ""
 "✔ Envoyé à MyGCFlow — ${disc} étapes trouvées du ${start} au ${end} "
 "(parcours « ${label} »)"
+
+#: blueprints/labs.py:1377
+msgid ""
+"MyGCFlow — Lab Caches : à lancer depuis labs.geocaching.com/logs. Sur "
+"geocaching.com, utilisez le favori « MyGCFlow — Mes logs »."
+msgstr ""
+"MyGCFlow — Lab Caches : à lancer depuis labs.geocaching.com/logs. Sur "
+"geocaching.com, utilisez le favori « MyGCFlow — Mes logs »."
 
 #: blueprints/media.py:90
 msgid ""
@@ -3453,8 +3469,8 @@ msgstr "Trimestre par trimestre depuis le début"
 msgid "Année par année depuis le début"
 msgstr "Année par année depuis le début"
 
-#: static/js/chart_labels.mjs:416 static/js/stats_panels.js:2980
-#: static/js/stats_panels.js:2993 static/js/stats_panels.js:3035
+#: static/js/chart_labels.mjs:416 static/js/stats_panels.js:2983
+#: static/js/stats_panels.js:2996 static/js/stats_panels.js:3038
 msgid "Nombre"
 msgstr "Nombre"
 
@@ -4593,8 +4609,8 @@ msgstr "E"
 msgid "O"
 msgstr "O"
 
-#: static/js/chart_labels.mjs:588 static/js/stats_panels.js:2974
-#: static/js/stats_panels.js:3030 templates/menu_informations.html:97
+#: static/js/chart_labels.mjs:588 static/js/stats_panels.js:2977
+#: static/js/stats_panels.js:3033 templates/menu_informations.html:97
 #: templates/menu_informations.html:129
 msgid "Total"
 msgstr "Total"
@@ -4634,7 +4650,7 @@ msgid "${n} an"
 msgstr "${n} an"
 
 #: static/js/chart_labels.mjs:613 static/js/chart_labels.mjs:868
-#: static/js/stats_panels.js:1517
+#: static/js/stats_panels.js:1518
 #, python-brace-format
 msgid "${n} ans"
 msgstr "${n} ans"
@@ -5487,7 +5503,7 @@ msgstr "Erreur lors du chargement des couleurs GC (${status}): ${statusText}"
 msgid "trouvaille"
 msgstr "trouvaille"
 
-#: static/js/gc_logs.js:60 static/js/stats_panels.js:1946
+#: static/js/gc_logs.js:60 static/js/stats_panels.js:1949
 #: templates/menu_names.html:148
 msgid "trouvailles"
 msgstr "trouvailles"
@@ -5666,8 +5682,8 @@ msgstr "Chargement impossible"
 msgid "cache"
 msgstr "cache"
 
-#: static/js/gc_logs.js:420 static/js/stats_panels.js:1946
-#: static/js/stats_panels.js:2072
+#: static/js/gc_logs.js:420 static/js/stats_panels.js:1949
+#: static/js/stats_panels.js:2075
 msgid "caches"
 msgstr "caches"
 
@@ -7740,7 +7756,7 @@ msgstr "Une journée"
 
 #: static/js/parcours_data.js:1099 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
-#: static/js/stats_panels.js:1519 static/js/ui.js:7197
+#: static/js/stats_panels.js:1520 static/js/ui.js:7197
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} jours"
@@ -10048,8 +10064,8 @@ msgstr "Départ seulement"
 msgid "Arrivée seulement"
 msgstr "Arrivée seulement"
 
-#: static/js/parcours_stops_panel.mjs:1968 static/js/stats_panels.js:2993
-#: static/js/stats_panels.js:3035 templates/menu_data_parcours.html:595
+#: static/js/parcours_stops_panel.mjs:1968 static/js/stats_panels.js:2996
+#: static/js/stats_panels.js:3038 templates/menu_data_parcours.html:595
 msgid "Catégorie"
 msgstr "Catégorie"
 
@@ -11933,8 +11949,8 @@ msgstr "Graphique enregistré."
 msgid "Période"
 msgstr "Période"
 
-#: static/js/stats_page_exports.js:29 static/js/stats_panels.js:2947
-#: static/js/stats_panels.js:3022
+#: static/js/stats_page_exports.js:29 static/js/stats_panels.js:2950
+#: static/js/stats_panels.js:3025
 msgid "Valeur"
 msgstr "Valeur"
 
@@ -13535,149 +13551,149 @@ msgstr "${dnf} DNF · ${finds} trouvailles"
 msgid "${n} h de terrain"
 msgstr "${n} h de terrain"
 
-#: static/js/stats_panels.js:1459 static/js/stats_panels.js:1656
+#: static/js/stats_panels.js:1459 static/js/stats_panels.js:1659
 msgid "Chargement des altitudes…"
 msgstr "Chargement des altitudes…"
 
-#: static/js/stats_panels.js:1460
+#: static/js/stats_panels.js:1461
 msgid "Altitudes indisponibles"
 msgstr "Altitudes indisponibles"
 
-#: static/js/stats_panels.js:1461 static/js/stats_panels.js:1654
+#: static/js/stats_panels.js:1462 static/js/stats_panels.js:1656
 msgid "Aucun trajet à pied ou à vélo"
 msgstr "Aucun trajet à pied ou à vélo"
 
-#: static/js/stats_panels.js:1518
+#: static/js/stats_panels.js:1519
 #, python-brace-format
 msgid "${n} mois"
 msgstr "${n} mois"
 
-#: static/js/stats_panels.js:1579
+#: static/js/stats_panels.js:1580
 msgid "jamais trouvée"
 msgstr "jamais trouvée"
 
-#: static/js/stats_panels.js:1655
+#: static/js/stats_panels.js:1658
 msgid "Altitudes indisponibles (hors ligne ?)"
 msgstr "Altitudes indisponibles (hors ligne ?)"
 
-#: static/js/stats_panels.js:1656
+#: static/js/stats_panels.js:1659
 msgid "Aucun parcours ouvert"
 msgstr "Aucun parcours ouvert"
 
-#: static/js/stats_panels.js:1664
+#: static/js/stats_panels.js:1667
 #, python-brace-format
 msgid "J${n}"
 msgstr "J${n}"
 
-#: static/js/stats_panels.js:1690
+#: static/js/stats_panels.js:1693
 #, python-brace-format
 msgid "D+ ${up} · D− ${down}"
 msgstr "D+ ${up} · D− ${down}"
 
-#: static/js/stats_panels.js:1691
+#: static/js/stats_panels.js:1694
 msgid "Altitudes incomplètes (hors ligne ?)"
 msgstr "Altitudes incomplètes (hors ligne ?)"
 
-#: static/js/stats_panels.js:1796
+#: static/js/stats_panels.js:1799
 #, python-brace-format
 msgid "DNF reçus ${year}"
 msgstr "DNF reçus ${year}"
 
-#: static/js/stats_panels.js:1797
+#: static/js/stats_panels.js:1800
 #, python-brace-format
 msgid "DNF ${year}"
 msgstr "DNF ${year}"
 
-#: static/js/stats_panels.js:1798
+#: static/js/stats_panels.js:1801
 #, python-brace-format
 msgid "Favoris ${year}"
 msgstr "Favoris ${year}"
 
-#: static/js/stats_panels.js:1799
+#: static/js/stats_panels.js:1802
 #, python-brace-format
 msgid "Poses ${year}"
 msgstr "Poses ${year}"
 
-#: static/js/stats_panels.js:1800
+#: static/js/stats_panels.js:1803
 #, python-brace-format
 msgid "Activité ${year}"
 msgstr "Activité ${year}"
 
-#: static/js/stats_panels.js:1945
+#: static/js/stats_panels.js:1948
 msgid "favoris"
 msgstr "favoris"
 
-#: static/js/stats_panels.js:2291
+#: static/js/stats_panels.js:2294
 #, python-brace-format
 msgid "Profil de ${km} à pied ou à vélo, de ${min} à ${max}"
 msgstr "Profil de ${km} à pied ou à vélo, de ${min} à ${max}"
 
-#: static/js/stats_panels.js:2294
+#: static/js/stats_panels.js:2297
 #, python-brace-format
 msgid "Altitude actuelle : ${m} (${km} parcourus)"
 msgstr "Altitude actuelle : ${m} (${km} parcourus)"
 
-#: static/js/stats_panels.js:2307
+#: static/js/stats_panels.js:2310
 #, python-brace-format
 msgid "${n} DNF au ${date}"
 msgstr "${n} DNF au ${date}"
 
-#: static/js/stats_panels.js:2309
+#: static/js/stats_panels.js:2312
 #, python-brace-format
 msgid "${n} caches posées au ${date}"
 msgstr "${n} caches posées au ${date}"
 
-#: static/js/stats_panels.js:2311
+#: static/js/stats_panels.js:2314
 #, python-brace-format
 msgid "${n} favoris au ${date}"
 msgstr "${n} favoris au ${date}"
 
-#: static/js/stats_panels.js:2312
+#: static/js/stats_panels.js:2315
 #, python-brace-format
 msgid "${n} trouvailles au ${date}"
 msgstr "${n} trouvailles au ${date}"
 
-#: static/js/stats_panels.js:2318
+#: static/js/stats_panels.js:2321
 #, python-brace-format
 msgid "Paliers : ${list}"
 msgstr "Paliers : ${list}"
 
-#: static/js/stats_panels.js:2337
+#: static/js/stats_panels.js:2340
 msgid "Aucune cache"
 msgstr "Aucune cache"
 
-#: static/js/stats_panels.js:2337
+#: static/js/stats_panels.js:2340
 msgid "Aucune trouvaille"
 msgstr "Aucune trouvaille"
 
-#: static/js/stats_panels.js:2947 static/js/stats_panels.js:3022
+#: static/js/stats_panels.js:2950 static/js/stats_panels.js:3025
 msgid "Chiffre"
 msgstr "Chiffre"
 
-#: static/js/stats_panels.js:2947 static/js/stats_panels.js:3022
+#: static/js/stats_panels.js:2950 static/js/stats_panels.js:3025
 #: templates/menu_animation.html:217
 msgid "Détail"
 msgstr "Détail"
 
-#: static/js/stats_panels.js:2968
+#: static/js/stats_panels.js:2971
 msgid "Distance (km)"
 msgstr "Distance (km)"
 
-#: static/js/stats_panels.js:2968
+#: static/js/stats_panels.js:2971
 msgid "Altitude (m)"
 msgstr "Altitude (m)"
 
-#: static/js/stats_panels.js:2974 static/js/stats_panels.js:3030
+#: static/js/stats_panels.js:2977 static/js/stats_panels.js:3033
 #: templates/menu_cards_parcours.html:85 templates/menu_informations.html:72
 #: templates/menu_informations.html:127
 msgid "Date"
 msgstr "Date"
 
-#: static/js/stats_panels.js:2980
+#: static/js/stats_panels.js:2983
 msgid "Case"
 msgstr "Case"
 
-#: static/js/stats_panels.js:2993 static/js/stats_panels.js:3035
+#: static/js/stats_panels.js:2996 static/js/stats_panels.js:3038
 #: templates/menu_informations.html:130
 msgid "Pourcentage"
 msgstr "Pourcentage"

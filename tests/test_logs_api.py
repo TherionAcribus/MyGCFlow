@@ -710,6 +710,13 @@ class LogsAutomationTests(LogsApiTests):
         self.assertIsNone(out["received"])
         self.assertTrue(any("geocaching.com" in s for s in out["said"]), out["said"])
 
+    @unittest.skipUnless(NODE, "node introuvable")
+    def test_bookmarklet_on_labs_points_to_the_lab_caches_bookmark(self):
+        # labs.geocaching.com passait le contrôle « *.geocaching.com ».
+        out = self._run_bookmarklet(hostname="labs.geocaching.com")
+        self.assertIsNone(out["received"])
+        self.assertTrue(any("Lab Caches" in s for s in out["said"]), out["said"])
+
     # --- /api/logs/receive/state + collecte incrémentale ---------------------
 
     def _state(self, token="tok-receive", **kw):

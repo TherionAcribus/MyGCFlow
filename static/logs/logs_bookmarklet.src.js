@@ -36,6 +36,7 @@
     error: __T_ERROR__,
     prefix: __T_PREFIX__,
     wrongsite: __T_WRONGSITE__,
+    wronglabs: __T_WRONGLABS__,
     since: __T_SINCE__,
     scopednf: __T_SCOPEDNF__,
     scopeowned: __T_SCOPEOWNED__,
@@ -68,7 +69,14 @@
   };
 
   try {
-    if (!/(^|\.)geocaching\.com$/i.test(location.hostname)) {
+    // labs.geocaching.com est aussi « un geocaching.com », mais c'est le
+    // terrain du favori « Lab Caches » : y lancer celui-ci finissait sur des
+    // lectures de pages absentes et un refus CORS sans explication.
+    if (/^labs\.geocaching\.com$/i.test(location.hostname)) {
+      say(MESSAGES.wronglabs);
+      return;
+    }
+    if (!/^(www\.)?geocaching\.com$/i.test(location.hostname)) {
       throw new Error(MESSAGES.wrongsite);
     }
     say(MESSAGES.start);

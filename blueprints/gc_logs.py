@@ -962,6 +962,9 @@ def _bookmarklet_strings():
         '__T_ERROR__': _("MyGCFlow : erreur"),
         '__T_PREFIX__': _("MyGCFlow :"),
         '__T_WRONGSITE__': _("à lancer depuis une page de geocaching.com"),
+        '__T_WRONGLABS__': _("MyGCFlow — Mes logs : à lancer depuis www.geocaching.com. "
+                             "Sur labs.geocaching.com, utilisez le favori "
+                             "« MyGCFlow — Lab Caches »."),
         '__T_SINCE__': _("MyGCFlow : nouveautés depuis le ${a} seulement…"),
         '__T_SCOPEDNF__': _("MyGCFlow : périmètre « DNF seulement » — caches posées ignorées…"),
         '__T_SCOPEOWNED__': _("MyGCFlow : périmètre « caches posées seulement » — DNF ignorés…"),

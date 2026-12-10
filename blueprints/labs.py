@@ -1374,6 +1374,9 @@ def _bookmarklet_strings():
         '__T_SENT_REQUEST__': _("✔ Envoyé à MyGCFlow — ${disc} étapes trouvées "
                                 "du ${start} au ${end} (parcours « ${label} »)"),
         '__T_PREFIX__': _("MyGCFlow :"),
+        '__T_WRONGSITE__': _("MyGCFlow — Lab Caches : à lancer depuis "
+                             "labs.geocaching.com/logs. Sur geocaching.com, "
+                             "utilisez le favori « MyGCFlow — Mes logs »."),
     }
 
 
