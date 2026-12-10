@@ -400,9 +400,41 @@ function compressTimeline(tl, timing, o) {
         const pool = Math.max(0, budget - openAlloc - Math.min(floorTotal, cap));
         elasticScale = elasticTotal > 0 ? pool / elasticTotal : 0;
     }
-    const allocOf = (it) => it.floor
-        ? Math.max(1, Math.round(floorQ(it.natural) * floorScale))
-        : Math.max(1, Math.round(it.natural * elasticScale));
+    const rawOf = (it) => (it.floor ? floorQ(it.natural) * floorScale : it.natural * elasticScale);
+    const alloc = new Map();
+    const allocOf = (it) => alloc.get(it) ?? Math.max(1, Math.round(rawOf(it)));
+    // Durée imposée : le total doit valoir EXACTEMENT le budget. Arrondis
+    // un à un, les éléments dérivaient de quelques quanta ; le plan de
+    // rythme (ui.js) recalculait alors le quantum sur ce total, la
+    // chronologie se reconstruisait avec, dérivait dans l'autre sens… sans
+    // jamais converger (mygcflow:timing-plan) : la barre de chronologie
+    // oscillait au repos. Le reste d'arrondi va aux éléments élastiques
+    // (puis aux planchers en dernier recours) selon leur part fractionnaire.
+    if (timing.fixedTotal) {
+        const used = [
+            tl.openDescentQ ? items.openDescent : null, items.intro,
+            ...baseDwells, ...photoBlocks, ...recapBlocks, ...legItems, ...legBlocks,
+            items.outro, tl.endCardQ ? items.endCard : null,
+        ].filter(Boolean);
+        for (const it of used) alloc.set(it, allocOf(it));
+        let diff = tl.quanta - openAlloc - used.reduce((sum, it) => sum + alloc.get(it), 0);
+        // Élastiques d'abord (planchers seulement s'il n'y en a plus à
+        // ajuster) ; parmi eux, le plus gros reste d'arrondi reçoit — ou le
+        // plus petit cède — le quantum en premier. Jamais sous 1 quantum.
+        const remainder = (it) => rawOf(it) - alloc.get(it);
+        while (diff !== 0) {
+            const sign = diff > 0 ? 1 : -1;
+            const movable = used.filter((it) => sign > 0 || alloc.get(it) > 1);
+            const elastic = movable.filter((it) => !it.floor);
+            const pool = (elastic.length ? elastic : movable)
+                .sort((a, b) => sign * (remainder(b) - remainder(a)));
+            if (!pool.length) break;
+            for (const it of pool.slice(0, Math.abs(diff))) {
+                alloc.set(it, alloc.get(it) + sign);
+                diff -= sign;
+            }
+        }
+    }
     // Le carton alloué est retenu sur la chronologie : la caméra en tient la
     // vue d'ensemble, puis descend vers le départ (parcours_camera.mjs).
     tl.openCardQ = openAlloc;

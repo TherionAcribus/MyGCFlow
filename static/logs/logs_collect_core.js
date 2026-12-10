@@ -461,6 +461,26 @@ function userDefinedCoords(html) {
   return corrected && posted ? { posted: posted, corrected: corrected } : null;
 }
 
+// Point favori DONNÉ par le joueur connecté, lu sur la fiche : la page
+// porte deux panneaux, pnlFavoriteCache (« vous l'avez mise en favori »)
+// et pnlNonfavoriteCache, celui qui ne s'applique pas étant masqué par la
+// classe hideMe (motif de c:geo). Le carnet « mes logs » (sp=true) ne le
+// dit pas : son FavoritePointUsed reste false même sur une cache mise en
+// favori (constaté le 2026-12-10, 3 PF donnés, 0 relevé). true / false ;
+// null si la page ne permet pas de conclure (panneau absent).
+function myFavoriteFromPage(html) {
+  var tag = function (id) {
+    var m = new RegExp('<div\\b[^>]*\\bid=["\']' + id + '["\'][^>]*>', 'i').exec(html || '');
+    if (!m) return null;
+    return /\bhideMe\b|display\s*:\s*none/i.test(m[0]) ? 'hidden' : 'shown';
+  };
+  var yes = tag('pnlFavoriteCache');
+  var no = tag('pnlNonfavoriteCache');
+  if (yes === 'shown' && no !== 'shown') return true;
+  if (yes === 'hidden') return false;
+  return null;
+}
+
 function parseCachePage(doc, html, url) {
   var title = (doc.title || '').trim();
   var codeMatch = /\/geocache\/(GC[0-9A-Z]+)/i.exec(url || '') || /^(GC[0-9A-Z]+)\b/i.exec(title);
@@ -542,6 +562,7 @@ function parseCachePage(doc, html, url) {
 
   var fav = doc.querySelector('.favorite-value');
   info.favorite_points = fav ? countValue(fav.textContent) : null;
+  info.my_favorite = myFavoriteFromPage(html);
   info.found_count = foundCount(html);
   info.waypoints = parkingWaypoints(html);
   info.attributes = cacheAttributes(doc);
@@ -915,6 +936,29 @@ async function detectPreferredOrder() {
   return null;
 }
 
+// Trouvailles susceptibles de porter un point favori (Found it, Attended,
+// Webcam Photo Taken — CATEGORY_FIND de log_formats.py).
+var FAVORITE_LOG_TYPES = { 2: true, 10: true, 11: true };
+
+// La fiche fait foi pour le favori donné (myFavoriteFromPage) : un seul
+// point par cache, porté par une seule trouvaille — celle que le carnet
+// désigne s'il le fait, sinon la plus ancienne (plus petit log_id).
+// `pageFavorite` null : rien à conclure, valeurs du carnet gardées.
+function applyPageFavorite(myFinds, pageFavorite) {
+  if (pageFavorite === null || pageFavorite === undefined || !myFinds.length) return;
+  var holder = null;
+  if (pageFavorite) {
+    for (var i = 0; i < myFinds.length; i++) {
+      if (myFinds[i].favorite === true) {
+        holder = myFinds[i];
+        break;
+      }
+      if (!holder || myFinds[i].log_id < holder.log_id) holder = myFinds[i];
+    }
+  }
+  myFinds.forEach(function (log) { log.favorite = log === holder; });
+}
+
 async function processCache(state, ref, ownOnly) {
   var page = await fetchHtml(ref.url);
   var info = parseCachePage(page.doc, page.html, page.url);
@@ -925,6 +969,7 @@ async function processCache(state, ref, ownOnly) {
   // Photos de VOS logs, seulement quand la demande de la page Parcours les
   // veut : elles sont dans la réponse du carnet, sans requête de plus.
   var withPhotos = !!(state.request && state.request.photos);
+  var myFinds = [];
   for (var i = 0; i < book.entries.length; i++) {
     var log = normalizeLogbookEntry(book.entries[i], info.gc_code);
     var mine = sameName(log.author.name, state.me.name);
@@ -941,7 +986,9 @@ async function processCache(state, ref, ownOnly) {
       }
     }
     if (log.log_id !== null) state.logs.set(log.log_id, log);
+    if (mine && FAVORITE_LOG_TYPES[log.type_id]) myFinds.push(log);
   }
+  applyPageFavorite(myFinds, info.my_favorite);
   if (ownOnly && others) {
     console.warn('[mygcflow-logs] ' + info.gc_code + ' : le carnet « mes logs » contenait ' + others +
       ' log(s) d\'autres joueurs, écartés.');

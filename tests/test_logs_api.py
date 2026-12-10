@@ -560,6 +560,32 @@ class LogsAutomationTests(LogsApiTests):
         self.assertTrue(parsed.ok, parsed.errors)
 
     @unittest.skipUnless(NODE, "node introuvable")
+    def test_bookmarklet_reads_the_given_favorite_on_the_cache_page(self):
+        """Le carnet « mes logs » renvoie FavoritePointUsed false même sur
+        une cache mise en favori (3 PF donnés, 0 relevé, 2026-12-10) : la
+        fiche fait foi quand elle le dit, le carnet sinon."""
+        scenario = {
+            "username": "Testeur",
+            "prefOrder": "DMY",
+            "state": {"request": {"id": "b" * 32, "label": "Boucle",
+                                  "codes": ["GC1AAA", "GC2BBB", "GC3CCC"]}},
+            "caches": {
+                "GC1AAA": self._gc("GC1AAA", "t1", myFav=True),
+                "GC2BBB": self._gc("GC2BBB", "t2", myFav=False),
+                "GC3CCC": self._gc("GC3CCC", "t3"),
+            },
+            "books": {
+                "t1": [[self._entry(11, 2, "07/12/2026", "Testeur", 42, fav=False)]],
+                "t2": [[self._entry(12, 2, "07/12/2026", "Testeur", 42, fav=False)]],
+                "t3": [[self._entry(13, 2, "07/12/2026", "Testeur", 42, fav=True)]],
+            },
+        }
+        out = self._run_bookmarklet(**scenario)
+        self.assertIsNotNone(out["received"], out["said"])
+        favorites = {l["gc_code"]: l["favorite"] for l in out["received"]["body"]["logs"]}
+        self.assertEqual(favorites, {"GC1AAA": True, "GC2BBB": False, "GC3CCC": True})
+
+    @unittest.skipUnless(NODE, "node introuvable")
     def test_bookmarklet_reads_only_the_caches_of_a_parcours_request(self):
         """Demande de la page Parcours : ni journal ni « Vos caches », ses
         seules caches, vos logs seuls, aucune couverture ; chaque envoi

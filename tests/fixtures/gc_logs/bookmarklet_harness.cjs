@@ -9,7 +9,7 @@
 //   dnfPages,            // pages de « Vos journaux » (DNF) : [{codes, guids, next}]
 //   ownedPages,          // pages de « Vos caches » (absent = repli logs poseur)
 //   caches,              // {code|guid : {name, token, placed, lat, lng,
-//                        //             owner, favs, archived, failStatus,
+//                        //             owner, favs, myFav, archived, failStatus,
 //                        //             corrected: [lat, lng],
 //                        //             counts: {type de log : nombre},
 //                        //             waypoints: [[icône, nom, coords]],
@@ -224,6 +224,11 @@ function cachePageHtml(code, info) {
     `<div class="CacheSize"><img src="/icons/${info.container || 'micro'}.svg"/></div>` +
     `<span id="uxLatLon"></span>` +
     (info.favs !== undefined && info.favs !== null ? `<span class="favorite-value">${info.favs}</span>` : '') +
+    // Favori DONNÉ par le joueur (myFav true/false) : deux panneaux, celui
+    // qui ne s'applique pas porte hideMe. Absent : aucun panneau.
+    (info.myFav === undefined ? '' :
+      `<div id="pnlFavoriteCache"${info.myFav ? '' : ' class="hideMe"'}>Retirer</div>` +
+      `<div id="pnlNonfavoriteCache"${info.myFav ? ' class="hideMe"' : ''}>Ajouter</div>`) +
     // Compteurs de logs ({type de log : texte du nombre}) : icône suivie
     // du nombre, séparés par des espaces insécables.
     (info.counts ? '<span id="ctl00_ContentBody_lblFindCounts"><p class="LogTotals">' +

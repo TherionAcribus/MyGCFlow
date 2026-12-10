@@ -208,3 +208,40 @@ test('pays et région : titre anglais, sinon bloc de la fiche', () => {
   assert.deepEqual(place('GC1 Nom', '  Dans  Bayern,   Germany '), { country: 'Germany', state: 'Bayern' });
   assert.deepEqual(place('GC1 Nom', ''), { country: null, state: null });
 });
+
+// Point favori DONNÉ : le carnet « mes logs » renvoie FavoritePointUsed
+// false même sur une cache mise en favori — la fiche fait foi.
+const FAV_SHOWN = '<div id="pnlFavoriteCache"><a>Retirer des favoris</a></div>'
+  + '<div id="pnlNonfavoriteCache" class="hideMe"><a>Ajouter</a></div>';
+const FAV_HIDDEN = '<div id="pnlFavoriteCache" class="hideMe"><a>Retirer</a></div>'
+  + '<div id="pnlNonfavoriteCache"><a>Ajouter aux favoris</a></div>';
+
+test('favori donné lu sur la fiche : affiché, masqué, absent', () => {
+  assert.equal(core.myFavoriteFromPage(FAV_SHOWN), true);
+  assert.equal(core.myFavoriteFromPage(FAV_HIDDEN), false);
+  assert.equal(core.myFavoriteFromPage('<div id="pnlFavoriteCache" style="display: none"></div>'), false);
+  assert.equal(core.myFavoriteFromPage('<div class="x">rien</div>'), null);
+  // Deux panneaux affichés : contradictoire, rien à conclure.
+  assert.equal(core.myFavoriteFromPage('<div id="pnlFavoriteCache"></div><div id="pnlNonfavoriteCache"></div>'), null);
+  const info = core.parseCachePage(emptyDoc, FAV_SHOWN, 'https://www.geocaching.com/geocache/GC1TEST');
+  assert.equal(info.my_favorite, true);
+});
+
+test('favori de la fiche posé sur une seule trouvaille', () => {
+  const finds = () => [{ log_id: 30, favorite: false }, { log_id: 10, favorite: false }];
+  let logs = finds();
+  core.applyPageFavorite(logs, true);
+  assert.deepEqual(logs.map((l) => l.favorite), [false, true]);   // la plus ancienne
+  // Le carnet désigne déjà la trouvaille : on la garde.
+  logs = [{ log_id: 10, favorite: false }, { log_id: 30, favorite: true }];
+  core.applyPageFavorite(logs, true);
+  assert.deepEqual(logs.map((l) => l.favorite), [false, true]);
+  // Retiré des favoris : plus aucune trouvaille ne le porte.
+  logs = [{ log_id: 10, favorite: true }];
+  core.applyPageFavorite(logs, false);
+  assert.equal(logs[0].favorite, false);
+  // Fiche muette : valeurs du carnet intactes.
+  logs = [{ log_id: 10, favorite: true }, { log_id: 30, favorite: null }];
+  core.applyPageFavorite(logs, null);
+  assert.deepEqual(logs.map((l) => l.favorite), [true, null]);
+});

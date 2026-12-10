@@ -443,8 +443,8 @@ test('durée imposée : contenus à lire gardés, temps repris sur le reste', ()
     const opts = { photosByStop: photos, endCard: true };
     const natural = buildParcoursTimeline(journey(), opts);
     const tl = buildParcoursTimeline(journey(), { ...opts, timing: { msPerDay: QUANTUM_MS / 2, fixedTotal: true } });
-    // Le total de quanta tient la durée imposée (à l'arrondi d'allocation près).
-    assert.ok(Math.abs(tl.quanta - natural.quanta) <= tl.stops.length + tl.legs.length + 4);
+    // Le total de quanta tient exactement la durée imposée.
+    assert.equal(tl.quanta, natural.quanta);
     // Photos, nuit et carton final : davantage de quanta que la compression
     // uniforme (un quantum de 50 ms en demande le double pour le même écran).
     const [a] = tl.stops;
@@ -460,6 +460,26 @@ test('durée imposée : contenus à lire gardés, temps repris sur le reste', ()
     // L'état reste cohérent sur la chronologie réallouée.
     for (const q of [a.q, tl.stops[1].q, tl.quanta - 1]) {
         assert.equal(stopsInRange(tl, q, q).length, stateAt(tl, q).stopsReached - stateAt(tl, q - 1).stopsReached);
+    }
+});
+
+// Le plan de rythme (ui.js) recalcule le quantum sur le total de la
+// chronologie : un total qui dérivait avec le quantum (arrondis un à un)
+// relançait la reconstruction sans fin — barre de chronologie qui oscillait
+// au repos (176 ↔ 180 quanta à 16 s sur la fixture e2e).
+test('durée imposée : total exact quel que soit le quantum, chronologie ordonnée', () => {
+    const photos = new Map([['A', ['p1', 'p2', 'p3']], ['C', ['p4']]]);
+    const opts = { photosByStop: photos, endCard: true, openCard: true, options: { dayRecapQ: DAY_RECAP_Q } };
+    const natural = buildParcoursTimeline(journey(), opts);
+    for (let msPerDay = 5; msPerDay < QUANTUM_MS; msPerDay += 1.7) {
+        const tl = buildParcoursTimeline(journey(), { ...opts, timing: { msPerDay, fixedTotal: true } });
+        assert.equal(tl.quanta, natural.quanta, `msPerDay ${msPerDay}`);
+        let prev = tl.openCardQ;
+        for (const stop of tl.stops) {
+            assert.ok(stop.q > prev && stop.departQ > stop.q, `msPerDay ${msPerDay}`);
+            prev = stop.departQ;
+        }
+        assert.ok(tl.quanta > prev);
     }
 });
 
