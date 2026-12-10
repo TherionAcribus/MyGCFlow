@@ -261,6 +261,12 @@ def logs_dir() -> Path:
     return data_dir() / "logs"
 
 
+def elevation_tiles_dir() -> Path:
+    """Tuiles d'altitude téléchargées (profil d'altitude de la page Parcours,
+    elevation.py), gardées pour les relectures et le hors-ligne."""
+    return data_dir() / "elevation_tiles"
+
+
 def ensure_dir(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
     return path

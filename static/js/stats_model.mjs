@@ -82,12 +82,15 @@ export const PARCOURS_STATS_SOURCES = Object.freeze(['finds', 'dnf']);
 // d'activité, années, mois, jours de la semaine) — un parcours dure de
 // quelques heures à quelques semaines. À la place : les journées du voyage
 // (`trip_day`), l'heure des trouvailles (`hour`) et la distance par mode de
-// déplacement (`travel_mode`, lue dans la chronologie, hors accumulateur).
+// déplacement (`travel_mode`, lue dans la chronologie, hors accumulateur),
+// et le profil d'altitude des trajets à pied et à vélo (courbe `elevation`,
+// parcours_elevation.mjs — altitude en fonction de la distance, hors
+// accumulateur).
 export const PARCOURS_METRICS_BY_KIND = Object.freeze({
     grid: Object.freeze(['dt']),
     bar: Object.freeze(['trip_day', 'hour', 'travel_mode', 'cache_type', 'container', 'difficulty', 'terrain', 'age', 'country', 'state', 'attribute', 'owner']),
     donut: Object.freeze(['travel_mode', 'cache_type', 'container', 'country', 'state', 'attribute', 'owner']),
-    line: Object.freeze(['cumulative']),
+    line: Object.freeze(['cumulative', 'elevation']),
     counter: Object.freeze(['summary']),
 });
 // Source « DNF » du Parcours : les caches qui ont résisté pendant le voyage.
@@ -175,9 +178,11 @@ export const POSES_ALT_COUNTER_ITEMS = Object.freeze(['total', 'finders', 'cache
 // `fav_ratio` : même clé que les favoris reçus de Mes poses, autre libellé),
 // les Adventure Labs, puis les tuiles lues dans la chronologie à la
 // position jouée (parcours_stats.mjs › parcoursCounterStats) : distance,
-// caches par heure de terrain, photos, DNF et taux de réussite.
+// caches par heure de terrain, photos, DNF et taux de réussite ; et celles
+// du profil d'altitude (parcours_elevation.mjs) : dénivelés positif et
+// négatif, point culminant, altitude de la tête.
 export const PARCOURS_COUNTER_ITEMS = Object.freeze(['total', 'km', 'pace', 'favorites', 'fav_ratio', 'labs', 'photos',
-    'dnf_count', 'success_ratio', 'days', 'best_day', 'types', 'countries', 'states', 'attributes', 'owners',
+    'dnf_count', 'success_ratio', 'ascent', 'descent', 'max_alt', 'altitude', 'days', 'best_day', 'types', 'countries', 'states', 'attributes', 'owners',
     'oldest', 'same_day', 'north', 'south', 'east', 'west']);
 // Source « DNF » du Parcours : sans les tuiles d'état de la page principale
 // (en cours, résolus : ce qui se passe après le voyage) ; le taux d'échec
@@ -185,12 +190,15 @@ export const PARCOURS_COUNTER_ITEMS = Object.freeze(['total', 'km', 'pace', 'fav
 export const PARCOURS_DNF_COUNTER_ITEMS = Object.freeze(['total', 'caches', 'dnf_ratio', 'days', 'best_day', 'types', 'countries', 'states']);
 // Tuiles Parcours lues dans la chronologie (hors accumulateur).
 export const PARCOURS_DAY_TILES = Object.freeze(['km', 'pace', 'photos', 'dnf_count', 'success_ratio']);
+// Tuiles Parcours du profil d'altitude (hors accumulateur, en mètres).
+export const PARCOURS_ELEVATION_TILES = Object.freeze(['ascent', 'descent', 'max_alt', 'altitude']);
 // Tuiles lues au jour affiché (hors accumulateur) : leur panneau se
 // redessine aussi les jours sans événement compté.
 export const STATS_DAY_TILES = Object.freeze(['ftf_delay', 'neglected', 'finds_per_cache', 'unfound',
     'maint_delay', 'maint_open', 'rescued', 'top_fav',
     'dnf_open', 'dnf_resolved', 'dnf_ratio', 'dnf_resolve_delay', 'dnf_visits',
-    'owned_active', 'owned_disabled', 'owned_archived', 'maintenances', ...PARCOURS_DAY_TILES]);
+    'owned_active', 'owned_disabled', 'owned_archived', 'maintenances', ...PARCOURS_DAY_TILES,
+    ...PARCOURS_ELEVATION_TILES]);
 const ALL_COUNTER_ITEMS = [...new Set([...STATS_COUNTER_ITEMS, ...EVOLUTION_COUNTER_ITEMS, ...POSES_COUNTER_ITEMS,
     ...DNF_COUNTER_ITEMS, ...OWNED_COUNTER_ITEMS, ...POSES_ALT_COUNTER_ITEMS,
     ...PARCOURS_COUNTER_ITEMS, ...PARCOURS_DNF_COUNTER_ITEMS])];
@@ -780,6 +788,10 @@ const COUNTER_DEPENDENCIES = {
     photos: 'total',
     dnf_count: 'total',
     success_ratio: 'total',
+    ascent: 'total',
+    descent: 'total',
+    max_alt: 'total',
+    altitude: 'total',
 };
 
 // Métrique de l'accumulateur qui porte les comptes d'une métrique de
@@ -809,6 +821,8 @@ export function accumulatorMetricsFor(panel, { evolution = false, parcours = fal
         }
         return [panel.metric];
     }
+    // Profil d'altitude (Parcours) : lu dans la chronologie, rien à compter.
+    if (panel.kind === 'line' && panel.metric === 'elevation') return [];
     if (panel.kind === 'line') return [parcours ? 'trip_q' : 'day'];
     // « status » (source caches posées) : lu au jour affiché dans
     // ownerStatsAtDay, pas dans l'accumulateur — rien à compter ; même
@@ -2479,6 +2493,7 @@ export function counterValues(acc, items) {
             values[item] = item === 'dnf_ratio' || item === 'success_ratio' ? { value: 0, pct: true }
                 : item === 'dnf_resolve_delay' ? { value: null, duration: true }
                     : item === 'km' ? { value: 0, km: true }
+                        : PARCOURS_ELEVATION_TILES.includes(item) ? { value: null, meters: true }
                         : item === 'pace' ? { value: null, float: true }
                             : { value: 0 };
         } else if (item === 'oldest') {

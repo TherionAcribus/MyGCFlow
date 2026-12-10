@@ -4959,5 +4959,164 @@
       "parcours_panels": [],
       "configs": []
     }
+  },
+  {
+    "name": "Parcours : profil d'altitude et tuiles de dénivelé",
+    "input": {
+      "parcours_panels": [
+        {
+          "id": "bbbbbb41",
+          "kind": "line",
+          "metric": "elevation",
+          "options": {
+            "show_area": false
+          }
+        },
+        {
+          "id": "bbbbbb42",
+          "kind": "counter",
+          "metric": "summary",
+          "options": {
+            "items": [
+              "ascent",
+              "descent",
+              "max_alt",
+              "altitude",
+              "km"
+            ]
+          }
+        },
+        {
+          "id": "bbbbbb43",
+          "kind": "line",
+          "metric": "elevation",
+          "options": {
+            "source": "dnf"
+          }
+        },
+        {
+          "id": "bbbbbb44",
+          "kind": "bar",
+          "metric": "elevation"
+        }
+      ]
+    },
+    "expected": {
+      "enabled": true,
+      "panels": [],
+      "evolution_panels": [],
+      "poses_panels": [],
+      "parcours_panels": [
+        {
+          "id": "bbbbbb41",
+          "kind": "line",
+          "metric": "elevation",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 320,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "highlight": "every",
+            "show_area": false,
+            "show_milestones": true
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "bbbbbb42",
+          "kind": "counter",
+          "metric": "summary",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 280,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "highlight": "every",
+            "items": [
+              "ascent",
+              "descent",
+              "max_alt",
+              "altitude",
+              "km"
+            ],
+            "columns": 2
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        },
+        {
+          "id": "bbbbbb43",
+          "kind": "line",
+          "metric": "elevation",
+          "enabled": true,
+          "show_title": true,
+          "title": "",
+          "position": {
+            "mode": "anchor",
+            "anchor": "top-left",
+            "dx": 16,
+            "dy": 16,
+            "width": 320,
+            "height": null,
+            "x": 0,
+            "y": 0
+          },
+          "options": {
+            "show_values": true,
+            "highlight": "every",
+            "show_area": true,
+            "show_milestones": true,
+            "source": "dnf"
+          },
+          "style": {
+            "background": "#0b1a2b",
+            "background_opacity": 85,
+            "text_color": "#ffffff",
+            "accent_color": "#29d34e",
+            "palette": "accent",
+            "font_size": 12,
+            "radius": 10,
+            "inherit_font": true
+          }
+        }
+      ],
+      "configs": []
+    }
   }
 ]

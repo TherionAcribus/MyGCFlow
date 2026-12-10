@@ -880,6 +880,235 @@ function lineHit(view, style, width, height, x, y) {
 }
 
 // ---------------------------------------------------------------------------
+// Profil d'altitude (Parcours)
+// ---------------------------------------------------------------------------
+//
+// Altitude en fonction de la distance des trajets à pied et à vélo. Tout le
+// profil est tracé en clair, la partie déjà parcourue par la tête en plein
+// (aire comprise) ; coupures (voiture, nuit) en pointillé vertical, début
+// de journée en repère sous l'axe. `view.model` : stats_panels ›
+// buildElevationView.
+
+function profileGeometry(view, style, width, L) {
+    const model = view.model;
+    const valueRoom = view.showValues ? L.fontSize * 1.4 : L.fontSize * 0.4;
+    const left = L.pad;
+    const right = width - L.pad;
+    const bottom = L.top + L.plotH;
+    const plotTop = L.top + valueRoom;
+    const span = Math.max(1e-6, model.km || 0);
+    const range = Math.max(1, (model.high ?? 1) - (model.low ?? 0));
+    return {
+        left, right, bottom, plotTop,
+        xOf: (d) => left + (d / span) * (right - left),
+        yOf: (e) => bottom - ((e - model.low) / range) * (bottom - plotTop),
+    };
+}
+
+// Sous-chemins du profil, un par trajet (jamais par-dessus une coupure ni
+// un trou d'altitudes) : [[x, y], …] en px, points trop proches sautés.
+function profilePaths(model, G) {
+    const paths = [];
+    for (const leg of model.legs) {
+        let current = null;
+        let lastX = -Infinity;
+        for (let i = leg.start; i <= leg.end; i++) {
+            const p = model.points[i];
+            if (p.e === null || p.e === undefined) {
+                current = null;
+                continue;
+            }
+            const x = G.xOf(p.d);
+            if (!current) {
+                current = [];
+                paths.push(current);
+                lastX = -Infinity;
+            }
+            if (x - lastX < 0.75 && i !== leg.end) continue;
+            current.push([x, G.yOf(p.e)]);
+            lastX = x;
+        }
+    }
+    return paths.filter((path) => path.length);
+}
+
+function strokePaths(ctx, paths) {
+    ctx.beginPath();
+    for (const path of paths) {
+        path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    }
+}
+
+function drawProfile(ctx, view, style, width, targetH) {
+    const L = lineLayout(view, style, width, targetH);
+    drawFrame(ctx, view, style, width, L.height, L);
+    const model = view.model;
+    const G = profileGeometry(view, style, width, L);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = hexToRgba(style.text_color, 0.2);
+    ctx.beginPath();
+    ctx.moveTo(G.left, G.bottom + 0.5);
+    ctx.lineTo(G.right, G.bottom + 0.5);
+    ctx.stroke();
+    if (model.empty) {
+        ctx.font = font(500, Math.max(7, L.fontSize * 0.9), view.fontFamily);
+        ctx.fillStyle = hexToRgba(style.text_color, 0.75);
+        ctx.textAlign = 'center';
+        ctx.fillText(fitText(ctx, model.message || '', G.right - G.left), (G.left + G.right) / 2,
+            (G.plotTop + G.bottom) / 2);
+        return;
+    }
+    // Repère haut (point culminant) en pointillé.
+    const yMax = Math.round(G.yOf(model.max)) + 0.5;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(G.left, yMax);
+    ctx.lineTo(G.right, yMax);
+    ctx.stroke();
+    // Coupures : pointillé vertical sur toute la hauteur du tracé.
+    if (model.breaks?.length) {
+        ctx.strokeStyle = hexToRgba(style.text_color, 0.35);
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        for (const b of model.breaks) {
+            const x = Math.round(G.xOf(b.d)) + 0.5;
+            ctx.moveTo(x, G.plotTop);
+            ctx.lineTo(x, G.bottom);
+        }
+        ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Axe : distance aux bords, journées entre les deux (éclaircies).
+    ctx.font = font(500, Math.max(7, L.fontSize * 0.85), view.fontFamily);
+    ctx.fillStyle = hexToRgba(style.text_color, 0.75);
+    const axisY = G.bottom + L.axisH / 2;
+    const wStart = ctx.measureText(view.startLabel || '').width;
+    const wEnd = ctx.measureText(view.endLabel || '').width;
+    ctx.textAlign = 'left';
+    ctx.fillText(view.startLabel || '', G.left, axisY);
+    ctx.textAlign = 'right';
+    ctx.fillText(view.endLabel || '', G.right, axisY);
+    if (model.days?.length) {
+        ctx.strokeStyle = hexToRgba(style.text_color, 0.2);
+        ctx.beginPath();
+        for (const day of model.days) {
+            const x = G.xOf(day.d);
+            ctx.moveTo(x, G.bottom);
+            ctx.lineTo(x, G.bottom + 3);
+        }
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        let lastRight = G.left + wStart;
+        for (const day of model.days) {
+            const x = G.xOf(day.d);
+            const w = ctx.measureText(day.label).width;
+            if (x - w / 2 >= lastRight + 4 && x + w / 2 <= G.right - wEnd - 4) {
+                ctx.fillText(day.label, x, axisY);
+                lastRight = x + w / 2;
+            }
+        }
+    }
+    // Étiquette de la tête (calculée d'abord : le repère du point culminant
+    // s'efface quand elle le recouvre).
+    const head = model.head;
+    const headX = model.showHead && head ? G.xOf(head.d) : G.right;
+    const headShown = model.showHead && head && Number.isFinite(head.curve);
+    let headText = null;
+    if (headShown && view.showValues && view.headLabel) {
+        ctx.font = font(700, L.fontSize, view.fontFamily);
+        const w = ctx.measureText(view.headLabel).width;
+        const hy = G.yOf(head.curve);
+        headText = {
+            x: Math.max(G.left, Math.min(G.right - w, headX - w / 2)),
+            y: Math.max(G.plotTop - L.fontSize * 0.55, hy - L.fontSize * 0.9),
+            w,
+        };
+        ctx.font = font(500, Math.max(7, L.fontSize * 0.85), view.fontFamily);
+    }
+    // Altitudes extrêmes au bord gauche.
+    ctx.textAlign = 'left';
+    const maxY = yMax - L.fontSize * 0.55;
+    const maxW = ctx.measureText(view.maxLabel || '').width;
+    const hidesMax = headText && Math.abs(headText.y - maxY) < L.fontSize
+        && headText.x < G.left + 2 + maxW + 4;
+    if (!hidesMax) ctx.fillText(view.maxLabel || '', G.left + 2, maxY);
+    const yMin = G.yOf(model.min);
+    if (G.bottom - yMin > L.fontSize * 0.9 || yMin - yMax > L.fontSize * 2) {
+        ctx.fillText(view.minLabel || '', G.left + 2, Math.min(G.bottom - L.fontSize * 0.5, yMin + L.fontSize * 0.6));
+    }
+
+    const paths = profilePaths(model, G);
+    // Profil entier, en clair.
+    strokePaths(ctx, paths);
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = hexToRgba(style.accent_color, 0.4);
+    ctx.stroke();
+    // Partie parcourue : aire et trait plein, découpés à la tête.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(G.left - 2, 0, Math.max(0, headX - G.left + 2), G.bottom + 1);
+    ctx.clip();
+    if (view.showArea) {
+        ctx.beginPath();
+        for (const path of paths) {
+            ctx.moveTo(path[0][0], G.bottom);
+            for (const [x, y] of path) ctx.lineTo(x, y);
+            ctx.lineTo(path[path.length - 1][0], G.bottom);
+            ctx.closePath();
+        }
+        const gradient = ctx.createLinearGradient(0, G.plotTop, 0, G.bottom);
+        gradient.addColorStop(0, hexToRgba(style.accent_color, 0.45));
+        gradient.addColorStop(1, hexToRgba(style.accent_color, 0.04));
+        ctx.fillStyle = gradient;
+        ctx.fill();
+    }
+    strokePaths(ctx, paths);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = style.accent_color;
+    ctx.stroke();
+    ctx.restore();
+
+    // Tête : sur le profil ; creuse quand l'altitude de la position est
+    // inconnue (en voiture, la nuit — elle attend au bout du trajet doux).
+    if (!headShown) return;
+    const hy = G.yOf(head.curve);
+    ctx.beginPath();
+    ctx.arc(headX, hy, 3.5, 0, Math.PI * 2);
+    if (Number.isFinite(head.e)) {
+        ctx.fillStyle = style.text_color;
+        ctx.fill();
+    } else {
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = style.text_color;
+        ctx.stroke();
+    }
+    if (headText) {
+        ctx.font = font(700, L.fontSize, view.fontFamily);
+        ctx.fillStyle = style.text_color;
+        ctx.textAlign = 'left';
+        ctx.fillText(view.headLabel, headText.x, headText.y);
+    }
+}
+
+// Point du profil sous le pointeur : { d, e } (le plus proche en distance).
+function profileHit(view, style, width, height, x, y) {
+    const L = lineLayout(view, style, width, height);
+    const model = view.model;
+    if (model.empty) return null;
+    const G = profileGeometry(view, style, width, L);
+    if (y < L.top || y > G.bottom + L.axisH || x < G.left || x > G.right) return null;
+    const d = ((x - G.left) / (G.right - G.left)) * model.km;
+    let best = null;
+    for (const p of model.points) {
+        if (p.e === null || p.e === undefined) continue;
+        if (!best || Math.abs(p.d - d) < Math.abs(best.d - d)) best = p;
+    }
+    return best ? { d: best.d, e: best.e } : null;
+}
+
+// ---------------------------------------------------------------------------
 // Compteurs
 // ---------------------------------------------------------------------------
 
@@ -983,8 +1212,9 @@ export const STATS_RENDERERS = Object.freeze({
     },
     line: {
         measure: (view, style, width, height) => lineLayout(view, style, width, height).height,
-        draw: drawLine,
-        hit: lineHit,
+        // Profil d'altitude du Parcours : même gabarit, autre dessin.
+        draw: (ctx, view, ...args) => (view.profile ? drawProfile(ctx, view, ...args) : drawLine(ctx, view, ...args)),
+        hit: (view, ...args) => (view.profile ? profileHit(view, ...args) : lineHit(view, ...args)),
     },
     counter: {
         measure: (view, style, width, height) => counterLayout(view, style, width, height).height,

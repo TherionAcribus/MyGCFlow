@@ -717,14 +717,70 @@ déplacement (barres ou anneau, lue dans la chronologie), et les tuiles
 distance parcourue, caches par heure de terrain, photos, Adventure Labs,
 favoris donnés, DNF et taux de réussite. La courbe de progression avance
 sur l'axe de la vidéo (un repère par journée) : elle monte étape après
-étape, même sur une seule journée. Détails : docs/panneaux-stats.md § Page
-Parcours.
+étape, même sur une seule journée. Profil d'altitude des trajets à pied et
+à vélo et tuiles de dénivelé (2026-12-10) : § Altitudes ci-dessous.
+Détails : docs/panneaux-stats.md § Page Parcours.
 
 Pays, région et attributs d'une étape (`_cache_place` de
 parcours_dataset.py) viennent du My Finds, sinon de la fiche relue par la
 collecte geocaching.com (`cache_ref` ; pays, région et attributs lus par le
 favori depuis 2026-12-08) — une cache absente du My Finds (DNF, trouvaille
 plus récente que le fichier) n'a ni pays ni attributs avant une collecte.
+
+### Altitudes (`elevation.py`, `parcours_elevation.mjs`)
+
+Profil d'altitude et dénivelés des panneaux Stats (2026-12-10). Ni les
+caches ni les itinéraires calculés n'ont d'altitude, et les traces GPS
+importées ne la gardent pas (`parcours_tracks.parse_gpx` : `[lon, lat, t]`) :
+toutes les altitudes viennent d'un **modèle de terrain**, une seule source
+pour tout le profil (pas de saut entre une trace et le reste).
+
+**Serveur** — `POST /api/parcours/elevation` `{points: [[lon, lat], …]}` →
+`{elevations: [m | null], unavailable}` (400 : `points-invalid`,
+`too-many-points` au-delà de 50 000, `too-many-tiles` au-delà de 400
+tuiles). `elevation.py` lit les tuiles **Terrarium** du jeu Terrain Tiles
+d'AWS Open Data (monde entier, sans clé ; altitude = `R × 256 + G + B / 256
+− 32768`) au zoom 12 (~30 m le pixel en France, la résolution du modèle
+source), interpolation bilinéaire sur les centres de pixels. Seules les
+coordonnées des tuiles partent sur le réseau (une zone d'une dizaine de
+kilomètres, comme un fond de carte). Tuiles gardées sur disque
+(`paths.elevation_tiles_dir()`, `<données>/elevation_tiles/z/x/y.png`, sans
+purge : quelques dizaines de Ko chacune) et les 64 dernières décodées en
+mémoire ; téléchargement en parallèle (4) ; une tuile en échec n'est pas
+redemandée avant une minute. `MYGCFLOW_ELEVATION_TILE_URL` remplace le
+gabarit (`{z}`, `{x}`, `{y}`) — http(s), ou chemin local lu tel quel (le
+harnais e2e y pose `tests/fixtures/elevation/ramp.png`, une tuile unique
+où l'altitude vaut 100 + px + 2 × py m).
+
+**Client** — `parcours_elevation.mjs` (pur, tests/js/parcours_elevation.test.mjs) :
+
+- trajets du profil (`elevationLegIndexes`) : ni nuit ni mode motorisé —
+  mode de `parcoursLegModes` (parcours_stats.mjs : celui de la tête, déduit
+  de la distance la nuit), `walk` ou `bike` ;
+- échantillons tous les 30 m le long du chemin (trace, itinéraire ou ligne
+  droite), 2 000 au plus par trajet (`sampleElevationLeg`) ;
+- lissage par moyenne glissante de 5 échantillons (fenêtre resserrée et
+  symétrique aux bords : extrémités et pentes régulières exactes), puis
+  dénivelés à hystérésis de 3 m — même seuil que les tracés prévus ;
+- les trajets doux sont mis bout à bout sur l'axe ; entre deux trajets
+  séparés par un trajet motorisé ou une nuit, une **coupure** (`breaks`,
+  nommée par le plus « fort » : avion > voiture > nuit) remet l'hystérésis
+  à zéro — l'écart d'altitude n'est ni monté ni descendu ;
+- `elevationPositionAt` : sur un trajet doux, la tête suit la distance
+  (`stateAt().km`, comme la distance par mode) ; en voiture ou la nuit, elle
+  attend au bout du dernier trajet doux, altitude inconnue (`e: null`,
+  `curve` = altitude du profil, où le dessin la pose).
+
+`parcours_data.js` : `parcoursStatsElevation()` lance la demande des
+trajets sans altitudes (lots de 20 000 points, `elevationRequests`) — rien
+n'est demandé tant qu'aucun panneau ni tuile ne lit le profil. Cache par
+**signature** de trajet (étapes, forme du chemin) : une chronologie
+reconstruite (rythme, photos, ajustement ailleurs) ne redemande que les
+trajets changés ; un trajet incomplet ou une requête en échec est redemandé
+au plus une fois par minute. `status` : `empty` (aucun trajet doux),
+`loading`, `error`, `partial`, `ready`. `parcoursStatsElevationAt(date)` :
+position à une date du moteur. Rendu : docs/panneaux-stats.md § Page
+Parcours.
 
 ### Images
 

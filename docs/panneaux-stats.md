@@ -569,6 +569,31 @@ Lab » de la carte principale. Pays, région et attributs viennent de
 `parcoursHasDnf()` décide si la source « DNF » est proposée (galerie,
 formulaire).
 
+Profil d'altitude (courbe `elevation`, 2026-12-10, trouvailles seulement) :
+altitude en fonction de la distance des trajets **à pied et à vélo**, hors
+accumulateur (`accumulatorMetricsFor` → `[]`). Vue propre
+(`buildElevationView`, `view.profile`), dessin propre dans le gabarit de la
+courbe (`stats_render.mjs › drawProfile`, même `lineLayout`) : profil entier
+en clair, partie parcourue en plein (aire comprise si « Remplir sous la
+courbe »), coupures (voiture, avion, nuit) en pointillé vertical, début de
+journée en repère « J2 » sous l'axe, point culminant et minimum au bord
+gauche, cumul D+ / D− en pied. Tête posée sur le profil à la position
+jouée, creuse quand l'altitude du lieu est inconnue (en voiture : elle
+attend au bout du trajet doux). Au repos, pas de tête. Clé de dessin :
+`counterDay` porte la révision des altitudes et le jour joué ;
+`model.headDay` = distance de la tête (km), d'où `drawnHeads` du relevé.
+Tuiles `PARCOURS_ELEVATION_TILES` : `ascent`, `descent`, `max_alt`
+(cumuls jusqu'à la tête), `altitude` (altitude de la tête, « — » hors trajet
+doux) — en mètres (`entry.meters`, `meterText`), « — » avec une note tant
+que les altitudes manquent. Leur `counterDay` porte aussi la révision des
+altitudes : `contentRevision` ne bouge pas au repos, sans elle les tuiles
+restaient sur « Chargement » (texte alternatif compris). Galerie : carte
+`line:elevation` et préréglage `trip-elevation` (profil + quatre tuiles).
+Relevé `getStatsSnapshot().elevation` (`status`, `km`, `points`, `legs`,
+`breaks`, `ascent`, `descent`, `min`, `max`, `missing`, `at` = position de
+la tête) — lu seulement si un panneau s'en sert. Données et calculs :
+docs/parcours.md § Altitudes.
+
 Cycle de vie : `accumulateLifecycleStats` compte les lots du moteur comme
 sur Mes poses, `lifecycleCountsFinds()` de mapgl.js remet l'accumulateur aux
 trois démarrages, `applyTimeline` appelle `refreshStatsPanels`.

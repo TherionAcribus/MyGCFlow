@@ -42,6 +42,14 @@ os.environ.setdefault(
     "MYGCFLOW_GC_LOG_IMAGE_URL",
     f"http://127.0.0.1:{os.environ.get('MYGCFLOW_E2E_PORT', '5011')}/static/images/{{file}}")
 
+# Altitudes du terrain (elevation.py, profil d'altitude de la page Parcours) :
+# une tuile Terrarium synthétique unique, servie pour toutes les tuiles —
+# l'altitude vaut 100 + px + 2 × py mètres dans CHAQUE tuile du zoom 12 (le
+# profil monte vers l'est et le sud, et saute en passant d'une tuile à
+# l'autre). Aucune requête ne sort du poste.
+os.environ.setdefault(
+    "MYGCFLOW_ELEVATION_TILE_URL", str(ROOT / "tests" / "fixtures" / "elevation" / "ramp.png"))
+
 # GPS Garmin (gps_visits.py) : la détection des lecteurs est remplacée par
 # un dossier du runtime, où un spec dépose un faux `Garmin/` — jamais les
 # vrais lecteurs du poste (un GPS branché fausserait le test).

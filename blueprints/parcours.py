@@ -12,6 +12,7 @@ from contextlib import nullcontext
 from flask import Blueprint, abort, current_app, jsonify, request, send_file
 from flask_babel import force_locale, gettext as _
 
+import elevation
 import gps_tracks
 import gps_visits
 import image_library
@@ -889,6 +890,25 @@ def compute_routes():
         return jsonify({'success': False, 'error': 'routing-invalid', 'message': _("Requête d'itinéraire invalide")}), 400
     message = _ROUTING_MESSAGES[result['error']]() if result['error'] in _ROUTING_MESSAGES else None
     return jsonify({'success': True, **result, 'message': message})
+
+
+@parcours_bp.route('/api/parcours/elevation', methods=['POST'])
+def terrain_elevation():
+    """Altitudes du terrain (profil d'altitude des panneaux Stats) :
+    {points: [[lon, lat], ...]} → {elevations: [m | null], unavailable}.
+    Toujours 200 pour une requête valide : une tuile injoignable laisse ses
+    points à null."""
+    data = request.get_json(silent=True) or {}
+    try:
+        result = elevation.elevations(data.get('points'))
+    except elevation.ElevationError as exc:
+        messages = {
+            'too-many-points': _("Trop de points d'altitude demandés"),
+            'too-many-tiles': _("Zone trop étendue pour le profil d'altitude"),
+        }
+        return jsonify({'success': False, 'error': exc.args[0],
+                        'message': messages.get(exc.args[0], _("Requête d'altitude invalide"))}), 400
+    return jsonify({'success': True, **result})
 
 
 @parcours_bp.route('/api/parcours/routes/cache', methods=['GET'])

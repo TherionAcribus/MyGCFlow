@@ -186,6 +186,14 @@ const PRESETS = {
         ['counter', 'summary', { position: { anchor: 'top-left' }, options: { items: PARCOURS_COUNTER_DEFAULTS } }],
         ['line', 'cumulative', { position: { anchor: 'bottom-left', width: 340 } }],
     ],
+    // Profil d'altitude des trajets à pied et à vélo, et ses chiffres.
+    'trip-elevation': [
+        ['line', 'elevation', { position: { anchor: 'bottom-left', width: 360 } }],
+        ['counter', 'summary', {
+            position: { anchor: 'top-left', width: 300 },
+            options: { items: ['ascent', 'descent', 'max_alt', 'altitude'], columns: 2 },
+        }],
+    ],
     'trip-success': [['counter', 'summary', {
         position: { anchor: 'top-right', width: 280 },
         options: { items: ['total', 'dnf_count', 'success_ratio'], columns: 3 },
@@ -864,10 +872,12 @@ function renderForm() {
     }
     setValue('selectStatsHighlight', !offersNew && o.highlight === 'new' ? 'every' : o.highlight);
     // Sans effet du tout (Évolution : statut, courbes ; statut des caches
-    // posées, lu au jour — jamais de « nouveauté ») : le champ se masque.
+    // posées, lu au jour — jamais de « nouveauté » ; Parcours : distance par
+    // mode et profil d'altitude, lus dans la chronologie) : le champ se masque.
     const highlightField = $('statsHighlightField');
     if (highlightField) highlightField.hidden = (evolutionMode && (panel.metric === 'status' || panel.kind === 'line'))
-        || (panel.metric === 'status' && source === 'owned');
+        || (panel.metric === 'status' && source === 'owned')
+        || panel.metric === 'travel_mode' || panel.metric === 'elevation';
     setValue('selectStatsCellMode', o.cell_mode);
     setValue('switchStatsCoverage', o.show_coverage);
     setValue('switchStatsLoops', o.show_loops);

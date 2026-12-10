@@ -63,13 +63,14 @@ POSES_METRICS_BY_KIND = {
 # Page Parcours (/parcours) : le registre des trouvailles sans les mesures
 # pensées pour des années de jeu (Jasmer, mois × année, calendrier, année
 # d'activité, années, mois, jours de la semaine), plus les journées du
-# voyage, l'heure des trouvailles et la distance par mode de déplacement.
+# voyage, l'heure des trouvailles, la distance par mode de déplacement et
+# le profil d'altitude (courbe `elevation`).
 # Liste propre (`parcours_panels`) ; source « DNF » : les DNF du parcours.
 PARCOURS_METRICS_BY_KIND = {
     "grid": ("dt",),
     "bar": ("trip_day", "hour", "travel_mode", "cache_type", "container", "difficulty", "terrain", "age", "country", "state", "attribute", "owner"),
     "donut": ("travel_mode", "cache_type", "container", "country", "state", "attribute", "owner"),
-    "line": ("cumulative",),
+    "line": ("cumulative", "elevation"),
     "counter": ("summary",),
 }
 PARCOURS_DNF_METRICS_BY_KIND = {
@@ -128,7 +129,7 @@ OWNED_COUNTER_ITEMS = ("total", "owned_active", "owned_disabled", "owned_archive
 # reçus), Labs, puis distance, caches par heure, photos, DNF et taux de
 # réussite, lus dans la chronologie par le client ; source DNF : sans les
 # tuiles d'état de la page principale.
-PARCOURS_COUNTER_ITEMS = ("total", "km", "pace", "favorites", "fav_ratio", "labs", "photos", "dnf_count", "success_ratio", "days", "best_day", "types", "countries", "states", "attributes", "owners", "oldest", "same_day", "north", "south", "east", "west")
+PARCOURS_COUNTER_ITEMS = ("total", "km", "pace", "favorites", "fav_ratio", "labs", "photos", "dnf_count", "success_ratio", "ascent", "descent", "max_alt", "altitude", "days", "best_day", "types", "countries", "states", "attributes", "owners", "oldest", "same_day", "north", "south", "east", "west")
 PARCOURS_DNF_COUNTER_ITEMS = ("total", "caches", "dnf_ratio", "days", "best_day", "types", "countries", "states")
 _ALL_COUNTER_ITEMS = tuple(dict.fromkeys(STATS_COUNTER_ITEMS + EVOLUTION_COUNTER_ITEMS + POSES_COUNTER_ITEMS
                                          + DNF_COUNTER_ITEMS + OWNED_COUNTER_ITEMS

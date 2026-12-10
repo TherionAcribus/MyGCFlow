@@ -127,7 +127,7 @@ function nightLegMode(leg, softMode) {
 // de la tête de lecture pour les trajets de jour (legTravelMode), déduit de
 // la distance pour les nuits.
 const legModesMemo = new WeakMap();
-function legModes(timeline) {
+export function parcoursLegModes(timeline) {
     let modes = legModesMemo.get(timeline);
     if (!modes) {
         const soft = timeline?.softMode === 'bike' ? 'bike' : 'walk';
@@ -146,7 +146,7 @@ function legModes(timeline) {
 // distance omis. Le trajet en cours compte au prorata de la tête.
 export function parcoursTravelAt(timeline, qf = Infinity) {
     const legs = timeline?.legs || [];
-    const modes = legModes(timeline);
+    const modes = parcoursLegModes(timeline);
     const sums = new Map();
     const end = Number.isFinite(qf) ? qf : Infinity;
     const current = Number.isFinite(end) ? legIndexAt(timeline, end) : -1;

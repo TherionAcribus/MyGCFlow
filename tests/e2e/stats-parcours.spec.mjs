@@ -31,6 +31,11 @@ const SUMMARY = {
 const LINE = { id: 'b0c0de03', kind: 'line', metric: 'cumulative', enabled: true };
 const TRIP_DAYS = { id: 'b0c0de04', kind: 'bar', metric: 'trip_day', enabled: true };
 const TRAVEL = { id: 'b0c0de05', kind: 'bar', metric: 'travel_mode', enabled: true };
+const PROFILE = { id: 'b0c0de06', kind: 'line', metric: 'elevation', enabled: true };
+const ELEVATION_TILES = {
+  id: 'b0c0de07', kind: 'counter', metric: 'summary', enabled: true,
+  options: { items: ['ascent', 'descent', 'max_alt', 'altitude'] },
+};
 
 // Numéro de jour (stats_model.mjs › dayNumber) d'une date AAAA-MM-JJ.
 const dayNumber = (iso) => {
@@ -289,4 +294,86 @@ test('Adventure Labs : barre à part, case « Compter » par panneau', async ({ 
     await request.post('/api/labs/clear');
     await request.put('/api/settings', { data: { labs_auto_fetch_coords: autoFetch !== false } });
   }
+});
+
+// Profil d'altitude (parcours_elevation.mjs) : les altitudes viennent de la
+// tuile Terrarium synthétique du harnais (run_server.py — 100 + px + 2 × py
+// mètres dans chaque tuile du zoom 12), jamais du réseau.
+test("profil d'altitude : trajets à pied, dénivelés, tête qui suit la lecture", async ({ page, request }) => {
+  await importFixture(page, request);
+  expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 20 } } })).ok())
+    .toBeTruthy();
+  await createWeekend(request);
+  await setPanels(request, [PROFILE, ELEVATION_TILES]);
+  const elevationCalls = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/api/parcours/elevation')) elevationCalls.push(r.postDataJSON()?.points?.length ?? 0);
+  });
+
+  const errors = collectErrors(page);
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await expect.poll(async () => (await stats(page)).elevation?.status, { timeout: 20_000 }).toBe('ready');
+  const rest = await stats(page);
+  const { elevation } = rest;
+  expect(elevation.legs.length).toBeGreaterThan(0);
+  expect(elevation.points).toBeGreaterThan(elevation.legs.length);
+  expect(elevation.km).toBeGreaterThan(0);
+  expect(elevation.missing).toBe(0);
+  // Tuile synthétique : altitudes entre 100 et 865 m, le profil n'est pas plat.
+  expect(elevation.min).toBeGreaterThanOrEqual(99);
+  expect(elevation.max).toBeLessThanOrEqual(866);
+  expect(elevation.max).toBeGreaterThan(elevation.min);
+  expect(elevation.ascent + elevation.descent).toBeGreaterThan(0);
+  // Repos : tête au bout du profil, cumuls du parcours entier.
+  expect(Math.abs(elevation.at.d - elevation.km)).toBeLessThan(1e-6);
+  expect(Math.abs(elevation.at.ascent - elevation.ascent)).toBeLessThan(1e-6);
+  expect(Math.abs(rest.drawnHeads[PROFILE.id] - elevation.km)).toBeLessThan(0.001);
+  await expect(altOf(page, PROFILE.id)).toContainText(/Profil de .*km/);
+  await expect(altOf(page, PROFILE.id)).toContainText('D+');
+  await expect(altOf(page, ELEVATION_TILES.id)).toContainText('Dénivelé positif');
+  await expect(altOf(page, ELEVATION_TILES.id)).toContainText('Point culminant');
+  await expect(altOf(page, ELEVATION_TILES.id)).toContainText(/\d m/);
+  const requested = elevationCalls.length;
+  expect(requested).toBeGreaterThan(0);
+  if (process.env.VISUAL_OUT) {
+    await page.locator(`canvas.stats-panel[data-panel-id="${PROFILE.id}"]`).screenshot({ path: `${process.env.VISUAL_OUT}/stats-parcours-profile-rest.png` });
+    await page.locator(`canvas.stats-panel[data-panel-id="${ELEVATION_TILES.id}"]`).screenshot({ path: `${process.env.VISUAL_OUT}/stats-parcours-elevation-tiles.png` });
+  }
+
+  // Lecture : la tête part du début du profil et avance ; les dénivelés
+  // cumulés ne dépassent jamais ceux du parcours entier. Les altitudes,
+  // déjà là, ne sont pas redemandées.
+  await page.locator('#btnQuickPreview').click();
+  await expect.poll(async () => (await stats(page)).mode, { timeout: 15_000 }).toBe('animating');
+  await expect.poll(async () => {
+    const s = await stats(page);
+    return s.drawnHeads[PROFILE.id] > 0 && s.drawnHeads[PROFILE.id] < elevation.km - 0.01;
+  }, { timeout: 20_000 }).toBe(true);
+  const during = await stats(page);
+  if (process.env.VISUAL_OUT) {
+    await page.locator(`canvas.stats-panel[data-panel-id="${PROFILE.id}"]`).screenshot({ path: `${process.env.VISUAL_OUT}/stats-parcours-profile-playing.png` });
+  }
+  expect(during.elevation.at.ascent).toBeLessThanOrEqual(elevation.ascent + 1e-6);
+  await expect.poll(async () => (await stats(page)).drawnHeads[PROFILE.id], { timeout: 20_000 })
+    .toBeGreaterThan(during.drawnHeads[PROFILE.id]);
+  await expect.poll(() => playbackState(page), { timeout: 60_000 }).toBe('idle');
+  await expect.poll(async () => (await stats(page)).drawnHeads[PROFILE.id])
+    .toBeCloseTo(elevation.km, 3);
+  expect(elevationCalls.length).toBe(requested);
+  expect(errors).toEqual([]);
+});
+
+test("profil d'altitude hors ligne : le panneau le dit, sans erreur", async ({ page, request }) => {
+  await importFixture(page, request);
+  await createWeekend(request);
+  await setPanels(request, [PROFILE, ELEVATION_TILES]);
+  await page.route('**/api/parcours/elevation', (route) => route.fulfill({
+    status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'hors ligne' }),
+  }));
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await expect.poll(async () => (await stats(page)).elevation?.status, { timeout: 20_000 }).toBe('error');
+  await expect(altOf(page, PROFILE.id)).toContainText('Altitudes indisponibles');
+  await expect(altOf(page, ELEVATION_TILES.id)).toContainText('Dénivelé positif : —');
 });

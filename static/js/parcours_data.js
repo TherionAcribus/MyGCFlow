@@ -85,6 +85,12 @@ import {
 } from './parcours_stats.mjs';
 import { dayNumberOfDate } from './stats_model.mjs';
 import {
+    buildElevationProfile,
+    elevationLegSignature,
+    elevationPositionAt,
+    elevationRequests,
+} from './parcours_elevation.mjs';
+import {
     parcoursFindDayCounts,
     parcoursImageIndex,
     parcoursScheduleIssue,
@@ -829,6 +835,98 @@ export function parcoursStatsLineAxis() {
         dates: axis.dates,
         times: axis.times,
     };
+}
+
+// --- Altitudes (profil d'altitude des panneaux Stats, parcours_elevation.mjs)
+//
+// Demandées au serveur (/api/parcours/elevation, tuiles Terrarium) dès
+// qu'un panneau ou une tuile les lit — jamais sinon : seuls les trajets à
+// pied et à vélo, échantillonnés tous les ~30 m. Gardées par trajet
+// (signature) : une chronologie reconstruite ne redemande que les trajets
+// changés. Un trajet resté incomplet (tuile injoignable) ou une requête en
+// échec est redemandé au plus une fois par minute.
+
+const ELEVATION_RETRY_MS = 60_000;
+const ELEVATION_CACHE_MAX = 4000;
+const elevationByLeg = new Map();   // signature → { values, partial, at }
+let elevationRevision = 0;
+let elevationInflight = false;
+let elevationError = null;          // { at, message }
+let elevationMemo = null;           // { key, profile }
+
+function elevationKnown(signature) {
+    const entry = elevationByLeg.get(signature);
+    return !!entry && !(entry.partial && Date.now() - entry.at >= ELEVATION_RETRY_MS);
+}
+
+function elevationsChanged() {
+    elevationRevision++;
+    pkg.refreshStatsPanels?.();
+}
+
+function requestElevations() {
+    if (elevationInflight || !timeline) return;
+    if (elevationError && Date.now() - elevationError.at < ELEVATION_RETRY_MS) return;
+    const batches = elevationRequests(timeline, elevationKnown);
+    if (!batches.length) return;
+    elevationInflight = true;
+    (async () => {
+        try {
+            for (const batch of batches) {
+                const body = await fetchJson('/api/parcours/elevation', {
+                    method: 'POST', body: JSON.stringify({ points: batch.points }),
+                });
+                if (elevationByLeg.size > ELEVATION_CACHE_MAX) elevationByLeg.clear();
+                let offset = 0;
+                for (const leg of batch.legs) {
+                    const values = (body.elevations || []).slice(offset, offset + leg.count);
+                    offset += leg.count;
+                    elevationByLeg.set(leg.signature, {
+                        values, partial: values.length !== leg.count || values.some((v) => v === null), at: Date.now(),
+                    });
+                }
+                elevationError = null;
+                elevationsChanged();
+            }
+        } catch (err) {
+            elevationError = { at: Date.now(), message: String(err?.message || err) };
+            elevationsChanged();
+        } finally {
+            elevationInflight = false;
+        }
+    })();
+}
+
+// Profil d'altitude du parcours ouvert (null sans parcours) : { profile
+// (buildElevationProfile), revision, status } — `status` : 'empty' (aucun
+// trajet à pied ou à vélo), 'loading', 'error' (altitudes manquantes après
+// un échec), 'partial' (points sans altitude) ou 'ready'. Lance la demande
+// des altitudes manquantes.
+export function parcoursStatsElevation() {
+    if (!timeline) return null;
+    requestElevations();
+    const key = `${timelineRevision}:${elevationRevision}`;
+    if (elevationMemo?.key !== key) {
+        elevationMemo = {
+            key,
+            profile: buildElevationProfile(timeline,
+                (index) => elevationByLeg.get(elevationLegSignature(timeline, index))?.values ?? null),
+        };
+    }
+    const { profile } = elevationMemo;
+    let status = 'ready';
+    if (!profile.points.length) status = 'empty';
+    else if (profile.pending > 0) status = elevationInflight ? 'loading' : (elevationError ? 'error' : 'loading');
+    else if (profile.missing > 0) status = elevationInflight ? 'loading' : 'partial';
+    return { profile, revision: key, status, error: elevationError?.message ?? null };
+}
+
+// Position sur le profil à une date du moteur (null : parcours entier) :
+// distance, altitude, dénivelés et extrêmes cumulés (elevationPositionAt).
+export function parcoursStatsElevationAt(date = null) {
+    const state = parcoursStatsElevation();
+    if (!state || state.status === 'empty') return null;
+    return elevationPositionAt(state.profile, timeline, statsQuantumOfDate(date));
 }
 
 // Vraie date de la journée jouée à une date du moteur (quantum fictif) :

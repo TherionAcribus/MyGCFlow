@@ -32,6 +32,7 @@ import {
     STATS_WIDTH_RANGE,
     LAB_KEY,
     PARCOURS_DAY_TILES,
+    PARCOURS_ELEVATION_TILES,
     UNKNOWN_KEY,
     arrangePanels,
     barModel,
@@ -129,8 +130,10 @@ function panelState(panel) {
         : FINDS;
 }
 
-// Tuiles du Parcours lues dans la chronologie (distance, rythme, photos…).
-const PARCOURS_TILES = new Set(PARCOURS_DAY_TILES);
+// Tuiles du Parcours lues dans la chronologie (distance, rythme, photos…,
+// profil d'altitude).
+const PARCOURS_TILES = new Set([...PARCOURS_DAY_TILES, ...PARCOURS_ELEVATION_TILES]);
+const ELEVATION_TILES = new Set(PARCOURS_ELEVATION_TILES);
 
 // États tenus sur la page courante : trouvailles partout ; DNF et caches
 // posées sur la page principale, DNF et favoris reçus sur Mes poses, DNF du
@@ -1039,6 +1042,7 @@ export function defaultStatsPanelTitle(panel) {
         case 'trip_day': return pkg.t('Trouvailles par journée');
         case 'hour': return pkg.t('Heures de trouvaille');
         case 'travel_mode': return pkg.t('Distance par mode de déplacement');
+        case 'elevation': return pkg.t("Profil d'altitude");
         default: return '';
     }
 }
@@ -1275,6 +1279,10 @@ const COUNTER_LABELS = {
     dnf_count: () => pkg.t('DNF'),
     success_ratio: () => pkg.t('Taux de réussite'),
     labs: () => pkg.t('Adventure Labs'),
+    ascent: () => pkg.t('Dénivelé positif'),
+    descent: () => pkg.t('Dénivelé négatif'),
+    max_alt: () => pkg.t('Point culminant'),
+    altitude: () => pkg.t('Altitude'),
     loyal: () => pkg.t('Trouveurs fidèles'),
     ftf_delay: () => pkg.t('Délai moyen avant la première trouvaille'),
     neglected: () => pkg.t('Cache la plus délaissée'),
@@ -1405,6 +1413,14 @@ function parcoursTravelAcc(date) {
 }
 const travelNumber = (tenths) => kmText(tenths / 10);
 
+// Altitude ou dénivelé « 1 245 m », au mètre.
+const meterFormatCache = new Map();
+function meterText(m) {
+    const lang = locale();
+    if (!meterFormatCache.has(lang)) meterFormatCache.set(lang, new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }));
+    return pkg.t('${m} m', { m: meterFormatCache.get(lang).format(Math.round(Number(m) || 0)) });
+}
+
 // Tuiles du compteur Parcours lues dans la chronologie (parcours_data.js ›
 // parcoursStatsCounters) : distance, caches par heure de terrain, photos,
 // DNF, taux de réussite et d'échec (tentatives sur géocaches : trouvailles
@@ -1425,6 +1441,30 @@ function parcoursCounterTiles(values, stats, number) {
     const detail = pkg.t('${dnf} DNF · ${finds} trouvailles', { dnf: stats.dnf, finds: stats.finds });
     values.success_ratio = { value: tries ? stats.finds / tries : 0, pct: true, detail };
     values.dnf_ratio = { value: tries ? stats.dnf / tries : 0, pct: true, detail };
+}
+
+// Tuiles du profil d'altitude (parcours_data.js › parcoursStatsElevationAt) :
+// dénivelés et point culminant cumulés jusqu'à la tête, altitude de la tête
+// (« — » hors d'un trajet à pied ou à vélo). « — » partout tant que les
+// altitudes manquent (chargement, hors ligne) ou sans trajet doux.
+// Renvoie la révision des altitudes lues ('' sans tuile d'altitude) : elle
+// entre dans la clé de dessin — les altitudes arrivent après le premier
+// dessin, au repos comme en lecture.
+function parcoursElevationTiles(values, items, date) {
+    if (!items.some(ELEVATION_TILES.has, ELEVATION_TILES)) return '';
+    const state = pkg.parcoursStatsElevation?.();
+    const at = state && state.status !== 'empty' && state.status !== 'loading' && state.status !== 'error'
+        ? pkg.parcoursStatsElevationAt?.(date) : null;
+    const tile = (value, detail = '') => ({ value: Number.isFinite(value) ? value : null, meters: true, detail });
+    const note = state?.status === 'loading' ? pkg.t('Chargement des altitudes…')
+        : state?.status === 'error' || (state?.status === 'partial' && state.profile.max === null)
+            ? pkg.t('Altitudes indisponibles')
+            : state?.status === 'empty' ? pkg.t('Aucun trajet à pied ou à vélo') : '';
+    values.ascent = tile(at?.ascent, note);
+    values.descent = tile(at?.descent, note);
+    values.max_alt = tile(at?.max, note);
+    values.altitude = tile(at?.e, note);
+    return `${state?.revision ?? 'none'}:${state?.status ?? ''}`;
 }
 
 // Axe de la courbe du Parcours (parcours_data.js › parcoursStatsLineAxis) :
@@ -1504,6 +1544,9 @@ function counterText(item, entry, number, shown = entry.value, percent = null) {
     if (entry.km) {
         return { value: kmText(Number.isFinite(shown) ? shown : 0), detail: entry.detail || '' };
     }
+    if (entry.meters) {
+        return { value: Number.isFinite(entry.value) ? meterText(shown) : '—', detail: entry.detail || '' };
+    }
     if (entry.float) {
         // Moyenne : une décimale (« 1,7 »), « — » tant qu'elle est indéfinie.
         return { value: Number.isFinite(entry.value) ? number(Math.round(shown * 10) / 10) : '—', detail: entry.detail || '' };
@@ -1563,12 +1606,136 @@ function animateRows(panel, model, now, tweens = tweensOf(panel.id)) {
     model.shownMax = tweens.set(`${panel.id}:max`, model.max, now);
 }
 
+// Le panneau lit-il le profil d'altitude (courbe ou tuiles) ?
+function panelUsesElevation(panel) {
+    return (panel.kind === 'line' && panel.metric === 'elevation')
+        || (panel.kind === 'counter' && (panel.options.items || []).some(ELEVATION_TILES.has, ELEVATION_TILES));
+}
+
+// Bornes de l'axe des altitudes : l'étendue du profil, une marge de 10 %
+// (20 m d'écart au moins — un profil plat reste lisible), arrondie à 10 m.
+function elevationAxis(min, max) {
+    const range = Math.max(20, max - min);
+    const low = Math.floor((min - range * 0.1) / 10) * 10;
+    const high = Math.ceil((max + range * 0.1) / 10) * 10;
+    return { low, high: Math.max(high, low + 20) };
+}
+
+// Profil d'altitude (Parcours) : altitude en fonction de la distance des
+// trajets à pied et à vélo, tête à la position jouée — lu dans la
+// chronologie (parcours_data.js › parcoursStatsElevation), pas dans
+// l'accumulateur. Vignette de la galerie : profil d'exemple.
+function buildElevationView(panel, source) {
+    const animating = !source && mode === 'animating';
+    const { number, percent, compact } = formatters();
+    const view = {
+        kind: 'line',
+        metric: 'elevation',
+        profile: true,
+        title: panel.show_title ? (panel.title || defaultStatsPanelTitle(panel)) : '',
+        fontFamily: resolveFontFamily(panel),
+        formatNumber: number,
+        formatPercent: percent,
+        formatCompact: compact,
+        formatMeters: meterText,
+        showValues: panel.options.show_values,
+        showPercent: false,
+        showArea: panel.options.show_area,
+        footer: [],
+        highlight: null,
+        source: 'finds',
+    };
+    const date = animating && animation?.lastDate ? animation.lastDate : null;
+    const state = source ? sampleElevationState() : (isParcoursPage() ? pkg.parcoursStatsElevation?.() : null);
+    const profile = state?.profile;
+    const ready = !!profile && profile.max !== null && state.status !== 'empty';
+    if (!ready) {
+        view.model = {
+            empty: true,
+            // `partial` sans aucune altitude : toutes les tuiles ont échoué.
+            message: state?.status === 'empty' ? pkg.t('Aucun trajet à pied ou à vélo')
+                : state?.status === 'error' || state?.status === 'partial'
+                    ? pkg.t('Altitudes indisponibles (hors ligne ?)')
+                    : state ? pkg.t('Chargement des altitudes…') : pkg.t('Aucun parcours ouvert'),
+        };
+        view.counterDay = `elev:${state?.revision ?? 'none'}:${state?.status ?? ''}`;
+        return view;
+    }
+    const at = source ? sampleElevationAt(profile, animating ? 0.6 : 1)
+        : pkg.parcoursStatsElevationAt?.(date);
+    const axis = elevationAxis(profile.min, profile.max);
+    const dayLabel = (day) => pkg.t('J${n}', { n: day + 1 });
+    view.model = {
+        empty: false,
+        points: profile.points,
+        legs: profile.legs.map((leg) => ({ start: leg.start, end: leg.end })),
+        breaks: profile.breaks,
+        days: profile.days.length > 1 ? profile.days.slice(1).map((d) => ({ d: d.d, label: dayLabel(d.day) })) : [],
+        km: profile.km,
+        min: profile.min,
+        max: profile.max,
+        low: axis.low,
+        high: axis.high,
+        head: at ? { d: at.d, e: at.e, curve: at.curve, moving: at.moving } : null,
+        // Repos : pas de tête (tout le profil est parcouru).
+        showHead: animating,
+        headDay: at ? Math.round(at.d * 1000) / 1000 : null,
+    };
+    view.model.shownHeadDay = view.model.headDay;
+    view.startLabel = kmText(0);
+    view.endLabel = kmText(profile.km);
+    view.maxLabel = meterText(profile.max);
+    view.minLabel = meterText(profile.min);
+    view.headLabel = at && Number.isFinite(at.e) ? meterText(at.e) : '';
+    view.counterDay = `elev:${state.revision}:${date ? dayNumberOfDate(date) : 'rest'}`;
+    const up = at ? at.ascent : profile.ascent;
+    const down = at ? at.descent : profile.descent;
+    view.footer.push(pkg.t('D+ ${up} · D− ${down}', { up: meterText(up), down: meterText(down) }));
+    if (state.status === 'partial') view.footer.push(pkg.t('Altitudes incomplètes (hors ligne ?)'));
+    return view;
+}
+
+// Profil d'exemple de la vignette de la galerie : deux bosses, une coupure.
+let sampleElevation = null;
+function sampleElevationState() {
+    if (!sampleElevation) {
+        const points = [];
+        for (let i = 0; i <= 80; i++) {
+            const d = i * 0.1;
+            points.push({ d, e: 620 + 180 * Math.sin(i / 14) + 60 * Math.sin(i / 4) + i * 2 });
+        }
+        const es = points.map((p) => p.e);
+        sampleElevation = {
+            revision: 'sample',
+            status: 'ready',
+            profile: {
+                points,
+                legs: [{ start: 0, end: 40 }, { start: 41, end: 80 }],
+                breaks: [{ d: points[41].d, mode: 'car' }],
+                days: [],
+                km: 8,
+                min: Math.min(...es),
+                max: Math.max(...es),
+                ascent: 520,
+                descent: 380,
+            },
+        };
+    }
+    return sampleElevation;
+}
+function sampleElevationAt(profile, f) {
+    const i = Math.round((profile.points.length - 1) * f);
+    const p = profile.points[i];
+    return { d: p.d, e: p.e, curve: p.e, moving: true, ascent: profile.ascent * f, descent: profile.descent * f };
+}
+
 // `source` (vignettes de la galerie « Ajouter », drawStatsGalleryPreviews) :
 // comptes imposés `{ totals }` / `{ evoAcc, evoPeaks }`, toujours une vue de
 // repos, valeurs immédiates, magasin de tweens jetable — rien ne touche
 // l'état des panneaux posés.
 function buildView(panel, source = null) {
     if (isEvolutionPage()) return buildEvolutionView(panel, source);
+    if (panel.kind === 'line' && panel.metric === 'elevation') return buildElevationView(panel, source);
     const animating = !source && mode === 'animating';
     const S = panelState(panel);
     const metric = panel.metric;
@@ -1737,7 +1904,8 @@ function buildView(panel, source = null) {
         if (isParcoursPage() && panel.options.items.some((item) => PARCOURS_TILES.has(item) || item === 'dnf_ratio')) {
             const date = animating && animation?.lastDate ? animation.lastDate : null;
             parcoursCounterTiles(values, pkg.parcoursStatsCounters?.(date), number);
-            view.counterDay = date ? dayNumberOfDate(date) : 'rest';
+            const elevationRev = parcoursElevationTiles(values, panel.options.items, date);
+            view.counterDay = `${date ? dayNumberOfDate(date) : 'rest'}${elevationRev ? `|${elevationRev}` : ''}`;
         }
         view.columns = panel.options.columns;
         view.tiles = panel.options.items.map((item) => {
@@ -2119,6 +2287,19 @@ function refreshAltText(node, panel, view, key) {
             add(`${tile.label} : ${tile.value}${tile.detail ? ` (${tile.detail})` : ''}`);
             empty = false;
         }
+    } else if (view.profile) {
+        if (!model.empty) {
+            empty = false;
+            add(pkg.t('Profil de ${km} à pied ou à vélo, de ${min} à ${max}',
+                { km: kmText(model.km), min: meterText(model.min), max: meterText(model.max) }));
+            if (model.head && Number.isFinite(model.head.e)) {
+                add(pkg.t('Altitude actuelle : ${m} (${km} parcourus)',
+                    { m: meterText(model.head.e), km: kmText(model.head.d) }));
+            }
+        } else if (model.message) {
+            empty = false;
+            add(model.message);
+        }
     } else if (view.kind === 'line') {
         if (!model.empty) {
             empty = false;
@@ -2173,6 +2354,9 @@ function hitText(view, hit) {
     if (view.kind === 'counter') {
         const tile = hit.tile;
         return `${tile.label} : ${tile.value}${tile.detail ? ` (${tile.detail})` : ''}`;
+    }
+    if (view.profile) {
+        return `${kmText(hit.d)} : ${meterText(hit.e)}`;
     }
     if (view.kind === 'line') {
         return `${lineDayText(view, hit.day)} : ${number(hit.total)}`;
@@ -2773,10 +2957,21 @@ export function statsPanelCsv(id) {
             if (index) posesCounterTiles(values, index.restDay);
         }
         if (isMainPage() && S.key !== 'finds') sourceDayTiles(values, S, Infinity);
-        if (isParcoursPage()) parcoursCounterTiles(values, pkg.parcoursStatsCounters?.(null), number);
+        if (isParcoursPage()) {
+            parcoursCounterTiles(values, pkg.parcoursStatsCounters?.(null), number);
+            parcoursElevationTiles(values, panel.options.items, null);
+        }
         for (const item of panel.options.items) {
             const { value, detail } = counterText(item, values[item] || { value: 0 }, number, undefined, percent);
             push(statsCounterLabel(item, S.key), value, detail);
+        }
+    } else if (panel.kind === 'line' && panel.metric === 'elevation') {
+        // Profil d'altitude : un point par échantillon (~30 m), distance
+        // cumulée des trajets à pied et à vélo.
+        push(pkg.t('Distance (km)'), pkg.t('Altitude (m)'));
+        const profile = isParcoursPage() ? pkg.parcoursStatsElevation?.()?.profile : null;
+        for (const p of profile?.points || []) {
+            if (p.e !== null) push(Math.round(p.d * 1000) / 1000, Math.round(p.e));
         }
     } else if (panel.kind === 'line') {
         push(pkg.t('Date'), pkg.t('Total'));
@@ -2943,6 +3138,26 @@ export function getStatsSnapshot() {
     const travel = isParcoursPage()
         ? pkg.parcoursStatsTravel?.(mode === 'animating' ? (animation?.lastDate ?? null) : null)
         : null;
+    // Parcours : profil d'altitude (lu seulement si un panneau ou une tuile
+    // s'en sert — la lecture lance la demande des altitudes).
+    const wantsElevation = isParcoursPage() && visiblePanels().some((panel) => panelUsesElevation(panel));
+    const elevationState = wantsElevation ? pkg.parcoursStatsElevation?.() : null;
+    const elevationAt = elevationState
+        ? pkg.parcoursStatsElevationAt?.(mode === 'animating' ? (animation?.lastDate ?? null) : null)
+        : null;
+    const elevation = elevationState ? {
+        status: elevationState.status,
+        km: elevationState.profile.km,
+        points: elevationState.profile.points.length,
+        legs: elevationState.profile.legs.map((leg) => leg.index),
+        breaks: elevationState.profile.breaks.map((b) => ({ d: b.d, mode: b.mode })),
+        ascent: elevationState.profile.ascent,
+        descent: elevationState.profile.descent,
+        min: elevationState.profile.min,
+        max: elevationState.profile.max,
+        missing: elevationState.profile.missing,
+        at: elevationAt,
+    } : null;
     return {
         mode,
         total: finds.total,
@@ -2951,6 +3166,7 @@ export function getStatsSnapshot() {
         excluded: finds.excluded,
         sources,
         travel: travel ? { km: travel.km, byMode: Object.fromEntries(travel.byMode) } : null,
+        elevation,
         revision,
         videoDrawCount,
         draws: panelDrawCounts(),

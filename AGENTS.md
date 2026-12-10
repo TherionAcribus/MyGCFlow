@@ -172,7 +172,15 @@ Autres repères :
   `drawnHeads` est un numéro de jour fictif (an 2000), au bout de l'axe au
   repos — comparer des têtes entre elles, lire les dates dans le texte
   alternatif (« 5 trouvailles au 13 juil. · 09:41 ») ; la distance par mode
-  est dans `getStatsSnapshot().travel` (km, hors accumulateur). Pour lire les comptes :
+  est dans `getStatsSnapshot().travel` (km, hors accumulateur). Profil
+  d'altitude (courbe `elevation`, tuiles `ascent`…) : relevé
+  `getStatsSnapshot().elevation` (attendre `status === 'ready'` : les
+  altitudes arrivent après le premier dessin), `drawnHeads` d'un profil =
+  distance de la tête en km. Les tuiles d'altitude sont lues CÔTÉ SERVEUR
+  (`elevation.py`) : `page.route` ne les atteint pas — run_server.py pose
+  `MYGCFLOW_ELEVATION_TILE_URL` sur une tuile synthétique locale ; pour
+  simuler un échec, router `**/api/parcours/elevation` (spec « hors ligne »
+  de stats-parcours.spec.mjs). Pour lire les comptes :
   `app.getStatsSnapshot()` (mode, total, comptes par métrique,
   `videoDrawCount`). Un `id` de panneau posé dans un spec doit être
   hexadécimal (`/^[0-9a-f]{6,32}$/`, `ID_RE` de stats_model.mjs) : un id
