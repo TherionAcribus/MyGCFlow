@@ -56,11 +56,16 @@ function sample() {
 }
 
 test('réglages de lecture normalisés', () => {
-    const defaults = { pace: 'regular', hours: 'approx', camera: 'follow', framing: 'balanced', day_cards: true, head: 'mode', estimated_dashed: false, title: 'name' };
+    const defaults = { pace: 'regular', hours: 'approx', camera: 'follow', framing: 'balanced', day_cards: true, head: 'mode', estimated_dashed: false, title: 'name', title_text: '' };
     assert.deepEqual(normalizePlayback(null), defaults);
     assert.deepEqual(normalizePlayback({ pace: 'proportional', hours: 'slots', camera: 'fixed', framing: 'wide', day_cards: false, head: 'dot', estimated_dashed: true, title: 'theme' }),
-        { pace: 'proportional', hours: 'slots', camera: 'fixed', framing: 'wide', day_cards: false, head: 'dot', estimated_dashed: true, title: 'theme' });
-    assert.deepEqual(normalizePlayback({ pace: 'vite', hours: 3, camera: 'drone', framing: 'cinéma', day_cards: 'non', head: 'vélo', title: 'nom' }), defaults);
+        { pace: 'proportional', hours: 'slots', camera: 'fixed', framing: 'wide', day_cards: false, head: 'dot', estimated_dashed: true, title: 'theme', title_text: '' });
+    assert.deepEqual(normalizePlayback({ pace: 'vite', hours: 3, camera: 'drone', framing: 'cinéma', day_cards: 'non', head: 'vélo', title: 'nom', title_text: 12 }), defaults);
+    // Titre personnalisé : gardé tel quel (espaces compris, pour la frappe), borné.
+    const custom = normalizePlayback({ title: 'custom', title_text: ' Été ' + 'x'.repeat(300) });
+    assert.equal(custom.title, 'custom');
+    assert.equal(custom.title_text.length, 200);
+    assert.ok(custom.title_text.startsWith(' Été '));
 });
 
 test('carton d’ouverture : temps ajouté en tête, carton puis descente', () => {

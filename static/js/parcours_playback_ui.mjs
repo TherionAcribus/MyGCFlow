@@ -48,13 +48,24 @@ export function createParcoursPlaybackUI(deps) {
     }
 
     // Style › Titres : « Titre affiché ». Le titre du thème n'a d'effet ici
-    // qu'en « Titre du thème » : son champ est grisé sinon.
+    // qu'en « Titre du thème » : son champ est grisé sinon. Le champ du titre
+    // personnalisé n'apparaît qu'en « Titre personnalisé » ; vide, il montre
+    // le nom du parcours en exemple (c'est lui qui s'affiche alors).
     function syncTitleSource() {
-        const { playback } = S();
+        const { playback, parcoursName } = S();
         const source = el('parcoursTitleSource');
         if (source) source.value = playback.title;
         const themeTitle = el('inputTitle');
-        if (themeTitle && source) themeTitle.disabled = playback.title === 'name';
+        if (themeTitle && source) themeTitle.disabled = playback.title !== 'theme';
+        const row = el('parcoursTitleTextRow');
+        if (row) row.hidden = playback.title !== 'custom';
+        const text = el('parcoursTitleText');
+        if (text) {
+            // Pas pendant la frappe : le texte en cours resterait intact,
+            // mais le curseur sauterait en fin de champ.
+            if (document.activeElement !== text) text.value = playback.title_text;
+            text.placeholder = parcoursName || t('Titre');
+        }
     }
 
     function bind() {
@@ -129,7 +140,28 @@ export function createParcoursPlaybackUI(deps) {
         titleSource?.addEventListener('change', () => {
             save({ title: titleSource.value });
             syncTitleSource();
+            if (titleSource.value === 'custom') el('parcoursTitleText')?.focus();
         });
+        // Titre personnalisé : repeint à chaque frappe, enregistré une fois
+        // la saisie posée (ou en quittant le champ).
+        const titleText = el('parcoursTitleText');
+        let titleTimer = null;
+        const saveTitleText = () => {
+            clearTimeout(titleTimer);
+            titleTimer = null;
+            if (!titleText || titleText.value === lastSavedTitle) return;
+            lastSavedTitle = titleText.value;
+            save({ title_text: titleText.value });
+        };
+        let lastSavedTitle = S().playback.title_text;
+        titleText?.addEventListener('focus', () => { lastSavedTitle = S().playback.title_text; });
+        titleText?.addEventListener('input', () => {
+            deps.setPlayback(normalizePlayback({ ...S().playback, title_text: titleText.value }));
+            clearTimeout(titleTimer);
+            titleTimer = setTimeout(saveTitleText, 600);
+        });
+        titleText?.addEventListener('change', saveTitleText);
+        titleText?.addEventListener('blur', saveTitleText);
     }
 
     return { bind, sync };

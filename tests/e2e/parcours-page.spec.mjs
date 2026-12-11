@@ -503,7 +503,7 @@ test('créer un parcours : étapes reconstruites par jour, heures, sur la carte'
   expect(errors).toEqual([]);
 });
 
-test('titre affiché : le nom du parcours, ou le titre du thème laissé intact', async ({ page, request }) => {
+test('titre affiché : le nom du parcours, le titre du thème laissé intact, ou un titre personnalisé', async ({ page, request }) => {
   await importFixture(page, request);
   expect((await request.post('/api/parcours',
     { data: { name: 'Week-end à Annecy', date_start: '2025-07-12', date_end: '2025-07-13' } })).status()).toBe(201);
@@ -521,6 +521,28 @@ test('titre affiché : le nom du parcours, ou le titre du thème laissé intact'
   await page.locator('#style .nav-link[href="#tabTitles"]').click();
   await expect(page.locator('#parcoursTitleSource')).toHaveValue('name');
   await expect(page.locator('#inputTitle')).toBeDisabled();
+  await expect(page.locator('#parcoursTitleText')).toBeHidden();
+
+  // Titre personnalisé : vide, le nom du parcours (montré en exemple) ;
+  // repeint à la frappe, gardé par le parcours, sans toucher au thème.
+  await page.locator('#parcoursTitleSource').selectOption('custom');
+  await expect(page.locator('#parcoursTitleText')).toBeVisible();
+  await expect(page.locator('#parcoursTitleText')).toHaveAttribute('placeholder', 'Week-end à Annecy');
+  await expect(page.locator('#inputTitle')).toBeDisabled();
+  await expect(page.locator('#titleFrame')).toHaveText('Week-end à Annecy');
+  await page.locator('#parcoursTitleText').fill('Les lacs en juillet');
+  await expect(page.locator('#titleFrame')).toHaveText('Les lacs en juillet');
+  await expect.poll(async () => (await (await request.get('/api/parcours')).json()).parcours[0].playback)
+    .toMatchObject({ title: 'custom', title_text: 'Les lacs en juillet' });
+  expect(await themeTitle()).toBe(before);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 30_000 });
+  await expect(page.locator('#titleFrame')).toHaveText('Les lacs en juillet');
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('#style .nav-link[href="#tabTitles"]').click();
+  await expect(page.locator('#parcoursTitleText')).toHaveValue('Les lacs en juillet');
+  await page.locator('#parcoursTitleText').fill('');
+  await expect(page.locator('#titleFrame')).toHaveText('Week-end à Annecy');
 
   // Titre du thème : affiché tel quel, jamais réécrit ; gardé par le parcours.
   await page.locator('#parcoursTitleSource').selectOption('theme');

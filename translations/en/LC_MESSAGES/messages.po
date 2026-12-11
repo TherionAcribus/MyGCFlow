@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 13:20+0100\n"
+"POT-Creation-Date: 2026-12-11 07:54+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -336,9 +336,9 @@ msgstr "Find"
 #: event_flash.py:64 poses_dataset.py:638 static/js/chart_labels.mjs:334
 #: static/js/gc_logs.js:59 static/js/gc_logs.js:81 static/js/mapgl.js:915
 #: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:235
-#: static/js/parcours_play.mjs:1072 static/js/stats_panels.js:1267
+#: static/js/parcours_play.mjs:1078 static/js/stats_panels.js:1267
 #: static/js/stats_panels.js:1279 static/js/stats_panels.js:1947
-#: templates/menu_informations.html:82 templates/menu_informations.html:131
+#: templates/menu_informations.html:89 templates/menu_informations.html:138
 #: templates/menu_names.html:64 templates/menu_names.html:327
 #: templates/menu_points.html:381 templates/menu_points.html:429
 #: templates/menu_stats.html:242
@@ -721,18 +721,18 @@ msgstr "Status"
 
 #: poses_dataset.py:638 static/js/chart_labels.mjs:333
 #: static/js/stats_panels.js:1270 static/js/stats_ui.js:226
-#: static/js/zone_layer.js:917 templates/menu_informations.html:80
+#: static/js/zone_layer.js:917 templates/menu_informations.html:87
 #: templates/menu_names.html:60 templates/menu_points.html:373
 #: templates/menu_stats.html:237
 msgid "Trouvailles"
 msgstr "Finds"
 
 #: poses_dataset.py:638 static/js/stats_ui.js:513
-#: templates/menu_informations.html:81
+#: templates/menu_informations.html:88
 msgid "Favoris"
 msgstr "Favorites"
 
-#: poses_dataset.py:638 templates/menu_informations.html:83
+#: poses_dataset.py:638 templates/menu_informations.html:90
 msgid "Logs"
 msgstr "Logs"
 
@@ -771,7 +771,7 @@ msgstr "Disabled"
 msgid "Archivée"
 msgstr "Archived"
 
-#: settings_manager.py:3622
+#: settings_manager.py:3643
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -780,45 +780,45 @@ msgstr ""
 "The name '%(name)s' contains no usable character (at least one letter or "
 "digit is required)"
 
-#: blueprints/profiles.py:607 settings_manager.py:3662 settings_manager.py:3739
-#: settings_manager.py:3791
+#: blueprints/profiles.py:607 settings_manager.py:3683 settings_manager.py:3760
+#: settings_manager.py:3812
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Theme '%(name)s' not found"
 
-#: settings_manager.py:3683
+#: settings_manager.py:3704
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "No theme found with UUID: %(uid)s"
 
-#: settings_manager.py:3719 settings_manager.py:3744
+#: settings_manager.py:3740 settings_manager.py:3765
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "A theme named '%(name)s' already exists"
 
-#: settings_manager.py:3756
+#: settings_manager.py:3777
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Source theme '%(name)s' not found"
 
-#: settings_manager.py:3772
+#: settings_manager.py:3793
 msgid "Mode de thème inconnu"
 msgstr "Unknown theme mode"
 
-#: settings_manager.py:3775
+#: settings_manager.py:3796
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Theme '%(name)s' already belongs to this mode"
 
-#: settings_manager.py:3969
+#: settings_manager.py:3990
 msgid "Payload invalide"
 msgstr "Invalid payload"
 
-#: settings_manager.py:3972
+#: settings_manager.py:3993
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Invalid theme file (missing marker)"
 
-#: settings_manager.py:3976
+#: settings_manager.py:3997
 msgid "Section 'profile' manquante"
 msgstr "Missing 'profile' section"
 
@@ -2556,7 +2556,7 @@ msgstr "Month"
 msgid "Semaine"
 msgstr "Week"
 
-#: static/js/chart_labels.mjs:141 templates/menu_informations.html:87
+#: static/js/chart_labels.mjs:141 templates/menu_informations.html:94
 msgid "Jour"
 msgstr "Day"
 
@@ -4587,8 +4587,8 @@ msgid "O"
 msgstr "W"
 
 #: static/js/chart_labels.mjs:588 static/js/stats_panels.js:2977
-#: static/js/stats_panels.js:3033 templates/menu_informations.html:97
-#: templates/menu_informations.html:129
+#: static/js/stats_panels.js:3033 templates/menu_informations.html:104
+#: templates/menu_informations.html:136
 msgid "Total"
 msgstr "Total"
 
@@ -4765,7 +4765,7 @@ msgid "${period} (au ${date})"
 msgstr "${period} (to ${date})"
 
 #: static/js/chart_labels.mjs:723 static/js/parcours_cards_ui.mjs:111
-#: static/js/parcours_play.mjs:1421 static/js/parcours_tbar.mjs:71
+#: static/js/parcours_play.mjs:1431 static/js/parcours_tbar.mjs:71
 #: static/js/parcours_tbar.mjs:158
 #, python-brace-format
 msgid "Jour ${n}"
@@ -6753,7 +6753,7 @@ msgstr ""
 
 #: static/js/labs.js:1821 templates/guide.html:252
 #: templates/menu_cards_parcours.html:215 templates/menu_images.html:163
-#: templates/menu_informations.html:147 templates/menu_stats.html:323
+#: templates/menu_informations.html:154 templates/menu_stats.html:323
 msgid "Position"
 msgstr "Position"
 
@@ -7421,12 +7421,12 @@ msgstr "Stop playback before adjusting the trip."
 
 #: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
 #: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
-#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:441
-#: static/js/parcours_data.js:1262 static/js/parcours_data.js:1613
-#: static/js/parcours_data.js:1973 static/js/parcours_data.js:2159
+#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:452
+#: static/js/parcours_data.js:1273 static/js/parcours_data.js:1624
+#: static/js/parcours_data.js:1984 static/js/parcours_data.js:2170
 #: static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
-#: static/js/parcours_playback_ui.mjs:109 static/js/parcours_upload.mjs:134
+#: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
 #: static/js/parcours_upload.mjs:200 templates/_app_header.html:29
@@ -7483,7 +7483,7 @@ msgstr ""
 "Adjustments to ${n} legs removed: there is no longer a chain of legs "
 "between their stops."
 
-#: static/js/parcours_cards_ui.mjs:113 static/js/parcours_play.mjs:1423
+#: static/js/parcours_cards_ui.mjs:113 static/js/parcours_play.mjs:1433
 #, python-brace-format
 msgid "${n} jours plus tard"
 msgstr "${n} days later"
@@ -7492,7 +7492,7 @@ msgstr "${n} days later"
 msgid "Mon parcours"
 msgstr "My trip"
 
-#: static/js/parcours_cards_ui.mjs:123 static/js/parcours_play.mjs:1443
+#: static/js/parcours_cards_ui.mjs:123 static/js/parcours_play.mjs:1453
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} days"
@@ -7667,16 +7667,16 @@ msgstr "${count} cache pages added or updated."
 msgid "Compléter depuis geocaching.com"
 msgstr "Complete from geocaching.com"
 
-#: static/js/parcours_data.js:441
+#: static/js/parcours_data.js:452
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "The trip will open when the animation ends."
 
-#: static/js/parcours_data.js:620
+#: static/js/parcours_data.js:631
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr "No finds in “${name}” (${range})."
 
-#: static/js/parcours_data.js:624
+#: static/js/parcours_data.js:635
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
@@ -7685,48 +7685,48 @@ msgstr ""
 "Your latest imported find is from ${date}: re-import your My Finds file "
 "on the My Geocaches page, or change the dates."
 
-#: static/js/parcours_data.js:627
+#: static/js/parcours_data.js:638
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr "Your first find is from ${date}: change the dates of the trip."
 
-#: static/js/parcours_data.js:629
+#: static/js/parcours_data.js:640
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Change the dates of the trip to cover days with finds."
 
-#: static/js/parcours_data.js:1075 static/js/parcours_stops_panel.mjs:1395
+#: static/js/parcours_data.js:1086 static/js/parcours_stops_panel.mjs:1395
 msgid "Lire depuis ici"
 msgstr "Play from here"
 
-#: static/js/parcours_data.js:1099 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1110 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 msgid "Une journée"
 msgstr "One day"
 
-#: static/js/parcours_data.js:1099 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1110 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 #: static/js/stats_panels.js:1520 static/js/ui.js:7197
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} days"
 
-#: static/js/parcours_data.js:1165
+#: static/js/parcours_data.js:1176
 msgid "Reprendre le suivi"
 msgstr "Resume following"
 
-#: static/js/parcours_data.js:1212
+#: static/js/parcours_data.js:1223
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routes © OpenStreetMap contributors, openrouteservice"
 
-#: static/js/parcours_data.js:1213
+#: static/js/parcours_data.js:1224
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routes © OpenStreetMap contributors, FOSSGIS"
 
-#: static/js/parcours_data.js:1262
+#: static/js/parcours_data.js:1273
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Playback settings could not be saved."
 
-#: static/js/parcours_data.js:1544
+#: static/js/parcours_data.js:1555
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -7734,32 +7734,32 @@ msgstr ""
 "Undo all adjustments of this trip (order, times, days, exclusions)? "
 "Places you added are kept."
 
-#: static/js/parcours_data.js:1545
+#: static/js/parcours_data.js:1556
 msgid "Annuler les ajustements"
 msgstr "Undo the adjustments"
 
-#: static/js/parcours_data.js:1548
+#: static/js/parcours_data.js:1559
 msgid "Tout annuler"
 msgstr "Undo everything"
 
-#: static/js/parcours_data.js:1613
+#: static/js/parcours_data.js:1624
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "The photo settings could not be saved."
 
-#: static/js/parcours_data.js:1722
+#: static/js/parcours_data.js:1733
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Open photo ${name} in the Photos tab"
 
-#: static/js/parcours_data.js:1973
+#: static/js/parcours_data.js:1984
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "The travel mode could not be saved."
 
-#: static/js/parcours_data.js:2158
+#: static/js/parcours_data.js:2169
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Open a trip to see its title cards on the map."
 
-#: static/js/parcours_data.js:2159
+#: static/js/parcours_data.js:2170
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -8070,12 +8070,12 @@ msgstr "GPS tracks"
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "The hidden treasure of the old valley mill"
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1155
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1161
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "by ${owner}"
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1072
+#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1078
 msgid "coords corrigées"
 msgstr "corrected coords"
 
@@ -9271,7 +9271,7 @@ msgid "Réglages propres à ce parcours."
 msgstr "Settings specific to this trip."
 
 #: static/js/parcours_photos_panel.mjs:1875
-#: static/js/parcours_playback_ui.mjs:109 static/js/poses_data.js:131
+#: static/js/parcours_playback_ui.mjs:96 static/js/poses_data.js:131
 msgid "Le réglage s'appliquera à la fin de l'animation."
 msgstr "The setting will apply at the end of the animation."
 
@@ -9422,7 +9422,7 @@ msgid "Une base ne reçoit pas de photo : choisissez une étape."
 msgstr "A base cannot hold photos: choose a stop."
 
 #: static/js/parcours_plan.mjs:1302 static/js/parcours_stops_panel.mjs:1753
-#: templates/menu_informations.html:86
+#: templates/menu_informations.html:93
 msgid "Heure"
 msgstr "Time"
 
@@ -9544,13 +9544,19 @@ msgstr "Add a base here"
 msgid "Ajouter une géocache ici"
 msgstr "Add a geocache here"
 
-#: static/js/parcours_play.mjs:1452
+#: static/js/parcours_play.mjs:1462
 msgid "Le parcours"
 msgstr "The trip"
 
-#: static/js/parcours_play.mjs:1460 static/js/parcours_tbar.mjs:94
+#: static/js/parcours_play.mjs:1470 static/js/parcours_tbar.mjs:94
 msgid "Fin du parcours"
 msgstr "End of the trip"
+
+#: static/js/parcours_playback_ui.mjs:67 templates/guide.html:251
+#: templates/menu_informations.html:22 templates/menu_informations.html:66
+#: templates/menu_informations.html:67 templates/menu_stats.html:116
+msgid "Titre"
+msgstr "Title"
 
 #: static/js/parcours_routing_ui.mjs:279
 msgid "Clé enregistrée (la remplacer)"
@@ -10994,7 +11000,7 @@ msgid "Conseil"
 msgstr "Tip"
 
 #: static/js/recording_perf.js:201 templates/guide.html:260
-#: templates/menu_filtre.html:85 templates/menu_informations.html:405
+#: templates/menu_filtre.html:85 templates/menu_informations.html:412
 #: templates/stats_page.html:668 templates/stats_page.html:847
 msgid "Appliquer"
 msgstr "Apply"
@@ -11155,7 +11161,7 @@ msgstr "Unit switched to « ${normalize} »."
 msgid "Taille passée à ${size}."
 msgstr "Size switched to ${size}."
 
-#: static/js/stats_filters_ui.js:31 templates/menu_informations.html:89
+#: static/js/stats_filters_ui.js:31 templates/menu_informations.html:96
 msgid "Caches"
 msgstr "Caches"
 
@@ -12246,9 +12252,9 @@ msgstr "Start over"
 msgid "La restauration de la sauvegarde a échoué."
 msgstr "Restoring the backup failed."
 
-#: static/js/stats_page_themes.js:116 templates/menu_informations.html:166
-#: templates/menu_informations.html:180 templates/menu_informations.html:199
-#: templates/menu_informations.html:234 templates/menu_informations.html:357
+#: static/js/stats_page_themes.js:116 templates/menu_informations.html:173
+#: templates/menu_informations.html:187 templates/menu_informations.html:206
+#: templates/menu_informations.html:241 templates/menu_informations.html:364
 msgid "Défaut"
 msgstr "Default"
 
@@ -13412,7 +13418,7 @@ msgstr "Peak active caches"
 msgid "DNF en cours"
 msgstr "Open DNFs"
 
-#: static/js/stats_panels.js:1321 templates/menu_informations.html:132
+#: static/js/stats_panels.js:1321 templates/menu_informations.html:139
 #: templates/menu_stats.html:277
 msgid "DNF résolus"
 msgstr "Resolved DNFs"
@@ -13576,8 +13582,8 @@ msgid "Altitude (m)"
 msgstr "Elevation (m)"
 
 #: static/js/stats_panels.js:2977 static/js/stats_panels.js:3033
-#: templates/menu_cards_parcours.html:85 templates/menu_informations.html:72
-#: templates/menu_informations.html:127
+#: templates/menu_cards_parcours.html:85 templates/menu_informations.html:79
+#: templates/menu_informations.html:134
 msgid "Date"
 msgstr "Date"
 
@@ -13586,7 +13592,7 @@ msgid "Case"
 msgstr "Cell"
 
 #: static/js/stats_panels.js:2996 static/js/stats_panels.js:3038
-#: templates/menu_informations.html:130
+#: templates/menu_informations.html:137
 msgid "Pourcentage"
 msgstr "Percentage"
 
@@ -16232,12 +16238,6 @@ msgstr ""
 msgid "Basculez entre la cible"
 msgstr "Switch between the"
 
-#: templates/guide.html:251 templates/menu_informations.html:22
-#: templates/menu_informations.html:59 templates/menu_informations.html:60
-#: templates/menu_stats.html:116
-msgid "Titre"
-msgstr "Title"
-
 #: templates/guide.html:251 templates/guide.html:656
 #: templates/menu_informations.html:25
 msgid "Infos"
@@ -16252,8 +16252,8 @@ msgid "Réglez le"
 msgstr "Set the"
 
 #: templates/guide.html:252 templates/menu_cards_parcours.html:177
-#: templates/menu_info_parcours.html:211 templates/menu_informations.html:144
-#: templates/menu_informations.html:285 templates/menu_stats.html:402
+#: templates/menu_info_parcours.html:211 templates/menu_informations.html:151
+#: templates/menu_informations.html:292 templates/menu_stats.html:402
 msgid "Texte"
 msgstr "Text"
 
@@ -16261,8 +16261,8 @@ msgstr "Text"
 msgid "la"
 msgstr "the"
 
-#: templates/guide.html:252 templates/menu_informations.html:145
-#: templates/menu_informations.html:250
+#: templates/guide.html:252 templates/menu_informations.html:152
+#: templates/menu_informations.html:257
 msgid "Boîte"
 msgstr "Box"
 
@@ -16270,7 +16270,7 @@ msgstr "Box"
 msgid "l'"
 msgstr "the "
 
-#: templates/guide.html:252 templates/menu_informations.html:146
+#: templates/guide.html:252 templates/menu_informations.html:153
 msgid "Ombre"
 msgstr "Shadow"
 
@@ -16298,7 +16298,7 @@ msgstr "and edit the style by hand."
 msgid "Toujours dans la cible Infos, une"
 msgstr "Still in the Info target, a"
 
-#: templates/guide.html:254 templates/menu_informations.html:124
+#: templates/guide.html:254 templates/menu_informations.html:131
 msgid "Ligne d'informations personnalisée"
 msgstr "Custom information line"
 
@@ -18370,7 +18370,7 @@ msgstr "target"
 msgid "le champ"
 msgstr "the field"
 
-#: templates/guide.html:656 templates/menu_informations.html:68
+#: templates/guide.html:656 templates/menu_informations.html:75
 msgid "Ligne d'informations"
 msgstr "Information line"
 
@@ -19630,7 +19630,7 @@ msgid "Lent"
 msgstr "Slow"
 
 #: templates/menu_animation.html:202 templates/menu_animation.html:207
-#: templates/menu_informations.html:181
+#: templates/menu_informations.html:188
 msgid "Normal"
 msgstr "Normal"
 
@@ -19703,7 +19703,7 @@ msgstr "Exact, without “≈”"
 msgid "Moments de la journée (matin, midi…)"
 msgstr "Times of day (morning, midday…)"
 
-#: templates/menu_animation.html:263 templates/menu_informations.html:235
+#: templates/menu_animation.html:263 templates/menu_informations.html:242
 #: templates/menu_points.html:99 templates/menu_trail.html:135
 #: templates/menu_trail_parcours.html:80
 msgid "Aucune"
@@ -19726,7 +19726,7 @@ msgstr "Estimated routes (straight line) dashed"
 msgid "Suit le géocacheur"
 msgstr "Follows the geocacher"
 
-#: templates/menu_animation.html:300 templates/menu_informations.html:360
+#: templates/menu_animation.html:300 templates/menu_informations.html:367
 #: templates/menu_names.html:91
 msgid "Fixe"
 msgstr "Fixed"
@@ -20083,7 +20083,7 @@ msgid "Contenu"
 msgstr "Content"
 
 #: templates/menu_cards_parcours.html:60 templates/menu_cards_parcours.html:104
-#: templates/menu_informations.html:52
+#: templates/menu_informations.html:53
 msgid "Nom du parcours"
 msgstr "Trip name"
 
@@ -20194,7 +20194,7 @@ msgid "Texte seul"
 msgstr "Text only"
 
 #: templates/menu_cards_parcours.html:166 templates/menu_info_parcours.html:183
-#: templates/menu_informations.html:164 templates/menu_names.html:284
+#: templates/menu_informations.html:171 templates/menu_names.html:284
 msgid "Police"
 msgstr "Font"
 
@@ -20228,7 +20228,7 @@ msgid "Manuscrite"
 msgstr "Handwritten"
 
 #: templates/menu_cards_parcours.html:181 templates/menu_images.html:293
-#: templates/menu_info_parcours.html:215 templates/menu_informations.html:212
+#: templates/menu_info_parcours.html:215 templates/menu_informations.html:219
 #: templates/menu_names.html:352 templates/menu_stats.html:398
 #: templates/stats_page.html:884
 msgid "Fond"
@@ -20789,7 +20789,7 @@ msgid "Export de parcours à importer"
 msgstr "Trip export to import"
 
 #: templates/menu_data_parcours.html:116 templates/menu_data_parcours.html:450
-#: templates/menu_informations.html:88
+#: templates/menu_informations.html:95
 msgid "Étapes"
 msgstr "Stops"
 
@@ -21586,25 +21586,25 @@ msgid ""
 "supprimez-la."
 msgstr "Missing image: the file is no longer available. Replace or delete it."
 
-#: templates/menu_images.html:167 templates/menu_informations.html:321
+#: templates/menu_images.html:167 templates/menu_informations.html:328
 #: templates/menu_photos_parcours.html:188
 msgid "Emplacement"
 msgstr "Placement"
 
 #: templates/menu_images.html:170 templates/menu_info_parcours.html:35
-#: templates/menu_informations.html:324 templates/menu_photos_parcours.html:182
+#: templates/menu_informations.html:331 templates/menu_photos_parcours.html:182
 #: templates/menu_photos_parcours.html:190 templates/menu_stats.html:329
 #: templates/menu_zones.html:170
 msgid "En haut à gauche"
 msgstr "Top left"
 
-#: templates/menu_images.html:170 templates/menu_informations.html:324
+#: templates/menu_images.html:170 templates/menu_informations.html:331
 #: templates/menu_photos_parcours.html:191 templates/menu_stats.html:329
 msgid "En haut au centre"
 msgstr "Top center"
 
 #: templates/menu_images.html:170 templates/menu_info_parcours.html:36
-#: templates/menu_informations.html:324 templates/menu_photos_parcours.html:181
+#: templates/menu_informations.html:331 templates/menu_photos_parcours.html:181
 #: templates/menu_photos_parcours.html:192 templates/menu_stats.html:329
 #: templates/menu_zones.html:171
 msgid "En haut à droite"
@@ -21621,30 +21621,30 @@ msgid "Au milieu à droite"
 msgstr "Middle right"
 
 #: templates/menu_images.html:172 templates/menu_info_parcours.html:37
-#: templates/menu_informations.html:326 templates/menu_photos_parcours.html:184
+#: templates/menu_informations.html:333 templates/menu_photos_parcours.html:184
 #: templates/menu_photos_parcours.html:195 templates/menu_stats.html:331
 #: templates/menu_zones.html:168
 msgid "En bas à gauche"
 msgstr "Bottom left"
 
-#: templates/menu_images.html:172 templates/menu_informations.html:326
+#: templates/menu_images.html:172 templates/menu_informations.html:333
 #: templates/menu_photos_parcours.html:196 templates/menu_stats.html:331
 msgid "En bas au centre"
 msgstr "Bottom center"
 
 #: templates/menu_images.html:172 templates/menu_info_parcours.html:38
-#: templates/menu_informations.html:326 templates/menu_photos_parcours.html:183
+#: templates/menu_informations.html:333 templates/menu_photos_parcours.html:183
 #: templates/menu_photos_parcours.html:197 templates/menu_stats.html:331
 #: templates/menu_zones.html:169
 msgid "En bas à droite"
 msgstr "Bottom right"
 
-#: templates/menu_images.html:187 templates/menu_informations.html:341
+#: templates/menu_images.html:187 templates/menu_informations.html:348
 #: templates/menu_stats.html:343
 msgid "Marge horizontale (px)"
 msgstr "Horizontal margin (px)"
 
-#: templates/menu_images.html:191 templates/menu_informations.html:345
+#: templates/menu_images.html:191 templates/menu_informations.html:352
 #: templates/menu_stats.html:347
 msgid "Marge verticale (px)"
 msgstr "Vertical margin (px)"
@@ -21784,8 +21784,8 @@ msgstr "Shadow color"
 msgid "Opacité de l'ombre"
 msgstr "Shadow opacity"
 
-#: templates/menu_images.html:334 templates/menu_informations.html:268
-#: templates/menu_informations.html:300
+#: templates/menu_images.html:334 templates/menu_informations.html:275
+#: templates/menu_informations.html:307
 msgid "Flou"
 msgstr "Blur"
 
@@ -22151,64 +22151,72 @@ msgstr ""
 msgid "CSS"
 msgstr "CSS"
 
-#: templates/menu_informations.html:50
+#: templates/menu_informations.html:51
 msgid "Titre affiché"
 msgstr "Displayed title"
 
-#: templates/menu_informations.html:53 templates/menu_informations.html:59
+#: templates/menu_informations.html:54 templates/menu_informations.html:66
 msgid "Titre du thème"
 msgstr "Theme title"
 
-#: templates/menu_informations.html:55
+#: templates/menu_informations.html:55 templates/menu_informations.html:60
+msgid "Titre personnalisé"
+msgstr "Custom title"
+
+#: templates/menu_informations.html:57
 msgid ""
 "Le titre du thème est partagé avec les autres pages : le nom du parcours "
-"s'affiche sans le modifier."
+"ou un titre personnalisé s'affichent sans le modifier."
 msgstr ""
-"The theme title is shared with the other pages: the trip name is shown "
-"without changing it."
+"The theme title is shared with the other pages: the trip name or a custom"
+" title is shown without changing it."
 
-#: templates/menu_informations.html:70 templates/menu_informations.html:126
+#: templates/menu_informations.html:62
+msgid "Laissé vide, le nom du parcours s'affiche."
+msgstr "Leave empty to show the trip name."
+
+#: templates/menu_informations.html:77 templates/menu_informations.html:133
 #: templates/menu_names.html:133
 msgid "Insérer une balise"
 msgstr "Insert a placeholder"
 
-#: templates/menu_informations.html:74
+#: templates/menu_informations.html:81
 msgid "Actives"
 msgstr "Active"
 
-#: templates/menu_informations.html:77
+#: templates/menu_informations.html:84
 msgid "Posées"
 msgstr "Hidden"
 
-#: templates/menu_informations.html:78 templates/menu_informations.html:95
+#: templates/menu_informations.html:85 templates/menu_informations.html:102
 msgid "Archivées"
 msgstr "Archived"
 
-#: templates/menu_informations.html:79
+#: templates/menu_informations.html:86
 msgid "Désactivées"
 msgstr "Disabled"
 
-#: templates/menu_informations.html:84
+#: templates/menu_informations.html:91
 msgid "Trouveurs"
 msgstr "Finders"
 
-#: templates/menu_informations.html:90
+#: templates/menu_informations.html:97
 msgid "Labs"
 msgstr "Labs"
 
-#: templates/menu_informations.html:91
+#: templates/menu_informations.html:98
 msgid "PF donnés"
 msgstr "Favorites given"
 
-#: templates/menu_informations.html:92
+#: templates/menu_informations.html:99
 msgid "Distance"
 msgstr "Distance"
 
-#: templates/menu_informations.html:94
+#: templates/menu_informations.html:101
 msgid "Placées"
 msgstr "Placed"
 
-#: templates/menu_informations.html:100
+#: templates/menu_informations.html:107
 #, python-brace-format
 msgid ""
 "Balises remplacées en direct : {date}, {actives} (non archivées), "
@@ -22221,7 +22229,7 @@ msgstr ""
 "{dnf}, {logs} (received since the start), {trouveurs} (distinct players),"
 " {total}. An empty field hides the line."
 
-#: templates/menu_informations.html:102
+#: templates/menu_informations.html:109
 #, python-brace-format
 msgid ""
 "Balises remplacées en direct : {date} (jour du parcours), {heure} (selon "
@@ -22236,7 +22244,7 @@ msgstr ""
 "(favorite points given), {km} (distance covered), {total} (stops of the "
 "trip). An empty field hides the line."
 
-#: templates/menu_informations.html:104
+#: templates/menu_informations.html:111
 #, python-brace-format
 msgid ""
 "Balises remplacées en direct : {date}, {actives}, {placees}, {archivees},"
@@ -22247,23 +22255,23 @@ msgstr ""
 "{total}. The rest of the text is shown as is; an empty field hides the "
 "line."
 
-#: templates/menu_informations.html:110
+#: templates/menu_informations.html:117
 msgid "Afficher le nombre de caches trouvées"
 msgstr "Display number of caches found"
 
-#: templates/menu_informations.html:114
+#: templates/menu_informations.html:121
 msgid "Afficher la date"
 msgstr "Display date"
 
-#: templates/menu_informations.html:118
+#: templates/menu_informations.html:125
 msgid "Afficher la légende (DNF, caches posées)"
 msgstr "Show the legend (DNF, placed caches)"
 
-#: templates/menu_informations.html:128
+#: templates/menu_informations.html:135
 msgid "Trouvées"
 msgstr "Found"
 
-#: templates/menu_informations.html:134
+#: templates/menu_informations.html:141
 #, python-brace-format
 msgid ""
 "Balises remplacées en direct : {date}, {trouvees}, {total}, {pct}, {dnf} "
@@ -22274,92 +22282,92 @@ msgstr ""
 " {dnf_resolus}. When the field is filled it replaces the line driven by "
 "the checkboxes; when empty, it hands it back to them."
 
-#: templates/menu_informations.html:154 templates/menu_informations.html:242
-#: templates/menu_informations.html:278 templates/menu_informations.html:306
+#: templates/menu_informations.html:161 templates/menu_informations.html:249
+#: templates/menu_informations.html:285 templates/menu_informations.html:313
 #: templates/menu_names.html:308 templates/menu_points.html:33
 #: templates/menu_points.html:605 templates/menu_zones.html:135
 msgid "Couleur"
 msgstr "Color"
 
-#: templates/menu_informations.html:158
+#: templates/menu_informations.html:165
 msgid "Taille (px)"
 msgstr "Size (px)"
 
-#: templates/menu_informations.html:178 templates/menu_trail.html:108
+#: templates/menu_informations.html:185 templates/menu_trail.html:108
 #: templates/menu_trail_parcours.html:29
 msgid "Épaisseur"
 msgstr "Width"
 
-#: templates/menu_informations.html:182 templates/menu_names.html:296
+#: templates/menu_informations.html:189 templates/menu_names.html:296
 msgid "Gras"
 msgstr "Bold"
 
-#: templates/menu_informations.html:197 templates/stats_page.html:405
+#: templates/menu_informations.html:204 templates/stats_page.html:405
 msgid "Alignement"
 msgstr "Alignment"
 
-#: templates/menu_informations.html:200 templates/menu_photos_parcours.html:205
+#: templates/menu_informations.html:207 templates/menu_photos_parcours.html:205
 msgid "À gauche"
 msgstr "Left"
 
-#: templates/menu_informations.html:201
+#: templates/menu_informations.html:208
 msgid "Centré"
 msgstr "Centered"
 
-#: templates/menu_informations.html:202 templates/menu_photos_parcours.html:206
+#: templates/menu_informations.html:209 templates/menu_photos_parcours.html:206
 msgid "À droite"
 msgstr "Right"
 
-#: templates/menu_informations.html:216
+#: templates/menu_informations.html:223
 msgid "Marge intérieure (px)"
 msgstr "Inner padding (px)"
 
-#: templates/menu_informations.html:222
+#: templates/menu_informations.html:229
 msgid "Arrondi (px)"
 msgstr "Corner radius (px)"
 
-#: templates/menu_informations.html:226
+#: templates/menu_informations.html:233
 msgid "Bordure (px)"
 msgstr "Border (px)"
 
-#: templates/menu_informations.html:232
+#: templates/menu_informations.html:239
 msgid "Style de bordure"
 msgstr "Border style"
 
-#: templates/menu_informations.html:236 templates/menu_trail_parcours.html:79
+#: templates/menu_informations.html:243 templates/menu_trail_parcours.html:79
 msgid "Pleine"
 msgstr "Solid"
 
-#: templates/menu_informations.html:237 templates/menu_trail.html:123
+#: templates/menu_informations.html:244 templates/menu_trail.html:123
 msgid "Tirets"
 msgstr "Dashes"
 
-#: templates/menu_informations.html:238 templates/menu_trail.html:79
+#: templates/menu_informations.html:245 templates/menu_trail.html:79
 #: templates/menu_trail_parcours.html:78
 msgid "Pointillés"
 msgstr "Dotted"
 
-#: templates/menu_informations.html:253 templates/menu_informations.html:288
+#: templates/menu_informations.html:260 templates/menu_informations.html:295
 msgid "Activer"
 msgstr "Enable"
 
-#: templates/menu_informations.html:260 templates/menu_informations.html:292
+#: templates/menu_informations.html:267 templates/menu_informations.html:299
 msgid "Décalage X"
 msgstr "X offset"
 
-#: templates/menu_informations.html:264 templates/menu_informations.html:296
+#: templates/menu_informations.html:271 templates/menu_informations.html:303
 msgid "Décalage Y"
 msgstr "Y offset"
 
-#: templates/menu_informations.html:272
+#: templates/menu_informations.html:279
 msgid "Étendue"
 msgstr "Spread"
 
-#: templates/menu_informations.html:349
+#: templates/menu_informations.html:356
 msgid "Position libre ou personnalisée : choisir un emplacement la remplace."
 msgstr "Free or custom position: choosing a placement replaces it."
 
-#: templates/menu_informations.html:350
+#: templates/menu_informations.html:357
 msgid ""
 "Tant que cet onglet est ouvert, glissez le titre ou les infos sur la "
 "carte : lâchés près d’un emplacement, ils s’y ancrent ; ailleurs, ils "
@@ -22371,41 +22379,41 @@ msgstr ""
 "you put them (hold Alt to disable snapping). Stats panels move around "
 "them."
 
-#: templates/menu_informations.html:355
+#: templates/menu_informations.html:362
 msgid "Type de position"
 msgstr "Position type"
 
-#: templates/menu_informations.html:358
+#: templates/menu_informations.html:365
 msgid "Relative"
 msgstr "Relative"
 
-#: templates/menu_informations.html:359
+#: templates/menu_informations.html:366
 msgid "Absolue"
 msgstr "Absolute"
 
-#: templates/menu_informations.html:370
+#: templates/menu_informations.html:377
 msgid "Haut (px)"
 msgstr "Top (px)"
 
-#: templates/menu_informations.html:374
+#: templates/menu_informations.html:381
 msgid "Droite (px)"
 msgstr "Right (px)"
 
-#: templates/menu_informations.html:378
+#: templates/menu_informations.html:385
 msgid "Bas (px)"
 msgstr "Bottom (px)"
 
-#: templates/menu_informations.html:382
+#: templates/menu_informations.html:389
 msgid "Gauche (px)"
 msgstr "Left (px)"
 
-#: templates/menu_informations.html:388 templates/menu_names.html:331
+#: templates/menu_informations.html:395 templates/menu_names.html:331
 #: templates/menu_style.html:181 templates/menu_trail.html:114
 #: templates/menu_trail_parcours.html:36 templates/menu_zones.html:139
 msgid "Opacité"
 msgstr "Opacity"
 
-#: templates/menu_informations.html:401
+#: templates/menu_informations.html:408
 msgid ""
 "Copier le style de la cible actuelle vers l'autre cible (Titre → Infos ou"
 " inversement)"
@@ -22413,11 +22421,11 @@ msgstr ""
 "Copy the style from the current target to the other target (Title → Info "
 "or vice versa)"
 
-#: templates/menu_informations.html:402
+#: templates/menu_informations.html:409
 msgid "Copier vers l'autre"
 msgstr "Copy to the other"
 
-#: templates/menu_informations.html:414 templates/menu_informations.html:416
+#: templates/menu_informations.html:421 templates/menu_informations.html:423
 msgid "Appliquer les Modifications"
 msgstr "Apply Changes"
 
@@ -34263,4 +34271,13 @@ msgstr "Create the video"
 #~ "The main mode and the Evolution "
 #~ "mode each have their own list of"
 #~ " images."
+
+#~ msgid ""
+#~ "Le titre du thème est partagé avec"
+#~ " les autres pages : le nom du"
+#~ " parcours s'affiche sans le modifier."
+#~ msgstr ""
+#~ "The theme title is shared with the"
+#~ " other pages: the trip name is "
+#~ "shown without changing it."
 

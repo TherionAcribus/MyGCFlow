@@ -138,10 +138,12 @@ class CrudTests(_Base):
 
         body = self.patch(f"/api/parcours/{pid}", {"playback": {
             "camera": "fixed", "pace": "proportional", "day_cards": False,
-            "head": "casque", "hours": 12, "unknown": "x", "title": "theme"}})
+            "head": "casque", "hours": 12, "unknown": "x", "title": "custom",
+            "title_text": "Annecy " + "x" * 300}})
         self.assertEqual(body.status_code, 200)
         self.assertEqual(body.get_json()["parcours"]["playback"],
-                         {"camera": "fixed", "pace": "proportional", "day_cards": False, "title": "theme"})
+                         {"camera": "fixed", "pace": "proportional", "day_cards": False, "title": "custom",
+                          "title_text": ("Annecy " + "x" * 300)[:200]})
         listing = self.get("/api/parcours").get_json()
         self.assertEqual(listing["parcours"][0]["playback"]["camera"], "fixed")
 
@@ -152,6 +154,10 @@ class CrudTests(_Base):
         self.assertEqual(exported["parcours"]["playback"]["camera"], "fixed")
         imported = self.post("/api/parcours/import", exported).get_json()["parcours"]
         self.assertFalse(imported["playback"]["day_cards"])
+        self.assertEqual(imported["playback"]["title_text"], ("Annecy " + "x" * 300)[:200])
+        # Titre personnalisé : seule une chaîne est gardée.
+        body = self.patch(f"/api/parcours/{pid}", {"playback": {"title_text": 42}})
+        self.assertEqual(body.get_json()["parcours"]["playback"], {})
 
         # Patch vide ou valeur non dict : toutes les surcharges tombent.
         for payload in ({"playback": {}}, {"playback": "rien"}):

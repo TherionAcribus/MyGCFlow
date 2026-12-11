@@ -66,7 +66,8 @@ import {
     formatClock,
     headAt,
     headModeAt,
-    TITLE_NAME,
+    TITLE_CUSTOM,
+    TITLE_THEME,
     lastStopReached,
     nightLevelAt,
     normalizePlayback,
@@ -421,11 +422,21 @@ function applyPlaybackContext() {
 }
 
 // Titre de la carte et de la vidéo (réglage « Titre affiché », Style ›
-// Titres) : le nom du parcours ouvert, ou le titre du thème. Crochet
-// `titleText` du moteur, lu par updateTitleFrame (frames.js) — le titre du
-// thème, partagé avec les autres pages, n'est jamais réécrit.
+// Titres) : le nom du parcours ouvert, le titre du thème, ou un titre
+// personnalisé (vide : le nom du parcours). Crochet `titleText` du moteur,
+// lu par updateTitleFrame (frames.js) — le titre du thème, partagé avec les
+// autres pages, n'est jamais réécrit.
 function parcoursTitleText() {
-    if (playback.title !== TITLE_NAME || selectedId == null) return null;
+    if (playback.title === TITLE_THEME) return null;
+    if (playback.title === TITLE_CUSTOM) {
+        const custom = playback.title_text.trim();
+        if (custom) return custom;
+    }
+    return selectedParcoursName();
+}
+
+function selectedParcoursName() {
+    if (selectedId == null) return null;
     return listing.find((item) => item.id === selectedId)?.name || null;
 }
 
@@ -1235,7 +1246,7 @@ function setPlanVisible(visible) {
 // chronologie. La persistance va au parcours ouvert (surcharges éparses) ou,
 // à défaut, à la préférence globale — cf. parcours_playback_ui.mjs.
 const playbackUI = createParcoursPlaybackUI({
-    getState: () => ({ playback, clock, selectedId }),
+    getState: () => ({ playback, clock, selectedId, parcoursName: selectedParcoursName() }),
     // Sans parcours ouvert, le réglage écrit est le défaut global : les
     // surcharges d'un parcours ouvert ensuite repartent de la valeur à jour.
     setPlayback: (next) => {

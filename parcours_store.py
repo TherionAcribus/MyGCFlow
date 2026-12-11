@@ -29,7 +29,8 @@ from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               PARCOURS_HEAD_STYLES,
                               PARCOURS_HOURS_DISPLAYS, PARCOURS_PACES,
                               PARCOURS_TITLE_SOURCES,
-                              clean_parcours_photo_display_value)
+                              clean_parcours_photo_display_value,
+                              clean_parcours_title_text)
 
 NAME_MAX_LENGTH = 80
 # Format pensé pour des sorties courtes : au-delà, l'animation cache par cache
@@ -132,6 +133,10 @@ def _playback_in(value) -> str | None:
     kept = {key: item for key, item in value.items()
             if (key in _PLAYBACK_CHOICES and item in _PLAYBACK_CHOICES[key])
             or (key in _PLAYBACK_FLAGS and isinstance(item, bool))}
+    # Titre personnalisé (« Titre affiché » › Titre personnalisé).
+    title_text = clean_parcours_title_text(value.get('title_text'))
+    if title_text is not None:
+        kept['title_text'] = title_text
     return json.dumps(kept) if kept else None
 
 

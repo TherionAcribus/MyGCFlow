@@ -369,8 +369,10 @@ PARCOURS_HOURS_DISPLAYS = ("approx", "exact", "slots", "none")
 PARCOURS_CAMERA_MODES = ("follow", "fixed")
 PARCOURS_FRAMINGS = ("tight", "balanced", "wide")
 PARCOURS_HEAD_STYLES = ("mode", "dot")
-# Titre de la carte et de la vidéo : nom du parcours ou titre du thème.
-PARCOURS_TITLE_SOURCES = ("name", "theme")
+# Titre de la carte et de la vidéo : nom du parcours, titre du thème ou titre
+# personnalisé (`title_text`, vide = nom du parcours).
+PARCOURS_TITLE_SOURCES = ("name", "theme", "custom")
+PARCOURS_TITLE_TEXT_MAX = 200
 PARCOURS_PLAYBACK_DEFAULTS = {
     "pace": "regular",
     "hours": "approx",
@@ -380,6 +382,7 @@ PARCOURS_PLAYBACK_DEFAULTS = {
     "head": "mode",
     "estimated_dashed": False,
     "title": "name",
+    "title_text": "",
 }
 # Affichage des photos dans la lecture (lot 9, parcours_photo_layout.mjs :
 # mêmes clés, mêmes bornes).
@@ -728,6 +731,15 @@ def parcours_animation_defaults() -> AnimationPrefs:
     )
 
 
+def clean_parcours_title_text(item):
+    """Titre personnalisé d'un parcours : chaîne tronquée à
+    PARCOURS_TITLE_TEXT_MAX, sans retour à la ligne ; None si ce n'est pas
+    une chaîne."""
+    if not isinstance(item, str):
+        return None
+    return " ".join(item.splitlines())[:PARCOURS_TITLE_TEXT_MAX]
+
+
 def coerce_parcours_playback(value, current: dict | None = None) -> dict:
     """Lecture d'un parcours : patch partiel, valeur inconnue → valeur courante."""
     base = dict(current) if isinstance(current, dict) else dict(PARCOURS_PLAYBACK_DEFAULTS)
@@ -740,16 +752,25 @@ def coerce_parcours_playback(value, current: dict | None = None) -> dict:
         "title": PARCOURS_TITLE_SOURCES,
     }
     flags = ("day_cards", "estimated_dashed")
+    texts = {"title_text": clean_parcours_title_text}
 
-    def valid(key, item):
-        return item in choices[key] if key in choices else isinstance(item, bool)
+    def clean(key, item):
+        if key in texts:
+            return texts[key](item)
+        if key in choices:
+            return item if item in choices[key] else None
+        return item if isinstance(item, bool) else None
 
-    out = {key: base.get(key) if valid(key, base.get(key)) else default
-           for key, default in PARCOURS_PLAYBACK_DEFAULTS.items()}
+    out = {}
+    for key, default in PARCOURS_PLAYBACK_DEFAULTS.items():
+        kept = clean(key, base.get(key))
+        out[key] = default if kept is None else kept
     if isinstance(value, dict):
-        for key in (*choices, *flags):
-            if key in value and valid(key, value[key]):
-                out[key] = value[key]
+        for key in (*choices, *flags, *texts):
+            if key in value:
+                kept = clean(key, value[key])
+                if kept is not None:
+                    out[key] = kept
     return out
 
 

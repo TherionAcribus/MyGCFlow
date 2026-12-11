@@ -45,14 +45,21 @@
             {% from '_scope_badges.html' import parcours_scope_badge with context %}
             <!-- Titre affiché (parcours_playback.title, parcours_playback_ui.mjs) :
                  le nom du parcours ouvert par défaut ; le titre du thème,
-                 partagé avec les autres pages, n'est pas réécrit. -->
+                 partagé avec les autres pages, n'est pas réécrit ; ou un titre
+                 personnalisé (parcours_playback.title_text), propre au parcours. -->
             <div class="mb-2">
                 <label class="form-label" for="parcoursTitleSource">{{ _("Titre affiché") }}{{ parcours_scope_badge() }}</label>
                 <select id="parcoursTitleSource" class="form-select" aria-describedby="helpParcoursTitleSource">
                     <option value="name">{{ _("Nom du parcours") }}</option>
                     <option value="theme">{{ _("Titre du thème") }}</option>
+                    <option value="custom">{{ _("Titre personnalisé") }}</option>
                 </select>
-                <small id="helpParcoursTitleSource" class="form-hint text-muted">{{ _("Le titre du thème est partagé avec les autres pages : le nom du parcours s'affiche sans le modifier.") }}</small>
+                <small id="helpParcoursTitleSource" class="form-hint text-muted">{{ _("Le titre du thème est partagé avec les autres pages : le nom du parcours ou un titre personnalisé s'affichent sans le modifier.") }}</small>
+            </div>
+            <div id="parcoursTitleTextRow" class="mb-2" hidden>
+                <label class="form-label" for="parcoursTitleText">{{ _("Titre personnalisé") }}{{ parcours_scope_badge() }}</label>
+                <input id="parcoursTitleText" type="text" class="form-control" maxlength="200" autocomplete="off" aria-describedby="helpParcoursTitleText">
+                <small id="helpParcoursTitleText" class="form-hint text-muted">{{ _("Laissé vide, le nom du parcours s'affiche.") }}</small>
             </div>
             {% endif %}
             <div class="mb-2">
