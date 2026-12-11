@@ -951,7 +951,14 @@ durée minimale est signalée sans effet en permanent sans cartouche.
   (`force` : la place qui recouvre le moins, ramenée dans l'image si elle
   en sortait — jamais hors cadre), puis de la plus récente à la plus
   ancienne ; les fiches sans place sont masquées (`hidden` du relevé). Obstacles : pastilles des étapes et cartouches HTML
-  de la carte (titre, ligne d'infos, légende). Dans une pile, seule la plus
+  de la carte (titre, ligne d'infos, légende). Les **miniatures des
+  photos** (vignettes posées sur la carte, médaillons, vignettes au repos
+  dans la bande — `isMiniatureCard` de parcours_play.mjs) sont des
+  obstacles souples (`soft`) : évitées quand une place libre existe,
+  jamais cause de masquage — faute de mieux, la fiche prend la place qui
+  les recouvre le moins. Ordre de dessin : éclairs et miniatures, puis
+  fiches, puis photos montrées ou en mouvement (la carte postale reste
+  au-dessus des fiches). Dans une pile, seule la plus
   récente garde sa fiche. L'étape en cours la pose au-delà de l'anneau et
   du géocacheur (`ring`), avec un trait de rappel. Le placement est
   **stable d'une image à l'autre** : chaque fiche retient son côté

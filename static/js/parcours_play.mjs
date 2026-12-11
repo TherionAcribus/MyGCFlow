@@ -335,11 +335,15 @@ export function createParcoursPlayDraw(deps) {
             headPoint.setCoordinates(position);
             context.drawGeometry(headPoint);
         }
-        // Fiches des caches au-dessus du géocacheur, sous les photos ; le
+        // Photos mises en page avant les fiches : les miniatures (vignettes
+        // posées sur la carte ou dans la bande) passent dessous et sont
+        // évitées par les fiches quand une place libre existe ; la carte
+        // postale montrée, après le géocacheur, passe au-dessus. Le
         // cartouche fixe sous les cartons.
-        drawInfoNear(event);
-        // Après le géocacheur : la carte postale passe au-dessus.
-        drawPhotoCards(event);
+        const photoFrame = preparePhotoFrame(event);
+        drawPhotoCards(event, photoFrame, true);
+        drawInfoNear(event, photoFrame ? photoFrame.cards.filter(isMiniatureCard).map(photoCardRect) : []);
+        drawPhotoCards(event, photoFrame, false);
         drawInfoFixed(ctx, ratio);
         drawDayRecap(ctx, ratio);
         cardPhotosDrawn = [];
@@ -1008,7 +1012,7 @@ export function createParcoursPlayDraw(deps) {
     // Fiches à côté des étapes : `entries` [{ stop, coords (carte), alpha,
     // force }] par priorité décroissante. Renvoie { near (clés dessinées,
     // même ordre), hidden (faute de place) }.
-    function drawNearLabels(event, entries, info) {
+    function drawNearLabels(event, entries, info, soft = []) {
         const ctx = event.context;
         const ratio = event.frameState.pixelRatio || 1;
         const m = composeTransform(event.inversePixelTransform, event.frameState.coordinateToPixelTransform);
@@ -1038,7 +1042,7 @@ export function createParcoursPlayDraw(deps) {
             items.push({ key: entry.stop.key, x, y, w: layout.w, h: layout.h, gap: reach + 8 * ratio, force: !!entry.force });
             kept.push({ entry, layout, x, y, reach });
         }
-        const rects = placeInfoLabels(items, { width, height, margin: 4 * ratio, obstacles, memory: infoSideMemory });
+        const rects = placeInfoLabels(items, { width, height, margin: 4 * ratio, obstacles, soft, memory: infoSideMemory });
         // Fondus d'apparition/disparition : une fiche qui perd ou regagne sa
         // place d'une image à l'autre (caméra en mouvement) ne saute pas.
         const presentKeys = [];
@@ -1100,7 +1104,9 @@ export function createParcoursPlayDraw(deps) {
         return { near, hidden: totalHidden };
     }
 
-    function drawInfoNear(event) {
+    // `soft` : rectangles des miniatures des photos (évitées, jamais
+    // bloquantes — la fiche passe par-dessus faute de mieux).
+    function drawInfoNear(event, soft = []) {
         const info = paints.infoSettings();
         infoDrawn = emptyInfoDrawn();
         const { timeline, currentQ, projected } = S();
@@ -1129,7 +1135,7 @@ export function createParcoursPlayDraw(deps) {
             // en cours : les ordinaires s'effacent autour d'elles.
             entries.sort((a, b) => (b.force === true) - (a.force === true));
         }
-        const out = drawNearLabels(event, entries, info);
+        const out = drawNearLabels(event, entries, info, soft);
         infoDrawn.near = out.near;
         infoDrawn.hidden = out.hidden;
     }
@@ -1825,11 +1831,14 @@ export function createParcoursPlayDraw(deps) {
         }
     }
 
-    function drawPhotoCards(event) {
+    // Mise en page des photos de l'image, faite une fois avant les fiches
+    // (qui évitent les miniatures) et peinte en deux passes. null sans
+    // chronologie.
+    function preparePhotoFrame(event) {
         const { timeline, currentQ, photoDisplay } = S();
         lastPhotoCards = [];
         lastFlashes = [];
-        if (!timeline) return;
+        if (!timeline) return null;
         ensurePhotosNear();
         const view = photoLayoutView(event);
         lastPhotoView = { width: view.width, height: view.height, ratio: view.ratio };
@@ -1837,9 +1846,46 @@ export function createParcoursPlayDraw(deps) {
         const display = reducedMotion()
             ? { ...photoDisplay, effect: 'fade', ken_burns: false, flash: false }
             : photoDisplay;
+        const { cards } = photoFrameAt(timeline, currentQ, display, view);
+        spriteFrame += 1;
+        if (spriteFrame % 30 === 0) prunePinSprites();
+        return { view, display, cards };
+    }
+
+    // Miniature : vignette posée sur la carte (ou médaillon), ou vignette
+    // au repos dans la bande — pas une photo montrée ni en mouvement.
+    function isMiniatureCard(card) {
+        return !!card.pinned || (!!card.thumb && !card.strip);
+    }
+
+    // Boîte d'une carte à l'écran (px réels), inclinaison comprise.
+    function photoCardRect(card) {
+        const cx = card.x + card.dx;
+        const cy = card.y + card.dy;
+        let w;
+        let h;
+        if (card.round >= 1) {
+            w = h = card.pinSize;
+        } else {
+            const cw = card.cardW * card.scale;
+            const ch = card.cardH * card.scale;
+            const cos = Math.abs(Math.cos(card.rotation || 0));
+            const sin = Math.abs(Math.sin(card.rotation || 0));
+            w = cw * cos + ch * sin;
+            h = cw * sin + ch * cos;
+        }
+        return { x: cx - w / 2, y: cy - h / 2, w, h };
+    }
+
+    // `below` : miniatures (et éclairs, dessous), peintes sous les fiches ;
+    // sinon les autres cartes, par-dessus.
+    function drawPhotoCards(event, frame, below) {
+        if (!frame) return;
+        const { timeline, currentQ } = S();
+        const { view, display, cards } = frame;
         const ctx = event.context;
         // Éclairs sous les cartes : la photo sort de la lumière.
-        if (display.flash && display.layout !== PHOTO_LAYOUT_NONE) {
+        if (below && display.flash && display.layout !== PHOTO_LAYOUT_NONE) {
             for (const { slot, progress } of photoFlashesAt(timeline, currentQ)) {
                 const point = slot.route ? view.pointPixel(slot.at) : view.stopPixel(slot.stop);
                 if (!point) continue;
@@ -1847,11 +1893,10 @@ export function createParcoursPlayDraw(deps) {
                 lastFlashes.push(slot.photoId);
             }
         }
-        const { cards } = photoFrameAt(timeline, currentQ, display, view);
         const font = pageFontFamily();
         const slots = photoSlots(timeline);
-        spriteFrame += 1;
         for (const card of cards) {
+            if (isMiniatureCard(card) !== below) continue;
             // Vignette (posée, médaillon, case de la bande) : la miniature,
             // toutes chargées et jamais évincées — la pleine taille d'une
             // photo loin derrière la tête est relâchée hors enregistrement.
@@ -1884,7 +1929,6 @@ export function createParcoursPlayDraw(deps) {
             }
             lastPhotoCards.push(card);
         }
-        if (spriteFrame % 30 === 0) prunePinSprites();
     }
 
     // Aperçu en pause calé sur une photo : la lecture s'ouvre en pause (si

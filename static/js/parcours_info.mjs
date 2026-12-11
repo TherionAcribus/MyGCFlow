@@ -321,36 +321,68 @@ function clampInside(rect, width, height, margin) {
 // (hors cadre ou recouvert) — sinon les fiches changeraient de côté ou
 // sauteraient à chaque mouvement de caméra. La Map est lue et mise à jour,
 // jamais vidée : l'appelant la remplace quand le contexte change.
-export function placeInfoLabels(items, { width, height, margin = 4, obstacles = [], memory = null } = {}) {
+//
+// `soft` : obstacles évités quand c'est possible, mais qui ne masquent
+// jamais une fiche (vignettes des photos posées sur la carte, peintes sous
+// les fiches). Une fiche qui ne trouve aucune place hors d'eux prend, parmi
+// les places qui ne recouvrent ni fiche ni obstacle, celle qui les recouvre
+// le moins ; elle passe alors par-dessus.
+export function placeInfoLabels(items, { width, height, margin = 4, obstacles = [], soft = [], memory = null } = {}) {
     const placed = [];
     const remember = (item, rect) => {
         if (memory && item.key !== null && item.key !== undefined) memory.set(item.key, rect.side);
+    };
+    const softArea = (rect) => {
+        let area = 0;
+        for (const o of soft) area += overlapArea(rect, o);
+        return area;
     };
     return (items || []).map((item) => {
         if (!item || !(item.w > 0) || !(item.h > 0)) return null;
         const kept = memory && item.key !== null && item.key !== undefined ? memory.get(item.key) : null;
         const sides = kept && SIDES.includes(kept) ? [kept, ...SIDES.filter((side) => side !== kept)] : SIDES;
+        // Première place libre ; à défaut, la place libre de fiches et
+        // d'obstacles qui recouvre le moins les obstacles souples.
+        let fallback = null;
+        let fallbackArea = Infinity;
         for (const side of sides) {
             const rect = candidate(item, side);
             if (!inside(rect, width, height, margin)) continue;
             if (placed.some((p) => overlaps(rect, p))) continue;
             if (obstacles.some((o) => o !== item.self && overlaps(rect, o))) continue;
+            const area = softArea(rect);
+            if (area > 0) {
+                if (area < fallbackArea) {
+                    fallback = rect;
+                    fallbackArea = area;
+                }
+                continue;
+            }
             placed.push(rect);
             remember(item, rect);
             return rect;
         }
+        if (fallback) {
+            placed.push(fallback);
+            remember(item, fallback);
+            return fallback;
+        }
         if (item.force) {
             // Aucune place libre : la moins mauvaise — recouvrement minimal,
             // à égalité la première dans l'ordre d'essai (le côté gardé
-            // d'abord, donc stable) — ramenée dans l'image.
+            // d'abord, donc stable) — ramenée dans l'image. Les obstacles
+            // souples ne départagent qu'à égalité.
             let best = null;
             let bestScore = Infinity;
+            let bestSoft = Infinity;
             for (const side of sides) {
                 const rect = clampInside(candidate(item, side), width, height, margin);
                 let score = 0;
                 for (const p of placed) score += overlapArea(rect, p);
                 for (const o of obstacles) if (o !== item.self) score += overlapArea(rect, o);
-                if (score < bestScore) {
+                const area = softArea(rect);
+                if (score < bestScore || (score === bestScore && area < bestSoft)) {
+                    bestSoft = area;
                     best = rect;
                     bestScore = score;
                 }

@@ -372,6 +372,30 @@ test('placement : diagonales, recouvrement minimal, rabattement dans l\'image', 
     assert.equal(wide.x, 4);
 });
 
+test('placement : miniatures des photos évitées sans jamais masquer', () => {
+    const size = { width: 400, height: 300 };
+    // Vignette posée à droite de l'étape : la fiche part à gauche.
+    const pin = { x: 115, y: 85, w: 40, h: 30 };
+    const [dodge] = placeInfoLabels([{ x: 100, y: 100, w: 80, h: 20, gap: 10 }], { ...size, soft: [pin] });
+    assert.equal(dodge.side, 'left');
+    // Miniatures tout autour : la fiche ordinaire n'est pas masquée, elle
+    // prend la place qui en recouvre le moins (et passe par-dessus).
+    const around = [
+        { x: 105, y: 80, w: 100, h: 40 },  // droite (large)
+        { x: 0, y: 92, w: 95, h: 16 },     // gauche (fine)
+        { x: 0, y: 0, w: 400, h: 90 },     // tout le dessus
+        { x: 0, y: 110, w: 400, h: 190 },  // tout le dessous
+    ];
+    const [crowded] = placeInfoLabels([{ x: 100, y: 100, w: 80, h: 20, gap: 10 }], { ...size, soft: around });
+    assert.ok(crowded, 'jamais masquée par une miniature');
+    assert.equal(crowded.side, 'left');
+    // Un obstacle strict reste prioritaire sur une miniature.
+    const [strict] = placeInfoLabels([{ x: 100, y: 100, w: 80, h: 20, gap: 10 }],
+        { ...size, obstacles: [{ x: 60, y: 95, w: 10, h: 10 }], soft: [pin] });
+    assert.notEqual(strict.side, 'left');
+    assert.notEqual(strict.side, 'right');
+});
+
 test('visibilité en fondu : apparition, disparition, saut en arrière', () => {
     const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≈ ${expected}`);
     const vis = createInfoVisibility();
