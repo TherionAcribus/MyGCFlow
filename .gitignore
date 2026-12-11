@@ -43,6 +43,8 @@ images/
 # Et pour parcours_photos/ (paths.parcours_photos_dir()) : photos envoyées
 # depuis la page Parcours en développement.
 parcours_photos/
+# Tuiles d'altitude téléchargées (paths.elevation_tiles_dir(), elevation.py).
+elevation_tiles/
 
 # Runtimes de test laissés par un lancement manuel du harnais Playwright.
 .e2e_runtime*/
