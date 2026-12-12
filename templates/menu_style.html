@@ -188,6 +188,22 @@
                             <small id="ignUnavailableHint" class="form-hint text-warning" hidden></small>
                         </div>
 
+                        <!-- Clé API Stadia Maps : préférence GLOBALE (pas un
+                             réglage de thème — un thème exporté ne doit jamais
+                             diffuser une clé personnelle), d'où l'absence du
+                             badge « Thème » sur cette section. -->
+                        <div class="map-options mt-3">
+                            <h6 class="map-options-title">
+                                <i class="ti ti-key text-muted me-1"></i><label for="inputStadiaApiKey" class="mb-0">{{ _("Clé API Stadia Maps (facultative)") }}</label>
+                            </h6>
+                            <div class="row g-2">
+                                <div class="col-12 col-md-6">
+                                    <input type="text" id="inputStadiaApiKey" class="form-control form-control-sm font-monospace" autocomplete="off" spellcheck="false" maxlength="200">
+                                </div>
+                            </div>
+                            <small class="form-hint text-muted">{{ _("Sans clé, les fonds Toner, Aquarelle, Terrain et Randonnée dépendent d'une tolérance de Stadia Maps pour localhost, aux limites non publiées (risque d'erreurs 429). Une clé gratuite, créée sur") }} <a href="https://client.stadiamaps.com" target="_blank" rel="noopener">stadiamaps.com</a>{{ _(", lève cette dépendance.") }}</small>
+                        </div>
+
                         <!-- Options propres au fond choisi (une seule visible à la
                              fois) : Vector ou Toner. -->
                         <div class="row mt-1">

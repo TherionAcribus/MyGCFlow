@@ -15,15 +15,20 @@ Code : `static/js/basemaps.js` (couches, bascule, tuiles), menu dans
 | `vectorMap` | Carte vectorielle des pays (couleurs du thème) | fichier local `static/json/world-countries-50m.topo.json` | monde |
 | `planIGN` | Plan IGN v2 | IGN Géoplateforme (data.geopf.fr) | **France** (outre-mer compris) |
 
-Ajouter un fond : une couche dans `addMaps()` + `registerBasemap(id, …)` (pour
-un style Stadia sans option, une entrée de `STADIA_TOPO_LAYERS` suffit), une
-carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
+Ajouter un fond : son cas dans `createRasterBasemapSource()` (basemaps.js —
+**endroit unique** où la source de tuiles d'un fond raster est définie,
+partagée par les couches de la carte, le remplacement de source du Toner et
+les vignettes de thèmes ; pour un style Stadia sans option, une entrée de
+`STADIA_TOPO_LAYERS` suffit, la fabrique la couvre déjà), une couche dans
+`addMaps()` + `registerBasemap(id, …)` (inutile pour les styles de
+`STADIA_TOPO_LAYERS` : la boucle d'`addMaps()` pose leurs couches toute
+seule), une carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
 `TILE_PROVIDERS` (`settings_manager.py`), l'hôte dans `TILE_HOST_PATTERNS` de
 `tests/e2e/base-test.mjs`, et la vignette `static/images/<id>.webp` (600×200).
 Pour un style Stadia retina-capable (cf. section suivante), l'option
-`retina: true` fait partie de la recette : sur la source de la couche **et**
-sur la source-sonde de `getBasemapTileUrl` (vignettes de thèmes), pour que
-vignette et carte demandent la même url @2x et partagent le cache.
+`retina: true` fait partie de la recette : elle se pose **dans la fabrique**,
+qui est la seule source de vérité — vignette et carte demandent ainsi la même
+url @2x et partagent le cache.
 
 ## Tuiles retina @2x (Stadia)
 
@@ -138,6 +143,20 @@ autre erreur (réseau, 5xx) reste comptée. Le fond `planIGN` a un fond blanc,
 comme les tuiles blanches que le service renvoie aux petits zooms hors de
 France.
 
+### Annulation des tuiles abandonnées
+
+Quand l'utilisateur navigue vite ou que la caméra vole, des tuiles sortent de
+l'écran avant d'avoir fini de charger : le renderer OpenLayers les évince de
+son cache, ce qui les **détruit** par `dispose()` (fait vérifié dans le bundle
+vendoré, OL 10.6). `ignTileLoader` branche un `AbortController` sur ce signal
+(`tile_dispose_abort.mjs`, module pur testé par
+`tests/js/tile_dispose_abort.test.mjs`) : le `fetch`, le décodage et la
+transformation d'une tuile évincée sont abandonnés au lieu de se poursuivre
+pour rien. Une annulation n'est **pas** une erreur : la tuile est morte, rien
+n'est compté — le comptage de `tile_retry.mjs` n'est pas faussé. Le patch
+survit aux relances de `tile_retry.mjs` (qui ré-invoquent la tileLoadFunction
+sur la même tuile) : posé une fois, il aborte toujours la tentative courante.
+
 ### Relevé
 
 `getBasemapSnapshot()` : fond choisi (`chosen`) et affiché (`active`),
@@ -189,3 +208,16 @@ regardées » visé par la politique d'usage d'OSM ci-dessous.
   (prévue pour le développement, limites non publiées, 429 au-delà). Palier
   gratuit réservé à l'usage non commercial ; l'usage en vidéo y est permis
   pour un projet non commercial.
+  Une **clé API gratuite** (créée sur client.stadiamaps.com) peut être
+  enregistrée dans l'onglet Style › Cartes, champ « Clé API Stadia Maps » :
+  toutes les requêtes de tuiles Stadia la portent alors (`api_key=…` dans
+  l'url, posé par `ol.source.StadiaMaps` — verrouillé par
+  `tests/js/stadia_retina.test.mjs`) et les limites deviennent celles du
+  palier gratuit du compte, publiées et prévisibles, au lieu de la tolérance
+  localhost. C'est une **préférence globale** (`stadia_api_key` dans
+  settings.json), jamais un réglage de thème : un thème exporté ne doit pas
+  diffuser une clé personnelle. À la saisie, `applyStadiaApiKey()`
+  (basemaps.js) recrée les sources des couches Stadia pour que les tuiles
+  partent avec la clé à jour sans rechargement ; la fabrique
+  `createRasterBasemapSource` relit la clé à chaque construction, vignettes
+  de thèmes comprises.

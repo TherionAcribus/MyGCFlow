@@ -58,3 +58,27 @@ test('StadiaMaps sans retina — pas d\'@2x (comportement antérieur)', () => {
     assert.ok(!tileUrlOf(source).includes('@2x'), 'url en 1x sans l\'option');
     assert.equal(source.getTilePixelRatio(1), 1, 'tilePixelRatio 1');
 });
+
+// Verrouille l'assemblage de la clé API dans l'url du bundle vendored :
+// `?api_key=` vient APRÈS l'extension (…/{y}@2x.png?api_key=…), donc les deux
+// marqueurs doivent cohabiter. La clé est posée par la fabrique de basemaps.js
+// quand l'utilisateur en a enregistré une (préférence globale stadia_api_key).
+test('StadiaMaps apiKey — api_key dans l\'url, après le @2x', () => {
+    const source = new ol.source.StadiaMaps({ layer: 'outdoors', retina: true, apiKey: 'CLEF' });
+    const url = tileUrlOf(source);
+    assert.ok(url.includes('api_key=CLEF'), 'api_key dans l\'url');
+    assert.ok(url.includes('@2x'), 'retina toujours actif');
+    assert.ok(url.indexOf('@2x') < url.indexOf('api_key=CLEF'), 'le ?api_key= vient après l\'extension');
+});
+
+test('StadiaMaps sans apiKey — pas d\'api_key dans l\'url', () => {
+    const source = new ol.source.StadiaMaps({ layer: 'outdoors', retina: true });
+    assert.ok(!tileUrlOf(source).includes('api_key'), 'pas de paramètre api_key');
+});
+
+test('StadiaMaps apiKey vide — pas de paramètre api_key (retrait de la clé)', () => {
+    // basemaps.js passe la clé trimée : une chaîne vide ne doit produire
+    // aucun paramètre (comportement falsy du bundle).
+    const source = new ol.source.StadiaMaps({ layer: 'outdoors', retina: true, apiKey: '' });
+    assert.ok(!tileUrlOf(source).includes('api_key'), 'chaîne vide = pas de paramètre');
+});

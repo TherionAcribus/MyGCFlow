@@ -36,6 +36,7 @@ from settings_manager import (
     coerce_poses_archived_display,
     coerce_profile,
     coerce_recording_settings,
+    coerce_stadia_api_key,
     coerce_theme,
     coerce_undated_archives,
     get_settings_manager,
@@ -121,6 +122,10 @@ def api_get_settings():
         'zones_display': s.zones_display,
         'evolution_zones_display': s.evolution_zones_display,
         'labs_receive_token': s.labs_receive_token,
+        # Clé API Stadia Maps : renvoyée au client car ce sont les requêtes de
+        # tuiles du navigateur qui la portent — la cacher ici n'ajouterait
+        # rien (elle est lisible dans les urls des tuiles).
+        'stadia_api_key': s.stadia_api_key,
         'recording': asdict(s.recording),
         'recording_configured': s.recording_configured,
         'animation': asdict(s.animation),
@@ -359,6 +364,13 @@ def api_put_settings():
                 data.get('main_discovery_sources'), current.main_discovery_sources
             )
 
+        # Clé API Stadia Maps : réécrite seulement si envoyée. Chaîne vide
+        # admise : elle retire la clé. Préférence globale — jamais dans un
+        # thème, qui la diffuserait à l'export.
+        stadia_api_key = current.stadia_api_key
+        if 'stadia_api_key' in data:
+            stadia_api_key = coerce_stadia_api_key(data.get('stadia_api_key'))
+
         # `replace` part de l'existant : un champ absent de cette liste (jetons
         # des favoris, compteurs internes, préférences ajoutées plus tard)
         # est conservé tel quel. Reconstruire `AppSettings(...)` champ par
@@ -382,6 +394,7 @@ def api_put_settings():
             map_framing=map_framing,
             locationless_display=locationless_display,
             main_discovery_sources=main_discovery_sources,
+            stadia_api_key=stadia_api_key,
             labs_auto_fetch_coords=(
                 data['labs_auto_fetch_coords']
                 if isinstance(data.get('labs_auto_fetch_coords'), bool)

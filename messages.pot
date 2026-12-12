@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-11 07:54+0100\n"
+"POT-Creation-Date: 2026-12-12 15:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -762,52 +762,52 @@ msgstr ""
 msgid "Archivée"
 msgstr ""
 
-#: settings_manager.py:3643
+#: settings_manager.py:3667
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
 "lettre ou un chiffre est nécessaire)"
 msgstr ""
 
-#: blueprints/profiles.py:607 settings_manager.py:3683 settings_manager.py:3760
-#: settings_manager.py:3812
+#: blueprints/profiles.py:620 settings_manager.py:3707 settings_manager.py:3784
+#: settings_manager.py:3836
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr ""
 
-#: settings_manager.py:3704
+#: settings_manager.py:3728
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr ""
 
-#: settings_manager.py:3740 settings_manager.py:3765
+#: settings_manager.py:3764 settings_manager.py:3789
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr ""
 
-#: settings_manager.py:3777
+#: settings_manager.py:3801
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr ""
 
-#: settings_manager.py:3793
+#: settings_manager.py:3817
 msgid "Mode de thème inconnu"
 msgstr ""
 
-#: settings_manager.py:3796
+#: settings_manager.py:3820
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr ""
 
-#: settings_manager.py:3990
+#: settings_manager.py:4014
 msgid "Payload invalide"
 msgstr ""
 
-#: settings_manager.py:3993
+#: settings_manager.py:4017
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr ""
 
-#: settings_manager.py:3997
+#: settings_manager.py:4021
 msgid "Section 'profile' manquante"
 msgstr ""
 
@@ -925,10 +925,10 @@ msgstr ""
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
 #: templates/menu_data_parcours.html:629 templates/menu_images.html:118
-#: templates/menu_stats.html:71 templates/menu_style.html:346
-#: templates/menu_style.html:371 templates/menu_style.html:396
-#: templates/menu_style.html:424 templates/menu_style.html:455
-#: templates/menu_style.html:483 templates/modal_evolution.html:18
+#: templates/menu_stats.html:71 templates/menu_style.html:362
+#: templates/menu_style.html:387 templates/menu_style.html:412
+#: templates/menu_style.html:440 templates/menu_style.html:471
+#: templates/menu_style.html:499 templates/modal_evolution.html:18
 #: templates/modal_evolution.html:60 templates/modal_evolution.html:84
 #: templates/modal_loading.html:14 templates/stats_page.html:592
 #: templates/stats_page.html:667 templates/stats_page.html:754
@@ -1831,13 +1831,13 @@ msgstr ""
 msgid "Requête d'altitude invalide"
 msgstr ""
 
-#: blueprints/profiles.py:513
+#: blueprints/profiles.py:526
 msgid ""
 "Le renommage n'est pas autorisé via cet endpoint, utilisez "
 "/api/profiles/<name>/rename"
 msgstr ""
 
-#: blueprints/profiles.py:541
+#: blueprints/profiles.py:554
 msgid "Nouveau nom manquant"
 msgstr ""
 
@@ -1898,26 +1898,24 @@ msgstr ""
 msgid "Musique"
 msgstr ""
 
-#: static/js/basemaps.js:263
-msgid ""
-"Certaines tuiles de la carte n'ont pas pu être chargées (connexion "
-"instable ?)."
+#: static/js/basemaps.js:370
+msgid "Certaines tuiles de la carte n'ont pas pu être chargées."
 msgstr ""
 
-#: static/js/basemaps.js:265 static/js/basemaps.js:302
-#: static/js/basemaps.js:871 static/js/basemaps.js:1146 static/js/ui.js:2941
+#: static/js/basemaps.js:372 static/js/basemaps.js:422
+#: static/js/basemaps.js:1081 static/js/basemaps.js:1422 static/js/ui.js:2941
 #: static/js/ui.js:2978 static/js/ui.js:3000
 msgid "Carte"
 msgstr ""
 
-#: static/js/basemaps.js:300
+#: static/js/basemaps.js:420
 #, python-brace-format
 msgid ""
 "${count} tuile(s) de carte n'ont pas pu être chargées pendant "
 "l'enregistrement : la vidéo peut comporter des zones vides."
 msgstr ""
 
-#: static/js/basemaps.js:870
+#: static/js/basemaps.js:1080
 #, python-brace-format
 msgid ""
 "Les fonds IGN ne couvrent que la France : ${count} cache(s) affichée(s) "
@@ -1925,7 +1923,7 @@ msgid ""
 "affichées."
 msgstr ""
 
-#: static/js/basemaps.js:915
+#: static/js/basemaps.js:1125
 #, python-brace-format
 msgid ""
 "Indisponible : ${count} cache(s) affichée(s) hors de France. Les fonds "
@@ -1933,7 +1931,7 @@ msgid ""
 "mer compris) — un filtre suffit."
 msgstr ""
 
-#: static/js/basemaps.js:1145
+#: static/js/basemaps.js:1421
 #, python-brace-format
 msgid ""
 "Plan IGN indisponible : ${count} cache(s) affichée(s) hors de France. "
@@ -5986,7 +5984,7 @@ msgstr ""
 #: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:598
 #: static/js/stats_page_dashboard.js:607 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:5324
-#: templates/menu_filtre.html:87 templates/menu_style.html:372
+#: templates/menu_filtre.html:87 templates/menu_style.html:388
 #: templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr ""
@@ -6429,7 +6427,7 @@ msgstr ""
 msgid "Garder"
 msgstr ""
 
-#: static/js/labs.js:938 templates/menu_style.html:484
+#: static/js/labs.js:938 templates/menu_style.html:500
 msgid "Remplacer"
 msgstr ""
 
@@ -7148,9 +7146,9 @@ msgstr ""
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
 #: templates/menu_stats.html:594 templates/menu_style.html:52
-#: templates/menu_style.html:333 templates/menu_style.html:365
-#: templates/menu_style.html:390 templates/menu_style.html:418
-#: templates/menu_style.html:441 templates/menu_style.html:477
+#: templates/menu_style.html:349 templates/menu_style.html:381
+#: templates/menu_style.html:406 templates/menu_style.html:434
+#: templates/menu_style.html:457 templates/menu_style.html:493
 #: templates/modal_evolution.html:9 templates/modal_evolution.html:39
 #: templates/modal_evolution.html:78 templates/modal_first_use.html:33
 #: templates/modal_infos.html:11 templates/modal_video_ready.html:11
@@ -7371,7 +7369,7 @@ msgstr ""
 
 #: static/js/parcours_cards_ui.mjs:338 static/js/parcours_cards_ui.mjs:341
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:990 templates/menu_style.html:397
+#: static/js/profiles.js:990 templates/menu_style.html:413
 msgid "Réinitialiser"
 msgstr ""
 
@@ -10470,7 +10468,7 @@ msgid "Thème par défaut"
 msgstr ""
 
 #: static/js/profiles.js:1140 static/js/stats_page.js:542
-#: templates/menu_style.html:414
+#: templates/menu_style.html:430
 msgid "Modifications non enregistrées"
 msgstr ""
 
@@ -10535,16 +10533,16 @@ msgstr ""
 msgid "Enregistrer dans un nouveau thème"
 msgstr ""
 
-#: static/js/profiles.js:2822 templates/menu_style.html:332
+#: static/js/profiles.js:2822 templates/menu_style.html:348
 #: templates/stats_page.html:172
 msgid "Nouveau thème"
 msgstr ""
 
-#: static/js/profiles.js:2828 templates/menu_style.html:456
+#: static/js/profiles.js:2828 templates/menu_style.html:472
 msgid "Enregistrer le thème"
 msgstr ""
 
-#: static/js/profiles.js:2828 templates/menu_style.html:347
+#: static/js/profiles.js:2828 templates/menu_style.html:363
 #: templates/stats_page.html:755
 msgid "Créer"
 msgstr ""
@@ -11303,14 +11301,14 @@ msgstr ""
 #: static/js/stats_page_dashboard.js:348 templates/_app_header.html:52
 #: templates/menu_cards_parcours.html:200 templates/menu_info_parcours.html:233
 #: templates/menu_options.html:34 templates/menu_stats.html:387
-#: templates/menu_style.html:227 templates/stats_page.html:887
+#: templates/menu_style.html:243 templates/stats_page.html:887
 msgid "Clair"
 msgstr ""
 
 #: static/js/stats_page_dashboard.js:349 templates/_app_header.html:53
 #: templates/menu_cards_parcours.html:197 templates/menu_info_parcours.html:236
 #: templates/menu_options.html:35 templates/menu_stats.html:386
-#: templates/menu_style.html:230 templates/stats_page.html:888
+#: templates/menu_style.html:246 templates/stats_page.html:888
 msgid "Sombre"
 msgstr ""
 
@@ -23655,7 +23653,7 @@ msgstr ""
 msgid "Autres options d'enregistrement"
 msgstr ""
 
-#: templates/menu_style.html:29 templates/menu_style.html:440
+#: templates/menu_style.html:29 templates/menu_style.html:456
 msgid "Enregistrer sous…"
 msgstr ""
 
@@ -23684,7 +23682,7 @@ msgstr ""
 msgid "Stamen Toner"
 msgstr ""
 
-#: templates/menu_style.html:119 templates/menu_style.html:197
+#: templates/menu_style.html:119 templates/menu_style.html:213
 msgid "Carte vectorielle"
 msgstr ""
 
@@ -23730,134 +23728,149 @@ msgid ""
 "régional."
 msgstr ""
 
-#: templates/menu_style.html:201
+#: templates/menu_style.html:197
+msgid "Clé API Stadia Maps (facultative)"
+msgstr ""
+
+#: templates/menu_style.html:204
+msgid ""
+"Sans clé, les fonds Toner, Aquarelle, Terrain et Randonnée dépendent "
+"d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
+"(risque d'erreurs 429). Une clé gratuite, créée sur"
+msgstr ""
+
+#: templates/menu_style.html:204
+msgid ", lève cette dépendance."
+msgstr ""
+
+#: templates/menu_style.html:217
 msgid "Définit la couleur des contours de la carte"
 msgstr ""
 
-#: templates/menu_style.html:201
+#: templates/menu_style.html:217
 msgid "Couleur contour"
 msgstr ""
 
-#: templates/menu_style.html:202
+#: templates/menu_style.html:218
 msgid "Cliquez pour choisir la couleur des contours"
 msgstr ""
 
-#: templates/menu_style.html:205
+#: templates/menu_style.html:221
 msgid "Définit la couleur de remplissage de la carte"
 msgstr ""
 
-#: templates/menu_style.html:205
+#: templates/menu_style.html:221
 msgid "Couleur remplissage"
 msgstr ""
 
-#: templates/menu_style.html:206
+#: templates/menu_style.html:222
 msgid "Cliquez pour choisir la couleur de remplissage"
 msgstr ""
 
-#: templates/menu_style.html:209
+#: templates/menu_style.html:225
 msgid "Définit la couleur de fond de la carte"
 msgstr ""
 
-#: templates/menu_style.html:209
+#: templates/menu_style.html:225
 msgid "Couleur fond"
 msgstr ""
 
-#: templates/menu_style.html:210
+#: templates/menu_style.html:226
 msgid "Cliquez pour choisir la couleur de fond"
 msgstr ""
 
-#: templates/menu_style.html:213
+#: templates/menu_style.html:229
 msgid "Définit l'épaisseur des contours de la carte (0 = aucun contour)"
 msgstr ""
 
-#: templates/menu_style.html:213
+#: templates/menu_style.html:229
 msgid "Largeur contour (0 = aucun)"
 msgstr ""
 
-#: templates/menu_style.html:215
+#: templates/menu_style.html:231
 msgid "Faites glisser pour ajuster l'épaisseur"
 msgstr ""
 
-#: templates/menu_style.html:223 templates/menu_style.html:225
+#: templates/menu_style.html:239 templates/menu_style.html:241
 msgid "Style Toner"
 msgstr ""
 
-#: templates/menu_style.html:248
+#: templates/menu_style.html:264
 msgid "Aperçu du flash"
 msgstr ""
 
-#: templates/menu_style.html:250
+#: templates/menu_style.html:266
 msgid ""
 "Rejoue le flash en boucle sur quelques caches visibles, sans lancer "
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
 " En mode « Couleurs GC », plusieurs types de caches clignotent ensemble."
 msgstr ""
 
-#: templates/menu_style.html:308
+#: templates/menu_style.html:324
 msgid "Titre et informations"
 msgstr ""
 
-#: templates/menu_style.html:337 templates/menu_style.html:338
+#: templates/menu_style.html:353 templates/menu_style.html:354
 #: templates/stats_page.html:184
 msgid "Nom du thème"
 msgstr ""
 
-#: templates/menu_style.html:361
+#: templates/menu_style.html:377
 msgid "Confirmer la suppression"
 msgstr ""
 
-#: templates/menu_style.html:362 templates/menu_style.html:387
+#: templates/menu_style.html:378 templates/menu_style.html:403
 #: templates/modal_evolution.html:75
 msgid "Cette action est définitive"
 msgstr ""
 
-#: templates/menu_style.html:368
+#: templates/menu_style.html:384
 msgid "Êtes-vous sûr de vouloir supprimer ce thème ?"
 msgstr ""
 
-#: templates/menu_style.html:386
+#: templates/menu_style.html:402
 msgid "Confirmer la réinitialisation"
 msgstr ""
 
-#: templates/menu_style.html:393
+#: templates/menu_style.html:409
 msgid "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 msgstr ""
 
-#: templates/menu_style.html:415
+#: templates/menu_style.html:431
 msgid "Le thème actif a été modifié"
 msgstr ""
 
-#: templates/menu_style.html:421
+#: templates/menu_style.html:437
 msgid "Vous avez des modifications non enregistrées."
 msgstr ""
 
-#: templates/menu_style.html:425
+#: templates/menu_style.html:441
 msgid "Abandonner"
 msgstr ""
 
-#: templates/menu_style.html:426
+#: templates/menu_style.html:442
 msgid "Enregistrer et charger"
 msgstr ""
 
-#: templates/menu_style.html:445
+#: templates/menu_style.html:461
 msgid "Thème de destination"
 msgstr ""
 
-#: templates/menu_style.html:446
+#: templates/menu_style.html:462
 msgid "Choisir un thème ou saisir un nouveau nom"
 msgstr ""
 
-#: templates/menu_style.html:447
+#: templates/menu_style.html:463
 msgid ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
 msgstr ""
 
-#: templates/menu_style.html:473
+#: templates/menu_style.html:489
 msgid "Remplacer le thème ?"
 msgstr ""
 
-#: templates/menu_style.html:474
+#: templates/menu_style.html:490
 msgid "Les réglages enregistrés du thème seront perdus"
 msgstr ""
 

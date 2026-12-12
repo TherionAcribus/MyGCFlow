@@ -548,6 +548,13 @@ class AppSettings:
     # Même rôle pour le favori « MyGCFlow — Mes logs » (/api/logs/receive), distinct du
     # jeton Labs : révoquer l'un ne casse pas l'autre favori.
     logs_receive_token: str = ""
+    # Clé API Stadia Maps (fonds Toner, Aquarelle, Terrain, Randonnée), saisie
+    # dans l'onglet Style › Cartes. Préférence GLOBALE, jamais un réglage de
+    # thème : les thèmes sont exportables et une clé personnelle y serait
+    # diffusée. Vide = requêtes sans clé, sous la tolérance localhost de
+    # Stadia (docs/fonds-de-carte.md). Conservée au reset : c'est un
+    # identifiant de l'installation plutôt qu'une préférence d'affichage.
+    stadia_api_key: str = ""
     # Le favori collecte incrémentalement depuis le dernier export ; ce
     # drapeau (posé depuis la carte « Mes logs ») force la prochaine à tout
     # relire, puis retombe à False dès que le favori l'a lu.
@@ -1545,6 +1552,17 @@ def coerce_infos_template(value, fallback: str = '{date} · {actives}') -> str:
     return value.replace('\r\n', ' ').replace('\r', ' ').replace('\n', ' ')[:200]
 
 
+def coerce_stadia_api_key(value) -> str:
+    """Clé API Stadia Maps ; non-texte ou vide → chaîne vide (pas de clé).
+
+    Une clé n'a jamais d'espace significatif : elle est trimée. La chaîne vide
+    est admise : elle retire la clé. Plafonnée à 200 caractères, comme les
+    autres textes libres (modèles de lignes d'infos)."""
+    if not isinstance(value, str):
+        return ""
+    return value.strip()[:200]
+
+
 def coerce_settings(d: dict) -> AppSettings:
     s = AppSettings()
     if isinstance(d, dict):
@@ -1603,6 +1621,7 @@ def coerce_settings(d: dict) -> AppSettings:
         s.labs_receive_token = str(token) if token else ""
         token = d.get("logs_receive_token")
         s.logs_receive_token = str(token) if token else ""
+        s.stadia_api_key = coerce_stadia_api_key(d.get("stadia_api_key"))
         s.logs_collect_full_once = d.get("logs_collect_full_once") is True
         # Périmètre du favori : une valeur inconnue retombe au défaut.
         scope = d.get("logs_collect_scope")
@@ -3610,6 +3629,11 @@ class SettingsManager:
                 # installés.
                 labs_receive_token=current.labs_receive_token,
                 logs_receive_token=current.logs_receive_token,
+                # La clé Stadia est un identifiant de l'installation plutôt
+                # qu'une préférence d'affichage : la réinitialisation ne doit
+                # pas obliger à la ressaisir (la vider se fait dans l'onglet
+                # Style › Cartes).
+                stadia_api_key=current.stadia_api_key,
             )
         )
 

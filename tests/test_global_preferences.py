@@ -542,6 +542,29 @@ class LabsAutomationSettingsCoercionTests(unittest.TestCase):
             coerce_settings({"labs_receive_token": None}).labs_receive_token, "")
 
 
+class StadiaApiKeyCoercionTests(unittest.TestCase):
+    """Clé API Stadia Maps : texte libre trimé, vide = pas de clé.
+
+    Préférence globale — jamais un réglage de thème (un thème exporté ne doit
+    pas diffuser une clé personnelle).
+    """
+
+    def test_a_key_round_trips_trimmed(self):
+        self.assertEqual(
+            coerce_settings({"stadia_api_key": "  abc-123  "}).stadia_api_key, "abc-123")
+
+    def test_missing_or_non_string_values_mean_no_key(self):
+        self.assertEqual(coerce_settings({}).stadia_api_key, "")
+        self.assertEqual(coerce_settings({"stadia_api_key": None}).stadia_api_key, "")
+        self.assertEqual(coerce_settings({"stadia_api_key": 42}).stadia_api_key, "")
+
+    def test_whitespace_only_mean_no_key(self):
+        self.assertEqual(coerce_settings({"stadia_api_key": "   "}).stadia_api_key, "")
+
+    def test_an_overlong_key_is_capped(self):
+        self.assertEqual(len(coerce_settings({"stadia_api_key": "x" * 500}).stadia_api_key), 200)
+
+
 class RecordingConfiguredFlagTests(unittest.TestCase):
     """Drapeau qui pilote la reprise des anciens réglages du localStorage.
 
@@ -761,6 +784,37 @@ class SettingsApiTests(unittest.TestCase):
         self.client.put('/api/settings', json={'theme': 'dark'})
         self.assertEqual(
             self.manager.get_app_settings().labs_receive_token, "tok-test")
+
+    def test_stadia_api_key_round_trips_and_empty_removes_it(self):
+        # La clé est exposée au client (ce sont les requêtes de tuiles du
+        # navigateur qui la portent), trimée à l'écriture, et la chaîne vide
+        # la retire.
+        self.assertEqual(self.client.get('/api/settings').get_json()['stadia_api_key'], "")
+        self.assertEqual(
+            self.client.put('/api/settings', json={'stadia_api_key': '  clef-1  '}).status_code, 200)
+        self.assertEqual(self.client.get('/api/settings').get_json()['stadia_api_key'], 'clef-1')
+        self.client.put('/api/settings', json={'stadia_api_key': ''})
+        self.assertEqual(self.client.get('/api/settings').get_json()['stadia_api_key'], "")
+
+    def test_stadia_api_key_survives_unrelated_patches_and_reset(self):
+        # Une écriture d'une autre préférence ne doit pas perdre la clé ; la
+        # réinitialisation non plus — c'est un identifiant de l'installation
+        # plutôt qu'une préférence d'affichage (comme les jetons des favoris).
+        self.client.put('/api/settings', json={'stadia_api_key': 'clef-1'})
+        self.client.put('/api/settings', json={'theme': 'dark'})
+        self.assertEqual(
+            self.manager.get_app_settings().stadia_api_key, 'clef-1')
+        self.assertEqual(self.client.post('/api/settings/reset').status_code, 200)
+        self.assertEqual(
+            self.client.get('/api/settings').get_json()['stadia_api_key'], 'clef-1')
+
+    def test_stadia_api_key_is_no_theme_setting(self):
+        # Un thème exporté ne doit jamais diffuser une clé personnelle : rien
+        # dans le profil sérialisé ne la porte.
+        self.client.put('/api/settings', json={'stadia_api_key': 'clef-1'})
+        uid = self.client.post('/api/profiles', json={'name': 'Alpha'}).get_json()['uid']
+        profile = self.client.get(f'/api/profiles/Alpha').get_json()
+        self.assertNotIn('clef-1', json.dumps(profile))
 
     def test_logs_bookmarklet_state_survives_settings_patch(self):
         # Même règle pour le favori « Mes logs » : avant la reprise par

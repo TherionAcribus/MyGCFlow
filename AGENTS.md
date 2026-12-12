@@ -905,7 +905,13 @@ tentatives, backoff ~1,2 s / ~5 s avec jitter, module pur testé par
 basemaps.js : le comptage d'erreurs (`tileErrorCount`, toast, bilan de fin
 d'enregistrement) n'a lieu qu'à l'**épuisement** des relances — ne jamais
 compter sur le premier `tileloaderror`, et penser à `tileloadend` pour
-retirer une tuile du suivi (2026-12-06).
+retirer une tuile du suivi (2026-12-06). Symétrique de la relance : l'éviction
+du cache du renderer **détruit** la tuile par `dispose()`
+(`deleteOldest()` → `pop()` + `dispose()`, vérifié dans le bundle) — signal
+utilisable pour annuler un chargement custom : `ignTileLoader` y branche un
+AbortController (`tile_dispose_abort.mjs`, posé une fois par tuile, aborte la
+tentative courante même après relance ; un abort n'est PAS une erreur, ne
+jamais le compter ni `setState(3)` une tuile morte).
 
 ## `ol.source.StadiaMaps` retina : logique interne du bundle (2026-12-06)
 

@@ -15,9 +15,11 @@ import * as pkg from './index.js';
 import { CONFIG } from './init.js';
 import { initPopupOverlay, isRecordingActive } from './mapgl.js';
 import { isLifecyclePage } from './app_mode.mjs';
+import { saveSettingsPatch } from './settings_api.mjs';
 import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
 import { tileUrlsForView, createTilePrefetcher } from './basemap_prefetch.mjs';
 import { createTileRetryHandler } from './tile_retry.mjs';
+import { abortOnDispose } from './tile_dispose_abort.mjs';
 
 // Carte de l'app. Exportée en `let` et non seulement via getMap() : mapgl.js
 // l'importe sous le nom `map` (import { olMap as map }) et profite de la liaison
@@ -37,7 +39,10 @@ let vectorTileLayer;
 // Registre des fonds de carte : { id: { layer, optionsPanelId } }. Peuplé dans
 // addMaps(). switchLayer() n'a plus besoin d'un branchement manuel par fond :
 // ajouter un fond de carte se fait en ajoutant une entrée ici (+ le bouton
-// correspondant dans menu_style.html), sans toucher switchLayer().
+// correspondant dans menu_style.html), sans toucher switchLayer(). La source
+// de tuiles d'un nouveau fond se définit dans createRasterBasemapSource()
+// (endroit unique, partagé par addMaps(), refreshStamenTonerMap() et les
+// vignettes de thèmes) — cf. « Ajouter un fond » dans docs/fonds-de-carte.md.
 const basemaps = {};
 
 function registerBasemap(id, layer, optionsPanelId = null) {
@@ -80,31 +85,65 @@ const THUMB_TILE_Z = 9;
 const THUMB_TILE_X = 254;   // lon ≈ -1.17°
 const THUMB_TILE_Y = 184;   // lat ≈ 44.65°
 
+// Clé API Stadia Maps, préférence GLOBALE saisie dans l'onglet Style › Cartes
+// — jamais un réglage de thème : un thème exporté ne doit pas diffuser une clé
+// personnelle. Relue à CHAQUE construction de source (et non figée à
+// l'évaluation du module) : les sources-sondes des vignettes et les recréations
+// d'applyStadiaApiKey() portent la valeur à jour sans intervention. Chaîne vide
+// = pas de clé : les requêtes partent sans, sous la tolérance localhost de
+// Stadia (docs/fonds-de-carte.md). ol.source.StadiaMaps n'ajoute le paramètre
+// `api_key` que si la clé est non vide (vérifié dans le bundle vendored).
+function stadiaApiKey() {
+    const key = window.userSettings?.stadia_api_key;
+    return typeof key === 'string' ? key.trim() : '';
+}
+
+// Fabrique de la source de tuiles d'un fond raster, par id de fond — ENDROIT
+// UNIQUE où cette source est définie : addMaps() (couches de la carte),
+// refreshStamenTonerMap() (remplacement de source) et getBasemapTileUrl()
+// (sources-sondes des vignettes de thèmes) passent tous par ici, donc carte
+// et vignette demandent toujours la MÊME url (retina @2x compris) et
+// partagent le cache navigateur. Ajouter un fond raster : son cas ici, plus
+// la recette de docs/fonds-de-carte.md. `tonerVariant` ('light' | 'dark')
+// choisit la couche Stadia du Toner. Retourne null pour 'vectorMap' (pas de
+// tuiles) et les id inconnus.
+//
+// retina: true sur les fonds Stadia qui le permettent (Toner, Terrain,
+// Outdoors — cf. la note retina plus haut) : reproduire exactement cette
+// logique est la raison d'être de la fabrique. L'aquarelle en est exclue
+// (pas de variante @2x chez Stadia).
+export function createRasterBasemapSource(providerId, tonerVariant = 'light') {
+    if (providerId === 'OSM') {
+        return new ol.source.OSM();
+    }
+    if (providerId === 'planIGN') {
+        return createIgnSource(IGN_LAYERS.plan);
+    }
+    if (providerId === 'watercolor') {
+        return new ol.source.StadiaMaps({ layer: 'stamen_watercolor', apiKey: stadiaApiKey() });
+    }
+    if (providerId === 'stamenToner') {
+        const layer = tonerVariant === 'dark' ? 'stamen_toner' : 'stamen_toner_lite';
+        return new ol.source.StadiaMaps({ layer, retina: true, apiKey: stadiaApiKey() });
+    }
+    if (STADIA_TOPO_LAYERS[providerId]) {
+        return new ol.source.StadiaMaps({ layer: STADIA_TOPO_LAYERS[providerId], retina: true, apiKey: stadiaApiKey() });
+    }
+    return null;
+}
+
 // URL d'UNE tuile du fond de carte `providerId` ('OSM', 'watercolor',
 // 'stamenToner'), à l'échantillon fixe ci-dessus. `tonerVariant` ('light' |
 // 'dark') choisit la couche Stadia, comme refreshStamenTonerMap(). L'URL vient
-// de la source OpenLayers réelle (getTileUrlFunction) — source de vérité
-// unique, aucun gabarit d'URL dupliqué ici. Retourne null pour 'vectorMap'
-// (pas de tuile : la vignette dessine la scène vectorielle aux couleurs du
-// thème, qui est déjà fidèle) et pour les id inconnus.
+// de la source OpenLayers réelle (getTileUrlFunction, posée par la fabrique
+// createRasterBasemapSource) — source de vérité unique, aucun gabarit d'URL
+// dupliqué ici. Retourne null pour 'vectorMap' (pas de tuile : la vignette
+// dessine la scène vectorielle aux couleurs du thème, qui est déjà fidèle)
+// et pour les id inconnus.
 export function getBasemapTileUrl(providerId, tonerVariant = 'light') {
     try {
-        let source;
-        if (providerId === 'OSM') {
-            source = new ol.source.OSM();
-        } else if (providerId === 'planIGN') {
-            source = new ol.source.XYZ({ url: ignTileUrlTemplate(IGN_LAYERS.plan) });
-        } else if (providerId === 'watercolor') {
-            source = new ol.source.StadiaMaps({ layer: 'stamen_watercolor' });
-        } else if (providerId === 'stamenToner') {
-            // retina comme la couche de la carte : la vignette et la carte
-            // demandent la MÊME url (@2x) et partagent le cache navigateur.
-            source = new ol.source.StadiaMaps({ layer: tonerVariant === 'dark' ? 'stamen_toner' : 'stamen_toner_lite', retina: true });
-        } else if (STADIA_TOPO_LAYERS[providerId]) {
-            source = new ol.source.StadiaMaps({ layer: STADIA_TOPO_LAYERS[providerId], retina: true });
-        } else {
-            return null;
-        }
+        const source = createRasterBasemapSource(providerId, tonerVariant);
+        if (!source) return null;
         const tileUrlFunction = source.getTileUrlFunction();
         const projection = source.getProjection?.() || ol.proj.get('EPSG:3857');
         return tileUrlFunction(
@@ -214,8 +253,8 @@ function handleTileLoadError() {
     lastTileErrorToastAt = now;
     try {
         const msg = pkg.t
-            ? pkg.t('Certaines tuiles de la carte n\'ont pas pu être chargées (connexion instable ?).')
-            : 'Certaines tuiles de la carte n\'ont pas pu être chargées (connexion instable ?).';
+            ? pkg.t('Certaines tuiles de la carte n\'ont pas pu être chargées.')
+            : 'Certaines tuiles de la carte n\'ont pas pu être chargées.';
         pkg.showToast && pkg.showToast(msg, 'warning', pkg.t ? pkg.t('Carte') : 'Carte', 6000);
     } catch(_) {}
 }
@@ -335,19 +374,20 @@ export function addMaps() {
 
     let defaultSettings = pkg.options.map;
 
-    // Utilisation de l'objet global 'ol' pour accéder aux classes d'OpenLayers
+    // Les sources viennent toutes de la fabrique createRasterBasemapSource()
+    // (endroit unique de leur définition, partagé avec les vignettes de
+    // thèmes — retina @2x compris).
     OSMLayer = new ol.layer.Tile({
-        source: new ol.source.OSM()
+        source: createRasterBasemapSource('OSM')
     });
     olMap.addLayer(OSMLayer);
     watchTileErrors(OSMLayer.getSource());
     registerBasemap('OSM', OSMLayer);
 
     stamenWatercolorLayer = new ol.layer.Tile({
-        // Pas de retina ici : l'aquarelle n'a pas de variante @2x chez Stadia
-        // (contrairement à Toner/Terrain/Outdoors, cf. note plus haut) —
-        // l'option y serait morte, ce fond reste en tuiles 1×.
-        source: new ol.source.StadiaMaps({layer: 'stamen_watercolor'})
+        // Pas de retina sur ce fond (pas de variante @2x chez Stadia, cf.
+        // note retina plus haut) : la fabrique n'en pose pas.
+        source: createRasterBasemapSource('watercolor')
     });
     olMap.addLayer(stamenWatercolorLayer);
     stamenWatercolorLayer.setVisible(false);
@@ -355,20 +395,19 @@ export function addMaps() {
     registerBasemap('watercolor', stamenWatercolorLayer);
 
     // Layer créé avec une source provisoire ; refreshStamenTonerMap() ci-dessous
-    // pose la vraie source selon le type par défaut (light/dark), pour n'avoir
-    // qu'une seule table de correspondance type -> nom de layer Stadia.
+    // pose la vraie source selon le type par défaut (light/dark).
     stamenTonerLayer = new ol.layer.Tile({
-        source: new ol.source.StadiaMaps({layer: "stamen_toner_lite", retina: true})
+        source: createRasterBasemapSource('stamenToner')
     });
     olMap.addLayer(stamenTonerLayer);
     stamenTonerLayer.setVisible(false);
-    stamenTonerLayerName = null; // source provisoire : toujours remplacée ci-dessous
+    stamenTonerVariant = null; // source provisoire : toujours remplacée ci-dessous
     refreshStamenTonerMap(defaultSettings.stamenToner);
     registerBasemap('stamenToner', stamenTonerLayer, 'tonerMapOptions');
 
-    for (const [id, layerName] of Object.entries(STADIA_TOPO_LAYERS)) {
+    for (const id of Object.keys(STADIA_TOPO_LAYERS)) {
         const layer = new ol.layer.Tile({
-            source: new ol.source.StadiaMaps({ layer: layerName, retina: true }),
+            source: createRasterBasemapSource(id),
             visible: false,
         });
         olMap.addLayer(layer);
@@ -459,42 +498,67 @@ export function refreshVectorMap(newValues){
 }
 
 
-// Nom de layer Stadia actuellement posé sur stamenTonerLayer, pour éviter de
-// recréer une source identique. Reste null tant que refreshStamenTonerMap()
-// n'a pas remplacé la source provisoire créée par addMaps().
-let stamenTonerLayerName = null;
+// Variante ('light' | 'dark') actuellement posée sur stamenTonerLayer, pour
+// éviter de recréer une source identique. Reste null tant que
+// refreshStamenTonerMap() n'a pas remplacé la source provisoire d'addMaps().
+let stamenTonerVariant = null;
 
 // rafraichit la carte StamenToner quand on change ses proprietés
 export function refreshStamenTonerMap(newValues){
-    let layerName;
+    let variant;
     if (newValues && newValues.type == "dark") {
-        layerName = 'stamen_toner';
+        variant = 'dark';
     } else if (newValues && newValues.type == "light") {
-        layerName = 'stamen_toner_lite';
+        variant = 'light';
     } else {
         // Variante inconnue (profil corrompu, valeur obsolète...) : replier sur
-        // le clair, comme switchLayer() replie sur OSM. Sans ce repli, layerName
-        // restait undefined et la source Stadia produite était invalide (aucune
-        // tuile, aucun message). On normalise aussi l'option elle-même : c'est
-        // pkg.options.map.stamenToner qui nous est passé, donc la source de
-        // vérité cesse de porter la valeur invalide (boutons du menu compris).
+        // le clair, comme switchLayer() replie sur OSM. Sans ce repli, la
+        // variante restait undefined et la source Stadia produite était
+        // invalide (aucune tuile, aucun message). On normalise aussi l'option
+        // elle-même : c'est pkg.options.map.stamenToner qui nous est passé,
+        // donc la source de vérité cesse de porter la valeur invalide (boutons
+        // du menu compris).
         console.warn(`refreshStamenTonerMap: variante Toner inconnue "${newValues && newValues.type}", repli sur light`);
-        layerName = 'stamen_toner_lite';
+        variant = 'light';
         if (newValues) newValues.type = 'light';
     }
 
     // Une source Stadia identique n'apporterait rien et jetterait le cache de
     // tuiles déjà chargées (rechargement complet à chaque appel, alors que
     // refreshStamenTonerMap() est aussi appelée à l'application d'un profil).
-    if (layerName === stamenTonerLayerName) return;
+    if (variant === stamenTonerVariant) return;
 
-    // retina comme la source provisoire d'addMaps() : tuiles @2x nettes en
-    // capture vidéo haute densité et sur écrans HiDPI (note retina plus haut).
-    const newSource = new ol.source.StadiaMaps({layer: layerName, retina: true});
+    // La fabrique pose le retina @2x comme la source provisoire d'addMaps() :
+    // tuiles nettes en capture vidéo haute densité et sur écrans HiDPI (note
+    // retina plus haut).
+    const newSource = createRasterBasemapSource('stamenToner', variant);
     watchTileErrors(newSource); // setSource() ci-dessous perd les écouteurs de l'ancienne source
     stamenTonerLayer.setSource(newSource);
-    stamenTonerLayerName = layerName;
+    stamenTonerVariant = variant;
     // Le fond du mini-aperçu « Apparence » du trait suit la variante clair/sombre.
+    pkg.drawTrailStylePreview?.();
+}
+
+
+// Recrée les sources de toutes les couches Stadia avec la clé API courante
+// (stadiaApiKey(), relue par la fabrique à chaque construction). Appelée après
+// l'enregistrement d'une clé nouvelle ou retirée : les sources construites
+// avant portent encore l'ancien régime, et seule une source neuve fait partir
+// les prochaines tuiles avec la clé à jour. La visibilité est au niveau
+// couche, rien d'autre à préserver ; jeter le cache de tuiles de l'ancienne
+// source est le but — recharger sous le nouveau régime. OSM, Plan IGN et la
+// carte vectorielle ne passent pas par Stadia : pas concernés.
+export function applyStadiaApiKey() {
+    for (const id of ['watercolor', 'stamenToner', ...Object.keys(STADIA_TOPO_LAYERS)]) {
+        const entry = basemaps[id];
+        if (!entry?.layer) continue;
+        const newSource = createRasterBasemapSource(id, stamenTonerVariant || 'light');
+        if (!newSource) continue;
+        watchTileErrors(newSource); // setSource() perd les écouteurs de l'ancienne source
+        entry.layer.setSource(newSource);
+    }
+    // Le fond du mini-aperçu « Apparence » du trait réutilise la source de la
+    // couche active : s'il montre un fond Stadia, ses tuiles changent aussi.
     pkg.drawTrailStylePreview?.();
 }
 
@@ -560,12 +624,29 @@ function blankTileCanvas() {
 // s'applique comme pour une image. `transform(canvas)` retouche les pixels
 // (estompage) ; l'image finale est un canevas, que l'ImageTile d'OpenLayers
 // accepte (setImage).
+//
+// Annulation des tuiles abandonnées : quand l'utilisateur navigue vite ou que
+// la caméra vole, les tuiles qui sortent de l'écran sont évincées du cache du
+// renderer — or leur fetch, leur décodage et leur transformation se
+// poursuivraient pour rien. Fait OpenLayers 10.6 (vérifié dans
+// static/vendor/ol/ol.js) : l'éviction du cache du renderer détruit la tuile
+// par `dispose()` (`deleteOldest()` → `pop()` + `dispose()`). C'est le signal
+// auquel est branché l'AbortController du fetch, via abortOnDispose
+// (tile_dispose_abort.mjs — posé une fois par tuile, correct face aux
+// relances de tile_retry.mjs qui ré-invoquent cette tileLoadFunction).
 function ignTileLoader(transform) {
     return (tile, src) => {
-        fetch(src, { mode: 'cors', credentials: 'omit' })
+        const controller = new AbortController();
+        abortOnDispose(tile, controller);
+        fetch(src, { mode: 'cors', credentials: 'omit', signal: controller.signal })
             .then(async (response) => {
                 if (response.status === 404) return blankTileCanvas();
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                // La destruction peut tomber entre la résolution du fetch et
+                // le décodage : sauter le travail coûteux (createImageBitmap,
+                // transform) d'une tuile morte — le catch final conclura en
+                // abort, sans marquer d'erreur.
+                if (controller.signal.aborted) throw new DOMException('Tuile détruite', 'AbortError');
                 const bitmap = await createImageBitmap(await response.blob());
                 const canvas = document.createElement('canvas');
                 canvas.width = bitmap.width;
@@ -577,7 +658,14 @@ function ignTileLoader(transform) {
                 return canvas;
             })
             .then((canvas) => tile.setImage(canvas))
-            .catch(() => tile.setState(TILE_STATE_ERROR));
+            .catch((err) => {
+                // Tuile annulée (évincée, donc détruite) : ne RIEN faire —
+                // surtout pas setState(ERROR), la tuile est morte et ce n'est
+                // pas un échec réseau : le compter fausserait le comptage de
+                // tile_retry.mjs.
+                if (err?.name === 'AbortError') return;
+                tile.setState(TILE_STATE_ERROR);
+            });
     };
 }
 
@@ -946,6 +1034,55 @@ function initMapMenuDelegation() {
         if (target.id === 'rangeIgnHillshadeOpacity') setIgnOverlayOption('hillshadeOpacity', value);
         else if (target.id === 'rangeIgnContoursOpacity') setIgnOverlayOption('contoursOpacity', value);
     });
+
+    // Clé API Stadia Maps : enregistrement debouncé (un événement par frappe,
+    // une écriture disque côté serveur chacune sans regroupement), puis
+    // recréation des sources Stadia — les prochaines tuiles partent avec la
+    // clé à jour, sans rechargement de page.
+    container.addEventListener('input', event => {
+        const target = event.target;
+        if (target.id !== 'inputStadiaApiKey') return;
+        clearTimeout(stadiaKeySaveTimer);
+        stadiaKeySaveTimer = setTimeout(() => saveStadiaApiKey(target.value), 800);
+    });
+
+    // L'input reflète la clé enregistrée. Les préférences arrivent après
+    // DOMContentLoaded (fetch du démarrage) : si elles ne sont pas encore là,
+    // la synchro attend le jalon de fin d'initialisation — sans écraser une
+    // saisie en cours.
+    syncStadiaApiKeyInput();
+    window.addEventListener('mygcflow:ready', syncStadiaApiKeyInput, { once: true });
+}
+
+let stadiaKeySaveTimer = null;
+
+// Copie la clé enregistrée dans l'input. Un champ en cours de saisie n'est
+// pas touché : sa valeur est en avance sur celle du serveur, l'écraser
+// planterait la frappe.
+function syncStadiaApiKeyInput() {
+    const input = document.getElementById('inputStadiaApiKey');
+    if (!input || document.activeElement === input) return;
+    const value = window.userSettings?.stadia_api_key;
+    input.value = typeof value === 'string' ? value : '';
+}
+
+// Enregistre la clé saisie (trimée ; vide = retrait) puis recrée les sources
+// Stadia. Valeur inchangée : rien n'est écrit ni recréé — la fabrique pose
+// déjà la clé sur les sources construites depuis.
+async function saveStadiaApiKey(rawValue) {
+    const value = String(rawValue || '').trim();
+    const current = typeof window.userSettings?.stadia_api_key === 'string'
+        ? window.userSettings.stadia_api_key.trim()
+        : '';
+    if (value === current) return;
+    // saveSettingsPatch fusionne déjà le patch dans window.userSettings
+    // (updateLocalCache) ; l'affectation ci-dessous assure la valeur trimée,
+    // seule forme que la fabrique poserait.
+    const ok = await saveSettingsPatch({ stadia_api_key: value });
+    if (!ok) return;
+    window.userSettings = window.userSettings || {};
+    window.userSettings.stadia_api_key = value;
+    applyStadiaApiKey();
 }
 
 // Clic sur la carte grisée du Plan IGN.
