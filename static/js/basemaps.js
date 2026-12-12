@@ -14,9 +14,10 @@
 import * as pkg from './index.js';
 import { CONFIG } from './init.js';
 import { initPopupOverlay, isRecordingActive } from './mapgl.js';
-import { isLifecyclePage } from './app_mode.mjs';
+import { isLifecyclePage, isParcoursPage } from './app_mode.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
+import { collectAttributionItems, drawAttributionLine, joinAttributions } from './basemap_attribution.mjs';
 import { tileUrlsForView, createTilePrefetcher } from './basemap_prefetch.mjs';
 import { createTileRetryHandler } from './tile_retry.mjs';
 import { abortOnDispose } from './tile_dispose_abort.mjs';
@@ -350,9 +351,12 @@ export function createMap(){
             // plus de tuiles et affichent un agrandissement flou du dernier niveau.
             maxZoom: 19
         }),
-        // Attribution non-repliable : les CGU d'OpenStreetMap et de Stadia Maps
-        // (Toner/Watercolor) imposent une attribution visible, y compris dans les
-        // vidéos exportées par l'app.
+        // Attribution non-repliable : les CGU d'OpenStreetMap, de Stadia Maps
+        // (Toner/Watercolor) et de l'IGN imposent une attribution visible,
+        // y compris dans les vidéos exportées. À l'écran, c'est ce contrôle
+        // DOM qui l'affiche ; mais la vidéo et l'export PNG ne composent que
+        // les canevas de la carte — l'attribution y est donc PEINTE au moment
+        // de la composition (cf. drawBasemapAttribution, appelée par mapgl.js).
         controls: [new ol.control.Attribution({ collapsible: false })]
     });
 
@@ -898,6 +902,55 @@ export function getBasemapSnapshot() {
         },
         tileErrors: tileErrorCount,
     };
+}
+
+// --- Attribution peinte dans les vidéos et exports -------------------------
+// L'attribution OpenLayers est un élément DOM : elle n'entre PAS dans la
+// vidéo ni l'export PNG, composés en peignant les seuls canevas de la carte.
+// Les licences des fonds (OSM, Stadia, IGN) l'exigent pourtant y compris là :
+// mapgl.js appelle drawBasemapAttribution() à chaque composition de frame
+// (export PNG, frames MediaRecorder, capture image par image).
+//
+// Contenu : les attributions du fond de carte ACTIF et des calques de relief
+// IGN VISIBLES (estompage, courbes), aplaties en texte et dédupliquées (Plan
+// IGN + relief portent la même attribution IGN). Seuls les registres de ce
+// module sont parcourus : les autres couches ne sont PAS collectées — en
+// particulier les crédits d'itinéraires posés par syncRouteAttribution sur
+// les couches parcours, déjà peints dans le canevas de lecture
+// (drawRouteCredits de parcours_play.mjs), qu'on ne doit pas doubler. La
+// carte vectorielle n'a pas d'attribution (données Natural Earth, domaine
+// public) : si rien n'est exigé, la chaîne est vide et rien n'est peint.
+export function getBasemapAttributionText() {
+    const items = [];
+    const collect = (layer) => {
+        if (!layer || layer.getVisible?.() !== true) return;
+        const attributions = layer.getSource?.()?.getAttributions?.();
+        if (!attributions) return;
+        items.push(...collectAttributionItems(attributions));
+    };
+    for (const { layer } of Object.values(basemaps)) collect(layer);
+    for (const layer of Object.values(ignOverlayLayers)) collect(layer);
+    return joinAttributions(items);
+}
+
+// Peint la ligne d'attribution dans la frame composée (ctx du canevas de
+// sortie, w×h en pixels de capture, ratio = densité de la capture). Même
+// style visuel que les crédits d'itinéraires de la page Parcours : une ligne
+// en bas à droite, texte noir adouci sur halo blanc. Exception Parcours : les
+// crédits d'itinéraires y occupent déjà le bas-droite du canevas de lecture —
+// la ligne est remontée d'une ligne, constante, que les crédits existent ou
+// non (simple, jamais de superposition).
+export function drawBasemapAttribution(ctx, w, h, ratio) {
+    const text = getBasemapAttributionText();
+    if (!text) return;
+    let fontFamily = 'sans-serif';
+    try {
+        fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    } catch (_) { /* environnement sans DOM : le repli suffit */ }
+    const x = w - 8 * ratio;
+    let y = h - 6 * ratio;
+    if (isParcoursPage()) y -= 15 * ratio;
+    drawAttributionLine(ctx, text, { x, y, ratio, fontFamily });
 }
 
 

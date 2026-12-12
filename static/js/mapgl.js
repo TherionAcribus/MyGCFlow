@@ -86,7 +86,7 @@ import { createMapDirtyTracker } from './map_dirty.mjs';
 // Fonds de carte extraits dans basemaps.js. `olMap` est importé sous le nom
 // `map` : c'est une liaison vivante d'ES modules, donc l'affectation faite par
 // createMap() côté basemaps.js est visible ici sans accesseur.
-import { olMap as map, prefetchBasemapTiles, resetTileErrorCount, warnIfTileErrors } from './basemaps.js';
+import { olMap as map, prefetchBasemapTiles, resetTileErrorCount, warnIfTileErrors, drawBasemapAttribution } from './basemaps.js';
 import { perfMetrics, recordingPerformanceMonitor, resetPerfMetrics } from './recording_perf.js';
 import {
     awaitAllUploads,
@@ -3350,6 +3350,9 @@ export async function exportMapImage() {
         pkg.addStatsPanelsToCanvas?.(ctx, w, h, dpr);
         pkg.addImagePanelsToCanvas?.(ctx, w, h, dpr, sampleAppearClock());
         addOverlaysToCanvas(ctx, w, h, dpr);
+        // Attribution du fond de carte, peinte dans la frame : obligation de
+        // licence — le contrôle DOM d'OpenLayers n'entre pas dans la capture.
+        drawBasemapAttribution(ctx, w, h, dpr);
         const blob = await new Promise((resolve) => mapExportCanvas.toBlob(resolve, 'image/png'));
         if (!blob) return false;
         const url = URL.createObjectURL(blob);
@@ -5355,6 +5358,8 @@ function startMrDrawLoop() {
             // Images de l'utilisateur : au-dessus des stats, sous les cartouches.
             pkg.addImagePanelsToCanvas?.(mrOutCtx, w, h, effScale, sampleAppearClock());
             addOverlaysToCanvas(mrOutCtx, w, h, effScale);
+            // Attribution du fond de carte, peinte dans la frame (licence).
+            drawBasemapAttribution(mrOutCtx, w, h, effScale);
             mapDirtyTracker.noteDraw(frameStart, signature);
         } catch(e) {
             console.warn('Composite frame error:', e);
@@ -6042,6 +6047,8 @@ async function captureElement() {
                     // Images de l'utilisateur : au-dessus des stats, sous les cartouches.
                     pkg.addImagePanelsToCanvas?.(ctx, canvasWidth, canvasHeight, dpr, sampleAppearClock());
                     addOverlaysToCanvas(ctx, canvasWidth, canvasHeight, dpr);
+                    // Attribution du fond de carte, peinte dans la frame (licence).
+                    drawBasemapAttribution(ctx, canvasWidth, canvasHeight, dpr);
 
                     // Convertir en WebP Blob puis uploader SANS bloquer la capture suivante.
                     // L'upload est mis en file (concurrence bornée) et la Promise se résout

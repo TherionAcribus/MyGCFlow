@@ -197,6 +197,28 @@ l'écran compte ses propres erreurs. Seules des tuiles sur le point d'être
 affichées sont demandées : ce n'est pas le « préchargement de tuiles non
 regardées » visé par la politique d'usage d'OSM ci-dessous.
 
+## Attribution dans les vidéos et exports
+
+Les licences des fonds (OSM, Stadia, IGN) imposent une attribution visible
+**y compris dans les vidéos exportées**. Or la vidéo et l'export PNG sont
+composés en peignant les canevas de la carte les uns sur les autres — et
+l'attribution OpenLayers est un élément DOM, qui n'y figure donc pas. Elle est
+alors **peinte dans la frame** à la composition (`drawBasemapAttribution` de
+basemaps.js, appelée aux trois points de composition de mapgl.js : export PNG,
+frames MediaRecorder, capture image par image) : une ligne en **bas à droite**,
+texte noir adouci sur halo blanc, même style que les crédits d'itinéraires de
+la page Parcours. Contenu : attributions du fond de carte **actif** et des
+calques de relief IGN **visibles** (estompage, courbes), aplaties en texte et
+dédupliquées — Plan IGN et relief portent la même attribution IGN. La carte
+vectorielle n'exige rien (Natural Earth, domaine public) : avec elle, aucune
+ligne n'est peinte. Sur la page **Parcours**, les crédits d'itinéraires
+occupent déjà le bas-droite du canevas de lecture : la ligne d'attribution y
+est décalée d'une ligne vers le haut, en permanence, pour ne jamais se
+superposer. Le calcul du texte et le dessin vivent dans le module pur
+`static/js/basemap_attribution.mjs` (tests `tests/js/basemap_attribution.test.mjs`).
+Note : le repli html2canvas de la capture image par image capture l'attribution
+DOM par accident — les deux chemins produisent désormais une attribution.
+
 ## Conditions des autres fournisseurs
 
 - **tile.openstreetmap.org** : politique d'usage de l'OSMF — attribution
