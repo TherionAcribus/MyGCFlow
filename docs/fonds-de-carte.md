@@ -125,6 +125,25 @@ nombre de caches dehors), état des calques (`overlays.hillshade/contours` :
 `enabled`, `visible`, `opacity`), compteur d'erreurs de tuiles
 (`tileErrors`). Exemple : `tests/e2e/ign-basemap.spec.mjs`.
 
+## Préchauffage pendant les vols de caméra
+
+Au départ d'un vol de caméra (suivi de caméra, enregistrement),
+`prefetchBasemapTiles` (basemaps.js) connaît déjà la destination :
+`basemap_prefetch.mjs` calcule les URLs des tuiles que le renderer demandera
+à l'atterrissage et les demande par `fetch` dès le départ du vol — elles ont
+ainsi la durée du trajet pour arriver, avec moins de zones grises dans la
+vidéo. Le mécanisme réchauffe le **cache HTTP du navigateur**, pas le cache
+de tuiles d'OpenLayers : depuis OL 10, `source.getTile()` crée une tuile
+neuve à chaque appel, hors de tout cache partagé avec le rendu — la charger
+ne préparerait rien. Le cache HTTP est en revanche commun au `fetch` de
+réchauffage et aux requêtes des tuiles réelles (requêtes CORS anonymes dans
+les deux cas). Les URLs déjà demandées ne sont pas relancées (déduplication
+LRU persistante, 2000 entrées, 150 tuiles maximum par vol) ; tout échec est
+absorbé en silence — c'est un pari, et le vrai chargement de la tuile à
+l'écran compte ses propres erreurs. Seules des tuiles sur le point d'être
+affichées sont demandées : ce n'est pas le « préchargement de tuiles non
+regardées » visé par la politique d'usage d'OSM ci-dessous.
+
 ## Conditions des autres fournisseurs
 
 - **tile.openstreetmap.org** : politique d'usage de l'OSMF — attribution

@@ -877,6 +877,21 @@ en JS quand l'opérande est fixe, ou passer par `clamp`). Les styles purs
 `tests/js/poses_point_style.test.mjs` contient un petit interprète pour
 vérifier les valeurs calculées, pas seulement la forme des expressions.
 
+## Piège OpenLayers 10 : `source.getTile()` hors du cache du rendu
+
+Depuis OL 10, le cache de tuiles a migré côté renderer :
+`source.getTile(z, x, y, …)` crée une tuile **neuve** à chaque appel, rangée
+dans aucun cache partagé avec le rendu. Tout préchargement par
+`getTile`/`tile.load()` est donc un leurre : la tuile n'est jamais
+réutilisée à l'affichage, le test `getState() !== 2` est toujours vrai (le
+budget part en totalité, même pour des tuiles déjà affichées) et les échecs
+de ces tuiles fantômes gonflent `tileErrorCount` (corrigé le 2026-12-06).
+Le préchauffage des vols de caméra passe par le **cache HTTP** du navigateur
+(`fetch` CORS anonyme, même partition que les tuiles réelles) :
+`basemap_prefetch.mjs` (`tileUrlsForView` + `createTilePrefetcher`,
+déduplication LRU persistante, erreurs absorbées en silence), utilisé par
+`prefetchBasemapTiles` de basemaps.js — cf. docs/fonds-de-carte.md.
+
 ## ECharts : police des graphiques
 
 Un graphique ECharts en canvas compose `font` à partir de `fontFamily` :

@@ -16,6 +16,7 @@ import { CONFIG } from './init.js';
 import { initPopupOverlay, isRecordingActive } from './mapgl.js';
 import { isLifecyclePage } from './app_mode.mjs';
 import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
+import { tileUrlsForView, createTilePrefetcher } from './basemap_prefetch.mjs';
 
 // Carte de l'app. Exportée en `let` et non seulement via getMap() : mapgl.js
 // l'importe sous le nom `map` (import { olMap as map }) et profite de la liaison
@@ -118,14 +119,26 @@ function tiledLayers() {
     return [...Object.values(basemaps).map(({ layer }) => layer), ...Object.values(ignOverlayLayers)];
 }
 
-// Précharge les tuiles du fond de carte actif couvrant une vue donnée. Appelé
+// Réchauffe les tuiles du fond de carte actif couvrant une vue donnée. Appelé
 // au début d'un trajet de caméra : la destination est connue dès le départ du
 // vol, les tuiles ont donc ~la durée du trajet pour arriver — moins d'attente
 // du rendu final et moins de zones grises à l'atterrissage. Seules les couches
 // visibles à source tuilée sont concernées (la couche vectorielle et les
-// sources sans getTile/getTileGrid sont ignorées).
-// `limit` borne le nombre de chargements déclenchés par appel.
+// sources sans gabarit d'URL/getTileGrid sont ignorées).
+//
+// Le réchauffage vise le cache HTTP du navigateur (fetch, cf.
+// basemap_prefetch.mjs), PAS le cache de tuiles d'OpenLayers : depuis OL 10,
+// `source.getTile()` crée une tuile neuve à chaque appel qui n'entre dans
+// aucun cache partagé avec le rendu — la charger ne préparait rien, tout en
+// dépensant le budget et en comptant des erreurs fantômes. Le cache HTTP est
+// en revanche commun au fetch de réchauffage et aux requêtes des tuiles
+// réelles (requêtes CORS anonymes dans les deux cas) : la tuile demandée par
+// le renderer à l'atterrissage y est servie. `tilePrefetcher` déduplique les
+// urls déjà demandées (LRU persistant) et absorbe tout échec en silence.
+// `limit` borne le nombre de requêtes déclenchées par appel.
 const CAMERA_PREFETCH_TILE_LIMIT = 150;
+
+const tilePrefetcher = createTilePrefetcher();
 
 export function prefetchBasemapTiles(center, zoom, limit = CAMERA_PREFETCH_TILE_LIMIT) {
     try {
@@ -150,24 +163,12 @@ export function prefetchBasemapTiles(center, zoom, limit = CAMERA_PREFETCH_TILE_
             if (!layer || layer.getVisible?.() !== true) continue;
             const source = layer.getSource?.();
             const tileGrid = source?.getTileGrid?.();
-            if (!tileGrid || typeof source.getTile !== 'function') continue;
+            if (!tileGrid) continue;
             // Le rendu pioche les tuiles au niveau entier le plus proche du
-            // zoom effectif — on vise le même, borné par la pyramide de la
-            // source.
-            const z = Math.min(tileGrid.getMaxZoom(),
-                Math.max(tileGrid.getMinZoom(), Math.round(targetZoom)));
-            const range = tileGrid.getTileRangeForExtentAndZ(extent, z);
-            for (let x = range.minX; x <= range.maxX && budget > 0; x++) {
-                for (let y = range.minY; y <= range.maxY && budget > 0; y++) {
-                    const tile = source.getTile(z, x, y, pixelRatio, projection);
-                    // TileState.LOADED = 2 : les tuiles déjà en cache n'ont rien
-                    // à refaire ; IDLE et ERROR (repli) sont (re)lancées.
-                    if (tile && typeof tile.load === 'function' && tile.getState?.() !== 2) {
-                        tile.load();
-                        budget--;
-                    }
-                }
-            }
+            // zoom effectif — l'arrondi interne de tileUrlsForView vise le même.
+            const urls = tileUrlsForView({ source, tileGrid, extent, zoom: targetZoom, pixelRatio, projection });
+            if (!urls.length) continue;
+            budget -= tilePrefetcher.warm(urls.slice(0, budget));
         }
     } catch (e) {
         console.warn('prefetchBasemapTiles:', e);
