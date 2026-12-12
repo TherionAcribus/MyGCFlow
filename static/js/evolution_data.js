@@ -470,6 +470,15 @@ export function evolutionDatasetId() {
     return current?.id ?? null;
 }
 
+// Id du jeu dont les caches sont affichés (charge utile servie par /data), à
+// distinguer de `current` — la base choisie dans la liste — qui peut en
+// différer transitoirement (pendant un chargement, ou après un import raté
+// avant correction). La popup et l'export GPX opèrent sur les caches affichés :
+// ils doivent interroger ce jeu-là, pas forcément celui de la liste.
+function displayedDatasetId() {
+    return base?.dataset?.id ?? null;
+}
+
 export function evolutionHasData() {
     return !!(timeline && timeline.count > 0);
 }
@@ -710,8 +719,8 @@ export function renderEvolutionPopup(feature, container) {
     container.append(title, details, owner, placedLine, archivedLine);
 
     // Nom, taille, D/T et propriétaire ne font pas partie des données de la
-    // carte : chargés à la demande.
-    const datasetId = current?.id;
+    // carte : chargés à la demande, dans le jeu dont la cache est affichée.
+    const datasetId = displayedDatasetId();
     if (!datasetId) return;
     fetchJson(`${CONFIG.BASE_URL}/api/evolution/datasets/${datasetId}/caches/${encodeURIComponent(code)}`)
         .then(({ cache }) => {
@@ -764,11 +773,15 @@ async function handleCsvFiles(files) {
         target = choice.kind === 'new' ? null : datasets.find((d) => d.id === choice.id) || null;
         if (choice.kind !== 'new' && !target) return;
     }
+    // Base créée pour cet import (null si la cible préexistait) : en cas
+    // d'échec, elle est retirée si elle est restée vide.
+    let createdDataset = null;
     if (!target) {
         // Nouvelle base au nom du premier fichier non reconnu : celui des
         // fichiers reconnus est déjà le nom de la base ouverte.
         target = await createDatasetForFile(unmatched[0] || files[0].name);
         if (!target) return;
+        createdDataset = target;
     }
 
     setImporting(true);
@@ -779,10 +792,32 @@ async function handleCsvFiles(files) {
         await followImportTask(taskId, target.id);
     } catch (e) {
         showImportError(e.message || String(e));
+        await cleanupFailedImport(createdDataset);
     } finally {
         setImporting(false);
         hideImportProgress();
     }
+}
+
+// Import raté : retire la base créée pour lui si elle est restée vide (rien
+// d'importé), puis remet la liste à jour. La base affichée n'a pas changé
+// pendant l'import (createDatasetForFile ne touche pas `current`) : seule la
+// liste déroulante est rafraîchie, sans recharger les données. Une base qui a
+// reçu des données avant une erreur catastrophique est conservée.
+async function cleanupFailedImport(createdDataset) {
+    if (!createdDataset) return;
+    let removed = false;
+    try {
+        const detail = await fetchJson(`${CONFIG.BASE_URL}/api/evolution/datasets/${createdDataset.id}`);
+        if ((detail.dataset?.stats?.total ?? 0) === 0) {
+            const del = await fetch(`${CONFIG.BASE_URL}/api/evolution/datasets/${createdDataset.id}`, { method: 'DELETE' });
+            removed = del.ok;
+        }
+    } catch (_) { /* la base vide reste, sans gravité */ }
+    if (removed) {
+        datasets = datasets.filter((d) => d.id !== createdDataset.id);
+    }
+    renderDatasetSelect(current?.id ?? null);
 }
 
 async function followRunningImport(taskId, datasetId) {
@@ -870,10 +905,13 @@ async function createDatasetForFile(filename) {
         });
         const data = await response.json().catch(() => ({}));
         if (response.status === 201 && data.dataset) {
+            // La base n'est pas encore « ouverte » : elle ne le devient qu'une
+            // fois importée et chargée (refreshDatasets). Ne pas la mettre en
+            // `current` ici — sinon, si l'import échoue, la liste désignerait
+            // une base vide alors que la carte affiche toujours l'ancienne.
             datasets.push(data.dataset);
-            current = data.dataset;
-            renderDatasetSelect(current.id);
-            return current;
+            renderDatasetSelect(current?.id ?? null);
+            return data.dataset;
         }
         if (response.status !== 409) {
             pkg.showToast(data.message || t('Impossible de créer la base'), 'error', t('Erreur'));
@@ -1260,13 +1298,16 @@ function refreshExportMenu() {
 // JSON (une sélection peut en compter des centaines de milliers), puis le
 // fichier est téléchargé en flux par une simple navigation.
 async function exportSelectionGpx(withArchived) {
-    if (!current) return;
+    // Les codes exportés sont ceux des caches affichées : le jeu interrogé est
+    // celui-là, pas forcément la base choisie dans la liste (import raté…).
+    const datasetId = displayedDatasetId();
+    if (!datasetId) return;
     const codes = selectionCodes(withArchived);
     if (codes.length === 0) {
         pkg.showToast(t('Aucune cache à exporter dans la sélection.'), 'warning', t('Export GPX'));
         return;
     }
-    const url = `${CONFIG.BASE_URL}/api/evolution/datasets/${current.id}/export.gpx`;
+    const url = `${CONFIG.BASE_URL}/api/evolution/datasets/${datasetId}/export.gpx`;
     try {
         const response = await fetch(url, {
             method: 'POST',

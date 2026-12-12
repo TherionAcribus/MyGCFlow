@@ -30,6 +30,12 @@ jamais leurs données, ni leurs thèmes (voir « Thèmes » plus bas).
    archivées depuis l'export précédent, archivées sans date, lignes invalides,
    dates d'archivage illisibles, lignes sans date d'export (« Ajouté » : elles
    ne remplacent jamais une version datée), types et tailles non reconnus.
+   Si l'import échoue (fichier refusé dès l'envoi, ou tous les fichiers en
+   erreur), une base créée pour lui est retirée quand elle est restée vide :
+   la liste ne garde pas de base orpheline et la carte continue d'afficher la
+   base précédente. La base ouverte n'est jamais réassignée avant d'être
+   chargée, si bien que la popup et l'export GPX — qui opèrent sur les caches
+   affichées — interrogent toujours le bon jeu, même pendant un chargement.
 3. Carte au repos : état à la **date de fin** de l'animation (par défaut la
    date de l'export le plus récent, colonne « Ajouté »). Changer la date de fin
    dans l'onglet Animation met la carte au repos à jour.

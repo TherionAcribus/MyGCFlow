@@ -21,6 +21,8 @@ const FIXTURE_A = path.join(HERE, 'fixtures', 'evolution-a.csv');
 const FIXTURE_B = path.join(HERE, 'fixtures', 'evolution-b.csv');
 // Trois caches : taille inconnue, date d'archivage illisible, « Ajouté » vide.
 const FIXTURE_WARNINGS = path.join(HERE, 'fixtures', 'evolution-warnings.csv');
+// Sans colonne « Date de placement » (obligatoire) : refusé dès l'envoi.
+const FIXTURE_BAD = path.join(HERE, 'fixtures', 'evolution-bad.csv');
 
 // Le runtime est partagé entre les specs : on repart d'aucune base.
 async function deleteAllDatasets(request) {
@@ -218,6 +220,51 @@ test('un export d\'une autre zone demande où importer', async ({ page }) => {
   loaded = nextDatasetLoad(page);
   await page.locator('#btnEvolutionImportTargetConfirm').click();
   expect((await loaded).selected).toBe(8);
+});
+
+test('un export sans colonnes obligatoires ne laisse pas de base vide orpheline', async ({ page, request }) => {
+  await openEvolution(page);
+  await page.locator('#evolutionCsvInput').setInputFiles([FIXTURE_BAD]);
+
+  // L'envoi est refusé : la colonne « Date de placement » est absente.
+  await expect(page.locator('.gcm-toast').filter({ hasText: 'colonnes obligatoires absentes' }))
+    .toBeVisible();
+
+  // La base créée pour l'import est retirée : aucune base ne subsiste.
+  // (La base existe fugitivement pendant la tentative ; toHaveCount attend
+  // qu'elle disparaisse. Sans le correctif, elle resterait à 1.)
+  await expect(page.locator('#selectEvolutionDataset option')).toHaveCount(0);
+  await expect(page.locator('#emptyState')).toBeVisible();
+  // Aucune base côté serveur non plus.
+  await expect.poll(async () => {
+    const res = await request.get('/api/evolution/datasets');
+    return (await res.json()).datasets.length;
+  }).toBe(0);
+});
+
+test('un import raté sur une nouvelle base ramène à la base affichée', async ({ page }) => {
+  await openEvolution(page);
+  await importFixtures(page);
+  await expect(page.locator('#selectEvolutionDataset option:checked')).toHaveText('evolution-a (9 caches)');
+  await expect(page.locator('#spanNbCaches')).toHaveText('4');
+
+  // « evolution-bad » ne ressemble pas à « evolution-a » : la modale demande
+  // où importer, nouvelle base proposée par défaut.
+  await page.locator('#evolutionCsvInput').setInputFiles([FIXTURE_BAD]);
+  const modal = page.locator('#modalEvolutionImportTarget');
+  await expect(modal).toBeVisible();
+  await expect(page.locator('#radioEvolutionTargetNew')).toBeChecked();
+  await page.locator('#btnEvolutionImportTargetConfirm').click();
+
+  // La base « evolution-bad » est créée puis l'envoi refusé : elle est retirée.
+  await expect(page.locator('.gcm-toast').filter({ hasText: 'colonnes obligatoires absentes' }))
+    .toBeVisible();
+  await expect(page.locator('#selectEvolutionDataset option'))
+    .toHaveText(['evolution-a (9 caches)']);
+
+  // La base affichée n'a jamais changé : la carte montre toujours evolution-a.
+  await expect(page.locator('#selectEvolutionDataset option:checked')).toHaveText('evolution-a (9 caches)');
+  await expect(page.locator('#spanNbCaches')).toHaveText('4');
 });
 
 test('le compte rendu signale date d\'archivage illisible, « Ajouté » vide et taille inconnue', async ({ page }) => {
