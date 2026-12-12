@@ -257,17 +257,20 @@ async function loadDataset(id, { fit = null, deferIfRunning = false } = {}) {
     pendingReload = null;
     const seq = ++loadSeq;
     if (current?.id !== id) importedFilenames = [];
-    current = datasets.find((d) => d.id === id) || null;
-    // Un chargement reporté à la fin de l'animation n'est pas passé par la
-    // liste : elle désignait encore la base animée.
+    // La liste montre la base choisie pendant son chargement (un chargement
+    // reporté à la fin de l'animation n'est pas non plus passé par elle) ;
+    // `current` — la base dont les données sont affichées — n'est mis à jour
+    // qu'au succès, sinon un chargement en échec laisserait la liste et les
+    // statistiques désigner une base que la carte n'affiche pas.
     if (el('selectEvolutionDataset')?.value !== String(id)) renderDatasetSelect(id);
-    renderStats();
     let toast = null;
     try { toast = pkg.showLoadingToast(t('Chargement de la base...'), t('Chargement')); } catch (_) {}
     try {
         const payload = await fetchJson(`${CONFIG.BASE_URL}/api/evolution/datasets/${id}/data`);
         if (seq !== loadSeq) return;
         base = buildEvolutionBase(payload);
+        current = datasets.find((d) => d.id === id) || null;
+        renderStats();
         pkg.setCountryStateTree?.(buildCountryRegionTree(base));
         // Départements proposés = ceux des régions retenues : l'arbre
         // région -> départements vient des données, comme Pays -> Région.
@@ -284,6 +287,9 @@ async function loadDataset(id, { fit = null, deferIfRunning = false } = {}) {
     } catch (e) {
         if (seq !== loadSeq) return;
         console.error('[EVOLUTION] Chargement de la base impossible:', e);
+        // La base affichée n'a pas changé : la liste la désigne à nouveau
+        // plutôt que celle dont le chargement vient d'échouer.
+        renderDatasetSelect(current?.id ?? null);
         pkg.showToast(t('Impossible de charger la base : ${message}', { message: e.message }), 'error', t('Erreur'));
     } finally {
         try { if (toast) pkg.hideToast(toast); } catch (_) {}

@@ -267,6 +267,34 @@ test('un import raté sur une nouvelle base ramène à la base affichée', async
   await expect(page.locator('#spanNbCaches')).toHaveText('4');
 });
 
+test('un chargement de base en échec ramène la liste à la base affichée', async ({ page }) => {
+  await openEvolution(page);
+  // evolution-a puis, via la modale, evolution-b dans une base à part : elle
+  // devient la base ouverte et affichée.
+  let loaded = nextDatasetLoad(page);
+  await page.locator('#evolutionCsvInput').setInputFiles([FIXTURE_A]);
+  expect((await loaded).selected).toBe(5);
+  await page.locator('#evolutionCsvInput').setInputFiles([FIXTURE_B]);
+  const modal = page.locator('#modalEvolutionImportTarget');
+  await expect(modal).toBeVisible();
+  loaded = nextDatasetLoad(page);
+  await page.locator('#btnEvolutionImportTargetConfirm').click();
+  expect((await loaded).selected).toBe(4);
+  await expect(page.locator('#selectEvolutionDataset option:checked')).toHaveText('evolution-b (4 caches)');
+  const nbCaches = await page.locator('#spanNbCaches').textContent();
+
+  // Le chargement d'evolution-a échoue (réseau coupé sur les données) : la
+  // liste ne doit pas rester sur une base que la carte n'affiche pas.
+  await page.route('**/api/evolution/datasets/*/data', (route) => route.abort());
+  await page.locator('#selectEvolutionDataset').selectOption({ label: 'evolution-a (6 caches)' });
+
+  await expect(page.locator('.gcm-toast').filter({ hasText: 'Impossible de charger la base' }))
+    .toBeVisible();
+  // La liste revient à la base affichée, dont la carte n'a pas changé.
+  await expect(page.locator('#selectEvolutionDataset option:checked')).toHaveText('evolution-b (4 caches)');
+  await expect(page.locator('#spanNbCaches')).toHaveText(nbCaches);
+});
+
 test('le compte rendu signale date d\'archivage illisible, « Ajouté » vide et taille inconnue', async ({ page }) => {
   await openEvolution(page);
   const loaded = nextDatasetLoad(page);
