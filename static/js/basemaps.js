@@ -17,6 +17,7 @@ import { initPopupOverlay, isRecordingActive } from './mapgl.js';
 import { isLifecyclePage } from './app_mode.mjs';
 import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
 import { tileUrlsForView, createTilePrefetcher } from './basemap_prefetch.mjs';
+import { createTileRetryHandler } from './tile_retry.mjs';
 
 // Carte de l'app. Exportée en `let` et non seulement via getMap() : mapgl.js
 // l'importe sous le nom `map` (import { olMap as map }) et profite de la liaison
@@ -182,6 +183,11 @@ export function prefetchBasemapTiles(center, zoom, limit = CAMERA_PREFETCH_TILE_
 // où une tuile manquante produit un artefact qu'on ne remarque qu'à la relecture :
 // on n'interrompt pas la capture avec un toast, mais le compte est intégré au
 // message de fin d'enregistrement (cf. recordAnimation / stopMediaRecorderPipeline).
+//
+// Les échecs transitoires sont d'abord relancés (tile_retry.mjs : 2 tentatives,
+// backoff ~1,2 s puis ~5 s avec jitter — load() sur une tuile ERROR la relance
+// en place, cf. l'en-tête du module) : seul l'épuisement des relances compte
+// une erreur. Une tuile qui finit par charger ne compte rien.
 let tileErrorCount = 0;
 let lastTileErrorToastAt = 0;
 const TILE_ERROR_TOAST_THROTTLE_MS = 15000;
@@ -201,11 +207,20 @@ function handleTileLoadError() {
     } catch(_) {}
 }
 
-// À appeler sur chaque source de tuiles (OSM, Stadia...). Ne rien faire pour les
-// sources qui n'émettent pas cet évènement (ex. ol.source.Vector).
+// Instance unique de relances : l'épuisement (et non le premier tileloaderror)
+// alimente le compteur et le toast. Les tuiles passent en duck-typing, la
+// tuile est dans `event.tile` (TileSourceEvent standard d'OpenLayers).
+const tileRetry = createTileRetryHandler({
+    onExhausted: () => handleTileLoadError(),
+});
+
+// À appeler sur chaque source de tuiles (OSM, Stadia, IGN...). Ne rien faire
+// pour les sources qui n'émettent pas ces évènements (ex. ol.source.Vector).
+// tileloadend retire la tuile du suivi : chargée, elle n'a plus rien à relancer.
 function watchTileErrors(source) {
     if (source && typeof source.on === 'function') {
-        source.on('tileloaderror', handleTileLoadError);
+        source.on('tileloaderror', (event) => tileRetry.handleError(event.tile));
+        source.on('tileloadend', (event) => tileRetry.handleSuccess(event.tile));
     }
 }
 

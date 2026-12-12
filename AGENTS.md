@@ -892,6 +892,21 @@ Le préchauffage des vols de caméra passe par le **cache HTTP** du navigateur
 déduplication LRU persistante, erreurs absorbées en silence), utilisé par
 `prefetchBasemapTiles` de basemaps.js — cf. docs/fonds-de-carte.md.
 
+## OpenLayers 10 : `tile.load()` relance une tuile ERROR en place
+
+`ImageTile.load()` sur une tuile en état ERROR (3) recrée une `new Image`
+fraîche, ré-applique le crossOrigin et ré-invoke la `tileLoadFunction` : la
+tuile est relancée **en place** et le renderer la reprend, puisqu'elle est
+restée dans son cache (vérifié dans le bundle vendoré ; vaut aussi pour les
+tuiles IGN au `fetch` custom, qui passent par le même état ERROR). Les
+relances bornées des fonds de carte vivent dans `tile_retry.mjs` (2
+tentatives, backoff ~1,2 s / ~5 s avec jitter, module pur testé par
+`tests/js/tile_retry.test.mjs`), branchées dans `watchTileErrors` de
+basemaps.js : le comptage d'erreurs (`tileErrorCount`, toast, bilan de fin
+d'enregistrement) n'a lieu qu'à l'**épuisement** des relances — ne jamais
+compter sur le premier `tileloaderror`, et penser à `tileloadend` pour
+retirer une tuile du suivi (2026-12-06).
+
 ## ECharts : police des graphiques
 
 Un graphique ECharts en canvas compose `font` à partir de `fontFamily` :

@@ -125,6 +125,19 @@ nombre de caches dehors), état des calques (`overlays.hillshade/contours` :
 `enabled`, `visible`, `opacity`), compteur d'erreurs de tuiles
 (`tileErrors`). Exemple : `tests/e2e/ign-basemap.spec.mjs`.
 
+## Relance des tuiles en échec
+
+Une tuile qui échoue (coupure réseau, 429 Stadia, 5xx) est relancée en place
+par `tile_retry.mjs` (`watchTileErrors` de basemaps.js) : depuis OpenLayers
+10, `tile.load()` sur une tuile en état ERROR recrée une image fraîche et
+ré-invoke la `tileLoadFunction` — cela vaut aussi pour les tuiles IGN, dont
+le `fetch` custom passe par le même état ERROR. Deux tentatives au plus, avec
+backoff (~1,2 s puis ~5 s, jitter ±25 % pour éviter les salves quand la
+connexion tombe et que des dizaines de tuiles échouent ensemble). L'erreur
+n'est comptée — toast « Certaines tuiles n'ont pas pu être chargées » et
+bilan de fin d'enregistrement — que quand les relances sont épuisées : une
+tuile qui finit par charger ne compte rien.
+
 ## Préchauffage pendant les vols de caméra
 
 Au départ d'un vol de caméra (suivi de caméra, enregistrement),
