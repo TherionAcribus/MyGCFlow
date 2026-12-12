@@ -1058,10 +1058,23 @@ Tests : `tests.test_geo_zones` (générique, points témoins) et
 
 ## Tests unitaires JS
 
-`npm run test:unit` (`node --test "tests/js/*.test.mjs"`, aucune dépendance,
-Node 22 comme 24) : modules purs de `static/js/*.mjs` sans DOM — pour
-l'instant `timeline_model.mjs`. Un module importable ainsi ne doit tirer
-ni `index.js` ni le DOM dans sa chaîne d'imports.
+`npm run test:unit` (`node --test "tests/js/*.test.mjs" "test_*.mjs"`, aucune
+dépendance, Node 22 comme 24) : modules purs de `static/js/*.mjs` sans DOM.
+Un module importable ainsi ne doit tirer ni `index.js` ni le DOM dans sa
+chaîne d'imports. Deux emplacements historiques : `tests/js/*.test.mjs`
+(convention récente) et `test_*.mjs` à la racine — ces derniers n'étaient
+couverts par aucun script ni workflow avant 2026-12, et une régression y
+est restée invisible (test Stats Adventure Labs rendu obsolète par le
+registre de métriques du Parcours, qui exclut `year` au profit de
+`trip_day`/`hour`). Le workflow `video-tests.yml` lance désormais
+`npm run test:unit` et `python -m unittest discover -s tests -t .` sur
+push/PR — avant, les tests Python ne tournaient qu'aux releases
+(`release.yml`). Les noms de fichiers se recouvrent parfois entre les deux
+emplacements (`timeline_model`, `images_model`, `images_render`) : suites
+distinctes toutes deux maintenues, avec un recouvrement partiel (certaines
+fonctions, comme `cubicBezier`, y sont testées deux fois sous des intitulés
+différents). Les fusionner demande un tri sémantique non fait à ce jour —
+en attendant, mieux vaut une redondance qui passe qu'une couverture morte.
 
 ## Tests Python : import GPX et arbre pays/régions
 

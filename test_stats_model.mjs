@@ -1721,9 +1721,13 @@ test('Adventure Labs : case par panneau, gardée seulement décochée, un état 
     assert.equal(statsPanelOffersLabs(panels[1], 'evolution'), false);
 
     const settings = { enabled: true, panels, parcours_panels: panels };
+    // 'year' n'est pas une métrique du registre Parcours (voyages comptés par
+    // journée et par heure, pas par calendrier) : le panneau y est filtré,
+    // sans rapport avec le comptage des Labs vérifié ici.
+    const labsMetrics = (mode) => mode === 'parcours' ? ['container'] : ['container', 'year'];
     for (const mode of ['main', 'parcours']) {
         assert.deepEqual([...metricsForPanels(settings, { mode, labs: false })], ['dt'], mode);
-        assert.deepEqual([...metricsForPanels(settings, { mode, labs: true })].sort(), ['container', 'year'], mode);
-        assert.deepEqual([...metricsForPanels(settings, { mode })].sort(), ['container', 'dt', 'year'], mode);
+        assert.deepEqual([...metricsForPanels(settings, { mode, labs: true })].sort(), labsMetrics(mode), mode);
+        assert.deepEqual([...metricsForPanels(settings, { mode })].sort(), [...labsMetrics(mode), 'dt'].sort(), mode);
     }
 });

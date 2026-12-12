@@ -48,6 +48,11 @@ jobs:
       - name: Installer les dépendances Python
         run: python -m pip install --upgrade pip -r requirements-test-video.txt
 
+      - name: Tests unitaires Python
+        env:
+          PYTHONUTF8: "1"
+        run: python -m unittest discover -s tests -t .
+
       - name: Exécuter la matrice vidéo
         run: python run_video_tests.py
 
@@ -55,6 +60,11 @@ jobs:
         run: |
           npm install
           npx playwright install --with-deps chromium
+
+      # Sans cette étape, les test_*.mjs de la racine n'étaient lancés nulle
+      # part : une régression y est restée invisible (2026-12).
+      - name: Tests unitaires JS
+        run: npm run test:unit
 
       - name: Tester l'interface et l'export navigateur
         run: npm run test:e2e
