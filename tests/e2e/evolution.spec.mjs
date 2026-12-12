@@ -23,6 +23,10 @@ const FIXTURE_B = path.join(HERE, 'fixtures', 'evolution-b.csv');
 const FIXTURE_WARNINGS = path.join(HERE, 'fixtures', 'evolution-warnings.csv');
 // Sans colonne « Date de placement » (obligatoire) : refusé dès l'envoi.
 const FIXTURE_BAD = path.join(HERE, 'fixtures', 'evolution-bad.csv');
+// Dates à slash au format américain (03/25/2020 tranche : 25 ne peut être un mois).
+const FIXTURE_US_DATES = path.join(HERE, 'fixtures', 'evolution-us-dates.csv');
+// Dates à slash toutes ambiguës (jour et mois ≤ 12) : repli JJ/MM signalé.
+const FIXTURE_AMBIGUOUS_DATES = path.join(HERE, 'fixtures', 'evolution-ambiguous-dates.csv');
 
 // Le runtime est partagé entre les specs : on repart d'aucune base.
 async function deleteAllDatasets(request) {
@@ -308,6 +312,19 @@ test('le compte rendu signale date d\'archivage illisible, « Ajouté » vide et
   await expect(summary).toContainText("1 caches archivées sans date d'archivage");
   await expect(summary).toContainText('Colonne « Ajouté » absente ou vide');
   await expect(summary).toContainText('Tailles non reconnues (gardées telles quelles) : Géante');
+});
+
+test('le compte rendu signale les dates américaines détectées et les dates ambiguës', async ({ page }) => {
+  await openEvolution(page);
+  const loaded = nextDatasetLoad(page);
+  await page.locator('#evolutionCsvInput').setInputFiles([FIXTURE_US_DATES, FIXTURE_AMBIGUOUS_DATES]);
+  expect((await loaded).selected).toBe(4);
+
+  const summary = page.locator('#evolutionImportSummary');
+  // 03/25/2020 tranche le format US pour tout le fichier ; 04/05/2020 le suit.
+  await expect(summary).toContainText('2 dates lues au format américain MM/JJ/AAAA');
+  // Sans valeur décisive dans l'autre fichier : repli JJ/MM, signalé.
+  await expect(summary).toContainText('2 dates ambiguës (jour et mois ≤ 12) lues en JJ/MM/AAAA');
 });
 
 test('une base créée pendant la lecture s\'affiche à la fin de l\'animation', async ({ page }) => {

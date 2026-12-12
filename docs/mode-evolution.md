@@ -29,7 +29,8 @@ jamais leurs données, ni leurs thèmes (voir « Thèmes » plus bas).
    mises à jour, inchangées, plus anciennes ignorées, doublons, caches
    archivées depuis l'export précédent, archivées sans date, lignes invalides,
    dates d'archivage illisibles, lignes sans date d'export (« Ajouté » : elles
-   ne remplacent jamais une version datée), types et tailles non reconnus.
+   ne remplacent jamais une version datée), dates à slash lues au format
+   américain ou restées ambiguës, types et tailles non reconnus.
    Si l'import échoue (fichier refusé dès l'envoi, ou tous les fichiers en
    erreur), une base créée pour lui est retirée quand elle est restée vide :
    la liste ne garde pas de base orpheline et la carte continue d'afficher la
@@ -97,6 +98,16 @@ anglais ; la première colonne sans nom et les colonnes inconnues sont ignorées
 
 - Une ligne sans code GC valide, sans coordonnées utilisables ou sans date de
   placement est ignorée et comptée par motif.
+- **Dates** : les exports réels utilisent le format ISO `AAAA-MM-JJ`,
+  non ambigu. Les dates à slash (`JJ/MM/AAAA`) sont un repli : l'ordre
+  jour/mois est détecté **par fichier** à la première valeur décisive (un
+  nombre > 12 en position de jour ou de mois — `03/25/2020` ne peut être que
+  le 25 mars au format américain), puis appliqué à toutes les lignes du
+  fichier. Les dates lues en `MM/JJ/AAAA` sont comptées dans le compte rendu
+  (« dates lues au format américain ») ; sans valeur décisive dans le fichier,
+  le repli `JJ/MM` s'applique et les dates ambiguës (jour et mois ≤ 12) sont
+  signalées en avertissement — elles peuvent être inversées si le fichier
+  était en réalité au format américain.
 - Types et tailles sont traduits vers les noms anglais de l'application
   (couleurs, icônes) : `Traditionnelle` → `Traditional Cache`,
   `Cache Mystère` → `Unknown Cache`, `Petite` → `Small`… Un libellé inconnu est

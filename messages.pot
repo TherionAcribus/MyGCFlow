@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 15:25+0100\n"
+"POT-Creation-Date: 2026-12-12 18:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -244,7 +244,7 @@ msgstr ""
 msgid "Traitement ffmpeg"
 msgstr ""
 
-#: capture.py:1364 static/js/mapgl.js:4665 templates/guide.html:371
+#: capture.py:1364 static/js/mapgl.js:4668 templates/guide.html:371
 #: templates/modal_video_ready.html:9
 msgid "Vidéo prête"
 msgstr ""
@@ -559,7 +559,7 @@ msgstr ""
 msgid "%(label)s invalides — ignorées"
 msgstr ""
 
-#: log_formats.py:514 log_formats.py:746 static/js/evolution_data.js:1259
+#: log_formats.py:514 log_formats.py:746 static/js/evolution_data.js:1338
 #: static/js/labs.js:735 static/js/labs.js:879
 msgid "coordonnées"
 msgstr ""
@@ -747,7 +747,7 @@ msgstr ""
 msgid "Premier log"
 msgstr ""
 
-#: poses_dataset.py:666 static/js/evolution_data.js:823 static/js/mapgl.js:3243
+#: poses_dataset.py:666 static/js/evolution_data.js:848 static/js/mapgl.js:3243
 #: static/js/poses_data.js:917 templates/menu_data_poses.html:83
 msgid "Active"
 msgstr ""
@@ -820,7 +820,7 @@ msgstr ""
 msgid "Base de données"
 msgstr ""
 
-#: blueprints/core.py:198 static/js/evolution_data.js:441
+#: blueprints/core.py:198 static/js/evolution_data.js:452
 #: static/js/poses_data.js:286 static/js/stats_page_exports.js:242
 #: templates/guide.html:184 templates/guide.html:192 templates/guide.html:809
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:129
@@ -1008,7 +1008,7 @@ msgid "%(name)s : colonnes obligatoires absentes (%(columns)s)"
 msgstr ""
 
 #: blueprints/evolution.py:287 blueprints/gpx.py:317
-#: static/js/evolution_data.js:869
+#: static/js/evolution_data.js:894
 msgid "Un import est déjà en cours"
 msgstr ""
 
@@ -1887,7 +1887,7 @@ msgid ""
 "endommagé)."
 msgstr ""
 
-#: static/js/background_audio.js:121 static/js/mapgl.js:4666
+#: static/js/background_audio.js:121 static/js/mapgl.js:4669
 #: static/js/stats_page_video.js:991 static/js/ui.js:761 static/js/ui.js:818
 #: static/js/ui.js:1963 static/js/ui.js:9820 static/js/ui.js:9873
 #: static/js/ui.js:10056 static/js/ui.js:10153 static/js/ui.js:10207
@@ -1898,24 +1898,24 @@ msgstr ""
 msgid "Musique"
 msgstr ""
 
-#: static/js/basemaps.js:370
+#: static/js/basemaps.js:371
 msgid "Certaines tuiles de la carte n'ont pas pu être chargées."
 msgstr ""
 
-#: static/js/basemaps.js:372 static/js/basemaps.js:422
-#: static/js/basemaps.js:1081 static/js/basemaps.js:1422 static/js/ui.js:2941
+#: static/js/basemaps.js:373 static/js/basemaps.js:423
+#: static/js/basemaps.js:1088 static/js/basemaps.js:1501 static/js/ui.js:2941
 #: static/js/ui.js:2978 static/js/ui.js:3000
 msgid "Carte"
 msgstr ""
 
-#: static/js/basemaps.js:420
+#: static/js/basemaps.js:421
 #, python-brace-format
 msgid ""
 "${count} tuile(s) de carte n'ont pas pu être chargées pendant "
 "l'enregistrement : la vidéo peut comporter des zones vides."
 msgstr ""
 
-#: static/js/basemaps.js:1080
+#: static/js/basemaps.js:1087
 #, python-brace-format
 msgid ""
 "Les fonds IGN ne couvrent que la France : ${count} cache(s) affichée(s) "
@@ -1923,7 +1923,7 @@ msgid ""
 "affichées."
 msgstr ""
 
-#: static/js/basemaps.js:1125
+#: static/js/basemaps.js:1132
 #, python-brace-format
 msgid ""
 "Indisponible : ${count} cache(s) affichée(s) hors de France. Les fonds "
@@ -1931,14 +1931,14 @@ msgid ""
 "mer compris) — un filtre suffit."
 msgstr ""
 
-#: static/js/basemaps.js:1421
+#: static/js/basemaps.js:1500
 #, python-brace-format
 msgid ""
 "Plan IGN indisponible : ${count} cache(s) affichée(s) hors de France. "
 "Filtrez les caches sur la France (outre-mer compris) pour l'utiliser."
 msgstr ""
 
-#: static/js/bdd.js:180 static/js/mapgl.js:5713
+#: static/js/bdd.js:180 static/js/mapgl.js:5718
 msgid "Terminé"
 msgstr ""
 
@@ -1963,7 +1963,7 @@ msgid "Analyse du fichier GPX en cours..."
 msgstr ""
 
 #: static/js/bdd.js:422 static/js/bdd.js:1658 static/js/bdd.js:1713
-#: static/js/evolution_data.js:339 static/js/gc_logs.js:387
+#: static/js/evolution_data.js:343 static/js/gc_logs.js:387
 #: static/js/labs.js:1601 static/js/notifications.js:297
 #: static/js/notifications.js:342 static/js/poses_data.js:155
 msgid "Chargement"
@@ -2043,10 +2043,10 @@ msgstr ""
 #: static/js/bdd.js:610 static/js/bdd.js:1645 static/js/bdd.js:1677
 #: static/js/bdd.js:1804 static/js/bdd.js:1812 static/js/bdd.js:2026
 #: static/js/bdd.js:2101 static/js/dnf_data.js:191
-#: static/js/evolution_data.js:258 static/js/evolution_data.js:362
-#: static/js/evolution_data.js:1026 static/js/evolution_data.js:1030
-#: static/js/evolution_data.js:1380 static/js/evolution_data.js:1480
-#: static/js/evolution_data.js:1488 static/js/gc_logs.js:869
+#: static/js/evolution_data.js:258 static/js/evolution_data.js:373
+#: static/js/evolution_data.js:1091 static/js/evolution_data.js:1095
+#: static/js/evolution_data.js:1459 static/js/evolution_data.js:1564
+#: static/js/evolution_data.js:1572 static/js/gc_logs.js:869
 #: static/js/labs.js:2100 static/js/labs.js:2143 static/js/labs.js:2186
 #: static/js/notifications.js:421 static/js/owner_data.js:185
 #: static/js/poses_data.js:172 static/js/recording_perf.js:187
@@ -2106,11 +2106,11 @@ msgstr ""
 msgid "Impossible de lancer l'import GPX"
 msgstr ""
 
-#: static/js/bdd.js:1534 static/js/evolution_data.js:979
+#: static/js/bdd.js:1534 static/js/evolution_data.js:1037
 msgid "Erreur réseau lors de l'envoi du fichier"
 msgstr ""
 
-#: static/js/bdd.js:1535 static/js/evolution_data.js:980
+#: static/js/bdd.js:1535 static/js/evolution_data.js:1038
 msgid "Envoi du fichier annulé"
 msgstr ""
 
@@ -5044,7 +5044,7 @@ msgstr ""
 msgid "Impossible de lire la liste des bases"
 msgstr ""
 
-#: static/js/evolution_data.js:286 static/js/evolution_data.js:1079
+#: static/js/evolution_data.js:286 static/js/evolution_data.js:1144
 #, python-brace-format
 msgid "${name} (${n} caches)"
 msgstr ""
@@ -5062,300 +5062,314 @@ msgstr ""
 msgid "Arrêtez l'animation avant de changer de base."
 msgstr ""
 
-#: static/js/evolution_data.js:320 static/js/evolution_data.js:1472
-#: static/js/mapgl.js:4102 static/js/mapgl.js:4144 static/js/mapgl.js:4151
-#: static/js/mapgl.js:5122 static/js/notifications.js:425
+#: static/js/evolution_data.js:320 static/js/evolution_data.js:1556
+#: static/js/mapgl.js:4105 static/js/mapgl.js:4147 static/js/mapgl.js:4154
+#: static/js/mapgl.js:5125 static/js/notifications.js:425
 msgid "Attention"
 msgstr ""
 
-#: static/js/evolution_data.js:339
+#: static/js/evolution_data.js:343
 msgid "Chargement de la base..."
 msgstr ""
 
-#: static/js/evolution_data.js:362
+#: static/js/evolution_data.js:373
 #, python-brace-format
 msgid "Impossible de charger la base : ${message}"
 msgstr ""
 
-#: static/js/evolution_data.js:441 static/js/poses_data.js:286
+#: static/js/evolution_data.js:452 static/js/poses_data.js:286
 msgid "Le filtre s'appliquera à la fin de l'animation."
 msgstr ""
 
-#: static/js/evolution_data.js:488
+#: static/js/evolution_data.js:499
 #, python-brace-format
 msgid ""
 "${n} caches affichées : la carte peut devenir lente. Filtrez par pays ou "
 "région pour alléger."
 msgstr ""
 
-#: static/js/evolution_data.js:489
+#: static/js/evolution_data.js:500
 msgid "Grosse sélection"
 msgstr ""
 
-#: static/js/evolution_data.js:822
+#: static/js/evolution_data.js:847
 #, python-brace-format
 msgid "Archivée le ${date}"
 msgstr ""
 
-#: static/js/evolution_data.js:823
+#: static/js/evolution_data.js:848
 msgid "Archivée (date inconnue)"
 msgstr ""
 
-#: static/js/evolution_data.js:841
+#: static/js/evolution_data.js:866
 #, python-brace-format
 msgid "Placée le ${date}"
 msgstr ""
 
-#: static/js/evolution_data.js:869 static/js/evolution_data.js:873
-#: static/js/evolution_data.js:883 static/js/evolution_data.js:900
+#: static/js/evolution_data.js:894 static/js/evolution_data.js:898
+#: static/js/evolution_data.js:908 static/js/evolution_data.js:925
 #: templates/menu_data.html:545
 msgid "Import"
 msgstr ""
 
-#: static/js/evolution_data.js:873 static/js/evolution_data.js:900
+#: static/js/evolution_data.js:898 static/js/evolution_data.js:925
 msgid "Arrêtez l'animation avant d'importer."
 msgstr ""
 
-#: static/js/evolution_data.js:878
+#: static/js/evolution_data.js:903
 #, python-brace-format
 msgid "${name} : seuls les fichiers .csv sont acceptés"
 msgstr ""
 
-#: static/js/evolution_data.js:879
+#: static/js/evolution_data.js:904
 #, python-brace-format
 msgid "${name} : fichier vide"
 msgstr ""
 
-#: static/js/evolution_data.js:880
+#: static/js/evolution_data.js:905
 #, python-brace-format
 msgid "${name} : fichier trop volumineux (500 Mo au plus)"
 msgstr ""
 
-#: static/js/evolution_data.js:916
+#: static/js/evolution_data.js:947
 msgid "Envoi des fichiers..."
 msgstr ""
 
-#: static/js/evolution_data.js:931 static/js/evolution_data.js:944
+#: static/js/evolution_data.js:989 static/js/evolution_data.js:1002
 msgid "Import en cours..."
 msgstr ""
 
-#: static/js/evolution_data.js:949 static/js/labs.js:1267
+#: static/js/evolution_data.js:1007 static/js/labs.js:1267
 msgid "L'import a échoué"
 msgstr ""
 
-#: static/js/evolution_data.js:968
+#: static/js/evolution_data.js:1026
 #, python-brace-format
 msgid "Envoi des fichiers : ${pct}%"
 msgstr ""
 
-#: static/js/evolution_data.js:976
+#: static/js/evolution_data.js:1034
 msgid "Impossible de lancer l'import"
 msgstr ""
 
-#: static/js/evolution_data.js:1010
+#: static/js/evolution_data.js:1068
 msgid "Ma zone"
 msgstr ""
 
-#: static/js/evolution_data.js:1026 static/js/evolution_data.js:1030
+#: static/js/evolution_data.js:1091 static/js/evolution_data.js:1095
 msgid "Impossible de créer la base"
 msgstr ""
 
-#: static/js/evolution_data.js:1054
+#: static/js/evolution_data.js:1119
 #, python-brace-format
 msgid "${files} ne correspondent pas aux exports déjà importés dans « ${name} »."
 msgstr ""
 
-#: static/js/evolution_data.js:1055
+#: static/js/evolution_data.js:1120
 #, python-brace-format
 msgid "${file} ne correspond pas aux exports déjà importés dans « ${name} »."
 msgstr ""
 
-#: static/js/evolution_data.js:1060
+#: static/js/evolution_data.js:1125
 #, python-brace-format
 msgid "Créer une nouvelle base « ${name} »"
 msgstr ""
 
-#: static/js/evolution_data.js:1067
+#: static/js/evolution_data.js:1132
 #, python-brace-format
 msgid "Ajouter à la base ouverte « ${name} » (${n} caches)"
 msgstr ""
 
-#: static/js/evolution_data.js:1166
+#: static/js/evolution_data.js:1231
 msgid "Erreur d'import"
 msgstr ""
 
-#: static/js/evolution_data.js:1199
+#: static/js/evolution_data.js:1264
 #, python-brace-format
 msgid ""
 "${read} lignes lues : ${added} nouvelles, ${updated} mises à jour, "
 "${unchanged} inchangées"
 msgstr ""
 
-#: static/js/evolution_data.js:1203
+#: static/js/evolution_data.js:1268
 #, python-brace-format
 msgid "${n} caches archivées depuis le précédent export"
 msgstr ""
 
-#: static/js/evolution_data.js:1206
+#: static/js/evolution_data.js:1271
 #, python-brace-format
 msgid "${n} lignes plus anciennes que la version déjà connue, ignorées"
 msgstr ""
 
-#: static/js/evolution_data.js:1209
+#: static/js/evolution_data.js:1274
 #, python-brace-format
 msgid "${n} doublons dans le fichier (version la plus récente retenue)"
 msgstr ""
 
-#: static/js/evolution_data.js:1212
+#: static/js/evolution_data.js:1277
 #, python-brace-format
 msgid ""
 "${n} caches archivées sans date d'archivage : non affichées (option dans "
 "les filtres)"
 msgstr ""
 
-#: static/js/evolution_data.js:1216
+#: static/js/evolution_data.js:1281
 #, python-brace-format
 msgid "${n} lignes invalides ignorées (${reasons})"
 msgstr ""
 
-#: static/js/evolution_data.js:1219
+#: static/js/evolution_data.js:1284
 #, python-brace-format
 msgid ""
 "${n} dates d'archivage antérieures au placement (disparition le jour du "
 "placement)"
 msgstr ""
 
-#: static/js/evolution_data.js:1222
+#: static/js/evolution_data.js:1287
 #, python-brace-format
 msgid "${n} caches réactivées : leur ancienne date d'archivage est ignorée"
 msgstr ""
 
-#: static/js/evolution_data.js:1229
+#: static/js/evolution_data.js:1294
 #, python-brace-format
 msgid ""
 "${n} dates d'archivage illisibles, ignorées (formats lus : AAAA-MM-JJ, "
 "JJ/MM/AAAA)"
 msgstr ""
 
-#: static/js/evolution_data.js:1240
+#: static/js/evolution_data.js:1305
 msgid ""
 "Colonne « Ajouté » absente ou vide : les caches déjà connues par un "
 "export daté ne sont pas mises à jour"
 msgstr ""
 
-#: static/js/evolution_data.js:1241
+#: static/js/evolution_data.js:1306
 #, python-brace-format
 msgid ""
 "${n} lignes sans date d'export (colonne « Ajouté ») : elles ne mettent "
 "pas à jour les caches déjà connues par un export daté"
 msgstr ""
 
-#: static/js/evolution_data.js:1247
+#: static/js/evolution_data.js:1315
+#, python-brace-format
+msgid ""
+"${n} dates lues au format américain MM/JJ/AAAA (format détecté dans le "
+"fichier)"
+msgstr ""
+
+#: static/js/evolution_data.js:1322
+#, python-brace-format
+msgid ""
+"${n} dates ambiguës (jour et mois ≤ 12) lues en JJ/MM/AAAA : vérifiez-les"
+" si le fichier est au format américain"
+msgstr ""
+
+#: static/js/evolution_data.js:1326
 #, python-brace-format
 msgid "Types non reconnus (couleur par défaut) : ${types}"
 msgstr ""
 
-#: static/js/evolution_data.js:1251
+#: static/js/evolution_data.js:1330
 #, python-brace-format
 msgid "Tailles non reconnues (gardées telles quelles) : ${sizes}"
 msgstr ""
 
-#: static/js/evolution_data.js:1258
+#: static/js/evolution_data.js:1337
 msgid "code GC"
 msgstr ""
 
-#: static/js/evolution_data.js:1260
+#: static/js/evolution_data.js:1339
 msgid "date de placement"
 msgstr ""
 
-#: static/js/evolution_data.js:1273
+#: static/js/evolution_data.js:1352
 msgid "Base vide : importez un export CSV."
 msgstr ""
 
-#: static/js/evolution_data.js:1277 static/js/zone_report_ui.js:86
+#: static/js/evolution_data.js:1356 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} caches"
 msgstr ""
 
-#: static/js/evolution_data.js:1278
+#: static/js/evolution_data.js:1357
 #, python-brace-format
 msgid "${n} actives"
 msgstr ""
 
-#: static/js/evolution_data.js:1279
+#: static/js/evolution_data.js:1358
 #, python-brace-format
 msgid "${n} archivées"
 msgstr ""
 
-#: static/js/evolution_data.js:1282
+#: static/js/evolution_data.js:1361
 #, python-brace-format
 msgid "${n} archivées sans date"
 msgstr ""
 
-#: static/js/evolution_data.js:1287
+#: static/js/evolution_data.js:1366
 #, python-brace-format
 msgid "placements du ${from} au ${to}"
 msgstr ""
 
-#: static/js/evolution_data.js:1291
+#: static/js/evolution_data.js:1370
 #, python-brace-format
 msgid "export du ${date}"
 msgstr ""
 
-#: static/js/evolution_data.js:1324
+#: static/js/evolution_data.js:1403
 #, python-brace-format
 msgid "${date} · ${file} : ${added} nouvelles, ${updated} mises à jour"
 msgstr ""
 
-#: static/js/evolution_data.js:1338 templates/menu_data_evolution.html:26
+#: static/js/evolution_data.js:1417 templates/menu_data_evolution.html:26
 msgid "Renommer la base"
 msgstr ""
 
-#: static/js/evolution_data.js:1338 templates/menu_data_evolution.html:22
+#: static/js/evolution_data.js:1417 templates/menu_data_evolution.html:22
 #: templates/modal_evolution.html:8
 msgid "Nouvelle base"
 msgstr ""
 
-#: static/js/evolution_data.js:1367
+#: static/js/evolution_data.js:1446
 msgid "Nom refusé"
 msgstr ""
 
-#: static/js/evolution_data.js:1380 static/js/evolution_data.js:1453
-#: static/js/evolution_data.js:1488
+#: static/js/evolution_data.js:1459 static/js/evolution_data.js:1537
+#: static/js/evolution_data.js:1572
 #, python-brace-format
 msgid "Erreur : ${message}"
 msgstr ""
 
-#: static/js/evolution_data.js:1438
+#: static/js/evolution_data.js:1522
 msgid "Aucune cache à exporter dans la sélection."
 msgstr ""
 
-#: static/js/evolution_data.js:1438 static/js/evolution_data.js:1451
-#: static/js/evolution_data.js:1453
+#: static/js/evolution_data.js:1522 static/js/evolution_data.js:1535
+#: static/js/evolution_data.js:1537
 msgid "Export GPX"
 msgstr ""
 
-#: static/js/evolution_data.js:1451
+#: static/js/evolution_data.js:1535
 #, python-brace-format
 msgid "${n} caches exportées en GPX."
 msgstr ""
 
-#: static/js/evolution_data.js:1463
+#: static/js/evolution_data.js:1547
 #, python-brace-format
 msgid ""
 "Supprimer la base « ${name} » et ses ${n} caches ? Les fichiers CSV "
 "d'origine ne sont pas touchés."
 msgstr ""
 
-#: static/js/evolution_data.js:1472
+#: static/js/evolution_data.js:1556
 msgid "Arrêtez l'animation avant de supprimer la base."
 msgstr ""
 
-#: static/js/evolution_data.js:1480
+#: static/js/evolution_data.js:1564
 msgid "Suppression impossible"
 msgstr ""
 
-#: static/js/evolution_data.js:1507
+#: static/js/evolution_data.js:1591
 msgid ""
 "Déposez vos exports CSV pour les ajouter à la base, une musique ou une "
 "image"
@@ -6775,364 +6789,364 @@ msgstr ""
 msgid "Ma cache"
 msgstr ""
 
-#: static/js/mapgl.js:3755
+#: static/js/mapgl.js:3758
 msgid "Aucune vidéo n'a été créée."
 msgstr ""
 
-#: static/js/mapgl.js:3755
+#: static/js/mapgl.js:3758
 msgid "Arrêt de l'enregistrement"
 msgstr ""
 
-#: static/js/mapgl.js:4094
+#: static/js/mapgl.js:4097
 msgid "Capture rapide non supportée, bascule en mode image par image."
 msgstr ""
 
-#: static/js/mapgl.js:4094 static/js/mapgl.js:5412
+#: static/js/mapgl.js:4097 static/js/mapgl.js:5417
 msgid "Compatibilité"
 msgstr ""
 
-#: static/js/mapgl.js:4102
+#: static/js/mapgl.js:4105
 msgid "Données en cours de chargement. Veuillez réessayer."
 msgstr ""
 
-#: static/js/mapgl.js:4117
+#: static/js/mapgl.js:4120
 msgid "Préparation de l'enregistrement..."
 msgstr ""
 
-#: static/js/mapgl.js:4117
+#: static/js/mapgl.js:4120
 msgid "Nettoyage initial"
 msgstr ""
 
-#: static/js/mapgl.js:4136
+#: static/js/mapgl.js:4139
 msgid "Un assemblage vidéo est en cours. Réessayez à la fin du traitement."
 msgstr ""
 
-#: static/js/mapgl.js:4137
+#: static/js/mapgl.js:4140
 msgid "Enregistrement annulé"
 msgstr ""
 
-#: static/js/mapgl.js:4142
+#: static/js/mapgl.js:4145
 msgid "Répertoire d’images nettoyé."
 msgstr ""
 
-#: static/js/mapgl.js:4142
+#: static/js/mapgl.js:4145
 msgid "Préparation"
 msgstr ""
 
-#: static/js/mapgl.js:4144
+#: static/js/mapgl.js:4147
 msgid "Nettoyage initial impossible. Poursuite de l'enregistrement."
 msgstr ""
 
-#: static/js/mapgl.js:4151
+#: static/js/mapgl.js:4154
 msgid "Erreur nettoyage initial. Poursuite."
 msgstr ""
 
-#: static/js/mapgl.js:4168
+#: static/js/mapgl.js:4171
 msgid "Préparation des photos…"
 msgstr ""
 
-#: static/js/mapgl.js:4169
+#: static/js/mapgl.js:4172
 msgid "Filmer sans les photos restantes"
 msgstr ""
 
-#: static/js/mapgl.js:4170 static/js/mapgl.js:4210 static/js/mapgl.js:4665
-#: static/js/mapgl.js:5261 static/js/mapgl.js:5489 static/js/mapgl.js:5503
-#: static/js/mapgl.js:5822 static/js/mapgl.js:5914 static/js/mapgl.js:5918
+#: static/js/mapgl.js:4173 static/js/mapgl.js:4213 static/js/mapgl.js:4668
+#: static/js/mapgl.js:5264 static/js/mapgl.js:5494 static/js/mapgl.js:5508
+#: static/js/mapgl.js:5827 static/js/mapgl.js:5919 static/js/mapgl.js:5923
 msgid "Enregistrement"
 msgstr ""
 
-#: static/js/mapgl.js:4176
+#: static/js/mapgl.js:4179
 #, python-brace-format
 msgid "Préparation des photos : ${done} / ${total}"
 msgstr ""
 
-#: static/js/mapgl.js:4208
+#: static/js/mapgl.js:4211
 #, python-brace-format
 msgid ""
 "${n} photos du parcours n’ont pas pu être chargées — elles peuvent "
 "manquer dans la vidéo."
 msgstr ""
 
-#: static/js/mapgl.js:4209
+#: static/js/mapgl.js:4212
 #, python-brace-format
 msgid ""
 "${n} photo du parcours n’a pas pu être chargée — elle peut manquer dans "
 "la vidéo."
 msgstr ""
 
-#: static/js/mapgl.js:4340
+#: static/js/mapgl.js:4343
 msgid "0% | préparation..."
 msgstr ""
 
-#: static/js/mapgl.js:4348 static/js/mapgl.js:5133
+#: static/js/mapgl.js:4351 static/js/mapgl.js:5136
 msgid " ♪ La musique sera intégrée automatiquement après la capture."
 msgstr ""
 
-#: static/js/mapgl.js:4354
+#: static/js/mapgl.js:4357
 msgid "Capture en cours – Ne pas bouger la fenêtre"
 msgstr ""
 
-#: static/js/mapgl.js:4355
+#: static/js/mapgl.js:4358
 msgid "Préparation de la capture..."
 msgstr ""
 
-#: static/js/mapgl.js:4378
+#: static/js/mapgl.js:4381
 msgid "Capture en pause : revenez sur cet onglet pour la poursuivre."
 msgstr ""
 
-#: static/js/mapgl.js:4378 static/js/mapgl.js:5579
+#: static/js/mapgl.js:4381 static/js/mapgl.js:5584
 msgid "Onglet masqué"
 msgstr ""
 
-#: static/js/mapgl.js:4465
+#: static/js/mapgl.js:4468
 msgid "Le rendu initial de la carte n'a pas abouti (timeout)"
 msgstr ""
 
-#: static/js/mapgl.js:4564
+#: static/js/mapgl.js:4567
 msgid "Nettoyage en cours..."
 msgstr ""
 
-#: static/js/mapgl.js:4643
+#: static/js/mapgl.js:4646
 msgid "erreur inconnue"
 msgstr ""
 
-#: static/js/mapgl.js:4645
+#: static/js/mapgl.js:4648
 #, python-brace-format
 msgid "La capture a été interrompue suite à une erreur : ${message}"
 msgstr ""
 
-#: static/js/mapgl.js:4647
+#: static/js/mapgl.js:4650
 msgid "Capture interrompue"
 msgstr ""
 
-#: static/js/mapgl.js:4675
+#: static/js/mapgl.js:4678
 msgid ""
 "La musique n'a pas pu être envoyée au serveur : la vidéo a été créée sans"
 " musique."
 msgstr ""
 
-#: static/js/mapgl.js:4679
+#: static/js/mapgl.js:4682
 msgid ""
 "La musique n'a pas pu être ajoutée à la vidéo : elle a été créée sans "
 "musique."
 msgstr ""
 
-#: static/js/mapgl.js:4706
+#: static/js/mapgl.js:4709
 msgid "task_id manquant"
 msgstr ""
 
-#: static/js/mapgl.js:4707
+#: static/js/mapgl.js:4710
 msgid "Délai d'assemblage dépassé"
 msgstr ""
 
-#: static/js/mapgl.js:4716
+#: static/js/mapgl.js:4719
 msgid "Tâche introuvable sur le serveur (purgée ou serveur redémarré)"
 msgstr ""
 
-#: static/js/mapgl.js:4730
+#: static/js/mapgl.js:4733
 msgid "Tâche échouée"
 msgstr ""
 
-#: static/js/mapgl.js:4737
+#: static/js/mapgl.js:4740
 #, python-brace-format
 msgid ""
 "Suivi de la tâche interrompu après ${count} erreurs consécutives : "
 "${detail}"
 msgstr ""
 
-#: static/js/mapgl.js:4825
+#: static/js/mapgl.js:4828
 msgid "Envoi des dernières images..."
 msgstr ""
 
-#: static/js/mapgl.js:4903 static/js/ui.js:7610
+#: static/js/mapgl.js:4906 static/js/ui.js:7610
 msgid "Assemblage en cours"
 msgstr ""
 
-#: static/js/mapgl.js:4903
+#: static/js/mapgl.js:4906
 msgid "Création de la vidéo à partir des images..."
 msgstr ""
 
-#: static/js/mapgl.js:4975
+#: static/js/mapgl.js:4978
 msgid "Impossible de lancer l'assemblage vidéo"
 msgstr ""
 
-#: static/js/mapgl.js:4981
+#: static/js/mapgl.js:4984
 msgid "Création de la vidéo..."
 msgstr ""
 
-#: static/js/mapgl.js:4988
+#: static/js/mapgl.js:4991
 msgid "Vidéo créée. Nettoyage des images..."
 msgstr ""
 
-#: static/js/mapgl.js:4989
+#: static/js/mapgl.js:4992
 msgid "Nettoyage en cours"
 msgstr ""
 
-#: static/js/mapgl.js:4989
+#: static/js/mapgl.js:4992
 msgid "Vidéo créée avec succès. Nettoyage des images..."
 msgstr ""
 
-#: static/js/mapgl.js:5005
+#: static/js/mapgl.js:5008
 msgid "Nettoyage terminé"
 msgstr ""
 
-#: static/js/mapgl.js:5019
+#: static/js/mapgl.js:5022
 #, python-brace-format
 msgid "Erreur lors du traitement automatique: ${message}"
 msgstr ""
 
-#: static/js/mapgl.js:5021
+#: static/js/mapgl.js:5024
 msgid "Erreur chaîne"
 msgstr ""
 
-#: static/js/mapgl.js:5122
+#: static/js/mapgl.js:5125
 msgid "Données en cours de chargement. Réessayez."
 msgstr ""
 
-#: static/js/mapgl.js:5211
+#: static/js/mapgl.js:5214
 msgid "Enregistrement en cours – Ne pas bouger la fenêtre"
 msgstr ""
 
-#: static/js/mapgl.js:5212
+#: static/js/mapgl.js:5215
 msgid "Démarrage de la capture..."
 msgstr ""
 
-#: static/js/mapgl.js:5261
+#: static/js/mapgl.js:5264
 msgid "Erreur de la capture rapide, bascule en mode image par image."
 msgstr ""
 
-#: static/js/mapgl.js:5411
+#: static/js/mapgl.js:5416
 #, python-brace-format
 msgid ""
 "Format ${wanted} non pris en charge par ce navigateur : enregistrement en"
 " ${used}."
 msgstr ""
 
-#: static/js/mapgl.js:5455
+#: static/js/mapgl.js:5460
 msgid "Résolution réduite aux capacités du navigateur."
 msgstr ""
 
-#: static/js/mapgl.js:5489
+#: static/js/mapgl.js:5494
 msgid "La copie de la vidéo a échoué. Arrêt de l'enregistrement."
 msgstr ""
 
-#: static/js/mapgl.js:5503
+#: static/js/mapgl.js:5508
 msgid ""
 "Erreur de l'encodeur vidéo. Arrêt de l'enregistrement et récupération de "
 "la séquence déjà capturée."
 msgstr ""
 
-#: static/js/mapgl.js:5579
+#: static/js/mapgl.js:5584
 msgid ""
 "Enregistrement en pause : revenez sur cet onglet pour reprendre la "
 "capture."
 msgstr ""
 
-#: static/js/mapgl.js:5733
+#: static/js/mapgl.js:5738
 msgid "Copie vers le dossier vidéo échouée"
 msgstr ""
 
-#: static/js/mapgl.js:5754
+#: static/js/mapgl.js:5759
 msgid "Finalisation"
 msgstr ""
 
-#: static/js/mapgl.js:5754
+#: static/js/mapgl.js:5759
 msgid "Écriture de la durée de la vidéo..."
 msgstr ""
 
-#: static/js/mapgl.js:5767
+#: static/js/mapgl.js:5772
 msgid "Ajout audio"
 msgstr ""
 
-#: static/js/mapgl.js:5767
+#: static/js/mapgl.js:5772
 msgid "Fusion de la piste audio avec la vidéo en cours..."
 msgstr ""
 
-#: static/js/mapgl.js:5807 static/js/video_postprocess.js:31
+#: static/js/mapgl.js:5812 static/js/video_postprocess.js:31
 msgid "Normalisation"
 msgstr ""
 
-#: static/js/mapgl.js:5807
+#: static/js/mapgl.js:5812
 #, python-brace-format
 msgid "Accélération x${applicable} pour lecture à vitesse normale..."
 msgstr ""
 
-#: static/js/mapgl.js:5822
+#: static/js/mapgl.js:5827
 msgid "La vidéo n'a pas pu être assemblée."
 msgstr ""
 
-#: static/js/mapgl.js:5829
+#: static/js/mapgl.js:5834
 msgid "Traitement serveur"
 msgstr ""
 
-#: static/js/mapgl.js:5829
+#: static/js/mapgl.js:5834
 msgid "Envoi de la vidéo au serveur..."
 msgstr ""
 
-#: static/js/mapgl.js:5870 static/js/mapgl.js:5877
+#: static/js/mapgl.js:5875 static/js/mapgl.js:5882
 msgid "Traitement serveur..."
 msgstr ""
 
-#: static/js/mapgl.js:5875
+#: static/js/mapgl.js:5880
 msgid "Traitement serveur non démarré"
 msgstr ""
 
-#: static/js/mapgl.js:5914
+#: static/js/mapgl.js:5919
 msgid "L'enregistrement a été interrompu : la copie des données a échoué."
 msgstr ""
 
-#: static/js/mapgl.js:5918
+#: static/js/mapgl.js:5923
 msgid "Traitement serveur indisponible, repli local..."
 msgstr ""
 
-#: static/js/mapgl.js:5966
+#: static/js/mapgl.js:5971
 msgid "Élément non trouvé"
 msgstr ""
 
-#: static/js/mapgl.js:5984
+#: static/js/mapgl.js:5989
 msgid "Timeout rendercomplete (5s) : rendu carte bloqué"
 msgstr ""
 
-#: static/js/mapgl.js:6000
+#: static/js/mapgl.js:6005
 msgid "Aucun canvas trouvé dans la carte"
 msgstr ""
 
-#: static/js/mapgl.js:6051
+#: static/js/mapgl.js:6058
 msgid "Échec conversion canvas en blob"
 msgstr ""
 
-#: static/js/mapgl.js:6732 static/js/mapgl.js:6807
+#: static/js/mapgl.js:6739 static/js/mapgl.js:6814
 msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr ""
 
-#: static/js/mapgl.js:6732 static/js/mapgl.js:6734 static/js/mapgl.js:6807
+#: static/js/mapgl.js:6739 static/js/mapgl.js:6741 static/js/mapgl.js:6814
 #: templates/guide.html:236 templates/guide.html:757
 #: templates/menu_style.html:86 templates/menu_style.html:90
 msgid "Trajet"
 msgstr ""
 
-#: static/js/mapgl.js:6734
+#: static/js/mapgl.js:6741
 msgid ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
 msgstr ""
 
-#: static/js/mapgl.js:7296 static/js/mapgl.js:7539
+#: static/js/mapgl.js:7303 static/js/mapgl.js:7546
 msgid ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
 msgstr ""
 
-#: static/js/mapgl.js:7296 templates/guide.html:686
+#: static/js/mapgl.js:7303 templates/guide.html:686
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr ""
 
-#: static/js/mapgl.js:7535
+#: static/js/mapgl.js:7542
 msgid "Choisissez d’abord une forme de flash."
 msgstr ""
 
-#: static/js/mapgl.js:7535 static/js/mapgl.js:7539 templates/guide.html:232
+#: static/js/mapgl.js:7542 static/js/mapgl.js:7546 templates/guide.html:232
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr ""
