@@ -153,6 +153,10 @@ class FileReport:
     archive_before_placement: int = 0
     bad_archive_date: int = 0
     missing_exported_at: int = 0
+    # Dates à slash lues en MM/JJ (format américain détecté) et dates à slash
+    # lues sans ordre décisif connu (interprétées en JJ/MM, possiblement à tort).
+    us_dates: int = 0
+    ambiguous_dates: int = 0
     unknown_types: Dict[str, int] = field(default_factory=dict)
     unknown_sizes: Dict[str, int] = field(default_factory=dict)
     # Renseignés par le stockage (evolution_store.import_file).
@@ -184,6 +188,8 @@ class FileReport:
             "archive_before_placement": self.archive_before_placement,
             "bad_archive_date": self.bad_archive_date,
             "missing_exported_at": self.missing_exported_at,
+            "us_dates": self.us_dates,
+            "ambiguous_dates": self.ambiguous_dates,
             "unknown_types": dict(self.unknown_types),
             "unknown_sizes": dict(self.unknown_sizes),
             "rows_new": self.rows_new,
@@ -241,8 +247,50 @@ def parse_bool(value: str) -> Optional[bool]:
     return None
 
 
-def parse_date(value: str) -> Optional[date]:
-    """Date ISO (heure éventuelle ignorée) ou JJ/MM/AAAA ; None si illisible."""
+# Date à slash ou à point « NN/NN/NNNN » (jour et mois sur un ou deux chiffres).
+_SLASH_RE = re.compile(r"^(\d{1,2})[/.](\d{1,2})[/.](\d{4})")
+
+
+class SlashDateFormat:
+    """Ordre jour/mois des dates à slash d'un fichier, détecté puis appliqué.
+
+    Les exports réels utilisent des dates ISO, sans ambiguïté. Une date à slash
+    « 03/04/2015 » est en revanche le 3 avril en JJ/MM/AAAA mais le 4 mars en
+    MM/JJ/AAAA : la lire toujours en JJ/MM inverse jour et mois des exports au
+    format américain, en rejetant celles dont le jour dépasse 12 et en
+    acceptant les autres à tort. L'ordre est constant dans un fichier : il est
+    tranché à la première valeur décisive (un nombre > 12, qui ne peut être
+    qu'un jour ou qu'un mois) et appliqué à tout le fichier. Les valeurs lues
+    tant que l'ordre est inconnu sont comptées (`undecided`) : elles sont
+    interprétées en JJ/MM par convention, possiblement à tort.
+    """
+
+    def __init__(self) -> None:
+        self.order: Optional[str] = None  # 'dmy' ou 'mdy' une fois tranché
+        self.undecided = 0                # dates lues sans ordre encore connu
+        self.mdy = 0                      # dates lues en MM/JJ (format américain)
+
+    def resolve(self, a: int, b: int) -> str:
+        """Ordre ('dmy' ou 'mdy') d'une valeur « a/b/aaaa » ; tranche si décisive."""
+        if self.order is None:
+            if a > 12 >= b:
+                self.order = 'dmy'
+            elif b > 12 >= a:
+                self.order = 'mdy'
+        if self.order is None:
+            self.undecided += 1
+        order = self.order or 'dmy'
+        if order == 'mdy':
+            self.mdy += 1
+        return order
+
+
+def parse_date(value: str, slash: Optional[SlashDateFormat] = None) -> Optional[date]:
+    """Date ISO (heure éventuelle ignorée) ou date à slash ; None si illisible.
+
+    `slash` est le SlashDateFormat du fichier, qui tranche l'ordre jour/mois et
+    l'applique à toutes les dates ; sans lui, JJ/MM est retenu (comportement
+    historique, adapté aux exports français)."""
     text = (value or "").strip()
     if not text:
         return None
@@ -251,20 +299,24 @@ def parse_date(value: str) -> Optional[date]:
         return date.fromisoformat(head)
     except ValueError:
         pass
-    m = re.match(r"^(\d{1,2})[/.](\d{1,2})[/.](\d{4})", text)
-    if m:
-        try:
-            return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
-        except ValueError:
-            return None
-    return None
+    m = _SLASH_RE.match(text)
+    if not m:
+        return None
+    a, b, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    order = slash.resolve(a, b) if slash is not None else 'dmy'
+    day, month = (a, b) if order == 'dmy' else (b, a)
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
 
 
-def parse_timestamp(value: str) -> str:
+def parse_timestamp(value: str, slash: Optional[SlashDateFormat] = None) -> str:
     """Horodatage d'export normalisé « AAAA-MM-JJ HH:MM:SS », '' si absent ou illisible.
 
     Le format fixe rend les horodatages comparables comme des chaînes, ce que
     fait la base pour décider quel export d'une même cache est le plus récent.
+    `slash` tranche l'ordre jour/mois comme pour parse_date.
     """
     text = (value or "").strip()
     if not text:
@@ -274,7 +326,7 @@ def parse_timestamp(value: str) -> str:
             return datetime.strptime(text[:19], fmt).strftime("%Y-%m-%d %H:%M:%S")
         except ValueError:
             continue
-    day = parse_date(text)
+    day = parse_date(text, slash)
     return f"{day.isoformat()} 00:00:00" if day else ""
 
 
@@ -431,8 +483,12 @@ def _flag_cell(row: List[str], mapping: Dict[str, int], key: str) -> Optional[in
     return None if flag is None else (1 if flag else 0)
 
 
-def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport) -> Optional[tuple]:
-    """Ligne normalisée (voir ROW_FIELDS), ou None si elle est invalide."""
+def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport,
+                  slash: Optional[SlashDateFormat] = None) -> Optional[tuple]:
+    """Ligne normalisée (voir ROW_FIELDS), ou None si elle est invalide.
+
+    `slash` est le SlashDateFormat du fichier (ordre jour/mois des dates à
+    slash) ; iter_batches en partage un entre toutes les lignes."""
     code = _cell(row, mapping, "gc_code").upper()
     if not _GC_CODE_RE.match(code):
         report.count_invalid("code")
@@ -445,13 +501,13 @@ def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport) -
         report.count_invalid("coordinates")
         return None
 
-    placed = parse_date(_cell(row, mapping, "placed"))
+    placed = parse_date(_cell(row, mapping, "placed"), slash)
     if placed is None:
         report.count_invalid("placed")
         return None
 
     archived_text = _cell(row, mapping, "archived_on")
-    archived_on = parse_date(archived_text)
+    archived_on = parse_date(archived_text, slash)
     if archived_text and archived_on is None:
         report.bad_archive_date += 1
 
@@ -479,7 +535,7 @@ def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport) -
     if not known:
         _count_label(report.unknown_sizes, size)
 
-    exported_at = parse_timestamp(_cell(row, mapping, "exported_at"))
+    exported_at = parse_timestamp(_cell(row, mapping, "exported_at"), slash)
     if not exported_at:
         report.missing_exported_at += 1
 
@@ -526,6 +582,9 @@ def iter_batches(
     total = max(1, os.path.getsize(path))
 
     counting, text = _open_text(path, encoding)
+    # Ordre jour/mois des dates à slash, partagé par toutes les lignes : la
+    # première valeur décisive le tranche pour tout le fichier.
+    slash = SlashDateFormat()
     try:
         reader = csv.reader(text, delimiter=delimiter)
         next(reader, None)  # en-tête
@@ -534,7 +593,7 @@ def iter_batches(
             if not row or all(not cell.strip() for cell in row):
                 continue
             report.rows_read += 1
-            normalized = normalize_row(row, mapping, report)
+            normalized = normalize_row(row, mapping, report, slash)
             if normalized is not None:
                 batch.append(normalized)
             if len(batch) >= batch_size:
@@ -542,6 +601,8 @@ def iter_batches(
                 batch = []
                 if on_progress:
                     on_progress(min(1.0, counting.bytes_read / total))
+        report.us_dates = slash.mdy
+        report.ambiguous_dates = slash.undecided
         if batch:
             yield batch
         if on_progress:

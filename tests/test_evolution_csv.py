@@ -169,5 +169,48 @@ class RowTests(CsvTestCase):
         self.assertEqual(seen, sorted(seen))
 
 
+class SlashDateTests(CsvTestCase):
+    HEADER_MIN = ',"GC code",Latitude,Longitude,"Date de placement"'
+
+    def write_rows(self, *dates):
+        return self.write([self.HEADER_MIN] + [f',GC{i}A,48.7,2.26,{d}' for i, d in enumerate(dates)])
+
+    def placed_of(self, rows):
+        idx = ec.ROW_FIELDS.index('placed')
+        return [r[idx] for r in rows]
+
+    def test_dmy_decisive_reading(self):
+        rows, report = self.parse(self.write_rows('25/03/2010'))
+        self.assertEqual(self.placed_of(rows), ['2010-03-25'])
+        self.assertEqual(report.us_dates, 0)
+        self.assertEqual(report.ambiguous_dates, 0)
+
+    def test_mdy_decisive_reading(self):
+        # 25 ne peut pas être un mois : le format américain est détecté.
+        rows, report = self.parse(self.write_rows('03/25/2010'))
+        self.assertEqual(self.placed_of(rows), ['2010-03-25'])
+        self.assertEqual(report.us_dates, 1)
+
+    def test_us_file_dates_follow_the_detected_order(self):
+        # La première valeur tranche le format US ; les dates ambiguës suivent.
+        rows, report = self.parse(self.write_rows('03/25/2010', '04/02/2010'))
+        self.assertEqual(self.placed_of(rows), ['2010-03-25', '2010-04-02'])
+        self.assertEqual(report.us_dates, 2)
+        self.assertEqual(report.ambiguous_dates, 0)
+
+    def test_ambiguous_only_file_defaults_to_dmy_and_is_reported(self):
+        # Aucune valeur décisive : repli JJ/MM, signalé comme ambigu.
+        rows, report = self.parse(self.write_rows('03/04/2010', '05/06/2010'))
+        self.assertEqual(self.placed_of(rows), ['2010-04-03', '2010-06-05'])
+        self.assertEqual(report.us_dates, 0)
+        self.assertEqual(report.ambiguous_dates, 2)
+
+    def test_iso_dates_are_never_ambiguous(self):
+        rows, report = self.parse(self.write_rows('2010-03-25'))
+        self.assertEqual(self.placed_of(rows), ['2010-03-25'])
+        self.assertEqual(report.us_dates, 0)
+        self.assertEqual(report.ambiguous_dates, 0)
+
+
 if __name__ == '__main__':
     unittest.main()

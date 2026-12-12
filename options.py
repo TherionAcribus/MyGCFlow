@@ -19,6 +19,8 @@ from urllib.parse import urlparse
 import requests
 from packaging.version import InvalidVersion, Version
 
+import release_notes
+
 # Dépôt public de distribution. Le tag `v<version>` de chaque Release porte le
 # numéro de version, ses assets l'installeur et l'archive portable.
 GITHUB_OWNER = "TherionAcribus"
@@ -95,8 +97,12 @@ def _version_of(tag_name):
         return None
 
 
-def _changelog_lines(body):
+def _changelog_lines(body, locale=None):
     """Corps Markdown d'une Release ramené à une liste d'entrées échappées.
+
+    Un corps multilingue (release_notes.py) est d'abord réduit à la section
+    de la langue de l'interface : sans cela, la modale empilait les trois
+    langues et la borne de MAX_CHANGELOG_ENTRIES coupait l'anglais en route.
 
     Les notes produites par `gh release create --generate-notes` sont une liste
     à puces précédée d'un titre et suivie d'un lien de comparaison : ni l'un ni
@@ -116,7 +122,7 @@ def _changelog_lines(body):
             entries.append(' '.join(current))
             current.clear()
 
-    for raw_line in str(body or '').splitlines():
+    for raw_line in release_notes.select_section(body, locale).splitlines():
         line = raw_line.strip()
         if not line or line.startswith('#') or line.startswith('**Full Changelog**'):
             flush()
@@ -148,7 +154,7 @@ def _matches_platform_asset(name):
     return "-linux" in name or name.endswith(".appimage")
 
 
-def _release_entry(release):
+def _release_entry(release, locale=None):
     """Release GitHub convertie en entrée exploitable, ou None si inutilisable."""
     if not isinstance(release, dict) or release.get('draft'):
         return None
@@ -177,7 +183,7 @@ def _release_entry(release):
         'parsed_version': version,
         'version': _text(str(release.get('tag_name') or '').strip().lstrip('vV')),
         'release_date': _text(published_at.split('T')[0]),
-        'changelog': _changelog_lines(release.get('body')),
+        'changelog': _changelog_lines(release.get('body'), locale),
         'download_url': _text(download_url or release_url),
         'release_url': _text(release_url),
         'prerelease': bool(release.get('prerelease')),
@@ -213,8 +219,12 @@ def throttled_payload(current_version):
     return _empty_payload(current_version, checked=False)
 
 
-def fetch_version_info(current_version):
-    """État des mises à jour d'après les Releases GitHub (fonction testable)."""
+def fetch_version_info(current_version, locale=None):
+    """État des mises à jour d'après les Releases GitHub (fonction testable).
+
+    `locale` choisit la langue des notes de Release quand elles en ont
+    plusieurs (release_notes.select_section).
+    """
     try:
         response = requests.get(
             RELEASES_URL,
@@ -243,7 +253,7 @@ def fetch_version_info(current_version):
     # Une Release malformée ne doit pas faire échouer toute la vérification :
     # chaque entrée est validée pour elle-même et ignorée si elle ne tient pas.
     newer = [
-        entry for entry in map(_release_entry, releases)
+        entry for entry in (_release_entry(release, locale) for release in releases)
         if entry is not None and entry['parsed_version'] > installed
     ]
     if not newer:

@@ -1126,6 +1126,16 @@ function summaryLines(r) {
             warning: true,
         });
     }
+    if (r.us_dates > 0) {
+        // Une valeur > 12 en position de mois a tranché : le fichier est au
+        // format américain et toutes ses dates à slash sont lues en MM/JJ.
+        lines.push({ text: t('${n} dates lues au format américain MM/JJ/AAAA (format détecté dans le fichier)', { n: n(r.us_dates) }) });
+    }
+    if (r.ambiguous_dates > 0) {
+        // Aucune valeur décisive : repli JJ/MM, possiblement faux si le
+        // fichier était en réalité au format américain.
+        lines.push({ text: t('${n} dates ambiguës (jour et mois ≤ 12) lues en JJ/MM/AAAA : vérifiez-les si le fichier est au format américain', { n: n(r.ambiguous_dates) }), warning: true });
+    }
     const unknownTypes = Object.keys(r.unknown_types || {});
     if (unknownTypes.length > 0) {
         lines.push({ text: t('Types non reconnus (couleur par défaut) : ${types}', { types: unknownTypes.join(', ') }), warning: true });

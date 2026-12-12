@@ -164,7 +164,7 @@ def check_version():
     if not options.should_check(settings.last_update_check, force=forced):
         return jsonify(options.throttled_payload(current_version))
 
-    info = options.fetch_version_info(current_version)
+    info = options.fetch_version_info(current_version, locale=get_locale())
     if info['error']:
         # Échec réseau : pas d'horodatage enregistré, le prochain démarrage
         # réessaiera au lieu d'attendre l'intervalle complet.

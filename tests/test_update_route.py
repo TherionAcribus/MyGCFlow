@@ -161,6 +161,21 @@ class CheckVersionRouteTests(unittest.TestCase):
         # Le lot d'exemples déjà installé ne doit pas repasser à 0 non plus.
         self.assertEqual(settings.examples_version, settings_manager.EXAMPLES_VERSION)
 
+    def test_changelog_follows_the_interface_language(self):
+        """Notes multilingues (release_notes.py) : la modale suit la langue."""
+        import release_notes
+
+        self.app.config['BABEL_SUPPORTED_LOCALES'] = ['fr', 'en', 'de']
+        release = _release("v1.1.0")
+        release["body"] = release_notes.assemble({
+            "fr": "- Une nouveauté", "en": "- A new feature", "de": "- Eine Neuerung",
+        })
+        self._serve([release])
+
+        payload = self.client.get('/check_version?lang=de').get_json()
+
+        self.assertEqual(payload['versions'][0]['changelog'], ["Eine Neuerung"])
+
 
 def _with(settings, **changes):
     from dataclasses import replace

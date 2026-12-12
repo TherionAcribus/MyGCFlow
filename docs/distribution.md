@@ -125,6 +125,33 @@ dist\MyGCFlow\MyGCFlow.exe
    tag : le workflow le passe à `--notes-file`. Sans ce fichier, il retombe sur
    `--generate-notes`, qui recopie les titres de commits — lisible pour un
    développeur, pas pour un utilisateur.
+   Traductions : `docs/release_notes/<version>.en.md` et `<version>.de.md`,
+   même contenu, mêmes règles d'écriture. Le workflow assemble les fichiers
+   présents (`python release_notes.py <version> --out corps.md`) et signale
+   par un avertissement une traduction absente (la Release part quand même,
+   sans cette langue).
+
+### Notes en trois langues
+
+Sur GitHub, chaque langue est une section repliée `<details>` (ordre fixe :
+français, anglais, allemand — `LANGUAGES` de `release_notes.py`), précédée
+d'un repère invisible `<!-- lang:xx -->` sur la même ligne. L'application
+(≥ 0.0.11) ne garde que la section de la langue de l'interface
+(`select_section`, repli anglais puis français) avant d'en extraire les puces :
+la borne de 40 entrées s'applique donc à une seule langue. Un corps sans
+repère est lu entier, comme avant.
+
+Les applications ≤ 0.0.10 ignorent ce format : elles lisent le corps depuis
+le début, d'où le français en tête, et affichent une ligne de balisage par
+langue (`<!-- lang:fr --><details>…`, `</details>`) avant que la borne ne
+coupe. Coût ponctuel, qui disparaît une fois les utilisateurs passés en
+0.0.11.
+
+Pour retoucher une Release déjà publiée (traduction ajoutée après coup) :
+`python release_notes.py <version> --out corps.md` puis
+`gh release edit v<version> --notes-file corps.md`. Ne pas modifier le corps
+à la main sur GitHub sans garder le repère `<!-- lang:xx -->` de chaque
+section : sans lui, l'application affiche tout.
 
 ### Comment écrire ces notes
 
@@ -144,6 +171,8 @@ quelque part :
 
 Pour prévisualiser ce que verra l'utilisateur :
 `python -c "import html, pathlib, options; [print('•', html.unescape(e)) for e in options._changelog_lines(pathlib.Path('docs/release_notes/0.0.2.md').read_text(encoding='utf-8'))]"`
+(pour une langue précise, passer le corps assemblé et la langue :
+`options._changelog_lines(release_notes.build('0.0.10')[0], 'de')`).
 
 > **Le dépôt doit être public.** L'API Releases d'un dépôt privé répond 404 aux
 > utilisateurs, et ses assets ne sont pas téléchargeables : ni la vérification
