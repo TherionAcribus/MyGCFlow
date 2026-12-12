@@ -225,6 +225,22 @@ def export_dataset_gpx(dataset_id):
     )
 
 
+def _save_capped(upload, tmp_path, cap=MAX_CSV_BYTES):
+    """Écrit l'envoi dans tmp_path, borné à cap + 1 octets : un fichier énorme
+    est rejeté sans être recopié en entier (upload.save doublerait l'espace
+    déjà spoulé par werkzeug). Retourne la taille écrite — au-delà de cap si
+    le fichier dépasse, ce qui le fait rejeter."""
+    written = 0
+    with open(tmp_path, 'wb') as out:
+        while written <= cap:
+            chunk = upload.stream.read(min(1024 * 1024, cap + 1 - written))
+            if not chunk:
+                break
+            out.write(chunk)
+            written += len(chunk)
+    return written
+
+
 @evolution_bp.route('/api/evolution/datasets/<int:dataset_id>/import', methods=['POST'])
 def import_csv(dataset_id):
     db_path = _db_path()
@@ -250,29 +266,34 @@ def import_csv(dataset_id):
         cleanup()
         return jsonify({'success': False, 'error': error, 'message': message}), 400
 
-    for upload in uploads:
-        # Le nom d'origine ne sert qu'à l'affichage : le fichier est écrit sous
-        # un nom temporaire choisi par le serveur.
-        filename = os.path.basename(upload.filename.replace('\\', '/'))[:200]
-        if not filename.lower().endswith(ALLOWED_EXTENSIONS):
-            return reject('extension', _('%(name)s : seuls les fichiers .csv sont acceptés', name=filename))
-        fd, tmp_path = tempfile.mkstemp(suffix='.csv')
-        os.close(fd)
-        saved.append((tmp_path, filename))
-        upload.save(tmp_path)
-        size = os.path.getsize(tmp_path)
-        if size == 0:
-            return reject('empty', _('%(name)s : fichier vide', name=filename))
-        if size > MAX_CSV_BYTES:
-            return reject('too-large', _('%(name)s : fichier trop volumineux (500 Mo au plus)', name=filename))
-        # En-tête vérifié tout de suite : un fichier qui n'est pas un export de
-        # caches est signalé à l'envoi plutôt qu'à la fin de la tâche.
-        try:
-            read_header(tmp_path)
-        except CsvFormatError as exc:
-            columns = ', '.join(_column_label(f) for f in exc.missing)
-            return reject('columns', _('%(name)s : colonnes obligatoires absentes (%(columns)s)',
-                                       name=filename, columns=columns))
+    try:
+        for upload in uploads:
+            # Le nom d'origine ne sert qu'à l'affichage : le fichier est écrit sous
+            # un nom temporaire choisi par le serveur.
+            filename = os.path.basename(upload.filename.replace('\\', '/'))[:200]
+            if not filename.lower().endswith(ALLOWED_EXTENSIONS):
+                return reject('extension', _('%(name)s : seuls les fichiers .csv ou .txt sont acceptés', name=filename))
+            fd, tmp_path = tempfile.mkstemp(suffix='.csv')
+            os.close(fd)
+            saved.append((tmp_path, filename))
+            size = _save_capped(upload, tmp_path)
+            if size == 0:
+                return reject('empty', _('%(name)s : fichier vide', name=filename))
+            if size > MAX_CSV_BYTES:
+                return reject('too-large', _('%(name)s : fichier trop volumineux (500 Mo au plus)', name=filename))
+            # En-tête vérifié tout de suite : un fichier qui n'est pas un export de
+            # caches est signalé à l'envoi plutôt qu'à la fin de la tâche.
+            try:
+                read_header(tmp_path)
+            except CsvFormatError as exc:
+                columns = ', '.join(_column_label(f) for f in exc.missing)
+                return reject('columns', _('%(name)s : colonnes obligatoires absentes (%(columns)s)',
+                                           name=filename, columns=columns))
+    except Exception:
+        # Une écriture qui lève (disque plein…) ne doit pas laisser les
+        # fichiers temporaires déjà écrits.
+        cleanup()
+        raise
 
     app_obj = current_app._get_current_object()
     try:

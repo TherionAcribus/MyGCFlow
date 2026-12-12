@@ -273,7 +273,25 @@ def delete_dataset(db_path, dataset_id: int) -> None:
         _get_dataset(conn, dataset_id)
         with conn:
             conn.execute("DELETE FROM datasets WHERE id = ?", (dataset_id,))
+        _vacuum_if_much_free(conn)
     _forget_payloads(db_path, dataset_id)
+
+
+# SQLite ne rend jamais les pages libérées au système : la base d'une zone
+# nationale garderait ses centaines de Mo après suppression. VACUUM réécrit
+# tout le fichier — réservé à ce cas (rare) et à un freelist conséquent.
+_VACUUM_MIN_FREE_BYTES = 10 * 1024 * 1024
+
+
+def _vacuum_if_much_free(conn: sqlite3.Connection) -> None:
+    page_size = conn.execute("PRAGMA page_size").fetchone()[0]
+    freelist = conn.execute("PRAGMA freelist_count").fetchone()[0]
+    if freelist * page_size < _VACUUM_MIN_FREE_BYTES:
+        return
+    try:
+        conn.execute("VACUUM")
+    except sqlite3.Error:
+        pass  # au pire la base reste volumineuse, elle n'est pas perdue
 
 
 def list_imports(db_path, dataset_id: int) -> List[dict]:
@@ -583,12 +601,19 @@ def load_payload_gzip(db_path, dataset_id: int) -> tuple:
     with _build_lock:
         with _payload_lock:
             cached = _PAYLOAD_CACHE.get(key)
+        cacheable = True
         if cached is None:
             cached = _read_payload_file(_payload_file(db_path, key))
             if cached is None:
-                cached = gzip.compress(_build_payload(db_path, dataset), PAYLOAD_GZIP_LEVEL, mtime=0)
-                _write_payload_file(db_path, key, cached)
-        _remember_payload(key, cached)
+                built, cacheable = _build_payload(db_path, dataset)
+                cached = gzip.compress(built, PAYLOAD_GZIP_LEVEL, mtime=0)
+                if cacheable:
+                    _write_payload_file(db_path, key, cached)
+        # Zones non rattachées à cause du verrou d'écriture (import en cours) :
+        # servie mais pas gardée — la prochaine requête retente le
+        # rattachement au lieu de rester sans zones jusqu'à la révision suivante.
+        if cacheable:
+            _remember_payload(key, cached)
     return dataset, cached
 
 
@@ -617,13 +642,23 @@ def load_payload(db_path, dataset_id: int) -> tuple:
     return dataset, gzip.decompress(body)
 
 
-def _build_payload(db_path, dataset: dict) -> bytes:
+def _build_payload(db_path, dataset: dict) -> tuple:
+    """(JSON en octets, cacheable). cacheable vaut False quand le rattachement
+    des zones a échoué sur le verrou d'écriture (import en cours sur une autre
+    base) : la charge est servie sans zones mais ne doit pas être gardée,
+    sinon elle le resterait jusqu'à la prochaine révision."""
     dataset_id = dataset["id"]
+    cacheable = True
     with _closing(connect(db_path)) as conn:
         # Zones (cartes par zones, docs/carte-zones.md) : calculées une fois,
         # puis gardées dans la base.
         try:
             _ensure_zones(conn, dataset_id)
+        except sqlite3.OperationalError as exc:
+            # « database is locked » : transitoire, un import monopolise
+            # l'écriture. Les autres erreurs sont servies sans zones comme avant.
+            cacheable = "locked" not in str(exc).lower()
+            _log.exception("zones : rattachement du jeu %s impossible", dataset_id)
         except Exception:  # noqa: BLE001 — la carte s'affiche sans zones
             _log.exception("zones : rattachement du jeu %s impossible", dataset_id)
         rows = conn.execute(
@@ -734,7 +769,7 @@ def _build_payload(db_path, dataset: dict) -> bytes:
     for name in ("favorites", "finds", "elevation", "premium", "challenge"):
         if all(value is None for value in payload[name]):
             del payload[name]
-    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), cacheable
 
 
 def load_share_rows(db_path, dataset_id: int) -> tuple:
@@ -958,7 +993,7 @@ def _gpx_waypoint(r: sqlite3.Row) -> str:
     parts = [f'  <wpt lat="{float(r["lat"])!r}" lon="{float(r["lon"])!r}">\r\n']
     if r["elevation"] is not None:
         parts.append(f"    <ele>{int(r['elevation'])}</ele>\r\n")
-    parts.append(f"    <time>{_xml_text(r['placed'])}T00:00:00</time>\r\n")
+    parts.append(f"    <time>{_xml_text(r['placed'])}T00:00:00Z</time>\r\n")
     parts.append(f"    <name>{_xml_text(code)}</name>\r\n")
     parts.append(f"    <desc>{_xml_text(desc)}</desc>\r\n")
     parts.append(f"    <url>https://coord.info/{_xml_text(code)}</url>\r\n")

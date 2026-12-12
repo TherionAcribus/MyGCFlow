@@ -775,7 +775,7 @@ async function handleCsvFiles(files) {
     }
     for (const file of files) {
         const problem = !/\.(csv|txt)$/i.test(file.name)
-            ? t('${name} : seuls les fichiers .csv sont acceptés', { name: file.name })
+            ? t('${name} : seuls les fichiers .csv ou .txt sont acceptés', { name: file.name })
             : file.size === 0 ? t('${name} : fichier vide', { name: file.name })
             : file.size > MAX_CSV_BYTES ? t('${name} : fichier trop volumineux (500 Mo au plus)', { name: file.name })
             : null;

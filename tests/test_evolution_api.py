@@ -126,6 +126,26 @@ class EvolutionApiTests(unittest.TestCase):
         self.assertIn('Latitude', response.get_json()['message'])
         self.assertEqual(self.upload(999, ('a.csv', _csv(row()))).status_code, 404)
 
+    def test_save_capped_bounds_the_copy(self):
+        # Un fichier énorme n'est jamais recopié en entier : la copie s'arrête
+        # à cap + 1 octets, taille qui le fait rejeter.
+        from blueprints.evolution import _save_capped
+
+        class Upload:
+            def __init__(self, content):
+                self.stream = io.BytesIO(content)
+
+        path = os.path.join(self.tmp.name, 'copy.csv')
+        small = b'x' * 100
+        self.assertEqual(_save_capped(Upload(small), path, cap=1000), 100)
+        self.assertEqual(os.path.getsize(path), 100)
+        big = b'x' * 5000
+        self.assertEqual(_save_capped(Upload(big), path, cap=1000), 1001)
+        self.assertEqual(os.path.getsize(path), 1001)
+        # À la limite exacte, le fichier est accepté (rejet strictement au-delà).
+        exact = b'x' * 1000
+        self.assertEqual(_save_capped(Upload(exact), path, cap=1000), 1000)
+
     def test_export_csv(self):
         dataset = self.create('Bretagne été')
         response = self.client.get(f"/api/evolution/datasets/{dataset['id']}/export.csv")
@@ -234,7 +254,7 @@ class EvolutionApiTests(unittest.TestCase):
         mystery = by_code['GC1']
         self.assertEqual(mystery.get('lat'), '48.710167')
         self.assertEqual(mystery.get('lon'), '2.260833')
-        self.assertEqual(mystery.findtext('gpx:time', namespaces=ns), '2001-01-07T00:00:00')
+        self.assertEqual(mystery.findtext('gpx:time', namespaces=ns), '2001-01-07T00:00:00Z')
         self.assertEqual(mystery.findtext('gpx:url', namespaces=ns), 'https://coord.info/GC1')
         self.assertEqual(mystery.findtext('gpx:type', namespaces=ns), 'Geocache|Unknown Cache')
         self.assertEqual(mystery.findtext('gpx:ele', namespaces=ns), '72')

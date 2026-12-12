@@ -74,6 +74,16 @@ class DatasetTests(StoreTestCase):
         with self.assertRaises(store.EvolutionStoreError):
             store.get_dataset(self.db, self.dataset['id'])
 
+    def test_delete_vacuums_when_the_freelist_is_large(self):
+        # SQLite ne rend pas les pages au système : sans VACUUM, le fichier
+        # garderait sa taille après la suppression de la base. Seuil abaissé
+        # à 0 ici — le vrai seuil (10 Mo) demanderait trop de lignes.
+        self.import_rows([row(f'GC{i}X') for i in range(200)])
+        big = os.path.getsize(self.db)
+        with mock.patch.object(store, '_VACUUM_MIN_FREE_BYTES', 0):
+            store.delete_dataset(self.db, self.dataset['id'])
+        self.assertLess(os.path.getsize(self.db), big)
+
 
 class MergeTests(StoreTestCase):
     def test_newer_export_wins_and_older_is_ignored(self):
@@ -334,6 +344,34 @@ class ZonesTests(StoreTestCase):
         # Base modifiée à la main : caches mémoire ET disque à oublier.
         store._forget_payloads(self.db, self.dataset['id'])
         self.assertEqual(self.payload()['zone_subregions'], ['FR-91'])
+
+    def test_a_lock_failure_is_served_but_not_cached(self):
+        # Import en cours sur une autre base : le verrou d'écriture refuse le
+        # rattachement. La charge est servie sans zones mais n'est pas gardée,
+        # sinon elle le resterait jusqu'à la prochaine révision.
+        self.import_rows([row('GC1')])
+        store._PAYLOAD_CACHE.clear()
+        with mock.patch.object(store, '_ensure_zones',
+                               side_effect=sqlite3.OperationalError('database is locked')):
+            data = self.payload()
+        self.assertEqual(data['count'], 1)  # servie quand même
+        self.assertEqual(store._payload_files(self.db, self.dataset['id']), [])
+        self.assertEqual(len(store._PAYLOAD_CACHE), 0)
+        # Requête suivante : rattachement retenté, réussi, gardé cette fois.
+        data = self.payload()
+        self.assertEqual(data['zone_subregions'][data['zone_subregion'][0]], 'FR-91')
+        self.assertEqual(len(store._payload_files(self.db, self.dataset['id'])), 1)
+
+    def test_a_non_lock_zones_failure_is_cached_as_before(self):
+        # Erreur non transitoire : comportement inchangé — servie sans zones
+        # et gardée, pour ne pas reconstruire la charge à chaque requête.
+        self.import_rows([row('GC1')])
+        store._PAYLOAD_CACHE.clear()
+        with mock.patch.object(store, '_ensure_zones', side_effect=ValueError('cassé')):
+            data = self.payload()
+        self.assertEqual(data['count'], 1)
+        self.assertEqual(len(store._payload_files(self.db, self.dataset['id'])), 1)
+        self.assertEqual(len(store._PAYLOAD_CACHE), 1)
 
     def test_v1_database_is_migrated(self):
         path = os.path.join(self.tmp.name, 'v1.db')

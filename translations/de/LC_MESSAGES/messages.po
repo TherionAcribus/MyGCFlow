@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-12 18:57+0100\n"
+"POT-Creation-Date: 2026-12-12 21:29+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -22,7 +22,7 @@ msgstr ""
 msgid "Aucun fichier envoyé"
 msgstr "Keine Datei gesendet"
 
-#: bdd.py:124 static/js/bdd.js:89 static/js/evolution_data.js:222
+#: bdd.py:124 static/js/bdd.js:89 static/js/evolution_data.js:235
 #: templates/menu_data.html:52 templates/menu_data_evolution.html:76
 msgid "Aucun fichier sélectionné"
 msgstr "Keine Datei ausgewählt"
@@ -572,7 +572,7 @@ msgstr "%(label)s unvollständig — ignoriert"
 msgid "%(label)s invalides — ignorées"
 msgstr "%(label)s ungültig — ignoriert"
 
-#: log_formats.py:514 log_formats.py:746 static/js/evolution_data.js:1338
+#: log_formats.py:514 log_formats.py:746 static/js/evolution_data.js:1369
 #: static/js/labs.js:735 static/js/labs.js:879
 msgid "coordonnées"
 msgstr "Koordinaten"
@@ -762,7 +762,7 @@ msgstr "Beta-Fund"
 msgid "Premier log"
 msgstr "Erstes Log"
 
-#: poses_dataset.py:666 static/js/evolution_data.js:848 static/js/mapgl.js:3243
+#: poses_dataset.py:666 static/js/evolution_data.js:879 static/js/mapgl.js:3243
 #: static/js/poses_data.js:917 templates/menu_data_poses.html:83
 msgid "Active"
 msgstr "Aktiv"
@@ -837,7 +837,7 @@ msgstr "Eine Aufgabe „%(type)s“ läuft bereits"
 msgid "Base de données"
 msgstr "Datenbank"
 
-#: blueprints/core.py:198 static/js/evolution_data.js:452
+#: blueprints/core.py:198 static/js/evolution_data.js:467
 #: static/js/poses_data.js:286 static/js/stats_page_exports.js:242
 #: templates/guide.html:184 templates/guide.html:192 templates/guide.html:809
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:129
@@ -966,7 +966,7 @@ msgstr "GC-Code"
 msgid "Date de placement"
 msgstr "Versteckdatum"
 
-#: blueprints/evolution.py:53 blueprints/evolution.py:334
+#: blueprints/evolution.py:53 blueprints/evolution.py:355
 msgid "Base introuvable"
 msgstr "Datenbank nicht gefunden"
 
@@ -1003,42 +1003,42 @@ msgstr "Kein Cache zum Exportieren"
 msgid "Sélection expirée : relancez l'export"
 msgstr "Auswahl abgelaufen: Export erneut starten"
 
-#: blueprints/evolution.py:238 blueprints/gc_logs.py:379 blueprints/gpx.py:186
+#: blueprints/evolution.py:254 blueprints/gc_logs.py:379 blueprints/gpx.py:186
 #: blueprints/gpx.py:251 blueprints/labs.py:707
 msgid "Aucun fichier fourni"
 msgstr "Keine Datei bereitgestellt"
 
-#: blueprints/evolution.py:258
+#: blueprints/evolution.py:275
 #, python-format
-msgid "%(name)s : seuls les fichiers .csv sont acceptés"
-msgstr "%(name)s: Nur .csv-Dateien werden akzeptiert"
+msgid "%(name)s : seuls les fichiers .csv ou .txt sont acceptés"
+msgstr "%(name)s: nur .csv- oder .txt-Dateien werden akzeptiert"
 
-#: blueprints/evolution.py:265
+#: blueprints/evolution.py:281
 #, python-format
 msgid "%(name)s : fichier vide"
 msgstr "%(name)s: Datei ist leer"
 
-#: blueprints/evolution.py:267
+#: blueprints/evolution.py:283
 #, python-format
 msgid "%(name)s : fichier trop volumineux (500 Mo au plus)"
 msgstr "%(name)s: Datei zu groß (höchstens 500 MB)"
 
-#: blueprints/evolution.py:274
+#: blueprints/evolution.py:290
 #, python-format
 msgid "%(name)s : colonnes obligatoires absentes (%(columns)s)"
 msgstr "%(name)s: Pflichtspalten fehlen (%(columns)s)"
 
-#: blueprints/evolution.py:287 blueprints/gpx.py:317
-#: static/js/evolution_data.js:894
+#: blueprints/evolution.py:308 blueprints/gpx.py:317
+#: static/js/evolution_data.js:925
 msgid "Un import est déjà en cours"
 msgstr "Ein Import läuft bereits"
 
-#: blueprints/evolution.py:318
+#: blueprints/evolution.py:339
 #, python-format
 msgid "Import de %(name)s (%(index)s/%(count)s)…"
 msgstr "Import von %(name)s (%(index)s/%(count)s)…"
 
-#: blueprints/evolution.py:331
+#: blueprints/evolution.py:352
 #, python-format
 msgid "Colonnes obligatoires absentes (%(columns)s)"
 msgstr "Pflichtspalten fehlen (%(columns)s)"
@@ -2053,7 +2053,7 @@ msgid "Analyse du fichier GPX en cours..."
 msgstr "GPX-Datei wird analysiert..."
 
 #: static/js/bdd.js:422 static/js/bdd.js:1658 static/js/bdd.js:1713
-#: static/js/evolution_data.js:343 static/js/gc_logs.js:387
+#: static/js/evolution_data.js:356 static/js/gc_logs.js:387
 #: static/js/labs.js:1601 static/js/notifications.js:297
 #: static/js/notifications.js:342 static/js/poses_data.js:155
 msgid "Chargement"
@@ -2137,10 +2137,10 @@ msgstr "Fehler beim Laden der Datei"
 #: static/js/bdd.js:610 static/js/bdd.js:1645 static/js/bdd.js:1677
 #: static/js/bdd.js:1804 static/js/bdd.js:1812 static/js/bdd.js:2026
 #: static/js/bdd.js:2101 static/js/dnf_data.js:191
-#: static/js/evolution_data.js:258 static/js/evolution_data.js:373
-#: static/js/evolution_data.js:1091 static/js/evolution_data.js:1095
-#: static/js/evolution_data.js:1459 static/js/evolution_data.js:1564
-#: static/js/evolution_data.js:1572 static/js/gc_logs.js:869
+#: static/js/evolution_data.js:271 static/js/evolution_data.js:387
+#: static/js/evolution_data.js:1122 static/js/evolution_data.js:1126
+#: static/js/evolution_data.js:1490 static/js/evolution_data.js:1595
+#: static/js/evolution_data.js:1603 static/js/gc_logs.js:869
 #: static/js/labs.js:2100 static/js/labs.js:2143 static/js/labs.js:2186
 #: static/js/notifications.js:421 static/js/owner_data.js:185
 #: static/js/poses_data.js:172 static/js/recording_perf.js:187
@@ -2202,11 +2202,11 @@ msgstr "Ungültige Serverantwort"
 msgid "Impossible de lancer l'import GPX"
 msgstr "Der GPX-Import konnte nicht gestartet werden"
 
-#: static/js/bdd.js:1534 static/js/evolution_data.js:1037
+#: static/js/bdd.js:1534 static/js/evolution_data.js:1068
 msgid "Erreur réseau lors de l'envoi du fichier"
 msgstr "Netzwerkfehler beim Senden der Datei"
 
-#: static/js/bdd.js:1535 static/js/evolution_data.js:1038
+#: static/js/bdd.js:1535 static/js/evolution_data.js:1069
 msgid "Envoi du fichier annulé"
 msgstr "Senden der Datei abgebrochen"
 
@@ -5176,53 +5176,53 @@ msgstr "Caches ohne bekannte Position"
 msgid "Actif quand les DNF sont affichés"
 msgstr "Aktiv, wenn die DNF angezeigt werden"
 
-#: static/js/evolution_data.js:224
+#: static/js/evolution_data.js:237
 #, python-brace-format
 msgid "${n} fichiers sélectionnés"
 msgstr "${n} Dateien ausgewählt"
 
-#: static/js/evolution_data.js:258
+#: static/js/evolution_data.js:271
 msgid "Impossible de lire la liste des bases"
 msgstr "Die Liste der Datenbanken konnte nicht gelesen werden"
 
-#: static/js/evolution_data.js:286 static/js/evolution_data.js:1144
+#: static/js/evolution_data.js:299 static/js/evolution_data.js:1175
 #, python-brace-format
 msgid "${name} (${n} caches)"
 msgstr "${name} (${n} Caches)"
 
-#: static/js/evolution_data.js:318
+#: static/js/evolution_data.js:331
 msgid "La base sera affichée à la fin de l'animation."
 msgstr "Die Datenbank wird am Ende der Animation angezeigt."
 
-#: static/js/evolution_data.js:318 templates/menu_data_evolution.html:14
+#: static/js/evolution_data.js:331 templates/menu_data_evolution.html:14
 #: templates/menu_data_evolution.html:20
 msgid "Base de caches"
 msgstr "Cache-Datenbank"
 
-#: static/js/evolution_data.js:320
+#: static/js/evolution_data.js:333
 msgid "Arrêtez l'animation avant de changer de base."
 msgstr "Stoppen Sie die Animation, bevor Sie die Datenbank wechseln."
 
-#: static/js/evolution_data.js:320 static/js/evolution_data.js:1556
+#: static/js/evolution_data.js:333 static/js/evolution_data.js:1587
 #: static/js/mapgl.js:4105 static/js/mapgl.js:4147 static/js/mapgl.js:4154
 #: static/js/mapgl.js:5125 static/js/notifications.js:425
 msgid "Attention"
 msgstr "Achtung"
 
-#: static/js/evolution_data.js:343
+#: static/js/evolution_data.js:356
 msgid "Chargement de la base..."
 msgstr "Datenbank wird geladen..."
 
-#: static/js/evolution_data.js:373
+#: static/js/evolution_data.js:387
 #, python-brace-format
 msgid "Impossible de charger la base : ${message}"
 msgstr "Die Datenbank konnte nicht geladen werden: ${message}"
 
-#: static/js/evolution_data.js:452 static/js/poses_data.js:286
+#: static/js/evolution_data.js:467 static/js/poses_data.js:286
 msgid "Le filtre s'appliquera à la fin de l'animation."
 msgstr "Der Filter wird am Ende der Animation angewendet."
 
-#: static/js/evolution_data.js:499
+#: static/js/evolution_data.js:521
 #, python-brace-format
 msgid ""
 "${n} caches affichées : la carte peut devenir lente. Filtrez par pays ou "
@@ -5231,107 +5231,107 @@ msgstr ""
 "${n} Caches angezeigt: Die Karte kann langsam werden. Filtern Sie nach "
 "Land oder Region, um sie zu entlasten."
 
-#: static/js/evolution_data.js:500
+#: static/js/evolution_data.js:522
 msgid "Grosse sélection"
 msgstr "Große Auswahl"
 
-#: static/js/evolution_data.js:847
+#: static/js/evolution_data.js:878
 #, python-brace-format
 msgid "Archivée le ${date}"
 msgstr "Archiviert am ${date}"
 
-#: static/js/evolution_data.js:848
+#: static/js/evolution_data.js:879
 msgid "Archivée (date inconnue)"
 msgstr "Archiviert (Datum unbekannt)"
 
-#: static/js/evolution_data.js:866
+#: static/js/evolution_data.js:897
 #, python-brace-format
 msgid "Placée le ${date}"
 msgstr "Gelegt am ${date}"
 
-#: static/js/evolution_data.js:894 static/js/evolution_data.js:898
-#: static/js/evolution_data.js:908 static/js/evolution_data.js:925
+#: static/js/evolution_data.js:925 static/js/evolution_data.js:929
+#: static/js/evolution_data.js:939 static/js/evolution_data.js:956
 #: templates/menu_data.html:545
 msgid "Import"
 msgstr "Import"
 
-#: static/js/evolution_data.js:898 static/js/evolution_data.js:925
+#: static/js/evolution_data.js:929 static/js/evolution_data.js:956
 msgid "Arrêtez l'animation avant d'importer."
 msgstr "Stoppen Sie die Animation, bevor Sie importieren."
 
-#: static/js/evolution_data.js:903
+#: static/js/evolution_data.js:934
 #, python-brace-format
-msgid "${name} : seuls les fichiers .csv sont acceptés"
-msgstr "${name}: Es werden nur .csv-Dateien akzeptiert"
+msgid "${name} : seuls les fichiers .csv ou .txt sont acceptés"
+msgstr "${name}: nur .csv- oder .txt-Dateien werden akzeptiert"
 
-#: static/js/evolution_data.js:904
+#: static/js/evolution_data.js:935
 #, python-brace-format
 msgid "${name} : fichier vide"
 msgstr "${name}: leere Datei"
 
-#: static/js/evolution_data.js:905
+#: static/js/evolution_data.js:936
 #, python-brace-format
 msgid "${name} : fichier trop volumineux (500 Mo au plus)"
 msgstr "${name}: Datei zu groß (maximal 500 MB)"
 
-#: static/js/evolution_data.js:947
+#: static/js/evolution_data.js:978
 msgid "Envoi des fichiers..."
 msgstr "Dateien werden gesendet..."
 
-#: static/js/evolution_data.js:989 static/js/evolution_data.js:1002
+#: static/js/evolution_data.js:1020 static/js/evolution_data.js:1033
 msgid "Import en cours..."
 msgstr "Import läuft..."
 
-#: static/js/evolution_data.js:1007 static/js/labs.js:1267
+#: static/js/evolution_data.js:1038 static/js/labs.js:1267
 msgid "L'import a échoué"
 msgstr "Der Import ist fehlgeschlagen"
 
-#: static/js/evolution_data.js:1026
+#: static/js/evolution_data.js:1057
 #, python-brace-format
 msgid "Envoi des fichiers : ${pct}%"
 msgstr "Dateien werden gesendet: ${pct}%"
 
-#: static/js/evolution_data.js:1034
+#: static/js/evolution_data.js:1065
 msgid "Impossible de lancer l'import"
 msgstr "Der Import konnte nicht gestartet werden"
 
-#: static/js/evolution_data.js:1068
+#: static/js/evolution_data.js:1099
 msgid "Ma zone"
 msgstr "Meine Zone"
 
-#: static/js/evolution_data.js:1091 static/js/evolution_data.js:1095
+#: static/js/evolution_data.js:1122 static/js/evolution_data.js:1126
 msgid "Impossible de créer la base"
 msgstr "Die Datenbank konnte nicht erstellt werden"
 
-#: static/js/evolution_data.js:1119
+#: static/js/evolution_data.js:1150
 #, python-brace-format
 msgid "${files} ne correspondent pas aux exports déjà importés dans « ${name} »."
 msgstr ""
 "${files} stimmen nicht mit den bereits in „${name}“ importierten Exporten"
 " überein."
 
-#: static/js/evolution_data.js:1120
+#: static/js/evolution_data.js:1151
 #, python-brace-format
 msgid "${file} ne correspond pas aux exports déjà importés dans « ${name} »."
 msgstr ""
 "${file} stimmt nicht mit den bereits in „${name}“ importierten Exporten "
 "überein."
 
-#: static/js/evolution_data.js:1125
+#: static/js/evolution_data.js:1156
 #, python-brace-format
 msgid "Créer une nouvelle base « ${name} »"
 msgstr "Neue Datenbank „${name}“ erstellen"
 
-#: static/js/evolution_data.js:1132
+#: static/js/evolution_data.js:1163
 #, python-brace-format
 msgid "Ajouter à la base ouverte « ${name} » (${n} caches)"
 msgstr "Zur geöffneten Datenbank „${name}“ hinzufügen (${n} Caches)"
 
-#: static/js/evolution_data.js:1231
+#: static/js/evolution_data.js:1262
 msgid "Erreur d'import"
 msgstr "Importfehler"
 
-#: static/js/evolution_data.js:1264
+#: static/js/evolution_data.js:1295
 #, python-brace-format
 msgid ""
 "${read} lignes lues : ${added} nouvelles, ${updated} mises à jour, "
@@ -5340,22 +5340,22 @@ msgstr ""
 "${read} Zeilen gelesen: ${added} neue, ${updated} aktualisiert, "
 "${unchanged} unverändert"
 
-#: static/js/evolution_data.js:1268
+#: static/js/evolution_data.js:1299
 #, python-brace-format
 msgid "${n} caches archivées depuis le précédent export"
 msgstr "${n} Caches seit dem vorherigen Export archiviert"
 
-#: static/js/evolution_data.js:1271
+#: static/js/evolution_data.js:1302
 #, python-brace-format
 msgid "${n} lignes plus anciennes que la version déjà connue, ignorées"
 msgstr "${n} Zeilen älter als die bereits bekannte Version, ignoriert"
 
-#: static/js/evolution_data.js:1274
+#: static/js/evolution_data.js:1305
 #, python-brace-format
 msgid "${n} doublons dans le fichier (version la plus récente retenue)"
 msgstr "${n} Duplikate in der Datei (neueste Version übernommen)"
 
-#: static/js/evolution_data.js:1277
+#: static/js/evolution_data.js:1308
 #, python-brace-format
 msgid ""
 "${n} caches archivées sans date d'archivage : non affichées (option dans "
@@ -5364,12 +5364,12 @@ msgstr ""
 "${n} archivierte Caches ohne Archivierungsdatum: nicht angezeigt (Option "
 "in den Filtern)"
 
-#: static/js/evolution_data.js:1281
+#: static/js/evolution_data.js:1312
 #, python-brace-format
 msgid "${n} lignes invalides ignorées (${reasons})"
 msgstr "${n} ungültige Zeilen ignoriert (${reasons})"
 
-#: static/js/evolution_data.js:1284
+#: static/js/evolution_data.js:1315
 #, python-brace-format
 msgid ""
 "${n} dates d'archivage antérieures au placement (disparition le jour du "
@@ -5378,12 +5378,12 @@ msgstr ""
 "${n} Archivierungsdaten vor dem Versteckdatum (Verschwinden am "
 "Versteckdatum)"
 
-#: static/js/evolution_data.js:1287
+#: static/js/evolution_data.js:1318
 #, python-brace-format
 msgid "${n} caches réactivées : leur ancienne date d'archivage est ignorée"
 msgstr "${n} Caches reaktiviert: ihr früheres Archivierungsdatum wird ignoriert"
 
-#: static/js/evolution_data.js:1294
+#: static/js/evolution_data.js:1325
 #, python-brace-format
 msgid ""
 "${n} dates d'archivage illisibles, ignorées (formats lus : AAAA-MM-JJ, "
@@ -5392,7 +5392,7 @@ msgstr ""
 "${n} unlesbare Archivierungsdaten, ignoriert (unterstützte Formate: JJJJ-"
 "MM-TT, TT/MM/JJJJ)"
 
-#: static/js/evolution_data.js:1305
+#: static/js/evolution_data.js:1336
 msgid ""
 "Colonne « Ajouté » absente ou vide : les caches déjà connues par un "
 "export daté ne sont pas mises à jour"
@@ -5400,7 +5400,7 @@ msgstr ""
 "Spalte „Hinzugefügt“ fehlt oder ist leer: bereits durch einen datierten "
 "Export bekannte Caches werden nicht aktualisiert"
 
-#: static/js/evolution_data.js:1306
+#: static/js/evolution_data.js:1337
 #, python-brace-format
 msgid ""
 "${n} lignes sans date d'export (colonne « Ajouté ») : elles ne mettent "
@@ -5409,7 +5409,7 @@ msgstr ""
 "${n} Zeilen ohne Exportdatum (Spalte „Hinzugefügt“): Sie aktualisieren "
 "die bereits durch einen datierten Export bekannten Caches nicht"
 
-#: static/js/evolution_data.js:1315
+#: static/js/evolution_data.js:1346
 #, python-brace-format
 msgid ""
 "${n} dates lues au format américain MM/JJ/AAAA (format détecté dans le "
@@ -5418,7 +5418,7 @@ msgstr ""
 "${n} Daten im amerikanischen Format MM/TT/JJJJ gelesen (Format in der "
 "Datei erkannt)"
 
-#: static/js/evolution_data.js:1322
+#: static/js/evolution_data.js:1353
 #, python-brace-format
 msgid ""
 "${n} dates ambiguës (jour et mois ≤ 12) lues en JJ/MM/AAAA : vérifiez-les"
@@ -5427,97 +5427,97 @@ msgstr ""
 "${n} mehrdeutige Daten (Tag und Monat ≤ 12) als TT/MM/JJJJ gelesen: "
 "prüfen Sie sie, falls die Datei im amerikanischen Format vorliegt"
 
-#: static/js/evolution_data.js:1326
+#: static/js/evolution_data.js:1357
 #, python-brace-format
 msgid "Types non reconnus (couleur par défaut) : ${types}"
 msgstr "Nicht erkannte Typen (Standardfarbe): ${types}"
 
-#: static/js/evolution_data.js:1330
+#: static/js/evolution_data.js:1361
 #, python-brace-format
 msgid "Tailles non reconnues (gardées telles quelles) : ${sizes}"
 msgstr "Nicht erkannte Größen (unverändert übernommen): ${sizes}"
 
-#: static/js/evolution_data.js:1337
+#: static/js/evolution_data.js:1368
 msgid "code GC"
 msgstr "GC-Code"
 
-#: static/js/evolution_data.js:1339
+#: static/js/evolution_data.js:1370
 msgid "date de placement"
 msgstr "Versteckdatum"
 
-#: static/js/evolution_data.js:1352
+#: static/js/evolution_data.js:1383
 msgid "Base vide : importez un export CSV."
 msgstr "Datenbank leer: Importieren Sie einen CSV-Export."
 
-#: static/js/evolution_data.js:1356 static/js/zone_report_ui.js:86
+#: static/js/evolution_data.js:1387 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} caches"
 msgstr "${n} Caches"
 
-#: static/js/evolution_data.js:1357
+#: static/js/evolution_data.js:1388
 #, python-brace-format
 msgid "${n} actives"
 msgstr "${n} aktive"
 
-#: static/js/evolution_data.js:1358
+#: static/js/evolution_data.js:1389
 #, python-brace-format
 msgid "${n} archivées"
 msgstr "${n} archivierte"
 
-#: static/js/evolution_data.js:1361
+#: static/js/evolution_data.js:1392
 #, python-brace-format
 msgid "${n} archivées sans date"
 msgstr "${n} archivierte ohne Datum"
 
-#: static/js/evolution_data.js:1366
+#: static/js/evolution_data.js:1397
 #, python-brace-format
 msgid "placements du ${from} au ${to}"
 msgstr "gelegt vom ${from} bis ${to}"
 
-#: static/js/evolution_data.js:1370
+#: static/js/evolution_data.js:1401
 #, python-brace-format
 msgid "export du ${date}"
 msgstr "Export vom ${date}"
 
-#: static/js/evolution_data.js:1403
+#: static/js/evolution_data.js:1434
 #, python-brace-format
 msgid "${date} · ${file} : ${added} nouvelles, ${updated} mises à jour"
 msgstr "${date} · ${file}: ${added} neue, ${updated} aktualisiert"
 
-#: static/js/evolution_data.js:1417 templates/menu_data_evolution.html:26
+#: static/js/evolution_data.js:1448 templates/menu_data_evolution.html:26
 msgid "Renommer la base"
 msgstr "Datenbank umbenennen"
 
-#: static/js/evolution_data.js:1417 templates/menu_data_evolution.html:22
+#: static/js/evolution_data.js:1448 templates/menu_data_evolution.html:22
 #: templates/modal_evolution.html:8
 msgid "Nouvelle base"
 msgstr "Neue Datenbank"
 
-#: static/js/evolution_data.js:1446
+#: static/js/evolution_data.js:1477
 msgid "Nom refusé"
 msgstr "Name abgelehnt"
 
-#: static/js/evolution_data.js:1459 static/js/evolution_data.js:1537
-#: static/js/evolution_data.js:1572
+#: static/js/evolution_data.js:1490 static/js/evolution_data.js:1568
+#: static/js/evolution_data.js:1603
 #, python-brace-format
 msgid "Erreur : ${message}"
 msgstr "Fehler: ${message}"
 
-#: static/js/evolution_data.js:1522
+#: static/js/evolution_data.js:1553
 msgid "Aucune cache à exporter dans la sélection."
 msgstr "Kein Cache zum Exportieren in der Auswahl."
 
-#: static/js/evolution_data.js:1522 static/js/evolution_data.js:1535
-#: static/js/evolution_data.js:1537
+#: static/js/evolution_data.js:1553 static/js/evolution_data.js:1566
+#: static/js/evolution_data.js:1568
 msgid "Export GPX"
 msgstr "GPX-Export"
 
-#: static/js/evolution_data.js:1535
+#: static/js/evolution_data.js:1566
 #, python-brace-format
 msgid "${n} caches exportées en GPX."
 msgstr "${n} Caches als GPX exportiert."
 
-#: static/js/evolution_data.js:1547
+#: static/js/evolution_data.js:1578
 #, python-brace-format
 msgid ""
 "Supprimer la base « ${name} » et ses ${n} caches ? Les fichiers CSV "
@@ -5526,15 +5526,15 @@ msgstr ""
 "Datenbank „${name}“ und ihre ${n} Caches löschen? Die ursprünglichen CSV-"
 "Dateien bleiben unverändert."
 
-#: static/js/evolution_data.js:1556
+#: static/js/evolution_data.js:1587
 msgid "Arrêtez l'animation avant de supprimer la base."
 msgstr "Stoppen Sie die Animation, bevor Sie die Datenbank löschen."
 
-#: static/js/evolution_data.js:1564
+#: static/js/evolution_data.js:1595
 msgid "Suppression impossible"
 msgstr "Löschen nicht möglich"
 
-#: static/js/evolution_data.js:1591
+#: static/js/evolution_data.js:1622
 msgid ""
 "Déposez vos exports CSV pour les ajouter à la base, une musique ou une "
 "image"
@@ -7362,17 +7362,17 @@ msgstr "Kein Canvas in der Karte gefunden"
 msgid "Échec conversion canvas en blob"
 msgstr "Konvertierung des Canvas in Blob fehlgeschlagen"
 
-#: static/js/mapgl.js:6739 static/js/mapgl.js:6814
+#: static/js/mapgl.js:6743 static/js/mapgl.js:6818
 msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr "Keine Bewegung für diese Auswahl zu zeichnen."
 
-#: static/js/mapgl.js:6739 static/js/mapgl.js:6741 static/js/mapgl.js:6814
+#: static/js/mapgl.js:6743 static/js/mapgl.js:6745 static/js/mapgl.js:6818
 #: templates/guide.html:236 templates/guide.html:757
 #: templates/menu_style.html:86 templates/menu_style.html:90
 msgid "Trajet"
 msgstr "Route"
 
-#: static/js/mapgl.js:6741
+#: static/js/mapgl.js:6745
 msgid ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
@@ -7380,7 +7380,7 @@ msgstr ""
 "Sehr volle Tage: automatische Gruppierung auf den gewählten Radius "
 "angewendet."
 
-#: static/js/mapgl.js:7303 static/js/mapgl.js:7546
+#: static/js/mapgl.js:7307 static/js/mapgl.js:7550
 msgid ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
@@ -7388,16 +7388,16 @@ msgstr ""
 "Kein Cache auf dem Bildschirm sichtbar: Bewegen Sie die Karte über Ihre "
 "Punkte."
 
-#: static/js/mapgl.js:7303 templates/guide.html:686
+#: static/js/mapgl.js:7307 templates/guide.html:686
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr "Benutzernamen"
 
-#: static/js/mapgl.js:7542
+#: static/js/mapgl.js:7546
 msgid "Choisissez d’abord une forme de flash."
 msgstr "Wählen Sie zuerst eine Flash-Form."
 
-#: static/js/mapgl.js:7542 static/js/mapgl.js:7546 templates/guide.html:232
+#: static/js/mapgl.js:7546 static/js/mapgl.js:7550 templates/guide.html:232
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr "Flash"

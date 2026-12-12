@@ -81,10 +81,14 @@ centaines de Mo dans la page.
 
 ## Format CSV
 
+Extensions `.csv` et `.txt` acceptées (certains outils exportent en `.txt`).
 Lecture en flux (`evolution_csv.py`), UTF-8 avec ou sans BOM, repli `cp1252`,
 séparateur détecté (`,`, `;`, tabulation). Les en-têtes sont comparés après
 normalisation (minuscules, sans accents) à une table d'alias français et
 anglais ; la première colonne sans nom et les colonnes inconnues sont ignorées.
+À l'envoi, chaque fichier est recopié en bornant à 500 Mo + 1 octets
+(`_save_capped`) : un fichier énorme est rejeté sans être écrit en entier, et
+une erreur d'écriture ne laisse pas les fichiers temporaires déjà copiés.
 
 | Champ | En-têtes reconnus (exemples) | Obligatoire |
 | --- | --- | --- |
@@ -151,7 +155,12 @@ fichiers du jeu (`_forget_payloads`) ; une mise à jour du format
 (`PAYLOAD_VERSION`) ou des données de zones change le nom attendu ; un
 fichier illisible est ignoré puis réécrit. Une seule construction à la fois
 (`_build_lock`) : la carte et la page Statistiques ouvertes ensemble n'en
-paient qu'une.
+paient qu'une. Exception à la garde : si le rattachement des zones échoue
+sur le verrou d'écriture (« database is locked » — un import monopolise la
+base), la charge est servie sans zones mais **pas gardée** ; la requête
+suivante retente le rattachement au lieu de rester sans zones jusqu'à la
+prochaine révision. Les autres erreurs de rattachement, non transitoires,
+sont gardées comme avant pour ne pas reconstruire à chaque requête.
 
 La route compare l'ETag AVANT de lire les données (304 en ~2 ms, contre une
 construction complète après un redémarrage auparavant) et envoie le corps
@@ -183,6 +192,10 @@ aux bases du mode Évolution.
   Un export plus ancien n'écrase jamais une version plus récente.
 - Chaque fichier est importé dans sa propre transaction (tâche de fond
   `evolution_import`, voir `docs/async-tasks.md`).
+- SQLite ne rend jamais les pages libérées au système : la suppression d'une
+  base est suivie d'un `VACUUM` quand l'espace libre dépasse 10 Mo
+  (`_vacuum_if_much_free`, best effort) — sinon `evolution.db` garderait la
+  taille d'une zone nationale supprimée.
 
 ## API
 
