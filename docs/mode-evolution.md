@@ -244,6 +244,17 @@ bases CSV (archivées sans date, départements). Un jour
 animé ne coûte que ses flashs d'apparition et de disparition (flash
 « implosion », `flash_implode.mjs`).
 
+Un **changement de filtre** ne reconstruit pas les features : leurs
+propriétés sont constantes par cache, donc `evolution_data.js` les crée une
+fois par ligne de la base (`featurePool`, à la demande) et ne fait plus
+qu'indexer — seul `archivedDay` des archivées sans date est rafraîchi quand
+leur sort change, et le pool est réinitialisé à chaque rechargement de la
+base. Le remplacement dans la source se fait par `clear(true)` (vidage en
+bloc) : le `clear()` simple retire les features une par une de l'index
+spatial, un coût quasi-quadratique qui explose sur les nuages denses (power
+trails). Mesures sur 100 000 caches : ~570 ms par filtre avant, ~130 ms
+après — détail dans AGENTS.md, « Benchmark filtre Évolution ».
+
 ## Timing
 
 Des décennies de données ne tiennent pas dans la garantie « au moins une

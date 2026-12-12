@@ -60,6 +60,13 @@ let base = null;             // colonnes de la base ouverte (buildEvolutionBase)
 let timeline = null;         // chronologie de la sélection (buildTimeline)
 let rows = new Int32Array(0); // lignes de la base retenues par le filtre
 let olFeatures = [];         // features de la sélection, dans l'ordre de timeline
+// Features par ligne de la base, créées une fois et réutilisées d'un filtre à
+// l'autre : toutes leurs propriétés sont constantes par cache (seul
+// archivedDay des archivées sans date bouge, mis à jour dans applySelection).
+// À 100 000 caches, reconstruire coûte ~400 ms par filtre ; indexer ne coûte
+// que quelques ms. Réinitialisé à chaque (re)chargement de la base : un
+// nouvel import peut changer les valeurs d'une ligne.
+let featurePool = [];
 let endDay = 0;              // dernier jour de l'animation en cours
 let staggerOn = false;
 let pendingSelection = null; // filtre modifié pendant une animation
@@ -269,6 +276,7 @@ async function loadDataset(id, { fit = null, deferIfRunning = false } = {}) {
         const payload = await fetchJson(`${CONFIG.BASE_URL}/api/evolution/datasets/${id}/data`);
         if (seq !== loadSeq) return;
         base = buildEvolutionBase(payload);
+        featurePool = [];
         current = datasets.find((d) => d.id === id) || null;
         renderStats();
         pkg.setCountryStateTree?.(buildCountryRegionTree(base));
@@ -313,6 +321,7 @@ function clearDataset() {
     timeline = null;
     rows = new Int32Array(0);
     olFeatures = [];
+    featurePool = [];
     pkg.setCountryStateTree?.({});
     pkg.setEvolutionFilterOptions?.(null);
     datasetScope = { selected: 0, total: 0 };
@@ -370,6 +379,11 @@ function applySelection(selection, { resetDates = false } = {}) {
     // jours après leur placement (UNDATED_VISIBLE_DAYS) ; les autres modes
     // les laissent persistantes.
     setUndatedArchivedDelay(base, selection.undatedMode === 'expire' ? UNDATED_VISIBLE_DAYS : NaN);
+    // archivedDay vient de changer pour les archivées sans date : les features
+    // du pool qui les portent suivent la mutation (peu de lignes en pratique).
+    for (const i of base.undatedRows || []) {
+        featurePool[i]?.set('archivedDay', base.archived[i], true);
+    }
     rows = filterRows(base, selection);
     timeline = buildTimeline(base, rows);
     olFeatures = buildFeatures(rows);
@@ -406,29 +420,37 @@ function selectionExtent() {
     return base ? lonLatExtentOf(base, rows) : null;
 }
 
+// Feature de la ligne i, créée à la première sélection puis réutilisée.
+function featureForRow(i) {
+    let feature = featurePool[i];
+    if (feature) return feature;
+    const lon = base.lon[i];
+    const lat = base.lat[i];
+    feature = new ol.Feature({
+        geometry: new ol.geom.Point(ol.proj.fromLonLat([lon, lat])),
+        cache_type: base.types[base.type[i]] || '',
+        // Catégories comptées par les panneaux Stats (noms de propriétés
+        // alignés sur le mode principal ; libellés internés des tables).
+        container: base.sizes[base.size[i]] || '',
+        difficulty: base.difficulties[base.difficulty[i]] || '',
+        terrain: base.terrains[base.terrain[i]] || '',
+        country: base.countries[base.country[i]] || '',
+        state: base.regions[base.region[i]] || '',
+        county: base.counties[base.county[i]] || '',
+        placedDay: base.placed[i],
+        archivedDay: base.archived[i],
+        // Décalage de la vague du flash impulsion, fixe par position.
+        stagger: staggerDelayMs(lon, lat),
+        row: i,
+    });
+    featurePool[i] = feature;
+    return feature;
+}
+
 function buildFeatures(rows) {
     const features = new Array(rows.length);
     for (let k = 0; k < rows.length; k++) {
-        const i = rows[k];
-        const lon = base.lon[i];
-        const lat = base.lat[i];
-        features[k] = new ol.Feature({
-            geometry: new ol.geom.Point(ol.proj.fromLonLat([lon, lat])),
-            cache_type: base.types[base.type[i]] || '',
-            // Catégories comptées par les panneaux Stats (noms de propriétés
-            // alignés sur le mode principal ; libellés internés des tables).
-            container: base.sizes[base.size[i]] || '',
-            difficulty: base.difficulties[base.difficulty[i]] || '',
-            terrain: base.terrains[base.terrain[i]] || '',
-            country: base.countries[base.country[i]] || '',
-            state: base.regions[base.region[i]] || '',
-            county: base.counties[base.county[i]] || '',
-            placedDay: base.placed[i],
-            archivedDay: base.archived[i],
-            // Décalage de la vague du flash impulsion, fixe par position.
-            stagger: staggerDelayMs(lon, lat),
-            row: i,
-        });
+        features[k] = featureForRow(rows[k]);
     }
     return features;
 }

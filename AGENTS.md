@@ -1124,6 +1124,49 @@ ajoutée/retirée — tant que la source n'a pas été touchée par autre chose
 depuis le dernier saut (même objet, même `getRevision()`) ; sinon,
 reconstruction complète depuis le cache (le max de 28 ms).
 
+## Benchmark filtre Évolution
+
+`MYGCFLOW_BENCH=1 [BENCH_N=100000] npm run test:e2e -- bench-evolution-filter`
+(ignoré sans la variable) : génère un CSV de N caches, l'importe en mode
+Évolution et chronomètre `applySelection` — le coût synchrone d'un changement
+de filtre (reconstruction des features + remplacement dans la source).
+
+Mesures (2026-12, Windows, Chromium Playwright/SwiftShader, 100 000 caches
+dispersées) :
+
+| | moyenne / p50 / max |
+|---|---|
+| avant | 571 / 572 / 605 ms |
+| pool + clear(true) | 130 / 130 / 153 ms |
+
+Deux coûts indépendants du rendu, supprimés ou réduits :
+
+- **`vectorSource.clear()` retire les features une par une** de l'index
+  spatial rbush — quasi-quadratique sur points rapprochés : ~160 ms pour
+  100 000 points dispersés, mais **~5,8 s** quand ils sont confondus (les
+  power trails réelles sont exactement ça). `clear(true)` vide en bloc
+  (~70 ms quel que soit le nuage) : rien n'écoute les événements
+  `removefeature`, et les abonnements aux changements des features sont bien
+  résiliés (vérifié dans le bundle ol vendu). Appliqué dans
+  `setLifecycleFeatures` — les pages Mes poses et Parcours en profitent
+  aussi, leurs sources étant petites le gain y est marginal.
+- **Les features étaient reconstruites à chaque filtre** (~3,5 µs pièce,
+  ~380 ms à 100 000, ~2,4 s à 670 000 — mesure Node sur le bundle vendu) :
+  ~2 Ko par feature, soit ~200 Mo de garbage par clic à 100 000. Leurs
+  propriétés sont constantes par cache : `evolution_data.js` les crée une
+  fois par ligne de la base (`featurePool`, paresseux) et ne fait plus
+  qu'indexer (~6 ms à 100 000). Seul `archivedDay` des archivées sans date
+  mute (réglage « expire », `setUndatedArchivedDelay`) : les entrées du pool
+  concernées sont mises à jour dans `applySelection`. Le pool est
+  réinitialisé à chaque (re)chargement de la base — un nouvel import peut
+  changer les valeurs d'une ligne. L'animation Évolution est sans état par
+  feature (uniforms de la chronologie) ; les mutations `vanish`/`pstate` ne
+  concernent que les couches DNF/posées du mode principal (`syncOwner` rend
+  la main sur les pages lifecycle).
+
+Le reste (~130 ms) est l'insertion dans la source et la reconstruction des
+buffers WebGL, inhérente au changement de l'ensemble affiché.
+
 ## Banc de la reconstruction des parcours
 
 `python tools/parcours_bench_export.py --out jours.json [--myfinds MyFinds.gpx]`

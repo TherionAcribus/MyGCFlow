@@ -6322,7 +6322,11 @@ export function setLifecycleFeatures(olFeatures) {
         // à chaque filtre relancerait la compilation des shaders, et un layer
         // WebGL retiré pendant la préparation de ses buffers lève une erreur
         // dans OpenLayers.
-        window.vectorSource.clear();
+        // clear(true) : vidage en bloc plutôt que retrait une par une de
+        // l'index spatial — quasi-quadratique (100 000 points : ~6 s contre
+        // ~70 ms). Rien n'écoute les événements removefeature, et les
+        // abonnements aux changements des features sont bien résiliés.
+        window.vectorSource.clear(true);
         if (features.length > 0) window.vectorSource.addFeatures(features);
         evolutionPointsLoaded = true;
     } else {
