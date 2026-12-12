@@ -20,6 +20,26 @@ un style Stadia sans option, une entrée de `STADIA_TOPO_LAYERS` suffit), une
 carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
 `TILE_PROVIDERS` (`settings_manager.py`), l'hôte dans `TILE_HOST_PATTERNS` de
 `tests/e2e/base-test.mjs`, et la vignette `static/images/<id>.webp` (600×200).
+Pour un style Stadia retina-capable (cf. section suivante), l'option
+`retina: true` fait partie de la recette : sur la source de la couche **et**
+sur la source-sonde de `getBasemapTileUrl` (vignettes de thèmes), pour que
+vignette et carte demandent la même url @2x et partagent le cache.
+
+## Tuiles retina @2x (Stadia)
+
+Toner, Terrain et Outdoors sont servis en **tuiles retina @2x**
+(`retina: true` sur les sources Stadia de basemaps.js) : OpenLayers pose alors
+`tilePixelRatio: 2` et rend les tuiles 512 px à leur taille logique — nettes
+sur les écrans HiDPI et surtout en capture vidéo, dont la carte est composée
+jusqu'à 3× sa densité (cf. `getCaptureDpr` dans mapgl.js) ; sans elles, le
+fond était agrandi et flou alors que points et traits restent nets. Le @2x
+est inconditionnel (pas de sélection par ratio) : ~2-4× plus d'octets par
+tuile, y compris sur écran 1× — coût assumé pour une app locale à volume
+modeste. L'**aquarelle n'a pas de variante @2x** chez Stadia : elle reste en
+tuiles 1×. Le verrou de ce comportement est `tests/js/stadia_retina.test.mjs`
+(si OpenLayers change, il casse). OSM et l'IGN ne servent que des tuiles
+256 px : rien à faire de ce côté ; la carte vectorielle est nette à tout
+ratio par construction.
 
 ## Fonds topo hors de France (Stadia)
 
@@ -27,8 +47,9 @@ carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
 Stadia sans option propre, déclarés dans `STADIA_TOPO_LAYERS` (basemaps.js).
 Stamen Terrain s'arrête au zoom 18 (le 19 est un agrandissement du 18, comme
 l'aquarelle). Ils dépendent de la même tolérance Stadia que Toner et
-l'aquarelle (cf. conditions en bas de page). Les calques de relief IGN s'y
-superposent en France comme sur les autres fonds.
+l'aquarelle (cf. conditions en bas de page). Ils sont servis en tuiles retina
+@2x comme Toner (cf. « Tuiles retina @2x » ci-dessus). Les calques de relief
+IGN s'y superposent en France comme sur les autres fonds.
 
 ## Fonds IGN
 

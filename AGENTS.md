@@ -907,6 +907,24 @@ d'enregistrement) n'a lieu qu'à l'**épuisement** des relances — ne jamais
 compter sur le premier `tileloaderror`, et penser à `tileloadend` pour
 retirer une tuile du suivi (2026-12-06).
 
+## `ol.source.StadiaMaps` retina : logique interne du bundle (2026-12-06)
+
+Les fonds Stadia retina-capables de basemaps.js passent `retina: true`
+(tuiles @2x nettes en capture haute densité et sur HiDPI — cf.
+docs/fonds-de-carte.md). Mécanique vérifiée dans le bundle vendoré (OL 10.6) :
+le `@2x` de l'url exige **à la fois** l'option `retina` et que la couche soit
+retina-capable dans la table interne — or les couches **absentes** de cette
+table (`stamen_toner_lite`, `outdoors`, `osm_bright`…) tombent sur le défaut
+`retina: true` : un nouveau style Stadia ajouté à `STADIA_TOPO_LAYERS` gagne
+donc le @2x sans rien de plus, SAUF s'il est explicitement `retina: false`
+comme `stamen_watercolor` (pas de variante @2x chez Stadia : y passer
+l'option serait mort). `tilePixelRatio` découle de la présence du `@2x`
+(2 ou 1) : tout suit l'url. Verrou : `tests/js/stadia_retina.test.mjs` — si
+OpenLayers est mis à jour et que cette logique change, il casse. Les
+sources-sondes de `getBasemapTileUrl` portent le même `retina: true` :
+vignette et carte doivent demander la MÊME url, sinon le cache navigateur se
+déduble et la vignette ne reflète plus la production.
+
 ## ECharts : police des graphiques
 
 Un graphique ECharts en canvas compose `font` à partir de `fontFamily` :

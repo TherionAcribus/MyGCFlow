@@ -54,6 +54,17 @@ const STADIA_TOPO_LAYERS = {
     stadiaOutdoors: 'outdoors',        // randonnée : sentiers, sommets, courbes
 };
 
+// Tuiles retina @2x pour les fonds Stadia qui le permettent (Toner, Terrain,
+// Outdoors) : nettes sur les écrans HiDPI et surtout en capture vidéo, dont la
+// carte est composée jusqu'à 3× sa densité (getCaptureDpr de mapgl.js) — sans
+// elles, le fond est agrandi et flou alors que points et traits restent nets.
+// OpenLayers pose alors tilePixelRatio: 2 et rend les tuiles 512 px à leur
+// taille logique. Coût assumé : le @2x est inconditionnel (pas de sélection
+// par ratio), soit ~2-4× plus d'octets par tuile, y compris sur écran 1× —
+// acceptable pour une app locale à volume modeste, aux tuiles PNG sparse.
+// L'aquarelle (stamen_watercolor) n'a PAS de variante @2x chez Stadia : elle
+// reste en 1× partout, passer retina n'y changerait rien.
+
 // Couche OpenLayers d'un fond de carte par son id ('OSM', 'watercolor',
 // 'stamenToner', 'vectorMap'), ou null si l'id est inconnu ou que les couches
 // ne sont pas encore créées. Le mini-aperçu « Apparence » du trait (ui.js)
@@ -86,9 +97,11 @@ export function getBasemapTileUrl(providerId, tonerVariant = 'light') {
         } else if (providerId === 'watercolor') {
             source = new ol.source.StadiaMaps({ layer: 'stamen_watercolor' });
         } else if (providerId === 'stamenToner') {
-            source = new ol.source.StadiaMaps({ layer: tonerVariant === 'dark' ? 'stamen_toner' : 'stamen_toner_lite' });
+            // retina comme la couche de la carte : la vignette et la carte
+            // demandent la MÊME url (@2x) et partagent le cache navigateur.
+            source = new ol.source.StadiaMaps({ layer: tonerVariant === 'dark' ? 'stamen_toner' : 'stamen_toner_lite', retina: true });
         } else if (STADIA_TOPO_LAYERS[providerId]) {
-            source = new ol.source.StadiaMaps({ layer: STADIA_TOPO_LAYERS[providerId] });
+            source = new ol.source.StadiaMaps({ layer: STADIA_TOPO_LAYERS[providerId], retina: true });
         } else {
             return null;
         }
@@ -331,6 +344,9 @@ export function addMaps() {
     registerBasemap('OSM', OSMLayer);
 
     stamenWatercolorLayer = new ol.layer.Tile({
+        // Pas de retina ici : l'aquarelle n'a pas de variante @2x chez Stadia
+        // (contrairement à Toner/Terrain/Outdoors, cf. note plus haut) —
+        // l'option y serait morte, ce fond reste en tuiles 1×.
         source: new ol.source.StadiaMaps({layer: 'stamen_watercolor'})
     });
     olMap.addLayer(stamenWatercolorLayer);
@@ -342,7 +358,7 @@ export function addMaps() {
     // pose la vraie source selon le type par défaut (light/dark), pour n'avoir
     // qu'une seule table de correspondance type -> nom de layer Stadia.
     stamenTonerLayer = new ol.layer.Tile({
-        source: new ol.source.StadiaMaps({layer: "stamen_toner_lite"})
+        source: new ol.source.StadiaMaps({layer: "stamen_toner_lite", retina: true})
     });
     olMap.addLayer(stamenTonerLayer);
     stamenTonerLayer.setVisible(false);
@@ -352,7 +368,7 @@ export function addMaps() {
 
     for (const [id, layerName] of Object.entries(STADIA_TOPO_LAYERS)) {
         const layer = new ol.layer.Tile({
-            source: new ol.source.StadiaMaps({ layer: layerName }),
+            source: new ol.source.StadiaMaps({ layer: layerName, retina: true }),
             visible: false,
         });
         olMap.addLayer(layer);
@@ -472,7 +488,9 @@ export function refreshStamenTonerMap(newValues){
     // refreshStamenTonerMap() est aussi appelée à l'application d'un profil).
     if (layerName === stamenTonerLayerName) return;
 
-    const newSource = new ol.source.StadiaMaps({layer: layerName});
+    // retina comme la source provisoire d'addMaps() : tuiles @2x nettes en
+    // capture vidéo haute densité et sur écrans HiDPI (note retina plus haut).
+    const newSource = new ol.source.StadiaMaps({layer: layerName, retina: true});
     watchTileErrors(newSource); // setSource() ci-dessous perd les écouteurs de l'ancienne source
     stamenTonerLayer.setSource(newSource);
     stamenTonerLayerName = layerName;
