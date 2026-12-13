@@ -67,7 +67,7 @@ Le serveur ne fait que servir les colonnes et le fichier des tableaux de bord.
 | `blueprints/statistics.py` | `/stats`, `GET /api/stats/finds`, `GET /api/stats/dnf`, `GET /api/stats/owned`, `GET/PUT/DELETE /api/dashboards`, `PUT /api/dashboards/<id>` (secours à la fermeture) |
 | `stats_finds.py` | Trouvailles en colonnes (chaînes codées par dictionnaire, ETag) |
 | `dashboards_store.py` | `dashboards.json` dans le répertoire de config : forme, version, taille ≤ 1 Mo, révision (sha1), restauration `.bak` |
-| `dashboard_saver.mjs` | File d'écriture : une requête en vol, rétention après échec ; requête de secours à la fermeture (`closingSaveRequest`) |
+| `dashboard_saver.mjs` | File d'écriture : une requête en vol, rétention après échec, ordre causal writer/seq ; requête de secours à la fermeture (`closingSaveRequest`) |
 | `templates/stats_page.html` | Gabarit : barre, grille, galerie, éditeur, renommage |
 | `templates/_app_header.html` | En-tête commun aux quatre pages (lien actif selon `mode`) |
 | `static/js/stats_page.js` | Point d'entrée : suivi du thème et de la date du jour, relevé E2E (`getStatsPageSnapshot`), démarrage |
@@ -1982,12 +1982,13 @@ fermeture de la page. Le navigateur refuse un envoi `keepalive` de plus de
 64 Kio (atteint vers 130 graphiques au total) : `closingSaveRequest`
 (dashboard_saver.mjs) envoie alors seulement le tableau affiché à
 `PUT /api/dashboards/<id>` (`{dashboard, active}`, même contrôle de
-révision ; 404 si le document ou le tableau n'existe pas).
+révision et même ordre causal writer/seq ; 404 si le document ou le tableau
+n'existe pas).
 
 Côté serveur, contrôle de révision et écriture forment un seul bloc sous
-verrou (`dashboards_store._lock`, `save_document(doc, expected_rev)` →
-`RevisionConflict`) : l'application traite plusieurs requêtes à la fois, et
-deux onglets qui enregistraient au même instant pouvaient tous deux passer
+verrou (`dashboards_store._lock`, `save_document(doc, expected_rev, writer,
+seq)` → `RevisionConflict`) : l'application traite plusieurs requêtes à la
+fois, et deux onglets qui enregistraient au même instant pouvaient tous deux passer
 le contrôle. Le contrôle ne relit que le sha1 du fichier (`current_rev`).
 
 File d'écriture (`dashboard_saver.mjs`) : une seule requête en vol, la
@@ -1995,15 +1996,34 @@ dernière version du document gagne ; l'échec (réseau, refus) conserve le
 document en file — « Non enregistré » reste affiché, une relance automatique
 part à 5 s et un clic sur l'état en propose une autre. Chaque PUT porte la
 révision lue au chargement (`X-Dashboard-Rev`, sha1 du fichier, 'none' =
-absent) : si le fichier a bougé entre-temps — autre onglet — le serveur
-répond 409 et la page propose « Écraser » ou « Reprendre l'autre version »
-plutôt que d'écraser à l'aveugle (sans en-tête, l'écriture reste
-inconditionnelle, pour les anciens clients). Le GET renvoie aussi `corrupt`
-et `backup_available` : un `dashboards.json` illisible est distingué d'un
-fichier absent, la page propose de restaurer la copie `.bak`
-(`POST /api/dashboards/restore` ; le corrompu est conservé sous `.corrupt`,
-comme à toute écriture par-dessus un fichier illisible — la `.bak` reste la
-dernière copie valide).
+absent), un writer (`X-Dashboard-Writer`, identifiant régénéré à chaque
+chargement de page) et un numéro (`X-Dashboard-Seq`, incrémenté à chaque
+envoi, reprise et keepalive compris). Si le fichier a bougé entre-temps —
+autre onglet — le serveur répond 409 et la page propose « Écraser » ou
+« Reprendre l'autre version » plutôt que d'écraser à l'aveugle (sans en-tête,
+l'écriture reste inconditionnelle, pour les anciens clients).
+
+Writer et numéro servent à lever une course propre à la fermeture : un PUT
+débouncé peut avoir déjà écrit côté serveur sans que sa réponse soit revenue quand le
+`keepalive` part ; celui-ci porte encore l'ancienne révision. Le serveur
+mémorise en mémoire de processus, pour 64 writers au plus (éviction FIFO),
+writer → (dernier numéro écrit, révision écrite). Rien n'est rangé dans
+`dashboards.json` : la course n'existe qu'entre requêtes simultanées d'une
+même vie du serveur, et un redémarrage tue ces requêtes en vol. À numéro
+déjà vu ou plus ancien, l'écriture est obsolète (reprise idempotente ou PUT
+arrivé après le keepalive) : succès avec la révision actuelle, sans écrire —
+pas de dialogue de conflit parasite au retour de bfcache. À numéro plus
+récent, le contrôle de révision reste la règle, sauf si le fichier porte
+encore exactement la révision mémorisée pour ce writer : l'écriture entrante
+est alors un descendant causal de sa propre écriture précédente et elle est
+acceptée malgré le mismatch. Si la révision du fichier diffère, un autre
+writer est passé entre-temps et le 409 ordinaire s'applique.
+
+Le GET renvoie aussi `corrupt` et `backup_available` : un `dashboards.json`
+illisible est distingué d'un fichier absent, la page propose de restaurer la
+copie `.bak` (`POST /api/dashboards/restore` ; le corrompu est conservé sous
+`.corrupt`, comme à toute écriture par-dessus un fichier illisible — la
+`.bak` reste la dernière copie valide).
 
 Éditeur : le formulaire est relu en description, normalisé, puis recalé
 dessus (une combinaison impossible est réparée sous les yeux de
@@ -2111,7 +2131,8 @@ aussi les caps (`… · caps`, ou « caps » seul).
   `chart_echarts`, `dashboard_model` (et libellés), `image_tile` (tuiles
   image) — `npm run test:unit`.
 - Python : `tests/test_statistics_page.py` — route, en-tête, « Quitter »,
-  colonnes des trouvailles, aller-retour et refus des tableaux de bord.
+  colonnes des trouvailles, aller-retour et refus des tableaux de bord,
+  révisions, conflits et ordre causal writer/seq.
 - Unitaires du lot 3 : `chart_filters.test.mjs` ; grille, calendrier, radar,
   palettes dans `chart_echarts.test.mjs`.
 - Unitaires du lot 4 : `chart_sources.test.mjs` (tables, actives, plusieurs
@@ -2121,8 +2142,9 @@ aussi les caps (`… · caps`, ou « caps » seul).
 - Unitaires du lot 6 : `chart_map_link.test.mjs` (et le sens inverse,
   `filtersFromMapSelection`), `chart_panel_link.test.mjs`,
   `chart_video.test.mjs`, `clickTarget` dans `chart_echarts.test.mjs`.
-- Unitaires du lot 7 : `dashboard_saver.test.mjs` (file d'écriture) ;
-  révision, conflit 409 et restauration dans `test_statistics_page.py`.
+- Unitaires du lot 7 : `dashboard_saver.test.mjs` (file d'écriture, en-têtes
+  writer/seq) ; révision, conflit 409, ordre causal writer/seq et
+  restauration dans `test_statistics_page.py`.
 - Grilles de défis : `chart_challenge.test.mjs` (géométrie, calcul, bilan,
   dessin, liens carte et panneau).
 - Séries et records : `chart_records.test.mjs` (`dayRecord`, calcul par

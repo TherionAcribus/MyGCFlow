@@ -10,6 +10,7 @@ forme générale, la version et la taille avant d'écrire.
 import hashlib
 import json
 import threading
+from collections import OrderedDict
 from pathlib import Path
 
 from settings_manager import app_config_dir, atomic_write, backup_path
@@ -28,6 +29,14 @@ FILE_NAME = "dashboards.json"
 # deux onglets qui enregistrent au même instant passent tous deux le
 # contrôle et le second écrase le premier.
 _lock = threading.RLock()
+
+# Dernière écriture connue de chaque « writer » (un chargement de page) :
+# writer → (numéro de séquence, révision écrite). La mémoire de processus
+# suffit : la course à corriger n'existe qu'entre requêtes simultanées d'une
+# même vie du serveur, et un redémarrage tue ces requêtes en vol. La table est
+# bornée ; l'éviction se fait en FIFO sur l'ordre d'arrivée des writers.
+_WRITER_MEMORY_SIZE = 64
+_writer_writes = OrderedDict()
 
 
 class InvalidDocument(ValueError):
@@ -106,14 +115,71 @@ def current_rev():
         return None
 
 
-def _check_rev(expected_rev):
+_CURRENT_UNKNOWN = object()
+
+
+def _check_rev(expected_rev, current=_CURRENT_UNKNOWN):
     """`expected_rev` None = écriture inconditionnelle ; 'none' = « le fichier
     était absent quand je l'ai lu »."""
     if expected_rev is None:
         return
-    current = current_rev()
+    if current is _CURRENT_UNKNOWN:
+        current = current_rev()
     if expected_rev != (current or "none"):
         raise RevisionConflict(current)
+
+
+def _valid_write_order(writer, seq):
+    """Writer/seq exploitables (les valeurs invalides sont simplement ignorées)."""
+    return (isinstance(writer, str) and bool(writer)
+            and isinstance(seq, int) and not isinstance(seq, bool) and seq >= 0)
+
+
+def _write_decision(expected_rev, writer, seq):
+    """Décide sous `_lock` si l'écriture entrante doit avoir lieu.
+
+    Renvoie `(révision actuelle, écrire?)`. Les écritures d'un même writer
+    sont numérotées dans leur ordre causal : une séquence déjà vue (ou plus
+    ancienne) est une reprise ou une requête arrivée en retard — succès sans
+    réécrire. Une séquence plus récente peut descendre de la dernière écriture
+    de ce writer même si sa révision de base est périmée, tant que le fichier
+    porte encore cette écriture ; si un autre writer est passé entre-temps,
+    le contrôle de révision ordinaire s'applique et tranche le conflit.
+    """
+    current = current_rev()
+    known = _writer_writes.get(writer) if _valid_write_order(writer, seq) else None
+    if known is not None and seq <= known[0]:
+        return current, False
+    causal_descendant = known is not None and seq > known[0] and current == known[1]
+    if not causal_descendant:
+        _check_rev(expected_rev, current)
+    return current, True
+
+
+def _remember_write(writer, seq, rev):
+    """Mémorise la dernière écriture du writer, table bornée (FIFO)."""
+    if not _valid_write_order(writer, seq):
+        return
+    _writer_writes[writer] = (seq, rev)
+    while len(_writer_writes) > _WRITER_MEMORY_SIZE:
+        _writer_writes.popitem(last=False)
+
+
+def _serialize_document(doc):
+    validate_document(doc)
+    data = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
+    if len(data.encode("utf-8")) > MAX_BYTES:
+        raise InvalidDocument("too-large")
+    return data
+
+
+def _write_data_locked(data):
+    """Écrit `data` et renvoie sa révision ; appelant sous `_lock`."""
+    path = dashboards_path()
+    if path.exists() and _load_file(path) is None:
+        path.replace(path.with_name(path.name + ".corrupt"))
+    atomic_write(path, data)
+    return hashlib.sha1(data.encode("utf-8")).hexdigest()
 
 
 def load_document():
@@ -175,33 +241,34 @@ def validate_document(doc):
     _validate_themes(doc.get("themes"), doc.get("theme"))
 
 
-def save_document(doc, expected_rev=None):
+def save_document(doc, expected_rev=None, writer=None, seq=None):
     """Écrit le document, renvoie sa révision (sha1 du contenu écrit).
 
     `expected_rev` : révision lue par le client (en-tête X-Dashboard-Rev) —
-    RevisionConflict si le fichier a bougé depuis.
+    RevisionConflict si le fichier a bougé depuis. `writer` / `seq` :
+    identité et ordre causal du client (en-têtes X-Dashboard-Writer/Seq) ;
+    une écriture reconnue comme obsolète renvoie la révision actuelle sans
+    réécrire.
 
     Un fichier principal illisible est d'abord renommé `.corrupt` : sinon
     atomic_write le recopierait dans `.bak` par-dessus la dernière copie
     valide, et la preuve de la corruption disparaîtrait.
     """
-    validate_document(doc)
-    data = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
-    if len(data.encode("utf-8")) > MAX_BYTES:
-        raise InvalidDocument("too-large")
+    data = _serialize_document(doc)
     with _lock:
-        _check_rev(expected_rev)
-        path = dashboards_path()
-        if path.exists() and _load_file(path) is None:
-            path.replace(path.with_name(path.name + ".corrupt"))
-        atomic_write(path, data)
-    return hashlib.sha1(data.encode("utf-8")).hexdigest()
+        current, should_write = _write_decision(expected_rev, writer, seq)
+        if not should_write:
+            return current
+        rev = _write_data_locked(data)
+        _remember_write(writer, seq, rev)
+        return rev
 
 
 _UNSET = object()
 
 
-def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, theme=_UNSET):
+def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, theme=_UNSET,
+                   writer=None, seq=None):
     """Remplace UN tableau de bord du document enregistré ; renvoie la révision.
 
     Sert à la sauvegarde de secours à la fermeture de la page : le
@@ -210,7 +277,8 @@ def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, the
     affiché, lui, tient. `active` (facultatif) : tableau à rouvrir.
     `themes` / `theme` (facultatifs) : couleurs du document, petites,
     envoyées avec le tableau — sans quoi un thème modifié juste avant la
-    fermeture serait perdu.
+    fermeture serait perdu. `writer` / `seq` : même ordre causal que
+    `save_document`.
     """
     if not isinstance(dashboard, dict) or not isinstance(dashboard.get("id"), str):
         raise InvalidDocument("bad-dashboard")
@@ -218,7 +286,9 @@ def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, the
         raise InvalidDocument("bad-active")
     _validate_themes(None if themes is _UNSET else themes, None if theme is _UNSET else theme)
     with _lock:
-        _check_rev(expected_rev)
+        current, should_write = _write_decision(expected_rev, writer, seq)
+        if not should_write:
+            return current
         doc = _load_file(dashboards_path())
         if doc is None:
             raise InvalidDocument("no-document")
@@ -233,7 +303,10 @@ def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, the
             doc["themes"] = themes
         if theme is not _UNSET:
             doc["theme"] = theme
-        return save_document(doc)
+        data = _serialize_document(doc)
+        rev = _write_data_locked(data)
+        _remember_write(writer, seq, rev)
+        return rev
 
 
 def restore_backup():

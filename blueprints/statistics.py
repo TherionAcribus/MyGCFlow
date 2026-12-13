@@ -201,6 +201,19 @@ def get_dashboards():
     return jsonify({'success': True, **dashboards_store.read_status()})
 
 
+def _write_order_headers():
+    """Identité et ordre causal du writer, s'ils sont envoyés et lisibles."""
+    writer = request.headers.get('X-Dashboard-Writer') or None
+    raw_seq = request.headers.get('X-Dashboard-Seq')
+    try:
+        seq = int(raw_seq) if raw_seq is not None else None
+    except ValueError:
+        seq = None
+    if seq is not None and seq < 0:
+        seq = None
+    return writer, seq
+
+
 @statistics_bp.route('/api/dashboards', methods=['PUT'])
 def put_dashboards():
     doc = request.get_json(silent=True)
@@ -209,8 +222,9 @@ def put_dashboards():
     # inconditionnelle (anciens clients, outils).
     # Comparaison et écriture sous un même verrou (dashboards_store).
     expected = request.headers.get('X-Dashboard-Rev')
+    writer, seq = _write_order_headers()
     try:
-        rev = dashboards_store.save_document(doc, expected_rev=expected)
+        rev = dashboards_store.save_document(doc, expected_rev=expected, writer=writer, seq=seq)
     except dashboards_store.RevisionConflict as conflict:
         return _conflict(conflict)
     except dashboards_store.InvalidDocument as error:
@@ -227,17 +241,19 @@ def _conflict(conflict):
 def put_one_dashboard(dashboard_id):
     """Sauvegarde de secours à la fermeture de la page : un seul tableau
     ({dashboard, active, themes, theme}), quand le document entier dépasse
-    la limite d'un envoi `keepalive` (64 Ko). Même contrôle de révision que
-    le PUT complet. `themes` / `theme` (couleurs du document) : facultatifs,
-    remplacés seulement s'ils sont envoyés."""
+    la limite d'un envoi `keepalive` (64 Ko). Mêmes contrôles de révision et
+    d'ordre causal writer/seq que le PUT complet. `themes` / `theme`
+    (couleurs du document) : facultatifs, remplacés seulement s'ils sont
+    envoyés."""
     body = request.get_json(silent=True)
     if not isinstance(body, dict) or not isinstance(body.get('dashboard'), dict)             or body['dashboard'].get('id') != dashboard_id:
         return jsonify({'success': False, 'error': 'bad-dashboard'}), 400
     try:
         colors = {key: body[key] for key in ('themes', 'theme') if key in body}
+        writer, seq = _write_order_headers()
         rev = dashboards_store.save_dashboard(
             body['dashboard'], active=body.get('active'),
-            expected_rev=request.headers.get('X-Dashboard-Rev'), **colors)
+            expected_rev=request.headers.get('X-Dashboard-Rev'), writer=writer, seq=seq, **colors)
     except dashboards_store.RevisionConflict as conflict:
         return _conflict(conflict)
     except dashboards_store.InvalidDocument as error:

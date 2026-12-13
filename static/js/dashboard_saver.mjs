@@ -14,6 +14,25 @@
 // En cas d'échec ou de conflit, `push` résout avec ce résultat et le
 // document n'est PAS perdu : il reste `queued`, renvoyé au `push` suivant.
 
+// Identité et ordre causal des PUT d'un même chargement de page. Le writer
+// est régénéré à chaque chargement ; `seq` avance à chaque envoi tenté, file
+// normale et keepalive compris (les trous laissés par un envoi qui n'atteint
+// pas le réseau ne gênent pas : seul l'ordre compte).
+export function createWriteSequencer(writer = globalThis.crypto?.randomUUID?.()
+    ?? `writer-${Date.now()}-${Math.random().toString(36).slice(2)}`) {
+    let seq = 0;
+    return {
+        writer,
+        headers(rev) {
+            seq += 1;
+            return { 'Content-Type': 'application/json',
+                     'X-Dashboard-Rev': rev === null ? 'none' : rev,
+                     'X-Dashboard-Writer': writer,
+                     'X-Dashboard-Seq': String(seq) };
+        },
+    };
+}
+
 export function createSaveQueue(send) {
     let queued = null;   // document en attente (le plus récent)
     let baseRev = null;  // révision du fichier connue au moment du push

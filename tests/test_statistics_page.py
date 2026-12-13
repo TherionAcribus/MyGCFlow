@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+import uuid
 from unittest import mock
 
 import dashboards_store
@@ -196,6 +197,17 @@ class StatisticsPageTests(unittest.TestCase):
     def _status(self):
         return self.client.get("/api/dashboards").get_json()
 
+    @staticmethod
+    def _write_headers(writer, seq, rev=None):
+        headers = {"X-Dashboard-Writer": writer, "X-Dashboard-Seq": str(seq)}
+        if rev is not None:
+            headers["X-Dashboard-Rev"] = rev
+        return headers
+
+    @staticmethod
+    def _writer(prefix):
+        return f"{prefix}-{uuid.uuid4().hex}"
+
     def test_get_reports_rev_and_flags(self):
         body = self._status()
         self.assertIsNone(body["document"])
@@ -229,6 +241,106 @@ class StatisticsPageTests(unittest.TestCase):
         self.assertEqual(body["rev"], self._status()["rev"])
         # Le fichier garde la version de l'autre onglet.
         self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d2")
+
+    # ----- Ordre causal d'un même writer (course keepalive / PUT en vol) -----
+
+    def test_newer_seq_from_same_writer_is_accepted_despite_stale_rev(self):
+        base = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]
+        writer = self._writer("W")
+        first = self.client.put("/api/dashboards", json=self._doc("d2"),
+                                headers=self._write_headers(writer, 1, base))
+        self.assertEqual(first.status_code, 200)
+        # Même révision de base que le premier PUT : périmée depuis, mais ce
+        # second numéro descend causalement de l'écriture du même writer.
+        response = self.client.put("/api/dashboards", json=self._doc("d3"),
+                                   headers=self._write_headers(writer, 2, base))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d3")
+
+    def test_same_writer_same_seq_is_an_idempotent_retry(self):
+        base = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]
+        writer = self._writer("W")
+        first = self.client.put("/api/dashboards", json=self._doc("d2"),
+                                headers=self._write_headers(writer, 1, base))
+        first_rev = first.get_json()["rev"]
+        # Retry du même numéro, même avec la bonne révision et un autre
+        # contenu : déjà couvert par la première écriture, rien n'est écrasé.
+        retry = self.client.put("/api/dashboards", json=self._doc("retry"),
+                                headers=self._write_headers(writer, 1, first_rev))
+        self.assertEqual(retry.status_code, 200)
+        self.assertEqual(retry.get_json()["rev"], first_rev)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d2")
+
+    def test_older_seq_from_same_writer_is_obsolete_with_any_rev(self):
+        base = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]
+        writer = self._writer("W")
+        first = self.client.put("/api/dashboards", json=self._doc("d2"),
+                                headers=self._write_headers(writer, 2, base))
+        self.assertEqual(first.status_code, 200)
+        current = first.get_json()["rev"]
+        for rev in (current, base):  # révision correcte ou non : le numéro décide
+            late = self.client.put("/api/dashboards", json=self._doc("late"),
+                                   headers=self._write_headers(writer, 1, rev))
+            self.assertEqual(late.status_code, 200)
+            self.assertEqual(late.get_json()["rev"], current)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d2")
+
+    def test_different_writers_keep_the_revision_conflict(self):
+        base = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]
+        writer_x = self._writer("X")
+        rev_x = self.client.put("/api/dashboards", json=self._doc("d2"),
+                                headers=self._write_headers(writer_x, 1, base)).get_json()["rev"]
+        writer_y = self._writer("Y")
+        stale = self.client.put("/api/dashboards", json=self._doc("d3"),
+                                headers=self._write_headers(writer_y, 1, base))
+        self.assertEqual(stale.status_code, 409)
+        # Y reprend la bonne révision : son écriture passe normalement.
+        good = self.client.put("/api/dashboards", json=self._doc("d3"),
+                               headers=self._write_headers(writer_y, 2, rev_x))
+        self.assertEqual(good.status_code, 200)
+        # Un writer qui n'a jamais écrit ne bénéficie d'aucune passe.
+        writer_w = self._writer("W")
+        other = self.client.put("/api/dashboards", json=self._doc("d4"),
+                                headers=self._write_headers(writer_w, 1, rev_x))
+        self.assertEqual(other.status_code, 409)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d3")
+
+    def test_same_writer_causal_acceptance_stops_after_another_writer(self):
+        base = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]
+        writer_w = self._writer("W")
+        rev_w = self.client.put("/api/dashboards", json=self._doc("d2"),
+                                headers=self._write_headers(writer_w, 1, base)).get_json()["rev"]
+        writer_y = self._writer("Y")
+        rev_y = self.client.put("/api/dashboards", json=self._doc("d3"),
+                                headers=self._write_headers(writer_y, 1, rev_w)).get_json()["rev"]
+        # W numérote bien après sa propre écriture, mais le fichier ne porte
+        # plus celle-ci : Y est passé entre-temps, le 409 reste la règle.
+        conflict = self.client.put("/api/dashboards", json=self._doc("d4"),
+                                   headers=self._write_headers(writer_w, 2, base))
+        self.assertEqual(conflict.status_code, 409)
+        self.assertEqual(conflict.get_json()["rev"], rev_y)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d3")
+
+    def test_without_writer_headers_the_revision_rules_are_unchanged(self):
+        first = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]
+        # Sans en-tête de révision, l'écriture inconditionnelle reste permise.
+        self.assertEqual(self.client.put("/api/dashboards", json=self._doc("d2")).status_code, 200)
+        stale = self.client.put("/api/dashboards", json=self._doc("d3"),
+                                headers={"X-Dashboard-Rev": first})
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d2")
+
+    def test_put_one_dashboard_follows_the_writer_sequence(self):
+        base = self.client.put("/api/dashboards", json=self._two_dashboards()).get_json()["rev"]
+        writer = self._writer("W")
+        doc = self._two_dashboards() | {"active": "d2"}
+        self.client.put("/api/dashboards", json=doc,
+                        headers=self._write_headers(writer, 1, base))
+        changed = {"id": "d1", "name": "Secours", "items": []}
+        response = self.client.put("/api/dashboards/d1", json={"dashboard": changed},
+                                   headers=self._write_headers(writer, 2, base))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["name"], "Secours")
 
     def test_put_after_a_delete_conflicts_with_none(self):
         rev = self.client.put("/api/dashboards", json=self._doc()).get_json()["rev"]

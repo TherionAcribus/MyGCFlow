@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { KEEPALIVE_MAX_BYTES, closingSaveRequest, createSaveQueue } from '../../static/js/dashboard_saver.mjs';
+import { KEEPALIVE_MAX_BYTES, closingSaveRequest, createSaveQueue, createWriteSequencer } from '../../static/js/dashboard_saver.mjs';
 
 // send pilotable : chaque appel est enregistré, la promesse résout au déblocage.
 function recorder(results = []) {
@@ -18,6 +18,18 @@ function recorder(results = []) {
     };
     return { calls, waits, send };
 }
+
+test('writer : chaque envoi numéroté porte la révision de base', () => {
+    const sequencer = createWriteSequencer('writer-test');
+    assert.deepEqual(sequencer.headers(null), {
+        'Content-Type': 'application/json',
+        'X-Dashboard-Rev': 'none',
+        'X-Dashboard-Writer': 'writer-test',
+        'X-Dashboard-Seq': '1',
+    });
+    assert.equal(sequencer.headers('rev-1')['X-Dashboard-Seq'], '2');
+    assert.equal(sequencer.headers('rev-1')['X-Dashboard-Rev'], 'rev-1');
+});
 
 test('un push seul envoie le document avec la révision courante', async () => {
     const { calls, send } = recorder([{ ok: true, rev: 'r1' }]);

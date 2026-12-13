@@ -4709,6 +4709,75 @@ test('conflit : « Écraser » impose notre version au fichier', async ({ page, 
   await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.name).toBe('Ma version');
 });
 
+test('fermeture pendant un enregistrement en vol : la dernière édition est conservée', async ({ page, request }) => {
+  const { errors } = await openWithChart(page, request, { groupBy: 'none', view: { chart: 'number' } }, 'S');
+  await expect.poll(async () => {
+    const save = (await snapshot(page)).save;
+    return `${save.dirty}:${save.pending}`;
+  }).toBe('false:false');
+
+  // Le premier PUT est servi par le serveur (le fichier est écrit) mais sa
+  // réponse n'est pas rendue à la page : il reste « en vol » côté client.
+  const puts = [];
+  let firstRoute = null;
+  let firstResponse = null;
+  let markFirstWritten;
+  let markSecondDone;
+  let secondStatus = null;
+  const firstWritten = new Promise((resolve) => { markFirstWritten = resolve; });
+  const secondDone = new Promise((resolve) => { markSecondDone = resolve; });
+  await page.route('**/api/dashboards*', async (route) => {
+    const req = route.request();
+    if (req.method() !== 'PUT') return route.continue();
+    const headers = req.headers();
+    puts.push({ url: req.url(), body: req.postData(),
+      writer: headers['x-dashboard-writer'], seq: Number(headers['x-dashboard-seq']) });
+    if (puts.length === 1) {
+      firstRoute = route;
+      firstResponse = await route.fetch();
+      markFirstWritten();
+      return;
+    }
+    if (puts.length === 2) {
+      const response = await route.fetch();
+      secondStatus = response.status();
+      await route.fulfill({ response });
+      markSecondDone();
+      return;
+    }
+    return route.continue();
+  });
+
+  await renameDashboard(page, 'Première version');
+  await firstWritten;
+  expect(puts).toHaveLength(1);
+  expect(puts[0].body).toContain('Première version');
+
+  // Le document est muté en place : la sauvegarde de fermeture emporte les
+  // deux éditions (ici, le nom final). La file normale, elle, attend toujours
+  // la réponse du premier PUT.
+  await renameDashboard(page, 'Seconde version');
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await expect.poll(() => puts.length).toBe(2);
+  await secondDone;
+  expect(puts[1].body).toContain('Seconde version');
+  expect(puts[1].writer).toBe(puts[0].writer);
+  expect(puts[1].seq).toBeGreaterThan(puts[0].seq);
+
+  // Dans le scénario réel la page meurt là : elle ne peut pas reprendre sa
+  // file après la première réponse. Fermer avant de rendre cette réponse
+  // évite une troisième requête qui n'existerait pas hors du test.
+  await page.close();
+  if (firstRoute && firstResponse) {
+    await firstRoute.fulfill({ response: firstResponse }).catch(() => {});
+  }
+
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.name).toBe('Seconde version');
+  // L'écriture keepalive mesurée est elle-même acceptée.
+  expect(secondStatus).toBe(200);
+  expect(errors).toEqual([]);
+});
+
 test('un échec d\'enregistrement reste affiché et le clic relance', async ({ page, request }) => {
   await openStats(page);
   let fail = true;

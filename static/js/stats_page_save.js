@@ -3,7 +3,7 @@
 
 import { showConfirmation, showError, t } from './notifications.js';
 import { markSaved, markSaveError, markSaving } from './saved_indicator.mjs';
-import { closingSaveRequest, createSaveQueue } from './dashboard_saver.mjs';
+import { closingSaveRequest, createSaveQueue, createWriteSequencer } from './dashboard_saver.mjs';
 import { normalizeDocument } from './dashboard_model.mjs';
 import { renderDashboard } from './stats_page_cards.js';
 import { closeEditor } from './stats_page_themes.js';
@@ -13,15 +13,20 @@ import { $, SAVE_DELAY_MS, SAVE_RETRY_DELAY_MS, state } from './stats_page_state
 // Sauvegarde
 // ---------------------------------------------------------------------------
 
+// Écritures d'un même chargement de page, causalement ordonnées : le serveur
+// peut alors distinguer une reprise/une requête plus ancienne d'un vrai
+// conflit avec un autre onglet.
+const writeSequencer = createWriteSequencer();
+
 // Une écriture à la fois ; la dernière version du document gagne. En-tête
-// X-Dashboard-Rev : la révision chargée — si le fichier a bougé depuis
-// (autre onglet), le serveur répond 409 plutôt que d'écraser à l'aveugle.
+// X-Dashboard-Rev : la révision de base connue — writer/seq permettent au
+// serveur de distinguer un descendant causal du même onglet d'un vrai
+// conflit (autre onglet), refusé en 409 plutôt qu'écrasé à l'aveugle.
 export const saveQueue = createSaveQueue(async (doc, rev) => {
     try {
         const response = await fetch('/api/dashboards', {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json',
-                       'X-Dashboard-Rev': rev === null ? 'none' : rev },
+            headers: writeSequencer.headers(rev),
             body: JSON.stringify(doc),
         });
         const body = await response.json().catch(() => ({}));
@@ -169,17 +174,19 @@ async function restoreBackupDocument() {
 
 window.addEventListener('pagehide', () => {
     if (!state.docDirty) return;
-    // Dernière chance : keepalive survit au déchargement de la page. La
-    // révision voyage aussi : un conflit est refusé plutôt qu'écrasé.
-    // Au-delà de 64 Kio, le navigateur refuse l'envoi keepalive : seul le
-    // tableau affiché part alors (closingSaveRequest).
+    // Dernière chance : keepalive survit au déchargement de la page. Writer
+    // et séquence voyagent avec la révision : si un PUT de cette même page a
+    // déjà écrit sans que sa réponse revienne, le serveur reconnaît cet envoi
+    // comme son descendant causal malgré la révision périmée ; le passage
+    // d'un autre onglet reste un conflit. Au-delà de 64 Kio, le navigateur
+    // refuse l'envoi keepalive : seul le tableau affiché part alors
+    // (closingSaveRequest).
     const request = closingSaveRequest(state.doc);
     if (!request) return;
     try {
         fetch(request.url, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json',
-                       'X-Dashboard-Rev': state.docRev === null ? 'none' : state.docRev },
+            headers: writeSequencer.headers(state.docRev),
             body: request.body,
             keepalive: true,
         }).catch(() => {});
