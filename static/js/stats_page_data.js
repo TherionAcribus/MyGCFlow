@@ -61,6 +61,27 @@ export async function fetchJson(url) {
     return response.json();
 }
 
+// Révision des données lues par la page : chaîne opaque (comparée, jamais
+// parsée), trivial à produire côté serveur. Capturée après chaque chargement
+// ou actualisation réussis ; le retour sur l'onglet la relit et la compare
+// (stats_page.js › watchDataFreshness) — une différence marque les données
+// périmées, sans jamais les recharger d'office. Un échec résout null : rien
+// n'est changé (ni stamp, ni pastille).
+export async function fetchDataRevision() {
+    try {
+        const body = await fetchJson('/api/stats/data_revision');
+        return typeof body?.rev === 'string' && body.rev ? body.rev : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+export async function captureDataStamp() {
+    const rev = await fetchDataRevision();
+    if (rev) state.dataStamp = rev;
+    return rev;
+}
+
 // Sources personnelles : pas de logs importés = tables vides, mais un ÉCHEC
 // n'est pas un zéro — la source est marquée indisponible (sourceErrors) et le
 // graphique propose une relance. Les trouvailles ont leur propre chargeur :
@@ -221,6 +242,10 @@ export async function loadPage() {
     showSection('statsLoading');
     try {
         const [, doc] = await Promise.all([loadPersonalSources(), loadDashboards(), loadTypeColors(), loadDatasets()]);
+        // Empreinte des données telles que lues — relevée APRÈS les sources :
+        // elle ne peut qu'être égale ou plus récente qu'elles, jamais en
+        // retard (qui ferait croire à un changement inexistant).
+        captureDataStamp();
         // Rien à compter nulle part : la page invite à importer — sauf si ce
         // vide vient d'un chargement en échec, qui relance plutôt qu'importer.
         const personal = PERSONAL_SOURCES.some((source) => tableOf(source).n > 0);

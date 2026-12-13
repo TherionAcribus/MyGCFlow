@@ -109,6 +109,9 @@
                             <button type="button" id="btnStatsRefresh" class="btn btn-outline-secondary btn-sm btn-icon"
                                     aria-label="{{ _("Actualiser les données") }}" title="{{ _("Actualiser les données") }}">
                                 <i class="ti ti-refresh" aria-hidden="true"></i>
+                                <!-- Pastille « données périmées » : posée au coin quand la
+                                     révision relevée au retour sur l'onglet a changé. -->
+                                <span id="statsStaleDot" class="stats-stale-dot" hidden></span>
                             </button>
                             <button type="button" id="btnStatsColors" class="btn btn-outline-secondary btn-sm"
                                     aria-controls="statsColorsPanel" title="{{ _("Choisir les couleurs des graphiques") }}">

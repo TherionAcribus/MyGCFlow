@@ -17,6 +17,7 @@ import dashboards_store
 import dnf_geojson
 import evolution_store
 import lab_geojson
+import log_store
 import owner_geojson
 import stats_finds
 import zone_share
@@ -75,6 +76,26 @@ def stats_finds_data():
     # Faible : Flask-Compress le conserve tel quel sur la réponse compressée.
     response.set_etag(etag, weak=True)
     response.headers['Cache-Control'] = 'no-cache'
+    return response
+
+
+@statistics_bp.route('/api/stats/data_revision', methods=['GET'])
+def stats_data_revision():
+    """Empreinte des données lues par la page, en une chaîne opaque que le
+    client compare sans la parser : mtime de la base geocaches (trouvailles),
+    révision de la collection de logs (dont DNF, caches posées et Mes poses
+    dérivent), révisions des jeux Évolution et signature des zones. Trivial à
+    produire : aucune construction de payload — la page la relève au retour
+    sur l'onglet pour proposer « Actualiser les données » quand elle diffère."""
+    from .evolution import _db_path
+    db_mtime = geojson_cache.get_database_mtime() or 0
+    collection = log_store.get_collection(db.session)
+    log_rev = collection.revision if collection else 0
+    datasets = sorted(evolution_store.list_datasets(_db_path()), key=lambda d: d['id'])
+    evo = ','.join(f"{d['id']}.{d['revision']}" for d in datasets)
+    rev = f"f{db_mtime}-l{log_rev}-e{evo}-z{zones.data_signature()}"
+    response = make_response(jsonify({'success': True, 'rev': rev}))
+    response.headers['Cache-Control'] = 'no-store'
     return response
 
 

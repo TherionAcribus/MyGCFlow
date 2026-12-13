@@ -245,6 +245,23 @@ html {
     width: 32px;
     padding: 0;
     justify-content: center;
+    position: relative;
+}
+/* Pastille « données périmées » au coin d'« Actualiser » : ambrée, détachée
+   du fond par un liseré (cf. les pastilles .subtab-dot de la page carte). */
+.stats-stale-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--color-warning);
+    border: 2px solid var(--color-surface, #ffffff);
+    pointer-events: none;
+}
+.stats-stale-dot[hidden] {
+    display: none;
 }
 .stats-toolbar-label {
     font-size: 0.85rem;

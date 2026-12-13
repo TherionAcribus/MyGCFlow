@@ -19,8 +19,8 @@ import {
 import { download, fileSafe } from './stats_page_card_actions.js';
 import { menuButton, renderAllCharts, renderDashboard } from './stats_page_cards.js';
 import {
-    dashboardExtent, dashboardTables, dataToday, ensureEvolution, fetchJson, loadDatasets, loadPersonalLoader,
-    loadUserSettings, PERSONAL_LOADERS, setTable, tableOf,
+    captureDataStamp, dashboardExtent, dashboardTables, dataToday, ensureEvolution, fetchJson, loadDatasets,
+    loadPersonalLoader, loadUserSettings, PERSONAL_LOADERS, setTable, tableOf,
 } from './stats_page_data.js';
 import { copyDashboardImage, saveDashboardImage } from './stats_page_exports.js';
 import { openCopies } from './stats_page_copies.js';
@@ -485,6 +485,30 @@ async function whileBusy(text, work) {
     }
 }
 
+// Pastille « données périmées » sur « Actualiser » : posée quand la révision
+// relevée au retour sur l'onglet diffère de celle du chargement (stats_page.js
+// › watchDataFreshness), retirée par une actualisation réussie. Bulle et nom
+// accessible adaptés — le point orange seul ne dit rien au lecteur d'écran.
+export function markDataStale() {
+    if (state.staleData) return;
+    state.staleData = true;
+    const button = $('btnStatsRefresh');
+    $('statsStaleDot').hidden = false;
+    const label = t('Actualiser les données (nouvelles données disponibles)');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+}
+
+export function clearDataStale() {
+    if (!state.staleData) return;
+    state.staleData = false;
+    const button = $('btnStatsRefresh');
+    $('statsStaleDot').hidden = true;
+    const label = t('Actualiser les données');
+    button.title = label;
+    button.setAttribute('aria-label', label);
+}
+
 // « Actualiser » : relit toutes les sources sans recharger la page (un
 // import fait sur la carte entre-temps). Les trouvailles et les jeux
 // Évolution répondent 304 s'ils n'ont pas bougé. Un échec des trouvailles
@@ -516,6 +540,11 @@ export async function refreshData() {
             await ensureEvolution(activeDashboard().dataset);
         });
         renderDashboard();
+        // Les données affichées sont à jour : nouvelle empreinte, pastille
+        // « périmé » retirée (une empreinte illisible garde l'ancienne — la
+        // prochaine vérification reposerait la pastille si besoin).
+        await captureDataStamp();
+        clearDataStale();
         showToast(t('Données actualisées.'), 'success');
     } catch (e) {
         console.warn('[stats] Actualisation impossible :', e?.message || e);

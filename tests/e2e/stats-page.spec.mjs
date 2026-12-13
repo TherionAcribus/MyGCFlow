@@ -5074,6 +5074,51 @@ test('« Actualiser » relit les données sans recharger la page', async ({ page
   expect(errors).toEqual([]);
 });
 
+// Révision des données (/api/stats/data_revision) : relevée au retour sur
+// l'onglet ou au focus (debouncée ~2 s, jamais de minuteur) — une différence
+// pose la pastille sur « Actualiser », sans rien recharger d'office.
+test('données périmées : la pastille invite à actualiser au retour sur l\'onglet', async ({ page, request }) => {
+  await clearLogs(request);
+  const errors = await openStats(page);
+  try {
+    // L'empreinte du chargement est posée avant toute vérification.
+    await expect.poll(async () => (await snapshot(page)).dataStamp).toBeTruthy();
+    await expect(page.locator('#statsStaleDot')).toBeHidden();
+
+    // Sans changement côté serveur : la vérification part bien (un GET par
+    // déclencheur), mais aucune pastille ne vient.
+    let revisionCheck = page.waitForResponse('**/api/stats/data_revision');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await revisionCheck;
+    await expect(page.locator('#statsStaleDot')).toBeHidden();
+    expect((await snapshot(page)).staleData).toBe(false);
+
+    // Des logs importés dans un autre onglet : la révision a bougé — la
+    // pastille apparaît, la bulle et le nom accessible le disent.
+    await importPosesLogs(request);
+    revisionCheck = page.waitForResponse('**/api/stats/data_revision');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await revisionCheck;
+    await expect(page.locator('#statsStaleDot')).toBeVisible({ timeout: 10_000 });
+    const label = 'Actualiser les données (nouvelles données disponibles)';
+    await expect(page.locator('#btnStatsRefresh')).toHaveAttribute('title', label);
+    await expect(page.locator('#btnStatsRefresh')).toHaveAttribute('aria-label', label);
+    expect((await snapshot(page)).staleData).toBe(true);
+    // Rien n'a été rechargé d'office : les comptes affichés n'ont pas bougé.
+    expect((await snapshot(page)).rows).toBe(6);
+
+    // « Actualiser » fait le travail : la pastille disparaît au succès.
+    await page.locator('#btnStatsRefresh').click();
+    await expect(page.locator('.gcm-toast.show', { hasText: 'Données actualisées.' })).toBeVisible();
+    await expect(page.locator('#statsStaleDot')).toBeHidden();
+    expect((await snapshot(page)).staleData).toBe(false);
+    await expect(page.locator('#btnStatsRefresh')).toHaveAttribute('title', 'Actualiser les données');
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
 test('jeu Évolution long à charger : l\'attente est dite, au démarrage comme au changement de tableau', async ({ page, request }) => {
   await deleteAllDatasets(request);
   const datasetId = await createDataset(request, 'Zone lente');

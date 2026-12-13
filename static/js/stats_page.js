@@ -24,12 +24,12 @@ import {
 } from './stats_page_cards.js';
 import { onCopiesListClick } from './stats_page_copies.js';
 import {
-    activeDashboard, applyFilters, chartTitle, importDashboardFile, onDashboardMenuClick,
+    activeDashboard, applyFilters, chartTitle, importDashboardFile, markDataStale, onDashboardMenuClick,
     onFiltersSummaryClick, onGlobalPeriodChange, openFilters, openRename, refreshData, releaseRangePick,
     renderToolbar, resetMapFiltersReport, submitNewDashboard, submitRangePick, submitRename,
     syncNewDashboardForm, takeMapFilters,
 } from './stats_page_dashboard.js';
-import { dataToday, loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
+import { dataToday, fetchDataRevision, loadPage, loadUserSettings, retrySources, tableOf } from './stats_page_data.js';
 import {
     addComparePeriod, addSource, onChartPickerClick, onChartPickerKeydown, onCompareListClick, onEditorChange, onPickClick, useHighlight, useSideBySide, onFilterModeChange, onSourceListClick,
     readEditorForm, renderPreview, saveEditor, syncEditorForm,
@@ -98,6 +98,42 @@ function watchToday() {
     setInterval(refreshToday, TODAY_CHECK_MS);
 }
 
+// Données périmées : au retour sur l'onglet et au focus de la fenêtre — les
+// deux seuls déclencheurs, pas de minuteur — un relevé cheap compare la
+// révision des données à celle capturée au chargement. Une différence (un
+// import fait sur la carte entre-temps) pose la pastille sur « Actualiser » ;
+// JAMAIS de rechargement automatique : l'utilisateur peut être en train
+// d'éditer un graphique. Debouncé (~2 s : alt-tab rapide aller-retour = une
+// vérification), une seule vérification en vol, rien avant state.ready ni
+// quand la pastille est déjà posée. Un échec réseau ne change rien.
+const STALE_CHECK_DELAY_MS = 2000;
+let staleCheckTimer = null;
+let staleCheckInFlight = false;
+
+function scheduleStaleCheck() {
+    if (!state.ready || state.staleData || document.hidden) return;
+    clearTimeout(staleCheckTimer);
+    staleCheckTimer = setTimeout(checkDataFreshness, STALE_CHECK_DELAY_MS);
+}
+
+async function checkDataFreshness() {
+    if (!state.ready || state.staleData || staleCheckInFlight || state.dataStamp == null) return;
+    staleCheckInFlight = true;
+    try {
+        const rev = await fetchDataRevision();
+        if (rev && rev !== state.dataStamp) markDataStale();
+    } finally {
+        staleCheckInFlight = false;
+    }
+}
+
+function watchDataFreshness() {
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) scheduleStaleCheck();
+    });
+    window.addEventListener('focus', scheduleStaleCheck);
+}
+
 // « Réduire les animations » (réglage système) : suivi comme le thème —
 // un changement redessine sans animation, les résultats restent en cache.
 function watchReducedMotion() {
@@ -126,6 +162,9 @@ window.getStatsPageSnapshot = () => {
         dataToday: dashboard ? dataToday(dashboard) : null,
         reduceMotion: state.reduceMotion,
         sourceErrors: [...state.sourceErrors],
+        // Pastille « données périmées » sur « Actualiser » (relevé E2E).
+        staleData: state.staleData,
+        dataStamp: state.dataStamp,
         busy: state.busy > 0,
         // Dernière image du tableau : taille en pixels, netteté, cartes et
         // graphiques dessinés.
@@ -487,6 +526,7 @@ bindEvents();
 bindColorsPanel();
 watchTheme();
 watchToday();
+watchDataFreshness();
 watchReducedMotion();
 state.tokens = readTokens();
 Promise.all([loadUserSettings(), loadPage()]).finally(() => {

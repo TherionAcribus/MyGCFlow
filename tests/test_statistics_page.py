@@ -12,12 +12,17 @@ import threading
 import time
 import unittest
 import uuid
+from pathlib import Path
 from unittest import mock
 
 import dashboards_store
+import log_formats
+import log_store
 import stats_finds
 from app import create_app
 from extensions import db
+
+LOGS_FIXTURE = (Path(__file__).parent / "fixtures" / "gc_logs" / "logs-contract-valid.json")
 
 
 class StatisticsPageTests(unittest.TestCase):
@@ -135,6 +140,39 @@ class StatisticsPageTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.get_json(), payload)
             builder.assert_called_once()
+
+    # ----- Révision des données (/api/stats/data_revision) -----
+
+    def test_data_revision_is_stable_without_change(self):
+        first = self.client.get("/api/stats/data_revision")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.headers["Cache-Control"], "no-store")
+        body = first.get_json()
+        self.assertTrue(body["success"])
+        self.assertTrue(body["rev"])
+        again = self.client.get("/api/stats/data_revision").get_json()
+        self.assertEqual(again["rev"], body["rev"])
+
+    def test_data_revision_follows_the_database_mtime(self):
+        # mtime simulée : la toucher réellement demanderait une écriture en
+        # base — la comparaison ne dépend que de cette valeur.
+        with mock.patch("blueprints.statistics.geojson_cache.get_database_mtime", return_value=123.0):
+            before = self.client.get("/api/stats/data_revision").get_json()["rev"]
+            self.assertIn("f123.0", before)
+        with mock.patch("blueprints.statistics.geojson_cache.get_database_mtime", return_value=456.0):
+            after = self.client.get("/api/stats/data_revision").get_json()["rev"]
+        self.assertNotEqual(before, after)
+
+    def test_data_revision_changes_when_logs_are_committed(self):
+        before = self.client.get("/api/stats/data_revision").get_json()["rev"]
+        self.assertIn("-l0-", before)
+        parsed = log_formats.parse_logs_json(LOGS_FIXTURE.read_bytes())
+        self.assertTrue(parsed.ok, parsed.errors)
+        summary = log_store.commit_logs(db.session, parsed)
+        self.assertTrue(summary["success"])
+        after = self.client.get("/api/stats/data_revision").get_json()["rev"]
+        self.assertNotEqual(before, after)
+        self.assertIn("-l1-", after)
 
     # ----- Tableaux de bord -----
 

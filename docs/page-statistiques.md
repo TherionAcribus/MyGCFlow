@@ -64,7 +64,7 @@ Le serveur ne fait que servir les colonnes et le fichier des tableaux de bord.
 
 | Fichier | Rôle |
 |---|---|
-| `blueprints/statistics.py` | `/stats`, `GET /api/stats/finds`, `GET /api/stats/dnf`, `GET /api/stats/owned`, `GET/PUT/DELETE /api/dashboards`, `PUT /api/dashboards/<id>` (secours à la fermeture), `GET /api/dashboards/copies`, `POST /api/dashboards/copies/<nom>/restore` |
+| `blueprints/statistics.py` | `/stats`, `GET /api/stats/finds`, `GET /api/stats/data_revision` (empreinte des données, pastille « périmé »), `GET /api/stats/dnf`, `GET /api/stats/owned`, `GET/PUT/DELETE /api/dashboards`, `PUT /api/dashboards/<id>` (secours à la fermeture), `GET /api/dashboards/copies`, `POST /api/dashboards/copies/<nom>/restore` |
 | `stats_finds.py` | Trouvailles en colonnes (chaînes codées par dictionnaire, ETag) |
 | `dashboards_store.py` | `dashboards.json` dans le répertoire de config : forme, version, taille ≤ 1 Mo, révision (sha1), restauration `.bak`, copies datées de `dashboards-history/` |
 | `dashboard_saver.mjs` | File d'écriture : une requête en vol, rétention après échec, ordre causal writer/seq ; requête de secours à la fermeture (`closingSaveRequest`) |
@@ -899,6 +899,23 @@ le travail redondant dans la page :
   archivées sans date — s'applique sans recharger. Un échec des trouvailles
   garde les données affichées et le
   dit ; les autres sources suivent la règle « échec ≠ zéro ».
+- **Détection des données périmées** (`GET /api/stats/data_revision`) : la
+  page capture l'empreinte des données à chaque chargement ou actualisation
+  réussis (`state.dataStamp`, un par chargement — chaîne opaque composée de
+  la mtime de la base, de la révision de la collection de logs, des
+  révisions des jeux Évolution et de la signature des zones, trivial à
+  produire : aucune construction de payload). Au retour sur l'onglet
+  (`visibilitychange`) et au focus de la fenêtre — les deux seuls
+  déclencheurs, debouncés à ~2 s, une vérification à la fois, jamais de
+  minuteur — le client la relit et la compare (`watchDataFreshness` de
+  stats_page.js) : une différence pose une pastille ambrée au coin du
+  bouton (`#statsStaleDot`, `.stats-stale-dot` — cf. les `.subtab-dot` de
+  la page carte), dont la bulle et le nom accessible disent « nouvelles
+  données disponibles ». Le rechargement n'est JAMAIS automatique :
+  l'utilisateur peut être en train d'éditer un graphique — la pastille
+  invite, « Actualiser » agit, et elle disparaît au succès (ignorée, elle
+  reste). Un échec de la vérification ne change rien. Relevé E2E
+  `staleData` / `dataStamp` du snapshot.
 - **Attente visible** (`whileBusy`) : changement vers un tableau Évolution
   dont le jeu n'est pas encore chargé (~3 s pour un jeu national au premier
   appel), actualisation — rien sous 200 ms, puis un message

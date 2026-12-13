@@ -72,6 +72,11 @@ export const state = {
     saveFailed: false,
     corruptDocument: false, // fichier dashboards.json illisible au chargement
     backupAvailable: false,
+    // Révision des données capturée au (re)chargement (chaîne opaque de
+    // /api/stats/data_revision, comparée au retour sur l'onglet) ; périmé
+    // = pastille sur « Actualiser », jamais de rechargement automatique.
+    dataStamp: null,
+    staleData: false,
     conflictOpen: false,    // dialogue « autre onglet » déjà affiché
     editor: null,               // { mode: 'edit'|'new', index, item }
     video: null,                // vidéo animée en cours (openVideo)
