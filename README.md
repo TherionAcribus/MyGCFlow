@@ -202,7 +202,7 @@ settings_manager.py preferences and style profiles (JSON, under %APPDATA%)
 task_manager.py     background task pool (import, GeoJSON)
 static/js/          OpenLayers map, animation, recording, UI
 templates/          Jinja templates, including the in-app guide
-translations/       gettext catalogs (fr, en)
+translations/       gettext catalogs (fr, en, de)
 installer/          PyInstaller spec, Inno Setup script, build.ps1
 docs/               internal documentation
 ```

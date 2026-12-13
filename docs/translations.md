@@ -40,7 +40,9 @@ pybabel compile -d translations
 - Also check the language-conditional spots outside gettext: `normalizeLanguage`
   and `homeUrls` (static/js/options.js), `bddInfoLocale` (static/js/bdd.js),
   `_LABELS` (launcher.py), `echartsLocale` (static/js/stats_page_state.js) with
-  a `static/vendor/echarts/lang<XX>.js` file if a locale file exists.
+  a `static/vendor/echarts/lang<XX>.js` file if a locale file exists, and the
+  Windows installer (`installer/mygcflow.iss`: Inno Setup `[Languages]` entry,
+  whose `{language}` internal name is handed to the first application start).
 - The packaged app keeps Babel's locale data only for the folders found in
   `translations/` (`KEPT_LOCALES` in installer/mygcflow.spec). A missing locale
   makes every page in that language fail (`UnknownLocaleError`) in the built

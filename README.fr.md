@@ -223,7 +223,7 @@ settings_manager.py préférences et profils de style (JSON, sous %APPDATA%)
 task_manager.py     pool de tâches de fond (import, GeoJSON)
 static/js/          carte OpenLayers, animation, enregistrement, interface
 templates/          gabarits Jinja, dont le mode d'emploi intégré
-translations/       catalogues gettext (fr, en)
+translations/       catalogues gettext (fr, en, de)
 installer/          spec PyInstaller, script Inno Setup, build.ps1
 docs/               documentation interne
 ```

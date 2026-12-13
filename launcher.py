@@ -184,6 +184,77 @@ def _language():
     return lang if lang in _LABELS else "fr"
 
 
+_INSTALL_LANGUAGE_REGISTRY_KEY = r"Software\MyGCFlow"
+_INSTALL_LANGUAGE_REGISTRY_VALUE = "InstallLanguage"
+
+
+def _consume_install_language():
+    """Lit puis retire la langue posée par l'installeur Windows."""
+    if os.name != "nt":
+        return None
+    try:
+        import winreg
+    except ImportError:
+        return None
+
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER, _INSTALL_LANGUAGE_REGISTRY_KEY,
+            0, winreg.KEY_READ | winreg.KEY_SET_VALUE,
+        ) as key:
+            try:
+                value, _kind = winreg.QueryValueEx(key, _INSTALL_LANGUAGE_REGISTRY_VALUE)
+            except FileNotFoundError:
+                return None
+            try:
+                winreg.DeleteValue(key, _INSTALL_LANGUAGE_REGISTRY_VALUE)
+            except FileNotFoundError:
+                pass
+            except OSError:
+                logger.warning("Langue d'installation non effaçable", exc_info=True)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        logger.warning("Lecture de la langue d'installation impossible", exc_info=True)
+        return None
+
+    if not isinstance(value, str):
+        return None
+    language = value.strip().lower().replace("_", "-").split("-", 1)[0]
+    return language if language in _LABELS else None
+
+
+def _apply_install_language():
+    """Règle l'interface sur la langue choisie à la toute première installation.
+
+    L'installeur sert aussi aux mises à jour : le choix n'est donc appliqué
+    que si aucun settings.json n'existe encore, et la valeur de registre est
+    consommée dans tous les cas pour ne pas revenir plus tard.
+    """
+    language = _consume_install_language()
+    if not language:
+        return
+    try:
+        import settings_manager
+
+        if settings_manager.SETTINGS_PATH.exists():
+            logger.info(
+                "Langue d'installation %s ignorée : préférences existantes",
+                language,
+            )
+            return
+        manager = settings_manager.get_settings_manager()
+
+        def choose_language(settings):
+            settings.language = language
+            return settings
+
+        manager.update_app_settings(choose_language)
+        logger.info("Langue d'installation appliquée : %s", language)
+    except Exception:
+        logger.exception("Impossible d'appliquer la langue d'installation")
+
+
 def _gui_dialog(arguments):
     """Lance un outil de dialogue externe (zenity, kdialog).
 
@@ -381,6 +452,7 @@ def main(argv=None):
 
     setup_logging()
     logger.info("MyGCFlow %s — données : %s", __version__, paths.data_dir())
+    _apply_install_language()
     labels = _LABELS[_language()]
 
     try:

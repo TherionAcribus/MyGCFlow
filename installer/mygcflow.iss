@@ -51,6 +51,14 @@ RestartApplications=no
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+
+[Registry]
+; Langue choisie dans l'assistant, consommée par MyGCFlow à son premier
+; démarrage pour régler l'interface. Elle est réécrite à chaque installation :
+; tant que l'application n'a pas créé ses préférences, c'est le dernier choix
+; qui compte ; ensuite, launcher.py l'ignore et l'efface.
+Root: HKCU; Subkey: "Software\MyGCFlow"; ValueType: string; ValueName: "InstallLanguage"; ValueData: "{language}"; Flags: uninsdeletevalue
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

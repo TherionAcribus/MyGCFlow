@@ -4,6 +4,13 @@ MyGCFlow est livré sous forme d'un installeur Windows (`MyGCFlow-Setup-<version
 et d'une version portable (dossier zippé). Les deux contiennent Python, les
 dépendances, ffmpeg et les ressources : l'utilisateur n'installe rien d'autre.
 
+L'assistant d'installation est proposé en français, anglais et allemand. La
+langue choisie est écrite dans la valeur `InstallLanguage` de
+`HKCU\Software\MyGCFlow` ; `launcher.py` la consomme au premier démarrage et
+la supprime. Elle ne règle l'interface que si aucun `settings.json` n'existe
+encore : une mise à jour, ou une réinstallation qui conserve les préférences,
+ne change jamais la langue déjà choisie par l'utilisateur.
+
 ## Ce que fait l'application installée
 
 `MyGCFlow.exe` (point d'entrée : `launcher.py`) :
