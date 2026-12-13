@@ -94,7 +94,8 @@ let nameStats = null;
 let nameStatsBase = null;
 // Index par jour des événements Stats de la page, par source : 'finds' =
 // trouvailles reçues, 'dnf' = DNF reçus, 'favorites' = trouvailles reçues
-// portant un point favori (posesStatsFinds). Mémoïsés par (source, révision).
+// portant un point favori (posesStatsFinds). Mémoïsés par (source, révision
+// composite données + confidentialité des pseudos).
 const statsFindsIndexes = new Map();
 let cacheMarksMemo = null;          // { revision, marks } — repères par cache (barre)
 let counterStatsMemo = null;        // { revision, day, stats } — tuiles « poseur » (Stats)
@@ -475,14 +476,20 @@ function currentNames() {
     return namesOptsMemo;
 }
 
-// Préférence globale : pseudos abrégés, masqués ou exclus.
+// Préférence globale : pseudos abrégés, masqués ou exclus. L'empreinte
+// entre dans la révision de l'index Stats (posesStatsFinds) : le trouveur y
+// est figé sous sa forme affichable — un changement de confidentialité doit
+// le reconstruire, sinon les panneaux « par trouveur » gardent les pseudos
+// en clair (y compris dans une vidéo en cours).
 let namesPrivacySrc;
 let namesPrivacyMemo = null;
+let namesPrivacyStamp = '';
 function currentNamesPrivacy() {
     const src = window.userSettings?.poses_names_privacy;
     if (src !== namesPrivacySrc) {
         namesPrivacySrc = src;
         namesPrivacyMemo = normalizeNamesPrivacy(src);
+        namesPrivacyStamp = JSON.stringify(namesPrivacyMemo);
     }
     return namesPrivacyMemo;
 }
@@ -723,8 +730,13 @@ export function posesStatsFinds(source = 'finds') {
     if (!base || !timeline) return null;
     const keep = statsSourceKeep(source);
     if (!keep) return null;
+    // Révision composite : la confidentialité des pseudos y entre — le
+    // trouveur est figé dans les enregistrements (statsFinder). Servie au
+    // panneau dans `revision`, elle y invalide les mémos de comptage.
+    currentNamesPrivacy();
+    const revision = `${dataRevision}|${namesPrivacyStamp}`;
     const cached = statsFindsIndexes.get(source);
-    if (cached?.revision === dataRevision) return cached;
+    if (cached?.revision === revision) return cached;
     const byDate = new Map();
     const props = new Map();
     const cacheProps = (i) => {
@@ -776,7 +788,7 @@ export function posesStatsFinds(source = 'finds') {
         if (!list) byDate.set(key, (list = []));
         list.push(record);
     }
-    const index = { revision: dataRevision, byDate };
+    const index = { revision, byDate };
     statsFindsIndexes.set(source, index);
     return index;
 }

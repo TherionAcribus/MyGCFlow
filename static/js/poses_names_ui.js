@@ -590,10 +590,16 @@ async function savePrivacy(patch, field) {
     if (window.userSettings) window.userSettings.poses_names_privacy = next;
     syncPrivacyUI();
     pkg.refreshPosesNamesStyle?.();
+    // Panneaux Stats « par trouveur » : le trouveur y est figé sous sa forme
+    // affichable — les redessiner applique la confidentialité tout de suite
+    // (l'index se reconstruit : sa révision en tient compte, poses_data.js).
+    pkg.refreshStatsPanels?.();
     const ok = await reportSave(field, saveSettingsPatch({ poses_names_privacy: next }));
     if (!ok) {
         if (window.userSettings) window.userSettings.poses_names_privacy = before;
         syncPrivacyUI();
+        pkg.refreshPosesNamesStyle?.();
+        pkg.refreshStatsPanels?.();
     }
 }
 

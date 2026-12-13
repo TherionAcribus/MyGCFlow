@@ -52,6 +52,7 @@ test.afterEach(async ({ request }) => {
   await request.put('/api/settings', { data: {
     stats: { enabled: true, poses_panels: [] },
     poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 60 },
+    poses_names_privacy: { mode: 'show', exclude: [] },
   } });
   await expect.poll(async () => (await (await request.get('/api/settings')).json()).stats.poses_panels.length).toBe(0);
 });
@@ -114,6 +115,41 @@ test('les tuiles « poseur » du compteur', async ({ page, request }) => {
   await expect(alt).toContainText('GCP0004 · jamais trouvée');
   await expect(alt).toContainText('Moyenne de trouvailles par cache : 1,7');
   await expect(alt).toContainText('Caches jamais trouvées : 1 (GCP0004)');
+});
+
+// Confidentialité des pseudos (poses_names_privacy) : le trouveur est figé
+// dans l'index des panneaux — un changement doit le reconstruire et
+// redessiner les panneaux « par trouveur » SANS rechargement, sinon les
+// pseudos restent en clair (dans une vidéo en cours aussi).
+test('la confidentialité des pseudos s\'applique aux panneaux sans rechargement', async ({ page, request }) => {
+  await importPoses(request);
+  await request.put('/api/settings', { data: { stats: { enabled: true, poses_panels: [
+    { id: 'a0c0de04', kind: 'bar', metric: 'finder', enabled: true },
+  ] } } });
+  await page.goto('/poses', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await page.waitForFunction(() => window.mygcflowPosesLoaded === true);
+
+  const finderKeys = async () => Object.keys((await snapshot(page)).counts.finder || {}).sort();
+  await expect.poll(finderKeys).toEqual(['Alice', 'Bob', 'Chloé', 'Testeur']);
+
+  // « Initiales » choisie dans l'onglet Pseudos : les panneaux suivent tout
+  // de suite — formes abrégées avec discriminant stable, aucun pseudo en clair.
+  await page.locator('a[href="#style"]').click();
+  await page.locator('a[href="#tabNames"]').click();
+  await expect(page.locator('#posesNamesEnabled')).toBeVisible();
+  await page.locator('#selectPosesNamesPrivacy').selectOption('initials');
+  await expect.poll(async () =>
+    (await (await request.get('/api/settings')).json()).poses_names_privacy?.mode).toBe('initials');
+  await expect.poll(async () => {
+    const keys = await finderKeys();
+    return keys.length === 4 && keys.every((k) => /^[A-Z]\. #\d+$/.test(k));
+  }).toBe(true);
+  expect((await finderKeys()).some((k) => ['Alice', 'Bob', 'Chloé', 'Testeur'].includes(k))).toBe(false);
+
+  // Retour à « en clair » : les pseudos reviennent, toujours sans rechargement.
+  await page.locator('#selectPosesNamesPrivacy').selectOption('show');
+  await expect.poll(finderKeys).toEqual(['Alice', 'Bob', 'Chloé', 'Testeur']);
 });
 
 // Même filtre « Données » dans la galerie de Mes poses : les vignettes des

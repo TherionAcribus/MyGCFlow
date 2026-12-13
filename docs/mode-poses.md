@@ -304,7 +304,10 @@ du mode principal s'applique tel quel (`findIndexes` de stats_panels.js).
 panneaux « par trouveur » se dessinent dans la vidéo : initiales, « Un
 visiteur » et exclusions y sont respectés, avec un discriminant stable
 « #n » (indice de l'auteur) sur les formes non uniques pour garder des
-comptes exacts.
+comptes exacts. Le trouveur est figé dans l'index mémoïsé : la révision de
+celui-ci intègre une empreinte de la préférence, de sorte qu'un changement
+de confidentialité reconstruit l'index et redessine les panneaux sans
+rechargement (`refreshStatsPanels` à l'enregistrement).
 Registre `POSES_METRICS_BY_KIND`, commun aux trois sources : grilles D/T,
 mois × année, calendrier, année d'activité ; histogrammes et anneaux par
 cache (`cache`, course « caches les plus trouvées »), par trouveur
