@@ -236,6 +236,80 @@ test('Mes poses : taux de favoris et taux de DNF, en pourcentage', () => {
     assert.equal(dnf.fav[0], -1);
 });
 
+test('Mes poses : courbes de lancement — cumul par cache depuis la publication', () => {
+    // Cache A publiée le 01/01/2020 : trouvailles aux jours 10 et 400 ;
+    // cache B publiée le jour 100 : une trouvaille au jour 120 (et un DNF).
+    const { received } = posesTables(posesPayload());
+    const run = (spec, today = TODAY) => runChartQuery(normalizeChartSpec(spec), received, { today });
+    const byCache = run({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache',
+        periods: [{ kind: 'all' }], view: { chart: 'line' } });
+    const series = Object.fromEntries(byCache.series.map((s) => [s.split, s.values]));
+    // A : 1 au premier mois, 2 à partir du 14ᵉ mois (jour 400).
+    assert.equal(series['Cache A'][0], 1);
+    assert.equal(series['Cache A'][12], 1);
+    assert.equal(series['Cache A'][13], 2);
+    assert.equal(series.GCB[0], 1);
+    // Sans 2ᵉ dimension : la moyenne par cache.
+    const mean = run({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', periods: [{ kind: 'all' }] });
+    assert.equal(mean.series[0].values[0], 1);
+    assert.equal(mean.series[0].values[13], 1.5);
+    assert.equal(mean.meta.caches, 2);
+    // Pas de plat inventé au-delà de l'âge : au 15/07/2020, A a 6 mois, B 3.
+    const early = run({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'weeks_since_pub', splitBy: 'cache',
+        periods: [{ kind: 'all' }] }, day('2020-07-15'));
+    const weeks = Object.fromEntries(early.series.map((s) => [s.split, s.values]));
+    const lastOf = (values) => values.findLastIndex((v) => v !== null);
+    assert.equal(early.keys.length, Math.floor((day('2020-07-15') - day('2020-01-01')) / 7) + 1);
+    assert.equal(lastOf(weeks['Cache A']), early.keys.length - 1);
+    assert.equal(lastOf(weeks.GCB), Math.floor((day('2020-07-15') - (day('2020-01-01') + 100)) / 7));
+    // La période choisit les caches par leur publication.
+    const only2020 = run({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache',
+        periods: [{ kind: 'range', from: '2020-03-01', to: '2020-12-31' }] });
+    assert.deepEqual(only2020.series.map((s) => s.split), ['GCB']);
+    // Vocabulaire : axes, découpages et formes propres à la mesure.
+    const spec = normalizeChartSpec({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'year', splitBy: 'finder', view: { chart: 'bar' } });
+    assert.ok(['weeks_since_pub', 'months_since_pub'].includes(spec.groupBy));
+    assert.equal(spec.splitBy, null);
+    assert.equal(spec.view.chart, 'line');
+    assert.deepEqual(normalizeMeasure({ op: 'launch' }, 'finds'), { op: 'count' });
+    assert.ok(!allowedGroupBy({ op: 'count' }, 'poses.received').includes('months_since_pub'));
+    assert.ok(!allowedSplitBy('year', 'poses.received', { op: 'count' }).includes('months_since_pub'));
+});
+
+test('Mes poses : frise de vie — couloirs d’état et logs datés par cache', () => {
+    const payload = {
+        ...posesPayload(), archived: [-1, 300],
+        // A : désactivée du jour 50 au jour 80 ; B : archivée au jour 300.
+        st: { cache: [0, 0, 0, 1, 1], day: [0, 50, 80, 100, 300], state: [0, 1, 0, 0, 2], synthetic: [0, 0, 0, 0, 0] },
+    };
+    const { logs } = posesTables(payload);
+    const life = logs.lifelines.get('Cache A');
+    const o = day('2020-01-01');
+    assert.deepEqual(life.segments, [[o, o + 50, 0], [o + 50, o + 80, 1], [o + 80, NaN, 0]]);
+    assert.ok(Number.isNaN(life.end));
+    const b = logs.lifelines.get('GCB');
+    // Rien après l'archivage définitif.
+    assert.deepEqual(b.segments, [[o + 100, o + 300, 0]]);
+    assert.equal(b.end, o + 300);
+    const spec = normalizeChartSpec({ source: 'poses.logs', groupBy: 'cache', splitBy: 'log_kind', periods: [{ kind: 'all' }],
+        view: { chart: 'lifeline' } });
+    assert.equal(spec.view.chart, 'lifeline');
+    const result = runChartQuery(spec, logs, { today: TODAY });
+    // Ordre naturel : par apparition (A avant B), quel que soit le nombre de logs.
+    assert.deepEqual(result.keys, ['Cache A', 'GCB']);
+    assert.equal(result.lifeline.rows[0], life);
+    assert.equal(result.lifeline.to, TODAY);
+    // Depuis la première apparition, même avant le premier log retenu.
+    assert.equal(result.lifeline.from, o);
+    // Logs rangés par série (type de log) : les trois trouvailles, sur leur cache.
+    const finds = result.lifeline.events[result.lifeline.splits.indexOf('find')];
+    assert.deepEqual(finds.map(([i]) => i).sort(), [0, 0, 1]);
+    // Pas de frise hors de Mes poses, ni sur une autre mesure.
+    assert.notEqual(normalizeChartSpec({ source: 'finds', groupBy: 'cache_type', view: { chart: 'lifeline' } }).view.chart, 'lifeline');
+    assert.notEqual(normalizeChartSpec({ source: 'poses.logs', groupBy: 'cache', measure: { op: 'distinct', field: 'finder' },
+        view: { chart: 'lifeline' } }).view.chart, 'lifeline');
+});
+
 function evolutionPayload() {
     return {
         origin: '2020-01-01',

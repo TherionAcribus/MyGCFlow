@@ -94,7 +94,7 @@ export function sameSourceGroup(a, b) {
 
 // Mesures. « Flux » : comptées dans chaque intervalle. « Stock » : valeur
 // lue en fin d'intervalle (cumul, caches vivantes).
-export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median', 'sum', 'max', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share', 'unfound', 'survival']);
+export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median', 'sum', 'max', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share', 'unfound', 'survival', 'launch']);
 // `sum` : total d'un relevé de l'export (points favoris, trouvailles) ;
 // `max` : sa plus grande valeur (altitude la plus haute…) — jeux Évolution.
 // `median` : comme `mean` (mêmes champs), la valeur du milieu — une durée de
@@ -104,6 +104,10 @@ export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median',
 // `survival` : part d'une génération (année de pose) encore en place N ans
 // après la pose ; axe `years_since`, une courbe par génération
 // (chart_query.mjs › survivalQuery).
+// `launch` : courbe de lancement — les logs cumulés de chaque cache depuis sa
+// publication (axe `weeks_since_pub` ou `months_since_pub`), en moyenne par
+// cache dans chaque série (une série par cache, par type, par année de
+// pose…) ; Mes poses seulement (chart_query.mjs › launchQuery).
 // Records datés : la valeur d'une case vient de jours précis (la meilleure
 // journée, la plus longue série de jours consécutifs avec une trouvaille,
 // la plus longue pause entre deux) — le résultat garde ces dates.
@@ -145,6 +149,14 @@ export const SUM_FIELDS = Object.freeze(['favorites', 'finds']);
 export const MAX_FIELDS = Object.freeze(['elevation', 'favorites', 'finds']);
 // Champ → dimension dont la source doit disposer pour le proposer.
 const FIELD_DIMENSION = Object.freeze({ age: 'age', lifetime: 'lifetime', favorites: 'favorites', finds: 'favorites', elevation: 'elevation' });
+// Courbes de lancement : les logs de Mes poses (chaque ligne porte le jour
+// de publication de sa cache).
+const launchAllowed = (source) => String(source).startsWith('poses.');
+// Axes et découpages d'une courbe de lancement : l'écart à la publication,
+// et des propriétés de la CACHE (pas du log : ni visiteur, ni âge au log).
+export const LAUNCH_DIMENSIONS = Object.freeze(['weeks_since_pub', 'months_since_pub']);
+export const LAUNCH_SPLITS = Object.freeze(['cache', 'cache_type', 'container', 'difficulty', 'terrain',
+    'country', 'state', 'published_year', 'status']);
 // Taux → sources qui portent l'indicateur (une médiane d'un 0 / 100 ne dit
 // rien : moyenne seulement).
 const RATE_SOURCES = Object.freeze({
@@ -179,7 +191,7 @@ export const CYCLIC_DIMENSIONS = Object.freeze(['month_of_year', 'week_of_year',
 export const CATEGORY_DIMENSIONS = Object.freeze([
     'cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state',
     'owner', 'attribute', 'age', 'published_year', 'published_month', 'cache', 'finder', 'county',
-    'lifetime', 'status', 'years_since', 'log_kind', 'newcomer',
+    'lifetime', 'status', 'years_since', 'log_kind', 'newcomer', ...LAUNCH_DIMENSIONS,
     // Relevés de l'export Évolution : Premium, défi (oui / non), tranches
     // d'altitude et de points favoris.
     'premium', 'challenge', 'elevation', 'favorites',
@@ -193,7 +205,7 @@ export const ZONE_DIMENSIONS = Object.freeze(['zone_country', 'zone_region', 'zo
 // Catégories ordonnées : une courbe y a un sens.
 // `years_since` : années depuis la pose (0, 1, 2…), l'axe des courbes de
 // survie — seulement pour la mesure `survival`.
-export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites']);
+export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites', ...LAUNCH_DIMENSIONS]);
 // Catégories à domaine fixe (tranches, états) : toutes leurs valeurs, dans
 // leur ordre, jamais de top N ni d'« Autres » — sur l'axe comme en séries.
 export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status', 'years_since',
@@ -227,8 +239,8 @@ const EXTRA_DIMENSIONS = Object.freeze({
     // de pose est l'année de la ligne).
     owned: ['years_since', 'lifetime', 'status', ...ZONE_DIMENSIONS],
     // Logs reçus : année de pose de la cache, son statut actuel, âge au log.
-    poses: ['cache', 'finder', 'age', 'published_year', 'status', 'newcomer', ...ZONE_DIMENSIONS],
-    poses_logs: ['cache', 'finder', 'age', 'published_year', 'status', 'log_kind', ...ZONE_DIMENSIONS],
+    poses: ['cache', 'finder', 'age', 'published_year', 'status', 'newcomer', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
+    poses_logs: ['cache', 'finder', 'age', 'published_year', 'status', 'log_kind', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
     // Publiées : propriétaire, durée de vie, statut, année de publication
     // (= de pose). Archivages : pas de statut (toutes archivées).
     evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since',
@@ -354,7 +366,7 @@ export function overlayCutsPeriods(spec, result) {
 // se lisent pas.
 export function highlightApplies(spec) {
     return spec?.compare?.layout === 'overlay' && ['line', 'area'].includes(spec.view?.chart)
-        && !spec.splitBy && !(spec.extraSources || []).length && spec.measure?.op !== 'survival'
+        && !spec.splitBy && !(spec.extraSources || []).length && !['survival', 'launch'].includes(spec.measure?.op)
         && periodsAreMultiple(spec.periods);
 }
 
@@ -395,7 +407,10 @@ export const COMPARE_ALIGNS = Object.freeze(['calendar', 'elapsed', 'absolute'])
 export const COMPARE_NORMALIZE = Object.freeze(['none', 'percent', 'per_day', 'per_km2', 'share']);
 
 // Vue.
-export const CHART_TYPES = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map', 'bump']);
+// `lifeline` : frise de vie des caches de Mes poses — une ligne par cache, de
+// sa publication à son archivage (périodes désactivées marquées), les logs
+// en points (chart_query.mjs › lifelineOf).
+export const CHART_TYPES = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map', 'bump', 'lifeline']);
 // Carte par zones : échelle de couleurs (zone_model.mjs › zoneScale),
 // nombre de classes, cadrage.
 export const MAP_SCALES = Object.freeze(['quantile', 'linear', 'log']);
@@ -529,6 +544,7 @@ export function normalizeMeasure(raw, sources = 'finds') {
     }
     if (op === 'unfound') return list.every(foundShareAllowed) ? { op } : { op: 'count' };
     if (op === 'survival') return list.length === 1 && list.every(activeAllowed) ? { op } : { op: 'count' };
+    if (op === 'launch') return list.length === 1 && list.every(launchAllowed) ? { op } : { op: 'count' };
     // Série « en cours » : celle qui court jusqu'à la fin de la période (ou
     // la veille — la journée n'est pas finie).
     if (op === 'streak') return raw?.current === true ? { op, current: true } : { op };
@@ -701,9 +717,11 @@ export function zoneMeasureAllowed(measure) {
 }
 
 export function allowedGroupBy(measure, sources = 'finds') {
-    // Années depuis la pose : l'axe des seules courbes de survie.
+    // Années depuis la pose : l'axe des seules courbes de survie ; semaines
+    // et mois depuis la publication, celui des courbes de lancement.
     if (measure?.op === 'survival') return sourceDimensions(sources).filter((dim) => dim === 'years_since');
-    const all = sourceDimensions(sources).filter((dim) => dim !== 'years_since');
+    if (measure?.op === 'launch') return sourceDimensions(sources).filter((dim) => LAUNCH_DIMENSIONS.includes(dim));
+    const all = sourceDimensions(sources).filter((dim) => dim !== 'years_since' && !LAUNCH_DIMENSIONS.includes(dim));
     if (ZONE_ONLY_OPS.includes(measure?.op)) return all.filter((dim) => ZONE_DIMENSIONS.includes(dim));
     const dims = zoneMeasureAllowed(measure) ? all : all.filter((dim) => !ZONE_DIMENSIONS.includes(dim));
     const zones = dims.filter((dim) => ZONE_DIMENSIONS.includes(dim));
@@ -746,8 +764,13 @@ export function allowedSplitBy(groupBy, sources = 'finds', measure = null) {
     // Survie : les séries sont les générations.
     if (measure?.op === 'survival' || groupBy === 'years_since') return [];
     const dims = new Set(sourceDimensions(sources));
+    // Lancement : une série par cache, ou par propriété de cache.
+    if (measure?.op === 'launch' || LAUNCH_DIMENSIONS.includes(groupBy)) {
+        return LAUNCH_SPLITS.filter((dim) => dims.has(dim));
+    }
     const stock = ['active', 'active_mean', 'found_share', 'unfound'].includes(measure?.op);
     return SPLIT_DIMENSIONS.filter((dim) => dim !== groupBy && dims.has(dim) && dim !== 'years_since'
+        && !LAUNCH_DIMENSIONS.includes(dim)
         && !(dim === 'year' && dimensionKind(groupBy) === 'time')
         && !(stock && END_DIMENSIONS.includes(dim)));
 }
@@ -792,7 +815,7 @@ export function allowedAligns(groupBy) {
 // catégories — un axe de temps a déjà ses intervalles).
 export function allowedNormalize({ measure, groupBy, splitBy = null, extraSources = [] } = {}) {
     const out = ['none'];
-    if (measure?.op === 'survival') return out;
+    if (measure?.op === 'survival' || measure?.op === 'launch') return out;
     // Carte : densité (par km²) pour ce qui se compte.
     if (dimensionKind(groupBy) === 'zone') {
         if (['count', 'cumulative', 'active', 'distinct'].includes(measure?.op)) out.push('per_km2');
@@ -822,7 +845,9 @@ export function allowedLayouts({ periods, splitBy, view, measure, extraSources =
     if (chart === 'heatmap') return ['side', 'overlay'];
     // Calendrier et grille de défi ne dessinent qu'une période (la
     // première) ; le radar superpose ses polygones.
-    if (chart === 'calendar' || chart === 'radar' || chart === 'challenge' || chart === 'bump') return ['overlay'];
+    if (chart === 'calendar' || chart === 'radar' || chart === 'challenge' || chart === 'bump' || chart === 'lifeline') return ['overlay'];
+    // Lancement : la période choisit les caches (publiées dans la période).
+    if (measure?.op === 'launch') return ['overlay'];
     const layouts = chart === 'donut' ? ['side'] : ['overlay', 'side'];
     const deltaCharts = ['bar', 'line', 'area', 'number'];
     const known = Array.isArray(periods);
@@ -837,7 +862,7 @@ export function allowedLayouts({ periods, splitBy, view, measure, extraSources =
     // sur celle du dessus (ridgeOption de chart_echarts.mjs) — courbes et
     // aires de plusieurs périodes d'une source, sans 2ᵉ dimension.
     if (['line', 'area'].includes(chart) && known && periodsAreMultiple(periods) && !splitBy && !extra
-        && measure?.op !== 'survival') layouts.push('ridge');
+        && measure?.op !== 'survival' && measure?.op !== 'launch') layouts.push('ridge');
     return layouts;
 }
 
@@ -859,7 +884,7 @@ const CHALLENGE_OPS = ['count', 'distinct'];
 
 // Types de graphiques compatibles, dans l'ordre de préférence (le premier
 // sert de repli à la normalisation).
-export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } = {}) {
+export function allowedCharts({ measure, groupBy, splitBy, extraSources = [], source = null } = {}) {
     // Le mois de publication n'existe que pour la grille Jasmer.
     if (groupBy === 'published_month') return ['challenge'];
     const kind = dimensionKind(groupBy);
@@ -867,6 +892,8 @@ export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } =
     if (kind === 'none') return ['number', 'bar'];
     // Courbes de survie : une courbe par génération.
     if (measure?.op === 'survival') return ['line', 'area', 'bar'];
+    // Courbes de lancement : une courbe par cache (ou groupe de caches).
+    if (measure?.op === 'launch') return ['line', 'area'];
     const charts = ['bar'];
     if (kind === 'time' || kind === 'cyclic' || ORDINAL_CATEGORIES.includes(groupBy)) {
         charts.push('line', 'area');
@@ -881,6 +908,9 @@ export function allowedCharts({ measure, groupBy, splitBy, extraSources = [] } =
     if (parts) charts.push('radar');
     if (CHALLENGE_GROUPS.includes(groupBy) && !splitBy && !(extraSources || []).length
         && CHALLENGE_OPS.includes(measure?.op)) charts.push('challenge');
+    // Frise de vie : par cache, un comptage, une seule source de Mes poses.
+    if (groupBy === 'cache' && (measure?.op ?? 'count') === 'count' && !(extraSources || []).length
+        && (!source || launchAllowed(source))) charts.push('lifeline');
     return charts;
 }
 
@@ -906,6 +936,7 @@ export function chartRequirement(chart, spec = {}) {
         case 'bump': return 'need_time_split_single';
         case 'challenge': return 'need_challenge';
         case 'map': return 'need_zone';
+        case 'lifeline': return 'need_cache_poses';
         default: return 'unavailable';
     }
 }

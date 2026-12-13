@@ -432,6 +432,45 @@ export function ownedTable(payload) {
 // premier favori), « returning » ensuite — compté sur l'identité de
 // l'auteur, jamais sur le pseudo affiché. `fav` : 1 / 0 sur une trouvaille
 // (taux de favoris), sans objet ailleurs.
+//
+// `lifelines` (les quatre tables, même objet) : la vie de chaque cache pour
+// la frise (forme `lifeline`) — nom de la cache (clé de la dimension
+// `cache`) → { code, start, end, segments }. `start` = apparition, `end` =
+// archivage (NaN : encore en place) ; `segments` = [début, fin, état] (0
+// active, 1 désactivée, 2 archivée puis désarchivée ; fin NaN = jusqu'au
+// bout), tirés des changements d'état (`st`) de la charge utile.
+export function posesLifelines(payload) {
+    const out = new Map();
+    if (!payload || !Number.isInteger(payload.count) || !payload.count) return out;
+    const origin = isoDay(payload.origin);
+    const changes = Array.from({ length: payload.count }, () => []);
+    const st = payload.st || {};
+    for (let i = 0; i < (st.day?.length || 0); i++) {
+        const k = st.cache?.[i];
+        if (changes[k]) changes[k].push([origin + st.day[i], st.state?.[i]]);
+    }
+    for (let k = 0; k < payload.count; k++) {
+        const label = payload.name?.[k] || payload.code?.[k] || '';
+        if (!label || out.has(label)) continue;
+        const start = origin + payload.placed[k];
+        const archived = payload.archived?.[k];
+        const end = Number.isInteger(archived) && archived >= 0 ? origin + archived : NaN;
+        const segments = [];
+        let from = start;
+        let state = 0;
+        for (const [day, next] of changes[k].sort((a, b) => a[0] - b[0])) {
+            const at = Math.max(day, start);
+            if (at > from) segments.push([from, at, state]);
+            if (at >= from) from = at;
+            state = next === 1 || next === 2 ? next : 0;
+        }
+        // Après l'archivage définitif : plus rien à dessiner.
+        if (!(Number.isFinite(end) && state === 2 && from >= end)) segments.push([from, end, state]);
+        out.set(label, { code: payload.code?.[k] || null, start, end, segments });
+    }
+    return out;
+}
+
 export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {}) {
     const empty = (source) => tableFromRecords([], { source });
     const none = () => ({
@@ -507,12 +546,15 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
             push('dnf', record, author);
         }
     }
-    return {
+    const lifelines = posesLifelines(payload);
+    const tables = {
         received: tableFromRecords(out.received, { source: 'poses.received' }),
         dnf: tableFromRecords(out.dnf, { source: 'poses.dnf' }),
         favorites: tableFromRecords(out.favorites, { source: 'poses.favorites' }),
         logs: tableFromRecords(out.logs, { source: 'poses.logs' }),
     };
+    for (const table of Object.values(tables)) table.lifelines = lifelines;
+    return tables;
 }
 
 // Jeu Évolution : les caches publiées (au jour de publication, actives

@@ -644,6 +644,7 @@ export function runChartQuery(spec, table, options = {}) {
     const { labelOf = null } = options;
     const prep = prepareQuery(spec, table, options);
     if (prep.op === 'survival') return survivalQuery(spec, table, prep);
+    if (prep.op === 'launch') return launchQuery(spec, table, prep);
     const { today, dim, kind, op, entries, truncated, toDate, elapsedUnit, align,
         mask, groupKey, splitKey, inPeriod, rows, noAttribute, stock } = prep;
 
@@ -692,6 +693,13 @@ export function runChartQuery(spec, table, options = {}) {
         }
         if (counts.has(UNKNOWN_KEY)) axisKeys.push(UNKNOWN_KEY);
         unknownRows = counts.get(UNKNOWN_KEY) || 0;
+    }
+    // Frise de vie : caches dans l'ordre de leur apparition (« naturel ») ;
+    // « Autres » et « Inconnu » n'ont pas de vie à dessiner, en fin d'axe.
+    if (spec.view.chart === 'lifeline' && spec.view.sort === 'natural' && table.lifelines) {
+        const startOf = (key) => table.lifelines.get(key)?.start ?? Infinity;
+        axisKeys = [...axisKeys].sort((a, b) => tailRank(a) - tailRank(b) || startOf(a) - startOf(b)
+            || String(a).localeCompare(String(b)));
     }
     // Grille de défi : toutes les cases disponibles, trouvées ou non, dans
     // l'ordre de la grille (première période).
@@ -949,6 +957,12 @@ export function runChartQuery(spec, table, options = {}) {
         axisKeys = sortByDelta({ kind, keys: axisKeys, series, delta }, spec);
     }
 
+    // Frise de vie : la vie de chaque cache de l'axe et ses logs datés.
+    const lifeline = spec.view.chart === 'lifeline'
+        ? lifelineOf({ table, entry: entries[0], today, keys: axisKeys, rows: entries.length ? inPeriod[entries[0].index] : [],
+            groupKey, splitKey, remapGroup, remapSplit, splitValues })
+        : null;
+
     return {
         dim,
         kind,
@@ -956,6 +970,7 @@ export function runChartQuery(spec, table, options = {}) {
         elapsedUnit,
         keys: axisKeys,
         series,
+        lifeline,
         periods: entries,
         truncated,
         toDate,
@@ -1272,6 +1287,129 @@ function survivalQuery(spec, table, prep) {
         truncated: prep.truncated || usable.length > picked.length,
         toDate: null, delta: null, verdict: null, normalize: 'none', grid: null,
         meta: { rows, undated: table.undated, noAttribute: 0, unknown: 0, events },
+    };
+}
+
+// Frise de vie (`view.chart: 'lifeline'`) : pour chaque clé de l'axe (une
+// cache), sa vie (`table.lifelines`, chart_sources.mjs › posesLifelines),
+// et les logs de la période, rangés par série (valeur de la 2ᵉ dimension).
+//   { from, to, rows: [{ start, end, segments } | null], splits,
+//     events: [[[indice de clé, jour], …] par valeur de `splits`] }
+// `from` / `to` : la fenêtre dessinée (la période, sans dépasser
+// aujourd'hui) ; une vie encore en cours s'arrête à `to`.
+function lifelineOf({ table, entry, today, keys, rows, groupKey, splitKey, remapGroup, remapSplit, splitValues }) {
+    const index = new Map(keys.map((key, i) => [key, i]));
+    const bySplit = new Map(splitValues.map((s) => [s, []]));
+    for (const r of rows) {
+        let key = groupKey(r);
+        if (remapGroup) key = remapGroup(key);
+        const i = index.get(key);
+        if (i === undefined) continue;
+        let split = splitKey ? splitKey(r) : null;
+        if (splitKey && remapSplit) split = remapSplit(split);
+        bySplit.get(split)?.push([i, table.day[r]]);
+    }
+    const lives = keys.map((key) => table.lifelines?.get(key) || null);
+    const starts = lives.filter(Boolean).map((life) => life.start);
+    const first = starts.length ? Math.min(...starts) : NaN;
+    // Toute la période : depuis la première apparition (le premier log peut
+    // venir après) ; sinon la fenêtre de la période.
+    const whole = entry?.as?.kind === 'all';
+    const from = !entry ? NaN : whole && first === first ? first : Math.max(entry.from, first === first ? first : entry.from);
+    // « Toute la période » finit au dernier log : une cache encore en place
+    // court jusqu'à aujourd'hui.
+    const to = entry ? (entry.as?.kind === 'all' ? today : Math.min(entry.fullTo ?? entry.to, today)) : NaN;
+    return { from, to, rows: lives, splits: splitValues, events: splitValues.map((s) => bySplit.get(s)) };
+}
+
+// Courbes de lancement (`launch`) : les logs de chaque cache cumulés depuis
+// sa publication, case par case (semaines ou mois écoulés : axe
+// `weeks_since_pub` / `months_since_pub`). Une série par valeur de la 2ᵉ
+// dimension — une cache, ou un groupe de caches (type, année de pose…) dont
+// la valeur est la MOYENNE par cache. Une cache ne compte à la case N que si
+// elle avait déjà N semaines / mois à aujourd'hui (pas de plat inventé au-delà
+// de son âge) ; une cache archivée garde son total. La période choisit les
+// caches : celles publiées dans la période (toutes, par défaut), avec tous
+// leurs logs jusqu'à aujourd'hui. Une cache sans aucun log retenu (filtres)
+// n'est pas connue de la table : elle n'entre dans aucune moyenne.
+const LAUNCH_UNITS = Object.freeze({ weeks_since_pub: 7, months_since_pub: DAYS_PER_YEAR / 12 });
+
+function launchQuery(spec, table, prep) {
+    const { entries, today, mask, splitKey } = prep;
+    const entry = entries[0];
+    const unit = LAUNCH_UNITS[spec.groupBy] || LAUNCH_UNITS.months_since_pub;
+    // « Toute la période » commence au premier LOG : une cache publiée avant
+    // (sa première trouvaille vient après) ne doit pas en être écartée.
+    const pubFilter = entry && entry.as?.kind !== 'all' ? entry : null;
+    const caches = new Map();
+    const splitRows = new Map();
+    let rows = 0;
+    for (let r = 0; r < table.n; r++) {
+        if (!mask[r]) continue;
+        const pub = table.published[r];
+        const day = table.day[r];
+        if (!(pub === pub) || day > today || day < pub) continue;
+        if (pubFilter && (pub < pubFilter.from || pub > pubFilter.to)) continue;
+        const code = table.code[r] ?? `#${table.cache?.[r] ?? r}`;
+        let cache = caches.get(code);
+        if (!cache) {
+            const split = splitKey ? splitKey(r) : null;
+            caches.set(code, cache = { pub, split: Array.isArray(split) ? split[0] : split, counts: new Map() });
+        }
+        const k = Math.floor((day - pub) / unit);
+        cache.counts.set(k, (cache.counts.get(k) || 0) + 1);
+        splitRows.set(cache.split, (splitRows.get(cache.split) || 0) + 1);
+        rows++;
+    }
+    // Séries : les valeurs de la 2ᵉ dimension les plus fournies, le reste
+    // dans « Autres » (la moyenne des autres caches).
+    let splitValues = [null];
+    let remap = null;
+    if (splitKey) {
+        const capped = capCounts(splitRows, MAX_SERIES - 1);
+        splitValues = capped.keys;
+        remap = capped.remap;
+        const order = FIXED_KEYS[spec.splitBy];
+        if (order) splitValues = [...splitValues].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        if (spec.splitBy === 'published_year') {
+            splitValues = [...splitValues].sort((a, b) => tailRank(a) - tailRank(b) || a - b);
+        }
+    }
+    let span = 0;
+    for (const cache of caches.values()) span = Math.max(span, Math.floor((today - cache.pub) / unit));
+    span = Math.min(span, MAX_AXIS_KEYS - 1);
+    const keys = caches.size ? Array.from({ length: span + 1 }, (_, k) => k) : [];
+    const sums = new Map(splitValues.map((s) => [s, new Float64Array(keys.length)]));
+    const counts = new Map(splitValues.map((s) => [s, new Uint32Array(keys.length)]));
+    for (const cache of caches.values()) {
+        const s = remap ? remap(cache.split) : cache.split;
+        const sum = sums.get(s);
+        if (!sum) continue;
+        const n = counts.get(s);
+        const age = Math.min(span, Math.floor((today - cache.pub) / unit));
+        let running = 0;
+        for (let k = 0; k <= age; k++) {
+            running += cache.counts.get(k) || 0;
+            sum[k] += running;
+            n[k]++;
+        }
+    }
+    const series = splitValues.map((s) => ({
+        id: s === null ? 'p0' : `p0:${s}`,
+        periodIndex: 0,
+        split: s,
+        values: keys.map((k) => (counts.get(s)[k] ? sums.get(s)[k] / counts.get(s)[k] : null)),
+        // Nombre de caches de la série (infobulle, note).
+        caches: counts.get(s)[0] || 0,
+        partial: -1,
+        dates: null,
+        records: null,
+    }));
+    return {
+        dim: spec.groupBy, kind: 'category', align: 'calendar', elapsedUnit: null,
+        keys, series, periods: entry ? [entry] : [],
+        truncated: prep.truncated, toDate: null, delta: null, verdict: null, normalize: 'none', grid: null,
+        meta: { rows, undated: table.undated, noAttribute: 0, unknown: 0, caches: caches.size },
     };
 }
 

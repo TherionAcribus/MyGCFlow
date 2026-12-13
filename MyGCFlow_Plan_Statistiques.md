@@ -196,10 +196,10 @@ fait le même jour — A1 source « Tous les logs de mes caches » (`poses.logs`
 dimension et filtre `log_kind`), A2 caches posées avec durée de vie, statut
 et zones, A3 logs reçus avec année de pose, statut et zones de la cache,
 B1 / B2 taux de favoris et de DNF (`fav_rate`, `dnf_rate`), C1 visiteurs
-nouveaux ou habitués (`newcomer`), 17 questions en trois rubriques. Restent
-proposés : lot 2 = D1 frise de vie des caches (pose → archivage, périodes
-désactivées, visites) et D3 courbes de lancement (trouvailles cumulées
-depuis la publication, caches alignées au jour 0) ; lot 3 = B3 délai avant
+nouveaux ou habitués (`newcomer`), 17 questions en trois rubriques. Lot 2
+fait le même jour : D1 frise de vie des caches (forme `lifeline`) et D3
+courbes de lancement (mesure `launch`, axes semaines / mois depuis la
+publication), 4 questions. Restent proposés : lot 3 = B3 délai avant
 le premier trouveur et chasseurs de FTF, B4 rythme et caches « endormies »,
 C2 fidélité (combien de mes caches par visiteur), D2 matrice caches × mois ;
 E tableau de bord « Mes poses » tout prêt. B5 (temps désactivé, délai NM →

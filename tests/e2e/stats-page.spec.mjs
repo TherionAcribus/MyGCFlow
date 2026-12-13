@@ -297,7 +297,7 @@ test('galerie : une question ajoute son graphique, qui survit au rechargement', 
   await expect(gallery).toBeVisible();
   // Questions de la famille « Mes données » seulement (pas celles d'Évolution),
   // plus « Graphique personnalisé » et « Image ».
-  await expect(gallery.locator('[data-question]')).toHaveCount(71);
+  await expect(gallery.locator('[data-question]')).toHaveCount(75);
   await expect(gallery.locator('#statsGallerySection-custom [data-question]')).toHaveCount(2);
   await expect(gallery.locator('.stats-gallery-heading')).toHaveCount(14);
   await expect(gallery.locator('[data-question^="evo_"]')).toHaveCount(0);
@@ -508,13 +508,13 @@ test('éditeur : tous les types visibles, les incompatibles atténués avec leur
   await page.locator('#statsGalleryModal [data-question="custom"]').click();
   await expect(page.locator('#statsEditorModal')).toBeVisible();
 
-  // Regroupement « par année » : les onze types sont là, mais seuls
+  // Regroupement « par année » : les douze types sont là, mais seuls
   // barres, courbe et aire sont disponibles — les autres, atténués,
   // portent la raison en bulle.
   await page.locator('#statsEdGroupBy').selectOption('year');
-  await expect(page.locator('#statsEdChart [data-chart]')).toHaveCount(11);
+  await expect(page.locator('#statsEdChart [data-chart]')).toHaveCount(12);
   await expect(page.locator('#statsEdChart [data-chart]:not([aria-disabled])')).toHaveCount(3);
-  for (const chart of ['donut', 'number', 'calendar', 'radar', 'map', 'challenge', 'heatmap', 'bump']) {
+  for (const chart of ['donut', 'number', 'calendar', 'radar', 'map', 'challenge', 'heatmap', 'bump', 'lifeline']) {
     const button = page.locator(`#statsEdChart [data-chart="${chart}"]`);
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).not.toHaveAttribute('title', '');
@@ -590,7 +590,7 @@ test('éditeur : chaque type du sélecteur a son icône (sous-ensemble Tabler)',
     cls: icon.className,
     width: icon.getBoundingClientRect().width,
   })));
-  expect(widths.length).toBe(11);
+  expect(widths.length).toBe(12);
   for (const { cls, width } of widths) {
     expect(width, `icône rendue pour ${cls}`).toBeGreaterThan(0);
   }
@@ -1527,8 +1527,13 @@ test('éditeur : retirer une comparaison revient à une seule période', async (
   await expect(page.locator('#statsEdPeriod')).toHaveValue('');
   await expect(page.locator('#statsEdCompare0')).toHaveCount(0);
   expect((await snapshot(page)).editor.spec.periods).toBeNull();
-  await page.locator('#statsEditorModal .btn-close, #statsEditorModal [data-bs-dismiss="modal"]').first().click();
-  await expect(page.locator('#statsEditorModal')).toBeHidden();
+  // Bootstrap ignore une fermeture demandée pendant le fondu d'ouverture :
+  // un clic trop rapide restait sans effet (1 fois sur 5 environ) — repris
+  // jusqu'à la fermeture.
+  await expect(async () => {
+    await page.locator('#statsEditorModal .btn-close, #statsEditorModal [data-bs-dismiss="modal"]').first().click();
+    await expect(page.locator('#statsEditorModal')).toBeHidden({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 
   // Une vraie comparaison (2025) : la retirer revient à une seule période.
   const { card: real } = await openWithChart(page, request, {
@@ -2073,7 +2078,7 @@ test('Mes poses : tous les logs, taux de favoris, nouveaux visiteurs, caches pos
     const gallery = page.locator('#statsGalleryModal');
     await expect(gallery).toBeVisible();
     await expect(gallery.locator('#statsGallerySection-poses_visitors [data-question]')).toHaveCount(6);
-    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(8);
+    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(11);
     await gallery.locator('[data-question="dnf_rate_caches"]').click();
     await expect(gallery).toBeHidden();
     const added = (await snapshot(page)).cards.at(-1);
@@ -2083,6 +2088,48 @@ test('Mes poses : tous les logs, taux de favoris, nouveaux visiteurs, caches pos
     expect(rates.length).toBeGreaterThan(1);
     expect(rates.every((v) => v === null || (v >= 0 && v <= 100))).toBe(true);
     expect([...rates].sort((a, b) => b - a)).toEqual(rates);
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
+// Lot 2 (2026-12-13) : frise de vie des caches et courbes de lancement.
+test('Mes poses : frise de vie des caches et courbes de lancement', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    let { errors, card: chart } = await openWithChart(page, request, {
+      source: 'poses.logs', groupBy: 'cache', splitBy: 'log_kind', periods: [{ kind: 'all' }],
+      filters: { log_kind: ['find', 'dnf', 'alert', 'maintenance'] }, view: { chart: 'lifeline', top: 50 },
+    }, 'XL');
+    expect(chart.chart).toBe('lifeline');
+    expect(chart.keys.length).toBeGreaterThan(3);
+    await expect(card(page, chart.id).locator('canvas').first()).toBeVisible();
+    await expect(card(page, chart.id).locator('.stats-card-title')).toHaveText('Logs par cache');
+    if (process.env.VISUAL_OUT) await card(page, chart.id).screenshot({ path: `${process.env.VISUAL_OUT}/stats-lifeline.png` });
+
+    // Courbes de lancement : une par cache, cumul croissant, nulles au-delà
+    // de l'âge de la cache.
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache',
+      periods: [{ kind: 'all' }], view: { chart: 'line' },
+    }));
+    expect(chart.series.length).toBeGreaterThan(1);
+    for (const values of chart.series) {
+      const known = values.filter((v) => v !== null);
+      expect(known.length).toBeGreaterThan(0);
+      expect(known).toEqual([...known].sort((a, b) => a - b));
+    }
+    if (process.env.VISUAL_OUT) await card(page, chart.id).screenshot({ path: `${process.env.VISUAL_OUT}/stats-launch.png` });
+
+    // Galerie : la frise y est, et s'ajoute en grande hauteur.
+    await page.locator('#btnStatsAddChart').click();
+    const gallery = page.locator('#statsGalleryModal');
+    await expect(gallery.locator('[data-question="lifeline_caches"]')).toBeVisible();
+    await gallery.locator('[data-question="launch_generations"]').click();
+    await expect(gallery).toBeHidden();
+    const added = (await snapshot(page)).cards.at(-1);
+    await expect(card(page, added.id).locator('.stats-card-title')).toHaveText('Mes caches démarrent-elles moins vite ?');
     expect(errors).toEqual([]);
   } finally {
     await clearLogs(request);
@@ -3679,9 +3726,12 @@ test('vidéo : « Écouter » joue la musique choisie puis l\'arrête', async ({
 
     await listen.click();
     await expect.poll(async () => (await snapshot(page)).video?.listening?.paused, { timeout: 15_000 }).toBe(false);
-    // Le passage choisi commence à sa borne (3 s), pas à 0.
+    // Le passage choisi commence à sa borne (3 s), pas à 0. `play()` lève
+    // `paused` tout de suite, AVANT les métadonnées qui placent la lecture à
+    // 3 s : attendre la position (un relevé immédiat lisait 0, ~1 fois sur 4).
+    await expect.poll(async () => (await snapshot(page)).video?.listening?.currentTime, { timeout: 10_000 })
+        .toBeGreaterThanOrEqual(2.5);
     const listening = (await snapshot(page)).video.listening;
-    expect(listening.currentTime).toBeGreaterThanOrEqual(2.5);
     expect(listening.currentTime).toBeLessThan(8);
     await expect(listen).toHaveAttribute('aria-pressed', 'true');
 
@@ -4673,8 +4723,8 @@ test('galerie : chaque question montre un aperçu sur mes données, l\'ajout s\'
   await page.locator('#btnStatsAddChart').click();
   const gallery = page.locator('#statsGalleryModal');
   await expect(gallery).toBeVisible();
-  // « Partir de zéro » n'a pas d'aperçu ; les 69 questions en ont un.
-  await expect(gallery.locator('[data-preview]')).toHaveCount(69);
+  // « Partir de zéro » n'a pas d'aperçu ; les 73 questions en ont un.
+  await expect(gallery.locator('[data-preview]')).toHaveCount(73);
   await expect(gallery.locator('[data-question="custom"] [data-preview]')).toHaveCount(0);
   const preview = async (id) => (await snapshot(page)).gallery.find((g) => g.id === id);
   // Haut de la galerie : dessiné dès l'ouverture.

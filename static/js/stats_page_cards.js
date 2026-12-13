@@ -3,7 +3,7 @@
 
 import { t } from './notifications.js';
 import { FILTER_FIELDS, chartSources, evolutionDatasetOf, overlayCutsPeriods, periodsAreMultiple } from './chart_spec.mjs';
-import { runChartQueries } from './chart_query.mjs';
+import { OTHERS_KEY, runChartQueries } from './chart_query.mjs';
 import { foundDaysOf, runZoneQuery } from './chart_zones.mjs';
 import { describeFilters } from './chart_filters.mjs';
 import {
@@ -540,9 +540,18 @@ export function cardNote(result, spec) {
         const n = result.meta.unknown;
         notes.push(spec.groupBy === 'dt' ? t('Sans D/T : ${n}', { n }) : t('Sans date de publication : ${n}', { n }));
     }
-    if ((chart === 'calendar' || chart === 'challenge' || chart === 'bump' || (chart === 'heatmap' && spec.compare.layout !== 'side'))
+    if ((chart === 'calendar' || chart === 'challenge' || chart === 'bump' || chart === 'lifeline'
+        || (chart === 'heatmap' && spec.compare.layout !== 'side'))
         && result.periods.length > 1) {
         notes.push(t('Seule la première période est dessinée.'));
+    }
+    // Frise : les caches au-delà du plafond (« Autres ») ne sont pas dessinées.
+    if (chart === 'lifeline' && result.keys.includes(OTHERS_KEY)) {
+        notes.push(t('Seules les ${n} caches les plus actives sont dessinées.', { n: spec.view.top }));
+    }
+    // Lancement : une moyenne par cache dès qu'une série en réunit plusieurs.
+    if (spec.measure.op === 'launch' && spec.splitBy !== 'cache' && result.meta.caches > 1) {
+        notes.push(t('Moyenne par cache, parmi celles qui avaient déjà cet âge.'));
     }
     if (chart === 'calendar' && calendarYears(result).truncated) {
         notes.push(t('Seules les 3 années les plus récentes sont dessinées.'));

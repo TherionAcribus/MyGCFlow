@@ -67,6 +67,8 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'found_share:all', measure: { op: 'found_share', base: 'all' } },
     { key: 'unfound', measure: { op: 'unfound' } },
     { key: 'survival', measure: { op: 'survival' } },
+    // Mes poses : courbes de lancement.
+    { key: 'launch', measure: { op: 'launch' } },
 ]);
 
 export function measureKey(measure) {
@@ -86,12 +88,12 @@ export const GROUP_CHOICES = Object.freeze([
     { family: 'none', dims: ['none'] },
     { family: 'time', dims: ['year', 'quarter', 'month', 'week', 'day'] },
     { family: 'cyclic', dims: ['month_of_year', 'week_of_year', 'day_of_year', 'weekday'] },
-    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'log_kind', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
+    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'log_kind', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'weeks_since_pub', 'months_since_pub', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
     { family: 'zone', dims: ['zone_country', 'zone_region', 'zone_subregion', 'zone_grid'] },
 ]);
 
 // Graphiques proposés par l'éditeur (tous ceux que l'adaptateur dessine).
-export const EDITOR_CHARTS = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map', 'bump']);
+export const EDITOR_CHARTS = Object.freeze(['bar', 'line', 'area', 'donut', 'number', 'calendar', 'heatmap', 'radar', 'challenge', 'map', 'bump', 'lifeline']);
 
 const UTC_DAY = 86400000;
 
@@ -159,6 +161,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         lifetime: t('Durée de vie'),
         status: t('Statut actuel'),
         years_since: t('Années depuis la pose'),
+        weeks_since_pub: t('Semaines depuis la publication'),
+        months_since_pub: t('Mois depuis la publication'),
         premium: t('Premium'),
         challenge: t('Cache défi'),
         elevation: t('Altitude'),
@@ -201,6 +205,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         lifetime: t('par durée de vie'),
         status: t('par statut actuel'),
         years_since: t('selon les années depuis la pose'),
+        weeks_since_pub: t('semaine après semaine depuis la publication'),
+        months_since_pub: t('mois après mois depuis la publication'),
         premium: t('selon Premium ou non'),
         challenge: t('selon défi ou non'),
         elevation: t("par tranche d'altitude"),
@@ -276,6 +282,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'found_share:all': t("la part des caches publiées que j'ai trouvées"),
         unfound: t("les caches en place que je n'ai pas trouvées"),
         survival: t('la part de chaque génération encore en place'),
+        launch: t('le cumul par cache depuis la publication'),
     };
 
     // Nom court d'une mesure (titre par défaut, infobulles, chiffre clé). Le
@@ -326,6 +333,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'found_share:all': t('Part des publiées trouvées'),
         unfound: t('Pas encore trouvées'),
         survival: t('Encore en place'),
+        launch: t('Cumul par cache'),
     };
 
     // Sources : nom dans les menus, nom de ce qu'on compte (légendes,
@@ -386,6 +394,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         challenge: t('grille de défi'),
         map: t('carte'),
         bump: t('classement'),
+        lifeline: t('frise'),
     };
 
     // Raison d'indisponibilité d'un type de graphique (chartRequirement de
@@ -402,6 +411,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         need_time_split_single: t('Choisir un regroupement dans le temps et un découpage, sur une seule source.'),
         need_challenge: t("Choisir « par difficulté / terrain », « par jour de l'année », « par mois » ou « par mois de publication », en comptant, sans découpage et sur une seule source."),
         need_zone: t('Choisir un regroupement « sur une carte ».'),
+        need_cache_poses: t('Choisir « par cache », en comptant, sur une seule source de Mes poses.'),
         unavailable: t('Non disponible pour ce regroupement.'),
     };
 
@@ -502,6 +512,10 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         dnf_rate_caches: [t('Mes caches les plus coriaces'), t('Le taux de DNF de chaque cache : la part des DNF parmi ses trouvailles et DNF.'), t('difficulté échecs pourcentage')],
         dnf_rate_difficulty: [t('La difficulté ressentie'), t('Le taux de DNF de vos caches selon leur difficulté annoncée.'), t('difficulté échecs pourcentage')],
         received_by_age: [t("Les visites selon l'âge de la cache"), t('Les trouvailles reçues le jour de la publication, le premier mois… ou des années après.'), t('âge lancement publication')],
+        lifeline_caches: [t('La frise de vie de mes caches'), t('Chaque cache de sa publication à son archivage, périodes désactivées en tirets, avec ses trouvailles, DNF, alertes et entretiens.'), t('chronologie histoire timeline désactivée')],
+        launch_caches: [t('Le démarrage de mes caches'), t('Les trouvailles cumulées de chaque cache, mois après mois depuis sa publication : laquelle a le mieux démarré ?'), t('lancement publication courbe départ')],
+        launch_generations: [t('Mes caches démarrent-elles moins vite ?'), t("Les trouvailles cumulées par cache depuis la publication, en moyenne pour chaque année de pose."), t('lancement génération cohorte comparaison')],
+        launch_types: [t('Le démarrage selon le type'), t('Les trouvailles cumulées par cache depuis la publication, en moyenne pour chaque type de cache.'), t('lancement type courbe')],
         received_by_generation: [t('Les visites de chaque génération'), t("Les trouvailles reçues selon l'année de pose de la cache."), t('année de pose cohorte')],
         dnf_by_year: [t('Mes DNF par année'), t('Vos recherches infructueuses, année par année.')],
         finds_vs_dnf: [t('Trouvailles et DNF'), t('Vos réussites et vos échecs, année par année.')],
@@ -665,6 +679,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             case 'lifetime': return key === STILL_ACTIVE_KEY ? t('Encore active') : (AGE[key] ?? String(key));
             case 'status': return key === 'active' ? t('Encore active') : t('Archivée');
             case 'years_since': return key === 0 ? t('À la pose') : (key < 2 ? t('${n} an', { n: key }) : t('${n} ans', { n: key }));
+            // Courbes de lancement : la 1ʳᵉ semaine (ou le 1ᵉʳ mois) après la publication.
+            case 'weeks_since_pub': return t('Semaine ${n}', { n: key + 1 });
+            case 'months_since_pub': return t('Mois ${n}', { n: key + 1 });
             case 'premium': return key === 'yes' ? t('Premium') : t('Non Premium');
             case 'challenge': return key === 'yes' ? t('Défi') : t('Pas un défi');
             case 'elevation': return ELEVATION_BANDS[key] ?? String(key);
@@ -881,6 +898,15 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         return first === last ? String(first) : t('${from} – ${to}', { from: String(first), to: String(last) });
     }
 
+    // Frise de vie : état d'un couloir, intervalle, « aujourd'hui ».
+    function lifelineState(state) {
+        if (state === 1) return t('Désactivée');
+        if (state === 2) return t('Archivée, puis désarchivée');
+        return t('En place');
+    }
+    const formatSpan = (from, to) => t('${from} – ${to}', { from, to });
+    const todayWord = () => t("aujourd'hui");
+
     // Champ d'un filtre et valeur proposée.
     function filterField(field) {
         if (field === 'source_kind') return t('Source');
@@ -913,6 +939,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             return bare ? n : t('${n} / 1 000 km²', { n });
         }
         if (measure?.op === 'first_day') return dayFmt.format(fromDay(value));
+        // Lancement : une moyenne par cache (12,5 trouvailles).
+        if (measure?.op === 'launch') return halfFmt.format(value);
         // Part trouvée : pourcentage à une décimale (0,4 % se distingue de 0).
         // Taux de favoris, de DNF : de même.
         if (measure?.op === 'found_share' || measure?.op === 'survival'
@@ -1162,6 +1190,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         palette: (palette) => PALETTES[palette] || palette,
         filterField,
         filterValue,
+        lifelineState,
+        formatSpan,
+        todayWord,
         monthNames,
         weekdayNames,
         axisLabel,

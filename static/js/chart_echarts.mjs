@@ -997,6 +997,116 @@ function bumpOption(result, spec, ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// Frise de vie des caches (`view.chart: 'lifeline'`)
+// ---------------------------------------------------------------------------
+
+// Une ligne par cache (de haut en bas, dans l'ordre de l'axe), sur un axe de
+// dates : un couloir neutre de sa publication à son archivage — plein en
+// place, en tirets désactivée, estompé archivée puis désarchivée — et ses
+// logs en points, une teinte par série (2ᵉ dimension). Données :
+// result.lifeline (chart_query.mjs › lifelineOf). « Autres » et « Inconnu »
+// n'ont pas de vie : ils ne sont pas dessinés.
+const DAY_MS = 86400000;
+
+function lifelineOption(result, spec, ctx) {
+    const { tokens, labels } = ctx;
+    const life = result.lifeline;
+    const shown = life ? result.keys.map((key, i) => ({ key, i, life: life.rows[i] })).filter((row) => row.life) : [];
+    if (!shown.length || !(life.to >= life.from)) return { ...common(ctx, false), series: [] };
+    const rowOf = new Map(shown.map((row, j) => [row.i, j]));
+    const names = shown.map((row) => labels.axisLabel('cache', row.key));
+    const { from, to } = life;
+    const day = (d) => labels.axisLabel('day', d);
+    const bars = [];
+    shown.forEach((row, j) => {
+        for (const [a, b, state] of row.life.segments) {
+            const start = Math.max(a, from);
+            const end = Math.min(Number.isFinite(b) ? b : to, to);
+            if (end < start) continue;
+            bars.push({ value: [j, start * DAY_MS, (end + 1) * DAY_MS, state, a, Number.isFinite(b) ? b : NaN] });
+        }
+    });
+    const identities = seriesIdentity(result, spec, ctx);
+    const several = result.series.length > 1;
+    const dots = result.series.map((s, k) => {
+        const events = life.events[life.splits.indexOf(s.split)] || [];
+        return {
+            type: 'scatter',
+            name: identities[k].name,
+            color: identities[k].color,
+            symbolSize: 6,
+            z: 3,
+            itemStyle: { opacity: 0.85, borderColor: tokens.surface, borderWidth: 0.5 },
+            emphasis: { scale: 1.6 },
+            data: events.filter(([i, d]) => rowOf.has(i) && d >= from && d <= to)
+                .map(([i, d]) => ({ value: [(d + 0.5) * DAY_MS, rowOf.get(i)], day: d })),
+        };
+    });
+    const lane = tokens.others;
+    return {
+        ...common(ctx, several),
+        ...(several ? { legend: legendOption(tokens, { data: identities.map((identity) => identity.name) }) } : {}),
+        grid: { left: 8, right: 16, top: several ? 32 : 8, bottom: 8, containLabel: true },
+        tooltip: {
+            ...tooltipBase(tokens),
+            trigger: 'item',
+            formatter: (p) => {
+                if (p.seriesType === 'custom') {
+                    const [j, , , state, a, b] = p.value;
+                    const period = labels.formatSpan(day(a), Number.isFinite(b) ? day(b) : labels.todayWord());
+                    return `<div style="font-weight:600;margin-bottom:2px">${escapeHtml(names[j])}</div>`
+                        + `<div>${escapeHtml(labels.lifelineState(state))} · ${escapeHtml(period)}</div>`;
+                }
+                const row = p.value[1];
+                const head = several ? `${marker(p.color)}${escapeHtml(p.seriesName)} · ` : '';
+                return `<div style="font-weight:600;margin-bottom:2px">${escapeHtml(names[row])}</div>`
+                    + `<div>${head}${escapeHtml(day(p.data.day))}</div>`;
+            },
+        },
+        xAxis: {
+            type: 'time',
+            min: from * DAY_MS,
+            max: (to + 1) * DAY_MS,
+            ...axisStyle(tokens),
+            splitLine: { show: true, lineStyle: { color: tokens.grid, width: 1 } },
+        },
+        yAxis: {
+            type: 'category',
+            data: names,
+            inverse: true,
+            ...axisStyle(tokens),
+            axisTick: { show: false },
+            axisLine: { show: false },
+            axisLabel: { color: tokens.textMuted, width: 150, overflow: 'truncate', interval: 0, fontSize: shown.length > 30 ? 10 : 12 },
+        },
+        series: [
+            {
+                type: 'custom',
+                name: '',
+                z: 2,
+                encode: { x: [1, 2], y: 0 },
+                data: bars,
+                renderItem: (params, api) => {
+                    const start = api.coord([api.value(1), api.value(0)]);
+                    const end = api.coord([api.value(2), api.value(0)]);
+                    const band = api.size([0, 1])[1];
+                    const height = Math.max(2, Math.min(12, band * 0.4));
+                    const state = api.value(3);
+                    const shape = { x: start[0], y: start[1] - height / 2, width: Math.max(1, end[0] - start[0]), height, r: height / 2 };
+                    // Désactivée : couloir clair bordé de tirets (le gris seul
+                    // se perdait sur le fond).
+                    if (state === 1) {
+                        return { type: 'rect', shape, style: { fill: lane, fillOpacity: 0.12, stroke: tokens.textMuted, lineWidth: 1, lineDash: [3, 2] } };
+                    }
+                    return { type: 'rect', shape, style: { fill: lane, opacity: state === 2 ? 0.18 : 0.45 } };
+                },
+            },
+            ...dots,
+        ],
+    };
+}
+
+// ---------------------------------------------------------------------------
 // En crêtes (`compare.layout: 'ridge'`)
 // ---------------------------------------------------------------------------
 
@@ -1625,7 +1735,7 @@ function donutCenterLabel(total, innerPx, spec, result, ctx, source) {
 export function clickTarget(result, spec, params) {
     if (!params || params.componentType !== 'series') return null;
     const chart = spec.view.chart;
-    if (chart === 'number' || chart === 'heatmap' || chart === 'radar') return null;
+    if (chart === 'number' || chart === 'heatmap' || chart === 'radar' || chart === 'lifeline') return null;
     // Écart (deux périodes ou deux sources) : la case cliquée, lue sur la
     // première série (les publiées d'un solde net).
     if (result.delta) return Number.isInteger(params.dataIndex) ? { seriesIndex: 0, keyIndex: params.dataIndex } : null;
@@ -2035,6 +2145,7 @@ export function buildChartOption(result, spec, rawCtx) {
     if (chart === 'radar') return radarOption(result, spec, ctx);
     if (chart === 'challenge') return challengeOption(result, spec, ctx);
     if (chart === 'bump') return bumpOption(result, spec, ctx);
+    if (chart === 'lifeline') return lifelineOption(result, spec, ctx);
     if (result.delta) return deltaOption(result, spec, ctx);
     if (spec.compare.layout === 'side' && result.periods.length > 1) return sideOption(result, spec, ctx);
     if (spec.compare.layout === 'ridge' && result.periods.length > 1) return ridgeOption(result, spec, ctx);

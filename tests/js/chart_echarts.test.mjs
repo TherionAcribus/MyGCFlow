@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allowedCharts, allowedLayouts, milestonesApply, normalizeChartSpec, overlayCutsPeriods } from '../../static/js/chart_spec.mjs';
-import { findsTable } from '../../static/js/chart_sources.mjs';
+import { findsTable, posesTables } from '../../static/js/chart_sources.mjs';
 import { milestoneThresholds, runChartQuery } from '../../static/js/chart_query.mjs';
 import { lockOption, revealResult } from '../../static/js/chart_video.mjs';
 import { makeLabels } from '../../static/js/chart_labels.mjs';
@@ -1176,4 +1176,38 @@ test('allure du thème (tokens.look) : barres, courbes, anneaux', async () => {
     assert.equal(donut.itemStyle.borderRadius, 0);
     // Sans allure : celle de l'app (tests ci-dessus).
     assert.deepEqual(option({ groupBy: 'cache_type', view: { chart: 'donut' } }).option.series[0].radius, ['48%', '72%']);
+});
+
+test('frise de vie : un couloir par cache (tirets désactivée), les logs en points par série', () => {
+    const payload = {
+        origin: '2020-01-01', count: 2, code: ['GCA', 'GCB'], name: ['Cache A', 'Cache B'], placed: [0, 100], archived: [-1, 300],
+        type: [0, 0], types: ['Traditional Cache'], size: [0, 0], sizes: ['Small'], difficulty: [0, 0], difficulties: ['2'],
+        terrain: [0, 0], terrains: ['2'], country: [0, 0], countries: ['France'], region: [0, 0], regions: ['Bretagne'],
+        logKinds: ['publish', 'find', 'dnf'], authors: ['Alice', 'Bob'],
+        ev: { cache: [0, 0, 1, 1], day: [0, 10, 120, 130], kind: [0, 1, 1, 2], fav: [0, 0, 0, 0], folded: [0, 0, 0, 0], author: [-1, 0, 1, 0] },
+        st: { cache: [0, 0, 1], day: [50, 80, 300], state: [1, 0, 2], synthetic: [0, 0, 0] },
+    };
+    const { logs } = posesTables(payload);
+    const spec = normalizeChartSpec({ source: 'poses.logs', groupBy: 'cache', splitBy: 'log_kind', periods: [{ kind: 'all' }],
+        view: { chart: 'lifeline' } }, () => 'abcdef');
+    const result = runChartQuery(spec, logs, { today: TODAY });
+    const o = buildChartOption(result, spec, ctx);
+    assert.deepEqual(o.yAxis.data, ['Cache A', 'Cache B']);
+    assert.equal(o.xAxis.type, 'time');
+    const [lanes, ...dots] = o.series;
+    assert.equal(lanes.type, 'custom');
+    // A : en place, désactivée, de nouveau en place ; B : en place jusqu'à l'archivage.
+    assert.deepEqual(lanes.data.map((d) => [d.value[0], d.value[3]]), [[0, 0], [0, 1], [0, 0], [1, 0]]);
+    assert.deepEqual(dots.map((d) => d.type), ['scatter', 'scatter', 'scatter']);
+    assert.equal(dots.reduce((n, d) => n + d.data.length, 0), 4);
+    // Une série par type de log : légende.
+    assert.equal(o.legend.show !== false, true);
+    // Infobulles : l'état et ses dates, la cache et le jour d'un log.
+    const tip = o.tooltip.formatter({ seriesType: 'custom', value: lanes.data[1].value });
+    assert.match(tip, /Cache A/);
+    assert.match(tip, /Désactivée · 20 févr\. 2020 – 21 mars 2020/);
+    const dot = dots[0].data[0];
+    assert.match(o.tooltip.formatter({ seriesType: 'scatter', value: dot.value, data: dot, color: '#000', seriesName: dots[0].name }), /Cache/);
+    // Pas de lien vers la carte depuis une frise.
+    assert.equal(clickTarget(result, spec, { componentType: 'series', seriesIndex: 1, dataIndex: 0 }), null);
 });

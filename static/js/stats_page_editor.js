@@ -165,6 +165,7 @@ const CHART_PICKER_ICONS = Object.freeze({
     challenge: 'ti-table',
     map: 'ti-map',
     bump: 'ti-chart-arrows',
+    lifeline: 'ti-timeline',
 });
 
 function fillChartPicker(spec) {

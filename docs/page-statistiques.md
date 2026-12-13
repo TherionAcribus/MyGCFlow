@@ -38,7 +38,8 @@ incrustés sur la carte et dans la vidéo.
   et type de log, durée de vie / statut / zones des caches posées, statut,
   année de pose et zones des logs reçus, visiteur nouveau ou habitué, taux
   de favoris et de DNF, 17 questions en trois rubriques (§ Sources ›
-  « Mes poses enrichi »).
+  « Mes poses enrichi »). Lot 2 le même jour : frise de vie des caches
+  (forme `lifeline`) et courbes de lancement (mesure `launch`), 4 questions.
 
 ## Parcours des données
 
@@ -1102,6 +1103,42 @@ statut de chaque cache, la page n'en gardait que trouvailles, DNF et favoris.
   ont été rangées. Le test « chaque question donne un graphique valide »
   vérifie désormais qu'aucune question n'est réparée en silence par la
   normalisation (mesure, regroupements, filtres, graphique).
+
+**Mes poses, lot 2** (2026-12-13) — deux formes nouvelles :
+
+- **Frise de vie** (`view.chart: 'lifeline'`, `lifelineOption` de
+  chart_echarts.mjs) : par cache (`groupBy: 'cache'`), un comptage, une
+  seule source de Mes poses (`allowedCharts` reçoit la source). Une ligne
+  par cache sur un axe de dates (`type: 'time'`, millisecondes) : couloir
+  neutre (`tokens.others`) plein en place, en tirets désactivée, estompé
+  archivée puis désarchivée ; les logs de la période en points, une teinte
+  par série (2ᵉ dimension, `seriesIdentity`). Données : `table.lifelines`
+  (`posesLifelines` de chart_sources.mjs, tiré de `st` de la charge utile,
+  même objet sur les quatre tables) et `result.lifeline` (`lifelineOf` de
+  chart_query.mjs : `rows` alignées sur les clés, `events` par valeur de
+  `splits`, fenêtre `from` / `to`). Ordre « naturel » = par apparition ;
+  « Autres » (au-delà de `view.top`) n'est pas dessiné, la note le dit.
+  « Toute la période » court de la première APPARITION (le premier log
+  peut venir après) à aujourd'hui. Sans clic vers la carte
+  (`clickTarget` → null), sans panneau vidéo, sans animation de vidéo
+  (image fixe).
+- **Courbes de lancement** (mesure `launch`, `launchQuery`) : axe
+  `weeks_since_pub` ou `months_since_pub` (semaine / mois n après la
+  publication, libellés « Semaine n » / « Mois n » ; ces axes ne servent qu'à
+  cette mesure et ne sont jamais proposés en découpage ailleurs). Valeur
+  d'une série à la case k = moyenne, sur ses caches qui avaient déjà k
+  unités d'âge aujourd'hui, de leurs logs cumulés jusqu'à k — une série par
+  cache (sa propre courbe), ou par propriété de cache (`LAUNCH_SPLITS` :
+  type, année de pose, statut…), « Autres » = la moyenne des caches
+  restantes. La période choisit les caches par leur PUBLICATION (toutes sur
+  « toute la période », qui commence au premier log), avec tous leurs logs
+  jusqu'à aujourd'hui. Une cache sans log retenu n'est pas dans la table :
+  hors des moyennes. Présentation superposée seulement, ni ridge ni mise en
+  avant ; valeurs à une décimale.
+- Questions : `lifeline_caches` (rubrique `poses`, filtrée sur trouvailles,
+  DNF, alertes et entretiens, découpée par type de log, top 50, XL / grande
+  hauteur), `launch_caches`, `launch_generations`, `launch_types`
+  (`poses_caches`).
 
 **Plusieurs tableaux de bord** (avancé du lot 5) : menu à côté du nom
 (changer, « Nouveau tableau de bord… », supprimer — pas le dernier),

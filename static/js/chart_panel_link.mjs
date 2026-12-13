@@ -80,7 +80,8 @@ function shapeOf(spec, target, registry) {
         }
         return op === 'count' || op === 'cumulative' ? { kind: 'line', metric: 'cumulative' } : null;
     }
-    if (chart === 'heatmap') return null;
+    // Grille croisée, frise de vie : sans équivalent dans les panneaux.
+    if (chart === 'heatmap' || chart === 'lifeline') return null;
     // Barres, anneau, radar : un comptage par catégorie.
     if (op !== 'count' && !(op === 'active' && target.page === 'evolution')) return null;
     if (spec.groupBy === 'month' && has('grid', 'finds_ym')) return { kind: 'grid', metric: 'finds_ym' };
