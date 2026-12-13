@@ -2024,6 +2024,33 @@ test('Mes poses : trouvailles et favoris reçus, comparés à mes trouvailles', 
   }
 });
 
+// La confidentialité des pseudos (poses_names_privacy) s'applique aussi aux
+// graphiques « par trouveur » de la page : initiales, exclusions et libellé
+// masqué, avec le discriminant « #n » qui garde des comptes exacts.
+test('Mes poses : la confidentialité des pseudos s\'applique aux trouveurs', async ({ page, request }) => {
+  await importPosesLogs(request);
+  expect((await request.put('/api/settings', {
+    data: { poses_names_privacy: { mode: 'initials', exclude: ['bob'] } },
+  })).ok()).toBeTruthy();
+  try {
+    const { errors, card: received } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'finder', view: { chart: 'bar', orientation: 'horizontal' },
+    });
+    // Quatre trouveurs, aucun pseudo en clair : Alice, Chloé et Testeur en
+    // initiales discriminées, Bob exclu sous le libellé masqué.
+    expect(received.keys.length).toBe(4);
+    expect(received.keys.filter((k) => /^[A-Z]\. #\d+$/.test(k)).length).toBe(3);
+    expect(received.keys.filter((k) => k.startsWith('Un visiteur #')).length).toBe(1);
+    expect(received.keys.some((k) => ['Alice', 'Bob', 'Chloé', 'Testeur'].includes(k))).toBe(false);
+    // Les comptes restent exacts malgré les formes masquées.
+    expect(received.series[0].reduce((a, b) => a + b, 0)).toBe(12);
+    expect(errors).toEqual([]);
+  } finally {
+    await request.put('/api/settings', { data: { poses_names_privacy: { mode: 'show', exclude: [] } } });
+    await clearLogs(request);
+  }
+});
+
 test('Évolution : un tableau à part, lié à son jeu, sans sources personnelles', async ({ page, request }) => {
   await deleteAllDatasets(request);
   await setUndatedArchives(request, 'hide');

@@ -5,6 +5,7 @@ import { syncThemeFromSettings } from './theme.js';
 import { t } from './notifications.js';
 import { chartSources } from './chart_spec.mjs';
 import { dnfTable, evolutionTables, findsTable, ownedTable, posesTables } from './chart_sources.mjs';
+import { normalizeNamesPrivacy } from './poses_names.mjs';
 import { dashboardSources, defaultDocument, normalizeDocument } from './dashboard_model.mjs';
 import { renderDashboard } from './stats_page_cards.js';
 import { activeDashboard, datasetName } from './stats_page_dashboard.js';
@@ -15,16 +16,25 @@ import { $, EMPTY_TABLE, PERSONAL_SOURCES, state } from './stats_page_state.js';
 // Chargement
 // ---------------------------------------------------------------------------
 
-export async function loadUserSettings() {
-    try {
-        const response = await fetch('/api/settings');
-        if (!response.ok) return;
-        const settings = await response.json();
-        window.userSettings = settings;
-        syncThemeFromSettings(settings);
-    } catch (e) {
-        console.warn('[stats] Préférences non chargées :', e?.message || e);
+// Mémoïsée : les chargeurs qui en dépendent (le trouveur de Mes poses suit
+// la confidentialité des pseudos) attendent la même promesse — une seule
+// lecture, et les tables ne sont jamais construites avant les préférences.
+let settingsPromise = null;
+export function loadUserSettings() {
+    if (!settingsPromise) {
+        settingsPromise = (async () => {
+            try {
+                const response = await fetch('/api/settings');
+                if (!response.ok) return;
+                const settings = await response.json();
+                window.userSettings = settings;
+                syncThemeFromSettings(settings);
+            } catch (e) {
+                console.warn('[stats] Préférences non chargées :', e?.message || e);
+            }
+        })();
     }
+    return settingsPromise;
 }
 
 async function loadTypeColors() {
@@ -52,8 +62,14 @@ export const PERSONAL_LOADERS = [
     { url: '/api/stats/dnf', sources: ['dnf'], apply: (p) => [['dnf', dnfTable(p)]] },
     { url: '/api/stats/owned', sources: ['owned'], apply: (p) => [['owned', ownedTable(p)]] },
     { url: '/api/poses/data', sources: ['poses.received', 'poses.dnf', 'poses.favorites'],
-      apply: (p) => {
-          const tables = posesTables(p);
+      apply: async (p) => {
+          // Le trouveur suit la confidentialité des pseudos : attendre les
+          // préférences si elles chargent encore (sinon il serait en clair).
+          await loadUserSettings();
+          const tables = posesTables(p, {
+              privacy: normalizeNamesPrivacy(window.userSettings?.poses_names_privacy),
+              hiddenLabel: t('Un visiteur'),
+          });
           return [['poses.received', tables.received], ['poses.dnf', tables.dnf],
                   ['poses.favorites', tables.favorites]];
       } },
@@ -68,8 +84,9 @@ export function setTable(source, table) {
 }
 
 export function loadPersonalLoader(loader) {
-    return fetchJson(loader.url).then((payload) => {
-        for (const [source, table] of loader.apply(payload)) {
+    return fetchJson(loader.url).then(async (payload) => {
+        // `apply` peut être asynchrone (Mes poses attend les préférences).
+        for (const [source, table] of await loader.apply(payload)) {
             setTable(source, table);
             state.sourceErrors.delete(source);
         }

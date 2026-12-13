@@ -8,6 +8,7 @@
 
 import { ageBucket, dayNumber, parseYmd, ymdOfDay } from './stats_model.mjs';
 import { UNDATED_VISIBLE_DAYS, undatedArchiveMode } from './evolution_timeline.mjs';
+import { displayPseudo } from './poses_names_model.mjs';
 
 // Colonnes codées par dictionnaire dans le format serveur (stats_finds.py).
 // `cache`, `finder` (Mes poses) et `county` (Évolution) : absentes des
@@ -380,7 +381,12 @@ export function ownedTable(payload) {
 
 // Mes poses : un enregistrement par log reçu sur une cache posée — les
 // trouvailles, les DNF et les favoris (trouvaille portant un favori).
-export function posesTables(payload) {
+// Le trouveur suit la préférence de confidentialité `poses_names_privacy`
+// (mêmes formes que les panneaux de la page Mes poses : initiales, libellé
+// masqué et exclusions, avec le discriminant stable « #n » — indice de
+// l'auteur dans la charge utile — pour garder des comptes exacts). Sans
+// `privacy` (ou mode « show » sans exclusion), le pseudo reste en clair.
+export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {}) {
     const empty = () => tableFromRecords([], { source: 'poses' });
     if (!payload || !Number.isInteger(payload.count) || !payload.count || !payload.ev) {
         return { received: empty(), dnf: empty(), favorites: empty() };
@@ -403,10 +409,20 @@ export function posesTables(payload) {
     }));
     const out = { received: [], dnf: [], favorites: [] };
     const ev = payload.ev;
+    // Forme affichable du pseudo selon la confidentialité ; le discriminant
+    // « #n » distingue les formes non uniques (mêmes initiales, masqués,
+    // exclus) pour que les comptes « par trouveur » restent exacts.
+    const finderOf = (authorIndex) => {
+        const raw = dict(payload.authors, authorIndex);
+        if (!raw) return '';
+        const shown = displayPseudo(raw, privacy, hiddenLabel);
+        if (shown === raw) return raw;
+        return `${shown || hiddenLabel} #${authorIndex + 1}`;
+    };
     for (let i = 0; i < ev.day.length; i++) {
         const base = caches[ev.cache[i]];
         if (!base) continue;
-        const record = { ...base, day: origin + ev.day[i], finder: dict(payload.authors, ev.author?.[i]) };
+        const record = { ...base, day: origin + ev.day[i], finder: finderOf(ev.author?.[i]) };
         if (ev.kind[i] === FIND) {
             out.received.push(record);
             if (ev.fav?.[i]) out.favorites.push(record);

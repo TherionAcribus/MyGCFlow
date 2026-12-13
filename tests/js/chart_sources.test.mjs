@@ -110,6 +110,36 @@ test('Mes poses : trouvailles, DNF et favoris reçus, avec la cache et le visite
     assert.equal(posesTables({ count: 0 }).received.n, 0);
 });
 
+test('Mes poses : la confidentialité transforme le trouveur, comptes préservés', () => {
+    const finderOf = (table, row) => table.dicts.finder[table.finder[row]];
+    // Rangées des trouvailles reçues : Alice, Bob, Alice (indices d'auteur 0, 1, 0).
+    const initials = posesTables(posesPayload(), { privacy: { mode: 'initials', exclude: [] } }).received;
+    assert.equal(finderOf(initials, 0), 'A. #1');
+    assert.equal(finderOf(initials, 1), 'B. #2');
+    assert.equal(finderOf(initials, 2), 'A. #1');
+
+    const hidden = posesTables(posesPayload(), {
+        privacy: { mode: 'hidden', exclude: [] }, hiddenLabel: 'Un visiteur',
+    }).received;
+    // Formes non uniques distinguées par l'indice de l'auteur : comptes exacts.
+    assert.equal(finderOf(hidden, 0), 'Un visiteur #1');
+    assert.equal(finderOf(hidden, 1), 'Un visiteur #2');
+
+    // Exclusion en mode « show » : masquée avec discriminant, les autres en clair.
+    const excluded = posesTables(posesPayload(), { privacy: { mode: 'show', exclude: ['alice'] } }).received;
+    assert.equal(finderOf(excluded, 0), '… #1');
+    assert.equal(finderOf(excluded, 1), 'Bob');
+
+    // Mode « show » sans exclusion : en clair, sans discriminant.
+    const shown = posesTables(posesPayload(), { privacy: { mode: 'show', exclude: [] } }).received;
+    assert.equal(finderOf(shown, 0), 'Alice');
+
+    // DNF et favoris reçus suivent la même règle.
+    const dnf = posesTables(posesPayload(), { privacy: { mode: 'initials', exclude: [] } });
+    assert.equal(finderOf(dnf.dnf, 0), 'A. #1');
+    assert.equal(finderOf(dnf.favorites, 0), 'A. #1');
+});
+
 function evolutionPayload() {
     return {
         origin: '2020-01-01',

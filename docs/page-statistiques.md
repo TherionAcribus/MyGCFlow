@@ -711,7 +711,12 @@ ses trouvailles, Évolution jamais) :
 `chart_sources.mjs` convertit chaque réponse (`dnfTable`, `ownedTable`,
 `posesTables`, `evolutionTables`) en enregistrements, puis en table commune
 (`tableFromRecords`, mêmes colonnes que les trouvailles + `endDay`, +
-champs `cache`, `finder`, `county`). DNF et caches posées ont des routes
+champs `cache`, `finder`, `county`). Le `finder` de Mes poses suit la
+préférence de confidentialité `poses_names_privacy` — mêmes formes que les
+panneaux de la page Mes poses (initiales, « Un visiteur », exclusions,
+discriminant stable « #n », docs/mode-poses.md) ; le chargeur attend donc
+les préférences avant de construire les tables (`loadUserSettings`
+mémoïsé). DNF et caches posées ont des routes
 dédiées (`dnf_geojson.build_dnf_stats`, `owner_geojson.build_owner_stats`)
 qui comptent toutes les données : aucune position requise et les règles
 d'affichage de la carte ne s'appliquent pas — un DNF postérieur à la
