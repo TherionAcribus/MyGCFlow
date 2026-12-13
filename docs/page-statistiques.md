@@ -505,7 +505,7 @@ reste posé d'un coup (`animation: false`) : l'entrée de 400 ms prévue par
 `animationDuration` n'avait jamais joué (même `resize()`), et la rendre
 aurait fait cliquer les specs sur des barres encore en train de pousser.
 Test e2e : hauteurs de barre relevées à chaque image (`barHeightsDuring`
-de stats-page.spec.mjs).
+de stats-page-compare.spec.mjs).
 
 **Couleurs** (`stats_page.css`, lues par `readTokens`) : palette
 catégorielle de 8 teintes dans un ordre fixe, réglée pour le clair et le
@@ -2227,7 +2227,9 @@ aussi les caps (`… · caps`, ou « caps » seul).
 - Vignettes de la galerie : `thumbnailOption` dans `chart_echarts.test.mjs`
   (chaque forme : barres, aire, anneau, écart, côte à côte, grille, radar,
   calendrier).
-- E2E : `tests/e2e/stats-page.spec.mjs` (fixtures `my-finds.gpx`,
+- E2E : huit specs par domaine `tests/e2e/stats-page-*.spec.mjs` (core,
+  editor, compare, filters, sources, organize, video, save — helpers et
+  hooks communs dans `stats-page-helpers.mjs` ; fixtures `my-finds.gpx`,
   `gc_logs/logs-poses.json`, `evolution-a.csv` ;
   `openWithChart` pose un tableau d'un seul graphique par `PUT`).
   Relevé `window.getStatsPageSnapshot()` : `rows`, `dashboard`, `cards`

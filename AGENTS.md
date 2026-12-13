@@ -199,7 +199,7 @@ Autres repères :
   (`view.chart: 'image'`) est « utilisée » tant que `dashboards.json` la
   cite : `POST /api/images/delete` répond 409 — vider les tableaux
   (`DELETE /api/dashboards`) AVANT de retirer l'image (exemple : « tuile
-  image » de `stats-page.spec.mjs`).
+  image » de `stats-page-organize.spec.mjs`).
 - Les logs Geocaching (carte « Mes logs », docs/logs-geocaching.md) vivent
   dans la base du runtime, hors de `/clear_database` : un spec qui en importe
   doit appeler `POST /api/logs/clear` en sortant, sinon le compte reste
@@ -758,11 +758,11 @@ Autres repères :
   `X-Dashboard-Rev` reste inconditionnel ; la page l'envoie (révision = sha1
   du fichier au chargement) → un PUT direct dans un spec fait échouer la
   sauvegarde suivante de la page (409 → dialogue de conflit, testé dans
-  stats-page.spec.mjs).
+  `stats-page-save.spec.mjs`).
   Ses menus de filtres (Tom Select) sont rattachés à `<body>`
   (`dropdownParent`) : les ouvrir par `el.tomselect.open()` puis cliquer
   `.ts-dropdown:visible .option[data-value=…]` — helper `pickFilter` de
-  `stats-page.spec.mjs` ; le `<select>` d'origine est masqué, pas de
+  `stats-page-helpers.mjs` ; le `<select>` d'origine est masqué, pas de
   `selectOption` dessus. Les tests de sources (lot 4) importent les logs de
   Mes poses (`POST /api/logs/clear` en entrée et en sortie) et créent un jeu
   Évolution par l'API (import = tâche à suivre sur `/tasks/<id>`), supprimé
@@ -783,8 +783,11 @@ Autres repères :
   « this.addInput is not a function » sous horloge figée (relever les
   erreurs de page avant d'y aller) ; puis une autre date et un `visibilitychange`
   envoyé au document — la page relit la date sans rechargement (exemple :
-  « passage à une nouvelle année » dans stats-page.spec.mjs). Le dernier
-  test du fichier vide la base : un nouveau test va AVANT lui.
+  « passage à une nouvelle année » dans `stats-page-save.spec.mjs`). Depuis
+  le découpage en huit fichiers par domaine (`stats-page-*.spec.mjs`,
+  helpers et hooks dans `stats-page-helpers.mjs`), un nouveau test va dans
+  le fichier de son domaine. Le test « base vide »
+  (`stats-page-core.spec.mjs`) réimporte lui-même la fixture en sortant.
   Mode présentation : relevé `presentation` du même instantané ; le
   défilement automatique se teste avec le délai de 5 s (`expect.poll`
   avec un délai de 8 s), sans horloge figée.
