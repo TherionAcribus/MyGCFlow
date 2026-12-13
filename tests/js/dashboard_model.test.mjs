@@ -206,6 +206,9 @@ test('comparaisons : « la période précédente » enchaînée remonte le temps
         nextComparePeriod({ periods: [{ kind: 'all' }, { kind: 'rolling', unit: 'month', count: 12, label: 'Récent' }] }, dashboard, opts),
         prev,
     );
+    // Lancement et survie ne comparent pas de périodes : rien à proposer.
+    assert.equal(nextComparePeriod({ measure: { op: 'launch' }, periods: [{ kind: 'all' }] }, dashboard, opts), null);
+    assert.equal(nextComparePeriod({ measure: { op: 'survival' }, periods: [{ kind: 'all' }] }, dashboard, opts), null);
 });
 
 test('périodes en double écartées, sauf « la période précédente » (enchaînée)', () => {

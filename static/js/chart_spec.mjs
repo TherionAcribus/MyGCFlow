@@ -1093,7 +1093,11 @@ export function normalizeChartSpec(raw, newId = newChartId) {
     // (Série en cours : « au total » seulement.)
     const groupBy = choice(src.groupBy, groups, groups.includes(fallbackGroup) ? fallbackGroup : groups[0]);
     const splitBy = choice(src.splitBy, allowedSplitBy(groupBy, sources, measure), null);
-    const periods = normalizePeriods(src.periods);
+    let periods = normalizePeriods(src.periods);
+    // Lancement et survie : la période choisit les caches (publiées dans la
+    // période), le calcul n'en lit qu'une (chart_query.mjs › launchQuery,
+    // survivalQuery) — des « comparé à » seraient ignorés en silence.
+    if (['launch', 'survival'].includes(measure.op) && periods?.length > 1) periods = periods.slice(0, 1);
 
     const spec = {
         v: CHART_SPEC_VERSION,

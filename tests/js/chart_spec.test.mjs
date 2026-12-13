@@ -235,6 +235,22 @@ test('écart : exactement deux périodes fixes, sinon superposé ; gardé si les
     assert.equal(normalizeChartSpec({ compare: { layout: 'delta' } }).compare.layout, 'delta');
 });
 
+test('lancement et survie : une seule période, les « comparé à » sont retirées', () => {
+    const two = [{ kind: 'all' }, { kind: 'year', year: 2024 }];
+    // Lancement (Mes poses) : la période choisit les caches, pas de comparaison.
+    const launch = normalizeChartSpec({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', periods: two });
+    assert.deepEqual(launch.periods, [{ kind: 'all' }]);
+    // Survie (caches posées) : les séries sont les générations, pas de comparaison.
+    const survival = normalizeChartSpec({ source: 'owned', measure: { op: 'survival' }, groupBy: 'years_since', periods: two });
+    assert.deepEqual(survival.periods, [{ kind: 'all' }]);
+    // Une période seule est inchangée, héritage compris.
+    const single = normalizeChartSpec({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', periods: [{ kind: 'all' }] });
+    assert.deepEqual(single.periods, [{ kind: 'all' }]);
+    assert.equal(normalizeChartSpec({ source: 'owned', measure: { op: 'survival' }, groupBy: 'years_since' }).periods, null);
+    // Les autres mesures gardent leurs périodes comparées.
+    assert.deepEqual(normalizeChartSpec({ periods: two }).periods, two);
+});
+
 test('graphiques compatibles selon l\'axe et la mesure', () => {
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'none' }), ['number', 'bar']);
     assert.deepEqual(allowedCharts({ measure: { op: 'count' }, groupBy: 'month' }), ['bar', 'line', 'area', 'challenge']);

@@ -610,6 +610,9 @@ export function withoutVoidCompares(spec, dashboard, { extent = null, today }) {
 // déjà dans la liste — sept clics sur « Toute la période » posaient sept
 // « période précédente » vides. null : rien de plus à proposer.
 export function nextComparePeriod(spec, dashboard, { extent = null, today }) {
+    // Lancement et survie ne comparent pas de périodes (chart_spec.mjs ›
+    // normalizeChartSpec n'en garde qu'une) : rien à ajouter.
+    if (['launch', 'survival'].includes(spec.measure?.op)) return null;
     const periods = Array.isArray(spec.periods) ? spec.periods : [{ kind: 'dashboard' }];
     const effective = effectiveQueryOptions({ ...spec, periods }, dashboard).periods;
     const yields = (candidate) => periodYields([...effective, candidate], { extent, today }).at(-1) > 0;

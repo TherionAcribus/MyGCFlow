@@ -303,7 +303,8 @@ temps (2026 → 2025 → 2024) ; derrière « Toute la période » (sans pas), e
 ne donne rien. D'où (2026-11-30) : « Comparer à une autre période » ajoute
 la précédente seulement si elle existe, sinon la première proposition du
 menu qui donne quelque chose et n'est pas déjà là (`nextComparePeriod`,
-dashboard_model.mjs ; bouton grisé quand il n'y en a plus) ; l'éditeur
+dashboard_model.mjs ; bouton grisé quand il n'y en a plus, et d'office pour
+les mesures qui ne comparent pas — lancement, survie) ; l'éditeur
 retire à l'ouverture les « précédente » vides (`withoutVoidCompares`,
 via `periodYields` de chart_periods.mjs — enregistré seulement si on
 enregistre) ; `normalizePeriods` écarte les vrais doublons (même
@@ -1035,7 +1036,11 @@ l'année.
   Événements écartés (`EVENT_TYPE_RE`, note sous la carte), générations de
   moins de 0,5 % du jeu (3 caches au moins) écartées, au plus 8,
   régulièrement espacées dont la plus récente (`spacedPick`). Caches posées
-  ou publiées Évolution, une seule source, pas de 2ᵉ dimension.
+  ou publiées Évolution, une seule source, pas de 2ᵉ dimension. Pas de
+  comparaison de périodes non plus : les séries sont les générations, le
+  calcul ne lit qu'une période — `normalizeChartSpec` n'en garde qu'une et
+  « Comparer à une autre période » est grisé (`nextComparePeriod` → null,
+  comme pour `launch`).
   Mesuré sur 671 356 caches : 46 ms ; la plus ancienne génération retenue
   garde 34 % de ses caches au bout de 17 ans.
 
@@ -1165,11 +1170,20 @@ statut de chaque cache, la page n'en gardait que trouvailles, DNF et favoris.
   « toute la période », qui commence au premier log), avec tous leurs logs
   jusqu'à aujourd'hui. Une cache sans log retenu n'est pas dans la table :
   hors des moyennes. Présentation superposée seulement, ni ridge ni mise en
-  avant ; valeurs à une décimale.
+  avant ; valeurs à une décimale. Pas de comparaison de périodes : la
+  période choisit les caches, le calcul n'en lit qu'une — `normalizeChartSpec`
+  ramène `periods` à sa première entrée et « Comparer à une autre période »
+  est grisé (`nextComparePeriod` → null) ; les cohortes se comparent par le
+  découpage (`splitBy: 'published_year'`).
 - Questions : `lifeline_caches` (rubrique `poses`, filtrée sur trouvailles,
   DNF, alertes et entretiens, découpée par type de log, top 50, XL / grande
   hauteur), `launch_caches`, `launch_generations`, `launch_types`
   (`poses_caches`).
+- Caches homonymes : le nom affiché d'une cache de Mes poses est unique —
+  deux caches de même nom sont distinguées par leur code, « Nom (GCXXXXX) »
+  (`posesCacheLabels` de chart_sources.mjs, partagé par les tables et la
+  frise). Sans cela la seconde manquait dans la frise et les deux
+  fusionnaient dans la dimension `cache` (axes, filtres, matrices).
 
 **Mes poses, lot 3** (2026-12-13) :
 

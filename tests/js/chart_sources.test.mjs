@@ -310,6 +310,31 @@ test('Mes poses : frise de vie — couloirs d’état et logs datés par cache',
         view: { chart: 'lifeline' } }).view.chart, 'lifeline');
 });
 
+test('Mes poses : deux caches homonymes distinguées par leur code', () => {
+    // A et B portent le même nom : chacune garde sa courbe, sa frise et sa
+    // case — suffixées « (GCA) » / « (GCB) » partout.
+    const payload = { ...posesPayload(), name: ['Même nom', 'Même nom'] };
+    const { received, logs } = posesTables(payload);
+    const labels = received.dicts.cache;
+    assert.deepEqual(labels, ['Même nom (GCA)', 'Même nom (GCB)']);
+    // Les deux vies sont dans la frise (la seconde n'est plus écartée).
+    assert.equal(logs.lifelines.size, 2);
+    assert.ok(logs.lifelines.has('Même nom (GCA)'));
+    assert.ok(logs.lifelines.has('Même nom (GCB)'));
+    // Dimension `cache` : deux cases distinctes.
+    const run = (spec) => runChartQuery(normalizeChartSpec(spec), received, { today: TODAY });
+    const byCache = run({ source: 'poses.received', groupBy: 'cache', periods: [{ kind: 'all' }] });
+    assert.deepEqual(
+        Object.fromEntries(byCache.keys.map((k, i) => [k, byCache.series[0].values[i]])),
+        { 'Même nom (GCA)': 2, 'Même nom (GCB)': 1 },
+    );
+    // Sans doublon : ni suffixe, ni changement.
+    const plain = posesTables(posesPayload());
+    assert.deepEqual(plain.received.dicts.cache, ['Cache A', 'GCB']);
+    assert.ok(plain.logs.lifelines.has('Cache A'));
+    assert.ok(plain.logs.lifelines.has('GCB'));
+});
+
 test('Mes poses : premier trouveur, délai, fidélité, caches endormies', () => {
     // Trouvailles reçues : Alice sur A (j10), Bob sur B (j120), Alice sur A (j400).
     const payload = { ...posesPayload(), archived: [-1, 300] };
