@@ -9,11 +9,17 @@ forme générale, la version et la taille avant d'écrire.
 
 import hashlib
 import json
+import logging
+import re
 import threading
 from collections import OrderedDict
+from datetime import date as _date
+from datetime import datetime as _datetime
 from pathlib import Path
 
 from settings_manager import app_config_dir, atomic_write, backup_path
+
+logger = logging.getLogger(__name__)
 
 DASHBOARDS_VERSION = 1
 MAX_BYTES = 1024 * 1024
@@ -22,6 +28,14 @@ MAX_ITEMS = 24
 # Thèmes de couleurs personnels (static/js/stats_theme_model.mjs › MAX_THEMES).
 MAX_THEMES = 30
 FILE_NAME = "dashboards.json"
+
+# Copies datées (docs/page-statistiques.md) : une par jour d'activité, posée
+# à la première écriture du jour, plus les copies de prudence horodatées
+# écrites avant une restauration. Rétention : les 7 plus récentes. Le nom
+# est chronologique : le tri par nom suffit.
+HISTORY_DIR_NAME = "dashboards-history"
+HISTORY_KEEP = 7
+COPY_RE = re.compile(r"^dashboards-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{2}h[0-9]{2}m[0-9]{2}s)?\.json$")
 
 
 # Le serveur traite plusieurs requêtes à la fois (waitress, 8 fils) : la
@@ -61,6 +75,57 @@ class RevisionConflict(Exception):
 def dashboards_path() -> Path:
     # Relu à chaque appel : MYGCFLOW_CONFIG_DIR peut changer entre deux tests.
     return app_config_dir() / FILE_NAME
+
+
+def history_dir() -> Path:
+    """Dossier des copies datées, relu à chaque appel (même raison)."""
+    return app_config_dir() / HISTORY_DIR_NAME
+
+
+def _copy_sort_key(path: Path) -> str:
+    """Clef chronologique d'une copie : le nom SANS l'extension. Avec le
+    nom entier, « dashboards-AAAA-MM-JJ-hhmmss.json » précéderait
+    « dashboards-AAAA-MM-JJ.json » (« - » < « . ») et la copie du jour
+    passerait pour plus récente que les copies horodatées de la même
+    journée ; sans l'extension, le nom court est simple préfixe du long et
+    l'ordre est exact."""
+    return path.stem
+
+
+def _prune_history(folder: Path) -> None:
+    """Ne garde que les HISTORY_KEEP fichiers les plus récents du dossier
+    (tri par nom, chronologique)."""
+    files = sorted((p for p in folder.iterdir() if p.is_file()), key=_copy_sort_key)
+    for path in files[:-HISTORY_KEEP] if len(files) > HISTORY_KEEP else []:
+        path.unlink(missing_ok=True)
+
+
+def _write_history_copy(name: str, data: str, prune=True) -> None:
+    folder = history_dir()
+    atomic_write(folder / name, data)
+    if prune:
+        _prune_history(folder)
+
+
+def keep_dated_copy(data: str, today=None) -> None:
+    """Copie le contenu qui vient d'être écrit dans la copie du jour.
+
+    Une seule copie par jour d'activité : la première écriture du jour la
+    pose, les suivantes ne l'écrasent pas (elle garde l'état du matin, le
+    plus ancien retour possible du jour). Best-effort : la copie est un
+    filet supplémentaire, une erreur ne doit JAMAIS faire échouer la
+    sauvegarde elle-même. `today` (datetime.date) : injecté par les tests,
+    la date du jour sinon.
+    """
+    try:
+        day = today or _date.today()
+        name = f"dashboards-{day.isoformat()}.json"
+        if not (history_dir() / name).exists():
+            _write_history_copy(name, data)
+        else:
+            _prune_history(history_dir())
+    except Exception:  # noqa: BLE001 — jamais d'échec de sauvegarde pour une copie
+        logger.exception("Copie datée des tableaux de bord impossible")
 
 
 def _load_file(path: Path):
@@ -173,13 +238,20 @@ def _serialize_document(doc):
     return data
 
 
-def _write_data_locked(data):
-    """Écrit `data` et renvoie sa révision ; appelant sous `_lock`."""
+def _write_data_locked(data, today=None):
+    """Écrit `data` et renvoie sa révision ; appelant sous `_lock`.
+
+    Chaque écriture réussie alimente la copie datée du jour (best-effort) —
+    c'est elle, pas le `.bak` écrasé à chaque fois, qui permet de revenir
+    en arrière après une erreur de manipulation.
+    """
     path = dashboards_path()
     if path.exists() and _load_file(path) is None:
         path.replace(path.with_name(path.name + ".corrupt"))
     atomic_write(path, data)
-    return hashlib.sha1(data.encode("utf-8")).hexdigest()
+    rev = hashlib.sha1(data.encode("utf-8")).hexdigest()
+    keep_dated_copy(data, today=today)
+    return rev
 
 
 def load_document():
@@ -241,14 +313,15 @@ def validate_document(doc):
     _validate_themes(doc.get("themes"), doc.get("theme"))
 
 
-def save_document(doc, expected_rev=None, writer=None, seq=None):
+def save_document(doc, expected_rev=None, writer=None, seq=None, today=None):
     """Écrit le document, renvoie sa révision (sha1 du contenu écrit).
 
     `expected_rev` : révision lue par le client (en-tête X-Dashboard-Rev) —
     RevisionConflict si le fichier a bougé depuis. `writer` / `seq` :
     identité et ordre causal du client (en-têtes X-Dashboard-Writer/Seq) ;
     une écriture reconnue comme obsolète renvoie la révision actuelle sans
-    réécrire.
+    réécrire. `today` : interne, date injectée par les tests pour la copie
+    datée (la date du jour sinon).
 
     Un fichier principal illisible est d'abord renommé `.corrupt` : sinon
     atomic_write le recopierait dans `.bak` par-dessus la dernière copie
@@ -259,7 +332,7 @@ def save_document(doc, expected_rev=None, writer=None, seq=None):
         current, should_write = _write_decision(expected_rev, writer, seq)
         if not should_write:
             return current
-        rev = _write_data_locked(data)
+        rev = _write_data_locked(data, today=today)
         _remember_write(writer, seq, rev)
         return rev
 
@@ -268,7 +341,7 @@ _UNSET = object()
 
 
 def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, theme=_UNSET,
-                   writer=None, seq=None):
+                   writer=None, seq=None, today=None):
     """Remplace UN tableau de bord du document enregistré ; renvoie la révision.
 
     Sert à la sauvegarde de secours à la fermeture de la page : le
@@ -304,7 +377,7 @@ def save_dashboard(dashboard, active=None, expected_rev=None, themes=_UNSET, the
         if theme is not _UNSET:
             doc["theme"] = theme
         data = _serialize_document(doc)
-        rev = _write_data_locked(data)
+        rev = _write_data_locked(data, today=today)
         _remember_write(writer, seq, rev)
         return rev
 
@@ -327,6 +400,87 @@ def restore_backup():
 
 
 def delete_document():
-    """Efface le fichier : la page recrée le tableau de bord par défaut."""
+    """Efface le fichier : la page recrée le tableau de bord par défaut.
+
+    Les copies datées de `dashboards-history/` ne sont volontairement PAS
+    touchées : elles sont précisément le filet qui permet de revenir d'un
+    effacement accidentel (ou de cette purge, demandée par la page quand le
+    document gêne)."""
     with _lock:
         dashboards_path().unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------
+# Copies datées : listage et restauration
+# ---------------------------------------------------------------------------
+
+def _copy_entry(path: Path) -> dict:
+    """Résumé d'une copie pour `GET /api/dashboards/copies` : date lue dans
+    le nom (chronologique), taille, et le contenu en raccourci — une copie
+    illisible est listée avec `corrupt`, sans résumé (elle ne peut pas être
+    restaurée, mais la voir aide à comprendre ce qui reste)."""
+    entry = {"id": path.name, "date": path.name[len("dashboards-"):len("dashboards-") + 10]}
+    # Copie de prudence horodatée : l'heure en plus du jour, pour la
+    # distinguer dans la liste (plusieurs copies du même jour possibles).
+    timed = re.match(r"^dashboards-[0-9]{4}-[0-9]{2}-[0-9]{2}-([0-9]{2})h([0-9]{2})m([0-9]{2})s\.json$", path.name)
+    if timed:
+        entry["time"] = f"{timed.group(1)}:{timed.group(2)}:{timed.group(3)}"
+    try:
+        entry["bytes"] = path.stat().st_size
+    except OSError:
+        entry["bytes"] = 0
+    doc = _load_file(path)
+    if doc is None:
+        entry["corrupt"] = True
+        return entry
+    entry["dashboards"] = [
+        {"name": d.get("name") or "", "items": len(d.get("items") or [])}
+        for d in doc["dashboards"]
+    ]
+    return entry
+
+
+def list_copies() -> list:
+    """Copies datées, la plus récente d'abord (le nom est chronologique).
+
+    Sept au plus par la rétention, chacune ≤ 1 Mo à l'écriture : relire et
+    parser chacune à chaque appel coûte moins qu'un état mémoïsé à
+    maintenir."""
+    folder = history_dir()
+    if not folder.is_dir():
+        return []
+    files = sorted((p for p in folder.iterdir() if p.is_file() and COPY_RE.match(p.name)),
+                   key=_copy_sort_key, reverse=True)
+    return [_copy_entry(path) for path in files]
+
+
+def restore_copy(name, now=None):
+    """Rétablit le document depuis une copie datée ; renvoie (document, rev).
+
+    Avant d'écraser, le document actuel — s'il existe et est lisible — est
+    copié sous un nom horodaté (`dashboards-YYYY-MM-DD-HHhMMmSSs.json`) :
+    la restauration elle-même est réversible. L'horodatage évite la
+    collision avec la copie du jour ; la copie de prudence compte dans la
+    rétention des HISTORY_KEEP fichiers. `now` (datetime) : injecté par les
+    tests. Le nom demandé est validé contre COPY_RE : jamais de chemin
+    construit depuis une entrée quelconque.
+    """
+    if not COPY_RE.match(name or ""):
+        raise InvalidDocument("no-copy")
+    with _lock:
+        source = history_dir() / name
+        doc = _load_file(source)
+        if doc is None:
+            raise InvalidDocument("no-copy")
+        # Copie de prudence de l'état courant, avant écrasement.
+        current = dashboards_path()
+        if current.exists() and _load_file(current) is not None:
+            try:
+                stamp = (now or _datetime.now()).strftime("%Y-%m-%d-%Hh%Mm%Ss")
+                _write_history_copy(f"dashboards-{stamp}.json",
+                                    current.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001 — la prudence ne doit pas empêcher la restauration
+                logger.exception("Copie de prudence des tableaux de bord impossible")
+        data = _serialize_document(doc)
+        rev = _write_data_locked(data)
+    return doc, rev

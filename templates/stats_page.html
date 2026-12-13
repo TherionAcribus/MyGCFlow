@@ -841,6 +841,32 @@
             </div>
         </div>
 
+        <!-- Restaurer une copie datée des tableaux de bord
+             (dashboards-history/, docs/page-statistiques.md) : la liste est
+             remplie à l'ouverture par stats_page_copies.js. -->
+        <div class="modal fade" id="statsCopiesModal" tabindex="-1" aria-labelledby="statsCopiesTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="statsCopiesTitle">{{ _("Restaurer une copie") }}</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _("Fermer") }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-secondary small">{{ _("Une copie de vos tableaux de bord est enregistrée chaque jour où ils changent, et avant chaque restauration — les sept plus récentes sont conservées.") }}</p>
+                        <div id="statsCopiesLoading" class="text-secondary" role="status">
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            {{ _("Chargement des copies…") }}
+                        </div>
+                        <p id="statsCopiesEmpty" class="text-secondary" hidden>{{ _("Aucune copie pour l'instant : la première apparaîtra dès qu'une modification de vos tableaux sera enregistrée.") }}</p>
+                        <ul id="statsCopiesList" class="list-group list-group-flush"></ul>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ _("Fermer") }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Période personnalisée : borne de début et de fin, choisie depuis
              « Personnalisée… » d'un menu de périodes. -->
         <div class="modal fade" id="statsRangeModal" tabindex="-1" aria-labelledby="statsRangeTitle" aria-hidden="true">

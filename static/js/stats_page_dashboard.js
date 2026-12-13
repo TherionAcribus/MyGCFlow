@@ -23,6 +23,7 @@ import {
     loadUserSettings, PERSONAL_LOADERS, setTable, tableOf,
 } from './stats_page_data.js';
 import { copyDashboardImage, saveDashboardImage } from './stats_page_exports.js';
+import { openCopies } from './stats_page_copies.js';
 import { scheduleSave } from './stats_page_save.js';
 import { $, state } from './stats_page_state.js';
 import {
@@ -317,6 +318,9 @@ function renderDashboardMenu() {
     menu.append(fileDivider);
     menu.append(menuButton('import-dashboard', 'ti-file-import', t('Importer un tableau de bord…'), { disabled: full }));
     menu.append(menuButton('export-dashboard', 'ti-file-export', t('Exporter ce tableau de bord (fichier)')));
+    // Filet des copies datées (dashboards-history/) : toujours proposé —
+    // pas de pré-chargement, la fenêtre dira « Aucune copie » si besoin.
+    menu.append(menuButton('restore-copies', 'ti-restore', t('Restaurer une copie…')));
     const dangerDivider = document.createElement('li');
     dangerDivider.innerHTML = '<hr class="dropdown-divider">';
     menu.append(dangerDivider);
@@ -544,6 +548,7 @@ export function onDashboardMenuClick(event) {
     if (action === 'image-dashboard') saveDashboardImage();
     if (action === 'copy-image-dashboard') copyDashboardImage();
     if (action === 'video-dashboard') openDashboardVideo();
+    if (action === 'restore-copies') openCopies();
     if (action === 'delete-dashboard') deleteDashboard();
 }
 
@@ -601,11 +606,33 @@ function deleteDashboard() {
         t('Supprimer le tableau de bord « ${name} » et ses graphiques ?', { name: dashboard.name }),
         t('Supprimer'),
         async () => {
-            state.doc.dashboards = state.doc.dashboards.filter((d) => d.id !== dashboard.id);
+            const index = state.doc.dashboards.findIndex((d) => d.id === dashboard.id);
+            if (index < 0) return;
+            // Annulable un seul niveau, comme les cartes (withUndo) : le
+            // tableau et sa place sont capturés avant la mutation, « Annuler »
+            // du toast les remet exactement — actif compris (la suppression
+            // recale sur le premier tableau, l'annulation revient à l'avant).
+            const before = { dashboard: structuredClone(dashboard), index, active: state.doc.active };
+            state.doc.dashboards.splice(index, 1);
             state.doc.active = state.doc.dashboards[0].id;
             scheduleSave({ immediate: true });
             await ensureEvolution(activeDashboard().dataset);
             renderDashboard();
+            showActionToast(t('Tableau de bord « ${name} » supprimé.', { name: dashboard.name }), {
+                label: t('Annuler'),
+                onClick: () => {
+                    // Un tableau du même id recréé entre-temps (peu
+                    // probable, les ids sont uniques) : ne pas le doubler.
+                    if (state.doc.dashboards.some((d) => d.id === before.dashboard.id)) return;
+                    state.doc.dashboards.splice(
+                        Math.min(before.index, state.doc.dashboards.length), 0, structuredClone(before.dashboard));
+                    state.doc.active = before.active;
+                    scheduleSave({ immediate: true });
+                    // Pas d'ensureEvolution ici : le tableau restauré était
+                    // actif avant sa suppression, ses tables sont mémoïsées.
+                    renderDashboard();
+                },
+            });
         },
         null,
         { danger: true, confirmText: t('Supprimer') },

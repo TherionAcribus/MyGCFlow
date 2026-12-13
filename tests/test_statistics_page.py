@@ -485,6 +485,182 @@ class StatisticsPageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.get_json()["error"], "no-backup")
 
+    # ----- Copies datées (dashboards-history/) -----
+
+    def _history(self):
+        folder = dashboards_store.history_dir()
+        if not folder.is_dir():
+            return []
+        return sorted(p.name for p in folder.iterdir() if p.is_file())
+
+    def test_first_write_of_the_day_creates_a_copy_later_writes_do_not(self):
+        import datetime
+        day = datetime.date(2026, 3, 4)
+        dashboards_store.save_document(self._doc("matin"), today=day)
+        name = "dashboards-2026-03-04.json"
+        self.assertIn(name, self._history())
+        copy_path = dashboards_store.history_dir() / name
+        first = json.loads(copy_path.read_text(encoding="utf-8"))
+        self.assertEqual(first["dashboards"][0]["id"], "matin")
+        # Une seconde écriture le même jour n'écrase pas la copie : elle
+        # garde l'état du matin.
+        dashboards_store.save_document(self._doc("soir"), today=day)
+        still = json.loads(copy_path.read_text(encoding="utf-8"))
+        self.assertEqual(still["dashboards"][0]["id"], "matin")
+        self.assertEqual(self._history().count(name), 1)
+
+    def test_pruning_keeps_only_the_seven_most_recent_copies(self):
+        import datetime
+        for day in range(1, 10):  # neuf jours d'écritures
+            dashboards_store.save_document(self._doc(f"d{day}"),
+                                           today=datetime.date(2026, 3, day))
+        names = [n for n in self._history() if n.startswith("dashboards-2026-03")]
+        self.assertEqual(len(names), 7)
+        # Le tri par nom est chronologique : les deux premiers jours partent.
+        self.assertNotIn("dashboards-2026-03-01.json", names)
+        self.assertNotIn("dashboards-2026-03-02.json", names)
+        self.assertIn("dashboards-2026-03-09.json", names)
+
+    def test_a_copy_failure_never_fails_the_save(self):
+        import datetime
+        real_write = dashboards_store.atomic_write
+
+        def flaky(path, data):
+            if "dashboards-history" in str(path):
+                raise OSError("disque plein")
+            return real_write(path, data)
+
+        with mock.patch.object(dashboards_store, "atomic_write", side_effect=flaky):
+            with self.assertLogs("dashboards_store", level="ERROR"):
+                rev = dashboards_store.save_document(self._doc("d1"), today=datetime.date(2026, 3, 4))
+        self.assertTrue(rev)
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "d1")
+
+    def test_delete_keeps_the_dated_copies(self):
+        import datetime
+        dashboards_store.save_document(self._doc(), today=datetime.date(2026, 3, 4))
+        self.assertIn("dashboards-2026-03-04.json", self._history())
+        self.client.delete("/api/dashboards")
+        self.assertIn("dashboards-2026-03-04.json", self._history())
+
+    def _write_copy(self, name, content):
+        folder = dashboards_store.history_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / name
+        if isinstance(content, (dict, list)):
+            path.write_text(json.dumps(content), encoding="utf-8")
+        else:
+            path.write_text(content, encoding="utf-8")
+        return path
+
+    # ----- API des copies : listage -----
+
+    def test_list_copies_empty_without_a_history(self):
+        body = self.client.get("/api/dashboards/copies").get_json()
+        self.assertTrue(body["success"])
+        self.assertEqual(body["copies"], [])
+
+    def test_list_copies_summarizes_newest_first(self):
+        two = {"v": 1, "active": "a", "dashboards": [
+            {"id": "a", "name": "Alpha", "items": [{"spec": {}}, {"spec": {}}]},
+            {"id": "b", "name": "Beta", "items": []},
+        ]}
+        self._write_copy("dashboards-2026-03-04.json", self._doc("un"))
+        self._write_copy("dashboards-2026-03-06.json", two)
+        self._write_copy("dashboards-2026-03-05.json", self._doc("trois"))
+        copies = self.client.get("/api/dashboards/copies").get_json()["copies"]
+        self.assertEqual([c["id"] for c in copies],
+                         ["dashboards-2026-03-06.json", "dashboards-2026-03-05.json",
+                          "dashboards-2026-03-04.json"])
+        first = copies[0]
+        self.assertEqual(first["date"], "2026-03-06")
+        self.assertNotIn("time", first)
+        self.assertGreater(first["bytes"], 0)
+        self.assertEqual(first["dashboards"],
+                         [{"name": "Alpha", "items": 2}, {"name": "Beta", "items": 0}])
+        # Tableau sans nom : chaîne vide, jamais absent.
+        self.assertEqual(copies[2]["dashboards"][0]["name"], "T")
+
+    def test_list_copies_marks_a_corrupt_copy_without_a_summary(self):
+        self._write_copy("dashboards-2026-03-04.json", "{pas du json")
+        self._write_copy("dashboards-2026-03-05.json", self._doc())
+        copies = self.client.get("/api/dashboards/copies").get_json()["copies"]
+        self.assertEqual(len(copies), 2)
+        corrupt = copies[1]
+        self.assertEqual(corrupt["id"], "dashboards-2026-03-04.json")
+        self.assertTrue(corrupt["corrupt"])
+        self.assertNotIn("dashboards", corrupt)
+        self.assertIn("dashboards", copies[0])
+
+    def test_list_copies_exposes_the_time_of_a_safety_copy(self):
+        self._write_copy("dashboards-2026-03-04-14h05m09s.json", self._doc())
+        copies = self.client.get("/api/dashboards/copies").get_json()["copies"]
+        self.assertEqual(copies[0]["date"], "2026-03-04")
+        self.assertEqual(copies[0]["time"], "14:05:09")
+
+    # ----- API des copies : restauration -----
+
+    def test_restore_copy_replaces_the_document_and_keeps_a_safety_copy(self):
+        rev_b = self.client.put("/api/dashboards", json=self._doc("avant")).get_json()["rev"]
+        self._write_copy("dashboards-2026-03-04.json", self._doc("copie"))
+        response = self.client.post("/api/dashboards/copies/dashboards-2026-03-04.json/restore")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertTrue(body["success"])
+        self.assertEqual(body["document"]["dashboards"][0]["id"], "copie")
+        self.assertEqual(body["rev"], self._status()["rev"])
+        self.assertNotEqual(body["rev"], rev_b)
+        # L'état d'avant la restauration est copié sous un nom horodaté.
+        import re
+        timed = re.compile(r"^dashboards-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}h[0-9]{2}m[0-9]{2}s\.json$")
+        safety = [n for n in self._history() if timed.match(n)]
+        self.assertEqual(len(safety), 1)
+        saved = json.loads((dashboards_store.history_dir() / safety[0]).read_text(encoding="utf-8"))
+        self.assertEqual(saved["dashboards"][0]["id"], "avant")
+        # …et elle est listée avec son heure.
+        copies = self.client.get("/api/dashboards/copies").get_json()["copies"]
+        self.assertEqual(copies[0]["id"], safety[0])
+        self.assertIn("time", copies[0])
+
+    def test_restore_copy_without_a_current_document_creates_no_safety_copy(self):
+        import re
+        timed = re.compile(r"^dashboards-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}h[0-9]{2}m[0-9]{2}s\.json$")
+        self._write_copy("dashboards-2026-03-04.json", self._doc("copie"))
+        response = self.client.post("/api/dashboards/copies/dashboards-2026-03-04.json/restore")
+        self.assertEqual(response.status_code, 200)
+        safety = [n for n in self._history() if timed.match(n)]
+        self.assertEqual(safety, [])
+
+    def test_restore_copy_rejects_unknown_and_malformed_names(self):
+        self._write_copy("dashboards-2026-03-04.json", self._doc())
+        for name in ("dashboards-1999-01-01.json",        # absente
+                     "dashboards-2026-3-4.json",          # mal paddée
+                     "dashboards-2026-03-04.json.bak",    # pas une copie
+                     "dashboards.json",
+                     "..%2F..%2Fsettings.json"):          # injection de chemin
+            response = self.client.post(f"/api/dashboards/copies/{name}/restore")
+            self.assertEqual(response.status_code, 404, name)
+            body = response.get_json()
+            if body is not None:  # la traversée échoue au routage, sans JSON
+                self.assertEqual(body["error"], "no-copy")
+
+    def test_restore_copy_of_a_corrupt_copy_is_404(self):
+        self._write_copy("dashboards-2026-03-04.json", "{corrompu")
+        response = self.client.post("/api/dashboards/copies/dashboards-2026-03-04.json/restore")
+        self.assertEqual(response.status_code, 404)
+        # Le document courant n'a pas été touché.
+        self.assertIsNone(self._status()["document"])
+
+    def test_restore_copy_leaves_a_corrupt_current_file_as_proof(self):
+        self.client.put("/api/dashboards", json=self._doc("d1"))
+        path = dashboards_store.dashboards_path()
+        path.write_bytes(b"{corrompu")
+        self._write_copy("dashboards-2026-03-04.json", self._doc("copie"))
+        response = self.client.post("/api/dashboards/copies/dashboards-2026-03-04.json/restore")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(path.with_name(path.name + ".corrupt").read_bytes(), b"{corrompu")
+        self.assertEqual(self._status()["document"]["dashboards"][0]["id"], "copie")
+
     def test_image_files_lists_image_tiles_only(self):
         image = lambda name: {"size": "S", "spec": {"view": {"chart": "image", "image": {"file": name}}}}
         doc = {"v": 1, "dashboards": [

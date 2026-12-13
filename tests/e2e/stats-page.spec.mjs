@@ -2945,6 +2945,92 @@ test('« Annuler » restaure la carte supprimée', async ({ page, request }) => 
   expect(errors).toEqual([]);
 });
 
+test('« Annuler » restaure le tableau de bord supprimé, à sa place et actif', async ({ page, request }) => {
+  const errors = await openStats(page);
+  const first = (await snapshot(page)).dashboard;
+
+  // Un second tableau, actif (la duplication le rend actif).
+  await dashboardAction(page, 'duplicate-dashboard');
+  await expect.poll(async () => (await snapshot(page)).dashboards.length).toBe(2);
+  const copy = (await snapshot(page)).dashboard;
+  expect(copy.id).not.toBe(first.id);
+  await expect.poll(async () => (await savedDoc(request))?.active).toBe(copy.id);
+
+  // Suppression confirmée : le premier tableau redevient actif.
+  await dashboardAction(page, 'delete-dashboard');
+  await page.locator('.gcm-confirm-modal [data-gcm-role="confirm"]').click();
+  await expect.poll(async () => (await snapshot(page)).dashboards.length).toBe(1);
+  expect((await snapshot(page)).dashboard.id).toBe(first.id);
+
+  // « Annuler » dans le toast : le tableau revient à sa place (2ᵉ) et actif.
+  const undo = page.locator('.gcm-toast.show .gcm-toast-action');
+  await expect(undo).toHaveText('Annuler');
+  await undo.click();
+  await expect.poll(async () => (await snapshot(page)).dashboards.length).toBe(2);
+  const snap = await snapshot(page);
+  expect(snap.dashboards.map((d) => d.id)).toEqual([first.id, copy.id]);
+  expect(snap.dashboard.id).toBe(copy.id);
+  expect(snap.dashboard.name).toBe(copy.name);
+
+  // Le fichier serveur finit avec les deux tableaux, actif sur le restauré.
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.map((d) => d.id)).toEqual([first.id, copy.id]);
+  await expect.poll(async () => (await savedDoc(request))?.active).toBe(copy.id);
+  expect(errors).toEqual([]);
+});
+
+test('« Restaurer une copie… » ramène les tableaux de la copie choisie', async ({ page, request }) => {
+  const errors = await openStats(page);
+
+  // État A : le tableau renommé, enregistré.
+  await page.locator('#btnStatsRename').click();
+  await page.locator('#statsRenameInput').fill('État A');
+  await page.locator('#statsRenameForm button[type="submit"]').click();
+  await expect(page.locator('#statsDashboardName')).toHaveText('État A');
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.name).toBe('État A');
+
+  // Copie datée déterministe, écrite directement dans le runtime E2E : la
+  // copie du jour posée par le serveur contiendrait « État A » ou « État B »
+  // selon le timing (et le premier écrit de la journée pour les specs
+  // précédents) — une copie au passé lointain ne bouge pas.
+  const docA = await savedDoc(request);
+  const historyDir = path.join(process.env.MYGCFLOW_E2E_RUNTIME, 'config', 'dashboards-history');
+  fs.mkdirSync(historyDir, { recursive: true });
+  fs.writeFileSync(path.join(historyDir, 'dashboards-2024-12-25.json'), JSON.stringify(docA));
+
+  // État B : le tableau renommé à nouveau, enregistré.
+  await page.locator('#btnStatsRename').click();
+  await page.locator('#statsRenameInput').fill('État B');
+  await page.locator('#statsRenameForm button[type="submit"]').click();
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.name).toBe('État B');
+
+  // La copie posée est listée avec sa date en lisible et son résumé.
+  await page.locator('#btnStatsDashboards').click();
+  await page.locator('#statsDashboardMenu [data-action="restore-copies"]').click();
+  const modal = page.locator('#statsCopiesModal');
+  await expect(modal).toBeVisible();
+  const row = modal.locator('[data-copy-id="dashboards-2024-12-25.json"]');
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('25 décembre 2024');
+  await expect(row).toContainText('1 tableau');
+  await expect(row).toContainText('État A');
+
+  // Confirmation (destructeur pour l'état courant, copié au préalable),
+  // puis le document de la copie est adopté : rien à enregistrer.
+  await row.locator('[data-restore-copy]').click();
+  await page.locator('.gcm-confirm-modal [data-gcm-role="confirm"]').click();
+  await expect(modal).toBeHidden();
+  await expect(page.locator('#statsDashboardName')).toHaveText('État A');
+  expect((await snapshot(page)).save.dirty).toBe(false);
+  await expect.poll(async () => (await savedDoc(request))?.dashboards?.[0]?.name).toBe('État A');
+
+  // L'état B survit dans la copie de prudence horodatée, listée avec l'heure.
+  await expect.poll(async () => {
+    const copies = (await (await request.get('/api/dashboards/copies')).json()).copies;
+    return copies.some((copy) => copy.time && copy.dashboards?.[0]?.name === 'État B');
+  }).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test('« réduire les animations » est respecté par les graphiques', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = await openStats(page);

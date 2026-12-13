@@ -64,14 +64,14 @@ Le serveur ne fait que servir les colonnes et le fichier des tableaux de bord.
 
 | Fichier | Rôle |
 |---|---|
-| `blueprints/statistics.py` | `/stats`, `GET /api/stats/finds`, `GET /api/stats/dnf`, `GET /api/stats/owned`, `GET/PUT/DELETE /api/dashboards`, `PUT /api/dashboards/<id>` (secours à la fermeture) |
+| `blueprints/statistics.py` | `/stats`, `GET /api/stats/finds`, `GET /api/stats/dnf`, `GET /api/stats/owned`, `GET/PUT/DELETE /api/dashboards`, `PUT /api/dashboards/<id>` (secours à la fermeture), `GET /api/dashboards/copies`, `POST /api/dashboards/copies/<nom>/restore` |
 | `stats_finds.py` | Trouvailles en colonnes (chaînes codées par dictionnaire, ETag) |
-| `dashboards_store.py` | `dashboards.json` dans le répertoire de config : forme, version, taille ≤ 1 Mo, révision (sha1), restauration `.bak` |
+| `dashboards_store.py` | `dashboards.json` dans le répertoire de config : forme, version, taille ≤ 1 Mo, révision (sha1), restauration `.bak`, copies datées de `dashboards-history/` |
 | `dashboard_saver.mjs` | File d'écriture : une requête en vol, rétention après échec, ordre causal writer/seq ; requête de secours à la fermeture (`closingSaveRequest`) |
 | `templates/stats_page.html` | Gabarit : barre, grille, galerie, éditeur, renommage |
 | `templates/_app_header.html` | En-tête commun aux quatre pages (lien actif selon `mode`) |
 | `static/js/stats_page.js` | Point d'entrée : suivi du thème et de la date du jour, relevé E2E (`getStatsPageSnapshot`), démarrage |
-| `static/js/stats_page_*.js` | Câblage DOM, un module par fonction : `state` (état partagé, constantes, `readTokens`), `data` (chargement des sources), `save` (sauvegarde), `dashboard` (barre, tableaux, filtres, renommer), `cards` (cartes et dessin), `card_actions` (menu d'une carte, glisser, redimensionner), `links` (carte filtrée, panneau vidéo), `video`, `exports` (valeurs, PNG, SVG, image du tableau, impression), `gallery`, `editor`, `present`, `themes` (thèmes de couleurs : application et panneau « Couleurs ») |
+| `static/js/stats_page_*.js` | Câblage DOM, un module par fonction : `state` (état partagé, constantes, `readTokens`), `data` (chargement des sources), `save` (sauvegarde), `dashboard` (barre, tableaux, filtres, renommer), `copies` (restauration d'une copie datée), `cards` (cartes et dessin), `card_actions` (menu d'une carte, glisser, redimensionner), `links` (carte filtrée, panneau vidéo), `video`, `exports` (valeurs, PNG, SVG, image du tableau, impression), `gallery`, `editor`, `present`, `themes` (thèmes de couleurs : application et panneau « Couleurs ») |
 | `static/js/stats_filters_ui.js` | Formulaire de filtres (boutons à bascule, Tom Select, comptes à facettes) : tableau de bord et éditeur |
 | `static/js/chart_filters.mjs` | Pur : valeurs proposées par champ (avec comptes), résumé, nettoyage |
 | `static/js/app_quit.js` | « Quitter » (sorti de ui.js, partagé avec les pages carte) |
@@ -2024,6 +2024,54 @@ illisible est distingué d'un fichier absent, la page propose de restaurer la
 copie `.bak` (`POST /api/dashboards/restore` ; le corrompu est conservé sous
 `.corrupt`, comme à toute écriture par-dessus un fichier illisible — la
 `.bak` reste la dernière copie valide).
+
+### Filet contre les erreurs de manipulation
+
+Le `.bak` ne protège que d'un fichier corrompu : il est réécrit à chaque
+sauvegarde et suivrait donc une erreur de manipulation. Trois protections
+s'ajoutent (2026-12) :
+
+- **Suppression d'un tableau annulable** : « Supprimer ce tableau de bord »
+  capture le tableau et son index avant la mutation ; le toast « Tableau de
+  bord « … » supprimé. » porte un « Annuler » qui le restaure exactement à
+  sa place et le rend actif à nouveau — un seul niveau d'annulation, comme
+  les actions sur les graphiques (`withUndo`). Pas de rechargement Évolution
+  à l'annulation : le tableau restauré était actif avant sa suppression, ses
+  tables sont mémoïsées.
+- **Copies datées automatiques** (`dashboards-history/`, à côté de
+  `dashboards.json`) : à chaque écriture réussie du document (`save_document`
+  et `save_dashboard`, factorisé dans `_write_data_locked`), si aucune copie
+  n'existe pour la date du jour, le NOUVEAU contenu est écrit dans
+  `dashboards-YYYY-MM-DD.json` — une copie par jour d'activité au plus, la
+  première écriture du jour la pose et les suivantes ne l'écrasent pas (elle
+  garde l'état du matin). La copie est écrite même quand le fichier
+  principal n'existait pas avant. Rétention : les **7 fichiers les plus
+  récents** du dossier sont conservés, élagage à chaque écriture — le tri
+  par nom est chronologique, à ceci près que l'extension fausse l'ordre des
+  copies d'un même jour (« - » < « . ») : la clef est le nom SANS extension
+  (`_copy_sort_key`). La copie est best-effort : une erreur n'échoue jamais
+  la sauvegarde (try/except + log). `DELETE /api/dashboards` ne touche PAS
+  aux copies — c'est leur raison d'être : revenir d'un effacement.
+- **Restauration** : entrée « Restaurer une copie… » du menu des tableaux
+  (`#statsCopiesModal`, `stats_page_copies.js`) — la liste est lue à
+  l'ouverture, « Aucune copie » si vide. `GET /api/dashboards/copies`
+  renvoie les copies la plus récente d'abord, chacune résumée en la
+  reparsant (`{ id, date, bytes, dashboards: [{ name, items }] }`, `time`
+  en plus pour les horodatées ; sept au plus, ≤ 1 Mo — coût négligeable) ;
+  une copie illisible est listée avec `corrupt: true`, sans résumé ni
+  bouton. `POST /api/dashboards/copies/<nom>/restore` copie d'abord le
+  document actuel — s'il existe et est lisible — sous
+  `dashboards-YYYY-MM-DD-HHhMMmSSs.json` (horodatée pour ne pas entrer en
+  collision avec la copie du jour ; elle compte dans la rétention de 7,
+  ce qui rend la restauration elle-même réversible), puis écrit le contenu
+  validé de la copie dans `dashboards.json` par le même chemin sécurisé
+  (`.corrupt` si illisible, `atomic_write`) et renvoie
+  `{ success, rev, document }`. Le nom est validé contre une regex stricte
+  (`COPY_RE`) : 404 s'il ne matche pas, si la copie est absente ou
+  illisible. La page adopte alors le document et la révision retournés —
+  même chemin que « Reprendre l'autre version » du conflit
+  (`normalizeDocument`, `state.docRev`, `state.docDirty = false`) — et
+  redessine.
 
 Éditeur : le formulaire est relu en description, normalisé, puis recalé
 dessus (une combinaison impossible est réparée sous les yeux de

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 11:06+0100\n"
+"POT-Creation-Date: 2026-12-13 13:47+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -938,21 +938,22 @@ msgstr "Confirm"
 #: blueprints/core.py:231 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:1641 static/js/parcours_plan.mjs:934
 #: static/js/stats_page_card_actions.js:45
-#: static/js/stats_page_dashboard.js:801 static/js/stats_page_links.js:256
-#: static/js/stats_page_links.js:352 static/js/stats_page_video.js:75
-#: templates/menu_data.html:127 templates/menu_data.html:586
-#: templates/menu_data.html:616 templates/menu_data.html:646
-#: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
-#: templates/menu_data_parcours.html:629 templates/menu_images.html:118
-#: templates/menu_stats.html:71 templates/menu_style.html:362
-#: templates/menu_style.html:387 templates/menu_style.html:412
-#: templates/menu_style.html:440 templates/menu_style.html:471
-#: templates/menu_style.html:499 templates/modal_evolution.html:18
-#: templates/modal_evolution.html:60 templates/modal_evolution.html:84
-#: templates/modal_loading.html:14 templates/stats_page.html:599
-#: templates/stats_page.html:674 templates/stats_page.html:768
-#: templates/stats_page.html:817 templates/stats_page.html:837
-#: templates/stats_page.html:860 templates/stats_page.html:991
+#: static/js/stats_page_dashboard.js:720 static/js/stats_page_dashboard.js:838
+#: static/js/stats_page_links.js:256 static/js/stats_page_links.js:352
+#: static/js/stats_page_video.js:75 templates/menu_data.html:127
+#: templates/menu_data.html:586 templates/menu_data.html:616
+#: templates/menu_data.html:646 templates/menu_data_parcours.html:297
+#: templates/menu_data_parcours.html:463 templates/menu_data_parcours.html:629
+#: templates/menu_images.html:118 templates/menu_stats.html:71
+#: templates/menu_style.html:362 templates/menu_style.html:387
+#: templates/menu_style.html:412 templates/menu_style.html:440
+#: templates/menu_style.html:471 templates/menu_style.html:499
+#: templates/modal_evolution.html:18 templates/modal_evolution.html:60
+#: templates/modal_evolution.html:84 templates/modal_loading.html:14
+#: templates/stats_page.html:599 templates/stats_page.html:674
+#: templates/stats_page.html:768 templates/stats_page.html:817
+#: templates/stats_page.html:837 templates/stats_page.html:886
+#: templates/stats_page.html:1017
 msgid "Annuler"
 msgstr "Cancel"
 
@@ -1947,7 +1948,7 @@ msgstr "This music cannot be played (unsupported format or damaged file)."
 #: static/js/ui.js:10231 static/js/ui.js:10285 static/js/ui.js:10293
 #: static/js/ui.js:10301 static/js/ui.js:10442 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:392
-#: templates/stats_page.html:930
+#: templates/stats_page.html:956
 msgid "Musique"
 msgstr "Music"
 
@@ -6507,7 +6508,7 @@ msgstr ""
 "Drag this button into your browser's bookmark bar, then click it from a "
 "geocaching.com page."
 
-#: static/js/images_panels.js:563 static/js/stats_page_dashboard.js:60
+#: static/js/images_panels.js:563 static/js/stats_page_dashboard.js:61
 #: static/js/stats_page_gallery.js:103 static/js/stats_page_image.js:82
 #: static/js/stats_page_image.js:155 templates/stats_page.html:787
 msgid "Image"
@@ -6679,8 +6680,8 @@ msgstr "This image will be permanently deleted from the library."
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:417
-#: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:694
-#: static/js/stats_page_dashboard.js:703 static/js/stats_page_themes.js:342
+#: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:701
+#: static/js/stats_page_dashboard.js:740 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:5324
 #: templates/menu_filtre.html:87 templates/menu_style.html:388
 #: templates/modal_evolution.html:85
@@ -7884,8 +7885,9 @@ msgstr "Flash"
 #: templates/stats_page.html:653 templates/stats_page.html:688
 #: templates/stats_page.html:697 templates/stats_page.html:710
 #: templates/stats_page.html:726 templates/stats_page.html:782
-#: templates/stats_page.html:830 templates/stats_page.html:851
-#: templates/stats_page.html:875
+#: templates/stats_page.html:830 templates/stats_page.html:852
+#: templates/stats_page.html:864 templates/stats_page.html:877
+#: templates/stats_page.html:901
 msgid "Fermer"
 msgstr "Close"
 
@@ -8757,7 +8759,7 @@ msgstr "Lodging"
 msgid "Ravitaillement / eau"
 msgstr "Supplies / water"
 
-#: static/js/parcours_labels.mjs:122 static/js/stats_page_dashboard.js:107
+#: static/js/parcours_labels.mjs:122 static/js/stats_page_dashboard.js:108
 #: templates/menu_data_parcours.html:603
 msgid "Personnalisée…"
 msgstr "Custom…"
@@ -8892,7 +8894,7 @@ msgid "1 trouvaille"
 msgstr "1 find"
 
 #: static/js/parcours_labels.mjs:280 static/js/parcours_list.mjs:792
-#: static/js/stats_page_dashboard.js:320 static/js/zone_layer.js:1290
+#: static/js/stats_page_dashboard.js:321 static/js/zone_layer.js:1290
 #: static/js/zone_layer.js:1325 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} trouvailles"
@@ -9122,7 +9124,7 @@ msgstr "Duplicate trip"
 #: static/js/stats_page_cards.js:462 templates/app.html:274
 #: templates/app.html:275 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
-#: templates/guide.html:857 templates/menu_animation.html:51
+#: templates/guide.html:858 templates/menu_animation.html:51
 #: templates/menu_data.html:271 templates/menu_data.html:427
 #: templates/menu_data_evolution.html:35 templates/menu_zones.html:188
 #: templates/stats_page.html:124
@@ -11304,7 +11306,7 @@ msgstr "Set as default"
 msgid "Thème par défaut"
 msgstr "Default theme"
 
-#: static/js/profiles.js:1140 static/js/stats_page.js:542
+#: static/js/profiles.js:1140 static/js/stats_page.js:544
 #: templates/menu_style.html:430
 msgid "Modifications non enregistrées"
 msgstr "Unsaved changes"
@@ -11498,7 +11500,7 @@ msgid "La vidéo n’a pas pu être supprimée."
 msgstr "The video could not be deleted."
 
 #: static/js/recent_videos.js:119 templates/modal_video_ready.html:39
-#: templates/stats_page.html:993
+#: templates/stats_page.html:1019
 msgid "Afficher dans le dossier"
 msgstr "Show in folder"
 
@@ -11574,7 +11576,7 @@ msgstr "Tip"
 
 #: static/js/recording_perf.js:201 templates/guide.html:260
 #: templates/menu_filtre.html:85 templates/menu_informations.html:412
-#: templates/stats_page.html:675 templates/stats_page.html:861
+#: templates/stats_page.html:675 templates/stats_page.html:887
 msgid "Appliquer"
 msgstr "Apply"
 
@@ -11750,7 +11752,7 @@ msgstr "People"
 msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr "Your finds are too uniform to be filtered."
 
-#: static/js/stats_filters_ui.js:190 static/js/stats_page_dashboard.js:728
+#: static/js/stats_filters_ui.js:190 static/js/stats_page_dashboard.js:765
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr "Remove the ${field} filter"
@@ -11763,11 +11765,11 @@ msgstr "Several attributes: a cache must have all of them."
 msgid "Aucun filtre"
 msgstr "No filter"
 
-#: static/js/stats_page.js:541
+#: static/js/stats_page.js:543
 msgid "Fermer sans enregistrer les modifications ?"
 msgstr "Close without saving changes?"
 
-#: static/js/stats_page.js:548
+#: static/js/stats_page.js:550
 msgid "Fermer sans enregistrer"
 msgstr "Close without saving"
 
@@ -11847,12 +11849,12 @@ msgstr "These filters replace the dashboard ones: ${what}"
 msgid "Glisser pour redimensionner"
 msgstr "Drag to resize"
 
-#: static/js/stats_page_cards.js:298 static/js/stats_page_dashboard.js:344
+#: static/js/stats_page_cards.js:298 static/js/stats_page_dashboard.js:345
 #, python-brace-format
 msgid "Jeu « ${name} »"
 msgstr "Dataset “${name}”"
 
-#: static/js/stats_page_cards.js:300 static/js/stats_page_dashboard.js:346
+#: static/js/stats_page_cards.js:300 static/js/stats_page_dashboard.js:347
 #, python-brace-format
 msgid "${names} : données indisponibles"
 msgstr "${names}: data unavailable"
@@ -12008,209 +12010,268 @@ msgstr "Year-to-date comparison: every period stops on ${date}."
 msgid "Aucune donnée sur cette période."
 msgstr "No data in this period."
 
-#: static/js/stats_page_dashboard.js:52
+#: static/js/stats_page_copies.js:29
 #, python-brace-format
-msgid "Jeu ${id}"
-msgstr "Dataset ${id}"
+msgid "${date} à ${time}"
+msgstr "${date} at ${time}"
 
-#: static/js/stats_page_dashboard.js:91
-#, python-brace-format
-msgid "${period} (tableau de bord)"
-msgstr "${period} (dashboard)"
+#: static/js/stats_page_copies.js:37
+msgid "1 tableau"
+msgstr "1 dashboard"
 
-#: static/js/stats_page_dashboard.js:188
-#, python-brace-format
-msgid "${n} périodes"
-msgstr "${n} periods"
-
-#: static/js/stats_page_dashboard.js:189
-#, python-brace-format
-msgid "${a} vs ${b}"
-msgstr "${a} vs ${b}"
-
-#: static/js/stats_page_dashboard.js:242 static/js/stats_page_dashboard.js:366
-#: static/js/stats_page_dashboard.js:473 static/js/stats_page_dashboard.js:493
-#: static/js/stats_page_dashboard.js:650 static/js/stats_page_dashboard.js:670
-#: static/js/stats_page_data.js:249 static/js/stats_page_exports.js:268
-#: static/js/stats_page_exports.js:295 static/js/stats_page_video.js:1511
-#: static/js/stats_page_video.js:1903
-msgid "Mon tableau de bord"
-msgstr "My dashboard"
-
-#: static/js/stats_page_dashboard.js:248
+#: static/js/stats_page_copies.js:37 static/js/stats_page_dashboard.js:249
 #, python-brace-format
 msgid "${n} tableaux"
 msgstr "${n} dashboards"
 
-#: static/js/stats_page_dashboard.js:251 static/js/stats_page_exports.js:231
+#: static/js/stats_page_copies.js:38
+msgid "1 graphique"
+msgstr "1 chart"
+
+#: static/js/stats_page_copies.js:38
+#, python-brace-format
+msgid "${n} graphiques"
+msgstr "${n} charts"
+
+#: static/js/stats_page_copies.js:56
+msgid "Copie illisible : elle ne peut pas être restaurée."
+msgstr "Unreadable copy: it cannot be restored."
+
+#: static/js/stats_page_copies.js:64 static/js/stats_page_dashboard.js:243
+#: static/js/stats_page_dashboard.js:367 static/js/stats_page_dashboard.js:479
+#: static/js/stats_page_dashboard.js:499 static/js/stats_page_dashboard.js:657
+#: static/js/stats_page_dashboard.js:677 static/js/stats_page_data.js:249
+#: static/js/stats_page_exports.js:268 static/js/stats_page_exports.js:295
+#: static/js/stats_page_video.js:1511 static/js/stats_page_video.js:1903
+msgid "Mon tableau de bord"
+msgstr "My dashboard"
+
+#: static/js/stats_page_copies.js:73 static/js/stats_page_copies.js:164
+#: static/js/stats_page_save.js:183
+msgid "Restaurer"
+msgstr "Restore"
+
+#: static/js/stats_page_copies.js:95
+msgid "Les copies n'ont pas pu être lues."
+msgstr "The copies could not be read."
+
+#: static/js/stats_page_copies.js:95 static/js/stats_page_copies.js:119
+#: static/js/stats_page_copies.js:124 static/js/stats_page_copies.js:161
+#: templates/stats_page.html:851
+msgid "Restaurer une copie"
+msgstr "Restore a copy"
+
+#: static/js/stats_page_copies.js:119 static/js/stats_page_copies.js:124
+msgid "La restauration de la copie a échoué."
+msgstr "The copy could not be restored."
+
+#: static/js/stats_page_copies.js:145
+#, python-brace-format
+msgid "Copie du ${date} restaurée."
+msgstr "Copy of ${date} restored."
+
+#: static/js/stats_page_copies.js:160
+#, python-brace-format
+msgid ""
+"Restaurer la copie du ${date} ? Les tableaux de bord actuels seront "
+"remplacés — leur état est copié au préalable, pour pouvoir revenir."
+msgstr ""
+"Restore the copy of ${date}? The current dashboards will be replaced — "
+"their state is copied first, so you can go back."
+
+#: static/js/stats_page_dashboard.js:53
+#, python-brace-format
+msgid "Jeu ${id}"
+msgstr "Dataset ${id}"
+
+#: static/js/stats_page_dashboard.js:92
+#, python-brace-format
+msgid "${period} (tableau de bord)"
+msgstr "${period} (dashboard)"
+
+#: static/js/stats_page_dashboard.js:189
+#, python-brace-format
+msgid "${n} périodes"
+msgstr "${n} periods"
+
+#: static/js/stats_page_dashboard.js:190
+#, python-brace-format
+msgid "${a} vs ${b}"
+msgstr "${a} vs ${b}"
+
+#: static/js/stats_page_dashboard.js:252 static/js/stats_page_exports.js:231
 #, python-brace-format
 msgid "Évolution · ${name}"
 msgstr "Evolution · ${name}"
 
-#: static/js/stats_page_dashboard.js:269
+#: static/js/stats_page_dashboard.js:270
 msgid "Ce jeu Évolution n'existe plus."
 msgstr "This Evolution dataset no longer exists."
 
-#: static/js/stats_page_dashboard.js:273
+#: static/js/stats_page_dashboard.js:274
 #, python-brace-format
 msgid "Jeu « ${name} » : données indisponibles"
 msgstr "Dataset “${name}”: data unavailable"
 
-#: static/js/stats_page_dashboard.js:286
+#: static/js/stats_page_dashboard.js:287
 #, python-brace-format
 msgid "Données au ${date} (dernier export) : les périodes en cours s'arrêtent là"
 msgstr "Data as of ${date} (latest export): current periods stop there"
 
-#: static/js/stats_page_dashboard.js:287
+#: static/js/stats_page_dashboard.js:288
 #, python-brace-format
 msgid "Données au ${date} (dernier export)"
 msgstr "Data as of ${date} (latest export)"
 
-#: static/js/stats_page_dashboard.js:289
+#: static/js/stats_page_dashboard.js:290
 #, python-brace-format
 msgid "${n} caches publiées"
 msgstr "${n} published caches"
 
-#: static/js/stats_page_dashboard.js:297
+#: static/js/stats_page_dashboard.js:298
 msgid ""
 "Favoris, trouvailles, altitude, Premium : réimportez vos exports pour les"
 " obtenir"
 msgstr "Favorites, finds, elevation, Premium: re-import your exports to get them"
 
-#: static/js/stats_page_dashboard.js:299
+#: static/js/stats_page_dashboard.js:300
 #, python-brace-format
 msgid "${n} archivages datés"
 msgstr "${n} dated archivals"
 
-#: static/js/stats_page_dashboard.js:310
+#: static/js/stats_page_dashboard.js:311
 msgid "1 archivée sans date, non comptée"
 msgstr "1 archived without a date, not counted"
 
-#: static/js/stats_page_dashboard.js:310
+#: static/js/stats_page_dashboard.js:311
 #, python-brace-format
 msgid "${n} archivées sans date, non comptées"
 msgstr "${n} archived without a date, not counted"
 
-#: static/js/stats_page_dashboard.js:311
+#: static/js/stats_page_dashboard.js:312
 msgid "1 archivée sans date, comptée active"
 msgstr "1 archived without a date, counted as active"
 
-#: static/js/stats_page_dashboard.js:311
+#: static/js/stats_page_dashboard.js:312
 #, python-brace-format
 msgid "${n} archivées sans date, comptées actives"
 msgstr "${n} archived without a date, counted as active"
 
-#: static/js/stats_page_dashboard.js:313
+#: static/js/stats_page_dashboard.js:314
 #, python-brace-format
 msgid "1 archivée sans date, retirée ${days} jours après sa publication"
 msgstr "1 archived without a date, removed ${days} days after publication"
 
-#: static/js/stats_page_dashboard.js:314
+#: static/js/stats_page_dashboard.js:315
 #, python-brace-format
 msgid "${n} archivées sans date, retirées ${days} jours après leur publication"
 msgstr "${n} archived without a date, removed ${days} days after publication"
 
-#: static/js/stats_page_dashboard.js:322
+#: static/js/stats_page_dashboard.js:323
 #, python-brace-format
 msgid "${n} DNF"
 msgstr "${n} DNFs"
 
-#: static/js/stats_page_dashboard.js:323
+#: static/js/stats_page_dashboard.js:324
 #, python-brace-format
 msgid "${n} caches posées"
 msgstr "${n} hidden caches"
 
-#: static/js/stats_page_dashboard.js:324
+#: static/js/stats_page_dashboard.js:325
 #, python-brace-format
 msgid "${n} trouvailles reçues"
 msgstr "${n} finds received"
 
-#: static/js/stats_page_dashboard.js:333
+#: static/js/stats_page_dashboard.js:334
 #, python-brace-format
 msgid "${n} avec les filtres"
 msgstr "${n} with the filters"
 
-#: static/js/stats_page_dashboard.js:337
+#: static/js/stats_page_dashboard.js:338
 #, python-brace-format
 msgid "${n} sans date de trouvaille, non comptées"
 msgstr "${n} without a find date, not counted"
 
-#: static/js/stats_page_dashboard.js:375
+#: static/js/stats_page_dashboard.js:376
 msgid "Nouveau tableau de bord…"
 msgstr "New dashboard…"
 
-#: static/js/stats_page_dashboard.js:376
+#: static/js/stats_page_dashboard.js:377
 msgid "Dupliquer ce tableau de bord"
 msgstr "Duplicate this dashboard"
 
-#: static/js/stats_page_dashboard.js:384
+#: static/js/stats_page_dashboard.js:385
 msgid "Importer un tableau de bord…"
 msgstr "Import a dashboard…"
 
-#: static/js/stats_page_dashboard.js:385 static/js/stats_page_dashboard.js:409
+#: static/js/stats_page_dashboard.js:386 static/js/stats_page_dashboard.js:415
 msgid "Exporter ce tableau de bord (fichier)"
 msgstr "Export this dashboard (file)"
 
-#: static/js/stats_page_dashboard.js:389
+#: static/js/stats_page_dashboard.js:391 templates/guide.html:857
+msgid "Restaurer une copie…"
+msgstr "Restore a copy…"
+
+#: static/js/stats_page_dashboard.js:395
 msgid "Supprimer ce tableau de bord"
 msgstr "Delete this dashboard"
 
-#: static/js/stats_page_dashboard.js:396
+#: static/js/stats_page_dashboard.js:402
 msgid "Imprimer"
 msgstr "Print"
 
-#: static/js/stats_page_dashboard.js:402 templates/stats_page.html:142
+#: static/js/stats_page_dashboard.js:408 templates/stats_page.html:142
 msgid "Ce tableau de bord est vide."
 msgstr "This dashboard is empty."
 
-#: static/js/stats_page_dashboard.js:403 templates/guide.html:857
+#: static/js/stats_page_dashboard.js:409 templates/guide.html:858
 msgid "Enregistrer le tableau en image (PNG)"
 msgstr "Save the dashboard as an image (PNG)"
 
-#: static/js/stats_page_dashboard.js:404 templates/guide.html:857
+#: static/js/stats_page_dashboard.js:410 templates/guide.html:858
 msgid "Copier l'image du tableau"
 msgstr "Copy the dashboard image"
 
-#: static/js/stats_page_dashboard.js:405 templates/guide.html:872
+#: static/js/stats_page_dashboard.js:411 templates/guide.html:873
 msgid "Créer la vidéo du tableau…"
 msgstr "Create a video of the dashboard…"
 
-#: static/js/stats_page_dashboard.js:418 templates/stats_page.html:900
+#: static/js/stats_page_dashboard.js:424 templates/stats_page.html:926
 msgid "Comme l'écran"
 msgstr "Same as the screen"
 
-#: static/js/stats_page_dashboard.js:419 templates/_app_header.html:52
+#: static/js/stats_page_dashboard.js:425 templates/_app_header.html:52
 #: templates/menu_cards_parcours.html:200 templates/menu_info_parcours.html:233
 #: templates/menu_options.html:34 templates/menu_stats.html:387
-#: templates/menu_style.html:243 templates/stats_page.html:901
+#: templates/menu_style.html:243 templates/stats_page.html:927
 msgid "Clair"
 msgstr "Light"
 
-#: static/js/stats_page_dashboard.js:420 templates/_app_header.html:53
+#: static/js/stats_page_dashboard.js:426 templates/_app_header.html:53
 #: templates/menu_cards_parcours.html:197 templates/menu_info_parcours.html:236
 #: templates/menu_options.html:35 templates/menu_stats.html:386
-#: templates/menu_style.html:246 templates/stats_page.html:902
+#: templates/menu_style.html:246 templates/stats_page.html:928
 msgid "Sombre"
 msgstr "Dark"
 
-#: static/js/stats_page_dashboard.js:429
+#: static/js/stats_page_dashboard.js:435
 msgid "Fond des images et des vidéos"
 msgstr "Background of images and videos"
 
-#: static/js/stats_page_dashboard.js:455 static/js/stats_page_themes.js:356
+#: static/js/stats_page_dashboard.js:461 static/js/stats_page_themes.js:356
 #, python-brace-format
 msgid "${name} (copie)"
 msgstr "${name} (copy)"
 
-#: static/js/stats_page_dashboard.js:477
+#: static/js/stats_page_dashboard.js:483
 msgid "Ce fichier n'est pas un tableau de bord MyGCFlow."
 msgstr "This file is not a MyGCFlow dashboard."
 
-#: static/js/stats_page_dashboard.js:478
+#: static/js/stats_page_dashboard.js:484
 msgid "Ce tableau de bord vient d'une version plus récente de MyGCFlow."
 msgstr "This dashboard comes from a newer version of MyGCFlow."
 
-#: static/js/stats_page_dashboard.js:479
+#: static/js/stats_page_dashboard.js:485
 msgid ""
 "Ce tableau de bord porte sur une zone Évolution : importez d'abord un jeu"
 " sur la page Évolution."
@@ -12218,131 +12279,136 @@ msgstr ""
 "This dashboard is about an Evolution area: first import a dataset on the "
 "Evolution page."
 
-#: static/js/stats_page_dashboard.js:487 static/js/stats_page_dashboard.js:498
-#: static/js/stats_page_dashboard.js:511
+#: static/js/stats_page_dashboard.js:493 static/js/stats_page_dashboard.js:504
+#: static/js/stats_page_dashboard.js:517
 msgid "Importer un tableau de bord"
 msgstr "Import a dashboard"
 
-#: static/js/stats_page_dashboard.js:495
+#: static/js/stats_page_dashboard.js:501
 msgid "Thème importé"
 msgstr "Imported theme"
 
-#: static/js/stats_page_dashboard.js:510
+#: static/js/stats_page_dashboard.js:516
 #, python-brace-format
 msgid "Jeu Évolution d'origine introuvable : le tableau porte sur « ${name} »."
 msgstr "Original Evolution dataset not found: the dashboard now uses “${name}”."
 
-#: static/js/stats_page_dashboard.js:513
+#: static/js/stats_page_dashboard.js:519
 #, python-brace-format
 msgid "Tableau de bord « ${name} » importé."
 msgstr "Dashboard “${name}” imported."
 
-#: static/js/stats_page_dashboard.js:523 static/js/stats_page_data.js:301
+#: static/js/stats_page_dashboard.js:529 static/js/stats_page_data.js:301
 #, python-brace-format
 msgid "Chargement du jeu Évolution « ${name} »…"
 msgstr "Loading Evolution dataset “${name}”…"
 
-#: static/js/stats_page_dashboard.js:579
+#: static/js/stats_page_dashboard.js:585
 msgid "Actualisation des données…"
 msgstr "Refreshing data…"
 
-#: static/js/stats_page_dashboard.js:604
+#: static/js/stats_page_dashboard.js:610
 msgid "Données actualisées."
 msgstr "Data refreshed."
 
-#: static/js/stats_page_dashboard.js:608
+#: static/js/stats_page_dashboard.js:614
 msgid "Les données n'ont pas pu être relues : les précédentes restent affichées."
 msgstr "The data could not be reloaded: the previous data is still shown."
 
-#: static/js/stats_page_dashboard.js:608 templates/stats_page.html:110
+#: static/js/stats_page_dashboard.js:614 templates/stats_page.html:110
 msgid "Actualiser les données"
 msgstr "Refresh data"
 
-#: static/js/stats_page_dashboard.js:650 static/js/stats_page_links.js:452
+#: static/js/stats_page_dashboard.js:657 static/js/stats_page_links.js:452
 #: templates/_app_header.html:24 templates/_app_header.html:26
 #: templates/app.html:41 templates/guide.html:83 templates/guide.html:134
 #: templates/guide.html:622 templates/guide.html:673
 msgid "Mes poses"
 msgstr "My hides"
 
-#: static/js/stats_page_dashboard.js:693
+#: static/js/stats_page_dashboard.js:700
 #, python-brace-format
 msgid "Supprimer le tableau de bord « ${name} » et ses graphiques ?"
 msgstr "Delete the dashboard “${name}” and its charts?"
 
-#: static/js/stats_page_dashboard.js:765
+#: static/js/stats_page_dashboard.js:719
+#, python-brace-format
+msgid "Tableau de bord « ${name} » supprimé."
+msgstr "Dashboard “${name}” deleted."
+
+#: static/js/stats_page_dashboard.js:802
 msgid "Aucune cache ne correspond."
 msgstr "No cache matches."
 
-#: static/js/stats_page_dashboard.js:765
+#: static/js/stats_page_dashboard.js:802
 msgid "Aucune trouvaille ne correspond."
 msgstr "No find matches."
 
-#: static/js/stats_page_dashboard.js:767
+#: static/js/stats_page_dashboard.js:804
 #, python-brace-format
 msgid "${n} caches publiées sur ${total}"
 msgstr "${n} published caches out of ${total}"
 
-#: static/js/stats_page_dashboard.js:767
+#: static/js/stats_page_dashboard.js:804
 #, python-brace-format
 msgid "${n} trouvailles sur ${total}"
 msgstr "${n} finds out of ${total}"
 
-#: static/js/stats_page_dashboard.js:801
+#: static/js/stats_page_dashboard.js:838
 msgid "Filtres de la carte appliqués."
 msgstr "Map filters applied."
 
-#: static/js/stats_page_dashboard.js:824
+#: static/js/stats_page_dashboard.js:861
 #, python-brace-format
 msgid "la recherche « ${text} »"
 msgstr "the search “${text}”"
 
-#: static/js/stats_page_dashboard.js:827
+#: static/js/stats_page_dashboard.js:864
 #, python-brace-format
 msgid "les dates de pose ${range} : la page filtre par année entière"
 msgstr "the placement dates ${range}: this page filters by whole years"
 
-#: static/js/stats_page_dashboard.js:829
+#: static/js/stats_page_dashboard.js:866
 msgid "les trouvailles sans pays, que la carte garde"
 msgstr "finds without a country, which the map keeps"
 
-#: static/js/stats_page_dashboard.js:830
+#: static/js/stats_page_dashboard.js:867
 msgid "les trouvailles sans région, que la carte garde"
 msgstr "finds without a region, which the map keeps"
 
-#: static/js/stats_page_dashboard.js:831
+#: static/js/stats_page_dashboard.js:868
 msgid ""
 "les Lab Caches, que la carte garde malgré les filtres propres aux "
 "géocaches"
 msgstr "Lab Caches, which the map keeps despite the geocache-only filters"
 
-#: static/js/stats_page_dashboard.js:870
+#: static/js/stats_page_dashboard.js:907
 msgid ""
 "Avec ses filtres actuels, la carte n'affiche aucune trouvaille : rien "
 "n'est repris."
 msgstr "With its current filters, the map shows no finds: nothing was taken."
 
-#: static/js/stats_page_dashboard.js:878
+#: static/js/stats_page_dashboard.js:915
 msgid "La carte montre toutes vos trouvailles : aucun filtre à reprendre."
 msgstr "The map shows all your finds: no filters to take."
 
-#: static/js/stats_page_dashboard.js:882
+#: static/js/stats_page_dashboard.js:919
 msgid "Filtres de la carte repris (1 trouvaille) : vérifiez-les, puis appliquez."
 msgstr "Map filters taken (1 find): check them, then apply."
 
-#: static/js/stats_page_dashboard.js:883
+#: static/js/stats_page_dashboard.js:920
 #, python-brace-format
 msgid ""
 "Filtres de la carte repris (${n} trouvailles) : vérifiez-les, puis "
 "appliquez."
 msgstr "Map filters taken (${n} finds): check them, then apply."
 
-#: static/js/stats_page_dashboard.js:897
+#: static/js/stats_page_dashboard.js:934
 #, python-brace-format
 msgid "Période du tableau de bord : ${range} (dates de trouvaille de la carte)"
 msgstr "Dashboard period: ${range} (find dates from the map)"
 
-#: static/js/stats_page_dashboard.js:904
+#: static/js/stats_page_dashboard.js:941
 msgid "Sans équivalent ici :"
 msgstr "No equivalent here:"
 
@@ -12714,7 +12780,7 @@ msgstr ""
 msgid "Filtrer ce tableau sur « ${scope} »."
 msgstr "Filter this dashboard on “${scope}”."
 
-#: static/js/stats_page_links.js:355 templates/guide.html:867
+#: static/js/stats_page_links.js:355 templates/guide.html:868
 msgid "Filtrer ce tableau"
 msgstr "Filter this dashboard"
 
@@ -12794,7 +12860,7 @@ msgstr "No chart to present."
 msgid "${n} / ${count}"
 msgstr "${n} / ${count}"
 
-#: static/js/stats_page_save.js:109
+#: static/js/stats_page_save.js:118
 msgid ""
 "Ce tableau de bord a été modifié dans un autre onglet. Écraser ces "
 "modifications par les vôtres ?"
@@ -12802,19 +12868,19 @@ msgstr ""
 "This dashboard was changed in another tab. Overwrite those changes with "
 "yours?"
 
-#: static/js/stats_page_save.js:110
+#: static/js/stats_page_save.js:119
 msgid "Conflit de sauvegarde"
 msgstr "Save conflict"
 
-#: static/js/stats_page_save.js:140
+#: static/js/stats_page_save.js:149
 msgid "Écraser"
 msgstr "Overwrite"
 
-#: static/js/stats_page_save.js:140
+#: static/js/stats_page_save.js:149
 msgid "Reprendre l'autre version"
 msgstr "Use the other version"
 
-#: static/js/stats_page_save.js:165
+#: static/js/stats_page_save.js:174
 msgid ""
 "Le fichier des tableaux de bord est illisible et aucune sauvegarde "
 "n'existe : un tableau neuf sera créé."
@@ -12822,25 +12888,21 @@ msgstr ""
 "The dashboards file is unreadable and there is no backup: a new dashboard"
 " will be created."
 
-#: static/js/stats_page_save.js:170
+#: static/js/stats_page_save.js:179
 msgid ""
 "Le fichier des tableaux de bord est illisible. Restaurer la dernière "
 "sauvegarde ?"
 msgstr "The dashboards file is unreadable. Restore the latest backup?"
 
-#: static/js/stats_page_save.js:171
+#: static/js/stats_page_save.js:180
 msgid "Tableaux de bord"
 msgstr "Dashboards"
 
-#: static/js/stats_page_save.js:174
-msgid "Restaurer"
-msgstr "Restore"
-
-#: static/js/stats_page_save.js:174
+#: static/js/stats_page_save.js:183
 msgid "Repartir à zéro"
 msgstr "Start over"
 
-#: static/js/stats_page_save.js:190
+#: static/js/stats_page_save.js:199
 msgid "La restauration de la sauvegarde a échoué."
 msgstr "Restoring the backup failed."
 
@@ -13148,7 +13210,7 @@ msgstr "Colours ${a} and ${b}: almost identical."
 msgid "Vidéo du tableau de bord"
 msgstr "Dashboard video"
 
-#: static/js/stats_page_video.js:252 templates/stats_page.html:874
+#: static/js/stats_page_video.js:252 templates/stats_page.html:900
 msgid "Vidéo animée"
 msgstr "Animated video"
 
@@ -13158,7 +13220,7 @@ msgid "Durée de chaque graphique"
 msgstr "Time per chart"
 
 #: static/js/stats_page_video.js:255 static/js/ui.js:9761
-#: templates/menu_points.html:61 templates/stats_page.html:892
+#: templates/menu_points.html:61 templates/stats_page.html:918
 msgid "Durée"
 msgstr "Duration"
 
@@ -13211,7 +13273,7 @@ msgid ""
 "réel."
 msgstr "${n} chart, ${s} seconds in all: the video is recorded in real time."
 
-#: static/js/stats_page_video.js:450 templates/stats_page.html:918
+#: static/js/stats_page_video.js:450 templates/stats_page.html:944
 msgid "Sans image"
 msgstr "No image"
 
@@ -13236,7 +13298,7 @@ msgstr "Sequence: ${name}"
 msgid "La musique choisie est introuvable sur le serveur."
 msgstr "The selected music could not be found on the server."
 
-#: static/js/stats_page_video.js:963 templates/stats_page.html:939
+#: static/js/stats_page_video.js:963 templates/stats_page.html:965
 msgid ""
 "Elle tourne en boucle si elle est plus courte que la vidéo, et s'efface "
 "doucement à la fin."
@@ -13280,7 +13342,7 @@ msgstr "Map settings applied."
 
 #: static/js/stats_page_video.js:1135 static/js/ui.js:795
 #: templates/guide.html:327 templates/menu_animation.html:517
-#: templates/stats_page.html:935
+#: templates/stats_page.html:961
 msgid "Écouter"
 msgstr "Listen"
 
@@ -16616,8 +16678,8 @@ msgstr "Start over (optional)"
 
 #: templates/guide.html:198 templates/guide.html:327 templates/guide.html:328
 #: templates/guide.html:359 templates/guide.html:392 templates/guide.html:440
-#: templates/guide.html:792 templates/guide.html:809 templates/guide.html:857
-#: templates/guide.html:861
+#: templates/guide.html:792 templates/guide.html:809 templates/guide.html:858
+#: templates/guide.html:862
 msgid "Le bouton"
 msgstr "The button"
 
@@ -17261,8 +17323,8 @@ msgstr "then pick a file with"
 
 #: templates/guide.html:318 templates/menu_animation.html:407
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:74
-#: templates/stats_page.html:792 templates/stats_page.html:920
-#: templates/stats_page.html:933
+#: templates/stats_page.html:792 templates/stats_page.html:946
+#: templates/stats_page.html:959
 msgid "Parcourir…"
 msgstr "Browse…"
 
@@ -18652,7 +18714,7 @@ msgstr "At the top of the Filters, the"
 msgid "offre trois sources :"
 msgstr "selector offers three sources:"
 
-#: templates/guide.html:582 templates/guide.html:857
+#: templates/guide.html:582 templates/guide.html:858
 msgid "ou"
 msgstr "or"
 
@@ -20075,6 +20137,25 @@ msgstr ""
 
 #: templates/guide.html:857
 msgid ""
+"Une erreur de manipulation ? La suppression d'un tableau de bord peut "
+"être annulée depuis le message qui la confirme, et"
+msgstr ""
+"Made a mistake? Deleting a dashboard can be undone from the message that "
+"confirms it, and"
+
+#: templates/guide.html:857
+msgid ""
+"reprend l'état de vos tableaux tel qu'il était un jour précédent — une "
+"copie est enregistrée chaque jour où ils changent, les sept plus récentes"
+" sont conservées, et l'état actuel est lui-même copié avant la "
+"restauration."
+msgstr ""
+"brings back your dashboards as they were on a previous day — a copy is "
+"saved every day they change, the seven most recent ones are kept, and the"
+" current state is itself copied before restoring."
+
+#: templates/guide.html:858
+msgid ""
 "de la barre imprime le tableau — toujours sur fond clair — ou "
 "l'enregistre dans un fichier à partager. Il en fait aussi une image "
 "entière, telle qu'elle est affichée, avec son nom, sa période et ses "
@@ -20084,19 +20165,19 @@ msgstr ""
 "saves it to a file to share. It also makes an image of the whole "
 "dashboard, as displayed, with its name, period and filters:"
 
-#: templates/guide.html:857
+#: templates/guide.html:858
 msgid "pour la coller directement dans un message ou sur un forum."
 msgstr "to paste it straight into a message or a forum post."
 
-#: templates/guide.html:860
+#: templates/guide.html:861
 msgid "Présentez vos statistiques"
 msgstr "Present your statistics"
 
-#: templates/guide.html:861 templates/stats_page.html:118
+#: templates/guide.html:862 templates/stats_page.html:118
 msgid "Présenter"
 msgstr "Present"
 
-#: templates/guide.html:861
+#: templates/guide.html:862
 msgid ""
 "affiche un graphique par écran, en plein écran. Les flèches ou la barre "
 "d'espace passent au suivant, Échap quitte. Le défilement automatique "
@@ -20108,17 +20189,17 @@ msgstr ""
 "loop, every 5 to 30 seconds; the mouse pointer hides when it stops "
 "moving."
 
-#: templates/guide.html:862
+#: templates/guide.html:863
 msgid ""
 "« Présenter à partir d'ici », dans le menu d'un graphique, commence par "
 "celui-ci."
 msgstr "“Present from here”, in a chart's menu, starts with that chart."
 
-#: templates/guide.html:865
+#: templates/guide.html:866
 msgid "Revenez à la carte"
 msgstr "Go back to the map"
 
-#: templates/guide.html:866
+#: templates/guide.html:867
 msgid ""
 "Cliquez sur une barre, un point ou une part d'un graphique de vos "
 "trouvailles : la carte s'ouvre filtrée sur ces caches (le mois, le type, "
@@ -20129,7 +20210,7 @@ msgstr ""
 "filtered on those caches (the month, the type, the country…). Its "
 "previous filters are replaced; a confirmation reminds you."
 
-#: templates/guide.html:867
+#: templates/guide.html:868
 msgid ""
 "Quand la valeur cliquée existe aussi dans les filtres du tableau, le clic"
 " propose également"
@@ -20137,7 +20218,7 @@ msgstr ""
 "When the clicked value also exists in the dashboard filters, the click "
 "also offers"
 
-#: templates/guide.html:867
+#: templates/guide.html:868
 msgid ""
 " : un type ou un pays devient un filtre, une année ou un mois devient la "
 "période — le message qui s'affiche permet d'annuler ; ensuite, la croix "
@@ -20149,7 +20230,7 @@ msgstr ""
 " a chip, below the dashboard bar, removes its filter. Challenge grids do "
 "not offer it: they would keep only the clicked cell."
 
-#: templates/guide.html:868
+#: templates/guide.html:869
 msgid ""
 "Dans le menu d'un graphique, « Envoyer en panneau vidéo » l'ajoute aux "
 "panneaux Stats de la page correspondante : il se remplira au fil de "
@@ -20158,11 +20239,11 @@ msgstr ""
 "In a chart's menu, “Send to video panel” adds it to the Stats panels of "
 "the matching page: it will fill up as the map animation plays."
 
-#: templates/guide.html:871
+#: templates/guide.html:872
 msgid "Faites-en une vidéo"
 msgstr "Turn it into a video"
 
-#: templates/guide.html:872
+#: templates/guide.html:873
 msgid ""
 "« Créer une vidéo animée », dans le menu d'un graphique, enregistre le "
 "graphique qui se dessine mois après mois — idéal pour voir les années "
@@ -20172,7 +20253,7 @@ msgstr ""
 "itself month after month — perfect for watching the years race each "
 "other."
 
-#: templates/guide.html:872
+#: templates/guide.html:873
 msgid ""
 "dans le menu Exporter de la barre, enchaîne tous ses graphiques : une "
 "ouverture avec le nom du tableau, puis chaque graphique en fondu, les "
@@ -20182,7 +20263,7 @@ msgstr ""
 "with the dashboard's name, then each chart with a fade, key figures "
 "counting up to their value."
 
-#: templates/guide.html:872
+#: templates/guide.html:873
 msgid ""
 "Vous pouvez y ajouter une image (un logo, une photo) et choisir de "
 "terminer ou non sur cet écran d'ouverture."
@@ -20190,7 +20271,7 @@ msgstr ""
 "You can add an image (a logo, a photo) and choose whether to end on this "
 "opening screen."
 
-#: templates/guide.html:873
+#: templates/guide.html:874
 msgid ""
 "Une image peut aussi devenir une tuile du tableau : dans « Ajouter un "
 "graphique », choisissez « Image », puis une image de votre bibliothèque "
@@ -20203,7 +20284,7 @@ msgstr ""
 " framing. It moves and resizes like a chart, and appears in "
 "presentations, videos and the dashboard image."
 
-#: templates/guide.html:874
+#: templates/guide.html:875
 msgid ""
 "Ajoutez une musique : une de celles déjà choisies pour les vidéos de la "
 "carte, ou un fichier de votre ordinateur. Trop courte, elle est répétée ;"
@@ -20213,7 +20294,7 @@ msgstr ""
 " from your computer. If it is too short, it loops; it fades out at the "
 "end."
 
-#: templates/guide.html:877
+#: templates/guide.html:878
 msgid ""
 "La vidéo s'enregistre en temps réel : 30 secondes de vidéo prennent 30 "
 "secondes. Le MP4 arrive ensuite dans votre dossier des vidéos."
@@ -20728,7 +20809,7 @@ msgid "Aller aux réglages de lecture"
 msgstr "Go to playback settings"
 
 #: templates/menu_cards_parcours.html:29 templates/stats_page.html:809
-#: templates/stats_page.html:999
+#: templates/stats_page.html:1025
 msgid "Aperçu"
 msgstr "Preview"
 
@@ -20907,7 +20988,7 @@ msgstr "Handwritten"
 #: templates/menu_cards_parcours.html:181 templates/menu_images.html:293
 #: templates/menu_info_parcours.html:215 templates/menu_informations.html:219
 #: templates/menu_names.html:352 templates/menu_stats.html:398
-#: templates/stats_page.html:898
+#: templates/stats_page.html:924
 msgid "Fond"
 msgstr "Background"
 
@@ -21437,7 +21518,7 @@ msgstr ""
 msgid "Vacances en Croatie, GeoTour du Jura…"
 msgstr "Holiday in Croatia, Jura GeoTour…"
 
-#: templates/menu_data_parcours.html:59 templates/stats_page.html:854
+#: templates/menu_data_parcours.html:59 templates/stats_page.html:880
 msgid "Du"
 msgstr "From"
 
@@ -27057,15 +27138,36 @@ msgstr ""
 msgid "Aucune image choisie."
 msgstr "No image chosen."
 
-#: templates/stats_page.html:850
+#: templates/stats_page.html:855
+msgid ""
+"Une copie de vos tableaux de bord est enregistrée chaque jour où ils "
+"changent, et avant chaque restauration — les sept plus récentes sont "
+"conservées."
+msgstr ""
+"A copy of your dashboards is saved every day they change, and before each"
+" restore — the seven most recent ones are kept."
+
+#: templates/stats_page.html:858
+msgid "Chargement des copies…"
+msgstr "Loading copies…"
+
+#: templates/stats_page.html:860
+msgid ""
+"Aucune copie pour l'instant : la première apparaîtra dès qu'une "
+"modification de vos tableaux sera enregistrée."
+msgstr ""
+"No copies yet: the first one will appear as soon as a change to your "
+"dashboards is saved."
+
+#: templates/stats_page.html:876
 msgid "Période personnalisée"
 msgstr "Custom period"
 
-#: templates/stats_page.html:856
+#: templates/stats_page.html:882
 msgid "au"
 msgstr "to"
 
-#: templates/stats_page.html:879
+#: templates/stats_page.html:905
 msgid ""
 "Les valeurs apparaissent au fil de l'axe, puis le graphique complet reste"
 " affiché quelques instants."
@@ -27073,7 +27175,7 @@ msgstr ""
 "Values appear along the axis, then the full chart stays on screen for a "
 "few moments."
 
-#: templates/stats_page.html:880
+#: templates/stats_page.html:906
 msgid ""
 "Un écran d'ouverture, puis chaque graphique du tableau à tour de rôle : "
 "les courbes et les barres se dessinent, les chiffres clés comptent."
@@ -27081,35 +27183,35 @@ msgstr ""
 "An opening screen, then each chart of the dashboard in turn: lines and "
 "bars draw themselves, key figures count up."
 
-#: templates/stats_page.html:883
+#: templates/stats_page.html:909
 msgid "Format"
 msgstr "Format"
 
-#: templates/stats_page.html:885
+#: templates/stats_page.html:911
 msgid "Paysage HD (1280 × 720)"
 msgstr "Landscape HD (1280 × 720)"
 
-#: templates/stats_page.html:886
+#: templates/stats_page.html:912
 msgid "Paysage Full HD (1920 × 1080)"
 msgstr "Landscape Full HD (1920 × 1080)"
 
-#: templates/stats_page.html:887
+#: templates/stats_page.html:913
 msgid "Carré (1080 × 1080)"
 msgstr "Square (1080 × 1080)"
 
-#: templates/stats_page.html:888
+#: templates/stats_page.html:914
 msgid "Portrait 9:16 (1080 × 1920)"
 msgstr "Portrait 9:16 (1080 × 1920)"
 
-#: templates/stats_page.html:908
+#: templates/stats_page.html:934
 msgid "Écrans"
 msgstr "Screens"
 
-#: templates/stats_page.html:915
+#: templates/stats_page.html:941
 msgid "Image de l'écran d'ouverture"
 msgstr "Opening screen image"
 
-#: templates/stats_page.html:923
+#: templates/stats_page.html:949
 msgid ""
 "Un logo ou une photo, au-dessus du nom du tableau. Les images de l'onglet"
 " Images de la carte sont proposées ; un nouveau fichier les rejoint."
@@ -27117,43 +27219,43 @@ msgstr ""
 "A logo or a photo, above the dashboard name. Images from the map's Images"
 " tab are offered; a new file is added to them."
 
-#: templates/stats_page.html:926
+#: templates/stats_page.html:952
 msgid "Terminer sur l'écran d'ouverture"
 msgstr "End on the opening screen"
 
-#: templates/stats_page.html:944
+#: templates/stats_page.html:970
 msgid "Volume"
 msgstr "Volume"
 
-#: templates/stats_page.html:951
+#: templates/stats_page.html:977
 msgid "Fondu d'entrée (s)"
 msgstr "Fade-in (s)"
 
-#: templates/stats_page.html:955
+#: templates/stats_page.html:981
 msgid "Fondu de sortie (s)"
 msgstr "Fade-out (s)"
 
-#: templates/stats_page.html:963
+#: templates/stats_page.html:989
 msgid "Caler la durée sur la musique"
 msgstr "Fit the duration to the music"
 
-#: templates/stats_page.html:965
+#: templates/stats_page.html:991
 msgid "Reprendre les réglages de la carte"
 msgstr "Reuse the map settings"
 
-#: templates/stats_page.html:986
+#: templates/stats_page.html:1012
 msgid "Modifier les réglages"
 msgstr "Edit the settings"
 
-#: templates/stats_page.html:989
+#: templates/stats_page.html:1015
 msgid "Arrêter l'aperçu"
 msgstr "Stop the preview"
 
-#: templates/stats_page.html:996
+#: templates/stats_page.html:1022
 msgid "Enregistrer une copie"
 msgstr "Save a copy"
 
-#: templates/stats_page.html:1002
+#: templates/stats_page.html:1028
 msgid "Créer la vidéo"
 msgstr "Create the video"
 

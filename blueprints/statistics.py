@@ -275,5 +275,27 @@ def restore_dashboards():
 
 @statistics_bp.route('/api/dashboards', methods=['DELETE'])
 def delete_dashboards():
+    # Les copies datées de dashboards-history/ ne sont PAS touchées : elles
+    # sont le filet qui permet de revenir d'un effacement (cf. docstring de
+    # dashboards_store.delete_document).
     dashboards_store.delete_document()
     return jsonify({'success': True})
+
+
+@statistics_bp.route('/api/dashboards/copies', methods=['GET'])
+def list_dashboard_copies():
+    """Copies datées du document (dashboards-history/), la plus récente
+    d'abord, chacune résumée (tableaux, nombres de graphiques)."""
+    return jsonify({'success': True, 'copies': dashboards_store.list_copies()})
+
+
+@statistics_bp.route('/api/dashboards/copies/<name>/restore', methods=['POST'])
+def restore_dashboard_copy(name):
+    """Rétablit le document depuis une copie datée. L'état courant est copié
+    au préalable sous un nom horodaté (la restauration est réversible) ;
+    404 si le nom n'est pas une copie connue."""
+    try:
+        doc, rev = dashboards_store.restore_copy(name)
+    except dashboards_store.InvalidDocument as error:
+        return jsonify({'success': False, 'error': error.code}), 404
+    return jsonify({'success': True, 'document': doc, 'rev': rev})

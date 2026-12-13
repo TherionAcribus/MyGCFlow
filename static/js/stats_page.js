@@ -22,6 +22,7 @@ import {
 import {
     cardSelector, challengeSnapshot, chartClickable, onHostsResized, renderAllCharts, syncAddTile,
 } from './stats_page_cards.js';
+import { onCopiesListClick } from './stats_page_copies.js';
 import {
     activeDashboard, applyFilters, chartTitle, importDashboardFile, onDashboardMenuClick,
     onFiltersSummaryClick, onGlobalPeriodChange, openFilters, openRename, refreshData, releaseRangePick,
@@ -380,6 +381,7 @@ function bindEvents() {
     $('statsGalleryModal').addEventListener('hidden.bs.modal', releaseGalleryPreviews);
     $('statsDashboardMenu').addEventListener('click', onDashboardMenuClick);
     $('statsShareMenu').addEventListener('click', onDashboardMenuClick);
+    $('statsCopiesList').addEventListener('click', onCopiesListClick);
     $('statsNewDashboardForm').addEventListener('submit', submitNewDashboard);
     for (const id of ['statsNewKindPersonal', 'statsNewKindPoses', 'statsNewKindEvolution', 'statsNewDataset']) {
         $(id).addEventListener('change', syncNewDashboardForm);
