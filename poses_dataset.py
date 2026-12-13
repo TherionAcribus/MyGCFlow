@@ -38,6 +38,7 @@ from datetime import date, datetime
 from typing import Iterator
 
 from flask_babel import gettext as _
+from sqlalchemy import or_
 
 import lab_geojson
 import log_store
@@ -254,14 +255,28 @@ def _collection_owner(collection):
 def _owned_refs(session, collection) -> tuple:
     """(fiches posées par le joueur, nombre reconnues au seul pseudo)."""
     me, my_name = _collection_owner(collection)
+    # Préfiltre SQL : les fiches à l'identifiant du compte, ou sans
+    # identifiant de propriétaire — seules celles-ci peuvent être reconnues
+    # au pseudo. La collection contient une fiche par cache loguée (les
+    # trouvailles comprises) : ne pas les charger toutes en objets ORM.
+    prefilter = []
+    if me is not None:
+        prefilter.append(CacheRef.owner_id == me)
+    if my_name:
+        prefilter.append(CacheRef.owner_id.is_(None))
+    if not prefilter:
+        return [], 0
     refs, by_name = [], 0
-    for ref in session.query(CacheRef).filter(CacheRef.collection_id == collection.id):
+    rows = session.query(CacheRef).filter(CacheRef.collection_id == collection.id,
+                                          or_(*prefilter))
+    for ref in rows:
         if ref.owner_id is not None:
             if me is not None and ref.owner_id == me:
                 refs.append(ref)
         elif my_name and (ref.owner_name or "").strip().lower() == my_name:
             # Fiche dont le collecteur n'a pas pu lire l'identifiant du
-            # propriétaire : reconnue au pseudo du compte.
+            # propriétaire : reconnue au pseudo du compte — comparaison en
+            # Python, le lower() de SQLite ne plie que l'ASCII.
             refs.append(ref)
             by_name += 1
     refs.sort(key=lambda r: r.gc_code)
@@ -452,7 +467,10 @@ def build_payload(session) -> dict:
 
         def pick(ref_attr, row_attr=None):
             value = getattr(ref, ref_attr, None)
-            if value is None and row is not None:
+            # Chaîne vide comprise : une fiche sans valeur laisse la ligne
+            # du My Finds répondre (aucun attribut repris n'a de valeur
+            # vide ou nulle légitime — notes et D/T comprises).
+            if not value and row is not None:
                 value = getattr(row, row_attr or ref_attr, None)
             return value
 
@@ -536,8 +554,14 @@ def build_payload(session) -> dict:
         payload[{"type": "types", "size": "sizes", "difficulty": "difficulties", "terrain": "terrains",
                  "country": "countries", "region": "regions"}[kind]] = list(tables[kind])
 
-    # Date de fin : export le plus récent qui atteste un statut, jamais avant
-    # le dernier événement connu.
+    # Date de fin : horizon de connaissance des fiches (`caches_covered_at`,
+    # le plus récent export qui les a relues — une recollecte sans changement
+    # prolonge la chronologie, ce que `status_at` ne peut pas dire puisqu'il
+    # ne bouge qu'au changement de statut), jamais avant le dernier
+    # événement connu.
+    covered = _as_date(collection.caches_covered_at)
+    if covered is not None and (snapshot is None or covered > snapshot):
+        snapshot = covered
     last_day = max([events[-1][0] if events else 0] + payload["st"]["day"] + payload["placed"])
     last_date = date.fromordinal(origin_ord + last_day)
     if snapshot is None or snapshot < last_date:
@@ -574,67 +598,6 @@ def load_payload(session) -> tuple:
 def clear_memo() -> None:
     with _memo_lock:
         _memo.clear()
-
-
-# --- Popup ----------------------------------------------------------------------
-
-def cache_details(session, gc_code: str) -> dict | None:
-    """Détails d'une cache posée pour la popup, None si elle n'est pas au joueur."""
-    collection = log_store.get_collection(session)
-    if collection is None:
-        return None
-    code = (gc_code or "").strip().upper()
-    caches, _by_name = load_owned_caches(session, collection)
-    cache = next((c for c in caches if c.ref.gc_code == code), None)
-    if cache is None:
-        return None
-    ref = cache.ref
-    by_kind = defaultdict(int)
-    favorites = 0
-    first_find = None
-    reviewer_archive = False
-    owner_id = ref.owner_id if ref.owner_id is not None else collection.account_user_id
-    owner_names = {n for n in (_fold(ref.owner_name),
-                               _fold(collection.account_username)) if n}
-    for log in cache.logs:
-        by_kind[log.kind] += 1
-        if log.kind == KIND_FIND:
-            favorites += 1 if log.favorite else 0
-            if first_find is None:
-                first_find = log
-        if (log.kind == KIND_ARCHIVE and log.author_id is not None
-                and not _is_owner(log.author_id, log.author_name, owner_id, owner_names)):
-            reviewer_archive = True
-    publish = next((log.day for log in cache.logs if log.kind == KIND_PUBLISH), None)
-    return {
-        "gc_code": ref.gc_code,
-        "name": ref.name,
-        "cache_type": ref.cache_type,
-        "container": ref.container,
-        "difficulty": ref.difficulty,
-        "terrain": ref.terrain,
-        "country": ref.country,
-        "state": ref.state,
-        "placed_date": _iso(ref.placed_date),
-        "published_date": _iso(publish),
-        "appear_date": _iso(cache.appear),
-        "appear_source": cache.appear_source,
-        "status": ref.status,
-        "status_at": _iso(_as_date(ref.status_at)),
-        "favorite_points": ref.favorite_points,
-        "favorites": favorites,
-        "counts": dict(by_kind),
-        "logs": len(cache.logs),
-        "first_find": ({"date": _iso(first_find.day), "author": first_find.author_name}
-                       if first_find else None),
-        "last_log_date": _iso(cache.logs[-1].day) if cache.logs else None,
-        "archived_by_reviewer": reviewer_archive,
-        "final_state": cache.final_state,
-    }
-
-
-def _iso(value):
-    return value.isoformat() if value is not None else None
 
 
 # --- Export CSV -----------------------------------------------------------------
@@ -704,7 +667,8 @@ def export_csv(session) -> Iterator[str]:
 
         def pick(ref_attr, row_attr=None):
             value = getattr(ref, ref_attr, None)
-            if value is None and row is not None:
+            # Chaîne vide comprise, comme dans build_payload.
+            if not value and row is not None:
                 value = getattr(row, row_attr or ref_attr, None)
             return value
 
@@ -712,8 +676,8 @@ def export_csv(session) -> Iterator[str]:
         lon = ref.longitude if ref.longitude is not None else getattr(row, "longitude", None)
         difficulty = pick("difficulty")
         terrain = pick("terrain")
-        # Comptes comme cache_details : trouvailles reçues, favoris posés sur
-        # une trouvaille, DNF reçus ; logs = total de la cache.
+        # Comptes : trouvailles reçues, favoris posés sur une trouvaille,
+        # DNF reçus ; logs = total de la cache.
         finds = favorites = dnf = 0
         first_find = None
         for log in cache.logs:

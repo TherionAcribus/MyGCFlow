@@ -1,16 +1,16 @@
 """Page « Mes poses » : vie des caches posées par le joueur.
 
 Page /poses (même interface que les autres modes, onglet Données propre) et
-API de lecture : données en colonnes pour la carte (`poses_dataset`), détails
-d'une cache pour la popup. Les données viennent des logs importés par la carte
-« Mes logs » de la page principale (docs/logs-geocaching.md) : rien ne
-s'importe ici.
+API de lecture : données en colonnes pour la carte (`poses_dataset`) — la
+popup les lit côté client, dans la charge utile. Les données viennent des
+logs importés par la carte « Mes logs » de la page principale
+(docs/logs-geocaching.md) : rien ne s'importe ici.
 """
 
 import hashlib
 from datetime import date
 
-from flask import (Blueprint, Response, jsonify, make_response, request,
+from flask import (Blueprint, Response, make_response, request,
                    stream_with_context)
 
 import poses_dataset
@@ -51,11 +51,3 @@ def poses_export():
         headers={'Content-Disposition':
                  f'attachment; filename="mes-poses-{date.today().isoformat()}.csv"'},
     )
-
-
-@poses_bp.route('/api/poses/caches/<code>', methods=['GET'])
-def poses_cache(code):
-    details = poses_dataset.cache_details(db.session, code)
-    if details is None:
-        return jsonify({'success': False, 'error': 'cache-not-found'}), 404
-    return jsonify({'success': True, 'cache': details})

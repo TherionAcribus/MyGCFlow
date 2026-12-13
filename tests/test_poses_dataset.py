@@ -21,7 +21,7 @@ import log_store
 import poses_dataset as pd
 from app import create_app
 from extensions import db
-from models import Geocache
+from models import CacheRef, Geocache
 
 FIXTURE = Path(__file__).parent / "fixtures" / "gc_logs" / "logs-poses.json"
 ME = 1234567
@@ -492,23 +492,44 @@ class PayloadTests(_Base):
         self.assertNotEqual(key1, key3)
         self.assertEqual(json.loads(body3)["meta"]["favorites"], 4)
 
-
-class DetailsTests(_Base):
-    def test_details_of_an_owned_cache(self):
+    def test_end_date_follows_the_caches_horizon(self):
+        # Une recollecte sans aucun changement prolonge la chronologie
+        # jusqu'à son exported_at : les fiches ont été relues, leur état est
+        # attesté — ce que status_at ne peut pas dire (il ne bouge qu'au
+        # changement de statut).
         self._commit()
-        d = pd.cache_details(db.session, "gcp0005")
-        self.assertEqual(d["gc_code"], "GCP0005")
-        self.assertEqual(d["published_date"], "2019-02-01")
-        self.assertEqual(d["appear_date"], "2019-02-01")
-        self.assertTrue(d["archived_by_reviewer"])
-        self.assertEqual(d["first_find"], {"date": "2019-02-02", "author": "Alice"})
-        self.assertEqual(d["counts"][pd.KIND_ARCHIVE], 2)
-        self.assertEqual(d["final_state"], pd.STATE_ARCHIVED)
+        self.assertEqual(self._payload()["meta"]["snapshotDate"], "2020-12-31")
+        doc = _doc()
+        doc["exported_at"] = "2024-06-15T12:00:00Z"
+        self._commit(doc)
+        self.assertEqual(self._payload()["meta"]["snapshotDate"], "2024-06-15")
 
-    def test_details_of_someone_elses_cache_is_none(self):
+    def test_end_date_ignores_an_export_without_caches_coverage(self):
+        # Sans couverture « caches » déclarée (GPX My Finds, collecte DNF),
+        # l'export ne relit pas les fiches : l'horizon ne bouge pas.
         self._commit()
-        self.assertIsNone(pd.cache_details(db.session, "GCQ0001"))
-        self.assertIsNone(pd.cache_details(db.session, "GCZZZZZ"))
+        doc = _doc()
+        doc["exported_at"] = "2024-06-15T12:00:00Z"
+        doc["coverage"] = []
+        self._commit(doc)
+        self.assertEqual(self._payload()["meta"]["snapshotDate"], "2020-12-31")
+
+    def test_empty_country_on_the_ref_falls_back_to_my_finds(self):
+        # Une fiche portant une chaîne vide (donnée ancienne ou collecteur
+        # futur — l'import actuel n'en écrit jamais) laisse la ligne du My
+        # Finds répondre, comme un pays absent.
+        db.session.add(Geocache(gc_code="GCP0001", latitude=49.1, longitude=6.1,
+                                country="France", state="Grand-Est", found=True,
+                                date_find=datetime(2020, 1, 1)))
+        self._commit()
+        ref = db.session.query(CacheRef).filter_by(gc_code="GCP0001").one()
+        ref.country, ref.state = "", ""
+        db.session.commit()
+        p = self._payload()
+        k = self._row(p, "GCP0001")
+        self.assertEqual(p["countries"][p["country"][k]], "France")
+        self.assertEqual(p["regions"][p["region"][k]], "Grand-Est")
+        self.assertEqual(p["geoBorrowed"][k], 0)
 
 
 class ExportCsvTests(_Base):
@@ -625,13 +646,6 @@ class ApiTests(_Base):
     def test_data_route_without_logs(self):
         body = self.app.test_client().get("/api/poses/data").get_json()
         self.assertEqual(body["meta"]["reason"], "no-collection")
-
-    def test_cache_route(self):
-        self._commit()
-        client = self.app.test_client()
-        self.assertEqual(client.get("/api/poses/caches/GCP0001").get_json()["cache"]["name"],
-                         "Publication et premier trouveur")
-        self.assertEqual(client.get("/api/poses/caches/GCQ0001").status_code, 404)
 
     def test_export_csv_route(self):
         self._commit()

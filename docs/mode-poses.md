@@ -77,8 +77,15 @@ charge utile est vide avec `meta.reason = "no-placed-caches"` — les compteurs
 Finds, sinon empruntés à la trouvaille la plus proche à 10 km
 (`lab_geojson.compute_borrowed_geo`, drapeau `geoBorrowed`).
 
-**Date de fin** : export le plus récent qui atteste un statut, jamais avant le
-dernier événement.
+**Date de fin** : horizon de connaissance des fiches
+(`log_collection.caches_covered_at` — le `exported_at` le plus récent d'un
+export qui déclare une couverture « caches », avancé à l'import par
+`_advance_caches_horizon`, comme `dnf_covered_at` pour les DNF). Une
+recollecte sans changement prolonge donc la chronologie : les fiches ont
+été relues, leur état est attesté — ce que `status_at` ne peut pas dire
+puisqu'il ne bouge qu'au changement de statut. Un GPX My Finds ne déclare
+pas de couverture « caches » et ne prolonge rien. Jamais avant le dernier
+événement connu.
 
 ## Affichage
 
@@ -360,7 +367,6 @@ trouvailles » compte les trouvailles reçues (`findDayCounts` du moteur).
 |---|---|
 | `GET /poses` | page (`app.html`, `data-mode="poses"`) |
 | `GET /api/poses/data` | données en colonnes (format de `/api/evolution/.../data` + `st`, `ev`, `authors`, `logKinds`, `meta`), ETag par collection, révision et contenu de `geocache` |
-| `GET /api/poses/caches/<code>` | détails d'une cache posée, 404 sinon (totaux à l'export ; la popup ne s'en sert plus — tests et réserve d'enrichissements) |
 | `GET /api/poses/export.csv` | téléchargement CSV (`poses_dataset.export_csv`, lien « Exporter en CSV » de l'onglet Données) : **toutes** les caches posées de la collection, en attente et non datables comprises — pas la sélection filtrée. BOM UTF-8, séparateur « ; », une ligne par cache (ordre du code GC) ; colonnes : code, nom, type, taille, D/T, position, pays/région, apparition et sa source, statut, comptes (trouvailles, favoris, DNF, logs), première trouvaille et son auteur, dernier log |
 
 ## Tests

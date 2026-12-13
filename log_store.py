@@ -518,6 +518,7 @@ def commit_logs(session, parsed: LogsParseResult, expected_revision=None) -> dic
             summary = _summary(plan, parsed)
             collection = _execute(session, plan)
             _advance_dnf_horizon(collection, parsed)
+            _advance_caches_horizon(collection, parsed)
             summary["collection_revision"] = collection.revision
             collection.last_import_summary = json.dumps(_slim_for_storage(summary), default=str)
             session.commit()
@@ -689,6 +690,25 @@ def _advance_dnf_horizon(collection, parsed: LogsParseResult) -> None:
             if collection.dnf_covered_at is None \
                     or exported_at > collection.dnf_covered_at:
                 collection.dnf_covered_at = exported_at
+            return
+
+
+def _advance_caches_horizon(collection, parsed: LogsParseResult) -> None:
+    """Fait avancer `caches_covered_at` quand l'export déclare une couverture
+    « caches » (des fiches relues en entier) et porte une date d'export —
+    horizon de la date de fin de la page Mes poses : une recollecte des
+    fiches prolonge la chronologie même sans changement de statut, ce que
+    `cache_ref.status_at` ne peut pas dire (il ne bouge qu'au changement).
+    Un GPX My Finds ne déclare pas ce scope — il ne relit pas les caches
+    posées et ne doit pas prolonger la chronologie."""
+    exported_at = parsed.meta.get("exported_at")
+    if exported_at is None:
+        return
+    for scope in parsed.meta.get("coverage") or []:
+        if scope.kind == "caches":
+            if collection.caches_covered_at is None \
+                    or exported_at > collection.caches_covered_at:
+                collection.caches_covered_at = exported_at
             return
 
 

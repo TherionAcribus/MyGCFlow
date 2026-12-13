@@ -174,7 +174,10 @@ les logs supprimés sur le site depuis l'import précédent.
 
 `complete: false` (ou absent) rend l'entrée purement informative. `since`
 permet des exports incrémentaux sans risquer de « supprimer » l'historique
-plus ancien.
+plus ancien. Les couvertures complètes alimentent aussi deux horizons de
+connaissance : `dnf_covered_at` (scope `author`, fenêtre incrémentale de la
+collecte) et `caches_covered_at` (scope `caches`, date de fin de la page Mes
+poses — docs/mode-poses.md), avancés à l'import par log_store.
 
 ### Identités : codes GC et GL
 

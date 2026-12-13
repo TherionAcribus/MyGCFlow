@@ -654,6 +654,28 @@ def _v40_attributs_fiche_cache(db):
             conn.exec_driver_sql("ALTER TABLE cache_ref ADD COLUMN attributes TEXT")
 
 
+def _v41_logs_horizon_caches(db):
+    # Horizon de connaissance des fiches (log_collection.caches_covered_at) :
+    # date de fin de la page Mes poses — une recollecte sans changement
+    # prolonge la chronologie, ce que le statut de la fiche seul ne peut
+    # pas dire (status_at ne bouge qu'au changement de statut). Idempotent,
+    # comme v9. Le rattrapage reprend le plus récent exported_at ayant
+    # touché une fiche mygcflow-logs — il sous-estime l'horizon quand la
+    # dernière collecte n'a rien changé, borne basse tolérée : la collecte
+    # suivante le rattrape.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in
+                   conn.exec_driver_sql("PRAGMA table_info(log_collection)")}
+        if "caches_covered_at" not in columns:
+            conn.exec_driver_sql(
+                "ALTER TABLE log_collection ADD COLUMN caches_covered_at DATETIME")
+        conn.exec_driver_sql(
+            "UPDATE log_collection SET caches_covered_at = ("
+            "SELECT max(source_exported_at) FROM cache_ref "
+            "WHERE cache_ref.collection_id = log_collection.id "
+            "AND source_format = 'mygcflow-logs')")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -695,6 +717,7 @@ MIGRATIONS = [
     (38, _v38_visites_gps),
     (39, _v39_traces_raccourcies_parcours),
     (40, _v40_attributs_fiche_cache),
+    (41, _v41_logs_horizon_caches),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

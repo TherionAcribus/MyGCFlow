@@ -172,6 +172,11 @@ class LogCollection(db.Model):
     # seulement » ne le fait pas bouger, sinon la fenêtre incrémentale
     # suivante sauterait les DNF parus entre-temps.
     dnf_covered_at = db.Column(db.DateTime)
+    # Instant `exported_at` jusqu'auquel les fiches de caches sont connues :
+    # horizon de la date de fin de la page Mes poses. Il n'avance que sur
+    # un export déclarant une couverture « caches » — un GPX My Finds ne
+    # relit pas les caches posées et ne doit pas prolonger la chronologie.
+    caches_covered_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime)
 
 
