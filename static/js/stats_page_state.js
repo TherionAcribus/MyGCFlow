@@ -41,7 +41,14 @@ export const state = {
     evolutionLoads: new Map(),  // id de jeu → promesse de chargement
     missingDatasets: new Set(), // jeux supprimés depuis
     doc: null,
-    labels: makeLabels({ t, locale: document.documentElement.lang || 'fr', zoneName, zoneLevelName: levelName }),
+    // Noms des caches de Mes poses : code GC → libellé (setTable les reprend
+    // de chaque table qui en porte, chart_sources.mjs › posesCacheNames).
+    cacheNames: new Map(),
+    cacheNamesFrom: null,       // objet des tables d'où viennent ces noms
+    labels: makeLabels({
+        t, locale: document.documentElement.lang || 'fr', zoneName, zoneLevelName: levelName,
+        cacheName: (code) => state.cacheNames.get(code) || null,
+    }),
     tokens: null,
     typeColors: {},             // couleurs des types de la carte (defaultGcColors.json)
     // Couleurs des types du thème montré (stats_page_themes.js) : celles de

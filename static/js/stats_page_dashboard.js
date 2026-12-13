@@ -13,8 +13,8 @@ import { expandPeriods } from './chart_periods.mjs';
 import { isImageSpec } from './image_tile.mjs';
 import { UNDATED_VISIBLE_DAYS } from './evolution_timeline.mjs';
 import {
-    dashboardSources, defaultDashboard, duplicateDashboard, effectiveQueryOptions, exportDashboard, importDashboard,
-    MAX_DASHBOARDS, periodChoices, periodOfValue, periodValue,
+    dashboardFilters, dashboardSources, defaultDashboard, duplicateDashboard, effectiveQueryOptions, exportDashboard,
+    focusCaches, importDashboard, MAX_DASHBOARDS, periodChoices, periodOfValue, periodValue,
 } from './dashboard_model.mjs';
 import { download, fileSafe } from './stats_page_card_actions.js';
 import { menuButton, renderAllCharts, renderDashboard } from './stats_page_cards.js';
@@ -30,6 +30,8 @@ import {
     EXPORT_BACKGROUNDS, exportBackground, renderColorsPanel, setExportBackground,
 } from './stats_page_themes.js';
 import { openDashboardVideo } from './stats_page_video.js';
+import { renderCacheSheet } from './stats_page_cache_sheet.js';
+import { cacheSheetChoices, latestCache } from './cache_sheet.mjs';
 
 // ---------------------------------------------------------------------------
 // Tableau de bord
@@ -204,7 +206,15 @@ export function renderToolbar() {
     syncUpToSwitch($('statsGlobalUpToRow'), $('statsGlobalUpTo'), dashboard.period, dashboard.period?.upTo);
     $('statsDataNote').textContent = dataNote(dashboard);
     renderFiltersSummary(dashboard);
+    renderCacheSheet(dashboard, onCacheSheetChange);
     renderColorsPanel();
+}
+
+// Fiche d'une cache : nouvelle sélection (déjà écrite dans le tableau).
+function onCacheSheetChange() {
+    scheduleSave({ immediate: true });
+    renderToolbar();
+    renderAllCharts();
 }
 
 // Ce que contient le tableau : « 6 trouvailles · 2 DNF · 12 trouvailles
@@ -254,6 +264,12 @@ export function dataNote(dashboard) {
             }[main.undatedMode];
             if (text) parts.push(text());
         }
+    } else if (focusCaches(dashboard).length) {
+        // Fiche d'une cache : ce que reçoit la cache choisie (ou le groupe).
+        const filters = dashboardFilters(dashboard);
+        const kept = (source) => filterMask(tableOf(source), filters).reduce((sum, v) => sum + v, 0);
+        parts.push(t('${n} trouvailles reçues', { n: nf.format(kept('poses.received')) }));
+        parts.push(t('${n} logs', { n: nf.format(kept('poses.logs')) }));
     } else {
         main = tableOf('finds');
         parts.push(t('${n} trouvailles', { n: nf.format(main.n) }));
@@ -267,12 +283,12 @@ export function dataNote(dashboard) {
             if (n) parts.push(text(nf.format(n)));
         }
     }
-    if (activeFilterCount(dashboard.filters)) {
+    if (main && activeFilterCount(dashboard.filters)) {
         const kept = filterMask(main, dashboard.filters).reduce((sum, v) => sum + v, 0);
         parts.push(t('${n} avec les filtres', { n: nf.format(kept) }));
     }
     const undated = tableOf('finds').undated;
-    if (dashboard.kind !== 'evolution' && undated) {
+    if (main && dashboard.kind !== 'evolution' && undated) {
         parts.push(t('${n} sans date de trouvaille, non comptées', { n: nf.format(undated) }));
     }
     // Sources dont le chargement a échoué : signalées, pas confondues avec 0.
@@ -591,12 +607,17 @@ export function syncNewDashboardForm() {
     // Nom proposé tant que l'utilisateur n'a pas écrit le sien.
     if (!name.dataset.touched) {
         if (evolution && hasDatasets) name.value = datasetName(Number($('statsNewDataset').value));
+        else if ($('statsNewKindCache').checked) name.value = t('Fiche d’une cache');
         else name.value = $('statsNewKindPoses').checked ? t('Mes poses') : t('Mon tableau de bord');
     }
 }
 
 function openNewDashboard() {
     $('statsNewDataset').replaceChildren(...state.datasets.map((d) => new Option(d.name, String(d.id))));
+    // Fiche d'une cache : seulement avec des caches posées dont on a les logs.
+    const caches = cacheSheetChoices(tableOf('poses.logs')).length > 0;
+    $('statsNewKindCache').disabled = !caches;
+    $('statsNewKindCacheEmpty').hidden = caches;
     $('statsNewKindPersonal').checked = true;
     $('statsNewWithCharts').checked = true;
     delete $('statsNewName').dataset.touched;
@@ -610,14 +631,18 @@ export async function submitNewDashboard(event) {
     const dataset = evolution ? Number($('statsNewDataset').value) : null;
     if (evolution && !dataset) return;
     const name = Array.from($('statsNewName').value.replace(/[\r\n\t]+/g, ' ').trim()).slice(0, 60).join('');
+    const sheet = $('statsNewKindCache').checked;
+    const latest = sheet ? latestCache(tableOf('poses.logs')) : null;
     const dashboard = defaultDashboard({
         name: name || t('Mon tableau de bord'),
         kind: evolution ? 'evolution' : 'personal',
         dataset,
         withCharts: $('statsNewWithCharts').checked,
         // « Mes caches posées » : un tableau personnel, d'autres graphiques
-        // de départ.
-        template: $('statsNewKindPoses').checked ? 'poses' : null,
+        // de départ. « Une de mes caches » : la fiche, ouverte sur la cache
+        // du log le plus récent (le sélecteur de la barre en change).
+        template: sheet ? 'cache' : ($('statsNewKindPoses').checked ? 'poses' : null),
+        caches: latest ? [latest] : [],
         titleOf: (id) => state.labels.question(id).title,
     });
     state.doc.dashboards.push(dashboard);

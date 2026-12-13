@@ -199,6 +199,8 @@ window.getStatsPageSnapshot = () => {
             name: dashboard.name,
             period: dashboard.period,
             filters: dashboard.filters,
+            // Fiche d'une cache : codes choisis (null : tableau ordinaire).
+            focus: dashboard.focus || null,
             kind: dashboard.kind,
             dataset: dashboard.dataset,
             items: dashboard.items.length,
@@ -422,7 +424,7 @@ function bindEvents() {
     $('statsShareMenu').addEventListener('click', onDashboardMenuClick);
     $('statsCopiesList').addEventListener('click', onCopiesListClick);
     $('statsNewDashboardForm').addEventListener('submit', submitNewDashboard);
-    for (const id of ['statsNewKindPersonal', 'statsNewKindPoses', 'statsNewKindEvolution', 'statsNewDataset']) {
+    for (const id of ['statsNewKindPersonal', 'statsNewKindPoses', 'statsNewKindCache', 'statsNewKindEvolution', 'statsNewDataset']) {
         $(id).addEventListener('change', syncNewDashboardForm);
     }
     $('statsNewName').addEventListener('input', () => { $('statsNewName').dataset.touched = '1'; });

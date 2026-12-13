@@ -457,7 +457,7 @@ export function computeResult(spec, dashboard) {
     const map = spec.view.chart === 'map';
     // Carte : le résultat dépend aussi des contours chargés (surfaces pour la
     // densité, pays sans niveau 2).
-    const key = JSON.stringify({ spec, period: dashboard.period, filters: dashboard.filters,
+    const key = JSON.stringify({ spec, period: dashboard.period, filters: dashboard.filters, focus: dashboard.focus || null,
         kind: dashboard.kind, dataset: dashboard.dataset, today: dataToday(dashboard) }) + '|' + state.dataRev
         + (map ? '|g' + state.geoRev : '');
     const cached = state.resultCache.get(key);

@@ -156,7 +156,7 @@ test('Mes poses : tous les logs, taux de favoris, nouveaux visiteurs, caches pos
     const gallery = page.locator('#statsGalleryModal');
     await expect(gallery).toBeVisible();
     await expect(gallery.locator('#statsGallerySection-poses_visitors [data-question]')).toHaveCount(9);
-    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(14);
+    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(15);
     await gallery.locator('[data-question="dnf_rate_caches"]').click();
     await expect(gallery).toBeHidden();
     const added = (await snapshot(page)).cards.at(-1);
@@ -265,6 +265,84 @@ test('Mes poses : premier trouveur, caches endormies, matrice et tableau tout pr
     await expect(page.locator('.stats-card')).toHaveCount(9);
     await expect(page.locator('.stats-card .stats-card-title').first()).toHaveText('Mes visiteurs');
     if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/stats-poses-dashboard.png`, fullPage: true });
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
+// Fiche d'une cache (2026-12-13) : tableau « Une de mes caches », cache
+// identifiée par son code GC, choisie dans le sélecteur de la barre et
+// appliquée à tous les graphiques — même à ceux qui ont leurs filtres
+// propres (la frise filtre les types de logs).
+test('Mes poses : fiche d’une cache — sélecteur par code GC, plusieurs caches réunies', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    const errors = await openStats(page);
+    await page.locator('#btnStatsDashboards').click();
+    await page.locator('#statsDashboardMenu [data-action="new-dashboard"]').click();
+    await expect(page.locator('#statsNewDashboardModal')).toBeVisible();
+    await expect(page.locator('#statsNewKindCache')).toBeEnabled();
+    await page.locator('#statsNewKindCache').check();
+    await expect(page.locator('#statsNewName')).toHaveValue('Fiche d’une cache');
+    await page.locator('#btnStatsNewDashboardCreate').click();
+    await expect(page.locator('#statsNewDashboardModal')).toBeHidden();
+    await expect(page.locator('#statsCacheSheet')).toBeVisible();
+    await expect(page.locator('.stats-card')).toHaveCount(15);
+    // Ouverte sur la cache du log le plus récent : un code GC.
+    let snap = await snapshot(page);
+    expect(snap.dashboard.focus.caches).toHaveLength(1);
+    expect(snap.dashboard.focus.caches[0]).toMatch(/^GC[PQ]\d{4}$/);
+
+    const cardOf = (s, test) => s.cards.find(test);
+    const receivedOf = (s) => cardOf(s, (c) => c.title === 'Trouvailles reçues').series[0][0];
+    const pick = async (code) => {
+      await page.locator('#statsCacheSheetPicker').evaluate((el) => el.tomselect.open());
+      // Recherche par le code : l'option porte « Nom · GCXXXXX ».
+      await page.locator('#statsCacheSheetPicker-ts-control').fill(code);
+      await page.locator(`.ts-dropdown:visible .option[data-value="${code}"]`).click();
+    };
+    const focusIs = (codes) => expect.poll(async () => (await snapshot(page)).dashboard.focus.caches).toEqual(codes);
+
+    // Une cache : la frise ne montre qu'elle, sous son nom.
+    await pick('GCP0003');
+    await focusIs(['GCP0003']);
+    snap = await snapshot(page);
+    expect(cardOf(snap, (c) => c.chart === 'lifeline').keys).toEqual(['GCP0003']);
+    const a = receivedOf(snap);
+    await expect(page.locator('#statsCacheSheet .ts-control .item')).toHaveText(/· GCP0003$/);
+    await expect(page.locator('#statsCacheSheetHint')).toHaveText('Tous les graphiques de ce tableau suivent cette cache.');
+    await expect(page.locator('#statsDataNote')).toContainText('trouvailles reçues');
+
+    // Une seule cache à la fois : en choisir une autre la remplace.
+    await pick('GCP0004');
+    await focusIs(['GCP0004']);
+    const b = receivedOf(await snapshot(page));
+
+    // Plusieurs caches réunies : leurs trouvailles s'additionnent.
+    await page.locator('#statsCacheSheetSeveral').check();
+    await pick('GCP0003');
+    await focusIs(['GCP0004', 'GCP0003']);
+    snap = await snapshot(page);
+    expect(receivedOf(snap)).toBe(a + b);
+    expect(cardOf(snap, (c) => c.chart === 'lifeline').keys.sort()).toEqual(['GCP0003', 'GCP0004']);
+    await expect(page.locator('#statsCacheSheetHint')).toHaveText('2 caches réunies : leurs statistiques s’additionnent.');
+    await expect.poll(async () => {
+      const doc = await savedDoc(request);
+      return doc.dashboards.find((d) => d.id === doc.active).focus;
+    }).toEqual({ caches: ['GCP0004', 'GCP0003'] });
+
+    // Rechargée : la sélection et le mode sont rendus.
+    await page.reload();
+    await page.waitForFunction(() => window.mygcflowStatsReady === true);
+    await expect(page.locator('#statsCacheSheet .ts-control .item')).toHaveCount(2);
+    await expect(page.locator('#statsCacheSheetSeveral')).toBeChecked();
+    if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/stats-cache-sheet.png`, fullPage: true });
+
+    // Retour à une seule cache : la première reste.
+    await page.locator('#statsCacheSheetSeveral').uncheck();
+    await focusIs(['GCP0004']);
+    expect(receivedOf(await snapshot(page))).toBe(b);
     expect(errors).toEqual([]);
   } finally {
     await clearLogs(request);

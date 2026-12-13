@@ -1191,7 +1191,11 @@ test('frise de vie : un couloir par cache (tirets désactivée), les logs en poi
     const spec = normalizeChartSpec({ source: 'poses.logs', groupBy: 'cache', splitBy: 'log_kind', periods: [{ kind: 'all' }],
         view: { chart: 'lifeline' } }, () => 'abcdef');
     const result = runChartQuery(spec, logs, { today: TODAY });
-    const o = buildChartOption(result, spec, ctx);
+    // Clés = codes GC ; les noms viennent de cacheNames (makeLabels › cacheName).
+    assert.deepEqual(result.keys, ['GCA', 'GCB']);
+    const named = { ...ctx, labels: makeLabels({ locale: 'fr', cacheName: (code) => logs.cacheNames.get(code) }) };
+    assert.deepEqual(buildChartOption(result, spec, ctx).yAxis.data, ['GCA', 'GCB']);
+    const o = buildChartOption(result, spec, named);
     assert.deepEqual(o.yAxis.data, ['Cache A', 'Cache B']);
     assert.equal(o.xAxis.type, 'time');
     const [lanes, ...dots] = o.series;

@@ -209,6 +209,15 @@ export function filterMask(table, filters) {
         if (field === 'source_kind') {
             const kinds = new Set(values.map((v) => SOURCE_KIND_VALUES.indexOf(v)).filter((i) => i >= 0));
             tests.push((r) => kinds.has(table.kind[r]));
+        } else if (field === 'cache') {
+            // Une cache = son code GC, porté par TOUTES les tables (trouvailles,
+            // DNF, caches posées, Mes poses, Évolution) : le filtre vaut pour
+            // chaque source. La clé de la dimension (`table.cache`) le rattrape
+            // pour une cache sans code (clé = son libellé).
+            const wanted = new Set(values);
+            const dict = table.dicts.cache || [];
+            const byKey = new Set(values.map((v) => dict.indexOf(v)).filter((i) => i >= 0));
+            tests.push((r) => wanted.has(table.code[r]) || byKey.has(table.cache[r]));
         } else if (DICT_FIELDS.includes(field)) {
             const dict = table.dicts[field] || [];
             const wanted = new Set(values.map((v) => dict.indexOf(v)).filter((i) => i >= 0));

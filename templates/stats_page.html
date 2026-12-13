@@ -133,6 +133,21 @@
                             </button>
                         </div>
                     </div>
+                    <!-- Fiche d'une cache (tableau « Une de mes caches ») : la cache
+                         suivie par tous les graphiques, ou plusieurs réunies. -->
+                    <div id="statsCacheSheet" class="stats-cache-sheet" hidden>
+                        <label for="statsCacheSheetPicker-ts-control" class="stats-cache-sheet-label">
+                            <i class="ti ti-map-pin" aria-hidden="true"></i> {{ _("Cache") }}
+                        </label>
+                        <div class="stats-cache-sheet-control">
+                            <select id="statsCacheSheetPicker" aria-label="{{ _("Cache suivie par le tableau") }}"></select>
+                        </div>
+                        <div class="form-check form-switch stats-cache-sheet-several">
+                            <input class="form-check-input" type="checkbox" role="switch" id="statsCacheSheetSeveral">
+                            <label class="form-check-label" for="statsCacheSheetSeveral">{{ _("Réunir plusieurs caches") }}</label>
+                        </div>
+                        <span id="statsCacheSheetHint" class="stats-cache-sheet-hint"></span>
+                    </div>
                     <p id="statsDataNote" class="stats-data-note"></p>
                     <!-- Filtres du tableau de bord : une pastille par champ, retirable. -->
                     <div id="statsFiltersSummary" class="stats-filters-summary" hidden></div>
@@ -743,6 +758,14 @@
                                 <span class="form-check-label">
                                     <strong>{{ _("Mes caches posées") }}</strong>
                                     <span class="form-hint">{{ _("Mes données aussi, avec des graphiques de départ sur mes poses : visiteurs, favoris, premier trouveur, frise de vie, caches endormies.") }}</span>
+                                </span>
+                            </label>
+                            <label class="form-check stats-kind-choice">
+                                <input type="radio" class="form-check-input" name="statsNewKind" id="statsNewKindCache" value="cache">
+                                <span class="form-check-label">
+                                    <strong>{{ _("Une de mes caches") }}</strong>
+                                    <span class="form-hint">{{ _("La fiche d'une cache posée : ses trouvailles, DNF, favoris, sa frise de vie, ses saisons et ses visiteurs. Un sélecteur en haut du tableau change de cache ou en réunit plusieurs.") }}</span>
+                                    <span id="statsNewKindCacheEmpty" class="form-hint text-warning" hidden>{{ _("Importez d'abord les logs de vos caches (carte « Mes logs » de la page Mes poses).") }}</span>
                                 </span>
                             </label>
                             <label class="form-check stats-kind-choice">

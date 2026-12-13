@@ -10,7 +10,8 @@ import {
 import {
     dnfTable, evolutionTables, findsTable, ownedTable, posesTables, tableFromRecords,
 } from '../../static/js/chart_sources.mjs';
-import { OTHERS_KEY, activeAt, runChartQueries, runChartQuery } from '../../static/js/chart_query.mjs';
+import { OTHERS_KEY, activeAt, filterMask, runChartQueries, runChartQuery } from '../../static/js/chart_query.mjs';
+import { makeLabels } from '../../static/js/chart_labels.mjs';
 import { ageBucket, dayNumber, ymdOfDay } from '../../static/js/stats_model.mjs';
 import { UNDATED_VISIBLE_DAYS } from '../../static/js/evolution_timeline.mjs';
 
@@ -97,13 +98,17 @@ function posesPayload() {
 }
 
 test('Mes poses : trouvailles, DNF et favoris reçus, avec la cache et le visiteur', () => {
-    const { received, dnf, favorites } = posesTables(posesPayload());
+    const { received, dnf, favorites, logs } = posesTables(posesPayload());
     assert.equal(received.n, 3);
     assert.equal(dnf.n, 1);
     assert.equal(favorites.n, 1);
-    assert.equal(received.dicts.cache[received.cache[0]], 'Cache A');
-    // Sans nom : le code.
+    // La cache est identifiée par son code GC ; le nom vient de cacheNames.
+    assert.equal(received.dicts.cache[received.cache[0]], 'GCA');
     assert.equal(received.dicts.cache[received.cache[1]], 'GCB');
+    assert.equal(received.cacheNames.get('GCA'), 'Cache A');
+    // Sans nom : le code.
+    assert.equal(received.cacheNames.get('GCB'), 'GCB');
+    assert.equal(received.cacheNames, logs.cacheNames);
     assert.equal(received.dicts.finder[received.finder[1]], 'Bob');
     assert.equal(received.difficulty[1], 3);
     assert.equal(received.age[0], 2);    // 10 jours après la publication
@@ -226,7 +231,7 @@ test('Mes poses : taux de favoris et taux de DNF, en pourcentage', () => {
     // DNF : cache B = 1 trouvaille + 1 DNF → 50 % ; cache A = 2 trouvailles → 0 %.
     const dnfRate = run({ source: 'poses.logs', measure: { op: 'mean', field: 'dnf_rate' }, groupBy: 'cache', periods: [{ kind: 'all' }] }, logs);
     const byCache = Object.fromEntries(dnfRate.keys.map((k, i) => [k, dnfRate.series[0].values[i]]));
-    assert.deepEqual(byCache, { 'Cache A': 0, GCB: 50 });
+    assert.deepEqual(byCache, { GCA: 0, GCB: 50 });
     // Taux proposés seulement là où l'indicateur existe ; jamais en médiane.
     assert.deepEqual(sourceMeanFields('poses.received').filter((f) => f.endsWith('_rate')), ['fav_rate']);
     assert.deepEqual(sourceMeanFields('poses.logs').filter((f) => f.endsWith('_rate')), ['fav_rate', 'dnf_rate']);
@@ -245,9 +250,9 @@ test('Mes poses : courbes de lancement — cumul par cache depuis la publication
         periods: [{ kind: 'all' }], view: { chart: 'line' } });
     const series = Object.fromEntries(byCache.series.map((s) => [s.split, s.values]));
     // A : 1 au premier mois, 2 à partir du 14ᵉ mois (jour 400).
-    assert.equal(series['Cache A'][0], 1);
-    assert.equal(series['Cache A'][12], 1);
-    assert.equal(series['Cache A'][13], 2);
+    assert.equal(series.GCA[0], 1);
+    assert.equal(series.GCA[12], 1);
+    assert.equal(series.GCA[13], 2);
     assert.equal(series.GCB[0], 1);
     // Sans 2ᵉ dimension : la moyenne par cache.
     const mean = run({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', periods: [{ kind: 'all' }] });
@@ -260,7 +265,7 @@ test('Mes poses : courbes de lancement — cumul par cache depuis la publication
     const weeks = Object.fromEntries(early.series.map((s) => [s.split, s.values]));
     const lastOf = (values) => values.findLastIndex((v) => v !== null);
     assert.equal(early.keys.length, Math.floor((day('2020-07-15') - day('2020-01-01')) / 7) + 1);
-    assert.equal(lastOf(weeks['Cache A']), early.keys.length - 1);
+    assert.equal(lastOf(weeks.GCA), early.keys.length - 1);
     assert.equal(lastOf(weeks.GCB), Math.floor((day('2020-07-15') - (day('2020-01-01') + 100)) / 7));
     // La période choisit les caches par leur publication.
     const only2020 = run({ source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache',
@@ -283,7 +288,8 @@ test('Mes poses : frise de vie — couloirs d’état et logs datés par cache',
         st: { cache: [0, 0, 0, 1, 1], day: [0, 50, 80, 100, 300], state: [0, 1, 0, 0, 2], synthetic: [0, 0, 0, 0, 0] },
     };
     const { logs } = posesTables(payload);
-    const life = logs.lifelines.get('Cache A');
+    const life = logs.lifelines.get('GCA');
+    assert.equal(life.name, 'Cache A');
     const o = day('2020-01-01');
     assert.deepEqual(life.segments, [[o, o + 50, 0], [o + 50, o + 80, 1], [o + 80, NaN, 0]]);
     assert.ok(Number.isNaN(life.end));
@@ -296,7 +302,7 @@ test('Mes poses : frise de vie — couloirs d’état et logs datés par cache',
     assert.equal(spec.view.chart, 'lifeline');
     const result = runChartQuery(spec, logs, { today: TODAY });
     // Ordre naturel : par apparition (A avant B), quel que soit le nombre de logs.
-    assert.deepEqual(result.keys, ['Cache A', 'GCB']);
+    assert.deepEqual(result.keys, ['GCA', 'GCB']);
     assert.equal(result.lifeline.rows[0], life);
     assert.equal(result.lifeline.to, TODAY);
     // Depuis la première apparition, même avant le premier log retenu.
@@ -312,27 +318,65 @@ test('Mes poses : frise de vie — couloirs d’état et logs datés par cache',
 
 test('Mes poses : deux caches homonymes distinguées par leur code', () => {
     // A et B portent le même nom : chacune garde sa courbe, sa frise et sa
-    // case — suffixées « (GCA) » / « (GCB) » partout.
+    // case (clés = codes) ; leurs noms affichés sont suffixés « (GCA) » /
+    // « (GCB) ».
     const payload = { ...posesPayload(), name: ['Même nom', 'Même nom'] };
     const { received, logs } = posesTables(payload);
-    const labels = received.dicts.cache;
-    assert.deepEqual(labels, ['Même nom (GCA)', 'Même nom (GCB)']);
+    assert.deepEqual(received.dicts.cache, ['GCA', 'GCB']);
+    assert.deepEqual([...received.cacheNames], [['GCA', 'Même nom (GCA)'], ['GCB', 'Même nom (GCB)']]);
     // Les deux vies sont dans la frise (la seconde n'est plus écartée).
     assert.equal(logs.lifelines.size, 2);
-    assert.ok(logs.lifelines.has('Même nom (GCA)'));
-    assert.ok(logs.lifelines.has('Même nom (GCB)'));
+    assert.equal(logs.lifelines.get('GCA').name, 'Même nom (GCA)');
+    assert.equal(logs.lifelines.get('GCB').name, 'Même nom (GCB)');
     // Dimension `cache` : deux cases distinctes.
     const run = (spec) => runChartQuery(normalizeChartSpec(spec), received, { today: TODAY });
     const byCache = run({ source: 'poses.received', groupBy: 'cache', periods: [{ kind: 'all' }] });
     assert.deepEqual(
         Object.fromEntries(byCache.keys.map((k, i) => [k, byCache.series[0].values[i]])),
-        { 'Même nom (GCA)': 2, 'Même nom (GCB)': 1 },
+        { GCA: 2, GCB: 1 },
     );
-    // Sans doublon : ni suffixe, ni changement.
+    // Sans doublon : pas de suffixe.
     const plain = posesTables(posesPayload());
-    assert.deepEqual(plain.received.dicts.cache, ['Cache A', 'GCB']);
-    assert.ok(plain.logs.lifelines.has('Cache A'));
-    assert.ok(plain.logs.lifelines.has('GCB'));
+    assert.deepEqual([...plain.received.cacheNames], [['GCA', 'Cache A'], ['GCB', 'GCB']]);
+    assert.equal(plain.logs.lifelines.get('GCA').name, 'Cache A');
+});
+
+test('filtre « Cache » : par code GC, sur toutes les sources', () => {
+    const { received, logs } = posesTables(posesPayload());
+    const kept = (table, filters) => [...filterMask(table, filters)].reduce((a, b) => a + b, 0);
+    // Trouvailles reçues : A (j10, j400), B (j120).
+    assert.equal(kept(received, { cache: ['GCA'] }), 2);
+    assert.equal(kept(received, { cache: ['GCB'] }), 1);
+    // Plusieurs codes : un groupe (« l'une ou l'autre »).
+    assert.equal(kept(received, { cache: ['GCA', 'GCB'] }), 3);
+    assert.equal(kept(logs, { cache: ['GCA'] }), 3);
+    // Un nom n'est pas un code : rien (un renommage ne déplace pas le filtre).
+    assert.equal(kept(received, { cache: ['Cache A'] }), 0);
+    // Les autres sources portent le code : le même filtre y vaut.
+    const owned = ownedTable({ features: [
+        { properties: { gc_code: 'GCA', date_find: '2020-01-01', owner_states: [] } },
+        { properties: { gc_code: 'GCZ', date_find: '2021-01-01', owner_states: [] } },
+    ] });
+    assert.equal(kept(owned, { cache: ['GCA'] }), 1);
+    const finds = findsTable({ count: 2, date: ['2024-01-01', '2024-01-02'], code: ['GCA', 'GC9'] });
+    assert.equal(kept(finds, { cache: ['GC9'] }), 1);
+    // Cache sans code : sa clé est son libellé, le filtre la retrouve.
+    const nocode = posesTables({ ...posesPayload(), code: ['GCA', ''], name: ['Cache A', 'Sans code'] }).received;
+    assert.equal(nocode.dicts.cache[nocode.cache[1]], 'Sans code');
+    assert.equal(kept(nocode, { cache: ['Sans code'] }), 1);
+});
+
+test('libellés d’une cache : son nom, le code dans les filtres et les infobulles', () => {
+    const { received } = posesTables({ ...posesPayload(), name: ['Cache A', 'Même (GCB)'] });
+    const labels = makeLabels({ locale: 'fr', cacheName: (code) => received.cacheNames.get(code) || null });
+    assert.equal(labels.axisLabel('cache', 'GCA'), 'Cache A');
+    assert.equal(labels.axisLabel('cache', 'GCA', { long: true }), 'Cache A · GCA');
+    assert.equal(labels.filterValue('cache', 'GCA'), 'Cache A · GCA');
+    // Le code déjà dans le nom (homonymes) : pas deux fois.
+    assert.equal(labels.filterValue('cache', 'GCB'), 'Même (GCB)');
+    // Cache inconnue (filtre enregistré, cache disparue) : son code.
+    assert.equal(labels.filterValue('cache', 'GCX'), 'GCX');
+    assert.equal(makeLabels({ locale: 'fr' }).axisLabel('cache', 'GCA'), 'GCA');
 });
 
 test('Mes poses : premier trouveur, délai, fidélité, caches endormies', () => {
@@ -350,7 +394,7 @@ test('Mes poses : premier trouveur, délai, fidélité, caches endormies', () =>
     const run = (spec, table = received) => runChartQuery(normalizeChartSpec(spec), table, { today: TODAY });
     // Délai avant le premier trouveur : 10 jours pour A, 20 pour B.
     const delay = run({ source: 'poses.received', measure: { op: 'mean', field: 'ftf_delay' }, groupBy: 'cache', periods: [{ kind: 'all' }] });
-    assert.deepEqual(Object.fromEntries(delay.keys.map((k, i) => [k, delay.series[0].values[i]])), { 'Cache A': 10, GCB: 20 });
+    assert.deepEqual(Object.fromEntries(delay.keys.map((k, i) => [k, delay.series[0].values[i]])), { GCA: 10, GCB: 20 });
     const median = run({ source: 'poses.received', measure: { op: 'median', field: 'ftf_delay' }, groupBy: 'none', periods: [{ kind: 'all' }] });
     assert.equal(median.series[0].values[0], 15);
     // Chasseurs de FTF : filtre sur la première trouvaille.
@@ -364,7 +408,7 @@ test('Mes poses : premier trouveur, délai, fidélité, caches endormies', () =>
     // aujourd'hui ; filtre « encore en place » (B est archivée).
     const sleeping = run({ source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'cache', filters: { status: ['active'] },
         periods: [{ kind: 'all' }] });
-    assert.deepEqual(sleeping.keys, ['Cache A']);
+    assert.deepEqual(sleeping.keys, ['GCA']);
     assert.equal(sleeping.series[0].values[0], TODAY - (day('2020-01-01') + 400));
     // Sur une période close : jusqu'à sa fin.
     const in2020 = run({ source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'none', periods: [{ kind: 'year', year: 2020 }] });

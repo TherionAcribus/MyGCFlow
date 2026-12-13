@@ -5,7 +5,7 @@
 //
 // Document :
 //   { v: 1, active: '<id>', dashboards: [
-//       { id, name, kind, dataset, period, filters, items: [{ size, spec }] } ] }
+//       { id, name, kind, dataset, period, filters, focus?, items: [{ size, spec }] } ] }
 // `kind` : 'personal' (trouvailles, DNF, caches posées, Mes poses) ou
 // 'evolution' (un jeu CSV, `dataset`). Barrière : un tableau ne contient que
 // des graphiques de sa famille — un graphique d'une autre famille est
@@ -14,6 +14,11 @@
 // `period` : une période (chart_spec.mjs › normalizePeriod), celle que les
 // graphiques sans période propre héritent. `filters` : idem pour les filtres
 // (lot 3 pour l'interface ; `{}` = aucun).
+// `focus` (tableaux personnels, facultatif) : la « fiche d'une cache » —
+// `{ caches: [codes GC] }`, choisis dans le sélecteur de la barre. Ces codes
+// s'ajoutent aux filtres de CHAQUE graphique, y compris ceux qui ont leurs
+// filtres propres (effectiveQueryOptions) : toute la fiche suit la cache.
+// Plusieurs codes = un groupe ; aucun = toutes les caches.
 // Couleurs (stats_theme_model.mjs) : `themes` (thèmes personnels) et `theme`
 // (thème de la page) au niveau du document, `theme` d'un tableau (null =
 // celui de la page). Une référence à un thème disparu est remise à null.
@@ -87,6 +92,17 @@ export function normalizeItem(raw, newId = newChartId) {
 
 export const DASHBOARD_KINDS = Object.freeze(['personal', 'evolution']);
 
+// Fiche d'une cache : les codes choisis (normalizeFilters les nettoie comme
+// un filtre « Cache »), ou null pour un tableau ordinaire.
+export function normalizeFocus(raw) {
+    if (!isObject(raw)) return null;
+    const caches = normalizeFilters({ cache: Array.isArray(raw.caches) ? raw.caches : [] })?.cache || [];
+    return { caches };
+}
+
+// Codes de la fiche (vide : tableau ordinaire, ou fiche sans cache choisie).
+export const focusCaches = (dashboard) => dashboard?.focus?.caches || [];
+
 // Rattache une description Évolution au jeu `datasetId` (sources
 // « evolution:<id> » et « :archived » conservées).
 export function rebindEvolution(spec, datasetId) {
@@ -134,6 +150,8 @@ export function normalizeDashboard(raw, { newId = newChartId, defaultName = '' }
         period: normalizePeriod(raw.period) || { ...DEFAULT_PERIOD },
         filters: normalizeFilters(raw.filters) || {},
         theme: isThemeRef(raw.theme) ? raw.theme : null,
+        // Fiche d'une cache : tableaux personnels seulement (Mes poses).
+        ...(kind === 'personal' && normalizeFocus(raw.focus) ? { focus: normalizeFocus(raw.focus) } : {}),
         items,
     };
 }
@@ -164,14 +182,27 @@ export function normalizeDocument(raw, options = {}) {
 // tableau de bord.
 // « Période du tableau de bord » dans une comparaison (`{ kind: 'dashboard' }`)
 // est remplacée par celle du tableau.
+// Fiche d'une cache : ses codes s'ajoutent aux filtres retenus, quels
+// qu'ils soient — un graphique à filtres propres (frise filtrée sur des
+// types de logs…) suit la cache comme les autres.
 export function effectiveQueryOptions(spec, dashboard) {
     const base = dashboard?.period || DEFAULT_PERIOD;
+    const filters = spec.filters || dashboard?.filters || {};
+    const caches = focusCaches(dashboard);
     return {
         periods: spec.periods
             ? spec.periods.map((period) => (period.kind === 'dashboard' ? base : period))
             : [base],
-        filters: spec.filters || dashboard?.filters || {},
+        filters: caches.length ? { ...filters, cache: [...caches] } : filters,
     };
+}
+
+// Filtres du tableau tels qu'ils s'appliquent (notes, exports) : les siens,
+// plus la cache de la fiche.
+export function dashboardFilters(dashboard) {
+    const filters = dashboard?.filters || {};
+    const caches = focusCaches(dashboard);
+    return caches.length ? { ...filters, cache: [...caches] } : filters;
 }
 
 // Contexte d'un chiffre clé (view.context) — un nombre seul ne dit pas s'il
@@ -252,6 +283,12 @@ export const QUESTIONS = Object.freeze([
     // Mes poses et mes caches posées.
     { id: 'received_by_month', group: 'poses', icon: 'ti-map-pin-check', size: 'M', spec: { source: 'poses.received', groupBy: 'month', view: { chart: 'bar' } } },
     { id: 'favorites_total', group: 'poses', icon: 'ti-heart', size: 'S', spec: { source: 'poses.favorites', groupBy: 'none', view: { chart: 'number' } } },
+    // Chiffres et courbes d'une fiche de cache (2026-12-13), utiles aussi
+    // sur toutes les caches.
+    { id: 'received_total', group: 'poses', icon: 'ti-map-pin-check', size: 'S', spec: { source: 'poses.received', groupBy: 'none', view: { chart: 'number' } } },
+    { id: 'dnf_received_total', group: 'poses', icon: 'ti-mood-sad', size: 'S', spec: { source: 'poses.dnf', groupBy: 'none', view: { chart: 'number' } } },
+    { id: 'received_progress', group: 'poses', icon: 'ti-chart-line', size: 'M', spec: { source: 'poses.received', groupBy: 'month', measure: { op: 'cumulative', from: 'all' }, view: { chart: 'area' } } },
+    { id: 'logs_kinds', group: 'poses', icon: 'ti-chart-donut', size: 'M', spec: { source: 'poses.logs', groupBy: 'log_kind', view: { chart: 'donut' } } },
     { id: 'owned_active', group: 'poses', icon: 'ti-activity', size: 'M', spec: { source: 'owned', measure: { op: 'active' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'area' } } },
     { id: 'owned_by_year', group: 'poses', icon: 'ti-stack-2', size: 'M', spec: { source: 'owned', groupBy: 'year', splitBy: 'status', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
     { id: 'owned_lifetime', group: 'poses', icon: 'ti-hourglass-low', size: 'M', spec: { source: 'owned', groupBy: 'lifetime', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal' } } },
@@ -285,6 +322,7 @@ export const QUESTIONS = Object.freeze([
     { id: 'launch_types', group: 'poses_caches', icon: 'ti-chart-line', size: 'L', spec: { source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'line' } } },
     { id: 'ftf_delay_total', group: 'poses_caches', icon: 'ti-hourglass', size: 'S', spec: { source: 'poses.received', measure: { op: 'median', field: 'ftf_delay' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
     { id: 'ftf_delay_caches', group: 'poses_caches', icon: 'ti-hourglass-low', size: 'M', spec: { source: 'poses.received', measure: { op: 'mean', field: 'ftf_delay' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'last_find_since', group: 'poses_caches', icon: 'ti-zzz', size: 'S', spec: { source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
     { id: 'sleeping_caches', group: 'poses_caches', icon: 'ti-calendar-time', size: 'M', spec: { source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'cache', filters: { status: ['active'] }, periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
     { id: 'received_by_age', group: 'poses_caches', icon: 'ti-hourglass', size: 'M', spec: { source: 'poses.received', groupBy: 'age', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'received_by_generation', group: 'poses_caches', icon: 'ti-calendar-stats', size: 'M', spec: { source: 'poses.received', groupBy: 'published_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
@@ -404,6 +442,20 @@ export const DEFAULT_POSES_QUESTIONS = Object.freeze([
     'sleeping_caches', 'top_finders',
     'launch_caches',
 ]);
+// Fiche d'une cache (« Une de mes caches ») : chiffres clés, frise, rythme,
+// logs, saisons, visiteurs — tous filtrés par la cache choisie (`focus`).
+// Rangées pleines de 12 colonnes : S S S · S S S · XL · M M · M M · M M ·
+// M M. Une entrée objet change la taille ou la hauteur de la question (la
+// frise d'une seule cache n'a pas besoin de la grande hauteur).
+export const CACHE_SHEET_QUESTIONS = Object.freeze([
+    'received_total', 'dnf_received_total', 'favorites_total',
+    'fav_rate_total', 'ftf_delay_total', 'last_find_since',
+    Object.freeze({ id: 'lifeline_caches', height: 'M' }),
+    'received_by_month', 'received_progress',
+    'logs_kinds', Object.freeze({ id: 'logs_by_kind', size: 'M' }),
+    'received_seasons', 'received_weekdays',
+    'visitors_new', 'top_finders',
+]);
 export const DEFAULT_EVOLUTION_QUESTIONS = Object.freeze(['evo_active_now', 'evo_active', 'evo_flows', 'evo_types', 'evo_counties']);
 
 export function questionById(id) {
@@ -454,12 +506,21 @@ export function questionsInDashboard(dashboard, itemOf) {
 // Nouveau tableau : personnel (questions de départ) ou Évolution d'un jeu.
 // `withCharts: false` : vide.
 // `template: 'poses'` : un tableau personnel commencé sur Mes poses.
+// `template: 'cache'` : la fiche d'une cache (`focus`, codes de `caches`).
 export function defaultDashboard({
     newId = newChartId, name = '', titleOf = () => '', kind = 'personal', dataset = null, withCharts = true, template = null,
+    caches = [],
 } = {}) {
     const evolution = kind === 'evolution' && Number.isInteger(dataset) && dataset >= 1;
-    const personal = template === 'poses' ? DEFAULT_POSES_QUESTIONS : DEFAULT_QUESTIONS;
+    const sheet = !evolution && template === 'cache';
+    const personal = sheet ? CACHE_SHEET_QUESTIONS : (template === 'poses' ? DEFAULT_POSES_QUESTIONS : DEFAULT_QUESTIONS);
     const questions = withCharts ? (evolution ? DEFAULT_EVOLUTION_QUESTIONS : personal) : [];
+    const items = questions.map((entry) => {
+        const { id, size, height } = typeof entry === 'string' ? { id: entry } : entry;
+        const item = itemFromQuestion(id, { newId, title: titleOf(id), dataset });
+        if (!item) return null;
+        return { ...item, size: size || item.size, height: height || item.height };
+    }).filter(Boolean);
     return {
         id: newId(),
         name,
@@ -468,7 +529,8 @@ export function defaultDashboard({
         period: { ...DEFAULT_PERIOD },
         filters: {},
         theme: null,
-        items: questions.map((id) => itemFromQuestion(id, { newId, title: titleOf(id), dataset })).filter(Boolean),
+        ...(sheet ? { focus: normalizeFocus({ caches }) } : {}),
+        items,
     };
 }
 
@@ -655,6 +717,7 @@ export function exportDashboard(dashboard, { datasetName = null, themes = [] } =
         kind: dashboard.kind,
         period: dashboard.period,
         filters: dashboard.filters,
+        ...(dashboard.focus ? { focus: dashboard.focus } : {}),
         items: dashboard.items.map((item) => ({ size: item.size, height: item.height, spec: { ...item.spec, id: undefined } })),
     };
     const theme = dashboard.theme ? findTheme(themes, dashboard.theme) : null;

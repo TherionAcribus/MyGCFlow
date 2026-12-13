@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     DASHBOARDS_VERSION,
-    DEFAULT_POSES_QUESTIONS, DEFAULT_QUESTIONS, SIZE_COLUMNS,
+    CACHE_SHEET_QUESTIONS, DEFAULT_POSES_QUESTIONS, DEFAULT_QUESTIONS, SIZE_COLUMNS,
+    dashboardFilters, focusCaches, normalizeFocus,
     MAX_ITEMS,
     QUESTIONS,
     defaultDocument,
@@ -437,6 +438,53 @@ test('nouveau tableau « Mes poses » : personnel, ses propres graphiques de dé
         row += span;
         if (row >= 12) { assert.equal(row, 12); row = 0; }
     }
+});
+
+test('fiche d’une cache : la cache choisie suit tous les graphiques', () => {
+    const doc = defaultDashboard({ newId: seqId, name: 'Fiche', template: 'cache', caches: ['GC123'], titleOf: (id) => id });
+    assert.equal(doc.kind, 'personal');
+    assert.deepEqual(doc.focus, { caches: ['GC123'] });
+    assert.deepEqual(doc.items.map((item) => item.spec.title),
+        CACHE_SHEET_QUESTIONS.map((entry) => (typeof entry === 'string' ? entry : entry.id)));
+    assert.ok(doc.items.every((item) => specFitsDashboard(item.spec, doc)));
+    // Tailles retouchées par le modèle : frise d'une seule cache en hauteur
+    // normale, logs par type en M.
+    const lifeline = doc.items.find((item) => item.spec.view.chart === 'lifeline');
+    assert.equal(lifeline.size, 'XL');
+    assert.equal(lifeline.height, 'M');
+    // Rangées pleines de 12 colonnes.
+    assert.equal(doc.items.reduce((sum, item) => sum + SIZE_COLUMNS[item.size], 0) % 12, 0);
+    let row = 0;
+    for (const item of doc.items) {
+        row += SIZE_COLUMNS[item.size];
+        assert.ok(row <= 12);
+        if (row === 12) row = 0;
+    }
+    // La cache s'ajoute aux filtres de chaque graphique — même à ceux qui ont
+    // leurs filtres propres (la frise filtre les types de logs).
+    const dashboard = { ...doc, filters: { status: ['active'] } };
+    assert.deepEqual(effectiveQueryOptions(lifeline.spec, dashboard).filters,
+        { log_kind: ['find', 'dnf', 'alert', 'maintenance'], cache: ['GC123'] });
+    assert.deepEqual(effectiveQueryOptions(doc.items[0].spec, dashboard).filters, { status: ['active'], cache: ['GC123'] });
+    assert.deepEqual(dashboardFilters(dashboard), { status: ['active'], cache: ['GC123'] });
+    // Aucune cache choisie : rien n'est ajouté.
+    const empty = { ...doc, focus: { caches: [] } };
+    assert.deepEqual(effectiveQueryOptions(doc.items[0].spec, empty).filters, {});
+    assert.deepEqual(focusCaches(empty), []);
+    assert.deepEqual(focusCaches({ filters: {} }), []);
+    // Relue : gardée, nettoyée ; un tableau ordinaire n'en a pas.
+    const again = normalizeDashboard(JSON.parse(JSON.stringify(doc)), { newId: seqId });
+    assert.deepEqual(again.focus, { caches: ['GC123'] });
+    assert.equal('focus' in normalizeDashboard({ id: 'eeeeee' }), false);
+    assert.deepEqual(normalizeFocus({ caches: ['GC1', 'GC1', null, '', 'GC2'] }), { caches: ['GC1', 'GC2'] });
+    assert.equal(normalizeFocus(null), null);
+    // Pas de fiche dans un tableau Évolution.
+    assert.equal('focus' in normalizeDashboard({ id: 'ffffff', kind: 'evolution', dataset: 2, focus: { caches: ['GC1'] } }), false);
+    // Dupliquée, exportée puis importée : la fiche reste une fiche.
+    assert.deepEqual(duplicateDashboard(doc, { newId: seqId }).focus, { caches: ['GC123'] });
+    const file = exportDashboard(doc);
+    assert.deepEqual(file.dashboard.focus, { caches: ['GC123'] });
+    assert.deepEqual(importDashboard(file, { newId: seqId }).dashboard.focus, { caches: ['GC123'] });
 });
 
 test('sources proposées et respect de la famille', () => {

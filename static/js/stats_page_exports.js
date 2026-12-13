@@ -8,7 +8,7 @@ import { chartSources } from './chart_spec.mjs';
 import { csvCell } from './csv_cell.mjs';
 import { axisLabels, buildChartOption, numberModel, seriesIdentity } from './chart_echarts.mjs';
 import { paintDashboardImage } from './stats_image.js';
-import { effectiveQueryOptions } from './dashboard_model.mjs';
+import { dashboardFilters, effectiveQueryOptions } from './dashboard_model.mjs';
 import { download, fileSafe } from './stats_page_card_actions.js';
 import { cardNote, chartContext, renderAllCharts, renderDeferred, whenZoneMapsReady } from './stats_page_cards.js';
 import {
@@ -154,8 +154,9 @@ export function openExplain(spec) {
     const ownFilters = spec.filters !== null && spec.filters !== undefined;
     row(t('Filtres du tableau'), ownFilters
         ? t('remplacés par les filtres propres du graphique')
-        : fmtFilters(dashboard.filters) || t('aucun'));
-    if (ownFilters) row(t('Filtres du graphique'), fmtFilters(spec.filters) || t('aucun'));
+        : fmtFilters(dashboardFilters(dashboard)) || t('aucun'));
+    // Fiche d'une cache : la cache s'ajoute aussi aux filtres propres.
+    if (ownFilters) row(t('Filtres du graphique'), fmtFilters(effectiveQueryOptions(spec, dashboard).filters) || t('aucun'));
 
     // Données prises en compte, puis tout ce qui est laissé de côté.
     row(t('Données'), t('${n} enregistrements comptés', { n: result.meta.rows }));
@@ -232,7 +233,7 @@ function dashboardImageHeader(dashboard) {
     first.push(dashboardPeriodLabel(dashboard));
     const data = dataNote(dashboard);
     if (data) first.push(data);
-    const filters = describeFilters(dashboard.filters, filterValueLabel)
+    const filters = describeFilters(dashboardFilters(dashboard), filterValueLabel)
         .map(({ field, values }) => state.labels.filterField(field) + ' : ' + values.join(', '));
     return [first.join(' · '), filters.length ? t('Filtres') + ' : ' + filters.join(' · ') : ''];
 }

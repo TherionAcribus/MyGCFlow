@@ -44,7 +44,7 @@ test('galerie : une question ajoute son graphique, qui survit au rechargement', 
   await expect(gallery).toBeVisible();
   // Questions de la famille « Mes données » seulement (pas celles d'Évolution),
   // plus « Graphique personnalisé » et « Image ».
-  await expect(gallery.locator('[data-question]')).toHaveCount(82);
+  await expect(gallery.locator('[data-question]')).toHaveCount(87);
   await expect(gallery.locator('#statsGallerySection-custom [data-question]')).toHaveCount(2);
   await expect(gallery.locator('.stats-gallery-heading')).toHaveCount(14);
   await expect(gallery.locator('[data-question^="evo_"]')).toHaveCount(0);
@@ -900,8 +900,8 @@ test('galerie : chaque question montre un aperçu sur mes données, l\'ajout s\'
   await page.locator('#btnStatsAddChart').click();
   const gallery = page.locator('#statsGalleryModal');
   await expect(gallery).toBeVisible();
-  // « Partir de zéro » n'a pas d'aperçu ; les 80 questions en ont un.
-  await expect(gallery.locator('[data-preview]')).toHaveCount(80);
+  // « Partir de zéro » n'a pas d'aperçu ; les 85 questions en ont un.
+  await expect(gallery.locator('[data-preview]')).toHaveCount(85);
   await expect(gallery.locator('[data-question="custom"] [data-preview]')).toHaveCount(0);
   const preview = async (id) => (await snapshot(page)).gallery.find((g) => g.id === id);
   // Haut de la galerie : dessiné dès l'ouverture.

@@ -113,6 +113,12 @@ const SOURCE_LOADER = new Map([FINDS_LOADER, ...PERSONAL_LOADERS].flatMap((l) =>
 export function setTable(source, table) {
     state.tables.set(source, table);
     state.dataRev += 1;
+    // Noms des caches (Mes poses) : les quatre tables partagent le même
+    // objet — remplacé à chaque (re)chargement réussi.
+    if (table.cacheNames instanceof Map && table.cacheNames !== state.cacheNamesFrom) {
+        state.cacheNamesFrom = table.cacheNames;
+        state.cacheNames = new Map(table.cacheNames);
+    }
 }
 
 export function loadPersonalLoader(loader) {

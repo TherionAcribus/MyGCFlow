@@ -276,6 +276,66 @@ html {
     margin: 0;
     white-space: nowrap;
 }
+/* Fiche d'une cache : la cache suivie, sous la barre (stats_page_cache_sheet.js). */
+.stats-cache-sheet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 4px 0 2px;
+    padding: 10px 14px;
+    background: var(--color-accent-weak);
+    border-radius: 10px;
+}
+.stats-cache-sheet[hidden] {
+    display: none;
+}
+.stats-cache-sheet-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-weight: 600;
+    color: var(--color-accent-on-weak);
+}
+.stats-cache-sheet-control {
+    flex: 1 1 22rem;
+    min-width: 0;
+    max-width: 38rem;
+}
+.stats-cache-sheet-several {
+    margin: 0;
+    white-space: nowrap;
+}
+.stats-cache-sheet-hint {
+    flex-basis: 100%;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+/* Une cache dans la liste : nom, code, puis logs et statut en retrait. */
+.stats-cache-option {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+.stats-cache-option-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.stats-cache-option-code {
+    flex: 0 0 auto;
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+.stats-cache-option-meta {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 0.75em;
+    color: var(--color-text-muted);
+}
 .stats-data-note {
     margin: 6px 0 16px;
     font-size: 0.85rem;

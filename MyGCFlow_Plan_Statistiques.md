@@ -208,6 +208,20 @@ année de vie » de B4 n'a pas été fait : les courbes de lancement le
 montrent déjà. Analyse A-E entièrement livrée. B5 (temps désactivé, délai NM →
 entretien) relève du suivi de cache : cité, pas poussé.
 
+**Fiche d'une cache, 2026-12-13** (demande « les statistiques d'une seule
+cache ou d'un groupe ») : l'utilisateur veut que le **code GC** identifie
+une cache, commencer par ses caches posées, et **un seul tableau avec un
+sélecteur** (plutôt qu'un tableau par cache). Fait le même jour, étapes 1
+et 2 : dimension et filtre `cache` par code (noms via `cacheNames`, filtre
+valable sur toutes les sources), tableau « Une de mes caches »
+(`focus.caches`, appliqué par-dessus les filtres propres de chaque
+graphique, 15 questions dont 5 nouvelles), sélecteur sous la barre (une
+cache, ou « Réunir plusieurs caches »). Étape 3 proposée, pas faite :
+ouvrir la fiche depuis un graphique « par cache » et depuis la bulle d'une
+cache de la carte Mes poses. Suite possible : groupes de trouvailles
+(séries, GeoArts) — filtre par code sur les trouvailles, avec un autre
+moyen de choisir qu'une liste de 20 000 codes.
+
 Décisions prises avec l'utilisateur :
 
 1. **Une seule page `/stats`**, multi-sources (chaque graphique choisit sa

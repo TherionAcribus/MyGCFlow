@@ -452,14 +452,20 @@ export function ownedTable(payload) {
 // l'auteur dans la source (loyaltyBand du nombre de caches différentes qu'il
 // y a loguées, sur tout l'historique — pas sur la période affichée).
 //
+// Identité d'une cache : son CODE GC (2026-12-13). La dimension et le
+// filtre `cache` ont pour valeurs des codes — un renommage ne casse aucun
+// filtre enregistré, deux homonymes ne se mélangent jamais. Le nom affiché
+// vient de `cacheNames` (les quatre tables, même objet : code → libellé de
+// `posesCacheLabels`, « Nom (GCXXXXX) » pour deux caches homonymes), lu par
+// chart_labels.mjs (`cacheName`). Une cache sans code garde son libellé
+// comme clé.
+//
 // `lifelines` (les quatre tables, même objet) : la vie de chaque cache pour
-// la frise (forme `lifeline`) — nom de la cache (clé de la dimension
-// `cache`) → { code, start, end, segments }. `start` = apparition, `end` =
+// la frise (forme `lifeline`) — clé de la dimension `cache` (son code) →
+// { code, name, start, end, segments }. `start` = apparition, `end` =
 // archivage (NaN : encore en place) ; `segments` = [début, fin, état] (0
 // active, 1 désactivée, 2 archivée puis désarchivée ; fin NaN = jusqu'au
 // bout), tirés des changements d'état (`st`) de la charge utile.
-// Partout, le nom d'une cache est celui de `posesCacheLabels` : deux caches
-// homonymes sont distinguées par leur code — « Nom (GCXXXXX) ».
 
 // Libellé affiché de chaque cache d'une charge « Mes poses » : son nom, à
 // défaut son code. Deux caches de même nom sont distinguées par leur code
@@ -478,11 +484,28 @@ export function posesCacheLabels(payload) {
     });
 }
 
+// Clé de chaque cache d'une charge « Mes poses » dans la dimension `cache` :
+// son code GC, à défaut son libellé.
+export function posesCacheKeys(payload) {
+    const labels = posesCacheLabels(payload);
+    return labels.map((label, k) => payload.code?.[k] || label);
+}
+
+// Noms affichés des caches : clé (code) → libellé.
+export function posesCacheNames(payload) {
+    const out = new Map();
+    if (!payload || !Number.isInteger(payload.count)) return out;
+    const labels = posesCacheLabels(payload);
+    posesCacheKeys(payload).forEach((key, k) => { if (key && !out.has(key)) out.set(key, labels[k] || key); });
+    return out;
+}
+
 export function posesLifelines(payload) {
     const out = new Map();
     if (!payload || !Number.isInteger(payload.count) || !payload.count) return out;
     const origin = isoDay(payload.origin);
     const labels = posesCacheLabels(payload);
+    const keys = posesCacheKeys(payload);
     const changes = Array.from({ length: payload.count }, () => []);
     const st = payload.st || {};
     for (let i = 0; i < (st.day?.length || 0); i++) {
@@ -490,8 +513,8 @@ export function posesLifelines(payload) {
         if (changes[k]) changes[k].push([origin + st.day[i], st.state?.[i]]);
     }
     for (let k = 0; k < payload.count; k++) {
-        const label = labels[k];
-        if (!label || out.has(label)) continue;
+        const key = keys[k];
+        if (!key || out.has(key)) continue;
         const start = origin + payload.placed[k];
         const archived = payload.archived?.[k];
         const end = Number.isInteger(archived) && archived >= 0 ? origin + archived : NaN;
@@ -506,7 +529,7 @@ export function posesLifelines(payload) {
         }
         // Après l'archivage définitif : plus rien à dessiner.
         if (!(Number.isFinite(end) && state === 2 && from >= end)) segments.push([from, end, state]);
-        out.set(label, { code: payload.code?.[k] || null, start, end, segments });
+        out.set(key, { code: payload.code?.[k] || null, name: labels[k] || key, start, end, segments });
     }
     return out;
 }
@@ -524,12 +547,12 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
     const DNF = kinds.indexOf('dnf');
     const dict = (list, i) => (Array.isArray(list) && i >= 0 ? list[i] : '');
     const at = (key, k) => (Array.isArray(payload[key]) ? payload[key][k] : undefined);
-    const labels = posesCacheLabels(payload);
+    const keys = posesCacheKeys(payload);
     const caches = Array.from({ length: payload.count }, (_, k) => {
         const archived = at('archived', k);
         return {
             code: payload.code?.[k] || null,
-            cache: labels[k],
+            cache: keys[k],
             published: origin + payload.placed[k],
             endDay: Number.isInteger(archived) && archived >= 0 ? origin + archived : NaN,
             cache_type: dict(payload.types, payload.type?.[k]),
@@ -610,13 +633,17 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
         }
     }
     const lifelines = posesLifelines(payload);
+    const cacheNames = posesCacheNames(payload);
     const tables = {
         received: tableFromRecords(out.received, { source: 'poses.received' }),
         dnf: tableFromRecords(out.dnf, { source: 'poses.dnf' }),
         favorites: tableFromRecords(out.favorites, { source: 'poses.favorites' }),
         logs: tableFromRecords(out.logs, { source: 'poses.logs' }),
     };
-    for (const table of Object.values(tables)) table.lifelines = lifelines;
+    for (const table of Object.values(tables)) {
+        table.lifelines = lifelines;
+        table.cacheNames = cacheNames;
+    }
     return tables;
 }
 

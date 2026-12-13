@@ -106,8 +106,10 @@ const UTC_DAY = 86400000;
 // lu dans les contours chargés (stats_page_geo.js) ; null tant qu'ils ne le
 // sont pas — l'id est alors affiché. `zoneLevelName(cc, level)` : nom du
 // niveau d'un pays (« départements », « comtés »), lu dans le catalogue
-// géo (index.json) ; null tant qu'il n'est pas là.
-export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneLevelName = null } = {}) {
+// géo (index.json) ; null tant qu'il n'est pas là. `cacheName(code)` : nom
+// d'une cache de la dimension `cache` (clé = code GC, chart_sources.mjs ›
+// posesCacheNames) ; null si inconnu — le code est alors affiché.
+export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneLevelName = null, cacheName = null } = {}) {
     const dateFmt = (options) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
     const dayFmt = dateFmt({ day: 'numeric', month: 'short', year: 'numeric' });
     const dayMonthFmt = dateFmt({ day: 'numeric', month: 'short' });
@@ -507,6 +509,11 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         types_vs_last: [t("Mes types cette année et l'an dernier"), t('Les parts de chaque type, côte à côte.')],
         received_by_month: [t('Trouvailles reçues par mois'), t('Les visites sur vos caches posées, mois après mois.')],
         favorites_total: [t('Favoris reçus'), t('Les points favoris laissés sur vos caches.')],
+        received_total: [t('Trouvailles reçues'), t('Le nombre de trouvailles laissées sur vos caches.'), t('visites logs found it total')],
+        dnf_received_total: [t('DNF reçus'), t('Les recherches infructueuses sur vos caches.'), t('échecs didn’t find it total')],
+        received_progress: [t('Trouvailles reçues au fil du temps'), t('Le cumul des trouvailles reçues sur vos caches, mois après mois.'), t('cumul progression courbe')],
+        logs_kinds: [t('Les logs par type'), t('La part de chaque sorte de log : trouvailles, DNF, notes, alertes, entretiens…'), t('types de logs répartition anneau')],
+        last_find_since: [t('Depuis la dernière trouvaille'), t('Les jours écoulés depuis la dernière trouvaille reçue.'), t('sommeil dernière visite attente')],
         top_caches: [t('Mes caches les plus visitées'), t('Vos caches posées qui reçoivent le plus de trouvailles.')],
         top_finders: [t('Mes visiteurs les plus fidèles'), t('Les joueurs qui ont trouvé le plus de vos caches.')],
         owned_active: [t('Mes caches actives'), t('Combien de vos caches étaient en place, mois après mois.')],
@@ -658,13 +665,24 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         other: t('Autre log'),
     };
 
+    // Une cache : son nom (la clé est son code GC), sinon la clé elle-même.
+    // `withCode` : « Nom · GCXXXXX » — filtres (recherche par nom ou par
+    // code), infobulles — sauf si le nom contient déjà le code (homonymes).
+    function cacheLabel(key, { withCode = false } = {}) {
+        const code = String(key);
+        const name = (cacheName && cacheName(code)) || '';
+        if (!name || name === code) return code;
+        return withCode && !name.includes(code) ? `${name} · ${code}` : name;
+    }
+
     function categoryLabel(dim, key, attributeName) {
         if (key === OTHERS_KEY) return t('Autres');
         if (key === UNKNOWN_KEY) return t('Inconnu');
         if (dim === 'attribute') return t(String(attributeName ? attributeName(key) : key));
         if (dim === 'owner') return String(key);
         // Pseudos et noms de caches : tels quels, jamais passés au catalogue.
-        if (dim === 'finder' || dim === 'cache') return String(key);
+        if (dim === 'finder') return String(key);
+        if (dim === 'cache') return cacheLabel(key);
         if (dim === 'log_kind') return LOG_KINDS[key] ?? String(key);
         if (dim === 'newcomer') return key === 'new' ? t('Nouveau visiteur') : t('Visiteur déjà venu');
         if (dim === 'first_find') return key === 'ftf' ? t('Premier trouveur') : t('Trouvaille suivante');
@@ -719,6 +737,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             case 'challenge': return key === 'yes' ? t('Défi') : t('Pas un défi');
             case 'elevation': return ELEVATION_BANDS[key] ?? String(key);
             case 'favorites': return FAVORITES_BANDS[key] ?? String(key);
+            case 'cache': return cacheLabel(key, { withCode: long });
             default: return categoryLabel(dim, key, attributeName);
         }
     }
@@ -950,6 +969,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         if (field === 'source_kind') return value === 'lab' ? t('Lab Caches') : t('Géocaches');
         if (field === 'difficulty' || field === 'terrain') return halfFmt.format(Number(value));
         if (field === 'published_year') return String(value);
+        if (field === 'cache') return cacheLabel(value, { withCode: true });
         return categoryLabel(field, value, attributeName);
     }
 
@@ -1224,6 +1244,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         palette: (palette) => PALETTES[palette] || palette,
         filterField,
         filterValue,
+        cacheLabel,
         lifelineState,
         formatSpan,
         todayWord,

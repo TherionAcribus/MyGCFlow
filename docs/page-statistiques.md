@@ -34,6 +34,8 @@ incrustés sur la carte et dans la vidéo.
   impression.
 - Lot 6 (2026-11-08) : retour à la carte — clic sur une valeur → carte
   filtrée, « Envoyer en panneau vidéo », vidéo animée d'un graphique.
+- Fiche d'une cache (2026-12-13) : identité par code GC, tableau « Une de
+  mes caches » et son sélecteur (§ Sources › « Fiche d'une cache »).
 - Mes poses enrichi (2026-12-13) : source « Tous les logs de mes caches »
   et type de log, durée de vie / statut / zones des caches posées, statut,
   année de pose et zones des logs reçus, visiteur nouveau ou habitué, taux
@@ -74,6 +76,7 @@ Le serveur ne fait que servir les colonnes et le fichier des tableaux de bord.
 | `static/js/stats_page_*.js` | Câblage DOM, un module par fonction : `state` (état partagé, constantes, `readTokens`), `data` (chargement des sources), `save` (sauvegarde), `dashboard` (barre, tableaux, filtres, renommer), `copies` (restauration d'une copie datée), `cards` (cartes et dessin), `card_actions` (menu d'une carte, glisser, redimensionner), `links` (carte filtrée, panneau vidéo), `video`, `exports` (valeurs, PNG, SVG, image du tableau, impression), `gallery`, `editor`, `present`, `themes` (thèmes de couleurs : application et panneau « Couleurs ») |
 | `static/js/stats_filters_ui.js` | Formulaire de filtres (boutons à bascule, Tom Select, comptes à facettes) : tableau de bord et éditeur |
 | `static/js/chart_filters.mjs` | Pur : valeurs proposées par champ (avec comptes), résumé, nettoyage |
+| `static/js/cache_sheet.mjs`, `stats_page_cache_sheet.js` | Fiche d'une cache : caches proposées (pur) et sélecteur de la barre |
 | `static/js/app_quit.js` | « Quitter » (sorti de ui.js, partagé avec les pages carte) |
 | `static/js/chart_spec.mjs` | Format versionné d'un graphique, normalisation, compatibilités |
 | `static/js/chart_sources.mjs` | Colonnes du serveur → table d'événements |
@@ -1183,7 +1186,9 @@ statut de chaque cache, la page n'en gardait que trouvailles, DNF et favoris.
   deux caches de même nom sont distinguées par leur code, « Nom (GCXXXXX) »
   (`posesCacheLabels` de chart_sources.mjs, partagé par les tables et la
   frise). Sans cela la seconde manquait dans la frise et les deux
-  fusionnaient dans la dimension `cache` (axes, filtres, matrices).
+  fusionnaient dans la dimension `cache` (axes, filtres, matrices). Depuis
+  la fiche d'une cache (ci-dessous), les clés sont les codes : le suffixe
+  ne sert plus qu'au nom affiché.
 
 **Mes poses, lot 3** (2026-12-13) :
 
@@ -1221,6 +1226,51 @@ statut de chaque cache, la page n'en gardait que trouvailles, DNF et favoris.
 - Questions : `caches_matrix` (rubrique `poses`), `collectors`, `loyalty`,
   `ftf_hunters` (`poses_visitors`), `ftf_delay_total`, `ftf_delay_caches`,
   `sleeping_caches` (`poses_caches`).
+
+**Fiche d'une cache** (2026-12-13, demande « les statistiques d'une seule
+cache ou d'un groupe ») — Mes poses d'abord :
+
+- **Une cache = son code GC.** La dimension et le filtre `cache` ont pour
+  valeurs des codes (`posesCacheKeys` de chart_sources.mjs ; une cache sans
+  code garde son libellé comme clé) : un renommage ne casse aucun filtre
+  enregistré, deux homonymes ne se mélangent jamais. Le nom vient de
+  `table.cacheNames` (code → libellé, même objet sur les quatre tables
+  Mes poses), repris par `setTable` dans `state.cacheNames` et lu par
+  `makeLabels({ cacheName })` : nom seul sur les axes, « Nom · GCXXXXX »
+  dans les filtres (recherche par nom ou par code) et les infobulles
+  (`cacheLabel`, `withCode`). `table.lifelines` est indexée par code
+  (`name` dans chaque vie). Le filtre compare `table.code` (filterMask) :
+  il vaut pour TOUTES les sources — sur les trouvailles ou les DNF, une de
+  mes caches donne honnêtement zéro.
+- **Tableau « Une de mes caches »** (fenêtre « Nouveau tableau de bord »,
+  `#statsNewKindCache`, grisée sans logs de mes caches) :
+  `defaultDashboard({ template: 'cache', caches })` pose `focus:
+  { caches: [codes] }` et les 15 questions de `CACHE_SHEET_QUESTIONS`
+  (chiffres clés, frise en hauteur normale, rythme, cumul, logs par type,
+  saisons, visiteurs ; une entrée objet retouche taille ou hauteur). Créée
+  sur la cache du log le plus récent (`latestCache`, cache_sheet.mjs).
+  Questions ajoutées pour elle, utiles aussi sur toutes les caches :
+  `received_total`, `dnf_received_total`, `received_progress`,
+  `logs_kinds`, `last_find_since`.
+- **`focus` s'ajoute aux filtres de chaque graphique**, propres compris
+  (`effectiveQueryOptions` : `cache` posé par-dessus) — sans cela, la frise
+  (filtrée sur des types de logs) et toute question à filtres propres
+  montraient toutes les caches. `dashboardFilters(dashboard)` donne les
+  filtres effectifs du tableau (note des données, en-tête des images,
+  détail d'un graphique). Tableaux personnels seulement ; gardé par la
+  duplication, l'export et l'import. Aucun code = toutes les caches.
+- **Sélecteur** (`#statsCacheSheet` sous la barre,
+  stats_page_cache_sheet.js) : Tom Select des caches de `cacheSheetChoices`
+  (cache_sheet.mjs, pur : toutes les caches de la frise, même sans log
+  retenu, triées par nom, avec leurs logs et « archivée »). Une cache à la
+  fois (en choisir une autre la remplace) ; « Réunir plusieurs caches »
+  (`#statsCacheSheetSeveral`, coché d'office avec plusieurs codes
+  enregistrés) en ajoute — décoché, la première reste. Reconstruit
+  seulement si les caches proposées, la sélection ou le mode changent.
+  Piège : détruire le Tom Select AVANT de remplacer les options — sa
+  destruction remet le contenu du `<select>` de sa création et effaçait la
+  sélection. Note des données de la fiche : « n trouvailles reçues · n
+  logs » de la sélection. Relevé E2E `dashboard.focus`.
 
 **Plusieurs tableaux de bord** (avancé du lot 5) : menu à côté du nom
 (changer, « Nouveau tableau de bord… », supprimer — pas le dernier),
