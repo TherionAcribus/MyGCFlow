@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import log_formats as lf
 import log_store
@@ -114,6 +115,62 @@ class ClassifyTests(unittest.TestCase):
                                          owner_names=names), pd.KIND_OWNER_NOTE)
         self.assertEqual(pd.classify_log(2, 5, None, author_name="Alice",
                                          owner_names=names), pd.KIND_FIND)
+
+
+class StateChangeTests(unittest.TestCase):
+    """Changement d'état déduit du statut de la fiche : il ne l'emporte que si
+    le statut est attesté au moins aussi récemment que le dernier log d'état
+    de la cache — sinon il est périmé et ce sont les logs qui font foi."""
+
+    @staticmethod
+    def _log(log_id, day, kind):
+        return pd._Log(log_id, date.fromisoformat(day), kind, 1, "Auteur", False)
+
+    @staticmethod
+    def _ref(status, status_at):
+        return SimpleNamespace(status=status, status_at=status_at)
+
+    def test_stale_status_does_not_override_newer_state_logs(self):
+        # Statut « active » attesté en 2021, archivage en 2024 : le statut est
+        # périmé, aucun retour déduit à « active ».
+        logs = [self._log(1, "2019-01-01", pd.KIND_PUBLISH),
+                self._log(2, "2024-05-01", pd.KIND_ARCHIVE)]
+        ref = self._ref("active", datetime(2021, 1, 1))
+        changes, final, inferred = pd.state_changes(ref, logs, date(2019, 1, 1))
+        self.assertEqual(changes, [(date(2024, 5, 1), pd.STATE_ARCHIVED, False)])
+        self.assertEqual(final, pd.STATE_ARCHIVED)
+        self.assertFalse(inferred)
+
+    def test_status_newer_than_state_logs_is_deduced(self):
+        # Archivée en 2020, statut « active » attesté en 2021 : le statut est
+        # le plus récent — désarchivage déduit (le log manque).
+        logs = [self._log(1, "2019-01-01", pd.KIND_PUBLISH),
+                self._log(2, "2020-06-01", pd.KIND_ARCHIVE)]
+        ref = self._ref("active", datetime(2021, 1, 1))
+        changes, final, inferred = pd.state_changes(ref, logs, date(2019, 1, 1))
+        self.assertEqual(changes, [(date(2020, 6, 1), pd.STATE_ARCHIVED, False),
+                                   (date(2021, 1, 1), pd.STATE_ACTIVE, True)])
+        self.assertEqual(final, pd.STATE_ACTIVE)
+        self.assertTrue(inferred)
+
+    def test_status_is_deduced_without_state_logs(self):
+        logs = [self._log(1, "2019-01-01", pd.KIND_PUBLISH),
+                self._log(2, "2019-02-01", pd.KIND_FIND)]
+        ref = self._ref("archived", datetime(2021, 6, 1))
+        changes, final, inferred = pd.state_changes(ref, logs, date(2019, 1, 1))
+        self.assertEqual(changes, [(date(2021, 6, 1), pd.STATE_ARCHIVED, True)])
+        self.assertTrue(inferred)
+
+    def test_same_day_attestation_still_deduces(self):
+        # Attestation le jour même du dernier log d'état : pas plus ancienne,
+        # le statut l'emporte.
+        logs = [self._log(1, "2019-01-01", pd.KIND_PUBLISH),
+                self._log(2, "2021-01-01", pd.KIND_ARCHIVE)]
+        ref = self._ref("active", datetime(2021, 1, 1))
+        changes, final, inferred = pd.state_changes(ref, logs, date(2019, 1, 1))
+        self.assertEqual(changes, [(date(2021, 1, 1), pd.STATE_ARCHIVED, False),
+                                   (date(2021, 1, 1), pd.STATE_ACTIVE, True)])
+        self.assertTrue(inferred)
 
 
 class PayloadTests(_Base):
@@ -229,6 +286,55 @@ class PayloadTests(_Base):
         # Date de l'export qui atteste le statut.
         self.assertEqual(day, self._day(p, "2020-12-31"))
         self.assertEqual(p["meta"]["inferredStates"], 1)
+
+    def test_stale_status_does_not_reactivate_an_archived_cache(self):
+        # Imports fusionnés : le premier export (2021) atteste le statut
+        # « active » ; le second (2024) apporte le log d'archivage sans relire
+        # le statut. Plus ancien que le log d'état, le statut est périmé :
+        # aucun retour déduit à « active ».
+        base_cache = {
+            "gc_code": "GCPX01", "name": "Statut périmé", "type": "Traditional Cache",
+            "latitude": 49.1, "longitude": 6.1, "difficulty": 1, "terrain": 1,
+            "container": "Micro", "country": "France", "state": "Grand-Est",
+            "owner": {"id": ME, "name": "Joueur_Fictif"},
+            "placed_date": "2019-01-01", "status": "active", "favorite_points": 0,
+        }
+
+        def doc(exported_at, with_status, logs):
+            cache = dict(base_cache)
+            if not with_status:
+                del cache["status"]
+            return {
+                "format": "mygcflow-logs", "schema_version": 1, "exported_at": exported_at,
+                "generator": {"name": "outil-fictif", "version": "1.0"},
+                "account": {"user_id": ME, "username": "Joueur_Fictif"},
+                "coverage": [], "caches": [cache], "logs": logs,
+            }
+
+        reviewer = {"id": 42, "name": "Relecteur"}
+        alice = {"id": 2000001, "name": "Alice"}
+        self._commit(doc("2021-01-01T12:00:00Z", True, [
+            {"log_id": 900001001, "gc_code": "GCPX01", "type_id": 24, "date": "2019-02-01",
+             "author": reviewer},
+            {"log_id": 900001002, "gc_code": "GCPX01", "type_id": 2, "date": "2019-03-01", "author": alice},
+        ]))
+        p = self._payload()
+        self.assertEqual(self._states(p, "GCPX01"), [])
+        self.assertEqual(p["status"][self._row(p, "GCPX01")], pd.STATUS_ACTIVE)
+
+        self._commit(doc("2024-06-01T12:00:00Z", False, [
+            {"log_id": 900001003, "gc_code": "GCPX01", "type_id": 5, "date": "2024-05-01",
+             "author": reviewer},
+            {"log_id": 900001004, "gc_code": "GCPX01", "type_id": 2, "date": "2024-05-10", "author": alice},
+        ]))
+        p = self._payload()
+        # L'archivage est joué, sans retour déduit à « active » : le statut
+        # attesté en 2021 est plus ancien que le log d'archivage de 2024.
+        self.assertEqual(self._states(p, "GCPX01"), [
+            (self._day(p, "2024-05-01"), pd.STATE_ARCHIVED, 0),
+        ])
+        self.assertEqual(p["status"][self._row(p, "GCPX01")], pd.STATUS_ARCHIVED)
+        self.assertEqual(p["meta"]["inferredStates"], 0)
 
     def test_owner_attending_own_event_is_not_a_find_received(self):
         self._commit()

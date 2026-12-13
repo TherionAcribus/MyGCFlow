@@ -21,6 +21,9 @@ Règles (choix de l'utilisateur, 2026-10-25) :
   d'une journée compte. Un état final différent du statut de la fiche à
   l'export (`cache_ref.status`) ajoute un changement « déduit » à la date de
   l'export, sans flash : c'est la seule date où l'on sait qu'il était vrai.
+  Mais seulement si le statut est attesté au moins aussi récemment que le
+  dernier log d'état de la cache : attesté avant (imports fusionnés, statut
+  jamais relu depuis), il est périmé et ce sont les logs qui font foi.
 """
 
 from __future__ import annotations
@@ -207,11 +210,18 @@ def state_changes(ref, logs, appear: date) -> tuple:
     L'état part d'« active » à l'apparition ; les logs antérieurs y sont
     rejoués (un changement d'état n'est émis qu'à partir de ce jour). Un état
     final qui contredit le statut de la fiche à l'export (`status`,
-    `status_at`) ajoute un changement déduit à cette date.
+    `status_at`) ajoute un changement déduit à cette date — mais seulement si
+    le statut est attesté au moins aussi récemment que le dernier log d'état
+    de la cache : attesté avant (imports fusionnés dont l'un n'a pas relu le
+    statut), il est périmé et ce sont les logs qui font foi, sinon une cache
+    archivée après l'attestation repasserait « active ».
     """
     state = STATE_ACTIVE
     by_day = OrderedDict()
+    last_state_log = None
     for log in logs:
+        if log.kind in (KIND_DISABLE, KIND_ENABLE, KIND_ARCHIVE, KIND_UNARCHIVE):
+            last_state_log = log.day if last_state_log is None else max(last_state_log, log.day)
         state = _next_state(state, log.kind)
         by_day[max(log.day, appear)] = state
     changes = []
@@ -223,12 +233,13 @@ def state_changes(ref, logs, appear: date) -> tuple:
     inferred = False
     expected = _STATE_BY_STATUS.get((ref.status or "").lower())
     if expected is not None and expected != previous:
-        last_day = max([appear] + [log.day for log in logs])
         at = _as_date(ref.status_at)
-        day = at if at is not None and at > last_day else last_day
-        changes.append((day, expected, True))
-        previous = expected
-        inferred = True
+        if at is None or last_state_log is None or at >= last_state_log:
+            last_day = max([appear] + [log.day for log in logs])
+            day = at if at is not None and at > last_day else last_day
+            changes.append((day, expected, True))
+            previous = expected
+            inferred = True
     return changes, previous, inferred
 
 

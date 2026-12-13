@@ -53,7 +53,10 @@ et n'agrandissent pas le flash de publication.
 désarchivée (12). Dans une journée, ordre `log_id`, seul le dernier état
 compte. Un état final qui contredit le statut de la fiche à l'export
 (`cache_ref.status`) ajoute un changement **déduit** à la date de l'export
-(`status_at`), sans flash (`meta.inferredStates`).
+(`status_at`), sans flash (`meta.inferredStates`) — mais seulement si le
+statut est attesté au moins aussi récemment que le dernier log d'état de la
+cache : attesté avant (imports fusionnés dont l'un n'a pas relu le statut),
+il est périmé et ce sont les logs qui font foi.
 
 **Position** : fiche (correction manuelle comprise), sinon ligne du My Finds ;
 sans position, la cache est en attente (`meta.pending`), jamais placée.
