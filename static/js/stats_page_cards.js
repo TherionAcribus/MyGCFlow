@@ -11,6 +11,7 @@ import {
 } from './chart_echarts.mjs';
 import { chartAnimates } from './chart_video.mjs';
 import { chartLinksToMap, evolutionTimeLinkable } from './chart_map_link.mjs';
+import { chartOpensCache } from './cache_sheet.mjs';
 import { isImageSpec } from './image_tile.mjs';
 import { panelFromSpec } from './chart_panel_link.mjs';
 import {
@@ -721,6 +722,8 @@ export function scopeFilterable(spec, result) {
 
 export function chartClickable(spec, result) {
     if (isImageSpec(spec)) return false;
+    // Par cache (Mes poses) : une cache ouvre sa fiche.
+    if (chartOpensCache(spec)) return Boolean(result?.keys?.length);
     // Carte par zones : une zone ouvre la carte à la date de sa vignette.
     if (spec.view.chart === 'map') return Boolean(result?.keys?.length);
     // Évolution : une date ouvre la carte du jeu en pause, une catégorie

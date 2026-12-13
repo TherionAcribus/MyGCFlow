@@ -349,6 +349,67 @@ test('Mes poses : fiche d’une cache — sélecteur par code GC, plusieurs cach
   }
 });
 
+// Fiche d'une cache, étape 3 (2026-12-13) : l'ouvrir d'un clic sur un
+// graphique « par cache » (avec « Annuler »), ou par le lien d'entrée
+// « ?cache= » de la bulle d'une cache de la carte Mes poses.
+test('Mes poses : ouvrir la fiche d’une cache — clic sur un graphique, lien d’entrée', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    const { errors, card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal' },
+    });
+    const code = chart.keys[0];
+    expect(code).toMatch(/^GCP\d{4}$/);
+    const focus = async () => (await snapshot(page)).dashboard.focus;
+    await page.evaluate((chartId) => {
+      const host = document.querySelector(`.stats-card[data-chart-id="${chartId}"] .stats-chart`);
+      window.echarts.getInstanceByDom(host).trigger('click', { componentType: 'series', seriesType: 'bar', seriesIndex: 0, dataIndex: 0 });
+    }, chart.id);
+    const modal = page.locator('.gcm-confirm-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText(code);
+    await modal.getByRole('button', { name: 'Ouvrir la fiche' }).click();
+    // Pas de fiche : elle est créée, sur cette seule cache.
+    await expect.poll(focus).toEqual({ caches: [code] });
+    await expect(page.locator('#statsCacheSheet')).toBeVisible();
+    await expect(page.locator('.stats-card')).toHaveCount(15);
+    expect((await snapshot(page)).dashboards).toHaveLength(2);
+
+    // « Annuler » : retour au tableau d'avant, la fiche créée disparaît.
+    await page.locator('.gcm-toast.show .gcm-toast-action').click();
+    await expect.poll(async () => (await snapshot(page)).dashboard.id).toBe('aaaaaa');
+    expect((await snapshot(page)).dashboards).toHaveLength(1);
+    await expect(page.locator('#statsCacheSheet')).toBeHidden();
+    await expect.poll(async () => (await savedDoc(request)).dashboards.length).toBe(1);
+
+    // Lien d'entrée : fiche créée sur la cache demandée, adresse nettoyée.
+    await page.goto('/stats?cache=gcp0005');
+    await page.waitForFunction(() => window.mygcflowStatsReady === true);
+    await expect.poll(focus).toEqual({ caches: ['GCP0005'] });
+    await expect(page).toHaveURL(/\/stats$/);
+    // Un second lien réutilise la fiche : elle change de cache.
+    await page.goto('/stats?cache=GCP0004');
+    await page.waitForFunction(() => window.mygcflowStatsReady === true);
+    await expect.poll(focus).toEqual({ caches: ['GCP0004'] });
+    expect((await snapshot(page)).dashboards).toHaveLength(2);
+    await expect.poll(async () => {
+      const doc = await savedDoc(request);
+      return [doc.dashboards.length, doc.dashboards.find((d) => d.id === doc.active).focus];
+    }).toEqual([2, { caches: ['GCP0004'] }]);
+
+    // La frise de la fiche suit la nouvelle cache.
+    const lifeline = (await snapshot(page)).cards.find((c) => c.chart === 'lifeline');
+    expect(lifeline.keys).toEqual(['GCP0004']);
+    // Une cache inconnue : la fiche le dit.
+    await page.goto('/stats?cache=GCX9999');
+    await page.waitForFunction(() => window.mygcflowStatsReady === true);
+    await expect(page.locator('.gcm-toast.show')).toContainText('GCX9999');
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
 // La confidentialité des pseudos (poses_names_privacy) s'applique aussi aux
 // graphiques « par trouveur » de la page : initiales, exclusions et libellé
 // masqué, avec le discriminant « #n » qui garde des comptes exacts.

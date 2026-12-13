@@ -8,7 +8,8 @@ import { dnfTable, evolutionTables, findsTable, ownedTable, posesTables } from '
 import { normalizeNamesPrivacy } from './poses_names.mjs';
 import { dashboardSources, defaultDocument, normalizeDocument } from './dashboard_model.mjs';
 import { renderDashboard } from './stats_page_cards.js';
-import { activeDashboard, datasetName } from './stats_page_dashboard.js';
+import { activeDashboard, datasetName, focusCacheSheet } from './stats_page_dashboard.js';
+import { entryCacheCode } from './cache_sheet.mjs';
 import { recoverCorruptDocument, scheduleSave } from './stats_page_save.js';
 import { $, EMPTY_TABLE, PERSONAL_SOURCES, state } from './stats_page_state.js';
 
@@ -276,6 +277,16 @@ export async function loadPage() {
             // survive au rechargement.
             state.doc = newDefaultDocument();
             scheduleSave({ immediate: true });
+        }
+        // Lien d'entrée « ?cache=GCXXXX » (bulle d'une cache de la carte Mes
+        // poses) : la fiche de cette cache. Le paramètre est retiré de
+        // l'adresse — un rechargement ne refait pas le changement.
+        const entryCode = entryCacheCode(window.location.search);
+        if (entryCode) {
+            if (focusCacheSheet(entryCode)) scheduleSave({ immediate: true });
+            const url = new URL(window.location.href);
+            url.searchParams.delete('cache');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
         }
         const { dataset } = activeDashboard();
         if (dataset) {

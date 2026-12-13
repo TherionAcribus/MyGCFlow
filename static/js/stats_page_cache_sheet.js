@@ -22,6 +22,12 @@ let built = null;          // { signature, ts }
 // codes enregistrés).
 const several = new Map(); // id de tableau → booléen
 
+// Fiche ouverte d'ailleurs sur une seule cache : le mode suit.
+export function setCacheSheetSeveral(id, on) {
+    several.set(id, Boolean(on));
+    built = built && { ...built, signature: null };
+}
+
 const signatureOf = (id, selected, multi, choices) =>
     JSON.stringify([id, selected, multi, choices.map((c) => [c.value, c.name, c.logs, c.archived])]);
 

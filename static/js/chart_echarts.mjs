@@ -1024,7 +1024,8 @@ function lifelineOption(result, spec, ctx) {
             const start = Math.max(a, from);
             const end = Math.min(Number.isFinite(b) ? b : to, to);
             if (end < start) continue;
-            bars.push({ value: [j, start * DAY_MS, (end + 1) * DAY_MS, state, a, Number.isFinite(b) ? b : NaN] });
+            // keyIndex : la cache dans result.keys (clic → fiche de la cache).
+            bars.push({ value: [j, start * DAY_MS, (end + 1) * DAY_MS, state, a, Number.isFinite(b) ? b : NaN], keyIndex: row.i });
         }
     });
     const identities = seriesIdentity(result, spec, ctx);
@@ -1040,7 +1041,7 @@ function lifelineOption(result, spec, ctx) {
             itemStyle: { opacity: 0.85, borderColor: tokens.surface, borderWidth: 0.5 },
             emphasis: { scale: 1.6 },
             data: events.filter(([i, d]) => rowOf.has(i) && d >= from && d <= to)
-                .map(([i, d]) => ({ value: [(d + 0.5) * DAY_MS, rowOf.get(i)], day: d })),
+                .map(([i, d]) => ({ value: [(d + 0.5) * DAY_MS, rowOf.get(i)], day: d, keyIndex: i })),
         };
     });
     const lane = tokens.others;
@@ -1736,7 +1737,13 @@ function donutCenterLabel(total, innerPx, spec, result, ctx, source) {
 export function clickTarget(result, spec, params) {
     if (!params || params.componentType !== 'series') return null;
     const chart = spec.view.chart;
-    if (chart === 'number' || chart === 'heatmap' || chart === 'radar' || chart === 'lifeline') return null;
+    if (chart === 'number' || chart === 'heatmap' || chart === 'radar') return null;
+    // Frise : un couloir ou un log désigne sa cache (keyIndex posé sur la
+    // donnée), pas une série du résultat.
+    if (chart === 'lifeline') {
+        const keyIndex = params.data?.keyIndex;
+        return Number.isInteger(keyIndex) ? { seriesIndex: 0, keyIndex } : null;
+    }
     // Écart (deux périodes ou deux sources) : la case cliquée, lue sur la
     // première série (les publiées d'un solde net).
     if (result.delta) return Number.isInteger(params.dataIndex) ? { seriesIndex: 0, keyIndex: params.dataIndex } : null;

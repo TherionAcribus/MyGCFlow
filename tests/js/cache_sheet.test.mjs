@@ -4,7 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { posesTables } from '../../static/js/chart_sources.mjs';
-import { cacheSheetChoices, latestCache } from '../../static/js/cache_sheet.mjs';
+import {
+    cacheOfTarget, cacheSheetChoices, chartOpensCache, entryCacheCode, latestCache, sheetDashboardFor,
+} from '../../static/js/cache_sheet.mjs';
+import { normalizeChartSpec } from '../../static/js/chart_spec.mjs';
+import { runChartQuery } from '../../static/js/chart_query.mjs';
+import { OTHERS_KEY } from '../../static/js/stats_model.mjs';
 
 // Trois caches : Zèbre (GCZ, 2 logs), alpha (GCA, archivée, 1 log),
 // Muette (GCM, aucun log).
@@ -55,4 +60,47 @@ test('cache choisie à la création : celle du log le plus récent', () => {
     // Logs : GCZ j5, GCA j40, GCZ j30 → GCA.
     assert.equal(latestCache(logs), 'GCA');
     assert.equal(latestCache(posesTables({ count: 0 }).logs), null);
+});
+
+test('lien d’entrée « ?cache= » : un code GC, sinon rien', () => {
+    assert.equal(entryCacheCode('?cache=GCP0003'), 'GCP0003');
+    assert.equal(entryCacheCode('?x=1&cache=%20gcp0003%20'), 'GCP0003');
+    assert.equal(entryCacheCode('?cache=Ma%20cache'), null);
+    assert.equal(entryCacheCode('?cache='), null);
+    assert.equal(entryCacheCode(''), null);
+    assert.equal(entryCacheCode(null), null);
+});
+
+test('fiche qui reçoit une cache : l’active, sinon la première, sinon aucune', () => {
+    const plain = { id: 'a', items: [] };
+    const sheet1 = { id: 'b', focus: { caches: [] }, items: [] };
+    const sheet2 = { id: 'c', focus: { caches: ['GC1'] }, items: [] };
+    assert.equal(sheetDashboardFor({ active: 'c', dashboards: [plain, sheet1, sheet2] }), sheet2);
+    assert.equal(sheetDashboardFor({ active: 'a', dashboards: [plain, sheet1, sheet2] }), sheet1);
+    assert.equal(sheetDashboardFor({ active: 'a', dashboards: [plain] }), null);
+    assert.equal(sheetDashboardFor(null), null);
+});
+
+test('clic sur une cache : regroupé ou découpé par cache, jamais « Autres »', () => {
+    const { received } = posesTables(payload());
+    const bySpec = (raw) => {
+        const spec = normalizeChartSpec(raw, () => 'abcdef');
+        return { spec, result: runChartQuery(spec, received, { today: 20000 }) };
+    };
+    // Barres par cache : la clé cliquée.
+    let { spec, result } = bySpec({ source: 'poses.received', groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar' } });
+    assert.ok(chartOpensCache(spec));
+    const k = result.keys.indexOf('GCZ');
+    assert.equal(cacheOfTarget(spec, result, { seriesIndex: 0, keyIndex: k }), 'GCZ');
+    assert.equal(cacheOfTarget(spec, { ...result, keys: [OTHERS_KEY] }, { seriesIndex: 0, keyIndex: 0 }), null);
+    assert.equal(cacheOfTarget(spec, result, null), null);
+    // Découpé par cache : la série cliquée.
+    ({ spec, result } = bySpec({ source: 'poses.received', groupBy: 'year', splitBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar' } }));
+    assert.ok(chartOpensCache(spec));
+    const s = result.series.findIndex((serie) => serie.split === 'GCA');
+    assert.equal(cacheOfTarget(spec, result, { seriesIndex: s, keyIndex: 0 }), 'GCA');
+    // Ni chiffre clé, ni grille, ni autre dimension.
+    assert.ok(!chartOpensCache(normalizeChartSpec({ source: 'poses.received', groupBy: 'month', splitBy: 'cache', view: { chart: 'heatmap' } })));
+    assert.ok(!chartOpensCache(normalizeChartSpec({ source: 'poses.received', groupBy: 'finder', view: { chart: 'bar' } })));
+    assert.ok(!chartOpensCache(null));
 });

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 18:28+0100\n"
+"POT-Creation-Date: 2026-12-13 19:02+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -251,7 +251,7 @@ msgstr "Video processing"
 msgid "Traitement ffmpeg"
 msgstr "ffmpeg processing"
 
-#: capture.py:1364 static/js/mapgl.js:4668 templates/guide.html:371
+#: capture.py:1364 static/js/mapgl.js:5940 templates/guide.html:371
 #: templates/modal_video_ready.html:9
 msgid "Vidéo prête"
 msgstr "Video ready"
@@ -336,7 +336,7 @@ msgstr "Find"
 
 #: event_flash.py:64 poses_dataset.py:668 static/js/chart_labels.mjs:405
 #: static/js/chart_labels.mjs:703 static/js/gc_logs.js:59
-#: static/js/gc_logs.js:81 static/js/mapgl.js:915
+#: static/js/gc_logs.js:81 static/js/mapgl.js:1274
 #: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:235
 #: static/js/parcours_play.mjs:1078 static/js/stats_panels.js:1268
 #: static/js/stats_panels.js:1280 static/js/stats_panels.js:1948
@@ -761,18 +761,18 @@ msgstr "Beta find"
 msgid "Premier log"
 msgstr "First log"
 
-#: poses_dataset.py:696 static/js/evolution_data.js:879 static/js/mapgl.js:3243
+#: poses_dataset.py:696 static/js/evolution_data.js:879 static/js/mapgl.js:4120
 #: static/js/poses_data.js:929 templates/menu_data_poses.html:83
 msgid "Active"
 msgstr "Active"
 
-#: poses_dataset.py:697 static/js/chart_labels.mjs:1043 static/js/mapgl.js:3243
+#: poses_dataset.py:697 static/js/chart_labels.mjs:1043 static/js/mapgl.js:4120
 #: static/js/poses_data.js:930 templates/menu_data_poses.html:84
 msgid "Désactivée"
 msgstr "Disabled"
 
 #: poses_dataset.py:698 static/js/chart_labels.mjs:741
-#: static/js/chart_labels.mjs:789 static/js/mapgl.js:3243
+#: static/js/chart_labels.mjs:789 static/js/mapgl.js:4120
 #: static/js/poses_data.js:931 templates/menu_data_poses.html:85
 msgid "Archivée"
 msgstr "Archived"
@@ -938,22 +938,22 @@ msgstr "Confirm"
 #: blueprints/core.py:231 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:1641 static/js/parcours_plan.mjs:934
 #: static/js/stats_page_card_actions.js:45
-#: static/js/stats_page_dashboard.js:785 static/js/stats_page_dashboard.js:903
-#: static/js/stats_page_links.js:256 static/js/stats_page_links.js:352
-#: static/js/stats_page_video.js:75 templates/menu_data.html:127
-#: templates/menu_data.html:586 templates/menu_data.html:616
-#: templates/menu_data.html:646 templates/menu_data_parcours.html:297
-#: templates/menu_data_parcours.html:463 templates/menu_data_parcours.html:629
-#: templates/menu_images.html:118 templates/menu_stats.html:71
-#: templates/menu_style.html:362 templates/menu_style.html:387
-#: templates/menu_style.html:412 templates/menu_style.html:440
-#: templates/menu_style.html:471 templates/menu_style.html:499
-#: templates/modal_evolution.html:18 templates/modal_evolution.html:60
-#: templates/modal_evolution.html:84 templates/modal_loading.html:14
-#: templates/stats_page.html:617 templates/stats_page.html:692
-#: templates/stats_page.html:794 templates/stats_page.html:843
-#: templates/stats_page.html:863 templates/stats_page.html:912
-#: templates/stats_page.html:1043
+#: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
+#: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:278
+#: static/js/stats_page_links.js:374 static/js/stats_page_video.js:75
+#: templates/menu_data.html:127 templates/menu_data.html:586
+#: templates/menu_data.html:616 templates/menu_data.html:646
+#: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
+#: templates/menu_data_parcours.html:629 templates/menu_images.html:118
+#: templates/menu_stats.html:71 templates/menu_style.html:362
+#: templates/menu_style.html:387 templates/menu_style.html:412
+#: templates/menu_style.html:440 templates/menu_style.html:471
+#: templates/menu_style.html:499 templates/modal_evolution.html:18
+#: templates/modal_evolution.html:60 templates/modal_evolution.html:84
+#: templates/modal_loading.html:14 templates/stats_page.html:617
+#: templates/stats_page.html:692 templates/stats_page.html:794
+#: templates/stats_page.html:843 templates/stats_page.html:863
+#: templates/stats_page.html:912 templates/stats_page.html:1043
 msgid "Annuler"
 msgstr "Cancel"
 
@@ -1941,7 +1941,7 @@ msgid ""
 "endommagé)."
 msgstr "This music cannot be played (unsupported format or damaged file)."
 
-#: static/js/background_audio.js:121 static/js/mapgl.js:4669
+#: static/js/background_audio.js:121 static/js/mapgl.js:5941
 #: static/js/stats_page_video.js:991 static/js/ui.js:761 static/js/ui.js:818
 #: static/js/ui.js:1963 static/js/ui.js:9820 static/js/ui.js:9873
 #: static/js/ui.js:10056 static/js/ui.js:10153 static/js/ui.js:10207
@@ -2001,7 +2001,7 @@ msgstr ""
 "IGN map unavailable: ${count} displayed cache(s) outside France. Filter "
 "the caches to France (overseas included) to use it."
 
-#: static/js/bdd.js:180 static/js/mapgl.js:5718
+#: static/js/bdd.js:180 static/js/mapgl.js:7289
 msgid "Terminé"
 msgstr "Done"
 
@@ -2128,7 +2128,7 @@ msgstr ""
 "track or an image"
 
 #: static/js/bdd.js:712 static/js/bdd.js:737 static/js/chart_labels.mjs:1205
-#: static/js/mapgl.js:917
+#: static/js/mapgl.js:1276
 #, python-brace-format
 msgid "le ${date}"
 msgstr "on ${date}"
@@ -2334,7 +2334,7 @@ msgstr "Deletion successful"
 msgid "Erreur lors de la suppression des trouvailles: "
 msgstr "Error while deleting finds: "
 
-#: static/js/bdd.js:2115 static/js/mapgl.js:700 static/js/notifications.js:379
+#: static/js/bdd.js:2115 static/js/mapgl.js:1010 static/js/notifications.js:379
 msgid "Affichage des points"
 msgstr "Points display"
 
@@ -2390,51 +2390,51 @@ msgstr "at this pace"
 msgid "Objectif : ${n}"
 msgstr "Goal: ${n}"
 
-#: static/js/chart_echarts.mjs:1705 static/js/chart_echarts.mjs:2154
-#: static/js/chart_echarts.mjs:2353
+#: static/js/chart_echarts.mjs:1707 static/js/chart_echarts.mjs:2164
+#: static/js/chart_echarts.mjs:2363
 msgid "Aucune donnée"
 msgstr "No data"
 
-#: static/js/chart_echarts.mjs:1769
+#: static/js/chart_echarts.mjs:1771
 #, python-brace-format
 msgid "Écart : ${a} par rapport à ${b}"
 msgstr "Difference: ${a} compared with ${b}"
 
-#: static/js/chart_echarts.mjs:1804 static/js/stats_page_exports.js:36
+#: static/js/chart_echarts.mjs:1806 static/js/stats_page_exports.js:36
 #: static/js/stats_page_exports.js:49
 msgid "Écart"
 msgstr "Difference"
 
-#: static/js/chart_echarts.mjs:2161 static/js/zone_layer.js:1319
+#: static/js/chart_echarts.mjs:2171 static/js/zone_layer.js:1319
 #, python-brace-format
 msgid "${n} sur ${of} caches"
 msgstr "${n} of ${of} caches"
 
-#: static/js/chart_echarts.mjs:2166
+#: static/js/chart_echarts.mjs:2176
 #, python-brace-format
 msgid "rang ${n} sur ${of}"
 msgstr "rank ${n} of ${of}"
 
-#: static/js/chart_echarts.mjs:2172
+#: static/js/chart_echarts.mjs:2182
 #, python-brace-format
 msgid "nouvelle depuis ${period}"
 msgstr "new since ${period}"
 
-#: static/js/chart_echarts.mjs:2174
+#: static/js/chart_echarts.mjs:2184
 #, python-brace-format
 msgid "${delta} depuis ${period}"
 msgstr "${delta} since ${period}"
 
-#: static/js/chart_echarts.mjs:2352 static/js/stats_page_cards.js:326
+#: static/js/chart_echarts.mjs:2362 static/js/stats_page_cards.js:327
 #: static/js/zone_layer_ui.js:153
 msgid "Contours des zones indisponibles."
 msgstr "Zone outlines unavailable."
 
-#: static/js/chart_echarts.mjs:2354
+#: static/js/chart_echarts.mjs:2364
 msgid "Chargement de la carte…"
 msgstr "Loading the map…"
 
-#: static/js/chart_echarts.mjs:2594
+#: static/js/chart_echarts.mjs:2604
 #, python-brace-format
 msgid "Par année : ${list}"
 msgstr "By year: ${list}"
@@ -5094,7 +5094,7 @@ msgstr "Streaks and records"
 msgid "Objectifs et projections"
 msgstr "Goals and projections"
 
-#: static/js/chart_labels.mjs:694 static/js/mapgl.js:780
+#: static/js/chart_labels.mjs:694 static/js/mapgl.js:1111
 msgid "1 cache"
 msgstr "1 cache"
 
@@ -5615,7 +5615,7 @@ msgstr "${count} cells missing"
 msgid "Pour le tour ${round}, encore ${count} cases"
 msgstr "For round ${round}, ${count} cells to go"
 
-#: static/js/chart_labels.mjs:1206 static/js/stats_page_links.js:43
+#: static/js/chart_labels.mjs:1206 static/js/stats_page_links.js:44
 #, python-brace-format
 msgid "du ${from} au ${to}"
 msgstr "from ${from} to ${to}"
@@ -5625,7 +5625,7 @@ msgstr "from ${from} to ${to}"
 msgid "${period} à ce jour"
 msgstr "${period} to date"
 
-#: static/js/chart_labels.mjs:1225 static/js/stats_page_cards.js:728
+#: static/js/chart_labels.mjs:1225 static/js/stats_page_cards.js:729
 #: static/js/zone_geo.js:190
 #, python-brace-format
 msgid "${label} : ${value}"
@@ -5767,8 +5767,8 @@ msgid "Arrêtez l'animation avant de changer de base."
 msgstr "Stop the animation before switching datasets."
 
 #: static/js/evolution_data.js:333 static/js/evolution_data.js:1587
-#: static/js/mapgl.js:4105 static/js/mapgl.js:4147 static/js/mapgl.js:4154
-#: static/js/mapgl.js:5125 static/js/notifications.js:425
+#: static/js/mapgl.js:5221 static/js/mapgl.js:5273 static/js/mapgl.js:5280
+#: static/js/mapgl.js:6494 static/js/notifications.js:425
 msgid "Attention"
 msgstr "Warning"
 
@@ -6733,9 +6733,9 @@ msgstr "This image will be permanently deleted from the library."
 #: static/js/parcours_tracks_panel.mjs:648 static/js/profiles.js:991
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
-#: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:417
-#: static/js/stats_page_cards.js:504 static/js/stats_page_dashboard.js:766
-#: static/js/stats_page_dashboard.js:805 static/js/stats_page_themes.js:342
+#: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:418
+#: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
+#: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:5324
 #: templates/menu_filtre.html:87 templates/menu_style.html:388
 #: templates/modal_evolution.html:85
@@ -6786,7 +6786,7 @@ msgstr "Move down"
 
 #: static/js/images_ui.js:1355 static/js/parcours_list.mjs:195
 #: static/js/profiles.js:982 static/js/profiles.js:2857
-#: static/js/stats_page_cards.js:410 static/js/stats_page_cards.js:493
+#: static/js/stats_page_cards.js:411 static/js/stats_page_cards.js:494
 #: static/js/stats_ui.js:534
 msgid "Dupliquer"
 msgstr "Duplicate"
@@ -7318,7 +7318,7 @@ msgstr "No pending stage on this page."
 msgid "Adventure inconnue"
 msgstr "Unknown Adventure"
 
-#: static/js/labs.js:1673 static/js/stats_page_cache_sheet.js:72
+#: static/js/labs.js:1673 static/js/stats_page_cache_sheet.js:79
 msgid "archivée"
 msgstr "archived"
 
@@ -7447,243 +7447,247 @@ msgstr "Delete my Lab Caches"
 msgid "Lab Caches supprimés"
 msgstr "Lab Caches deleted"
 
-#: static/js/mapgl.js:233
+#: static/js/mapgl.js:297
 msgid "Impossible de charger html2canvas"
 msgstr "Unable to load html2canvas"
 
-#: static/js/mapgl.js:701
+#: static/js/mapgl.js:1011
 msgid "Mise à jour de l'affichage des points..."
 msgstr "Updating point display..."
 
-#: static/js/mapgl.js:779
+#: static/js/mapgl.js:1110
 #, python-brace-format
 msgid "${count} caches regroupées"
 msgstr "${count} grouped caches"
 
-#: static/js/mapgl.js:783
+#: static/js/mapgl.js:1114
 #, python-brace-format
 msgid "Étape ${index} sur ${total}"
 msgstr "Stop ${index} of ${total}"
 
-#: static/js/mapgl.js:914
+#: static/js/mapgl.js:1273
 msgid "Sans nom"
 msgstr "Unnamed"
 
-#: static/js/mapgl.js:915
+#: static/js/mapgl.js:1274
 msgid "Trouvé"
 msgstr "Found"
 
-#: static/js/mapgl.js:916
+#: static/js/mapgl.js:1275
 #, python-brace-format
 msgid "Publié le ${date}"
 msgstr "Published on ${date}"
 
-#: static/js/mapgl.js:925
+#: static/js/mapgl.js:1287
 #, python-brace-format
 msgid "${n} DNF, le premier le ${date}"
 msgstr "${n} DNFs, the first on ${date}"
 
-#: static/js/mapgl.js:926
+#: static/js/mapgl.js:1288
 #, python-brace-format
 msgid "DNF le ${date}"
 msgstr "DNF on ${date}"
 
-#: static/js/mapgl.js:928
+#: static/js/mapgl.js:1290
 #, python-brace-format
 msgid "Trouvée ensuite, le ${date}"
 msgstr "Found later, on ${date}"
 
-#: static/js/mapgl.js:929
+#: static/js/mapgl.js:1291
 msgid "Pas encore trouvée"
 msgstr "Not found yet"
 
-#: static/js/mapgl.js:974
+#: static/js/mapgl.js:1346
 #, python-brace-format
 msgid "Étape ${n}/${total}"
 msgstr "Stage ${n}/${total}"
 
-#: static/js/mapgl.js:974
+#: static/js/mapgl.js:1346
 #, python-brace-format
 msgid "Étape ${n}"
 msgstr "Stage ${n}"
 
-#: static/js/mapgl.js:977
+#: static/js/mapgl.js:1349
 msgid "Adventure complète"
 msgstr "Adventure completed"
 
-#: static/js/mapgl.js:978
+#: static/js/mapgl.js:1350
 #, python-brace-format
 msgid "${found}/${total} étapes trouvées"
 msgstr "${found}/${total} stages found"
 
-#: static/js/mapgl.js:982
+#: static/js/mapgl.js:1354
 msgid "Position approximative (centre de l’Adventure)"
 msgstr "Approximate position (Adventure center)"
 
-#: static/js/mapgl.js:3238 static/js/poses_data.js:968
+#: static/js/mapgl.js:4115 static/js/poses_data.js:968
 #, python-brace-format
 msgid "Publiée le ${date}"
 msgstr "Published on ${date}"
 
-#: static/js/mapgl.js:3239 static/js/poses_data.js:969
+#: static/js/mapgl.js:4116 static/js/poses_data.js:969
 #, python-brace-format
 msgid "Posée le ${date}"
 msgstr "Placed on ${date}"
 
-#: static/js/mapgl.js:3240 static/js/poses_data.js:970
+#: static/js/mapgl.js:4117 static/js/poses_data.js:970
 #, python-brace-format
 msgid "Trouvée avant sa publication le ${date}"
 msgstr "Found before its publication on ${date}"
 
-#: static/js/mapgl.js:3241 static/js/poses_data.js:971
+#: static/js/mapgl.js:4118 static/js/poses_data.js:971
 #, python-brace-format
 msgid "Premier log le ${date}"
 msgstr "First log on ${date}"
 
-#: static/js/mapgl.js:3254
+#: static/js/mapgl.js:4131
 #, python-brace-format
 msgid "Dernière maintenance le ${date}"
 msgstr "Last maintenance on ${date}"
 
-#: static/js/mapgl.js:3255
+#: static/js/mapgl.js:4132
 msgid "Aucune maintenance enregistrée"
 msgstr "No maintenance recorded"
 
-#: static/js/mapgl.js:3261
+#: static/js/mapgl.js:4138
 msgid "Ma cache"
 msgstr "My cache"
 
-#: static/js/mapgl.js:3758
+#: static/js/mapgl.js:4155 static/js/poses_data.js:1034
+msgid "Statistiques de cette cache"
+msgstr "Statistics for this cache"
+
+#: static/js/mapgl.js:4790
 msgid "Aucune vidéo n'a été créée."
 msgstr "No video was created."
 
-#: static/js/mapgl.js:3758
+#: static/js/mapgl.js:4790
 msgid "Arrêt de l'enregistrement"
 msgstr "Recording stopped"
 
-#: static/js/mapgl.js:4097
+#: static/js/mapgl.js:5212
 msgid "Capture rapide non supportée, bascule en mode image par image."
 msgstr "Fast capture not supported, switching to frame-by-frame mode."
 
-#: static/js/mapgl.js:4097 static/js/mapgl.js:5417
+#: static/js/mapgl.js:5212 static/js/mapgl.js:6878
 msgid "Compatibilité"
 msgstr "Compatibility"
 
-#: static/js/mapgl.js:4105
+#: static/js/mapgl.js:5221
 msgid "Données en cours de chargement. Veuillez réessayer."
 msgstr "Data is still loading. Please try again."
 
-#: static/js/mapgl.js:4120
+#: static/js/mapgl.js:5241
 msgid "Préparation de l'enregistrement..."
 msgstr "Preparing the recording..."
 
-#: static/js/mapgl.js:4120
+#: static/js/mapgl.js:5241
 msgid "Nettoyage initial"
 msgstr "Initial cleanup"
 
-#: static/js/mapgl.js:4139
+#: static/js/mapgl.js:5265
 msgid "Un assemblage vidéo est en cours. Réessayez à la fin du traitement."
 msgstr "A video assembly is running. Try again when processing is done."
 
-#: static/js/mapgl.js:4140
+#: static/js/mapgl.js:5266
 msgid "Enregistrement annulé"
 msgstr "Recording cancelled"
 
-#: static/js/mapgl.js:4145
+#: static/js/mapgl.js:5271
 msgid "Répertoire d’images nettoyé."
 msgstr "Image directory cleaned."
 
-#: static/js/mapgl.js:4145
+#: static/js/mapgl.js:5271
 msgid "Préparation"
 msgstr "Preparation"
 
-#: static/js/mapgl.js:4147
+#: static/js/mapgl.js:5273
 msgid "Nettoyage initial impossible. Poursuite de l'enregistrement."
 msgstr "Initial cleanup failed. Continuing with the recording."
 
-#: static/js/mapgl.js:4154
+#: static/js/mapgl.js:5280
 msgid "Erreur nettoyage initial. Poursuite."
 msgstr "Initial cleanup error. Continuing."
 
-#: static/js/mapgl.js:4171
+#: static/js/mapgl.js:5300
 msgid "Préparation des photos…"
 msgstr "Preparing photos…"
 
-#: static/js/mapgl.js:4172
+#: static/js/mapgl.js:5301
 msgid "Filmer sans les photos restantes"
 msgstr "Record without the remaining photos"
 
-#: static/js/mapgl.js:4173 static/js/mapgl.js:4213 static/js/mapgl.js:4668
-#: static/js/mapgl.js:5264 static/js/mapgl.js:5494 static/js/mapgl.js:5508
-#: static/js/mapgl.js:5827 static/js/mapgl.js:5919 static/js/mapgl.js:5923
+#: static/js/mapgl.js:5302 static/js/mapgl.js:5353 static/js/mapgl.js:5940
+#: static/js/mapgl.js:6675 static/js/mapgl.js:6985 static/js/mapgl.js:7003
+#: static/js/mapgl.js:7412 static/js/mapgl.js:7523 static/js/mapgl.js:7527
 msgid "Enregistrement"
 msgstr "Recording"
 
-#: static/js/mapgl.js:4179
+#: static/js/mapgl.js:5308
 #, python-brace-format
 msgid "Préparation des photos : ${done} / ${total}"
 msgstr "Preparing photos: ${done} / ${total}"
 
-#: static/js/mapgl.js:4211
+#: static/js/mapgl.js:5351
 #, python-brace-format
 msgid ""
 "${n} photos du parcours n’ont pas pu être chargées — elles peuvent "
 "manquer dans la vidéo."
 msgstr "${n} trip photos could not be loaded — they may be missing from the video."
 
-#: static/js/mapgl.js:4212
+#: static/js/mapgl.js:5352
 #, python-brace-format
 msgid ""
 "${n} photo du parcours n’a pas pu être chargée — elle peut manquer dans "
 "la vidéo."
 msgstr "${n} trip photo could not be loaded — it may be missing from the video."
 
-#: static/js/mapgl.js:4343
+#: static/js/mapgl.js:5525
 msgid "0% | préparation..."
 msgstr "0% | preparing..."
 
-#: static/js/mapgl.js:4351 static/js/mapgl.js:5136
+#: static/js/mapgl.js:5534 static/js/mapgl.js:6506
 msgid " ♪ La musique sera intégrée automatiquement après la capture."
 msgstr " ♪ The music will be added automatically after capture."
 
-#: static/js/mapgl.js:4357
+#: static/js/mapgl.js:5541
 msgid "Capture en cours – Ne pas bouger la fenêtre"
 msgstr "Capturing – Do not move the window"
 
-#: static/js/mapgl.js:4358
+#: static/js/mapgl.js:5542
 msgid "Préparation de la capture..."
 msgstr "Preparing capture..."
 
-#: static/js/mapgl.js:4381
+#: static/js/mapgl.js:5574
 msgid "Capture en pause : revenez sur cet onglet pour la poursuivre."
 msgstr "Capture paused: return to this tab to resume."
 
-#: static/js/mapgl.js:4381 static/js/mapgl.js:5584
+#: static/js/mapgl.js:5574 static/js/mapgl.js:7111
 msgid "Onglet masqué"
 msgstr "Tab hidden"
 
-#: static/js/mapgl.js:4468
+#: static/js/mapgl.js:5685
 msgid "Le rendu initial de la carte n'a pas abouti (timeout)"
 msgstr "The initial map render did not complete (timeout)"
 
-#: static/js/mapgl.js:4567
+#: static/js/mapgl.js:5812
 msgid "Nettoyage en cours..."
 msgstr "Cleaning up..."
 
-#: static/js/mapgl.js:4646
+#: static/js/mapgl.js:5912
 msgid "erreur inconnue"
 msgstr "unknown error"
 
-#: static/js/mapgl.js:4648
+#: static/js/mapgl.js:5914
 #, python-brace-format
 msgid "La capture a été interrompue suite à une erreur : ${message}"
 msgstr "The capture was interrupted by an error: ${message}"
 
-#: static/js/mapgl.js:4650
+#: static/js/mapgl.js:5916
 msgid "Capture interrompue"
 msgstr "Capture interrupted"
 
-#: static/js/mapgl.js:4678
+#: static/js/mapgl.js:5953
 msgid ""
 "La musique n'a pas pu être envoyée au serveur : la vidéo a été créée sans"
 " musique."
@@ -7691,112 +7695,112 @@ msgstr ""
 "The music could not be sent to the server: the video was created without "
 "music."
 
-#: static/js/mapgl.js:4682
+#: static/js/mapgl.js:5957
 msgid ""
 "La musique n'a pas pu être ajoutée à la vidéo : elle a été créée sans "
 "musique."
 msgstr "The music could not be added to the video: it was created without music."
 
-#: static/js/mapgl.js:4709
+#: static/js/mapgl.js:5995
 msgid "task_id manquant"
 msgstr "missing task_id"
 
-#: static/js/mapgl.js:4710
+#: static/js/mapgl.js:5996
 msgid "Délai d'assemblage dépassé"
 msgstr "Assembly timed out"
 
-#: static/js/mapgl.js:4719
+#: static/js/mapgl.js:6009
 msgid "Tâche introuvable sur le serveur (purgée ou serveur redémarré)"
 msgstr "Task not found on the server (purged or server restarted)"
 
-#: static/js/mapgl.js:4733
+#: static/js/mapgl.js:6023
 msgid "Tâche échouée"
 msgstr "Task failed"
 
-#: static/js/mapgl.js:4740
+#: static/js/mapgl.js:6030
 #, python-brace-format
 msgid ""
 "Suivi de la tâche interrompu après ${count} erreurs consécutives : "
 "${detail}"
 msgstr "Task monitoring stopped after ${count} consecutive errors: ${detail}"
 
-#: static/js/mapgl.js:4828
+#: static/js/mapgl.js:6142
 msgid "Envoi des dernières images..."
 msgstr "Sending last images..."
 
-#: static/js/mapgl.js:4906 static/js/ui.js:7610
+#: static/js/mapgl.js:6237 static/js/ui.js:7610
 msgid "Assemblage en cours"
 msgstr "Assembly in progress"
 
-#: static/js/mapgl.js:4906
+#: static/js/mapgl.js:6237
 msgid "Création de la vidéo à partir des images..."
 msgstr "Creating video from images..."
 
-#: static/js/mapgl.js:4978
+#: static/js/mapgl.js:6326
 msgid "Impossible de lancer l'assemblage vidéo"
 msgstr "Unable to start the GPX import"
 
-#: static/js/mapgl.js:4984
+#: static/js/mapgl.js:6333
 msgid "Création de la vidéo..."
 msgstr "Creating the video..."
 
-#: static/js/mapgl.js:4991
+#: static/js/mapgl.js:6340
 msgid "Vidéo créée. Nettoyage des images..."
 msgstr "Video created. Cleaning up images..."
 
-#: static/js/mapgl.js:4992
+#: static/js/mapgl.js:6341
 msgid "Nettoyage en cours"
 msgstr "Cleaning up..."
 
-#: static/js/mapgl.js:4992
+#: static/js/mapgl.js:6341
 msgid "Vidéo créée avec succès. Nettoyage des images..."
 msgstr "Video created successfully. Cleaning up images..."
 
-#: static/js/mapgl.js:5008
+#: static/js/mapgl.js:6358
 msgid "Nettoyage terminé"
 msgstr "Cleanup finished"
 
-#: static/js/mapgl.js:5022
+#: static/js/mapgl.js:6372
 #, python-brace-format
 msgid "Erreur lors du traitement automatique: ${message}"
 msgstr "Error during automatic processing: ${message}"
 
-#: static/js/mapgl.js:5024
+#: static/js/mapgl.js:6374
 msgid "Erreur chaîne"
 msgstr "Pipeline error"
 
-#: static/js/mapgl.js:5125
+#: static/js/mapgl.js:6494
 msgid "Données en cours de chargement. Réessayez."
 msgstr "Data is still loading. Try again."
 
-#: static/js/mapgl.js:5214
+#: static/js/mapgl.js:6607
 msgid "Enregistrement en cours – Ne pas bouger la fenêtre"
 msgstr "Recording in progress – Do not move the window"
 
-#: static/js/mapgl.js:5215
+#: static/js/mapgl.js:6608
 msgid "Démarrage de la capture..."
 msgstr "Starting capture..."
 
-#: static/js/mapgl.js:5264
+#: static/js/mapgl.js:6675
 msgid "Erreur de la capture rapide, bascule en mode image par image."
 msgstr "Fast capture error, switching to frame-by-frame mode."
 
-#: static/js/mapgl.js:5416
+#: static/js/mapgl.js:6877
 #, python-brace-format
 msgid ""
 "Format ${wanted} non pris en charge par ce navigateur : enregistrement en"
 " ${used}."
 msgstr "${wanted} format not supported by this browser: recording in ${used}."
 
-#: static/js/mapgl.js:5460
+#: static/js/mapgl.js:6939
 msgid "Résolution réduite aux capacités du navigateur."
 msgstr "Resolution reduced to what the browser can handle."
 
-#: static/js/mapgl.js:5494
+#: static/js/mapgl.js:6985
 msgid "La copie de la vidéo a échoué. Arrêt de l'enregistrement."
 msgstr "Copying the video failed. Stopping the recording."
 
-#: static/js/mapgl.js:5508
+#: static/js/mapgl.js:7003
 msgid ""
 "Erreur de l'encodeur vidéo. Arrêt de l'enregistrement et récupération de "
 "la séquence déjà capturée."
@@ -7804,124 +7808,124 @@ msgstr ""
 "Video encoder error. Stopping the recording and recovering the captured "
 "sequence."
 
-#: static/js/mapgl.js:5584
+#: static/js/mapgl.js:7111
 msgid ""
 "Enregistrement en pause : revenez sur cet onglet pour reprendre la "
 "capture."
 msgstr "Recording paused: return to this tab to resume capture."
 
-#: static/js/mapgl.js:5738
+#: static/js/mapgl.js:7313
 msgid "Copie vers le dossier vidéo échouée"
 msgstr "Copy to video folder failed"
 
-#: static/js/mapgl.js:5759
+#: static/js/mapgl.js:7337
 msgid "Finalisation"
 msgstr "Finalizing"
 
-#: static/js/mapgl.js:5759
+#: static/js/mapgl.js:7337
 msgid "Écriture de la durée de la vidéo..."
 msgstr "Writing video duration..."
 
-#: static/js/mapgl.js:5772
+#: static/js/mapgl.js:7353
 msgid "Ajout audio"
 msgstr "Adding audio"
 
-#: static/js/mapgl.js:5772
+#: static/js/mapgl.js:7353
 msgid "Fusion de la piste audio avec la vidéo en cours..."
 msgstr "Merging audio track with video..."
 
-#: static/js/mapgl.js:5812 static/js/video_postprocess.js:31
+#: static/js/mapgl.js:7397 static/js/video_postprocess.js:31
 msgid "Normalisation"
 msgstr "Normalization"
 
-#: static/js/mapgl.js:5812
+#: static/js/mapgl.js:7397
 #, python-brace-format
 msgid "Accélération x${applicable} pour lecture à vitesse normale..."
 msgstr "Speeding up x${applicable} for normal-speed playback..."
 
-#: static/js/mapgl.js:5827
+#: static/js/mapgl.js:7412
 msgid "La vidéo n'a pas pu être assemblée."
 msgstr "The video could not be assembled."
 
-#: static/js/mapgl.js:5834
+#: static/js/mapgl.js:7421
 msgid "Traitement serveur"
 msgstr "Server processing"
 
-#: static/js/mapgl.js:5834
+#: static/js/mapgl.js:7421
 msgid "Envoi de la vidéo au serveur..."
 msgstr "Sending video to server..."
 
-#: static/js/mapgl.js:5875 static/js/mapgl.js:5882
+#: static/js/mapgl.js:7471 static/js/mapgl.js:7478
 msgid "Traitement serveur..."
 msgstr "Server processing..."
 
-#: static/js/mapgl.js:5880
+#: static/js/mapgl.js:7476
 msgid "Traitement serveur non démarré"
 msgstr "Server processing not started"
 
-#: static/js/mapgl.js:5919
+#: static/js/mapgl.js:7523
 msgid "L'enregistrement a été interrompu : la copie des données a échoué."
 msgstr "Recording was interrupted: copying the data failed."
 
-#: static/js/mapgl.js:5923
+#: static/js/mapgl.js:7527
 msgid "Traitement serveur indisponible, repli local..."
 msgstr "Server processing unavailable, falling back to local..."
 
-#: static/js/mapgl.js:5971
+#: static/js/mapgl.js:7583
 msgid "Élément non trouvé"
 msgstr "Element not found"
 
-#: static/js/mapgl.js:5989
+#: static/js/mapgl.js:7604
 msgid "Timeout rendercomplete (5s) : rendu carte bloqué"
 msgstr "rendercomplete timeout (5s): map rendering stalled"
 
-#: static/js/mapgl.js:6005
+#: static/js/mapgl.js:7625
 msgid "Aucun canvas trouvé dans la carte"
 msgstr "No canvas found in the map"
 
-#: static/js/mapgl.js:6058
+#: static/js/mapgl.js:7696
 msgid "Échec conversion canvas en blob"
 msgstr "Canvas to blob conversion failed"
 
-#: static/js/mapgl.js:6743 static/js/mapgl.js:6818
+#: static/js/mapgl.js:8573 static/js/mapgl.js:8665
 msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr "No movement to draw for this selection."
 
-#: static/js/mapgl.js:6743 static/js/mapgl.js:6745 static/js/mapgl.js:6818
+#: static/js/mapgl.js:8573 static/js/mapgl.js:8575 static/js/mapgl.js:8665
 #: templates/guide.html:236 templates/guide.html:757
 #: templates/menu_style.html:86 templates/menu_style.html:90
 msgid "Trajet"
 msgstr "Route"
 
-#: static/js/mapgl.js:6745
+#: static/js/mapgl.js:8575
 msgid ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
 msgstr "Very busy days: automatic grouping applied at the chosen radius."
 
-#: static/js/mapgl.js:7307 static/js/mapgl.js:7550
+#: static/js/mapgl.js:9234 static/js/mapgl.js:9534
 msgid ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
 msgstr "No cache visible on screen: move the map over your points."
 
-#: static/js/mapgl.js:7307 templates/guide.html:686
+#: static/js/mapgl.js:9234 templates/guide.html:686
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr "Names"
 
-#: static/js/mapgl.js:7546
+#: static/js/mapgl.js:9530
 msgid "Choisissez d’abord une forme de flash."
 msgstr "First choose a flash shape."
 
-#: static/js/mapgl.js:7546 static/js/mapgl.js:7550 templates/guide.html:232
+#: static/js/mapgl.js:9530 static/js/mapgl.js:9534 templates/guide.html:232
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr "Flash"
 
 #: static/js/notifications.js:120 static/js/notifications.js:484
 #: static/js/parcours_list.mjs:580 static/js/parcours_tracks_panel.mjs:430
-#: static/js/stats_page_links.js:368 static/js/stats_page_video.js:75
+#: static/js/stats_page_links.js:390 static/js/stats_page_video.js:75
 #: templates/menu_data.html:512 templates/menu_data.html:554
 #: templates/menu_data.html:566 templates/menu_data.html:600
 #: templates/menu_data.html:632 templates/menu_data.html:661
@@ -8948,7 +8952,7 @@ msgid "1 trouvaille"
 msgstr "1 find"
 
 #: static/js/parcours_labels.mjs:280 static/js/parcours_list.mjs:792
-#: static/js/stats_page_dashboard.js:339 static/js/zone_layer.js:1290
+#: static/js/stats_page_dashboard.js:399 static/js/zone_layer.js:1290
 #: static/js/zone_layer.js:1325 static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} trouvailles"
@@ -9135,8 +9139,8 @@ msgstr "Adventure Lab"
 msgid "Impossible de charger les parcours"
 msgstr "Could not load the trips"
 
-#: static/js/parcours_list.mjs:90 static/js/stats_page_cards.js:304
-#: static/js/stats_page_cards.js:330 templates/menu_data_parcours.html:294
+#: static/js/parcours_list.mjs:90 static/js/stats_page_cards.js:305
+#: static/js/stats_page_cards.js:331 templates/menu_data_parcours.html:294
 #: templates/menu_images.html:86 templates/menu_zones.html:26
 #: templates/stats_page.html:48
 msgid "Réessayer"
@@ -9175,7 +9179,7 @@ msgid "Dupliquer le parcours"
 msgstr "Duplicate trip"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:989
-#: static/js/stats_page_cards.js:462 templates/app.html:274
+#: static/js/stats_page_cards.js:463 templates/app.html:274
 #: templates/app.html:275 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
 #: templates/guide.html:859 templates/menu_animation.html:51
@@ -9842,9 +9846,9 @@ msgid "Ouvrir l’aperçu en pause sur cette photo"
 msgstr "Open the paused preview on this photo"
 
 #: static/js/parcours_photos_panel.mjs:1567
-#: static/js/parcours_stops_panel.mjs:1996 static/js/stats_page_cards.js:690
-#: static/js/stats_page_links.js:299 static/js/stats_page_links.js:362
-#: static/js/stats_page_links.js:416 static/js/stats_page_links.js:436
+#: static/js/parcours_stops_panel.mjs:1996 static/js/stats_page_cards.js:691
+#: static/js/stats_page_links.js:321 static/js/stats_page_links.js:384
+#: static/js/stats_page_links.js:438 static/js/stats_page_links.js:458
 #: templates/menu_cards_parcours.html:40
 msgid "Voir sur la carte"
 msgstr "Show on the map"
@@ -11125,7 +11129,7 @@ msgstr "${caches} hidden caches · ${finds} finds received · ${favorites} favor
 
 #: static/js/poses_data.js:503 static/js/poses_data.js:516
 #: static/js/poses_data.js:537 static/js/poses_data.js:562
-#: static/js/poses_data.js:580 static/js/stats_page_data.js:130
+#: static/js/poses_data.js:580 static/js/stats_page_data.js:131
 msgid "Un visiteur"
 msgstr "A visitor"
 
@@ -11232,13 +11236,13 @@ msgstr "grouped"
 msgid "un par visiteur"
 msgstr "one per visitor"
 
-#: static/js/profiles.js:53 static/js/stats_page_links.js:453
+#: static/js/profiles.js:53 static/js/stats_page_links.js:475
 #: templates/_app_header.html:19 templates/_app_header.html:21
 #: templates/app.html:41 templates/guide.html:134 templates/guide.html:643
 msgid "Évolution"
 msgstr "Evolution"
 
-#: static/js/profiles.js:53 static/js/stats_page_links.js:451
+#: static/js/profiles.js:53 static/js/stats_page_links.js:473
 #: templates/_app_header.html:14 templates/_app_header.html:16
 #: templates/guide.html:134 templates/guide.html:177 templates/guide.html:643
 #: templates/menu_data.html:27
@@ -11679,7 +11683,7 @@ msgstr "Not saved"
 msgid "ceux du tableau de bord"
 msgstr "those of the dashboard"
 
-#: static/js/stats_editor_model.mjs:29 static/js/stats_page_cards.js:235
+#: static/js/stats_editor_model.mjs:29 static/js/stats_page_cards.js:236
 msgid "aucun — les filtres du tableau sont ignorés"
 msgstr "none — the dashboard filters are ignored"
 
@@ -11806,7 +11810,7 @@ msgstr "People"
 msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr "Your finds are too uniform to be filtered."
 
-#: static/js/stats_filters_ui.js:190 static/js/stats_page_dashboard.js:830
+#: static/js/stats_filters_ui.js:190 static/js/stats_page_dashboard.js:890
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr "Remove the ${field} filter"
@@ -11827,16 +11831,16 @@ msgstr "Close without saving changes?"
 msgid "Fermer sans enregistrer"
 msgstr "Close without saving"
 
-#: static/js/stats_page_cache_sheet.js:71
+#: static/js/stats_page_cache_sheet.js:78
 msgid "1 log"
 msgstr "1 log"
 
-#: static/js/stats_page_cache_sheet.js:71 static/js/stats_page_dashboard.js:336
+#: static/js/stats_page_cache_sheet.js:78 static/js/stats_page_dashboard.js:396
 #, python-brace-format
 msgid "${n} logs"
 msgstr "${n} logs"
 
-#: static/js/stats_page_cache_sheet.js:77
+#: static/js/stats_page_cache_sheet.js:84
 msgid ""
 "Importez les logs de vos caches (carte « Mes logs » de la page Mes poses)"
 " pour choisir une cache."
@@ -11844,20 +11848,20 @@ msgstr ""
 "Import the logs of your caches (“My logs” card on the My hides page) to "
 "choose a cache."
 
-#: static/js/stats_page_cache_sheet.js:78
+#: static/js/stats_page_cache_sheet.js:85
 msgid "Aucune cache choisie : les graphiques comptent toutes vos caches."
 msgstr "No cache chosen: the charts count all your caches."
 
-#: static/js/stats_page_cache_sheet.js:79
+#: static/js/stats_page_cache_sheet.js:86
 #, python-brace-format
 msgid "${n} caches réunies : leurs statistiques s’additionnent."
 msgstr "${n} caches combined: their statistics add up."
 
-#: static/js/stats_page_cache_sheet.js:80
+#: static/js/stats_page_cache_sheet.js:87
 msgid "Tous les graphiques de ce tableau suivent cette cache."
 msgstr "Every chart on this dashboard follows this cache."
 
-#: static/js/stats_page_cache_sheet.js:130
+#: static/js/stats_page_cache_sheet.js:137
 msgid "Choisir une cache…"
 msgstr "Choose a cache…"
 
@@ -11906,80 +11910,80 @@ msgstr "Image deleted."
 msgid "Taille du graphique modifiée."
 msgstr "Chart size changed."
 
-#: static/js/stats_page_cards.js:119 templates/guide.html:792
+#: static/js/stats_page_cards.js:120 templates/guide.html:792
 #: templates/stats_page.html:132 templates/stats_page.html:162
 #: templates/stats_page.html:278
 msgid "Ajouter un graphique"
 msgstr "Add a chart"
 
-#: static/js/stats_page_cards.js:181
+#: static/js/stats_page_cards.js:182
 msgid "Glisser pour déplacer"
 msgstr "Drag to move"
 
-#: static/js/stats_page_cards.js:207
+#: static/js/stats_page_cards.js:208
 msgid "Période propre à ce graphique : il ne suit pas le menu « Période »"
 msgstr "This chart has its own period: it does not follow the “Period” menu"
 
-#: static/js/stats_page_cards.js:211
+#: static/js/stats_page_cards.js:212
 msgid "Période propre à ce graphique"
 msgstr "This chart has its own period"
 
-#: static/js/stats_page_cards.js:234
+#: static/js/stats_page_cards.js:235
 msgid "Filtres propres"
 msgstr "Own filters"
 
-#: static/js/stats_page_cards.js:238
+#: static/js/stats_page_cards.js:239
 #, python-brace-format
 msgid "Ces filtres remplacent ceux du tableau de bord : ${what}"
 msgstr "These filters replace the dashboard ones: ${what}"
 
-#: static/js/stats_page_cards.js:260
+#: static/js/stats_page_cards.js:261
 msgid "Glisser pour redimensionner"
 msgstr "Drag to resize"
 
-#: static/js/stats_page_cards.js:298 static/js/stats_page_dashboard.js:363
+#: static/js/stats_page_cards.js:299 static/js/stats_page_dashboard.js:423
 #, python-brace-format
 msgid "Jeu « ${name} »"
 msgstr "Dataset “${name}”"
 
-#: static/js/stats_page_cards.js:300 static/js/stats_page_dashboard.js:365
+#: static/js/stats_page_cards.js:301 static/js/stats_page_dashboard.js:425
 #, python-brace-format
 msgid "${names} : données indisponibles"
 msgstr "${names}: data unavailable"
 
-#: static/js/stats_page_cards.js:366 static/js/stats_page_links.js:492
+#: static/js/stats_page_cards.js:367 static/js/stats_page_links.js:514
 msgid "Envoyer en panneau vidéo"
 msgstr "Send to video panel"
 
-#: static/js/stats_page_cards.js:369
+#: static/js/stats_page_cards.js:370
 msgid "Un panneau vidéo ne compte qu'une source."
 msgstr "A video panel counts a single source."
 
-#: static/js/stats_page_cards.js:370
+#: static/js/stats_page_cards.js:371
 msgid "Ce graphique n'a pas d'équivalent en panneau vidéo."
 msgstr "This chart has no video panel equivalent."
 
-#: static/js/stats_page_cards.js:383 static/js/stats_page_cards.js:384
+#: static/js/stats_page_cards.js:384 static/js/stats_page_cards.js:385
 msgid "Actions du graphique"
 msgstr "Chart actions"
 
-#: static/js/stats_page_cards.js:409 static/js/stats_page_cards.js:492
+#: static/js/stats_page_cards.js:410 static/js/stats_page_cards.js:493
 msgid "Modifier"
 msgstr "Edit"
 
-#: static/js/stats_page_cards.js:412 static/js/stats_page_cards.js:495
+#: static/js/stats_page_cards.js:413 static/js/stats_page_cards.js:496
 msgid "Présenter à partir d'ici"
 msgstr "Present from here"
 
-#: static/js/stats_page_cards.js:414 static/js/stats_page_cards.js:501
+#: static/js/stats_page_cards.js:415 static/js/stats_page_cards.js:502
 msgid "Déplacer avant"
 msgstr "Move before"
 
-#: static/js/stats_page_cards.js:415 static/js/stats_page_cards.js:502
+#: static/js/stats_page_cards.js:416 static/js/stats_page_cards.js:503
 msgid "Déplacer après"
 msgstr "Move after"
 
-#: static/js/stats_page_cards.js:434
+#: static/js/stats_page_cards.js:435
 msgid ""
 "Un chiffre clé n'est pas un graphique : ses valeurs s'exportent en CSV "
 "via « Voir les valeurs »."
@@ -11987,19 +11991,19 @@ msgstr ""
 "A key figure is not a chart: its values export to CSV through “Show "
 "values”."
 
-#: static/js/stats_page_cards.js:466
+#: static/js/stats_page_cards.js:467
 msgid "Exporter en image (PNG)"
 msgstr "Export as image (PNG)"
 
-#: static/js/stats_page_cards.js:467
+#: static/js/stats_page_cards.js:468
 msgid "Exporter en image vectorielle (SVG)"
 msgstr "Export as vector image (SVG)"
 
-#: static/js/stats_page_cards.js:469
+#: static/js/stats_page_cards.js:470
 msgid "Créer une vidéo animée"
 msgstr "Create an animated video"
 
-#: static/js/stats_page_cards.js:472
+#: static/js/stats_page_cards.js:473
 msgid ""
 "Possible pour des barres, une courbe ou une aire sur un axe de temps, un "
 "anneau ou une grille, hors écart."
@@ -12007,29 +12011,29 @@ msgstr ""
 "Possible for bars, a line or an area on a time axis, a donut or a grid, "
 "except deltas."
 
-#: static/js/stats_page_cards.js:496
+#: static/js/stats_page_cards.js:497
 msgid "Voir les valeurs"
 msgstr "Show values"
 
-#: static/js/stats_page_cards.js:497 templates/stats_page.html:727
+#: static/js/stats_page_cards.js:498 templates/stats_page.html:727
 msgid "Comprendre ce chiffre"
 msgstr "Understand this figure"
 
-#: static/js/stats_page_cards.js:591 static/js/stats_panels.js:1140
+#: static/js/stats_page_cards.js:592 static/js/stats_panels.js:1140
 #, python-brace-format
 msgid "Sans attribut : ${n}"
 msgstr "No attribute: ${n}"
 
-#: static/js/stats_page_cards.js:596
+#: static/js/stats_page_cards.js:597
 msgid "Quelques générations seulement, régulièrement espacées."
 msgstr "Only a few generations, evenly spaced."
 
-#: static/js/stats_page_cards.js:597
+#: static/js/stats_page_cards.js:598
 #, python-brace-format
 msgid "Événements écartés : ${n}"
 msgstr "Events left out: ${n}"
 
-#: static/js/stats_page_cards.js:603
+#: static/js/stats_page_cards.js:604
 #, python-brace-format
 msgid ""
 "Seules les ${n} périodes les plus récentes sont superposées : « côte à "
@@ -12038,63 +12042,63 @@ msgstr ""
 "Only the ${n} most recent periods are overlaid: “side by side” shows them"
 " all."
 
-#: static/js/stats_page_cards.js:611
+#: static/js/stats_page_cards.js:612
 #, python-brace-format
 msgid "Seules les ${n} périodes les plus récentes sont affichées."
 msgstr "Only the ${n} most recent periods are shown."
 
-#: static/js/stats_page_cards.js:616 static/js/stats_panels.js:1133
+#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1133
 #, python-brace-format
 msgid "Sans D/T : ${n}"
 msgstr "No D/T: ${n}"
 
-#: static/js/stats_page_cards.js:616 static/js/stats_panels.js:1136
+#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1136
 #, python-brace-format
 msgid "Sans date de publication : ${n}"
 msgstr "No publication date: ${n}"
 
-#: static/js/stats_page_cards.js:621
+#: static/js/stats_page_cards.js:622
 msgid "Seule la première période est dessinée."
 msgstr "Only the first period is drawn."
 
-#: static/js/stats_page_cards.js:631
+#: static/js/stats_page_cards.js:632
 #, python-brace-format
 msgid "« Autres » (${value}) non dessiné"
 msgstr "“Others” (${value}) not drawn"
 
-#: static/js/stats_page_cards.js:633
+#: static/js/stats_page_cards.js:634
 msgid "« Autres » non dessiné"
 msgstr "“Others” not drawn"
 
-#: static/js/stats_page_cards.js:639
+#: static/js/stats_page_cards.js:640
 #, python-brace-format
 msgid "Seules les ${n} caches les plus actives sont dessinées."
 msgstr "Only the ${n} most active caches are drawn."
 
-#: static/js/stats_page_cards.js:644
+#: static/js/stats_page_cards.js:645
 msgid "Moyenne par cache, parmi celles qui avaient déjà cet âge."
 msgstr "Average per cache, among those that had already reached this age."
 
-#: static/js/stats_page_cards.js:647
+#: static/js/stats_page_cards.js:648
 msgid "Seules les 3 années les plus récentes sont dessinées."
 msgstr "Only the 3 most recent years are drawn."
 
-#: static/js/stats_page_cards.js:650
+#: static/js/stats_page_cards.js:651
 #, python-brace-format
 msgid "Hors carte : ${n}"
 msgstr "Off the map: ${n}"
 
-#: static/js/stats_page_cards.js:653
+#: static/js/stats_page_cards.js:654
 #, python-brace-format
 msgid "Hors du cadre : ${n}"
 msgstr "Outside the frame: ${n}"
 
-#: static/js/stats_page_cards.js:658
+#: static/js/stats_page_cards.js:659
 #, python-brace-format
 msgid "Comparaison à date : chaque période est arrêtée au ${date}."
 msgstr "Year-to-date comparison: every period stops on ${date}."
 
-#: static/js/stats_page_cards.js:660
+#: static/js/stats_page_cards.js:661
 msgid "Aucune donnée sur cette période."
 msgstr "No data in this period."
 
@@ -12126,9 +12130,9 @@ msgid "Copie illisible : elle ne peut pas être restaurée."
 msgstr "Unreadable copy: it cannot be restored."
 
 #: static/js/stats_page_copies.js:64 static/js/stats_page_dashboard.js:245
-#: static/js/stats_page_dashboard.js:385 static/js/stats_page_dashboard.js:497
-#: static/js/stats_page_dashboard.js:517 static/js/stats_page_dashboard.js:712
-#: static/js/stats_page_dashboard.js:739 static/js/stats_page_data.js:284
+#: static/js/stats_page_dashboard.js:445 static/js/stats_page_dashboard.js:557
+#: static/js/stats_page_dashboard.js:577 static/js/stats_page_dashboard.js:772
+#: static/js/stats_page_dashboard.js:799 static/js/stats_page_data.js:285
 #: static/js/stats_page_exports.js:309 static/js/stats_page_exports.js:336
 #: static/js/stats_page_video.js:1511 static/js/stats_page_video.js:1903
 msgid "Mon tableau de bord"
@@ -12192,174 +12196,197 @@ msgstr "${a} vs ${b}"
 msgid "Évolution · ${name}"
 msgstr "Evolution · ${name}"
 
-#: static/js/stats_page_dashboard.js:281
+#: static/js/stats_page_dashboard.js:286
+#, python-brace-format
+msgid ""
+"Vous avez déjà ${n} tableaux de bord : supprimez-en un pour ouvrir la "
+"fiche d’une cache."
+msgstr "You already have ${n} dashboards: delete one to open a cache sheet."
+
+#: static/js/stats_page_dashboard.js:290 static/js/stats_page_dashboard.js:771
+msgid "Fiche d’une cache"
+msgstr "Cache sheet"
+
+#: static/js/stats_page_dashboard.js:306
+#, python-brace-format
+msgid ""
+"La cache ${code} ne fait pas partie des caches posées dont les logs sont "
+"importés."
+msgstr "Cache ${code} is not one of the hidden caches whose logs are imported."
+
+#: static/js/stats_page_dashboard.js:320
+#, python-brace-format
+msgid "Fiche de « ${name} » ouverte."
+msgstr "Sheet of “${name}” opened."
+
+#: static/js/stats_page_dashboard.js:341
 msgid "Ce jeu Évolution n'existe plus."
 msgstr "This Evolution dataset no longer exists."
 
-#: static/js/stats_page_dashboard.js:285
+#: static/js/stats_page_dashboard.js:345
 #, python-brace-format
 msgid "Jeu « ${name} » : données indisponibles"
 msgstr "Dataset “${name}”: data unavailable"
 
-#: static/js/stats_page_dashboard.js:298
+#: static/js/stats_page_dashboard.js:358
 #, python-brace-format
 msgid "Données au ${date} (dernier export) : les périodes en cours s'arrêtent là"
 msgstr "Data as of ${date} (latest export): current periods stop there"
 
-#: static/js/stats_page_dashboard.js:299
+#: static/js/stats_page_dashboard.js:359
 #, python-brace-format
 msgid "Données au ${date} (dernier export)"
 msgstr "Data as of ${date} (latest export)"
 
-#: static/js/stats_page_dashboard.js:301
+#: static/js/stats_page_dashboard.js:361
 #, python-brace-format
 msgid "${n} caches publiées"
 msgstr "${n} published caches"
 
-#: static/js/stats_page_dashboard.js:309
+#: static/js/stats_page_dashboard.js:369
 msgid ""
 "Favoris, trouvailles, altitude, Premium : réimportez vos exports pour les"
 " obtenir"
 msgstr "Favorites, finds, elevation, Premium: re-import your exports to get them"
 
-#: static/js/stats_page_dashboard.js:311
+#: static/js/stats_page_dashboard.js:371
 #, python-brace-format
 msgid "${n} archivages datés"
 msgstr "${n} dated archivals"
 
-#: static/js/stats_page_dashboard.js:322
+#: static/js/stats_page_dashboard.js:382
 msgid "1 archivée sans date, non comptée"
 msgstr "1 archived without a date, not counted"
 
-#: static/js/stats_page_dashboard.js:322
+#: static/js/stats_page_dashboard.js:382
 #, python-brace-format
 msgid "${n} archivées sans date, non comptées"
 msgstr "${n} archived without a date, not counted"
 
-#: static/js/stats_page_dashboard.js:323
+#: static/js/stats_page_dashboard.js:383
 msgid "1 archivée sans date, comptée active"
 msgstr "1 archived without a date, counted as active"
 
-#: static/js/stats_page_dashboard.js:323
+#: static/js/stats_page_dashboard.js:383
 #, python-brace-format
 msgid "${n} archivées sans date, comptées actives"
 msgstr "${n} archived without a date, counted as active"
 
-#: static/js/stats_page_dashboard.js:325
+#: static/js/stats_page_dashboard.js:385
 #, python-brace-format
 msgid "1 archivée sans date, retirée ${days} jours après sa publication"
 msgstr "1 archived without a date, removed ${days} days after publication"
 
-#: static/js/stats_page_dashboard.js:326
+#: static/js/stats_page_dashboard.js:386
 #, python-brace-format
 msgid "${n} archivées sans date, retirées ${days} jours après leur publication"
 msgstr "${n} archived without a date, removed ${days} days after publication"
 
-#: static/js/stats_page_dashboard.js:335 static/js/stats_page_dashboard.js:343
+#: static/js/stats_page_dashboard.js:395 static/js/stats_page_dashboard.js:403
 #, python-brace-format
 msgid "${n} trouvailles reçues"
 msgstr "${n} finds received"
 
-#: static/js/stats_page_dashboard.js:341
+#: static/js/stats_page_dashboard.js:401
 #, python-brace-format
 msgid "${n} DNF"
 msgstr "${n} DNFs"
 
-#: static/js/stats_page_dashboard.js:342
+#: static/js/stats_page_dashboard.js:402
 #, python-brace-format
 msgid "${n} caches posées"
 msgstr "${n} hidden caches"
 
-#: static/js/stats_page_dashboard.js:352
+#: static/js/stats_page_dashboard.js:412
 #, python-brace-format
 msgid "${n} avec les filtres"
 msgstr "${n} with the filters"
 
-#: static/js/stats_page_dashboard.js:356
+#: static/js/stats_page_dashboard.js:416
 #, python-brace-format
 msgid "${n} sans date de trouvaille, non comptées"
 msgstr "${n} without a find date, not counted"
 
-#: static/js/stats_page_dashboard.js:394
+#: static/js/stats_page_dashboard.js:454
 msgid "Nouveau tableau de bord…"
 msgstr "New dashboard…"
 
-#: static/js/stats_page_dashboard.js:395
+#: static/js/stats_page_dashboard.js:455
 msgid "Dupliquer ce tableau de bord"
 msgstr "Duplicate this dashboard"
 
-#: static/js/stats_page_dashboard.js:403
+#: static/js/stats_page_dashboard.js:463
 msgid "Importer un tableau de bord…"
 msgstr "Import a dashboard…"
 
-#: static/js/stats_page_dashboard.js:404 static/js/stats_page_dashboard.js:433
+#: static/js/stats_page_dashboard.js:464 static/js/stats_page_dashboard.js:493
 msgid "Exporter ce tableau de bord (fichier)"
 msgstr "Export this dashboard (file)"
 
-#: static/js/stats_page_dashboard.js:409 templates/guide.html:858
+#: static/js/stats_page_dashboard.js:469 templates/guide.html:858
 msgid "Restaurer une copie…"
 msgstr "Restore a copy…"
 
-#: static/js/stats_page_dashboard.js:413
+#: static/js/stats_page_dashboard.js:473
 msgid "Supprimer ce tableau de bord"
 msgstr "Delete this dashboard"
 
-#: static/js/stats_page_dashboard.js:420
+#: static/js/stats_page_dashboard.js:480
 msgid "Imprimer"
 msgstr "Print"
 
-#: static/js/stats_page_dashboard.js:426 templates/stats_page.html:160
+#: static/js/stats_page_dashboard.js:486 templates/stats_page.html:160
 msgid "Ce tableau de bord est vide."
 msgstr "This dashboard is empty."
 
-#: static/js/stats_page_dashboard.js:427 templates/guide.html:859
+#: static/js/stats_page_dashboard.js:487 templates/guide.html:859
 msgid "Enregistrer le tableau en image (PNG)"
 msgstr "Save the dashboard as an image (PNG)"
 
-#: static/js/stats_page_dashboard.js:428 templates/guide.html:859
+#: static/js/stats_page_dashboard.js:488 templates/guide.html:859
 msgid "Copier l'image du tableau"
 msgstr "Copy the dashboard image"
 
-#: static/js/stats_page_dashboard.js:429 templates/guide.html:874
+#: static/js/stats_page_dashboard.js:489 templates/guide.html:874
 msgid "Créer la vidéo du tableau…"
 msgstr "Create a video of the dashboard…"
 
-#: static/js/stats_page_dashboard.js:442 templates/stats_page.html:952
+#: static/js/stats_page_dashboard.js:502 templates/stats_page.html:952
 msgid "Comme l'écran"
 msgstr "Same as the screen"
 
-#: static/js/stats_page_dashboard.js:443 templates/_app_header.html:52
+#: static/js/stats_page_dashboard.js:503 templates/_app_header.html:52
 #: templates/menu_cards_parcours.html:200 templates/menu_info_parcours.html:233
 #: templates/menu_options.html:34 templates/menu_stats.html:387
 #: templates/menu_style.html:243 templates/stats_page.html:953
 msgid "Clair"
 msgstr "Light"
 
-#: static/js/stats_page_dashboard.js:444 templates/_app_header.html:53
+#: static/js/stats_page_dashboard.js:504 templates/_app_header.html:53
 #: templates/menu_cards_parcours.html:197 templates/menu_info_parcours.html:236
 #: templates/menu_options.html:35 templates/menu_stats.html:386
 #: templates/menu_style.html:246 templates/stats_page.html:954
 msgid "Sombre"
 msgstr "Dark"
 
-#: static/js/stats_page_dashboard.js:453
+#: static/js/stats_page_dashboard.js:513
 msgid "Fond des images et des vidéos"
 msgstr "Background of images and videos"
 
-#: static/js/stats_page_dashboard.js:479 static/js/stats_page_themes.js:356
+#: static/js/stats_page_dashboard.js:539 static/js/stats_page_themes.js:356
 #, python-brace-format
 msgid "${name} (copie)"
 msgstr "${name} (copy)"
 
-#: static/js/stats_page_dashboard.js:501
+#: static/js/stats_page_dashboard.js:561
 msgid "Ce fichier n'est pas un tableau de bord MyGCFlow."
 msgstr "This file is not a MyGCFlow dashboard."
 
-#: static/js/stats_page_dashboard.js:502
+#: static/js/stats_page_dashboard.js:562
 msgid "Ce tableau de bord vient d'une version plus récente de MyGCFlow."
 msgstr "This dashboard comes from a newer version of MyGCFlow."
 
-#: static/js/stats_page_dashboard.js:503
+#: static/js/stats_page_dashboard.js:563
 msgid ""
 "Ce tableau de bord porte sur une zone Évolution : importez d'abord un jeu"
 " sur la page Évolution."
@@ -12367,161 +12394,157 @@ msgstr ""
 "This dashboard is about an Evolution area: first import a dataset on the "
 "Evolution page."
 
-#: static/js/stats_page_dashboard.js:511 static/js/stats_page_dashboard.js:522
-#: static/js/stats_page_dashboard.js:535
+#: static/js/stats_page_dashboard.js:571 static/js/stats_page_dashboard.js:582
+#: static/js/stats_page_dashboard.js:595
 msgid "Importer un tableau de bord"
 msgstr "Import a dashboard"
 
-#: static/js/stats_page_dashboard.js:519
+#: static/js/stats_page_dashboard.js:579
 msgid "Thème importé"
 msgstr "Imported theme"
 
-#: static/js/stats_page_dashboard.js:534
+#: static/js/stats_page_dashboard.js:594
 #, python-brace-format
 msgid "Jeu Évolution d'origine introuvable : le tableau porte sur « ${name} »."
 msgstr "Original Evolution dataset not found: the dashboard now uses “${name}”."
 
-#: static/js/stats_page_dashboard.js:537
+#: static/js/stats_page_dashboard.js:597
 #, python-brace-format
 msgid "Tableau de bord « ${name} » importé."
 msgstr "Dashboard “${name}” imported."
 
-#: static/js/stats_page_dashboard.js:547 static/js/stats_page_data.js:343
+#: static/js/stats_page_dashboard.js:607 static/js/stats_page_data.js:357
 #, python-brace-format
 msgid "Chargement du jeu Évolution « ${name} »…"
 msgstr "Loading Evolution dataset “${name}”…"
 
-#: static/js/stats_page_dashboard.js:600
+#: static/js/stats_page_dashboard.js:660
 msgid "Actualiser les données (nouvelles données disponibles)"
 msgstr "Refresh data (new data available)"
 
-#: static/js/stats_page_dashboard.js:610 static/js/stats_page_dashboard.js:668
+#: static/js/stats_page_dashboard.js:670 static/js/stats_page_dashboard.js:728
 #: templates/stats_page.html:110
 msgid "Actualiser les données"
 msgstr "Refresh data"
 
-#: static/js/stats_page_dashboard.js:631
+#: static/js/stats_page_dashboard.js:691
 msgid "Actualisation des données…"
 msgstr "Refreshing data…"
 
-#: static/js/stats_page_dashboard.js:664
+#: static/js/stats_page_dashboard.js:724
 msgid "Données actualisées."
 msgstr "Data refreshed."
 
-#: static/js/stats_page_dashboard.js:668
+#: static/js/stats_page_dashboard.js:728
 msgid "Les données n'ont pas pu être relues : les précédentes restent affichées."
 msgstr "The data could not be reloaded: the previous data is still shown."
 
-#: static/js/stats_page_dashboard.js:711
-msgid "Fiche d’une cache"
-msgstr "Cache sheet"
-
-#: static/js/stats_page_dashboard.js:712 static/js/stats_page_links.js:452
+#: static/js/stats_page_dashboard.js:772 static/js/stats_page_links.js:474
 #: templates/_app_header.html:24 templates/_app_header.html:26
 #: templates/app.html:41 templates/guide.html:83 templates/guide.html:134
 #: templates/guide.html:622 templates/guide.html:673
 msgid "Mes poses"
 msgstr "My hides"
 
-#: static/js/stats_page_dashboard.js:765
+#: static/js/stats_page_dashboard.js:825
 #, python-brace-format
 msgid "Supprimer le tableau de bord « ${name} » et ses graphiques ?"
 msgstr "Delete the dashboard “${name}” and its charts?"
 
-#: static/js/stats_page_dashboard.js:784
+#: static/js/stats_page_dashboard.js:844
 #, python-brace-format
 msgid "Tableau de bord « ${name} » supprimé."
 msgstr "Dashboard “${name}” deleted."
 
-#: static/js/stats_page_dashboard.js:867
+#: static/js/stats_page_dashboard.js:927
 msgid "Aucune cache ne correspond."
 msgstr "No cache matches."
 
-#: static/js/stats_page_dashboard.js:867
+#: static/js/stats_page_dashboard.js:927
 msgid "Aucune trouvaille ne correspond."
 msgstr "No find matches."
 
-#: static/js/stats_page_dashboard.js:869
+#: static/js/stats_page_dashboard.js:929
 #, python-brace-format
 msgid "${n} caches publiées sur ${total}"
 msgstr "${n} published caches out of ${total}"
 
-#: static/js/stats_page_dashboard.js:869
+#: static/js/stats_page_dashboard.js:929
 #, python-brace-format
 msgid "${n} trouvailles sur ${total}"
 msgstr "${n} finds out of ${total}"
 
-#: static/js/stats_page_dashboard.js:903
+#: static/js/stats_page_dashboard.js:963
 msgid "Filtres de la carte appliqués."
 msgstr "Map filters applied."
 
-#: static/js/stats_page_dashboard.js:926
+#: static/js/stats_page_dashboard.js:986
 #, python-brace-format
 msgid "la recherche « ${text} »"
 msgstr "the search “${text}”"
 
-#: static/js/stats_page_dashboard.js:929
+#: static/js/stats_page_dashboard.js:989
 #, python-brace-format
 msgid "les dates de pose ${range} : la page filtre par année entière"
 msgstr "the placement dates ${range}: this page filters by whole years"
 
-#: static/js/stats_page_dashboard.js:931
+#: static/js/stats_page_dashboard.js:991
 msgid "les trouvailles sans pays, que la carte garde"
 msgstr "finds without a country, which the map keeps"
 
-#: static/js/stats_page_dashboard.js:932
+#: static/js/stats_page_dashboard.js:992
 msgid "les trouvailles sans région, que la carte garde"
 msgstr "finds without a region, which the map keeps"
 
-#: static/js/stats_page_dashboard.js:933
+#: static/js/stats_page_dashboard.js:993
 msgid ""
 "les Lab Caches, que la carte garde malgré les filtres propres aux "
 "géocaches"
 msgstr "Lab Caches, which the map keeps despite the geocache-only filters"
 
-#: static/js/stats_page_dashboard.js:972
+#: static/js/stats_page_dashboard.js:1032
 msgid ""
 "Avec ses filtres actuels, la carte n'affiche aucune trouvaille : rien "
 "n'est repris."
 msgstr "With its current filters, the map shows no finds: nothing was taken."
 
-#: static/js/stats_page_dashboard.js:980
+#: static/js/stats_page_dashboard.js:1040
 msgid "La carte montre toutes vos trouvailles : aucun filtre à reprendre."
 msgstr "The map shows all your finds: no filters to take."
 
-#: static/js/stats_page_dashboard.js:984
+#: static/js/stats_page_dashboard.js:1044
 msgid "Filtres de la carte repris (1 trouvaille) : vérifiez-les, puis appliquez."
 msgstr "Map filters taken (1 find): check them, then apply."
 
-#: static/js/stats_page_dashboard.js:985
+#: static/js/stats_page_dashboard.js:1045
 #, python-brace-format
 msgid ""
 "Filtres de la carte repris (${n} trouvailles) : vérifiez-les, puis "
 "appliquez."
 msgstr "Map filters taken (${n} finds): check them, then apply."
 
-#: static/js/stats_page_dashboard.js:999
+#: static/js/stats_page_dashboard.js:1059
 #, python-brace-format
 msgid "Période du tableau de bord : ${range} (dates de trouvaille de la carte)"
 msgstr "Dashboard period: ${range} (find dates from the map)"
 
-#: static/js/stats_page_dashboard.js:1006
+#: static/js/stats_page_dashboard.js:1066
 msgid "Sans équivalent ici :"
 msgstr "No equivalent here:"
 
-#: static/js/stats_page_data.js:296 templates/stats_page.html:40
+#: static/js/stats_page_data.js:297 templates/stats_page.html:40
 msgid "Chargement de vos statistiques…"
 msgstr "Loading your statistics…"
 
-#: static/js/stats_page_data.js:315 templates/stats_page.html:46
+#: static/js/stats_page_data.js:316 templates/stats_page.html:46
 msgid "Vos trouvailles n'ont pas pu être chargées."
 msgstr "Your finds could not be loaded."
 
-#: static/js/stats_page_data.js:316
+#: static/js/stats_page_data.js:317
 msgid "Vos jeux Évolution n'ont pas pu être chargés."
 msgstr "Your Evolution datasets could not be loaded."
 
-#: static/js/stats_page_data.js:351
+#: static/js/stats_page_data.js:365
 msgid "Les statistiques n'ont pas pu être chargées."
 msgstr "The statistics could not be loaded."
 
@@ -12802,45 +12825,67 @@ msgstr "Image added."
 msgid "Image enregistrée."
 msgstr "Image saved."
 
-#: static/js/stats_page_links.js:53
+#: static/js/stats_page_links.js:54
 msgid "filtres du graphique"
 msgstr "chart filters"
 
-#: static/js/stats_page_links.js:55
+#: static/js/stats_page_links.js:56
 msgid "toutes vos trouvailles"
 msgstr "all your finds"
 
-#: static/js/stats_page_links.js:87
+#: static/js/stats_page_links.js:88
 msgid "Impossible de préparer les filtres de la carte."
 msgstr "Could not prepare the map filters."
 
-#: static/js/stats_page_links.js:122
+#: static/js/stats_page_links.js:123
+msgid "Cliquer : ouvrir la fiche de cette cache"
+msgstr "Click: open this cache’s sheet"
+
+#: static/js/stats_page_links.js:124
 msgid "Cliquer : voir cette zone sur la carte"
 msgstr "Click: show this zone on the map"
 
-#: static/js/stats_page_links.js:127
+#: static/js/stats_page_links.js:129
 msgid "Cliquer : filtrer le tableau"
 msgstr "Click: filter the dashboard"
 
-#: static/js/stats_page_links.js:129
+#: static/js/stats_page_links.js:131
 msgid "Cliquer : filtrer le tableau ou voir sur la carte"
 msgstr "Click: filter the dashboard or show on the map"
 
-#: static/js/stats_page_links.js:129
+#: static/js/stats_page_links.js:131
 msgid "Cliquer : voir sur la carte"
 msgstr "Click: show on the map"
 
-#: static/js/stats_page_links.js:229
+#: static/js/stats_page_links.js:179
+#, python-brace-format
+msgid "La fiche suivra « ${name} » (${code})."
+msgstr "The sheet will follow “${name}” (${code})."
+
+#: static/js/stats_page_links.js:180
+#, python-brace-format
+msgid ""
+"Ouvrir la fiche de « ${name} » (${code}) : ses trouvailles, DNF et "
+"favoris, sa frise de vie, ses saisons et ses visiteurs."
+msgstr ""
+"Open the sheet of “${name}” (${code}): its finds, DNFs and favorites, its"
+" life timeline, its seasons and its visitors."
+
+#: static/js/stats_page_links.js:181
+msgid "Ouvrir la fiche"
+msgstr "Open the sheet"
+
+#: static/js/stats_page_links.js:251
 #, python-brace-format
 msgid "Période : ${p}"
 msgstr "Period: ${p}"
 
-#: static/js/stats_page_links.js:255
+#: static/js/stats_page_links.js:277
 #, python-brace-format
 msgid "Périmètre appliqué : ${what}"
 msgstr "Scope applied: ${what}"
 
-#: static/js/stats_page_links.js:277
+#: static/js/stats_page_links.js:299
 #, python-brace-format
 msgid ""
 "Filtrer ce tableau sur « ${scope} », ou afficher ces trouvailles sur la "
@@ -12849,7 +12894,7 @@ msgstr ""
 "Filter this dashboard on “${scope}”, or show these finds on the map (its "
 "filters will be replaced)."
 
-#: static/js/stats_page_links.js:298
+#: static/js/stats_page_links.js:320
 #, python-brace-format
 msgid ""
 "La carte Évolution s'ouvrira sur ce jeu, en pause au ${date}. Ses filtres"
@@ -12858,12 +12903,12 @@ msgstr ""
 "The Evolution map will open on this set, paused on ${date}. Its filters "
 "do not change."
 
-#: static/js/stats_page_links.js:302 static/js/stats_page_links.js:419
-#: static/js/stats_page_links.js:439
+#: static/js/stats_page_links.js:324 static/js/stats_page_links.js:441
+#: static/js/stats_page_links.js:461
 msgid "Ouvrir la carte"
 msgstr "Open the map"
 
-#: static/js/stats_page_links.js:307
+#: static/js/stats_page_links.js:329
 #, python-brace-format
 msgid ""
 "Filtrer ce tableau sur « ${scope} », ou ouvrir la carte Évolution en "
@@ -12872,16 +12917,16 @@ msgstr ""
 "Filter this dashboard on “${scope}”, or open the Evolution map paused on "
 "${date}."
 
-#: static/js/stats_page_links.js:350
+#: static/js/stats_page_links.js:372
 #, python-brace-format
 msgid "Filtrer ce tableau sur « ${scope} »."
 msgstr "Filter this dashboard on “${scope}”."
 
-#: static/js/stats_page_links.js:355 templates/guide.html:869
+#: static/js/stats_page_links.js:377 templates/guide.html:869
 msgid "Filtrer ce tableau"
 msgstr "Filter this dashboard"
 
-#: static/js/stats_page_links.js:415
+#: static/js/stats_page_links.js:437
 #, python-brace-format
 msgid ""
 "La carte s'ouvrira en pause au ${date}, cadrée sur ${zone}. Ses filtres "
@@ -12890,11 +12935,11 @@ msgstr ""
 "The map will open paused on ${date}, framed on ${zone}. Its filters stay "
 "as they are."
 
-#: static/js/stats_page_links.js:429
+#: static/js/stats_page_links.js:451
 msgid "Cette valeur n'a pas d'équivalent dans les filtres de la carte."
 msgstr "This value has no equivalent in the map filters."
 
-#: static/js/stats_page_links.js:434
+#: static/js/stats_page_links.js:456
 #, python-brace-format
 msgid ""
 "La carte affichera ces trouvailles : ${what}. Ses filtres actuels seront "
@@ -12903,18 +12948,18 @@ msgstr ""
 "The map will show these finds: ${what}. Its current filters will be "
 "replaced."
 
-#: static/js/stats_page_links.js:462
+#: static/js/stats_page_links.js:484
 #, python-brace-format
 msgid ""
 "La page « ${page} » a déjà ${n} panneaux : retirez-en un dans son onglet "
 "Stats."
 msgstr "The “${page}” page already has ${n} panels: remove one in its Stats tab."
 
-#: static/js/stats_page_links.js:475
+#: static/js/stats_page_links.js:497
 msgid "L'envoi du panneau a échoué."
 msgstr "Sending the panel failed."
 
-#: static/js/stats_page_links.js:478
+#: static/js/stats_page_links.js:500
 #, python-brace-format
 msgid ""
 "Panneau ajouté à la page « ${page} » : il apparaîtra sur la carte et dans"
@@ -12923,7 +12968,7 @@ msgstr ""
 "Panel added to the “${page}” page: it will appear on the map and in the "
 "video."
 
-#: static/js/stats_page_links.js:487
+#: static/js/stats_page_links.js:509
 #, python-brace-format
 msgid ""
 "Le graphique devient un panneau de la page « ${page} », qui se remplit au"
@@ -12932,7 +12977,7 @@ msgstr ""
 "The chart becomes a panel of the “${page}” page, filling up as the "
 "animation plays."
 
-#: static/js/stats_page_links.js:489
+#: static/js/stats_page_links.js:511
 msgid ""
 "Il suit la période et les filtres de la carte : la période, les filtres "
 "et le découpage de ce graphique ne sont pas repris."
@@ -12940,11 +12985,11 @@ msgstr ""
 "It follows the map's period and filters: this chart's period, filters and"
 " breakdown are not carried over."
 
-#: static/js/stats_page_links.js:491
+#: static/js/stats_page_links.js:513
 msgid "L'objectif et la projection restent sur cette page."
 msgstr "The goal and the projection stay on this page."
 
-#: static/js/stats_page_links.js:492
+#: static/js/stats_page_links.js:514
 msgid "Envoyer"
 msgstr "Send"
 
@@ -20024,6 +20069,16 @@ msgstr ""
 " switches cache (search by name or GC code); “Combine several caches” "
 "adds up the ones you choose, a series for example. Every chart on the "
 "dashboard follows the selection, even those with their own filters."
+
+#: templates/guide.html:821
+msgid ""
+"Un clic sur une cache dans un graphique (vos caches les plus visitées, la"
+" frise…) ouvre aussi sa fiche, tout comme le lien « Statistiques de cette"
+" cache » de sa bulle sur la carte Mes poses."
+msgstr ""
+"Clicking a cache in a chart (your most visited caches, the timeline…) "
+"also opens its sheet, as does the “Statistics for this cache” link in its"
+" bubble on the My hides map."
 
 #: templates/guide.html:822
 msgid ""

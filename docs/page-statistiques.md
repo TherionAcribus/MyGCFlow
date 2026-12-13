@@ -35,7 +35,8 @@ incrustés sur la carte et dans la vidéo.
 - Lot 6 (2026-11-08) : retour à la carte — clic sur une valeur → carte
   filtrée, « Envoyer en panneau vidéo », vidéo animée d'un graphique.
 - Fiche d'une cache (2026-12-13) : identité par code GC, tableau « Une de
-  mes caches » et son sélecteur (§ Sources › « Fiche d'une cache »).
+  mes caches » et son sélecteur, ouverture depuis un graphique par cache
+  ou la bulle d'une cache (`?cache=`) (§ Sources › « Fiche d'une cache »).
 - Mes poses enrichi (2026-12-13) : source « Tous les logs de mes caches »
   et type de log, durée de vie / statut / zones des caches posées, statut,
   année de pose et zones des logs reçus, visiteur nouveau ou habitué, taux
@@ -1271,6 +1272,26 @@ cache ou d'un groupe ») — Mes poses d'abord :
   destruction remet le contenu du `<select>` de sa création et effaçait la
   sélection. Note des données de la fiche : « n trouvailles reçues · n
   logs » de la sélection. Relevé E2E `dashboard.focus`.
+- **Ouvrir la fiche d'ailleurs** (étape 3) : `focusCacheSheet(code)`
+  (stats_page_dashboard.js) choisit la fiche — l'active si c'en est une,
+  sinon la première du document (`sheetDashboardFor`), sinon une fiche
+  créée (refus au-delà de `MAX_DASHBOARDS`) —, la passe sur cette seule
+  cache (mode « plusieurs » coupé) et l'active ; un toast prévient si la
+  cache n'est pas dans les logs importés.
+  - Clic sur un graphique « par cache » (`chartOpensCache` : regroupé ou
+    découpé par cache, hors chiffre clé, grilles, radar ; cache cliquée par
+    `cacheOfTarget`, jamais « Autres ») : confirmation « Ouvrir la fiche »,
+    puis `openCacheSheet` avec « Annuler » (tableaux et actif d'avant
+    rendus, fiche créée retirée). Ces graphiques n'étaient pas cliquables
+    (la carte ne montre que les trouvailles). La frise porte `keyIndex` sur
+    chaque couloir et chaque log : `clickTarget` en tire la cache.
+  - Lien d'entrée `/stats?cache=GCXXXX` (`entryCacheCode`, insensible à la
+    casse) : lu par `loadPage` après le chargement du document, puis retiré
+    de l'adresse (`history.replaceState`) — un rechargement ne refait rien.
+    Posé par la bulle d'une cache de la carte Mes poses
+    (`posesCacheStatsLink`, poses_data.js) et par celle d'une cache posée
+    de la carte principale (`ownerStatsLinkHtml`, mapgl.js), classe
+    `.gc-popup-stats-link`.
 
 **Plusieurs tableaux de bord** (avancé du lot 5) : menu à côté du nom
 (changer, « Nouveau tableau de bord… », supprimer — pas le dernier),

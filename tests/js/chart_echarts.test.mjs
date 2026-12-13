@@ -1212,6 +1212,10 @@ test('frise de vie : un couloir par cache (tirets désactivée), les logs en poi
     assert.match(tip, /Désactivée · 20 févr\. 2020 – 21 mars 2020/);
     const dot = dots[0].data[0];
     assert.match(o.tooltip.formatter({ seriesType: 'scatter', value: dot.value, data: dot, color: '#000', seriesName: dots[0].name }), /Cache/);
-    // Pas de lien vers la carte depuis une frise.
+    // Un couloir ou un log désigne sa cache (fiche de la cache), rien d'autre.
     assert.equal(clickTarget(result, spec, { componentType: 'series', seriesIndex: 1, dataIndex: 0 }), null);
+    assert.deepEqual(clickTarget(result, spec, { componentType: 'series', seriesIndex: 0, data: lanes.data[3] }),
+        { seriesIndex: 0, keyIndex: 1 });
+    assert.deepEqual(clickTarget(result, spec, { componentType: 'series', seriesIndex: 1, data: dot }), { seriesIndex: 0, keyIndex: dot.keyIndex });
+    assert.equal(result.keys[dot.keyIndex], 'GCA');
 });

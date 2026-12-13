@@ -216,9 +216,10 @@ et 2 : dimension et filtre `cache` par code (noms via `cacheNames`, filtre
 valable sur toutes les sources), tableau « Une de mes caches »
 (`focus.caches`, appliqué par-dessus les filtres propres de chaque
 graphique, 15 questions dont 5 nouvelles), sélecteur sous la barre (une
-cache, ou « Réunir plusieurs caches »). Étape 3 proposée, pas faite :
-ouvrir la fiche depuis un graphique « par cache » et depuis la bulle d'une
-cache de la carte Mes poses. Suite possible : groupes de trouvailles
+cache, ou « Réunir plusieurs caches »). Étape 3 faite le même jour : la
+fiche s'ouvre d'un clic sur un graphique « par cache » (avec « Annuler »)
+et par le lien `/stats?cache=` de la bulle d'une cache (carte Mes poses,
+caches posées de la carte principale). Suite possible : groupes de trouvailles
 (séries, GeoArts) — filtre par code sur les trouvailles, avec un autre
 moyen de choisir qu'une liste de 20 000 codes.
 

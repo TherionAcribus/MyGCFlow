@@ -30,8 +30,8 @@ import {
     EXPORT_BACKGROUNDS, exportBackground, renderColorsPanel, setExportBackground,
 } from './stats_page_themes.js';
 import { openDashboardVideo } from './stats_page_video.js';
-import { renderCacheSheet } from './stats_page_cache_sheet.js';
-import { cacheSheetChoices, latestCache } from './cache_sheet.mjs';
+import { renderCacheSheet, setCacheSheetSeveral } from './stats_page_cache_sheet.js';
+import { cacheSheetChoices, latestCache, sheetDashboardFor } from './cache_sheet.mjs';
 
 // ---------------------------------------------------------------------------
 // Tableau de bord
@@ -215,6 +215,57 @@ function onCacheSheetChange() {
     scheduleSave({ immediate: true });
     renderToolbar();
     renderAllCharts();
+}
+
+// Montre une cache dans la fiche : celle du tableau actif s'il en est une,
+// sinon la première du document, sinon une fiche créée (comme « Une de mes
+// caches »). La fiche passe sur cette seule cache et devient active.
+// Document modifié en mémoire, ni enregistré ni dessiné ; false si aucune
+// fiche ne peut être créée (nombre de tableaux au maximum).
+export function focusCacheSheet(code) {
+    let sheet = sheetDashboardFor(state.doc);
+    if (!sheet) {
+        if (state.doc.dashboards.length >= MAX_DASHBOARDS) {
+            showError(t('Vous avez déjà ${n} tableaux de bord : supprimez-en un pour ouvrir la fiche d’une cache.', { n: MAX_DASHBOARDS }));
+            return false;
+        }
+        sheet = defaultDashboard({
+            name: t('Fiche d’une cache'),
+            template: 'cache',
+            caches: [code],
+            titleOf: (id) => state.labels.question(id).title,
+        });
+        state.doc.dashboards.push(sheet);
+    } else {
+        sheet.focus = { caches: [code] };
+    }
+    setCacheSheetSeveral(sheet.id, false);
+    state.doc.active = sheet.id;
+    // Une cache absente des données (pas dans les logs importés) : la fiche
+    // est vide, autant le dire.
+    if (!state.cacheNames.has(code) && !state.sourceErrors.has('poses.logs')) {
+        showToast(t('La cache ${code} ne fait pas partie des caches posées dont les logs sont importés.', { code }), 'warning');
+    }
+    return true;
+}
+
+// Depuis un graphique « par cache » : la fiche de la cache cliquée, avec
+// « Annuler » pour revenir au tableau d'avant (tableaux et actif rendus).
+export async function openCacheSheet(code) {
+    const before = { dashboards: structuredClone(state.doc.dashboards), active: state.doc.active };
+    if (!focusCacheSheet(code)) return;
+    scheduleSave({ immediate: true });
+    renderDashboard();
+    showActionToast(t('Fiche de « ${name} » ouverte.', { name: state.labels.cacheLabel(code) }), {
+        label: t('Annuler'),
+        onClick: async () => {
+            state.doc.dashboards = before.dashboards;
+            state.doc.active = before.active;
+            scheduleSave({ immediate: true });
+            await ensureEvolution(activeDashboard().dataset);
+            renderDashboard();
+        },
+    });
 }
 
 // Ce que contient le tableau : « 6 trouvailles · 2 DNF · 12 trouvailles

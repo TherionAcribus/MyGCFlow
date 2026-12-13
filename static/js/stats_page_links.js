@@ -14,13 +14,14 @@ import { STATS_MAX_PANELS } from './stats_model.mjs';
 import { effectiveQueryOptions } from './dashboard_model.mjs';
 import { chartClickable, renderAllCharts, scopeFilterable, TIME_DIMS } from './stats_page_cards.js';
 import {
-    activeDashboard, attributeName, chartTitle, filterValueLabel, renderToolbar,
+    activeDashboard, attributeName, chartTitle, filterValueLabel, openCacheSheet, renderToolbar,
 } from './stats_page_dashboard.js';
 import { scheduleSave } from './stats_page_save.js';
 import { dataToday, fetchJson, tableOf } from './stats_page_data.js';
 import { state } from './stats_page_state.js';
 import { zoneBounds } from './stats_page_geo.js';
 import { isoOfDay } from './chart_map_link.mjs';
+import { cacheOfTarget, chartOpensCache } from './cache_sheet.mjs';
 
 // ---------------------------------------------------------------------------
 // Retour à la carte : clic sur une valeur → carte filtrée sur ces trouvailles
@@ -105,6 +106,7 @@ async function openMapWith(link) {
 // grille de défi (onChartClick).
 export function clickHint(spec, result) {
     if (!chartClickable(spec, result)) return null;
+    if (chartOpensCache(spec)) return t('Cliquer : ouvrir la fiche de cette cache');
     if (spec.view.chart === 'map') return t('Cliquer : voir cette zone sur la carte');
     const filters = scopeFilterable(spec, result);
     // Évolution : seules les dates ont une carte à montrer.
@@ -120,6 +122,12 @@ export function onChartClick(host, params) {
     if (!entry?.result || !chartClickable(entry.spec, entry.result)) return;
     const target = clickTarget(entry.result, entry.spec, params);
     if (!target) return;
+    // Par cache : la fiche de la cache cliquée (« Autres » : rien).
+    if (chartOpensCache(entry.spec)) {
+        const code = cacheOfTarget(entry.spec, entry.result, target);
+        if (code) confirmCacheSheet(code);
+        return;
+    }
     if (entry.spec.view.chart === 'map') {
         confirmZoneLink(entry, target);
         return;
@@ -138,6 +146,17 @@ export function onChartClick(host, params) {
         return;
     }
     showScopeChoice(card.dataset.chartId, target, scope);
+}
+
+// Fiche d'une cache : confirmer avant de quitter le tableau (ou, depuis la
+// fiche elle-même, d'en changer la cache).
+function confirmCacheSheet(code) {
+    const name = state.labels.cacheLabel(code);
+    const sheet = Boolean(activeDashboard().focus);
+    const message = sheet
+        ? t('La fiche suivra « ${name} » (${code}).', { name, code })
+        : t('Ouvrir la fiche de « ${name} » (${code}) : ses trouvailles, DNF et favoris, sa frise de vie, ses saisons et ses visiteurs.', { name, code });
+    showConfirmation(message, name, () => openCacheSheet(code), null, { confirmText: t('Ouvrir la fiche') });
 }
 
 // ---------------------------------------------------------------------------

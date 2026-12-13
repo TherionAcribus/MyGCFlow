@@ -387,6 +387,22 @@ h5, h6 { color: var(--color-heading); font-weight: 600; }
     pointer-events: auto;
     cursor: pointer;
 }
+/* Lien « Statistiques de cette cache » (Mes poses, caches posées) : la fiche
+   de la cache sur la page Statistiques. Séparé des infos par un filet. */
+.gc-popup-stats {
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+.gc-popup-stats-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #fff;
+    text-decoration: underline;
+    pointer-events: auto;
+    cursor: pointer;
+}
 .gc-popup-note {
     font-size: 11px;
     opacity: 0.75;

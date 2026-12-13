@@ -7,6 +7,8 @@
 // Une cache est identifiée par son code GC (clé de la dimension `cache` des
 // tables Mes poses, chart_sources.mjs › posesCacheKeys).
 
+import { OTHERS_KEY, UNKNOWN_KEY } from './stats_model.mjs';
+
 // Caches de mes poses, d'après la table « Tous les logs de mes caches »
 // (`poses.logs`) : sa frise donne toutes les caches de la charge, même sans
 // log retenu ; ses lignes, le nombre de logs. Tri par nom, puis par code.
@@ -48,4 +50,43 @@ export function latestCache(table) {
         }
     }
     return best;
+}
+
+// Lien d'entrée « /stats?cache=GCXXXX » (bulle d'une cache de la carte Mes
+// poses) : le code demandé, en majuscules, ou null s'il n'en est pas un.
+const CODE_RE = /^GC[0-9A-Z]{1,10}$/;
+export function entryCacheCode(search) {
+    let value = null;
+    try { value = new URLSearchParams(search || '').get('cache'); } catch (_) { return null; }
+    const code = String(value || '').trim().toUpperCase();
+    return CODE_RE.test(code) ? code : null;
+}
+
+// Fiche qui recevra une cache ouverte d'ailleurs : le tableau actif s'il en
+// est une, sinon la première fiche du document, sinon null (à créer).
+export function sheetDashboardFor(doc) {
+    const dashboards = Array.isArray(doc?.dashboards) ? doc.dashboards : [];
+    const active = dashboards.find((d) => d.id === doc.active);
+    if (active?.focus) return active;
+    return dashboards.find((d) => d.focus) || null;
+}
+
+// Graphique dont une marque désigne une cache : regroupé ou découpé par
+// cache, sous une forme où le clic vise une valeur (pas un chiffre clé,
+// ni une grille, ni un radar).
+export function chartOpensCache(spec) {
+    if (!spec || !spec.view) return false;
+    if (['number', 'heatmap', 'radar', 'map', 'challenge', 'calendar', 'image'].includes(spec.view.chart)) return false;
+    return spec.groupBy === 'cache' || spec.splitBy === 'cache';
+}
+
+// Code de la cache cliquée (clickTarget de chart_echarts.mjs : { seriesIndex,
+// keyIndex }), ou null — « Autres » et « Inconnu » ne sont pas des caches.
+export function cacheOfTarget(spec, result, target) {
+    if (!target || !result || !chartOpensCache(spec)) return null;
+    let key = null;
+    if (result.dim === 'cache') key = result.keys?.[target.keyIndex];
+    else if (spec.splitBy === 'cache') key = result.series?.[target.seriesIndex]?.split;
+    if (typeof key !== 'string' || !key || key === OTHERS_KEY || key === UNKNOWN_KEY) return null;
+    return key;
 }

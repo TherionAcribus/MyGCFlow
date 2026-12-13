@@ -3261,7 +3261,20 @@ function ownerPopupHtml(feature, props, { gcEsc, linkHref, nameLabel, type, cont
         + '<div>' + sanitize(t('Ma cache')) + '</div>'
         + '<div>' + sanitize(appearText[props.appear_source] || appearText[0]) + '</div>'
         + '<div>' + sanitize(stateText[feature.get('pstate')] || stateText[0]) + '</div>'
-        + '<div>' + sanitize(maintenanceText) + '</div>';
+        + '<div>' + sanitize(maintenanceText) + '</div>'
+        + ownerStatsLinkHtml(props.gc_code, t);
+}
+
+// Lien vers la fiche de la cache sur la page Statistiques (« ?cache= »,
+// stats_page_data.js › loadPage) — même lien que la bulle de Mes poses
+// (poses_data.js › posesCacheStatsLink). Libellé résolu hors gabarit
+// (extracteur Babel).
+function ownerStatsLinkHtml(code, t) {
+    if (!code) return '';
+    const label = t('Statistiques de cette cache');
+    return '<div class="gc-popup-stats"><a href="/stats?cache=' + encodeURIComponent(String(code))
+        + '" class="gc-popup-stats-link"><i class="ti ti-chart-bar" aria-hidden="true"></i> '
+        + sanitize(label) + '</a></div>';
 }
 
 // Caches comptées sans point (locationless masquées) sur un lot de jours :

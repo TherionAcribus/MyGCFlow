@@ -1016,6 +1016,24 @@ export function renderPosesPopup(feature, container) {
         });
         container.appendChild(ftf);
     }
+    container.appendChild(posesCacheStatsLink(code));
+}
+
+// Lien vers la fiche de la cache sur la page Statistiques (« ?cache= »,
+// lu par stats_page_data.js › loadPage). Partagé avec la bulle des caches
+// posées de la carte principale (mapgl.js).
+export function posesCacheStatsLink(code) {
+    const line = document.createElement('div');
+    line.className = 'gc-popup-stats';
+    const link = document.createElement('a');
+    link.href = '/stats?cache=' + encodeURIComponent(code);
+    link.className = 'gc-popup-stats-link';
+    const icon = document.createElement('i');
+    icon.className = 'ti ti-chart-bar';
+    icon.setAttribute('aria-hidden', 'true');
+    link.append(icon, ' ', t('Statistiques de cette cache'));
+    line.appendChild(link);
+    return line;
 }
 
 // --- Moteur « cycle de vie » ----------------------------------------------------------
