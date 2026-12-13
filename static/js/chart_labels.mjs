@@ -48,6 +48,11 @@ export const MEASURE_CHOICES = Object.freeze([
     // Mes poses : taux de favoris, taux de DNF (en %).
     { key: 'mean:fav_rate', measure: { op: 'mean', field: 'fav_rate' } },
     { key: 'mean:dnf_rate', measure: { op: 'mean', field: 'dnf_rate' } },
+    // Mes poses : délai avant le premier trouveur (jours).
+    { key: 'mean:ftf_delay', measure: { op: 'mean', field: 'ftf_delay' } },
+    { key: 'median:ftf_delay', measure: { op: 'median', field: 'ftf_delay' } },
+    // Jours depuis la dernière ligne (caches endormies).
+    { key: 'since_last', measure: { op: 'since_last' } },
     { key: 'max_per_day', measure: { op: 'max_per_day' } },
     { key: 'streak', measure: { op: 'streak' } },
     { key: 'streak:current', measure: { op: 'streak', current: true } },
@@ -88,7 +93,7 @@ export const GROUP_CHOICES = Object.freeze([
     { family: 'none', dims: ['none'] },
     { family: 'time', dims: ['year', 'quarter', 'month', 'week', 'day'] },
     { family: 'cyclic', dims: ['month_of_year', 'week_of_year', 'day_of_year', 'weekday'] },
-    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'log_kind', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'weeks_since_pub', 'months_since_pub', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
+    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'loyalty', 'log_kind', 'first_find', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'weeks_since_pub', 'months_since_pub', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
     { family: 'zone', dims: ['zone_country', 'zone_region', 'zone_subregion', 'zone_grid'] },
 ]);
 
@@ -173,6 +178,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         finder: t('Visiteur'),
         newcomer: t('Visiteur nouveau ou habitué'),
         log_kind: t('Type de log'),
+        first_find: t('Premier trouveur'),
+        loyalty: t('Fidélité du visiteur'),
         county: t('Département'),
         zone_country: t('Pays (carte)'),
         zone_region: t('Région (carte)'),
@@ -217,6 +224,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         finder: t('par visiteur'),
         newcomer: t('selon visiteur nouveau ou habitué'),
         log_kind: t('par type de log'),
+        first_find: t('selon premier trouveur ou non'),
+        loyalty: t('selon le nombre de mes caches trouvées'),
         county: t('par département'),
         zone_country: t('sur une carte des pays'),
         zone_region: t('sur une carte des régions'),
@@ -266,6 +275,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'max:elevation': t("l'altitude la plus haute"),
         'mean:fav_rate': t('le taux de favoris'),
         'mean:dnf_rate': t('le taux de DNF'),
+        'mean:ftf_delay': t('le délai moyen avant le premier trouveur'),
+        'median:ftf_delay': t('le délai médian avant le premier trouveur'),
+        since_last: t('les jours depuis le dernier log'),
         max_per_day: t('le record sur une journée'),
         streak: t('la plus longue série de jours de cache'),
         'streak:current': t('la série de jours de cache en cours'),
@@ -317,6 +329,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'max:elevation': t('Altitude la plus haute'),
         'mean:fav_rate': t('Taux de favoris'),
         'mean:dnf_rate': t('Taux de DNF'),
+        'mean:ftf_delay': t('Délai avant le premier trouveur'),
+        'median:ftf_delay': t('Délai médian avant le premier trouveur'),
+        since_last: t('Jours depuis le dernier log'),
         max_per_day: t('Record sur une journée'),
         streak: t('Plus longue série'),
         'streak:current': t('Série en cours'),
@@ -516,6 +531,13 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         launch_caches: [t('Le démarrage de mes caches'), t('Les trouvailles cumulées de chaque cache, mois après mois depuis sa publication : laquelle a le mieux démarré ?'), t('lancement publication courbe départ')],
         launch_generations: [t('Mes caches démarrent-elles moins vite ?'), t("Les trouvailles cumulées par cache depuis la publication, en moyenne pour chaque année de pose."), t('lancement génération cohorte comparaison')],
         launch_types: [t('Le démarrage selon le type'), t('Les trouvailles cumulées par cache depuis la publication, en moyenne pour chaque type de cache.'), t('lancement type courbe')],
+        caches_matrix: [t('Mes caches mois par mois'), t("Une ligne par cache, une case par mois : l'intensité des visites dans le temps."), t('matrice grille carte de chaleur activité')],
+        collectors: [t('Mes plus grands collectionneurs'), t('Les joueurs qui ont trouvé le plus de vos caches différentes.'), t('fidélité visiteurs classement')],
+        loyalty: [t('La fidélité de mes visiteurs'), t('Combien de joueurs ont trouvé une seule de vos caches, deux, trois à cinq… ou plus de cinquante.'), t('fidélité répartition visiteurs')],
+        ftf_hunters: [t('Mes chasseurs de FTF'), t('Les joueurs qui ont été le plus souvent premiers à trouver vos caches.'), t('FTF premier trouveur first to find')],
+        ftf_delay_total: [t('Délai du premier trouveur'), t('Le délai médian entre la publication de vos caches et leur première trouvaille.'), t('FTF premier trouveur délai')],
+        ftf_delay_caches: [t('Les caches qui ont attendu leur premier trouveur'), t('Pour chaque cache, les jours entre sa publication et sa première trouvaille.'), t('FTF premier trouveur délai')],
+        sleeping_caches: [t('Mes caches endormies'), t('Vos caches encore en place qui attendent une trouvaille depuis le plus longtemps.'), t('sommeil inactives dernière trouvaille')],
         received_by_generation: [t('Les visites de chaque génération'), t("Les trouvailles reçues selon l'année de pose de la cache."), t('année de pose cohorte')],
         dnf_by_year: [t('Mes DNF par année'), t('Vos recherches infructueuses, année par année.')],
         finds_vs_dnf: [t('Trouvailles et DNF'), t('Vos réussites et vos échecs, année par année.')],
@@ -612,6 +634,13 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         goals: t('Objectifs et projections'),
     };
 
+    // Fidélité d'un visiteur : caches différentes trouvées (LOYALTY_LIMITS de
+    // chart_sources.mjs).
+    const LOYALTY_BANDS = [
+        t('1 cache'), t('2 caches'), t('3 à 5 caches'), t('6 à 10 caches'),
+        t('11 à 20 caches'), t('21 à 50 caches'), t('51 caches et plus'),
+    ];
+
     // Types de logs (POSES_LOG_KINDS de poses_dataset.py).
     const LOG_KINDS = {
         publish: t('Publication'),
@@ -638,6 +667,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         if (dim === 'finder' || dim === 'cache') return String(key);
         if (dim === 'log_kind') return LOG_KINDS[key] ?? String(key);
         if (dim === 'newcomer') return key === 'new' ? t('Nouveau visiteur') : t('Visiteur déjà venu');
+        if (dim === 'first_find') return key === 'ftf' ? t('Premier trouveur') : t('Trouvaille suivante');
+        if (dim === 'status') return key === 'active' ? t('Encore active') : t('Archivée');
+        if (dim === 'loyalty') return LOYALTY_BANDS[key] ?? String(key);
         // Case de grille : ses coordonnées (« 47,2° N · 1,5° O »).
         if (dim === 'zone_grid') {
             return cellLabel(key, { locale, north: t('N'), south: t('S'), east: t('E'), west: t('O') });
@@ -678,6 +710,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             // Durée de vie : tranches de l'âge, puis « encore active ».
             case 'lifetime': return key === STILL_ACTIVE_KEY ? t('Encore active') : (AGE[key] ?? String(key));
             case 'status': return key === 'active' ? t('Encore active') : t('Archivée');
+            case 'loyalty': return LOYALTY_BANDS[key] ?? String(key);
             case 'years_since': return key === 0 ? t('À la pose') : (key < 2 ? t('${n} an', { n: key }) : t('${n} ans', { n: key }));
             // Courbes de lancement : la 1ʳᵉ semaine (ou le 1ᵉʳ mois) après la publication.
             case 'weeks_since_pub': return t('Semaine ${n}', { n: key + 1 });
@@ -958,8 +991,9 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             const n = intFmt.format(Math.round(value));
             return bare ? n : t('${n} m', { n });
         }
-        if (['mean', 'median', 'active_mean'].includes(measure?.op) && measure.field !== 'age') return decFmt.format(value);
-        if (((measure?.op === 'mean' || measure?.op === 'median') && measure.field === 'age') || measure?.op === 'streak' || measure?.op === 'gap') {
+        if (['mean', 'median', 'active_mean'].includes(measure?.op) && !['age', 'ftf_delay'].includes(measure.field)) return decFmt.format(value);
+        if (((measure?.op === 'mean' || measure?.op === 'median') && ['age', 'ftf_delay'].includes(measure.field))
+            || ['streak', 'gap', 'since_last'].includes(measure?.op)) {
             return t('${n} j', { n: intFmt.format(Math.round(value)) });
         }
         if (compact && Math.abs(value) >= 10000) return compactFmt.format(value);

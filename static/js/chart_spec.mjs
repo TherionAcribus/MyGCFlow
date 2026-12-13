@@ -94,7 +94,7 @@ export function sameSourceGroup(a, b) {
 
 // Mesures. « Flux » : comptées dans chaque intervalle. « Stock » : valeur
 // lue en fin d'intervalle (cumul, caches vivantes).
-export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median', 'sum', 'max', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share', 'unfound', 'survival', 'launch']);
+export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median', 'sum', 'max', 'max_per_day', 'streak', 'gap', 'cumulative', 'active', 'active_mean', 'dt_coverage', 'first_day', 'found_share', 'unfound', 'survival', 'launch', 'since_last']);
 // `sum` : total d'un relevé de l'export (points favoris, trouvailles) ;
 // `max` : sa plus grande valeur (altitude la plus haute…) — jeux Évolution.
 // `median` : comme `mean` (mêmes champs), la valeur du milieu — une durée de
@@ -108,6 +108,9 @@ export const MEASURE_OPS = Object.freeze(['count', 'distinct', 'mean', 'median',
 // publication (axe `weeks_since_pub` ou `months_since_pub`), en moyenne par
 // cache dans chaque série (une série par cache, par type, par année de
 // pose…) ; Mes poses seulement (chart_query.mjs › launchQuery).
+// `since_last` : jours écoulés depuis la dernière ligne de chaque case (la
+// dernière trouvaille d'une cache : les caches « endormies »), jusqu'à la
+// fin de la période — aujourd'hui pour « toute la période ».
 // Records datés : la valeur d'une case vient de jours précis (la meilleure
 // journée, la plus longue série de jours consécutifs avec une trouvaille,
 // la plus longue pause entre deux) — le résultat garde ces dates.
@@ -144,7 +147,9 @@ export const DISTINCT_FIELDS = Object.freeze(['caches', 'days', 'cache_type', 'c
 // point favori ; `dnf_rate`, part des DNF parmi les trouvailles et DNF
 // reçus (les autres logs ne comptent pas).
 export const RATE_FIELDS = Object.freeze(['fav_rate', 'dnf_rate']);
-export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation', ...RATE_FIELDS]);
+// `ftf_delay` : jours entre la publication d'une cache et sa première
+// trouvaille (lu sur la ligne de cette trouvaille, `first_find` = « ftf »).
+export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation', ...RATE_FIELDS, 'ftf_delay']);
 export const SUM_FIELDS = Object.freeze(['favorites', 'finds']);
 export const MAX_FIELDS = Object.freeze(['elevation', 'favorites', 'finds']);
 // Champ → dimension dont la source doit disposer pour le proposer.
@@ -159,9 +164,11 @@ export const LAUNCH_SPLITS = Object.freeze(['cache', 'cache_type', 'container', 
     'country', 'state', 'published_year', 'status']);
 // Taux → sources qui portent l'indicateur (une médiane d'un 0 / 100 ne dit
 // rien : moyenne seulement).
+// Même règle pour le délai avant le premier trouveur (sur les trouvailles).
 const RATE_SOURCES = Object.freeze({
     fav_rate: Object.freeze(['poses.received', 'poses.logs']),
     dnf_rate: Object.freeze(['poses.logs']),
+    ftf_delay: Object.freeze(['poses.received', 'poses.logs']),
 });
 export const isRateField = (field) => RATE_FIELDS.includes(field);
 // « Caches actives à la date » n'a de sens que pour un ensemble qui naît et
@@ -191,7 +198,7 @@ export const CYCLIC_DIMENSIONS = Object.freeze(['month_of_year', 'week_of_year',
 export const CATEGORY_DIMENSIONS = Object.freeze([
     'cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state',
     'owner', 'attribute', 'age', 'published_year', 'published_month', 'cache', 'finder', 'county',
-    'lifetime', 'status', 'years_since', 'log_kind', 'newcomer', ...LAUNCH_DIMENSIONS,
+    'lifetime', 'status', 'years_since', 'log_kind', 'newcomer', 'first_find', 'loyalty', ...LAUNCH_DIMENSIONS,
     // Relevés de l'export Évolution : Premium, défi (oui / non), tranches
     // d'altitude et de points favoris.
     'premium', 'challenge', 'elevation', 'favorites',
@@ -205,16 +212,18 @@ export const ZONE_DIMENSIONS = Object.freeze(['zone_country', 'zone_region', 'zo
 // Catégories ordonnées : une courbe y a un sens.
 // `years_since` : années depuis la pose (0, 1, 2…), l'axe des courbes de
 // survie — seulement pour la mesure `survival`.
-export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites', ...LAUNCH_DIMENSIONS]);
+export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites', 'loyalty', ...LAUNCH_DIMENSIONS]);
 // Catégories à domaine fixe (tranches, états) : toutes leurs valeurs, dans
 // leur ordre, jamais de top N ni d'« Autres » — sur l'axe comme en séries.
 export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status', 'years_since',
-    'premium', 'challenge', 'elevation', 'favorites', 'newcomer']);
+    'premium', 'challenge', 'elevation', 'favorites', 'newcomer', 'first_find', 'loyalty']);
 // Clés propres : durée de vie d'une cache encore active, statuts.
 export const STILL_ACTIVE_KEY = 'alive';
 export const STATUS_KEYS = Object.freeze(['active', 'archived']);
 // Visiteur nouveau (premier log dans la source) ou déjà venu.
 export const NEWCOMER_KEYS = Object.freeze(['new', 'returning']);
+// Première trouvaille de la cache, ou une suivante.
+export const FIRST_FIND_KEYS = Object.freeze(['ftf', 'later']);
 // Dimensions qui décrivent la fin d'une cache : sans objet pour un stock de
 // caches actives (toutes « encore actives »).
 const END_DIMENSIONS = ['lifetime', 'status'];
@@ -239,8 +248,8 @@ const EXTRA_DIMENSIONS = Object.freeze({
     // de pose est l'année de la ligne).
     owned: ['years_since', 'lifetime', 'status', ...ZONE_DIMENSIONS],
     // Logs reçus : année de pose de la cache, son statut actuel, âge au log.
-    poses: ['cache', 'finder', 'age', 'published_year', 'status', 'newcomer', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
-    poses_logs: ['cache', 'finder', 'age', 'published_year', 'status', 'log_kind', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
+    poses: ['cache', 'finder', 'age', 'published_year', 'status', 'newcomer', 'first_find', 'loyalty', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
+    poses_logs: ['cache', 'finder', 'age', 'published_year', 'status', 'log_kind', 'first_find', 'loyalty', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
     // Publiées : propriétaire, durée de vie, statut, année de publication
     // (= de pose). Archivages : pas de statut (toutes archivées).
     evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since',
@@ -295,7 +304,7 @@ export function dimensionKind(dim) {
 // Filtres : sélection vide = neutre (le critère ne retire rien).
 export const FILTER_FIELDS = Object.freeze([
     'source_kind', 'cache_type', 'container', 'difficulty', 'terrain',
-    'country', 'state', 'county', 'owner', 'cache', 'finder', 'log_kind', 'attribute', 'published_year',
+    'country', 'state', 'county', 'owner', 'cache', 'finder', 'log_kind', 'first_find', 'status', 'attribute', 'published_year',
 ]);
 export const SOURCE_KINDS = Object.freeze(['geocache', 'lab']);
 export const FILTER_VALUES_MAX = 500;
@@ -568,6 +577,8 @@ function filterValue(field, value) {
         return year === null ? null : String(year);
     }
     if (field === 'source_kind') return SOURCE_KINDS.includes(value) ? value : null;
+    if (field === 'status') return STATUS_KEYS.includes(value) ? value : null;
+    if (field === 'first_find') return FIRST_FIND_KEYS.includes(value) ? value : null;
     if (typeof value === 'number' && Number.isFinite(value)) value = String(value);
     const text = flatText(value, FILTER_VALUE_MAX);
     return text || null;
@@ -726,6 +737,11 @@ export function allowedGroupBy(measure, sources = 'finds') {
     const dims = zoneMeasureAllowed(measure) ? all : all.filter((dim) => !ZONE_DIMENSIONS.includes(dim));
     const zones = dims.filter((dim) => ZONE_DIMENSIONS.includes(dim));
     if (measure?.op === 'streak' && measure.current) return ['none'];
+    // Jours depuis la dernière ligne : au total ou par caractéristique (sur
+    // un axe de temps, chaque case finirait par sa propre fin).
+    if (measure?.op === 'since_last') {
+        return dims.filter((dim) => dim === 'none' || (CATEGORY_DIMENSIONS.includes(dim) && dim !== 'published_month'));
+    }
     if (measure?.op === 'streak' || measure?.op === 'gap') return dims.filter((dim) => !NO_RUN_DIMS.includes(dim));
     if (measure?.op === 'cumulative') return [...dims.filter((dim) => SEQUENTIAL_DIMENSIONS.includes(dim)), ...zones];
     if (measure?.op === 'active') {

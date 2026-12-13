@@ -297,7 +297,7 @@ test('galerie : une question ajoute son graphique, qui survit au rechargement', 
   await expect(gallery).toBeVisible();
   // Questions de la famille « Mes données » seulement (pas celles d'Évolution),
   // plus « Graphique personnalisé » et « Image ».
-  await expect(gallery.locator('[data-question]')).toHaveCount(75);
+  await expect(gallery.locator('[data-question]')).toHaveCount(82);
   await expect(gallery.locator('#statsGallerySection-custom [data-question]')).toHaveCount(2);
   await expect(gallery.locator('.stats-gallery-heading')).toHaveCount(14);
   await expect(gallery.locator('[data-question^="evo_"]')).toHaveCount(0);
@@ -2077,8 +2077,8 @@ test('Mes poses : tous les logs, taux de favoris, nouveaux visiteurs, caches pos
     await page.locator('#btnStatsAddChart').click();
     const gallery = page.locator('#statsGalleryModal');
     await expect(gallery).toBeVisible();
-    await expect(gallery.locator('#statsGallerySection-poses_visitors [data-question]')).toHaveCount(6);
-    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(11);
+    await expect(gallery.locator('#statsGallerySection-poses_visitors [data-question]')).toHaveCount(9);
+    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(14);
     await gallery.locator('[data-question="dnf_rate_caches"]').click();
     await expect(gallery).toBeHidden();
     const added = (await snapshot(page)).cards.at(-1);
@@ -2130,6 +2130,63 @@ test('Mes poses : frise de vie des caches et courbes de lancement', async ({ pag
     await expect(gallery).toBeHidden();
     const added = (await snapshot(page)).cards.at(-1);
     await expect(card(page, added.id).locator('.stats-card-title')).toHaveText('Mes caches démarrent-elles moins vite ?');
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
+// Lot 3 (2026-12-13) : premier trouveur, caches endormies, fidélité,
+// matrice caches × mois, tableau « Mes poses » tout prêt.
+test('Mes poses : premier trouveur, caches endormies, matrice et tableau tout prêt', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    // Chasseurs de FTF : une première trouvaille par cache trouvée.
+    let { errors, card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'finder', filters: { first_find: ['ftf'] }, periods: [{ kind: 'all' }],
+      view: { chart: 'bar', orientation: 'horizontal' },
+    });
+    const ftf = chart.series[0].reduce((a, b) => a + b, 0);
+    expect(ftf).toBeGreaterThan(1);
+    expect(ftf).toBeLessThanOrEqual(7);
+
+    // Délai médian avant le premier trouveur : un nombre de jours.
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', measure: { op: 'median', field: 'ftf_delay' }, groupBy: 'none', periods: [{ kind: 'all' }],
+      view: { chart: 'number' },
+    }, 'M'));
+    expect(chart.series[0][0]).toBeGreaterThanOrEqual(0);
+    await expect(card(page, chart.id).locator('.stats-number-value')).toHaveText(/^\d[\d\s ]* j$/);
+
+    // Caches endormies : seulement celles encore en place, jours depuis la
+    // dernière trouvaille, du plus long au plus court.
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'cache', filters: { status: ['active'] },
+      periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value' },
+    }));
+    const days = chart.series[0];
+    expect(days.length).toBeGreaterThan(1);
+    expect([...days].sort((a, b) => b - a)).toEqual(days);
+
+    // Matrice caches × mois : une ligne par cache trouvée.
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'month', splitBy: 'cache', periods: [{ kind: 'all' }],
+      view: { chart: 'heatmap', top: 50 },
+    }, 'XL'));
+    expect(chart.series.length).toBe(ftf);
+    if (process.env.VISUAL_OUT) await card(page, chart.id).screenshot({ path: `${process.env.VISUAL_OUT}/stats-matrix.png` });
+
+    // Nouveau tableau « Mes caches posées » : ses graphiques de départ.
+    await page.locator('#btnStatsDashboards').click();
+    await page.locator('#statsDashboardMenu [data-action="new-dashboard"]').click();
+    await expect(page.locator('#statsNewDashboardModal')).toBeVisible();
+    await page.locator('#statsNewKindPoses').check();
+    await expect(page.locator('#statsNewName')).toHaveValue('Mes poses');
+    await page.locator('#btnStatsNewDashboardCreate').click();
+    await expect(page.locator('#statsNewDashboardModal')).toBeHidden();
+    await expect(page.locator('.stats-card')).toHaveCount(9);
+    await expect(page.locator('.stats-card .stats-card-title').first()).toHaveText('Mes visiteurs');
+    if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/stats-poses-dashboard.png`, fullPage: true });
     expect(errors).toEqual([]);
   } finally {
     await clearLogs(request);
@@ -4723,8 +4780,8 @@ test('galerie : chaque question montre un aperçu sur mes données, l\'ajout s\'
   await page.locator('#btnStatsAddChart').click();
   const gallery = page.locator('#statsGalleryModal');
   await expect(gallery).toBeVisible();
-  // « Partir de zéro » n'a pas d'aperçu ; les 73 questions en ont un.
-  await expect(gallery.locator('[data-preview]')).toHaveCount(73);
+  // « Partir de zéro » n'a pas d'aperçu ; les 80 questions en ont un.
+  await expect(gallery.locator('[data-preview]')).toHaveCount(80);
   await expect(gallery.locator('[data-question="custom"] [data-preview]')).toHaveCount(0);
   const preview = async (id) => (await snapshot(page)).gallery.find((g) => g.id === id);
   // Haut de la galerie : dessiné dès l'ouverture.

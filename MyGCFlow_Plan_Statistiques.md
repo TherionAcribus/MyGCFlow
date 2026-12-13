@@ -199,10 +199,13 @@ B1 / B2 taux de favoris et de DNF (`fav_rate`, `dnf_rate`), C1 visiteurs
 nouveaux ou habitués (`newcomer`), 17 questions en trois rubriques. Lot 2
 fait le même jour : D1 frise de vie des caches (forme `lifeline`) et D3
 courbes de lancement (mesure `launch`, axes semaines / mois depuis la
-publication), 4 questions. Restent proposés : lot 3 = B3 délai avant
-le premier trouveur et chasseurs de FTF, B4 rythme et caches « endormies »,
-C2 fidélité (combien de mes caches par visiteur), D2 matrice caches × mois ;
-E tableau de bord « Mes poses » tout prêt. B5 (temps désactivé, délai NM →
+publication), 4 questions. Lot 3 fait le même jour : B3 délai avant le
+premier trouveur (`ftf_delay`) et chasseurs de FTF (`first_find`), B4
+caches « endormies » (mesure `since_last`, filtre `status`), C2 fidélité
+(`loyalty`), D2 matrice caches × mois (grille sans plafond de palette par
+cache), E tableau « Mes poses » tout prêt ; 7 questions. Le « rythme par
+année de vie » de B4 n'a pas été fait : les courbes de lancement le
+montrent déjà. Analyse A-E entièrement livrée. B5 (temps désactivé, délai NM →
 entretien) relève du suivi de cache : cité, pas poussé.
 
 Décisions prises avec l'utilisateur :

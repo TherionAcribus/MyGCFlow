@@ -259,6 +259,7 @@ export const QUESTIONS = Object.freeze([
     { id: 'logs_by_kind', group: 'poses', icon: 'ti-timeline', size: 'L', spec: { source: 'poses.logs', groupBy: 'year', splitBy: 'log_kind', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
     { id: 'maintenance_by_year', group: 'poses', icon: 'ti-alert-triangle', size: 'M', spec: { source: 'poses.logs', groupBy: 'year', splitBy: 'log_kind', filters: { log_kind: ['alert', 'maintenance'] }, periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'lifeline_caches', group: 'poses', icon: 'ti-timeline', size: 'XL', height: 'L', spec: { source: 'poses.logs', groupBy: 'cache', splitBy: 'log_kind', filters: { log_kind: ['find', 'dnf', 'alert', 'maintenance'] }, periods: [{ kind: 'all' }], view: { chart: 'lifeline', top: 50 } } },
+    { id: 'caches_matrix', group: 'poses', icon: 'ti-grid-dots', size: 'XL', height: 'L', spec: { source: 'poses.received', groupBy: 'month', splitBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'heatmap', top: 50 } } },
     { id: 'finds_vs_received', group: 'poses', icon: 'ti-arrows-exchange', size: 'M', spec: { source: 'finds', extraSources: ['poses.received'], groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
 
     // Mes visiteurs (logs reçus sur mes caches).
@@ -266,6 +267,9 @@ export const QUESTIONS = Object.freeze([
     { id: 'visitors_by_year', group: 'poses_visitors', icon: 'ti-users-group', size: 'M', spec: { source: 'poses.received', measure: { op: 'distinct', field: 'finder' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'visitors_new', group: 'poses_visitors', icon: 'ti-user-plus', size: 'M', spec: { source: 'poses.received', groupBy: 'year', splitBy: 'newcomer', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
     { id: 'top_finders', group: 'poses_visitors', icon: 'ti-user-heart', size: 'M', spec: { source: 'poses.received', groupBy: 'finder', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
+    { id: 'collectors', group: 'poses_visitors', icon: 'ti-trophy', size: 'M', spec: { source: 'poses.received', measure: { op: 'distinct', field: 'caches' }, groupBy: 'finder', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'loyalty', group: 'poses_visitors', icon: 'ti-users-group', size: 'M', spec: { source: 'poses.received', measure: { op: 'distinct', field: 'finder' }, groupBy: 'loyalty', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'ftf_hunters', group: 'poses_visitors', icon: 'ti-flag-3', size: 'M', spec: { source: 'poses.received', groupBy: 'finder', filters: { first_find: ['ftf'] }, periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
     { id: 'received_weekdays', group: 'poses_visitors', icon: 'ti-calendar-week', size: 'M', spec: { source: 'poses.received', groupBy: 'weekday', view: { chart: 'bar' } } },
     { id: 'received_seasons', group: 'poses_visitors', icon: 'ti-calendar-month', size: 'M', spec: { source: 'poses.received', groupBy: 'month_of_year', view: { chart: 'bar' } } },
 
@@ -279,6 +283,9 @@ export const QUESTIONS = Object.freeze([
     { id: 'launch_caches', group: 'poses_caches', icon: 'ti-rocket', size: 'L', spec: { source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'line' } } },
     { id: 'launch_generations', group: 'poses_caches', icon: 'ti-trending-up', size: 'L', spec: { source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'published_year', periods: [{ kind: 'all' }], view: { chart: 'line' } } },
     { id: 'launch_types', group: 'poses_caches', icon: 'ti-chart-line', size: 'L', spec: { source: 'poses.received', measure: { op: 'launch' }, groupBy: 'months_since_pub', splitBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'line' } } },
+    { id: 'ftf_delay_total', group: 'poses_caches', icon: 'ti-hourglass', size: 'S', spec: { source: 'poses.received', measure: { op: 'median', field: 'ftf_delay' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
+    { id: 'ftf_delay_caches', group: 'poses_caches', icon: 'ti-hourglass-low', size: 'M', spec: { source: 'poses.received', measure: { op: 'mean', field: 'ftf_delay' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'sleeping_caches', group: 'poses_caches', icon: 'ti-calendar-time', size: 'M', spec: { source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'cache', filters: { status: ['active'] }, periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
     { id: 'received_by_age', group: 'poses_caches', icon: 'ti-hourglass', size: 'M', spec: { source: 'poses.received', groupBy: 'age', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'received_by_generation', group: 'poses_caches', icon: 'ti-calendar-stats', size: 'M', spec: { source: 'poses.received', groupBy: 'published_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
 
@@ -386,6 +393,17 @@ export const questionFamily = (question) => question.family || 'personal';
 
 // Tableau de bord de la première visite, et d'un nouveau tableau Évolution.
 export const DEFAULT_QUESTIONS = Object.freeze(['total', 'days', 'countries_count', 'by_year', 'progress', 'ahead', 'types', 'months']);
+// Tableau « Mes poses » tout prêt (fenêtre « Nouveau tableau de bord ») :
+// chiffres clés, activité, frise, caches endormies, visiteurs, démarrage.
+// Ordre choisi pour remplir les rangées de 12 colonnes (SIZE_COLUMNS) :
+// S S S · M M · XL · M M · L (la tuile « Ajouter » prend le reste).
+export const DEFAULT_POSES_QUESTIONS = Object.freeze([
+    'visitors_total', 'fav_rate_total', 'ftf_delay_total',
+    'received_by_month', 'visitors_new',
+    'lifeline_caches',
+    'sleeping_caches', 'top_finders',
+    'launch_caches',
+]);
 export const DEFAULT_EVOLUTION_QUESTIONS = Object.freeze(['evo_active_now', 'evo_active', 'evo_flows', 'evo_types', 'evo_counties']);
 
 export function questionById(id) {
@@ -435,11 +453,13 @@ export function questionsInDashboard(dashboard, itemOf) {
 
 // Nouveau tableau : personnel (questions de départ) ou Évolution d'un jeu.
 // `withCharts: false` : vide.
+// `template: 'poses'` : un tableau personnel commencé sur Mes poses.
 export function defaultDashboard({
-    newId = newChartId, name = '', titleOf = () => '', kind = 'personal', dataset = null, withCharts = true,
+    newId = newChartId, name = '', titleOf = () => '', kind = 'personal', dataset = null, withCharts = true, template = null,
 } = {}) {
     const evolution = kind === 'evolution' && Number.isInteger(dataset) && dataset >= 1;
-    const questions = withCharts ? (evolution ? DEFAULT_EVOLUTION_QUESTIONS : DEFAULT_QUESTIONS) : [];
+    const personal = template === 'poses' ? DEFAULT_POSES_QUESTIONS : DEFAULT_QUESTIONS;
+    const questions = withCharts ? (evolution ? DEFAULT_EVOLUTION_QUESTIONS : personal) : [];
     return {
         id: newId(),
         name,

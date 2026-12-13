@@ -22,7 +22,7 @@ import {
 } from './chart_filters.mjs';
 
 // Champs affichés en boutons tant qu'ils ont au plus TOGGLE_MAX valeurs.
-const TOGGLE_FIELDS = new Set(['source_kind', 'cache_type', 'container', 'difficulty', 'terrain', 'country', 'published_year', 'log_kind']);
+const TOGGLE_FIELDS = new Set(['source_kind', 'cache_type', 'container', 'difficulty', 'terrain', 'country', 'published_year', 'log_kind', 'first_find', 'status']);
 const TOGGLE_MAX = 16;
 // D/T : boutons étroits, en une ligne.
 const NARROW_FIELDS = new Set(['difficulty', 'terrain']);

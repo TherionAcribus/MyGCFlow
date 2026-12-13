@@ -310,6 +310,59 @@ test('Mes poses : frise de vie — couloirs d’état et logs datés par cache',
         view: { chart: 'lifeline' } }).view.chart, 'lifeline');
 });
 
+test('Mes poses : premier trouveur, délai, fidélité, caches endormies', () => {
+    // Trouvailles reçues : Alice sur A (j10), Bob sur B (j120), Alice sur A (j400).
+    const payload = { ...posesPayload(), archived: [-1, 300] };
+    const { received, logs } = posesTables(payload);
+    const firstFind = (table) => [...table.first_find].map((i) => (i < 0 ? null : table.dicts.first_find[i]));
+    assert.deepEqual(firstFind(received), ['ftf', 'ftf', 'later']);
+    // Hors des trouvailles (publication, DNF) : sans objet.
+    assert.deepEqual(firstFind(logs), [null, 'ftf', 'ftf', null, 'later']);
+    // Fidélité : Alice a trouvé 1 cache (A, deux fois), Bob 1 ; dans tous
+    // les logs, Alice en a deux (trouvaille sur A, DNF sur B).
+    assert.deepEqual([...received.loyalty], [0, 0, 0]);
+    assert.deepEqual([...logs.loyalty], [-1, 1, 0, 1, 1]);
+    const run = (spec, table = received) => runChartQuery(normalizeChartSpec(spec), table, { today: TODAY });
+    // Délai avant le premier trouveur : 10 jours pour A, 20 pour B.
+    const delay = run({ source: 'poses.received', measure: { op: 'mean', field: 'ftf_delay' }, groupBy: 'cache', periods: [{ kind: 'all' }] });
+    assert.deepEqual(Object.fromEntries(delay.keys.map((k, i) => [k, delay.series[0].values[i]])), { 'Cache A': 10, GCB: 20 });
+    const median = run({ source: 'poses.received', measure: { op: 'median', field: 'ftf_delay' }, groupBy: 'none', periods: [{ kind: 'all' }] });
+    assert.equal(median.series[0].values[0], 15);
+    // Chasseurs de FTF : filtre sur la première trouvaille.
+    const hunters = run({ source: 'poses.received', groupBy: 'finder', filters: { first_find: ['ftf'] }, periods: [{ kind: 'all' }] });
+    assert.deepEqual(hunters.series[0].values.reduce((a, b) => a + b, 0), 2);
+    // Visiteurs par tranche de fidélité.
+    const loyal = run({ source: 'poses.received', measure: { op: 'distinct', field: 'finder' }, groupBy: 'loyalty', periods: [{ kind: 'all' }] });
+    assert.deepEqual(loyal.keys, [0]);
+    assert.deepEqual(loyal.series[0].values, [2]);
+    // Caches endormies : jours depuis la dernière trouvaille, jusqu'à
+    // aujourd'hui ; filtre « encore en place » (B est archivée).
+    const sleeping = run({ source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'cache', filters: { status: ['active'] },
+        periods: [{ kind: 'all' }] });
+    assert.deepEqual(sleeping.keys, ['Cache A']);
+    assert.equal(sleeping.series[0].values[0], TODAY - (day('2020-01-01') + 400));
+    // Sur une période close : jusqu'à sa fin.
+    const in2020 = run({ source: 'poses.received', measure: { op: 'since_last' }, groupBy: 'none', periods: [{ kind: 'year', year: 2020 }] });
+    assert.equal(in2020.series[0].values[0], day('2020-12-31') - (day('2020-01-01') + 120));
+    // Pas sur un axe de temps.
+    assert.ok(!allowedGroupBy({ op: 'since_last' }, 'poses.received').includes('month'));
+    // Délai proposé sur les trouvailles seulement.
+    assert.ok(sourceMeanFields('poses.received').includes('ftf_delay'));
+    assert.ok(!sourceMeanFields('poses.dnf').includes('ftf_delay'));
+});
+
+test('grille croisée par cache : une ligne par cache, au-delà de la palette', () => {
+    const records = Array.from({ length: 12 }, (_, k) => ({ day: day('2024-01-01') + k * 31, cache: `Cache ${k + 1}`, code: `GC${k}` }));
+    const table = tableFromRecords(records, { source: 'poses.received' });
+    const run = (spec) => runChartQuery(normalizeChartSpec(spec), table, { today: TODAY });
+    const grid = run({ source: 'poses.received', groupBy: 'month', splitBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'heatmap', top: 20 } });
+    assert.equal(grid.series.length, 12);
+    assert.ok(!grid.series.some((s) => s.split === OTHERS_KEY));
+    // Ailleurs, toujours la palette (8 séries).
+    const bars = run({ source: 'poses.received', groupBy: 'month', splitBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', top: 20 } });
+    assert.equal(bars.series.length, 8);
+});
+
 function evolutionPayload() {
     return {
         origin: '2020-01-01',

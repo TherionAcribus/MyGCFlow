@@ -16,17 +16,17 @@ import { filterMask } from './chart_query.mjs';
 // Champs du formulaire, dans l'ordre d'affichage.
 export const FILTER_FORM_FIELDS = Object.freeze([
     'source_kind', 'cache_type', 'container', 'difficulty', 'terrain',
-    'country', 'state', 'county', 'owner', 'cache', 'finder', 'log_kind', 'attribute', 'published_year',
+    'country', 'state', 'county', 'owner', 'cache', 'finder', 'log_kind', 'first_find', 'status', 'attribute', 'published_year',
 ]);
 
 // Rubriques du formulaire : la cache, le lieu, les personnes. Chaque champ
 // de FILTER_FORM_FIELDS figure dans une seule rubrique.
 export const FILTER_FORM_GROUPS = Object.freeze([
-    Object.freeze({ id: 'cache', fields: Object.freeze(['source_kind', 'cache_type', 'container', 'difficulty', 'terrain', 'attribute', 'published_year', 'cache']) }),
+    Object.freeze({ id: 'cache', fields: Object.freeze(['source_kind', 'cache_type', 'container', 'difficulty', 'terrain', 'attribute', 'published_year', 'status', 'cache']) }),
     Object.freeze({ id: 'place', fields: Object.freeze(['country', 'state', 'county']) }),
     Object.freeze({ id: 'people', fields: Object.freeze(['owner', 'finder']) }),
     // Type de log (« Tous les logs de mes caches »).
-    Object.freeze({ id: 'logs', fields: Object.freeze(['log_kind']) }),
+    Object.freeze({ id: 'logs', fields: Object.freeze(['log_kind', 'first_find']) }),
 ]);
 
 function containerRank(value) {
@@ -49,6 +49,10 @@ function countValues(table, field, masks = []) {
             if (!Number.isNaN(table[field][r])) add(String(table[field][r]));
         } else if (field === 'published_year') {
             if (table.publishedYear[r]) add(String(table.publishedYear[r]));
+        } else if (field === 'status') {
+            // Statut actuel (pas de fin = encore en place) : proposé quand la
+            // source a les deux (une seule valeur masque le champ).
+            add(Number.isNaN(table.endDay[r]) ? 'active' : 'archived');
         } else if (field === 'attribute') {
             for (const idx of table.attributes[r]) {
                 const key = table.dicts.attribute[idx]?.key;

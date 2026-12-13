@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     DASHBOARDS_VERSION,
-    DEFAULT_QUESTIONS,
+    DEFAULT_POSES_QUESTIONS, DEFAULT_QUESTIONS, SIZE_COLUMNS,
     MAX_ITEMS,
     QUESTIONS,
     defaultDocument,
@@ -418,6 +418,22 @@ test('barrière : un tableau personnel écarte Évolution, un tableau Évolution
         [['evolution:4', []], ['evolution:4:archived', ['evolution:4']]]);
     // Sans jeu, un tableau Évolution redevient personnel.
     assert.equal(normalizeDashboard({ id: 'dddddd', kind: 'evolution' }).kind, 'personal');
+});
+
+test('nouveau tableau « Mes poses » : personnel, ses propres graphiques de départ', () => {
+    const doc = defaultDashboard({ newId: seqId, name: 'Mes poses', template: 'poses', titleOf: (id) => id });
+    assert.equal(doc.kind, 'personal');
+    assert.deepEqual(doc.items.map((item) => item.spec.title), [...DEFAULT_POSES_QUESTIONS]);
+    assert.ok(doc.items.every((item) => specFitsDashboard(item.spec, doc)));
+    assert.ok(doc.items.some((item) => item.spec.view.chart === 'lifeline'));
+    // Des rangées pleines : S S S · M M · XL · M M (le L de fin laisse la
+    // place à la tuile « Ajouter »).
+    const spans = doc.items.map((item) => SIZE_COLUMNS[item.size]);
+    let row = 0;
+    for (const span of spans.slice(0, -1)) {
+        row += span;
+        if (row >= 12) { assert.equal(row, 12); row = 0; }
+    }
 });
 
 test('sources proposées et respect de la famille', () => {

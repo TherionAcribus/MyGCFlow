@@ -381,7 +381,7 @@ function bindEvents() {
     $('statsDashboardMenu').addEventListener('click', onDashboardMenuClick);
     $('statsShareMenu').addEventListener('click', onDashboardMenuClick);
     $('statsNewDashboardForm').addEventListener('submit', submitNewDashboard);
-    for (const id of ['statsNewKindPersonal', 'statsNewKindEvolution', 'statsNewDataset']) {
+    for (const id of ['statsNewKindPersonal', 'statsNewKindPoses', 'statsNewKindEvolution', 'statsNewDataset']) {
         $(id).addEventListener('change', syncNewDashboardForm);
     }
     $('statsNewName').addEventListener('input', () => { $('statsNewName').dataset.touched = '1'; });

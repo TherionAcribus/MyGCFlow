@@ -535,7 +535,8 @@ function valueAxis(spec, result, ctx, { log = false, min = undefined, max = unde
         // Une moyenne de D/T ne descend pas sous 1 : pas d'axe forcé à zéro.
         // Un taux (favoris, DNF) part de zéro, comme une durée.
         scale: ['mean', 'median', 'active_mean'].includes(spec.measure.op) && spec.measure.field !== 'age'
-            && spec.measure.field !== 'lifetime' && !isRateField(spec.measure.field) && result.normalize === 'none',
+            && spec.measure.field !== 'lifetime' && spec.measure.field !== 'ftf_delay' && !isRateField(spec.measure.field)
+            && result.normalize === 'none',
         minInterval: ['mean', 'median', 'active_mean', 'survival'].includes(spec.measure.op) || result.normalize !== 'none' ? 0 : 1,
     };
 }

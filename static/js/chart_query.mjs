@@ -33,10 +33,10 @@
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
 import {
-    FIXED_CATEGORIES, MAX_SERIES, NEWCOMER_KEYS, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
+    FIRST_FIND_KEYS, FIXED_CATEGORIES, MAX_SERIES, NEWCOMER_KEYS, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
 } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
-import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
+import { DICT_FIELDS, LOYALTY_LIMITS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
 import { challengeGrid } from './chart_challenge.mjs';
 
 export { OTHERS_KEY, UNKNOWN_KEY };
@@ -69,6 +69,8 @@ const FIXED_KEYS = {
     lifetime: LIFETIME_KEYS,
     status: STATUS_KEYS,
     newcomer: NEWCOMER_KEYS,
+    first_find: FIRST_FIND_KEYS,
+    loyalty: Array.from({ length: LOYALTY_LIMITS.length + 1 }, (_, i) => i),
 };
 // Durées exprimées en années (durée de vie, âge du parc) : lisibles sur un
 // axe comme dans une infobulle.
@@ -115,6 +117,8 @@ export function keyAccessor(dim, table) {
             return Number.isNaN(table.endDay[r]) ? STILL_ACTIVE_KEY : UNKNOWN_KEY;
         };
         case 'status': return (r) => (Number.isNaN(table.endDay[r]) ? 'active' : 'archived');
+        // Fidélité du visiteur (chart_sources.mjs › loyaltyBand).
+        case 'loyalty': return (r) => (table.loyalty && table.loyalty[r] >= 0 ? table.loyalty[r] : UNKNOWN_KEY);
         case 'premium':
         case 'challenge': {
             const column = table[dim];
@@ -168,6 +172,15 @@ function meanAccessor(field, table) {
         const fav = table.fav;
         return fav ? (r) => (fav[r] === 1 ? 100 : fav[r] === 0 ? 0 : NaN) : () => NaN;
     }
+    // Délai avant le premier trouveur : l'âge de la cache à sa première
+    // trouvaille (une ligne par cache).
+    if (field === 'ftf_delay') {
+        const dict = table.dicts.first_find || [];
+        const column = table.first_find;
+        const ftf = dict.indexOf('ftf');
+        if (!column || ftf < 0) return () => NaN;
+        return (r) => (column[r] === ftf ? table.ageDays[r] : NaN);
+    }
     if (field === 'dnf_rate') {
         const dict = table.dicts.log_kind || [];
         const column = table.log_kind;
@@ -206,6 +219,10 @@ export function filterMask(table, filters) {
         } else if (field === 'published_year') {
             const wanted = new Set(values.map(Number));
             tests.push((r) => wanted.has(table.publishedYear[r]));
+        } else if (field === 'status') {
+            // Statut actuel : encore en place (pas de fin) ou archivée.
+            const wanted = new Set(values);
+            tests.push((r) => wanted.has(Number.isNaN(table.endDay[r]) ? 'active' : 'archived'));
         } else if (field === 'attribute') {
             const attrs = table.dicts.attribute || [];
             const wanted = values.map((v) => attrs.findIndex((a) => a.key === v));
@@ -362,7 +379,7 @@ function newCell(op) {
     if (op === 'distinct') return new Set();
     if (op === 'mean') return { sum: 0, n: 0 };
     if (op === 'median') return [];
-    if (op === 'max') return -Infinity;
+    if (op === 'max' || op === 'since_last') return -Infinity;
     if (BY_DAY_OPS.includes(op)) return new Map();
     return 0;
 }
@@ -668,7 +685,7 @@ export function runChartQuery(spec, table, options = {}) {
         const counts = rankCountsOf(prep, groupKey);
         if (dim === 'difficulty' || dim === 'terrain' || dim === 'age') {
             axisKeys = [...FIXED_KEYS[dim]];
-        } else if (['lifetime', 'status', 'premium', 'challenge', 'elevation', 'favorites', 'newcomer'].includes(dim)) {
+        } else if (['lifetime', 'status', 'premium', 'challenge', 'elevation', 'favorites', 'newcomer', 'first_find', 'loyalty'].includes(dim)) {
             // Valeurs présentes seulement (« encore active » n'existe pas
             // parmi les archivages), dans l'ordre du domaine.
             axisKeys = FIXED_KEYS[dim].filter((key) => counts.has(key));
@@ -716,7 +733,12 @@ export function runChartQuery(spec, table, options = {}) {
     if (splitKey) {
         // Superposées, les séries de toutes les périodes se partagent la
         // palette ; côte à côte, chaque petit graphique a la sienne.
-        const perPeriod = splitsPerPeriod(spec, entries.length, 1);
+        // Grille croisée par cache ou par visiteur : une ligne chacun — la
+        // teinte dit la valeur, pas la série, la palette ne la borne pas
+        // (jusqu'au « top » de la vue).
+        const oneRowEach = spec.view.chart === 'heatmap' && !(spec.compare.layout === 'side' && entries.length > 1)
+            && ['cache', 'finder'].includes(spec.splitBy);
+        const perPeriod = oneRowEach ? Math.max(MAX_SERIES, spec.view.top) : splitsPerPeriod(spec, entries.length, 1);
         const result = options.splitCap || capCounts(rankCountsOf(prep, splitKey), perPeriod - 1);
         splitValues = result.keys;
         remapSplit = result.remap;
@@ -789,6 +811,8 @@ export function runChartQuery(spec, table, options = {}) {
                     } else if (op === 'max') {
                         const value = meanOf(r);
                         if (value > row[i]) row[i] = value;
+                    } else if (op === 'since_last') {
+                        if (table.day[r] > row[i]) row[i] = table.day[r];
                     } else if (BY_DAY_OPS.includes(op)) {
                         row[i].set(table.day[r], (row[i].get(table.day[r]) || 0) + 1);
                     } else {
@@ -860,6 +884,9 @@ export function runChartQuery(spec, table, options = {}) {
                 if (op === 'mean') return cell.n ? cell.sum / cell.n : null;
                 if (op === 'median') return medianOf(cell);
                 if (op === 'max') return cell === -Infinity ? null : cell;
+                // Jours depuis la dernière ligne, jusqu'à la fin de la période
+                // (aujourd'hui pour « toute la période »).
+                if (op === 'since_last') return cell === -Infinity ? null : Math.max(0, runEnd - cell);
                 if (records) return records[i].value;
                 return cell;
             });

@@ -14,14 +14,26 @@ import { displayPseudo } from './poses_names_model.mjs';
 // `cache`, `finder` (Mes poses) et `county` (Évolution) : absentes des
 // trouvailles, toujours inconnues dans findsTable. `zone_*` : ids de zones
 // (zones.py, format v2 des trouvailles), lus par zone_model.mjs.
-// `log_kind` (type de log, POSES_LOG_KINDS de poses_dataset.py) et
+// `log_kind` (type de log, POSES_LOG_KINDS de poses_dataset.py),
 // `newcomer` (« new » / « returning » : premier log du visiteur dans la
-// source, ou non) : Mes poses seulement.
+// source, ou non) et `first_find` (« ftf » : la première trouvaille de la
+// cache, « later » : les suivantes ; rien hors des trouvailles) : Mes poses
+// seulement.
 export const ZONE_FIELDS = Object.freeze(['zone_country', 'zone_region', 'zone_subregion']);
 export const DICT_FIELDS = Object.freeze([
     'cache_type', 'container', 'country', 'state', 'owner', 'cache', 'finder', 'county',
-    'log_kind', 'newcomer', ...ZONE_FIELDS,
+    'log_kind', 'newcomer', 'first_find', ...ZONE_FIELDS,
 ]);
+// Fidélité d'un visiteur (Mes poses, colonne `loyalty`) : tranche du nombre
+// de caches DIFFÉRENTES de la source sur lesquelles il a un log — l'indice
+// est le nombre de bornes atteintes (1, 2, 3 à 5, 6 à 10, 11 à 20, 21 à 50,
+// 51 et plus).
+export const LOYALTY_LIMITS = Object.freeze([2, 3, 6, 11, 21, 51]);
+export function loyaltyBand(caches) {
+    let band = 0;
+    while (band < LOYALTY_LIMITS.length && caches >= LOYALTY_LIMITS[band]) band++;
+    return band;
+}
 export const SOURCE_KIND_VALUES = Object.freeze(['geocache', 'lab']);
 
 const NO_VALUE = -1;
@@ -242,6 +254,8 @@ function allocTable(n, { source, undated = 0 }) {
         // objet — un DNF, une note…) : taux de favoris (chart_query.mjs ›
         // meanAccessor, champ `fav_rate`).
         fav: new Int8Array(n).fill(-1),
+        // Fidélité du visiteur (LOYALTY_LIMITS), −1 = inconnue.
+        loyalty: new Int8Array(n).fill(-1),
         code: new Array(n),
         attributes: new Array(n),
         dicts: { attribute: [] },
@@ -347,6 +361,7 @@ export function tableFromRecords(records, { source = 'records', lifetimeToEnd = 
         table.premium[r] = flagOf(rec.premium);
         table.challenge[r] = flagOf(rec.challenge);
         table.fav[r] = flagOf(rec.fav);
+        table.loyalty[r] = Number.isInteger(rec.loyalty) && rec.loyalty >= 0 ? rec.loyalty : -1;
         table.attributes[r] = [];
         for (const [field, encode] of encoders) table[field][r] = encode(rec[field]);
     }
@@ -431,7 +446,11 @@ export function ownedTable(payload) {
 // visiteur dans la source (sa première trouvaille, son premier DNF, son
 // premier favori), « returning » ensuite — compté sur l'identité de
 // l'auteur, jamais sur le pseudo affiché. `fav` : 1 / 0 sur une trouvaille
-// (taux de favoris), sans objet ailleurs.
+// (taux de favoris), sans objet ailleurs. `first_find` : « ftf » pour la
+// première trouvaille de chaque cache (ordre des logs : jour puis log_id),
+// « later » pour les suivantes. `loyalty` : la tranche de fidélité de
+// l'auteur dans la source (loyaltyBand du nombre de caches différentes qu'il
+// y a loguées, sur tout l'historique — pas sur la période affichée).
 //
 // `lifelines` (les quatre tables, même objet) : la vie de chaque cache pour
 // la frise (forme `lifeline`) — nom de la cache (clé de la dimension
@@ -518,6 +537,8 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
     };
     // Auteurs déjà vus, par source (les logs arrivent triés par jour).
     const seen = { received: new Set(), dnf: new Set(), favorites: new Set(), logs: new Set() };
+    // Caches déjà trouvées (premier trouveur).
+    const found = new Set();
     const push = (list, record, author) => {
         let newcomer = '';
         if (Number.isInteger(author) && author >= 0) {
@@ -531,12 +552,19 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
         if (!base) continue;
         const author = ev.author?.[i];
         const isFind = ev.kind[i] === FIND;
+        let firstFind = '';
+        if (isFind) {
+            firstFind = found.has(ev.cache[i]) ? 'later' : 'ftf';
+            found.add(ev.cache[i]);
+        }
         const record = {
             ...base,
             day: origin + ev.day[i],
             finder: finderOf(author),
             log_kind: kinds[ev.kind[i]] || '',
             fav: isFind ? (ev.fav?.[i] ? 1 : 0) : null,
+            first_find: firstFind,
+            author: Number.isInteger(author) && author >= 0 ? author : null,
         };
         push('logs', record, author);
         if (isFind) {
@@ -544,6 +572,19 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
             if (ev.fav?.[i]) push('favorites', record, author);
         } else if (ev.kind[i] === DNF) {
             push('dnf', record, author);
+        }
+    }
+    // Fidélité : caches différentes de chaque auteur, source par source.
+    for (const list of Object.values(out)) {
+        const cachesOf = new Map();
+        for (const record of list) {
+            if (record.author === null) continue;
+            let set = cachesOf.get(record.author);
+            if (!set) cachesOf.set(record.author, set = new Set());
+            set.add(record.code);
+        }
+        for (const record of list) {
+            record.loyalty = record.author === null ? -1 : loyaltyBand(cachesOf.get(record.author).size);
         }
     }
     const lifelines = posesLifelines(payload);

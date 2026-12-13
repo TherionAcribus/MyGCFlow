@@ -556,9 +556,8 @@ export function syncNewDashboardForm() {
     const name = $('statsNewName');
     // Nom proposé tant que l'utilisateur n'a pas écrit le sien.
     if (!name.dataset.touched) {
-        name.value = evolution && hasDatasets
-            ? datasetName(Number($('statsNewDataset').value))
-            : t('Mon tableau de bord');
+        if (evolution && hasDatasets) name.value = datasetName(Number($('statsNewDataset').value));
+        else name.value = $('statsNewKindPoses').checked ? t('Mes poses') : t('Mon tableau de bord');
     }
 }
 
@@ -582,6 +581,9 @@ export async function submitNewDashboard(event) {
         kind: evolution ? 'evolution' : 'personal',
         dataset,
         withCharts: $('statsNewWithCharts').checked,
+        // « Mes caches posées » : un tableau personnel, d'autres graphiques
+        // de départ.
+        template: $('statsNewKindPoses').checked ? 'poses' : null,
         titleOf: (id) => state.labels.question(id).title,
     });
     state.doc.dashboards.push(dashboard);

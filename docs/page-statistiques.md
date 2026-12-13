@@ -40,6 +40,8 @@ incrustés sur la carte et dans la vidéo.
   de favoris et de DNF, 17 questions en trois rubriques (§ Sources ›
   « Mes poses enrichi »). Lot 2 le même jour : frise de vie des caches
   (forme `lifeline`) et courbes de lancement (mesure `launch`), 4 questions.
+  Lot 3 le même jour : premier trouveur, caches endormies, fidélité,
+  matrice caches × mois, tableau « Mes poses » tout prêt, 7 questions.
 
 ## Parcours des données
 
@@ -1139,6 +1141,43 @@ statut de chaque cache, la page n'en gardait que trouvailles, DNF et favoris.
   DNF, alertes et entretiens, découpée par type de log, top 50, XL / grande
   hauteur), `launch_caches`, `launch_generations`, `launch_types`
   (`poses_caches`).
+
+**Mes poses, lot 3** (2026-12-13) :
+
+- `first_find` (dimension et filtre, domaine fixe « ftf » / « later ») :
+  la première trouvaille de chaque cache dans l'ordre des logs (jour puis
+  log_id ; une trouvaille de bêta-test ramenée à l'apparition compte) ;
+  rien sur les autres logs. Chasseurs de FTF = par visiteur, filtré sur
+  « ftf ». Le FTF de geocaching.com est une convention de joueurs (premier
+  à signer le carnet) : le nôtre est le premier LOG de trouvaille.
+- `ftf_delay` (moyenne / médiane, en jours) : âge de la cache sur sa ligne
+  « ftf » — une valeur par cache. Sources `poses.received` et `poses.logs`
+  (`RATE_SOURCES`), axe à partir de 0.
+- Mesure `since_last` : jours entre la dernière ligne de la case et la fin
+  de la période (aujourd'hui pour « toute la période », comme une série en
+  cours). Au total ou par caractéristique, jamais sur un axe de temps.
+  « Mes caches endormies » = par cache, filtre `status: ['active']`.
+- Filtre `status` (encore en place / archivée, d'après `endDay`) : toutes
+  les sources qui ont des fins — il apparaît aussi dans les tableaux
+  Évolution (caches publiées), masqué ailleurs (une seule valeur).
+- `loyalty` (dimension ordinale, domaine fixe) : tranche du nombre de
+  caches DIFFÉRENTES de la source sur lesquelles l'auteur a un log
+  (`LOYALTY_LIMITS` de chart_sources.mjs : 1, 2, 3–5, 6–10, 11–20, 21–50,
+  51+), calculée sur tout l'historique de la source à la construction de
+  la table — pas sur la période ni les filtres. « Visiteurs différents »
+  par tranche = la répartition de la fidélité.
+- Grille croisée par cache ou par visiteur (`splitBy` `cache` / `finder`,
+  forme `heatmap`, une seule grille) : une ligne par valeur jusqu'au
+  `view.top` de la vue — la palette ne la borne plus (`oneRowEach` de
+  runChartQuery) ; ailleurs, toujours MAX_SERIES séries.
+- Tableau tout prêt : `defaultDashboard({ template: 'poses' })` →
+  `DEFAULT_POSES_QUESTIONS`, ordonnées pour des rangées pleines de 12
+  colonnes ; choix « Mes caches posées » de la fenêtre « Nouveau tableau
+  de bord » (`#statsNewKindPoses`, nom proposé « Mes poses »), un tableau
+  de la famille personnelle.
+- Questions : `caches_matrix` (rubrique `poses`), `collectors`, `loyalty`,
+  `ftf_hunters` (`poses_visitors`), `ftf_delay_total`, `ftf_delay_caches`,
+  `sleeping_caches` (`poses_caches`).
 
 **Plusieurs tableaux de bord** (avancé du lot 5) : menu à côté du nom
 (changer, « Nouveau tableau de bord… », supprimer — pas le dernier),
