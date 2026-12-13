@@ -545,6 +545,17 @@ export function cardNote(result, spec) {
         && result.periods.length > 1) {
         notes.push(t('Seule la première période est dessinée.'));
     }
+    // « Autres » masqué (chart_query.mjs › hideOthers) : sa valeur, quand
+    // elle est seule et se lit (une série), sinon sa simple mention.
+    if (result.othersHidden) {
+        const values = result.othersHidden.values.filter((v) => v !== null && v !== undefined);
+        if (values.length === 1 && values[0] > 0) {
+            const value = state.labels.formatValue(values[0], spec.measure, { normalize: result.normalize });
+            notes.push(t('« Autres » (${value}) non dessiné', { value }));
+        } else if (values.some((v) => v > 0)) {
+            notes.push(t('« Autres » non dessiné'));
+        }
+    }
     // Frise : les caches au-delà du plafond (« Autres ») ne sont pas dessinées.
     if (chart === 'lifeline' && result.keys.includes(OTHERS_KEY)) {
         notes.push(t('Seules les ${n} caches les plus actives sont dessinées.', { n: spec.view.top }));

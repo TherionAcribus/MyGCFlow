@@ -33,7 +33,7 @@
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
 import {
-    FIRST_FIND_KEYS, FIXED_CATEGORIES, MAX_SERIES, NEWCOMER_KEYS, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
+    FIRST_FIND_KEYS, FIXED_CATEGORIES, othersHidden, MAX_SERIES, NEWCOMER_KEYS, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
 } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, LOYALTY_LIMITS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
@@ -1508,6 +1508,28 @@ function splitsPerPeriod(spec, periods, sources) {
 // réunies sur un axe commun ; chaque série porte `source` et
 // `sourceIndex`. Au plus MAX_SERIES séries.
 export function runChartQueries(spec, tableOf, options = {}) {
+    return hideOthers(computeChartQueries(spec, tableOf, options), spec);
+}
+
+// « Autres » retiré du dessin (chart_spec.mjs › othersHidden) : la case est
+// ôtée de l'axe et de chaque série APRÈS le calcul — pourcentages, tri et
+// écarts restent ceux du total. Sa valeur par série est gardée dans
+// `othersHidden` (note du graphique) ; absent sinon.
+export function hideOthers(result, spec) {
+    if (!othersHidden(spec) || result.kind !== 'category') return result;
+    const at = result.keys.indexOf(OTHERS_KEY);
+    if (at < 0) return result;
+    const pick = (list) => (Array.isArray(list) ? list.filter((_, i) => i !== at) : list);
+    return {
+        ...result,
+        keys: pick(result.keys),
+        series: result.series.map((s) => ({ ...s, values: pick(s.values), dates: pick(s.dates), records: pick(s.records) })),
+        delta: result.delta ? { values: pick(result.delta.values), ratios: pick(result.delta.ratios) } : result.delta,
+        othersHidden: { values: result.series.map((s) => s.values[at] ?? null) },
+    };
+}
+
+function computeChartQueries(spec, tableOf, options = {}) {
     const sources = chartSources(spec);
     if (sources.length === 1) {
         const result = runChartQuery(spec, tableOf(spec.source), options);

@@ -476,7 +476,7 @@ export const CHART_SPEC_DEFAULTS = Object.freeze({
     view: Object.freeze({
         chart: 'bar', orientation: 'vertical', stack: false, palette: 'auto',
         labels: false, log: false, top: 12, sort: 'natural', smooth: false, record: false, projection: false,
-        milestones: false,
+        milestones: false, others: false,
     }),
 });
 
@@ -882,6 +882,13 @@ export function allowedLayouts({ periods, splitBy, view, measure, extraSources =
     return layouts;
 }
 
+// « Autres » sur une forme à échelle (barres, courbes, aires, radar,
+// grille) : retiré du dessin sauf demande (`view.others`), sa valeur dite
+// dans la note du graphique (chart_query.mjs › hideOthers). L'anneau le
+// garde : sans lui, les parts ne font plus un tout.
+export const OTHERS_HIDABLE_CHARTS = Object.freeze(['bar', 'line', 'area', 'radar', 'heatmap']);
+export const othersHidden = (spec) => OTHERS_HIDABLE_CHARTS.includes(spec?.view?.chart) && spec?.view?.others !== true;
+
 // Le cumul et la moyenne ne s'additionnent pas en parts d'un tout ; les
 // caches actives d'une date, si.
 const ADDITIVE_OPS = ['count', 'distinct', 'max_per_day', 'active', 'unfound', 'sum'];
@@ -1015,6 +1022,10 @@ function normalizeView(raw, spec) {
         labels: bool(src.labels, defaults.labels),
         log: bool(src.log, defaults.log),
         top: intIn(src.top, defaults.top, chartTopRange(spec.groupBy)),
+        // Dessiner « Autres » (les valeurs au-delà du top) ? Non par défaut
+        // sur les formes à échelle (othersHidden) : regroupant souvent plus
+        // que toutes les autres, il écrasait le graphique.
+        others: bool(src.others, defaults.others),
         sort: choice(src.sort, CHART_SORTS, defaults.sort),
         smooth: bool(src.smooth, defaults.smooth),
         // Mettre le record en avant (barres, courbes, aires d'une série).

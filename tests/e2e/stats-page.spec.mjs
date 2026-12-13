@@ -2193,6 +2193,38 @@ test('Mes poses : premier trouveur, caches endormies, matrice et tableau tout pr
   }
 });
 
+// « Autres » (2026-12-13) : souvent plus grand que tout le reste, il
+// écrasait les barres — masqué par défaut, sa valeur écrite en note, la case
+// « Dessiner « Autres » » de l'éditeur le remet.
+test('barres : « Autres » non dessiné par défaut, remis par l’éditeur', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    const { errors, card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'finder', periods: [{ kind: 'all' }],
+      view: { chart: 'bar', orientation: 'horizontal', top: 3 },
+    });
+    // Quatre trouveurs, top 3 : le quatrième n'est pas dessiné.
+    expect(chart.keys).toHaveLength(3);
+    expect(chart.keys).not.toContain('__others__');
+    await expect(card(page, chart.id).locator('.stats-card-note')).toContainText('« Autres » (1) non dessiné');
+
+    await cardAction(page, chart.id, 'edit');
+    await openEdSection(page, 'statsEdValuesSection');
+    await expect(page.locator('#statsEdOthersRow')).toBeVisible();
+    await expect(page.locator('#statsEdOthers')).not.toBeChecked();
+    await page.locator('#statsEdOthers').check();
+    await page.locator('#btnStatsEdSave').click();
+    await expect(page.locator('#statsEditorModal')).toBeHidden();
+    const saved = (await snapshot(page)).cards[0];
+    expect(saved.keys).toHaveLength(4);
+    expect(saved.keys.at(-1)).toBe('__others__');
+    await expect(card(page, chart.id).locator('.stats-card-note')).not.toContainText('non dessiné');
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
 // La confidentialité des pseudos (poses_names_privacy) s'applique aussi aux
 // graphiques « par trouveur » de la page : initiales, exclusions et libellé
 // masqué, avec le discriminant « #n » qui garde des comptes exacts.

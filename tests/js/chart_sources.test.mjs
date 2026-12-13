@@ -621,11 +621,37 @@ test('plusieurs sources : top N commun — pas de valeur « Autres » affichée 
     };
     const spec = normalizeChartSpec({
         source: 'finds', extraSources: ['dnf'], groupBy: 'country',
-        periods: [{ kind: 'all' }], view: { chart: 'bar', top: 3 },
+        periods: [{ kind: 'all' }], view: { chart: 'bar', top: 3, others: true },
     });
     const result = runChartQueries(spec, (s) => tables[s], { today: TODAY });
     assert.deepEqual(result.keys, ['B', 'A', 'C', OTHERS_KEY]);
     assert.deepEqual(result.series.map((s) => s.values), [[4, 5, 3, 1], [4, 1, 3, 5]]);
+    // Par défaut, « Autres » n'est pas dessiné : retiré de l'axe et des
+    // séries, sa valeur gardée pour la note.
+    const hidden = runChartQueries({ ...spec, view: { ...spec.view, others: false } }, (s) => tables[s], { today: TODAY });
+    assert.deepEqual(hidden.keys, ['B', 'A', 'C']);
+    assert.deepEqual(hidden.series.map((s) => s.values), [[4, 5, 3], [4, 1, 3]]);
+    assert.deepEqual(hidden.othersHidden.values, [1, 5]);
+});
+
+test('« Autres » : masqué sur les formes à échelle, gardé sur l’anneau ; pourcentages du total', () => {
+    const rows = Object.entries({ A: 2, B: 1, C: 1, D: 1, E: 5 }).flatMap(([country, n]) =>
+        Array.from({ length: n }, () => ({ day: day('2024-06-01'), country })));
+    const table = tableFromRecords(rows, { source: 'finds' });
+    const run = (view, extra = {}) => runChartQueries(normalizeChartSpec({ source: 'finds', groupBy: 'country',
+        periods: [{ kind: 'all' }], view, ...extra }), () => table, { today: TODAY });
+    // Top 3 : E, A, puis B ; C et D dans « Autres » (2).
+    const bars = run({ chart: 'bar', top: 3 });
+    assert.ok(!bars.keys.includes(OTHERS_KEY));
+    assert.deepEqual(bars.othersHidden.values, [2]);
+    assert.ok(run({ chart: 'donut', top: 3 }).keys.includes(OTHERS_KEY));
+    assert.ok(run({ chart: 'bar', top: 3, others: true }).keys.includes(OTHERS_KEY));
+    // En pourcentage : toujours du total (E = 50 %), « Autres » compris.
+    const pct = run({ chart: 'bar', top: 3 }, { compare: { normalize: 'percent' } });
+    assert.equal(pct.series[0].values[pct.keys.indexOf('E')], 50);
+    assert.equal(pct.othersHidden.values[0], 20);
+    // Rien à masquer : pas de relevé.
+    assert.equal(run({ chart: 'bar', top: 10 }).othersHidden, undefined);
 });
 
 test('plusieurs sources : la 2ᵉ dimension est aussi plafonnée sur les comptes réunis', () => {

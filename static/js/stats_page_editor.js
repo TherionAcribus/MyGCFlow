@@ -4,7 +4,7 @@ import { t } from './notifications.js';
 import { getBsModal, hideBsModal } from './ui_bootstrap.js';
 import {
     allowedAligns, allowedCharts, allowedGroupBy, allowedLayouts, allowedNormalize, allowedSplitBy,
-    chartTopRange, chartRequirement, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES,
+    chartTopRange, chartRequirement, chartSources, columnsApply, goalApplies, hasSeveralSeries, milestonesApply, MAP_CONTINENTS, mapFrameCountry, MAX_EXTRA_SOURCES, MAX_SERIES, OTHERS_HIDABLE_CHARTS,
     highlightApplies, normalizeChartSpec, normalizeMeasure, normalizePeriod, overlayCutsPeriods, periodAcceptsUpTo, periodsAreMultiple, sourceDimensions, withUpTo,
 } from './chart_spec.mjs';
 import { loadFile, zoneName } from './zone_geo.js';
@@ -609,7 +609,7 @@ export function syncEditorForm() {
     $('statsEdLog').checked = spec.view.log;
 
     const chart = spec.view.chart;
-    const category = ['cache_type', 'container', 'country', 'state', 'owner', 'attribute', 'dt', 'cache', 'finder', 'county'].includes(spec.groupBy);
+    const category = ['cache_type', 'container', 'country', 'state', 'owner', 'attribute', 'dt', 'cache', 'finder', 'county', 'log_kind'].includes(spec.groupBy);
     $('statsEdOrientationRow').hidden = chart !== 'bar';
     // « Nombre de valeurs affichées » : sans effet sur la grille D/T, qui
     // dessine toutes ses cases (fullGrid dans chart_query.mjs › axisTopLimit).
@@ -623,6 +623,11 @@ export function syncEditorForm() {
     $('statsEdTopHint').textContent = topCap === topMax
         ? t('Les suivantes sont regroupées dans « Autres ».')
         : t('Au-delà de ${max} valeurs, les suivantes sont regroupées dans « Autres ».', { max: topCap });
+    // « Autres » : seulement là où il serait dessiné à l'échelle.
+    const othersRow = !OTHERS_HIDABLE_CHARTS.includes(chart);
+    $('statsEdOthersRow').hidden = othersRow;
+    $('statsEdOthersHint').hidden = othersRow;
+    $('statsEdOthers').checked = spec.view.others === true;
     $('statsEdSortRow').hidden = !category || chart === 'number';
     // Un chiffre clé n'a rien à « afficher » comme valeurs sur le graphique.
     $('statsEdLabelsRow').hidden = chart === 'number';
@@ -727,6 +732,7 @@ export function readEditorForm() {
             context: $('statsEdContext').checked,
             projection: $('statsEdProjection').checked,
             milestones: $('statsEdMilestones').checked,
+            others: $('statsEdOthers').checked,
             log: $('statsEdLog').checked,
             stack: $('statsEdStack').checked,
             // 0 (automatique) : la normalisation retire la clé.

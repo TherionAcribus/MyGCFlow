@@ -447,6 +447,13 @@
                                         <label for="statsEdTop" class="form-label">{{ _("Nombre de valeurs affichées") }}</label>
                                         <input type="number" id="statsEdTop" class="form-control" min="3" max="50" step="1">
                                         <div class="form-hint" id="statsEdTopHint">{{ _("Les suivantes sont regroupées dans « Autres ».") }}</div>
+                                        <!-- « Autres » sur une forme à échelle : masqué par défaut
+                                             (chart_spec.mjs › othersHidden), sa valeur dite sous le graphique. -->
+                                        <div class="form-check mt-2 mb-1" id="statsEdOthersRow">
+                                            <input type="checkbox" id="statsEdOthers" class="form-check-input">
+                                            <label for="statsEdOthers" class="form-check-label">{{ _("Dessiner « Autres »") }}</label>
+                                        </div>
+                                        <div class="form-hint" id="statsEdOthersHint">{{ _("Il regroupe souvent plus que toutes les autres valeurs et écrase l'échelle : sans la case, sa valeur est seulement écrite sous le graphique.") }}</div>
                                     </div>
                                     <div class="mb-3" id="statsEdSortRow">
                                         <label for="statsEdSort" class="form-label">{{ _("Ordre") }}</label>

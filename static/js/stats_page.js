@@ -420,7 +420,7 @@ function bindEvents() {
     $('statsEdChart').addEventListener('click', onChartPickerClick);
     $('statsEdChart').addEventListener('keydown', onChartPickerKeydown);
     for (const id of ['statsEdSource', 'statsEdSourceList', 'statsEdMeasure', 'statsEdGroupBy', 'statsEdSplitBy', 'statsEdPeriod', 'statsEdEachFrom', 'statsEdEachTo', 'statsEdUpTo', 'statsEdSize',
-        'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdContext', 'statsEdGoal', 'statsEdProjection', 'statsEdMilestones', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
+        'statsEdOrientation', 'statsEdSort', 'statsEdLabels', 'statsEdHeight', 'statsEdSmooth', 'statsEdRecord', 'statsEdContext', 'statsEdGoal', 'statsEdProjection', 'statsEdMilestones', 'statsEdOthers', 'statsEdLog', 'statsEdStack', 'statsEdPalette',
         'statsEdLayout', 'statsEdColumns', 'statsEdAlign', 'statsEdToDate', 'statsEdHighlight', 'statsEdNormalize', 'statsEdCompareList',
         'statsEdMapFrame', 'statsEdMapScale', 'statsEdMapClasses', 'statsEdGridSize']) {
         $(id).addEventListener('change', onEditorChange);

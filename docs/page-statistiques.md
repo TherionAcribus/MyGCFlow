@@ -201,6 +201,18 @@ vocabulaire en tête du module, détail dans le plan (§ 2).
   `null`), domaine complet pour les cycliques, D/T et âge ; catégories triées
   par nombre, `view.top` premières + « Autres » (sauf D/T, âge, année de
   publication : domaine fixe).
+- « Autres » non dessiné (2026-12-13, demande utilisateur : il regroupait
+  souvent plus que toutes les autres valeurs et écrasait les barres) : sur
+  les formes à échelle (`OTHERS_HIDABLE_CHARTS` : barres, courbes, aires,
+  radar, grille), `hideOthers` (chart_query.mjs, appelé par
+  `runChartQueries`, point d'entrée unique de la page) retire la case de
+  l'axe et des séries APRÈS le calcul — pourcentages, tri et écarts restent
+  ceux du total ; sa valeur par série va dans `result.othersHidden`, dite
+  par la note de la carte (« « Autres » (12) non dessiné »). Case de
+  l'éditeur « Dessiner « Autres » » (`view.others`, sous « Nombre de
+  valeurs affichées ») pour le remettre. L'anneau le garde toujours (parts
+  d'un tout). « Autres » d'une 2ᵉ dimension (une série) et « Inconnu » ne
+  sont pas concernés.
 - Filtres : valeurs d'un champ en « ou », champs en « et », attributs tous
   requis (comme la carte, `matchesAttributes`).
 - Cumul : depuis le début de la période, ou depuis toujours
