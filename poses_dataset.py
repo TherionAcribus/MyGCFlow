@@ -434,7 +434,7 @@ def build_payload(session) -> dict:
         "type": [], "size": [], "difficulty": [], "terrain": [], "country": [], "region": [],
         "geoBorrowed": [], "appearSource": [],
     }
-    authors, author_index = [], {}
+    authors, author_index, author_recency = [], {}, []
     st = {"cache": [], "day": [], "state": [], "synthetic": []}
     events = []                          # (jour, cache, log_id, kind, fav, folded, auteur)
     folded_total = inferred_total = 0
@@ -491,8 +491,15 @@ def build_payload(session) -> dict:
                 if slot is None:
                     slot = author_index[key] = len(authors)
                     authors.append(log.author_name or "")
-                elif log.author_name:
-                    authors[slot] = log.author_name     # pseudo le plus récent (logs triés)
+                    author_recency.append((log.day, log.log_id) if log.author_name else (date.min, -1))
+                elif log.author_name and (log.day, log.log_id) > author_recency[slot]:
+                    # Le pseudo servi est celui du log le plus récent de
+                    # l'auteur, toutes caches confondues : les caches sont
+                    # parcourues par date d'apparition, pas par log — sans
+                    # récence comparée, c'est le pseudo de la dernière cache
+                    # parcourue qui l'emporterait.
+                    authors[slot] = log.author_name
+                    author_recency[slot] = (log.day, log.log_id)
             events.append((day(max(log.day, cache.appear)), k, log.log_id, KIND_CODE[log.kind],
                            1 if (log.favorite and log.kind == KIND_FIND) else 0, 1 if folded else 0, slot))
             counts[log.kind] += 1

@@ -49,6 +49,12 @@ de l'utilisateur, 13 caches sur 41 apparaissent ainsi par une bêta-trouvaille
 de l'apparition (`folded`). Ils comptent partout mais ne sont jamais dessinés
 et n'agrandissent pas le flash de publication.
 
+**Pseudo servi** (colonne `authors`) : celui du log le plus récent de
+l'auteur, toutes caches confondues — à jour égal, celui du `log_id` le plus
+grand. Un visiteur qui a changé de pseudo est affiché partout sous son nom
+actuel ; la récence est comparée par `(jour, log_id)` car les caches sont
+parcourues par date d'apparition, pas par log.
+
 **États** : active → désactivée (22) → réactivée (23) ; archivée (5, 25) →
 désarchivée (12). Dans une journée, ordre `log_id`, seul le dernier état
 compte. Un état final qui contredit le statut de la fiche à l'export

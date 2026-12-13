@@ -367,6 +367,70 @@ class PayloadTests(_Base):
         names = {p["authors"][a] for a in p["ev"]["author"] if a >= 0}
         self.assertTrue({"Alice", "Bob", "Chloé", "Relecteur", "Joueur_Fictif"} <= names)
 
+    def test_author_name_is_the_most_recent_across_caches(self):
+        # Même auteur (identifiant stable), pseudo changé entre deux logs :
+        # le pseudo servi est celui du log le plus récent, pas celui de la
+        # dernière cache parcourue. GCPX01 apparaît avant GCPX02 et est donc
+        # lue en premier : sans comparaison de récence, le pseudo de 2020
+        # (GCPX02, parcourue ensuite) écraserait celui de 2024.
+        def cache(code, placed):
+            return {
+                "gc_code": code, "name": f"Cache {code}", "type": "Traditional Cache",
+                "latitude": 49.1, "longitude": 6.1, "difficulty": 1.5, "terrain": 2,
+                "container": "Micro", "country": "France", "state": "Grand-Est",
+                "owner": {"id": ME, "name": "Joueur_Fictif"}, "placed_date": placed,
+                "status": "active", "favorite_points": 0,
+            }
+
+        def log(log_id, code, date_, name):
+            return {"log_id": log_id, "gc_code": code, "type_id": 2, "date": date_,
+                    "author": {"id": 2000001, "name": name}}
+
+        doc = {
+            "format": "mygcflow-logs", "schema_version": 1, "exported_at": "2024-06-01T12:00:00Z",
+            "generator": {"name": "outil-fictif", "version": "1.0"},
+            "account": {"user_id": ME, "username": "Joueur_Fictif"},
+            "coverage": [], "caches": [cache("GCPX01", "2020-01-01"), cache("GCPX02", "2020-06-01")],
+            "logs": [
+                log(900001001, "GCPX01", "2024-01-10", "AliceNouveau"),
+                log(900001002, "GCPX02", "2020-06-15", "AliceAncien"),
+            ],
+        }
+        self._commit(doc)
+        p = self._payload()
+        slots = {a for a in p["ev"]["author"] if a >= 0}
+        self.assertEqual(len(slots), 1)
+        self.assertEqual(p["authors"][slots.pop()], "AliceNouveau")
+
+    def test_author_name_follows_log_id_within_a_day(self):
+        # À jour égal, le pseudo le plus récent est celui du log d'identifiant
+        # le plus grand.
+        def cache(code):
+            return {
+                "gc_code": code, "name": "Cache", "type": "Traditional Cache",
+                "latitude": 49.1, "longitude": 6.1, "difficulty": 1.5, "terrain": 2,
+                "container": "Micro", "country": "France", "state": "Grand-Est",
+                "owner": {"id": ME, "name": "Joueur_Fictif"}, "placed_date": "2020-01-01",
+                "status": "active", "favorite_points": 0,
+            }
+
+        def log(log_id, name):
+            return {"log_id": log_id, "gc_code": "GCPX01", "type_id": 2, "date": "2020-05-10",
+                    "author": {"id": 2000001, "name": name}}
+
+        doc = {
+            "format": "mygcflow-logs", "schema_version": 1, "exported_at": "2024-06-01T12:00:00Z",
+            "generator": {"name": "outil-fictif", "version": "1.0"},
+            "account": {"user_id": ME, "username": "Joueur_Fictif"},
+            "coverage": [], "caches": [cache("GCPX01")],
+            "logs": [log(900001010, "AliceSoir"), log(900001005, "AliceMatin")],
+        }
+        self._commit(doc)
+        p = self._payload()
+        slots = {a for a in p["ev"]["author"] if a >= 0}
+        self.assertEqual(len(slots), 1)
+        self.assertEqual(p["authors"][slots.pop()], "AliceSoir")
+
     def test_country_is_borrowed_from_a_nearby_find(self):
         db.session.add(Geocache(gc_code="GCNEAR1", latitude=49.301, longitude=6.401,
                                 country="France", state="Lorraine", found=True,
