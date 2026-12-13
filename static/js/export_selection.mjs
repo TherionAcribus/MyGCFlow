@@ -9,6 +9,7 @@
 // séparateur « ; » (convention Excel francophone), BOM UTF-8 en tête pour
 // qu'Excel ouvre l'UTF-8 sans assistant, lignes CRLF.
 
+import { csvCell } from './csv_cell.mjs';
 import { featureOwner } from './filter_model.mjs';
 
 // Colonnes du CSV — noms de propriétés du GeoJSON (bdd.py:create_geojson,
@@ -19,16 +20,6 @@ const CSV_FIELDS = [
     'found', 'published_date', 'difficulty', 'terrain', 'container', 'owner',
     'country', 'state', 'source_kind',
 ];
-
-// Cellule CSV : entre guillemets si elle contient « ; », un guillemet ou un
-// saut de ligne, guillemets internes doublés. Le guillemet s'écrit \x22 dans
-// l'expression régulière : un guillemet double littéral dans une regex fait
-// perdre le fil au lexer JS de pybabel, qui n'extrait alors plus les chaînes
-// t() qui suivent dans le fichier (même règle que stats_panels.js:csvCell).
-function csvCell(value) {
-    const s = String(value ?? '');
-    return /[;\x22\r\n]/.test(s) ? '"' + s.replace(/\x22/g, '""') + '"' : s;
-}
 
 // Coordonnées [lon, lat] de la géométrie Point, normalisées en nombres ;
 // null quand elles sont absentes ou non finies.

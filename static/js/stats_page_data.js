@@ -19,20 +19,29 @@ import { $, EMPTY_TABLE, PERSONAL_SOURCES, state } from './stats_page_state.js';
 // Mémoïsée : les chargeurs qui en dépendent (le trouveur de Mes poses suit
 // la confidentialité des pseudos) attendent la même promesse — une seule
 // lecture, et les tables ne sont jamais construites avant les préférences.
+// `force` jette la promesse mémoïsée et relance un GET (« Actualiser »).
+// Une lecture en échec résout false et n'est pas gardée : l'appel suivant
+// retente au lieu de garder l'échec pour toute la session.
+// Résout true si CETTE lecture a réussi, false sinon.
 let settingsPromise = null;
-export function loadUserSettings() {
+export function loadUserSettings({ force = false } = {}) {
+    if (force) settingsPromise = null;
     if (!settingsPromise) {
-        settingsPromise = (async () => {
+        const promise = (async () => {
             try {
                 const response = await fetch('/api/settings');
-                if (!response.ok) return;
+                if (!response.ok) return false;
                 const settings = await response.json();
                 window.userSettings = settings;
                 syncThemeFromSettings(settings);
+                return true;
             } catch (e) {
                 console.warn('[stats] Préférences non chargées :', e?.message || e);
+                return false;
             }
         })();
+        settingsPromise = promise;
+        promise.then((ok) => { if (!ok && settingsPromise === promise) settingsPromise = null; });
     }
     return settingsPromise;
 }
@@ -65,7 +74,9 @@ export const PERSONAL_LOADERS = [
       apply: async (p) => {
           // Le trouveur suit la confidentialité des pseudos : attendre les
           // préférences si elles chargent encore (sinon il serait en clair).
-          await loadUserSettings();
+          // Lecture en échec : les sources Mes poses sont indisponibles —
+          // un réglage de confidentialité ne se devine pas (« afficher »).
+          if (!(await loadUserSettings())) throw new Error('préférences non chargées');
           const tables = posesTables(p, {
               privacy: normalizeNamesPrivacy(window.userSettings?.poses_names_privacy),
               hiddenLabel: t('Un visiteur'),

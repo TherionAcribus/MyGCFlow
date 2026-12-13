@@ -19,6 +19,7 @@
 // date de fin) pour que rien ne se redimensionne ni ne change de rang.
 import * as pkg from './index.js';
 import { appMode, isEvolutionPage, isMainPage, isParcoursPage, isPosesPage } from './app_mode.mjs';
+import { csvCell } from './csv_cell.mjs';
 import {
     ALL_STATS_SOURCES,
     DT_LABELS,
@@ -2919,16 +2920,6 @@ export function statsPanelsPngBlob(scale = 2) {
     canvas.height = Math.max(1, Math.round(size.height * factor));
     addStatsPanelsToCanvas(canvas.getContext('2d'), canvas.width, canvas.height, factor);
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-}
-
-// Cellule CSV : entre guillemets si elle contient « ; », un guillemet ou un
-// saut de ligne, guillemets internes doublés. Le guillemet s'écrit \x22 dans
-// les expressions régulières : un guillemet double littéral dans une regex
-// fait perdre le fil au lexer JS de pybabel, qui n'extrait alors plus les
-// chaînes t() qui suivent dans le fichier.
-function csvCell(value) {
-    const s = String(value ?? '');
-    return /[;\x22\r\n]/.test(s) ? '"' + s.replace(/\x22/g, '""') + '"' : s;
 }
 
 // Valeurs du panneau en CSV : séparateur « ; » (convention Excel francophone)

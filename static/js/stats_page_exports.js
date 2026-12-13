@@ -5,6 +5,7 @@ import { showError, showToast, t } from './notifications.js';
 import { getBsModal } from './ui_bootstrap.js';
 import { describeFilters } from './chart_filters.mjs';
 import { chartSources } from './chart_spec.mjs';
+import { csvCell } from './csv_cell.mjs';
 import { axisLabels, buildChartOption, numberModel, seriesIdentity } from './chart_echarts.mjs';
 import { paintDashboardImage } from './stats_image.js';
 import { effectiveQueryOptions } from './dashboard_model.mjs';
@@ -172,14 +173,8 @@ export function downloadValuesCsv() {
     const entry = spec && state.results.get(spec.id);
     if (!entry?.result) return;
     const { head, rows } = valuesModel(entry.result, spec, activeDashboard());
-    const cell = (v) => {
-        const s = v === null || v === undefined ? '' : String(v);
-        // « \x22 » et non un guillemet littéral dans les regex : sinon le
-        // lexer JS de pybabel croit qu'une chaîne s'ouvre (AGENTS.md).
-        return /[;\x22\n]/.test(s) ? '"' + s.replace(/\x22/g, '""') + '"' : s;
-    };
     const csv = String.fromCharCode(0xFEFF)
-        + [head, ...rows.map((r) => r.raw)].map((r) => r.map(cell).join(';')).join('\r\n');
+        + [head, ...rows.map((r) => r.raw)].map((r) => r.map(csvCell).join(';')).join('\r\n');
     download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fileSafe(chartTitle(spec)) + '.csv');
 }
 

@@ -495,15 +495,17 @@ export async function refreshData() {
         await whileBusy(t('Actualisation des données…'), async () => {
             // Jeux Évolution : tous à relire, l'actif tout de suite, les
             // autres au prochain passage sur leur tableau. Les préférences
-            // sont relues avant : le sort des archivées sans date a pu
-            // changer sur la carte entre-temps.
+            // sont relues avant (forcée : la promesse mémoïsée du démarrage
+            // est jetée) : le sort des archivées sans date et la
+            // confidentialité des pseudos ont pu changer entre-temps.
+            const settings = loadUserSettings({ force: true });
             state.evolutionLoads.clear();
             state.missingDatasets.clear();
             const [finds] = await Promise.all([
                 fetchJson('/api/stats/finds').then(findsTable),
                 ...PERSONAL_LOADERS.map(loadPersonalLoader),
                 loadDatasets(),
-                loadUserSettings(),
+                settings,
             ]);
             setTable('finds', finds);
             state.sourceErrors.delete('finds');

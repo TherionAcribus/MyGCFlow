@@ -72,6 +72,7 @@ Le serveur ne fait que servir les colonnes et le fichier des tableaux de bord.
 | `static/js/chart_periods.mjs` | Périodes → intervalles de jours (« aujourd'hui » passé par l'appelant) |
 | `static/js/chart_query.mjs` | Moteur : jeu de séries |
 | `static/js/chart_labels.mjs` | Libellés (traduction et locale injectées) |
+| `static/js/csv_cell.mjs` | Cellule CSV partagée : neutralisation des cellules-formules et échappement (« ; », guillemets) |
 | `static/js/chart_echarts.mjs` | Adaptateur ECharts |
 | `static/js/chart_zones.mjs`, `zone_model.mjs`, `stats_page_geo.js` | Cartes par zones (forme `map`) : calcul, contours, encarts — doc dédiée [carte-zones.md](carte-zones.md) |
 | `static/js/dashboard_model.mjs` | Document des tableaux de bord, héritage, questions |
@@ -716,7 +717,10 @@ préférence de confidentialité `poses_names_privacy` — mêmes formes que les
 panneaux de la page Mes poses (initiales, « Un visiteur », exclusions,
 discriminant stable « #n », docs/mode-poses.md) ; le chargeur attend donc
 les préférences avant de construire les tables (`loadUserSettings`
-mémoïsé). DNF et caches posées ont des routes
+mémoïsé). Si leur lecture échoue, les trois sources Mes poses sont
+marquées indisponibles : un réglage de confidentialité ne se devine pas —
+jamais les pseudos en clair ni masqués d'office — et « Réessayer » repart
+d'une nouvelle lecture (l'échec n'est pas gardé en cache). DNF et caches posées ont des routes
 dédiées (`dnf_geojson.build_dnf_stats`, `owner_geojson.build_owner_stats`)
 qui comptent toutes les données : aucune position requise et les règles
 d'affichage de la carte ne s'appliquent pas — un DNF postérieur à la
@@ -816,6 +820,9 @@ le travail redondant dans la page :
 - **« Voir les valeurs »** (menu d'une carte) : les données du graphique
   dans un tableau accessible (`valuesModel` — noms de séries partagés avec
   la légende via `seriesIdentity`), export CSV « français » (`;` + BOM).
+  Les cellules qui commenceraient par `=`, `+`, `-` ou `@` sont préfixées
+  d'une apostrophe (`csv_cell.mjs`, partagé avec les exports des pages
+  carte) : sans cela un nom de cache deviendrait une formule dans Excel.
 - **Périmètre visible** : les filtres propres d'une carte s'affichent en
   clair sous le titre (`.stats-card-scope`), pas seulement en infobulle —
   ils remplacent ceux du tableau.
@@ -866,7 +873,11 @@ le travail redondant dans la page :
   « Filtres ») : relit trouvailles, DNF, caches posées, Mes poses, la liste
   des jeux et le jeu Évolution du tableau (les autres jeux au prochain
   passage) sans recharger la page — pour un import fait sur la carte
-  entre-temps. Un échec des trouvailles garde les données affichées et le
+  entre-temps. Les préférences sont relues elles aussi, en forcé
+  (`loadUserSettings({ force: true })` jette la promesse mémoïsée) : un
+  réglage changé sur la carte — confidentialité des pseudos, sort des
+  archivées sans date — s'applique sans recharger. Un échec des trouvailles
+  garde les données affichées et le
   dit ; les autres sources suivent la règle « échec ≠ zéro ».
 - **Attente visible** (`whileBusy`) : changement vers un tableau Évolution
   dont le jeu n'est pas encore chargé (~3 s pour un jeu national au premier

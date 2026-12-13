@@ -81,6 +81,13 @@ test('selectionToCsv : échappement « ; », guillemets doublés, retours à la 
     assert.ok(line.includes('"Bob ""B"" Poseur"'));
 });
 
+test('selectionToCsv : un nom qui commence par « = » est neutralisé (csv_cell.mjs)', () => {
+    const csv = selectionToCsv([geocache({ name: '=HYPERLINK("http://x")' })]);
+    const line = csv.slice(1).split('\r\n')[1];
+    assert.ok(line.includes("'=HYPERLINK("));
+    assert.ok(!line.includes(';=HYPERLINK'));
+});
+
 test('selectionToCsv : tableau vide ou absent → en-tête seule', () => {
     assert.equal(selectionToCsv([]), '\uFEFF' + HEADER + '\r\n');
     assert.equal(selectionToCsv(), '\uFEFF' + HEADER + '\r\n');

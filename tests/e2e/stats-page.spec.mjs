@@ -2051,6 +2051,67 @@ test('Mes poses : la confidentialité des pseudos s\'applique aux trouveurs', as
   }
 });
 
+// « Actualiser » relit les préférences (loadUserSettings({ force: true })) :
+// un mode de confidentialité changé entre-temps s'applique sans recharger.
+test('Mes poses : Actualiser relit la confidentialité des pseudos', async ({ page, request }) => {
+  await importPosesLogs(request);
+  expect((await request.put('/api/settings', {
+    data: { poses_names_privacy: { mode: 'show', exclude: [] } },
+  })).ok()).toBeTruthy();
+  const NAMES = ['Alice', 'Bob', 'Chloé', 'Testeur'];
+  try {
+    const { errors, card: received } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'finder', view: { chart: 'bar', orientation: 'horizontal' },
+    });
+    expect(received.keys).toEqual(expect.arrayContaining(NAMES));
+
+    expect((await request.put('/api/settings', {
+      data: { poses_names_privacy: { mode: 'initials', exclude: [] } },
+    })).ok()).toBeTruthy();
+    await page.locator('#btnStatsRefresh').click();
+    await expect.poll(async () => (await snapshot(page)).cards[0].keys
+      ?.some((k) => NAMES.includes(k))).toBe(false);
+    const keys = (await snapshot(page)).cards[0].keys;
+    expect(keys.length).toBe(4);
+    expect(keys.filter((k) => /^[A-Z]\. #\d+$/.test(k)).length).toBe(4);
+    expect((await snapshot(page)).cards[0].series[0].reduce((a, b) => a + b, 0)).toBe(12);
+    expect(errors).toEqual([]);
+  } finally {
+    await request.put('/api/settings', { data: { poses_names_privacy: { mode: 'show', exclude: [] } } });
+    await clearLogs(request);
+  }
+});
+
+// Préférences illisibles : un réglage de confidentialité ne se devine pas —
+// les sources Mes poses sont indisponibles (jamais les pseudos en clair),
+// et « Réessayer » repart d'une lecture réussie.
+test('Mes poses : préférences illisibles → indisponible, pas en clair', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    await page.route('**/api/settings', (route) => (
+      route.request().method() === 'GET' ? route.abort() : route.continue()));
+    const { errors, card: received } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'finder', view: { chart: 'bar', orientation: 'horizontal' },
+    });
+    const me = card(page, received.id);
+    await expect(me.locator('.stats-card-unavailable')).toBeVisible();
+    let snap = await snapshot(page);
+    expect(snap.sourceErrors).toEqual(expect.arrayContaining(['poses.received']));
+    expect(snap.cards[0].keys).toBeNull();
+
+    await page.unroute('**/api/settings');
+    await me.locator('.stats-card-retry').click();
+    await expect(me.locator('.stats-chart')).toBeVisible();
+    snap = await snapshot(page);
+    expect(snap.sourceErrors).toEqual([]);
+    expect(snap.cards[0].keys).toEqual(expect.arrayContaining(['Alice', 'Bob', 'Chloé', 'Testeur']));
+    expect(errors).toEqual([]);
+  } finally {
+    await request.put('/api/settings', { data: { poses_names_privacy: { mode: 'show', exclude: [] } } });
+    await clearLogs(request);
+  }
+});
+
 test('Évolution : un tableau à part, lié à son jeu, sans sources personnelles', async ({ page, request }) => {
   await deleteAllDatasets(request);
   await setUndatedArchives(request, 'hide');
