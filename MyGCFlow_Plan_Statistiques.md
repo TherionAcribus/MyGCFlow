@@ -190,6 +190,21 @@ format v6 : PF, trouvées, altitude, Premium, défi), dimensions et mesures
 (`sum`, `max`, moyennes / médianes, cartes), rubrique « Popularité et
 terrain ». Les exports déjà importés sont à réimporter pour en profiter.
 
+**Mes poses enrichi, 2026-12-13** (l'utilisateur trouvait la partie « mes
+poses » « un petit peu légère ») : analyse en pistes A-E, lot 1 retenu et
+fait le même jour — A1 source « Tous les logs de mes caches » (`poses.logs`,
+dimension et filtre `log_kind`), A2 caches posées avec durée de vie, statut
+et zones, A3 logs reçus avec année de pose, statut et zones de la cache,
+B1 / B2 taux de favoris et de DNF (`fav_rate`, `dnf_rate`), C1 visiteurs
+nouveaux ou habitués (`newcomer`), 17 questions en trois rubriques. Restent
+proposés : lot 2 = D1 frise de vie des caches (pose → archivage, périodes
+désactivées, visites) et D3 courbes de lancement (trouvailles cumulées
+depuis la publication, caches alignées au jour 0) ; lot 3 = B3 délai avant
+le premier trouveur et chasseurs de FTF, B4 rythme et caches « endormies »,
+C2 fidélité (combien de mes caches par visiteur), D2 matrice caches × mois ;
+E tableau de bord « Mes poses » tout prêt. B5 (temps désactivé, délai NM →
+entretien) relève du suivi de cache : cité, pas poussé.
+
 Décisions prises avec l'utilisateur :
 
 1. **Une seule page `/stats`**, multi-sources (chaque graphique choisit sa

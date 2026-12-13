@@ -69,6 +69,14 @@ test('chaque question donne un graphique valide, dessinable au lot 1', () => {
         // La question garde sa source (et son jeu, pour Évolution).
         assert.equal(item.spec.source, (question.spec.source || 'finds').replace('evolution:1', 'evolution:7'), question.id);
         assert.match(question.icon, /^ti-[a-z0-9-]+$/);
+        // Jamais réparée en silence : mesure, regroupements, filtres et
+        // graphique de la question survivent à la normalisation.
+        const raw = question.spec;
+        assert.deepEqual(item.spec.measure, raw.measure || { op: 'count' }, question.id);
+        assert.equal(item.spec.groupBy, raw.groupBy, question.id);
+        assert.equal(item.spec.splitBy, raw.splitBy ?? null, question.id);
+        assert.deepEqual(item.spec.filters, raw.filters ?? null, question.id);
+        if (raw.view?.chart) assert.equal(item.spec.view.chart, raw.view.chart, question.id);
     }
     assert.equal(itemFromQuestion('bogus'), null);
     for (const id of DEFAULT_QUESTIONS) assert.ok(ids.has(id), id);
@@ -264,6 +272,13 @@ test('libellés : clés d\'axe, périodes et valeurs en français', () => {
     assert.equal(labels.periodShownLabel({ kind: 'range', from: '2025-03-01', to: '2025-06-30' }, span(2012, 2026)), '1 mars 2025 – 30 juin 2025');
     assert.equal(labels.formatValue(2.345, { op: 'mean', field: 'difficulty' }), '2,3');
     assert.equal(labels.formatValue(410.4, { op: 'mean', field: 'age' }), '410 j');
+    // Mes poses : taux en pourcentage, types de logs, visiteurs.
+    assert.equal(labels.formatValue(33.333, { op: 'mean', field: 'fav_rate' }).replace(/\s/g, ' '), '33,3 %');
+    assert.equal(labels.formatValue(50, { op: 'mean', field: 'dnf_rate' }, { bare: true }), '50,0');
+    assert.equal(labels.valueUnit({ op: 'mean', field: 'dnf_rate' }), '%');
+    assert.equal(labels.axisLabel('log_kind', 'alert'), "Alerte (besoin d'entretien)");
+    assert.equal(labels.axisLabel('newcomer', 'new'), 'Nouveau visiteur');
+    assert.equal(labels.filterValue('log_kind', 'maintenance'), 'Entretien du propriétaire');
     assert.equal(labels.formatValue(null, { op: 'count' }), '—');
     assert.equal(labels.defaultTitle({ measure: { op: 'count' }, groupBy: 'year' }), 'Trouvailles par année');
     assert.equal(labels.defaultTitle({ measure: { op: 'count' }, groupBy: 'none' }), 'Trouvailles');
@@ -409,6 +424,7 @@ test('sources proposées et respect de la famille', () => {
     const evo = { kind: 'evolution', dataset: 3 };
     assert.deepEqual(dashboardSources(evo), ['evolution:3', 'evolution:3:archived']);
     assert.ok(dashboardSources({ kind: 'personal' }).includes('poses.favorites'));
+    assert.ok(dashboardSources({ kind: 'personal' }).includes('poses.logs'));
     assert.ok(specFitsDashboard(normalizeChartSpec({ source: 'evolution:3' }), evo));
     assert.ok(!specFitsDashboard(normalizeChartSpec({ source: 'evolution:2' }), evo));
     assert.ok(!specFitsDashboard(normalizeChartSpec({ source: 'finds' }), evo));

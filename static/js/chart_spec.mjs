@@ -56,6 +56,7 @@ export const CHART_SOURCES = Object.freeze([
     'poses.received',   // trouvailles reçues sur mes caches posées
     'poses.dnf',        // DNF reçus
     'poses.favorites',  // favoris reçus
+    'poses.logs',       // tous les logs de mes caches (types : log_kind)
 ]);
 export const SOURCE_FAMILIES = Object.freeze(['personal', 'evolution']);
 const EVOLUTION_SOURCE_RE = /^evolution:([1-9][0-9]{0,9})(:archived)?$/;
@@ -131,14 +132,26 @@ export const FOUND_SHARE_BASES = Object.freeze(['active', 'all']);
 // différents (Mes poses).
 export const DISTINCT_FIELDS = Object.freeze(['caches', 'days', 'cache_type', 'country', 'state', 'owner', 'finder', 'county']);
 // `lifetime` : durée de vie des caches archivées, de la pose à l'archivage
-// (jeux Évolution).
+// (jeux Évolution, mes caches posées).
 // `favorites`, `finds`, `elevation` : relevés d'un export Évolution (format
 // v6 ; valeurs du jour de l'export).
-export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation']);
+// Taux (en %, moyenne d'un indicateur 0 / 100 par ligne — chart_query.mjs ›
+// meanAccessor) : `fav_rate`, part des trouvailles reçues qui portent un
+// point favori ; `dnf_rate`, part des DNF parmi les trouvailles et DNF
+// reçus (les autres logs ne comptent pas).
+export const RATE_FIELDS = Object.freeze(['fav_rate', 'dnf_rate']);
+export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation', ...RATE_FIELDS]);
 export const SUM_FIELDS = Object.freeze(['favorites', 'finds']);
 export const MAX_FIELDS = Object.freeze(['elevation', 'favorites', 'finds']);
 // Champ → dimension dont la source doit disposer pour le proposer.
 const FIELD_DIMENSION = Object.freeze({ age: 'age', lifetime: 'lifetime', favorites: 'favorites', finds: 'favorites', elevation: 'elevation' });
+// Taux → sources qui portent l'indicateur (une médiane d'un 0 / 100 ne dit
+// rien : moyenne seulement).
+const RATE_SOURCES = Object.freeze({
+    fav_rate: Object.freeze(['poses.received', 'poses.logs']),
+    dnf_rate: Object.freeze(['poses.logs']),
+});
+export const isRateField = (field) => RATE_FIELDS.includes(field);
 // « Caches actives à la date » n'a de sens que pour un ensemble qui naît et
 // meurt : caches posées et caches publiées d'un jeu Évolution.
 function activeAllowed(source) {
@@ -156,7 +169,9 @@ export const TIME_DIMENSIONS = Object.freeze(['year', 'quarter', 'month', 'week'
 // Pas d'heure : l'import GPX pose une heure de trouvaille factice (19 h / 20 h
 // UTC, bdd.py), qui ne dit rien de l'heure réelle.
 export const CYCLIC_DIMENSIONS = Object.freeze(['month_of_year', 'week_of_year', 'day_of_year', 'weekday']);
-// `cache` : la cache posée visitée, `finder` : le visiteur (Mes poses) ;
+// `cache` : la cache posée visitée, `finder` : le visiteur, `log_kind` : le
+// type de log, `newcomer` : premier log du visiteur dans la source ou non
+// (Mes poses) ;
 // `county` : le département (jeux Évolution) ; `lifetime` : durée de vie,
 // de la pose à l'archivage (mêmes tranches que `age`, plus « encore
 // active ») ; `status` : encore active ou archivée au dernier export —
@@ -164,7 +179,7 @@ export const CYCLIC_DIMENSIONS = Object.freeze(['month_of_year', 'week_of_year',
 export const CATEGORY_DIMENSIONS = Object.freeze([
     'cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state',
     'owner', 'attribute', 'age', 'published_year', 'published_month', 'cache', 'finder', 'county',
-    'lifetime', 'status', 'years_since',
+    'lifetime', 'status', 'years_since', 'log_kind', 'newcomer',
     // Relevés de l'export Évolution : Premium, défi (oui / non), tranches
     // d'altitude et de points favoris.
     'premium', 'challenge', 'elevation', 'favorites',
@@ -182,10 +197,12 @@ export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age',
 // Catégories à domaine fixe (tranches, états) : toutes leurs valeurs, dans
 // leur ordre, jamais de top N ni d'« Autres » — sur l'axe comme en séries.
 export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status', 'years_since',
-    'premium', 'challenge', 'elevation', 'favorites']);
+    'premium', 'challenge', 'elevation', 'favorites', 'newcomer']);
 // Clés propres : durée de vie d'une cache encore active, statuts.
 export const STILL_ACTIVE_KEY = 'alive';
 export const STATUS_KEYS = Object.freeze(['active', 'archived']);
+// Visiteur nouveau (premier log dans la source) ou déjà venu.
+export const NEWCOMER_KEYS = Object.freeze(['new', 'returning']);
 // Dimensions qui décrivent la fin d'une cache : sans objet pour un stock de
 // caches actives (toutes « encore actives »).
 const END_DIMENSIONS = ['lifetime', 'status'];
@@ -206,8 +223,12 @@ const COMMON_DIMENSIONS = Object.freeze([
 const EXTRA_DIMENSIONS = Object.freeze({
     finds: ['owner', 'attribute', 'age', 'published_year', 'published_month', ...ZONE_DIMENSIONS],
     dnf: ['owner', 'age', 'published_year', 'published_month'],
-    owned: ['years_since'],
-    poses: ['cache', 'finder', 'age'],
+    // Caches posées : durée de vie et statut comme un jeu Évolution (l'année
+    // de pose est l'année de la ligne).
+    owned: ['years_since', 'lifetime', 'status', ...ZONE_DIMENSIONS],
+    // Logs reçus : année de pose de la cache, son statut actuel, âge au log.
+    poses: ['cache', 'finder', 'age', 'published_year', 'status', 'newcomer', ...ZONE_DIMENSIONS],
+    poses_logs: ['cache', 'finder', 'age', 'published_year', 'status', 'log_kind', ...ZONE_DIMENSIONS],
     // Publiées : propriétaire, durée de vie, statut, année de publication
     // (= de pose). Archivages : pas de statut (toutes archivées).
     evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since',
@@ -218,6 +239,7 @@ const EXTRA_DIMENSIONS = Object.freeze({
 
 function sourceKey(source) {
     if (isEvolutionSource(source)) return String(source).endsWith(':archived') ? 'evolution_archived' : 'evolution';
+    if (source === 'poses.logs') return 'poses_logs';
     if (String(source).startsWith('poses.')) return 'poses';
     return source;
 }
@@ -238,7 +260,10 @@ export function sourceDistinctFields(sources) {
 
 export function sourceMeanFields(sources) {
     const dims = new Set(sourceDimensions(sources));
-    return MEAN_FIELDS.filter((field) => !FIELD_DIMENSION[field] || dims.has(FIELD_DIMENSION[field]));
+    const list = (Array.isArray(sources) ? sources : [sources]).filter(isChartSource);
+    return MEAN_FIELDS.filter((field) => (RATE_SOURCES[field]
+        ? list.length > 0 && list.every((source) => RATE_SOURCES[field].includes(source))
+        : !FIELD_DIMENSION[field] || dims.has(FIELD_DIMENSION[field])));
 }
 
 function sourceFieldsOf(fields, sources) {
@@ -258,7 +283,7 @@ export function dimensionKind(dim) {
 // Filtres : sélection vide = neutre (le critère ne retire rien).
 export const FILTER_FIELDS = Object.freeze([
     'source_kind', 'cache_type', 'container', 'difficulty', 'terrain',
-    'country', 'state', 'county', 'owner', 'cache', 'finder', 'attribute', 'published_year',
+    'country', 'state', 'county', 'owner', 'cache', 'finder', 'log_kind', 'attribute', 'published_year',
 ]);
 export const SOURCE_KINDS = Object.freeze(['geocache', 'lab']);
 export const FILTER_VALUES_MAX = 500;
@@ -494,7 +519,10 @@ export function normalizeMeasure(raw, sources = 'finds') {
         return raw?.base === 'all' ? { op, base: 'all' } : { op };
     }
     if (op === 'distinct') return { op, field: choice(raw?.field, sourceDistinctFields(list), 'caches') };
-    if (op === 'mean' || op === 'median') return { op, field: choice(raw?.field, sourceMeanFields(list), 'difficulty') };
+    if (op === 'mean') return { op, field: choice(raw?.field, sourceMeanFields(list), 'difficulty') };
+    if (op === 'median') {
+        return { op, field: choice(raw?.field, sourceMeanFields(list).filter((field) => !isRateField(field)), 'difficulty') };
+    }
     if (op === 'sum' || op === 'max') {
         const fields = sourceFieldsOf(op === 'sum' ? SUM_FIELDS : MAX_FIELDS, list);
         return fields.length ? { op, field: choice(raw?.field, fields, fields[0]) } : { op: 'count' };

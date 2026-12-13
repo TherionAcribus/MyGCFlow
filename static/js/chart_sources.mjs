@@ -14,9 +14,13 @@ import { displayPseudo } from './poses_names_model.mjs';
 // `cache`, `finder` (Mes poses) et `county` (Évolution) : absentes des
 // trouvailles, toujours inconnues dans findsTable. `zone_*` : ids de zones
 // (zones.py, format v2 des trouvailles), lus par zone_model.mjs.
+// `log_kind` (type de log, POSES_LOG_KINDS de poses_dataset.py) et
+// `newcomer` (« new » / « returning » : premier log du visiteur dans la
+// source, ou non) : Mes poses seulement.
 export const ZONE_FIELDS = Object.freeze(['zone_country', 'zone_region', 'zone_subregion']);
 export const DICT_FIELDS = Object.freeze([
-    'cache_type', 'container', 'country', 'state', 'owner', 'cache', 'finder', 'county', ...ZONE_FIELDS,
+    'cache_type', 'container', 'country', 'state', 'owner', 'cache', 'finder', 'county',
+    'log_kind', 'newcomer', ...ZONE_FIELDS,
 ]);
 export const SOURCE_KIND_VALUES = Object.freeze(['geocache', 'lab']);
 
@@ -167,7 +171,8 @@ export function findsTable(payload) {
 //   ownedTable(payload)      GET /api/stats/owned : un par cache
 //                            posée, au jour de sa pose ; endDay = archivage
 //   posesTables(payload)     GET /api/poses/data : { received, dnf,
-//                            favorites } — un par log reçu
+//                            favorites, logs } — un par log reçu (logs :
+//                            tous les logs, de tous types)
 //   evolutionTables(payload, { undatedMode })
 //                            GET /api/evolution/datasets/<id>/data :
 //                            { placed, archived }
@@ -233,6 +238,10 @@ function allocTable(n, { source, undated = 0 }) {
         elevation: new Float64Array(n).fill(NaN),
         premium: new Int8Array(n).fill(-1),
         challenge: new Int8Array(n).fill(-1),
+        // Trouvaille portant un point favori (Mes poses : 1 / 0, −1 = sans
+        // objet — un DNF, une note…) : taux de favoris (chart_query.mjs ›
+        // meanAccessor, champ `fav_rate`).
+        fav: new Int8Array(n).fill(-1),
         code: new Array(n),
         attributes: new Array(n),
         dicts: { attribute: [] },
@@ -288,12 +297,27 @@ function dictEncoder(table, field) {
     };
 }
 
+// Durée de vie d'une ligne : tranche et jours de `day` à `end` (sans fin
+// connue : aucune — la cache est encore active).
+function writeLifetime(table, r, day, end) {
+    if (Number.isFinite(end)) {
+        const bucket = ageBucket(dayFacts(day), dayFacts(end));
+        table.age[r] = bucket === null ? NO_VALUE : bucket;
+        table.ageDays[r] = end >= day ? end - day : NaN;
+    } else {
+        table.age[r] = NO_VALUE;
+        table.ageDays[r] = NaN;
+    }
+}
+
 // Enregistrements → table (mêmes colonnes que findsTable). Champs d'un
 // enregistrement : day (numéro de jour, requis), published (jour ou NaN),
 // endDay (jour où l'élément cesse d'être actif, ou NaN), kind (0 géocache,
 // 1 Lab), code, difficulty, terrain, attributes ([] ) et les champs texte de
-// DICT_FIELDS ('' ou absent = inconnu).
-export function tableFromRecords(records, { source = 'records' } = {}) {
+// DICT_FIELDS ('' ou absent = inconnu). `lifetimeToEnd` : `age` / `ageDays`
+// = durée de vie, de `day` (la pose) à `endDay` (l'archivage), comme les
+// caches publiées d'un jeu Évolution (evolutionTable).
+export function tableFromRecords(records, { source = 'records', lifetimeToEnd = false } = {}) {
     const rows = records.filter((r) => Number.isFinite(r.day));
     const n = rows.length;
     const table = allocTable(n, { source, undated: records.length - n });
@@ -310,6 +334,7 @@ export function tableFromRecords(records, { source = 'records' } = {}) {
         // couvrir la disparition de la dernière cache.
         if (Number.isFinite(rec.endDay) && rec.endDay > last) last = rec.endDay;
         table.endDay[r] = Number.isFinite(rec.endDay) ? rec.endDay : NaN;
+        if (lifetimeToEnd) writeLifetime(table, r, day, table.endDay[r]);
         table.kind[r] = rec.kind === 1 ? 1 : 0;
         table.code[r] = rec.code || null;
         table.difficulty[r] = numberOr(rec.difficulty);
@@ -321,6 +346,7 @@ export function tableFromRecords(records, { source = 'records' } = {}) {
         table.elevation[r] = numberOr(rec.elevation);
         table.premium[r] = flagOf(rec.premium);
         table.challenge[r] = flagOf(rec.challenge);
+        table.fav[r] = flagOf(rec.fav);
         table.attributes[r] = [];
         for (const [field, encode] of encoders) table[field][r] = encode(rec[field]);
     }
@@ -340,6 +366,12 @@ function featureRecord(props) {
         country: props.country,
         state: props.state,
         owner: props.owner,
+        // Caches posées (/api/stats/owned) : position et ids de zones.
+        lat: props.lat,
+        lon: props.lon,
+        zone_country: props.zone_country,
+        zone_region: props.zone_region,
+        zone_subregion: props.zone_subregion,
     };
 }
 
@@ -364,7 +396,9 @@ function archivedDay(states) {
 }
 
 // Mes caches posées : un enregistrement par cache, au jour de sa pose. Le
-// propriétaire est le joueur : pas de colonne « propriétaire ».
+// propriétaire est le joueur : pas de colonne « propriétaire ». `age` /
+// `ageDays` = durée de vie (de la pose au dernier archivage), comme les
+// caches publiées d'un jeu Évolution : dimensions `lifetime` et `status`.
 export function ownedTable(payload) {
     const records = (payload?.features || []).map((feature) => {
         const props = feature?.properties || {};
@@ -376,38 +410,62 @@ export function ownedTable(payload) {
             endDay: archivedDay(props.owner_states),
         };
     });
-    return tableFromRecords(records, { source: 'owned' });
+    return tableFromRecords(records, { source: 'owned', lifetimeToEnd: true });
 }
 
 // Mes poses : un enregistrement par log reçu sur une cache posée — les
-// trouvailles, les DNF et les favoris (trouvaille portant un favori).
+// trouvailles, les DNF et les favoris (trouvaille portant un favori) — et
+// `logs` : TOUS les logs des caches (publication, notes, alertes,
+// entretiens, désactivations, archivages…, ceux du poseur compris), avec
+// leur type (`log_kind`, POSES_LOG_KINDS de poses_dataset.py).
 // Le trouveur suit la préférence de confidentialité `poses_names_privacy`
 // (mêmes formes que les panneaux de la page Mes poses : initiales, libellé
 // masqué et exclusions, avec le discriminant stable « #n » — indice de
 // l'auteur dans la charge utile — pour garder des comptes exacts). Sans
 // `privacy` (ou mode « show » sans exclusion), le pseudo reste en clair.
+//
+// Propriétés de la cache portées par chaque log : `published` (son
+// apparition : année de pose, âge de la cache au log), `endDay` (son
+// archivage, s'il dure encore : statut actuel), position et zones (format
+// v3 de la charge utile). `newcomer` : « new » pour le premier log du
+// visiteur dans la source (sa première trouvaille, son premier DNF, son
+// premier favori), « returning » ensuite — compté sur l'identité de
+// l'auteur, jamais sur le pseudo affiché. `fav` : 1 / 0 sur une trouvaille
+// (taux de favoris), sans objet ailleurs.
 export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {}) {
-    const empty = () => tableFromRecords([], { source: 'poses' });
-    if (!payload || !Number.isInteger(payload.count) || !payload.count || !payload.ev) {
-        return { received: empty(), dnf: empty(), favorites: empty() };
-    }
+    const empty = (source) => tableFromRecords([], { source });
+    const none = () => ({
+        received: empty('poses.received'), dnf: empty('poses.dnf'),
+        favorites: empty('poses.favorites'), logs: empty('poses.logs'),
+    });
+    if (!payload || !Number.isInteger(payload.count) || !payload.count || !payload.ev) return none();
     const origin = isoDay(payload.origin);
     const kinds = Array.isArray(payload.logKinds) ? payload.logKinds : [];
     const FIND = kinds.indexOf('find');
     const DNF = kinds.indexOf('dnf');
     const dict = (list, i) => (Array.isArray(list) && i >= 0 ? list[i] : '');
-    const caches = Array.from({ length: payload.count }, (_, k) => ({
-        code: payload.code?.[k] || null,
-        cache: payload.name?.[k] || payload.code?.[k] || '',
-        published: origin + payload.placed[k],
-        cache_type: dict(payload.types, payload.type?.[k]),
-        container: dict(payload.sizes, payload.size?.[k]),
-        difficulty: dict(payload.difficulties, payload.difficulty?.[k]),
-        terrain: dict(payload.terrains, payload.terrain?.[k]),
-        country: dict(payload.countries, payload.country?.[k]),
-        state: dict(payload.regions, payload.region?.[k]),
-    }));
-    const out = { received: [], dnf: [], favorites: [] };
+    const at = (key, k) => (Array.isArray(payload[key]) ? payload[key][k] : undefined);
+    const caches = Array.from({ length: payload.count }, (_, k) => {
+        const archived = at('archived', k);
+        return {
+            code: payload.code?.[k] || null,
+            cache: payload.name?.[k] || payload.code?.[k] || '',
+            published: origin + payload.placed[k],
+            endDay: Number.isInteger(archived) && archived >= 0 ? origin + archived : NaN,
+            cache_type: dict(payload.types, payload.type?.[k]),
+            container: dict(payload.sizes, payload.size?.[k]),
+            difficulty: dict(payload.difficulties, payload.difficulty?.[k]),
+            terrain: dict(payload.terrains, payload.terrain?.[k]),
+            country: dict(payload.countries, payload.country?.[k]),
+            state: dict(payload.regions, payload.region?.[k]),
+            lat: at('lat', k),
+            lon: at('lon', k),
+            zone_country: at('zone_country', k),
+            zone_region: at('zone_region', k),
+            zone_subregion: at('zone_subregion', k),
+        };
+    });
+    const out = { received: [], dnf: [], favorites: [], logs: [] };
     const ev = payload.ev;
     // Forme affichable du pseudo selon la confidentialité ; le discriminant
     // « #n » distingue les formes non uniques (mêmes initiales, masqués,
@@ -419,21 +477,41 @@ export function posesTables(payload, { privacy = null, hiddenLabel = '…' } = {
         if (shown === raw) return raw;
         return `${shown || hiddenLabel} #${authorIndex + 1}`;
     };
+    // Auteurs déjà vus, par source (les logs arrivent triés par jour).
+    const seen = { received: new Set(), dnf: new Set(), favorites: new Set(), logs: new Set() };
+    const push = (list, record, author) => {
+        let newcomer = '';
+        if (Number.isInteger(author) && author >= 0) {
+            newcomer = seen[list].has(author) ? 'returning' : 'new';
+            seen[list].add(author);
+        }
+        out[list].push({ ...record, newcomer });
+    };
     for (let i = 0; i < ev.day.length; i++) {
         const base = caches[ev.cache[i]];
         if (!base) continue;
-        const record = { ...base, day: origin + ev.day[i], finder: finderOf(ev.author?.[i]) };
-        if (ev.kind[i] === FIND) {
-            out.received.push(record);
-            if (ev.fav?.[i]) out.favorites.push(record);
+        const author = ev.author?.[i];
+        const isFind = ev.kind[i] === FIND;
+        const record = {
+            ...base,
+            day: origin + ev.day[i],
+            finder: finderOf(author),
+            log_kind: kinds[ev.kind[i]] || '',
+            fav: isFind ? (ev.fav?.[i] ? 1 : 0) : null,
+        };
+        push('logs', record, author);
+        if (isFind) {
+            push('received', record, author);
+            if (ev.fav?.[i]) push('favorites', record, author);
         } else if (ev.kind[i] === DNF) {
-            out.dnf.push(record);
+            push('dnf', record, author);
         }
     }
     return {
         received: tableFromRecords(out.received, { source: 'poses.received' }),
         dnf: tableFromRecords(out.dnf, { source: 'poses.dnf' }),
         favorites: tableFromRecords(out.favorites, { source: 'poses.favorites' }),
+        logs: tableFromRecords(out.logs, { source: 'poses.logs' }),
     };
 }
 
@@ -522,16 +600,7 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
         writeDates(table, r, day, placedOf(k));
         const end = endOf(k);
         table.endDay[r] = end;
-        if (lifetimeToEnd) {
-            if (Number.isFinite(end)) {
-                const bucket = ageBucket(dayFacts(day), dayFacts(end));
-                table.age[r] = bucket === null ? NO_VALUE : bucket;
-                table.ageDays[r] = end >= day ? end - day : NaN;
-            } else {
-                table.age[r] = NO_VALUE;
-                table.ageDays[r] = NaN;
-            }
-        }
+        if (lifetimeToEnd) writeLifetime(table, r, day, end);
         if (day < first) first = day;
         if (day > last) last = day;
         if (Number.isFinite(end) && end > last) last = end;

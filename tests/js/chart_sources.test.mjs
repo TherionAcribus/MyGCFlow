@@ -140,6 +140,102 @@ test('Mes poses : la confidentialité transforme le trouveur, comptes préservé
     assert.equal(finderOf(dnf.favorites, 0), 'A. #1');
 });
 
+test('caches posées : durée de vie, statut, position et zones', () => {
+    const table = ownedTable({
+        features: [
+            feature({ gc_code: 'GC1', date_find: '2020-01-01', owner_states: [['2020-01-01', 0], ['2020-10-01', 2]],
+                lat: 48.1, lon: -3.2, zone_country: 'FR', zone_region: 'FR-BRE', zone_subregion: 'FR-29' }),
+            feature({ gc_code: 'GC2', date_find: '2021-01-01', owner_states: [], lat: null, lon: null, zone_country: null }),
+        ],
+    });
+    // Durée de vie : de la pose à l'archivage (« 6 à 12 mois »), rien tant qu'elle vit.
+    assert.equal(table.age[0], 4);
+    assert.equal(table.ageDays[0], day('2020-10-01') - day('2020-01-01'));
+    assert.equal(table.age[1], -1);
+    assert.ok(Number.isNaN(table.ageDays[1]));
+    assert.equal(table.lat[0], 48.1);
+    assert.ok(Number.isNaN(table.lat[1]));
+    assert.equal(table.dicts.zone_subregion[table.zone_subregion[0]], 'FR-29');
+    assert.equal(table.zone_country[1], -1);
+    const run = (spec) => runChartQuery(normalizeChartSpec(spec), table, { today: TODAY });
+    const status = run({ source: 'owned', groupBy: 'status', periods: [{ kind: 'all' }] });
+    assert.deepEqual(status.keys, ['active', 'archived']);
+    assert.deepEqual(status.series[0].values, [1, 1]);
+    const lifetime = run({ source: 'owned', groupBy: 'lifetime', periods: [{ kind: 'all' }] });
+    assert.deepEqual(lifetime.keys, [4, STILL_ACTIVE_KEY]);
+    const mean = run({ source: 'owned', measure: { op: 'mean', field: 'lifetime' }, groupBy: 'none', periods: [{ kind: 'all' }] });
+    assert.ok(Math.abs(mean.series[0].values[0] - 274 / 365.25) < 1e-9);
+});
+
+test('Mes poses : tous les logs, type, statut et zones de la cache', () => {
+    const payload = {
+        ...posesPayload(), archived: [-1, 300],
+        lat: [48, 47.5], lon: [-3, -2.5],
+        zone_country: ['FR', 'FR'], zone_region: ['FR-BRE', 'FR-BRE'], zone_subregion: ['FR-29', null],
+    };
+    const { received, logs } = posesTables(payload);
+    // Tous les logs, publication comprise (auteur inconnu : pas de visiteur).
+    assert.equal(logs.n, 5);
+    assert.deepEqual([...logs.log_kind].map((i) => logs.dicts.log_kind[i]), ['publish', 'find', 'find', 'dnf', 'find']);
+    assert.equal(logs.finder[0], -1);
+    // Statut actuel de la cache : la B est archivée depuis (jour 300).
+    assert.ok(Number.isNaN(received.endDay[0]));
+    assert.equal(received.endDay[1], day('2020-01-01') + 300);
+    assert.equal(received.dicts.zone_subregion[received.zone_subregion[0]], 'FR-29');
+    assert.equal(received.zone_subregion[1], -1);
+    assert.equal(received.lon[1], -2.5);
+    // Année de pose de la cache.
+    assert.deepEqual([...received.publishedYear], [2020, 2020, 2020]);
+    const run = (spec, table) => runChartQuery(normalizeChartSpec(spec), table, { today: TODAY });
+    const byStatus = run({ source: 'poses.received', groupBy: 'status', periods: [{ kind: 'all' }] }, received);
+    assert.deepEqual(byStatus.keys, ['active', 'archived']);
+    assert.deepEqual(byStatus.series[0].values, [2, 1]);
+    const byKind = run({ source: 'poses.logs', groupBy: 'log_kind', periods: [{ kind: 'all' }],
+        filters: { log_kind: ['find', 'dnf'] } }, logs);
+    assert.deepEqual(byKind.keys, ['find', 'dnf']);
+    assert.deepEqual(byKind.series[0].values, [3, 1]);
+});
+
+test('Mes poses : nouveau visiteur ou déjà venu, par source et par auteur', () => {
+    const payload = posesPayload();
+    // Trouvailles reçues : Alice (j10), Bob (j120), Alice (j400) ; DNF : Alice (j130).
+    const { received, dnf, logs } = posesTables(payload, { privacy: { mode: 'hidden', exclude: [] } });
+    const kinds = (table) => [...table.newcomer].map((i) => (i < 0 ? null : table.dicts.newcomer[i]));
+    assert.deepEqual(kinds(received), ['new', 'new', 'returning']);
+    // Premier DNF d'Alice : nouveau dans la source des DNF, même après une trouvaille.
+    assert.deepEqual(kinds(dnf), ['new']);
+    // La dimension n'est pas proposée pour tous les logs.
+    assert.ok(!sourceDimensions('poses.logs').includes('newcomer'));
+    assert.ok(sourceDimensions('poses.received').includes('newcomer'));
+    assert.equal(logs.n, 5);
+    const result = runChartQuery(normalizeChartSpec({ source: 'poses.received', groupBy: 'newcomer', periods: [{ kind: 'all' }] }),
+        received, { today: TODAY });
+    assert.deepEqual(result.keys, ['new', 'returning']);
+    assert.deepEqual(result.series[0].values, [2, 1]);
+});
+
+test('Mes poses : taux de favoris et taux de DNF, en pourcentage', () => {
+    const { received, logs, dnf } = posesTables(posesPayload());
+    const run = (spec, table) => runChartQuery(normalizeChartSpec(spec), table, { today: TODAY });
+    // 1 favori sur 3 trouvailles.
+    const fav = run({ source: 'poses.received', measure: { op: 'mean', field: 'fav_rate' }, groupBy: 'none', periods: [{ kind: 'all' }] }, received);
+    assert.ok(Math.abs(fav.series[0].values[0] - 100 / 3) < 1e-9);
+    // Sur tous les logs : la publication ne compte pas.
+    const favLogs = run({ source: 'poses.logs', measure: { op: 'mean', field: 'fav_rate' }, groupBy: 'none', periods: [{ kind: 'all' }] }, logs);
+    assert.ok(Math.abs(favLogs.series[0].values[0] - 100 / 3) < 1e-9);
+    // DNF : cache B = 1 trouvaille + 1 DNF → 50 % ; cache A = 2 trouvailles → 0 %.
+    const dnfRate = run({ source: 'poses.logs', measure: { op: 'mean', field: 'dnf_rate' }, groupBy: 'cache', periods: [{ kind: 'all' }] }, logs);
+    const byCache = Object.fromEntries(dnfRate.keys.map((k, i) => [k, dnfRate.series[0].values[i]]));
+    assert.deepEqual(byCache, { 'Cache A': 0, GCB: 50 });
+    // Taux proposés seulement là où l'indicateur existe ; jamais en médiane.
+    assert.deepEqual(sourceMeanFields('poses.received').filter((f) => f.endsWith('_rate')), ['fav_rate']);
+    assert.deepEqual(sourceMeanFields('poses.logs').filter((f) => f.endsWith('_rate')), ['fav_rate', 'dnf_rate']);
+    assert.deepEqual(sourceMeanFields(['poses.dnf']).filter((f) => f.endsWith('_rate')), []);
+    assert.deepEqual(sourceMeanFields('finds').filter((f) => f.endsWith('_rate')), []);
+    assert.deepEqual(normalizeMeasure({ op: 'median', field: 'dnf_rate' }, 'poses.logs'), { op: 'median', field: 'difficulty' });
+    assert.equal(dnf.fav[0], -1);
+});
+
 function evolutionPayload() {
     return {
         origin: '2020-01-01',

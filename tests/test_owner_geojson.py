@@ -117,6 +117,20 @@ class OwnerFeaturesTests(unittest.TestCase):
         self.assertEqual((props["date_find"], props["published_date"]),
                          ("2018-03-05", "2018-03-05"))
 
+    def test_stats_carry_position_and_zones(self):
+        """Cartes par zones de la page Statistiques : position et ids de
+        zones dans les propriétés ; sans position, pays et région seuls."""
+        self._commit()
+        features, _ = self._stats()
+        props = features["GCP0001"]["properties"]
+        self.assertEqual((props["lat"], props["lon"]), (49.1, 6.1))
+        self.assertEqual((props["zone_country"], props["zone_region"], props["zone_subregion"]),
+                         ("FR", "FR-GES", "FR-57"))
+        # GCP0007 : ni position ni pays — hors carte, comptée quand même.
+        props = features["GCP0007"]["properties"]
+        self.assertIsNone(props["lat"])
+        self.assertIsNone(props["zone_country"])
+
     def test_stats_serve_an_undatable_cache_with_a_null_date(self):
         self._commit()
         # Fiche posée sans log ni date de pose : `appear` reste inconnu.

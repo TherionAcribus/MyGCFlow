@@ -34,6 +34,11 @@ incrustés sur la carte et dans la vidéo.
   impression.
 - Lot 6 (2026-11-08) : retour à la carte — clic sur une valeur → carte
   filtrée, « Envoyer en panneau vidéo », vidéo animée d'un graphique.
+- Mes poses enrichi (2026-12-13) : source « Tous les logs de mes caches »
+  et type de log, durée de vie / statut / zones des caches posées, statut,
+  année de pose et zones des logs reçus, visiteur nouveau ou habitué, taux
+  de favoris et de DNF, 17 questions en trois rubriques (§ Sources ›
+  « Mes poses enrichi »).
 
 ## Parcours des données
 
@@ -706,7 +711,7 @@ ses trouvailles, Évolution jamais) :
 | `personal` | `finds` | `GET /api/stats/finds` |
 | | `dnf` (un enregistrement par DNF) | `GET /api/stats/dnf` |
 | | `owned` (une par cache posée, au jour de sa pose ; fin = dernier archivage) | `GET /api/stats/owned` |
-| | `poses.received`, `poses.dnf`, `poses.favorites` (un par log reçu, avec `cache` et `finder`) | `GET /api/poses/data` |
+| | `poses.received`, `poses.dnf`, `poses.favorites` (un par log reçu, avec `cache` et `finder`), `poses.logs` (tous les logs des caches, avec leur type `log_kind`) | `GET /api/poses/data` |
 | `evolution` | `evolution:<id>` (publiées, fin = archivage), `evolution:<id>:archived` (archivages datés) | `GET /api/evolution/datasets/<id>/data` |
 
 `chart_sources.mjs` convertit chaque réponse (`dnfTable`, `ownedTable`,
@@ -906,9 +911,13 @@ le travail redondant dans la page :
 **Dimensions et mesures par source** (`sourceDimensions`,
 `sourceDistinctFields`, `sourceMeanFields`) : chaque source n'offre que ce
 que ses données portent (attributs : trouvailles ; propriétaire :
-trouvailles, DNF et Évolution ; cache et visiteur : Mes poses ; département,
-durée de vie, statut : Évolution ; année de publication : trouvailles, DNF
-et Évolution). Plusieurs sources : l'intersection. L'éditeur masque les
+trouvailles, DNF et Évolution ; cache et visiteur : Mes poses ; type de
+log : tous les logs de Mes poses ; visiteur nouveau ou habitué : logs reçus
+de Mes poses ; département : Évolution ; durée de vie : Évolution et caches
+posées ; statut : Évolution, caches posées et Mes poses ; année de
+publication : trouvailles, DNF, Évolution et Mes poses (année de pose) ;
+zones : trouvailles, Évolution, caches posées et Mes poses ; taux de
+favoris et de DNF : Mes poses, cf. « Mes poses enrichi »). Plusieurs sources : l'intersection. L'éditeur masque les
 dimensions absentes, grise celles que la mesure exclut.
 
 **Évolution : propriétaire, durée de vie, statut** (2026-11-29). La charge
@@ -1042,6 +1051,57 @@ les valeurs de découpage qu'elle n'a pas. Séries nommées par source
 (« Trouvailles / Trouvailles reçues »), couleur par position ; l'écart
 d'un chiffre clé dit « par rapport aux trouvailles reçues ». Écart
 possible entre deux sources sur une période.
+
+**Mes poses enrichi** (2026-12-13, demande « beaucoup plus d'informations
+sur ses propres poses ») — rien de nouveau à collecter : la charge de
+`/api/poses/data` portait déjà les 13 types de logs, l'archivage et le
+statut de chaque cache, la page n'en gardait que trouvailles, DNF et favoris.
+
+- `poses.logs` : TOUS les logs des caches posées (publication, notes,
+  alertes « besoin d'entretien », entretiens, désactivations, archivages,
+  logs du relecteur, ceux du poseur compris). Dimension et filtre
+  `log_kind` (codes de `POSES_LOG_KINDS`, libellés `LOG_KINDS` de
+  chart_labels.mjs ; plafonnée en top N comme les types). Pas de lien
+  « panneau vidéo » (`panelTarget` → null) : les panneaux de /poses n'ont
+  pas cette source.
+- Caches posées (`owned`) : `age` / `ageDays` = durée de vie, de la pose au
+  dernier archivage (`tableFromRecords(…, { lifetimeToEnd: true })`, même
+  règle que les publiées d'Évolution) → dimensions `lifetime`, `status`,
+  moyenne et médiane `lifetime`. Position et zones servies par
+  `build_owner_stats` (`lat`, `lon`, `zone_*` ; sans position, pays et
+  région seuls) → cartes par zones.
+- Logs reçus (`poses.*`) : chaque log porte les propriétés de sa cache —
+  `published` (apparition : `published_year` = année de pose, `age` = âge
+  au log), `endDay` (son archivage : `status` = statut actuel ; une
+  désactivée compte active), position et zones (charge utile v3 :
+  `zone_country`, `zone_region`, `zone_subregion` par cache, rattachées
+  par `zones.get_index().assign` comme les trouvailles).
+- `newcomer` (`poses.received`, `.dnf`, `.favorites`) : « new » pour le
+  PREMIER log du visiteur dans la source (sa première trouvaille, son
+  premier DNF, son premier favori), « returning » ensuite. Calculé sur
+  l'indice de l'auteur, jamais sur le pseudo affiché (la confidentialité
+  ne change pas les comptes) ; auteur inconnu = inconnu. Compter les
+  lignes « new » = compter les nouveaux visiteurs. Pas sur `poses.logs`
+  (« premier log » toutes sortes confondues n'y aurait pas de sens net).
+- Taux (`RATE_FIELDS` de chart_spec.mjs) : moyennes d'un indicateur 0 / 100
+  par ligne (`meanAccessor`), donc des pourcentages qui se découpent comme
+  toute moyenne. `fav_rate` = part des trouvailles avec un point favori
+  (colonne `fav` : 1 / 0 sur une trouvaille, −1 ailleurs) — sources
+  `poses.received` et `poses.logs` ; `dnf_rate` = part des DNF parmi
+  trouvailles + DNF (les autres logs sont ignorés) — `poses.logs` seule.
+  Proposés par source (`RATE_SOURCES`), jamais en médiane (un 0 / 100 n'a
+  pas de médiane utile), axe à partir de 0 (pas de `scale`), affichés en
+  « 33,3 % » (`formatValue`, `valueUnit`). Le taux de favoris de
+  geocaching.com se rapporte aux trouvailles Premium : l'export n'en dit
+  rien, le nôtre porte sur toutes les trouvailles. Une cache à une seule
+  trouvaille, favorisée, vaut 100 % : les classements par cache le
+  montrent tel quel.
+- Galerie : rubriques `poses` (enrichie : ce qui reste de chaque année,
+  durée de vie, carte, logs par type, alertes et entretiens),
+  `poses_visitors` et `poses_caches` ; `top_finders` et `top_caches` y
+  ont été rangées. Le test « chaque question donne un graphique valide »
+  vérifie désormais qu'aucune question n'est réparée en silence par la
+  normalisation (mesure, regroupements, filtres, graphique).
 
 **Plusieurs tableaux de bord** (avancé du lot 5) : menu à côté du nom
 (changer, « Nouveau tableau de bord… », supprimer — pas le dernier),

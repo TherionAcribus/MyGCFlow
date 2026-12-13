@@ -24,7 +24,7 @@ export const $ = (id) => document.getElementById(id);
 
 // Table vide : source sans données (ou injoignable).
 export const EMPTY_TABLE = tableFromRecords([]);
-export const PERSONAL_SOURCES = ['finds', 'dnf', 'owned', 'poses.received', 'poses.dnf', 'poses.favorites'];
+export const PERSONAL_SOURCES = ['finds', 'dnf', 'owned', 'poses.received', 'poses.dnf', 'poses.favorites', 'poses.logs'];
 
 export const state = {
     // Tables par source (« finds », « poses.received », « evolution:3 »…).

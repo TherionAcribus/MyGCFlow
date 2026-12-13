@@ -70,7 +70,7 @@ const FINDS_LOADER = { url: '/api/stats/finds', sources: ['finds'], apply: (p) =
 export const PERSONAL_LOADERS = [
     { url: '/api/stats/dnf', sources: ['dnf'], apply: (p) => [['dnf', dnfTable(p)]] },
     { url: '/api/stats/owned', sources: ['owned'], apply: (p) => [['owned', ownedTable(p)]] },
-    { url: '/api/poses/data', sources: ['poses.received', 'poses.dnf', 'poses.favorites'],
+    { url: '/api/poses/data', sources: ['poses.received', 'poses.dnf', 'poses.favorites', 'poses.logs'],
       apply: async (p) => {
           // Le trouveur suit la confidentialité des pseudos : attendre les
           // préférences si elles chargent encore (sinon il serait en clair).
@@ -82,7 +82,7 @@ export const PERSONAL_LOADERS = [
               hiddenLabel: t('Un visiteur'),
           });
           return [['poses.received', tables.received], ['poses.dnf', tables.dnf],
-                  ['poses.favorites', tables.favorites]];
+                  ['poses.favorites', tables.favorites], ['poses.logs', tables.logs]];
       } },
 ];
 const SOURCE_LOADER = new Map([FINDS_LOADER, ...PERSONAL_LOADERS].flatMap((l) => l.sources.map((s) => [s, l])));

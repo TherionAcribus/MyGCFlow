@@ -41,6 +41,7 @@ from flask_babel import gettext as _
 
 import lab_geojson
 import log_store
+import zones
 from log_formats import CATEGORY_FIND, log_category
 from models import CacheRef, Geocache, LogEvent
 
@@ -48,7 +49,10 @@ from models import CacheRef, Geocache, LogEvent
 # code qui change la charge utile — colonnes, raisons de `meta` — invalide
 # les réponses gardées).
 # 2 : raison « no-placed-caches » (caches posées, aucune plaçable).
-PAYLOAD_VERSION = 2
+# 3 : ids de zones de chaque cache (`zone_country`, `zone_region`,
+#     `zone_subregion`, zones.py ; None = hors carte) — cartes par zones de
+#     la page Statistiques.
+PAYLOAD_VERSION = 3
 
 # --- Types d'événements -----------------------------------------------------
 #
@@ -433,7 +437,10 @@ def build_payload(session) -> dict:
         "code": [], "name": [], "lon": [], "lat": [], "placed": [], "archived": [], "status": [],
         "type": [], "size": [], "difficulty": [], "terrain": [], "country": [], "region": [],
         "geoBorrowed": [], "appearSource": [],
+        "zone_country": [], "zone_region": [], "zone_subregion": [],
     }
+    zone_index = zones.get_index()
+    zones_ok = zone_index.available()
     authors, author_index, author_recency = [], {}, []
     st = {"cache": [], "day": [], "state": [], "synthetic": []}
     events = []                          # (jour, cache, log_id, kind, fav, folded, auteur)
@@ -472,6 +479,11 @@ def build_payload(session) -> dict:
         payload["region"].append(index_of("region", state))
         payload["geoBorrowed"].append(1 if geo_borrowed else 0)
         payload["appearSource"].append(cache.appear_source)
+        assigned = zones.NO_ZONE
+        if zones_ok and not zones.is_locationless(pick("cache_type")):
+            assigned = zone_index.assign(country=country, state=state, lat=lat, lon=lon)
+        for name, value in zip(zones.ZONE_PROPERTIES, assigned[:3]):
+            payload[name].append(value)
 
         for change_day, value, synthetic in cache.changes:
             st["cache"].append(k)

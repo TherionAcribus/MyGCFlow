@@ -33,7 +33,7 @@
 
 import { CONTAINER_ORDER, OTHERS_KEY, UNKNOWN_KEY, dayNumber, ymdOfDay } from './stats_model.mjs';
 import {
-    FIXED_CATEGORIES, MAX_SERIES, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
+    FIXED_CATEGORIES, MAX_SERIES, NEWCOMER_KEYS, SIDE_MAX_FRAMES, STATUS_KEYS, STILL_ACTIVE_KEY, chartSources, dimensionKind, milestonesApply, periodsHighlighted, periodsSideBySide, periodsUncapped,
 } from './chart_spec.mjs';
 import { daysInMonth, expandPeriods, toDateCut } from './chart_periods.mjs';
 import { DICT_FIELDS, SOURCE_KIND_VALUES, weekStart } from './chart_sources.mjs';
@@ -42,7 +42,7 @@ import { challengeGrid } from './chart_challenge.mjs';
 export { OTHERS_KEY, UNKNOWN_KEY };
 
 // Catégories plafonnées par `view.top` (les autres ont un domaine fixe).
-const TOP_DIMENSIONS = new Set(['cache_type', 'container', 'country', 'state', 'owner', 'attribute', 'dt', 'cache', 'finder', 'county']);
+const TOP_DIMENSIONS = new Set(['cache_type', 'container', 'country', 'state', 'owner', 'attribute', 'dt', 'cache', 'finder', 'county', 'log_kind']);
 const DT_VALUES = Array.from({ length: 9 }, (_, i) => String(1 + i / 2));
 // Jeux Évolution : durée de vie (tranches de `age`, 0 → 9, puis « encore
 // active ») et statut au dernier export.
@@ -68,6 +68,7 @@ const FIXED_KEYS = {
     age: Array.from({ length: 10 }, (_, i) => i),
     lifetime: LIFETIME_KEYS,
     status: STATUS_KEYS,
+    newcomer: NEWCOMER_KEYS,
 };
 // Durées exprimées en années (durée de vie, âge du parc) : lisibles sur un
 // axe comme dans une infobulle.
@@ -156,10 +157,25 @@ function distinctAccessor(field, table) {
     }
 }
 
-// Valeur d'une ligne pour une moyenne (NaN = ignorée).
+// Valeur d'une ligne pour une moyenne (NaN = ignorée). Taux : indicateur
+// 0 / 100 par ligne, dont la moyenne est un pourcentage — part des
+// trouvailles avec un favori (`fav_rate`), part des DNF parmi trouvailles et
+// DNF (`dnf_rate` ; les autres types de logs sont ignorés).
 function meanAccessor(field, table) {
     if (field === 'age') return (r) => table.ageDays[r];
     if (field === 'lifetime') return (r) => table.ageDays[r] / DAYS_PER_YEAR;
+    if (field === 'fav_rate') {
+        const fav = table.fav;
+        return fav ? (r) => (fav[r] === 1 ? 100 : fav[r] === 0 ? 0 : NaN) : () => NaN;
+    }
+    if (field === 'dnf_rate') {
+        const dict = table.dicts.log_kind || [];
+        const column = table.log_kind;
+        const find = dict.indexOf('find');
+        const dnf = dict.indexOf('dnf');
+        if (!column) return () => NaN;
+        return (r) => (column[r] === dnf && dnf >= 0 ? 100 : column[r] === find && find >= 0 ? 0 : NaN);
+    }
     const column = table[field];
     return column ? (r) => column[r] : () => NaN;
 }
@@ -651,7 +667,7 @@ export function runChartQuery(spec, table, options = {}) {
         const counts = rankCountsOf(prep, groupKey);
         if (dim === 'difficulty' || dim === 'terrain' || dim === 'age') {
             axisKeys = [...FIXED_KEYS[dim]];
-        } else if (['lifetime', 'status', 'premium', 'challenge', 'elevation', 'favorites'].includes(dim)) {
+        } else if (['lifetime', 'status', 'premium', 'challenge', 'elevation', 'favorites', 'newcomer'].includes(dim)) {
             // Valeurs présentes seulement (« encore active » n'existe pas
             // parmi les archivages), dans l'ordre du domaine.
             axisKeys = FIXED_KEYS[dim].filter((key) => counts.has(key));

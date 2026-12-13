@@ -194,8 +194,13 @@ class PayloadTests(_Base):
         self.assertEqual(payload["meta"]["ownedTotal"], 8)
         self.assertEqual(payload["count"], 7)
         for key in ("code", "name", "lon", "lat", "placed", "archived", "status", "type", "size",
-                    "difficulty", "terrain", "country", "region", "geoBorrowed", "appearSource"):
+                    "difficulty", "terrain", "country", "region", "geoBorrowed", "appearSource",
+                    "zone_country", "zone_region", "zone_subregion"):
             self.assertEqual(len(payload[key]), payload["count"], key)
+        # Ids de zones (cartes par zones de la page Statistiques).
+        k = payload["code"].index("GCP0001")
+        self.assertEqual((payload["zone_country"][k], payload["zone_region"][k], payload["zone_subregion"][k]),
+                         ("FR", "FR-GES", "FR-57"))
         # Ordre des lignes : apparition croissante.
         self.assertEqual(payload["placed"], sorted(payload["placed"]))
         self.assertEqual(payload["placed"][0], 0)

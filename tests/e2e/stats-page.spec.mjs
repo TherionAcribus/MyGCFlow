@@ -297,9 +297,9 @@ test('galerie : une question ajoute son graphique, qui survit au rechargement', 
   await expect(gallery).toBeVisible();
   // Questions de la famille « Mes données » seulement (pas celles d'Évolution),
   // plus « Graphique personnalisé » et « Image ».
-  await expect(gallery.locator('[data-question]')).toHaveCount(54);
+  await expect(gallery.locator('[data-question]')).toHaveCount(71);
   await expect(gallery.locator('#statsGallerySection-custom [data-question]')).toHaveCount(2);
-  await expect(gallery.locator('.stats-gallery-heading')).toHaveCount(12);
+  await expect(gallery.locator('.stats-gallery-heading')).toHaveCount(14);
   await expect(gallery.locator('[data-question^="evo_"]')).toHaveCount(0);
   await gallery.locator('[data-question="weekdays"]').click();
   await expect(gallery).toBeHidden();
@@ -1509,8 +1509,8 @@ test('éditeur : comparer à la période précédente, puis présenter en écart
   // Janvier : 6 en 2026, 0 en 2025 → +6.
   expect(saved.delta[0]).toBe(6);
   expect(saved.delta[1]).toBe(0);
-  // Mois à venir : pas d'écart.
-  expect(saved.delta[11]).toBeNull();
+  // Mois à venir : pas d'écart (aucun en décembre — le test suivait la date).
+  for (let month = new Date().getMonth() + 1; month < 12; month++) expect(saved.delta[month]).toBeNull();
   expect(errors).toEqual([]);
 });
 
@@ -1989,10 +1989,10 @@ test('Mes poses : trouvailles et favoris reçus, comparés à mes trouvailles', 
     await expect(card(page, received.id).locator('.stats-card-title')).toHaveText('Trouvailles reçues');
     await expect(page.locator('#statsDataNote')).toContainText('12 trouvailles reçues');
 
-    // Éditeur : six sources personnelles, aucune source Évolution ; une 2ᵉ
+    // Éditeur : sept sources personnelles, aucune source Évolution ; une 2ᵉ
     // source s'ajoute (mes trouvailles).
     await cardAction(page, received.id, 'edit');
-    await expect(page.locator('#statsEdSource option')).toHaveCount(6);
+    await expect(page.locator('#statsEdSource option')).toHaveCount(7);
     await expect(page.locator('#statsEdSource option[value^="evolution"]')).toHaveCount(0);
     await page.locator('#statsEdSource').selectOption('poses.favorites');
     await expect(page.locator('#statsEdPreviewNumber .stats-number-value')).toHaveText('3');
@@ -2018,6 +2018,71 @@ test('Mes poses : trouvailles et favoris reçus, comparés à mes trouvailles', 
     }));
     expect(received.keys.length).toBeGreaterThan(1);
     expect(received.series[0].reduce((a, b) => a + b, 0)).toBe(12);
+    expect(errors).toEqual([]);
+  } finally {
+    await clearLogs(request);
+  }
+});
+
+// Mes poses enrichi (2026-12-13) : tous les logs et leur type, taux de
+// favoris, visiteurs nouveaux ou habitués, statut des caches posées — et la
+// galerie qui les propose.
+test('Mes poses : tous les logs, taux de favoris, nouveaux visiteurs, caches posées', async ({ page, request }) => {
+  await importPosesLogs(request);
+  try {
+    // Taux de favoris : 3 favoris sur 12 trouvailles reçues.
+    let { errors, card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', measure: { op: 'mean', field: 'fav_rate' }, groupBy: 'none', view: { chart: 'number' },
+    }, 'M');
+    expect(chart.series).toEqual([[25]]);
+    await expect(card(page, chart.id).locator('.stats-number-value')).toHaveText(/^25,0\s?%$/);
+    await expect(card(page, chart.id).locator('.stats-card-title')).toHaveText('Taux de favoris — Trouvailles reçues');
+
+    // Tous les logs, par type : les 12 trouvailles et l'alerte de Bob en
+    // font partie, avec les logs du poseur (entretien, désactivations…).
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.logs', groupBy: 'log_kind', periods: [{ kind: 'all' }], view: { chart: 'bar' },
+    }));
+    const byKind = Object.fromEntries(chart.keys.map((key, i) => [key, chart.series[0][i]]));
+    expect(byKind).toMatchObject({ find: 12, alert: 1, maintenance: 1, disable: 2, enable: 2 });
+
+    // Filtre propre au graphique sur le type de log (« Alertes et entretiens »).
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.logs', groupBy: 'none', filters: { log_kind: ['alert', 'maintenance'] }, view: { chart: 'number' },
+    }, 'M'));
+    expect(chart.series).toEqual([[2]]);
+
+    // Visiteurs : le premier log de chacun est « nouveau », les autres
+    // « déjà venu » — quatre trouveurs pour 12 trouvailles.
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'poses.received', groupBy: 'newcomer', periods: [{ kind: 'all' }], view: { chart: 'bar' },
+    }));
+    expect(chart.keys).toEqual(['new', 'returning']);
+    expect(chart.series[0]).toEqual([4, 8]);
+
+    // Caches posées : statut actuel (huit caches, dont des archivées).
+    ({ card: chart } = await openWithChart(page, request, {
+      source: 'owned', groupBy: 'status', periods: [{ kind: 'all' }], view: { chart: 'bar' },
+    }));
+    expect(chart.keys).toEqual(['active', 'archived']);
+    expect(chart.series[0].reduce((a, b) => a + b, 0)).toBe(8);
+    expect(chart.series[0][1]).toBeGreaterThan(0);
+
+    // Galerie : les rubriques des poses et leurs questions.
+    await page.locator('#btnStatsAddChart').click();
+    const gallery = page.locator('#statsGalleryModal');
+    await expect(gallery).toBeVisible();
+    await expect(gallery.locator('#statsGallerySection-poses_visitors [data-question]')).toHaveCount(6);
+    await expect(gallery.locator('#statsGallerySection-poses_caches [data-question]')).toHaveCount(8);
+    await gallery.locator('[data-question="dnf_rate_caches"]').click();
+    await expect(gallery).toBeHidden();
+    const added = (await snapshot(page)).cards.at(-1);
+    await expect(card(page, added.id).locator('.stats-card-title')).toHaveText('Mes caches les plus coriaces');
+    // Des pourcentages, classés du plus coriace au moins coriace.
+    const rates = added.series[0];
+    expect(rates.length).toBeGreaterThan(1);
+    expect(rates.every((v) => v === null || (v >= 0 && v <= 100))).toBe(true);
+    expect([...rates].sort((a, b) => b - a)).toEqual(rates);
     expect(errors).toEqual([]);
   } finally {
     await clearLogs(request);
@@ -4608,8 +4673,8 @@ test('galerie : chaque question montre un aperçu sur mes données, l\'ajout s\'
   await page.locator('#btnStatsAddChart').click();
   const gallery = page.locator('#statsGalleryModal');
   await expect(gallery).toBeVisible();
-  // « Partir de zéro » n'a pas d'aperçu ; les 52 questions en ont un.
-  await expect(gallery.locator('[data-preview]')).toHaveCount(52);
+  // « Partir de zéro » n'a pas d'aperçu ; les 69 questions en ont un.
+  await expect(gallery.locator('[data-preview]')).toHaveCount(69);
   await expect(gallery.locator('[data-question="custom"] [data-preview]')).toHaveCount(0);
   const preview = async (id) => (await snapshot(page)).gallery.find((g) => g.id === id);
   // Haut de la galerie : dessiné dès l'ouverture.

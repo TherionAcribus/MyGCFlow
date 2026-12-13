@@ -30,6 +30,7 @@
 import { OTHERS_KEY, UNKNOWN_KEY, ymdOfDay } from './stats_model.mjs';
 import { challengeSummary } from './chart_challenge.mjs';
 import { niceAxisMax, numberOutlook, projectionValues } from './chart_goal.mjs';
+import { isRateField } from './chart_spec.mjs';
 
 // Au-delà, les étiquettes de valeur sur chaque barre deviennent du bruit.
 const MAX_LABELLED_BARS = 24;
@@ -532,8 +533,9 @@ function valueAxis(spec, result, ctx, { log = false, min = undefined, max = unde
         axisLabel: { color: tokens.textMuted, formatter: compact },
         splitLine: { lineStyle: { color: tokens.grid, width: 1, type: 'solid' } },
         // Une moyenne de D/T ne descend pas sous 1 : pas d'axe forcé à zéro.
+        // Un taux (favoris, DNF) part de zéro, comme une durée.
         scale: ['mean', 'median', 'active_mean'].includes(spec.measure.op) && spec.measure.field !== 'age'
-            && spec.measure.field !== 'lifetime' && result.normalize === 'none',
+            && spec.measure.field !== 'lifetime' && !isRateField(spec.measure.field) && result.normalize === 'none',
         minInterval: ['mean', 'median', 'active_mean', 'survival'].includes(spec.measure.op) || result.normalize !== 'none' ? 0 : 1,
     };
 }

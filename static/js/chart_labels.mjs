@@ -7,7 +7,7 @@
 
 import { OTHERS_KEY, UNKNOWN_KEY } from './stats_model.mjs';
 import { cellLabel } from './zone_grid.mjs';
-import { STILL_ACTIVE_KEY, mapFrameContinent, mapFrameCountry } from './chart_spec.mjs';
+import { STILL_ACTIVE_KEY, isRateField, mapFrameContinent, mapFrameCountry } from './chart_spec.mjs';
 
 const identity = (s, vars) => (vars
     ? String(s).replace(/\$\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m))
@@ -45,6 +45,9 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'mean:elevation', measure: { op: 'mean', field: 'elevation' } },
     { key: 'median:elevation', measure: { op: 'median', field: 'elevation' } },
     { key: 'max:elevation', measure: { op: 'max', field: 'elevation' } },
+    // Mes poses : taux de favoris, taux de DNF (en %).
+    { key: 'mean:fav_rate', measure: { op: 'mean', field: 'fav_rate' } },
+    { key: 'mean:dnf_rate', measure: { op: 'mean', field: 'dnf_rate' } },
     { key: 'max_per_day', measure: { op: 'max_per_day' } },
     { key: 'streak', measure: { op: 'streak' } },
     { key: 'streak:current', measure: { op: 'streak', current: true } },
@@ -83,7 +86,7 @@ export const GROUP_CHOICES = Object.freeze([
     { family: 'none', dims: ['none'] },
     { family: 'time', dims: ['year', 'quarter', 'month', 'week', 'day'] },
     { family: 'cyclic', dims: ['month_of_year', 'week_of_year', 'day_of_year', 'weekday'] },
-    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
+    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'log_kind', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
     { family: 'zone', dims: ['zone_country', 'zone_region', 'zone_subregion', 'zone_grid'] },
 ]);
 
@@ -164,6 +167,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         published_month: t('Mois de publication'),
         cache: t('Cache'),
         finder: t('Visiteur'),
+        newcomer: t('Visiteur nouveau ou habitué'),
+        log_kind: t('Type de log'),
         county: t('Département'),
         zone_country: t('Pays (carte)'),
         zone_region: t('Région (carte)'),
@@ -204,6 +209,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         published_month: t('par mois de publication'),
         cache: t('par cache'),
         finder: t('par visiteur'),
+        newcomer: t('selon visiteur nouveau ou habitué'),
+        log_kind: t('par type de log'),
         county: t('par département'),
         zone_country: t('sur une carte des pays'),
         zone_region: t('sur une carte des régions'),
@@ -251,6 +258,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:elevation': t("l'altitude moyenne"),
         'median:elevation': t("l'altitude médiane"),
         'max:elevation': t("l'altitude la plus haute"),
+        'mean:fav_rate': t('le taux de favoris'),
+        'mean:dnf_rate': t('le taux de DNF'),
         max_per_day: t('le record sur une journée'),
         streak: t('la plus longue série de jours de cache'),
         'streak:current': t('la série de jours de cache en cours'),
@@ -299,6 +308,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:elevation': t('Altitude moyenne'),
         'median:elevation': t('Altitude médiane'),
         'max:elevation': t('Altitude la plus haute'),
+        'mean:fav_rate': t('Taux de favoris'),
+        'mean:dnf_rate': t('Taux de DNF'),
         max_per_day: t('Record sur une journée'),
         streak: t('Plus longue série'),
         'streak:current': t('Série en cours'),
@@ -326,6 +337,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'poses.received': t('Trouvailles reçues sur mes caches'),
         'poses.dnf': t('DNF reçus sur mes caches'),
         'poses.favorites': t('Favoris reçus sur mes caches'),
+        'poses.logs': t('Tous les logs de mes caches'),
         evolution: t('Caches publiées'),
         'evolution:archived': t('Caches archivées'),
     };
@@ -336,6 +348,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'poses.received': t('Trouvailles reçues'),
         'poses.dnf': t('DNF reçus'),
         'poses.favorites': t('Favoris reçus'),
+        'poses.logs': t('Logs'),
         evolution: t('Caches publiées'),
         'evolution:archived': t('Caches archivées'),
     };
@@ -346,6 +359,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'poses.received': t('par rapport aux trouvailles reçues'),
         'poses.dnf': t('par rapport aux DNF reçus'),
         'poses.favorites': t('par rapport aux favoris reçus'),
+        'poses.logs': t('par rapport aux logs de mes caches'),
         evolution: t('par rapport aux caches publiées'),
         'evolution:archived': t('par rapport aux caches archivées'),
     };
@@ -472,6 +486,23 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         top_finders: [t('Mes visiteurs les plus fidèles'), t('Les joueurs qui ont trouvé le plus de vos caches.')],
         owned_active: [t('Mes caches actives'), t('Combien de vos caches étaient en place, mois après mois.')],
         finds_vs_received: [t('Trouvées et reçues'), t('Vos trouvailles et celles reçues sur vos caches, année par année.')],
+        owned_by_year: [t('Que reste-t-il de mes poses ?'), t('Vos caches posées chaque année, encore actives ou archivées depuis.'), t('survie statut archivées génération')],
+        owned_lifetime: [t('Combien de temps vivent mes caches ?'), t('La durée de vie de vos caches, de la pose à leur archivage.'), t('longévité durée archivage')],
+        owned_map: [t('Où sont mes caches ?'), t('Vos caches posées, zone par zone.'), t('carte départements régions')],
+        logs_by_kind: [t('La vie de mes caches, log par log'), t('Tous les logs de vos caches chaque année : trouvailles, DNF, notes, entretiens…'), t('types de logs activité historique')],
+        maintenance_by_year: [t('Alertes et entretiens'), t("Les alertes « besoin d'entretien » reçues et vos entretiens, année par année."), t('maintenance NM needs maintenance')],
+        visitors_total: [t('Mes visiteurs'), t('Le nombre de joueurs différents qui ont trouvé vos caches.'), t('trouveurs joueurs uniques')],
+        visitors_by_year: [t('Mes visiteurs par année'), t('Les joueurs différents venus sur vos caches, année par année.'), t('trouveurs joueurs uniques')],
+        visitors_new: [t('Nouveaux visiteurs et habitués'), t("Les trouvailles reçues chaque année : la première d'un nouveau visiteur, ou celle d'un joueur déjà venu sur l'une de vos caches."), t('fidélité nouveaux trouveurs')],
+        received_weekdays: [t('Quand viennent mes visiteurs ?'), t('Les trouvailles reçues selon le jour de la semaine.'), t('semaine week-end')],
+        received_seasons: [t('La saison des visites'), t("Les trouvailles reçues selon le mois de l'année."), t('saison mois été hiver')],
+        fav_rate_total: [t('Mon taux de favoris'), t('La part des trouvailles reçues qui portent un point favori.'), t('favoris PF pourcentage')],
+        fav_rate_caches: [t('Mes caches les plus aimées'), t('Le taux de favoris de chaque cache : la part de ses trouvailles qui portent un point favori.'), t('favoris PF pourcentage classement')],
+        fav_rate_types: [t('Les types qui plaisent le plus'), t('Le taux de favoris de vos caches, type par type.'), t('favoris PF pourcentage')],
+        dnf_rate_caches: [t('Mes caches les plus coriaces'), t('Le taux de DNF de chaque cache : la part des DNF parmi ses trouvailles et DNF.'), t('difficulté échecs pourcentage')],
+        dnf_rate_difficulty: [t('La difficulté ressentie'), t('Le taux de DNF de vos caches selon leur difficulté annoncée.'), t('difficulté échecs pourcentage')],
+        received_by_age: [t("Les visites selon l'âge de la cache"), t('Les trouvailles reçues le jour de la publication, le premier mois… ou des années après.'), t('âge lancement publication')],
+        received_by_generation: [t('Les visites de chaque génération'), t("Les trouvailles reçues selon l'année de pose de la cache."), t('année de pose cohorte')],
         dnf_by_year: [t('Mes DNF par année'), t('Vos recherches infructueuses, année par année.')],
         finds_vs_dnf: [t('Trouvailles et DNF'), t('Vos réussites et vos échecs, année par année.')],
         evo_active_now: [t('Caches actives'), t('Les caches en place dans la zone, à la fin de la période.')],
@@ -552,6 +583,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         caches: t('Les caches trouvées'),
         places: t('Lieux et poseurs'),
         poses: t('Mes caches posées'),
+        poses_visitors: t('Mes visiteurs'),
+        poses_caches: t('Ce que valent mes caches'),
         dnf: t('Mes DNF'),
         zone: t('La zone au fil du temps'),
         zone_compare: t('Comparer et records'),
@@ -565,11 +598,32 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         goals: t('Objectifs et projections'),
     };
 
+    // Types de logs (POSES_LOG_KINDS de poses_dataset.py).
+    const LOG_KINDS = {
+        publish: t('Publication'),
+        find: t('Trouvaille'),
+        dnf: t('DNF'),
+        note: t('Note'),
+        owner_note: t('Note du propriétaire'),
+        alert: t("Alerte (besoin d'entretien)"),
+        maintenance: t('Entretien du propriétaire'),
+        disable: t('Désactivation'),
+        enable: t('Réactivation'),
+        unarchive: t('Désarchivage'),
+        archive: t('Archivage'),
+        reviewer: t('Log du relecteur'),
+        other: t('Autre log'),
+    };
+
     function categoryLabel(dim, key, attributeName) {
         if (key === OTHERS_KEY) return t('Autres');
         if (key === UNKNOWN_KEY) return t('Inconnu');
         if (dim === 'attribute') return t(String(attributeName ? attributeName(key) : key));
         if (dim === 'owner') return String(key);
+        // Pseudos et noms de caches : tels quels, jamais passés au catalogue.
+        if (dim === 'finder' || dim === 'cache') return String(key);
+        if (dim === 'log_kind') return LOG_KINDS[key] ?? String(key);
+        if (dim === 'newcomer') return key === 'new' ? t('Nouveau visiteur') : t('Visiteur déjà venu');
         // Case de grille : ses coordonnées (« 47,2° N · 1,5° O »).
         if (dim === 'zone_grid') {
             return cellLabel(key, { locale, north: t('N'), south: t('S'), east: t('E'), west: t('O') });
@@ -860,7 +914,11 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         }
         if (measure?.op === 'first_day') return dayFmt.format(fromDay(value));
         // Part trouvée : pourcentage à une décimale (0,4 % se distingue de 0).
-        if (measure?.op === 'found_share' || measure?.op === 'survival') return bare ? decFmt.format(value) : t('${n} %', { n: decFmt.format(value) });
+        // Taux de favoris, de DNF : de même.
+        if (measure?.op === 'found_share' || measure?.op === 'survival'
+            || (measure?.op === 'mean' && isRateField(measure.field))) {
+            return bare ? decFmt.format(value) : t('${n} %', { n: decFmt.format(value) });
+        }
         // Durée de vie, âge du parc : en années (« 0,8 an », « 4,2 ans »).
         if (((measure?.op === 'mean' || measure?.op === 'median') && measure.field === 'lifetime')
             || (measure?.op === 'active_mean' && measure.field === 'age')) {
@@ -882,7 +940,8 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
 
     // Unité d'une valeur affichée sans elle (`bare`), ou ''.
     function valueUnit(measure, normalize = 'none') {
-        if (measure?.op === 'found_share' || measure?.op === 'survival') return '%';
+        if (measure?.op === 'found_share' || measure?.op === 'survival'
+            || (measure?.op === 'mean' && isRateField(measure.field))) return '%';
         return normalize === 'per_km2' ? t('/ 1 000 km²') : '';
     }
 

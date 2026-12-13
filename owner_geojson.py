@@ -31,6 +31,7 @@ from datetime import date
 import lab_geojson
 import log_store
 import poses_dataset
+import zones
 from models import Geocache
 
 SOURCE_KIND_OWNED = "owned"
@@ -226,8 +227,10 @@ def build_owner_stats(session) -> dict:
                       for item in need_geo])
 
     my_name = (collection.account_username or "").strip().lower()
+    zone_index = zones.get_index()
+    zones_ok = zone_index.available()
     features = []
-    for cache, row, _lat, _lon in sorted(
+    for cache, row, lat, lon in sorted(
             entries, key=lambda item: (item[0].appear is None,
                                        item[0].appear or date.min,
                                        item[0].ref.gc_code)):
@@ -245,6 +248,13 @@ def build_owner_stats(session) -> dict:
             if log.kind in OWNER_EVENT_KINDS and log.day >= cache.appear
             and _by_owner(log, owner_id, my_name)]
         appear = _iso(cache.appear)
+        # Position et zones (cartes par zones de la page Statistiques) ;
+        # sans position, les zones viennent du pays et de la région seuls.
+        lat = float(lat) if lat is not None else None
+        lon = float(lon) if lon is not None else None
+        assigned = zones.NO_ZONE
+        if zones_ok and not zones.is_locationless(pick("cache_type")):
+            assigned = zone_index.assign(country=country, state=region, lat=lat, lon=lon)
         features.append({
             "type": "Feature",
             "geometry": None,
@@ -266,6 +276,9 @@ def build_owner_stats(session) -> dict:
                 "owner_states": [[_iso(day), state] for day, state, _synthetic in cache.changes],
                 "owner_events": events,
                 "found": False,
+                "lat": round(lat, 6) if lat is not None else None,
+                "lon": round(lon, 6) if lon is not None else None,
+                **dict(zip(zones.ZONE_PROPERTIES, assigned[:3])),
             },
         })
     return {"features": features, "ownedTotal": len(caches),

@@ -217,7 +217,7 @@ const EACH_YEAR = [{ kind: 'each', unit: 'year' }];
 const EVO = 'evolution:1';
 const EVO_ARCHIVED = 'evolution:1:archived';
 
-export const QUESTION_GROUPS = Object.freeze(['overview', 'compare', 'when', 'caches', 'maps', 'challenges', 'records', 'goals', 'places', 'poses', 'dnf', 'zone', 'zone_compare', 'zone_coverage', 'zone_popularity', 'zone_maps', 'zone_caches']);
+export const QUESTION_GROUPS = Object.freeze(['overview', 'compare', 'when', 'caches', 'maps', 'challenges', 'records', 'goals', 'places', 'poses', 'poses_visitors', 'poses_caches', 'dnf', 'zone', 'zone_compare', 'zone_coverage', 'zone_popularity', 'zone_maps', 'zone_caches']);
 
 export const QUESTIONS = Object.freeze([
     { id: 'total', group: 'overview', icon: 'ti-hash', size: 'S', spec: { groupBy: 'none', view: { chart: 'number' } } },
@@ -252,10 +252,31 @@ export const QUESTIONS = Object.freeze([
     // Mes poses et mes caches posées.
     { id: 'received_by_month', group: 'poses', icon: 'ti-map-pin-check', size: 'M', spec: { source: 'poses.received', groupBy: 'month', view: { chart: 'bar' } } },
     { id: 'favorites_total', group: 'poses', icon: 'ti-heart', size: 'S', spec: { source: 'poses.favorites', groupBy: 'none', view: { chart: 'number' } } },
-    { id: 'top_caches', group: 'poses', icon: 'ti-map-pins', size: 'M', spec: { source: 'poses.received', groupBy: 'cache', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
-    { id: 'top_finders', group: 'poses', icon: 'ti-user-heart', size: 'M', spec: { source: 'poses.received', groupBy: 'finder', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
     { id: 'owned_active', group: 'poses', icon: 'ti-activity', size: 'M', spec: { source: 'owned', measure: { op: 'active' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'area' } } },
+    { id: 'owned_by_year', group: 'poses', icon: 'ti-stack-2', size: 'M', spec: { source: 'owned', groupBy: 'year', splitBy: 'status', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
+    { id: 'owned_lifetime', group: 'poses', icon: 'ti-hourglass-low', size: 'M', spec: { source: 'owned', groupBy: 'lifetime', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal' } } },
+    { id: 'owned_map', group: 'poses', icon: 'ti-map-2', size: 'L', spec: { source: 'owned', groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } },
+    { id: 'logs_by_kind', group: 'poses', icon: 'ti-timeline', size: 'L', spec: { source: 'poses.logs', groupBy: 'year', splitBy: 'log_kind', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
+    { id: 'maintenance_by_year', group: 'poses', icon: 'ti-alert-triangle', size: 'M', spec: { source: 'poses.logs', groupBy: 'year', splitBy: 'log_kind', filters: { log_kind: ['alert', 'maintenance'] }, periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'finds_vs_received', group: 'poses', icon: 'ti-arrows-exchange', size: 'M', spec: { source: 'finds', extraSources: ['poses.received'], groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+
+    // Mes visiteurs (logs reçus sur mes caches).
+    { id: 'visitors_total', group: 'poses_visitors', icon: 'ti-users', size: 'S', spec: { source: 'poses.received', measure: { op: 'distinct', field: 'finder' }, groupBy: 'none', view: { chart: 'number' } } },
+    { id: 'visitors_by_year', group: 'poses_visitors', icon: 'ti-users-group', size: 'M', spec: { source: 'poses.received', measure: { op: 'distinct', field: 'finder' }, groupBy: 'year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'visitors_new', group: 'poses_visitors', icon: 'ti-user-plus', size: 'M', spec: { source: 'poses.received', groupBy: 'year', splitBy: 'newcomer', periods: [{ kind: 'all' }], view: { chart: 'bar', stack: true } } },
+    { id: 'top_finders', group: 'poses_visitors', icon: 'ti-user-heart', size: 'M', spec: { source: 'poses.received', groupBy: 'finder', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
+    { id: 'received_weekdays', group: 'poses_visitors', icon: 'ti-calendar-week', size: 'M', spec: { source: 'poses.received', groupBy: 'weekday', view: { chart: 'bar' } } },
+    { id: 'received_seasons', group: 'poses_visitors', icon: 'ti-calendar-month', size: 'M', spec: { source: 'poses.received', groupBy: 'month_of_year', view: { chart: 'bar' } } },
+
+    // Ce que valent mes caches : popularité, difficulté ressentie, âge.
+    { id: 'top_caches', group: 'poses_caches', icon: 'ti-map-pins', size: 'M', spec: { source: 'poses.received', groupBy: 'cache', view: { chart: 'bar', orientation: 'horizontal', top: 10 } } },
+    { id: 'fav_rate_total', group: 'poses_caches', icon: 'ti-heart', size: 'S', spec: { source: 'poses.received', measure: { op: 'mean', field: 'fav_rate' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
+    { id: 'fav_rate_caches', group: 'poses_caches', icon: 'ti-trophy', size: 'M', spec: { source: 'poses.received', measure: { op: 'mean', field: 'fav_rate' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'fav_rate_types', group: 'poses_caches', icon: 'ti-category', size: 'M', spec: { source: 'poses.received', measure: { op: 'mean', field: 'fav_rate' }, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value' } } },
+    { id: 'dnf_rate_caches', group: 'poses_caches', icon: 'ti-mood-sad', size: 'M', spec: { source: 'poses.logs', measure: { op: 'mean', field: 'dnf_rate' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'dnf_rate_difficulty', group: 'poses_caches', icon: 'ti-stairs-up', size: 'M', spec: { source: 'poses.logs', measure: { op: 'mean', field: 'dnf_rate' }, groupBy: 'difficulty', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'received_by_age', group: 'poses_caches', icon: 'ti-hourglass', size: 'M', spec: { source: 'poses.received', groupBy: 'age', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    { id: 'received_by_generation', group: 'poses_caches', icon: 'ti-calendar-stats', size: 'M', spec: { source: 'poses.received', groupBy: 'published_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
 
     // Mes cartes : zones colorées (chart_zones.mjs), sur tout l'historique.
     // Le niveau le plus fin s'adapte aux données : un pays sans découpage plus
@@ -433,7 +454,7 @@ export function dashboardSources(dashboard) {
     if (dashboard?.kind === 'evolution' && dashboard.dataset) {
         return [evolutionSource(dashboard.dataset), evolutionSource(dashboard.dataset, { archived: true })];
     }
-    return ['finds', 'dnf', 'owned', 'poses.received', 'poses.dnf', 'poses.favorites'];
+    return ['finds', 'dnf', 'owned', 'poses.received', 'poses.dnf', 'poses.favorites', 'poses.logs'];
 }
 
 // La description respecte-t-elle la famille du tableau ?
