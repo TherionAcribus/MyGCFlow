@@ -31,6 +31,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import threading
 from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
@@ -612,6 +613,25 @@ def clear_memo() -> None:
 # Lignes par morceau produit : le corps complet n'est jamais matérialisé.
 _EXPORT_CHUNK = 500
 
+# Nombre simple écrit en texte (« -5 », « +3,2 », « -12 % ») : pas une
+# formule, il reste tel quel — même règle que csv_cell.mjs côté client.
+_SIMPLE_NUMBER_RE = re.compile(r"^[+-]?\d+(?:[.,]\d+)?(?:\s*%)?$")
+# Caractères qui font d'une cellule une formule (ou une erreur d'import)
+# dans un tableur.
+_FORMULA_HEAD_RE = re.compile(r"^[=+\-@\t\r]")
+
+
+def _csv_text(value) -> str:
+    """Texte de cellule neutralisé contre les cellules-formules : un texte
+    tiers (nom de cache, pseudo d'un trouveur) commençant par =, +, -, @,
+    une tabulation ou un retour chariot serait interprété comme une formule
+    par Excel — la cellule est préfixée d'une apostrophe. L'échappement des
+    guillemets et séparateurs reste celui du module csv."""
+    s = value or ""
+    if _FORMULA_HEAD_RE.match(s) and not _SIMPLE_NUMBER_RE.match(s):
+        return "'" + s
+    return s
+
 
 def export_csv(session) -> Iterator[str]:
     """CSV des caches posées, produit en flux (morceaux de texte UTF-8).
@@ -696,21 +716,21 @@ def export_csv(session) -> Iterator[str]:
             status = _STATE_BY_STATUS.get((ref.status or "").lower(), STATE_ACTIVE)
         writer.writerow((
             ref.gc_code,
-            pick("name", "cache_name") or "",
-            pick("cache_type") or "",
-            pick("container") or "",
+            _csv_text(pick("name", "cache_name")),
+            _csv_text(pick("cache_type")),
+            _csv_text(pick("container")),
             "" if difficulty is None else f"{difficulty:g}",
             "" if terrain is None else f"{terrain:g}",
             "" if lat is None else repr(float(lat)),
             "" if lon is None else repr(float(lon)),
-            pick("country") or "",
-            pick("state") or "",
+            _csv_text(pick("country")),
+            _csv_text(pick("state")),
             cache.appear.isoformat() if cache.appear is not None else "",
             appear_sources.get(cache.appear_source, ""),
             status_labels.get(status, ""),
             finds, favorites, dnf, len(cache.logs),
             first_find.day.isoformat() if first_find else "",
-            (first_find.author_name or "") if first_find else "",
+            _csv_text(first_find.author_name) if first_find else "",
             cache.logs[-1].day.isoformat() if cache.logs else "",
         ))
         pending += 1

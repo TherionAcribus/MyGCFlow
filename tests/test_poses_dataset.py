@@ -625,6 +625,33 @@ class ExportCsvTests(_Base):
         self.assertEqual(c[16], "0")
         self.assertEqual(c[19], "")
 
+    def test_formula_cells_are_neutralized(self):
+        # Un texte commençant par =, +, -, @ serait une formule pour Excel :
+        # préfixé d'une apostrophe (même règle que csv_cell.mjs). Un nombre
+        # simple écrit en texte n'est pas une formule : inchangé.
+        doc = _doc()
+        doc["caches"][0]["name"] = "=HYPERLINK cache"          # GCP0001
+        doc["caches"][1]["name"] = "-5"                        # GCP0002, simple nombre
+        for log in doc["logs"]:
+            if log["gc_code"] == "GCP0001" and (log.get("author") or {}).get("name") == "Alice":
+                log["author"]["name"] = "@somme(1;2)"
+                break
+        self._commit(doc)
+        c = self._row_of("GCP0001")
+        self.assertEqual(c[1], "'=HYPERLINK cache")
+        self.assertEqual(c[18], "'@somme(1;2)")
+        self.assertEqual(self._row_of("GCP0002")[1], "-5")
+
+    def test_csv_text_unit_rule(self):
+        self.assertEqual(pd._csv_text("=1+1"), "'=1+1")
+        self.assertEqual(pd._csv_text("+cmd"), "'+cmd")
+        self.assertEqual(pd._csv_text("-x"), "'-x")
+        self.assertEqual(pd._csv_text("\tnom"), "'\tnom")
+        self.assertEqual(pd._csv_text("-5"), "-5")
+        self.assertEqual(pd._csv_text("-12 %"), "-12 %")
+        self.assertEqual(pd._csv_text(""), "")
+        self.assertEqual(pd._csv_text(None), "")
+
 
 class ApiTests(_Base):
     def test_page_carries_its_mode_and_link(self):
