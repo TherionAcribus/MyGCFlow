@@ -60,6 +60,21 @@ class UiLocalizationTests(unittest.TestCase):
         ):
             self.assertIn(msgid, msgids)
 
+    def test_update_version_heading_is_marked_for_babel_extraction(self):
+        extracted = extract_from_file(
+            "javascript",
+            ROOT / "static" / "js" / "update_checker.mjs",
+            keywords={"t": None},
+            comment_tags=(),
+            options={},
+        )
+        msgids = {
+            message if isinstance(message, str) else message[0]
+            for _, message, _, _ in extracted
+        }
+
+        self.assertIn("Version ${version}", msgids)
+
     def test_english_catalog_translates_preferences_and_toasts(self):
         catalog = gettext.translation(
             "messages",

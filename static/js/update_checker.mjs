@@ -172,9 +172,10 @@ function formatReleaseDate(isoDate) {
 function changelogSection(version) {
     const changelog = Array.isArray(version.changelog) ? version.changelog : [];
     const releaseDate = formatReleaseDate(version.release_date);
+    const title = t('Version ${version}', { version: version.version || '' });
     return `
         <div class="version-changelog">
-            <h6>Version ${version.version || ''}</h6>
+            <h6>${title}</h6>
             ${releaseDate ? `<div class="release-date">${releaseDate}</div>` : ''}
             ${changelog.length > 0 ? `
                 <ul class="changelog-list">

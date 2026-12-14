@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 11:44+0100\n"
+"POT-Creation-Date: 2026-12-14 12:30+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -15390,7 +15390,7 @@ msgstr "New version ${version} found"
 msgid "Votre application est à jour"
 msgstr "Your application is up to date"
 
-#: static/js/update_checker.mjs:139 static/js/update_checker.mjs:326
+#: static/js/update_checker.mjs:139 static/js/update_checker.mjs:327
 msgid "Version actuelle"
 msgstr "Current version"
 
@@ -15399,41 +15399,46 @@ msgstr "Current version"
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "New version ${version} from ${date} found"
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:468
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:469
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Update available"
 
-#: static/js/update_checker.mjs:256
+#: static/js/update_checker.mjs:196
+#, python-brace-format
+msgid "Version ${version}"
+msgstr "Version ${version}"
+
+#: static/js/update_checker.mjs:257
 #, python-brace-format
 msgid "Nouveautés de la version ${version}"
 msgstr "What’s new in version ${version}"
 
-#: static/js/update_checker.mjs:257
+#: static/js/update_checker.mjs:258
 msgid "C’est parti"
 msgstr "Let’s go"
 
-#: static/js/update_checker.mjs:325
+#: static/js/update_checker.mjs:326
 msgid "🚀 Mise à jour disponible !"
 msgstr "🚀 Update available!"
 
-#: static/js/update_checker.mjs:327
+#: static/js/update_checker.mjs:328
 msgid "Dernière version"
 msgstr "Latest version"
 
-#: static/js/update_checker.mjs:328
+#: static/js/update_checker.mjs:329
 msgid "Nouveautés et améliorations"
 msgstr "New features and improvements"
 
-#: static/js/update_checker.mjs:329
+#: static/js/update_checker.mjs:330
 msgid "Télécharger la mise à jour"
 msgstr "Download update"
 
-#: static/js/update_checker.mjs:330
+#: static/js/update_checker.mjs:331
 msgid "Autres formats"
 msgstr "Other formats"
 
-#: static/js/update_checker.mjs:331
+#: static/js/update_checker.mjs:332
 msgid ""
 "Version portable détectée : fermez MyGCFlow, remplacez le dossier "
 "portable actuel par celui de l’archive décompressée, puis relancez "
@@ -15443,11 +15448,11 @@ msgstr ""
 "folder with the one from the extracted archive, then run MyGCFlow.exe "
 "again. Your data and settings are kept separately."
 
-#: static/js/update_checker.mjs:332
+#: static/js/update_checker.mjs:333
 msgid "Vérifier le téléchargement"
 msgstr "Verify the download"
 
-#: static/js/update_checker.mjs:333
+#: static/js/update_checker.mjs:334
 msgid ""
 "Après téléchargement, comparez cette empreinte à celle calculée par votre"
 " système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
@@ -15456,27 +15461,27 @@ msgstr ""
 "After downloading, compare this checksum with the one computed by your "
 "system, for example using Get-FileHash on Windows or sha256sum on Linux."
 
-#: static/js/update_checker.mjs:334
+#: static/js/update_checker.mjs:335
 msgid "Copier l’empreinte"
 msgstr "Copy the checksum"
 
-#: static/js/update_checker.mjs:335
+#: static/js/update_checker.mjs:336
 msgid "Ignorer cette version"
 msgstr "Skip this version"
 
-#: static/js/update_checker.mjs:336
+#: static/js/update_checker.mjs:337
 msgid "Plus tard"
 msgstr "Later"
 
-#: static/js/update_checker.mjs:450
+#: static/js/update_checker.mjs:451
 msgid "Empreinte copiée"
 msgstr "Checksum copied"
 
-#: static/js/update_checker.mjs:452
+#: static/js/update_checker.mjs:453
 msgid "Impossible de copier l’empreinte."
 msgstr "Unable to copy the checksum."
 
-#: static/js/update_checker.mjs:467
+#: static/js/update_checker.mjs:468
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "You will no longer be notified about this version."
 

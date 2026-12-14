@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 11:44+0100\n"
+"POT-Creation-Date: 2026-12-14 12:30+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14982,7 +14982,7 @@ msgstr ""
 msgid "Votre application est à jour"
 msgstr ""
 
-#: static/js/update_checker.mjs:139 static/js/update_checker.mjs:326
+#: static/js/update_checker.mjs:139 static/js/update_checker.mjs:327
 msgid "Version actuelle"
 msgstr ""
 
@@ -14991,79 +14991,84 @@ msgstr ""
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr ""
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:468
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:469
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr ""
 
-#: static/js/update_checker.mjs:256
+#: static/js/update_checker.mjs:196
+#, python-brace-format
+msgid "Version ${version}"
+msgstr ""
+
+#: static/js/update_checker.mjs:257
 #, python-brace-format
 msgid "Nouveautés de la version ${version}"
 msgstr ""
 
-#: static/js/update_checker.mjs:257
+#: static/js/update_checker.mjs:258
 msgid "C’est parti"
 msgstr ""
 
-#: static/js/update_checker.mjs:325
+#: static/js/update_checker.mjs:326
 msgid "🚀 Mise à jour disponible !"
 msgstr ""
 
-#: static/js/update_checker.mjs:327
+#: static/js/update_checker.mjs:328
 msgid "Dernière version"
 msgstr ""
 
-#: static/js/update_checker.mjs:328
+#: static/js/update_checker.mjs:329
 msgid "Nouveautés et améliorations"
 msgstr ""
 
-#: static/js/update_checker.mjs:329
+#: static/js/update_checker.mjs:330
 msgid "Télécharger la mise à jour"
 msgstr ""
 
-#: static/js/update_checker.mjs:330
+#: static/js/update_checker.mjs:331
 msgid "Autres formats"
 msgstr ""
 
-#: static/js/update_checker.mjs:331
+#: static/js/update_checker.mjs:332
 msgid ""
 "Version portable détectée : fermez MyGCFlow, remplacez le dossier "
 "portable actuel par celui de l’archive décompressée, puis relancez "
 "MyGCFlow.exe. Vos données et réglages sont conservés séparément."
 msgstr ""
 
-#: static/js/update_checker.mjs:332
+#: static/js/update_checker.mjs:333
 msgid "Vérifier le téléchargement"
 msgstr ""
 
-#: static/js/update_checker.mjs:333
+#: static/js/update_checker.mjs:334
 msgid ""
 "Après téléchargement, comparez cette empreinte à celle calculée par votre"
 " système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
 "Linux."
 msgstr ""
 
-#: static/js/update_checker.mjs:334
+#: static/js/update_checker.mjs:335
 msgid "Copier l’empreinte"
 msgstr ""
 
-#: static/js/update_checker.mjs:335
+#: static/js/update_checker.mjs:336
 msgid "Ignorer cette version"
 msgstr ""
 
-#: static/js/update_checker.mjs:336
+#: static/js/update_checker.mjs:337
 msgid "Plus tard"
 msgstr ""
 
-#: static/js/update_checker.mjs:450
+#: static/js/update_checker.mjs:451
 msgid "Empreinte copiée"
 msgstr ""
 
-#: static/js/update_checker.mjs:452
+#: static/js/update_checker.mjs:453
 msgid "Impossible de copier l’empreinte."
 msgstr ""
 
-#: static/js/update_checker.mjs:467
+#: static/js/update_checker.mjs:468
 msgid "Vous ne serez plus averti pour cette version."
 msgstr ""
 
