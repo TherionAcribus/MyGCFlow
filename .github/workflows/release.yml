@@ -217,6 +217,17 @@ jobs:
           # et <version>.de.md sont assemblées avec lui par release_notes.py :
           # une section repliable par langue sur GitHub, la seule langue de
           # l'interface dans l'application.
+          python3 -m pip install "$(grep '^packaging==' requirements.txt)" >/dev/null
+          prerelease_args=()
+          if python3 - "${{ steps.version.outputs.version }}" <<'PY'
+          import sys
+          from packaging.version import Version
+          sys.exit(0 if Version(sys.argv[1]).is_prerelease else 1)
+          PY
+          then
+            prerelease_args=(--prerelease)
+            echo "Version de prépublication : la Release sera marquée pre-release."
+          fi
           notes="docs/release_notes/${{ steps.version.outputs.version }}.md"
           if [ -f "$notes" ]; then
             body="$RUNNER_TEMP/release-notes.md"
@@ -229,4 +240,5 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "MyGCFlow ${{ steps.version.outputs.version }}" \
+            "${prerelease_args[@]}" \
             "${notes_args[@]}"

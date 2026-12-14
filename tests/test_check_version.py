@@ -248,6 +248,33 @@ class FetchVersionInfoTests(unittest.TestCase):
         self.assertFalse(fetch_version_info("1.0.0")["update_available"])
 
     @patch("options.requests.get")
+    def test_prerelease_is_ignored(self, mock_get):
+        """Comme `/releases/latest` utilisé par le site : pas de RC poussée à tous."""
+        mock_get.return_value = _fake_response([_release("v2.0.0", prerelease=True)])
+
+        self.assertFalse(fetch_version_info("1.0.0")["update_available"])
+
+    @patch("options.requests.get")
+    def test_semantic_prerelease_is_ignored_even_without_the_github_flag(self, mock_get):
+        """La case GitHub peut être oubliée : 2.0b1 ne doit pas partir chez tous."""
+        mock_get.return_value = _fake_response([_release("v2.0b1", prerelease=False)])
+
+        self.assertFalse(fetch_version_info("1.0.0")["update_available"])
+
+    @patch("options.requests.get")
+    def test_stable_release_wins_over_a_newer_prerelease(self, mock_get):
+        mock_get.return_value = _fake_response([
+            _release("v2.0.0", prerelease=True),
+            _release("v1.5.0"),
+        ])
+
+        result = fetch_version_info("1.0.0")
+
+        self.assertTrue(result["update_available"])
+        self.assertEqual(result["latest_version"]["version"], "1.5.0")
+        self.assertEqual([v["version"] for v in result["versions"]], ["1.5.0"])
+
+    @patch("options.requests.get")
     def test_falls_back_to_release_page_without_installer_asset(self, mock_get):
         mock_get.return_value = _fake_response([
             _release("v1.1.0", assets=[_asset("MyGCFlow-1.1.0-portable.zip")])

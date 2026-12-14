@@ -128,7 +128,12 @@ dist\MyGCFlow\MyGCFlow.exe
    (chemin enregistré dans la clé de désinstallation, ou `unins000.exe` à
    côté de l'exécutable) → installeur ; archive portable → zip `-portable`.
    Si ce zip venait à manquer, la copie portable retombe sur la page de la
-   Release plutôt que sur l'installeur.
+   Release plutôt que sur l'installeur. Les Releases marquées *pre-release*
+   sont ignorées par l'application, comme par le site qui lit
+   `/releases/latest` : une RC n'est jamais poussée à tous les utilisateurs.
+   Le workflow marque automatiquement une version PEP 440 de prépublication
+   (`1.0b1`, `1.0rc1`…) ; même si ce marquage venait à manquer,
+   l'application ignore aussi ces numéros de préversion.
    La Release créée est **la** source de la vérification des mises à jour
    (`options.py` lit `api.github.com/repos/<owner>/<repo>/releases`) : rien
    d'autre à publier, et rien qui puisse diverger de ce qu'a construit la CI.
@@ -270,6 +275,3 @@ le navigateur peuvent garder l'ancienne icône en cache quelque temps.
   fichiers. Le lien de téléchargement est en HTTPS et restreint aux domaines
   GitHub (`ALLOWED_DOWNLOAD_HOSTS` dans `options.py`), mais rien ne permet à
   l'utilisateur de vérifier le binaire qu'il a récupéré.
-- **Préversions** : une Release marquée *pre-release* est annoncée comme les
-  autres. Pour ne pas pousser une RC à tout le monde, filtrer sur le champ
-  `prerelease` que `_release_entry()` renvoie déjà.

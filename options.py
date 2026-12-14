@@ -241,11 +241,13 @@ def _download_kind(asset_name):
 
 def _release_entry(release, locale=None, windows_package="unknown"):
     """Release GitHub convertie en entrée exploitable, ou None si inutilisable."""
-    if not isinstance(release, dict) or release.get('draft'):
+    if not isinstance(release, dict) or release.get('draft') or release.get('prerelease'):
         return None
     version = _version_of(release.get('tag_name'))
     if version is None:
         logging.debug("Release ignorée : tag illisible (%r).", release.get('tag_name'))
+        return None
+    if version.is_prerelease:
         return None
 
     download_url = ''
@@ -276,7 +278,6 @@ def _release_entry(release, locale=None, windows_package="unknown"):
         'download_url': _text(download_url or release_url),
         'download_kind': _download_kind(asset_name),
         'release_url': _text(release_url),
-        'prerelease': bool(release.get('prerelease')),
     }
 
 

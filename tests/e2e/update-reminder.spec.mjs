@@ -31,7 +31,6 @@ function updatePayload({ checked = true, skipped = false, downloadKind = 'window
       download_url: latest.download_url,
       download_kind: latest.download_kind,
       release_url: latest.release_url,
-      prerelease: false,
     }],
   };
 }
