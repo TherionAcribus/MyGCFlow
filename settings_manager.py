@@ -247,16 +247,111 @@ def atomic_write(path: Path, data: str) -> None:
         tmp.unlink(missing_ok=True)
 
 
-def read_json(path: Path) -> dict:
-    if not path.exists():
+def corrupt_side_path(path: Path) -> Path:
+    """Emplacement où un fichier illisible est conservé (`<nom>.corrupt`)."""
+    return path.with_name(path.name + ".corrupt")
+
+
+def _set_aside_corrupt_file(path: Path) -> bool:
+    """Met de côté un fichier corrompu ; False si le renommage a échoué.
+
+    Écrase un `.corrupt` plus ancien : seule la corruption la plus récente est
+    utile — c'est elle qui contient les dernières modifications de l'utilisateur.
+    """
+    try:
+        path.replace(corrupt_side_path(path))
+        return True
+    except OSError:
+        return False
+
+
+def _is_corrupt_json_file(path: Path) -> bool:
+    """True si le fichier a été lu mais n'est pas un objet JSON valide.
+
+    Une erreur de lecture ne dit rien du contenu (verrouillage transitoire) :
+    elle n'est pas une preuve de corruption, et ne doit surtout pas envoyer
+    un fichier valide dans le `.corrupt`.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    try:
+        return not isinstance(json.loads(text), dict)
+    except (ValueError, RecursionError):
+        return True
+
+
+def _restore_json_backup(path: Path) -> dict:
+    """Rétablit un fichier JSON corrompu depuis la copie `.bak`, si elle est valide.
+
+    La copie est relue en mémoire AVANT tout déplacement, puis le corrompu est
+    mis de côté (`<nom>.corrupt` — preuve pour une récupération manuelle) et
+    seulement ensuite la copie est réécrite. Dans cet ordre, atomic_write ne
+    recopie pas le corrompu dans le `.bak` (il n'y a plus de fichier à cet
+    emplacement), qui reste la dernière copie valide — le défaut historique :
+    le corrompu partait dans le `.bak` et il ne restait plus rien de sain.
+    Sans copie valide, retourne {} (valeurs par défaut) comme avant.
+    """
+    logging.getLogger(__name__).warning(
+        "Fichier JSON illisible : %s — tentative de restauration depuis la copie de sauvegarde", path)
+    backup_text = None
+    backup_data = None
+    try:
+        candidate = backup_path(path).read_text(encoding="utf-8")
+        parsed = json.loads(candidate)
+        if isinstance(parsed, dict):
+            backup_text, backup_data = candidate, parsed
+    except (OSError, ValueError, RecursionError):
+        pass
+    if not _set_aside_corrupt_file(path):
+        # Renommage impossible (fichier verrouillé) : ne pas écrire non plus —
+        # atomic_write recopierait le corrompu par-dessus la copie valide.
+        return {}
+    if backup_text is None:
         return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+        atomic_write(path, backup_text)
+    except OSError:
         return {}
+    logging.getLogger(__name__).info(
+        "Fichier %s restauré depuis sa copie de sauvegarde", path)
+    return backup_data
+
+
+def read_json(path: Path) -> dict:
+    if not path.exists():
+        # Un fichier absent ne tente JAMAIS une restauration : sa suppression
+        # peut être voulue (purge d'un thème, reset) et ne doit pas revenir.
+        return {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        # Lecture impossible (verrouillage transitoire, droits) : sans contenu
+        # lu, rien ne permet de conclure à une corruption.
+        return {}
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        data = None
+    if isinstance(data, dict):
+        return data
+    # Le fichier a été lu mais n'est pas un objet JSON : il est corrompu —
+    # faute de frappe (settings.json est éditable à la main) ou écriture
+    # interrompue. Un JSON valide qui n'est pas un objet ([1, 2], null…) est
+    # tout aussi inutilisable ici.
+    return _restore_json_backup(path)
 
 
 def write_json(path: Path, obj: dict) -> None:
+    # Un fichier devenu corrompu depuis la dernière lecture (édition manuelle
+    # en cours de session) ne doit pas être recopié dans le `.bak` par
+    # atomic_write : il est mis de côté d'abord, comme à la lecture. Si le
+    # renommage échoue, l'écriture est tout de même tentée — le `.bak` y perd
+    # la dernière copie valide, mais refuser l'écriture perdrait la
+    # préférence que l'utilisateur vient de régler.
+    if path.exists() and _is_corrupt_json_file(path):
+        _set_aside_corrupt_file(path)
     atomic_write(path, json.dumps(obj, ensure_ascii=False, indent=2))
 
 

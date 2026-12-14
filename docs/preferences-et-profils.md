@@ -48,6 +48,29 @@ lui-même (colonnes `playback` et `photo_display`, surcharges éparses en
 base de données), automatiquement ; sans parcours ouvert, il écrit le
 défaut global. Ces réglages portent la pastille « Parcours ».
 
+## Fichier illisible : restauration depuis la copie `.bak`
+
+`settings.json` et les fichiers de thèmes sont éditables à la main, et une
+faute de frappe ne doit pas tout faire perdre. Chaque écriture passe par
+`atomic_write()` (temporaire puis remplacement), qui laisse la version
+précédente dans `<fichier>.bak`. À la lecture (`read_json()`), un fichier
+présent mais qui n'est pas un objet JSON valide est **corrompu** : il est mis
+de côté sous `<nom>.corrupt` — la preuve reste disponible pour une
+récupération manuelle, c'est lui qui contient les dernières modifications — et
+la copie `.bak`, si elle est valide, est réécrite à sa place. L'ordre est
+important : copie relue en mémoire d'abord, corrompu déplacé ensuite,
+réécriture enfin — ainsi `atomic_write()` ne recopie jamais le corrompu dans
+le `.bak`, qui reste la dernière copie valide (le défaut historique : le
+corrompu partait dans le `.bak` et il ne restait plus rien de sain). Sans
+copie valide, les valeurs par défaut s'appliquent comme avant. Une erreur de
+lecture (verrouillage transitoire) n'est pas une corruption : le fichier n'est
+ni déplacé ni restauré, et un fichier absent ne restaure jamais — sa
+suppression peut être voulue. La même protection veille à l'écriture
+(`write_json()`) pour une corruption survenue entre la lecture et
+l'enregistrement. La restauration ramène l'avant-dernière écriture : la
+dernière n'existe plus que dans le `.corrupt`. Le mécanisme est testé dans
+`tests/test_profile_storage.py` (`CorruptJsonRecoveryTests`).
+
 ## Le plan de timing partagé
 
 `static/js/video_timing.mjs` est la **source de vérité unique** pour tout ce

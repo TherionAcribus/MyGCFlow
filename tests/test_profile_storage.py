@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 import threading
@@ -127,6 +128,115 @@ class ProfileFilesCleanupTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(len(errors), 5)
         self.assertEqual(self.manager.load_profile("Gamma").uid, results[0].uid)
+
+
+class CorruptJsonRecoveryTests(unittest.TestCase):
+    """Un fichier de préférences corrompu ne doit pas tout faire perdre.
+
+    settings.json et les fichiers de thèmes sont éditables à la main : une
+    faute de frappe ne doit effacer ni les préférences (la copie `.bak` est
+    restaurée) ni la preuve (le contenu corrompu est conservé sous
+    `<nom>.corrupt`), et le `.bak` ne doit jamais être recopié par-dessus la
+    dernière copie valide.
+    """
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-corrupt-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+        self.profiles_dir = tmp / "profiles"
+
+    def _corrupt(self, path, content="{pas du json"):
+        # Corruption externe (édition manuelle) : écriture directe, qui ne
+        # passe ni par write_json ni par atomic_write.
+        path.write_text(content, encoding="utf-8")
+
+    def _corrupt_side_file(self, path):
+        return path.with_name(path.name + ".corrupt")
+
+    def test_corrupt_settings_are_restored_from_the_backup(self):
+        path = settings_manager.SETTINGS_PATH
+        settings_manager.write_json(path, {"theme": "dark", "examples_seeded": True,
+                                           "examples_version": settings_manager.EXAMPLES_VERSION})
+        settings_manager.write_json(path, {"theme": "light", "examples_seeded": True,
+                                           "examples_version": settings_manager.EXAMPLES_VERSION})
+        # Le .bak contient la première version (« dark »), le fichier la seconde.
+        self._corrupt(path)
+
+        settings = self.manager.get_app_settings()
+
+        # Ni les valeurs par défaut (« system »), ni le contenu corrompu :
+        # la dernière copie valide.
+        self.assertEqual(settings.theme, "dark")
+        # Le fichier est réparé : la lecture suivante ne repasse pas par la restauration.
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["theme"], "dark")
+        # La preuve de la corruption est conservée pour une récupération manuelle.
+        self.assertEqual(self._corrupt_side_file(path).read_text(encoding="utf-8"), "{pas du json")
+        # La copie de sauvegarde n'a pas été écrasée par le contenu corrompu.
+        self.assertEqual(json.loads(backup_path(path).read_text(encoding="utf-8"))["theme"], "dark")
+
+    def test_corrupt_settings_without_a_backup_fall_back_to_defaults(self):
+        path = settings_manager.SETTINGS_PATH
+        # Une seule écriture depuis le départ (celle du setUp) : pas de .bak.
+        self.assertFalse(backup_path(path).exists())
+        self._corrupt(path)
+
+        settings = self.manager.get_app_settings()
+
+        self.assertEqual(settings.theme, "system")
+        # Le corrompu est tout de même mis de côté : l'écriture suivante ne
+        # peut pas le recopier dans un futur .bak, et la preuve survit.
+        self.assertTrue(self._corrupt_side_file(path).exists())
+
+    def test_a_valid_json_non_object_is_treated_as_corrupt(self):
+        path = settings_manager.SETTINGS_PATH
+        self._corrupt(path, "[1, 2]")
+
+        settings = self.manager.get_app_settings()
+
+        self.assertEqual(settings.theme, "system")
+        self.assertEqual(self._corrupt_side_file(path).read_text(encoding="utf-8"), "[1, 2]")
+
+    def test_a_write_does_not_copy_a_corrupt_file_over_the_backup(self):
+        path = settings_manager.SETTINGS_PATH
+        settings_manager.write_json(path, {"theme": "dark"})
+        settings_manager.write_json(path, {"theme": "light"})
+        self._corrupt(path)
+
+        # Écriture SANS lecture préalable (la corruption est survenue entre
+        # les deux) : le .bak doit rester la dernière copie valide.
+        settings_manager.write_json(path, {"theme": "light"})
+
+        self.assertEqual(json.loads(backup_path(path).read_text(encoding="utf-8"))["theme"], "dark")
+        self.assertEqual(self._corrupt_side_file(path).read_text(encoding="utf-8"), "{pas du json")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["theme"], "light")
+
+    def test_a_corrupt_profile_is_restored_from_its_backup(self):
+        prof = self.manager.create_profile("Alpha")
+        first_color = prof.points.color
+        prof.points.color = "#112233"
+        self.manager.save_profile(prof)
+        path = self.profiles_dir / "Alpha.json"
+        # Le .bak contient la couleur d'origine, le fichier #112233.
+        self._corrupt(path)
+
+        loaded = self.manager.load_profile("Alpha")
+
+        self.assertEqual(loaded.points.color, first_color)
+        self.assertEqual(loaded.uid, prof.uid)
+        self.assertTrue(self._corrupt_side_file(path).exists())
 
 
 if __name__ == "__main__":
