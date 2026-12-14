@@ -16,6 +16,7 @@ from dataclasses import asdict, replace
 
 from settings_manager import (
     AppSettings,
+    CorruptProfileError,
     InvalidProfileNameError,
     PREF_SPECS,
     PROFILE_MODES,
@@ -211,6 +212,8 @@ def api_get_profile(name: str):
         prof = settings_manager.load_profile(name)
     except FileNotFoundError as e:
         return jsonify({'error': 'Profile not found', 'message': str(e)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'error': 'Profile unreadable', 'message': str(e)}), 422
     return jsonify(settings_manager._profile_to_dict(prof))
 
 
@@ -220,6 +223,8 @@ def api_get_profile_by_uid(uid: str):
         prof = settings_manager.load_profile_by_uid(uid)
     except FileNotFoundError as e:
         return jsonify({'error': 'Profile not found', 'message': str(e)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'error': 'Profile unreadable', 'message': str(e)}), 422
     return jsonify(settings_manager._profile_to_dict(prof))
 
 
@@ -232,6 +237,9 @@ def api_create_profile():
         prof = settings_manager.create_profile(name, base, data.get('mode'))
     except InvalidProfileNameError as e:
         return jsonify({'success': False, 'message': str(e)}), 400
+    except CorruptProfileError as e:
+        # Le thème demandé comme base est illisible.
+        return jsonify({'success': False, 'message': str(e)}), 422
     except ValueError as e:
         return jsonify({'success': False, 'message': str(e)}), 409
     # L'uid et la version sont renvoyés : le client en fait immédiatement le
@@ -248,6 +256,8 @@ def api_save_profile(name: str):
         prof = settings_manager.load_profile(name)
     except FileNotFoundError as e:
         return jsonify({'success': False, 'message': str(e)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'success': False, 'message': str(e)}), 422
 
     # Le renommage n'est pas géré ici (il déplacerait le fichier sous le nom
     # d'un profil potentiellement inexistant côté serveur) : passer par
@@ -290,6 +300,8 @@ def api_rename_profile(name: str):
         prof = settings_manager.rename_profile(name, new_name)
     except FileNotFoundError as e:
         return jsonify({'success': False, 'message': str(e)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'success': False, 'message': str(e)}), 422
     except InvalidProfileNameError as e:
         return jsonify({'success': False, 'message': str(e)}), 400
     except ValueError as e:
@@ -305,6 +317,8 @@ def api_duplicate_profile(name: str):
         prof = settings_manager.duplicate_profile(name, new_name)
     except InvalidProfileNameError as e:
         return jsonify({'success': False, 'message': str(e)}), 400
+    except CorruptProfileError as e:
+        return jsonify({'success': False, 'message': str(e)}), 422
     except ValueError as e:
         return jsonify({'success': False, 'message': str(e)}), 404
     return jsonify({'success': True, 'name': prof.name})
@@ -319,6 +333,8 @@ def api_transfer_profile(name: str):
             name, data.get('mode'), data.get('new_name') or name)
     except FileNotFoundError as e:
         return jsonify({'success': False, 'message': str(e)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'success': False, 'message': str(e)}), 422
     except InvalidProfileNameError as e:
         return jsonify({'success': False, 'message': str(e)}), 400
     except ValueError as e:
@@ -341,6 +357,8 @@ def api_reset_profile(name: str):
         prof = settings_manager.reset_profile(name)
     except FileNotFoundError as e:
         return jsonify({'success': False, 'message': str(e)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'success': False, 'message': str(e)}), 422
     return jsonify({'success': True, 'name': prof.name, 'uid': prof.uid})
 
 
@@ -352,6 +370,8 @@ def api_export_profile(name: str):
         return jsonify(payload)
     except FileNotFoundError:
         return jsonify({'success': False, 'message': _("Thème '%(name)s' introuvable", name=name)}), 404
+    except CorruptProfileError as e:
+        return jsonify({'success': False, 'message': str(e)}), 422
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)}), 400
 

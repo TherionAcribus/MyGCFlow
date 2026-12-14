@@ -282,7 +282,7 @@ def _is_corrupt_json_file(path: Path) -> bool:
         return True
 
 
-def _restore_json_backup(path: Path) -> dict:
+def _restore_json_backup(path: Path, keep_unrecoverable: bool = False):
     """Rétablit un fichier JSON corrompu depuis la copie `.bak`, si elle est valide.
 
     La copie est relue en mémoire AVANT tout déplacement, puis le corrompu est
@@ -291,7 +291,14 @@ def _restore_json_backup(path: Path) -> dict:
     recopie pas le corrompu dans le `.bak` (il n'y a plus de fichier à cet
     emplacement), qui reste la dernière copie valide — le défaut historique :
     le corrompu partait dans le `.bak` et il ne restait plus rien de sain.
-    Sans copie valide, retourne {} (valeurs par défaut) comme avant.
+
+    Renvoie le contenu restauré, ou None sans copie valide. Le corrompu est
+    alors mis de côté lui aussi — sauf si `keep_unrecoverable` : un fichier de
+    thème irrécupérable reste à son emplacement, pour rester visible dans la
+    liste des thèmes (où l'utilisateur peut le supprimer) plutôt que de
+    disparaître sans explication. Les préférences, elles, repartent aux
+    valeurs par défaut et le corrompu ne doit pas être recopié dans un futur
+    `.bak`.
     """
     logging.getLogger(__name__).warning(
         "Fichier JSON illisible : %s — tentative de restauration depuis la copie de sauvegarde", path)
@@ -304,16 +311,18 @@ def _restore_json_backup(path: Path) -> dict:
             backup_text, backup_data = candidate, parsed
     except (OSError, ValueError, RecursionError):
         pass
+    if backup_text is None:
+        if not keep_unrecoverable:
+            _set_aside_corrupt_file(path)
+        return None
     if not _set_aside_corrupt_file(path):
         # Renommage impossible (fichier verrouillé) : ne pas écrire non plus —
         # atomic_write recopierait le corrompu par-dessus la copie valide.
-        return {}
-    if backup_text is None:
-        return {}
+        return None
     try:
         atomic_write(path, backup_text)
     except OSError:
-        return {}
+        return None
     logging.getLogger(__name__).info(
         "Fichier %s restauré depuis sa copie de sauvegarde", path)
     return backup_data
@@ -340,7 +349,37 @@ def read_json(path: Path) -> dict:
     # faute de frappe (settings.json est éditable à la main) ou écriture
     # interrompue. Un JSON valide qui n'est pas un objet ([1, 2], null…) est
     # tout aussi inutilisable ici.
-    return _restore_json_backup(path)
+    restored = _restore_json_backup(path)
+    return restored if restored is not None else {}
+
+
+class CorruptProfileError(Exception):
+    """Fichier de thème illisible, sans copie de sauvegarde valide."""
+
+
+def read_theme_json(path: Path) -> dict:
+    """Contenu d'un fichier de thème, restauré depuis le `.bak` si besoin.
+
+    Lève CorruptProfileError quand le fichier n'est pas un objet JSON et
+    qu'aucune copie valide n'a permis de le rétablir. Contrairement aux
+    préférences — qui repartent aux valeurs par défaut —, un thème servi avec
+    les valeurs par défaut se présenterait comme intact : l'utilisateur
+    enregistrerait ces défauts par-dessus son fichier sans le savoir, et le
+    nom relu (« Default ») ne correspondant plus au fichier, la sauvegarde
+    échouait sur un message de renommage hors sujet.
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError, RecursionError):
+        pass
+    restored = _restore_json_backup(path, keep_unrecoverable=True)
+    if restored is not None:
+        return restored
+    raise CorruptProfileError(_tr(
+        "Le fichier du thème '%(name)s' est illisible et aucune copie de sauvegarde valide n'a pu être restaurée",
+        name=path.stem))
 
 
 def write_json(path: Path, obj: dict) -> None:
@@ -2368,7 +2407,7 @@ class SettingsManager:
         signature = self._profiles_dir_signature()
         for profile_file in PROFILES_DIR.glob("*.json"):
             try:
-                data = read_json(profile_file)
+                data = read_theme_json(profile_file)
                 name = data.get("name") or profile_file.stem
                 uid = data.get("uid")
                 mode = _coerce_choice(data.get("mode"), PROFILE_MODES, PROFILE_MODE_MAIN)
@@ -4003,26 +4042,15 @@ class SettingsManager:
         path = self._profile_path(name)
         if not path.exists():
             raise FileNotFoundError(_tr("Thème '%(name)s' introuvable", name=name))
-        return coerce_profile(read_json(path))
+        return coerce_profile(read_theme_json(path))
 
     def load_profile_by_uid(self, uid: str) -> MapProfile:
         """Charge un profil par son UUID"""
-        # Utiliser le cache uid→path
         self._ensure_profile_cache()
         profile_path = self._uid_to_path_cache.get(uid)
         if profile_path and profile_path.exists():
-            try:
-                profile_data = json.loads(profile_path.read_text(encoding="utf-8"))
-                return coerce_profile(profile_data)
-            except Exception as e:
-                logging.warning("Erreur lors de la lecture du profil %s: %s", profile_path, e)
-                # Fallback: reconstruire le cache et réessayer une fois
-                self._build_profile_cache()
-                profile_path = self._uid_to_path_cache.get(uid)
-                if profile_path and profile_path.exists():
-                    profile_data = json.loads(profile_path.read_text(encoding="utf-8"))
-                    return coerce_profile(profile_data)
-        
+            return coerce_profile(read_theme_json(profile_path))
+
         raise FileNotFoundError(_tr("Aucun thème trouvé avec l'UUID: %(uid)s", uid=uid))
 
     def get_profile_name_by_uid(self, uid: str) -> Optional[str]:
@@ -4052,7 +4080,10 @@ class SettingsManager:
             return True
         if exclude_uid is None:
             return False
-        return read_json(path).get("uid") == exclude_uid
+        try:
+            return read_theme_json(path).get("uid") == exclude_uid
+        except CorruptProfileError:
+            return False
 
     @_profiles_locked
     def create_profile(self, name: str, base: Optional[str] = None, mode: str = PROFILE_MODE_MAIN) -> MapProfile:
@@ -4082,7 +4113,7 @@ class SettingsManager:
             raise FileNotFoundError(_tr("Thème '%(name)s' introuvable", name=old_name))
 
         new_name = self._require_valid_profile_name(new_name)
-        prof = coerce_profile(read_json(old_path))
+        prof = coerce_profile(read_theme_json(old_path))
         if new_name != prof.name and not self.is_name_available(new_name, exclude_uid=prof.uid):
             raise ValueError(_tr("Un thème nommé '%(name)s' existe déjà", name=new_name))
 
@@ -4135,11 +4166,12 @@ class SettingsManager:
         self._remove_profile_file(path)
 
     def _remove_profile_file(self, path: Path) -> None:
-        # Le .bak laissé par atomic_write() part avec son thème : sinon il
-        # reste indéfiniment dans le dossier, invisible (list_profiles ne lit
-        # que les *.json) et jamais réutilisé.
+        # Le .bak laissé par atomic_write() et l'éventuel .corrupt partent avec
+        # leur thème : sinon ils restent indéfiniment dans le dossier,
+        # invisibles (list_profiles ne lit que les *.json) et jamais réutilisés.
         path.unlink()
         backup_path(path).unlink(missing_ok=True)
+        corrupt_side_path(path).unlink(missing_ok=True)
         self._invalidate_profile_cache()
 
     @_profiles_locked

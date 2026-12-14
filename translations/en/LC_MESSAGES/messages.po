@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 13:19+0100\n"
+"POT-Creation-Date: 2026-12-14 18:11+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -570,7 +570,7 @@ msgid "%(label)s invalides — ignorées"
 msgstr "invalid %(label)s — ignored"
 
 #: log_formats.py:514 log_formats.py:746 static/js/evolution_data.js:1369
-#: static/js/labs.js:735 static/js/labs.js:879
+#: static/js/labs.js:575 static/js/labs.js:705
 msgid "coordonnées"
 msgstr "coordinates"
 
@@ -669,11 +669,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1899
-#: static/js/ui.js:9760 templates/menu_data_parcours.html:548
+#: static/js/ui.js:9771 templates/menu_data_parcours.html:548
 msgid "Type"
 msgstr "Type"
 
-#: poses_dataset.py:629 static/js/ui.js:9759
+#: poses_dataset.py:629 static/js/ui.js:9770
 #: templates/_filter_cache_attrs.html:49 templates/_filter_cache_attrs.html:50
 #: templates/menu_cards_parcours.html:208
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
@@ -777,7 +777,16 @@ msgstr "Disabled"
 msgid "Archivée"
 msgstr "Archived"
 
-#: settings_manager.py:3682
+#: settings_manager.py:381
+#, python-format
+msgid ""
+"Le fichier du thème '%(name)s' est illisible et aucune copie de "
+"sauvegarde valide n'a pu être restaurée"
+msgstr ""
+"The theme file '%(name)s' is unreadable and no valid backup copy could be"
+" restored"
+
+#: settings_manager.py:4004
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -786,45 +795,45 @@ msgstr ""
 "The name '%(name)s' contains no usable character (at least one letter or "
 "digit is required)"
 
-#: blueprints/profiles.py:620 settings_manager.py:3722 settings_manager.py:3799
-#: settings_manager.py:3851
+#: blueprints/profiles.py:369 settings_manager.py:4044 settings_manager.py:4113
+#: settings_manager.py:4165
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Theme '%(name)s' not found"
 
-#: settings_manager.py:3743
+#: settings_manager.py:4054
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "No theme found with UUID: %(uid)s"
 
-#: settings_manager.py:3779 settings_manager.py:3804
+#: settings_manager.py:4093 settings_manager.py:4118
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "A theme named '%(name)s' already exists"
 
-#: settings_manager.py:3816
+#: settings_manager.py:4130
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Source theme '%(name)s' not found"
 
-#: settings_manager.py:3832
+#: settings_manager.py:4146
 msgid "Mode de thème inconnu"
 msgstr "Unknown theme mode"
 
-#: settings_manager.py:3835
+#: settings_manager.py:4149
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Theme '%(name)s' already belongs to this mode"
 
-#: settings_manager.py:4029
+#: settings_manager.py:4243
 msgid "Payload invalide"
 msgstr "Invalid payload"
 
-#: settings_manager.py:4032
+#: settings_manager.py:4246
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Invalid theme file (missing marker)"
 
-#: settings_manager.py:4036
+#: settings_manager.py:4250
 msgid "Section 'profile' manquante"
 msgstr "Missing 'profile' section"
 
@@ -939,8 +948,8 @@ msgstr "Confirm"
 #: static/js/parcours_photos_panel.mjs:1641 static/js/parcours_plan.mjs:934
 #: static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
-#: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:278
-#: static/js/stats_page_links.js:374 static/js/stats_page_video.js:75
+#: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:242
+#: static/js/stats_page_links.js:330 static/js/stats_page_video.js:61
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
@@ -1553,7 +1562,7 @@ msgstr "A video export is in progress: try again once the video is finished."
 msgid "Un enchaînement compte de 2 à %(max)d morceaux."
 msgstr "A sequence has from 2 to %(max)d tracks."
 
-#: blueprints/media.py:299 static/js/ui.js:10193
+#: blueprints/media.py:299 static/js/ui.js:10204
 msgid "Un des morceaux est introuvable sur le serveur."
 msgstr "One of the tracks cannot be found on the server."
 
@@ -1567,8 +1576,8 @@ msgstr "The tracks could not be joined: one of them may be unreadable."
 msgid "Musique introuvable sur le serveur"
 msgstr "Music not found on the server"
 
-#: blueprints/media.py:337 static/js/stats_page_video.js:717
-#: static/js/stats_page_video.js:792 static/js/stats_page_video.js:1171
+#: blueprints/media.py:337 static/js/stats_page_video.js:593
+#: static/js/stats_page_video.js:659 static/js/stats_page_video.js:956
 msgid "Cette musique est illisible (format inconnu ou fichier endommagé)."
 msgstr "This music cannot be read (unknown format or damaged file)."
 
@@ -1883,13 +1892,13 @@ msgstr "Area too large for the elevation profile"
 msgid "Requête d'altitude invalide"
 msgstr "Invalid elevation request"
 
-#: blueprints/profiles.py:526
+#: blueprints/profiles.py:266
 msgid ""
 "Le renommage n'est pas autorisé via cet endpoint, utilisez "
 "/api/profiles/<name>/rename"
 msgstr "Renaming is not allowed via this endpoint, use /api/profiles/<name>/rename"
 
-#: blueprints/profiles.py:554
+#: blueprints/profiles.py:295
 msgid "Nouveau nom manquant"
 msgstr "New name missing"
 
@@ -1942,11 +1951,11 @@ msgid ""
 msgstr "This music cannot be played (unsupported format or damaged file)."
 
 #: static/js/background_audio.js:121 static/js/mapgl.js:5941
-#: static/js/stats_page_video.js:991 static/js/ui.js:761 static/js/ui.js:818
-#: static/js/ui.js:1963 static/js/ui.js:9820 static/js/ui.js:9873
-#: static/js/ui.js:10056 static/js/ui.js:10153 static/js/ui.js:10207
-#: static/js/ui.js:10231 static/js/ui.js:10285 static/js/ui.js:10293
-#: static/js/ui.js:10301 static/js/ui.js:10442 templates/guide.html:317
+#: static/js/stats_page_video.js:810 static/js/ui.js:761 static/js/ui.js:818
+#: static/js/ui.js:1963 static/js/ui.js:9831 static/js/ui.js:9884
+#: static/js/ui.js:10067 static/js/ui.js:10164 static/js/ui.js:10218
+#: static/js/ui.js:10242 static/js/ui.js:10296 static/js/ui.js:10304
+#: static/js/ui.js:10312 static/js/ui.js:10453 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:392
 #: templates/stats_page.html:982
 msgid "Musique"
@@ -2027,7 +2036,7 @@ msgstr "Analyzing GPX file..."
 
 #: static/js/bdd.js:422 static/js/bdd.js:1658 static/js/bdd.js:1713
 #: static/js/evolution_data.js:356 static/js/gc_logs.js:387
-#: static/js/labs.js:1601 static/js/notifications.js:297
+#: static/js/labs.js:1324 static/js/notifications.js:297
 #: static/js/notifications.js:342 static/js/poses_data.js:156
 msgid "Chargement"
 msgstr "Loading"
@@ -2077,11 +2086,11 @@ msgstr ""
 "They are missing from the file: a My Finds lists all your finds — the "
 "import will therefore remove them from the database."
 
-#: static/js/bdd.js:532 static/js/gc_logs.js:89 static/js/labs.js:730
+#: static/js/bdd.js:532 static/js/gc_logs.js:89 static/js/labs.js:570
 msgid "… et 1 autre"
 msgstr "… and 1 more"
 
-#: static/js/bdd.js:532 static/js/gc_logs.js:89 static/js/labs.js:730
+#: static/js/bdd.js:532 static/js/gc_logs.js:89 static/js/labs.js:570
 #: static/js/parcours_list.mjs:814
 #, python-brace-format
 msgid "… et ${n} autres"
@@ -2097,7 +2106,7 @@ msgstr "Uploading file: ${pct}%"
 msgid "Traitement du fichier en cours..."
 msgstr "Processing file..."
 
-#: static/js/bdd.js:601 static/js/gc_logs.js:827 static/js/labs.js:1027
+#: static/js/bdd.js:601 static/js/gc_logs.js:827 static/js/labs.js:847
 msgid "Import refusé"
 msgstr "Import refused"
 
@@ -2112,7 +2121,7 @@ msgstr "Error while uploading the file"
 #: static/js/evolution_data.js:1122 static/js/evolution_data.js:1126
 #: static/js/evolution_data.js:1490 static/js/evolution_data.js:1595
 #: static/js/evolution_data.js:1603 static/js/gc_logs.js:869
-#: static/js/labs.js:2100 static/js/labs.js:2143 static/js/labs.js:2186
+#: static/js/labs.js:1789 static/js/labs.js:1830 static/js/labs.js:1868
 #: static/js/notifications.js:421 static/js/owner_data.js:185
 #: static/js/poses_data.js:173 static/js/recording_perf.js:187
 #: static/js/ui.js:1967
@@ -2302,7 +2311,7 @@ msgstr ""
 "Are you sure you want to delete all your finds? This action is "
 "irreversible."
 
-#: static/js/bdd.js:2046 static/js/gc_logs.js:854 static/js/labs.js:2165
+#: static/js/bdd.js:2046 static/js/gc_logs.js:854 static/js/labs.js:1850
 msgid "Confirmation de suppression"
 msgstr "Deletion confirmation"
 
@@ -2326,7 +2335,7 @@ msgstr "Deleting finds..."
 msgid "Trouvailles supprimées avec succès"
 msgstr "Finds deleted successfully"
 
-#: static/js/bdd.js:2090 static/js/gc_logs.js:867 static/js/labs.js:2184
+#: static/js/bdd.js:2090 static/js/gc_logs.js:867 static/js/labs.js:1866
 msgid "Suppression réussie"
 msgstr "Deletion successful"
 
@@ -5518,9 +5527,9 @@ msgstr "today"
 msgid "Source"
 msgstr "Source"
 
-#: static/js/chart_labels.mjs:1058 static/js/labs.js:564 static/js/labs.js:606
-#: static/js/labs.js:1294 static/js/labs.js:1464 static/js/labs.js:1499
-#: static/js/labs.js:1515 static/js/labs.js:1525
+#: static/js/chart_labels.mjs:1058 static/js/labs.js:425 static/js/labs.js:459
+#: static/js/labs.js:1068 static/js/labs.js:1204 static/js/labs.js:1235
+#: static/js/labs.js:1251 static/js/labs.js:1259
 #: templates/_filter_cache_attrs.html:37 templates/guide.html:582
 #: templates/menu_filtre.html:19
 msgid "Lab Caches"
@@ -5615,7 +5624,7 @@ msgstr "${count} cells missing"
 msgid "Pour le tour ${round}, encore ${count} cases"
 msgstr "For round ${round}, ${count} cells to go"
 
-#: static/js/chart_labels.mjs:1206 static/js/stats_page_links.js:44
+#: static/js/chart_labels.mjs:1206 static/js/stats_page_links.js:39
 #, python-brace-format
 msgid "du ${from} au ${to}"
 msgstr "from ${from} to ${to}"
@@ -5845,7 +5854,7 @@ msgstr "Uploading files..."
 msgid "Import en cours..."
 msgstr "Import in progress..."
 
-#: static/js/evolution_data.js:1038 static/js/labs.js:1267
+#: static/js/evolution_data.js:1038 static/js/labs.js:1041
 msgid "L'import a échoué"
 msgstr "The import failed"
 
@@ -6253,7 +6262,7 @@ msgstr "log removed"
 msgid "logs retirés"
 msgstr "logs removed"
 
-#: static/js/gc_logs.js:254 static/js/labs.js:841
+#: static/js/gc_logs.js:254 static/js/labs.js:672
 msgid "aucun changement"
 msgstr "no change"
 
@@ -6283,7 +6292,7 @@ msgstr ""
 "An export was received from your bookmarklet (${count} new logs "
 "announced) — validate the preview before importing."
 
-#: static/js/gc_logs.js:403 static/js/labs.js:1616
+#: static/js/gc_logs.js:403 static/js/labs.js:1338
 msgid "Chargement impossible"
 msgstr "Unable to load"
 
@@ -6326,7 +6335,7 @@ msgstr "${code} position"
 msgid "Placer"
 msgstr "Place"
 
-#: static/js/gc_logs.js:516 static/js/labs.js:1933
+#: static/js/gc_logs.js:516 static/js/labs.js:1638
 msgid "Correction refusée"
 msgstr "Correction refused"
 
@@ -6342,11 +6351,11 @@ msgstr "Log import"
 msgid "Analyse du fichier…"
 msgstr "Analyzing the file…"
 
-#: static/js/gc_logs.js:619 static/js/labs.js:715
+#: static/js/gc_logs.js:619 static/js/labs.js:556
 msgid "Import impossible"
 msgstr "Import not possible"
 
-#: static/js/gc_logs.js:624 static/js/labs.js:702
+#: static/js/gc_logs.js:624 static/js/labs.js:545
 msgid "Erreur lors de l'analyse"
 msgstr "Error while analyzing"
 
@@ -6451,12 +6460,12 @@ msgstr "duplicate ignored"
 msgid "doublons ignorés"
 msgstr "duplicates ignored"
 
-#: static/js/gc_logs.js:787 static/js/labs.js:1106
-#: static/js/parcours_collect.js:381 static/js/profiles.js:338
+#: static/js/gc_logs.js:787 static/js/labs.js:911
+#: static/js/parcours_collect.js:381 static/js/profiles.js:264
 msgid "Import échoué"
 msgstr "Import failed"
 
-#: static/js/gc_logs.js:793 static/js/labs.js:1121
+#: static/js/gc_logs.js:793 static/js/labs.js:926
 msgid "Le serveur ne répond plus — vérifiez sa disponibilité."
 msgstr "The server is no longer responding — check its availability."
 
@@ -6468,7 +6477,7 @@ msgstr "No change: your logs were already up to date."
 msgid "Logs importés"
 msgstr "Logs imported"
 
-#: static/js/gc_logs.js:834 static/js/labs.js:1033 static/js/labs.js:1277
+#: static/js/gc_logs.js:834 static/js/labs.js:853 static/js/labs.js:1051
 #: static/js/parcours_collect.js:472
 msgid "Erreur lors de l'import"
 msgstr "Error while importing"
@@ -6489,7 +6498,7 @@ msgstr "Delete my logs"
 msgid "Suppression de vos logs…"
 msgstr "Deleting your logs…"
 
-#: static/js/gc_logs.js:864 static/js/labs.js:2177
+#: static/js/gc_logs.js:864 static/js/labs.js:1861
 msgid "Erreur inconnue"
 msgstr "Unknown error"
 
@@ -6497,7 +6506,7 @@ msgstr "Unknown error"
 msgid "Logs supprimés"
 msgstr "Logs deleted"
 
-#: static/js/gc_logs.js:869 static/js/labs.js:2186
+#: static/js/gc_logs.js:869 static/js/labs.js:1868
 msgid "Erreur lors de la suppression"
 msgstr "Error while deleting"
 
@@ -6506,16 +6515,16 @@ msgstr "Error while deleting"
 msgid "MyGCFlow — Mes logs"
 msgstr "MyGCFlow — My logs"
 
-#: static/js/gc_logs.js:917 static/js/labs.js:1414
+#: static/js/gc_logs.js:917 static/js/labs.js:1161
 #: static/js/parcours_collect.js:272 static/js/parcours_labs.js:235
 msgid "Favori indisponible"
 msgstr "Bookmarklet unavailable"
 
-#: static/js/gc_logs.js:934 static/js/labs.js:1433
+#: static/js/gc_logs.js:934 static/js/labs.js:1177
 msgid "Lien copié"
 msgstr "Link copied"
 
-#: static/js/gc_logs.js:936 static/js/labs.js:1435
+#: static/js/gc_logs.js:936 static/js/labs.js:1179
 msgid "Copie impossible — glissez le bouton à la place."
 msgstr "Copy failed — drag the button instead."
 
@@ -6542,15 +6551,15 @@ msgstr ""
 " have to drag the \"MyGCFlow — My logs\" button into your bookmarks "
 "again."
 
-#: static/js/gc_logs.js:993 static/js/labs.js:1446
+#: static/js/gc_logs.js:993 static/js/labs.js:1188
 msgid "Jeton du favori"
 msgstr "Bookmarklet token"
 
-#: static/js/gc_logs.js:1004 static/js/labs.js:1457
+#: static/js/gc_logs.js:1004 static/js/labs.js:1199
 msgid "Nouveau favori prêt — remplacez l'ancien dans vos favoris."
 msgstr "New bookmarklet ready — replace the old one in your bookmarks."
 
-#: static/js/gc_logs.js:1011 static/js/labs.js:1464
+#: static/js/gc_logs.js:1011 static/js/labs.js:1204
 msgid "Jeton non régénéré"
 msgstr "Token not regenerated"
 
@@ -6730,13 +6739,13 @@ msgstr "This image will be permanently deleted from the library."
 #: static/js/parcours_photos_panel.mjs:1236
 #: static/js/parcours_photos_panel.mjs:1243 static/js/parcours_plan.mjs:1377
 #: static/js/parcours_plan.mjs:1384 static/js/parcours_tracks_panel.mjs:610
-#: static/js/parcours_tracks_panel.mjs:648 static/js/profiles.js:991
+#: static/js/parcours_tracks_panel.mjs:648 static/js/profiles.js:811
 #: static/js/recent_videos.js:60 static/js/recent_videos.js:121
 #: static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:418
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
-#: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:5324
+#: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:5335
 #: templates/menu_filtre.html:87 templates/menu_style.html:388
 #: templates/modal_evolution.html:85
 msgid "Supprimer"
@@ -6775,17 +6784,17 @@ msgid "Apparition planifiée"
 msgstr "Scheduled appearance"
 
 #: static/js/images_ui.js:1353 static/js/parcours_stops_panel.mjs:1408
-#: static/js/stats_page_video.js:342 static/js/stats_ui.js:532
+#: static/js/stats_page_video.js:275 static/js/stats_ui.js:532
 msgid "Monter"
 msgstr "Move up"
 
 #: static/js/images_ui.js:1354 static/js/parcours_stops_panel.mjs:1412
-#: static/js/stats_page_video.js:342 static/js/stats_ui.js:533
+#: static/js/stats_page_video.js:275 static/js/stats_ui.js:533
 msgid "Descendre"
 msgstr "Move down"
 
 #: static/js/images_ui.js:1355 static/js/parcours_list.mjs:195
-#: static/js/profiles.js:982 static/js/profiles.js:2857
+#: static/js/profiles.js:802 static/js/profiles.js:2256
 #: static/js/stats_page_cards.js:411 static/js/stats_page_cards.js:494
 #: static/js/stats_ui.js:534
 msgid "Dupliquer"
@@ -6927,7 +6936,7 @@ msgstr ""
 "This date is outside the animation range: the map stops at its edge. "
 "Widen the dates in the Animation tab to see it."
 
-#: static/js/labs.js:166
+#: static/js/labs.js:116
 msgid ""
 "Glissez ce bouton dans la barre de favoris de votre navigateur, puis "
 "cliquez-le depuis la page de vos logs Adventure Lab."
@@ -6935,59 +6944,59 @@ msgstr ""
 "Drag this button into your browser's bookmarks bar, then click it from "
 "your Adventure Lab logs page."
 
-#: static/js/labs.js:167 static/js/labs.js:1394 static/js/parcours_labs.js:231
+#: static/js/labs.js:117 static/js/labs.js:1143 static/js/parcours_labs.js:231
 #: templates/guide.html:559
 msgid "MyGCFlow — Lab Caches"
 msgstr "MyGCFlow — Lab Caches"
 
-#: static/js/labs.js:349
+#: static/js/labs.js:256
 msgid "Statut indisponible"
 msgstr "Status unavailable"
 
-#: static/js/labs.js:377 templates/menu_data.html:102
+#: static/js/labs.js:281 templates/menu_data.html:102
 msgid "Aucun Lab Cache importé"
 msgstr "No Lab Caches imported"
 
-#: static/js/labs.js:385 static/js/labs.js:1306
+#: static/js/labs.js:286 static/js/labs.js:1078
 msgid "étape importée"
 msgstr "imported stage"
 
-#: static/js/labs.js:385 static/js/labs.js:1306
+#: static/js/labs.js:286 static/js/labs.js:1078
 msgid "étapes importées"
 msgstr "imported stages"
 
-#: static/js/labs.js:386
+#: static/js/labs.js:287
 msgid "aucune encore prête"
 msgstr "none ready yet"
 
-#: static/js/labs.js:391
+#: static/js/labs.js:291
 msgid "étapes"
 msgstr "stages"
 
-#: static/js/labs.js:391
+#: static/js/labs.js:291
 msgid "étape"
 msgstr "stage"
 
-#: static/js/labs.js:392
+#: static/js/labs.js:292
 msgid "sur la carte"
 msgstr "on the map"
 
-#: static/js/labs.js:393
+#: static/js/labs.js:293
 msgid "à compléter"
 msgstr "to complete"
 
-#: static/js/labs.js:408
+#: static/js/labs.js:306
 msgid "Une étape n'est pas encore sur la carte : position ou date manquante."
 msgstr "One stage isn't on the map yet: missing position or date."
 
-#: static/js/labs.js:409
+#: static/js/labs.js:307
 #, python-brace-format
 msgid ""
 "${count} étapes ne sont pas encore sur la carte : position ou date "
 "manquante."
 msgstr "${count} stages are not on the map yet: missing position or date."
 
-#: static/js/labs.js:411
+#: static/js/labs.js:309
 msgid ""
 "Une étape n'a pas pu être placée automatiquement : sa position est "
 "introuvable. Vous pouvez la compléter à la main."
@@ -6995,7 +7004,7 @@ msgstr ""
 "One stage couldn't be placed automatically: its position can't be found. "
 "You can fill it in manually."
 
-#: static/js/labs.js:412
+#: static/js/labs.js:310
 #, python-brace-format
 msgid ""
 "${count} étapes n'ont pas pu être placées automatiquement : leur position"
@@ -7004,248 +7013,248 @@ msgstr ""
 "${count} stages couldn't be placed automatically: their position can't be"
 " found. You can fill them in manually."
 
-#: static/js/labs.js:428
+#: static/js/labs.js:323
 #, python-brace-format
 msgid "Collecte en cours — ${adv} Adventures, ${disc} étapes reçues…"
 msgstr "Collection in progress — ${adv} Adventures, ${disc} stages received…"
 
-#: static/js/labs.js:525 static/js/labs.js:1273 static/js/labs.js:1289
-#: static/js/labs.js:1504
+#: static/js/labs.js:396 static/js/labs.js:1047 static/js/labs.js:1063
+#: static/js/labs.js:1240
 msgid "Placement de vos étapes sur la carte…"
 msgstr "Placing your stages on the map…"
 
-#: static/js/labs.js:526
+#: static/js/labs.js:397
 msgid "Annulation en cours…"
 msgstr "Cancelling…"
 
-#: static/js/labs.js:689
+#: static/js/labs.js:532
 msgid "Analyse de vos fichiers…"
 msgstr "Analysing your files…"
 
-#: static/js/labs.js:702 static/js/labs.js:1033 static/js/labs.js:1277
+#: static/js/labs.js:545 static/js/labs.js:853 static/js/labs.js:1051
 msgid "Import Lab Caches"
 msgstr "Lab Caches import"
 
-#: static/js/labs.js:734
+#: static/js/labs.js:574
 msgid "historique"
 msgstr "history"
 
-#: static/js/labs.js:755
+#: static/js/labs.js:590
 msgid "nouvelle découverte"
 msgstr "new discovery"
 
-#: static/js/labs.js:755
+#: static/js/labs.js:590
 msgid "nouvelles découvertes"
 msgstr "new discoveries"
 
-#: static/js/labs.js:756
+#: static/js/labs.js:591
 msgid "étape associée"
 msgstr "matched stage"
 
-#: static/js/labs.js:756
+#: static/js/labs.js:591
 msgid "étapes associées"
 msgstr "matched stages"
 
-#: static/js/labs.js:758
+#: static/js/labs.js:593
 msgid "découverte mise à jour"
 msgstr "updated discovery"
 
-#: static/js/labs.js:758
+#: static/js/labs.js:593
 msgid "étape mise à jour"
 msgstr "updated stage"
 
-#: static/js/labs.js:758
+#: static/js/labs.js:593
 msgid "élément mis à jour"
 msgstr "updated item"
 
-#: static/js/labs.js:759
+#: static/js/labs.js:594
 msgid "découvertes mises à jour"
 msgstr "updated discoveries"
 
-#: static/js/labs.js:759
+#: static/js/labs.js:594
 msgid "étapes mises à jour"
 msgstr "updated stages"
 
-#: static/js/labs.js:759
+#: static/js/labs.js:594
 msgid "éléments mis à jour"
 msgstr "updated items"
 
-#: static/js/labs.js:761
+#: static/js/labs.js:596
 msgid "waypoint sans découverte correspondante"
 msgstr "waypoint with no matching discovery"
 
-#: static/js/labs.js:762
+#: static/js/labs.js:597
 msgid "waypoints sans découverte correspondante"
 msgstr "waypoints with no matching discovery"
 
-#: static/js/labs.js:764
+#: static/js/labs.js:599
 msgid "waypoint illisible"
 msgstr "unreadable waypoint"
 
-#: static/js/labs.js:764
+#: static/js/labs.js:599
 msgid "ligne illisible"
 msgstr "unreadable line"
 
-#: static/js/labs.js:765
+#: static/js/labs.js:600
 msgid "waypoints illisibles"
 msgstr "unreadable waypoints"
 
-#: static/js/labs.js:765
+#: static/js/labs.js:600
 msgid "lignes illisibles"
 msgstr "unreadable lines"
 
-#: static/js/labs.js:766
+#: static/js/labs.js:601
 msgid "conflit à trancher"
 msgstr "conflict to resolve"
 
-#: static/js/labs.js:766
+#: static/js/labs.js:601
 msgid "conflits à trancher"
 msgstr "conflicts to resolve"
 
-#: static/js/labs.js:768
+#: static/js/labs.js:603
 msgid "découverte déjà connue"
 msgstr "discovery already known"
 
-#: static/js/labs.js:768
+#: static/js/labs.js:603
 msgid "étape déjà positionnée"
 msgstr "stage already placed"
 
-#: static/js/labs.js:768
+#: static/js/labs.js:603
 msgid "élément déjà à jour"
 msgstr "item already up to date"
 
-#: static/js/labs.js:769
+#: static/js/labs.js:604
 msgid "découvertes déjà connues"
 msgstr "discoveries already known"
 
-#: static/js/labs.js:769
+#: static/js/labs.js:604
 msgid "étapes déjà positionnées"
 msgstr "stages already placed"
 
-#: static/js/labs.js:769
+#: static/js/labs.js:604
 msgid "éléments déjà à jour"
 msgstr "items already up to date"
 
-#: static/js/labs.js:792
+#: static/js/labs.js:625
 msgid "Après import"
 msgstr "After import"
 
-#: static/js/labs.js:795
+#: static/js/labs.js:628
 msgid "découverte enregistrée"
 msgstr "recorded discovery"
 
-#: static/js/labs.js:795
+#: static/js/labs.js:628
 msgid "découvertes enregistrées"
 msgstr "recorded discoveries"
 
-#: static/js/labs.js:796
+#: static/js/labs.js:629
 msgid "prête à afficher"
 msgstr "ready to show"
 
-#: static/js/labs.js:796
+#: static/js/labs.js:629
 msgid "prêtes à afficher"
 msgstr "ready to show"
 
-#: static/js/labs.js:827
+#: static/js/labs.js:658
 msgid "illisible"
 msgstr "unreadable"
 
-#: static/js/labs.js:830
+#: static/js/labs.js:661
 msgid "rien de nouveau"
 msgstr "nothing new"
 
-#: static/js/labs.js:880
+#: static/js/labs.js:706
 msgid "date"
 msgstr "date"
 
-#: static/js/labs.js:881
+#: static/js/labs.js:707
 msgid "identifiant d'Adventure"
 msgstr "Adventure identifier"
 
-#: static/js/labs.js:882
+#: static/js/labs.js:708
 msgid "identifiant d'étape"
 msgstr "stage identifier"
 
-#: static/js/labs.js:903 static/js/labs.js:1323
+#: static/js/labs.js:726 static/js/labs.js:1091
 msgid "conflit"
 msgstr "conflict"
 
-#: static/js/labs.js:903 static/js/labs.js:1323
+#: static/js/labs.js:726 static/js/labs.js:1091
 msgid "conflits"
 msgstr "conflicts"
 
-#: static/js/labs.js:904
+#: static/js/labs.js:727
 msgid "sans choix de votre part, la valeur existante est conservée"
 msgstr "without your choice, the existing value is kept"
 
-#: static/js/labs.js:915 static/js/labs.js:1787
+#: static/js/labs.js:738 static/js/labs.js:1499
 msgid "(étape sans titre)"
 msgstr "(untitled stage)"
 
-#: static/js/labs.js:927
+#: static/js/labs.js:749
 msgid "conservé"
 msgstr "kept"
 
-#: static/js/labs.js:928
+#: static/js/labs.js:750
 msgid "reçu"
 msgstr "received"
 
-#: static/js/labs.js:929
+#: static/js/labs.js:751
 msgid "(correction manuelle)"
 msgstr "(manual correction)"
 
-#: static/js/labs.js:938
+#: static/js/labs.js:760
 msgid "Garder"
 msgstr "Keep"
 
-#: static/js/labs.js:938 templates/menu_style.html:500
+#: static/js/labs.js:760 templates/menu_style.html:500
 msgid "Remplacer"
 msgstr "Replace"
 
-#: static/js/labs.js:994
+#: static/js/labs.js:814
 #, python-brace-format
 msgid "Avertissements (${n})"
 msgstr "Warnings (${n})"
 
-#: static/js/labs.js:1018 static/js/labs.js:1266
+#: static/js/labs.js:838 static/js/labs.js:1040
 msgid "Import de vos Lab Caches…"
 msgstr "Importing your Lab Caches…"
 
-#: static/js/labs.js:1088
+#: static/js/labs.js:893
 msgid "La tâche semble bloquée — aucune progression depuis plusieurs minutes."
 msgstr "The task seems stuck — no progress for several minutes."
 
-#: static/js/labs.js:1243
+#: static/js/labs.js:1020
 msgid ""
 "Les Lab Caches sont maintenant affichés (réglable via « Découvertes "
 "affichées »)."
 msgstr "Lab Caches are now displayed (adjustable via “Discoveries shown”)."
 
-#: static/js/labs.js:1251
+#: static/js/labs.js:1028
 msgid "Vos Lab Caches ont été mis à jour."
 msgstr "Your Lab Caches have been updated."
 
-#: static/js/labs.js:1294 static/js/labs.js:1515
+#: static/js/labs.js:1068 static/js/labs.js:1251
 msgid "Erreur de récupération"
 msgstr "Retrieval error"
 
-#: static/js/labs.js:1315
+#: static/js/labs.js:1084
 msgid "affichable"
 msgstr "displayable"
 
-#: static/js/labs.js:1315
+#: static/js/labs.js:1084
 msgid "affichables"
 msgstr "displayable"
 
-#: static/js/labs.js:1316
+#: static/js/labs.js:1085
 msgid "en attente"
 msgstr "pending"
 
-#: static/js/labs.js:1324
+#: static/js/labs.js:1092
 msgid "valeurs existantes conservées."
 msgstr "existing values kept."
 
-#: static/js/labs.js:1445
+#: static/js/labs.js:1187
 msgid ""
 "Régénérer le jeton ? Le favori actuel cessera de fonctionner : il faudra "
 "glisser à nouveau le bouton « MyGCFlow — Lab Caches » dans vos favoris."
@@ -7254,47 +7263,47 @@ msgstr ""
 " have to drag the \"MyGCFlow — Lab Caches\" button into your bookmarks "
 "again."
 
-#: static/js/labs.js:1499
+#: static/js/labs.js:1235
 msgid "Réglage non enregistré"
 msgstr "Setting not saved"
 
-#: static/js/labs.js:1509
+#: static/js/labs.js:1245
 msgid "Récupération refusée"
 msgstr "Retrieval refused"
 
-#: static/js/labs.js:1525
+#: static/js/labs.js:1259
 msgid "La récupération a échoué"
 msgstr "The retrieval failed"
 
-#: static/js/labs.js:1531
+#: static/js/labs.js:1265
 msgid "étape placée sur la carte"
 msgstr "stage placed on the map"
 
-#: static/js/labs.js:1531
+#: static/js/labs.js:1265
 msgid "étapes placées sur la carte"
 msgstr "stages placed on the map"
 
-#: static/js/labs.js:1534
+#: static/js/labs.js:1268
 msgid "Adventure introuvable par le service"
 msgstr "Adventure not found by the service"
 
-#: static/js/labs.js:1535
+#: static/js/labs.js:1269
 msgid "Adventures introuvables par le service"
 msgstr "Adventures not found by the service"
 
-#: static/js/labs.js:1539
+#: static/js/labs.js:1273
 msgid "étape reste à compléter"
 msgstr "stage left to complete"
 
-#: static/js/labs.js:1539
+#: static/js/labs.js:1273
 msgid "étapes restent à compléter"
 msgstr "stages left to complete"
 
-#: static/js/labs.js:1545
+#: static/js/labs.js:1278
 msgid "Récupération interrompue — les positions déjà obtenues sont conservées."
 msgstr "Retrieval interrupted — positions already obtained are kept."
 
-#: static/js/labs.js:1554
+#: static/js/labs.js:1285
 msgid ""
 "Le service a cessé de répondre avant la fin — relancez la récupération "
 "pour terminer."
@@ -7302,48 +7311,48 @@ msgstr ""
 "The service stopped responding before the end — run the fetch again to "
 "finish."
 
-#: static/js/labs.js:1631
+#: static/js/labs.js:1353
 msgid "Adventure"
 msgstr "Adventure"
 
-#: static/js/labs.js:1631
+#: static/js/labs.js:1353
 msgid "Adventures"
 msgstr "Adventures"
 
-#: static/js/labs.js:1642
+#: static/js/labs.js:1364
 msgid "Aucune étape en attente sur cette page."
 msgstr "No pending stage on this page."
 
-#: static/js/labs.js:1668
+#: static/js/labs.js:1388
 msgid "Adventure inconnue"
 msgstr "Unknown Adventure"
 
-#: static/js/labs.js:1673 static/js/stats_page_cache_sheet.js:79
+#: static/js/labs.js:1393 static/js/stats_page_cache_sheet.js:79
 msgid "archivée"
 msgstr "archived"
 
-#: static/js/labs.js:1679
+#: static/js/labs.js:1399
 msgid "étape en attente"
 msgstr "pending stage"
 
-#: static/js/labs.js:1679
+#: static/js/labs.js:1399
 msgid "étapes en attente"
 msgstr "pending stages"
 
-#: static/js/labs.js:1701
+#: static/js/labs.js:1419
 msgid "Détail des étapes"
 msgstr "Stage details"
 
-#: static/js/labs.js:1725
+#: static/js/labs.js:1441
 msgid "Position de l'Adventure"
 msgstr "Adventure position"
 
-#: static/js/labs.js:1733 static/js/labs.js:2062
+#: static/js/labs.js:1449 static/js/labs.js:1753
 #, python-brace-format
 msgid "Placer les ${n} étapes ici"
 msgstr "Place the ${n} stages here"
 
-#: static/js/labs.js:1741
+#: static/js/labs.js:1457
 msgid ""
 "Toutes ses étapes sans position y seront placées, signalées comme "
 "approximatives."
@@ -7351,31 +7360,31 @@ msgstr ""
 "All its stages without a position will be placed there, marked as "
 "approximate."
 
-#: static/js/labs.js:1764
+#: static/js/labs.js:1477
 msgid "date manquante"
 msgstr "missing date"
 
-#: static/js/labs.js:1765
+#: static/js/labs.js:1478
 msgid "coordonnées manquantes"
 msgstr "missing coordinates"
 
-#: static/js/labs.js:1766
+#: static/js/labs.js:1479
 msgid "introuvables par le service lab2gpx"
 msgstr "not found by the lab2gpx service"
 
-#: static/js/labs.js:1767
+#: static/js/labs.js:1480
 msgid "position connue mais ambiguë — à confirmer"
 msgstr "known but ambiguous position — please confirm"
 
-#: static/js/labs.js:1768
+#: static/js/labs.js:1481
 msgid "position connue mais invalide — à ressaisir"
 msgstr "known but invalid position — please re-enter"
 
-#: static/js/labs.js:1769
+#: static/js/labs.js:1482
 msgid "position présente mais statut incohérent — à ressaisir"
 msgstr "position present but inconsistent state — please re-enter"
 
-#: static/js/labs.js:1811
+#: static/js/labs.js:1521
 msgid ""
 "Position et date sont présentes mais leur état est incohérent — aucune "
 "correction possible ici."
@@ -7383,54 +7392,54 @@ msgstr ""
 "Position and date are present but their state is inconsistent — no "
 "correction possible here."
 
-#: static/js/labs.js:1821 templates/guide.html:252
+#: static/js/labs.js:1531 templates/guide.html:252
 #: templates/menu_cards_parcours.html:215 templates/menu_images.html:163
 #: templates/menu_informations.html:154 templates/menu_stats.html:323
 msgid "Position"
 msgstr "Position"
 
-#: static/js/labs.js:1839
+#: static/js/labs.js:1547
 #, python-brace-format
 msgid "Suggestion : ${lat}, ${lon} — même titre dans l'Adventure"
 msgstr "Suggestion: ${lat}, ${lon} — same title in the Adventure"
 
-#: static/js/labs.js:1846
+#: static/js/labs.js:1554
 msgid "Utiliser la suggestion"
 msgstr "Use suggestion"
 
-#: static/js/labs.js:1855
+#: static/js/labs.js:1563
 msgid "Date de découverte"
 msgstr "Discovery date"
 
-#: static/js/labs.js:1866 static/js/parcours_list.mjs:575
+#: static/js/labs.js:1574 static/js/parcours_list.mjs:575
 #: static/js/stats_page_image.js:102 templates/menu_data_parcours.html:277
 #: templates/menu_images.html:117 templates/menu_stats.html:70
 #: templates/stats_page.html:618
 msgid "Enregistrer"
 msgstr "Save"
 
-#: static/js/labs.js:2069 static/js/labs.js:2114
+#: static/js/labs.js:1760 static/js/labs.js:1803
 msgid "Rien à enregistrer"
 msgstr "Nothing to save"
 
-#: static/js/labs.js:2092
+#: static/js/labs.js:1781
 msgid "étape placée"
 msgstr "stage placed"
 
-#: static/js/labs.js:2092
+#: static/js/labs.js:1781
 msgid "étapes placées"
 msgstr "stages placed"
 
-#: static/js/labs.js:2094
+#: static/js/labs.js:1783
 #, python-brace-format
 msgid "en ${lat}, ${lon}."
 msgstr "at ${lat}, ${lon}."
 
-#: static/js/labs.js:2131 static/js/saved_indicator.mjs:119
+#: static/js/labs.js:1818 static/js/saved_indicator.mjs:119
 msgid "Enregistré"
 msgstr "Saved"
 
-#: static/js/labs.js:2164
+#: static/js/labs.js:1849
 msgid ""
 "Supprimer toutes vos étapes Lab Caches ? Vos géocaches sont conservées. "
 "Cette action est irréversible."
@@ -7438,12 +7447,12 @@ msgstr ""
 "Delete all your Lab Cache stages? Your geocaches are kept. This action "
 "cannot be undone."
 
-#: static/js/labs.js:2168 templates/guide.html:198 templates/guide.html:588
+#: static/js/labs.js:1853 templates/guide.html:198 templates/guide.html:588
 #: templates/menu_data.html:275
 msgid "Supprimer mes Lab Caches"
 msgstr "Delete my Lab Caches"
 
-#: static/js/labs.js:2184
+#: static/js/labs.js:1866
 msgid "Lab Caches supprimés"
 msgstr "Lab Caches deleted"
 
@@ -7728,7 +7737,7 @@ msgstr "Task monitoring stopped after ${count} consecutive errors: ${detail}"
 msgid "Envoi des dernières images..."
 msgstr "Sending last images..."
 
-#: static/js/mapgl.js:6237 static/js/ui.js:7610
+#: static/js/mapgl.js:6237 static/js/ui.js:7621
 msgid "Assemblage en cours"
 msgstr "Assembly in progress"
 
@@ -7925,7 +7934,7 @@ msgstr "Flash"
 
 #: static/js/notifications.js:120 static/js/notifications.js:484
 #: static/js/parcours_list.mjs:580 static/js/parcours_tracks_panel.mjs:430
-#: static/js/stats_page_links.js:390 static/js/stats_page_video.js:75
+#: static/js/stats_page_links.js:346 static/js/stats_page_video.js:61
 #: templates/menu_data.html:512 templates/menu_data.html:554
 #: templates/menu_data.html:566 templates/menu_data.html:600
 #: templates/menu_data.html:632 templates/menu_data.html:661
@@ -8111,7 +8120,7 @@ msgstr "Reset all title card settings to default?"
 
 #: static/js/parcours_cards_ui.mjs:338 static/js/parcours_cards_ui.mjs:341
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:990 templates/menu_style.html:413
+#: static/js/profiles.js:810 templates/menu_style.html:413
 msgid "Réinitialiser"
 msgstr "Reset"
 
@@ -8280,7 +8289,7 @@ msgstr "One day"
 
 #: static/js/parcours_data.js:1110 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
-#: static/js/stats_panels.js:1521 static/js/ui.js:7197
+#: static/js/stats_panels.js:1521 static/js/ui.js:7208
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} days"
@@ -8415,8 +8424,8 @@ msgstr ""
 msgid "Arrêt…"
 msgstr "Stopping…"
 
-#: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:1135
-#: static/js/stats_page_video.js:2333 static/js/ui.js:804
+#: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
+#: static/js/stats_page_video.js:1935 static/js/ui.js:804
 #: templates/app.html:283 templates/app.html:284 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
@@ -9120,7 +9129,7 @@ msgstr "Journey actions"
 msgid "Dupliquer le parcours"
 msgstr "Duplicate trip"
 
-#: static/js/parcours_list.mjs:197 static/js/profiles.js:989
+#: static/js/parcours_list.mjs:197 static/js/profiles.js:809
 #: static/js/stats_page_cards.js:463 templates/app.html:274
 #: templates/app.html:275 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
@@ -9789,8 +9798,8 @@ msgstr "Open the paused preview on this photo"
 
 #: static/js/parcours_photos_panel.mjs:1567
 #: static/js/parcours_stops_panel.mjs:1996 static/js/stats_page_cards.js:691
-#: static/js/stats_page_links.js:321 static/js/stats_page_links.js:384
-#: static/js/stats_page_links.js:438 static/js/stats_page_links.js:458
+#: static/js/stats_page_links.js:281 static/js/stats_page_links.js:340
+#: static/js/stats_page_links.js:388 static/js/stats_page_links.js:407
 #: templates/menu_cards_parcours.html:40
 msgid "Voir sur la carte"
 msgstr "Show on the map"
@@ -10550,8 +10559,8 @@ msgstr "Visit duration"
 msgid "Journée"
 msgstr "Day"
 
-#: static/js/parcours_stops_panel.mjs:1884 static/js/profiles.js:988
-#: static/js/profiles.js:2837 templates/stats_page.html:864
+#: static/js/parcours_stops_panel.mjs:1884 static/js/profiles.js:808
+#: static/js/profiles.js:2241 templates/stats_page.html:864
 msgid "Renommer"
 msgstr "Rename"
 
@@ -11178,185 +11187,185 @@ msgstr "grouped"
 msgid "un par visiteur"
 msgstr "one per visitor"
 
-#: static/js/profiles.js:53 static/js/stats_page_links.js:475
+#: static/js/profiles.js:47 static/js/stats_page_links.js:421
 #: templates/_app_header.html:19 templates/_app_header.html:21
 #: templates/app.html:41 templates/guide.html:134 templates/guide.html:643
 msgid "Évolution"
 msgstr "Evolution"
 
-#: static/js/profiles.js:53 static/js/stats_page_links.js:473
+#: static/js/profiles.js:47 static/js/stats_page_links.js:419
 #: templates/_app_header.html:14 templates/_app_header.html:16
 #: templates/guide.html:134 templates/guide.html:177 templates/guide.html:643
 #: templates/menu_data.html:27
 msgid "Mes Géocaches"
 msgstr "My Geocaches"
 
-#: static/js/profiles.js:127
+#: static/js/profiles.js:101
 msgid "espace"
 msgstr "space"
 
-#: static/js/profiles.js:348
+#: static/js/profiles.js:271
 #, python-brace-format
 msgid "Thème \"${name}\" importé dans le mode « ${mode} »"
 msgstr "Theme \"${name}\" imported into the “${mode}” mode"
 
-#: static/js/profiles.js:352
+#: static/js/profiles.js:275
 #, python-brace-format
 msgid "Thème \"${name}\" importé"
 msgstr "Theme \"${name}\" imported"
 
-#: static/js/profiles.js:357
+#: static/js/profiles.js:280
 msgid "Erreur import du thème"
 msgstr "Theme import error"
 
-#: static/js/profiles.js:383
+#: static/js/profiles.js:305
 msgid "Erreur API"
 msgstr "API error"
 
-#: static/js/profiles.js:389
+#: static/js/profiles.js:311
 #, python-brace-format
 msgid "Erreur: ${message}"
 msgstr "Error: ${message}"
 
-#: static/js/profiles.js:522 static/js/profiles.js:1645
+#: static/js/profiles.js:420 static/js/profiles.js:1309
 #, python-brace-format
 msgid "Thème \"${name}\" chargé"
 msgstr "Theme \"${name}\" loaded"
 
-#: static/js/profiles.js:559
+#: static/js/profiles.js:450
 #, python-brace-format
 msgid "Thème \"${name}\" sauvegardé"
 msgstr "Theme \"${name}\" saved"
 
-#: static/js/profiles.js:614
+#: static/js/profiles.js:490
 #, python-brace-format
 msgid "Thème \"${name}\" créé, mais l'enregistrement des réglages a échoué"
 msgstr "Theme \"${name}\" created, but its settings could not be saved"
 
-#: static/js/profiles.js:624
+#: static/js/profiles.js:500
 #, python-brace-format
 msgid "Thème \"${name}\" créé"
 msgstr "Theme \"${name}\" created"
 
-#: static/js/profiles.js:640
+#: static/js/profiles.js:515
 #, python-brace-format
 msgid "Thème dupliqué: \"${name}\""
 msgstr "Theme duplicated: \"${name}\""
 
-#: static/js/profiles.js:664
+#: static/js/profiles.js:535
 #, python-brace-format
 msgid "Thème copié dans le mode « ${mode} » : \"${name}\""
 msgstr "Theme copied to the “${mode}” mode: \"${name}\""
 
-#: static/js/profiles.js:680
+#: static/js/profiles.js:550
 #, python-brace-format
 msgid "Thème \"${name}\" supprimé"
 msgstr "Theme \"${name}\" deleted"
 
-#: static/js/profiles.js:750
+#: static/js/profiles.js:605
 #, python-brace-format
 msgid "Thème \"${name}\" réinitialisé"
 msgstr "Theme \"${name}\" reset"
 
-#: static/js/profiles.js:785 static/js/stats_page_exports.js:369
+#: static/js/profiles.js:632 static/js/stats_page_exports.js:369
 #: static/js/stats_page_exports.js:397
 msgid "Export échoué"
 msgstr "Export failed"
 
-#: static/js/profiles.js:796
+#: static/js/profiles.js:643
 #, python-brace-format
 msgid "Thème \"${name}\" exporté"
 msgstr "Theme \"${name}\" exported"
 
-#: static/js/profiles.js:799
+#: static/js/profiles.js:646
 msgid "Erreur export du thème"
 msgstr "Theme export error"
 
-#: static/js/profiles.js:819
+#: static/js/profiles.js:666
 msgid "Thème introuvable ou UID manquant"
 msgstr "Theme not found or missing UID"
 
-#: static/js/profiles.js:834
+#: static/js/profiles.js:679
 msgid "Échec de la sauvegarde du thème par défaut"
 msgstr "Failed to save the default theme"
 
-#: static/js/profiles.js:839
+#: static/js/profiles.js:684
 #, python-brace-format
 msgid "Thème \"${name}\" défini comme thème par défaut"
 msgstr "Theme \"${name}\" set as the default theme"
 
-#: static/js/profiles.js:852
+#: static/js/profiles.js:694
 msgid "Erreur lors de la définition du thème par défaut"
 msgstr "Error while setting the default theme"
 
-#: static/js/profiles.js:867 static/js/profiles.js:1177
+#: static/js/profiles.js:708 static/js/profiles.js:954
 msgid "Aucun thème"
 msgstr "No theme"
 
-#: static/js/profiles.js:985
+#: static/js/profiles.js:805
 #, python-brace-format
 msgid "Copier vers « ${mode} »"
 msgstr "Copy to “${mode}”"
 
-#: static/js/profiles.js:995
+#: static/js/profiles.js:815
 msgid "Définir comme par défaut"
 msgstr "Set as default"
 
-#: static/js/profiles.js:1081
+#: static/js/profiles.js:877
 msgid "Thème par défaut"
 msgstr "Default theme"
 
-#: static/js/profiles.js:1140 static/js/stats_page.js:503
+#: static/js/profiles.js:924 static/js/stats_page.js:503
 #: templates/menu_style.html:430
 msgid "Modifications non enregistrées"
 msgstr "Unsaved changes"
 
-#: static/js/profiles.js:1188
+#: static/js/profiles.js:965
 msgid "Choisir un thème"
 msgstr "Choose a theme"
 
-#: static/js/profiles.js:1440
+#: static/js/profiles.js:1141
 #, python-brace-format
 msgid ""
 "Le thème \"${name}\" contient des modifications non enregistrées. Que "
 "voulez-vous faire ?"
 msgstr "Theme \"${name}\" has unsaved changes. What do you want to do?"
 
-#: static/js/profiles.js:1441
+#: static/js/profiles.js:1142
 msgid "Vous avez des modifications non enregistrées. Que voulez-vous faire ?"
 msgstr "You have unsaved changes. What do you want to do?"
 
-#: static/js/profiles.js:1649
+#: static/js/profiles.js:1313
 msgid "Erreur lors du chargement du thème par défaut"
 msgstr "Error while loading the default theme"
 
-#: static/js/profiles.js:1682
+#: static/js/profiles.js:1340
 msgid "Aucun thème par défaut"
 msgstr "No default theme"
 
-#: static/js/profiles.js:1789
+#: static/js/profiles.js:1426
 #, python-brace-format
 msgid "Thème \"${selectedProfile}\" appliqué et défini comme thème par défaut"
 msgstr "Theme \"${selectedProfile}\" applied and set as default theme"
 
-#: static/js/profiles.js:1790
+#: static/js/profiles.js:1427
 msgid "Aucun thème par défaut défini"
 msgstr "No default theme set"
 
-#: static/js/profiles.js:2015
+#: static/js/profiles.js:1596
 msgid "Le thème n'a pas pu être chargé : aucun thème n'est actif."
 msgstr "The theme could not be loaded: no theme is active."
 
-#: static/js/profiles.js:2538
+#: static/js/profiles.js:2006
 #, python-brace-format
 msgid "Créer le thème \"${name}\""
 msgstr "Create the theme \"${name}\""
 
-#: static/js/profiles.js:2653 static/js/profiles.js:3074
+#: static/js/profiles.js:2091 static/js/profiles.js:2435
 msgid "Veuillez saisir un nom de thème"
 msgstr "Please enter a theme name"
 
-#: static/js/profiles.js:2716
+#: static/js/profiles.js:2144
 #, python-brace-format
 msgid ""
 "Le thème « ${name} » existe déjà. Les réglages affichés remplaceront ceux"
@@ -11365,76 +11374,76 @@ msgstr ""
 "The theme « ${name} » already exists. The displayed settings will replace"
 " the saved ones."
 
-#: static/js/profiles.js:2762
+#: static/js/profiles.js:2184
 #, python-brace-format
 msgid "Réglages enregistrés dans \"${name}\""
 msgstr "Settings saved to \"${name}\""
 
-#: static/js/profiles.js:2822
+#: static/js/profiles.js:2228
 msgid "Enregistrer dans un nouveau thème"
 msgstr "Save to a new theme"
 
-#: static/js/profiles.js:2822 templates/menu_style.html:348
+#: static/js/profiles.js:2228 templates/menu_style.html:348
 #: templates/stats_page.html:190
 msgid "Nouveau thème"
 msgstr "New theme"
 
-#: static/js/profiles.js:2828 templates/menu_style.html:472
+#: static/js/profiles.js:2232 templates/menu_style.html:472
 msgid "Enregistrer le thème"
 msgstr "Save the theme"
 
-#: static/js/profiles.js:2828 templates/menu_style.html:363
+#: static/js/profiles.js:2232 templates/menu_style.html:363
 #: templates/stats_page.html:795
 msgid "Créer"
 msgstr "Create"
 
-#: static/js/profiles.js:2835
+#: static/js/profiles.js:2239
 msgid "Renommer le thème"
 msgstr "Rename the theme"
 
-#: static/js/profiles.js:2855
+#: static/js/profiles.js:2254
 msgid "Dupliquer le thème"
 msgstr "Duplicate the theme"
 
-#: static/js/profiles.js:2876
+#: static/js/profiles.js:2270
 #, python-brace-format
 msgid "Copier le thème vers « ${mode} »"
 msgstr "Copy the theme to “${mode}”"
 
-#: static/js/profiles.js:2878
+#: static/js/profiles.js:2272
 msgid "Copier"
 msgstr "Copy"
 
-#: static/js/profiles.js:2932
+#: static/js/profiles.js:2313
 msgid "Le nom doit contenir au moins une lettre ou un chiffre"
 msgstr "The name must contain at least one letter or digit"
 
-#: static/js/profiles.js:2957 static/js/profiles.js:2977
+#: static/js/profiles.js:2333 static/js/profiles.js:2351
 #, python-brace-format
 msgid "« ${conflict} » existe déjà : la copie sera nommée « ${suggested} »"
 msgstr "“${conflict}” already exists: the copy will be named “${suggested}”"
 
-#: static/js/profiles.js:2963
+#: static/js/profiles.js:2339
 #, python-brace-format
 msgid "Ce nom est déjà pris par un thème du mode « ${mode} »"
 msgstr "This name is already taken by a theme of the “${mode}” mode"
 
-#: static/js/profiles.js:2993
+#: static/js/profiles.js:2363
 #, python-brace-format
 msgid "« ${name} » est le thème actif : ses réglages seront mis à jour"
 msgstr "« ${name} » is the active theme: its settings will be updated"
 
-#: static/js/profiles.js:2999
+#: static/js/profiles.js:2369
 #, python-brace-format
 msgid "« ${name} » existe déjà : ses réglages seront remplacés"
 msgstr "“${name}” already exists: its settings will be replaced"
 
-#: static/js/profiles.js:3006
+#: static/js/profiles.js:2376
 #, python-brace-format
 msgid "Un thème nommé « ${name} » existe déjà"
 msgstr "A theme named « ${name} » already exists"
 
-#: static/js/profiles.js:3007
+#: static/js/profiles.js:2377
 #, python-brace-format
 msgid ""
 "Ce nom est déjà pris par « ${conflict} » : les deux se réduisent au "
@@ -11443,22 +11452,22 @@ msgstr ""
 "This name is already taken by “${conflict}”: both reduce to the file "
 "“${key}”"
 
-#: static/js/profiles.js:3016
+#: static/js/profiles.js:2386
 #, python-brace-format
 msgid "Caractères ignorés (${dropped}) : le thème sera enregistré sous « ${key} »"
 msgstr "Ignored characters (${dropped}): the theme will be saved as « ${key} »"
 
-#: static/js/profiles.js:3135
+#: static/js/profiles.js:2488
 #, python-brace-format
 msgid "Thème renommé en \"${name}\""
 msgstr "Theme renamed to \"${name}\""
 
-#: static/js/profiles.js:3149
+#: static/js/profiles.js:2501
 #, python-brace-format
 msgid "Êtes-vous sûr de vouloir supprimer le thème \"${name}\" ?"
 msgstr "Are you sure you want to delete the theme \"${name}\"?"
 
-#: static/js/profiles.js:3168
+#: static/js/profiles.js:2520
 #, python-brace-format
 msgid ""
 "Êtes-vous sûr de vouloir réinitialiser le thème \"${name}\" aux valeurs "
@@ -11613,7 +11622,7 @@ msgid ""
 "${suggestion}"
 msgstr "Recording performance is unstable (${pct}% de slow frames). ${suggestion}"
 
-#: static/js/saved_indicator.mjs:115 static/js/stats_page_video.js:1959
+#: static/js/saved_indicator.mjs:115 static/js/stats_page_video.js:1618
 msgid "Enregistrement…"
 msgstr "Saving…"
 
@@ -11893,7 +11902,7 @@ msgstr "Dataset “${name}”"
 msgid "${names} : données indisponibles"
 msgstr "${names}: data unavailable"
 
-#: static/js/stats_page_cards.js:367 static/js/stats_page_links.js:514
+#: static/js/stats_page_cards.js:367 static/js/stats_page_links.js:459
 msgid "Envoyer en panneau vidéo"
 msgstr "Send to video panel"
 
@@ -12076,7 +12085,7 @@ msgstr "Unreadable copy: it cannot be restored."
 #: static/js/stats_page_dashboard.js:577 static/js/stats_page_dashboard.js:772
 #: static/js/stats_page_dashboard.js:799 static/js/stats_page_data.js:285
 #: static/js/stats_page_exports.js:309 static/js/stats_page_exports.js:336
-#: static/js/stats_page_video.js:1511 static/js/stats_page_video.js:1903
+#: static/js/stats_page_video.js:1235 static/js/stats_page_video.js:1569
 msgid "Mon tableau de bord"
 msgstr "My dashboard"
 
@@ -12299,14 +12308,14 @@ msgstr "Same as the screen"
 
 #: static/js/stats_page_dashboard.js:503 templates/_app_header.html:58
 #: templates/menu_cards_parcours.html:200 templates/menu_info_parcours.html:233
-#: templates/menu_options.html:34 templates/menu_stats.html:387
+#: templates/menu_options.html:37 templates/menu_stats.html:387
 #: templates/menu_style.html:243 templates/stats_page.html:953
 msgid "Clair"
 msgstr "Light"
 
 #: static/js/stats_page_dashboard.js:504 templates/_app_header.html:59
 #: templates/menu_cards_parcours.html:197 templates/menu_info_parcours.html:236
-#: templates/menu_options.html:35 templates/menu_stats.html:386
+#: templates/menu_options.html:38 templates/menu_stats.html:386
 #: templates/menu_style.html:246 templates/stats_page.html:954
 msgid "Sombre"
 msgstr "Dark"
@@ -12381,7 +12390,7 @@ msgstr "Data refreshed."
 msgid "Les données n'ont pas pu être relues : les précédentes restent affichées."
 msgstr "The data could not be reloaded: the previous data is still shown."
 
-#: static/js/stats_page_dashboard.js:772 static/js/stats_page_links.js:474
+#: static/js/stats_page_dashboard.js:772 static/js/stats_page_links.js:420
 #: templates/_app_header.html:24 templates/_app_header.html:26
 #: templates/app.html:41 templates/guide.html:83 templates/guide.html:134
 #: templates/guide.html:622 templates/guide.html:673
@@ -12767,44 +12776,44 @@ msgstr "Image added."
 msgid "Image enregistrée."
 msgstr "Image saved."
 
-#: static/js/stats_page_links.js:54
+#: static/js/stats_page_links.js:49
 msgid "filtres du graphique"
 msgstr "chart filters"
 
-#: static/js/stats_page_links.js:56
+#: static/js/stats_page_links.js:51
 msgid "toutes vos trouvailles"
 msgstr "all your finds"
 
-#: static/js/stats_page_links.js:88
+#: static/js/stats_page_links.js:82
 msgid "Impossible de préparer les filtres de la carte."
 msgstr "Could not prepare the map filters."
 
-#: static/js/stats_page_links.js:123
+#: static/js/stats_page_links.js:106
 msgid "Cliquer : ouvrir la fiche de cette cache"
 msgstr "Click: open this cache’s sheet"
 
-#: static/js/stats_page_links.js:124
+#: static/js/stats_page_links.js:107
 msgid "Cliquer : voir cette zone sur la carte"
 msgstr "Click: show this zone on the map"
 
-#: static/js/stats_page_links.js:129
+#: static/js/stats_page_links.js:111
 msgid "Cliquer : filtrer le tableau"
 msgstr "Click: filter the dashboard"
 
-#: static/js/stats_page_links.js:131
+#: static/js/stats_page_links.js:113
 msgid "Cliquer : filtrer le tableau ou voir sur la carte"
 msgstr "Click: filter the dashboard or show on the map"
 
-#: static/js/stats_page_links.js:131
+#: static/js/stats_page_links.js:113
 msgid "Cliquer : voir sur la carte"
 msgstr "Click: show on the map"
 
-#: static/js/stats_page_links.js:179
+#: static/js/stats_page_links.js:154
 #, python-brace-format
 msgid "La fiche suivra « ${name} » (${code})."
 msgstr "The sheet will follow “${name}” (${code})."
 
-#: static/js/stats_page_links.js:180
+#: static/js/stats_page_links.js:155
 #, python-brace-format
 msgid ""
 "Ouvrir la fiche de « ${name} » (${code}) : ses trouvailles, DNF et "
@@ -12813,21 +12822,21 @@ msgstr ""
 "Open the sheet of “${name}” (${code}): its finds, DNFs and favorites, its"
 " life timeline, its seasons and its visitors."
 
-#: static/js/stats_page_links.js:181
+#: static/js/stats_page_links.js:156
 msgid "Ouvrir la fiche"
 msgstr "Open the sheet"
 
-#: static/js/stats_page_links.js:251
+#: static/js/stats_page_links.js:217
 #, python-brace-format
 msgid "Période : ${p}"
 msgstr "Period: ${p}"
 
-#: static/js/stats_page_links.js:277
+#: static/js/stats_page_links.js:241
 #, python-brace-format
 msgid "Périmètre appliqué : ${what}"
 msgstr "Scope applied: ${what}"
 
-#: static/js/stats_page_links.js:299
+#: static/js/stats_page_links.js:261
 #, python-brace-format
 msgid ""
 "Filtrer ce tableau sur « ${scope} », ou afficher ces trouvailles sur la "
@@ -12836,7 +12845,7 @@ msgstr ""
 "Filter this dashboard on “${scope}”, or show these finds on the map (its "
 "filters will be replaced)."
 
-#: static/js/stats_page_links.js:320
+#: static/js/stats_page_links.js:280
 #, python-brace-format
 msgid ""
 "La carte Évolution s'ouvrira sur ce jeu, en pause au ${date}. Ses filtres"
@@ -12845,12 +12854,12 @@ msgstr ""
 "The Evolution map will open on this set, paused on ${date}. Its filters "
 "do not change."
 
-#: static/js/stats_page_links.js:324 static/js/stats_page_links.js:441
-#: static/js/stats_page_links.js:461
+#: static/js/stats_page_links.js:284 static/js/stats_page_links.js:391
+#: static/js/stats_page_links.js:410
 msgid "Ouvrir la carte"
 msgstr "Open the map"
 
-#: static/js/stats_page_links.js:329
+#: static/js/stats_page_links.js:289
 #, python-brace-format
 msgid ""
 "Filtrer ce tableau sur « ${scope} », ou ouvrir la carte Évolution en "
@@ -12859,16 +12868,16 @@ msgstr ""
 "Filter this dashboard on “${scope}”, or open the Evolution map paused on "
 "${date}."
 
-#: static/js/stats_page_links.js:372
+#: static/js/stats_page_links.js:328
 #, python-brace-format
 msgid "Filtrer ce tableau sur « ${scope} »."
 msgstr "Filter this dashboard on “${scope}”."
 
-#: static/js/stats_page_links.js:377 templates/guide.html:869
+#: static/js/stats_page_links.js:333 templates/guide.html:869
 msgid "Filtrer ce tableau"
 msgstr "Filter this dashboard"
 
-#: static/js/stats_page_links.js:437
+#: static/js/stats_page_links.js:387
 #, python-brace-format
 msgid ""
 "La carte s'ouvrira en pause au ${date}, cadrée sur ${zone}. Ses filtres "
@@ -12877,11 +12886,11 @@ msgstr ""
 "The map will open paused on ${date}, framed on ${zone}. Its filters stay "
 "as they are."
 
-#: static/js/stats_page_links.js:451
+#: static/js/stats_page_links.js:400
 msgid "Cette valeur n'a pas d'équivalent dans les filtres de la carte."
 msgstr "This value has no equivalent in the map filters."
 
-#: static/js/stats_page_links.js:456
+#: static/js/stats_page_links.js:405
 #, python-brace-format
 msgid ""
 "La carte affichera ces trouvailles : ${what}. Ses filtres actuels seront "
@@ -12890,18 +12899,18 @@ msgstr ""
 "The map will show these finds: ${what}. Its current filters will be "
 "replaced."
 
-#: static/js/stats_page_links.js:484
+#: static/js/stats_page_links.js:430
 #, python-brace-format
 msgid ""
 "La page « ${page} » a déjà ${n} panneaux : retirez-en un dans son onglet "
 "Stats."
 msgstr "The “${page}” page already has ${n} panels: remove one in its Stats tab."
 
-#: static/js/stats_page_links.js:497
+#: static/js/stats_page_links.js:442
 msgid "L'envoi du panneau a échoué."
 msgstr "Sending the panel failed."
 
-#: static/js/stats_page_links.js:500
+#: static/js/stats_page_links.js:445
 #, python-brace-format
 msgid ""
 "Panneau ajouté à la page « ${page} » : il apparaîtra sur la carte et dans"
@@ -12910,7 +12919,7 @@ msgstr ""
 "Panel added to the “${page}” page: it will appear on the map and in the "
 "video."
 
-#: static/js/stats_page_links.js:509
+#: static/js/stats_page_links.js:454
 #, python-brace-format
 msgid ""
 "Le graphique devient un panneau de la page « ${page} », qui se remplit au"
@@ -12919,7 +12928,7 @@ msgstr ""
 "The chart becomes a panel of the “${page}” page, filling up as the "
 "animation plays."
 
-#: static/js/stats_page_links.js:511
+#: static/js/stats_page_links.js:456
 msgid ""
 "Il suit la période et les filtres de la carte : la période, les filtres "
 "et le découpage de ce graphique ne sont pas repris."
@@ -12927,11 +12936,11 @@ msgstr ""
 "It follows the map's period and filters: this chart's period, filters and"
 " breakdown are not carried over."
 
-#: static/js/stats_page_links.js:513
+#: static/js/stats_page_links.js:458
 msgid "L'objectif et la projection restent sur cette page."
 msgstr "The goal and the projection stay on this page."
 
-#: static/js/stats_page_links.js:514
+#: static/js/stats_page_links.js:459
 msgid "Envoyer"
 msgstr "Send"
 
@@ -13077,7 +13086,7 @@ msgstr "Square"
 msgid "Losanges"
 msgstr "Diamonds"
 
-#: static/js/stats_page_themes.js:138 static/js/ui.js:4751
+#: static/js/stats_page_themes.js:138 static/js/ui.js:4762
 #: templates/_filter_cache_attrs.html:44 templates/_filter_cache_attrs.html:62
 #: templates/_filter_cache_attrs.html:86 templates/_filter_cache_attrs.html:107
 #: templates/_filter_country_state.html:12
@@ -13290,42 +13299,42 @@ msgstr "${slot}: hard to see ${mode}."
 msgid "Teintes ${a} et ${b} : presque identiques."
 msgstr "Colours ${a} and ${b}: almost identical."
 
-#: static/js/stats_page_video.js:252
+#: static/js/stats_page_video.js:196
 msgid "Vidéo du tableau de bord"
 msgstr "Dashboard video"
 
-#: static/js/stats_page_video.js:252 templates/stats_page.html:926
+#: static/js/stats_page_video.js:196 templates/stats_page.html:926
 msgid "Vidéo animée"
 msgstr "Animated video"
 
-#: static/js/stats_page_video.js:255 templates/stats_page.html:652
+#: static/js/stats_page_video.js:199 templates/stats_page.html:652
 #: templates/stats_page.html:653
 msgid "Durée de chaque graphique"
 msgstr "Time per chart"
 
-#: static/js/stats_page_video.js:255 static/js/ui.js:9761
+#: static/js/stats_page_video.js:199 static/js/ui.js:9772
 #: templates/menu_points.html:61 templates/stats_page.html:944
 msgid "Durée"
 msgstr "Duration"
 
-#: static/js/stats_page_video.js:259 static/js/stats_page_video.js:262
+#: static/js/stats_page_video.js:203 static/js/stats_page_video.js:206
 #, python-brace-format
 msgid "${n} secondes"
 msgstr "${n} seconds"
 
-#: static/js/stats_page_video.js:295
+#: static/js/stats_page_video.js:235
 msgid "Ce graphique ne peut pas être animé."
 msgstr "This chart cannot be animated."
 
-#: static/js/stats_page_video.js:305
+#: static/js/stats_page_video.js:245
 msgid "Aucun graphique à mettre en vidéo."
 msgstr "No chart to put in a video."
 
-#: static/js/stats_page_video.js:405
+#: static/js/stats_page_video.js:333
 msgid "Cochez au moins un graphique."
 msgstr "Check at least one chart."
 
-#: static/js/stats_page_video.js:417
+#: static/js/stats_page_video.js:342
 #, python-brace-format
 msgid ""
 "${n} graphiques, calée sur la musique : ${total} en tout : la vidéo "
@@ -13334,7 +13343,7 @@ msgstr ""
 "${n} charts, fitted to the music: ${total} in all: the video is recorded "
 "in real time."
 
-#: static/js/stats_page_video.js:418
+#: static/js/stats_page_video.js:343
 #, python-brace-format
 msgid ""
 "${n} graphique, calée sur la musique : ${total} en tout : la vidéo "
@@ -13343,183 +13352,183 @@ msgstr ""
 "${n} chart, fitted to the music: ${total} in all: the video is recorded "
 "in real time."
 
-#: static/js/stats_page_video.js:424
+#: static/js/stats_page_video.js:349
 #, python-brace-format
 msgid ""
 "${n} graphiques, ${s} secondes en tout : la vidéo s'enregistre en temps "
 "réel."
 msgstr "${n} charts, ${s} seconds in all: the video is recorded in real time."
 
-#: static/js/stats_page_video.js:425
+#: static/js/stats_page_video.js:350
 #, python-brace-format
 msgid ""
 "${n} graphique, ${s} secondes en tout : la vidéo s'enregistre en temps "
 "réel."
 msgstr "${n} chart, ${s} seconds in all: the video is recorded in real time."
 
-#: static/js/stats_page_video.js:450 templates/stats_page.html:970
+#: static/js/stats_page_video.js:367 templates/stats_page.html:970
 msgid "Sans image"
 msgstr "No image"
 
-#: static/js/stats_page_video.js:486
+#: static/js/stats_page_video.js:399
 msgid "Cette image n'a pas pu être lue."
 msgstr "This image could not be read."
 
-#: static/js/stats_page_video.js:566
+#: static/js/stats_page_video.js:468
 msgid "Sans musique"
 msgstr "No music"
 
-#: static/js/stats_page_video.js:607
+#: static/js/stats_page_video.js:504
 msgid "Musiques récentes"
 msgstr "Recent music"
 
-#: static/js/stats_page_video.js:627
+#: static/js/stats_page_video.js:518
 #, python-brace-format
 msgid "Enchaînement : ${name}"
 msgstr "Sequence: ${name}"
 
-#: static/js/stats_page_video.js:716
+#: static/js/stats_page_video.js:592
 msgid "La musique choisie est introuvable sur le serveur."
 msgstr "The selected music could not be found on the server."
 
-#: static/js/stats_page_video.js:963 templates/stats_page.html:991
+#: static/js/stats_page_video.js:788 templates/stats_page.html:991
 msgid ""
 "Elle tourne en boucle si elle est plus courte que la vidéo, et s'efface "
 "doucement à la fin."
 msgstr "It loops if it is shorter than the video, and fades out at the end."
 
-#: static/js/stats_page_video.js:978
+#: static/js/stats_page_video.js:799
 msgid "la vidéo suit la musique"
 msgstr "the video follows the music"
 
-#: static/js/stats_page_video.js:980
+#: static/js/stats_page_video.js:801
 msgid "jouée une fois"
 msgstr "played once"
 
-#: static/js/stats_page_video.js:983
+#: static/js/stats_page_video.js:804
 #, python-brace-format
 msgid "bouclée ~${n} fois"
 msgstr "looped ~${n} times"
 
-#: static/js/stats_page_video.js:985
+#: static/js/stats_page_video.js:806
 #, python-brace-format
 msgid "coupée avec fondu à ${vdur}"
 msgstr "cut with a fade at ${vdur}"
 
-#: static/js/stats_page_video.js:991
+#: static/js/stats_page_video.js:810
 #, python-brace-format
 msgid "Enchaînement de ${n} morceaux"
 msgstr "Sequence of ${n} tracks"
 
-#: static/js/stats_page_video.js:992
+#: static/js/stats_page_video.js:811
 #, python-brace-format
 msgid "${subject} ${mdur} · vidéo ${vdur} : ${effect}"
 msgstr "${subject} ${mdur} · video ${vdur}: ${effect}"
 
-#: static/js/stats_page_video.js:1068
+#: static/js/stats_page_video.js:873
 msgid "Réglages de la carte illisibles."
 msgstr "Map settings could not be read."
 
-#: static/js/stats_page_video.js:1077
+#: static/js/stats_page_video.js:882
 msgid "Réglages de la carte repris."
 msgstr "Map settings applied."
 
-#: static/js/stats_page_video.js:1135 static/js/ui.js:795
+#: static/js/stats_page_video.js:927 static/js/ui.js:795
 #: templates/guide.html:327 templates/menu_animation.html:517
 #: templates/stats_page.html:987
 msgid "Écouter"
 msgstr "Listen"
 
-#: static/js/stats_page_video.js:1201 static/js/stats_page_video.js:1223
-#: static/js/stats_page_video.js:1234
+#: static/js/stats_page_video.js:983 static/js/stats_page_video.js:999
+#: static/js/stats_page_video.js:1010
 msgid "La lecture de cette musique a échoué."
 msgstr "This music could not be played."
 
-#: static/js/stats_page_video.js:1646
+#: static/js/stats_page_video.js:1354
 msgid "Image introuvable"
 msgstr "Image not found"
 
-#: static/js/stats_page_video.js:1753
+#: static/js/stats_page_video.js:1441
 msgid "ouverture"
 msgstr "opening"
 
-#: static/js/stats_page_video.js:1754
+#: static/js/stats_page_video.js:1442
 msgid "fin"
 msgstr "end"
 
-#: static/js/stats_page_video.js:1755
+#: static/js/stats_page_video.js:1443
 #, python-brace-format
 msgid "graphique ${n} / ${count}"
 msgstr "chart ${n} / ${count}"
 
-#: static/js/stats_page_video.js:1813
+#: static/js/stats_page_video.js:1486
 msgid "L'envoi de la vidéo au serveur a échoué."
 msgstr "Uploading the video to the server failed."
 
-#: static/js/stats_page_video.js:1824 static/js/stats_page_video.js:1952
+#: static/js/stats_page_video.js:1497 static/js/stats_page_video.js:1611
 msgid "Ce navigateur ne sait pas enregistrer de vidéo."
 msgstr "This browser cannot record video."
 
-#: static/js/stats_page_video.js:1867
+#: static/js/stats_page_video.js:1536
 #, python-brace-format
 msgid "Enregistrement… (${where}, reste ~${s} s)"
 msgstr "Recording… (${where}, ~${s} s left)"
 
-#: static/js/stats_page_video.js:1992
+#: static/js/stats_page_video.js:1647
 #, python-brace-format
 msgid "Enregistrement… (reste ~${s} s)"
 msgstr "Recording… (~${s} s left)"
 
-#: static/js/stats_page_video.js:2073
+#: static/js/stats_page_video.js:1713
 msgid "Aperçu terminé — rien n'a été enregistré."
 msgstr "Preview finished — nothing was recorded."
 
-#: static/js/stats_page_video.js:2093 static/js/stats_page_video.js:2097
+#: static/js/stats_page_video.js:1732 static/js/stats_page_video.js:1736
 #, python-brace-format
 msgid "Aperçu… (${where})"
 msgstr "Preview… (${where})"
 
-#: static/js/stats_page_video.js:2116 static/js/stats_page_video.js:2121
+#: static/js/stats_page_video.js:1754 static/js/stats_page_video.js:1759
 msgid "Aperçu…"
 msgstr "Preview…"
 
-#: static/js/stats_page_video.js:2164
+#: static/js/stats_page_video.js:1793
 msgid "Conversion en MP4…"
 msgstr "Converting to MP4…"
 
-#: static/js/stats_page_video.js:2218
+#: static/js/stats_page_video.js:1838
 msgid ""
 "L'onglet a été masqué pendant l'enregistrement : la vidéo peut être "
 "saccadée."
 msgstr "The tab was hidden during the recording: the video may be choppy."
 
-#: static/js/stats_page_video.js:2237
+#: static/js/stats_page_video.js:1854
 #, python-brace-format
 msgid "Vidéo enregistrée : ${file}, dans ${folder}."
 msgstr "Video saved: ${file}, in ${folder}."
 
-#: static/js/stats_page_video.js:2258
+#: static/js/stats_page_video.js:1870
 #, python-brace-format
 msgid ""
 "La conversion en MP4 a échoué (${detail}) : la vidéo est proposée au "
 "format WebM."
 msgstr "MP4 conversion failed (${detail}): the video is offered in WebM format."
 
-#: static/js/stats_page_video.js:2259
+#: static/js/stats_page_video.js:1871
 msgid "La conversion en MP4 a échoué : la vidéo est proposée au format WebM."
 msgstr "MP4 conversion failed: the video is offered in WebM format."
 
-#: static/js/stats_page_video.js:2262
+#: static/js/stats_page_video.js:1873
 msgid ""
 "La musique choisie n'y est pas incluse : elle est mixée pendant la "
 "conversion."
 msgstr "The chosen music is not included: it is mixed during conversion."
 
-#: static/js/stats_page_video.js:2306
+#: static/js/stats_page_video.js:1913
 msgid "Impossible d'ouvrir le dossier des vidéos."
 msgstr "Could not open the videos folder."
 
-#: static/js/stats_page_video.js:2325
+#: static/js/stats_page_video.js:1929
 msgid ""
 "La vidéo est en cours de création : fermer la fenêtre l'interrompt et "
 "elle sera perdue."
@@ -13527,7 +13536,7 @@ msgstr ""
 "The video is being created: closing the window interrupts it and it will "
 "be lost."
 
-#: static/js/stats_page_video.js:2326
+#: static/js/stats_page_video.js:1930
 msgid "Arrêter la vidéo ?"
 msgstr "Stop the video?"
 
@@ -14855,11 +14864,11 @@ msgstr ""
 msgid "Format non supporté"
 msgstr "Unsupported format"
 
-#: static/js/ui.js:1963 static/js/ui.js:9873
+#: static/js/ui.js:1963 static/js/ui.js:9884
 msgid "Durée de l'animation calée sur la musique"
 msgstr "Animation duration synced to the music"
 
-#: static/js/ui.js:1967 static/js/ui.js:10293
+#: static/js/ui.js:1967 static/js/ui.js:10304
 msgid "Erreur lors de la lecture du fichier audio"
 msgstr "Error reading the audio file"
 
@@ -14926,7 +14935,7 @@ msgstr ""
 msgid "Le format vidéo sauvegardé (${mime}) n'est pas supporté par ce navigateur."
 msgstr "The saved video format (${mime}) is not supported by this browser."
 
-#: static/js/ui.js:4642
+#: static/js/ui.js:4653
 #, python-brace-format
 msgid ""
 "Les ${shown} propriétaires les plus trouvés sur ${total} : tapez un nom "
@@ -14935,50 +14944,50 @@ msgstr ""
 "Showing the ${shown} most found owners out of ${total}: type a name to "
 "search them all."
 
-#: static/js/ui.js:4663
+#: static/js/ui.js:4674
 #, python-brace-format
 msgid "${shown} premiers résultats sur ${total} : précisez la recherche."
 msgstr "First ${shown} results out of ${total}: refine your search."
 
-#: static/js/ui.js:4870 templates/_filter_county.html:10
+#: static/js/ui.js:4881 templates/_filter_county.html:10
 msgid "Filtrer par département"
 msgstr "Filter by county"
 
-#: static/js/ui.js:4891
+#: static/js/ui.js:4902
 msgid "Non renseigné"
 msgstr "Not specified"
 
-#: static/js/ui.js:4930 templates/_filter_country_state.html:8
+#: static/js/ui.js:4941 templates/_filter_country_state.html:8
 msgid "Filtrer par pays"
 msgstr "Filter by country"
 
-#: static/js/ui.js:4956 static/js/ui.js:4998
+#: static/js/ui.js:4967 static/js/ui.js:5009
 #: templates/_filter_country_state.html:18
 msgid "Filtrer par région/état"
 msgstr "Filter by region/state"
 
-#: static/js/ui.js:5136 templates/menu_filtre.html:179
+#: static/js/ui.js:5147 templates/menu_filtre.html:179
 msgid "Filtrer par attribut"
 msgstr "Filter by attribute"
 
-#: static/js/ui.js:5139 templates/menu_filtre.html:186
+#: static/js/ui.js:5150 templates/menu_filtre.html:186
 msgid "Filtrer par propriétaire"
 msgstr "Filter by owner"
 
-#: static/js/ui.js:5238
+#: static/js/ui.js:5249
 msgid "— Choisir —"
 msgstr "— Choose —"
 
-#: static/js/ui.js:5238 templates/menu_filtre.html:83
+#: static/js/ui.js:5249 templates/menu_filtre.html:83
 msgid "Aucun préréglage enregistré"
 msgstr "No preset saved"
 
-#: static/js/ui.js:5268
+#: static/js/ui.js:5279
 #, python-brace-format
 msgid "Nombre maximal de préréglages atteint (${max})."
 msgstr "Maximum number of presets reached (${max})."
 
-#: static/js/ui.js:5268 static/js/ui.js:5274 templates/guide.html:193
+#: static/js/ui.js:5279 static/js/ui.js:5285 templates/guide.html:193
 #: templates/guide.html:483 templates/menu_filtre.html:81
 #: templates/menu_filtre.html:82 templates/menu_images.html:224
 #: templates/menu_info_parcours.html:85 templates/menu_stats.html:384
@@ -14986,191 +14995,191 @@ msgstr "Maximum number of presets reached (${max})."
 msgid "Préréglages"
 msgstr "Presets"
 
-#: static/js/ui.js:5271
+#: static/js/ui.js:5282
 msgid "Nom du préréglage :"
 msgstr "Preset name:"
 
-#: static/js/ui.js:5274
+#: static/js/ui.js:5285
 #, python-brace-format
 msgid "Un préréglage « ${name} » existe déjà."
 msgstr "A preset “${name}” already exists."
 
-#: static/js/ui.js:5315
+#: static/js/ui.js:5326
 #, python-brace-format
 msgid "Supprimer le préréglage « ${name} » ?"
 msgstr "Delete the preset “${name}”?"
 
-#: static/js/ui.js:5316
+#: static/js/ui.js:5327
 msgid "Supprimer le préréglage"
 msgstr "Delete preset"
 
-#: static/js/ui.js:6603
+#: static/js/ui.js:6614
 msgid "Pause non disponible pendant l'enregistrement - utilisez Arrêter"
 msgstr "Pause unavailable while recording - use Stop"
 
-#: static/js/ui.js:7102
+#: static/js/ui.js:7113
 msgid "Valeur requise."
 msgstr "Value required."
 
-#: static/js/ui.js:7104
+#: static/js/ui.js:7115
 msgid "Format attendu : mm:ss (ex. 4:55)."
 msgstr "Expected format: mm:ss (e.g. 4:55)."
 
-#: static/js/ui.js:7105
+#: static/js/ui.js:7116
 msgid "Nombre attendu."
 msgstr "Number expected."
 
-#: static/js/ui.js:7106
+#: static/js/ui.js:7117
 msgid "La valeur doit être strictement positive."
 msgstr "The value must be strictly positive."
 
-#: static/js/ui.js:7108
+#: static/js/ui.js:7119
 #, python-brace-format
 msgid "Entre ${min} et ${max} jours/s."
 msgstr "Between ${min} and ${max} days/s."
 
-#: static/js/ui.js:7109
+#: static/js/ui.js:7120
 #, python-brace-format
 msgid "Entre ${min} et ${max} s."
 msgstr "Between ${min} and ${max} s."
 
-#: static/js/ui.js:7110
+#: static/js/ui.js:7121
 #, python-brace-format
 msgid "Maximum ${max} s."
 msgstr "Maximum ${max} s."
 
-#: static/js/ui.js:7111
+#: static/js/ui.js:7122
 msgid "Entre 100 et 10000 ms."
 msgstr "Between 100 and 10000 ms."
 
-#: static/js/ui.js:7112
+#: static/js/ui.js:7123
 msgid "Hors limites."
 msgstr "Out of bounds."
 
-#: static/js/ui.js:7113
+#: static/js/ui.js:7124
 msgid "Valeur invalide."
 msgstr "Invalid value."
 
-#: static/js/ui.js:7198
+#: static/js/ui.js:7209
 #, python-brace-format
 msgid "${n} jours/s"
 msgstr "${n} days/s"
 
-#: static/js/ui.js:7201
+#: static/js/ui.js:7212
 #, python-brace-format
 msgid "animation minimale ${d}"
 msgstr "minimum animation ${d}"
 
-#: static/js/ui.js:7202
+#: static/js/ui.js:7213
 #, python-brace-format
 msgid "animation ${d}"
 msgstr "animation ${d}"
 
-#: static/js/ui.js:7203
+#: static/js/ui.js:7214
 #, python-brace-format
 msgid "fin ${d}"
 msgstr "end ${d}"
 
-#: static/js/ui.js:7206
+#: static/js/ui.js:7217
 #, python-brace-format
 msgid "dont trajets de caméra ${d}"
 msgstr "incl. camera travel ${d}"
 
-#: static/js/ui.js:7212
+#: static/js/ui.js:7223
 #, python-brace-format
 msgid "dont approche caméra ${d}"
 msgstr "incl. camera lead-in ${d}"
 
-#: static/js/ui.js:7217
+#: static/js/ui.js:7228
 #, python-brace-format
 msgid "dont pauses caméra ${d}"
 msgstr "incl. camera pauses ${d}"
 
-#: static/js/ui.js:7223
+#: static/js/ui.js:7234
 #, python-brace-format
 msgid "dont retour caméra ${d}"
 msgstr "incl. camera return ${d}"
 
-#: static/js/ui.js:7225
+#: static/js/ui.js:7236
 #, python-brace-format
 msgid "+ ${d} additionnel"
 msgstr "+ ${d} extra"
 
-#: static/js/ui.js:7227
+#: static/js/ui.js:7238
 #, python-brace-format
 msgid "vidéo minimale ${d}"
 msgstr "minimum video ${d}"
 
-#: static/js/ui.js:7228
+#: static/js/ui.js:7239
 #, python-brace-format
 msgid "vidéo ${d}"
 msgstr "video ${d}"
 
-#: static/js/ui.js:7230
+#: static/js/ui.js:7241
 #, python-brace-format
 msgid "${n} images minimum"
 msgstr "${n} frames minimum"
 
-#: static/js/ui.js:7231
+#: static/js/ui.js:7242
 #, python-brace-format
 msgid "${n} images"
 msgstr "${n} frames"
 
-#: static/js/ui.js:7233
+#: static/js/ui.js:7244
 #, python-brace-format
 msgid "≈ ${n} jours par image"
 msgstr "≈ ${n} days per frame"
 
-#: static/js/ui.js:7239
+#: static/js/ui.js:7250
 #, python-brace-format
 msgid "${n} jours sans trouvaille regroupés"
 msgstr "${n} days without finds merged"
 
-#: static/js/ui.js:7240
+#: static/js/ui.js:7251
 #, python-brace-format
 msgid "${n} jour sans trouvaille regroupé"
 msgstr "${n} day without finds merged"
 
-#: static/js/ui.js:7261
+#: static/js/ui.js:7272
 #, python-brace-format
 msgid "Vidéo ~${d}"
 msgstr "Video ~${d}"
 
-#: static/js/ui.js:7269 templates/menu_animation.html:27
+#: static/js/ui.js:7280 templates/menu_animation.html:27
 msgid "musique incluse"
 msgstr "music included"
 
-#: static/js/ui.js:7270
+#: static/js/ui.js:7281
 msgid "sans musique"
 msgstr "no music"
 
-#: static/js/ui.js:7274
+#: static/js/ui.js:7285
 #, python-brace-format
 msgid "destination : ${d}"
 msgstr "destination: ${d}"
 
-#: static/js/ui.js:7307
+#: static/js/ui.js:7318
 #, python-brace-format
 msgid "Exemple : ${name}"
 msgstr "Example: ${name}"
 
-#: static/js/ui.js:7310
+#: static/js/ui.js:7321
 msgid "Vide : nom du thème actif."
 msgstr "Empty: name of the active theme."
 
-#: static/js/ui.js:7337
+#: static/js/ui.js:7348
 msgid "La plage de dates est invalide ou vide."
 msgstr "The date range is invalid or empty."
 
-#: static/js/ui.js:7338
+#: static/js/ui.js:7349
 msgid "Sélectionnez un fichier audio pour le mode « Sur la musique »."
 msgstr "Select an audio file for the \"Sync to music\" mode."
 
-#: static/js/ui.js:7343
+#: static/js/ui.js:7354
 msgid "En attente de la lecture de la durée de la musique."
 msgstr "Waiting for the music duration to be read."
 
-#: static/js/ui.js:7354
+#: static/js/ui.js:7365
 #, python-brace-format
 msgid ""
 "Durée demandée (${req}) trop courte pour afficher chaque jour (minimum "
@@ -15179,7 +15188,7 @@ msgstr ""
 "Requested duration (${req}) too short to show every day (minimum ${min}):"
 " ${app} applied."
 
-#: static/js/ui.js:7370
+#: static/js/ui.js:7381
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement. La "
 "durée et le nombre d'images affichés sont des minimums ; le résultat sera"
@@ -15189,7 +15198,7 @@ msgstr ""
 "and frame count are minimums; the result will be longer and may exceed "
 "the music duration."
 
-#: static/js/ui.js:7374
+#: static/js/ui.js:7385
 #, python-brace-format
 msgid ""
 "Les trajets de caméra dureraient ${travel}, trop pour la durée demandée :"
@@ -15200,7 +15209,7 @@ msgstr ""
 "it is sped up to fit in ${applied}. For calmer moves, lower the dynamism "
 "or lengthen the video."
 
-#: static/js/ui.js:7379
+#: static/js/ui.js:7390
 #, python-brace-format
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement : "
@@ -15211,7 +15220,7 @@ msgstr ""
 "moves add about ${d} to the video. To hit an exact duration, choose “By "
 "duration” or “Sync to music”."
 
-#: static/js/ui.js:7391
+#: static/js/ui.js:7402
 #, python-brace-format
 msgid ""
 "${n} trajets de caméra mettront les dates en pause (+${d} au total) pour "
@@ -15221,7 +15230,7 @@ msgstr ""
 "${n} camera journeys will pause the dates (+${d} in total) so each day is"
 " framed when it appears. Reduce the dynamism or the pace to avoid it."
 
-#: static/js/ui.js:7431
+#: static/js/ui.js:7442
 #, python-brace-format
 msgid ""
 "Charge élevée : jusqu'à ~${n} flashs simultanés. Pistes : raccourcir la "
@@ -15230,7 +15239,7 @@ msgstr ""
 "High load: up to ~${n} simultaneous flashes. Suggestions: shorten the "
 "flash duration, slow down the animation, or use Images mode."
 
-#: static/js/ui.js:7435
+#: static/js/ui.js:7446
 #, python-brace-format
 msgid ""
 "${n} images à produire (~${d} en mode Images). Envisagez un fps plus bas "
@@ -15239,75 +15248,75 @@ msgstr ""
 "${n} frames to produce (~${d} in Images mode). Consider a lower fps or a "
 "shorter animation."
 
-#: static/js/ui.js:7607
+#: static/js/ui.js:7618
 msgid "Images de capture supprimées"
 msgstr "Capture images deleted"
 
-#: static/js/ui.js:7607
+#: static/js/ui.js:7618
 msgid "Nettoyage"
 msgstr "Cleanup"
 
-#: static/js/ui.js:7630
+#: static/js/ui.js:7641
 #, python-brace-format
 msgid "Dossier vidéo: ${folder}"
 msgstr "Video folder: ${folder}"
 
-#: static/js/ui.js:7630 static/js/ui.js:7632 static/js/ui.js:7637
+#: static/js/ui.js:7641 static/js/ui.js:7643 static/js/ui.js:7648
 #: templates/menu_cards_parcours.html:31 templates/menu_cards_parcours.html:57
 msgid "Ouverture"
 msgstr "Opening"
 
-#: static/js/ui.js:7632
+#: static/js/ui.js:7643
 msgid "Impossible d’ouvrir le dossier vidéo"
 msgstr "Unable to open the video folder"
 
-#: static/js/ui.js:7637
+#: static/js/ui.js:7648
 msgid "Erreur lors de l’ouverture du dossier vidéo"
 msgstr "Error opening the video folder"
 
-#: static/js/ui.js:9675
+#: static/js/ui.js:9686
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Select an audio file first"
 
-#: static/js/ui.js:9716 templates/menu_animation.html:427
+#: static/js/ui.js:9727 templates/menu_animation.html:427
 msgid "Aucune musique sélectionnée"
 msgstr "No music selected"
 
-#: static/js/ui.js:9739
+#: static/js/ui.js:9750
 msgid "Non disponible"
 msgstr "Not available"
 
-#: static/js/ui.js:9760
+#: static/js/ui.js:9771
 msgid "Type inconnu"
 msgstr "Unknown type"
 
-#: static/js/ui.js:9762
+#: static/js/ui.js:9773
 msgid "Modifié"
 msgstr "Modified"
 
-#: static/js/ui.js:9799
+#: static/js/ui.js:9810
 msgid "Erreur lors du chargement du fichier audio"
 msgstr "Error loading the audio file"
 
-#: static/js/ui.js:9820 static/js/ui.js:10153 static/js/ui.js:10285
+#: static/js/ui.js:9831 static/js/ui.js:10164 static/js/ui.js:10296
 msgid "Attendez la fin de l'enregistrement pour changer de musique."
 msgstr "Wait for the recording to finish before changing the music."
 
-#: static/js/ui.js:9912
+#: static/js/ui.js:9923
 msgid "Chargement de la musique..."
 msgstr "Loading music..."
 
-#: static/js/ui.js:9984
+#: static/js/ui.js:9995
 #, python-brace-format
 msgid "à partir de ${s}"
 msgstr "from ${s}"
 
-#: static/js/ui.js:9997
+#: static/js/ui.js:10008
 #, python-brace-format
 msgid "Retirer « ${name} » des musiques récentes"
 msgstr "Remove “${name}” from recent music"
 
-#: static/js/ui.js:10017
+#: static/js/ui.js:10028
 msgid ""
 "Les musiques choisies sont copiées pour l'export ; les copies qui ne "
 "servent plus sont supprimées."
@@ -15315,52 +15324,52 @@ msgstr ""
 "Selected music is copied for export; copies that are no longer used are "
 "deleted."
 
-#: static/js/ui.js:10030
+#: static/js/ui.js:10041
 #, python-brace-format
 msgid "Copies des musiques : ${size}"
 msgstr "Music copies: ${size}"
 
-#: static/js/ui.js:10056
+#: static/js/ui.js:10067
 msgid "La musique n'a pas pu être retirée."
 msgstr "The music could not be removed."
 
-#: static/js/ui.js:10121
+#: static/js/ui.js:10132
 #, python-brace-format
 msgid "Monter « ${name} »"
 msgstr "Move “${name}” up"
 
-#: static/js/ui.js:10122
+#: static/js/ui.js:10133
 #, python-brace-format
 msgid "Descendre « ${name} »"
 msgstr "Move “${name}” down"
 
-#: static/js/ui.js:10123
+#: static/js/ui.js:10134
 #, python-brace-format
 msgid "Retirer « ${name} » de l'enchaînement"
 msgstr "Remove “${name}” from the sequence"
 
-#: static/js/ui.js:10158
+#: static/js/ui.js:10169
 msgid "Préparation de l'enchaînement…"
 msgstr "Preparing the sequence…"
 
-#: static/js/ui.js:10177 static/js/ui.js:10207
+#: static/js/ui.js:10188 static/js/ui.js:10218
 msgid "Les morceaux n'ont pas pu être enchaînés."
 msgstr "The tracks could not be joined."
 
-#: static/js/ui.js:10224
+#: static/js/ui.js:10235
 msgid "Envoi du morceau…"
 msgstr "Sending the track…"
 
-#: static/js/ui.js:10231
+#: static/js/ui.js:10242
 msgid "Le morceau n'a pas pu être envoyé au serveur."
 msgstr "The track could not be sent to the server."
 
-#: static/js/ui.js:10300
+#: static/js/ui.js:10311
 #, python-brace-format
 msgid "« ${name} » n'est plus disponible : elle a été retirée de la liste."
 msgstr "“${name}” is no longer available: it has been removed from the list."
 
-#: static/js/ui.js:10441
+#: static/js/ui.js:10452
 msgid ""
 "Cette musique est illisible (format inconnu ou fichier endommagé) : elle "
 "ne sera pas ajoutée à la vidéo."
@@ -15368,7 +15377,7 @@ msgstr ""
 "This music cannot be read (unknown format or damaged file): it will not "
 "be added to the video."
 
-#: static/js/ui.js:10527
+#: static/js/ui.js:10538
 #, python-brace-format
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "${s} s of silence detected at the end of the music."
@@ -15975,18 +15984,18 @@ msgstr "Guide"
 #: templates/_app_header.html:56 templates/guide.html:239
 #: templates/guide.html:516 templates/menu_cards_parcours.html:143
 #: templates/menu_images.html:215 templates/menu_names.html:282
-#: templates/menu_options.html:31 templates/menu_photos_parcours.html:264
+#: templates/menu_options.html:34 templates/menu_photos_parcours.html:264
 #: templates/menu_stats.html:375 templates/menu_trail.html:94
 #: templates/menu_zones.html:128 templates/stats_page.html:510
 msgid "Apparence"
 msgstr "Appearance"
 
-#: templates/_app_header.html:57 templates/menu_options.html:33
+#: templates/_app_header.html:57 templates/menu_options.html:36
 msgid "Système"
 msgstr "System"
 
 #: templates/_app_header.html:67 templates/guide.html:519
-#: templates/menu_options.html:147
+#: templates/menu_options.html:153
 msgid "Quitter MyGCFlow"
 msgstr "Quit MyGCFlow"
 
@@ -16514,7 +16523,7 @@ msgid "Plein écran"
 msgstr "Fullscreen"
 
 #: templates/guide.html:6 templates/guide.html:24
-#: templates/menu_options.html:139
+#: templates/menu_options.html:145
 msgid "Mode d'emploi"
 msgstr "User guide"
 
@@ -16643,7 +16652,7 @@ msgstr ""
 "GarenKreiz's project that animates geocaching finds on a map. Thank you "
 "for the idea!"
 
-#: templates/guide.html:149 templates/menu_options.html:161
+#: templates/guide.html:149 templates/menu_options.html:167
 msgid "Une question, un problème, une suggestion ?"
 msgstr "A question, a problem, a suggestion?"
 
@@ -18646,8 +18655,8 @@ msgstr "Language choice"
 msgid "basculez entre français, anglais et allemand."
 msgstr "switch between French, English and German."
 
-#: templates/guide.html:515 templates/menu_options.html:22
-#: templates/menu_options.html:23
+#: templates/guide.html:515 templates/menu_options.html:25
+#: templates/menu_options.html:26
 msgid "Format des dates"
 msgstr "Date format"
 
@@ -18659,7 +18668,7 @@ msgstr "automatic based on language, or day/month/year vs month/day/year."
 msgid "interface claire, sombre ou alignée sur le système."
 msgstr "light, dark or system-matching interface."
 
-#: templates/guide.html:517 templates/menu_options.html:46
+#: templates/guide.html:517 templates/menu_options.html:49
 msgid "Vérifier les nouvelles versions au démarrage"
 msgstr "Check for new versions at startup"
 
@@ -18667,7 +18676,7 @@ msgstr "Check for new versions at startup"
 msgid "soyez prévenu d'une nouvelle version ; le bouton"
 msgstr "be notified of a new version; the"
 
-#: templates/guide.html:517 templates/menu_options.html:133
+#: templates/guide.html:517 templates/menu_options.html:136
 msgid "Vérifier les mises à jour"
 msgstr "Check for updates"
 
@@ -18675,7 +18684,7 @@ msgstr "Check for updates"
 msgid "lance la même vérification à la demande."
 msgstr "runs the same check on demand."
 
-#: templates/guide.html:518 templates/menu_options.html:51
+#: templates/guide.html:518 templates/menu_options.html:54
 msgid "Thème visuel par défaut au démarrage"
 msgstr "Default visual theme at startup"
 
@@ -18699,11 +18708,11 @@ msgstr ""
 "icon. The same button, in red, stays visible in the top header whichever "
 "tab is shown."
 
-#: templates/guide.html:520 templates/menu_options.html:175
+#: templates/guide.html:520 templates/menu_options.html:181
 msgid "Licence MIT"
 msgstr "MIT License"
 
-#: templates/guide.html:520 templates/menu_options.html:178
+#: templates/guide.html:520 templates/menu_options.html:184
 msgid "Composants tiers"
 msgstr "Third-party components"
 
@@ -18731,7 +18740,7 @@ msgstr ""
 "saved center (latitude, longitude — combined input or two separate "
 "fields) and zoom."
 
-#: templates/guide.html:527 templates/menu_options.html:122
+#: templates/guide.html:527 templates/menu_options.html:125
 msgid "Enregistrer le cadrage"
 msgstr "Save the framing"
 
@@ -18739,7 +18748,7 @@ msgstr "Save the framing"
 msgid "mémorise la vue actuelle comme centre et zoom personnalisés."
 msgstr "saves the current view as the custom center and zoom."
 
-#: templates/guide.html:528 templates/menu_options.html:84
+#: templates/guide.html:528 templates/menu_options.html:87
 msgid "Cadrer sur les Geocaches"
 msgstr "Fit to the geocaches"
 
@@ -23920,47 +23929,35 @@ msgid ""
 "soit le thème chargé."
 msgstr "These settings are saved automatically and apply whatever theme is loaded."
 
-#: templates/menu_options.html:14
+#: templates/menu_options.html:17
 msgid "Langue"
 msgstr "Language"
 
-#: templates/menu_options.html:15
-msgid "Allemand"
-msgstr "German"
-
-#: templates/menu_options.html:16
-msgid "Anglais"
-msgstr "English"
-
-#: templates/menu_options.html:17
-msgid "Français"
-msgstr "French"
-
-#: templates/menu_options.html:24
+#: templates/menu_options.html:27
 msgid "Automatique (selon la langue)"
 msgstr "Automatic (based on language)"
 
-#: templates/menu_options.html:25
+#: templates/menu_options.html:28
 msgid "Jour/Mois/Année (31/12/2026)"
 msgstr "Day/Month/Year (31/12/2026)"
 
-#: templates/menu_options.html:26
+#: templates/menu_options.html:29
 msgid "Mois/Jour/Année (12/31/2026)"
 msgstr "Month/Day/Year (12/31/2026)"
 
-#: templates/menu_options.html:32
+#: templates/menu_options.html:35
 msgid "Apparence de l'interface"
 msgstr "Interface appearance"
 
-#: templates/menu_options.html:52
+#: templates/menu_options.html:55
 msgid "Thème visuel par défaut"
 msgstr "Default visual theme"
 
-#: templates/menu_options.html:60
+#: templates/menu_options.html:63
 msgid "Toujours démarrer sur ce thème"
 msgstr "Always start on this theme"
 
-#: templates/menu_options.html:63
+#: templates/menu_options.html:66
 msgid ""
 "Décoché, MyGCFlow rouvre le dernier thème utilisé et le choix ci-dessus "
 "sert de repli. Coché sans thème choisi, le thème actif est pris."
@@ -23968,65 +23965,65 @@ msgstr ""
 "Unchecked, MyGCFlow reopens the last used theme and the choice above acts"
 " as a fallback. Checked with no theme chosen, the active theme is used."
 
-#: templates/menu_options.html:71 templates/menu_options.html:72
+#: templates/menu_options.html:74 templates/menu_options.html:75
 msgid "Cadrage par défaut de la carte"
 msgstr "Default map framing"
 
-#: templates/menu_options.html:73
+#: templates/menu_options.html:76
 msgid "Sur les Geocaches chargées"
 msgstr "Fit the loaded geocaches"
 
-#: templates/menu_options.html:74
+#: templates/menu_options.html:77
 msgid "Centre et zoom personnalisés"
 msgstr "Custom center and zoom"
 
-#: templates/menu_options.html:81
+#: templates/menu_options.html:84
 msgid ""
 "La vue se cadre automatiquement sur les Geocaches au chargement des "
 "données."
 msgstr "The view automatically frames the geocaches whenever data is loaded."
 
-#: templates/menu_options.html:89
+#: templates/menu_options.html:92
 msgid "La carte s'affiche avec ce centre et ce zoom."
 msgstr "The map is displayed using this center and zoom."
 
-#: templates/menu_options.html:94
+#: templates/menu_options.html:97
 msgid "Mode de saisie du centre de carte"
 msgstr "Map center input mode"
 
-#: templates/menu_options.html:96
+#: templates/menu_options.html:99
 msgid "Lat, Lon"
 msgstr "Lat, Lon"
 
-#: templates/menu_options.html:98
+#: templates/menu_options.html:101
 msgid "Séparés"
 msgstr "Separate"
 
-#: templates/menu_options.html:102
+#: templates/menu_options.html:105
 msgid "Centre de carte par défaut - Lat, Lon"
 msgstr "Default map center - Lat, Lon"
 
-#: templates/menu_options.html:106
+#: templates/menu_options.html:109
 msgid "Centre de carte par défaut - Latitude"
 msgstr "Default map center - Latitude"
 
-#: templates/menu_options.html:110
+#: templates/menu_options.html:113
 msgid "Centre de carte par défaut - Longitude"
 msgstr "Default map center - Longitude"
 
-#: templates/menu_options.html:116
+#: templates/menu_options.html:119
 msgid "Zoom de carte par défaut"
 msgstr "Default map zoom"
 
-#: templates/menu_options.html:118
+#: templates/menu_options.html:121
 msgid "Valeur autorisée : de 0 à 22."
 msgstr "Allowed value: 0 to 22."
 
-#: templates/menu_options.html:136
+#: templates/menu_options.html:142
 msgid "Accueil"
 msgstr "Home"
 
-#: templates/menu_options.html:163
+#: templates/menu_options.html:169
 msgid "Profil Geocaching"
 msgstr "Geocaching profile"
 
@@ -35372,4 +35369,13 @@ msgstr "Create the video"
 
 #~ msgid "de la barre relit vos données sans recharger la page."
 #~ msgstr "button in the bar reloads your data without reloading the page."
+
+#~ msgid "Allemand"
+#~ msgstr "German"
+
+#~ msgid "Anglais"
+#~ msgstr "English"
+
+#~ msgid "Français"
+#~ msgstr "French"
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import settings_manager
-from settings_manager import SettingsManager, atomic_write, backup_path
+from settings_manager import CorruptProfileError, SettingsManager, atomic_write, backup_path
 
 
 class AtomicWriteTests(unittest.TestCase):
@@ -237,6 +237,182 @@ class CorruptJsonRecoveryTests(unittest.TestCase):
         self.assertEqual(loaded.points.color, first_color)
         self.assertEqual(loaded.uid, prof.uid)
         self.assertTrue(self._corrupt_side_file(path).exists())
+
+    def test_a_corrupt_profile_without_backup_raises_instead_of_serving_defaults(self):
+        # Une seule écriture : pas de .bak. Servir les valeurs par défaut à la
+        # place ferait croire à un thème intact — l'utilisateur les
+        # enregistrerait par-dessus son fichier sans le savoir (et le nom relu,
+        # « Default », bloquait même la sauvegarde sur un message de renommage
+        # hors sujet).
+        self.manager.create_profile("Alpha")
+        path = self.profiles_dir / "Alpha.json"
+        self.assertFalse(backup_path(path).exists())
+        self._corrupt(path)
+
+        with self.assertRaises(CorruptProfileError):
+            self.manager.load_profile("Alpha")
+
+        # Le fichier reste à son emplacement : le thème doit rester visible
+        # dans la liste (et y être supprimable), pas disparaître sans
+        # explication. Pas de copie .corrupt non plus : le fichier lui-même
+        # est la preuve.
+        self.assertTrue(path.exists())
+        self.assertFalse(self._corrupt_side_file(path).exists())
+
+    def test_a_corrupt_profile_stays_listed_by_its_file_name(self):
+        self.manager.create_profile("Alpha")
+        path = self.profiles_dir / "Alpha.json"
+        self._corrupt(path)
+
+        self.manager._build_profile_cache()
+
+        # Illisible, le nom enregistré est inconnu : le thème est listé sous
+        # le nom de son fichier, qui est aussi le seul moyen de le charger
+        # (pour obtenir l'erreur explicite) ou de le supprimer.
+        self.assertIn("Alpha", self.manager.list_profiles())
+
+    def test_a_corrupt_profile_can_be_deleted(self):
+        # La suppression ne lit pas le contenu : c'est la porte de sortie
+        # d'un thème irrécupérable.
+        self.manager.create_profile("Alpha")
+        path = self.profiles_dir / "Alpha.json"
+        self._corrupt(path)
+
+        self.manager.delete_profile("Alpha")
+
+        self.assertFalse(path.exists())
+        self.assertNotIn("Alpha", self.manager.list_profiles())
+
+    def test_delete_removes_the_corrupt_side_file_too(self):
+        prof = self.manager.create_profile("Alpha")
+        self.manager.save_profile(prof)  # seconde écriture : .bak valide
+        path = self.profiles_dir / "Alpha.json"
+        self._corrupt(path)
+        self.manager.load_profile("Alpha")  # restaure, le corrompu est mis de côté
+        self.assertTrue(self._corrupt_side_file(path).exists())
+
+        self.manager.delete_profile("Alpha")
+
+        self.assertFalse(self._corrupt_side_file(path).exists())
+
+    def test_renaming_a_corrupt_profile_raises_instead_of_rewriting_defaults(self):
+        self.manager.create_profile("Alpha")
+        path = self.profiles_dir / "Alpha.json"
+        self._corrupt(path)
+
+        with self.assertRaises(CorruptProfileError):
+            self.manager.rename_profile("Alpha", "Beta")
+
+        # Le fichier d'origine n'a pas été remplacé par des valeurs par défaut.
+        self.assertEqual(path.read_text(encoding="utf-8"), "{pas du json")
+
+    def test_a_uid_lookup_of_a_corrupt_profile_is_a_plain_not_found(self):
+        # Le scan ne peut pas lire l'uid d'un fichier corrompu : la recherche
+        # par uid (thème actif au démarrage) échoue en « introuvable » et le
+        # client passe au thème de repli, au lieu de charger des défauts.
+        prof = self.manager.create_profile("Alpha")
+        path = self.profiles_dir / "Alpha.json"
+        self._corrupt(path)
+        self.manager._build_profile_cache()
+
+        with self.assertRaises(FileNotFoundError):
+            self.manager.load_profile_by_uid(prof.uid)
+
+    def test_settings_still_move_the_corrupt_file_aside_without_backup(self):
+        # Différence voulue avec les thèmes : pour les préférences, qui
+        # repartent aux valeurs par défaut, le corrompu est mis de côté — il
+        # serait sinon recopié dans un futur .bak à la prochaine écriture.
+        path = settings_manager.SETTINGS_PATH
+        self._corrupt(path)
+
+        self.manager.get_app_settings()
+
+        self.assertFalse(path.exists())
+        self.assertTrue(self._corrupt_side_file(path).exists())
+
+
+class CorruptProfileApiTests(unittest.TestCase):
+    """L'API ne sert jamais un thème corrompu comme des valeurs par défaut."""
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-corrupt-api-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+
+        # Import tardif, sous les constantes redirigées : le blueprint
+        # construit un SettingsManager au moment de son import.
+        from flask import Flask
+        from blueprints import profiles as profiles_bp_module
+
+        patcher = mock.patch.object(profiles_bp_module, 'settings_manager', self.manager)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        app = Flask(__name__)
+        app.register_blueprint(profiles_bp_module.profiles_bp)
+        self.client = app.test_client()
+
+        self.profiles_dir = tmp / "profiles"
+        self.prof = self.manager.create_profile("Alpha")
+        self.path = self.profiles_dir / "Alpha.json"
+
+    def _corrupt(self, path, content="{pas du json"):
+        path.write_text(content, encoding="utf-8")
+
+    def test_get_returns_an_error_instead_of_default_values(self):
+        self._corrupt(self.path)
+
+        response = self.client.get("/api/profiles/Alpha")
+
+        # Avant la correction : 200 avec name « Default », un uid neuf et les
+        # valeurs par défaut — indistinguable d'un thème intact pour le client.
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("illisible", response.get_json()["message"])
+
+    def test_get_by_uid_is_a_plain_not_found(self):
+        uid = self.prof.uid
+        self._corrupt(self.path)
+        self.manager._build_profile_cache()
+
+        response = self.client.get(f"/api/profiles/uid/{uid}")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_put_does_not_confuse_corruption_with_a_rename(self):
+        self._corrupt(self.path)
+
+        response = self.client.put("/api/profiles/Alpha", json={"points": {"color": "#112233"}})
+
+        # Avant la correction : le fichier relu en « Default » ne correspondait
+        # plus au nom de l'URL, et le PUT échouait sur « Le renommage n'est
+        # pas autorisé » — hors sujet.
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("illisible", response.get_json()["message"])
+        # Rien n'a été écrit par-dessus le fichier corrompu.
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "{pas du json")
+
+    def test_a_corrupt_profile_with_a_valid_backup_is_healed_and_served(self):
+        self.manager.save_profile(self.prof)  # seconde écriture : .bak valide
+        uid = self.prof.uid
+        self._corrupt(self.path)
+
+        response = self.client.get("/api/profiles/Alpha")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["uid"], uid)
+        self.assertEqual(response.get_json()["name"], "Alpha")
 
 
 if __name__ == "__main__":
