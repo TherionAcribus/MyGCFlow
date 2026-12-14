@@ -1261,6 +1261,16 @@ def _coerce_choice(value, choices: tuple, default: str) -> str:
     return value if value in choices else default
 
 
+def _coerce_bool(value, default: bool) -> bool:
+    """Booléen strict : seuls true/false JSON comptent, tout le reste → `default`.
+
+    `bool("false")` vaut True en Python : une chaîne, un nombre ou une liste ne
+    doit jamais basculer une option. Une valeur corrompue retombe au défaut,
+    comme une valeur absente.
+    """
+    return value if isinstance(value, bool) else default
+
+
 _HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 
@@ -1477,24 +1487,24 @@ def coerce_recording_settings(d: dict) -> RecordingSettings:
         r.file_name = d["file_name"].strip()[:RECORDING_FILE_NAME_MAX_LENGTH]
     if isinstance(d.get("output_dir"), str):
         r.output_dir = d["output_dir"].strip()
-    r.offline_normalization = bool(d.get("offline_normalization", r.offline_normalization))
-    r.audio_enabled = bool(d.get("audio_enabled", r.audio_enabled))
+    r.offline_normalization = _coerce_bool(d.get("offline_normalization"), r.offline_normalization)
+    r.audio_enabled = _coerce_bool(d.get("audio_enabled"), r.audio_enabled)
     # Part du volume du fichier : au-delà de 1, un morceau calme est relevé
     # (cf. static/js/recording_settings.mjs, AUDIO_VOLUME_MAX).
     r.audio_volume = _clamp_float(d.get("audio_volume"), r.audio_volume, 0.0, AUDIO_VOLUME_MAX)
-    r.audio_normalize = bool(d.get("audio_normalize", r.audio_normalize))
-    r.audio_trim_silence = bool(d.get("audio_trim_silence", r.audio_trim_silence))
-    r.audio_fade_out = bool(d.get("audio_fade_out", r.audio_fade_out))
+    r.audio_normalize = _coerce_bool(d.get("audio_normalize"), r.audio_normalize)
+    r.audio_trim_silence = _coerce_bool(d.get("audio_trim_silence"), r.audio_trim_silence)
+    r.audio_fade_out = _coerce_bool(d.get("audio_fade_out"), r.audio_fade_out)
     # Durées de fondu : mêmes bornes que l'interface (static/js/music_waveform.mjs,
     # FADE_LIMITS) et que capture._safe_fade_out pour le plafond.
     r.audio_fade_out_seconds = _clamp_float(
         d.get("audio_fade_out_seconds"), r.audio_fade_out_seconds, AUDIO_FADE_MIN_SECONDS, AUDIO_FADE_MAX_SECONDS)
-    r.audio_keep_ending = bool(d.get("audio_keep_ending", r.audio_keep_ending))
-    r.audio_fade_in = bool(d.get("audio_fade_in", r.audio_fade_in))
+    r.audio_keep_ending = _coerce_bool(d.get("audio_keep_ending"), r.audio_keep_ending)
+    r.audio_fade_in = _coerce_bool(d.get("audio_fade_in"), r.audio_fade_in)
     r.audio_fade_in_seconds = _clamp_float(
         d.get("audio_fade_in_seconds"), r.audio_fade_in_seconds, AUDIO_FADE_MIN_SECONDS, AUDIO_FADE_MAX_SECONDS)
-    r.audio_loop = bool(d.get("audio_loop", r.audio_loop))
-    r.audio_loop_crossfade = bool(d.get("audio_loop_crossfade", r.audio_loop_crossfade))
+    r.audio_loop = _coerce_bool(d.get("audio_loop"), r.audio_loop)
+    r.audio_loop_crossfade = _coerce_bool(d.get("audio_loop_crossfade"), r.audio_loop_crossfade)
     r.audio_loop_crossfade_seconds = _clamp_float(
         d.get("audio_loop_crossfade_seconds"), r.audio_loop_crossfade_seconds,
         AUDIO_FADE_MIN_SECONDS, AUDIO_FADE_MAX_SECONDS)
@@ -1511,7 +1521,7 @@ def coerce_recording_settings(d: dict) -> RecordingSettings:
     r.audio_end_seconds = _clamp_float(d.get("audio_end_seconds"), r.audio_end_seconds, 0.0, 86400.0)
     r.audio_recent = _coerce_recent_music(d.get("audio_recent"))
     r.audio_playlist = _coerce_playlist(d.get("audio_playlist"))
-    r.audio_playlist_crossfade = bool(d.get("audio_playlist_crossfade", r.audio_playlist_crossfade))
+    r.audio_playlist_crossfade = _coerce_bool(d.get("audio_playlist_crossfade"), r.audio_playlist_crossfade)
     r.audio_playlist_crossfade_seconds = _clamp_float(
         d.get("audio_playlist_crossfade_seconds"), r.audio_playlist_crossfade_seconds,
         AUDIO_FADE_MIN_SECONDS, AUDIO_FADE_MAX_SECONDS)
@@ -1589,15 +1599,15 @@ def coerce_animation_settings(d: dict, defaults: Optional[AnimationPrefs] = None
     a.days_per_second = _clamp_float(d.get("days_per_second"), a.days_per_second, 0.01, 1000.0)
     a.total_duration_seconds = _clamp_float(d.get("total_duration_seconds"), a.total_duration_seconds, 1.0, 21600.0)
     a.extra_end_seconds = _clamp_float(d.get("extra_end_seconds"), a.extra_end_seconds, 0.0, 3600.0)
-    a.camera_follow = bool(d.get("camera_follow", a.camera_follow))
+    a.camera_follow = _coerce_bool(d.get("camera_follow"), a.camera_follow)
     a.camera_dynamism = _clamp_int(d.get("camera_dynamism"), a.camera_dynamism, 1, 4)
     follow_mode = d.get("camera_follow_mode", a.camera_follow_mode)
     a.camera_follow_mode = follow_mode if follow_mode in ("days", "trail") else a.camera_follow_mode
-    a.camera_return_home = bool(d.get("camera_return_home", a.camera_return_home))
-    a.camera_prefer_home = bool(d.get("camera_prefer_home", a.camera_prefer_home))
+    a.camera_return_home = _coerce_bool(d.get("camera_return_home"), a.camera_return_home)
+    a.camera_prefer_home = _coerce_bool(d.get("camera_prefer_home"), a.camera_prefer_home)
     a.flash_duration_ms = _clamp_int(d.get("flash_duration_ms"), a.flash_duration_ms, *FLASH_DURATION_RANGE)
     a.trail_duration_ms = _clamp_int(d.get("trail_duration_ms"), a.trail_duration_ms, 100, 10000)
-    a.extend_side_events = bool(d.get("extend_side_events", a.extend_side_events))
+    a.extend_side_events = _coerce_bool(d.get("extend_side_events"), a.extend_side_events)
     return a
 
 
@@ -1693,7 +1703,7 @@ def coerce_settings(d: dict) -> AppSettings:
         except (TypeError, ValueError):
             source_version = 1
         s.language = coerce_language(d.get("language"), s.language)
-        s.check_updates = bool(d.get("check_updates", s.check_updates))
+        s.check_updates = _coerce_bool(d.get("check_updates"), s.check_updates)
         s.last_update_check = _coerce_optional_str(d.get("last_update_check"))
         s.skipped_update_version = _coerce_optional_str(d.get("skipped_update_version"))
         s.latest_known_update_version = _coerce_optional_str(d.get("latest_known_update_version"))
@@ -1784,7 +1794,7 @@ def coerce_settings(d: dict) -> AppSettings:
         s.poses_last_profile_uid = _coerce_optional_str(d.get("poses_last_profile_uid"))
         s.parcours_last_profile_uid = _coerce_optional_str(d.get("parcours_last_profile_uid"))
 
-        s.startup_default_profile = bool(d.get("startup_default_profile", s.startup_default_profile))
+        s.startup_default_profile = _coerce_bool(d.get("startup_default_profile"), s.startup_default_profile)
 
         s.examples_seeded = bool(d.get("examples_seeded", s.examples_seeded))
         s.examples_version = _to_int(d.get("examples_version"), s.examples_version)

@@ -182,7 +182,13 @@ def api_get_settings():
 
 @profiles_bp.route('/api/settings', methods=['PUT'])
 def api_put_settings():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if data is not None and not isinstance(data, dict):
+        # Un corps JSON présent mais qui n'est pas un objet ([1, 2], "x", 42…)
+        # est une erreur du client, pas une entrée à deviner — ni un 500.
+        return jsonify({'success': False, 'error': 'not-an-object'}), 400
+    # Absent ou « null » : rien à fusionner, le patch est vide.
+    data = data or {}
 
     def merge(current: AppSettings) -> AppSettings:
         # Validée comme à la relecture du fichier : une langue inconnue ou non
@@ -191,7 +197,11 @@ def api_put_settings():
         language = current.language
         if 'language' in data:
             language = coerce_language(data.get('language'), current.language)
-        check_updates = bool(data.get('check_updates', current.check_updates))
+        # Booléens stricts : « false » en texte vaut True en Python — seul un
+        # vrai booléen JSON fait foi, toute autre valeur laisse l'option en place.
+        check_updates = current.check_updates
+        if isinstance(data.get('check_updates'), bool):
+            check_updates = data['check_updates']
         theme = coerce_theme(data.get('theme'), current.theme) if 'theme' in data else current.theme
         date_format = (
             coerce_date_format(data.get('date_format'), current.date_format)
@@ -343,8 +353,8 @@ def api_put_settings():
         # « Démarrer sur ce thème » : l'interrupteur n'est réécrit que si le
         # client l'envoie, comme les deux uid de profil ci-dessus.
         startup_default_profile = current.startup_default_profile
-        if 'startup_default_profile' in data:
-            startup_default_profile = bool(data.get('startup_default_profile'))
+        if isinstance(data.get('startup_default_profile'), bool):
+            startup_default_profile = data['startup_default_profile']
 
         # Centre et zoom passent par les mêmes contrôles qu'à la relecture du
         # fichier : sans cela, l'écriture déposerait la valeur brute dans

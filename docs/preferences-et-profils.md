@@ -333,7 +333,10 @@ non textuelle partait sinon telle quelle dans le cookie de langue, jusqu'à
 faire échouer chaque lecture) et les six références de thèmes
 (`*_profile_uid`) sont des chaînes ou None, tout autre type étant ignoré (une
 liste ou un objet faisait échouer le nettoyage des références à chaque
-démarrage).
+démarrage). Les booléens sont stricts (`_coerce_bool`) : `bool("false")` vaut
+True en Python, donc seul un vrai booléen JSON bascule une option — une valeur
+corrompue retombe au défaut, au PUT comme à la relecture — et un corps JSON
+qui n'est pas un objet est refusé d'un 400 au lieu d'échouer en 500.
 
 Un patch partiel relit forcément les champs absents de la requête. Cette lecture
 et l'écriture qui suit passent par `SettingsManager.update_app_settings()`, qui

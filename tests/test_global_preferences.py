@@ -245,6 +245,38 @@ class ProfileUidCoercionTests(unittest.TestCase):
             self.assertEqual(coerce_settings({key: "abc123"}).__getattribute__(key), "abc123", key)
 
 
+class StrictBooleanCoercionTests(unittest.TestCase):
+    """Les booléens des préférences n'acceptent que de vrais booléens JSON.
+
+    `bool("false")` vaut True en Python : une chaîne, un nombre ou une liste
+    ne doit jamais basculer une option — une valeur corrompue retombe au
+    défaut, comme une valeur absente.
+    """
+
+    def test_check_updates_accepts_only_real_booleans(self):
+        self.assertTrue(coerce_settings({}).check_updates)
+        self.assertTrue(coerce_settings({"check_updates": True}).check_updates)
+        self.assertFalse(coerce_settings({"check_updates": False}).check_updates)
+        for value in ("false", "true", 0, 1, [], None):
+            self.assertTrue(coerce_settings({"check_updates": value}).check_updates, value)
+
+    def test_startup_default_profile_accepts_only_real_booleans(self):
+        self.assertFalse(coerce_settings({}).startup_default_profile)
+        self.assertTrue(coerce_settings({"startup_default_profile": True}).startup_default_profile)
+        for value in ("true", 1, ["x"], None):
+            self.assertFalse(coerce_settings({"startup_default_profile": value}).startup_default_profile, value)
+
+    def test_recording_booleans_accept_only_real_booleans(self):
+        # « true » en texte n'active pas (défaut False)…
+        self.assertFalse(coerce_recording_settings({"audio_enabled": "true"}).audio_enabled)
+        self.assertFalse(coerce_recording_settings({"audio_enabled": 1}).audio_enabled)
+        self.assertTrue(coerce_recording_settings({"audio_enabled": True}).audio_enabled)
+        # … et « false » en texte ne coupe pas (défaut True pour offline_normalization).
+        self.assertTrue(coerce_recording_settings({"offline_normalization": "false"}).offline_normalization)
+        self.assertTrue(coerce_recording_settings({"offline_normalization": 0}).offline_normalization)
+        self.assertFalse(coerce_recording_settings({"offline_normalization": False}).offline_normalization)
+
+
 class EvolutionInfosTemplateTests(unittest.TestCase):
     """Modèle de la ligne d'infos du mode Évolution, lu depuis le disque.
 
@@ -335,8 +367,11 @@ class AnimationCoercionTests(unittest.TestCase):
         self.assertFalse(coerce_animation_settings({}).extend_side_events)
         self.assertTrue(coerce_animation_settings({"extend_side_events": True}).extend_side_events)
         self.assertFalse(coerce_animation_settings({"extend_side_events": False}).extend_side_events)
-        # Valeur non booléenne : normalisée en booléen.
-        self.assertIs(coerce_animation_settings({"extend_side_events": 1}).extend_side_events, True)
+        # Valeur non booléenne : ignorée, repli au défaut — « false » en texte
+        # vaut True en Python, la vérité d'une chaîne ne doit jamais basculer
+        # une option (booléens stricts, cf. StrictBooleanCoercionTests).
+        self.assertIs(coerce_animation_settings({"extend_side_events": 1}).extend_side_events, False)
+        self.assertIs(coerce_animation_settings({"extend_side_events": "true"}).extend_side_events, False)
 
     def test_garbage_payload_yields_defaults(self):
         self.assertEqual(coerce_animation_settings(None), AnimationPrefs())
@@ -715,6 +750,87 @@ class LanguageAndUidApiTests(unittest.TestCase):
         self.assertIsNone(settings.default_profile_uid)
         self.assertIsNone(settings.last_profile_uid)
         self.assertEqual(self.client.get('/api/settings').status_code, 200)
+
+
+class PutRobustnessTests(unittest.TestCase):
+    """Robustesse du PUT /api/settings face à un corps mal formé."""
+
+    def setUp(self):
+        # Même isolation que SettingsApiTests : sans redirection des constantes
+        # de module, le test écrirait dans la configuration réelle.
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-put-robust-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+
+        from blueprints import profiles as profiles_bp_module
+
+        patcher = mock.patch.object(profiles_bp_module, 'settings_manager', self.manager)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.app = Flask(__name__)
+        self.app.register_blueprint(profiles_bp_module.profiles_bp)
+        self.client = self.app.test_client()
+
+    def _settings(self):
+        return self.client.get('/api/settings').get_json()
+
+    def test_a_non_object_json_body_gets_a_400(self):
+        for body in ('[1, 2]', '"texte"', '42', 'true'):
+            response = self.client.put('/api/settings', data=body, content_type='application/json')
+            self.assertEqual(response.status_code, 400, body)
+        # L'API n'a pas été déstabilisée.
+        self.assertEqual(self.client.get('/api/settings').status_code, 200)
+
+    def test_an_empty_body_is_a_noop_patch(self):
+        # Pas de corps (ou « null ») : rien à fusionner, succès sans effet.
+        self.assertEqual(self.client.put('/api/settings').status_code, 200)
+        self.assertEqual(self.client.put('/api/settings', data='null', content_type='application/json').status_code, 200)
+        self.assertEqual(self._settings()['theme'], 'system')
+
+    def test_check_updates_is_strict_at_the_api(self):
+        self.assertEqual(self.client.put('/api/settings', json={'check_updates': False}).status_code, 200)
+        self.assertFalse(self._settings()['check_updates'])
+        # « true » en texte ou en nombre ne réactive pas la vérification.
+        for bad in ('true', 1, ['x']):
+            self.client.put('/api/settings', json={'check_updates': bad})
+            self.assertFalse(self._settings()['check_updates'], bad)
+        self.client.put('/api/settings', json={'check_updates': True})
+        self.assertTrue(self._settings()['check_updates'])
+        # « false » en texte ou en nombre ne la coupe pas non plus.
+        for bad in ('false', 0):
+            self.client.put('/api/settings', json={'check_updates': bad})
+            self.assertTrue(self._settings()['check_updates'], bad)
+
+    def test_startup_default_profile_is_strict_at_the_api(self):
+        for bad in ('true', 1):
+            self.client.put('/api/settings', json={'startup_default_profile': bad})
+            self.assertFalse(self._settings()['startup_default_profile'], bad)
+        self.client.put('/api/settings', json={'startup_default_profile': True})
+        self.assertTrue(self._settings()['startup_default_profile'])
+        for bad in ('false', 0):
+            self.client.put('/api/settings', json={'startup_default_profile': bad})
+            self.assertTrue(self._settings()['startup_default_profile'], bad)
+
+    def test_recording_booleans_are_strict_at_the_api(self):
+        self.client.put('/api/settings', json={'recording': {'audio_enabled': 'true'}})
+        self.assertFalse(self._settings()['recording']['audio_enabled'])
+        self.client.put('/api/settings', json={'recording': {'audio_enabled': True}})
+        self.assertTrue(self._settings()['recording']['audio_enabled'])
+        self.client.put('/api/settings', json={'recording': {'offline_normalization': 'false'}})
+        self.assertTrue(self._settings()['recording']['offline_normalization'])
 
 
 class SettingsApiTests(unittest.TestCase):
