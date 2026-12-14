@@ -161,6 +161,19 @@ class BuildTests(unittest.TestCase):
         self.assertIn("« de »", stderr.getvalue())
 
 
+class ReleaseWorkflowTests(unittest.TestCase):
+    """Le workflow ne doit plus publier de changelog généré depuis les commits."""
+
+    def test_publish_fails_when_french_notes_are_missing(self):
+        workflow = (
+            Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn('if [ ! -f "$notes" ]', workflow)
+        self.assertIn('::error::Notes de Release françaises absentes', workflow)
+        self.assertNotIn('--generate-notes', workflow)
+
+
 class PublishedNotesTests(unittest.TestCase):
     """Les notes du dépôt : chaque traduction a son original français."""
 

@@ -211,12 +211,17 @@ jobs:
         run: |
           # Le corps de la Release devient le changelog affiché dans
           # l'application (options.py le lit) : il doit être lisible par un
-          # utilisateur. On préfère donc des notes écrites à la main quand
-          # docs/release_notes/<version>.md existe, et on ne retombe sur les
-          # titres de commits que par défaut. Les traductions <version>.en.md
-          # et <version>.de.md sont assemblées avec lui par release_notes.py :
+          # utilisateur. Les notes françaises écrites à la main sont donc
+          # obligatoires — mieux vaut arrêter la publication qu'envoyer des
+          # titres de commits aux utilisateurs. Les traductions <version>.en.md
+          # et <version>.de.md sont assemblées avec elles par release_notes.py :
           # une section repliable par langue sur GitHub, la seule langue de
           # l'interface dans l'application.
+          notes="docs/release_notes/${{ steps.version.outputs.version }}.md"
+          if [ ! -f "$notes" ]; then
+            echo "::error::Notes de Release françaises absentes : $notes. Rédiger ce fichier avant de publier."
+            exit 1
+          fi
           python3 -m pip install "$(grep '^packaging==' requirements.txt)" >/dev/null
           prerelease_args=()
           if python3 - "${{ steps.version.outputs.version }}" <<'PY'
@@ -228,16 +233,10 @@ jobs:
             prerelease_args=(--prerelease)
             echo "Version de prépublication : la Release sera marquée pre-release."
           fi
-          notes="docs/release_notes/${{ steps.version.outputs.version }}.md"
-          if [ -f "$notes" ]; then
-            body="$RUNNER_TEMP/release-notes.md"
-            python3 release_notes.py "${{ steps.version.outputs.version }}" --out "$body"
-            notes_args=(--notes-file "$body")
-            echo "Notes de Release : $notes (+ traductions présentes)"
-          else
-            notes_args=(--generate-notes)
-            echo "::warning::Aucune note écrite pour ${{ steps.version.outputs.version }} : repli sur les titres de commits."
-          fi
+          body="$RUNNER_TEMP/release-notes.md"
+          python3 release_notes.py "${{ steps.version.outputs.version }}" --out "$body"
+          notes_args=(--notes-file "$body")
+          echo "Notes de Release : $notes (+ traductions présentes)"
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "MyGCFlow ${{ steps.version.outputs.version }}" \
             "${prerelease_args[@]}" \
