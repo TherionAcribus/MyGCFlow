@@ -25,6 +25,62 @@ from settings_manager import (
 )
 
 
+class ExampleProfileResourceTests(unittest.TestCase):
+    """Hygiène des fichiers example_profiles/*.json, lus au démarrage.
+
+    Un fichier malformé n'est pas signalé à l'utilisateur — il est simplement
+    ignoré au chargement : seuls ces tests peuvent le dénoncer.
+    """
+
+    def test_every_resource_file_is_a_valid_theme_definition(self):
+        import json
+        from paths import resource_dir
+        from settings_manager import coerce_profile
+
+        folder = resource_dir() / "example_profiles"
+        files = sorted(folder.glob("*.json"))
+        self.assertGreaterEqual(len(files), 10)
+        names = []
+        for path in files:
+            with self.subTest(file=path.name):
+                data = json.loads(path.read_text(encoding="utf-8"))
+                self.assertIsInstance(data.get("name"), str)
+                self.assertTrue(data["name"].strip())
+                names.append(data["name"])
+                # L'uid est régénéré à chaque chargement : il n'a rien à
+                # faire dans la ressource (tous les thèmes installés depuis
+                # elle partageraient le même).
+                self.assertNotIn("uid", data)
+                batch = data.get("batch")
+                if batch is not None:
+                    self.assertIsInstance(batch, int)
+                    self.assertNotIsInstance(batch, bool)
+                    self.assertGreaterEqual(batch, 2)
+                # Le fichier est déjà en forme validée : le coercer ne doit
+                # rien y changer — une valeur hors bornes serait réécrite
+                # (écrêtée) et la comparaison la dénoncerait.
+                from dataclasses import asdict
+                coerced = asdict(coerce_profile({k: v for k, v in data.items() if k != "batch"}))
+                coerced.pop("uid", None)
+                expected = {k: v for k, v in data.items() if k != "batch"}
+                self.assertEqual(expected, coerced)
+        # Deux thèmes ne peuvent pas porter le même nom (un fichier par nom).
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_batches_are_consistent_with_the_resource_files(self):
+        # Chaque fichier en batch est répertorié, et réciproquement.
+        from paths import resource_dir
+        import json
+
+        in_files = {}
+        for path in sorted((resource_dir() / "example_profiles").glob("*.json")):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            batch = data.get("batch")
+            if batch is not None:
+                in_files.setdefault(batch, set()).add(data["name"])
+        self.assertEqual(in_files, {k: set(v) for k, v in EXAMPLE_PROFILE_BATCHES.items()})
+
+
 class ExampleProfileSeedingTests(unittest.TestCase):
     def setUp(self):
         tmp = Path(tempfile.mkdtemp(prefix="mygcflow-examples-"))

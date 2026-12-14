@@ -61,6 +61,8 @@ def resource_tree(folder, suffixes=None):
 datas = (
     resource_tree("templates")
     + resource_tree("static")
+    # Thèmes d'exemple installés au premier lancement (settings_manager).
+    + resource_tree("example_profiles", suffixes={".json"})
     # Seuls les catalogues compilés sont lus à l'exécution.
     + resource_tree("translations", suffixes={".mo"})
     # Notes de version embarquées : la modale « Nouveautés » reste lisible

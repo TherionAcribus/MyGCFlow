@@ -1,0 +1,467 @@
+{
+  "version": 2,
+  "name": "Carnet Aquarelle",
+  "mode": "main",
+  "map": {
+    "tile_provider": "watercolor",
+    "vector_options": {
+      "stroke_color": "#b08968",
+      "fill_color": "#e6ccb2",
+      "background_color": "#fff8eb",
+      "stroke_width": 1.4
+    },
+    "toner_options": {
+      "variant": "light"
+    },
+    "ign_overlays": {
+      "hillshade": false,
+      "hillshade_opacity": 0.6,
+      "contours": false,
+      "contours_opacity": 0.8
+    }
+  },
+  "points": {
+    "size": 7,
+    "color": "#7c5a43",
+    "shape": "circle",
+    "halo": false,
+    "border_color": "#d7c1a2",
+    "border_size": 0,
+    "fill_color_type": "fix",
+    "border_color_type": "fix",
+    "mode": "icone",
+    "icon_set": "geocaching",
+    "icon_size": 22,
+    "appear_animation": true,
+    "recent_glow_days": 0,
+    "owner_shape": "star",
+    "owner_border_color": "#ffc107",
+    "owner_border_width": 2,
+    "dnf_shape": "circle",
+    "dnf_color": "#000000",
+    "dnf_border_color": "#ffffff",
+    "dnf_border_width": 2,
+    "dnf_icon": "dnf",
+    "poses_effects": {
+      "level": "sober",
+      "popularity": {
+        "enabled": false,
+        "scale": "relative",
+        "max_scale": 2.0
+      },
+      "activity": {
+        "enabled": false,
+        "color": "#ffb300",
+        "half_life_days": 14,
+        "intensity": 60
+      },
+      "freshness": {
+        "enabled": false,
+        "after_days": 365,
+        "strength": 70
+      },
+      "milestone_flash": false,
+      "disabled_pulse": false,
+      "archived_style": "grey"
+    },
+    "poses_names": {
+      "enabled": false,
+      "kinds": {
+        "find": true,
+        "dnf": false,
+        "note": false
+      },
+      "only_notable": false,
+      "loyal_min": 3,
+      "template": "{pseudo}",
+      "badges": true,
+      "max_visible": 12,
+      "avoid_overlap": true,
+      "emphasis": 1.3,
+      "duration_mode": "fixed",
+      "duration_days": 10,
+      "duration_min_ms": 1000,
+      "duration_max_ms": 4000,
+      "grouping": "merge",
+      "stagger_ms": 150,
+      "path": "away",
+      "direction": "up",
+      "distance": 60,
+      "trajectory": "straight",
+      "easing": "smooth",
+      "duration_ms": 2200,
+      "entrance": "fade",
+      "exit": "fade",
+      "wobble": 0,
+      "tilt": 0,
+      "offset_y": -14,
+      "connector": false,
+      "font": "sans",
+      "size": 14,
+      "bold": true,
+      "italic": false,
+      "uppercase": false,
+      "color_mode": "fixed",
+      "color": "#ffffff",
+      "outline_width": 3,
+      "outline_color": "#000000",
+      "glow": 0,
+      "glow_color": "#ffffff",
+      "background": "none",
+      "background_color": "#000000",
+      "background_opacity": 55,
+      "opacity": 100,
+      "kind_colors": {
+        "find": "#a5d6a7",
+        "ftf": "#ffd54f",
+        "milestone": "#b388ff",
+        "favorite": "#ff80ab",
+        "loyal": "#4fc3f7",
+        "dnf": "#90caf9",
+        "note": "#cfd8dc"
+      }
+    },
+    "parcours_style": {
+      "render": "stops",
+      "size": 11,
+      "numbers": "trip",
+      "color_by": "day",
+      "colors": {
+        "find": "#0072c6",
+        "lab": "#f59f00",
+        "dnf": "#868e96",
+        "place": "#ae3ec9",
+        "base": "#343a40"
+      },
+      "plan_line": "dashed",
+      "trail_color": "#7c4a21",
+      "trail_color_by": "single",
+      "mode_colors": {
+        "walk": "#2f9e44",
+        "bike": "#e8590c",
+        "car": "#1971c2",
+        "plane": "#6741d9"
+      },
+      "day_palette": [
+        "#9c5221",
+        "#2b6f77",
+        "#8a3d62",
+        "#5a6b2a",
+        "#4b4f8a",
+        "#a0522d"
+      ],
+      "trail_width": 3,
+      "trail_opacity": 85,
+      "play_current": true,
+      "play_past": "normal",
+      "play_preview": false,
+      "emphasis": {
+        "favorite": {
+          "mark": true,
+          "symbol": "heart",
+          "color": "#e03131",
+          "halo": "none",
+          "grow": 0,
+          "effect": "burst",
+          "duration": 12,
+          "intensity": "normal"
+        },
+        "dnf": {
+          "mark": false,
+          "symbol": "cross",
+          "color": "#f08c00",
+          "halo": "none",
+          "grow": 0,
+          "effect": "none",
+          "duration": 12,
+          "intensity": "normal"
+        }
+      }
+    },
+    "parcours_info": {
+      "near": "current",
+      "fixed": "none",
+      "duration": 4,
+      "filter": "all",
+      "filter_dt": 3,
+      "name": true,
+      "dt": false,
+      "owner": false,
+      "favorites": true,
+      "code": false,
+      "type": false,
+      "container": false,
+      "placed": false,
+      "corrected": false,
+      "finds": false,
+      "step": false,
+      "two_lines": false,
+      "places": false,
+      "design": "text",
+      "font": "handwritten",
+      "size": 17,
+      "text_color": "#3b2a1a",
+      "background_color": "#fff8eb",
+      "background_opacity": 80,
+      "accent": "stop",
+      "accent_color": "#0072c6"
+    },
+    "parcours_cards": {
+      "open_title": true,
+      "open_dates": true,
+      "open_stats": true,
+      "open_photo": true,
+      "open_text": "",
+      "day_title": true,
+      "day_date": true,
+      "day_gap": true,
+      "day_stats": true,
+      "day_photo": true,
+      "end_title": true,
+      "end_dates": false,
+      "end_stats": true,
+      "end_photos": true,
+      "end_text": "",
+      "stats_steps": true,
+      "stats_km": true,
+      "stats_days": true,
+      "follow_info": true,
+      "design": "box",
+      "font": "sans",
+      "size": 115,
+      "position": "top",
+      "text_color": "#ffffff",
+      "background_color": "#0f172a",
+      "background_opacity": 82,
+      "accent_color": "#0072c6",
+      "title_accent": false,
+      "uppercase": false
+    }
+  },
+  "flash": {
+    "mode": "none",
+    "duration": 1000,
+    "size": 35,
+    "color": "#d7c1a2",
+    "color_type": "none",
+    "border_color": "#000000",
+    "border_color_type": "auto",
+    "disappear": {
+      "mode": "implode",
+      "size": 30,
+      "color": "#9E9E9E",
+      "color_type": "fix",
+      "border_color": "#000000",
+      "border_color_type": "auto"
+    },
+    "dnf": {
+      "mode": "same",
+      "size": 30,
+      "color": "#2992D2",
+      "color_type": "fix",
+      "border_color": "#000000",
+      "border_color_type": "auto"
+    },
+    "dnf_found": {
+      "mode": "none",
+      "size": 40,
+      "color": "#FFC107",
+      "color_type": "fix",
+      "border_color": "#000000",
+      "border_color_type": "auto"
+    },
+    "events": {
+      "archive": {
+        "mode": "implode",
+        "size": 40,
+        "color": "#616161",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "disable": {
+        "mode": "implode",
+        "size": 30,
+        "color": "#9e9e9e",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "enable": {
+        "mode": "echo",
+        "size": 30,
+        "color": "#66bb6a",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "publish": {
+        "mode": "same",
+        "size": 40,
+        "color": "#ffffff",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "milestone": {
+        "mode": "fireworks",
+        "size": 50,
+        "color": "#ffd54f",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "alert": {
+        "mode": "target",
+        "size": 30,
+        "color": "#ff9800",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "maintenance": {
+        "mode": "sparkle",
+        "size": 28,
+        "color": "#43a047",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "ftf": {
+        "mode": "fireworks",
+        "size": 34,
+        "color": "#009dff",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "favorite": {
+        "mode": "star",
+        "size": 36,
+        "color": "#ffc107",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "find": {
+        "mode": "circle",
+        "size": 20,
+        "color": "#ffffff",
+        "color_type": "gc",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "dnf": {
+        "mode": "circle",
+        "size": 20,
+        "color": "#263238",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "note": {
+        "mode": "none",
+        "size": 16,
+        "color": "#90a4ae",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "reviewer": {
+        "mode": "none",
+        "size": 16,
+        "color": "#7e57c2",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      }
+    },
+    "owner": {
+      "archive": {
+        "mode": "implode",
+        "size": 40,
+        "color": "#616161",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "disable": {
+        "mode": "implode",
+        "size": 30,
+        "color": "#9e9e9e",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "enable": {
+        "mode": "echo",
+        "size": 30,
+        "color": "#66bb6a",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "place": {
+        "mode": "star",
+        "size": 42,
+        "color": "#ffc107",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      },
+      "maintenance": {
+        "mode": "sparkle",
+        "size": 30,
+        "color": "#43a047",
+        "color_type": "fix",
+        "border_color": "#ffffff",
+        "border_color_type": "auto"
+      }
+    }
+  },
+  "infos": {
+    "title": {
+      "display": true,
+      "text": "Carnet de Geocaching"
+    },
+    "number_of_caches": true,
+    "current_date": true,
+    "legend": false,
+    "title_css": "color: #5c4633;\nbackground: rgba(255, 248, 235, 0.88);\npadding: 10px 14px;\nborder-radius: 6px;\nborder: 1px solid #d7c1a2;\nfont-family: Georgia;\nfont-weight: 700;\nbox-shadow: 0 8px 24px rgba(87, 69, 48, 0.18);",
+    "infos_css": "color: #5c4633;\nbackground: rgba(255, 252, 244, 0.9);\npadding: 8px 12px;\nborder-radius: 6px;\nborder: 1px dashed #d7c1a2;\nbox-shadow: 0 6px 18px rgba(87, 69, 48, 0.12);"
+  },
+  "trail": {
+    "enabled": true,
+    "routing": "clusters",
+    "cluster_km": 2.0,
+    "jump_km": 150,
+    "jump_style": "arc",
+    "curve": "smooth",
+    "color": "#7c4a21",
+    "width": 3,
+    "opacity": 80,
+    "line_style": "dotted",
+    "effect": "none",
+    "head": "dot",
+    "persist_days": 0
+  },
+  "zones": {
+    "level": "subregion",
+    "measure": "count",
+    "scale": "quantile",
+    "classes": 5,
+    "color": "#1E6FD9",
+    "opacity": 60,
+    "outline": true,
+    "glow": true,
+    "legend": true,
+    "legend_position": "bottom-left",
+    "grid_size": 25,
+    "share_dataset": 0,
+    "share_base": "active",
+    "per_km2": false,
+    "compare_date": "",
+    "solo": false,
+    "labels": false
+  }
+}

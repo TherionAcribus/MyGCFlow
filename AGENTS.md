@@ -1149,6 +1149,21 @@ tests/e2e/run_server.py (suppression définitive dans toute la batterie) ;
 test_linux_tools.py, qui vérifie send_to_trash lui-même, retire cette
 variable dans son setUp.
 
+Même famille : les thèmes d'exemple ne vivent plus dans settings_manager.py
+mais dans `example_profiles/*.json`, un par thème, au format exact d'un
+fichier de profil (asdict complet — valeurs épinglées, la coercion complète
+ce qui manquerait), chargés par `_load_example_profile_files` et passés par
+`coerce_profile` (qui vaut validation : une valeur hors bornes dans le JSON
+ne peut pas produire un thème que l'interface ne sait pas rendre). Ajouter
+un exemple = déposer un fichier, avec `"batch": <dernier lot + 1>` en clé
+racine s'il doit atteindre les installations existantes (les lots,
+dérivés de cette clé dans `EXAMPLE_PROFILE_BATCHES`, ne s'installent qu'une
+fois par installation ; le lot initial n'en porte pas) — incrémenter le
+numéro, ne jamais réutiliser celui d'un lot publié, même si l'exemple est
+retiré plus tard. Pas de clé `uid` dans ces fichiers : chaque chargement en
+génère un neuf. Embarqués dans l'exécutable par `resource_tree(
+"example_profiles")` du spec PyInstaller.
+
 ## Parcours : itinéraires (parcours_routing.py)
 
 - Une erreur « indisponible » (réseau, 5xx) est retentée une fois, espacée

@@ -537,8 +537,8 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
   la liste).
 - Thèmes d'exemple : tous les exemples du mode principal sauf « Default »
   ont un habillage Parcours assorti (`parcours_style`, `parcours_info`,
-  `parcours_cards`), construit par le helper `parcours()` de
-  `_example_profile_definitions` — la plupart y activent la fiche des caches
+  `parcours_cards`), écrit dans leur définition `example_profiles/*.json`
+  — la plupart y activent la fiche des caches
   (bandeau de « Nocturne Neon », manuscrite de « Carnet Aquarelle »,
   cartouche de carte ancienne d'« Atlas Vintage », légendes permanentes
   d'« Encre & Papier », étiquette de « Randonnée Topo », carte de
