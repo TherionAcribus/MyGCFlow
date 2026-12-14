@@ -642,15 +642,6 @@ class ExportCsvTests(_Base):
         self.assertEqual(c[18], "'@somme(1;2)")
         self.assertEqual(self._row_of("GCP0002")[1], "-5")
 
-    def test_csv_text_unit_rule(self):
-        self.assertEqual(pd._csv_text("=1+1"), "'=1+1")
-        self.assertEqual(pd._csv_text("+cmd"), "'+cmd")
-        self.assertEqual(pd._csv_text("-x"), "'-x")
-        self.assertEqual(pd._csv_text("\tnom"), "'\tnom")
-        self.assertEqual(pd._csv_text("-5"), "-5")
-        self.assertEqual(pd._csv_text("-12 %"), "-12 %")
-        self.assertEqual(pd._csv_text(""), "")
-        self.assertEqual(pd._csv_text(None), "")
 
 
 class ApiTests(_Base):

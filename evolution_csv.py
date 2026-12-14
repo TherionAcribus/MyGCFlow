@@ -21,6 +21,7 @@ ignorées : dans une vidéo publiée, elles révéleraient des finales de myster
 from __future__ import annotations
 
 import csv
+import csv_formula
 import io
 import math
 import os
@@ -459,7 +460,11 @@ def _cell(row: List[str], mapping: Dict[str, int], key: str) -> str:
     index = mapping.get(key)
     if index is None or index >= len(row):
         return ""
-    return row[index].strip()
+    # L'apostrophe de garde contre les cellules-formules (exports de
+    # l'application, csv_formula) est retirée : l'aller-retour export →
+    # import est exact. Hors ce cas, elle n'apparaît pas dans les exports
+    # réels — un texte commençant vraiment par « ' » n'est pas touché.
+    return csv_formula.strip(row[index].strip())
 
 
 def _count_label(bucket: Dict[str, int], label: str) -> None:

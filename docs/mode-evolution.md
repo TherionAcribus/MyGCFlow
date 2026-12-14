@@ -58,7 +58,13 @@ zone plus tard complète la base : nouvelles caches ajoutées, caches archivées
 entre-temps mises à jour. Le bouton d'export produit le CSV fusionné de la
 base, au même format que les exports importés : il sert de sauvegarde avant
 une fusion délicate ou pour déplacer une zone vers une autre installation, et
-se ré-importe tel quel.
+se ré-importe tel quel. Comme dans tout export CSV de l'application
+(`csv_cell.mjs` côté client, `csv_formula.py` côté serveur), une cellule
+texte qui commencerait par `=`, `+`, `-`, `@`, une tabulation ou un retour
+chariot est préfixée d'une apostrophe — noms et pseudos viennent de tiers,
+et un tableur interpréterait ces valeurs comme des formules ; le parseur
+d'import retire cette apostrophe de garde, l'aller-retour reste donc exact
+(un simple nombre écrit en texte, « -5 » ou « +3,2 », n'est pas touché).
 
 ## Export GPX
 

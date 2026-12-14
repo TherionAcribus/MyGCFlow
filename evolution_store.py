@@ -20,6 +20,7 @@ ré-importe tel quel.
 from __future__ import annotations
 
 import csv
+import csv_formula
 import gzip
 import hashlib
 import io
@@ -855,7 +856,10 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
     vérifiée par l'appelant (la route renvoie 404 avant de streamer).
     """
     def text(value) -> str:
-        return value if value is not None else ""
+        # Neutralisé contre les cellules-formules (csv_formula, même règle
+        # que csv_cell.mjs) : noms et pseudos viennent de tiers. Le parseur
+        # d'import retire l'apostrophe de garde — l'aller-retour est exact.
+        return csv_formula.neutralize(value)
 
     def rating(value) -> str:
         # « 1 », « 1.5 »…, « » pour NULL (format des options du filtre).

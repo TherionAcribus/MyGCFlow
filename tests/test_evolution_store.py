@@ -178,6 +178,28 @@ class ExportTests(StoreTestCase):
         chunks = list(store.export_csv(self.db, self.dataset['id']))
         self.assertEqual(''.join(chunks), '﻿' + store._EXPORT_HEADER + '\r\n')
 
+    def test_export_neutralizes_formula_cells_and_reimport_strips_them(self):
+        # Un nom ou un pseudo commençant par un caractère de formule serait
+        # interprété par Excel : l'export le préfixe d'une apostrophe
+        # (csv_formula, même règle que csv_cell.mjs), le ré-import la retire
+        # — l'aller-retour est exact. Un simple nombre reste tel quel.
+        self.import_rows([
+            row('GC1', name='=HYPERLINK cache', placed='2001-01-01'),
+            row('GC2', name='-5', placed='2001-01-02'),
+        ])
+        text = ''.join(store.export_csv(self.db, self.dataset['id']))
+        self.assertIn("'=HYPERLINK cache", text)
+        self.assertIn(',-5,', text)
+        self.assertNotIn("'-5", text)
+        path = os.path.join(self.tmp.name, 'dump.csv')
+        with open(path, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(text)
+        report = FileReport(filename='dump.csv')
+        rows = [r for batch in ec.iter_batches(path, report) for r in batch]
+        names = {r[0]: r[1] for r in rows}      # gc_code → name (ROW_FIELDS)
+        self.assertEqual(names['GC1'], '=HYPERLINK cache')
+        self.assertEqual(names['GC2'], '-5')
+
 
 class PayloadTests(StoreTestCase):
     def test_payload_version_is_exposed(self):
