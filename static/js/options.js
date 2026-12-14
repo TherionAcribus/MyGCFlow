@@ -19,13 +19,15 @@ export function checkVersionInit(){
     }
 }
 
+const SITE_BASE_URL = 'https://www.detourgeocaching.com/app/GCMap/';
+
 export function openHomePage(){
     const currentLang = getCurrentLanguage();
     const homeUrls = {
         // Pas de page allemande sur le site : l'anglais est le meilleur repli.
-        'de': 'http://blfa1842.odns.fr/app/GCMap/en.html',
-        'en': 'http://blfa1842.odns.fr/app/GCMap/en.html',
-        'fr': 'http://blfa1842.odns.fr/app/GCMap/index.html'
+        'de': `${SITE_BASE_URL}en.html`,
+        'en': `${SITE_BASE_URL}en.html`,
+        'fr': SITE_BASE_URL
     };
 
     const url = homeUrls[currentLang] || homeUrls['fr'];
