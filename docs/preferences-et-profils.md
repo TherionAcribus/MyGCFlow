@@ -317,7 +317,14 @@ peut changer (renommage), l'`uid` non. Une référence dont l'`uid` ne correspon
 plus à aucun thème est effacée par `get_app_settings()`, pour éviter un 404
 récurrent à chaque démarrage.
 
-`PUT /api/settings` accepte ces clés en patch partiel ; `recording` et
+`PUT /api/settings` accepte ces clés en patch partiel et **renvoie l'état
+complet retenu** (`settings`, même contenu que le GET) : le client remplace
+son cache `window.userSettings` par ces valeurs après coercition — un fps
+borné à 60 alors que le patch demandait 120, une valeur invalide ignorée au
+profit de l'ancienne. Avant, seul `success` était renvoyé et le client cachait
+le patch brut, fusionné superficiellement : les sous-clés non patchées des
+blocs (`recording`, `animation`…) disparaissaient du cache, et une dizaine de
+fichiers réparaient `window.userSettings` à la main. `recording` et
 `animation` sont fusionnés avec la valeur enregistrée, donc
 `{"recording": {"fps": 24}}` ne touche pas au bitrate et
 `{"animation": {"extra_end_seconds": 4}}` ne touche pas au rythme. `stats` est

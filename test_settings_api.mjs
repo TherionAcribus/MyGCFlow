@@ -6,12 +6,15 @@ import { saveSettingsPatch } from './static/js/settings_api.mjs';
 // Serveur simulé : chaque appel est enregistré et sa réponse reste en attente
 // jusqu'à ce que le test la débloque. Permet de vérifier ce qui part sur le
 // réseau, et surtout quand.
-function fakeServer({ ok = true } = {}) {
+function fakeServer({ ok = true, settings = null } = {}) {
     const calls = [];
     globalThis.fetch = (url, options) => {
         const call = { url, body: JSON.parse(options.body) };
         return new Promise(resolve => {
-            call.respond = () => resolve({ ok });
+            call.respond = () => resolve({
+                ok,
+                json: async () => (settings ? { success: ok, settings } : {})
+            });
             calls.push(call);
         });
     };
@@ -87,4 +90,33 @@ test('un patch vide ne part pas sur le réseau', async () => {
     assert.equal(await saveSettingsPatch('nope'), true);
 
     assert.equal(calls.length, 0);
+});
+
+test('le cache est remplacé par les valeurs retenues du serveur', async () => {
+    // Le serveur borne fps à 60 et renvoie l'état corrigé : le cache doit
+    // refléter 60, pas le 120 du patch brut.
+    const settings = { recording: { fps: 60, bitrate_mbps: 6 }, theme: 'system' };
+    const calls = fakeServer({ settings });
+    globalThis.window = {};
+
+    const save = saveSettingsPatch({ recording: { fps: 120 } });
+    await flush();
+    calls[0].respond();
+    assert.equal(await save, true);
+
+    assert.equal(window.userSettings.recording.fps, 60);
+    // L'état complet remplace le cache : les sous-clés non patchées survivent.
+    assert.equal(window.userSettings.recording.bitrate_mbps, 6);
+});
+
+test('une réponse sans état retombe sur la fusion du patch', async () => {
+    const calls = fakeServer();
+    globalThis.window = { userSettings: { theme: 'system' } };
+
+    const save = saveSettingsPatch({ theme: 'dark' });
+    await flush();
+    calls[0].respond();
+    assert.equal(await save, true);
+
+    assert.equal(window.userSettings.theme, 'dark');
 });

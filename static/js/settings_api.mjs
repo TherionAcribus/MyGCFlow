@@ -10,13 +10,22 @@
 // automatiquement. Les réglages de style, eux, appartiennent au profil actif et
 // n'existent sur disque qu'après un clic sur « Sauvegarder » (cf. profiles.js).
 
-// Applique le patch sur le cache client des préférences (window.userSettings),
-// pour que les lecteurs ultérieurs voient la valeur qui vient d'être écrite sans
-// refaire un GET. Fusion à un niveau de profondeur : `recording` est toujours
-// envoyé en bloc complet, ses sous-clés n'ont donc pas à être fusionnées.
-function updateLocalCache(patch) {
+// Le cache client des préférences (window.userSettings) est remplacé par
+// l'état renvoyé dans la réponse du PUT : ce sont les valeurs que le serveur
+// a réellement retenues après coercition (un fps borné à 60, une valeur
+// invalide ignorée au profit de l'ancienne), et l'état complet plutôt que le
+// patch brut. Avant, le patch était fusionné superficiellement : les sous-clés
+// non patchées des blocs (recording, animation…) disparaissaient du cache et
+// une dizaine de fichiers devaient réparer window.userSettings à la main.
+function updateLocalCache(settings, patch) {
     try {
-        window.userSettings = Object.assign({}, window.userSettings || {}, patch);
+        if (settings && typeof settings === 'object') {
+            window.userSettings = settings;
+        } else {
+            // Réponse sans état (serveur plus ancien, intermédiaire) : repli
+            // sur la fusion du patch, comme avant.
+            window.userSettings = Object.assign({}, window.userSettings || {}, patch);
+        }
     } catch (_) {}
 }
 
@@ -28,7 +37,8 @@ async function sendPatch(patch) {
             body: JSON.stringify(patch)
         });
         if (!response.ok) return false;
-        updateLocalCache(patch);
+        const payload = await response.json().catch(() => null);
+        updateLocalCache(payload && payload.settings, patch);
         return true;
     } catch (_) {
         return false;

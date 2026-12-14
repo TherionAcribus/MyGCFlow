@@ -52,15 +52,16 @@ def _merge_known_keys(target: dict, patch) -> None:
 settings_manager = get_settings_manager()
 
 
-@profiles_bp.route('/api/settings', methods=['GET'])
-def api_get_settings():
-    s = settings_manager.get_app_settings()
-    # Exposition déclarative : chaque préférence déclarée « exposed » dans la
-    # table (PREF_SPECS) est sérialisée — conversion standard (dataclass →
-    # dict, tuple → liste) ou sérialiseur propre à l'entrée (parcours_routing,
-    # dont la clé openrouteservice ne quitte jamais le serveur). Les champs
-    # internes (horodatages de vérification, jeton logs, flags de migration)
-    # ne partent pas au client.
+def build_settings_payload(s: AppSettings) -> dict:
+    """Les préférences telles que le client les lit — GET comme réponse du PUT.
+
+    Exposition déclarative : chaque préférence déclarée « exposed » dans la
+    table (PREF_SPECS) est sérialisée — conversion standard (dataclass →
+    dict, tuple → liste) ou sérialiseur propre à l'entrée (parcours_routing,
+    dont la clé openrouteservice ne quitte jamais le serveur). Les champs
+    internes (horodatages de vérification, jeton logs, flags de migration)
+    ne partent pas au client.
+    """
     payload = {}
     for spec in PREF_SPECS:
         if not spec.exposed:
@@ -73,11 +74,16 @@ def api_get_settings():
         uid = getattr(s, key)
         payload[key[:-4] + '_name'] = (
             settings_manager.get_profile_name_by_uid(uid) if uid else None)
+    return payload
 
+
+@profiles_bp.route('/api/settings', methods=['GET'])
+def api_get_settings():
+    s = settings_manager.get_app_settings()
     # La clé Stadia est renvoyée au client car ce sont les requêtes de tuiles
     # du navigateur qui la portent — la cacher ici n'ajouterait rien (elle est
     # lisible dans les urls des tuiles).
-    response = jsonify(payload)
+    response = jsonify(build_settings_payload(s))
     response.set_cookie(
         'mygcflow_lang',
         s.language,
@@ -164,7 +170,13 @@ def api_put_settings():
     # deux et perdre sa modification.
     updated = settings_manager.update_app_settings(merge)
     language = updated.language
-    response = jsonify({'success': True, 'language': language})
+    # Les valeurs RETENUES sont renvoyées avec l'acceptation : le client met
+    # en cache ce que le serveur a réellement enregistré après coercition (fps
+    # borné, valeur invalide ignorée), pas le patch brut qu'il a envoyé — et
+    # l'état complet plutôt qu'une fusion superficielle du patch, qui perdait
+    # les sous-clés des blocs (recording, animation…) dans window.userSettings.
+    response = jsonify({'success': True, 'language': language,
+                        'settings': build_settings_payload(updated)})
     response.set_cookie(
         'mygcflow_lang',
         language,

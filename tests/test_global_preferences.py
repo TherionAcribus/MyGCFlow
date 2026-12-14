@@ -752,6 +752,69 @@ class LanguageAndUidApiTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/settings').status_code, 200)
 
 
+class PutReturnedValuesTests(unittest.TestCase):
+    """Le PUT renvoie les valeurs RETENUES, pas seulement une acceptation.
+
+    Le client met en cache ce que le serveur a réellement enregistré après
+    coercition — un fps borné, une valeur invalide ignorée — et l'état complet
+    plutôt que le patch brut, dont la fusion superficielle perdait les
+    sous-clés des blocs dans window.userSettings.
+    """
+
+    def setUp(self):
+        # Même isolation que SettingsApiTests.
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-put-values-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.manager = SettingsManager()
+
+        from blueprints import profiles as profiles_bp_module
+
+        patcher = mock.patch.object(profiles_bp_module, 'settings_manager', self.manager)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.app = Flask(__name__)
+        self.app.register_blueprint(profiles_bp_module.profiles_bp)
+        self.client = self.app.test_client()
+
+    def test_put_returns_the_full_settings_payload(self):
+        response = self.client.put('/api/settings', json={'theme': 'dark'})
+        payload = response.get_json()
+        self.assertTrue(payload['success'])
+        self.assertIn('settings', payload)
+        # Même contenu que le GET — le client remplace son cache par cet état.
+        self.assertEqual(payload['settings'], self.client.get('/api/settings').get_json())
+
+    def test_put_returns_the_clamped_value_not_the_raw_patch(self):
+        # fps est borné à 60 : le client qui envoyait 120 cachait 120.
+        payload = self.client.put('/api/settings', json={'recording': {'fps': 120}}).get_json()
+        self.assertEqual(payload['settings']['recording']['fps'], 60)
+
+    def test_put_returns_the_preserved_value_when_the_patch_is_invalid(self):
+        self.client.put('/api/settings', json={'theme': 'dark'})
+        payload = self.client.put('/api/settings', json={'theme': 'goth'}).get_json()
+        # « goth » n'est pas un thème admis : l'enregistrée fait foi.
+        self.assertEqual(payload['settings']['theme'], 'dark')
+
+    def test_put_returns_untouched_sibling_keys_of_a_nested_patch(self):
+        # Le patch partiel d'un bloc ne perd pas ses autres clés dans l'état
+        # renvoyé — c'est la fusion superficielle du cache client qui les
+        # perdait, avant que le PUT ne renvoie l'état complet.
+        payload = self.client.put('/api/settings', json={'recording': {'fps': 24}}).get_json()
+        recording = payload['settings']['recording']
+        self.assertEqual(recording['fps'], 24)
+        self.assertIn('bitrate_mbps', recording)
+        self.assertIn('audio_volume', recording)
+
+
 class PutRobustnessTests(unittest.TestCase):
     """Robustesse du PUT /api/settings face à un corps mal formé."""
 
