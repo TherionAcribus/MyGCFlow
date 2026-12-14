@@ -107,6 +107,38 @@ class CoerceProfileTests(unittest.TestCase):
         # La base n'est pas modifiée en place.
         self.assertEqual(base.points.shape, "triangle")
 
+    def test_a_string_is_never_a_boolean(self):
+        # bool("false") vaut True en Python : les cases à cocher du thème
+        # exigent un vrai booléen, comme trail et zones le font déjà. Chaque
+        # cas ci-dessous oppose la vérité de la valeur invalide au repli sur
+        # la base — la coercion laxiste et la stricte y donnent des résultats
+        # opposés.
+        base = MapProfile()
+        base.points.halo = False
+        base.points.appear_animation = True
+        base.infos.title.display = False
+        base.infos.number_of_caches = True
+        base.infos.current_date = False
+        base.infos.legend = True
+        prof = coerce_profile({
+            "points": {"halo": "false", "appear_animation": 0},
+            "infos": {
+                "title": {"display": "true"},
+                "number_of_caches": 0,
+                "current_date": 1,
+                "legend": [],
+            },
+        }, base=base)
+        self.assertFalse(prof.points.halo)            # laxiste : bool("false") → True
+        self.assertTrue(prof.points.appear_animation)  # laxiste : bool(0) → False
+        self.assertFalse(prof.infos.title.display)     # laxiste : bool("true") → True
+        self.assertTrue(prof.infos.number_of_caches)   # laxiste : bool(0) → False
+        self.assertFalse(prof.infos.current_date)      # laxiste : bool(1) → True
+        self.assertTrue(prof.infos.legend)             # laxiste : bool([]) → False
+        # De vrais booléens passent toujours.
+        self.assertTrue(coerce_profile({"points": {"halo": True}}, base=base).points.halo)
+        self.assertFalse(coerce_profile({"infos": {"legend": False}}, base=base).infos.legend)
+
     def test_flash_duration_is_a_theme_setting_clamped_to_the_field_bounds(self):
         # Bornes du champ inputTimeFlash (Style > Flash) : 100–10 000 ms.
         self.assertEqual(coerce_profile({"flash": {"duration": 30}}).flash.duration, 100)
