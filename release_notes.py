@@ -2,9 +2,12 @@
 
 Les notes d'une version s'écrivent dans `docs/release_notes/` :
 
-    <version>.md      français (source, obligatoire)
+    <version>.md      français (source)
     <version>.en.md   anglais
     <version>.de.md   allemand
+
+Les trois fichiers sont obligatoires pour publier (`--require-all` dans le
+workflow) ; seul le français l'est pour assembler manuellement un corps.
 
 Le workflow de Release (`python release_notes.py <version> --out corps.md`)
 les assemble en UN corps de Release : une section repliable `<details>` par
@@ -127,13 +130,21 @@ def main(argv=None):
     parser.add_argument("version", help="numéro de version, ex. 0.0.11")
     parser.add_argument("--out", help="fichier de sortie (défaut : sortie standard)")
     parser.add_argument("--notes-dir", default=str(NOTES_DIR))
+    parser.add_argument(
+        "--require-all",
+        action="store_true",
+        help="échouer si une traduction en/de est absente (publication)",
+    )
     args = parser.parse_args(argv)
 
     body, missing = build(args.version, args.notes_dir)
     for code in missing:
         # Format d'annotation GitHub Actions : visible dans le résumé du run.
-        print(f"::warning::Notes {args.version} sans traduction « {code} » : "
+        level = "error" if args.require_all else "warning"
+        print(f"::{level}::Notes {args.version} sans traduction « {code} » : "
               "section absente de la Release.", file=sys.stderr)
+    if missing and args.require_all:
+        return 1
     if args.out:
         Path(args.out).write_text(body, encoding="utf-8")
     else:

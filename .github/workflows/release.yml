@@ -211,15 +211,16 @@ jobs:
         run: |
           # Le corps de la Release devient le changelog affiché dans
           # l'application (options.py le lit) : il doit être lisible par un
-          # utilisateur. Les notes françaises écrites à la main sont donc
-          # obligatoires — mieux vaut arrêter la publication qu'envoyer des
-          # titres de commits aux utilisateurs. Les traductions <version>.en.md
-          # et <version>.de.md sont assemblées avec elles par release_notes.py :
+          # utilisateur. Les notes écrites à la main sont donc obligatoires
+          # dans les trois langues — mieux vaut arrêter la publication
+          # qu'envoyer des titres de commits ou un texte manquant aux
+          # utilisateurs. <version>.en.md et <version>.de.md sont assemblés
+          # avec le français par release_notes.py :
           # une section repliable par langue sur GitHub, la seule langue de
           # l'interface dans l'application.
           notes="docs/release_notes/${{ steps.version.outputs.version }}.md"
           if [ ! -f "$notes" ]; then
-            echo "::error::Notes de Release françaises absentes : $notes. Rédiger ce fichier avant de publier."
+            echo "::error::Notes de Release absentes : $notes. Rédiger les trois langues avant de publier."
             exit 1
           fi
           python3 -m pip install "$(grep '^packaging==' requirements.txt)" >/dev/null
@@ -234,7 +235,7 @@ jobs:
             echo "Version de prépublication : la Release sera marquée pre-release."
           fi
           body="$RUNNER_TEMP/release-notes.md"
-          python3 release_notes.py "${{ steps.version.outputs.version }}" --out "$body"
+          python3 release_notes.py "${{ steps.version.outputs.version }}" --out "$body" --require-all
           notes_args=(--notes-file "$body")
           echo "Notes de Release : $notes (+ traductions présentes)"
           gh release create "$GITHUB_REF_NAME" dist/* \

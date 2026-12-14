@@ -138,15 +138,13 @@ dist\MyGCFlow\MyGCFlow.exe
    (`options.py` lit `api.github.com/repos/<owner>/<repo>/releases`) : rien
    d'autre à publier, et rien qui puisse diverger de ce qu'a construit la CI.
    Les notes de Release deviennent la liste des nouveautés affichée dans
-   l'application. Écrire `docs/release_notes/<version>.md` **avant** de poser le
-   tag : le workflow le passe à `--notes-file`. Sans ce fichier, le job
-   `publish` échoue avant toute publication — pas de repli sur les titres de
-   commits, lisibles pour un développeur mais pas pour un utilisateur.
-   Traductions : `docs/release_notes/<version>.en.md` et `<version>.de.md`,
-   même contenu, mêmes règles d'écriture. Le workflow assemble les fichiers
-   présents (`python release_notes.py <version> --out corps.md`) et signale
-   par un avertissement une traduction absente (la Release part quand même,
-   sans cette langue).
+   l'application. Écrire les trois fichiers `docs/release_notes/<version>.md`,
+   `<version>.en.md` et `<version>.de.md` **avant** de poser le tag : même
+   contenu, mêmes règles d'écriture. Le workflow les assemble
+   (`python release_notes.py <version> --out corps.md --require-all`) et le
+   job `publish` échoue avant toute publication si l'un des trois manque —
+   pas de repli sur les titres de commits, lisibles pour un développeur mais
+   pas pour un utilisateur, et pas de Release partiellement traduite.
 
 ### Notes en trois langues
 

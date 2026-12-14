@@ -161,16 +161,34 @@ class BuildTests(unittest.TestCase):
         self.assertIn("« de »", stderr.getvalue())
 
 
-class ReleaseWorkflowTests(unittest.TestCase):
-    """Le workflow ne doit plus publier de changelog généré depuis les commits."""
+    def test_command_line_require_all_fails_without_a_translation(self):
+        self._write("1.2.0.md", SECTIONS["fr"])
+        self._write("1.2.0.en.md", SECTIONS["en"])
+        out = self.dir / "body.md"
+        stderr = io.StringIO()
 
-    def test_publish_fails_when_french_notes_are_missing(self):
+        with redirect_stderr(stderr):
+            code = release_notes.main([
+                "1.2.0", "--notes-dir", str(self.dir), "--out", str(out), "--require-all",
+            ])
+
+        self.assertEqual(code, 1)
+        self.assertFalse(out.exists())
+        self.assertIn("::error::", stderr.getvalue())
+        self.assertIn("« de »", stderr.getvalue())
+
+
+class ReleaseWorkflowTests(unittest.TestCase):
+    """Le workflow exige des notes rédigées dans les trois langues."""
+
+    def test_publish_requires_release_notes_in_all_languages(self):
         workflow = (
             Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml"
         ).read_text(encoding="utf-8")
 
         self.assertIn('if [ ! -f "$notes" ]', workflow)
-        self.assertIn('::error::Notes de Release françaises absentes', workflow)
+        self.assertIn('::error::Notes de Release absentes', workflow)
+        self.assertIn('--require-all', workflow)
         self.assertNotIn('--generate-notes', workflow)
 
 
