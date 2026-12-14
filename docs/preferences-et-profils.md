@@ -350,6 +350,34 @@ l'installation — le reste des réglages d'enregistrement repart au défaut).
 Tout champ ajouté à `AppSettings` doit être classé — réinitialisé ou préservé
 — dans `ResetScopeTests.test_every_appsettings_field_is_classified`.
 
+### La table déclarative des préférences
+
+Les quatre consommateurs des préférences — relecture du fichier
+(`coerce_settings`), fusion au PUT, exposition au GET et périmètre du reset —
+se lisent tous dans **une seule table**, `PREF_SPECS` de `settings_manager.py`.
+Chaque champ de `AppSettings` y déclare une fois : son kind d'écriture au PUT
+(`coerced` — le coerceur reçoit la brute et la valeur actuelle ; `bool` —
+strict ; `uid` — chaîne/null, autre type ignoré ; `merge` — patch de niveau 1
+dans un bloc objet puis re-coercition ; rien — interne au serveur), son
+coerceur de relecture (déduit du kind, surchargeable), les clés exclues de la
+fusion (`output_dir`, écrit par les routes `/api/video_folder` après
+vérification), son exposition au GET (dont un éventuel sérialiseur — la clé
+openrouteservice ne quitte jamais le serveur) et son comportement au reset
+(`reset` / `preserve` / `partial`). Quatre champs restent relus « à la main »
+dans `coerce_settings` (`RELOAD_SPECIAL`) : leur valeur dépend d'autres clés
+ou de la version du fichier — `version` elle-même, `recording_configured`
+(dérivé de la présence du bloc), `map_default_center` (migration d'ordre des
+coordonnées) et `map_framing` (inférence « custom » des fichiers anciens).
+
+Avant cette table, chaque préférence était récitée à ces quatre endroits —
+~270 lignes de PUT — et l'oubli de l'un d'eux ne se voyait pas :
+`logs_receive_token` était effacé par chaque écriture, la clé ORS détruite à
+la première réinitialisation. **Ajouter une préférence = un champ dans
+`AppSettings` + une entrée dans la table** ; les garde-fous de
+`ResetScopeTests` (`test_every_appsettings_field_is_classified`,
+`test_every_appsettings_field_has_a_table_entry`) et le verrou d'exposition
+(`test_get_exposes_exactly_the_expected_keys`) imposent les trois déclarations.
+
 Un patch partiel relit forcément les champs absents de la requête. Cette lecture
 et l'écriture qui suit passent par `SettingsManager.update_app_settings()`, qui
 les exécute d'un seul tenant sous verrou : le serveur de développement Flask est

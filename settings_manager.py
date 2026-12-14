@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, is_dataclass
 from pathlib import Path
 import copy
 import functools
@@ -1695,6 +1695,189 @@ def coerce_stadia_api_key(value) -> str:
     return value.strip()[:200]
 
 
+# ---------------------------------------------------------------------------
+# Table déclarative des préférences globales
+# ---------------------------------------------------------------------------
+#
+# Chaque champ de AppSettings y est déclaré UNE fois, avec tout ce que les
+# quatre consommateurs (relecture du fichier, PUT, GET, réinitialisation) en
+# font. Avant son introduction, chaque préférence était recopiée à ces quatre
+# endroits (~270 lignes de PUT) et l'oubli de l'un d'eux ne se voyait pas —
+# `logs_receive_token` était ainsi effacé par chaque écriture de préférence,
+# et la clé openrouteservice détruite à la première réinitialisation. Le test
+# test_every_appsettings_field_is_classified impose de déclarer tout champ
+# ajouté à AppSettings.
+#
+# Kinds d'écriture au PUT (`write`) :
+#   "coerced" — la clé présente est passée à `coerce(raw, valeur actuelle)` ;
+#     c'est le coerceur qui décide du sort d'une valeur invalide (repli sur
+#     l'actuelle pour la plupart, effacement pour les types nullable).
+#   "bool"    — seul un vrai booléen JSON est pris ; tout autre type laisse
+#     l'option en place (bool("false") vaut True en Python).
+#   "uid"     — référence de thème : une chaîne remplace, null efface, tout
+#     autre type est ignoré (l'enregistrée fait foi).
+#   "merge"   — bloc objet : le patch dict est fusionné (niveau 1) dans le bloc
+#     actuel puis le tout est re-coercé par `coerce`.
+#   None      — interne au serveur, jamais écrit par PUT /api/settings.
+
+WRITE_COERCED = "coerced"
+WRITE_BOOL = "bool"
+WRITE_UID = "uid"
+WRITE_MERGE = "merge"
+
+# Marqueur des champs dont la relecture n'est pas une simple coercition par
+# champ : migration de version (ordre des coordonnées), inférence héritée ou
+# valeur dérivée d'autres clés. Ils sont traités dans coerce_settings même.
+RELOAD_SPECIAL = "special"
+
+
+@dataclass(frozen=True)
+class PrefSpec:
+    name: str
+    write: Optional[str] = None
+    # "coerced" : (brute, repli) -> valeur ; "merge" : (dict fusionné) -> bloc.
+    coerce: Optional[Callable] = None
+    # (brute, défaut) -> valeur relue ; RELOAD_SPECIAL = dans coerce_settings.
+    reload: object = None
+    # Clés du bloc exclues de la fusion au PUT (ex. output_dir, écrit par les
+    # routes /api/video_folder après vérification — pas un champ de formulaire).
+    merge_exclude: frozenset = frozenset()
+    exposed: bool = True
+    # "reset" | "preserve" | "partial" (préservation fine dans reset_app_settings).
+    reset: str = "reset"
+    # Sérialisation particulière au GET ; None = conversion standard.
+    serialize: Optional[Callable] = None
+
+
+def _reload_bool_lenient(value, default):
+    """Booléen relu : une valeur corrompue retombe au défaut, comme une absente."""
+    return value if isinstance(value, bool) else default
+
+
+def _reload_bool_strict(value, default):
+    """Booléen relu : une valeur corrompue COUPE l'option plutôt que le défaut.
+
+    Prudence voulue pour les options dont l'activation envoie des données à un
+    tiers ou affiche un contenu masqué par défaut : une corruption de
+    settings.json ne doit pas les activer.
+    """
+    return default if value is None else value is True
+
+
+def _spec(name, write=None, coerce=None, reload=None, merge_exclude=(),
+          exposed=True, reset="reset", serialize=None) -> PrefSpec:
+    """Une entrée de la table, avec la relecture déduite du kind quand elle
+    n'a rien de particulier (surchargeable via `reload`)."""
+    if reload is None:
+        if write == WRITE_COERCED or coerce is not None and write is None:
+            reload = coerce
+        elif write == WRITE_MERGE:
+            reload = lambda raw, default: coerce(raw)
+        elif write == WRITE_UID:
+            reload = lambda raw, default: _coerce_optional_str(raw)
+    return PrefSpec(
+        name=name, write=write, coerce=coerce, reload=reload,
+        merge_exclude=frozenset(merge_exclude), exposed=exposed,
+        reset=reset, serialize=serialize)
+
+
+def _serialize_parcours_routing(value: dict) -> dict:
+    # La clé openrouteservice ne quitte jamais le serveur : l'API n'expose que
+    # sa présence.
+    return {**{k: v for k, v in value.items() if k != "ors_key"},
+            "ors_key_set": bool(value.get("ors_key"))}
+
+
+PREF_SPECS = tuple(_spec(**entry) for entry in (
+    # --- Général ---
+    dict(name="version", reload=RELOAD_SPECIAL),  # migration, dans coerce_settings
+    dict(name="language", write=WRITE_COERCED, coerce=coerce_language),
+    dict(name="check_updates", write=WRITE_BOOL, reload=_reload_bool_lenient),
+    dict(name="last_update_check", reload=lambda raw, d: _coerce_optional_str(raw), exposed=False),
+    dict(name="skipped_update_version", write=WRITE_COERCED,
+         coerce=lambda raw, cur: _coerce_optional_str(raw)),
+    dict(name="latest_known_update_version", reload=lambda raw, d: _coerce_optional_str(raw), exposed=False),
+    dict(name="release_notes_seen_version", reload=lambda raw, d: _coerce_optional_str(raw),
+         exposed=False, reset="preserve"),
+    dict(name="theme", write=WRITE_COERCED, coerce=coerce_theme),
+    dict(name="date_format", write=WRITE_COERCED, coerce=coerce_date_format),
+    # --- Références de thèmes ---
+    dict(name="default_profile_uid", write=WRITE_UID),
+    dict(name="last_profile_uid", write=WRITE_UID),
+    dict(name="startup_default_profile", write=WRITE_BOOL, reload=_reload_bool_lenient),
+    dict(name="evolution_default_profile_uid", write=WRITE_UID),
+    dict(name="evolution_last_profile_uid", write=WRITE_UID),
+    dict(name="poses_last_profile_uid", write=WRITE_UID),
+    dict(name="parcours_last_profile_uid", write=WRITE_UID),
+    # --- Carte ---
+    dict(name="map_default_center", write=WRITE_COERCED, coerce=coerce_map_center, reload=RELOAD_SPECIAL),
+    dict(name="map_default_zoom", write=WRITE_COERCED, coerce=coerce_map_zoom),
+    dict(name="map_framing", write=WRITE_COERCED, coerce=coerce_map_framing),
+    dict(name="locationless_display", write=WRITE_COERCED, coerce=coerce_locationless_display),
+    dict(name="main_discovery_sources", write=WRITE_COERCED, coerce=coerce_discovery_sources),
+    # --- Données et affichage ---
+    dict(name="labs_auto_fetch_coords", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="dnf_display", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="dnf_in_trail", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="dnf_same_day_display", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="owner_display", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="owner_in_trail", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="zones_display", write=WRITE_BOOL, reload=_reload_bool_strict),
+    dict(name="evolution_zones_display", write=WRITE_BOOL, reload=_reload_bool_strict),
+    # --- Identifiants de l'installation (jamais écrits par PUT) ---
+    dict(name="labs_receive_token", reload=lambda raw, d: str(raw) if raw else "", reset="preserve"),
+    dict(name="logs_receive_token", reload=lambda raw, d: str(raw) if raw else "",
+         exposed=False, reset="preserve"),
+    dict(name="stadia_api_key", write=WRITE_COERCED,
+         coerce=lambda raw, cur: coerce_stadia_api_key(raw), reset="preserve"),
+    dict(name="logs_collect_full_once", reload=lambda raw, d: raw is True, exposed=False),
+    dict(name="logs_collect_scope", reload=lambda raw, d: raw if raw in ("all", "dnf", "owned") else "all",
+         exposed=False),
+    # --- Enregistrement vidéo ---
+    dict(name="recording", write=WRITE_MERGE, coerce=coerce_recording_settings,
+         merge_exclude=("output_dir",), reset="partial"),
+    # Drapeau dérivé (« des réglages ont été écrits ») : relecture spéciale,
+    # écriture déclenchée par le patch de `recording`, pas par le client.
+    dict(name="recording_configured", reload=RELOAD_SPECIAL),
+    # --- Animation et lignes d'infos ---
+    dict(name="animation", write=WRITE_MERGE, coerce=coerce_animation_settings),
+    dict(name="evolution_animation", write=WRITE_MERGE, coerce=coerce_evolution_animation),
+    dict(name="evolution_dataset_id", write=WRITE_COERCED,
+         coerce=lambda raw, cur: coerce_dataset_id(raw)),
+    dict(name="evolution_infos_template", write=WRITE_COERCED, coerce=coerce_infos_template),
+    dict(name="infos_template", write=WRITE_COERCED, coerce=coerce_infos_template),
+    dict(name="stats", write=WRITE_COERCED, coerce=coerce_stats_settings, reset="preserve"),
+    dict(name="images", write=WRITE_COERCED, coerce=coerce_images_settings, reset="preserve"),
+    dict(name="evolution_undated_archives", write=WRITE_COERCED, coerce=coerce_undated_archives),
+    dict(name="poses_animation", write=WRITE_MERGE, coerce=coerce_poses_animation),
+    dict(name="poses_infos_template", write=WRITE_COERCED, coerce=coerce_infos_template),
+    dict(name="poses_archived_display", write=WRITE_COERCED, coerce=coerce_poses_archived_display),
+    dict(name="poses_names_privacy", write=WRITE_COERCED, coerce=coerce_names_privacy, reset="preserve"),
+    dict(name="parcours_animation", write=WRITE_MERGE, coerce=coerce_parcours_animation),
+    dict(name="parcours_infos_template", write=WRITE_COERCED, coerce=coerce_infos_template),
+    dict(name="parcours_playback", write=WRITE_COERCED, coerce=coerce_parcours_playback),
+    dict(name="parcours_routing", write=WRITE_COERCED, coerce=coerce_parcours_routing,
+         reset="partial", serialize=_serialize_parcours_routing),
+    dict(name="parcours_photo_display", write=WRITE_COERCED, coerce=coerce_parcours_photo_display),
+    # --- Flags internes de migration ---
+    dict(name="examples_seeded", reload=lambda raw, d: bool(raw), exposed=False, reset="preserve"),
+    dict(name="examples_version", reload=lambda raw, d: _to_int(raw, 0), exposed=False, reset="preserve"),
+))
+
+PREF_SPECS_BY_NAME = {spec.name: spec for spec in PREF_SPECS}
+
+
+def exposed_pref_value(value):
+    """Sérialisation standard d'une préférence vers le JSON du GET."""
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    return value
+
+
 def coerce_settings(d: dict) -> AppSettings:
     s = AppSettings()
     if isinstance(d, dict):
@@ -1702,64 +1885,18 @@ def coerce_settings(d: dict) -> AppSettings:
             source_version = int(float(d.get("version", 1)))
         except (TypeError, ValueError):
             source_version = 1
-        s.language = coerce_language(d.get("language"), s.language)
-        s.check_updates = _coerce_bool(d.get("check_updates"), s.check_updates)
-        s.last_update_check = _coerce_optional_str(d.get("last_update_check"))
-        s.skipped_update_version = _coerce_optional_str(d.get("skipped_update_version"))
-        s.latest_known_update_version = _coerce_optional_str(d.get("latest_known_update_version"))
-        s.release_notes_seen_version = _coerce_optional_str(d.get("release_notes_seen_version"))
-        s.theme = coerce_theme(d.get("theme"), s.theme)
-        s.date_format = coerce_date_format(d.get("date_format"), s.date_format)
-        s.recording = coerce_recording_settings(d.get("recording"))
-        s.animation = coerce_animation_settings(d.get("animation"))
-        s.evolution_animation = coerce_evolution_animation(d.get("evolution_animation"))
-        s.evolution_dataset_id = coerce_dataset_id(d.get("evolution_dataset_id"))
-        s.evolution_infos_template = coerce_infos_template(
-            d.get("evolution_infos_template"), s.evolution_infos_template)
-        s.infos_template = coerce_infos_template(
-            d.get("infos_template"), s.infos_template)
-        s.stats = coerce_stats_settings(d.get("stats"))
-        s.images = coerce_images_settings(d.get("images"))
-        s.evolution_undated_archives = coerce_undated_archives(
-            d.get("evolution_undated_archives"), s.evolution_undated_archives)
-        s.poses_animation = coerce_poses_animation(d.get("poses_animation"))
-        s.poses_infos_template = coerce_infos_template(
-            d.get("poses_infos_template"), s.poses_infos_template)
-        s.poses_archived_display = coerce_poses_archived_display(
-            d.get("poses_archived_display"), s.poses_archived_display)
-        s.poses_names_privacy = coerce_names_privacy(
-            d.get("poses_names_privacy"), s.poses_names_privacy)
-        s.parcours_animation = coerce_parcours_animation(d.get("parcours_animation"))
-        s.parcours_infos_template = coerce_infos_template(
-            d.get("parcours_infos_template"), s.parcours_infos_template)
-        s.parcours_playback = coerce_parcours_playback(d.get("parcours_playback"))
-        s.parcours_routing = coerce_parcours_routing(d.get("parcours_routing"))
-        s.parcours_photo_display = coerce_parcours_photo_display(d.get("parcours_photo_display"))
-        s.locationless_display = coerce_locationless_display(
-            d.get("locationless_display"), s.locationless_display)
-        s.main_discovery_sources = coerce_discovery_sources(
-            d.get("main_discovery_sources"), s.main_discovery_sources)
-        # Envoi d'UUID vers un tiers : absent, le réglage garde son défaut
-        # (activé) ; présent, seul un vrai booléen fait foi — une valeur
-        # corrompue (« oui », 1…) le coupe plutôt que de l'activer.
-        raw_fetch = d.get("labs_auto_fetch_coords")
-        if raw_fetch is not None:
-            s.labs_auto_fetch_coords = raw_fetch is True
-        # Booléens stricts : une valeur corrompue coupe l'option.
-        for name in ("dnf_display", "dnf_in_trail", "dnf_same_day_display",
-                     "owner_display", "owner_in_trail", "zones_display", "evolution_zones_display"):
-            raw = d.get(name)
-            if raw is not None:
-                setattr(s, name, raw is True)
-        token = d.get("labs_receive_token")
-        s.labs_receive_token = str(token) if token else ""
-        token = d.get("logs_receive_token")
-        s.logs_receive_token = str(token) if token else ""
-        s.stadia_api_key = coerce_stadia_api_key(d.get("stadia_api_key"))
-        s.logs_collect_full_once = d.get("logs_collect_full_once") is True
-        # Périmètre du favori : une valeur inconnue retombe au défaut.
-        scope = d.get("logs_collect_scope")
-        s.logs_collect_scope = scope if scope in ("all", "dnf", "owned") else "all"
+
+        # Relecture déclarative : chaque champ passe par le coerceur de sa
+        # entrée de table (le repli est le défaut du champ — il n'y a rien
+        # d'autre à préserver à la relecture). Les entrées RELOAD_SPECIAL sont
+        # traitées plus bas : leur valeur dépend d'autres clés ou de la
+        # version du fichier.
+        defaults = AppSettings()
+        for spec in PREF_SPECS:
+            if spec.reload is RELOAD_SPECIAL:
+                continue
+            setattr(s, spec.name, spec.reload(d.get(spec.name), getattr(defaults, spec.name)))
+
         # Un settings.json antérieur à la migration n'a pas de bloc `recording` :
         # il compte comme « jamais configuré ».
         s.recording_configured = bool(d.get("recording_configured", "recording" in d))
@@ -1774,30 +1911,11 @@ def coerce_settings(d: dict) -> AppSettings:
             ordered = tuple(raw_center)[::-1] if source_version < 2 else tuple(raw_center)
             s.map_default_center = coerce_map_center(ordered)
 
-        s.map_default_zoom = coerce_map_zoom(d.get("map_default_zoom"))
-
-        s.map_framing = coerce_map_framing(d.get("map_framing"), s.map_framing)
         if "map_framing" not in d and (s.map_default_center is not None or s.map_default_zoom is not None):
             # Réglage écrit avant l'apparition du mode : un centre ou un zoom
             # déjà choisi vaut « custom », sinon le nouveau défaut « fit »
             # écraserait le cadrage réglé à la main.
             s.map_framing = "custom"
-
-        # Chaîne ou None, comme les quatre références ci-dessous : une liste
-        # ou un objet (édition manuelle) faisait échouer le nettoyage des
-        # références (« unhashable type ») à chaque lecture.
-        s.default_profile_uid = _coerce_optional_str(d.get("default_profile_uid"))
-        s.last_profile_uid = _coerce_optional_str(d.get("last_profile_uid"))
-
-        s.evolution_default_profile_uid = _coerce_optional_str(d.get("evolution_default_profile_uid"))
-        s.evolution_last_profile_uid = _coerce_optional_str(d.get("evolution_last_profile_uid"))
-        s.poses_last_profile_uid = _coerce_optional_str(d.get("poses_last_profile_uid"))
-        s.parcours_last_profile_uid = _coerce_optional_str(d.get("parcours_last_profile_uid"))
-
-        s.startup_default_profile = _coerce_bool(d.get("startup_default_profile"), s.startup_default_profile)
-
-        s.examples_seeded = bool(d.get("examples_seeded", s.examples_seeded))
-        s.examples_version = _to_int(d.get("examples_version"), s.examples_version)
 
         s.version = max(source_version, COORDINATE_ORDER_VERSION)
     return s
@@ -3777,36 +3895,28 @@ class SettingsManager:
         longtemps détruit la clé ORS à la première réinitialisation.
         """
         def build(current: AppSettings) -> AppSettings:
-            fresh = AppSettings(
-                # examples_seeded et examples_version sont des flags internes de
-                # migration, pas des préférences utilisateur : un reset des
-                # paramètres ne doit pas faire revenir les profils d'exemple
-                # supprimés.
-                examples_seeded=current.examples_seeded,
-                examples_version=current.examples_version,
-                # Identifiants d'installation des bookmarklets, pas des
-                # préférences : les régénérer casserait les favoris déjà
-                # installés.
-                labs_receive_token=current.labs_receive_token,
-                logs_receive_token=current.logs_receive_token,
-                # Repère interne des notes déjà montrées : une réinitialisation
-                # des préférences ne doit pas rejouer les nouveautés.
-                release_notes_seen_version=current.release_notes_seen_version,
-                # La clé Stadia est un identifiant de l'installation plutôt
-                # qu'une préférence d'affichage : la réinitialisation ne doit
-                # pas obliger à la ressaisir (la vider se fait dans l'onglet
-                # Style › Cartes).
-                stadia_api_key=current.stadia_api_key,
-                poses_names_privacy=copy.deepcopy(current.poses_names_privacy),
-                stats=copy.deepcopy(current.stats),
-                images=copy.deepcopy(current.images),
-            )
-            # Même règle que la clé Stadia pour la clé openrouteservice, seule
-            # valeur conservée du bloc : activation et fournisseur repartent
-            # au défaut.
+            fresh = AppSettings()
+            # Champs déclarés « preserve » dans la table : identifiants de
+            # l'installation (jetons des favoris, clé Stadia — les régénérer
+            # casserait les favoris déjà installés ou obligerait à ressaisir),
+            # flags internes de migration (un reset ne doit ni faire revenir
+            # les profils d'exemple supprimés, ni rejouer les notes de
+            # version), choix de vie privée (ne jamais remettre au jour un
+            # pseudo écarté) et contenu construit (panneaux, images). Copie
+            # profonde : le réglage réinitialisé ne doit pas partager ses
+            # listes avec l'ancien état.
+            for spec in PREF_SPECS:
+                if spec.reset == "preserve":
+                    setattr(fresh, spec.name, copy.deepcopy(getattr(current, spec.name)))
+            # Préservations partielles (champs déclarés « partial ») : la clé
+            # openrouteservice, même règle que la clé Stadia — seule valeur
+            # conservée du bloc, activation et fournisseur repartent au défaut.
             ors_key = current.parcours_routing.get("ors_key")
             if isinstance(ors_key, str) and ors_key:
                 fresh.parcours_routing = {**fresh.parcours_routing, "ors_key": ors_key}
+            # Le dossier vidéo est une configuration de l'installation, choisie
+            # par la boîte de dialogue système et vérifiée côté serveur — pas
+            # un champ de formulaire. Le reste des réglages repart au défaut.
             fresh.recording.output_dir = current.recording.output_dir
             return fresh
 

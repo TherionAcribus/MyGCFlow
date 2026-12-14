@@ -985,6 +985,60 @@ class ResetScopeTests(unittest.TestCase):
         self.assertEqual(preserved | reset, all_fields,
                          'chaque champ de AppSettings doit être classé (réinitialisé ou préservé)')
 
+    def test_get_exposes_exactly_the_expected_keys(self):
+        # Verrou de l'exposition : un champ interne (jeton logs, horodatages,
+        # flags de migration) ne doit jamais partir au client, et une
+        # préférence exposée ne doit pas disparaître — l'interface la lit.
+        # Les six clés `*_profile_name` sont dérivées des uid (nom d'affichage
+        # du thème référencé).
+        expected = {
+            'version', 'language', 'check_updates', 'skipped_update_version',
+            'theme', 'date_format',
+            'default_profile_uid', 'last_profile_uid', 'startup_default_profile',
+            'evolution_default_profile_uid', 'evolution_last_profile_uid',
+            'poses_last_profile_uid', 'parcours_last_profile_uid',
+            'default_profile_name', 'last_profile_name',
+            'evolution_default_profile_name', 'evolution_last_profile_name',
+            'poses_last_profile_name', 'parcours_last_profile_name',
+            'map_default_center', 'map_default_zoom', 'map_framing',
+            'locationless_display', 'main_discovery_sources', 'labs_auto_fetch_coords',
+            'dnf_display', 'dnf_in_trail', 'dnf_same_day_display',
+            'owner_display', 'owner_in_trail', 'zones_display', 'evolution_zones_display',
+            'labs_receive_token', 'stadia_api_key',
+            'recording', 'recording_configured',
+            'animation', 'evolution_animation', 'evolution_dataset_id',
+            'evolution_infos_template', 'infos_template', 'stats', 'images',
+            'evolution_undated_archives',
+            'poses_animation', 'poses_infos_template', 'poses_archived_display',
+            'poses_names_privacy',
+            'parcours_animation', 'parcours_infos_template', 'parcours_playback',
+            'parcours_photo_display', 'parcours_routing',
+        }
+        payload = self.client.get('/api/settings').get_json()
+        self.assertEqual(set(payload), expected)
+
+    def test_every_appsettings_field_has_a_table_entry(self):
+        # La table déclarative PREF_SPECS pilote relecture, PUT, GET et reset :
+        # un champ de AppSettings sans entrée ne serait ni relu, ni patchable,
+        # ni classé au reset — exactement la classe d'oublis que la table
+        # supprime (logs_receive_token effacé, clé ORS détruite). La
+        # classification déclarée doit correspondre au tri documenté du test
+        # ci-dessus.
+        from dataclasses import fields
+        all_fields = {f.name for f in fields(settings_manager.AppSettings)}
+        specs = settings_manager.PREF_SPECS_BY_NAME
+        self.assertEqual(set(specs), all_fields,
+                         'chaque champ de AppSettings doit avoir son entrée dans PREF_SPECS')
+        for name, spec in specs.items():
+            if name in ('parcours_routing', 'recording'):
+                self.assertEqual(spec.reset, 'partial', f'{name} est une préservation partielle')
+            elif name in {'examples_seeded', 'examples_version', 'release_notes_seen_version',
+                          'labs_receive_token', 'logs_receive_token', 'stadia_api_key',
+                          'poses_names_privacy', 'stats', 'images'}:
+                self.assertEqual(spec.reset, 'preserve', f'{name} doit être préservé au reset')
+            else:
+                self.assertEqual(spec.reset, 'reset', f'{name} doit repartir au défaut')
+
 
 class SettingsApiTests(unittest.TestCase):
     def setUp(self):
