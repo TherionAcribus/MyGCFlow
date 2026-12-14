@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 12:30+0100\n"
+"POT-Creation-Date: 2026-12-14 13:19+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -15399,7 +15399,7 @@ msgstr "Current version"
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "New version ${version} from ${date} found"
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:469
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:473
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Update available"
@@ -15449,10 +15449,22 @@ msgstr ""
 "again. Your data and settings are kept separately."
 
 #: static/js/update_checker.mjs:333
+msgid ""
+"Mise à jour Linux : fermez MyGCFlow, décompressez l’archive téléchargée, "
+"ouvrez un terminal dans le dossier MyGCFlow obtenu, puis lancez "
+"./install.sh. Le script remplace l’installation dans "
+"~/.local/opt/MyGCFlow ; vos données et réglages sont conservés."
+msgstr ""
+"Linux update: close MyGCFlow, extract the downloaded archive, open a "
+"terminal in the resulting MyGCFlow folder, then run ./install.sh. The "
+"script replaces the installation in ~/.local/opt/MyGCFlow; your data and "
+"settings are preserved."
+
+#: static/js/update_checker.mjs:337
 msgid "Vérifier le téléchargement"
 msgstr "Verify the download"
 
-#: static/js/update_checker.mjs:334
+#: static/js/update_checker.mjs:338
 msgid ""
 "Après téléchargement, comparez cette empreinte à celle calculée par votre"
 " système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
@@ -15461,27 +15473,27 @@ msgstr ""
 "After downloading, compare this checksum with the one computed by your "
 "system, for example using Get-FileHash on Windows or sha256sum on Linux."
 
-#: static/js/update_checker.mjs:335
+#: static/js/update_checker.mjs:339
 msgid "Copier l’empreinte"
 msgstr "Copy the checksum"
 
-#: static/js/update_checker.mjs:336
+#: static/js/update_checker.mjs:340
 msgid "Ignorer cette version"
 msgstr "Skip this version"
 
-#: static/js/update_checker.mjs:337
+#: static/js/update_checker.mjs:341
 msgid "Plus tard"
 msgstr "Later"
 
-#: static/js/update_checker.mjs:451
+#: static/js/update_checker.mjs:455
 msgid "Empreinte copiée"
 msgstr "Checksum copied"
 
-#: static/js/update_checker.mjs:453
+#: static/js/update_checker.mjs:457
 msgid "Impossible de copier l’empreinte."
 msgstr "Unable to copy the checksum."
 
-#: static/js/update_checker.mjs:468
+#: static/js/update_checker.mjs:472
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "You will no longer be notified about this version."
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 12:30+0100\n"
+"POT-Creation-Date: 2026-12-14 13:19+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -15620,7 +15620,7 @@ msgstr "Aktuelle Version"
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "Neue Version ${version} vom ${date} gefunden"
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:469
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:473
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Update verfügbar"
@@ -15671,10 +15671,23 @@ msgstr ""
 "Einstellungen werden separat gespeichert und bleiben erhalten."
 
 #: static/js/update_checker.mjs:333
+msgid ""
+"Mise à jour Linux : fermez MyGCFlow, décompressez l’archive téléchargée, "
+"ouvrez un terminal dans le dossier MyGCFlow obtenu, puis lancez "
+"./install.sh. Le script remplace l’installation dans "
+"~/.local/opt/MyGCFlow ; vos données et réglages sont conservés."
+msgstr ""
+"Linux-Aktualisierung: Schließen Sie MyGCFlow, entpacken Sie das "
+"heruntergeladene Archiv, öffnen Sie ein Terminal im entpackten Ordner "
+"MyGCFlow und führen Sie ./install.sh aus. Das Skript ersetzt die "
+"Installation in ~/.local/opt/MyGCFlow; Ihre Daten und Einstellungen "
+"bleiben erhalten."
+
+#: static/js/update_checker.mjs:337
 msgid "Vérifier le téléchargement"
 msgstr "Download prüfen"
 
-#: static/js/update_checker.mjs:334
+#: static/js/update_checker.mjs:338
 msgid ""
 "Après téléchargement, comparez cette empreinte à celle calculée par votre"
 " système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
@@ -15684,27 +15697,27 @@ msgstr ""
 "System berechneten Wert, etwa mit Get-FileHash unter Windows oder "
 "sha256sum unter Linux."
 
-#: static/js/update_checker.mjs:335
+#: static/js/update_checker.mjs:339
 msgid "Copier l’empreinte"
 msgstr "Hashwert kopieren"
 
-#: static/js/update_checker.mjs:336
+#: static/js/update_checker.mjs:340
 msgid "Ignorer cette version"
 msgstr "Diese Version ignorieren"
 
-#: static/js/update_checker.mjs:337
+#: static/js/update_checker.mjs:341
 msgid "Plus tard"
 msgstr "Später"
 
-#: static/js/update_checker.mjs:451
+#: static/js/update_checker.mjs:455
 msgid "Empreinte copiée"
 msgstr "Hashwert kopiert"
 
-#: static/js/update_checker.mjs:453
+#: static/js/update_checker.mjs:457
 msgid "Impossible de copier l’empreinte."
 msgstr "Der Hashwert konnte nicht kopiert werden."
 
-#: static/js/update_checker.mjs:468
+#: static/js/update_checker.mjs:472
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "Sie werden für diese Version nicht mehr benachrichtigt."
 

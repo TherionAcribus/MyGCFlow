@@ -73,7 +73,11 @@ class UiLocalizationTests(unittest.TestCase):
             for _, message, _, _ in extracted
         }
 
-        self.assertIn("Version ${version}", msgids)
+        for msgid in (
+            "Version ${version}",
+            "Mise à jour Linux : fermez MyGCFlow, décompressez l’archive téléchargée, ouvrez un terminal dans le dossier MyGCFlow obtenu, puis lancez ./install.sh. Le script remplace l’installation dans ~/.local/opt/MyGCFlow ; vos données et réglages sont conservés.",
+        ):
+            self.assertIn(msgid, msgids)
 
     def test_english_catalog_translates_preferences_and_toasts(self):
         catalog = gettext.translation(

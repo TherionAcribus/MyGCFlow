@@ -295,6 +295,10 @@ function openUpdateDetailsModal(data) {
     const downloadUpdateLabel = t('Télécharger la mise à jour');
     const otherFormatsLabel = t('Autres formats');
     const portableNoteLabel = t('Version portable détectée : fermez MyGCFlow, remplacez le dossier portable actuel par celui de l’archive décompressée, puis relancez MyGCFlow.exe. Vos données et réglages sont conservés séparément.');
+    const linuxNoteLabel = t('Mise à jour Linux : fermez MyGCFlow, décompressez l’archive téléchargée, ouvrez un terminal dans le dossier MyGCFlow obtenu, puis lancez ./install.sh. Le script remplace l’installation dans ~/.local/opt/MyGCFlow ; vos données et réglages sont conservés.');
+    const installNoteLabel = latest.download_kind === 'windows-portable'
+        ? portableNoteLabel
+        : latest.download_kind === 'linux-archive' ? linuxNoteLabel : '';
     const integrityLabel = t('Vérifier le téléchargement');
     const integrityHelpLabel = t('Après téléchargement, comparez cette empreinte à celle calculée par votre système, par exemple avec Get-FileHash sous Windows ou sha256sum sous Linux.');
     const copyHashLabel = t('Copier l’empreinte');
@@ -329,10 +333,10 @@ function openUpdateDetailsModal(data) {
                                 </div>
                             </div>
 
-                            ${latest.download_kind === 'windows-portable' ? `
+                            ${installNoteLabel ? `
                                 <div class="update-install-note" role="note">
                                     <i class="ti ti-info-circle" aria-hidden="true"></i>
-                                    <p>${portableNoteLabel}</p>
+                                    <p>${installNoteLabel}</p>
                                 </div>
                             ` : ''}
 

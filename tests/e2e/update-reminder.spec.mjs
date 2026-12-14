@@ -7,15 +7,17 @@ import { dismissFirstUseModal } from './first-use.mjs';
 // serveur (mémorisation, espacement) est couvert par tests/test_update_route.py.
 
 function updatePayload({ checked = true, skipped = false, downloadKind = 'windows-installer' } = {}) {
-  const portable = downloadKind === 'windows-portable';
+  const fileName = {
+    'windows-installer': 'MyGCFlow-Setup-9.9.0.exe',
+    'windows-portable': 'MyGCFlow-9.9.0-portable.zip',
+    'linux-archive': 'MyGCFlow-9.9.0-linux-x86_64.tar.gz',
+  }[downloadKind] || 'MyGCFlow-Setup-9.9.0.exe';
   const latest = {
     version: '9.9.0',
     date: '2026-12-01',
-    download_url: portable
-      ? 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-9.9.0-portable.zip'
-      : 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-Setup-9.9.0.exe',
+    download_url: `https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/${fileName}`,
     download_kind: downloadKind,
-    download_file_name: portable ? 'MyGCFlow-9.9.0-portable.zip' : 'MyGCFlow-Setup-9.9.0.exe',
+    download_file_name: fileName,
     download_sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     release_url: 'https://github.com/TherionAcribus/MyGCFlow/releases/tag/v9.9.0',
   };
@@ -143,6 +145,26 @@ test('une copie portable reçoit l’archive, la consigne et le lien des formats
   await integrity.locator('summary').click();
   await expect(integrity.locator('.update-file-name')).toContainText('MyGCFlow-9.9.0-portable.zip');
   await expect(integrity.locator('.update-hash')).toHaveText('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef');
+});
+
+test('une copie Linux reçoit l’archive et la consigne install.sh', async ({ page }) => {
+  await page.route('**/check_version*', (route) => {
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify(updatePayload({ downloadKind: 'linux-archive' })),
+    });
+  });
+
+  await openReadyApp(page);
+  await page.request.put('/api/settings', { data: { check_updates: true } });
+  await reloadReadyApp(page);
+
+  const modal = page.locator('.update-modal');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.update-install-note')).toContainText('Mise à jour Linux');
+  await expect(modal.locator('.update-install-note')).toContainText('./install.sh');
+  await expect(modal.locator('.update-install-note')).toContainText('~/.local/opt/MyGCFlow');
+  await expect(modal.locator('a.btn-success')).toHaveAttribute('href', /MyGCFlow-9\.9\.0-linux-x86_64\.tar\.gz$/);
 });
 
 test('la page Statistiques affiche aussi le rappel', async ({ page }) => {

@@ -484,6 +484,7 @@ class FetchVersionInfoLinuxTests(unittest.TestCase):
             latest["download_url"],
             "https://github.com/TherionAcribus/MyGCFlow/releases/download/v1.1.0/MyGCFlow-1.3.0-linux-x86_64.tar.gz",
         )
+        self.assertEqual(latest["download_kind"], "linux-archive")
 
     @patch("options.requests.get")
     def test_windows_only_release_falls_back_to_release_page(self, mock_get):

@@ -124,6 +124,10 @@ cd MyGCFlow
 application menu. From a source checkout, `python launcher.py` is the same
 entry point.
 
+To update an existing installation, close MyGCFlow and repeat those three steps
+with the new archive: `install.sh` replaces the program in
+`~/.local/opt/MyGCFlow` without touching your data or settings.
+
 The troubleshooting flags are the same — `mygcflow --no-browser`, `--no-tray`
 (stop with Ctrl+C), `--port N`. Everything beyond Python itself is optional:
 whatever is missing, the app degrades gracefully.

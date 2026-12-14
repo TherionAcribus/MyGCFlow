@@ -134,6 +134,10 @@ dist\MyGCFlow\MyGCFlow.exe
    Le workflow marque automatiquement une version PEP 440 de prépublication
    (`1.0b1`, `1.0rc1`…) ; même si ce marquage venait à manquer,
    l'application ignore aussi ces numéros de préversion.
+   Sous Linux, la mise à jour reste manuelle : la modale renvoie vers
+   l'archive et rappelle de fermer l'application, décompresser l'archive puis
+   relancer `install.sh`, qui remplace `~/.local/opt/MyGCFlow` sans toucher
+   aux données ni aux réglages XDG.
    La Release créée est **la** source de la vérification des mises à jour
    (`options.py` lit `api.github.com/repos/<owner>/<repo>/releases`) : rien
    d'autre à publier, et rien qui puisse diverger de ce qu'a construit la CI.
