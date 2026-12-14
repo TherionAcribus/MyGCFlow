@@ -16,6 +16,7 @@ import { clearFilterForm, destroyFilterForm } from './stats_filters_ui.js';
 import { measureKey } from './chart_labels.mjs';
 import { showConfirmation, t } from './notifications.js';
 import { presentDelay } from './present_model.mjs';
+import { checkVersionInit } from './update_checker.mjs';
 import {
     endDrag, onCardAction, onDragOver, onDragStart, onDrop, onGridPointerDown,
 } from './stats_page_card_actions.js';
@@ -531,6 +532,10 @@ watchToday();
 watchDataFreshness();
 watchReducedMotion();
 state.tokens = readTokens();
-Promise.all([loadUserSettings(), loadPage()]).finally(() => {
+const userSettingsPromise = loadUserSettings();
+userSettingsPromise.then((ok) => {
+    if (ok) checkVersionInit(window.userSettings?.check_updates);
+});
+Promise.all([userSettingsPromise, loadPage()]).finally(() => {
     window.mygcflowStatsReady = true;
 });

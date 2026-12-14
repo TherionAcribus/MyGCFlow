@@ -465,6 +465,11 @@ class AppSettings:
     # Seule la vérification automatique en tient compte, et seulement tant que
     # c'est encore la plus récente : une version ultérieure sera bien annoncée.
     skipped_update_version: Optional[str] = None
+    # Dernière version plus récente vue par une vérification aboutie. Elle
+    # alimente le rappel discret du bandeau pendant la période où la
+    # vérification automatique est reportée ; « skipped_update_version »
+    # continue de décider si l'utilisateur veut être averti.
+    latest_known_update_version: Optional[str] = None
     theme: str = "system"  # "system" | "light" | "dark"
     # Format d'affichage des dates : "auto" suit la langue (fr → jj/mm/aaaa,
     # en → mm/jj/aaaa) ; "eu" et "us" forcent le format quelle que soit la langue.
@@ -1574,6 +1579,7 @@ def coerce_settings(d: dict) -> AppSettings:
         s.check_updates = bool(d.get("check_updates", s.check_updates))
         s.last_update_check = _coerce_optional_str(d.get("last_update_check"))
         s.skipped_update_version = _coerce_optional_str(d.get("skipped_update_version"))
+        s.latest_known_update_version = _coerce_optional_str(d.get("latest_known_update_version"))
         s.theme = coerce_theme(d.get("theme"), s.theme)
         s.date_format = coerce_date_format(d.get("date_format"), s.date_format)
         s.recording = coerce_recording_settings(d.get("recording"))

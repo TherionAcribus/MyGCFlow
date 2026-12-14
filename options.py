@@ -219,6 +219,39 @@ def throttled_payload(current_version):
     return _empty_payload(current_version, checked=False)
 
 
+def remembered_update(current_version, known_version):
+    """Entrée minimale de la version mémorisée, si elle reste plus récente."""
+    candidate = _version_of(known_version)
+    installed = _version_of(current_version)
+    if candidate is None or installed is None or candidate <= installed:
+        return None
+    raw = str(known_version or '').strip().lstrip('vV')
+    return {
+        'version': _text(raw),
+        'date': '',
+        'download_url': '',
+        'release_url': '',
+    }
+
+
+def with_remembered_update(payload, current_version, known_version, skipped_version=None):
+    """Ajoute la version mémorisée à une réponse qui n'en propose pas.
+
+    Sert aux vérifications reportées et aux échecs réseau : le rappel discret
+    doit survivre au rechargement même quand GitHub n'a pas été interrogé.
+    """
+    if payload.get('update_available'):
+        return payload
+    remembered = remembered_update(current_version, known_version)
+    if remembered is None:
+        return payload
+    merged = dict(payload)
+    merged['update_available'] = True
+    merged['latest_version'] = remembered
+    merged['skipped'] = (skipped_version == remembered['version'])
+    return merged
+
+
 def fetch_version_info(current_version, locale=None):
     """État des mises à jour d'après les Releases GitHub (fonction testable).
 

@@ -79,16 +79,31 @@ class CheckVersionRouteTests(unittest.TestCase):
         self.assertTrue(payload['update_available'])
         self.assertFalse(payload['skipped'])
         self.assertEqual(payload['latest_version']['version'], '1.1.0')
-        self.assertIsNotNone(self.manager.get_app_settings().last_update_check)
+        settings = self.manager.get_app_settings()
+        self.assertIsNotNone(settings.last_update_check)
+        self.assertEqual(settings.latest_known_update_version, '1.1.0')
 
-    def test_second_startup_check_is_postponed(self):
+    def test_second_startup_check_is_postponed_but_keeps_the_reminder(self):
         self.client.get('/check_version?mode=init')
         payload = self.client.get('/check_version?mode=init').get_json()
 
         self.assertFalse(payload['checked'])
-        self.assertFalse(payload['update_available'])
-        # Une seule requête réseau : la seconde vérification n'a pas eu lieu.
+        # Même sans nouvelle requête GitHub, la version connue reste dans la
+        # réponse : c'est elle qui pose le rappel persistant du bandeau.
+        self.assertTrue(payload['update_available'])
+        self.assertEqual(payload['latest_version']['version'], '1.1.0')
         self.assertEqual(self.get.call_count, 1)
+
+    def test_postponed_reminder_follows_the_skipped_version(self):
+        self.client.get('/check_version?mode=init')
+        self.manager.update_app_settings(
+            lambda current: _with(current, skipped_update_version='1.1.0')
+        )
+
+        payload = self.client.get('/check_version?mode=init').get_json()
+
+        self.assertTrue(payload['update_available'])
+        self.assertTrue(payload['skipped'])
 
     def test_manual_check_ignores_the_interval(self):
         self.client.get('/check_version?mode=init')
@@ -141,6 +156,31 @@ class CheckVersionRouteTests(unittest.TestCase):
         self.assertTrue(payload['error'])
         # Sans horodatage enregistré, le lancement suivant réessaie tout de suite.
         self.assertIsNone(self.manager.get_app_settings().last_update_check)
+
+    def test_a_failed_manual_check_keeps_the_remembered_update(self):
+        import requests
+
+        self.client.get('/check_version?mode=init')
+        self.get.side_effect = requests.ConnectionError("boom")
+
+        payload = self.client.get('/check_version?mode=manual').get_json()
+
+        self.assertTrue(payload['error'])
+        self.assertTrue(payload['update_available'])
+        self.assertEqual(payload['latest_version']['version'], '1.1.0')
+
+    def test_an_up_to_date_check_clears_the_remembered_update(self):
+        self.client.get('/check_version?mode=init')
+        self.assertEqual(
+            self.manager.get_app_settings().latest_known_update_version,
+            '1.1.0',
+        )
+        self._serve([_release("v1.0.0")])
+
+        payload = self.client.get('/check_version?mode=manual').get_json()
+
+        self.assertFalse(payload['update_available'])
+        self.assertIsNone(self.manager.get_app_settings().latest_known_update_version)
 
     def test_settings_write_keeps_the_skipped_version(self):
         """L'API settings accepte un patch partiel : écrire la langue ne doit pas

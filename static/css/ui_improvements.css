@@ -3212,6 +3212,36 @@ background: rgba(33, 150, 243, 0.04);
     color: var(--color-accent-text);
 }
 
+/* Rappel discret de mise à jour : une pilule d'avertissement dans les accès
+   rapides. `[hidden]` doit être repris explicitement : la classe impose un
+   display qui passerait sinon devant la règle UA de l'attribut. */
+.app-header-update[hidden] {
+    display: none;
+}
+button.app-header-update {
+    padding: 2px 8px;
+    border: 1px solid var(--tblr-warning-border-subtle, #f59f00);
+    border-radius: 999px;
+    background: var(--tblr-warning-bg-subtle, #fff3cd);
+    color: var(--tblr-warning-text-emphasis, #664d03);
+    font-family: inherit;
+    line-height: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+button.app-header-update:hover {
+    border-color: var(--tblr-warning, #f59f00);
+    color: var(--tblr-warning-text-emphasis, #664d03);
+}
+button.app-header-update:focus-visible {
+    outline: 2px solid var(--tblr-warning, #f59f00);
+    outline-offset: 2px;
+}
+button.app-header-update:disabled {
+    cursor: wait;
+    opacity: 0.75;
+}
+
 /* Bouton « Quitter » du bandeau : même gabarit que le lien Guide, séparé
    des accès rapides par un filet et teinté en rouge (il arrête le serveur). */
 .app-header-quit {
@@ -3324,6 +3354,14 @@ main.fullscreen-mode #mapTabsContainer {
 }
 main.fullscreen-mode #mapTabsContainer > #mapWithFrames {
     max-height: none;
+}
+
+/* Le rappel de mise à jour est le premier libellé à céder : il n'est présent
+   que lorsqu'une version est connue, et son icône suffit en largeur réduite. */
+@media (max-width: 1100px) {
+    #appHeaderUpdate .app-header-link-label {
+        display: none;
+    }
 }
 
 /* Écran étroit : les libellés du lien Guide et du sélecteur de mode cèdent,

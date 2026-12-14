@@ -40,6 +40,12 @@
         </nav>
     </div>
     <div class="app-header-actions">
+        <!-- Rappel persistant d'une version plus récente connue : renseigné
+             et révélé par update_checker.mjs après /check_version. -->
+        <button type="button" id="appHeaderUpdate" class="app-header-link app-header-update" hidden
+                aria-label="{{ _('Mise à jour disponible') }}">
+            <i class="ti ti-download" aria-hidden="true"></i><span class="app-header-link-label" aria-hidden="true">{{ _('Mise à jour disponible') }}&nbsp;<span id="appHeaderUpdateVersion"></span></span>
+        </button>
         <a class="app-header-link" href="/guide" target="_blank" rel="noopener" aria-label="{{ _('Guide') }}">
             <i class="ti ti-help" aria-hidden="true"></i><span class="app-header-link-label" aria-hidden="true">{{ _("Guide") }}</span>
         </a>

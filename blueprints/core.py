@@ -162,17 +162,40 @@ def check_version():
     settings = settings_manager.get_app_settings()
 
     if not options.should_check(settings.last_update_check, force=forced):
-        return jsonify(options.throttled_payload(current_version))
+        return jsonify(options.with_remembered_update(
+            options.throttled_payload(current_version),
+            current_version,
+            settings.latest_known_update_version,
+            settings.skipped_update_version,
+        ))
 
     info = options.fetch_version_info(current_version, locale=get_locale())
     if info['error']:
         # Échec réseau : pas d'horodatage enregistré, le prochain démarrage
-        # réessaiera au lieu d'attendre l'intervalle complet.
-        return jsonify(info)
+        # réessaiera au lieu d'attendre l'intervalle complet. La version déjà
+        # connue reste dans la réponse pour conserver le rappel du bandeau.
+        return jsonify(options.with_remembered_update(
+            info,
+            current_version,
+            settings.latest_known_update_version,
+            settings.skipped_update_version,
+        ))
 
+    latest_known = (
+        info['latest_version']['version'] if info['update_available'] else None
+    )
+    checked_at = options.now_iso() if not forced else None
+
+    def persist_check(current):
+        changes = {'latest_known_update_version': latest_known}
+        if checked_at is not None:
+            changes['last_update_check'] = checked_at
+        return replace(current, **changes)
+
+    updated = settings_manager.update_app_settings(persist_check)
     if info['update_available']:
         info['skipped'] = (
-            settings.skipped_update_version == info['latest_version']['version']
+            updated.skipped_update_version == info['latest_version']['version']
         )
 
     # Seule la vérification automatique horodate : l'horodatage sert à espacer
@@ -180,11 +203,6 @@ def check_version():
     # l'alimenterait repousserait d'autant le prochain passage auto — lancée
     # chaque jour et cliquée par habitude, la vérification de démarrage serait
     # reportée indéfiniment sans jamais interroger GitHub.
-    if not forced:
-        checked_at = options.now_iso()
-        settings_manager.update_app_settings(
-            lambda current: replace(current, last_update_check=checked_at)
-        )
     return jsonify(info)
 
 

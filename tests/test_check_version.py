@@ -346,6 +346,44 @@ class FetchVersionInfoLinuxTests(unittest.TestCase):
         self.assertFalse(options._matches_platform_asset("MyGCFlow-1.3.0-portable.zip"))
 
 
+class RememberedUpdateTests(unittest.TestCase):
+    """Version mémorisée : comparaison semantique et complétion de réponse."""
+
+    def test_newer_remembered_version_surfaces(self):
+        remembered = options.remembered_update('1.9.0', '1.10.0')
+
+        self.assertEqual(remembered['version'], '1.10.0')
+        self.assertEqual(remembered['download_url'], '')
+
+    def test_remembered_version_is_semantically_compared(self):
+        self.assertIsNone(options.remembered_update('1.10.0', '1.9.0'))
+        self.assertIsNone(options.remembered_update('1.10.0', '1.10.0'))
+        self.assertIsNone(options.remembered_update('1.10.0', 'pas-une-version'))
+
+    def test_with_remembered_update_completes_a_postponed_payload(self):
+        payload = options.with_remembered_update(
+            options.throttled_payload('1.0.0'),
+            '1.0.0',
+            '1.1.0',
+            skipped_version='1.1.0',
+        )
+
+        self.assertFalse(payload['checked'])
+        self.assertTrue(payload['update_available'])
+        self.assertEqual(payload['latest_version']['version'], '1.1.0')
+        self.assertTrue(payload['skipped'])
+
+    def test_with_remembered_update_does_not_replace_a_fresh_release(self):
+        fresh = options.throttled_payload('1.0.0')
+        fresh['update_available'] = True
+        fresh['latest_version'] = {'version': '1.2.0'}
+
+        self.assertIs(
+            options.with_remembered_update(fresh, '1.0.0', '1.1.0'),
+            fresh,
+        )
+
+
 class ShouldCheckTests(unittest.TestCase):
 
     def setUp(self):
