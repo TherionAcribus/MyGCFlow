@@ -833,6 +833,159 @@ class PutRobustnessTests(unittest.TestCase):
         self.assertTrue(self._settings()['recording']['offline_normalization'])
 
 
+class ResetScopeTests(unittest.TestCase):
+    """Périmètre de la réinitialisation des préférences.
+
+    « Réinitialiser » remet les PRÉFÉRENCES au défaut, mais ne doit détruire ni
+    les identifiants de l'installation (jetons, clés saisies), ni les choix de
+    vie privée, ni le contenu construit par l'utilisateur (panneaux, images,
+    dossier vidéo vérifié).
+    """
+
+    def setUp(self):
+        # Même isolation que SettingsApiTests : sans redirection des constantes
+        # de module, le test écrirait dans la configuration réelle.
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-reset-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+
+        from blueprints import profiles as profiles_bp_module
+
+        patcher = mock.patch.object(profiles_bp_module, 'settings_manager', self.manager)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.app = Flask(__name__)
+        self.app.register_blueprint(profiles_bp_module.profiles_bp)
+        self.client = self.app.test_client()
+
+    def _settings(self):
+        return self.client.get('/api/settings').get_json()
+
+    def _reset(self):
+        self.assertEqual(self.client.post('/api/settings/reset').status_code, 200)
+
+    def test_reset_preserves_the_ors_key_but_not_the_routing_preferences(self):
+        self.client.put('/api/settings', json={'parcours_routing': {
+            'enabled': True, 'provider': 'ors', 'ors_key': 'secret-ors'}})
+        self._reset()
+        routing = self._settings()['parcours_routing']
+        # La clé est un identifiant saisi à la main, comme la clé Stadia.
+        self.assertTrue(routing['ors_key_set'])
+        self.assertEqual(self.manager.get_app_settings().parcours_routing['ors_key'], 'secret-ors')
+        # Les réglages d'itinéraire, eux, repartent au défaut.
+        self.assertFalse(routing['enabled'])
+        self.assertEqual(routing['provider'], 'fossgis')
+
+    def test_reset_preserves_name_privacy(self):
+        # Les pseudos écartés sont un choix de vie privée : la réinitialisation
+        # ne doit jamais les remettre au jour.
+        self.client.put('/api/settings', json={'poses_names_privacy': {
+            'mode': 'initials', 'exclude': ['UnPseudo']}})
+        self._reset()
+        privacy = self._settings()['poses_names_privacy']
+        self.assertEqual(privacy['mode'], 'initials')
+        self.assertEqual(privacy['exclude'], ['UnPseudo'])
+
+    def test_reset_preserves_stats_panels_and_images(self):
+        # Panneaux et images posés sur la carte : du contenu construit par
+        # l'utilisateur, pas des réglages à remettre au défaut (comme les
+        # tableaux de bord, qui vivent dans leur propre fichier).
+        self.client.put('/api/settings', json={'stats': {'enabled': False}, 'images': {'enabled': False}})
+        self._reset()
+        self.assertFalse(self._settings()['stats']['enabled'])
+        self.assertFalse(self._settings()['images']['enabled'])
+
+    def test_reset_preserves_the_video_output_dir(self):
+        # output_dir n'est pas un champ de formulaire : il s'écrit par les
+        # routes /api/video_folder après vérification — ici, injection directe.
+        data = settings_manager.read_json(settings_manager.SETTINGS_PATH)
+        data.setdefault('recording', {})['output_dir'] = 'D:\\Videos'
+        data.setdefault('recording', {})['fps'] = 60
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, data)
+        self._reset()
+        recording = self._settings()['recording']
+        self.assertEqual(recording['output_dir'], 'D:\\Videos')
+        # Le reste des réglages d'enregistrement repart au défaut.
+        self.assertEqual(recording['fps'], 30)
+
+    def test_reset_returns_preferences_to_factory_defaults(self):
+        uid = self.manager.create_profile("Alpha").uid
+        self.client.put('/api/settings', json={
+            'language': 'de', 'theme': 'dark', 'check_updates': False,
+            'map_framing': 'custom', 'map_default_center': [2.35, 48.85], 'map_default_zoom': 8,
+            'animation': {'days_per_second': 5}, 'infos_template': '{date}',
+            'default_profile_uid': uid, 'dnf_display': True, 'date_format': 'us',
+        })
+        self._reset()
+        payload = self._settings()
+        self.assertEqual(payload['language'], 'fr')
+        self.assertEqual(payload['theme'], 'system')
+        self.assertTrue(payload['check_updates'])
+        self.assertEqual(payload['map_framing'], 'fit')
+        self.assertIsNone(payload['map_default_center'])
+        self.assertIsNone(payload['map_default_zoom'])
+        self.assertEqual(payload['animation']['days_per_second'], 20.0)
+        self.assertEqual(payload['infos_template'], '')
+        self.assertIsNone(payload['default_profile_uid'])
+        self.assertFalse(payload['dnf_display'])
+        self.assertEqual(payload['date_format'], 'auto')
+
+    def test_every_appsettings_field_is_classified(self):
+        # Garde-fou : tout champ ajouté à AppSettings doit être classé ici —
+        # réinitialisé ou préservé — sous peine de faire échouer ce test. Sans
+        # cela, un futur identifiant (comme la clé ORS avant ce correctif)
+        # serait détruit silencieusement par la réinitialisation.
+        from dataclasses import fields
+        preserved = {
+            # Flags internes de migration et repères de version.
+            'examples_seeded', 'examples_version', 'release_notes_seen_version',
+            # Identifiants de l'installation : jetons des favoris, clés saisies.
+            'labs_receive_token', 'logs_receive_token', 'stadia_api_key',
+            # Vie privée : ne jamais remettre au jour un pseudo écarté.
+            'poses_names_privacy',
+            # Contenu construit par l'utilisateur (panneaux, images posées).
+            'stats', 'images',
+            # Préservation partielle : clé ORS du bloc, dossier vidéo du bloc.
+            'parcours_routing', 'recording',
+        }
+        reset = {
+            'version', 'language', 'check_updates', 'last_update_check',
+            'skipped_update_version', 'latest_known_update_version',
+            'theme', 'date_format',
+            'default_profile_uid', 'last_profile_uid', 'startup_default_profile',
+            'evolution_default_profile_uid', 'evolution_last_profile_uid',
+            'poses_last_profile_uid', 'parcours_last_profile_uid',
+            'map_default_center', 'map_default_zoom', 'map_framing',
+            'locationless_display', 'main_discovery_sources', 'labs_auto_fetch_coords',
+            'dnf_display', 'dnf_in_trail', 'dnf_same_day_display',
+            'owner_display', 'owner_in_trail', 'zones_display', 'evolution_zones_display',
+            'logs_collect_full_once', 'logs_collect_scope',
+            'recording_configured', 'animation', 'evolution_animation',
+            'evolution_dataset_id', 'evolution_infos_template', 'infos_template',
+            'evolution_undated_archives',
+            'poses_animation', 'poses_infos_template', 'poses_archived_display',
+            'parcours_animation', 'parcours_infos_template', 'parcours_playback',
+            'parcours_photo_display',
+        }
+        all_fields = {f.name for f in fields(settings_manager.AppSettings)}
+        self.assertFalse(preserved & reset, 'un champ ne peut être des deux côtés')
+        self.assertEqual(preserved | reset, all_fields,
+                         'chaque champ de AppSettings doit être classé (réinitialisé ou préservé)')
+
+
 class SettingsApiTests(unittest.TestCase):
     def setUp(self):
         # Les préférences réelles vivent dans %APPDATA%\MyGCFlow : sans redirection

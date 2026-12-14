@@ -3751,11 +3751,37 @@ class SettingsManager:
             return updated
 
     def reset_app_settings(self) -> None:
-        # examples_seeded et examples_version sont des flags internes de migration,
-        # pas des préférences utilisateur : un reset des paramètres ne doit pas
-        # faire revenir les profils d'exemple supprimés.
-        self.update_app_settings(
-            lambda current: AppSettings(
+        """Remet les préférences au défaut, sans détruire ce qui n'en est pas.
+
+        Hors périmètre de la réinitialisation, parce que ce ne sont pas des
+        préférences d'affichage que l'on « règle » mais des identifiants, des
+        choix de vie privée ou du contenu construit — les perdre serait soit
+        impossible à ressaisir, soit un tort silencieux :
+
+        - les flags internes de migration et repères de version ;
+        - les jetons des favoris et les clés saisies à la main (Stadia,
+          openrouteservice) : des identifiants de l'installation ;
+        - les pseudos écartés de l'affichage : un choix de vie privée, la
+          réinitialisation ne doit jamais les remettre au jour (la purge se
+          fait dans la page Mes poses) ;
+        - les panneaux de statistiques et les images posées sur la carte : du
+          contenu construit par l'utilisateur (comme les tableaux de bord de
+          la page Statistiques, qui vivent dans leur propre fichier) ;
+        - le dossier vidéo : une configuration de l'installation, choisie par
+          la boîte de dialogue système et vérifiée côté serveur — pas un
+          champ de formulaire (le reste des réglages d'enregistrement repart
+          au défaut).
+
+        Le test `test_every_appsettings_field_is_classified` impose de classer
+        tout champ ajouté à AppSettings — l'oubli de ce tri est ce qui a
+        longtemps détruit la clé ORS à la première réinitialisation.
+        """
+        def build(current: AppSettings) -> AppSettings:
+            fresh = AppSettings(
+                # examples_seeded et examples_version sont des flags internes de
+                # migration, pas des préférences utilisateur : un reset des
+                # paramètres ne doit pas faire revenir les profils d'exemple
+                # supprimés.
                 examples_seeded=current.examples_seeded,
                 examples_version=current.examples_version,
                 # Identifiants d'installation des bookmarklets, pas des
@@ -3771,8 +3797,20 @@ class SettingsManager:
                 # pas obliger à la ressaisir (la vider se fait dans l'onglet
                 # Style › Cartes).
                 stadia_api_key=current.stadia_api_key,
+                poses_names_privacy=copy.deepcopy(current.poses_names_privacy),
+                stats=copy.deepcopy(current.stats),
+                images=copy.deepcopy(current.images),
             )
-        )
+            # Même règle que la clé Stadia pour la clé openrouteservice, seule
+            # valeur conservée du bloc : activation et fournisseur repartent
+            # au défaut.
+            ors_key = current.parcours_routing.get("ors_key")
+            if isinstance(ors_key, str) and ors_key:
+                fresh.parcours_routing = {**fresh.parcours_routing, "ors_key": ors_key}
+            fresh.recording.output_dir = current.recording.output_dir
+            return fresh
+
+        self.update_app_settings(build)
 
     # Profiles
     @staticmethod

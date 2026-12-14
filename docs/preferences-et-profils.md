@@ -338,6 +338,18 @@ True en Python, donc seul un vrai booléen JSON bascule une option — une valeu
 corrompue retombe au défaut, au PUT comme à la relecture — et un corps JSON
 qui n'est pas un objet est refusé d'un 400 au lieu d'échouer en 500.
 
+`POST /api/settings/reset` remet les préférences au défaut, mais préserve ce
+qui n'en est pas : les flags internes de migration et repères de version, les
+identifiants de l'installation (jetons des favoris, clés Stadia et
+openrouteservice — seule valeur conservée du bloc `parcours_routing`), les
+pseudos écartés de l'affichage (`poses_names_privacy`, un choix de vie privée
+ne doit jamais être remis au jour), les panneaux de statistiques et les images
+posées sur la carte (contenu construit, comme les tableaux de bord), et le
+dossier vidéo `recording.output_dir` (configuration vérifiée de
+l'installation — le reste des réglages d'enregistrement repart au défaut).
+Tout champ ajouté à `AppSettings` doit être classé — réinitialisé ou préservé
+— dans `ResetScopeTests.test_every_appsettings_field_is_classified`.
+
 Un patch partiel relit forcément les champs absents de la requête. Cette lecture
 et l'écriture qui suit passent par `SettingsManager.update_app_settings()`, qui
 les exécute d'un seul tenant sous verrou : le serveur de développement Flask est

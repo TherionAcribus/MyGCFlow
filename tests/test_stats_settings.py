@@ -207,13 +207,19 @@ class StatsApiTests(unittest.TestCase):
         self.assertEqual(stats['configs'][0]['name'], 'Ma mise en page')
         self.assertEqual(stats['configs'][0]['panels'][0]['id'], 'aaaaaa01')
 
-    def test_reset_restores_the_defaults(self):
+    def test_reset_preserves_the_panels(self):
+        # Les panneaux sont du contenu construit par l'utilisateur, pas des
+        # réglages à remettre au défaut : la réinitialisation des préférences
+        # les préserve (cf. ResetScopeTests de test_global_preferences.py).
         self.client.put('/api/settings', json={'stats': {'enabled': False, 'panels': [
             {'id': 'aaaaaa01', 'kind': 'grid', 'metric': 'dt'}]}})
 
         self.client.post('/api/settings/reset')
 
-        self.assertEqual(self.stats(), {"enabled": True, "panels": [], "evolution_panels": [], "poses_panels": [], "parcours_panels": [], "configs": []})
+        stats = self.stats()
+        self.assertFalse(stats['enabled'])
+        self.assertEqual(len(stats['panels']), 1)
+        self.assertEqual(stats['panels'][0]['id'], 'aaaaaa01')
 
 
 if __name__ == "__main__":
