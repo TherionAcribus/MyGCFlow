@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 10:47+0100\n"
+"POT-Creation-Date: 2026-12-14 11:44+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -15532,7 +15532,7 @@ msgstr "Version actuelle"
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "Nouvelle version ${version} du ${date} trouvée"
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:434
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:468
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Mise à jour disponible"
@@ -15577,14 +15577,40 @@ msgstr ""
 "MyGCFlow.exe. Vos données et réglages sont conservés séparément."
 
 #: static/js/update_checker.mjs:332
+msgid "Vérifier le téléchargement"
+msgstr "Vérifier le téléchargement"
+
+#: static/js/update_checker.mjs:333
+msgid ""
+"Après téléchargement, comparez cette empreinte à celle calculée par votre"
+" système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
+"Linux."
+msgstr ""
+"Après téléchargement, comparez cette empreinte à celle calculée par votre"
+" système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
+"Linux."
+
+#: static/js/update_checker.mjs:334
+msgid "Copier l’empreinte"
+msgstr "Copier l’empreinte"
+
+#: static/js/update_checker.mjs:335
 msgid "Ignorer cette version"
 msgstr "Ignorer cette version"
 
-#: static/js/update_checker.mjs:333
+#: static/js/update_checker.mjs:336
 msgid "Plus tard"
 msgstr "Plus tard"
 
-#: static/js/update_checker.mjs:433
+#: static/js/update_checker.mjs:450
+msgid "Empreinte copiée"
+msgstr "Empreinte copiée"
+
+#: static/js/update_checker.mjs:452
+msgid "Impossible de copier l’empreinte."
+msgstr "Impossible de copier l’empreinte."
+
+#: static/js/update_checker.mjs:467
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "Vous ne serez plus averti pour cette version."
 

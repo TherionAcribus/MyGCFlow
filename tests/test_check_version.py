@@ -31,13 +31,16 @@ def _release(tag, *, body="", published="2026-01-01T10:00:00Z", assets=None,
     }
 
 
-def _asset(name, url=None):
-    return {
+def _asset(name, url=None, digest=None):
+    asset = {
         "name": name,
         "browser_download_url": url or (
             f"https://github.com/TherionAcribus/MyGCFlow/releases/download/v1.1.0/{name}"
         ),
     }
+    if digest is not None:
+        asset["digest"] = digest
+    return asset
 
 
 def _fake_response(payload, status_code=200):
@@ -136,6 +139,37 @@ class FetchVersionInfoTests(unittest.TestCase):
             "https://github.com/TherionAcribus/MyGCFlow/releases/tag/v1.3.0",
         )
         self.assertEqual(latest["download_kind"], "release-page")
+
+    @patch("options.requests.get")
+    def test_selected_asset_exposes_its_name_and_sha256(self, mock_get):
+        digest = "sha256:" + "a" * 64
+        mock_get.return_value = _fake_response([
+            _release("v1.3.0", assets=[_asset("MyGCFlow-Setup-1.3.0.exe", digest=digest)])
+        ])
+
+        latest = fetch_version_info("1.0.0")["latest_version"]
+
+        self.assertEqual(latest["download_file_name"], "MyGCFlow-Setup-1.3.0.exe")
+        self.assertEqual(latest["download_sha256"], "a" * 64)
+
+    @patch("options.requests.get")
+    def test_an_invalid_asset_digest_is_not_exposed(self, mock_get):
+        mock_get.return_value = _fake_response([
+            _release("v1.3.0", assets=[_asset("MyGCFlow-Setup-1.3.0.exe", digest="sha256:pas-un-hash")])
+        ])
+
+        latest = fetch_version_info("1.0.0")["latest_version"]
+
+        self.assertEqual(latest["download_sha256"], "")
+
+    @patch("options.requests.get")
+    def test_release_page_fallback_has_no_asset_sha256(self, mock_get):
+        mock_get.return_value = _fake_response([_release("v1.3.0")])
+
+        latest = fetch_version_info("1.0.0")["latest_version"]
+
+        self.assertEqual(latest["download_file_name"], "")
+        self.assertEqual(latest["download_sha256"], "")
 
     @patch("options.requests.get")
     def test_version_comparison_is_semantic_not_lexical(self, mock_get):

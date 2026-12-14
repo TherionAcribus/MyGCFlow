@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 10:47+0100\n"
+"POT-Creation-Date: 2026-12-14 11:44+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -15620,7 +15620,7 @@ msgstr "Aktuelle Version"
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "Neue Version ${version} vom ${date} gefunden"
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:434
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:468
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Update verfügbar"
@@ -15666,14 +15666,40 @@ msgstr ""
 "Einstellungen werden separat gespeichert und bleiben erhalten."
 
 #: static/js/update_checker.mjs:332
+msgid "Vérifier le téléchargement"
+msgstr "Download prüfen"
+
+#: static/js/update_checker.mjs:333
+msgid ""
+"Après téléchargement, comparez cette empreinte à celle calculée par votre"
+" système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
+"Linux."
+msgstr ""
+"Vergleichen Sie diesen Hashwert nach dem Herunterladen mit dem von Ihrem "
+"System berechneten Wert, etwa mit Get-FileHash unter Windows oder "
+"sha256sum unter Linux."
+
+#: static/js/update_checker.mjs:334
+msgid "Copier l’empreinte"
+msgstr "Hashwert kopieren"
+
+#: static/js/update_checker.mjs:335
 msgid "Ignorer cette version"
 msgstr "Diese Version ignorieren"
 
-#: static/js/update_checker.mjs:333
+#: static/js/update_checker.mjs:336
 msgid "Plus tard"
 msgstr "Später"
 
-#: static/js/update_checker.mjs:433
+#: static/js/update_checker.mjs:450
+msgid "Empreinte copiée"
+msgstr "Hashwert kopiert"
+
+#: static/js/update_checker.mjs:452
+msgid "Impossible de copier l’empreinte."
+msgstr "Der Hashwert konnte nicht kopiert werden."
+
+#: static/js/update_checker.mjs:467
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "Sie werden für diese Version nicht mehr benachrichtigt."
 

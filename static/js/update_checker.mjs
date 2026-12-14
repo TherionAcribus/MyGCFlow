@@ -294,6 +294,9 @@ function openUpdateDetailsModal(data) {
     const downloadUpdateLabel = t('Télécharger la mise à jour');
     const otherFormatsLabel = t('Autres formats');
     const portableNoteLabel = t('Version portable détectée : fermez MyGCFlow, remplacez le dossier portable actuel par celui de l’archive décompressée, puis relancez MyGCFlow.exe. Vos données et réglages sont conservés séparément.');
+    const integrityLabel = t('Vérifier le téléchargement');
+    const integrityHelpLabel = t('Après téléchargement, comparez cette empreinte à celle calculée par votre système, par exemple avec Get-FileHash sous Windows ou sha256sum sous Linux.');
+    const copyHashLabel = t('Copier l’empreinte');
     const skipVersionLabel = t('Ignorer cette version');
     const laterLabel = t('Plus tard');
 
@@ -330,6 +333,25 @@ function openUpdateDetailsModal(data) {
                                     <i class="ti ti-info-circle" aria-hidden="true"></i>
                                     <p>${portableNoteLabel}</p>
                                 </div>
+                            ` : ''}
+
+                            ${latest.download_sha256 ? `
+                                <details class="update-integrity">
+                                    <summary>
+                                        <i class="ti ti-shield-lock me-1" aria-hidden="true"></i>
+                                        ${integrityLabel}
+                                    </summary>
+                                    <div class="update-integrity-body">
+                                        <div class="update-file-name"><code>${latest.download_file_name}</code></div>
+                                        <div class="update-hash-row">
+                                            <code class="update-hash">${latest.download_sha256}</code>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary update-copy-hash" title="${copyHashLabel}" aria-label="${copyHashLabel}">
+                                                <i class="ti ti-copy" aria-hidden="true"></i>
+                                            </button>
+                                        </div>
+                                        <p>${integrityHelpLabel}</p>
+                                    </div>
+                                </details>
                             ` : ''}
 
                             <div class="update-changelog">
@@ -380,6 +402,18 @@ function openUpdateDetailsModal(data) {
         console.error("Impossible d'ouvrir la modal de mise à jour : API Bootstrap indisponible");
         modalElement.remove();
         return;
+    }
+
+    const copyHashButton = modalElement.querySelector('.update-copy-hash');
+    if (copyHashButton) {
+        copyHashButton.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(latest.download_sha256);
+                showSuccess(t('Empreinte copiée'), integrityLabel);
+            } catch (_) {
+                showError(t('Impossible de copier l’empreinte.'));
+            }
+        });
     }
 
     // « Ignorer cette version » : enregistre le numéro côté serveur, seule la

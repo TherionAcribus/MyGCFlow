@@ -627,6 +627,56 @@ h5, h6 { color: var(--color-heading); font-weight: 600; }
     line-height: 1.45;
 }
 
+.update-modal .update-integrity {
+    margin: -8px 0 25px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-bg);
+}
+
+.update-modal .update-integrity summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+.update-modal .update-integrity-body {
+    padding: 0 14px 12px;
+}
+
+.update-modal .update-file-name {
+    margin-bottom: 8px;
+    color: var(--color-text-muted);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+}
+
+.update-modal .update-hash-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.update-modal .update-hash {
+    flex: 1;
+    display: block;
+    padding: 7px 9px;
+    border-radius: 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+.update-modal .update-integrity-body p {
+    margin: 8px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.86em;
+    line-height: 1.4;
+}
+
 .update-modal .update-changelog {
     margin-bottom: 30px;
 }

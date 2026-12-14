@@ -240,6 +240,17 @@ def _download_kind(asset_name):
     return "release-page" if not name else "asset"
 
 
+def _sha256_digest(value):
+    """Empreinte hexadécimale d'un digest GitHub `sha256:<64 hex>`, ou vide."""
+    text = str(value or '').strip().lower()
+    if not text.startswith('sha256:'):
+        return ''
+    digest = text.split(':', 1)[1]
+    if len(digest) == 64 and all(char in '0123456789abcdef' for char in digest):
+        return digest
+    return ''
+
+
 def _release_entry(release, locale=None, windows_package="unknown"):
     """Release GitHub convertie en entrée exploitable, ou None si inutilisable."""
     if not isinstance(release, dict) or release.get('draft') or release.get('prerelease'):
@@ -253,6 +264,7 @@ def _release_entry(release, locale=None, windows_package="unknown"):
 
     download_url = ''
     asset_name = ''
+    asset_sha256 = ''
     assets = release.get('assets')
     if isinstance(assets, list):
         for asset in assets:
@@ -266,6 +278,7 @@ def _release_entry(release, locale=None, windows_package="unknown"):
             download_url = _safe_url(asset.get('browser_download_url'))
             if download_url:
                 asset_name = name
+                asset_sha256 = _sha256_digest(asset.get('digest'))
                 break
     release_url = _safe_url(release.get('html_url'))
 
@@ -278,6 +291,8 @@ def _release_entry(release, locale=None, windows_package="unknown"):
         'changelog': _changelog_lines(release.get('body'), locale),
         'download_url': _text(download_url or release_url),
         'download_kind': _download_kind(asset_name),
+        'download_file_name': _text(asset_name),
+        'download_sha256': _text(asset_sha256),
         'release_url': _text(release_url),
     }
 
@@ -487,6 +502,8 @@ def fetch_version_info(current_version, locale=None):
             "date": latest['release_date'],
             "download_url": latest['download_url'],
             "download_kind": latest['download_kind'],
+            "download_file_name": latest['download_file_name'],
+            "download_sha256": latest['download_sha256'],
             "release_url": latest['release_url'],
         },
         "versions": versions,

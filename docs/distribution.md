@@ -162,6 +162,22 @@ langue (`<!-- lang:fr --><details>…`, `</details>`) avant que la borne ne
 coupe. Coût ponctuel, qui disparaît une fois les utilisateurs passés en
 0.0.11.
 
+### Empreintes SHA-256
+
+GitHub calcule désormais une empreinte SHA-256 pour chaque asset de Release et
+la renvoie dans le champ `digest` de l'API (`sha256:<64 hex>`). L'application
+la transmet avec le fichier adapté à la plateforme (`download_file_name` et
+`download_sha256`) ; la modale de mise à jour la présente dans un encart replié
+« Vérifier le téléchargement », avec un rappel de `Get-FileHash` et
+`sha256sum`. Le site de téléchargement affiche de même les empreintes des trois
+assets lorsque l'API les fournit.
+
+C'est un contrôle d'intégrité pour utilisateur motivé, pas une preuve d'éditeur
+ni une réputation SmartScreen : l'empreinte et le fichier étant publiés au même
+endroit, elle ne protège pas contre un compromis du dépôt. La vérification reste
+manuelle ; l'application ne recalcule pas le hash du fichier téléchargé par le
+navigateur.
+
 ### Nouveautés après installation
 
 `installer/mygcflow.spec` embarque aussi `docs/release_notes/` dans
@@ -281,7 +297,3 @@ le navigateur peuvent garder l'ancienne icône en cache quelque temps.
   Azure Trusted Signing, ou un certificat OV/EV.
 - **Dépôt public** : la vérification des mises à jour interroge les Releases
   GitHub, invisibles tant que le dépôt est privé (voir *Publier une version*).
-- **Somme de contrôle** : la Release ne publie pas encore de SHA-256 des
-  fichiers. Le lien de téléchargement est en HTTPS et restreint aux domaines
-  GitHub (`ALLOWED_DOWNLOAD_HOSTS` dans `options.py`), mais rien ne permet à
-  l'utilisateur de vérifier le binaire qu'il a récupéré.

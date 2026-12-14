@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 10:47+0100\n"
+"POT-Creation-Date: 2026-12-14 11:44+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -15399,7 +15399,7 @@ msgstr "Current version"
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "New version ${version} from ${date} found"
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:434
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:468
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Update available"
@@ -15444,14 +15444,39 @@ msgstr ""
 "again. Your data and settings are kept separately."
 
 #: static/js/update_checker.mjs:332
+msgid "Vérifier le téléchargement"
+msgstr "Verify the download"
+
+#: static/js/update_checker.mjs:333
+msgid ""
+"Après téléchargement, comparez cette empreinte à celle calculée par votre"
+" système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
+"Linux."
+msgstr ""
+"After downloading, compare this checksum with the one computed by your "
+"system, for example using Get-FileHash on Windows or sha256sum on Linux."
+
+#: static/js/update_checker.mjs:334
+msgid "Copier l’empreinte"
+msgstr "Copy the checksum"
+
+#: static/js/update_checker.mjs:335
 msgid "Ignorer cette version"
 msgstr "Skip this version"
 
-#: static/js/update_checker.mjs:333
+#: static/js/update_checker.mjs:336
 msgid "Plus tard"
 msgstr "Later"
 
-#: static/js/update_checker.mjs:433
+#: static/js/update_checker.mjs:450
+msgid "Empreinte copiée"
+msgstr "Checksum copied"
+
+#: static/js/update_checker.mjs:452
+msgid "Impossible de copier l’empreinte."
+msgstr "Unable to copy the checksum."
+
+#: static/js/update_checker.mjs:467
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "You will no longer be notified about this version."
 

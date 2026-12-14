@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 10:47+0100\n"
+"POT-Creation-Date: 2026-12-14 11:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14991,7 +14991,7 @@ msgstr ""
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr ""
 
-#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:434
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:468
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr ""
@@ -15033,14 +15033,37 @@ msgid ""
 msgstr ""
 
 #: static/js/update_checker.mjs:332
-msgid "Ignorer cette version"
+msgid "Vérifier le téléchargement"
 msgstr ""
 
 #: static/js/update_checker.mjs:333
+msgid ""
+"Après téléchargement, comparez cette empreinte à celle calculée par votre"
+" système, par exemple avec Get-FileHash sous Windows ou sha256sum sous "
+"Linux."
+msgstr ""
+
+#: static/js/update_checker.mjs:334
+msgid "Copier l’empreinte"
+msgstr ""
+
+#: static/js/update_checker.mjs:335
+msgid "Ignorer cette version"
+msgstr ""
+
+#: static/js/update_checker.mjs:336
 msgid "Plus tard"
 msgstr ""
 
-#: static/js/update_checker.mjs:433
+#: static/js/update_checker.mjs:450
+msgid "Empreinte copiée"
+msgstr ""
+
+#: static/js/update_checker.mjs:452
+msgid "Impossible de copier l’empreinte."
+msgstr ""
+
+#: static/js/update_checker.mjs:467
 msgid "Vous ne serez plus averti pour cette version."
 msgstr ""
 

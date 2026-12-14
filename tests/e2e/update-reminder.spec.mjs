@@ -15,6 +15,8 @@ function updatePayload({ checked = true, skipped = false, downloadKind = 'window
       ? 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-9.9.0-portable.zip'
       : 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-Setup-9.9.0.exe',
     download_kind: downloadKind,
+    download_file_name: portable ? 'MyGCFlow-9.9.0-portable.zip' : 'MyGCFlow-Setup-9.9.0.exe',
+    download_sha256: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     release_url: 'https://github.com/TherionAcribus/MyGCFlow/releases/tag/v9.9.0',
   };
   return {
@@ -30,6 +32,8 @@ function updatePayload({ checked = true, skipped = false, downloadKind = 'window
       changelog: ['Une nouveauté de test'],
       download_url: latest.download_url,
       download_kind: latest.download_kind,
+      download_file_name: latest.download_file_name,
+      download_sha256: latest.download_sha256,
       release_url: latest.release_url,
     }],
   };
@@ -134,6 +138,11 @@ test('une copie portable reçoit l’archive, la consigne et le lien des formats
   const otherFormats = modal.locator('a', { hasText: 'Autres formats' });
   await expect(otherFormats).toBeVisible();
   await expect(otherFormats).toHaveAttribute('href', /\/releases\/tag\/v9\.9\.0$/);
+  const integrity = modal.locator('.update-integrity');
+  await expect(integrity).toBeVisible();
+  await integrity.locator('summary').click();
+  await expect(integrity.locator('.update-file-name')).toContainText('MyGCFlow-9.9.0-portable.zip');
+  await expect(integrity.locator('.update-hash')).toHaveText('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef');
 });
 
 test('la page Statistiques affiche aussi le rappel', async ({ page }) => {
