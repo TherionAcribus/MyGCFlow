@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 10:05+0100\n"
+"POT-Creation-Date: 2026-12-14 10:47+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -777,7 +777,7 @@ msgstr "Disabled"
 msgid "Archivée"
 msgstr "Archived"
 
-#: settings_manager.py:3673
+#: settings_manager.py:3682
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -786,45 +786,45 @@ msgstr ""
 "The name '%(name)s' contains no usable character (at least one letter or "
 "digit is required)"
 
-#: blueprints/profiles.py:620 settings_manager.py:3713 settings_manager.py:3790
-#: settings_manager.py:3842
+#: blueprints/profiles.py:620 settings_manager.py:3722 settings_manager.py:3799
+#: settings_manager.py:3851
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Theme '%(name)s' not found"
 
-#: settings_manager.py:3734
+#: settings_manager.py:3743
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "No theme found with UUID: %(uid)s"
 
-#: settings_manager.py:3770 settings_manager.py:3795
+#: settings_manager.py:3779 settings_manager.py:3804
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "A theme named '%(name)s' already exists"
 
-#: settings_manager.py:3807
+#: settings_manager.py:3816
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Source theme '%(name)s' not found"
 
-#: settings_manager.py:3823
+#: settings_manager.py:3832
 msgid "Mode de thème inconnu"
 msgstr "Unknown theme mode"
 
-#: settings_manager.py:3826
+#: settings_manager.py:3835
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Theme '%(name)s' already belongs to this mode"
 
-#: settings_manager.py:4020
+#: settings_manager.py:4029
 msgid "Payload invalide"
 msgstr "Invalid payload"
 
-#: settings_manager.py:4023
+#: settings_manager.py:4032
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Invalid theme file (missing marker)"
 
-#: settings_manager.py:4027
+#: settings_manager.py:4036
 msgid "Section 'profile' manquante"
 msgstr "Missing 'profile' section"
 
@@ -833,11 +833,11 @@ msgstr "Missing 'profile' section"
 msgid "Une tâche '%(type)s' est déjà en cours"
 msgstr "A '%(type)s' task is already running"
 
-#: blueprints/core.py:214 blueprints/core.py:252 test_translations.py:27
+#: blueprints/core.py:244 blueprints/core.py:282 test_translations.py:27
 msgid "Base de données"
 msgstr "Database"
 
-#: blueprints/core.py:216 static/js/evolution_data.js:467
+#: blueprints/core.py:246 static/js/evolution_data.js:467
 #: static/js/poses_data.js:287 static/js/stats_page_exports.js:269
 #: templates/guide.html:184 templates/guide.html:192 templates/guide.html:809
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:129
@@ -847,7 +847,7 @@ msgstr "Database"
 msgid "Filtres"
 msgstr "Filters"
 
-#: blueprints/core.py:218 test_translations.py:29
+#: blueprints/core.py:248 test_translations.py:29
 msgid "Paramètres"
 msgstr "Settings"
 
@@ -892,38 +892,38 @@ msgstr "Days %(first)s to %(last)s — %(start)s → %(end)s"
 msgid "Jours %(first)s à %(last)s"
 msgstr "Days %(first)s to %(last)s"
 
-#: blueprints/core.py:215
+#: blueprints/core.py:245
 msgid "Choisir fichier"
 msgstr "Choose file"
 
-#: blueprints/core.py:217 templates/guide.html:214 templates/menu_style.html:77
+#: blueprints/core.py:247 templates/guide.html:214 templates/menu_style.html:77
 #: templates/menu_style.html:101
 msgid "Cartes"
 msgstr "Maps"
 
-#: blueprints/core.py:219
+#: blueprints/core.py:249
 msgid "Cancel"
 msgstr "Cancel"
 
-#: blueprints/core.py:220 templates/menu_points.html:437
+#: blueprints/core.py:250 templates/menu_points.html:437
 msgid "Graphisme des points"
 msgstr "Point graphics"
 
-#: blueprints/core.py:221 templates/menu_points.html:120
+#: blueprints/core.py:251 templates/menu_points.html:120
 msgid "Centre du point"
 msgstr "Point center"
 
-#: blueprints/core.py:241
+#: blueprints/core.py:271
 msgid ""
 "La langue a été changée. La page va se recharger pour appliquer les "
 "modifications."
 msgstr "The language has been changed. The page will reload to apply the changes."
 
-#: blueprints/core.py:243
+#: blueprints/core.py:273
 msgid "Changement de langue"
 msgstr "Language change"
 
-#: blueprints/core.py:245
+#: blueprints/core.py:275
 msgid ""
 "La langue a été changée. L'application va redémarrer pour appliquer les "
 "modifications."
@@ -931,11 +931,11 @@ msgstr ""
 "The language has been changed. The application will restart to apply the "
 "changes."
 
-#: blueprints/core.py:247 static/js/notifications.js:447
+#: blueprints/core.py:277 static/js/notifications.js:447
 msgid "Confirmer"
 msgstr "Confirm"
 
-#: blueprints/core.py:249 static/js/notifications.js:448
+#: blueprints/core.py:279 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:1641 static/js/parcours_plan.mjs:934
 #: static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
@@ -15373,58 +15373,67 @@ msgstr ""
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "${s} s of silence detected at the end of the music."
 
-#: static/js/update_checker.mjs:53 static/js/update_checker.mjs:110
+#: static/js/update_checker.mjs:64 static/js/update_checker.mjs:121
 msgid "Impossible de vérifier les mises à jour. Vérifiez votre connexion."
 msgstr "Could not check for updates. Check your connection."
 
-#: static/js/update_checker.mjs:54 static/js/update_checker.mjs:111
+#: static/js/update_checker.mjs:65 static/js/update_checker.mjs:122
 msgid "Erreur de vérification"
 msgstr "Check error"
 
-#: static/js/update_checker.mjs:82 static/js/update_checker.mjs:144
+#: static/js/update_checker.mjs:93 static/js/update_checker.mjs:155
 #, python-brace-format
 msgid "Nouvelle version ${version} trouvée"
 msgstr "New version ${version} found"
 
-#: static/js/update_checker.mjs:128
+#: static/js/update_checker.mjs:139
 msgid "Votre application est à jour"
 msgstr "Your application is up to date"
 
-#: static/js/update_checker.mjs:128 static/js/update_checker.mjs:213
+#: static/js/update_checker.mjs:139 static/js/update_checker.mjs:326
 msgid "Version actuelle"
 msgstr "Current version"
 
-#: static/js/update_checker.mjs:143
+#: static/js/update_checker.mjs:154
 #, python-brace-format
 msgid "Nouvelle version ${version} du ${date} trouvée"
 msgstr "New version ${version} from ${date} found"
 
-#: static/js/update_checker.mjs:146 static/js/update_checker.mjs:321
+#: static/js/update_checker.mjs:157 static/js/update_checker.mjs:434
 #: templates/_app_header.html:46 templates/_app_header.html:47
 msgid "Mise à jour disponible"
 msgstr "Update available"
 
-#: static/js/update_checker.mjs:212
+#: static/js/update_checker.mjs:256
+#, python-brace-format
+msgid "Nouveautés de la version ${version}"
+msgstr "What’s new in version ${version}"
+
+#: static/js/update_checker.mjs:257
+msgid "C’est parti"
+msgstr "Let’s go"
+
+#: static/js/update_checker.mjs:325
 msgid "🚀 Mise à jour disponible !"
 msgstr "🚀 Update available!"
 
-#: static/js/update_checker.mjs:214
+#: static/js/update_checker.mjs:327
 msgid "Dernière version"
 msgstr "Latest version"
 
-#: static/js/update_checker.mjs:215
+#: static/js/update_checker.mjs:328
 msgid "Nouveautés et améliorations"
 msgstr "New features and improvements"
 
-#: static/js/update_checker.mjs:216
+#: static/js/update_checker.mjs:329
 msgid "Télécharger la mise à jour"
 msgstr "Download update"
 
-#: static/js/update_checker.mjs:217
+#: static/js/update_checker.mjs:330
 msgid "Autres formats"
 msgstr "Other formats"
 
-#: static/js/update_checker.mjs:218
+#: static/js/update_checker.mjs:331
 msgid ""
 "Version portable détectée : fermez MyGCFlow, remplacez le dossier "
 "portable actuel par celui de l’archive décompressée, puis relancez "
@@ -15434,15 +15443,15 @@ msgstr ""
 "folder with the one from the extracted archive, then run MyGCFlow.exe "
 "again. Your data and settings are kept separately."
 
-#: static/js/update_checker.mjs:219
+#: static/js/update_checker.mjs:332
 msgid "Ignorer cette version"
 msgstr "Skip this version"
 
-#: static/js/update_checker.mjs:220
+#: static/js/update_checker.mjs:333
 msgid "Plus tard"
 msgstr "Later"
 
-#: static/js/update_checker.mjs:320
+#: static/js/update_checker.mjs:433
 msgid "Vous ne serez plus averti pour cette version."
 msgstr "You will no longer be notified about this version."
 

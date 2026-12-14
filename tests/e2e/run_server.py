@@ -9,6 +9,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from version import __version__  # noqa: E402
+
 RUNTIME = Path(os.environ["MYGCFLOW_E2E_RUNTIME"]).resolve()
 INSTANCE = RUNTIME / "instance"
 INSTANCE.mkdir(parents=True, exist_ok=True)
@@ -30,7 +33,15 @@ os.environ["MYGCFLOW_CONFIG_DIR"] = str(CONFIG_DIR)
 # de changelog par-dessus l'interface, qui intercepte les clics des tests.
 CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 (CONFIG_DIR / "settings.json").write_text(
-    json.dumps({"version": 2, "language": "fr", "check_updates": False}, ensure_ascii=False),
+    json.dumps({
+        "version": 2,
+        "language": "fr",
+        "check_updates": False,
+        # La modale « Nouveautés » est un écran de premier lancement : elle
+        # masquerait l'interface de tous les specs. Ceux qui la testent
+        # remettent ce repère à null explicitement.
+        "release_notes_seen_version": __version__,
+    }, ensure_ascii=False),
     encoding="utf-8",
 )
 
@@ -59,8 +70,6 @@ os.environ.setdefault("MYGCFLOW_GPS_ROOTS", str(GPS_ROOT))
 
 database_path = (INSTANCE / "geocaching.db").as_posix()
 os.environ["DATABASE_URI"] = f"sqlite:///{database_path}"
-
-sys.path.insert(0, str(ROOT))
 
 from app import app  # noqa: E402  (l'environnement doit précéder l'import)
 

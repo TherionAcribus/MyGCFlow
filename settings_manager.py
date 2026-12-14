@@ -470,6 +470,11 @@ class AppSettings:
     # vérification automatique est reportée ; « skipped_update_version »
     # continue de décider si l'utilisateur veut être averti.
     latest_known_update_version: Optional[str] = None
+    # Dernière version dont les notes ont été présentées après installation.
+    # Champ d'état interne plutôt que préférence : absent chez les utilisateurs
+    # des versions antérieures, la version courante est alors présentée une
+    # fois, puis ce repère permet de montrer les notes des versions traversées.
+    release_notes_seen_version: Optional[str] = None
     theme: str = "system"  # "system" | "light" | "dark"
     # Format d'affichage des dates : "auto" suit la langue (fr → jj/mm/aaaa,
     # en → mm/jj/aaaa) ; "eu" et "us" forcent le format quelle que soit la langue.
@@ -1580,6 +1585,7 @@ def coerce_settings(d: dict) -> AppSettings:
         s.last_update_check = _coerce_optional_str(d.get("last_update_check"))
         s.skipped_update_version = _coerce_optional_str(d.get("skipped_update_version"))
         s.latest_known_update_version = _coerce_optional_str(d.get("latest_known_update_version"))
+        s.release_notes_seen_version = _coerce_optional_str(d.get("release_notes_seen_version"))
         s.theme = coerce_theme(d.get("theme"), s.theme)
         s.date_format = coerce_date_format(d.get("date_format"), s.date_format)
         s.recording = coerce_recording_settings(d.get("recording"))
@@ -3635,6 +3641,9 @@ class SettingsManager:
                 # installés.
                 labs_receive_token=current.labs_receive_token,
                 logs_receive_token=current.logs_receive_token,
+                # Repère interne des notes déjà montrées : une réinitialisation
+                # des préférences ne doit pas rejouer les nouveautés.
+                release_notes_seen_version=current.release_notes_seen_version,
                 # La clé Stadia est un identifiant de l'installation plutôt
                 # qu'une préférence d'affichage : la réinitialisation ne doit
                 # pas obliger à la ressaisir (la vider se fait dans l'onglet

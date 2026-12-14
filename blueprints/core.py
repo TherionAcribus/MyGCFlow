@@ -206,6 +206,36 @@ def check_version():
     return jsonify(info)
 
 
+@core_bp.route('/api/whats_new', methods=['GET'])
+def whats_new():
+    """Notes de version à présenter après installation ou mise à jour.
+
+    Elles sont lues dans les fichiers embarqués avec l'exécutable : pas de
+    requête réseau, et le texte correspond exactement à la version installée.
+    L'acquittement est séparé (POST /api/whats_new/ack) pour que les notes
+    reviennent si l'application est fermée avant la fin de leur affichage.
+    """
+    current_version = current_app.config.get('APP_VERSION', '1.0')
+    settings = settings_manager.get_app_settings()
+    return jsonify(options.whats_new_payload(
+        current_version,
+        settings.release_notes_seen_version,
+        locale=get_locale(),
+    ))
+
+
+@core_bp.route('/api/whats_new/ack', methods=['POST'])
+def acknowledge_whats_new():
+    """Mémorise que les notes de la version courante ont été présentées."""
+    current_version = current_app.config.get('APP_VERSION', '1.0')
+
+    def persist(current):
+        return replace(current, release_notes_seen_version=current_version)
+
+    settings_manager.update_app_settings(persist)
+    return jsonify({'acknowledged': True, 'version': current_version})
+
+
 @core_bp.route('/test_translations')
 def test_translations():
     return jsonify({

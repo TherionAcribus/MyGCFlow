@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 import requests
 from packaging.version import InvalidVersion, Version
 
+import paths
 import release_notes
 
 # Dépôt public de distribution. Le tag `v<version>` de chaque Release porte le
@@ -341,6 +342,88 @@ def with_remembered_update(payload, current_version, known_version, skipped_vers
     merged['latest_version'] = remembered
     merged['skipped'] = (skipped_version == remembered['version'])
     return merged
+
+
+def embedded_release_notes_dir():
+    """Dossier des notes embarquées avec la version installée."""
+    return paths.resource_dir() / "docs" / "release_notes"
+
+
+def _embedded_note_version(path):
+    """Version portée par `<version>.md` ou `<version>.<langue>.md`."""
+    stem = path.stem
+    base, separator, suffix = stem.rpartition('.')
+    languages = {code for code, _label in release_notes.LANGUAGES}
+    if separator and suffix in languages:
+        stem = base
+    return _version_of(stem)
+
+
+def _embedded_versions(notes_dir):
+    """Versions dont la note française est embarquée, triées croissant."""
+    versions = set()
+    try:
+        files = list(Path(notes_dir).glob('*.md'))
+    except OSError:
+        return []
+    for path in files:
+        version = _embedded_note_version(path)
+        if version is not None:
+            versions.add(version)
+    return sorted(versions)
+
+
+def whats_new_payload(current_version, seen_version=None, locale=None, notes_dir=None):
+    """Notes à présenter après installation ou mise à jour.
+
+    À la première exécution (`seen_version` absent), seule la version courante
+    est présentée : raconter toute l'histoire du projet n'aide pas une
+    nouvelle installation. Après une mise à jour, toutes les notes embarquées
+    strictement postérieures à la version déjà vue sont réunies — utile quand
+    l'utilisateur saute plusieurs versions.
+    """
+    empty = {
+        "available": False,
+        "current_version": current_version,
+        "versions": [],
+    }
+    current = _version_of(current_version)
+    if current is None:
+        return empty
+    seen = _version_of(seen_version)
+    if seen is not None and current <= seen:
+        return empty
+
+    directory = Path(notes_dir) if notes_dir is not None else embedded_release_notes_dir()
+    available = _embedded_versions(directory)
+    if seen is None:
+        candidates = [current]
+    else:
+        candidates = [version for version in available if seen < version <= current]
+
+    versions = []
+    for version in sorted(candidates, reverse=True):
+        if version not in available:
+            continue
+        try:
+            body, _missing_languages = release_notes.build(str(version), directory)
+        except (FileNotFoundError, ValueError):
+            continue
+        changelog = _changelog_lines(body, locale)
+        if changelog:
+            versions.append({
+                'version': _text(str(version)),
+                'release_date': '',
+                'changelog': changelog,
+            })
+
+    if not versions:
+        return empty
+    return {
+        "available": True,
+        "current_version": current_version,
+        "versions": versions,
+    }
 
 
 def fetch_version_info(current_version, locale=None):

@@ -164,6 +164,18 @@ langue (`<!-- lang:fr --><details>…`, `</details>`) avant que la borne ne
 coupe. Coût ponctuel, qui disparaît une fois les utilisateurs passés en
 0.0.11.
 
+### Nouveautés après installation
+
+`installer/mygcflow.spec` embarque aussi `docs/release_notes/` dans
+l'exécutable. Au premier lancement d'une version, `/api/whats_new` compare
+`APP_VERSION` au repère interne `release_notes_seen_version` et présente les
+notes embarquées : la version courante seule à la première installation, ou
+toutes les versions traversées après une mise à jour en plusieurs bonds. Le
+repère n'est écrit qu'à la fermeture de la modale (`/api/whats_new/ack`) —
+une application tuée pendant l'affichage reproposera donc les notes. Cette
+présentation est locale : elle ne dépend ni de GitHub ni de l'option de
+vérification automatique des mises à jour.
+
 Pour retoucher une Release déjà publiée (traduction ajoutée après coup) :
 `python release_notes.py <version> --out corps.md` puis
 `gh release edit v<version> --notes-file corps.md`. Ne pas modifier le corps

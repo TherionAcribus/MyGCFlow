@@ -15,8 +15,14 @@ const dbgUpdates = (...args) => { if (DEBUG_UPDATES) console.log(...args); };
 let manualCheckPromise = null;
 
 export function checkVersionInit(enabled) {
+    // Les nouveautés de la version installée passent avant la recherche d'une
+    // version suivante : les deux modales ne doivent pas se superposer. Elles
+    // restent interrogées même quand la vérification automatique est coupée —
+    // ce ne sont pas des données distantes, mais le contenu de la version
+    // que l'utilisateur vient d'installer.
+    const whatsNewDone = checkWhatsNew();
     if (enabled === true || enabled === 'true') {
-        checkVersion('init');
+        whatsNewDone.finally(() => checkVersion('init'));
     }
 }
 
@@ -177,6 +183,97 @@ function changelogSection(version) {
             ` : ''}
         </div>
     `;
+}
+
+// Interroge les notes embarquées et, s'il y a lieu, les présente. La promesse
+// ne se résout qu'à la fermeture de la modale : la vérification automatique
+// enchaîne ensuite, sans empiler deux fenêtres.
+function checkWhatsNew() {
+    return fetch('/api/whats_new')
+        .then(response => {
+            if (!response.ok) throw new Error(`Erreur HTTP ${response.status}`);
+            return response.json();
+        })
+        .then(data => data?.available ? openWhatsNewModal(data) : false)
+        .catch(error => {
+            // Hors connexion ou notes absentes : cette information est un plus
+            // après mise à jour, jamais une erreur à mettre sous les yeux de
+            // l'utilisateur au démarrage.
+            console.error('Lecture des nouveautés impossible:', error);
+            return false;
+        });
+}
+
+function acknowledgeWhatsNew() {
+    return fetch('/api/whats_new/ack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+    }).catch(error => {
+        console.error('Acquittement des nouveautés impossible:', error);
+    });
+}
+
+// Modale montrée au premier lancement d'une version. Elle réutilise le style
+// des changelogs de mise à jour, mais n'a ni téléchargement ni version à
+// ignorer : seulement lecture, puis acquittement à la fermeture.
+function openWhatsNewModal(data) {
+    const versions = Array.isArray(data.versions) ? data.versions : [];
+    if (!versions.length) return Promise.resolve(false);
+
+    const modalId = 'whatsnew-modal-' + Date.now();
+    const shownVersion = versions[0].version || '';
+    const modalTitle = t('Nouveautés de la version ${version}', { version: shownVersion });
+    const closeLabel = t('C’est parti');
+
+    const modalHTML = `
+        <div id="${modalId}" class="modal bs-modal update-modal whatsnew-modal" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title text-center w-100">
+                            <i class="ti ti-sparkles me-1" aria-hidden="true"></i>
+                            ${modalTitle}
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="${t('Fermer')}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="update-changelog">
+                            <div class="changelog-content">
+                                ${versions.map(changelogSection).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary modal-close" data-bs-dismiss="modal">
+                            ${closeLabel}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    const modalElement = document.getElementById(modalId);
+    const bsModal = getBsModal(modalElement);
+    if (!bsModal) {
+        console.error("Impossible d'ouvrir la modale des nouveautés : API Bootstrap indisponible");
+        modalElement.remove();
+        return Promise.resolve(false);
+    }
+
+    return new Promise(resolve => {
+        modalElement.addEventListener('hidden.bs.modal', () => {
+            // L'acquittement suit la fermeture, pas l'ouverture : une application
+            // tuée pendant l'affichage reproposera les notes au lancement suivant.
+            acknowledgeWhatsNew().finally(() => {
+                modalElement.remove();
+                resolve(true);
+            });
+        }, { once: true });
+        bsModal.show();
+    });
 }
 
 // Ouvre la modale (Bootstrap 5) présentant les détails de la mise à jour.
