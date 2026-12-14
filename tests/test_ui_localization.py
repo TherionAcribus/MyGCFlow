@@ -24,13 +24,19 @@ class UiLocalizationTests(unittest.TestCase):
 
         for canonical_msgid in (
             "Choix de la langue",
-            "Anglais",
             "Vérifier les nouvelles versions au démarrage",
             "Thème visuel par défaut au démarrage",
             "Vérifier les mises à jour",
             "Accueil",
         ):
             self.assertIn(f'_("{canonical_msgid}")', template)
+
+        # Les noms de langues sont affichés dans leur propre langue, en dur et
+        # volontairement non traduits : quelqu'un de coincé dans une langue
+        # qu'il ne lit pas doit retrouver la sienne.
+        for native in ("Deutsch", "English", "Français"):
+            self.assertIn(f">{native}<", template)
+            self.assertNotIn(f'_("{native}")', template)
 
     def test_ui_toast_literals_are_marked_for_babel_extraction(self):
         extracted = extract_from_file(

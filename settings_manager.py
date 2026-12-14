@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass, field, asdict, is_dataclass
+from dataclasses import dataclass, field, fields, asdict, is_dataclass
 from pathlib import Path
 import copy
 import functools
@@ -1230,6 +1230,16 @@ class InvalidProfileNameError(ValueError):
     """
 
 
+# Sections de réglages du thème : tout MapProfile sauf son identité (nom, uid,
+# version, mode — jamais repris du client). Dérivées de la dataclass pour que
+# le PUT de blueprints/profiles.py fusionne chaque section sans liste tenue à
+# la main : `zones` y manquait, et les réglages de l'onglet Zones n'étaient
+# jamais enregistrés malgré le succès annoncé.
+PROFILE_SECTIONS = tuple(
+    f.name for f in fields(MapProfile) if f.name not in ("version", "name", "uid", "mode")
+)
+
+
 def _to_int(value, default: int) -> int:
     try:
         return int(value)
@@ -1962,10 +1972,13 @@ def coerce_profile(d: dict, base: Optional[MapProfile] = None) -> MapProfile:
             variant=_coerce_choice(tm.get("variant"), TONER_VARIANTS, p.map.toner_options.variant),
         )
 
-        # Relief IGN : absent des thèmes antérieurs → coupé (défauts).
+        # Relief IGN : comme partout, une clé absente ou illisible reprend la
+        # valeur de `base` — le thème enregistré lors d'un PUT. Sans `base`
+        # (relecture d'un fichier, import), ce sont les défauts : un thème
+        # antérieur, sans la clé, a donc toujours le relief coupé.
         raw_ign = m.get("ign_overlays") or {}
         ign = raw_ign if isinstance(raw_ign, dict) else {}
-        pign = IgnOverlayOptions()
+        pign = p.map.ign_overlays
         ign_overlays = IgnOverlayOptions(
             hillshade=ign.get("hillshade") if isinstance(ign.get("hillshade"), bool) else pign.hillshade,
             hillshade_opacity=_clamp_float(ign.get("hillshade_opacity"), pign.hillshade_opacity, *IGN_OVERLAY_OPACITY_RANGE),
@@ -4169,115 +4182,15 @@ class SettingsManager:
             idx += 1
 
     def _profile_to_dict(self, prof: MapProfile) -> dict:
-        """Convertit un MapProfile en dictionnaire pour l'API/export."""
-        return {
-            'version': prof.version,
-            'name': prof.name,
-            'uid': prof.uid,
-            'mode': prof.mode,
-            'map': {
-                'tile_provider': prof.map.tile_provider,
-                'vector_options': {
-                    'stroke_color': prof.map.vector_options.stroke_color,
-                    'fill_color': prof.map.vector_options.fill_color,
-                    'background_color': prof.map.vector_options.background_color,
-                    'stroke_width': prof.map.vector_options.stroke_width,
-                },
-                'toner_options': {
-                    'variant': prof.map.toner_options.variant,
-                },
-            },
-            'points': {
-                'size': prof.points.size,
-                'color': prof.points.color,
-                'shape': prof.points.shape,
-                'halo': prof.points.halo,
-                'border_color': prof.points.border_color,
-                'border_size': prof.points.border_size,
-                'fill_color_type': prof.points.fill_color_type,
-                'border_color_type': prof.points.border_color_type,
-                'mode': prof.points.mode,
-                'icon_set': prof.points.icon_set,
-                'icon_size': prof.points.icon_size,
-                'appear_animation': prof.points.appear_animation,
-                'recent_glow_days': prof.points.recent_glow_days,
-                'owner_shape': prof.points.owner_shape,
-                'owner_border_color': prof.points.owner_border_color,
-                'owner_border_width': prof.points.owner_border_width,
-                'dnf_shape': prof.points.dnf_shape,
-                'dnf_color': prof.points.dnf_color,
-                'dnf_border_color': prof.points.dnf_border_color,
-                'dnf_border_width': prof.points.dnf_border_width,
-                'dnf_icon': prof.points.dnf_icon,
-                'poses_effects': copy.deepcopy(prof.points.poses_effects),
-                'poses_names': copy.deepcopy(prof.points.poses_names),
-                'parcours_style': copy.deepcopy(prof.points.parcours_style),
-                'parcours_info': copy.deepcopy(prof.points.parcours_info),
-                'parcours_cards': copy.deepcopy(prof.points.parcours_cards),
-            },
-            'flash': {
-                'mode': prof.flash.mode,
-                'duration': prof.flash.duration,
-                'size': prof.flash.size,
-                'color': prof.flash.color,
-                'color_type': prof.flash.color_type,
-                'border_color': prof.flash.border_color,
-                'border_color_type': prof.flash.border_color_type,
-                'disappear': {
-                    'mode': prof.flash.disappear.mode,
-                    'size': prof.flash.disappear.size,
-                    'color': prof.flash.disappear.color,
-                    'color_type': prof.flash.disappear.color_type,
-                    'border_color': prof.flash.disappear.border_color,
-                    'border_color_type': prof.flash.disappear.border_color_type,
-                },
-                'dnf': {
-                    'mode': prof.flash.dnf.mode,
-                    'size': prof.flash.dnf.size,
-                    'color': prof.flash.dnf.color,
-                    'color_type': prof.flash.dnf.color_type,
-                    'border_color': prof.flash.dnf.border_color,
-                    'border_color_type': prof.flash.dnf.border_color_type,
-                },
-                'dnf_found': {
-                    'mode': prof.flash.dnf_found.mode,
-                    'size': prof.flash.dnf_found.size,
-                    'color': prof.flash.dnf_found.color,
-                    'color_type': prof.flash.dnf_found.color_type,
-                    'border_color': prof.flash.dnf_found.border_color,
-                    'border_color_type': prof.flash.dnf_found.border_color_type,
-                },
-                'events': {kind: dict(value) for kind, value in prof.flash.events.items()},
-                'owner': {kind: dict(value) for kind, value in prof.flash.owner.items()},
-            },
-            'infos': {
-                'title': {
-                    'display': prof.infos.title.display,
-                    'text': prof.infos.title.text,
-                },
-                'number_of_caches': prof.infos.number_of_caches,
-                'current_date': prof.infos.current_date,
-                'legend': prof.infos.legend,
-                'title_css': prof.infos.title_css,
-                'infos_css': prof.infos.infos_css,
-            },
-            'trail': {
-                'enabled': prof.trail.enabled,
-                'routing': prof.trail.routing,
-                'cluster_km': prof.trail.cluster_km,
-                'jump_km': prof.trail.jump_km,
-                'jump_style': prof.trail.jump_style,
-                'curve': prof.trail.curve,
-                'color': prof.trail.color,
-                'width': prof.trail.width,
-                'opacity': prof.trail.opacity,
-                'line_style': prof.trail.line_style,
-                'effect': prof.trail.effect,
-                'head': prof.trail.head,
-                'persist_days': prof.trail.persist_days,
-            },
-            'zones': asdict(prof.zones),
-        }
+        """Convertit un MapProfile en dictionnaire pour l'API/export.
+
+        asdict() plutôt qu'une transcription champ par champ : chaque réglage
+        de la dataclass est exposé sans avoir à y penser. La transcription
+        avait laissé `map.ign_overlays` de côté — jamais relu par le client,
+        jamais exporté — et chaque nouveau réglage devait y être recopié sous
+        peine du même oubli.
+        """
+        return asdict(prof)
 
     def export_profile_payload(self, name: str, app_version: str) -> dict:
         prof = self.load_profile(name)

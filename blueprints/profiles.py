@@ -20,6 +20,7 @@ from settings_manager import (
     PREF_SPECS,
     PROFILE_MODES,
     PROFILE_REF_SETTINGS,
+    PROFILE_SECTIONS,
     WRITE_BOOL,
     WRITE_COERCED,
     WRITE_MERGE,
@@ -262,14 +263,15 @@ def api_save_profile(name: str):
     # les autres sont conservés. Tout passe ensuite par coerce_profile(), comme
     # un fichier relu ou importé : une valeur hors des listes et bornes admises
     # garde la valeur enregistrée au lieu d'atterrir telle quelle dans le JSON.
-    # Seules les sections du thème sont fusionnées : nom, uid et version ne
-    # viennent jamais du client (l'uid identifie le thème ; un uid choisi par le
-    # client pourrait entrer en collision avec un autre). Les clés inconnues,
+    # Seules les sections du thème sont fusionnées (PROFILE_SECTIONS, dérivées
+    # de la dataclass MapProfile) : nom, uid et version ne viennent jamais du
+    # client (l'uid identifie le thème ; un uid choisi par le client pourrait
+    # entrer en collision avec un autre). Les clés inconnues,
     # dont les legacy `map.default_center`/`default_zoom`, le bloc `animation`
     # et `flash.duration`, sont ignorées : centre et zoom sont un état de
     # session, le timing vit dans les préférences globales.
     merged = settings_manager._profile_to_dict(prof)
-    for section in ('map', 'points', 'flash', 'infos', 'trail'):
+    for section in PROFILE_SECTIONS:
         _merge_known_keys(merged[section], data.get(section))
     prof = coerce_profile(merged, base=prof)
 

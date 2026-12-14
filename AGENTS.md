@@ -1088,6 +1088,25 @@ qui importe doit détourner ce chemin (`mock.patch('paths.country_state_path',
 ne liste plus que les pays de la fixture, et l'app ne le reconstruit que
 s'il manque (cas constaté le 2026-11-07 : filtres réduits à la France).
 
+## Tests Python : aller-retour complet d'un thème
+
+`tests/test_profile_roundtrip.py` envoie un thème dont **chaque feuille** de
+`MapProfile` est mutée à une valeur non par défaut, puis vérifie le PUT → GET
+et l'export → import. Il est né des pertes silencieuses constatées le
+2026-12-06 : la section `zones` n'était pas fusionnée par le PUT et
+`map.ign_overlays` manquait dans `_profile_to_dict` — le client envoyait ces
+blocs, le serveur répondait succès, et les valeurs disparaissaient au
+rechargement. Depuis, les sections du PUT sont `PROFILE_SECTIONS` (dérivées
+de la dataclass) et `_profile_to_dict` est un simple `asdict()` : un nouveau
+réglage de thème n'a plus rien à déclarer côté serveur. En revanche le test
+exige que chaque feuille soit relue **non par défaut** : une feuille dont la
+mutation générique est invalide (liste fermée, ensemble numérique) tombe au
+défaut des deux côtés et ne vérifie rien — il faut alors une entrée dans
+`MUTATION_OVERRIDES` du test avec une valeur valide (le message d'échec liste
+les feuilles concernées). Attention aux pièges rencontrés : `exits` et
+`entrances` sont deux tables distinctes dans poses_names, et
+`poses_effects.level` est recalculé par la coercition (inutile de le muter).
+
 ## Parcours : itinéraires (parcours_routing.py)
 
 - Une erreur « indisponible » (réseau, 5xx) est retentée une fois, espacée
