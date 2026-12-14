@@ -553,7 +553,7 @@ h5, h6 { color: var(--color-heading); font-weight: 600; }
     color: #ffb74d;
     box-shadow: inset 0 0 0 1px rgba(239, 108, 0, 0.4);
 }
-/* --- Modale de mise à jour (static/js/options.js) ---
+/* --- Modale de mise à jour (static/js/update_checker.mjs) ---
    Ces règles vivaient dans un bloc <style> réinjecté à chaque ouverture de la
    modale, avec des couleurs en dur illisibles en thème sombre. Bâties sur les
    variables de thème, elles suivent maintenant le mode clair comme le sombre. */
@@ -602,6 +602,29 @@ h5, h6 { color: var(--color-heading); font-weight: 600; }
     font-size: 0.8em;
     color: var(--color-text-muted);
     margin-top: 5px;
+}
+
+.update-modal .update-install-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: -10px 0 25px;
+    padding: 12px 14px;
+    border: 1px solid var(--tblr-info-border-subtle, var(--color-border));
+    border-radius: 6px;
+    background: var(--tblr-info-bg-subtle, var(--color-accent-weak));
+    color: var(--tblr-info-text-emphasis, var(--color-text));
+}
+
+.update-modal .update-install-note i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    font-size: 1.1rem;
+}
+
+.update-modal .update-install-note p {
+    margin: 0;
+    line-height: 1.45;
 }
 
 .update-modal .update-changelog {

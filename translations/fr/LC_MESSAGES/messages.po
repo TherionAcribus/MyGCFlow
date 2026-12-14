@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-13 19:02+0100\n"
+"POT-Creation-Date: 2026-12-14 10:05+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -306,7 +306,7 @@ msgstr "Désactivation"
 msgid "Réactivation"
 msgstr "Réactivation"
 
-#: event_flash.py:54 poses_dataset.py:689 static/js/chart_labels.mjs:701
+#: event_flash.py:54 poses_dataset.py:653 static/js/chart_labels.mjs:701
 msgid "Publication"
 msgstr "Publication"
 
@@ -322,7 +322,7 @@ msgstr "Signalement (maintenance demandée)"
 msgid "Maintenance du poseur"
 msgstr "Maintenance du poseur"
 
-#: event_flash.py:61 poses_dataset.py:669 static/js/chart_labels.mjs:380
+#: event_flash.py:61 poses_dataset.py:633 static/js/chart_labels.mjs:380
 #: static/js/zone_layer.js:913
 msgid "Première trouvaille"
 msgstr "Première trouvaille"
@@ -336,7 +336,7 @@ msgstr "Point favori"
 msgid "Trouvaille"
 msgstr "Trouvaille"
 
-#: event_flash.py:64 poses_dataset.py:668 static/js/chart_labels.mjs:405
+#: event_flash.py:64 poses_dataset.py:632 static/js/chart_labels.mjs:405
 #: static/js/chart_labels.mjs:703 static/js/gc_logs.js:59
 #: static/js/gc_logs.js:81 static/js/mapgl.js:1274
 #: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:235
@@ -655,48 +655,48 @@ msgstr "import refusé : le fichier a des erreurs structurelles"
 msgid "les logs ont changé depuis l'aperçu : relancez-le"
 msgstr "les logs ont changé depuis l'aperçu : relancez-le"
 
-#: poses_dataset.py:665 static/js/parcours_stops_panel.mjs:2044
+#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:2044
 #: templates/menu_data_parcours.html:559 templates/menu_info_parcours.html:110
 #: templates/menu_names.html:134
 msgid "Code GC"
 msgstr "Code GC"
 
-#: poses_dataset.py:665 static/js/parcours_stops_panel.mjs:1863
+#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1863
 #: templates/menu_data_parcours.html:53 templates/menu_data_parcours.html:572
 #: templates/menu_images.html:152 templates/stats_page.html:785
 #: templates/stats_page.html:859
 msgid "Nom"
 msgstr "Nom"
 
-#: poses_dataset.py:665 static/js/parcours_stops_panel.mjs:1899
+#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1899
 #: static/js/ui.js:9760 templates/menu_data_parcours.html:548
 msgid "Type"
 msgstr "Type"
 
-#: poses_dataset.py:665 static/js/ui.js:9759
+#: poses_dataset.py:629 static/js/ui.js:9759
 #: templates/_filter_cache_attrs.html:49 templates/_filter_cache_attrs.html:50
 #: templates/menu_cards_parcours.html:208
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
 msgid "Taille"
 msgstr "Taille"
 
-#: poses_dataset.py:665
+#: poses_dataset.py:629
 msgid "D"
 msgstr "D"
 
-#: poses_dataset.py:665
+#: poses_dataset.py:629
 msgid "T"
 msgstr "T"
 
-#: blueprints/evolution.py:45 poses_dataset.py:666
+#: blueprints/evolution.py:45 poses_dataset.py:630
 msgid "Latitude"
 msgstr "Latitude"
 
-#: blueprints/evolution.py:46 poses_dataset.py:666
+#: blueprints/evolution.py:46 poses_dataset.py:630
 msgid "Longitude"
 msgstr "Longitude"
 
-#: poses_dataset.py:666 static/js/chart_labels.mjs:189
+#: poses_dataset.py:630 static/js/chart_labels.mjs:189
 #: static/js/chart_labels.mjs:340 static/js/stats_page_editor.js:857
 #: static/js/stats_panels.js:1032 static/js/stats_panels.js:1306
 #: static/js/zone_report_ui.js:65 templates/_filter_country_state.html:6
@@ -705,24 +705,24 @@ msgstr "Longitude"
 msgid "Pays"
 msgstr "Pays"
 
-#: poses_dataset.py:666 static/js/chart_labels.mjs:190
+#: poses_dataset.py:630 static/js/chart_labels.mjs:190
 #: static/js/zone_report_ui.js:66
 msgid "Région"
 msgstr "Région"
 
-#: poses_dataset.py:667 templates/menu_photos_parcours.html:296
+#: poses_dataset.py:631 templates/menu_photos_parcours.html:296
 msgid "Apparition"
 msgstr "Apparition"
 
-#: poses_dataset.py:667
+#: poses_dataset.py:631
 msgid "Source d'apparition"
 msgstr "Source d'apparition"
 
-#: poses_dataset.py:667
+#: poses_dataset.py:631
 msgid "Statut"
 msgstr "Statut"
 
-#: poses_dataset.py:668 static/js/chart_labels.mjs:404
+#: poses_dataset.py:632 static/js/chart_labels.mjs:404
 #: static/js/stats_panels.js:1271 static/js/stats_ui.js:226
 #: static/js/zone_layer.js:917 templates/menu_informations.html:87
 #: templates/menu_names.html:60 templates/menu_points.html:373
@@ -730,54 +730,54 @@ msgstr "Statut"
 msgid "Trouvailles"
 msgstr "Trouvailles"
 
-#: poses_dataset.py:668 static/js/stats_ui.js:513
+#: poses_dataset.py:632 static/js/stats_ui.js:513
 #: templates/menu_informations.html:88
 msgid "Favoris"
 msgstr "Favoris"
 
-#: poses_dataset.py:668 static/js/chart_labels.mjs:410
+#: poses_dataset.py:632 static/js/chart_labels.mjs:410
 #: static/js/stats_filters_ui.js:52 templates/menu_informations.html:90
 msgid "Logs"
 msgstr "Logs"
 
-#: poses_dataset.py:669 static/js/chart_labels.mjs:209
+#: poses_dataset.py:633 static/js/chart_labels.mjs:209
 #: static/js/chart_labels.mjs:740
 msgid "Premier trouveur"
 msgstr "Premier trouveur"
 
-#: poses_dataset.py:669
+#: poses_dataset.py:633
 msgid "Dernier log"
 msgstr "Dernier log"
 
-#: poses_dataset.py:690 templates/menu_info_parcours.html:122
+#: poses_dataset.py:654 templates/menu_info_parcours.html:122
 msgid "Date de pose"
 msgstr "Date de pose"
 
-#: poses_dataset.py:691
+#: poses_dataset.py:655
 msgid "Bêta-trouvaille"
 msgstr "Bêta-trouvaille"
 
-#: poses_dataset.py:692
+#: poses_dataset.py:656
 msgid "Premier log"
 msgstr "Premier log"
 
-#: poses_dataset.py:696 static/js/evolution_data.js:879 static/js/mapgl.js:4120
+#: poses_dataset.py:660 static/js/evolution_data.js:879 static/js/mapgl.js:4120
 #: static/js/poses_data.js:929 templates/menu_data_poses.html:83
 msgid "Active"
 msgstr "Active"
 
-#: poses_dataset.py:697 static/js/chart_labels.mjs:1043 static/js/mapgl.js:4120
+#: poses_dataset.py:661 static/js/chart_labels.mjs:1043 static/js/mapgl.js:4120
 #: static/js/poses_data.js:930 templates/menu_data_poses.html:84
 msgid "Désactivée"
 msgstr "Désactivée"
 
-#: poses_dataset.py:698 static/js/chart_labels.mjs:741
+#: poses_dataset.py:662 static/js/chart_labels.mjs:741
 #: static/js/chart_labels.mjs:789 static/js/mapgl.js:4120
 #: static/js/poses_data.js:931 templates/menu_data_poses.html:85
 msgid "Archivée"
 msgstr "Archivée"
 
-#: settings_manager.py:3667
+#: settings_manager.py:3673
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -786,45 +786,45 @@ msgstr ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
 "lettre ou un chiffre est nécessaire)"
 
-#: blueprints/profiles.py:620 settings_manager.py:3707 settings_manager.py:3784
-#: settings_manager.py:3836
+#: blueprints/profiles.py:620 settings_manager.py:3713 settings_manager.py:3790
+#: settings_manager.py:3842
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Thème '%(name)s' introuvable"
 
-#: settings_manager.py:3728
+#: settings_manager.py:3734
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "Aucun thème trouvé avec l'UUID: %(uid)s"
 
-#: settings_manager.py:3764 settings_manager.py:3789
+#: settings_manager.py:3770 settings_manager.py:3795
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "Un thème nommé '%(name)s' existe déjà"
 
-#: settings_manager.py:3801
+#: settings_manager.py:3807
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Thème source '%(name)s' introuvable"
 
-#: settings_manager.py:3817
+#: settings_manager.py:3823
 msgid "Mode de thème inconnu"
 msgstr "Mode de thème inconnu"
 
-#: settings_manager.py:3820
+#: settings_manager.py:3826
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Le thème '%(name)s' appartient déjà à ce mode"
 
-#: settings_manager.py:4014
+#: settings_manager.py:4020
 msgid "Payload invalide"
 msgstr "Payload invalide"
 
-#: settings_manager.py:4017
+#: settings_manager.py:4023
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Fichier de thème invalide (détrompeur manquant)"
 
-#: settings_manager.py:4021
+#: settings_manager.py:4027
 msgid "Section 'profile' manquante"
 msgstr "Section 'profile' manquante"
 
@@ -833,11 +833,11 @@ msgstr "Section 'profile' manquante"
 msgid "Une tâche '%(type)s' est déjà en cours"
 msgstr "Une tâche '%(type)s' est déjà en cours"
 
-#: blueprints/core.py:196 blueprints/core.py:234 test_translations.py:27
+#: blueprints/core.py:214 blueprints/core.py:252 test_translations.py:27
 msgid "Base de données"
 msgstr "Base de données"
 
-#: blueprints/core.py:198 static/js/evolution_data.js:467
+#: blueprints/core.py:216 static/js/evolution_data.js:467
 #: static/js/poses_data.js:287 static/js/stats_page_exports.js:269
 #: templates/guide.html:184 templates/guide.html:192 templates/guide.html:809
 #: templates/menu_data.html:481 templates/menu_data_evolution.html:129
@@ -847,7 +847,7 @@ msgstr "Base de données"
 msgid "Filtres"
 msgstr "Filtres"
 
-#: blueprints/core.py:200 test_translations.py:29
+#: blueprints/core.py:218 test_translations.py:29
 msgid "Paramètres"
 msgstr "Paramètres"
 
@@ -892,28 +892,28 @@ msgstr "Jours %(first)s à %(last)s — %(start)s → %(end)s"
 msgid "Jours %(first)s à %(last)s"
 msgstr "Jours %(first)s à %(last)s"
 
-#: blueprints/core.py:197
+#: blueprints/core.py:215
 msgid "Choisir fichier"
 msgstr "Choisir fichier"
 
-#: blueprints/core.py:199 templates/guide.html:214 templates/menu_style.html:77
+#: blueprints/core.py:217 templates/guide.html:214 templates/menu_style.html:77
 #: templates/menu_style.html:101
 msgid "Cartes"
 msgstr "Cartes"
 
-#: blueprints/core.py:201
+#: blueprints/core.py:219
 msgid "Cancel"
 msgstr "Annuler"
 
-#: blueprints/core.py:202 templates/menu_points.html:437
+#: blueprints/core.py:220 templates/menu_points.html:437
 msgid "Graphisme des points"
 msgstr "Graphisme des points"
 
-#: blueprints/core.py:203 templates/menu_points.html:120
+#: blueprints/core.py:221 templates/menu_points.html:120
 msgid "Centre du point"
 msgstr "Centre du point"
 
-#: blueprints/core.py:223
+#: blueprints/core.py:241
 msgid ""
 "La langue a été changée. La page va se recharger pour appliquer les "
 "modifications."
@@ -921,11 +921,11 @@ msgstr ""
 "La langue a été changée. La page va se recharger pour appliquer les "
 "modifications."
 
-#: blueprints/core.py:225
+#: blueprints/core.py:243
 msgid "Changement de langue"
 msgstr "Changement de langue"
 
-#: blueprints/core.py:227
+#: blueprints/core.py:245
 msgid ""
 "La langue a été changée. L'application va redémarrer pour appliquer les "
 "modifications."
@@ -933,11 +933,11 @@ msgstr ""
 "La langue a été changée. L'application va redémarrer pour appliquer les "
 "modifications."
 
-#: blueprints/core.py:229 static/js/notifications.js:447
+#: blueprints/core.py:247 static/js/notifications.js:447
 msgid "Confirmer"
 msgstr "Confirmer"
 
-#: blueprints/core.py:231 static/js/notifications.js:448
+#: blueprints/core.py:249 static/js/notifications.js:448
 #: static/js/parcours_photos_panel.mjs:1641 static/js/parcours_plan.mjs:934
 #: static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
@@ -1918,7 +1918,7 @@ msgstr "Fermer MyGCFlow ? Le serveur local sera arrêté."
 
 #: static/js/app_quit.js:17 static/js/app_quit.js:20 static/js/app_quit.js:46
 #: static/js/app_quit.js:53 static/js/app_quit.js:61
-#: templates/_app_header.html:62
+#: templates/_app_header.html:68
 msgid "Quitter"
 msgstr "Quitter"
 
@@ -8026,64 +8026,6 @@ msgstr "Information"
 msgid "Confirmation"
 msgstr "Confirmation"
 
-#: static/js/options.js:66 static/js/options.js:85
-msgid "Impossible de vérifier les mises à jour. Vérifiez votre connexion."
-msgstr "Impossible de vérifier les mises à jour. Vérifiez votre connexion."
-
-#: static/js/options.js:67 static/js/options.js:86
-msgid "Erreur de vérification"
-msgstr "Erreur de vérification"
-
-#: static/js/options.js:103
-msgid "Votre application est à jour"
-msgstr "Votre application est à jour"
-
-#: static/js/options.js:103 static/js/options.js:211
-msgid "Version actuelle"
-msgstr "Version actuelle"
-
-#: static/js/options.js:118
-#, python-brace-format
-msgid "Nouvelle version ${version} du ${date} trouvée"
-msgstr "Nouvelle version ${version} du ${date} trouvée"
-
-#: static/js/options.js:119
-#, python-brace-format
-msgid "Nouvelle version ${version} trouvée"
-msgstr "Nouvelle version ${version} trouvée"
-
-#: static/js/options.js:121 static/js/options.js:305
-msgid "Mise à jour disponible"
-msgstr "Mise à jour disponible"
-
-#: static/js/options.js:210
-msgid "🚀 Mise à jour disponible !"
-msgstr "🚀 Mise à jour disponible !"
-
-#: static/js/options.js:212
-msgid "Dernière version"
-msgstr "Dernière version"
-
-#: static/js/options.js:213
-msgid "Nouveautés et améliorations"
-msgstr "Nouveautés et améliorations"
-
-#: static/js/options.js:214
-msgid "Télécharger la mise à jour"
-msgstr "Télécharger la mise à jour"
-
-#: static/js/options.js:215
-msgid "Ignorer cette version"
-msgstr "Ignorer cette version"
-
-#: static/js/options.js:216
-msgid "Plus tard"
-msgstr "Plus tard"
-
-#: static/js/options.js:304
-msgid "Vous ne serez plus averti pour cette version."
-msgstr "Vous ne serez plus averti pour cette version."
-
 #: static/js/owner_data.js:185 static/js/poses_data.js:173
 #, python-brace-format
 msgid "Impossible de charger vos caches posées : ${message}"
@@ -11457,7 +11399,7 @@ msgstr "Définir comme par défaut"
 msgid "Thème par défaut"
 msgstr "Thème par défaut"
 
-#: static/js/profiles.js:1140 static/js/stats_page.js:502
+#: static/js/profiles.js:1140 static/js/stats_page.js:503
 #: templates/menu_style.html:430
 msgid "Modifications non enregistrées"
 msgstr "Modifications non enregistrées"
@@ -11921,11 +11863,11 @@ msgstr "Plusieurs attributs : une cache doit les porter tous."
 msgid "Aucun filtre"
 msgstr "Aucun filtre"
 
-#: static/js/stats_page.js:501
+#: static/js/stats_page.js:502
 msgid "Fermer sans enregistrer les modifications ?"
 msgstr "Fermer sans enregistrer les modifications ?"
 
-#: static/js/stats_page.js:508
+#: static/js/stats_page.js:509
 msgid "Fermer sans enregistrer"
 msgstr "Fermer sans enregistrer"
 
@@ -12459,14 +12401,14 @@ msgstr "Créer la vidéo du tableau…"
 msgid "Comme l'écran"
 msgstr "Comme l'écran"
 
-#: static/js/stats_page_dashboard.js:503 templates/_app_header.html:52
+#: static/js/stats_page_dashboard.js:503 templates/_app_header.html:58
 #: templates/menu_cards_parcours.html:200 templates/menu_info_parcours.html:233
 #: templates/menu_options.html:34 templates/menu_stats.html:387
 #: templates/menu_style.html:243 templates/stats_page.html:953
 msgid "Clair"
 msgstr "Clair"
 
-#: static/js/stats_page_dashboard.js:504 templates/_app_header.html:53
+#: static/js/stats_page_dashboard.js:504 templates/_app_header.html:59
 #: templates/menu_cards_parcours.html:197 templates/menu_info_parcours.html:236
 #: templates/menu_options.html:35 templates/menu_stats.html:386
 #: templates/menu_style.html:246 templates/stats_page.html:954
@@ -15564,6 +15506,79 @@ msgstr ""
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "Blanc de ${s} s détecté à la fin de la musique."
 
+#: static/js/update_checker.mjs:53 static/js/update_checker.mjs:110
+msgid "Impossible de vérifier les mises à jour. Vérifiez votre connexion."
+msgstr "Impossible de vérifier les mises à jour. Vérifiez votre connexion."
+
+#: static/js/update_checker.mjs:54 static/js/update_checker.mjs:111
+msgid "Erreur de vérification"
+msgstr "Erreur de vérification"
+
+#: static/js/update_checker.mjs:82 static/js/update_checker.mjs:144
+#, python-brace-format
+msgid "Nouvelle version ${version} trouvée"
+msgstr "Nouvelle version ${version} trouvée"
+
+#: static/js/update_checker.mjs:128
+msgid "Votre application est à jour"
+msgstr "Votre application est à jour"
+
+#: static/js/update_checker.mjs:128 static/js/update_checker.mjs:213
+msgid "Version actuelle"
+msgstr "Version actuelle"
+
+#: static/js/update_checker.mjs:143
+#, python-brace-format
+msgid "Nouvelle version ${version} du ${date} trouvée"
+msgstr "Nouvelle version ${version} du ${date} trouvée"
+
+#: static/js/update_checker.mjs:146 static/js/update_checker.mjs:321
+#: templates/_app_header.html:46 templates/_app_header.html:47
+msgid "Mise à jour disponible"
+msgstr "Mise à jour disponible"
+
+#: static/js/update_checker.mjs:212
+msgid "🚀 Mise à jour disponible !"
+msgstr "🚀 Mise à jour disponible !"
+
+#: static/js/update_checker.mjs:214
+msgid "Dernière version"
+msgstr "Dernière version"
+
+#: static/js/update_checker.mjs:215
+msgid "Nouveautés et améliorations"
+msgstr "Nouveautés et améliorations"
+
+#: static/js/update_checker.mjs:216
+msgid "Télécharger la mise à jour"
+msgstr "Télécharger la mise à jour"
+
+#: static/js/update_checker.mjs:217
+msgid "Autres formats"
+msgstr "Autres formats"
+
+#: static/js/update_checker.mjs:218
+msgid ""
+"Version portable détectée : fermez MyGCFlow, remplacez le dossier "
+"portable actuel par celui de l’archive décompressée, puis relancez "
+"MyGCFlow.exe. Vos données et réglages sont conservés séparément."
+msgstr ""
+"Version portable détectée : fermez MyGCFlow, remplacez le dossier "
+"portable actuel par celui de l’archive décompressée, puis relancez "
+"MyGCFlow.exe. Vos données et réglages sont conservés séparément."
+
+#: static/js/update_checker.mjs:219
+msgid "Ignorer cette version"
+msgstr "Ignorer cette version"
+
+#: static/js/update_checker.mjs:220
+msgid "Plus tard"
+msgstr "Plus tard"
+
+#: static/js/update_checker.mjs:320
+msgid "Vous ne serez plus averti pour cette version."
+msgstr "Vous ne serez plus averti pour cette version."
+
 #: static/js/utils.js:262
 msgid "Masquer le favori et les instructions"
 msgstr "Masquer le favori et les instructions"
@@ -16037,11 +16052,11 @@ msgstr "Mode"
 msgid "Statistiques"
 msgstr "Statistiques"
 
-#: templates/_app_header.html:43 templates/_app_header.html:44
+#: templates/_app_header.html:49 templates/_app_header.html:50
 msgid "Guide"
 msgstr "Guide"
 
-#: templates/_app_header.html:50 templates/guide.html:239
+#: templates/_app_header.html:56 templates/guide.html:239
 #: templates/guide.html:516 templates/menu_cards_parcours.html:143
 #: templates/menu_images.html:215 templates/menu_names.html:282
 #: templates/menu_options.html:31 templates/menu_photos_parcours.html:264
@@ -16050,11 +16065,11 @@ msgstr "Guide"
 msgid "Apparence"
 msgstr "Apparence"
 
-#: templates/_app_header.html:51 templates/menu_options.html:33
+#: templates/_app_header.html:57 templates/menu_options.html:33
 msgid "Système"
 msgstr "Système"
 
-#: templates/_app_header.html:61 templates/guide.html:519
+#: templates/_app_header.html:67 templates/guide.html:519
 #: templates/menu_options.html:147
 msgid "Quitter MyGCFlow"
 msgstr "Quitter MyGCFlow"

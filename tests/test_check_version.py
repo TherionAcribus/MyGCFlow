@@ -6,8 +6,10 @@ Ce fichier vivait à la racine du dépôt, hors du dossier scruté par la CI
 """
 
 import json
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import requests
@@ -89,6 +91,51 @@ class FetchVersionInfoTests(unittest.TestCase):
         )
         # Les 3 versions supérieures doivent être renvoyées, triées décroissant.
         self.assertEqual([v["version"] for v in result["versions"]], ["1.3.0", "1.2.0", "1.1.0"])
+
+    @patch("options.requests.get")
+    def test_windows_installer_is_chosen_for_an_installed_copy(self, mock_get):
+        mock_get.return_value = _fake_response([
+            _release("v1.3.0", assets=[
+                _asset("MyGCFlow-1.3.0-portable.zip"),
+                _asset("MyGCFlow-Setup-1.3.0.exe"),
+            ]),
+        ])
+
+        with patch.object(options, "_windows_package_kind", return_value="installed"):
+            latest = fetch_version_info("1.0.0")["latest_version"]
+
+        self.assertIn("MyGCFlow-Setup-1.3.0.exe", latest["download_url"])
+        self.assertEqual(latest["download_kind"], "windows-installer")
+
+    @patch("options.requests.get")
+    def test_windows_portable_archive_is_chosen_for_a_portable_copy(self, mock_get):
+        mock_get.return_value = _fake_response([
+            _release("v1.3.0", assets=[
+                _asset("MyGCFlow-Setup-1.3.0.exe"),
+                _asset("MyGCFlow-1.3.0-portable.zip"),
+            ]),
+        ])
+
+        with patch.object(options, "_windows_package_kind", return_value="portable"):
+            latest = fetch_version_info("1.0.0")["latest_version"]
+
+        self.assertIn("MyGCFlow-1.3.0-portable.zip", latest["download_url"])
+        self.assertEqual(latest["download_kind"], "windows-portable")
+
+    @patch("options.requests.get")
+    def test_portable_copy_without_its_archive_is_not_offered_the_installer(self, mock_get):
+        mock_get.return_value = _fake_response([
+            _release("v1.3.0", assets=[_asset("MyGCFlow-Setup-1.3.0.exe")])
+        ])
+
+        with patch.object(options, "_windows_package_kind", return_value="portable"):
+            latest = fetch_version_info("1.0.0")["latest_version"]
+
+        self.assertEqual(
+            latest["download_url"],
+            "https://github.com/TherionAcribus/MyGCFlow/releases/tag/v1.3.0",
+        )
+        self.assertEqual(latest["download_kind"], "release-page")
 
     @patch("options.requests.get")
     def test_version_comparison_is_semantic_not_lexical(self, mock_get):
@@ -295,6 +342,58 @@ class FetchVersionInfoTests(unittest.TestCase):
         mock_get.return_value = _fake_response({"message": "Not Found"})
 
         self.assertTrue(fetch_version_info("1.0.0")["error"])
+
+
+class WindowsPackageKindTests(unittest.TestCase):
+    """Distinction entre copie installée par Inno Setup et archive portable."""
+
+    def setUp(self):
+        patcher = patch.object(options.platform, "system", return_value="Windows")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _run_from(self, folder):
+        executable = Path(folder) / "MyGCFlow.exe"
+        executable.write_text("", encoding="utf-8")
+        patchers = [
+            patch.object(options.sys, "frozen", True, create=True),
+            patch.object(options.sys, "executable", str(executable)),
+        ]
+        for patcher in patchers:
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return executable
+
+    def test_development_copy_has_no_package_kind(self):
+        with patch.object(options.sys, "frozen", False, create=True):
+            self.assertEqual(options._windows_package_kind(), "unknown")
+
+    def test_registry_path_matching_the_executable_means_installed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self._run_from(folder)
+            other_install = str(Path(folder) / "autre-installation")
+            with patch.object(options, "_inno_installed_app_paths", return_value=[other_install, folder]):
+                self.assertEqual(options._windows_package_kind(), "installed")
+
+    def test_registry_path_elsewhere_means_this_copy_is_portable(self):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as installed:
+            self._run_from(folder)
+            with patch.object(options, "_inno_installed_app_paths", return_value=[installed]):
+                self.assertEqual(options._windows_package_kind(), "portable")
+
+    def test_uninstaller_file_is_the_fallback_marker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            executable = self._run_from(folder)
+            with patch.object(options, "_inno_installed_app_paths", return_value=[]):
+                self.assertEqual(options._windows_package_kind(), "portable")
+                (executable.parent / "unins000.exe").write_text("", encoding="utf-8")
+                self.assertEqual(options._windows_package_kind(), "installed")
+
+    def test_windows_asset_matching_depends_on_package_kind(self):
+        self.assertTrue(options._matches_platform_asset("MyGCFlow-Setup-1.3.0.exe", "installed"))
+        self.assertFalse(options._matches_platform_asset("MyGCFlow-1.3.0-portable.zip", "installed"))
+        self.assertTrue(options._matches_platform_asset("MyGCFlow-1.3.0-portable.zip", "portable"))
+        self.assertFalse(options._matches_platform_asset("MyGCFlow-Setup-1.3.0.exe", "portable"))
 
 
 class FetchVersionInfoLinuxTests(unittest.TestCase):

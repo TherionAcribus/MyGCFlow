@@ -6,11 +6,15 @@ import { dismissFirstUseModal } from './first-use.mjs';
 // réponses /check_version sont simulées côté navigateur : le comportement
 // serveur (mémorisation, espacement) est couvert par tests/test_update_route.py.
 
-function updatePayload({ checked = true, skipped = false } = {}) {
+function updatePayload({ checked = true, skipped = false, downloadKind = 'windows-installer' } = {}) {
+  const portable = downloadKind === 'windows-portable';
   const latest = {
     version: '9.9.0',
     date: '2026-12-01',
-    download_url: 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-Setup-9.9.0.exe',
+    download_url: portable
+      ? 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-9.9.0-portable.zip'
+      : 'https://github.com/TherionAcribus/MyGCFlow/releases/download/v9.9.0/MyGCFlow-Setup-9.9.0.exe',
+    download_kind: downloadKind,
     release_url: 'https://github.com/TherionAcribus/MyGCFlow/releases/tag/v9.9.0',
   };
   return {
@@ -25,6 +29,7 @@ function updatePayload({ checked = true, skipped = false } = {}) {
       release_date: '2026-12-01',
       changelog: ['Une nouveauté de test'],
       download_url: latest.download_url,
+      download_kind: latest.download_kind,
       release_url: latest.release_url,
       prerelease: false,
     }],
@@ -109,6 +114,27 @@ test('une version ignorée ne pose pas le rappel, mais reste vérifiable à la d
   await page.locator('a[href="#settings"]').click();
   await page.locator('#buttonCheckVersion').click();
   await expect(page.locator('.update-modal')).toBeVisible();
+});
+
+test('une copie portable reçoit l’archive, la consigne et le lien des formats', async ({ page }) => {
+  await page.route('**/check_version*', (route) => {
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify(updatePayload({ downloadKind: 'windows-portable' })),
+    });
+  });
+
+  await openReadyApp(page);
+  await page.request.put('/api/settings', { data: { check_updates: true } });
+  await reloadReadyApp(page);
+
+  const modal = page.locator('.update-modal');
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('.update-install-note')).toContainText('Version portable détectée');
+  await expect(modal.locator('a.btn-success')).toHaveAttribute('href', /MyGCFlow-9\.9\.0-portable\.zip$/);
+  const otherFormats = modal.locator('a', { hasText: 'Autres formats' });
+  await expect(otherFormats).toBeVisible();
+  await expect(otherFormats).toHaveAttribute('href', /\/releases\/tag\/v9\.9\.0$/);
 });
 
 test('la page Statistiques affiche aussi le rappel', async ({ page }) => {

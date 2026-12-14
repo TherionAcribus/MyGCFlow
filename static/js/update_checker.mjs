@@ -195,6 +195,8 @@ function openUpdateDetailsModal(data) {
     const latestVersionLabel = t('Dernière version');
     const newFeaturesLabel = t('Nouveautés et améliorations');
     const downloadUpdateLabel = t('Télécharger la mise à jour');
+    const otherFormatsLabel = t('Autres formats');
+    const portableNoteLabel = t('Version portable détectée : fermez MyGCFlow, remplacez le dossier portable actuel par celui de l’archive décompressée, puis relancez MyGCFlow.exe. Vos données et réglages sont conservés séparément.');
     const skipVersionLabel = t('Ignorer cette version');
     const laterLabel = t('Plus tard');
 
@@ -226,6 +228,13 @@ function openUpdateDetailsModal(data) {
                                 </div>
                             </div>
 
+                            ${latest.download_kind === 'windows-portable' ? `
+                                <div class="update-install-note" role="note">
+                                    <i class="ti ti-info-circle" aria-hidden="true"></i>
+                                    <p>${portableNoteLabel}</p>
+                                </div>
+                            ` : ''}
+
                             <div class="update-changelog">
                                 <h5>${newFeaturesLabel}</h5>
                                 <div class="changelog-content">
@@ -240,6 +249,12 @@ function openUpdateDetailsModal(data) {
                                 <a href="${latest.download_url}" target="_blank" rel="noopener noreferrer" class="btn btn-success">
                                     <i class="ti ti-download me-1"></i>
                                     ${downloadUpdateLabel}
+                                </a>
+                            ` : ''}
+                            ${latest.release_url && latest.release_url !== latest.download_url ? `
+                                <a href="${latest.release_url}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary">
+                                    <i class="ti ti-brand-github me-1"></i>
+                                    ${otherFormatsLabel}
                                 </a>
                             ` : ''}
                             <button type="button" class="btn btn-outline-secondary update-skip" data-bs-dismiss="modal">

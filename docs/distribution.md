@@ -123,7 +123,12 @@ dist\MyGCFlow\MyGCFlow.exe
    archivé en `MyGCFlow-<version>-linux-x86_64.tar.gz` avec `install.sh` et
    `MyGCFlow.desktop`). Le job `publish` crée ensuite la Release GitHub avec
    les trois fichiers. `options.py` choisit l'asset à proposer selon l'OS —
-   le repère `-linux` dans le nom est ce qui désigne l'archive Linux.
+   le repère `-linux` dans le nom est ce qui désigne l'archive Linux. Sous
+   Windows, il distingue aussi la copie courante : installée par Inno Setup
+   (chemin enregistré dans la clé de désinstallation, ou `unins000.exe` à
+   côté de l'exécutable) → installeur ; archive portable → zip `-portable`.
+   Si ce zip venait à manquer, la copie portable retombe sur la page de la
+   Release plutôt que sur l'installeur.
    La Release créée est **la** source de la vérification des mises à jour
    (`options.py` lit `api.github.com/repos/<owner>/<repo>/releases`) : rien
    d'autre à publier, et rien qui puisse diverger de ce qu'a construit la CI.

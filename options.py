@@ -12,8 +12,11 @@ appliquées par la route `/check_version` (blueprints/core.py).
 import html
 import json
 import logging
+import os
 import platform
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
@@ -143,18 +146,100 @@ def _changelog_lines(body, locale=None):
     return [_text(entry) for entry in entries[:MAX_CHANGELOG_ENTRIES]]
 
 
-def _matches_platform_asset(name):
+# Clé de désinstallation produite par Inno Setup (installer/mygcflow.iss).
+# Son emplacement d'installation permet de distinguer une copie installée
+# d'une archive portable, même si les deux contiennent les mêmes fichiers.
+INNO_UNINSTALL_SUBKEY = (
+    r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+    r"\{B86CA1D8-794D-4C01-AF22-6586C84257C5}_is1"
+)
+
+
+def _inno_installed_app_paths():
+    """Dossiers d'installation enregistrés par Inno Setup."""
+    if platform.system() != "Windows":
+        return []
+    try:
+        import winreg
+    except ImportError:
+        return []
+    paths = []
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            key = winreg.OpenKey(root, INNO_UNINSTALL_SUBKEY)
+        except OSError:
+            continue
+        with key:
+            for value_name in ("Inno Setup: App Path", "InstallLocation"):
+                try:
+                    value, _kind = winreg.QueryValueEx(key, value_name)
+                except OSError:
+                    continue
+                if value:
+                    text = str(value)
+                    if not any(_same_directory(text, path) for path in paths):
+                        paths.append(text)
+    return paths
+
+
+def _same_directory(first, second):
+    """Compare deux dossiers Windows sans tenir compte de la casse."""
+    def normalize(value):
+        return os.path.normcase(os.path.realpath(str(value)))
+    return normalize(first) == normalize(second)
+
+
+def _windows_package_kind():
+    """'installed', 'portable' ou 'unknown' pour le programme Windows courant.
+
+    L'installeur Inno laisse `unins000.exe` à côté de MyGCFlow.exe, ce que
+    l'archive portable n'a pas. Le chemin inscrit dans le registre prime :
+    une archive portable lancée sur un poste qui possède aussi une
+    installation ne doit pas recevoir l'installeur de cette autre copie.
+    """
+    if platform.system() != "Windows":
+        return None
+    if not getattr(sys, "frozen", False):
+        # En développement, aucun paquet ne correspond vraiment : conserver le
+        # choix historique de l'installeur, sans incidence pour l'utilisateur.
+        return "unknown"
+    executable_dir = Path(sys.executable).parent
+    installed_paths = _inno_installed_app_paths()
+    if installed_paths:
+        matches = any(_same_directory(path, executable_dir) for path in installed_paths)
+        return "installed" if matches else "portable"
+    return "installed" if (executable_dir / "unins000.exe").is_file() else "portable"
+
+
+def _matches_platform_asset(name, windows_package=None):
     """L'asset d'une Release convient-il à la plateforme courante ?"""
     system = platform.system()
     name = name.lower()
     if system == "Windows":
+        kind = windows_package or _windows_package_kind()
+        if kind == "portable":
+            return "-portable" in name and name.endswith(".zip")
         return name.startswith("mygcflow-setup")
     if system == "Darwin":
         return "-macos" in name or name.endswith(".dmg")
     return "-linux" in name or name.endswith(".appimage")
 
 
-def _release_entry(release, locale=None):
+def _download_kind(asset_name):
+    """Nature du fichier proposé, pour adapter l'aide de la modale."""
+    name = str(asset_name or '').lower()
+    if name.startswith("mygcflow-setup"):
+        return "windows-installer"
+    if "-portable" in name and name.endswith(".zip"):
+        return "windows-portable"
+    if "-linux" in name or name.endswith(".appimage"):
+        return "linux-archive"
+    if "-macos" in name or name.endswith(".dmg"):
+        return "macos-archive"
+    return "release-page" if not name else "asset"
+
+
+def _release_entry(release, locale=None, windows_package="unknown"):
     """Release GitHub convertie en entrée exploitable, ou None si inutilisable."""
     if not isinstance(release, dict) or release.get('draft'):
         return None
@@ -164,16 +249,20 @@ def _release_entry(release, locale=None):
         return None
 
     download_url = ''
+    asset_name = ''
     assets = release.get('assets')
     if isinstance(assets, list):
         for asset in assets:
             if not isinstance(asset, dict):
                 continue
-            # Seul l'asset de la plateforme courante est proposé au clic.
-            if not _matches_platform_asset(str(asset.get('name') or '')):
+            # Seul l'asset de la plateforme et du mode d'installation courants
+            # est proposé au clic.
+            name = str(asset.get('name') or '')
+            if not _matches_platform_asset(name, windows_package):
                 continue
             download_url = _safe_url(asset.get('browser_download_url'))
             if download_url:
+                asset_name = name
                 break
     release_url = _safe_url(release.get('html_url'))
 
@@ -185,6 +274,7 @@ def _release_entry(release, locale=None):
         'release_date': _text(published_at.split('T')[0]),
         'changelog': _changelog_lines(release.get('body'), locale),
         'download_url': _text(download_url or release_url),
+        'download_kind': _download_kind(asset_name),
         'release_url': _text(release_url),
         'prerelease': bool(release.get('prerelease')),
     }
@@ -285,8 +375,11 @@ def fetch_version_info(current_version, locale=None):
 
     # Une Release malformée ne doit pas faire échouer toute la vérification :
     # chaque entrée est validée pour elle-même et ignorée si elle ne tient pas.
+    windows_package = _windows_package_kind() if platform.system() == "Windows" else None
     newer = [
-        entry for entry in (_release_entry(release, locale) for release in releases)
+        entry for entry in (
+            _release_entry(release, locale, windows_package) for release in releases
+        )
         if entry is not None and entry['parsed_version'] > installed
     ]
     if not newer:
@@ -309,6 +402,7 @@ def fetch_version_info(current_version, locale=None):
             "version": latest['version'],
             "date": latest['release_date'],
             "download_url": latest['download_url'],
+            "download_kind": latest['download_kind'],
             "release_url": latest['release_url'],
         },
         "versions": versions,
