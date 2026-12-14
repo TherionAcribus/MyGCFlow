@@ -10,6 +10,7 @@ import {
     VIDEO_DURATIONS, VIDEO_FPS, VIDEO_SIZES, videoScale,
 } from './chart_video.mjs';
 import fixWebmDuration from './fix-webm-duration.js';
+import { saveSettingsPatch } from './settings_api.mjs';
 import { presentSlides } from './present_model.mjs';
 import {
     countUp, dashboardVideoDuration, DEFAULT_SLIDE_SECONDS, INTRO_MS, MUSIC_FADE_OUT_S, musicFields, OUTRO_MS,
@@ -694,12 +695,9 @@ async function rememberUploadedMusic(music) {
         const entry = { file: music.uploaded, name: music.name, start: 0, end: 0 };
         const kept = (Array.isArray(recording?.audio_recent) ? recording.audio_recent : [])
             .filter((item) => item?.file !== entry.file);
-        const response = await fetch('/api/settings', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ recording: { audio_recent: [entry, ...kept] } }),
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        // Écriture sérialisée, comme toutes les préférences.
+        const ok = await saveSettingsPatch({ recording: { audio_recent: [entry, ...kept] } });
+        if (!ok) throw new Error('refusé');
     } catch (e) {
         console.warn('[stats] Musique non ajoutée aux récentes :', e?.message || e);
     }

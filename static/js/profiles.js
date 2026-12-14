@@ -11,6 +11,7 @@ import { normalizeTrailOptions } from './travel_trail.mjs';
 import { buildThemeThumbnail } from './theme_thumbs.js';
 import { appMode } from './app_mode.mjs';
 import { normalizeEventFlashes, normalizeOwnerFlashes } from './event_flash.mjs';
+import { saveSettingsPatch } from './settings_api.mjs';
 import { ownerPointOptions } from './owner_model.mjs';
 import { dnfPointOptions } from './dnf_model.mjs';
 import { normalizePosesEffects } from './poses_effects.mjs';
@@ -1237,15 +1238,14 @@ class ProfileManager {
     }
 
     // `settings` peut être un patch partiel : PUT /api/settings ne modifie que
-    // les clés effectivement présentes dans le corps de la requête.
+    // les clés effectivement présentes dans le corps de la requête. L'écriture
+    // passe par la file sérialisée de settings_api — deux enregistrements
+    // proches (dernier thème actif, puis thème par défaut) ne peuvent plus
+    // arriver au serveur dans le désordre.
     async saveAppSettings(settings) {
         try {
-            const response = await fetch('/api/settings', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(settings)
-            });
-            const result = await response.json();
+            const ok = await saveSettingsPatch(settings);
+            const result = { success: ok };
             dbgProfiles('💾 Paramètres app sauvegardés:', result);
             return result;
         } catch (error) {

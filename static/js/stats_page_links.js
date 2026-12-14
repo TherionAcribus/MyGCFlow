@@ -9,6 +9,7 @@ import { evolutionDatasetOf, FILTER_FIELDS } from './chart_spec.mjs';
 import { activeFilterCount } from './chart_filters.mjs';
 import { clickTarget } from './chart_echarts.mjs';
 import { discoveryModeFor, evolutionLinkFor, evolutionTimeLinkable, mapSelectionFor } from './chart_map_link.mjs';
+import { saveSettingsPatch } from './settings_api.mjs';
 import { panelFromSpec } from './chart_panel_link.mjs';
 import { STATS_MAX_PANELS } from './stats_model.mjs';
 import { effectiveQueryOptions } from './dashboard_model.mjs';
@@ -87,11 +88,7 @@ async function openMapWith(link) {
     const mode = discoveryModeFor(link.kinds, presentKinds(), current);
     if (mode) {
         try {
-            await fetch('/api/settings', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ main_discovery_sources: mode }),
-            });
+            await saveSettingsPatch({ main_discovery_sources: mode });
         } catch (e) {
             console.warn('[stats] Sources de la carte non changées :', e?.message || e);
         }
@@ -435,12 +432,11 @@ async function appendPanel(out) {
             }));
             return false;
         }
-        const response = await fetch('/api/settings', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ stats: { [out.list]: [...list, out.panel] } }),
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        // Écriture sérialisée, comme toutes les préférences : la lecture du
+        // panneau précédent puis ce patch ne doivent pas croiser une autre
+        // écriture de la file.
+        const ok = await saveSettingsPatch({ stats: { [out.list]: [...list, out.panel] } });
+        if (!ok) throw new Error('refusé');
     } catch (e) {
         console.warn('[stats] Panneau non envoyé :', e?.message || e);
         showError(t("L'envoi du panneau a échoué."));

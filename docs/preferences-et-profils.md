@@ -226,7 +226,11 @@ plus de chaque démarrage.
   une seule est en vol à la fois, dans l'ordre des appels. Deux `fetch` lancés
   ensemble peuvent arriver au serveur dans le désordre, et deux enregistrements
   rapprochés du même champ (blur puis Entrée sur le centre de carte) laisseraient
-  alors l'ancienne valeur en dernier.
+  alors l'ancienne valeur en dernier. **Toute écriture des préférences passe par
+  `saveSettingsPatch`** — un `fetch` PUT direct court-circuiterait la file et
+  réintroduirait le désordre. La réponse du PUT porte l'état complet retenu,
+  qui remplace `window.userSettings` : plus besoin d'y réparer les blocs à la
+  main après une écriture.
 - `static/js/theme.js` — le thème est enregistré côté serveur, avec un
   **miroir `localStorage`** (`mygcflow_theme`). Le miroir n'existe que pour le
   script anti-FOUC du `<head>` d'`app.html`, qui doit connaître la préférence

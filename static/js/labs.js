@@ -16,6 +16,7 @@ import {
     showLoadingToast, updateToastMessage, updateToastProgress, setIndeterminateProgress, hideToast,
 } from './notifications.js';
 import { showBsModal, hideBsModal } from './ui_bootstrap.js';
+import { saveSettingsPatch } from './settings_api.mjs';
 import { countLabel, syncGuideToggle } from './utils.js';
 
 // Adventures (groupes d'étapes en attente) par page de la modale.
@@ -1222,12 +1223,10 @@ async function onAutoFetchToggle() {
     if (!box) return;
     const wanted = box.checked;
     try {
-        const r = await fetch(`${CONFIG.BASE_URL}/api/settings`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ labs_auto_fetch_coords: wanted }),
-        });
-        if (!r.ok) throw new Error('refusé');
+        // Par la file d'écriture des préférences : deux réglages proches ne
+        // doivent jamais arriver au serveur dans le désordre.
+        const ok = await saveSettingsPatch({ labs_auto_fetch_coords: wanted });
+        if (!ok) throw new Error('refusé');
         // Cocher avec des étapes déjà en attente déclenche tout de suite —
         // c'est l'effet attendu du réglage, pas seulement pour les imports futurs.
         if (wanted && fetchableAdventures > 0) onFetchNow();
