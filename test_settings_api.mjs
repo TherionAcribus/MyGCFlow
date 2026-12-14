@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { saveSettingsPatch } from './static/js/settings_api.mjs';
+import { saveSettingsPatch, makeDebouncedSettingsSaver, drainDebouncedSavers } from './static/js/settings_api.mjs';
 
 // Serveur simulé : chaque appel est enregistré et sa réponse reste en attente
 // jusqu'à ce que le test la débloque. Permet de vérifier ce qui part sur le
@@ -119,4 +119,64 @@ test('une réponse sans état retombe sur la fusion du patch', async () => {
     assert.equal(await save, true);
 
     assert.equal(window.userSettings.theme, 'dark');
+});
+
+test('la fermeture récupère les écritures encore débouncées', async () => {
+    // Le minuteur de 500 ms n'a pas encore tiré : sans envoi de secours, la
+    // modification serait perdue si la page se ferme maintenant.
+    const calls = fakeServer();
+    const saver = makeDebouncedSettingsSaver(400);
+
+    let resolved = null;
+    saver({ animation: { camera_follow_mode: 'days' } }).then(ok => { resolved = ok; });
+    await flush();
+    assert.equal(calls.length, 0);
+
+    const patch = drainDebouncedSavers();
+    assert.deepEqual(patch, { animation: { camera_follow_mode: 'days' } });
+    await flush();
+    assert.equal(resolved, true);
+});
+
+test('une écriture vidée pour la fermeture ne repart pas une seconde fois', async () => {
+    // Le minuteur est annulé par le vidage : sinon, la page restaurée depuis
+    // le bfcache renverrait le même patch quelques centaines de ms plus tard.
+    const calls = fakeServer();
+    const saver = makeDebouncedSettingsSaver(20);
+
+    saver({ theme: 'dark' });
+    await flush();
+    drainDebouncedSavers();
+
+    await new Promise(resolve => setTimeout(resolve, 40));
+    assert.equal(calls.length, 0);
+});
+
+test('plusieurs savers sont fusionnés dans le patch de secours', async () => {
+    fakeServer();
+    const recordingSaver = makeDebouncedSettingsSaver(400);
+    const statsSaver = makeDebouncedSettingsSaver(400);
+
+    recordingSaver({ recording: { fps: 24 } });
+    statsSaver({ stats: { enabled: false } });
+
+    const patch = drainDebouncedSavers();
+    assert.deepEqual(patch, { recording: { fps: 24 }, stats: { enabled: false } });
+});
+
+test('sans écriture en attente, rien à envoyer à la fermeture', async () => {
+    assert.equal(drainDebouncedSavers(), null);
+});
+
+test('le minuteur débouncé envoie normalement sans fermeture', async () => {
+    // Garde-fou du chemin habituel : le vidage de secours ne doit pas le
+    // perturber.
+    const calls = fakeServer();
+    const saver = makeDebouncedSettingsSaver(15);
+
+    saver({ theme: 'dark' });
+    await new Promise(resolve => setTimeout(resolve, 30));
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].body, { theme: 'dark' });
 });

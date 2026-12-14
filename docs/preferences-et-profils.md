@@ -385,6 +385,14 @@ la première réinitialisation. **Ajouter une préférence = un champ dans
 `test_every_appsettings_field_has_a_table_entry`) et le verrou d'exposition
 (`test_get_exposes_exactly_the_expected_keys`) imposent les trois déclarations.
 
+Les écritures différées (champs numériques débouncés ~500 ms) bénéficient
+d'une **sauvegarde de secours à la fermeture** : au `pagehide`, tout patch
+encore dans son minuteur part immédiatement en `fetch` keepalive, qui survit
+au déchargement — même mécanisme que les tableaux de bord
+(`dashboard_saver.mjs`). Sans elle, fermer ou recharger la page dans les
+500 ms suivant une modification la perdait (piège connu de
+`camera_follow_mode`, cf. AGENTS.md).
+
 Un patch partiel relit forcément les champs absents de la requête. Cette lecture
 et l'écriture qui suit passent par `SettingsManager.update_app_settings()`, qui
 les exécute d'un seul tenant sous verrou : le serveur de développement Flask est

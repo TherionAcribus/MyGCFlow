@@ -65,32 +65,78 @@ export function saveSettingsPatch(patch) {
     return result;
 }
 
+// États des savers débouncés de la page, pour la sauvegarde de secours à la
+// fermeture : sans elle, les 500 ms du minuteur suffisent à perdre la dernière
+// modification quand la page est fermée ou rechargée juste après.
+const saverStates = new Set();
+
+// Vide l'état d'un saver : minuteur annulé, patch et promesses récupérés.
+function takePending(state) {
+    const { pending, resolvers } = state;
+    state.pending = {};
+    state.resolvers = [];
+    clearTimeout(state.timer);
+    state.timer = null;
+    return { patch: pending, resolvers };
+}
+
+// Récupère le patch fusionné de tout ce qui attend encore dans les minuteurs
+// débouncés, et en libère les savers (leurs promesses sont résolues : l'envoi
+// de secours part aussitôt). Renvoie null si rien n'était en attente. La
+// sauvegarde de fermeture l'utilise ; exportée pour les tests.
+export function drainDebouncedSavers() {
+    let merged = null;
+    for (const state of saverStates) {
+        if (!state.timer) continue;
+        const { patch, resolvers } = takePending(state);
+        merged = Object.assign(merged || {}, patch);
+        resolvers.forEach(fn => fn(true));
+    }
+    return merged;
+}
+
+// Fermeture ou rechargement avec des écritures encore dans un minuteur :
+// dernier envoi en keepalive, qui survit au déchargement — même mécanisme que
+// la sauvegarde de secours des tableaux de bord (dashboard_saver.mjs). Les
+// patches de préférences sont minuscules, loin de la limite keepalive de
+// 64 Kio. L'envoi ne passe pas par la file : la page meurt, une écriture
+// normale en vol n'attendrait pas ; le cas d'un réordonnancement avec elle
+// est négligeable devant la perte certaine de la modification.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', () => {
+        const patch = drainDebouncedSavers();
+        if (!patch) return;
+        try {
+            fetch('/api/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(patch),
+                keepalive: true,
+            }).catch(() => {});
+        } catch (_) {}
+    });
+}
+
 // Variante débouncée : les champs numériques (FPS, bitrate…) émettent un
 // événement par frappe. Sans regroupement, chaque caractère saisi provoquerait
 // une écriture disque côté serveur.
 export function makeDebouncedSettingsSaver(delayMs = 400) {
-    let timer = null;
-    let pending = {};
-    let resolvers = [];
+    const state = { timer: null, pending: {}, resolvers: [] };
+    saverStates.add(state);
 
     async function drain() {
-        const toSave = pending;
-        const toResolve = resolvers;
-        pending = {};
-        resolvers = [];
-        clearTimeout(timer);
-        timer = null;
+        const { patch: toSave, resolvers } = takePending(state);
         const ok = await saveSettingsPatch(toSave);
-        toResolve.forEach(fn => fn(ok));
+        resolvers.forEach(fn => fn(ok));
         return ok;
     }
 
     function saveDebounced(patch) {
-        pending = Object.assign(pending, patch || {});
-        clearTimeout(timer);
+        state.pending = Object.assign(state.pending, patch || {});
+        clearTimeout(state.timer);
         return new Promise(resolve => {
-            resolvers.push(resolve);
-            timer = setTimeout(drain, delayMs);
+            state.resolvers.push(resolve);
+            state.timer = setTimeout(drain, delayMs);
         });
     }
 
@@ -99,7 +145,7 @@ export function makeDebouncedSettingsSaver(delayMs = 400) {
     // le minuteur si la page est quittée ou rechargée entre-temps. Renvoie
     // la promesse de l'écriture (true si rien n'était en attente).
     saveDebounced.flush = function flush() {
-        return timer ? drain() : Promise.resolve(true);
+        return state.timer ? drain() : Promise.resolve(true);
     };
 
     return saveDebounced;
