@@ -3402,7 +3402,18 @@ async function changeOptionsValues(event) {
     // (Le rechargement emporte l'indicateur : ici c'est la page traduite qui
     // fait office de confirmation.)
     if (newLanguage !== currentLanguage) {
-        reloadWithLanguage(newLanguage);
+        if (ok) {
+            reloadWithLanguage(newLanguage);
+        } else {
+            // Recharger malgré l'échec afficherait la page dans une langue que
+            // le serveur n'a pas retenue : au prochain démarrage l'utilisateur
+            // retrouverait l'ancienne sans comprendre. Le choix affiché et la
+            // persistance locale sont rétablis — le « Non enregistré » posé par
+            // reportSave sur le sélecteur signale l'échec.
+            pkg.options.options.language = currentLanguage;
+            persistLanguagePreference(currentLanguage);
+            if (selectLanguage) selectLanguage.value = currentLanguage;
+        }
     }
 }
 
