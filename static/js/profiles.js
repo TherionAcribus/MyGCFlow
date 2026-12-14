@@ -13,6 +13,7 @@ import { appMode } from './app_mode.mjs';
 import { normalizeEventFlashes, normalizeOwnerFlashes } from './event_flash.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { ownerPointOptions } from './owner_model.mjs';
+import { buildPartialSections, sectionsOfPayload, PAYLOAD_SECTIONS } from './profile_diff.mjs';
 import { dnfPointOptions } from './dnf_model.mjs';
 import { normalizePosesEffects } from './poses_effects.mjs';
 import { normalizePosesNames } from './poses_names.mjs';
@@ -111,6 +112,10 @@ class ProfileManager {
         this._otherModeNames = [];
         this.hasUnsavedChanges = false;
         this._lastSavedSnapshot = null;
+        // Sections du payload à la référence « enregistrée » (chargement ou
+        // sauvegarde) : base du diff feuille par feuille de
+        // _buildProfilePayload — null tant qu'aucun thème n'est chargé.
+        this._savedSectionsBaseline = null;
         // Recalcul "dirty" débouncé en attente (cf. _bindDirtyTracking) : la
         // garde de fermeture doit pouvoir le forcer avant de décider.
         this._dirtyDebounceTimer = null;
@@ -482,7 +487,7 @@ class ProfileManager {
             this.currentProfile = { name: result.name, uid: result.uid, version: result.version };
             await this.loadProfilesList();
 
-            const saved = await this.saveProfile(this._buildProfilePayload(), { quiet: true });
+            const saved = await this.saveProfile(this._buildProfilePayload(undefined, { full: true }), { quiet: true });
             if (!saved || !saved.success) {
                 // Le profil existe mais est resté aux valeurs par défaut : le
                 // dire, sinon l'écran (inchangé) laisse croire au succès.
@@ -987,6 +992,9 @@ class ProfileManager {
     _setNoActiveProfile() {
         this.currentProfile = null;
         this.hasUnsavedChanges = false;
+        // Sans thème actif, la référence du diff n'a plus de sens : la
+        // prochaine sauvegarde (création) repartira sur un payload complet.
+        this._savedSectionsBaseline = null;
         this._updateActiveProfileHighlight();
     }
 
@@ -994,6 +1002,11 @@ class ProfileManager {
     _markSaved() {
         this.loadCurrentSettings();
         this._lastSavedSnapshot = this._dirtySnapshot(this.currentSettings);
+        // Référence du diff feuille par feuille (cf. _buildProfilePayload) :
+        // les sections du payload construit depuis cet état, par le même
+        // chemin de sérialisation que celui de la sauvegarde — une sériali-
+        // sation stable par page n'y produit jamais de fausse différence.
+        this._savedSectionsBaseline = sectionsOfPayload(this._payloadFromSettings(this.currentSettings));
         this.hasUnsavedChanges = false;
         this.updateCurrentProfileIndicator();
     }
@@ -1887,12 +1900,36 @@ class ProfileManager {
     // Extrait de saveCurrentAsProfile() pour que la création d'un profil écrive
     // exactement la même chose (cf. createProfile) : un profil créé et un profil
     // sauvegardé ne doivent pas pouvoir diverger.
-    _buildProfilePayload(nameOverride) {
+    //
+    // `full` (création, « Enregistrer sous… ») : le payload complet. Sinon,
+    // seules les feuilles modifiées depuis la référence « enregistrée »
+    // partent — le PUT ne fusionnant que les clés reçues, les blocs que cette
+    // page ne règle pas (style de parcours, flashs de l'autre mode…) ne sont
+    // jamais renvoyés tels que chargés, et ne viennent pas écraser les
+    // réglages faits depuis une autre page ouverte en parallèle.
+    _buildProfilePayload(nameOverride, { full = false } = {}) {
         // Récupérer les paramètres actuels
         this.loadCurrentSettings();
 
+        const payload = this._payloadFromSettings(this.currentSettings, nameOverride);
+        if (full) return payload;
+
+        const sections = buildPartialSections(this._savedSectionsBaseline, payload);
+        return {
+            name: payload.name,
+            uid: payload.uid,
+            version: payload.version,
+            ...(sections || {}),
+        };
+    }
+
+    // Le payload complet (toutes sections) des réglages donnés — la
+    // normalisation camelCase → snake_case de la carte comprise, partagée par
+    // la construction de la référence « enregistrée » (_markSaved) : le diff
+    // ne compare que des objets produits par ce même chemin.
+    _payloadFromSettings(settings, nameOverride) {
         // Normaliser map pour le serveur (dupliquer camelCase -> snake_case)
-        const m = this.currentSettings.map || {};
+        const m = settings.map || {};
         const mapNormalized = { ...m };
         if (m.vectorOptions) {
             mapNormalized.vector_options = {
@@ -1919,11 +1956,11 @@ class ProfileManager {
             uid: this.currentProfile ? this.currentProfile.uid : undefined,
             version: this.currentProfile ? this.currentProfile.version : undefined,
             map: mapNormalized,
-            points: this.currentSettings.points,
-            flash: this.currentSettings.flash,
-            infos: this.currentSettings.infos,
-            trail: this.currentSettings.trail,
-            zones: this.currentSettings.zones,
+            points: settings.points,
+            flash: settings.flash,
+            infos: settings.infos,
+            trail: settings.trail,
+            zones: settings.zones,
         };
     }
 
@@ -1949,11 +1986,19 @@ class ProfileManager {
             timestamp: new Date().toISOString()
         });
 
-        const result = await this.saveProfile(profileData);
+        // Sans aucune feuille modifiée, le PUT n'écrirait rien de plus que ce
+        // que le fichier contient déjà : on s'économise l'écriture (et la
+        // rotation du .bak) tout en considérant les réglages enregistrés —
+        // le toast de succès, rendu d'ordinaire par saveProfile, est repris ici.
+        const hasChanges = PAYLOAD_SECTIONS.some(key => key in profileData);
+        if (!hasChanges) this.showToast(pkg.t('Thème "${name}" sauvegardé', { name: profileData.name }), 'green');
+        const result = hasChanges ? await this.saveProfile(profileData) : { success: true };
         const saved = !!(result && result.success);
         if (saved) {
-            this._lastSavedSnapshot = this._dirtySnapshot(this.currentSettings);
-            this.hasUnsavedChanges = false;
+            // La référence devient l'état affiché complet — pas seulement le
+            // patch envoyé : le diff mesure les changements de l'utilisateur,
+            // qu'une autre page ait ou non écrit entre-temps.
+            this._markSaved();
         }
         this.updateCurrentProfileIndicator();
         return saved;
@@ -2174,7 +2219,7 @@ class ProfileManager {
             // ne les retourne pas et ils sont nécessaires pour en faire le
             // thème actif (et le mémoriser pour le prochain démarrage).
             const target = await this.apiCall(`/api/profiles/${encodeURIComponent(targetName)}`);
-            const result = await this.saveProfile(this._buildProfilePayload(target.name), { quiet: true });
+            const result = await this.saveProfile(this._buildProfilePayload(target.name, { full: true }), { quiet: true });
             if (!result || !result.success) return false;
 
             this.currentProfile = { name: target.name, uid: target.uid, version: target.version };

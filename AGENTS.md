@@ -1107,6 +1107,23 @@ les feuilles concernées). Attention aux pièges rencontrés : `exits` et
 `entrances` sont deux tables distinctes dans poses_names, et
 `poses_effects.level` est recalculé par la coercition (inutile de le muter).
 
+Côté client, la sauvegarde d'un thème n'envoie plus que les **feuilles
+modifiées** depuis le chargement ou la dernière sauvegarde (diff récursif de
+`static/js/profile_diff.mjs`, référence posée par `_markSaved` dans
+profiles.js) : chaque page sérialise le thème entier depuis `pkg.options`,
+y compris les blocs qu'elle ne règle pas — figés au chargement — et les
+renvoyer écrasait les réglages faits depuis une autre page ouverte en
+parallèle (`profile-concurrent-save.spec.mjs`). Le diff compare deux
+sérialisations issues du même chemin (`loadCurrentSettings` +
+`_payloadFromSettings`) : un bloc sans contrôle sur la page s'y sérialise de
+façon stable, ne produit jamais de différence et n'est jamais renvoyé — un
+nouveau réglage de thème n'a rien à déclarer non plus côté client. Seuls la
+création et « Enregistrer sous… » partent en payload complet
+(`{ full: true }`). Un PUT sans aucune feuille modifiée est sauté (pas
+d'écriture ni de rotation du `.bak` pour rien). Limite connue et acceptée :
+deux onglets modifiant la MÊME feuille restent en « dernier écrivain
+gagne », sans contrôle de révision.
+
 ## Parcours : itinéraires (parcours_routing.py)
 
 - Une erreur « indisponible » (réseau, 5xx) est retentée une fois, espacée
