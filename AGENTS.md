@@ -1124,6 +1124,16 @@ d'écriture ni de rotation du `.bak` pour rien). Limite connue et acceptée :
 deux onglets modifiant la MÊME feuille restent en « dernier écrivain
 gagne », sans contrôle de révision.
 
+Même famille : une lecture des réglages en échec (`catch` de
+`loadCurrentSettings`) vaut `currentSettings = null`, JAMAIS des valeurs par
+défaut de substitution — celles-ci ne décrivaient ni le thème ni l'état
+affiché, et la sauvegarde suivante les écrivait dans le thème. La sauvegarde
+refuse alors d'écrire (`_buildProfilePayload` renvoie null + toast, les trois
+appelants interrompent leur chaîne) et `_markSaved`/`_recomputeDirtyState`
+ne touchent à rien tant que la lecture échoue — la marque « modifié » reste
+allumée, direction sûre (`profile-save-protection.spec.mjs`, sabotage par
+getter qui lève sur `options.point`).
+
 ## Parcours : itinéraires (parcours_routing.py)
 
 - Une erreur « indisponible » (réseau, 5xx) est retentée une fois, espacée

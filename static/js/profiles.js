@@ -487,7 +487,8 @@ class ProfileManager {
             this.currentProfile = { name: result.name, uid: result.uid, version: result.version };
             await this.loadProfilesList();
 
-            const saved = await this.saveProfile(this._buildProfilePayload(undefined, { full: true }), { quiet: true });
+            const payload = this._buildProfilePayload(undefined, { full: true });
+            const saved = payload ? await this.saveProfile(payload, { quiet: true }) : null;
             if (!saved || !saved.success) {
                 // Le profil existe mais est resté aux valeurs par défaut : le
                 // dire, sinon l'écran (inchangé) laisse croire au succès.
@@ -1001,6 +1002,12 @@ class ProfileManager {
     // Snapshot des réglages actuels comme référence "sauvegardée" (après chargement/sauvegarde d'un profil)
     _markSaved() {
         this.loadCurrentSettings();
+        if (!this.currentSettings) {
+            // Lecture en échec : ne rien marquer — ni la référence du diff
+            // (inconstructible), ni « enregistré » (la marque « modifié »
+            // reste allumée, direction sûre).
+            return;
+        }
         this._lastSavedSnapshot = this._dirtySnapshot(this.currentSettings);
         // Référence du diff feuille par feuille (cf. _buildProfilePayload) :
         // les sections du payload construit depuis cet état, par le même
@@ -1078,6 +1085,7 @@ class ProfileManager {
     _recomputeDirtyState() {
         if (!this.currentProfile) return;
         this.loadCurrentSettings();
+        if (!this.currentSettings) return;
         const dirty = this._dirtySnapshot(this.currentSettings) !== this._lastSavedSnapshot;
         if (dirty !== this.hasUnsavedChanges) {
             this.hasUnsavedChanges = dirty;
@@ -1796,28 +1804,13 @@ class ProfileManager {
 
         } catch (error) {
             console.error('Erreur lors du chargement des paramètres actuels:', error);
-            // Valeurs par défaut en cas d'erreur
-            this.currentSettings = {
-                map: {
-                    tile_provider: 'OSM'
-                },
-                points: {
-                    size: 8,
-                    color: '#ff5722',
-                    shape: 'circle',
-                    halo: false,
-                    border_color: '#000000',
-                    border_size: 0,
-                    fill_color_type: 'fix',
-                    border_color_type: 'fix'
-                },
-                flash: {
-                    mode: 'circle',
-                    duration: 1000,
-                    size: 50,
-                    color: '#FF00FF'
-                }
-            };
+            // null = illisible, JAMAIS de valeurs par défaut de substitution :
+            // elles ne décrivaient ni le thème ni l'état affiché, et la
+            // sauvegarde suivante les écrivait dans le thème — un diff n'y
+            // change rien, elles diffèrent de la référence feuille par feuille.
+            // La sauvegarde refuse d'écrire tant que la lecture échoue
+            // (cf. _buildProfilePayload).
+            this.currentSettings = null;
         }
     }
 
@@ -1911,6 +1904,15 @@ class ProfileManager {
         // Récupérer les paramètres actuels
         this.loadCurrentSettings();
 
+        if (!this.currentSettings) {
+            // Lecture en échec (journalisée dans loadCurrentSettings) : écrire
+            // quand même enverrait des valeurs sans rapport avec l'état affiché.
+            // null plutôt qu'une exception : chaque appelant interrompt sa
+            // chaîne proprement (création déjà faite côté serveur, etc.).
+            this.showToast(pkg.t('Lecture des réglages impossible : sauvegarde annulée'), 'red');
+            return null;
+        }
+
         const payload = this._payloadFromSettings(this.currentSettings, nameOverride);
         if (full) return payload;
 
@@ -1976,6 +1978,8 @@ class ProfileManager {
         }
 
         const profileData = this._buildProfilePayload();
+        // null : lecture impossible, le toast l'a déjà dit — rien n'est écrit.
+        if (!profileData) return false;
 
         dbgProfiles('💾 SAUVEGARDE PROFIL - Données complètes:', {
             profile_name: profileData.name,
@@ -2219,7 +2223,9 @@ class ProfileManager {
             // ne les retourne pas et ils sont nécessaires pour en faire le
             // thème actif (et le mémoriser pour le prochain démarrage).
             const target = await this.apiCall(`/api/profiles/${encodeURIComponent(targetName)}`);
-            const result = await this.saveProfile(this._buildProfilePayload(target.name, { full: true }), { quiet: true });
+            const payload = this._buildProfilePayload(target.name, { full: true });
+            if (!payload) return false;
+            const result = await this.saveProfile(payload, { quiet: true });
             if (!result || !result.success) return false;
 
             this.currentProfile = { name: target.name, uid: target.uid, version: target.version };
