@@ -203,6 +203,48 @@ class ThemeCoercionTests(unittest.TestCase):
         self.assertEqual(coerce_settings({}).theme, "system")
 
 
+class LanguageCoercionTests(unittest.TestCase):
+    """La langue enregistrée doit toujours être une langue de l'application.
+
+    Sans validation, un settings.json édité à la main (ou un client inconnu)
+    pouvait y déposer n'importe quoi : une valeur non textuelle faisait
+    échouer `set_cookie` à CHAQUE lecture de /api/settings, de façon
+    persistante, et une langue inconnue laissait le sélecteur vide.
+    """
+
+    def test_supported_languages_are_kept(self):
+        for lang in ("de", "en", "fr"):
+            self.assertEqual(coerce_settings({"language": lang}).language, lang)
+
+    def test_an_unknown_language_falls_back_to_french(self):
+        self.assertEqual(coerce_settings({"language": "klingon"}).language, "fr")
+        self.assertEqual(coerce_settings({}).language, "fr")
+
+    def test_a_non_string_language_falls_back_to_french(self):
+        for value in (123, ["en"], {"lang": "en"}, None, True):
+            self.assertEqual(coerce_settings({"language": value}).language, "fr")
+
+
+class ProfileUidCoercionTests(unittest.TestCase):
+    """Les références de thèmes sont des chaînes ou None, jamais autre chose.
+
+    Une liste ou un objet dans settings.json (édition manuelle) faisait échouer
+    le nettoyage des références (« unhashable type ») à chaque démarrage.
+    """
+
+    KEYS = ("default_profile_uid", "last_profile_uid", "evolution_default_profile_uid",
+            "evolution_last_profile_uid", "poses_last_profile_uid", "parcours_last_profile_uid")
+
+    def test_non_string_uids_are_dropped(self):
+        for key in self.KEYS:
+            for value in ({"a": 1}, ["x"], 42, True):
+                self.assertIsNone(coerce_settings({key: value}).__getattribute__(key), key)
+
+    def test_string_uids_are_kept(self):
+        for key in self.KEYS:
+            self.assertEqual(coerce_settings({key: "abc123"}).__getattribute__(key), "abc123", key)
+
+
 class EvolutionInfosTemplateTests(unittest.TestCase):
     """Modèle de la ligne d'infos du mode Évolution, lu depuis le disque.
 
@@ -578,6 +620,101 @@ class RecordingConfiguredFlagTests(unittest.TestCase):
 
     def test_a_recording_block_on_disk_counts_as_configured(self):
         self.assertTrue(coerce_settings({"recording": {"fps": 24}}).recording_configured)
+
+
+class LanguageAndUidApiTests(unittest.TestCase):
+    """Validation de la langue et des références de thèmes au PUT.
+
+    Les valeurs invalides sont ignorées (la valeur enregistrée fait foi) :
+    elles ne doivent ni être stockées, ni casser la lecture suivante.
+    """
+
+    def setUp(self):
+        # Même isolation que SettingsApiTests : sans redirection des constantes
+        # de module, le test écrirait dans la configuration réelle.
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-lang-uid-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+
+        from blueprints import profiles as profiles_bp_module
+
+        patcher = mock.patch.object(profiles_bp_module, 'settings_manager', self.manager)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.app = Flask(__name__)
+        self.app.register_blueprint(profiles_bp_module.profiles_bp)
+        self.client = self.app.test_client()
+
+    def _language(self):
+        return self.client.get('/api/settings').get_json()['language']
+
+    def test_an_unsupported_language_is_ignored(self):
+        self.client.put('/api/settings', json={'language': 'en'})
+        self.assertEqual(self._language(), 'en')
+        for body in ({'language': 'klingon'}, {'language': 123}, {'language': ['en']},
+                     {'language': {'lang': 'en'}}, {'language': True}):
+            self.assertEqual(self.client.put('/api/settings', json=body).status_code, 200, body)
+            self.assertEqual(self._language(), 'en', body)
+        # La valeur stockée elle-même est propre : pas de reliquat invalide.
+        self.assertEqual(settings_manager.read_json(settings_manager.SETTINGS_PATH)['language'], 'en')
+
+    def test_a_non_string_profile_uid_is_ignored(self):
+        uid = self.manager.create_profile("Alpha").uid
+        self.assertEqual(self.client.put('/api/settings', json={'default_profile_uid': uid}).status_code, 200)
+        self.assertEqual(self.client.get('/api/settings').get_json()['default_profile_uid'], uid)
+        for body in ({'default_profile_uid': {'a': 1}}, {'default_profile_uid': [uid]},
+                     {'default_profile_uid': 42}):
+            self.assertEqual(self.client.put('/api/settings', json=body).status_code, 200, body)
+            self.assertEqual(self.client.get('/api/settings').get_json()['default_profile_uid'], uid, body)
+
+    def test_null_clears_a_profile_uid(self):
+        uid = self.manager.create_profile("Alpha").uid
+        self.client.put('/api/settings', json={'last_profile_uid': uid})
+        self.assertEqual(self.client.get('/api/settings').get_json()['last_profile_uid'], uid)
+        self.client.put('/api/settings', json={'last_profile_uid': None})
+        self.assertIsNone(self.client.get('/api/settings').get_json()['last_profile_uid'])
+
+    def test_a_string_profile_uid_is_accepted_on_every_key(self):
+        uid = self.manager.create_profile("Alpha").uid
+        evolution_uid = self.manager.create_profile("Evol", mode="evolution").uid
+        pairs = [('default_profile_uid', uid), ('last_profile_uid', uid),
+                 ('evolution_default_profile_uid', evolution_uid),
+                 ('evolution_last_profile_uid', evolution_uid),
+                 ('poses_last_profile_uid', uid), ('parcours_last_profile_uid', uid)]
+        for key, value in pairs:
+            self.assertEqual(self.client.put('/api/settings', json={key: value}).status_code, 200, key)
+            self.assertEqual(self.client.get('/api/settings').get_json()[key], value, key)
+        for key, value in pairs:
+            for bad in ({'a': 1}, [1], 42):
+                self.client.put('/api/settings', json={key: bad})
+                self.assertEqual(self.client.get('/api/settings').get_json()[key], value, key)
+
+    def test_a_corrupt_uid_in_the_file_does_not_break_reads(self):
+        # Simule une édition manuelle fautive : la lecture ne doit pas lever,
+        # et la valeur invalide est ignorée (pas de crash « unhashable type »).
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            'default_profile_uid': {'a': 1},
+            'last_profile_uid': ['x'],
+            'examples_seeded': True,
+            'examples_version': settings_manager.EXAMPLES_VERSION,
+        })
+        settings = self.manager.get_app_settings()
+        self.assertIsNone(settings.default_profile_uid)
+        self.assertIsNone(settings.last_profile_uid)
+        self.assertEqual(self.client.get('/api/settings').status_code, 200)
 
 
 class SettingsApiTests(unittest.TestCase):

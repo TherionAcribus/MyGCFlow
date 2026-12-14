@@ -325,7 +325,15 @@ fusionné au premier niveau seulement : `{"stats": {"enabled": false}}` garde
 les panneaux, mais `panels`, s'il est envoyé, remplace la liste. Les valeurs
 sont bornées côté serveur (`coerce_recording_settings`,
 `coerce_animation_settings`) : `settings.json` est éditable à la main et ne doit
-pas pouvoir produire un enregistrement ou une animation impossible.
+pas pouvoir produire un enregistrement ou une animation impossible. Deux
+contrôles du même genre, au PUT comme à la relecture : `language` doit être une
+langue de l'application (`SUPPORTED_LANGUAGES` de `settings_manager.py`, la
+liste canonique reprise par `BABEL_SUPPORTED_LOCALES` — une valeur inconnue ou
+non textuelle partait sinon telle quelle dans le cookie de langue, jusqu'à
+faire échouer chaque lecture) et les six références de thèmes
+(`*_profile_uid`) sont des chaînes ou None, tout autre type étant ignoré (une
+liste ou un objet faisait échouer le nettoyage des références à chaque
+démarrage).
 
 Un patch partiel relit forcément les champs absents de la requête. Cette lecture
 et l'écriture qui suit passent par `SettingsManager.update_app_settings()`, qui

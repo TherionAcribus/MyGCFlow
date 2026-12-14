@@ -1349,6 +1349,23 @@ ZONE_LAYER_LEGEND_POSITIONS = ("bottom-left", "bottom-right", "top-left", "top-r
 
 
 THEMES = ("system", "light", "dark")
+
+# Langues de l'application : la source de vérité, reprise par config.py
+# (BABEL_SUPPORTED_LOCALES) — ajouter une langue la déclare donc ici, dans
+# le sélecteur de l'onglet Préférences et dans translations/.
+SUPPORTED_LANGUAGES = ("de", "en", "fr")
+DEFAULT_LANGUAGE = "fr"
+
+
+def coerce_language(value, default: str = DEFAULT_LANGUAGE) -> str:
+    """Langue ramenée à celles de l'application ; toute autre valeur → `default`.
+
+    Non négociable à la relecture : `language` part tel quel dans un cookie à
+    chaque réponse de /api/settings, et une valeur non textuelle (settings.json
+    édité à la main) y faisait échouer `set_cookie` — donc chaque lecture —
+    de façon persistante.
+    """
+    return value if value in SUPPORTED_LANGUAGES else default
 RECORDING_MODES = ("mediarecorder", "images")
 # Fidélité de couleur de l'encodage final. Miroir de COLOR_FIDELITIES dans
 # capture.py (qui fait la conversion en pix_fmt) et static/js/color_fidelity.mjs.
@@ -1675,7 +1692,7 @@ def coerce_settings(d: dict) -> AppSettings:
             source_version = int(float(d.get("version", 1)))
         except (TypeError, ValueError):
             source_version = 1
-        s.language = d.get("language", s.language)
+        s.language = coerce_language(d.get("language"), s.language)
         s.check_updates = bool(d.get("check_updates", s.check_updates))
         s.last_update_check = _coerce_optional_str(d.get("last_update_check"))
         s.skipped_update_version = _coerce_optional_str(d.get("skipped_update_version"))
@@ -1756,11 +1773,11 @@ def coerce_settings(d: dict) -> AppSettings:
             # écraserait le cadrage réglé à la main.
             s.map_framing = "custom"
 
-        if d.get("default_profile_uid"):
-            s.default_profile_uid = d.get("default_profile_uid")
-
-        if d.get("last_profile_uid"):
-            s.last_profile_uid = d.get("last_profile_uid")
+        # Chaîne ou None, comme les quatre références ci-dessous : une liste
+        # ou un objet (édition manuelle) faisait échouer le nettoyage des
+        # références (« unhashable type ») à chaque lecture.
+        s.default_profile_uid = _coerce_optional_str(d.get("default_profile_uid"))
+        s.last_profile_uid = _coerce_optional_str(d.get("last_profile_uid"))
 
         s.evolution_default_profile_uid = _coerce_optional_str(d.get("evolution_default_profile_uid"))
         s.evolution_last_profile_uid = _coerce_optional_str(d.get("evolution_last_profile_uid"))

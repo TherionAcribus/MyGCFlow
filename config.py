@@ -1,6 +1,9 @@
 import os
 
 import paths
+# Liste canonique dans settings_manager : c'est lui qui valide la préférence
+# `language` à la relecture, les deux doivent toujours correspondre.
+from settings_manager import SUPPORTED_LANGUAGES
 from version import __version__
 
 
@@ -13,7 +16,7 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     BABEL_DEFAULT_LOCALE = 'fr'
-    BABEL_SUPPORTED_LOCALES = ['de', 'en', 'fr']
+    BABEL_SUPPORTED_LOCALES = list(SUPPORTED_LANGUAGES)
     BABEL_TRANSLATION_DIRECTORIES = 'translations'
     APP_VERSION = __version__
     # Contact de l'auteur (questions, problèmes, suggestions), affiché au pied

@@ -24,6 +24,7 @@ from settings_manager import (
     coerce_discovery_sources,
     coerce_evolution_animation,
     coerce_infos_template,
+    coerce_language,
     coerce_locationless_display,
     coerce_map_center,
     coerce_map_framing,
@@ -63,6 +64,27 @@ def _merge_known_keys(target: dict, patch) -> None:
             _merge_known_keys(target[key], value)
         else:
             target[key] = value
+
+
+def _uid_patch_value(data: dict, key: str, current):
+    """Valeur d'une référence de thème (`*_profile_uid`) pour le patch partiel.
+
+    Une chaîne remplace la référence, None l'efface, et tout autre type est
+    ignoré — la valeur enregistrée fait foi. Sans ce contrôle, une liste ou un
+    objet partait dans settings.json et faisait échouer chaque lecture du
+    nettoyage des références (« unhashable type »). La clé absente ne change
+    rien : un PUT partiel ne doit pas effacer la référence.
+    """
+    if key not in data:
+        return current
+    raw = data.get(key)
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        return raw or None
+    return current
+
+
 settings_manager = get_settings_manager()
 
 
@@ -163,7 +185,12 @@ def api_put_settings():
     data = request.get_json(silent=True) or {}
 
     def merge(current: AppSettings) -> AppSettings:
-        language = data.get('language', current.language)
+        # Validée comme à la relecture du fichier : une langue inconnue ou non
+        # textuelle est ignorée (la valeur enregistrée fait foi) plutôt que
+        # stockée — elle partirait sinon telle quelle dans le cookie de langue.
+        language = current.language
+        if 'language' in data:
+            language = coerce_language(data.get('language'), current.language)
         check_updates = bool(data.get('check_updates', current.check_updates))
         theme = coerce_theme(data.get('theme'), current.theme) if 'theme' in data else current.theme
         date_format = (
@@ -268,9 +295,8 @@ def api_put_settings():
             # Patch partiel : un champ absent (mode, exclusions) garde sa valeur.
             poses_names_privacy = coerce_names_privacy(
                 data.get('poses_names_privacy'), current.poses_names_privacy)
-        poses_last_profile_uid = current.poses_last_profile_uid
-        if 'poses_last_profile_uid' in data:
-            poses_last_profile_uid = data.get('poses_last_profile_uid')
+        poses_last_profile_uid = _uid_patch_value(
+            data, 'poses_last_profile_uid', current.poses_last_profile_uid)
 
         # Page Parcours : même règle que Mes poses (patchs partiels).
         parcours_animation = current.parcours_animation
@@ -293,31 +319,26 @@ def api_put_settings():
         parcours_routing = current.parcours_routing
         if 'parcours_routing' in data:
             parcours_routing = coerce_parcours_routing(data.get('parcours_routing'), current.parcours_routing)
-        parcours_last_profile_uid = current.parcours_last_profile_uid
-        if 'parcours_last_profile_uid' in data:
-            parcours_last_profile_uid = data.get('parcours_last_profile_uid')
+        parcours_last_profile_uid = _uid_patch_value(
+            data, 'parcours_last_profile_uid', current.parcours_last_profile_uid)
 
         # Ne modifier default_profile_uid que si le client l'a explicitement envoyé
         # (sinon un PUT partiel effacerait silencieusement le profil par défaut).
-        default_profile_uid = current.default_profile_uid
-        if 'default_profile_uid' in data:
-            default_profile_uid = data.get('default_profile_uid')
+        default_profile_uid = _uid_patch_value(
+            data, 'default_profile_uid', current.default_profile_uid)
 
         # Même règle pour le dernier profil actif : il n'est réécrit que si le
         # client l'envoie, sinon la moindre écriture d'une autre préférence
         # ferait oublier quel profil restaurer au prochain démarrage.
-        last_profile_uid = current.last_profile_uid
-        if 'last_profile_uid' in data:
-            last_profile_uid = data.get('last_profile_uid')
+        last_profile_uid = _uid_patch_value(
+            data, 'last_profile_uid', current.last_profile_uid)
 
         # Thème par défaut et dernier thème actif de la page /evolution : mêmes
         # règles que les deux clés du mode principal ci-dessus.
-        evolution_default_profile_uid = current.evolution_default_profile_uid
-        if 'evolution_default_profile_uid' in data:
-            evolution_default_profile_uid = data.get('evolution_default_profile_uid')
-        evolution_last_profile_uid = current.evolution_last_profile_uid
-        if 'evolution_last_profile_uid' in data:
-            evolution_last_profile_uid = data.get('evolution_last_profile_uid')
+        evolution_default_profile_uid = _uid_patch_value(
+            data, 'evolution_default_profile_uid', current.evolution_default_profile_uid)
+        evolution_last_profile_uid = _uid_patch_value(
+            data, 'evolution_last_profile_uid', current.evolution_last_profile_uid)
 
         # « Démarrer sur ce thème » : l'interrupteur n'est réécrit que si le
         # client l'envoie, comme les deux uid de profil ci-dessus.
