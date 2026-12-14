@@ -7,7 +7,9 @@ from pathlib import Path
 from unittest import mock
 
 import settings_manager
-from settings_manager import CorruptProfileError, SettingsManager, atomic_write, backup_path
+from settings_manager import (
+    CorruptProfileError, SettingsManager, atomic_write, backup_path, corrupt_side_path,
+)
 
 
 class AtomicWriteTests(unittest.TestCase):
@@ -128,6 +130,182 @@ class ProfileFilesCleanupTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(len(errors), 5)
         self.assertEqual(self.manager.load_profile("Gamma").uid, results[0].uid)
+
+
+class ProfileTrashDeletionTests(unittest.TestCase):
+    """La suppression d'un thème passe par la Corbeille quand elle existe."""
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-profile-trash-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+        self.profiles_dir = tmp / "profiles"
+
+    def _patch_trash(self, recoverable=True):
+        # send_to_trash factice : il supprime vraiment le fichier (comme le
+        # ferait la Corbeille) mais sans toucher à celle de la machine.
+        def trash(path):
+            Path(path).unlink(missing_ok=True)
+            return recoverable
+
+        patcher = mock.patch.object(settings_manager.recycle_bin, "send_to_trash")
+        trash_mock = patcher.start()
+        trash_mock.side_effect = trash
+        self.addCleanup(patcher.stop)
+        return trash_mock
+
+    def _saved_twice(self, name="Alpha"):
+        prof = self.manager.create_profile(name)
+        self.manager.save_profile(prof)  # seconde écriture : .bak présent
+        return self.profiles_dir / f"{name}.json"
+
+    def test_delete_sends_the_theme_to_the_recycle_bin(self):
+        path = self._saved_twice()
+        trash = self._patch_trash(recoverable=True)
+
+        self.assertTrue(self.manager.delete_profile("Alpha"))
+
+        self.assertFalse(path.exists())
+        self.assertEqual(Path(trash.call_args_list[0].args[0]), path)
+
+    def test_delete_reports_a_permanent_deletion_when_trash_is_missing(self):
+        self._saved_twice()
+        self._patch_trash(recoverable=False)
+
+        self.assertFalse(self.manager.delete_profile("Alpha"))
+
+    def test_delete_takes_the_backup_and_corrupt_files_along(self):
+        path = self._saved_twice()
+        corrupt = corrupt_side_path(path)
+        corrupt.write_text("{corrompu", encoding="utf-8")
+        trash = self._patch_trash()
+
+        self.manager.delete_profile("Alpha")
+
+        trashed = {Path(call.args[0]) for call in trash.call_args_list}
+        self.assertEqual(trashed, {path, backup_path(path), corrupt})
+        self.assertFalse(backup_path(path).exists())
+        self.assertFalse(corrupt.exists())
+
+    def test_a_locked_file_raises_and_nothing_is_removed(self):
+        path = self._saved_twice()
+        patcher = mock.patch.object(
+            settings_manager.recycle_bin, "send_to_trash", side_effect=OSError("verrouillé"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        with self.assertRaises(OSError):
+            self.manager.delete_profile("Alpha")
+
+        self.assertTrue(path.exists())
+        self.assertTrue(backup_path(path).exists())
+
+    def test_a_missing_side_file_does_not_block_the_deletion(self):
+        # Un .corrupt verrouillé ne doit pas faire échouer une suppression
+        # dont le fichier principal est déjà parti.
+        path = self._saved_twice()
+        corrupt = corrupt_side_path(path)
+        corrupt.write_text("{corrompu", encoding="utf-8")
+        real_unlink = Path.unlink
+
+        def trash(p):
+            p = Path(p)
+            if p == corrupt:
+                raise OSError("verrouillé")
+            real_unlink(p, missing_ok=True)
+            return True
+
+        patcher = mock.patch.object(settings_manager.recycle_bin, "send_to_trash")
+        trash_mock = patcher.start()
+        trash_mock.side_effect = trash
+        self.addCleanup(patcher.stop)
+
+        self.assertTrue(self.manager.delete_profile("Alpha"))
+        self.assertFalse(path.exists())
+        self.assertTrue(corrupt.exists())  # resté en place, signalé dans les logs
+
+    def test_rename_does_not_use_the_recycle_bin(self):
+        old = self._saved_twice()
+        trash = self._patch_trash()
+
+        self.manager.rename_profile("Alpha", "Beta")
+
+        # Un renommage n'a rien à recycler : le contenu est déjà réécrit sous
+        # le nouveau nom, la Corbeille n'aurait qu'un doublon à y faire.
+        trash.assert_not_called()
+        self.assertFalse(old.exists())
+        self.assertTrue((self.profiles_dir / "Beta.json").exists())
+
+
+class DeleteProfileApiTests(unittest.TestCase):
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp(prefix="mygcflow-profile-delete-api-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        for name, value in {
+            "CONFIG_DIR": tmp,
+            "PROFILES_DIR": tmp / "profiles",
+            "SETTINGS_PATH": tmp / "settings.json",
+        }.items():
+            patcher = mock.patch.object(settings_manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        settings_manager.write_json(settings_manager.SETTINGS_PATH, {
+            "examples_seeded": True,
+            "examples_version": settings_manager.EXAMPLES_VERSION,
+        })
+        self.manager = SettingsManager()
+
+        # Import tardif, sous les constantes redirigées : le blueprint
+        # construit un SettingsManager au moment de son import.
+        from flask import Flask
+        from blueprints import profiles as profiles_bp_module
+
+        patcher = mock.patch.object(profiles_bp_module, 'settings_manager', self.manager)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        app = Flask(__name__)
+        app.register_blueprint(profiles_bp_module.profiles_bp)
+        self.client = app.test_client()
+
+        self.manager.create_profile("Alpha")
+
+    def test_delete_reports_whether_the_theme_is_recoverable(self):
+        with mock.patch.object(
+                settings_manager.recycle_bin, "send_to_trash", return_value=True):
+            response = self.client.delete("/api/profiles/Alpha")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()["recoverable"])
+
+    def test_delete_reports_a_permanent_deletion(self):
+        with mock.patch.object(
+                settings_manager.recycle_bin, "send_to_trash", return_value=False):
+            response = self.client.delete("/api/profiles/Alpha")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.get_json()["recoverable"])
+
+    def test_a_locked_file_is_a_409_with_an_explicit_message(self):
+        with mock.patch.object(
+                settings_manager.recycle_bin, "send_to_trash", side_effect=OSError("verrouillé")):
+            response = self.client.delete("/api/profiles/Alpha")
+
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(response.get_json()["success"])
+        self.assertIn("ouvert dans un autre programme", response.get_json()["message"])
 
 
 class CorruptJsonRecoveryTests(unittest.TestCase):

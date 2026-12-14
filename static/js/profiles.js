@@ -553,7 +553,9 @@ class ProfileManager {
         try {
             const result = await this.apiCall(`/api/profiles/${encodeURIComponent(name)}`, 'DELETE');
             if (result.success) {
-                this.showToast(pkg.t('Thème "${name}" supprimé', { name }), 'orange');
+                this.showToast(result.recoverable
+                    ? pkg.t('Thème "${name}" envoyé à la Corbeille', { name })
+                    : pkg.t('Thème "${name}" supprimé', { name }), 'orange');
                 // Le profil par défaut mémorisé n'existe plus : le serveur ne
                 // saura plus résoudre son UID en nom.
                 if (this._defaultProfileName === name) {

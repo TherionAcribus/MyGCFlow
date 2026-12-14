@@ -345,10 +345,15 @@ def api_transfer_profile(name: str):
 @profiles_bp.route('/api/profiles/<name>', methods=['DELETE'])
 def api_delete_profile(name: str):
     try:
-        settings_manager.delete_profile(name)
+        recoverable = settings_manager.delete_profile(name)
     except FileNotFoundError as e:
         return jsonify({'success': False, 'message': str(e)}), 404
-    return jsonify({'success': True})
+    except OSError:
+        # Typiquement : le fichier du thème est ouvert dans un autre programme.
+        return jsonify({'success': False, 'message': _(
+            "Impossible de supprimer ce thème : il est peut-être ouvert dans un autre programme."
+        )}), 409
+    return jsonify({'success': True, 'recoverable': recoverable})
 
 
 @profiles_bp.route('/api/profiles/<name>/reset', methods=['POST'])

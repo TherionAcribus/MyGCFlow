@@ -26,6 +26,13 @@ def send_to_trash(path) -> bool:
     False s'il a été supprimé définitivement. Lève OSError si rien n'a pu être
     supprimé."""
     path = os.path.abspath(str(path))
+    # MYGCFLOW_TRASH_DISABLED : les suites de tests (pytest, serveur e2e)
+    # suppriment des centaines de fichiers jetables qui encombreraient la
+    # Corbeille réelle de la machine de développement.
+    if os.environ.get("MYGCFLOW_TRASH_DISABLED"):
+        if os.path.exists(path):
+            os.remove(path)
+        return False
     if os.name == "nt":
         try:
             if _recycle_windows(path) and not os.path.exists(path):

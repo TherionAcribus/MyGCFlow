@@ -27,6 +27,9 @@ os.environ["MYGCFLOW_DATA_DIR"] = str(RUNTIME)
 # dans %APPDATA%\MyGCFlow, c'est-à-dire dans la configuration réelle.
 CONFIG_DIR = RUNTIME / "config"
 os.environ["MYGCFLOW_CONFIG_DIR"] = str(CONFIG_DIR)
+# Les suppressions de thèmes/vidéos des specs partiraient dans la Corbeille
+# réelle de la machine : en e2e, la suppression est définitive.
+os.environ["MYGCFLOW_TRASH_DISABLED"] = "1"
 
 # Préférences de départ du runtime. `check_updates` est désactivé : la
 # vérification de version interroge le réseau au démarrage et ouvre une modale

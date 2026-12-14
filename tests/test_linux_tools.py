@@ -158,6 +158,12 @@ class SendToTrashLinuxTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.base, True)
         self.target = self.base / "video.mp4"
         self.target.write_text("données", encoding="utf-8")
+        # La suite pytest désactive la Corbeille globalement (conftest.py) ;
+        # ces tests vérifient send_to_trash lui-même, ils la réactivent.
+        env = mock.patch.dict(os.environ)
+        env.start()
+        os.environ.pop("MYGCFLOW_TRASH_DISABLED", None)
+        self.addCleanup(env.stop)
         _hors_windows(self)
 
     def _fake_trash(self, cmd, **kwargs):

@@ -15,6 +15,8 @@ from typing import Callable, Dict, Tuple, Optional, List
 
 from werkzeug.utils import secure_filename
 
+import recycle_bin
+
 from event_flash import (
     coerce_event_flashes, coerce_owner_flashes, event_flash_defaults, owner_flash_defaults,
     scale_event_flash_sizes, scale_owner_flash_sizes,
@@ -4155,20 +4157,43 @@ class SettingsManager:
         return prof
 
     @_profiles_locked
-    def delete_profile(self, name: str) -> None:
-        # Une suppression sur un profil absent est signalée (comme load_profile
-        # et rename_profile) : sans cela l'appelant croit avoir supprimé un
-        # profil qui n'a jamais existé, ce qui masque une désynchronisation
-        # entre la liste affichée et le disque.
+    def delete_profile(self, name: str) -> bool:
+        """Supprime un thème. Renvoie True s'il est récupérable dans la Corbeille.
+
+        La Corbeille d'abord (comme pour les vidéos) : un thème supprimé par
+        erreur — ou un exemple effacé pour rien — se récupère ; à défaut
+        d'elle la suppression est définitive, ce que le retour permet
+        d'annoncer honnêtement. OSError (fichier verrouillé) remonte : rien
+        n'est supprimé, l'appelant l'explique.
+
+        Une suppression sur un profil absent est signalée (comme load_profile
+        et rename_profile) : sans cela l'appelant croit avoir supprimé un
+        profil qui n'a jamais existé, ce qui masque une désynchronisation
+        entre la liste affichée et le disque.
+        """
         path = self._profile_path(name)
         if not path.exists():
             raise FileNotFoundError(_tr("Thème '%(name)s' introuvable", name=name))
-        self._remove_profile_file(path)
+        recoverable = recycle_bin.send_to_trash(path)
+        # Le .bak laissé par atomic_write() et l'éventuel .corrupt suivent leur
+        # thème : sinon ils restent indéfiniment dans le dossier, invisibles
+        # (list_profiles ne lit que les *.json) et jamais réutilisés. En
+        # meilleur effort — un verrou sur l'un d'eux ne doit pas faire échouer
+        # une suppression déjà faite.
+        for side in (backup_path(path), corrupt_side_path(path)):
+            if side.exists():
+                try:
+                    recycle_bin.send_to_trash(side)
+                except OSError:
+                    logging.getLogger(__name__).warning("Fichier %s non supprimé", side)
+        self._invalidate_profile_cache()
+        return recoverable
 
     def _remove_profile_file(self, path: Path) -> None:
-        # Le .bak laissé par atomic_write() et l'éventuel .corrupt partent avec
-        # leur thème : sinon ils restent indéfiniment dans le dossier,
-        # invisibles (list_profiles ne lit que les *.json) et jamais réutilisés.
+        # Suppression définitive réservée aux déplacements internes (renommage :
+        # le contenu est déjà réécrit sous le nouveau nom, rien n'est perdu —
+        # la Corbeille n'aurait qu'un doublon à y faire). Le .bak et
+        # l'éventuel .corrupt partent avec le fichier.
         path.unlink()
         backup_path(path).unlink(missing_ok=True)
         corrupt_side_path(path).unlink(missing_ok=True)

@@ -776,7 +776,7 @@ Autres repères :
   s'enregistre en temps réel (durée minimale 6 s) puis passe par
   `/process_recorded_video` : attendre `getStatsPageSnapshot().video.phase
   === 'done'` et supprimer le MP4 (`video.folder` / `video.file`) par `fs`
-  — pas par `/api/videos/delete`, qui l'enverrait dans la Corbeille.
+  — `/api/videos/delete` convient aussi depuis que MYGCFLOW_TRASH_DISABLED est posé en e2e.
   Date du jour (périodes relatives, « à date », série en cours) :
   `page.clock.setFixedTime` avant d'ouvrir la page — mais pas pour aller
   ensuite sur la carte : son sélecteur de dates (Tempus Dominus) lève
@@ -1133,6 +1133,21 @@ appelants interrompent leur chaîne) et `_markSaved`/`_recomputeDirtyState`
 ne touchent à rien tant que la lecture échoue — la marque « modifié » reste
 allumée, direction sûre (`profile-save-protection.spec.mjs`, sabotage par
 getter qui lève sur `options.point`).
+
+Même famille : la suppression d'un thème passe par la Corbeille du système
+(`recycle_bin.send_to_trash`, comme les vidéos) — un thème effacé par erreur
+se récupère ; à défaut de Corbeille elle est définitive et le serveur renvoie
+`recoverable: false` pour que le toast l'annonce honnêtement. OSError
+(fichier verrouillé) → 409, rien n'est supprimé. Le `.bak` et l'éventuel
+`.corrupt` suivent le thème en meilleur effort. Le RENOMMAGE n'utilise pas
+la Corbeille (`_remove_profile_file` reste un unlink) : le contenu est déjà
+réécrit sous le nouveau nom, la Corbeille n'aurait qu'un doublon. Tests :
+mocker `settings_manager.recycle_bin.send_to_trash` — la vraie Corbeille de
+la machine ne doit jamais recevoir les fichiers jetables des tests, c'est
+pourquoi `MYGCFLOW_TRASH_DISABLED=1` est posé dans tests/conftest.py et
+tests/e2e/run_server.py (suppression définitive dans toute la batterie) ;
+test_linux_tools.py, qui vérifie send_to_trash lui-même, retire cette
+variable dans son setUp.
 
 ## Parcours : itinéraires (parcours_routing.py)
 
