@@ -29,6 +29,7 @@ import urllib.request
 import webbrowser
 from logging.handlers import RotatingFileHandler
 
+import migrations
 import paths
 from version import __version__
 
@@ -55,6 +56,13 @@ _LABELS = {
                 "Il sera interrompu si vous quittez maintenant.\n\nQuitter quand même ?",
         "no_port": "Impossible de démarrer MyGCFlow : aucun port libre entre {first} et {last}.",
         "crash": "MyGCFlow n'a pas pu démarrer :\n{error}\n\nDétails dans le journal :\n{log}",
+        "newer_schema": "Vos données ont été migrées par une version plus récente de MyGCFlow "
+                        "(schéma v{current}). Cette version n'est compatible qu'avec le schéma "
+                        "v{supported} ou antérieur.\n\nPour protéger vos données, MyGCFlow ne "
+                        "démarrera pas. La base n'a pas été modifiée. Réinstallez la version la "
+                        "plus récente. Si vous devez utiliser cette version plus ancienne, restaurez d'abord "
+                        "la sauvegarde de la base créée avant la migration.\n\n"
+                        "Dossier des données :\n{data}\n\nDétails dans le journal :\n{log}",
     },
     "en": {
         "open": "Open MyGCFlow",
@@ -66,6 +74,12 @@ _LABELS = {
                 "It will be interrupted if you quit now.\n\nQuit anyway?",
         "no_port": "MyGCFlow cannot start: no free port between {first} and {last}.",
         "crash": "MyGCFlow could not start:\n{error}\n\nDetails in the log file:\n{log}",
+        "newer_schema": "Your data was migrated by a newer version of MyGCFlow (schema v{current}). "
+                        "This version is only compatible with schema v{supported} or older.\n\n"
+                        "To protect your data, MyGCFlow will not start. The database was not modified. "
+                        "Reinstall the latest version. If you must use this older version, restore "
+                        "the database backup created before the migration first.\n\n"
+                        "Data folder:\n{data}\n\nDetails in the log file:\n{log}",
     },
     "de": {
         "open": "MyGCFlow öffnen",
@@ -77,6 +91,13 @@ _LABELS = {
                 "Sie wird abgebrochen, wenn Sie jetzt beenden.\n\nTrotzdem beenden?",
         "no_port": "MyGCFlow kann nicht starten: kein freier Port zwischen {first} und {last}.",
         "crash": "MyGCFlow konnte nicht gestartet werden:\n{error}\n\nDetails im Protokoll:\n{log}",
+        "newer_schema": "Ihre Daten wurden von einer neueren Version von MyGCFlow migriert "
+                        "(Schema v{current}). Diese Version ist nur mit Schema v{supported} oder "
+                        "älter kompatibel.\n\nUm Ihre Daten zu schützen, wird MyGCFlow nicht "
+                        "gestartet. Die Datenbank wurde nicht verändert. Installieren Sie die "
+                        "neueste Version erneut. Wenn Sie dennoch diese ältere Version verwenden "
+                        "müssen, stellen Sie zuerst die vor der Migration erstellte Sicherung der Datenbank "
+                        "wieder her.\n\nDatenordner:\n{data}\n\nDetails im Protokoll:\n{log}",
     },
 }
 
@@ -468,6 +489,16 @@ def main(argv=None):
 
         server = create_server(port)
         _register_quit_hook(server)
+    except migrations.NewerSchemaError as exc:
+        # Message dédié : l'utilisateur doit comprendre que ce n'est pas un
+        # plantage ordinaire et que la base n'a pas été touchée.
+        _message_box(labels["newer_schema"].format(
+            current=exc.database_version,
+            supported=exc.supported_version,
+            log=log_file_path(),
+            data=paths.instance_dir(),
+        ))
+        return 1
     except Exception as exc:
         logger.exception("Échec du démarrage")
         _message_box(labels["crash"].format(error=exc, log=log_file_path()))

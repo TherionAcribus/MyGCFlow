@@ -4,7 +4,10 @@
 existante : une colonne ajoutée au modèle casserait la base d'un utilisateur
 qui met à jour l'application. Le numéro de schéma est stocké dans la base
 elle-même (PRAGMA user_version, 0 pour une base jamais migrée) et chaque
-migration n'est appliquée qu'une fois, dans l'ordre.
+migration n'est appliquée qu'une fois, dans l'ordre. À l'inverse, une base
+dont le numéro dépasse celui connu de l'exécutable est refusée avant tout
+`create_all()` : revenir à une version antérieure sans restaurer de sauvegarde
+ne doit pas réécrire un format que cette version ne comprend pas.
 
 Pour faire évoluer le schéma : modifier models.py, puis ajouter à MIGRATIONS
 une fonction `(version suivante, fonction)` qui amène une base existante au
@@ -18,6 +21,18 @@ import shutil
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
+
+class NewerSchemaError(RuntimeError):
+    """Base migrée par une version de MyGCFlow plus récente que l'exécutable."""
+
+    def __init__(self, database_version: int, supported_version: int):
+        self.database_version = int(database_version)
+        self.supported_version = int(supported_version)
+        super().__init__(
+            f"schéma de base v{self.database_version} incompatible avec cette "
+            f"version de MyGCFlow (v{self.supported_version} au plus)"
+        )
 
 
 def _v1_colonnes_et_index(db):
@@ -756,20 +771,33 @@ def _backup(db, version: int) -> None:
     logger.info("Sauvegarde de la base avant migration : %s", backup)
 
 
+def _raise_if_newer_schema(version: int) -> None:
+    if version <= LATEST_VERSION:
+        return
+    # Base ouverte par une version plus récente puis retour en arrière : une
+    # migration n'est réversible ni garantie compatible. Continuer laisserait
+    # l'ancienne version écrire dans un format qu'elle ne comprend pas.
+    logger.error(
+        "Démarrage refusé : schéma de base v%s plus récent que cette version "
+        "de MyGCFlow (v%s au plus).",
+        version, LATEST_VERSION,
+    )
+    raise NewerSchemaError(version, LATEST_VERSION)
+
+
+def ensure_schema_compatibility(db) -> None:
+    """Refuse un schéma futur avant tout `create_all()` ou toute écriture."""
+    if db.engine.url.get_backend_name() == "sqlite":
+        _raise_if_newer_schema(get_schema_version(db))
+
+
 def upgrade(db) -> int:
     """Amène la base au dernier schéma connu et renvoie sa version finale."""
     if db.engine.url.get_backend_name() != "sqlite":
         return LATEST_VERSION
 
     current = get_schema_version(db)
-    if current > LATEST_VERSION:
-        # Base ouverte par une version plus récente de MyGCFlow puis revenue à une
-        # version antérieure : on ne touche à rien.
-        logger.warning(
-            "Schéma de base v%s plus récent que cette version de MyGCFlow (v%s).",
-            current, LATEST_VERSION,
-        )
-        return current
+    _raise_if_newer_schema(current)
 
     pending = [(v, fn) for v, fn in MIGRATIONS if v > current]
     if not pending:

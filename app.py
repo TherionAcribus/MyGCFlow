@@ -44,6 +44,10 @@ def create_app(config_object=None):
     app.jinja_env.globals['icons_css_version'] = _static_version(
         app, 'vendor/tabler-icons/tabler-icons-subset.css')
     with app.app_context():
+        # Le contrôle précède create_all : sur une base revenue d'une version
+        # future, create_all pourrait déjà recréer des tables que ce schéma a
+        # abandonnées. On refuse avant toute modification.
+        migrations.ensure_schema_compatibility(db)
         db.create_all()
         migrations.upgrade(db)
         # Entretien du cache d'itinéraires : une ligne non relue depuis

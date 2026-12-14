@@ -245,6 +245,17 @@ démarrage, les migrations manquantes sont appliquées dans l'ordre, après une
 copie de sauvegarde `geocaching.db.v<ancienne version>.bak`. Ne jamais modifier
 une migration déjà publiée.
 
+Le retour à une version antérieure n'est pas un fonctionnement pris en charge :
+si `user_version` dépasse le dernier schéma connu de l'exécutable, le démarrage
+est refusé **avant** `db.create_all()` — celui-ci pourrait sinon recréer des
+tables abandonnées par le schéma plus récent. Le lanceur affiche alors un
+message traduit indiquant que la base n'a pas été modifiée, la version à
+réinstaller et le dossier des données. Pour revenir malgré tout à une version
+antérieure, fermer MyGCFlow puis remplacer `instance/geocaching.db` par la
+sauvegarde `.vN.bak` la plus récente dont `N` est accepté par la version
+réinstallée ; cette restauration perd les données écrites depuis, et doit
+rester un geste manuel et assumé.
+
 ## Sécurité du serveur local
 
 `security.py` refuse :

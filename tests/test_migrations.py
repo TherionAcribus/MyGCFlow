@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from pathlib import Path
 
 import migrations
 from app import create_app
@@ -73,6 +74,28 @@ class SchemaMigrationTests(unittest.TestCase):
 
         # Déjà à jour : aucune sauvegarde, aucune migration rejouée.
         self.assertFalse(os.path.exists(self.db_path + f'.v{migrations.LATEST_VERSION}.bak'))
+
+    def test_newer_schema_is_rejected_before_create_all(self):
+        # Retour à une version antérieure : la base annonce un schéma que cet
+        # exécutable ne connaît pas. Le refus doit précéder create_all, sinon
+        # celui-ci recréerait des tables que le schéma futur a pu abandonner.
+        newer = migrations.LATEST_VERSION + 1
+        with self._connect() as conn:
+            conn.execute(
+                "CREATE TABLE geocache (id INTEGER PRIMARY KEY, latitude FLOAT, "
+                "longitude FLOAT)"
+            )
+            conn.execute(f"PRAGMA user_version = {newer}")
+        before = Path(self.db_path).read_bytes()
+
+        with self.assertRaises(migrations.NewerSchemaError) as raised:
+            self._create_app()
+
+        self.assertEqual(raised.exception.database_version, newer)
+        self.assertEqual(raised.exception.supported_version, migrations.LATEST_VERSION)
+        self.assertEqual(self._user_version(), newer)
+        self.assertNotIn('lab_collection', self._tables())
+        self.assertEqual(Path(self.db_path).read_bytes(), before)
 
     def test_old_database_gains_lab_tables(self):
         # Base d'avant la fonctionnalité Labs (user_version=1, schéma complet
