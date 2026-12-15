@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-15 07:19+0100\n"
+"POT-Creation-Date: 2026-12-15 08:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -768,59 +768,63 @@ msgstr ""
 msgid "Archivée"
 msgstr ""
 
-#: settings_manager.py:411
+#: settings_manager.py:164 settings_manager.py:1260 static/js/profiles.js:2292
+msgid "Ma carte de géocaching"
+msgstr ""
+
+#: settings_manager.py:415
 #, python-format
 msgid ""
 "Le fichier du thème '%(name)s' est illisible et aucune copie de "
 "sauvegarde valide n'a pu être restaurée"
 msgstr ""
 
-#: settings_manager.py:2643
+#: settings_manager.py:2649
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
 "lettre ou un chiffre est nécessaire)"
 msgstr ""
 
-#: blueprints/profiles.py:377 settings_manager.py:2690 settings_manager.py:2759
-#: settings_manager.py:2820
+#: blueprints/profiles.py:377 settings_manager.py:2696 settings_manager.py:2765
+#: settings_manager.py:2826
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr ""
 
-#: settings_manager.py:2700
+#: settings_manager.py:2706
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr ""
 
-#: settings_manager.py:2739 settings_manager.py:2764
+#: settings_manager.py:2745 settings_manager.py:2770
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr ""
 
-#: settings_manager.py:2776
+#: settings_manager.py:2782
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr ""
 
-#: settings_manager.py:2792
+#: settings_manager.py:2798
 msgid "Mode de thème inconnu"
 msgstr ""
 
-#: settings_manager.py:2795
+#: settings_manager.py:2801
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr ""
 
-#: settings_manager.py:2913
+#: settings_manager.py:2919
 msgid "Payload invalide"
 msgstr ""
 
-#: settings_manager.py:2916
+#: settings_manager.py:2922
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr ""
 
-#: settings_manager.py:2920
+#: settings_manager.py:2926
 msgid "Section 'profile' manquante"
 msgstr ""
 

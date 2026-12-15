@@ -3271,12 +3271,13 @@ button.app-header-update:disabled {
     border-radius: 4px;
 }
 
+/* Sans position propre : le chip « Enregistré » posé hors flux (règle plus
+   bas) prend alors #appHeader pour repère — côté gauche il flotte sur la
+   carte, alors que contre ce conteneur il restait dans la zone du panneau. */
 .app-header-theme {
     display: flex;
     align-items: center;
     gap: 6px;
-    /* Repère pour le chip « Enregistré » posé hors flux (règle suivante). */
-    position: relative;
 }
 /* Icône reflétant la préférence d'apparence (système/clair/sombre) :
    synchronisée par theme.js (THEME_ICONS) via `theme:applied`. */
@@ -3295,12 +3296,17 @@ button.app-header-update:disabled {
    dans un formulaire il réserve sa place (visibility) pour éviter les sauts,
    mais dans le bandeau cette réserve décalerait le select en permanence dès
    la première sauvegarde — il est donc posé en pilule flottante SOUS le
-   select, hors flux. Le stacking context de #appHeader (z-index:100) le fait
+   bandeau, hors flux. Le stacking context de #appHeader (z-index:100) le fait
    passer au-dessus de la carte pendant ses ~2 s d'affichage. */
 #appHeader .gc-saved-indicator {
     position: absolute;
     top: calc(100% + 6px);
-    right: 4px;
+    /* Côté gauche : la carte occupe ce côté dans toutes les dispositions,
+       alors qu'à droite la pilule descendait sur la barre d'onglets du
+       panneau latéral et en masquait le libellé « Réglages ». */
+    left: 4px;
+    /* Pilule purement informative : ne jamais intercepter un clic. */
+    pointer-events: none;
     margin-left: 0;
     gap: 4px;
     font-size: 0.7rem;
@@ -3373,15 +3379,25 @@ main.fullscreen-mode #mapTabsContainer > #mapWithFrames {
     }
 }
 
-/* Écran étroit : les libellés du lien Guide et du sélecteur de mode cèdent,
-   les icônes suffisent — les aria-label conservent les noms accessibles. */
-@media (max-width: 767.98px) {
-    .app-header-link-label,
+/* Largeur réduite : les libellés des liens de mode cèdent les premiers,
+   les icônes suffisent — les aria-label conservent les noms accessibles.
+   Le point de rupture suit le repli du panneau latéral
+   (SIDEBAR_MIN_VIEWPORT_PX = 1100) : sans lui, les cinq libellés de mode +
+   logo + Guide + select d'apparence + Quitter débordaient bien avant
+   768 px (« Statistiques » tronqué dès ~800 px). */
+@media (max-width: 1099.98px) {
     .app-mode-label {
         display: none;
     }
     .app-mode-link {
         padding: 3px 8px;
+    }
+}
+
+/* Écran étroit : les libellés des liens Guide et Quitter cèdent à leur tour. */
+@media (max-width: 767.98px) {
+    .app-header-link-label {
+        display: none;
     }
 }
 

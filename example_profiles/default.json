@@ -423,8 +423,7 @@
   },
   "infos": {
     "title": {
-      "display": true,
-      "text": "My Geocaching Map"
+      "display": true
     },
     "number_of_caches": true,
     "current_date": true,

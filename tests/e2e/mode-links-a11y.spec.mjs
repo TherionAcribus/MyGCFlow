@@ -4,7 +4,7 @@ import { dismissFirstUseModal } from './first-use.mjs';
 // Nom accessible des liens de mode « Mes Géocaches » / « Évolution » de
 // l'en-tête.
 //
-// Sous ~768 px les libellés .app-mode-label sont masqués (display:none) et
+// Sous ~1100 px les libellés .app-mode-label sont masqués (display:none) et
 // les icônes sont aria-hidden : sans aria-label les liens n'avaient plus de
 // nom accessible. Ils suivent désormais le même pattern que le lien Guide
 // voisin : aria-label sur le <a> + aria-hidden sur le libellé.

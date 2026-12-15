@@ -194,6 +194,15 @@ h5, h6 { color: var(--color-heading); font-weight: 600; }
     background-color: var(--color-text);
 }
 
+/* Bootstrap amont porte pointer-events: none sur .tooltip, pas le CSS Tabler :
+   l'infobulle captait la souris, interceptait les clics des boutons voisins
+   (préréglages de disposition de la barre du panneau) et, recouvrant son
+   propre déclencheur, ne se refermait jamais. Aucune infobulle de l'app
+   n'est interactive (celle des métadonnées audio, en html, est informative). */
+.tooltip {
+    pointer-events: none;
+}
+
 /* --- Tom Select : aligner sur l'accent --- */
 .ts-control {
     border-color: var(--color-border);

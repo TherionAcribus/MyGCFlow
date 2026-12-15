@@ -157,7 +157,11 @@ def sanitize_overlay_css(value) -> str:
     return ";\n".join(safe) + (";" if safe else "")
 
 
-def coerce_overlay_title(value, default: str = "My Geocaching Map") -> str:
+def coerce_overlay_title(value, default: "str | None" = None) -> str:
+    # Défaut résolu à l'appel et non à la définition : une valeur de
+    # paramètre littérale serait figée à l'import, avant tout choix de langue.
+    if default is None:
+        default = _tr("Ma carte de géocaching")
     if not isinstance(value, str):
         return default
     return value[:MAX_OVERLAY_TITLE_LENGTH]
@@ -1251,7 +1255,9 @@ class PointStyle:
 @dataclass
 class InfosTitle:
     display: bool = True
-    text: str = "My Geocaching Map"
+    # default_factory : un literal serait figé à l'import, avant tout choix
+    # de langue — le titre par défaut suit la langue de l'interface.
+    text: str = field(default_factory=lambda: _tr("Ma carte de géocaching"))
 
 
 @dataclass

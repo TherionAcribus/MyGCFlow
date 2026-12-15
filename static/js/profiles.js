@@ -1796,7 +1796,7 @@ class ProfileManager {
             const infosSettings = {
                 title: {
                     display: infos.title?.display !== false,
-                    text: infos.title?.text ?? 'My Geocaching Map'
+                    text: infos.title?.text ?? pkg.t('Ma carte de géocaching')
                 },
                 number_of_caches: infos.numberOfCaches?.display !== false,
                 current_date: infos.currentDate?.display !== false,
