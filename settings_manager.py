@@ -2338,6 +2338,7 @@ class SettingsManager:
         # filtrée d'une page est demandée après chaque action.
         self._name_to_mode_cache: dict[str, str] = {}
         self._uid_to_mode_cache: dict[str, str] = {}
+        self._corrupt_names: set[str] = set()
         self._cache_signature: tuple = ()
         self._build_profile_cache()
 
@@ -2434,6 +2435,7 @@ class SettingsManager:
         name_to_path: dict[str, Path] = {}
         name_to_mode: dict[str, str] = {}
         uid_to_mode: dict[str, str] = {}
+        corrupt_names: set[str] = set()
         signature = self._profiles_dir_signature()
         for profile_file in PROFILES_DIR.glob("*.json"):
             try:
@@ -2448,14 +2450,20 @@ class SettingsManager:
                 name_to_path[name] = profile_file
                 name_to_mode[name] = mode
             except Exception:
-                # Fichier illisible : on garde au moins le nom de fichier comme nom
+                # Fichier illisible : on garde au moins le nom de fichier comme
+                # nom — le thème reste visible dans la liste, marqué illisible
+                # et supprimable, au lieu de disparaître sans explication. Son
+                # mode est inconnu : il est rapporté dans le mode principal,
+                # la liste la plus consultée.
                 name_to_path[profile_file.stem] = profile_file
                 name_to_mode[profile_file.stem] = PROFILE_MODE_MAIN
+                corrupt_names.add(profile_file.stem)
         self._uid_to_path_cache = uid_to_path
         self._uid_to_name_cache = uid_to_name
         self._name_to_path_cache = name_to_path
         self._name_to_mode_cache = name_to_mode
         self._uid_to_mode_cache = uid_to_mode
+        self._corrupt_names = corrupt_names
         # Empreinte prise AVANT le scan : un fichier modifié pendant celui-ci
         # rendra l'empreinte périmée, et le prochain accès reconstruira.
         self._cache_signature = signature
@@ -2667,7 +2675,14 @@ class SettingsManager:
         page a besoin de ceux de l'autre mode pour signaler une collision.
         """
         self._ensure_profile_cache()
-        return [{"name": name, "mode": self._name_to_mode_cache[name]} for name in sorted(self._name_to_mode_cache)]
+        return [
+            {
+                "name": name,
+                "mode": self._name_to_mode_cache[name],
+                "corrupt": name in self._corrupt_names,
+            }
+            for name in sorted(self._name_to_mode_cache)
+        ]
 
     def load_profile(self, name: str) -> MapProfile:
         path = self._profile_path(name)

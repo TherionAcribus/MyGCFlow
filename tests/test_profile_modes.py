@@ -62,8 +62,8 @@ class ProfileModeStorageTests(_IsolatedConfigTestCase):
         self.assertEqual(self.manager.list_profiles("evolution"), ["Zone"])
         self.assertEqual(self.manager.list_profiles(), ["Trouvailles", "Zone"])
         self.assertEqual(self.manager.list_profiles_with_modes(), [
-            {"name": "Trouvailles", "mode": "main"},
-            {"name": "Zone", "mode": "evolution"},
+            {"name": "Trouvailles", "mode": "main", "corrupt": False},
+            {"name": "Zone", "mode": "evolution", "corrupt": False},
         ])
 
     def test_names_stay_unique_across_modes(self):
@@ -293,8 +293,8 @@ class ProfileModeApiTests(_IsolatedConfigTestCase):
         self.assertEqual(self.client.get('/api/profiles').get_json(), ['Trouvailles', 'Zone'])
         self.assertEqual(self.client.get('/api/profiles?mode=evolution').get_json(), ['Zone'])
         self.assertEqual(self.client.get('/api/profiles?details=1').get_json(), [
-            {'name': 'Trouvailles', 'mode': 'main'},
-            {'name': 'Zone', 'mode': 'evolution'},
+            {'name': 'Trouvailles', 'mode': 'main', 'corrupt': False},
+            {'name': 'Zone', 'mode': 'evolution', 'corrupt': False},
         ])
         self.assertEqual(self.client.get('/api/profiles/Zone').get_json()['mode'], 'evolution')
 

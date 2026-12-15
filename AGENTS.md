@@ -1149,6 +1149,17 @@ tests/e2e/run_server.py (suppression définitive dans toute la batterie) ;
 test_linux_tools.py, qui vérifie send_to_trash lui-même, retire cette
 variable dans son setUp.
 
+Même famille : les thèmes illisibles sont marqués dans la liste au lieu de
+n'être découverts qu'au clic. Le scan (`_build_profile_cache`) remplit
+`_corrupt_names` des fichiers qu'aucune copie .bak n'a pu restaurer (un .bak
+valide guérit — pas de flag), remonté par `corrupt` dans
+`/api/profiles?details=1` ; le client en tire `_corruptNames`
+(profiles.js) : icône d'avertissement sur la ligne, menu « … » réduit à la
+seule suppression (toute autre action échouerait en 422), option du
+sélecteur compact visible mais désactivée avec « ⚠ ». Le mode d'un fichier
+illisible est inconnu : il est rapporté dans le mode principal, la liste la
+plus consultée (`profile-corrupt-list.spec.mjs`).
+
 Même famille : les thèmes d'exemple ne vivent plus dans settings_manager.py
 mais dans `example_profiles/*.json`, un par thème, au format exact d'un
 fichier de profil (asdict complet — valeurs épinglées, la coercion complète

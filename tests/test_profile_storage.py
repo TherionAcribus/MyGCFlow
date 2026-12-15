@@ -449,6 +449,32 @@ class CorruptJsonRecoveryTests(unittest.TestCase):
         # (pour obtenir l'erreur explicite) ou de le supprimer.
         self.assertIn("Alpha", self.manager.list_profiles())
 
+    def test_a_corrupt_profile_is_flagged_in_the_detailed_listing(self):
+        # Le client marque les thèmes illisibles dans la liste (icône, menu
+        # réduit à la suppression) grâce à ce flag — sans lui, l'utilisateur
+        # ne découvrait la corruption qu'en cliquant.
+        self.manager.create_profile("Alpha")
+        self.manager.create_profile("Beta")
+        self._corrupt(self.profiles_dir / "Alpha.json")
+
+        self.manager._build_profile_cache()
+        entries = {e["name"]: e for e in self.manager.list_profiles_with_modes()}
+
+        self.assertTrue(entries["Alpha"]["corrupt"])
+        self.assertFalse(entries["Beta"]["corrupt"])
+
+    def test_a_profile_restored_from_its_backup_is_not_flagged(self):
+        # Le flag ne concerne que les fichiers qu'AUCUNE copie n'a pu
+        # restaurer : un .bak valide guérit le thème, qui redevient normal.
+        prof = self.manager.create_profile("Alpha")
+        self.manager.save_profile(prof)  # seconde écriture : .bak valide
+        self._corrupt(self.profiles_dir / "Alpha.json")
+
+        self.manager._build_profile_cache()
+        entries = {e["name"]: e for e in self.manager.list_profiles_with_modes()}
+
+        self.assertFalse(entries["Alpha"]["corrupt"])
+
     def test_a_corrupt_profile_can_be_deleted(self):
         # La suppression ne lit pas le contenu : c'est la porte de sortie
         # d'un thème irrécupérable.

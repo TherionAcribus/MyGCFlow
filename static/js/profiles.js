@@ -119,6 +119,9 @@ class ProfileManager {
         // Recalcul "dirty" débouncé en attente (cf. _bindDirtyTracking) : la
         // garde de fermeture doit pouvoir le forcer avant de décider.
         this._dirtyDebounceTimer = null;
+        // Noms des thèmes au fichier illisible, posés par _fetchProfileNames :
+        // lignes marquées dans la liste, menu réduit à la suppression.
+        this._corruptNames = new Set();
         // Nom du profil par défaut connu (null = pas encore lu du serveur,
         // '' = aucun profil par défaut). Voir _getDefaultProfileName().
         this._defaultProfileName = null;
@@ -325,6 +328,12 @@ class ProfileManager {
         const list = Array.isArray(entries) ? entries : [];
         this.profilesList = list.filter(p => p.mode === PROFILE_MODE).map(p => p.name);
         this._otherModeNames = list.filter(p => p.mode !== PROFILE_MODE).map(p => p.name);
+        // Thèmes dont le fichier est illisible (restaurations .bak incluses —
+        // le scan serveur ne marque que ceux qu'aucune copie n'a pu sauver) :
+        // affichés marqués, seule la suppression est possible.
+        this._corruptNames = new Set(
+            list.filter(p => p.corrupt === true).map(p => p.name)
+        );
         return this.profilesList;
     }
 
@@ -768,12 +777,24 @@ class ProfileManager {
             nameCol.className = 'profile-name-col';
             const nameLine = document.createElement('div');
             nameLine.className = 'profile-name-line';
+            const isCorrupt = this._corruptNames.has(profileName);
             const nameSpan = document.createElement('span');
             nameSpan.className = 'profile-name';
             nameSpan.textContent = profileName;
             // Les noms longs sont élidés en CSS : le title natif permet de
             // lire le nom complet au survol.
             nameSpan.title = profileName;
+            if (isCorrupt) {
+                // Fichier illisible (aucune copie .bak valide) : la ligne le
+                // montre au lieu de laisser l'utilisateur le découvrir au clic.
+                // Cliquer affiche toujours le détail de l'erreur ; seule la
+                // suppression est possible.
+                const warn = document.createElement('i');
+                warn.className = 'ti ti-alert-triangle profile-corrupt-icon';
+                warn.title = pkg.t('Le fichier de ce thème est illisible : seule la suppression est possible');
+                nameLine.appendChild(warn);
+                nameSpan.classList.add('text-muted');
+            }
             nameLine.appendChild(nameSpan);
             nameCol.appendChild(nameLine);
             nameWrap.appendChild(nameCol);
@@ -807,20 +828,27 @@ class ProfileManager {
 
             const menu = document.createElement('ul');
             menu.className = 'dropdown-menu dropdown-menu-end';
-            menu.appendChild(buildMenuItem('ti-copy', pkg.t('Dupliquer'), () => this.showDuplicateProfileModal(profileName)));
-            menu.appendChild(buildMenuItem(
-                'ti-arrows-exchange',
-                pkg.t('Copier vers « ${mode} »', { mode: profileModeLabel(OTHER_PROFILE_MODE) }),
-                () => this.showTransferProfileModal(profileName)
-            ));
-            menu.appendChild(buildMenuItem('ti-edit', pkg.t('Renommer'), () => this.renameProfile(profileName)));
-            menu.appendChild(buildMenuItem('ti-download', pkg.t('Exporter'), () => this.exportProfile(profileName)));
-            menu.appendChild(buildMenuItem('ti-refresh', pkg.t('Réinitialiser'), () => this.confirmReset(profileName), true));
-            menu.appendChild(buildMenuItem('ti-trash', pkg.t('Supprimer'), () => this.confirmDelete(profileName), true));
-            const divider = document.createElement('li');
-            divider.innerHTML = '<hr class="dropdown-divider">';
-            menu.appendChild(divider);
-            menu.appendChild(buildMenuItem('ti-star', pkg.t('Définir comme par défaut'), () => this.setProfileAsDefault(profileName)));
+            if (isCorrupt) {
+                // Charger, dupliquer, renommer, exporter ou réinitialiser un
+                // thème illisible échouerait en 422 : seule la suppression —
+                // la porte de sortie — est proposée.
+                menu.appendChild(buildMenuItem('ti-trash', pkg.t('Supprimer'), () => this.confirmDelete(profileName), true));
+            } else {
+                menu.appendChild(buildMenuItem('ti-copy', pkg.t('Dupliquer'), () => this.showDuplicateProfileModal(profileName)));
+                menu.appendChild(buildMenuItem(
+                    'ti-arrows-exchange',
+                    pkg.t('Copier vers « ${mode} »', { mode: profileModeLabel(OTHER_PROFILE_MODE) }),
+                    () => this.showTransferProfileModal(profileName)
+                ));
+                menu.appendChild(buildMenuItem('ti-edit', pkg.t('Renommer'), () => this.renameProfile(profileName)));
+                menu.appendChild(buildMenuItem('ti-download', pkg.t('Exporter'), () => this.exportProfile(profileName)));
+                menu.appendChild(buildMenuItem('ti-refresh', pkg.t('Réinitialiser'), () => this.confirmReset(profileName), true));
+                menu.appendChild(buildMenuItem('ti-trash', pkg.t('Supprimer'), () => this.confirmDelete(profileName), true));
+                const divider = document.createElement('li');
+                divider.innerHTML = '<hr class="dropdown-divider">';
+                menu.appendChild(divider);
+                menu.appendChild(buildMenuItem('ti-star', pkg.t('Définir comme par défaut'), () => this.setProfileAsDefault(profileName)));
+            }
 
             dropdown.appendChild(toggleBtn);
             dropdown.appendChild(menu);
@@ -979,9 +1007,13 @@ class ProfileManager {
         for (const name of this.profilesList) {
             const opt = document.createElement('option');
             opt.value = name;
-            opt.textContent = (name === defaultName ? '★ ' : '')
+            const corrupt = this._corruptNames.has(name);
+            opt.textContent = (corrupt ? '⚠ ' : name === defaultName ? '★ ' : '')
                 + name
                 + (name === current && this.hasUnsavedChanges ? ' •' : '');
+            // Un thème illisible reste visible (le cacher laisserait croire
+            // qu'il a disparu) mais ne peut pas être choisi.
+            opt.disabled = corrupt;
             opt.selected = name === current;
             select.appendChild(opt);
         }

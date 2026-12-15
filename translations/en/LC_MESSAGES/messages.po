@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-14 19:53+0100\n"
+"POT-Creation-Date: 2026-12-15 07:19+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -777,7 +777,7 @@ msgstr "Disabled"
 msgid "Archivée"
 msgstr "Archived"
 
-#: settings_manager.py:382
+#: settings_manager.py:411
 #, python-format
 msgid ""
 "Le fichier du thème '%(name)s' est illisible et aucune copie de "
@@ -786,7 +786,7 @@ msgstr ""
 "The theme file '%(name)s' is unreadable and no valid backup copy could be"
 " restored"
 
-#: settings_manager.py:4005
+#: settings_manager.py:2643
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -795,45 +795,45 @@ msgstr ""
 "The name '%(name)s' contains no usable character (at least one letter or "
 "digit is required)"
 
-#: blueprints/profiles.py:377 settings_manager.py:4045 settings_manager.py:4114
-#: settings_manager.py:4175
+#: blueprints/profiles.py:377 settings_manager.py:2690 settings_manager.py:2759
+#: settings_manager.py:2820
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Theme '%(name)s' not found"
 
-#: settings_manager.py:4055
+#: settings_manager.py:2700
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "No theme found with UUID: %(uid)s"
 
-#: settings_manager.py:4094 settings_manager.py:4119
+#: settings_manager.py:2739 settings_manager.py:2764
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "A theme named '%(name)s' already exists"
 
-#: settings_manager.py:4131
+#: settings_manager.py:2776
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Source theme '%(name)s' not found"
 
-#: settings_manager.py:4147
+#: settings_manager.py:2792
 msgid "Mode de thème inconnu"
 msgstr "Unknown theme mode"
 
-#: settings_manager.py:4150
+#: settings_manager.py:2795
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Theme '%(name)s' already belongs to this mode"
 
-#: settings_manager.py:4268
+#: settings_manager.py:2913
 msgid "Payload invalide"
 msgstr "Invalid payload"
 
-#: settings_manager.py:4271
+#: settings_manager.py:2916
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Invalid theme file (missing marker)"
 
-#: settings_manager.py:4275
+#: settings_manager.py:2920
 msgid "Section 'profile' manquante"
 msgstr "Missing 'profile' section"
 
@@ -6467,7 +6467,7 @@ msgid "doublons ignorés"
 msgstr "duplicates ignored"
 
 #: static/js/gc_logs.js:787 static/js/labs.js:911
-#: static/js/parcours_collect.js:381 static/js/profiles.js:269
+#: static/js/parcours_collect.js:381 static/js/profiles.js:352
 msgid "Import échoué"
 msgstr "Import failed"
 
@@ -6745,9 +6745,9 @@ msgstr "This image will be permanently deleted from the library."
 #: static/js/parcours_photos_panel.mjs:1236
 #: static/js/parcours_photos_panel.mjs:1243 static/js/parcours_plan.mjs:1377
 #: static/js/parcours_plan.mjs:1384 static/js/parcours_tracks_panel.mjs:610
-#: static/js/parcours_tracks_panel.mjs:648 static/js/profiles.js:819
-#: static/js/recent_videos.js:60 static/js/recent_videos.js:121
-#: static/js/stats_page_card_actions.js:123
+#: static/js/parcours_tracks_panel.mjs:648 static/js/profiles.js:1031
+#: static/js/profiles.js:1042 static/js/recent_videos.js:60
+#: static/js/recent_videos.js:121 static/js/stats_page_card_actions.js:123
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:418
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
@@ -6800,7 +6800,7 @@ msgid "Descendre"
 msgstr "Move down"
 
 #: static/js/images_ui.js:1355 static/js/parcours_list.mjs:195
-#: static/js/profiles.js:810 static/js/profiles.js:2309
+#: static/js/profiles.js:1033 static/js/profiles.js:2999
 #: static/js/stats_page_cards.js:411 static/js/stats_page_cards.js:494
 #: static/js/stats_ui.js:534
 msgid "Dupliquer"
@@ -8126,7 +8126,7 @@ msgstr "Reset all title card settings to default?"
 
 #: static/js/parcours_cards_ui.mjs:338 static/js/parcours_cards_ui.mjs:341
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:818 templates/menu_style.html:413
+#: static/js/profiles.js:1041 templates/menu_style.html:413
 msgid "Réinitialiser"
 msgstr "Reset"
 
@@ -9135,7 +9135,7 @@ msgstr "Journey actions"
 msgid "Dupliquer le parcours"
 msgstr "Duplicate trip"
 
-#: static/js/parcours_list.mjs:197 static/js/profiles.js:817
+#: static/js/parcours_list.mjs:197 static/js/profiles.js:1040
 #: static/js/stats_page_cards.js:463 templates/app.html:274
 #: templates/app.html:275 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
@@ -10565,8 +10565,8 @@ msgstr "Visit duration"
 msgid "Journée"
 msgstr "Day"
 
-#: static/js/parcours_stops_panel.mjs:1884 static/js/profiles.js:816
-#: static/js/profiles.js:2294 templates/stats_page.html:864
+#: static/js/parcours_stops_panel.mjs:1884 static/js/profiles.js:1039
+#: static/js/profiles.js:2979 templates/stats_page.html:864
 msgid "Renommer"
 msgstr "Rename"
 
@@ -11193,194 +11193,198 @@ msgstr "grouped"
 msgid "un par visiteur"
 msgstr "one per visitor"
 
-#: static/js/profiles.js:48 static/js/stats_page_links.js:421
+#: static/js/profiles.js:55 static/js/stats_page_links.js:421
 #: templates/_app_header.html:19 templates/_app_header.html:21
 #: templates/app.html:41 templates/guide.html:134 templates/guide.html:643
 msgid "Évolution"
 msgstr "Evolution"
 
-#: static/js/profiles.js:48 static/js/stats_page_links.js:419
+#: static/js/profiles.js:55 static/js/stats_page_links.js:419
 #: templates/_app_header.html:14 templates/_app_header.html:16
 #: templates/guide.html:134 templates/guide.html:177 templates/guide.html:643
 #: templates/menu_data.html:27
 msgid "Mes Géocaches"
 msgstr "My Geocaches"
 
-#: static/js/profiles.js:102
+#: static/js/profiles.js:129
 msgid "espace"
 msgstr "space"
 
-#: static/js/profiles.js:276
+#: static/js/profiles.js:362
 #, python-brace-format
 msgid "Thème \"${name}\" importé dans le mode « ${mode} »"
 msgstr "Theme \"${name}\" imported into the “${mode}” mode"
 
-#: static/js/profiles.js:280
+#: static/js/profiles.js:366
 #, python-brace-format
 msgid "Thème \"${name}\" importé"
 msgstr "Theme \"${name}\" imported"
 
-#: static/js/profiles.js:285
+#: static/js/profiles.js:371
 msgid "Erreur import du thème"
 msgstr "Theme import error"
 
-#: static/js/profiles.js:310
+#: static/js/profiles.js:397
 msgid "Erreur API"
 msgstr "API error"
 
-#: static/js/profiles.js:316
+#: static/js/profiles.js:403
 #, python-brace-format
 msgid "Erreur: ${message}"
 msgstr "Error: ${message}"
 
-#: static/js/profiles.js:425 static/js/profiles.js:1332
+#: static/js/profiles.js:545 static/js/profiles.js:1729
 #, python-brace-format
 msgid "Thème \"${name}\" chargé"
 msgstr "Theme \"${name}\" loaded"
 
-#: static/js/profiles.js:455 static/js/profiles.js:2000
+#: static/js/profiles.js:582 static/js/profiles.js:2602
 #, python-brace-format
 msgid "Thème \"${name}\" sauvegardé"
 msgstr "Theme \"${name}\" saved"
 
-#: static/js/profiles.js:496
+#: static/js/profiles.js:638
 #, python-brace-format
 msgid "Thème \"${name}\" créé, mais l'enregistrement des réglages a échoué"
 msgstr "Theme \"${name}\" created, but its settings could not be saved"
 
-#: static/js/profiles.js:506
+#: static/js/profiles.js:648
 #, python-brace-format
 msgid "Thème \"${name}\" créé"
 msgstr "Theme \"${name}\" created"
 
-#: static/js/profiles.js:521
+#: static/js/profiles.js:664
 #, python-brace-format
 msgid "Thème dupliqué: \"${name}\""
 msgstr "Theme duplicated: \"${name}\""
 
-#: static/js/profiles.js:541
+#: static/js/profiles.js:688
 #, python-brace-format
 msgid "Thème copié dans le mode « ${mode} » : \"${name}\""
 msgstr "Theme copied to the “${mode}” mode: \"${name}\""
 
-#: static/js/profiles.js:557
+#: static/js/profiles.js:705
 #, python-brace-format
 msgid "Thème \"${name}\" envoyé à la Corbeille"
 msgstr "Theme \"${name}\" sent to the Recycle Bin"
 
-#: static/js/profiles.js:558
+#: static/js/profiles.js:706
 #, python-brace-format
 msgid "Thème \"${name}\" supprimé"
 msgstr "Theme \"${name}\" deleted"
 
-#: static/js/profiles.js:613
+#: static/js/profiles.js:776
 #, python-brace-format
 msgid "Thème \"${name}\" réinitialisé"
 msgstr "Theme \"${name}\" reset"
 
-#: static/js/profiles.js:640 static/js/stats_page_exports.js:369
+#: static/js/profiles.js:811 static/js/stats_page_exports.js:369
 #: static/js/stats_page_exports.js:397
 msgid "Export échoué"
 msgstr "Export failed"
 
-#: static/js/profiles.js:651
+#: static/js/profiles.js:822
 #, python-brace-format
 msgid "Thème \"${name}\" exporté"
 msgstr "Theme \"${name}\" exported"
 
-#: static/js/profiles.js:654
+#: static/js/profiles.js:825
 msgid "Erreur export du thème"
 msgstr "Theme export error"
 
-#: static/js/profiles.js:674
+#: static/js/profiles.js:845
 msgid "Thème introuvable ou UID manquant"
 msgstr "Theme not found or missing UID"
 
-#: static/js/profiles.js:687
+#: static/js/profiles.js:860
 msgid "Échec de la sauvegarde du thème par défaut"
 msgstr "Failed to save the default theme"
 
-#: static/js/profiles.js:692
+#: static/js/profiles.js:865
 #, python-brace-format
 msgid "Thème \"${name}\" défini comme thème par défaut"
 msgstr "Theme \"${name}\" set as the default theme"
 
-#: static/js/profiles.js:702
+#: static/js/profiles.js:878
 msgid "Erreur lors de la définition du thème par défaut"
 msgstr "Error while setting the default theme"
 
-#: static/js/profiles.js:716 static/js/profiles.js:962
+#: static/js/profiles.js:893 static/js/profiles.js:1229
 msgid "Aucun thème"
 msgstr "No theme"
 
-#: static/js/profiles.js:813
+#: static/js/profiles.js:978
+msgid "Le fichier de ce thème est illisible : seule la suppression est possible"
+msgstr "This theme file is unreadable: it can only be deleted"
+
+#: static/js/profiles.js:1036
 #, python-brace-format
 msgid "Copier vers « ${mode} »"
 msgstr "Copy to “${mode}”"
 
-#: static/js/profiles.js:823
+#: static/js/profiles.js:1046
 msgid "Définir comme par défaut"
 msgstr "Set as default"
 
-#: static/js/profiles.js:885
+#: static/js/profiles.js:1133
 msgid "Thème par défaut"
 msgstr "Default theme"
 
-#: static/js/profiles.js:932 static/js/stats_page.js:503
+#: static/js/profiles.js:1192 static/js/stats_page.js:503
 #: templates/menu_style.html:430
 msgid "Modifications non enregistrées"
 msgstr "Unsaved changes"
 
-#: static/js/profiles.js:973
+#: static/js/profiles.js:1240
 msgid "Choisir un thème"
 msgstr "Choose a theme"
 
-#: static/js/profiles.js:1164
+#: static/js/profiles.js:1522
 #, python-brace-format
 msgid ""
 "Le thème \"${name}\" contient des modifications non enregistrées. Que "
 "voulez-vous faire ?"
 msgstr "Theme \"${name}\" has unsaved changes. What do you want to do?"
 
-#: static/js/profiles.js:1165
+#: static/js/profiles.js:1523
 msgid "Vous avez des modifications non enregistrées. Que voulez-vous faire ?"
 msgstr "You have unsaved changes. What do you want to do?"
 
-#: static/js/profiles.js:1336
+#: static/js/profiles.js:1733
 msgid "Erreur lors du chargement du thème par défaut"
 msgstr "Error while loading the default theme"
 
-#: static/js/profiles.js:1363
+#: static/js/profiles.js:1766
 msgid "Aucun thème par défaut"
 msgstr "No default theme"
 
-#: static/js/profiles.js:1449
+#: static/js/profiles.js:1873
 #, python-brace-format
 msgid "Thème \"${selectedProfile}\" appliqué et défini comme thème par défaut"
 msgstr "Theme \"${selectedProfile}\" applied and set as default theme"
 
-#: static/js/profiles.js:1450
+#: static/js/profiles.js:1874
 msgid "Aucun thème par défaut défini"
 msgstr "No default theme set"
 
-#: static/js/profiles.js:1619
+#: static/js/profiles.js:2099
 msgid "Le thème n'a pas pu être chargé : aucun thème n'est actif."
 msgstr "The theme could not be loaded: no theme is active."
 
-#: static/js/profiles.js:1914
+#: static/js/profiles.js:2501
 msgid "Lecture des réglages impossible : sauvegarde annulée"
 msgstr "Could not read the settings: save cancelled"
 
-#: static/js/profiles.js:2057
+#: static/js/profiles.js:2678
 #, python-brace-format
 msgid "Créer le thème \"${name}\""
 msgstr "Create the theme \"${name}\""
 
-#: static/js/profiles.js:2142 static/js/profiles.js:2488
+#: static/js/profiles.js:2793 static/js/profiles.js:3216
 msgid "Veuillez saisir un nom de thème"
 msgstr "Please enter a theme name"
 
-#: static/js/profiles.js:2195
+#: static/js/profiles.js:2856
 #, python-brace-format
 msgid ""
 "Le thème « ${name} » existe déjà. Les réglages affichés remplaceront ceux"
@@ -11389,76 +11393,76 @@ msgstr ""
 "The theme « ${name} » already exists. The displayed settings will replace"
 " the saved ones."
 
-#: static/js/profiles.js:2237
+#: static/js/profiles.js:2904
 #, python-brace-format
 msgid "Réglages enregistrés dans \"${name}\""
 msgstr "Settings saved to \"${name}\""
 
-#: static/js/profiles.js:2281
+#: static/js/profiles.js:2964
 msgid "Enregistrer dans un nouveau thème"
 msgstr "Save to a new theme"
 
-#: static/js/profiles.js:2281 templates/menu_style.html:348
+#: static/js/profiles.js:2964 templates/menu_style.html:348
 #: templates/stats_page.html:190
 msgid "Nouveau thème"
 msgstr "New theme"
 
-#: static/js/profiles.js:2285 templates/menu_style.html:472
+#: static/js/profiles.js:2970 templates/menu_style.html:472
 msgid "Enregistrer le thème"
 msgstr "Save the theme"
 
-#: static/js/profiles.js:2285 templates/menu_style.html:363
+#: static/js/profiles.js:2970 templates/menu_style.html:363
 #: templates/stats_page.html:795
 msgid "Créer"
 msgstr "Create"
 
-#: static/js/profiles.js:2292
+#: static/js/profiles.js:2977
 msgid "Renommer le thème"
 msgstr "Rename the theme"
 
-#: static/js/profiles.js:2307
+#: static/js/profiles.js:2997
 msgid "Dupliquer le thème"
 msgstr "Duplicate the theme"
 
-#: static/js/profiles.js:2323
+#: static/js/profiles.js:3018
 #, python-brace-format
 msgid "Copier le thème vers « ${mode} »"
 msgstr "Copy the theme to “${mode}”"
 
-#: static/js/profiles.js:2325
+#: static/js/profiles.js:3020
 msgid "Copier"
 msgstr "Copy"
 
-#: static/js/profiles.js:2366
+#: static/js/profiles.js:3074
 msgid "Le nom doit contenir au moins une lettre ou un chiffre"
 msgstr "The name must contain at least one letter or digit"
 
-#: static/js/profiles.js:2386 static/js/profiles.js:2404
+#: static/js/profiles.js:3099 static/js/profiles.js:3119
 #, python-brace-format
 msgid "« ${conflict} » existe déjà : la copie sera nommée « ${suggested} »"
 msgstr "“${conflict}” already exists: the copy will be named “${suggested}”"
 
-#: static/js/profiles.js:2392
+#: static/js/profiles.js:3105
 #, python-brace-format
 msgid "Ce nom est déjà pris par un thème du mode « ${mode} »"
 msgstr "This name is already taken by a theme of the “${mode}” mode"
 
-#: static/js/profiles.js:2416
+#: static/js/profiles.js:3135
 #, python-brace-format
 msgid "« ${name} » est le thème actif : ses réglages seront mis à jour"
 msgstr "« ${name} » is the active theme: its settings will be updated"
 
-#: static/js/profiles.js:2422
+#: static/js/profiles.js:3141
 #, python-brace-format
 msgid "« ${name} » existe déjà : ses réglages seront remplacés"
 msgstr "“${name}” already exists: its settings will be replaced"
 
-#: static/js/profiles.js:2429
+#: static/js/profiles.js:3148
 #, python-brace-format
 msgid "Un thème nommé « ${name} » existe déjà"
 msgstr "A theme named « ${name} » already exists"
 
-#: static/js/profiles.js:2430
+#: static/js/profiles.js:3149
 #, python-brace-format
 msgid ""
 "Ce nom est déjà pris par « ${conflict} » : les deux se réduisent au "
@@ -11467,22 +11471,22 @@ msgstr ""
 "This name is already taken by “${conflict}”: both reduce to the file "
 "“${key}”"
 
-#: static/js/profiles.js:2439
+#: static/js/profiles.js:3158
 #, python-brace-format
 msgid "Caractères ignorés (${dropped}) : le thème sera enregistré sous « ${key} »"
 msgstr "Ignored characters (${dropped}): the theme will be saved as « ${key} »"
 
-#: static/js/profiles.js:2541
+#: static/js/profiles.js:3277
 #, python-brace-format
 msgid "Thème renommé en \"${name}\""
 msgstr "Theme renamed to \"${name}\""
 
-#: static/js/profiles.js:2554
+#: static/js/profiles.js:3291
 #, python-brace-format
 msgid "Êtes-vous sûr de vouloir supprimer le thème \"${name}\" ?"
 msgstr "Are you sure you want to delete the theme \"${name}\"?"
 
-#: static/js/profiles.js:2573
+#: static/js/profiles.js:3310
 #, python-brace-format
 msgid ""
 "Êtes-vous sûr de vouloir réinitialiser le thème \"${name}\" aux valeurs "

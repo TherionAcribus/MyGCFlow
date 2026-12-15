@@ -2948,6 +2948,15 @@ background: rgba(33, 150, 243, 0.04);
     font-weight: 600;
 }
 
+/* Thème au fichier illisible dans la liste : icône d'avertissement avant le
+   nom, en orange comme les états qui demandent une action (la suppression),
+   jamais en accent — la ligne ne peut pas devenir active. */
+.profile-corrupt-icon {
+    color: var(--color-warning);
+    margin-right: 0.35rem;
+    flex-shrink: 0;
+}
+
 /* Étoile du profil par défaut : indépendante du profil actif (les deux
    marquages peuvent être posés sur le même élément ou sur deux différents).
    Couleur explicite pour rester lisible aussi sur le nom accentué du profil
