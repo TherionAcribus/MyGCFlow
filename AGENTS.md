@@ -115,6 +115,12 @@ Autres repères :
   introduction (2026-11-07). Exceptions : un fichier invalide ou un GPX
   Lab2Gpx (routé vers l'import Labs), et `data-panel-compact.spec.mjs`, qui
   teste la fenêtre elle-même.
+- Types de cache absents de la liste statique du filtre Type (Project APE,
+  Geocaching HQ…) : ajoutés en `option[data-evolution-extra]` cochées par
+  `syncExtraTypeOptions` (ui.js, page principale), dé-sélection persistée
+  dans `filtersSelection.type_excluded` — reconduite par
+  `collectSelectedValues` tant que l'option n'existe pas, sinon le premier
+  collect du rechargement l'effacerait. Spec : `filters-unknown-types.spec.mjs`.
 - Le mode de rythme (`animation.rhythm_mode`) et la durée totale sont des
   préférences globales persistées, partagées par tous les specs d'un run :
   un spec qui quitte le mode jours/seconde (choisir une musique suffit, elle

@@ -4479,6 +4479,35 @@ function applySelectionChange(){
 function collectSelectedValues(){
     let selectedValues = {};
     selectedValues["type"] = selectType ? Array.from(selectType.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
+    // Types décochés : c'est cette liste — non celle des cochés — qui fait
+    // foi pour les options apparues depuis (types inconnus ajoutés aux
+    // données, syncExtraTypeOptions), comme countries_excluded pour les
+    // pays. Sans elle, un type exotique décoché reviendrait coché au
+    // rechargement — et un type inconnu chez qui n'a jamais filtré serait
+    // invisible si l'on lisait la liste des cochés (qui contient toujours
+    // les 17 types statiques). Les exclusions persistées dont la valeur
+    // n'a pas d'option dans le select sont reconduites : au rechargement,
+    // le premier collect précède la recréation des extras par
+    // syncExtraTypeOptions (données pas encore chargées) — sans la
+    // reconduction, il écrirait un « [] » par-dessus la dé-sélection
+    // avant même qu'elle soit lue (même garde que geoSelectValues,
+    // mais par valeur : les options statiques sont toujours présentes).
+    if (selectType) {
+        const typeOptions = Array.from(selectType.options).filter(o => !o.disabled && o.value !== '');
+        const typeValues = new Set(typeOptions.map(o => o.value));
+        const typeExcluded = typeOptions.filter(o => !o.selected).map(o => o.value);
+        try {
+            const saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null');
+            if (Array.isArray(saved?.type_excluded)) {
+                for (const v of saved.type_excluded) {
+                    if (!typeValues.has(v) && !typeExcluded.includes(v)) typeExcluded.push(v);
+                }
+            }
+        } catch (_) {}
+        selectedValues["type_excluded"] = typeExcluded;
+    } else {
+        selectedValues["type_excluded"] = [];
+    }
     selectedValues["terrain"] = selectTerrain ? Array.from(selectTerrain.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
     selectedValues["difficulty"] = selectDifficulty ? Array.from(selectDifficulty.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
     selectedValues["container"] = selectContainer ? Array.from(selectContainer.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
@@ -5113,6 +5142,47 @@ function populateCountryStateSelects(tree){
     // du peuplement est inchangé (première visite, base jamais filtrée).
 }
 
+// Types de cache inconnus de la liste statique, rencontrés dans les données
+// chargées : ajoutés en fin de select en options marquées data-evolution-extra
+// (même convention que setEvolutionFilterOptions). Cochées par défaut —
+// l'invisibilité était le bug d'origine — sauf dé-sélection explicitement
+// persistée (filtersSelection.type_excluded, écrit par collectSelectedValues)
+// ou encore vivante dans le select (snapshot avant retrait : un réimport ne
+// doit pas recocher ce que l'utilisateur vient de décocher). Page principale
+// seulement : Évolution/Poses passent par setEvolutionFilterOptions.
+function syncExtraTypeOptions(features) {
+    if (!selectType || !isMainPage()) return;
+    const prevChecked = new Map();
+    selectType.querySelectorAll('option[data-evolution-extra]').forEach(o => {
+        prevChecked.set(o.value, o.selected);
+        o.remove();
+    });
+    let excludedSet = new Set();
+    try {
+        const saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null');
+        if (Array.isArray(saved?.type_excluded)) excludedSet = new Set(saved.type_excluded);
+    } catch (_) {}
+    // Valeurs connues = options statiques restantes (extras déjà retirés).
+    const known = new Set(Array.from(selectType.options).map(o => o.value));
+    const missing = new Set();
+    for (const f of features) {
+        const value = f?.properties?.cache_type;
+        if (value && !known.has(value)) missing.add(value);
+    }
+    if (!missing.size && !prevChecked.size) return;
+    const frag = document.createDocumentFragment();
+    for (const value of [...missing].sort((a, b) => a.localeCompare(b))) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = value;
+        opt.dataset.evolutionExtra = '1';
+        opt.selected = prevChecked.has(value) ? prevChecked.get(value) : !excludedSet.has(value);
+        frag.appendChild(opt);
+    }
+    selectType.appendChild(frag);
+    refreshTomSelect(selectType);
+}
+
 // Attributs et propriétaires : options reconstruites à chaque chargement du
 // jeu principal — comme Pays/Région via /api/country_state, mais calculées
 // ici sur baseGeojson (bdd.js) puisque le jeu complet est déjà en mémoire.
@@ -5126,6 +5196,11 @@ export function refreshAttributeOwnerFilters() {
     const selOwners = document.getElementById('selectOwners');
     if (!selAttrs && !selOwners) return; // pages sans ce panneau (Évolution, poses)
     const features = Array.isArray(pkg.baseGeojson?.features) ? pkg.baseGeojson.features : [];
+    // Types de cache absents de la liste statique (Project APE, Geocaching
+    // HQ, Lost and Found…) : ajoutés en options cochées, comme
+    // setEvolutionFilterOptions — sans elles, ces caches sont comptées au
+    // total mais jamais affichables (le filtrage exige le type coché).
+    syncExtraTypeOptions(features);
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null'); } catch (_) {}
