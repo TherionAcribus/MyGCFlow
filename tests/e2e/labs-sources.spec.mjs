@@ -45,6 +45,38 @@ async function readServerSettings(page) {
 }
 
 
+// Libellés attendus dans le format de date actif (jj/mm ou mm/jj) : jamais
+// de chaîne figée — la préférence de format décide de l'ordre jour/mois.
+async function expectedDateLabels(page) {
+  return page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    const fmt = iso => app.formatDateDisplay(new Date(`${iso}T00:00:00`));
+    return {
+      geoStart: fmt('2026-01-01'),
+      geoEnd: fmt('2026-01-06'),
+      labStart: fmt('2024-05-14'),
+      labEnd: fmt('2024-06-09'),
+      geoPublishedStart: fmt('2025-01-01'),
+      geoPublishedEnd: fmt('2025-01-06'),
+      labPublishedStart: fmt('2020-03-10'),
+      labPublishedEnd: fmt('2021-07-22'),
+      customEnd: fmt('2025-12-15'),
+      animCustomEnd: fmt('2026-01-20'),
+    };
+  });
+}
+
+
+// Règle un champ de date Tempus Dominus — le champ est en lecture seule :
+// même motif que filters-date-defaults.spec.mjs (value + change dispatché).
+async function setDatePickerBound(page, selector, value) {
+  await page.locator(selector).evaluate((el, v) => {
+    el.value = v;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
+
 // Le placement automatique des étapes est activé par défaut et interroge le
 // service public lab2gpx : aucun test ne doit le laisser partir sur le réseau
 // avec les UUID de la fixture.
@@ -454,6 +486,103 @@ test('en mixte, chaque source affiche et compte son propre jeu', async ({ page }
   await select.selectOption('both');
   await expect(page.locator('#filtersCounter')).toContainText('14 / 14', { timeout: 20_000 });
   await expect(page.locator('#filtersHiddenNote')).toHaveText('');
+});
+
+
+// Les bornes « Données » des quatre datepickers sont celles de l'univers
+// affichable, pas celles figées au chargement. Les trouvailles 2019 de la
+// fixture ne sont pas positionnées : seules les 8 étapes résolues entrent
+// dans le GeoJSON — leur étendue est donc 2024-05-14 → 2024-06-09.
+test('les bornes par défaut suivent le réglage Découvertes affichées', async ({ page }) => {
+  await openReadyApp(page);
+
+  await importGpx(page, GPX_FINDS);
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 45_000 });
+
+  await importLabs(page);
+  const select = page.locator('#selectDiscoverySources');
+  await expect(select).toHaveValue('both');
+  await expect(page.locator('#filtersCounter')).toContainText('14 / 14', { timeout: 60_000 });
+
+  await openDataSubTab(page, 'filters');
+  const dates = await expectedDateLabels(page);
+  const startInput = page.locator('#datePickerStart');
+  const endInput = page.locator('#datePickerEnd');
+  const publishedStartInput = page.locator('#publishedDatePickerStart');
+  const publishedEndInput = page.locator('#publishedDatePickerEnd');
+  const animEndInput = page.locator('#animDateEnd');
+
+  // Le recalcul des bornes de filtre ne doit pas réinitialiser une plage
+  // d'animation personnalisée : elle ne dépend pas des « Données ».
+  await setDatePickerBound(page, '#animDateEnd', dates.animCustomEnd);
+
+  // Référence : géocaches seules, trouvailles du 01/01 au 06/01/2026 et
+  // poses du 01/01 au 06/01/2025.
+  await select.selectOption('geocaches');
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 20_000 });
+  await expect(startInput).toHaveValue(dates.geoStart);
+  await expect(endInput).toHaveValue(dates.geoEnd);
+  await expect(publishedStartInput).toHaveValue(dates.geoPublishedStart);
+  await expect(publishedEndInput).toHaveValue(dates.geoPublishedEnd);
+  await expect(animEndInput).toHaveValue(dates.animCustomEnd);
+  const geocacheStart = await startInput.inputValue();
+  const geocacheEnd = await endInput.inputValue();
+
+  // « both » : le début recule à la première étape Lab affichable ; la fin
+  // reste celle des géocaches, plus tardive que la dernière étape Lab.
+  await select.selectOption('both');
+  await expect.poll(() => startInput.inputValue(), { timeout: 20_000 }).toBe(dates.labStart);
+  expect(await startInput.inputValue()).not.toBe(geocacheStart);
+  await expect(endInput).toHaveValue(geocacheEnd);
+  await expect(publishedStartInput).toHaveValue(dates.labPublishedStart);
+  await expect(publishedEndInput).toHaveValue(dates.geoPublishedEnd);
+
+  // « labs » : le début ne bouge plus (les mêmes étapes le fixent), mais la
+  // fin recule à la dernière étape affichable — les géocaches sortent de
+  // l'univers. Les bornes de pose suivent le même univers.
+  await select.selectOption('labs');
+  await expect(page.locator('#filtersCounter')).toContainText('8 / 8', { timeout: 20_000 });
+  await expect(startInput).toHaveValue(dates.labStart);
+  await expect.poll(() => endInput.inputValue(), { timeout: 20_000 }).toBe(dates.labEnd);
+  expect(await endInput.inputValue()).not.toBe(geocacheEnd);
+  await expect(publishedStartInput).toHaveValue(dates.labPublishedStart);
+  await expect(publishedEndInput).toHaveValue(dates.labPublishedEnd);
+
+  // Retour aux géocaches : les quatre bornes reviennent à leur étendue.
+  await select.selectOption('geocaches');
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 20_000 });
+  await expect(startInput).toHaveValue(dates.geoStart);
+  await expect(endInput).toHaveValue(dates.geoEnd);
+  await expect(publishedStartInput).toHaveValue(dates.geoPublishedStart);
+  await expect(publishedEndInput).toHaveValue(dates.geoPublishedEnd);
+
+  // Une borne déplacée à la main n'est jamais réécrite par le recalcul ;
+  // seules les bornes restées au défaut suivent l'univers affiché.
+  await select.selectOption('both');
+  await expect.poll(() => startInput.inputValue(), { timeout: 20_000 }).toBe(dates.labStart);
+  await expect(endInput).toHaveValue(dates.geoEnd);
+  await setDatePickerBound(page, '#datePickerEnd', dates.customEnd);
+  await expect.poll(() => page.evaluate(() =>
+    JSON.parse(localStorage.getItem('filtersSelection') || '{}').dates?.endDate
+  ), { timeout: 15_000 }).toBe('2025-12-15');
+
+  await select.selectOption('labs');
+  await expect(page.locator('#filtersCounter')).toContainText('8 / 8', { timeout: 20_000 });
+  await expect(startInput).toHaveValue(dates.labStart);
+  await expect(endInput).toHaveValue(dates.customEnd);
+
+  await select.selectOption('geocaches');
+  await expect.poll(() => startInput.inputValue(), { timeout: 20_000 }).toBe(dates.geoStart);
+  await expect(endInput).toHaveValue(dates.customEnd);
+
+  await select.selectOption('both');
+  await expect.poll(() => startInput.inputValue(), { timeout: 20_000 }).toBe(dates.labStart);
+  await expect(endInput).toHaveValue(dates.customEnd);
+
+  // Le reset « Données » utilise lui aussi l'étendue du mode courant.
+  await page.locator('#btnResetEndDate').click();
+  await expect(endInput).toHaveValue(dates.geoEnd);
+  await expect(animEndInput).toHaveValue(dates.animCustomEnd);
 });
 
 

@@ -3180,6 +3180,9 @@ export async function setDiscoverySourcesMode(mode, { save = true } = {}) {
     try { if (window.userSettings) window.userSettings.main_discovery_sources = mode; } catch(_) {}
     if (save) await saveSettingsPatch({ main_discovery_sources: mode });
     applyDiscoverySourceMode(mode);
+    // L'univers affichable change sans rechargement : les bornes « Données »
+    // des datepickers suivent les sources désormais éligibles.
+    pkg.refreshDateDefaultsForDisplayedSources?.();
     applySelectionChange();
 }
 
@@ -3191,6 +3194,9 @@ async function onDiscoverySourcesChange() {
         try { if (window.userSettings) window.userSettings.main_discovery_sources = mode; } catch(_) {}
         await reportSave(selectDiscoverySources, saveSettingsPatch({ main_discovery_sources: mode }));
         applyDiscoverySourceMode(mode);
+        // Même recalcul que la bascule programmatique : les défauts des
+        // datepickers suivent l'univers affichable courant.
+        pkg.refreshDateDefaultsForDisplayedSources?.();
         applySelectionChange();
     } catch(e) {
         try { markSaveError(selectDiscoverySources); } catch(_) {}
@@ -4030,7 +4036,7 @@ export function refreshAnimDateDefaults() {
     pkg.refreshTimelineBar?.();
 }
 
-export function setPickerDates(metadata) {
+export function setPickerDates(metadata, { preserveAnimationDates = false } = {}) {
     const startDateElement = document.querySelector('#datePickerStart');
     const endDateElement = document.querySelector('#datePickerEnd');
 
@@ -4090,22 +4096,28 @@ export function setPickerDates(metadata) {
 
     // Pré-remplir les datepickers Animation avec les bornes « Données » —
     // étendues aux couches annexes quand la case correspondante est cochée.
+    // Au recalcul lié aux « Découvertes affichées » (pas à un chargement de
+    // données), ne pas écraser une plage d'animation personnalisée : la
+    // reconstruction d'index qui suit appelle refreshAnimDateDefaults, qui
+    // fait suivre une borne encore à l'ancien défaut et préserve les autres.
     const animStartElement = document.querySelector('#animDateStart');
     const animEndElement = document.querySelector('#animDateEnd');
     const animDefaults = animDataDefaults();
-    lastAnimDefaultStart = animDefaults.start;
-    lastAnimDefaultEnd = animDefaults.end;
+    if (!preserveAnimationDates) {
+        lastAnimDefaultStart = animDefaults.start;
+        lastAnimDefaultEnd = animDefaults.end;
 
-    if (animStartElement && animDefaults.start) {
-        setTdDate(animStartElement, animDefaults.start);
-        animStartElement.value = formatDateForPickers(animDefaults.start);
-        pkg.options.animation.dateStart = animDefaults.start;
-    }
+        if (animStartElement && animDefaults.start) {
+            setTdDate(animStartElement, animDefaults.start);
+            animStartElement.value = formatDateForPickers(animDefaults.start);
+            pkg.options.animation.dateStart = animDefaults.start;
+        }
 
-    if (animEndElement && animDefaults.end) {
-        setTdDate(animEndElement, animDefaults.end);
-        animEndElement.value = formatDateForPickers(animDefaults.end);
-        pkg.options.animation.dateEnd = animDefaults.end;
+        if (animEndElement && animDefaults.end) {
+            setTdDate(animEndElement, animDefaults.end);
+            animEndElement.value = formatDateForPickers(animDefaults.end);
+            pkg.options.animation.dateEnd = animDefaults.end;
+        }
     }
 
     // Mettre à jour les boutons reset Animation aussi

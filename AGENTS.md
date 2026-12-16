@@ -132,6 +132,11 @@ Autres repères :
   (`reset*ToDefault` — sans effet au démarrage, les défauts n'étant pas
   encore connus ; la clé absente ne touche à rien). Spec :
   `filters-date-defaults.spec.mjs`.
+- Ces bornes par défaut suivent aussi le réglage « Découvertes affichées » :
+  `refreshDateDefaultsForDisplayedSources` (bdd.js) recalcule l'étendue sur
+  `baseGeojson` filtré par source à chaque bascule ; `setPickerDates` préserve
+  une borne personnalisée et, sur ce seul recalcul, la plage d'animation. Spec :
+  `labs-sources.spec.mjs` (« les bornes par défaut suivent… »).
 - Le mode de rythme (`animation.rhythm_mode`) et la durée totale sont des
   préférences globales persistées, partagées par tous les specs d'un run :
   un spec qui quitte le mode jours/seconde (choisir une musique suffit, elle

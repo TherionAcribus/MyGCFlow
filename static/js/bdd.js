@@ -1252,6 +1252,21 @@ function applyDiscoverySourcesAtLoad(features) {
     return features.filter(f => kinds.includes(f?.properties?.source_kind || 'geocache'));
 }
 
+// Bornes par défaut des datepickers recalculées sur l'univers affichable
+// courant : le réglage « Découvertes affichées » change cet univers sans
+// recharger les données — sans ce recalcul, les champs de dates (et les
+// resets « Données ») restent sur l'étendue des sources du chargement.
+// setPickerDates ne réécrit qu'un champ vide ou encore au défaut précédent :
+// une borne déplacée par l'utilisateur est préservée.
+export function refreshDateDefaultsForDisplayedSources() {
+    if (!baseGeojson || !Array.isArray(baseGeojson.features)) return;
+    const kinds = pkg.getDiscoverySourceKinds?.();
+    const eligible = kinds
+        ? baseGeojson.features.filter(f => kinds.includes(f?.properties?.source_kind || 'geocache'))
+        : baseGeojson.features;
+    pkg.setPickerDates?.(buildMetadataClientSide(eligible), { preserveAnimationDates: true });
+}
+
 // Recharge le jeu principal après une mutation (import ou vidage d'une
 // source) : la carte, les compteurs et l'état vide reflètent ce qui
 // subsiste — par ex. des Lab Caches après « Supprimer mes géocaches ».
