@@ -4546,8 +4546,14 @@ function collectSelectedValues(){
         const parsed = pkg.parseDateInput(el.value);
         return parsed ? pkg.formatDateIso(parsed) : null;
     };
-    selectedValues["dates"] = {startDate: toIsoDate('#datePickerStart'), endDate: toIsoDate('#datePickerEnd')};
-    selectedValues["published_dates"] = {startDate: toIsoDate('#publishedDatePickerStart'), endDate: toIsoDate('#publishedDatePickerEnd')};
+    // Une borne restée au défaut est persistée null — « suivre les données » —
+    // et non en date absolue : une date figée masquerait les trouvailles
+    // postérieures à un réimport (et les préréglages, qui partagent cette
+    // forme, gèleraient la plage du jour de leur enregistrement). Le champ
+    // affiche toujours la date concrète ; seul le stockage est sémantique.
+    const toIsoBound = (id, defaultDate) => datePickerAtDefault(id, defaultDate) ? null : toIsoDate(id);
+    selectedValues["dates"] = {startDate: toIsoBound('#datePickerStart', defaultStartDate), endDate: toIsoBound('#datePickerEnd', defaultEndDate)};
+    selectedValues["published_dates"] = {startDate: toIsoBound('#publishedDatePickerStart', defaultPublishedStartDate), endDate: toIsoBound('#publishedDatePickerEnd', defaultPublishedEndDate)};
     // Sources affichées : préférence globale (pas un filtre du panneau) —
     // toujours explicite pour que le filtrage ne dépende pas du réflexe
     // « champ absent = pas de restriction ».
@@ -5470,12 +5476,27 @@ function restoreSelectedValues(){
         // affiche le format choisi (jj/mm ou mm/jj). parseDateInput lit les
         // deux, ce qui rend aussi lisibles les sauvegardes écrites par les
         // anciennes versions (champs à slashes déjà persistés).
+        // Une borne persistée null est une borne restée au défaut (« suivre
+        // les données », cf. collectSelectedValues) : le champ revient aux
+        // bornes des données — à l'application d'un préréglage, il retombe
+        // sur l'étendue courante au lieu de garder sa valeur précédente.
+        // Au démarrage les défauts ne sont pas encore connus :
+        // reset*ToDefault est alors sans effet (garde if (!el || !start))
+        // et le champ vide sera rempli par setPickerDates au chargement —
+        // les deux cas d'usage sont couverts par le même code. Une clé
+        // absente (anciennes sauvegardes sans dates) ne touche à rien.
         const start = document.querySelector('#datePickerStart');
         const end = document.querySelector('#datePickerEnd');
         const startDate = pkg.parseDateInput(values.dates?.startDate);
         const endDate = pkg.parseDateInput(values.dates?.endDate);
-        if (start && startDate) { setTdDate(start, startDate); start.value = formatDateForPickers(startDate); }
-        if (end && endDate) { setTdDate(end, endDate); end.value = formatDateForPickers(endDate); }
+        if (start) {
+            if (startDate) { setTdDate(start, startDate); start.value = formatDateForPickers(startDate); }
+            else if (values.dates && 'startDate' in values.dates) resetStartDateToDefault();
+        }
+        if (end) {
+            if (endDate) { setTdDate(end, endDate); end.value = formatDateForPickers(endDate); }
+            else if (values.dates && 'endDate' in values.dates) resetEndDateToDefault();
+        }
         // Même restauration pour le filtre « publié le », persisté sous
         // published_dates par collectSelectedValues (les pickers TD sont déjà
         // initialisés avant cet appel).
@@ -5483,8 +5504,14 @@ function restoreSelectedValues(){
         const pubEnd = document.querySelector('#publishedDatePickerEnd');
         const pubStartDate = pkg.parseDateInput(values.published_dates?.startDate);
         const pubEndDate = pkg.parseDateInput(values.published_dates?.endDate);
-        if (pubStart && pubStartDate) { setTdDate(pubStart, pubStartDate); pubStart.value = formatDateForPickers(pubStartDate); }
-        if (pubEnd && pubEndDate) { setTdDate(pubEnd, pubEndDate); pubEnd.value = formatDateForPickers(pubEndDate); }
+        if (pubStart) {
+            if (pubStartDate) { setTdDate(pubStart, pubStartDate); pubStart.value = formatDateForPickers(pubStartDate); }
+            else if (values.published_dates && 'startDate' in values.published_dates) resetPublishedStartDateToDefault();
+        }
+        if (pubEnd) {
+            if (pubEndDate) { setTdDate(pubEnd, pubEndDate); pubEnd.value = formatDateForPickers(pubEndDate); }
+            else if (values.published_dates && 'endDate' in values.published_dates) resetPublishedEndDateToDefault();
+        }
         // Recherche : le champ existe dès l'init, sa valeur se restaure
         // directement. Attributs et propriétaire, eux, sont restaurés au
         // peuplement de leurs options (refreshAttributeOwnerFilters) — il

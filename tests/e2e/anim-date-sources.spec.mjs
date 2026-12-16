@@ -158,11 +158,12 @@ test('rechargement : le filtre de dates persisté est restauré et appliqué, sa
   await expect(page.locator('#animFilterStartInfo')).toBeVisible();
   // La persistance est debouncée (applySelectionChange) : attendre qu'elle
   // soit effective avant de recharger, sinon la restauration n'a rien à lire.
-  // Début posé sur la valeur du champ de fin : les deux bornes persistées
-  // doivent coïncider — comparaison indépendante du format de date affiché.
+  // Début posé sur la valeur du champ de fin : borne déplacée, persistée en
+  // ISO absolue ; la fin, restée au défaut, est persistée null (« suivre les
+  // données », cf. collectSelectedValues).
   await expect.poll(() => page.evaluate(() => {
     const dates = JSON.parse(localStorage.getItem('filtersSelection') || '{}').dates || {};
-    return dates.startDate && dates.startDate === dates.endDate;
+    return typeof dates.startDate === 'string' && dates.startDate.length === 10 && dates.endDate === null;
   })).toBe(true);
 
   // Même traitement sur le filtre « publié le » : il était persisté mais
@@ -172,7 +173,7 @@ test('rechargement : le filtre de dates persisté est restauré et appliqué, sa
   await setFieldDate(page, '#publishedDatePickerStart', publishedDate);
   await expect.poll(() => page.evaluate(() => {
     const dates = JSON.parse(localStorage.getItem('filtersSelection') || '{}').published_dates || {};
-    return dates.startDate && dates.startDate === dates.endDate;
+    return typeof dates.startDate === 'string' && dates.startDate.length === 10 && dates.endDate === null;
   })).toBe(true);
 
   // Sélection filtrée attendue après rechargement : même compteur « n / 6 »

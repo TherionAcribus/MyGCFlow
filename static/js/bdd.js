@@ -1033,9 +1033,9 @@ function dateStrToDate() {
 }
 
 // --- Filtrage côté client -------------------------------------------------
-// Reproduit fidèlement la sémantique du filtrage serveur
-// (geojson_cache.py : _matches_filters / build_metadata_from_features) afin
-// d'éviter tout aller-retour réseau lorsqu'un filtre change. Les dates (find /
+// Né de la reproduction de la sémantique du filtrage serveur
+// (geojson_cache.py : _matches_filters / build_metadata_from_features, depuis
+// retiré du chemin de l'UI), dont il a pris le relais complet. Les dates (find /
 // published) et les bornes des date pickers sont au format ISO 'YYYY-MM-DD',
 // donc comparables lexicographiquement.
 
@@ -1113,13 +1113,18 @@ function filterFeaturesClientSide(features, sel) {
     const countryNeutral = allRealOptionsSelected('selectCountry', countries);
     const stateNeutral = allRealOptionsSelected('selectState', states);
 
+    // Bornes indépendantes : chaque borne non-null contraint, null = pas de
+    // contrainte (une borne restée au défaut est persistée null — « suivre
+    // les données » —, cf. collectSelectedValues). « Les deux bornes au
+    // défaut » est donc un filtre réellement inactif, qui n'écarte plus les
+    // features sans date.
     const dStart = normIsoDate(sel.dates?.startDate);
     const dEnd = normIsoDate(sel.dates?.endDate);
-    const dateActive = !!(dStart && dEnd);
+    const dateActive = !!(dStart || dEnd);
 
     const pStart = normIsoDate(sel.published_dates?.startDate);
     const pEnd = normIsoDate(sel.published_dates?.endDate);
-    const pubActive = !!(pStart && pEnd);
+    const pubActive = !!(pStart || pEnd);
 
     // Filtres INCLUSIFS (attributs, propriétaire, recherche — filter_model.mjs) :
     // sémantique inversée des listes exclusives ci-dessus — une sélection VIDE
@@ -1154,7 +1159,7 @@ function filterFeaturesClientSide(features, sel) {
             if (containers.size === 0 || !matchStr(p.container, containers)) continue;
             if (pubActive) {
                 const pd = normIsoDate(p.published_date);
-                if (!pd || pd < pStart || pd > pEnd) continue;
+                if (!pd || (pStart && pd < pStart) || (pEnd && pd > pEnd)) continue;
             }
             // Attributs : la cache doit porter TOUS ceux demandés (inc ≠ '0').
             if (wantedAttrs.size && !matchesAttributes(p, wantedAttrs)) continue;
@@ -1164,7 +1169,7 @@ function filterFeaturesClientSide(features, sel) {
             // Période de pose : un Lab n'y est soumis que si sa publication
             // est connue — inconnue, elle ne le retire pas.
             const pd = normIsoDate(p.published_date);
-            if (pd && (pd < pStart || pd > pEnd)) continue;
+            if (pd && ((pStart && pd < pStart) || (pEnd && pd > pEnd))) continue;
         }
         // Sous sélection géographique réelle, la valeur inconnue ne correspond
         // qu'à la sentinelle « Non renseigné ».
@@ -1173,7 +1178,7 @@ function filterFeaturesClientSide(features, sel) {
 
         if (dateActive) {
             const df = normIsoDate(p.date_find);
-            if (!df || df < dStart || df > dEnd) continue;
+            if (!df || (dStart && df < dStart) || (dEnd && df > dEnd)) continue;
         }
         // Recherche texte : toutes features confondues, Labs comprises — le
         // match porte sur gc_code ET name, ce qui existe dans les deux cas.

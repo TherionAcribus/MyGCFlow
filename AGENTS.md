@@ -121,6 +121,17 @@ Autres repères :
   dans `filtersSelection.type_excluded` — reconduite par
   `collectSelectedValues` tant que l'option n'existe pas, sinon le premier
   collect du rechargement l'effacerait. Spec : `filters-unknown-types.spec.mjs`.
+- Bornes de dates des filtres (découverte et pose) : une borne restée au
+  défaut (l'étendue des données) est persistée `null` — « suivre les
+  données » — dans `filtersSelection` comme dans les préréglages
+  (`collectSelectedValues`, ui.js) ; seule une borne déplacée est une ISO
+  absolue. `filterFeaturesClientSide` (bdd.js) filtre à bornes
+  indépendantes : chaque borne non-null contraint, null = pas de contrainte
+  (deux bornes au défaut = filtre inactif, qui n'écarte plus les features
+  sans date). À la restauration, null = retour aux bornes des données
+  (`reset*ToDefault` — sans effet au démarrage, les défauts n'étant pas
+  encore connus ; la clé absente ne touche à rien). Spec :
+  `filters-date-defaults.spec.mjs`.
 - Le mode de rythme (`animation.rhythm_mode`) et la durée totale sont des
   préférences globales persistées, partagées par tous les specs d'un run :
   un spec qui quitte le mode jours/seconde (choisir une musique suffit, elle
