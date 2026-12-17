@@ -126,6 +126,16 @@ Autres repères :
   clés `*_excluded` priment, la liste des cochés est le repli ancien format ;
   une option apparue depuis l'enregistrement reste cochée. Les régions sont
   restaurées après reconstruction liée au pays. Spec : `filter-presets.spec.mjs`.
+- Mémoire de session des régions décochées (`excludedStatesMemory`, ui.js) :
+  le listener `change` de selectCountry reconstruit les options de
+  `#selectState` — synchronisée depuis les options réelles avant chaque
+  reconstruction (décochée → mémorisée, cochée → oubliée), elle garde les
+  régions disparues avec leur pays et les repose décochées si le pays
+  revient. Vidée par « Réinitialiser tous les filtres » (qui recoche les
+  régions AVANT le `change` pays, sinon la synchro relirait les exclusions
+  du DOM). Session seulement, non persistée : au rechargement, les exclusions
+  dont le pays est alors décoché sont perdues. Spec :
+  `filters-geo-persistence.spec.mjs` (« la sous-sélection de régions… »).
 - Bornes de dates des filtres (découverte et pose) : une borne restée au
   défaut (l'étendue des données) est persistée `null` — « suivre les
   données » — dans `filtersSelection` comme dans les préréglages

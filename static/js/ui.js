@@ -117,6 +117,16 @@ let countryToStates = {};
 // Région -> départements (mode Évolution), alimenté par
 // setEvolutionFilterOptions comme countryToStates par setCountryStateTree.
 let regionToCounties = {};
+// Mémoire de session des régions décochées : le listener 'change' de
+// selectCountry reconstruit les options de #selectState — sans elle, une
+// sous-sélection de régions serait perdue (tout reviendrait coché) à chaque
+// ajout/retrait de pays. Synchronisée depuis les options réelles avant
+// chaque reconstruction : une région disparue avec son pays y reste
+// mémorisée et revient décochée si le pays est re-coché. Session seulement,
+// volontairement non persistée : au rechargement, les exclusions dont le
+// pays est alors décoché sont perdues (comportement déjà lossy, pas une
+// régression). Vidée par resetAllFilters.
+const excludedStatesMemory = new Set();
 
 // Comptage des découvertes par option des filtres à options fixes, clé
 // `${selectId}::${value}`. Alimenté par refreshFilterOptionCounts() sur
@@ -5045,6 +5055,16 @@ function populateCountryStateSelects(tree){
         dbgFilters('[COUNTRY] Country change selected=', selected);
         const sset = new Set();
         selected.forEach(c => (countryToStates[c]||[]).forEach(s => sset.add(s)));
+        // Synchroniser la mémoire des régions décochées depuis les options
+        // réelles AVANT de détruire le select : décochée → mémorisée,
+        // cochée → oubliée. Les entrées sans option présente (région
+        // disparue avec son pays) ne sont pas relues — c'est précisément
+        // elles que la mémoire conserve.
+        Array.from(selState.options).forEach(o => {
+            if (o.disabled || o.value === '') return;
+            if (o.selected) excludedStatesMemory.delete(o.value);
+            else excludedStatesMemory.add(o.value);
+        });
         // Détruire avant de modifier le <select> natif afin que Tom Select ne
         // conserve pas d'options obsolètes dans son DOM interne.
         try { const ts = getTomSelect(selState); if (ts) ts.destroy(); } catch(_) {}
@@ -5059,7 +5079,9 @@ function populateCountryStateSelects(tree){
         const frag = document.createDocumentFragment();
         Array.from(sset).sort((a,b)=>a.localeCompare(b)).forEach(s => {
             const opt = document.createElement('option');
-            opt.value = s; opt.textContent = geoOptionLabel(s); opt.selected = selected.length > 0; // si aucun pays, rien sélectionné
+            // Si aucun pays, rien sélectionné ; une région mémorisée comme
+            // décochée le reste malgré la reconstruction.
+            opt.value = s; opt.textContent = geoOptionLabel(s); opt.selected = selected.length > 0 && !excludedStatesMemory.has(s);
             frag.appendChild(opt);
         });
         selState.appendChild(frag);
@@ -5620,6 +5642,13 @@ function resetAllFilters(){
         selectAllOptions(selectContainer);
         const selCountry = document.getElementById('selectCountry');
         const selState = document.getElementById('selectState');
+        // Le reset doit tout effacer, mémoire des régions décochées comprise
+        // — sinon les exclusions rejoueraient à chaque reconstruction.
+        // selectAllOptions(selState) AVANT le 'change' pays : la synchro du
+        // rebuild relit les options du DOM et réinjecterait dans la mémoire
+        // fraîchement vidée les exclusions encore visibles dans le select.
+        excludedStatesMemory.clear();
+        if (selState) selectAllOptions(selState);
         if (selCountry) {
             selectAllOptions(selCountry);
             // Reconstruire la liste des régions à partir de TOUS les pays : sinon
@@ -5627,6 +5656,8 @@ function resetAllFilters(){
             // et le reset n'afficherait que les caches de ces régions.
             selCountry.dispatchEvent(new Event('change'));
         }
+        // No-op inoffensif la plupart du temps (garde areAllSelected) : les
+        // régions reconstruites sont déjà toutes cochées, mémoire vide.
         if (selState) selectAllOptions(selState);
         selectAllOptions(selectCounty);
         selectAllOptions(selectPosesStatus);
