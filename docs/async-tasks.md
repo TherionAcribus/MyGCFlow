@@ -5,7 +5,7 @@ Ce projet exécute désormais les prétraitements lourds (import GPX et généra
 ## Vue d'ensemble
 - Les tâches sont exécutées dans un pool de threads (`task_manager.py`).
 - Chaque soumission retourne un `task_id` utilisé pour sonder l'état et récupérer le résultat.
-- Les opérations longues existantes (import GPX, génération/filtrage GeoJSON) ont été adaptées pour utiliser ce mécanisme.
+- Les opérations longues existantes (import GPX, génération GeoJSON) ont été adaptées pour utiliser ce mécanisme.
 
 ## API disponibles
 
@@ -20,10 +20,6 @@ Ce projet exécute désormais les prétraitements lourds (import GPX et généra
 ### Génération de GeoJSON
 - **POST** `/get_geojson_points`  
   - Réponse: `202` + `{ success, task_id, state }` pour la génération complète.
-
-- **POST** `/filter_caches`  
-  - Body: `{ types: <payload filtres> }` (inchangé côté frontend).  
-  - Réponse: `202` + `{ success, task_id, state }` pour la génération filtrée.
 
 ### Import CSV du mode Évolution
 - **POST** `/api/evolution/datasets/<id>/import`
@@ -92,16 +88,16 @@ Ces trois tâches lisent `status.cancel_requested` entre deux éléments
 ## Comportement frontend (static/js/bdd.js)
 - Upload GPX (formulaire principal et modale) : envoie `/upload`, récupère `task_id`, puis sonde `/tasks/<id>` et n’affiche le succès qu’après `finished`.
 - Chargement initial (readBdd) et refresh points (loadAndDisplayPoints) : déclenchent `/get_geojson_points`, puis sonde `/tasks/<id>` pour récupérer `geojson` + `metadata`.
-- Filtrage (changeSelect) : déclenche `/filter_caches`, puis sonde `/tasks/<id>` pour récupérer les données filtrées.
+- Filtrage (changeSelect) : intégralement côté client (`filterFeaturesClientSide` dans bdd.js), sans appel serveur — la route `/filter_caches` et le filtrage côté serveur ont été retirés.
 
 ## Points d’extension
 - Ajouter une nouvelle tâche longue : soumettre via `task_manager.submit(<type>, fn, *args)` et retourner `task_id` dans la route. Exposer le résultat en fin de tâche via `status.set_result(...)`.
 - Toute tâche peut signaler une erreur avec `status.fail(err)`; l’API renverra `state: "failed"` + `error`.
 
 ## Rappels d’usage
-- Les appels `/upload`, `/get_geojson_points`, `/filter_caches` répondent maintenant en différé (`202`). Les clients doivent **obligatoirement** consommer `/tasks/<task_id>` (ou `/progressBar` pour l’import) pour obtenir l’issue et les données.
+- Les appels `/upload` et `/get_geojson_points` répondent en différé (`202`). Les clients doivent **obligatoirement** consommer `/tasks/<task_id>` (ou `/progressBar` pour l’import) pour obtenir l’issue et les données.
 
-## Index & cache GeoJSON
-- `geojson_cache.py` maintient un cache mémoire des jeux GeoJSON complets et filtrés, plus des index persistés (date/type/pays/état) dans `instance/geojson_indexes.json` adossés au fichier `static/geojson_data.json`.
-- `run_geojson_task` sert d’abord les requêtes depuis ces caches; si le cache est manquant ou périmé, il regénère le GeoJSON complet puis applique les filtres via les index avant de retomber sur le filtrage SQL.
+## Cache GeoJSON
+- `geojson_cache.py` maintient un cache mémoire du jeu GeoJSON complet, persisté dans `instance/geojson_data.json` avec une enveloppe de validation (version, empreinte des données de zones, horodatage de la base) dans `instance/geojson_envelope.json`.
+- `run_geojson_task` sert la requête depuis ce cache ; s'il est manquant ou périmé, il régénère le GeoJSON complet. Le filtrage est intégralement côté client (`filterFeaturesClientSide` dans bdd.js) : il n'existe ni jeu filtré ni index de filtrage côté serveur.
 - Le cache est invalidé automatiquement après import GPX, vidage BDD et dès qu’un changement d’horodatage de `instance/geocaching.db` est détecté.

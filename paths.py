@@ -165,8 +165,11 @@ def geojson_data_path() -> Path:
     return instance_dir() / "geojson_data.json"
 
 
-def geojson_indexes_path() -> Path:
-    return instance_dir() / "geojson_indexes.json"
+def geojson_envelope_path() -> Path:
+    """Enveloppe de validation du GeoJSON persisté (version, empreinte des
+    données de zones, mtime de la base) — relue avant de recharger
+    geojson_data.json au démarrage."""
+    return instance_dir() / "geojson_envelope.json"
 
 
 def country_state_path() -> Path:

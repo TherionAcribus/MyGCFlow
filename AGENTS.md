@@ -1025,6 +1025,17 @@ Un appel depuis `initUIElements` vers un module listé plus loin dans
 « Cannot access 'defaultGcColors' / 'lastDbHasData' before initialization »).
 Un tel module s'initialise lui-même en fin de fichier (cf. `stats_ui.js`).
 
+## Filtrage 100 % client — pas de filtrage serveur
+
+Le filtrage des trouvailles est intégralement côté client
+(`filterFeaturesClientSide`, bdd.js) : le serveur ne sert que le jeu GeoJSON
+complet (`/get_geojson_points`). La route `/filter_caches`, `filter_session`
+(bdd.py), le repli SQL `build_lab_features_matching` (lab_geojson.py) et toute
+la machinerie d'index/filtrage de `geojson_cache.py` ont été retirés
+(2026-12) — il ne reste là que le cache du jeu de base, persisté dans
+`geojson_data.json` avec son enveloppe de validation `geojson_envelope.json`
+(version, empreinte zones, mtime de la base).
+
 ## Traductions
 
 Source en français (`msgid`), anglais et allemand en `msgstr` — et dans le

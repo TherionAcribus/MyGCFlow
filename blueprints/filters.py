@@ -1,6 +1,6 @@
 import json as _json
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify
 
 import paths
 from bdd import TASK_TYPE_GEOJSON, build_country_state_tree, run_geojson_task
@@ -12,31 +12,11 @@ from task_manager import task_manager
 filters_bp = Blueprint('filters', __name__)
 
 
-@filters_bp.route('/filter_caches', methods=['POST'])
-def filter_caches():
-    data_request = request.json or {}
-    print(f"[FILTER] Raw request data: {data_request}")
-    # Clé 'filters' (nommage explicite). 'types' conservé pour compat arrière.
-    selected_values = data_request.get('filters') or data_request.get('types') or {}
-    print(f"[FILTER] Selected values: {selected_values}")
-    print(f"[FILTER] Type of selected_values: {type(selected_values)}")
-
-    app_obj = current_app._get_current_object()
-    status = task_manager.submit(
-        TASK_TYPE_GEOJSON, run_geojson_task, app_obj, Geocache, db, selected_values, get_locale()
-    )
-    return jsonify({
-        'success': True,
-        'task_id': status.id,
-        'state': status.state,
-    }), 202
-
-
 @filters_bp.route('/get_geojson_points', methods=['POST', 'GET'])
 def get_geojson_points():
     app_obj = current_app._get_current_object()
     status = task_manager.submit(
-        TASK_TYPE_GEOJSON, run_geojson_task, app_obj, Geocache, db, None, get_locale()
+        TASK_TYPE_GEOJSON, run_geojson_task, app_obj, Geocache, db, get_locale()
     )
     return jsonify({
         'success': True,

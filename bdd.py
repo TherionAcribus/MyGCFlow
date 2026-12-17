@@ -2,7 +2,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask import jsonify, current_app
 from flask_babel import gettext as _, force_locale
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
+from datetime import datetime
 import logging
 import os
 import json
@@ -917,153 +917,6 @@ def ensure_geocache_indexes(db):
         conn.close()
 
 
-def filter_session(db, Geocache, selectedValues, status: Optional[TaskStatus] = None):
-    """Filtre la BDD et retourne un GeoJSON généré en tâche de fond si status fourni.
-
-    Politique de filtrage partagée avec le cache indexé et le filtrage client
-    (plan §9.2/9.3) : champ `sources` explicite, dimensions D/T/taille/
-    publication non applicables aux Labs, neutralité géographique et
-    sentinelle « Non renseigné » pour les valeurs inconnues.
-    """
-    from geojson_cache import UNKNOWN_GEO
-    from sqlalchemy import or_
-
-    logger.debug("selectedValues: %s", selectedValues)
-
-    # Restriction de sources : liste vide = aucun résultat ; champ absent =
-    # pas de restriction (compatibilité MVP avant le sélecteur de sources).
-    sources = selectedValues.get("sources")
-    if isinstance(sources, list) and len(sources) == 0:
-        return {"type": "FeatureCollection", "features": []}
-    sources_given = isinstance(sources, list) and len(sources) > 0
-    want_caches = not sources_given or "geocache" in sources
-    want_labs = not sources_given or "lab" in sources
-
-    # Neutralité géographique : la sélection couvre toutes les options offertes
-    # (nommées + « Non renseigné ») => état « tous », les valeurs inconnues y
-    # restent visibles. Une liste vide n'est « Aucun » (aucun résultat) que si
-    # la dimension offrait des options — sinon inactive (selectHasRealOptions).
-    named_countries = {r[0] for r in db.session.query(Geocache.country).distinct() if r[0]}
-    # Pays/région des Labs (empruntés à la géocache la plus proche, inconnus
-    # au-delà) : une seule lecture, mémorisée, pour tout le filtrage.
-    lab_pairs = lab_geojson.lab_geo_pairs(db.session)
-    named_countries |= {c for c, _s in lab_pairs if c}
-    unknown_country_exists = db.session.query(Geocache.id).filter(
-        or_(Geocache.country.is_(None), Geocache.country == '')).first() is not None \
-        or any(c is None for c, _s in lab_pairs)
-    offered_countries = set(named_countries)
-    if unknown_country_exists:
-        offered_countries.add(UNKNOWN_GEO)
-    countries = selectedValues.get("countries")
-    if not isinstance(countries, list):
-        countries = None
-    states = selectedValues.get("states")
-    if not isinstance(states, list):
-        states = None
-    country_strict = countries is not None and (
-        (len(countries) == 0 and bool(offered_countries))
-        or (len(countries) > 0 and not offered_countries <= set(countries))
-    )
-    neutral_country = not country_strict
-
-    # Périmètre des états offerts : états des pays sélectionnés sous sélection
-    # stricte, tous les états sinon ; les valeurs inconnues offrent la
-    # sentinelle comme les nommés.
-    if country_strict and countries:
-        named_sel_countries = [c for c in countries if c != UNKNOWN_GEO]
-        scope_rows = db.session.query(Geocache.state).filter(
-            Geocache.country.in_(named_sel_countries or ['__NONE__'])).distinct().all()
-    else:
-        scope_rows = db.session.query(Geocache.state).distinct().all()
-    state_scope = {(r[0] or UNKNOWN_GEO) for r in scope_rows}
-    # Régions des Labs dans le périmètre pays (inconnue -> sentinelle).
-    selected_countries = set(countries or [])
-    for country, state in lab_pairs:
-        if not country_strict or (country or UNKNOWN_GEO) in selected_countries:
-            state_scope.add(state or UNKNOWN_GEO)
-    state_strict = states is not None and (
-        (len(states) == 0 and bool(state_scope))
-        or (len(states) > 0 and not state_scope <= set(states))
-    )
-    neutral_state = not state_strict
-
-    query = db.session.query(Geocache)
-    if not want_caches:
-        # Source « geocache » non demandée : branche SQL vide.
-        query = query.filter(Geocache.id == -1)
-
-    # Appliquer les filtres de type de cache
-    types = selectedValues.get("type") or []
-    if len(types) > 0:
-        query = query.filter(Geocache.cache_type.in_(types))
-    else:
-        # Aucun type sélectionné => aucun résultat
-        query = query.filter(Geocache.cache_type == '__NONE__')
-    if selectedValues.get("terrain"):
-        query = query.filter(Geocache.terrain.in_(selectedValues["terrain"]))
-    if selectedValues.get("difficulty"):
-        query = query.filter(Geocache.difficulty.in_(selectedValues["difficulty"]))
-    if selectedValues.get("container"):
-        query = query.filter(Geocache.container.in_(selectedValues["container"]))
-
-    # Filtrage par pays — uniquement sous sélection géographique réelle ;
-    # la sentinelle « Non renseigné » sélectionne les valeurs inconnues.
-    if country_strict:
-        named_sel = [c for c in countries if c != UNKNOWN_GEO]
-        conds = []
-        if named_sel:
-            conds.append(Geocache.country.in_(named_sel))
-        if UNKNOWN_GEO in countries:
-            # Valeurs « inconnues » : NULL ou chaîne vide (falsy partout ailleurs).
-            conds.append(or_(Geocache.country.is_(None), Geocache.country == ''))
-        # Sélection vide (« Aucun ») ou sentinelle seule sans correspondance.
-        query = query.filter(or_(*conds) if conds else Geocache.country == '__NONE__')
-
-    # Filtrage par états/régions — même règle.
-    if state_strict:
-        named_sel = [s for s in states if s != UNKNOWN_GEO]
-        conds = []
-        if named_sel:
-            conds.append(Geocache.state.in_(named_sel))
-        if UNKNOWN_GEO in states:
-            conds.append(or_(Geocache.state.is_(None), Geocache.state == ''))
-        query = query.filter(or_(*conds) if conds else Geocache.state == '__NONE__')
-
-    # Filtrage par plage de dates (trouvaille)
-    dates = selectedValues.get("dates") or {}
-    if isinstance(dates, dict):
-        start_date = convert_str_to_date(dates.get('startDate'))
-        end_date = convert_str_to_date(dates.get('endDate'))
-        if start_date and end_date:
-            # date_find est DateTime : la borne inclusive devient « < fin+1j »,
-            # sinon toute trouvaille du dernier jour est exclue sous SQLite.
-            query = query.filter(Geocache.date_find >= start_date,
-                                 Geocache.date_find < end_date + timedelta(days=1))
-
-    # Filtrage par plage de dates de publication
-    published_dates = selectedValues.get("published_dates") or {}
-    if isinstance(published_dates, dict):
-        published_start_date = convert_str_to_date(published_dates.get('startDate'))
-        published_end_date = convert_str_to_date(published_dates.get('endDate'))
-        if published_start_date and published_end_date:
-            query = query.filter(Geocache.published_date >= published_start_date,
-                                 Geocache.published_date < published_end_date + timedelta(days=1))
-
-    geo_ctx = {"neutral_country": neutral_country, "neutral_state": neutral_state}
-    lab_features = lab_geojson.build_lab_features_matching(
-        db.session, selectedValues, geo=geo_ctx) if want_labs else []
-    geocaches_data = create_geojson(query, Geocache, status, persist=False,
-                                  extra_features=lab_features)
-
-    return geocaches_data
-
-
-def convert_str_to_date(date_str):
-    if not date_str:
-        return None
-    return datetime.strptime(date_str, '%Y-%m-%d').date()
-
-
 def build_country_state_tree(db, Geocache):
     """Construit un dictionnaire Country -> [States] depuis la BDD et l'écrit dans paths.country_state_path()
 
@@ -1138,9 +991,8 @@ def run_import_task(status: TaskStatus, app, file_path: str, Geocache, db, local
             pass
 
 
-def run_geojson_task(status: TaskStatus, app, Geocache, db, selected_values: Optional[dict] = None,
-                     locale: Optional[str] = None):
-    """Tâche de fond pour générer le GeoJSON complet ou filtré.
+def run_geojson_task(status: TaskStatus, app, Geocache, db, locale: Optional[str] = None):
+    """Tâche de fond pour générer le GeoJSON complet.
 
     `locale` est capturée dans la requête appelante (comme pour run_import_task) :
     sans requête active, le thread de fond ne peut pas relire cookies/headers.
@@ -1148,58 +1000,32 @@ def run_geojson_task(status: TaskStatus, app, Geocache, db, selected_values: Opt
     with app.app_context():
         if locale:
             with force_locale(locale):
-                _generate_geojson_dataset(status, db, Geocache, selected_values)
+                _generate_geojson_dataset(status, db, Geocache)
         else:
-            _generate_geojson_dataset(status, db, Geocache, selected_values)
+            _generate_geojson_dataset(status, db, Geocache)
 
 
-def _generate_geojson_dataset(status: TaskStatus, db, Geocache, selected_values: Optional[dict]):
+def _generate_geojson_dataset(status: TaskStatus, db, Geocache):
     status.set_progress(1, _("Préparation des données GeoJSON..."))
     db_mtime = geojson_cache.get_database_mtime()
     geojson_cache.invalidate_if_db_changed(db_mtime)
 
-    metadata = None
-
-    if selected_values is None:
-        cached_full = geojson_cache.get_base_dataset_if_current(db_mtime)
-        if cached_full:
-            metadata = cached_full[1]
-            status.set_progress(30, _("GeoJSON servi depuis le cache"))
-        else:
-            status.set_progress(5, _("Génération du GeoJSON complet..."))
-            geojson = create_geojson(
-                db.session.query(Geocache), Geocache, status,
-                extra_features=lab_geojson.build_lab_features(db.session))
-            metadata = get_metadata_from_geojson(geojson["features"])
-            geojson_cache.set_base_dataset(geojson, metadata, db_mtime)
+    cached_full = geojson_cache.get_base_dataset_if_current(db_mtime)
+    if cached_full:
+        metadata = cached_full[1]
+        status.set_progress(30, _("GeoJSON servi depuis le cache"))
     else:
-        cached_filtered = geojson_cache.get_filtered_if_current(selected_values, db_mtime)
-        if cached_filtered:
-            metadata = cached_filtered[1]
-            status.set_progress(35, _("Résultat filtré servi depuis le cache"))
-        else:
-            if geojson_cache.get_base_dataset_if_current(db_mtime) is None:
-                status.set_progress(5, _("Pré-calcul du GeoJSON complet pour indexer les filtres..."))
-                base_geojson = create_geojson(
-                    db.session.query(Geocache), Geocache, status,
-                    extra_features=lab_geojson.build_lab_features(db.session))
-                base_metadata = get_metadata_from_geojson(base_geojson["features"])
-                geojson_cache.set_base_dataset(base_geojson, base_metadata, db_mtime)
-            status.set_progress(45, _("Application des index mémoire (date/type/région)..."))
-            filtered = geojson_cache.filter_with_indexes(selected_values, db_mtime)
-            if filtered is None:
-                status.set_progress(60, _("Filtrage direct en base (fallback)..."))
-                geojson = filter_session(db, Geocache, selected_values, status)
-                metadata = get_metadata_from_geojson(geojson["features"])
-                geojson_cache.store_filtered_result(selected_values, geojson, metadata, db_mtime)
-            else:
-                metadata = filtered[1]
+        status.set_progress(5, _("Génération du GeoJSON complet..."))
+        geojson = create_geojson(
+            db.session.query(Geocache), Geocache, status,
+            extra_features=lab_geojson.build_lab_features(db.session))
+        metadata = get_metadata_from_geojson(geojson["features"])
+        geojson_cache.set_base_dataset(geojson, metadata, db_mtime)
 
     # Stocker seulement une référence légère au lieu du GeoJSON complet
     status.set_result({
         "cache_ref": {
-            "type": "base" if selected_values is None else "filtered",
-            "selected_values": selected_values,
+            "type": "base",
             "db_mtime": db_mtime
         },
         "metadata": metadata

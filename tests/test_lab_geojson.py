@@ -9,7 +9,7 @@ import lab_formats as lf
 import lab_geojson
 import lab_store
 from app import create_app
-from bdd import create_geojson, db_infos, filter_session
+from bdd import create_geojson, db_infos
 from extensions import db
 from geojson_cache import build_metadata_from_features
 from models import Geocache, LabDiscovery
@@ -23,7 +23,7 @@ STAGE_REMOVED = "57a9e000-0000-4000-8000-000000000401"
 
 
 class LabGeojsonTests(unittest.TestCase):
-    """Projection GeoJSON commune : features lab, fusion, filtrage, db_infos."""
+    """Projection GeoJSON commune : features lab, fusion, géographie empruntée, db_infos."""
 
     def setUp(self):
         self.tmpdir = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
@@ -174,196 +174,6 @@ class LabGeojsonTests(unittest.TestCase):
         self.assertEqual(meta["numberOfCaches"], 9)
         self.assertEqual(meta["countBySource"], {"geocache": 1, "lab": 8})
 
-    # --- filtrage (repli SQL) ----------------------------------------------------
-
-    def test_filter_session_includes_labs(self):
-        self._import_all()
-        self._add_geocache()
-        result = filter_session(db, Geocache,
-                                {"type": ["Traditional Cache", "Adventure Lab"]})
-        kinds = [f["properties"]["source_kind"] for f in result["features"]]
-        self.assertEqual(kinds.count("lab"), 8)
-        self.assertEqual(kinds.count("geocache"), 1)
-
-    def test_filter_session_lab_type_only(self):
-        self._import_all()
-        self._add_geocache()
-        result = filter_session(db, Geocache, {"type": ["Adventure Lab"]})
-        kinds = {f["properties"]["source_kind"] for f in result["features"]}
-        self.assertEqual(kinds, {"lab"})
-
-    def test_filter_session_excludes_labs_by_region(self):
-        """Sélection géographique réelle : les Labs (pays inconnu) sont exclus."""
-        self._import_all()
-        self._add_geocache(country="France", gc_code="GC0001")
-        self._add_geocache(country="Allemagne", gc_code="GC0002")
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab", "Traditional Cache"], "countries": ["France"]})
-        kinds = {f["properties"]["source_kind"] for f in result["features"]}
-        self.assertEqual(kinds, {"geocache"})
-        self.assertEqual(len(result["features"]), 1)
-
-    def test_filter_session_neutral_region_includes_labs(self):
-        """État neutre « tous » (toutes options offertes, sentinelle incluse) :
-        les Labs passent."""
-        from geojson_cache import UNKNOWN_GEO
-        self._import_all()
-        self._add_geocache(country="France", gc_code="GC0001")
-        self._add_geocache(country="Allemagne", gc_code="GC0002")
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France", "Allemagne", UNKNOWN_GEO]})
-        kinds = [f["properties"]["source_kind"] for f in result["features"]]
-        self.assertEqual(kinds.count("lab"), 8)
-        self.assertEqual(kinds.count("geocache"), 2)
-
-    def test_filter_session_named_without_unknown_excludes_labs(self):
-        """Tous les pays nommés mais « Non renseigné » décoché : les Labs
-        (valeur inconnue) sont exclus — sélection géographique réelle."""
-        self._import_all()
-        self._add_geocache(country="France", gc_code="GC0001")
-        self._add_geocache(country="Allemagne", gc_code="GC0002")
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France", "Allemagne"]})
-        kinds = {f["properties"]["source_kind"] for f in result["features"]}
-        self.assertEqual(kinds, {"geocache"})
-
-    def test_filter_session_unknown_sentinel_includes_labs(self):
-        """Sélection partielle + « Non renseigné » : les Labs repassent."""
-        from geojson_cache import UNKNOWN_GEO
-        self._import_all()
-        self._add_geocache(country="France", gc_code="GC0001")
-        self._add_geocache(country="Allemagne", gc_code="GC0002")
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France", UNKNOWN_GEO]})
-        kinds = [f["properties"]["source_kind"] for f in result["features"]]
-        self.assertEqual(kinds.count("lab"), 8)
-        self.assertEqual(kinds.count("geocache"), 1)
-
-    def test_filter_session_aucun_country_returns_nothing(self):
-        """« Aucun » pays (liste vide, options existantes) : aucun résultat."""
-        self._import_all()
-        self._add_geocache(country="France", gc_code="GC0001")
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab", "Traditional Cache"], "countries": []})
-        self.assertEqual(result["features"], [])
-
-    def test_filter_session_dt_filters_do_not_exclude_labs(self):
-        """Difficulté/terrain/taille : non applicables aux Labs (plan §9.2)."""
-        self._import_all()
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab"], "difficulty": ["3"],
-             "terrain": ["4"], "container": ["Small"]})
-        kinds = {f["properties"]["source_kind"] for f in result["features"]}
-        self.assertEqual(kinds, {"lab"})
-        self.assertEqual(len(result["features"]), 8)
-
-    def test_published_range_filters_labs_with_known_publication(self):
-        """Période de pose : appliquée aux Labs dont la publication est
-        connue (5 des 8 étapes affichables sont de 2020 dans la fixture)."""
-        self._import_all()
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab"],
-             "published_dates": {"startDate": "2020-01-01", "endDate": "2020-12-31"}})
-        published = {f["properties"]["published_date"] for f in result["features"]}
-        self.assertEqual(published, {"2020-03-10"})
-        self.assertEqual(len(result["features"]), 5)
-
-    def test_published_range_keeps_labs_with_unknown_publication(self):
-        """Publication inconnue (coordonnées saisies à la main, hors GPX) :
-        la période de pose ne retire pas l'étape."""
-        self._import_all()
-        row = db.session.query(LabDiscovery).filter_by(stage_uuid=STAGE_REMOVED).one()
-        row.latitude, row.longitude = 45.5, 3.25
-        row.coordinate_status = LabDiscovery.COORD_RESOLVED
-        row.coordinate_source = lab_store.USER_CORRECTION
-        db.session.commit()
-        self.assertIsNone(row.published_date)
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab"],
-             "published_dates": {"startDate": "1990-01-01", "endDate": "1990-12-31"}})
-        self.assertEqual([f["properties"]["stage_id"] for f in result["features"]],
-                         [STAGE_REMOVED])
-
-    def test_filter_session_sources_restriction(self):
-        """sources explicite : « lab » seul, « geocache » seul, vide = rien."""
-        self._import_all()
-        self._add_geocache()
-        sel = {"type": ["Adventure Lab", "Traditional Cache"],
-               "sources": ["lab"]}
-        result = filter_session(db, Geocache, sel)
-        kinds = {f["properties"]["source_kind"] for f in result["features"]}
-        self.assertEqual(kinds, {"lab"})
-
-        sel["sources"] = ["geocache"]
-        result = filter_session(db, Geocache, sel)
-        kinds = {f["properties"]["source_kind"] for f in result["features"]}
-        self.assertEqual(kinds, {"geocache"})
-
-        sel["sources"] = []
-        result = filter_session(db, Geocache, sel)
-        self.assertEqual(result["features"], [])
-
-    def test_index_path_matches_sql(self):
-        """Parité des trois moteurs : index mémoire vs repli SQL (plan §9.3)."""
-        from bdd import geojson_cache
-        from geojson_cache import UNKNOWN_GEO
-        self._import_all()
-        self._add_geocache(country="France", gc_code="GC0001")
-        self._add_geocache(country="Allemagne", gc_code="GC0002")
-        base = create_geojson(
-            db.session.query(Geocache), Geocache, persist=False,
-            extra_features=lab_geojson.build_lab_features(db.session))
-        geojson_cache.set_base_dataset(base, {}, None)
-
-        def ids_of(result):
-            gj = result[0] if isinstance(result, tuple) else result
-            return sorted(
-                f["properties"].get("record_uid")
-                or f["properties"]["gc_code"]
-                for f in gj["features"])
-
-        selections = [
-            {"type": ["Adventure Lab", "Traditional Cache"]},
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France", "Allemagne", UNKNOWN_GEO]},  # neutre
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France", "Allemagne"]},          # inconnu décoché
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France"]},                        # strict
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "countries": ["France", UNKNOWN_GEO]},          # sentinelle
-            {"type": ["Adventure Lab"], "difficulty": ["3"],
-             "container": ["Small"]},                        # non applicables
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "sources": ["lab"]},                            # sources
-            {"type": ["Adventure Lab", "Traditional Cache"],
-             "dates": {"startDate": "2024-05-14", "endDate": "2024-05-14"}},
-            {"type": ["Adventure Lab", "Traditional Cache"],    # période de pose
-             "published_dates": {"startDate": "2020-01-01", "endDate": "2020-12-31"}},
-            {"type": ["Adventure Lab"],
-             "published_dates": {"startDate": "2021-01-01", "endDate": "2022-12-31"}},
-        ]
-        try:
-            for sel in selections:
-                via_index = geojson_cache.filter_with_indexes(sel, db_mtime=None)
-                self.assertIsNotNone(via_index, f"index path returned None: {sel}")
-                via_sql = filter_session(db, Geocache, dict(sel))
-                self.assertEqual(ids_of(via_index), ids_of(via_sql),
-                                 f"divergence index/SQL pour {sel}")
-        finally:
-            geojson_cache._reset(None)
-
     # --- pays et région empruntés à la géocache la plus proche -----------------
 
     def _setup_borrowed_geo(self):
@@ -387,11 +197,6 @@ class LabGeojsonTests(unittest.TestCase):
                                               f["properties"]["state"])
                 for f in lab_geojson.build_lab_features(db.session)}
 
-    def _lab_ids(self, selection):
-        result = filter_session(db, Geocache, selection)
-        return sorted(f["properties"]["stage_id"] for f in result["features"]
-                      if f["properties"]["source_kind"] == "lab")
-
     def test_labs_borrow_country_and_state_from_nearest_geocache(self):
         self._setup_borrowed_geo()
         geo = self._labs_geo()
@@ -410,23 +215,6 @@ class LabGeojsonTests(unittest.TestCase):
         self.assertEqual(set(self._labs_geo().values()) - {(None, None)},
                          {("Belgium", "Namur")})
 
-    def test_filter_session_by_country_and_state_includes_borrowed_labs(self):
-        from geojson_cache import UNKNOWN_GEO
-        self._setup_borrowed_geo()
-        types = ["Adventure Lab", "Traditional Cache"]
-        nantes = sorted(k for k in self._labs_geo() if k != STAGE_1)
-        self.assertEqual(self._lab_ids({"type": types, "countries": ["France"]}), nantes)
-        self.assertEqual(self._lab_ids({"type": types, "countries": ["Germany"]}), [])
-        self.assertEqual(self._lab_ids({"type": types, "countries": [UNKNOWN_GEO]}),
-                         [STAGE_1])
-        self.assertEqual(self._lab_ids({"type": types, "countries": ["France"],
-                                        "states": ["Pays de la Loire"]}), nantes)
-        self.assertEqual(self._lab_ids({"type": types, "countries": ["France"],
-                                        "states": ["Île-de-France"]}), [])
-        # Neutre (toutes les options, sentinelle comprise) : tout passe.
-        self.assertEqual(len(self._lab_ids(
-            {"type": types, "countries": ["France", "Germany", UNKNOWN_GEO]})), 8)
-
     def test_country_tree_lists_borrowed_geo(self):
         from unittest import mock
         from bdd import build_country_state_tree
@@ -439,52 +227,6 @@ class LabGeojsonTests(unittest.TestCase):
         self.assertIn("Pays de la Loire", tree["France"])
         # STAGE_1 sans géocache proche : l'option « Non renseigné » reste offerte.
         self.assertEqual(tree[UNKNOWN_GEO], [UNKNOWN_GEO])
-
-    def test_index_path_matches_sql_with_borrowed_geo(self):
-        from bdd import geojson_cache
-        from geojson_cache import UNKNOWN_GEO
-        self._setup_borrowed_geo()
-        base = create_geojson(
-            db.session.query(Geocache), Geocache, persist=False,
-            extra_features=lab_geojson.build_lab_features(db.session))
-        geojson_cache.set_base_dataset(base, {}, None)
-
-        def ids_of(result):
-            gj = result[0] if isinstance(result, tuple) else result
-            return sorted(f["properties"].get("record_uid") or f["properties"]["gc_code"]
-                          for f in gj["features"])
-
-        types = ["Adventure Lab", "Traditional Cache"]
-        selections = [
-            {"type": types, "countries": ["France"]},
-            {"type": types, "countries": ["Germany", UNKNOWN_GEO]},
-            {"type": types, "countries": ["France"], "states": ["Pays de la Loire"]},
-            {"type": types, "countries": ["France"], "states": ["Île-de-France"]},
-            {"type": types, "countries": ["France", "Germany", UNKNOWN_GEO]},
-        ]
-        try:
-            for sel in selections:
-                via_index = geojson_cache.filter_with_indexes(sel, db_mtime=None)
-                self.assertIsNotNone(via_index, f"index path returned None: {sel}")
-                self.assertEqual(ids_of(via_index), ids_of(filter_session(db, Geocache, dict(sel))),
-                                 f"divergence index/SQL pour {sel}")
-        finally:
-            geojson_cache._reset(None)
-
-    def test_filter_session_labs_date_range(self):
-        self._import_all()
-        result = filter_session(
-            db, Geocache,
-            {"type": ["Adventure Lab"],
-             "dates": {"startDate": "2024-05-14", "endDate": "2024-05-14"}})
-        dates = {f["properties"]["date_find"] for f in result["features"]}
-        self.assertTrue(result["features"])
-        self.assertEqual(dates, {"2024-05-14"})
-
-    def test_filter_session_no_type_no_labs(self):
-        self._import_all()
-        result = filter_session(db, Geocache, {"type": []})
-        self.assertEqual(result["features"], [])
 
     # --- db_infos ----------------------------------------------------------------
 

@@ -25,20 +25,13 @@ def get_task_status(task_id: str):
             cache_ref = status.result["cache_ref"]
             metadata = status.result.get("metadata")
             
-            # Récupérer le GeoJSON depuis le cache
+            # Récupérer le GeoJSON depuis le cache (jeu de base : le filtrage
+            # est intégralement côté client, il n'existe plus de jeu filtré).
             geojson = None
-            if cache_ref["type"] == "base":
-                cached = geojson_cache.get_base_dataset_if_current(cache_ref["db_mtime"])
-                if cached:
-                    geojson, _ = cached
-            else:  # filtered
-                cached = geojson_cache.get_filtered_if_current(
-                    cache_ref["selected_values"], 
-                    cache_ref["db_mtime"]
-                )
-                if cached:
-                    geojson, _ = cached
-            
+            cached = geojson_cache.get_base_dataset_if_current(cache_ref["db_mtime"])
+            if cached:
+                geojson, _ = cached
+
             # Construire le résultat complet
             if geojson is not None:
                 data["result"] = {

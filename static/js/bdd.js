@@ -1033,9 +1033,9 @@ function dateStrToDate() {
 }
 
 // --- Filtrage côté client -------------------------------------------------
-// Né de la reproduction de la sémantique du filtrage serveur
-// (geojson_cache.py : _matches_filters / build_metadata_from_features, depuis
-// retiré du chemin de l'UI), dont il a pris le relais complet. Les dates (find /
+// Né de la reproduction de la sémantique du filtrage serveur d'origine
+// (geojson_cache.py, depuis supprimé — le serveur ne sert plus que le jeu
+// complet), dont il a pris le relais complet. Les dates (find /
 // published) et les bornes des date pickers sont au format ISO 'YYYY-MM-DD',
 // donc comparables lexicographiquement.
 

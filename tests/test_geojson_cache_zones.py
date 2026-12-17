@@ -17,7 +17,7 @@ class PersistedCacheFollowsZoneDataTests(unittest.TestCase):
         root = Path(self.tmp.name)
         self.db = root / "geocaching.db"
         self.db.write_bytes(b"")
-        self.persist = root / "geojson_indexes.json"
+        self.persist = root / "geojson_envelope.json"
         self.base = root / "geojson_data.json"
         geojson = {"type": "FeatureCollection", "features": [{
             "type": "Feature", "geometry": {"type": "Point", "coordinates": [-0.128, 51.508]},

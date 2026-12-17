@@ -3177,7 +3177,7 @@ export function getDiscoverySourcesMode() {
     return normalizeDiscoverySourcesMode(window.userSettings?.main_discovery_sources);
 }
 
-// Liste `sources` envoyée au filtrage (changeSelect / filter_caches).
+// Liste `sources` envoyée au filtrage (changeSelect).
 export function getDiscoverySourceKinds() {
     return DISCOVERY_SOURCE_KINDS[getDiscoverySourcesMode()];
 }
