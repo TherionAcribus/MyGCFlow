@@ -335,7 +335,7 @@ function clearDataset() {
 
 // Sélection lue sur les champs de filtre : null quand le critère n'a aucune
 // option (champ absent ou liste vide — ex. base sans département), pour ne
-// rien filtrer ; [] quand l'utilisateur a tout décoché (« Aucun »).
+// rien filtrer ; [] ou liste = valeurs à garder (vide = neutre).
 function readFilterSelection() {
     const read = (id) => {
         const select = el(id);

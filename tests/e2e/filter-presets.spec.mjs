@@ -80,9 +80,12 @@ async function waitGeoFiltersPopulated(page, minOptions = 2) {
 const optionSelected = (page, selectId, value) => page
   .locator(`#${selectId} option[value="${value}"]`).evaluate(o => o.selected);
 
-// Décoche « Event Cache » dans le filtre Type → 5 découvertes sur 6.
-async function uncheckEventType(page) {
-  await pickOption(page, 'selectType', 'Event Cache');
+// Coche « Traditional Cache » et « Multi-cache » dans le filtre Type →
+// 5 découvertes sur 6 (les listes démarrent décochées : on choisit les
+// valeurs à GARDER).
+async function pickTraditionalAndMulti(page) {
+  await pickOption(page, 'selectType', 'Traditional Cache');
+  await pickOption(page, 'selectType', 'Multi-cache');
   await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
 }
 
@@ -110,7 +113,7 @@ test('préréglages : enregistrer, appliquer après reset ; le select n\'est pas
   await expect(page.locator('#btnDeleteFilterPreset')).toBeDisabled();
   await expect(page.locator('#btnSaveFilterPreset')).toBeEnabled();
 
-  await uncheckEventType(page);
+  await pickTraditionalAndMulti(page);
   await savePreset(page, 'Hors events');
 
   // Le préréglage est stocké sans la clé « sources » (préférence globale).
@@ -165,7 +168,7 @@ test('préréglages : suppression avec confirmation', async ({ page, request }) 
   await importFixture(page);
   await openDataSubTab(page, 'filters');
 
-  await uncheckEventType(page);
+  await pickTraditionalAndMulti(page);
   await savePreset(page, 'À supprimer');
 
   await page.locator('#btnDeleteFilterPreset').click();
@@ -190,17 +193,18 @@ test('préréglages : le préréglage survit au rechargement sans s\'appliquer s
   await importFixture(page);
   await openDataSubTab(page, 'filters');
 
-  await uncheckEventType(page);
+  await pickTraditionalAndMulti(page);
   await savePreset(page, 'Hors events');
 
-  // Revenir à la sélection complète puis attendre sa persistance (debounce
-  // ~200 ms) : le rechargement ne doit pas rejouer le préréglage.
+  // Revenir au neutre (sélection vide = aucune restriction) puis attendre
+  // sa persistance (debounce ~200 ms) : le rechargement ne doit pas
+  // rejouer le préréglage.
   await page.locator('#btnResetAllFilters').click();
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 15_000 });
   await expect.poll(async () => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('filtersSelection') || '{}'));
     return saved.type || [];
-  }, { timeout: 15_000 }).toContain('Event Cache');
+  }, { timeout: 15_000 }).toEqual([]);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
@@ -224,46 +228,58 @@ test('préréglages : un pays ou type apparu depuis leur création reste visible
   await openDataSubTab(page, 'filters');
   await waitGeoFiltersPopulated(page, 2);
 
-  // Dé-sélections explicites du préréglage : Belgique (pays) et events
-  // (type statique — aucun event dans la fixture, mais l'exclusion est
-  // enregistrée et doit survivre à l'application).
-  await pickOption(page, 'selectCountry', 'Belgique');
+  // Préréglage v2 EXPLICITE enregistré par l'interface — « France » seule —
+  // avant l'extension des données : il doit rester France-only même quand
+  // l'offre s'est agrandie (appliqué plus bas, après l'import B).
+  await pickOption(page, 'selectCountry', 'France');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 3', { timeout: 15_000 });
-  // La liste des régions suit les pays retenus : Wallonie disparaît avec la Belgique.
-  await expect(page.locator('#selectState option[value="Wallonie"]')).toHaveCount(0);
-
-  await pickOption(page, 'selectType', 'Event Cache');
-  expect(await optionSelected(page, 'selectType', 'Event Cache')).toBe(false);
-  await savePreset(page, 'Geo');
-
-  const presets = await readPresets(page);
-  expect(presets['Geo'].countries_excluded).toEqual(['Belgique']);
-  expect(presets['Geo'].type_excluded).toContain('Event Cache');
-
-  // Retour à tout visible, puis réimport enrichi : l'Allemagne et son type
-  // Project APE (inconnu de la liste statique) sont cochés au peuplement.
+  await savePreset(page, 'France seule');
   await page.locator('#btnResetAllFilters').click();
   await expect(page.locator('#filtersCounter')).toContainText('3 / 3', { timeout: 15_000 });
+
+  // Préréglage au format LEGACY (avant filterVersion 2) : les exclusions
+  // explicites — Belgique (pays) et events (type) — doivent rester
+  // honorées à l'application, et les options apparues depuis cochées.
+  await page.evaluate(() => {
+    const presets = JSON.parse(localStorage.getItem('filterPresets') || '{}');
+    presets['Geo'] = {
+      countries_excluded: ['Belgique'],
+      states_excluded: [],
+      type_excluded: ['Event Cache'],
+    };
+    localStorage.setItem('filterPresets', JSON.stringify(presets));
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await dismissFirstUseModal(page);
+  await openDataSubTab(page, 'filters');
+  await expect(page.locator('#filterPresetSelect option[value="Geo"]')).toHaveCount(1);
+
+  // Réimport enrichi : l'Allemagne et son type Project APE (inconnu de la
+  // liste statique) sont proposés décochés — la sélection vide reste
+  // neutre et les inclut dans le résultat.
   await importGpxMemory(page, GEO_FIXTURE_B, 'my-finds-preset-geo-b.gpx', '4 / 4');
   await waitGeoFiltersPopulated(page, 3);
-  expect(await optionSelected(page, 'selectCountry', 'Allemagne')).toBe(true);
-  expect(await optionSelected(page, 'selectType', 'Project APE Cache')).toBe(true);
+  expect(await optionSelected(page, 'selectCountry', 'Allemagne')).toBe(false);
+  expect(await optionSelected(page, 'selectType', 'Project APE Cache')).toBe(false);
 
-  // Restauration par exclusions : la Belgique et les events restent exclus,
+  // Restauration par exclusions : la Belgique et les events sont décochés,
   // mais l'option apparue depuis (Allemagne, porteuse du type Project APE)
-  // n'est pas décochée. Avant le correctif, la restauration par la liste des
-  // cochés la masquait (« 2 / 4 »).
+  // est cochée — les exclusions legacy s'appliquent sur l'offre courante.
   await page.locator('#filterPresetSelect').selectOption('Geo');
   await page.locator('#btnApplyFilterPreset').click();
   await expect(page.locator('#filtersCounter')).toContainText('3 / 4', { timeout: 15_000 });
   expect(await optionSelected(page, 'selectCountry', 'France')).toBe(true);
   expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);
   expect(await optionSelected(page, 'selectCountry', 'Allemagne')).toBe(true);
-  expect(await optionSelected(page, 'selectState', 'Bavière')).toBe(true);
+  // Régions : `states_excluded: []` legacy = aucune restriction → sélection
+  // vide (neutre), la Bavière n'est donc pas cochée.
+  expect(await optionSelected(page, 'selectState', 'Bavière')).toBe(false);
   expect(await optionSelected(page, 'selectType', 'Event Cache')).toBe(false);
   expect(await optionSelected(page, 'selectType', 'Project APE Cache')).toBe(true);
 
-  // Le résultat est stable au rechargement (même sélection persistée).
+  // Le résultat est stable au rechargement (même sélection persistée,
+  // réenregistrée en liste de cochés v2).
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await dismissFirstUseModal(page);
@@ -272,4 +288,26 @@ test('préréglages : un pays ou type apparu depuis leur création reste visible
   expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);
   expect(await optionSelected(page, 'selectCountry', 'Allemagne')).toBe(true);
   expect(await optionSelected(page, 'selectType', 'Project APE Cache')).toBe(true);
+
+  // Le préréglage v2 « France seule », enregistré avant l'extension :
+  // appliqué maintenant, il reste France-only — l'Allemagne, apparue
+  // depuis, n'est JAMAIS cochée par une sélection explicite.
+  await openDataSubTab(page, 'filters');
+  await page.locator('#filterPresetSelect').selectOption('France seule');
+  await page.locator('#btnApplyFilterPreset').click();
+  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
+  expect(await optionSelected(page, 'selectCountry', 'France')).toBe(true);
+  expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);
+  expect(await optionSelected(page, 'selectCountry', 'Allemagne')).toBe(false);
+  await expect.poll(async () => {
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('filtersSelection') || '{}'));
+    return { version: saved.filterVersion, countries: saved.countries };
+  }, { timeout: 15_000 }).toEqual({ version: 2, countries: ['France'] });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await waitGeoFiltersPopulated(page, 3);
+  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 45_000 });
+  expect(await optionSelected(page, 'selectCountry', 'France')).toBe(true);
+  expect(await optionSelected(page, 'selectCountry', 'Allemagne')).toBe(false);
 });

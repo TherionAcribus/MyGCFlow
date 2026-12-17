@@ -1,6 +1,4 @@
-// Filtres inclusifs (attributs, propriétaire, recherche) du panneau Filtres —
-// règles pures de static/js/filter_model.mjs. Sémantique inversée des listes
-// exclusives : sélection vide = neutre.
+// Filtres et restauration des sélections : une liste vide est neutre.
 // Lancer : npm run test:unit (node --test, aucune dépendance).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -12,6 +10,7 @@ import {
     matchesAttributes,
     matchesSearch,
     normalizeSearchText,
+    restoredFilterValues,
 } from '../../static/js/filter_model.mjs';
 
 const props = (over = {}) => ({ gc_code: 'GC123', name: 'Café Crème', ...over });
@@ -92,4 +91,65 @@ test('matchesSearch : sous-chaîne sur code OU nom, normalisée', () => {
     assert.equal(matchesSearch(props({ gc_code: null, name: 'Étape finale' }), 'gc'), false);
     // Code seul sans nom : le champ absent ne bloque pas le match.
     assert.equal(matchesSearch(props({ gc_code: 'GC9', name: null }), 'gc9'), true);
+});
+
+// ---------------------------------------------------------------------------
+// restoredFilterValues : restauration d'une sélection persistée — format
+// courant (filterVersion 2, valeurs cochées) et historique (*_excluded /
+// tout coché), assainie aux options offertes.
+// ---------------------------------------------------------------------------
+
+const OFFERED = ['France', 'Belgique', 'Allemagne'];
+
+test('restoredFilterValues : v2 — seules les valeurs cochées et offertes', () => {
+    // Sélection étroite : conservée telle quelle.
+    assert.deepEqual(
+        restoredFilterValues({ filterVersion: 2, countries: ['France'] }, 'countries', OFFERED),
+        ['France']);
+    // Vide = neutre.
+    assert.deepEqual(
+        restoredFilterValues({ filterVersion: 2, countries: [] }, 'countries', OFFERED),
+        []);
+    // Valeurs disparues de l'offre : filtrées.
+    assert.deepEqual(
+        restoredFilterValues({ filterVersion: 2, countries: ['France', 'Narnia'] }, 'countries', OFFERED),
+        ['France']);
+    // Tout coché en v2 : explicite, conservé (≠ ancien « tout »).
+    assert.deepEqual(
+        restoredFilterValues({ filterVersion: 2, countries: OFFERED }, 'countries', OFFERED),
+        OFFERED);
+});
+
+test('restoredFilterValues : historique — exclusions, nouveau pays inclus', () => {
+    // Belgique écartée à l'enregistrement ; l'Allemagne, apparue depuis,
+    // est incluse (la dé-sélection fait foi pour l'historique).
+    assert.deepEqual(
+        restoredFilterValues({ countries_excluded: ['Belgique'] }, 'countries', OFFERED),
+        ['France', 'Allemagne']);
+    // Exclusions vides = ancien « Tout » → neutre.
+    assert.deepEqual(
+        restoredFilterValues({ countries_excluded: [] }, 'countries', OFFERED),
+        []);
+    // Tout écarté (ancien « Aucun ») : rien n'est coché — neutre.
+    assert.deepEqual(
+        restoredFilterValues({ countries_excluded: OFFERED }, 'countries', OFFERED),
+        []);
+});
+
+test('restoredFilterValues : historique — tout coché → neutre, partiel → conservé', () => {
+    // Anciennes sauvegardes « tout coché » : équivalent neutre.
+    assert.deepEqual(
+        restoredFilterValues({ countries: OFFERED }, 'countries', OFFERED),
+        []);
+    // Sous-ensemble : conservé, valeurs disparues filtrées.
+    assert.deepEqual(
+        restoredFilterValues({ countries: ['France', 'Narnia'] }, 'countries', OFFERED),
+        ['France']);
+    // v2 : le même tableau est explicite, jamais ramené à neutre.
+    assert.deepEqual(
+        restoredFilterValues({ filterVersion: 2, countries: ['France'] }, 'countries', OFFERED),
+        ['France']);
+    // Rien de sauvegardé : neutre.
+    assert.deepEqual(restoredFilterValues({}, 'countries', OFFERED), []);
+    assert.deepEqual(restoredFilterValues(null, 'countries', OFFERED), []);
 });

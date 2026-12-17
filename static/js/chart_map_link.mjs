@@ -6,11 +6,12 @@
 // La page carte relit sa sélection dans localStorage « filtersSelection »
 // au chargement (ui.js › restoreSelectedValues) et l'applique (filtres
 // « Données »). Forme utilisée ici :
-//   type, container, difficulty, terrain   listes exclusives (absente = tout)
-//   countries + countries_excluded         pays retenus / écartés
-//   owners, attributes                     listes inclusives
+//   type, container, difficulty, terrain   listes « à garder » (vide = neutre)
+//   countries                              pays retenus (vide = neutre)
+//   owners, attributes                     idem (vide = neutre)
 //   dates, published_dates                 { startDate, endDate } ISO
-// Une clé absente garde le réglage par défaut de la carte (tout coché).
+//   filterVersion: 2                       persistance « valeurs cochées »
+// Une clé absente garde le réglage par défaut de la carte (aucune restriction).
 // Les types de points affichés (géocaches / Labs) ne sont pas dans cette
 // sélection mais dans la préférence globale `main_discovery_sources` :
 // `discoveryModeFor` donne le mode à poser.
@@ -34,15 +35,13 @@ export function isoOfDay(day) {
     return `${y}-${pad(m)}-${pad(d)}`;
 }
 
-// Listes exclusives de la carte et champ correspondant des graphiques.
+// Listes à restriction de la carte et champ correspondant des graphiques.
 const EXCLUSIVE = { cache_type: 'type', container: 'container', difficulty: 'difficulty', terrain: 'terrain' };
 const INCLUSIVE = { owner: 'owners', attribute: 'attributes' };
 // Option « Non renseigné » des filtres pays / région de la carte
-// (UNKNOWN_GEO de geojson_cache.py) : écartée dès qu'un pays est choisi.
+// (UNKNOWN_GEO de geojson_cache.py) : hors des listes cochées, elle n'est
+// gardée que par la sélection neutre.
 export const UNKNOWN_GEO = '__unknown__';
-const excludedCountries = (state) => [
-    ...state.countries.filter((c) => !state.selection.countries.includes(c)), UNKNOWN_GEO,
-];
 
 function intersectRange(range, lo, hi) {
     return [Math.max(range[0], lo), Math.min(range[1], hi)];
@@ -90,7 +89,6 @@ function applyDimension(state, dim, key, { result, series, keyIndex = null }) {
         }
         case 'country':
             restrict(selection, 'countries', [String(key)]);
-            selection.countries_excluded = excludedCountries(state);
             return true;
         case 'published_year':
             selection.published_dates = { startDate: `${key}-01-01`, endDate: `${key}-12-31` };
@@ -154,7 +152,6 @@ function applyFilters(state, filters) {
             state.selection[INCLUSIVE[field]] = [...values];
         } else if (field === 'country') {
             restrict(state.selection, 'countries', values);
-            state.selection.countries_excluded = excludedCountries(state);
         } else if (field === 'source_kind') {
             restrictKinds(state, values);
         } else if (field === 'published_year') {
@@ -173,24 +170,26 @@ function applyFilters(state, filters) {
 //   spec, result   le graphique et son calcul (runChartQueries)
 //   seriesIndex    la série cliquée ; keyIndex : la clé de l'axe
 //   filters        filtres effectifs du graphique (les siens ou ceux du tableau)
-//   countries      pays connus des trouvailles (pour « countries_excluded »)
 // Renvoie { selection, range: [début, fin] (numéros de jour), kinds } —
 // kinds : types de points retenus par un filtre (« geocache », « lab »),
 // null sans filtre.
-export function mapSelectionFor({ spec, result, seriesIndex, keyIndex, filters = null, countries = [] }) {
+export function mapSelectionFor({ spec, result, seriesIndex, keyIndex, filters = null }) {
     if (chartSources(spec).some((source) => source !== 'finds')) return null;
     const series = result.series[seriesIndex];
     const entry = series ? result.periods[series.periodIndex] : null;
     if (!entry || keyIndex < 0 || keyIndex >= result.keys.length) return null;
-    const selection = {};
+    const selection = { filterVersion: 2 };
     // « Toute la période » : pas de borne (elle commence à la 1ʳᵉ trouvaille,
     // inutile de l'écrire).
     const open = entry.as?.kind === 'all';
-    const state = { selection, range: open ? [-Infinity, Infinity] : [entry.from, entry.to], countries, kinds: null };
+    const state = { selection, range: open ? [-Infinity, Infinity] : [entry.from, entry.to], kinds: null };
     if (!applyDimension(state, result.dim, result.keys[keyIndex], { result, series, keyIndex })) return null;
     if (series.split !== null && series.split !== undefined
         && !applyDimension(state, spec.splitBy, series.split, { result, series })) return null;
     if (!applyFilters(state, filters)) return null;
+    // Intersection vide : une liste « à garder » vide lue par la carte serait
+    // NEUTRE — elle montrerait tout au lieu de rien : ne pas lier.
+    if (Object.values(selection).some(v => Array.isArray(v) && !v.length)) return null;
     // Record daté (meilleure journée, série) : ses jours seulement.
     const record = series.records?.[keyIndex];
     if (record) state.range = intersectRange(state.range, record.from, record.to);
@@ -219,7 +218,7 @@ export function evolutionLinkFor({ spec, result, seriesIndex, keyIndex, today = 
     if (!entry || keyIndex < 0 || keyIndex >= result.keys.length) return null;
     const value = series.values?.[keyIndex];
     if (value === null || value === undefined) return null;
-    const state = { selection: {}, range: [entry.from, entry.to], countries: [], kinds: null };
+    const state = { selection: {}, range: [entry.from, entry.to], kinds: null };
     if (!applyDimension(state, result.dim, result.keys[keyIndex], { result, series, keyIndex })) return null;
     const day = Math.min(state.range[1], today);
     if (!Number.isFinite(day) || day < state.range[0]) return null;
@@ -259,17 +258,19 @@ export function chartLinksToMap(spec) {
 // « Reprendre les filtres de la carte » (fenêtre Filtres de la page
 // Statistiques). La carte filtre ses trouvailles selon `filtersSelection`
 // (bdd.js › filterFeaturesClientSide) ; ce qui a un équivalent devient un
-// filtre de la page, le reste est signalé (`notes`). Règles de la carte :
-//   - type, taille, D, T : listes exclusives — vide = aucun point, tout
-//     coché = pas de filtre. Taille, D et T ne s'appliquent pas aux Labs
-//     (gardés) ; le type, si ;
-//   - pays / régions : options décochées (`*_excluded`, sinon déduites des
-//     cochées) ; « Non renseigné » n'a pas d'équivalent sur la page ;
+// filtre de la page, le reste est signalé (`notes`). Règles de la carte
+// (filterVersion 2 : valeurs cochées, vide = neutre) :
+//   - type, taille, D, T : non vide = valeurs à garder. Taille, D et T ne
+//     s'appliquent pas aux Labs (gardés) ; le type, si ;
+//   - pays / régions : valeurs à garder ; « Non renseigné » n'a pas
+//     d'équivalent sur la page ;
 //   - propriétaires, attributs (tous requis) : vides = neutres, Labs gardés ;
 //   - dates de trouvaille → période du tableau (`range`) ; dates de pose →
 //     années de publication quand elles tombent sur des années entières ;
 //   - recherche texte : sans équivalent (la page n'a pas les noms) ;
 //   - géocaches / Labs : préférence `main_discovery_sources` (`discovery`).
+// Format historique (sans filterVersion 2) : les clés `*_excluded` font foi
+// pour type/pays/régions ; sinon les cochés — vide = rien (« Aucun »).
 // Neutralité jugée sur les trouvailles (`table`) : un critère qui ne retire
 // aucune trouvaille n'est pas repris.
 //
@@ -297,19 +298,30 @@ export function filtersFromMapSelection(selection, { table, discovery = 'geocach
     let kinds = [...(DISCOVERY_MODES[discovery] || DISCOVERY_MODES.geocaches)];
     const labsOnly = () => { kinds = kinds.filter((k) => k === 'lab'); };
 
+    const v2 = sel.filterVersion === 2;
+
     // Type : s'applique à tous les points, Labs compris (« Adventure Lab »).
-    if (Array.isArray(sel.type)) {
+    // Historique : type_excluded fait foi (options écartées) ; sinon la
+    // liste des cochés — vide signifiait « Aucun ».
+    if (v2 ? Array.isArray(sel.type) && sel.type.length
+        : Array.isArray(sel.type) || Array.isArray(sel.type_excluded)) {
         const all = present('cache_type');
-        const chosen = new Set(sel.type.map(String));
-        const kept = all.filter((v) => chosen.has(v));
+        let kept;
+        if (!v2 && Array.isArray(sel.type_excluded)) {
+            const excluded = new Set(sel.type_excluded.map(String));
+            kept = all.filter((v) => !excluded.has(v));
+        } else {
+            const chosen = new Set(sel.type.map(String));
+            kept = all.filter((v) => chosen.has(v));
+        }
         if (!kept.length) return nothing();
         if (kept.length < all.length) filters.cache_type = kept;
     }
 
-    // Taille, D, T : géocaches seules. « Aucun » coché : il ne reste que
-    // les Labs.
+    // Taille, D, T : géocaches seules. Historique « Aucun » (liste vide) :
+    // il ne reste que les Labs ; v2 : vide = neutre, critère sauté.
     for (const field of ['container', 'difficulty', 'terrain']) {
-        if (!Array.isArray(sel[field])) continue;
+        if (!Array.isArray(sel[field]) || (v2 && !sel[field].length)) continue;
         const canon = field === 'container' ? String : (v) => String(Number(v));
         const all = present(field);
         const chosen = new Set(sel[field].map(canon));
@@ -318,16 +330,19 @@ export function filtersFromMapSelection(selection, { table, discovery = 'geocach
         else if (kept.length < all.length) filters[field] = kept;
     }
 
-    // Pays, régions.
+    // Pays, régions. v2 : la liste des cochés — vide = neutre (y compris
+    // « Non renseigné », pas de note). Historique : *_excluded fait foi,
+    // sinon exclusions déduites des cochés.
     for (const [key, field, note] of [['countries', 'country', 'unknown_country'], ['states', 'state', 'unknown_state']]) {
         const excludedRaw = sel[key + '_excluded'];
         const checked = sel[key];
-        if (!Array.isArray(excludedRaw) && !Array.isArray(checked)) continue;
+        if (v2 ? !Array.isArray(checked) || !checked.length
+            : !Array.isArray(excludedRaw) && !Array.isArray(checked)) continue;
         const all = present(field);
         let unknownRows = 0;
         for (let r = 0; r < table.n; r++) if (table[field][r] < 0) unknownRows++;
         let excluded;
-        if (Array.isArray(excludedRaw)) excluded = new Set(excludedRaw.map(String));
+        if (!v2 && Array.isArray(excludedRaw)) excluded = new Set(excludedRaw.map(String));
         else {
             const chosen = new Set(checked.map(String));
             excluded = new Set([...all, UNKNOWN_GEO].filter((v) => !chosen.has(v)));

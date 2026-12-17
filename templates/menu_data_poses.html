@@ -79,28 +79,20 @@
                             <div class="mb-3 col-12 col-md-6 filter-field">
                                 <label class="form-label" for="selectPosesStatus">{{ _("État actuel") }}</label>
                                 <select multiple id="selectPosesStatus" class="form-select filter-select" aria-label="{{ _('État actuel') }}">
-                                    <option value="" disabled selected>{{ _("Filtrer par état") }}</option>
-                                    <option value="0" selected>{{ _("Active") }}</option>
-                                    <option value="3" selected>{{ _("Désactivée") }}</option>
-                                    <option value="1" selected>{{ _("Archivée") }}</option>
+                                    <option value="" disabled>{{ _("Filtrer par état") }}</option>
+                                    <option value="0">{{ _("Active") }}</option>
+                                    <option value="3">{{ _("Désactivée") }}</option>
+                                    <option value="1">{{ _("Archivée") }}</option>
                                 </select>
-                                <div class="filter-actions mt-1">
-                                    <button type="button" id="btnAllPosesStatus" class="btn btn-link btn-sm p-0 me-2"><i class="ti ti-checks me-1"></i>{{ _("Tout") }}</button>
-                                    <button type="button" id="btnNonePosesStatus" class="btn btn-link btn-sm p-0"><i class="ti ti-x me-1"></i>{{ _("Aucun") }}</button>
-                                </div>
                                 <div class="form-hint text-muted">{{ _("État de la cache à l'export le plus récent.") }}</div>
                             </div>
                             <div class="mb-3 col-12 col-md-6 filter-field">
                                 <label class="form-label" for="selectPosesFinds">{{ _("Trouvailles reçues") }}</label>
                                 <select multiple id="selectPosesFinds" class="form-select filter-select" aria-label="{{ _('Trouvailles reçues') }}">
-                                    <option value="" disabled selected>{{ _("Filtrer par trouvailles") }}</option>
-                                    <option value="found" selected>{{ _("Au moins une") }}</option>
-                                    <option value="never" selected>{{ _("Jamais trouvée") }}</option>
+                                    <option value="" disabled>{{ _("Filtrer par trouvailles") }}</option>
+                                    <option value="found">{{ _("Au moins une") }}</option>
+                                    <option value="never">{{ _("Jamais trouvée") }}</option>
                                 </select>
-                                <div class="filter-actions mt-1">
-                                    <button type="button" id="btnAllPosesFinds" class="btn btn-link btn-sm p-0 me-2"><i class="ti ti-checks me-1"></i>{{ _("Tout") }}</button>
-                                    <button type="button" id="btnNonePosesFinds" class="btn btn-link btn-sm p-0"><i class="ti ti-x me-1"></i>{{ _("Aucun") }}</button>
-                                </div>
                                 <div class="form-hint text-muted">{{ _("Trouvailles reçues des autres joueurs, à l'export le plus récent.") }}</div>
                             </div>
                         </div>

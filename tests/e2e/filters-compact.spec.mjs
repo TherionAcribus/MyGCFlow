@@ -1,7 +1,9 @@
-// Filtres compacts : le contrôle fermé n'affiche que le résumé
-// (« Tout (n) », « n / total », « Aucun ») ; les actions Tout/Aucun vivent dans
-// le menu déroulant ; la liste des noms sélectionnés reste accessible en
-// tooltip sur le contrôle fermé pour une sélection partielle.
+// Filtres compacts : toutes les listes multi-sélection démarrent décochées —
+// vide = neutre (aucune restriction), on coche les valeurs à GARDER. Le
+// contrôle fermé n'affiche qu'un résumé compact (pastille du premier
+// libellé + « +n », placeholder sinon) ; un bouton « Retirer le filtre »
+// apparaît à droite du champ actif. La liste des noms reste accessible en
+// tooltip sur le contrôle fermé.
 import { expect, test } from './base-test.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,10 +30,16 @@ async function importFixture(page) {
 
 const typeControl = page => page.locator('#selectType').evaluate(el => {
   const c = el.tomselect.control;
-  return { summary: c.dataset.summary, title: c.title };
+  return { summary: c.dataset.summary, more: c.dataset.more, title: c.title };
 });
 
-test('filtres compacts : résumé fermé, actions dans le dropdown, tooltip des noms', async ({ page, request }) => {
+// Ouvre le menu Tom Select d'un select puis clique une option par sa valeur.
+async function pickOption(page, selectId, value) {
+  await page.locator(`#${selectId}`).evaluate(el => el.tomselect.open());
+  await page.locator(`.filter-field:has(#${selectId}) .ts-dropdown .option[data-value="${value}"]`).click();
+}
+
+test('filtres compacts : neutre au départ, pastille nommée, effacement au clavier', async ({ page, request }) => {
   // Runtime partagé : repartir d'une base vide puis importer le fixture rend
   // le test indépendant de l'ordre d'exécution des specs.
   const res = await request.post('/clear_database');
@@ -43,51 +51,105 @@ test('filtres compacts : résumé fermé, actions dans le dropdown, tooltip des 
   // Les filtres vivent dans le sous-onglet « Filtres & affichage ».
   await openDataSubTab(page, 'filters');
 
-  // Fermé : seul le résumé est visible — aucune ligne d'actions sous le champ,
-  // aucune pastille d'information. Les actions ont été déplacées dans le
-  // menu déroulant de chaque filtre.
-  for (const sel of ['Type', 'Container', 'Difficulty', 'Terrain', 'Country', 'State']) {
+  // Neutre au départ : rien de coché, le placeholder s'affiche, aucune
+  // ligne d'actions ni bouton d'effacement visible.
+  for (const sel of ['Type', 'Container', 'Difficulty', 'Terrain']) {
     const field = page.locator(`.filter-field:has(#select${sel})`);
-    await expect(field.locator(':scope > .filter-actions')).toBeHidden();
-    await expect(field.locator('.ts-dropdown .filter-actions')).toBeAttached();
-    await expect(field.locator('.filter-info-badge')).toHaveCount(0);
+    await expect(field.locator('.filter-actions')).toHaveCount(0);
+    await expect(field.locator('.filter-clear')).toBeHidden();
+    await expect(field.locator('.ts-wrapper')).not.toHaveClass(/filter-active/);
   }
-  // Nombre de types proposés (16 caches + « Adventure Lab » en mode
-  // Normal) : lu dans le DOM pour ne pas casser à chaque ajout.
-  const typeCount = await page.locator('#selectType option:not([disabled]):not([value=""])').count();
-  expect((await typeControl(page)).summary).toBe(`Tout (${typeCount})`);
+  expect((await typeControl(page)).summary).toBe('Filtrer par type de cache');
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6');
 
-  // Ouvert : les actions Tout/Aucun apparaissent dans la zone de recherche
-  // du dropdown ; « Tout » est inerte puisque tout est déjà sélectionné.
-  await page.locator('#selectType').evaluate(el => el.tomselect.open());
-  const dropdown = page.locator('.filter-field:has(#selectType) .ts-dropdown');
-  await expect(dropdown.locator('#btnAllType')).toBeVisible();
-  await expect(dropdown.locator('#btnNoneType')).toBeVisible();
-  await expect(dropdown.locator('#btnAllType')).toHaveClass(/filter-btn-disabled/);
+  // Cocher « Traditional Cache » : filtre actif, pastille nommée, bouton
+  // d'effacement visible.
+  await pickOption(page, 'selectType', 'Traditional Cache');
+  await expect(page.locator('#filtersCounter')).toContainText('3 / 6', { timeout: 15_000 });
+  expect((await typeControl(page)).summary).toBe('Traditional Cache');
+  expect((await typeControl(page)).more).toBe('');
+  const clear = page.locator('.filter-field:has(#selectType) .filter-clear');
+  await expect(clear).toBeVisible();
 
-  // « Aucun » vide la sélection ; le résumé reflète l'état et le bouton se grise.
-  await dropdown.locator('#btnNoneType').click();
-  expect((await typeControl(page)).summary).toBe('Aucun');
-  await expect(dropdown.locator('#btnNoneType')).toHaveClass(/filter-btn-disabled/);
-  await expect(page.locator('#filtersCounter')).toContainText('0 /', { timeout: 15_000 });
+  // Un deuxième type : pastille + compteur « +1 », tooltip des deux noms.
+  await pickOption(page, 'selectType', 'Multi-cache');
+  await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
+  const two = await typeControl(page);
+  expect(two.summary).toBe('Traditional Cache');
+  expect(two.more).toBe('+1');
+  expect(two.title).toContain('Traditional Cache');
+  expect(two.title).toContain('Multi-cache');
 
-  // « Tout » resélectionne tout depuis le dropdown toujours ouvert.
-  await dropdown.locator('#btnAllType').click();
-  expect((await typeControl(page)).summary).toBe(`Tout (${typeCount})`);
-  await expect(dropdown.locator('#btnAllType')).toHaveClass(/filter-btn-disabled/);
+  // Effacement au clavier : le bouton natif est atteint par Tab depuis le
+  // contrôle fermé et se déclenche sur Entrée — retour au neutre.
+  const control = page.locator('.filter-field:has(#selectType) .ts-control');
+  await control.focus();
+  for (let i = 0; i < 3 && !(await clear.evaluate(el => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 15_000 });
+  expect((await typeControl(page)).summary).toBe('Filtrer par type de cache');
+  await expect(clear).toBeHidden();
 
-  // Sélection partielle : le résumé passe au compteur et le tooltip liste
-  // les noms des options restantes. La mise à jour passe par le debounce de
-  // sélection (~250 ms) : on poll jusqu'à ce que le résumé bascule.
-  await page.locator('#selectType').evaluate(el => {
-    const ts = el.tomselect;
-    ts.removeItem(ts.getValue()[0]);
-  });
-  await expect.poll(async () => (await typeControl(page)).summary).toBe(`${typeCount - 1} / ${typeCount}`);
-  const partial = await typeControl(page);
-  expect(partial.summary).toBe(`${typeCount - 1} / ${typeCount}`);
-  expect(partial.title).toContain('Multi-cache');
-  expect(partial.title.split(',').length).toBe(typeCount - 1);
+  // L'effacement est propre au champ : un autre filtre actif survit —
+  // « Micro » seul (GCE2E001) garde le compteur à 1.
+  await pickOption(page, 'selectType', 'Traditional Cache');
+  await pickOption(page, 'selectContainer', 'Micro');
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 6', { timeout: 15_000 });
+  await control.focus();
+  for (let i = 0; i < 3 && !(await clear.evaluate(el => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 6', { timeout: 15_000 });
+  // « Micro » n'est pas décoché : le critère taille reste actif.
+  const containerSummary = await page.locator('#selectContainer')
+    .evaluate(el => el.tomselect.control.dataset.summary);
+  expect(containerSummary).toBe('Micro');
+});
+
+test('filtres compacts : champ et bouton d\'effacement restent dans le cadre à toute largeur', async ({ page, request }) => {
+  const res = await request.post('/clear_database');
+  expect(res.ok()).toBeTruthy();
+
+  await openReadyApp(page);
+  await dismissFirstUseModal(page);
+  await importFixture(page);
+  await openDataSubTab(page, 'filters');
+
+  // Filtre à libellé long : deux types cochés — la pastille + « +1 » et le
+  // bouton doivent rester dans le champ, sans débordement ni erreur console.
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await pickOption(page, 'selectType', 'Cache In Trash Out Event');
+  await pickOption(page, 'selectType', 'Traditional Cache');
+
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const control = page.locator('.filter-field:has(#selectType) .ts-control');
+    const clear = page.locator('.filter-field:has(#selectType) .filter-clear');
+    await expect(clear).toBeVisible();
+    const box = await control.boundingBox();
+    const clearBox = await clear.boundingBox();
+    const fieldBox = await page.locator('.filter-field:has(#selectType)').boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(fieldBox.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(fieldBox.x + fieldBox.width + 1);
+    // Pastille + « +1 » sur UNE ligne : le contrôle ne s'étire pas en
+    // hauteur même avec un libellé long (flex-wrap: nowrap).
+    expect(box.height).toBeLessThanOrEqual(48);
+    // Le bouton vit à droite du contrôle, dans le champ.
+    expect(clearBox.x).toBeGreaterThanOrEqual(box.x + box.width - 2);
+    expect(clearBox.x + clearBox.width).toBeLessThanOrEqual(fieldBox.x + fieldBox.width + 1);
+    expect(clearBox.width).toBeGreaterThanOrEqual(24);
+    // Effaçable au clavier : le bouton natif est dans l'ordre de tabulation
+    // (tabIndex 0) et déclenchable sur Entrée — couvert par le test dédié.
+    expect(await clear.evaluate(el => el.tabIndex)).toBe(0);
+  }
+  expect(errors).toEqual([]);
 });
 
 test('les options des filtres affichent leur nombre de découvertes', async ({ page, request }) => {
@@ -111,25 +173,24 @@ test('les options des filtres affichent leur nombre de découvertes', async ({ p
   await expect(typeOption('Event Cache')).toContainText('Event Cache (1)');
 
   // Option absente des données : « (0) » avec le libellé estompé, mais jamais
-  // désactivée — ni côté DOM natif ni côté option du menu (elle reste cochée
-  // et décochable).
+  // désactivée — ni côté DOM natif ni côté option du menu (elle reste
+  // cochable).
   const letterbox = typeOption('Letterbox Hybrid');
   await expect(letterbox).toContainText('Letterbox Hybrid (0)');
   await expect(letterbox.locator('span.text-muted').filter({ hasText: 'Letterbox Hybrid' })).toHaveCount(1);
   await expect(page.locator('#selectType option[value="Letterbox Hybrid"]')).not.toBeDisabled();
 
   // Sélection partielle : les compteurs restent ceux de l'univers affichable,
-  // pas recalculés sur la sélection — « Traditional Cache (3) » survit à la
-  // décochage de Letterbox Hybrid (le menu reste ouvert, closeAfterSelect).
-  const typeCount = await page.locator('#selectType option:not([disabled]):not([value=""])').count();
+  // pas recalculés sur la sélection — « Traditional Cache (3) » survit au
+  // cochage de Letterbox Hybrid (le menu reste ouvert, closeAfterSelect).
   await letterbox.click();
-  await expect.poll(async () => (await typeControl(page)).summary).toBe(`${typeCount - 1} / ${typeCount}`);
+  await expect.poll(async () => (await typeControl(page)).summary).toBe('Letterbox Hybrid');
   await expect(typeOption('Traditional Cache')).toContainText('Traditional Cache (3)');
   await expect(letterbox).toContainText('Letterbox Hybrid (0)');
 
-  // L'option à 0 est bien re-cochable : le clic la ré-intègre à la sélection.
+  // L'option à 0 est bien décochable : le clic la retire — retour au neutre.
   await letterbox.click();
-  await expect.poll(async () => (await typeControl(page)).summary).toBe(`Tout (${typeCount})`);
+  await expect.poll(async () => (await typeControl(page)).summary).toBe('Filtrer par type de cache');
 
   // Même rendu sur un autre select à options fixes (#selectContainer).
   await page.locator('#selectContainer').evaluate(el => el.tomselect.open());

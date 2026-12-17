@@ -92,14 +92,15 @@ test('arbre région -> départements sans libellés vides', () => {
     assert.deepEqual(tree, { Alsace: ['Bas-Rhin'], Bretagne: ['Finistère'], Vaud: [] });
 });
 
-test('filtre Pays / Région : inactif, sélection, « Aucun », libellés vides toujours inclus', () => {
+test('filtre Pays / Région : inactif, sélection, vide = neutre, libellés vides toujours inclus', () => {
     const base = buildEvolutionBase(PAYLOAD);
     // C (archivée sans date) est exclue par défaut, cf. test dédié.
     assert.deepEqual([...filterRows(base, {})], [0, 1, 3, 4]);
     assert.deepEqual([...filterRows(base, { countries: ['France'], regions: null })], [0, 1, 4]);
     assert.deepEqual([...filterRows(base, { countries: ['France'], regions: ['Alsace'] })], [0, 4]);
-    assert.deepEqual([...filterRows(base, { countries: [], regions: ['Alsace'] })], []);
-    assert.deepEqual([...filterRows(base, { countries: ['France'], regions: [] })], []);
+    // Liste vide = critère neutre : l'autre dimension filtre seule.
+    assert.deepEqual([...filterRows(base, { countries: [], regions: ['Alsace'] })], [0, 4]);
+    assert.deepEqual([...filterRows(base, { countries: ['France'], regions: [] })], [0, 1, 4]);
     // C (région inconnue) reste incluse quand on ne garde que l'Alsace, une
     // fois les archivées sans date réintégrées.
     assert.deepEqual([...filterRows(base, { countries: ['France'], regions: ['Alsace'], undatedMode: 'keep' })], [0, 2, 4]);
@@ -116,8 +117,8 @@ test('archivées sans date : masquées par défaut, réintégrées par keep/expi
     assert.deepEqual([...filterRows(base, { undatedMode: 'keep' })], [0, 1, 2, 3, 4]);
     assert.deepEqual([...filterRows(base, { undatedMode: 'expire' })], [0, 1, 2, 3, 4]);
     assert.deepEqual([...filterRows(base, { types: ['Unknown Cache'], undatedMode: 'keep' })], [1, 4]);
-    // « Aucun » sur un critère l'emporte aussi sur undatedMode.
-    assert.deepEqual([...filterRows(base, { countries: [], undatedMode: 'keep' })], []);
+    // Critère vide = neutre : undatedMode décide seul.
+    assert.deepEqual([...filterRows(base, { countries: [], undatedMode: 'keep' })], [0, 1, 2, 3, 4]);
 });
 
 test('mode expire : disparition N jours après le placement', () => {
@@ -146,9 +147,9 @@ test('filtres Type / Taille / D / T / Département : combinés, « Aucun », lib
     assert.deepEqual(
         [...filterRows(base, { sizes: ['Small'], regions: ['Alsace', 'Vaud'] })],
         [0, 3, 4]);
-    // « Aucun » sur n'importe quel critère : rien ne passe.
-    assert.deepEqual([...filterRows(base, { types: [] })], []);
-    assert.deepEqual([...filterRows(base, { sizes: ['Small'], counties: [] })], []);
+    // Critère vide = neutre : les autres dimensions filtrent seules.
+    assert.deepEqual([...filterRows(base, { types: [] })], [0, 1, 3, 4]);
+    assert.deepEqual([...filterRows(base, { sizes: ['Small'], counties: [] })], [0, 3, 4]);
     // C et E n'ont pas de difficulté : un filtre difficulté les conserve.
     assert.deepEqual([...filterRows(base, { difficulties: ['1.5'], undatedMode: 'keep' })], [0, 2, 3, 4]);
     // D n'a pas de département : il passe aussi un filtre département actif.

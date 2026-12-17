@@ -358,28 +358,37 @@ test('une base créée pendant la lecture s\'affiche à la fin de l\'animation',
   await expect(page.locator('#selectEvolutionDataset option:checked')).toHaveText('Zone vide (0 caches)');
 });
 
-test('filtre Région, « Aucun », et restauration de la base au rechargement', async ({ page }) => {
+test('filtre Région, sélection vide neutre, et restauration de la base au rechargement', async ({ page }) => {
   await openEvolution(page);
   await importFixtures(page);
 
-  const selectRegions = async (regions) => {
-    await page.evaluate((wanted) => {
-      const select = document.getElementById('selectState');
+  const selectOptions = async (selectId, values) => {
+    await page.evaluate(([id, wanted]) => {
+      const select = document.getElementById(id);
       for (const option of select.options) {
         if (option.value) option.selected = wanted.includes(option.value);
       }
       select.dispatchEvent(new Event('change'));
-    }, regions);
+    }, [selectId, values]);
   };
 
-  await selectRegions(['Grand-Est']);
+  await selectOptions('selectState', ['Grand-Est']);
   await expect(page.locator('#filtersCounter')).toContainText('4 / 8');
   // Au 10/02/2026 : GC1A04, GC1A06, GC1B03 (GC1A05 archivée).
   await expect(page.locator('#spanNbCaches')).toHaveText('3');
 
-  await selectRegions([]);
+  // Sélection vide = neutre : tout repasse, l'aperçu reste disponible.
+  await selectOptions('selectState', []);
+  await expect(page.locator('#filtersCounter')).toContainText('8 / 8');
+  await expect(page.locator('#btnQuickPreview')).toBeEnabled();
+
+  // Un type sans correspondance dans les données garde le cas « zéro »
+  // (la fixture porte Traditionnelle, Event et Virtuelle — pas de Letterbox).
+  await selectOptions('selectType', ['Letterbox Hybrid']);
   await expect(page.locator('#filtersCounter')).toContainText('0 / 8');
   await expect(page.locator('#btnQuickPreview')).toBeDisabled();
+  await selectOptions('selectType', []);
+  await expect(page.locator('#filtersCounter')).toContainText('8 / 8');
 
   await page.reload();
   await page.waitForFunction(() => window.mygcflowReady === true && window.mygcflowEvolutionLoaded === true);
@@ -439,4 +448,29 @@ test('le mode principal reste indépendant du mode Évolution', async ({ page })
   // Les filtres du mode Évolution n'écrasent pas la sélection du mode principal.
   const saved = await page.evaluate(() => localStorage.getItem('filtersSelection'));
   expect(saved === null || !saved.includes('Grand-Est')).toBe(true);
+});
+
+test('filtre Département : l\'offre suit les régions des pays retenus', async ({ page }) => {
+  await openEvolution(page);
+  await importFixtures(page);
+
+  // Arbre injecté (évite de dépendre des vraies régions/départements du
+  // jeu) : pays → régions via setCountryStateTree, régions → départements
+  // via setEvolutionFilterOptions.
+  const countyValues = () => page.locator('#selectCounty option:not([disabled]):not([value=""])')
+    .evaluateAll(opts => opts.map(o => o.value));
+  await page.evaluate(async () => {
+    const app = await import('/static/js/index.js');
+    app.setCountryStateTree({ France: ['Bretagne'], Belgique: ['Wallonie'] });
+    app.setEvolutionFilterOptions({ countiesByRegion: { Bretagne: ['Finistère'], Wallonie: ['Namur'] } });
+    document.getElementById('selectCountry').tomselect.setValue(['France']);
+  });
+
+  // Pays retenu SANS région cochée : seuls les départements des régions
+  // réellement proposées (Bretagne) sont offerts — pas tout l'arbre.
+  expect(await countyValues()).toEqual(['Finistère']);
+
+  // Pays vidé = neutre : tous les départements des régions connues.
+  await page.evaluate(() => document.getElementById('selectCountry').tomselect.setValue([]));
+  expect((await countyValues()).sort()).toEqual(['Finistère', 'Namur']);
 });

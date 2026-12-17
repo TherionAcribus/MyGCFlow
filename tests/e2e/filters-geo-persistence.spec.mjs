@@ -1,13 +1,14 @@
 // Persistance du filtre Pays / Région (#selectCountry / #selectState,
 // panneau Filtres de l'onglet Données) : la sélection est enregistrée dans
-// localStorage « filtersSelection » (clés countries / states) et doit
-// survivre au rechargement — populateCountryStateSelects, qui recrée les
-// options toutes cochées, restaure la sélection persistée en fin de
-// peuplement (snapshot de la sélection en cours pour un repeuplement après
-// import, repli sur filtersSelection sinon).
+// localStorage « filtersSelection » (clés countries / states, listes des
+// valeurs COCHÉES — filterVersion 2) et doit survivre au rechargement —
+// populateCountryStateSelects, qui recrée les options toutes décochées,
+// restaure la sélection persistée en fin de peuplement (snapshot de la
+// sélection en cours pour un repeuplement après import, repli sur
+// filtersSelection sinon). Sélection vide = neutre (aucune restriction).
 // Le GPX est généré en mémoire : la fixture my-finds.gpx ne porte qu'un
 // pays (France) et qu'une région (Île-de-France) — il en faut deux de
-// chaque pour tester une dé-selection.
+// chaque pour tester une sélection partielle.
 import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 import { openDataSubTab } from './data-subtabs.mjs';
@@ -24,8 +25,8 @@ const GPX_HEAD = `<?xml version="1.0" encoding="UTF-8"?>
 
 const gpxWpt = (code, name, day, country, state) => `<wpt lat="48.86${day}" lon="2.36${day}"><time>2025-01-0${day}T00:00:00Z</time><name>${code}</name><urlname>${name}</urlname><groundspeak:cache><groundspeak:name>${name}</groundspeak:name><groundspeak:type>Traditional Cache</groundspeak:type><groundspeak:container>Micro</groundspeak:container><groundspeak:difficulty>1.5</groundspeak:difficulty><groundspeak:terrain>1.5</groundspeak:terrain><groundspeak:country>${country}</groundspeak:country><groundspeak:state>${state}</groundspeak:state><groundspeak:logs><groundspeak:log><groundspeak:date>2026-01-0${day}T10:00:00Z</groundspeak:date><groundspeak:type>Found it</groundspeak:type></groundspeak:log></groundspeak:logs></groundspeak:cache></wpt>`;
 
-// Deux pays × deux régions : décocher un pays retire ses deux caches,
-// décocher une région n'en retire qu'une.
+// Deux pays × deux régions : cocher un pays ne garde que ses deux caches,
+// cocher une région n'en garde qu'une.
 const FIXTURE_GPX = GPX_HEAD + [
   gpxWpt('GCFR01', 'Paris centre', 1, 'France', 'Île-de-France'),
   gpxWpt('GCFR02', 'Phare breton', 2, 'France', 'Bretagne'),
@@ -35,8 +36,8 @@ const FIXTURE_GPX = GPX_HEAD + [
 
 // Fixture du test de mémoire des régions : Bretagne compte DEUX caches pour
 // des compteurs lisibles — total 4 : Île-de-France 1, Bretagne 2, Wallonie 1.
-// Compteurs attendus : tout coché « 4 / 4 » ; Bretagne décochée « 2 / 4 » ;
-// un seul pays retenu (Bretagne décochée) « 1 / 4 ».
+// Compteurs attendus : neutre « 4 / 4 » ; Bretagne seule « 2 / 4 » ;
+// Belgique seule « 1 / 4 » ; France + Bretagne « 2 / 4 ».
 const FIXTURE_STATES_GPX = GPX_HEAD + [
   gpxWpt('GCSF01', 'Cache francilienne', 1, 'France', 'Île-de-France'),
   gpxWpt('GCSF02', 'Phare du Finistère', 2, 'France', 'Bretagne'),
@@ -70,6 +71,11 @@ async function toggleOption(page, selectId, value) {
   await page.locator(`.filter-field:has(#${selectId}) .ts-dropdown .option[data-value="${value}"]`).click();
 }
 
+// Vide un filtre via son bouton « Retirer le filtre ».
+async function clearField(page, selectId) {
+  await page.locator(`.filter-field:has(#${selectId}) .filter-clear`).click();
+}
+
 // Options réelles (hors placeholder) d'un select — valeurs dans l'ordre du DOM.
 const realOptionValues = (page, selectId) => page
   .locator(`#${selectId} option:not([disabled]):not([value=""])`)
@@ -90,15 +96,15 @@ async function waitGeoFiltersPopulated(page, minOptions = 2) {
 }
 
 
-test('filtre Pays : la dé-selection survit au rechargement et refiltre', async ({ page, request }) => {
+test('filtre Pays : la sélection survit au rechargement et refiltre', async ({ page, request }) => {
   await clearDb(request);
   await openReadyApp(page);
   await importGpx(page);
   await openDataSubTab(page, 'filters');
   await waitGeoFiltersPopulated(page);
 
-  // Décocher « Belgique » : il ne reste que les deux caches françaises.
-  await toggleOption(page, 'selectCountry', 'Belgique');
+  // Cocher « France » : il ne reste que les deux caches françaises.
+  await toggleOption(page, 'selectCountry', 'France');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
   // La liste des régions est reconstruite sur les pays retenus.
   expect((await realOptionValues(page, 'selectState')).sort())
@@ -112,45 +118,45 @@ test('filtre Pays : la dé-selection survit au rechargement et refiltre', async 
   await page.waitForFunction(() => window.mygcflowReady === true);
   await waitGeoFiltersPopulated(page);
 
-  // Le pays reste décoché et le compteur refiltré (pas « 4 / 4 »).
-  expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);
+  // Seul « France » reste coché et le compteur refiltré (pas « 4 / 4 »).
   expect(await optionSelected(page, 'selectCountry', 'France')).toBe(true);
+  expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);
   expect((await realOptionValues(page, 'selectState')).sort())
     .toEqual(['Bretagne', 'Île-de-France']);
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
 
-  // Un changement de pays APRÈS le rechargement fonctionne toujours : le
-  // listener reconstruit les régions (Wallonie et Flandre reviennent).
+  // Sélection vide = neutre : décocher « France » rend les quatre caches
+  // et repropose toutes les régions de l'arbre.
   await openDataSubTab(page, 'filters');
-  await toggleOption(page, 'selectCountry', 'Belgique');
+  await toggleOption(page, 'selectCountry', 'France');
+  await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
   expect((await realOptionValues(page, 'selectState')).sort())
     .toEqual(['Bretagne', 'Flandre', 'Wallonie', 'Île-de-France']);
-  await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
 });
 
 
-test('filtre Région : la dé-selection survit au rechargement et refiltre', async ({ page, request }) => {
+test('filtre Région : la sélection survit au rechargement et refiltre', async ({ page, request }) => {
   await clearDb(request);
   await openReadyApp(page);
   await importGpx(page);
   await openDataSubTab(page, 'filters');
   await waitGeoFiltersPopulated(page);
 
-  // Décocher « Bretagne » : trois caches restent dans la sélection.
+  // Cocher « Bretagne » : une seule cache reste dans la sélection.
   await toggleOption(page, 'selectState', 'Bretagne');
-  await expect(page.locator('#filtersCounter')).toContainText('3 / 4', { timeout: 15_000 });
-  await expect.poll(async () => ((await savedFilters(page)).states || []).slice().sort(), { timeout: 15_000 })
-    .toEqual(['Flandre', 'Wallonie', 'Île-de-France']);
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 4', { timeout: 15_000 });
+  await expect.poll(async () => (await savedFilters(page)).states, { timeout: 15_000 })
+    .toEqual(['Bretagne']);
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await waitGeoFiltersPopulated(page);
 
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
-  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(true);
-  await expect(page.locator('#filtersCounter')).toContainText('3 / 4', { timeout: 15_000 });
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
+  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(false);
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 4', { timeout: 15_000 });
 
-  // Re-cocher la région après rechargement : filtrage et résumé suivent.
+  // Tout décocher = neutre : filtrage et résumé suivent.
   await openDataSubTab(page, 'filters');
   await toggleOption(page, 'selectState', 'Bretagne');
   await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
@@ -180,6 +186,7 @@ test('pays persisté absent des données : pas d’option fantôme cochée', asy
   // lui (assainissement de setSelectValues), les vraies valeurs restent.
   await page.evaluate(() => {
     localStorage.setItem('filtersSelection', JSON.stringify({
+      filterVersion: 2,
       countries: ['France', 'Narnia'],
       states: ['Île-de-France', 'Bretagne', 'Comté de Narnia'],
     }));
@@ -204,13 +211,13 @@ test('pays persisté absent des données : pas d’option fantôme cochée', asy
 });
 
 
-// Mémoire de session des régions décochées (excludedStatesMemory, ui.js) :
+// Mémoire de session des régions cochées (selectedStatesMemory, ui.js) :
 // le listener 'change' de #selectCountry reconstruit les options de
 // #selectState — sans la mémoire, une sous-sélection de régions était
-// perdue (tout revenait coché) à chaque ajout/retrait de pays. La mémoire
-// est synchronisée depuis les options réelles avant chaque reconstruction,
-// vidée par « Réinitialiser tous les filtres », et non persistée : au
-// rechargement, seules les exclusions visibles (states_excluded) survivent.
+// perdue à chaque ajout/retrait de pays. La mémoire est synchronisée depuis
+// les options réelles avant chaque reconstruction, vidée par
+// « Réinitialiser tous les filtres », et non persistée : au rechargement,
+// seules les valeurs cochées (states) survivent.
 test('la sous-sélection de régions survit aux changements de pays', async ({ page, request }) => {
   await clearDb(request);
   await openReadyApp(page);
@@ -218,66 +225,144 @@ test('la sous-sélection de régions survit aux changements de pays', async ({ p
   await openDataSubTab(page, 'filters');
   await waitGeoFiltersPopulated(page);
 
-  // Décocher « Bretagne » : les deux caches bretonnes sortent du compteur.
+  // Cocher « Bretagne » : les deux caches bretonnes restent au compteur.
   await toggleOption(page, 'selectState', 'Bretagne');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
 
-  // Décocher puis re-cocher la Belgique : la reconstruction des régions ne
-  // doit pas recocher « Bretagne » (avant le correctif, elle revenait
-  // cochée) ; « Wallonie », jamais exclue individuellement, revient cochée.
+  // Cocher « Belgique » seule : la reconstruction des régions ne propose
+  // plus que « Wallonie », sans région active — « Bretagne » reste en
+  // mémoire mais hors de la liste.
   await toggleOption(page, 'selectCountry', 'Belgique');
   await expect(page.locator('#filtersCounter')).toContainText('1 / 4', { timeout: 15_000 });
-  await toggleOption(page, 'selectCountry', 'Belgique');
-  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
-  expect(await optionSelected(page, 'selectState', 'Wallonie')).toBe(true);
+  expect(await realOptionValues(page, 'selectState')).toEqual(['Wallonie']);
+  expect(await optionSelected(page, 'selectState', 'Wallonie')).toBe(false);
 
-  // Décocher la France entière : les régions françaises disparaissent du
-  // select. La re-cocher : « Bretagne » revient DÉCOCHÉE (mémoire de
-  // session), « Île-de-France » cochée — compteur conforme.
+  // Effacer le pays (sélection vide = neutre) : toutes les régions
+  // reviennent et « Bretagne » est restituée depuis la mémoire — les
+  // régions décochées ne réapparaissent pas cochées.
+  await clearField(page, 'selectCountry');
+  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
+  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(false);
+  expect(await optionSelected(page, 'selectState', 'Wallonie')).toBe(false);
+
+  // Cocher « France » seule : « Bretagne » (mémoire) est recochée sur la
+  // liste française, « Île-de-France » reste décochée.
+  await toggleOption(page, 'selectCountry', 'France');
+  expect((await realOptionValues(page, 'selectState')).sort())
+    .toEqual(['Bretagne', 'Île-de-France']);
+  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
+  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(false);
+
+  // Phase complémentaire — le bouton « Retirer le filtre » de la RÉGION
+  // oublie aussi les choix masqués : « Belgique » seule (Bretagne de
+  // nouveau hors liste), « Wallonie » cochée, puis région effacée. Vider
+  // le pays ensuite rend tout — « Bretagne » ne revient pas.
+  await toggleOption(page, 'selectCountry', 'Belgique');
   await toggleOption(page, 'selectCountry', 'France');
   expect(await realOptionValues(page, 'selectState')).toEqual(['Wallonie']);
+  await toggleOption(page, 'selectState', 'Wallonie');
   await expect(page.locator('#filtersCounter')).toContainText('1 / 4', { timeout: 15_000 });
-  await toggleOption(page, 'selectCountry', 'France');
-  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
+  await clearField(page, 'selectState');
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 4', { timeout: 15_000 });
+  await clearField(page, 'selectCountry');
+  await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
   expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
-  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(true);
 
-  // « Réinitialiser tous les filtres » : tout est recoché, Bretagne
-  // comprise, et la mémoire est vidée — un changement de pays ensuite ne
-  // doit ressortir aucune exclusion fantôme.
+  // « Réinitialiser tous les filtres » : tout est décoché et la mémoire
+  // est vidée — un changement de pays ensuite ne doit ressortir aucune
+  // sélection fantôme.
   await page.locator('#btnResetAllFilters').click();
   await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
-  await toggleOption(page, 'selectCountry', 'Belgique');
-  await toggleOption(page, 'selectCountry', 'Belgique');
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
+  await toggleOption(page, 'selectCountry', 'France');
+  await toggleOption(page, 'selectCountry', 'France');
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
   await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
 
-  // Garde-fou du piège d'ordonnancement : une région décochée juste avant
-  // le reset ne doit pas être réinjectée dans la mémoire fraîchement vidée
-  // (la synchro du rebuild relit les options du DOM — le reset recoche
-  // donc les régions AVANT de déclencher le 'change' pays).
+  // Garde-fou du piège d'ordonnancement : une région cochée juste avant le
+  // reset ne doit pas survivre dans la mémoire fraîchement vidée (le reset
+  // décoche les régions AVANT de déclencher le 'change' pays).
   await toggleOption(page, 'selectState', 'Bretagne');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
   await page.locator('#btnResetAllFilters').click();
   await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
-  await toggleOption(page, 'selectCountry', 'Belgique');
-  await toggleOption(page, 'selectCountry', 'Belgique');
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
+  await toggleOption(page, 'selectCountry', 'France');
+  await toggleOption(page, 'selectCountry', 'France');
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
 
-  // Exclusion visible au rechargement (Bretagne décochée, pays tous cochés) :
-  // persistée dans states_excluded, elle survit — cohérent avec la mémoire
-  // de session, qui repart vide sans contredire la restauration.
+  // Sélection visible au rechargement : persistée dans states (liste des
+  // cochés, filterVersion 2), elle survit — cohérent avec la mémoire de
+  // session, qui repart vide sans contredire la restauration.
   await toggleOption(page, 'selectState', 'Bretagne');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
-  await expect.poll(async () => (await savedFilters(page)).states_excluded, { timeout: 15_000 })
+  await expect.poll(async () => (await savedFilters(page)).states, { timeout: 15_000 })
     .toEqual(['Bretagne']);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await waitGeoFiltersPopulated(page);
-  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(false);
-  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(true);
+  expect(await optionSelected(page, 'selectState', 'Bretagne')).toBe(true);
+  expect(await optionSelected(page, 'selectState', 'Île-de-France')).toBe(false);
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
+});
+
+
+test('pays sélectionné disparu au reimport : l\'arbre assaini repart à neutre', async ({ page, request }) => {
+  await clearDb(request);
+  await openReadyApp(page);
+  await importGpx(page);
+  await openDataSubTab(page, 'filters');
+  await waitGeoFiltersPopulated(page);
+
+  // Belgique seule : les deux caches belges.
+  await toggleOption(page, 'selectCountry', 'Belgique');
+  await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
+
+  // Réimport sans la Belgique : le seul pays coché disparaît de l'arbre —
+  // la sélection est assainie à neutre, pas à un filtre invisible, et les
+  // régions de l'arbre réel sont reproposées.
+  await importGpx(page,
+    GPX_HEAD + gpxWpt('GCFR01', 'Paris centre', 1, 'France', 'Île-de-France') + '</gpx>',
+    '1 / 1');
+  await waitGeoFiltersPopulated(page, 1);
+  expect(await realOptionValues(page, 'selectState')).toEqual(['Île-de-France']);
+  await expect.poll(async () => (await savedFilters(page)).countries, { timeout: 15_000 })
+    .toEqual([]);
+});
+
+
+test('arbre pays/régions en échec : sélection sauvegardée libérée, pas de filtre fantôme', async ({ page, request }) => {
+  await clearDb(request);
+  await openReadyApp(page);
+  await importGpx(page);
+  await openDataSubTab(page, 'filters');
+  await waitGeoFiltersPopulated(page);
+
+  // Sélection géographique persistée (v2, listes de cochés).
+  await toggleOption(page, 'selectCountry', 'France');
+  await toggleOption(page, 'selectState', 'Bretagne');
+  await expect.poll(async () => {
+    const saved = await savedFilters(page);
+    return { countries: saved.countries, states: saved.states };
+  }, { timeout: 15_000 }).toEqual({ countries: ['France'], states: ['Bretagne'] });
+
+  // Rechargement avec l'API en échec : la sélection en attente est libérée
+  // (arbre résolu en échec) — le compteur reste neutre, aucun filtre
+  // géographique « invisible » ne s'applique.
+  await page.route('**/api/country_state', r => r.fulfill({ status: 503, body: '{}' }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await expect(page.locator('#selectCountry option[value="France"]')).toHaveCount(0);
+  await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 45_000 });
+
+  // La persistance redevient possible : un filtre choisi est écrit — et la
+  // géographie, sans options, reste à [] (rien de fantôme à reconduire).
+  await openDataSubTab(page, 'filters');
+  await toggleOption(page, 'selectType', 'Multi-cache');
+  await expect(page.locator('#filtersCounter')).toContainText('0 / 4', { timeout: 15_000 });
+  await expect.poll(async () => {
+    const saved = await savedFilters(page);
+    return { type: saved.type, countries: saved.countries };
+  }, { timeout: 15_000 }).toEqual({ type: ['Multi-cache'], countries: [] });
 });

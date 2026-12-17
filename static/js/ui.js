@@ -66,7 +66,7 @@ import {
     TRAIL_DEFAULTS,
     TRAIL_DURATION_RANGE,
 } from './travel_trail.mjs';
-import { attributeKey, attributePresent, featureAttributes, featureOwner } from './filter_model.mjs';
+import { attributeKey, attributePresent, featureAttributes, featureOwner, restoredFilterValues } from './filter_model.mjs';
 
 // Flag de debug pour les filtres (COUNTRY/FILTER).
 // Mettre à true pour réactiver les logs en console.
@@ -84,19 +84,17 @@ var btnStamenTonerLight, btnStamenTonerDark;
 var cpPointCenterColor, cpPointBorderColor;
 var radioFillColorPoint, radioborderColorPoint;
 var switchIconeVectoriel, selectShape;
-// Filtres BDD - boutons d'aide
-var btnAllType, btnNoneType, btnAllDifficulty, btnNoneDifficulty, btnAllTerrain, btnNoneTerrain, btnAllContainer, btnNoneContainer;
 // Filtres BDD - champs. Déclarés ici : les fonctions de filtre hors de
 // initUIElements s'appuyaient sinon sur les globales implicites créées par
 // les id HTML (window.selectType...), absentes de la page du mode Évolution
 // (ReferenceError au démarrage). selectCounty n'existe qu'en mode Évolution.
 var selectType, selectTerrain, selectDifficulty, selectContainer;
-var selectCounty, btnAllCounty, btnNoneCounty;
-// Filtres inclusifs du mode principal (Attributs, Propriétaire, Recherche) —
+var selectCounty;
+// Filtres du mode principal (Attributs, Propriétaire, Recherche) —
 // absents des autres pages (options reconstruites sur les données chargées).
 var selectAttributes, selectOwners, inputFilterSearch;
 // Filtres propres à la page Mes poses (/poses), absents des autres pages.
-var selectPosesStatus, selectPosesFinds, btnAllPosesStatus, btnNonePosesStatus, btnAllPosesFinds, btnNonePosesFinds;
+var selectPosesStatus, selectPosesFinds;
 
 var debounceTimer = null;
 const DEBOUNCE_DELAY = 200; // ms
@@ -117,16 +115,33 @@ let countryToStates = {};
 // Région -> départements (mode Évolution), alimenté par
 // setEvolutionFilterOptions comme countryToStates par setCountryStateTree.
 let regionToCounties = {};
-// Mémoire de session des régions décochées : le listener 'change' de
+// Mémoire de session des régions COCHÉES : le listener 'change' de
 // selectCountry reconstruit les options de #selectState — sans elle, une
-// sous-sélection de régions serait perdue (tout reviendrait coché) à chaque
-// ajout/retrait de pays. Synchronisée depuis les options réelles avant
-// chaque reconstruction : une région disparue avec son pays y reste
-// mémorisée et revient décochée si le pays est re-coché. Session seulement,
-// volontairement non persistée : au rechargement, les exclusions dont le
-// pays est alors décoché sont perdues (comportement déjà lossy, pas une
-// régression). Vidée par resetAllFilters.
-const excludedStatesMemory = new Set();
+// sous-sélection de régions serait perdue (tout reviendrait décoché) à
+// chaque ajout/retrait de pays. Synchronisée depuis les options réelles
+// avant chaque reconstruction : une région disparue avec son pays y reste
+// mémorisée et revient cochée si le pays est re-coché. Session seulement,
+// volontairement non persistée. Vidée par resetAllFilters et à
+// l'application d'un préréglage. Même rôle pour les départements (mode
+// Évolution) quand la liste des régions est reconstruite.
+const selectedStatesMemory = new Set();
+const selectedCountiesMemory = new Set();
+
+// Sélection sauvegardée en attente d'hydratation : restoreSelectedValues
+// tourne avant que les options dynamiques existent (types inconnus ajoutés
+// par syncExtraTypeOptions au chargement des données, arbre pays/régions
+// reçu en async). Tant que l'un est posé, applySelectionChange ne persiste
+// pas — une écriture prématurée écraserait la sélection sauvegardée avant
+// qu'elle soit lue. Libérés dès que les options arrivent (même vides),
+// vidés par un changement manuel ou un reset.
+let pendingTypes = null;
+let pendingGeo = null;
+// Vrai une fois syncExtraTypeOptions passé (types inconnus résolus) :
+// restoreSelectedValues n'a alors plus besoin de garder pendingTypes.
+let extraTypesResolved = false;
+// Vrai une fois l'arbre pays/régions résolu — peuplé (même vide) ou
+// fetch en échec : une sélection sauvegardée n'attend alors plus rien.
+let geoResolved = false;
 
 // Comptage des découvertes par option des filtres à options fixes, clé
 // `${selectId}::${value}`. Alimenté par refreshFilterOptionCounts() sur
@@ -161,11 +176,24 @@ const FILTER_OPTION_COUNT_DIMS = {
         : [featureOwner(p)].filter(Boolean) },
 };
 
-// Selects des filtres inclusifs : sémantique inversée des listes exclusives —
-// vide = neutre (critère inactif). Résumé compact, état « par défaut » et
-// reset propres : voir updateCompactFilterSummary / filtersAreDefault /
-// resetAllFilters. Déclaré ici pour être hors TDZ pendant l'init.
-const INCLUSIVE_FILTER_SELECTS = new Set(['selectAttributes', 'selectOwners']);
+// Valeurs cochées (hors placeholder) d'un select multi de filtre.
+function selectedFilterValues(el) {
+    return Array.from(el?.selectedOptions || []).filter(o => !o.disabled && o.value !== '').map(o => o.value);
+}
+// Tous les selects multi du panneau de filtres (toutes listes « à cocher
+// pour garder » : vide = neutre, critère inactif).
+function filterSelects() { return document.querySelectorAll('select.filter-select[multiple]'); }
+// Vide un select multi : Tom Select d'abord, repli natif sinon. Un
+// effacement explicite (bouton « Retirer le filtre », reset) oublie aussi
+// les choix masqués gardés en mémoire sous un parent décoché.
+function clearFilterSelect(el) {
+    getTomSelect(el)?.clear(true);
+    el.selectedIndex = -1;
+    if (el.id === 'selectState') selectedStatesMemory.clear();
+    if (el.id === 'selectCounty') selectedCountiesMemory.clear();
+}
+// Résumé compact de chaque filtre (premier libellé + « +n », état actif).
+function updateFilterInfos() { filterSelects().forEach(updateCompactFilterSummary); }
 
 // Préréglages nommés de filtres : localStorage « filterPresets » =
 // { nom: <sélection> }, même forme que « filtersSelection » sans la clé
@@ -1012,6 +1040,9 @@ function initUIElements() {
 // select BDD
 selectType = document.getElementById('selectType');
     if (selectType) selectType.addEventListener('change', onSelectionChangedDebounced);
+    // Un changement manuel consomme la sélection sauvegardée en attente
+    // (pendingTypes) : la résolution différée ne doit plus l'écraser.
+    if (selectType) selectType.addEventListener('change', () => { pendingTypes = null; });
 
 selectTerrain = document.getElementById('selectTerrain');
     if (selectTerrain) selectTerrain.addEventListener('change', onSelectionChangedDebounced);
@@ -1038,6 +1069,9 @@ const selectCountry = document.getElementById('selectCountry');
 const selectState = document.getElementById('selectState');
     if (selectCountry) selectCountry.addEventListener('change', onSelectionChangedDebounced);
     if (selectState) selectState.addEventListener('change', onSelectionChangedDebounced);
+    // Idem pour la géographie : un choix manuel consomme pendingGeo.
+    if (selectCountry) selectCountry.addEventListener('change', () => { pendingGeo = null; });
+    if (selectState) selectState.addEventListener('change', () => { pendingGeo = null; });
 
 // Filtres inclusifs (mode principal) : Attributs / Propriétaire / Recherche.
 // Options dynamiques reconstruites à chaque chargement
@@ -1072,74 +1106,6 @@ const publishedDatePickerEnd = document.getElementById('publishedDatePickerEnd')
     const btnResetPublishedEndDate = document.getElementById('btnResetPublishedEndDate');
     if (btnResetPublishedStartDate) btnResetPublishedStartDate.addEventListener('click', resetPublishedStartDateToDefault);
     if (btnResetPublishedEndDate) btnResetPublishedEndDate.addEventListener('click', resetPublishedEndDateToDefault);
-
-// Boutons Tout/Aucun
-    btnAllType = document.getElementById('btnAllType');
-    btnNoneType = document.getElementById('btnNoneType');
-    if (btnAllType) btnAllType.addEventListener('click', () => selectAllOptions(selectType));
-    if (btnNoneType) btnNoneType.addEventListener('click', () => deselectAllOptions(selectType));
-
-    btnAllDifficulty = document.getElementById('btnAllDifficulty');
-    btnNoneDifficulty = document.getElementById('btnNoneDifficulty');
-    if (btnAllDifficulty) btnAllDifficulty.addEventListener('click', () => selectAllOptions(selectDifficulty));
-    if (btnNoneDifficulty) btnNoneDifficulty.addEventListener('click', () => deselectAllOptions(selectDifficulty));
-
-    btnAllTerrain = document.getElementById('btnAllTerrain');
-    btnNoneTerrain = document.getElementById('btnNoneTerrain');
-    if (btnAllTerrain) btnAllTerrain.addEventListener('click', () => selectAllOptions(selectTerrain));
-    if (btnNoneTerrain) btnNoneTerrain.addEventListener('click', () => deselectAllOptions(selectTerrain));
-
-    btnAllContainer = document.getElementById('btnAllContainer');
-    btnNoneContainer = document.getElementById('btnNoneContainer');
-    if (btnAllContainer) btnAllContainer.addEventListener('click', () => selectAllOptions(selectContainer));
-    if (btnNoneContainer) btnNoneContainer.addEventListener('click', () => deselectAllOptions(selectContainer));
-
-    btnAllCounty = document.getElementById('btnAllCounty');
-    btnNoneCounty = document.getElementById('btnNoneCounty');
-    if (btnAllCounty) btnAllCounty.addEventListener('click', () => selectAllOptions(selectCounty));
-    if (btnNoneCounty) btnNoneCounty.addEventListener('click', () => deselectAllOptions(selectCounty));
-
-    btnAllPosesStatus = document.getElementById('btnAllPosesStatus');
-    btnNonePosesStatus = document.getElementById('btnNonePosesStatus');
-    if (btnAllPosesStatus) btnAllPosesStatus.addEventListener('click', () => selectAllOptions(selectPosesStatus));
-    if (btnNonePosesStatus) btnNonePosesStatus.addEventListener('click', () => deselectAllOptions(selectPosesStatus));
-
-    btnAllPosesFinds = document.getElementById('btnAllPosesFinds');
-    btnNonePosesFinds = document.getElementById('btnNonePosesFinds');
-    if (btnAllPosesFinds) btnAllPosesFinds.addEventListener('click', () => selectAllOptions(selectPosesFinds));
-    if (btnNonePosesFinds) btnNonePosesFinds.addEventListener('click', () => deselectAllOptions(selectPosesFinds));
-
-    // Pays / États - boutons Tout/Aucun et infos
-    const btnAllCountry = document.getElementById('btnAllCountry');
-    const btnNoneCountry = document.getElementById('btnNoneCountry');
-    const btnAllState = document.getElementById('btnAllState');
-    const btnNoneState = document.getElementById('btnNoneState');
-    const selectCountryEl = document.getElementById('selectCountry');
-    const selectStateEl = document.getElementById('selectState');
-    if (btnAllCountry) btnAllCountry.addEventListener('click', () => {
-        selectAllOptions(selectCountryEl);
-        // selectAllOptions coche les options mais ne déclenche pas l'événement
-        // 'change' natif : on le dispatche pour que le handler de selectCountry
-        // reconstruise la liste des régions à partir de TOUS les pays (sinon la
-        // liste reste figée sur la sélection précédente, ex. régions françaises).
-        if (selectCountryEl) selectCountryEl.dispatchEvent(new Event('change'));
-    });
-    if (btnNoneCountry) btnNoneCountry.addEventListener('click', () => {
-        deselectAllOptions(selectCountryEl);
-        // si aucun pays, vider aussi les états
-        if (selectStateEl) {
-            Array.from(selectStateEl.options).forEach(opt => { opt.selected = false; });
-            refreshTomSelect(selectStateEl);
-        }
-        onSelectionChangedDebounced();
-        updateFilterInfos();
-    });
-    if (btnAllState) btnAllState.addEventListener('click', () => selectAllOptions(selectStateEl));
-    if (btnNoneState) btnNoneState.addEventListener('click', () => {
-        deselectAllOptions(selectStateEl);
-        onSelectionChangedDebounced();
-        updateFilterInfos();
-    });
 
     // Bouton "Réinitialiser tous les filtres"
     const btnResetAllFilters = document.getElementById('btnResetAllFilters');
@@ -1193,9 +1159,6 @@ const publishedDatePickerEnd = document.getElementById('publishedDatePickerEnd')
 
     // Première mise à jour des infos
     updateFilterInfos();
-
-    // Accessibilité : rendre les boutons Tout/Aucun/Reset navigables au clavier
-    setupFilterButtonAccessibility();
 
 // MENU CARTES
 
@@ -3217,8 +3180,8 @@ async function onDiscoverySourcesChange() {
 // Ajustements d'interface selon le mode de sources. En « Lab Caches » seuls,
 // les filtres sans équivalent Lab (D/T, taille) sont désactivés — la période
 // de pose reste active, les Labs portant leur date de publication — et
-// « Adventure Lab » est garanti dans la sélection de types —
-// un type désélectionné produirait un écran vide inattendu. No-op hors mode
+// « Adventure Lab » est garanti dans une sélection de types EXPLICITE —
+// sans elle (critère neutre), les Labs passent déjà. No-op hors mode
 // Normal (pas de sélecteur de sources sur la page Évolution).
 function applyDiscoverySourceMode(mode) {
     if (!selectDiscoverySources) return;
@@ -3243,14 +3206,18 @@ function applyDiscoverySourceMode(mode) {
             ? t('Difficulté, terrain, taille, attributs et propriétaire ne s\'appliquent pas aux Lab Caches.')
             : '';
     }
-    if (labsOnly && selectType) {
+    // Sélection de types explicite sans « Adventure Lab » : le cocher —
+    // sinon l'écran serait vide en « Labs seuls ». Vide = neutre : rien à
+    // faire, même en revenant de « labs » à « both ».
+    if (labsOnly && selectType && selectedFilterValues(selectType).length) {
         const hasLabType = Array.from(selectType.options).some(o => o.value === 'Adventure Lab' && o.selected);
         if (!hasLabType) {
             Array.from(selectType.options).forEach(o => { if (o.value === 'Adventure Lab') o.selected = true; });
             refreshTomSelect(selectType);
-            updateFilterInfos();
         }
     }
+    // État des boutons d'effacement (désactivés sur les champs désactivés).
+    updateFilterInfos();
 }
 
 // Initialisation des valeurs UI pour les paramètres
@@ -4488,7 +4455,10 @@ function applySelectionChange(){
         lifecycleEngine()?.applySelection?.(selectedValues);
         return;
     }
-    persistSelectedValues(selectedValues);
+    // Tant qu'une sélection sauvegardée attend ses options dynamiques
+    // (types inconnus, arbre pays/régions), ne pas persister : l'écriture
+    // écraserait la sélection avant qu'elle soit restaurée.
+    if (!pendingTypes && !pendingGeo) persistSelectedValues(selectedValues);
     updateFilterInfos();
     pkg.changeSelect(selectedValues, pkg.options);
     // Compteurs « (n) » des options de filtres : à recalculer après chaque
@@ -4499,63 +4469,29 @@ function applySelectionChange(){
 }
 
 function collectSelectedValues(){
-    let selectedValues = {};
-    selectedValues["type"] = selectType ? Array.from(selectType.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
-    // Types décochés : c'est cette liste — non celle des cochés — qui fait
-    // foi pour les options apparues depuis (types inconnus ajoutés aux
-    // données, syncExtraTypeOptions), comme countries_excluded pour les
-    // pays. Sans elle, un type exotique décoché reviendrait coché au
-    // rechargement — et un type inconnu chez qui n'a jamais filtré serait
-    // invisible si l'on lisait la liste des cochés (qui contient toujours
-    // les 17 types statiques). Les exclusions persistées dont la valeur
-    // n'a pas d'option dans le select sont reconduites : au rechargement,
-    // le premier collect précède la recréation des extras par
-    // syncExtraTypeOptions (données pas encore chargées) — sans la
-    // reconduction, il écrirait un « [] » par-dessus la dé-sélection
-    // avant même qu'elle soit lue (même garde que geoSelectValues,
-    // mais par valeur : les options statiques sont toujours présentes).
-    if (selectType) {
-        const typeOptions = Array.from(selectType.options).filter(o => !o.disabled && o.value !== '');
-        const typeValues = new Set(typeOptions.map(o => o.value));
-        const typeExcluded = typeOptions.filter(o => !o.selected).map(o => o.value);
-        try {
-            const saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null');
-            if (Array.isArray(saved?.type_excluded)) {
-                for (const v of saved.type_excluded) {
-                    if (!typeValues.has(v) && !typeExcluded.includes(v)) typeExcluded.push(v);
-                }
-            }
-        } catch (_) {}
-        selectedValues["type_excluded"] = typeExcluded;
-    } else {
-        selectedValues["type_excluded"] = [];
-    }
-    selectedValues["terrain"] = selectTerrain ? Array.from(selectTerrain.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
-    selectedValues["difficulty"] = selectDifficulty ? Array.from(selectDifficulty.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
-    selectedValues["container"] = selectContainer ? Array.from(selectContainer.selectedOptions).map(option => option.value).filter(v => v !== '') : [];
+    // filterVersion 2 : seules les valeurs COCHÉES sont persistées (plus de
+    // clés *_excluded) ; vide = neutre, quel que soit le nombre d'options.
+    let selectedValues = { filterVersion: 2 };
+    // Les types inconnus n'existent qu'une fois syncExtraTypeOptions passé
+    // (données chargées) : tant que pendingTypes attend sa résolution, la
+    // persistance est suspendue (applySelectionChange) — la sélection
+    // sauvegardée n'est jamais écrasée par un collect partiel.
+    selectedValues["type"] = selectType ? selectedFilterValues(selectType) : [];
+    selectedValues["terrain"] = selectTerrain ? selectedFilterValues(selectTerrain) : [];
+    selectedValues["difficulty"] = selectDifficulty ? selectedFilterValues(selectDifficulty) : [];
+    selectedValues["container"] = selectContainer ? selectedFilterValues(selectContainer) : [];
     const selCountry = document.getElementById('selectCountry');
     const selState = document.getElementById('selectState');
-    // Pays/régions : options dynamiques peuplées en async — tant que le
-    // select n'a que son placeholder (le collect debouncé de setPickerDates
-    // peut précéder le peuplement au rechargement), reconduire la sélection
-    // persistée plutôt qu'écrire « [] » par-dessus filtersSelection, comme
-    // le fait déjà inclusiveSelectValues pour Attributs/Propriétaire.
-    // Clés omises quand rien n'est connu (jamais peuplé ET rien de persisté) :
-    // « [] » signifie « Aucun » pour ces listes exclusives — l'écrire ici
-    // serait restauré au peuplement comme une dé-sélection totale. La clé
-    // *_excluded (options décochées) accompagne la sélection : c'est elle
-    // que populateCountryStateSelects restaure, pour qu'une option apparue
-    // depuis (réimport, nouvelle source) soit cochée par défaut.
-    const countries = selCountry ? geoSelectValues(selCountry, 'countries') : null;
-    if (countries?.selected !== undefined) selectedValues["countries"] = countries.selected;
-    if (countries?.excluded !== undefined) selectedValues["countries_excluded"] = countries.excluded;
-    const states = selState ? geoSelectValues(selState, 'states') : null;
-    if (states?.selected !== undefined) selectedValues["states"] = states.selected;
-    if (states?.excluded !== undefined) selectedValues["states_excluded"] = states.excluded;
+    // Pays/régions : options dynamiques peuplées en async — la sélection
+    // réellement cochée fait foi ; une clé sauvegardée encore en attente
+    // (pendingGeo) n'est jamais injectée ici : bloquée côté persistance
+    // (applySelectionChange), elle ne doit pas filtrer invisiblement.
+    if (selCountry) selectedValues["countries"] = selectedFilterValues(selCountry);
+    if (selState) selectedValues["states"] = selectedFilterValues(selState);
     // Département : présent seulement en mode Évolution (ignoré sinon).
-    if (selectCounty) selectedValues["counties"] = Array.from(selectCounty.selectedOptions).map(o => o.value).filter(v => v !== '');
-    // Filtres inclusifs (attributs / propriétaire / recherche) : sélection
-    // vide = critère neutre — le tableau vide est persisté tel quel.
+    if (selectCounty) selectedValues["counties"] = selectedFilterValues(selectCounty);
+    // Attributs / propriétaire / recherche : sélection vide = critère
+    // neutre — le tableau vide est persisté tel quel.
     if (selectAttributes) selectedValues["attributes"] = inclusiveSelectValues(selectAttributes, 'attributes');
     if (selectOwners) selectedValues["owners"] = inclusiveSelectValues(selectOwners, 'owners');
     if (inputFilterSearch) selectedValues["search"] = (inputFilterSearch.value || '').trim();
@@ -4585,7 +4521,7 @@ function collectSelectedValues(){
     return selectedValues;
 }
 
-// Valeurs d'un filtre inclusif à options dynamiques (Attributs, Propriétaire).
+// Valeurs d'un filtre à options dynamiques (Attributs, Propriétaire).
 // Quand le select porte de vraies options (peuplées depuis les données par
 // refreshAttributeOwnerFilters), sa sélection fait foi. Tant qu'il n'a que
 // son placeholder — au rechargement, le collect debouncé peut précéder le
@@ -4602,30 +4538,6 @@ function inclusiveSelectValues(selectEl, key) {
         const saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null');
         return Array.isArray(saved?.[key]) ? saved[key] : [];
     } catch (_) { return []; }
-}
-
-// Lecture Pays/Région pour collectSelectedValues : { selected, excluded } —
-// la sélection cochée (clé historique, consommée par le filtrage et les
-// préréglages) et les options DÉCOCHÉES (clé *_excluded, lue en priorité à
-// la restauration). Tant que le select n'a que son placeholder, les valeurs
-// persistées sont reconduites ; undefined quand rien n'est connu, pour que
-// l'appelant omette la clé plutôt que d'écrire un « [] » restauré comme
-// dé-sélection.
-function geoSelectValues(selectEl, key) {
-    const real = Array.from(selectEl.options).filter(o => !o.disabled && o.value !== '');
-    if (real.length) {
-        return {
-            selected: real.filter(o => o.selected).map(o => o.value),
-            excluded: real.filter(o => !o.selected).map(o => o.value),
-        };
-    }
-    try {
-        const saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null');
-        return {
-            selected: Array.isArray(saved?.[key]) ? saved[key] : undefined,
-            excluded: Array.isArray(saved?.[`${key}_excluded`]) ? saved[`${key}_excluded`] : undefined,
-        };
-    } catch (_) { return { selected: undefined, excluded: undefined }; }
 }
 
 // Rendu d'une option de filtre : le libellé suivi de « (n) », nombre de
@@ -4776,53 +4688,55 @@ function initFilterTomSelect(selectEl){
         searchInput.setAttribute('aria-label', searchPlaceholder);
     }
 
-    // Les actions Tout/Aucun ne vivent plus en permanence sous le champ :
-    // elles rejoignent la zone de recherche du menu déroulant (sticky), visibles
-    // uniquement à l'ouverture. La référence est conservée sur le select car
-    // Pays/Région détruisent puis recréent leur Tom Select
-    // (populateCountryStateSelects, changement de pays) : le nœud survit au
-    // destroy() et rejoint le nouveau dropdown à la ré-init.
-    const actions = selectEl._filterActions
-        || selectEl.closest('.filter-field')?.querySelector('.filter-actions');
-    if (actions) {
-        selectEl._filterActions = actions;
-        const wrap = ts.dropdown?.querySelector('.dropdown-input-wrap');
-        (wrap || ts.dropdown)?.appendChild(actions);
-    }
+    // Bouton d'effacement du filtre : natif, sur le wrapper (hors combobox
+    // pour rester tabulable), visible seulement quand le filtre est actif.
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'btn btn-link btn-sm filter-clear';
+    clear.setAttribute('aria-label', t('Retirer le filtre ${field}', { field: selectEl.getAttribute('aria-label') }));
+    clear.title = clear.getAttribute('aria-label');
+    clear.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
+    clear.hidden = true;
+    clear.addEventListener('click', event => {
+        event.stopPropagation();
+        clearFilterSelect(selectEl);
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        updateCompactFilterSummary(selectEl);
+        ts.control.focus({ preventScroll: true });
+        ts.close();
+    });
+    ts.wrapper.append(clear);
+
+    // Résumé mis à jour à chaque changement, sans attendre le debounce de
+    // filtrage (listener propre à l'instance : aucun doublon à la recréation).
+    ts.on('change', () => updateCompactFilterSummary(selectEl));
 
     updateCompactFilterSummary(selectEl);
     return ts;
 }
 
-function updateCompactFilterSummary(selectEl, all = null, none = null){
+// Résumé du contrôle fermé : vide = neutre (placeholder estompé) ; sinon
+// pastille du premier libellé coché + compteur « +n », liste complète en
+// tooltip. Le bouton d'effacement ne s'affiche que filtre actif, et est
+// désactivé quand le champ l'est (mode « Labs seuls »).
+function updateCompactFilterSummary(selectEl){
     const ts = getTomSelect(selectEl);
     if (!ts) return;
-    const options = Array.from(selectEl.options).filter(opt => !opt.disabled && opt.value !== '');
-    const selectedCount = options.filter(opt => opt.selected).length;
-    if (INCLUSIVE_FILTER_SELECTS.has(selectEl.id)) {
-        // Filtres inclusifs : vide = NEUTRE (le critère ne filtre rien) —
-        // afficher le placeholder du champ plutôt que « Aucun », qui ferait
-        // croire à une exclusion ; sinon « n / total » comme ailleurs.
-        const placeholderText = selectEl.querySelector('option[disabled][value=""]')?.textContent?.trim()
-            || selectEl.getAttribute('aria-label') || '';
-        const summary = selectedCount === 0 ? placeholderText : `${selectedCount} / ${options.length}`;
-        ts.control.dataset.summary = summary;
-        ts.control.setAttribute('aria-label', `${selectEl.getAttribute('aria-label') || ''}: ${summary}`);
-        ts.control.title = selectedCount > 0 ? getSelectedValuesText(selectEl) : '';
-        return;
+    const field = selectEl.getAttribute('aria-label') || '';
+    const placeholderText = selectEl.querySelector('option[disabled][value=""]')?.textContent?.trim() || field;
+    const labels = Array.from(selectEl.selectedOptions || [])
+        .filter(o => !o.disabled && o.value !== '')
+        .map(o => o.textContent.trim());
+    ts.control.dataset.summary = labels[0] || placeholderText;
+    ts.control.dataset.more = labels.length > 1 ? '+' + (labels.length - 1) : '';
+    ts.control.title = labels.join(', ');
+    ts.control.setAttribute('aria-label', `${field}: ${labels.join(', ') || placeholderText}`);
+    ts.wrapper.classList.toggle('filter-active', Boolean(labels.length));
+    const clear = ts.wrapper.querySelector('.filter-clear');
+    if (clear) {
+        clear.hidden = !labels.length;
+        clear.disabled = !!(ts.isDisabled || selectEl.disabled);
     }
-    const isAll = all ?? (options.length > 0 && selectedCount === options.length);
-    const isNone = none ?? selectedCount === 0;
-    const summary = isAll
-        ? `${pkg.t ? pkg.t('Tout') : 'Tout'} (${options.length})`
-        : isNone
-            ? (pkg.t ? pkg.t('Aucun') : 'Aucun')
-            : `${selectedCount} / ${options.length}`;
-    ts.control.dataset.summary = summary;
-    ts.control.setAttribute('aria-label', `${selectEl.getAttribute('aria-label') || ''}: ${summary}`);
-    // Sélection partielle : le résumé fermé n'affiche que le compte (n / total),
-    // la liste des noms reste accessible au survol via le tooltip natif.
-    ts.control.title = (!isAll && !isNone) ? getSelectedValuesText(selectEl) : '';
 }
 
 // Récupère l'arbre pays/régions depuis l'API et (re)peuple les selects. Appelé
@@ -4839,6 +4753,7 @@ export function refreshCountryStateFilters() {
         fetch(apiUrl)
             .then(async r => {
                 dbgFilters('[COUNTRY] Response ok=', r.ok, 'status=', r.status);
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
                 const txt = await r.text();
                 dbgFilters('[COUNTRY] Response length=', txt?.length);
                 // Pas de repli sur un fichier statique : l'arbre pays/régions est
@@ -4854,15 +4769,21 @@ export function refreshCountryStateFilters() {
                 dbgFilters('[COUNTRY] Data received. Countries:', Object.keys(countryToStates).length);
                 populateCountryStateSelects(countryToStates);
             })
-            .catch((e)=>{ console.warn('[COUNTRY] Fetch error:', e); })
+            .catch((e)=>{
+                console.warn('[COUNTRY] Fetch error:', e);
+                // Arbre indisponible : résolu en échec — libérer une
+                // éventuelle sélection en attente et relancer l'écriture
+                // debouncée que son blocage a sauté.
+                geoResolved = true;
+                if (pendingGeo) { pendingGeo = null; onSelectionChangedDebounced(); }
+            })
             .finally(()=>{ dbgFilters('[COUNTRY] Fetch chain completed'); });
     } catch(e) {
         console.warn('[COUNTRY] Outer try/catch error:', e);
     }
 }
 
-// Mode Évolution : arbre pays -> régions de la base ouverte, toutes les
-// options sélectionnées.
+// Mode Évolution : arbre pays -> régions de la base ouverte.
 export function setCountryStateTree(tree) {
     countryToStates = tree && typeof tree === 'object' ? tree : {};
     populateCountryStateSelects(countryToStates);
@@ -4876,24 +4797,38 @@ export function setCountryStateTree(tree) {
 // Région l'est à partir des pays (rebuildCountyOptions). Type et Taille ont
 // des options canoniques dans le HTML, mais un export peut contenir des
 // libellés inconnus (type non reconnu conservé tel quel) : ils sont ajoutés
-// en options marquées data-evolution-extra, retirées au changement de base.
+// en options DÉCOCHÉES marquées data-evolution-extra, retirées au changement
+// de base (les valeurs cochées d'avant sont reconduites si encore offertes).
 export function setEvolutionFilterOptions(opts) {
     regionToCounties = (opts?.countiesByRegion && typeof opts.countiesByRegion === 'object')
         ? opts.countiesByRegion : {};
+    // Nouveau jeu de données : les départements mémorisés qui n'existent
+    // plus dans l'arbre sont élagués — ils n'ont plus rien à resservir.
+    const countiesOffered = new Set(Object.values(regionToCounties).flat());
+    selectedCountiesMemory.forEach(v => { if (!countiesOffered.has(v)) selectedCountiesMemory.delete(v); });
     rebuildCountyOptions();
 
     // Type / Taille : les options statiques restent ; on ne gère que les
     // extras propres à la base (retirés d'abord : reset entre deux bases).
     const syncExtras = (selectEl, labels) => {
         if (!selectEl) return;
-        selectEl.querySelectorAll('option[data-evolution-extra]').forEach(o => o.remove());
+        const ts = getTomSelect(selectEl);
+        const checked = new Set();
+        selectEl.querySelectorAll('option[data-evolution-extra]').forEach(o => {
+            if (o.selected) checked.add(o.value);
+            // Retirer aussi l'option interne de Tom Select : sinon son $option
+            // détaché est réinséré par updateOriginalInput quand la valeur est
+            // sélectionnée, en doublon de l'option recréée ci-dessous.
+            if (ts) ts.removeOption(o.value, true);
+            o.remove();
+        });
         if (Array.isArray(labels)) {
             const known = new Set(Array.from(selectEl.options).map(o => o.value));
             for (const label of labels) {
                 if (!label || known.has(label)) continue;
                 known.add(label);
                 const opt = document.createElement('option');
-                opt.value = label; opt.textContent = label; opt.selected = true;
+                opt.value = label; opt.textContent = label; opt.selected = checked.has(label);
                 opt.dataset.evolutionExtra = '1';
                 selectEl.appendChild(opt);
             }
@@ -4907,48 +4842,54 @@ export function setEvolutionFilterOptions(opts) {
 }
 
 // Reconstruit les options du filtre Département d'après les régions
-// sélectionnées, comme le changement de pays reconstruit les régions :
-// union des départements des régions retenues, toutes cochées (pas de
-// préservation d'une sous-sélection — même UX que Région après Pays).
-// Sans région sélectionnée, le champ n'a que son placeholder et le critère
-// reste inactif (readFilterSelection renvoie null sur une liste vide).
+// retenues, comme le changement de pays reconstruit les régions : union des
+// départements des régions cochées — aucune région cochée = tous les
+// départements des régions connues (liste vide = critère neutre). La
+// mémoire de session reconduit les départements cochés qui survivent.
 // Ne déclenche pas le filtrage : c'est l'appelant qui s'en charge.
 function rebuildCountyOptions() {
     if (!selectCounty) return;
     const selState = document.getElementById('selectState');
-    const stateOptions = selState
-        ? Array.from(selState.options).filter(o => !o.disabled && o.value !== '')
-        : [];
-    // Select Région absent ou pas encore peuplé : tous les départements
-    // connus de la base (le champ affiche alors la liste entière).
-    const regions = stateOptions.length === 0
-        ? Object.keys(regionToCounties)
-        : stateOptions.filter(o => o.selected).map(o => o.value);
-    const counties = new Set();
-    regions.forEach(r => (regionToCounties[r] || []).forEach(c => counties.add(c)));
+    if (!selState) return;
+    const picked = selectedFilterValues(selState);
+    // Aucune région cochée : si des pays sont retenus, l'offre suit les
+    // régions RÉELLEMENT proposées par #selectState (pas tout l'arbre) ;
+    // pays neutre = tous les départements des régions connues.
+    const regions = picked.length ? picked
+        : selectedFilterValues(document.getElementById('selectCountry')).length
+            ? Array.from(selState.options).filter(o => !o.disabled && o.value).map(o => o.value)
+            : Object.keys(regionToCounties);
+    const offered = [...new Set(regions.flatMap(r => regionToCounties[r] || []))]
+        .sort((a, b) => a.localeCompare(b));
+    rebuildInclusiveSelect(selectCounty, offered.map(c => [c, c]),
+        t('Filtrer par département'), selectedCountiesMemory);
+}
 
-    // Détruire Tom Select avant de modifier le <select> natif, comme
-    // populateCountryStateSelects : le listener 'change' est sur le select
-    // lui-même et survit au destroy/recreate.
-    try { const ts = getTomSelect(selectCounty); if (ts) ts.destroy(); } catch(_) {}
-    selectCounty.innerHTML = '';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.disabled = true;
-    placeholder.textContent = pkg.t ? pkg.t('Filtrer par département') : 'Filtrer par département';
-    selectCounty.appendChild(placeholder);
-    const frag = document.createDocumentFragment();
-    for (const label of [...counties].sort((a, b) => a.localeCompare(b))) {
-        const opt = document.createElement('option');
-        opt.value = label; opt.textContent = label; opt.selected = true;
-        frag.appendChild(opt);
+// Synchronise la mémoire de session des valeurs cochées depuis les options
+// réelles du select, avant sa reconstruction : cochée → mémorisée,
+// décochée → oubliée ; les valeurs sans option présente (région disparue
+// avec son pays) ne sont pas relues — la mémoire les conserve.
+function syncSelectedMemory(selectEl, memory) {
+    if (!selectEl) return;
+    for (const o of selectEl.options) {
+        if (o.disabled || o.value === '') continue;
+        if (o.selected) memory.add(o.value); else memory.delete(o.value);
     }
-    selectCounty.appendChild(frag);
-    // Plus que le placeholder : pas de Tom Select, le critère reste inactif.
-    if (selectCounty.options.length > 1) {
-        try { initFilterTomSelect(selectCounty); } catch(_) {}
-    }
-    updateFilterInfos();
+}
+
+// Reconstruit les options de #selectState d'après les pays cochés — aucun
+// pays coché = toutes les régions de l'arbre (critère neutre, tout reste
+// proposé). keep = mémoire de session des régions cochées.
+function rebuildStateOptions() {
+    const selCountry = document.getElementById('selectCountry');
+    const selState = document.getElementById('selectState');
+    if (!selCountry || !selState) return;
+    const selected = selectedFilterValues(selCountry);
+    const scope = selected.length ? selected : Object.keys(countryToStates);
+    const offered = [...new Set(scope.flatMap(c => countryToStates[c] || []))]
+        .sort((a, b) => a.localeCompare(b));
+    rebuildInclusiveSelect(selState, offered.map(s => [s, geoOptionLabel(s)]),
+        t('Filtrer par région/état'), selectedStatesMemory);
 }
 
 // Valeur des options « Non renseigné » : identique à UNKNOWN_GEO côté serveur
@@ -4959,254 +4900,125 @@ const geoOptionLabel = (v) => v === UNKNOWN_GEO
     ? (pkg.t ? pkg.t('Non renseigné') : 'Non renseigné')
     : v;
 
-function populateCountryStateSelects(tree){
+// (Re)peuple Pays / Région depuis l'arbre `tree` : options décochées par
+// défaut (vide = neutre). La sélection à reconduire est `restore` —
+// sélection sauvegardée (pendingGeo au rechargement, préréglage à
+// l'application) — ou, sans elle, le snapshot des valeurs cochées visibles
+// (repeuplement après import, changement de base Évolution : un changement
+// fait entre le dernier enregistrement debouncé et le repeuplement ne doit
+// pas être perdu). Les valeurs disparues du nouvel arbre sont élaguées.
+// Les listeners 'change' ne sont posés qu'une fois ; le handler lit
+// countryToStates (variable module, mise à jour à chaque fetch) plutôt que
+// `tree`, pour rester valide quand l'arbre est rechargé.
+function populateCountryStateSelects(tree, restore = pendingGeo){
     const selCountry = document.getElementById('selectCountry');
     const selState = document.getElementById('selectState');
-    if (!selCountry || !selState) {
-        dbgFilters('[COUNTRY] Selects not ready, retry later');
-        setTimeout(() => populateCountryStateSelects(tree), 200);
-        return;
-    }
-    // Sélection en cours capturée AVANT la destruction : le repeuplement
-    // (réimport, changement de base Évolution) recrée toutes les options
-    // cochées — sans ce snapshot le choix de l'utilisateur serait perdu.
-    // On retient les options DÉCOCHÉES (realOptions - selected) : une
-    // option apparue depuis (réimport, nouvelle source — ex. « Non
-    // renseigné » des Labs) est cochée par défaut, seule une dé-sélection
-    // explicite survit. null tant que le select n'a que son placeholder
-    // (premier passage) : le repli est alors la sélection persistée
-    // (page principale, plus bas).
-    const excludedValuesOf = (sel) => {
-        const real = Array.from(sel.options).filter(o => !o.disabled && o.value !== '');
-        return real.length
-            ? real.filter(o => !o.selected).map(o => o.value)
-            : null;
-    };
-    const prevCountriesExcluded = excludedValuesOf(selCountry);
-    const prevStatesExcluded = excludedValuesOf(selState);
-
-    // Détruire les instances Tom Select AVANT de modifier le DOM
-    try { const ts = getTomSelect(selCountry); if (ts) ts.destroy(); } catch(_) {}
-    try { const ts = getTomSelect(selState); if (ts) ts.destroy(); } catch(_) {}
-
-    // Populate countries
-    selCountry.innerHTML = '';
-    // Ajouter l'option placeholder pour les pays
-    const placeholderCountry = document.createElement('option');
-    placeholderCountry.value = '';
-    placeholderCountry.disabled = true;
-    placeholderCountry.textContent = pkg.t ? pkg.t('Filtrer par pays') : 'Filtrer par pays';
-    selCountry.appendChild(placeholderCountry);
-
+    geoResolved = true;
+    if (!selCountry || !selState) { pendingGeo = null; return; }
     const countries = Object.keys(tree).sort((a,b)=>a.localeCompare(b));
     dbgFilters('[COUNTRY] Populating countries:', countries.length);
-    const fragC = document.createDocumentFragment();
-    for (const c of countries){
-        const opt = document.createElement('option');
-        opt.value = c; opt.textContent = geoOptionLabel(c); opt.selected = true;
-        fragC.appendChild(opt);
-    }
-    selCountry.appendChild(fragC);
-    // Initialiser Tom Select sur les pays
-    if (countries.length > 0) {
-        try { initFilterTomSelect(selCountry); } catch(_) {}
+    const previous = {
+        filterVersion: 2,
+        countries: selectedFilterValues(selCountry),
+        states: selectedFilterValues(selState),
+    };
+    const saved = restore || previous;
+    const keepCountries = new Set(restoredFilterValues(saved, 'countries', countries));
+    rebuildInclusiveSelect(selCountry, countries.map(c => [c, geoOptionLabel(c)]),
+        t('Filtrer par pays'), keepCountries);
+
+    // Régions proposées : celles des pays RÉELLEMENT retenus après
+    // assainissement — aucun pays coché = toutes les régions de l'arbre (le
+    // critère reste neutre). La mémoire de session est rechargée depuis la
+    // sélection restaurée pour qu'une région cachée puis cochée survive.
+    const scope = keepCountries.size ? keepCountries : new Set(countries);
+    const statesOffered = [...new Set([...scope].flatMap(c => countryToStates[c] || []))]
+        .sort((a, b) => a.localeCompare(b));
+    const keepStates = new Set(restoredFilterValues(saved, 'states', statesOffered));
+    rebuildInclusiveSelect(selState, statesOffered.map(s => [s, geoOptionLabel(s)]),
+        t('Filtrer par région/état'), keepStates);
+    selectedStatesMemory.clear();
+    keepStates.forEach(v => selectedStatesMemory.add(v));
+    // Départements (mode Évolution) : la mémoire ne retient que les choix
+    // visibles cochés du DOM — ceux d'une région disparue avec le nouvel
+    // arbre sont élagués à la reconstruction.
+    if (selectCounty) {
+        selectedCountiesMemory.clear();
+        selectedFilterValues(selectCounty).forEach(v => selectedCountiesMemory.add(v));
+        rebuildCountyOptions();
     }
 
-    // Populate states (from selected countries or all)
-    const statesSet = new Set();
-    for (const list of Object.values(tree)) { (list||[]).forEach(s => statesSet.add(s)); }
-    dbgFilters('[COUNTRY] Populating states total unique:', statesSet.size);
-    selState.innerHTML = '';
-    // Ajouter l'option placeholder pour les états
-    const placeholderState = document.createElement('option');
-    placeholderState.value = '';
-    placeholderState.disabled = true;
-    placeholderState.textContent = pkg.t ? pkg.t('Filtrer par région/état') : 'Filtrer par région/état';
-    selState.appendChild(placeholderState);
+    // La sélection sauvegardée est résolue (ou caduque si l'arbre est vide :
+    // release — ne pas bloquer la persistance indéfiniment).
+    pendingGeo = null;
 
-    const fragS = document.createDocumentFragment();
-    for (const s of Array.from(statesSet).sort((a,b)=>a.localeCompare(b))){
-        const opt = document.createElement('option');
-        opt.value = s; opt.textContent = geoOptionLabel(s); opt.selected = true;
-        fragS.appendChild(opt);
-    }
-    selState.appendChild(fragS);
-    if (statesSet.size > 0) {
-        try { initFilterTomSelect(selState); } catch(_) {}
-    }
-
-    // Les listeners ne doivent être posés qu'une fois : populate peut être
-    // rappelée après un import (refreshCountryStateFilters) alors qu'elle
-    // tournait déjà sur une base vide. Le handler lit countryToStates (variable
-    // module, mise à jour à chaque fetch) plutôt que le paramètre `tree`,
-    // pour rester valide quand l'arbre est rechargé.
+    // Les listeners ne doivent être posés qu'une fois.
     if (!selCountry.dataset.csBound) {
         selCountry.dataset.csBound = '1';
 
-    selCountry.addEventListener('change', () => {
-        // Si des vraies options sont sélectionnées, désélectionner le placeholder
-        const realSelected = Array.from(selCountry.selectedOptions).filter(o => !o.disabled && o.value !== '');
-        if (realSelected.length > 0) {
-            const placeholder = selCountry.querySelector('option[disabled][value=""]');
-            if (placeholder) placeholder.selected = false;
-        }
-
-        const selected = Array.from(selCountry.selectedOptions).map(o => o.value);
-        dbgFilters('[COUNTRY] Country change selected=', selected);
-        const sset = new Set();
-        selected.forEach(c => (countryToStates[c]||[]).forEach(s => sset.add(s)));
-        // Synchroniser la mémoire des régions décochées depuis les options
-        // réelles AVANT de détruire le select : décochée → mémorisée,
-        // cochée → oubliée. Les entrées sans option présente (région
-        // disparue avec son pays) ne sont pas relues — c'est précisément
-        // elles que la mémoire conserve.
-        Array.from(selState.options).forEach(o => {
-            if (o.disabled || o.value === '') return;
-            if (o.selected) excludedStatesMemory.delete(o.value);
-            else excludedStatesMemory.add(o.value);
-        });
-        // Détruire avant de modifier le <select> natif afin que Tom Select ne
-        // conserve pas d'options obsolètes dans son DOM interne.
-        try { const ts = getTomSelect(selState); if (ts) ts.destroy(); } catch(_) {}
-        selState.innerHTML = '';
-        // Toujours ajouter le placeholder en premier
-        const placeholderStateChange = document.createElement('option');
-        placeholderStateChange.value = '';
-        placeholderStateChange.disabled = true;
-        placeholderStateChange.textContent = pkg.t ? pkg.t('Filtrer par région/état') : 'Filtrer par région/état';
-        selState.appendChild(placeholderStateChange);
-
-        const frag = document.createDocumentFragment();
-        Array.from(sset).sort((a,b)=>a.localeCompare(b)).forEach(s => {
-            const opt = document.createElement('option');
-            // Si aucun pays, rien sélectionné ; une région mémorisée comme
-            // décochée le reste malgré la reconstruction.
-            opt.value = s; opt.textContent = geoOptionLabel(s); opt.selected = selected.length > 0 && !excludedStatesMemory.has(s);
-            frag.appendChild(opt);
-        });
-        selState.appendChild(frag);
-        if (sset.size > 0) {
-            try { initFilterTomSelect(selState); } catch(_) {}
-        }
-        dbgFilters('[COUNTRY] States populated for selection=', sset.size);
-        // Les régions viennent d'être recréées : les départements proposés
-        // suivent (mode Évolution ; selectCounty est null ailleurs → no-op).
-        if (selectCounty) rebuildCountyOptions();
-        // Mise à jour des infos et déclenchement filtrage
-        updateFilterInfos();
-        onSelectionChangedDebounced();
-    });
-
-    // Déclencher le filtrage quand l'utilisateur change la sélection des états directement
-    selState.addEventListener('change', () => {
-        dbgFilters('[COUNTRY] State selection changed');
-        // Si des vraies options sont sélectionnées, désélectionner le placeholder
-        const realSelected = Array.from(selState.selectedOptions).filter(o => !o.disabled && o.value !== '');
-        if (realSelected.length > 0) {
-            const placeholder = selState.querySelector('option[disabled][value=""]');
-            if (placeholder) placeholder.selected = false;
-        }
-        updateFilterInfos();
-        // Les départements proposés suivent les régions retenues.
-        if (selectCounty) rebuildCountyOptions();
-        onSelectionChangedDebounced();
-    });
-    }
-
-    // Restauration de la sélection — en toute fin, à CHAQUE peuplement
-    // (listeners déjà liés) : le « tout coché » du remplissage écraserait
-    // sinon le choix persisté (au rechargement, restoreSelectedValues tourne
-    // alors que les selects n'ont que leur placeholder — garde
-    // countryHasOptions) comme la sélection en cours (réimport). Le snapshot
-    // prime sur la sélection persistée : un changement fait entre le dernier
-    // enregistrement (debouncé) et le repeuplement ne doit pas être perdu.
-    // « filtersSelection » est la sélection du mode principal : les pages
-    // « cycle de vie » n'en tiennent pas compte (leur repeuplement est déjà
-    // couvert par le snapshot) — même cloisonnement que restoreSelectedValues.
-    let persisted = null;
-    if (!isLifecyclePage()) {
-        try { persisted = JSON.parse(localStorage.getItem('filtersSelection') || 'null'); } catch (_) {}
-    }
-    // La dé-sélection fait foi — snapshot d'abord (countries_excluded /
-    // states_excluded écrits par collectSelectedValues ensuite) ; à défaut,
-    // repli sur la liste des cochés (ancien format de persistance, écriture
-    // directe de filtersSelection, préréglage), restaurée en cochés —
-    // setSelectValues assainit aux options existantes : une valeur absente
-    // du nouvel arbre disparaît avec lui, pas d'option fantôme cochée
-    // (même assainissement que refreshAttributeOwnerFilters).
-    const countriesExcluded = prevCountriesExcluded
-        ?? (persisted && Array.isArray(persisted.countries_excluded) ? persisted.countries_excluded : null);
-    const countriesChecked = (!prevCountriesExcluded && countriesExcluded === null
-        && persisted && Array.isArray(persisted.countries)) ? persisted.countries : null;
-    const statesExcluded = prevStatesExcluded
-        ?? (persisted && Array.isArray(persisted.states_excluded) ? persisted.states_excluded : null);
-    const statesChecked = (!prevStatesExcluded && statesExcluded === null
-        && persisted && Array.isArray(persisted.states)) ? persisted.states : null;
-    if (countriesExcluded !== null || countriesChecked !== null) {
-        if (countriesExcluded !== null) {
-            const excluded = new Set(countriesExcluded);
-            Array.from(selCountry.options).forEach(o => {
-                if (!o.disabled) o.selected = !excluded.has(o.value);
-            });
-        } else {
-            setSelectValues(selCountry, countriesChecked);
-        }
-        refreshTomSelect(selCountry);
-        // Sous-sélection : même chemin qu'un changement manuel — le handler
-        // reconstruit #selectState à partir des pays retenus (toutes cochées)
-        // et relance le filtrage debouncé. Tout retenu : la liste des
-        // régions peuplée ci-dessus est déjà la bonne, pas de cycle utile —
-        // le dispatch est sauté pour ne pas refiltrer/re-indexer pour rien.
-        if (!areAllSelected(selCountry)) {
-            selCountry.dispatchEvent(new Event('change'));
-        }
-        if (statesExcluded !== null || statesChecked !== null) {
-            if (statesExcluded !== null) {
-                const excluded = new Set(statesExcluded);
-                Array.from(selState.options).forEach(o => {
-                    if (!o.disabled) o.selected = !excluded.has(o.value);
-                });
-            } else {
-                setSelectValues(selState, statesChecked);
+        selCountry.addEventListener('change', () => {
+            dbgFilters('[COUNTRY] Country change');
+            // Synchroniser la mémoire des régions cochées depuis les options
+            // réelles AVANT de détruire le select : les entrées sans option
+            // présente (région disparue avec son pays) ne sont pas relues —
+            // c'est précisément elles que la mémoire conserve.
+            syncSelectedMemory(selState, selectedStatesMemory);
+            rebuildStateOptions();
+            // Les régions viennent d'être recréées : les départements proposés
+            // suivent (mode Évolution ; selectCounty est null ailleurs → no-op).
+            if (selectCounty) {
+                syncSelectedMemory(selectCounty, selectedCountiesMemory);
+                rebuildCountyOptions();
             }
-            refreshTomSelect(selState);
             updateFilterInfos();
-            // Pays tous retenus mais régions partielles : aucun change pays
-            // n'a relancé le filtrage — le faire ici.
-            if (areAllSelected(selCountry) && !areAllSelected(selState)) {
-                onSelectionChangedDebounced();
+            onSelectionChangedDebounced();
+        });
+
+        // Déclencher le filtrage quand l'utilisateur change la sélection des états directement
+        selState.addEventListener('change', () => {
+            dbgFilters('[COUNTRY] State selection changed');
+            // Les départements proposés suivent les régions retenues.
+            if (selectCounty) {
+                syncSelectedMemory(selectCounty, selectedCountiesMemory);
+                rebuildCountyOptions();
             }
-        }
+            updateFilterInfos();
+            onSelectionChangedDebounced();
+        });
     }
-    // Ni snapshot ni clé persistée : ne rien faire — le défaut « tout coché »
-    // du peuplement est inchangé (première visite, base jamais filtrée).
+
+    updateFilterInfos();
+    // Une sélection restaurée (même assainie à neutre) doit refiltrer et
+    // réécrire la persistance ; de même quand un pays/région actif a été
+    // élagué du nouvel arbre au reimport. Peuplement initial neutre ou
+    // pages « cycle de vie » : aucun cycle pour rien.
+    const removed = previous.countries.some(v => !keepCountries.has(v))
+        || previous.states.some(v => !keepStates.has(v));
+    if (isMainPage() && (restore || removed)) onSelectionChangedDebounced();
 }
 
 // Types de cache inconnus de la liste statique, rencontrés dans les données
-// chargées : ajoutés en fin de select en options marquées data-evolution-extra
-// (même convention que setEvolutionFilterOptions). Cochées par défaut —
-// l'invisibilité était le bug d'origine — sauf dé-sélection explicitement
-// persistée (filtersSelection.type_excluded, écrit par collectSelectedValues)
-// ou encore vivante dans le select (snapshot avant retrait : un réimport ne
-// doit pas recocher ce que l'utilisateur vient de décocher). Page principale
-// seulement : Évolution/Poses passent par setEvolutionFilterOptions.
+// chargées : ajoutés en fin de select en options DÉCOCHÉES marquées
+// data-evolution-extra (même convention que setEvolutionFilterOptions —
+// vide = neutre, ils restent visibles tant que rien n'est coché). Les
+// valeurs cochées d'avant sont reconduites quand elles existent encore
+// (snapshot avant retrait : un réimport ne perd pas le choix), sauf si une
+// sélection sauvegardée attend sa résolution (pendingTypes : elle fait foi,
+// appliquée contre les options réellement offertes, extras compris).
+// Page principale seulement : Évolution/Poses passent par
+// setEvolutionFilterOptions.
 function syncExtraTypeOptions(features) {
     if (!selectType || !isMainPage()) return;
-    const prevChecked = new Map();
+    const snapshot = new Set();
     const ts = getTomSelect(selectType);
     selectType.querySelectorAll('option[data-evolution-extra]').forEach(o => {
-        prevChecked.set(o.value, o.selected);
+        if (o.selected) snapshot.add(o.value);
         // Retirer aussi l'option interne de Tom Select : sinon son $option
         // détaché est réinséré par updateOriginalInput quand la valeur est
         // sélectionnée, en doublon de l'option recréée ci-dessous.
         if (ts) ts.removeOption(o.value, true);
         o.remove();
     });
-    let excludedSet = new Set();
-    try {
-        const saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null');
-        if (Array.isArray(saved?.type_excluded)) excludedSet = new Set(saved.type_excluded);
-    } catch (_) {}
     // Valeurs connues = options statiques restantes (extras déjà retirés).
     const known = new Set(Array.from(selectType.options).map(o => o.value));
     const missing = new Set();
@@ -5214,18 +5026,39 @@ function syncExtraTypeOptions(features) {
         const value = f?.properties?.cache_type;
         if (value && !known.has(value)) missing.add(value);
     }
-    if (!missing.size && !prevChecked.size) return;
     const frag = document.createDocumentFragment();
     for (const value of [...missing].sort((a, b) => a.localeCompare(b))) {
         const opt = document.createElement('option');
         opt.value = value;
         opt.textContent = value;
         opt.dataset.evolutionExtra = '1';
-        opt.selected = prevChecked.has(value) ? prevChecked.get(value) : !excludedSet.has(value);
+        opt.selected = snapshot.has(value);
         frag.appendChild(opt);
     }
     selectType.appendChild(frag);
+    // Sélection sauvegardée en attente : résolue maintenant contre les
+    // options réellement offertes (extras compris) — puis libérée, même
+    // sans extra (données chargées : ne pas bloquer la persistance).
+    if (pendingTypes) {
+        applyRestoredType();
+        pendingTypes = null;
+        // La sélection restaurée devient réellement active — ou est
+        // assainie à neutre : l'écriture bloquée par pendingTypes doit
+        // être rejouée dans les deux cas.
+        onSelectionChangedDebounced();
+    }
+    extraTypesResolved = true;
     refreshTomSelect(selectType);
+}
+
+// Applique la sélection de types sauvegardée en attente (pendingTypes) au
+// select : valeurs cochées v2, ou conversions du format historique
+// (type_excluded / tout coché), assainies aux options offertes.
+function applyRestoredType() {
+    if (!selectType || !pendingTypes) return;
+    const offered = Array.from(selectType.options)
+        .filter(o => !o.disabled && o.value !== '').map(o => o.value);
+    setSelectValues(selectType, restoredFilterValues(pendingTypes, 'type', offered));
 }
 
 // Attributs et propriétaires : options reconstruites à chaque chargement du
@@ -5242,10 +5075,12 @@ export function refreshAttributeOwnerFilters() {
     if (!selAttrs && !selOwners) return; // pages sans ce panneau (Évolution, poses)
     const features = Array.isArray(pkg.baseGeojson?.features) ? pkg.baseGeojson.features : [];
     // Types de cache absents de la liste statique (Project APE, Geocaching
-    // HQ, Lost and Found…) : ajoutés en options cochées, comme
-    // setEvolutionFilterOptions — sans elles, ces caches sont comptées au
-    // total mais jamais affichables (le filtrage exige le type coché).
-    syncExtraTypeOptions(features);
+    // HQ, Lost and Found…) : ajoutés en options DÉCOCHÉES, comme
+    // setEvolutionFilterOptions — sans elles, ces caches ne seraient pas
+    // filtrables une fois un critère de type choisi. Passage transitoire à
+    // baseGeojson null (clearLocalData d'un rechargement) : ne pas toucher
+    // au select — le snapshot des extras cochés y survivrait sinon mal.
+    if (Array.isArray(pkg.baseGeojson?.features)) syncExtraTypeOptions(features);
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null'); } catch (_) {}
@@ -5485,53 +5320,46 @@ function restoreSelectedValues(){
 
         const values = JSON.parse(raw);
         dbgFilters('[FILTER] Restoring saved filters:', values);
-        // Listes exclusives à options dynamiques (types inconnus, pays,
-        // régions) : la dé-sélection fait foi pour qu'une option apparue
-        // depuis l'enregistrement reste cochée — même sémantique que le
-        // peuplement. Repli sur la liste des cochés pour les sauvegardes et
-        // préréglages écrits avant les clés *_excluded.
-        const restoreExclusiveValues = (selectEl, excludedValues, checkedValues) => {
-            if (!selectEl) return false;
-            if (Array.isArray(excludedValues)) {
-                const excluded = new Set(excludedValues);
-                Array.from(selectEl.options).forEach(o => {
-                    if (!o.disabled) o.selected = !excluded.has(o.value);
-                });
-                return true;
-            }
-            if (Array.isArray(checkedValues)) {
-                setSelectValues(selectEl, checkedValues);
-                return true;
-            }
-            return false;
-        };
-        restoreExclusiveValues(selectType, values.type_excluded, values.type);
-        setSelectValues(selectDifficulty, values.difficulty);
-        setSelectValues(selectTerrain, values.terrain);
-        setSelectValues(selectContainer, values.container);
-        // Pays/régions : options dynamiques — au démarrage elles ne sont pas
-        // encore peuplées (l'arbre arrive en async), la restauration est
-        // alors un no-op ; populateCountryStateSelects recoche la sélection
-        // persistée en fin de peuplement (clés *_excluded). À l'application
-        // d'un préréglage, en revanche, les options existent déjà et la
-        // sélection sauvegardée peut être recochée ici. Sans clé persistée,
-        // ne rien toucher.
+        // Listes multi-sélection : la sélection persistée est résolue par
+        // restoredFilterValues (cochées v2 ; conversions de l'historique
+        // *_excluded / « tout coché ») contre les options offertes.
+        const offeredOf = (selectEl) => selectEl
+            ? Array.from(selectEl.options).filter(o => !o.disabled && o.value !== '').map(o => o.value)
+            : [];
+        // Type : les options statiques sont présentes dès l'init — résolu
+        // tout de suite ; si les types inconnus ne sont pas encore peuplés
+        // (données non chargées), la sélection reste en attente et
+        // syncExtraTypeOptions la résoudra contre les options complètes.
+        // Une sélection SANS clé de type (préréglage partiel) remet le
+        // critère à neutre plutôt que garder la sélection DOM d'avant.
+        const hasTypeKeys = ['type', 'type_excluded']
+            .some(k => Array.isArray(values[k]) && values[k].length);
+        pendingTypes = hasTypeKeys ? values : null;
+        if (hasTypeKeys) applyRestoredType();
+        else if (selectType) setSelectValues(selectType, []);
+        if (extraTypesResolved) pendingTypes = null;
+        for (const [sel, key] of [[selectDifficulty, 'difficulty'], [selectTerrain, 'terrain'], [selectContainer, 'container']]) {
+            if (sel) setSelectValues(sel, restoredFilterValues(values, key, offeredOf(sel)));
+        }
+        // Pays/régions : options dynamiques — au démarrage elles ne sont
+        // pas encore peuplées (l'arbre arrive en async) ; la sélection
+        // reste en attente (pendingGeo) et populateCountryStateSelects
+        // l'appliquera au peuplement. Arbre déjà résolu (préréglage, ou
+        // peuplement vide sur base vide) : la sélection est passée telle
+        // quelle à populate — un préréglage sans clés géographiques remet
+        // la zone à neutre. La mémoire des régions est d'abord vidée :
+        // le snapshot d'avant-préréglage ne doit pas primer.
         const selCountry = document.getElementById('selectCountry');
         const selState = document.getElementById('selectState');
-        const countryHasOptions = selCountry
-            && Array.from(selCountry.options).some(o => !o.disabled && o.value !== '');
-        const hasCountryValues = Array.isArray(values.countries_excluded) || Array.isArray(values.countries);
-        if (countryHasOptions && hasCountryValues) {
-            restoreExclusiveValues(selCountry, values.countries_excluded, values.countries);
-            refreshTomSelect(selCountry);
-            // Reconstruit la liste des régions des pays retenus (toutes
-            // cochées) — même chemin qu'un changement manuel de pays. Les
-            // régions sont restaurées APRÈS ce dispatch, sur la liste qui
-            // vient d'être reconstruite.
-            selCountry.dispatchEvent(new Event('change'));
-            if (selState && restoreExclusiveValues(selState, values.states_excluded, values.states)) {
-                refreshTomSelect(selState);
-            }
+        const hasGeoKeys = ['countries', 'countries_excluded', 'states', 'states_excluded']
+            .some(k => Array.isArray(values[k]) && values[k].length);
+        selectedStatesMemory.clear();
+        selectedCountiesMemory.clear();
+        if (selCountry && selState) {
+            pendingGeo = !geoResolved && hasGeoKeys ? values : null;
+            if (geoResolved) populateCountryStateSelects(countryToStates, values);
+        } else {
+            pendingGeo = null;
         }
         // dates : la sélection persistée est en ISO « yyyy-mm-dd », le champ
         // affiche le format choisi (jj/mm ou mm/jj). parseDateInput lit les
@@ -5602,70 +5430,24 @@ function setSelectValues(selectEl, values){
     Array.from(selectEl.options).forEach(opt => { opt.selected = values.includes(opt.value); });
 }
 
-function selectAllOptions(selectEl){
-    if (!selectEl) return;
-    // No-op si tout est déjà sélectionné (évite un cycle de filtrage inutile)
-    if (areAllSelected(selectEl)) return;
-    Array.from(selectEl.options).forEach(opt => { if (!opt.disabled) opt.selected = true; });
-    // Synchroniser Tom Select pour mettre à jour l'affichage visuel
-    refreshTomSelect(selectEl);
-    onSelectionChangedDebounced();
-    updateFilterInfos();
-}
-
-function deselectAllOptions(selectEl){
-    if (!selectEl) return;
-    // No-op si rien n'est déjà sélectionné (évite un cycle de filtrage inutile)
-    if (areNoneSelected(selectEl)) return;
-    Array.from(selectEl.options).forEach(opt => { opt.selected = false; });
-
-    // Pour les selects avec placeholder, sélectionner le placeholder quand tout est vide
-    const placeholderOption = selectEl.querySelector('option[disabled][value=""]');
-    if (placeholderOption) {
-        placeholderOption.selected = true;
-    }
-
-    // Synchroniser Tom Select pour mettre à jour l'affichage visuel
-    refreshTomSelect(selectEl);
-    onSelectionChangedDebounced();
-    updateFilterInfos();
-}
-
-// Réinitialise tous les filtres (selects + dates) aux valeurs par défaut en un seul cycle
+// Réinitialise tous les filtres (selects + dates) à l'état neutre — vide
+// partout — en un seul cycle de filtrage.
 function resetAllFilters(){
     isBatchReset = true;
     try {
-        // Selects : tout sélectionner (valeur par défaut = tout)
-        selectAllOptions(selectType);
-        selectAllOptions(selectDifficulty);
-        selectAllOptions(selectTerrain);
-        selectAllOptions(selectContainer);
-        const selCountry = document.getElementById('selectCountry');
-        const selState = document.getElementById('selectState');
-        // Le reset doit tout effacer, mémoire des régions décochées comprise
-        // — sinon les exclusions rejoueraient à chaque reconstruction.
-        // selectAllOptions(selState) AVANT le 'change' pays : la synchro du
-        // rebuild relit les options du DOM et réinjecterait dans la mémoire
-        // fraîchement vidée les exclusions encore visibles dans le select.
-        excludedStatesMemory.clear();
-        if (selState) selectAllOptions(selState);
-        if (selCountry) {
-            selectAllOptions(selCountry);
-            // Reconstruire la liste des régions à partir de TOUS les pays : sinon
-            // elle reste figée sur une sélection précédente (ex. régions françaises)
-            // et le reset n'afficherait que les caches de ces régions.
-            selCountry.dispatchEvent(new Event('change'));
-        }
-        // No-op inoffensif la plupart du temps (garde areAllSelected) : les
-        // régions reconstruites sont déjà toutes cochées, mémoire vide.
-        if (selState) selectAllOptions(selState);
-        selectAllOptions(selectCounty);
-        selectAllOptions(selectPosesStatus);
-        selectAllOptions(selectPosesFinds);
-        // Filtres inclusifs : l'état neutre est la sélection VIDE (inverse
-        // des listes exclusives) — « Tout » n'aurait pas de sens ici.
-        deselectAllOptions(selectAttributes);
-        deselectAllOptions(selectOwners);
+        // Sélections sauvegardées en attente et mémoires de session
+        // effacées : sinon elles rejoueraient à la prochaine résolution.
+        pendingTypes = null;
+        pendingGeo = null;
+        selectedStatesMemory.clear();
+        selectedCountiesMemory.clear();
+        // Selects : tout décocher (vide = neutre, aucune restriction).
+        filterSelects().forEach(clearFilterSelect);
+        filterSelects().forEach(refreshTomSelect);
+        // Géographie dépendante reconstruite une fois : aucun pays coché =
+        // toutes les régions/départements proposés, décochés.
+        rebuildStateOptions();
+        rebuildCountyOptions();
         if (inputFilterSearch) inputFilterSearch.value = '';
         // Dates : reset aux valeurs par défaut
         resetStartDateToDefault();
@@ -5680,115 +5462,14 @@ function resetAllFilters(){
     onSelectionChangedDebounced();
 }
 
-// Mise à jour de l'état des actions de chaque filtre et du résumé compact
-// du contrôle fermé (« Tout (n) », « n / total », « Aucun »).
-function updateFilterInfos(){
-    updateFilterInfoFor(selectType, btnAllType, btnNoneType);
-    updateFilterInfoFor(selectDifficulty, btnAllDifficulty, btnNoneDifficulty);
-    updateFilterInfoFor(selectTerrain, btnAllTerrain, btnNoneTerrain);
-    updateFilterInfoFor(selectContainer, btnAllContainer, btnNoneContainer);
-    // Country/State
-    const selectCountryEl = document.getElementById('selectCountry');
-    const selectStateEl = document.getElementById('selectState');
-    const btnAllCountry = document.getElementById('btnAllCountry');
-    const btnAllState = document.getElementById('btnAllState');
-    const btnNoneCountry = document.getElementById('btnNoneCountry');
-    const btnNoneState = document.getElementById('btnNoneState');
-    updateFilterInfoFor(selectCountryEl, btnAllCountry, btnNoneCountry);
-    updateFilterInfoFor(selectStateEl, btnAllState, btnNoneState);
-    updateFilterInfoFor(selectCounty, btnAllCounty, btnNoneCounty);
-    // Filtres inclusifs : pas de boutons Tout/Aucun — seul le résumé du
-    // contrôle fermé est rafraîchi (branche dédiée d'updateCompactFilterSummary).
-    updateFilterInfoFor(selectAttributes, null, null);
-    updateFilterInfoFor(selectOwners, null, null);
-    updateFilterInfoFor(selectPosesStatus, btnAllPosesStatus, btnNonePosesStatus);
-    updateFilterInfoFor(selectPosesFinds, btnAllPosesFinds, btnNonePosesFinds);
-}
-
-function updateFilterInfoFor(selectEl, btnAllEl, btnNoneEl){
-    if (!selectEl) return;
-    const all = areAllSelected(selectEl);
-    const none = areNoneSelected(selectEl);
-    // Marqueur d'état « tout sélectionné » (sans rendu propre) : l'information
-    // est portée par le résumé du contrôle fermé, plus par une pastille.
-    if (btnAllEl) btnAllEl.classList.toggle('filter-all-active', all);
-    // Désactivation visuelle des boutons sans effet :
-    // "Tout" grisé quand tout est déjà sélectionné,
-    // "Aucun" grisé quand rien n'est sélectionné.
-    setBtnDisabled(btnAllEl, all);
-    setBtnDisabled(btnNoneEl, none);
-    updateCompactFilterSummary(selectEl, all, none);
-}
-
-function setBtnDisabled(btnEl, disabled){
-    if (!btnEl) return;
-    if (disabled) {
-        btnEl.classList.add('filter-btn-disabled');
-        btnEl.setAttribute('aria-disabled', 'true');
-    } else {
-        btnEl.classList.remove('filter-btn-disabled');
-        btnEl.removeAttribute('aria-disabled');
-    }
-}
-
-// Accessibilité : rend les <a> du panneau de filtres navigables au clavier.
-// Ajoute role="button", tabindex="0" et déclenche le click sur Enter/Space.
-function setupFilterButtonAccessibility(){
-    const panel = document.getElementById('filterPanel');
-    if (!panel) return;
-    const buttons = panel.querySelectorAll('a.btn-link');
-    buttons.forEach(btn => {
-        btn.setAttribute('role', 'button');
-        btn.setAttribute('tabindex', '0');
-        // Éviter d'ajouter plusieurs fois le handler
-        if (btn.dataset.a11yBound) return;
-        btn.dataset.a11yBound = '1';
-        btn.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-                e.preventDefault();
-                // Respecter aria-disabled (boutons grisés du point 14)
-                if (btn.getAttribute('aria-disabled') === 'true') return;
-                btn.click();
-            }
-        });
-    });
-}
-
-function areAllSelected(selectEl){
-    const options = Array.from(selectEl.options).filter(opt => !opt.disabled && opt.value !== '');
-    const selected = options.filter(opt => opt.selected);
-    return options.length > 0 && selected.length === options.length;
-}
-
-function areNoneSelected(selectEl){
-    const options = Array.from(selectEl.options).filter(opt => !opt.disabled && opt.value !== '');
-    if (options.length === 0) return true;
-    const selected = options.filter(opt => opt.selected);
-    return selected.length === 0;
-}
-
-// Vrai quand tous les filtres sont à l'état neutre : chaque liste sur
-// « Tout » et les bornes de dates sur les valeurs par défaut de la base.
-// bdd.js s'en sert pour poser data-filters-active sur #filterPanel, ce qui
-// repasse « Réinitialiser tous les filtres » en rouge.
+// Vrai quand tous les filtres sont à l'état neutre : aucune valeur cochée
+// dans les listes (vide = neutre) et les bornes de dates sur les valeurs
+// par défaut de la base. bdd.js s'en sert pour poser data-filters-active
+// sur #filterPanel, ce qui repasse « Réinitialiser tous les filtres » en
+// rouge.
 export function filtersAreDefault(){
-    const selects = [
-        selectType, selectDifficulty, selectTerrain, selectContainer,
-        document.getElementById('selectCountry'),
-        document.getElementById('selectState'),
-        selectCounty,
-        selectAttributes, selectOwners,
-        selectPosesStatus, selectPosesFinds,
-    ];
-    for (const sel of selects) {
-        if (!sel) continue;
-        // Une liste sans option réelle (base vide, pas de donnée
-        // géographique) n'est pas un filtre actif : critère ignoré.
-        const hasReal = Array.from(sel.options).some(o => !o.disabled && o.value !== '');
-        if (!hasReal) continue;
-        // Filtres inclusifs : l'état neutre est la sélection VIDE — toute
-        // option cochée est un filtre actif (inverse des listes exclusives).
-        if (INCLUSIVE_FILTER_SELECTS.has(sel.id) ? !areNoneSelected(sel) : !areAllSelected(sel)) return false;
+    for (const sel of filterSelects()) {
+        if (selectedFilterValues(sel).length) return false;
     }
     // Recherche : neutre = champ vide.
     if (inputFilterSearch && (inputFilterSearch.value || '').trim() !== '') return false;
@@ -5819,14 +5500,6 @@ function datePickerAtDefault(selector, defaultDate){
     const expected = defaultDate ? formatDateForPickers(defaultDate) : '';
     return (el.value || '').trim() === expected;
 }
-
-function getSelectedValuesText(selectEl){
-    const values = Array.from(selectEl.selectedOptions)
-        .filter(o => !o.disabled && o.value !== '') // Exclure les placeholders
-        .map(o => o.textContent.trim());
-    return values.join(', ');
-}
-
 
 
 // ----------- POINTS ------------

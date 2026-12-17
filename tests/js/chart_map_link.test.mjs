@@ -45,14 +45,13 @@ function payload() {
 
 const table = findsTable(payload());
 const TODAY = day('2026-11-08');
-const COUNTRIES = ['France', 'Belgique'];
 
 function link(raw, seriesIndex, key, extra = {}) {
     const spec = normalizeChartSpec(raw);
     const result = runChartQuery(spec, table, { today: TODAY });
     const keyIndex = result.keys.indexOf(key);
     assert.ok(keyIndex >= 0, `clé ${key} absente : ${result.keys}`);
-    return mapSelectionFor({ spec, result, seriesIndex, keyIndex, countries: COUNTRIES, filters: extra.filters ?? spec.filters });
+    return mapSelectionFor({ spec, result, seriesIndex, keyIndex, filters: extra.filters ?? spec.filters });
 }
 
 test('un mois cliqué : les dates de la carte couvrent ce mois', () => {
@@ -80,8 +79,10 @@ test('D/T, pays, propriétaire, attribut, année de publication', () => {
     const dt = link({ groupBy: 'dt' }, 0, '1.5|2');
     assert.deepEqual([dt.selection.difficulty, dt.selection.terrain], [['1.5'], ['2']]);
     const country = link({ groupBy: 'country' }, 0, 'Belgique');
+    // v2 : seule la liste des pays retenus — pas de clé *_excluded.
+    assert.equal(country.selection.filterVersion, 2);
     assert.deepEqual(country.selection.countries, ['Belgique']);
-    assert.deepEqual(country.selection.countries_excluded, ['France', '__unknown__']);
+    assert.equal(country.selection.countries_excluded, undefined);
     assert.equal(country.kinds, null);
     assert.deepEqual(link({ groupBy: 'owner' }, 0, 'Bob').selection.owners, ['Bob']);
     assert.deepEqual(link({ groupBy: 'attribute' }, 0, '8').selection.attributes, ['8']);
@@ -116,7 +117,7 @@ test('une série découpée ajoute sa valeur', () => {
     const spec = normalizeChartSpec({ groupBy: 'year', splitBy: 'container' });
     const result = runChartQuery(spec, table, { today: TODAY });
     const s = result.series.findIndex((x) => x.split === 'Micro');
-    const out = mapSelectionFor({ spec, result, seriesIndex: s, keyIndex: result.keys.indexOf(2023), countries: COUNTRIES });
+    const out = mapSelectionFor({ spec, result, seriesIndex: s, keyIndex: result.keys.indexOf(2023) });
     assert.deepEqual(out.selection.container, ['Micro']);
     assert.deepEqual(out.selection.dates, { startDate: '2023-01-01', endDate: '2023-12-31' });
     assert.deepEqual(out.kinds, ['geocache']);
@@ -129,6 +130,10 @@ test('filtres du graphique reportés, ou pas de lien quand la carte ne sait pas'
     // Filtre et valeur cliquée : intersection.
     const both = link({ groupBy: 'container' }, 0, 'Micro', { filters: { container: ['Small', 'Micro'] } });
     assert.deepEqual(both.selection.container, ['Micro']);
+    // Intersection vide : une liste vide lue par la carte serait NEUTRE
+    // (elle montrerait tout au lieu de rien) — pas de lien.
+    const disjoint = link({ groupBy: 'container' }, 0, 'Micro', { filters: { container: ['Small'] } });
+    assert.equal(disjoint, null);
     // Pas d'équivalent carte : région, cache précise.
     const spec = normalizeChartSpec({ groupBy: 'year' });
     const result = runChartQuery(spec, table, { today: TODAY });
@@ -253,6 +258,30 @@ test('« Non renseigné » des pays / régions', () => {
     assert.deepEqual(fromMap({ countries: ['Belgique'] }).filters, { country: ['Belgique'] });
     // Rien de coché : la carte n'affiche rien.
     assert.equal(fromMap({ countries: [] }).empty, true);
+});
+
+test('filterVersion 2 : valeurs cochées, vide = neutre', () => {
+    // Pays seul : la liste des retenus fait foi — pas de note « inconnu ».
+    const out = fromMap({ filterVersion: 2, countries: ['Belgique'] });
+    assert.deepEqual(out.filters, { country: ['Belgique'] });
+    assert.deepEqual(out.notes, []);
+    // Listes vides : critères neutres, tout est repris tel quel.
+    const neutral = fromMap({ filterVersion: 2, type: [], container: [], countries: [], states: [] });
+    assert.deepEqual(neutral.filters, {});
+    assert.equal(neutral.count, 7);
+    // Type explicite : repris comme filtre.
+    assert.deepEqual(fromMap({ filterVersion: 2, type: ['Traditional Cache'] }, 'geocaches')
+        .filters, { cache_type: ['Traditional Cache'], source_kind: ['geocache'] });
+    // Régions v2 : retenues seules ; « Non renseigné » coché → note.
+    const st = fromMap({ filterVersion: 2, states: ['Bretagne', UNKNOWN_GEO] });
+    assert.deepEqual(st.filters, { state: ['Bretagne'] });
+    assert.deepEqual(st.notes, [{ code: 'unknown_state' }]);
+    // Sélection v2 qui ne matche aucune trouvaille : vide.
+    assert.equal(fromMap({ filterVersion: 2, type: ['Earthcache'] }, 'geocaches').empty, true);
+    assert.equal(fromMap({ filterVersion: 2, countries: ['Narnia'] }).empty, true);
+    // Compatibilité historique : les clés *_excluded restent lues.
+    assert.deepEqual(fromMap({ type_excluded: ['Unknown Cache', 'Adventure Lab'] }, 'geocaches')
+        .filters, { cache_type: ['Traditional Cache'], source_kind: ['geocache'] });
 });
 
 test('dates de pose : années entières reprises, autres bornes signalées', () => {

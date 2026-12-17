@@ -57,14 +57,12 @@ function mapLinkFor(chartId, target) {
     if (!entry || !target) return null;
     const { spec, result } = entry;
     if (!result || !chartClickable(spec, result)) return null;
-    const finds = tableOf('finds');
     return mapSelectionFor({
         spec,
         result,
         seriesIndex: target.seriesIndex,
         keyIndex: target.keyIndex,
         filters: effectiveQueryOptions(spec, activeDashboard()).filters,
-        countries: finds.dicts?.country || [],
     });
 }
 

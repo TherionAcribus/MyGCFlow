@@ -2552,49 +2552,20 @@ background: rgba(33, 150, 243, 0.04);
     border-radius: 8px;
 }
 
-/* Actions de filtre (boutons Tout/Aucun). Elles ne vivent plus en permanence
-   sous le champ : le JS les déplace dans la zone de recherche (sticky) du menu
-   déroulant, visibles uniquement à l'ouverture. Tant qu'elles sont encore en
-   enfant direct du .filter-field (avant le déplacement), on les masque pour
-   éviter un flash à l'init. */
-.filter-field > .filter-actions {
-    display: none;
-}
-.dropdown-input-wrap .filter-actions {
-    margin-top: 6px;
-}
-.filter-actions {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-wrap: wrap;
-}
-.filter-actions .btn-link {
-    font-size: 0.85rem;
-    text-decoration: none;
-    background: transparent !important;
-    color: var(--color-accent-text);
-}
-.filter-actions .btn-link:hover {
-    text-decoration: underline;
-    background: transparent !important;
-}
-.filter-actions .btn-link.filter-btn-disabled {
-    opacity: 0.4;
-    cursor: default;
-    pointer-events: none;
-    user-select: none;
-}
-/* .filter-all-active : marqueur d'état posé par updateFilterInfoFor (JS) quand
-   tout est sélectionné — même apparence que les autres boutons, sans règle. */
-
 /* Multi-sélections compactes : le choix se fait dans une liste recherchable
-   à cases à cocher, le contrôle fermé n'affiche qu'un résumé. */
+   à cases à cocher. Le contrôle fermé n'affiche qu'un résumé — placeholder
+   estompé quand le critère est neutre (rien de coché), pastille du premier
+   libellé + compteur « +n » sinon — et un bouton d'effacement à droite,
+   visible seulement quand le filtre est actif (.filter-active). */
 .filter-select-control .ts-control {
     min-height: 38px;
     align-items: center;
     cursor: pointer;
     overflow: hidden;
+    /* Pastille + « +n » sur une seule ligne : sans nowrap, le flex-wrap du
+       thème Tom Select repousse le compteur sous un libellé long. */
+    flex-wrap: nowrap;
+    min-width: 0;
 }
 .filter-select-control .ts-control > .item,
 .filter-select-control .ts-control > input {
@@ -2604,9 +2575,41 @@ background: rgba(33, 150, 243, 0.04);
     content: attr(data-summary);
     min-width: 0;
     overflow: hidden;
-    color: var(--color-text, inherit);
+    color: var(--color-muted, #6c757d);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.filter-select-control.filter-active .ts-control::before {
+    color: var(--color-accent-text);
+    background: color-mix(in srgb, var(--color-accent-text) 12%, transparent);
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+}
+.filter-select-control .ts-control::after {
+    content: attr(data-more);
+    flex: none;
+    margin-left: 0.25rem;
+    color: var(--color-muted, #6c757d);
+    font-size: 0.8em;
+}
+/* Bouton d'effacement du filtre (updateCompactFilterSummary, ui.js) : à
+   droite du contrôle, cliquable au clavier comme à la souris. */
+.filter-select-control .filter-clear {
+    flex: none;
+    align-self: center;
+    margin: 0.15rem 0.15rem 0.15rem 0;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.95rem;
+    line-height: 1;
+    text-decoration: none;
+    color: var(--color-muted, #6c757d);
+}
+.filter-select-control .filter-clear:hover,
+.filter-select-control .filter-clear:focus-visible {
+    color: var(--color-danger, #dc3545);
+}
+.filter-clear[hidden] {
+    display: none;
 }
 .filter-select-control .dropdown-input-wrap {
     position: sticky;

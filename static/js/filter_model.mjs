@@ -1,11 +1,16 @@
-// Dimensions de filtre « inclusives » du panneau Filtres (onglet Données,
-// mode principal) — règles pures, sans DOM ni carte, testées par
+// Règles pures des filtres du panneau Filtres (onglet Données, mode
+// principal) — sans DOM ni carte, testées par
 // tests/js/filter_model.test.mjs.
 //
-// Sémantique INVERSÉE par rapport aux dimensions exclusives (type, taille,
-// pays… où tout décoché exclut tout) : une sélection VIDE est NEUTRE — le
-// critère ne retire rien. Attributs et propriétaire ne s'appliquent pas aux
-// Lab Caches (écart traité par l'appelant, bdd.js) ; la recherche, si.
+// Toutes les listes multi-sélection sont « inclusives » : une sélection
+// VIDE est NEUTRE — le critère ne retire rien ; on coche les valeurs à
+// GARDER. Attributs et propriétaire ne s'appliquent pas aux Lab Caches
+// (écart traité par l'appelant, bdd.js) ; la recherche, si.
+//
+// restoredFilterValues lit une sélection persistée : format courant
+// (filterVersion 2, tableaux de valeurs cochées) et format historique
+// (clés *_excluded — la dé-sélection faisait foi — ou tableaux de valeurs
+// cochées où « tout coché » équivalait à neutre).
 
 // Attributs GPX d'une feature : properties.attributes est la liste
 // [{id, name, inc}] produite par bdd.create_geojson (inc '1' = présent,
@@ -72,4 +77,29 @@ export function matchesSearch(props, needle) {
     if (!needle) return true;
     return normalizeSearchText(props?.gc_code).includes(needle)
         || normalizeSearchText(props?.name).includes(needle);
+}
+
+// Sélection à restaurer pour un filtre multi-sélection, lue dans la
+// sélection persistée `saved` (filtersSelection / préréglage) pour la clé
+// `key` parmi les valeurs `offered` actuellement proposées.
+//
+// Format courant (saved.filterVersion === 2) : `saved[key]` est la liste
+// des valeurs COCHÉES — vide = neutre, rien n'est coché. Format
+// historique (absence de filterVersion) : les dimensions « exclusives »
+// persistaient les options DÉCOCHÉES (`key + '_excluded'`), qui font foi —
+// une option apparue depuis était cochée ; ancien « Tout » (excluded
+// vide) devient [] neutre. Repli historique : la liste des cochés —
+// « tout coché » devenait alors [] (les anciennes versions ne filtraient
+// pas quand tout était sélectionné). Les valeurs hors `offered` tombent.
+export function restoredFilterValues(saved, key, offered) {
+    const checked = new Set(Array.isArray(saved?.[key]) ? saved[key].map(String) : []);
+    const excluded = saved?.[key + '_excluded'];
+    if (saved?.filterVersion !== 2 && Array.isArray(excluded)) {
+        const omitted = new Set(excluded);
+        if (!omitted.size) return [];
+        const kept = offered.filter(v => !omitted.has(v));
+        return kept.length === offered.length ? [] : kept;
+    }
+    const kept = offered.filter(v => checked.has(v));
+    return saved?.filterVersion !== 2 && kept.length === offered.length ? [] : kept;
 }

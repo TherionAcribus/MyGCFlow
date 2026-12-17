@@ -115,27 +115,38 @@ Autres repères :
   introduction (2026-11-07). Exceptions : un fichier invalide ou un GPX
   Lab2Gpx (routé vers l'import Labs), et `data-panel-compact.spec.mjs`, qui
   teste la fenêtre elle-même.
+- Listes multi-sélection des filtres (type, taille, D, T, pays, régions,
+  départements, attributs, propriétaires) : toutes décochées au départ —
+  sélection vide = critère neutre (« choisir les valeurs à GARDER »).
+  Résumé compact du contrôle fermé : pastille du premier libellé coché +
+  « +n » (`data-summary` / `data-more`, `updateCompactFilterSummary`,
+  ui.js) ; bouton « Retirer le filtre » (`.filter-clear`) à droite du champ
+  actif. Persistées en `filtersSelection` par listes de valeurs cochées
+  (`filterVersion: 2`) — les anciennes clés `*_excluded` ne sont plus
+  écrites, seulement lues (`restoredFilterValues`, filter_model.mjs).
 - Types de cache absents de la liste statique du filtre Type (Project APE,
-  Geocaching HQ…) : ajoutés en `option[data-evolution-extra]` cochées par
-  `syncExtraTypeOptions` (ui.js, page principale), dé-sélection persistée
-  dans `filtersSelection.type_excluded` — reconduite par
-  `collectSelectedValues` tant que l'option n'existe pas, sinon le premier
-  collect du rechargement l'effacerait. Spec : `filters-unknown-types.spec.mjs`.
-- Restauration des listes exclusives à options dynamiques (types, pays,
-  régions) par `restoreSelectedValues` — démarrage comme préréglages : les
-  clés `*_excluded` priment, la liste des cochés est le repli ancien format ;
-  une option apparue depuis l'enregistrement reste cochée. Les régions sont
-  restaurées après reconstruction liée au pays. Spec : `filter-presets.spec.mjs`.
-- Mémoire de session des régions décochées (`excludedStatesMemory`, ui.js) :
-  le listener `change` de selectCountry reconstruit les options de
-  `#selectState` — synchronisée depuis les options réelles avant chaque
-  reconstruction (décochée → mémorisée, cochée → oubliée), elle garde les
-  régions disparues avec leur pays et les repose décochées si le pays
-  revient. Vidée par « Réinitialiser tous les filtres » (qui recoche les
-  régions AVANT le `change` pays, sinon la synchro relirait les exclusions
-  du DOM). Session seulement, non persistée : au rechargement, les exclusions
-  dont le pays est alors décoché sont perdues. Spec :
-  `filters-geo-persistence.spec.mjs` (« la sous-sélection de régions… »).
+  Geocaching HQ…) : ajoutés en `option[data-evolution-extra]` décochées par
+  `syncExtraTypeOptions` (ui.js, page principale) — une sélection v2 de
+  type dynamique est gardée en mémoire (`pendingTypes`) jusqu'à ce que
+  l'option existe, sinon le premier collect du rechargement l'effacerait.
+  Spec : `filters-unknown-types.spec.mjs`.
+- Restauration des listes à options dynamiques (types, pays, régions) par
+  `restoreSelectedValues` — démarrage comme préréglages : les listes de
+  cochés v2 priment ; les clés `*_excluded` d'une sélection pré-v2 sont
+  lues en exclusions sur l'offre courante (une option apparue depuis
+  l'enregistrement reste retenue). Les régions sont restaurées après
+  reconstruction liée au pays. Spec : `filter-presets.spec.mjs`.
+- Mémoire de session des régions cochées (`selectedStatesMemory`, ui.js,
+  pareil pour les départements avec `selectedCountiesMemory`) : le listener
+  `change` de selectCountry reconstruit les options de `#selectState` —
+  synchronisée depuis les options réelles avant chaque reconstruction
+  (cochée → mémorisée, décochée → oubliée), elle garde les régions
+  disparues avec leur pays et les repose cochées si le pays revient. Vidée
+  par « Réinitialiser tous les filtres » (qui décoche les régions AVANT le
+  `change` pays, sinon la synchro relirait la sélection du DOM). Session
+  seulement, non persistée : au rechargement, seules les valeurs cochées
+  (`states`) survivent. Spec : `filters-geo-persistence.spec.mjs` (« la
+  sous-sélection de régions… »).
 - Bornes de dates des filtres (découverte et pose) : une borne restée au
   défaut (l'étendue des données) est persistée `null` — « suivre les
   données » — dans `filtersSelection` comme dans les préréglages
@@ -323,8 +334,8 @@ Autres repères :
   viennent des points eux-mêmes (`zone_*`, posés par le serveur à la
   construction du GeoJSON) : la fixture `my-finds-zones.gpx` couvre quatre
   départements. Un type de cache inconnu (« Mystery Cache » au lieu de
-  « Unknown Cache ») est filtré de la carte tout en restant compté dans
-  `#filtersCounter`. Relevé : `getZoneLayerDebugState()` (attendre
+  « Unknown Cache ») est ajouté en option décochée du filtre Type —
+  affiché tant que la sélection reste neutre. Relevé : `getZoneLayerDebugState()` (attendre
   `status === 'ready'` : contours chargés après le premier rendu).
   Page Évolution : préférence à part, `evolution_zones_display` (même
   remise à `false`), données = sélection du jeu ouvert en caches actives —

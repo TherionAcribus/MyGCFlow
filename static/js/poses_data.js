@@ -253,7 +253,8 @@ function renderStatus() {
 // --- Sélection --------------------------------------------------------------------
 
 // Sélection lue sur les champs de filtre (même règle que le mode Évolution) :
-// null quand le critère n'a aucune option, [] quand tout est décoché.
+// null quand le critère n'a aucune option, [] ou liste = valeurs à garder
+// (vide = neutre).
 function readFilterSelection() {
     const read = (id) => {
         const select = el(id);

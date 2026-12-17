@@ -291,18 +291,19 @@ test('« Reprendre les filtres de la carte » : aller-retour carte → Statistiq
   await expect(page.locator('#statsFiltersModal')).toBeHidden();
   expect(errors).toEqual([]);
 
-  // Sur la carte : l'événement décoché, par l'interface.
+  // Sur la carte : types Traditionnel et Multi cochés, par l'interface.
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await dismissFirstUseModal(page);
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 45_000 });
   await openDataSubTab(page, 'filters');
   await page.locator('#selectType').evaluate((el) => el.tomselect.open());
-  await page.locator('.filter-field:has(#selectType) .ts-dropdown .option[data-value="Event Cache"]').click();
+  await page.locator('.filter-field:has(#selectType) .ts-dropdown .option[data-value="Traditional Cache"]').click();
+  await page.locator('.filter-field:has(#selectType) .ts-dropdown .option[data-value="Multi-cache"]').click();
   await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
   await expect.poll(async () => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('filtersSelection') || '{}'));
-    return Array.isArray(saved.type) && !saved.type.includes('Event Cache');
+    return Array.isArray(saved.type) && saved.type.sort().join() === 'Multi-cache,Traditional Cache';
   }, { timeout: 15_000 }).toBe(true);
 
   // Retour aux Statistiques : seul le type est repris — les dates et les

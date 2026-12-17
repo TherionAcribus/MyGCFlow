@@ -1,8 +1,9 @@
 // Types de cache inconnus de la liste statique (Project APE, Geocaching
-// HQ…) — page principale : ajoutés en options cochées marquées
-// data-evolution-extra par syncExtraTypeOptions (ui.js), dé-sélection
-// persistée dans filtersSelection.type_excluded. Non-régression du bug
-// d'origine : ces caches étaient comptées au total du compteur mais
+// HQ…) — page principale : ajoutés en options décochées marquées
+// data-evolution-extra par syncExtraTypeOptions (ui.js), sélection
+// persistée dans filtersSelection.type (liste des valeurs cochées,
+// filterVersion 2 — vide = neutre, tous les types passent). Non-régression
+// du bug d'origine : ces caches étaient comptées au total du compteur mais
 // jamais affichables, le filtrage exigeant le type coché.
 // GPX généré en mémoire, même gabarit que filters-inclusive.spec.mjs.
 import { expect, test } from './base-test.mjs';
@@ -53,7 +54,7 @@ const extraTypeOptions = (page) => page.locator('#selectType')
     Array.from(el.querySelectorAll('option[data-evolution-extra]'))
       .map(o => [o.value, o.selected])));
 
-test('types inconnus de la liste statique : ajoutés cochés, dé-sélection persistée au rechargement', async ({ page, request }) => {
+test('types inconnus de la liste statique : ajoutés décochés, sélection persistée au rechargement', async ({ page, request }) => {
   test.setTimeout(180_000);
   await clearDb(request);
   await openReadyApp(page);
@@ -64,48 +65,52 @@ test('types inconnus de la liste statique : ajoutés cochés, dé-sélection per
 
   // LE test de non-régression : avant le correctif, les deux caches de
   // types inconnus restaient invisibles (« 3 / 5 ») sans filtre à décocher.
+  // Sélection vide = neutre : tout passe, y compris les types inconnus.
   await expect(page.locator('#filtersCounter')).toContainText('5 / 5', { timeout: 45_000 });
   await openDataSubTab(page, 'filters');
 
-  // Les deux types inconnus sont des options extra, cochées.
+  // Les deux types inconnus sont des options extra, décochées.
   const extras = await extraTypeOptions(page);
-  expect(extras).toEqual({ 'Project APE Cache': true, 'Geocaching HQ': true });
+  expect(extras).toEqual({ 'Project APE Cache': false, 'Geocaching HQ': false });
 
   // Le menu Tom Select affiche le compteur « (1) » sur l'option Project APE.
   await page.locator('#selectType').evaluate(el => el.tomselect.open());
   const dropdown = page.locator('.filter-field:has(#selectType) .ts-dropdown');
   await expect(dropdown.locator('.option[data-value="Project APE Cache"]')).toContainText('Project APE Cache (1)');
 
-  // Décocher « Project APE Cache » : la cache disparaît du compteur.
+  // Cocher « Project APE Cache » seul : seule sa cache reste.
   await pickOption(page, 'selectType', 'Project APE Cache');
-  await expect(page.locator('#filtersCounter')).toContainText('4 / 5', { timeout: 15_000 });
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 5', { timeout: 15_000 });
 
   // La persistance est debouncée : attendre la clé avant de recharger.
   await expect.poll(async () => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('filtersSelection') || '{}'));
-    return saved.type_excluded;
-  }, { timeout: 15_000 }).toContain('Project APE Cache');
+    return saved.type;
+  }, { timeout: 15_000 }).toEqual(['Project APE Cache']);
 
   // Rechargement (la base du runtime est persistante, pas de réimport) :
-  // la dé-sélection survit — le compteur reste à 4 et l'option extra existe,
-  // décochée (sinon elle reviendrait cochée par défaut).
+  // la sélection survit — le compteur reste à 1 et l'option extra existe,
+  // cochée : le type dynamique est restauré malgré son ajout tardif.
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await dismissFirstUseModal(page);
-  await expect(page.locator('#filtersCounter')).toContainText('4 / 5', { timeout: 45_000 });
-  expect(await extraTypeOptions(page)).toEqual({ 'Project APE Cache': false, 'Geocaching HQ': true });
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 5', { timeout: 45_000 });
+  expect(await extraTypeOptions(page)).toEqual({ 'Project APE Cache': true, 'Geocaching HQ': false });
 
-  // La recocher : tout revient, et le rechargement ne la perd pas.
-  await pickOption(page, 'selectType', 'Project APE Cache');
+  // Un second rechargement garde la sélection (option recréée à chaque
+  // peuplement des types dynamiques).
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await dismissFirstUseModal(page);
+  await expect(page.locator('#filtersCounter')).toContainText('1 / 5', { timeout: 45_000 });
+  expect(await extraTypeOptions(page)).toEqual({ 'Project APE Cache': true, 'Geocaching HQ': false });
+
+  // Retirer le filtre (sélection vide = neutre) : tout revient.
+  await openDataSubTab(page, 'filters');
+  await page.locator('.filter-field:has(#selectType) .filter-clear').click();
   await expect(page.locator('#filtersCounter')).toContainText('5 / 5', { timeout: 15_000 });
   await expect.poll(async () => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('filtersSelection') || '{}'));
-    return saved.type_excluded;
-  }, { timeout: 15_000 }).not.toContain('Project APE Cache');
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.mygcflowReady === true);
-  await dismissFirstUseModal(page);
-  await expect(page.locator('#filtersCounter')).toContainText('5 / 5', { timeout: 45_000 });
-  expect(await extraTypeOptions(page)).toEqual({ 'Project APE Cache': true, 'Geocaching HQ': true });
+    return saved.type || [];
+  }, { timeout: 15_000 }).toEqual([]);
 });

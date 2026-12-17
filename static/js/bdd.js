@@ -1060,30 +1060,14 @@ function normIsoDate(value) {
     return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
 }
 
-// Vrai si le <select multiple> possède au moins une option réelle (hors
-// placeholder disabled à valeur vide). Sert à distinguer "l'utilisateur a
-// désélectionné toutes les options (Aucun)" de "la dimension n'a aucune option".
-function selectHasRealOptions(selectId) {
-    const el = document.getElementById(selectId);
-    if (!el) return false;
-    return Array.from(el.options).some(o => !o.disabled && o.value !== '');
-}
-
 // Sentinelle des valeurs géographiques inconnues — identique à UNKNOWN_GEO
 // côté serveur (geojson_cache.py). Les Labs n'ont ni pays ni région : sous
-// sélection neutre (« tous ») ils restent visibles ; sous sélection réelle
-// ils ne passent que via cette valeur.
+// sélection neutre (rien de coché) ils restent visibles ; sous sélection
+// réelle ils ne passent que via cette valeur.
 const UNKNOWN_GEO = '__unknown__';
 
-// Vrai si toutes les options réelles du <select> sont sélectionnées (état «
-// tous » neutre). Sans options réelles, la dimension est inactive = neutre.
-function allRealOptionsSelected(selectId, selSet) {
-    const el = document.getElementById(selectId);
-    if (!el) return true;
-    const real = Array.from(el.options).filter(o => !o.disabled && o.value !== '');
-    return real.length === 0 || real.every(o => selSet.has(o.value));
-}
-
+// Toutes les listes multi-sélection sont « inclusives » : un ensemble VIDE
+// est NEUTRE (critère inactif), non vide = valeurs à garder.
 function filterFeaturesClientSide(features, sel) {
     // Restriction de sources explicite : liste vide = aucun résultat ;
     // champ absent = pas de restriction (même règle que le serveur).
@@ -1091,27 +1075,12 @@ function filterFeaturesClientSide(features, sel) {
     if (Array.isArray(sources) && sources.length === 0) return [];
 
     const types = new Set(sel.type || []);
-    // Aucun type sélectionné => aucun résultat (comportement identique au serveur).
-    if (types.size === 0) return [];
 
     const terrains = toFloatSet(sel.terrain);
     const difficulties = toFloatSet(sel.difficulty);
     const containers = toStrSet(sel.container);
     const countries = toStrSet(sel.countries);
     const states = toStrSet(sel.states);
-
-    // Pays / régions sont peuplés dynamiquement. Un ensemble vide veut dire "Aucun"
-    // seulement si le <select> possède réellement des options ; sinon (aucune donnée
-    // géographique disponible) la dimension est inactive et ne doit pas filtrer.
-    // "Aucun" exclut aussi les Labs : aucune région n'est alors sélectionnée,
-    // pas même « Non renseigné ».
-    if (selectHasRealOptions('selectCountry') && countries.size === 0) return [];
-    if (selectHasRealOptions('selectState') && states.size === 0) return [];
-
-    // Neutralité géographique : la sélection couvre toutes les options nommées
-    // connues => état « tous », les valeurs inconnues (Labs comprises) passent.
-    const countryNeutral = allRealOptionsSelected('selectCountry', countries);
-    const stateNeutral = allRealOptionsSelected('selectState', states);
 
     // Bornes indépendantes : chaque borne non-null contraint, null = pas de
     // contrainte (une borne restée au défaut est persistée null — « suivre
@@ -1126,12 +1095,12 @@ function filterFeaturesClientSide(features, sel) {
     const pEnd = normIsoDate(sel.published_dates?.endDate);
     const pubActive = !!(pStart || pEnd);
 
-    // Filtres INCLUSIFS (attributs, propriétaire, recherche — filter_model.mjs) :
-    // sémantique inversée des listes exclusives ci-dessus — une sélection VIDE
-    // est NEUTRE (le critère ne retire rien), non vide = la feature doit
-    // satisfaire le critère. Attributs et propriétaire ne s'appliquent pas aux
-    // Labs (pas d'attributs GPX ; l'owner qu'ils portent n'est pas filtrable,
-    // cf. applyDiscoverySourceMode) ; la recherche s'applique à tous.
+    // Attributs, propriétaire, recherche (filter_model.mjs) : même
+    // convention que les listes ci-dessus — une sélection VIDE est NEUTRE
+    // (le critère ne retire rien), non vide = la feature doit satisfaire le
+    // critère. Attributs et propriétaire ne s'appliquent pas aux Labs (pas
+    // d'attributs GPX ; l'owner qu'ils portent n'est pas filtrable, cf.
+    // applyDiscoverySourceMode) ; la recherche s'applique à tous.
     const wantedAttrs = new Set(sel.attributes || []);
     const wantedOwners = new Set(sel.owners || []);
     const searchNeedle = normalizeSearchText(sel.search || '');
@@ -1148,15 +1117,15 @@ function filterFeaturesClientSide(features, sel) {
         const p = (f && f.properties) || {};
         const kind = p.source_kind || 'geocache';
         if (Array.isArray(sources) && !sources.includes(kind)) continue;
-        if (!types.has(p.cache_type)) continue;
+        if (types.size && !types.has(p.cache_type)) continue;
 
         const isLab = kind === 'lab';
         if (!isLab) {
-            // "Aucun" (ensemble vide) exclut les géocaches ; les Labs, auxquels
-            // ces dimensions ne s'appliquent pas, ne sont jamais retirés ici.
-            if (terrains.size === 0 || !matchFloat(p.terrain, terrains)) continue;
-            if (difficulties.size === 0 || !matchFloat(p.difficulty, difficulties)) continue;
-            if (containers.size === 0 || !matchStr(p.container, containers)) continue;
+            // Les Labs, auxquels ces dimensions ne s'appliquent pas, ne sont
+            // jamais retirés ici.
+            if (!matchFloat(p.terrain, terrains)) continue;
+            if (!matchFloat(p.difficulty, difficulties)) continue;
+            if (!matchStr(p.container, containers)) continue;
             if (pubActive) {
                 const pd = normIsoDate(p.published_date);
                 if (!pd || (pStart && pd < pStart) || (pEnd && pd > pEnd)) continue;
@@ -1173,8 +1142,8 @@ function filterFeaturesClientSide(features, sel) {
         }
         // Sous sélection géographique réelle, la valeur inconnue ne correspond
         // qu'à la sentinelle « Non renseigné ».
-        if (!countryNeutral && !countries.has(p.country || UNKNOWN_GEO)) continue;
-        if (!stateNeutral && !states.has(p.state || UNKNOWN_GEO)) continue;
+        if (countries.size && !countries.has(p.country || UNKNOWN_GEO)) continue;
+        if (states.size && !states.has(p.state || UNKNOWN_GEO)) continue;
 
         if (dateActive) {
             const df = normIsoDate(p.date_find);
@@ -1243,8 +1212,8 @@ export function filterLikeCurrentSelection(features) {
 // La préférence « sources affichées » (main_discovery_sources) s'applique
 // dès l'affichage initial — contrairement aux filtres de sélection qui
 // n'agissent qu'au premier changement. Filtrage sur la seule dimension
-// sources : filterFeaturesClientSide donnerait à « type »/pays absents le
-// sens « Aucun sélectionné » des widgets, ce qui viderait le résultat.
+// sources : les listes vides de filterFeaturesClientSide sont neutres,
+// mais une sélection restaurée n'est pas encore lue à ce stade.
 function applyDiscoverySourcesAtLoad(features) {
     if (!Array.isArray(features)) return features;
     const kinds = pkg.getDiscoverySourceKinds?.();

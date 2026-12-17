@@ -88,7 +88,7 @@ test('propriétaire : options peuplées depuis les données, sélection filtre (
   // ANY : un seul owner → ses deux caches ; les deux owners → tout.
   await pickOption(page, 'selectOwners', 'Alice Poseuse');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
-  expect(await controlSummary(page, 'selectOwners')).toBe('1 / 2');
+  expect(await controlSummary(page, 'selectOwners')).toBe('Alice Poseuse');
 
   await pickOption(page, 'selectOwners', 'Bob Builder');
   await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });

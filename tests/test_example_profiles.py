@@ -63,6 +63,17 @@ class ExampleProfileResourceTests(unittest.TestCase):
                 coerced = asdict(coerce_profile({k: v for k, v in data.items() if k != "batch"}))
                 coerced.pop("uid", None)
                 expected = {k: v for k, v in data.items() if k != "batch"}
+                # infos.title.text omis dans le fichier = « titre par défaut
+                # localisé » : la coercition injecte alors le défaut traduit
+                # (default_factory de InfosTitle) et c'est voulu — un texte en
+                # dur imposerait sa langue à tous les utilisateurs. La clé est
+                # donc retirée de la comparaison quand le fichier l'omet ; tout
+                # le reste reste strict.
+                title = (expected.get("infos") or {}).get("title") or {}
+                if isinstance(title, dict) and "text" not in title:
+                    coerced_title = (coerced.get("infos") or {}).get("title") or {}
+                    if isinstance(coerced_title, dict):
+                        coerced_title.pop("text", None)
                 self.assertEqual(expected, coerced)
         # Deux thèmes ne peuvent pas porter le même nom (un fichier par nom).
         self.assertEqual(len(names), len(set(names)))

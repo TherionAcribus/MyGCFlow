@@ -149,8 +149,10 @@ test('le mode « labs » désactive les filtres non applicables', async ({ page 
 
   await expect(page.locator('#selectDiscoverySources')).toHaveValue('labs');
 
-  // D/T/taille désactivés, « Adventure Lab » resté sélectionné dans les types.
+  // D/T/taille désactivés ; le type reste neutre (aucune sélection, pas de
+  // filtre actif) — vide = aucune restriction, les Labs passent déjà.
   await expect(page.locator('#filterPanel')).toHaveAttribute('data-labs-only', '');
+  await expect(page.locator('#filterPanel')).not.toHaveAttribute('data-filters-active', '');
   // Attributs et propriétaire désactivés comme D/T/taille : les Labs n'ont
   // ni attributs GPX ni propriétaire filtrable. La recherche reste active —
   // elle matche aussi le nom des Labs.
@@ -161,10 +163,9 @@ test('le mode « labs » désactive les filtres non applicables', async ({ page 
   // La période de pose reste utilisable : les Labs portent leur publication.
   await expect(page.locator('#publishedDatePickerStart')).toBeEnabled();
   await expect(page.locator('#publishedDatePickerEnd')).toBeEnabled();
-  const adventureSelected = await page.evaluate(() =>
-    Array.from(document.getElementById('selectType').selectedOptions)
-      .some(o => o.value === 'Adventure Lab'));
-  expect(adventureSelected).toBe(true);
+  const typeSelected = await page.evaluate(() =>
+    document.getElementById('selectType').selectedOptions.length);
+  expect(typeSelected).toBe(0);
 });
 
 
@@ -614,10 +615,9 @@ test('le compteur distingue sélection et découvertes masquées par le réglage
   await expect(page.locator('#filtersCounter')).toContainText('2 / 6', { timeout: 20_000 });
   await expect(page.locator('#filtersHiddenNote')).toHaveText('(8 masquées)');
 
-  // Filtre retiré puis « both » : tout revient, la note se vide.
-  await page.locator('#selectType').evaluate(el =>
-    el.tomselect.setValue(Array.from(el.options)
-      .filter(o => !o.disabled && o.value !== '').map(o => o.value)));
+  // Filtre retiré (bouton « Retirer le filtre ») puis « both » : tout
+  // revient, la note se vide.
+  await page.locator('.filter-field:has(#selectType) .filter-clear').click();
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 20_000 });
   await select.selectOption('both');
   await expect(page.locator('#filtersCounter')).toContainText('14 / 14', { timeout: 20_000 });

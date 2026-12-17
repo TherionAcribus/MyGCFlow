@@ -184,11 +184,11 @@ export function buildRegionCountyTree(base) {
 
 // Lignes retenues par les filtres (pays, région, type, taille, difficulté,
 // terrain, département), dans l'ordre du jeu — donc par date de placement.
-// Chaque critère est la liste des libellés sélectionnés, ou null/undefined
-// quand il est inactif (aucune option proposée). Une liste vide signifie
-// « Aucun » et ne retient rien ; une ligne dont le libellé est vide (valeur
-// inconnue, non filtrable) passe toujours le critère, comme les caches sans
-// région pour le filtre Pays / Région.
+// Chaque critère est la liste des libellés sélectionnés : absente
+// (null/undefined) OU vide, il est inactif — vide = neutre ; une ligne
+// dont le libellé est vide (valeur inconnue, non filtrable) passe
+// toujours le critère, comme les caches sans région pour le filtre
+// Pays / Région.
 //
 // `selection.undatedMode` décide du sort des caches archivées sans date
 // (status 2) : 'hide' (défaut) les exclut — sans date de disparition connue
@@ -210,8 +210,7 @@ export function filterRows(base, selection = {}) {
     // le libellé est connu et non choisi (index hors table = libellé vide).
     const checks = [];
     for (const [picked, column, labels] of specs) {
-        if (!Array.isArray(picked)) continue;
-        if (picked.length === 0) return new Int32Array(0);
+        if (!Array.isArray(picked) || !picked.length) continue;
         if (!column) continue;
         const set = new Set(picked.map(String));
         checks.push([(labels || []).map((label) => !label || set.has(label)), column]);

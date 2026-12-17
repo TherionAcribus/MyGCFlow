@@ -1347,9 +1347,12 @@ d'entrée que les zones (`zoneLinkUrl`), lu par `initEvolutionPage` puis
   `timeKeyBounds` ; « depuis le début » : `series.dates` ; cases d'une année
   : `cyclicBounds`, seulement dans une période d'une année civile) ;
   « Toute la période » n'écrit pas de dates. Catégories : type, taille, D,
-  T, D/T, pays (`countries` + `countries_excluded`, « Non renseigné »
-  compris), propriétaire, attribut, année de publication ; la série
-  découpée et les filtres du graphique s'ajoutent (intersection).
+  T, D/T, pays (`countries` — « Non renseigné » non cliquable), propriétaire,
+  attribut, année de publication ; la série découpée et les filtres du
+  graphique s'ajoutent (intersection). La sélection écrite porte
+  `filterVersion: 2` (listes des valeurs cochées, vide = neutre) ; si
+  l'intersection vide l'une d'elles, le lien est annulé (null) plutôt que
+  d'ouvrir la carte entière.
 - Pas de lien (null) : autre source que les trouvailles, « Autres » /
   « Inconnu », dimension ou filtre sans équivalent carte (jour de la
   semaine, âge, région, cache, visiteur, années de publication non
@@ -1385,21 +1388,19 @@ trouvailles). `filtersFromMapSelection(selection, { table, discovery })`
 règles de la carte (bdd.js › `filterFeaturesClientSide`) et la préférence
 `main_discovery_sources` (relue par `GET /api/settings` au clic) :
 
-- type, taille, D, T : listes exclusives — tout coché = pas de filtre,
-  rien de coché = aucun point. Taille, D, T, propriétaires et attributs ne
-  s'appliquent pas aux Labs sur la carte : « aucun » ne laisse que les
-  Labs (`source_kind`), une restriction les écarte ici (signalé) ;
-- pays / régions : options décochées (`*_excluded`, sinon déduites des
-  cochées) ; « Non renseigné » gardé par la carte n'a pas d'équivalent
-  (signalé) ;
+- type, taille, D, T : listes inclusives (`filterVersion: 2`) — vide = pas
+  de filtre. Taille, D, T, propriétaires et attributs ne s'appliquent pas
+  aux Labs sur la carte : une restriction les écarte ici (signalé) ;
+- pays / régions : valeurs cochées ; les anciennes clés `*_excluded` d'une
+  sélection pré-v2 sont lues en exclusions sur l'offre courante ;
+  « Non renseigné » gardé par la carte n'a pas d'équivalent (signalé) ;
 - dates de trouvaille → période `range` du tableau, proposée par une case
   cochée ; dates de pose → années de publication si elles tombent sur des
   années entières (sinon signalé) ;
 - recherche texte : sans équivalent (la page n'a pas les noms), signalée ;
-- un critère qui ne retire aucune trouvaille n'est pas repris : la carte
-  enregistre ses dates et dates de pose même au défaut. Une plage de pose
-  au défaut écarte pourtant, sur la carte, les géocaches sans date de pose ;
-  elle n'est reprise que si elle écarte une date connue.
+- un critère qui ne retire aucune trouvaille n'est pas repris : les bornes
+  restées au défaut sont persistées `null` — absentes de la sélection,
+  elles ne filtrent rien, pas même les dates de pose.
 
 Le formulaire est rempli, rien n'est appliqué avant « Appliquer » ; ensuite
 un toast propose « Annuler » (filtres et période d'avant). Compte rendu

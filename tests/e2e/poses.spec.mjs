@@ -203,16 +203,19 @@ test('filtres « État actuel » et « Trouvailles reçues »', async ({ page, r
   expect((await selectedCodes()).sort()).toEqual(['GCP0005', 'GCP0006']);
 
   // Trouvailles reçues : seule GCP0004 n'a jamais été trouvée.
-  await selectOptions('selectPosesStatus', ['0', '3', '1']);
+  await selectOptions('selectPosesStatus', []);
   await selectOptions('selectPosesFinds', ['never']);
   await expect(page.locator('#filtersCounter')).toContainText('1 / 7');
   expect(await selectedCodes()).toEqual(['GCP0004']);
   await selectOptions('selectPosesFinds', ['found']);
   await expect(page.locator('#filtersCounter')).toContainText('6 / 7');
 
-  // « Aucun » sur l'état : sélection vide, plus aucune feature, l'avertissement
-  // « aucun résultat » prend le relais de la suggestion « prochaine étape ».
-  await page.evaluate(() => document.getElementById('btnNonePosesStatus').click());
+  // Croisement vide : état « Archivée » + trouvailles « Jamais trouvée »
+  // n'a aucune feature (les archivées ont toutes été trouvées) —
+  // l'avertissement « aucun résultat » prend le relais de la suggestion
+  // « prochaine étape ».
+  await selectOptions('selectPosesStatus', ['1']);
+  await selectOptions('selectPosesFinds', ['never']);
   await expect(page.locator('#filtersCounter')).toContainText('0 / 7');
   const empty = await debugState(page);
   expect(empty.selected).toBe(0);

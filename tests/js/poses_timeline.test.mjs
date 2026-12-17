@@ -356,12 +356,12 @@ test('filterPosesRows : état à l\'export et trouvailles reçues', () => {
     // État à l'export (status : 0 active, 1 archivée, 3 désactivée).
     assert.deepEqual([...filterPosesRows(base, all, { states: ['1'] })], [2]);
     assert.deepEqual([...filterPosesRows(base, all, { states: ['0', '3'] })], [0, 1]);
-    assert.deepEqual([...filterPosesRows(base, all, { states: [] })], []);   // « Aucun »
+    assert.deepEqual([...filterPosesRows(base, all, { states: [] })], [0, 1, 2]);   // vide = neutre
     // Trouvailles reçues : les trois caches en ont au moins une.
     assert.deepEqual([...filterPosesRows(base, all, { finds: ['found'] })], [0, 1, 2]);
     assert.deepEqual([...filterPosesRows(base, all, { finds: ['never'] })], []);
     assert.deepEqual([...filterPosesRows(base, all, { finds: ['found', 'never'] })], [0, 1, 2]);
-    assert.deepEqual([...filterPosesRows(base, all, { finds: [] })], []);
+    assert.deepEqual([...filterPosesRows(base, all, { finds: [] })], [0, 1, 2]);
     // Les deux critères se combinent.
     assert.deepEqual([...filterPosesRows(base, all, { states: ['1'], finds: ['found'] })], [2]);
     assert.deepEqual([...filterPosesRows(base, all, { states: ['1'], finds: ['never'] })], []);

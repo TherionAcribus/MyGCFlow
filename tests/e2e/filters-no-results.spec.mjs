@@ -23,7 +23,7 @@ async function importFixture(page) {
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 45_000 });
 }
 
-test('sélection vide : avertissement inline, reset fonctionnel, retour à « prêtes »', async ({ page, request }) => {
+test('filtre sans correspondance : avertissement inline, reset fonctionnel, retour à « prêtes »', async ({ page, request }) => {
   const res = await request.post('/clear_database');
   expect(res.ok()).toBeTruthy();
 
@@ -35,11 +35,12 @@ test('sélection vide : avertissement inline, reset fonctionnel, retour à « pr
   await expect(page.locator('#dataNextStep')).toBeVisible();
   await expect(page.locator('#dataNoResults')).toBeHidden();
 
-  // Vider la sélection via « Aucun » du filtre Type : l'avertissement prend
-  // le relais du bloc « prêtes » — il vit dans le pane des filtres.
+  // Choisir un type absent des données (« Letterbox Hybrid ») : la sélection
+  // ne garde rien, l'avertissement prend le relais du bloc « prêtes » — il
+  // vit dans le pane des filtres.
   await openDataSubTab(page, 'filters');
   await page.locator('#selectType').evaluate(el => el.tomselect.open());
-  await page.locator('.filter-field:has(#selectType) .ts-dropdown #btnNoneType').click();
+  await page.locator('.filter-field:has(#selectType) .ts-dropdown .option[data-value="Letterbox Hybrid"]').click();
   await expect(page.locator('#filtersCounter')).toContainText('0 /', { timeout: 15_000 });
   await expect(page.locator('#dataNoResults')).toBeVisible();
   await expect(page.locator('#dataNoResults')).toContainText(/aucune cache/i);
