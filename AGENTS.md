@@ -121,6 +121,11 @@ Autres repères :
   dans `filtersSelection.type_excluded` — reconduite par
   `collectSelectedValues` tant que l'option n'existe pas, sinon le premier
   collect du rechargement l'effacerait. Spec : `filters-unknown-types.spec.mjs`.
+- Restauration des listes exclusives à options dynamiques (types, pays,
+  régions) par `restoreSelectedValues` — démarrage comme préréglages : les
+  clés `*_excluded` priment, la liste des cochés est le repli ancien format ;
+  une option apparue depuis l'enregistrement reste cochée. Les régions sont
+  restaurées après reconstruction liée au pays. Spec : `filter-presets.spec.mjs`.
 - Bornes de dates des filtres (découverte et pose) : une borne restée au
   défaut (l'étendue des données) est persistée `null` — « suivre les
   données » — dans `filtersSelection` comme dans les préréglages

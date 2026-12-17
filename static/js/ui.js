@@ -5171,8 +5171,13 @@ function populateCountryStateSelects(tree){
 function syncExtraTypeOptions(features) {
     if (!selectType || !isMainPage()) return;
     const prevChecked = new Map();
+    const ts = getTomSelect(selectType);
     selectType.querySelectorAll('option[data-evolution-extra]').forEach(o => {
         prevChecked.set(o.value, o.selected);
+        // Retirer aussi l'option interne de Tom Select : sinon son $option
+        // détaché est réinséré par updateOriginalInput quand la valeur est
+        // sélectionnée, en doublon de l'option recréée ci-dessous.
+        if (ts) ts.removeOption(o.value, true);
         o.remove();
     });
     let excludedSet = new Set();
@@ -5458,7 +5463,27 @@ function restoreSelectedValues(){
 
         const values = JSON.parse(raw);
         dbgFilters('[FILTER] Restoring saved filters:', values);
-        setSelectValues(selectType, values.type);
+        // Listes exclusives à options dynamiques (types inconnus, pays,
+        // régions) : la dé-sélection fait foi pour qu'une option apparue
+        // depuis l'enregistrement reste cochée — même sémantique que le
+        // peuplement. Repli sur la liste des cochés pour les sauvegardes et
+        // préréglages écrits avant les clés *_excluded.
+        const restoreExclusiveValues = (selectEl, excludedValues, checkedValues) => {
+            if (!selectEl) return false;
+            if (Array.isArray(excludedValues)) {
+                const excluded = new Set(excludedValues);
+                Array.from(selectEl.options).forEach(o => {
+                    if (!o.disabled) o.selected = !excluded.has(o.value);
+                });
+                return true;
+            }
+            if (Array.isArray(checkedValues)) {
+                setSelectValues(selectEl, checkedValues);
+                return true;
+            }
+            return false;
+        };
+        restoreExclusiveValues(selectType, values.type_excluded, values.type);
         setSelectValues(selectDifficulty, values.difficulty);
         setSelectValues(selectTerrain, values.terrain);
         setSelectValues(selectContainer, values.container);
@@ -5473,14 +5498,16 @@ function restoreSelectedValues(){
         const selState = document.getElementById('selectState');
         const countryHasOptions = selCountry
             && Array.from(selCountry.options).some(o => !o.disabled && o.value !== '');
-        if (countryHasOptions && Array.isArray(values.countries)) {
-            setSelectValues(selCountry, values.countries);
+        const hasCountryValues = Array.isArray(values.countries_excluded) || Array.isArray(values.countries);
+        if (countryHasOptions && hasCountryValues) {
+            restoreExclusiveValues(selCountry, values.countries_excluded, values.countries);
             refreshTomSelect(selCountry);
             // Reconstruit la liste des régions des pays retenus (toutes
-            // cochées) — même chemin qu'un changement manuel de pays.
+            // cochées) — même chemin qu'un changement manuel de pays. Les
+            // régions sont restaurées APRÈS ce dispatch, sur la liste qui
+            // vient d'être reconstruite.
             selCountry.dispatchEvent(new Event('change'));
-            if (selState && Array.isArray(values.states)) {
-                setSelectValues(selState, values.states);
+            if (selState && restoreExclusiveValues(selState, values.states_excluded, values.states)) {
                 refreshTomSelect(selState);
             }
         }
