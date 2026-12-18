@@ -8,6 +8,7 @@ import {
     attributePresent,
     featureAttributes,
     featureOwner,
+    filterPeriodShortcutRange,
     matchesAttributes,
     matchesSearch,
     normalizeSearchText,
@@ -232,4 +233,40 @@ test('activeFilterChips : recherche citée, vide neutre, entrées inconnues igno
         activeFilterChips([{ kind: 'search', id: 'search', label: 'Recherche', value: '   ' }], CHIP_TEXT), []);
     assert.deepEqual(
         activeFilterChips([{ kind: 'unknown', id: 'x', label: 'X' }, null], CHIP_TEXT), []);
+});
+
+// ---------------------------------------------------------------------------
+// filterPeriodShortcutRange : raccourcis de période du panneau. « 12 derniers
+// mois » reprend la convention de la page Statistiques (aujourd'hui compris,
+// donc début au lendemain du même jour un an plus tôt).
+// ---------------------------------------------------------------------------
+
+test('filterPeriodShortcutRange : année calendaire entière', () => {
+    const range = filterPeriodShortcutRange('current_year', new Date(2026, 11, 18));
+    assert.deepEqual(range.start, new Date(2026, 0, 1));
+    assert.deepEqual(range.end, new Date(2026, 11, 31));
+});
+
+test('filterPeriodShortcutRange : 12 derniers mois, aujourd’hui compris', () => {
+    const range = filterPeriodShortcutRange('rolling_12_months', new Date(2026, 11, 18));
+    assert.deepEqual(range.start, new Date(2025, 11, 19));
+    assert.deepEqual(range.end, new Date(2026, 11, 18));
+});
+
+test('filterPeriodShortcutRange : fins de mois et années bissextiles', () => {
+    // 31 mars : les 12 mois glissants commencent le 1er avril précédent.
+    let range = filterPeriodShortcutRange('rolling_12_months', new Date(2026, 2, 31));
+    assert.deepEqual(range.start, new Date(2025, 3, 1));
+    assert.deepEqual(range.end, new Date(2026, 2, 31));
+    // 28 février 2025 : le même jour en 2024 existe (année bissextile), le
+    // lendemain est donc le 29 février.
+    range = filterPeriodShortcutRange('rolling_12_months', new Date(2025, 1, 28));
+    assert.deepEqual(range.start, new Date(2024, 1, 29));
+    assert.deepEqual(range.end, new Date(2025, 1, 28));
+});
+
+test('filterPeriodShortcutRange : raccourci ou date invalide', () => {
+    assert.equal(filterPeriodShortcutRange('all', new Date(2026, 0, 1)), null);
+    assert.equal(filterPeriodShortcutRange('inconnu', new Date(2026, 0, 1)), null);
+    assert.equal(filterPeriodShortcutRange('current_year', new Date(NaN)), null);
 });

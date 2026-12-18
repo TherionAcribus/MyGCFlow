@@ -111,8 +111,16 @@
 
     <!-- Ligne 3 : Période de découverte (dates) -->
     <div class="row g-2">
-        <div class="col-12 mb-1">
+        <div class="col-12 mb-1 filter-period-heading">
             <span class="form-label text-muted mb-0">{{ _("Période de découverte") }}</span>
+            <div class="dropdown filter-period-shortcuts">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('Raccourcis de la période de découverte') }}">{{ _('Raccourcis') }}</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-period-target="dates" data-period-shortcut="all">{{ _('Tout') }}</button></li>
+                    <li><button type="button" class="dropdown-item" data-period-target="dates" data-period-shortcut="current_year">{{ _('Cette année') }}</button></li>
+                    <li><button type="button" class="dropdown-item" data-period-target="dates" data-period-shortcut="rolling_12_months">{{ _('12 derniers mois') }}</button></li>
+                </ul>
+            </div>
         </div>
         <div class="mb-3 col-6">
             <label for="datePickerStart" class="form-label">{{ _("Date de début") }}</label>
@@ -136,8 +144,16 @@
 
     <!-- Ligne 4 : Période de pose -->
     <div class="row g-2">
-        <div class="col-12 mb-1">
+        <div class="col-12 mb-1 filter-period-heading">
             <span class="form-label text-muted mb-0">{{ _("Période de pose") }}</span>
+            <div class="dropdown filter-period-shortcuts">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('Raccourcis de la période de pose') }}">{{ _('Raccourcis') }}</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-period-target="published_dates" data-period-shortcut="all">{{ _('Tout') }}</button></li>
+                    <li><button type="button" class="dropdown-item" data-period-target="published_dates" data-period-shortcut="current_year">{{ _('Cette année') }}</button></li>
+                    <li><button type="button" class="dropdown-item" data-period-target="published_dates" data-period-shortcut="rolling_12_months">{{ _('12 derniers mois') }}</button></li>
+                </ul>
+            </div>
         </div>
         <div class="mb-3 col-6">
             <label for="publishedDatePickerStart" class="form-label">{{ _("Date de début") }}</label>

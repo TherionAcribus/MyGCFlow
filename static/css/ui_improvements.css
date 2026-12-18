@@ -809,6 +809,25 @@ main.fullscreen-mode ~ .tooltip {
 }
 #mapWithFrames > .zone-legend[hidden] { display: none; }
 
+/* En-tête d'une période de filtre : le titre garde la priorité, le menu de
+   raccourcis reste compact et peut passer à la ligne sans déformer la grille. */
+.filter-period-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.filter-period-heading > .form-label {
+    min-width: 0;
+}
+.filter-period-shortcuts {
+    flex: 0 0 auto;
+}
+.filter-period-shortcuts .btn {
+    white-space: nowrap;
+}
+
 /* Rappel des filtres actifs sur la carte. Interface écran uniquement : hors
    du flux (le cadrage et le ratio de capture ne bougent pas), masquée en
    lecture et en plein écran, ignorée par le repli html2canvas. Ancrage

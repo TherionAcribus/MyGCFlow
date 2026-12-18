@@ -67,7 +67,7 @@ import {
     TRAIL_DURATION_RANGE,
 } from './travel_trail.mjs';
 import {
-    activeFilterChips, attributeKey, attributePresent, featureAttributes, featureOwner, restoredFilterValues,
+    activeFilterChips, attributeKey, attributePresent, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues,
 } from './filter_model.mjs';
 
 // Flag de debug pour les filtres (COUNTRY/FILTER).
@@ -1381,6 +1381,12 @@ const publishedDatePickerEnd = document.getElementById('publishedDatePickerEnd')
     const btnResetPublishedEndDate = document.getElementById('btnResetPublishedEndDate');
     if (btnResetPublishedStartDate) btnResetPublishedStartDate.addEventListener('click', resetPublishedStartDateToDefault);
     if (btnResetPublishedEndDate) btnResetPublishedEndDate.addEventListener('click', resetPublishedEndDateToDefault);
+
+    // Raccourcis de période (mode principal uniquement : les datepickers de
+    // filtre n'existent pas dans Évolution/Mes poses).
+    document.querySelectorAll('[data-period-shortcut]').forEach((button) => {
+        button.addEventListener('click', onFilterPeriodShortcutClick);
+    });
 
     // Bouton "Réinitialiser tous les filtres"
     const btnResetAllFilters = document.getElementById('btnResetAllFilters');
@@ -4402,6 +4408,60 @@ function formatDateForPickers(date) {
     const d = date instanceof Date ? date : pkg.parseLocalDate(date);
     return pkg.formatDateDisplay(d);
 }
+
+// Raccourcis de période du panneau Filtres. Ce sont des remplissages
+// one-shot : « Cette année » et « 12 derniers mois » écrivent des bornes
+// concrètes (persistées comme telles), « Tout » revient aux bornes des
+// données — donc à la sémantique null / suivre les données. Les deux champs
+// sont écrits sous isBatchReset puis un seul cycle de filtrage est lancé.
+function writeFilterPickerDate(el, date) {
+    if (!el || !(date instanceof Date)) return;
+    setTdDate(el, date);
+    el.value = formatDateForPickers(date);
+}
+
+function applyFilterPeriodShortcut(target, shortcut) {
+    const isFindPeriod = target === 'dates';
+    let start = null;
+    let end = null;
+    if (shortcut === 'all') {
+        start = isFindPeriod ? defaultStartDate : defaultPublishedStartDate;
+        end = isFindPeriod ? defaultEndDate : defaultPublishedEndDate;
+    } else {
+        const range = filterPeriodShortcutRange(shortcut);
+        start = range?.start || null;
+        end = range?.end || null;
+    }
+    if (!(start instanceof Date) || !(end instanceof Date)) return;
+
+    const startSelector = isFindPeriod ? '#datePickerStart' : '#publishedDatePickerStart';
+    const endSelector = isFindPeriod ? '#datePickerEnd' : '#publishedDatePickerEnd';
+    const startEl = document.querySelector(startSelector);
+    const endEl = document.querySelector(endSelector);
+    if (!startEl || !endEl) return;
+
+    isBatchReset = true;
+    try {
+        writeFilterPickerDate(startEl, start);
+        writeFilterPickerDate(endEl, end);
+    } finally {
+        isBatchReset = false;
+    }
+    if (isFindPeriod) {
+        updateResetButtonsHighlight();
+        updateResetAnimButtonsHighlight();
+        updateAnimFilterInfo();
+    } else {
+        updatePublishedResetButtonsHighlight();
+    }
+    updateFilterInfos();
+    onSelectionChangedDebounced();
+}
+
+function onFilterPeriodShortcutClick(event) {
+    applyFilterPeriodShortcut(event.currentTarget.dataset.periodTarget, event.currentTarget.dataset.periodShortcut);
+}
+
 function resetStartDateToDefault(){
     const el = document.querySelector('#datePickerStart');
     const start = defaultStartDate;

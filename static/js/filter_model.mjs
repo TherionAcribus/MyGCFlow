@@ -118,6 +118,40 @@ export function restoredFilterValues(saved, key, offered, legacyNeutralUniverse 
     return saved?.filterVersion !== 2 && legacyAllChecked ? [] : kept;
 }
 
+// --- Raccourcis de période ---------------------------------------------------
+// Bornes concrètes des raccourcis relatifs du panneau Filtres. Le module ne
+// lit pas l'horloge : `today` est injecté, ce qui rend les règles testables.
+// « Cette année » est l'année calendaire entière. « 12 derniers mois » suit
+// la convention de la page Statistiques : une période glissante incluant
+// aujourd'hui — au 8 novembre, du 9 novembre précédent au 8 novembre.
+function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+}
+
+function monthsBeforeClamped(date, count) {
+    const index = date.getFullYear() * 12 + date.getMonth() - count;
+    const year = Math.floor(index / 12);
+    const month = index % 12;
+    return new Date(year, month, Math.min(date.getDate(), daysInMonth(year, month + 1)));
+}
+
+export function filterPeriodShortcutRange(shortcut, today = new Date()) {
+    if (!(today instanceof Date) || Number.isNaN(today.getTime())) return null;
+    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    if (shortcut === 'current_year') {
+        return {
+            start: new Date(end.getFullYear(), 0, 1),
+            end: new Date(end.getFullYear(), 11, 31),
+        };
+    }
+    if (shortcut === 'rolling_12_months') {
+        const start = monthsBeforeClamped(end, 12);
+        start.setDate(start.getDate() + 1);
+        return { start, end };
+    }
+    return null;
+}
+
 // --- Pastilles des filtres actifs ------------------------------------------
 // Décrit les filtres réellement actifs pour la barre posée sur la carte.
 // `entries` est déjà dans l'ordre du panneau ; chaque entrée porte :

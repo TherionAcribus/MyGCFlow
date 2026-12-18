@@ -124,6 +124,15 @@ Autres repères :
   actif. Persistées en `filtersSelection` par listes de valeurs cochées
   (`filterVersion: 2`) — les anciennes clés `*_excluded` ne sont plus
   écrites, seulement lues (`restoredFilterValues`, filter_model.mjs).
+- Raccourcis de période (menu « Raccourcis » des périodes de découverte et
+  de pose, mode principal seulement) : remplissage one-shot des deux bornes
+  en un seul cycle de filtrage (`applyFilterPeriodShortcut`, ui.js). « Tout »
+  revient aux bornes des données — donc à la persistance null / suivre les
+  données ; « Cette année » et « 12 derniers mois » écrivent des dates
+  concrètes. Les 12 mois glissants suivent la convention Statistiques
+  (aujourd'hui compris : au 8 novembre, du 9 novembre précédent au 8
+  novembre), calculée purement par `filterPeriodShortcutRange`
+  (filter_model.mjs). Spec : `filters-period-shortcuts.spec.mjs`.
 - Pastilles des filtres actifs posées sur la carte (`#activeFiltersBar`,
   ui.js) : repeintes par `updateFilterInfos` dans l'ordre du panneau, cachées
   sans filtre actif. Leur texte est calculé pur par `activeFilterChips`
