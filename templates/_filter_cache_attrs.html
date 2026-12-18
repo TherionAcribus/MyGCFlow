@@ -1,8 +1,9 @@
 {# Filtres Type / Taille / Difficultés / Terrain : partagés par l'onglet
-   Données du mode principal (menu_filtre.html) et celui du mode Évolution
-   (menu_data_evolution.html). Les options sont canoniques ; en mode
-   Évolution, setEvolutionFilterOptions (ui.js) ajoute les libellés inconnus
-   rencontrés dans la base ouverte (data-evolution-extra). #}
+   Données du mode principal (menu_filtre.html), celui du mode Évolution
+   (menu_data_evolution.html) et la page Mes poses. Les options statiques
+   définissent l'ordre canonique et les libellés ; au chargement des données,
+   ui.js réduit chaque liste aux valeurs réellement présentes, puis ajoute les
+   libellés inconnus éventuels (data-evolution-extra). #}
 <!-- Ligne 1 : Type + Taille -->
 <div class="row g-2">
 <div class="mb-3 col-12 col-md-6 filter-field">

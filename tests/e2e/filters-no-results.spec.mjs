@@ -35,12 +35,13 @@ test('filtre sans correspondance : avertissement inline, reset fonctionnel, reto
   await expect(page.locator('#dataNextStep')).toBeVisible();
   await expect(page.locator('#dataNoResults')).toBeHidden();
 
-  // Choisir un type absent des données (« Letterbox Hybrid ») : la sélection
-  // ne garde rien, l'avertissement prend le relais du bloc « prêtes » — il
-  // vit dans le pane des filtres.
+  // Croiser deux valeurs présentes mais incompatibles (Event Cache × taille
+  // Micro — l'event du fixture est « Other ») : la sélection ne garde rien,
+  // l'avertissement prend le relais du bloc « prêtes » — il vit dans le pane
+  // des filtres.
   await openDataSubTab(page, 'filters');
-  await page.locator('#selectType').evaluate(el => el.tomselect.open());
-  await page.locator('.filter-field:has(#selectType) .ts-dropdown .option[data-value="Letterbox Hybrid"]').click();
+  await page.locator('#selectType').evaluate(el => el.tomselect.setValue(['Event Cache']));
+  await page.locator('#selectContainer').evaluate(el => el.tomselect.setValue(['Micro']));
   await expect(page.locator('#filtersCounter')).toContainText('0 /', { timeout: 15_000 });
   await expect(page.locator('#dataNoResults')).toBeVisible();
   await expect(page.locator('#dataNoResults')).toContainText(/aucune cache/i);

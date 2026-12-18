@@ -124,18 +124,31 @@ Autres repères :
   actif. Persistées en `filtersSelection` par listes de valeurs cochées
   (`filterVersion: 2`) — les anciennes clés `*_excluded` ne sont plus
   écrites, seulement lues (`restoredFilterValues`, filter_model.mjs).
-- Types de cache absents de la liste statique du filtre Type (Project APE,
-  Geocaching HQ…) : ajoutés en `option[data-evolution-extra]` décochées par
-  `syncExtraTypeOptions` (ui.js, page principale) — une sélection v2 de
-  type dynamique est gardée en mémoire (`pendingTypes`) jusqu'à ce que
-  l'option existe, sinon le premier collect du rechargement l'effacerait.
-  Spec : `filters-unknown-types.spec.mjs`.
+- Type/Taille/Difficulté/Terrain : les options statiques du partial ne sont
+  que la référence canonique (ordre et libellés, capturée à l'init dans
+  `canonicalFilterOptions`). Au chargement des données, les trois modes
+  reconstruisent ces listes sur les seules valeurs présentes ; les libellés
+  inconnus suivent dans leur ordre de première rencontre/payload, marqués
+  `option[data-evolution-extra]`. En mode principal, l'inventaire couvre
+  toutes les données chargées indépendamment de « Découvertes affichées »
+  (une valeur d'une source masquée peut donc compter `(0)` sans être retirée,
+  ce qui évite de perdre la sélection au changement de sources). Specs :
+  `filters-compact.spec.mjs`, `evolution.spec.mjs`, `poses.spec.mjs`.
+- Types de cache absents de la liste canonique (Project APE, Geocaching
+  HQ…) : proposés comme les autres valeurs présentes, en options extras —
+  une sélection v2 de type dynamique est gardée en mémoire (`pendingTypes`)
+  jusqu'à ce que l'option existe, sinon le premier collect du rechargement
+  l'effacerait. Spec : `filters-unknown-types.spec.mjs`.
 - Restauration des listes à options dynamiques (types, pays, régions) par
   `restoreSelectedValues` — démarrage comme préréglages : les listes de
   cochés v2 priment ; les clés `*_excluded` d'une sélection pré-v2 sont
   lues en exclusions sur l'offre courante (une option apparue depuis
-  l'enregistrement reste retenue). Les régions sont restaurées après
-  reconstruction liée au pays. Spec : `filter-presets.spec.mjs`.
+  l'enregistrement reste retenue). Pour l'ancien repli par liste de cochés
+  de Type/Taille/D/T, « tout coché » se compare à l'univers canonique
+  complet, pas à l'inventaire courant — sinon une sélection partielle qui
+  couvre toutes les valeurs présentes deviendrait neutre. Les régions sont
+  restaurées après reconstruction liée au pays. Spec :
+  `filter-presets.spec.mjs`.
 - Mémoire de session des régions cochées (`selectedStatesMemory`, ui.js,
   pareil pour les départements avec `selectedCountiesMemory`) : le listener
   `change` de selectCountry reconstruit les options de `#selectState` —

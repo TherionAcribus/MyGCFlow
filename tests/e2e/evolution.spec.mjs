@@ -372,6 +372,20 @@ test('filtre Région, sélection vide neutre, et restauration de la base au rech
     }, [selectId, values]);
   };
 
+  // Inventaire piloté par la base fusionnée : seuls les types présents sont
+  // proposés, dans l'ordre canonique du panneau (Event Cache canonique vient
+  // après Virtual Cache malgré son ordre d'apparition dans les CSV). Tailles
+  // et notations sont réduites aux seules valeurs de la fixture.
+  const optionValues = async (selectId) => page.evaluate((id) =>
+    Array.from(document.getElementById(id).options)
+      .filter(o => !o.disabled && o.value).map(o => o.value), selectId);
+  expect(await optionValues('selectType')).toEqual([
+    'Traditional Cache', 'Multi-cache', 'Unknown Cache', 'Earthcache', 'Virtual Cache', 'Event Cache',
+  ]);
+  expect(await optionValues('selectContainer')).toEqual(['Small']);
+  expect(await optionValues('selectDifficulty')).toEqual(['1.5']);
+  expect(await optionValues('selectTerrain')).toEqual(['2']);
+
   await selectOptions('selectState', ['Grand-Est']);
   await expect(page.locator('#filtersCounter')).toContainText('4 / 8');
   // Au 10/02/2026 : GC1A04, GC1A06, GC1B03 (GC1A05 archivée).
@@ -382,12 +396,17 @@ test('filtre Région, sélection vide neutre, et restauration de la base au rech
   await expect(page.locator('#filtersCounter')).toContainText('8 / 8');
   await expect(page.locator('#btnQuickPreview')).toBeEnabled();
 
-  // Un type sans correspondance dans les données garde le cas « zéro »
-  // (la fixture porte Traditionnelle, Event et Virtuelle — pas de Letterbox).
-  await selectOptions('selectType', ['Letterbox Hybrid']);
+  // Les types absents de la base ne sont plus proposés. Le cas « zéro »
+  // reste couvert par une intersection de valeurs présentes : Event Cache
+  // (Bretagne) × Grand-Est.
+  expect(await page.locator('#selectType').evaluate(el =>
+    Array.from(el.options).some(o => o.value === 'Letterbox Hybrid'))).toBe(false);
+  await selectOptions('selectState', ['Grand-Est']);
+  await selectOptions('selectType', ['Event Cache']);
   await expect(page.locator('#filtersCounter')).toContainText('0 / 8');
   await expect(page.locator('#btnQuickPreview')).toBeDisabled();
   await selectOptions('selectType', []);
+  await selectOptions('selectState', []);
   await expect(page.locator('#filtersCounter')).toContainText('8 / 8');
 
   await page.reload();

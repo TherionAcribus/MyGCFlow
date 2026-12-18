@@ -1,6 +1,6 @@
 // Types de cache inconnus de la liste statique (Project APE, Geocaching
 // HQ…) — page principale : ajoutés en options décochées marquées
-// data-evolution-extra par syncExtraTypeOptions (ui.js), sélection
+// data-evolution-extra par le peuplement piloté par les données (ui.js), sélection
 // persistée dans filtersSelection.type (liste des valeurs cochées,
 // filterVersion 2 — vide = neutre, tous les types passent). Non-régression
 // du bug d'origine : ces caches étaient comptées au total du compteur mais
@@ -28,6 +28,12 @@ const FIXTURE_GPX = GPX_HEAD + [
   gpxWpt('GCCC03', 'Traditionnelle trois', 3, 'Traditional Cache'),
   gpxWpt('GCDD04', 'La APE', 4, 'Project APE Cache'),
   gpxWpt('GCEE05', 'Le QG', 5, 'Geocaching HQ'),
+].join('') + '</gpx>';
+
+const FIXTURE_TRADITIONAL_ONLY_GPX = GPX_HEAD + [
+  gpxWpt('GCAA01', 'Traditionnelle un', 1, 'Traditional Cache'),
+  gpxWpt('GCBB02', 'Traditionnelle deux', 2, 'Traditional Cache'),
+  gpxWpt('GCCC03', 'Traditionnelle trois', 3, 'Traditional Cache'),
 ].join('') + '</gpx>';
 
 async function openReadyApp(page) {
@@ -72,6 +78,11 @@ test('types inconnus de la liste statique : ajoutés décochés, sélection pers
   // Les deux types inconnus sont des options extra, décochées.
   const extras = await extraTypeOptions(page);
   expect(extras).toEqual({ 'Project APE Cache': false, 'Geocaching HQ': false });
+  // Le type canonique présent garde la première place ; les inconnus suivent
+  // dans leur ordre de première rencontre dans les données (pas alphabétique).
+  expect(await page.locator('#selectType').evaluate(el =>
+    Array.from(el.options).filter(o => !o.disabled && o.value).map(o => o.value)))
+    .toEqual(['Traditional Cache', 'Project APE Cache', 'Geocaching HQ']);
 
   // Le menu Tom Select affiche le compteur « (1) » sur l'option Project APE.
   await page.locator('#selectType').evaluate(el => el.tomselect.open());
@@ -105,10 +116,17 @@ test('types inconnus de la liste statique : ajoutés décochés, sélection pers
   await expect(page.locator('#filtersCounter')).toContainText('1 / 5', { timeout: 45_000 });
   expect(await extraTypeOptions(page)).toEqual({ 'Project APE Cache': true, 'Geocaching HQ': false });
 
-  // Retirer le filtre (sélection vide = neutre) : tout revient.
-  await openDataSubTab(page, 'filters');
-  await page.locator('.filter-field:has(#selectType) .filter-clear').click();
-  await expect(page.locator('#filtersCounter')).toContainText('5 / 5', { timeout: 15_000 });
+  // Réimport sans les types exotiques : l'inventaire est reconstruit — les
+  // options absentes disparaissent et la sélection exotique est assainie à
+  // neutre au lieu de rester un filtre invisible.
+  await importGpxFile(page, {
+    name: 'my-finds-traditional-only.gpx', mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(FIXTURE_TRADITIONAL_ONLY_GPX, 'utf-8'),
+  });
+  await expect(page.locator('#filtersCounter')).toContainText('3 / 3', { timeout: 45_000 });
+  expect(await page.locator('#selectType').evaluate(el =>
+    Array.from(el.options).filter(o => !o.disabled && o.value).map(o => o.value)))
+    .toEqual(['Traditional Cache']);
   await expect.poll(async () => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('filtersSelection') || '{}'));
     return saved.type || [];

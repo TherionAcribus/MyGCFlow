@@ -358,11 +358,13 @@ test('arbre pays/régions en échec : sélection sauvegardée libérée, pas de 
 
   // La persistance redevient possible : un filtre choisi est écrit — et la
   // géographie, sans options, reste à [] (rien de fantôme à reconduire).
+  // La fixture ne porte que des traditionnelles : le compteur ne change pas,
+  // mais la sélection explicite prouve l'écriture.
   await openDataSubTab(page, 'filters');
-  await toggleOption(page, 'selectType', 'Multi-cache');
-  await expect(page.locator('#filtersCounter')).toContainText('0 / 4', { timeout: 15_000 });
+  await toggleOption(page, 'selectType', 'Traditional Cache');
+  await expect(page.locator('#filtersCounter')).toContainText('4 / 4', { timeout: 15_000 });
   await expect.poll(async () => {
     const saved = await savedFilters(page);
     return { type: saved.type, countries: saved.countries };
-  }, { timeout: 15_000 }).toEqual({ type: ['Multi-cache'], countries: [] });
+  }, { timeout: 15_000 }).toEqual({ type: ['Traditional Cache'], countries: [] });
 });

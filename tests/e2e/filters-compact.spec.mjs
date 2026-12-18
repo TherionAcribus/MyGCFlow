@@ -120,12 +120,12 @@ test('filtres compacts : champ et bouton d\'effacement restent dans le cadre à 
   await importFixture(page);
   await openDataSubTab(page, 'filters');
 
-  // Filtre à libellé long : deux types cochés — la pastille + « +1 » et le
-  // bouton doivent rester dans le champ, sans débordement ni erreur console.
+  // Deux types cochés — la pastille + « +1 » et le bouton doivent rester
+  // dans le champ, sans débordement ni erreur console.
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await pickOption(page, 'selectType', 'Cache In Trash Out Event');
+  await pickOption(page, 'selectType', 'Event Cache');
   await pickOption(page, 'selectType', 'Traditional Cache');
 
   for (const width of [320, 768, 1024, 1440]) {
@@ -172,24 +172,28 @@ test('les options des filtres affichent leur nombre de découvertes', async ({ p
   await expect(typeOption('Multi-cache')).toContainText('Multi-cache (2)');
   await expect(typeOption('Event Cache')).toContainText('Event Cache (1)');
 
-  // Option absente des données : « (0) » avec le libellé estompé, mais jamais
-  // désactivée — ni côté DOM natif ni côté option du menu (elle reste
-  // cochable).
-  const letterbox = typeOption('Letterbox Hybrid');
-  await expect(letterbox).toContainText('Letterbox Hybrid (0)');
-  await expect(letterbox.locator('span.text-muted').filter({ hasText: 'Letterbox Hybrid' })).toHaveCount(1);
-  await expect(page.locator('#selectType option[value="Letterbox Hybrid"]')).not.toBeDisabled();
+  // Les types absents des données ne sont plus proposés du tout : la liste
+  // est l'inventaire réel du jeu, pas le catalogue canonique complet.
+  await expect(typeOption('Letterbox Hybrid')).toHaveCount(0);
+  await expect(page.locator('#selectType option[value="Letterbox Hybrid"]')).toHaveCount(0);
+  expect(await page.locator('#selectType').evaluate(el =>
+    Array.from(el.options).filter(o => !o.disabled && o.value).map(o => o.value)))
+    .toEqual(['Traditional Cache', 'Multi-cache', 'Event Cache']);
+  // Les valeurs reconnues restent rangées dans les groupes canoniques du
+  // panneau (la reconstruction dynamique n'aplatit pas la liste).
+  expect(await page.locator('#selectType').evaluate(el =>
+    Array.from(el.querySelectorAll('optgroup')).map(g => g.label)))
+    .toEqual(['Caches classiques', 'Events']);
 
   // Sélection partielle : les compteurs restent ceux de l'univers affichable,
   // pas recalculés sur la sélection — « Traditional Cache (3) » survit au
-  // cochage de Letterbox Hybrid (le menu reste ouvert, closeAfterSelect).
-  await letterbox.click();
-  await expect.poll(async () => (await typeControl(page)).summary).toBe('Letterbox Hybrid');
+  // cochage d'Event Cache (le menu reste ouvert, closeAfterSelect).
+  const event = typeOption('Event Cache');
+  await event.click();
+  await expect.poll(async () => (await typeControl(page)).summary).toBe('Event Cache');
   await expect(typeOption('Traditional Cache')).toContainText('Traditional Cache (3)');
-  await expect(letterbox).toContainText('Letterbox Hybrid (0)');
-
-  // L'option à 0 est bien décochable : le clic la retire — retour au neutre.
-  await letterbox.click();
+  await expect(event).toContainText('Event Cache (1)');
+  await event.click();
   await expect.poll(async () => (await typeControl(page)).summary).toBe('Filtrer par type de cache');
 
   // Même rendu sur un autre select à options fixes (#selectContainer).
@@ -197,7 +201,7 @@ test('les options des filtres affichent leur nombre de découvertes', async ({ p
   const containerDropdown = page.locator('.filter-field:has(#selectContainer) .ts-dropdown');
   await expect(containerDropdown.locator('.option[data-value="Other"]')).toContainText('Other (2)');
   await expect(containerDropdown.locator('.option[data-value="Regular"]')).toContainText('Regular (1)');
-  await expect(containerDropdown.locator('.option[data-value="Not chosen"]')).toContainText('Not chosen (0)');
+  await expect(containerDropdown.locator('.option[data-value="Not chosen"]')).toHaveCount(0);
 });
 
 test('export de la sélection : GPX filtré téléchargé, bouton suivant le compteur', async ({ page, request }) => {

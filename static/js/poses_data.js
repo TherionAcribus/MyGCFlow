@@ -163,7 +163,13 @@ async function loadData({ fit = null } = {}) {
         payloadMeta = payload.meta || {};
         renderStatus();
         pkg.setCountryStateTree?.(buildCountryRegionTree(base));
-        pkg.setEvolutionFilterOptions?.({ countiesByRegion: {}, types: base.types, sizes: base.sizes });
+        pkg.setEvolutionFilterOptions?.({
+            countiesByRegion: {},
+            types: base.types,
+            sizes: base.sizes,
+            difficulties: base.difficulties,
+            terrains: base.terrains,
+        });
         applySelection(readFilterSelection(), { resetDates: true });
         if (fit && rows.length > 0) pkg.fitMapView?.(lonLatExtentOf(base, rows), { onlyIfOutside: fit === 'if-outside' });
         if (base.count === 0) pkg.updateDataAvailabilityUI?.({ dataResolved: true });

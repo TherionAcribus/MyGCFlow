@@ -220,6 +220,37 @@ test('préréglages : le préréglage survit au rechargement sans s\'appliquer s
 });
 
 
+
+
+test('préréglage legacy : une sélection partielle couvrant l’inventaire reste explicite', async ({ page, request }) => {
+  await clearDb(request);
+  await openReadyApp(page);
+  await importFixture(page);
+
+  // La fixture ne contient que ces trois types, mais ce n'est PAS l'ancien
+  // état neutre : l'utilisateur avait décoché les autres types canoniques.
+  // La conversion ne doit donc pas devenir « vide = neutre » simplement
+  // parce que la sélection couvre tout l'inventaire courant.
+  await page.evaluate(() => {
+    localStorage.setItem('filterPresets', JSON.stringify({
+      TroisTypes: { type: ['Traditional Cache', 'Multi-cache', 'Event Cache'] },
+    }));
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.mygcflowReady === true);
+  await dismissFirstUseModal(page);
+  await openDataSubTab(page, 'filters');
+
+  await page.locator('#filterPresetSelect').selectOption('TroisTypes');
+  await page.locator('#btnApplyFilterPreset').click();
+  for (const value of ['Traditional Cache', 'Multi-cache', 'Event Cache']) {
+    expect(await optionSelected(page, 'selectType', value)).toBe(true);
+  }
+  expect(await page.evaluate(() => document.getElementById('selectType').selectedOptions.length)).toBe(3);
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 15_000 });
+});
+
+
 test('préréglages : un pays ou type apparu depuis leur création reste visible', async ({ page, request }) => {
   test.setTimeout(180_000);
   await clearDb(request);
@@ -275,7 +306,9 @@ test('préréglages : un pays ou type apparu depuis leur création reste visible
   // Régions : `states_excluded: []` legacy = aucune restriction → sélection
   // vide (neutre), la Bavière n'est donc pas cochée.
   expect(await optionSelected(page, 'selectState', 'Bavière')).toBe(false);
-  expect(await optionSelected(page, 'selectType', 'Event Cache')).toBe(false);
+  // Event Cache, écarté par le préréglage legacy, n'est pas dans
+  // l'inventaire de la fixture : son exclusion n'a pas d'option visible.
+  await expect(page.locator('#selectType option[value="Event Cache"]')).toHaveCount(0);
   expect(await optionSelected(page, 'selectType', 'Project APE Cache')).toBe(true);
 
   // Le résultat est stable au rechargement (même sélection persistée,

@@ -286,6 +286,8 @@ async function loadDataset(id, { fit = null, deferIfRunning = false } = {}) {
             countiesByRegion: buildRegionCountyTree(base),
             types: base.types,
             sizes: base.sizes,
+            difficulties: base.difficulties,
+            terrains: base.terrains,
         });
         applySelection(readFilterSelection(), { resetDates: true });
         if (fit) pkg.fitMapView?.(selectionExtent(), { onlyIfOutside: fit === 'if-outside' });

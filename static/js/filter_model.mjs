@@ -88,18 +88,32 @@ export function matchesSearch(props, needle) {
 // historique (absence de filterVersion) : les dimensions « exclusives »
 // persistaient les options DÉCOCHÉES (`key + '_excluded'`), qui font foi —
 // une option apparue depuis était cochée ; ancien « Tout » (excluded
-// vide) devient [] neutre. Repli historique : la liste des cochés —
-// « tout coché » devenait alors [] (les anciennes versions ne filtraient
-// pas quand tout était sélectionné). Les valeurs hors `offered` tombent.
-export function restoredFilterValues(saved, key, offered) {
+// vide) devient [] neutre, toute exclusion non vide reste explicite même
+// sans effet sur l'offre courante. Repli historique : la liste des cochés —
+// « tout coché » devenait alors [] (les anciennes versions ne filtraient pas
+// quand tout était sélectionné). Pour les listes canoniques autrefois figées,
+// `legacyNeutralUniverse` peut fournir cette liste complète : elle seule
+// décide de l'ancien « tout coché », indépendamment de l'inventaire courant.
+// Les valeurs hors `offered` tombent.
+export function restoredFilterValues(saved, key, offered, legacyNeutralUniverse = offered) {
     const checked = new Set(Array.isArray(saved?.[key]) ? saved[key].map(String) : []);
     const excluded = saved?.[key + '_excluded'];
     if (saved?.filterVersion !== 2 && Array.isArray(excluded)) {
         const omitted = new Set(excluded);
         if (!omitted.size) return [];
-        const kept = offered.filter(v => !omitted.has(v));
-        return kept.length === offered.length ? [] : kept;
+        // Une exclusion non vide reste une sélection explicite même quand la
+        // valeur écartée est absente de l'offre courante : la convertir en
+        // sélection neutre la réintroduirait au prochain import. kept peut
+        // donc couvrir toute l'offre sans devenir neutre.
+        return offered.filter(v => !omitted.has(v));
     }
     const kept = offered.filter(v => checked.has(v));
-    return saved?.filterVersion !== 2 && kept.length === offered.length ? [] : kept;
+    // « Tout coché » historique : pour les listes autrefois figées (type,
+    // taille, D/T), l'univers de référence est la liste canonique complète,
+    // pas l'inventaire du jeu courant — sinon une sélection partielle qui
+    // couvre par hasard toutes les valeurs présentes serait convertie en
+    // neutre et s'élargirait aux prochaines données importées.
+    const legacyAllChecked = legacyNeutralUniverse.length > 0
+        && legacyNeutralUniverse.every(v => checked.has(String(v)));
+    return saved?.filterVersion !== 2 && legacyAllChecked ? [] : kept;
 }

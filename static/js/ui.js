@@ -129,25 +129,28 @@ const selectedCountiesMemory = new Set();
 
 // Sélection sauvegardée en attente d'hydratation : restoreSelectedValues
 // tourne avant que les options dynamiques existent (types inconnus ajoutés
-// par syncExtraTypeOptions au chargement des données, arbre pays/régions
+// par le peuplement piloté par les données, arbre pays/régions
 // reçu en async). Tant que l'un est posé, applySelectionChange ne persiste
 // pas — une écriture prématurée écraserait la sélection sauvegardée avant
 // qu'elle soit lue. Libérés dès que les options arrivent (même vides),
 // vidés par un changement manuel ou un reset.
 let pendingTypes = null;
 let pendingGeo = null;
-// Vrai une fois syncExtraTypeOptions passé (types inconnus résolus) :
-// restoreSelectedValues n'a alors plus besoin de garder pendingTypes.
-let extraTypesResolved = false;
+// Vrai une fois les options Type/Taille/D/T pilotées par les données
+// résolues : restoreSelectedValues n'a alors plus besoin de garder pendingTypes.
+let cacheFilterOptionsResolved = false;
 // Vrai une fois l'arbre pays/régions résolu — peuplé (même vide) ou
 // fetch en échec : une sélection sauvegardée n'attend alors plus rien.
 let geoResolved = false;
 
-// Comptage des découvertes par option des filtres à options fixes, clé
+// Comptage des découvertes par option des filtres Type/Taille/D/T, clé
 // `${selectId}::${value}`. Alimenté par refreshFilterOptionCounts() sur
 // l'UNIVERS AFFICHABLE (features admises par le réglage « Découvertes
 // affichées »), pas sur la sélection filtrée courante — sinon décocher un
-// type afficherait « (0) » sur tous les autres, trompeur. Les selects peuplés
+// type afficherait « (0) » sur tous les autres, trompeur. L'inventaire des
+// options, lui, vient de TOUTES les données chargées : une valeur présente
+// seulement dans une source momentanément masquée peut donc afficher « (0) »,
+// sans disparaître ni faire perdre la sélection. Les selects peuplés
 // dynamiquement (Pays/Région, Mes poses) n'ont pas d'entrée : leur rendu
 // d'option reste sans compteur.
 // Déclaré en tête de module : le render.option de Tom Select peut s'exécuter
@@ -155,6 +158,14 @@ let geoResolved = false;
 // avant l'emplacement des fonctions filtres) — une const plus bas serait
 // encore dans sa zone morte (TDZ) et casserait la sélection restaurée.
 const filterOptionCounts = new Map();
+
+// Métadonnées canoniques des quatre listes Type/Taille/Difficulté/Terrain,
+// capturées depuis le partial statique avant toute reconstruction pilotée
+// par les données : ordre métier et libellés traduits servis par le serveur.
+// Les valeurs présentes dans les données mais absentes de cette liste (types
+// exotiques, tailles ou notations non canoniques) sont ajoutées après, dans
+// leur ordre de première rencontre, avec leur libellé brut.
+const canonicalFilterOptions = new Map();
 
 // Dimension de comptage par select : propriété GeoJSON de la feature. Le type
 // est `cache_type` (les Labs portent « Adventure Lab », cf. lab_geojson.py) ;
@@ -175,6 +186,81 @@ const FILTER_OPTION_COUNT_DIMS = {
     selectOwners: { valuesOf: (p) => (p?.source_kind === 'lab') ? []
         : [featureOwner(p)].filter(Boolean) },
 };
+
+// Capture une fois les options canoniques d'un select statique de filtre.
+// À appeler avant le premier peuplement dynamique ; les reconstructions
+// ultérieures réutilisent cet ordre et ces libellés même quand la liste est réduite aux
+// valeurs réellement présentes dans les données.
+function captureCanonicalFilterOptions(selectEl) {
+    if (!selectEl || canonicalFilterOptions.has(selectEl.id)) return;
+    canonicalFilterOptions.set(selectEl.id, Array.from(selectEl.options)
+        .filter(o => !o.disabled && o.value !== '')
+        .map(o => ({
+            value: o.value,
+            label: o.textContent,
+            group: o.parentElement?.tagName === 'OPTGROUP' ? o.parentElement.label : '',
+        })));
+}
+
+function captureCanonicalFilterOptionSet() {
+    [selectType, selectContainer, selectDifficulty, selectTerrain]
+        .forEach(captureCanonicalFilterOptions);
+}
+
+// Normalise une valeur d'option alimentée par les données. Les notations
+// numériques sont ramenées au format canonique (« 1.0 » → « 1 ») pour
+// retrouver l'entrée statique équivalente ; les chaînes vides ne sont pas
+// filtrables (elles restent incluses par la sélection neutre).
+function normalizeFilterOptionValue(value, numeric = false) {
+    if (value === null || value === undefined) return '';
+    if (numeric) {
+        const n = Number(value);
+        return Number.isFinite(n) ? String(n) : '';
+    }
+    return String(value);
+}
+
+// Ordonne les valeurs présentes dans les données : valeurs canoniques dans
+// l'ordre du partial statique (et avec leurs libellés traduits), puis valeurs
+// inconnues dans leur ordre de première rencontre. Retourne aussi les
+// ensembles nécessaires à la restauration historique et au marquage des extras.
+function orderedDataDrivenFilterEntries(selectEl, rawValues, numeric = false) {
+    const canonical = canonicalFilterOptions.get(selectEl?.id) || [];
+    const canonicalByValue = new Map(canonical.map(o => [o.value, o]));
+    const values = [];
+    const seen = new Set();
+    for (const raw of rawValues || []) {
+        const value = normalizeFilterOptionValue(raw, numeric);
+        if (!value || seen.has(value)) continue;
+        seen.add(value);
+        values.push(value);
+    }
+    const present = new Set(values);
+    const canonicalEntries = canonical
+        .filter(o => present.has(o.value))
+        .map(o => [o.value, o.label, o.group]);
+    const extraValues = values.filter(v => !canonicalByValue.has(v));
+    return {
+        entries: [...canonicalEntries, ...extraValues.map(v => [v, v])],
+        extraValues: new Set(extraValues),
+        canonicalValues: canonical.map(o => o.value),
+        offeredValues: values,
+    };
+}
+
+// Reconstruit un select Type/Taille/D/T à partir de ses entrées ordonnées,
+// sans tri alphabétique, puis marque les options non canoniques.
+function rebuildDataDrivenFilterSelect(selectEl, entries, keep, extraValues) {
+    if (!selectEl) return;
+    const placeholder = selectEl.querySelector('option[value=""]')?.textContent
+        || selectEl.getAttribute('aria-label') || '';
+    const offered = new Set(entries.map(([value]) => value));
+    const kept = new Set([...(keep || [])].filter(v => offered.has(v)));
+    rebuildInclusiveSelect(selectEl, entries, placeholder, kept, null);
+    for (const opt of selectEl.options) {
+        if (extraValues?.has(opt.value)) opt.dataset.evolutionExtra = '1';
+    }
+}
 
 // Valeurs cochées (hors placeholder) d'un select multi de filtre.
 function selectedFilterValues(el) {
@@ -1129,6 +1215,10 @@ const publishedDatePickerEnd = document.getElementById('publishedDatePickerEnd')
     if (btnSaveFilterPreset) btnSaveFilterPreset.addEventListener('click', saveFilterPreset);
     if (btnDeleteFilterPreset) btnDeleteFilterPreset.addEventListener('click', deleteFilterPreset);
     refreshFilterPresetSelect();
+
+    // Capturer l'ordre et les libellés canoniques avant toute reconstruction
+    // pilotée par les données (le partial statique est la référence métier).
+    captureCanonicalFilterOptionSet();
 
     // Initialiser Tom Select
     if (selectType) initFilterTomSelect(selectType);
@@ -4472,7 +4562,7 @@ function collectSelectedValues(){
     // filterVersion 2 : seules les valeurs COCHÉES sont persistées (plus de
     // clés *_excluded) ; vide = neutre, quel que soit le nombre d'options.
     let selectedValues = { filterVersion: 2 };
-    // Les types inconnus n'existent qu'une fois syncExtraTypeOptions passé
+    // Les types inconnus n'existent qu'une fois les options dynamiques résolues
     // (données chargées) : tant que pendingTypes attend sa résolution, la
     // persistance est suspendue (applySelectionChange) — la sélection
     // sauvegardée n'est jamais écrasée par un collect partiel.
@@ -4556,12 +4646,13 @@ function renderFilterOption(selectId, data, escape) {
     return `<div class="option">${label}${countHtml}</div>`;
 }
 
-// Recalcule les compteurs d'options des filtres à options fixes sur l'univers
+// Recalcule les compteurs d'options Type/Taille/D/T sur l'univers
 // affichable : features du jeu complet (pkg.baseGeojson, bdd.js) admises par
 // le réglage « Découvertes affichées » — même règle que le dénominateur de
-// #filtersCounter dans changeSelect. Une option sans correspondance affiche
-// « (0) » en estompé mais reste sélectionnable ; absence de données → tout à
-// 0 (la donnée n'existe pas dans le jeu). refreshOptions(false) repeint les
+// #filtersCounter dans changeSelect. Les options sont déjà limitées aux
+// valeurs présentes dans les données chargées ; « (0) » ne signifie donc plus
+// « absent de la base », mais « présente seulement dans une source masquée »
+// (ex. Labs hors de l'univers affiché). refreshOptions(false) repeint les
 // options sans rouvrir le menu.
 function refreshFilterOptionCounts() {
     const features = pkg.baseGeojson?.features;
@@ -4790,15 +4881,16 @@ export function setCountryStateTree(tree) {
     updateFilterInfos();
 }
 
-// Mode Évolution : options des filtres propres à la base ouverte. `opts`
-// ({ countiesByRegion, types, sizes }) vient de la charge utile ; null/undefined
-// réinitialise (aucune base). Le département n'a pas d'options statiques :
-// sa liste entière est reconstruite à partir des régions retenues, comme
-// Région l'est à partir des pays (rebuildCountyOptions). Type et Taille ont
-// des options canoniques dans le HTML, mais un export peut contenir des
-// libellés inconnus (type non reconnu conservé tel quel) : ils sont ajoutés
-// en options DÉCOCHÉES marquées data-evolution-extra, retirées au changement
-// de base (les valeurs cochées d'avant sont reconduites si encore offertes).
+// Mode Évolution / Mes poses : options des filtres propres à la base ouverte.
+// `opts` ({ countiesByRegion, types, sizes, difficulties, terrains }) vient
+// de la charge utile ; null/undefined réinitialise (aucune base). Le
+// département n'a pas d'options statiques : sa liste entière est reconstruite
+// à partir des régions retenues, comme Région l'est à partir des pays
+// (rebuildCountyOptions). Type/Taille/D/T sont réduits aux valeurs présentes ;
+// les libellés inconnus (type non reconnu conservé tel quel, taille ou
+// notation hors canonique) suivent les valeurs canoniques et sont marqués
+// data-evolution-extra. Les valeurs cochées d'avant sont reconduites si
+// encore offertes.
 export function setEvolutionFilterOptions(opts) {
     regionToCounties = (opts?.countiesByRegion && typeof opts.countiesByRegion === 'object')
         ? opts.countiesByRegion : {};
@@ -4808,35 +4900,23 @@ export function setEvolutionFilterOptions(opts) {
     selectedCountiesMemory.forEach(v => { if (!countiesOffered.has(v)) selectedCountiesMemory.delete(v); });
     rebuildCountyOptions();
 
-    // Type / Taille : les options statiques restent ; on ne gère que les
-    // extras propres à la base (retirés d'abord : reset entre deux bases).
-    const syncExtras = (selectEl, labels) => {
+    // Type / Taille / Difficulté / Terrain : comme en mode principal, ne
+    // proposer que les valeurs réellement présentes dans la base ouverte.
+    // Les valeurs canoniques gardent l'ordre et les libellés du partial
+    // statique ; les libellés inconnus de la base suivent dans l'ordre du
+    // payload. Les choix courants sont reconduits s'ils existent encore
+    // (changement de base sans perdre un critère resté pertinent).
+    const syncPresentValues = (selectEl, labels, numeric = false) => {
         if (!selectEl) return;
-        const ts = getTomSelect(selectEl);
-        const checked = new Set();
-        selectEl.querySelectorAll('option[data-evolution-extra]').forEach(o => {
-            if (o.selected) checked.add(o.value);
-            // Retirer aussi l'option interne de Tom Select : sinon son $option
-            // détaché est réinséré par updateOriginalInput quand la valeur est
-            // sélectionnée, en doublon de l'option recréée ci-dessous.
-            if (ts) ts.removeOption(o.value, true);
-            o.remove();
-        });
-        if (Array.isArray(labels)) {
-            const known = new Set(Array.from(selectEl.options).map(o => o.value));
-            for (const label of labels) {
-                if (!label || known.has(label)) continue;
-                known.add(label);
-                const opt = document.createElement('option');
-                opt.value = label; opt.textContent = label; opt.selected = checked.has(label);
-                opt.dataset.evolutionExtra = '1';
-                selectEl.appendChild(opt);
-            }
-        }
-        refreshTomSelect(selectEl);
+        const keep = selectedFilterValues(selectEl);
+        const ordered = orderedDataDrivenFilterEntries(selectEl,
+            Array.isArray(labels) ? labels : [], numeric);
+        rebuildDataDrivenFilterSelect(selectEl, ordered.entries, keep, ordered.extraValues);
     };
-    syncExtras(selectType, opts?.types);
-    syncExtras(selectContainer, opts?.sizes);
+    syncPresentValues(selectType, opts?.types);
+    syncPresentValues(selectContainer, opts?.sizes);
+    syncPresentValues(selectDifficulty, opts?.difficulties, true);
+    syncPresentValues(selectTerrain, opts?.terrains, true);
 
     updateFilterInfos();
 }
@@ -4997,58 +5077,63 @@ function populateCountryStateSelects(tree, restore = pendingGeo){
     if (isMainPage() && (restore || removed)) onSelectionChangedDebounced();
 }
 
-// Types de cache inconnus de la liste statique, rencontrés dans les données
-// chargées : ajoutés en fin de select en options DÉCOCHÉES marquées
-// data-evolution-extra (même convention que setEvolutionFilterOptions —
-// vide = neutre, ils restent visibles tant que rien n'est coché). Les
-// valeurs cochées d'avant sont reconduites quand elles existent encore
-// (snapshot avant retrait : un réimport ne perd pas le choix), sauf si une
-// sélection sauvegardée attend sa résolution (pendingTypes : elle fait foi,
-// appliquée contre les options réellement offertes, extras compris).
-// Page principale seulement : Évolution/Poses passent par
-// setEvolutionFilterOptions.
-function syncExtraTypeOptions(features) {
-    if (!selectType || !isMainPage()) return;
-    const snapshot = new Set();
-    const ts = getTomSelect(selectType);
-    selectType.querySelectorAll('option[data-evolution-extra]').forEach(o => {
-        if (o.selected) snapshot.add(o.value);
-        // Retirer aussi l'option interne de Tom Select : sinon son $option
-        // détaché est réinséré par updateOriginalInput quand la valeur est
-        // sélectionnée, en doublon de l'option recréée ci-dessous.
-        if (ts) ts.removeOption(o.value, true);
-        o.remove();
-    });
-    // Valeurs connues = options statiques restantes (extras déjà retirés).
-    const known = new Set(Array.from(selectType.options).map(o => o.value));
-    const missing = new Set();
+// Inventaire Type/Taille/Difficulté/Terrain du jeu principal : les listes
+// sont reconstruites sur les valeurs réellement présentes dans les données
+// chargées — fini les nombreuses options « (0) » sans rapport avec la base.
+// L'ordre canonique du partial statique est conservé pour les valeurs
+// reconnues ; les libellés inconnus (Project APE, Geocaching HQ, taille non
+// canonique…) suivent dans leur ordre de première rencontre et restent
+// marqués data-evolution-extra. Page principale seulement : Évolution/Poses
+// passent par setEvolutionFilterOptions.
+function syncCacheAttributeFilterOptions(features) {
+    if (!isMainPage()) return;
+    const values = {
+        selectType: [],
+        selectContainer: [],
+        selectDifficulty: [],
+        selectTerrain: [],
+    };
     for (const f of features) {
-        const value = f?.properties?.cache_type;
-        if (value && !known.has(value)) missing.add(value);
+        const p = f?.properties || {};
+        values.selectType.push(p.cache_type);
+        values.selectContainer.push(p.container);
+        values.selectDifficulty.push(p.difficulty);
+        values.selectTerrain.push(p.terrain);
     }
-    const frag = document.createDocumentFragment();
-    for (const value of [...missing].sort((a, b) => a.localeCompare(b))) {
-        const opt = document.createElement('option');
-        opt.value = value;
-        opt.textContent = value;
-        opt.dataset.evolutionExtra = '1';
-        opt.selected = snapshot.has(value);
-        frag.appendChild(opt);
+
+    let selectionChanged = false;
+    const specs = [
+        [selectType, false],
+        [selectContainer, false],
+        [selectDifficulty, true],
+        [selectTerrain, true],
+    ];
+    for (const [selectEl, numeric] of specs) {
+        if (!selectEl) continue;
+        const ordered = orderedDataDrivenFilterEntries(selectEl, values[selectEl.id], numeric);
+        const before = selectedFilterValues(selectEl);
+        let keep;
+        if (selectEl === selectType && pendingTypes) {
+            // La sélection sauvegardée attendait les options dynamiques :
+            // elle fait foi, assainie à l'inventaire réel. L'univers « tout
+            // coché » de l'ancien format reste la liste canonique complète,
+            // pas le sous-ensemble présent dans la base courante.
+            keep = restoredFilterValues(pendingTypes, 'type', ordered.offeredValues, ordered.canonicalValues);
+            pendingTypes = null;
+            selectionChanged = true;
+        } else {
+            // Restauration déjà faite sur les options statiques, ou choix
+            // courant lors d'un réimport : reconduire ce qui existe encore.
+            keep = before;
+        }
+        rebuildDataDrivenFilterSelect(selectEl, ordered.entries, keep, ordered.extraValues);
+        const after = selectedFilterValues(selectEl);
+        if (before.length !== after.length || before.some(v => !after.includes(v))) selectionChanged = true;
     }
-    selectType.appendChild(frag);
-    // Sélection sauvegardée en attente : résolue maintenant contre les
-    // options réellement offertes (extras compris) — puis libérée, même
-    // sans extra (données chargées : ne pas bloquer la persistance).
-    if (pendingTypes) {
-        applyRestoredType();
-        pendingTypes = null;
-        // La sélection restaurée devient réellement active — ou est
-        // assainie à neutre : l'écriture bloquée par pendingTypes doit
-        // être rejouée dans les deux cas.
-        onSelectionChangedDebounced();
-    }
-    extraTypesResolved = true;
-    refreshTomSelect(selectType);
+    // Les options dynamiques sont résolues, même vides : une restauration
+    // ultérieure n'a plus à garder pendingTypes.
+    cacheFilterOptionsResolved = true;
+    if (selectionChanged) onSelectionChangedDebounced();
 }
 
 // Applique la sélection de types sauvegardée en attente (pendingTypes) au
@@ -5058,7 +5143,8 @@ function applyRestoredType() {
     if (!selectType || !pendingTypes) return;
     const offered = Array.from(selectType.options)
         .filter(o => !o.disabled && o.value !== '').map(o => o.value);
-    setSelectValues(selectType, restoredFilterValues(pendingTypes, 'type', offered));
+    const canonical = (canonicalFilterOptions.get('selectType') || []).map(o => o.value);
+    setSelectValues(selectType, restoredFilterValues(pendingTypes, 'type', offered, canonical));
 }
 
 // Attributs et propriétaires : options reconstruites à chaque chargement du
@@ -5074,13 +5160,12 @@ export function refreshAttributeOwnerFilters() {
     const selOwners = document.getElementById('selectOwners');
     if (!selAttrs && !selOwners) return; // pages sans ce panneau (Évolution, poses)
     const features = Array.isArray(pkg.baseGeojson?.features) ? pkg.baseGeojson.features : [];
-    // Types de cache absents de la liste statique (Project APE, Geocaching
-    // HQ, Lost and Found…) : ajoutés en options DÉCOCHÉES, comme
-    // setEvolutionFilterOptions — sans elles, ces caches ne seraient pas
-    // filtrables une fois un critère de type choisi. Passage transitoire à
-    // baseGeojson null (clearLocalData d'un rechargement) : ne pas toucher
-    // au select — le snapshot des extras cochés y survivrait sinon mal.
-    if (Array.isArray(pkg.baseGeojson?.features)) syncExtraTypeOptions(features);
+    // Type/Taille/Difficulté/Terrain : reconstruits sur l'inventaire réel
+    // du jeu chargé (plus les libellés inconnus éventuels). Passage
+    // transitoire à baseGeojson null (clearLocalData d'un rechargement) :
+    // ne pas toucher aux selects — la reconstruction réelle suivra.
+    const cacheAttrOptionsSynced = Array.isArray(pkg.baseGeojson?.features);
+    if (cacheAttrOptionsSynced) syncCacheAttributeFilterOptions(features);
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('filtersSelection') || 'null'); } catch (_) {}
@@ -5115,6 +5200,15 @@ export function refreshAttributeOwnerFilters() {
             : [];
         saved.attributes = restoredOf(selAttrs);
         saved.owners = restoredOf(selOwners);
+        // Même assainissement pour Type/Taille/D/T, reconstruits juste
+        // au-dessus : ne pas réécrire par-dessus leurs valeurs disparues en
+        // attendant le collect debouncé.
+        if (cacheAttrOptionsSynced) {
+            for (const [sel, key] of [[selectType, 'type'], [selectContainer, 'container'],
+                    [selectDifficulty, 'difficulty'], [selectTerrain, 'terrain']]) {
+                if (sel) saved[key] = restoredOf(sel);
+            }
+        }
         try { localStorage.setItem('filtersSelection', JSON.stringify(saved)); } catch (_) {}
     }
     // Le mode « Labs seuls » désactive ces selects via Tom Select : le
@@ -5126,9 +5220,10 @@ export function refreshAttributeOwnerFilters() {
 }
 
 // Reconstruit les options d'un select de filtre inclusif (Attributs,
-// Propriétaire) : placeholder + options triées par libellé, cochées quand
-// leur valeur est dans `keep` (sélection persistée). Le Tom Select est
-// détruit avant la réécriture du <select> natif — même motif que
+// Propriétaire, listes pilotées par les données) : placeholder + options
+// triées par libellé — sauf compare null, qui conserve l'ordre fourni —,
+// cochées quand leur valeur est dans `keep` (sélection persistée). Le Tom
+// Select est détruit avant la réécriture du <select> natif — même motif que
 // populateCountryStateSelects — puis recréé s'il reste des options.
 function compareFilterLabels(a, b) {
     return a[1].localeCompare(b[1], undefined, { sensitivity: 'base' });
@@ -5143,16 +5238,25 @@ function rebuildInclusiveSelect(selectEl, entries, placeholderText, keep, compar
     placeholder.disabled = true;
     placeholder.textContent = placeholderText;
     selectEl.appendChild(placeholder);
-    const frag = document.createDocumentFragment();
-    const sorted = entries.slice().sort(compare);
-    for (const [value, label] of sorted) {
+    const sorted = compare ? entries.slice().sort(compare) : entries.slice();
+    const optgroups = new Map();
+    for (const [value, label, group] of sorted) {
         const opt = document.createElement('option');
         opt.value = value;
         opt.textContent = label;
         opt.selected = keep.has(value);
-        frag.appendChild(opt);
+        let parent = selectEl;
+        if (group) {
+            if (!optgroups.has(group)) {
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = group;
+                optgroups.set(group, optgroup);
+                selectEl.appendChild(optgroup);
+            }
+            parent = optgroups.get(group);
+        }
+        parent.appendChild(opt);
     }
-    selectEl.appendChild(frag);
     if (selectEl.options.length > 1) {
         try { initFilterTomSelect(selectEl); } catch (_) {}
     }
@@ -5329,7 +5433,7 @@ function restoreSelectedValues(){
         // Type : les options statiques sont présentes dès l'init — résolu
         // tout de suite ; si les types inconnus ne sont pas encore peuplés
         // (données non chargées), la sélection reste en attente et
-        // syncExtraTypeOptions la résoudra contre les options complètes.
+        // le peuplement piloté par les données la résoudra contre les options complètes.
         // Une sélection SANS clé de type (préréglage partiel) remet le
         // critère à neutre plutôt que garder la sélection DOM d'avant.
         const hasTypeKeys = ['type', 'type_excluded']
@@ -5337,9 +5441,11 @@ function restoreSelectedValues(){
         pendingTypes = hasTypeKeys ? values : null;
         if (hasTypeKeys) applyRestoredType();
         else if (selectType) setSelectValues(selectType, []);
-        if (extraTypesResolved) pendingTypes = null;
+        if (cacheFilterOptionsResolved) pendingTypes = null;
         for (const [sel, key] of [[selectDifficulty, 'difficulty'], [selectTerrain, 'terrain'], [selectContainer, 'container']]) {
-            if (sel) setSelectValues(sel, restoredFilterValues(values, key, offeredOf(sel)));
+            if (!sel) continue;
+            const canonical = (canonicalFilterOptions.get(sel.id) || []).map(o => o.value);
+            setSelectValues(sel, restoredFilterValues(values, key, offeredOf(sel), canonical));
         }
         // Pays/régions : options dynamiques — au démarrage elles ne sont
         // pas encore peuplées (l'arbre arrive en async) ; la sélection

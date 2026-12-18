@@ -89,6 +89,19 @@ test('caches posées : compteurs, états au repos et date de fin', async ({ page
   await expect(page.locator('#posesStatus')).toContainText('7 caches posées');
   await expect(page.locator('#posesStatus')).toContainText('12 trouvailles');
 
+  // Type/Taille/D/T ne proposent que l'inventaire des caches posées, dans
+  // l'ordre canonique du panneau — pas le catalogue complet (Small canonique
+  // passe avant Micro même si la première cache est une Micro).
+  const optionValues = async (selectId) => page.evaluate((id) =>
+    Array.from(document.getElementById(id).options)
+      .filter(o => !o.disabled && o.value).map(o => o.value), selectId);
+  expect(await optionValues('selectType')).toEqual([
+    'Traditional Cache', 'Multi-cache', 'Unknown Cache', 'Letterbox Hybrid', 'Event Cache',
+  ]);
+  expect(await optionValues('selectContainer')).toEqual(['Small', 'Micro', 'Regular', 'Other']);
+  expect(await optionValues('selectDifficulty')).toEqual(['1', '1.5', '2', '3']);
+  expect(await optionValues('selectTerrain')).toEqual(['1', '1.5', '2', '3']);
+
   // Au repos (31/12/2020, export) : GCP0005 archivée par le relecteur,
   // GCP0006 archivée d'après le statut ; aucune désactivée.
   const state = await debugState(page);

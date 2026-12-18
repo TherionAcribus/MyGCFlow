@@ -134,6 +134,12 @@ test('restoredFilterValues : historique — exclusions, nouveau pays inclus', ()
     assert.deepEqual(
         restoredFilterValues({ countries_excluded: OFFERED }, 'countries', OFFERED),
         []);
+    // Exclusion sans effet dans l'offre courante : les valeurs offertes sont
+    // cochées explicitement, sans conversion en neutre — sinon la valeur
+    // écartée reviendrait au prochain import.
+    assert.deepEqual(
+        restoredFilterValues({ countries_excluded: ['Narnia'] }, 'countries', OFFERED),
+        OFFERED);
 });
 
 test('restoredFilterValues : historique — tout coché → neutre, partiel → conservé', () => {
@@ -152,4 +158,25 @@ test('restoredFilterValues : historique — tout coché → neutre, partiel → 
     // Rien de sauvegardé : neutre.
     assert.deepEqual(restoredFilterValues({}, 'countries', OFFERED), []);
     assert.deepEqual(restoredFilterValues(null, 'countries', OFFERED), []);
+});
+
+test('restoredFilterValues : listes canoniques — l’univers « tout coché » ne suit pas les données', () => {
+    const canonical = ['Traditional Cache', 'Multi-cache', 'Unknown Cache'];
+    const offered = ['Traditional Cache', 'Multi-cache'];
+    // Sélection historique partielle qui couvre tout l'inventaire courant :
+    // elle reste explicite — un import ultérieur d'Unknown ne doit pas
+    // l'élargir par conversion en sélection neutre.
+    assert.deepEqual(
+        restoredFilterValues({ type: offered }, 'type', offered, canonical),
+        offered);
+    // Ancien « tout coché » canonique : neutre même si la base courante ne
+    // propose qu'un sous-ensemble.
+    assert.deepEqual(
+        restoredFilterValues({ type: canonical }, 'type', offered, canonical),
+        []);
+    // Sans univers canonique fourni, le comportement historique générique
+    // (géographie dynamique) reste inchangé : couvrir l'offre = neutre.
+    assert.deepEqual(
+        restoredFilterValues({ countries: offered }, 'countries', offered),
+        []);
 });
