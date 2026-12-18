@@ -117,3 +117,58 @@ export function restoredFilterValues(saved, key, offered, legacyNeutralUniverse 
         && legacyNeutralUniverse.every(v => checked.has(String(v)));
     return saved?.filterVersion !== 2 && legacyAllChecked ? [] : kept;
 }
+
+// --- Pastilles des filtres actifs ------------------------------------------
+// Décrit les filtres réellement actifs pour la barre posée sur la carte.
+// `entries` est déjà dans l'ordre du panneau ; chaque entrée porte :
+// - kind 'select' : { id, label, values } — libellés des valeurs cochées ;
+// - kind 'search' : { id, label, value } ;
+// - kind 'period' : { id, label, startText, endText, startCustom, endCustom }.
+// Toutes les chaînes sont injectées (`text.both/since/until/more/quote`) : le module
+// reste pur et les msgid explicites restent dans ui.js. La sortie ne contient
+// que du texte et des cibles techniques ; rendu DOM et retrait restent à ui.js.
+export function activeFilterChips(entries, text = {}) {
+    const chips = [];
+    const both = text.both || ((a, b) => `du ${a} au ${b}`);
+    const since = text.since || ((date) => `depuis le ${date}`);
+    const until = text.until || ((date) => `jusqu'au ${date}`);
+    const more = text.more || ((count) => `+${count}`);
+    const quote = text.quote || ((query) => `«${query}»`);
+    const dash = (value) => (value && String(value).trim()) || '—';
+    for (const entry of entries || []) {
+        if (!entry || !entry.id) continue;
+        if (entry.kind === 'select') {
+            const values = (entry.values || []).map(v => String(v).trim()).filter(Boolean);
+            if (!values.length) continue;
+            // Une ligne courte : première valeur + compteur. Le détail complet
+            // reste dans title, dont le séparateur « : » évite toute ambiguïté.
+            const rest = values.length - 1;
+            const body = `${entry.label} : ${values[0]}`;
+            const suffix = rest ? more(rest) : '';
+            const chipText = `${body}${suffix ? ` ${suffix}` : ''}`;
+            const title = `${entry.label} : ${values.join(', ')}`;
+            chips.push({ kind: 'select', target: entry.id, field: entry.label, text: chipText, body, suffix, title });
+            continue;
+        }
+        if (entry.kind === 'search') {
+            const query = String(entry.value || '').trim();
+            if (!query) continue;
+            const chipText = `${entry.label} : ${quote(query)}`;
+            chips.push({ kind: 'search', target: entry.id, field: entry.label, text: chipText, title: chipText });
+            continue;
+        }
+        if (entry.kind === 'period') {
+            const startCustom = !!entry.startCustom;
+            const endCustom = !!entry.endCustom;
+            if (!startCustom && !endCustom) continue;
+            const start = dash(entry.startText);
+            const end = dash(entry.endText);
+            const range = startCustom && endCustom
+                ? both(start, end)
+                : startCustom ? since(start) : until(end);
+            const chipText = `${entry.label} : ${range}`;
+            chips.push({ kind: 'period', target: entry.id, field: entry.label, text: chipText, title: chipText });
+        }
+    }
+    return chips;
+}

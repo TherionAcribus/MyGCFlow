@@ -74,6 +74,17 @@
                         <div id="legendOwnerRow" class="legend-row" hidden><span id="legendOwnerSym" class="legend-sym legend-sym-owner" hidden>★</span><span id="legendOwnerLabel" hidden>{{ _('Cache posée') }}</span></div>
                     </div>
 
+                    <!-- Rappel des filtres actifs (ui.js) : interface écran
+                         seulement — masqué pendant la lecture et ignoré par le
+                         repli html2canvas, donc jamais exporté dans la vidéo. -->
+                    <div id="activeFiltersBar" class="active-filters-bar" role="region" aria-label="{{ _('Filtres actifs') }}" hidden>
+                        <div class="active-filters-bar-inner">
+                            <span class="active-filters-bar-label" aria-hidden="true"><i class="ti ti-filter"></i><span>{{ _('Filtres') }}</span></span>
+                            <div id="activeFiltersChips" class="active-filters-chips"></div>
+                            <button type="button" id="btnClearActiveFilters" class="active-filters-clear-all" aria-label="{{ _('Tout effacer') }}" title="{{ _('Tout effacer') }}" hidden><i class="ti ti-refresh" aria-hidden="true"></i><span>{{ _('Tout effacer') }}</span></button>
+                        </div>
+                    </div>
+
                     <!-- Menu flottant de contrôle.
                          Boutons icône-seuls : chacun porte un aria-label (nom accessible
                          annoncé par les lecteurs d'écran) ET une tooltip Bootstrap

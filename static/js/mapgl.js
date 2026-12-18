@@ -6122,6 +6122,9 @@ async function captureElement() {
                     allowTaint: false,
                     width: element.offsetWidth,
                     height: element.offsetHeight,
+                    // Interface écran uniquement : les pastilles de filtres
+                    // actifs ne doivent pas se retrouver dans la vidéo.
+                    ignoreElements: (node) => node?.id === 'activeFiltersBar',
                     logging: false
                 };
 

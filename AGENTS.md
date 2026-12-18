@@ -124,6 +124,17 @@ Autres repères :
   actif. Persistées en `filtersSelection` par listes de valeurs cochées
   (`filterVersion: 2`) — les anciennes clés `*_excluded` ne sont plus
   écrites, seulement lues (`restoredFilterValues`, filter_model.mjs).
+- Pastilles des filtres actifs posées sur la carte (`#activeFiltersBar`,
+  ui.js) : repeintes par `updateFilterInfos` dans l'ordre du panneau, cachées
+  sans filtre actif. Leur texte est calculé pur par `activeFilterChips`
+  (filter_model.mjs, testé dans tests/js/filter_model.test.mjs) ; le retrait
+  passe par les mêmes chemins que le panneau (`clearFilterSelect` + `change`,
+  reset groupé des périodes). Interface écran seulement : masquée pendant la
+  lecture (`data-playback-state` reflété sur `#mapWithFrames`) et le plein
+  écran, ignorée du repli html2canvas (`ignoreElements` dans mapgl.js) —
+  jamais dans la vidéo. Le compteur « +n » est un span séparé non soumis à
+  l'ellipsis : il doit rester visible même quand le premier libellé est
+  tronqué. Spec : `filters-active-chips.spec.mjs`.
 - Type/Taille/Difficulté/Terrain : les options statiques du partial ne sont
   que la référence canonique (ordre et libellés, capturée à l'init dans
   `canonicalFilterOptions`). Au chargement des données, les trois modes

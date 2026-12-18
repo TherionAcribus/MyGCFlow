@@ -808,6 +808,162 @@ main.fullscreen-mode ~ .tooltip {
     pointer-events: none;
 }
 #mapWithFrames > .zone-legend[hidden] { display: none; }
+
+/* Rappel des filtres actifs sur la carte. Interface écran uniquement : hors
+   du flux (le cadrage et le ratio de capture ne bougent pas), masquée en
+   lecture et en plein écran, ignorée par le repli html2canvas. Ancrage
+   bas-droite, remonté au-dessus de l'attribution pour ne pas la recouvrir ;
+   le défilement reste horizontal sur une seule ligne afin de limiter
+   l'emprise sur la carte. */
+.active-filters-bar {
+    position: absolute;
+    right: 10px;
+    bottom: 34px;
+    z-index: 110;
+    width: max-content;
+    max-width: min(760px, calc(100% - 20px));
+    pointer-events: none;
+}
+.active-filters-bar[hidden] {
+    display: none;
+}
+.active-filters-bar-inner {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px;
+    overflow: hidden;
+    color: var(--tblr-body-color, #1d273b);
+    background: var(--color-surface, #fff);
+    background: color-mix(in srgb, var(--color-surface, #fff) 93%, transparent);
+    border: 1px solid var(--color-border, rgba(15, 23, 42, 0.12));
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    pointer-events: auto;
+}
+.active-filters-bar-label {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    padding: 0 3px 0 5px;
+    color: var(--color-muted, #6c757d);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.active-filters-chips {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+.active-filter-chip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 2px;
+    max-width: 240px;
+    padding: 2px 2px 2px 8px;
+    color: var(--color-accent-on-weak, var(--color-accent-text));
+    background: var(--color-accent-weak, rgba(0, 157, 255, 0.12));
+    border-radius: 999px;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+.active-filter-chip-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.active-filter-chip-more {
+    flex: 0 0 auto;
+    font-weight: 700;
+}
+.active-filter-chip-remove {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+}
+.active-filter-chip-remove:hover,
+.active-filter-chip-remove:focus-visible {
+    color: var(--color-danger, #dc3545);
+    background: rgba(127, 127, 127, 0.18);
+    outline: none;
+}
+.active-filter-chip-remove:focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 1px;
+}
+.active-filters-clear-all {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    color: var(--color-accent-text);
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.active-filters-clear-all:hover,
+.active-filters-clear-all:focus-visible {
+    color: var(--color-danger, #dc3545);
+    background: rgba(127, 127, 127, 0.14);
+    outline: none;
+}
+.active-filters-clear-all:focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 1px;
+}
+.active-filters-clear-all[hidden] {
+    display: none;
+}
+
+/* Largeur réduite : l'intitulé « Filtres » cède entièrement et « Tout
+   effacer » devient une icône, pour laisser la place aux pastilles elles-mêmes. */
+@media (max-width: 576px) {
+    .active-filters-bar {
+        bottom: 30px;
+    }
+    .active-filters-bar-label {
+        display: none;
+    }
+    .active-filters-clear-all {
+        padding-right: 5px;
+        padding-left: 5px;
+    }
+    .active-filters-clear-all span {
+        display: none;
+    }
+    .active-filter-chip {
+        max-width: 190px;
+    }
+}
+
+/* Lecture et plein écran : la carte doit montrer exactement ce que la vidéo
+   contiendra ; le rappel n'est qu'une aide de configuration. */
+#mapWithFrames[data-playback-state="running"] .active-filters-bar,
+main.fullscreen-mode .active-filters-bar {
+    display: none !important;
+}
 /* Rapport de rattachement de l'onglet Zones (zone_report_ui.js). */
 .zones-report-list {
     padding-left: 1.1rem;

@@ -66,7 +66,9 @@ import {
     TRAIL_DEFAULTS,
     TRAIL_DURATION_RANGE,
 } from './travel_trail.mjs';
-import { attributeKey, attributePresent, featureAttributes, featureOwner, restoredFilterValues } from './filter_model.mjs';
+import {
+    activeFilterChips, attributeKey, attributePresent, featureAttributes, featureOwner, restoredFilterValues,
+} from './filter_model.mjs';
 
 // Flag de debug pour les filtres (COUNTRY/FILTER).
 // Mettre à true pour réactiver les logs en console.
@@ -278,8 +280,195 @@ function clearFilterSelect(el) {
     if (el.id === 'selectState') selectedStatesMemory.clear();
     if (el.id === 'selectCounty') selectedCountiesMemory.clear();
 }
-// Résumé compact de chaque filtre (premier libellé + « +n », état actif).
-function updateFilterInfos() { filterSelects().forEach(updateCompactFilterSummary); }
+// Pastilles des filtres actifs posées sur la carte : ordre de lecture du
+// panneau (caractéristiques, périodes, géographie, filtres personnels). Les
+// dimensions absentes de la page sont simplement ignorées. Les réglages
+// d'affichage exclus du modèle de filtre (sources, locationless, DNF, sort
+// des archivées) n'ont volontairement pas de pastille.
+const ACTIVE_FILTER_ENTRY_SPECS = [
+    { kind: 'select', id: 'selectType' },
+    { kind: 'select', id: 'selectContainer' },
+    { kind: 'select', id: 'selectDifficulty' },
+    { kind: 'select', id: 'selectTerrain' },
+    { kind: 'period', id: 'dates' },
+    { kind: 'period', id: 'published_dates' },
+    { kind: 'select', id: 'selectCountry' },
+    { kind: 'select', id: 'selectState' },
+    { kind: 'select', id: 'selectCounty' },
+    { kind: 'select', id: 'selectAttributes' },
+    { kind: 'select', id: 'selectOwners' },
+    { kind: 'search', id: 'search' },
+    { kind: 'select', id: 'selectPosesStatus' },
+    { kind: 'select', id: 'selectPosesFinds' },
+];
+
+// Formulations injectées dans le modèle pur activeFilterChips. Les appels
+// t('…') restent littéraux ici : pybabel ne verrait pas un translate(msgid)
+// générique passé au module.
+const ACTIVE_FILTER_PERIOD_TEXT = {
+    both: (start, end) => t('du ${start} au ${end}', { start, end }),
+    since: (date) => t('depuis le ${date}', { date }),
+    until: (date) => t("jusqu'au ${date}", { date }),
+    more: (count) => t('+${count}', { count }),
+    quote: (query) => t('«${query}»', { query }),
+};
+
+function selectedFilterLabels(el) {
+    return Array.from(el?.selectedOptions || [])
+        .filter(o => !o.disabled && o.value !== '')
+        .map(o => o.textContent.trim())
+        .filter(Boolean);
+}
+
+// Entrées normalisées du modèle pur. Une période n'est active que si une
+// borne sort du défaut — même règle que filtersAreDefault ; les champs
+// affichent pourtant toujours des dates concrètes, reprises dans la pastille.
+function activeFilterEntries() {
+    const entries = [];
+    for (const spec of ACTIVE_FILTER_ENTRY_SPECS) {
+        if (spec.kind === 'select') {
+            const el = document.getElementById(spec.id);
+            if (!el) continue;
+            entries.push({
+                kind: 'select', id: spec.id,
+                label: el.getAttribute('aria-label') || spec.id,
+                values: selectedFilterLabels(el),
+            });
+            continue;
+        }
+        if (spec.kind === 'search') {
+            if (!inputFilterSearch) continue;
+            entries.push({
+                kind: 'search', id: spec.id,
+                label: inputFilterSearch.getAttribute('aria-label') || t('Recherche'),
+                value: inputFilterSearch.value || '',
+            });
+            continue;
+        }
+        const isFindPeriod = spec.id === 'dates';
+        const startSelector = isFindPeriod ? '#datePickerStart' : '#publishedDatePickerStart';
+        const endSelector = isFindPeriod ? '#datePickerEnd' : '#publishedDatePickerEnd';
+        const startEl = document.querySelector(startSelector);
+        const endEl = document.querySelector(endSelector);
+        if (!startEl && !endEl) continue;
+        entries.push({
+            kind: 'period', id: spec.id,
+            label: isFindPeriod ? t('Période de découverte') : t('Période de pose'),
+            startText: startEl?.value || '',
+            endText: endEl?.value || '',
+            startCustom: !datePickerAtDefault(startSelector, isFindPeriod ? defaultStartDate : defaultPublishedStartDate),
+            endCustom: !datePickerAtDefault(endSelector, isFindPeriod ? defaultEndDate : defaultPublishedEndDate),
+        });
+    }
+    return entries;
+}
+
+// Repeint la barre. Elle est cachée sans filtre actif ; chaque pastille
+// porte tout le détail en tooltip et un bouton de retrait nommé.
+function updateActiveFiltersBar() {
+    const bar = document.getElementById('activeFiltersBar');
+    const list = document.getElementById('activeFiltersChips');
+    if (!bar || !list) return;
+    const chips = activeFilterChips(activeFilterEntries(), ACTIVE_FILTER_PERIOD_TEXT);
+    list.replaceChildren();
+    for (const chip of chips) {
+        const chipEl = document.createElement('span');
+        chipEl.className = 'active-filter-chip';
+        const text = document.createElement('span');
+        text.className = 'active-filter-chip-text';
+        text.textContent = chip.body || chip.text;
+        text.title = chip.title;
+        chipEl.append(text);
+        if (chip.suffix) {
+            const suffix = document.createElement('span');
+            suffix.className = 'active-filter-chip-more';
+            suffix.textContent = ` ${chip.suffix}`;
+            suffix.title = chip.title;
+            chipEl.append(suffix);
+        }
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'active-filter-chip-remove';
+        remove.dataset.chipKind = chip.kind;
+        remove.dataset.chipTarget = chip.target;
+        remove.setAttribute('aria-label', t('Retirer le filtre ${field}', { field: chip.field }));
+        remove.title = remove.getAttribute('aria-label');
+        remove.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
+        chipEl.append(remove);
+        list.appendChild(chipEl);
+    }
+    const clearAll = document.getElementById('btnClearActiveFilters');
+    if (clearAll) clearAll.hidden = chips.length < 2;
+    bar.hidden = chips.length === 0;
+}
+
+// Après retrait, garder le focus dans la barre quand il reste des pastilles :
+// preferredIndex est la position retirée, donc la pastille suivante une fois
+// la liste repeinte (la précédente quand c'était la dernière). Sinon le focus
+// retombe sur l'onglet Données plutôt que dans <body>.
+function focusAfterActiveFilterRemoval(preferredIndex = 0) {
+    const buttons = Array.from(document.querySelectorAll('#activeFiltersChips [data-chip-kind]'));
+    if (buttons.length) {
+        buttons[Math.min(Math.max(preferredIndex, 0), buttons.length - 1)].focus({ preventScroll: true });
+        return;
+    }
+    document.querySelector('#mainTabs a[href="#data"]')?.focus({ preventScroll: true });
+}
+
+// Retrait d'une dimension depuis sa pastille. L'action emprunte exactement
+// les mêmes chemins que les contrôles du panneau : reconstruction Pays →
+// Région → Département, mémoires de session et debounce de filtrage compris.
+function removeActiveFilter(kind, target, preferredFocusIndex = 0) {
+    if (kind === 'select') {
+        const selectEl = document.getElementById(target);
+        if (!selectEl) return;
+        clearFilterSelect(selectEl);
+        updateCompactFilterSummary(selectEl);
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (kind === 'search') {
+        if (!inputFilterSearch) return;
+        inputFilterSearch.value = '';
+        inputFilterSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (kind === 'period') {
+        isBatchReset = true;
+        try {
+            if (target === 'dates') {
+                resetStartDateToDefault();
+                resetEndDateToDefault();
+            } else {
+                resetPublishedStartDateToDefault();
+                resetPublishedEndDateToDefault();
+            }
+        } finally {
+            isBatchReset = false;
+        }
+        onSelectionChangedDebounced();
+    }
+    // Les changements de filtre sont debouncés, mais la pastille retirée doit
+    // disparaître tout de suite — notamment pour que le focus de repli soit
+    // celui d'une pastille encore active.
+    updateFilterInfos();
+    focusAfterActiveFilterRemoval(preferredFocusIndex);
+}
+
+function onActiveFiltersBarClick(event) {
+    if (event.target.closest('#btnClearActiveFilters')) {
+        document.getElementById('btnResetAllFilters')?.click();
+        focusAfterActiveFilterRemoval();
+        return;
+    }
+    const button = event.target.closest('[data-chip-kind]');
+    if (!button) return;
+    const buttons = Array.from(document.querySelectorAll('#activeFiltersChips [data-chip-kind]'));
+    removeActiveFilter(button.dataset.chipKind, button.dataset.chipTarget, buttons.indexOf(button));
+}
+
+// Résumé compact de chaque filtre (premier libellé + « +n », état actif),
+// puis barre de pastilles sur la carte.
+function updateFilterInfos() {
+    filterSelects().forEach(updateCompactFilterSummary);
+    updateActiveFiltersBar();
+}
 
 // Préréglages nommés de filtres : localStorage « filterPresets » =
 // { nom: <sélection> }, même forme que « filtersSelection » sans la clé
@@ -1202,6 +1391,11 @@ const publishedDatePickerEnd = document.getElementById('publishedDatePickerEnd')
     if (btnResetFiltersFromData && btnResetAllFilters) {
         btnResetFiltersFromData.addEventListener('click', () => btnResetAllFilters.click());
     }
+
+    // Pastilles de filtres actifs sur la carte : délégation — les pastilles
+    // sont repeintes à chaque changement de sélection.
+    document.getElementById('activeFiltersBar')
+        ?.addEventListener('click', onActiveFiltersBarClick);
 
     // Préréglages nommés de filtres (mode principal uniquement). Le select
     // n'est pas un filtre : choisir un nom ne fait qu'armer Appliquer/
@@ -6487,6 +6681,7 @@ export function closeModalInfos(){
 function setPlaybackUiState(state) {
     playbackUiState = state;
     document.getElementById('controlBar')?.setAttribute('data-playback-state', state);
+    document.getElementById('mapWithFrames')?.setAttribute('data-playback-state', state);
 }
 
 function isPlaybackIdle() {

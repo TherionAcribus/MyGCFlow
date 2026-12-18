@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+    activeFilterChips,
     attributeKey,
     attributePresent,
     featureAttributes,
@@ -179,4 +180,56 @@ test('restoredFilterValues : listes canoniques — l’univers « tout coché »
     assert.deepEqual(
         restoredFilterValues({ countries: offered }, 'countries', offered),
         []);
+});
+
+// ---------------------------------------------------------------------------
+// activeFilterChips : description pure des pastilles posées sur la carte.
+// L'ordre des entrées (celui du panneau) est conservé ; seules les dimensions
+// réellement actives produisent une pastille.
+// ---------------------------------------------------------------------------
+
+const CHIP_TEXT = {
+    both: (start, end) => `du ${start} au ${end}`,
+    since: (date) => `depuis le ${date}`,
+    until: (date) => `jusqu'au ${date}`,
+    more: (count) => `+${count}`,
+    quote: (query) => `«${query}»`,
+};
+
+test('activeFilterChips : sélection compacte, ordre conservé, valeurs vides ignorées', () => {
+    const chips = activeFilterChips([
+        { kind: 'select', id: 'selectType', label: 'Types', values: ['Traditionnelle', 'Multi', 'Mystery'] },
+        { kind: 'select', id: 'selectContainer', label: 'Tailles', values: [] },
+        { kind: 'select', id: 'selectCountry', label: 'Pays', values: ['  ', 'France'] },
+    ], CHIP_TEXT);
+    assert.equal(chips.length, 2);
+    assert.equal(chips[0].target, 'selectType');
+    assert.equal(chips[0].text, 'Types : Traditionnelle +2');
+    assert.equal(chips[0].body, 'Types : Traditionnelle');
+    assert.equal(chips[0].suffix, '+2');
+    assert.equal(chips[0].title, 'Types : Traditionnelle, Multi, Mystery');
+    assert.equal(chips[1].text, 'Pays : France');
+    assert.equal(chips[1].title, 'Pays : France');
+});
+
+test('activeFilterChips : période selon les bornes réellement personnalisées', () => {
+    const mk = (startCustom, endCustom) => ({
+        kind: 'period', id: 'dates', label: 'Période',
+        startText: '01/01/2020', endText: '31/12/2020', startCustom, endCustom,
+    });
+    assert.equal(activeFilterChips([mk(true, true)], CHIP_TEXT)[0].text, 'Période : du 01/01/2020 au 31/12/2020');
+    assert.equal(activeFilterChips([mk(true, false)], CHIP_TEXT)[0].text, 'Période : depuis le 01/01/2020');
+    assert.equal(activeFilterChips([mk(false, true)], CHIP_TEXT)[0].text, "Période : jusqu'au 31/12/2020");
+    // Une période entièrement au défaut n'est pas un filtre : pas de pastille.
+    assert.deepEqual(activeFilterChips([mk(false, false)], CHIP_TEXT), []);
+});
+
+test('activeFilterChips : recherche citée, vide neutre, entrées inconnues ignorées', () => {
+    assert.equal(
+        activeFilterChips([{ kind: 'search', id: 'search', label: 'Recherche', value: ' abc ' }], CHIP_TEXT)[0].text,
+        'Recherche : «abc»');
+    assert.deepEqual(
+        activeFilterChips([{ kind: 'search', id: 'search', label: 'Recherche', value: '   ' }], CHIP_TEXT), []);
+    assert.deepEqual(
+        activeFilterChips([{ kind: 'unknown', id: 'x', label: 'X' }, null], CHIP_TEXT), []);
 });
