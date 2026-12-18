@@ -828,6 +828,43 @@ main.fullscreen-mode ~ .tooltip {
     white-space: nowrap;
 }
 
+/* Menu des préréglages de filtres : une ligne par préréglage — le nom
+   applique au clic, les icônes crayon/corbeille renomment et suppriment.
+   Largeur minimale pour des noms lisibles, défilement au-delà d'une
+   vingtaine de lignes visibles. */
+.filter-preset-menu {
+    min-width: 17rem;
+    max-width: 22rem;
+    max-height: 20rem;
+    overflow-y: auto;
+}
+.filter-preset-menu .dropdown-item.text-truncate {
+    min-width: 0;
+    /* .dropdown-item est display:flex chez Tabler — or text-overflow ne
+       s'applique pas à un conteneur flex : repasser en block pour que la
+       troncature rende une ellipsis et non une coupe en plein caractère. */
+    display: block;
+}
+.filter-preset-icon-btn {
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    padding: 0.3rem 0.35rem;
+    margin-right: 0.15rem;
+    border-radius: 0.25rem;
+    line-height: 1;
+}
+.filter-preset-icon-btn:hover,
+.filter-preset-icon-btn:focus-visible {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+.filter-preset-icon-btn.filter-preset-delete:hover,
+.filter-preset-icon-btn.filter-preset-delete:focus-visible {
+    color: var(--bs-danger);
+}
+
 /* Rappel des filtres actifs sur la carte. Interface écran uniquement : hors
    du flux (le cadrage et le ratio de capture ne bougent pas), masquée en
    lecture et en plein écran, ignorée par le repli html2canvas. Ancrage

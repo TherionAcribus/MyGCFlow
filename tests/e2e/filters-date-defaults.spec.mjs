@@ -70,8 +70,9 @@ async function setBound(page, selector, value) {
 // l'événement « dialog » (motif de filter-presets.spec.mjs).
 async function savePreset(page, name) {
   page.once('dialog', dialog => dialog.accept(name));
-  await page.locator('#btnSaveFilterPreset').click();
-  await expect(page.locator('#filterPresetSelect')).toHaveValue(name);
+  await page.locator('#btnFilterPresets').click();
+  await page.locator('#filterPresetMenu [data-preset-save]').click();
+  await expect(page.locator(`#filterPresetMenu [data-preset-apply="${name}"]`)).toHaveCount(1);
 }
 
 const readFiltersSelection = page =>
@@ -100,8 +101,8 @@ test('un préréglage neutre suit les bornes des données', async ({ page, reque
   // Appliquer le préréglage : la borne null revient au défaut des données
   // (mi-juin) — avant le correctif, la fin gelée à fin janvier dans le
   // préréglage gardait le compteur à « 3 / 5 ».
-  await page.locator('#filterPresetSelect').selectOption('Neutre');
-  await page.locator('#btnApplyFilterPreset').click();
+  await page.locator('#btnFilterPresets').click();
+  await page.locator('#filterPresetMenu [data-preset-apply="Neutre"]').click();
   await expect(page.locator('#filtersCounter')).toContainText('5 / 5', { timeout: 15_000 });
 
   // La sélection re-persistée doit être à bornes null avant le rechargement

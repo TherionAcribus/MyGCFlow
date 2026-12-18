@@ -133,6 +133,14 @@ Autres repères :
   (aujourd'hui compris : au 8 novembre, du 9 novembre précédent au 8
   novembre), calculée purement par `filterPeriodShortcutRange`
   (filter_model.mjs). Spec : `filters-period-shortcuts.spec.mjs`.
+- Préréglages nommés de filtres (localStorage `filterPresets`) : menu
+  unique `#filterPresetMenu` (ui.js), même motif que les « Configurations »
+  des panneaux Stats — lignes reconstruites par `refreshFilterPresetMenu`
+  (init + à chaque ouverture), clic sur le nom = application immédiate,
+  icônes de ligne = renommage (window.prompt pré-rempli) et suppression
+  (confirmation modale), entrée statique `data-preset-save` en bas = la
+  sélection courante. Chaque action est confirmée par un toast. Spec :
+  `filter-presets.spec.mjs`.
 - Pastilles des filtres actifs posées sur la carte (`#activeFiltersBar`,
   ui.js) : repeintes par `updateFilterInfos` dans l'ordre du panneau, cachées
   sans filtre actif. Leur texte est calculé pur par `activeFilterChips`

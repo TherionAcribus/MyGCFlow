@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 20:18+0100\n"
+"POT-Creation-Date: 2026-12-18 21:07+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -659,11 +659,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1899
-#: static/js/ui.js:12050 templates/menu_data_parcours.html:548
+#: static/js/ui.js:12093 templates/menu_data_parcours.html:548
 msgid "Type"
 msgstr "Typ"
 
-#: poses_dataset.py:629 static/js/ui.js:12049
+#: poses_dataset.py:629 static/js/ui.js:12092
 #: templates/_filter_cache_attrs.html:46 templates/_filter_cache_attrs.html:47
 #: templates/menu_cards_parcours.html:208
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
@@ -858,8 +858,8 @@ msgstr "Einstellungen"
 #: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
 #: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
-#: templates/menu_filtre.html:130 templates/menu_filtre.html:139
-#: templates/menu_filtre.html:163 templates/menu_filtre.html:172
+#: templates/menu_filtre.html:139 templates/menu_filtre.html:148
+#: templates/menu_filtre.html:172 templates/menu_filtre.html:181
 #: templates/stats_page.html:748 test_translations.py:30
 msgid "Données"
 msgstr "Daten"
@@ -1572,7 +1572,7 @@ msgstr ""
 msgid "Un enchaînement compte de 2 à %(max)d morceaux."
 msgstr "Ein Medley umfasst 2 bis %(max)d Titel."
 
-#: blueprints/media.py:299 static/js/ui.js:12563
+#: blueprints/media.py:299 static/js/ui.js:12606
 msgid "Un des morceaux est introuvable sur le serveur."
 msgstr "Einer der Titel wurde auf dem Server nicht gefunden."
 
@@ -1980,10 +1980,10 @@ msgstr ""
 
 #: static/js/background_audio.js:121 static/js/mapgl.js:5941
 #: static/js/stats_page_video.js:810 static/js/ui.js:1332 static/js/ui.js:1401
-#: static/js/ui.js:2708 static/js/ui.js:12121 static/js/ui.js:12201
-#: static/js/ui.js:12407 static/js/ui.js:12522 static/js/ui.js:12579
-#: static/js/ui.js:12605 static/js/ui.js:12664 static/js/ui.js:12672
-#: static/js/ui.js:12680 static/js/ui.js:12850 templates/guide.html:317
+#: static/js/ui.js:2706 static/js/ui.js:12164 static/js/ui.js:12244
+#: static/js/ui.js:12450 static/js/ui.js:12565 static/js/ui.js:12622
+#: static/js/ui.js:12648 static/js/ui.js:12707 static/js/ui.js:12715
+#: static/js/ui.js:12723 static/js/ui.js:12893 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:392
 #: templates/stats_page.html:982
 msgid "Musique"
@@ -1994,8 +1994,8 @@ msgid "Certaines tuiles de la carte n'ont pas pu être chargées."
 msgstr "Einige Kartenkacheln konnten nicht geladen werden."
 
 #: static/js/basemaps.js:373 static/js/basemaps.js:423
-#: static/js/basemaps.js:1088 static/js/basemaps.js:1501 static/js/ui.js:3881
-#: static/js/ui.js:3928 static/js/ui.js:3950
+#: static/js/basemaps.js:1088 static/js/basemaps.js:1501 static/js/ui.js:3879
+#: static/js/ui.js:3926 static/js/ui.js:3948
 msgid "Carte"
 msgstr "Karte"
 
@@ -2156,7 +2156,7 @@ msgstr "Fehler beim Laden der Datei"
 #: static/js/labs.js:1789 static/js/labs.js:1830 static/js/labs.js:1868
 #: static/js/notifications.js:421 static/js/owner_data.js:185
 #: static/js/poses_data.js:216 static/js/recording_perf.js:187
-#: static/js/ui.js:2712
+#: static/js/ui.js:2710
 msgid "Erreur"
 msgstr "Fehler"
 
@@ -2647,8 +2647,8 @@ msgstr "Gelände"
 msgid "Difficulté / terrain"
 msgstr "Schwierigkeit / Gelände"
 
-#: static/js/chart_labels.mjs:191 templates/menu_filtre.html:197
-#: templates/menu_filtre.html:198 templates/menu_info_parcours.html:130
+#: static/js/chart_labels.mjs:191 templates/menu_filtre.html:206
+#: templates/menu_filtre.html:207 templates/menu_info_parcours.html:130
 msgid "Propriétaire"
 msgstr "Owner"
 
@@ -3855,8 +3855,8 @@ msgstr "Abweichung zum letzten Jahr"
 msgid "Combien de trouvailles en plus ou en moins que l'an dernier, chaque mois."
 msgstr "Wie viele Funde mehr oder weniger als im letzten Jahr, jeden Monat."
 
-#: static/js/chart_labels.mjs:551 templates/menu_filtre.html:121
-#: templates/menu_filtre.html:154
+#: static/js/chart_labels.mjs:551 templates/menu_filtre.html:130
+#: templates/menu_filtre.html:163
 msgid "12 derniers mois"
 msgstr "Letzte 12 Monate"
 
@@ -5545,8 +5545,8 @@ msgstr "Dashboard-Zeitraum"
 msgid "Ce mois-ci"
 msgstr "Dieser Monat"
 
-#: static/js/chart_labels.mjs:1003 templates/menu_filtre.html:120
-#: templates/menu_filtre.html:153
+#: static/js/chart_labels.mjs:1003 templates/menu_filtre.html:129
+#: templates/menu_filtre.html:162
 msgid "Cette année"
 msgstr "Dieses Jahr"
 
@@ -6814,9 +6814,8 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:418
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
-#: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:6888
-#: templates/menu_filtre.html:87 templates/menu_style.html:388
-#: templates/modal_evolution.html:85
+#: static/js/stats_ui.js:535 static/js/stats_ui.js:1640 static/js/ui.js:6931
+#: templates/menu_style.html:388 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Löschen"
 
@@ -6989,7 +6988,7 @@ msgstr ""
 "Starten Sie die Vorschau und pausieren Sie sie am gewünschten Tag "
 "(Zeitleistenleiste), dann klicken Sie erneut."
 
-#: static/js/images_ui.js:2041 static/js/stats_ui.js:1758
+#: static/js/images_ui.js:2041 static/js/stats_ui.js:1758 static/js/ui.js:6914
 #, python-brace-format
 msgid "Préréglage « ${name} » appliqué"
 msgstr "Voreinstellung „${name}“ angewendet"
@@ -7828,7 +7827,7 @@ msgstr ""
 msgid "Envoi des dernières images..."
 msgstr "Letzte Bilder werden gesendet..."
 
-#: static/js/mapgl.js:6237 static/js/ui.js:9528
+#: static/js/mapgl.js:6237 static/js/ui.js:9571
 msgid "Assemblage en cours"
 msgstr "Zusammenstellung läuft"
 
@@ -8397,7 +8396,7 @@ msgstr "Ein Tag"
 
 #: static/js/parcours_data.js:1110 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
-#: static/js/stats_panels.js:1521 static/js/ui.js:9049
+#: static/js/stats_panels.js:1521 static/js/ui.js:9092
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} Tage"
@@ -11760,8 +11759,8 @@ msgid "Conseil"
 msgstr "Tipp"
 
 #: static/js/recording_perf.js:201 templates/guide.html:260
-#: templates/menu_filtre.html:85 templates/menu_informations.html:412
-#: templates/stats_page.html:693 templates/stats_page.html:913
+#: templates/menu_informations.html:412 templates/stats_page.html:693
+#: templates/stats_page.html:913
 msgid "Appliquer"
 msgstr "Anwenden"
 
@@ -11940,7 +11939,7 @@ msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr "Ihre Funde sind zu homogen, um gefiltert zu werden."
 
 #: static/js/stats_filters_ui.js:190 static/js/stats_page_dashboard.js:890
-#: static/js/ui.js:499 static/js/ui.js:6110
+#: static/js/ui.js:499 static/js/ui.js:6108
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr "Filter ${field} entfernen"
@@ -13512,7 +13511,7 @@ msgstr "Animiertes Video"
 msgid "Durée de chaque graphique"
 msgstr "Dauer jedes Diagramms"
 
-#: static/js/stats_page_video.js:199 static/js/ui.js:12051
+#: static/js/stats_page_video.js:199 static/js/ui.js:12094
 #: templates/menu_points.html:61 templates/stats_page.html:944
 msgid "Durée"
 msgstr "Dauer"
@@ -14092,8 +14091,8 @@ msgstr "Wochentage"
 msgid "Âge des caches trouvées"
 msgstr "Alter der gefundenen Caches"
 
-#: static/js/stats_panels.js:1030 templates/menu_filtre.html:190
-#: templates/menu_filtre.html:191 templates/menu_stats.html:523
+#: static/js/stats_panels.js:1030 templates/menu_filtre.html:199
+#: templates/menu_filtre.html:200 templates/menu_stats.html:523
 msgid "Attributs"
 msgstr "Attribute"
 
@@ -14966,16 +14965,16 @@ msgstr "+${count}"
 msgid "«${query}»"
 msgstr "„${query}“"
 
-#: static/js/ui.js:446 templates/menu_filtre.html:203
-#: templates/menu_filtre.html:204
+#: static/js/ui.js:446 templates/menu_filtre.html:212
+#: templates/menu_filtre.html:213
 msgid "Recherche"
 msgstr "Suche"
 
-#: static/js/ui.js:459 templates/menu_filtre.html:115
+#: static/js/ui.js:459 templates/menu_filtre.html:124
 msgid "Période de découverte"
 msgstr "Entdeckungszeitraum"
 
-#: static/js/ui.js:459 templates/menu_filtre.html:148
+#: static/js/ui.js:459 templates/menu_filtre.html:157
 msgid "Période de pose"
 msgstr "Versteckzeitraum"
 
@@ -15110,7 +15109,7 @@ msgstr "Stoppen Sie die Animation, um die Musik allein zu hören."
 msgid "Écouter la fin"
 msgstr "Ende anhören"
 
-#: static/js/ui.js:2540
+#: static/js/ui.js:2538
 msgid ""
 "Ce format vidéo n'est pas supporté par votre navigateur et sera ignoré au"
 " démarrage de l'enregistrement."
@@ -15118,19 +15117,19 @@ msgstr ""
 "Dieses Videoformat wird von Ihrem Browser nicht unterstützt und wird beim"
 " Start der Aufnahme ignoriert."
 
-#: static/js/ui.js:2541 static/js/ui.js:4317
+#: static/js/ui.js:2539 static/js/ui.js:4315
 msgid "Format non supporté"
 msgstr "Format nicht unterstützt"
 
-#: static/js/ui.js:2708 static/js/ui.js:12201
+#: static/js/ui.js:2706 static/js/ui.js:12244
 msgid "Durée de l'animation calée sur la musique"
 msgstr "Dauer der Animation an die Musik angepasst"
 
-#: static/js/ui.js:2712 static/js/ui.js:12672
+#: static/js/ui.js:2710 static/js/ui.js:12715
 msgid "Erreur lors de la lecture du fichier audio"
 msgstr "Fehler beim Lesen der Audiodatei"
 
-#: static/js/ui.js:2766
+#: static/js/ui.js:2764
 #, python-brace-format
 msgid ""
 "Sortie estimée : ${size}. La capture rapide enregistre en temps réel : si"
@@ -15141,7 +15140,7 @@ msgstr ""
 "auf: Wenn das Video ruckelt, wählen Sie eine niedrigere Auflösung oder "
 "wechseln Sie zu „Bild-für-Bild-Rendering“."
 
-#: static/js/ui.js:2767
+#: static/js/ui.js:2765
 #, python-brace-format
 msgid ""
 "Sortie estimée : ${size}. En mode images, l'enregistrement devient "
@@ -15152,7 +15151,7 @@ msgstr ""
 "langsamer: Jedes Bild wird einzeln aufgenommen, kodiert und gesendet. "
 "Dafür verliert das Video kein Bild."
 
-#: static/js/ui.js:2776
+#: static/js/ui.js:2774
 #, python-brace-format
 msgid ""
 "Même au débit maximal (${max} Mbit/s), cette résolution restera "
@@ -15163,24 +15162,24 @@ msgstr ""
 "komprimiert: Eine niedrigere Bildrate oder Auflösung ergibt ein "
 "saubereres Bild."
 
-#: static/js/ui.js:2780
+#: static/js/ui.js:2778
 #, python-brace-format
 msgid "Débit ajusté à ${bitrate} Mbit/s pour cette résolution."
 msgstr "Bitrate für diese Auflösung auf ${bitrate} Mbit/s angepasst."
 
-#: static/js/ui.js:3881
+#: static/js/ui.js:3879
 msgid "Enregistrement du centre par défaut impossible"
 msgstr "Speichern des Standardzentrums nicht möglich"
 
-#: static/js/ui.js:3928
+#: static/js/ui.js:3926
 msgid "Coordonnées invalides. Ex: 48.85, 2.35 ou N 49° 16.029 E 006° 07.512"
 msgstr "Ungültige Koordinaten. Z. B.: 48.85, 2.35 oder N 49° 16.029 E 006° 07.512"
 
-#: static/js/ui.js:3950
+#: static/js/ui.js:3948
 msgid "Coordonnées invalides. Ex: N 49° 16.029 / E 006° 07.512"
 msgstr "Ungültige Koordinaten. Z. B.: N 49° 16.029 / E 006° 07.512"
 
-#: static/js/ui.js:4237
+#: static/js/ui.js:4235
 msgid ""
 "Difficulté, terrain, taille, attributs et propriétaire ne s'appliquent "
 "pas aux Lab Caches."
@@ -15188,14 +15187,14 @@ msgstr ""
 "Schwierigkeit, Gelände, Größe, Attribute und Owner gelten nicht für Lab "
 "Caches."
 
-#: static/js/ui.js:4316
+#: static/js/ui.js:4314
 #, python-brace-format
 msgid "Le format vidéo sauvegardé (${mime}) n'est pas supporté par ce navigateur."
 msgstr ""
 "Das gespeicherte Videoformat (${mime}) wird von diesem Browser nicht "
 "unterstützt."
 
-#: static/js/ui.js:6024
+#: static/js/ui.js:6022
 #, python-brace-format
 msgid ""
 "Les ${shown} propriétaires les plus trouvés sur ${total} : tapez un nom "
@@ -15204,242 +15203,263 @@ msgstr ""
 "Die ${shown} meistgefundenen Owner von ${total}: Geben Sie einen Namen "
 "ein, um unter allen zu suchen."
 
-#: static/js/ui.js:6047
+#: static/js/ui.js:6045
 #, python-brace-format
 msgid "${shown} premiers résultats sur ${total} : précisez la recherche."
 msgstr "${shown} erste Ergebnisse von ${total}: Präzisieren Sie die Suche."
 
-#: static/js/ui.js:6313 templates/_filter_county.html:10
+#: static/js/ui.js:6311 templates/_filter_county.html:10
 msgid "Filtrer par département"
 msgstr "Nach Departement filtern"
 
-#: static/js/ui.js:6347 static/js/ui.js:6411
+#: static/js/ui.js:6345 static/js/ui.js:6409
 #: templates/_filter_country_state.html:14
 msgid "Filtrer par région/état"
 msgstr "Nach Region/Bundesstaat filtern"
 
-#: static/js/ui.js:6358
+#: static/js/ui.js:6356
 msgid "Non renseigné"
 msgstr "Nicht angegeben"
 
-#: static/js/ui.js:6396 templates/_filter_country_state.html:8
+#: static/js/ui.js:6394 templates/_filter_country_state.html:8
 msgid "Filtrer par pays"
 msgstr "Nach Land filtern"
 
-#: static/js/ui.js:6631 templates/menu_filtre.html:192
+#: static/js/ui.js:6629 templates/menu_filtre.html:201
 msgid "Filtrer par attribut"
 msgstr "Nach Attribut filtern"
 
-#: static/js/ui.js:6636 templates/menu_filtre.html:199
+#: static/js/ui.js:6634 templates/menu_filtre.html:208
 msgid "Filtrer par propriétaire"
 msgstr "Nach Owner filtern"
 
-#: static/js/ui.js:6786
-msgid "— Choisir —"
-msgstr "— Auswählen —"
+#: static/js/ui.js:6796
+#, python-brace-format
+msgid "Appliquer le préréglage « ${name} »"
+msgstr "Voreinstellung „${name}“ anwenden"
 
-#: static/js/ui.js:6786 templates/menu_filtre.html:83
-msgid "Aucun préréglage enregistré"
-msgstr "Keine Voreinstellungen gespeichert"
+#: static/js/ui.js:6802
+#, python-brace-format
+msgid "Renommer le préréglage « ${name} »"
+msgstr "Voreinstellung „${name}“ umbenennen"
 
-#: static/js/ui.js:6822
+#: static/js/ui.js:6810
+#, python-brace-format
+msgid "Supprimer le préréglage « ${name} »"
+msgstr "Voreinstellung „${name}“ löschen"
+
+#: static/js/ui.js:6849
 #, python-brace-format
 msgid "Nombre maximal de préréglages atteint (${max})."
 msgstr "Maximale Anzahl an Voreinstellungen erreicht (${max})."
 
-#: static/js/ui.js:6822 static/js/ui.js:6828 templates/guide.html:193
-#: templates/guide.html:483 templates/menu_filtre.html:81
-#: templates/menu_filtre.html:82 templates/menu_images.html:224
+#: static/js/ui.js:6849 static/js/ui.js:6855 static/js/ui.js:6878
+#: templates/guide.html:193 templates/guide.html:483
+#: templates/menu_filtre.html:85 templates/menu_images.html:224
 #: templates/menu_info_parcours.html:85 templates/menu_stats.html:384
 #: templates/menu_zones.html:77
 msgid "Préréglages"
 msgstr "Voreinstellungen"
 
-#: static/js/ui.js:6825
+#: static/js/ui.js:6852
 msgid "Nom du préréglage :"
 msgstr "Name der Voreinstellung:"
 
-#: static/js/ui.js:6828
+#: static/js/ui.js:6855 static/js/ui.js:6878
 #, python-brace-format
 msgid "Un préréglage « ${name} » existe déjà."
 msgstr "Eine Voreinstellung „${name}“ existiert bereits."
 
-#: static/js/ui.js:6879
+#: static/js/ui.js:6863
+#, python-brace-format
+msgid "Préréglage « ${name} » enregistré"
+msgstr "Voreinstellung „${name}“ gespeichert"
+
+#: static/js/ui.js:6875
+msgid "Nouveau nom du préréglage :"
+msgstr "Neuer Name der Voreinstellung:"
+
+#: static/js/ui.js:6885
+#, python-brace-format
+msgid "Préréglage renommé en « ${name} »"
+msgstr "Voreinstellung umbenannt in „${name}“"
+
+#: static/js/ui.js:6922
 #, python-brace-format
 msgid "Supprimer le préréglage « ${name} » ?"
 msgstr "Voreinstellung „${name}“ löschen?"
 
-#: static/js/ui.js:6880
+#: static/js/ui.js:6923
 msgid "Supprimer le préréglage"
 msgstr "Voreinstellung löschen"
 
-#: static/js/ui.js:8293
+#: static/js/ui.js:8336
 msgid "Pause non disponible pendant l'enregistrement - utilisez Arrêter"
 msgstr "Pause während der Aufnahme nicht verfügbar – verwenden Sie Stopp"
 
-#: static/js/ui.js:8938
+#: static/js/ui.js:8981
 msgid "Valeur requise."
 msgstr "Wert erforderlich."
 
-#: static/js/ui.js:8940
+#: static/js/ui.js:8983
 msgid "Format attendu : mm:ss (ex. 4:55)."
 msgstr "Erwartetes Format: mm:ss (z. B. 4:55)."
 
-#: static/js/ui.js:8941
+#: static/js/ui.js:8984
 msgid "Nombre attendu."
 msgstr "Zahl erwartet."
 
-#: static/js/ui.js:8942
+#: static/js/ui.js:8985
 msgid "La valeur doit être strictement positive."
 msgstr "Der Wert muss strikt positiv sein."
 
-#: static/js/ui.js:8944
+#: static/js/ui.js:8987
 #, python-brace-format
 msgid "Entre ${min} et ${max} jours/s."
 msgstr "Zwischen ${min} und ${max} Tagen/s."
 
-#: static/js/ui.js:8945
+#: static/js/ui.js:8988
 #, python-brace-format
 msgid "Entre ${min} et ${max} s."
 msgstr "Zwischen ${min} und ${max} s."
 
-#: static/js/ui.js:8946
+#: static/js/ui.js:8989
 #, python-brace-format
 msgid "Maximum ${max} s."
 msgstr "Maximal ${max} s."
 
-#: static/js/ui.js:8947
+#: static/js/ui.js:8990
 msgid "Entre 100 et 10000 ms."
 msgstr "Zwischen 100 und 10000 ms."
 
-#: static/js/ui.js:8948
+#: static/js/ui.js:8991
 msgid "Hors limites."
 msgstr "Außerhalb der Grenzen."
 
-#: static/js/ui.js:8949
+#: static/js/ui.js:8992
 msgid "Valeur invalide."
 msgstr "Ungültiger Wert."
 
-#: static/js/ui.js:9050
+#: static/js/ui.js:9093
 #, python-brace-format
 msgid "${n} jours/s"
 msgstr "${n} Tage/s"
 
-#: static/js/ui.js:9053
+#: static/js/ui.js:9096
 #, python-brace-format
 msgid "animation minimale ${d}"
 msgstr "minimale Animation ${d}"
 
-#: static/js/ui.js:9054
+#: static/js/ui.js:9097
 #, python-brace-format
 msgid "animation ${d}"
 msgstr "Animation ${d}"
 
-#: static/js/ui.js:9055
+#: static/js/ui.js:9098
 #, python-brace-format
 msgid "fin ${d}"
 msgstr "Ende ${d}"
 
-#: static/js/ui.js:9058
+#: static/js/ui.js:9101
 #, python-brace-format
 msgid "dont trajets de caméra ${d}"
 msgstr "davon Kamerafahrten ${d}"
 
-#: static/js/ui.js:9066
+#: static/js/ui.js:9109
 #, python-brace-format
 msgid "dont approche caméra ${d}"
 msgstr "davon Kamera-Annäherung ${d}"
 
-#: static/js/ui.js:9072
+#: static/js/ui.js:9115
 #, python-brace-format
 msgid "dont pauses caméra ${d}"
 msgstr "davon Kamerapausen ${d}"
 
-#: static/js/ui.js:9080
+#: static/js/ui.js:9123
 #, python-brace-format
 msgid "dont retour caméra ${d}"
 msgstr "davon Kamera-Rückkehr ${d}"
 
-#: static/js/ui.js:9082
+#: static/js/ui.js:9125
 #, python-brace-format
 msgid "+ ${d} additionnel"
 msgstr "+ ${d} zusätzlich"
 
-#: static/js/ui.js:9084
+#: static/js/ui.js:9127
 #, python-brace-format
 msgid "vidéo minimale ${d}"
 msgstr "minimales Video ${d}"
 
-#: static/js/ui.js:9085
+#: static/js/ui.js:9128
 #, python-brace-format
 msgid "vidéo ${d}"
 msgstr "Video ${d}"
 
-#: static/js/ui.js:9087
+#: static/js/ui.js:9130
 #, python-brace-format
 msgid "${n} images minimum"
 msgstr "mindestens ${n} Bilder"
 
-#: static/js/ui.js:9088
+#: static/js/ui.js:9131
 #, python-brace-format
 msgid "${n} images"
 msgstr "${n} Bilder"
 
-#: static/js/ui.js:9090
+#: static/js/ui.js:9133
 #, python-brace-format
 msgid "≈ ${n} jours par image"
 msgstr "≈ ${n} Tage pro Bild"
 
-#: static/js/ui.js:9097
+#: static/js/ui.js:9140
 #, python-brace-format
 msgid "${n} jours sans trouvaille regroupés"
 msgstr "${n} Tage ohne Fund gruppiert"
 
-#: static/js/ui.js:9098
+#: static/js/ui.js:9141
 #, python-brace-format
 msgid "${n} jour sans trouvaille regroupé"
 msgstr "${n} Tag ohne Fund gruppiert"
 
-#: static/js/ui.js:9123
+#: static/js/ui.js:9166
 #, python-brace-format
 msgid "Vidéo ~${d}"
 msgstr "Video ~${d}"
 
-#: static/js/ui.js:9131 templates/menu_animation.html:27
+#: static/js/ui.js:9174 templates/menu_animation.html:27
 msgid "musique incluse"
 msgstr "Musik eingeschlossen"
 
-#: static/js/ui.js:9132
+#: static/js/ui.js:9175
 msgid "sans musique"
 msgstr "ohne Musik"
 
-#: static/js/ui.js:9138
+#: static/js/ui.js:9181
 #, python-brace-format
 msgid "destination : ${d}"
 msgstr "Ziel: ${d}"
 
-#: static/js/ui.js:9177
+#: static/js/ui.js:9220
 #, python-brace-format
 msgid "Exemple : ${name}"
 msgstr "Beispiel: ${name}"
 
-#: static/js/ui.js:9180
+#: static/js/ui.js:9223
 msgid "Vide : nom du thème actif."
 msgstr "Leer: Name des aktiven Designs."
 
-#: static/js/ui.js:9212
+#: static/js/ui.js:9255
 msgid "La plage de dates est invalide ou vide."
 msgstr "Der Datumsbereich ist ungültig oder leer."
 
-#: static/js/ui.js:9213
+#: static/js/ui.js:9256
 msgid "Sélectionnez un fichier audio pour le mode « Sur la musique »."
 msgstr "Wählen Sie eine Audiodatei für den Modus „Zur Musik“."
 
-#: static/js/ui.js:9220
+#: static/js/ui.js:9263
 msgid "En attente de la lecture de la durée de la musique."
 msgstr "Warten auf das Auslesen der Musikdauer."
 
-#: static/js/ui.js:9231
+#: static/js/ui.js:9274
 #, python-brace-format
 msgid ""
 "Durée demandée (${req}) trop courte pour afficher chaque jour (minimum "
@@ -15448,7 +15468,7 @@ msgstr ""
 "Angeforderte Dauer (${req}) zu kurz, um jeden Tag anzuzeigen (Minimum "
 "${min}): ${app} angewendet."
 
-#: static/js/ui.js:9254
+#: static/js/ui.js:9297
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement. La "
 "durée et le nombre d'images affichés sont des minimums ; le résultat sera"
@@ -15458,7 +15478,7 @@ msgstr ""
 "angezeigte Dauer und Bildzahl sind Mindestwerte; das Ergebnis wird länger"
 " und kann die Musikdauer überschreiten."
 
-#: static/js/ui.js:9258
+#: static/js/ui.js:9301
 #, python-brace-format
 msgid ""
 "Les trajets de caméra dureraient ${travel}, trop pour la durée demandée :"
@@ -15469,7 +15489,7 @@ msgstr ""
 "Dauer: Sie werden beschleunigt, um ${applied} einzuhalten. Für ruhigere "
 "Bewegungen verringern Sie die Dynamik oder verlängern Sie das Video."
 
-#: static/js/ui.js:9263
+#: static/js/ui.js:9306
 #, python-brace-format
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement : "
@@ -15480,7 +15500,7 @@ msgstr ""
 "Ausschnitt fügen ${n} Fahrten etwa ${d} zum Video hinzu. Für eine exakte "
 "Dauer wählen Sie „Nach Dauer“ oder „Zur Musik“."
 
-#: static/js/ui.js:9279
+#: static/js/ui.js:9322
 #, python-brace-format
 msgid ""
 "${n} trajets de caméra mettront les dates en pause (+${d} au total) pour "
@@ -15491,7 +15511,7 @@ msgstr ""
 " bei seiner Anzeige im Ausschnitt liegt. Verringern Sie die Dynamik oder "
 "das Tempo, um dies zu vermeiden."
 
-#: static/js/ui.js:9326
+#: static/js/ui.js:9369
 #, python-brace-format
 msgid ""
 "Charge élevée : jusqu'à ~${n} flashs simultanés. Pistes : raccourcir la "
@@ -15500,7 +15520,7 @@ msgstr ""
 "Hohe Last: bis zu ~${n} gleichzeitige Blitze. Ansätze: Blitzdauer "
 "verkürzen, Animation verlangsamen oder den Bildmodus verwenden."
 
-#: static/js/ui.js:9330
+#: static/js/ui.js:9373
 #, python-brace-format
 msgid ""
 "${n} images à produire (~${d} en mode Images). Envisagez un fps plus bas "
@@ -15509,75 +15529,75 @@ msgstr ""
 "${n} Bilder zu erzeugen (~${d} im Bildmodus). Erwägen Sie eine niedrigere"
 " Bildrate oder eine kürzere Animation."
 
-#: static/js/ui.js:9524
+#: static/js/ui.js:9567
 msgid "Images de capture supprimées"
 msgstr "Aufnahmebilder gelöscht"
 
-#: static/js/ui.js:9524
+#: static/js/ui.js:9567
 msgid "Nettoyage"
 msgstr "Bereinigung"
 
-#: static/js/ui.js:9548
+#: static/js/ui.js:9591
 #, python-brace-format
 msgid "Dossier vidéo: ${folder}"
 msgstr "Videoordner: ${folder}"
 
-#: static/js/ui.js:9548 static/js/ui.js:9550 static/js/ui.js:9555
+#: static/js/ui.js:9591 static/js/ui.js:9593 static/js/ui.js:9598
 #: templates/menu_cards_parcours.html:31 templates/menu_cards_parcours.html:57
 msgid "Ouverture"
 msgstr "Öffnen"
 
-#: static/js/ui.js:9550
+#: static/js/ui.js:9593
 msgid "Impossible d’ouvrir le dossier vidéo"
 msgstr "Der Videoordner konnte nicht geöffnet werden"
 
-#: static/js/ui.js:9555
+#: static/js/ui.js:9598
 msgid "Erreur lors de l’ouverture du dossier vidéo"
 msgstr "Fehler beim Öffnen des Videoordners"
 
-#: static/js/ui.js:11944
+#: static/js/ui.js:11987
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Wählen Sie zuerst eine Audiodatei"
 
-#: static/js/ui.js:11994 templates/menu_animation.html:427
+#: static/js/ui.js:12037 templates/menu_animation.html:427
 msgid "Aucune musique sélectionnée"
 msgstr "Keine Musik ausgewählt"
 
-#: static/js/ui.js:12023
+#: static/js/ui.js:12066
 msgid "Non disponible"
 msgstr "Nicht verfügbar"
 
-#: static/js/ui.js:12050
+#: static/js/ui.js:12093
 msgid "Type inconnu"
 msgstr "Unbekannter Typ"
 
-#: static/js/ui.js:12052
+#: static/js/ui.js:12095
 msgid "Modifié"
 msgstr "Geändert"
 
-#: static/js/ui.js:12094
+#: static/js/ui.js:12137
 msgid "Erreur lors du chargement du fichier audio"
 msgstr "Fehler beim Laden der Audiodatei"
 
-#: static/js/ui.js:12121 static/js/ui.js:12522 static/js/ui.js:12664
+#: static/js/ui.js:12164 static/js/ui.js:12565 static/js/ui.js:12707
 msgid "Attendez la fin de l'enregistrement pour changer de musique."
 msgstr "Warten Sie das Ende der Aufnahme ab, um die Musik zu wechseln."
 
-#: static/js/ui.js:12246
+#: static/js/ui.js:12289
 msgid "Chargement de la musique..."
 msgstr "Musik wird geladen..."
 
-#: static/js/ui.js:12328
+#: static/js/ui.js:12371
 #, python-brace-format
 msgid "à partir de ${s}"
 msgstr "ab ${s}"
 
-#: static/js/ui.js:12343
+#: static/js/ui.js:12386
 #, python-brace-format
 msgid "Retirer « ${name} » des musiques récentes"
 msgstr "„${name}“ aus den letzten Musiken entfernen"
 
-#: static/js/ui.js:12364
+#: static/js/ui.js:12407
 msgid ""
 "Les musiques choisies sont copiées pour l'export ; les copies qui ne "
 "servent plus sont supprimées."
@@ -15585,52 +15605,52 @@ msgstr ""
 "Die gewählten Musiken werden für den Export kopiert; nicht mehr benötigte"
 " Kopien werden gelöscht."
 
-#: static/js/ui.js:12378
+#: static/js/ui.js:12421
 #, python-brace-format
 msgid "Copies des musiques : ${size}"
 msgstr "Kopien der Musiken: ${size}"
 
-#: static/js/ui.js:12407
+#: static/js/ui.js:12450
 msgid "La musique n'a pas pu être retirée."
 msgstr "Die Musik konnte nicht entfernt werden."
 
-#: static/js/ui.js:12487
+#: static/js/ui.js:12530
 #, python-brace-format
 msgid "Monter « ${name} »"
 msgstr "„${name}“ nach oben verschieben"
 
-#: static/js/ui.js:12488
+#: static/js/ui.js:12531
 #, python-brace-format
 msgid "Descendre « ${name} »"
 msgstr "„${name}“ nach unten verschieben"
 
-#: static/js/ui.js:12489
+#: static/js/ui.js:12532
 #, python-brace-format
 msgid "Retirer « ${name} » de l'enchaînement"
 msgstr "„${name}“ aus der Sequenz entfernen"
 
-#: static/js/ui.js:12527
+#: static/js/ui.js:12570
 msgid "Préparation de l'enchaînement…"
 msgstr "Sequenz wird vorbereitet…"
 
-#: static/js/ui.js:12546 static/js/ui.js:12579
+#: static/js/ui.js:12589 static/js/ui.js:12622
 msgid "Les morceaux n'ont pas pu être enchaînés."
 msgstr "Die Titel konnten nicht aneinandergereiht werden."
 
-#: static/js/ui.js:12598
+#: static/js/ui.js:12641
 msgid "Envoi du morceau…"
 msgstr "Titel wird gesendet…"
 
-#: static/js/ui.js:12605
+#: static/js/ui.js:12648
 msgid "Le morceau n'a pas pu être envoyé au serveur."
 msgstr "Der Titel konnte nicht an den Server gesendet werden."
 
-#: static/js/ui.js:12679
+#: static/js/ui.js:12722
 #, python-brace-format
 msgid "« ${name} » n'est plus disponible : elle a été retirée de la liste."
 msgstr "„${name}“ ist nicht mehr verfügbar: Sie wurde aus der Liste entfernt."
 
-#: static/js/ui.js:12849
+#: static/js/ui.js:12892
 msgid ""
 "Cette musique est illisible (format inconnu ou fichier endommagé) : elle "
 "ne sera pas ajoutée à la vidéo."
@@ -15638,7 +15658,7 @@ msgstr ""
 "Diese Musik ist nicht lesbar (unbekanntes Format oder beschädigte Datei):"
 " Sie wird dem Video nicht hinzugefügt."
 
-#: static/js/ui.js:12958
+#: static/js/ui.js:13001
 #, python-brace-format
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "${s} s Stille am Ende der Musik erkannt."
@@ -17149,7 +17169,7 @@ msgstr ""
 "Klick erneut anzuwenden;"
 
 #: templates/guide.html:193 templates/menu_data_evolution.html:140
-#: templates/menu_data_poses.html:70 templates/menu_filtre.html:89
+#: templates/menu_data_poses.html:70 templates/menu_filtre.html:98
 msgid "Réinitialiser tous les filtres"
 msgstr "Alle Filter zurücksetzen"
 
@@ -17157,7 +17177,7 @@ msgstr "Alle Filter zurücksetzen"
 msgid "repart de toutes vos caches."
 msgstr "setzt wieder auf alle Ihre Caches zurück."
 
-#: templates/guide.html:193 templates/menu_filtre.html:98
+#: templates/guide.html:193 templates/menu_filtre.html:107
 msgid "Exporter la sélection"
 msgstr "Auswahl exportieren"
 
@@ -17169,8 +17189,8 @@ msgstr "speichert die ausgewählten Caches in einer GPX- oder CSV-Datei."
 msgid "Sous les filtres, le réglage"
 msgstr "Unter den Filtern legt die Einstellung"
 
-#: templates/guide.html:194 templates/menu_filtre.html:219
-#: templates/menu_filtre.html:220
+#: templates/guide.html:194 templates/menu_filtre.html:228
+#: templates/menu_filtre.html:229
 msgid "Caches sans localisation (locationless)"
 msgstr "Caches ohne Standort (locationless)"
 
@@ -17608,16 +17628,16 @@ msgid "Renseignez la"
 msgstr "Geben Sie das"
 
 #: templates/guide.html:286 templates/menu_animation.html:86
-#: templates/menu_animation.html:87 templates/menu_filtre.html:126
-#: templates/menu_filtre.html:127 templates/menu_filtre.html:159
-#: templates/menu_filtre.html:160
+#: templates/menu_animation.html:87 templates/menu_filtre.html:135
+#: templates/menu_filtre.html:136 templates/menu_filtre.html:168
+#: templates/menu_filtre.html:169
 msgid "Date de début"
 msgstr "Startdatum"
 
 #: templates/guide.html:286 templates/menu_animation.html:116
-#: templates/menu_animation.html:117 templates/menu_filtre.html:135
-#: templates/menu_filtre.html:136 templates/menu_filtre.html:168
-#: templates/menu_filtre.html:169
+#: templates/menu_animation.html:117 templates/menu_filtre.html:144
+#: templates/menu_filtre.html:145 templates/menu_filtre.html:177
+#: templates/menu_filtre.html:178
 msgid "Date de fin"
 msgstr "Enddatum"
 
@@ -22703,57 +22723,61 @@ msgstr ""
 "Die Logs der anderen Spieler bleiben auf der Seite „Meine eigenen "
 "Caches“."
 
-#: templates/menu_filtre.html:86
-msgid "Enregistrer…"
-msgstr "Speichern…"
+#: templates/menu_filtre.html:91
+msgid "Aucun préréglage enregistré"
+msgstr "Keine Voreinstellungen gespeichert"
 
-#: templates/menu_filtre.html:101
+#: templates/menu_filtre.html:94
+msgid "Enregistrer la sélection courante…"
+msgstr "Aktuelle Auswahl speichern…"
+
+#: templates/menu_filtre.html:110
 msgid "GPX (.gpx)"
 msgstr "GPX (.gpx)"
 
-#: templates/menu_filtre.html:102
+#: templates/menu_filtre.html:111
 msgid "CSV (.csv)"
 msgstr "CSV (.csv)"
 
-#: templates/menu_filtre.html:117
+#: templates/menu_filtre.html:126
 msgid "Raccourcis de la période de découverte"
 msgstr "Schnellauswahl für den Entdeckungszeitraum"
 
-#: templates/menu_filtre.html:117 templates/menu_filtre.html:150
+#: templates/menu_filtre.html:126 templates/menu_filtre.html:159
 msgid "Raccourcis"
 msgstr "Schnellauswahl"
 
-#: templates/menu_filtre.html:119 templates/menu_filtre.html:152
+#: templates/menu_filtre.html:128 templates/menu_filtre.html:161
 #: templates/menu_images.html:92
 msgid "Tout"
 msgstr "Alle"
 
-#: templates/menu_filtre.html:129 templates/menu_filtre.html:138
-#: templates/menu_filtre.html:162 templates/menu_filtre.html:171
+#: templates/menu_filtre.html:138 templates/menu_filtre.html:147
+#: templates/menu_filtre.html:171 templates/menu_filtre.html:180
 msgid "Date par défaut (toutes les données)"
 msgstr "Standarddatum (alle Daten)"
 
-#: templates/menu_filtre.html:150
+#: templates/menu_filtre.html:159
 msgid "Raccourcis de la période de pose"
 msgstr "Schnellauswahl für den Versteckzeitraum"
 
-#: templates/menu_filtre.html:194
+#: templates/menu_filtre.html:203
 msgid "La cache doit porter tous les attributs choisis."
 msgstr "Der Cache muss alle gewählten Attribute tragen."
 
-#: templates/menu_filtre.html:204
+#: templates/menu_filtre.html:213
 msgid "Code ou nom de cache"
 msgstr "Cache-Code oder -Name"
 
-#: templates/menu_filtre.html:221
+#: templates/menu_filtre.html:230
 msgid "Comptées, sans point sur la carte"
 msgstr "Gezählt, ohne Punkt auf der Karte"
 
-#: templates/menu_filtre.html:222
+#: templates/menu_filtre.html:231
 msgid "Comptées et affichées sur la carte"
 msgstr "Gezählt und auf der Karte angezeigt"
 
-#: templates/menu_filtre.html:225
+#: templates/menu_filtre.html:234
 msgid ""
 "Leur position dans le fichier est fictive : affichée, elle trace un point"
 " là où vous n'êtes pas allé."
@@ -28598,4 +28622,10 @@ msgstr "Video erstellen"
 
 #~ msgid "Filtrage direct en base (fallback)..."
 #~ msgstr "Direktes Filtern in der Datenbank (Fallback)..."
+
+#~ msgid "— Choisir —"
+#~ msgstr "— Auswählen —"
+
+#~ msgid "Enregistrer…"
+#~ msgstr "Speichern…"
 

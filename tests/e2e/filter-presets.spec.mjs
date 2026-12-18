@@ -1,9 +1,12 @@
 // Préréglages nommés de filtres (panneau Filtres de l'onglet Données) :
 // localStorage « filterPresets » = { nom: sélection }, même forme que
 // « filtersSelection » sans la clé « sources » (les sources affichées sont
-// une préférence d'affichage globale, pas un filtre). Le nom est demandé par
-// window.prompt ; l'application rejoue le chemin de la restauration au
-// démarrage (restoreSelectedValues + refreshAttributeOwnerFilters).
+// une préférence d'affichage globale, pas un filtre). Menu unique
+// #filterPresetMenu : cliquer le nom applique, les icônes de la ligne
+// renomment (window.prompt) et suppriment (confirmation modale), l'entrée
+// de bas de menu enregistre la sélection courante. L'application rejoue le
+// chemin de la restauration au démarrage (restoreSelectedValues +
+// refreshAttributeOwnerFilters).
 import { expect, test } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,29 +92,42 @@ async function pickTraditionalAndMulti(page) {
   await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
 }
 
+// Ouvre le menu des préréglages et attend son affichage.
+async function openPresetMenu(page) {
+  await page.locator('#btnFilterPresets').click();
+  await expect(page.locator('#filterPresetMenu')).toBeVisible();
+}
+
 // Enregistre un préréglage : le nom passe par window.prompt, géré via
 // l'événement « dialog » (accept = saisie du nom).
 async function savePreset(page, name) {
   page.once('dialog', dialog => dialog.accept(name));
-  await page.locator('#btnSaveFilterPreset').click();
-  await expect(page.locator('#filterPresetSelect')).toHaveValue(name);
+  await openPresetMenu(page);
+  await page.locator('#filterPresetMenu [data-preset-save]').click();
+  await expect(page.locator(`#filterPresetMenu [data-preset-apply="${name}"]`)).toHaveCount(1);
+}
+
+// Applique un préréglage : clic sur son nom dans le menu.
+async function applyPreset(page, name) {
+  await openPresetMenu(page);
+  await page.locator(`#filterPresetMenu [data-preset-apply="${name}"]`).click();
 }
 
 const readPresets = page => page.evaluate(() => JSON.parse(localStorage.getItem('filterPresets') || '{}'));
 
 
-test('préréglages : enregistrer, appliquer après reset ; le select n\'est pas un filtre', async ({ page, request }) => {
+test('préréglages : enregistrer au menu, appliquer d\'un clic après reset', async ({ page, request }) => {
   await clearDb(request);
   await openReadyApp(page);
   await importFixture(page);
   await openDataSubTab(page, 'filters');
 
-  // Repos : rien à appliquer ni à supprimer, seul « Enregistrer… » est actif.
-  const presetSelect = page.locator('#filterPresetSelect');
-  await expect(presetSelect).toContainText('Aucun préréglage enregistré');
-  await expect(page.locator('#btnApplyFilterPreset')).toBeDisabled();
-  await expect(page.locator('#btnDeleteFilterPreset')).toBeDisabled();
-  await expect(page.locator('#btnSaveFilterPreset')).toBeEnabled();
+  // Repos : le menu affiche l'état vide, l'enregistrement est proposé.
+  await openPresetMenu(page);
+  await expect(page.locator('#filterPresetEmpty')).toBeVisible();
+  await expect(page.locator('#filterPresetEmpty')).toContainText('Aucun préréglage enregistré');
+  await expect(page.locator('#filterPresetMenu [data-preset-save]')).toBeEnabled();
+  await page.keyboard.press('Escape');
 
   await pickTraditionalAndMulti(page);
   await savePreset(page, 'Hors events');
@@ -122,21 +138,16 @@ test('préréglages : enregistrer, appliquer après reset ; le select n\'est pas
   expect(presets['Hors events'].type).not.toContain('Event Cache');
   expect('sources' in presets['Hors events']).toBe(false);
 
-  // Le select de préréglage n'est pas un filtre : pas de classe
-  // filter-select, et le reset ne le touche pas.
-  await expect(presetSelect).not.toHaveClass(/filter-select/);
-
+  // Le menu n'est pas un filtre : le reset ne touche pas aux préréglages.
   await page.locator('#btnResetAllFilters').click();
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 15_000 });
-  await expect(presetSelect).toHaveValue('Hors events');
+  await expect(page.locator('#filterPresetMenu [data-preset-apply="Hors events"]')).toHaveCount(1);
 
-  // Choisir un nom ne fait rien seul : l'application est explicite.
-  await presetSelect.selectOption('');
-  await expect(page.locator('#btnApplyFilterPreset')).toBeDisabled();
-  await presetSelect.selectOption('Hors events');
-
-  await page.locator('#btnApplyFilterPreset').click();
+  // Un clic sur le nom applique immédiatement — pas d'étape intermédiaire —
+  // et un toast confirme l'application.
+  await applyPreset(page, 'Hors events');
   await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
+  await expect(page.locator('.gcm-toast.show').last()).toContainText('Hors events');
 });
 
 
@@ -156,7 +167,7 @@ test('préréglages : la recherche texte fait partie de la sélection enregistr�
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 15_000 });
   await expect(search).toHaveValue('');
 
-  await page.locator('#btnApplyFilterPreset').click();
+  await applyPreset(page, 'Recherche multi');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 6', { timeout: 15_000 });
   await expect(search).toHaveValue('multi');
 });
@@ -171,19 +182,52 @@ test('préréglages : suppression avec confirmation', async ({ page, request }) 
   await pickTraditionalAndMulti(page);
   await savePreset(page, 'À supprimer');
 
-  await page.locator('#btnDeleteFilterPreset').click();
+  await openPresetMenu(page);
+  await page.locator('#filterPresetMenu [data-preset-delete="À supprimer"]').click();
   const modal = page.locator('.gcm-confirm-modal');
   await expect(modal).toBeVisible();
   await expect(modal).toContainText('À supprimer');
   await modal.locator('[data-gcm-role="confirm"]').click();
   await expect(modal).toBeHidden();
 
-  // Le select retombe sur le placeholder, les actions se désactivent.
-  await expect(page.locator('#filterPresetSelect')).toHaveValue('');
-  await expect(page.locator('#filterPresetSelect')).toContainText('Aucun préréglage enregistré');
-  await expect(page.locator('#btnApplyFilterPreset')).toBeDisabled();
-  await expect(page.locator('#btnDeleteFilterPreset')).toBeDisabled();
+  // La ligne a disparu du menu, l'état vide est de retour.
+  await expect(page.locator('#filterPresetMenu [data-preset-apply]')).toHaveCount(0);
+  await openPresetMenu(page);
+  await expect(page.locator('#filterPresetEmpty')).toBeVisible();
   expect(await readPresets(page)).toEqual({});
+});
+
+
+test('préréglages : renommage depuis le menu', async ({ page, request }) => {
+  await clearDb(request);
+  await openReadyApp(page);
+  await importFixture(page);
+  await openDataSubTab(page, 'filters');
+
+  await pickTraditionalAndMulti(page);
+  await savePreset(page, 'Ancien nom');
+  const avant = await readPresets(page);
+
+  // Le crayon de la ligne ouvre le prompt pré-rempli ; le nouveau nom
+  // reprend la sélection telle quelle.
+  page.once('dialog', dialog => {
+    expect(dialog.defaultValue()).toBe('Ancien nom');
+    dialog.accept('Nouveau nom');
+  });
+  await openPresetMenu(page);
+  await page.locator('#filterPresetMenu [data-preset-rename="Ancien nom"]').click();
+
+  const apres = await readPresets(page);
+  expect(Object.keys(apres)).toEqual(['Nouveau nom']);
+  expect(apres['Nouveau nom']).toEqual(avant['Ancien nom']);
+  await expect(page.locator('#filterPresetMenu [data-preset-apply="Ancien nom"]')).toHaveCount(0);
+  await expect(page.locator('#filterPresetMenu [data-preset-apply="Nouveau nom"]')).toHaveCount(1);
+
+  // Le préréglage renommé reste applicable.
+  await page.locator('#btnResetAllFilters').click();
+  await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 15_000 });
+  await applyPreset(page, 'Nouveau nom');
+  await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
 });
 
 
@@ -210,16 +254,12 @@ test('préréglages : le préréglage survit au rechargement sans s\'appliquer s
   await page.waitForFunction(() => window.mygcflowReady === true);
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 45_000 });
 
-  // Le préréglage est toujours proposé mais non appliqué (placeholder).
-  await expect(page.locator('#filterPresetSelect')).toHaveValue('');
-  await expect(page.locator('#filterPresetSelect option[value="Hors events"]')).toHaveCount(1);
+  // Le préréglage est toujours proposé dans le menu mais non appliqué.
+  await expect(page.locator('#filterPresetMenu [data-preset-apply="Hors events"]')).toHaveCount(1);
 
-  await page.locator('#filterPresetSelect').selectOption('Hors events');
-  await page.locator('#btnApplyFilterPreset').click();
+  await applyPreset(page, 'Hors events');
   await expect(page.locator('#filtersCounter')).toContainText('5 / 6', { timeout: 15_000 });
 });
-
-
 
 
 test('préréglage legacy : une sélection partielle couvrant l’inventaire reste explicite', async ({ page, request }) => {
@@ -241,8 +281,7 @@ test('préréglage legacy : une sélection partielle couvrant l’inventaire res
   await dismissFirstUseModal(page);
   await openDataSubTab(page, 'filters');
 
-  await page.locator('#filterPresetSelect').selectOption('TroisTypes');
-  await page.locator('#btnApplyFilterPreset').click();
+  await applyPreset(page, 'TroisTypes');
   for (const value of ['Traditional Cache', 'Multi-cache', 'Event Cache']) {
     expect(await optionSelected(page, 'selectType', value)).toBe(true);
   }
@@ -284,7 +323,7 @@ test('préréglages : un pays ou type apparu depuis leur création reste visible
   await page.waitForFunction(() => window.mygcflowReady === true);
   await dismissFirstUseModal(page);
   await openDataSubTab(page, 'filters');
-  await expect(page.locator('#filterPresetSelect option[value="Geo"]')).toHaveCount(1);
+  await expect(page.locator('#filterPresetMenu [data-preset-apply="Geo"]')).toHaveCount(1);
 
   // Réimport enrichi : l'Allemagne et son type Project APE (inconnu de la
   // liste statique) sont proposés décochés — la sélection vide reste
@@ -297,8 +336,7 @@ test('préréglages : un pays ou type apparu depuis leur création reste visible
   // Restauration par exclusions : la Belgique et les events sont décochés,
   // mais l'option apparue depuis (Allemagne, porteuse du type Project APE)
   // est cochée — les exclusions legacy s'appliquent sur l'offre courante.
-  await page.locator('#filterPresetSelect').selectOption('Geo');
-  await page.locator('#btnApplyFilterPreset').click();
+  await applyPreset(page, 'Geo');
   await expect(page.locator('#filtersCounter')).toContainText('3 / 4', { timeout: 15_000 });
   expect(await optionSelected(page, 'selectCountry', 'France')).toBe(true);
   expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);
@@ -326,8 +364,7 @@ test('préréglages : un pays ou type apparu depuis leur création reste visible
   // appliqué maintenant, il reste France-only — l'Allemagne, apparue
   // depuis, n'est JAMAIS cochée par une sélection explicite.
   await openDataSubTab(page, 'filters');
-  await page.locator('#filterPresetSelect').selectOption('France seule');
-  await page.locator('#btnApplyFilterPreset').click();
+  await applyPreset(page, 'France seule');
   await expect(page.locator('#filtersCounter')).toContainText('2 / 4', { timeout: 15_000 });
   expect(await optionSelected(page, 'selectCountry', 'France')).toBe(true);
   expect(await optionSelected(page, 'selectCountry', 'Belgique')).toBe(false);

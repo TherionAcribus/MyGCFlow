@@ -474,13 +474,13 @@ function updateFilterInfos() {
 // { nom: <sélection> }, même forme que « filtersSelection » sans la clé
 // « sources » (les sources affichées sont une préférence d'affichage globale,
 // pas un filtre de sélection). Constantes et vars déclarées ici, en tête de
-// module : refreshFilterPresetSelect() tourne pendant l'init (TDZ).
+// module : refreshFilterPresetMenu() tourne pendant l'init (TDZ).
 const FILTER_PRESETS_KEY = 'filterPresets';
 const FILTER_PRESET_NAME_MAX = 60;
 const FILTER_PRESETS_MAX = 20;
 // Éléments du groupe — absents des pages Évolution et Mes poses (le gabarit
 // menu_filtre.html n'y est pas inclus).
-var filterPresetSelect, btnApplyFilterPreset, btnSaveFilterPreset, btnDeleteFilterPreset;
+var filterPresetMenu, btnFilterPresets;
 var inputDaysPerSecond, inputTotalDuration, selectRhythmPreset;
 var inputExtraEndTime;
 var selectFlashMode, inputTimeFlash, inputSizeFlash, cpFlashColor, cpFlashBorderColor;
@@ -1403,18 +1403,15 @@ const publishedDatePickerEnd = document.getElementById('publishedDatePickerEnd')
     document.getElementById('activeFiltersBar')
         ?.addEventListener('click', onActiveFiltersBarClick);
 
-    // Préréglages nommés de filtres (mode principal uniquement). Le select
-    // n'est pas un filtre : choisir un nom ne fait qu'armer Appliquer/
-    // Supprimer — l'application est explicite.
-    filterPresetSelect = document.getElementById('filterPresetSelect');
-    btnApplyFilterPreset = document.getElementById('btnApplyFilterPreset');
-    btnSaveFilterPreset = document.getElementById('btnSaveFilterPreset');
-    btnDeleteFilterPreset = document.getElementById('btnDeleteFilterPreset');
-    if (filterPresetSelect) filterPresetSelect.addEventListener('change', syncFilterPresetButtons);
-    if (btnApplyFilterPreset) btnApplyFilterPreset.addEventListener('click', applyFilterPreset);
-    if (btnSaveFilterPreset) btnSaveFilterPreset.addEventListener('click', saveFilterPreset);
-    if (btnDeleteFilterPreset) btnDeleteFilterPreset.addEventListener('click', deleteFilterPreset);
-    refreshFilterPresetSelect();
+    // Préréglages nommés de filtres (mode principal uniquement) : menu
+    // unique — cliquer le nom applique, les icônes de la ligne renomment et
+    // suppriment, l'entrée de bas de menu enregistre la sélection courante.
+    // Reconstruit à chaque ouverture pour rester frais sans état local.
+    filterPresetMenu = document.getElementById('filterPresetMenu');
+    btnFilterPresets = document.getElementById('btnFilterPresets');
+    if (filterPresetMenu) filterPresetMenu.addEventListener('click', onFilterPresetMenuClick);
+    if (btnFilterPresets) btnFilterPresets.addEventListener('click', refreshFilterPresetMenu);
+    refreshFilterPresetMenu();
 
     // Capturer l'ordre et les libellés canoniques avant toute reconstruction
     // pilotée par les données (le partial statique est la référence métier).
@@ -5527,9 +5524,8 @@ function persistSelectedValues(values){
 // « filtersSelection » (collectSelectedValues) SANS la clé « sources » :
 // les sources affichées sont une préférence d'affichage globale (commentaire
 // en tête de menu_filtre.html), pas un filtre de sélection — un préréglage
-// ne doit pas les basculer. Le select du groupe n'est pas un filtre non
-// plus : pas de classe filter-select, hors collectSelectedValues,
-// filtersAreDefault et resetAllFilters.
+// ne doit pas les basculer. Le menu du groupe n'est pas un filtre non
+// plus : hors collectSelectedValues, filtersAreDefault et resetAllFilters.
 
 function loadFilterPresets() {
     // Validation légère : un contenu qui n'est pas un objet JSON (parse en
@@ -5547,45 +5543,76 @@ function writeFilterPresets(presets) {
     } catch (e) { console.warn('Persist filter presets error', e); }
 }
 
-// Repeuple le select des préréglages (ordre alpha insensible à la casse,
-// nom = value), préserve la valeur courante si elle existe encore et cale
-// l'état des boutons Appliquer/Supprimer sur la présence d'un choix.
-// Appelée à l'init et après chaque enregistrement/suppression.
-function refreshFilterPresetSelect() {
-    if (!filterPresetSelect) return;
-    const current = filterPresetSelect.value;
+// Reconstruit les lignes du menu (ordre alpha insensible à la casse) entre
+// l'en-tête et le séparateur : le nom applique au clic, les icônes de fin de
+// ligne renomment et suppriment — même motif que le menu « Configurations »
+// des panneaux de statistiques. L'entrée « Enregistrer la sélection
+// courante… » est statique dans le gabarit. Appelée à l'init, à chaque
+// ouverture du menu et après chaque enregistrement/renommage/suppression.
+function refreshFilterPresetMenu() {
+    if (!filterPresetMenu) return;
+    filterPresetMenu.querySelectorAll('[data-preset-entry]').forEach((el) => el.remove());
     const names = Object.keys(loadFilterPresets())
         .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-    filterPresetSelect.innerHTML = '';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = names.length ? t('— Choisir —') : t('Aucun préréglage enregistré');
-    // Liste vide : l'unique option est désactivée (rien à choisir) ; le
-    // bouton « Enregistrer… », toujours visible, reste la porte d'entrée.
-    placeholder.disabled = names.length === 0;
-    filterPresetSelect.appendChild(placeholder);
-    const frag = document.createDocumentFragment();
+    const empty = document.getElementById('filterPresetEmpty');
+    if (empty) empty.hidden = names.length > 0;
+    const sep = document.getElementById('filterPresetSep');
     for (const name of names) {
-        const opt = document.createElement('option');
-        opt.value = name;
-        opt.textContent = name;
-        frag.appendChild(opt);
+        const item = document.createElement('li');
+        item.className = 'd-flex align-items-center';
+        item.dataset.presetEntry = '';
+
+        const apply = document.createElement('button');
+        apply.type = 'button';
+        apply.className = 'dropdown-item text-truncate flex-grow-1';
+        apply.dataset.presetApply = name;
+        apply.textContent = name;
+        apply.title = t('Appliquer le préréglage « ${name} »', { name });
+
+        const rename = document.createElement('button');
+        rename.type = 'button';
+        rename.className = 'filter-preset-icon-btn';
+        rename.dataset.presetRename = name;
+        rename.title = t('Renommer le préréglage « ${name} »', { name });
+        rename.setAttribute('aria-label', rename.title);
+        rename.innerHTML = '<i class="ti ti-pencil" aria-hidden="true"></i>';
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'filter-preset-icon-btn filter-preset-delete';
+        del.dataset.presetDelete = name;
+        del.title = t('Supprimer le préréglage « ${name} »', { name });
+        del.setAttribute('aria-label', del.title);
+        del.innerHTML = '<i class="ti ti-trash" aria-hidden="true"></i>';
+
+        item.append(apply, rename, del);
+        sep?.before(item);
     }
-    filterPresetSelect.appendChild(frag);
-    if (names.includes(current)) filterPresetSelect.value = current;
-    syncFilterPresetButtons();
 }
 
-function syncFilterPresetButtons() {
-    const chosen = Boolean(filterPresetSelect && filterPresetSelect.value);
-    if (btnApplyFilterPreset) btnApplyFilterPreset.disabled = !chosen;
-    if (btnDeleteFilterPreset) btnDeleteFilterPreset.disabled = !chosen;
+function onFilterPresetMenuClick(event) {
+    const applyBtn = event.target.closest('[data-preset-apply]');
+    if (applyBtn) {
+        applyFilterPreset(applyBtn.dataset.presetApply);
+        return;
+    }
+    const renameBtn = event.target.closest('[data-preset-rename]');
+    if (renameBtn) {
+        renameFilterPreset(renameBtn.dataset.presetRename);
+        return;
+    }
+    const deleteBtn = event.target.closest('[data-preset-delete]');
+    if (deleteBtn) {
+        deleteFilterPreset(deleteBtn.dataset.presetDelete);
+        return;
+    }
+    if (event.target.closest('[data-preset-save]')) saveFilterPreset();
 }
 
-// « Enregistrer… » : le nom est demandé par window.prompt (pas de modale
-// pour si peu) — vide ou espaces = annulation silencieuse, doublon refusé,
-// ~20 préréglages max. La sélection enregistrée est la sélection COURANTE,
-// privée de « sources ».
+// « Enregistrer la sélection courante… » : le nom est demandé par
+// window.prompt (pas de modale pour si peu) — vide ou espaces = annulation
+// silencieuse, doublon refusé, ~20 préréglages max. La sélection enregistrée
+// est la sélection COURANTE, privée de « sources ».
 function saveFilterPreset() {
     const presets = loadFilterPresets();
     if (Object.keys(presets).length >= FILTER_PRESETS_MAX) {
@@ -5602,22 +5629,37 @@ function saveFilterPreset() {
     delete selection.sources;
     presets[name] = selection;
     writeFilterPresets(presets);
-    refreshFilterPresetSelect();
-    // Le nouveau préréglage devient le choix courant du select — retour
-    // visuel suffisant, pas de toast.
-    if (filterPresetSelect) filterPresetSelect.value = name;
-    syncFilterPresetButtons();
+    refreshFilterPresetMenu();
+    pkg.showToast?.(t('Préréglage « ${name} » enregistré', { name }));
 }
 
-// « Appliquer » : écrit la sélection du préréglage dans « filtersSelection »
-// puis rejoue le même chemin que la restauration au démarrage —
-// restoreSelectedValues pour les selects fixes, la recherche et les
-// datepickers ; refreshAttributeOwnerFilters relit « filtersSelection » pour
-// recocher Attributs/Propriétaire (leurs options sont déjà peuplées ici).
-// « sources » est réécrite avec la préférence courante pour garder à
+// Renommage : même prompt pré-rempli — vide ou nom inchangé = annulation
+// silencieuse, doublon refusé. La sélection enregistrée est reprise telle
+// quelle sous le nouveau nom.
+function renameFilterPreset(name) {
+    const presets = loadFilterPresets();
+    if (!Object.prototype.hasOwnProperty.call(presets, name)) return;
+    const next = (window.prompt(t('Nouveau nom du préréglage :'), name) || '').trim().slice(0, FILTER_PRESET_NAME_MAX);
+    if (!next || next === name) return;
+    if (Object.prototype.hasOwnProperty.call(presets, next)) {
+        pkg.showError(t('Un préréglage « ${name} » existe déjà.', { name: next }), t('Préréglages'));
+        return;
+    }
+    presets[next] = presets[name];
+    delete presets[name];
+    writeFilterPresets(presets);
+    refreshFilterPresetMenu();
+    pkg.showToast?.(t('Préréglage renommé en « ${name} »', { name: next }));
+}
+
+// Application au clic sur le nom : écrit la sélection du préréglage dans
+// « filtersSelection » puis rejoue le même chemin que la restauration au
+// démarrage — restoreSelectedValues pour les selects fixes, la recherche et
+// les datepickers ; refreshAttributeOwnerFilters relit « filtersSelection »
+// pour recocher Attributs/Propriétaire (leurs options sont déjà peuplées
+// ici). « sources » est réécrite avec la préférence courante pour garder à
 // « filtersSelection » sa forme habituelle.
-function applyFilterPreset() {
-    const name = filterPresetSelect ? filterPresetSelect.value : '';
+function applyFilterPreset(name) {
     if (!name) return;
     const preset = loadFilterPresets()[name];
     if (!preset || typeof preset !== 'object') return;
@@ -5629,11 +5671,11 @@ function applyFilterPreset() {
     updateAnimFilterInfo();
     updateFilterInfos();
     onSelectionChangedDebounced();
+    pkg.showToast?.(t('Préréglage « ${name} » appliqué', { name }));
 }
 
-// « Supprimer » : confirmation modale, retrait, puis retour au placeholder.
-function deleteFilterPreset() {
-    const name = filterPresetSelect ? filterPresetSelect.value : '';
+// Suppression : confirmation modale, retrait, menu reconstruit.
+function deleteFilterPreset(name) {
     if (!name) return;
     pkg.showConfirmation(
         t('Supprimer le préréglage « ${name} » ?', { name }),
@@ -5642,7 +5684,7 @@ function deleteFilterPreset() {
             const presets = loadFilterPresets();
             delete presets[name];
             writeFilterPresets(presets);
-            refreshFilterPresetSelect();
+            refreshFilterPresetMenu();
         },
         null,
         { danger: true, confirmText: t('Supprimer') }

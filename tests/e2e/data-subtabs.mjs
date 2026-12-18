@@ -3,7 +3,7 @@ import { expect } from './base-test.mjs';
 // Helper des sous-onglets de l'onglet Données (« Sources » /
 // « Filtres & affichage », lot « réorganisation Données »).
 // Un contrôle d'un pane fermé n'est pas visible : tout test qui interagit
-// avec les filtres (#selectType, datepickers, #filterPresetSelect, …) ou
+// avec les filtres (#selectType, datepickers, #filterPresetMenu, …) ou
 // les réglages d'affichage (#selectDiscoverySources, #checkDnfDisplay,
 // #checkOwnerDisplay) doit ouvrir le pane Filtres ; celui qui clique les
 // boutons des cartes sources (#file-input-btn*, #labs*, #gcLogs*, …) ou lit

@@ -70,21 +70,30 @@
          « filterPresets », même forme que « filtersSelection » SANS la clé
          sources — les sources affichées sont une préférence d'affichage
          globale, pas un filtre de sélection : un préréglage ne doit pas les
-         basculer). Le select n'est pas un filtre : pas de classe
-         filter-select, il n'entre ni dans collectSelectedValues ni dans
-         filtersAreDefault/resetAllFilters, et choisir un nom ne fait rien
-         tant qu'« Appliquer » n'est pas cliqué. Le bouton reset est
+         basculer). Menu unique : cliquer le nom d'un préréglage l'applique
+         immédiatement, les icônes crayon/corbeille de sa ligne le renomment
+         ou le suppriment, et l'entrée de bas de menu enregistre la sélection
+         courante. Le contenu du menu est reconstruit par
+         refreshFilterPresetMenu (ui.js) à chaque ouverture et après chaque
+         enregistrement/renommage/suppression. Le bouton reset est
          secondaire au repos ; data-filters-active sur #filterPanel (posé par
          bdd.js quand un filtre sort de l'état neutre) le repasse en rouge
          via ui_improvements.css. -->
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="filterPresetGroup">
-        <label for="filterPresetSelect" class="form-label mb-0 small">{{ _("Préréglages") }}</label>
-        <select id="filterPresetSelect" class="form-select form-select-sm" style="width:auto; min-width: 12rem;" aria-label="{{ _('Préréglages') }}">
-            <option value="">{{ _("Aucun préréglage enregistré") }}</option>
-        </select>
-        <button type="button" id="btnApplyFilterPreset" class="btn btn-sm btn-outline-primary" disabled>{{ _("Appliquer") }}</button>
-        <button type="button" id="btnSaveFilterPreset" class="btn btn-sm btn-outline-secondary">{{ _("Enregistrer…") }}</button>
-        <button type="button" id="btnDeleteFilterPreset" class="btn btn-sm btn-outline-danger" disabled>{{ _("Supprimer") }}</button>
+        <div class="dropdown" id="filterPresetDropdown">
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" id="btnFilterPresets" aria-expanded="false">
+                <i class="ti ti-bookmarks me-1" aria-hidden="true"></i>{{ _("Préréglages") }}
+            </button>
+            <ul class="dropdown-menu filter-preset-menu" id="filterPresetMenu">
+                <!-- Les lignes de préréglages sont insérées par
+                     refreshFilterPresetMenu (ui.js) avant #filterPresetSep :
+                     nom (clic = appliquer) + icônes renommer/supprimer. -->
+                <li id="filterPresetEmpty"><span class="dropdown-item-text text-muted small">{{ _("Aucun préréglage enregistré") }}</span></li>
+                <li id="filterPresetSep"><hr class="dropdown-divider"></li>
+                <li><button type="button" class="dropdown-item" data-preset-save>
+                    <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{{ _("Enregistrer la sélection courante…") }}</button></li>
+            </ul>
+        </div>
         <button type="button" id="btnResetAllFilters" class="btn btn-sm btn-outline-secondary ms-auto">
             <i class="ti ti-refresh me-1"></i>{{ _("Réinitialiser tous les filtres") }}
         </button>
