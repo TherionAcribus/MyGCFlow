@@ -45,6 +45,8 @@ images/
 parcours_photos/
 # Tuiles d'altitude téléchargées (paths.elevation_tiles_dir(), elevation.py).
 elevation_tiles/
+# Tuiles IGN relayées par le prototype de survol 3D (blueprints/proto3d.py).
+proto_tiles/
 
 # Runtimes de test laissés par un lancement manuel du harnais Playwright.
 .e2e_runtime*/
