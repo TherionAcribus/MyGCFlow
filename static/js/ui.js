@@ -189,6 +189,18 @@ const FILTER_OPTION_COUNT_DIMS = {
         : [featureOwner(p)].filter(Boolean) },
 };
 
+// Correspondance mode de préférence -> valeurs source_kind des features
+// GeoJSON. « geocaches » reste le défaut : installations existantes sans
+// Labs importés. Déclaré en tête de module : syncDiscoverySourcesHint —
+// appelé par updateFilterInfos pendant l'init, donc pendant l'évaluation
+// de ce fichier — passe par normalizeDiscoverySourcesMode ; une const plus
+// bas serait dans la TDZ (initUIElements s'exécute avant la fin du corps).
+const DISCOVERY_SOURCE_KINDS = {
+    geocaches: ['geocache'],
+    labs: ['lab'],
+    both: ['geocache', 'lab'],
+};
+
 // Capture une fois les options canoniques d'un select statique de filtre.
 // À appeler avant le premier peuplement dynamique ; les reconstructions
 // ultérieures réutilisent cet ordre et ces libellés même quand la liste est réduite aux
@@ -468,6 +480,38 @@ function onActiveFiltersBarClick(event) {
 function updateFilterInfos() {
     filterSelects().forEach(updateCompactFilterSummary);
     updateActiveFiltersBar();
+    syncDiscoverySourcesHint();
+}
+
+// Hint sous « Découvertes affichées » sur le rapport des Lab Caches aux
+// filtres sans équivalent Lab (difficulté, terrain, taille, attributs,
+// propriétaire — les Labs n'en portent pas de filtrable). Trois cas :
+// « labs » seuls : ces filtres sont désactivés, le hint l'explique en
+// permanence ; « both » : ils restent actifs pour les géocaches et les Labs
+// passent toujours — le hint n'apparaît que quand c'est pertinent, c.-à-d.
+// des Labs dans les données ET un de ces filtres actif ; sinon vide.
+// Centralisée ici : appelée par updateFilterInfos (chaque changement de
+// sélection), le mode « labs » inclus — applyDiscoverySourceMode finit
+// toujours par updateFilterInfos.
+function syncDiscoverySourcesHint() {
+    const hint = document.getElementById('discoverySourcesHint');
+    if (!hint) return;
+    const mode = getDiscoverySourcesMode();
+    if (mode === 'labs') {
+        hint.textContent = t("Difficulté, terrain, taille, attributs et propriétaire ne s'appliquent pas aux Lab Caches.");
+        return;
+    }
+    if (mode !== 'both') {
+        hint.textContent = '';
+        return;
+    }
+    const labsPresent = (pkg.baseGeojson?.features || [])
+        .some(f => f?.properties?.source_kind === 'lab');
+    const concerned = labsPresent && [selectDifficulty, selectTerrain, selectContainer, selectAttributes, selectOwners]
+        .some(sel => sel && selectedFilterValues(sel).length > 0);
+    hint.textContent = concerned
+        ? t('Difficulté, terrain, taille, attributs et propriétaire ne filtrent pas les Lab Caches affichés.')
+        : '';
 }
 
 // Préréglages nommés de filtres : localStorage « filterPresets » =
@@ -3407,14 +3451,8 @@ async function onLocationlessDisplayChange() {
 }
 
 // ---------- Sources affichées (géocaches / Lab Caches) -------------------
-// Correspondance mode de préférence -> valeurs source_kind des features
-// GeoJSON. « geocaches » reste le défaut : installations existantes sans
-// Labs importés.
-const DISCOVERY_SOURCE_KINDS = {
-    geocaches: ['geocache'],
-    labs: ['lab'],
-    both: ['geocache', 'lab'],
-};
+// DISCOVERY_SOURCE_KINDS est déclaré en tête de module (TDZ : le hint des
+// sources, appelé pendant l'init, passe par normalizeDiscoverySourcesMode).
 
 function normalizeDiscoverySourcesMode(mode) {
     return DISCOVERY_SOURCE_KINDS[mode] ? mode : 'geocaches';
@@ -3486,12 +3524,6 @@ function applyDiscoverySourceMode(mode) {
     if (panel) {
         if (labsOnly) panel.setAttribute('data-labs-only', '');
         else panel.removeAttribute('data-labs-only');
-    }
-    const hint = document.getElementById('discoverySourcesHint');
-    if (hint) {
-        hint.textContent = labsOnly
-            ? t('Difficulté, terrain, taille, attributs et propriétaire ne s\'appliquent pas aux Lab Caches.')
-            : '';
     }
     // Sélection de types explicite sans « Adventure Lab » : le cocher —
     // sinon l'écran serait vide en « Labs seuls ». Vide = neutre : rien à

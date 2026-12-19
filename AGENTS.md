@@ -1076,6 +1076,13 @@ Un appel depuis `initUIElements` vers un module listé plus loin dans
 `waitForFunction(() => window.mygcflowReady === true)`, avec en cascade des
 « Cannot access 'defaultGcColors' / 'lastDbHasData' before initialization »).
 Un tel module s'initialise lui-même en fin de fichier (cf. `stats_ui.js`).
+Même piège à l'intérieur d'ui.js : une `const` déclarée plus bas
+que le point d'init est dans la TDZ pendant l'évaluation — une fonction
+d'init qui l'atteint (ex. `syncDiscoverySourcesHint` →
+`DISCOVERY_SOURCE_KINDS`, 2026-12) interrompt le corps du module, et TOUTES
+les const/let situées après ne s'initialisent jamais (cascade de TDZ
+« DATE_PICKER_IDS »…). Déclarer ces const en tête de fichier, comme
+`FILTER_OPTION_COUNT_DIMS`.
 
 ## Filtrage 100 % client — pas de filtrage serveur
 
