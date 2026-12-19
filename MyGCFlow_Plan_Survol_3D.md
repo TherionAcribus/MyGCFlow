@@ -64,6 +64,26 @@ retenue au rechargement — remise à `false` par `resetParcoursSettings` des
 specs. Mesure : `preserveDrawingBuffer` sans coût visible sur la RTX
 (60 i/s, 0 saccade dans les deux cas). Spec `parcours-3d.spec.mjs`.
 
+**Lot 4 — lecture et saut en 3D (2026-12-19)** : en vue 3D, le crochet
+`camera` du moteur appelle `view3d.frame(currentQ, leadMs, msPerDay)` —
+seulement si `clock.running` (mapgl.js l'appelle à chaque rendu, repos
+compris ; au repos, vue d'ensemble libre). `frame` pose la caméra
+(trajectoire `createFollowCamera` sur `timelineSource`, refaite si le rythme
+change), le trait parcouru, la tête, les étapes atteintes, l'éclairage ;
+`parcoursEnd` → `view3d.rest()`. Plafond du relief calculé à l'arrivée des
+altitudes (clé `elev`) et refait après un redimensionnement (debounce
+150 ms). Nouveaux crochets du moteur (lifecycle_engine.mjs) :
+`playbackRate(ms)` — mapgl.js (`livePreviewRate`) en multiplie l'avance
+des dates et ralentit l'horloge live d'autant, met la musique en pause
+sous 0,5 et la recale sur l'instant de la vidéo à la reprise ; jamais en
+enregistrement — et `beforePlay()`, attendu par les boutons Prévisualiser
+(`clickStartAnimationPrepared` d'ui.js ; les lancements internes,
+`startPausedPreview`, restent immédiats). Bulles OpenLayers coupées en 3D
+(`popupAt` → null). Mesuré (montagne, RTX) : préparation 18 poses en
+1,3 s (cache chaud) à 5,6 s, lecture complète, 0,3 à 1,3 s de
+ralentissement, caméra redressée sur 55 % de la lecture, jamais sous le
+sol. Spec : test « lecture et saut » de `parcours-3d.spec.mjs`.
+
 ## 1. Choix
 
 1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Chargé seulement

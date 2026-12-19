@@ -5826,6 +5826,11 @@ body.parcours-photo-dragging * {
    cède la place à celle de MapLibre. */
 .parcours-3d-host { position: absolute; inset: 0; }
 .parcours-3d-map { width: 100%; height: 100%; }
+.parcours-3d-prepare {
+    position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3;
+    padding: 8px 14px; border-radius: 8px; background: rgba(20, 24, 30, .78); color: #fff;
+    font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
+}
 .ol-viewport.is-survol3d > .ol-layers { pointer-events: none; }
 .ol-viewport.is-survol3d .ol-attribution { display: none; }
 #parcours3dSettings[hidden] { display: none !important; }

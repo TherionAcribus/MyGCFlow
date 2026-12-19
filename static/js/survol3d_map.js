@@ -207,7 +207,8 @@ export function createSurvolMap(container, {
         setTint(light, on) {
             map.setPaintProperty('tint', 'fill-color', (on && light?.tint) || '#0c143a');
             map.setPaintProperty('tint', 'fill-opacity', (on && light?.tintOpacity) || 0);
-            map.setPaintProperty('basemap', 'raster-brightness-max', (on && light?.brightness) ?? 1);
+            // Éclairage coupé : luminosité normale (jamais `false`, refusé par MapLibre).
+            map.setPaintProperty('basemap', 'raster-brightness-max', on && Number.isFinite(light?.brightness) ? light.brightness : 1);
         },
 
         setTrail(points, color) {

@@ -1011,6 +1011,7 @@ export function parcoursImageScheduleCheck(schedule) {
 }
 
 function parcoursEnd() {
+    view3d.rest();
     endEvolution(clock);
     stopsPanel.markPlaying(null);
     setPlanVisible(true);
@@ -1141,6 +1142,10 @@ const PARCOURS_ENGINE = Object.freeze({
     titleText: parcoursTitleText,
     popupAt: parcoursPopupAt,
     recordingChapters: parcoursRecordingChapters,
+    // Vue 3D (parcours_3d.js) : vitesse de l'aperçu (ralentie tant que la
+    // carte 3D a des zones vides) et préparation de la carte avant lecture.
+    playbackRate: (ms) => view3d.playbackRate(ms),
+    beforePlay: () => view3d.beforePlay(),
 });
 
 
@@ -1160,7 +1165,15 @@ function beginCamera() { playCamera.begin(); }
 function endCamera() { playCamera.end(); }
 function cameraFollowing() { return playCamera.following(); }
 function bindCameraSuspension(map) { playCamera.bindSuspension(map); }
-function parcoursCamera(leadMs, msPerDay) { return playCamera.camera(leadMs, msPerDay); }
+// En vue 3D, la position de lecture pilote la caméra 3D (parcours_3d.js) :
+// la caméra 2D reste au repos sous la carte masquée.
+function parcoursCamera(leadMs, msPerDay) {
+    // mapgl.js appelle ce crochet à chaque rendu, repos compris : la 3D ne
+    // suit la position que pendant une lecture (en cours ou en pause) ; au
+    // repos, vue d'ensemble libre.
+    if (view3d.active()) return clock.running ? view3d.frame(currentQ, leadMs, msPerDay) : false;
+    return playCamera.camera(leadMs, msPerDay);
+}
 
 // Bouton flottant « Reprendre le suivi » : posé sur la carte dès qu'un geste
 // manuel suspend le suivi, retiré quand le suivi reprend ou que la lecture
@@ -2260,7 +2273,8 @@ const planMap = createParcoursPlan({
 
 function renderLayer(options) { planMap.render(options); }
 function setHoveredStop(stop) { planMap.setHoveredStop(stop); }
-function parcoursPopupAt(pixel) { return planMap.popupAt(pixel); }
+// Pas de bulle OpenLayers en vue 3D : la carte cliquée est la 3D.
+function parcoursPopupAt(pixel) { return view3d.active() ? null : planMap.popupAt(pixel); }
 function closeFan() { planMap.closeFan(); }
 
 // --- Relevé (tests) ---------------------------------------------------------------

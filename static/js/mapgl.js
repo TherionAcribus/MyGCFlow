@@ -3488,6 +3488,7 @@ export function startAnimation(restart=false) {
     // Reprise après pause : la pause écoulée ne fait plus partie du temps actif.
     if (livePausedAt !== null) livePauseOffsetMs += performance.now() - livePausedAt;
     livePausedAt = null;
+    stallMusicPaused = false;
     if (!restart) livePauseOffsetMs = 0;
     endHoldTimer.clear();
     if (!restart && isLifecyclePage()) {
@@ -3654,7 +3655,10 @@ export function startAnimation(restart=false) {
             // fitCameraTrackDayMs (pauses comprises), pas la préférence —
             // conservé après un saut, qui abandonne la piste.
             : (cameraTrack?.dayMs ?? seekDayMs ?? baseDayDuration);
-        animationAccMs += Math.min(ts - animationLastTs, dayDuration * Math.max(MAX_DAYS_PER_FRAME, maxDaysThisFrame));
+        // Vitesse imposée par le moteur (vue 3D du Parcours : ralentie tant
+        // que la carte a des zones vides) — aperçu seulement.
+        const previewRate = livePreviewRate(ts - animationLastTs);
+        animationAccMs += Math.min((ts - animationLastTs) * previewRate, dayDuration * Math.max(MAX_DAYS_PER_FRAME, maxDaysThisFrame));
         animationLastTs = ts;
 
         // Rattrape jusqu'à MAX_DAYS_PER_FRAME jours par frame — nécessaire dès que
@@ -3720,6 +3724,7 @@ export function stopAnimation(){
     }
     animationLastTs = null;
     livePausedAt = null;
+    stallMusicPaused = false;
     livePauseOffsetMs = 0;
     // La piste de caméra précalculée appartient à l'animation qui s'arrête,
     // comme tout trajet en cours : sans cela la vue continuerait de glisser.
@@ -3841,6 +3846,32 @@ export function stopAnimation(){
 
     // S'assurer que la popup est masquée
     try { hidePopup(); } catch(_) {}
+}
+
+// Vitesse de l'aperçu demandée par le moteur de la page (crochet
+// `playbackRate`, lifecycle_engine.mjs), jamais en enregistrement. Ralenti,
+// le temps « live » des animations ralentit d'autant (livePauseOffsetMs) ;
+// presque à l'arrêt, la musique se met en pause, puis reprend recalée sur
+// l'instant de la vidéo — sans quoi elle prendrait de l'avance.
+let stallMusicPaused = false;
+function livePreviewRate(rawMs) {
+    if (isRecording || isMediaRecording || !isLifecyclePage()) return 1;
+    let rate = 1;
+    try { rate = lifecycleEngine()?.playbackRate?.(rawMs); } catch (e) { console.warn('playbackRate error:', e); }
+    if (!Number.isFinite(rate) || rate >= 1) {
+        if (stallMusicPaused) {
+            stallMusicPaused = false;
+            try { pkg.seekBackgroundMusic?.(previewVideoMs(), { playing: true }); } catch (e) { console.warn(e); }
+        }
+        return 1;
+    }
+    rate = Math.max(0, rate);
+    livePauseOffsetMs += Math.max(0, rawMs) * (1 - rate);
+    if (rate < 0.5 && !stallMusicPaused) {
+        stallMusicPaused = true;
+        try { pauseBackgroundMusic(); } catch (e) { console.warn(e); }
+    }
+    return rate;
 }
 
 /**

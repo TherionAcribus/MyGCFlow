@@ -14,11 +14,19 @@ import {
     basemapDef, createSurvolMap, loadMapLibre, skySpec,
 } from './survol3d_map.js';
 import {
-    elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail,
+    elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
 } from './survol3d_route.mjs';
+import {
+    buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, terrainProbe,
+} from './survol3d_camera.mjs';
+import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
 
 const ELEVATION_CHUNK = 20000;
+// Retenue de la lecture quand une zone de la vue est vide : freinage doux
+// (constante de temps), jamais plus de MAX_HOLD_S d'affilée.
+const MAX_HOLD_S = 3;
+const RATE_TAU_S = 0.18;
 
 // Réglages 3D de la page (préférence `survol3d`) : contrôle → clé.
 const CONTROLS = Object.freeze({
@@ -51,6 +59,23 @@ export function createParcours3d(deps) {
     let overview = null;
     let error = null;
     let dataRevision = 0;
+    // Lecture : caméra (trajectoire calculée d'avance), état affiché.
+    let camera = null;
+    let terrainCeiling = null;
+    let terrainToken = 0;
+    let terrainPending = Promise.resolve();
+    let lastFrame = null;           // { q, leadMs, msPerDay } de la dernière pose
+    let progressShown = -1;
+    let headShown = null;
+    let reachedShown = -1;
+    let lastLightQ = -Infinity;
+    // Ralentissement de l'aperçu (zones vides) et préparation de la carte.
+    let rate = 1;
+    let holdFor = 0;
+    let heldSeconds = 0;
+    let preparing = false;
+    let preparedKey = null;
+    let preparation = null;
 
     const settings = () => ({ ...(window.userSettings?.survol3d || {}) });
     const exaggeration = () => (settings().terrain ? Number(settings().exaggeration) || 1 : 0);
@@ -154,9 +179,10 @@ export function createParcours3d(deps) {
             const table = elevationTable(timeline, await fetchElevations(elevationQuery(timeline)));
             if (revision !== dataRevision || !data) return;
             data.elevations = table;
-            data.source = timelineSource(timeline, { msPerQuantum: msPerQuantum || 100, elevations: table });
+            data.source = timelineSource(timeline, { msPerQuantum: data.source.msPerQuantum, elevations: table });
             computeOverview();
-            showOverview();
+            rebuildCamera();
+            if (!lastFrame) showOverview();
         } catch (err) {
             error = `altitudes : ${err.message}`;
         }
@@ -165,11 +191,217 @@ export function createParcours3d(deps) {
     function applyData() {
         if (!survolMap) return;
         survolMap.setTrail(data?.trail.points || [], trailColor());
-        survolMap.setProgress(0);
         survolMap.setStops(data?.stops || []);
-        survolMap.setHead(null);
         computeOverview();
+        rebuildCamera();
+        rest();
+    }
+
+    // --- Caméra et lecture --------------------------------------------------------
+
+    function cameraOptions() {
+        const values = settings();
+        const canvas = survolMap?.map.getCanvas();
+        return {
+            pitch: Number(values.pitch) || 62,
+            zoom: Number(values.zoom) || 15.5,
+            autoZoom: values.auto_zoom !== false,
+            orientation: values.orientation === 'north' ? 'north' : 'follow',
+            exaggeration: exaggeration(),
+            viewPx: Math.round(canvas?.clientWidth || 1200),
+            viewH: Math.round(canvas?.clientHeight || 800),
+        };
+    }
+
+    // Réglages dont dépend le plafond d'inclinaison (tout sauf l'inclinaison).
+    function terrainKey() {
+        const { pitch, ...rest } = cameraOptions();
+        // Altitudes comprises : sans elles le plafond n'est pas calculable, il
+        // doit l'être à leur arrivée.
+        return JSON.stringify({ ...rest, ms: data?.source.msPerQuantum, n: data?.trail.points.length, rev: dataRevision, elev: Boolean(data?.elevations) });
+    }
+
+    function fullCameraOptions() {
+        const opts = cameraOptions();
+        if (terrainCeiling?.key === terrainKey() && terrainCeiling.values) opts.pitchCeiling = terrainCeiling.values;
+        return opts;
+    }
+
+    // Trajectoire de la caméra recalculée ; le plafond d'inclinaison imposé
+    // par le relief suit en tâche de fond (`terrainPending`, attendu avant la
+    // lecture et la préparation).
+    function rebuildCamera() {
+        if (!data || !survolMap) { camera = null; return; }
+        camera = createFollowCamera(data.source, fullCameraOptions());
+        terrainPending = refreshTerrainCeiling();
+        reposeLast();
+    }
+
+    // En vallée, la caméra (derrière le point visé) peut tomber dans le
+    // relief : on lit le sol derrière chaque pose et on la redresse là où il
+    // le faut (docs/notes/survol-3d.md, « Montagne »).
+    async function refreshTerrainCeiling() {
+        const key = terrainKey();
+        if (terrainCeiling?.key === key) return;
+        const token = ++terrainToken;
+        let values = null;
+        if (exaggeration() > 0 && data?.elevations) {
+            try {
+                const track = buildCameraTrack(data.source, cameraOptions());
+                const probe = terrainProbe(track, { viewH: cameraOptions().viewH });
+                values = pitchCeiling(track, probe, await fetchElevations(probe.points));
+            } catch (err) {
+                error = `relief derrière la caméra : ${err.message}`;
+            }
+        }
+        if (token !== terrainToken || !data) return;
+        const pitch = cameraOptions().pitch;
+        terrainCeiling = {
+            key, values,
+            lowered: values ? values.filter((v) => v < pitch - 0.5).length / values.length : 0,
+            minPitch: values ? Math.min(pitch, ...values) : pitch,
+        };
+        camera = createFollowCamera(data.source, fullCameraOptions());
+        reposeLast();
+    }
+
+    function reposeLast() {
+        if (lastFrame) frame(lastFrame.q, lastFrame.leadMs, lastFrame.msPerDay);
+    }
+
+    // Rythme de la page changé (vitesse, durée imposée, musique) : la
+    // trajectoire est en secondes, refaite sur la nouvelle durée d'un quantum.
+    function ensureRhythm(msPerDay) {
+        const ms = Number(msPerDay);
+        if (!data || !(ms > 0) || Math.abs(ms - data.source.msPerQuantum) <= data.source.msPerQuantum * 0.005) return;
+        data.source = timelineSource(data.timeline, { msPerQuantum: ms, elevations: data.elevations });
+        camera = createFollowCamera(data.source, fullCameraOptions());
+        terrainPending = refreshTerrainCeiling();
+    }
+
+    // Image de la lecture à la position `q` (quanta fractionnaires) : caméra,
+    // trait parcouru, tête, étapes atteintes, éclairage. Appelée par le
+    // crochet `camera` du moteur de la page, en lecture comme après un saut ;
+    // `leadMs` : une image d'avance en capture image par image.
+    function frame(q, leadMs = 0, msPerDay = null) {
+        if (!active || !data || !survolMap) return false;
+        ensureRhythm(msPerDay);
+        if (!camera) camera = createFollowCamera(data.source, fullCameraOptions());
+        lastFrame = { q, leadMs, msPerDay };
+        const k = data.source.msPerQuantum / 1000;
+        const t = q * k + (Number(leadMs) || 0) / 1000;
+        survolMap.map.jumpTo(camera.pose(t, 0, overview));
+        const inIntro = t < data.source.introEnd;
+        const progress = inIntro ? 0 : trailProgressAt(data.trail, data.timeline, q);
+        if (progress !== progressShown) {
+            progressShown = progress;
+            survolMap.setProgress(progress);
+        }
+        const head = inIntro ? null : data.source.sample(t);
+        headShown = head ? [head.lon, head.lat] : null;
+        survolMap.setHead(headShown);
+        syncReached(inIntro ? -1 : reachedIndex(data.timeline, q));
+        syncLighting(q);
+        return true;
+    }
+
+    function syncReached(reached) {
+        if (reached < reachedShown) {
+            survolMap.clearReached();
+            reachedShown = -1;
+        }
+        for (let i = reachedShown + 1; i <= reached; i++) survolMap.setReached(i, true);
+        reachedShown = Math.max(reachedShown, reached);
+    }
+
+    // Éclairage selon l'heure de l'étape : au plus toutes les 2,5 quanta (la
+    // teinte change lentement).
+    function syncLighting(q) {
+        if (Math.abs(q - lastLightQ) < 2.5 && lastLightQ !== -Infinity) return;
+        lastLightQ = q;
+        const values = settings();
+        const light = values.lighting === true ? lightingAt(timelineStateAt(data.timeline, q)?.minutes) : null;
+        survolMap.setTint(light, values.lighting === true);
+        survolMap.setSky(light, values.sky !== false);
+    }
+
+    // Repos (avant la lecture, à son arrêt) : vue d'ensemble, rien de
+    // parcouru.
+    function rest() {
+        lastFrame = null;
+        lastLightQ = -Infinity;
+        if (!survolMap) return;
+        progressShown = 0;
+        survolMap.setProgress(0);
+        headShown = null;
+        survolMap.setHead(null);
+        survolMap.clearReached();
+        reachedShown = -1;
+        survolMap.setTint(null, false);
+        survolMap.setSky(null, settings().sky !== false);
         showOverview();
+    }
+
+    // Vitesse de l'aperçu (crochet `playbackRate` du moteur, appelé par
+    // mapgl.js à chaque image d'un aperçu, jamais en enregistrement) : 1, ou
+    // moins tant qu'une zone de la vue est vide — freinage doux, au plus
+    // MAX_HOLD_S d'affilée.
+    function playbackRate(rawMs) {
+        if (!active || !survolMap || settings().hold_tiles === false) {
+            rate = 1;
+            holdFor = 0;
+            return 1;
+        }
+        const dt = Math.max(0, Number(rawMs) || 0) / 1000;
+        const blank = survolMap.uncoveredTiles() > 0;
+        const wait = blank && holdFor < MAX_HOLD_S;
+        holdFor = blank ? holdFor + dt : 0;
+        const k = dt > 0 ? 1 - Math.exp(-dt / RATE_TAU_S) : 0;
+        rate += ((wait ? 0 : 1) - rate) * k;
+        if (rate > 0.995) rate = 1;
+        heldSeconds += dt * (1 - rate);
+        return rate;
+    }
+
+    // Tout ce qui change les tuiles demandées par la lecture.
+    function prepareKey() {
+        const canvas = survolMap.map.getCanvas();
+        return JSON.stringify({ cam: cameraOptions(), relief: terrainCeiling?.key === terrainKey(), base: resolvedBasemap(), w: canvas.width, h: canvas.height, rev: dataRevision, ms: data?.source.msPerQuantum });
+    }
+
+    // Préparation de la carte (crochet `beforePlay`, attendu avant un
+    // aperçu) : la caméra rejouée à vide, pose par pose, en attendant à
+    // chaque fois que la carte soit au repos — la lecture retrouve ensuite
+    // ses tuiles en mémoire. Faite une fois par jeu de réglages.
+    async function prepare({ force = false } = {}) {
+        if (!active || !data || !survolMap) return null;
+        await terrainPending;
+        const key = prepareKey();
+        if (!force && preparedKey === key) return preparation;
+        preparing = true;
+        const overlay = document.createElement('div');
+        overlay.className = 'parcours-3d-prepare';
+        overlay.setAttribute('role', 'status');
+        host?.append(overlay);
+        const poses = keyPoses(data.source, fullCameraOptions(), overview, { viewPx: survolMap.map.getCanvas().clientWidth });
+        const startedAt = performance.now();
+        let timeouts = 0;
+        try {
+            for (let i = 0; i < poses.length && active; i++) {
+                const { t: _t, ...pose } = poses[i];
+                survolMap.map.jumpTo(pose);
+                if (!(await survolMap.whenIdle(10_000))) timeouts += 1;
+                overlay.textContent = deps.t('Préparation de la carte… ${percent} %', { percent: Math.round(((i + 1) / poses.length) * 100) });
+            }
+        } finally {
+            preparing = false;
+            overlay.remove();
+        }
+        preparation = { poses: poses.length, seconds: (performance.now() - startedAt) / 1000, timeouts };
+        preparedKey = key;
+        if (lastFrame) reposeLast();
+        else showOverview();
+        return preparation;
     }
 
     function computeOverview() {
@@ -256,6 +488,10 @@ export function createParcours3d(deps) {
     function exit() {
         if (!active) return;
         active = false;
+        camera = null;
+        lastFrame = null;
+        terrainCeiling = null;
+        preparedKey = null;
         deps.getMap()?.un('change:size', onOlResize);
         restoreOl?.();
         restoreOl = null;
@@ -266,9 +502,20 @@ export function createParcours3d(deps) {
         syncButton();
     }
 
+    // Taille de la carte changée (disposition, panneau latéral, plein écran,
+    // capture haute résolution) : la trajectoire dépend de la taille de vue
+    // (zoom automatique, recul de la caméra) — refaite, après le dernier
+    // redimensionnement d'une rafale.
+    let resizeTimer = null;
     function onOlResize() {
         survolMap?.map.resize();
         computeOverview();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (!active) return;
+            rebuildCamera();
+            if (!lastFrame) showOverview();
+        }, 150);
     }
 
     async function setEnabled(enabled) {
@@ -350,7 +597,14 @@ export function createParcours3d(deps) {
                 else if (key === 'terrain' || key === 'exaggeration') {
                     applySettings();
                     computeOverview();
-                } else applySettings();
+                    rebuildCamera();
+                } else if (['pitch', 'zoom', 'auto_zoom', 'orientation'].includes(key)) {
+                    rebuildCamera();
+                } else if (key === 'sky' || key === 'lighting') {
+                    lastLightQ = -Infinity;
+                    if (lastFrame) reposeLast();
+                    else applySettings();
+                }
             });
         }
         syncButton();
@@ -362,6 +616,15 @@ export function createParcours3d(deps) {
         exit,
         setEnabled,
         active: () => active,
+        frame,
+        rest,
+        playbackRate,
+        prepare,
+        // Crochet `beforePlay` : la préparation si elle est demandée.
+        beforePlay() {
+            if (!active || settings().prepare === false) return null;
+            return prepare();
+        },
         // Vue 3D retenue (préférence) : rétablie au chargement de la page.
         restore() {
             if (settings().enabled === true && !active) void setEnabled(true);
@@ -394,6 +657,20 @@ export function createParcours3d(deps) {
                 olVisibleLayers: olMap ? olMap.getLayers().getArray().filter((l) => l.getVisible()).length : null,
                 olActiveInteractions: olMap ? olMap.getInteractions().getArray().filter((i) => i.getActive()).length : null,
                 hostFirst: Boolean(host && host.parentElement?.firstElementChild === host),
+                playing: Boolean(lastFrame),
+                q: lastFrame?.q ?? null,
+                progress: progressShown,
+                reachedShown,
+                head: headShown,
+                headPx: map && headShown ? map.project(headShown) : null,
+                centerPx: map ? map.project(map.getCenter()) : null,
+                clearance: survolMap?.cameraClearance() ?? null,
+                rate,
+                heldSeconds,
+                preparing,
+                preparation,
+                terrainCamera: terrainCeiling ? { lowered: terrainCeiling.lowered, minPitch: terrainCeiling.minPitch, current: terrainCeiling.key === terrainKey() } : null,
+                msPerQuantum: data?.source.msPerQuantum ?? null,
                 error,
             };
         },

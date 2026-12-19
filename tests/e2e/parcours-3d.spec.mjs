@@ -125,4 +125,59 @@ test.describe('page Parcours, vue 3D', () => {
       return pkg.getMap().getLayers().getArray()[i].getVisible();
     }, index)).toBe(true);
   });
+
+  test('lecture et saut en vue 3D : la position de lecture pilote la caméra 3D', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    // Aperçu : préparation de la carte d'abord, puis lecture jusqu'au bout.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(async () => (await view3d(page)).preparation?.poses ?? 0, { timeout: 120_000 }).toBeGreaterThan(2);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('playing');
+    await expect.poll(async () => (await view3d(page)).reachedShown, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
+    const during = await view3d(page);
+    expect(during.playing).toBe(true);
+    expect(during.camera.pitch).toBeGreaterThan(50);
+    expect(during.head).not.toBeNull();
+    // Pas de bulle OpenLayers sur la carte 3D.
+    expect(await page.evaluate(async () => (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine().popupAt([10, 10]))).toBeNull();
+    await expect.poll(playback, { timeout: 180_000 }).toBe('idle');
+    // Fin : retour au repos (vue d'ensemble, rien de parcouru).
+    const rest = await view3d(page);
+    expect(rest.playing).toBe(false);
+    expect(rest.progress).toBe(0);
+    expect(rest.reachedShown).toBe(-1);
+
+    // Saut en pause, comme la barre de chronologie : quantum q visé par sa
+    // date fictive (2000-01-01 + q).
+    const q = await page.evaluate(() => Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2]));
+    await page.evaluate(async (q) => {
+      const pkg = await import('/static/js/index.js');
+      pkg.startPausedPreview();
+      pkg.seekAnimationToDate(new Date(2000, 0, 1 + q));
+    }, q);
+    await expect.poll(async () => (await view3d(page)).q, { timeout: 30_000 }).toBeGreaterThanOrEqual(q - 1);
+    const sought = await view3d(page);
+    expect(sought.reachedShown).toBeGreaterThanOrEqual(2);
+    expect(sought.progress).toBeGreaterThan(0);
+    expect(sought.progress).toBeLessThan(1);
+    // Le point visé est au centre de la carte 3D (altitude fournie), la tête
+    // près de lui.
+    const dpr = await page.evaluate(() => window.devicePixelRatio);
+    const [w, h] = [sought.canvas.width / dpr, sought.canvas.height / dpr];
+    expect(Math.abs(sought.centerPx.x - w / 2)).toBeLessThan(40);
+    expect(Math.abs(sought.centerPx.y - h / 2)).toBeLessThan(40);
+    expect(Math.abs(sought.headPx.x - w / 2)).toBeLessThan(w * 0.25);
+    expect(Math.abs(sought.headPx.y - h / 2)).toBeLessThan(h * 0.25);
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback).toBe('idle');
+    expect(errors).toEqual([]);
+  });
 });

@@ -1608,7 +1608,7 @@ const inputSizeBorder = document.getElementById('inputSizeBorder');
 // ANIMATION DE LA CARTE
 // Boutons
 const btnStartAnimation = document.getElementById('btnStartAnimation');
-    if (btnStartAnimation) btnStartAnimation.addEventListener('click', clickStartAnimation);
+    if (btnStartAnimation) btnStartAnimation.addEventListener('click', clickStartAnimationPrepared);
 
 const btnRecordAnimation = document.getElementById('btnRecordAnimation');
     if (btnRecordAnimation) btnRecordAnimation.addEventListener('click', clickRecordAnimation);
@@ -1729,7 +1729,7 @@ const btnStopAnimation = document.getElementById('btnStopAnimation');
 
     const btnStartBar = document.getElementById('btnStartBar');
     if (btnStartBar) btnStartBar.addEventListener('click', () => {
-        clickStartAnimation();
+        clickStartAnimationPrepared();
     });
 
     const btnRecordBar = document.getElementById('btnRecordBar');
@@ -6972,6 +6972,24 @@ function showPauseStopButtons(){
     btnRecord.style.setProperty('display', 'none', 'important');
     btnPause.style.setProperty('display', 'inline-block', 'important');
     btnStop.style.setProperty('display', 'inline-block', 'important');
+}
+
+// Bouton Prévisualiser : la page peut préparer la carte avant la lecture
+// (crochet `beforePlay` du moteur — vue 3D du Parcours : tuiles chargées pose
+// par pose). Les lancements internes (saut depuis le repos, Espace sur la
+// barre) restent immédiats : ils attendent un état « playing » synchrone.
+let preparingPreview = false;
+async function clickStartAnimationPrepared() {
+    if (preparingPreview || !hasAnimationData()) return;
+    let preparation = null;
+    try { preparation = isLifecyclePage() ? lifecycleEngine()?.beforePlay?.() : null; } catch (e) { console.warn('beforePlay error:', e); }
+    if (preparation && typeof preparation.then === 'function') {
+        preparingPreview = true;
+        try { await preparation; } catch (e) { console.warn('beforePlay error:', e); } finally { preparingPreview = false; }
+        // Lancé ou enregistré entre-temps par un autre chemin : rien à faire.
+        if (previewPlaybackState() !== 'idle') return;
+    }
+    clickStartAnimation();
 }
 
 function clickStartAnimation(){

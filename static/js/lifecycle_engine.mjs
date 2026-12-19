@@ -63,6 +63,13 @@
 //   camera(leadMs, msPerDay)   pose la vue avant chaque rendu, après frameVars
 //                              ; leadMs = une image en capture image par image
 //                              (optionnel ; Parcours : caméra qui suit la tête)
+//   playbackRate(ms)           vitesse de l'aperçu à cette image (0..1,
+//                              optionnel ; jamais appelé en enregistrement ;
+//                              Parcours en vue 3D : ralentit tant que la
+//                              carte a des zones vides)
+//   beforePlay()               promesse attendue avant de lancer un aperçu
+//                              (optionnel ; Parcours en vue 3D : préparation
+//                              de la carte)
 //   namesPreview(features, round) étiquettes d'aperçu des pseudos des
 //                              visiteurs (optionnel ; Mes poses) ; step() peut
 //                              aussi renvoyer `names` (poses_names_model.mjs)
