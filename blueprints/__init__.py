@@ -9,6 +9,7 @@ from .media import media_bp
 from .parcours import parcours_bp
 from .poses import poses_bp
 from .profiles import profiles_bp
+from .proto3d import proto3d_bp
 from .statistics import statistics_bp
 from .tasks import tasks_bp
 
@@ -26,4 +27,5 @@ def register_blueprints(app):
     app.register_blueprint(media_bp)
     app.register_blueprint(images_bp)
     app.register_blueprint(profiles_bp)
+    app.register_blueprint(proto3d_bp)
     app.register_blueprint(tasks_bp)

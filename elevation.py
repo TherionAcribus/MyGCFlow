@@ -161,6 +161,20 @@ def _load_tiles(tiles, template: str) -> dict:
     return found
 
 
+MAX_TERRAIN_ZOOM = 15   # dernier niveau publié du jeu Terrarium
+
+
+def terrain_tile_png(z: int, x: int, y: int) -> bytes | None:
+    """Octets PNG d'une tuile Terrarium (même source et même cache disque que
+    les profils d'altitude), pour un affichage du relief dans le navigateur :
+    le seau AWS n'envoie pas d'en-tête CORS, une carte WebGL ne peut pas lire
+    ses tuiles directement. None hors grille ou si la tuile est indisponible
+    (prototype du survol 3D, docs/notes/survol-3d.md)."""
+    if not (0 <= z <= MAX_TERRAIN_ZOOM) or not (0 <= x < 2 ** z) or not (0 <= y < 2 ** z):
+        return None
+    return _fetch((z, x, y), _template())
+
+
 def clear_memory() -> None:
     """Oublie les tuiles décodées et les échecs (tests)."""
     with _lock:

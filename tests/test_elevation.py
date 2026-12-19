@@ -140,6 +140,12 @@ class ElevationTest(unittest.TestCase):
         self.assertAlmostEqual(values[0], 100, delta=0.2)
         self.assertAlmostEqual(values[1], 100 + 255 + 2 * 255, delta=0.2)
 
+    def test_terrain_tile_png_serves_the_tile_within_the_grid(self):
+        self.assertEqual(elevation.terrain_tile_png(12, 2100, 1400), self.tile.read_bytes())
+        self.assertEqual(elevation.terrain_tile_png(0, 0, 0), self.tile.read_bytes())
+        for z, x, y in [(16, 0, 0), (-1, 0, 0), (2, 4, 0), (2, 0, 4), (2, -1, 0)]:
+            self.assertIsNone(elevation.terrain_tile_png(z, x, y), (z, x, y))
+
 
 class ElevationRouteTest(_Base):
     def setUp(self):
@@ -157,6 +163,14 @@ class ElevationRouteTest(_Base):
         self.assertTrue(body["success"])
         self.assertEqual(len(body["elevations"]), 2)
         self.assertEqual(body["unavailable"], 0)
+
+    def test_prototype_terrain_tile_route(self):
+        response = self.client.get("/proto/terrain/12/2133/1460.png")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "image/png")
+        self.assertEqual(response.data, FIXTURE_TILE.read_bytes())
+        self.assertIn("immutable", response.headers["Cache-Control"])
+        self.assertEqual(self.client.get("/proto/terrain/16/0/0.png").status_code, 404)
 
     def test_route_rejects_invalid_points(self):
         response = self.post("/api/parcours/elevation", {"points": [[2.35]]})
