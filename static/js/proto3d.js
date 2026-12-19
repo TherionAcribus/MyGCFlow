@@ -13,14 +13,16 @@ import { reconstructWithEvidence } from './parcours_tracks.mjs';
 import { straightViaPaths } from './parcours_routing.mjs';
 import { plannedEffects } from './parcours_planned.mjs';
 import {
-    buildRoute, buildSchedule, createFollowCamera, formatClock, frameStats,
-    keyPoses, lightingAt, lineProgressAtKm, motionStats, pointAtKm, setRouteElevations, stateAt,
+    buildCameraTrack, buildRoute, buildSchedule, createFollowCamera, formatClock, frameStats,
+    keyPoses, lightingAt, lineProgressAtKm, motionStats, pitchCeiling, pointAtKm, setRouteElevations, stateAt,
+    terrainProbe,
 } from './proto3d_path.mjs';
 
 const maplibregl = window.maplibregl;
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 
+const EOX_ATTR_2016 = '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (données Copernicus Sentinel modifiées 2016 et 2017)';
 const EOX_ATTR = '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (données Copernicus Sentinel modifiées 2020)';
 const STADIA_ATTR = '© <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const IGN_ATTR = '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> – Géoplateforme';
@@ -32,7 +34,10 @@ const ign = (layer) => `/proto/tiles/ign/${layer}/{z}/{x}/{y}`;
 const BASEMAPS = {
     stadiaOutdoors: { label: 'Stadia Outdoors (monde)', url: 'https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}@2x.png', tileSize: 256, maxzoom: 20, attribution: STADIA_ATTR },
     stamenTerrain: { label: 'Stamen Terrain (monde)', url: 'https://tiles.stadiamaps.com/tiles/stamen_terrain/{z}/{x}/{y}@2x.png', tileSize: 256, maxzoom: 18, attribution: STADIA_ATTR },
-    eoxSatellite: { label: 'Satellite Sentinel-2 (monde, 10 m)', url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', tileSize: 256, maxzoom: 15, attribution: EOX_ATTR },
+    eoxSatellite: { label: 'Satellite Sentinel-2 2020 (monde, 10 m, non commercial)', url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', tileSize: 256, maxzoom: 15, attribution: EOX_ATTR },
+    // Millésime 2016 : CC BY 4.0, usage commercial permis (les suivants sont
+    // CC BY-NC-SA 4.0).
+    eoxSatellite2016: { label: 'Satellite Sentinel-2 2016 (monde, 10 m, CC BY)', url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', tileSize: 256, maxzoom: 15, attribution: EOX_ATTR_2016 },
     ignOrtho: { label: 'IGN photos aériennes (France)', url: ign('ortho'), tileSize: 256, maxzoom: 19, attribution: IGN_ATTR },
     ignPlan: { label: 'Plan IGN (France)', url: ign('plan'), tileSize: 256, maxzoom: 19, attribution: IGN_ATTR },
     osm: { label: 'OpenStreetMap (usage modéré !)', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
@@ -80,6 +85,8 @@ const metrics = {
     heldSeconds: 0,
     // Poses réellement affichées pendant la lecture (motionStats).
     poses: [],
+    // Hauteur de la caméra au-dessus du sol rendu (m), image par image.
+    clearance: [],
     renders: 0,
     renderStartedAt: performance.now(),
     tilesBySource: {},
@@ -245,20 +252,27 @@ function exaggeration() {
 // Altitudes des points de la route, par l'API du profil d'altitude (mêmes
 // tuiles Terrarium, zoom 12) : déterministes, indépendantes des tuiles
 // chargées par la carte.
-async function loadRouteElevations(route) {
+// Altitudes du sol (m) de points [lon, lat], par lots (même API et même
+// cache disque que les profils d'altitude).
+async function fetchElevations(points) {
     const values = [];
     const CHUNK = 20000;
+    for (let i = 0; i < points.length; i += CHUNK) {
+        const response = await fetch('/api/parcours/elevation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ points: points.slice(i, i + CHUNK) }),
+        });
+        const body = await response.json();
+        if (!response.ok || !Array.isArray(body.elevations)) throw new Error(body.message || response.status);
+        values.push(...body.elevations);
+    }
+    return values;
+}
+
+async function loadRouteElevations(route) {
     try {
-        for (let i = 0; i < route.points.length; i += CHUNK) {
-            const response = await fetch('/api/parcours/elevation', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ points: route.points.slice(i, i + CHUNK) }),
-            });
-            const body = await response.json();
-            if (!response.ok || !Array.isArray(body.elevations)) throw new Error(body.message || response.status);
-            values.push(...body.elevations);
-        }
+        const values = await fetchElevations(route.points);
         setRouteElevations(route, values);
         return values.filter((v) => Number.isFinite(v)).length;
     } catch (error) {
@@ -342,6 +356,7 @@ async function rebuildRoute() {
     const known = await loadRouteElevations(route);
     state.route = route;
     rebuildSchedule();
+    await state.terrainPending;
     ensureNumberImages(route);
     map.getSource('route').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.points.length >= 2 ? route.points : [] } });
     map.getSource('stops').setData({
@@ -361,15 +376,61 @@ async function rebuildRoute() {
 
 function rebuildSchedule() {
     state.schedule = buildSchedule(state.route, { durationS: Number($('protoDuration').value) });
-    state.camera = createFollowCamera(state.route, state.schedule, cameraOptions());
+    rebuildCamera();
 }
 
 // Trajectoire de la caméra recalculée (réglage, relief, taille de la vue) ;
 // la pose ne dépend que de l'instant, la lecture continue sans à-coup de
-// lissage.
+// lissage. Le plafond d'inclinaison imposé par le relief suit, en tâche de
+// fond (`state.terrainPending`, attendu avant lecture, préparation et
+// capture).
 function rebuildCamera() {
     if (!state.route || !state.schedule) return;
-    state.camera = createFollowCamera(state.route, state.schedule, cameraOptions());
+    state.camera = createFollowCamera(state.route, state.schedule, fullCameraOptions());
+    if (!state.playing) seek(state.t);
+    state.terrainPending = refreshTerrainCeiling();
+}
+
+// Réglages dont dépend le plafond d'inclinaison (tout sauf l'inclinaison).
+function terrainKey() {
+    const { pitch, ...rest } = cameraOptions();
+    return JSON.stringify({ ...rest, p: state.parcoursId, d: state.dayIndex, dur: state.schedule?.duration, n: state.route?.points.length });
+}
+
+function fullCameraOptions() {
+    const opts = cameraOptions();
+    if (state.terrainCeiling?.key === terrainKey() && state.terrainCeiling.values) opts.pitchCeiling = state.terrainCeiling.values;
+    return opts;
+}
+
+// La caméra se tient derrière le point visé : en montagne, ce point peut
+// tomber dans le relief. On lit l'altitude du sol derrière chaque pose et on
+// redresse la caméra là où il le faut (pitchCeiling).
+async function refreshTerrainCeiling() {
+    const key = terrainKey();
+    if (state.terrainCeiling?.key === key) return;
+    const token = (state.terrainToken || 0) + 1;
+    state.terrainToken = token;
+    let values = null;
+    if (exaggeration() > 0 && params.get('terrainCam') !== '0') {
+        try {
+            const track = buildCameraTrack(state.route, state.schedule, cameraOptions());
+            const probe = terrainProbe(track, { viewH: cameraOptions().viewH });
+            const elevations = await fetchElevations(probe.points);
+            values = pitchCeiling(track, probe, elevations);
+        } catch (error) {
+            metrics.errors.push(`relief derrière la caméra : ${error.message}`);
+        }
+    }
+    if (token !== state.terrainToken) return;
+    const pitch = cameraOptions().pitch;
+    state.terrainCeiling = {
+        key, values,
+        // Part de la lecture où la caméra est redressée, et de combien au plus.
+        lowered: values ? values.filter((v) => v < pitch - 0.5).length / values.length : 0,
+        minPitch: values ? Math.min(pitch, ...values) : pitch,
+    };
+    state.camera = createFollowCamera(state.route, state.schedule, fullCameraOptions());
     if (!state.playing) seek(state.t);
 }
 
@@ -377,8 +438,10 @@ function cameraOptions() {
     return {
         pitch: Number($('protoPitch').value), zoom: Number($('protoZoom').value), autoZoom: $('protoAutoZoom').checked,
         orientation: $('protoOrientation').value, exaggeration: exaggeration(),
-        // Le zoom automatique vise un glissement en largeurs de vue.
+        // Le zoom automatique vise un glissement en largeurs de vue ; la
+        // hauteur fixe la distance de la caméra (plafond imposé par le relief).
         viewPx: Math.round(map.getCanvas().clientWidth || 1200),
+        viewH: Math.round(map.getCanvas().clientHeight || 800),
     };
 }
 
@@ -490,6 +553,17 @@ function uncoveredTiles(sourceId = 'basemap') {
     return uncovered;
 }
 
+// Hauteur de la caméra au-dessus du sol rendu sous elle (m) : négative =
+// caméra dans le relief (texture étirée à l'écran).
+function cameraClearance() {
+    if (!map.getTerrain()) return null;
+    // MapLibre 5 : position de la caméra par le transform (pas de
+    // getFreeCameraOptions).
+    const transform = map.transform;
+    const ground = map.queryTerrainElevation(transform.getCameraLngLat());
+    return ground === null || ground === undefined ? null : transform.getCameraAltitude() - ground;
+}
+
 // Retenue maximale de l'horloge pour une même attente : au-delà, la lecture
 // repart quoi qu'il arrive (tuile qui n'arrive jamais).
 const MAX_HOLD_S = 3;
@@ -523,7 +597,8 @@ function tick(now) {
     const s = applyState(dt);
     const frameDt = state.lastFrameNow === undefined || state.lastFrameNow === null ? 0 : (now - state.lastFrameNow) / 1000;
     state.lastFrameNow = now;
-    if (s && s.phase !== 'intro') metrics.poses.push({ dt: frameDt, center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), head: state.head });
+    if (s && s.phase !== 'intro') metrics.clearance.push(cameraClearance());
+    if (s && s.phase !== 'intro') metrics.poses.push({ dt: frameDt, center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), head: state.head });
     if (s?.done) {
         pause();
         state.onEnd?.();
@@ -535,6 +610,7 @@ function tick(now) {
 async function play({ prepareFirst = true } = {}) {
     if (!state.route || state.playing || state.preparing) return;
     if (state.t >= state.schedule.duration) seek(0);
+    await state.terrainPending;
     if (prepareFirst && $('protoPrepareAuto').checked) {
         const resumeAt = state.t;
         await prepare();
@@ -641,6 +717,8 @@ async function recordRealtime({ maxSeconds = null, save = true } = {}) {
     if (state.capture.phase === 'running' || !state.route) return null;
     const size = captureSize();
     const restore = beginCaptureLayout(size);
+    // Nouvelle taille de vue : la caméra et son plafond sont recalculés.
+    await state.terrainPending;
     const out = document.createElement('canvas');
     out.width = size.w;
     out.height = size.h;
@@ -701,6 +779,7 @@ function resetPlayCounters() {
     metrics.blankMovingFrames = 0;
     metrics.heldSeconds = 0;
     metrics.poses = [];
+    metrics.clearance = [];
 }
 
 // Tout ce qui change les tuiles demandées par la lecture : une préparation
@@ -709,6 +788,7 @@ function prepareKey() {
     const canvas = map.getCanvas();
     return JSON.stringify({
         p: state.parcoursId, d: state.dayIndex, dur: state.schedule?.duration, cam: cameraOptions(),
+        relief: state.terrainCeiling?.key === terrainKey(),
         base: $('protoBasemap').value, terrain: exaggeration(), w: canvas.width, h: canvas.height,
         shade: $('protoHillshade').checked,
     });
@@ -729,7 +809,8 @@ async function prepare({ force = false } = {}) {
     pause();
     state.preparing = true;
     const overlay = $('protoPrepareOverlay');
-    const poses = keyPoses(state.route, state.schedule, cameraOptions(), state.overview,
+    await state.terrainPending;
+    const poses = keyPoses(state.route, state.schedule, fullCameraOptions(), state.overview,
         { viewPx: map.getCanvas().clientWidth });
     overlay.hidden = false;
     const startedAt = performance.now();
@@ -787,6 +868,8 @@ async function recordFrames({ seconds = 8, fps = 30, save = true } = {}) {
     pause();
     const size = captureSize();
     const restore = beginCaptureLayout(size);
+    // Nouvelle taille de vue : la caméra et son plafond sont recalculés.
+    await state.terrainPending;
     map.setPaintProperty('basemap', 'raster-fade-duration', 0);
     const out = document.createElement('canvas');
     out.width = size.w;
@@ -961,7 +1044,7 @@ window.proto3d = {
     // Données de la lecture en cours, pour les mesures hors rendu
     // (cameraMotion de proto3d_path.mjs).
     debugInputs() {
-        return { route: state.route, schedule: state.schedule, cameraOptions: cameraOptions(), overview: state.overview, viewPx: map.getCanvas().clientWidth };
+        return { route: state.route, schedule: state.schedule, cameraOptions: fullCameraOptions(), overview: state.overview, viewPx: map.getCanvas().clientWidth };
     },
     snapshot() {
         const route = state.route;
@@ -998,6 +1081,12 @@ window.proto3d = {
             blankMovingFrames: metrics.blankMovingFrames,
             uncovered: uncoveredTiles(),
             heldSeconds: metrics.heldSeconds,
+            clearance: metrics.clearance.length ? {
+                frames: metrics.clearance.length,
+                underground: metrics.clearance.filter((c) => c !== null && c < 0).length,
+                min: Math.min(...metrics.clearance.filter((c) => c !== null)),
+            } : null,
+            terrainCamera: state.terrainCeiling ? { lowered: state.terrainCeiling.lowered, minPitch: state.terrainCeiling.minPitch, current: state.terrainCeiling.key === terrainKey() } : null,
             motion: metrics.poses.length > 2 ? motionStats(metrics.poses, map.getCanvas().clientWidth) : null,
             preparation: state.preparation,
             preparing: state.preparing,

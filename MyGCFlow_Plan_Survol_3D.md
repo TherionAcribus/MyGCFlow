@@ -22,7 +22,30 @@ Ce que le prototype a établi :
 ## 0. État d'avancement
 
 Prototype livré (page autonome `/proto/survol-3d`, non reliée à l'interface,
-non traduite). Aucun lot de ce plan n'est commencé.
+non traduite).
+
+**Lot 0 en cours (2026-12-19)** — trois points sur quatre levés :
+
+- **Parcours en montagne** : fait (11 caches autour de Chamonix, runtime
+  isolé). Il a révélé un vrai défaut, corrigé dans le prototype : la caméra
+  passait sous le sol sur 20 % des images ; désormais 0 %, en se redressant
+  en douceur (plafond d'inclinaison calculé sur le relief, voir la note
+  `docs/notes/survol-3d.md`, « Montagne »). Le rendu IGN en relief y est
+  le plus convaincant de tous les essais.
+- **Stadia** : l'offre gratuite couvre le développement et l'usage non
+  commercial — le cas de MyGCFlow. Sans clé, depuis `localhost`, ça marche
+  mais avec des limites de débit strictes (préparations de 3 à 5 min
+  constatées) ; avec une clé gratuite propre à chaque utilisateur,
+  200 000 crédits par mois à 1 crédit la tuile, soit ~20 à 40 survols
+  préparés et exportés par mois. Piste : un champ « clé Stadia » facultatif
+  dans les réglages. Ne PAS relayer Stadia avec un cache disque comme l'IGN
+  sans avoir lu leurs conditions sur la mise en cache.
+- **Sentinel-2 cloudless** : les millésimes 2018 et suivants (dont le 2020
+  du prototype) sont CC BY-NC-SA 4.0, non commerciaux ; le millésime **2016
+  est CC BY 4.0** (attribution seulement), proposé à côté dans le
+  prototype pour comparer : rendu très proche, un peu plus de neige.
+- **PC modeste** : reste à faire par l'utilisateur (le poste de dev n'a que
+  la RTX 5070 Ti, aucune carte graphique intégrée à simuler).
 
 ## 1. Choix proposés (à valider)
 

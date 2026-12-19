@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     angleDelta, bearingDeg, buildRoute, buildSchedule, cameraMotion, createFollowCamera, elevationAtKm, frameStats,
-    gaussianSmooth, headingAtKm, keyPoses, lightingAt, lineProgressAtKm, pathUntilKm, pointAtKm, setRouteElevations, stateAt, targetZoom, viewWidthKm,
+    buildCameraTrack, cameraDistanceM, gaussianSmooth, headingAtKm, pitchCeiling, terrainProbe, keyPoses, lightingAt, lineProgressAtKm, pathUntilKm, pointAtKm, setRouteElevations, stateAt, targetZoom, viewWidthKm,
 } from '../../static/js/proto3d_path.mjs';
 
 const stop = (key, lon, lat, extra = {}) => ({ key, kind: 'find', name: key, lon, lat, arrivalMin: null, visitMin: 0, ...extra });
@@ -235,4 +235,44 @@ test('frameStats', () => {
     assert.equal(stats.max, 60);
     assert.equal(stats.janks, 1);
     assert.equal(frameStats([]).fps, null);
+});
+
+test('relief : distance de la caméra, sondes derrière le point visé', () => {
+    // Zoom 15 à l'équateur (2,39 m/px en tuiles de 512), vue de 900 px :
+    // 1 350 px de recul, ~3,2 km.
+    const d = cameraDistanceM(15, 0, 900);
+    assert.ok(d > 3000 && d < 3500, `${d}`);
+    assert.ok(Math.abs(cameraDistanceM(16, 0, 900) - d / 2) < 1e-6);
+    const route = setRouteElevations(buildRoute(ORDERED), [500, 500, 500, 500, 500]);
+    const schedule = buildSchedule(route, { durationS: 30 });
+    const track = buildCameraTrack(route, schedule, { autoZoom: false, zoom: 15 });
+    const probe = terrainProbe(track, { viewH: 900, every: 30, samples: 10 });
+    assert.equal(probe.points.length, probe.indices.length * 10);
+    assert.equal(probe.indices[probe.indices.length - 1], track.n - 1);
+});
+
+test('relief : la caméra se redresse devant un mur, pas en plaine', () => {
+    const route = setRouteElevations(buildRoute(ORDERED), [500, 500, 500, 500, 500]);
+    const schedule = buildSchedule(route, { durationS: 30 });
+    const opts = { autoZoom: false, zoom: 15, pitch: 62 };
+    const track = buildCameraTrack(route, schedule, opts);
+    const probe = terrainProbe(track, { viewH: 900, every: 10, samples: 16 });
+    // Plaine : rien à corriger, plafond au maximum.
+    const flat = pitchCeiling(track, probe, probe.points.map(() => 500));
+    assert.ok(Math.min(...flat) > 84, `${Math.min(...flat)}`);
+    // Mur de 2 000 m derrière toutes les poses, à partir de 300 m : la
+    // caméra (≈ 2,2 km de recul) doit monter au-dessus de sa visée.
+    const wall = probe.points.map((_, k) => ((k % 16) + 1) * (cameraDistanceM(15, 45.9, 900) / 16) > 300 ? 2500 : 500);
+    const ceiling = pitchCeiling(track, probe, wall);
+    assert.equal(ceiling.length, track.n);
+    assert.ok(Math.max(...ceiling) < 45, `${Math.max(...ceiling)}`);
+    // Appliqué à la trajectoire : inclinaison plafonnée, jamais au-delà du réglage.
+    const camera = createFollowCamera(route, schedule, { ...opts, pitchCeiling: ceiling });
+    const pose = camera.pose(stateAt(route, schedule, 15), 0);
+    assert.ok(pose.pitch < 45 && pose.pitch >= 5, `${pose.pitch}`);
+    const relaxed = createFollowCamera(route, schedule, { ...opts, pitchCeiling: flat });
+    assert.equal(relaxed.pose(stateAt(route, schedule, 15), 0).pitch, 62);
+    // Plafond calculé pour d'autres réglages (autre nombre de poses) : ignoré.
+    const other = createFollowCamera(route, schedule, { ...opts, pitchCeiling: ceiling.slice(1) });
+    assert.equal(other.pose(stateAt(route, schedule, 15), 0).pitch, 62);
 });

@@ -162,6 +162,43 @@ Démarrage de la page sur `style.load` et non `load` : MapLibre n'émet
 `load` qu'à un rendu où tout est chargé, et si les dernières tuiles
 échouent, aucun rendu ne suit — la page restait inerte.
 
+## Montagne : caméra dans le relief
+
+Lot 0 du plan (`MyGCFlow_Plan_Survol_3D.md`), parcours fictif de 11 caches
+autour de Chamonix (fond de vallée → lac Blanc, ~1 000 à 2 350 m), importé
+dans un runtime isolé. Constat : la caméra se tient « derrière » le point
+visé, à distance fixe pour un zoom donné (≈ 3 km au zoom 15 pour 900 px de
+haut). En vallée, ce point tombe dans le massif d'en face : **20 % des
+images** de la lecture avaient la caméra sous le sol (jusqu'à 960 m
+dedans), l'écran n'était plus qu'une texture étirée.
+
+Correctif (`terrainProbe`, `pitchCeiling`) : on lit l'altitude du sol
+derrière une pose sur 8, dans l'axe de la caméra (24 points jusqu'à la
+distance caméra-centre, même API et même cache que les profils d'altitude),
+et on calcule l'inclinaison la plus forte qui garde la caméra au-dessus du
+sol et la visée dégagée (marge croissante de 0 au point visé à 80 m à la
+caméra). Plafond pris au plus bas sur ±3 s (on se redresse AVANT
+l'obstacle) puis lissé sur 1,8 s ; inclinaison = min(réglage, plafond).
+Calculé en tâche de fond après chaque changement de trajectoire
+(`state.terrainPending`, attendu avant lecture, préparation et capture).
+
+| Lecture de 40 s, photos IGN | Sans plafond | Avec plafond |
+| --- | --- | --- |
+| Images caméra sous le sol | 20 % (−960 m au pire) | **0 %** (+730 m au moins) |
+| Part de la lecture redressée | — | 55 % (41° au plus bas, réglage 62°) |
+| Vitesse d'inclinaison (°/s, p95 / max) | 0 | 5,1 / 6,9 |
+| Images/s, saccades | 60, 0 | 60, 0 |
+
+Relevé par image : `snapshot().clearance` (hauteur caméra − sol rendu,
+`map.transform.getCameraAltitude()` et `queryTerrainElevation`), et
+`?terrainCam=0` désactive le plafond pour comparer. MapLibre 5 n'a pas
+`getFreeCameraOptions` ; il a un `_elevateCameraIfInsideTerrain` interne,
+qui n'agit pas sur nos `jumpTo`.
+
+Constat visuel : en montagne, les photos aériennes IGN en relief sont
+nettement au-dessus de tout le reste ; Sentinel-2 donne les volumes mais
+reste flou de près ; Stadia lisible mais plat.
+
 ## Pièges rencontrés (à garder si le chantier continue)
 
 - **Altitude du point visé figée à 0.** Avec le relief, MapLibre recalcule

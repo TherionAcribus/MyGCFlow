@@ -438,7 +438,11 @@ export function buildCameraTrack(route, schedule, options = {}) {
         }
         bearing = gaussianSmooth(bearing, 0.4 / dt);
     }
-    return { n, dt, lon: cLon, lat: cLat, elev: cElev, zoom, bearing, pitch: opts.pitch, exaggeration: opts.exaggeration };
+    // Inclinaison plafonnée là où le relief gênerait la caméra (pitchCeiling,
+    // calculé pour ces mêmes réglages : même nombre de poses).
+    const ceiling = opts.pitchCeiling;
+    const pitchSeries = Array.isArray(ceiling) && ceiling.length === n ? ceiling.map((c) => Math.min(opts.pitch, c)) : null;
+    return { n, dt, lon: cLon, lat: cLat, elev: cElev, zoom, bearing, pitch: opts.pitch, pitchSeries, exaggeration: opts.exaggeration };
 }
 
 export function trackPoseAt(track, t) {
@@ -449,10 +453,107 @@ export function trackPoseAt(track, t) {
     return {
         center: [at(track.lon), at(track.lat)],
         zoom: at(track.zoom),
-        pitch: track.pitch,
+        pitch: track.pitchSeries ? at(track.pitchSeries) : track.pitch,
         bearing: ((at(track.bearing) % 360) + 360) % 360,
         elevation: at(track.elev) * track.exaggeration,
     };
+}
+
+// --- Caméra et relief ---------------------------------------------------
+// La caméra se tient « derrière » le point visé, à une distance fixe pour un
+// zoom donné. En montagne, ce point peut tomber DANS le relief (la vallée
+// longe un massif) : l'image n'est plus qu'une texture étirée. On mesure le
+// relief derrière chaque pose, et on redresse la caméra (inclinaison plus
+// faible = plus haut, moins loin) là où il la gênerait.
+
+// Champ vertical de MapLibre (degrés) : distance caméra-centre =
+// 0,5 / tan(fov / 2) × hauteur de la vue.
+export const CAMERA_FOV_DEG = 36.8699;
+
+const EARTH_M = 40075016.686;
+
+// Distance caméra → point visé (m) au zoom donné, pour une vue de `viewH` px.
+export function cameraDistanceM(zoom, lat, viewH) {
+    const px = (0.5 / Math.tan((CAMERA_FOV_DEG * DEG) / 2)) * viewH;
+    return px * (EARTH_M * Math.cos(lat * DEG)) / (512 * 2 ** zoom);
+}
+
+// Point à `dist` m de `from`, au cap `bearing` (approximation locale).
+function offsetPoint(from, bearing, dist) {
+    const b = bearing * DEG;
+    const dLat = (dist * Math.cos(b)) / 110570;
+    const dLon = (dist * Math.sin(b)) / (111320 * Math.cos(from[1] * DEG));
+    return [from[0] + dLon, from[1] + dLat];
+}
+
+// Points où lire l'altitude du sol : derrière le point visé, dans l'axe de
+// la caméra, jusqu'à la distance caméra-centre (inclinaison maximale), pour
+// une pose sur `every` de la trajectoire.
+export function terrainProbe(track, { viewH = 800, every = 8, samples = 24 } = {}) {
+    const indices = [];
+    const points = [];
+    for (let i = 0; i < track.n; i += every) indices.push(i);
+    if (indices[indices.length - 1] !== track.n - 1) indices.push(track.n - 1);
+    for (const i of indices) {
+        const center = [track.lon[i], track.lat[i]];
+        const back = (track.bearing[i] + 180) % 360;
+        const reach = cameraDistanceM(track.zoom[i], track.lat[i], viewH);
+        for (let k = 1; k <= samples; k++) points.push(offsetPoint(center, back, (reach * k) / samples));
+    }
+    return { indices, samples, points, viewH };
+}
+
+// Inclinaison la plus forte (degrés) qui garde la caméra au-dessus du sol et
+// la ligne de visée dégagée, pour chaque pose de la trajectoire.
+// `elevations` : altitudes (m, sans exagération) des points de `probe`.
+// Pour une inclinaison p, la caméra est à D·sin p derrière le point visé et
+// D·cos p au-dessus ; la visée passe à x/tan p au-dessus du point visé à la
+// distance x. Il faut donc, pour tout x ≤ D·sin p :
+// sol(x) + marge(x) ≤ visée(x), soit p ≤ atan(x / (sol(x) + marge(x) − visé)),
+// la marge croissant de 0 au point visé à `marginM` à la distance D.
+export function pitchCeiling(track, probe, elevations, { marginM = 80, maxPitch = 85, leadS = 3, sigmaS = 1.8 } = {}) {
+    const exag = track.exaggeration ?? 1;
+    const ceil = [];
+    probe.indices.forEach((i, j) => {
+        const target = track.elev[i] * exag;
+        const reach = cameraDistanceM(track.zoom[i], track.lat[i], probe.viewH);
+        let p = maxPitch;
+        // Le plafond dépend de la portée D·sin p, qui dépend de p : quelques
+        // passes suffisent (p ne fait que décroître).
+        for (let pass = 0; pass < 4; pass++) {
+            const span = reach * Math.sin(p * DEG);
+            let limit = maxPitch;
+            for (let k = 1; k <= probe.samples; k++) {
+                const x = (reach * k) / probe.samples;
+                if (x > span) break;
+                const ground = elevations[j * probe.samples + k - 1];
+                if (!Number.isFinite(ground)) continue;
+                // Marge croissante : nulle au point visé (la visée y touche le
+                // sol), entière au niveau de la caméra.
+                const rise = ground * exag + marginM * (x / reach) - target;
+                if (rise > 0) limit = Math.min(limit, Math.atan(x / rise) / DEG);
+            }
+            if (limit >= p - 0.01) break;
+            p = limit;
+        }
+        ceil.push(Math.max(5, p));
+    });
+    // Valeur par pose : interpolée entre les poses sondées.
+    const values = new Array(track.n);
+    for (let j = 0; j < probe.indices.length - 1; j++) {
+        const a = probe.indices[j];
+        const b = probe.indices[j + 1];
+        for (let i = a; i <= b; i++) values[i] = ceil[j] + ((ceil[j + 1] - ceil[j]) * (i - a)) / Math.max(1, b - a);
+    }
+    if (probe.indices.length === 1) values.fill(ceil[0]);
+    // On se redresse AVANT l'obstacle (plus bas sur ±leadS), puis on lisse.
+    const win = Math.round(leadS / track.dt);
+    const low = values.map((_, i) => {
+        let v = Infinity;
+        for (let k = Math.max(0, i - win); k <= Math.min(track.n - 1, i + win); k++) v = Math.min(v, values[k]);
+        return v;
+    });
+    return gaussianSmooth(low, sigmaS / track.dt);
 }
 
 // Caméra de la lecture : pose fonction du seul instant (pas d'état), donc
@@ -579,7 +680,7 @@ export function cameraMotion(route, schedule, cameraOptions = {}, overview = nul
         const state = stateAt(route, schedule, Math.min(schedule.duration, k * dt));
         if (state.phase === 'intro') continue;
         const pose = cam.pose(state, dt, overview);
-        samples.push({ dt, center: pose.center, zoom: pose.zoom, bearing: pose.bearing, head: pointAtKm(route, state.km) });
+        samples.push({ dt, center: pose.center, zoom: pose.zoom, bearing: pose.bearing, pitch: pose.pitch, head: pointAtKm(route, state.km) });
     }
     return motionStats(samples, viewPx);
 }
@@ -590,6 +691,7 @@ export function motionStats(samples, viewPx = 1200) {
     const pan = [];
     const turn = [];
     const zoomRate = [];
+    const tilt = [];
     const offset = [];
     const dts = [];
     for (let i = 1; i < samples.length; i++) {
@@ -600,6 +702,7 @@ export function motionStats(samples, viewPx = 1200) {
         pan.push(groundDistanceKm(a.center, b.center) / width / b.dt);
         turn.push(Math.abs(angleDelta(a.bearing, b.bearing)) / b.dt);
         zoomRate.push(Math.abs(b.zoom - a.zoom) / b.dt);
+        if (Number.isFinite(a.pitch) && Number.isFinite(b.pitch)) tilt.push(Math.abs(b.pitch - a.pitch) / b.dt);
         dts.push(b.dt);
         // Écart de la tête au centre de la vue (largeurs de vue).
         if (b.head) offset.push(groundDistanceKm(b.head, b.center) / width);
@@ -623,7 +726,7 @@ export function motionStats(samples, viewPx = 1200) {
     return {
         pan: summary(pan), panAccel: summary(accel(pan)),
         turn: summary(turn), turnAccel: summary(accel(turn)),
-        zoom: summary(zoomRate), headOffset: summary(offset), stops, turns,
+        zoom: summary(zoomRate), tilt: summary(tilt), headOffset: summary(offset), stops, turns,
         seconds: dts.reduce((s, v) => s + v, 0),
     };
 }
