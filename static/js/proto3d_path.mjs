@@ -361,6 +361,43 @@ export function createFollowCamera(route, schedule, options = {}) {
     };
 }
 
+// Largeur au sol (km) de `viewPx` pixels au zoom donné (tuiles de 512 px de
+// MapLibre, équateur réduit par cos(lat)).
+export function viewWidthKm(zoom, lat, viewPx = 1200) {
+    return (40075.016686 * Math.cos(lat * DEG) * viewPx) / (512 * 2 ** zoom);
+}
+
+// Poses à visiter pour précharger la carte d'une lecture : on rejoue la
+// caméra à pas fixe (comme la lecture) et on garde une pose dès que la vue a
+// glissé d'une fraction de sa largeur, changé de zoom ou tourné — chaque
+// pose visitée charge exactement les tuiles (fond ET relief, niveaux de
+// détail de la vue inclinée compris) que la lecture demandera à cet endroit.
+export function keyPoses(route, schedule, cameraOptions = {}, overview = null, {
+    fps = 30, viewPx = 1200, fraction = 0.3, zoomStep = 0.6, bearingStep = 35,
+} = {}) {
+    const camera = createFollowCamera(route, schedule, cameraOptions);
+    const poses = [];
+    let kept = null;
+    const keep = (pose, t) => {
+        poses.push({ ...pose, center: pose.center.slice(), t });
+        kept = pose;
+    };
+    const dt = 1 / fps;
+    const steps = Math.ceil(schedule.duration * fps);
+    for (let k = 0; k <= steps; k++) {
+        const t = Math.min(schedule.duration, k * dt);
+        const pose = camera.pose(stateAt(route, schedule, t), k === 0 ? 0 : dt, overview);
+        if (!kept) { keep(pose, t); continue; }
+        const moved = groundDistanceKm(kept.center, pose.center);
+        const width = viewWidthKm(Math.max(pose.zoom, kept.zoom), pose.center[1], viewPx);
+        if (moved > width * fraction || Math.abs(pose.zoom - kept.zoom) > zoomStep
+                || Math.abs(angleDelta(kept.bearing, pose.bearing)) > bearingStep || k === steps) {
+            keep(pose, t);
+        }
+    }
+    return poses;
+}
+
 // Éclairage selon l'heure locale (minutes depuis minuit) : voile coloré posé
 // sur le fond et couleurs du ciel. Points clés interpolés linéairement.
 const LIGHT_KEYS = [

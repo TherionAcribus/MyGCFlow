@@ -19,13 +19,14 @@ Page autonome `/proto/survol-3d` (paramètres facultatifs :
 
 | Fichier | Rôle |
 | --- | --- |
-| `blueprints/proto3d.py` | page + tuiles de relief `/proto/terrain/{z}/{x}/{y}.png` |
+| `blueprints/proto3d.py` | page + tuiles de relief `/proto/terrain/{z}/{x}/{y}.png` + relais IGN `/proto/tiles/ign/<couche>/{z}/{x}/{y}` (cache disque `proto_tiles/`) |
 | `elevation.py` › `terrain_tile_png` | tuile Terrarium, même source et même cache disque que les profils d'altitude |
 | `templates/proto_survol3d.html` | page (non traduite) |
 | `static/js/proto3d.js` | carte MapLibre, lecture, mesures, deux essais de capture |
 | `static/js/proto3d_path.mjs` | pur : polyligne, minutage, caméra, altitudes, éclairage selon l'heure |
 | `static/vendor/maplibre/` | MapLibre 5.24.1 (BSD-3, ~1 Mo) |
 | `tests/js/proto3d_path.test.mjs` | tests unitaires du module pur |
+| `tests/test_proto3d.py` | relais IGN (cache disque, refus hors grille, échecs) |
 | `tests/e2e/proto-survol3d.spec.mjs` | lecture complète + deux captures ; `PROTO3D_GPU=1` = vraie carte graphique |
 
 Le parcours est reconstruit par les modules purs existants
@@ -63,6 +64,49 @@ RTX 5070 Ti (ANGLE D3D11), fenêtre 1270 × 900, inclinaison 62°.
 Un survol de 2 minutes demande donc de l'ordre de **5 000 tuiles de fond**,
 davantage en capture haute résolution : à mettre en regard du quota gratuit
 Stadia (à vérifier), et à proscrire sur `tile.openstreetmap.org`.
+
+## Carte vide sous la tête : préparation et attente des tuiles
+
+Constat à l'usage : la tête avançait très souvent sur une carte vide (noire,
+avant l'ajout d'un fond gris). Mesuré par image (`uncoveredTiles` : tuile du
+fond sans données ET sans tuile dessinée qui la couvre — un parent flou ne
+compte pas comme vide) : **45 % (Stadia) à 54 % (IGN) des images** d'une
+lecture de 30 s avaient une zone vide.
+
+Trois parades, toutes actives par défaut :
+
+1. **Préparation** (`prepare`, `keyPoses`) : la caméra est rejouée à vide,
+   une pose dès que la vue a glissé de 30 % de sa largeur (ou zoomé, tourné),
+   en attendant `idle` à chaque pose — exactement les tuiles de la lecture,
+   relief et niveaux de détail de la vue inclinée compris. Refaite seulement
+   si un réglage qui change les tuiles a bougé (`prepareKey`).
+2. **Rétention** : cache du navigateur (Stadia 6 h, EOX 7 jours) ; IGN relayé
+   par le serveur (`/proto/tiles/ign/…`, cache disque, immuable) car la
+   Géoplateforme n'envoie aucun en-tête de cache ; et surtout cache mémoire de
+   MapLibre agrandi (`maxTileCacheZoomLevels: 40`) — relire une tuile depuis
+   le disque reste trop lent en mouvement.
+3. **Attente des tuiles** : une image avec zone vide ne fait pas avancer
+   l'horloge (au plus 3 s par attente) — la tête ne bouge jamais sur du vide.
+
+Mesures (RTX 5070 Ti, profil navigateur neuf à cache disque, lecture 30 s) :
+
+| Cas | Zones vides | Préparation |
+| --- | --- | --- |
+| Stadia, rien | 31 % | — |
+| Stadia, préparation | 27 % | 3 min (Stadia ralentit les rafales) |
+| Stadia, préparation + cache mémoire 40-120 | 11 % | 23 s |
+| Sentinel-2, rien | 14 % | — |
+| Sentinel-2, préparation + cache 40 | 4 % | 4 s |
+| IGN relayé, préparation (cache serveur chaud) | 6 % | 2 s |
+| N'importe lequel + attente des tuiles | **0 % tête en mouvement** | + 4 à 7 s d'images figées sur 30 s |
+
+En capture image par image, chaque image attend déjà ses tuiles : la vidéo
+n'a jamais de zone vide, par construction. Coût à surveiller du cache
+mémoire : jusqu'à ~1 200 textures (≈ 1 Go pour les tuiles Stadia @2x) — à
+dimensionner sur le nombre de tuiles de la préparation dans une intégration.
+
+L'e2e ne peut pas mesurer l'effet du cache : Playwright coupe le cache HTTP
+dès qu'une route d'interception est posée (tuiles 1×1 de base-test.mjs).
 
 ## Pièges rencontrés (à garder si le chantier continue)
 

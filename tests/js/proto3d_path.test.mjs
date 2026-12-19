@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     angleDelta, bearingDeg, buildRoute, buildSchedule, createFollowCamera, elevationAtKm, frameStats,
-    headingAtKm, lightingAt, lineProgressAtKm, pathUntilKm, pointAtKm, setRouteElevations, stateAt, targetZoom,
+    headingAtKm, keyPoses, lightingAt, lineProgressAtKm, pathUntilKm, pointAtKm, setRouteElevations, stateAt, targetZoom, viewWidthKm,
 } from '../../static/js/proto3d_path.mjs';
 
 const stop = (key, lon, lat, extra = {}) => ({ key, kind: 'find', name: key, lon, lat, arrivalMin: null, visitMin: 0, ...extra });
@@ -136,6 +136,30 @@ test('altitudes : trous comblés, interpolation le long de la route, visée de l
     const move = schedule.phases.find((p) => p.type === 'move' && p.stop === 1);
     const s = stateAt(route, schedule, (move.t0 + move.t1) / 2);
     assert.ok(Math.abs(camera.pose(s, 0).elevation - elevationAtKm(route, s.km) * 1.5) < 1e-9);
+});
+
+test('viewWidthKm : divisée par deux à chaque niveau de zoom', () => {
+    const w = viewWidthKm(15, 0, 1200);
+    assert.ok(w > 2.5 && w < 3.2, `${w}`);
+    assert.ok(Math.abs(viewWidthKm(16, 0, 1200) - w / 2) < 1e-9);
+    assert.ok(viewWidthKm(15, 60, 1200) < w * 0.51);
+});
+
+test('keyPoses : première et dernière pose, espacement borné par la largeur de vue', () => {
+    const route = setRouteElevations(buildRoute(ORDERED), []);
+    const schedule = buildSchedule(route, { durationS: 30 });
+    const opts = { autoZoom: false, zoom: 16, pitch: 60 };
+    const overview = { center: [6.01, 45.91], zoom: 13, pitch: 40, bearing: 0, elevation: 0 };
+    const poses = keyPoses(route, schedule, opts, overview);
+    assert.equal(poses[0].t, 0);
+    assert.equal(poses[poses.length - 1].t, schedule.duration);
+    // ~3,5 km parcourus, vue de ~1,1 km au zoom 16 : une dizaine de poses au moins.
+    assert.ok(poses.length >= 10 && poses.length < 200, `${poses.length}`);
+    for (let i = 1; i < poses.length; i++) {
+        assert.ok(poses[i].t > poses[i - 1].t);
+    }
+    // Plus serré = plus de poses.
+    assert.ok(keyPoses(route, schedule, opts, overview, { fraction: 0.1 }).length > poses.length);
 });
 
 test('targetZoom : plus loin pour un long trajet, borné', () => {

@@ -14,7 +14,7 @@ import { straightViaPaths } from './parcours_routing.mjs';
 import { plannedEffects } from './parcours_planned.mjs';
 import {
     buildRoute, buildSchedule, createFollowCamera, formatClock, frameStats,
-    lightingAt, lineProgressAtKm, pointAtKm, setRouteElevations, stateAt,
+    keyPoses, lightingAt, lineProgressAtKm, pointAtKm, setRouteElevations, stateAt,
 } from './proto3d_path.mjs';
 
 const maplibregl = window.maplibregl;
@@ -24,15 +24,17 @@ const $ = (id) => document.getElementById(id);
 const EOX_ATTR = '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (données Copernicus Sentinel modifiées 2020)';
 const STADIA_ATTR = '© <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const IGN_ATTR = '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> – Géoplateforme';
-const ign = (layer, format) => 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
-    + `&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
+// Tuiles IGN relayées par le serveur (blueprints/proto3d.py) : la
+// Géoplateforme n'envoie aucun en-tête de cache, le navigateur les
+// retéléchargeait à chaque passage — le préchargement ne servait à rien.
+const ign = (layer) => `/proto/tiles/ign/${layer}/{z}/{x}/{y}`;
 
 const BASEMAPS = {
     stadiaOutdoors: { label: 'Stadia Outdoors (monde)', url: 'https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}@2x.png', tileSize: 256, maxzoom: 20, attribution: STADIA_ATTR },
     stamenTerrain: { label: 'Stamen Terrain (monde)', url: 'https://tiles.stadiamaps.com/tiles/stamen_terrain/{z}/{x}/{y}@2x.png', tileSize: 256, maxzoom: 18, attribution: STADIA_ATTR },
     eoxSatellite: { label: 'Satellite Sentinel-2 (monde, 10 m)', url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', tileSize: 256, maxzoom: 15, attribution: EOX_ATTR },
-    ignOrtho: { label: 'IGN photos aériennes (France)', url: ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), tileSize: 256, maxzoom: 19, attribution: IGN_ATTR },
-    ignPlan: { label: 'Plan IGN (France)', url: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'), tileSize: 256, maxzoom: 19, attribution: IGN_ATTR },
+    ignOrtho: { label: 'IGN photos aériennes (France)', url: ign('ortho'), tileSize: 256, maxzoom: 19, attribution: IGN_ATTR },
+    ignPlan: { label: 'Plan IGN (France)', url: ign('plan'), tileSize: 256, maxzoom: 19, attribution: IGN_ATTR },
     osm: { label: 'OpenStreetMap (usage modéré !)', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileSize: 256, maxzoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
 };
 
@@ -57,6 +59,10 @@ const state = {
     t: 0,
     playing: false,
     lastNow: null,
+    holdFor: 0,
+    preparing: false,
+    preparedKey: null,
+    preparation: null,
     reachedShown: -1,
     progressShown: -1,
     lastLightAt: -Infinity,
@@ -66,6 +72,11 @@ const state = {
 
 const metrics = {
     deltas: [],
+    playedFrames: 0,
+    incompleteFrames: 0,
+    blankFrames: 0,
+    blankMovingFrames: 0,
+    heldSeconds: 0,
     renders: 0,
     renderStartedAt: performance.now(),
     tilesBySource: {},
@@ -93,6 +104,9 @@ function baseStyle(basemapId) {
             head: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },
         layers: [
+            // Fond neutre : une tuile pas encore arrivée laisse voir un gris
+            // clair plutôt que le noir du canevas.
+            { id: 'background', type: 'background', paint: { 'background-color': '#e4e2dc' } },
             { id: 'basemap', type: 'raster', source: 'basemap', paint: { 'raster-fade-duration': 150 } },
             { id: 'hillshade', type: 'hillshade', source: 'demShade', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#2b3440' } },
             { id: 'tint', type: 'fill', source: 'tint', paint: { 'fill-color': '#0c143a', 'fill-opacity': 0 } },
@@ -155,6 +169,13 @@ const map = new maplibregl.Map({
     // interrompue (`_elevationFreeze` jamais levé) : la tête filait en haut
     // de l'écran.
     centerClampedToGround: false,
+    // Tuiles gardées en mémoire graphique hors écran, en « écrans de tuiles »
+    // (MapLibre : 5 par défaut, ~150 tuiles pour 1270 × 900). À 40, la
+    // lecture retrouve les tuiles préparées sans les relire du disque :
+    // zones vides de 27 % à 11 % (Stadia), de 7 % à 4 % (Sentinel-2) ; 120
+    // n'apporte rien de plus. Coût : jusqu'à ~1 200 textures (≈ 1 Go pour
+    // les tuiles Stadia @2x). ?cache=N pour essayer une autre valeur.
+    maxTileCacheZoomLevels: Number(params.get('cache')) > 0 ? Number(params.get('cache')) : 40,
     attributionControl: { compact: true },
     // ?pdb=1 : tampon conservé (lecture du canevas hors de l'image en cours),
     // pour comparer le coût — la capture se fait sinon dans l'événement
@@ -427,11 +448,57 @@ function syncHud(s) {
     hud.querySelector('.day').textContent = text.day;
 }
 
+// Tuiles du fond et du relief toutes arrivées pour la vue dessinée ? Les
+// sources GeoJSON sont exclues : la tête, renvoyée à chaque image, est
+// presque toujours « en cours » dans le worker. Critère strict : en
+// mouvement, une tuile du bord est presque toujours en route.
+function rasterTilesLoaded() {
+    const managers = map.style?.tileManagers || {};
+    return [...RASTER_SOURCES].every((id) => !managers[id] || managers[id].areTilesLoaded());
+}
+
+// Tuiles du fond VRAIMENT vides à l'écran : sans données et sans tuile
+// dessinée qui les couvre (un parent plus flou, ou un enfant retenu, que
+// MapLibre affiche en attendant). C'est la « carte vide » sous la tête.
+function uncoveredTiles(sourceId = 'basemap') {
+    const manager = map.style?.tileManagers?.[sourceId];
+    if (!manager) return 0;
+    const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id)).filter((tile) => tile?.hasData());
+    let uncovered = 0;
+    for (const id of manager.getIds()) {
+        const tile = manager.getTileByID(id);
+        if (!tile || tile.hasData() || tile.state === 'errored') continue;
+        const covered = drawn.some((other) => tile.tileID.isChildOf(other.tileID) || other.tileID.isChildOf(tile.tileID));
+        if (!covered) uncovered += 1;
+    }
+    return uncovered;
+}
+
+// Retenue maximale de l'horloge pour une même attente : au-delà, la lecture
+// repart quoi qu'il arrive (tuile qui n'arrive jamais).
+const MAX_HOLD_S = 3;
+
 function tick(now) {
     if (!state.playing) return;
-    const dt = state.lastNow === null ? 0 : (now - state.lastNow) / 1000;
+    let dt = state.lastNow === null ? 0 : (now - state.lastNow) / 1000;
     if (state.lastNow !== null) metrics.deltas.push(now - state.lastNow);
     state.lastNow = now;
+    // État de l'image qui vient d'être affichée.
+    const blank = uncoveredTiles() > 0;
+    metrics.playedFrames += 1;
+    if (!rasterTilesLoaded()) metrics.incompleteFrames += 1;
+    if (blank) metrics.blankFrames += 1;
+    if (!blank) {
+        state.holdFor = 0;
+    } else if ($('protoHoldTiles').checked && state.holdFor < MAX_HOLD_S && dt > 0) {
+        // Une zone de la vue est vide : l'horloge attend (image figée plutôt
+        // qu'une tête qui avance sur une carte vide).
+        state.holdFor += dt;
+        metrics.heldSeconds += dt;
+        dt = 0;
+    }
+    // Ce que voit le spectateur : une zone vide alors que la tête avance.
+    if (blank && dt > 0) metrics.blankMovingFrames += 1;
     state.t = Math.min(state.schedule.duration, state.t + dt);
     const s = applyState(dt);
     if (s?.done) {
@@ -442,10 +509,16 @@ function tick(now) {
     requestAnimationFrame(tick);
 }
 
-function play() {
-    if (!state.route || state.playing) return;
+async function play({ prepareFirst = true } = {}) {
+    if (!state.route || state.playing || state.preparing) return;
     if (state.t >= state.schedule.duration) seek(0);
+    if (prepareFirst && $('protoPrepareAuto').checked) {
+        const resumeAt = state.t;
+        await prepare();
+        seek(resumeAt);
+    }
     state.playing = true;
+    state.holdFor = 0;
     state.lastNow = null;
     $('protoPlay').textContent = 'Pause';
     requestAnimationFrame(tick);
@@ -569,7 +642,13 @@ async function recordRealtime({ maxSeconds = null, save = true } = {}) {
     recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
     const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
     state.capture = { phase: 'running', kind: 'realtime', size, mimeType };
-    metrics.deltas = [];
+    // Préparation à la taille de capture (autres tuiles qu'à l'écran),
+    // avant le départ de l'enregistreur.
+    if ($('protoPrepareAuto').checked) {
+        setCaptureStatus('Préparation de la carte…');
+        await prepare();
+    }
+    resetPlayCounters();
     const startedAt = performance.now();
     seek(0);
     map.on('render', onRender);
@@ -577,7 +656,7 @@ async function recordRealtime({ maxSeconds = null, save = true } = {}) {
     setCaptureStatus('Enregistrement en temps réel…');
     await new Promise((resolve) => {
         state.onEnd = resolve;
-        play();
+        play({ prepareFirst: false });
         if (maxSeconds) setTimeout(() => { pause(); resolve(); }, maxSeconds * 1000);
     });
     state.onEnd = null;
@@ -592,11 +671,75 @@ async function recordRealtime({ maxSeconds = null, save = true } = {}) {
     state.capture = {
         phase: 'done', kind: 'realtime', size, mimeType, seconds, drawn,
         drawnPerSecond: drawn / seconds, bytes: blob.size, frames: stats, canvas,
+        incompleteFrames: metrics.incompleteFrames, blankFrames: metrics.blankFrames, playedFrames: metrics.playedFrames, heldSeconds: metrics.heldSeconds,
     };
     setCaptureStatus(`Temps réel : ${seconds.toFixed(1)} s, ${(drawn / seconds).toFixed(1)} images/s copiées, `
         + `${(blob.size / 1e6).toFixed(1)} Mo (${mimeType || 'webm'}).`);
     if (save) download(blob, `survol3d-temps-reel-${size.w}x${size.h}.webm`);
     return state.capture;
+}
+
+// --- Préparation de la carte ---------------------------------------------------
+
+function resetPlayCounters() {
+    metrics.deltas = [];
+    metrics.playedFrames = 0;
+    metrics.incompleteFrames = 0;
+    metrics.blankFrames = 0;
+    metrics.blankMovingFrames = 0;
+    metrics.heldSeconds = 0;
+}
+
+// Tout ce qui change les tuiles demandées par la lecture : une préparation
+// faite pour un autre réglage ne vaut plus.
+function prepareKey() {
+    const canvas = map.getCanvas();
+    return JSON.stringify({
+        p: state.parcoursId, d: state.dayIndex, dur: state.schedule?.duration, cam: cameraOptions(),
+        base: $('protoBasemap').value, terrain: exaggeration(), w: canvas.width, h: canvas.height,
+        shade: $('protoHillshade').checked,
+    });
+}
+
+function tileLoads() {
+    return [...RASTER_SOURCES].reduce((n, id) => n + (metrics.tilesBySource[id] || 0), 0);
+}
+
+// Rejoue la caméra à vide, pose par pose (keyPoses), en attendant à chaque
+// fois que la carte soit au repos : la lecture retrouve ensuite ses tuiles
+// dans le cache du navigateur (Stadia 6 h, EOX 7 jours, relief et IGN
+// relayés par l'app : immuables). OSM (no-cache) reste revalidé à chaque fois.
+async function prepare({ force = false } = {}) {
+    if (!state.route) return null;
+    const key = prepareKey();
+    if (!force && state.preparedKey === key) return state.preparation;
+    pause();
+    state.preparing = true;
+    const overlay = $('protoPrepareOverlay');
+    const poses = keyPoses(state.route, state.schedule, cameraOptions(), state.overview,
+        { viewPx: map.getCanvas().clientWidth });
+    overlay.hidden = false;
+    const startedAt = performance.now();
+    const tilesBefore = tileLoads();
+    let timeouts = 0;
+    try {
+        for (let i = 0; i < poses.length; i++) {
+            const { t, ...pose } = poses[i];
+            map.jumpTo(pose);
+            if (!(await drawWhenIdle(() => {}, 10_000))) timeouts += 1;
+            overlay.textContent = `Préparation de la carte… ${Math.round(((i + 1) / poses.length) * 100)} %`;
+        }
+    } finally {
+        state.preparing = false;
+        overlay.hidden = true;
+    }
+    state.preparation = {
+        poses: poses.length, seconds: (performance.now() - startedAt) / 1000, timeouts,
+        tiles: tileLoads() - tilesBefore,
+    };
+    state.preparedKey = key;
+    seek(state.t);
+    return state.preparation;
 }
 
 // Attend que la carte soit au repos (tuiles chargées, plus de transition) et
@@ -692,6 +835,13 @@ function renderMetrics() {
     const canvas = map.getCanvas();
     const lines = [
         `lecture : ${stats.count} images`,
+        `  images avec zone vide : ${metrics.blankFrames} / ${metrics.playedFrames}`
+            + (metrics.playedFrames ? ` (${((metrics.blankFrames / metrics.playedFrames) * 100).toFixed(1)} %)` : ''),
+        `  dont tête en mouvement : ${metrics.blankMovingFrames}`,
+        `  images avec tuile en route (couverte) : ${metrics.incompleteFrames}`,
+        `  horloge retenue : ${metrics.heldSeconds.toFixed(1)} s`,
+        state.preparation ? `préparation : ${state.preparation.poses} poses, ${state.preparation.tiles} tuiles, `
+            + `${state.preparation.seconds.toFixed(1)} s${state.preparation.timeouts ? `, ${state.preparation.timeouts} attentes expirées` : ''}` : 'préparation : —',
         stats.count ? `  ${stats.fps.toFixed(1)} i/s · méd. ${stats.p50.toFixed(1)} ms · p95 ${stats.p95.toFixed(1)} ms · max ${stats.max.toFixed(0)} ms` : '  —',
         stats.count ? `  saccades ≥ 50 ms : ${stats.janks}` : '',
         `rendus carte : ${(metrics.renders / Math.max(1, seconds)).toFixed(1)}/s (moy. depuis la remise à zéro)`,
@@ -709,7 +859,7 @@ function renderMetrics() {
 }
 
 function resetMetrics() {
-    metrics.deltas = [];
+    resetPlayCounters();
     metrics.renders = 0;
     metrics.renderStartedAt = performance.now();
     metrics.tilesBySource = {};
@@ -762,6 +912,11 @@ function bindControls() {
         seek(u * state.schedule.duration);
     });
     $('protoPlay').addEventListener('click', () => (state.playing ? pause() : play()));
+    $('protoPrepare').addEventListener('click', async () => {
+        const at = state.t;
+        await prepare({ force: true });
+        seek(at);
+    });
     $('protoStop').addEventListener('click', () => { pause(); seek(0); });
     $('protoOverview').addEventListener('click', () => { pause(); showOverview(); });
     $('protoTimeline').addEventListener('input', (e) => {
@@ -787,7 +942,7 @@ function gpuRenderer() {
 const GPU = gpuRenderer();
 
 window.proto3d = {
-    play, pause, seek, recordRealtime, recordFrames, resetMetrics, setBasemap,
+    play, pause, seek, prepare, recordRealtime, recordFrames, resetMetrics, setBasemap,
     snapshot() {
         const route = state.route;
         return {
@@ -814,6 +969,14 @@ window.proto3d = {
             camera: { center: map.getCenter().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() },
             canvas: { width: map.getCanvas().width, height: map.getCanvas().height, pixelRatio: map.getPixelRatio() },
             frames: frameStats(metrics.deltas),
+            playedFrames: metrics.playedFrames,
+            incompleteFrames: metrics.incompleteFrames,
+            blankFrames: metrics.blankFrames,
+            blankMovingFrames: metrics.blankMovingFrames,
+            uncovered: uncoveredTiles(),
+            heldSeconds: metrics.heldSeconds,
+            preparation: state.preparation,
+            preparing: state.preparing,
             tilesBySource: { ...metrics.tilesBySource },
             geojsonTiles: { ...metrics.geojsonTiles },
             progress: state.progressShown,

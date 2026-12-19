@@ -52,9 +52,11 @@ test.describe('prototype survol 3D', () => {
     expect(start.terrain).toBe(true);
     await expect(page.locator('#protoRouteInfo')).toContainText('5 étapes');
 
-    // Lecture courte (15 s), jusqu'au bout.
+    // Lecture courte (15 s), jusqu'au bout — précédée de la préparation de
+    // la carte (caméra rejouée à vide, pose par pose).
     await page.locator('#protoDuration').fill('15');
     await page.evaluate(() => { window.proto3d.resetMetrics(); window.proto3d.play(); });
+    await expect.poll(async () => (await snapshot(page)).preparation?.poses ?? 0, { timeout: 120_000 }).toBeGreaterThan(2);
     await expect.poll(async () => (await snapshot(page)).current?.reached ?? -1, { timeout: 30_000 }).toBeGreaterThanOrEqual(1);
     const during = await snapshot(page);
     expect(during.camera.pitch).toBeGreaterThan(50);
@@ -63,6 +65,11 @@ test.describe('prototype survol 3D', () => {
     expect(played.playing).toBe(false);
     expect(played.reachedShown).toBe(played.stops - 1);
     expect(played.frames.count).toBeGreaterThan(10);
+    expect(played.preparation.timeouts).toBe(0);
+    expect(played.playedFrames).toBeGreaterThan(10);
+    // Lecture suivante, mêmes réglages : la préparation n'est pas refaite.
+    const again = await page.evaluate(() => window.proto3d.prepare());
+    expect(again).toEqual(played.preparation);
     expect(played.tilesBySource.dem || 0).toBeGreaterThan(0);
     expect(played.progress).toBe(1);
 
@@ -97,7 +104,7 @@ test.describe('prototype survol 3D', () => {
     expect(realtime.bytes).toBeGreaterThan(1000);
     expect(realtime.canvas.width).toBe(1280);
 
-    const report = { gpu: played.gpu, played: played.frames, tiles: played.tilesBySource, geojson: played.geojsonTiles, frames, realtime, errors: played.errors };
+    const report = { gpu: played.gpu, preparation: played.preparation, blank: [played.blankFrames, played.playedFrames], incomplete: played.incompleteFrames, held: played.heldSeconds, played: played.frames, tiles: played.tilesBySource, geojson: played.geojsonTiles, frames, realtime, errors: played.errors };
     await testInfo.attach('mesures-survol3d.json', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
     console.log('[survol3d]', JSON.stringify(report));
     expect(errors).toEqual([]);

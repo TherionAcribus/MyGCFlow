@@ -31,6 +31,8 @@
             #protoHud .stop { font-size: 14px; }
             #protoHud .day { font-size: 12px; opacity: .85; }
             #protoTimeline { width: 100%; }
+            #protoPrepareOverlay { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3; padding: 8px 14px; border-radius: 8px; background: rgba(20, 24, 30, .78); color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+            #protoPrepareOverlay[hidden] { display: none; }
             .proto-note { color: var(--tblr-secondary, #667382); font-size: 12px; margin-top: 4px; }
         </style>
     </head>
@@ -64,6 +66,9 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm" id="protoOverview">Vue d'ensemble</button>
             </div>
             <input type="range" class="form-range" id="protoTimeline" min="0" max="1000" step="1" value="0">
+            <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="protoPrepareAuto" checked><label class="form-check-label" for="protoPrepareAuto">Préparer la carte avant la lecture</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="protoHoldTiles" checked><label class="form-check-label" for="protoHoldTiles">Attendre les tuiles manquantes (jamais de carte vide)</label></div>
+            <button type="button" class="btn btn-outline-secondary btn-sm mt-1" id="protoPrepare">Préparer maintenant</button>
 
             <h2>Essais de capture</h2>
             <div class="row-ctl"><label for="protoResolution">Sortie</label><select id="protoResolution" class="form-select form-select-sm">
@@ -83,6 +88,7 @@
         </aside>
         <main id="protoMapWrap">
             <div id="protoMap"></div>
+            <div id="protoPrepareOverlay" hidden>Préparation de la carte…</div>
             <div id="protoHud"><div class="clock"></div><div class="stop"></div><div class="day"></div></div>
         </main>
         <script src="/static/vendor/maplibre/maplibre-gl.js"></script>
