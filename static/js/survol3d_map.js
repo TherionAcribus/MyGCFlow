@@ -4,7 +4,33 @@
 // hauteur de la caméra au-dessus du sol. Les pièges rencontrés sont dans
 // docs/notes/survol-3d.md.
 
-const maplibregl = window.maplibregl;
+// MapLibre est un script classique (`window.maplibregl`), chargé à la demande
+// sur la page Parcours (loadMapLibre) : lu au moment de créer la carte.
+const libre = () => window.maplibregl;
+
+const MAPLIBRE_JS = '/static/vendor/maplibre/maplibre-gl.js';
+const MAPLIBRE_CSS = '/static/vendor/maplibre/maplibre-gl.css';
+let loading = null;
+
+// Charge MapLibre (script et feuille de style) une seule fois.
+export function loadMapLibre() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (loading) return loading;
+    loading = new Promise((resolve, reject) => {
+        if (!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = MAPLIBRE_CSS;
+            document.head.append(link);
+        }
+        const script = document.createElement('script');
+        script.src = MAPLIBRE_JS;
+        script.onload = () => resolve(window.maplibregl);
+        script.onerror = () => { loading = null; reject(new Error('MapLibre GL')); };
+        document.head.append(script);
+    });
+    return loading;
+}
 
 const STADIA_ATTR = '© <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 const IGN_ATTR = '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> – Géoplateforme';
@@ -117,7 +143,12 @@ function style(def, { trailColor }) {
 
 // Carte du survol. `container` : id de l'élément ; `basemap` : définition
 // (basemapDef) ; `trailColor` : couleur du trait parcouru.
-export function createSurvolMap(container, { basemap, trailColor = '#00b8d4', onError = null } = {}) {
+// `preserveDrawingBuffer` : le canevas reste lisible hors de son rendu — la
+// page Parcours le compose dans ses captures (pipelines de mapgl.js).
+export function createSurvolMap(container, {
+    basemap, trailColor = '#00b8d4', onError = null, preserveDrawingBuffer = false, navigation = 'top-right',
+} = {}) {
+    const maplibregl = libre();
     const map = new maplibregl.Map({
         container,
         style: style(basemap, { trailColor }),
@@ -137,9 +168,10 @@ export function createSurvolMap(container, { basemap, trailColor = '#00b8d4', on
         // relire du disque (zones vides de 27 % à 11 % sur Stadia).
         maxTileCacheZoomLevels: 40,
         attributionControl: { compact: true },
-        canvasContextAttributes: { antialias: true },
+        canvasContextAttributes: { antialias: true, preserveDrawingBuffer },
     });
-    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    // `navigation` : coin des boutons de navigation, ou false.
+    if (navigation) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), navigation);
     if (onError) map.on('error', onError);
     let trailColorNow = trailColor;
 

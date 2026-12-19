@@ -4,6 +4,7 @@
 // la carte. Module pur, sans DOM ni moteur de carte.
 
 import { headAt, legCut, reachedIndex } from './parcours_timeline.mjs';
+import { paintTextColor, stopNumberLabels, stopPaint } from './parcours_style.mjs';
 
 const DEG = Math.PI / 180;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -139,4 +140,18 @@ export function timelineSource(timeline, { msPerQuantum = 100, elevations = null
             return { lon: head.lon, lat: head.lat, elev };
         },
     };
+}
+
+// Pastilles des étapes aux couleurs et numéros du thème
+// (`points.parcours_style`, normalisé) : [{ lon, lat, fill, hollow, text,
+// label }] — sans numéro pour les lieux et les bases.
+export function stopMarkers(timeline, ordered, style) {
+    const labels = stopNumberLabels(ordered, style.numbers);
+    return (timeline?.stops || []).map((stop) => {
+        const paint = stopPaint(stop, style, { dayIndex: stop.day });
+        return {
+            lon: stop.lon, lat: stop.lat, fill: paint.fill, hollow: paint.hollow,
+            text: paintTextColor(paint), label: labels.get(stop.key) || null,
+        };
+    });
 }

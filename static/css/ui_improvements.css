@@ -5819,3 +5819,13 @@ body.parcours-photo-dragging * {
 .parcours-trim-mark-pick.is-last {
     color: var(--tblr-red, #d63939);
 }
+
+/* Page Parcours, vue 3D (parcours_3d.js) : la carte MapLibre est montée dans
+   le viewport OpenLayers, sous ses canevas. Les canevas OpenLayers laissent
+   passer la souris vers elle ; l'attribution OpenLayers (couches masquées)
+   cède la place à celle de MapLibre. */
+.parcours-3d-host { position: absolute; inset: 0; }
+.parcours-3d-map { width: 100%; height: 100%; }
+.ol-viewport.is-survol3d > .ol-layers { pointer-events: none; }
+.ol-viewport.is-survol3d .ol-attribution { display: none; }
+#parcours3dSettings[hidden] { display: none !important; }

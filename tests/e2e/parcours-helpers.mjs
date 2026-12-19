@@ -160,6 +160,8 @@ export async function resetParcoursSettings(request) {
       },
       parcours_photo_display: PHOTO_DISPLAY_DEFAULTS,
       parcours_infos_template: '{date} · {heure} · {etapes} / {total} · {km}',
+      // Vue 3D retenue d'une session à l'autre : éteinte pour les specs suivants.
+      survol3d: { enabled: false },
     },
   });
   expect(response.ok()).toBeTruthy();

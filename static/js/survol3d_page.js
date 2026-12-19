@@ -12,7 +12,7 @@
 import { bindQuitButtons } from './app_quit.js';
 import { t } from './notifications.js';
 import { createCachedRouting, reconstructParcours } from './parcours_scene.mjs';
-import { normalizeParcoursStyle, paintTextColor, stopNumberLabels, stopPaint, trailColorFor } from './parcours_style.mjs';
+import { normalizeParcoursStyle, stopNumberLabels, trailColorFor } from './parcours_style.mjs';
 import {
     buildParcoursTimeline, formatClock as clockText, normalizePlayback, QUANTUM_MS, stateAt as timelineStateAt,
 } from './parcours_timeline.mjs';
@@ -29,7 +29,7 @@ import { buildTimingPlan } from './video_timing.mjs';
 import { normalizeColorFidelity } from './color_fidelity.mjs';
 import { slotLabels } from './parcours_tbar.mjs';
 import {
-    elevationQuery, elevationTable, timelineSource, timelineTrail, trailProgressAt,
+    elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
 } from './survol3d_route.mjs';
 import { syncThemeFromSettings } from './theme.js';
 
@@ -233,14 +233,6 @@ async function reconstruct(inputs, settings) {
     return scene;
 }
 
-function stopsForMap(timeline, ordered, style) {
-    const labels = stopNumberLabels(ordered, style.numbers);
-    return timeline.stops.map((stop) => {
-        const paint = stopPaint(stop, style, { dayIndex: stop.day });
-        const label = labels.get(stop.key) || null;
-        return { lon: stop.lon, lat: stop.lat, fill: paint.fill, hollow: paint.hollow, text: paintTextColor(paint), label };
-    });
-}
 
 async function load() {
     const id = Number(params.get('id'));
@@ -304,7 +296,7 @@ async function load() {
     }
     state.source = timelineSource(timeline, { msPerQuantum: state.msPerQuantum, elevations: table, tailS: state.tailS });
     state.trail = timelineTrail(timeline);
-    state.stops = stopsForMap(timeline, state.ordered, style);
+    state.stops = stopMarkers(timeline, state.ordered, style);
 }
 
 

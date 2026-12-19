@@ -1,0 +1,128 @@
+// Page Parcours, vue 3D (parcours_3d.js, MyGCFlow_Plan_Survol_3D.md, lot 3) :
+// bascule 2D ⇄ 3D sans recharger, carte MapLibre montée dans le viewport
+// OpenLayers (lisible par les pipelines de capture), couches et interactions
+// OpenLayers mises de côté puis restituées, vue retenue d'une session à
+// l'autre, réglages enregistrés.
+//
+// Tuiles : PNG 1×1 (base-test.mjs pour Stadia ; relais IGN de l'app
+// intercepté ici, sinon le SERVEUR irait à la Géoplateforme). Relief :
+// plateau à 500 m pour la carte ET l'API d'altitude.
+import { test, expect } from './base-test.mjs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cleanUp, collectErrors, createWeekend, importFixture, openParcoursPage } from './parcours-helpers.mjs';
+
+const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
+const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
+async function offline3d(page) {
+  await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TILE, contentType: 'image/png' }));
+  await page.route('**/survol3d/tiles/**', (route) => route.fulfill({ body: BLANK, contentType: 'image/png' }));
+  await page.route('**/api/parcours/elevation', async (route) => {
+    const { points } = route.request().postDataJSON();
+    await route.fulfill({ json: { success: true, elevations: points.map(() => 500), unavailable: 0 } });
+  });
+}
+
+const view3d = (page) => page.evaluate(() => window.getParcoursSnapshot().view3d);
+const savedSurvol = async (request) => (await (await request.get('/api/settings')).json()).survol3d;
+
+test.describe('page Parcours, vue 3D', () => {
+  test.beforeEach(async ({ request }) => { await cleanUp(request); });
+  test.afterEach(async ({ request }) => {
+    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow' } } });
+    await cleanUp(request);
+  });
+
+  test('bascule 2D ⇄ 3D, OpenLayers restitué, vue retenue au rechargement', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    const before = await view3d(page);
+    expect(before.active).toBe(false);
+    expect(before.loaded).toBe(false);   // MapLibre chargé à la demande seulement
+    await expect(page.locator('#parcours3dSettings')).toBeHidden();
+
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 30_000 }).toBe(true);
+    const on = await view3d(page);
+    expect(on.stops).toBe(5);
+    expect(on.labels).toEqual(['1', '2', '3', '4', '5']);
+    expect(on.basemap).toBe('ignOrtho');
+    expect(on.terrain).toBe(true);
+    expect(on.hostFirst).toBe(true);
+    expect(on.olVisibleLayers).toBe(0);
+    expect(on.olActiveInteractions).toBe(0);
+    expect(on.canvas.width).toBeGreaterThan(100);
+    expect(on.canvas.height).toBeGreaterThan(100);
+    expect(on.error).toBeNull();
+    await expect.poll(async () => (await savedSurvol(request)).enabled).toBe(true);
+    // Les pipelines composent les canevas du viewport : la carte 3D y est
+    // lisible hors de son rendu (preserveDrawingBuffer).
+    const opaque = await page.evaluate(() => {
+      const canvases = [...document.querySelector('.ol-viewport').querySelectorAll('canvas')];
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      canvases.forEach((cv) => { if (cv.width && cv.height) ctx.drawImage(cv, 0, 0, 32, 32); });
+      const d = ctx.getImageData(0, 0, 32, 32).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+      return n;
+    });
+    expect(opaque).toBeGreaterThan(900);
+
+    // Réglages 3D : onglet Animation › Caméra, visibles en vue 3D, enregistrés.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await expect(page.locator('#parcours3dSettings')).toBeVisible();
+    await page.locator('#p3dOrientation').selectOption('north');
+    await expect.poll(async () => (await savedSurvol(request)).orientation).toBe('north');
+
+    // Rechargement : la vue 3D est rétablie.
+    await offline3d(page);
+    await page.reload();
+    await page.waitForFunction(() => window.mygcflowReady === true && window.mygcflowParcoursLoaded === true, null, { timeout: 60_000 });
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Retour en 2D : couches et interactions OpenLayers restituées.
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    const off = await view3d(page);
+    expect(off.olVisibleLayers).toBe(before.olVisibleLayers);
+    expect(off.olActiveInteractions).toBe(before.olActiveInteractions);
+    expect(await page.locator('.parcours-3d-host').count()).toBe(0);
+    await expect.poll(async () => (await savedSurvol(request)).enabled).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  test('une couche rallumée pendant la vue 3D reste masquée, et retrouve sa visibilité en sortie', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    // Un module rallume une couche (fond de carte, plan…) en vue 3D.
+    const index = await page.evaluate(async () => {
+      const pkg = await import('/static/js/index.js');
+      const layers = pkg.getMap().getLayers().getArray();
+      const i = layers.findIndex((l) => l.getVisible() === false);
+      layers[i].setVisible(true);
+      return i;
+    });
+    expect((await view3d(page)).olVisibleLayers).toBe(0);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    expect(await page.evaluate(async (i) => {
+      const pkg = await import('/static/js/index.js');
+      return pkg.getMap().getLayers().getArray()[i].getVisible();
+    }, index)).toBe(true);
+  });
+});

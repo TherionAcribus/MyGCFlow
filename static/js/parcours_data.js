@@ -152,6 +152,7 @@ import {
 } from './parcours_photo_layout.mjs';
 import { favoritePhotoIds } from './parcours_photos.mjs';
 import { reconstructParcours } from './parcours_scene.mjs';
+import { createParcours3d } from './parcours_3d.js';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
 import { legVia } from './parcours_routing.mjs';
 import { dayColor } from './parcours_style.mjs';
@@ -360,7 +361,10 @@ export async function initParcoursPage() {
     // Adventure Lab des dates du parcours : de même après import ou positions.
     initParcoursLabs({ reload: () => (selectedId != null ? openParcours(selectedId) : Promise.resolve()) });
     pkg.syncOverlayVisibility?.();
+    view3d.bind();
     await refreshParcoursList({ select: readLastId() });
+    // Vue 3D retenue d'une session à l'autre (préférence survol3d.enabled).
+    view3d.restore();
 }
 
 export async function refreshParcoursList({ select = selectedId } = {}) {
@@ -603,6 +607,7 @@ function applyTimeline({ fit = false } = {}) {
     // relus sur la nouvelle chronologie (parcoursImageLimits suit
     // timelineRevision).
     pkg.refreshImagesForData?.();
+    view3d.timelineChanged();
 }
 
 // Carte d'état vide de la carte (app.html) : elle s'affiche dès que le
@@ -2190,7 +2195,18 @@ function parcoursStyleChanged() {
     pkg.syncSoloLayers?.();
     renderLayer();
     renderStops();
+    view3d.styleChanged();
 }
+
+// Vue 3D de la page (parcours_3d.js, MyGCFlow_Plan_Survol_3D.md) : carte
+// MapLibre montée dans le viewport OpenLayers, sur la même chronologie.
+const view3d = createParcours3d({
+    getMap: () => pkg.getMap?.(),
+    getState: () => ({ timeline, ordered, msPerQuantum: playMsPerDay }),
+    getStyle: () => stopStyle(),
+    saveSettings: saveSettingsPatch,
+    t,
+});
 
 // Reflète le thème dans les contrôles (même contrat que syncPointOptionsUI,
 // qui l'appelle au chargement d'un thème).
@@ -2583,6 +2599,7 @@ export function getParcoursSnapshot() {
             headGlyph: playback.head === HEAD_PICTOGRAM && !!playDraw.headGlyph(headModeAt(timeline, currentQ)),
         } : null,
         routeCredit: routeCreditText(),
+        view3d: view3d.snapshot(),
     };
 }
 

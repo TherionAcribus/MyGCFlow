@@ -320,6 +320,59 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Vue 3D (parcours_3d.js) : réglages propres au survol,
+                         affichés seulement en vue 3D (préférence survol3d). -->
+                    <div id="parcours3dSettings" hidden>
+                        <div class="anim-section-divider mb-2">
+                            <span class="anim-section-label">{{ _("Vue 3D") }}{{ global_scope_badge() }}</span>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-12 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label" for="p3dBasemap">{{ _("Fond de carte") }}</label>
+                                    <select id="p3dBasemap" class="form-select form-select-sm">
+                                        <option value="auto">{{ _("Automatique (photos IGN en France)") }}</option>
+                                        <option value="ignOrtho">{{ _("Photos aériennes IGN (France)") }}</option>
+                                        <option value="ignPlan">{{ _("Plan IGN (France)") }}</option>
+                                        <option value="stadiaOutdoors">{{ _("Stadia Outdoors") }}</option>
+                                        <option value="stamenTerrain">{{ _("Stamen Terrain") }}</option>
+                                        <option value="eoxSatellite2016">{{ _("Satellite Sentinel-2") }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dTerrain"><label class="form-check-label" for="p3dTerrain">{{ _("Relief") }}</label></div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label mb-0" for="p3dExaggeration">{{ _("Exagération") }}</label>
+                                    <input type="range" class="form-range flex-fill" id="p3dExaggeration" min="0.5" max="3" step="0.1">
+                                    <output id="p3dExaggerationOut" for="p3dExaggeration" class="text-muted small"></output>
+                                </div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dHillshade"><label class="form-check-label" for="p3dHillshade">{{ _("Ombrage du relief") }}</label></div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dSky"><label class="form-check-label" for="p3dSky">{{ _("Ciel et brume") }}</label></div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dLighting"><label class="form-check-label" for="p3dLighting">{{ _("Éclairage selon l'heure de l'étape") }}</label></div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label mb-0" for="p3dPitch">{{ _("Inclinaison") }}</label>
+                                    <input type="range" class="form-range flex-fill" id="p3dPitch" min="0" max="80" step="1">
+                                    <output id="p3dPitchOut" for="p3dPitch" class="text-muted small"></output>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <label class="form-label mb-0" for="p3dZoom">{{ _("Zoom") }}</label>
+                                    <input type="range" class="form-range flex-fill" id="p3dZoom" min="12" max="18" step="0.1">
+                                    <output id="p3dZoomOut" for="p3dZoom" class="text-muted small"></output>
+                                </div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dAutoZoom"><label class="form-check-label" for="p3dAutoZoom">{{ _("Prendre de la hauteur quand ça va vite") }}</label></div>
+                                <div class="mb-2">
+                                    <label class="form-label" for="p3dOrientation">{{ _("Orientation") }}</label>
+                                    <select id="p3dOrientation" class="form-select form-select-sm">
+                                        <option value="follow">{{ _("Suit le trajet, en douceur") }}</option>
+                                        <option value="north">{{ _("Nord en haut") }}</option>
+                                    </select>
+                                </div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dPrepare"><label class="form-check-label" for="p3dPrepare">{{ _("Préparer la carte avant la lecture") }}</label></div>
+                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dHoldTiles"><label class="form-check-label" for="p3dHoldTiles">{{ _("Ralentir tant que des zones de la carte sont vides") }}</label></div>
+                            </div>
+                        </div>
+                    </div>
                     {% else %}
                     <div class="anim-section-divider mt-0 mb-2">
                         <span class="anim-section-label">{{ _("Suivi de caméra") }}{{ experimental_badge() }}{{ global_scope_badge() }}</span>

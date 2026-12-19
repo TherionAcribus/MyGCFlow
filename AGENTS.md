@@ -876,6 +876,17 @@ Autres repères :
   (record.js), `task_poll.mjs` (mapgl.js), `music_plan.mjs` (ui.js — la
   logique musicale y vit désormais : une règle de musique se change là, pas
   dans ui.js).
+- Page Parcours en vue 3D (bouton `#btnParcours3d`, parcours_3d.js) :
+  relevé `getParcoursSnapshot().view3d` (`active`, `stops`, `labels`,
+  `olVisibleLayers`, `olActiveInteractions`, `canvas`, `camera`). La vue est
+  une préférence globale retenue (`survol3d.enabled`, rétablie au
+  chargement) : `resetParcoursSettings` la remet à `false` — un spec qui
+  l'allume sans passer par `cleanUp` doit l'éteindre lui-même, sinon les
+  specs suivants démarrent en 3D. Intercepter `**/survol3d/tiles/**`,
+  `**/survol3d/terrain/**` et `/api/parcours/elevation` comme pour la vue
+  dédiée (`offline3d` de `parcours-3d.spec.mjs`). En 3D, toutes les couches
+  OpenLayers sont masquées : un test qui compte les couches visibles ou
+  clique la carte OpenLayers n'a de sens qu'en 2D.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

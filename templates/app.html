@@ -320,6 +320,15 @@
                             data-bs-toggle="tooltip" data-bs-title="{{ _('Panneau latéral') }}">
                         <i class="ti ti-layout-sidebar-right" aria-hidden="true"></i>
                     </button>
+                    {% if mode == 'parcours' %}
+                    <!-- Vue 3D du parcours (parcours_3d.js) : carte MapLibre
+                         sur le relief, même lecture. Sans data-layout. -->
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnParcours3d" aria-pressed="false"
+                            aria-label="{{ _('Vue 3D') }}"
+                            data-bs-toggle="tooltip" data-bs-title="{{ _('Vue 3D : le parcours sur le relief') }}">
+                        <i class="ti ti-mountain" aria-hidden="true"></i>
+                    </button>
+                    {% endif %}
                     <!-- Barre de chronologie sous la carte (timeline_bar.js) :
                          sans data-layout, hors de syncLayoutPresets. -->
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="btnTimelineBar" aria-pressed="false"

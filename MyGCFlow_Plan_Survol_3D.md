@@ -1,329 +1,294 @@
 # Survol 3D d'un parcours
 
-Plan rédigé le 2026-12-19, **à valider**. Il fait suite au prototype de la
-branche `proto/survol-3d-maplibre` (commits 2c93d3ff, e368f12c, 59c1d965),
-dont les mesures, pièges et constats sont dans `docs/notes/survol-3d.md`.
+Plan rédigé le 2026-12-19. Lots 0 à 2 livrés dans une vue dédiée ; **fusion
+dans la page Parcours décidée le 2026-12-19** (§ 1, choix 2) — les lots 3 à
+7 ci-dessous la décrivent, **à valider**. Prototype sur la branche
+`proto/survol-3d-maplibre` ; mesures, pièges et constats dans
+`docs/notes/survol-3d.md`.
 
 Idée : rejouer un parcours de la page Parcours en **survol 3D**. La caméra
 inclinée suit le trait sur le relief, de préférence sur photo aérienne, avec
-les mêmes étapes, photos et cartons que la vidéo 2D, et en sort une vidéo.
-
-Ce que le prototype a établi :
-
-- le rendu vaut un second moteur de carte, surtout la photo aérienne IGN en
-  relief ;
-- la vidéo s'enregistre, en temps réel comme image par image ; l'image par
-  image n'a **jamais** de zone vide, car chaque image attend ses tuiles ;
-- 60 images/s sur une RTX 5070 Ti, aucune saccade ;
-- la carte vide sous la tête et la caméra saccadée, constatées à l'usage,
-  sont corrigées : préparation de la carte, attente des tuiles, trajectoire
-  de la caméra calculée d'avance et lissée.
+les mêmes étapes, photos, cartons, habillage et musique que la vidéo 2D, et
+en sort une vidéo.
 
 ## 0. État d'avancement
 
-Prototype livré (page autonome `/proto/survol-3d`, non reliée à l'interface,
-non traduite).
+**Prototype** (page `/proto/survol-3d`, hors interface) : le rendu vaut un
+second moteur de carte (surtout la photo aérienne IGN en relief), la vidéo
+s'enregistre, 60 images/s sur une RTX 5070 Ti. Carte vide sous la tête et
+caméra saccadée, constatées à l'usage, corrigées (préparation de la carte,
+attente des tuiles, trajectoire de la caméra calculée d'avance et lissée).
 
-**Lot 0 en cours (2026-12-19)** — trois points sur quatre levés :
+**Lot 0 — risques** : trois sur quatre levés.
 
-- **Parcours en montagne** : fait (11 caches autour de Chamonix, runtime
-  isolé). Il a révélé un vrai défaut, corrigé dans le prototype : la caméra
-  passait sous le sol sur 20 % des images ; désormais 0 %, en se redressant
-  en douceur (plafond d'inclinaison calculé sur le relief, voir la note
-  `docs/notes/survol-3d.md`, « Montagne »). Le rendu IGN en relief y est
-  le plus convaincant de tous les essais.
-- **Stadia** : l'offre gratuite couvre le développement et l'usage non
-  commercial — le cas de MyGCFlow. Sans clé, depuis `localhost`, ça marche
-  mais avec des limites de débit strictes (préparations de 3 à 5 min
-  constatées) ; avec une clé gratuite propre à chaque utilisateur,
-  200 000 crédits par mois à 1 crédit la tuile, soit ~20 à 40 survols
-  préparés et exportés par mois. Piste : un champ « clé Stadia » facultatif
-  dans les réglages. Ne PAS relayer Stadia avec un cache disque comme l'IGN
-  sans avoir lu leurs conditions sur la mise en cache.
-- **Sentinel-2 cloudless** : les millésimes 2018 et suivants (dont le 2020
-  du prototype) sont CC BY-NC-SA 4.0, non commerciaux ; le millésime **2016
-  est CC BY 4.0** (attribution seulement), proposé à côté dans le
-  prototype pour comparer : rendu très proche, un peu plus de neige.
-- **PC modeste** : reste à faire par l'utilisateur (le poste de dev n'a que
-  la RTX 5070 Ti, aucune carte graphique intégrée à simuler).
+- Parcours en montagne (Chamonix, runtime isolé) : la caméra passait sous
+  le sol sur 20 % des images ; désormais 0 % (plafond d'inclinaison tiré du
+  relief, note « Montagne »).
+- Stadia : l'offre gratuite couvre l'usage non commercial ; sans clé, débit
+  bridé ; la clé facultative de l'app (`stadia_api_key`) est reprise. Ne PAS
+  relayer Stadia avec un cache disque sans avoir lu leurs conditions.
+- Sentinel-2 : millésimes 2018+ non commerciaux, **2016 en CC BY 4.0**
+  (retenu).
+- **PC modeste : reste à faire par l'utilisateur** (pas de carte graphique
+  intégrée sur le poste de dev).
 
-**Lot 1 livré (2026-12-19)** — vue `/parcours/survol?id=<id>`, bouton
-« Survol 3D » de la liste des parcours (`#btnParcoursSurvol`) :
+**Lot 1 — vue dédiée** `/parcours/survol?id=<id>` (bouton
+`#btnParcoursSurvol`) : reconstruction partagée avec la page
+(`parcours_scene.mjs`), itinéraires en `cache_only` (jamais d'appel au
+fournisseur), chronologie `buildParcoursTimeline`, caméra
+`survol3d_camera.mjs`, adaptateur `survol3d_route.mjs`, carte
+`survol3d_map.js`, page `survol3d_page.js`, étapes aux couleurs du thème,
+préférence globale `survol3d`, blueprint `survol3d.py` (relief, relais IGN
+en cache `survol3d_tiles/`).
 
-- reconstruction partagée avec la page Parcours, `parcours_scene.mjs`
-  (`reconstructParcours` ; `rebuild` de parcours_data.js passe par elle),
-  itinéraires relus par `POST /api/parcours/routes` en `cache_only`
-  (aucun appel au fournisseur, `createCachedRouting`) ;
-- chronologie `buildParcoursTimeline` avec les réglages effectifs de la
-  page (défaut global + surcharges du parcours, rythme
-  `parcours_animation.days_per_second`) — SANS photos (lot 4) et sans
-  dessin des cartons (lot 3 : leur temps est déjà réservé) ; durée imposée
-  et musique : lot 2 ;
-- caméra extraite du prototype (`survol3d_camera.mjs`, source = position
-  de la tête par instant), adaptateur `survol3d_route.mjs` (source, trait
-  unique et sa progression, altitudes par trajet), carte
-  `survol3d_map.js`, page `survol3d_page.js` ;
-- étapes aux numéros et couleurs du thème de la page Parcours
-  (`parcours_last_profile_name` → `points.parcours_style`) ; trait d'une
-  seule couleur (`trailColorFor` du jour 1 — couleurs par jour ou par mode
-  à faire) ;
-- préférence globale `survol3d` (fond « auto » = IGN si tout est en
-  France, relief, inclinaison, zoom, orientation, préparation, attente),
-  clé Stadia de l'app (`stadia_api_key`) reprise ;
-- blueprint `survol3d.py` (page, relief, relais IGN en cache
-  `survol3d_tiles/`), le prototype y délègue ;
-- tests : `parcours_scene`, `survol3d_route` (Node), `test_survol3d.py`,
-  `cache_only` (test_parcours_routing), préférences, spec
-  `survol3d.spec.mjs`.
+**Lot 2 — export et musique** : modules partagés avec la carte
+`frame_upload.mjs` (record.js), `task_poll.mjs` (mapgl.js) et
+`music_plan.mjs` (logique musicale extraite de ui.js) ; rythme par
+`buildTimingPlan` ; capture image par image `survol3d_export.js` avec
+encodage chevauché (33 s en 1080p en 3 min 17 sur le parcours de montagne).
 
-Mesuré sur le parcours de montagne (vraies tuiles, RTX) : 60 i/s, 0
-saccade, caméra jamais sous le sol, 7,5 % d'images à zone vide pendant les
-ralentissements.
+**Lot 3 — bascule « Vue 3D » (2026-12-19)** : bouton `#btnParcours3d` de
+la barre d'outils (page Parcours), `parcours_3d.js` (`createParcours3d`,
+branché dans parcours_data.js : `timelineChanged` en fin
+d'`applyTimeline`, `styleChanged`, relevé `getParcoursSnapshot().view3d`).
+MapLibre chargé à la première bascule (`loadMapLibre` de survol3d_map.js),
+monté dans un hôte en tête du viewport OpenLayers (conteneur intérieur :
+MapLibre impose `position: relative` au sien), `preserveDrawingBuffer`.
+Couches OpenLayers masquées et surveillées (une couche rallumée ou ajoutée
+reste masquée, sa visibilité voulue est rendue en sortie), interactions
+coupées, attribution OpenLayers cachée. Au repos : vue d'ensemble inclinée,
+trait, étapes aux couleurs et numéros du thème (`stopMarkers`, déplacé dans
+survol3d_route.mjs), altitudes en tâche de fond. Bloc de réglages
+`#parcours3dSettings` (Animation › Caméra), préférence `survol3d.enabled`
+retenue au rechargement — remise à `false` par `resetParcoursSettings` des
+specs. Mesure : `preserveDrawingBuffer` sans coût visible sur la RTX
+(60 i/s, 0 saccade dans les deux cas). Spec `parcours-3d.spec.mjs`.
 
-**Lot 2 livré (2026-12-19)** — export vidéo et musique :
+## 1. Choix
 
-- envoi des images et suivi des tâches extraits en modules partagés avec la
-  carte : `frame_upload.mjs` (record.js s'en sert, API inchangée) et
-  `task_poll.mjs` (`pollTaskStatus` de mapgl.js délègue) ;
-- plan musical extrait de ui.js en module pur `music_plan.mjs` (bornes dans
-  le fichier, blanc de fin, « garder la fin », boucle, fondus, champs de
-  `/start_create_video`) ; ui.js garde son état et délègue — choix de
-  l'utilisateur (« module partagé » plutôt qu'une version 3D simplifiée) ;
-- rythme de la 3D = celui de la page Parcours par `buildTimingPlan`
-  (vitesse, durée imposée, sur la musique, temps additionnel, pause de
-  fin), chronologie réallouée sous le quantum naturel comme la page ;
-- `survol3d_export.js` : capture image par image (repos de la carte à
-  chaque image, aucune zone vide), encodage chevauché sur 2 à 8 canevas
-  selon les cœurs, envoi groupé, assemblage, « Afficher dans le dossier » ;
-  résolution 720/1080/1440 (`survol3d.resolution`) ; habillage minimal
-  (heure, étape, date) en attendant le lot 3.
+1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Chargé seulement
+   à la première bascule en vue 3D (~1 Mo). Les autres pages n'en savent
+   rien.
+2. **Fusion dans la page Parcours** (décidé le 2026-12-19, à la place de la
+   vue dédiée) : une bascule « Vue 3D » sur `/parcours`. Raison : les lots
+   suivants (cartons, photos, fiches, habillage, panneaux, export, musique,
+   chapitres) consistaient à refaire dans la vue dédiée ce que la page sait
+   déjà faire, réglages compris. La page garde ses onglets, son moteur et
+   ses pipelines ; la 3D n'y ajoute qu'un rendu.
+3. **La même chronologie, le même moteur.** L'horloge, le rythme, la barre
+   de chronologie, l'aperçu musical et les deux pipelines d'enregistrement
+   restent ceux de `mapgl.js` et du moteur de la page
+   (`PARCOURS_ENGINE`, lifecycle_engine.mjs). En vue 3D, la position de
+   lecture (`currentQ`) pilote la caméra 3D au lieu de la caméra 2D.
+4. **La vidéo d'abord.** L'export image par image reste la sortie de
+   référence (chaque image attend ses tuiles). L'aperçu en direct garde le
+   compromis mesuré (2 à 9 % d'images avec une zone vide pendant les
+   ralentissements).
+5. **Fonds** : photos aériennes et Plan IGN (France, relayés et en cache),
+   Stadia Outdoors et Terrain (monde), Sentinel-2 2016 (monde, CC BY). OSM
+   exclu.
 
-Mesures (montagne, IGN, RTX 5070 Ti, 28 cœurs) : 33 s de vidéo en 1080p en
-3 min 17 (132 ms par image, dont 98 ms d'attente des tuiles d'un
-navigateur neuf). Encodage WebP qualité 1 d'une photo aérienne : 289 ms
-par image, ramené à ~26 ms d'attente par le chevauchement (8 canevas). Un
-WebP avec perte (0,9) ne descendait qu'à 150 ms — la qualité reste celle
-de la carte.
+## 2. Architecture de la fusion
 
-Pas encore : aperçu musical pendant la lecture 3D (la musique n'est que
-dans la vidéo), chapitres des journées (`chapters` de la carte).
+### Une carte 3D dans le conteneur de la carte 2D
 
-## 1. Choix proposés (à valider)
+`mapgl.js` reste propriétaire de la carte OpenLayers : animation, saut,
+popups, capture, et la plupart des modules de la page s'appuient dessus.
+En vue 3D, OpenLayers n'est donc pas retiré : il sert d'hôte.
 
-1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Il n'est chargé
-   que dans la vue 3D (~1 Mo). Les quatre pages carte n'en savent rien.
-2. **Une vue dédiée, ouverte depuis la page Parcours** (bouton « Survol 3D »
-   sur le parcours ouvert), plutôt qu'une bascule de moteur dans `/parcours`.
-   Raison : `parcours_data.js` dessine la tête, le trait, les photos et les
-   cartons dans le `postrender` des couches OpenLayers, et les deux
-   pipelines d'enregistrement de `mapgl.js` filment les canevas OpenLayers.
-   Une bascule demanderait d'abstraire tout ça, pour un risque réel sur la
-   page 2D. La vue dédiée suit le modèle de la page Statistiques : un module
-   de page sans `index.js`, signal propre (`mygcflowSurvolReady`).
-3. **La même chronologie que la page Parcours.** La vue lit le parcours
-   comme `/parcours` : étapes, ajustements, trajets (traces GPS, tracés
-   prévus, itinéraires déjà calculés), photos, cartons, rythme, durée imposée
-   et musique, construits par `buildParcoursTimeline`. Le minutage propre au
-   prototype (`buildSchedule`) disparaît. La 3D ne garde que ses réglages à
-   elle : fond, relief et exagération, inclinaison, zoom de base,
-   orientation, globe, éclairage selon l'heure.
-4. **La vidéo d'abord.** L'export image par image est la sortie de
-   référence. L'aperçu en direct sert à régler et garde le compromis mesuré
-   (2 à 9 % d'images avec une zone vide pendant les ralentissements).
-5. **Fonds proposés :** photos aériennes IGN (France), Stadia Outdoors et
-   Terrain (monde), et Sentinel-2 seulement si sa licence convient (lot 0).
-   OSM est exclu : ses règles interdisent un volume de cette taille.
+- La carte MapLibre est montée **dans le viewport OpenLayers**
+  (`map.getViewport()`), en premier enfant, à sa taille exacte, sous les
+  canevas d'OpenLayers.
+- Les couches OpenLayers qui dessinent la carte (fond, plan des étapes,
+  points, trait, tête) sont masquées. Celles qui portent les calques 2D
+  (photos, cartons, fiches) restent, transparentes au-dessus de la 3D.
+- Les deux pipelines d'enregistrement composent **tous les canevas du
+  viewport** (`viewport.querySelectorAll('canvas')`), puis ajoutent légende
+  des zones, panneaux Stats, images, titre, ligne d'infos et attribution :
+  le canevas MapLibre y entre sans réécrire l'export. Condition : MapLibre
+  créé avec `preserveDrawingBuffer: true` (le canevas est relu hors de son
+  rendu) — coût à mesurer au lot 3.
 
-## 2. Architecture
+### Le moteur pilote la caméra 3D
+
+`PARCOURS_ENGINE.camera(leadMs, msPerDay)` pose aujourd'hui la vue 2D à
+chaque image. En vue 3D, il pose la caméra 3D : temps de lecture
+t = `currentQ` × `msPerDay`, pose `createFollowCamera(timelineSource(…))`
+(trajectoire calculée d'avance, plafond du relief, sauts déterministes). Les
+crochets `frameVars` / `begin` / `end` mettent à jour le trait parcouru, la
+tête et les étapes atteintes de la carte 3D. La barre de chronologie, les
+raccourcis et « Lire depuis ici » passent déjà par `seekAnimationToDate` :
+rien à changer de leur côté.
+
+Deux crochets nouveaux, optionnels, ajoutés au contrat du moteur
+(lifecycle_engine.mjs) et appelés par `mapgl.js` :
+
+- `captureReady()` → promesse : en capture image par image, attendue avant
+  de composer l'image (la carte 3D au repos, tuiles chargées) — l'équivalent
+  du `whenIdle` du lot 2 ;
+- `prepare()` → promesse : avant une lecture ou un export, la préparation
+  de la carte (poses clés, lot 1).
+
+### Calques 2D : la projection devient un paramètre
+
+Photos, cartons et fiches sont dessinés dans le `postrender` de la couche
+de la tête (parcours_play.mjs) par des modules purs. Ils ne dépendent
+d'OpenLayers que pour placer un point à l'écran : `photoLayoutView`
+(`stopPixel`, `pointPixel`) et `drawNearLabels` (transformation
+`coordinateToPixel`). En vue 3D, ces fonctions passent par
+`maplibre.project()` (le relief compris), mises à l'échelle du canevas
+OpenLayers. Le reste du dessin ne change pas. Titre, ligne d'infos,
+légende, panneaux Stats et images (overlay_canvas.js et consorts) ne
+dépendent pas de la carte : rien à faire.
+
+### Réglages
+
+Les réglages propres à la 3D (fond, relief, exagération, ombrage, ciel,
+éclairage, inclinaison, zoom, orientation, préparation, attente des
+tuiles) forment un bloc de la page, visible seulement en vue 3D
+(préférence `survol3d`, existante). Tout le reste vient des onglets de la
+page : rythme, musique, cartons, photos, style des étapes, export.
 
 ### Modules
 
-| Module | Rôle | Origine |
-| --- | --- | --- |
-| `survol3d_camera.mjs` (pur) | trajectoire lissée (`buildCameraTrack`), poses de préparation (`keyPoses`), mesures (`cameraMotion`, `motionStats`), éclairage (`lightingAt`) | `proto3d_path.mjs` |
-| `survol3d_route.mjs` (pur) | chronologie Parcours → polyligne, étapes situées, échantillons de la tête par quantum (`headAt`), altitudes | nouveau, sur `parcours_timeline.mjs` |
-| `survol3d_map.js` | style MapLibre, sources et couches (fond, relief, ombrage, trait, étapes, tête), préparation, détection des zones vides | `proto3d.js` |
-| `survol3d_page.js` | page : réglages, lecture, aperçu, signal, relevés | `proto3d.js` |
-| `survol3d_overlay.mjs` | calque 2D au-dessus de la carte : cartons, photos, habillage | nouveau, sur les modules de dessin existants |
-| `survol3d_export.js` | capture image par image, envoi, assemblage, suivi de la tâche | `recordFrames` du prototype + pipeline « images » |
-| `blueprints/survol3d.py` | page, tuiles de relief, relais des tuiles avec cache disque | `blueprints/proto3d.py` |
+| Module | Rôle |
+| --- | --- |
+| `survol3d_camera.mjs`, `survol3d_route.mjs`, `parcours_scene.mjs` (purs) | inchangés (lots 1-2) |
+| `survol3d_map.js` | carte MapLibre (fond, relief, trait, étapes, tête, zones vides, repos) ; ajout : montage dans un conteneur donné, `preserveDrawingBuffer`, projection, taille et rapport de pixels suivis |
+| `parcours_3d.js` (nouveau) | la vue 3D de la page : bascule, chargement paresseux de MapLibre, crochets du moteur, couches OpenLayers masquées, projection des calques 2D, bloc de réglages |
+| `parcours_play.mjs` | projection des photos, cartons et fiches injectée (2D ou 3D) |
+| `mapgl.js`, `lifecycle_engine.mjs` | crochets `captureReady` et `prepare` |
+| `survol3d_page.js`, `survol3d_export.js`, `templates/survol3d.html` | vue dédiée : retirée au lot 7 (ou gardée en secours, question 1) |
 
-### Chronologie
+## 3. Lots de la fusion
 
-Le temps écran de la page Parcours est compté en quanta de 100 ms. La
-trajectoire de la caméra est échantillonnée sur ces quanta à partir de la
-position de la tête (`headAt`), puis lissée comme dans le prototype. Elle
-reste une fonction du seul instant : lecture, saut et capture donnent la
-même image.
+### Lot 3 : bascule « Vue 3D » et carte au repos
 
-- **Pause d'une photo** : la tête est immobile, la caméra ralentit
-  d'elle-même, sans cas particulier.
-- **Nuit entre deux journées** : le trajet de nuit est long et rapide, donc
-  le zoom automatique recule de lui-même. Le globe est en option pour un
-  voyage lointain.
-- **Durée imposée ou calée sur la musique** : héritée telle quelle du
-  `timing` de la chronologie.
+- Bouton « Vue 3D » dans la barre d'outils de la carte (`#layoutPresets`),
+  page Parcours seulement ; état retenu (question 2).
+- Chargement paresseux de `maplibre-gl.js` et de sa feuille de style à la
+  première bascule ; carte montée dans le viewport OpenLayers, couches
+  OpenLayers de carte masquées, restituées en sortie.
+- Au repos : vue d'ensemble 3D du parcours, trait, étapes aux couleurs du
+  thème ; suit les changements de parcours, d'ajustements et de style
+  (`timelineRevision`, `stopStyle()`).
+- Bloc de réglages 3D (repris de la vue dédiée).
+- Mesure : coût de `preserveDrawingBuffer` sur la RTX (images/s, temps par
+  image), et sur SwiftShader pour les specs.
 
-### Calque 2D
+Tests : spec e2e « bascule » — 2D → 3D → 2D, couches restituées, aucune
+erreur ; les specs Parcours existants passent tels quels (vue 3D éteinte par
+défaut). Fini quand : la page bascule sans recharger, dans les deux sens.
 
-Cartons, photos et fiches sont déjà peints par des modules purs sur un
-contexte 2D (`parcours_cards_draw.mjs`, `parcours_photo_draw.mjs`,
-`parcours_info_draw.mjs`, mise en page par `parcours_photo_layout.mjs`). La
-vue 3D les peint sur un canevas 2D posé au-dessus de la carte. La capture
-compose le canevas WebGL et ce calque dans le canevas de sortie, à la taille
-exacte demandée (méthode du prototype).
+### Lot 4 : lecture et saut en 3D
 
-L'habillage (titre, ligne d'infos, légende) passe aujourd'hui par
-`overlay_canvas.js`, qui importe `index.js`. Il faut soit en extraire la
-mise en page et le dessin dans un module pur, soit refaire une version
-réduite. À trancher au lot 3.
+- Crochets du moteur en vue 3D : caméra, trait parcouru, tête, étapes
+  atteintes, éclairage selon l'heure ; caméra 2D (`playCamera`) mise de côté.
+- Saut (barre de chronologie, « Lire depuis ici », Ctrl+flèches) : pose
+  directe de la caméra 3D.
+- Crochet `prepare()` (préparation de la carte) avant une lecture ;
+  attente des tuiles : à décider (question 3) — l'horloge de `mapgl.js` ne
+  sait pas aujourd'hui freiner.
+- Popups et clics sur les étapes : désactivés en 3D au début (la projection
+  le permettrait plus tard).
 
-### Export
+Tests : spec lecture complète en vue 3D (étapes atteintes, progression 1,
+caméra jamais sous le sol sur le plateau), saut au milieu (point visé au
+centre). Fini quand : l'aperçu de la page joue le parcours en 3D, musique
+comprise.
 
-Le pipeline « images » existe déjà : envoi groupé des images
-(`/upload_images`), puis assemblage en tâche de fond (`/start_create_video`,
-avec fps, musique, volume et fondu) et suivi de la tâche (`/tasks/<id>`).
-Ses relances et son envoi par lots vivent dans `mapgl.js`, donc derrière
-`index.js`. À extraire dans un module partagé sans DOM global, utilisé par
-`mapgl.js` ET par la vue 3D, sans changer le comportement de la carte 2D
-(specs vidéo existants en garde-fou).
+### Lot 5 : photos, cartons, fiches sur la 3D
 
-### Tuiles
+- Projection injectée dans `photoLayoutView`, `drawNearLabels` et le dessin
+  des cartons (parcours_play.mjs) : `ol` en 2D, MapLibre en 3D.
+- Vérifier les cas qui comptent sur la vue 2D : cartes photo épinglées à
+  l'étape, bandeau, fiches qui évitent les cartouches (`overlayRects`),
+  étapes empilées (les piles n'ont pas de sens en perspective : à masquer en
+  3D).
+- Panneaux Stats et images, titre, infos, légende : rien à faire, à
+  vérifier à l'écran et dans la vidéo.
 
-- Relief : `/survol3d/terrain/{z}/{x}/{y}.png`, même source et même cache
-  disque que les profils d'altitude (`elevation.py`).
-- IGN relayé avec cache disque (déjà fait dans le prototype), sous un
-  dossier de données dédié, ignoré par git. Le prototype écrit aujourd'hui
-  `proto_tiles/` à la racine du dépôt en dev : à ajouter au `.gitignore`.
-- Cache mémoire de MapLibre dimensionné sur le nombre de tuiles de la
-  préparation, et non fixé à 40 niveaux (~1 Go de textures avec les tuiles
-  Stadia @2x).
+Tests : relevés existants (`getParcoursSnapshot().photoCards`, `info`,
+`scene.cardText`) en vue 3D sur la fixture photos ; photo épinglée près de
+son étape projetée. Fini quand : une lecture 3D montre photos, cartons et
+fiches comme en 2D.
 
-## 3. Lots
+### Lot 6 : export depuis l'onglet Export
 
-### Lot 0 : lever les risques (environ une demi-journée, sans code produit)
+- Capture image par image : crochet `captureReady()` (carte 3D au repos)
+  avant chaque image ; haute résolution de capture (`beginHighResCapture`)
+  répercutée sur le rapport de pixels de MapLibre.
+- Encodage chevauché du lot 2 : à reprendre dans le pipeline « images » de
+  la carte s'il y est aussi utile (à mesurer : les images 2D s'encodent
+  bien plus vite que les photos aériennes).
+- Pipeline temps réel (MediaRecorder) en vue 3D : question 4.
+- Musique, chapitres des journées, écran « Vidéo prête » : ceux de la page.
 
-- **PC modeste** : lecture et export sur une machine à carte graphique
-  intégrée (à faire par l'utilisateur, avec les relevés du prototype). Seuil
-  à fixer ensemble : par exemple, l'export image par image reste utilisable
-  même lent, l'aperçu doit tenir 30 images/s.
-- **Parcours en montagne** : un parcours réel ou une fixture GPX en relief
-  marqué. Les parcours de la base de dev sont plats.
-- **Stadia** : conditions de l'offre sans clé pour un usage local et
-  répété (préparation + export ≈ 5 000 à 10 000 tuiles par vidéo).
-- **Sentinel-2 cloudless** : licence CC BY-NC-SA 4.0, compatible ou non
-  avec la diffusion de l'application.
+Tests : export court en vue 3D jusqu'au MP4 (taille, durée), musique
+comprise ; specs vidéo 2D inchangés. Fini quand : l'onglet Export produit
+la vidéo 3D sans zone vide.
 
-Fini quand : liste des fonds retenus, seuils de performance notés, feu vert.
+### Lot 7 : finitions et retrait
 
-### Lot 1 : vue Survol 3D sur la vraie chronologie
-
-- Page `/parcours/survol?id=<id>` (ou équivalent), bouton « Survol 3D » sur
-  la page Parcours, en-tête commun `_app_header.html`.
-- `survol3d_route.mjs` sur `buildParcoursTimeline` : mêmes entrées que
-  `/parcours`. Vérifier d'où viennent les itinéraires calculés côté page
-  Parcours : la vue ne doit déclencher AUCUNE requête au fournisseur
-  d'itinéraires, seulement relire le cache.
-- Étapes dans le style du thème (`points.parcours_style` : numéros,
-  couleurs, DNF en creux), via les fonctions pures de `parcours_paints.mjs`
-  ou `parcours_style.mjs`. Numéros en images (`addImage`), pas de serveur de
-  glyphes.
-- Préparation, attente des tuiles, aperçu, barre de lecture.
-- Réglages 3D en préférence globale propre (`survol3d`), à déclarer partout
-  où il le faut (`settings_manager.py`, remises à zéro des specs).
-
-Tests : unitaires des deux modules purs (adaptateur de chronologie, caméra,
-dont les seuils de confort de `cameraMotion`) ; spec e2e lecture complète
-sur la fixture Parcours.
-
-Fini quand : le parcours de la fixture se rejoue en 3D avec ses vrais
-trajets, sans requête externe autre que les tuiles.
-
-### Lot 2 : export vidéo image par image, avec musique
-
-- Module d'envoi partagé extrait de `mapgl.js` (voir § 2, Export).
-- Capture : pose → attente de `idle` → composition → envoi par lots ; taille
-  de sortie au choix, fps des réglages d'enregistrement.
-- Musique : celle des réglages d'enregistrement (fichier, volume, fondu),
-  durée calée comme sur la page Parcours.
-- Progression, annulation, toast de fin avec « Ouvrir le dossier », comme
-  les autres exports.
-
-Tests : spec e2e d'un export court (2 s) jusqu'au MP4, puis suppression du
-fichier ; specs vidéo existants de la carte 2D inchangés.
-
-Fini quand : un MP4 avec musique sort de la vue 3D, sans zone vide.
-
-### Lot 3 : cartons et habillage
-
-- Cartons d'ouverture, du jour, de fin (`parcours_cards.mjs`, réglages
-  `points.parcours_cards` du thème) sur le calque 2D.
-- Habillage titre / infos : décision du § 2 (module pur extrait ou version
-  réduite).
-- Voile de nuit entre deux journées (`nightLevelAt`) en plus de l'éclairage
-  selon l'heure.
-
-### Lot 4 : photos
-
-- Cartes photo (`parcours_photo_draw.mjs`, réglages `parcours_photo_display`)
-  et chargement des images comme sur la page Parcours (vignette puis pleine
-  taille, `parcoursPhotosReady` ou équivalent avant l'export).
-- Ken Burns et panoramas tels quels : ils ne dépendent pas de la carte.
-
-### Lot 5 : finitions
-
-- Aperçu : vérifier les tuiles des poses à venir pour freiner AVANT la zone
-  vide, et non après (seule parade restante, cf. note du prototype).
-- Globe pour la vue d'ensemble et les longs trajets.
-- Traductions (FR/EN/DE, règles de `AGENTS.md` : `t()` hors template
-  literal, contrôle de la pot).
-- Doc utilisateur `docs/survol-3d.md` ; MapLibre dans
-  `static/vendor/README.md` avec sa licence (BSD-3) ; vendor embarqué par le
-  spec PyInstaller.
-- Retrait du prototype (`/proto/*`, `proto3d*`), une fois ses mesures
-  reprises dans les nouveaux tests.
+- Vue dédiée `/parcours/survol` : retirée ou redirigée vers la page en vue
+  3D (question 1) ; prototype `/proto/*` retiré, ses mesures reprises.
+- Aperçu : freiner AVANT une zone vide (tuiles des poses à venir).
+- Globe pour la vue d'ensemble et les longs trajets ; couleurs du trait par
+  jour ou par mode.
+- Traductions (FR/EN/DE, règles de `AGENTS.md`), doc utilisateur
+  `docs/survol-3d.md`, MapLibre dans `static/vendor/README.md` (BSD-3),
+  vérification de l'exécutable PyInstaller.
+- Test sur PC modeste (lot 0, utilisateur).
 
 ## 4. Tests
 
-- Unitaires sous Node : modules purs seulement, sans `index.js` ni DOM dans
-  la chaîne d'imports.
-- E2E : importer `tests/e2e/base-test.mjs`. Ajouter les hôtes de tuiles
-  retenus à `TILE_HOST_PATTERNS` (`tiles.maps.eox.at` si Sentinel-2 est
-  gardé ; IGN passe par le relais local). Relief : tuile synthétique de
-  `run_server.py` pour l'API, plateau `flat-500.png` pour la carte (la rampe
-  donne une altitude dépendante du zoom).
-- SwiftShader tourne à ~4 images/s : specs courts, contrôles sur l'image
-  par image plutôt que sur le temps réel.
-- Mesures sur vraie carte graphique : hors suite, derrière une variable
-  (`SURVOL3D_GPU=1`), comme `PROTO3D_GPU` aujourd'hui.
-- Playwright coupe le cache HTTP dès qu'une route est posée : l'effet des
-  caches se mesure par banc, pas en e2e.
+- Unitaires sous Node : modules purs seulement (sans `index.js` ni DOM).
+- E2E : `tests/e2e/base-test.mjs` ; intercepter `**/survol3d/tiles/**`
+  (relais IGN, sinon le SERVEUR va à la Géoplateforme), `**/survol3d/
+  terrain/**` et `/api/parcours/elevation` sur le plateau `flat-500.png`.
+  Hôtes de tuiles : `tiles.maps.eox.at` à ajouter à `TILE_HOST_PATTERNS`
+  si Sentinel-2 est proposé dans la page.
+- Vue 3D éteinte par défaut : tous les specs Parcours existants doivent
+  passer sans modification à chaque lot (garde-fou de la fusion).
+- SwiftShader ~4 images/s : specs courts, contrôles en image par image.
+- Mesures sur vraie carte graphique hors suite (bancs du scratchpad, ou
+  variable `SURVOL3D_GPU=1`).
+- Préférence `survol3d` (et ce que posent les specs : `recording`,
+  `parcours_animation`) remise en sortie.
 
-## 5. Pièges connus (repris du prototype)
+## 5. Pièges connus
 
-- Altitude visée figée à 0 après un `easeTo` interrompu
-  (`_elevationFreeze`) : `centerClampedToGround: false`, altitude fournie à
-  chaque pose.
+- Altitude visée figée à 0 après un `easeTo` interrompu : `centerClampedToGround:
+  false`, altitude fournie à chaque pose.
 - `idle` attend le fondu des symboles : `fadeDuration: 0`.
-- Démarrer sur `style.load`, pas sur `load` : si les dernières tuiles
-  échouent, aucun rendu ne suit et `load` n'arrive jamais.
-- Trait parcouru par `line-gradient` coupé à `line-progress` (longueur Web
-  Mercator), jamais un `setData` par image.
+- Démarrer sur `style.load`, pas sur `load` (jamais émis si les dernières
+  tuiles échouent).
+- Trait parcouru par `line-gradient` coupé à `line-progress`, jamais un
+  `setData` par image.
 - Tuiles de relief AWS sans CORS : servies par l'app.
-- Taille exacte de capture : largeur d'affichage choisie pour que hauteur et
-  rapport de pixels tombent juste.
-- Gabarit Flask mis en cache par le serveur de dev : redémarrer après une
-  modification de template, sinon l'ancien gabarit et le nouveau script ne
-  vont plus ensemble.
+- Caméra sous le sol en vallée : plafond d'inclinaison (`pitchCeiling`).
+- Canevas WebGL relu hors de son rendu : vide sans `preserveDrawingBuffer`
+  (un `drawImage` après coup donne une image transparente).
+- Encodage WebP qualité 1 d'une photo aérienne en 1080p : ~290 ms — à
+  chevaucher, pas à attendre.
+- Gabarit Flask mis en cache par le serveur : redémarrer après une
+  modification de template.
+- AGENTS.md, ordre d'évaluation des modules : `parcours_3d.js` ne doit rien
+  appeler pendant l'évaluation d'ui.js ; chargement paresseux de MapLibre
+  (script classique, `window.maplibregl`).
 
 ## 6. Questions ouvertes
 
-1. Vue dédiée (proposé) ou bascule 2D / 3D dans la page Parcours ?
-2. L'aperçu en direct doit-il être soigné comme la vidéo, ou rester un outil
-   de réglage ?
-3. Les fiches des caches (`points.parcours_info`) ont-elles leur place en
-   3D, ou cartons et photos suffisent-ils ?
-4. Le panneau Stats du Parcours (courbe, profil d'altitude) dans la vidéo
-   3D : utile, ou hors sujet pour un survol ?
-5. Faut-il un réglage de durée propre à la 3D, ou toujours celle du
-   parcours ?
+1. Vue dédiée `/parcours/survol` après la fusion : retirée (proposé), ou
+   gardée comme vue « plein écran » de secours ?
+2. La vue 3D, réglage global (proposé : préférence `survol3d.enabled`) ou
+   propre à chaque parcours (surcharge comme `playback`) ?
+3. Attente des tuiles en aperçu (lot 4) : ajouter un crochet qui ralentit
+   l'horloge de `mapgl.js` (proposé, comme la vue dédiée), ou accepter des
+   zones vides passagères dans l'aperçu (la vidéo image par image n'en a
+   jamais) ?
+4. Pipeline temps réel (MediaRecorder) en vue 3D : autorisé avec un
+   avertissement (zones vides possibles), ou export 3D toujours en image
+   par image (proposé) ?
+5. Fiches des caches et panneau Stats (courbe, profil d'altitude) en 3D :
+   gardés comme en 2D (proposé, ils viennent avec la fusion) ?

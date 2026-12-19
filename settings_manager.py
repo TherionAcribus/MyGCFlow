@@ -1028,6 +1028,8 @@ SURVOL3D_BASEMAPS = ("auto", "ignOrtho", "ignPlan", "stadiaOutdoors", "stamenTer
 SURVOL3D_ORIENTATIONS = ("follow", "north")
 SURVOL3D_RESOLUTIONS = ("720", "1080", "1440")
 SURVOL3D_DEFAULTS = {
+    # Vue 3D de la page Parcours active (bascule de la barre d'outils).
+    "enabled": False,
     "basemap": "auto",
     "terrain": True,
     "exaggeration": 1.0,
@@ -1044,7 +1046,7 @@ SURVOL3D_DEFAULTS = {
 }
 _SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS,
                      "resolution": SURVOL3D_RESOLUTIONS}
-_SURVOL3D_FLAGS = ("terrain", "hillshade", "sky", "lighting", "auto_zoom", "prepare", "hold_tiles")
+_SURVOL3D_FLAGS = ("enabled", "terrain", "hillshade", "sky", "lighting", "auto_zoom", "prepare", "hold_tiles")
 _SURVOL3D_NUMBERS = {
     "exaggeration": ((0.5, 3.0), lambda v: round(float(v), 1)),
     "pitch": ((0, 80), int),

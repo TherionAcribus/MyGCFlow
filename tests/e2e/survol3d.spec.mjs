@@ -18,7 +18,7 @@ const FLAT_TILE = path.join(FIXTURES, 'elevation', 'flat-500.png');
 const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 const SURVOL_DEFAULTS = {
-  basemap: 'auto', terrain: true, exaggeration: 1.0, hillshade: false, sky: true, lighting: true,
+  enabled: false, basemap: 'auto', terrain: true, exaggeration: 1.0, hillshade: false, sky: true, lighting: true,
   pitch: 62, zoom: 15.5, auto_zoom: true, orientation: 'follow', prepare: true, hold_tiles: true,
   resolution: '1080',
 };
