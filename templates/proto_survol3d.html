@@ -58,7 +58,8 @@
             <h2>Caméra et lecture</h2>
             <div class="row-ctl"><label for="protoPitch">Inclinaison</label><input type="range" class="form-range" id="protoPitch" min="0" max="80" step="1" value="62"><output id="protoPitchOut"></output></div>
             <div class="row-ctl"><label for="protoZoom">Zoom</label><input type="range" class="form-range" id="protoZoom" min="12" max="18" step="0.1" value="15.5"><output id="protoZoomOut"></output></div>
-            <div class="form-check"><input class="form-check-input" type="checkbox" id="protoAutoZoom" checked><label class="form-check-label" for="protoAutoZoom">Zoom selon la longueur du trajet</label></div>
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="protoAutoZoom" checked><label class="form-check-label" for="protoAutoZoom">Prendre de la hauteur quand ça va vite</label></div>
+            <div class="row-ctl"><label for="protoOrientation">Orientation</label><select class="form-select form-select-sm" id="protoOrientation"><option value="follow" selected>Suit le trajet, en douceur</option><option value="north">Nord en haut (carte fixe)</option></select></div>
             <div class="row-ctl"><label for="protoDuration">Durée</label><input type="range" class="form-range" id="protoDuration" min="15" max="180" step="5" value="45"><output id="protoDurationOut"></output></div>
             <div class="d-flex gap-2 my-2">
                 <button type="button" class="btn btn-primary btn-sm" id="protoPlay">Lire</button>

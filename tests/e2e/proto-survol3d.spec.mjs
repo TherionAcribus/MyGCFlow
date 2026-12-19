@@ -80,11 +80,14 @@ test.describe('prototype survol 3D', () => {
     expect(seeked.reachedShown).toBe(seeked.current.reached);
     expect(seeked.progress).toBeGreaterThan(0);
     expect(seeked.progress).toBeLessThan(1);
-    // La caméra vise le sol sous la tête : elle est au centre de l'écran,
-    // pas repoussée vers le haut (altitude visée figée à 0 par MapLibre).
+    // La caméra vise le sol : le point visé est au centre de l'écran, pas
+    // repoussé vers le haut (altitude visée figée à 0 par MapLibre).
     const [width, height] = seeked.mapSize;
-    expect(Math.abs(seeked.headPx.x - width / 2)).toBeLessThan(40);
-    expect(Math.abs(seeked.headPx.y - height / 2)).toBeLessThan(40);
+    expect(Math.abs(seeked.centerPx.x - width / 2)).toBeLessThan(40);
+    expect(Math.abs(seeked.centerPx.y - height / 2)).toBeLessThan(40);
+    // La caméra, lissée, ne colle pas à la tête mais la garde près du centre.
+    expect(Math.abs(seeked.headPx.x - width / 2)).toBeLessThan(width * 0.2);
+    expect(Math.abs(seeked.headPx.y - height / 2)).toBeLessThan(height * 0.2);
 
     // Éclairage : la fixture est logée en journée, aucun voile de nuit.
     expect(seeked.tint).toBeLessThan(0.3);

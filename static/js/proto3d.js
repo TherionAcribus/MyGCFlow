@@ -14,7 +14,7 @@ import { straightViaPaths } from './parcours_routing.mjs';
 import { plannedEffects } from './parcours_planned.mjs';
 import {
     buildRoute, buildSchedule, createFollowCamera, formatClock, frameStats,
-    keyPoses, lightingAt, lineProgressAtKm, pointAtKm, setRouteElevations, stateAt,
+    keyPoses, lightingAt, lineProgressAtKm, motionStats, pointAtKm, setRouteElevations, stateAt,
 } from './proto3d_path.mjs';
 
 const maplibregl = window.maplibregl;
@@ -60,6 +60,7 @@ const state = {
     playing: false,
     lastNow: null,
     holdFor: 0,
+    rate: 1,
     preparing: false,
     preparedKey: null,
     preparation: null,
@@ -77,6 +78,8 @@ const metrics = {
     blankFrames: 0,
     blankMovingFrames: 0,
     heldSeconds: 0,
+    // Poses réellement affichées pendant la lecture (motionStats).
+    poses: [],
     renders: 0,
     renderStartedAt: performance.now(),
     tilesBySource: {},
@@ -231,8 +234,7 @@ function applyTerrain() {
     // L'altitude visée suit le relief rendu.
     if (state.route) {
         computeOverview();
-        state.camera = createFollowCamera(state.route, state.schedule, cameraOptions());
-        if (!state.playing) seek(state.t);
+        rebuildCamera();
     }
 }
 
@@ -362,8 +364,22 @@ function rebuildSchedule() {
     state.camera = createFollowCamera(state.route, state.schedule, cameraOptions());
 }
 
+// Trajectoire de la caméra recalculée (réglage, relief, taille de la vue) ;
+// la pose ne dépend que de l'instant, la lecture continue sans à-coup de
+// lissage.
+function rebuildCamera() {
+    if (!state.route || !state.schedule) return;
+    state.camera = createFollowCamera(state.route, state.schedule, cameraOptions());
+    if (!state.playing) seek(state.t);
+}
+
 function cameraOptions() {
-    return { pitch: Number($('protoPitch').value), zoom: Number($('protoZoom').value), autoZoom: $('protoAutoZoom').checked, exaggeration: exaggeration() };
+    return {
+        pitch: Number($('protoPitch').value), zoom: Number($('protoZoom').value), autoZoom: $('protoAutoZoom').checked,
+        orientation: $('protoOrientation').value, exaggeration: exaggeration(),
+        // Le zoom automatique vise un glissement en largeurs de vue.
+        viewPx: Math.round(map.getCanvas().clientWidth || 1200),
+    };
 }
 
 function computeOverview() {
@@ -477,6 +493,8 @@ function uncoveredTiles(sourceId = 'basemap') {
 // Retenue maximale de l'horloge pour une même attente : au-delà, la lecture
 // repart quoi qu'il arrive (tuile qui n'arrive jamais).
 const MAX_HOLD_S = 3;
+// Constante de temps du freinage et de la reprise (s).
+const RATE_TAU_S = 0.18;
 
 function tick(now) {
     if (!state.playing) return;
@@ -488,19 +506,24 @@ function tick(now) {
     metrics.playedFrames += 1;
     if (!rasterTilesLoaded()) metrics.incompleteFrames += 1;
     if (blank) metrics.blankFrames += 1;
-    if (!blank) {
-        state.holdFor = 0;
-    } else if ($('protoHoldTiles').checked && state.holdFor < MAX_HOLD_S && dt > 0) {
-        // Une zone de la vue est vide : l'horloge attend (image figée plutôt
-        // qu'une tête qui avance sur une carte vide).
-        state.holdFor += dt;
-        metrics.heldSeconds += dt;
-        dt = 0;
-    }
-    // Ce que voit le spectateur : une zone vide alors que la tête avance.
-    if (blank && dt > 0) metrics.blankMovingFrames += 1;
+    // Une zone de la vue est vide : l'horloge ralentit jusqu'à l'arrêt, puis
+    // repart en douceur quand la carte est complète — plutôt qu'une tête qui
+    // avance sur du vide, et sans le coup de frein d'un gel net.
+    const wait = blank && $('protoHoldTiles').checked && state.holdFor < MAX_HOLD_S;
+    state.holdFor = blank ? state.holdFor + dt : 0;
+    const k = dt > 0 ? 1 - Math.exp(-dt / RATE_TAU_S) : 0;
+    state.rate += ((wait ? 0 : 1) - state.rate) * k;
+    if (state.rate > 0.995) state.rate = 1;
+    metrics.heldSeconds += dt * (1 - state.rate);
+    // Ce que voit le spectateur : une zone vide alors que la tête avance
+    // encore nettement.
+    if (blank && dt > 0 && state.rate > 0.25) metrics.blankMovingFrames += 1;
+    dt *= state.rate;
     state.t = Math.min(state.schedule.duration, state.t + dt);
     const s = applyState(dt);
+    const frameDt = state.lastFrameNow === undefined || state.lastFrameNow === null ? 0 : (now - state.lastFrameNow) / 1000;
+    state.lastFrameNow = now;
+    if (s && s.phase !== 'intro') metrics.poses.push({ dt: frameDt, center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), head: state.head });
     if (s?.done) {
         pause();
         state.onEnd?.();
@@ -519,7 +542,9 @@ async function play({ prepareFirst = true } = {}) {
     }
     state.playing = true;
     state.holdFor = 0;
+    state.rate = 1;
     state.lastNow = null;
+    state.lastFrameNow = null;
     $('protoPlay').textContent = 'Pause';
     requestAnimationFrame(tick);
 }
@@ -529,24 +554,11 @@ function pause() {
     $('protoPlay').textContent = 'Lire';
 }
 
-// Saut : la caméra est lissée, on rejoue donc son lissage depuis le début à
-// pas fixe (calcul pur, sans rendu) pour retrouver la pose qu'aurait la
-// lecture à cet instant.
+// Saut : la trajectoire de la caméra est calculée d'avance, la pose à
+// l'instant voulu est directe.
 function seek(t) {
-    state.camera.reset();
-    const target = Math.max(0, Math.min(state.schedule.duration, t));
-    const step = 1 / 30;
-    let pose = null;
-    let x = 0;
-    pose = state.camera.pose(stateAt(state.route, state.schedule, 0), 0, state.overview);
-    while (x < target) {
-        const dt = Math.min(step, target - x);
-        x += dt;
-        pose = state.camera.pose(stateAt(state.route, state.schedule, x), dt, state.overview);
-    }
-    state.t = target;
-    applyState(0, { moveCamera: false });
-    if (pose) map.jumpTo(pose);
+    state.t = Math.max(0, Math.min(state.schedule.duration, t));
+    applyState(0);
 }
 
 // --- Capture --------------------------------------------------------------
@@ -688,6 +700,7 @@ function resetPlayCounters() {
     metrics.blankFrames = 0;
     metrics.blankMovingFrames = 0;
     metrics.heldSeconds = 0;
+    metrics.poses = [];
 }
 
 // Tout ce qui change les tuiles demandées par la lecture : une préparation
@@ -897,11 +910,13 @@ function bindControls() {
     });
     $('protoLighting').addEventListener('change', () => { state.lastLightAt = -Infinity; applyState(0, { moveCamera: false }); });
     $('protoGlobe').addEventListener('change', (e) => map.setProjection({ type: e.target.checked ? 'globe' : 'mercator' }));
-    const cameraChanged = () => {
-        if (!state.route) return;
-        state.camera = createFollowCamera(state.route, state.schedule, cameraOptions());
-        if (!state.playing) seek(state.t);
-    };
+    const cameraChanged = () => rebuildCamera();
+    $('protoOrientation').addEventListener('change', cameraChanged);
+    let lastViewPx = null;
+    map.on('resize', () => {
+        const px = Math.round(map.getCanvas().clientWidth);
+        if (px !== lastViewPx) { lastViewPx = px; rebuildCamera(); }
+    });
     bindRange('protoPitch', (v) => `${v}°`, cameraChanged);
     bindRange('protoZoom', (v) => v.toFixed(1), cameraChanged);
     $('protoAutoZoom').addEventListener('change', cameraChanged);
@@ -943,6 +958,11 @@ const GPU = gpuRenderer();
 
 window.proto3d = {
     play, pause, seek, prepare, recordRealtime, recordFrames, resetMetrics, setBasemap,
+    // Données de la lecture en cours, pour les mesures hors rendu
+    // (cameraMotion de proto3d_path.mjs).
+    debugInputs() {
+        return { route: state.route, schedule: state.schedule, cameraOptions: cameraOptions(), overview: state.overview, viewPx: map.getCanvas().clientWidth };
+    },
     snapshot() {
         const route = state.route;
         return {
@@ -963,6 +983,9 @@ window.proto3d = {
             // Position de la tête à l'écran (px CSS) : au centre si la caméra
             // vise bien le sol sous elle.
             headPx: state.head ? map.project(state.head) : null,
+            // Point visé par la caméra, projeté sur le relief : au centre de
+            // l'écran si l'altitude visée est celle du sol.
+            centerPx: map.project(map.getCenter()),
             mapSize: [map.getCanvas().clientWidth, map.getCanvas().clientHeight],
             terrain: Boolean(map.getTerrain()),
             projection: map.getProjection()?.type ?? 'mercator',
@@ -975,6 +998,7 @@ window.proto3d = {
             blankMovingFrames: metrics.blankMovingFrames,
             uncovered: uncoveredTiles(),
             heldSeconds: metrics.heldSeconds,
+            motion: metrics.poses.length > 2 ? motionStats(metrics.poses, map.getCanvas().clientWidth) : null,
             preparation: state.preparation,
             preparing: state.preparing,
             tilesBySource: { ...metrics.tilesBySource },
@@ -991,7 +1015,14 @@ window.proto3d = {
 
 bindControls();
 setInterval(renderMetrics, 500);
-map.on('load', async () => {
+// Démarrage dès que le style est prêt, pas sur « load » : MapLibre ne
+// l'émet qu'à un rendu où tout est chargé — si les dernières tuiles ÉCHOUENT
+// (fournisseur qui refuse, hors ligne), aucun rendu ne suit et la page
+// restait inerte.
+let started = false;
+const start = async () => {
+    if (started) return;
+    started = true;
     try {
         await loadParcoursList();
     } catch (error) {
@@ -999,4 +1030,7 @@ map.on('load', async () => {
         metrics.errors.push(String(error.message));
     }
     window.proto3dReady = true;
-});
+};
+if (map.isStyleLoaded()) start();
+else map.once('style.load', start);
+map.once('load', start);

@@ -39,9 +39,10 @@ repris (la requête peut partir chez le fournisseur).
 - Fonds : Stadia Outdoors / Stamen Terrain (monde), Sentinel-2 cloudless
   d'EOX (satellite monde, 10 m), photos aériennes et Plan IGN (France), OSM.
 - Relief Terrarium avec exagération réglable, ombrage, ciel et brume, globe.
-- Lecture : intro (vue d'ensemble → première étape), arrêt à chaque étape
-  avec rotation lente, trajets dont la durée ∝ √km, zoom qui recule sur les
-  longs trajets, cap lissé qui regarde 200 m devant.
+- Lecture : intro (vue d'ensemble → première étape), courte pause de la tête
+  à chaque étape, trajets dont la durée ∝ √km ; caméra calculée d'avance et
+  lissée (voir « Caméra saccadée » plus bas), orientation « suit le trajet »
+  ou « nord en haut ».
 - Éclairage selon l'heure de l'étape (voile coloré aube/crépuscule/nuit, ciel).
 - Mesures en direct : images/s, saccades, tuiles par source, requêtes par hôte.
 - Capture **temps réel** (canevas recopié dans l'événement `render` →
@@ -107,6 +108,59 @@ dimensionner sur le nombre de tuiles de la préparation dans une intégration.
 
 L'e2e ne peut pas mesurer l'effet du cache : Playwright coupe le cache HTTP
 dès qu'une route d'interception est posée (tuiles 1×1 de base-test.mjs).
+
+## Caméra saccadée : trajectoire calculée d'avance et lissée
+
+Constat à l'usage : mouvement « très saccadé, qui bouge beaucoup ». Mesuré
+sans rendu par `cameraMotion` (poses de la lecture à 60 i/s, en unités
+d'écran) puis sur la lecture réelle (`snapshot().motion`, `motionStats` des
+poses affichées). L'ancienne caméra collait à la tête : elle s'arrêtait net
+à chaque étape (arrêt + `smoothstep` par trajet), épousait chaque crochet de
+la trace et visait un cap 200 m devant, lissé sur 1,4 s — à la vitesse d'une
+lecture accélérée, ce cap change sans cesse.
+
+Désormais (`buildCameraTrack`) la trajectoire est **calculée d'avance sur
+toute la lecture** (le minutage est connu), échantillonnée à 30 Hz, puis :
+
+- centre = moyenne gaussienne des positions de la tête sur ±0,7 s (lissage
+  des DEUX côtés : pas de retard, la caméra ne s'arrête plus aux étapes) ;
+- zoom automatique tiré de la vitesse : la vue glisse d'au plus ~0,18 largeur
+  par seconde, on prend de la hauteur sinon ; plus large sur ±2 s (le zoom
+  recule AVANT un trajet rapide), lissé sur 2,4 s, jamais plus près que le
+  zoom de base ;
+- cap = direction moyenne du déplacement à l'écran sur 3 s, avec une
+  tolérance de 40° (un trajet en diagonale ne fait pas tourner la carte) et
+  une rotation bornée à 6°/s ; option « nord en haut ».
+
+La pose ne dépend plus que de l'instant : lecture, saut et capture image par
+image donnent exactement la même image (le saut ne rejoue plus le lissage).
+L'attente des tuiles freine et relance l'horloge en douceur (constante de
+0,18 s) au lieu de la geler net.
+
+Lecture de 40 s, parcours de la base de dev (simulation, 1 600 px) :
+
+| Mesure | Avant | Après |
+| --- | --- | --- |
+| Arrêts complets de la caméra | 22 à 85 | 1 à 5 |
+| Glissement p95 (largeurs de vue/s) | 0,55 à 2,1 | 0,13 à 0,23 |
+| Rotation p95 (°/s) | 68 à 102, pointes à 128 | ≤ 6 |
+| Tours complets de la carte par lecture | 1,4 à 3 | 0,3 à 0,5 |
+| Zoom p95 (niveaux/s) | 0,3 à 3,1 | 0 à 0,95 |
+| Écart tête / centre p95 (largeur de vue) | 0 | 0,06 à 0,08 |
+
+Lecture réelle (RTX 5070 Ti, vraies tuiles, préparation et attente actives,
+40 s) : mêmes valeurs qu'en simulation, 60 i/s. Contrepartie du freinage
+doux : 1,8 % (IGN), 6,3 % (Sentinel-2) et 9 % (Stadia) des images montrent
+encore une zone vide pendant que la tête ralentit, contre 0 % avec l'ancien
+gel net — un freinage plus court (0,07 s) n'y gagne presque rien (7,5 % sur
+Stadia) et double les à-coups. La vraie parade serait d'anticiper (vérifier
+les tuiles des poses à venir), pas de freiner plus fort.
+
+Bancs (hors dépôt) : `cameraMotion` sur les routes de la base exportées par
+`window.proto3d.debugInputs()`, et `snapshot().motion` après une lecture.
+Démarrage de la page sur `style.load` et non `load` : MapLibre n'émet
+`load` qu'à un rendu où tout est chargé, et si les dernières tuiles
+échouent, aucun rendu ne suit — la page restait inerte.
 
 ## Pièges rencontrés (à garder si le chantier continue)
 

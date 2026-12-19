@@ -290,19 +290,38 @@ export const CAMERA_DEFAULTS = Object.freeze({
     pitch: 62,
     zoom: 15.5,
     autoZoom: true,
-    // Constantes de temps (s) du lissage du cap et du zoom.
-    bearingTau: 1.4,
-    zoomTau: 1.2,
-    // Rotation lente pendant un arrêt (degrés par seconde).
-    orbitDegPerS: 4,
-    lookAheadKm: 0.2,
+    // La trajectoire de la caméra est calculée d'avance sur toute la lecture
+    // (le minutage est connu) puis lissée dans le temps, des deux côtés : la
+    // caméra ne s'arrête pas à chaque étape, n'épouse pas chaque crochet de
+    // la trace, et voit venir un virage ou un long trajet. Constantes en
+    // secondes de lecture (écart type des lissages gaussiens).
+    centerSigmaS: 0.7,
+    zoomSigmaS: 2.4,
+    // Le zoom prend le plus large sur ±zoomLeadS : il recule avant un trajet
+    // rapide au lieu de courir après.
+    zoomLeadS: 2,
+    headingSigmaS: 3,
+    // Vitesse de glissement visée en zoom automatique (largeurs de vue par
+    // seconde) : on prend de la hauteur plutôt que de défiler trop vite.
+    panTarget: 0.18,
+    maxZoomOut: 8,
+    // Rotation la plus rapide admise (°/s) ; 'north' = carte orientée nord.
+    maxTurnDegPerS: 6,
+    // Tolérance (°) : tant que le déplacement à l'écran reste à moins de cet
+    // angle du « haut » de la vue, la carte ne tourne pas — un trajet en
+    // diagonale se lit très bien, une carte qui pivote sans cesse non.
+    headingSlackDeg: 40,
+    orientation: 'follow',
+    // Largeur de la vue (px CSS) : relie zoom et largeur au sol.
+    viewPx: 1200,
+    trackHz: 30,
     // Exagération du relief affiché (0 = relief coupé) : l'altitude visée
     // est celle du sol RENDU.
     exaggeration: 1,
 });
 
-// Zoom visé selon la longueur du trajet en cours : on s'éloigne pour un
-// trajet en voiture, on reste près du sol à pied.
+// Zoom visé selon la longueur du trajet en cours (repère pour la vue
+// d'ensemble de départ).
 export function targetZoom(baseZoom, legKm) {
     const km = Math.max(0.3, legKm || 0);
     return clamp(baseZoom - Math.log2(km / 0.3) * 0.75, baseZoom - 5, baseZoom);
@@ -319,44 +338,137 @@ export function lerpPose(a, b, u) {
     };
 }
 
-// Caméra qui suit la tête : à appeler à chaque image avec le pas de temps
-// (secondes) — fixe en capture image par image, pour un rendu déterministe.
-export function createFollowCamera(route, schedule, options = {}) {
-    const opts = { ...CAMERA_DEFAULTS, ...options };
-    let bearing = null;
-    let zoom = null;
-    const legKmOf = (state) => {
-        const phase = schedule.phases.find((p) => p.type === 'move' && state.t >= p.t0 && state.t <= p.t1);
-        return phase ? phase.km1 - phase.km0 : 0;
-    };
-    const followPose = (state, dt) => {
-        const center = pointAtKm(route, state.km) || [0, 0];
-        const heading = headingAtKm(route, state.km, opts.lookAheadKm);
-        const wantedZoom = opts.autoZoom ? targetZoom(opts.zoom, legKmOf(state)) : opts.zoom;
-        if (bearing === null) bearing = heading ?? 0;
-        if (zoom === null) zoom = wantedZoom;
-        const kb = dt > 0 ? 1 - Math.exp(-dt / opts.bearingTau) : 1;
-        const kz = dt > 0 ? 1 - Math.exp(-dt / opts.zoomTau) : 1;
-        if (state.phase === 'move' && heading !== null) {
-            bearing = (bearing + angleDelta(bearing, heading) * kb + 360) % 360;
-        } else if (state.phase === 'dwell' || state.phase === 'outro') {
-            bearing = (bearing + opts.orbitDegPerS * dt + 360) % 360;
+// Lissage gaussien d'une série échantillonnée (bords prolongés).
+export function gaussianSmooth(values, sigma) {
+    const n = values.length;
+    if (!(sigma > 0) || n < 2) return values.slice();
+    const radius = Math.ceil(sigma * 3);
+    const weights = [];
+    for (let k = -radius; k <= radius; k++) weights.push(Math.exp(-(k * k) / (2 * sigma * sigma)));
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) {
+        let sum = 0;
+        let wsum = 0;
+        for (let k = -radius; k <= radius; k++) {
+            const w = weights[k + radius];
+            sum += values[clamp(i + k, 0, n - 1)] * w;
+            wsum += w;
         }
-        zoom += (wantedZoom - zoom) * kz;
-        return { center, zoom, pitch: opts.pitch, bearing, elevation: elevationAtKm(route, state.km) * opts.exaggeration };
-    };
+        out[i] = sum / wsum;
+    }
+    return out;
+}
+
+const zoomForWidthKm = (widthKm, lat, viewPx) => Math.log2((40075.016686 * Math.cos(lat * DEG) * viewPx) / (512 * Math.max(1e-6, widthKm)));
+
+// Trajectoire de la caméra échantillonnée sur toute la lecture.
+export function buildCameraTrack(route, schedule, options = {}) {
+    const opts = { ...CAMERA_DEFAULTS, ...options };
+    const hz = opts.trackHz;
+    const n = Math.max(2, Math.ceil(schedule.duration * hz) + 1);
+    const dt = schedule.duration / (n - 1);
+    const lon = [];
+    const lat = [];
+    const elev = [];
+    for (let i = 0; i < n; i++) {
+        const km = stateAt(route, schedule, i * dt).km;
+        const p = pointAtKm(route, km) || [0, 0];
+        lon.push(p[0]);
+        lat.push(p[1]);
+        elev.push(elevationAtKm(route, km));
+    }
+    // Centre : moyenne pondérée des positions de la tête autour de l'instant.
+    const sc = (opts.centerSigmaS / dt) || 0;
+    const cLon = gaussianSmooth(lon, sc);
+    const cLat = gaussianSmooth(lat, sc);
+    const cElev = gaussianSmooth(elev, sc);
+    // Vitesse au sol du centre (km/s, différences centrées).
+    const speed = cLon.map((_, i) => {
+        const a = Math.max(0, i - 1);
+        const b = Math.min(n - 1, i + 1);
+        return groundDistanceKm([cLon[a], cLat[a]], [cLon[b], cLat[b]]) / ((b - a) * dt || 1);
+    });
+    // Zoom : largeur de vue qui garde le glissement sous `panTarget`, prise
+    // au plus large sur ±1 s (le zoom recule AVANT un trajet rapide), puis
+    // lissée. Jamais plus près que le zoom de base.
+    let zoom;
+    if (opts.autoZoom) {
+        const win = Math.round(opts.zoomLeadS / dt);
+        const wanted = speed.map((v, i) => Math.min(opts.zoom, zoomForWidthKm(v / opts.panTarget, cLat[i], opts.viewPx)));
+        const widest = wanted.map((_, i) => {
+            let z = Infinity;
+            for (let k = Math.max(0, i - win); k <= Math.min(n - 1, i + win); k++) z = Math.min(z, wanted[k]);
+            return z;
+        });
+        zoom = gaussianSmooth(widest, opts.zoomSigmaS / dt).map((z) => clamp(z, opts.zoom - opts.maxZoomOut, opts.zoom));
+    } else {
+        zoom = new Array(n).fill(opts.zoom);
+    }
+    // Cap : direction moyenne du déplacement À L'ÉCRAN (vitesse en largeurs de
+    // vue), lissée longuement ; un piétinement ou un arrêt pèse peu, et le cap
+    // reste celui d'avant quand la caméra ne va nulle part.
+    let bearing;
+    if (opts.orientation === 'north') {
+        bearing = new Array(n).fill(0);
+    } else {
+        const vx = [];
+        const vy = [];
+        for (let i = 0; i < n; i++) {
+            const a = Math.max(0, i - 1);
+            const b = Math.min(n - 1, i + 1);
+            const width = viewWidthKm(zoom[i], cLat[i], opts.viewPx);
+            const k = 1 / (width * (b - a) * dt || 1);
+            vx.push((cLon[b] - cLon[a]) * Math.cos(cLat[i] * DEG) * 111.32 * k);
+            vy.push((cLat[b] - cLat[a]) * 110.57 * k);
+        }
+        const sb = opts.headingSigmaS / dt;
+        const sx = gaussianSmooth(vx, sb);
+        const sy = gaussianSmooth(vy, sb);
+        const raw = sx.map((x, i) => (Math.hypot(x, sy[i]) > 0.01 ? (Math.atan2(x, sy[i]) / DEG + 360) % 360 : null));
+        const first = raw.find((b) => b !== null) ?? 0;
+        // Déroulé (pas de saut 359° → 0°) et vitesse de rotation bornée.
+        bearing = [];
+        let prev = first;
+        const maxStep = opts.maxTurnDegPerS * dt;
+        for (const b of raw) {
+            const err = b === null ? 0 : angleDelta(prev, b);
+            const excess = Math.sign(err) * Math.max(0, Math.abs(err) - opts.headingSlackDeg);
+            prev += clamp(excess, -maxStep, maxStep);
+            bearing.push(prev);
+        }
+        bearing = gaussianSmooth(bearing, 0.4 / dt);
+    }
+    return { n, dt, lon: cLon, lat: cLat, elev: cElev, zoom, bearing, pitch: opts.pitch, exaggeration: opts.exaggeration };
+}
+
+export function trackPoseAt(track, t) {
+    const x = clamp(t / track.dt, 0, track.n - 1);
+    const i = Math.min(track.n - 2, Math.floor(x));
+    const u = x - i;
+    const at = (arr) => arr[i] + (arr[i + 1] - arr[i]) * u;
     return {
-        reset() { bearing = null; zoom = null; },
+        center: [at(track.lon), at(track.lat)],
+        zoom: at(track.zoom),
+        pitch: track.pitch,
+        bearing: ((at(track.bearing) % 360) + 360) % 360,
+        elevation: at(track.elev) * track.exaggeration,
+    };
+}
+
+// Caméra de la lecture : pose fonction du seul instant (pas d'état), donc
+// identique en lecture, après un saut et en capture image par image.
+// L'intro glisse de la vue d'ensemble vers la première pose de la trajectoire.
+export function createFollowCamera(route, schedule, options = {}) {
+    const track = buildCameraTrack(route, schedule, options);
+    const introEnd = schedule.phases[0]?.type === 'intro' ? schedule.phases[0].t1 : 0;
+    return {
+        track,
+        reset() {},
         // `overview` : pose de la vue d'ensemble (calculée par le moteur de
-        // carte, qui connaît la taille de l'écran).
-        pose(state, dt, overview = null) {
-            if (state.phase === 'intro' && overview) {
-                const first = { center: pointAtKm(route, 0) || overview.center, zoom: opts.autoZoom ? targetZoom(opts.zoom, route.stops[1] ? route.stops[1].km : 0) : opts.zoom, pitch: opts.pitch, bearing: headingAtKm(route, 0, opts.lookAheadKm) ?? 0, elevation: elevationAtKm(route, 0) * opts.exaggeration };
-                bearing = first.bearing;
-                zoom = first.zoom;
-                return lerpPose(overview, first, state.u);
-            }
-            return followPose(state, dt);
+        // carte, qui connaît la taille de l'écran). `dt` est ignoré.
+        pose(state, _dt = 0, overview = null) {
+            if (state.phase === 'intro' && overview) return lerpPose(overview, trackPoseAt(track, introEnd), state.u);
+            return trackPoseAt(track, state.t);
         },
     };
 }
@@ -451,5 +563,67 @@ export function frameStats(deltas, jankMs = 50) {
         max: sorted[sorted.length - 1],
         fps: mean > 0 ? 1000 / mean : null,
         janks: deltas.filter((d) => d >= jankMs).length,
+    };
+}
+
+// Mouvement perçu de la caméra, image par image, en unités d'écran :
+// glissement de la vue (largeurs de vue par seconde), rotation (°/s), zoom
+// (niveaux/s), et leurs variations (à-coups). Sert à juger le confort d'une
+// caméra sans la regarder — mêmes poses que la lecture.
+export function cameraMotion(route, schedule, cameraOptions = {}, overview = null, { fps = 60, viewPx = 1200, camera = null } = {}) {
+    const cam = camera || createFollowCamera(route, schedule, { viewPx, ...cameraOptions });
+    const dt = 1 / fps;
+    const steps = Math.ceil(schedule.duration * fps);
+    const samples = [];
+    for (let k = 0; k <= steps; k++) {
+        const state = stateAt(route, schedule, Math.min(schedule.duration, k * dt));
+        if (state.phase === 'intro') continue;
+        const pose = cam.pose(state, dt, overview);
+        samples.push({ dt, center: pose.center, zoom: pose.zoom, bearing: pose.bearing, head: pointAtKm(route, state.km) });
+    }
+    return motionStats(samples, viewPx);
+}
+
+// Mêmes mesures sur des poses relevées (lecture réelle) : `dt` = temps écoulé
+// depuis la pose précédente (s), `head` facultatif.
+export function motionStats(samples, viewPx = 1200) {
+    const pan = [];
+    const turn = [];
+    const zoomRate = [];
+    const offset = [];
+    const dts = [];
+    for (let i = 1; i < samples.length; i++) {
+        const a = samples[i - 1];
+        const b = samples[i];
+        if (!(b.dt > 0)) continue;
+        const width = viewWidthKm(b.zoom, b.center[1], viewPx);
+        pan.push(groundDistanceKm(a.center, b.center) / width / b.dt);
+        turn.push(Math.abs(angleDelta(a.bearing, b.bearing)) / b.dt);
+        zoomRate.push(Math.abs(b.zoom - a.zoom) / b.dt);
+        dts.push(b.dt);
+        // Écart de la tête au centre de la vue (largeurs de vue).
+        if (b.head) offset.push(groundDistanceKm(b.head, b.center) / width);
+    }
+    const accel = (series) => series.slice(1).map((v, i) => Math.abs(v - series[i]) / dts[i + 1]);
+    const summary = (series) => {
+        if (!series.length) return { p50: 0, p95: 0, max: 0 };
+        const sorted = [...series].sort((x, y) => x - y);
+        const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * (sorted.length - 1)))];
+        return { p50: at(0.5), p95: at(0.95), max: sorted[sorted.length - 1] };
+    };
+    // Arrêts-redémarrages : la vue passe de « en mouvement » à « immobile ».
+    let stops = 0;
+    let moving = false;
+    for (const v of pan) {
+        if (!moving && v > 0.05) moving = true;
+        else if (moving && v < 0.01) { moving = false; stops += 1; }
+    }
+    // Rotation cumulée (tours) : une caméra qui « bouge beaucoup » tourne.
+    const turns = turn.reduce((s, v, i) => s + v * dts[i], 0) / 360;
+    return {
+        pan: summary(pan), panAccel: summary(accel(pan)),
+        turn: summary(turn), turnAccel: summary(accel(turn)),
+        zoom: summary(zoomRate), headOffset: summary(offset), stops, turns,
+        seconds: dts.reduce((s, v) => s + v, 0),
     };
 }
