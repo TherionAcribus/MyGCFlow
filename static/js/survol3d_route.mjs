@@ -109,18 +109,20 @@ export function elevationTable(timeline, values) {
 // Source de la caméra : position de la tête et altitude du sol sous elle à
 // l'instant t (s). `msPerQuantum` : durée d'un quantum à l'écran (le rythme
 // de la page). L'intro (vue d'ensemble → première étape) couvre le carton
-// d'ouverture, sa descente et l'approche de la première étape.
-export function timelineSource(timeline, { msPerQuantum = 100, elevations = null } = {}) {
+// d'ouverture, sa descente et l'approche de la première étape. `tailS` :
+// pause de fin de la vidéo (secondes, plan de minutage), image figée.
+export function timelineSource(timeline, { msPerQuantum = 100, elevations = null, tailS = 0 } = {}) {
     const k = msPerQuantum / 1000;
     const stops = timeline?.stops || [];
     const table = elevations || { stops: stops.map(() => 0), legs: (timeline?.legs || []).map(() => []) };
     return {
-        duration: (timeline?.quanta || 0) * k,
+        duration: (timeline?.quanta || 0) * k + Math.max(0, tailS || 0),
+        tailS: Math.max(0, tailS || 0),
         introEnd: stops.length ? stops[0].q * k : 0,
         msPerQuantum,
-        quantumAt: (t) => t / k,
+        quantumAt: (t) => Math.min(timeline?.quanta || 0, t / k),
         sample(t) {
-            const qf = t / k;
+            const qf = Math.min(timeline?.quanta || 0, t / k);
             const head = headAt(timeline, qf);
             if (!head) return { lon: 0, lat: 0, elev: 0 };
             let elev;

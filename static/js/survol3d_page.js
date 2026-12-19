@@ -21,6 +21,12 @@ import {
     buildCameraTrack, createFollowCamera, frameStats, keyPoses, lightingAt, motionStats, pitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { basemapDef, createSurvolMap } from './survol3d_map.js';
+import { exportFrames } from './survol3d_export.js';
+import { normalizeAudioVolume, normalizeRecordingFps } from './recording_settings.mjs';
+import { analyzeMusicFile } from './music_analysis.mjs';
+import { assembleAudioFields, audioFromRecording, musicBounds } from './music_plan.mjs';
+import { buildTimingPlan } from './video_timing.mjs';
+import { normalizeColorFidelity } from './color_fidelity.mjs';
 import { slotLabels } from './parcours_tbar.mjs';
 import {
     elevationQuery, elevationTable, timelineSource, timelineTrail, trailProgressAt,
@@ -65,6 +71,10 @@ const state = {
     head: null,
     current: null,
     error: null,
+    exporting: false,
+    exportCancel: false,
+    exportResult: null,
+    exportProgress: null,
 };
 
 const metrics = {
@@ -96,6 +106,7 @@ const CONTROLS = {
     basemap: { id: 'survolBasemap', kind: 'select' },
     prepare: { id: 'survolPrepareAuto', kind: 'check' },
     hold_tiles: { id: 'survolHoldTiles', kind: 'check' },
+    resolution: { id: 'survolResolution', kind: 'select' },
 };
 
 function showSettings() {
@@ -252,15 +263,35 @@ async function load() {
     // page Parcours. Les photos entreront avec leur affichage (lot 4).
     const playback = normalizePlayback({ ...state.userSettings.parcours_playback, ...(parcours.playback || {}) });
     state.playback = playback;
-    const dps = Number(state.userSettings.parcours_animation?.days_per_second);
-    state.msPerQuantum = dps > 0 ? 1000 / dps : QUANTUM_MS;
-    const timeline = buildParcoursTimeline(scene.result.ordered, {
+    const buildTimeline = (timing = null) => buildParcoursTimeline(scene.result.ordered, {
         pace: playback.pace,
         legPaths: scene.legPaths,
         trackLegKeys: new Set(scene.trackLegPaths.keys()),
         endCard: playback.day_cards,
         openCard: playback.day_cards,
+        timing,
     });
+    let timeline = buildTimeline();
+    // Musique de la vidéo (préférence `recording`, comme la carte) : analysée
+    // avant le minutage, le rythme « Sur la musique » en dépend.
+    setInfo(t('Analyse de la musique…'));
+    state.music = await loadMusic(state.userSettings);
+    // Rythme de la page Parcours (`parcours_animation`) : vitesse, durée
+    // imposée ou calée sur la musique — même plan que la carte
+    // (buildTimingPlan). Sous le quantum naturel, la chronologie est
+    // réallouée comme sur la page (`timing`, photos et cartons gardent
+    // leurs secondes) et le plan recalculé sur elle.
+    let plan = timingPlan(timeline.quanta);
+    if (plan.valid && plan.timePerDayMs < QUANTUM_MS) {
+        const rate = state.userSettings.parcours_animation?.rhythm_mode === 'rate'
+            || !['duration', 'music'].includes(state.userSettings.parcours_animation?.rhythm_mode);
+        timeline = buildTimeline({ msPerDay: plan.timePerDayMs, fixedTotal: !rate });
+        plan = timingPlan(timeline.quanta);
+    }
+    state.timingPlan = plan;
+    state.msPerQuantum = plan.valid && plan.timePerDayMs > 0 ? plan.timePerDayMs : QUANTUM_MS;
+    state.tailS = plan.valid ? (plan.endHoldMs + plan.extraEndMs) / 1000 : 0;
+    state.music = musicForVideo(state.music, plan);
     state.timeline = timeline;
     state.ordered = scene.result.ordered;
     if (!timeline.stops.length) throw new Error(t('Ce parcours n’a aucune étape.'));
@@ -271,9 +302,85 @@ async function load() {
     } catch (error) {
         metrics.errors.push(`altitudes : ${error.message}`);
     }
-    state.source = timelineSource(timeline, { msPerQuantum: state.msPerQuantum, elevations: table });
+    state.source = timelineSource(timeline, { msPerQuantum: state.msPerQuantum, elevations: table, tailS: state.tailS });
     state.trail = timelineTrail(timeline);
     state.stops = stopsForMap(timeline, state.ordered, style);
+}
+
+
+// --- Rythme et musique ------------------------------------------------------------
+
+// Plan de minutage de la vidéo pour `quanta` quanta de chronologie : celui
+// que la carte calcule pour la page Parcours (video_timing.mjs).
+function timingPlan(quanta) {
+    const anim = state.userSettings.parcours_animation || {};
+    const fps = normalizeRecordingFps(state.userSettings.recording?.fps);
+    let rhythm;
+    if (anim.rhythm_mode === 'duration') {
+        rhythm = { mode: 'duration', totalDurationMs: Number(anim.total_duration_seconds) * 1000 };
+    } else if (anim.rhythm_mode === 'music' && state.music?.durationMs > 0) {
+        rhythm = { mode: 'music', musicDurationMs: state.music.durationMs };
+    } else {
+        rhythm = { mode: 'rate', daysPerSecond: Number(anim.days_per_second) || 1000 / QUANTUM_MS };
+    }
+    return buildTimingPlan({
+        dayCount: quanta,
+        rhythm,
+        fps,
+        extraEndSeconds: Number(anim.extra_end_seconds) || 0,
+        // Pages cycle de vie (dont Parcours) : plusieurs quanta par image.
+        allowMultipleDaysPerFrame: true,
+    });
+}
+
+// Musique choisie dans l'onglet Musique de la carte : décodée et analysée
+// dans le navigateur (durée exacte, blanc de fin), comme la carte. Un format
+// que le navigateur ne décode pas passe par sa version lisible préparée par
+// le serveur ; à défaut, la durée de la sonde ffmpeg.
+async function loadMusic(settings) {
+    const audio = audioFromRecording(settings.recording || {});
+    if (!audio.file) return { audio, hasFile: false };
+    const analyze = async (name) => analyzeMusicFile(await (await fetch(`/audio/${encodeURIComponent(name)}`)).blob());
+    let analysis = null;
+    try {
+        analysis = await analyze(audio.file);
+    } catch {
+        try {
+            const playable = await fetchJson('/api/audio/playable', { method: 'POST', body: JSON.stringify({ file: audio.file }) });
+            if (playable.file) analysis = await analyze(playable.file);
+        } catch (error) {
+            metrics.errors.push(`musique : ${error.message}`);
+        }
+    }
+    let fileDurationMs = analysis?.durationMs || null;
+    if (!fileDurationMs) {
+        try {
+            const probe = await fetchJson('/api/audio/check', { method: 'POST', body: JSON.stringify({ file: audio.file }) });
+            fileDurationMs = probe.readable && probe.duration > 0 ? probe.duration * 1000 : null;
+        } catch (error) {
+            metrics.errors.push(`musique : ${error.message}`);
+        }
+    }
+    if (!fileDurationMs) return { audio, hasFile: false, unreadable: true };
+    const locked = settings.parcours_animation?.rhythm_mode === 'music';
+    const base = { audio, hasFile: true, fileDurationMs, trailingSilenceMs: analysis?.trailingSilenceMs || 0, locked };
+    return { ...base, ...musicBounds({ ...base, videoMs: null }) };
+}
+
+// Bornes finales, la durée de la vidéo connue (« garder la fin du morceau »
+// en dépend), et état complet pour music_plan.mjs.
+function musicForVideo(music, plan) {
+    if (!music?.hasFile) return music;
+    const videoMs = plan.valid ? plan.totalDurationMs : null;
+    const bounds = musicBounds({ ...music, videoMs });
+    return { ...music, ...bounds, videoMs };
+}
+
+// Champs audio de l'assemblage, ou {} sans musique incluse.
+function musicAssembleFields() {
+    const music = state.music;
+    if (!music?.hasFile) return {};
+    return assembleAudioFields(music, { file: music.audio.file, volume: normalizeAudioVolume(music.audio.volume) });
 }
 
 // --- Carte et caméra ----------------------------------------------------------
@@ -434,7 +541,7 @@ function tick(now) {
 }
 
 async function play({ prepareFirst = true } = {}) {
-    if (!state.source || state.playing || state.preparing) return;
+    if (!state.source || state.playing || state.preparing || state.exporting) return;
     if (state.t >= state.source.duration) seek(0);
     await state.terrainPending;
     if (prepareFirst && state.survol.prepare) {
@@ -516,6 +623,153 @@ async function prepare({ force = false } = {}) {
     return state.preparation;
 }
 
+
+// --- Export vidéo ---------------------------------------------------------------
+
+const RESOLUTIONS = { 720: { w: 1280, h: 720 }, 1080: { w: 1920, h: 1080 }, 1440: { w: 2560, h: 1440 } };
+
+// Taille de capture : la carte prend la proportion de la vidéo, et son
+// rapport de pixels est poussé pour que le canevas ait la taille EXACTE de
+// la sortie (largeur d'affichage choisie pour que hauteur et rapport tombent
+// juste — sinon 1280 × 719).
+function beginCaptureLayout({ w, h }) {
+    const wrap = $('survolMapWrap');
+    let cssW = Math.min(wrap.clientWidth, w);
+    while (cssW > 64 && ((cssW * h) % w !== 0 || Math.floor(cssW * (w / cssW)) !== w)) cssW -= 1;
+    const cssH = (cssW * h) / w;
+    const el = $('survolMap');
+    wrap.classList.add('capturing');
+    el.style.width = `${cssW}px`;
+    el.style.height = `${cssH}px`;
+    const previousRatio = map.getPixelRatio();
+    map.setPixelRatio(w / cssW);
+    map.resize();
+    return () => {
+        wrap.classList.remove('capturing');
+        el.style.width = '';
+        el.style.height = '';
+        map.setPixelRatio(previousRatio);
+        map.resize();
+    };
+}
+
+// Habillage minimal de la vidéo (le titre et les cartons du thème viendront
+// au lot 3) : heure, étape, date, comme le bandeau de l'écran.
+function composeFrame(ctx, w, h) {
+    ctx.drawImage(map.getCanvas(), 0, 0, w, h);
+    const lines = [...$('survolHud').children].map((el) => el.textContent).filter(Boolean);
+    if (!lines.length) return;
+    const scale = h / 720;
+    const sizes = [30, 20, 15];
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    ctx.shadowBlur = 4 * scale;
+    let y = 24 * scale;
+    for (const [i, el] of [...$('survolHud').children].entries()) {
+        if (!el.textContent) continue;
+        const size = sizes[i] * scale;
+        y += size;
+        ctx.font = `${i === 2 ? 600 : 700} ${size}px system-ui, sans-serif`;
+        ctx.fillText(el.textContent, 24 * scale, y);
+        y += 6 * scale;
+    }
+    ctx.restore();
+}
+
+function setExportStatus(text) {
+    $('survolExportStatus').textContent = text;
+}
+
+function syncExportUi() {
+    $('survolExport').disabled = state.exporting || !state.source;
+    $('survolExportCancel').hidden = !state.exporting;
+    for (const id of ['survolPlay', 'survolRestart', 'survolPrepare', 'survolTimeline']) $(id).disabled = state.exporting || !state.source;
+}
+
+// `maxSeconds` : export tronqué (tests).
+async function exportVideo({ maxSeconds = null, imageQuality = undefined } = {}) {
+    if (!state.source || state.exporting) return null;
+    pause();
+    state.exporting = true;
+    state.exportCancel = false;
+    state.exportResult = null;
+    $('survolExportResult').hidden = true;
+    syncExportUi();
+    const size = RESOLUTIONS[state.survol.resolution] || RESOLUTIONS[1080];
+    const recording = state.userSettings.recording || {};
+    const fps = normalizeRecordingFps(recording.fps);
+    const resumeAt = state.t;
+    const restore = beginCaptureLayout(size);
+    map.setPaintProperty('basemap', 'raster-fade-duration', 0);
+    let result = null;
+    try {
+        // Nouvelle taille de vue : trajectoire et plafond du relief recalculés.
+        await state.terrainPending;
+        const seconds = maxSeconds > 0 ? Math.min(maxSeconds, state.source.duration) : state.source.duration;
+        const frames = Math.max(1, Math.round(seconds * fps));
+        setExportStatus(t('Préparation de l’export…'));
+        result = await exportFrames({
+            frames,
+            width: size.w,
+            height: size.h,
+            t,
+            showFrame: (index) => {
+                state.t = Math.min(state.source.duration, index / fps);
+                applyState();
+            },
+            whenIdle: (timeoutMs, draw) => survolMap.whenIdle(timeoutMs, draw),
+            compose: composeFrame,
+            isCancelled: () => state.exportCancel,
+            imageQuality,
+            assemble: {
+                fps,
+                file_name: recording.file_name || state.parcours.name,
+                color_fidelity: normalizeColorFidelity(recording.color_fidelity),
+                ...musicAssembleFields(),
+            },
+            onProgress: (progress) => {
+                state.exportProgress = progress;
+                if (progress.phase === 'capture') {
+                    setExportStatus(t('Images : ${done} / ${total}', { done: progress.done, total: progress.total }));
+                } else {
+                    setExportStatus(t('Assemblage de la vidéo… ${percent} %', { percent: Math.round(progress.progress || 0) }));
+                }
+            },
+        });
+        if (result?.cancelled) {
+            setExportStatus(t('Export annulé.'));
+        } else {
+            state.exportResult = result;
+            setExportStatus(t('Vidéo prête.'));
+            $('survolExportFile').textContent = result.file || '';
+            $('survolExportResult').hidden = !result.file;
+        }
+    } catch (error) {
+        metrics.errors.push(`export : ${error.message}`);
+        setExportStatus(t('Échec de l’export : ${message}', { message: error.message }));
+        result = { error: error.message };
+    } finally {
+        restore();
+        map.setPaintProperty('basemap', 'raster-fade-duration', 150);
+        state.exporting = false;
+        syncExportUi();
+        await state.terrainPending;
+        seek(resumeAt);
+    }
+    return result;
+}
+
+async function revealVideo() {
+    const file = state.exportResult?.file;
+    if (!file) return;
+    try {
+        await fetchJson('/reveal_video', { method: 'POST', body: JSON.stringify({ file }) });
+    } catch (error) {
+        setExportStatus(error.message);
+    }
+}
+
 // --- Interface ------------------------------------------------------------------
 
 function setInfo(text) {
@@ -558,6 +812,10 @@ function bindControls() {
     });
     onChange('prepare', () => {});
     onChange('hold_tiles', () => {});
+    onChange('resolution', () => {});
+    $('survolExport').addEventListener('click', () => exportVideo());
+    $('survolExportCancel').addEventListener('click', () => { state.exportCancel = true; });
+    $('survolReveal').addEventListener('click', revealVideo);
     $('survolPlay').addEventListener('click', () => (state.playing ? pause() : play()));
     $('survolRestart').addEventListener('click', () => { pause(); seek(0); });
     $('survolOverview').addEventListener('click', () => {
@@ -586,13 +844,14 @@ function bindControls() {
 }
 
 function enableControls() {
-    for (const id of ['survolPlay', 'survolRestart', 'survolOverview', 'survolPrepare', 'survolTimeline']) $(id).disabled = false;
+    for (const id of ['survolPlay', 'survolRestart', 'survolOverview', 'survolPrepare', 'survolTimeline', 'survolExport']) $(id).disabled = false;
 }
 
 // --- Démarrage -------------------------------------------------------------------
 
 window.survol3d = {
-    play, pause, seek, prepare, resetMetrics,
+    play, pause, seek, prepare, resetMetrics, exportVideo,
+    cancelExport: () => { state.exportCancel = true; },
     debugInputs: () => ({ source: state.source, cameraOptions: fullCameraOptions(), overview: state.overview }),
     snapshot() {
         const timeline = state.timeline;
@@ -632,6 +891,12 @@ window.survol3d = {
             } : null,
             terrainCamera: state.terrainCeiling ? { lowered: state.terrainCeiling.lowered, minPitch: state.terrainCeiling.minPitch, current: state.terrainCeiling.key === terrainKey() } : null,
             preparation: state.preparation,
+            exporting: state.exporting,
+            exportProgress: state.exportProgress,
+            exportResult: state.exportResult,
+            timing: state.timingPlan ? { valid: state.timingPlan.valid, totalDurationMs: state.timingPlan.totalDurationMs, timePerDayMs: state.timingPlan.timePerDayMs } : null,
+            music: state.music ? { hasFile: state.music.hasFile, enabled: !!state.music.audio?.enabled, startMs: state.music.startMs, durationMs: state.music.durationMs, fields: musicAssembleFields() } : null,
+            canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height } : null,
             errors: [...metrics.errors],
         };
     },

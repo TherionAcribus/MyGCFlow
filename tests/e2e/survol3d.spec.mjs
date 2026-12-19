@@ -11,6 +11,7 @@ import { test, expect } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanUp, collectErrors, createWeekend, importFixture, openParcoursPage } from './parcours-helpers.mjs';
+import { wavFile } from './wav.mjs';
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 const FLAT_TILE = path.join(FIXTURES, 'elevation', 'flat-500.png');
@@ -19,6 +20,7 @@ const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 const SURVOL_DEFAULTS = {
   basemap: 'auto', terrain: true, exaggeration: 1.0, hillshade: false, sky: true, lighting: true,
   pitch: 62, zoom: 15.5, auto_zoom: true, orientation: 'follow', prepare: true, hold_tiles: true,
+  resolution: '1080',
 };
 
 async function offlineMap(page) {
@@ -114,6 +116,78 @@ test.describe('survol 3D', () => {
     expect(Math.abs((await snapshot(page)).camera.bearing)).toBeLessThan(0.5);
 
     expect(errors).toEqual([]);
+  });
+
+  test('export vidéo image par image : MP4 assemblé à la taille demandée', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    const parcours = await createWeekend(request);
+    const errors = collectErrors(page);
+    await openSurvol(page, parcours.id);
+    await page.locator('#survolResolution').selectOption('720');
+    await expect.poll(async () => (await (await request.get('/api/settings')).json()).survol3d.resolution).toBe('720');
+    // Pendant la capture : canevas de la carte à la taille exacte de la vidéo.
+    const sizes = page.evaluate(() => new Promise((resolve) => {
+      const seen = new Set();
+      const timer = setInterval(() => {
+        const s = window.survol3d.snapshot();
+        if (s.exporting && s.canvas) seen.add(`${s.canvas.width}x${s.canvas.height}`);
+        if (!s.exporting && seen.size) { clearInterval(timer); resolve([...seen]); }
+      }, 50);
+    }));
+    const result = await page.evaluate(() => window.survol3d.exportVideo({ maxSeconds: 2 }));
+    expect(result.error).toBeUndefined();
+    expect(result.success).toBe(true);
+    expect(result.frames).toBe(60);
+    expect(result.timeouts).toBe(0);
+    expect(result.file).toMatch(/\.mp4$/);
+    expect(result.duration_seconds).toBeGreaterThan(1.5);
+    expect(result.duration_seconds).toBeLessThan(2.5);
+    expect(await sizes).toEqual(['1280x720']);
+    await expect(page.locator('#survolExportResult')).toBeVisible();
+    await expect(page.locator('#survolExportFile')).toHaveText(result.file);
+    // Carte rendue à sa taille d'écran après l'export, lecture possible.
+    const after = await snapshot(page);
+    expect(after.exporting).toBe(false);
+    await expect(page.locator('#survolPlay')).toBeEnabled();
+    const removed = await request.post('/api/videos/delete', { data: { file: result.file } });
+    expect(removed.ok()).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('musique et rythme de la page Parcours : vidéo calée sur la musique, musique dans l’assemblage', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    const parcours = await createWeekend(request);
+    const errors = collectErrors(page);
+    const wav = wavFile('survol.wav', 12, 0);
+    const uploaded = await (await request.post('/upload_audio', { multipart: { audio: wav } })).json();
+    expect(uploaded.success).toBe(true);
+    try {
+      await request.put('/api/settings', { data: {
+        recording: { audio_enabled: true, audio_file: uploaded.file, audio_file_name: 'survol.wav', audio_fade_out: true, audio_fade_out_seconds: 1 },
+        parcours_animation: { rhythm_mode: 'music' },
+      } });
+      await openSurvol(page, parcours.id);
+      const state = await snapshot(page);
+      expect(state.error).toBeNull();
+      // Durée de la vidéo = durée de la musique (12 s), comme sur la carte.
+      expect(state.timing.valid).toBe(true);
+      expect(Math.abs(state.timing.totalDurationMs - 12_000)).toBeLessThan(150);
+      expect(Math.abs(state.duration - 12)).toBeLessThan(0.15);
+      expect(state.music.hasFile).toBe(true);
+      expect(state.music.fields).toMatchObject({ audio: uploaded.file, audio_fade_out: 1, audio_start: 0 });
+      // Export court, musique comprise.
+      const result = await page.evaluate(() => window.survol3d.exportVideo({ maxSeconds: 1 }));
+      expect(result.error).toBeUndefined();
+      expect(result.success).toBe(true);
+      await request.post('/api/videos/delete', { data: { file: result.file } });
+      expect(errors).toEqual([]);
+    } finally {
+      await request.put('/api/settings', { data: { recording: {
+        audio_enabled: false, audio_file: '', audio_file_name: '', audio_fade_out: false, audio_recent: [],
+      } } });
+    }
   });
 
   test('parcours inconnu : message, aucune erreur de page', async ({ page }) => {

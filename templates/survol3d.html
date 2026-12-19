@@ -53,6 +53,29 @@
                         <div class="survol-note" id="survolTime"></div>
                     </section>
 
+                    <section class="survol-section" aria-labelledby="survolVideoHeading">
+                        <h2 id="survolVideoHeading">{{ _("Vidéo") }}</h2>
+                        <div class="survol-row">
+                            <label for="survolResolution">{{ _("Résolution") }}</label>
+                            <select class="form-select form-select-sm" id="survolResolution">
+                                <option value="720">1280 × 720</option>
+                                <option value="1080">1920 × 1080</option>
+                                <option value="1440">2560 × 1440</option>
+                            </select>
+                        </div>
+                        <div class="survol-buttons">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="survolExport" disabled>
+                                <i class="ti ti-download" aria-hidden="true"></i>{{ _("Exporter la vidéo") }}
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="survolExportCancel" hidden>{{ _("Annuler") }}</button>
+                        </div>
+                        <div class="survol-note" id="survolExportStatus" role="status"></div>
+                        <div id="survolExportResult" class="survol-export-result" hidden>
+                            <div><i class="ti ti-check text-success" aria-hidden="true"></i> <span id="survolExportFile"></span></div>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="survolReveal">{{ _("Afficher dans le dossier") }}</button>
+                        </div>
+                    </section>
+
                     <section class="survol-section" aria-labelledby="survolMapHeading">
                         <h2 id="survolMapHeading">{{ _("Carte") }}</h2>
                         <div class="survol-row">

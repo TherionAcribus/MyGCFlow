@@ -44,11 +44,19 @@ import { normalizePosesEffects, withPosesEffectsPreset } from './poses_effects.m
 import { dayNumberToDate } from './evolution_timeline.mjs';
 import { resolveCameraFollowMode } from './camera_follow.mjs';
 import { buildDaySteps } from './day_steps.mjs';
-import { hasNotableTrailingSilence, trimmedDurationMs } from './audio_silence.mjs';
-import { analyzeMusicFile, gainDb, normalizationGain } from './music_analysis.mjs';
-import { LOOP_JOIN_MS, loopCrossfadeMs, loopPeriodMs } from './music_playback.mjs';
 import {
-    clampFades, formatStartTime, listenFromTimelineMs, musicStartForKey, musicTimeline, normalizeFadeSeconds,
+    AUDIO_FADE_IN_SECONDS, AUDIO_FADE_OUT_SECONDS, AUDIO_LOOP_CROSSFADE_SECONDS, MIN_MUSIC_AFTER_START_MS,
+    MUSIC_VIDEO_TOLERANCE_MS,
+    keepEndingOffered as musicKeepEndingOffered, maxMusicStartMs as musicMaxStartMs,
+    musicEndsBeforeVideo as planMusicEndsBeforeVideo, musicExportEndMs, musicFades as planMusicFades,
+    musicLoop as planMusicLoop, musicLoops as planMusicLoops, musicNaturalEnd,
+    musicOutlastsVideo as planMusicOutlastsVideo, musicPlayedMs as planMusicPlayedMs, musicStartAndDuration,
+    wantedMusicEndMs as planWantedMusicEndMs, wantedMusicStartMs as planWantedMusicStartMs,
+} from './music_plan.mjs';
+import { analyzeMusicFile, gainDb, normalizationGain } from './music_analysis.mjs';
+import { loopPeriodMs } from './music_playback.mjs';
+import {
+    formatStartTime, listenFromTimelineMs, musicStartForKey, musicTimeline, normalizeFadeSeconds,
     timelineMsAt, timelineX, waveformPath,
 } from './music_waveform.mjs';
 import { ensurePlayableMusic, musicTrack } from './music_track.js';
@@ -608,20 +616,14 @@ var musicEndMs = null;
 // le blanc de fin est ignoré. musicEndMs en diffère quand un point de fin est
 // choisi.
 var musicNaturalEndMs = null;
-// Musique gardée au minimum après le point de départ.
-const MIN_MUSIC_AFTER_START_MS = 1000;
 // Pics de la forme d'onde (0 à 1), null si la piste n'a pas pu être décodée.
 var musicPeaks = null;
 // Niveau mesuré de la musique ({ loudnessDb, peak }, cf. loudnessStats), null
 // si la piste n'a pas pu être décodée : pas d'harmonisation possible.
 var musicLoudness = null;
-// Durées par défaut des fondus (secondes) ; réglables, bornées par FADE_LIMITS.
-const AUDIO_FADE_OUT_SECONDS = 3;
-const AUDIO_FADE_IN_SECONDS = 2;
-const AUDIO_LOOP_CROSSFADE_SECONDS = 1;
+// Durées par défaut des fondus : music_plan.mjs (AUDIO_*_SECONDS), sauf
+// l'enchaînement des morceaux, propre à la carte.
 const AUDIO_PLAYLIST_CROSSFADE_SECONDS = 3;
-// En deçà de cet écart, musique et vidéo sont considérées de même durée.
-const MUSIC_VIDEO_TOLERANCE_MS = 1000;
 
 const LANGUAGE_COOKIE_NAME = 'mygcflow_lang';
 
@@ -737,23 +739,33 @@ function applyRecordingQualityProfile() {
 // coupée en fin de vidéo — ou terminée en fondu si l'option est cochée. La
 // durée de la vidéo comprend le temps additionnel de fin.
 function musicOutlastsVideo(plan = lastTimingPlan) {
-    return musicTrack.hasFile() && !!plan?.valid
-        && Number.isFinite(musicDurationMs)
-        && musicDurationMs > plan.totalDurationMs + MUSIC_VIDEO_TOLERANCE_MS;
+    return planMusicOutlastsVideo(musicState(plan));
+}
+
+// État de la musique courante pour music_plan.mjs (logique partagée avec le
+// survol 3D) : réglages, bornes dans le fichier, durée de la vidéo.
+function musicState(plan = lastTimingPlan) {
+    return {
+        audio: pkg.options?.record?.audio || {},
+        hasFile: musicTrack.hasFile(),
+        startMs: musicStartMs,
+        endMs: musicEndMs,
+        durationMs: musicDurationMs,
+        fileDurationMs: musicFileDurationMs,
+        videoMs: plan?.valid ? plan.totalDurationMs : null,
+    };
 }
 
 // Vrai quand la musique (durée utile) s'arrête avant la fin de la vidéo : la
 // fin de la vidéo est alors muette — ou la musique répétée si l'option de
 // boucle est cochée.
 function musicEndsBeforeVideo(plan = lastTimingPlan) {
-    return musicTrack.hasFile() && !!plan?.valid
-        && Number.isFinite(musicDurationMs) && musicDurationMs > 0
-        && musicDurationMs < plan.totalDurationMs - MUSIC_VIDEO_TOLERANCE_MS;
+    return planMusicEndsBeforeVideo(musicState(plan));
 }
 
 // Vrai quand la musique sera répétée en boucle jusqu'à la fin de la vidéo.
 function musicLoops(plan = lastTimingPlan) {
-    return !!pkg.options?.record?.audio?.loop && musicEndsBeforeVideo(plan);
+    return planMusicLoops(musicState(plan));
 }
 
 // Vrai quand la musique joue encore à la fin de la vidéo — plus longue
@@ -777,15 +789,7 @@ export function audioLoopPlan() {
 // exports, de la lecture à l'écran et de la forme d'onde. Sans fondu
 // demandé, le raccord minimal (LOOP_JOIN_MS) évite le clic d'une coupe nette.
 function musicLoop(plan = lastTimingPlan) {
-    if (!musicLoops(plan) || !(musicEndMs > musicStartMs)) return null;
-    const audio = pkg.options?.record?.audio || {};
-    const wantedMs = audio.loopCrossfade
-        ? normalizeFadeSeconds(audio.loopCrossfadeSeconds, AUDIO_LOOP_CROSSFADE_SECONDS) * 1000 : LOOP_JOIN_MS;
-    return {
-        startMs: musicStartMs,
-        endMs: musicEndMs,
-        crossfadeMs: loopCrossfadeMs(musicEndMs - musicStartMs, wantedMs),
-    };
+    return planMusicLoop(musicState(plan));
 }
 
 // Point de départ dans la musique (ms, position dans le fichier) : l'intro
@@ -797,20 +801,14 @@ export function audioStartMs() {
 // Point de fin dans la musique (ms, position dans le fichier), ou 0 : elle
 // va jusqu'au bout du fichier. Lu par l'aperçu et par les deux pipelines.
 export function audioEndMs() {
-    if (!musicTrack.hasFile() || !(musicEndMs > 0) || !(musicFileDurationMs > 0)) return 0;
-    // Fin du fichier (à l'arrondi de l'analyse près) : pas de coupe.
-    return musicEndMs < musicFileDurationMs - 20 ? musicEndMs : 0;
+    return musicExportEndMs(musicState());
 }
 
 // Durée de musique entendue dans la vidéo (ms) : toute la vidéo quand la
 // musique la remplit (plus longue, ou en boucle), sinon jusqu'à sa fin. C'est
 // là que s'achève le fondu de sortie.
 function musicPlayedMs(plan = lastTimingPlan) {
-    const videoMs = plan?.valid ? plan.totalDurationMs : 0;
-    if (musicLoops(plan)) return videoMs;
-    const music = Number.isFinite(musicDurationMs) && musicDurationMs > 0 ? musicDurationMs : 0;
-    if (!videoMs) return music;
-    return music ? Math.min(videoMs, music) : videoMs;
+    return planMusicPlayedMs(musicState(plan));
 }
 
 // Fondu de sortie à appliquer à la musique, ou null : `seconds` de fondu se
@@ -898,14 +896,7 @@ function applyStandardLevel() {
 // d'entrée, le fondu de sortie a toujours un effet : il finit là où la
 // musique s'arrête (musicPlayedMs).
 function musicFades(plan = lastTimingPlan) {
-    const audio = pkg.options?.record?.audio || {};
-    const hasFile = musicTrack.hasFile();
-    return clampFades({
-        videoMs: musicPlayedMs(plan),
-        fadeInMs: audio.fadeIn ? normalizeFadeSeconds(audio.fadeInSeconds, AUDIO_FADE_IN_SECONDS) * 1000 : 0,
-        fadeOutMs: audio.fadeOut && hasFile
-            ? normalizeFadeSeconds(audio.fadeOutSeconds, AUDIO_FADE_OUT_SECONDS) * 1000 : 0,
-    });
+    return planMusicFades(musicState(plan));
 }
 
 // Badge « Calé sur la musique » + bouton Dissocier + zone d'état aria-live.
@@ -10866,22 +10857,18 @@ function getMusicAnalysis(file) {
 // MIN_MUSIC_AFTER_START_MS de musique : un départ au-delà (fichier plus court
 // que prévu, blanc ignoré entre-temps) est ramené, pas refusé.
 function maxMusicStartMs() {
-    return musicEndMs > 0 ? Math.max(0, musicEndMs - MIN_MUSIC_AFTER_START_MS) : 0;
+    return musicMaxStartMs(musicEndMs);
 }
 
 // Point de fin demandé, borné dans la musique : jamais après sa fin
 // naturelle, ni moins de MIN_MUSIC_AFTER_START_MS après le départ choisi.
 function wantedMusicEndMs() {
-    const natural = musicNaturalEndMs;
-    const wanted = Math.max(0, Number(pkg.options?.record?.audio?.endSeconds) || 0) * 1000;
-    if (!(natural > 0) || !(wanted > 0)) return natural;
-    const wantedStart = Math.max(0, Number(pkg.options?.record?.audio?.startSeconds) || 0) * 1000;
-    return Math.min(natural, Math.max(wanted, wantedStart + MIN_MUSIC_AFTER_START_MS));
+    const audio = pkg.options?.record?.audio;
+    return planWantedMusicEndMs({ naturalEndMs: musicNaturalEndMs, startSeconds: audio?.startSeconds, endSeconds: audio?.endSeconds });
 }
 
 function wantedMusicStartMs() {
-    const wantedMs = Math.max(0, Number(pkg.options?.record?.audio?.startSeconds) || 0) * 1000;
-    return Math.min(wantedMs, maxMusicStartMs());
+    return planWantedMusicStartMs({ startSeconds: pkg.options?.record?.audio?.startSeconds, endMs: musicEndMs });
 }
 
 // « Garder la fin du morceau » proposé : musique (fin utile) plus longue que
@@ -10889,8 +10876,10 @@ function wantedMusicStartMs() {
 // — la vidéo y prend la durée de la musique, rien n'est coupé. Le départ
 // choisi n'entre pas en compte : c'est lui que l'option remplace.
 function keepEndingOffered(plan = lastTimingPlan) {
-    return musicTrack.hasFile() && !isMusicLocked() && !!plan?.valid
-        && musicEndMs > plan.totalDurationMs + MUSIC_VIDEO_TOLERANCE_MS;
+    return musicKeepEndingOffered({
+        hasFile: musicTrack.hasFile(), locked: isMusicLocked(),
+        videoMs: plan?.valid ? plan.totalDurationMs : null, endMs: musicEndMs,
+    });
 }
 
 // L'option est proposée et cochée : le point de départ est calculé.
@@ -10905,20 +10894,24 @@ function keepEndingApplies(plan = lastTimingPlan) {
 // mode « Sur la musique », seul mode où la durée de la vidéo dépend de celle
 // de la musique.
 function applyMusicStart(plan = lastTimingPlan) {
-    musicStartMs = keepEndingApplies(plan)
-        ? musicEndMs - plan.totalDurationMs
-        : wantedMusicStartMs();
-    musicDurationMs = musicEndMs > 0 ? musicEndMs - musicStartMs : musicEndMs;
+    const start = musicStartAndDuration({
+        audio: pkg.options?.record?.audio || {}, hasFile: musicTrack.hasFile(), locked: isMusicLocked(),
+        videoMs: plan?.valid ? plan.totalDurationMs : null, endMs: musicEndMs,
+    });
+    musicStartMs = start.startMs;
+    musicDurationMs = start.durationMs;
 }
 
 function applyMusicBounds() {
-    const notable = !!musicFileDurationMs && hasNotableTrailingSilence(musicTrailingSilenceMs)
-        // Piste entièrement muette : rien à proposer.
-        && musicTrailingSilenceMs < musicFileDurationMs;
-    const trim = notable && !!pkg.options?.record?.audio?.trimSilence;
-    musicNaturalEndMs = trim
-        ? trimmedDurationMs(musicFileDurationMs, musicTrailingSilenceMs)
-        : musicFileDurationMs;
+    // Fin naturelle : celle du fichier, ou de son dernier son quand le blanc
+    // de fin est ignoré (music_plan.mjs ; piste entièrement muette : rien à
+    // proposer).
+    const natural = musicNaturalEnd({
+        fileDurationMs: musicFileDurationMs, trailingSilenceMs: musicTrailingSilenceMs,
+        trimSilence: !!pkg.options?.record?.audio?.trimSilence,
+    });
+    const notable = natural.notableSilence;
+    musicNaturalEndMs = natural.naturalEndMs;
     musicEndMs = wantedMusicEndMs();
     applyMusicStart();
 

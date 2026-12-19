@@ -80,6 +80,34 @@ Mesuré sur le parcours de montagne (vraies tuiles, RTX) : 60 i/s, 0
 saccade, caméra jamais sous le sol, 7,5 % d'images à zone vide pendant les
 ralentissements.
 
+**Lot 2 livré (2026-12-19)** — export vidéo et musique :
+
+- envoi des images et suivi des tâches extraits en modules partagés avec la
+  carte : `frame_upload.mjs` (record.js s'en sert, API inchangée) et
+  `task_poll.mjs` (`pollTaskStatus` de mapgl.js délègue) ;
+- plan musical extrait de ui.js en module pur `music_plan.mjs` (bornes dans
+  le fichier, blanc de fin, « garder la fin », boucle, fondus, champs de
+  `/start_create_video`) ; ui.js garde son état et délègue — choix de
+  l'utilisateur (« module partagé » plutôt qu'une version 3D simplifiée) ;
+- rythme de la 3D = celui de la page Parcours par `buildTimingPlan`
+  (vitesse, durée imposée, sur la musique, temps additionnel, pause de
+  fin), chronologie réallouée sous le quantum naturel comme la page ;
+- `survol3d_export.js` : capture image par image (repos de la carte à
+  chaque image, aucune zone vide), encodage chevauché sur 2 à 8 canevas
+  selon les cœurs, envoi groupé, assemblage, « Afficher dans le dossier » ;
+  résolution 720/1080/1440 (`survol3d.resolution`) ; habillage minimal
+  (heure, étape, date) en attendant le lot 3.
+
+Mesures (montagne, IGN, RTX 5070 Ti, 28 cœurs) : 33 s de vidéo en 1080p en
+3 min 17 (132 ms par image, dont 98 ms d'attente des tuiles d'un
+navigateur neuf). Encodage WebP qualité 1 d'une photo aérienne : 289 ms
+par image, ramené à ~26 ms d'attente par le chevauchement (8 canevas). Un
+WebP avec perte (0,9) ne descendait qu'à 150 ms — la qualité reste celle
+de la carte.
+
+Pas encore : aperçu musical pendant la lecture 3D (la musique n'est que
+dans la vidéo), chapitres des journées (`chapters` de la carte).
+
 ## 1. Choix proposés (à valider)
 
 1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Il n'est chargé

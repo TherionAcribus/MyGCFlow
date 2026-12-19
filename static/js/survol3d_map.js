@@ -230,8 +230,10 @@ export function createSurvolMap(container, { basemap, trailColor = '#00b8d4', on
         },
 
         // Attend que la carte soit au repos (tuiles chargées, transitions
-        // finies) ; false au délai dépassé.
-        whenIdle(timeoutMs = 10_000) {
+        // finies) ; false au délai dépassé. `draw` est appelé DANS l'événement
+        // (ou à l'expiration) : le tampon WebGL est encore celui de l'image
+        // rendue — hors de lui, il peut avoir été vidé.
+        whenIdle(timeoutMs = 10_000, draw = null) {
             return new Promise((resolve) => {
                 let done = false;
                 const finish = (value) => {
@@ -239,6 +241,11 @@ export function createSurvolMap(container, { basemap, trailColor = '#00b8d4', on
                     done = true;
                     clearTimeout(timer);
                     map.off('idle', onIdle);
+                    if (draw) {
+                        // À l'expiration, on redessine d'abord pour lire une image complète.
+                        if (!value) map.redraw?.();
+                        draw();
+                    }
                     resolve(value);
                 };
                 const onIdle = () => finish(true);

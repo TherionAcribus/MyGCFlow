@@ -40,3 +40,8 @@ body { overflow: hidden; background: var(--tblr-body-bg); }
     font-weight: 600; font-variant-numeric: tabular-nums;
 }
 #survolPrepareOverlay[hidden] { display: none; }
+
+/* Capture : la carte prend la proportion de la vidéo, centrée. */
+#survolMapWrap.capturing { display: flex; align-items: center; justify-content: center; }
+#survolMapWrap.capturing #survolMap { position: relative; inset: auto; }
+.survol-export-result { font-size: 12px; margin-top: 4px; word-break: break-all; }

@@ -867,6 +867,15 @@ Autres repères :
   `cache_only` (jamais d'appel au fournisseur). Le gabarit est mis en cache
   par le serveur : relancer le serveur de dev après l'avoir modifié, sinon
   le nouveau script tombe sur l'ancien gabarit.
+  Export : `window.survol3d.exportVideo({ maxSeconds })` (vidéo tronquée
+  pour un spec) ; supprimer le MP4 en sortie (`/api/videos/delete`). La
+  musique et le rythme viennent des préférences `recording` et
+  `parcours_animation` : un spec qui les pose les remet (cf. test
+  « musique et rythme » de `survol3d.spec.mjs`, `wavFile` de wav.mjs).
+  Modules partagés avec la carte depuis ce lot : `frame_upload.mjs`
+  (record.js), `task_poll.mjs` (mapgl.js), `music_plan.mjs` (ui.js — la
+  logique musicale y vit désormais : une règle de musique se change là, pas
+  dans ui.js).
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de
