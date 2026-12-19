@@ -151,10 +151,9 @@ import {
     photoTimelineOptions,
 } from './parcours_photo_layout.mjs';
 import { favoritePhotoIds } from './parcours_photos.mjs';
-import { reconstructWithEvidence } from './parcours_tracks.mjs';
+import { reconstructParcours } from './parcours_scene.mjs';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
-import { legVia, straightViaPaths } from './parcours_routing.mjs';
-import { plannedEffects } from './parcours_planned.mjs';
+import { legVia } from './parcours_routing.mjs';
 import { dayColor } from './parcours_style.mjs';
 import { createParcoursDataView } from './parcours_data_view.mjs';
 
@@ -1504,32 +1503,19 @@ function reportInfoFacts() {
 
 // Reconstruction complète : ordre et heures, traces GPS (heures de passage,
 // vrai chemin) et photos (rattachement, heures) comme ancres
-// (parcours_tracks.mjs).
+// (parcours_tracks.mjs), tracés prévus, itinéraires connus — calcul partagé
+// avec le survol 3D (parcours_scene.mjs).
 function rebuild() {
-    // Mémoire de l'ordonnancement des journées, partagée par toutes les
-    // passes de ce rebuild (reconstructDay, parcours_reconstruct.mjs) : les
-    // indices de durée ne changent pas l'ordre — les passes qui les
-    // appliquent ne recalculent que retours au parking et horaire.
-    const orderMemo = new Map();
-    let result = reconstructWithEvidence(inputs, null, { orderMemo });
-    routing.clearRunState();
-    const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
-    const enabled = routingConfig().enabled;
-    // Tracés prévus (parcours_planned.mjs) : après les traces GPS, avant les
-    // itinéraires — leurs trajets ne sont pas routés.
-    const planned = plannedEffects(result.ordered, inputs?.planned, overrides,
-        { skip: new Set(result.legPaths.keys()) });
-    plannedLegs = planned.legs;
-    let hints = planned.hints;
-    if (enabled) {
-        // Itinéraires déjà connus : leurs durées entrent dans l'horaire, leurs
-        // chemins dans le tracé. Les trajets sur une trace ou un tracé prévu
-        // n'en ont pas besoin.
-        const effects = routing.computeRuns(result.ordered, overrides,
-            new Set([...result.legPaths.keys(), ...planned.paths.keys()]));
-        hints = new Map([...effects.hints, ...planned.hints]);
-    }
-    if (hints.size > 0) result = reconstructWithEvidence(inputs, null, { legHints: hints, orderMemo });
+    const scene = reconstructParcours(inputs, {
+        routing: {
+            enabled: routingConfig().enabled,
+            clearRunState: routing.clearRunState,
+            computeRuns: routing.computeRuns,
+            effects: routing.effects,
+        },
+    });
+    const result = scene.result;
+    plannedLegs = scene.planned.legs;
     ordered = result.ordered;
     photoMatches = result.matches;
     photoByStop = result.byStop;
@@ -1537,10 +1523,8 @@ function rebuild() {
     gpsAnchorTimes = result.gpsAnchors || new Map();
     // Trace GPS d'abord, itinéraire ensuite, puis ligne brisée par les
     // points de passage (trajet non routé, ou tronçons pas encore calculés).
-    trackLegPaths = result.legPaths;
-    const viaPaths = straightViaPaths(ordered, overrides, { skip: new Set(trackLegPaths.keys()), routing: enabled });
-    legPaths = new Map([...viaPaths, ...routing.effects().drafts, ...routing.effects().paths, ...planned.paths,
-        ...trackLegPaths]);
+    trackLegPaths = scene.trackLegPaths;
+    legPaths = scene.legPaths;
     utcOffset = result.utcOffset;
     photoPositions = result.photoPositions;
     photoByLeg = result.byLeg;

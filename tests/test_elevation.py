@@ -165,12 +165,12 @@ class ElevationRouteTest(_Base):
         self.assertEqual(body["unavailable"], 0)
 
     def test_prototype_terrain_tile_route(self):
-        response = self.client.get("/proto/terrain/12/2133/1460.png")
+        response = self.client.get("/survol3d/terrain/12/2133/1460.png")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "image/png")
         self.assertEqual(response.data, FIXTURE_TILE.read_bytes())
         self.assertIn("immutable", response.headers["Cache-Control"])
-        self.assertEqual(self.client.get("/proto/terrain/16/0/0.png").status_code, 404)
+        self.assertEqual(self.client.get("/survol3d/terrain/16/0/0.png").status_code, 404)
 
     def test_route_rejects_invalid_points(self):
         response = self.post("/api/parcours/elevation", {"points": [[2.35]]})

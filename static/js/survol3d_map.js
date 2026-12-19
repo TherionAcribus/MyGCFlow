@@ -1,0 +1,288 @@
+// Survol 3D (MyGCFlow_Plan_Survol_3D.md) : carte MapLibre GL — fonds, relief,
+// trait du parcours, étapes, tête — et les outils qui en dépendent :
+// détection des zones vides, attente du repos, préparation pose par pose,
+// hauteur de la caméra au-dessus du sol. Les pièges rencontrés sont dans
+// docs/notes/survol-3d.md.
+
+const maplibregl = window.maplibregl;
+
+const STADIA_ATTR = '© <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const IGN_ATTR = '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a> – Géoplateforme';
+const EOX_2016_ATTR = '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)';
+const TERRAIN_ATTR = 'Terrain Tiles (AWS Open Data, Mapzen)';
+
+// Tuiles IGN relayées par le serveur (blueprints/survol3d.py) : la
+// Géoplateforme n'envoie aucun en-tête de cache, la préparation ne servirait
+// à rien sans ce relais.
+const ign = (layer) => `/survol3d/tiles/ign/${layer}/{z}/{x}/{y}`;
+
+// Clé Stadia facultative (préférence `stadia_api_key`, comme la carte 2D) :
+// sans clé, la tolérance localhost de Stadia, au débit bridé.
+function stadia(style, key) {
+    const suffix = key ? `?api_key=${encodeURIComponent(key)}` : '';
+    return `https://tiles.stadiamaps.com/tiles/${style}/{z}/{x}/{y}@2x.png${suffix}`;
+}
+
+export function basemapDef(id, { stadiaKey = '' } = {}) {
+    switch (id) {
+        case 'ignOrtho': return { url: ign('ortho'), maxzoom: 19, attribution: IGN_ATTR };
+        case 'ignPlan': return { url: ign('plan'), maxzoom: 19, attribution: IGN_ATTR };
+        case 'stamenTerrain': return { url: stadia('stamen_terrain', stadiaKey), maxzoom: 18, attribution: STADIA_ATTR };
+        // Millésime 2016 : CC BY 4.0 (les suivants sont non commerciaux).
+        case 'eoxSatellite2016': return { url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg', maxzoom: 15, attribution: EOX_2016_ATTR };
+        default: return { url: stadia('outdoors', stadiaKey), maxzoom: 20, attribution: STADIA_ATTR };
+    }
+}
+
+const TERRAIN_TILES = '/survol3d/terrain/{z}/{x}/{y}.png';
+export const RASTER_SOURCES = Object.freeze(['basemap', 'dem', 'demShade']);
+const EMPTY_LINE = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } };
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const WORLD = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] } };
+
+export function progressGradient(color, progress) {
+    return ['step', ['line-progress'], color, Math.max(progress, 1e-9), 'rgba(0, 0, 0, 0)'];
+}
+
+export function skySpec(light) {
+    return {
+        'sky-color': light?.sky || '#64a0e6',
+        'horizon-color': light?.horizon || '#d2e4f5',
+        'fog-color': light?.horizon || '#d2e4f5',
+        'sky-horizon-blend': 0.6,
+        'horizon-fog-blend': 0.6,
+        'fog-ground-blend': 0.25,
+        'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 10, 1, 12, 0],
+    };
+}
+
+const NO_SKY = { 'atmosphere-blend': 0, 'sky-color': '#000000', 'horizon-color': '#000000', 'fog-color': '#000000', 'fog-ground-blend': 1, 'horizon-fog-blend': 0, 'sky-horizon-blend': 0 };
+
+function rasterSource(def) {
+    return { type: 'raster', tiles: [def.url], tileSize: 256, maxzoom: def.maxzoom, attribution: def.attribution };
+}
+
+function style(def, { trailColor }) {
+    return {
+        version: 8,
+        sources: {
+            basemap: rasterSource(def),
+            // Deux sources sur les mêmes tuiles : MapLibre déconseille de
+            // partager la source du relief et celle de l'ombrage.
+            dem: { type: 'raster-dem', tiles: [TERRAIN_TILES], tileSize: 256, maxzoom: 15, encoding: 'terrarium', attribution: TERRAIN_ATTR },
+            demShade: { type: 'raster-dem', tiles: [TERRAIN_TILES], tileSize: 256, maxzoom: 15, encoding: 'terrarium' },
+            tint: { type: 'geojson', data: WORLD },
+            route: { type: 'geojson', data: EMPTY_LINE, lineMetrics: true },
+            stops: { type: 'geojson', data: EMPTY },
+            head: { type: 'geojson', data: EMPTY },
+        },
+        layers: [
+            // Fond neutre : une tuile pas encore arrivée laisse voir un gris
+            // clair plutôt que le noir du canevas.
+            { id: 'background', type: 'background', paint: { 'background-color': '#e4e2dc' } },
+            { id: 'basemap', type: 'raster', source: 'basemap', paint: { 'raster-fade-duration': 150 } },
+            { id: 'hillshade', type: 'hillshade', source: 'demShade', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#2b3440' } },
+            { id: 'tint', type: 'fill', source: 'tint', paint: { 'fill-color': '#0c143a', 'fill-opacity': 0 } },
+            { id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-opacity': 0.55, 'line-width': 5 } },
+            { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#5b6573', 'line-opacity': 0.65, 'line-width': 2.5, 'line-dasharray': [1.5, 1.5] } },
+            // Trait parcouru : la ligne entière, coupée par un dégradé à la
+            // progression de la tête — rien n'est renvoyé au worker de
+            // MapLibre à chaque image.
+            { id: 'done-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 8, 'line-gradient': progressGradient('#ffffff', 0) } },
+            { id: 'done', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.5, 'line-gradient': progressGradient(trailColor, 0) } },
+            // Étapes : pastilles numérotées en images (aucun serveur de
+            // glyphes), couleurs du thème ; lieux et bases en petit disque.
+            {
+                id: 'stops', type: 'circle', source: 'stops', filter: ['!', ['has', 'icon']],
+                paint: {
+                    'circle-radius': 5,
+                    'circle-color': ['get', 'fill'],
+                    'circle-stroke-color': '#ffffff',
+                    'circle-stroke-width': 1.5,
+                    'circle-pitch-alignment': 'viewport',
+                    'circle-opacity': ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.75],
+                },
+            },
+            {
+                id: 'stop-numbers', type: 'symbol', source: 'stops', filter: ['has', 'icon'],
+                layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
+                paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.7] },
+            },
+            { id: 'head', type: 'circle', source: 'head', paint: { 'circle-radius': 9, 'circle-color': '#e03131', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'viewport' } },
+        ],
+        terrain: { source: 'dem', exaggeration: 1 },
+        sky: skySpec(null),
+    };
+}
+
+// Carte du survol. `container` : id de l'élément ; `basemap` : définition
+// (basemapDef) ; `trailColor` : couleur du trait parcouru.
+export function createSurvolMap(container, { basemap, trailColor = '#00b8d4', onError = null } = {}) {
+    const map = new maplibregl.Map({
+        container,
+        style: style(basemap, { trailColor }),
+        center: [2.35, 46.6],
+        zoom: 5,
+        pitch: 45,
+        maxPitch: 85,
+        // Fondu des symboles : `idle` attend sa fin (300 ms par défaut) —
+        // chaque pose de la préparation le payait. Les pastilles ignorent le
+        // placement : le fondu ne sert à rien.
+        fadeDuration: 0,
+        // L'altitude du point visé est fournie à chaque pose : MapLibre la
+        // fige sinon à 0 après une animation interrompue (`_elevationFreeze`).
+        centerClampedToGround: false,
+        // Tuiles gardées en mémoire graphique, en « écrans de tuiles » (5 par
+        // défaut) : à 40, la lecture retrouve les tuiles préparées sans les
+        // relire du disque (zones vides de 27 % à 11 % sur Stadia).
+        maxTileCacheZoomLevels: 40,
+        attributionControl: { compact: true },
+        canvasContextAttributes: { antialias: true },
+    });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    if (onError) map.on('error', onError);
+    let trailColorNow = trailColor;
+
+    const api = {
+        map,
+        ready: new Promise((resolve) => {
+            // `style.load` et non `load` : `load` n'arrive qu'à un rendu où
+            // tout est chargé — si les dernières tuiles échouent, jamais.
+            if (map.isStyleLoaded()) resolve();
+            else map.once('style.load', resolve);
+            map.once('load', resolve);
+        }),
+
+        setBasemap(def) {
+            map.removeLayer('basemap');
+            map.removeSource('basemap');
+            map.addSource('basemap', rasterSource(def));
+            map.addLayer({ id: 'basemap', type: 'raster', source: 'basemap', paint: { 'raster-fade-duration': 150 } }, 'hillshade');
+        },
+
+        setTerrain(exaggeration) {
+            map.setTerrain(exaggeration > 0 ? { source: 'dem', exaggeration } : null);
+        },
+
+        setHillshade(on) {
+            map.setLayoutProperty('hillshade', 'visibility', on ? 'visible' : 'none');
+        },
+
+        setSky(light, on) {
+            map.setSky(on ? skySpec(light) : NO_SKY);
+        },
+
+        setTint(light, on) {
+            map.setPaintProperty('tint', 'fill-color', (on && light?.tint) || '#0c143a');
+            map.setPaintProperty('tint', 'fill-opacity', (on && light?.tintOpacity) || 0);
+            map.setPaintProperty('basemap', 'raster-brightness-max', (on && light?.brightness) ?? 1);
+        },
+
+        setTrail(points, color) {
+            trailColorNow = color;
+            map.getSource('route').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.length >= 2 ? points : [] } });
+        },
+
+        setProgress(progress) {
+            map.setPaintProperty('done-casing', 'line-gradient', progressGradient('#ffffff', progress));
+            map.setPaintProperty('done', 'line-gradient', progressGradient(trailColorNow, progress));
+        },
+
+        // Étapes : [{ lon, lat, fill, label, text, hollow }] — une pastille
+        // numérotée par étiquette, un disque sinon.
+        setStops(stops) {
+            const features = stops.map((stop, index) => {
+                const properties = { fill: stop.fill };
+                if (stop.label) properties.icon = numberImage(map, stop);
+                return { type: 'Feature', id: index, properties, geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] } };
+            });
+            map.removeFeatureState({ source: 'stops' });
+            map.getSource('stops').setData({ type: 'FeatureCollection', features });
+        },
+
+        setReached(index, reached) {
+            map.setFeatureState({ source: 'stops', id: index }, { reached });
+        },
+
+        clearReached() {
+            map.removeFeatureState({ source: 'stops' });
+        },
+
+        setHead(point) {
+            map.getSource('head').setData({ type: 'FeatureCollection', features: point ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: point } }] : [] });
+        },
+
+        // Tuiles du fond VRAIMENT vides à l'écran : sans données et sans tuile
+        // dessinée qui les couvre (un parent plus flou, ou un enfant retenu,
+        // que MapLibre affiche en attendant).
+        uncoveredTiles(sourceId = 'basemap') {
+            const manager = map.style?.tileManagers?.[sourceId];
+            if (!manager) return 0;
+            const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id)).filter((tile) => tile?.hasData());
+            let uncovered = 0;
+            for (const id of manager.getIds()) {
+                const tile = manager.getTileByID(id);
+                if (!tile || tile.hasData() || tile.state === 'errored') continue;
+                const covered = drawn.some((other) => tile.tileID.isChildOf(other.tileID) || other.tileID.isChildOf(tile.tileID));
+                if (!covered) uncovered += 1;
+            }
+            return uncovered;
+        },
+
+        // Attend que la carte soit au repos (tuiles chargées, transitions
+        // finies) ; false au délai dépassé.
+        whenIdle(timeoutMs = 10_000) {
+            return new Promise((resolve) => {
+                let done = false;
+                const finish = (value) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    map.off('idle', onIdle);
+                    resolve(value);
+                };
+                const onIdle = () => finish(true);
+                const timer = setTimeout(() => finish(false), timeoutMs);
+                map.once('idle', onIdle);
+                map.triggerRepaint();
+            });
+        },
+
+        // Hauteur de la caméra au-dessus du sol rendu sous elle (m) ; négative
+        // = caméra dans le relief. MapLibre 5 : position par le transform.
+        cameraClearance() {
+            if (!map.getTerrain()) return null;
+            const transform = map.transform;
+            const ground = map.queryTerrainElevation(transform.getCameraLngLat());
+            return ground === null || ground === undefined ? null : transform.getCameraAltitude() - ground;
+        },
+    };
+    return api;
+}
+
+// Pastille numérotée (image générée, mise en cache par la carte).
+function numberImage(map, stop) {
+    const id = `n-${stop.label}-${stop.fill}-${stop.text}-${stop.hollow ? 1 : 0}`;
+    if (map.hasImage(id)) return id;
+    const ratio = 2;
+    const size = 22 * ratio;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 2 * ratio, 0, Math.PI * 2);
+    ctx.fillStyle = stop.hollow ? '#ffffff' : stop.fill;
+    ctx.fill();
+    ctx.lineWidth = 2 * ratio;
+    ctx.strokeStyle = stop.hollow ? stop.fill : '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = stop.text;
+    const digits = String(stop.label).length;
+    ctx.font = `700 ${(digits > 2 ? 8 : 10) * ratio}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(stop.label), size / 2, size / 2 + 0.5 * ratio);
+    map.addImage(id, ctx.getImageData(0, 0, size, size), { pixelRatio: ratio });
+    return id;
+}

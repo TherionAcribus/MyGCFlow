@@ -14,7 +14,7 @@ import { straightViaPaths } from './parcours_routing.mjs';
 import { plannedEffects } from './parcours_planned.mjs';
 import {
     buildCameraTrack, buildRoute, buildSchedule, createFollowCamera, formatClock, frameStats,
-    keyPoses, lightingAt, lineProgressAtKm, motionStats, pitchCeiling, pointAtKm, setRouteElevations, stateAt,
+    keyPoses, lightingAt, lineProgressAtKm, motionStats, pitchCeiling, pointAtKm, routeSource, setRouteElevations, stateAt,
     terrainProbe,
 } from './proto3d_path.mjs';
 
@@ -386,7 +386,7 @@ function rebuildSchedule() {
 // capture).
 function rebuildCamera() {
     if (!state.route || !state.schedule) return;
-    state.camera = createFollowCamera(state.route, state.schedule, fullCameraOptions());
+    state.camera = createFollowCamera(routeSource(state.route, state.schedule), fullCameraOptions());
     if (!state.playing) seek(state.t);
     state.terrainPending = refreshTerrainCeiling();
 }
@@ -414,7 +414,7 @@ async function refreshTerrainCeiling() {
     let values = null;
     if (exaggeration() > 0 && params.get('terrainCam') !== '0') {
         try {
-            const track = buildCameraTrack(state.route, state.schedule, cameraOptions());
+            const track = buildCameraTrack(routeSource(state.route, state.schedule), cameraOptions());
             const probe = terrainProbe(track, { viewH: cameraOptions().viewH });
             const elevations = await fetchElevations(probe.points);
             values = pitchCeiling(track, probe, elevations);
@@ -430,7 +430,7 @@ async function refreshTerrainCeiling() {
         lowered: values ? values.filter((v) => v < pitch - 0.5).length / values.length : 0,
         minPitch: values ? Math.min(pitch, ...values) : pitch,
     };
-    state.camera = createFollowCamera(state.route, state.schedule, fullCameraOptions());
+    state.camera = createFollowCamera(routeSource(state.route, state.schedule), fullCameraOptions());
     if (!state.playing) seek(state.t);
 }
 
@@ -810,7 +810,7 @@ async function prepare({ force = false } = {}) {
     state.preparing = true;
     const overlay = $('protoPrepareOverlay');
     await state.terrainPending;
-    const poses = keyPoses(state.route, state.schedule, fullCameraOptions(), state.overview,
+    const poses = keyPoses(routeSource(state.route, state.schedule), fullCameraOptions(), state.overview,
         { viewPx: map.getCanvas().clientWidth });
     overlay.hidden = false;
     const startedAt = performance.now();

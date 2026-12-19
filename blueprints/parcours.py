@@ -884,7 +884,8 @@ def compute_routes():
                         'message': _("Les itinéraires ne sont pas activés.")}), 409
     try:
         result = parcours_routing.route_legs(db.session, config, data.get('profile'), data.get('waypoints'),
-                                             force=data.get('force') is True)
+                                             force=data.get('force') is True,
+                                             cache_only=data.get('cache_only') is True)
     except parcours_routing.RoutingError as exc:
         db.session.rollback()
         return jsonify({'success': False, 'error': 'routing-invalid', 'message': _("Requête d'itinéraire invalide")}), 400

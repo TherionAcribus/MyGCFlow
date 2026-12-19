@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     angleDelta, bearingDeg, buildRoute, buildSchedule, cameraMotion, createFollowCamera, elevationAtKm, frameStats,
-    buildCameraTrack, cameraDistanceM, gaussianSmooth, headingAtKm, pitchCeiling, terrainProbe, keyPoses, lightingAt, lineProgressAtKm, pathUntilKm, pointAtKm, setRouteElevations, stateAt, targetZoom, viewWidthKm,
+    buildCameraTrack, cameraDistanceM, gaussianSmooth, headingAtKm, pitchCeiling, terrainProbe, keyPoses, lightingAt, lineProgressAtKm, pathUntilKm, pointAtKm, routeSource, setRouteElevations, stateAt, targetZoom, viewWidthKm,
 } from '../../static/js/proto3d_path.mjs';
 
 const stop = (key, lon, lat, extra = {}) => ({ key, kind: 'find', name: key, lon, lat, arrivalMin: null, visitMin: 0, ...extra });
@@ -109,7 +109,7 @@ test('stateAt : la tête avance, les étapes sont atteintes dans l\'ordre, l\'he
 test('caméra : intro de la vue d\'ensemble vers la première étape, cap qui suit la route', () => {
     const route = buildRoute(ORDERED);
     const schedule = buildSchedule(route, { durationS: 30 });
-    const camera = createFollowCamera(route, schedule, { autoZoom: false, zoom: 15, pitch: 60 });
+    const camera = createFollowCamera(routeSource(route, schedule), { autoZoom: false, zoom: 15, pitch: 60 });
     const overview = { center: [6.01, 45.91], zoom: 12, pitch: 30, bearing: 0 };
     const start = camera.pose(stateAt(route, schedule, 0), 0, overview);
     assert.deepEqual(start.center, overview.center);
@@ -126,7 +126,7 @@ test('caméra : intro de la vue d\'ensemble vers la première étape, cap qui su
 test('caméra : pose fonction du seul instant (lecture, saut et capture identiques)', () => {
     const route = buildRoute(ORDERED);
     const schedule = buildSchedule(route, { durationS: 30 });
-    const camera = createFollowCamera(route, schedule);
+    const camera = createFollowCamera(routeSource(route, schedule));
     const t = 17.3;
     const direct = camera.pose(stateAt(route, schedule, t), 0);
     for (let x = 0; x < t; x += 1 / 60) camera.pose(stateAt(route, schedule, x), 1 / 60);
@@ -141,26 +141,26 @@ test('caméra : glisse sans s\'arrêter à chaque étape, rotation bornée, têt
     const route = buildRoute({ days: [{ date: '2025-07-12', stops }] });
     const schedule = buildSchedule(route, { durationS: 30 });
     const dwells = schedule.phases.filter((p) => p.type === 'dwell').length;
-    const m = cameraMotion(route, schedule, {}, null, { viewPx: 1200 });
+    const m = cameraMotion(routeSource(route, schedule), {}, null, { viewPx: 1200 });
     assert.ok(m.stops <= 2, `${m.stops} arrêts pour ${dwells} étapes`);
     assert.ok(m.turn.max <= 6.5, `rotation ${m.turn.max} °/s`);
     assert.ok(m.headOffset.max < 0.3, `tête à ${m.headOffset.max} vue du centre`);
     // Nord en haut : aucune rotation.
-    const north = cameraMotion(route, schedule, { orientation: 'north' }, null, { viewPx: 1200 });
+    const north = cameraMotion(routeSource(route, schedule), { orientation: 'north' }, null, { viewPx: 1200 });
     assert.equal(north.turns, 0);
 });
 
 test('caméra : zoom automatique, plus haut sur un long trajet rapide, jamais plus près que la base', () => {
     const route = buildRoute({ days: [{ date: '2025-07-12', stops: [stop('A', 6, 45.9), stop('B', 6.003, 45.9), stop('C', 6.6, 45.9), stop('D', 6.603, 45.9)] }] });
     const schedule = buildSchedule(route, { durationS: 30 });
-    const camera = createFollowCamera(route, schedule, { zoom: 15.5 });
+    const camera = createFollowCamera(routeSource(route, schedule), { zoom: 15.5 });
     const long = schedule.phases.find((p) => p.type === 'move' && p.stop === 1);
     const short = schedule.phases.find((p) => p.type === 'move' && p.stop === 0);
     const zLong = camera.pose(stateAt(route, schedule, (long.t0 + long.t1) / 2), 0).zoom;
     const zShort = camera.pose(stateAt(route, schedule, (short.t0 + short.t1) / 2), 0).zoom;
     assert.ok(zLong < zShort - 1, `${zLong} vs ${zShort}`);
     for (let t = 0; t <= schedule.duration; t += 0.5) assert.ok(camera.pose(stateAt(route, schedule, t), 0).zoom <= 15.5 + 1e-9);
-    const m = cameraMotion(route, schedule, { zoom: 15.5 }, null, { viewPx: 1200 });
+    const m = cameraMotion(routeSource(route, schedule), { zoom: 15.5 }, null, { viewPx: 1200 });
     assert.ok(m.pan.p95 < 0.3, `glissement ${m.pan.p95} vue/s`);
 });
 
@@ -182,11 +182,11 @@ test('altitudes : trous comblés, interpolation le long de la route, visée de l
     // Plateau : la caméra vise le sol rendu, exagération comprise.
     const flat = setRouteElevations(buildRoute(ORDERED), [500, 500, 500, 500, 500]);
     const schedule = buildSchedule(flat, { durationS: 30 });
-    const camera = createFollowCamera(flat, schedule, { exaggeration: 1.5 });
+    const camera = createFollowCamera(routeSource(flat, schedule), { exaggeration: 1.5 });
     for (const t of [3, 10, 20, 29]) assert.ok(Math.abs(camera.pose(stateAt(flat, schedule, t), 0).elevation - 750) < 1e-6);
     // Relief : altitude visée entre les extrêmes de la route (exagérés).
     const hillySchedule = buildSchedule(route, { durationS: 30 });
-    const hilly = createFollowCamera(route, hillySchedule, { exaggeration: 1.5 });
+    const hilly = createFollowCamera(routeSource(route, hillySchedule), { exaggeration: 1.5 });
     const e = hilly.pose(stateAt(route, hillySchedule, 15), 0).elevation;
     assert.ok(e >= 600 && e <= 1200, `${e}`);
 });
@@ -203,7 +203,7 @@ test('keyPoses : première et dernière pose, espacement borné par la largeur d
     const schedule = buildSchedule(route, { durationS: 30 });
     const opts = { autoZoom: false, zoom: 16, pitch: 60 };
     const overview = { center: [6.01, 45.91], zoom: 13, pitch: 40, bearing: 0, elevation: 0 };
-    const poses = keyPoses(route, schedule, opts, overview);
+    const poses = keyPoses(routeSource(route, schedule), opts, overview);
     assert.equal(poses[0].t, 0);
     assert.equal(poses[poses.length - 1].t, schedule.duration);
     // ~3,5 km parcourus, vue de ~1,1 km au zoom 16 : une dizaine de poses au moins.
@@ -212,7 +212,7 @@ test('keyPoses : première et dernière pose, espacement borné par la largeur d
         assert.ok(poses[i].t > poses[i - 1].t);
     }
     // Plus serré = plus de poses.
-    assert.ok(keyPoses(route, schedule, opts, overview, { fraction: 0.1 }).length > poses.length);
+    assert.ok(keyPoses(routeSource(route, schedule), opts, overview, { fraction: 0.1 }).length > poses.length);
 });
 
 test('targetZoom : plus loin pour un long trajet, borné', () => {
@@ -245,7 +245,7 @@ test('relief : distance de la caméra, sondes derrière le point visé', () => {
     assert.ok(Math.abs(cameraDistanceM(16, 0, 900) - d / 2) < 1e-6);
     const route = setRouteElevations(buildRoute(ORDERED), [500, 500, 500, 500, 500]);
     const schedule = buildSchedule(route, { durationS: 30 });
-    const track = buildCameraTrack(route, schedule, { autoZoom: false, zoom: 15 });
+    const track = buildCameraTrack(routeSource(route, schedule), { autoZoom: false, zoom: 15 });
     const probe = terrainProbe(track, { viewH: 900, every: 30, samples: 10 });
     assert.equal(probe.points.length, probe.indices.length * 10);
     assert.equal(probe.indices[probe.indices.length - 1], track.n - 1);
@@ -255,7 +255,7 @@ test('relief : la caméra se redresse devant un mur, pas en plaine', () => {
     const route = setRouteElevations(buildRoute(ORDERED), [500, 500, 500, 500, 500]);
     const schedule = buildSchedule(route, { durationS: 30 });
     const opts = { autoZoom: false, zoom: 15, pitch: 62 };
-    const track = buildCameraTrack(route, schedule, opts);
+    const track = buildCameraTrack(routeSource(route, schedule), opts);
     const probe = terrainProbe(track, { viewH: 900, every: 10, samples: 16 });
     // Plaine : rien à corriger, plafond au maximum.
     const flat = pitchCeiling(track, probe, probe.points.map(() => 500));
@@ -267,12 +267,12 @@ test('relief : la caméra se redresse devant un mur, pas en plaine', () => {
     assert.equal(ceiling.length, track.n);
     assert.ok(Math.max(...ceiling) < 45, `${Math.max(...ceiling)}`);
     // Appliqué à la trajectoire : inclinaison plafonnée, jamais au-delà du réglage.
-    const camera = createFollowCamera(route, schedule, { ...opts, pitchCeiling: ceiling });
+    const camera = createFollowCamera(routeSource(route, schedule), { ...opts, pitchCeiling: ceiling });
     const pose = camera.pose(stateAt(route, schedule, 15), 0);
     assert.ok(pose.pitch < 45 && pose.pitch >= 5, `${pose.pitch}`);
-    const relaxed = createFollowCamera(route, schedule, { ...opts, pitchCeiling: flat });
+    const relaxed = createFollowCamera(routeSource(route, schedule), { ...opts, pitchCeiling: flat });
     assert.equal(relaxed.pose(stateAt(route, schedule, 15), 0).pitch, 62);
     // Plafond calculé pour d'autres réglages (autre nombre de poses) : ignoré.
-    const other = createFollowCamera(route, schedule, { ...opts, pitchCeiling: ceiling.slice(1) });
+    const other = createFollowCamera(routeSource(route, schedule), { ...opts, pitchCeiling: ceiling.slice(1) });
     assert.equal(other.pose(stateAt(route, schedule, 15), 0).pitch, 62);
 });

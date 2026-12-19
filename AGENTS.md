@@ -853,6 +853,20 @@ Autres repères :
   les jours retournés sont partagés, ne pas les modifier. La liste des
   étapes pose `content-visibility: auto` sur `.parcours-day` : les journées
   hors écran ne sont pas rendues.
+- Survol 3D (`/parcours/survol?id=<id>`, MyGCFlow_Plan_Survol_3D.md, notes
+  docs/notes/survol-3d.md) : MapLibre GL, sans carte OpenLayers ni
+  `index.js` — signal `window.mygcflowSurvolReady`, relevé
+  `window.survol3d.snapshot()`. Le relais IGN `/survol3d/tiles/ign/…` va
+  chercher les tuiles CÔTÉ SERVEUR : un spec intercepte
+  `**/survol3d/tiles/**` (et `**/survol3d/terrain/**` + `/api/parcours/
+  elevation` sur le plateau `flat-500.png` — la rampe de run_server.py
+  donne une altitude dépendante du zoom), cf. `offlineMap` de
+  `survol3d.spec.mjs`. Préférence globale `survol3d` à remettre en sortie
+  (PUT des défauts). La reconstruction est celle de la page Parcours
+  (`parcours_scene.mjs`, partagée) ; les itinéraires y sont relus en
+  `cache_only` (jamais d'appel au fournisseur). Le gabarit est mis en cache
+  par le serveur : relancer le serveur de dev après l'avoir modifié, sinon
+  le nouveau script tombe sur l'ancien gabarit.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

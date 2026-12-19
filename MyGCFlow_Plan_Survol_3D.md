@@ -47,6 +47,39 @@ non traduite).
 - **PC modeste** : reste à faire par l'utilisateur (le poste de dev n'a que
   la RTX 5070 Ti, aucune carte graphique intégrée à simuler).
 
+**Lot 1 livré (2026-12-19)** — vue `/parcours/survol?id=<id>`, bouton
+« Survol 3D » de la liste des parcours (`#btnParcoursSurvol`) :
+
+- reconstruction partagée avec la page Parcours, `parcours_scene.mjs`
+  (`reconstructParcours` ; `rebuild` de parcours_data.js passe par elle),
+  itinéraires relus par `POST /api/parcours/routes` en `cache_only`
+  (aucun appel au fournisseur, `createCachedRouting`) ;
+- chronologie `buildParcoursTimeline` avec les réglages effectifs de la
+  page (défaut global + surcharges du parcours, rythme
+  `parcours_animation.days_per_second`) — SANS photos (lot 4) et sans
+  dessin des cartons (lot 3 : leur temps est déjà réservé) ; durée imposée
+  et musique : lot 2 ;
+- caméra extraite du prototype (`survol3d_camera.mjs`, source = position
+  de la tête par instant), adaptateur `survol3d_route.mjs` (source, trait
+  unique et sa progression, altitudes par trajet), carte
+  `survol3d_map.js`, page `survol3d_page.js` ;
+- étapes aux numéros et couleurs du thème de la page Parcours
+  (`parcours_last_profile_name` → `points.parcours_style`) ; trait d'une
+  seule couleur (`trailColorFor` du jour 1 — couleurs par jour ou par mode
+  à faire) ;
+- préférence globale `survol3d` (fond « auto » = IGN si tout est en
+  France, relief, inclinaison, zoom, orientation, préparation, attente),
+  clé Stadia de l'app (`stadia_api_key`) reprise ;
+- blueprint `survol3d.py` (page, relief, relais IGN en cache
+  `survol3d_tiles/`), le prototype y délègue ;
+- tests : `parcours_scene`, `survol3d_route` (Node), `test_survol3d.py`,
+  `cache_only` (test_parcours_routing), préférences, spec
+  `survol3d.spec.mjs`.
+
+Mesuré sur le parcours de montagne (vraies tuiles, RTX) : 60 i/s, 0
+saccade, caméra jamais sous le sol, 7,5 % d'images à zone vide pendant les
+ralentissements.
+
 ## 1. Choix proposés (à valider)
 
 1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Il n'est chargé

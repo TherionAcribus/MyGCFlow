@@ -1,0 +1,140 @@
+// Survol 3D (MyGCFlow_Plan_Survol_3D.md) : la chronologie de la page
+// Parcours (buildParcoursTimeline, quanta de temps écran) vue comme une
+// source pour la caméra (survol3d_camera.mjs) et comme un trait unique pour
+// la carte. Module pur, sans DOM ni moteur de carte.
+
+import { headAt, legCut, reachedIndex } from './parcours_timeline.mjs';
+
+const DEG = Math.PI / 180;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function legPath(timeline, leg) {
+    const a = timeline.stops[leg.from];
+    const b = timeline.stops[leg.to];
+    return leg.path && leg.path.length >= 2 ? leg.path : [[a.lon, a.lat], [b.lon, b.lat]];
+}
+
+// Trait du parcours : les chemins des trajets mis bout à bout, dans l'ordre
+// de lecture (nuits comprises). `legStart[i]` : indice, dans `points`, du
+// premier point du trajet i ; `merc` : longueur cumulée en Web Mercator,
+// celle que mesure `line-progress` de MapLibre — le trait parcouru se dessine
+// par un dégradé coupé à `trailProgressAt`, sans renvoyer la géométrie.
+export function timelineTrail(timeline) {
+    const points = [];
+    const legStart = [];
+    const stops = timeline?.stops || [];
+    if (stops.length) points.push([stops[0].lon, stops[0].lat]);
+    for (const leg of timeline?.legs || []) {
+        legStart.push(points.length - 1);
+        const path = legPath(timeline, leg);
+        for (let k = 1; k < path.length; k++) points.push([path[k][0], path[k][1]]);
+    }
+    const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (clamp(lat, -85.05, 85.05) * DEG) / 2));
+    const merc = [0];
+    for (let i = 1; i < points.length; i++) {
+        const dx = (points[i][0] - points[i - 1][0]) * DEG;
+        const dy = mercY(points[i][1]) - mercY(points[i - 1][1]);
+        merc.push(merc[i - 1] + Math.hypot(dx, dy));
+    }
+    return { points, legStart, merc, total: merc[merc.length - 1] || 0 };
+}
+
+// Part du trait parcourue au quantum fractionnaire `qf` (0..1).
+export function trailProgressAt(trail, timeline, qf) {
+    if (!(trail.total > 0)) return 0;
+    const head = headAt(timeline, qf);
+    if (!head) return 0;
+    let index;
+    let f = 0;
+    if (head.leg >= 0) {
+        const cut = legCut(timeline.legs[head.leg], head.progress);
+        index = trail.legStart[head.leg] + cut.index;
+        f = head.progress >= 1 ? 0 : cut.f;
+        if (head.progress >= 1) index = (trail.legStart[head.leg + 1] ?? trail.points.length - 1);
+    } else {
+        const reached = reachedIndex(timeline, qf);
+        if (reached <= 0) return 0;
+        // Arrivé à l'étape `reached` : au bout du trajet qui y mène.
+        index = trail.legStart[reached] ?? trail.points.length - 1;
+    }
+    index = clamp(index, 0, trail.points.length - 1);
+    const a = trail.merc[index];
+    const b = trail.merc[Math.min(index + 1, trail.merc.length - 1)];
+    return clamp((a + (b - a) * f) / trail.total, 0, 1);
+}
+
+// Points dont il faut l'altitude du sol : étapes, puis chemins des trajets
+// (sans leur premier point, qui est l'étape de départ).
+export function elevationQuery(timeline) {
+    const points = [];
+    for (const stop of timeline?.stops || []) points.push([stop.lon, stop.lat]);
+    for (const leg of timeline?.legs || []) {
+        const path = legPath(timeline, leg);
+        for (let k = 1; k < path.length; k++) points.push(path[k]);
+    }
+    return points;
+}
+
+// Altitudes réponse de `elevationQuery` → { stops: [m], legs: [[m par point
+// du chemin]] } ; une valeur inconnue reprend la plus proche le long du
+// parcours (0 si tout manque).
+export function elevationTable(timeline, values) {
+    const stops = timeline?.stops || [];
+    const legs = timeline?.legs || [];
+    const flat = [];
+    let k = 0;
+    const take = () => {
+        const v = values?.[k++];
+        return Number.isFinite(v) ? v : null;
+    };
+    const stopElev = stops.map(() => take());
+    const legElev = legs.map((leg) => {
+        const path = legPath(timeline, leg);
+        const out = [stopElev[leg.from]];
+        for (let i = 1; i < path.length; i++) out.push(take());
+        return out;
+    });
+    // Comblement des trous dans l'ordre de lecture.
+    for (const leg of legElev) flat.push(...leg);
+    let last = null;
+    const fill = (arr) => arr.map((v) => { if (v !== null) last = v; return v ?? last; });
+    for (let i = 0; i < legElev.length; i++) legElev[i] = fill(legElev[i]);
+    const firstKnown = [...stopElev, ...flat].find((v) => v !== null) ?? 0;
+    return {
+        stops: stopElev.map((v) => v ?? firstKnown),
+        legs: legElev.map((arr) => arr.map((v) => v ?? firstKnown)),
+    };
+}
+
+// Source de la caméra : position de la tête et altitude du sol sous elle à
+// l'instant t (s). `msPerQuantum` : durée d'un quantum à l'écran (le rythme
+// de la page). L'intro (vue d'ensemble → première étape) couvre le carton
+// d'ouverture, sa descente et l'approche de la première étape.
+export function timelineSource(timeline, { msPerQuantum = 100, elevations = null } = {}) {
+    const k = msPerQuantum / 1000;
+    const stops = timeline?.stops || [];
+    const table = elevations || { stops: stops.map(() => 0), legs: (timeline?.legs || []).map(() => []) };
+    return {
+        duration: (timeline?.quanta || 0) * k,
+        introEnd: stops.length ? stops[0].q * k : 0,
+        msPerQuantum,
+        quantumAt: (t) => t / k,
+        sample(t) {
+            const qf = t / k;
+            const head = headAt(timeline, qf);
+            if (!head) return { lon: 0, lat: 0, elev: 0 };
+            let elev;
+            if (head.leg >= 0) {
+                const leg = timeline.legs[head.leg];
+                const arr = table.legs[head.leg] || [];
+                const { index, f } = legCut(leg, head.progress);
+                const a = arr[Math.min(index, arr.length - 1)];
+                const b = arr[Math.min(index + 1, arr.length - 1)];
+                elev = Number.isFinite(a) && Number.isFinite(b) ? a + (b - a) * (head.progress >= 1 ? 1 : f) : (a ?? 0);
+            } else {
+                elev = table.stops[Math.max(0, reachedIndex(timeline, qf))] ?? 0;
+            }
+            return { lon: head.lon, lat: head.lat, elev };
+        },
+    };
+}

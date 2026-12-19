@@ -1041,7 +1041,7 @@ class ResetScopeTests(unittest.TestCase):
             'evolution_undated_archives',
             'poses_animation', 'poses_infos_template', 'poses_archived_display',
             'parcours_animation', 'parcours_infos_template', 'parcours_playback',
-            'parcours_photo_display',
+            'parcours_photo_display', 'survol3d',
         }
         all_fields = {f.name for f in fields(settings_manager.AppSettings)}
         self.assertFalse(preserved & reset, 'un champ ne peut être des deux côtés')
@@ -1075,7 +1075,7 @@ class ResetScopeTests(unittest.TestCase):
             'poses_animation', 'poses_infos_template', 'poses_archived_display',
             'poses_names_privacy',
             'parcours_animation', 'parcours_infos_template', 'parcours_playback',
-            'parcours_photo_display', 'parcours_routing',
+            'parcours_photo_display', 'parcours_routing', 'survol3d',
         }
         payload = self.client.get('/api/settings').get_json()
         self.assertEqual(set(payload), expected)
@@ -1208,6 +1208,17 @@ class SettingsApiTests(unittest.TestCase):
         self.assertFalse(self.client.get('/api/settings').get_json()['parcours_photo_display']['en_route'])
         self.client.put('/api/settings', json={'parcours_photo_display': {'en_route': True}})
         self.assertTrue(self.client.get('/api/settings').get_json()['parcours_photo_display']['en_route'])
+
+        # Survol 3D : patch partiel, choix fermés, nombres bornés.
+        survol = self.client.get('/api/settings').get_json()['survol3d']
+        self.assertEqual((survol['basemap'], survol['pitch'], survol['orientation'], survol['terrain']),
+                         ('auto', 62, 'follow', True))
+        self.client.put('/api/settings', json={'survol3d': {
+            'basemap': 'ignOrtho', 'pitch': 120, 'exaggeration': 1.26, 'orientation': 'spirale', 'terrain': 'oui'}})
+        survol = self.client.get('/api/settings').get_json()['survol3d']
+        self.assertEqual((survol['basemap'], survol['pitch'], survol['exaggeration'], survol['orientation'],
+                          survol['terrain'], survol['zoom']),
+                         ('ignOrtho', 80, 1.3, 'follow', True, 15.5))
         # Panoramas parcourus : actif par défaut.
         self.assertTrue(photo['pano_pan'])
         self.client.put('/api/settings', json={'parcours_photo_display': {'pano_pan': False}})

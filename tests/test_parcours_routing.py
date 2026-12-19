@@ -189,6 +189,21 @@ class CacheTests(_Db):
             self.assertTrue(all(leg and leg['path'] for leg in result['legs']))
         self.assertEqual(RouteLegCache.query.filter_by(profile='foot').count(), 2 + 59)
 
+    def test_cache_only_never_calls_the_provider(self):
+        # Survol 3D : relit les trajets déjà calculés, laisse les autres à None.
+        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+            pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+            self.assertEqual(get.call_count, 1)
+            result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B, C], cache_only=True)
+            self.assertEqual(get.call_count, 1)
+            self.assertEqual(result['requested'], 0)
+            self.assertTrue(result['legs'][0]['cached'] and result['legs'][0]['path'])
+            self.assertIsNone(result['legs'][1])
+            # Même avec force : le cache seul fait foi.
+            forced = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B], force=True, cache_only=True)
+            self.assertEqual((forced['requested'], get.call_count), (0, 1))
+            self.assertTrue(forced['legs'][0]['cached'])
+
     def test_unroutable_legs_are_cached_without_geometry(self):
         with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B])

@@ -808,6 +808,7 @@ class AppSettings:
     # Itinéraires réels : jamais renvoyée telle quelle à la page (ors_key).
     parcours_routing: dict = field(default_factory=lambda: dict(PARCOURS_ROUTING_DEFAULTS))
     parcours_photo_display: dict = field(default_factory=lambda: dict(PARCOURS_PHOTO_DISPLAY_DEFAULTS))
+    survol3d: dict = field(default_factory=lambda: dict(SURVOL3D_DEFAULTS))
     examples_seeded: bool = False  # True une fois les profils d'exemple créés (premier lancement)
     # Lot de profils d'exemple déjà installé. Permet d'ajouter des exemples dans
     # une version ultérieure sans les réinstaller à chaque démarrage, ni faire
@@ -1012,6 +1013,64 @@ def coerce_parcours_photo_display(value, current: dict | None = None) -> dict:
         out[key] = default if kept is None else kept
     if isinstance(value, dict):
         for key in PARCOURS_PHOTO_DISPLAY_DEFAULTS:
+            if key in value:
+                item = clean(key, value[key])
+                if item is not None:
+                    out[key] = item
+    return out
+
+
+# Survol 3D d'un parcours (MyGCFlow_Plan_Survol_3D.md) : réglages propres à
+# la vue 3D — le reste (rythme, cartons, photos, musique) est celui de la
+# page Parcours. `basemap` « auto » : photos aériennes IGN si toutes les
+# étapes sont en France, Stadia Outdoors sinon.
+SURVOL3D_BASEMAPS = ("auto", "ignOrtho", "ignPlan", "stadiaOutdoors", "stamenTerrain", "eoxSatellite2016")
+SURVOL3D_ORIENTATIONS = ("follow", "north")
+SURVOL3D_DEFAULTS = {
+    "basemap": "auto",
+    "terrain": True,
+    "exaggeration": 1.0,
+    "hillshade": False,
+    "sky": True,
+    "lighting": True,
+    "pitch": 62,
+    "zoom": 15.5,
+    "auto_zoom": True,
+    "orientation": "follow",
+    "prepare": True,
+    "hold_tiles": True,
+}
+_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS}
+_SURVOL3D_FLAGS = ("terrain", "hillshade", "sky", "lighting", "auto_zoom", "prepare", "hold_tiles")
+_SURVOL3D_NUMBERS = {
+    "exaggeration": ((0.5, 3.0), lambda v: round(float(v), 1)),
+    "pitch": ((0, 80), int),
+    "zoom": ((12.0, 18.0), lambda v: round(float(v), 1)),
+}
+
+
+def coerce_survol3d(value, current: dict | None = None) -> dict:
+    """Réglages du survol 3D : patch partiel, valeur invalide → valeur
+    courante (sinon défaut). Nombres bornés."""
+    def clean(key, item):
+        if key in _SURVOL3D_CHOICES:
+            return item if item in _SURVOL3D_CHOICES[key] else None
+        if key in _SURVOL3D_FLAGS:
+            return item if isinstance(item, bool) else None
+        if key in _SURVOL3D_NUMBERS:
+            (low, high), cast = _SURVOL3D_NUMBERS[key]
+            if isinstance(item, bool) or not isinstance(item, (int, float)) or item != item:
+                return None
+            return cast(min(high, max(low, item)))
+        return None
+
+    base = current if isinstance(current, dict) else {}
+    out = {}
+    for key, default in SURVOL3D_DEFAULTS.items():
+        kept = clean(key, base.get(key)) if key in base else None
+        out[key] = default if kept is None else kept
+    if isinstance(value, dict):
+        for key in SURVOL3D_DEFAULTS:
             if key in value:
                 item = clean(key, value[key])
                 if item is not None:
@@ -1944,6 +2003,7 @@ PREF_SPECS = tuple(_spec(**entry) for entry in (
     dict(name="parcours_routing", write=WRITE_COERCED, coerce=coerce_parcours_routing,
          reset="partial", serialize=_serialize_parcours_routing),
     dict(name="parcours_photo_display", write=WRITE_COERCED, coerce=coerce_parcours_photo_display),
+    dict(name="survol3d", write=WRITE_COERCED, coerce=coerce_survol3d),
     # --- Flags internes de migration ---
     dict(name="examples_seeded", reload=lambda raw, d: bool(raw), exposed=False, reset="preserve"),
     dict(name="examples_version", reload=lambda raw, d: _to_int(raw, 0), exposed=False, reset="preserve"),

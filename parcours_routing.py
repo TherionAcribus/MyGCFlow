@@ -315,11 +315,15 @@ def _route_chunk(call, provider: str, points: list, budget: list, errors: list,
     return results, calls
 
 
-def route_legs(session, config: dict, profile: str, waypoints: list, force: bool = False) -> dict:
+def route_legs(session, config: dict, profile: str, waypoints: list, force: bool = False,
+               cache_only: bool = False) -> dict:
     """Itinéraire de chaque trajet entre `waypoints` consécutifs, pour le
     profil `profile`. Retourne {legs, provider, requested, error} : legs[i]
     vaut {path, distanceM, durationS, cached} (path null : pas de route,
-    ligne droite) ou None (non calculé : fournisseur en échec, `error`)."""
+    ligne droite) ou None (non calculé : fournisseur en échec, `error`).
+    `cache_only` : relecture du cache seule, aucun appel au fournisseur — un
+    trajet jamais calculé reste None (survol 3D, qui rejoue le parcours tel
+    que la page Parcours l'a déjà calculé)."""
     provider = config.get('provider') if config.get('provider') in PROVIDERS else PROVIDER_FOSSGIS
     if profile not in PROFILES:
         raise RoutingError('invalid')
@@ -357,7 +361,7 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
             time.sleep(RETRY_DELAY_S.get(provider, 2.0))
             return request_call(pts)
 
-    rows = {} if force else _cached(session, provider, profile, keys)
+    rows = {} if force and not cache_only else _cached(session, provider, profile, keys)
     # Un verdict « pas de route » plus vieux que NO_ROUTE_TTL_DAYS est
     # traité comme manquant : redemandé, puis réécrit à fetched_at = now.
     # Un fetched_at NULL (vieilles lignes) vaut périmé.
@@ -372,7 +376,7 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
     # Suites de trajets manquants, découpées en requêtes de MAX_WAYPOINTS
     # points au plus (le dernier point d'une requête ouvre la suivante).
     runs = []
-    for i in missing:
+    for i in ([] if cache_only else missing):
         if runs and runs[-1][-1] == i - 1 and len(runs[-1]) < MAX_WAYPOINTS - 1:
             runs[-1].append(i)
         else:
