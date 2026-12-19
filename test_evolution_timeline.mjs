@@ -24,6 +24,7 @@ import {
     setUndatedArchivedDelay,
     stepEvolution,
 } from './static/js/evolution_timeline.mjs';
+import { UNKNOWN_GEO } from './static/js/evolution_timeline.mjs';
 import { EVO_NEVER_DAY, EVO_STATIC_FROM } from './static/js/evolution_style.mjs';
 
 // Jeu de données : placements triés, comme les renvoie le serveur.
@@ -78,21 +79,26 @@ test('la base convertit les colonnes et ramène un archivage incohérent au plac
     assert.ok(base.lon instanceof Float64Array);
 });
 
-test('arbre pays -> régions sans libellés vides', () => {
+test('arbre pays -> régions : les libellés vides deviennent la sentinelle', () => {
     const tree = buildCountryRegionTree(buildEvolutionBase(PAYLOAD));
-    assert.deepEqual(tree, { France: ['Alsace', 'Bretagne'], Suisse: ['Vaud'] });
+    // C n'a pas de région : « Non renseigné » apparaît sous la France.
+    assert.deepEqual(tree, { France: [UNKNOWN_GEO, 'Alsace', 'Bretagne'], Suisse: ['Vaud'] });
 });
 
-test('arbre région -> départements sans libellés vides', () => {
+test('arbre région -> départements : les libellés vides deviennent la sentinelle', () => {
     const tree = buildRegionCountyTree(buildEvolutionBase(PAYLOAD));
-    // C a un département (Bas-Rhin) mais pas de région : ignoré, une région
-    // vide n'est pas une clé. Vaud (D) n'a pas de département : la région
-    // reste une clé avec une liste vide, pour que le select Département
-    // n'affiche rien quand seule cette région est retenue.
-    assert.deepEqual(tree, { Alsace: ['Bas-Rhin'], Bretagne: ['Finistère'], Vaud: [] });
+    // C a un département (Bas-Rhin) mais pas de région : elle peuple la clé
+    // sentinelle « Non renseigné ». Vaud (D) n'a pas de département : la
+    // sentinelle y est proposée en département.
+    assert.deepEqual(tree, {
+        [UNKNOWN_GEO]: ['Bas-Rhin'],
+        Alsace: ['Bas-Rhin'],
+        Bretagne: ['Finistère'],
+        Vaud: [UNKNOWN_GEO],
+    });
 });
 
-test('filtre Pays / Région : inactif, sélection, vide = neutre, libellés vides toujours inclus', () => {
+test('filtre Pays / Région : inactif, sélection, vide = neutre, sentinelle pour les vides', () => {
     const base = buildEvolutionBase(PAYLOAD);
     // C (archivée sans date) est exclue par défaut, cf. test dédié.
     assert.deepEqual([...filterRows(base, {})], [0, 1, 3, 4]);
@@ -101,9 +107,10 @@ test('filtre Pays / Région : inactif, sélection, vide = neutre, libellés vide
     // Liste vide = critère neutre : l'autre dimension filtre seule.
     assert.deepEqual([...filterRows(base, { countries: [], regions: ['Alsace'] })], [0, 4]);
     assert.deepEqual([...filterRows(base, { countries: ['France'], regions: [] })], [0, 1, 4]);
-    // C (région inconnue) reste incluse quand on ne garde que l'Alsace, une
-    // fois les archivées sans date réintégrées.
-    assert.deepEqual([...filterRows(base, { countries: ['France'], regions: ['Alsace'], undatedMode: 'keep' })], [0, 2, 4]);
+    // C (région inconnue) ne passe plus un filtre région actif — géo : le
+    // vide ne passe que par la sentinelle « Non renseigné ».
+    assert.deepEqual([...filterRows(base, { countries: ['France'], regions: ['Alsace'], undatedMode: 'keep' })], [0, 4]);
+    assert.deepEqual([...filterRows(base, { countries: ['France'], regions: ['Alsace', UNKNOWN_GEO], undatedMode: 'keep' })], [0, 2, 4]);
 });
 
 test('archivées sans date : masquées par défaut, réintégrées par keep/expire', () => {
@@ -152,8 +159,9 @@ test('filtres Type / Taille / D / T / Département : combinés, « Aucun », lib
     assert.deepEqual([...filterRows(base, { sizes: ['Small'], counties: [] })], [0, 3, 4]);
     // C et E n'ont pas de difficulté : un filtre difficulté les conserve.
     assert.deepEqual([...filterRows(base, { difficulties: ['1.5'], undatedMode: 'keep' })], [0, 2, 3, 4]);
-    // D n'a pas de département : il passe aussi un filtre département actif.
-    assert.deepEqual([...filterRows(base, { counties: ['Bas-Rhin'], undatedMode: 'keep' })], [0, 2, 3, 4]);
+    // D n'a pas de département : géo, il ne passe que par la sentinelle.
+    assert.deepEqual([...filterRows(base, { counties: ['Bas-Rhin'], undatedMode: 'keep' })], [0, 2, 4]);
+    assert.deepEqual([...filterRows(base, { counties: ['Bas-Rhin', UNKNOWN_GEO], undatedMode: 'keep' })], [0, 2, 3, 4]);
     // Critère null : inactif ; seul le terrain filtre ici (C exclue sans
     // undatedMode).
     assert.deepEqual([...filterRows(base, { types: null, terrains: ['2'] })], [0]);

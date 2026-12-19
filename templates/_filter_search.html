@@ -1,0 +1,11 @@
+{# Recherche par code ou nom de cache : partagée par le mode Évolution et la
+   page Mes poses (le mode principal a la sienne, aux côtés d'Attributs et
+   Propriétaire, dans menu_filtre.html). Même id partout : le câblage input
+   de ui.js est par identifiant. Sous-chaîne sur le code ou le nom, accents
+   ignorés — le filtrage est celui de filterRows (evolution_timeline.mjs). #}
+<div class="row g-2">
+    <div class="mb-3 col-12 col-md-6 filter-field">
+        <label class="form-label" for="inputFilterSearch">{{ _("Recherche") }}</label>
+        <input id="inputFilterSearch" type="search" class="form-control" aria-label="{{ _('Recherche') }}" placeholder="{{ _('Code ou nom de cache') }}">
+    </div>
+</div>

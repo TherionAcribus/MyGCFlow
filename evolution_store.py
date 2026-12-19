@@ -53,7 +53,9 @@ NAME_MAX_LENGTH = 100
 # (`owner`, index dans `owners`), pour la page Statistiques. v6 : relevés de
 # l'export — `favorites`, `finds`, `elevation` (entiers, null = inconnu),
 # `premium`, `challenge` (1 / 0 / null), et `meta.extras` (caches qui en ont).
-PAYLOAD_VERSION = 6
+# v7 : `name` (noms des caches), pour la recherche par code ou nom du panneau
+# de filtres — la popup continue de charger le détail à la demande.
+PAYLOAD_VERSION = 7
 
 # Propriétaire inconnu dans les exports (compte supprimé…) : compté comme
 # une valeur inconnue (« » dans `owners`), pas comme un poseur — il arrivait
@@ -622,9 +624,10 @@ def load_payload(db_path, dataset_id: int) -> tuple:
     """(base, JSON en colonnes encodé en UTF-8) pour l'affichage d'une base.
 
     Format pensé pour 100 000+ caches : des tableaux parallèles plutôt qu'une
-    FeatureCollection, et seulement ce dont le rendu a besoin (le nom est
-    chargé à la demande par la popup ; le propriétaire, `owner` index dans
-    `owners`, sert à la page Statistiques). Les dates sont des
+    FeatureCollection, et seulement ce dont le rendu a besoin (le propriétaire,
+    `owner` index dans `owners`, sert à la page Statistiques ; le nom, `name`,
+    sert à la recherche du panneau de filtres — la popup, elle, charge taille,
+    D/T et propriétaire à la demande). Les dates sont des
     jours depuis `origin` (le placement le plus ancien) ; archived vaut -1
     quand la cache ne disparaît pas (active, ou archivée sans date connue).
     status : 0 active, 1 archivée datée, 2 archivée sans date.
@@ -663,7 +666,7 @@ def _build_payload(db_path, dataset: dict) -> tuple:
         except Exception:  # noqa: BLE001 — la carte s'affiche sans zones
             _log.exception("zones : rattachement du jeu %s impossible", dataset_id)
         rows = conn.execute(
-            "SELECT gc_code, lon, lat, placed, archived_on, is_archived, "
+            "SELECT gc_code, name, lon, lat, placed, archived_on, is_archived, "
             "type, size, difficulty, terrain, country, region, county, "
             "zone_country, zone_region, zone_subregion, owner, "
             "favorites, finds, elevation, premium, challenge "
@@ -704,7 +707,7 @@ def _build_payload(db_path, dataset: dict) -> tuple:
         "dataset": {"id": dataset["id"], "revision": dataset["revision"]},
         "origin": origin,
         "count": len(rows),
-        "code": [], "lon": [], "lat": [], "placed": [], "archived": [], "status": [],
+        "code": [], "name": [], "lon": [], "lat": [], "placed": [], "archived": [], "status": [],
         "type": [], "size": [], "difficulty": [], "terrain": [],
         "country": [], "region": [], "county": [],
         "zone_country": [], "zone_region": [], "zone_subregion": [], "owner": [],
@@ -713,6 +716,7 @@ def _build_payload(db_path, dataset: dict) -> tuple:
     extras = 0
     for r in rows:
         payload["code"].append(r["gc_code"])
+        payload["name"].append(r["name"] or "")
         payload["lon"].append(round(r["lon"], 6))
         payload["lat"].append(round(r["lat"], 6))
         payload["placed"].append(day(r["placed"]))

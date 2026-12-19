@@ -35,7 +35,7 @@ import { saveSettingsPatch, makeDebouncedSettingsSaver } from './settings_api.mj
 import { reportSave, markSaveError } from './saved_indicator.mjs';
 import { t } from './notifications.js';
 import { bindQuitButtons } from './app_quit.js';
-import { appMode, isLifecyclePage, isMainPage, perPage } from './app_mode.mjs';
+import { appMode, isEvolutionPage, isLifecyclePage, isMainPage, isPosesPage, perPage } from './app_mode.mjs';
 import { lifecycleEngine } from './lifecycle_engine.mjs';
 import { normalizeEventFlashes, normalizeOwnerFlashes } from './event_flash.mjs';
 import { ownerPointOptions } from './owner_model.mjs';
@@ -144,6 +144,13 @@ let cacheFilterOptionsResolved = false;
 // Vrai une fois l'arbre pays/régions résolu — peuplé (même vide) ou
 // fetch en échec : une sélection sauvegardée n'attend alors plus rien.
 let geoResolved = false;
+// Pages Évolution / Mes poses : vrai une fois la sélection persistée de la
+// page restaurée (ou absente) au premier peuplement des options. Tant que
+// faux, applySelectionChange ne persiste pas — une écriture prématurée
+// écraserait la sélection sauvegardée avant sa lecture. Une fois vrai, il
+// ne redescend plus : la sélection courante suit alors l'utilisateur, y
+// compris d'une base Évolution à l'autre.
+let lifecycleRestoreDone = false;
 
 // Comptage des découvertes par option des filtres Type/Taille/D/T, clé
 // `${selectId}::${value}`. Alimenté par refreshFilterOptionCounts() sur
@@ -4822,8 +4829,12 @@ function onSelectionChangedDebounced(){
 function applySelectionChange(){
     const selectedValues = collectSelectedValues();
     if (isLifecyclePage()) {
-        // Sélection propre à la page : ne pas écraser celle du mode principal
-        // (localStorage 'filtersSelection', partagé par toutes les pages).
+        // Sélection propre à la page, persistée sous sa clé dédiée
+        // (filtersSelection:evolution / :poses) — jamais dans
+        // 'filtersSelection', réservé au mode principal. Pas d'écriture tant
+        // que la restauration n'a pas eu lieu : elle écraserait la sélection
+        // sauvegardée avant d'avoir été lue.
+        if (lifecycleRestoreDone) persistLifecycleSelectionValues();
         updateFilterInfos();
         lifecycleEngine()?.applySelection?.(selectedValues);
         return;
@@ -5224,7 +5235,7 @@ function rebuildCountyOptions() {
             : Object.keys(regionToCounties);
     const offered = [...new Set(regions.flatMap(r => regionToCounties[r] || []))]
         .sort((a, b) => a.localeCompare(b));
-    rebuildInclusiveSelect(selectCounty, offered.map(c => [c, c]),
+    rebuildInclusiveSelect(selectCounty, offered.map(c => [c, geoOptionLabel(c)]),
         t('Filtrer par département'), selectedCountiesMemory);
 }
 
@@ -5549,6 +5560,108 @@ function persistSelectedValues(values){
     try {
         localStorage.setItem('filtersSelection', JSON.stringify(values));
     } catch(e) { console.warn('Persist filters error', e); }
+}
+
+// --- Persistance des sélections des pages Évolution / Mes poses ------------
+// Clé propre à chaque page — jamais 'filtersSelection', réservé au mode
+// principal. Forme reprise de readFilterSelection des moteurs (types, sizes,
+// countries, regions, counties…) avec les critères propres à Mes poses
+// préfixés « pose » pour ne pas entrer en collision avec « states », qui
+// désigne les régions dans le mode principal.
+function lifecycleSelectionStorageKey() {
+    if (isEvolutionPage()) return 'filtersSelection:evolution';
+    if (isPosesPage()) return 'filtersSelection:poses';
+    return null;
+}
+
+// Sélection courante lue sur les selects de la page — valeurs cochées,
+// élaguage laissé à la restauration. Les absents de la page (département
+// hors Évolution, critères de poses hors Mes poses) ne produisent pas de clé.
+function collectLifecycleSelectionValues() {
+    const out = { filterVersion: 2 };
+    const ids = {
+        selectCountry: 'countries', selectState: 'regions',
+        selectType: 'types', selectContainer: 'sizes',
+        selectDifficulty: 'difficulties', selectTerrain: 'terrains',
+        selectCounty: 'counties',
+        selectPosesStatus: 'poseStates', selectPosesFinds: 'poseFinds',
+    };
+    for (const [id, key] of Object.entries(ids)) {
+        const sel = document.getElementById(id);
+        if (sel) out[key] = selectedFilterValues(sel);
+    }
+    // selectUndatedArchived n'est pas là : déjà persisté côté serveur
+    // (préférence evolution_undated_archives).
+    const search = document.getElementById('inputFilterSearch');
+    if (search) out.search = (search.value || '').trim();
+    return out;
+}
+
+function persistLifecycleSelectionValues() {
+    const key = lifecycleSelectionStorageKey();
+    if (!key) return;
+    try {
+        localStorage.setItem(key, JSON.stringify(collectLifecycleSelectionValues()));
+    } catch (e) { console.warn('Persist lifecycle filters error', e); }
+}
+
+// Restauration de la sélection persistée de la page, appelée par le module
+// de données (evolution_data.js / poses_data.js) juste après le peuplement
+// des options — tous les selects sont alors complets. N'agit qu'une fois
+// par chargement de page : un changement de base Évolution reconduit la
+// sélection courante par les mécanismes de peuplement (snapshot DOM,
+// mémoires), sans reprendre la sauvegarde. Sans sélection enregistrée, lève
+// quand même le verrou de persistance : les choix de l'utilisateur doivent
+// s'écrire dès son premier geste.
+export function restoreLifecycleFilterSelection() {
+    if (lifecycleRestoreDone) return;
+    lifecycleRestoreDone = true;
+    const key = lifecycleSelectionStorageKey();
+    if (!key) return;
+    let values = null;
+    try { values = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { /* illisible : neutre */ }
+    if (!values || typeof values !== 'object') { updateFilterInfos(); return; }
+
+    const offeredOf = (sel) => sel
+        ? Array.from(sel.options).filter(o => !o.disabled && o.value !== '').map(o => o.value)
+        : [];
+    // Listes fixes et dynamiques hors géographie : les valeurs disparues du
+    // jeu courant sont élaguées (changement de contenu de la base entre
+    // deux visites), comme restoredFilterValues le fait en mode principal.
+    for (const [sel, k] of [
+        [selectType, 'types'], [selectContainer, 'sizes'],
+        [selectDifficulty, 'difficulties'], [selectTerrain, 'terrains'],
+        [selectPosesStatus, 'poseStates'], [selectPosesFinds, 'poseFinds'],
+    ]) {
+        if (!sel || !Array.isArray(values[k])) continue;
+        setSelectValues(sel, restoredFilterValues(values, k, offeredOf(sel)));
+        refreshTomSelect(sel);
+    }
+    const search = document.getElementById('inputFilterSearch');
+    if (search && typeof values.search === 'string') search.value = values.search;
+
+    // Géographie en dernier : populateCountryStateSelects reconstruit la
+    // liste des régions cadrée sur les pays restaurés, puis celle des
+    // départements cadrée sur les régions — les départements restaurés
+    // ensuite ne peuvent viser que des options cadrées, ce qui est juste
+    // (une région élaguée emporte ses départements). La forme attendue est
+    // celle du mode principal : « states » pour les régions.
+    const selCounty = document.getElementById('selectCounty');
+    if (geoResolved) {
+        populateCountryStateSelects(countryToStates, {
+            filterVersion: 2,
+            countries: Array.isArray(values.countries) ? values.countries : [],
+            states: Array.isArray(values.regions) ? values.regions : [],
+        });
+    }
+    if (selCounty && Array.isArray(values.counties)) {
+        const kept = restoredFilterValues({ counties: values.counties }, 'counties', offeredOf(selCounty));
+        setSelectValues(selCounty, kept);
+        refreshTomSelect(selCounty);
+        selectedCountiesMemory.clear();
+        kept.forEach(v => selectedCountiesMemory.add(v));
+    }
+    updateFilterInfos();
 }
 
 // --- Préréglages nommés de filtres ---------------------------------------

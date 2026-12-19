@@ -1,3 +1,5 @@
+import { normalizeSearchText } from './filter_model.mjs';
+
 // Chronologie du mode Évolution : qui apparaît et qui disparaît chaque jour,
 // combien de caches sont actives à une date donnée, et horloge des variables
 // de style qui animent les points (voir evolution_style.mjs).
@@ -85,6 +87,10 @@ export function buildEvolutionBase(payload) {
         origin: payload?.origin || null,
         originDay,
         code,
+        // Noms (v7+) : recherche par code ou nom du panneau de filtres.
+        // Absent des charges plus anciennes — la recherche porte alors sur
+        // le seul code (filterRows).
+        name: Array.isArray(payload?.name) ? payload.name : [],
         lon,
         lat,
         placed,
@@ -141,18 +147,24 @@ export function dateOfDayIndex(base, dayIndex) {
     return dayNumberToDate(base.originDay + dayIndex);
 }
 
-// Arbre pays -> régions, au format de /api/country_state (listes triées). Les
-// libellés vides (pays ou région inconnus) n'y figurent pas : ces caches ne
-// peuvent pas être filtrées sur ce critère et restent toujours incluses.
+// Sentinelle des valeurs géographiques inconnues — la même que dans le mode
+// principal (UNKNOWN_GEO de bdd.js / geojson_cache.py) : l'option « Non
+// renseigné » des listes pays/région/département, traduite à l'affichage par
+// geoOptionLabel (ui.js).
+export const UNKNOWN_GEO = '__unknown__';
+
+// Arbre pays -> régions, au format de /api/country_state (listes triées).
+// Comme dans le mode principal, les libellés vides y figurent sous la clé
+// sentinelle UNKNOWN_GEO — un pays inconnu devient une entrée « Non
+// renseigné » filtrable, et chaque pays connu propose « Non renseigné » si
+// au moins une de ses caches n'a pas de région.
 export function buildCountryRegionTree(base) {
     const tree = new Map();
     for (let i = 0; i < base.count; i++) {
-        const country = base.countries[base.country[i]] || '';
-        if (!country) continue;
+        const country = base.countries[base.country[i]] || UNKNOWN_GEO;
         let regions = tree.get(country);
         if (!regions) tree.set(country, regions = new Set());
-        const region = base.regions[base.region[i]] || '';
-        if (region) regions.add(region);
+        regions.add(base.regions[base.region[i]] || UNKNOWN_GEO);
     }
     const out = {};
     for (const country of [...tree.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -161,19 +173,17 @@ export function buildCountryRegionTree(base) {
     return out;
 }
 
-// Arbre région -> départements, miroir de buildCountryRegionTree : les
-// libellés vides n'y figurent ni en clé ni en valeur, mais une région connue
-// reste une clé même quand aucune de ses caches n'a de département (liste
-// vide — le select Département n'a alors rien à proposer pour elle).
+// Arbre région -> départements, miroir de buildCountryRegionTree, sentinelle
+// comprise : une région inconnue devient la clé « Non renseigné », et chaque
+// région connue propose « Non renseigné » si au moins une de ses caches n'a
+// pas de département.
 export function buildRegionCountyTree(base) {
     const tree = new Map();
     for (let i = 0; i < base.count; i++) {
-        const region = base.regions[base.region[i]] || '';
-        if (!region) continue;
+        const region = base.regions[base.region[i]] || UNKNOWN_GEO;
         let counties = tree.get(region);
         if (!counties) tree.set(region, counties = new Set());
-        const county = base.counties[base.county[i]] || '';
-        if (county) counties.add(county);
+        counties.add(base.counties[base.county[i]] || UNKNOWN_GEO);
     }
     const out = {};
     for (const region of [...tree.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -185,10 +195,14 @@ export function buildRegionCountyTree(base) {
 // Lignes retenues par les filtres (pays, région, type, taille, difficulté,
 // terrain, département), dans l'ordre du jeu — donc par date de placement.
 // Chaque critère est la liste des libellés sélectionnés : absente
-// (null/undefined) OU vide, il est inactif — vide = neutre ; une ligne
-// dont le libellé est vide (valeur inconnue, non filtrable) passe
-// toujours le critère, comme les caches sans région pour le filtre
-// Pays / Région.
+// (null/undefined) OU vide, il est inactif — vide = neutre.
+//
+// Valeurs vides : deux régimes, alignés sur le mode principal
+// (filterFeaturesClientSide, bdd.js). Pour les critères GÉOGRAPHIQUES
+// (pays, région, département), le libellé vide vaut la sentinelle
+// UNKNOWN_GEO : sous sélection réelle, une cache sans pays ne passe que si
+// « Non renseigné » est coché. Pour les autres critères (type, taille,
+// D/T), le libellé vide reste non filtrable et passe toujours.
 //
 // `selection.undatedMode` décide du sort des caches archivées sans date
 // (status 2) : 'hide' (défaut) les exclut — sans date de disparition connue
@@ -196,33 +210,47 @@ export function buildRegionCountyTree(base) {
 // jusqu'à la fin ; 'expire' les affiche avec une disparition au jour posé par
 // setUndatedArchivedDelay (placement + quelques jours).
 export function filterRows(base, selection = {}) {
-    // (libellés choisis, colonne d'index, table de libellés) par critère.
+    // (libellés choisis, colonne d'index, table de libellés, géo ?) par critère.
     const specs = [
-        [selection.countries, base.country, base.countries],
-        [selection.regions, base.region, base.regions],
-        [selection.types, base.type, base.types],
-        [selection.sizes, base.size, base.sizes],
-        [selection.difficulties, base.difficulty, base.difficulties],
-        [selection.terrains, base.terrain, base.terrains],
-        [selection.counties, base.county, base.counties],
+        [selection.countries, base.country, base.countries, true],
+        [selection.regions, base.region, base.regions, true],
+        [selection.types, base.type, base.types, false],
+        [selection.sizes, base.size, base.sizes, false],
+        [selection.difficulties, base.difficulty, base.difficulties, false],
+        [selection.terrains, base.terrain, base.terrains, false],
+        [selection.counties, base.county, base.counties, true],
     ];
-    // Un critère actif devient [ok, column] : ok[idx] vaut false seulement si
-    // le libellé est connu et non choisi (index hors table = libellé vide).
     const checks = [];
-    for (const [picked, column, labels] of specs) {
+    for (const [picked, column, labels, geo] of specs) {
         if (!Array.isArray(picked) || !picked.length) continue;
         if (!column) continue;
-        const set = new Set(picked.map(String));
-        checks.push([(labels || []).map((label) => !label || set.has(label)), column]);
+        checks.push({ set: new Set(picked.map(String)), column, labels: labels || [], geo });
     }
     const hideUndated = selection.undatedMode !== 'keep' && selection.undatedMode !== 'expire';
+    // Recherche : sous-chaîne du code OU du nom, accents ignorés — même règle
+    // que le mode principal (matchesSearch, filter_model.mjs), en colonnes.
+    // Le nom est absent des bases anciennes : le code seul matche alors.
+    const needle = normalizeSearchText(selection.search || '');
+    const names = Array.isArray(base.name) ? base.name : null;
+    const hideUndatedRows = base.status;
     const rows = new Int32Array(base.count);
     let n = 0;
     for (let i = 0; i < base.count; i++) {
-        if (hideUndated && base.status[i] === 2) continue;
+        if (hideUndated && hideUndatedRows[i] === 2) continue;
         let pass = true;
-        for (const [ok, column] of checks) {
-            if (ok[column[i]] === false) { pass = false; break; }
+        for (const { set, column, labels, geo } of checks) {
+            const label = labels[column[i]];
+            // Index hors table ou libellé vide : inconnu. Géo : ne passe que
+            // par la sentinelle ; sinon non filtrable, passe toujours.
+            if (geo) {
+                if (!set.has(label || UNKNOWN_GEO)) { pass = false; break; }
+            } else if (label && !set.has(label)) {
+                pass = false; break;
+            }
+        }
+        if (pass && needle) {
+            pass = normalizeSearchText(base.code[i]).includes(needle)
+                || (names != null && normalizeSearchText(names[i]).includes(needle));
         }
         if (pass) rows[n++] = i;
     }

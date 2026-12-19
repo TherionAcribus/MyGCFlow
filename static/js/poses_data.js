@@ -170,6 +170,9 @@ async function loadData({ fit = null } = {}) {
             difficulties: base.difficulties,
             terrains: base.terrains,
         });
+        // Restauration de la sélection persistée de la page (une fois par
+        // chargement, options désormais peuplées) — avant le premier filtrage.
+        pkg.restoreLifecycleFilterSelection?.();
         applySelection(readFilterSelection(), { resetDates: true });
         if (fit && rows.length > 0) pkg.fitMapView?.(lonLatExtentOf(base, rows), { onlyIfOutside: fit === 'if-outside' });
         if (base.count === 0) pkg.updateDataAvailabilityUI?.({ dataResolved: true });
@@ -280,6 +283,8 @@ function readFilterSelection() {
         // appliqués par filterPosesRows après filterRows.
         states: read('selectPosesStatus'),
         finds: read('selectPosesFinds'),
+        // Recherche texte (code ou nom) : pas un select — lue telle quelle.
+        search: (el('inputFilterSearch')?.value || '').trim(),
         // Aucune cache posée n'est « archivée sans date » (statut 2).
         undatedMode: 'keep',
     };

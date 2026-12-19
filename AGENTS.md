@@ -133,6 +133,33 @@ Autres repères :
   (aujourd'hui compris : au 8 novembre, du 9 novembre précédent au 8
   novembre), calculée purement par `filterPeriodShortcutRange`
   (filter_model.mjs). Spec : `filters-period-shortcuts.spec.mjs`.
+- Filtres des pages Évolution et Mes poses : sélections persistées par page
+  dans `filtersSelection:evolution` / `filtersSelection:poses` (même format
+  v2 que le mode principal ; la case « archivées sans date » reste au réglage
+  serveur `evolution_undated_archives`, pas de doublon local). Restauration
+  après peuplement des selects (`restoreLifecycleFilterSelection`, ui.js,
+  appelée par evolution_data.js / poses_data.js) via `restoredFilterValues` :
+  les valeurs absentes du jeu rouvert sont élaguées. Les reconstructions de
+  selects n'émettent pas de `change` — pas d'écrasement parasite pendant la
+  restauration. Specs : `filters-lifecycle-persistence.spec.mjs`.
+- Valeurs géographiques vides des pages lifecycle : sentinelle `UNKNOWN_GEO`
+  (« Non renseigné ») dans les arbres pays/région/département
+  (`buildCountryRegionTree` / `buildRegionCountyTree`) et dans `filterRows` —
+  une cache sans pays/région/département ne passe une sélection active que si
+  la sentinelle est cochée, comme en mode principal. Pour type, taille et
+  D/T, le vide reste non filtrable et passe toujours (aligné sur
+  `filterFeaturesClientSide`). Les quatre tests de `test_evolution_timeline.mjs`
+  qui codaient l'ancien régime (« vides toujours inclus ») ont été réécrits.
+- Recherche par code ou nom sur Évolution et Mes poses : champ partagé
+  `templates/_filter_search.html` (même id `inputFilterSearch` que le mode
+  principal — le câblage input de ui.js est par identifiant), critère
+  `search` de `readFilterSelection` et de `filterRows` (sous-chaîne sur code
+  OU nom, accents ignorés, `normalizeSearchText` de filter_model.mjs). Les
+  noms Évolution viennent de la colonne `name` du payload v7+
+  (evolution_store.py) ; absente des caches disque plus anciens, la recherche
+  porte alors sur le seul code. Les pastilles de filtres actifs et le reset
+  couvrent la recherche sans adaptation (entrée `kind: 'search'` déjà
+  générique). Spec : `filters-lifecycle-search.spec.mjs`.
 - Préréglages nommés de filtres (localStorage `filterPresets`) : menu
   unique `#filterPresetMenu` (ui.js), même motif que les « Configurations »
   des panneaux Stats — lignes reconstruites par `refreshFilterPresetMenu`

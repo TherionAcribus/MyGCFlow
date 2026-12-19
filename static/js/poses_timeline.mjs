@@ -45,7 +45,6 @@ export const POSES_COUNTER_TAGS = Object.freeze([
 export function buildPosesBase(payload) {
     const base = buildEvolutionBase(payload);
     const n = base.count;
-    base.name = Array.isArray(payload?.name) ? payload.name : [];
     base.appearSource = Uint8Array.from(payload?.appearSource || [], Number);
     base.geoBorrowed = Uint8Array.from(payload?.geoBorrowed || [], Number);
     const st = payload?.st || {};

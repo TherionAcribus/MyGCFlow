@@ -289,6 +289,10 @@ async function loadDataset(id, { fit = null, deferIfRunning = false } = {}) {
             difficulties: base.difficulties,
             terrains: base.terrains,
         });
+        // Restauration de la sélection persistée de la page (une fois par
+        // chargement, options désormais peuplées) — avant le premier filtrage,
+        // qui lit alors les valeurs restaurées.
+        pkg.restoreLifecycleFilterSelection?.();
         applySelection(readFilterSelection(), { resetDates: true });
         if (fit) pkg.fitMapView?.(selectionExtent(), { onlyIfOutside: fit === 'if-outside' });
         try { await saveSettingsPatch({ evolution_dataset_id: id }); } catch (_) {}
@@ -354,6 +358,9 @@ function readFilterSelection() {
         difficulties: read('selectDifficulty'),
         terrains: read('selectTerrain'),
         counties: read('selectCounty'),
+        // Recherche texte (code ou nom) : pas un select — lue telle quelle,
+        // absente du filtrage quand elle est vide.
+        search: (el('inputFilterSearch')?.value || '').trim(),
         // Sort des « archivées sans date » (filterRows) : 'hide' les exclut,
         // 'keep' les garde jusqu'à la fin, 'expire' les fait disparaître
         // quelques jours après leur apparition.
