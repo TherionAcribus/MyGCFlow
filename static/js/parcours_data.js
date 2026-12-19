@@ -1847,6 +1847,9 @@ const playDraw = createParcoursPlayDraw({
     // l'affiche pendant le réglage. Le callback ne part qu'au rendu, donc
     // après l'initialisation complète du module.
     onInfoHidden: (count) => infoUI.reportHidden(count),
+    // Vue 3D : projection de la carte 3D pour les calques 2D (photos,
+    // fiches, géocacheur), null en 2D.
+    project3d: () => view3d.projector(),
 });
 
 // Appelé par le panneau photo pour cadrer la lecture sur une photo.

@@ -10,6 +10,7 @@
 import { test, expect } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { cleanUp, collectErrors, createWeekend, importFixture, openParcoursPage } from './parcours-helpers.mjs';
 
 const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
@@ -180,4 +181,54 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(playback).toBe('idle');
     expect(errors).toEqual([]);
   });
+
+  test('photos, fiches et géocacheur projetés sur la carte 3D', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    const parcours = await createWeekend(request);
+    const photo = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'parcours-photos', 'telephone.jpg');
+    const sent = await request.post(`/api/parcours/${parcours.id}/photos`, {
+      multipart: { photo: { name: 'telephone.jpg', mimeType: 'image/jpeg', buffer: readFileSync(photo) } },
+    });
+    expect(sent.ok()).toBeTruthy();
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    // Fiche de l'étape en cours (thème, en mémoire : rien à remettre).
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.options.point.parcoursInfo = { ...(app.options.point.parcoursInfo || {}), near: 'current', fixed: 'none' };
+    });
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const slot = await page.evaluate(() => window.getParcoursSnapshot().photoSlots[0]);
+    expect(slot).toBeTruthy();
+
+    // « Voir sur la carte » : aperçu en pause sur le créneau de la photo.
+    await page.locator('a[href="#photos"]').click();
+    await page.locator(`.parcours-photo-thumb[data-photo-id="${slot.photoId}"]`).click();
+    await page.locator('.parcours-photo-preview').click();
+    await expect.poll(async () => (await page.evaluate(() => window.getParcoursSnapshot().photoCards.length)), { timeout: 30_000 }).toBeGreaterThan(0);
+    const state = await page.evaluate(() => {
+      const s = window.getParcoursSnapshot();
+      return { cards: s.photoCards, view: s.photoView, info: s.info.play, v: s.view3d };
+    });
+    expect(state.v.playing).toBe(true);
+    // Carte photo à l'écran, près de son étape PROJETÉE sur la carte 3D.
+    const stopIndex = slot.stop;
+    expect(stopIndex).toBeGreaterThanOrEqual(0);
+    const [sx, sy] = state.v.stopPx[stopIndex].map((v) => v * state.view.ratio);
+    const card = state.cards[0];
+    expect(card.x).toBeGreaterThan(0);
+    expect(card.x).toBeLessThan(state.view.width);
+    expect(Math.hypot(card.x - sx, card.y - sy)).toBeLessThan(state.view.width * 0.4);
+    // Fiche de l'étape en cours dessinée.
+    expect(state.info.near).toContain(state.info.current);
+    // Géocacheur : au bout du trait, à l'écran.
+    expect(state.v.headPx.x).toBeGreaterThan(0);
+    expect(state.v.headPx.y).toBeGreaterThan(0);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
 });
+

@@ -297,11 +297,17 @@ export function createParcours3d(deps) {
             progressShown = progress;
             survolMap.setProgress(progress);
         }
+        // Géocacheur : peint par le calque 2D de la page, dans le style du
+        // thème, à sa place projetée (projector) — pas par la carte 3D.
         const head = inIntro ? null : data.source.sample(t);
         headShown = head ? [head.lon, head.lat] : null;
-        survolMap.setHead(headShown);
         syncReached(inIntro ? -1 : reachedIndex(data.timeline, q));
         syncLighting(q);
+        // Rendu tout de suite, dans l'image d'OpenLayers en cours : les
+        // calques 2D (géocacheur, fiches, photos) sont projetés avec cette
+        // caméra — sans quoi MapLibre ne la dessinerait qu'à l'image
+        // suivante, et ils seraient décalés d'une image en mouvement.
+        survolMap.map.redraw();
         return true;
     }
 
@@ -618,6 +624,17 @@ export function createParcours3d(deps) {
         active: () => active,
         frame,
         rest,
+        // Projection de la carte 3D pour les calques 2D de la page : [lon,
+        // lat] → [x, y] en px CSS du viewport (relief compris), ou null hors
+        // vue 3D.
+        projector() {
+            if (!active || !survolMap) return null;
+            const map = survolMap.map;
+            return (lonLat) => {
+                const p = map.project(lonLat);
+                return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? [p.x, p.y] : null;
+            };
+        },
         playbackRate,
         prepare,
         // Crochet `beforePlay` : la préparation si elle est demandée.
@@ -663,6 +680,8 @@ export function createParcours3d(deps) {
                 reachedShown,
                 head: headShown,
                 headPx: map && headShown ? map.project(headShown) : null,
+                // Étapes projetées sur la carte 3D (px CSS), relief compris.
+                stopPx: map && data ? data.timeline.stops.map((stop) => { const p = map.project([stop.lon, stop.lat]); return [p.x, p.y]; }) : null,
                 centerPx: map ? map.project(map.getCenter()) : null,
                 clearance: survolMap?.cameraClearance() ?? null,
                 rate,

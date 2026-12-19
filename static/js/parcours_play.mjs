@@ -198,6 +198,9 @@ export function createParcoursPlayDraw(deps) {
             playTrailLayer.on('postrender', drawPlayTrail);
             playHeadLayer = new ol.layer.Vector({ source: new ol.source.Vector(), zIndex: PLAY_HEAD_Z_INDEX });
             playHeadLayer.set('name', 'parcours-head');
+            // Vue 3D (parcours_3d.js) : seule couche OpenLayers gardée
+            // visible — elle peint les calques 2D par-dessus la carte 3D.
+            playHeadLayer.set('survol3dKeep', true);
             playHeadLayer.on('postrender', drawPlayHead);
         }
         const layers = map.getLayers().getArray();
@@ -296,6 +299,26 @@ export function createParcoursPlayDraw(deps) {
     // La nuit (assombrissement), les bases (toujours) et les lieux déjà
     // atteints, le géocacheur, puis la carte postale, le carton du jour et
     // les crédits des itinéraires (vidéo).
+    // Projection d'un point de carte (coordonnées OpenLayers) vers les pixels
+    // du canevas de l'image : celle d'OpenLayers, ou, en vue 3D, celle de la
+    // carte 3D (`deps.project3d()` → [lon, lat] → px CSS, relief compris).
+    // null : point hors projection.
+    function pixelMapper(event) {
+        const ratio = event.frameState.pixelRatio || 1;
+        const project3d = deps.project3d?.();
+        if (project3d) {
+            return (coords) => {
+                if (!coords) return null;
+                const p = project3d(ol.proj.toLonLat(coords));
+                return p ? [p[0] * ratio, p[1] * ratio] : null;
+            };
+        }
+        const m = composeTransform(event.inversePixelTransform, event.frameState.coordinateToPixelTransform);
+        return (coords) => (coords
+            ? [m[0] * coords[0] + m[2] * coords[1] + m[4], m[1] * coords[0] + m[3] * coords[1] + m[5]]
+            : null);
+    }
+
     function drawPlayHead(event) {
         const { clock, timeline, currentQ, playback } = S();
         if (!clock.running || !timeline) return;
@@ -304,7 +327,12 @@ export function createParcoursPlayDraw(deps) {
         const ctx = event.context;
         const ratio = event.frameState.pixelRatio || 1;
         const context = ol.render.getVectorContext(event);
-        drawPlayStops(context, event.frameState.viewState.resolution, event.frameState.extent);
+        // Vue 3D : étapes, lieux et trait sont ceux de la carte 3D ; ce canevas
+        // ne porte que les calques 2D (nuit, géocacheur, photos, fiches,
+        // cartons).
+        const in3d = Boolean(deps.project3d?.());
+        const toPixel = pixelMapper(event);
+        if (!in3d) drawPlayStops(context, event.frameState.viewState.resolution, event.frameState.extent);
         const level = playback.day_cards ? nightLevelAt(timeline, currentQ) : 0;
         if (level > 0) {
             ctx.save();
@@ -312,18 +340,29 @@ export function createParcoursPlayDraw(deps) {
             ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
             ctx.restore();
         }
-        drawPlayPlaces(context);
+        if (!in3d) drawPlayPlaces(context);
         // Aux couleurs des modes : celle du pictogramme (trajet en cours, ou
         // celui qui a mené à l'étape).
         const { solid: color } = trailOptions(headDayIndex(frame().trail.current), frame().mode);
         playStopsDrawn.headColor = color;
         const position = ol.proj.fromLonLat([head.lon, head.lat]);
         const glyph = playback.head === HEAD_PICTOGRAM ? headGlyph(frame().mode) : null;
-        if (glyph) {
-            const m = composeTransform(event.inversePixelTransform, event.frameState.coordinateToPixelTransform);
-            const x = m[0] * position[0] + m[2] * position[1] + m[4];
-            const y = m[1] * position[0] + m[3] * position[1] + m[5];
-            drawHeadPictogram(ctx, x, y, ratio, color, glyph);
+        const headPx = toPixel(position);
+        if (glyph && headPx) {
+            drawHeadPictogram(ctx, headPx[0], headPx[1], ratio, color, glyph);
+        } else if (in3d) {
+            // Simple point, à sa place projetée sur le relief.
+            if (headPx) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(headPx[0], headPx[1], 7 * ratio, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.lineWidth = 3 * ratio;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+                ctx.restore();
+            }
         } else {
             context.setStyle(paints.cachedStyle(`head:${color}`, () => new ol.style.Style({
                 image: new ol.style.Circle({
@@ -1015,7 +1054,7 @@ export function createParcoursPlayDraw(deps) {
     function drawNearLabels(event, entries, info, soft = []) {
         const ctx = event.context;
         const ratio = event.frameState.pixelRatio || 1;
-        const m = composeTransform(event.inversePixelTransform, event.frameState.coordinateToPixelTransform);
+        const toPixel = pixelMapper(event);
         const width = ctx.canvas.width;
         const height = ctx.canvas.height;
         const style = paints.stopStyle();
@@ -1025,9 +1064,9 @@ export function createParcoursPlayDraw(deps) {
         let capped = 0;
         const obstacles = [...overlayRects(width)];
         for (const entry of entries) {
-            const [cx, cy] = entry.coords;
-            const x = m[0] * cx + m[2] * cy + m[4];
-            const y = m[1] * cx + m[3] * cy + m[5];
+            const px = toPixel(entry.coords);
+            if (!px) continue;
+            const [x, y] = px;
             if (x < -radius || y < -radius || x > width + radius || y > height + radius) continue;
             obstacles.push({ x: x - radius, y: y - radius, w: 2 * radius, h: 2 * radius });
             if (items.length >= INFO_MAX_NEAR) {
@@ -1115,7 +1154,9 @@ export function createParcoursPlayDraw(deps) {
         const cur = currentInfo(timeline, currentQ, timing);
         infoDrawn.current = cur ? timeline.stops[cur.index].key : null;
         if (info.near === 'none') return;
-        const anchors = playStacksMemo.anchors;
+        // Piles d'étapes : celles du dessin 2D ; en vue 3D (perspective, pas de
+        // piles), chaque fiche à son étape.
+        const anchors = deps.project3d?.() ? new Map() : playStacksMemo.anchors;
         const anchorOf = (i) => projected[anchors.get(i)?.anchor ?? i];
         const entries = [];
         // Anneau pulsé (rayon + 12 au plus) et géocacheur (~14 px) sur l'étape.
@@ -1707,22 +1748,15 @@ export function createParcoursPlayDraw(deps) {
     function photoLayoutView(event) {
         const { projected } = S();
         const frameState = event.frameState;
-        const m = composeTransform(event.inversePixelTransform, frameState.coordinateToPixelTransform);
+        const toPixel = pixelMapper(event);
         const canvas = event.context.canvas;
         return {
             width: canvas.width,
             height: canvas.height,
             ratio: frameState.pixelRatio || 1,
-            stopPixel: (i) => {
-                const [px, py] = projected[i] || [];
-                return Number.isFinite(px) ? [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]] : null;
-            },
+            stopPixel: (i) => (Number.isFinite(projected[i]?.[0]) ? toPixel(projected[i]) : null),
             // Point d'arrêt d'une photo en chemin.
-            pointPixel: (at) => {
-                if (!Array.isArray(at)) return null;
-                const [px, py] = ol.proj.fromLonLat(at);
-                return [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]];
-            },
+            pointPixel: (at) => (Array.isArray(at) ? toPixel(ol.proj.fromLonLat(at)) : null),
             aspectOf: (id) => photoAspect(photoById(id)),
             panoramaOf: (id) => isPanorama(photoById(id)),
             captionOf: memoCaption,

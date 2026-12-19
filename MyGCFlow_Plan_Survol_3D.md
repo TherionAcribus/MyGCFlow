@@ -84,6 +84,22 @@ enregistrement — et `beforePlay()`, attendu par les boutons Prévisualiser
 ralentissement, caméra redressée sur 55 % de la lecture, jamais sous le
 sol. Spec : test « lecture et saut » de `parcours-3d.spec.mjs`.
 
+**Lot 5 — calques 2D sur la 3D (2026-12-19)** : la couche de la tête
+(`parcours-head`, parcours_play.mjs) porte `survol3dKeep` et reste visible
+en vue 3D ; une seule fonction de projection, `pixelMapper(event)` —
+OpenLayers en 2D, `deps.project3d()` en 3D (`view3d.projector()`,
+`map.project` de MapLibre, relief compris, ×`pixelRatio`) — sert au
+géocacheur, aux fiches (`drawNearLabels`) et aux photos
+(`photoLayoutView`). En 3D : pastilles d'étapes, lieux et trait OpenLayers
+omis (ceux de la carte 3D), piles ignorées (chaque fiche à son étape),
+géocacheur peint par le calque 2D dans le style du thème (pictogramme ou
+point) et plus par MapLibre. Cartons, voile de nuit, planche du jour,
+crédits : en coordonnées d'écran, inchangés. `frame()` finit par
+`map.redraw()` : la carte 3D est dessinée dans la même image que les
+calques 2D (sinon décalage d'une image en mouvement). Relevé
+`view3d.stopPx`. Spec : test « photos, fiches et géocacheur » de
+`parcours-3d.spec.mjs`.
+
 ## 1. Choix
 
 1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Chargé seulement
