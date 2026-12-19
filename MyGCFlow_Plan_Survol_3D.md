@@ -100,6 +100,25 @@ calques 2D (sinon décalage d'une image en mouvement). Relevé
 `view3d.stopPx`. Spec : test « photos, fiches et géocacheur » de
 `parcours-3d.spec.mjs`.
 
+**Lot 6 — export depuis l'onglet Export (2026-12-19)** : nouveaux crochets
+du moteur `captureReady(ratio)` (attendu par `captureElement` de mapgl.js
+avant chaque composition : carte 3D à la densité de la capture puis au
+repos), `forcesImageCapture()` (vue 3D : la capture rapide choisie bascule
+en image par image, avec un toast) et `attributionText()` (lu par
+`drawBasemapAttribution` de basemaps.js : fonds et relief de la carte 3D).
+Pipeline « images » de la carte : canevas de sortie en GROUPE
+(`CAPTURE_ENCODERS`, 2 à 8 selon les cœurs) — numéro d'image pris à la
+capture, encodage WebP et mise en file d'envoi en tâche de fond
+(`slot.busy`), fin de capture qui attend les encodages (`awaitImgEncodes`)
+avant les envois ; un échec d'encodage abandonne l'enregistrement (son
+image manquerait). Profite aussi à la 2D. `beginHighResCapture` ne compare
+plus que le canevas OpenLayers (`.ol-layers canvas`) : en 3D le premier
+canevas du viewport est celui de MapLibre et la haute résolution était
+abandonnée à tort. Densité d'écran rendue à MapLibre au repos. Mesure
+(montagne, RTX, 1080p demandé → 2690 × 1080) : 33 s de vidéo en 3 min 49,
+image : carte 3D, titre, ligne d'infos, géocacheur, fiche, attribution
+IGN + relief. Spec : test « export depuis l'onglet Export ».
+
 ## 1. Choix
 
 1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Chargé seulement

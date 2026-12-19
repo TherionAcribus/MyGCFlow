@@ -15,6 +15,7 @@ import * as pkg from './index.js';
 import { CONFIG } from './init.js';
 import { initPopupOverlay, isRecordingActive } from './mapgl.js';
 import { isLifecyclePage, isParcoursPage } from './app_mode.mjs';
+import { lifecycleEngine } from './lifecycle_engine.mjs';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { coverageVerdict, ignCoverageFrom } from './basemap_coverage.mjs';
 import { collectAttributionItems, drawAttributionLine, joinAttributions } from './basemap_attribution.mjs';
@@ -941,7 +942,9 @@ export function getBasemapAttributionText() {
 // la ligne est remontée d'une ligne, constante, que les crédits existent ou
 // non (simple, jamais de superposition).
 export function drawBasemapAttribution(ctx, w, h, ratio) {
-    const text = getBasemapAttributionText();
+    // Moteur de la page qui montre une autre carte (vue 3D du Parcours) :
+    // l'attribution de SES fonds, pas celle du fond OpenLayers masqué.
+    const text = lifecycleEngine()?.attributionText?.() || getBasemapAttributionText();
     if (!text) return;
     let fontFamily = 'sans-serif';
     try {

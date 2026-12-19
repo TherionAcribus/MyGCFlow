@@ -618,11 +618,31 @@ let pointAppearListenerKey = null;
 // Garde : true pendant nos propres renderSync de compositing (cf. mrPostrenderKey).
 let mrOwnRender = false;
 let mrPostrenderKey = null;
-// Canvas de sortie du mode images, réutilisé entre frames (P4) : le recréer à
-// chaque frame générait une pression GC inutile. Réutilisation sûre car la capture
-// est strictement séquentielle (toBlob résout avant la frame suivante).
-let imgOutCanvas = null;
-let imgOutCtx = null;
+// Canevas de sortie du mode images : un petit groupe réutilisé entre frames
+// (P4 : les recréer à chaque frame générait une pression GC inutile).
+// L'encodage WebP (toBlob) d'une image se fait en tâche de fond : pendant
+// qu'une image s'encode, les suivantes sont composées dans les autres canevas
+// du groupe. Une photo aérienne en 1080p (vue 3D du Parcours) coûte ~290 ms
+// d'encodage, à chevaucher plutôt qu'attendre (MyGCFlow_Plan_Survol_3D.md).
+// Chaque canevas n'est réutilisé qu'une fois son encodage et son envoi en file
+// faits (`busy`) : la contre-pression des envois passe par là.
+const CAPTURE_ENCODERS = Math.max(2, Math.min(8, Math.floor((globalThis.navigator?.hardwareConcurrency || 4) / 2)));
+let imgOutPool = null;          // [{ canvas, ctx, busy }]
+let imgOutIndex = 0;
+let imgEncodeError = null;      // échec d'un encodage en tâche de fond
+
+function releaseImgOutPool() {
+    imgOutPool = null;
+    imgOutIndex = 0;
+    imgEncodeError = null;
+}
+
+// Fin de capture : les encodages en cours doivent avoir mis leur image en
+// file avant qu'on attende la fin des envois.
+async function awaitImgEncodes() {
+    if (imgOutPool) await Promise.all(imgOutPool.map((slot) => slot.busy));
+    if (imgEncodeError) throw imgEncodeError;
+}
 // Garde « onglet masqué » (C8) : handlers visibilitychange + toast d'avertissement.
 let mrVisibilityHandler = null;
 let mrVisibilityToast = null;
@@ -3415,13 +3435,18 @@ function beginHighResCapture({ multiplier = 1 } = {}) {
         return null;
     }
 
-    const before = viewport.querySelector('canvas')?.width || 0;
+    // Canevas d'OpenLayers seulement : en vue 3D du Parcours, le premier
+    // canevas du viewport est celui de MapLibre (suivi par captureReady), et
+    // il peut n'y avoir aucun canevas OpenLayers au départ (couches masquées)
+    // — rien à comparer alors.
+    const olCanvas = () => viewport.querySelector('.ol-layers canvas');
+    const before = olCanvas()?.width || 0;
     highResPreviousPixelRatio = map.pixelRatio_;
     map.pixelRatio_ = plan.ratio;
     map.updateSize();
     map.renderSync();
-    const after = viewport.querySelector('canvas')?.width || 0;
-    if (after <= before) {
+    const after = olCanvas()?.width || 0;
+    if (before > 0 && after <= before) {
         console.warn('[RECORD] Rendu haute résolution sans effet : retour à la densité de l\'écran.');
         endHighResCapture();
         return null;
@@ -3712,7 +3737,7 @@ export function stopAnimation(){
     const wasRecording = isRecording || isMediaRecording;
     recordingSession++;
     isRecording = false;
-    imgOutCanvas = imgOutCtx = null; // libérer le canvas réutilisé (P4)
+    releaseImgOutPool(); // libérer les canevas réutilisés (P4)
     endHighResCapture();
     animationInProgress = false;
     animationDatesComplete = false;
@@ -4142,6 +4167,13 @@ export function recordAnimation(){
             pkg.showToast && pkg.showToast(pkg.t('Capture rapide non supportée, bascule en mode image par image.'), 'warning', pkg.t('Compatibilité'));
         }
     } catch(e) { console.warn('Detection MediaRecorder error:', e); }
+    // Vue 3D du Parcours : export toujours image par image — chaque image
+    // attend les tuiles de la carte 3D (aucune zone vide), ce que la capture
+    // temps réel ne peut pas garantir.
+    if (mediaRecorderMode && isLifecyclePage() && lifecycleEngine()?.forcesImageCapture?.()) {
+        mediaRecorderMode = false;
+        pkg.showToast?.(pkg.t('Vue 3D : export image par image, pour qu’aucune zone de la carte ne manque.'), 'info', pkg.t('Enregistrement'));
+    }
     if (mediaRecorderMode) return recordAnimationMediaRecorder();
 
     // Vérifier que les données sont prêtes
@@ -4641,7 +4673,7 @@ function abortRecordingOnError(error) {
     isRecording = false;
     endHighResCapture();
     removeCaptureVisibilityGuard();
-    imgOutCanvas = imgOutCtx = null; // libérer le canvas réutilisé (P4)
+    releaseImgOutPool(); // libérer les canevas réutilisés (P4)
     try { recordingPerformanceMonitor.stopMonitoring(); } catch(_) {}
     try { setBackgroundAudioBlocked(false); } catch(_) {}
     // La piste précalculée est indexée sur le temps vidéo : après l'abandon,
@@ -4821,6 +4853,8 @@ async function captureNextFrame(capture, pointOptions, flashOptions, infos, sess
         // serait assemblée sur des images manquantes). Une erreur d'upload propage ici
         // et déclenche l'abandon propre via scheduleCaptureFrame().
         try { pkg.updateProgressBar({ progress: 99, message: pkg.t('Envoi des dernières images...') }); } catch(_) {}
+        await awaitImgEncodes();
+        if (cancelled()) return;
         await awaitAllUploads();
         if (cancelled()) return;
 
@@ -4837,7 +4871,7 @@ async function captureNextFrame(capture, pointOptions, flashOptions, infos, sess
         trailCamLastNow = null;
         endHighResCapture();
         removeCaptureVisibilityGuard();
-        imgOutCanvas = imgOutCtx = null; // libérer le canvas réutilisé (P4)
+        releaseImgOutPool(); // libérer les canevas réutilisés (P4)
 
         // Arrêter la surveillance des performances
         recordingPerformanceMonitor.stopMonitoring();
@@ -5992,6 +6026,17 @@ async function captureElement() {
                 clearTimeout(renderTimeout);
                 renderCompleteListenerKey = null;
                 try {
+                    // Un encodage précédent a échoué : son image manquerait à la
+                    // vidéo (l'assemblage compte les images) — l'enregistrement
+                    // est abandonné proprement, après les nouveaux essais.
+                    if (imgEncodeError) throw imgEncodeError;
+                    // Moteur de la page (vue 3D du Parcours) : sa carte, hors
+                    // d'OpenLayers, doit être au repos — tuiles chargées — avant
+                    // la composition ; à la densité de la capture.
+                    if (isLifecyclePage()) {
+                        await lifecycleEngine()?.captureReady?.(getCaptureRatio());
+                        if (session !== recordingSession) { resolve(); return; }
+                    }
                     // Récupérer tous les canvas de la carte (carte + points WebGL + animations)
                     const viewport = map.getViewport();
                     const allCanvases = viewport.querySelectorAll('canvas');
@@ -6008,20 +6053,27 @@ async function captureElement() {
                     const canvasWidth = Math.max(1, Math.floor(rect.width * dpr));
                     const canvasHeight = Math.max(1, Math.floor(rect.height * dpr));
 
-                    // Canvas de sortie réutilisé entre frames (P4). Pas de
-                    // willReadFrequently : canvas jamais relu (uniquement composité puis
-                    // toBlob) ; willReadFrequently:true forçait un backing store CPU.
-                    if (!imgOutCanvas) {
-                        imgOutCanvas = document.createElement('canvas');
-                        imgOutCtx = imgOutCanvas.getContext('2d');
+                    // Canevas de sortie du groupe, réutilisé entre frames (P4) une
+                    // fois son encodage précédent parti. Pas de willReadFrequently :
+                    // canvas jamais relu (uniquement composité puis toBlob) ;
+                    // willReadFrequently:true forçait un backing store CPU.
+                    if (!imgOutPool) {
+                        imgOutPool = Array.from({ length: CAPTURE_ENCODERS }, () => {
+                            const canvas = document.createElement('canvas');
+                            return { canvas, ctx: canvas.getContext('2d'), busy: null };
+                        });
                     }
+                    const slot = imgOutPool[imgOutIndex++ % imgOutPool.length];
+                    if (slot.busy) await slot.busy;
+                    if (session !== recordingSession) { resolve(); return; }
+                    if (imgEncodeError) throw imgEncodeError;
                     // Ne redimensionner (ce qui réinitialise le bitmap) que si nécessaire.
-                    if (imgOutCanvas.width !== canvasWidth || imgOutCanvas.height !== canvasHeight) {
-                        imgOutCanvas.width = canvasWidth;
-                        imgOutCanvas.height = canvasHeight;
+                    if (slot.canvas.width !== canvasWidth || slot.canvas.height !== canvasHeight) {
+                        slot.canvas.width = canvasWidth;
+                        slot.canvas.height = canvasHeight;
                     }
-                    const outCanvas = imgOutCanvas;
-                    const ctx = imgOutCtx;
+                    const outCanvas = slot.canvas;
+                    const ctx = slot.ctx;
                     // Effacer la frame précédente (canvas réutilisé) avant de recomposer.
                     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
@@ -6045,39 +6097,40 @@ async function captureElement() {
                     // Attribution du fond de carte, peinte dans la frame (licence).
                     drawBasemapAttribution(ctx, canvasWidth, canvasHeight, dpr);
 
-                    // Convertir en WebP Blob puis uploader SANS bloquer la capture suivante.
-                    // L'upload est mis en file (concurrence bornée) et la Promise se résout
-                    // dès que la frame est prête → capture et upload se recouvrent (pipeline).
-                    outCanvas.toBlob(async (blob) => {
-                        if (!blob) {
-                            reject(new Error(pkg.t('Échec conversion canvas en blob')));
-                            return;
-                        }
-
-                        // Mesurer le temps de capture
-                        perfMetrics.captureTimeMs += performance.now() - perfMetrics.lastCaptureStart;
-                        perfMetrics.capturedFrames += 1;
-                        perfMetrics.totalFrames += 1;
-
-                        try {
+                    // Convertir en WebP Blob puis uploader SANS bloquer la capture
+                    // suivante : le numéro de l'image est pris maintenant (ordre de
+                    // capture), l'encodage et la mise en file d'envoi continuent en
+                    // tâche de fond dans ce canevas (`slot.busy`), et la frame suivante
+                    // se compose dans un autre — capture, encodage et upload se
+                    // recouvrent (pipeline).
+                    const counter = imageCounter++;
+                    const startedAt = perfMetrics.lastCaptureStart;
+                    slot.busy = new Promise((done) => outCanvas.toBlob(done, CAPTURE_IMAGE_TYPE, CAPTURE_IMAGE_QUALITY))
+                        .then(async (blob) => {
+                            if (!blob) throw new Error(pkg.t('Échec conversion canvas en blob'));
+                            // Mesurer le temps de capture (encodage compris)
+                            perfMetrics.captureTimeMs += performance.now() - startedAt;
+                            perfMetrics.capturedFrames += 1;
+                            perfMetrics.totalFrames += 1;
                             // Backpressure : attend un créneau si trop d'uploads en vol,
                             // et remonte une éventuelle erreur d'upload déjà survenue.
                             await awaitUploadSlot();
-                        } catch (e) { reject(e); return; }
-                        // Enregistrement arrêté pendant la composition : cette image
-                        // ne doit ni partir ni décaler le compteur du suivant.
-                        if (session !== recordingSession) { resolve(); return; }
+                            // Enregistrement arrêté pendant l'encodage : cette image
+                            // ne doit pas partir.
+                            if (session !== recordingSession) return;
+                            // Upload en tâche de fond (ne bloque pas la frame suivante)
+                            enqueueImageUpload(blob, counter);
+                        })
+                        .catch((error) => {
+                            if (session === recordingSession) imgEncodeError = imgEncodeError || error;
+                        });
 
-                        // Upload en tâche de fond (ne bloque pas la frame suivante)
-                        enqueueImageUpload(blob, imageCounter++);
+                    // NB : recordingPerformanceMonitor.checkPerformance ignore le mode
+                    // images (return anticipé) ; on ne l'appelle donc plus ici. Le suivi
+                    // du temps de capture se fait via perfMetrics (bilan de fin).
 
-                        // NB : recordingPerformanceMonitor.checkPerformance ignore le mode
-                        // images (return anticipé) ; on ne l'appelle donc plus ici. Le suivi
-                        // du temps de capture se fait via perfMetrics (bilan de fin).
-
-                        try { updateProgress(); } catch(e) {}
-                        resolve();
-                    }, CAPTURE_IMAGE_TYPE, CAPTURE_IMAGE_QUALITY);
+                    try { updateProgress(); } catch(e) {}
+                    resolve();
                 } catch (error) {
                     reject(error);
                 }

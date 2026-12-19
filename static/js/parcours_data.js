@@ -1146,6 +1146,11 @@ const PARCOURS_ENGINE = Object.freeze({
     // carte 3D a des zones vides) et préparation de la carte avant lecture.
     playbackRate: (ms) => view3d.playbackRate(ms),
     beforePlay: () => view3d.beforePlay(),
+    // Export en vue 3D : image par image, carte 3D au repos à chaque image,
+    // attribution de ses fonds.
+    captureReady: (ratio) => view3d.captureReady(ratio),
+    forcesImageCapture: () => view3d.active(),
+    attributionText: () => view3d.attributionText(),
 });
 
 

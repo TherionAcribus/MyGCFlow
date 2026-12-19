@@ -10,7 +10,8 @@
 import { test, expect } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { cleanUp, collectErrors, createWeekend, importFixture, openParcoursPage } from './parcours-helpers.mjs';
 
 const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
@@ -26,6 +27,9 @@ async function offline3d(page) {
 }
 
 const view3d = (page) => page.evaluate(() => window.getParcoursSnapshot().view3d);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const RUNTIME = process.env.MYGCFLOW_E2E_RUNTIME;
+const mp4Names = () => { try { return readdirSync(path.join(RUNTIME, 'video')).filter((n) => n.endsWith('.mp4')); } catch (_) { return []; } };
 const savedSurvol = async (request) => (await (await request.get('/api/settings')).json()).survol3d;
 
 test.describe('page Parcours, vue 3D', () => {
@@ -228,6 +232,62 @@ test.describe('page Parcours, vue 3D', () => {
     expect(state.v.headPx.x).toBeGreaterThan(0);
     expect(state.v.headPx.y).toBeGreaterThan(0);
     await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
+  test('export depuis l’onglet Export : image par image imposé, carte 3D filmée, chapitres', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 20, extra_end_seconds: 0 } } })).ok())
+      .toBeTruthy();
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const { quanta } = await page.evaluate(() => window.getParcoursSnapshot().timeline);
+    // Attribution de la vidéo : fonds et relief de la carte 3D.
+    const attribution = await page.evaluate(async () => (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine().attributionText());
+    expect(attribution).toContain('IGN');
+    expect(attribution).toContain('Relief');
+
+    // Capture rapide choisie : la vue 3D impose l'image par image.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    await page.locator('#selectRecordMode').selectOption('mediarecorder');
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.options.record.fps = 12;
+    });
+    const existing = new Set(mp4Names());
+    await page.locator('#btnQuickExport').click({ force: true });
+    await expect(page.locator('.gcm-toast.show').filter({ hasText: 'Vue 3D : export image par image' })).toBeVisible({ timeout: 15_000 });
+    // Pendant la capture : la caméra 3D suit la lecture.
+    await expect.poll(async () => (await view3d(page)).playing, { timeout: 60_000 }).toBe(true);
+    await expect(page.locator('#modal_video_ready')).toBeVisible({ timeout: 240_000 });
+    await expect(page.locator('#videoReadyChaptersTitle')).toHaveText('2 chapitres intégrés à la vidéo');
+    let created = [];
+    await expect.poll(() => (created = mp4Names().filter((name) => !existing.has(name))).length, { timeout: 30_000 })
+      .toBeGreaterThan(0);
+    const videoPath = path.join(RUNTIME, 'video', created[0]);
+    try {
+      const python = process.env.MYGCFLOW_E2E_PYTHON || process.env.PYTHON
+        || (process.platform === 'win32' ? 'python' : 'python3');
+      const expectation = path.join(RUNTIME, 'parcours-3d-video-expectation.json');
+      writeFileSync(expectation, JSON.stringify({ video_codec: 'h264', min_size_bytes: 1_000 }));
+      const probe = spawnSync(python, [path.join(ROOT, 'video_validator.py'), videoPath, '--expect', expectation, '--json'],
+        { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+      expect(probe.status, `${probe.stdout}\n${probe.stderr}`).toBe(0);
+      const { duration_seconds: duration } = JSON.parse(probe.stdout);
+      expect(duration).toBeGreaterThan(quanta / 20 - 0.5);
+      expect(duration).toBeLessThan(quanta / 20 + 4);
+    } finally {
+      rmSync(videoPath, { force: true });
+    }
+    // Fin : retour au repos, densité de l'écran retrouvée.
+    const rest = await view3d(page);
+    expect(rest.playing).toBe(false);
     expect(errors).toEqual([]);
   });
 });

@@ -337,6 +337,8 @@ export function createParcours3d(deps) {
         lastFrame = null;
         lastLightQ = -Infinity;
         if (!survolMap) return;
+        // Densité de l'écran retrouvée après une capture haute résolution.
+        restorePixelRatio();
         progressShown = 0;
         survolMap.setProgress(0);
         headShown = null;
@@ -367,6 +369,31 @@ export function createParcours3d(deps) {
         if (rate > 0.995) rate = 1;
         heldSeconds += dt * (1 - rate);
         return rate;
+    }
+
+    function restorePixelRatio() {
+        const screen = window.devicePixelRatio || 1;
+        if (survolMap && Math.abs(survolMap.map.getPixelRatio() - screen) > 1e-3) survolMap.map.setPixelRatio(screen);
+    }
+
+    // Capture image par image (crochet `captureReady`, attendu par mapgl.js
+    // avant de composer chaque image) : la carte 3D à la densité de la
+    // capture, puis au repos — tuiles du fond et du relief chargées. La pose
+    // de l'image a déjà été faite par `frame` (crochet `camera`).
+    async function captureReady(ratio) {
+        if (!active || !survolMap) return;
+        const map = survolMap.map;
+        if (ratio > 0 && Math.abs(map.getPixelRatio() - ratio) > 1e-3) map.setPixelRatio(ratio);
+        await survolMap.whenIdle(20_000);
+    }
+
+    // Attribution peinte dans la vidéo : fond et relief de la carte 3D.
+    function attributionText() {
+        if (!active) return null;
+        const holder = document.createElement('div');
+        holder.innerHTML = currentBasemapDef().attribution || '';
+        const base = holder.textContent.replace(/\s+/g, ' ').trim();
+        return [base, deps.t('Relief : Terrain Tiles (Mapzen, AWS)')].filter(Boolean).join(' · ');
     }
 
     // Tout ce qui change les tuiles demandées par la lecture.
@@ -624,6 +651,8 @@ export function createParcours3d(deps) {
         active: () => active,
         frame,
         rest,
+        captureReady,
+        attributionText,
         // Projection de la carte 3D pour les calques 2D de la page : [lon,
         // lat] → [x, y] en px CSS du viewport (relief compris), ou null hors
         // vue 3D.

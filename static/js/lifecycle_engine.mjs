@@ -70,6 +70,16 @@
 //   beforePlay()               promesse attendue avant de lancer un aperçu
 //                              (optionnel ; Parcours en vue 3D : préparation
 //                              de la carte)
+//   captureReady(ratio)        promesse attendue avant de composer chaque
+//                              image d'une capture image par image (optionnel ;
+//                              Parcours en vue 3D : carte 3D au repos, à la
+//                              densité de la capture)
+//   forcesImageCapture()       vrai : l'export passe en image par image même
+//                              si la capture rapide est choisie (optionnel ;
+//                              Parcours en vue 3D)
+//   attributionText()          attribution peinte dans la vidéo à la place de
+//                              celle du fond OpenLayers (optionnel ; Parcours
+//                              en vue 3D : fonds et relief de la carte 3D)
 //   namesPreview(features, round) étiquettes d'aperçu des pseudos des
 //                              visiteurs (optionnel ; Mes poses) ; step() peut
 //                              aussi renvoyer `names` (poses_names_model.mjs)
