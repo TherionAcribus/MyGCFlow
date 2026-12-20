@@ -55,7 +55,7 @@ Préférence globale `survol3d`, visible en vue 3D seulement :
 | Inclinaison, zoom | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
 | Prendre de la hauteur quand ça va vite | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
 | Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
-| Préparer la carte avant la lecture | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours — longue sur un fond lent, elle est passable par son bouton « Passer » (la lecture démarre, les zones vides la ralentissent) ; quitter la vue 3D l'annule sans lancer la lecture |
+| Préparation de la carte | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation affiche progression, positions et estimation du temps restant ; « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
 | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
 
 Pendant la lecture (pause comprise), glisser la souris pivote le regard —
@@ -118,6 +118,24 @@ l'autre.
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
   partagée avec la page).
+- Qualité adaptative de l'aperçu (`survol3d_quality.mjs`) : la densité de
+  rendu (pixelRatio) suit la puissance réelle de la machine, mesurée sur
+  la lecture elle-même — positions pilotées par le temps, les images
+  manquées ne se rattrapent pas, et la densité est le levier dominant du
+  coût GPU (le travail croît avec son carré). Fenêtres de 2 s, médiane
+  des cadences plausibles (4-250 ms, 4 échantillons minimum — une pause
+  ne produit pas assez de frames pour décider, une machine très lente
+  reste mesurable) ; descente par crans de ×0,7 sous 24 i/s, plancher
+  absolu 0,4, refroidissement 4 s ; remontée ÷0,7 au-delà de 48 i/s,
+  deux fenêtres confortables d'affilée exigées, plafond à la densité de
+  l'écran — une machine juste ne doit pas osciller. Mémoire de session
+  seule (arrêts et réouvertures ne repartent pas en saccades), rien de
+  persisté : c'est la machine qui décide, une valeur enregistrée pourrait
+  rester fausse. Jamais en enregistrement (la capture impose sa densité)
+  ; `rest()` restaure la densité adaptée, pas celle de l'écran. Relevé
+  `quality` du snapshot. Test e2e au ralentissement processeur CDP réel
+  — le chromium headless rend en logiciel, y est naturellement lent :
+  indépendant de la vitesse de l'environnement.
 - Demandes d'altitude : cache au point près, au niveau du module (survit
   aux sorties de la vue), en mailles d'environ 11 m — plus fines que le
   pixel Terrarium de ~30 m servi au zoom 12, aucune altitude n'y est
@@ -144,6 +162,20 @@ l'autre.
   géométrie). Inclinaison, plafond du relief et exagération n'en font pas
   partie : surcouche appliquée à chaque appel — un curseur d'inclinaison ne
   recalcule plus rien du tout.
+- Préparation de la carte (`survol3d_prepare.mjs`, pur — modes et décisions
+  aux tests unitaires) : trois modes, choix persisté — quick (les vingt
+  premières secondes de poses, denses), smooth (tout le parcours, poses
+  espacées à 0,75 de largeur de vue, délai par pose de 4 s), full (poses
+  denses à 0,3, délai de 10 s — le comportement historique). Les booléens
+  historiques sont honorés à la relecture : coché = full, décoché = quick.
+  La clé de mémorisation inclut le mode et la taille CSS du canvas — pas
+  le bitmap, qui suit la densité de la qualité adaptative et la ferait
+  repartir à chaque cran. Mémorisée faite seulement si achevée sans délai
+  dépassé (`preparationMemorable`) — avant, des positions parties au bout
+  du délai sans leurs tuiles n'étaient jamais retentées (constat 3.6).
+  Relevé : `preparation` (poses, couverture temporelle `coverT`, délais,
+  écart/annulation) et `prepareRuns` — une mémorisation effective ne
+  ré-exécute pas.
 - Antiméridien : la chronologie est déroulée à l'entrée de la vue
   (`unwrapAntimeridian`, longitudes rendues continues en ordre de lecture,
   stops puis chemins des trajets — une traversée du méridien 180 vers
@@ -177,8 +209,7 @@ l'autre.
   n'y suffisait donc pas (première image acceptée sans elles, puis tout
   sautait à leur arrivée en cours de vidéo — constat 2026-12-20). La
   promesse résout aussi sur échec : le mode dégradé filme plutôt que de
-  ne rien produire. `beforePlay` attend de même (préparation, ou la
-  seule promesse des altitudes si elle est désactivée) — une lecture
+  ne rien produire. `beforePlay` attend de même (préparation) — une lecture
   lancée sitôt la vue ouverte attend que la caméra soit la bonne. La
   fin de la sonde repose la caméra (`reposeLast`), et les tuiles de la
   pose définitive sont alors demandées. Si la pose a été reposée pendant

@@ -1039,13 +1039,14 @@ SURVOL3D_DEFAULTS = {
     "zoom": 15.5,
     "auto_zoom": True,
     "orientation": "follow",
-    "prepare": True,
+    "prepare": "smooth",
     "hold_tiles": True,
     # Globe (projection) : vue d'ensemble et longs trajets d'un voyage.
     "globe": False,
 }
-_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS}
-_SURVOL3D_FLAGS = ("enabled", "terrain", "hillshade", "sky", "lighting", "auto_zoom", "prepare", "hold_tiles", "globe")
+SURVOL3D_PREPARE_MODES = ("quick", "smooth", "full")
+_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS, "prepare": SURVOL3D_PREPARE_MODES}
+_SURVOL3D_FLAGS = ("enabled", "terrain", "hillshade", "sky", "lighting", "auto_zoom", "hold_tiles", "globe")
 _SURVOL3D_NUMBERS = {
     "exaggeration": ((0.5, 3.0), lambda v: round(float(v), 1)),
     "pitch": ((0, 80), int),
@@ -1057,6 +1058,10 @@ def coerce_survol3d(value, current: dict | None = None) -> dict:
     """Réglages du survol 3D : patch partiel, valeur invalide → valeur
     courante (sinon défaut). Nombres bornés."""
     def clean(key, item):
+        if key == "prepare" and isinstance(item, bool):
+            # Préférence booléenne historique : cochée = préparation complète,
+            # décochée = l'utilisateur voulait démarrer vite.
+            item = "full" if item else "quick"
         if key in _SURVOL3D_CHOICES:
             return item if item in _SURVOL3D_CHOICES[key] else None
         if key in _SURVOL3D_FLAGS:

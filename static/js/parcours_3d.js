@@ -20,6 +20,8 @@ import {
 import {
     buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
+import { PREPARE_MODES, preparationMemorable, prepareModeOf, preparePoses } from './survol3d_prepare.mjs';
+import { createQualityAdapter } from './survol3d_quality.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
 import { showToast } from './notifications.js';
@@ -53,7 +55,7 @@ const CONTROLS = Object.freeze({
     zoom: { id: 'p3dZoom', kind: 'number', out: (v) => v.toFixed(1) },
     auto_zoom: { id: 'p3dAutoZoom', kind: 'check' },
     orientation: { id: 'p3dOrientation', kind: 'select' },
-    prepare: { id: 'p3dPrepare', kind: 'check' },
+    prepare: { id: 'p3dPrepare', kind: 'select' },
     hold_tiles: { id: 'p3dHoldTiles', kind: 'check' },
     globe: { id: 'p3dGlobe', kind: 'check' },
 });
@@ -304,6 +306,35 @@ export function createParcours3d(deps) {
     // dans tous les cas, échec compris : le mode dégradé filme quand même.
     let elevationsPending = Promise.resolve();
 
+    // Densité adaptative de l'aperçu : mesurée sur la lecture réelle,
+    // gardée en mémoire de session (les arrêts et réouvertures de la vue ne
+    // repartent pas en saccades). Rien de persisté : c'est la machine qui
+    // décide, pas l'utilisateur — une valeur enregistrée pourrait rester
+    // fausse durablement. Pas d'observation en enregistrement : la capture
+    // pose chaque image et impose sa propre densité.
+    let qualityAdapter = null;
+    let qualityScreen = 0;
+    let qualityFrameAt = 0;
+    function quality() {
+        const screen = window.devicePixelRatio || 1;
+        if (!qualityAdapter || qualityScreen !== screen) {
+            qualityAdapter = createQualityAdapter({ screen });
+            qualityScreen = screen;
+        }
+        return qualityAdapter;
+    }
+    function observeQuality(recording) {
+        if (!survolMap || recording) { qualityFrameAt = 0; return; }
+        const now = performance.now();
+        if (qualityFrameAt) {
+            const adapter = quality();
+            adapter.observe(now - qualityFrameAt, now);
+            const map = survolMap.map;
+            if (Math.abs(map.getPixelRatio() - adapter.ratio()) > 1e-3) map.setPixelRatio(adapter.ratio());
+        }
+        qualityFrameAt = now;
+    }
+
     // (Re)lit la chronologie de la page : trait, étapes, altitudes (en tâche
     // de fond : la carte s'affiche sans elles, la vue d'ensemble les prend
     // à leur arrivée).
@@ -510,6 +541,7 @@ export function createParcours3d(deps) {
         const k = data.source.msPerQuantum / 1000;
         const t = q * k + (Number(leadMs) || 0) / 1000;
         lastFrameAt = performance.now();
+        observeQuality(Boolean(deps.isRecording?.()));
         const pose = camera.pose(t, 0, overview);
         if (!deps.isRecording?.() && (look.bearing || look.pitch)) {
             pose.bearing += look.bearing;
@@ -619,8 +651,8 @@ export function createParcours3d(deps) {
     }
 
     function restorePixelRatio() {
-        const screen = window.devicePixelRatio || 1;
-        if (survolMap && Math.abs(survolMap.map.getPixelRatio() - screen) > 1e-3) survolMap.map.setPixelRatio(screen);
+        const wanted = quality().ratio();
+        if (survolMap && Math.abs(survolMap.map.getPixelRatio() - wanted) > 1e-3) survolMap.map.setPixelRatio(wanted);
     }
 
     // Nouvel essai des tuiles en erreur encore requises à l'écran —
@@ -728,19 +760,25 @@ export function createParcours3d(deps) {
     // Tout ce qui change les tuiles demandées par la lecture.
     function prepareKey() {
         const canvas = survolMap.map.getCanvas();
-        return JSON.stringify({ cam: cameraOptions(), relief: terrainCeiling?.key === terrainKey(), base: resolvedBasemap(), w: canvas.width, h: canvas.height, rev: dataRevision, ms: data?.source.msPerQuantum });
+        // Taille CSS, pas le bitmap : celui-ci suit la densité de rendu, que
+        // la qualité adaptative fait varier en cours de lecture — la
+        // préparation serait sinon reprise à chaque cran d'adaptation alors
+        // que les tuiles demandées ne dépendent que de la vue.
+        return JSON.stringify({ cam: cameraOptions(), relief: terrainCeiling?.key === terrainKey(), base: resolvedBasemap(), w: canvas.clientWidth, h: canvas.clientHeight, rev: dataRevision, ms: data?.source.msPerQuantum, mode: prepareModeOf(settings().prepare) });
     }
 
     // Préparation de la carte (crochet `beforePlay`, attendu avant un
     // aperçu) : la caméra rejouée à vide, pose par pose, en attendant à
     // chaque fois que la carte soit au repos — la lecture retrouve ensuite
-    // ses tuiles en mémoire. Faite une fois par jeu de réglages. Annulable :
-    // le bouton « Passer » de l'overlay l'écourte (la lecture suit quand
-    // même — les zones vides seront gérées par son ralentissement) ; sortir
-    // de la vue l'annule, et la promesse résout alors à false pour que la
-    // lecture ne démarre pas (ui.js). Inachevée, elle n'est pas marquée
-    // faite : les tuiles déjà chargées rendront la reprise rapide.
+    // ses tuiles en mémoire. Faite une fois par jeu de réglages. « Démarrer
+    // maintenant » l'écourte (la lecture suit quand même — les zones vides
+    // seront gérées par son ralentissement) ; « Annuler » renonce à la
+    // lecture, sortir de la vue de même — la promesse résout alors à false
+    // (ui.js). N'est marquée faite qu'achevée sans délai dépassé : des
+    // poses parties au bout du délai sans leurs tuiles doivent être
+    // retentées (les tuiles déjà chargées rendent la reprise rapide).
     let cancelPrepare = null;
+    let prepareRuns = 0;
     async function prepare({ force = false } = {}) {
         if (!active || !data || !survolMap) return null;
         // Les poses préparées sont celles de la trajectoire — qui dépend des
@@ -751,50 +789,84 @@ export function createParcours3d(deps) {
         await elevationsPending;
         await terrainPending;
         if (!active || !survolMap) return false;
+        const mode = PREPARE_MODES[prepareModeOf(settings().prepare)];
         const key = prepareKey();
         if (!force && preparedKey === key) return preparation;
         preparing = true;
+        prepareRuns += 1;
         let skipped = false;
+        let aborted = false;
         let wake = null;
         const woken = new Promise((resolve) => { wake = resolve; });
-        cancelPrepare = (bySkip = false) => { if (bySkip) skipped = true; wake(); };
+        cancelPrepare = (how) => { if (how === 'skip') skipped = true; else aborted = true; wake(); };
         const overlay = document.createElement('div');
         overlay.className = 'parcours-3d-prepare';
         overlay.setAttribute('role', 'status');
-        const label = document.createElement('span');
+        const title = document.createElement('div');
+        title.className = 'parcours-3d-prepare-title';
+        title.textContent = deps.t('Préparation du survol 3D');
+        const bar = document.createElement('div');
+        bar.className = 'parcours-3d-prepare-bar';
+        const fill = document.createElement('div');
+        fill.className = 'parcours-3d-prepare-fill';
+        bar.append(fill);
+        const label = document.createElement('div');
+        label.className = 'parcours-3d-prepare-line';
+        const actions = document.createElement('div');
+        actions.className = 'parcours-3d-prepare-actions';
         const skip = document.createElement('button');
         skip.type = 'button';
         skip.className = 'btn btn-sm btn-light parcours-3d-prepare-skip';
-        skip.textContent = deps.t('Passer');
-        skip.addEventListener('click', () => cancelPrepare?.(true));
-        overlay.append(label, skip);
+        skip.textContent = deps.t('Démarrer maintenant');
+        skip.addEventListener('click', () => cancelPrepare?.('skip'));
+        const abort = document.createElement('button');
+        abort.type = 'button';
+        abort.className = 'btn btn-sm btn-outline-light parcours-3d-prepare-abort';
+        abort.textContent = deps.t('Annuler');
+        abort.addEventListener('click', () => cancelPrepare?.('abort'));
+        actions.append(skip, abort);
+        overlay.append(title, bar, label, actions);
         host?.append(overlay);
-        const poses = keyPoses(data.source, fullCameraOptions(), overview, { viewPx: survolMap.map.getCanvas().clientWidth });
+        const poses = preparePoses(keyPoses(data.source, fullCameraOptions(), overview, {
+            viewPx: survolMap.map.getCanvas().clientWidth, fraction: mode.fraction,
+        }), prepareModeOf(settings().prepare));
         const startedAt = performance.now();
         let timeouts = 0;
         let done = 0;
+        const paint = () => {
+            const percent = poses.length ? Math.round((done / poses.length) * 100) : 100;
+            fill.style.width = `${percent}%`;
+            // Estimation linéaire sur le rythme constaté — grossière en
+            // début de parcours, de plus en plus juste.
+            const elapsed = (performance.now() - startedAt) / 1000;
+            const left = done > 1 ? Math.ceil((elapsed / done) * (poses.length - done)) : null;
+            label.textContent = left != null
+                ? deps.t('${done} / ${total} positions — encore ~${left} s', { done, total: poses.length, left })
+                : deps.t('${done} / ${total} positions', { done, total: poses.length });
+        };
+        paint();
         try {
             for (let i = 0; i < poses.length; i++) {
-                if (!active || skipped) break;
+                if (!active || skipped || aborted) break;
                 const { t: _t, ...pose } = poses[i];
                 survolMap.map.jumpTo(pose);
                 // L'attente est interrompue par l'annulation — sans elle, une
                 // carte détruite (sortie de la vue) laisserait courir le
-                // délai de 10 s à chaque pose.
-                const idle = await Promise.race([survolMap.whenIdle(10_000), woken]);
-                if (!active || skipped) break;
+                // délai à chaque pose.
+                const idle = await Promise.race([survolMap.whenIdle(mode.idleMs), woken]);
+                if (!active || skipped || aborted) break;
                 if (idle !== true) timeouts += 1;
                 done = i + 1;
-                label.textContent = deps.t('Préparation de la carte… ${percent} %', { percent: Math.round(((i + 1) / poses.length) * 100) });
+                paint();
             }
         } finally {
             preparing = false;
             cancelPrepare = null;
             overlay.remove();
         }
-        preparation = { poses: poses.length, done, seconds: (performance.now() - startedAt) / 1000, timeouts, skipped };
-        if (!active) return false;
-        if (!skipped) preparedKey = key;
+        preparation = { poses: poses.length, coverT: poses.length ? poses[poses.length - 1].t : 0, done, seconds: (performance.now() - startedAt) / 1000, timeouts, skipped, aborted };
+        if (!active || aborted) return false;
+        if (preparationMemorable({ timeouts, skipped, aborted })) preparedKey = key;
         if (lastFrame) reposeLast();
         else showOverview();
         return preparation;
@@ -1250,7 +1322,6 @@ export function createParcours3d(deps) {
         // sans coût ; un échec laisse la lecture démarrer en mode dégradé.
         beforePlay() {
             if (!active) return null;
-            if (settings().prepare === false) return elevationsPending;
             return prepare();
         },
         // Vue 3D retenue (préférence) : rétablie au chargement de la page.
@@ -1286,7 +1357,8 @@ export function createParcours3d(deps) {
                 // une divergence avec le réglage est un bogue d'application.
                 hillshade: map?.getLayer('hillshade') ? map.getLayoutProperty('hillshade', 'visibility') : null,
                 camera: map ? { center: map.getCenter().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } : null,
-                canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height } : null,
+                quality: map ? { ratio: map.getPixelRatio(), screen: qualityScreen || null, fps: qualityAdapter?.fps() ?? null } : null,
+                canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height, cssWidth: map.getCanvas().clientWidth, cssHeight: map.getCanvas().clientHeight } : null,
                 olVisibleLayers: olMap ? olMap.getLayers().getArray().filter((l) => l.getVisible()).length : null,
                 olActiveInteractions: olMap ? olMap.getInteractions().getArray().filter((i) => i.getActive()).length : null,
                 hostFirst: Boolean(host && host.parentElement?.firstElementChild === host),
@@ -1306,6 +1378,7 @@ export function createParcours3d(deps) {
                 heldSeconds,
                 preparing,
                 preparation,
+                prepareRuns,
                 terrainCamera: terrainCeiling ? { lowered: terrainCeiling.lowered, minPitch: terrainCeiling.minPitch, current: terrainCeiling.key === terrainKey(), probed: Boolean(terrainCeiling.values) } : null,
                 // Tuiles raster en erreur encore requises à l'écran — la
                 // capture les retente, un nombre durablement non nul est un

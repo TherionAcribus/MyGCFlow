@@ -48,7 +48,7 @@ test.describe('page Parcours, vue 3D', () => {
   test.afterEach(async ({ request }) => {
     // Fusion partielle côté serveur : pitch et zoom doivent être réinitialisés
     // explicitement, sinon une valeur posée par un test fuite dans les suivants.
-    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false, pitch: 62, zoom: 15.5 } } });
+    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false, pitch: 62, zoom: 15.5, prepare: true } } });
     await cleanUp(request);
   });
 
@@ -304,6 +304,155 @@ test.describe('page Parcours, vue 3D', () => {
     // démarre pas — la sortie de la vue est l'annulation de la préparation.
     await page.waitForTimeout(5000);
     expect(await playback()).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
+  test('préparation : le mode rapide ne couvre que l\'ouverture, la complète tout le parcours', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    // Vidéo longue (taux ralenti : 178 s) : la fenêtre des 20 premières
+    // secondes du mode rapide ne couvre que l'ouverture du parcours — sans
+    // elle, la fixture tient en 17,8 s et les deux modes se confondent.
+    await request.put('/api/settings', { data: { survol3d: { prepare: 'quick' }, parcours_animation: { rhythm_mode: 'rate', days_per_second: 1 } } });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    // Rapide : les premières secondes seulement — la couverture temporelle
+    // de la préparation reste dans la fenêtre du mode, la lecture est vite
+    // lancée.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 60_000 }).toBe('playing');
+    const quick = (await view3d(page)).preparation;
+    expect(quick.poses).toBeGreaterThan(0);
+    expect(quick.coverT).toBeLessThanOrEqual(20.5);
+    let stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
+    await expect.poll(playback).toBe('idle');
+
+    // Complète : tout le parcours — au-delà de la fenêtre rapide et plus de
+    // positions (le changement de mode invalide la mémorisation, la
+    // préparation est refaite). Les réglages posés par l'API ne sont pas
+    // relus par la page ouverte : rechargée, la vue 3D se restaure d'elle-même
+    // (préférence enabled).
+    await request.put('/api/settings', { data: { survol3d: { prepare: 'full' } } });
+    await page.reload();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    // Le mouvement de la fixture est concentré dans le balayage d'intro —
+    // le compte de positions n'y est pas discriminant, la couverture si :
+    // la pose finale est toujours gardée, la complète couvre la vidéo entière.
+    const duration = await page.evaluate(() => {
+      const snap = window.getParcoursSnapshot();
+      return (snap.timeline?.quanta || 0) * (snap.view3d?.msPerQuantum || 100) / 1000;
+    });
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(async () => (await view3d(page)).preparation?.coverT ?? 0, { timeout: 60_000 }).toBeGreaterThan(duration - 1);
+    await expect.poll(playback, { timeout: 60_000 }).toBe('playing');
+    const full = (await view3d(page)).preparation;
+    expect(full.coverT).toBeGreaterThan(quick.coverT);
+    stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
+    expect(errors).toEqual([]);
+  });
+
+  test('préparation : achevée sans délai, elle n\'est pas refaite à la lecture suivante', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    // Sonde du relief aboutie AVANT la première lecture : sa clé entre dans
+    // la signature de la préparation — une sonde qui aboutit entre les deux
+    // lectures re-prépare légitimement (la caméra plafonnée n'a pas les
+    // mêmes tuiles), et le test ne mesurerait plus la mémorisation.
+    await expect.poll(async () => {
+      const v = await view3d(page);
+      return Boolean(v.elevations && v.terrainCamera?.probed && v.terrainCamera?.current);
+    }, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 90_000 }).toBe('playing');
+    const first = await view3d(page);
+    expect(first.prepareRuns).toBe(1);
+    // Le test n'a de sens que si la préparation s'est faite proprement.
+    expect(first.preparation.timeouts).toBe(0);
+    let stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
+    await expect.poll(playback).toBe('idle');
+
+    // Mémorisée : la lecture suivante repart sans nouvelle préparation.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('playing');
+    expect((await view3d(page)).prepareRuns).toBe(1);
+    stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
+    expect(errors).toEqual([]);
+  });
+
+  test('préparation : les délais dépassés ne sont pas mémorisés, la lecture suivante re-prépare', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Tuiles plus lentes que le délai par pose du mode fluide (4 s) : chaque
+    // pose part au bout du délai — des tuiles manquent, la préparation n'est
+    // pas faite. Elles finissent tout de même par arriver : la reprise est
+    // rapide et, elle, propre.
+    await request.put('/api/settings', { data: { survol3d: { prepare: 'smooth' } } });
+    await slowTiles3d(page, 5000);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 180_000 }).toBe('playing');
+    const first = await view3d(page);
+    expect(first.preparation.timeouts).toBeGreaterThan(0);
+    let stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
+    await expect.poll(playback).toBe('idle');
+
+    // Non mémorisée : la lecture suivante re-prépare — proprement cette
+    // fois, les tuiles étant arrivées entre-temps.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 120_000 }).toBe('playing');
+    const second = await view3d(page);
+    expect(second.prepareRuns).toBe(2);
+    stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
+    expect(errors).toEqual([]);
+  });
+
+  test('préparation : le bouton Annuler renonce à la lecture', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await slowTiles3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    const abort = page.locator('.parcours-3d-prepare-abort');
+    await expect(abort).toBeVisible({ timeout: 30_000 });
+    await abort.click();
+    // Ni tout de suite, ni après la pose en cours : pas de lecture — mais la
+    // vue 3D reste ouverte, prête pour un autre essai.
+    await expect(page.locator('.parcours-3d-prepare')).toHaveCount(0, { timeout: 15_000 });
+    await page.waitForTimeout(3000);
+    expect(await playback()).toBe('idle');
+    expect((await view3d(page)).active).toBe(true);
     expect(errors).toEqual([]);
   });
 
@@ -664,8 +813,10 @@ test.describe('page Parcours, vue 3D', () => {
     expect(sought.progress).toBeLessThan(1);
     // Le point visé est au centre de la carte 3D (altitude fournie), la tête
     // près de lui.
-    const dpr = await page.evaluate(() => window.devicePixelRatio);
-    const [w, h] = [sought.canvas.width / dpr, sought.canvas.height / dpr];
+    // Taille CSS du canvas, pas le bitmap : la qualité adaptative réduit la
+    // densité de rendu quand la lecture peine — width/dpr ne vaut alors plus
+    // la taille affichée.
+    const [w, h] = [sought.canvas.cssWidth, sought.canvas.cssHeight];
     expect(Math.abs(sought.centerPx.x - w / 2)).toBeLessThan(40);
     expect(Math.abs(sought.centerPx.y - h / 2)).toBeLessThan(40);
     expect(Math.abs(sought.headPx.x - w / 2)).toBeLessThan(w * 0.25);
@@ -833,6 +984,44 @@ test.describe('page Parcours, vue 3D', () => {
       expect(Math.abs(center[0]) > 170, `lon ${center[0]} à f=${f}`).toBe(true);
     }
     await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
+  test('qualité adaptative : la densité descend d\'elle-même quand la lecture peine', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    // La préparation et le démarrage restent à pleine vitesse : sans tuiles
+    // prêtes, le freinage de la lecture fige la production de frames sous le
+    // ralenti — et il n'y a plus rien à mesurer. La machine n'est étranglée
+    // (ralentissement processeur réel, ×20) qu'une fois la lecture lancée.
+    // Le chromium headless rend en logiciel, y est naturellement lent, mais
+    // le test ne dépend pas de la vitesse de l'environnement : la chaîne
+    // complète mesure → décision → application est vérifiée.
+    const cdp = await page.context().newCDPSession(page);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 90_000 }).toBe('playing');
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 });
+    const quality = async () => (await view3d(page)).quality;
+    const screen = (await quality())?.screen ?? 1;
+    // La lecture produit ses images trop lentement : la densité descend
+    // d'elle-même, la mesure de cadence est exposée, le plancher tient.
+    await expect.poll(async () => (await quality())?.ratio ?? 1, { timeout: 40_000, intervals: [500, 1000, 1000] }).toBeLessThan(screen);
+    const adapted = await quality();
+    expect(adapted.fps).toBeLessThan(24);
+    expect(adapted.ratio).toBeGreaterThanOrEqual(0.4);
+    expect(adapted.ratio).toBeLessThan(screen);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    // La lecture est pilotée au temps réel : elle a pu se terminer
+    // d'elle-même pendant la phase ralentie — le bouton est alors caché.
+    const stop = page.locator('#btnQuickStop');
+    if (await stop.isVisible()) await stop.click();
     expect(errors).toEqual([]);
   });
 

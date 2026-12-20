@@ -893,12 +893,28 @@ Autres repères :
   (le chargement à la demande interdit de poser le piège avant) ; avorter
   la route `**/static/vendor/maplibre/maplibre-gl.js` simule l'échec de
   chargement. Dans les deux cas la page doit rester en 2D, avertie par
-  toast — aucun rejet non géré. Préparation de la carte annulable : son
-  bouton « Passer » l'écourte et la lecture suit quand même, mais sortir
-  de la vue 3D en cours de préparation annule le lancement — la promesse
-  `beforePlay` résout à false, honoré par `clickStartAnimationPrepared`
-  (ui.js) ; les retarder (`slowTiles3d` de la spec) rend la préparation
-  interruptible en test. Les réglages 3D sont temporisés contre les
+  toast — aucun rejet non géré. Préparation de la carte en trois modes
+  (réglage `prepare` : quick = les 20 premières secondes, smooth = tout le
+  parcours en poses espacées à délai resserré, full = dense, l'historique
+  ; booléens relus honorés : true=full, false=quick) : « Démarrer
+  maintenant » l'écourte et la lecture suit quand même, « Annuler » ou
+  sortir de la vue 3D annule le lancement — la promesse `beforePlay`
+  résout à false, honorée par `clickStartAnimationPrepared` (ui.js) ; les
+  retarder (`slowTiles3d` de la spec) rend la préparation interruptible en
+  test. Mémorisée faite seulement si achevée sans délai dépassé
+  (`preparationMemorable` de survol3d_prepare.mjs) ; sa clé inclut le mode
+  et la taille CSS du canvas — JAMAIS le bitmap, qui suit la densité de la
+  qualité adaptative et la relancerait à chaque cran. Mesure e2e :
+  `prepareRuns` du relevé (pas de ré-exécution si mémorisée) et
+  `preparation.coverT` (couverture temporelle — le contrat exact des
+  modes ; le compte de poses n'est PAS discriminant sur la fixture, le
+  mouvement est concentré dans le balayage d'intro). Pièges de test : un
+  PUT /api/settings n'est pas relu par la page ouverte — recharger (la vue
+  3D se restaure seule) ; la fixture tient en 17,8 s < fenêtre quick de
+  20 s, allonger la vidéo par `parcours_animation` rate/days_per_second 1
+  (178 s — le mode duration n'est pas appliqué au repos) ; la sonde du
+  relief entre dans la clé — attendre `probed && current` avant de tester
+  la mémorisation. Les réglages 3D sont temporisés contre les
   rafales des curseurs : l'enregistrement passe par
   `makeDebouncedSettingsSaver(500)` avec le bloc `survol3d` COMPLET dans
   chaque patch (la fusion des écritures regroupées est superficielle, un
@@ -936,8 +952,7 @@ Autres repères :
   commencé tant qu'elles ne sont pas là, attendre `terrainPending` n'y
   suffisait pas (première image acceptée sans elles, saut en cours de
   vidéo à leur arrivée — constat 2026-12-20). La promesse résout aussi
-  sur échec (mode dégradé) ; `beforePlay` attend de même (préparation,
-  ou la seule promesse des altitudes si elle est désactivée). La fin de
+  sur échec (mode dégradé) ; `beforePlay` attend de même (préparation). La fin de
   la sonde repose la caméra, et OpenLayers est alors redessiné en synchrone
   (`reposeCount`) pour que les calques 2D ne gardent pas la projection
   d'avant ; la spec la déclenche en réglable retard des altitudes
@@ -1033,6 +1048,21 @@ Autres repères :
   plafond calculé et couverture des sondes. Attention au zoom automatique
   en test : la caméra recule vers 12.4 sur les trajets rapides de la
   fixture, la portée caméra passe de ~3 km à ~12-19 km.
+  Qualité adaptative de l'aperçu (survol3d_quality.mjs, pur — décisions
+  aux tests unitaires) : pixelRatio piloté par la cadence mesurée de la
+  lecture, fenêtres 2 s / médiane, cran ×0,7 sous 24 i/s, plancher 0,4,
+  remontée ÷0,7 au-delà de 48 i/s après 2 fenêtres confortables, plafond
+  = densité écran, mémoire de session seule. Jamais en enregistrement.
+  Le chromium headless e2e rend en LOGICIEL — naturellement lent, l'adaptation
+  s'y enclenche sans throttling : un test « machine rapide » n'y est pas
+  vérifiable, le test e2e passe par Emulation.setCPUThrottlingRate CDP
+  — APRES le démarrage de la lecture : sous le ralenti, les tuiles
+  manquent, le freinage playbackRate fige la production de frames et il
+  n'y a plus rien à mesurer. Conséquence de l'adaptation enclenchée en
+  e2e : canvas.width / devicePixelRatio ne vaut PLUS la taille affichée
+  (le bitmap suit le pixelRatio de MapLibre, pas l'écran) — mesurer en
+  taille CSS (canvas.cssWidth/cssHeight du relevé), sinon décalage
+  proportionnel à la densité (test « lecture et saut », 2025).
   Cache d'altitudes au point près (fetchElevations de parcours_3d.js,
   niveau module) : mailles 1e-4° (~11 m, plus fin que le pixel Terrarium
   ~30 m du zoom 12 — sans perte), valeurs inconnues jamais gardées. La

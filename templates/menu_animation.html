@@ -369,7 +369,14 @@
                                         <option value="north">{{ _("Nord en haut") }}</option>
                                     </select>
                                 </div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dPrepare"><label class="form-check-label" for="p3dPrepare">{{ _("Préparer la carte avant la lecture") }}</label></div>
+                                <div class="mb-2">
+                                    <label class="form-label" for="p3dPrepare">{{ _("Préparation de la carte") }}</label>
+                                    <select id="p3dPrepare" class="form-select form-select-sm">
+                                        <option value="quick">{{ _("Démarrage rapide — les premières secondes, la suite chargée en vol") }}</option>
+                                        <option value="smooth">{{ _("Lecture fluide — les principales zones") }}</option>
+                                        <option value="full">{{ _("Complète — tout le parcours") }}</option>
+                                    </select>
+                                </div>
                                 <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dHoldTiles"><label class="form-check-label" for="p3dHoldTiles">{{ _("Ralentir tant que des zones de la carte sont vides") }}</label></div>
                             </div>
                         </div>
