@@ -2228,6 +2228,7 @@ const view3d = createParcours3d({
     // Couleur de chaque trajet du trait, comme la lecture 2D.
     legColor: (k) => playDraw.legTrailColor(k),
     saveSettings: saveSettingsPatch,
+    isRecording: () => pkg.isRecordingActive?.() === true,
     t,
 });
 

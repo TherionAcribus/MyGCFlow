@@ -903,7 +903,17 @@ Autres repères :
   de la caméra — avec sa sonde du relief côté serveur — est regroupée à
   200 ms (`rebuildCameraSoon`) ; le test « curseurs temporisés » compte
   les PUT `/api/settings` et les POST `/api/parcours/elevation` d'un
-  glissement de curseur.
+  glissement de curseur. Capture image par image : `captureReady` attend
+  la sonde du relief en cours (`terrainPending`) AVANT les tuiles — sa
+  fin repose la caméra, et OpenLayers est alors redessiné en synchrone
+  (`reposeCount`) pour que les calques 2D ne gardent pas la projection
+  d'avant ; la spec la déclenche en réglable retard des altitudes
+  (fonction lue à chaque requête dans `offline3d`). L'API d'altitudes
+  refuse plus de 400 tuiles de relief par requête (`too-many-tiles`,
+  long voyage) : le client recoupe le lot en moitiés contiguës
+  (`fetchElevationChunk`) — la spec le simule par un seuil en points.
+  La bascule 2D/3D est bloquée pendant un enregistrement (`isRecording`
+  des deps, toast) : la composition des images dépend de la carte filmée.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

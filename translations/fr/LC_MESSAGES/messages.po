@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 08:34+0100\n"
+"POT-Creation-Date: 2026-12-20 09:21+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -8041,36 +8041,40 @@ msgstr "caches sans date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Actif quand les caches posées sont affichées"
 
-#: static/js/parcours_3d.js:453
+#: static/js/parcours_3d.js:505
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief : Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:489
+#: static/js/parcours_3d.js:544
 msgid "Passer"
 msgstr "Passer"
 
-#: static/js/parcours_3d.js:509
+#: static/js/parcours_3d.js:564
 #, python-brace-format
 msgid "Préparation de la carte… ${percent} %"
 msgstr "Préparation de la carte… ${percent} %"
 
-#: static/js/parcours_3d.js:564 templates/app.html:327
-#: templates/menu_animation.html:327
+#: static/js/parcours_3d.js:619 static/js/parcours_3d.js:813
+#: templates/app.html:327 templates/menu_animation.html:327
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
-#: static/js/parcours_3d.js:578
+#: static/js/parcours_3d.js:633
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 
-#: static/js/parcours_3d.js:581
+#: static/js/parcours_3d.js:636
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 
-#: static/js/parcours_3d.js:621
+#: static/js/parcours_3d.js:676
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
+
+#: static/js/parcours_3d.js:813
+msgid "Impossible de changer de vue pendant un enregistrement."
+msgstr "Impossible de changer de vue pendant un enregistrement."
 
 #: static/js/parcours_adjust.mjs:87
 msgid "Arrêtez la lecture avant d’ajuster le parcours."

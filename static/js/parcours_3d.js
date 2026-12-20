@@ -52,7 +52,7 @@ const el = (id) => document.getElementById(id);
 
 // deps : { getMap() (carte OpenLayers), getState() → { timeline, ordered,
 // msPerQuantum }, getStyle() (points.parcours_style normalisé),
-// saveSettings(patch), t }
+// saveSettings(patch), isRecording(), t }
 export function createParcours3d(deps) {
     let active = false;
     let entering = null;
@@ -157,17 +157,34 @@ export function createParcours3d(deps) {
 
     // --- Données ------------------------------------------------------------------
 
+    // Un lot de points. Le serveur refuse une requête couvrant plus de 400
+    // tuiles de relief (`too-many-tiles` — long voyage) : le lot est alors
+    // recoupé en deux moitiés contiguës, donc d'étendue moindre — la
+    // division aboutit toujours (400 points couvrent au plus 400 tuiles)
+    // plutôt que de perdre toutes les altitudes du parcours.
+    async function fetchElevationChunk(points) {
+        const response = await fetch('/api/parcours/elevation', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ points }),
+        });
+        const body = await response.json().catch(() => null);
+        if (response.ok && Array.isArray(body?.elevations)) return body.elevations;
+        if (body?.error === 'too-many-tiles' && points.length > 1) {
+            const mid = points.length >> 1;
+            const [left, right] = await Promise.all([
+                fetchElevationChunk(points.slice(0, mid)),
+                fetchElevationChunk(points.slice(mid)),
+            ]);
+            return [...left, ...right];
+        }
+        throw new Error(body?.message || response.status);
+    }
+
     async function fetchElevations(points) {
         const values = [];
         for (let i = 0; i < points.length; i += ELEVATION_CHUNK) {
-            const response = await fetch('/api/parcours/elevation', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ points: points.slice(i, i + ELEVATION_CHUNK) }),
-            });
-            const body = await response.json();
-            if (!response.ok || !Array.isArray(body.elevations)) throw new Error(body.message || response.status);
-            values.push(...body.elevations);
+            values.push(...await fetchElevationChunk(points.slice(i, i + ELEVATION_CHUNK)));
         }
         return values;
     }
@@ -329,9 +346,13 @@ export function createParcours3d(deps) {
     // Caméra reposée HORS du rendu d'OpenLayers (plafond du relief arrivé,
     // trajectoire refaite, préparation finie) : les calques 2D (géocacheur,
     // fiches, photos), projetés avec l'ancienne pose, sont redessinés —
-    // sinon, en pause, ils restaient décalés de la carte 3D.
+    // sinon, en pause, ils restaient décalés de la carte 3D. Le compteur
+    // sert à la capture : une pose reposée pendant l'attente des tuiles
+    // impose un rendu synchrone d'OpenLayers avant la composition.
+    let reposeCount = 0;
     function reposeLast() {
         if (!lastFrame) return;
+        reposeCount++;
         frame(lastFrame.q, lastFrame.leadMs, lastFrame.msPerDay);
         deps.getMap()?.render();
     }
@@ -455,7 +476,24 @@ export function createParcours3d(deps) {
         if (!active || !survolMap) return;
         const map = survolMap.map;
         if (ratio > 0 && Math.abs(map.getPixelRatio() - ratio) > 1e-3) map.setPixelRatio(ratio);
+        // Sonde du relief en cours (export lancé avant sa fin, rythme de la
+        // capture différent du repos, redimensionnement) : la pose dépend
+        // du plafond qu'elle calcule — composer sans elle filmerait
+        // l'inclinaison sans plafond, puis son saut à son arrivée. Sa fin
+        // repose la caméra : les tuiles attendues ensuite sont celles de la
+        // pose définitive. La boucle couvre une reconstruction lancée
+        // pendant l'attente.
+        const repose = reposeCount;
+        for (;;) {
+            const pending = terrainPending;
+            await pending;
+            if (terrainPending === pending) break;
+        }
         await survolMap.whenIdle(20_000);
+        // Pose reposée pendant l'attente : reposeLast a redemandé un rendu
+        // d'OpenLayers, asynchrone — les calques 2D (géocacheur, fiches,
+        // photos) montreraient l'ancienne projection dans la composition.
+        if (reposeCount !== repose) deps.getMap()?.renderSync();
     }
 
     // Attribution peinte dans la vidéo : fond et relief de la carte 3D.
@@ -768,6 +806,13 @@ export function createParcours3d(deps) {
     function bind() {
         el('btnParcours3d')?.addEventListener('click', (event) => {
             event.currentTarget.blur();
+            // Enregistrement en cours : la composition des images dépend de
+            // la présence stable de la carte 3D — entrer ou sortir en cours
+            // de capture filmerait une vidéo incohérente.
+            if (deps.isRecording?.()) {
+                showToast(deps.t('Impossible de changer de vue pendant un enregistrement.'), 'warning', deps.t('Vue 3D'), 5000);
+                return;
+            }
             void setEnabled(!active);
         });
         showSettings();

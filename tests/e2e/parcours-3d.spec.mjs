@@ -17,11 +17,19 @@ import { cleanUp, collectErrors, createWeekend, importFixture, openFromList, ope
 const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
 const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
-async function offline3d(page) {
+// Tuiles et altitudes servies hors ligne ; `elevationDelayMs` retarde chaque
+// réponse d'altitude (sonde du relief interruptible en test — une fonction
+// est relue à chaque requête, pour retarder en cours de test),
+// `elevationReply` remplace la réponse (rejet simulé — reçoit route et
+// points, à charge de répondre).
+async function offline3d(page, { elevationDelayMs = 0, elevationReply = null } = {}) {
   await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TILE, contentType: 'image/png' }));
   await page.route('**/survol3d/tiles/**', (route) => route.fulfill({ body: BLANK, contentType: 'image/png' }));
   await page.route('**/api/parcours/elevation', async (route) => {
     const { points } = route.request().postDataJSON();
+    if (elevationReply) return elevationReply(route, points);
+    const delayMs = typeof elevationDelayMs === 'function' ? elevationDelayMs() : elevationDelayMs;
+    if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
     await route.fulfill({ json: { success: true, elevations: points.map(() => 500), unavailable: 0 } });
   });
 }
@@ -329,6 +337,102 @@ test.describe('page Parcours, vue 3D', () => {
     expect(elevationPosts).toBeLessThanOrEqual(3);
     // La valeur finale est bien celle enregistrée et appliquée.
     await expect.poll(async () => (await savedSurvol(request))?.zoom ?? null, { timeout: 10_000 }).toBe(17.5);
+    expect(errors).toEqual([]);
+  });
+
+  test('capture : une image n’est composée qu’une fois la sonde du relief à jour', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Retard des altitudes réglable en cours de test : nul au montage de la
+    // vue, long ensuite — la re-sonde déclenchée par le curseur est encore
+    // en vol quand la capture compose, le cas des premières images d'un
+    // export lancé tôt ou dont le rythme diffère du repos. Composer sans
+    // elle filmerait l'inclinaison sans plafond, puis son saut à son arrivée.
+    const delay = { ms: 0 };
+    await offline3d(page, { elevationDelayMs: () => delay.ms });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    delay.ms = 3000;
+    const outcome = await page.evaluate(async () => {
+      // Re-sonde déclenchée par le curseur de zoom (reconstruction à 200 ms).
+      const input = document.getElementById('p3dZoom');
+      input.value = '17';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      const before = window.getParcoursSnapshot().view3d.terrainCamera?.current ?? false;
+      await engine.captureReady(1);
+      const after = window.getParcoursSnapshot().view3d.terrainCamera?.current ?? false;
+      return { before, after };
+    });
+    expect(outcome.before).toBe(false);   // sonde encore en vol, sinon le test ne prouve rien
+    expect(outcome.after).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('altitudes : un lot trop étendu est recoupé plutôt que perdu', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Le serveur refuse une requête couvrant plus de 400 tuiles de relief
+    // (long voyage). Simulé ici par un seuil en points — le contrat testé
+    // est la réponse `too-many-tiles`, pas le compte de tuiles : au-delà de
+    // 50 points d'un coup, le lot doit être recoupé en morceaux acceptés.
+    await offline3d(page, {
+      elevationReply: async (route, points) => {
+        if (points.length > 50) {
+          await route.fulfill({ status: 400, json: { success: false, error: 'too-many-tiles', message: 'Zone trop étendue' } });
+        } else {
+          await route.fulfill({ json: { success: true, elevations: points.map(() => 500), unavailable: 0 } });
+        }
+      },
+    });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    // Altitudes du trait ET sonde du relief (des milliers de points) :
+    // toutes aboutissent malgré les rejets.
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    expect((await view3d(page)).error).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('la bascule 3D est bloquée pendant un enregistrement', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    expect((await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 5, extra_end_seconds: 0 } } })).ok())
+      .toBeTruthy();
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    // Enregistrement image par image en vue 3D : la composition dépend de
+    // la carte 3D — la quitter (ou y entrer) en cours filmerait une vidéo
+    // incohérente.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.options.record.fps = 12;
+    });
+    await page.locator('#btnQuickExport').click({ force: true });
+    await expect.poll(async () => (await view3d(page)).playing, { timeout: 60_000 }).toBe(true);
+    await page.locator('#btnParcours3d').click({ force: true });
+    await expect(page.locator('.gcm-toast.show').filter({ hasText: 'changer de vue pendant un enregistrement' })).toBeVisible({ timeout: 10_000 });
+    expect((await view3d(page)).active).toBe(true);
+    await page.waitForTimeout(1000);
+    expect((await view3d(page)).active).toBe(true);
+    await page.locator('#btnQuickStop').click({ force: true });
+    await expect.poll(async () => (await view3d(page)).playing, { timeout: 30_000 }).toBe(false);
     expect(errors).toEqual([]);
   });
 

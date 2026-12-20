@@ -23,9 +23,12 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 - **Export** (onglet Export) : toujours **image par image**, même si la
   capture rapide est choisie (un message le signale) — chaque image attend
   que la carte 3D ait toutes ses tuiles, la vidéo n'a jamais de zone vide.
-  Musique, chapitres des journées, résolution de sortie, écran « Vidéo
-  prête » : ceux de la page. L'attribution peinte dans la vidéo est celle
-  des fonds 3D (IGN ou Stadia, relief).
+  Elle attend aussi la sonde du relief en cours : l'inclinaison ne saute
+  pas en cours de vidéo. Musique, chapitres des journées, résolution de
+  sortie, écran « Vidéo prête » : ceux de la page. L'attribution peinte
+  dans la vidéo est celle des fonds 3D (IGN ou Stadia, relief). La
+  bascule 2D/3D est bloquée pendant un enregistrement — la composition
+  des images dépend de la carte filmée.
 
 ## Réglages (Animation › Caméra, bloc « Vue 3D »)
 
@@ -84,5 +87,15 @@ l'autre.
   la page), reconstruction de la caméra et sa sonde du relief à 200 ms —
   un test qui règle un curseur doit scruter (`expect.poll`) la caméra
   comme les préférences enregistrées.
+- Altitudes d'un long voyage : le serveur refuse une requête couvrant
+  plus de 400 tuiles de relief (`too-many-tiles`) — le client recoupe le
+  lot en moitiés contiguës jusqu'à acceptance (`fetchElevationChunk`),
+  plutôt que de perdre toutes les altitudes.
+- `captureReady` attend la sonde du relief en cours (`terrainPending`,
+  bouclée tant qu'une reconstruction la relance) AVANT les tuiles : la
+  fin de la sonde repose la caméra (`reposeLast`), et les tuiles de la
+  pose définitive sont alors demandées. Si la pose a été reposée pendant
+  l'attente (`reposeCount`), OpenLayers est redessiné en synchrone —
+  sinon les calques 2D de la vidéo garderaient la projection d'avant.
 - Tests : `tests/js/survol3d_*.test.mjs`, `tests/test_survol3d.py`,
   `tests/e2e/parcours-3d.spec.mjs` ; pièges e2e dans `AGENTS.md`.
