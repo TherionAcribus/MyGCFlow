@@ -40,11 +40,13 @@ import {
     lonLatExtentOf,
     maxEventsInWindow,
     setUndatedArchivedDelay,
+    dayNumberToDate,
     stepEvolution,
     UNDATED_VISIBLE_DAYS,
     undatedArchiveMode,
 } from './evolution_timeline.mjs';
 import { EVO_NEVER_DAY } from './evolution_style.mjs';
+import { evolutionMeanActiveAge } from './stats_model.mjs';
 
 // Au-delà, le fichier n'est vraisemblablement pas un export de caches (même
 // borne que le serveur, blueprints/evolution.py).
@@ -392,6 +394,9 @@ function applySelection(selection, { resetDates = false } = {}) {
     // du pool qui les portent suivent la mutation (peu de lignes en pratique).
     for (const i of base.undatedRows || []) {
         featurePool[i]?.set('archivedDay', base.archived[i], true);
+        // L'année d'archivage comptée par Stats suit le même jour.
+        featurePool[i]?.set('archived_year', base.archived[i] === EVO_NEVER_DAY ? null
+            : dayNumberToDate(base.originDay + base.archived[i]).getFullYear(), true);
     }
     rows = filterRows(base, selection);
     timeline = buildTimeline(base, rows);
@@ -446,6 +451,15 @@ function featureForRow(i) {
         country: base.countries[base.country[i]] || '',
         state: base.regions[base.region[i]] || '',
         county: base.counties[base.county[i]] || '',
+        // Poseur et années de pose/archivage : comptés par les panneaux Stats
+        // (métriques owner, pose_year, archive_year). L'année d'archivage est
+        // null tant que la cache ne disparaît pas ; en mode « expire » elle
+        // suit le jour de disparition attribué aux archivées sans date, mis
+        // à jour avec archivedDay dans applySelection.
+        owner: base.owners[base.owner[i]] || '',
+        placed_year: dayNumberToDate(base.originDay + base.placed[i]).getFullYear(),
+        archived_year: base.archived[i] === EVO_NEVER_DAY ? null
+            : dayNumberToDate(base.originDay + base.archived[i]).getFullYear(),
         placedDay: base.placed[i],
         archivedDay: base.archived[i],
         // Décalage de la vague du flash impulsion, fixe par position.
@@ -496,6 +510,10 @@ function buildMeta() {
         actives: meta.counterMaxes.active,
         placees: meta.counterMaxes.placed,
         archivees: meta.counterMaxes.archived,
+        pic: timeline.peakActive || 0,
+        // Âge moyen le plus large à venir : la réserve balaye la chronologie
+        // (quelques milliers de jours, deux lectures chacun).
+        age_moyen: widestMeanAgeText(),
     };
     return meta;
 }
@@ -1483,6 +1501,45 @@ function formatDate(date) {
     return (date && pkg.formatDateDisplay?.(date)) || '—';
 }
 
+// Âge moyen des actives (jours) → texte compact de la balise {age_moyen} :
+// même formatage que la tuile Stats (stats_panels.js › meanAgeText), « — »
+// tant qu'il n'y a pas d'active.
+function meanAgeDaysText(days) {
+    if (!Number.isFinite(days)) return '—';
+    if (days >= 365.25) return t('${n} ans', { n: formatNumber(Math.round(days / 36.525) / 10) });
+    if (days >= 60) return t('${n} mois', { n: formatNumber(Math.round(days / 30.44)) });
+    return t('${n} jours', { n: formatNumber(Math.round(days)) });
+}
+
+// Plus large texte d'âge moyen sur la chronologie : sert à réserver la
+// largeur de la cartouche d'infos (tagMaxes, frames.js). Quelques milliers
+// de jours à deux lectures chacun — coût négligeable, une fois par sélection.
+function widestMeanAgeText() {
+    if (!base || !timeline || timeline.count === 0) return '';
+    const index = evolutionStatsIndex();
+    let widest = '';
+    for (let day = timeline.firstDay; day <= timeline.lastDay; day++) {
+        const text = meanAgeDaysText(evolutionMeanActiveAge(index, day));
+        if (text.length > widest.length) widest = text;
+    }
+    return widest;
+}
+
+// Valeurs texte de la ligne d'infos qui priment sur les compteurs animés
+// (interface du moteur, lifecycle_engine.mjs) : pic d'actives de toute la
+// chronologie, âge moyen des actives au jour affiché. Le jour courant est
+// celui de l'horloge — la veille du début en début d'animation, le jour de
+// repos hors lecture.
+function evolutionInfosValues() {
+    if (!base || !timeline) return {};
+    const day = clock.running ? clock.day : clock.restDay;
+    const index = evolutionStatsIndex();
+    return {
+        pic: timeline.peakActive || 0,
+        age_moyen: meanAgeDaysText(evolutionMeanActiveAge(index, day)),
+    };
+}
+
 // --- Moteur « cycle de vie » ------------------------------------------------------------------
 //
 // mapgl.js pilote l'animation par ce moteur (lifecycle_engine.mjs) plutôt que
@@ -1493,6 +1550,7 @@ const EVOLUTION_ENGINE = Object.freeze({
     infosTags: EVOLUTION_INFO_TAGS,
     hasData: evolutionHasData,
     infosTemplate: evolutionInfosTemplate,
+    infosValues: evolutionInfosValues,
     infosTemplateKey: 'evolution_infos_template',
     setInfosTemplate: setEvolutionInfosTemplate,
     begin: (startDate, endDate, at, { stagger = false } = {}) => evolutionBegin(startDate, endDate, at, stagger),

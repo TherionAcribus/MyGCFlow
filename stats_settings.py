@@ -42,8 +42,8 @@ STATS_METRICS_BY_KIND = {
 # registres, le rendu filtre par mode (visiblePanels côté client).
 EVOLUTION_METRICS_BY_KIND = {
     "grid": (),
-    "bar": ("cache_type", "container", "difficulty", "terrain", "country", "state", "county", "status", "lifetime"),
-    "donut": ("cache_type", "container", "country", "state", "county", "status"),
+    "bar": ("cache_type", "container", "difficulty", "terrain", "country", "state", "county", "status", "lifetime", "pose_year", "archive_year", "owner"),
+    "donut": ("cache_type", "container", "country", "state", "county", "status", "owner"),
     "line": ("actives", "placees", "archivees"),
     "counter": ("summary",),
 }
@@ -113,9 +113,11 @@ STATS_ORIENTATIONS = ("horizontal", "vertical")
 STATS_PALETTES = ("gc", "accent", "heat", "multi")
 STATS_COUNTER_ITEMS = ("total", "days", "best_day", "streak", "types", "countries", "states", "attributes", "owners", "oldest", "same_day", "north", "south", "east", "west")
 # Tuiles du mode Évolution : compteurs de la chronologie (actives, cumuls
-# placées/archivées, pic d'actives) et catégories distinctes de l'ensemble
-# actif (types, pays, régions — mêmes clés qu'en mode principal).
-EVOLUTION_COUNTER_ITEMS = ("actives", "placees", "archivees", "peak", "types", "countries", "states", "age_moyen")
+# placées/archivées, pic d'actives, doyenne des actives, record de poses
+# d'une journée), catégories distinctes de l'ensemble actif (types, pays,
+# régions, départements, poseurs — mêmes clés qu'en mode principal) et âge
+# moyen des actives.
+EVOLUTION_COUNTER_ITEMS = ("actives", "placees", "archivees", "peak", "types", "countries", "states", "counties", "owners", "oldest", "best_day", "age_moyen")
 # Tuiles de Mes poses : trouvailles reçues, trouveurs (distincts, fidèles),
 # favoris (total, part), caches trouvées… « ftf_delay », « neglected »,
 # « finds_per_cache » et « unfound » sont lues dans la chronologie de la

@@ -5,6 +5,8 @@
 //                  {actives}   : caches présentes à la date courante ;
 //                  {placees}   : cumul des caches placées depuis le début ;
 //                  {archivees} : cumul des caches archivées depuis le début ;
+//                  {pic}       : plus haut du compteur d'actives (constante) ;
+//                  {age_moyen} : âge moyen des actives à la date (« 3,2 ans ») ;
 //                  {total}     : taille de la sélection, constante.
 // Mode principal — {date}      : date affichée ;
 //                  {trouvees}  : compteur courant de caches trouvées ;
@@ -36,7 +38,7 @@ export const DEFAULT_POSES_TEMPLATE = '{date} · {actives} · {trouvailles}';
 // Balises reconnues par mode, dans l'ordre où l'onglet Infos les propose.
 // Une balise d'un autre mode reste littérale chez soi : l'utilisateur voit
 // sa faute de frappe plutôt qu'un trou dans la ligne.
-export const EVOLUTION_INFO_TAGS = ['date', 'actives', 'placees', 'archivees', 'total'];
+export const EVOLUTION_INFO_TAGS = ['date', 'actives', 'placees', 'archivees', 'pic', 'age_moyen', 'total'];
 export const MAIN_INFO_TAGS = ['date', 'trouvees', 'total', 'pct', 'dnf', 'dnf_resolus'];
 export const POSES_INFO_TAGS = [
     'date', 'actives', 'posees', 'archivees', 'desactivees',

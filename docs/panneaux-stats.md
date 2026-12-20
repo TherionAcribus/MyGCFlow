@@ -36,17 +36,29 @@ Mode Évolution (`stats.evolution_panels`) :
 
 | Type (`kind`) | Métriques (`metric`) |
 |---|---|
-| `bar` | `cache_type`, `container`, `difficulty`, `terrain`, `country`, `state`, `county`, `status` (actives vs archivées), `lifetime` (durée de vie : archivage − pose, six tranches) |
-| `donut` | `cache_type`, `container`, `country`, `state`, `county`, `status` |
+| `bar` | `cache_type`, `container`, `difficulty`, `terrain`, `country`, `state`, `county`, `status` (actives vs archivées), `lifetime` (durée de vie : archivage − pose, six tranches), `pose_year` (poses par année), `archive_year` (archivages par année), `owner` (poseurs) |
+| `donut` | `cache_type`, `container`, `country`, `state`, `county`, `status`, `owner` |
 | `line` | `actives` (présentes à la date), `placees`, `archivees` (cumuls) |
-| `counter` | `summary` — tuiles : `actives`, `placees`, `archivees`, `peak` (pic d'actives), `age_moyen` (âge moyen des actives), `types`, `countries`, `states` |
+| `counter` | `summary` — tuiles : `actives`, `placees`, `archivees`, `peak` (pic d'actives), `age_moyen` (âge moyen des actives), `types`, `countries`, `states`, `counties`, `owners` (valeurs distinctes connues de l'ensemble actif), `oldest` (doyenne des actives : année + date de pose), `best_day` (record de poses sur une journée, global comme le pic) |
 
 Les barres et anneaux Évolution acceptent `options.counted` :
 `active` (ensemble vivant à la date affichée, défaut), `placed` ou
-`archived` (cumuls des événements). `status` l'ignore ; `lifetime` vise
-`archived` par défaut (`countedUniverse`, stats_model.mjs) — le seul
-ensemble dont les six tranches se remplissent en animant : les caches
-encore actives tombent parmi les exclues (« Jamais archivées »). Les
+`archived` (cumuls des événements). `status` l'ignore ; `lifetime` et
+`archive_year` visent `archived` par défaut, `pose_year` le cumul `placed`
+(`countedUniverse`, stats_model.mjs) — les ensembles dont les barres se
+remplissent en animant : dans `active`, `pose_year` est la pyramide des
+âges du parc. Les caches encore actives tombent parmi les exclues de
+`lifetime` et `archive_year` (« Jamais archivées »). Les années de pose et
+d'archivage ainsi que le poseur sont évalués une fois à la création de la
+feature (`evolution_data.js › featureForRow` : `placed_year`,
+`archived_year`, `owner` — la colonne `owner` du payload v5+, lue par
+`buildEvolutionBase`) ; en mode « expire », l'année d'archivage des caches
+sans date suit le jour de disparition attribué, mis à jour dans
+`applySelection`. Les tuiles `oldest` et `best_day` lisent la chronologie,
+pas l'accumulateur : la doyenne vient d'un balayage mémoïsé dont le
+pointeur de la plus ancienne active n'avance que vers l'avant
+(`evolutionOldestActive`, coût amorti O(span)), le record d'un simple
+maximum des poses d'un jour (`evolutionBestDay`). Les
 comptes rejouent la chronologie (`placedOrder`/`archivedOrder` de
 `evolution_timeline.mjs`) au jour affiché ou au jour de fin de plage.
 La tuile `age_moyen` lit la même chronologie : deux sommes préfixes de

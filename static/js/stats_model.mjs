@@ -43,8 +43,8 @@ export const STATS_METRICS_BY_KIND = Object.freeze({
 // l'union des deux registres, le rendu filtre par mode (visiblePanels).
 export const EVOLUTION_METRICS_BY_KIND = Object.freeze({
     grid: Object.freeze([]),
-    bar: Object.freeze(['cache_type', 'container', 'difficulty', 'terrain', 'country', 'state', 'county', 'status', 'lifetime']),
-    donut: Object.freeze(['cache_type', 'container', 'country', 'state', 'county', 'status']),
+    bar: Object.freeze(['cache_type', 'container', 'difficulty', 'terrain', 'country', 'state', 'county', 'status', 'lifetime', 'pose_year', 'archive_year', 'owner']),
+    donut: Object.freeze(['cache_type', 'container', 'country', 'state', 'county', 'status', 'owner']),
     line: Object.freeze(['actives', 'placees', 'archivees']),
     counter: Object.freeze(['summary']),
 });
@@ -152,7 +152,7 @@ export const STATS_COUNTER_ITEMS = Object.freeze(['total', 'days', 'best_day', '
 // Tuiles du mode Évolution : compteurs de la chronologie (actives, cumuls
 // placées/archivées, pic d'actives) et catégories distinctes de l'ensemble
 // actif (types, pays, régions — mêmes clés qu'en mode principal).
-export const EVOLUTION_COUNTER_ITEMS = Object.freeze(['actives', 'placees', 'archivees', 'peak', 'types', 'countries', 'states', 'age_moyen']);
+export const EVOLUTION_COUNTER_ITEMS = Object.freeze(['actives', 'placees', 'archivees', 'peak', 'types', 'countries', 'states', 'counties', 'owners', 'oldest', 'best_day', 'age_moyen']);
 // Tuiles de Mes poses : trouvailles reçues (total, jours, record, série),
 // trouveurs distincts et fidèles, favoris reçus et leur part, caches
 // trouvées au moins une fois, trouvées le jour de leur publication,
@@ -746,6 +746,7 @@ const COUNTER_DEPENDENCIES = {
     types: 'cache_type',
     countries: 'country',
     states: 'state',
+    counties: 'county',
     attributes: 'attribute',
     owners: 'owner',
     finders: 'finder',
@@ -1056,6 +1057,15 @@ const KEY_OF = {
     owner(p) {
         return textKey(p.owner);
     },
+    // Années de pose et d'archivage (page Évolution) : entiers évalués une
+    // fois à la création de la feature (evolution_data.js), null sans date —
+    // jamais archivée, ou archivage sans date en mode « masquer ».
+    pose_year(p) {
+        return Number.isFinite(p.placed_year) ? p.placed_year : null;
+    },
+    archive_year(p) {
+        return Number.isFinite(p.archived_year) ? p.archived_year : null;
+    },
     // Mes poses : cache trouvée (« GCxxxx · nom ») et trouveur d'une
     // trouvaille reçue ; favori = 1 quand le log porte un point favori.
     cache(p) {
@@ -1127,10 +1137,15 @@ export function statsKeyOf(metric, properties) {
 }
 
 // Univers compté par un panneau catégoriel Évolution (actives / poses /
-// archivages) : 'active' par défaut ; la durée de vie vise 'archived' —
-// le seul ensemble dont les six tranches se remplissent en animant.
+// archivages) : 'active' par défaut ; la durée de vie et les archivages par
+// année visent 'archived' — le seul ensemble dont les tranches se remplissent
+// en animant —, les poses par année le cumul 'placed' (dans 'active', c'est
+// la pyramide des âges du parc — à choisir avec « Compter »).
 export function countedUniverse(panel) {
-    return panel?.options?.counted || (panel?.metric === 'lifetime' ? 'archived' : 'active');
+    if (panel?.options?.counted) return panel.options.counted;
+    if (panel?.metric === 'lifetime' || panel?.metric === 'archive_year') return 'archived';
+    if (panel?.metric === 'pose_year') return 'placed';
+    return 'active';
 }
 
 // ---------------------------------------------------------------------------
@@ -1690,6 +1705,94 @@ export function evolutionMeanActiveAge(index, day) {
     return (actives * day - placedSum) / actives;
 }
 
+// Plus ancienne cache encore active : jour de pose de la doyenne vivante à
+// chaque jour de la chronologie. Balayage mémoïsé sur la chronologie — les
+// poses du jour `d` ont toutes le jour de pose `d` (événements groupés par
+// jour), donc le pointeur de la plus ancienne non vide n'avance que vers
+// l'avant : coût amorti O(span) pour toute la table.
+//   oldest[upto] : décalage (jour - firstDay) du jour de pose de la doyenne
+//   active en fin de jour `firstDay + upto - 1`, -1 sans active. Même
+//   indexation « préfixe » que les sommes d'âges (upto 0 = la veille).
+const evoOldestCache = new WeakMap();  // timeline → Int32Array
+function evolutionOldestSweeps(index) {
+    const timeline = index?.timeline;
+    if (!timeline || timeline.count === 0) return null;
+    let sweep = evoOldestCache.get(timeline);
+    if (sweep) return sweep;
+    const features = index.features || [];
+    const span = timeline.lastDay - timeline.firstDay + 1;
+    const counts = new Int32Array(span + 1);   // actives par jour de pose (décalage)
+    const oldest = new Int32Array(span + 1).fill(-1);
+    let actives = 0;
+    let minOff = -1;
+    for (let d = 0; d < span; d++) {
+        // Posées d'abord : une cache posée et archivée le même jour (archivage
+        // borné à la pose) est neutre en fin de jour, sans passer sous zéro.
+        for (let k = timeline.placedStart[d]; k < timeline.placedStart[d + 1]; k++) {
+            counts[d] += 1;
+            actives += 1;
+        }
+        if (actives > 0 && minOff < 0) minOff = d;
+        for (let k = timeline.archivedStart[d]; k < timeline.archivedStart[d + 1]; k++) {
+            const placedDay = Number(propertiesOf(features[timeline.archivedOrder[k]]).placedDay);
+            const off = placedDay - timeline.firstDay;
+            if (off >= 0 && off <= span && counts[off] > 0) {
+                counts[off] -= 1;
+                actives -= 1;
+            }
+        }
+        if (actives <= 0) {
+            actives = 0;
+            minOff = -1;
+        } else if (minOff >= 0 && counts[minOff] === 0) {
+            while (minOff <= d && counts[minOff] === 0) minOff += 1;
+            if (minOff > d) { actives = 0; minOff = -1; }
+        }
+        oldest[d + 1] = actives > 0 ? minOff : -1;
+    }
+    evoOldestCache.set(timeline, oldest);
+    return oldest;
+}
+
+// Doyenne des actives au jour `day` : comme la tuile « Plus ancienne » du
+// mode principal, { value: année, day: numéro de jour absolu } pour la date
+// en détail ; jour null quand il n'y a pas d'active.
+export function evolutionOldestActive(index, day) {
+    const timeline = index?.timeline;
+    const oldest = evolutionOldestSweeps(index);
+    if (!timeline || !oldest) return { value: 0, day: null };
+    const span = timeline.lastDay - timeline.firstDay + 1;
+    const upto = Math.max(0, Math.min(day - timeline.firstDay + 1, span));
+    const off = oldest[upto];
+    if (off < 0) return { value: 0, day: null };
+    const absDay = (index.originDay || 0) + timeline.firstDay + off;
+    return { value: ymdOfDay(absDay).y, day: absDay };
+}
+
+// Record de poses sur une journée : maximum du nombre de caches posées un
+// même jour, sur toute la chronologie (comme le pic d'actives, indifférent
+// au jour affiché) ; `day` = premier jour au record, en numéro absolu.
+const evoBestDayCache = new WeakMap();  // timeline → { value, day }
+export function evolutionBestDay(index) {
+    const timeline = index?.timeline;
+    if (!timeline || timeline.count === 0) return { value: 0, day: null };
+    let best = evoBestDayCache.get(timeline);
+    if (best) return { ...best };
+    const span = timeline.lastDay - timeline.firstDay + 1;
+    let value = 0;
+    let at = -1;
+    for (let d = 0; d < span; d++) {
+        const n = timeline.placedStart[d + 1] - timeline.placedStart[d];
+        if (n > value) { value = n; at = d; }
+    }
+    best = {
+        value,
+        day: at >= 0 ? (index.originDay || 0) + timeline.firstDay + at : null,
+    };
+    evoBestDayCache.set(timeline, best);
+    return { ...best };
+}
+
 export function evolutionCounterValues(index, day, activeView, items) {
     const timeline = index?.timeline;
     const values = {};
@@ -1702,6 +1805,10 @@ export function evolutionCounterValues(index, day, activeView, items) {
         else if (item === 'types') values.types = { value: knownKeys(activeView || EMPTY_VIEW, 'cache_type') };
         else if (item === 'countries') values.countries = { value: knownKeys(activeView || EMPTY_VIEW, 'country') };
         else if (item === 'states') values.states = { value: knownKeys(activeView || EMPTY_VIEW, 'state') };
+        else if (item === 'counties') values.counties = { value: knownKeys(activeView || EMPTY_VIEW, 'county') };
+        else if (item === 'owners') values.owners = { value: knownKeys(activeView || EMPTY_VIEW, 'owner') };
+        else if (item === 'oldest') values.oldest = evolutionOldestActive(index, day);
+        else if (item === 'best_day') values.best_day = evolutionBestDay(index);
     }
     return values;
 }

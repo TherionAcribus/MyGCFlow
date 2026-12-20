@@ -110,6 +110,10 @@ export function buildEvolutionBase(payload) {
         regions: Array.isArray(payload?.regions) ? payload.regions : [],
         county: Uint16Array.from(payload?.county || [], Number),
         counties: Array.isArray(payload?.counties) ? payload.counties : [],
+        // Poseur (format v5+ ; libellé '' = poseur inconnu) : panneaux Stats
+        // « poseurs ». Absent des charges plus anciennes — owners vide.
+        owner: Uint32Array.from(payload?.owner || [], Number),
+        owners: Array.isArray(payload?.owners) ? payload.owners : [],
         // Zones (cartes par zones, format v3 ; libellé '' = hors carte).
         zone_country: Int32Array.from(payload?.zone_country || [], Number),
         zone_countries: Array.isArray(payload?.zone_countries) ? payload.zone_countries : [],

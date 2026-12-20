@@ -26,7 +26,13 @@ test('les cinq balises sont remplacées par les valeurs courantes', () => {
 test('le modèle par défaut est la ligne historique date · actives', () => {
     assert.equal(DEFAULT_EVOLUTION_TEMPLATE, '{date} · {actives}');
     assert.equal(renderInfosTemplate(DEFAULT_EVOLUTION_TEMPLATE, VALUES), '10/02/2026 · 5');
-    assert.deepEqual(EVOLUTION_INFO_TAGS, ['date', 'actives', 'placees', 'archivees', 'total']);
+    assert.deepEqual(EVOLUTION_INFO_TAGS, ['date', 'actives', 'placees', 'archivees', 'pic', 'age_moyen', 'total']);
+});
+
+test('pic et âge moyen sont remplacés comme les compteurs', () => {
+    const values = { ...VALUES, pic: 7, age_moyen: '3,2 ans' };
+    assert.equal(renderInfosTemplate('{pic} · {age_moyen}', values), '7 · 3,2 ans');
+    assert.equal(reservedInfosTemplateText('{pic} · {age_moyen}', { pic: 12345, age_moyen: '22,4 ans' }), '12345 · 22,4 ans');
 });
 
 test('la casse et les espaces autour du nom sont tolérés', () => {

@@ -65,6 +65,7 @@ test.beforeEach(async ({ page, request }) => {
 
 test.afterEach(async ({ page }) => {
     await putStats(page, DEFAULT_STATS);
+    await page.request.put('/api/settings', { data: { evolution_infos_template: '{date} · {actives}' } });
 });
 
 test('les panneaux Évolution comptent les trois univers et suivent l\'animation', async ({ page }) => {
@@ -287,4 +288,70 @@ test('les configurations nommées retiennent leur mode', async ({ page }) => {
     const stats = (await res.json()).stats;
     return stats.configs.find((c) => c.name === 'De test')?.mode;
   }).toBe('evolution');
+});
+
+test("années de pose et d'archivage, poseurs, nouvelles tuiles et balises", async ({ page }) => {
+    await putStats(page, { enabled: true, panels: [], evolution_panels: [
+        { kind: 'bar', metric: 'pose_year', title: 'Poses annuelles' },
+        { kind: 'bar', metric: 'archive_year', title: 'Archivages annuels' },
+        { kind: 'bar', metric: 'owner', title: 'Les poseurs' },
+        { kind: 'counter', metric: 'summary', title: 'Compteurs',
+            options: { items: ['owners', 'counties', 'oldest', 'best_day'] } },
+    ] });
+    // Modèle de la ligne d'infos avec les nouvelles balises.
+    const tpl = await page.request.put('/api/settings', { data: { evolution_infos_template: '{pic} · {age_moyen}' } });
+    expect(tpl.ok()).toBe(true);
+    await openEvolution(page);
+    const loaded = page.evaluate(() => new Promise((resolve) => {
+        window.addEventListener('mygcflow:evolution-loaded', (e) => resolve(e.detail), { once: true });
+    }));
+    await page.locator('#evolutionCsvInput').setInputFiles([FIXTURE_A, FIXTURE_B]);
+    expect((await loaded).selected).toBe(8);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#animationConfigTab').click();
+    const end = page.locator('#animDateEnd');
+    await end.fill('15/01/2020');
+    await end.dispatchEvent('change');
+
+    // Huit poses en 2020 ; archivages datés de la plage : A02, A05, B02,
+    // tous en 2020. Poseur unique « Testeur » sur les 5 actives du repos.
+    const alt = (title) => page.locator('.stats-panel-alt', { hasText: title });
+    await expect(alt('Poses annuelles')).toContainText('2020 : 8');
+    await expect(alt('Archivages annuels')).toContainText('2020 : 3');
+    await expect(alt('Les poseurs')).toContainText('Testeur : 5');
+    const counters = alt('Compteurs');
+    // Actives au repos : A01 (Finistère), A04 et A06 (Bas-Rhin), B01
+    // (Morbihan), B03 (Haut-Rhin) — 4 départements, un seul poseur.
+    await expect(counters).toContainText('Poseurs différents : 1');
+    await expect(counters).toContainText('Départements : 4');
+    // Doyenne : A01 posée le 01/01/2020. Record : deux poses le 02/01.
+    await expect(counters).toContainText('Plus ancienne cache active : 2020 (1 janv. 2020)');
+    await expect(counters).toContainText('Record de poses sur une journée : 2 (2 janv. 2020)');
+
+    // Ligne d'infos : pic 5 actives, âge moyen 10,8 j → « 11 jours ».
+    await expect(page.locator('#spanInfosTemplate')).toHaveText('5 · 11 jours');
+
+    // La galerie propose les nouvelles entrées en mode Évolution.
+    await page.locator('a[href="#stats"]').click();
+    await page.locator('#btnStatsAdd').click();
+    const menu = page.locator('#statsAddMenu');
+    await expect(menu.locator('[data-stats-add="bar:pose_year"]')).toBeVisible();
+    await expect(menu.locator('[data-stats-add="bar:archive_year"]')).toBeVisible();
+    await expect(menu.locator('[data-stats-add="bar:owner"]')).toBeVisible();
+    await expect(menu.locator('[data-stats-preset="evo-poseurs"]')).toBeVisible();
+    await expect(menu.locator('[data-stats-preset="evo-years"]')).toBeVisible();
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#statsGalleryModal')).toBeHidden({ timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
+
+    // « Compter » : poses cumulées par défaut pour les poses par année,
+    // archivages pour les archivages, actives pour les poseurs.
+    const list = page.locator('#statsPanelList');
+    await list.locator('li', { hasText: 'Poses annuelles' }).locator('[data-action="select"]').click();
+    await expect(page.locator('#selectStatsCounted')).toHaveValue('placed');
+    await list.locator('li', { hasText: 'Archivages annuels' }).locator('[data-action="select"]').click();
+    await expect(page.locator('#selectStatsCounted')).toHaveValue('archived');
+    await list.locator('li', { hasText: 'Les poseurs' }).locator('[data-action="select"]').click();
+    await expect(page.locator('#selectStatsCounted')).toHaveValue('active');
 });

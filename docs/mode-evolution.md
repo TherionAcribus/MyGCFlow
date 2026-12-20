@@ -5,7 +5,9 @@ chaque cache apparaît à sa date de placement et disparaît à sa date
 d'archivage. La ligne d'informations en bas de carte est un **modèle libre**
 (onglet Style, cible Infos, champ « Ligne d'informations ») : texte libre et
 balises `{date}`, `{actives}` (présentes à la date courante), `{placees}` et
-`{archivees}` (cumuls), `{total}` (taille de la sélection), persistées dans
+`{archivees}` (cumuls), `{pic}` (plus haut du compteur d'actives, constant),
+`{age_moyen}` (âge moyen des actives à la date, « 3,2 ans »), `{total}`
+(taille de la sélection), persistées dans
 les préférences. C'est
 un mode secondaire, sur une page à part (`/evolution`),
 atteinte par le sélecteur de mode en haut de l'onglet Données

@@ -22,10 +22,12 @@ import {
     dayNumber,
     dayNumberOfDate,
     evolutionActivePeaks,
+    evolutionBestDay,
     evolutionCounterValues,
     evolutionEventsBetween,
     evolutionLineModel,
     evolutionMeanActiveAge,
+    evolutionOldestActive,
     evolutionStateAt,
     evolutionStatusAcc,
     lineMilestones,
@@ -1373,6 +1375,7 @@ function evolutionIndex() {
         features: rows.map((i) => ({
             properties: {
                 cache_type: `T${i}`, country: 'France',
+                owner: ['A', 'A', 'B', ''][i], county: ['75', '75', '92', ''][i],
                 placedDay: base.placed[i], archivedDay: base.archived[i],
             },
         })),
@@ -1561,6 +1564,11 @@ test('évolution : durée de vie — tranches et univers par défaut', () => {
     assert.equal(countedUniverse({ metric: 'lifetime', options: {} }), 'archived');
     assert.equal(countedUniverse({ metric: 'cache_type', options: {} }), 'active');
     assert.equal(countedUniverse({ metric: 'lifetime', options: { counted: 'placed' } }), 'placed');
+    // Poses et archivages par année : les cumuls qui se remplissent en
+    // animant ; la pyramide des âges se choisit avec « Compter ».
+    assert.equal(countedUniverse({ metric: 'pose_year', options: {} }), 'placed');
+    assert.equal(countedUniverse({ metric: 'archive_year', options: {} }), 'archived');
+    assert.equal(countedUniverse({ metric: 'pose_year', options: { counted: 'active' } }), 'active');
 });
 
 test('évolution : durée de vie comptée dans l\'univers archivé', () => {
@@ -1591,6 +1599,73 @@ test('évolution : âge moyen des actives', () => {
     assert.equal(evolutionMeanActiveAge(empty, 0), null);
     // evolutionCounterValues la publie comme les autres chiffres.
     assert.equal(evolutionCounterValues(index, 20, null, ['age_moyen']).age_moyen.value, 9.5);
+});
+
+test('évolution : années de pose et archivage, poseurs — clés et tri', () => {
+    assert.equal(statsKeyOf('pose_year', { placed_year: 2003 }), 2003);
+    assert.equal(statsKeyOf('pose_year', {}), null);
+    assert.equal(statsKeyOf('archive_year', { archived_year: 2011 }), 2011);
+    // Jamais archivée : exclue du décompte (pied « Jamais archivées »).
+    assert.equal(statsKeyOf('archive_year', { archived_year: null }), null);
+    assert.equal(statsKeyOf('archive_year', {}), null);
+    // Années en ordre chronologique (pas par effectif) ; poseurs par effectif.
+    assert.equal(createStatsPanel('bar', 'pose_year', {}).options.sort, 'natural');
+    assert.equal(createStatsPanel('bar', 'archive_year', {}).options.sort, 'natural');
+    assert.equal(createStatsPanel('bar', 'owner', {}).options.sort, 'count');
+});
+
+test('évolution : tuiles poseurs et départements distincts du parc actif', () => {
+    const index = evolutionIndex();
+    // Jour 2 : T0, T1, T2 actives — poseurs A, A, B ; départements 75, 75, 92.
+    const acc = evolutionStateAt(index, ['owner', 'county'], 2);
+    const values = evolutionCounterValues(index, 2, acc.setView('active'), ['owners', 'counties']);
+    assert.equal(values.owners.value, 2);
+    assert.equal(values.counties.value, 2);
+    // Jour 20 : T1 et T3 actives — T3 n'a ni poseur ni département : les
+    // valeurs inconnues ne comptent pas parmi les distinctes.
+    const end = evolutionStateAt(index, ['owner', 'county'], 20);
+    const late = evolutionCounterValues(index, 20, end.setView('active'), ['owners', 'counties']);
+    assert.equal(late.owners.value, 1);
+    assert.equal(late.counties.value, 1);
+});
+
+test('évolution : doyenne des actives — avance au fil des archivages, date absolue', () => {
+    const index = evolutionIndex();
+    index.originDay = dayNumber({ y: 2001, m: 3, d: 2 });
+    // Jour 2 : T0 (posée le jour 0) est la doyenne des trois actives.
+    let oldest = evolutionOldestActive(index, 2);
+    assert.equal(oldest.day, index.originDay + 0);
+    assert.equal(oldest.value, 2001);
+    // Jour 3 : T0 archivée — la doyenne devient T1, posée le jour 1.
+    oldest = evolutionOldestActive(index, 3);
+    assert.equal(oldest.day, index.originDay + 1);
+    // Jour 20 : T1 toujours vivante devant T3 — la doyenne ne rajeunit pas.
+    oldest = evolutionOldestActive(index, 20);
+    assert.equal(oldest.day, index.originDay + 1);
+    // Avant le premier jour : pas d'active, pas de doyenne.
+    assert.deepEqual(evolutionOldestActive(index, -1), { value: 0, day: null });
+    // Publiée comme les autres chiffres de tuiles.
+    assert.equal(evolutionCounterValues(index, 3, null, ['oldest']).oldest.day, index.originDay + 1);
+});
+
+test('évolution : record de poses sur une journée — global, premier jour au record', () => {
+    const base = {
+        placed: Int32Array.from([0, 0, 1, 5]),
+        archived: Int32Array.from([EVO_NEVER_DAY, EVO_NEVER_DAY, EVO_NEVER_DAY, EVO_NEVER_DAY]),
+    };
+    const rows = [0, 1, 2, 3];
+    const index = {
+        timeline: buildTimeline(base, rows),
+        features: rows.map((i) => ({ properties: { placedDay: base.placed[i], archivedDay: base.archived[i] } })),
+        originDay: dayNumber({ y: 2004, m: 7, d: 12 }),
+    };
+    const best = evolutionBestDay(index);
+    assert.equal(best.value, 2);                         // deux poses le jour 0
+    assert.equal(best.day, index.originDay + 0);         // premier jour au record
+    assert.equal(ymdOfDay(best.day).y, 2004);
+    // Indifférent au jour affiché, comme le pic d'actives.
+    assert.equal(evolutionCounterValues(index, 5, null, ['best_day']).best_day.value, 2);
+    assert.equal(evolutionCounterValues(index, 0, null, ['best_day']).best_day.value, 2);
 });
 
 // ---------------------------------------------------------------------------

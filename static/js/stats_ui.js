@@ -142,6 +142,11 @@ const PRESETS = {
         ['bar', 'country', { position: { anchor: 'top-right', width: 260 } }],
         ['bar', 'county', { position: { anchor: 'top-right', width: 260 } }],
     ],
+    'evo-years': [
+        ['bar', 'pose_year', { position: { anchor: 'bottom-left', width: 340 } }],
+        ['bar', 'archive_year', { position: { anchor: 'bottom-left', width: 340 } }],
+    ],
+    'evo-poseurs': [['bar', 'owner', { position: { anchor: 'top-right', width: 300 }, options: { sort: 'race', max_items: 8 } }]],
     // Mes poses : trouvailles reçues.
     'poses-overview': [
         ['counter', 'summary', { position: { anchor: 'top-left' }, options: { items: ['total', 'finders', 'favorites', 'caches'] } }],
@@ -905,12 +910,10 @@ function renderForm() {
             wrap.hidden = !(wrap.dataset.statsModes || '').split(' ').includes(mode)
                 || (!evolutionMode && !sourceItems.includes(item));
         }
-        // Libellé selon la source (« Trouvailles » / « DNF » / « Caches posées » /
-        // « Favoris reçus »…).
-        if (sourcesPage) {
-            const label = wrap?.querySelector('label');
-            if (label) label.textContent = pkg.statsCounterLabel?.(item, source) ?? label.textContent;
-        }
+        // Libellé selon la page et la source (« Trouvailles » / « DNF » /
+        // « Caches posées », « Plus ancienne cache active » en Évolution…).
+        const label = wrap?.querySelector('label');
+        if (label) label.textContent = pkg.statsCounterLabel?.(item, source) ?? label.textContent;
         box.checked = (o.items || []).includes(item);
     });
     document.querySelectorAll('#statsPanelForm [data-stats-kind]').forEach((el) => {

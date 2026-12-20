@@ -1013,6 +1013,14 @@ export function defaultStatsPanelTitle(panel) {
             default: break;
         }
     }
+    if (isEvolutionPage()) {
+        switch (panel.metric) {
+            case 'owner': return pkg.t('Poseurs');
+            case 'pose_year': return pkg.t('Poses par année');
+            case 'archive_year': return pkg.t('Archivages par année');
+            default: break;
+        }
+    }
     switch (panel.metric) {
         case 'dt': return pkg.t('Matrice D/T');
         case 'jasmer': return pkg.t('Grille Jasmer');
@@ -1115,6 +1123,7 @@ function labelFor(metric, number) {
             : key === LAB_KEY ? pkg.t('Adventure Lab') : number(DT_LABELS[key]));
     }
     if (metric === 'year') return (key) => String(key);
+    if (metric === 'pose_year' || metric === 'archive_year') return (key) => String(key);
     if (metric === 'month') return (key) => monthNames('short')[key - 1] ?? String(key);
     if (metric === 'weekday') return (key) => weekdayNames('short')[key] ?? String(key);
     if (metric === 'age') return (key) => AGE_LABELS[key]?.() ?? String(key);
@@ -1138,7 +1147,8 @@ function excludedLine(metric, n) {
             return pkg.t('Sans date de trouvaille : ${n}', { n });
         case 'hour': return pkg.t('Sans heure : ${n}', { n });
         case 'attribute': return pkg.t('Sans attribut : ${n}', { n });
-        case 'lifetime': return pkg.t('Jamais archivées : ${n}', { n });
+        case 'lifetime': case 'archive_year': return pkg.t('Jamais archivées : ${n}', { n });
+        case 'pose_year': return pkg.t('Sans date de placement : ${n}', { n });
         default: return pkg.t('Sans date : ${n}', { n });
     }
 }
@@ -1300,14 +1310,15 @@ const COUNTER_LABELS = {
         : source === 'owned' ? pkg.t('Jours de pose')
             : source === 'favorites' ? pkg.t('Jours avec favori')
                 : pkg.t('Jours avec trouvaille')),
-    best_day: () => pkg.t('Record sur une journée'),
+    best_day: () => (isEvolutionPage() ? pkg.t('Record de poses sur une journée') : pkg.t('Record sur une journée')),
     streak: () => pkg.t('Plus longue série (jours)'),
     types: () => pkg.t('Types de caches différents'),
     countries: () => pkg.t('Pays'),
     states: () => pkg.t('Régions'),
+    counties: () => pkg.t('Départements'),
     attributes: () => pkg.t('Attributs différents'),
-    owners: () => pkg.t('Propriétaires différents'),
-    oldest: () => pkg.t('Plus ancienne cache trouvée'),
+    owners: () => (isEvolutionPage() ? pkg.t('Poseurs différents') : pkg.t('Propriétaires différents')),
+    oldest: () => (isEvolutionPage() ? pkg.t('Plus ancienne cache active') : pkg.t('Plus ancienne cache trouvée')),
     same_day: () => pkg.t('Trouvées le jour de publication'),
     north: () => pkg.t('Trouvaille la plus au nord'),
     south: () => pkg.t('Trouvaille la plus au sud'),
@@ -2032,14 +2043,20 @@ function buildEvolutionView(panel, source = null) {
             const entry = values[item] || { value: 0 };
             const key = `${panel.id}:c:${item}`;
             const shown = tweens.set(key, Number.isFinite(entry.value) ? entry.value : 0, now);
+            // Doyenne et record de poses : la date du jour en détail, comme
+            // les mêmes tuiles du mode principal. La doyenne est une année :
+            // ni animée ni formatée en nombre.
+            const isDated = (item === 'oldest' || item === 'best_day') && entry.day !== null && entry.day !== undefined;
             return {
                 // Âge moyen : valeur animée en jours, texte en durée ;
                 // « — » tant qu'il n'y a pas d'active.
                 value: item === 'age_moyen'
                     ? meanAgeText(Number.isFinite(entry.value) ? shown : null, number)
-                    : number(Math.round(shown)),
+                    : item === 'oldest'
+                        ? (isDated ? String(entry.value) : '—')
+                        : number(Math.round(shown)),
                 label: COUNTER_LABELS[item](),
-                detail: '',
+                detail: isDated ? formatDay(entry.day) : '',
                 level: panel.options.highlight === 'none' ? 0 : tweens.level(key, now),
             };
         });
@@ -3017,8 +3034,13 @@ function statsPanelCsvEvolution(panel, number, percent) {
         const values = evolutionCounterValues(index, day, acc?.setView('active'), panel.options.items);
         for (const item of panel.options.items) {
             const entry = values[item] || { value: 0 };
-            const value = item === 'age_moyen' ? meanAgeText(entry.value, number) : number(entry.value);
-            push(statsCounterLabel(item), value, '');
+            // Mêmes valeurs qu'à l'écran : la doyenne est une année, la date
+            // du jour part en détail de la doyenne comme du record.
+            const isDated = (item === 'oldest' || item === 'best_day') && entry.day !== null && entry.day !== undefined;
+            const value = item === 'age_moyen' ? meanAgeText(entry.value, number)
+                : item === 'oldest' ? (isDated ? String(entry.value) : '—')
+                    : number(entry.value);
+            push(statsCounterLabel(item), value, isDated ? formatDay(entry.day) : '');
         }
     } else if (panel.kind === 'line') {
         push(pkg.t('Date'), pkg.t('Total'));
