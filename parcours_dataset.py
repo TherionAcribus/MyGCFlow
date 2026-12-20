@@ -11,7 +11,9 @@ l'ordre et des heures, qui se fait côté client (parcours_model.mjs).
   passage ;
 - `lab` : une étape Adventure Lab résolue et datée, clé = `lab:<uuid>`.
   `localTime` : heure locale réelle de la validation quand la source en
-  porte une (`lab_geojson.found_local_time`) ;
+  porte une (`lab_geojson.found_local_time`) ; `country` et `state` :
+  empruntés à la géocache de la base la plus proche, comme en mode Normal
+  (`lab_geojson.compute_borrowed_geo` — les GPX Lab2Gpx n'en portent pas) ;
 - `dnf` : un DNF du joueur, clé = `dnf:<log_id>` — il s'est déplacé, même
   sans trouver. Écarté quand la même cache est trouvée le même jour : la
   trouvaille représente déjà le passage.
@@ -39,7 +41,7 @@ import gc_attributes
 import gps_visits
 import log_store
 import parcours_store
-from lab_geojson import found_local_time
+from lab_geojson import compute_borrowed_geo, found_local_time
 from log_formats import CATEGORY_DNF, CATEGORY_FIND, SOURCE_LOGS, log_category
 from models import CacheRef, CacheWaypoint, Geocache, GpsVisit, LabDiscovery, LogEvent
 
@@ -218,8 +220,14 @@ def _lab_stops(session, start: date, end: date, by_day: dict, counts: dict) -> N
         LabDiscovery.ready_clause(),
         LabDiscovery.found_date >= start,
         LabDiscovery.found_date <= end,
-    )
+    ).all()
+    # Pays et région empruntés à la géocache la plus proche. Recalculé à
+    # chaque fois, comme poses_dataset : la mémorisation de borrowed_geo ne
+    # tient pas compte des lignes passées — un sous-ensemble d'étapes la
+    # remplirait de valeurs incomplètes pour les autres appelants.
+    geo = compute_borrowed_geo(session, rows) if rows else {}
     for row in rows:
+        country, state = geo.get(row.id, (None, None))
         by_day[row.found_date].append({
             'key': f"lab:{row.stage_uuid or row.local_uid}",
             'kind': KIND_LAB,
@@ -236,6 +244,8 @@ def _lab_stops(session, start: date, end: date, by_day: dict, counts: dict) -> N
             'lat': float(row.latitude),
             'logId': None,
             'localTime': found_local_time(row),
+            'country': country,
+            'state': state,
         })
         counts['labs'] += 1
 

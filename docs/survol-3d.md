@@ -33,7 +33,7 @@ Préférence globale `survol3d`, visible en vue 3D seulement :
 
 | Réglage | Effet |
 | --- | --- |
-| Fond de carte | Automatique (photos aériennes IGN si toutes les étapes sont en France, Stadia Outdoors sinon), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
+| Fond de carte | Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
 | Relief, exagération, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
 | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |

@@ -14,7 +14,8 @@ import {
     basemapDef, createSurvolMap, loadMapLibre, skySpec,
 } from './survol3d_map.js';
 import {
-    elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
+    allStopsInFrance, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail,
+    trailProgressAt,
 } from './survol3d_route.mjs';
 import {
     buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, terrainProbe,
@@ -82,13 +83,12 @@ export function createParcours3d(deps) {
     const exaggeration = () => (settings().terrain ? Number(settings().exaggeration) || 1 : 0);
 
     // « Automatique » : photos aériennes IGN si toutes les étapes comptées
-    // sont en France, Stadia Outdoors sinon.
+    // de pays connu sont en France, Stadia Outdoors sinon — une étape Lab
+    // sans pays empruntable ne fait pas tomber le verdict (allStopsInFrance).
     function resolvedBasemap() {
         const wanted = settings().basemap || 'auto';
         if (wanted !== 'auto') return wanted;
-        const counted = (data?.timeline?.stops || []).filter((s) => s.kind !== 'place' && s.kind !== 'base');
-        const inFrance = counted.length > 0 && counted.every((s) => s.country === 'France');
-        return inFrance ? 'ignOrtho' : 'stadiaOutdoors';
+        return allStopsInFrance(data?.timeline?.stops) ? 'ignOrtho' : 'stadiaOutdoors';
     }
 
     function currentBasemapDef() {

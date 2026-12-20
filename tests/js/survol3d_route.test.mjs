@@ -6,7 +6,7 @@ import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
 import { reconstructParcours } from '../../static/js/parcours_scene.mjs';
 import { cameraMotion, createFollowCamera } from '../../static/js/survol3d_camera.mjs';
 import {
-    elevationQuery, elevationTable, timelineSource, timelineTrail, trailProgressAt,
+    allStopsInFrance, elevationQuery, elevationTable, timelineSource, timelineTrail, trailProgressAt,
 } from '../../static/js/survol3d_route.mjs';
 
 const LON_PER_KM = 1 / (111.195 * Math.cos(45 * Math.PI / 180));
@@ -83,4 +83,22 @@ test('caméra sur la chronologie : pose déterministe, glissement et rotation bo
     const m = cameraMotion(source, {}, null, { viewPx: 1200 });
     assert.ok(m.turn.max <= 6.5, `rotation ${m.turn.max}`);
     assert.ok(m.pan.p95 < 0.5, `glissement ${m.pan.p95}`);
+});
+
+test('fond automatique : en France si toutes les étapes de pays connu y sont', () => {
+    const find = (country) => ({ kind: 'find', country });
+    // Un Lab sans pays (éloigné de toute cache) ne fait pas tomber le
+    // verdict ; les caches étrangères portent leur pays, elles le font
+    // tomber. Lieux et bases ne comptent pas.
+    assert.equal(allStopsInFrance([find('France'), { kind: 'lab', country: null }, find('France')]), true);
+    assert.equal(allStopsInFrance([find('France'), { kind: 'lab' }, find('France')]), true);
+    assert.equal(allStopsInFrance([{ kind: 'place', country: 'Italie' }, { kind: 'base' }, find('France')]), true);
+    assert.equal(allStopsInFrance([find('France'), find('Belgium')]), false);
+    assert.equal(allStopsInFrance([find('France'), { kind: 'lab', country: 'Belgium' }]), false);
+    // Aucun pays connu (Labs éloignés de toute cache) ou aucune étape : le
+    // verdict ne peut pas être rendu, Stadia sert de repli.
+    assert.equal(allStopsInFrance([{ kind: 'lab', country: null }]), false);
+    assert.equal(allStopsInFrance([find('')]), false);
+    assert.equal(allStopsInFrance([]), false);
+    assert.equal(allStopsInFrance(null), false);
 });

@@ -142,6 +142,19 @@ export function timelineSource(timeline, { msPerQuantum = 100, elevations = null
     };
 }
 
+// Verdict « tout en France » du fond de carte automatique (vue 3D) : vrai
+// si toutes les étapes comptées (hors lieux et bases) DONT LE PAYS EST
+// CONNU sont en France, au moins une l'étant. Une étape sans pays — un Lab
+// trop éloigné de toute cache pour lui emprunter le sien — ne fait pas
+// tomber le verdict : une cache étrangère porte presque toujours son pays,
+// elle, et le repli sur Stadia quand aucun pays n'est connu reste
+// conservateur.
+export function allStopsInFrance(stops) {
+    const counted = (stops || []).filter((s) => s.kind !== 'place' && s.kind !== 'base');
+    const known = counted.filter((s) => typeof s.country === 'string' && s.country.length > 0);
+    return known.length > 0 && known.every((s) => s.country === 'France');
+}
+
 // Pastilles des étapes aux couleurs et numéros du thème
 // (`points.parcours_style`, normalisé) : [{ lon, lat, fill, hollow, text,
 // label }] — sans numéro pour les lieux et les bases.

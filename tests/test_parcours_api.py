@@ -411,6 +411,29 @@ class InputsTests(_Base):
         self.patch(f"/api/parcours/{parcours['id']}", {"include_labs": False})
         self.assertEqual(self.inputs(parcours["id"])["days"][0]["stops"], [])
 
+    def test_lab_stops_borrow_country_and_state_from_a_nearby_find(self):
+        # Pays et région d'une étape Lab : ceux de la géocache de la base la
+        # plus proche (≤ 10 km), comme en mode Normal — les GPX Lab2Gpx n'en
+        # portent pas. Le verdict « tout en France » du fond automatique de
+        # la vue 3D et les panneaux Stats en dépendent. Au-delà : inconnu.
+        collection = LabCollection(uid="default", revision=1)
+        db.session.add(collection)
+        db.session.flush()
+        common = dict(collection_id=collection.id, coordinate_status=LabDiscovery.COORD_RESOLVED,
+                      adventure_title="Aventure", found_date=date(2025, 7, 12))
+        db.session.add(LabDiscovery(local_uid="l1", stage_uuid="u1", stage_title="Près",
+                                    latitude=45.301, longitude=5.301, **common))
+        db.session.add(LabDiscovery(local_uid="l2", stage_uuid="u2", stage_title="Loin",
+                                    latitude=46.5, longitude=6.5, **common))
+        db.session.add(Geocache(gc_code="GCNEAR", cache_name="Proche", latitude=45.3, longitude=5.3,
+                                found=True, country="France", state="Isère",
+                                date_find=datetime(2020, 1, 1)))
+        db.session.commit()
+        parcours = self.create(date_end="2025-07-12")
+        stops = {s["key"]: s for s in self.inputs(parcours["id"])["days"][0]["stops"]}
+        self.assertEqual((stops["lab:u1"]["country"], stops["lab:u1"]["state"]), ("France", "Isère"))
+        self.assertEqual((stops["lab:u2"]["country"], stops["lab:u2"]["state"]), (None, None))
+
     def test_stop_positions_follow_cache_position(self):
         # Fiches lues par le favori : publiées + corrigées (mystery résolue),
         # publiées seules, position saisie à la main.

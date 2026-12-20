@@ -726,6 +726,10 @@ parcours_dataset.py) viennent du My Finds, sinon de la fiche relue par la
 collecte geocaching.com (`cache_ref` ; pays, région et attributs lus par le
 favori depuis 2026-12-08) — une cache absente du My Finds (DNF, trouvaille
 plus récente que le fichier) n'a ni pays ni attributs avant une collecte.
+Pour une étape **Lab** (les GPX Lab2Gpx n'en portent pas), pays et région
+sont empruntés à la géocache de la base la plus proche, comme en mode
+Normal (`compute_borrowed_geo` de lab_geojson.py) ; attributs toujours
+`null`.
 
 ### Altitudes (`elevation.py`, `parcours_elevation.mjs`)
 
