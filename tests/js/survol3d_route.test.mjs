@@ -6,7 +6,7 @@ import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
 import { reconstructParcours } from '../../static/js/parcours_scene.mjs';
 import { cameraMotion, createFollowCamera } from '../../static/js/survol3d_camera.mjs';
 import {
-    allStopsInFrance, elevationQuery, elevationTable, timelineSource, timelineTrail, trailProgressAt,
+    allStopsInFrance, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
 } from '../../static/js/survol3d_route.mjs';
 
 const LON_PER_KM = 1 / (111.195 * Math.cos(45 * Math.PI / 180));
@@ -48,6 +48,16 @@ test('trait : chemins bout à bout, progression de 0 à 1 et croissante', () => 
     const c = timeline.stops.findIndex((s) => s.key === 'C');
     const atC = trailProgressAt(trail, timeline, timeline.stops[c].q + 0.1);
     assert.ok(Math.abs(atC - trail.merc[3] / trail.total) < 1e-9, `${atC}`);
+});
+
+test('marqueurs des étapes : la clé du parcours est portée, pour le clic sur la carte', () => {
+    const timeline = scene();
+    const { result } = reconstructParcours(INPUTS);
+    const markers = stopMarkers(timeline, result.ordered, {});
+    assert.equal(markers.length, timeline.stops.length);
+    for (let i = 0; i < markers.length; i++) {
+        assert.equal(markers[i].key, timeline.stops[i].key, `marqueur ${i}`);
+    }
 });
 
 test('source : durée au rythme de la page, tête sur les étapes, intro jusqu\'à la première', () => {

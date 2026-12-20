@@ -163,7 +163,7 @@ export function stopMarkers(timeline, ordered, style) {
     return (timeline?.stops || []).map((stop) => {
         const paint = stopPaint(stop, style, { dayIndex: stop.day });
         return {
-            lon: stop.lon, lat: stop.lat, fill: paint.fill, hollow: paint.hollow,
+            key: stop.key, lon: stop.lon, lat: stop.lat, fill: paint.fill, hollow: paint.hollow,
             text: paintTextColor(paint), label: labels.get(stop.key) || null,
         };
     });

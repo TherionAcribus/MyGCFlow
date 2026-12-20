@@ -260,7 +260,7 @@ export function createSurvolMap(container, {
         // numérotée par étiquette, un disque sinon.
         setStops(stops) {
             const features = stops.map((stop, index) => {
-                const properties = { fill: stop.fill };
+                const properties = { fill: stop.fill, key: stop.key };
                 if (stop.label) properties.icon = numberImage(map, stop);
                 return { type: 'Feature', id: index, properties, geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] } };
             });

@@ -1353,7 +1353,12 @@ export function createParcoursPlan(deps) {
             const move = deps.button('btn btn-sm btn-outline-light parcours-bubble-move', 'ti-arrows-move',
                 place ? t('Déplacer le repère sur la carte') : t('Corriger la position de l’étape sur la carte'),
                 { text: t('Déplacer') });
-            move.addEventListener('click', done(() => armMove(stop, place)));
+            move.addEventListener('click', done(() => {
+                // Le glisser du repère est un geste de la carte 2D : en vue
+                // 3D, la bascule est rendue d'abord (sans effet en 2D).
+                deps.exit3d?.();
+                armMove(stop, place);
+            }));
             actions.append(move);
         }
         if (isCountedStop(stop) && !place) {
@@ -1857,6 +1862,9 @@ export function createParcoursPlan(deps) {
         render: renderLayer,
         fit: fitParcours,
         popupAt: parcoursPopupAt,
+        // Remplissage de la bulle d'une étape, sorti pour la vue 3D : le
+        // hit-test y est celui de la carte 3D, le contenu est le même.
+        fillStopBubble,
         setVisible: (visible) => {
             parcoursLayer?.setVisible(visible);
             focusLayer?.setVisible(visible);

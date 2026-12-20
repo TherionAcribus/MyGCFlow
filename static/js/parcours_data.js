@@ -2229,6 +2229,8 @@ const view3d = createParcours3d({
     legColor: (k) => playDraw.legTrailColor(k),
     saveSettings: saveSettingsPatch,
     isRecording: () => pkg.isRecordingActive?.() === true,
+    movePopup: (coordinate) => pkg.moveMapPopup?.(coordinate),
+    hidePopup: () => pkg.hideMapPopup?.(),
     t,
 });
 
@@ -2261,12 +2263,8 @@ const planMap = createParcoursPlan({
     pinnedTimeOf, pinStopTime, excludeStop,
     saveOverrides, placeById, updatePlace, pushHistory, deletePlace,
     openStopDetails, adjustmentsLocked,
-    closeDetailsExcept: (key) => {
-        const open = stopsPanel.getEditKey();
-        if (open === null || open === key) return;
-        stopsPanel.setEditKey(null);
-        renderStops();
-    },
+    exit3d: () => { if (view3d.active()) void view3d.setEnabled(false); },
+    closeDetailsExcept,
     getMap: () => pkg.getMap?.(),
     hidePopup: () => pkg.hideMapPopup?.(),
     showPopup: (coordinate, render) => pkg.showMapPopup?.(coordinate, render),
@@ -2282,10 +2280,31 @@ const planMap = createParcoursPlan({
     viaAutoLines: (key) => routing.autoLines(key),
 });
 
+function closeDetailsExcept(key) {
+    const open = stopsPanel.getEditKey();
+    if (open === null || open === key) return;
+    stopsPanel.setEditKey(null);
+    renderStops();
+}
+
 function renderLayer(options) { planMap.render(options); }
 function setHoveredStop(stop) { planMap.setHoveredStop(stop); }
-// Pas de bulle OpenLayers en vue 3D : la carte cliquée est la 3D.
-function parcoursPopupAt(pixel) { return view3d.active() ? null : planMap.popupAt(pixel); }
+// Clic sur la carte : en 2D, les objets du plan ; en 3D, hit-test des étapes
+// rendues par la carte 3D (relief compris) — même bulle, ancrée à la
+// projection de l'étape et suivie aux mouvements de la caméra.
+function parcoursPopupAt(pixel) {
+    if (!view3d.active()) return planMap.popupAt(pixel);
+    const hit = view3d.stopAt(pixel);
+    if (!hit) return null;
+    const stop = stopByKey(hit.key);
+    const map = pkg.getMap?.();
+    if (!stop || !map) return null;
+    closeDetailsExcept(stop.key);
+    el('parcoursStops')?.querySelector(`[data-stop-key="${CSS.escape(stop.key)}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+    view3d.setPopupAnchor(hit.lonlat);
+    return { coordinate: map.getCoordinateFromPixel(hit.px), render: (box) => planMap.fillStopBubble(box, stop) };
+}
 function closeFan() { planMap.closeFan(); }
 
 // --- Relevé (tests) ---------------------------------------------------------------

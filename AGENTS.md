@@ -928,6 +928,28 @@ Autres repères :
   et un échec passager sort en 503, jamais caché. Relevé
   `view3d.tilesErrored`. L'aperçu ne retente pas (la retentative n'est
   qu'à la capture) : une tuile en erreur à l'écran n'y récupère pas.
+  Bulle au clic sur une étape (`popupAt` en 3D) : hit-test sur les
+  positions projetées (`stopAt` dans parcours_3d.js, tolérance 6 px sur
+  les centres des pastilles, `stopPx` du relevé), même bulle qu'en 2D
+  (`fillStopBubble` exposé par parcours_plan.mjs) ancrée à la position
+  projetée de l'étape et re-ancrée à chaque frame tant que la caméra
+  bouge (`moveMapPopup` de mapgl.js) ; fermée à la sortie de la vue et
+  au clic vide. « Déplacer » sort de la vue puis délègue à la 2D.
+  **Projection du relief (leçon 2026-12-20)** : `map.project(lngLat)`
+  de MapLibre 5 EST terrain-aware (`locationToScreenPoint` consulte
+  l'altitude via `_pixelMatrix3D`, exagération comprise) MAIS se dégrade
+  SILENCIEUSEMENT à plat tant que les tuiles de relief couvrant le point
+  ne sont pas chargées (altitude lue 0) — jusqu'à ~30 px d'écart vertical
+  sur une étape. Les marqueurs, eux, s'élèvent dès le premier rendu du
+  relief : cliquer tôt sur `stopPx` manque la cible. Un test qui clique
+  une étape doit attendre la stabilisation de `stopPx` (deux relevés
+  identiques à ~400 ms d'intervalle, cf. la spec « clic sur une étape »).
+  Autres pièges mesurés : les moteurs de page sont `Object.freeze`
+  (monkey-patcher `popupAt` pour sonder échoue en silence — instrumenter
+  le code à la place) ; la bulle (ol.Overlay `stopEvent: true`) avale
+  les clics qui tombent sur elle — un « clic vide » de test doit être
+  vérifié sur le canevas (`elementFromPoint` retourne
+  `maplibregl-canvas`), pas sur la bulle ni les panneaux.
   Caches de tuiles bornés (tilecache.py, tests/test_tilecache.py) :
   `survol3d_tiles/` (500 Mo, `MYGCFLOW_IGN_CACHE_MAX_MB`) et
   `elevation_tiles/` (200 Mo, `MYGCFLOW_ELEVATION_CACHE_MAX_MB` — aussi les

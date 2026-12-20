@@ -685,6 +685,7 @@ export function createParcours3d(deps) {
                 });
                 restoreOl = setOlAside(olMap);
                 basemapShown = resolvedBasemap();
+                survolMap.map.on('move', trackPopupAnchor);
                 await survolMap.ready;
                 applySettings();
                 applyData();
@@ -726,6 +727,21 @@ export function createParcours3d(deps) {
         } : null;
     }
 
+    // Bulle d'une étape ouverte en vue 3D : [lon, lat] de l'étape, reprojetée
+    // à chaque mouvement de la caméra pour que la bulle la suive (le
+    // positionnement d'OpenLayers est géographique, la conversion passe par
+    // le pixel de la carte 3D — le reste est affaire de moveMapPopup).
+    let popupAnchor = null;
+
+    function trackPopupAnchor() {
+        if (!popupAnchor || !survolMap) return;
+        const olMap = deps.getMap();
+        if (!olMap) return;
+        const p = survolMap.map.project(popupAnchor);
+        if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return;
+        deps.movePopup?.(olMap.getCoordinateFromPixel([p.x, p.y]));
+    }
+
     function exit() {
         if (!active) return;
         active = false;
@@ -737,6 +753,10 @@ export function createParcours3d(deps) {
         terrainCeiling = null;
         preparedKey = null;
         tileRetries.clear();
+        // Bulle d'une étape ouverte : son ancre projetée ne veut plus rien
+        // dire sur la carte 2D retrouvée.
+        popupAnchor = null;
+        deps.hidePopup?.();
         deps.getMap()?.un('change:size', onOlResize);
         restoreOl?.();
         restoreOl = null;
@@ -896,6 +916,29 @@ export function createParcours3d(deps) {
         },
         playbackRate,
         prepare,
+        // Clic en vue 3D : l'étape rendue sous le pixel (hit-test de ce qui
+        // est dessiné, relief compris — marqueurs numérotés ou disques), avec
+        // sa clé et sa projection — ou null.
+        stopAt(pixel) {
+            if (!active || !survolMap || !data) return null;
+            const pad = 6;
+            const features = survolMap.map.queryRenderedFeatures(
+                [[pixel[0] - pad, pixel[1] - pad], [pixel[0] + pad, pixel[1] + pad]],
+                { layers: ['stops', 'stop-numbers'] },
+            );
+            const key = features?.[0]?.properties?.key;
+            if (!key) return null;
+            const stop = data.timeline.stops.find((s) => s.key === key);
+            if (!stop) return null;
+            const p = survolMap.map.project([stop.lon, stop.lat]);
+            if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return null;
+            return { key, lonlat: [stop.lon, stop.lat], px: [p.x, p.y] };
+        },
+        // Bulle ouverte sur l'étape à [lon, lat] : sa projection est suivie
+        // aux mouvements de la caméra (trackPopupAnchor, abonné à la carte).
+        setPopupAnchor(lonlat) {
+            popupAnchor = lonlat;
+        },
         // Crochet `beforePlay` : la préparation si elle est demandée.
         beforePlay() {
             if (!active || settings().prepare === false) return null;

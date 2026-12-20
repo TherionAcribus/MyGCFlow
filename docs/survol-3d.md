@@ -62,7 +62,6 @@ l'autre.
 
 ## Limites connues
 
-- Pas de bulles au clic sur les étapes en vue 3D.
 - L'aperçu de fiche de l'onglet Style › Fiches n'apparaît pas en vue 3D
   (il vit sur une couche de la carte 2D) : la lecture, elle, montre les
   fiches.
@@ -80,6 +79,12 @@ l'autre.
   restituées, crochets du moteur de la page (caméra, `playbackRate`,
   `beforePlay`, `captureReady`, `forcesImageCapture`, `attributionText`),
   réglages, relevé `getParcoursSnapshot().view3d`.
+- Bulle au clic sur une étape : même bulle qu'en 2D (heure épinglée, photos,
+  actions) par hit-test sur les positions projetées (`stopAt`, tolérance
+  6 px), ancrée à la position projetée de l'étape et re-suivie à chaque
+  frame pendant que la caméra bouge ; fermée au clic vide comme à la sortie
+  de la vue. « Déplacer » n'y a pas de sens (édition 2D) : l'action sort de
+  la vue 3D puis délègue à la 2D.
 - `static/js/survol3d_map.js` (carte MapLibre), `survol3d_camera.mjs`
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction

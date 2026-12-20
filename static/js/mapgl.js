@@ -1103,6 +1103,15 @@ export function hideMapPopup() {
     hidePopup();
 }
 
+// Bulle ouverte déplacée à une autre coordonnée — suivi de l'ancre d'une
+// étape en vue 3D (reprojetée aux mouvements de la caméra 3D). Sans effet
+// tant que la bulle est fermée : inutile de désabonner le suivi.
+export function moveMapPopup(coordinate) {
+    if (!popupEl?.classList.contains('is-visible') || !coordinate) return false;
+    openPopupAt(coordinate);
+    return true;
+}
+
 function sanitize(v){
     if (v == null) return '';
     return String(v).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

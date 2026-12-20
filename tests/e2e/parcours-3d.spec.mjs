@@ -577,6 +577,92 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('clic sur une étape en 3D : bulle ouverte, suivie à la caméra, « Déplacer » sort de la vue', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).stopPx?.length || 0, { timeout: 60_000 }).toBeGreaterThan(0);
+    // Projection stabilisée : tant que les tuiles de relief montent, la
+    // consultation d'altitude de map.project retourne 0 et les positions
+    // sont encore à plat — cliquer là où le marqueur sera, pas où il n'est
+    // pas encore. Positions lues deux fois à 400 ms d'intervalle, égales.
+    await expect.poll(async () => {
+      const a = JSON.stringify((await view3d(page)).stopPx);
+      await page.waitForTimeout(400);
+      return a === JSON.stringify((await view3d(page)).stopPx);
+    }, { timeout: 30_000, intervals: [500, 800, 1200] }).toBe(true);
+
+    // Clic de la souris à la projection de l'étape `index` (pixels du
+    // viewport → pixels de page par la boîte de la carte).
+    const clickStop = async (index) => {
+      const [px, py] = (await view3d(page)).stopPx[index];
+      const box = await page.locator('#map').boundingBox();
+      await page.mouse.click(box.x + px, box.y + py);
+    };
+    // Un point de la carte éloigné de toute projection d'étape et réellement
+    // sur le canevas (pas sur la bulle, le titre ou un panneau, qui avalent
+    // le clic) : le clic vide, qui doit fermer la bulle.
+    const emptyPoint = async () => {
+      const stops = (await view3d(page)).stopPx;
+      const box = await page.locator('#map').boundingBox();
+      for (let x = 40; x < box.width - 40; x += 60) {
+        for (let y = 40; y < box.height - 40; y += 60) {
+          if (!stops.every(([sx, sy]) => Math.hypot(sx - x, sy - y) > 70)) continue;
+          const onCanvas = await page.evaluate(([cx, cy]) => {
+            const hit = document.elementFromPoint(cx, cy);
+            return hit?.classList?.contains('maplibregl-canvas') === true;
+          }, [box.x + x, box.y + y]);
+          if (onCanvas) return [box.x + x, box.y + y];
+        }
+      }
+      return [box.x + box.width - 20, box.y + box.height - 20];
+    };
+
+    await clickStop(0);
+    const bubble = page.locator('#gcPopup.is-visible .parcours-bubble');
+    await expect(bubble).toBeVisible({ timeout: 10_000 });
+    expect(await bubble.getAttribute('data-stop-key')).toBeTruthy();
+    await expect(page.locator('#gcPopup .parcours-bubble-move')).toBeVisible();
+
+    // Clic vide : la bulle se ferme.
+    const [ex, ey] = await emptyPoint();
+    await page.mouse.click(ex, ey);
+    await expect(page.locator('#gcPopup.is-visible')).toHaveCount(0);
+
+    // Rouverte puis rotation de la caméra : la bulle reste ouverte et suit
+    // la projection de l'étape — sans suivi, elle resterait à l'ancienne
+    // place, loin de la nouvelle projection.
+    await clickStop(0);
+    await expect(bubble).toBeVisible({ timeout: 10_000 });
+    const before = await page.locator('#gcPopup').boundingBox();
+    const [pxBefore] = (await view3d(page)).stopPx[0];
+    const box = await page.locator('#map').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 260, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.up();
+    // La caméra a bougé : la projection de l'étape a changé.
+    await expect.poll(async () => (await view3d(page)).stopPx[0][0], { timeout: 10_000 }).not.toBe(pxBefore);
+    await expect(page.locator('#gcPopup.is-visible')).toHaveCount(1);
+    const [nx, ny] = (await view3d(page)).stopPx[0];
+    const after = await page.locator('#gcPopup').boundingBox();
+    const boxAfter = await page.locator('#map').boundingBox();
+    const popupCx = after.x - boxAfter.x + after.width / 2;
+    const popupCy = after.y - boxAfter.y + after.height / 2;
+    expect(Math.hypot(popupCx - nx, popupCy - ny)).toBeLessThan(160);
+    expect(Math.hypot(before.x - after.x, before.y - after.y)).toBeGreaterThan(40);
+
+    // « Déplacer » : sortir de la vue 3D, qui ne permet pas le geste.
+    await page.locator('#gcPopup .parcours-bubble-move').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 30_000 }).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
   test('export depuis l’onglet Export : image par image imposé, carte 3D filmée, chapitres', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);
