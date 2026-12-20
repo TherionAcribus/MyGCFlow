@@ -11,23 +11,15 @@ Trois questions à trancher avant tout chantier :
 2. s'enregistre-t-il en vidéo, en temps réel comme image par image ?
 3. performances et volume de tuiles sont-ils acceptables ?
 
-## Lancer
+## Devenir du prototype
 
-Page autonome `/proto/survol-3d` (paramètres facultatifs :
-`?parcours=<id>&day=<index>&basemap=<id>`, `pdb=1` pour comparer avec
-`preserveDrawingBuffer`). Aucun lien dans l'interface.
-
-| Fichier | Rôle |
-| --- | --- |
-| `blueprints/proto3d.py` | page + tuiles de relief `/proto/terrain/{z}/{x}/{y}.png` + relais IGN `/proto/tiles/ign/<couche>/{z}/{x}/{y}` (cache disque `proto_tiles/`) |
-| `elevation.py` › `terrain_tile_png` | tuile Terrarium, même source et même cache disque que les profils d'altitude |
-| `templates/proto_survol3d.html` | page (non traduite) |
-| `static/js/proto3d.js` | carte MapLibre, lecture, mesures, deux essais de capture |
-| `static/js/proto3d_path.mjs` | pur : polyligne, minutage, caméra, altitudes, éclairage selon l'heure |
-| `static/vendor/maplibre/` | MapLibre 5.24.1 (BSD-3, ~1 Mo) |
-| `tests/js/proto3d_path.test.mjs` | tests unitaires du module pur |
-| `tests/test_proto3d.py` | relais IGN (cache disque, refus hors grille, échecs) |
-| `tests/e2e/proto-survol3d.spec.mjs` | lecture complète + deux captures ; `PROTO3D_GPU=1` = vraie carte graphique |
+Le prototype (page `/proto/survol-3d`, `proto3d.js`, `proto3d_path.mjs`) a
+été **retiré au lot 7** de `MyGCFlow_Plan_Survol_3D.md`, après la fusion du
+survol dans la page Parcours (bouton « Vue 3D », doc `docs/survol-3d.md`).
+Ses modules utiles vivent dans `survol3d_camera.mjs` (caméra) et
+`survol3d_map.js` (carte) ; ses tests de caméra dans
+`tests/js/survol3d_camera.test.mjs`. Les mesures ci-dessous restent la
+référence ; les bancs du prototype ne sont plus exécutables tels quels.
 
 Le parcours est reconstruit par les modules purs existants
 (`reconstructWithEvidence`, tracés prévus, points de passage) : traces GPS

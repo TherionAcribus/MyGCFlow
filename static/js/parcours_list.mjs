@@ -188,12 +188,6 @@ export function createParcoursList(deps) {
         const collapsible = activeId != null && count > 1;
         const collapsed = collapsible && !listExpanded;
         el('parcoursList')?.classList.toggle('is-collapsed', collapsed);
-        // Survol 3D : le parcours ouvert.
-        const survol = el('btnParcoursSurvol');
-        if (survol) {
-            survol.hidden = activeId == null;
-            if (activeId != null) survol.href = `/parcours/survol?id=${encodeURIComponent(activeId)}`;
-        }
         const toggle = el('btnParcoursSwitch');
         if (!toggle) return;
         toggle.hidden = !collapsible;

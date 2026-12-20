@@ -1,6 +1,6 @@
 // Suivi d'une tâche de fond du serveur (/tasks/<id>, task_manager.py)
-// jusqu'à sa fin : assemblage vidéo de la carte (mapgl.js) et du survol 3D
-// (survol3d_export.js). Sans index.js : traduction et journal injectés.
+// jusqu'à sa fin (assemblage vidéo de mapgl.js). Sans index.js : traduction
+// et journal injectés, utilisable par une page qui ne charge pas la carte.
 
 import { fetchWithTimeout, FETCH_TIMEOUTS } from './fetch_with_timeout.mjs';
 

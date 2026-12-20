@@ -1026,7 +1026,6 @@ def coerce_parcours_photo_display(value, current: dict | None = None) -> dict:
 # étapes sont en France, Stadia Outdoors sinon.
 SURVOL3D_BASEMAPS = ("auto", "ignOrtho", "ignPlan", "stadiaOutdoors", "stamenTerrain", "eoxSatellite2016")
 SURVOL3D_ORIENTATIONS = ("follow", "north")
-SURVOL3D_RESOLUTIONS = ("720", "1080", "1440")
 SURVOL3D_DEFAULTS = {
     # Vue 3D de la page Parcours active (bascule de la barre d'outils).
     "enabled": False,
@@ -1042,11 +1041,11 @@ SURVOL3D_DEFAULTS = {
     "orientation": "follow",
     "prepare": True,
     "hold_tiles": True,
-    "resolution": "1080",
+    # Globe (projection) : vue d'ensemble et longs trajets d'un voyage.
+    "globe": False,
 }
-_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS,
-                     "resolution": SURVOL3D_RESOLUTIONS}
-_SURVOL3D_FLAGS = ("enabled", "terrain", "hillshade", "sky", "lighting", "auto_zoom", "prepare", "hold_tiles")
+_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS}
+_SURVOL3D_FLAGS = ("enabled", "terrain", "hillshade", "sky", "lighting", "auto_zoom", "prepare", "hold_tiles", "globe")
 _SURVOL3D_NUMBERS = {
     "exaggeration": ((0.5, 3.0), lambda v: round(float(v), 1)),
     "pitch": ((0, 80), int),

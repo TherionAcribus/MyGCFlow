@@ -35,7 +35,7 @@ const savedSurvol = async (request) => (await (await request.get('/api/settings'
 test.describe('page Parcours, vue 3D', () => {
   test.beforeEach(async ({ request }) => { await cleanUp(request); });
   test.afterEach(async ({ request }) => {
-    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow' } } });
+    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false } } });
     await cleanUp(request);
   });
 
@@ -288,6 +288,43 @@ test.describe('page Parcours, vue 3D', () => {
     // Fin : retour au repos, densité de l'écran retrouvée.
     const rest = await view3d(page);
     expect(rest.playing).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  test('trait coloré par journée, globe, ancienne vue dédiée redirigée', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    expect((await view3d(page)).trailColors).toBeNull();
+    // Style du thème remplacé en mémoire (comme l'onglet Style) : la 3D le
+    // suit à la prochaine image de lecture.
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.options.point.parcoursStyle = { ...(app.options.point.parcoursStyle || {}), trail_color_by: 'day' };
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, 1 + window.getParcoursSnapshot().timeline.quanta - 2));
+    });
+    // Deux journées : deux couleurs de trait.
+    await expect.poll(async () => (await view3d(page)).trailColors?.length ?? 0, { timeout: 30_000 }).toBe(2);
+    await page.locator('#btnQuickStop').click();
+
+    // Globe : réglage enregistré, projection de la carte 3D.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await page.locator('#p3dGlobe').check();
+    await expect.poll(async () => (await (await request.get('/api/settings')).json()).survol3d.globe).toBe(true);
+    await expect.poll(async () => (await view3d(page)).projection).toBe('globe');
+    await page.locator('#p3dGlobe').uncheck();
+    await expect.poll(async () => (await view3d(page)).projection).toBe('mercator');
+
+    // L'ancienne vue dédiée mène à la page Parcours.
+    const old = await request.get('/parcours/survol?id=1', { maxRedirects: 0 });
+    expect(old.status()).toBe(302);
     expect(errors).toEqual([]);
   });
 });

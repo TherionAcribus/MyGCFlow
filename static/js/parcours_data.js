@@ -2225,6 +2225,8 @@ const view3d = createParcours3d({
     getMap: () => pkg.getMap?.(),
     getState: () => ({ timeline, ordered, msPerQuantum: playMsPerDay }),
     getStyle: () => stopStyle(),
+    // Couleur de chaque trajet du trait, comme la lecture 2D.
+    legColor: (k) => playDraw.legTrailColor(k),
     saveSettings: saveSettingsPatch,
     t,
 });

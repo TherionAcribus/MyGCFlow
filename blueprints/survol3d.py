@@ -1,7 +1,6 @@
-"""Survol 3D d'un parcours (MyGCFlow_Plan_Survol_3D.md, MapLibre GL).
+"""Survol 3D d'un parcours (MyGCFlow_Plan_Survol_3D.md, MapLibre GL) : vue 3D
+de la page Parcours (static/js/parcours_3d.js).
 
-Vue dédiée, ouverte depuis la page Parcours : elle relit le parcours par
-l'API existante (entrées, itinéraires en cache seulement) et le rejoue en 3D.
 Le relief vient des tuiles Terrarium servies par le serveur
 (`elevation.terrain_tile_png`), en cache disque comme pour les profils
 d'altitude : la carte WebGL ne peut pas lire les tuiles AWS directement (pas
@@ -17,11 +16,10 @@ import os
 import threading
 
 import requests
-from flask import Blueprint, Response, abort
+from flask import Blueprint, Response, abort, redirect
 
 import elevation
 import paths
-from blueprints.core import render_page
 
 survol3d_bp = Blueprint('survol3d', __name__)
 
@@ -40,9 +38,11 @@ def tiles_dir():
     return paths.data_dir() / 'survol3d_tiles'
 
 
+# Ancienne vue dédiée (lots 1 et 2) : le survol vit désormais dans la page
+# Parcours (bouton « Vue 3D »). Les liens gardés y mènent.
 @survol3d_bp.route('/parcours/survol')
 def survol3d_page():
-    return render_page('survol3d.html', mode='parcours')
+    return redirect('/parcours')
 
 
 @survol3d_bp.route('/survol3d/terrain/<int:z>/<int:x>/<int:y>.png')

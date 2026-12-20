@@ -1,0 +1,80 @@
+# Vue 3D de la page Parcours (survol)
+
+Sur la page `/parcours`, le bouton **Vue 3D** (icône montagne, barre
+d'outils de la carte, `#btnParcours3d`) remplace la carte 2D par une carte
+en relief : la caméra, inclinée, suit le géocacheur sur le terrain — de
+préférence sur photo aérienne. Tout le reste est celui de la page : étapes,
+trajets, rythme, musique, cartons, photos, fiches, panneaux, export.
+
+Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
+2026-12-19). Mesures, pièges et constats du prototype :
+`docs/notes/survol-3d.md`.
+
+## Ce qu'on voit
+
+- **Au repos** : vue d'ensemble inclinée du parcours, trait prévu, étapes
+  aux numéros et couleurs du thème (`points.parcours_style`). La souris
+  oriente, incline et zoome la carte 3D librement.
+- **En lecture** (Prévisualiser, barre de chronologie, « Lire depuis
+  ici ») : la caméra suit la tête ; le trait parcouru, les étapes atteintes
+  et l'éclairage selon l'heure de l'étape suivent la position de lecture.
+  Photos, fiches, cartons, géocacheur (pictogramme ou point du thème) sont
+  dessinés par-dessus, à la place de leur étape **projetée sur le relief**.
+- **Export** (onglet Export) : toujours **image par image**, même si la
+  capture rapide est choisie (un message le signale) — chaque image attend
+  que la carte 3D ait toutes ses tuiles, la vidéo n'a jamais de zone vide.
+  Musique, chapitres des journées, résolution de sortie, écran « Vidéo
+  prête » : ceux de la page. L'attribution peinte dans la vidéo est celle
+  des fonds 3D (IGN ou Stadia, relief).
+
+## Réglages (Animation › Caméra, bloc « Vue 3D »)
+
+Préférence globale `survol3d`, visible en vue 3D seulement :
+
+| Réglage | Effet |
+| --- | --- |
+| Fond de carte | Automatique (photos aériennes IGN si toutes les étapes sont en France, Stadia Outdoors sinon), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
+| Relief, exagération, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
+| Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
+| Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
+| Inclinaison, zoom | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
+| Prendre de la hauteur quand ça va vite | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
+| Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
+| Préparer la carte avant la lecture | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours |
+| Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
+
+La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à
+l'autre.
+
+## Fonds de carte et réseau
+
+- Les tuiles IGN et le relief passent par l'application
+  (`/survol3d/tiles/ign/…`, `/survol3d/terrain/…`) et sont gardés sur
+  disque : un parcours déjà vu se rejoue hors ligne.
+- Stadia : clé facultative de l'application (`stadia_api_key`) ; sans clé,
+  le débit est bridé par Stadia (préparation plus lente).
+- MapLibre GL (~1 Mo, BSD-3) n'est chargé qu'à la première bascule.
+
+## Limites connues
+
+- Pas de bulles au clic sur les étapes en vue 3D.
+- L'aperçu de fiche de l'onglet Style › Fiches n'apparaît pas en vue 3D
+  (il vit sur une couche de la carte 2D) : la lecture, elle, montre les
+  fiches.
+- Les étapes empilées ne forment pas de piles en 3D (perspective) : chaque
+  fiche reste à son étape.
+- Performances mesurées sur une carte graphique récente (RTX 5070 Ti) ; un
+  PC à carte graphique intégrée reste à éprouver.
+
+## Pour les développeurs
+
+- `static/js/parcours_3d.js` : bascule, couches OpenLayers mises de côté et
+  restituées, crochets du moteur de la page (caméra, `playbackRate`,
+  `beforePlay`, `captureReady`, `forcesImageCapture`, `attributionText`),
+  réglages, relevé `getParcoursSnapshot().view3d`.
+- `static/js/survol3d_map.js` (carte MapLibre), `survol3d_camera.mjs`
+  (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
+  trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
+  partagée avec la page).
+- Tests : `tests/js/survol3d_*.test.mjs`, `tests/test_survol3d.py`,
+  `tests/e2e/parcours-3d.spec.mjs` ; pièges e2e dans `AGENTS.md`.

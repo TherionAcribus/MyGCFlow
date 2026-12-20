@@ -42,6 +42,7 @@ const CONTROLS = Object.freeze({
     orientation: { id: 'p3dOrientation', kind: 'select' },
     prepare: { id: 'p3dPrepare', kind: 'check' },
     hold_tiles: { id: 'p3dHoldTiles', kind: 'check' },
+    globe: { id: 'p3dGlobe', kind: 'check' },
 });
 
 const el = (id) => document.getElementById(id);
@@ -188,8 +189,39 @@ export function createParcours3d(deps) {
         }
     }
 
+    // Couleurs du trait par trajet (journée, mode — thème) : [{ at, color }]
+    // aux débuts des trajets, en part du trait (longueur Web Mercator, celle
+    // de `line-progress`).
+    function trailStops() {
+        if (!data?.trail.total) return null;
+        const style = deps.getStyle();
+        if (style.trail_color_by !== 'day' && style.trail_color_by !== 'mode') return null;
+        return data.timeline.legs.map((_, k) => ({
+            at: data.trail.merc[data.trail.legStart[k]] / data.trail.total,
+            color: deps.legColor?.(k) || trailColor(),
+        }));
+    }
+
+    // Étapes et trait aux couleurs du style courant.
+    let styleShown = null;
+    let trailStopsShown = null;
+    function refreshStyle() {
+        styleShown = deps.getStyle();
+        if (!data || !survolMap) return;
+        data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown);
+        survolMap.setStops(data.stops);
+        reachedShown = -1;
+        trailStopsShown = trailStops();
+        survolMap.setTrailStops(trailStopsShown);
+        survolMap.setTrail(data.trail.points, trailColor());
+        survolMap.setProgress(Math.max(0, progressShown));
+    }
+
     function applyData() {
         if (!survolMap) return;
+        styleShown = deps.getStyle();
+        trailStopsShown = trailStops();
+        survolMap.setTrailStops(trailStopsShown);
         survolMap.setTrail(data?.trail.points || [], trailColor());
         survolMap.setStops(data?.stops || []);
         computeOverview();
@@ -265,8 +297,14 @@ export function createParcours3d(deps) {
         reposeLast();
     }
 
+    // Caméra reposée HORS du rendu d'OpenLayers (plafond du relief arrivé,
+    // trajectoire refaite, préparation finie) : les calques 2D (géocacheur,
+    // fiches, photos), projetés avec l'ancienne pose, sont redessinés —
+    // sinon, en pause, ils restaient décalés de la carte 3D.
     function reposeLast() {
-        if (lastFrame) frame(lastFrame.q, lastFrame.leadMs, lastFrame.msPerDay);
+        if (!lastFrame) return;
+        frame(lastFrame.q, lastFrame.leadMs, lastFrame.msPerDay);
+        deps.getMap()?.render();
     }
 
     // Rythme de la page changé (vitesse, durée imposée, musique) : la
@@ -286,6 +324,10 @@ export function createParcours3d(deps) {
     function frame(q, leadMs = 0, msPerDay = null) {
         if (!active || !data || !survolMap) return false;
         ensureRhythm(msPerDay);
+        // Style du thème remplacé (onglet Style, thème chargé) : la lecture 2D
+        // le relit à chaque image ; la 3D aussi (objet normalisé mémoïsé par
+        // identité, cf. stopStyle).
+        if (deps.getStyle() !== styleShown) refreshStyle();
         if (!camera) camera = createFollowCamera(data.source, fullCameraOptions());
         lastFrame = { q, leadMs, msPerDay };
         const k = data.source.msPerQuantum / 1000;
@@ -601,6 +643,7 @@ export function createParcours3d(deps) {
         const values = settings();
         survolMap.setTerrain(exaggeration());
         survolMap.setHillshade(values.hillshade === true);
+        survolMap.setGlobe(values.globe === true);
         survolMap.map.setSky(values.sky === false
             ? { 'atmosphere-blend': 0, 'sky-color': '#000000', 'horizon-color': '#000000', 'fog-color': '#000000', 'fog-ground-blend': 1, 'horizon-fog-blend': 0, 'sky-horizon-blend': 0 }
             : skySpec(null));
@@ -633,6 +676,8 @@ export function createParcours3d(deps) {
                     rebuildCamera();
                 } else if (['pitch', 'zoom', 'auto_zoom', 'orientation'].includes(key)) {
                     rebuildCamera();
+                } else if (key === 'globe') {
+                    applySettings();
                 } else if (key === 'sky' || key === 'lighting') {
                     lastLightQ = -Infinity;
                     if (lastFrame) reposeLast();
@@ -680,10 +725,7 @@ export function createParcours3d(deps) {
             if (active) void refreshData();
         },
         styleChanged() {
-            if (!active || !data) return;
-            data.stops = stopMarkers(data.timeline, deps.getState().ordered, deps.getStyle());
-            survolMap.setStops(data.stops);
-            survolMap.setTrail(data.trail.points, trailColor());
+            if (active) refreshStyle();
         },
         // Relevé pour les tests (getParcoursSnapshot().view3d).
         snapshot() {
@@ -719,6 +761,9 @@ export function createParcours3d(deps) {
                 preparation,
                 terrainCamera: terrainCeiling ? { lowered: terrainCeiling.lowered, minPitch: terrainCeiling.minPitch, current: terrainCeiling.key === terrainKey() } : null,
                 msPerQuantum: data?.source.msPerQuantum ?? null,
+                // Couleurs du trait par trajet (journée, mode), null : une seule.
+                trailColors: trailStopsShown ? [...new Set(trailStopsShown.map((s) => s.color))] : null,
+                projection: map?.getProjection?.()?.type ?? null,
                 error,
             };
         },

@@ -1,8 +1,7 @@
 // Envoi des images d'une capture « images » au serveur (`/upload_images`,
 // lots multipart ; repli image par image sur `/upload_image`), avec nouvels
-// essais. Partagé par la carte (record.js) et le survol 3D
-// (survol3d_export.js) — sans index.js ni DOM : la traduction et la
-// configuration sont injectées.
+// essais. Partagé par record.js et utilisable hors d'index.js : la
+// traduction et la configuration sont injectées.
 
 import { createUploadBatcher, DEFAULT_BATCH_MAX_WAIT_MS, DEFAULT_BATCH_SIZE } from './upload_batcher.mjs';
 import { fetchWithTimeout, FETCH_TIMEOUTS } from './fetch_with_timeout.mjs';

@@ -119,6 +119,37 @@ abandonnée à tort. Densité d'écran rendue à MapLibre au repos. Mesure
 image : carte 3D, titre, ligne d'infos, géocacheur, fiche, attribution
 IGN + relief. Spec : test « export depuis l'onglet Export ».
 
+**Lot 7 — finitions (2026-12-19)** :
+
+- vue dédiée retirée (`survol3d.html`, `survol3d_page.js`,
+  `survol3d_export.js`, `survol3d.css`, bouton `#btnParcoursSurvol`) :
+  `/parcours/survol` redirige vers `/parcours` ; prototype retiré
+  (`/proto/*`, `proto3d*`), ses tests de caméra portés sur une source
+  synthétique (`tests/js/survol3d_camera.test.mjs`) ; réglage
+  `survol3d.resolution` (vue dédiée) retiré ;
+- globe (`survol3d.globe`, case `#p3dGlobe`) ; trait coloré par journée ou
+  par mode comme la 2D (`legTrailColor` de parcours_play.mjs, dégradé
+  `coloredProgressGradient` à seuils strictement croissants) ;
+- la 3D suit un style de thème remplacé à la prochaine image (comme la
+  lecture 2D) ; caméra reposée hors du rendu OpenLayers (plafond du relief
+  arrivé…) → les calques 2D sont redessinés (`reposeLast` → `render()`) —
+  le géocacheur restait décalé de la carte 3D en pause ;
+- traductions FR/EN/DE (22 textes), doc utilisateur `docs/survol-3d.md`,
+  MapLibre dans `static/vendor/README.md` (BSD-3, chargé à la demande),
+  exécutable : `resource_tree("static")` l'embarque déjà.
+
+Non faits, volontairement :
+
+- freiner AVANT une zone vide (anticipation) : le ralentissement mesuré
+  après coup reste de 0,3 à 1,3 s sur une lecture de 30 s, préparation
+  comprise — gain trop faible pour la complexité ;
+- aperçu de fiche de l'onglet Style › Fiches en 3D (dessiné par la couche
+  du plan, masquée) : la lecture montre bien les fiches ;
+- bulles au clic sur les étapes en 3D.
+
+Reste à l'utilisateur : le test sur un PC à carte graphique intégrée
+(lot 0).
+
 ## 1. Choix
 
 1. **MapLibre GL à côté d'OpenLayers, jamais à sa place.** Chargé seulement

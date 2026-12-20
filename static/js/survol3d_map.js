@@ -70,6 +70,29 @@ export function progressGradient(color, progress) {
     return ['step', ['line-progress'], color, Math.max(progress, 1e-9), 'rgba(0, 0, 0, 0)'];
 }
 
+// Trait parcouru en plusieurs couleurs (par journée, par mode de
+// déplacement) : `stops` = [{ at (part du trait, 0..1), color }] triés, la
+// couleur valant à partir de `at`. Coupé à `progress` comme progressGradient.
+export function coloredProgressGradient(stops, progress) {
+    const p = Math.max(progress, 1e-9);
+    const expr = ['step', ['line-progress'], stops[0]?.color || '#00b8d4'];
+    let last = 0;
+    for (const stop of stops.slice(1)) {
+        // MapLibre exige des seuils strictement croissants : un trajet de
+        // longueur nulle cède sa place au suivant.
+        if (stop.at >= p) break;
+        if (stop.at <= last) {
+            expr[expr.length - 1] = stop.color;
+            continue;
+        }
+        expr.push(stop.at, stop.color);
+        last = stop.at;
+    }
+    if (p > last) expr.push(p, 'rgba(0, 0, 0, 0)');
+    else expr[expr.length - 1] = 'rgba(0, 0, 0, 0)';
+    return expr;
+}
+
 export function skySpec(light) {
     return {
         'sky-color': light?.sky || '#64a0e6',
@@ -174,6 +197,7 @@ export function createSurvolMap(container, {
     if (navigation) map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), navigation);
     if (onError) map.on('error', onError);
     let trailColorNow = trailColor;
+    let trailStops = null;
 
     const api = {
         map,
@@ -218,7 +242,18 @@ export function createSurvolMap(container, {
 
         setProgress(progress) {
             map.setPaintProperty('done-casing', 'line-gradient', progressGradient('#ffffff', progress));
-            map.setPaintProperty('done', 'line-gradient', progressGradient(trailColorNow, progress));
+            map.setPaintProperty('done', 'line-gradient', trailStops && trailStops.length > 1
+                ? coloredProgressGradient(trailStops, progress)
+                : progressGradient(trailColorNow, progress));
+        },
+
+        // Couleurs du trait par trajet ([{ at, color }]), ou null : une seule.
+        setTrailStops(stops) {
+            trailStops = Array.isArray(stops) && stops.length > 1 ? stops : null;
+        },
+
+        setGlobe(on) {
+            map.setProjection({ type: on ? 'globe' : 'mercator' });
         },
 
         // Étapes : [{ lon, lat, fill, label, text, hollow }] — une pastille

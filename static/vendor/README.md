@@ -23,6 +23,7 @@ templates. Aucun fichier n'est modifié par rapport à l'original publié sur np
 | `ol/` | `ol` | 10.6.0 | `ol.css`, `ol.js` |
 | `htmx/` | `htmx.org` | 2.0.10 | `htmx.min.js` |
 | `echarts/` | `echarts` | 6.1.0 | `echarts.min.js`, `i18n/langFR.js` → `langFR.js` (libellés français ; l'anglais est inclus), `LICENSE` + `NOTICE` (Apache 2.0 : à redistribuer avec). Chargé par la seule page Statistiques (`stats_page.html`). |
+| `maplibre/` | `maplibre-gl` | 5.24.1 | `maplibre-gl.js`, `maplibre-gl.css`, `LICENSE.txt` (BSD-3-Clause : à redistribuer avec). Vue 3D de la page Parcours (`parcours_3d.js`) : chargé **à la demande** à la première bascule (`loadMapLibre` de `survol3d_map.js`), jamais par les gabarits. |
 
 `static/js/vendor/html2canvas.min.js` est également vendoré, mais reste à part :
 il n'est pas chargé par les templates, `loadHtml2Canvas()` (dans

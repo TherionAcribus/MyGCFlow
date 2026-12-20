@@ -853,40 +853,34 @@ Autres repères :
   les jours retournés sont partagés, ne pas les modifier. La liste des
   étapes pose `content-visibility: auto` sur `.parcours-day` : les journées
   hors écran ne sont pas rendues.
-- Survol 3D (`/parcours/survol?id=<id>`, MyGCFlow_Plan_Survol_3D.md, notes
-  docs/notes/survol-3d.md) : MapLibre GL, sans carte OpenLayers ni
-  `index.js` — signal `window.mygcflowSurvolReady`, relevé
-  `window.survol3d.snapshot()`. Le relais IGN `/survol3d/tiles/ign/…` va
-  chercher les tuiles CÔTÉ SERVEUR : un spec intercepte
-  `**/survol3d/tiles/**` (et `**/survol3d/terrain/**` + `/api/parcours/
-  elevation` sur le plateau `flat-500.png` — la rampe de run_server.py
-  donne une altitude dépendante du zoom), cf. `offlineMap` de
-  `survol3d.spec.mjs`. Préférence globale `survol3d` à remettre en sortie
-  (PUT des défauts). La reconstruction est celle de la page Parcours
-  (`parcours_scene.mjs`, partagée) ; les itinéraires y sont relus en
-  `cache_only` (jamais d'appel au fournisseur). Le gabarit est mis en cache
-  par le serveur : relancer le serveur de dev après l'avoir modifié, sinon
-  le nouveau script tombe sur l'ancien gabarit.
-  Export : `window.survol3d.exportVideo({ maxSeconds })` (vidéo tronquée
-  pour un spec) ; supprimer le MP4 en sortie (`/api/videos/delete`). La
-  musique et le rythme viennent des préférences `recording` et
-  `parcours_animation` : un spec qui les pose les remet (cf. test
-  « musique et rythme » de `survol3d.spec.mjs`, `wavFile` de wav.mjs).
-  Modules partagés avec la carte depuis ce lot : `frame_upload.mjs`
-  (record.js), `task_poll.mjs` (mapgl.js), `music_plan.mjs` (ui.js — la
-  logique musicale y vit désormais : une règle de musique se change là, pas
-  dans ui.js).
-- Page Parcours en vue 3D (bouton `#btnParcours3d`, parcours_3d.js) :
-  relevé `getParcoursSnapshot().view3d` (`active`, `stops`, `labels`,
-  `olVisibleLayers`, `olActiveInteractions`, `canvas`, `camera`). La vue est
-  une préférence globale retenue (`survol3d.enabled`, rétablie au
-  chargement) : `resetParcoursSettings` la remet à `false` — un spec qui
-  l'allume sans passer par `cleanUp` doit l'éteindre lui-même, sinon les
-  specs suivants démarrent en 3D. Intercepter `**/survol3d/tiles/**`,
-  `**/survol3d/terrain/**` et `/api/parcours/elevation` comme pour la vue
-  dédiée (`offline3d` de `parcours-3d.spec.mjs`). En 3D, toutes les couches
-  OpenLayers sont masquées : un test qui compte les couches visibles ou
-  clique la carte OpenLayers n'a de sens qu'en 2D.
+- Page Parcours en vue 3D (bouton `#btnParcours3d`, parcours_3d.js,
+  docs/survol-3d.md, MyGCFlow_Plan_Survol_3D.md) : carte MapLibre montée
+  dans le viewport OpenLayers ; relevé `getParcoursSnapshot().view3d`
+  (`active`, `stops`, `labels`, `olVisibleLayers`, `olActiveInteractions`,
+  `canvas`, `camera`, `q`, `progress`, `reachedShown`, `head`/`headPx`,
+  `stopPx`, `preparation`, `terrainCamera`). La vue est une préférence
+  globale retenue (`survol3d.enabled`, rétablie au chargement) :
+  `resetParcoursSettings` la remet à `false` — un spec qui l'allume sans
+  passer par `cleanUp` doit l'éteindre lui-même, sinon les specs suivants
+  démarrent en 3D. Le relais IGN `/survol3d/tiles/ign/…` va chercher les
+  tuiles CÔTÉ SERVEUR : intercepter `**/survol3d/tiles/**`, et
+  `**/survol3d/terrain/**` + `/api/parcours/elevation` sur le plateau
+  `flat-500.png` (la rampe de run_server.py donne une altitude dépendante
+  du zoom) — `offline3d` de `parcours-3d.spec.mjs`. En 3D, toutes les
+  couches OpenLayers sont masquées sauf `parcours-head` (`survol3dKeep`,
+  calques 2D) : un test qui compte les couches visibles ou clique la carte
+  OpenLayers n'a de sens qu'en 2D. La caméra 3D ne suit la lecture que
+  si `clock.running` (mapgl.js appelle le crochet `camera` à chaque rendu,
+  repos compris). L'export en 3D passe toujours en image par image
+  (`forcesImageCapture`) ; la musique et le rythme viennent de `recording`
+  et `parcours_animation`, à remettre si un spec les pose. Modules
+  partagés avec la carte : `parcours_scene.mjs` (reconstruction ; les
+  itinéraires y sont relus en `cache_only` hors de la page),
+  `frame_upload.mjs` (record.js), `task_poll.mjs` (mapgl.js),
+  `music_plan.mjs` (ui.js — la logique musicale y vit : une règle de
+  musique se change là, pas dans ui.js). Pipeline « images » : canevas de
+  sortie en groupe, encodage en tâche de fond (`slot.busy`,
+  `awaitImgEncodes`) — un échec d'encodage abandonne l'enregistrement.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

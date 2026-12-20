@@ -2024,7 +2024,15 @@ export function createParcoursPlayDraw(deps) {
         invalidateInfoMemo();
     }
 
+    // Couleur pleine du trait du trajet `legIndex` (journée ou mode selon le
+    // thème) : la même pour la vue 3D (parcours_3d.js).
+    function legTrailColor(legIndex) {
+        const leg = S().timeline?.legs[legIndex];
+        return leg ? trailOptions(legDayIndex(leg), legColorMode(legIndex)).solid : null;
+    }
+
     return {
+        legTrailColor,
         ensureLayers,
         hideLayers,
         layersVisible,

@@ -1,4 +1,4 @@
-"""Survol 3D : page et relais des tuiles IGN (blueprints/survol3d.py)."""
+"""Survol 3D : relais des tuiles IGN, ancienne vue dédiée redirigée (blueprints/survol3d.py)."""
 import os
 import tempfile
 from pathlib import Path
@@ -57,17 +57,14 @@ class IgnTileRelayTest(_Base):
                 self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/500/300").status_code, 404)
         self.assertFalse(Path(self.data.name, "survol3d_tiles").exists())
 
-    def test_prototype_relays_through_the_same_cache(self):
-        with mock.patch.object(survol3d.requests, "get", return_value=_response()) as get:
-            self.assertEqual(self.client.get("/proto/tiles/ign/ortho/14/8460/5700").status_code, 200)
-            self.assertEqual(self.client.get("/survol3d/tiles/ign/ortho/14/8460/5700").status_code, 200)
-        self.assertEqual(get.call_count, 1)
-
-
 class Survol3dPageTest(_Base):
-    def test_page_is_served_under_the_parcours_mode(self):
+    def test_old_dedicated_view_redirects_to_the_parcours_page(self):
+        # La vue dédiée a fusionné dans la page Parcours (bouton « Vue 3D »).
         response = self.client.get("/parcours/survol?id=1")
-        self.assertEqual(response.status_code, 200)
-        html = response.get_data(as_text=True)
-        self.assertIn("survol3d_page.js", html)
-        self.assertIn('id="linkParcoursMode"', html)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/parcours"))
+
+    def test_parcours_page_offers_the_3d_view(self):
+        html = self.client.get("/parcours").get_data(as_text=True)
+        self.assertIn('id="btnParcours3d"', html)
+        self.assertIn('id="parcours3dSettings"', html)
