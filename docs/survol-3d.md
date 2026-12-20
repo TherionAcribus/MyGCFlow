@@ -24,7 +24,9 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
   capture rapide est choisie (un message le signale) — chaque image attend
   que la carte 3D ait toutes ses tuiles, la vidéo n'a jamais de zone vide.
   Elle attend aussi la sonde du relief en cours : l'inclinaison ne saute
-  pas en cours de vidéo. Musique, chapitres des journées, résolution de
+  pas en cours de vidéo. Une tuile en erreur (panne passagère du réseau
+  ou du service) est retentée — sans quoi elle figerait blanche dans
+  toute la vidéo. Musique, chapitres des journées, résolution de
   sortie, écran « Vidéo prête » : ceux de la page. L'attribution peinte
   dans la vidéo est celle des fonds 3D (IGN ou Stadia, relief). La
   bascule 2D/3D est bloquée pendant un enregistrement — la composition
@@ -97,5 +99,12 @@ l'autre.
   pose définitive sont alors demandées. Si la pose a été reposée pendant
   l'attente (`reposeCount`), OpenLayers est redessiné en synchrone —
   sinon les calques 2D de la vidéo garderaient la projection d'avant.
+- Tuiles en erreur retentées à la capture (au plus une fois par tuile et
+  par 20 s) : MapLibre ne les retente jamais de lui-même, et sa
+  retentative fait passer la tuile à `expired` — état que `hasData()`
+  compte « avec données », crash du renderer sur une texture inexistante.
+  Rustine dans `refreshTiles` de `survol3d_map.js` (`hasData` patché).
+  Le relais distingue absence (404 du service, cache négatif mémoire 6 h)
+  et échec passager (503, jamais caché).
 - Tests : `tests/js/survol3d_*.test.mjs`, `tests/test_survol3d.py`,
   `tests/e2e/parcours-3d.spec.mjs` ; pièges e2e dans `AGENTS.md`.

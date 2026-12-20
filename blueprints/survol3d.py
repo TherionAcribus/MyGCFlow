@@ -14,6 +14,7 @@ elles reviennent instantanément, et hors ligne. Licence ouverte Etalab.
 """
 import os
 import threading
+import time
 
 import requests
 from flask import Blueprint, Response, abort, redirect
@@ -56,34 +57,74 @@ def terrain_tile(z, x, y):
     return response
 
 
+# Connexions gardées d'une tuile à l'autre : la préparation d'un parcours en
+# demande des centaines, une poignée de main TLS chacune sinon.
+http = requests.Session()
+
+# Absences légitimes (404 du service — hors de France, fréquent) gardées en
+# mémoire : la couverture ne change pas à l'échelle d'une journée, et la
+# capture retente les tuiles en erreur — sans ce cache négatif, chaque
+# nouvel essai repartirait à la Géoplateforme. Les échecs passagers (réseau,
+# 5xx) n'y entrent jamais : eux méritent la retentative.
+ABSENCE_TTL_S = 6 * 3600
+_absences: dict[tuple[str, int, int, int], float] = {}
+_absences_lock = threading.Lock()
+
+
+def _absent(key):
+    with _absences_lock:
+        at = _absences.get(key)
+        if at is None:
+            return False
+        if at < time.time() - ABSENCE_TTL_S:
+            del _absences[key]
+            return False
+        return True
+
+
+def _note_absent(key):
+    with _absences_lock:
+        if len(_absences) > 10_000:
+            _absences.clear()
+        _absences[key] = time.time()
+
+
 def ign_tile_bytes(layer, z, x, y):
-    """Octets de la tuile IGN (cache disque d'abord), ou None : hors grille,
-    hors couverture (404 du service, fréquent hors de France) ou injoignable."""
+    """Octets de la tuile IGN (cache disque d'abord). Renvoie (data, status) :
+    (octets, 200) ; (None, 404) hors grille, hors couverture ou absence
+    connue ; (None, 503) échec passager — à retenter plus tard."""
     spec = IGN_LAYERS.get(layer)
     if spec is None:
-        return None
+        return None, 404
     wmts_layer, fmt, ext, max_zoom = spec
     if not (0 <= z <= max_zoom) or not (0 <= x < 2 ** z) or not (0 <= y < 2 ** z):
-        return None
+        return None, 404
     cached = tiles_dir() / 'ign' / layer / str(z) / str(x) / f'{y}.{ext}'
     try:
-        return cached.read_bytes()
+        return cached.read_bytes(), 200
     except OSError:
         pass
+    key = (layer, z, x, y)
+    if _absent(key):
+        return None, 404
     params = {
         'SERVICE': 'WMTS', 'REQUEST': 'GetTile', 'VERSION': '1.0.0', 'LAYER': wmts_layer,
         'STYLE': 'normal', 'TILEMATRIXSET': 'PM', 'FORMAT': fmt,
         'TILEMATRIX': z, 'TILEROW': y, 'TILECOL': x,
     }
     try:
-        response = requests.get(IGN_WMTS_URL, params=params, timeout=IGN_TIMEOUT_S,
-                                headers={'User-Agent': elevation.USER_AGENT})
+        response = http.get(IGN_WMTS_URL, params=params, timeout=IGN_TIMEOUT_S,
+                            headers={'User-Agent': elevation.USER_AGENT})
     except requests.RequestException:
-        return None
+        return None, 503
     content_type = response.headers.get('Content-Type', '')
+    # 404 du service : pas d'imagerie ici, une absence pas un échec.
+    if response.status_code == 404:
+        _note_absent(key)
+        return None, 404
     if response.status_code != 200 or not content_type.startswith('image/') \
             or len(response.content) > MAX_TILE_BYTES:
-        return None
+        return None, 503
     data = response.content
     try:
         cached.parent.mkdir(parents=True, exist_ok=True)
@@ -92,14 +133,14 @@ def ign_tile_bytes(layer, z, x, y):
         os.replace(tmp, cached)
     except OSError:
         pass   # cache facultatif : la tuile sert quand même
-    return data
+    return data, 200
 
 
 @survol3d_bp.route('/survol3d/tiles/ign/<layer>/<int:z>/<int:x>/<int:y>')
 def ign_tile(layer, z, x, y):
-    data = ign_tile_bytes(layer, z, x, y)
+    data, status = ign_tile_bytes(layer, z, x, y)
     if data is None:
-        abort(404)
+        abort(status)
     response = Response(data, mimetype=IGN_LAYERS[layer][1])
     response.headers['Cache-Control'] = IMMUTABLE
     return response

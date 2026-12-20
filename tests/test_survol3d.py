@@ -24,7 +24,7 @@ class IgnTileRelayTest(_Base):
         self.addCleanup(patcher.stop)
 
     def test_tile_is_fetched_once_then_served_from_disk(self):
-        with mock.patch.object(survol3d.requests, "get", return_value=_response()) as get:
+        with mock.patch.object(survol3d.http, "get", return_value=_response()) as get:
             first = self.client.get("/survol3d/tiles/ign/ortho/14/8460/5700")
             second = self.client.get("/survol3d/tiles/ign/ortho/14/8460/5700")
         self.assertEqual(first.status_code, 200)
@@ -39,23 +39,38 @@ class IgnTileRelayTest(_Base):
         self.assertTrue(Path(self.data.name, "survol3d_tiles", "ign", "ortho", "14", "8460", "5700.jpg").is_file())
 
     def test_unknown_layer_and_out_of_grid_are_refused_without_request(self):
-        with mock.patch.object(survol3d.requests, "get") as get:
+        with mock.patch.object(survol3d.http, "get") as get:
             for url in ("/survol3d/tiles/ign/scan25/10/1/1", "/survol3d/tiles/ign/plan/20/0/0",
                         "/survol3d/tiles/ign/plan/2/4/0", "/survol3d/tiles/ign/plan/2/0/4"):
                 self.assertEqual(self.client.get(url).status_code, 404, url)
         get.assert_not_called()
 
-    def test_service_failure_is_a_404_and_is_not_cached(self):
+    def test_absence_is_a_cached_404_failure_a_503_never_cached(self):
+        # Absence légitime (404 du service, fréquent hors de France) : 404 au
+        # client, gardée en mémoire — retenter la tuile ne redemande pas le
+        # service.
+        absent = _response(status=404, content=b"", content_type="text/xml")
+        with mock.patch.object(survol3d.http, "get", return_value=absent) as get:
+            self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/500/300").status_code, 404)
+            self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/500/300").status_code, 404)
+        self.assertEqual(get.call_count, 1)
+        self.assertFalse(Path(self.data.name, "survol3d_tiles").exists())
+
+        # Échecs passagers : 503 au client, jamais gardés — la demande
+        # suivante retente le service (et peut réussir).
         failures = [
-            _response(status=404, content=b"", content_type="text/xml"),
+            _response(status=502, content=b"", content_type="text/html"),
             _response(content=b"<ExceptionReport/>", content_type="application/xml"),
             survol3d.requests.ConnectionError("hors ligne"),
         ]
         for failure in failures:
             kwargs = {"side_effect": failure} if isinstance(failure, Exception) else {"return_value": failure}
-            with mock.patch.object(survol3d.requests, "get", **kwargs):
-                self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/500/300").status_code, 404)
-        self.assertFalse(Path(self.data.name, "survol3d_tiles").exists())
+            with mock.patch.object(survol3d.http, "get", **kwargs):
+                self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/501/300").status_code, 503)
+        with mock.patch.object(survol3d.http, "get", return_value=_response()) as get:
+            self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/501/300").status_code, 200)
+        self.assertEqual(get.call_count, 1)
+        self.assertTrue(Path(self.data.name, "survol3d_tiles", "ign", "plan", "10", "501", "300.png").is_file())
 
 class Survol3dPageTest(_Base):
     def test_old_dedicated_view_redirects_to_the_parcours_page(self):

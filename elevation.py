@@ -56,6 +56,10 @@ _lock = threading.Lock()
 _memory: OrderedDict[tuple[int, int, int], bytes] = OrderedDict()
 _failures: dict[tuple[int, int, int], float] = {}
 
+# Connexions gardées d'une tuile à l'autre : les profils et la carte 3D en
+# demandent par lots, une poignée de main TLS chacune sinon.
+http = requests.Session()
+
 
 class ElevationError(ValueError):
     """Requête invalide (code dans args[0])."""
@@ -100,7 +104,7 @@ def _fetch(tile, template: str) -> bytes | None:
     except OSError:
         pass
     try:
-        response = requests.get(source, headers={'User-Agent': USER_AGENT}, timeout=REQUEST_TIMEOUT_S)
+        response = http.get(source, headers={'User-Agent': USER_AGENT}, timeout=REQUEST_TIMEOUT_S)
     except requests.RequestException:
         return None
     if response.status_code != 200 or len(response.content) > MAX_TILE_BYTES:

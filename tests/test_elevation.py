@@ -105,7 +105,7 @@ class ElevationTest(unittest.TestCase):
         response = mock.Mock(status_code=200, content=data)
         os.environ["MYGCFLOW_ELEVATION_TILE_URL"] = "https://tiles.example/{z}/{x}/{y}.png"
         with mock.patch.dict(os.environ, {"MYGCFLOW_DATA_DIR": self.tmp.name}), \
-                mock.patch.object(elevation.requests, "get", return_value=response) as get:
+                mock.patch.object(elevation.http, "get", return_value=response) as get:
             first = elevation.elevations([[5.0, 45.0]])
             self.assertEqual(first["elevations"], [321.0])
             url = get.call_args.args[0]
@@ -120,7 +120,7 @@ class ElevationTest(unittest.TestCase):
     def test_failed_remote_tile_is_not_retried_at_once(self):
         os.environ["MYGCFLOW_ELEVATION_TILE_URL"] = "https://tiles.example/{z}/{x}/{y}.png"
         with mock.patch.dict(os.environ, {"MYGCFLOW_DATA_DIR": self.tmp.name}), \
-                mock.patch.object(elevation.requests, "get",
+                mock.patch.object(elevation.http, "get",
                                   side_effect=elevation.requests.ConnectionError()) as get:
             self.assertEqual(elevation.elevations([[5.0, 45.0]])["unavailable"], 1)
             self.assertEqual(elevation.elevations([[5.0, 45.0]])["unavailable"], 1)
@@ -130,7 +130,7 @@ class ElevationTest(unittest.TestCase):
         os.environ["MYGCFLOW_ELEVATION_TILE_URL"] = "https://tiles.example/{z}/{x}/{y}.png"
         response = mock.Mock(status_code=200, content=b"<html>quota</html>")
         with mock.patch.dict(os.environ, {"MYGCFLOW_DATA_DIR": self.tmp.name}), \
-                mock.patch.object(elevation.requests, "get", return_value=response):
+                mock.patch.object(elevation.http, "get", return_value=response):
             self.assertEqual(elevation.elevations([[5.0, 45.0]])["unavailable"], 1)
         self.assertFalse(Path(self.tmp.name, "elevation_tiles").exists())
 

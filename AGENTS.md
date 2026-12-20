@@ -914,6 +914,20 @@ Autres repères :
   (`fetchElevationChunk`) — la spec le simule par un seuil en points.
   La bascule 2D/3D est bloquée pendant un enregistrement (`isRecording`
   des deps, toast) : la composition des images dépend de la carte filmée.
+  Tuiles en erreur : MapLibre ne les retente jamais de lui-même ;
+  `captureReady` les relance (`refreshTiles` de MapLibre 5) avec au plus
+  une retentative par tuile et par 20 s (`TILE_RETRY_MS`). **Bogue
+  MapLibre 5** : la retentative passe la tuile en erreur à `expired`, que
+  `hasData()` compte « avec données » — le renderer dessine alors une
+  texture inexistante et chaque image jette `reading 'bind'` le temps du
+  rechargement. Rustine dans `refreshTiles` de survol3d_map.js : `hasData`
+  des tuiles en erreur est patché pour ne valoir vrai qu'avec la donnée
+  présente (`texture`/`dem`). Côté relais (blueprints/survol3d.py), une
+  absence légitime (404 du service, hors de France) est gardée en mémoire
+  6 h (`_absences`) — les retentatives ne repartent pas à la Géoplateforme —
+  et un échec passager sort en 503, jamais caché. Relevé
+  `view3d.tilesErrored`. L'aperçu ne retente pas (la retentative n'est
+  qu'à la capture) : une tuile en erreur à l'écran n'y récupère pas.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

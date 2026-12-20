@@ -297,6 +297,58 @@ export function createSurvolMap(container, {
             return uncovered;
         },
 
+        // Tuiles en erreur encore requises à l'écran, par source raster :
+        // { sourceId: [{ z, x, y }] } (ids canoniques, dédupliqués). MapLibre
+        // ne retente jamais une tuile en erreur de lui-même — une panne
+        // passagère figerait la zone blanche, dans la vidéo comme à l'écran.
+        erroredTiles() {
+            const out = {};
+            for (const sourceId of RASTER_SOURCES) {
+                const manager = map.style?.tileManagers?.[sourceId];
+                if (!manager) continue;
+                const seen = new Set();
+                for (const id of manager.getIds()) {
+                    const tile = manager.getTileByID(id);
+                    if (tile?.state !== 'errored') continue;
+                    const c = tile.tileID.canonical;
+                    const key = `${c.z}/${c.x}/${c.y}`;
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    (out[sourceId] ||= []).push({ z: c.z, x: c.x, y: c.y });
+                }
+            }
+            return out;
+        },
+
+        // Nouvel essai de tuiles d'une source (ids canoniques { z, x, y },
+        // API refreshTiles de MapLibre 5). Internes lus comme uncoveredTiles :
+        // un changement d'API MapLibre ne doit pas casser la capture.
+        refreshTiles(sourceId, ids) {
+            try {
+                // Rustine contre un bogue de MapLibre 5 : la retentative
+                // fait passer la tuile en erreur à « expired », état que
+                // hasData() compte comme « avec données » — le renderer
+                // dessine alors sa texture, qui n'existe pas (crash à
+                // chaque image le temps du rechargement). hasData de ces
+                // tuiles est corrigé pour ne valoir « données » qu'avec la
+                // donnée présente — définitif et exact dans tous les états.
+                const manager = map.style?.tileManagers?.[sourceId];
+                if (manager) {
+                    for (const id of manager.getIds()) {
+                        const tile = manager.getTileByID(id);
+                        if (tile?.state !== 'errored' || tile.retryPatch) continue;
+                        tile.retryPatch = true;
+                        tile.hasData = function hasDataPatched() {
+                            if (this.state === 'loaded') return true;
+                            if (this.state === 'reloading' || this.state === 'expired') return Boolean(this.texture || this.dem);
+                            return false;
+                        };
+                    }
+                }
+                map.refreshTiles(sourceId, ids);
+            } catch (err) { console.warn('refreshTiles', err); }
+        },
+
         // Attend que la carte soit au repos (tuiles chargées, transitions
         // finies) ; false au délai dépassé. `draw` est appelé DANS l'événement
         // (ou à l'expiration) : le tampon WebGL est encore celui de l'image

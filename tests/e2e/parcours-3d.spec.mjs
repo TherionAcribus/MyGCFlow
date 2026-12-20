@@ -21,10 +21,13 @@ const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 // réponse d'altitude (sonde du relief interruptible en test — une fonction
 // est relue à chaque requête, pour retarder en cours de test),
 // `elevationReply` remplace la réponse (rejet simulé — reçoit route et
-// points, à charge de répondre).
-async function offline3d(page, { elevationDelayMs = 0, elevationReply = null } = {}) {
+// points, à charge de répondre), `tilesReply` remplace celle des tuiles du
+// fond (reçoit route, à charge de répondre).
+async function offline3d(page, { elevationDelayMs = 0, elevationReply = null, tilesReply = null } = {}) {
   await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TILE, contentType: 'image/png' }));
-  await page.route('**/survol3d/tiles/**', (route) => route.fulfill({ body: BLANK, contentType: 'image/png' }));
+  await page.route('**/survol3d/tiles/**', (route) => tilesReply
+    ? tilesReply(route)
+    : route.fulfill({ body: BLANK, contentType: 'image/png' }));
   await page.route('**/api/parcours/elevation', async (route) => {
     const { points } = route.request().postDataJSON();
     if (elevationReply) return elevationReply(route, points);
@@ -401,6 +404,40 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
     expect((await view3d(page)).error).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('capture : une tuile du fond en erreur est retentée au lieu de figer blanc', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Panne passagère : la première demande de chaque tuile échoue (503 du
+    // relais), les suivantes servent — MapLibre ne retente jamais de
+    // lui-même, la zone figerait blanche dans toute la vidéo.
+    const failed = new Set();
+    await offline3d(page, {
+      tilesReply: async (route) => {
+        const url = route.request().url();
+        if (!failed.has(url)) {
+          failed.add(url);
+          await route.fulfill({ status: 503, body: 'panne' });
+        } else {
+          await route.fulfill({ body: BLANK, contentType: 'image/png' });
+        }
+      },
+    });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    // Tuiles en erreur au montage de la carte — sinon le test ne prouve rien.
+    await expect.poll(async () => (await view3d(page)).tilesErrored ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
+    const after = await page.evaluate(async () => {
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      await engine.captureReady(1);
+      return window.getParcoursSnapshot().view3d.tilesErrored;
+    });
+    expect(after).toBe(0);
     expect(errors).toEqual([]);
   });
 

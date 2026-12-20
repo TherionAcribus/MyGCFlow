@@ -30,6 +30,10 @@ const ELEVATION_CHUNK = 20000;
 // (constante de temps), jamais plus de MAX_HOLD_S d'affilée.
 const MAX_HOLD_S = 3;
 const RATE_TAU_S = 0.18;
+// Nouvel essai d'une tuile en erreur à la capture : au plus une retentative
+// par tuile et par TILE_RETRY_MS, pour ne pas re-temporiser chaque image
+// sur une absence chronique.
+const TILE_RETRY_MS = 20_000;
 
 // Réglages 3D de la page (préférence `survol3d`) : contrôle → clé.
 const CONTROLS = Object.freeze({
@@ -80,6 +84,9 @@ export function createParcours3d(deps) {
     let preparing = false;
     let preparedKey = null;
     let preparation = null;
+    // Dernière retentative par tuile en erreur (`source/z/x/y` → timestamp),
+    // cf. captureReady.
+    const tileRetries = new Map();
 
     const settings = () => ({ ...(window.userSettings?.survol3d || {}) });
     const exaggeration = () => (settings().terrain ? Number(settings().exaggeration) || 1 : 0);
@@ -490,6 +497,29 @@ export function createParcours3d(deps) {
             if (terrainPending === pending) break;
         }
         await survolMap.whenIdle(20_000);
+        // Tuiles en erreur encore requises à l'écran : nouvel essai —
+        // MapLibre ne retente jamais de lui-même, une panne passagère du
+        // relais ou du service figerait la zone blanche dans toute la
+        // vidéo. Borné par tuile (TILE_RETRY_MS) : une absence chronique —
+        // couverture, cache négatif du relais — ne re-temporalise pas
+        // chaque image ; la frame suivante retente ce que celle-ci n'a pas
+        // pu.
+        const now = Date.now();
+        let retried = false;
+        for (const [sourceId, ids] of Object.entries(survolMap.erroredTiles())) {
+            const due = ids.filter(({ z, x, y }) => {
+                const key = `${sourceId}/${z}/${x}/${y}`;
+                if (now - (tileRetries.get(key) || 0) < TILE_RETRY_MS) return false;
+                tileRetries.set(key, now);
+                return true;
+            });
+            if (due.length) {
+                survolMap.refreshTiles(sourceId, due);
+                retried = true;
+            }
+        }
+        if (tileRetries.size > 5000) tileRetries.clear();
+        if (retried) await survolMap.whenIdle(10_000);
         // Pose reposée pendant l'attente : reposeLast a redemandé un rendu
         // d'OpenLayers, asynchrone — les calques 2D (géocacheur, fiches,
         // photos) montreraient l'ancienne projection dans la composition.
@@ -706,6 +736,7 @@ export function createParcours3d(deps) {
         lastFrame = null;
         terrainCeiling = null;
         preparedKey = null;
+        tileRetries.clear();
         deps.getMap()?.un('change:size', onOlResize);
         restoreOl?.();
         restoreOl = null;
@@ -919,6 +950,10 @@ export function createParcours3d(deps) {
                 preparing,
                 preparation,
                 terrainCamera: terrainCeiling ? { lowered: terrainCeiling.lowered, minPitch: terrainCeiling.minPitch, current: terrainCeiling.key === terrainKey() } : null,
+                // Tuiles raster en erreur encore requises à l'écran — la
+                // capture les retente, un nombre durablement non nul est un
+                // signe de panne.
+                tilesErrored: survolMap ? Object.values(survolMap.erroredTiles()).reduce((n, ids) => n + ids.length, 0) : 0,
                 msPerQuantum: data?.source.msPerQuantum ?? null,
                 // Couleurs du trait par trajet (journée, mode), null : une seule.
                 trailColors: trailStopsShown ? [...new Set(trailStopsShown.map((s) => s.color))] : null,
