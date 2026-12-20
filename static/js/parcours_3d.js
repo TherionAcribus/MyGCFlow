@@ -210,6 +210,16 @@ export function createParcours3d(deps) {
         return values;
     }
 
+    // Chargement en cours des altitudes du trait. La trajectoire de la
+    // caméra en dépend — altitude du sol sous la tête (au niveau de la mer
+    // sans elles) et plafond d'inclinaison, dont la sonde ne peut même pas
+    // avoir commencé : attendre `terrainPending` n'y suffit pas. La
+    // préparation et la capture l'attendent donc — sinon les premières
+    // images seraient filmées sans elles, puis altitude et inclinaison
+    // sauteraient à leur arrivée, en cours de lecture ou de vidéo. Résout
+    // dans tous les cas, échec compris : le mode dégradé filme quand même.
+    let elevationsPending = Promise.resolve();
+
     // (Re)lit la chronologie de la page : trait, étapes, altitudes (en tâche
     // de fond : la carte s'affiche sans elles, la vue d'ensemble les prend
     // à leur arrivée).
@@ -218,6 +228,7 @@ export function createParcours3d(deps) {
         const { timeline, ordered, msPerQuantum } = deps.getState();
         if (!timeline?.stops?.length) {
             data = null;
+            elevationsPending = Promise.resolve();
             applyData();
             return;
         }
@@ -229,17 +240,21 @@ export function createParcours3d(deps) {
             elevations: null,
         };
         applyData();
-        try {
-            const table = elevationTable(timeline, await fetchElevations(elevationQuery(timeline)));
-            if (revision !== dataRevision || !data) return;
-            data.elevations = table;
-            data.source = timelineSource(timeline, { msPerQuantum: data.source.msPerQuantum, elevations: table });
-            computeOverview();
-            rebuildCamera();
-            if (!lastFrame) showOverview();
-        } catch (err) {
-            error = `altitudes : ${err.message}`;
-        }
+        const loading = (async () => {
+            try {
+                const table = elevationTable(timeline, await fetchElevations(elevationQuery(timeline)));
+                if (revision !== dataRevision || !data) return;
+                data.elevations = table;
+                data.source = timelineSource(timeline, { msPerQuantum: data.source.msPerQuantum, elevations: table });
+                computeOverview();
+                rebuildCamera();
+                if (!lastFrame) showOverview();
+            } catch (err) {
+                error = `altitudes : ${err.message}`;
+            }
+        })();
+        elevationsPending = loading;
+        await loading;
     }
 
     // Couleurs du trait par trajet (journée, mode — thème) : [{ at, color }]
@@ -558,6 +573,16 @@ export function createParcours3d(deps) {
         if (!active || !survolMap) return;
         const map = survolMap.map;
         if (ratio > 0 && Math.abs(map.getPixelRatio() - ratio) > 1e-3) map.setPixelRatio(ratio);
+        // Altitudes du trait encore en route (export lancé sitôt la vue
+        // ouverte, long voyage à mesurer) : la trajectoire filmée en dépend
+        // — l'altitude de la caméra y serait celle de la mer, sans plafond
+        // d'inclinaison, et tout sauterait à leur arrivée en cours de
+        // vidéo. Attendue avant la sonde : celle-ci ne peut même pas avoir
+        // commencé sans elles, et sa relance est alors prise en charge par
+        // la boucle ci-dessous. Un échec résout aussi : le mode dégradé
+        // filme plutôt que de ne rien produire.
+        await elevationsPending;
+        if (!active || !survolMap) return;
         // Sonde du relief en cours (export lancé avant sa fin, rythme de la
         // capture différent du repos, redimensionnement) : la pose dépend
         // du plafond qu'elle calcule — composer sans elle filmerait
@@ -605,8 +630,12 @@ export function createParcours3d(deps) {
     let cancelPrepare = null;
     async function prepare({ force = false } = {}) {
         if (!active || !data || !survolMap) return null;
-        // La vue peut être fermée pendant l'attente du plafond du relief :
+        // Les poses préparées sont celles de la trajectoire — qui dépend des
+        // altitudes du trait comme le plafond : préparer sans elles
+        // chargerait les tuiles d'une caméra au niveau de la mer, pas de la
+        // lecture réelle. La vue peut être fermée pendant ces attentes :
         // la carte n'existe alors plus — annulée, la lecture ne démarre pas.
+        await elevationsPending;
         await terrainPending;
         if (!active || !survolMap) return false;
         const key = prepareKey();
@@ -1094,9 +1123,14 @@ export function createParcours3d(deps) {
         setPopupAnchor(lonlat) {
             popupAnchor = lonlat;
         },
-        // Crochet `beforePlay` : la préparation si elle est demandée.
+        // Crochet `beforePlay` : la préparation si elle est demandée. Sans
+        // elle, au moins les altitudes du trait — une lecture lancée sitôt
+        // la vue ouverte filmerait sinon la caméra au niveau de la mer,
+        // puis son saut à leur arrivée. Une fois résolue, l'attente est
+        // sans coût ; un échec laisse la lecture démarrer en mode dégradé.
         beforePlay() {
-            if (!active || settings().prepare === false) return null;
+            if (!active) return null;
+            if (settings().prepare === false) return elevationsPending;
             return prepare();
         },
         // Vue 3D retenue (préférence) : rétablie au chargement de la page.

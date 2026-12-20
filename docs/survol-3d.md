@@ -25,8 +25,10 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 - **Export** (onglet Export) : toujours **image par image**, même si la
   capture rapide est choisie (un message le signale) — chaque image attend
   que la carte 3D ait toutes ses tuiles, la vidéo n'a jamais de zone vide.
-  Elle attend aussi la sonde du relief en cours : l'inclinaison ne saute
-  pas en cours de vidéo. Une tuile en erreur (panne passagère du réseau
+  Elle attend aussi les altitudes du parcours et la sonde du relief en
+  cours : altitude et inclinaison de la caméra ne sautent pas en cours
+  de vidéo — un export lancé sitôt la vue ouverte attend donc un peu sa
+  première image. Une tuile en erreur (panne passagère du réseau
   ou du service) est retentée — sans quoi elle figerait blanche dans
   toute la vidéo. Musique, chapitres des journées, résolution de
   sortie, écran « Vidéo prête » : ceux de la page. L'attribution peinte
@@ -120,8 +122,19 @@ l'autre.
   plus de 400 tuiles de relief (`too-many-tiles`) — le client recoupe le
   lot en moitiés contiguës jusqu'à acceptance (`fetchElevationChunk`),
   plutôt que de perdre toutes les altitudes.
-- `captureReady` attend la sonde du relief en cours (`terrainPending`,
-  bouclée tant qu'une reconstruction la relance) AVANT les tuiles : la
+- `captureReady` attend les altitudes du trait (`elevationsPending`,
+  suivie dans `refreshData`) AVANT la sonde du relief, elle-même attendue
+  (`terrainPending`, bouclée tant qu'une reconstruction la relance) AVANT
+  les tuiles. Les altitudes ne sont pas un raffinement : la trajectoire
+  échantillonne l'altitude du sol sous la tête — 0 partout sans elles,
+  la caméra filmerait au niveau de la mer — et la sonde ne peut même pas
+  avoir commencé tant qu'elles ne sont pas là, attendre `terrainPending`
+  n'y suffisait donc pas (première image acceptée sans elles, puis tout
+  sautait à leur arrivée en cours de vidéo — constat 2026-12-20). La
+  promesse résout aussi sur échec : le mode dégradé filme plutôt que de
+  ne rien produire. `beforePlay` attend de même (préparation, ou la
+  seule promesse des altitudes si elle est désactivée) — une lecture
+  lancée sitôt la vue ouverte attend que la caméra soit la bonne. La
   fin de la sonde repose la caméra (`reposeLast`), et les tuiles de la
   pose définitive sont alors demandées. Si la pose a été reposée pendant
   l'attente (`reposeCount`), OpenLayers est redessiné en synchrone —

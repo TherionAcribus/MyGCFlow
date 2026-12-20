@@ -385,6 +385,44 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('capture : une image n’est composée qu’une fois les altitudes du trait arrivées', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Première requête d'altitudes retardée de 4 s, les suivantes libres —
+    // la table du trait n'arrive qu'alors (la sonde, qui la suit, est
+    // rapide), le cas d'un export lancé sitôt la vue ouverte. La
+    // trajectoire filmée dépend de la table : composer sans elle filmerait
+    // la caméra au niveau de la mer et sans plafond, puis tout sauterait
+    // à son arrivée en cours de vidéo.
+    let delayed = false;
+    await offline3d(page, {
+      elevationDelayMs: () => {
+        if (delayed) return 0;
+        delayed = true;
+        return 4000;
+      },
+    });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const outcome = await page.evaluate(async () => {
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      let resolved = false;
+      const capture = engine.captureReady(1).then(() => { resolved = true; });
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const early = { resolved, elevations: window.getParcoursSnapshot().view3d.elevations };
+      await capture;
+      return { early, late: { resolved, elevations: window.getParcoursSnapshot().view3d.elevations } };
+    });
+    // Altitudes encore en route au moment de la mesure — sinon le test ne
+    // prouve rien — et l'image n'autorisée qu'après leur arrivée.
+    expect(outcome.early).toEqual({ resolved: false, elevations: false });
+    expect(outcome.late).toEqual({ resolved: true, elevations: true });
+    expect(errors).toEqual([]);
+  });
+
   test('altitudes : un lot trop étendu est recoupé plutôt que perdu', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);

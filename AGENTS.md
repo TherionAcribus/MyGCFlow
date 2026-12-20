@@ -907,8 +907,17 @@ Autres repères :
   200 ms (`rebuildCameraSoon`) ; le test « curseurs temporisés » compte
   les PUT `/api/settings` et les POST `/api/parcours/elevation` d'un
   glissement de curseur. Capture image par image : `captureReady` attend
-  la sonde du relief en cours (`terrainPending`) AVANT les tuiles — sa
-  fin repose la caméra, et OpenLayers est alors redessiné en synchrone
+  les altitudes du trait (`elevationsPending`, suivie dans `refreshData`)
+  AVANT la sonde du relief en cours (`terrainPending`), elle-même AVANT
+  les tuiles — les altitudes ne sont pas un raffinement : la trajectoire
+  échantillonne l'altitude du sol sous la tête (0 partout sans elles,
+  caméra au niveau de la mer), et la sonde ne peut même pas avoir
+  commencé tant qu'elles ne sont pas là, attendre `terrainPending` n'y
+  suffisait pas (première image acceptée sans elles, saut en cours de
+  vidéo à leur arrivée — constat 2026-12-20). La promesse résout aussi
+  sur échec (mode dégradé) ; `beforePlay` attend de même (préparation,
+  ou la seule promesse des altitudes si elle est désactivée). La fin de
+  la sonde repose la caméra, et OpenLayers est alors redessiné en synchrone
   (`reposeCount`) pour que les calques 2D ne gardent pas la projection
   d'avant ; la spec la déclenche en réglable retard des altitudes
   (fonction lue à chaque requête dans `offline3d`). L'API d'altitudes
