@@ -21,6 +21,7 @@ from flask import Blueprint, Response, abort, redirect
 
 import elevation
 import paths
+import tilecache
 
 survol3d_bp = Blueprint('survol3d', __name__)
 
@@ -33,6 +34,12 @@ IGN_LAYERS = {
 IGN_TIMEOUT_S = 15
 MAX_TILE_BYTES = 4 * 1024 * 1024
 IMMUTABLE = 'public, max-age=604800, immutable'
+
+
+def _cache_cap_bytes() -> int:
+    """Borne du cache de tuiles IGN (éviction des plus anciennes au-delà,
+    tilecache.py) — 500 Mo par défaut, une poignée de grands parcours."""
+    return int(os.environ.get('MYGCFLOW_IGN_CACHE_MAX_MB', '500')) * 1024 * 1024
 
 
 def tiles_dir():
@@ -131,6 +138,7 @@ def ign_tile_bytes(layer, z, x, y):
         tmp = cached.with_name(f'{cached.stem}.{os.getpid()}.{threading.get_ident()}.part')
         tmp.write_bytes(data)
         os.replace(tmp, cached)
+        tilecache.note_write(tiles_dir(), _cache_cap_bytes())
     except OSError:
         pass   # cache facultatif : la tuile sert quand même
     return data, 200

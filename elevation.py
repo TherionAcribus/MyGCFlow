@@ -33,6 +33,7 @@ import requests
 from PIL import Image
 
 import paths
+import tilecache
 from options import REPO_URL
 from version import __version__
 
@@ -51,6 +52,12 @@ MEMORY_TILES = 64
 FAILURE_TTL_S = 60
 USER_AGENT = f"MyGCFlow/{__version__} (altitudes ; +{REPO_URL})"
 _MAX_LAT = 85.05112878
+
+
+def _cache_cap_bytes() -> int:
+    """Borne du cache disque de tuiles d'altitude (éviction des plus anciennes
+    au-delà, tilecache.py) — 200 Mo par défaut, des dizaines de voyages."""
+    return int(os.environ.get('MYGCFLOW_ELEVATION_CACHE_MAX_MB', '200')) * 1024 * 1024
 
 _lock = threading.Lock()
 _memory: OrderedDict[tuple[int, int, int], bytes] = OrderedDict()
@@ -119,6 +126,7 @@ def _fetch(tile, template: str) -> bytes | None:
         tmp = cached.with_name(f'{cached.stem}.{os.getpid()}.{threading.get_ident()}.part')
         tmp.write_bytes(data)
         os.replace(tmp, cached)
+        tilecache.note_write(paths.elevation_tiles_dir(), _cache_cap_bytes())
     except OSError:
         pass   # cache disque facultatif : la tuile sert quand même
     return data
@@ -173,7 +181,7 @@ def terrain_tile_png(z: int, x: int, y: int) -> bytes | None:
     les profils d'altitude), pour un affichage du relief dans le navigateur :
     le seau AWS n'envoie pas d'en-tête CORS, une carte WebGL ne peut pas lire
     ses tuiles directement. None hors grille ou si la tuile est indisponible
-    (prototype du survol 3D, docs/notes/survol-3d.md)."""
+    (relief du survol 3D, docs/survol-3d.md)."""
     if not (0 <= z <= MAX_TERRAIN_ZOOM) or not (0 <= x < 2 ** z) or not (0 <= y < 2 ** z):
         return None
     return _fetch((z, x, y), _template())

@@ -106,5 +106,12 @@ l'autre.
   Rustine dans `refreshTiles` de `survol3d_map.js` (`hasData` patché).
   Le relais distingue absence (404 du service, cache négatif mémoire 6 h)
   et échec passager (503, jamais caché).
+- Caches de tuiles bornés (`tilecache.py`) : les tuiles IGN
+  (`survol3d_tiles/`, 500 Mo) comme celles d'altitude (`elevation_tiles/`,
+  200 Mo — aussi les profils 2D) évincent leurs fichiers les plus
+  anciens quand la capacité est dépassée (jusqu'à 80 %, sans battement) ;
+  une tuile évincée est simplement retéléchargée. Balayage en tâche de
+  fond, au plus toutes les 10 min par cache, déclenché par les écritures.
+  Bornes : `MYGCFLOW_IGN_CACHE_MAX_MB`, `MYGCFLOW_ELEVATION_CACHE_MAX_MB`.
 - Tests : `tests/js/survol3d_*.test.mjs`, `tests/test_survol3d.py`,
   `tests/e2e/parcours-3d.spec.mjs` ; pièges e2e dans `AGENTS.md`.

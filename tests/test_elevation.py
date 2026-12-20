@@ -117,6 +117,17 @@ class ElevationTest(unittest.TestCase):
             self.assertEqual(elevation.elevations([[5.0, 45.0]])["elevations"], [321.0])
             get.assert_not_called()
 
+    def test_eviction_is_notified_on_write(self):
+        data = terrarium_png(lambda px, py: 321)
+        response = mock.Mock(status_code=200, content=data)
+        with mock.patch.dict(os.environ, {"MYGCFLOW_DATA_DIR": self.tmp.name,
+                                          "MYGCFLOW_ELEVATION_TILE_URL": "https://tiles.example/{z}/{x}/{y}.png"}),                 mock.patch.object(elevation.http, "get", return_value=response),                 mock.patch.object(elevation.tilecache, "note_write") as note:
+            elevation.elevations([[5.0, 45.0]])
+        note.assert_called_once()
+        directory, cap = note.call_args.args
+        self.assertEqual(directory, Path(self.tmp.name) / "elevation_tiles")
+        self.assertGreater(cap, 50 * 1024 * 1024)
+
     def test_failed_remote_tile_is_not_retried_at_once(self):
         os.environ["MYGCFLOW_ELEVATION_TILE_URL"] = "https://tiles.example/{z}/{x}/{y}.png"
         with mock.patch.dict(os.environ, {"MYGCFLOW_DATA_DIR": self.tmp.name}), \

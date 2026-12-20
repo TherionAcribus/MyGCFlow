@@ -928,6 +928,15 @@ Autres repères :
   et un échec passager sort en 503, jamais caché. Relevé
   `view3d.tilesErrored`. L'aperçu ne retente pas (la retentative n'est
   qu'à la capture) : une tuile en erreur à l'écran n'y récupère pas.
+  Caches de tuiles bornés (tilecache.py, tests/test_tilecache.py) :
+  `survol3d_tiles/` (500 Mo, `MYGCFLOW_IGN_CACHE_MAX_MB`) et
+  `elevation_tiles/` (200 Mo, `MYGCFLOW_ELEVATION_CACHE_MAX_MB` — aussi les
+  profils 2D) évincent leurs fichiers les plus anciens au-delà de la
+  capacité (jusqu'à 80 %, sans battement), balayage en tâche de fond au
+  plus toutes les 10 min par cache (`note_write` après chaque écriture,
+  synchrone testable en `sweep`) — une tuile évincée est retéléchargée,
+  pas de LRU au contact (toucher chaque tuile lue doublerait les
+  écritures disque).
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

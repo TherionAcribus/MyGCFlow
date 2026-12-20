@@ -748,8 +748,9 @@ d'AWS Open Data (monde entier, sans clé ; altitude = `R × 256 + G + B / 256
 source), interpolation bilinéaire sur les centres de pixels. Seules les
 coordonnées des tuiles partent sur le réseau (une zone d'une dizaine de
 kilomètres, comme un fond de carte). Tuiles gardées sur disque
-(`paths.elevation_tiles_dir()`, `<données>/elevation_tiles/z/x/y.png`, sans
-purge : quelques dizaines de Ko chacune) et les 64 dernières décodées en
+(`paths.elevation_tiles_dir()`, `<données>/elevation_tiles/z/x/y.png`,
+cache borné à 200 Mo avec éviction des plus anciennes — `tilecache.py`,
+`MYGCFLOW_ELEVATION_CACHE_MAX_MB`) et les 64 dernières décodées en
 mémoire ; téléchargement en parallèle (4) ; une tuile en échec n'est pas
 redemandée avant une minute. `MYGCFLOW_ELEVATION_TILE_URL` remplace le
 gabarit (`{z}`, `{x}`, `{y}`) — http(s), ou chemin local lu tel quel (le

@@ -38,6 +38,16 @@ class IgnTileRelayTest(_Base):
         self.assertEqual((params["TILEMATRIX"], params["TILECOL"], params["TILEROW"]), (14, 8460, 5700))
         self.assertTrue(Path(self.data.name, "survol3d_tiles", "ign", "ortho", "14", "8460", "5700.jpg").is_file())
 
+    def test_eviction_is_notified_on_write_not_on_cache_hit(self):
+        with mock.patch.object(survol3d.http, "get", return_value=_response()),                 mock.patch.object(survol3d.tilecache, "note_write") as note:
+            self.client.get("/survol3d/tiles/ign/ortho/14/8460/5700")
+            self.assertEqual(note.call_count, 1)
+            directory, cap = note.call_args.args
+            self.assertEqual(directory, survol3d.tiles_dir())
+            self.assertGreater(cap, 100 * 1024 * 1024)
+            self.client.get("/survol3d/tiles/ign/ortho/14/8460/5700")   # depuis le disque
+            self.assertEqual(note.call_count, 1, "pas de nouvelle écriture, pas de balayage")
+
     def test_unknown_layer_and_out_of_grid_are_refused_without_request(self):
         with mock.patch.object(survol3d.http, "get") as get:
             for url in ("/survol3d/tiles/ign/scan25/10/1/1", "/survol3d/tiles/ign/plan/20/0/0",
