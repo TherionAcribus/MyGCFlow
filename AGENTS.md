@@ -1018,6 +1018,21 @@ Autres repères :
   arrivée depuis 100 ms (`performance.now() - lastFrameAt`). Double-clic
   réaligné à zéro. `camera.pose()` retourne un objet frais à chaque
   appel (trackPoseAt/lerpPose) — mutation sans danger.
+  Le regard libre est retenu par le relief en temps réel (`posePitchCeiling`
+  de survol3d_camera.mjs, appliqué dans `frame`) : le plafond de la
+  trajectoire ne vaut que pour la pose guidée — pivoter déplace la caméra
+  vers un relief jamais sondé, et l'écart d'inclinaison annule le
+  redressement. L'altitude est lue par `map.queryTerrainElevation` — relief
+  RENDU, exagération comprise, cohérent au point visé comme aux échantillons
+  — tuile absente = échantillon ignoré, aucune donnée = pas de contrainte.
+  Derrière la caméra, ce sont les tuiles mères grossières qui répondent
+  (repli de la pyramide) : un monde de test en tuiles y est non
+  déterministe, le test e2e patche `maplibregl.Map.prototype.
+  queryTerrainElevation` (résolution dynamique, vaut pour la carte créée) ;
+  la géométrie est aux tests unitaires. Relevé `lookGuard` du snapshot :
+  plafond calculé et couverture des sondes. Attention au zoom automatique
+  en test : la caméra recule vers 12.4 sur les trajets rapides de la
+  fixture, la portée caméra passe de ~3 km à ~12-19 km.
   Caches de tuiles bornés (tilecache.py, tests/test_tilecache.py) :
   `survol3d_tiles/` (500 Mo, `MYGCFLOW_IGN_CACHE_MAX_MB`) et
   `elevation_tiles/` (200 Mo, `MYGCFLOW_ELEVATION_CACHE_MAX_MB` — aussi les

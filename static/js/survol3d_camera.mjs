@@ -297,6 +297,51 @@ export function pitchCeiling(track, probe, elevations, { marginM = 80, maxPitch 
     return gaussianSmooth(low, sigmaS / track.dt);
 }
 
+// Plafond d'inclinaison pour UNE pose libre (regard libre pendant la lecture) :
+// même géométrie que pitchCeiling, mais calculée à l'instant pour le cap et le
+// zoom réels — le plafond de la trajectoire ne vaut que pour la pose guidée,
+// pivoter le regard y déplace la caméra vers un relief jamais sondé (constat
+// 2026-12-20 : la caméra pouvait rentrer dans une montagne). `queryElev` lit
+// l'altitude du sol à un point [lon, lat] — en pratique
+// map.queryTerrainElevation, relief RENDU exagération comprise, cohérent avec
+// lui-même au point visé comme aux échantillons — et peut renvoyer null (tuile
+// non chargée : échantillon ignoré ; aucune donnée : pas de contrainte).
+export function posePitchCeiling({ center, zoom, bearing, viewH }, queryElev, { samples = 16, marginM = 80, maxPitch = 85 } = {}) {
+    const reach = cameraDistanceM(zoom, center[1], viewH);
+    const back = ((bearing + 180) % 360 + 360) % 360;
+    const xs = [];
+    const grounds = [];
+    let any = false;
+    for (let k = 1; k <= samples; k++) {
+        const x = (reach * k) / samples;
+        const ground = queryElev(offsetPoint(center, back, x));
+        xs.push(x);
+        grounds.push(Number.isFinite(ground) ? ground : null);
+        if (Number.isFinite(ground)) any = true;
+    }
+    const target = queryElev(center);
+    if (!any || !Number.isFinite(target)) return maxPitch;
+    // Comme pitchCeiling : la portée D·sin p dépend de p, quelques passes
+    // suffisent (p ne fait que décroître).
+    let p = maxPitch;
+    for (let pass = 0; pass < 4; pass++) {
+        const span = reach * Math.sin(p * DEG);
+        let limit = maxPitch;
+        for (let k = 0; k < samples; k++) {
+            if (xs[k] > span) break;
+            const ground = grounds[k];
+            if (!Number.isFinite(ground)) continue;
+            const rise = ground + marginM * (xs[k] / reach) - target;
+            if (rise > 0) limit = Math.min(limit, Math.atan(xs[k] / rise) / DEG);
+        }
+        if (limit >= p - 0.01) break;
+        p = limit;
+    }
+    // Plancher comme le plafond de la trajectoire : la contrainte ne prive
+    // jamais de la vue zénithale.
+    return Math.max(5, p);
+}
+
 // Caméra de la lecture : pose fonction du seul instant (pas d'état), donc
 // identique en lecture, après un saut et en capture image par image.
 // L'intro glisse de la vue d'ensemble vers la première pose de la trajectoire.

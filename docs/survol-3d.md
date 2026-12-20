@@ -109,6 +109,11 @@ l'autre.
   (`syncLookInteractions`, `data-playback-state` de `#controlBar`). En
   pause plus aucune image n'est pilotée : la pose est reposée au geste
   (`reposeLast`) dès qu'aucune frame n'est arrivée depuis 100 ms.
+  L'inclinaison de la pose réelle est plafonnée à l'instant par le relief
+  rendu (`posePitchCeiling`, altitude lue par `queryTerrainElevation`,
+  relevé `lookGuard` du snapshot) : pivoter le regard déplace la caméra
+  vers un relief que le plafond de la trajectoire n'a jamais sondé —
+  sans cette retenue, elle pouvait rentrer dans une montagne.
 - `static/js/survol3d_map.js` (carte MapLibre), `survol3d_camera.mjs`
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction

@@ -742,6 +742,65 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('regard libre et relief : la caméra est retenue devant les montagnes', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    // Massifs entourant la plaine du parcours, posés sur queryTerrainElevation
+    // — la méthode est résolue à chaque appel sur le prototype, le patch vaut
+    // pour la carte déjà créée. Un monde en tuiles serait non déterministe :
+    // derrière la caméra, l'altitude est lue dans les tuiles mères grossières
+    // chargées ou non selon le timing (mesuré en sonde, 2026-12-20). Le
+    // contrat vérifié ici est l'intégration : la pose est retenue d'après le
+    // relief lu ; la géométrie elle-même est aux tests unitaires.
+    await page.evaluate(() => {
+      const M = 0.004;
+      const [w, e, s, n] = [6.115 - M, 6.17 + M, 45.855 - M, 45.905 + M];
+      const proto = window.maplibregl.Map.prototype;
+      if (!proto.__testTerrainPatched) {
+        const original = proto.queryTerrainElevation;
+        proto.queryTerrainElevation = function (ll) {
+          if (window.__testTerrainElev) return window.__testTerrainElev(ll);
+          return original.call(this, ll);
+        };
+        proto.__testTerrainPatched = true;
+      }
+      window.__testTerrainElev = (ll) => (ll[0] >= w && ll[0] <= e && ll[1] >= s && ll[1] <= n ? 500 : 8000);
+    });
+    // Lecture en pause au-delà de l'intro : caméra posée par la trajectoire,
+    // inclinaison du réglage (62°, plaine côté sonde du serveur).
+    const q = await page.evaluate(() => Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2]));
+    await page.evaluate(async (q) => {
+      const pkg = await import('/static/js/index.js');
+      pkg.startPausedPreview();
+      pkg.seekAnimationToDate(new Date(2000, 0, 1 + q));
+    }, q);
+    await expect.poll(async () => (await view3d(page)).q, { timeout: 30_000 }).toBeGreaterThanOrEqual(q - 1);
+    const box = await page.locator('#map').boundingBox();
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // Glisser vers le haut : le regard monte vers l'horizon — l'écart est
+    // bien pris (regard libre), mais la pose réelle est retenue par les
+    // massifs : sans le plafond temps réel, la caméra à 62° + l'écart
+    // reculerait DANS le relief qui entoure la plaine.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i++) await page.mouse.move(cx, cy - i * 30, { steps: 2 });
+    await page.mouse.up();
+    const lookPitch = async () => (await view3d(page)).look.pitch;
+    await expect.poll(lookPitch, { timeout: 10_000 }).toBeGreaterThan(10);
+    await expect.poll(async () => (await view3d(page)).camera?.pitch ?? 99, { timeout: 10_000 }).toBeLessThan(50);
+    // Sans la retenue, la pose suivrait le regard : bien au-delà du réglage.
+    expect((await view3d(page)).camera.pitch).toBeLessThan(62 + (await lookPitch()) - 15);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
   test('photos, fiches et géocacheur projetés sur la carte 3D', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);

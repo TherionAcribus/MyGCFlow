@@ -18,7 +18,7 @@ import {
     trailProgressAt,
 } from './survol3d_route.mjs';
 import {
-    buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, terrainProbe,
+    buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
@@ -98,6 +98,9 @@ export function createParcours3d(deps) {
     // sans mémorisation, jumpTo l'effacerait à l'image suivante. Réaligné au
     // double-clic, ignoré à la capture (la vidéo suit la pose guidée).
     let look = { bearing: 0, pitch: 0 };
+    // Relevé du plafond temps réel du regard libre (dernière pose) : mesure
+    // de test — le relief rendu répond-il derrière la caméra ?
+    let lookGuard = null;
     let lastFrameAt = 0;
     let lookDrag = null;         // { pointerId, x, y } pendant le glisser
     let lookObserver = null;
@@ -440,6 +443,28 @@ export function createParcours3d(deps) {
         if (!deps.isRecording?.() && (look.bearing || look.pitch)) {
             pose.bearing += look.bearing;
             pose.pitch = Math.max(0, Math.min(85, pose.pitch + look.pitch));
+            // Le plafond de relief de la trajectoire ne vaut que pour la pose
+            // guidée — cap et inclinaison : pivoter le regard y déplace la
+            // caméra vers un relief jamais sondé, augmenter l'inclinaison
+            // annule le redressement. Plafond recalculé à l'instant pour la
+            // pose réelle, sur le relief rendu (queryTerrainElevation,
+            // exagération comprise) — la caméra ne rentre plus dans une
+            // montagne, quel que soit le cap choisi (constat 2026-12-20).
+            if (exaggeration() > 0) {
+                let queried = 0;
+                let answered = 0;
+                const ceiling = posePitchCeiling(
+                    { center: pose.center, zoom: pose.zoom, bearing: pose.bearing, viewH: survolMap.map.getCanvas().clientHeight || 800 },
+                    (ll) => {
+                        queried++;
+                        const v = survolMap.map.queryTerrainElevation(ll);
+                        if (Number.isFinite(v)) answered++;
+                        return v;
+                    },
+                );
+                lookGuard = { ceiling, queried, answered };
+                pose.pitch = Math.min(pose.pitch, ceiling);
+            }
         }
         survolMap.map.jumpTo(pose);
         const inIntro = t < data.source.introEnd;
@@ -902,6 +927,7 @@ export function createParcours3d(deps) {
         if (!lookPlaybackRunning()) return;
         if (!look.bearing && !look.pitch) return;
         look = { bearing: 0, pitch: 0 };
+        lookGuard = null;
         reposeLast();
         event.preventDefault();
     }
@@ -1194,6 +1220,7 @@ export function createParcours3d(deps) {
                 hostFirst: Boolean(host && host.parentElement?.firstElementChild === host),
                 playing: Boolean(lastFrame),
                 look: { ...look },
+                lookGuard,
                 q: lastFrame?.q ?? null,
                 progress: progressShown,
                 reachedShown,

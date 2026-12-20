@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     angleDelta, buildCameraTrack, cameraDistanceM, cameraMotion, createFollowCamera, frameStats, gaussianSmooth,
-    keyPoses, lightingAt, pitchCeiling, targetZoom, terrainProbe, viewWidthKm,
+    keyPoses, lightingAt, pitchCeiling, posePitchCeiling, targetZoom, terrainProbe, viewWidthKm,
 } from '../../static/js/survol3d_camera.mjs';
 import { groundDistanceKm } from '../../static/js/travel_trail.mjs';
 
@@ -166,4 +166,32 @@ test('relief : la caméra se redresse devant un mur, pas en plaine', () => {
     assert.equal(createFollowCamera(source, { ...opts, pitchCeiling: flat }).pose(15).pitch, 62);
     // Plafond calculé pour d'autres réglages (autre nombre de poses) : ignoré.
     assert.equal(createFollowCamera(source, { ...opts, pitchCeiling: ceiling.slice(1) }).pose(15).pitch, 62);
+});
+
+test('relief : plafond temps réel d\'une pose libre — mur selon le cap, plaine, relief absent', () => {
+    // Pose au centre [6, 45.9], zoom 15, vue de 900 px : portée ~3 km.
+    // La caméra se tient DERRIÈRE le point visé : regarder au nord (bearing 0)
+    // la place au sud, et réciproquement.
+    const pose = { center: [6, 45.9], zoom: 15, viewH: 900 };
+    // Plaine uniforme : aucun cap ne contraint.
+    const flat = () => 500;
+    for (const bearing of [0, 90, 180]) {
+        assert.equal(posePitchCeiling({ ...pose, bearing }, flat), 85);
+    }
+    // Massif au sud (1 200 m au sud du centre, plaine à 500 m au nord).
+    const southWall = (ll) => (ll[1] < 45.9 ? 1200 : 500);
+    // Regarder au nord : la caméra recule au sud, dans le massif → plafonnée.
+    const north = posePitchCeiling({ ...pose, bearing: 0 }, southWall);
+    assert.ok(north < 62 && north > 5, `${north}`);
+    // Regarder au sud : la caméra recule au nord, dans la plaine → libre.
+    assert.equal(posePitchCeiling({ ...pose, bearing: 180 }, southWall), 85);
+    // La contrainte grandit avec l'altitude du massif.
+    const higher = posePitchCeiling({ ...pose, bearing: 0 }, (ll) => (ll[1] < 45.9 ? 2500 : 500));
+    assert.ok(higher < north, `${higher} < ${north}`);
+    // Relief non chargé (tuiles absentes) : pas de contrainte — jamais pire
+    // que sans regard libre.
+    assert.equal(posePitchCeiling({ ...pose, bearing: 0 }, () => null), 85);
+    // Plancher : même un mur infranchissable ne prive pas de la vue zénithale.
+    const pit = (ll) => (Math.abs(ll[0] - 6) < 0.0001 && Math.abs(ll[1] - 45.9) < 0.0001 ? 500 : 4000);
+    assert.equal(posePitchCeiling({ ...pose, bearing: 0 }, pit), 5);
 });
