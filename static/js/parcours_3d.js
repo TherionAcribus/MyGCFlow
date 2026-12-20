@@ -22,6 +22,7 @@ import {
 } from './survol3d_camera.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
+import { showToast } from './notifications.js';
 
 const ELEVATION_CHUNK = 20000;
 // Retenue de la lecture quand une zone de la vue est vide : freinage doux
@@ -516,6 +517,28 @@ export function createParcours3d(deps) {
 
     // --- Bascule ------------------------------------------------------------------
 
+    // WebGL, que la carte 3D exige : sondé avant de poser quoi que ce soit —
+    // le constructeur ne lèverait qu'une erreur générique là où l'indisponible
+    // est le cas courant (carte graphique intégrée ancienne, bureau à distance).
+    function webglAvailable() {
+        try {
+            const canvas = document.createElement('canvas');
+            return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+        } catch (_) {
+            return false;
+        }
+    }
+
+    // Bascule impossible : l'utilisateur est averti, l'erreur relevée, le
+    // bouton revient à son état de repos — setEnabled enregistre alors
+    // `enabled: false`, la préférence ne retente pas à chaque chargement.
+    function enterFailed(message) {
+        error = message;
+        showToast(message, 'error', deps.t('Vue 3D'));
+        syncButton();
+        return false;
+    }
+
     async function enter() {
         if (active) return true;
         if (entering) return entering;
@@ -524,36 +547,52 @@ export function createParcours3d(deps) {
             if (!olMap) return false;
             try {
                 await loadMapLibre();
-            } catch (err) {
-                error = `MapLibre : ${err.message}`;
-                return false;
+            } catch (_) {
+                return enterFailed(deps.t('La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué.'));
             }
-            // Hôte positionné sur tout le viewport, carte dans un conteneur
-            // intérieur : MapLibre pose `position: relative` sur le sien.
-            host = document.createElement('div');
-            host.className = 'parcours-3d-host';
-            const inner = document.createElement('div');
-            inner.className = 'parcours-3d-map';
-            host.append(inner);
-            olMap.getViewport().prepend(host);
-            await refreshDataNow();
-            survolMap = createSurvolMap(inner, {
-                basemap: currentBasemapDef(),
-                trailColor: trailColor(),
-                preserveDrawingBuffer: true,
-                // Coin libre : titre en haut à gauche, ligne d'infos en haut à droite.
-                navigation: 'bottom-left',
-                onError: (event) => { error = `${event.sourceId || 'carte'} : ${event.error?.message || event.error || '?'}`; },
-            });
-            restoreOl = setOlAside(olMap);
-            basemapShown = resolvedBasemap();
-            await survolMap.ready;
-            applySettings();
-            applyData();
-            olMap.on('change:size', onOlResize);
-            active = true;
-            syncButton();
-            return true;
+            if (!webglAvailable()) {
+                return enterFailed(deps.t('La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur.'));
+            }
+            try {
+                // Hôte positionné sur tout le viewport, carte dans un conteneur
+                // intérieur : MapLibre pose `position: relative` sur le sien.
+                host = document.createElement('div');
+                host.className = 'parcours-3d-host';
+                const inner = document.createElement('div');
+                inner.className = 'parcours-3d-map';
+                host.append(inner);
+                olMap.getViewport().prepend(host);
+                await refreshDataNow();
+                survolMap = createSurvolMap(inner, {
+                    basemap: currentBasemapDef(),
+                    trailColor: trailColor(),
+                    preserveDrawingBuffer: true,
+                    // Coin libre : titre en haut à gauche, ligne d'infos en haut à droite.
+                    navigation: 'bottom-left',
+                    onError: (event) => { error = `${event.sourceId || 'carte'} : ${event.error?.message || event.error || '?'}`; },
+                });
+                restoreOl = setOlAside(olMap);
+                basemapShown = resolvedBasemap();
+                await survolMap.ready;
+                applySettings();
+                applyData();
+                olMap.on('change:size', onOlResize);
+                active = true;
+                syncButton();
+                return true;
+            } catch (err) {
+                // La page reste en 2D utilisable : tout ce qui a pu être posé
+                // est restitué (couches OpenLayers masquées, hôte dans le
+                // viewport), la carte éventuellement construite retirée.
+                deps.getMap()?.un('change:size', onOlResize);
+                restoreOl?.();
+                restoreOl = null;
+                try { survolMap?.map.remove(); } catch (_) { /* construction inachevée */ }
+                survolMap = null;
+                host?.remove();
+                host = null;
+                return enterFailed(deps.t('La vue 3D n’a pas pu démarrer : ${message}', { message: err?.message || '?' }));
+            }
         })();
         try {
             return await entering;

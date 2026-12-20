@@ -151,6 +151,53 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  // Attentes communes aux deux échecs de la bascule : l'utilisateur est
+  // averti, la page reste en 2D utilisable (aucun hôte posé, couches
+  // OpenLayers intactes), le bouton n'est pas enfoncé, l'erreur est relevée
+  // et la préférence retombe — sinon chaque chargement retenterait.
+  async function expectEnterFailed(page, request, { before, reason }) {
+    await expect(page.locator('.gcm-toast.show').filter({ hasText: 'vue 3D' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.locator('.parcours-3d-host').count()).toBe(0);
+    const off = await view3d(page);
+    expect(off.active).toBe(false);
+    expect(off.error).toContain(reason);
+    expect(off.olVisibleLayers).toBe(before.olVisibleLayers);
+    expect(off.olActiveInteractions).toBe(before.olActiveInteractions);
+    await expect.poll(async () => (await savedSurvol(request))?.enabled ?? null).toBe(false);
+  }
+
+  test('échec du chargement de MapLibre : utilisateur averti, page restituée en 2D', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await page.route('**/static/vendor/maplibre/maplibre-gl.js', (route) => route.abort());
+    await openParcoursPage(page);
+    const before = await view3d(page);
+    await page.locator('#btnParcours3d').click();
+    await expectEnterFailed(page, request, { before, reason: 'MapLibre' });
+    expect(errors).toEqual([]);
+  });
+
+  test('échec WebGL à la création de la carte 3D : utilisateur averti, page restituée en 2D', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await openParcoursPage(page);
+    const before = await view3d(page);
+    // MapLibre est chargé à la demande : le charger puis faire échouer le
+    // constructeur, comme le fait un navigateur sans WebGL (carte graphique
+    // intégrée ancienne, bureau à distance — « Failed to initialize WebGL »).
+    await page.evaluate(async () => {
+      const mod = await import('/static/js/survol3d_map.js');
+      await mod.loadMapLibre();
+      window.maplibregl.Map = class {
+        constructor() { throw new Error('Failed to initialize WebGL'); }
+      };
+    });
+    await page.locator('#btnParcours3d').click();
+    await expectEnterFailed(page, request, { before, reason: 'WebGL' });
+    expect(errors).toEqual([]);
+  });
+
   test('une couche rallumée pendant la vue 3D reste masquée, et retrouve sa visibilité en sortie', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);

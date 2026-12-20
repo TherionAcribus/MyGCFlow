@@ -65,6 +65,9 @@ l'autre.
   fiche reste à son étape.
 - Performances mesurées sur une carte graphique récente (RTX 5070 Ti) ; un
   PC à carte graphique intégrée reste à éprouver.
+- Sans WebGL (carte graphique ancienne, bureau à distance) ou si MapLibre ne
+  se charge pas, la vue 3D ne démarre pas : un message l'annonce, la page
+  reste en 2D et la préférence retombe pour ne pas retenter à chaque visite.
 
 ## Pour les développeurs
 

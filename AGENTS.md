@@ -884,6 +884,13 @@ Autres repères :
   musique se change là, pas dans ui.js). Pipeline « images » : canevas de
   sortie en groupe, encodage en tâche de fond (`slot.busy`,
   `awaitImgEncodes`) — un échec d'encodage abandonne l'enregistrement.
+  Échecs de la bascule (specs « échec ») : charger MapLibre soi-même par
+  `import('/static/js/survol3d_map.js')` + `loadMapLibre()` puis remplacer
+  `window.maplibregl.Map` par une classe qui lève simule l'absence de WebGL
+  (le chargement à la demande interdit de poser le piège avant) ; avorter
+  la route `**/static/vendor/maplibre/maplibre-gl.js` simule l'échec de
+  chargement. Dans les deux cas la page doit rester en 2D, avertie par
+  toast — aucun rejet non géré.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-19 20:52+0100\n"
+"POT-Creation-Date: 2026-12-20 08:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7804,13 +7804,31 @@ msgstr ""
 msgid "Actif quand les caches posées sont affichées"
 msgstr ""
 
-#: static/js/parcours_3d.js:482
+#: static/js/parcours_3d.js:453
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr ""
 
-#: static/js/parcours_3d.js:518
+#: static/js/parcours_3d.js:484
 #, python-brace-format
 msgid "Préparation de la carte… ${percent} %"
+msgstr ""
+
+#: static/js/parcours_3d.js:537 templates/app.html:327
+#: templates/menu_animation.html:327
+msgid "Vue 3D"
+msgstr ""
+
+#: static/js/parcours_3d.js:551
+msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
+msgstr ""
+
+#: static/js/parcours_3d.js:554
+msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
+msgstr ""
+
+#: static/js/parcours_3d.js:594
+#, python-brace-format
+msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr ""
 
 #: static/js/parcours_adjust.mjs:87
@@ -16149,10 +16167,6 @@ msgstr ""
 
 #: templates/app.html:319 templates/app.html:320
 msgid "Panneau latéral"
-msgstr ""
-
-#: templates/app.html:327 templates/menu_animation.html:327
-msgid "Vue 3D"
 msgstr ""
 
 #: templates/app.html:328
