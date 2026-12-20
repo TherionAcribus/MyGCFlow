@@ -58,17 +58,27 @@ function legPath(timeline, i) {
 }
 
 // Signature d'un trajet pour le cache des altitudes : ses deux étapes et la
-// forme de son chemin. Une chronologie reconstruite (rythme, photos,
-// ajustement ailleurs) garde les altitudes des trajets inchangés.
+// forme de son chemin — TOUS ses points, condensés en une empreinte. Bouts,
+// compte et longueur ne suffisent pas : deux chemins différents entre les
+// mêmes étapes (détour, point de passage déplacé, miroir de même longueur)
+// partageaient le profil — les altitudes de l'un étaient servies à l'autre
+// (constat 2026-12-20). Deux canaux de mélangeurs distincts : les collisions
+// fortuites sont négligeables à l'échelle du cache. Une chronologie
+// reconstruite (rythme, photos, ajustement ailleurs) garde les altitudes
+// des trajets inchangés.
 export function elevationLegSignature(timeline, i) {
     const leg = timeline.legs[i];
     const path = legPath(timeline, i);
-    const first = path[0];
-    const last = path[path.length - 1];
     const key = (k) => timeline.stops[k]?.key ?? k;
     const r = (v) => Math.round(Number(v) * 1e5);
-    return `${key(leg.from)}>${key(leg.to)}|${path.length}|${r(first[0])},${r(first[1])}|${r(last[0])},${r(last[1])}`
-        + `|${Math.round((Number(leg.km) || 0) * 1000)}`;
+    let h1 = 0;
+    let h2 = 0;
+    for (const p of path) {
+        h1 = (h1 * 31 + r(p[0])) | 0;
+        h1 = (h1 * 31 + r(p[1])) | 0;
+        h2 = (h2 * 1299709 + r(p[0]) * 3 + r(p[1])) | 0;
+    }
+    return `${key(leg.from)}>${key(leg.to)}|${path.length}|${h1.toString(36)},${h2.toString(36)}`;
 }
 
 // Échantillons d'un trajet : `points` ([lon, lat], départ et arrivée compris)

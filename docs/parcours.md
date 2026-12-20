@@ -779,7 +779,9 @@ où l'altitude vaut 100 + px + 2 × py m).
 `parcours_data.js` : `parcoursStatsElevation()` lance la demande des
 trajets sans altitudes (lots de 20 000 points, `elevationRequests`) — rien
 n'est demandé tant qu'aucun panneau ni tuile ne lit le profil. Cache par
-**signature** de trajet (étapes, forme du chemin) : une chronologie
+**signature** de trajet (étapes, forme du chemin — empreinte de tous ses
+points : deux chemins différents entre les mêmes étapes ne partagent pas
+un profil, fut-ce de même longueur) : une chronologie
 reconstruite (rythme, photos, ajustement ailleurs) ne redemande que les
 trajets changés ; un trajet incomplet ou une requête en échec est redemandé
 au plus une fois par minute. `status` : `empty` (aucun trajet doux),

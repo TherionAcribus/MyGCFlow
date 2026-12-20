@@ -165,3 +165,25 @@ test('requêtes : trajets sans altitudes seulement, par lots', () => {
     const moved = { ...tl, legs: tl.legs.map((l, i) => (i ? l : { ...l, path: [[5, 45], [5.001, 45.001], [5.002, 45]] })) };
     assert.notEqual(elevationLegSignature(moved, 0), elevationLegSignature(tl, 0));
 });
+
+test('signature : deux détours miroirs de même longueur ne partagent pas un profil', () => {
+    const tl = timeline();
+    const leg = tl.legs[0];
+    const a = tl.stops[leg.from];
+    const b = tl.stops[leg.to];
+    const mid = (a.lon + b.lon) / 2;
+    // Détour au nord vs au sud : mêmes étapes, même nombre de points, même
+    // km de trajet — bouts, compte et longueur ne peuvent pas les distinguer,
+    // seule la forme les sépare ; pourtant les altitudes de l'un ne valent
+    // pas pour l'autre.
+    const shape = (lat) => tl.legs.map((l, i) => (i ? l : { ...l, path: [[a.lon, a.lat], [mid, lat], [b.lon, b.lat]] }));
+    const north = { ...tl, legs: shape(45.001) };
+    const south = { ...tl, legs: shape(44.999) };
+    assert.notEqual(elevationLegSignature(north, 0), elevationLegSignature(south, 0));
+    // Le chemin inchangé garde sa signature (pas de redemande en rafale).
+    const again = { ...tl, legs: shape(45.001) };
+    assert.equal(elevationLegSignature(north, 0), elevationLegSignature(again, 0));
+    // Un point intérieur déplacé d'une marche (≈ 1 m) suffit.
+    const nudged = { ...tl, legs: shape(45.00101) };
+    assert.notEqual(elevationLegSignature(north, 0), elevationLegSignature(nudged, 0));
+});
