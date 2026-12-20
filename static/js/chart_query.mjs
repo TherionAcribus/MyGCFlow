@@ -51,6 +51,8 @@ const LIFETIME_KEYS = [...Array.from({ length: 10 }, (_, i) => i), STILL_ACTIVE_
 // favoris — l'indice est le nombre de bornes atteintes.
 export const ELEVATION_LIMITS = Object.freeze([100, 250, 500, 1000, 1500, 2000, 2500]);
 export const FAVORITES_LIMITS = Object.freeze([1, 5, 10, 25, 50, 100]);
+// Pourcentage de favoris (PF%) : tranches de qualité d'une cache.
+export const FAV_PERCENT_LIMITS = Object.freeze([10, 25, 50, 75, 90]);
 const bandOf = (limits, value) => {
     let i = 0;
     while (i < limits.length && value >= limits[i]) i++;
@@ -63,6 +65,7 @@ const FIXED_KEYS = {
     challenge: YES_NO,
     elevation: Array.from({ length: ELEVATION_LIMITS.length + 1 }, (_, i) => i),
     favorites: Array.from({ length: FAVORITES_LIMITS.length + 1 }, (_, i) => i),
+    fav_percent: Array.from({ length: FAV_PERCENT_LIMITS.length + 1 }, (_, i) => i),
     difficulty: DT_VALUES,
     terrain: DT_VALUES,
     age: Array.from({ length: 10 }, (_, i) => i),
@@ -125,9 +128,10 @@ export function keyAccessor(dim, table) {
             return (r) => (column?.[r] === 1 ? 'yes' : column?.[r] === 0 ? 'no' : UNKNOWN_KEY);
         }
         case 'elevation':
-        case 'favorites': {
+        case 'favorites':
+        case 'fav_percent': {
             const column = table[dim];
-            const limits = dim === 'elevation' ? ELEVATION_LIMITS : FAVORITES_LIMITS;
+            const limits = dim === 'elevation' ? ELEVATION_LIMITS : dim === 'favorites' ? FAVORITES_LIMITS : FAV_PERCENT_LIMITS;
             return (r) => (column && column[r] === column[r] ? bandOf(limits, column[r]) : UNKNOWN_KEY);
         }
         case 'published_year': return (r) => (table.publishedYear[r] ? table.publishedYear[r] : UNKNOWN_KEY);
@@ -821,7 +825,12 @@ export function runChartQuery(spec, table, options = {}) {
                         const value = meanOf(r);
                         if (value > row[i]) row[i] = value;
                     } else if (op === 'since_last') {
-                        if (table.day[r] > row[i]) row[i] = table.day[r];
+                        // Évolution : dernier signe de vie de la cache — sa
+                        // dernière trouvaille, sa publication si jamais
+                        // trouvée. Ailleurs : le jour de la ligne (log).
+                        const lf = table.lastFound?.[r];
+                        const sinceDay = lf != null ? (Number.isNaN(lf) ? table.published[r] : lf) : table.day[r];
+                        if (sinceDay > row[i]) row[i] = sinceDay;
                     } else if (BY_DAY_OPS.includes(op)) {
                         row[i].set(table.day[r], (row[i].get(table.day[r]) || 0) + 1);
                     } else {

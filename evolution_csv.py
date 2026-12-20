@@ -41,6 +41,10 @@ ROW_FIELDS = (
     # nombre de trouvailles, altitude (m), Premium, défi (1 / 0). Valeurs du
     # jour de l'export, sans historique ; NULL si la colonne manque.
     "favorites", "finds", "elevation", "premium", "challenge",
+    # Lot 3 (2026-12) : date de dernière trouvaille (NULL = jamais trouvée,
+    # ou colonne absente) et pourcentage de favoris (PF%, réel 0-100 — non
+    # recalculable des compteurs, il compte les favoris retirés).
+    "last_found", "fav_percent",
 )
 
 # Colonnes indispensables : sans elles, impossible de placer une cache dans le
@@ -78,6 +82,10 @@ HEADER_ALIASES: Dict[str, str] = {
     "elevation (m)": "elevation", "elevation": "elevation", "altitude": "elevation", "altitude (m)": "elevation",
     "premium": "premium", "premium only": "premium",
     "challenge": "challenge", "defi": "challenge",
+    "date de derniere trouvaille": "last_found", "derniere trouvaille": "last_found",
+    "last found": "last_found", "last found date": "last_found", "date of last find": "last_found",
+    "pf%": "fav_percent", "pf %": "fav_percent", "fav percent": "fav_percent",
+    "favorite percent": "fav_percent", "favorites percent": "fav_percent", "fp%": "fav_percent",
 }
 
 # Types : libellé normalisé (voir _norm_label) -> nom canonique.
@@ -477,6 +485,13 @@ def _count_cell(row: List[str], mapping: Dict[str, int], key: str) -> Optional[i
     return int(round(number)) if number is not None and 0 <= number < 10_000_000 else None
 
 
+def _percent_cell(row: List[str], mapping: Dict[str, int], key: str) -> Optional[float]:
+    # Pourcentage réel 0-100 (les exports le donnent avec de longues
+    # décimales, arrondies au dixième — le dixième suffit à l'affichage).
+    number = parse_number(_cell(row, mapping, key).rstrip("%"))
+    return round(number, 1) if number is not None and 0 <= number <= 100 else None
+
+
 def _elevation_cell(row: List[str], mapping: Dict[str, int]) -> Optional[int]:
     # Mètres ; au-delà de ce que la Terre propose : valeur abîmée.
     number = parse_number(_cell(row, mapping, "elevation"))
@@ -544,6 +559,10 @@ def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport,
     if not exported_at:
         report.missing_exported_at += 1
 
+    # Dernière trouvaille : pas de compteur d'erreur dédié — une date
+    # illisible vaut simplement « inconnue » (la colonne est un plus).
+    last_found = parse_date(_cell(row, mapping, "last_found"), slash)
+
     report.rows_valid += 1
     return (
         code,
@@ -568,6 +587,8 @@ def normalize_row(row: List[str], mapping: Dict[str, int], report: FileReport,
         _elevation_cell(row, mapping),
         _flag_cell(row, mapping, "premium"),
         _flag_cell(row, mapping, "challenge"),
+        last_found.isoformat() if last_found else None,
+        _percent_cell(row, mapping, "fav_percent"),
     )
 
 

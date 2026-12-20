@@ -43,7 +43,8 @@ from evolution_csv import FileReport, ROW_FIELDS, iter_batches
 # ids de zones.py, '' = hors carte, NULL = à calculer) et empreinte des
 # données de zones ayant servi (datasets.zones_signature).
 # v3 : relevés de l'export (favorites, finds, elevation, premium, challenge).
-SCHEMA_VERSION = 3
+# v4 : date de dernière trouvaille et pourcentage de favoris (PF%).
+SCHEMA_VERSION = 4
 NAME_MAX_LENGTH = 100
 # À incrémenter quand le format de load_payload change : entre dans l'ETag,
 # sinon le navigateur garderait un corps 304 périmé, et dans le nom des
@@ -55,7 +56,7 @@ NAME_MAX_LENGTH = 100
 # `premium`, `challenge` (1 / 0 / null), et `meta.extras` (caches qui en ont).
 # v7 : `name` (noms des caches), pour la recherche par code ou nom du panneau
 # de filtres — la popup continue de charger le détail à la demande.
-PAYLOAD_VERSION = 7
+PAYLOAD_VERSION = 8
 
 # Propriétaire inconnu dans les exports (compte supprimé…) : compté comme
 # une valeur inconnue (« » dans `owners`), pas comme un poseur — il arrivait
@@ -112,6 +113,8 @@ CREATE TABLE IF NOT EXISTS caches (
     elevation INTEGER,
     premium INTEGER,
     challenge INTEGER,
+    last_found TEXT,
+    fav_percent REAL,
     PRIMARY KEY (dataset_id, gc_code)
 ) WITHOUT ROWID;
 """
@@ -185,6 +188,14 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         for column in ("favorites", "finds", "elevation", "premium", "challenge"):
             if column not in present:
                 conn.execute(f"ALTER TABLE caches ADD COLUMN {column} INTEGER")
+    if "caches" in tables and version < 4:
+        # v3 → v4 : dernière trouvaille et PF% (vides jusqu'à la prochaine
+        # réimportation des exports). Seulement les colonnes absentes.
+        present = {r[1] for r in conn.execute("PRAGMA table_info(caches)")}
+        if "last_found" not in present:
+            conn.execute("ALTER TABLE caches ADD COLUMN last_found TEXT")
+        if "fav_percent" not in present:
+            conn.execute("ALTER TABLE caches ADD COLUMN fav_percent REAL")
     conn.executescript(_SCHEMA)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.commit()
@@ -669,7 +680,8 @@ def _build_payload(db_path, dataset: dict) -> tuple:
             "SELECT gc_code, name, lon, lat, placed, archived_on, is_archived, "
             "type, size, difficulty, terrain, country, region, county, "
             "zone_country, zone_region, zone_subregion, owner, "
-            "favorites, finds, elevation, premium, challenge "
+            "favorites, finds, elevation, premium, challenge, "
+            "last_found, fav_percent "
             "FROM caches WHERE dataset_id = ? ORDER BY placed, gc_code",
             (dataset_id,),
         ).fetchall()
@@ -712,6 +724,7 @@ def _build_payload(db_path, dataset: dict) -> tuple:
         "country": [], "region": [], "county": [],
         "zone_country": [], "zone_region": [], "zone_subregion": [], "owner": [],
         "favorites": [], "finds": [], "elevation": [], "premium": [], "challenge": [],
+        "last_found": [], "fav_percent": [],
     }
     extras = 0
     for r in rows:
@@ -737,11 +750,16 @@ def _build_payload(db_path, dataset: dict) -> tuple:
             payload[name].append(index_of(name, r[name]))
         owner = r["owner"]
         payload["owner"].append(index_of("owner", "" if owner in UNKNOWN_OWNERS else owner))
+        payload["last_found"].append(day(r["last_found"]) if r["last_found"] else -1)
+        payload["fav_percent"].append(r["fav_percent"])
         known = False
         for name in ("favorites", "finds", "elevation", "premium", "challenge"):
             value = r[name]
             payload[name].append(value)
             known = known or value is not None
+        # PF% et dernière trouvaille comptent aussi comme relevés (v8) : une
+        # base réimportée avant la v4 ne doit pas passer pour complète.
+        known = known or r["fav_percent"] is not None or bool(r["last_found"])
         extras += known
     payload["types"] = list(tables["type"])
     payload["sizes"] = list(tables["size"])
@@ -774,6 +792,10 @@ def _build_payload(db_path, dataset: dict) -> tuple:
     for name in ("favorites", "finds", "elevation", "premium", "challenge"):
         if all(value is None for value in payload[name]):
             del payload[name]
+    if all(value is None for value in payload["fav_percent"]):
+        del payload["fav_percent"]
+    if all(value == -1 for value in payload["last_found"]):
+        del payload["last_found"]
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), cacheable
 
 
@@ -844,7 +866,8 @@ _EXPORT_HEADER = (
     '"GC code","Nom de la géocache",Type,Taille,Difficulté,Terrain,'
     'Propriétaire,"Placée par",Pays,Région,Département,Latitude,Longitude,'
     '"Date de placement","Dernière date d\'archivage",Archivée,Ajouté,'
-    'PF,Trouvées,"Elévation (m)",Premium,Challenge'
+    'PF,Trouvées,"Elévation (m)",Premium,Challenge,'
+    '"Date de dernière trouvaille","PF%"'
 )
 # Lignes par morceau produit : les bases peuvent dépasser 100 000 caches, le
 # corps complet ne doit jamais être matérialisé en mémoire.
@@ -889,7 +912,8 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
             "SELECT gc_code, name, type, size, difficulty, terrain, owner, "
             "placed_by, country, region, county, lat, lon, placed, "
             "archived_on, is_archived, exported_at, "
-            "favorites, finds, elevation, premium, challenge "
+            "favorites, finds, elevation, premium, challenge, "
+            "last_found, fav_percent "
             "FROM caches WHERE dataset_id = ? ORDER BY placed, gc_code",
             (dataset_id,),
         ):
@@ -906,6 +930,8 @@ def export_csv(db_path, dataset_id: int) -> Iterator[str]:
                 text(r["exported_at"]),
                 number(r["favorites"]), number(r["finds"]), number(r["elevation"]),
                 flag(r["premium"]), flag(r["challenge"]),
+                text(r["last_found"]),
+                "" if r["fav_percent"] is None else f"{r['fav_percent']:g}",
             ))
             pending += 1
             if pending >= _EXPORT_CHUNK:

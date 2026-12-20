@@ -594,7 +594,7 @@ test('Évolution : la conversion en colonnes rend la même table que par enregis
     // Comparées hors des notes de périmètre (undatedArchived, undatedMode),
     // propres à la conversion directe.
     const tableOnly = (table) => {
-        const { undatedArchived, undatedMode, snapshotDay, extras, cacheNames, ...rest } = plain(table);
+        const { undatedArchived, undatedMode, snapshotDay, extras, cacheNames, lastFound, fav_percent, ...rest } = plain(table);
         return rest;
     };
     for (const undatedMode of ['hide', 'keep', 'expire']) {
@@ -1119,4 +1119,53 @@ test('Évolution : mois de publication offert (grille Jasmer de la zone)', () =>
     const old = evolutionTables({ origin: '2000-04-10', count: 1, code: ['GC1'], placed: [0], archived: [-1], status: [0] });
     const corrupted = runChartQuery(normalizeChartSpec({ source: 'evolution:1', groupBy: 'published_month', periods: [{ kind: 'all' }] }), old.placed, { today: TODAY });
     assert.ok(corrupted.series[0].values.every((v) => !v));
+});
+
+test('Évolution : dernière trouvaille et PF% sur les tables (format v8)', () => {
+    const payload = {
+        origin: '2020-01-01',
+        count: 3,
+        code: ['GC1', 'GC2', 'GC3'],
+        placed: [0, 31, 60],
+        archived: [-1, -1, -1],
+        status: [0, 0, 0],
+        last_found: [100, -1, 0],
+        fav_percent: [26.2, null, 0],
+    };
+    const { placed } = evolutionTables(payload);
+    // Jour absolu comme les autres dates ; −1 (jamais trouvée / inconnu) → NaN.
+    assert.equal(placed.lastFound[0], day('2020-01-01') + 100);
+    assert.ok(Number.isNaN(placed.lastFound[1]));
+    assert.equal(placed.lastFound[2], day('2020-01-01') + 0);
+    assert.equal(placed.fav_percent[0], 26.2);
+    assert.ok(Number.isNaN(placed.fav_percent[1]));
+    assert.equal(placed.fav_percent[2], 0);
+    // Charge plus ancienne (v7) : colonnes absentes, inconnues partout.
+    const old = evolutionTables(evolutionPayload()).placed;
+    assert.ok([...old.lastFound].every((v) => Number.isNaN(v)));
+    assert.ok([...old.fav_percent].every((v) => Number.isNaN(v)));
+});
+
+test('Évolution : since_last = jours depuis le dernier signe de vie de la cache', () => {
+    const payload = {
+        origin: '2020-01-01',
+        count: 2,
+        code: ['GC1', 'GC2'],
+        placed: [0, 31],
+        archived: [-1, -1],
+        status: [0, 0],
+        last_found: [100, -1],
+    };
+    const { placed } = evolutionTables(payload);
+    const spec = normalizeChartSpec({ source: 'evolution:1', measure: { op: 'since_last' }, groupBy: 'cache', periods: [{ kind: 'all' }] });
+    const result = runChartQuery(spec, placed, { today: TODAY });
+    const byCode = Object.fromEntries(result.keys.map((k, i) => [k, result.series[0].values[i]]));
+    // GC1 : dernière trouvaille à origin+100 ; GC2 jamais trouvée : sa
+    // publication fait office de dernier signe de vie (origin+31).
+    assert.equal(byCode.GC1, TODAY - (day('2020-01-01') + 100));
+    assert.equal(byCode.GC2, TODAY - (day('2020-01-01') + 31));
+    // PF% : tranches de la dimension, moyenne de la mesure.
+    const bands = runChartQuery(normalizeChartSpec({ source: 'evolution:1', groupBy: 'fav_percent', periods: [{ kind: 'all' }] }),
+        evolutionTables({ ...payload, fav_percent: [26.2, 60] }).placed, { today: TODAY });
+    assert.deepEqual(bands.keys, [2, 3]);
 });

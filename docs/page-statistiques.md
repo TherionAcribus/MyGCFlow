@@ -1078,6 +1078,26 @@ toutes les tables, inconnues hors Évolution) :
 - rubrique « Popularité et terrain » (9 questions). Note de périmètre :
   « réimportez vos exports » quand le jeu n'a aucun relevé.
 
+**Lot 3 (2026-12) : dernière trouvaille et PF%** (schéma v4, format v8 :
+`last_found` en jours depuis l'origine — −1 = inconnu —, `fav_percent` en
+réel arrondi au dixième à l'import ; colonnes omises si vides, comme les
+autres relevés — les bases importées avant la v4 doivent être réimportées,
+`meta.extras` compte aussi ces relevés) :
+- `table.lastFound` (jour absolu, NaN si inconnue) alimente `since_last` :
+  pour une cache Évolution, le compte part du dernier signe de vie —
+  dernière trouvaille, publication si jamais trouvée (ailleurs : jour de
+  la ligne, dernier log). La mesure s'appelle « Jours depuis la dernière
+  activité » pour rester exacte sur les deux familles de sources.
+  Question « Les caches endormies » (actives filtrées, par cache).
+- `fav_percent` : dimension en 6 tranches (`FAV_PERCENT_LIMITS`, domaine
+  fixe), mesures `mean` / `median` / `max` — le PF% n'est PAS recalculable
+  des compteurs favoris / trouvailles (les favoris retirés comptent), il
+  est importé tel quel. Tranches libellées sans lettre après « % »
+  (« De 10 à 25 % ») : « % d » serait un marqueur de format Python pour
+  babel, qui refusait la chaîne à la compilation. Questions « Les types
+  les plus appréciés », « Quelle qualité ont les caches ? », « Où sont
+  les caches de qualité » (carte, `zoneMeasureAllowed` étendu).
+
 **« Toute la période » s'arrête à aujourd'hui** (le jour de l'export pour un
 tableau Évolution, `dataToday`) : des événements annoncés à l'avance (pose
 datée dans le futur : jusqu'en mai 2027 dans le jeu « France ») étiraient

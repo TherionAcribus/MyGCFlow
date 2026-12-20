@@ -422,6 +422,7 @@ class ExportReadingsTests(StoreTestCase):
         v2 = store._SCHEMA
         for column in ('favorites', 'finds', 'elevation', 'premium', 'challenge'):
             v2 = v2.replace(f"    {column} INTEGER,\n", '')
+        v2 = v2.replace("    last_found TEXT,\n", '').replace("    fav_percent REAL,\n", '')
         conn.executescript(v2)
         conn.execute('PRAGMA user_version = 2')
         conn.commit()
@@ -430,8 +431,9 @@ class ExportReadingsTests(StoreTestCase):
         conn = sqlite3.connect(path)
         try:
             columns = {r[1] for r in conn.execute('PRAGMA table_info(caches)')}
-            self.assertTrue({'favorites', 'finds', 'elevation', 'premium', 'challenge'} <= columns)
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 3)
+            self.assertTrue({'favorites', 'finds', 'elevation', 'premium', 'challenge',
+                             'last_found', 'fav_percent'} <= columns)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 4)
         finally:
             conn.close()
         # Base sans relevés : meta.extras à 0 (exports à réimporter).
@@ -470,6 +472,41 @@ class ExportReadingsTests(StoreTestCase):
         copy = json.loads(store.load_payload(self.db, other['id'])[1])
         for key in ('favorites', 'finds', 'elevation', 'premium', 'challenge'):
             self.assertEqual(copy[key], data[key], key)
+
+    def test_payload_and_export_carry_last_found_and_fav_percent(self):
+        # « Date de dernière trouvaille » et PF% (v4/v8) : dans le payload
+        # (jours depuis origin, -1 = inconnu) comme dans l'export fusionné.
+        def with_readings(code, lf, pf):
+            parts = row(code).split(',')
+            idx = ec_header_lf_index()
+            parts[idx] = lf
+            line = ','.join(parts)
+            return line.replace(',1,1,0,0,0,false,', f',1,1,0,{pf},0,false,')
+
+        def ec_header_lf_index():
+            from tests.test_evolution_csv import HEADER
+            return HEADER.split(',').index('"Date de dernière trouvaille"')
+
+        self.import_rows([with_readings('GC1', '2024-05-12', '26.190476'),
+                          with_readings('GC2', '', '')])
+        data = json.loads(store.load_payload(self.db, self.dataset['id'])[1])
+        from datetime import date
+        origin = date.fromisoformat(data['origin'])
+        self.assertEqual(data['last_found'],
+                         [(date(2024, 5, 12) - origin).days, -1])
+        self.assertEqual(data['fav_percent'], [26.2, None])
+        self.assertEqual(data['meta']['extras'], 2)
+        # Aller-retour par l'export fusionné : mêmes valeurs à la réimport.
+        dump = ''.join(store.export_csv(self.db, self.dataset['id']))
+        self.assertIn('"Date de dernière trouvaille","PF%"', dump.splitlines()[0])
+        path = os.path.join(self.tmp.name, 'dump.csv')
+        with open(path, 'w', encoding='utf-8', newline='') as fh:
+            fh.write(dump)
+        other = store.create_dataset(self.db, 'Copie LF')
+        store.import_file(self.db, other['id'], path, FileReport(filename='dump.csv'))
+        copy = json.loads(store.load_payload(self.db, other['id'])[1])
+        self.assertEqual(copy['fav_percent'], data['fav_percent'])
+        self.assertEqual(copy['last_found'], data['last_found'])
 
     def test_new_readings_do_not_count_as_updates(self):
         self.import_rows([row('GC1')])

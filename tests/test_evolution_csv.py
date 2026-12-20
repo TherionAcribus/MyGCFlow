@@ -157,7 +157,25 @@ class RowTests(CsvTestCase):
         header = ',"GC code",Latitude,Longitude,"Date de placement"'
         path = self.write([header, ',GC1,48.7,2.26,2001-03-07'])
         (r,), _report = self.parse(path)
-        self.assertEqual(r[ec.ROW_FIELDS.index('favorites'):], (None, None, None, None, None))
+        self.assertEqual(r[ec.ROW_FIELDS.index('favorites'):], (None,) * 7)
+
+    def test_last_found_and_fav_percent_are_kept(self):
+        # Ligne type : « Date de dernière trouvaille » vide et PF% à 0 ;
+        # une ligne avec valeurs les garde (PF% arrondi au dixième).
+        plain_row = row('GC1')
+        parts = row('GC2').split(',')
+        idx = HEADER.split(',').index('"Date de dernière trouvaille"')
+        parts[idx] = '2024-05-12'
+        full_row = ','.join(parts).replace(',1,1,0,0,0,false,', ',1,1,0,26.190476,0,false,')
+        path = self.write([HEADER, plain_row, full_row])
+        rows, _report = self.parse(path)
+        fields = ec.ROW_FIELDS
+        plain = next(r for r in rows if r[0] == 'GC1')
+        full = next(r for r in rows if r[0] == 'GC2')
+        self.assertIsNone(plain[fields.index('last_found')])
+        self.assertEqual(plain[fields.index('fav_percent')], 0.0)
+        self.assertEqual(full[fields.index('last_found')], '2024-05-12')
+        self.assertEqual(full[fields.index('fav_percent')], 26.2)
 
     def test_progress_reaches_the_end(self):
         path = self.write([HEADER] + [row(f'GC{i}A') for i in range(10)])

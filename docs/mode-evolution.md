@@ -107,6 +107,7 @@ une erreur d'écriture ne laisse pas les fichiers temporaires déjà copiés.
 | Export | `Ajouté` (horodatage de l'export) | non |
 | Descriptif | `Nom de la géocache`, `Type`, `Taille`, `Difficulté`, `Terrain`, `Propriétaire`, `Placée par`, `Pays`, `Région`, `Département` | non |
 | Relevés (page Statistiques, schéma v3) | `PF`, `Trouvées`, `Elévation (m)`, `Premium`, `Challenge` | non |
+| Relevés (schéma v4) | `Date de dernière trouvaille` (caches endormies), `PF%` (pourcentage de favoris, arrondi au dixième) | non |
 
 - Une ligne sans code GC valide, sans coordonnées utilisables ou sans date de
   placement est ignorée et comptée par motif.

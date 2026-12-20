@@ -687,9 +687,14 @@ const EVO_DICT_FIELDS = new Set(EVO_DICTS.map(([field]) => field));
 // chart_spec.mjs ; la dimension `age` n'est pas proposée pour Évolution).
 // Sur les archivages, c'est l'âge au jour de la ligne ; sur les publiées,
 // l'écart jusqu'à `endDay`, sans valeur pour une cache encore active.
-function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetimeToEnd = false }) {
+function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetimeToEnd = false, lastFoundOf = () => NaN }) {
     const n = rows.length;
     const table = allocTable(n, { source });
+    // Dernière trouvaille (format v8 ; NaN = jamais trouvée ou inconnue) et
+    // pourcentage de favoris : `since_last` (chart_query.mjs) lit la première
+    // comme dernier signe de vie, la seconde sert de mesure et de dimension.
+    table.lastFound = new Float64Array(n).fill(NaN);
+    table.fav_percent = new Float64Array(n).fill(NaN);
     // Index du serveur → index de la table, dans l'ordre de première
     // apparition (libellés vides ou en double après nettoyage fusionnés,
     // comme le ferait tableFromRecords).
@@ -719,6 +724,7 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
     const elevation = column('elevation');
     const premium = column('premium');
     const challenge = column('challenge');
+    const favPercent = column('fav_percent');
     // Jamais modifiée : une seule liste vide pour toutes les lignes.
     const noAttributes = Object.freeze([]);
     // Identité de la cache (dimension et filtre `cache`, classements) : son
@@ -752,6 +758,8 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
         table.elevation[r] = numberOr(elevation[k]);
         table.premium[r] = flagOf(premium[k]);
         table.challenge[r] = flagOf(challenge[k]);
+        table.lastFound[r] = lastFoundOf(k);
+        table.fav_percent[r] = numberOr(favPercent[k]);
         table.attributes[r] = noAttributes;
         for (const [target, column, remap] of remaps) target[r] = remap(column[k]);
     }
@@ -794,12 +802,17 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
         if (Number.isFinite(archivedDay(k))) archivedRows.push(k);
     }
     const source = valid ? payload : {};
+    // Dernière trouvaille : jours depuis l'origine dans la charge (−1 =
+    // inconnue), convertie en jour absolu comme les autres dates.
+    const lastFoundCol = col('last_found');
+    const lastFoundOf = (k) => (lastFoundCol[k] >= 0 ? origin + lastFoundCol[k] : NaN);
     const placed = evolutionTable(source, placedRows, {
         source: 'evolution',
         dayOf: placedDay,
         endOf: archivedDay,
         placedOf: placedDay,
         lifetimeToEnd: true,
+        lastFoundOf,
     });
     placed.undated = undated;
     placed.undatedArchived = undatedCount;
@@ -809,6 +822,7 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
         dayOf: archivedDay,
         endOf: () => NaN,
         placedOf: placedDay,
+        lastFoundOf,
     });
     const snapshotDay = valid ? isoDay(payload.meta?.snapshotDate) : NaN;
     placed.snapshotDay = snapshotDay;

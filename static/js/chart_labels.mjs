@@ -45,6 +45,9 @@ export const MEASURE_CHOICES = Object.freeze([
     { key: 'mean:elevation', measure: { op: 'mean', field: 'elevation' } },
     { key: 'median:elevation', measure: { op: 'median', field: 'elevation' } },
     { key: 'max:elevation', measure: { op: 'max', field: 'elevation' } },
+    { key: 'mean:fav_percent', measure: { op: 'mean', field: 'fav_percent' } },
+    { key: 'median:fav_percent', measure: { op: 'median', field: 'fav_percent' } },
+    { key: 'max:fav_percent', measure: { op: 'max', field: 'fav_percent' } },
     // Mes poses : taux de favoris, taux de DNF (en %).
     { key: 'mean:fav_rate', measure: { op: 'mean', field: 'fav_rate' } },
     { key: 'mean:dnf_rate', measure: { op: 'mean', field: 'dnf_rate' } },
@@ -93,7 +96,7 @@ export const GROUP_CHOICES = Object.freeze([
     { family: 'none', dims: ['none'] },
     { family: 'time', dims: ['year', 'quarter', 'month', 'week', 'day'] },
     { family: 'cyclic', dims: ['month_of_year', 'week_of_year', 'day_of_year', 'weekday'] },
-    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'loyalty', 'log_kind', 'first_find', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'weeks_since_pub', 'months_since_pub', 'premium', 'challenge', 'elevation', 'favorites', 'published_year', 'published_month'] },
+    { family: 'category', dims: ['cache_type', 'container', 'difficulty', 'terrain', 'dt', 'country', 'state', 'county', 'owner', 'cache', 'finder', 'newcomer', 'loyalty', 'log_kind', 'first_find', 'attribute', 'age', 'lifetime', 'status', 'years_since', 'weeks_since_pub', 'months_since_pub', 'premium', 'challenge', 'elevation', 'favorites', 'fav_percent', 'published_year', 'published_month'] },
     { family: 'zone', dims: ['zone_country', 'zone_region', 'zone_subregion', 'zone_grid'] },
 ]);
 
@@ -143,6 +146,13 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         t('Aucun favori'), t('1 à 4 favoris'), t('5 à 9 favoris'), t('10 à 24 favoris'),
         t('25 à 49 favoris'), t('50 à 99 favoris'), t('100 favoris et plus'),
     ];
+    // Pourcentage de favoris (chart_query.mjs › FAV_PERCENT_LIMITS).
+    // Jamais de lettre après le « % » : « % d », « % e »… sont des
+    // marqueurs de format Python pour babel (compile refusait la chaîne).
+    const FAV_PERCENT_BANDS = [
+        t('Moins de 10 %'), t('De 10 à 25 %'), t('De 25 à 50 %'),
+        t('De 50 à 75 %'), t('De 75 à 90 %'), t('Au moins 90 %'),
+    ];
 
     const DIMENSIONS = {
         none: t('Au total'),
@@ -174,6 +184,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         challenge: t('Cache défi'),
         elevation: t('Altitude'),
         favorites: t('Points favoris'),
+        fav_percent: t('Pourcentage de favoris'),
         published_year: t('Année de publication'),
         published_month: t('Mois de publication'),
         cache: t('Cache'),
@@ -220,6 +231,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         challenge: t('selon défi ou non'),
         elevation: t("par tranche d'altitude"),
         favorites: t('par nombre de points favoris'),
+        fav_percent: t('par pourcentage de favoris'),
         published_year: t('par année de publication'),
         published_month: t('par mois de publication'),
         cache: t('par cache'),
@@ -275,11 +287,14 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:elevation': t("l'altitude moyenne"),
         'median:elevation': t("l'altitude médiane"),
         'max:elevation': t("l'altitude la plus haute"),
+        'mean:fav_percent': t('le pourcentage de favoris moyen par cache'),
+        'median:fav_percent': t('le pourcentage de favoris médian par cache'),
+        'max:fav_percent': t('le plus fort pourcentage de favoris sur une cache'),
         'mean:fav_rate': t('le taux de favoris'),
         'mean:dnf_rate': t('le taux de DNF'),
         'mean:ftf_delay': t('le délai moyen avant le premier trouveur'),
         'median:ftf_delay': t('le délai médian avant le premier trouveur'),
-        since_last: t('les jours depuis le dernier log'),
+        since_last: t("les jours depuis la dernière activité"),
         max_per_day: t('le record sur une journée'),
         streak: t('la plus longue série de jours de cache'),
         'streak:current': t('la série de jours de cache en cours'),
@@ -329,11 +344,14 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         'mean:elevation': t('Altitude moyenne'),
         'median:elevation': t('Altitude médiane'),
         'max:elevation': t('Altitude la plus haute'),
+        'mean:fav_percent': t('Pourcentage de favoris moyen'),
+        'median:fav_percent': t('Pourcentage de favoris médian'),
+        'max:fav_percent': t('Pourcentage de favoris le plus fort'),
         'mean:fav_rate': t('Taux de favoris'),
         'mean:dnf_rate': t('Taux de DNF'),
         'mean:ftf_delay': t('Délai avant le premier trouveur'),
         'median:ftf_delay': t('Délai médian avant le premier trouveur'),
-        since_last: t('Jours depuis le dernier log'),
+        since_last: t("Jours depuis la dernière activité"),
         max_per_day: t('Record sur une journée'),
         streak: t('Plus longue série'),
         'streak:current': t('Série en cours'),
@@ -598,6 +616,10 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
         evo_top_found_caches: [t('Les caches les plus trouvées'), t('Les trouvailles des caches de la zone, de la plus visitée à la moins visitée.'), t('trouvailles classement top visites')],
         evo_highest_caches: [t('Les caches les plus hautes'), t("L'altitude des caches de la zone, de la plus haute à la plus basse."), t('altitude montagne classement top sommet')],
         evo_jasmer: [t('La grille Jasmer de la zone'), t('Les mois de publication couverts par au moins une cache de la zone, depuis mai 2000.'), t('jasmer mois publication grille')],
+        evo_sleeping_caches: [t('Les caches endormies'), t("Les caches en place sans trouvaille depuis le plus longtemps — jamais trouvée : depuis sa publication."), t('endormies dormantes sans trouvaille oubliées')],
+        evo_favpercent_types: [t('Les types les plus appréciés'), t('Le pourcentage de favoris moyen par cache, type par type.'), t('pourcentage favoris PF% qualité')],
+        evo_favpercent_bands: [t('Quelle qualité ont les caches ?'), t('Les caches en place selon leur pourcentage de favoris.'), t('pourcentage favoris PF% qualité')],
+        evo_favpercent_map: [t('Où sont les caches de qualité'), t('Le pourcentage de favoris moyen par cache, zone par zone.'), t('pourcentage favoris PF% qualité carte')],
         best_day: [t('Ma meilleure journée'), t('Le plus de trouvailles en un jour, et quel jour.')],
         streak_longest: [t('Ma plus longue série'), t("Le plus de jours d'affilée avec au moins une trouvaille.")],
         streak_current: [t('Ma série en cours'), t("Les jours d'affilée jusqu'à aujourd'hui (ou hier : la journée n'est pas finie).")],
@@ -741,6 +763,7 @@ export function makeLabels({ t = identity, locale = 'fr', zoneName = null, zoneL
             case 'challenge': return key === 'yes' ? t('Défi') : t('Pas un défi');
             case 'elevation': return ELEVATION_BANDS[key] ?? String(key);
             case 'favorites': return FAVORITES_BANDS[key] ?? String(key);
+            case 'fav_percent': return FAV_PERCENT_BANDS[key] ?? String(key);
             case 'cache': return cacheLabel(key, { withCode: long });
             default: return categoryLabel(dim, key, attributeName);
         }

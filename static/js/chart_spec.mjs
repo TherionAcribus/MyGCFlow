@@ -149,11 +149,11 @@ export const DISTINCT_FIELDS = Object.freeze(['caches', 'days', 'cache_type', 'c
 export const RATE_FIELDS = Object.freeze(['fav_rate', 'dnf_rate']);
 // `ftf_delay` : jours entre la publication d'une cache et sa première
 // trouvaille (lu sur la ligne de cette trouvaille, `first_find` = « ftf »).
-export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation', ...RATE_FIELDS, 'ftf_delay']);
+export const MEAN_FIELDS = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'favorites', 'finds', 'elevation', 'fav_percent', ...RATE_FIELDS, 'ftf_delay']);
 export const SUM_FIELDS = Object.freeze(['favorites', 'finds']);
-export const MAX_FIELDS = Object.freeze(['elevation', 'favorites', 'finds']);
+export const MAX_FIELDS = Object.freeze(['elevation', 'favorites', 'finds', 'fav_percent']);
 // Champ → dimension dont la source doit disposer pour le proposer.
-const FIELD_DIMENSION = Object.freeze({ age: 'age', lifetime: 'lifetime', favorites: 'favorites', finds: 'favorites', elevation: 'elevation' });
+const FIELD_DIMENSION = Object.freeze({ age: 'age', lifetime: 'lifetime', favorites: 'favorites', finds: 'favorites', elevation: 'elevation', fav_percent: 'fav_percent' });
 // Courbes de lancement : les logs de Mes poses (chaque ligne porte le jour
 // de publication de sa cache).
 const launchAllowed = (source) => String(source).startsWith('poses.');
@@ -201,7 +201,7 @@ export const CATEGORY_DIMENSIONS = Object.freeze([
     'lifetime', 'status', 'years_since', 'log_kind', 'newcomer', 'first_find', 'loyalty', ...LAUNCH_DIMENSIONS,
     // Relevés de l'export Évolution : Premium, défi (oui / non), tranches
     // d'altitude et de points favoris.
-    'premium', 'challenge', 'elevation', 'favorites',
+    'premium', 'challenge', 'elevation', 'favorites', 'fav_percent',
 ]);
 // Zones géographiques (zones.py, colonnes zone_* des tables) : seulement
 // dessinées en carte (`map`), jamais en 2ᵉ dimension. Plan :
@@ -212,11 +212,11 @@ export const ZONE_DIMENSIONS = Object.freeze(['zone_country', 'zone_region', 'zo
 // Catégories ordonnées : une courbe y a un sens.
 // `years_since` : années depuis la pose (0, 1, 2…), l'axe des courbes de
 // survie — seulement pour la mesure `survival`.
-export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites', 'loyalty', ...LAUNCH_DIMENSIONS]);
+export const ORDINAL_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'published_year', 'lifetime', 'years_since', 'elevation', 'favorites', 'fav_percent', 'loyalty', ...LAUNCH_DIMENSIONS]);
 // Catégories à domaine fixe (tranches, états) : toutes leurs valeurs, dans
 // leur ordre, jamais de top N ni d'« Autres » — sur l'axe comme en séries.
 export const FIXED_CATEGORIES = Object.freeze(['difficulty', 'terrain', 'age', 'lifetime', 'status', 'years_since',
-    'premium', 'challenge', 'elevation', 'favorites', 'newcomer', 'first_find', 'loyalty']);
+    'premium', 'challenge', 'elevation', 'favorites', 'fav_percent', 'newcomer', 'first_find', 'loyalty']);
 // Clés propres : durée de vie d'une cache encore active, statuts.
 export const STILL_ACTIVE_KEY = 'alive';
 export const STATUS_KEYS = Object.freeze(['active', 'archived']);
@@ -256,10 +256,10 @@ const EXTRA_DIMENSIONS = Object.freeze({
     // (toutes archivées).
     evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since',
         'cache', 'published_month',
-        'premium', 'challenge', 'elevation', 'favorites', ...ZONE_DIMENSIONS],
+        'premium', 'challenge', 'elevation', 'favorites', 'fav_percent', ...ZONE_DIMENSIONS],
     evolution_archived: ['county', 'owner', 'lifetime', 'published_year',
         'cache', 'published_month',
-        'premium', 'challenge', 'elevation', 'favorites', ...ZONE_DIMENSIONS],
+        'premium', 'challenge', 'elevation', 'favorites', 'fav_percent', ...ZONE_DIMENSIONS],
 });
 
 function sourceKey(source) {
@@ -727,7 +727,7 @@ const ZONE_DISTINCT = ['caches', 'days', 'cache_type', 'owner'];
 export function zoneMeasureAllowed(measure) {
     const op = measure?.op;
     if (op === 'distinct') return ZONE_DISTINCT.includes(measure.field);
-    if (op === 'mean') return ['difficulty', 'terrain', 'favorites', 'finds', 'elevation'].includes(measure.field);
+    if (op === 'mean') return ['difficulty', 'terrain', 'favorites', 'finds', 'elevation', 'fav_percent'].includes(measure.field);
     return ['count', 'cumulative', 'active', 'found_share', ...ZONE_ONLY_OPS].includes(op);
 }
 
