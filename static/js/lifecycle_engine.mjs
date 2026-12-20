@@ -69,7 +69,9 @@
 //                              carte a des zones vides)
 //   beforePlay()               promesse attendue avant de lancer un aperçu
 //                              (optionnel ; Parcours en vue 3D : préparation
-//                              de la carte)
+//                              de la carte). Résolue à false : annulée en
+//                              cours de route, ne pas lancer (la vue 3D
+//                              fermée pendant la préparation)
 //   captureReady(ratio)        promesse attendue avant de composer chaque
 //                              image d'une capture image par image (optionnel ;
 //                              Parcours en vue 3D : carte 3D au repos, à la

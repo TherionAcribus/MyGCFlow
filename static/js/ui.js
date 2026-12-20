@@ -6985,7 +6985,11 @@ async function clickStartAnimationPrepared() {
     try { preparation = isLifecyclePage() ? lifecycleEngine()?.beforePlay?.() : null; } catch (e) { console.warn('beforePlay error:', e); }
     if (preparation && typeof preparation.then === 'function') {
         preparingPreview = true;
-        try { await preparation; } catch (e) { console.warn('beforePlay error:', e); } finally { preparingPreview = false; }
+        let outcome = null;
+        try { outcome = await preparation; } catch (e) { console.warn('beforePlay error:', e); } finally { preparingPreview = false; }
+        // Préparation résolue à false : annulée par la page en cours de route
+        // (vue 3D fermée pendant la préparation) — ne pas lancer.
+        if (outcome === false) return;
         // Lancé ou enregistré entre-temps par un autre chemin : rien à faire.
         if (previewPlaybackState() !== 'idle') return;
     }

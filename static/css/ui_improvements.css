@@ -5830,7 +5830,11 @@ body.parcours-photo-dragging * {
     position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3;
     padding: 8px 14px; border-radius: 8px; background: rgba(20, 24, 30, .78); color: #fff;
     font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
+    display: flex; align-items: center; gap: 10px;
 }
+/* Le bouton « Passer » est le seul cliquable de l'overlay : le reste laisse
+   la souris à la carte. */
+.parcours-3d-prepare .parcours-3d-prepare-skip { pointer-events: auto; padding: 1px 8px; }
 .ol-viewport.is-survol3d > .ol-layers { pointer-events: none; }
 .ol-viewport.is-survol3d .ol-attribution { display: none; }
 #parcours3dSettings[hidden] { display: none !important; }

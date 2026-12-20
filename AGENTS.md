@@ -890,7 +890,12 @@ Autres repères :
   (le chargement à la demande interdit de poser le piège avant) ; avorter
   la route `**/static/vendor/maplibre/maplibre-gl.js` simule l'échec de
   chargement. Dans les deux cas la page doit rester en 2D, avertie par
-  toast — aucun rejet non géré.
+  toast — aucun rejet non géré. Préparation de la carte annulable : son
+  bouton « Passer » l'écourte et la lecture suit quand même, mais sortir
+  de la vue 3D en cours de préparation annule le lancement — la promesse
+  `beforePlay` résout à false, honoré par `clickStartAnimationPrepared`
+  (ui.js) ; les retarder (`slowTiles3d` de la spec) rend la préparation
+  interruptible en test.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

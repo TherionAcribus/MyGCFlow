@@ -462,33 +462,63 @@ export function createParcours3d(deps) {
     // Préparation de la carte (crochet `beforePlay`, attendu avant un
     // aperçu) : la caméra rejouée à vide, pose par pose, en attendant à
     // chaque fois que la carte soit au repos — la lecture retrouve ensuite
-    // ses tuiles en mémoire. Faite une fois par jeu de réglages.
+    // ses tuiles en mémoire. Faite une fois par jeu de réglages. Annulable :
+    // le bouton « Passer » de l'overlay l'écourte (la lecture suit quand
+    // même — les zones vides seront gérées par son ralentissement) ; sortir
+    // de la vue l'annule, et la promesse résout alors à false pour que la
+    // lecture ne démarre pas (ui.js). Inachevée, elle n'est pas marquée
+    // faite : les tuiles déjà chargées rendront la reprise rapide.
+    let cancelPrepare = null;
     async function prepare({ force = false } = {}) {
         if (!active || !data || !survolMap) return null;
+        // La vue peut être fermée pendant l'attente du plafond du relief :
+        // la carte n'existe alors plus — annulée, la lecture ne démarre pas.
         await terrainPending;
+        if (!active || !survolMap) return false;
         const key = prepareKey();
         if (!force && preparedKey === key) return preparation;
         preparing = true;
+        let skipped = false;
+        let wake = null;
+        const woken = new Promise((resolve) => { wake = resolve; });
+        cancelPrepare = (bySkip = false) => { if (bySkip) skipped = true; wake(); };
         const overlay = document.createElement('div');
         overlay.className = 'parcours-3d-prepare';
         overlay.setAttribute('role', 'status');
+        const label = document.createElement('span');
+        const skip = document.createElement('button');
+        skip.type = 'button';
+        skip.className = 'btn btn-sm btn-light parcours-3d-prepare-skip';
+        skip.textContent = deps.t('Passer');
+        skip.addEventListener('click', () => cancelPrepare?.(true));
+        overlay.append(label, skip);
         host?.append(overlay);
         const poses = keyPoses(data.source, fullCameraOptions(), overview, { viewPx: survolMap.map.getCanvas().clientWidth });
         const startedAt = performance.now();
         let timeouts = 0;
+        let done = 0;
         try {
-            for (let i = 0; i < poses.length && active; i++) {
+            for (let i = 0; i < poses.length; i++) {
+                if (!active || skipped) break;
                 const { t: _t, ...pose } = poses[i];
                 survolMap.map.jumpTo(pose);
-                if (!(await survolMap.whenIdle(10_000))) timeouts += 1;
-                overlay.textContent = deps.t('Préparation de la carte… ${percent} %', { percent: Math.round(((i + 1) / poses.length) * 100) });
+                // L'attente est interrompue par l'annulation — sans elle, une
+                // carte détruite (sortie de la vue) laisserait courir le
+                // délai de 10 s à chaque pose.
+                const idle = await Promise.race([survolMap.whenIdle(10_000), woken]);
+                if (!active || skipped) break;
+                if (idle !== true) timeouts += 1;
+                done = i + 1;
+                label.textContent = deps.t('Préparation de la carte… ${percent} %', { percent: Math.round(((i + 1) / poses.length) * 100) });
             }
         } finally {
             preparing = false;
+            cancelPrepare = null;
             overlay.remove();
         }
-        preparation = { poses: poses.length, seconds: (performance.now() - startedAt) / 1000, timeouts };
-        preparedKey = key;
+        preparation = { poses: poses.length, done, seconds: (performance.now() - startedAt) / 1000, timeouts, skipped };
+        if (!active) return false;
+        if (!skipped) preparedKey = key;
         if (lastFrame) reposeLast();
         else showOverview();
         return preparation;
@@ -617,6 +647,9 @@ export function createParcours3d(deps) {
     function exit() {
         if (!active) return;
         active = false;
+        // Préparation en cours : interrompue aussitôt — sa promesse résout à
+        // false, la lecture ne démarre pas.
+        cancelPrepare?.();
         camera = null;
         lastFrame = null;
         terrainCeiling = null;

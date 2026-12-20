@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 08:18+0100\n"
+"POT-Creation-Date: 2026-12-20 08:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -644,11 +644,11 @@ msgid "Nom"
 msgstr ""
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1899
-#: static/js/ui.js:12304 templates/menu_data_parcours.html:548
+#: static/js/ui.js:12310 templates/menu_data_parcours.html:548
 msgid "Type"
 msgstr ""
 
-#: poses_dataset.py:629 static/js/ui.js:12303
+#: poses_dataset.py:629 static/js/ui.js:12309
 #: templates/_filter_cache_attrs.html:46 templates/_filter_cache_attrs.html:47
 #: templates/menu_cards_parcours.html:208
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
@@ -1511,7 +1511,7 @@ msgstr ""
 msgid "Un enchaînement compte de 2 à %(max)d morceaux."
 msgstr ""
 
-#: blueprints/media.py:299 static/js/ui.js:12817
+#: blueprints/media.py:299 static/js/ui.js:12823
 msgid "Un des morceaux est introuvable sur le serveur."
 msgstr ""
 
@@ -1897,10 +1897,10 @@ msgstr ""
 
 #: static/js/background_audio.js:121 static/js/mapgl.js:6028
 #: static/js/stats_page_video.js:810 static/js/ui.js:1396 static/js/ui.js:1465
-#: static/js/ui.js:2770 static/js/ui.js:12375 static/js/ui.js:12455
-#: static/js/ui.js:12661 static/js/ui.js:12776 static/js/ui.js:12833
-#: static/js/ui.js:12859 static/js/ui.js:12918 static/js/ui.js:12926
-#: static/js/ui.js:12934 static/js/ui.js:13104 templates/guide.html:317
+#: static/js/ui.js:2770 static/js/ui.js:12381 static/js/ui.js:12461
+#: static/js/ui.js:12667 static/js/ui.js:12782 static/js/ui.js:12839
+#: static/js/ui.js:12865 static/js/ui.js:12924 static/js/ui.js:12932
+#: static/js/ui.js:12940 static/js/ui.js:13110 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:446
 #: templates/stats_page.html:982
 msgid "Musique"
@@ -7544,7 +7544,7 @@ msgstr ""
 msgid "Envoi des dernières images..."
 msgstr ""
 
-#: static/js/mapgl.js:6265 static/js/ui.js:9782
+#: static/js/mapgl.js:6265 static/js/ui.js:9788
 msgid "Assemblage en cours"
 msgstr ""
 
@@ -7808,25 +7808,29 @@ msgstr ""
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr ""
 
-#: static/js/parcours_3d.js:484
+#: static/js/parcours_3d.js:489
+msgid "Passer"
+msgstr ""
+
+#: static/js/parcours_3d.js:509
 #, python-brace-format
 msgid "Préparation de la carte… ${percent} %"
 msgstr ""
 
-#: static/js/parcours_3d.js:537 templates/app.html:327
+#: static/js/parcours_3d.js:564 templates/app.html:327
 #: templates/menu_animation.html:327
 msgid "Vue 3D"
 msgstr ""
 
-#: static/js/parcours_3d.js:551
+#: static/js/parcours_3d.js:578
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 
-#: static/js/parcours_3d.js:554
+#: static/js/parcours_3d.js:581
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 
-#: static/js/parcours_3d.js:594
+#: static/js/parcours_3d.js:621
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr ""
@@ -8101,7 +8105,7 @@ msgstr ""
 
 #: static/js/parcours_data.js:1352 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
-#: static/js/stats_panels.js:1521 static/js/ui.js:9303
+#: static/js/stats_panels.js:1521 static/js/ui.js:9309
 #, python-brace-format
 msgid "${n} jours"
 msgstr ""
@@ -12983,7 +12987,7 @@ msgstr ""
 msgid "Durée de chaque graphique"
 msgstr ""
 
-#: static/js/stats_page_video.js:199 static/js/ui.js:12305
+#: static/js/stats_page_video.js:199 static/js/ui.js:12311
 #: templates/menu_points.html:61 templates/stats_page.html:944
 msgid "Durée"
 msgstr ""
@@ -14572,11 +14576,11 @@ msgstr ""
 msgid "Format non supporté"
 msgstr ""
 
-#: static/js/ui.js:2770 static/js/ui.js:12455
+#: static/js/ui.js:2770 static/js/ui.js:12461
 msgid "Durée de l'animation calée sur la musique"
 msgstr ""
 
-#: static/js/ui.js:2774 static/js/ui.js:12926
+#: static/js/ui.js:2774 static/js/ui.js:12932
 msgid "Erreur lors de la lecture du fichier audio"
 msgstr ""
 
@@ -14723,187 +14727,187 @@ msgstr ""
 msgid "Supprimer le préréglage"
 msgstr ""
 
-#: static/js/ui.js:8547
+#: static/js/ui.js:8553
 msgid "Pause non disponible pendant l'enregistrement - utilisez Arrêter"
 msgstr ""
 
-#: static/js/ui.js:9192
+#: static/js/ui.js:9198
 msgid "Valeur requise."
 msgstr ""
 
-#: static/js/ui.js:9194
+#: static/js/ui.js:9200
 msgid "Format attendu : mm:ss (ex. 4:55)."
 msgstr ""
 
-#: static/js/ui.js:9195
+#: static/js/ui.js:9201
 msgid "Nombre attendu."
 msgstr ""
 
-#: static/js/ui.js:9196
+#: static/js/ui.js:9202
 msgid "La valeur doit être strictement positive."
 msgstr ""
 
-#: static/js/ui.js:9198
+#: static/js/ui.js:9204
 #, python-brace-format
 msgid "Entre ${min} et ${max} jours/s."
 msgstr ""
 
-#: static/js/ui.js:9199
+#: static/js/ui.js:9205
 #, python-brace-format
 msgid "Entre ${min} et ${max} s."
 msgstr ""
 
-#: static/js/ui.js:9200
+#: static/js/ui.js:9206
 #, python-brace-format
 msgid "Maximum ${max} s."
 msgstr ""
 
-#: static/js/ui.js:9201
+#: static/js/ui.js:9207
 msgid "Entre 100 et 10000 ms."
 msgstr ""
 
-#: static/js/ui.js:9202
+#: static/js/ui.js:9208
 msgid "Hors limites."
 msgstr ""
 
-#: static/js/ui.js:9203
+#: static/js/ui.js:9209
 msgid "Valeur invalide."
 msgstr ""
 
-#: static/js/ui.js:9304
+#: static/js/ui.js:9310
 #, python-brace-format
 msgid "${n} jours/s"
 msgstr ""
 
-#: static/js/ui.js:9307
+#: static/js/ui.js:9313
 #, python-brace-format
 msgid "animation minimale ${d}"
 msgstr ""
 
-#: static/js/ui.js:9308
+#: static/js/ui.js:9314
 #, python-brace-format
 msgid "animation ${d}"
 msgstr ""
 
-#: static/js/ui.js:9309
+#: static/js/ui.js:9315
 #, python-brace-format
 msgid "fin ${d}"
 msgstr ""
 
-#: static/js/ui.js:9312
+#: static/js/ui.js:9318
 #, python-brace-format
 msgid "dont trajets de caméra ${d}"
 msgstr ""
 
-#: static/js/ui.js:9320
+#: static/js/ui.js:9326
 #, python-brace-format
 msgid "dont approche caméra ${d}"
 msgstr ""
 
-#: static/js/ui.js:9326
+#: static/js/ui.js:9332
 #, python-brace-format
 msgid "dont pauses caméra ${d}"
 msgstr ""
 
-#: static/js/ui.js:9334
+#: static/js/ui.js:9340
 #, python-brace-format
 msgid "dont retour caméra ${d}"
 msgstr ""
 
-#: static/js/ui.js:9336
+#: static/js/ui.js:9342
 #, python-brace-format
 msgid "+ ${d} additionnel"
 msgstr ""
 
-#: static/js/ui.js:9338
+#: static/js/ui.js:9344
 #, python-brace-format
 msgid "vidéo minimale ${d}"
 msgstr ""
 
-#: static/js/ui.js:9339
+#: static/js/ui.js:9345
 #, python-brace-format
 msgid "vidéo ${d}"
 msgstr ""
 
-#: static/js/ui.js:9341
+#: static/js/ui.js:9347
 #, python-brace-format
 msgid "${n} images minimum"
 msgstr ""
 
-#: static/js/ui.js:9342
+#: static/js/ui.js:9348
 #, python-brace-format
 msgid "${n} images"
 msgstr ""
 
-#: static/js/ui.js:9344
+#: static/js/ui.js:9350
 #, python-brace-format
 msgid "≈ ${n} jours par image"
 msgstr ""
 
-#: static/js/ui.js:9351
+#: static/js/ui.js:9357
 #, python-brace-format
 msgid "${n} jours sans trouvaille regroupés"
 msgstr ""
 
-#: static/js/ui.js:9352
+#: static/js/ui.js:9358
 #, python-brace-format
 msgid "${n} jour sans trouvaille regroupé"
 msgstr ""
 
-#: static/js/ui.js:9377
+#: static/js/ui.js:9383
 #, python-brace-format
 msgid "Vidéo ~${d}"
 msgstr ""
 
-#: static/js/ui.js:9385 templates/menu_animation.html:27
+#: static/js/ui.js:9391 templates/menu_animation.html:27
 msgid "musique incluse"
 msgstr ""
 
-#: static/js/ui.js:9386
+#: static/js/ui.js:9392
 msgid "sans musique"
 msgstr ""
 
-#: static/js/ui.js:9392
+#: static/js/ui.js:9398
 #, python-brace-format
 msgid "destination : ${d}"
 msgstr ""
 
-#: static/js/ui.js:9431
+#: static/js/ui.js:9437
 #, python-brace-format
 msgid "Exemple : ${name}"
 msgstr ""
 
-#: static/js/ui.js:9434
+#: static/js/ui.js:9440
 msgid "Vide : nom du thème actif."
 msgstr ""
 
-#: static/js/ui.js:9466
+#: static/js/ui.js:9472
 msgid "La plage de dates est invalide ou vide."
 msgstr ""
 
-#: static/js/ui.js:9467
+#: static/js/ui.js:9473
 msgid "Sélectionnez un fichier audio pour le mode « Sur la musique »."
 msgstr ""
 
-#: static/js/ui.js:9474
+#: static/js/ui.js:9480
 msgid "En attente de la lecture de la durée de la musique."
 msgstr ""
 
-#: static/js/ui.js:9485
+#: static/js/ui.js:9491
 #, python-brace-format
 msgid ""
 "Durée demandée (${req}) trop courte pour afficher chaque jour (minimum "
 "${min}) : ${app} appliquée."
 msgstr ""
 
-#: static/js/ui.js:9508
+#: static/js/ui.js:9514
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement. La "
 "durée et le nombre d'images affichés sont des minimums ; le résultat sera"
 " plus long et peut dépasser la durée de la musique."
 msgstr ""
 
-#: static/js/ui.js:9512
+#: static/js/ui.js:9518
 #, python-brace-format
 msgid ""
 "Les trajets de caméra dureraient ${travel}, trop pour la durée demandée :"
@@ -14911,7 +14915,7 @@ msgid ""
 "posés, baissez le dynamisme ou allongez la vidéo."
 msgstr ""
 
-#: static/js/ui.js:9517
+#: static/js/ui.js:9523
 #, python-brace-format
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement : "
@@ -14919,7 +14923,7 @@ msgid ""
 "tenir une durée précise, choisissez « Par durée » ou « Sur la musique »."
 msgstr ""
 
-#: static/js/ui.js:9533
+#: static/js/ui.js:9539
 #, python-brace-format
 msgid ""
 "${n} trajets de caméra mettront les dates en pause (+${d} au total) pour "
@@ -14927,146 +14931,146 @@ msgid ""
 "rythme pour l'éviter."
 msgstr ""
 
-#: static/js/ui.js:9580
+#: static/js/ui.js:9586
 #, python-brace-format
 msgid ""
 "Charge élevée : jusqu'à ~${n} flashs simultanés. Pistes : raccourcir la "
 "durée du flash, ralentir l'animation, ou utiliser le mode Images."
 msgstr ""
 
-#: static/js/ui.js:9584
+#: static/js/ui.js:9590
 #, python-brace-format
 msgid ""
 "${n} images à produire (~${d} en mode Images). Envisagez un fps plus bas "
 "ou une animation plus courte."
 msgstr ""
 
-#: static/js/ui.js:9778
+#: static/js/ui.js:9784
 msgid "Images de capture supprimées"
 msgstr ""
 
-#: static/js/ui.js:9778
+#: static/js/ui.js:9784
 msgid "Nettoyage"
 msgstr ""
 
-#: static/js/ui.js:9802
+#: static/js/ui.js:9808
 #, python-brace-format
 msgid "Dossier vidéo: ${folder}"
 msgstr ""
 
-#: static/js/ui.js:9802 static/js/ui.js:9804 static/js/ui.js:9809
+#: static/js/ui.js:9808 static/js/ui.js:9810 static/js/ui.js:9815
 #: templates/menu_cards_parcours.html:31 templates/menu_cards_parcours.html:57
 msgid "Ouverture"
 msgstr ""
 
-#: static/js/ui.js:9804
+#: static/js/ui.js:9810
 msgid "Impossible d’ouvrir le dossier vidéo"
 msgstr ""
 
-#: static/js/ui.js:9809
+#: static/js/ui.js:9815
 msgid "Erreur lors de l’ouverture du dossier vidéo"
 msgstr ""
 
-#: static/js/ui.js:12198
+#: static/js/ui.js:12204
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr ""
 
-#: static/js/ui.js:12248 templates/menu_animation.html:481
+#: static/js/ui.js:12254 templates/menu_animation.html:481
 msgid "Aucune musique sélectionnée"
 msgstr ""
 
-#: static/js/ui.js:12277
+#: static/js/ui.js:12283
 msgid "Non disponible"
 msgstr ""
 
-#: static/js/ui.js:12304
+#: static/js/ui.js:12310
 msgid "Type inconnu"
 msgstr ""
 
-#: static/js/ui.js:12306
+#: static/js/ui.js:12312
 msgid "Modifié"
 msgstr ""
 
-#: static/js/ui.js:12348
+#: static/js/ui.js:12354
 msgid "Erreur lors du chargement du fichier audio"
 msgstr ""
 
-#: static/js/ui.js:12375 static/js/ui.js:12776 static/js/ui.js:12918
+#: static/js/ui.js:12381 static/js/ui.js:12782 static/js/ui.js:12924
 msgid "Attendez la fin de l'enregistrement pour changer de musique."
 msgstr ""
 
-#: static/js/ui.js:12500
+#: static/js/ui.js:12506
 msgid "Chargement de la musique..."
 msgstr ""
 
-#: static/js/ui.js:12582
+#: static/js/ui.js:12588
 #, python-brace-format
 msgid "à partir de ${s}"
 msgstr ""
 
-#: static/js/ui.js:12597
+#: static/js/ui.js:12603
 #, python-brace-format
 msgid "Retirer « ${name} » des musiques récentes"
 msgstr ""
 
-#: static/js/ui.js:12618
+#: static/js/ui.js:12624
 msgid ""
 "Les musiques choisies sont copiées pour l'export ; les copies qui ne "
 "servent plus sont supprimées."
 msgstr ""
 
-#: static/js/ui.js:12632
+#: static/js/ui.js:12638
 #, python-brace-format
 msgid "Copies des musiques : ${size}"
 msgstr ""
 
-#: static/js/ui.js:12661
+#: static/js/ui.js:12667
 msgid "La musique n'a pas pu être retirée."
 msgstr ""
 
-#: static/js/ui.js:12741
+#: static/js/ui.js:12747
 #, python-brace-format
 msgid "Monter « ${name} »"
 msgstr ""
 
-#: static/js/ui.js:12742
+#: static/js/ui.js:12748
 #, python-brace-format
 msgid "Descendre « ${name} »"
 msgstr ""
 
-#: static/js/ui.js:12743
+#: static/js/ui.js:12749
 #, python-brace-format
 msgid "Retirer « ${name} » de l'enchaînement"
 msgstr ""
 
-#: static/js/ui.js:12781
+#: static/js/ui.js:12787
 msgid "Préparation de l'enchaînement…"
 msgstr ""
 
-#: static/js/ui.js:12800 static/js/ui.js:12833
+#: static/js/ui.js:12806 static/js/ui.js:12839
 msgid "Les morceaux n'ont pas pu être enchaînés."
 msgstr ""
 
-#: static/js/ui.js:12852
+#: static/js/ui.js:12858
 msgid "Envoi du morceau…"
 msgstr ""
 
-#: static/js/ui.js:12859
+#: static/js/ui.js:12865
 msgid "Le morceau n'a pas pu être envoyé au serveur."
 msgstr ""
 
-#: static/js/ui.js:12933
+#: static/js/ui.js:12939
 #, python-brace-format
 msgid "« ${name} » n'est plus disponible : elle a été retirée de la liste."
 msgstr ""
 
-#: static/js/ui.js:13103
+#: static/js/ui.js:13109
 msgid ""
 "Cette musique est illisible (format inconnu ou fichier endommagé) : elle "
 "ne sera pas ajoutée à la vidéo."
 msgstr ""
 
-#: static/js/ui.js:13216
+#: static/js/ui.js:13222
 #, python-brace-format
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr ""

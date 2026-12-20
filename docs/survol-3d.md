@@ -40,7 +40,7 @@ Préférence globale `survol3d`, visible en vue 3D seulement :
 | Inclinaison, zoom | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
 | Prendre de la hauteur quand ça va vite | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
 | Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
-| Préparer la carte avant la lecture | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours |
+| Préparer la carte avant la lecture | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours — longue sur un fond lent, elle est passable par son bouton « Passer » (la lecture démarre, les zones vides la ralentissent) ; quitter la vue 3D l'annule sans lancer la lecture |
 | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
 
 La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à

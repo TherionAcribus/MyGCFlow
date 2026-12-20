@@ -223,6 +223,70 @@ test.describe('page Parcours, vue 3D', () => {
     }, index)).toBe(true);
   });
 
+  // Tuiles du fond retardées (relief et altitudes rapides) : la préparation
+  // pose par pose dure assez longtemps pour être interrompue — bouton
+  // « Passer » ou sortie de la vue.
+  async function slowTiles3d(page, ms = 1200) {
+    await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TILE, contentType: 'image/png' }));
+    await page.route('**/survol3d/tiles/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      await route.fulfill({ body: BLANK, contentType: 'image/png' });
+    });
+    await page.route('**/api/parcours/elevation', async (route) => {
+      const { points } = route.request().postDataJSON();
+      await route.fulfill({ json: { success: true, elevations: points.map(() => 500), unavailable: 0 } });
+    });
+  }
+
+  test('préparation passée par bouton : la lecture démarre sans en attendre la fin', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await slowTiles3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    const skip = page.locator('.parcours-3d-prepare-skip');
+    await expect(skip).toBeVisible({ timeout: 30_000 });
+    await skip.click();
+    // La lecture démarre aussitôt, toujours en 3D, la préparation inachevée :
+    // les zones vides seront gérées par le ralentissement de la lecture.
+    await expect.poll(playback, { timeout: 15_000 }).toBe('playing');
+    await expect.poll(async () => (await view3d(page)).preparation?.skipped ?? null).toBe(true);
+    const prep = (await view3d(page)).preparation;
+    expect(prep.done).toBeLessThan(prep.poses);
+    expect((await view3d(page)).active).toBe(true);
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
+  test('quitter la vue 3D pendant la préparation annule le lancement', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await slowTiles3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    await expect(page.locator('.parcours-3d-prepare-skip')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    // Ni tout de suite, ni à la fin de la pose en cours : la lecture ne
+    // démarre pas — la sortie de la vue est l'annulation de la préparation.
+    await page.waitForTimeout(5000);
+    expect(await playback()).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
   test('lecture et saut en vue 3D : la position de lecture pilote la caméra 3D', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);
