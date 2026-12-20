@@ -79,5 +79,10 @@ l'autre.
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
   partagée avec la page).
+- Réglages temporisés contre les rafales des curseurs : enregistrement
+  regroupé à 500 ms (`makeDebouncedSettingsSaver`, vidé à la fermeture de
+  la page), reconstruction de la caméra et sa sonde du relief à 200 ms —
+  un test qui règle un curseur doit scruter (`expect.poll`) la caméra
+  comme les préférences enregistrées.
 - Tests : `tests/js/survol3d_*.test.mjs`, `tests/test_survol3d.py`,
   `tests/e2e/parcours-3d.spec.mjs` ; pièges e2e dans `AGENTS.md`.

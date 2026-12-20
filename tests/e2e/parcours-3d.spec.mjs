@@ -287,6 +287,51 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('curseurs temporisés : une rafale de réglages ne relance qu’une sonde du relief', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    // Comptage sans interception : sondes du relief (altitudes) et
+    // enregistrements des préférences.
+    let elevationPosts = 0;
+    let settingsPuts = 0;
+    page.on('request', (req) => {
+      if (req.url().includes('/api/parcours/elevation')) elevationPosts += 1;
+      if (req.url().includes('/api/settings') && req.method() === 'PUT') settingsPuts += 1;
+    });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    // Sonde initiale du relief aboutie : les compteurs partent ensuite de zéro.
+    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    elevationPosts = 0;
+    settingsPuts = 0;
+
+    // Glissement du curseur de zoom : une vingtaine d'événements input en
+    // rafale, comme une vraie manipulation — chacun reconstruisait la caméra
+    // et relançait la sonde du relief (des milliers de points), en plus d'un
+    // enregistrement des préférences.
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dZoom');
+      for (let v = 15.5; v <= 17.5; v += 0.2) {
+        input.value = v.toFixed(1);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    // Temporisation (200 ms la reconstruction, 500 ms l'enregistrement) +
+    // sonde et écriture.
+    await page.waitForTimeout(2500);
+    expect(settingsPuts).toBeGreaterThanOrEqual(1);
+    expect(settingsPuts).toBeLessThanOrEqual(2);
+    expect(elevationPosts).toBeLessThanOrEqual(3);
+    // La valeur finale est bien celle enregistrée et appliquée.
+    await expect.poll(async () => (await savedSurvol(request))?.zoom ?? null, { timeout: 10_000 }).toBe(17.5);
+    expect(errors).toEqual([]);
+  });
+
   test('lecture et saut en vue 3D : la position de lecture pilote la caméra 3D', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);

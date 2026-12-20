@@ -895,7 +895,15 @@ Autres repères :
   de la vue 3D en cours de préparation annule le lancement — la promesse
   `beforePlay` résout à false, honoré par `clickStartAnimationPrepared`
   (ui.js) ; les retarder (`slowTiles3d` de la spec) rend la préparation
-  interruptible en test.
+  interruptible en test. Les réglages 3D sont temporisés contre les
+  rafales des curseurs : l'enregistrement passe par
+  `makeDebouncedSettingsSaver(500)` avec le bloc `survol3d` COMPLET dans
+  chaque patch (la fusion des écritures regroupées est superficielle, un
+  patch à une clé y perdrait les clés précédentes), et la reconstruction
+  de la caméra — avec sa sonde du relief côté serveur — est regroupée à
+  200 ms (`rebuildCameraSoon`) ; le test « curseurs temporisés » compte
+  les PUT `/api/settings` et les POST `/api/parcours/elevation` d'un
+  glissement de curseur.
 - Page Statistiques (`/stats`, docs/page-statistiques.md) : sans carte ni
   `index.js` — signal `window.mygcflowStatsReady` (pas `mygcflowReady`),
   relevé `getStatsPageSnapshot()` (`cards[].keys/series`), pas de modale de

@@ -23,6 +23,7 @@ import {
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
 import { showToast } from './notifications.js';
+import { makeDebouncedSettingsSaver } from './settings_api.mjs';
 
 const ELEVATION_CHUNK = 20000;
 // Retenue de la lecture quand une zone de la vue est vide : freinage doux
@@ -282,6 +283,19 @@ export function createParcours3d(deps) {
         camera = createFollowCamera(data.source, fullCameraOptions());
         terrainPending = refreshTerrainCeiling();
         reposeLast();
+    }
+
+    // Rafale d'événements input d'un curseur : la reconstruction — et sa
+    // sonde du relief, des milliers de points dont les altitudes sont
+    // redemandées au serveur — n'en fait qu'une, en fin de rafale. La
+    // trajectoire n'est requise qu'à la lecture : le délai est invisible.
+    let rebuildTimer = null;
+    function rebuildCameraSoon() {
+        clearTimeout(rebuildTimer);
+        rebuildTimer = setTimeout(() => {
+            rebuildTimer = null;
+            if (survolMap) rebuildCamera();
+        }, 200);
     }
 
     // En vallée, la caméra (derrière le point visé) peut tomber dans le
@@ -693,9 +707,17 @@ export function createParcours3d(deps) {
 
     // --- Réglages -----------------------------------------------------------------
 
+    // Enregistrement temporisé, comme les autres réglages numériques de
+    // l'app (settings_api.mjs) : une rafale de curseur n'écrit qu'une fois.
+    // Chaque patch porte le bloc COMPLET — la fusion des écritures
+    // regroupées est superficielle, un patch à une clé y perdrait les
+    // modifications de la clé précédente.
+    const saveDebounced = makeDebouncedSettingsSaver(500);
+
     function save(patch) {
-        if (window.userSettings) window.userSettings.survol3d = { ...settings(), ...patch };
-        deps.saveSettings({ survol3d: patch });
+        const full = { ...settings(), ...patch };
+        if (window.userSettings) window.userSettings.survol3d = full;
+        saveDebounced({ survol3d: full });
     }
 
     function readControl(key) {
@@ -760,9 +782,9 @@ export function createParcours3d(deps) {
                 else if (key === 'terrain' || key === 'exaggeration') {
                     applySettings();
                     computeOverview();
-                    rebuildCamera();
+                    rebuildCameraSoon();
                 } else if (['pitch', 'zoom', 'auto_zoom', 'orientation'].includes(key)) {
-                    rebuildCamera();
+                    rebuildCameraSoon();
                 } else if (key === 'globe') {
                     applySettings();
                 } else if (key === 'sky' || key === 'lighting') {
