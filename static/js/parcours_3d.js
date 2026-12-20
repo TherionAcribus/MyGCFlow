@@ -102,7 +102,21 @@ export function createParcours3d(deps) {
     let lookDrag = null;         // { pointerId, x, y } pendant le glisser
     let lookObserver = null;
 
-    const settings = () => ({ ...(window.userSettings?.survol3d || {}) });
+    // Réglages 3D : miroir local, seule vérité du module. Le cache global
+    // `window.userSettings` est REMPLACÉ à chaque réponse d'enregistrement
+    // par l'état que le serveur avait au moment de la requête — or les
+    // écritures sont temporisées (500 ms) et en file : une modification
+    // récente est masquée par la réponse d'une écriture plus ancienne tant
+    // que la sienne n'a pas répondu. La reconstruction de la caméra
+    // (regroupée à 200 ms) lisait alors une inclinaison périmée — figée
+    // ensuite, rien ne la relançant (constat 2026-12-20 : inclinaison
+    // restée à 30° après 30 → 0). Seul ce module écrit `survol3d`, et
+    // toujours le bloc complet : le miroir ne peut pas rater une clé.
+    let mirror = null;
+    const settings = () => {
+        if (!mirror) mirror = { ...(window.userSettings?.survol3d || {}) };
+        return { ...mirror };
+    };
     const exaggeration = () => (settings().terrain ? Number(settings().exaggeration) || 1 : 0);
 
     // « Automatique » : photos aériennes IGN si toutes les étapes comptées
@@ -303,9 +317,12 @@ export function createParcours3d(deps) {
     function cameraOptions() {
         const values = settings();
         const canvas = survolMap?.map.getCanvas();
+        // Pas de repli falsy (`Number(v) || défaut`) : 0 est une inclinaison
+        // légitime (vue zénithale), il serait remplacé par 62°.
+        const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
         return {
-            pitch: Number(values.pitch) || 62,
-            zoom: Number(values.zoom) || 15.5,
+            pitch: num(values.pitch, 62),
+            zoom: num(values.zoom, 15.5),
             autoZoom: values.auto_zoom !== false,
             orientation: values.orientation === 'north' ? 'north' : 'follow',
             exaggeration: exaggeration(),
@@ -970,9 +987,9 @@ export function createParcours3d(deps) {
     const saveDebounced = makeDebouncedSettingsSaver(500);
 
     function save(patch) {
-        const full = { ...settings(), ...patch };
-        if (window.userSettings) window.userSettings.survol3d = full;
-        saveDebounced({ survol3d: full });
+        mirror = { ...settings(), ...patch };
+        if (window.userSettings) window.userSettings.survol3d = { ...mirror };
+        saveDebounced({ survol3d: { ...mirror } });
     }
 
     function readControl(key) {
@@ -1065,7 +1082,12 @@ export function createParcours3d(deps) {
                     rebuildCameraSoon();
                 } else if (['pitch', 'zoom', 'auto_zoom', 'orientation'].includes(key)) {
                     rebuildCameraSoon();
-                } else if (key === 'globe') {
+                } else if (key === 'globe' || key === 'hillshade') {
+                    // Visibilité d'un calque, indépendante de la pose : elle
+                    // vaut en lecture comme au repos — hillshade n'avait pas
+                    // de branche et n'était appliqué qu'au prochain autre
+                    // réglage ou à la réouverture de la vue (constat
+                    // 2026-12-20).
                     applySettings();
                 } else if (key === 'sky' || key === 'lighting') {
                     lastLightQ = -Infinity;
@@ -1162,6 +1184,9 @@ export function createParcours3d(deps) {
                 trailPoints: data?.trail.points.length ?? 0,
                 elevations: Boolean(data?.elevations),
                 terrain: Boolean(map?.getTerrain()),
+                // Visibilité réelle du calque d'ombrage (vérité terrain) :
+                // une divergence avec le réglage est un bogue d'application.
+                hillshade: map?.getLayer('hillshade') ? map.getLayoutProperty('hillshade', 'visibility') : null,
                 camera: map ? { center: map.getCenter().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } : null,
                 canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height } : null,
                 olVisibleLayers: olMap ? olMap.getLayers().getArray().filter((l) => l.getVisible()).length : null,

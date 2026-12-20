@@ -906,7 +906,28 @@ Autres repères :
   de la caméra — avec sa sonde du relief côté serveur — est regroupée à
   200 ms (`rebuildCameraSoon`) ; le test « curseurs temporisés » compte
   les PUT `/api/settings` et les POST `/api/parcours/elevation` d'un
-  glissement de curseur. Capture image par image : `captureReady` attend
+  glissement de curseur. Chaque clé visuelle de `CONTROLS` doit avoir sa
+  branche dans le gestionnaire input/change — l'enregistrement seul
+  n'applique rien : `hillshade` n'en avait pas et la case ne prenait
+  effet qu'au prochain autre réglage ou à la réouverture de la vue
+  (constat 2026-12-20) ; seuls `prepare` et `hold_tiles`, lus au moment
+  de la lecture, n'en demandent pas. Lecture des réglages numériques (`cameraOptions`)
+  : JAMAIS de repli falsy `Number(v) || défaut` — 0 est une inclinaison
+  légitime (vue zénithale) et se faisait remplacer par 62°
+  (constat 2026-12-20) — passer par un garde `Number.isFinite`. Course
+  réponse d'enregistrement / reconstruction (même constat, inclinaison
+  restée à 30° après 30 → 0) : `updateLocalCache` (settings_api.mjs)
+  REMPLACE `window.userSettings` entier à chaque réponse de PUT par
+  l'état du serveur au moment de la requête — or l'écriture suivante
+  attend encore dans le minuteur (500 ms) ou en file : une modification
+  récente est masquée par la réponse d'une écriture plus ancienne, et
+  une reconstruction de caméra lue dans cette fenêtre reste figée
+  ensuite, rien ne la relançant. Parade côté parcours_3d.js : miroir
+  local des réglages 3D, seule vérité du module (lui seul écrit
+  `survol3d`, toujours le bloc complet), relu du cache au premier usage.
+  Le travers est systémique dans settings_api.mjs — tout module lisant
+  `window.userSettings` dans un rappel temporisé y est exposé. Capture
+  image par image : `captureReady` attend
   les altitudes du trait (`elevationsPending`, suivie dans `refreshData`)
   AVANT la sonde du relief en cours (`terrainPending`), elle-même AVANT
   les tuiles — les altitudes ne sont pas un raffinement : la trajectoire

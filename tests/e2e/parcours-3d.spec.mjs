@@ -46,7 +46,9 @@ const savedSurvol = async (request) => (await (await request.get('/api/settings'
 test.describe('page Parcours, vue 3D', () => {
   test.beforeEach(async ({ request }) => { await cleanUp(request); });
   test.afterEach(async ({ request }) => {
-    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false } } });
+    // Fusion partielle côté serveur : pitch et zoom doivent être réinitialisés
+    // explicitement, sinon une valeur posée par un test fuite dans les suivants.
+    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false, pitch: 62, zoom: 15.5 } } });
     await cleanUp(request);
   });
 
@@ -347,6 +349,66 @@ test.describe('page Parcours, vue 3D', () => {
     expect(elevationPosts).toBeLessThanOrEqual(3);
     // La valeur finale est bien celle enregistrée et appliquée.
     await expect.poll(async () => (await savedSurvol(request))?.zoom ?? null, { timeout: 10_000 }).toBe(17.5);
+    expect(errors).toEqual([]);
+  });
+
+  test('réglage d’inclinaison : la caméra épouse la valeur choisie, 0° compris', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    // Sonde aboutie : en terrain plat elle ne plafonne rien, l'inclinaison
+    // appliquée est exactement celle du réglage.
+    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    // Lecture en pause, saut au-delà de l'intro (elle interpole depuis la
+    // vue d'ensemble) : la caméra est posée par la trajectoire.
+    await page.evaluate(async () => {
+      const pkg = await import('/static/js/index.js');
+      pkg.startPausedPreview();
+      pkg.seekAnimationToDate(new Date(2000, 0, 1 + Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2])));
+    });
+    await expect.poll(async () => (await view3d(page)).q ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
+    const setPitch = (v) => page.evaluate((value) => {
+      const input = document.getElementById('p3dPitch');
+      input.value = String(value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+    // 30° : valeur ordinaire, la caméra suit (reconstruction à 200 ms).
+    await setPitch(30);
+    await expect.poll(async () => (await view3d(page)).camera?.pitch ?? -1, { timeout: 15_000 }).toBeCloseTo(30, 0);
+    // 0° : vue zénithale — 0 est falsy, la retombée `|| 62` du réglage
+    // l'ignorait et la caméra restait à 62°.
+    await setPitch(0);
+    await expect.poll(async () => (await view3d(page)).camera?.pitch ?? -1, { timeout: 15_000 }).toBeCloseTo(0, 0);
+    await expect.poll(async () => (await savedSurvol(request))?.pitch ?? null, { timeout: 10_000 }).toBe(0);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
+  test('réglage d’ombrage : la case s’applique aussitôt au calque, dans les deux sens', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    // Calque monté, ombrage décoché par défaut.
+    await expect.poll(async () => (await view3d(page)).hillshade ?? 'absent', { timeout: 60_000 }).toBe('none');
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    // Cocher puis décocher : la visibilité du calque suit aussitôt. La case
+    // n'avait pas de branche dans le gestionnaire de réglages — enregistrée
+    // mais jamais appliquée avant un autre changement ou la réouverture.
+    await page.locator('#p3dHillshade').check();
+    await expect.poll(async () => (await view3d(page)).hillshade, { timeout: 5_000 }).toBe('visible');
+    await page.locator('#p3dHillshade').uncheck();
+    await expect.poll(async () => (await view3d(page)).hillshade, { timeout: 5_000 }).toBe('none');
     expect(errors).toEqual([]);
   });
 
