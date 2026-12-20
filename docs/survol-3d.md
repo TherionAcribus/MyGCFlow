@@ -1,7 +1,9 @@
 # Vue 3D de la page Parcours (survol)
 
-Sur la page `/parcours`, le bouton **Vue 3D** (icône montagne, barre
-d'outils de la carte, `#btnParcours3d`) remplace la carte 2D par une carte
+Sur la page `/parcours`, la bascule **2D | 3D** posée en bas à gauche de la
+carte (`#parcoursViewSwitch`, masquée pendant la lecture, jamais dans la
+vidéo) — ou son doublon, le bouton montagne de la barre d'outils
+(`#btnParcours3d`) — remplace la carte 2D par une carte
 en relief : la caméra, inclinée, suit le géocacheur sur le terrain — de
 préférence sur photo aérienne. Tout le reste est celui de la page : étapes,
 trajets, rythme, musique, cartons, photos, fiches, panneaux, export.

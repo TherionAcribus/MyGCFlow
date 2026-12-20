@@ -949,21 +949,39 @@ export function createParcours3d(deps) {
     function syncButton() {
         const button = el('btnParcours3d');
         if (button) button.setAttribute('aria-pressed', String(active));
+        const viewSwitch = el('parcoursViewSwitch');
+        if (viewSwitch) {
+            viewSwitch.classList.toggle('is-3d', active);
+            for (const option of viewSwitch.querySelectorAll('[data-view3d]')) {
+                option.setAttribute('aria-pressed', String((option.dataset.view3d === 'true') === active));
+            }
+        }
         const block = el('parcours3dSettings');
         if (block) block.hidden = !active;
     }
 
     function bind() {
-        el('btnParcours3d')?.addEventListener('click', (event) => {
-            event.currentTarget.blur();
-            // Enregistrement en cours : la composition des images dépend de
-            // la présence stable de la carte 3D — entrer ou sortir en cours
-            // de capture filmerait une vidéo incohérente.
+        // Enregistrement en cours : la composition des images dépend de la
+        // présence stable de la carte 3D — entrer ou sortir en cours de
+        // capture filmerait une vidéo incohérente.
+        const requestView = (want3d) => {
+            if (want3d === active) return;
             if (deps.isRecording?.()) {
                 showToast(deps.t('Impossible de changer de vue pendant un enregistrement.'), 'warning', deps.t('Vue 3D'), 5000);
                 return;
             }
-            void setEnabled(!active);
+            void setEnabled(want3d);
+        };
+        el('btnParcours3d')?.addEventListener('click', (event) => {
+            event.currentTarget.blur();
+            requestView(!active);
+        });
+        // Bascule posée sur la carte : un bouton par vue.
+        el('parcoursViewSwitch')?.addEventListener('click', (event) => {
+            const option = event.target.closest('[data-view3d]');
+            if (!option) return;
+            option.blur();
+            requestView(option.dataset.view3d === 'true');
         });
         showSettings();
         for (const [key, control] of Object.entries(CONTROLS)) {

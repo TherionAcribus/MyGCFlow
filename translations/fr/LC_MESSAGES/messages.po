@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 09:21+0100\n"
+"POT-Creation-Date: 2026-12-20 12:01+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -237,7 +237,7 @@ msgstr "Traitement vidéo"
 msgid "Traitement ffmpeg"
 msgstr "Traitement ffmpeg"
 
-#: capture.py:1364 static/js/mapgl.js:6027 templates/guide.html:371
+#: capture.py:1364 static/js/mapgl.js:4754 templates/guide.html:371
 #: templates/modal_video_ready.html:9
 msgid "Vidéo prête"
 msgstr "Vidéo prête"
@@ -322,7 +322,7 @@ msgstr "Trouvaille"
 
 #: event_flash.py:64 poses_dataset.py:632 static/js/chart_labels.mjs:405
 #: static/js/chart_labels.mjs:703 static/js/gc_logs.js:59
-#: static/js/gc_logs.js:81 static/js/mapgl.js:1304
+#: static/js/gc_logs.js:81 static/js/mapgl.js:936
 #: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:235
 #: static/js/parcours_play.mjs:1127 static/js/stats_panels.js:1268
 #: static/js/stats_panels.js:1280 static/js/stats_panels.js:1948
@@ -745,18 +745,18 @@ msgstr "Bêta-trouvaille"
 msgid "Premier log"
 msgstr "Premier log"
 
-#: poses_dataset.py:660 static/js/evolution_data.js:735 static/js/mapgl.js:4150
+#: poses_dataset.py:660 static/js/evolution_data.js:735 static/js/mapgl.js:3273
 #: static/js/poses_data.js:941 templates/menu_data_poses.html:83
 msgid "Active"
 msgstr "Active"
 
-#: poses_dataset.py:661 static/js/chart_labels.mjs:1043 static/js/mapgl.js:4150
+#: poses_dataset.py:661 static/js/chart_labels.mjs:1043 static/js/mapgl.js:3273
 #: static/js/poses_data.js:942 templates/menu_data_poses.html:84
 msgid "Désactivée"
 msgstr "Désactivée"
 
 #: poses_dataset.py:662 static/js/chart_labels.mjs:741
-#: static/js/chart_labels.mjs:789 static/js/mapgl.js:4150
+#: static/js/chart_labels.mjs:789 static/js/mapgl.js:3273
 #: static/js/poses_data.js:943 templates/menu_data_poses.html:85
 msgid "Archivée"
 msgstr "Archivée"
@@ -848,7 +848,7 @@ msgstr "Filtres"
 msgid "Paramètres"
 msgstr "Paramètres"
 
-#: static/js/stats_page_exports.js:180 templates/app.html:266
+#: static/js/stats_page_exports.js:180 templates/app.html:280
 #: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
 #: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
@@ -858,14 +858,14 @@ msgstr "Paramètres"
 msgid "Données"
 msgstr "Données"
 
-#: templates/app.html:267 templates/guide.html:50 templates/guide.html:112
+#: templates/app.html:281 templates/guide.html:50 templates/guide.html:112
 #: templates/guide.html:129 templates/guide.html:207 templates/guide.html:209
 #: templates/guide.html:656 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr "Style"
 
-#: templates/app.html:268 test_translations.py:32
+#: templates/app.html:282 test_translations.py:32
 msgid "Animation"
 msgstr "Animation"
 
@@ -1959,7 +1959,7 @@ msgstr ""
 "Cette musique ne peut pas être lue (format non pris en charge ou fichier "
 "endommagé)."
 
-#: static/js/background_audio.js:121 static/js/mapgl.js:6028
+#: static/js/background_audio.js:121 static/js/mapgl.js:4755
 #: static/js/stats_page_video.js:810 static/js/ui.js:1396 static/js/ui.js:1465
 #: static/js/ui.js:2770 static/js/ui.js:12381 static/js/ui.js:12461
 #: static/js/ui.js:12667 static/js/ui.js:12782 static/js/ui.js:12839
@@ -2020,7 +2020,7 @@ msgstr ""
 "Plan IGN indisponible : ${count} cache(s) affichée(s) hors de France. "
 "Filtrez les caches sur la France (outre-mer compris) pour l'utiliser."
 
-#: static/js/bdd.js:250 static/js/mapgl.js:7317
+#: static/js/bdd.js:250 static/js/mapgl.js:5756
 msgid "Terminé"
 msgstr "Terminé"
 
@@ -2040,7 +2040,7 @@ msgstr "Un import est déjà en cours, veuillez patienter."
 msgid "Import en cours"
 msgstr "Import en cours"
 
-#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:195
+#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:209
 msgid "Analyse du fichier GPX en cours..."
 msgstr "Analyse du fichier GPX en cours..."
 
@@ -2147,7 +2147,7 @@ msgstr ""
 "une musique ou une image"
 
 #: static/js/bdd.js:907 static/js/bdd.js:933 static/js/chart_labels.mjs:1205
-#: static/js/mapgl.js:1306
+#: static/js/mapgl.js:938
 #, python-brace-format
 msgid "le ${date}"
 msgstr "le ${date}"
@@ -2353,7 +2353,7 @@ msgstr "Suppression réussie"
 msgid "Erreur lors de la suppression des trouvailles: "
 msgstr "Erreur lors de la suppression des trouvailles: "
 
-#: static/js/bdd.js:2675 static/js/mapgl.js:1040 static/js/notifications.js:379
+#: static/js/bdd.js:2675 static/js/mapgl.js:721 static/js/notifications.js:379
 msgid "Affichage des points"
 msgstr "Affichage des points"
 
@@ -5135,7 +5135,7 @@ msgstr "Séries et records"
 msgid "Objectifs et projections"
 msgstr "Objectifs et projections"
 
-#: static/js/chart_labels.mjs:694 static/js/mapgl.js:1141
+#: static/js/chart_labels.mjs:694 static/js/mapgl.js:801
 msgid "1 cache"
 msgstr "1 cache"
 
@@ -5809,8 +5809,8 @@ msgid "Arrêtez l'animation avant de changer de base."
 msgstr "Arrêtez l'animation avant de changer de base."
 
 #: static/js/evolution_data.js:258 static/js/evolution_data.js:1388
-#: static/js/mapgl.js:5308 static/js/mapgl.js:5360 static/js/mapgl.js:5367
-#: static/js/mapgl.js:6522 static/js/notifications.js:425
+#: static/js/mapgl.js:4191 static/js/mapgl.js:4233 static/js/mapgl.js:4240
+#: static/js/mapgl.js:5163 static/js/notifications.js:425
 msgid "Attention"
 msgstr "Attention"
 
@@ -6629,7 +6629,7 @@ msgstr "Attendez la fin de l'enregistrement pour modifier les images."
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1990
-#: static/js/images_ui.js:1995 templates/app.html:270 templates/guide.html:59
+#: static/js/images_ui.js:1995 templates/app.html:284 templates/guide.html:59
 #: templates/guide.html:129 templates/guide.html:433 templates/guide.html:435
 #: templates/menu_images.html:32
 msgid "Images"
@@ -6773,8 +6773,8 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 #: static/js/images_ui.js:1356 static/js/images_ui.js:2477
 #: static/js/parcours_list.mjs:206 static/js/parcours_list.mjs:479
 #: static/js/parcours_photos_panel.mjs:1236
-#: static/js/parcours_photos_panel.mjs:1243 static/js/parcours_plan.mjs:1377
-#: static/js/parcours_plan.mjs:1384 static/js/parcours_tracks_panel.mjs:610
+#: static/js/parcours_photos_panel.mjs:1243 static/js/parcours_plan.mjs:1382
+#: static/js/parcours_plan.mjs:1389 static/js/parcours_tracks_panel.mjs:610
 #: static/js/parcours_tracks_panel.mjs:648 static/js/profiles.js:1031
 #: static/js/profiles.js:1042 static/js/recent_videos.js:60
 #: static/js/recent_videos.js:121 static/js/stats_page_card_actions.js:123
@@ -7498,133 +7498,133 @@ msgstr "Supprimer mes Lab Caches"
 msgid "Lab Caches supprimés"
 msgstr "Lab Caches supprimés"
 
-#: static/js/mapgl.js:298
+#: static/js/mapgl.js:234
 msgid "Impossible de charger html2canvas"
 msgstr "Impossible de charger html2canvas"
 
-#: static/js/mapgl.js:1041
+#: static/js/mapgl.js:722
 msgid "Mise à jour de l'affichage des points..."
 msgstr "Mise à jour de l'affichage des points..."
 
-#: static/js/mapgl.js:1140
+#: static/js/mapgl.js:800
 #, python-brace-format
 msgid "${count} caches regroupées"
 msgstr "${count} caches regroupées"
 
-#: static/js/mapgl.js:1144
+#: static/js/mapgl.js:804
 #, python-brace-format
 msgid "Étape ${index} sur ${total}"
 msgstr "Étape ${index} sur ${total}"
 
-#: static/js/mapgl.js:1303
+#: static/js/mapgl.js:935
 msgid "Sans nom"
 msgstr "Sans nom"
 
-#: static/js/mapgl.js:1304
+#: static/js/mapgl.js:936
 msgid "Trouvé"
 msgstr "Trouvé"
 
-#: static/js/mapgl.js:1305
+#: static/js/mapgl.js:937
 #, python-brace-format
 msgid "Publié le ${date}"
 msgstr "Publié le ${date}"
 
-#: static/js/mapgl.js:1317
+#: static/js/mapgl.js:946
 #, python-brace-format
 msgid "${n} DNF, le premier le ${date}"
 msgstr "${n} DNF, le premier le ${date}"
 
-#: static/js/mapgl.js:1318
+#: static/js/mapgl.js:947
 #, python-brace-format
 msgid "DNF le ${date}"
 msgstr "DNF le ${date}"
 
-#: static/js/mapgl.js:1320
+#: static/js/mapgl.js:949
 #, python-brace-format
 msgid "Trouvée ensuite, le ${date}"
 msgstr "Trouvée ensuite, le ${date}"
 
-#: static/js/mapgl.js:1321
+#: static/js/mapgl.js:950
 msgid "Pas encore trouvée"
 msgstr "Pas encore trouvée"
 
-#: static/js/mapgl.js:1376
+#: static/js/mapgl.js:995
 #, python-brace-format
 msgid "Étape ${n}/${total}"
 msgstr "Étape ${n}/${total}"
 
-#: static/js/mapgl.js:1376
+#: static/js/mapgl.js:995
 #, python-brace-format
 msgid "Étape ${n}"
 msgstr "Étape ${n}"
 
-#: static/js/mapgl.js:1379
+#: static/js/mapgl.js:998
 msgid "Adventure complète"
 msgstr "Adventure complète"
 
-#: static/js/mapgl.js:1380
+#: static/js/mapgl.js:999
 #, python-brace-format
 msgid "${found}/${total} étapes trouvées"
 msgstr "${found}/${total} étapes trouvées"
 
-#: static/js/mapgl.js:1384
+#: static/js/mapgl.js:1003
 msgid "Position approximative (centre de l’Adventure)"
 msgstr "Position approximative (centre de l’Adventure)"
 
-#: static/js/mapgl.js:4145 static/js/poses_data.js:980
+#: static/js/mapgl.js:3268 static/js/poses_data.js:980
 #, python-brace-format
 msgid "Publiée le ${date}"
 msgstr "Publiée le ${date}"
 
-#: static/js/mapgl.js:4146 static/js/poses_data.js:981
+#: static/js/mapgl.js:3269 static/js/poses_data.js:981
 #, python-brace-format
 msgid "Posée le ${date}"
 msgstr "Posée le ${date}"
 
-#: static/js/mapgl.js:4147 static/js/poses_data.js:982
+#: static/js/mapgl.js:3270 static/js/poses_data.js:982
 #, python-brace-format
 msgid "Trouvée avant sa publication le ${date}"
 msgstr "Trouvée avant sa publication le ${date}"
 
-#: static/js/mapgl.js:4148 static/js/poses_data.js:983
+#: static/js/mapgl.js:3271 static/js/poses_data.js:983
 #, python-brace-format
 msgid "Premier log le ${date}"
 msgstr "Premier log le ${date}"
 
-#: static/js/mapgl.js:4161
+#: static/js/mapgl.js:3284
 #, python-brace-format
 msgid "Dernière maintenance le ${date}"
 msgstr "Dernière maintenance le ${date}"
 
-#: static/js/mapgl.js:4162
+#: static/js/mapgl.js:3285
 msgid "Aucune maintenance enregistrée"
 msgstr "Aucune maintenance enregistrée"
 
-#: static/js/mapgl.js:4168
+#: static/js/mapgl.js:3291
 msgid "Ma cache"
 msgstr "Ma cache"
 
-#: static/js/mapgl.js:4185 static/js/poses_data.js:1046
+#: static/js/mapgl.js:3304 static/js/poses_data.js:1046
 msgid "Statistiques de cette cache"
 msgstr "Statistiques de cette cache"
 
-#: static/js/mapgl.js:4836
+#: static/js/mapgl.js:3811
 msgid "Aucune vidéo n'a été créée."
 msgstr "Aucune vidéo n'a été créée."
 
-#: static/js/mapgl.js:4836
+#: static/js/mapgl.js:3811
 msgid "Arrêt de l'enregistrement"
 msgstr "Arrêt de l'enregistrement"
 
-#: static/js/mapgl.js:5289
+#: static/js/mapgl.js:4176
 msgid "Capture rapide non supportée, bascule en mode image par image."
 msgstr "Capture rapide non supportée, bascule en mode image par image."
 
-#: static/js/mapgl.js:5289 static/js/mapgl.js:6906
+#: static/js/mapgl.js:4176 static/js/mapgl.js:5455
 msgid "Compatibilité"
 msgstr "Compatibilité"
 
-#: static/js/mapgl.js:5300
+#: static/js/mapgl.js:4184
 msgid ""
 "Vue 3D : export image par image, pour qu’aucune zone de la carte ne "
 "manque."
@@ -7632,63 +7632,63 @@ msgstr ""
 "Vue 3D : export image par image, pour qu’aucune zone de la carte ne "
 "manque."
 
-#: static/js/mapgl.js:5300 static/js/mapgl.js:5389 static/js/mapgl.js:5440
-#: static/js/mapgl.js:6027 static/js/mapgl.js:6703 static/js/mapgl.js:7013
-#: static/js/mapgl.js:7031 static/js/mapgl.js:7440 static/js/mapgl.js:7551
-#: static/js/mapgl.js:7555
+#: static/js/mapgl.js:4184 static/js/mapgl.js:4259 static/js/mapgl.js:4299
+#: static/js/mapgl.js:4754 static/js/mapgl.js:5302 static/js/mapgl.js:5532
+#: static/js/mapgl.js:5546 static/js/mapgl.js:5865 static/js/mapgl.js:5957
+#: static/js/mapgl.js:5961
 msgid "Enregistrement"
 msgstr "Enregistrement"
 
-#: static/js/mapgl.js:5308
+#: static/js/mapgl.js:4191
 msgid "Données en cours de chargement. Veuillez réessayer."
 msgstr "Données en cours de chargement. Veuillez réessayer."
 
-#: static/js/mapgl.js:5328
+#: static/js/mapgl.js:4206
 msgid "Préparation de l'enregistrement..."
 msgstr "Préparation de l'enregistrement..."
 
-#: static/js/mapgl.js:5328
+#: static/js/mapgl.js:4206
 msgid "Nettoyage initial"
 msgstr "Nettoyage initial"
 
-#: static/js/mapgl.js:5352
+#: static/js/mapgl.js:4225
 msgid "Un assemblage vidéo est en cours. Réessayez à la fin du traitement."
 msgstr "Un assemblage vidéo est en cours. Réessayez à la fin du traitement."
 
-#: static/js/mapgl.js:5353
+#: static/js/mapgl.js:4226
 msgid "Enregistrement annulé"
 msgstr "Enregistrement annulé"
 
-#: static/js/mapgl.js:5358
+#: static/js/mapgl.js:4231
 msgid "Répertoire d’images nettoyé."
 msgstr "Répertoire d’images nettoyé."
 
-#: static/js/mapgl.js:5358
+#: static/js/mapgl.js:4231
 msgid "Préparation"
 msgstr "Préparation"
 
-#: static/js/mapgl.js:5360
+#: static/js/mapgl.js:4233
 msgid "Nettoyage initial impossible. Poursuite de l'enregistrement."
 msgstr "Nettoyage initial impossible. Poursuite de l'enregistrement."
 
-#: static/js/mapgl.js:5367
+#: static/js/mapgl.js:4240
 msgid "Erreur nettoyage initial. Poursuite."
 msgstr "Erreur nettoyage initial. Poursuite."
 
-#: static/js/mapgl.js:5387
+#: static/js/mapgl.js:4257
 msgid "Préparation des photos…"
 msgstr "Préparation des photos…"
 
-#: static/js/mapgl.js:5388
+#: static/js/mapgl.js:4258
 msgid "Filmer sans les photos restantes"
 msgstr "Filmer sans les photos restantes"
 
-#: static/js/mapgl.js:5395
+#: static/js/mapgl.js:4265
 #, python-brace-format
 msgid "Préparation des photos : ${done} / ${total}"
 msgstr "Préparation des photos : ${done} / ${total}"
 
-#: static/js/mapgl.js:5438
+#: static/js/mapgl.js:4297
 #, python-brace-format
 msgid ""
 "${n} photos du parcours n’ont pas pu être chargées — elles peuvent "
@@ -7697,7 +7697,7 @@ msgstr ""
 "${n} photos du parcours n’ont pas pu être chargées — elles peuvent "
 "manquer dans la vidéo."
 
-#: static/js/mapgl.js:5439
+#: static/js/mapgl.js:4298
 #, python-brace-format
 msgid ""
 "${n} photo du parcours n’a pas pu être chargée — elle peut manquer dans "
@@ -7706,52 +7706,52 @@ msgstr ""
 "${n} photo du parcours n’a pas pu être chargée — elle peut manquer dans "
 "la vidéo."
 
-#: static/js/mapgl.js:5612
+#: static/js/mapgl.js:4429
 msgid "0% | préparation..."
 msgstr "0% | préparation..."
 
-#: static/js/mapgl.js:5621 static/js/mapgl.js:6534
+#: static/js/mapgl.js:4437 static/js/mapgl.js:5174
 msgid " ♪ La musique sera intégrée automatiquement après la capture."
 msgstr " ♪ La musique sera intégrée automatiquement après la capture."
 
-#: static/js/mapgl.js:5628
+#: static/js/mapgl.js:4443
 msgid "Capture en cours – Ne pas bouger la fenêtre"
 msgstr "Capture en cours – Ne pas bouger la fenêtre"
 
-#: static/js/mapgl.js:5629
+#: static/js/mapgl.js:4444
 msgid "Préparation de la capture..."
 msgstr "Préparation de la capture..."
 
-#: static/js/mapgl.js:5661
+#: static/js/mapgl.js:4467
 msgid "Capture en pause : revenez sur cet onglet pour la poursuivre."
 msgstr "Capture en pause : revenez sur cet onglet pour la poursuivre."
 
-#: static/js/mapgl.js:5661 static/js/mapgl.js:7139
+#: static/js/mapgl.js:4467 static/js/mapgl.js:5622
 msgid "Onglet masqué"
 msgstr "Onglet masqué"
 
-#: static/js/mapgl.js:5772
+#: static/js/mapgl.js:4554
 msgid "Le rendu initial de la carte n'a pas abouti (timeout)"
 msgstr "Le rendu initial de la carte n'a pas abouti (timeout)"
 
-#: static/js/mapgl.js:5899
+#: static/js/mapgl.js:4653
 msgid "Nettoyage en cours..."
 msgstr "Nettoyage en cours..."
 
-#: static/js/mapgl.js:5999
+#: static/js/mapgl.js:4732
 msgid "erreur inconnue"
 msgstr "erreur inconnue"
 
-#: static/js/mapgl.js:6001
+#: static/js/mapgl.js:4734
 #, python-brace-format
 msgid "La capture a été interrompue suite à une erreur : ${message}"
 msgstr "La capture a été interrompue suite à une erreur : ${message}"
 
-#: static/js/mapgl.js:6003
+#: static/js/mapgl.js:4736
 msgid "Capture interrompue"
 msgstr "Capture interrompue"
 
-#: static/js/mapgl.js:6040
+#: static/js/mapgl.js:4764
 msgid ""
 "La musique n'a pas pu être envoyée au serveur : la vidéo a été créée sans"
 " musique."
@@ -7759,7 +7759,7 @@ msgstr ""
 "La musique n'a pas pu être envoyée au serveur : la vidéo a été créée sans"
 " musique."
 
-#: static/js/mapgl.js:6044
+#: static/js/mapgl.js:4768
 msgid ""
 "La musique n'a pas pu être ajoutée à la vidéo : elle a été créée sans "
 "musique."
@@ -7767,68 +7767,68 @@ msgstr ""
 "La musique n'a pas pu être ajoutée à la vidéo : elle a été créée sans "
 "musique."
 
-#: static/js/mapgl.js:6168
+#: static/js/mapgl.js:4864
 msgid "Envoi des dernières images..."
 msgstr "Envoi des dernières images..."
 
-#: static/js/mapgl.js:6265 static/js/ui.js:9788
+#: static/js/mapgl.js:4944 static/js/ui.js:9788
 msgid "Assemblage en cours"
 msgstr "Assemblage en cours"
 
-#: static/js/mapgl.js:6265
+#: static/js/mapgl.js:4944
 msgid "Création de la vidéo à partir des images..."
 msgstr "Création de la vidéo à partir des images..."
 
-#: static/js/mapgl.js:6354
+#: static/js/mapgl.js:5016
 msgid "Impossible de lancer l'assemblage vidéo"
 msgstr "Impossible de lancer l'assemblage vidéo"
 
-#: static/js/mapgl.js:6361
+#: static/js/mapgl.js:5022
 msgid "Création de la vidéo..."
 msgstr "Création de la vidéo..."
 
-#: static/js/mapgl.js:6368
+#: static/js/mapgl.js:5029
 msgid "Vidéo créée. Nettoyage des images..."
 msgstr "Vidéo créée. Nettoyage des images..."
 
-#: static/js/mapgl.js:6369
+#: static/js/mapgl.js:5030
 msgid "Nettoyage en cours"
 msgstr "Nettoyage en cours"
 
-#: static/js/mapgl.js:6369
+#: static/js/mapgl.js:5030
 msgid "Vidéo créée avec succès. Nettoyage des images..."
 msgstr "Vidéo créée avec succès. Nettoyage des images..."
 
-#: static/js/mapgl.js:6386
+#: static/js/mapgl.js:5046
 msgid "Nettoyage terminé"
 msgstr "Nettoyage terminé"
 
-#: static/js/mapgl.js:6400
+#: static/js/mapgl.js:5060
 #, python-brace-format
 msgid "Erreur lors du traitement automatique: ${message}"
 msgstr "Erreur lors du traitement automatique: ${message}"
 
-#: static/js/mapgl.js:6402
+#: static/js/mapgl.js:5062
 msgid "Erreur chaîne"
 msgstr "Erreur chaîne"
 
-#: static/js/mapgl.js:6522
+#: static/js/mapgl.js:5163
 msgid "Données en cours de chargement. Réessayez."
 msgstr "Données en cours de chargement. Réessayez."
 
-#: static/js/mapgl.js:6635
+#: static/js/mapgl.js:5252
 msgid "Enregistrement en cours – Ne pas bouger la fenêtre"
 msgstr "Enregistrement en cours – Ne pas bouger la fenêtre"
 
-#: static/js/mapgl.js:6636
+#: static/js/mapgl.js:5253
 msgid "Démarrage de la capture..."
 msgstr "Démarrage de la capture..."
 
-#: static/js/mapgl.js:6703
+#: static/js/mapgl.js:5302
 msgid "Erreur de la capture rapide, bascule en mode image par image."
 msgstr "Erreur de la capture rapide, bascule en mode image par image."
 
-#: static/js/mapgl.js:6905
+#: static/js/mapgl.js:5454
 #, python-brace-format
 msgid ""
 "Format ${wanted} non pris en charge par ce navigateur : enregistrement en"
@@ -7837,15 +7837,15 @@ msgstr ""
 "Format ${wanted} non pris en charge par ce navigateur : enregistrement en"
 " ${used}."
 
-#: static/js/mapgl.js:6967
+#: static/js/mapgl.js:5498
 msgid "Résolution réduite aux capacités du navigateur."
 msgstr "Résolution réduite aux capacités du navigateur."
 
-#: static/js/mapgl.js:7013
+#: static/js/mapgl.js:5532
 msgid "La copie de la vidéo a échoué. Arrêt de l'enregistrement."
 msgstr "La copie de la vidéo a échoué. Arrêt de l'enregistrement."
 
-#: static/js/mapgl.js:7031
+#: static/js/mapgl.js:5546
 msgid ""
 "Erreur de l'encodeur vidéo. Arrêt de l'enregistrement et récupération de "
 "la séquence déjà capturée."
@@ -7853,7 +7853,7 @@ msgstr ""
 "Erreur de l'encodeur vidéo. Arrêt de l'enregistrement et récupération de "
 "la séquence déjà capturée."
 
-#: static/js/mapgl.js:7139
+#: static/js/mapgl.js:5622
 msgid ""
 "Enregistrement en pause : revenez sur cet onglet pour reprendre la "
 "capture."
@@ -7861,90 +7861,90 @@ msgstr ""
 "Enregistrement en pause : revenez sur cet onglet pour reprendre la "
 "capture."
 
-#: static/js/mapgl.js:7341
+#: static/js/mapgl.js:5776
 msgid "Copie vers le dossier vidéo échouée"
 msgstr "Copie vers le dossier vidéo échouée"
 
-#: static/js/mapgl.js:7365
+#: static/js/mapgl.js:5797
 msgid "Finalisation"
 msgstr "Finalisation"
 
-#: static/js/mapgl.js:7365
+#: static/js/mapgl.js:5797
 msgid "Écriture de la durée de la vidéo..."
 msgstr "Écriture de la durée de la vidéo..."
 
-#: static/js/mapgl.js:7381
+#: static/js/mapgl.js:5810
 msgid "Ajout audio"
 msgstr "Ajout audio"
 
-#: static/js/mapgl.js:7381
+#: static/js/mapgl.js:5810
 msgid "Fusion de la piste audio avec la vidéo en cours..."
 msgstr "Fusion de la piste audio avec la vidéo en cours..."
 
-#: static/js/mapgl.js:7425 static/js/video_postprocess.js:31
+#: static/js/mapgl.js:5850 static/js/video_postprocess.js:31
 msgid "Normalisation"
 msgstr "Normalisation"
 
-#: static/js/mapgl.js:7425
+#: static/js/mapgl.js:5850
 #, python-brace-format
 msgid "Accélération x${applicable} pour lecture à vitesse normale..."
 msgstr "Accélération x${applicable} pour lecture à vitesse normale..."
 
-#: static/js/mapgl.js:7440
+#: static/js/mapgl.js:5865
 msgid "La vidéo n'a pas pu être assemblée."
 msgstr "La vidéo n'a pas pu être assemblée."
 
-#: static/js/mapgl.js:7449
+#: static/js/mapgl.js:5872
 msgid "Traitement serveur"
 msgstr "Traitement serveur"
 
-#: static/js/mapgl.js:7449
+#: static/js/mapgl.js:5872
 msgid "Envoi de la vidéo au serveur..."
 msgstr "Envoi de la vidéo au serveur..."
 
-#: static/js/mapgl.js:7499 static/js/mapgl.js:7506
+#: static/js/mapgl.js:5913 static/js/mapgl.js:5920
 msgid "Traitement serveur..."
 msgstr "Traitement serveur..."
 
-#: static/js/mapgl.js:7504
+#: static/js/mapgl.js:5918
 msgid "Traitement serveur non démarré"
 msgstr "Traitement serveur non démarré"
 
-#: static/js/mapgl.js:7551
+#: static/js/mapgl.js:5957
 msgid "L'enregistrement a été interrompu : la copie des données a échoué."
 msgstr "L'enregistrement a été interrompu : la copie des données a échoué."
 
-#: static/js/mapgl.js:7555
+#: static/js/mapgl.js:5961
 msgid "Traitement serveur indisponible, repli local..."
 msgstr "Traitement serveur indisponible, repli local..."
 
-#: static/js/mapgl.js:7611
+#: static/js/mapgl.js:6009
 msgid "Élément non trouvé"
 msgstr "Élément non trouvé"
 
-#: static/js/mapgl.js:7632
+#: static/js/mapgl.js:6027
 msgid "Timeout rendercomplete (5s) : rendu carte bloqué"
 msgstr "Timeout rendercomplete (5s) : rendu carte bloqué"
 
-#: static/js/mapgl.js:7670
+#: static/js/mapgl.js:6054
 msgid "Aucun canvas trouvé dans la carte"
 msgstr "Aucun canvas trouvé dans la carte"
 
-#: static/js/mapgl.js:7757
+#: static/js/mapgl.js:6119
 msgid "Échec conversion canvas en blob"
 msgstr "Échec conversion canvas en blob"
 
-#: static/js/mapgl.js:8635 static/js/mapgl.js:8727
+#: static/js/mapgl.js:6803 static/js/mapgl.js:6878
 msgid "Aucun déplacement à tracer pour cette sélection."
 msgstr "Aucun déplacement à tracer pour cette sélection."
 
-#: static/js/mapgl.js:8635 static/js/mapgl.js:8637 static/js/mapgl.js:8727
+#: static/js/mapgl.js:6803 static/js/mapgl.js:6805 static/js/mapgl.js:6878
 #: templates/guide.html:236 templates/guide.html:757
 #: templates/menu_style.html:86 templates/menu_style.html:90
 msgid "Trajet"
 msgstr "Trajet"
 
-#: static/js/mapgl.js:8637
+#: static/js/mapgl.js:6805
 msgid ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
@@ -7952,7 +7952,7 @@ msgstr ""
 "Journées très chargées : regroupement automatique appliqué sur le rayon "
 "choisi."
 
-#: static/js/mapgl.js:9296 static/js/mapgl.js:9596
+#: static/js/mapgl.js:7367 static/js/mapgl.js:7610
 msgid ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
@@ -7960,16 +7960,16 @@ msgstr ""
 "Aucune cache visible à l’écran : déplacez la carte au-dessus de vos "
 "points."
 
-#: static/js/mapgl.js:9296 templates/guide.html:686
+#: static/js/mapgl.js:7367 templates/guide.html:686
 #: templates/menu_style.html:82
 msgid "Pseudos"
 msgstr "Pseudos"
 
-#: static/js/mapgl.js:9592
+#: static/js/mapgl.js:7606
 msgid "Choisissez d’abord une forme de flash."
 msgstr "Choisissez d’abord une forme de flash."
 
-#: static/js/mapgl.js:9592 static/js/mapgl.js:9596 templates/guide.html:232
+#: static/js/mapgl.js:7606 static/js/mapgl.js:7610 templates/guide.html:232
 #: templates/menu_style.html:79
 msgid "Flash"
 msgstr "Flash"
@@ -8041,38 +8041,38 @@ msgstr "caches sans date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Actif quand les caches posées sont affichées"
 
-#: static/js/parcours_3d.js:505
+#: static/js/parcours_3d.js:549
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief : Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:544
+#: static/js/parcours_3d.js:588
 msgid "Passer"
 msgstr "Passer"
 
-#: static/js/parcours_3d.js:564
+#: static/js/parcours_3d.js:608
 #, python-brace-format
 msgid "Préparation de la carte… ${percent} %"
 msgstr "Préparation de la carte… ${percent} %"
 
-#: static/js/parcours_3d.js:619 static/js/parcours_3d.js:813
-#: templates/app.html:327 templates/menu_animation.html:327
+#: static/js/parcours_3d.js:663 static/js/parcours_3d.js:970
+#: templates/app.html:341 templates/menu_animation.html:327
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
-#: static/js/parcours_3d.js:633
+#: static/js/parcours_3d.js:677
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 
-#: static/js/parcours_3d.js:636
+#: static/js/parcours_3d.js:680
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 
-#: static/js/parcours_3d.js:676
+#: static/js/parcours_3d.js:722
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/parcours_3d.js:813
+#: static/js/parcours_3d.js:970
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Impossible de changer de vue pendant un enregistrement."
 
@@ -8082,9 +8082,9 @@ msgstr "Arrêtez la lecture avant d’ajuster le parcours."
 
 #: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
 #: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
-#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:563
-#: static/js/parcours_data.js:1569 static/js/parcours_data.js:1957
-#: static/js/parcours_data.js:2394 static/js/parcours_data.js:2614
+#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:455
+#: static/js/parcours_data.js:1295 static/js/parcours_data.js:1631
+#: static/js/parcours_data.js:1994 static/js/parcours_data.js:2180
 #: static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
@@ -8332,16 +8332,16 @@ msgstr "${count} fiches de caches ajoutées ou mises à jour."
 msgid "Compléter depuis geocaching.com"
 msgstr "Compléter depuis geocaching.com"
 
-#: static/js/parcours_data.js:563
+#: static/js/parcours_data.js:455
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "Le parcours s’ouvrira à la fin de l’animation."
 
-#: static/js/parcours_data.js:787
+#: static/js/parcours_data.js:635
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr "Aucune trouvaille dans « ${name} » (${range})."
 
-#: static/js/parcours_data.js:791
+#: static/js/parcours_data.js:639
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
@@ -8350,48 +8350,48 @@ msgstr ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
 "fichier My Finds sur la page Mes Géocaches, ou changez les dates."
 
-#: static/js/parcours_data.js:794
+#: static/js/parcours_data.js:642
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr "Votre première trouvaille date du ${date} : changez les dates du parcours."
 
-#: static/js/parcours_data.js:796
+#: static/js/parcours_data.js:644
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Changez les dates du parcours pour couvrir des jours de trouvailles."
 
-#: static/js/parcours_data.js:1319 static/js/parcours_stops_panel.mjs:1395
+#: static/js/parcours_data.js:1091 static/js/parcours_stops_panel.mjs:1395
 msgid "Lire depuis ici"
 msgstr "Lire depuis ici"
 
-#: static/js/parcours_data.js:1352 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1115 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 msgid "Une journée"
 msgstr "Une journée"
 
-#: static/js/parcours_data.js:1352 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1115 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 #: static/js/stats_panels.js:1521 static/js/ui.js:9309
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} jours"
 
-#: static/js/parcours_data.js:1450
+#: static/js/parcours_data.js:1198
 msgid "Reprendre le suivi"
 msgstr "Reprendre le suivi"
 
-#: static/js/parcours_data.js:1509
+#: static/js/parcours_data.js:1245
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 
-#: static/js/parcours_data.js:1510
+#: static/js/parcours_data.js:1246
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 
-#: static/js/parcours_data.js:1569
+#: static/js/parcours_data.js:1295
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Les réglages de lecture n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:1881
+#: static/js/parcours_data.js:1562
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -8399,32 +8399,32 @@ msgstr ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
 
-#: static/js/parcours_data.js:1882
+#: static/js/parcours_data.js:1563
 msgid "Annuler les ajustements"
 msgstr "Annuler les ajustements"
 
-#: static/js/parcours_data.js:1885
+#: static/js/parcours_data.js:1566
 msgid "Tout annuler"
 msgstr "Tout annuler"
 
-#: static/js/parcours_data.js:1957
+#: static/js/parcours_data.js:1631
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Les réglages des photos n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:2087
+#: static/js/parcours_data.js:1740
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Ouvrir la photo ${name} dans l’onglet Photos"
 
-#: static/js/parcours_data.js:2394
+#: static/js/parcours_data.js:1994
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "Le mode des trajets n’a pas pu être enregistré."
 
-#: static/js/parcours_data.js:2613
+#: static/js/parcours_data.js:2179
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Ouvrez un parcours pour voir ses cartons sur la carte."
 
-#: static/js/parcours_data.js:2614
+#: static/js/parcours_data.js:2180
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -8509,7 +8509,7 @@ msgstr "Arrêt…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
 #: static/js/stats_page_video.js:1935 static/js/ui.js:1446
-#: templates/app.html:294 templates/app.html:295 templates/guide.html:139
+#: templates/app.html:308 templates/app.html:309 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
@@ -9214,8 +9214,8 @@ msgid "Dupliquer le parcours"
 msgstr "Dupliquer le parcours"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:1040
-#: static/js/stats_page_cards.js:463 templates/app.html:285
-#: templates/app.html:286 templates/guide.html:139 templates/guide.html:348
+#: static/js/stats_page_cards.js:463 templates/app.html:299
+#: templates/app.html:300 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
 #: templates/guide.html:859 templates/menu_animation.html:51
 #: templates/menu_data.html:271 templates/menu_data.html:427
@@ -10153,68 +10153,68 @@ msgstr "Corriger la position de l’étape sur la carte"
 msgid "Déplacer"
 msgstr "Déplacer"
 
-#: static/js/parcours_plan.mjs:1361 static/js/parcours_stops_panel.mjs:2015
+#: static/js/parcours_plan.mjs:1366 static/js/parcours_stops_panel.mjs:2015
 msgid "Exclure du parcours"
 msgstr "Exclure du parcours"
 
-#: static/js/parcours_plan.mjs:1361 static/js/parcours_stops_panel.mjs:742
+#: static/js/parcours_plan.mjs:1366 static/js/parcours_stops_panel.mjs:742
 msgid "Exclure"
 msgstr "Exclure"
 
-#: static/js/parcours_plan.mjs:1366
+#: static/js/parcours_plan.mjs:1371
 msgid "Revenir à la position de la cache"
 msgstr "Revenir à la position de la cache"
 
-#: static/js/parcours_plan.mjs:1366
+#: static/js/parcours_plan.mjs:1371
 msgid "Position d’origine"
 msgstr "Position d’origine"
 
-#: static/js/parcours_plan.mjs:1371 static/js/parcours_stops_panel.mjs:2019
+#: static/js/parcours_plan.mjs:1376 static/js/parcours_stops_panel.mjs:2019
 #: templates/menu_data_evolution.html:55 templates/modal_evolution.html:74
 msgid "Supprimer la base"
 msgstr "Supprimer la base"
 
-#: static/js/parcours_plan.mjs:1372 static/js/parcours_stops_panel.mjs:2020
+#: static/js/parcours_plan.mjs:1377 static/js/parcours_stops_panel.mjs:2020
 msgid "Supprimer la géocache"
 msgstr "Supprimer la géocache"
 
-#: static/js/parcours_plan.mjs:1372 static/js/parcours_stops_panel.mjs:2020
+#: static/js/parcours_plan.mjs:1377 static/js/parcours_stops_panel.mjs:2020
 msgid "Supprimer le lieu"
 msgstr "Supprimer le lieu"
 
-#: static/js/parcours_plan.mjs:1373
+#: static/js/parcours_plan.mjs:1378
 msgid "Supprimer cette base du parcours ?"
 msgstr "Supprimer cette base du parcours ?"
 
-#: static/js/parcours_plan.mjs:1374
+#: static/js/parcours_plan.mjs:1379
 msgid "Retirer du parcours cette géocache ajoutée à la main ?"
 msgstr "Retirer du parcours cette géocache ajoutée à la main ?"
 
-#: static/js/parcours_plan.mjs:1375
+#: static/js/parcours_plan.mjs:1380
 msgid "Supprimer ce lieu du parcours ?"
 msgstr "Supprimer ce lieu du parcours ?"
 
-#: static/js/parcours_plan.mjs:1390
+#: static/js/parcours_plan.mjs:1395
 msgid "Tous les réglages de l’étape"
 msgstr "Tous les réglages de l’étape"
 
-#: static/js/parcours_plan.mjs:1390
+#: static/js/parcours_plan.mjs:1395
 msgid "Détails"
 msgstr "Détails"
 
-#: static/js/parcours_plan.mjs:1422
+#: static/js/parcours_plan.mjs:1427
 msgid "Dessiner ce trajet à la main"
 msgstr "Dessiner ce trajet à la main"
 
-#: static/js/parcours_plan.mjs:1430
+#: static/js/parcours_plan.mjs:1435
 msgid "Poser un lieu ici"
 msgstr "Poser un lieu ici"
 
-#: static/js/parcours_plan.mjs:1431
+#: static/js/parcours_plan.mjs:1436
 msgid "Poser une base ici"
 msgstr "Poser une base ici"
 
-#: static/js/parcours_plan.mjs:1432
+#: static/js/parcours_plan.mjs:1437
 msgid "Ajouter une géocache ici"
 msgstr "Ajouter une géocache ici"
 
@@ -11145,7 +11145,7 @@ msgstr ""
 "Vos caches posées sont dans vos logs, mais aucune n'a de position et de "
 "date connues"
 
-#: static/js/poses_data.js:217 templates/app.html:149
+#: static/js/poses_data.js:217 templates/app.html:163
 msgid "Aucune cache posée trouvée dans vos logs importés"
 msgstr "Aucune cache posée trouvée dans vos logs importés"
 
@@ -14177,7 +14177,7 @@ msgstr "Distance parcourue"
 msgid "Caches par heure"
 msgstr "Caches par heure"
 
-#: static/js/stats_panels.js:1279 templates/app.html:272
+#: static/js/stats_panels.js:1279 templates/app.html:286
 #: templates/guide.html:750 templates/menu_stats.html:240
 msgid "Photos"
 msgstr "Photos"
@@ -16568,54 +16568,66 @@ msgstr "Filtres actifs"
 msgid "Tout effacer"
 msgstr "Tout effacer"
 
-#: templates/app.html:95 templates/app.html:96
+#: templates/app.html:94
+msgid "Vue de la carte"
+msgstr "Vue de la carte"
+
+#: templates/app.html:96
+msgid "Carte à plat, pour préparer et ajuster le parcours"
+msgstr "Carte à plat, pour préparer et ajuster le parcours"
+
+#: templates/app.html:98 templates/app.html:342
+msgid "Vue 3D : le parcours sur le relief"
+msgstr "Vue 3D : le parcours sur le relief"
+
+#: templates/app.html:109 templates/app.html:110
 #: templates/menu_data_evolution.html:116 templates/menu_data_poses.html:43
 msgid "Prévisualiser l'animation"
 msgstr "Prévisualiser l'animation"
 
-#: templates/app.html:100 templates/app.html:101
+#: templates/app.html:114 templates/app.html:115
 msgid "Exporter la vidéo"
 msgstr "Exporter la vidéo"
 
-#: templates/app.html:105 templates/app.html:106
+#: templates/app.html:119 templates/app.html:120
 msgid "Pause / Reprendre"
 msgstr "Pause / Reprendre"
 
-#: templates/app.html:110 templates/app.html:111
+#: templates/app.html:124 templates/app.html:125
 msgid "Arrêter l'animation"
 msgstr "Arrêter l'animation"
 
-#: templates/app.html:118 templates/app.html:119 templates/app.html:335
-#: templates/app.html:336 templates/guide.html:359 templates/guide.html:366
+#: templates/app.html:132 templates/app.html:133 templates/app.html:349
+#: templates/app.html:350 templates/guide.html:359 templates/guide.html:366
 msgid "Barre de chronologie"
 msgstr "Barre de chronologie"
 
-#: templates/app.html:125 templates/app.html:126
+#: templates/app.html:139 templates/app.html:140
 msgid "Quitter le plein écran"
 msgstr "Quitter le plein écran"
 
-#: templates/app.html:139
+#: templates/app.html:153
 msgid "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 msgstr "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 
-#: templates/app.html:141
+#: templates/app.html:155
 msgid "Sélectionner des exports CSV"
 msgstr "Sélectionner des exports CSV"
 
-#: templates/app.html:143 templates/menu_data_evolution.html:79
+#: templates/app.html:157 templates/menu_data_evolution.html:79
 #: templates/menu_data_parcours.html:179 templates/menu_photos_parcours.html:30
 msgid "ou glissez-déposez vos fichiers n'importe où sur la page"
 msgstr "ou glissez-déposez vos fichiers n'importe où sur la page"
 
-#: templates/app.html:144
+#: templates/app.html:158
 msgid "Revenir au mode principal (mes géocaches)"
 msgstr "Revenir au mode principal (mes géocaches)"
 
-#: templates/app.html:151
+#: templates/app.html:165
 msgid "Importer mes logs"
 msgstr "Importer mes logs"
 
-#: templates/app.html:153
+#: templates/app.html:167
 msgid ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
@@ -16623,7 +16635,7 @@ msgstr ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
 
-#: templates/app.html:162
+#: templates/app.html:176
 msgid ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
@@ -16631,20 +16643,20 @@ msgstr ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
 
-#: templates/app.html:165
+#: templates/app.html:179
 msgid "Créer un parcours"
 msgstr "Créer un parcours"
 
-#: templates/app.html:169
+#: templates/app.html:183
 msgid "Changer les dates"
 msgstr "Changer les dates"
 
-#: templates/app.html:175 templates/guide.html:716
+#: templates/app.html:189 templates/guide.html:716
 #: templates/menu_data_parcours.html:47
 msgid "Suggestions"
 msgstr "Suggestions"
 
-#: templates/app.html:178
+#: templates/app.html:192
 msgid ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
@@ -16652,132 +16664,128 @@ msgstr ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
 
-#: templates/app.html:183
+#: templates/app.html:197
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr "Chargez votre fichier .gpx pour commencer"
 
-#: templates/app.html:185 templates/guide.html:177 templates/menu_data.html:40
+#: templates/app.html:199 templates/guide.html:177 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr "Sélectionner et charger un fichier .gpx"
 
-#: templates/app.html:190
+#: templates/app.html:204
 msgid "Comment obtenir mon fichier .gpx ?"
 msgstr "Comment obtenir mon fichier .gpx ?"
 
-#: templates/app.html:201 templates/menu_data.html:55
+#: templates/app.html:215 templates/menu_data.html:55
 msgid "ou glissez-déposez votre fichier n'importe où sur la page"
 msgstr "ou glissez-déposez votre fichier n'importe où sur la page"
 
-#: templates/app.html:214
+#: templates/app.html:228
 msgid "Chronologie de l'animation"
 msgstr "Chronologie de l'animation"
 
-#: templates/app.html:222
+#: templates/app.html:236
 msgid "Style de la barre de chronologie"
 msgstr "Style de la barre de chronologie"
 
-#: templates/app.html:224 templates/app.html:225
+#: templates/app.html:238 templates/app.html:239
 msgid "Barre simple"
 msgstr "Barre simple"
 
-#: templates/app.html:229
+#: templates/app.html:243
 msgid "Histogramme des poses et archivages"
 msgstr "Histogramme des poses et archivages"
 
-#: templates/app.html:229
+#: templates/app.html:243
 msgid "Histogramme des logs reçus"
 msgstr "Histogramme des logs reçus"
 
-#: templates/app.html:229
+#: templates/app.html:243
 msgid "Histogramme des étapes"
 msgstr "Histogramme des étapes"
 
-#: templates/app.html:229
+#: templates/app.html:243
 msgid "Histogramme des trouvailles"
 msgstr "Histogramme des trouvailles"
 
-#: templates/app.html:235 templates/menu_stats.html:512
+#: templates/app.html:249 templates/menu_stats.html:512
 msgid "Courbe des caches actives"
 msgstr "Courbe des caches actives"
 
-#: templates/app.html:235
+#: templates/app.html:249
 msgid "Courbe des trouvailles reçues"
 msgstr "Courbe des trouvailles reçues"
 
-#: templates/app.html:235
+#: templates/app.html:249
 msgid "Courbe de progression"
 msgstr "Courbe de progression"
 
-#: templates/app.html:256
+#: templates/app.html:270
 msgid "Redimensionner la carte"
 msgstr "Redimensionner la carte"
 
-#: templates/app.html:268 templates/guide.html:53 templates/guide.html:117
+#: templates/app.html:282 templates/guide.html:53 templates/guide.html:117
 #: templates/guide.html:129 templates/guide.html:278 templates/guide.html:280
 #: templates/guide.html:756
 msgid "Animation & vidéo"
 msgstr "Animation & vidéo"
 
-#: templates/app.html:269 templates/guide.html:56 templates/guide.html:129
+#: templates/app.html:283 templates/guide.html:56 templates/guide.html:129
 #: templates/guide.html:385 templates/guide.html:387
 msgid "Stats"
 msgstr "Stats"
 
-#: templates/app.html:275 templates/guide.html:62 templates/guide.html:129
+#: templates/app.html:289 templates/guide.html:62 templates/guide.html:129
 #: templates/guide.html:471 templates/guide.html:477
 msgid "Zones"
 msgstr "Zones"
 
-#: templates/app.html:277 templates/guide.html:65 templates/guide.html:129
+#: templates/app.html:291 templates/guide.html:65 templates/guide.html:129
 #: templates/guide.html:506 templates/guide.html:508
 msgid "Préférences"
 msgstr "Préférences"
 
-#: templates/app.html:277 templates/menu_informations.html:10
+#: templates/app.html:291 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr "Réglages"
 
-#: templates/app.html:281 templates/app.html:282 templates/guide.html:139
+#: templates/app.html:295 templates/app.html:296 templates/guide.html:139
 #: templates/guide.html:347 templates/guide.html:354
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Prévisualiser"
 
-#: templates/app.html:289 templates/app.html:290 templates/app.html:291
+#: templates/app.html:303 templates/app.html:304 templates/app.html:305
 #: templates/guide.html:139 templates/guide.html:349
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
 
-#: templates/app.html:290 templates/menu_animation.html:57
+#: templates/app.html:304 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr "Continuer"
 
-#: templates/app.html:302
+#: templates/app.html:316
 msgid "Disposition carte / réglages"
 msgstr "Disposition carte / réglages"
 
-#: templates/app.html:304 templates/app.html:305
+#: templates/app.html:318 templates/app.html:319
 msgid "Grande carte"
 msgstr "Grande carte"
 
-#: templates/app.html:309 templates/app.html:310
+#: templates/app.html:323 templates/app.html:324
 msgid "Disposition équilibrée"
 msgstr "Disposition équilibrée"
 
-#: templates/app.html:314 templates/app.html:315
+#: templates/app.html:328 templates/app.html:329
 msgid "Grands réglages"
 msgstr "Grands réglages"
 
-#: templates/app.html:319 templates/app.html:320
+#: templates/app.html:333 templates/app.html:334
 msgid "Panneau latéral"
 msgstr "Panneau latéral"
 
-#: templates/app.html:328
-msgid "Vue 3D : le parcours sur le relief"
-msgstr "Vue 3D : le parcours sur le relief"
-
-#: templates/app.html:345 templates/app.html:346 templates/guide.html:350
+#: templates/app.html:359 templates/app.html:360 templates/guide.html:350
 msgid "Plein écran"
 msgstr "Plein écran"
 

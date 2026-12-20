@@ -106,9 +106,16 @@ test.describe('page Parcours, vue 3D', () => {
     await page.waitForFunction(() => window.mygcflowReady === true && window.mygcflowParcoursLoaded === true, null, { timeout: 60_000 });
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
-    // Retour en 2D : couches et interactions OpenLayers restituées.
-    await page.locator('#btnParcours3d').click();
+    // Retour en 2D par la bascule posée sur la carte (doublon du bouton de
+    // la barre d'outils) : couches et interactions OpenLayers restituées.
+    const viewSwitch = page.locator('#parcoursViewSwitch');
+    await expect(viewSwitch.locator('[data-view3d="true"]')).toHaveAttribute('aria-pressed', 'true');
+    await viewSwitch.locator('[data-view3d="true"]').click();   // déjà en 3D : sans effet
+    expect((await view3d(page)).active).toBe(true);
+    await viewSwitch.locator('[data-view3d="false"]').click();
     await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    await expect(viewSwitch.locator('[data-view3d="false"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'false');
     const off = await view3d(page);
     expect(off.olVisibleLayers).toBe(before.olVisibleLayers);
     expect(off.olActiveInteractions).toBe(before.olActiveInteractions);

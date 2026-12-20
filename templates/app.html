@@ -85,6 +85,20 @@
                         </div>
                     </div>
 
+                    {% if mode == 'parcours' %}
+                    <!-- Bascule 2D / 3D posée sur la carte (parcours_3d.js),
+                         doublon visible du bouton montagne de la barre
+                         d'outils. Interface écran seulement : masquée en
+                         lecture, ignorée du repli html2canvas — jamais dans
+                         la vidéo. -->
+                    <div id="parcoursViewSwitch" class="parcours-view-switch" role="group" aria-label="{{ _('Vue de la carte') }}">
+                        <button type="button" data-view3d="false" aria-pressed="true"
+                                title="{{ _('Carte à plat, pour préparer et ajuster le parcours') }}">2D</button>
+                        <button type="button" data-view3d="true" aria-pressed="false"
+                                title="{{ _('Vue 3D : le parcours sur le relief') }}"><i class="ti ti-mountain" aria-hidden="true"></i>3D</button>
+                    </div>
+                    {% endif %}
+
                     <!-- Menu flottant de contrôle.
                          Boutons icône-seuls : chacun porte un aria-label (nom accessible
                          annoncé par les lecteurs d'écran) ET une tooltip Bootstrap

@@ -6168,7 +6168,7 @@ async function captureElement() {
                     height: element.offsetHeight,
                     // Interface écran uniquement : les pastilles de filtres
                     // actifs ne doivent pas se retrouver dans la vidéo.
-                    ignoreElements: (node) => node?.id === 'activeFiltersBar',
+                    ignoreElements: (node) => node?.id === 'activeFiltersBar' || node?.id === 'parcoursViewSwitch',
                     logging: false
                 };
 

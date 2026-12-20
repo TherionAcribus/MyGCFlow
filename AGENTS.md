@@ -853,7 +853,10 @@ Autres repères :
   les jours retournés sont partagés, ne pas les modifier. La liste des
   étapes pose `content-visibility: auto` sur `.parcours-day` : les journées
   hors écran ne sont pas rendues.
-- Page Parcours en vue 3D (bouton `#btnParcours3d`, parcours_3d.js,
+- Page Parcours en vue 3D (bouton `#btnParcours3d` de la barre d'outils, et
+  son doublon sur la carte, la bascule `#parcoursViewSwitch`
+  `[data-view3d="true"|"false"]` — masquée pendant la lecture,
+  pause comprise ; parcours_3d.js,
   docs/survol-3d.md, MyGCFlow_Plan_Survol_3D.md) : carte MapLibre montée
   dans le viewport OpenLayers ; relevé `getParcoursSnapshot().view3d`
   (`active`, `stops`, `labels`, `olVisibleLayers`, `olActiveInteractions`,

@@ -4930,6 +4930,52 @@ body[data-mode="parcours"] .rhythm-rate-field {
     z-index: 6;
 }
 
+/* Bascule 2D / 3D posée sur la carte (page Parcours, parcours_3d.js) : en
+   bas à gauche, décalée à droite des boutons de navigation de MapLibre en
+   vue 3D. Interface écran seulement — masquée en lecture, comme le rappel
+   des filtres. */
+.parcours-view-switch {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    z-index: 6;
+    display: flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--tblr-bg-surface, #fff);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    transition: left 0.2s ease;
+}
+.parcours-view-switch.is-3d { left: 3.1rem; }
+.parcours-view-switch button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 3.4rem;
+    justify-content: center;
+    padding: 0.3rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tblr-body-color, inherit);
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.parcours-view-switch button:hover { background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.12); }
+.parcours-view-switch button[aria-pressed="true"] {
+    background: var(--tblr-primary, #0072c6);
+    color: #fff;
+    cursor: default;
+}
+.parcours-view-switch button:focus-visible {
+    outline: 2px solid var(--tblr-primary, #0072c6);
+    outline-offset: 2px;
+}
+#mapWithFrames[data-playback-state="running"] .parcours-view-switch { display: none; }
+
 /* Tracé à la main d'un trajet : barre d'outils flottante en haut de la
    carte, le temps du tracé (parcours_plan.mjs › startLegDraw). */
 .parcours-draw-bar {
