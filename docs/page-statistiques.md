@@ -979,6 +979,21 @@ elles comptaient −1 active entre les deux dates).
   actives ») : `allowedGroupBy` et `allowedSplitBy(…, measure)` les
   écartent.
 
+**Évolution : cache et mois de publication** (2026-12). La dimension
+`cache` est servie par les tables Évolution : le code GC est la clé de
+groupement (une ligne par cache — comptez-la peu, mesurez-la : les
+classements prennent `max` des relevés favoris / trouvailles / altitude,
+questions « Les caches les plus favorisées / trouvées / hautes »). Le nom
+affiché vient de la colonne `name` du format v7, portée par
+`table.cacheNames` (code → nom) et FUSIONNÉE dans `state.cacheNames` —
+Mes poses et chaque jeu Évolution apportent les leurs sans s'écraser
+(une cache renommée est écrasée par sa nouvelle valeur ; une cache
+disparue ne laisse qu'une entrée jamais affichée). `published_month`
+(année × 100 + mois, avant mai 2000 = date corrompue ignorée) ouvre la
+grille Jasmer de la zone — type « challenge » choisi d'office, domaine
+fixe de tous les mois depuis mai 2000, les trous sont les cases à 0
+(question « La grille Jasmer de la zone »).
+
 **« Caches actives »** (`measure.op: 'active'`, caches posées et publiées
 Évolution) : un stock lu à la fin de chaque case de temps, ou de la période
 pour un total ou des catégories (`activeGroups` + `activeAt` : jours de

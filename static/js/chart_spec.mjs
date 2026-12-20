@@ -251,10 +251,14 @@ const EXTRA_DIMENSIONS = Object.freeze({
     poses: ['cache', 'finder', 'age', 'published_year', 'status', 'newcomer', 'first_find', 'loyalty', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
     poses_logs: ['cache', 'finder', 'age', 'published_year', 'status', 'log_kind', 'first_find', 'loyalty', ...LAUNCH_DIMENSIONS, ...ZONE_DIMENSIONS],
     // Publiées : propriétaire, durée de vie, statut, année de publication
-    // (= de pose). Archivages : pas de statut (toutes archivées).
+    // (= de pose), la cache elle-même (classements) et son mois de
+    // publication (grille Jasmer de la zone). Archivages : pas de statut
+    // (toutes archivées).
     evolution: ['county', 'owner', 'lifetime', 'status', 'published_year', 'years_since',
+        'cache', 'published_month',
         'premium', 'challenge', 'elevation', 'favorites', ...ZONE_DIMENSIONS],
     evolution_archived: ['county', 'owner', 'lifetime', 'published_year',
+        'cache', 'published_month',
         'premium', 'challenge', 'elevation', 'favorites', ...ZONE_DIMENSIONS],
 });
 

@@ -397,6 +397,9 @@ export const QUESTIONS = Object.freeze([
     { id: 'evo_weekday', family: 'evolution', group: 'zone', icon: 'ti-calendar-week', size: 'M', spec: { source: EVO, groupBy: 'weekday', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'evo_archive_season', family: 'evolution', group: 'zone', icon: 'ti-calendar-month', size: 'M', spec: { source: EVO_ARCHIVED, groupBy: 'month_of_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'evo_pyramid', family: 'evolution', group: 'zone_caches', icon: 'ti-stack-3', size: 'L', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'published_year', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
+    // Grille des mois de publication de la zone (« Jasmer de la zone ») :
+    // les mois couverts par au moins une cache du jeu.
+    { id: 'evo_jasmer', family: 'evolution', group: 'zone_caches', icon: 'ti-calendar-stats', size: 'L', spec: { source: EVO, groupBy: 'published_month', periods: [{ kind: 'all' }], view: { chart: 'challenge' } } },
     // Médiane : quelques caches très anciennes ne tirent pas la durée.
     { id: 'evo_lifetime_types', family: 'evolution', group: 'zone_caches', icon: 'ti-hourglass-high', size: 'M', spec: { source: EVO_ARCHIVED, measure: { op: 'median', field: 'lifetime' }, groupBy: 'cache_type', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value' } } },
     // Bloc 2 (2026-11-29) : survie, mélange des types, reste à trouver.
@@ -415,6 +418,12 @@ export const QUESTIONS = Object.freeze([
     { id: 'evo_elevation', family: 'evolution', group: 'zone_popularity', icon: 'ti-mountain', size: 'M', spec: { source: EVO, measure: { op: 'active' }, groupBy: 'elevation', periods: [{ kind: 'all' }], view: { chart: 'bar' } } },
     { id: 'evo_elevation_map', family: 'evolution', group: 'zone_popularity', icon: 'ti-map-2', size: 'L', spec: { source: EVO, measure: { op: 'mean', field: 'elevation' }, groupBy: 'zone_subregion', periods: [{ kind: 'all' }], view: { chart: 'map' } } },
     { id: 'evo_highest', family: 'evolution', group: 'zone_popularity', icon: 'ti-arrow-big-up-lines', size: 'S', spec: { source: EVO, measure: { op: 'max', field: 'elevation' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
+    // Classements de caches (dimension `cache`, 2026-12) : une ligne par
+    // cache dans la table, le maximum est son relevé — le nom affiché vient
+    // de cacheNames (colonne `name` du format v7).
+    { id: 'evo_top_favorite_caches', family: 'evolution', group: 'zone_popularity', icon: 'ti-heart-filled', size: 'M', spec: { source: EVO, measure: { op: 'max', field: 'favorites' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'evo_top_found_caches', family: 'evolution', group: 'zone_popularity', icon: 'ti-users-group', size: 'M', spec: { source: EVO, measure: { op: 'max', field: 'finds' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
+    { id: 'evo_highest_caches', family: 'evolution', group: 'zone_popularity', icon: 'ti-arrow-big-up-lines', size: 'M', spec: { source: EVO, measure: { op: 'max', field: 'elevation' }, groupBy: 'cache', periods: [{ kind: 'all' }], view: { chart: 'bar', orientation: 'horizontal', sort: 'value', top: 10 } } },
     // Ma couverture : la part trouvée hors carte (chart_query.mjs › foundShareAt).
     { id: 'evo_coverage_now', family: 'evolution', group: 'zone_coverage', icon: 'ti-target-arrow', size: 'S', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'none', periods: [{ kind: 'all' }], view: { chart: 'number' } } },
     { id: 'evo_coverage_curve', family: 'evolution', group: 'zone_coverage', icon: 'ti-chart-line', size: 'M', spec: { source: EVO, measure: { op: 'found_share' }, groupBy: 'month', periods: [{ kind: 'all' }], view: { chart: 'area' } } },

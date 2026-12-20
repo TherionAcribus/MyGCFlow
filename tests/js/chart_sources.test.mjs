@@ -534,6 +534,7 @@ function evolutionTablesByRecords(payload, mode = 'hide') {
                 : undatedArchive && mode === 'expire' ? d + UNDATED_VISIBLE_DAYS : NaN;
             const base = {
                 code: payload.code?.[k] || null,
+                cache: payload.code?.[k] || '',
                 cache_type: dict(payload.types, payload.type?.[k]),
                 container: dict(payload.sizes, payload.size?.[k]),
                 difficulty: dict(payload.difficulties, payload.difficulty?.[k]),
@@ -593,7 +594,7 @@ test('Évolution : la conversion en colonnes rend la même table que par enregis
     // Comparées hors des notes de périmètre (undatedArchived, undatedMode),
     // propres à la conversion directe.
     const tableOnly = (table) => {
-        const { undatedArchived, undatedMode, snapshotDay, extras, ...rest } = plain(table);
+        const { undatedArchived, undatedMode, snapshotDay, extras, cacheNames, ...rest } = plain(table);
         return rest;
     };
     for (const undatedMode of ['hide', 'keep', 'expire']) {
@@ -1066,4 +1067,56 @@ test('Évolution : relevés de l’export — tranches, part Premium, total, max
     assert.ok(!sourceDimensions('finds').includes('favorites'));
     assert.deepEqual(normalizeMeasure({ op: 'sum', field: 'favorites' }, 'finds'), { op: 'count' });
     assert.ok(!sourceMeanFields('finds').includes('elevation'));
+});
+
+// ---------------------------------------------------------------------------
+// Lot 2 (2026-12) : dimension cache (classements) et mois de publication
+// ---------------------------------------------------------------------------
+
+test('Évolution : la dimension cache groupe par code GC, noms servis pour le libellé', () => {
+    const payload = {
+        ...evolutionPayload(),
+        name: ['Alpha', 'Bravo', 'Charlie', 'Delta'],
+        favorites: [5, 9, null, 9],
+    };
+    const { placed } = evolutionTables(payload);
+    // GC3 (archivée sans date) est écartée : trois caches dans la table.
+    assert.deepEqual(placed.dicts.cache, ['GC1', 'GC2', 'GC4']);
+    // Les noms viennent de la colonne `name` (format v7), pour toutes les
+    // caches du jeu — même celles hors table.
+    assert.equal(placed.cacheNames.get('GC2'), 'Bravo');
+    assert.equal(placed.cacheNames.get('GC3'), 'Charlie');
+    // Classement par points favoris : le maximum d'une cache = son relevé.
+    const spec = normalizeChartSpec({ source: 'evolution:1', measure: { op: 'max', field: 'favorites' }, groupBy: 'cache', periods: [{ kind: 'all' }] });
+    assert.equal(spec.groupBy, 'cache');
+    const result = runChartQuery(spec, placed, { today: TODAY });
+    const pairs = Object.fromEntries(result.keys.map((k, i) => [k, result.series[0].values[i]]));
+    assert.deepEqual(pairs, { GC1: 5, GC2: 9, GC4: 9 });
+    // Sans colonne de noms (charge plus ancienne) : la table reste utilisable.
+    assert.equal(evolutionTables(evolutionPayload()).placed.cacheNames.size, 0);
+});
+
+test('Évolution : mois de publication offert (grille Jasmer de la zone)', () => {
+    // La dimension est proposée pour les deux sources, pas pour les trouvailles personnelles…
+    assert.ok(sourceDimensions('evolution:1').includes('published_month'));
+    assert.ok(sourceDimensions('evolution:1:archived').includes('published_month'));
+    assert.ok(sourceDimensions('evolution:1').includes('cache'));
+    // … et elle survit à la normalisation (rejetée avant ce lot, repli « year »).
+    const spec = normalizeChartSpec({ source: 'evolution:1', groupBy: 'published_month', periods: [{ kind: 'all' }] });
+    assert.equal(spec.groupBy, 'published_month');
+    // Domaine fixe : tous les mois depuis mai 2000 (les trous de la grille
+    // sont des cases à 0), la grille « challenge » choisie d'office.
+    assert.equal(spec.view.chart, 'challenge');
+    const { placed } = evolutionTables(evolutionPayload());
+    const result = runChartQuery(spec, placed, { today: TODAY });
+    assert.equal(result.keys[0], 200005);
+    const atKey = (key) => result.series[0].values[result.keys.indexOf(key)];
+    assert.equal(atKey(202001), 1);
+    assert.equal(atKey(202002), 1);
+    assert.equal(atKey(202102), 1);
+    assert.equal(atKey(201906), 0);
+    // Avant mai 2000 : date corrompue, la cache ne compte dans aucune case.
+    const old = evolutionTables({ origin: '2000-04-10', count: 1, code: ['GC1'], placed: [0], archived: [-1], status: [0] });
+    const corrupted = runChartQuery(normalizeChartSpec({ source: 'evolution:1', groupBy: 'published_month', periods: [{ kind: 'all' }] }), old.placed, { today: TODAY });
+    assert.ok(corrupted.series[0].values.every((v) => !v));
 });

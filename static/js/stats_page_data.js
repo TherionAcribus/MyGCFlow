@@ -114,11 +114,14 @@ const SOURCE_LOADER = new Map([FINDS_LOADER, ...PERSONAL_LOADERS].flatMap((l) =>
 export function setTable(source, table) {
     state.tables.set(source, table);
     state.dataRev += 1;
-    // Noms des caches (Mes poses) : les quatre tables partagent le même
-    // objet — remplacé à chaque (re)chargement réussi.
+    // Noms des caches : les tables d'une même source partagent le même
+    // objet — fusionné (pas remplacé) à chaque (re)chargement réussi, car
+    // Mes poses ET chaque jeu Évolution apportent les leurs. Les clés sont
+    // des codes GC : une cache renommée est écrasée par sa nouvelle valeur,
+    // une cache disparue ne laisse qu'une entrée jamais affichée.
     if (table.cacheNames instanceof Map && table.cacheNames !== state.cacheNamesFrom) {
         state.cacheNamesFrom = table.cacheNames;
-        state.cacheNames = new Map(table.cacheNames);
+        for (const [code, name] of table.cacheNames) state.cacheNames.set(code, name);
     }
 }
 

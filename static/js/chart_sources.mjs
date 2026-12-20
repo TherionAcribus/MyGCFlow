@@ -721,8 +721,13 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
     const challenge = column('challenge');
     // Jamais modifiée : une seule liste vide pour toutes les lignes.
     const noAttributes = Object.freeze([]);
+    // Identité de la cache (dimension et filtre `cache`, classements) : son
+    // code GC, encodé comme les autres dictionnaires — la clé de groupement
+    // est le code lui-même (chart_query.mjs › keyAccessor), le nom affiché
+    // vient de `cacheNames` posé par evolutionTables.
+    const encodeCache = dictEncoder(table, 'cache');
     for (const field of DICT_FIELDS) {
-        if (!EVO_DICT_FIELDS.has(field)) table[field].fill(NO_VALUE);
+        if (!EVO_DICT_FIELDS.has(field) && field !== 'cache') table[field].fill(NO_VALUE);
     }
     let first = Infinity;
     let last = -Infinity;
@@ -737,6 +742,7 @@ function evolutionTable(payload, rows, { source, dayOf, endOf, placedOf, lifetim
         if (day > last) last = day;
         if (Number.isFinite(end) && end > last) last = end;
         table.code[r] = code[k] || null;
+        table.cache[r] = encodeCache(code[k]);
         table.difficulty[r] = difficulties[difficulty[k]] ?? NaN;
         table.terrain[r] = terrains[terrain[k]] ?? NaN;
         table.lat[r] = numberOr(lats[k]);
@@ -807,6 +813,17 @@ export function evolutionTables(payload, { undatedMode = 'hide' } = {}) {
     const snapshotDay = valid ? isoDay(payload.meta?.snapshotDate) : NaN;
     placed.snapshotDay = snapshotDay;
     archived.snapshotDay = snapshotDay;
+    // Noms des caches (format v7) : code GC → nom, lu par chart_labels.mjs
+    // (`cacheName`, fusionné dans stats_page_data.js comme ceux de Mes
+    // poses). Absents d'une charge plus ancienne : le code s'affiche seul.
+    const names = valid && Array.isArray(payload.name) ? payload.name : [];
+    const codes = col('code');
+    const cacheNames = new Map();
+    for (let k = 0; k < count; k++) {
+        if (codes[k] && names[k]) cacheNames.set(codes[k], names[k]);
+    }
+    placed.cacheNames = cacheNames;
+    archived.cacheNames = cacheNames;
     // Caches qui ont des relevés de l'export (favoris, altitude…) : 0 =
     // exports importés avant leur prise en compte, à réimporter.
     const extras = valid && Number.isInteger(payload.meta?.extras) ? payload.meta.extras : null;
