@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cleanUp, collectErrors, createWeekend, importFixture, openParcoursPage } from './parcours-helpers.mjs';
+import { cleanUp, collectErrors, createWeekend, importFixture, openFromList, openParcoursPage } from './parcours-helpers.mjs';
 
 const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
 const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -103,6 +103,51 @@ test.describe('page Parcours, vue 3D', () => {
     expect(off.olActiveInteractions).toBe(before.olActiveInteractions);
     expect(await page.locator('.parcours-3d-host').count()).toBe(0);
     await expect.poll(async () => (await savedSurvol(request)).enabled).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  // Fixture mixte : les 5 caches françaises d'Annecy (12-13/07) plus 2
+  // belges (19/07) — un parcours par pays.
+  const MIXED = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'my-finds-parcours-mixte.gpx');
+
+  test('fond « automatique » réévalué au changement de parcours, sans quitter la vue 3D', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request, { file: MIXED, finds: { first: '2025-07-12', last: '2025-07-19' } });
+    await createWeekend(request, 'France');
+    const belgium = await request.post('/api/parcours', { data: { name: 'Belgique', date_start: '2025-07-19', date_end: '2025-07-19' } });
+    expect(belgium.status()).toBe(201);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await openFromList(page, 'France');
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).stops, { timeout: 30_000 }).toBe(5);
+    // Parcours français : photos IGN — le fond RÉSOLU (basemap) et celui
+    // posé sur la carte (basemapTiles, lu dans la source) ne divergent pas.
+    expect((await view3d(page)).basemap).toBe('ignOrtho');
+    expect((await view3d(page)).basemapTiles).toContain('/survol3d/tiles/ign/ortho/');
+
+    // Changement de parcours SANS quitter la vue 3D : le fond « auto » est
+    // réévalué sur les nouvelles étapes — la Belgique passe sur Stadia.
+    await openFromList(page, 'Belgique');
+    await expect.poll(async () => (await view3d(page)).stops, { timeout: 30_000 }).toBe(2);
+    await expect.poll(async () => (await view3d(page)).basemap, { timeout: 30_000 }).toBe('stadiaOutdoors');
+    await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('stadiamaps.com');
+
+    // Retour au parcours français : les photos IGN reviennent.
+    await openFromList(page, 'France');
+    await expect.poll(async () => (await view3d(page)).stops, { timeout: 30_000 }).toBe(5);
+    await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/ortho/');
+
+    // Le sélecteur garde la main : plan IGN explicite, puis retour à
+    // « auto » — le fond résolu sur le parcours français revient.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await page.locator('#p3dBasemap').selectOption('ignPlan');
+    await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/plan/');
+    await page.locator('#p3dBasemap').selectOption('auto');
+    await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/ortho/');
     expect(errors).toEqual([]);
   });
 

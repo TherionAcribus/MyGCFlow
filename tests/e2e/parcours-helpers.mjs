@@ -31,14 +31,14 @@ export async function deleteAllParcours(request) {
   }
 }
 
-export async function importFixture(page, request) {
+export async function importFixture(page, request, { file = FIXTURE, finds = { first: '2025-07-12', last: '2025-07-13' } } = {}) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
   await dismissFirstUseModal(page);
-  await importGpx(page, FIXTURE);
+  await importGpx(page, file);
   // Fin réelle de l'import : trouvailles ET logs du My Finds en base.
   await expect.poll(async () => (await (await request.get('/api/parcours')).json()).finds,
-    { timeout: 30_000 }).toEqual({ first: '2025-07-12', last: '2025-07-13' });
+    { timeout: 30_000 }).toEqual(finds);
   await expect.poll(async () => (await (await request.get('/api/logs/status')).json()).account?.user_id ?? null,
     { timeout: 30_000 }).toBe(4242);
 }

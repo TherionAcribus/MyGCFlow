@@ -858,7 +858,10 @@ Autres repères :
   dans le viewport OpenLayers ; relevé `getParcoursSnapshot().view3d`
   (`active`, `stops`, `labels`, `olVisibleLayers`, `olActiveInteractions`,
   `canvas`, `camera`, `q`, `progress`, `reachedShown`, `head`/`headPx`,
-  `stopPx`, `preparation`, `terrainCamera`). La vue est une préférence
+  `stopPx`, `preparation`, `terrainCamera`, `basemap`/`basemapTiles` —
+  le premier est le fond RÉSOLU (réglage + étapes), le second celui posé
+  sur la carte, lu dans sa source : une divergence des deux est un bogue
+  d'application, pas un choix). La vue est une préférence
   globale retenue (`survol3d.enabled`, rétablie au chargement) :
   `resetParcoursSettings` la remet à `false` — un spec qui l'allume sans
   passer par `cleanUp` doit l'éteindre lui-même, sinon les specs suivants

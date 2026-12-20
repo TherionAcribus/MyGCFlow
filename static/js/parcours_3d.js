@@ -95,6 +95,19 @@ export function createParcours3d(deps) {
         return basemapDef(resolvedBasemap(), { stadiaKey: (window.userSettings?.stadia_api_key || '').trim() });
     }
 
+    // Clé du fond réellement posé sur la carte : « automatique » dépend des
+    // étapes, le verdict est réévalué à chaque rechargement des données —
+    // un changement de parcours sans quitter la vue 3D ne repasse pas par
+    // le sélecteur, qui était le seul à appliquer le fond.
+    let basemapShown = null;
+    function syncBasemap() {
+        if (!survolMap) return;
+        const resolved = resolvedBasemap();
+        if (resolved === basemapShown) return;
+        basemapShown = resolved;
+        survolMap.setBasemap(currentBasemapDef());
+    }
+
     function trailColor() {
         return trailColorFor(deps.getStyle(), 0, null);
     }
@@ -219,6 +232,7 @@ export function createParcours3d(deps) {
 
     function applyData() {
         if (!survolMap) return;
+        syncBasemap();
         styleShown = deps.getStyle();
         trailStopsShown = trailStops();
         survolMap.setTrailStops(trailStopsShown);
@@ -532,6 +546,7 @@ export function createParcours3d(deps) {
                 onError: (event) => { error = `${event.sourceId || 'carte'} : ${event.error?.message || event.error || '?'}`; },
             });
             restoreOl = setOlAside(olMap);
+            basemapShown = resolvedBasemap();
             await survolMap.ready;
             applySettings();
             applyData();
@@ -669,7 +684,7 @@ export function createParcours3d(deps) {
                 syncOutput(key);
                 save({ [key]: readControl(key) });
                 if (!survolMap) return;
-                if (key === 'basemap') survolMap.setBasemap(currentBasemapDef());
+                if (key === 'basemap') syncBasemap();
                 else if (key === 'terrain' || key === 'exaggeration') {
                     applySettings();
                     computeOverview();
@@ -735,6 +750,11 @@ export function createParcours3d(deps) {
                 active,
                 loaded: Boolean(window.maplibregl),
                 basemap: data || active ? resolvedBasemap() : null,
+                // Fond réellement posé sur la carte, lu dans sa source
+                // (vérité terrain, clé d'API masquée) : `basemap` est le
+                // fond RÉSOLU (réglage + étapes) — une divergence des deux
+                // est un bogue d'application, pas un choix.
+                basemapTiles: map?.getSource('basemap')?.tiles?.[0]?.split('?api_key=')[0] ?? null,
                 stops: data?.stops.length ?? 0,
                 labels: data?.stops.map((s) => s.label) ?? [],
                 trailPoints: data?.trail.points.length ?? 0,
