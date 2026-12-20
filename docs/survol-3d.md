@@ -118,6 +118,17 @@ l'autre.
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
   partagée avec la page).
+- Trajectoire de la caméra calculée une fois par couple (chronologie,
+  réglages de géométrie) : sa construction coûte des dizaines de
+  millisecondes sur une vidéo de quelques minutes (échantillonnage à 30 Hz,
+  lissages gaussiens dont le rayon croît avec la durée) et elle était
+  refaite trois à quatre fois par reconstruction — caméra de lecture, sonde
+  du relief, caméra reposée à l'arrivée du plafond, préparation. La
+  géométrie est mémoïsée dans `buildCameraTrack` (WeakMap indexée sur la
+  source, traitée comme immutable partout ; signature des réglages de
+  géométrie). Inclinaison, plafond du relief et exagération n'en font pas
+  partie : surcouche appliquée à chaque appel — un curseur d'inclinaison ne
+  recalcule plus rien du tout.
 - Antiméridien : la chronologie est déroulée à l'entrée de la vue
   (`unwrapAntimeridian`, longitudes rendues continues en ordre de lecture,
   stops puis chemins des trajets — une traversée du méridien 180 vers

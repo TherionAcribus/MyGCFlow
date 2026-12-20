@@ -836,6 +836,38 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('demandes d\'altitude : la réouverture ne repose aucune demande, tout est déjà connu', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Chaque point demandé au serveur est compté — la sonde du relief en
+    // demande des milliers à la première visite.
+    let posted = 0;
+    await offline3d(page, {
+      elevationReply: async (route, points) => {
+        posted += points.length;
+        await route.fulfill({ json: { success: true, elevations: points.map(() => 500), unavailable: 0 } });
+      },
+    });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    const firstRun = posted;
+    expect(firstRun).toBeGreaterThan(1000);
+    // Sortie puis retour : même chronologie, mêmes réglages — la sonde est
+    // refaite aux mêmes points, dont l'altitude ne change jamais. Sans le
+    // cache au point près, tout repartait au serveur.
+    posted = 0;
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 30_000 }).toBe(false);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    expect(posted).toBe(0);
+    await page.locator('#btnParcours3d').click();
+    expect(errors).toEqual([]);
+  });
+
   test('photos, fiches et géocacheur projetés sur la carte 3D', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);

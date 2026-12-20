@@ -219,16 +219,51 @@ export function createParcours3d(deps) {
         throw new Error(body?.message || response.status);
     }
 
+    // Altitudes au point près, gardées au niveau du module (elles survivent
+    // aux sorties de la vue et aux reconstructions). La sonde du relief y
+    // puise des dizaines de milliers de points et la moindre reconstruction
+    // la relançait en entier — rafales de curseurs, arrivée des altitudes,
+    // exagération, simple réouverture de la vue — alors que l'altitude d'un
+    // point ne change jamais. Clé : la maille d'environ 11 m (1e-4°), bien
+    // plus fine que le pixel Terrarium de ~30 m au zoom 12 servi par le
+    // serveur — aucune altitude n'y est perdue. Seules les valeurs connues
+    // sont gardées : une tuile absente peut arriver plus tard. Les points
+    // d'une même fournée qui tombent dans la même maille (la sonde en
+    // superpose beaucoup, poses voisines oblige) ne partent qu'une fois.
+    const ELEVATION_CACHE_MAX = 100000;
+    const elevationCache = new Map();   // "lon,lat" en mailles 1e-4° → mètres
+    const elevationKey = (lon, lat) => `${Math.round(lon * 1e4)},${Math.round(lat * 1e4)}`;
+
     async function fetchElevations(points) {
         // La chronologie du survol est déroulée au méridien 180 (longitudes
         // continues, parfois au-delà de ±180) ; le serveur valide ±180 —
         // re-normalisation à l'envoi, l'altitude au sol ne change pas.
         const wrap = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;
         const normalized = points.map((p) => (p[0] >= -180 && p[0] <= 180 ? p : [wrap(p[0]), p[1]]));
-        const values = [];
-        for (let i = 0; i < normalized.length; i += ELEVATION_CHUNK) {
-            values.push(...await fetchElevationChunk(normalized.slice(i, i + ELEVATION_CHUNK)));
+        const values = new Array(normalized.length);
+        const missing = new Map();      // clé de maille → { pt, targets }
+        normalized.forEach((p, i) => {
+            const key = elevationKey(p[0], p[1]);
+            const hit = elevationCache.get(key);
+            if (Number.isFinite(hit)) { values[i] = hit; return; }
+            let entry = missing.get(key);
+            if (!entry) { entry = { pt: p, targets: [] }; missing.set(key, entry); }
+            entry.targets.push(i);
+        });
+        if (!missing.size) return values;
+        const unique = [...missing.values()];
+        const fetched = [];
+        for (let i = 0; i < unique.length; i += ELEVATION_CHUNK) {
+            fetched.push(...await fetchElevationChunk(unique.slice(i, i + ELEVATION_CHUNK).map((e) => e.pt)));
         }
+        fetched.forEach((v, k) => {
+            const entry = unique[k];
+            if (Number.isFinite(v)) {
+                if (elevationCache.size >= ELEVATION_CACHE_MAX) elevationCache.delete(elevationCache.keys().next().value);
+                elevationCache.set(elevationKey(entry.pt[0], entry.pt[1]), v);
+            }
+            for (const target of entry.targets) values[target] = v;
+        });
         return values;
     }
 

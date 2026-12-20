@@ -1033,6 +1033,14 @@ Autres repères :
   plafond calculé et couverture des sondes. Attention au zoom automatique
   en test : la caméra recule vers 12.4 sur les trajets rapides de la
   fixture, la portée caméra passe de ~3 km à ~12-19 km.
+  Géométrie de la trajectoire mémoïsée dans buildCameraTrack (WeakMap
+  indexée sur la source + signature des réglages de géométrie) : elle
+  coûte ~40 ms pour une vidéo de 10 min et était refaite 3-4 fois par
+  reconstruction (caméra, sonde du relief, caméra reposée au plafond,
+  keyPoses de la préparation). Inclinaison, plafond et exagération sont
+  hors signature — surcouche à chaque appel. CONTRAT : les sources
+  (timelineSource) sont immutables — toujours remplacées en entier, jamais
+  mutées en place, sinon la géométrie servie serait périmée.
   Antiméridien : la chronologie est déroulée à l'entrée de la vue
   (`unwrapAntimeridian` de survol3d_route.mjs — longitudes rendues
   continues en ordre de lecture, stops puis chemins des trajets) avant

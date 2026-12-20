@@ -195,3 +195,49 @@ test('relief : plafond temps réel d\'une pose libre — mur selon le cap, plain
     const pit = (ll) => (Math.abs(ll[0] - 6) < 0.0001 && Math.abs(ll[1] - 45.9) < 0.0001 ? 500 : 4000);
     assert.equal(posePitchCeiling({ ...pose, bearing: 0 }, pit), 5);
 });
+
+test('géométrie de la trajectoire mémoïsée : partagée à réglages égaux, inclinaison en surcouche', () => {
+    const source = pathSource(EAST);
+    const a = buildCameraTrack(source, { zoom: 15, pitch: 60 });
+    const b = buildCameraTrack(source, { zoom: 15, pitch: 60 });
+    // Mêmes réglages : la géométrie (le coût) n'est calculée qu'une fois.
+    assert.equal(a.lon, b.lon);
+    // L'inclinaison ne touche pas la géométrie : partagée aussi, constante exacte par appel.
+    const c = buildCameraTrack(source, { zoom: 15, pitch: 30 });
+    assert.equal(c.lon, a.lon);
+    assert.equal(c.pitch, 30);
+    assert.equal(a.pitch, 60);
+});
+
+test('géométrie mémoïsée : le plafond d\'inclinaison est une surcouche, pas une reconstruction', () => {
+    const source = pathSource(EAST);
+    const bare = buildCameraTrack(source, { zoom: 15, pitch: 60 });
+    const n = bare.n;
+    const ceiling = new Array(n).fill(45);
+    const capped = buildCameraTrack(source, { zoom: 15, pitch: 60, pitchCeiling: ceiling });
+    // Même géométrie ; la série plafonnée est propre à l'appel.
+    assert.equal(capped.lon, bare.lon);
+    assert.equal(bare.pitchSeries, null);
+    assert.equal(capped.pitchSeries.length, n);
+    assert.ok(capped.pitchSeries.every((p) => p === 45));
+    // Un plafond au-dessus de l'inclinaison n'y change rien (min des deux).
+    const high = buildCameraTrack(source, { zoom: 15, pitch: 60, pitchCeiling: new Array(n).fill(80) });
+    assert.ok(high.pitchSeries.every((p) => p === 60));
+    // Et l'inclinaison elle-même borne la série.
+    const lowPitch = buildCameraTrack(source, { zoom: 15, pitch: 20, pitchCeiling: ceiling });
+    assert.ok(lowPitch.pitchSeries.every((p) => p === 20));
+});
+
+test('géométrie mémoïsée : un réglage de géométrie différent recalcule, une autre source est indépendante', () => {
+    const source = pathSource(EAST);
+    const a = buildCameraTrack(source, { zoom: 15 });
+    const z = buildCameraTrack(source, { zoom: 14 });
+    assert.notEqual(z.lon, a.lon);
+    // Retour au réglage d'origine : la géométrie est recalculée (une seule
+    // entrée par source) — pas de fuite, juste le coût du dernier aller-retour.
+    const a2 = buildCameraTrack(source, { zoom: 15 });
+    assert.notEqual(a2.lon, a.lon);
+    // Une autre source a sa propre mémoire.
+    const other = buildCameraTrack(pathSource(EAST), { zoom: 14 });
+    assert.notEqual(other.lon, z.lon);
+});

@@ -103,9 +103,21 @@ export function gaussianSmooth(values, sigma) {
 
 const zoomForWidthKm = (widthKm, lat, viewPx) => Math.log2((40075.016686 * Math.cos(lat * DEG) * viewPx) / (512 * Math.max(1e-6, widthKm)));
 
-// Trajectoire de la caméra échantillonnée sur toute la lecture.
-export function buildCameraTrack(source, options = {}) {
-    const opts = { ...CAMERA_DEFAULTS, ...options };
+// Géométries de trajectoire déjà calculées, par source. La construction
+// coûte des dizaines de millisecondes sur une vidéo de quelques minutes
+// (échantillonnage à 30 Hz, puis plusieurs lissages gaussiens dont le rayon
+// croît avec la durée) — et elle était refaite trois à quatre fois par
+// reconstruction : caméra de lecture, sonde du relief, caméra reposée à
+// l'arrivée du plafond, préparation (keyPoses recrée une caméra). Toutes
+// travaillent sur la MÊME géométrie : elle est mémoïsée ici, indexée sur la
+// source — remplacée en entier au moindre changement (traité comme
+// immutable partout), la clé faiblit donc d'elle-même — et la signature des
+// réglages qui la déterminent. Le plafond d'inclinaison, l'inclinaison et
+// l'exagération n'en font pas partie : ils ne touchent pas la géométrie et
+// sont appliqués en surcouche à chaque appel, pour rien.
+const trackGeometryMemo = new WeakMap();
+
+function buildTrackGeometry(source, opts) {
     const hz = opts.trackHz;
     const n = Math.max(2, Math.ceil(source.duration * hz) + 1);
     const dt = source.duration / (n - 1);
@@ -179,11 +191,27 @@ export function buildCameraTrack(source, options = {}) {
         }
         bearing = gaussianSmooth(bearing, 0.4 / dt);
     }
+    return { n, dt, lon: cLon, lat: cLat, elev: cElev, zoom, bearing };
+}
+
+// Trajectoire de la caméra échantillonnée sur toute la lecture. La géométrie
+// est mémoïsée (cf. ci-dessus) ; l'inclinaison, son plafond et l'exagération
+// sont appliqués à la demande sur cette base partagée.
+export function buildCameraTrack(source, options = {}) {
+    const opts = { ...CAMERA_DEFAULTS, ...options };
+    const { pitchCeiling: _ceilingOpt, pitch: _pitchOpt, exaggeration: _exagOpt, ...geoOpts } = opts;
+    const sig = JSON.stringify(geoOpts, Object.keys(geoOpts).sort());
+    let memo = trackGeometryMemo.get(source);
+    if (!memo || memo.sig !== sig) {
+        memo = { sig, base: buildTrackGeometry(source, opts) };
+        trackGeometryMemo.set(source, memo);
+    }
+    const base = memo.base;
     // Inclinaison plafonnée là où le relief gênerait la caméra (pitchCeiling,
     // calculé pour ces mêmes réglages : même nombre de poses).
     const ceiling = opts.pitchCeiling;
-    const pitchSeries = Array.isArray(ceiling) && ceiling.length === n ? ceiling.map((c) => Math.min(opts.pitch, c)) : null;
-    return { n, dt, lon: cLon, lat: cLat, elev: cElev, zoom, bearing, pitch: opts.pitch, pitchSeries, exaggeration: opts.exaggeration };
+    const pitchSeries = Array.isArray(ceiling) && ceiling.length === base.n ? ceiling.map((c) => Math.min(opts.pitch, c)) : null;
+    return { ...base, pitch: opts.pitch, pitchSeries, exaggeration: opts.exaggeration };
 }
 
 export function trackPoseAt(track, t) {
