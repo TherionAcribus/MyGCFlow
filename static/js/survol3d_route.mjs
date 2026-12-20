@@ -15,6 +15,49 @@ function legPath(timeline, leg) {
     return leg.path && leg.path.length >= 2 ? leg.path : [[a.lon, a.lat], [b.lon, b.lat]];
 }
 
+// Chronologie aux longitudes DÉROULÉES pour le survol : chaque point est
+// choisi au plus près du précédent (±360°) dans l'ordre de lecture —
+// référence la première étape. Sans cela, un parcours franchissant le
+// méridien 180 (+179 → −179) était lu comme un saut de 358° : le trait
+// mesuré et dessiné, l'interpolation de la tête, le cap et la trajectoire
+// de la caméra faisaient le tour du monde (constat 2026-12-20). Continuer
+// au-delà de ±180 est sans danger : l'interpolation, les longueurs et les
+// caps deviennent justes, et MapLibre rend la copie du monde voulue —
+// seules les requêtes d'altitude au serveur exigent la forme normalisée
+// (refaite dans fetchElevations de parcours_3d.js). Renvoie la chronologie
+// d'origine INCHANGÉE (même objet) si rien ne franchit le méridien.
+export function unwrapAntimeridian(timeline) {
+    const stops = timeline?.stops || [];
+    if (!stops.length) return timeline;
+    const nearest = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
+    let touched = false;
+    // Étapes d'abord, en ordre d'indice (ordre de lecture du voyage) : la
+    // référence court de l'une à la suivante.
+    let ref = stops[0].lon;
+    const outStops = stops.map((stop, i) => {
+        const lon = i ? nearest(stop.lon, ref) : stop.lon;
+        ref = lon;
+        if (lon !== stop.lon) touched = true;
+        return { ...stop, lon };
+    });
+    // Chemins : continuité le long de chacun, amarrée à son étape de départ
+    // — les bouts des chemins coïncident avec les étapes, les chaînes se
+    // rejoignent d'elles-mêmes.
+    const outLegs = (timeline?.legs || []).map((leg) => {
+        if (!Array.isArray(leg.path) || leg.path.length < 2) return leg;
+        let anchor = outStops[leg.from]?.lon ?? leg.path[0][0];
+        const path = leg.path.map((p) => {
+            const lon = nearest(p[0], anchor);
+            anchor = lon;
+            if (lon !== p[0]) touched = true;
+            return [lon, p[1]];
+        });
+        return { ...leg, path };
+    });
+    if (!touched) return timeline;
+    return { ...timeline, stops: outStops, legs: outLegs };
+}
+
 // Trait du parcours : les chemins des trajets mis bout à bout, dans l'ordre
 // de lecture (nuits comprises). `legStart[i]` : indice, dans `points`, du
 // premier point du trajet i ; `merc` : longueur cumulée en Web Mercator,

@@ -15,7 +15,7 @@ import {
 } from './survol3d_map.js';
 import {
     allStopsInFrance, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail,
-    trailProgressAt,
+    trailProgressAt, unwrapAntimeridian,
 } from './survol3d_route.mjs';
 import {
     buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
@@ -220,9 +220,14 @@ export function createParcours3d(deps) {
     }
 
     async function fetchElevations(points) {
+        // La chronologie du survol est déroulée au méridien 180 (longitudes
+        // continues, parfois au-delà de ±180) ; le serveur valide ±180 —
+        // re-normalisation à l'envoi, l'altitude au sol ne change pas.
+        const wrap = (lon) => ((((lon + 180) % 360) + 360) % 360) - 180;
+        const normalized = points.map((p) => (p[0] >= -180 && p[0] <= 180 ? p : [wrap(p[0]), p[1]]));
         const values = [];
-        for (let i = 0; i < points.length; i += ELEVATION_CHUNK) {
-            values.push(...await fetchElevationChunk(points.slice(i, i + ELEVATION_CHUNK)));
+        for (let i = 0; i < normalized.length; i += ELEVATION_CHUNK) {
+            values.push(...await fetchElevationChunk(normalized.slice(i, i + ELEVATION_CHUNK)));
         }
         return values;
     }
@@ -249,20 +254,24 @@ export function createParcours3d(deps) {
             applyData();
             return;
         }
+        // Chronologie déroulée au méridien 180 (copie — la page garde la
+        // sienne) : trait, tête, caméra et rendu restent continus au lieu de
+        // faire le tour du monde.
+        const unwrapped = unwrapAntimeridian(timeline);
         data = {
-            timeline,
-            trail: timelineTrail(timeline),
-            stops: stopMarkers(timeline, ordered, deps.getStyle()),
-            source: timelineSource(timeline, { msPerQuantum: msPerQuantum || 100 }),
+            timeline: unwrapped,
+            trail: timelineTrail(unwrapped),
+            stops: stopMarkers(unwrapped, ordered, deps.getStyle()),
+            source: timelineSource(unwrapped, { msPerQuantum: msPerQuantum || 100 }),
             elevations: null,
         };
         applyData();
         const loading = (async () => {
             try {
-                const table = elevationTable(timeline, await fetchElevations(elevationQuery(timeline)));
+                const table = elevationTable(unwrapped, await fetchElevations(elevationQuery(unwrapped)));
                 if (revision !== dataRevision || !data) return;
                 data.elevations = table;
-                data.source = timelineSource(timeline, { msPerQuantum: data.source.msPerQuantum, elevations: table });
+                data.source = timelineSource(unwrapped, { msPerQuantum: data.source.msPerQuantum, elevations: table });
                 computeOverview();
                 rebuildCamera();
                 if (!lastFrame) showOverview();
@@ -842,11 +851,12 @@ export function createParcours3d(deps) {
     // fond « auto » en dépendent.
     async function refreshDataNow() {
         const { timeline, ordered, msPerQuantum } = deps.getState();
-        data = timeline?.stops?.length ? {
-            timeline,
-            trail: timelineTrail(timeline),
-            stops: stopMarkers(timeline, ordered, deps.getStyle()),
-            source: timelineSource(timeline, { msPerQuantum: msPerQuantum || 100 }),
+        const unwrapped = timeline?.stops?.length ? unwrapAntimeridian(timeline) : null;
+        data = unwrapped ? {
+            timeline: unwrapped,
+            trail: timelineTrail(unwrapped),
+            stops: stopMarkers(unwrapped, ordered, deps.getStyle()),
+            source: timelineSource(unwrapped, { msPerQuantum: msPerQuantum || 100 }),
             elevations: null,
         } : null;
     }

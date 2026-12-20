@@ -801,6 +801,41 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('antiméridien : la traversée du méridien 180 ne fait pas le tour du monde', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request, { file: path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'my-finds-antimeridian.gpx') });
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    // Positions de la caméra le long du premier trajet (la traversée) :
+    // elle doit rester au voisinage du méridien — sans le déroulé, la tête
+    // interpolée passait par la longitude 0, de l'autre côté du monde.
+    const span = await page.evaluate(() => {
+      const q = window.getParcoursSnapshot().timeline.stopQ;
+      return { q0: q[0], q1: q[1] };
+    });
+    const samples = [];
+    for (const f of [0.25, 0.5, 0.75]) {
+      const q = Math.ceil(span.q0 + (span.q1 - span.q0) * f);
+      await page.evaluate(async (q) => {
+        const pkg = await import('/static/js/index.js');
+        pkg.startPausedPreview();
+        pkg.seekAnimationToDate(new Date(2000, 0, 1 + q));
+      }, q);
+      await expect.poll(async () => (await view3d(page)).q ?? 0, { timeout: 30_000 }).toBeGreaterThanOrEqual(q - 1);
+      const center = (await view3d(page)).camera?.center;
+      samples.push(center?.[0]);
+      // La longitude rendue reste près du méridien (MapLibre la normalise
+      // à ±180 : 179,9 comme −179,9 — jamais vers 0).
+      expect(Math.abs(center[0]) > 170, `lon ${center[0]} à f=${f}`).toBe(true);
+    }
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
   test('photos, fiches et géocacheur projetés sur la carte 3D', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);

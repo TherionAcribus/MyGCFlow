@@ -118,6 +118,20 @@ l'autre.
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
   partagée avec la page).
+- Antiméridien : la chronologie est déroulée à l'entrée de la vue
+  (`unwrapAntimeridian`, longitudes rendues continues en ordre de lecture,
+  stops puis chemins des trajets — une traversée du méridien 180 vers
+  l'est avance de +2° au lieu de sauter de −358°). Tout ce qui suit —
+  interpolation de la tête, trait, caméra, vue d'ensemble — vit dans ces
+  longitudes continues, que MapLibre affiche sans correction (lon 180,1
+  est le même point que −179,9, dans la copie du monde adjacente : trait
+  et marqueurs y restent voisins). Sans ce déroulé, la tête interpolée
+  franchissait le méridien en passant par la longitude 0 et la caméra
+  faisait le tour du monde. Seule exception : la requête d'altitudes,
+  re-normalisée à ±180 avant l'envoi (`fetchElevations`) — le serveur
+  valide la plage, et l'altitude au sol ne dépend pas de la copie du
+  monde. Le déroulé touche la seule vue 3D : la chronologie partagée de
+  la page garde ses longitudes brutes.
 - Réglages temporisés contre les rafales des curseurs : enregistrement
   regroupé à 500 ms (`makeDebouncedSettingsSaver`, vidé à la fermeture de
   la page), reconstruction de la caméra et sa sonde du relief à 200 ms —

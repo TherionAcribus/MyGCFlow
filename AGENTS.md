@@ -1033,6 +1033,21 @@ Autres repères :
   plafond calculé et couverture des sondes. Attention au zoom automatique
   en test : la caméra recule vers 12.4 sur les trajets rapides de la
   fixture, la portée caméra passe de ~3 km à ~12-19 km.
+  Antiméridien : la chronologie est déroulée à l'entrée de la vue
+  (`unwrapAntimeridian` de survol3d_route.mjs — longitudes rendues
+  continues en ordre de lecture, stops puis chemins des trajets) avant
+  TOUT usage : interpolation de la tête, trait, caméra, vue d'ensemble,
+  marqueurs. Sans lui, une traversée du méridien 180 sautait de −358° —
+  la tête interpolée passait par la longitude 0, la caméra faisait le
+  tour du monde. MapLibre affiche les longitudes continues sans
+  correction (lon 180,1 = le point −179,9, copie du monde adjacente) ;
+  seule la requête d'altitudes est re-normalisée à ±180 avant l'envoi
+  (`fetchElevations` — le serveur valide la plage). La chronologie
+  partagée de la page (2D) garde ses longitudes brutes : le déroulé est
+  une copie propre à la vue 3D, faite dans `refreshData` comme
+  `refreshDataNow`. Le test e2e (fixture my-finds-antimeridian.gpx, trois
+  caches aux Fidji) mesure la longitude de la caméra le long de la
+  traversée — vérifié qu'il échoue sans le déroulé.
   Caches de tuiles bornés (tilecache.py, tests/test_tilecache.py) :
   `survol3d_tiles/` (500 Mo, `MYGCFLOW_IGN_CACHE_MAX_MB`) et
   `elevation_tiles/` (200 Mo, `MYGCFLOW_ELEVATION_CACHE_MAX_MB` — aussi les

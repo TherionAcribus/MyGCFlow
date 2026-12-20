@@ -7,6 +7,7 @@ import { reconstructParcours } from '../../static/js/parcours_scene.mjs';
 import { cameraMotion, createFollowCamera } from '../../static/js/survol3d_camera.mjs';
 import {
     allStopsInFrance, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
+    unwrapAntimeridian,
 } from '../../static/js/survol3d_route.mjs';
 
 const LON_PER_KM = 1 / (111.195 * Math.cos(45 * Math.PI / 180));
@@ -111,4 +112,49 @@ test('fond automatique : en France si toutes les étapes de pays connu y sont', 
     assert.equal(allStopsInFrance([find('')]), false);
     assert.equal(allStopsInFrance([]), false);
     assert.equal(allStopsInFrance(null), false);
+});
+
+test('antiméridien : la chronologie déroulée ne fait pas le tour du monde', () => {
+    // Deux sauts vers l'est à cheval sur le méridien 180 : +179,9 → −179,9
+    // → −179,7, soit deux bonds de ~20 km — jamais 340° dans l'autre sens.
+    const crossStop = (key, lon) => ({
+        key, kind: 'find', type: 'Traditional Cache', lon, lat: -17, logId: null, localTime: null,
+    });
+    const inputs = {
+        days: [{ date: '2025-07-12', stops: [crossStop('A', 179.9), crossStop('B', -179.9), crossStop('C', -179.7)] }],
+    };
+    const { result } = reconstructParcours(inputs);
+    const raw = buildParcoursTimeline(result.ordered, { legPaths: new Map() });
+    const timeline = unwrapAntimeridian(raw);
+    // Sans franchissement, la chronologie est renvoyée telle quelle.
+    const plain = scene();
+    assert.equal(unwrapAntimeridian(plain), plain);
+    // Longitudes continues, croissantes vers l'est : B et C passent au-delà
+    // de 180 plutôt que de revenir par l'ouest.
+    assert.ok(Math.abs(timeline.stops[1].lon - 180.1) < 1e-9, timeline.stops[1].lon);
+    assert.ok(Math.abs(timeline.stops[2].lon - 180.3) < 1e-9, timeline.stops[2].lon);
+    // Le trait mesure les deux petits bonds, pas le tour du monde : même
+    // longueur qu'à l'identique loin du méridien.
+    const east = {
+        days: [{ date: '2025-07-12', stops: [crossStop('A', 5.0), crossStop('B', 5.2), crossStop('C', 5.4)] }],
+    };
+    const refScene = reconstructParcours(east);
+    const refTrail = timelineTrail(buildParcoursTimeline(refScene.result.ordered, { legPaths: new Map() }));
+    const trail = timelineTrail(timeline);
+    assert.ok(Math.abs(trail.total - refTrail.total) / refTrail.total < 1e-6,
+        `total=${trail.total} vs ${refTrail.total}`);
+    // La tête interpolée au milieu du premier trajet reste au méridien —
+    // sans le déroulé, elle passait par la longitude 0 (l'autre bout du monde).
+    const source = timelineSource(timeline, { msPerQuantum: 100 });
+    const leg = timeline.legs[0];
+    const head = source.sample(((leg.startQ + leg.endQ) / 2) * 0.1);
+    assert.ok(head.lon > 179.9 && head.lon < 180.1, `lon de la tête : ${head.lon}`);
+    // Le cap de la caméra est vers l'est, pas vers l'ouest.
+    const cam = createFollowCamera(timelineSource(timeline, { msPerQuantum: 100 }), { autoZoom: false, zoom: 12 });
+    const pose = cam.pose((leg.endQ - leg.startQ) * 0.05 + leg.startQ * 0.1, 0, null);
+    assert.ok(Math.abs(pose.bearing - 90) < 30, `cap : ${pose.bearing}`);
+    // Les requêtes d'altitude peuvent sortir de ±180 (la re-normalisation
+    // est faite au moment de l'envoi, dans parcours_3d.js).
+    const query = elevationQuery(timeline);
+    assert.ok(query.some(([lon]) => lon > 180), 'points déroulés au-delà de 180');
 });
