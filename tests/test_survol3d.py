@@ -55,14 +55,21 @@ class IgnTileRelayTest(_Base):
                 self.assertEqual(self.client.get(url).status_code, 404, url)
         get.assert_not_called()
 
-    def test_absence_is_a_cached_404_failure_a_503_never_cached(self):
-        # Absence légitime (404 du service, fréquent hors de France) : 404 au
-        # client, gardée en mémoire — retenter la tuile ne redemande pas le
-        # service.
+    def test_absence_is_a_transparent_tile_failure_a_503_never_cached(self):
+        # Absence légitime (404 du service, fréquent hors de France) : tuile
+        # transparente au client — une réponse définitive, pas une panne à
+        # retenter — gardée en mémoire, jamais écrite au disque.
         absent = _response(status=404, content=b"", content_type="text/xml")
         with mock.patch.object(survol3d.http, "get", return_value=absent) as get:
-            self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/500/300").status_code, 404)
-            self.assertEqual(self.client.get("/survol3d/tiles/ign/plan/10/500/300").status_code, 404)
+            first = self.client.get("/survol3d/tiles/ign/plan/10/500/300")
+            second = self.client.get("/survol3d/tiles/ign/plan/10/500/300")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.data, survol3d.TRANSPARENT_PNG)
+        self.assertEqual(first.mimetype, "image/png")
+        # Pas immutable : revalidée comme le cache négatif mémoire (6 h),
+        # l'imagerie peut arriver.
+        self.assertIn("max-age=21600", first.headers["Cache-Control"])
+        self.assertEqual(second.data, survol3d.TRANSPARENT_PNG)
         self.assertEqual(get.call_count, 1)
         self.assertFalse(Path(self.data.name, "survol3d_tiles").exists())
 

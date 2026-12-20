@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 14:49+0100\n"
+"POT-Creation-Date: 2026-12-20 15:53+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -8152,38 +8152,48 @@ msgstr "caches without a date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Active when owned caches are shown"
 
-#: static/js/parcours_3d.js:549
+#: static/js/parcours_3d.js:547
+msgid ""
+"Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
+"contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
+"fond de carte, puis relancez l’export."
+msgstr ""
+"The basemap could not be fully loaded: the video would have contained "
+"empty areas. Check the connection or choose another basemap, then restart"
+" the export."
+
+#: static/js/parcours_3d.js:587
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Terrain: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:588
+#: static/js/parcours_3d.js:626
 msgid "Passer"
 msgstr "Skip"
 
-#: static/js/parcours_3d.js:608
+#: static/js/parcours_3d.js:646
 #, python-brace-format
 msgid "Préparation de la carte… ${percent} %"
 msgstr "Preparing the map… ${percent} %"
 
-#: static/js/parcours_3d.js:663 static/js/parcours_3d.js:970
+#: static/js/parcours_3d.js:701 static/js/parcours_3d.js:1008
 #: templates/app.html:341 templates/menu_animation.html:327
 msgid "Vue 3D"
 msgstr "3D view"
 
-#: static/js/parcours_3d.js:677
+#: static/js/parcours_3d.js:715
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "The 3D view could not start: loading MapLibre failed."
 
-#: static/js/parcours_3d.js:680
+#: static/js/parcours_3d.js:718
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "The 3D view could not start: WebGL is unavailable in this browser."
 
-#: static/js/parcours_3d.js:722
+#: static/js/parcours_3d.js:760
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "The 3D view could not start: ${message}"
 
-#: static/js/parcours_3d.js:970
+#: static/js/parcours_3d.js:1008
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Cannot switch views while recording."
 

@@ -11,7 +11,14 @@ aucun en-tête de cache, le navigateur les retéléchargeait donc à chaque
 passage — la préparation de la carte ne servait à rien et la carte restait
 vide sous la tête. Gardées sur disque ici (`survol3d_tiles/` des données),
 elles reviennent instantanément, et hors ligne. Licence ouverte Etalab.
+
+Une absence légitime (hors de France, le service répond 404) est servie au
+client comme une tuile transparente : c'est une réponse définitive, pas une
+panne — la capture d'export n'a rien à y retenter, et la zone ne compte pas
+comme « à charger » dans la barrière des tuiles (parcours_3d.js). Seuls les
+échecs passagers restent des erreurs.
 """
+import base64
 import os
 import threading
 import time
@@ -34,6 +41,11 @@ IGN_LAYERS = {
 IGN_TIMEOUT_S = 15
 MAX_TILE_BYTES = 4 * 1024 * 1024
 IMMUTABLE = 'public, max-age=604800, immutable'
+# PNG 1×1 transparent servi pour une absence légitime d'imagerie : la zone
+# n'a pas d'imagerie et n'en aura pas à cette session — une réponse (avec
+# données, donc couverte pour MapLibre), pas une erreur à retenter.
+TRANSPARENT_PNG = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
 
 
 def _cache_cap_bytes() -> int:
@@ -97,23 +109,26 @@ def _note_absent(key):
 
 
 def ign_tile_bytes(layer, z, x, y):
-    """Octets de la tuile IGN (cache disque d'abord). Renvoie (data, status) :
-    (octets, 200) ; (None, 404) hors grille, hors couverture ou absence
-    connue ; (None, 503) échec passager — à retenter plus tard."""
+    """Octets de la tuile IGN (cache disque d'abord). Renvoie (data, status,
+    mimetype) : (octets, 200, format de la couche) ; (transparent, 200,
+    'image/png') absence légitime — hors couverture, réponse définitive ;
+    (None, 404, None) couche ou grille invalide ; (None, 503, None) échec
+    passager — à retenter plus tard."""
     spec = IGN_LAYERS.get(layer)
     if spec is None:
-        return None, 404
+        return None, 404, None
     wmts_layer, fmt, ext, max_zoom = spec
     if not (0 <= z <= max_zoom) or not (0 <= x < 2 ** z) or not (0 <= y < 2 ** z):
-        return None, 404
+        return None, 404, None
+    mimetype = spec[1]
     cached = tiles_dir() / 'ign' / layer / str(z) / str(x) / f'{y}.{ext}'
     try:
-        return cached.read_bytes(), 200
+        return cached.read_bytes(), 200, mimetype
     except OSError:
         pass
     key = (layer, z, x, y)
     if _absent(key):
-        return None, 404
+        return TRANSPARENT_PNG, 200, 'image/png'
     params = {
         'SERVICE': 'WMTS', 'REQUEST': 'GetTile', 'VERSION': '1.0.0', 'LAYER': wmts_layer,
         'STYLE': 'normal', 'TILEMATRIXSET': 'PM', 'FORMAT': fmt,
@@ -123,15 +138,16 @@ def ign_tile_bytes(layer, z, x, y):
         response = http.get(IGN_WMTS_URL, params=params, timeout=IGN_TIMEOUT_S,
                             headers={'User-Agent': elevation.USER_AGENT})
     except requests.RequestException:
-        return None, 503
+        return None, 503, None
     content_type = response.headers.get('Content-Type', '')
-    # 404 du service : pas d'imagerie ici, une absence pas un échec.
+    # 404 du service : pas d'imagerie ici, une absence pas un échec — servie
+    # transparente pour ne pas être retentée comme une panne.
     if response.status_code == 404:
         _note_absent(key)
-        return None, 404
+        return TRANSPARENT_PNG, 200, 'image/png'
     if response.status_code != 200 or not content_type.startswith('image/') \
             or len(response.content) > MAX_TILE_BYTES:
-        return None, 503
+        return None, 503, None
     data = response.content
     try:
         cached.parent.mkdir(parents=True, exist_ok=True)
@@ -141,14 +157,16 @@ def ign_tile_bytes(layer, z, x, y):
         tilecache.note_write(tiles_dir(), _cache_cap_bytes())
     except OSError:
         pass   # cache facultatif : la tuile sert quand même
-    return data, 200
+    return data, 200, mimetype
 
 
 @survol3d_bp.route('/survol3d/tiles/ign/<layer>/<int:z>/<int:x>/<int:y>')
 def ign_tile(layer, z, x, y):
-    data, status = ign_tile_bytes(layer, z, x, y)
+    data, status, mimetype = ign_tile_bytes(layer, z, x, y)
     if data is None:
         abort(status)
-    response = Response(data, mimetype=IGN_LAYERS[layer][1])
-    response.headers['Cache-Control'] = IMMUTABLE
+    response = Response(data, mimetype=mimetype)
+    # L'absence n'est pas immutable : revalidée comme le cache négatif
+    # mémoire (6 h) — l'imagerie peut arriver.
+    response.headers['Cache-Control'] = 'public, max-age=21600' if data is TRANSPARENT_PNG else IMMUTABLE
     return response

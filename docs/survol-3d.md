@@ -32,7 +32,13 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
   sortie, écran « Vidéo prête » : ceux de la page. L'attribution peinte
   dans la vidéo est celle des fonds 3D (IGN ou Stadia, relief). La
   bascule 2D/3D est bloquée pendant un enregistrement — la composition
-  des images dépend de la carte filmée.
+  des images dépend de la carte filmée. Si le fond de carte reste
+  indisponible malgré les retentatives (panne durable du réseau ou du
+  service), l'enregistrement est abandonné avec un message explicite
+  plutôt que de filmer des zones vides — relancer l'export une fois la
+  connexion revenue. Les zones sans imagerie (hors de la couverture du
+  fond, fréquent hors de France) ne bloquent rien : le relais les sert
+  transparentes, définitivement.
 
 ## Réglages (Animation › Caméra, bloc « Vue 3D »)
 
@@ -120,13 +126,27 @@ l'autre.
   pose définitive sont alors demandées. Si la pose a été reposée pendant
   l'attente (`reposeCount`), OpenLayers est redessiné en synchrone —
   sinon les calques 2D de la vidéo garderaient la projection d'avant.
-- Tuiles en erreur retentées à la capture (au plus une fois par tuile et
-  par 20 s) : MapLibre ne les retente jamais de lui-même, et sa
-  retentative fait passer la tuile à `expired` — état que `hasData()`
-  compte « avec données », crash du renderer sur une texture inexistante.
-  Rustine dans `refreshTiles` de `survol3d_map.js` (`hasData` patché).
-  Le relais distingue absence (404 du service, cache négatif mémoire 6 h)
-  et échec passager (503, jamais caché).
+- Barrière tuiles de la capture (`captureTilesReady` de parcours_3d.js) :
+  au repos ET aucune tuile requise réellement vide, les tuiles en erreur
+  non couvertes comptant pour vides (`uncoveredTiles` avec
+  `includeErrored` — sans l'option elles sont ignorées, comportement de
+  l'aperçu). Les tuiles en erreur sont retentées dans la boucle, au plus
+  une fois par tuile et par 20 s : MapLibre ne les retente jamais de
+  lui-même, et sa retentative fait passer la tuile à `expired` — état
+  que `hasData()` compte « avec données », crash du renderer sur une
+  texture inexistante. Rustine dans `refreshTiles` de `survol3d_map.js`
+  (`hasData` patché). Budget de 45 s par image
+  (`CAPTURE_TILE_BUDGET_MS`, réduit en e2e par
+  `window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS`) : au-delà, `captureReady`
+  rejette — `captureElementWithRetry` retente l'image entière deux fois,
+  puis `abortRecordingOnError` arrête l'enregistrement avec la cause.
+  Le relais distingue absence (404 du service : tuile transparente 200,
+  revalidée au rythme du cache négatif mémoire de 6 h — chargée, jamais
+  vide) et échec passager (503, jamais caché) ; couche ou grille
+  invalide reste un vrai 404. `whenIdle` court-circuite quand
+  `map.loaded()` est vrai — lu après deux frames, car `idle` est une
+  transition qui ne se redéclenche pas sur une carte figée (l'attente
+  partait au timeout plein à chaque appel).
 - Caches de tuiles bornés (`tilecache.py`) : les tuiles IGN
   (`survol3d_tiles/`, 500 Mo) comme celles d'altitude (`elevation_tiles/`,
   200 Mo — aussi les profils 2D) évincent leurs fichiers les plus

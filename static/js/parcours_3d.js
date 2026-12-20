@@ -34,6 +34,12 @@ const RATE_TAU_S = 0.18;
 // par tuile et par TILE_RETRY_MS, pour ne pas re-temporiser chaque image
 // sur une absence chronique.
 const TILE_RETRY_MS = 20_000;
+// Attente du repos de la carte à chaque passe de la barrière tuiles de la
+// capture, et budget total d'une image : au-delà, l'enregistrement est
+// abandonné plutôt que de filmer des zones vides. Le budget couvre deux
+// essais espacés de TILE_RETRY_MS — une panne courte a le temps de passer.
+const CAPTURE_IDLE_MS = 15_000;
+const CAPTURE_TILE_BUDGET_MS = 45_000;
 
 // Réglages 3D de la page (préférence `survol3d`) : contrôle → clé.
 const CONTROLS = Object.freeze({
@@ -489,6 +495,61 @@ export function createParcours3d(deps) {
         if (survolMap && Math.abs(survolMap.map.getPixelRatio() - screen) > 1e-3) survolMap.map.setPixelRatio(screen);
     }
 
+    // Nouvel essai des tuiles en erreur encore requises à l'écran —
+    // MapLibre ne retente jamais de lui-même, une panne passagère du relais
+    // ou du service figerait la zone blanche dans toute la vidéo. Borné par
+    // tuile (TILE_RETRY_MS) pour ne pas marteler le service sur une panne
+    // durable ; les absences légitimes ne passent plus par là (le relais
+    // IGN les sert transparentes, donc chargées).
+    function retryErroredTiles() {
+        const now = Date.now();
+        let retried = false;
+        for (const [sourceId, ids] of Object.entries(survolMap.erroredTiles())) {
+            const due = ids.filter(({ z, x, y }) => {
+                const key = `${sourceId}/${z}/${x}/${y}`;
+                if (now - (tileRetries.get(key) || 0) < TILE_RETRY_MS) return false;
+                tileRetries.set(key, now);
+                return true;
+            });
+            if (due.length) {
+                survolMap.refreshTiles(sourceId, due);
+                retried = true;
+            }
+        }
+        if (tileRetries.size > 5000) tileRetries.clear();
+        return retried;
+    }
+
+    // Budget d'attente des tuiles du fond pour UNE image de la capture. Le
+    // crochet `window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS` le réduit en e2e.
+    function captureTileBudgetMs() {
+        const override = Number(window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS);
+        return override > 0 ? override : CAPTURE_TILE_BUDGET_MS;
+    }
+
+    // Barrière tuiles de la capture : la carte au repos ET aucune zone
+    // requise réellement vide — une tuile en erreur que rien ne couvre
+    // dessine le fond gris, pas la carte : composer ainsi filmerait des
+    // zones vides dans toute la vidéo sans que personne ne s'en aperçoive
+    // (constat 2026-12-20 : la barrière passait avec zéro tuile chargée).
+    // Les tuiles en erreur sont retentées dans la limite du budget de
+    // l'image ; au-delà, l'erreur abandonne l'enregistrement
+    // (abortRecordingOnError de mapgl.js en affiche la cause) plutôt que de
+    // composer une image incomplète.
+    async function captureTilesReady() {
+        const started = performance.now();
+        for (;;) {
+            await survolMap.whenIdle(CAPTURE_IDLE_MS);
+            if (!active || !survolMap) return;
+            if (survolMap.uncoveredTiles('basemap', { includeErrored: true }) === 0) return;
+            if (performance.now() - started >= captureTileBudgetMs()) {
+                throw new Error(deps.t('Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait contenu des zones vides. Vérifiez la connexion ou choisissez un autre fond de carte, puis relancez l’export.'));
+            }
+            retryErroredTiles();
+            await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+    }
+
     // Capture image par image (crochet `captureReady`, attendu par mapgl.js
     // avant de composer chaque image) : la carte 3D à la densité de la
     // capture, puis au repos — tuiles du fond et du relief chargées. La pose
@@ -510,30 +571,7 @@ export function createParcours3d(deps) {
             await pending;
             if (terrainPending === pending) break;
         }
-        await survolMap.whenIdle(20_000);
-        // Tuiles en erreur encore requises à l'écran : nouvel essai —
-        // MapLibre ne retente jamais de lui-même, une panne passagère du
-        // relais ou du service figerait la zone blanche dans toute la
-        // vidéo. Borné par tuile (TILE_RETRY_MS) : une absence chronique —
-        // couverture, cache négatif du relais — ne re-temporalise pas
-        // chaque image ; la frame suivante retente ce que celle-ci n'a pas
-        // pu.
-        const now = Date.now();
-        let retried = false;
-        for (const [sourceId, ids] of Object.entries(survolMap.erroredTiles())) {
-            const due = ids.filter(({ z, x, y }) => {
-                const key = `${sourceId}/${z}/${x}/${y}`;
-                if (now - (tileRetries.get(key) || 0) < TILE_RETRY_MS) return false;
-                tileRetries.set(key, now);
-                return true;
-            });
-            if (due.length) {
-                survolMap.refreshTiles(sourceId, due);
-                retried = true;
-            }
-        }
-        if (tileRetries.size > 5000) tileRetries.clear();
-        if (retried) await survolMap.whenIdle(10_000);
+        await captureTilesReady();
         // Pose reposée pendant l'attente : reposeLast a redemandé un rendu
         // d'OpenLayers, asynchrone — les calques 2D (géocacheur, fiches,
         // photos) montreraient l'ancienne projection dans la composition.

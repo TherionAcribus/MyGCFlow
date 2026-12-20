@@ -448,6 +448,38 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('capture : un fond de carte indisponible est refusé au lieu de filmer des zones vides', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Panne durable : TOUTES les tuiles du fond échouent (503 du relais) —
+    // la retentative n'y peut rien. La barrière de la capture doit rejeter
+    // (l'enregistrement est alors abandonné avec la cause) plutôt que de
+    // composer chaque image sur un fond vide.
+    await offline3d(page, { tilesReply: (route) => route.fulfill({ status: 503, body: 'panne' }) });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    // Tuiles en erreur au montage de la carte — sinon le test ne prouve rien.
+    await expect.poll(async () => (await view3d(page)).tilesErrored ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
+    const outcome = await page.evaluate(async () => {
+      // Budget réduit : 45 s par défaut, inacceptable en test.
+      window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS = 4000;
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      let message = null;
+      try {
+        await engine.captureReady(1);
+      } catch (err) {
+        message = err?.message || String(err);
+      }
+      return { message, errored: window.getParcoursSnapshot().view3d.tilesErrored };
+    });
+    expect(outcome.errored).toBeGreaterThan(0);   // la panne est toujours là
+    expect(outcome.message).toContain('fond de carte');
+    expect(errors).toEqual([]);
+  });
+
   test('la bascule 3D est bloquée pendant un enregistrement', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);

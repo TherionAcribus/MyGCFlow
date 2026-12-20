@@ -282,15 +282,20 @@ export function createSurvolMap(container, {
 
         // Tuiles du fond VRAIMENT vides à l'écran : sans données et sans tuile
         // dessinée qui les couvre (un parent plus flou, ou un enfant retenu,
-        // que MapLibre affiche en attendant).
-        uncoveredTiles(sourceId = 'basemap') {
+        // que MapLibre affiche en attendant). `includeErrored` : les tuiles en
+        // erreur comptent aussi comme vides — elles ne dessinent rien. La
+        // capture d'export l'exige (une panne ne doit pas passer pour une
+        // carte prête) ; l'aperçu non : ralentir n'y ferait pas recharger une
+        // tuile en erreur, que MapLibre ne retente jamais de lui-même.
+        uncoveredTiles(sourceId = 'basemap', { includeErrored = false } = {}) {
             const manager = map.style?.tileManagers?.[sourceId];
             if (!manager) return 0;
             const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id)).filter((tile) => tile?.hasData());
             let uncovered = 0;
             for (const id of manager.getIds()) {
                 const tile = manager.getTileByID(id);
-                if (!tile || tile.hasData() || tile.state === 'errored') continue;
+                if (!tile || tile.hasData()) continue;
+                if (!includeErrored && tile.state === 'errored') continue;
                 const covered = drawn.some((other) => tile.tileID.isChildOf(other.tileID) || other.tileID.isChildOf(tile.tileID));
                 if (!covered) uncovered += 1;
             }
@@ -372,6 +377,18 @@ export function createSurvolMap(container, {
                 const timer = setTimeout(() => finish(false), timeoutMs);
                 map.once('idle', onIdle);
                 map.triggerRepaint();
+                // Déjà au repos : idle est une TRANSITION — une carte figée
+                // sans rien en chargement ne le redéclenche pas, et
+                // l'attente irait au timeout plein à chaque appel (mesuré
+                // 2026-12-20 : 15 s par image au lieu de l'instantané).
+                // loaded() ne se lit qu'après un rendu : la pose vient
+                // souvent d'être faite, et les tuiles qu'elle demande
+                // n'entrent dans la pyramide (donc dans loaded()) qu'au
+                // rendu suivant — le lire tout de suite jugerait la
+                // pyramide d'avant.
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (map.loaded()) finish(true);
+                }));
             });
         },
 

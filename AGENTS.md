@@ -918,19 +918,40 @@ Autres repères :
   La bascule 2D/3D est bloquée pendant un enregistrement (`isRecording`
   des deps, toast) : la composition des images dépend de la carte filmée.
   Tuiles en erreur : MapLibre ne les retente jamais de lui-même ;
-  `captureReady` les relance (`refreshTiles` de MapLibre 5) avec au plus
+  la capture les relance (`refreshTiles` de MapLibre 5) avec au plus
   une retentative par tuile et par 20 s (`TILE_RETRY_MS`). **Bogue
   MapLibre 5** : la retentative passe la tuile en erreur à `expired`, que
   `hasData()` compte « avec données » — le renderer dessine alors une
   texture inexistante et chaque image jette `reading 'bind'` le temps du
   rechargement. Rustine dans `refreshTiles` de survol3d_map.js : `hasData`
   des tuiles en erreur est patché pour ne valoir vrai qu'avec la donnée
-  présente (`texture`/`dem`). Côté relais (blueprints/survol3d.py), une
-  absence légitime (404 du service, hors de France) est gardée en mémoire
-  6 h (`_absences`) — les retentatives ne repartent pas à la Géoplateforme —
-  et un échec passager sort en 503, jamais caché. Relevé
-  `view3d.tilesErrored`. L'aperçu ne retente pas (la retentative n'est
-  qu'à la capture) : une tuile en erreur à l'écran n'y récupère pas.
+  présente (`texture`/`dem`). **Barrière de la capture** (`captureTilesReady`
+  de parcours_3d.js) : la carte au repos ne suffit pas — `idle` vaut aussi
+  sur une panne totale (reproduit 2026-12-20 : export autorisé avec zéro
+  tuile chargée). La barrière exige `uncoveredTiles('basemap',
+  { includeErrored: true }) === 0` — une tuile en erreur non couverte
+  compte pour vide à la capture, pas à l'aperçu (la retentative n'y
+  existe pas : ralentir ne la ferait pas revenir). Budget de 45 s par
+  image (`CAPTURE_TILE_BUDGET_MS`, réduit en e2e par
+  `window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS`) : au-delà, `captureReady`
+  rejette — `captureElementWithRetry` retente deux fois l'image entière
+  (pire cas ~2 min par image en panne durable), puis
+  `abortRecordingOnError` arrête l'enregistrement avec la cause.
+  Côté relais (blueprints/survol3d.py), une absence légitime (404 du
+  service, hors de France) est servie en tuile transparente 200
+  (`TRANSPARENT_PNG` — PNG même pour l'ortho : le JPEG n'a pas de canal
+  alpha) et gardée en mémoire 6 h (`_absences`) — chargée, donc jamais
+  vide à la capture, et les retentatives ne repartent pas à la
+  Géoplateforme — ; un échec passager sort en 503, jamais caché ; couche
+  inconnue ou grille invalide reste un vrai 404. Relevé
+  `view3d.tilesErrored`. L'aperçu ne retente pas : une tuile en erreur
+  à l'écran n'y récupère pas. `whenIdle` (survol3d_map.js) : `idle` est
+  une TRANSITION — sur une carte figée sans rien en chargement il ne se
+  redéclenche pas, et l'attente partait au timeout plein à chaque appel
+  (15 s par image de capture en panne durable). L'attente court-circuite
+  donc quand `map.loaded()` est vrai — lu après deux frames, jamais en
+  synchrone : la pose vient souvent d'être faite et les tuiles qu'elle
+  demande n'entrent dans la pyramide qu'au rendu suivant.
   Bulle au clic sur une étape (`popupAt` en 3D) : hit-test sur les
   positions projetées (`stopAt` dans parcours_3d.js, tolérance 6 px sur
   les centres des pastilles, `stopPx` du relevé), même bulle qu'en 2D
