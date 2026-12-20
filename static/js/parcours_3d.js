@@ -87,6 +87,14 @@ export function createParcours3d(deps) {
     // Dernière retentative par tuile en erreur (`source/z/x/y` → timestamp),
     // cf. captureReady.
     const tileRetries = new Map();
+    // Regard libre pendant la lecture : écart de direction/inclinaison
+    // choisi par glisser, appliqué par-dessus la pose guidée à chaque image —
+    // sans mémorisation, jumpTo l'effacerait à l'image suivante. Réaligné au
+    // double-clic, ignoré à la capture (la vidéo suit la pose guidée).
+    let look = { bearing: 0, pitch: 0 };
+    let lastFrameAt = 0;
+    let lookDrag = null;         // { pointerId, x, y } pendant le glisser
+    let lookObserver = null;
 
     const settings = () => ({ ...(window.userSettings?.survol3d || {}) });
     const exaggeration = () => (settings().terrain ? Number(settings().exaggeration) || 1 : 0);
@@ -389,7 +397,13 @@ export function createParcours3d(deps) {
         lastFrame = { q, leadMs, msPerDay };
         const k = data.source.msPerQuantum / 1000;
         const t = q * k + (Number(leadMs) || 0) / 1000;
-        survolMap.map.jumpTo(camera.pose(t, 0, overview));
+        lastFrameAt = performance.now();
+        const pose = camera.pose(t, 0, overview);
+        if (!deps.isRecording?.() && (look.bearing || look.pitch)) {
+            pose.bearing += look.bearing;
+            pose.pitch = Math.max(0, Math.min(85, pose.pitch + look.pitch));
+        }
+        survolMap.map.jumpTo(pose);
         const inIntro = t < data.source.introEnd;
         const progress = inIntro ? 0 : trailProgressAt(data.trail, data.timeline, q);
         if (progress !== progressShown) {
@@ -686,6 +700,7 @@ export function createParcours3d(deps) {
                 restoreOl = setOlAside(olMap);
                 basemapShown = resolvedBasemap();
                 survolMap.map.on('move', trackPopupAnchor);
+                bindLook();
                 await survolMap.ready;
                 applySettings();
                 applyData();
@@ -727,6 +742,86 @@ export function createParcours3d(deps) {
         } : null;
     }
 
+    // --- Regard libre pendant la lecture --------------------------------------
+    //
+    // Le glisser pivote le regard (écart mémorisé, appliqué par frame()),
+    // le double-clic réaligne sur le trajet. Le geste n'existe que pendant
+    // la lecture (pause comprise) et hors enregistrement — au repos, la
+    // carte garde ses interactions natives. Pendant la lecture, les gestes
+    // natifs (déplacement, rotation, zoom au double-clic) sont coupés : ils
+    // seraient de toute façon effacés à l'image suivante, et le déplacement
+    // se battant contre le guidage ne ferait que trembler.
+
+    function lookPlaybackRunning() {
+        return document.getElementById('controlBar')?.getAttribute('data-playback-state') === 'running';
+    }
+
+    function syncLookInteractions() {
+        const map = survolMap?.map;
+        if (!map) return;
+        const running = lookPlaybackRunning();
+        for (const handler of [map.dragPan, map.dragRotate, map.doubleClickZoom]) {
+            if (!handler) continue;
+            if (running) handler.disable();
+            else handler.enable();
+        }
+    }
+
+    function bindLook() {
+        const canvas = survolMap?.map.getCanvas();
+        if (!canvas) return;
+        canvas.addEventListener('pointerdown', onLookDown);
+        canvas.addEventListener('pointermove', onLookMove);
+        canvas.addEventListener('pointerup', onLookUp);
+        canvas.addEventListener('pointercancel', onLookUp);
+        canvas.addEventListener('dblclick', onLookDblclick);
+        const bar = document.getElementById('controlBar');
+        if (bar) {
+            lookObserver = new MutationObserver(syncLookInteractions);
+            lookObserver.observe(bar, { attributes: true, attributeFilter: ['data-playback-state'] });
+        }
+        syncLookInteractions();
+    }
+
+    function onLookDown(event) {
+        if (!lookPlaybackRunning() || deps.isRecording?.()) return;
+        if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
+        lookDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    }
+
+    function onLookMove(event) {
+        if (!lookDrag || event.pointerId !== lookDrag.pointerId) return;
+        const dx = event.clientX - lookDrag.x;
+        const dy = event.clientY - lookDrag.y;
+        lookDrag.x = event.clientX;
+        lookDrag.y = event.clientY;
+        const canvas = survolMap?.map.getCanvas();
+        if (!canvas) return;
+        // Sensibilité proche du pivot natif : traverser la vue en largeur
+        // tourne le regard d'un demi-tour, en hauteur d'un quart. Glisser
+        // vers le haut monte le regard vers l'horizon.
+        look = {
+            bearing: look.bearing + (dx * 180) / canvas.clientWidth,
+            pitch: Math.max(-70, Math.min(70, look.pitch - (dy * 90) / canvas.clientHeight)),
+        };
+        // Lecture figée (pause) : plus aucune image n'est pilotée — la pose
+        // est reposée tout de suite, sinon le geste n'apparaîtrait qu'à la
+        // reprise. En lecture, les images suffisent (une toutes les ~16 ms).
+        if (performance.now() - lastFrameAt > 100) reposeLast();
+    }
+
+    function onLookUp(event) {
+        if (lookDrag?.pointerId === event.pointerId) lookDrag = null;
+    }
+
+    function onLookDblclick(event) {
+        if (!lookPlaybackRunning()) return;
+        if (!look.bearing && !look.pitch) return;
+        look = { bearing: 0, pitch: 0 };
+        reposeLast();
+        event.preventDefault();
+    }
+
     // Bulle d'une étape ouverte en vue 3D : [lon, lat] de l'étape, reprojetée
     // à chaque mouvement de la caméra pour que la bulle la suive (le
     // positionnement d'OpenLayers est géographique, la conversion passe par
@@ -753,6 +848,10 @@ export function createParcours3d(deps) {
         terrainCeiling = null;
         preparedKey = null;
         tileRetries.clear();
+        lookObserver?.disconnect();
+        lookObserver = null;
+        lookDrag = null;
+        look = { bearing: 0, pitch: 0 };
         // Bulle d'une étape ouverte : son ancre projetée ne veut plus rien
         // dire sur la carte 2D retrouvée.
         popupAnchor = null;
@@ -979,6 +1078,7 @@ export function createParcours3d(deps) {
                 olActiveInteractions: olMap ? olMap.getInteractions().getArray().filter((i) => i.getActive()).length : null,
                 hostFirst: Boolean(host && host.parentElement?.firstElementChild === host),
                 playing: Boolean(lastFrame),
+                look: { ...look },
                 q: lastFrame?.q ?? null,
                 progress: progressShown,
                 reachedShown,

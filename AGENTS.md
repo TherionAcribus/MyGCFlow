@@ -950,6 +950,20 @@ Autres repères :
   les clics qui tombent sur elle — un « clic vide » de test doit être
   vérifié sur le canevas (`elementFromPoint` retourne
   `maplibregl-canvas`), pas sur la bulle ni les panneaux.
+  Regard libre pendant la lecture : écart `{ bearing, pitch }` mémorisé
+  (`look` de parcours_3d.js, dans le relevé), appliqué par-dessus la pose
+  guidée dans `frame` — sans lui `jumpTo` effacerait le geste à l'image
+  suivante — sauf à la capture (`isRecording`, la vidéo suit la pose
+  guidée et le geste y est bloqué). Glisser capté en pointer events sur
+  le canevas (180° par largeur traversée, 90° par hauteur, pitch borné
+  ±70 puis pose finale bornée [0, 85]) ; gestes natifs (dragPan,
+  dragRotate, doubleClickZoom) coupés pendant la lecture
+  (`data-playback-state` de `#controlBar`, MutationObserver — la pause
+  compte comme 'running'), rétablis au repos. En pause aucune image
+  n'est pilotée : la pose est reposée au geste dès qu'aucune frame n'est
+  arrivée depuis 100 ms (`performance.now() - lastFrameAt`). Double-clic
+  réaligné à zéro. `camera.pose()` retourne un objet frais à chaque
+  appel (trackPoseAt/lerpPose) — mutation sans danger.
   Caches de tuiles bornés (tilecache.py, tests/test_tilecache.py) :
   `survol3d_tiles/` (500 Mo, `MYGCFLOW_IGN_CACHE_MAX_MB`) et
   `elevation_tiles/` (200 Mo, `MYGCFLOW_ELEVATION_CACHE_MAX_MB` — aussi les

@@ -468,6 +468,14 @@ test.describe('page Parcours, vue 3D', () => {
     expect((await view3d(page)).active).toBe(true);
     await page.waitForTimeout(1000);
     expect((await view3d(page)).active).toBe(true);
+    // Regard libre bloqué pareil : la vidéo suit toujours la pose guidée.
+    const box = await page.locator('#map').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect((await view3d(page)).look).toEqual({ bearing: 0, pitch: 0 });
     await page.locator('#btnQuickStop').click({ force: true });
     await expect.poll(async () => (await view3d(page)).playing, { timeout: 30_000 }).toBe(false);
     expect(errors).toEqual([]);
@@ -525,6 +533,73 @@ test.describe('page Parcours, vue 3D', () => {
     expect(Math.abs(sought.headPx.y - h / 2)).toBeLessThan(h * 0.25);
     await page.locator('#btnQuickStop').click();
     await expect.poll(playback).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
+  test('regard libre pendant la lecture : glisser pivote la vue, double-clic réaligne, pause reposée', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    const look = async () => (await view3d(page)).look;
+
+    // Lecture : le regard part aligné sur le trajet.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 120_000 }).toBe('playing');
+    await expect.poll(async () => (await view3d(page)).reachedShown, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
+    expect(await look()).toEqual({ bearing: 0, pitch: 0 });
+
+    const box = await page.locator('#map').boundingBox();
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // Glisser vers la droite : la vue tourne à droite (écart positif),
+    // persistant tant que la caméra guidée continue d'être pilotée.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(cx + i * 25, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await look())?.bearing ?? 0, { timeout: 10_000 }).toBeGreaterThan(10);
+    // Glisser vers le haut : le regard monte vers l'horizon.
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) await page.mouse.move(cx + 150, cy - i * 15, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await look())?.pitch ?? 0, { timeout: 10_000 }).toBeGreaterThan(5);
+    // L'écart persiste dans le temps (la caméra guidée est recalculée à
+    // chaque image : sans mémorisation, il serait effacé à l'image suivante).
+    const kept = (await look()).bearing;
+    await page.waitForTimeout(600);
+    expect(Math.abs((await look()).bearing - kept)).toBeLessThan(1);
+    // Double-clic : réaligné sur le trajet.
+    await page.mouse.dblclick(cx, cy);
+    await expect.poll(async () => (await look())?.bearing ?? 99, { timeout: 10_000 }).toBe(0);
+    expect((await look()).pitch).toBe(0);
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+
+    // En pause (lecture figée, plus aucune image pilotée) : le glisser
+    // pivote la caméra tout de suite, sans attendre la reprise.
+    const q = await page.evaluate(() => Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2]));
+    await page.evaluate(async (q) => {
+      const pkg = await import('/static/js/index.js');
+      pkg.startPausedPreview();
+      pkg.seekAnimationToDate(new Date(2000, 0, 1 + q));
+    }, q);
+    await expect.poll(async () => (await view3d(page)).q, { timeout: 30_000 }).toBeGreaterThanOrEqual(q - 1);
+    const before = (await view3d(page)).camera.bearing;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) await page.mouse.move(cx + i * 30, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await view3d(page)).camera.bearing - before, { timeout: 10_000 }).toBeGreaterThan(10);
+    expect((await look()).bearing).toBeGreaterThan(10);
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
     expect(errors).toEqual([]);
   });
 

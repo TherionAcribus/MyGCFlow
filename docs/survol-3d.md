@@ -48,6 +48,13 @@ Préférence globale `survol3d`, visible en vue 3D seulement :
 | Préparer la carte avant la lecture | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours — longue sur un fond lent, elle est passable par son bouton « Passer » (la lecture démarre, les zones vides la ralentissent) ; quitter la vue 3D l'annule sans lancer la lecture |
 | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
 
+Pendant la lecture (pause comprise), glisser la souris pivote le regard —
+la caméra continue de suivre le trajet, mais tournée dans la direction
+choisie ; un double-clic réaligne la vue sur le trajet. Le regard choisi
+est gardé d'une lecture à l'autre tant que la vue 3D reste ouverte. En
+enregistrement, le geste est bloqué : la vidéo suit toujours la pose
+guidée.
+
 La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à
 l'autre.
 
@@ -85,6 +92,13 @@ l'autre.
   frame pendant que la caméra bouge ; fermée au clic vide comme à la sortie
   de la vue. « Déplacer » n'y a pas de sens (édition 2D) : l'action sort de
   la vue 3D puis délègue à la 2D.
+- Regard libre : écart `{ bearing, pitch }` mémorisé (`look`), appliqué
+  par-dessus la pose guidée dans `frame` sauf à la capture
+  (`deps.isRecording`) ; le glisser est capté en pointer events sur le
+  canevas, les gestes natifs coupés pendant la lecture
+  (`syncLookInteractions`, `data-playback-state` de `#controlBar`). En
+  pause plus aucune image n'est pilotée : la pose est reposée au geste
+  (`reposeLast`) dès qu'aucune frame n'est arrivée depuis 100 ms.
 - `static/js/survol3d_map.js` (carte MapLibre), `survol3d_camera.mjs`
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
