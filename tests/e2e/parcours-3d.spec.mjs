@@ -852,7 +852,10 @@ test.describe('page Parcours, vue 3D', () => {
     });
     await openParcoursPage(page);
     await page.locator('#btnParcours3d').click();
-    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => {
+      const t = (await view3d(page)).terrainCamera;
+      return Boolean(t?.probed && t?.current);
+    }, { timeout: 60_000 }).toBe(true);
     const firstRun = posted;
     expect(firstRun).toBeGreaterThan(1000);
     // Sortie puis retour : même chronologie, mêmes réglages — la sonde est
@@ -862,8 +865,11 @@ test.describe('page Parcours, vue 3D', () => {
     await page.locator('#btnParcours3d').click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 30_000 }).toBe(false);
     await page.locator('#btnParcours3d').click();
-    await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
-    expect(posted).toBe(0);
+    await expect.poll(async () => {
+      const t = (await view3d(page)).terrainCamera;
+      return Boolean(t?.probed && t?.current);
+    }, { timeout: 60_000 }).toBe(true);
+    expect(posted, `points repartis au serveur à la réouverture (première visite : ${firstRun})`).toBe(0);
     await page.locator('#btnParcours3d').click();
     expect(errors).toEqual([]);
   });

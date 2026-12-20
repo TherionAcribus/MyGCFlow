@@ -232,6 +232,7 @@ export function createParcours3d(deps) {
     // superpose beaucoup, poses voisines oblige) ne partent qu'une fois.
     const ELEVATION_CACHE_MAX = 100000;
     const elevationCache = new Map();   // "lon,lat" en mailles 1e-4° → mètres
+    const elevationInflight = new Map();  // même clé → promesse de la valeur en cours de demande
     const elevationKey = (lon, lat) => `${Math.round(lon * 1e4)},${Math.round(lat * 1e4)}`;
 
     async function fetchElevations(points) {
@@ -251,19 +252,45 @@ export function createParcours3d(deps) {
             entry.targets.push(i);
         });
         if (!missing.size) return values;
-        const unique = [...missing.values()];
-        const fetched = [];
-        for (let i = 0; i < unique.length; i += ELEVATION_CHUNK) {
-            fetched.push(...await fetchElevationChunk(unique.slice(i, i + ELEVATION_CHUNK).map((e) => e.pt)));
+        // Mailles ni en cache ni déjà demandées : une sonde abandonnée en
+        // plein vol (sortie de la vue, reconstruction) laisse ses requêtes
+        // courir — la suivante attendrait le même serveur pour les mêmes
+        // points. Chaque maille ne part donc qu'une fois, en un lot ; les
+        // demandes concurrentes partagent la promesse.
+        const toFetch = [];
+        for (const [key, entry] of missing) {
+            if (!elevationInflight.has(key)) toFetch.push([key, entry.pt]);
         }
-        fetched.forEach((v, k) => {
-            const entry = unique[k];
-            if (Number.isFinite(v)) {
-                if (elevationCache.size >= ELEVATION_CACHE_MAX) elevationCache.delete(elevationCache.keys().next().value);
-                elevationCache.set(elevationKey(entry.pt[0], entry.pt[1]), v);
-            }
+        if (toFetch.length) {
+            const pts = toFetch.map(([, pt]) => pt);
+            const batch = (async () => {
+                const fetched = [];
+                for (let i = 0; i < pts.length; i += ELEVATION_CHUNK) {
+                    fetched.push(...await fetchElevationChunk(pts.slice(i, i + ELEVATION_CHUNK)));
+                }
+                return fetched;
+            })();
+            toFetch.forEach(([key], k) => {
+                const cell = batch.then((f) => f[k]);
+                cell.catch(() => {});   // une maille abandonnée ne crie pas au rejet
+                elevationInflight.set(key, cell);
+            });
+            batch.then((fetched) => {
+                fetched.forEach((v, k) => {
+                    elevationInflight.delete(toFetch[k][0]);
+                    if (Number.isFinite(v)) {
+                        if (elevationCache.size >= ELEVATION_CACHE_MAX) elevationCache.delete(elevationCache.keys().next().value);
+                        elevationCache.set(toFetch[k][0], v);
+                    }
+                });
+            }, () => toFetch.forEach(([key]) => elevationInflight.delete(key)));
+        }
+        // Distribution : chaque maille attend sa promesse partagée — en vol
+        // ancien ou lot frais, indifféremment.
+        await Promise.all([...missing.values()].map(async (entry) => {
+            const v = await elevationInflight.get(elevationKey(entry.pt[0], entry.pt[1]));
             for (const target of entry.targets) values[target] = v;
-        });
+        }));
         return values;
     }
 
@@ -1279,7 +1306,7 @@ export function createParcours3d(deps) {
                 heldSeconds,
                 preparing,
                 preparation,
-                terrainCamera: terrainCeiling ? { lowered: terrainCeiling.lowered, minPitch: terrainCeiling.minPitch, current: terrainCeiling.key === terrainKey() } : null,
+                terrainCamera: terrainCeiling ? { lowered: terrainCeiling.lowered, minPitch: terrainCeiling.minPitch, current: terrainCeiling.key === terrainKey(), probed: Boolean(terrainCeiling.values) } : null,
                 // Tuiles raster en erreur encore requises à l'écran — la
                 // capture les retente, un nombre durablement non nul est un
                 // signe de panne.

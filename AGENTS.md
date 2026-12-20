@@ -1033,6 +1033,20 @@ Autres repères :
   plafond calculé et couverture des sondes. Attention au zoom automatique
   en test : la caméra recule vers 12.4 sur les trajets rapides de la
   fixture, la portée caméra passe de ~3 km à ~12-19 km.
+  Cache d'altitudes au point près (fetchElevations de parcours_3d.js,
+  niveau module) : mailles 1e-4° (~11 m, plus fin que le pixel Terrarium
+  ~30 m du zoom 12 — sans perte), valeurs inconnues jamais gardées. La
+  sonde superpose presque totalement ses éventails (poses à 0,27 s,
+  tête à quelques mètres l'une de l'autre) : ~95 % de redondance même
+  en mouvement continu — dédoublonnée avant l'envoi ; les re-sondes
+  (réouverture, exagération, reconstruction) ne repostent plus rien.
+  Test e2e : réouverture = 0 point posté. Éviction FIFO à 100 000.
+  Les demandes EN VOL sont partagées par maille (elevationInflight) —
+  une sonde abandonnée en pleine requête ne double pas la suivante.
+  Piège d'observabilité : `terrainCamera.current` est transitoirement
+  VRAI pour la sonde « vide » d'avant l'arrivée des altitudes (values
+  null — la clé inclut leur présence) ; une attente de la sonde réelle
+  doit scruter `probed && current` ensemble.
   Géométrie de la trajectoire mémoïsée dans buildCameraTrack (WeakMap
   indexée sur la source + signature des réglages de géométrie) : elle
   coûte ~40 ms pour une vidéo de 10 min et était refaite 3-4 fois par

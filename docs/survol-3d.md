@@ -118,6 +118,21 @@ l'autre.
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
   trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
   partagée avec la page).
+- Demandes d'altitude : cache au point près, au niveau du module (survit
+  aux sorties de la vue), en mailles d'environ 11 m — plus fines que le
+  pixel Terrarium de ~30 m servi au zoom 12, aucune altitude n'y est
+  perdue. Deux réductions : les points d'une même fournée tombant dans la
+  même maille ne partent qu'une fois (les éventails des poses voisines se
+  superposent presque totalement — ~95 % de redondance intra-sonde en
+  mouvement continu), et toute re-sonde aux mêmes points (réouverture de
+  la vue, reconstruction, exagération) ne repose plus aucune demande. Une
+  altitude inconnue n'est jamais gardée : sa tuile peut arriver plus tard.
+  Les demandes en vol sont elles-mêmes partagées par maille : une sonde
+  abandonnée en pleine requête (sortie de la vue, reconstruction) ne
+  double pas la suivante — chaque maille ne part qu'une fois, les
+  concurrentes attendent la même promesse. Relevé `terrainCamera.probed` :
+  la sonde est réellement faite — sans lui, `current` est transitoirement
+  vrai pour la sonde « vide » d'avant l'arrivée des altitudes.
 - Trajectoire de la caméra calculée une fois par couple (chronologie,
   réglages de géométrie) : sa construction coûte des dizaines de
   millisecondes sur une vidéo de quelques minutes (échantillonnage à 30 Hz,
