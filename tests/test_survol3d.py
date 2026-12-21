@@ -117,7 +117,16 @@ class Survol3dPageTest(_Base):
         self.assertIn('data-p3d-quick="export"', html)
         self.assertIn('id="parcours3dPointsNote"', html)
         self.assertIn('id="parcours3dTrailNote"', html)
+        # Préréglages de la caméra, réinitialisation et réalignement visible
+        # du regard (caméra et expérience de prévisualisation, lot 3).
+        self.assertIn('data-p3d-preset="balade"', html)
+        self.assertIn('data-p3d-preset="cinema"', html)
+        self.assertIn('data-p3d-preset="panorama"', html)
+        self.assertIn('id="p3dPresetCustom"', html)
+        self.assertIn('id="btnP3dCameraReset"', html)
+        self.assertIn('id="btnParcours3dRealign"', html)
         # Chaque entrée reste unique dans la page (déplacées, pas dupliquées).
         for control in ('p3dBasemap', 'p3dPitch', 'p3dPrepare', 'p3dHoldTiles', 'p3dGlobe',
-                        'parcoursHead', 'parcoursEstimatedDashed', 'parcours3dQuick'):
+                        'parcoursHead', 'parcoursEstimatedDashed', 'parcours3dQuick',
+                        'btnP3dCameraReset', 'btnParcours3dRealign'):
             self.assertEqual(html.count(f'id="{control}"'), 1, control)

@@ -349,7 +349,26 @@
                             <span class="anim-section-label">{{ _("Caméra 3D") }}{{ global_scope_badge() }}</span>
                         </div>
                         <p class="form-hint text-muted mb-2">{{ _("Le fond de carte, le relief et l'ambiance se règlent dans Style › Cartes ; la préparation de l'aperçu dans l'onglet Rythme.") }}</p>
-                        <div class="row g-2">
+                        {# Préréglages de la caméra (survol3d_presets.mjs) : un point
+                           de départ, pas un mode — ils posent les quatre réglages
+                           ci-dessous, et tout ajustement qui s'en écarte donne un
+                           style « Personnalisé ». L'état est dérivé des valeurs,
+                           jamais enregistré. #}
+                        <span class="form-label" id="labelP3dPresets">{{ _("Style de survol") }}</span>
+                        <div class="image-preset-list parcours-3d-preset-list" id="p3dPresets" role="group" aria-labelledby="labelP3dPresets">
+                            {% for name, icon, label, desc, hint in [
+                                ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Inclinaison 55°, zoom rapproché, suit le trajet : la caméra est basse et serre le géocacheur.')),
+                                ('cinema', 'ti-movie', _('Cinéma'), _('Équilibré'), _("Inclinaison 62°, zoom moyen, suit le trajet : l'équilibre du survol, réglages par défaut.")),
+                                ('panorama', 'ti-panorama-horizontal', _('Panorama'), _('Haut et large'), _('Inclinaison 70°, zoom large, nord en haut : le paysage plutôt que le chemin, sur une carte stable.'))] %}
+                            <button type="button" class="btn image-preset-btn" data-p3d-preset="{{ name }}" aria-pressed="false" title="{{ hint }}">
+                                <span class="image-preset-thumb" aria-hidden="true"><i class="ti {{ icon }}"></i></span>
+                                <span class="image-preset-label">{{ label }}</span>
+                                <span class="parcours-3d-preset-desc">{{ desc }}</span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <small id="p3dPresetCustom" class="form-hint text-muted" hidden>{{ _("Personnalisé — les réglages ont été ajustés à la main.") }}</small>
+                        <div class="row g-2 mt-1">
                             <div class="col-12 col-md-6">
                                 <div class="d-flex align-items-center gap-2 mb-1">
                                     <label class="form-label mb-0" for="p3dPitch">{{ _("Inclinaison") }}</label>
@@ -373,7 +392,16 @@
                                 </div>
                             </div>
                         </div>
-                        <p class="form-hint text-muted mb-0">{{ _("Pendant la lecture, glisser sur la carte pivote librement le regard ; un double-clic le réaligne sur le trajet.") }}</p>
+                        <div class="d-flex align-items-start gap-2 mt-1">
+                            <p class="form-hint text-muted mb-0 flex-fill">{{ _("Pour régler en situation : lancez l'aperçu et mettez-le en pause sur une étape — chaque réglage s'y voit aussitôt. Glisser sur la carte pivote le regard ; un double-clic ou le bouton en bas de la carte le réaligne sur le trajet.") }}</p>
+                            {# Remet les quatre réglages de la caméra aux valeurs
+                               Cinéma (les défauts) — pas les cartes ni le relief,
+                               réglés dans Style › Cartes. #}
+                            <button type="button" id="btnP3dCameraReset" class="btn btn-sm btn-outline-secondary flex-shrink-0"
+                                    title="{{ _("Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet") }}">
+                                <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Réinitialiser") }}
+                            </button>
+                        </div>
                     </div>
                     {% else %}
                     <div class="anim-section-divider mt-0 mb-2">

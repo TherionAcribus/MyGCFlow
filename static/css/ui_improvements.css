@@ -5008,6 +5008,53 @@ body[data-mode="parcours"] .rhythm-rate-field {
     min-width: 14rem;
 }
 
+/* Réalignement du regard en vue 3D : pilule posée là où la bascule se tient
+   au repos (masquée pendant la lecture), décalée des boutons de navigation
+   de la carte 3D comme elle. Visible seulement quand le regard est pivoté
+   (parcours_3d.js) — interface écran, jamais dans la vidéo. */
+.parcours-3d-realign {
+    position: absolute;
+    left: 3.1rem;
+    bottom: 0.6rem;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--tblr-bg-surface, #fff);
+    color: var(--tblr-body-color, inherit);
+    font-size: 1.15rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+}
+.parcours-3d-realign:hover { background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.15); }
+.parcours-3d-realign:focus-visible {
+    outline: 2px solid var(--tblr-primary, #0072c6);
+    outline-offset: 2px;
+}
+/* Le display inline-flex ci-dessus primerait sinon sur l'attribut hidden. */
+.parcours-3d-realign[hidden] { display: none; }
+
+/* Préréglages de la caméra 3D : cartes du même langage que celles des
+   images et des pseudos, sans vignette dessinée — l'icône tient seule. */
+.parcours-3d-preset-list {
+    margin-bottom: 0.25rem;
+}
+.parcours-3d-preset-desc {
+    font-size: 0.6875rem;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--tblr-muted, #6c757d);
+}
+.image-preset-btn.active .parcours-3d-preset-desc {
+    color: inherit;
+    opacity: 0.75;
+}
+
 /* Tracé à la main d'un trajet : barre d'outils flottante en haut de la
    carte, le temps du tracé (parcours_plan.mjs › startLegDraw). */
 .parcours-draw-bar {

@@ -69,6 +69,11 @@ export function createParcoursCamera(deps) {
         cameraBound = true;
         const suspend = () => {
             if (deps.isRecording()) return;
+            // Vue 3D : le glisser y pivote le regard de la caméra 3D, il ne
+            // déplace pas la carte 2D — la suspension n'y a aucun sens, et
+            // son bouton « Reprendre le suivi » couvrirait la carte sans
+            // rien pouvoir reprendre (constat lot 3 de la caméra 3D).
+            if (deps.isView3d?.()) return;
             const { clock, playback } = S();
             if (clock.running && playback.camera === CAMERA_FOLLOW) setSuspended(true);
         };

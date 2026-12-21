@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=528723b404") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=a28a6ce91e") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -205,6 +205,7 @@
 .ti-notebook:before { content: "\eb96"; }
 .ti-packages:before { content: "\f2c9"; }
 .ti-palette:before { content: "\eb01"; }
+.ti-panorama-horizontal:before { content: "\ed33"; }
 .ti-parking:before { content: "\eb03"; }
 .ti-pencil:before { content: "\eb04"; }
 .ti-percentage:before { content: "\ecf4"; }
@@ -275,6 +276,7 @@
 .ti-users-group:before { content: "\fa21"; }
 .ti-vector:before { content: "\eca9"; }
 .ti-video:before { content: "\ed22"; }
+.ti-viewfinder:before { content: "\eb4e"; }
 .ti-walk:before { content: "\ec87"; }
 .ti-world:before { content: "\eb54"; }
 .ti-world-cog:before { content: "\f9dd"; }

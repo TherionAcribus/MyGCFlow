@@ -1,0 +1,61 @@
+// Préréglages de la caméra 3D (static/js/survol3d_presets.mjs) : valeurs
+// posées, état « Personnalisé » dérivé des valeurs, replis des clés absentes.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+    CAMERA_PRESETS, CAMERA_PRESET_ORDER, CAMERA_SETTING_DEFAULTS, cameraPresetOf, cameraSettingValues,
+} from '../../static/js/survol3d_presets.mjs';
+
+test('les trois préréglages sont reconnus sur leurs valeurs exactes', () => {
+    for (const name of CAMERA_PRESET_ORDER) {
+        assert.equal(cameraPresetOf(CAMERA_PRESETS[name]), name);
+    }
+});
+
+test('cinéma porte les défauts : une préférence vide est en cinéma', () => {
+    assert.equal(cameraPresetOf({}), 'cinema');
+    assert.equal(cameraPresetOf(null), 'cinema');
+    // « Réinitialiser » revient donc sur le préréglage Cinéma.
+    assert.deepEqual({ ...CAMERA_PRESETS.cinema }, { ...CAMERA_SETTING_DEFAULTS });
+});
+
+test('les préréglages se distinguent tous par au moins un réglage', () => {
+    for (const a of CAMERA_PRESET_ORDER) {
+        for (const b of CAMERA_PRESET_ORDER) {
+            if (a === b) continue;
+            assert.notDeepEqual(CAMERA_PRESETS[a], CAMERA_PRESETS[b]);
+        }
+    }
+});
+
+test('un écart sur un seul réglage donne un style personnalisé', () => {
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, pitch: 50 }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, zoom: 16 }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, auto_zoom: false }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, orientation: 'north' }), null);
+});
+
+test('les tolérances suivent les pas des curseurs', () => {
+    // Flottants lus du curseur de zoom (pas de 0,1) : pas toujours exacts.
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.balade, zoom: 16.2 + 1e-9 }), 'balade');
+    // Un cran entier du curseur d'inclinaison, en revanche, écarte du préréglage.
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.balade, pitch: 56 }), null);
+});
+
+test('les clés absentes prennent les replis de la lecture, chaînes comprises', () => {
+    assert.deepEqual(cameraSettingValues({}), CAMERA_SETTING_DEFAULTS);
+    assert.deepEqual(cameraSettingValues({ pitch: '55', zoom: '16.2' }), { pitch: 55, zoom: 16.2, auto_zoom: true, orientation: 'follow' });
+    // Zoom 0 ou inclinaison 0 ne sont pas remplacés par le repli : ce sont
+    // des réglages légitimes.
+    assert.equal(cameraSettingValues({ pitch: 0 }).pitch, 0);
+    assert.equal(cameraPresetOf({ pitch: '62', zoom: '15.5', auto_zoom: true, orientation: 'follow' }), 'cinema');
+});
+
+test('les valeurs des préréglages restent dans la plage des contrôles', () => {
+    for (const name of CAMERA_PRESET_ORDER) {
+        const preset = CAMERA_PRESETS[name];
+        assert.ok(preset.pitch >= 0 && preset.pitch <= 80, `${name} inclinaison`);
+        assert.ok(preset.zoom >= 12 && preset.zoom <= 18, `${name} zoom`);
+        assert.ok(['follow', 'north'].includes(preset.orientation), `${name} orientation`);
+    }
+});

@@ -116,6 +116,17 @@
                             </ul>
                         </div>
                     </div>
+                    <!-- Réalignement du regard (parcours_3d.js) : visible pendant
+                         la lecture en vue 3D quand le regard a été pivoté par
+                         glisser — doublon visible du double-clic, qui ne se
+                         devine pas. Interface écran seulement, jamais dans la
+                         vidéo (le regard libre n'y est de toute façon pas
+                         appliqué). -->
+                    <button type="button" id="btnParcours3dRealign" class="parcours-3d-realign" hidden
+                            aria-label="{{ _('Réaligner le regard sur le trajet') }}"
+                            title="{{ _('Réaligner le regard sur le trajet') }}">
+                        <i class="ti ti-viewfinder" aria-hidden="true"></i>
+                    </button>
                     {% endif %}
 
                     <!-- Menu flottant de contrôle.

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 07:53+0100\n"
+"POT-Creation-Date: 2026-12-21 08:21+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -854,7 +854,7 @@ msgstr "Filter"
 msgid "Paramètres"
 msgstr "Einstellungen"
 
-#: static/js/stats_page_exports.js:180 templates/app.html:299
+#: static/js/stats_page_exports.js:180 templates/app.html:310
 #: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
 #: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
@@ -864,14 +864,14 @@ msgstr "Einstellungen"
 msgid "Données"
 msgstr "Daten"
 
-#: templates/app.html:300 templates/guide.html:50 templates/guide.html:112
+#: templates/app.html:311 templates/guide.html:50 templates/guide.html:112
 #: templates/guide.html:129 templates/guide.html:207 templates/guide.html:209
 #: templates/guide.html:656 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr "Stil"
 
-#: templates/app.html:301 test_translations.py:32
+#: templates/app.html:312 test_translations.py:32
 msgid "Animation"
 msgstr "Animation"
 
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:825 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:829 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:934 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -1984,7 +1984,7 @@ msgstr ""
 #: static/js/ui.js:10520 static/js/ui.js:10617 static/js/ui.js:10671
 #: static/js/ui.js:10695 static/js/ui.js:10749 static/js/ui.js:10757
 #: static/js/ui.js:10765 static/js/ui.js:10906 templates/guide.html:317
-#: templates/menu_animation.html:27 templates/menu_animation.html:447
+#: templates/menu_animation.html:27 templates/menu_animation.html:475
 #: templates/stats_page.html:982
 msgid "Musique"
 msgstr "Musik"
@@ -2060,7 +2060,7 @@ msgstr "Ein Import läuft bereits, bitte warten Sie."
 msgid "Import en cours"
 msgstr "Import läuft"
 
-#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:228
+#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:239
 msgid "Analyse du fichier GPX en cours..."
 msgstr "GPX-Datei wird analysiert..."
 
@@ -6838,7 +6838,7 @@ msgstr "Warten Sie das Ende der Aufnahme ab, um Bilder zu ändern."
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1990
-#: static/js/images_ui.js:1995 templates/app.html:303 templates/guide.html:59
+#: static/js/images_ui.js:1995 templates/app.html:314 templates/guide.html:59
 #: templates/guide.html:129 templates/guide.html:433 templates/guide.html:435
 #: templates/menu_images.html:32
 msgid "Images"
@@ -8259,7 +8259,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:706
+#: static/js/parcours_3d.js:710
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8269,51 +8269,51 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:757
+#: static/js/parcours_3d.js:761
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:807
+#: static/js/parcours_3d.js:811
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:820
+#: static/js/parcours_3d.js:824
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:844
+#: static/js/parcours_3d.js:848
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} Positionen — noch ~${left} s"
 
-#: static/js/parcours_3d.js:845
+#: static/js/parcours_3d.js:849
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} Positionen"
 
-#: static/js/parcours_3d.js:915 static/js/parcours_3d.js:1290
-#: static/js/ui.js:7723 templates/app.html:360
+#: static/js/parcours_3d.js:919 static/js/parcours_3d.js:1369
+#: static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:929
+#: static/js/parcours_3d.js:933
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:932
+#: static/js/parcours_3d.js:936
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:974
+#: static/js/parcours_3d.js:978
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:1290
+#: static/js/parcours_3d.js:1369
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
@@ -8442,7 +8442,8 @@ msgstr "Alle Einstellungen der Texttafeln zurücksetzen?"
 
 #: static/js/parcours_cards_ui.mjs:338 static/js/parcours_cards_ui.mjs:341
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:1041 templates/menu_style.html:475
+#: static/js/profiles.js:1041 templates/menu_animation.html:402
+#: templates/menu_style.html:475
 msgid "Réinitialiser"
 msgstr "Zurücksetzen"
 
@@ -8745,7 +8746,7 @@ msgstr "Wird angehalten…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
 #: static/js/stats_page_video.js:1935 static/js/ui.js:1159
-#: templates/app.html:327 templates/app.html:328 templates/guide.html:139
+#: templates/app.html:338 templates/app.html:339 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
@@ -9454,8 +9455,8 @@ msgid "Dupliquer le parcours"
 msgstr "Tour duplizieren"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:1040
-#: static/js/stats_page_cards.js:463 templates/app.html:318
-#: templates/app.html:319 templates/guide.html:139 templates/guide.html:348
+#: static/js/stats_page_cards.js:463 templates/app.html:329
+#: templates/app.html:330 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
 #: templates/guide.html:859 templates/menu_animation.html:51
 #: templates/menu_data.html:271 templates/menu_data.html:427
@@ -10285,7 +10286,7 @@ msgid "Retirer ce point de passage"
 msgstr "Diesen Zwischenpunkt entfernen"
 
 #: static/js/parcours_plan.mjs:762 static/js/parcours_stops_panel.mjs:1766
-#: templates/guide.html:318 templates/menu_animation.html:478
+#: templates/guide.html:318 templates/menu_animation.html:506
 #: templates/menu_images.html:96
 msgid "Retirer"
 msgstr "Entfernen"
@@ -11401,7 +11402,7 @@ msgstr ""
 "Ihre eigenen Caches befinden sich in Ihren Logs, aber keiner hat eine "
 "bekannte Position und ein bekanntes Datum"
 
-#: static/js/poses_data.js:217 templates/app.html:182
+#: static/js/poses_data.js:217 templates/app.html:193
 msgid "Aucune cache posée trouvée dans vos logs importés"
 msgstr "Keine eigenen Caches in Ihren importierten Logs gefunden"
 
@@ -13848,7 +13849,7 @@ msgid "Réglages de la carte repris."
 msgstr "Karteneinstellungen übernommen."
 
 #: static/js/stats_page_video.js:927 static/js/ui.js:1150
-#: templates/guide.html:327 templates/menu_animation.html:572
+#: templates/guide.html:327 templates/menu_animation.html:600
 #: templates/stats_page.html:987
 msgid "Écouter"
 msgstr "Anhören"
@@ -14460,7 +14461,7 @@ msgstr "Zurückgelegte Entfernung"
 msgid "Caches par heure"
 msgstr "Caches pro Stunde"
 
-#: static/js/stats_panels.js:1554 templates/app.html:305
+#: static/js/stats_panels.js:1554 templates/app.html:316
 #: templates/guide.html:750 templates/menu_stats.html:240
 msgid "Photos"
 msgstr "Fotos"
@@ -15377,7 +15378,7 @@ msgid "Arrêtez l'animation pour écouter la musique seule."
 msgstr "Stoppen Sie die Animation, um die Musik allein zu hören."
 
 #: static/js/ui.js:1151 templates/guide.html:327
-#: templates/menu_animation.html:576
+#: templates/menu_animation.html:604
 msgid "Écouter la fin"
 msgstr "Ende anhören"
 
@@ -15827,7 +15828,7 @@ msgstr "Fehler beim Öffnen des Videoordners"
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Wählen Sie zuerst eine Audiodatei"
 
-#: static/js/ui.js:10180 templates/menu_animation.html:482
+#: static/js/ui.js:10180 templates/menu_animation.html:510
 msgid "Aucune musique sélectionnée"
 msgstr "Keine Musik ausgewählt"
 
@@ -16891,7 +16892,7 @@ msgstr "Kartenansicht"
 msgid "Carte à plat, pour préparer et ajuster le parcours"
 msgstr "Flache Karte, um die Tour vorzubereiten und anzupassen"
 
-#: templates/app.html:98 templates/app.html:361
+#: templates/app.html:98 templates/app.html:372
 msgid "Vue 3D : le parcours sur le relief"
 msgstr "3D-Ansicht: die Tour über dem Gelände"
 
@@ -16916,58 +16917,62 @@ msgstr "Vorbereitung vor der Vorschau"
 msgid "Export vidéo"
 msgstr "Videoexport"
 
-#: templates/app.html:128 templates/app.html:129
+#: templates/app.html:126 templates/app.html:127
+msgid "Réaligner le regard sur le trajet"
+msgstr "Blick wieder auf die Route ausrichten"
+
+#: templates/app.html:139 templates/app.html:140
 #: templates/menu_data_evolution.html:116 templates/menu_data_poses.html:43
 msgid "Prévisualiser l'animation"
 msgstr "Animation in der Vorschau ansehen"
 
-#: templates/app.html:133 templates/app.html:134
+#: templates/app.html:144 templates/app.html:145
 msgid "Exporter la vidéo"
 msgstr "Video exportieren"
 
-#: templates/app.html:138 templates/app.html:139
+#: templates/app.html:149 templates/app.html:150
 msgid "Pause / Reprendre"
 msgstr "Pause / Fortsetzen"
 
-#: templates/app.html:143 templates/app.html:144
+#: templates/app.html:154 templates/app.html:155
 msgid "Arrêter l'animation"
 msgstr "Animation stoppen"
 
-#: templates/app.html:151 templates/app.html:152 templates/app.html:368
-#: templates/app.html:369 templates/guide.html:359 templates/guide.html:366
+#: templates/app.html:162 templates/app.html:163 templates/app.html:379
+#: templates/app.html:380 templates/guide.html:359 templates/guide.html:366
 msgid "Barre de chronologie"
 msgstr "Zeitleiste"
 
-#: templates/app.html:158 templates/app.html:159
+#: templates/app.html:169 templates/app.html:170
 msgid "Quitter le plein écran"
 msgstr "Vollbild beenden"
 
-#: templates/app.html:172
+#: templates/app.html:183
 msgid "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 msgstr ""
 "Importieren Sie einen oder mehrere CSV-Exporte der Caches einer Zone, um "
 "zu beginnen"
 
-#: templates/app.html:174
+#: templates/app.html:185
 msgid "Sélectionner des exports CSV"
 msgstr "CSV-Exporte auswählen"
 
-#: templates/app.html:176 templates/menu_data_evolution.html:79
+#: templates/app.html:187 templates/menu_data_evolution.html:79
 #: templates/menu_data_parcours.html:179 templates/menu_photos_parcours.html:30
 msgid "ou glissez-déposez vos fichiers n'importe où sur la page"
 msgstr ""
 "oder ziehen Sie Ihre Dateien per Drag & Drop an eine beliebige Stelle der"
 " Seite"
 
-#: templates/app.html:177
+#: templates/app.html:188
 msgid "Revenir au mode principal (mes géocaches)"
 msgstr "Zurück zum Hauptmodus (meine Geocaches)"
 
-#: templates/app.html:184
+#: templates/app.html:195
 msgid "Importer mes logs"
 msgstr "Meine Logs importieren"
 
-#: templates/app.html:186
+#: templates/app.html:197
 msgid ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
@@ -16975,7 +16980,7 @@ msgstr ""
 "Die Karte „Meine Logs“ auf der Seite „Meine Geocaches“ sammelt Ihre "
 "eigenen Caches und alle ihre Logs."
 
-#: templates/app.html:195
+#: templates/app.html:206
 msgid ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
@@ -16983,20 +16988,20 @@ msgstr ""
 "Erstellen Sie eine Tour im Reiter Daten: einen Tag oder einen Urlaub "
 "Ihrer Funde"
 
-#: templates/app.html:198
+#: templates/app.html:209
 msgid "Créer un parcours"
 msgstr "Tour erstellen"
 
-#: templates/app.html:202
+#: templates/app.html:213
 msgid "Changer les dates"
 msgstr "Daten ändern"
 
-#: templates/app.html:208 templates/guide.html:716
+#: templates/app.html:219 templates/guide.html:716
 #: templates/menu_data_parcours.html:47
 msgid "Suggestions"
 msgstr "Vorschläge"
 
-#: templates/app.html:211
+#: templates/app.html:222
 msgid ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
@@ -17004,130 +17009,130 @@ msgstr ""
 "Eine Tour ohne Funde lässt sich nicht abspielen: Wählen Sie Daten, an "
 "denen Sie Caches gefunden haben."
 
-#: templates/app.html:216
+#: templates/app.html:227
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr "Laden Sie Ihre .gpx-Datei, um zu beginnen"
 
-#: templates/app.html:218 templates/guide.html:177 templates/menu_data.html:40
+#: templates/app.html:229 templates/guide.html:177 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr "Eine .gpx-Datei auswählen und laden"
 
-#: templates/app.html:223
+#: templates/app.html:234
 msgid "Comment obtenir mon fichier .gpx ?"
 msgstr "Wie erhalte ich meine .gpx-Datei?"
 
-#: templates/app.html:234 templates/menu_data.html:55
+#: templates/app.html:245 templates/menu_data.html:55
 msgid "ou glissez-déposez votre fichier n'importe où sur la page"
 msgstr ""
 "oder ziehen Sie Ihre Datei per Drag & Drop an eine beliebige Stelle der "
 "Seite"
 
-#: templates/app.html:247
+#: templates/app.html:258
 msgid "Chronologie de l'animation"
 msgstr "Zeitleiste der Animation"
 
-#: templates/app.html:255
+#: templates/app.html:266
 msgid "Style de la barre de chronologie"
 msgstr "Stil der Zeitleiste"
 
-#: templates/app.html:257 templates/app.html:258
+#: templates/app.html:268 templates/app.html:269
 msgid "Barre simple"
 msgstr "Einfache Leiste"
 
-#: templates/app.html:262
+#: templates/app.html:273
 msgid "Histogramme des poses et archivages"
 msgstr "Histogramm der gelegten und archivierten Caches"
 
-#: templates/app.html:262
+#: templates/app.html:273
 msgid "Histogramme des logs reçus"
 msgstr "Histogramm der erhaltenen Logs"
 
-#: templates/app.html:262
+#: templates/app.html:273
 msgid "Histogramme des étapes"
 msgstr "Histogramm der Stationen"
 
-#: templates/app.html:262
+#: templates/app.html:273
 msgid "Histogramme des trouvailles"
 msgstr "Histogramm der Funde"
 
-#: templates/app.html:268 templates/menu_stats.html:514
+#: templates/app.html:279 templates/menu_stats.html:514
 msgid "Courbe des caches actives"
 msgstr "Kurve der aktiven Caches"
 
-#: templates/app.html:268
+#: templates/app.html:279
 msgid "Courbe des trouvailles reçues"
 msgstr "Kurve der erhaltenen Funde"
 
-#: templates/app.html:268
+#: templates/app.html:279
 msgid "Courbe de progression"
 msgstr "Fortschrittskurve"
 
-#: templates/app.html:289
+#: templates/app.html:300
 msgid "Redimensionner la carte"
 msgstr "Kartengröße ändern"
 
-#: templates/app.html:301 templates/guide.html:53 templates/guide.html:117
+#: templates/app.html:312 templates/guide.html:53 templates/guide.html:117
 #: templates/guide.html:129 templates/guide.html:278 templates/guide.html:280
 #: templates/guide.html:756
 msgid "Animation & vidéo"
 msgstr "Animation & Video"
 
-#: templates/app.html:302 templates/guide.html:56 templates/guide.html:129
+#: templates/app.html:313 templates/guide.html:56 templates/guide.html:129
 #: templates/guide.html:385 templates/guide.html:387
 msgid "Stats"
 msgstr "Statistiken"
 
-#: templates/app.html:308 templates/guide.html:62 templates/guide.html:129
+#: templates/app.html:319 templates/guide.html:62 templates/guide.html:129
 #: templates/guide.html:471 templates/guide.html:477
 msgid "Zones"
 msgstr "Zonen"
 
-#: templates/app.html:310 templates/guide.html:65 templates/guide.html:129
+#: templates/app.html:321 templates/guide.html:65 templates/guide.html:129
 #: templates/guide.html:506 templates/guide.html:508
 msgid "Préférences"
 msgstr "Einstellungen"
 
-#: templates/app.html:310 templates/menu_informations.html:10
+#: templates/app.html:321 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr "Einstellungen"
 
-#: templates/app.html:314 templates/app.html:315 templates/guide.html:139
+#: templates/app.html:325 templates/app.html:326 templates/guide.html:139
 #: templates/guide.html:347 templates/guide.html:354
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Vorschau"
 
-#: templates/app.html:322 templates/app.html:323 templates/app.html:324
+#: templates/app.html:333 templates/app.html:334 templates/app.html:335
 #: templates/guide.html:139 templates/guide.html:349
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
 
-#: templates/app.html:323 templates/menu_animation.html:57
+#: templates/app.html:334 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr "Fortsetzen"
 
-#: templates/app.html:335
+#: templates/app.html:346
 msgid "Disposition carte / réglages"
 msgstr "Layout Karte / Einstellungen"
 
-#: templates/app.html:337 templates/app.html:338
+#: templates/app.html:348 templates/app.html:349
 msgid "Grande carte"
 msgstr "Große Karte"
 
-#: templates/app.html:342 templates/app.html:343
+#: templates/app.html:353 templates/app.html:354
 msgid "Disposition équilibrée"
 msgstr "Ausgewogenes Layout"
 
-#: templates/app.html:347 templates/app.html:348
+#: templates/app.html:358 templates/app.html:359
 msgid "Grands réglages"
 msgstr "Große Einstellungen"
 
-#: templates/app.html:352 templates/app.html:353
+#: templates/app.html:363 templates/app.html:364
 msgid "Panneau latéral"
 msgstr "Seitenleiste"
 
-#: templates/app.html:378 templates/app.html:379 templates/guide.html:350
+#: templates/app.html:389 templates/app.html:390 templates/guide.html:350
 msgid "Plein écran"
 msgstr "Vollbild"
 
@@ -18065,7 +18070,7 @@ msgstr "Kamera"
 msgid "Cochez"
 msgstr "Aktivieren Sie"
 
-#: templates/guide.html:302 templates/menu_animation.html:386
+#: templates/guide.html:302 templates/menu_animation.html:414
 msgid "Activer le suivi de caméra"
 msgstr "Kameraverfolgung aktivieren"
 
@@ -18073,7 +18078,7 @@ msgstr "Kameraverfolgung aktivieren"
 msgid "pour que la vue glisse vers les caches du jour, puis choisissez le"
 msgstr "damit die Ansicht zu den Caches des Tages gleitet, und wählen Sie dann die"
 
-#: templates/guide.html:302 templates/menu_animation.html:397
+#: templates/guide.html:302 templates/menu_animation.html:425
 msgid "Dynamisme de la caméra"
 msgstr "Dynamik der Kamera"
 
@@ -18089,7 +18094,7 @@ msgstr ""
 msgid "La"
 msgstr "Das"
 
-#: templates/guide.html:303 templates/menu_animation.html:390
+#: templates/guide.html:303 templates/menu_animation.html:418
 msgid "Cible du suivi"
 msgstr "Verfolgungsziel"
 
@@ -18109,7 +18114,7 @@ msgstr ""
 msgid "Avec"
 msgstr "Mit"
 
-#: templates/guide.html:304 templates/menu_animation.html:416
+#: templates/guide.html:304 templates/menu_animation.html:444
 msgid "Revenir au cadrage de départ à la fin"
 msgstr "Am Ende zum Ausgangsausschnitt zurückkehren"
 
@@ -18123,7 +18128,7 @@ msgstr ""
 "Position und Zoom des Starts zurück, vor der Endpause. Diese Rückkehr "
 "wird wie die anderen Strecken in die Dauer eingerechnet."
 
-#: templates/guide.html:305 templates/menu_animation.html:409
+#: templates/guide.html:305 templates/menu_animation.html:437
 msgid "Privilégier le cadrage de départ"
 msgstr "Ausgangsausschnitt bevorzugen"
 
@@ -18167,7 +18172,7 @@ msgstr ""
 msgid "Ajoutez une musique (optionnel)"
 msgstr "Fügen Sie eine Musik hinzu (optional)"
 
-#: templates/guide.html:318 templates/menu_animation.html:454
+#: templates/guide.html:318 templates/menu_animation.html:482
 msgid "Inclure la musique"
 msgstr "Musik einschließen"
 
@@ -18175,7 +18180,7 @@ msgstr "Musik einschließen"
 msgid "puis choisissez un fichier avec"
 msgstr "und wählen Sie dann eine Datei mit"
 
-#: templates/guide.html:318 templates/menu_animation.html:462
+#: templates/guide.html:318 templates/menu_animation.html:490
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:74
 #: templates/stats_page.html:818 templates/stats_page.html:972
 #: templates/stats_page.html:985
@@ -18186,7 +18191,7 @@ msgstr "Durchsuchen…"
 msgid "ou glissez-le sur la page. Le menu"
 msgstr "oder ziehen Sie sie auf die Seite. Das Menü"
 
-#: templates/guide.html:318 templates/menu_animation.html:470
+#: templates/guide.html:318 templates/menu_animation.html:498
 msgid "Récentes"
 msgstr "Zuletzt verwendet"
 
@@ -18198,7 +18203,7 @@ msgstr "übernimmt einen bereits verwendeten Titel, ohne ihn erneut zu senden, u
 msgid "oublie la sélection."
 msgstr "verwirft die Auswahl."
 
-#: templates/guide.html:319 templates/menu_animation.html:496
+#: templates/guide.html:319 templates/menu_animation.html:524
 msgid "Ajouter un morceau à la suite"
 msgstr "Einen Titel anhängen"
 
@@ -18210,7 +18215,7 @@ msgstr ""
 "verkettet mehrere Musikstücke zu einem einzigen: Ihre Pegel werden "
 "angeglichen und Stille an den Übergängen entfernt. Aktivieren Sie"
 
-#: templates/guide.html:319 templates/menu_animation.html:501
+#: templates/guide.html:319 templates/menu_animation.html:529
 msgid "Enchaîner en fondu"
 msgstr "Übergänge überblenden"
 
@@ -18233,11 +18238,11 @@ msgstr ""
 "Stelle ab; seine zwei Griffe legen fest, wo er beginnt und wo er endet, "
 "wie die Felder"
 
-#: templates/guide.html:320 templates/menu_animation.html:583
+#: templates/guide.html:320 templates/menu_animation.html:611
 msgid "Commencer la musique à"
 msgstr "Musik beginnen bei"
 
-#: templates/guide.html:320 templates/menu_animation.html:594
+#: templates/guide.html:320 templates/menu_animation.html:622
 msgid "Terminer la musique à"
 msgstr "Musik beenden bei"
 
@@ -18245,7 +18250,7 @@ msgstr "Musik beenden bei"
 msgid "Musique plus courte que la vidéo :"
 msgstr "Musik kürzer als das Video:"
 
-#: templates/guide.html:322 templates/menu_animation.html:671
+#: templates/guide.html:322 templates/menu_animation.html:699
 msgid "Répéter la musique en boucle"
 msgstr "Musik in einer Schleife wiederholen"
 
@@ -18253,7 +18258,7 @@ msgstr "Musik in einer Schleife wiederholen"
 msgid "la fait reprendre à son point de départ,"
 msgstr "lässt sie an ihrem Ausgangspunkt wieder beginnen,"
 
-#: templates/guide.html:322 templates/menu_animation.html:676
+#: templates/guide.html:322 templates/menu_animation.html:704
 msgid "Enchaîner les reprises en fondu"
 msgstr "Wiederholungen mit Überblendung verketten"
 
@@ -18265,7 +18270,7 @@ msgstr "mildert jeden Übergang ab."
 msgid "Musique plus longue que la vidéo :"
 msgstr "Musik länger als das Video:"
 
-#: templates/guide.html:323 templates/menu_animation.html:608
+#: templates/guide.html:323 templates/menu_animation.html:636
 msgid "Garder la fin du morceau"
 msgstr "Das Ende des Titels beibehalten"
 
@@ -18275,7 +18280,7 @@ msgstr ""
 "verschiebt den Anfang, damit sein echtes Ende mit dem des Videos "
 "zusammenfällt, und"
 
-#: templates/guide.html:323 templates/menu_animation.html:702
+#: templates/guide.html:323 templates/menu_animation.html:730
 msgid "Terminer la musique en fondu"
 msgstr "Musik am Ende ausblenden"
 
@@ -18283,7 +18288,7 @@ msgstr "Musik am Ende ausblenden"
 msgid "évite une coupure nette. Si la piste se termine par un blanc,"
 msgstr "vermeidet einen harten Schnitt. Endet die Spur mit Stille,"
 
-#: templates/guide.html:323 templates/menu_animation.html:619
+#: templates/guide.html:323 templates/menu_animation.html:647
 msgid "Ignorer le blanc de fin"
 msgstr "Stille am Ende ignorieren"
 
@@ -18291,7 +18296,7 @@ msgstr "Stille am Ende ignorieren"
 msgid "le retire de la durée."
 msgstr "zieht sie von der Dauer ab."
 
-#: templates/guide.html:324 templates/menu_animation.html:690
+#: templates/guide.html:324 templates/menu_animation.html:718
 msgid "Commencer la musique en fondu"
 msgstr "Musik am Anfang einblenden"
 
@@ -18299,7 +18304,7 @@ msgstr "Musik am Anfang einblenden"
 msgid "monte progressivement le volume au début de la vidéo."
 msgstr "erhöht die Lautstärke zu Beginn des Videos allmählich."
 
-#: templates/guide.html:325 templates/menu_animation.html:629
+#: templates/guide.html:325 templates/menu_animation.html:657
 msgid "Volume musique"
 msgstr "Musiklautstärke"
 
@@ -18307,7 +18312,7 @@ msgstr "Musiklautstärke"
 msgid "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 msgstr "stellt den Pegel ein (über 100 % hinaus, um einen leisen Titel anzuheben);"
 
-#: templates/guide.html:325 templates/menu_animation.html:647
+#: templates/guide.html:325 templates/menu_animation.html:675
 msgid "Niveau sonore standard"
 msgstr "Standard-Lautstärkepegel"
 
@@ -18333,7 +18338,7 @@ msgstr ""
 "spielt nur die letzten Sekunden davon ab, um eine Überblendung oder einen"
 " Schnitt zu beurteilen."
 
-#: templates/guide.html:328 templates/menu_animation.html:658
+#: templates/guide.html:328 templates/menu_animation.html:686
 msgid "Caler sur la musique"
 msgstr "Auf die Musik abstimmen"
 
@@ -18341,7 +18346,7 @@ msgstr "Auf die Musik abstimmen"
 msgid "synchronise la durée sur celle du morceau —"
 msgstr "synchronisiert die Dauer mit der des Titels —"
 
-#: templates/guide.html:328 templates/menu_animation.html:663
+#: templates/guide.html:328 templates/menu_animation.html:691
 msgid "Dissocier"
 msgstr "Verknüpfung aufheben"
 
@@ -21531,7 +21536,8 @@ msgstr "Bildausschnitt"
 msgid "Serré"
 msgstr "Eng"
 
-#: templates/menu_animation.html:336 templates/menu_points.html:566
+#: templates/menu_animation.html:336 templates/menu_animation.html:361
+#: templates/menu_points.html:566
 msgid "Équilibré"
 msgstr "Ausgewogen"
 
@@ -21543,71 +21549,131 @@ msgstr ""
 "Hintergrundkarte, Relief und Atmosphäre werden unter Stil › Karten "
 "eingestellt; die Vorbereitung der Vorschau im Tab Rhythmus."
 
-#: templates/menu_animation.html:355
+#: templates/menu_animation.html:357
+msgid "Style de survol"
+msgstr "Überflugstil"
+
+#: templates/menu_animation.html:360
+msgid "Balade"
+msgstr "Spaziergang"
+
+#: templates/menu_animation.html:360
+msgid "Proche du chemin"
+msgstr "Nah am Weg"
+
+#: templates/menu_animation.html:360
+msgid ""
+"Inclinaison 55°, zoom rapproché, suit le trajet : la caméra est basse et "
+"serre le géocacheur."
+msgstr ""
+"Neigung 55°, naher Zoom, folgt der Route: die Kamera bleibt tief und "
+"dicht am Geocacher."
+
+#: templates/menu_animation.html:361
+msgid "Cinéma"
+msgstr "Kino"
+
+#: templates/menu_animation.html:361
+msgid ""
+"Inclinaison 62°, zoom moyen, suit le trajet : l'équilibre du survol, "
+"réglages par défaut."
+msgstr ""
+"Neigung 62°, mittlerer Zoom, folgt der Route: der ausgewogene Überflug, "
+"Standardeinstellungen."
+
+#: templates/menu_animation.html:362
+msgid "Panorama"
+msgstr "Panorama"
+
+#: templates/menu_animation.html:362
+msgid "Haut et large"
+msgstr "Hoch und weit"
+
+#: templates/menu_animation.html:362
+msgid ""
+"Inclinaison 70°, zoom large, nord en haut : le paysage plutôt que le "
+"chemin, sur une carte stable."
+msgstr ""
+"Neigung 70°, weiter Zoom, Norden oben: die Landschaft statt des Weges, "
+"auf einer ruhigen Karte."
+
+#: templates/menu_animation.html:370
+msgid "Personnalisé — les réglages ont été ajustés à la main."
+msgstr "Angepasst — die Einstellungen wurden von Hand geändert."
+
+#: templates/menu_animation.html:374
 msgid "Inclinaison"
 msgstr "Neigung"
 
-#: templates/menu_animation.html:360
+#: templates/menu_animation.html:379
 msgid "Zoom de base"
 msgstr "Basiszoom"
 
-#: templates/menu_animation.html:364
+#: templates/menu_animation.html:383
 msgid "Éloigner la caméra sur les trajets rapides"
 msgstr "Bei schnellen Abschnitten weiter herauszoomen"
 
-#: templates/menu_animation.html:368 templates/menu_images.html:278
+#: templates/menu_animation.html:387 templates/menu_images.html:278
 msgid "Orientation"
 msgstr "Ausrichtung"
 
-#: templates/menu_animation.html:370
+#: templates/menu_animation.html:389
 msgid "Suit le trajet, en douceur"
 msgstr "Folgt der Route, sanft"
 
-#: templates/menu_animation.html:371
+#: templates/menu_animation.html:390
 msgid "Nord en haut"
 msgstr "Norden oben"
 
-#: templates/menu_animation.html:376
+#: templates/menu_animation.html:396
 msgid ""
-"Pendant la lecture, glisser sur la carte pivote librement le regard ; un "
-"double-clic le réaligne sur le trajet."
+"Pour régler en situation : lancez l'aperçu et mettez-le en pause sur une "
+"étape — chaque réglage s'y voit aussitôt. Glisser sur la carte pivote le "
+"regard ; un double-clic ou le bouton en bas de la carte le réaligne sur "
+"le trajet."
 msgstr ""
-"Während der Wiedergabe dreht Ziehen auf der Karte den Blick frei; ein "
-"Doppelklick richtet ihn wieder auf die Route aus."
+"Zum Anpassen in der Situation: Vorschau starten und auf einer Etappe "
+"pausieren — jede Einstellung ist dort sofort sichtbar. Ziehen auf der "
+"Karte schwenkt den Blick; ein Doppelklick oder die Schaltfläche am "
+"unteren Kartenrand richtet ihn wieder auf die Route aus."
 
-#: templates/menu_animation.html:380
+#: templates/menu_animation.html:401
+msgid "Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet"
+msgstr "Neigung 62°, Zoom 15,5, automatischer Zoom, folgt der Route"
+
+#: templates/menu_animation.html:408
 msgid "Suivi de caméra"
 msgstr "Kameraverfolgung"
 
-#: templates/menu_animation.html:392
+#: templates/menu_animation.html:420
 msgid "Chaque jour, quand il s'affiche"
 msgstr "Jeden Tag, wenn er angezeigt wird"
 
-#: templates/menu_animation.html:393
+#: templates/menu_animation.html:421
 msgid "La tête du trajet"
 msgstr "Der Kopf der Route"
 
-#: templates/menu_animation.html:399
+#: templates/menu_animation.html:427
 msgid "1 — Minimal : hors champ uniquement"
 msgstr "1 — Minimal: nur außerhalb des Bildausschnitts"
 
-#: templates/menu_animation.html:400
+#: templates/menu_animation.html:428
 msgid "2 — Discret : hors champ ou très périphérique"
 msgstr "2 — Dezent: außerhalb des Bildausschnitts oder sehr peripher"
 
-#: templates/menu_animation.html:401
+#: templates/menu_animation.html:429
 msgid "3 — Dynamique : hors zone centrale"
 msgstr "3 — Dynamisch: außerhalb der zentralen Zone"
 
-#: templates/menu_animation.html:402
+#: templates/menu_animation.html:430
 msgid "4 — Intense : recentrage et zoom systématiques"
 msgstr "4 — Intensiv: systematisches Neuzentrieren und Zoomen"
 
-#: templates/menu_animation.html:404
+#: templates/menu_animation.html:432
 msgid "Sans effet avec cette cible : la caméra suit le stylo en continu."
 msgstr "Ohne Wirkung bei diesem Ziel: Die Kamera folgt dem Stift kontinuierlich."
 
-#: templates/menu_animation.html:411
+#: templates/menu_animation.html:439
 msgid ""
 "Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
 "revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
@@ -21617,7 +21683,7 @@ msgstr ""
 "Kamera zu diesem Ausschnitt zurück, statt sich auf sie zu zentrieren. "
 "Ohne Wirkung beim Ziel „Der Kopf der Route“."
 
-#: templates/menu_animation.html:418
+#: templates/menu_animation.html:446
 msgid ""
 "Après la dernière date, la caméra retrouve la position et le zoom du "
 "lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
@@ -21627,15 +21693,15 @@ msgstr ""
 "Starts zurück: Das letzte Bild hängt nicht mehr davon ab, wo sich die "
 "letzten Caches befinden."
 
-#: templates/menu_animation.html:424
+#: templates/menu_animation.html:452
 msgid "Le trajet est désactivé : le suivi reste par jour."
 msgstr "Die Route ist deaktiviert: Die Verfolgung bleibt pro Tag."
 
-#: templates/menu_animation.html:425
+#: templates/menu_animation.html:453
 msgid "Ouvrir Style › Trajet"
 msgstr "„Design › Route“ öffnen"
 
-#: templates/menu_animation.html:430
+#: templates/menu_animation.html:458
 msgid ""
 "La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
 "durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
@@ -21645,7 +21711,7 @@ msgstr ""
 "Dauer eingerechnet: Bei „Nach Dauer“ oder „Auf die Musik“ behält das "
 "Video die gewünschte Dauer."
 
-#: templates/menu_animation.html:431
+#: templates/menu_animation.html:459
 msgid ""
 "La vue glisse derrière le stylo qui dessine le trajet et adapte son zoom "
 "à la vitesse du parcours."
@@ -21653,35 +21719,35 @@ msgstr ""
 "Die Ansicht gleitet hinter dem Stift, der die Route zeichnet, und passt "
 "ihren Zoom an die Geschwindigkeit des Verlaufs an."
 
-#: templates/menu_animation.html:432
+#: templates/menu_animation.html:460
 msgid "En savoir plus"
 msgstr "Mehr erfahren"
 
-#: templates/menu_animation.html:459
+#: templates/menu_animation.html:487
 msgid "Fichier de musique"
 msgstr "Musikdatei"
 
-#: templates/menu_animation.html:461
+#: templates/menu_animation.html:489
 msgid "Choisir un fichier audio"
 msgstr "Audiodatei auswählen"
 
-#: templates/menu_animation.html:477
+#: templates/menu_animation.html:505
 msgid "Retirer la musique"
 msgstr "Musik entfernen"
 
-#: templates/menu_animation.html:490
+#: templates/menu_animation.html:518
 msgid "Morceaux enchaînés"
 msgstr "Aneinandergereihte Titel"
 
-#: templates/menu_animation.html:493
+#: templates/menu_animation.html:521
 msgid "Morceau à ajouter"
 msgstr "Hinzuzufügender Titel"
 
-#: templates/menu_animation.html:495
+#: templates/menu_animation.html:523
 msgid "Enchaîner un autre morceau après celui-ci"
 msgstr "Einen weiteren Titel nach diesem anfügen"
 
-#: templates/menu_animation.html:501
+#: templates/menu_animation.html:529
 msgid ""
 "La fin de chaque morceau s'efface pendant que le suivant monte, au lieu "
 "de s'enchaîner bout à bout."
@@ -21689,59 +21755,59 @@ msgstr ""
 "Das Ende jedes Titels blendet aus, während der nächste einblendet, statt "
 "Stoß an Stoß aneinandergereiht zu werden."
 
-#: templates/menu_animation.html:504
+#: templates/menu_animation.html:532
 msgid "Durée du fondu entre les morceaux, en secondes"
 msgstr "Dauer der Überblendung zwischen den Titeln, in Sekunden"
 
-#: templates/menu_animation.html:521
+#: templates/menu_animation.html:549
 msgid "Cliquez pour écouter à partir d'ici"
 msgstr "Klicken, um von hier ab zu hören"
 
-#: templates/menu_animation.html:546
+#: templates/menu_animation.html:574
 msgid "Point de départ de la musique"
 msgstr "Startpunkt der Musik"
 
-#: templates/menu_animation.html:548
+#: templates/menu_animation.html:576
 msgid "Faites glisser pour choisir où commence la musique"
 msgstr "Ziehen, um zu wählen, wo die Musik beginnt"
 
-#: templates/menu_animation.html:550
+#: templates/menu_animation.html:578
 msgid "Point de fin de la musique"
 msgstr "Endpunkt der Musik"
 
-#: templates/menu_animation.html:552
+#: templates/menu_animation.html:580
 msgid "Faites glisser pour choisir où s'arrête la musique"
 msgstr "Ziehen, um zu wählen, wo die Musik endet"
 
-#: templates/menu_animation.html:558
+#: templates/menu_animation.html:586
 msgid "Début sauté"
 msgstr "Übersprungener Anfang"
 
-#: templates/menu_animation.html:559
+#: templates/menu_animation.html:587
 msgid "Non jouée"
 msgstr "Nicht abgespielt"
 
-#: templates/menu_animation.html:560
+#: templates/menu_animation.html:588
 msgid "Fondu d'entrée"
 msgstr "Einblendung"
 
-#: templates/menu_animation.html:561
+#: templates/menu_animation.html:589
 msgid "Fondu de sortie"
 msgstr "Ausblendung"
 
-#: templates/menu_animation.html:562
+#: templates/menu_animation.html:590
 msgid "Reprise de la boucle"
 msgstr "Wiederholung der Schleife"
 
-#: templates/menu_animation.html:563
+#: templates/menu_animation.html:591
 msgid "Fin de vidéo sans musique"
 msgstr "Videoende ohne Musik"
 
-#: templates/menu_animation.html:571
+#: templates/menu_animation.html:599
 msgid "Entendre la musique comme dans la vidéo : départ, fondus, boucle, fin."
 msgstr "Die Musik wie im Video hören: Anfang, Überblendungen, Schleife, Ende."
 
-#: templates/menu_animation.html:575
+#: templates/menu_animation.html:603
 msgid ""
 "Entendre seulement les dernières secondes de la vidéo, pour juger la fin "
 "de la musique."
@@ -21749,11 +21815,11 @@ msgstr ""
 "Nur die letzten Sekunden des Videos hören, um das Ende der Musik zu "
 "beurteilen."
 
-#: templates/menu_animation.html:589 templates/menu_animation.html:600
+#: templates/menu_animation.html:617 templates/menu_animation.html:628
 msgid "ou faites glisser le repère de la forme d'onde"
 msgstr "oder ziehen Sie die Markierung der Wellenform"
 
-#: templates/menu_animation.html:608
+#: templates/menu_animation.html:636
 msgid ""
 "La musique commence plus loin, pour que sa vraie fin tombe avec celle de "
 "la vidéo au lieu d'être coupée."
@@ -21761,7 +21827,7 @@ msgstr ""
 "Die Musik beginnt später, damit ihr wahres Ende mit dem des Videos "
 "zusammenfällt, statt abgeschnitten zu werden."
 
-#: templates/menu_animation.html:619
+#: templates/menu_animation.html:647
 msgid ""
 "La durée de la musique est comptée sans son blanc de fin : une vidéo "
 "calée dessus se termine avec le dernier son."
@@ -21769,11 +21835,11 @@ msgstr ""
 "Die Dauer der Musik wird ohne ihre Endstille gezählt: Ein darauf "
 "abgestimmtes Video endet mit dem letzten Ton."
 
-#: templates/menu_animation.html:631
+#: templates/menu_animation.html:659
 msgid "Aide : volume de la musique"
 msgstr "Hilfe: Lautstärke der Musik"
 
-#: templates/menu_animation.html:632
+#: templates/menu_animation.html:660
 msgid ""
 "Volume de la musique dans la vidéo, en part du volume du fichier : au-"
 "delà de 100 %, un morceau calme est relevé. « Niveau sonore standard » y "
@@ -21783,11 +21849,11 @@ msgstr ""
 "100 % wird ein ruhiger Titel angehoben. „Standardlautstärke“ setzt den "
 "Regler darauf; ein manuelles Verschieben übernimmt wieder die Kontrolle."
 
-#: templates/menu_animation.html:649
+#: templates/menu_animation.html:677
 msgid "Aide : niveau sonore standard"
 msgstr "Hilfe: Standardlautstärke"
 
-#: templates/menu_animation.html:650
+#: templates/menu_animation.html:678
 msgid ""
 "Mesure le niveau moyen du morceau, sans ses silences, et place le curseur"
 " Volume sur ce qui l'amène à un niveau standard, sans jamais le faire "
@@ -21800,19 +21866,19 @@ msgstr ""
 "welcher Titel. Der ganze Titel steigt oder fällt als Ganzes, leise "
 "Passagen bleiben leise."
 
-#: templates/menu_animation.html:657
+#: templates/menu_animation.html:685
 msgid "Caler la durée de la vidéo sur celle de la musique"
 msgstr "Die Dauer des Videos auf die der Musik abstimmen"
 
-#: templates/menu_animation.html:661
+#: templates/menu_animation.html:689
 msgid "Calé sur la musique"
 msgstr "Auf die Musik abgestimmt"
 
-#: templates/menu_animation.html:664
+#: templates/menu_animation.html:692
 msgid "Différence"
 msgstr "Differenz"
 
-#: templates/menu_animation.html:671
+#: templates/menu_animation.html:699
 msgid ""
 "La musique reprend à son point de départ chaque fois qu'elle se termine, "
 "jusqu'à la fin de la vidéo."
@@ -21820,7 +21886,7 @@ msgstr ""
 "Die Musik beginnt jedes Mal von ihrem Startpunkt neu, wenn sie endet, bis"
 " zum Ende des Videos."
 
-#: templates/menu_animation.html:676
+#: templates/menu_animation.html:704
 msgid ""
 "La fin de la musique s'efface pendant que son début remonte, au lieu d'un"
 " raccord net."
@@ -21828,19 +21894,19 @@ msgstr ""
 "Das Ende der Musik blendet aus, während ihr Anfang einblendet, statt "
 "eines sauberen Übergangs."
 
-#: templates/menu_animation.html:679
+#: templates/menu_animation.html:707
 msgid "Durée du fondu entre les reprises, en secondes"
 msgstr "Dauer der Überblendung zwischen den Wiederholungen, in Sekunden"
 
-#: templates/menu_animation.html:690
+#: templates/menu_animation.html:718
 msgid "Le volume de la musique monte progressivement au début de la vidéo."
 msgstr "Die Lautstärke der Musik steigt am Anfang des Videos allmählich an."
 
-#: templates/menu_animation.html:693
+#: templates/menu_animation.html:721
 msgid "Durée du fondu d'entrée, en secondes"
 msgstr "Dauer der Einblendung, in Sekunden"
 
-#: templates/menu_animation.html:702
+#: templates/menu_animation.html:730
 msgid ""
 "Le volume de la musique baisse progressivement à la fin de la vidéo, au "
 "lieu d'une coupure nette."
@@ -21848,7 +21914,7 @@ msgstr ""
 "Die Lautstärke der Musik sinkt am Ende des Videos allmählich, statt "
 "abrupt abzubrechen."
 
-#: templates/menu_animation.html:705
+#: templates/menu_animation.html:733
 msgid "Durée du fondu de sortie, en secondes"
 msgstr "Dauer der Ausblendung, in Sekunden"
 
@@ -29213,4 +29279,15 @@ msgstr "Video erstellen"
 
 #~ msgid "Préparation de l'aperçu"
 #~ msgstr "Vorbereitung der Vorschau"
+
+#~ msgid ""
+#~ "Pendant la lecture, glisser sur la "
+#~ "carte pivote librement le regard ; "
+#~ "un double-clic le réaligne sur le"
+#~ " trajet."
+#~ msgstr ""
+#~ "Während der Wiedergabe dreht Ziehen auf"
+#~ " der Karte den Blick frei; ein "
+#~ "Doppelklick richtet ihn wieder auf die"
+#~ " Route aus."
 

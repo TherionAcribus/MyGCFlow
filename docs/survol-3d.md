@@ -61,18 +61,28 @@ de bascule mène à chaque famille sans avoir à chercher son emplacement.
 | Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
 | Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
+| Animation › Caméra, « Caméra 3D » | Style de survol | Préréglages de la caméra, posés d'un clic : **Balade** (inclinaison 55°, zoom rapproché, suit le trajet — basse et proche du géocacheur), **Cinéma** (62°, zoom moyen — l'équilibre, réglages par défaut), **Panorama** (70°, zoom large, nord en haut — le paysage plutôt que le chemin). Un point de départ, pas un mode : tout réglage ajusté à la main qui s'en écarte donne un style « Personnalisé », état dérivé des valeurs et jamais enregistré |
 | Animation › Caméra, « Caméra 3D » | Inclinaison, zoom de base | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
 | Animation › Caméra, « Caméra 3D » | Éloigner la caméra sur les trajets rapides | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
 | Animation › Caméra, « Caméra 3D » | Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
+| Animation › Caméra, « Caméra 3D » | Réinitialiser | Remet les quatre réglages de la caméra aux défauts — que Cinéma porte exactement ; les cartes et le relief (Style › Cartes) ne sont pas touchés |
 | Animation › Rythme, « Prévisualisation 3D » | Préparation avant l'aperçu | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation affiche progression, positions et estimation du temps restant ; « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
 | Animation › Rythme, « Prévisualisation 3D » | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
 
 Pendant la lecture (pause comprise), glisser la souris pivote le regard —
 la caméra continue de suivre le trajet, mais tournée dans la direction
-choisie ; un double-clic réaligne la vue sur le trajet. Le regard choisi
-est gardé d'une lecture à l'autre tant que la vue 3D reste ouverte. En
-enregistrement, le geste est bloqué : la vidéo suit toujours la pose
+choisie ; un double-clic réaligne la vue sur le trajet, comme le bouton
+qui paraît en bas de la carte dès que le regard est pivoté. Le regard
+choisi est gardé d'une lecture à l'autre tant que la vue 3D reste ouverte.
+En enregistrement, le geste est bloqué : la vidéo suit toujours la pose
 guidée.
+
+**Régler la caméra en situation.** L'aperçu mis en pause sur une étape —
+barre de chronologie, ou saut depuis le repos — montre exactement l'image
+de la vidéo à cet instant : chaque réglage de la caméra (préréglage,
+inclinaison, zoom, orientation) s'y voit aussitôt, et le regard peut y
+être pivoté par glisser pour vérifier ce qui entre dans le champ. C'est
+l'essai de survol interactif : pas de mode « test » séparé.
 
 La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à
 l'autre.
@@ -138,8 +148,9 @@ vidéo. Leur harmonisation est un chantier de rendu ultérieur.
   sans cette retenue, elle pouvait rentrer dans une montagne.
 - `static/js/survol3d_map.js` (carte MapLibre), `survol3d_camera.mjs`
   (caméra pure), `survol3d_route.mjs` (chronologie → source de la caméra,
-  trait, altitudes, pastilles), `parcours_scene.mjs` (reconstruction
-  partagée avec la page).
+  trait, altitudes, pastilles), `survol3d_presets.mjs` (préréglages de la
+  caméra, état « Personnalisé » dérivé), `parcours_scene.mjs`
+  (reconstruction partagée avec la page).
 - Qualité adaptative de l'aperçu (`survol3d_quality.mjs`) : la densité de
   rendu (pixelRatio) suit la puissance réelle de la machine, mesurée sur
   la lecture elle-même — positions pilotées par le temps, les images

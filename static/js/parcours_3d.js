@@ -21,6 +21,7 @@ import {
     buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { PREPARE_MODES, preparationMemorable, prepareModeOf, preparePoses } from './survol3d_prepare.mjs';
+import { CAMERA_PRESETS, CAMERA_SETTING_DEFAULTS, cameraPresetOf } from './survol3d_presets.mjs';
 import { createQualityAdapter } from './survol3d_quality.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
@@ -587,6 +588,9 @@ export function createParcours3d(deps) {
         // caméra — sans quoi MapLibre ne la dessinerait qu'à l'image
         // suivante, et ils seraient décalés d'une image en mouvement.
         survolMap.map.redraw();
+        // Le bouton de réalignement dépend de l'état lecture/enregistrement,
+        // que rien d'autre n'annonce à ce module.
+        syncRealignButton();
         return true;
     }
 
@@ -1018,6 +1022,7 @@ export function createParcours3d(deps) {
             if (running) handler.disable();
             else handler.enable();
         }
+        syncRealignButton();
     }
 
     function bindLook() {
@@ -1061,18 +1066,37 @@ export function createParcours3d(deps) {
         // est reposée tout de suite, sinon le geste n'apparaîtrait qu'à la
         // reprise. En lecture, les images suffisent (une toutes les ~16 ms).
         if (performance.now() - lastFrameAt > 100) reposeLast();
+        syncRealignButton();
     }
 
     function onLookUp(event) {
         if (lookDrag?.pointerId === event.pointerId) lookDrag = null;
     }
 
-    function onLookDblclick(event) {
-        if (!lookPlaybackRunning()) return;
+    // Réalignement du regard sur le trajet : double-clic sur la carte ou
+    // bouton posé dessus — le double-clic ne se devine pas, le bouton paraît
+    // dès que le regard est pivoté, pendant la lecture (pause comprise) et
+    // hors enregistrement (le regard n'y est de toute façon pas appliqué).
+    function realignLook() {
         if (!look.bearing && !look.pitch) return;
         look = { bearing: 0, pitch: 0 };
         lookGuard = null;
         reposeLast();
+        syncRealignButton();
+    }
+
+    function syncRealignButton() {
+        const button = el('btnParcours3dRealign');
+        if (!button) return;
+        const show = active && lookPlaybackRunning() && !deps.isRecording?.() && (look.bearing !== 0 || look.pitch !== 0);
+        // Appelée à chaque image de la lecture : n'écrire qu'au changement.
+        if (button.hidden !== !show) button.hidden = !show;
+    }
+
+    function onLookDblclick(event) {
+        if (!lookPlaybackRunning()) return;
+        if (!look.bearing && !look.pitch) return;
+        realignLook();
         event.preventDefault();
     }
 
@@ -1185,6 +1209,48 @@ export function createParcours3d(deps) {
             else input.value = String(values[key]);
             syncOutput(key);
         }
+        syncPresetUI();
+    }
+
+    // --- Préréglages de la caméra (survol3d_presets.mjs) -----------------------
+    //
+    // Un préréglage est un point de départ, pas un mode verrouillé : l'état
+    // est dérivé des valeurs, jamais enregistré. La carte du préréglage que
+    // portent exactement les réglages est enfoncée ; tout ajustement qui s'en
+    // écarte la vide et fait paraître la mention « Personnalisé ».
+    const CAMERA_KEYS = ['pitch', 'zoom', 'auto_zoom', 'orientation'];
+
+    function syncPresetUI() {
+        const match = cameraPresetOf(settings());
+        for (const btn of document.querySelectorAll('[data-p3d-preset]')) {
+            const pressed = btn.dataset.p3dPreset === match;
+            btn.classList.toggle('active', pressed);
+            btn.setAttribute('aria-pressed', String(pressed));
+        }
+        const custom = el('p3dPresetCustom');
+        if (custom) custom.hidden = match !== null;
+    }
+
+    // Pose les quatre réglages de la caméra (préréglage choisi ou
+    // réinitialisation) : écrits dans les contrôles puis relus — la valeur
+    // enregistrée est celle du pas du curseur —, en un seul patch, trajectoire
+    // reconstruite comme après un ajustement à la main.
+    function applyCameraValues(values) {
+        for (const key of CAMERA_KEYS) {
+            const control = CONTROLS[key];
+            const input = el(control.id);
+            if (!input) continue;
+            if (control.kind === 'check') input.checked = values[key] === true;
+            else input.value = String(values[key]);
+        }
+        const patch = {};
+        for (const key of CAMERA_KEYS) {
+            patch[key] = readControl(key);
+            syncOutput(key);
+        }
+        save(patch);
+        syncPresetUI();
+        rebuildCameraSoon();
     }
 
     // Réglages qui touchent la carte au repos (la caméra de lecture suit au
@@ -1237,6 +1303,7 @@ export function createParcours3d(deps) {
             viewAnnounced = active;
             document.dispatchEvent(new CustomEvent('mygcflow:parcours-view', { detail: { view3d: active } }));
         }
+        syncRealignButton();
     }
 
     // Accès rapide posé sur la carte : chaque entrée ouvre l'onglet où vit
@@ -1323,6 +1390,25 @@ export function createParcours3d(deps) {
                 showQuickTarget(item.dataset.p3dQuick);
             });
         }
+        // Préréglages de la caméra : un point de départ posé d'un clic — rien
+        // de verrouillé, tout ajustement à la main donne « Personnalisé ».
+        for (const btn of document.querySelectorAll('[data-p3d-preset]')) {
+            btn.addEventListener('click', () => {
+                btn.blur();
+                const preset = CAMERA_PRESETS[btn.dataset.p3dPreset];
+                if (preset) applyCameraValues(preset);
+            });
+        }
+        // Réinitialisation : retour aux défauts — que Cinéma porte exactement.
+        el('btnP3dCameraReset')?.addEventListener('click', (event) => {
+            event.currentTarget.blur();
+            applyCameraValues(CAMERA_SETTING_DEFAULTS);
+        });
+        // Réalignement du regard : doublon visible du double-clic.
+        el('btnParcours3dRealign')?.addEventListener('click', (event) => {
+            event.currentTarget.blur();
+            realignLook();
+        });
         showSettings();
         for (const [key, control] of Object.entries(CONTROLS)) {
             const input = el(control.id);
@@ -1330,6 +1416,9 @@ export function createParcours3d(deps) {
             input.addEventListener(control.kind === 'number' ? 'input' : 'change', () => {
                 syncOutput(key);
                 save({ [key]: readControl(key) });
+                // Ajustement à la main : l'état des préréglages est dérivé —
+                // il suit toute valeur qui s'écarte des leurs.
+                syncPresetUI();
                 if (!survolMap) return;
                 if (key === 'basemap') syncBasemap();
                 else if (key === 'terrain' || key === 'exaggeration') {

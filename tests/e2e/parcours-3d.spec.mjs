@@ -614,6 +614,141 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('préréglages caméra : cinéma par défaut, posés d’un clic, personnalisé à la main, réinitialisation', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await expect(page.locator('#parcours3dSettings')).toBeVisible();
+
+    // Défauts non écrits : Cinéma les porte exactement — enfoncé, sans
+    // mention personnalisée (l'état est dérivé des valeurs, pas enregistré).
+    const preset = (name) => page.locator(`[data-p3d-preset="${name}"]`);
+    await expect(preset('cinema')).toHaveClass(/active/);
+    await expect(preset('cinema')).toHaveAttribute('aria-pressed', 'true');
+    await expect(preset('balade')).not.toHaveClass(/active/);
+    await expect(preset('panorama')).not.toHaveClass(/active/);
+    await expect(page.locator('#p3dPresetCustom')).toBeHidden();
+
+    // Panorama d'un clic : les quatre réglages sont posés dans les contrôles
+    // et enregistrés (inclinaison 70°, zoom 14,6, nord en haut).
+    await preset('panorama').click();
+    await expect(preset('panorama')).toHaveClass(/active/);
+    await expect(preset('cinema')).not.toHaveClass(/active/);
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('70');
+    expect(await page.locator('#p3dZoom').inputValue()).toBe('14.6');
+    expect(await page.locator('#p3dOrientation').inputValue()).toBe('north');
+    expect(await page.locator('#p3dAutoZoom').isChecked()).toBe(true);
+    expect(await page.locator('#p3dPitchOut').textContent()).toContain('70');
+    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(70);
+    expect((await savedSurvol(request))?.orientation).toBe('north');
+
+    // Ajustement à la main qui s'en écarte : plus aucun préréglage enfoncé,
+    // la mention « Personnalisé » paraît.
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '63';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(preset('panorama')).not.toHaveClass(/active/);
+    await expect(page.locator('#p3dPresetCustom')).toBeVisible();
+    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(63);
+
+    // Revenir exactement sur les valeurs d'un préréglage le retrouve.
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '70';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(preset('panorama')).toHaveClass(/active/);
+    await expect(page.locator('#p3dPresetCustom')).toBeHidden();
+
+    // Réinitialiser : retour aux défauts — que Cinéma porte, la carte est
+    // retrouvée enfoncée. Les autres familles (fond, relief) ne sont pas
+    // touchées : le réglage du fond n'est pas réécrit.
+    const basemapBefore = (await savedSurvol(request))?.basemap;
+    await page.locator('#btnP3dCameraReset').click();
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('62');
+    expect(await page.locator('#p3dZoom').inputValue()).toBe('15.5');
+    expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
+    await expect(preset('cinema')).toHaveClass(/active/);
+    await expect(page.locator('#p3dPresetCustom')).toBeHidden();
+    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(62);
+    expect((await savedSurvol(request))?.basemap).toBe(basemapBefore ?? undefined);
+    expect(errors).toEqual([]);
+  });
+
+  test('réalignement du regard : le bouton visible paraît au pivot et réaligne au clic', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    const realign = page.locator('#btnParcours3dRealign');
+    const look = async () => (await view3d(page)).look;
+
+    // Lecture : le regard part aligné, le bouton est masqué.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 120_000 }).toBe('playing');
+    await expect.poll(async () => (await view3d(page)).reachedShown, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
+    await expect(realign).toBeHidden();
+
+    // Pivot par glisser : le bouton paraît — le double-clic ne se devine pas.
+    const box = await page.locator('#map').boundingBox();
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(cx + i * 25, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await look())?.bearing ?? 0, { timeout: 10_000 }).toBeGreaterThan(10);
+    await expect(realign).toBeVisible();
+    // Le glisser du regard n'est pas une reprise de main sur la caméra 2D :
+    // aucun bouton « Reprendre le suivi » ne paraît en vue 3D.
+    await page.waitForTimeout(400);
+    await expect(page.locator('.parcours-camera-resume')).toHaveCount(0);
+
+    // Clic : regard réaligné comme au double-clic, bouton disparu.
+    await realign.click();
+    await expect.poll(async () => (await look())?.bearing ?? 99, { timeout: 10_000 }).toBe(0);
+    expect((await look()).pitch).toBe(0);
+    await expect(realign).toBeHidden();
+
+    // En pause, même service : le bouton accompagne le pivot interactif de
+    // l'aperçu en pause, et disparaît avec lui.
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    const q = await page.evaluate(() => Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2]));
+    await page.evaluate(async (q) => {
+      const pkg = await import('/static/js/index.js');
+      pkg.startPausedPreview();
+      pkg.seekAnimationToDate(new Date(2000, 0, 1 + q));
+    }, q);
+    await expect.poll(async () => (await view3d(page)).q, { timeout: 30_000 }).toBeGreaterThanOrEqual(q - 1);
+    await expect(realign).toBeHidden();
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 4; i++) await page.mouse.move(cx + i * 30, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await look())?.bearing ?? 0, { timeout: 10_000 }).toBeGreaterThan(10);
+    await expect(realign).toBeVisible();
+    // Arrêt de la lecture : l'aperçu interactif est clos, le bouton se retire.
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    await expect(realign).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
   test('réglage d’ombrage : la case s’applique aussitôt au calque, dans les deux sens', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);
@@ -1282,18 +1417,22 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
+    // Capture rapide choisie en 2D : la vue 3D impose l'image par image sans
+    // écraser ce choix — le sélecteur y est désactivé, sa valeur inchangée.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    await page.locator('#selectRecordMode').selectOption('mediarecorder');
     await page.locator('#btnParcours3d').click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    await expect(page.locator('#selectRecordMode')).toBeDisabled();
+    await expect(page.locator('#selectRecordMode')).toHaveValue('mediarecorder');
+    await expect(page.locator('#recordForcedImagesNotice')).toBeVisible();
     const { quanta } = await page.evaluate(() => window.getParcoursSnapshot().timeline);
     // Attribution de la vidéo : fonds et relief de la carte 3D.
     const attribution = await page.evaluate(async () => (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine().attributionText());
     expect(attribution).toContain('IGN');
     expect(attribution).toContain('Relief');
 
-    // Capture rapide choisie : la vue 3D impose l'image par image.
-    await page.locator('a[href="#animation"]').click();
-    await page.locator('#recordingConfigTab').click();
-    await page.locator('#selectRecordMode').selectOption('mediarecorder');
     await page.evaluate(async () => {
       const app = await import('/static/js/index.js');
       app.options.record.fps = 12;

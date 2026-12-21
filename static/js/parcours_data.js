@@ -1162,6 +1162,10 @@ const playCamera = createParcoursCamera({
     getState: () => ({ clock, playback, timeline, currentQ }),
     getMap: () => pkg.getMap?.(),
     isRecording: () => pkg.isRecordingActive?.() === true,
+    // Glisser en vue 3D (regard libre) : pas une reprise de main sur la
+    // caméra 2D — la suspension n'a pas lieu (vue3d est une fermeture
+    // paresseuse, initialisée plus bas dans le module).
+    isView3d: () => view3d.active(),
     prefetchTiles: (center, zoom) => pkg.prefetchBasemapTiles?.(center, zoom),
     onSuspended: (suspended) => syncCameraResumeButton(suspended),
 });
