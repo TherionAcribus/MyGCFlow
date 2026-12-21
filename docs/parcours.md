@@ -86,7 +86,9 @@ ignore sans relever de version — plus les fichiers, photos normalisées sous
 `photos/`, traces reconstruites en GPX sous `tracks/` (géométrie et heures
 de la trace simplifiée ; le fichier d'origine n'est pas conservé) et tracés
 prévus sous `planned/` (géométrie simplifiée, altitude comprise). But :
-sauvegarde et transfert entre machines. « Importer un export » reprend
+sauvegarde et transfert entre machines — surcharges de lecture,
+d'affichage des photos, de style, de cartons et de vue 3D comprises, à
+l'export JSON comme à l'archive. « Importer un export » reprend
 aussi l'archive : le document est recréé comme à l'import JSON (tout ou
 rien), puis photos, traces, tracés prévus et appareils sont repris au
 mieux, fichier par fichier — chacun est relu par le chemin normal
@@ -123,7 +125,7 @@ invalide), jamais dans les routes.
 | `GET /api/parcours` | `{parcours, finds: {first, last}, maxDays, home, suggestions, suggestionsTotal}` — `finds` borne le formulaire de création ; le relevé des journées de trouvailles est partagé entre le centre habituel et les suggestions, et mémoïsé (`find_days`) sur l'empreinte du fichier de données : tout commit le rebâtit |
 | `GET /api/parcours/suggestions` | Parcours suggérés `{suggestions: [{kind: trip / day, start, end, days, findDays, finds, place}], total}` (lot 7, ci-dessous), hors plages déjà enregistrées — seul « … et N autres » l'appelle encore (`limit=0`), la liste les reçoit déjà avec `GET /api/parcours` |
 | `POST /api/parcours` | Création `{name, date_start, date_end?, include_labs?, include_dnf?, soft_mode?}` ; `date_end` absente = une journée ; `soft_mode` : `walk` (défaut) ou `bike` |
-| `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback` et `photo_display` (JSON épars, voir « Préférences globales » et « Affichage dans la vidéo »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
+| `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback`, `photo_display`, `style`, `cards` et `survol3d` (JSON épars — défauts respectifs : préférences globales pour `playback`/`photo_display`/`survol3d`, blocs du thème pour `style`/`cards` ; voir « Préférences globales », « Affichage dans la vidéo » et « Réglages de style propres au parcours »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements, lieux et tracés prévus (`<nom> (copie)` ; pas les photos ni les traces GPS) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
 | `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks`, `planned` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées, traces reconstruites et tracés prévus en GPX (`parcours_export.py`) |
@@ -244,7 +246,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône ; code GC et type de cache d'une géocache ajoutée à la main, coordonnées saisies ou pointées, recherche du code dans la base locale). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes. `MANUAL_CACHE_TYPES` : types proposés (ceux de `RECONSTRUCT_DEFAULTS.visitMin` hors Lab) |
 | `static/js/coords_parse.mjs` | Coordonnées saisies → `{lat, lon}` : décimal (virgule décimale admise), format geocaching.com `N 48° 51.502 E 002° 17.669`, DMS. Pur, testé sous Node |
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
-| `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, mise en avant, trait). Fabrique `createParcoursStyleUI` — écriture dans le thème injectée |
+| `static/js/parcours_style_ui.mjs` | Panneau « Style du parcours » : contrôles ↔ objet `parcours_style` normalisé (rendu, numéros, palette des journées, lecture, mise en avant, trait). Fabrique `createParcoursStyleUI` — écriture injectée (surcharges du parcours ouvert, thème sinon) |
 | `static/js/parcours_emphasis_preview.mjs` | Aperçu animé de la mise en avant d'une catégorie (PF donnés, DNF) dans Style › Points : canevas 2D, mêmes fonctions pures que la carte |
 | `static/js/parcours_paints.mjs` | Peintures des étapes du plan et de la lecture : pastilles numérotées, lieux/bases, piles et éventails, halo, mise en avant des PF et des DNF (symbole, halo, agrandissement), lignes de journées, points du thème. Fabrique `createParcoursPaints` — mémoïsé par objet de réglages ; l'état de la pile (`fan`) est injecté, il vit dans `parcours_plan.mjs` |
 | `static/js/parcours_tracks_panel.mjs` | Panneau « Traces GPS » : traces et tracés prévus (diagnostic des traces qui ne calent rien, tracés qui ne guident aucun trajet), réglage du décalage UTC, envoi, éditeur de coupe (« Raccourcir », « Rétablir la trace complète ») et suppression confirmée par une modale. Fabrique `createTracksPanel` — état par `getState()`, opérations du parcours injectées |
@@ -354,6 +356,18 @@ numérotés colorés par nature (trouvaille, Lab, DNF) et une ligne par jour
 
 **Apparence des étapes et du trait** (bloc du thème `points.parcours_style`,
 `parcours_style.py` / `parcours_style.mjs`, depuis le 2026-11-19) :
+
+Réglages de style propres au parcours (ergonomie 3D, lot 4) : avec un
+parcours ouvert, chaque modification de ces réglages — et de ceux des
+cartons (`points.parcours_cards`) — s'enregistre dans les surcharges éparses
+`style` / `cards` du parcours, posées sur le bloc du thème qui sert de
+défaut. Seules les clés que le geste a changées sont touchées ; une clé
+revenue exactement au défaut du thème est retirée des surcharges — le
+parcours suit à nouveau le thème, et un changement de thème s'applique à
+toutes les clés non personnalisées. Sans parcours ouvert, l'écriture va
+dans le thème comme avant (marque « modifications en attente », sauvegarde
+explicite). Copie, export et import du parcours portent les surcharges.
+Les fiches (`points.parcours_info`) restent au seul thème.
 
 | Clé | Valeurs (défaut en premier) | Où |
 |---|---|---|

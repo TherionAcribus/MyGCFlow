@@ -102,7 +102,7 @@ import { createParcoursAdjust } from './parcours_adjust.mjs';
 import { createParcoursStyleUI } from './parcours_style_ui.mjs';
 import { createParcoursInfoUI } from './parcours_info_ui.mjs';
 import { createParcoursCardsUI } from './parcours_cards_ui.mjs';
-import { cardAppearance } from './parcours_cards.mjs';
+import { cardAppearance, normalizeParcoursCards } from './parcours_cards.mjs';
 import { infoFactsCoverage } from './parcours_info.mjs';
 import { createParcoursPaints } from './parcours_paints.mjs';
 import { createParcoursPlayDraw } from './parcours_play.mjs';
@@ -155,7 +155,7 @@ import { reconstructParcours } from './parcours_scene.mjs';
 import { createParcours3d } from './parcours_3d.js';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
 import { legVia } from './parcours_routing.mjs';
-import { dayColor } from './parcours_style.mjs';
+import { dayColor, normalizeParcoursStyle } from './parcours_style.mjs';
 import { createParcoursDataView } from './parcours_data_view.mjs';
 
 const LAST_ID_KEY = 'parcours.lastId';
@@ -410,10 +410,75 @@ export async function refreshParcoursList({ select = selectedId } = {}) {
     }
 }
 
+// Réglages artistiques propres au parcours ouvert (ergonomie 3D, lot 4) :
+// surcharges éparses posées sur les défauts — blocs du thème pour le style
+// des étapes/trait (`style`) et les cartons (`cards`), préférence globale
+// `survol3d` pour les clés artistiques de la vue 3D (la préparation de
+// l'aperçu reste une préférence technique globale). Même principe que
+// `playback`. L'écriture est regroupée à 500 ms — les curseurs tirent en
+// rafale —, toutes les familles en un seul PATCH, et vidée au changement de
+// parcours pour ne pas poser les réglages de l'un sur l'autre.
+let styleOverrides = {};
+let cardsOverrides = {};
+let survol3dOverrides = {};
+let artSaveTimer = null;
+let artSavePid = null;
+const artSaveDirty = new Set();
+
+function saveParcoursArtistic(family) {
+    if (selectedId == null) return;
+    artSaveDirty.add(family);
+    artSavePid = selectedId;
+    clearTimeout(artSaveTimer);
+    artSaveTimer = setTimeout(() => { void flushParcoursArtistic(); }, 500);
+}
+
+// `next` est le remplacement complet des surcharges (les clés revenues au
+// défaut global en ont été retirées par la vue 3D) — pas un patch à fusionner.
+function saveParcoursSurvol3d(next) {
+    if (selectedId == null) return;
+    survol3dOverrides = { ...next };
+    saveParcoursArtistic('survol3d');
+}
+
+async function flushParcoursArtistic() {
+    if (!artSaveTimer) return;
+    clearTimeout(artSaveTimer);
+    artSaveTimer = null;
+    const pid = artSavePid;
+    if (pid == null) return;
+    // Instantané posé avant tout await : au changement de parcours, le vidage
+    // vise le parcours quitté — ses surcharges, pas celles du nouveau.
+    const dirty = [...artSaveDirty];
+    artSaveDirty.clear();
+    const payload = {};
+    for (const family of dirty) {
+        if (family === 'style') payload.style = { ...styleOverrides };
+        if (family === 'cards') payload.cards = { ...cardsOverrides };
+        if (family === 'survol3d') payload.survol3d = { ...survol3dOverrides };
+    }
+    if (!Object.keys(payload).length) return;
+    try {
+        const body = await fetchJson(`/api/parcours/${pid}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+        });
+        const item = listing.find((entry) => entry.id === pid);
+        if (item) {
+            for (const family of dirty) item[family] = { ...(body?.parcours?.[family] || {}) };
+        }
+    } catch (error) {
+        console.warn('[PARCOURS] Réglages du parcours non enregistrés :', error);
+        showToast(t('Les réglages du parcours n’ont pas pu être enregistrés.'), 'error', t('Parcours'));
+    }
+}
+
 // Lecture effective du parcours ouvert : ses surcharges posées sur le défaut
 // global ; les contrôles (Animation) reflètent la valeur effective. Sans
 // parcours ouvert, le défaut global seul.
 function applyPlaybackContext() {
+    // Les réglages artistiques en attente appartiennent au parcours quitté.
+    void flushParcoursArtistic();
     const item = listing.find((entry) => entry.id === selectedId) || null;
     playbackOverrides = { ...(item?.playback || {}) };
     playback = normalizePlayback({ ...playbackDefaults, ...playbackOverrides });
@@ -422,6 +487,15 @@ function applyPlaybackContext() {
     photoDisplayOverrides = { ...(item?.photo_display || {}) };
     photoDisplay = normalizePhotoDisplay({ ...photoDisplayDefaults, ...photoDisplayOverrides });
     photosPanel.renderDisplay();
+    survol3dOverrides = { ...(item?.survol3d || {}) };
+    view3d.setParcoursOverrides?.(survol3dOverrides);
+    // Style et cartons : les peintures relisent les surcharges par les deps
+    // de `paints` ; les contrôles de l'onglet Style reflètent l'effectif.
+    styleOverrides = { ...(item?.style || {}) };
+    cardsOverrides = { ...(item?.cards || {}) };
+    styleUI.sync();
+    cardsUI.sync();
+    parcoursStyleChanged();
 }
 
 // Titre de la carte et de la vidéo (réglage « Titre affiché », Style ›
@@ -1814,6 +1888,8 @@ const gpsTracksUI = createGpsTracksUI({
 // reçoivent en dépendance.
 const paints = createParcoursPaints({
     getPoint: () => pkg.options?.point,
+    getStyleOverrides: () => styleOverrides,
+    getCardsOverrides: () => cardsOverrides,
     getOrdered: () => ordered,
     getFan: () => planMap.fan(),
     isSelectedFeature: (feature) => planMap.isSelectedFeature(feature),
@@ -2146,10 +2222,18 @@ const cardsUI = createParcoursCardsUI({
 
 function commitParcoursCards(cards) {
     if (!pkg.options?.point) return;
-    pkg.options.point.parcoursCards = cards;
+    if (selectedId == null) {
+        pkg.options.point.parcoursCards = cards;
+        cardsUI.sync();
+        pkg.getMap?.()?.render();
+        return;
+    }
+    const base = normalizeParcoursCards(pkg.options.point.parcoursCards);
+    cardsOverrides = artisticOverridesAfter(base, paints.cardsSettings(), cards, cardsOverrides);
     cardsUI.sync();
     // En pause, rien ne redessine la carte de lui-même.
     pkg.getMap?.()?.render();
+    saveParcoursArtistic('cards');
 }
 
 // Quantum au cœur d'un carton (`kind` : open, day, end) — pleinement
@@ -2205,11 +2289,36 @@ function commitParcoursInfo(info) {
     pkg.getMap?.()?.render();
 }
 
+// Surcharges après un geste de réglage : seules les clés que le geste a
+// changées sont touchées — posées quand la valeur diffère du défaut (bloc du
+// thème), retirées quand elle y revient. Les clés couvertes par aucun
+// contrôle ne risquent donc pas de disparaître au premier geste venu.
+function artisticOverridesAfter(base, before, after, overrides) {
+    const next = { ...overrides };
+    for (const key of Object.keys(after)) {
+        if (JSON.stringify(after[key]) === JSON.stringify(before[key])) continue;
+        if (JSON.stringify(after[key]) === JSON.stringify(base[key])) delete next[key];
+        else next[key] = after[key];
+    }
+    return next;
+}
+
+// Parcours ouvert : le réglage est propre au parcours — le thème, qui sert
+// de défaut, n'est pas touché. Sans parcours ouvert, l'écriture dans le
+// thème est inchangée (suivi « modifié » de profiles.js).
 function commitParcoursStyle(style) {
     if (!pkg.options?.point) return;
-    pkg.options.point.parcoursStyle = style;
+    if (selectedId == null) {
+        pkg.options.point.parcoursStyle = style;
+        styleUI.sync();
+        parcoursStyleChanged();
+        return;
+    }
+    const base = normalizeParcoursStyle(pkg.options.point.parcoursStyle);
+    styleOverrides = artisticOverridesAfter(base, stopStyle(), style, styleOverrides);
     styleUI.sync();
     parcoursStyleChanged();
+    saveParcoursArtistic('style');
 }
 
 // Le plan et la liste suivent tout de suite ; la lecture relit le style à
@@ -2232,6 +2341,8 @@ const view3d = createParcours3d({
     legColor: (k) => playDraw.legTrailColor(k),
     saveSettings: saveSettingsPatch,
     isRecording: () => pkg.isRecordingActive?.() === true,
+    parcoursSelected: () => selectedId != null,
+    saveParcoursSurvol3d,
     movePopup: (coordinate) => pkg.moveMapPopup?.(coordinate),
     hidePopup: () => pkg.hideMapPopup?.(),
     showBsTab: (a) => pkg.showBsTab?.(a),

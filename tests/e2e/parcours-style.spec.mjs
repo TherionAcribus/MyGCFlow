@@ -3,8 +3,10 @@
 // carte « Étapes du parcours » du sous-onglet Points, sous-onglet Trajet propre
 // à la page.
 //
-// Réglages posés en mémoire par l'interface, thème jamais enregistré : rien à
-// remettre en sortie hormis les données (cleanUp).
+// Réglages propres au parcours ouvert (surcharges éparses, lot 4 de
+// l'ergonomie 3D) — le bloc du thème sert de défaut et n'est écrit par
+// l'interface que sans parcours ouvert ; rien à remettre en sortie hormis
+// les données (cleanUp).
 import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
@@ -13,6 +15,7 @@ import {
   createWeekend,
   deleteAllParcours,
   importFixture,
+  openFromList,
   openParcoursPage,
   snapshot,
 } from './parcours-helpers.mjs';
@@ -139,8 +142,12 @@ test('sous-onglet Trajet : trait de la lecture, ligne du plan, rien du trajet du
 // gestionnaire, modification par l'interface (« • » allumé), sauvegarde,
 // rechargement complet — les réglages sont retrouvés, et le trajet du mode
 // principal du thème (que cette page n'affiche pas) n'a pas été perdu.
-test('cycle du thème : charger, modifier, sauvegarder, recharger — trajet principal intact', async ({ page }) => {
+test('cycle du thème : charger, modifier, sauvegarder, recharger — trajet principal intact', async ({ page, request }) => {
   const errors = collectErrors(page);
+  // Édition du défaut de thème : seulement sans parcours ouvert — avec un
+  // parcours ouvert, les réglages de style sont propres au parcours (lot 4,
+  // test « réglages de style propres à chaque parcours » ci-dessous).
+  await deleteAllParcours(request);
   // Thème distinctif posé côté serveur : pastilles de 14, trajet du mode
   // principal #123456 (le patch partiel du PUT conserve le reste).
   await page.evaluate(async () => {
@@ -153,18 +160,17 @@ test('cycle du thème : charger, modifier, sauvegarder, recharger — trajet pri
       trail: { color: '#123456' },
     });
   });
-  await openReady(page);
+  // Sans parcours ouvert, le statut ne passe jamais « ready » — le
+  // chargement du cadre suffit.
+  await openParcoursPage(page);
 
-  // Chargement réel : les contrôles et le plan reflètent le thème.
+  // Chargement réel : les contrôles reflètent le thème.
   await page.evaluate(async () => {
     await window.profileManager.loadProfilesList();
     await window.profileManager.loadProfile('CycleTest');
   });
   await openStyleSubtab(page, '#tabPoints');
   await expect(page.locator('#parcoursStyleSize')).toHaveValue('14');
-  let snap = await snapshot(page);
-  const [, day2] = countedKeys(snap);
-  expect(snap.stopStyles[day2[0]].radius).toBe(14);
 
   // Modification par l'interface : la marque « modifications en attente ».
   await page.locator('#parcoursStyleSize').fill('15');
@@ -179,12 +185,10 @@ test('cycle du thème : charger, modifier, sauvegarder, recharger — trajet pri
   // sauvegardée dans les contrôles comme sur le plan.
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.mygcflowReady === true);
-  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 30_000 });
   expect(await page.evaluate(() => window.profileManager?.currentProfile?.name)).toBe('CycleTest');
   await openStyleSubtab(page, '#tabPoints');
   await expect(page.locator('#parcoursStyleSize')).toHaveValue('15');
-  snap = await snapshot(page);
-  expect(snap.stopStyles[day2[0]].radius).toBe(15);
 
   // Côté serveur : la taille est écrite, le trajet du mode principal intact.
   const saved = await page.evaluate(async () => (await fetch('/api/profiles/CycleTest')).json());
@@ -210,6 +214,85 @@ test('cycle du thème : charger, modifier, sauvegarder, recharger — trajet pri
 
 // Rendu unique : le plan au repos et la lecture dessinent les étapes de la
 // même façon — pastilles du parcours, ou points du thème avec le numéro à côté.
+test('réglages de style propres à chaque parcours, défaut du thème ailleurs', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openStyleSubtab(page, '#tabParcoursTrail');
+
+  // Couleur du trait posée avec le parcours ouvert : surcharge du parcours,
+  // le thème n'est pas touché (aucune modification en attente).
+  await page.locator('#parcoursStyleTrailColor').fill('#ff0000');
+  await page.locator('#parcoursStyleTrailColor').blur();
+  await expect.poll(async () => (await snapshot(page)).trail?.solid).toBe('#ff0000');
+  const first = (await (await request.get('/api/parcours')).json()).parcours[0];
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${first.id}`)).json()).parcours.style)
+    .toEqual({ trail_color: '#ff0000' });
+  expect(await page.evaluate(() => window.profileManager?.hasUnsavedChanges ?? null)).toBe(false);
+
+  // Cartons : même régime — une case décochée part dans les surcharges du
+  // parcours, sans toucher le thème.
+  await openStyleSubtab(page, '#tabParcoursCards');
+  const dayGap = page.locator('#parcoursCardsDayGap');
+  await expect(dayGap).toBeChecked();
+  await dayGap.uncheck();
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${first.id}`)).json()).parcours.cards)
+    .toEqual({ day_gap: false });
+  expect(await page.evaluate(() => window.profileManager?.hasUnsavedChanges ?? null)).toBe(false);
+
+  // Un second parcours n'a aucune surcharge : le contrôle revient au défaut
+  // du thème — la couleur du premier ne fuite pas.
+  const second = await createWeekend(request, 'Escapade');
+  await openParcoursPage(page);
+  await openFromList(page, 'Escapade');
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await openStyleSubtab(page, '#tabParcoursTrail');
+  await expect(page.locator('#parcoursStyleTrailColor')).toHaveValue('#00b8d4');
+  expect((await (await request.get(`/api/parcours/${second.id}`)).json()).parcours.style).toEqual({});
+  await openStyleSubtab(page, '#tabParcoursCards');
+  await expect(page.locator('#parcoursCardsDayGap')).toBeChecked();
+
+  // Rouvert, le premier retrouve sa couleur — contrôle et rendu.
+  await openFromList(page, 'Week-end');
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await openStyleSubtab(page, '#tabParcoursTrail');
+  await expect(page.locator('#parcoursStyleTrailColor')).toHaveValue('#ff0000');
+  await expect.poll(async () => (await snapshot(page)).trail?.solid).toBe('#ff0000');
+  await openStyleSubtab(page, '#tabParcoursCards');
+  await expect(page.locator('#parcoursCardsDayGap')).not.toBeChecked();
+
+  // Revenir exactement au défaut du thème retire la surcharge — le parcours
+  // suit à nouveau le thème.
+  await openStyleSubtab(page, '#tabParcoursTrail');
+  await page.locator('#parcoursStyleTrailColor').fill('#00b8d4');
+  await page.locator('#parcoursStyleTrailColor').blur();
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${first.id}`)).json()).parcours.style)
+    .toEqual({});
+  expect(errors).toEqual([]);
+});
+
+test('réglage en attente vidé sur le parcours quitté au changement de parcours', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const second = await createWeekend(request, 'Escapade');
+  await openReady(page);
+  await openFromList(page, 'Week-end');
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await openStyleSubtab(page, '#tabParcoursTrail');
+  const first = (await (await request.get('/api/parcours')).json()).parcours
+    .find((p) => p.name === 'Week-end');
+
+  // Couleur posée puis changement de parcours aussitôt — dans la fenêtre
+  // des 500 ms de regroupement. Le vidage doit écrire sur le parcours
+  // quitté, pas sur le nouveau.
+  await page.locator('#parcoursStyleTrailColor').fill('#ff0000');
+  await page.locator('#parcoursStyleTrailColor').blur();
+  await openFromList(page, 'Escapade');
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${first.id}`)).json()).parcours.style)
+    .toEqual({ trail_color: '#ff0000' });
+  expect((await (await request.get(`/api/parcours/${second.id}`)).json()).parcours.style).toEqual({});
+  expect(errors).toEqual([]);
+});
+
 test('rendu des étapes : pastilles ou points du thème, identique au repos et en lecture', async ({ page }) => {
   const errors = collectErrors(page);
   let snap = await openReady(page);

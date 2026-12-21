@@ -63,9 +63,18 @@ const CONTROLS = Object.freeze({
 
 const el = (id) => document.getElementById(id);
 
+// Clés artistiques conservées par parcours (surcharges éparses du parcours
+// ouvert, défaut = la préférence globale) — même liste que SURVOL3D_ARTISTIC
+// de settings_manager.py. `enabled`, `prepare` et `hold_tiles` — bascule de
+// vue et performance de l'aperçu — restent des préférences techniques
+// globales, écrites dans la préférence même quand un parcours est ouvert.
+const ARTISTIC_KEYS = Object.freeze(['basemap', 'terrain', 'exaggeration', 'hillshade', 'sky',
+    'lighting', 'pitch', 'zoom', 'auto_zoom', 'orientation', 'globe']);
+
 // deps : { getMap() (carte OpenLayers), getState() → { timeline, ordered,
 // msPerQuantum }, getStyle() (points.parcours_style normalisé),
-// saveSettings(patch), isRecording(), t }
+// saveSettings(patch), isRecording(), parcoursSelected(),
+// saveParcoursSurvol3d(patch), t }
 export function createParcours3d(deps) {
     let active = false;
     let entering = null;
@@ -119,10 +128,15 @@ export function createParcours3d(deps) {
     // restée à 30° après 30 → 0). Seul ce module écrit `survol3d`, et
     // toujours le bloc complet : le miroir ne peut pas rater une clé.
     let mirror = null;
-    const settings = () => {
+    // Surcharges artistiques du parcours ouvert (éparses, décodées du
+    // parcours par parcours_data.js) : posées sur la préférence globale,
+    // qui sert de défaut. Réécrites à l'ouverture d'un parcours.
+    let parcoursOverrides = {};
+    const globalSettings = () => {
         if (!mirror) mirror = { ...(window.userSettings?.survol3d || {}) };
         return { ...mirror };
     };
+    const settings = () => ({ ...globalSettings(), ...parcoursOverrides });
     const exaggeration = () => (settings().terrain ? Number(settings().exaggeration) || 1 : 0);
 
     // « Automatique » : photos aériennes IGN si toutes les étapes comptées
@@ -1180,10 +1194,48 @@ export function createParcours3d(deps) {
     // modifications de la clé précédente.
     const saveDebounced = makeDebouncedSettingsSaver(500);
 
+    // Écriture d'un patch de réglages. Les clés techniques (`enabled`,
+    // `prepare`, `hold_tiles`) vont toujours dans la préférence globale,
+    // qui porte le bloc complet — la fusion des écritures regroupées est
+    // superficielle. Les clés artistiques rejoignent les surcharges éparses
+    // du parcours ouvert ; sans parcours ouvert, elles écrivent le défaut
+    // global comme avant.
     function save(patch) {
-        mirror = { ...settings(), ...patch };
-        if (window.userSettings) window.userSettings.survol3d = { ...mirror };
-        saveDebounced({ survol3d: { ...mirror } });
+        const artistic = {};
+        const global = {};
+        for (const [key, value] of Object.entries(patch)) {
+            if (ARTISTIC_KEYS.includes(key) && deps.parcoursSelected?.()) artistic[key] = value;
+            else global[key] = value;
+        }
+        if (Object.keys(global).length) {
+            mirror = { ...globalSettings(), ...global };
+            if (window.userSettings) window.userSettings.survol3d = { ...mirror };
+            saveDebounced({ survol3d: { ...mirror } });
+        }
+        if (Object.keys(artistic).length) {
+            // Une clé revenue exactement au défaut global est retirée des
+            // surcharges : le parcours suit à nouveau la préférence — même
+            // régime que le style et les cartons.
+            const next = { ...parcoursOverrides };
+            const base = globalSettings();
+            for (const [key, value] of Object.entries(artistic)) {
+                if (JSON.stringify(value) === JSON.stringify(base[key])) delete next[key];
+                else next[key] = value;
+            }
+            parcoursOverrides = next;
+            deps.saveParcoursSurvol3d?.(next);
+        }
+    }
+
+    // Ouverture ou fermeture d'un parcours : les surcharges artistiques sont
+    // remplacées — contrôles, carte au repos et caméra suivent les valeurs
+    // effectives, comme après un réglage à la main.
+    function setParcoursOverrides(overrides) {
+        parcoursOverrides = overrides && typeof overrides === 'object' ? { ...overrides } : {};
+        showSettings();
+        if (!survolMap) return;
+        applySettings();
+        rebuildCameraSoon();
     }
 
     function readControl(key) {
@@ -1449,6 +1501,7 @@ export function createParcours3d(deps) {
         enter,
         exit,
         setEnabled,
+        setParcoursOverrides,
         active: () => active,
         frame,
         rest,

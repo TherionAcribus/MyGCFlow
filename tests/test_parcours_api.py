@@ -164,6 +164,50 @@ class CrudTests(_Base):
             body = self.patch(f"/api/parcours/{pid}", payload)
             self.assertEqual(body.get_json()["parcours"]["playback"], {})
 
+    def test_artistic_overrides(self):
+        # Réglages artistiques propres au parcours (ergonomie 3D, lot 4) :
+        # JSON épars comme `playback` — style et cartons (défaut : thème),
+        # clés artistiques de la vue 3D seulement (défaut : préférence
+        # globale). Copie et couple export/import les gardent.
+        pid = self.create()["id"]
+        got = self.get(f"/api/parcours/{pid}").get_json()["parcours"]
+        self.assertEqual(got["style"], {})
+        self.assertEqual(got["cards"], {})
+        self.assertEqual(got["survol3d"], {})
+
+        body = self.patch(f"/api/parcours/{pid}", {
+            "style": {"trail_color": "#FF0000", "size": 999, "bogus": 1},
+            "cards": {"position": "tl", "unknown": 2},
+            "survol3d": {"pitch": 55, "zoom": 99, "globe": True,
+                         "prepare": "full", "hold_tiles": False, "enabled": True},
+        })
+        self.assertEqual(body.status_code, 200)
+        out = body.get_json()["parcours"]
+        # Bornés et normalisés ; les clés inconnues tombent.
+        self.assertEqual(out["style"], {"trail_color": "#ff0000", "size": 18})
+        # Les clés techniques de la vue 3D ne peuvent pas être conservées
+        # par parcours : elles restent des préférences globales.
+        self.assertEqual(out["survol3d"], {"pitch": 55, "zoom": 18.0, "globe": True})
+        self.assertNotIn("unknown", out["cards"])
+
+        listing = self.get("/api/parcours").get_json()
+        self.assertEqual(listing["parcours"][0]["survol3d"]["pitch"], 55)
+
+        copy = self.post(f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
+        self.assertEqual(copy["style"]["trail_color"], "#ff0000")
+        self.assertEqual(copy["survol3d"]["zoom"], 18.0)
+        exported = self.get(f"/api/parcours/{pid}/export").get_json()
+        self.assertEqual(exported["parcours"]["survol3d"]["pitch"], 55)
+        imported = self.post("/api/parcours/import", exported).get_json()["parcours"]
+        self.assertEqual(imported["style"], {"trail_color": "#ff0000", "size": 18})
+        self.assertEqual(imported["survol3d"], {"pitch": 55, "zoom": 18.0, "globe": True})
+
+        # Patch vide ou valeur non dict : toutes les surcharges tombent.
+        for key in ("style", "cards", "survol3d"):
+            for payload in ({key: {}}, {key: "rien"}):
+                body = self.patch(f"/api/parcours/{pid}", payload)
+                self.assertEqual(body.get_json()["parcours"][key], {})
+
     def test_photo_display_overrides(self):
         # Affichage des photos propre au parcours : comme `playback`, JSON
         # épars validé avec les domaines de la préférence globale.

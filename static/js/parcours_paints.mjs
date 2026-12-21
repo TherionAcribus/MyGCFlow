@@ -52,12 +52,20 @@ export function createParcoursPaints(deps) {
     // Style et le chargement d'un thème le REMPLACENT, ils ne le modifient pas
     // en place — avec les styles OpenLayers qui en découlent (`cache`), refaits
     // au changement.
-    let styleMemo = { raw: undefined, value: null, cache: new Map() };
+    let styleMemo = { raw: undefined, overrides: undefined, value: null, cache: new Map() };
 
+    // Le style effectif pose les surcharges éparses du parcours ouvert (lot
+    // 4 de l'ergonomie 3D) sur le bloc du thème, qui sert de défaut — objets
+    // remplacés, jamais modifiés en place : la mémoïsation compare leurs
+    // identités.
     function stopStyle() {
         const raw = deps.getPoint()?.parcoursStyle;
-        if (styleMemo.raw !== raw || !styleMemo.value) {
-            styleMemo = { raw, value: normalizeParcoursStyle(raw), cache: new Map() };
+        const overrides = deps.getStyleOverrides?.() || null;
+        if (styleMemo.raw !== raw || styleMemo.overrides !== overrides || !styleMemo.value) {
+            const base = normalizeParcoursStyle(raw);
+            const value = overrides && Object.keys(overrides).length
+                ? normalizeParcoursStyle(overrides, base) : base;
+            styleMemo = { raw, overrides, value, cache: new Map() };
         }
         return styleMemo.value;
     }
@@ -75,11 +83,19 @@ export function createParcoursPaints(deps) {
 
     // Cartons de la lecture : bloc du thème `points.parcours_cards`
     // (parcours_cards.mjs), même contrat.
-    let cardsMemo = { raw: undefined, value: null };
+    let cardsMemo = { raw: undefined, overrides: undefined, value: null };
 
     function cardsSettings() {
         const raw = deps.getPoint()?.parcoursCards;
-        if (cardsMemo.raw !== raw || !cardsMemo.value) cardsMemo = { raw, value: normalizeParcoursCards(raw) };
+        const overrides = deps.getCardsOverrides?.() || null;
+        if (cardsMemo.raw !== raw || cardsMemo.overrides !== overrides || !cardsMemo.value) {
+            const base = normalizeParcoursCards(raw);
+            cardsMemo = {
+                raw, overrides,
+                value: overrides && Object.keys(overrides).length
+                    ? normalizeParcoursCards(overrides, base) : base,
+            };
+        }
         return cardsMemo.value;
     }
 

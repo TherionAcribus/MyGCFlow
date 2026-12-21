@@ -34,7 +34,7 @@ const THUMB_FRAME_W = 520;
 // deps : { getCards, getInfo, commitCards, previewLines(kind), cardsOn(),
 //          showPlayback(), showOnMap(kind) }
 // getCards() → réglages normalisés courants ; getInfo() → fiche des caches
-// normalisée (couleurs reprises) ; commitCards(cards) écrit dans le thème,
+// normalisée (couleurs reprises) ; commitCards(cards) écrit dans les surcharges du parcours ouvert (le thème sans parcours ouvert),
 // resynchronise les contrôles et redessine ; previewLines(kind) → lignes
 // réelles du parcours ouvert (cardLines) ou null ; cardsOn() → réglage de
 // lecture « Nuit et carton » ; showPlayback() amène à ce réglage ;

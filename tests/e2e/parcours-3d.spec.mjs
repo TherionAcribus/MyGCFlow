@@ -51,6 +51,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const RUNTIME = process.env.MYGCFLOW_E2E_RUNTIME;
 const mp4Names = () => { try { return readdirSync(path.join(RUNTIME, 'video')).filter((n) => n.endsWith('.mp4')); } catch (_) { return []; } };
 const savedSurvol = async (request) => (await (await request.get('/api/settings')).json()).survol3d;
+// Surcharges artistiques 3D propres au parcours ouvert (ergonomie 3D, lot 4) :
+// un réglage artistique posé par l'interface avec un parcours ouvert s'y
+// enregistre — la préférence globale ne sert alors que de défaut.
+const savedParcoursSurvol = async (request) => {
+  const body = await (await request.get('/api/parcours')).json();
+  return body?.parcours?.[0]?.survol3d || {};
+};
 
 test.describe('page Parcours, vue 3D', () => {
   test.beforeEach(async ({ request }) => { await cleanUp(request); });
@@ -126,7 +133,7 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await hiddenProp(page, 'parcours2dMapSettings')).toBe(true);
     expect(await hiddenProp(page, 'parcours3dPreviewSettings')).toBe(false);
     await page.locator('#p3dOrientation').selectOption('north');
-    await expect.poll(async () => (await savedSurvol(request)).orientation).toBe('north');
+    await expect.poll(async () => (await savedParcoursSurvol(request)).orientation).toBe('north');
 
     // Entrée « préparation » : retour au sous-onglet Rythme, sur le bloc 3D.
     await page.locator('#btnParcours3dQuick').click();
@@ -543,7 +550,9 @@ test.describe('page Parcours, vue 3D', () => {
     let settingsPuts = 0;
     page.on('request', (req) => {
       if (req.url().includes('/api/parcours/elevation')) elevationPosts += 1;
-      if (req.url().includes('/api/settings') && req.method() === 'PUT') settingsPuts += 1;
+      // Parcours ouvert : les réglages artistiques s'y enregistrent (PATCH),
+      // non dans la préférence globale (lot 4).
+      if (req.method() === 'PATCH' && /\/api\/parcours\/\d+(\?|$)/.test(req.url())) settingsPuts += 1;
     });
     await openParcoursPage(page);
     await page.locator('#btnParcours3d').click();
@@ -572,7 +581,7 @@ test.describe('page Parcours, vue 3D', () => {
     expect(settingsPuts).toBeLessThanOrEqual(2);
     expect(elevationPosts).toBeLessThanOrEqual(3);
     // La valeur finale est bien celle enregistrée et appliquée.
-    await expect.poll(async () => (await savedSurvol(request))?.zoom ?? null, { timeout: 10_000 }).toBe(17.5);
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.zoom ?? null, { timeout: 10_000 }).toBe(17.5);
     expect(errors).toEqual([]);
   });
 
@@ -609,7 +618,7 @@ test.describe('page Parcours, vue 3D', () => {
     // l'ignorait et la caméra restait à 62°.
     await setPitch(0);
     await expect.poll(async () => (await view3d(page)).camera?.pitch ?? -1, { timeout: 15_000 }).toBeCloseTo(0, 0);
-    await expect.poll(async () => (await savedSurvol(request))?.pitch ?? null, { timeout: 10_000 }).toBe(0);
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch ?? null, { timeout: 10_000 }).toBe(0);
     await page.locator('#btnQuickStop').click();
     expect(errors).toEqual([]);
   });
@@ -646,8 +655,8 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await page.locator('#p3dOrientation').inputValue()).toBe('north');
     expect(await page.locator('#p3dAutoZoom').isChecked()).toBe(true);
     expect(await page.locator('#p3dPitchOut').textContent()).toContain('70');
-    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(70);
-    expect((await savedSurvol(request))?.orientation).toBe('north');
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch, { timeout: 10_000 }).toBe(70);
+    expect((await savedParcoursSurvol(request))?.orientation).toBe('north');
 
     // Ajustement à la main qui s'en écarte : plus aucun préréglage enfoncé,
     // la mention « Personnalisé » paraît.
@@ -658,7 +667,7 @@ test.describe('page Parcours, vue 3D', () => {
     });
     await expect(preset('panorama')).not.toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeVisible();
-    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(63);
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch, { timeout: 10_000 }).toBe(63);
 
     // Revenir exactement sur les valeurs d'un préréglage le retrouve.
     await page.evaluate(() => {
@@ -671,16 +680,20 @@ test.describe('page Parcours, vue 3D', () => {
 
     // Réinitialiser : retour aux défauts — que Cinéma porte, la carte est
     // retrouvée enfoncée. Les autres familles (fond, relief) ne sont pas
-    // touchées : le réglage du fond n'est pas réécrit.
+    // touchées : le réglage du fond n'est pas réécrit. Revenues exactement
+    // au défaut global, les quatre clés sont retirées des surcharges — le
+    // parcours suit à nouveau la préférence (lot 4).
     const basemapBefore = (await savedSurvol(request))?.basemap;
+    expect((await savedParcoursSurvol(request))?.basemap).toBe(undefined);
     await page.locator('#btnP3dCameraReset').click();
     expect(await page.locator('#p3dPitch').inputValue()).toBe('62');
     expect(await page.locator('#p3dZoom').inputValue()).toBe('15.5');
     expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
     await expect(preset('cinema')).toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeHidden();
-    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(62);
+    await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 }).toEqual({});
     expect((await savedSurvol(request))?.basemap).toBe(basemapBefore ?? undefined);
+    expect((await savedParcoursSurvol(request))?.basemap).toBe(undefined);
     expect(errors).toEqual([]);
   });
 
@@ -1494,7 +1507,7 @@ test.describe('page Parcours, vue 3D', () => {
     // dans Style › Cartes (réorganisation ergonomique, lot 1).
     await openStyleMapTab(page);
     await page.locator('#p3dGlobe').check();
-    await expect.poll(async () => (await (await request.get('/api/settings')).json()).survol3d.globe).toBe(true);
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.globe).toBe(true);
     await expect.poll(async () => (await view3d(page)).projection).toBe('globe');
     await page.locator('#p3dGlobe').uncheck();
     await expect.poll(async () => (await view3d(page)).projection).toBe('mercator');

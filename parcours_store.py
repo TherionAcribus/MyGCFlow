@@ -31,6 +31,9 @@ from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               PARCOURS_TITLE_SOURCES,
                               clean_parcours_photo_display_value,
                               clean_parcours_title_text)
+from settings_manager import clean_survol3d_sparse
+from parcours_style import clean_parcours_style_sparse
+from parcours_cards import clean_parcours_cards_sparse
 
 NAME_MAX_LENGTH = 80
 # Format pensé pour des sorties courtes : au-delà, l'animation cache par cache
@@ -158,6 +161,32 @@ def _photo_display_in(value) -> str | None:
     return json.dumps(kept) if kept else None
 
 
+# Réglages artistiques propres au parcours (ergonomie 3D, lot 4) : colonnes
+# `style`, `cards` (défaut = blocs du thème) et `survol3d` (défaut =
+# préférence globale ; clés artistiques seulement, la préparation et le
+# ralentissement de l'aperçu restent techniques et globaux). Même principe
+# épars que `playback`.
+def _sparse_out(raw) -> dict:
+    return _playback_out(raw)
+
+
+def _sparse_in(value, clean) -> str | None:
+    kept = clean(value)
+    return json.dumps(kept) if kept else None
+
+
+def _style_in(value) -> str | None:
+    return _sparse_in(value, clean_parcours_style_sparse)
+
+
+def _cards_in(value) -> str | None:
+    return _sparse_in(value, clean_parcours_cards_sparse)
+
+
+def _survol3d_in(value) -> str | None:
+    return _sparse_in(value, clean_survol3d_sparse)
+
+
 def to_dict(parcours: Parcours) -> dict:
     return {
         'id': parcours.id,
@@ -170,6 +199,9 @@ def to_dict(parcours: Parcours) -> dict:
         'utc_offset_minutes': parcours.utc_offset_minutes,
         'playback': _playback_out(parcours.playback),
         'photo_display': _photo_display_out(parcours.photo_display),
+        'style': _sparse_out(parcours.style),
+        'cards': _sparse_out(parcours.cards),
+        'survol3d': _sparse_out(parcours.survol3d),
         'created_at': parcours.created_at.isoformat() if parcours.created_at else None,
         'updated_at': parcours.updated_at.isoformat() if parcours.updated_at else None,
     }
@@ -342,6 +374,12 @@ def update(session, parcours_id: int, data: dict) -> Parcours:
         row.playback = _playback_in(data['playback'])
     if 'photo_display' in data:
         row.photo_display = _photo_display_in(data['photo_display'])
+    if 'style' in data:
+        row.style = _style_in(data['style'])
+    if 'cards' in data:
+        row.cards = _cards_in(data['cards'])
+    if 'survol3d' in data:
+        row.survol3d = _survol3d_in(data['survol3d'])
     row.updated_at = datetime.now()
     session.commit()
     return row
@@ -445,6 +483,9 @@ def duplicate(session, parcours_id: int) -> Parcours:
         utc_offset_minutes=src.utc_offset_minutes,
         playback=src.playback,
         photo_display=src.photo_display,
+        style=src.style,
+        cards=src.cards,
+        survol3d=src.survol3d,
         created_at=now,
         updated_at=now,
     )
@@ -496,6 +537,9 @@ def export_payload(session, parcours_id: int) -> dict:
             'utc_offset_minutes': parcours.utc_offset_minutes,
             'playback': _playback_out(parcours.playback),
             'photo_display': _photo_display_out(parcours.photo_display),
+            'style': _sparse_out(parcours.style),
+            'cards': _sparse_out(parcours.cards),
+            'survol3d': _sparse_out(parcours.survol3d),
         },
         'overrides': [override_to_dict(row) for row in
                       session.query(ParcoursOverride).filter_by(parcours_id=parcours.id)],
@@ -547,6 +591,9 @@ def _import_core(session, data: dict) -> tuple:
         utc_offset_minutes=_utc_offset(p.get('utc_offset_minutes')),
         playback=_playback_in(p.get('playback')),
         photo_display=_photo_display_in(p.get('photo_display')),
+        style=_style_in(p.get('style')),
+        cards=_cards_in(p.get('cards')),
+        survol3d=_survol3d_in(p.get('survol3d')),
         created_at=now,
         updated_at=now,
     )

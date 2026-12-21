@@ -1,11 +1,11 @@
-{% from '_scope_badges.html' import profile_scope_badge with context %}
+{% from '_scope_badges.html' import parcours_scope_badge with context %}
 <!-- Page Parcours : cartons de la lecture — ouverture, journées, fin — ce
      qu'ils disent et leur apparence (points.parcours_cards du thème,
      parcours_cards.mjs, docs/parcours.md « Cartons »). Piloté par
      parcours_cards_ui.mjs (bindParcoursStyle de parcours_data.js). -->
 <div id="parcoursCards">
     <h5 class="gc-section-title">
-        <i class="ti ti-layout-navbar text-muted me-1"></i>{{ _("Cartons") }}{{ profile_scope_badge() }}
+        <i class="ti ti-layout-navbar text-muted me-1"></i>{{ _("Cartons") }}{{ parcours_scope_badge() }}
     </h5>
 
     <div id="parcoursCardsOffAlert" class="alert alert-info py-2 px-3 mb-3 small" hidden>
@@ -188,7 +188,7 @@
                     <div class="col-12 col-md-4">
                         <label class="form-label" for="parcoursCardsBackgroundOpacity">{{ _("Opacité du fond") }}</label>
                         <div class="vector-slider-container">
-                            <input id="parcoursCardsBackgroundOpacity" type="range" min="0" max="100" step="5" value="82" class="form-range vector-slider">
+                            <input id="parcoursCardsBackgroundOpacity" type="range" min="0" max="100" step="1" value="82" class="form-range vector-slider">
                             <span id="parcoursCardsBackgroundOpacityValue" class="vector-slider-value">82%</span>
                         </div>
                     </div>

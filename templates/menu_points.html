@@ -1,4 +1,4 @@
-{% from '_scope_badges.html' import profile_scope_badge with context %}
+{% from '_scope_badges.html' import profile_scope_badge, parcours_scope_badge with context %}
 {#- Blocs du graphisme des points, partagés : les autres pages les posent dans
     le bloc « Graphisme des points » ; /parcours dans sa carte « Étapes du
     parcours », sous le choix de l'apparence (parcours_style_ui.mjs). -#}
@@ -284,7 +284,7 @@
     <div id="parcoursStopsCard" class="card mb-3">
         <div class="card-header">
             <h6 class="card-title m-0">
-                <i class="ti ti-map-pins text-muted me-1"></i>{{ _("Étapes du parcours") }}{{ profile_scope_badge() }}
+                <i class="ti ti-map-pins text-muted me-1"></i>{{ _("Étapes du parcours") }}{{ parcours_scope_badge() }}
             </h6>
         </div>
         <div class="card-body">

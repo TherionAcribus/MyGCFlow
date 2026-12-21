@@ -49,11 +49,26 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 
 ## Réglages
 
-Préférence globale `survol3d`. Les réglages sont répartis selon leur famille
-et ne sont visibles qu'en vue 3D ; les réglages de carte et de caméra propres
-à la 2D sont alors masqués, tandis que ceux de style encore non repris par la
-3D restent visibles avec une mention explicite. Le menu rapide de la pilule
-de bascule mène à chaque famille sans avoir à chercher son emplacement.
+Les réglages se divisent en deux portées (ergonomie 3D, lot 4 — comme les
+réglages de lecture) :
+
+- les clés **artistiques** — fond de carte, relief, intensité, ombrage, ciel,
+  éclairage, inclinaison, zoom, zoom automatique, orientation, globe — sont
+  propres à chaque parcours : elles s'enregistrent dans les surcharges
+  éparses `survol3d` du parcours ouvert, posées sur la préférence globale
+  `survol3d` qui sert de défaut. Une clé revenue exactement au défaut est
+  retirée des surcharges : le parcours suit à nouveau la préférence.
+  Sans parcours ouvert, l'écriture va dans la préférence globale. Copie,
+  export et import du parcours les portent ;
+- les clés **techniques** — bascule 2D/3D, préparation de l'aperçu,
+  ralentissement tant que des zones sont vides — restent des préférences
+  globales, indépendantes du parcours.
+
+Les réglages sont répartis selon leur famille et ne sont visibles qu'en vue
+3D ; les réglages de carte et de caméra propres à la 2D sont alors masqués,
+tandis que ceux de style encore non repris par la 3D restent visibles avec
+une mention explicite. Le menu rapide de la pilule de bascule mène à chaque
+famille sans avoir à chercher son emplacement.
 
 | Emplacement | Réglage | Effet |
 | --- | --- | --- |

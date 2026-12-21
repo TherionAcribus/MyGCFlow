@@ -1054,24 +1054,51 @@ _SURVOL3D_NUMBERS = {
 }
 
 
+# Clés artistiques de la vue 3D, conservées par parcours (surcharges éparses
+# du parcours, défaut = la préférence globale). `enabled`, `prepare` et
+# `hold_tiles` — bascule de vue et performance de l'aperçu — restent des
+# préférences techniques globales.
+SURVOL3D_ARTISTIC = ("basemap", "terrain", "exaggeration", "hillshade", "sky",
+                     "lighting", "pitch", "zoom", "auto_zoom", "orientation", "globe")
+
+
+def _clean_survol3d_value(key, item):
+    if key == "prepare" and isinstance(item, bool):
+        # Préférence booléenne historique : cochée = préparation complète,
+        # décochée = l'utilisateur voulait démarrer vite.
+        item = "full" if item else "quick"
+    if key in _SURVOL3D_CHOICES:
+        return item if item in _SURVOL3D_CHOICES[key] else None
+    if key in _SURVOL3D_FLAGS:
+        return item if isinstance(item, bool) else None
+    if key in _SURVOL3D_NUMBERS:
+        (low, high), cast = _SURVOL3D_NUMBERS[key]
+        if isinstance(item, bool) or not isinstance(item, (int, float)) or item != item:
+            return None
+        return cast(min(high, max(low, item)))
+    return None
+
+
+def clean_survol3d_sparse(value) -> dict | None:
+    """Surcharges artistiques éparses d'un parcours : seules les clés
+    artistiques valides sont gardées, en forme normalisée ; rien de valable
+    → None (le parcours suit alors la préférence globale)."""
+    if not isinstance(value, dict):
+        return None
+    kept = {}
+    for key, item in value.items():
+        if key not in SURVOL3D_ARTISTIC:
+            continue
+        clean = _clean_survol3d_value(key, item)
+        if clean is not None:
+            kept[key] = clean
+    return kept or None
+
+
 def coerce_survol3d(value, current: dict | None = None) -> dict:
     """Réglages du survol 3D : patch partiel, valeur invalide → valeur
     courante (sinon défaut). Nombres bornés."""
-    def clean(key, item):
-        if key == "prepare" and isinstance(item, bool):
-            # Préférence booléenne historique : cochée = préparation complète,
-            # décochée = l'utilisateur voulait démarrer vite.
-            item = "full" if item else "quick"
-        if key in _SURVOL3D_CHOICES:
-            return item if item in _SURVOL3D_CHOICES[key] else None
-        if key in _SURVOL3D_FLAGS:
-            return item if isinstance(item, bool) else None
-        if key in _SURVOL3D_NUMBERS:
-            (low, high), cast = _SURVOL3D_NUMBERS[key]
-            if isinstance(item, bool) or not isinstance(item, (int, float)) or item != item:
-                return None
-            return cast(min(high, max(low, item)))
-        return None
+    clean = _clean_survol3d_value
 
     base = current if isinstance(current, dict) else {}
     out = {}

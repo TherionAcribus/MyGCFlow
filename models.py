@@ -321,6 +321,16 @@ class Parcours(db.Model):
     # Affichage des photos propre au parcours : même principe, défaut global
     # `parcours_photo_display`. NULL : aucune surcharge.
     photo_display = db.Column(db.Text)
+    # Réglages artistiques propres au parcours (lot 4 de l'ergonomie 3D) :
+    # JSON épars des clés explicitement réglées. `style` : apparence des
+    # étapes et du trait (défaut = bloc `points.parcours_style` du thème) ;
+    # `cards` : cartons (défaut = bloc `points.parcours_cards` du thème) ;
+    # `survol3d` : clés artistiques de la vue 3D seulement — la préparation
+    # et le ralentissement de l'aperçu restent des préférences techniques
+    # globales (défaut = préférence `survol3d`). NULL : aucune surcharge.
+    style = db.Column(db.Text)
+    cards = db.Column(db.Text)
+    survol3d = db.Column(db.Text)
     created_at = db.Column(db.DateTime)
     updated_at = db.Column(db.DateTime)
 

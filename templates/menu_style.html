@@ -1,4 +1,4 @@
-{% from '_scope_badges.html' import profile_scope_badge, global_scope_badge with context %}
+{% from '_scope_badges.html' import profile_scope_badge, global_scope_badge, parcours_scope_badge with context %}
 <!-- Onglet Style : Carte, Points, Flash, Trajet, Titres -->
 <div id="style" class="col-12 tab-pane fade">
     <div class="row g-3">
@@ -250,7 +250,7 @@
                              seulement en vue 3D (syncButton de parcours_3d.js). -->
                         <div id="parcours3dMapSettings" hidden>
                             <h6 class="gc-section-title">
-                                <i class="ti ti-cube text-muted me-1"></i>{{ _("Cartes de la vue 3D") }}{{ global_scope_badge() }}
+                                <i class="ti ti-cube text-muted me-1"></i>{{ _("Cartes de la vue 3D") }}{{ parcours_scope_badge() }}
                             </h6>
                             <div class="row g-2">
                                 <div class="col-12 col-md-6">

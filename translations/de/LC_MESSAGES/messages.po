@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 08:21+0100\n"
+"POT-Creation-Date: 2026-12-21 09:44+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -767,7 +767,7 @@ msgstr "Deaktiviert"
 msgid "Archivée"
 msgstr "Archiviert"
 
-#: settings_manager.py:164 settings_manager.py:1328 static/js/profiles.js:2292
+#: settings_manager.py:164 settings_manager.py:1355 static/js/profiles.js:2292
 msgid "Ma carte de géocaching"
 msgstr "Meine Geocaching-Karte"
 
@@ -780,7 +780,7 @@ msgstr ""
 "Die Designdatei „%(name)s“ ist nicht lesbar und keine gültige "
 "Sicherungskopie konnte wiederhergestellt werden"
 
-#: settings_manager.py:2718
+#: settings_manager.py:2745
 #, python-format
 msgid ""
 "Le nom '%(name)s' ne contient aucun caractère utilisable (au moins une "
@@ -789,45 +789,45 @@ msgstr ""
 "Der Name „%(name)s“ enthält kein verwendbares Zeichen (mindestens ein "
 "Buchstabe oder eine Ziffer ist erforderlich)"
 
-#: blueprints/profiles.py:377 settings_manager.py:2765 settings_manager.py:2834
-#: settings_manager.py:2895
+#: blueprints/profiles.py:377 settings_manager.py:2792 settings_manager.py:2861
+#: settings_manager.py:2922
 #, python-format
 msgid "Thème '%(name)s' introuvable"
 msgstr "Design „%(name)s“ nicht gefunden"
 
-#: settings_manager.py:2775
+#: settings_manager.py:2802
 #, python-format
 msgid "Aucun thème trouvé avec l'UUID: %(uid)s"
 msgstr "Kein Design mit der UUID gefunden: %(uid)s"
 
-#: settings_manager.py:2814 settings_manager.py:2839
+#: settings_manager.py:2841 settings_manager.py:2866
 #, python-format
 msgid "Un thème nommé '%(name)s' existe déjà"
 msgstr "Ein Design mit dem Namen „%(name)s“ existiert bereits"
 
-#: settings_manager.py:2851
+#: settings_manager.py:2878
 #, python-format
 msgid "Thème source '%(name)s' introuvable"
 msgstr "Quelldesign „%(name)s“ nicht gefunden"
 
-#: settings_manager.py:2867
+#: settings_manager.py:2894
 msgid "Mode de thème inconnu"
 msgstr "Unbekannter Design-Modus"
 
-#: settings_manager.py:2870
+#: settings_manager.py:2897
 #, python-format
 msgid "Le thème '%(name)s' appartient déjà à ce mode"
 msgstr "Das Design „%(name)s“ gehört bereits zu diesem Modus"
 
-#: settings_manager.py:2988
+#: settings_manager.py:3015
 msgid "Payload invalide"
 msgstr "Ungültige Nutzdaten"
 
-#: settings_manager.py:2991
+#: settings_manager.py:3018
 msgid "Fichier de thème invalide (détrompeur manquant)"
 msgstr "Ungültige Designdatei (Kennung fehlt)"
 
-#: settings_manager.py:2995
+#: settings_manager.py:3022
 msgid "Section 'profile' manquante"
 msgstr "Abschnitt „profile“ fehlt"
 
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:829 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:843 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:934 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -6343,7 +6343,7 @@ msgstr ""
 msgid "${n} mois"
 msgstr "${n} Monate"
 
-#: static/js/evolution_data.js:1740 static/js/parcours_data.js:1115
+#: static/js/evolution_data.js:1740 static/js/parcours_data.js:1187
 #: static/js/parcours_list.mjs:134 static/js/parcours_list.mjs:642
 #: static/js/parcours_stops_panel.mjs:379 static/js/stats_panels.js:1838
 #: static/js/ui.js:7651
@@ -8259,7 +8259,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:710
+#: static/js/parcours_3d.js:724
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8269,51 +8269,51 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:761
+#: static/js/parcours_3d.js:775
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:811
+#: static/js/parcours_3d.js:825
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:824
+#: static/js/parcours_3d.js:838
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:848
+#: static/js/parcours_3d.js:862
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} Positionen — noch ~${left} s"
 
-#: static/js/parcours_3d.js:849
+#: static/js/parcours_3d.js:863
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} Positionen"
 
-#: static/js/parcours_3d.js:919 static/js/parcours_3d.js:1369
+#: static/js/parcours_3d.js:933 static/js/parcours_3d.js:1412
 #: static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:933
+#: static/js/parcours_3d.js:947
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:936
+#: static/js/parcours_3d.js:950
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:978
+#: static/js/parcours_3d.js:992
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:1369
+#: static/js/parcours_3d.js:1412
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
@@ -8323,10 +8323,10 @@ msgstr "Beenden Sie die Wiedergabe, bevor Sie die Tour anpassen."
 
 #: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
 #: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
-#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:455
-#: static/js/parcours_data.js:1295 static/js/parcours_data.js:1631
-#: static/js/parcours_data.js:1994 static/js/parcours_data.js:2179
-#: static/js/parcours_photos_panel.mjs:1875
+#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:470
+#: static/js/parcours_data.js:527 static/js/parcours_data.js:1371
+#: static/js/parcours_data.js:1707 static/js/parcours_data.js:2072
+#: static/js/parcours_data.js:2265 static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
@@ -8574,16 +8574,20 @@ msgstr "${count} Cache-Seiten hinzugefügt oder aktualisiert."
 msgid "Compléter depuis geocaching.com"
 msgstr "Von geocaching.com ergänzen"
 
-#: static/js/parcours_data.js:455
+#: static/js/parcours_data.js:470
+msgid "Les réglages du parcours n’ont pas pu être enregistrés."
+msgstr "Die Einstellungen der Route konnten nicht gespeichert werden."
+
+#: static/js/parcours_data.js:527
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "Die Tour wird nach dem Ende der Animation geöffnet."
 
-#: static/js/parcours_data.js:635
+#: static/js/parcours_data.js:707
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr "Keine Funde in „${name}“ (${range})."
 
-#: static/js/parcours_data.js:639
+#: static/js/parcours_data.js:711
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
@@ -8593,41 +8597,41 @@ msgstr ""
 "Finds-Datei auf der Seite „Meine Geocaches“ erneut oder ändern Sie die "
 "Daten."
 
-#: static/js/parcours_data.js:642
+#: static/js/parcours_data.js:714
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr "Ihr erster Fund ist vom ${date}: Ändern Sie die Daten der Tour."
 
-#: static/js/parcours_data.js:644
+#: static/js/parcours_data.js:716
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Ändern Sie die Daten der Tour, sodass sie Tage mit Funden abdeckt."
 
-#: static/js/parcours_data.js:1091 static/js/parcours_stops_panel.mjs:1395
+#: static/js/parcours_data.js:1163 static/js/parcours_stops_panel.mjs:1395
 msgid "Lire depuis ici"
 msgstr "Ab hier abspielen"
 
-#: static/js/parcours_data.js:1115 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1187 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 msgid "Une journée"
 msgstr "Ein Tag"
 
-#: static/js/parcours_data.js:1198
+#: static/js/parcours_data.js:1274
 msgid "Reprendre le suivi"
 msgstr "Verfolgung fortsetzen"
 
-#: static/js/parcours_data.js:1245
+#: static/js/parcours_data.js:1321
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routen © OpenStreetMap-Mitwirkende, openrouteservice"
 
-#: static/js/parcours_data.js:1246
+#: static/js/parcours_data.js:1322
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routen © OpenStreetMap-Mitwirkende, FOSSGIS"
 
-#: static/js/parcours_data.js:1295
+#: static/js/parcours_data.js:1371
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Wiedergabeeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1562
+#: static/js/parcours_data.js:1638
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -8635,32 +8639,32 @@ msgstr ""
 "Alle Anpassungen dieser Tour rückgängig machen (Reihenfolge, Uhrzeiten, "
 "Tage, Ausschlüsse)? Gesetzte Orte bleiben erhalten."
 
-#: static/js/parcours_data.js:1563
+#: static/js/parcours_data.js:1639
 msgid "Annuler les ajustements"
 msgstr "Anpassungen rückgängig machen"
 
-#: static/js/parcours_data.js:1566
+#: static/js/parcours_data.js:1642
 msgid "Tout annuler"
 msgstr "Alles rückgängig machen"
 
-#: static/js/parcours_data.js:1631
+#: static/js/parcours_data.js:1707
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Die Fotoeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1740
+#: static/js/parcours_data.js:1816
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Foto ${name} im Tab Fotos öffnen"
 
-#: static/js/parcours_data.js:1994
+#: static/js/parcours_data.js:2072
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "Die Fortbewegungsart konnte nicht gespeichert werden."
 
-#: static/js/parcours_data.js:2178
+#: static/js/parcours_data.js:2264
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Öffnen Sie eine Tour, um ihre Texttafeln auf der Karte zu sehen."
 
-#: static/js/parcours_data.js:2179
+#: static/js/parcours_data.js:2265
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -16830,8 +16834,8 @@ msgid ""
 "Réglage du thème actif : appliqué immédiatement, mais conservé seulement "
 "après un clic sur « Sauvegarder » dans la section Thèmes."
 msgstr ""
-"Einstellung des aktiven Designs: wird sofort angewendet, aber erst nach "
-"einem Klick auf „Speichern“ im Abschnitt Designs dauerhaft übernommen."
+"Einstellung des aktiven Themas: sofort angewendet, aber erst nach einem "
+"Klick auf „Thema speichern“ dauerhaft gespeichert."
 
 #: templates/_scope_badges.html:29 templates/guide.html:265
 #: templates/menu_style.html:16
@@ -16843,8 +16847,8 @@ msgid ""
 "Préférence de l'application : enregistrée automatiquement, indépendamment"
 " du thème chargé."
 msgstr ""
-"Einstellung der Anwendung: wird automatisch gespeichert, unabhängig vom "
-"geladenen Design."
+"Anwendungseinstellung: wird automatisch gespeichert, unabhängig vom "
+"geladenen Thema."
 
 #: templates/_scope_badges.html:36
 msgid "Global"
@@ -16852,17 +16856,17 @@ msgstr "Global"
 
 #: templates/_scope_badges.html:42
 msgid ""
-"Enregistré dans le parcours ouvert : chaque parcours garde ses réglages "
-"de lecture. Sans parcours ouvert, la valeur sert de défaut."
+"Enregistré dans le parcours ouvert : chaque parcours garde ses propres "
+"réglages. Sans parcours ouvert, la valeur sert de défaut."
 msgstr ""
 "In der geöffneten Tour gespeichert: Jede Tour behält ihre eigenen "
-"Wiedergabeeinstellungen. Ohne geöffnete Tour dient der Wert als Vorgabe."
+"Einstellungen. Ohne geöffnete Tour dient der Wert als Standard."
 
 #: templates/_scope_badges.html:49
 msgid ""
 "Fonctionnalité expérimentale : comportement en cours de validation, "
 "susceptible d'évoluer."
-msgstr "Experimentelle Funktion: Verhalten wird noch geprüft und kann sich ändern."
+msgstr "Experimentelle Funktion: Verhalten noch in Prüfung, kann sich ändern."
 
 #: templates/_scope_badges.html:50
 msgid "Expérimental"
@@ -29290,4 +29294,50 @@ msgstr "Video erstellen"
 #~ " der Karte den Blick frei; ein "
 #~ "Doppelklick richtet ihn wieder auf die"
 #~ " Route aus."
+
+#~ msgid ""
+#~ "Réglage du thème actif : appliqué "
+#~ "immédiatement, mais conservé seulement après"
+#~ " un clic sur « Sauvegarder » "
+#~ "dans la section Thèmes."
+#~ msgstr ""
+#~ "Einstellung des aktiven Designs: wird "
+#~ "sofort angewendet, aber erst nach einem"
+#~ " Klick auf „Speichern“ im Abschnitt "
+#~ "Designs dauerhaft übernommen."
+
+#~ msgid ""
+#~ "Préférence de l'application : enregistrée "
+#~ "automatiquement, indépendamment du thème "
+#~ "chargé."
+#~ msgstr ""
+#~ "Einstellung der Anwendung: wird automatisch"
+#~ " gespeichert, unabhängig vom geladenen "
+#~ "Design."
+
+#~ msgid "Global"
+#~ msgstr "Global"
+
+#~ msgid ""
+#~ "Enregistré dans le parcours ouvert : "
+#~ "chaque parcours garde ses propres "
+#~ "réglages. Sans parcours ouvert, la "
+#~ "valeur sert de défaut pour les "
+#~ "prochains réglages."
+#~ msgstr ""
+#~ "In der geöffneten Tour gespeichert: Jede"
+#~ " Tour behält ihre eigenen "
+#~ "Wiedergabeeinstellungen. Ohne geöffnete Tour "
+#~ "dient der Wert als Vorgabe."
+
+#~ msgid ""
+#~ "Fonctionnalité expérimentale : comportement en"
+#~ " cours de validation, susceptible "
+#~ "d'évoluer."
+#~ msgstr ""
+#~ "Experimentelle Funktion: Verhalten wird noch"
+#~ " geprüft und kann sich ändern."
+
+#~ msgid "Expérimental"
+#~ msgstr "Experimentell"
 

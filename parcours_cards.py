@@ -141,6 +141,22 @@ def coerce_parcours_cards(raw, current: dict | None = None) -> dict:
     return {key: out[key] for key in defaults}
 
 
+
+
+def clean_parcours_cards_sparse(value) -> dict | None:
+    """Surcharges éparses d'un parcours (colonne `cards`, défaut = bloc du
+    thème) : chaque clé connue est gardée en forme normalisée — la coercion
+    du patch seul borne les valeurs ; rien de valable → None (le parcours
+    suit alors le thème)."""
+    if not isinstance(value, dict):
+        return None
+    defaults = parcours_cards_defaults()
+    kept = {}
+    for key, item in value.items():
+        if key not in defaults:
+            continue
+        kept[key] = coerce_parcours_cards({key: item}, {})[key]
+    return kept or None
 def parcours_cards_table() -> dict:
     """Défauts, choix et bornes, comparés par le test JS."""
     return {

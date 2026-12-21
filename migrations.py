@@ -691,6 +691,18 @@ def _v41_logs_horizon_caches(db):
             "AND source_format = 'mygcflow-logs')")
 
 
+def _v42_reglages_artistiques_parcours(db):
+    # Parcours, ergonomie 3D lot 4 : réglages artistiques propres à chaque
+    # parcours (JSON épars de surcharges) — apparence des étapes et du trait
+    # (défaut : thème), cartons (défaut : thème), clés artistiques de la vue
+    # 3D (défaut : préférence globale `survol3d`). Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours)")}
+        for name in ("style", "cards", "survol3d"):
+            if name not in columns:
+                conn.exec_driver_sql(f"ALTER TABLE parcours ADD COLUMN {name} TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -733,6 +745,7 @@ MIGRATIONS = [
     (39, _v39_traces_raccourcies_parcours),
     (40, _v40_attributs_fiche_cache),
     (41, _v41_logs_horizon_caches),
+    (42, _v42_reglages_artistiques_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]
