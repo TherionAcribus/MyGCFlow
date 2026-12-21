@@ -89,8 +89,10 @@
                     <!-- Bascule 2D / 3D posée sur la carte (parcours_3d.js),
                          doublon visible du bouton montagne de la barre
                          d'outils. Interface écran seulement : masquée en
-                         lecture, ignorée du repli html2canvas — jamais dans
-                         la vidéo. -->
+                         lecture — sauf l'accès rapide aux réglages, qui
+                         revient en pause (c'est là que la caméra se règle
+                         en situation) —, ignorée du repli html2canvas :
+                         jamais dans la vidéo. -->
                     <div id="parcoursViewSwitch" class="parcours-view-switch" role="group" aria-label="{{ _('Vue de la carte') }}">
                         <button type="button" data-view3d="false" aria-pressed="true"
                                 title="{{ _('Carte à plat, pour préparer et ajuster le parcours') }}">2D</button>

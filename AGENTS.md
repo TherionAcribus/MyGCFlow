@@ -855,8 +855,12 @@ Autres repères :
   hors écran ne sont pas rendues.
 - Page Parcours en vue 3D (bouton `#btnParcours3d` de la barre d'outils, et
   son doublon sur la carte, la bascule `#parcoursViewSwitch`
-  `[data-view3d="true"|"false"]` — masquée pendant la lecture,
-  pause comprise ; parcours_3d.js,
+  `[data-view3d="true"|"false"]` — pilule masquée pendant la lecture,
+  sauf l'accès rapide aux réglages `#parcours3dQuick` qui revient en pause
+  (`data-playback-paused` posé par `syncPlaybackPausedAttr` de ui.js,
+  calculé sur la classe du bouton et `playbackUiState` — JAMAIS via
+  `previewPlaybackState()`, cf. « Ordre d'évaluation des modules ») ;
+  la bascule 2D/3D, elle, reste cachée même en pause ; parcours_3d.js,
   docs/survol-3d.md, MyGCFlow_Plan_Survol_3D.md) : carte MapLibre montée
   dans le viewport OpenLayers ; relevé `getParcoursSnapshot().view3d`
   (`active`, `stops`, `labels`, `olVisibleLayers`, `olActiveInteractions`,
@@ -1399,7 +1403,14 @@ d'init qui l'atteint (ex. `syncDiscoverySourcesHint` →
 `DISCOVERY_SOURCE_KINDS`, 2026-12) interrompt le corps du module, et TOUTES
 les const/let situées après ne s'initialisent jamais (cascade de TDZ
 « DATE_PICKER_IDS »…). Déclarer ces const en tête de fichier, comme
-`FILTER_OPTION_COUNT_DIMS`.
+`FILTER_OPTION_COUNT_DIMS`. Le piège vaut AUSSI pour les accès indirects
+`pkg.xxx` (le namespace de l'import circulaire `./index.js`) : lire une
+liaison ré-exportée d'un module postérieur à ui.js pendant l'init jette
+le même `ReferenceError` — `syncPlaybackPausedAttr` calcule la pause sur
+la classe du bouton et `playbackUiState`, locaux, jamais via
+`previewPlaybackState()` qui lit `pkg.isRecordingActive` de mapgl.js
+(constat 2026-12 : page morte au démarrage, tous les specs expirés sur
+`mygcflowReady`).
 
 ## Filtrage 100 % client — pas de filtrage serveur
 

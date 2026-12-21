@@ -6951,12 +6951,34 @@ export function closeModalInfos(){
 
 // ----------------- ANIMATION DE LA CARTE ----------------
 
+// Pause de la lecture reflétée en data-playback-paused sur #controlBar et
+// #mapWithFrames : la pilule des réglages de la vue 3D, cachée pendant la
+// lecture, s'y montre — c'est en pause que la caméra se règle en situation.
+// Lue sur la classe du bouton et l'état local, JAMAIS sur pkg : cette
+// fonction tourne pendant l'évaluation du module (initUIElements ›
+// showStartRecordButtons), où les liaisons des modules plus tardifs de la
+// chaîne circulaire index.js sont encore en TDZ — l'accès y tuerait le
+// démarrage. Pas de cas d'enregistrement à distinguer : la pause n'y
+// existe pas (bouton désactivé, cf. clickRecordAnimation).
+function syncPlaybackPausedAttr() {
+    const paused = playbackUiState === 'running'
+        && document.getElementById('btnPauseAnimation')?.classList.contains('restart') === true;
+    for (const id of ['controlBar', 'mapWithFrames']) {
+        const node = document.getElementById(id);
+        if (!node) continue;
+        if (paused) node.setAttribute('data-playback-paused', 'true');
+        else node.removeAttribute('data-playback-paused');
+    }
+}
+
 // Pose l'état repos/lecture explicite (voir playbackUiState en tête de
 // module) et le reflète sur #controlBar pour l'inspection (dbg, tests).
 function setPlaybackUiState(state) {
     playbackUiState = state;
     document.getElementById('controlBar')?.setAttribute('data-playback-state', state);
     document.getElementById('mapWithFrames')?.setAttribute('data-playback-state', state);
+    // Repos ou départ de la lecture : jamais en pause à ces transitions.
+    syncPlaybackPausedAttr();
 }
 
 function isPlaybackIdle() {
@@ -7111,6 +7133,8 @@ function toggleButtonAnimationPauseAndRestart(reinitialisation = false){
         }
     }
 
+    // La classe du bouton vient de basculer : la pause reflétée suit.
+    syncPlaybackPausedAttr();
     // Mettre à jour les contrôles
     updateControlBar();
 }

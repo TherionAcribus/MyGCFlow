@@ -1408,6 +1408,62 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('pause de la lecture : l’accès rapide aux réglages revient, sans la bascule 2D/3D', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    const pausedAttr = () => page.locator('#mapWithFrames').getAttribute('data-playback-paused');
+    const quick = page.locator('#btnParcours3dQuick');
+    const switch2d = page.locator('[data-view3d="false"]');
+    const switch3d = page.locator('[data-view3d="true"]');
+
+    // Au repos : la pilule complète — bascule 2D/3D et accès rapide.
+    await expect(quick).toBeVisible();
+    await expect(switch2d).toBeVisible();
+
+    // Lecture : la pilule entière sort de la carte, qui montre exactement
+    // ce que la vidéo contiendra.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 120_000 }).toBe('playing');
+    await expect(quick).toBeHidden();
+    expect(await pausedAttr()).toBeNull();
+
+    // Pause : l'accès rapide revient — c'est là que la caméra se règle en
+    // situation — mais la bascule 2D/3D reste cachée : changer de vue en
+    // cours de lecture n'est pas un geste prévu.
+    await page.evaluate(async () => (await import('/static/js/index.js')).setPreviewPaused(true));
+    await expect.poll(playback, { timeout: 15_000 }).toBe('paused');
+    await expect.poll(pausedAttr, { timeout: 10_000 }).toBe('true');
+    await expect(quick).toBeVisible();
+    await expect(switch2d).toBeHidden();
+    await expect(switch3d).toBeHidden();
+
+    // Le menu sert bien en pause : l'entrée « Caméra 3D » ouvre l'onglet
+    // où vivent les réglages — la navigation guidée fonctionne.
+    await quick.click();
+    await page.locator('[data-p3d-quick="camera"]').click();
+    await expect(page.locator('#mainTabs a[href="#animation"]')).toHaveClass(/active/);
+    await expect(page.locator('#parcours3dSettings')).toBeVisible();
+
+    // Reprise : la pilule ressort de la carte ; arrêt : elle revient au
+    // complet, comme avant la lecture.
+    await page.evaluate(async () => (await import('/static/js/index.js')).setPreviewPaused(false));
+    await expect.poll(playback, { timeout: 15_000 }).toBe('playing');
+    expect(await pausedAttr()).toBeNull();
+    await expect(quick).toBeHidden();
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    await expect(quick).toBeVisible();
+    await expect(switch2d).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('réglage d’ombrage : la case s’applique aussitôt au calque, dans les deux sens', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);

@@ -11,7 +11,11 @@ trajets, rythme, musique, cartons, photos, fiches, panneaux, export.
 En vue 3D, la pilule de la bascule ajoute un bouton **Réglages de la vue
 3D** (icône de réglages) : fond/relief/ambiance, caméra, préparation de
 l'aperçu ou export y ouvrent directement l'onglet où vit le réglage, puis
-le signalent un instant. Aucun réglage n'est dupliqué.
+le signalent un instant. Aucun réglage n'est dupliqué. La pilule entière
+sort de la carte pendant la lecture, mais **en pause, l'accès rapide
+revient** — c'est là que la caméra se règle en situation — sans la
+bascule 2D/3D, changer de vue en cours de lecture n'étant pas un geste
+prévu ; en enregistrement, la pause n'existe pas et rien ne revient.
 
 Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 2026-12-19). Mesures, pièges et constats du prototype :

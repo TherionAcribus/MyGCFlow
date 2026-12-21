@@ -4988,7 +4988,21 @@ body[data-mode="parcours"] .rhythm-rate-field {
     outline: 2px solid var(--tblr-primary, #0072c6);
     outline-offset: 2px;
 }
-#mapWithFrames[data-playback-state="running"] .parcours-view-switch { display: none; }
+/* Lecture : la pilule sort de la carte, qui montre exactement ce que la
+   vidéo contiendra. En pause elle revient — c'est là que la caméra se
+   règle en situation, et l'accès rapide aux réglages y sert précisément —
+   mais sans la bascule 2D/3D : changer de vue en cours de lecture n'est
+   pas un geste prévu. En enregistrement, la pause n'existe pas : la
+   pilule reste cachée. */
+#mapWithFrames[data-playback-state="running"]:not([data-playback-paused="true"]) .parcours-view-switch { display: none; }
+#mapWithFrames[data-playback-state="running"][data-playback-paused="true"] .parcours-view-switch [data-view3d] { display: none; }
+/* Seul élément resté visible de la pilule en pause, l'accès rapide perd
+   le filet qui le séparait de la bascule. */
+#mapWithFrames[data-playback-state="running"][data-playback-paused="true"] .parcours-3d-quick {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+}
 
 /* Accès rapide aux réglages 3D : troisième élément de la pilule, séparé de
    la bascule elle-même. Aucun overflow ne rogne le menu Bootstrap ouvert. */
