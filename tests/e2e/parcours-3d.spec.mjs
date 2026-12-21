@@ -104,11 +104,22 @@ test.describe('page Parcours, vue 3D', () => {
     });
     expect(opaque).toBeGreaterThan(900);
 
-    // Réglages 3D contextuels (réorganisation ergonomique, lot 1) : caméra
-    // dans Animation › Caméra, visibles en vue 3D, enregistrés. Les blocs 2D
-    // sont masqués, les blocs 3D montrés — caméra, rythme ET cartes.
-    await page.locator('a[href="#animation"]').click();
-    await page.locator('#cameraConfigTab').click();
+    // Accès rapide posé sur la carte (guidage, lot 2) : il ouvre la famille
+    // demandée et signale le bloc — ici Animation › Caméra.
+    expect(await hiddenProp(page, 'parcours3dQuick')).toBe(false);
+    await page.locator('#btnParcours3dQuick').click();
+    // Posé tout en bas de la carte, le menu s'ouvre vers le haut et reste
+    // dans l'écran — sinon ses entrées seraient hors de portée.
+    const quickMenu = page.locator('.parcours-3d-quick-menu');
+    await expect(quickMenu).toBeVisible();
+    const [menuBox, quickBox] = await Promise.all([
+      quickMenu.boundingBox(),
+      page.locator('#btnParcours3dQuick').boundingBox(),
+    ]);
+    expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(quickBox.y + 2);
+    expect(menuBox.x).toBeGreaterThanOrEqual(0);
+    await page.locator('[data-p3d-quick="camera"]').click();
+    await expect(page.locator('#cameraConfigTab')).toHaveClass(/active/);
     await expect(page.locator('#parcours3dSettings')).toBeVisible();
     expect(await hiddenProp(page, 'parcoursCamera2dSettings')).toBe(true);
     expect(await hiddenProp(page, 'parcours3dMapSettings')).toBe(false);
@@ -117,12 +128,39 @@ test.describe('page Parcours, vue 3D', () => {
     await page.locator('#p3dOrientation').selectOption('north');
     await expect.poll(async () => (await savedSurvol(request)).orientation).toBe('north');
 
-    // Export vidéo en vue 3D : le rendu image par image est imposé — le
-    // select du mode est désactivé et la notice l'explique, mais le choix de
-    // l'utilisateur n'est pas réécrit (la valeur ne bouge pas).
+    // Entrée « préparation » : retour au sous-onglet Rythme, sur le bloc 3D.
+    await page.locator('#btnParcours3dQuick').click();
+    await page.locator('[data-p3d-quick="preview"]').click();
+    await expect(page.locator('#animationConfigTab')).toHaveClass(/active/);
+    await expect(page.locator('#p3dPrepare')).toBeVisible();
+
+    // Style › Cartes par l'accès rapide : les réglages de fond/relief de la
+    // vue 3D sont au bon endroit. Dans Points et Trajet, les limites actuelles
+    // de la 3D sont signalées, sans masquer ni désactiver les réglages 2D.
+    await page.locator('#btnParcours3dQuick').click();
+    await page.locator('[data-p3d-quick="map"]').click();
+    await expect(page.locator('a[href="#tabMap"]')).toHaveClass(/active/);
+    await expect(page.locator('#p3dBasemap')).toBeVisible();
+    expect(await hiddenProp(page, 'parcours3dPointsNote')).toBe(false);
+    expect(await hiddenProp(page, 'parcours3dTrailNote')).toBe(false);
+    await page.locator('a[href="#tabPoints"]').click();
+    await expect(page.locator('#parcours3dPointsNote')).toBeVisible();
+    await expect(page.locator('#parcours3dPointsNote')).toContainText("propres à la 2D");
+    await expect(page.locator('#parcoursStyleSize')).toBeEnabled();
+    await page.locator('a[href="#tabParcoursTrail"]').click();
+    await expect(page.locator('#parcours3dTrailNote')).toBeVisible();
+    await expect(page.locator('#parcours3dTrailNote')).toContainText("propres à la 2D");
+    await expect(page.locator('#parcoursStyleTrailWidth')).toBeEnabled();
+
+    // Export vidéo en vue 3D, rejoint par l'accès rapide : le rendu image
+    // par image est imposé — le select du mode est désactivé et la notice
+    // l'explique, mais le choix de l'utilisateur n'est pas réécrit.
+    await page.locator('#btnParcours3dQuick').click();
+    await page.locator('[data-p3d-quick="export"]').click();
+    await expect(page.locator('#recordingConfigTab')).toHaveClass(/active/);
     const recordModeChosen = await page.locator('#selectRecordMode').inputValue();
     await expect(page.locator('#selectRecordMode')).toBeDisabled();
-    expect(await hiddenProp(page, 'recordForcedImagesNotice')).toBe(false);
+    await expect(page.locator('#recordForcedImagesNotice')).toBeVisible();
     expect(await page.locator('#selectRecordMode').inputValue()).toBe(recordModeChosen);
     await expect(page.locator('#exportSummary')).toContainText('(Vue 3D)');
 
@@ -146,6 +184,9 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await hiddenProp(page, 'parcours3dMapSettings')).toBe(true);
     expect(await hiddenProp(page, 'parcours2dMapSettings')).toBe(false);
     expect(await hiddenProp(page, 'parcours3dPreviewSettings')).toBe(true);
+    expect(await hiddenProp(page, 'parcours3dQuick')).toBe(true);
+    expect(await hiddenProp(page, 'parcours3dPointsNote')).toBe(true);
+    expect(await hiddenProp(page, 'parcours3dTrailNote')).toBe(true);
     await expect(page.locator('#selectRecordMode')).toBeEnabled();
     expect(await hiddenProp(page, 'recordForcedImagesNotice')).toBe(true);
     expect(await page.locator('#selectRecordMode').inputValue()).toBe(recordModeChosen);

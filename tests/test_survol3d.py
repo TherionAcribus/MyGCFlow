@@ -108,7 +108,16 @@ class Survol3dPageTest(_Base):
         self.assertIn('id="parcours3dPreviewSettings"', html)
         self.assertIn('id="parcoursCamera2dSettings"', html)
         self.assertIn('id="parcours2dMapSettings"', html)
+        # Accès rapide de la vue et signalement des réglages encore propres
+        # à la 2D (guidage, lot 2).
+        self.assertIn('id="parcours3dQuick"', html)
+        self.assertIn('data-p3d-quick="map"', html)
+        self.assertIn('data-p3d-quick="camera"', html)
+        self.assertIn('data-p3d-quick="preview"', html)
+        self.assertIn('data-p3d-quick="export"', html)
+        self.assertIn('id="parcours3dPointsNote"', html)
+        self.assertIn('id="parcours3dTrailNote"', html)
         # Chaque entrée reste unique dans la page (déplacées, pas dupliquées).
         for control in ('p3dBasemap', 'p3dPitch', 'p3dPrepare', 'p3dHoldTiles', 'p3dGlobe',
-                        'parcoursHead', 'parcoursEstimatedDashed'):
+                        'parcoursHead', 'parcoursEstimatedDashed', 'parcours3dQuick'):
             self.assertEqual(html.count(f'id="{control}"'), 1, control)

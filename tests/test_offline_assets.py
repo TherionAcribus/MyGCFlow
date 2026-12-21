@@ -25,6 +25,11 @@ STYLESHEET_HREF = re.compile(
 )
 # url(...) dans une CSS, hors data: URI.
 CSS_URL = re.compile(r"url\(\s*[\"']?(?!data:)([^\"')]+)[\"']?\s*\)", re.IGNORECASE)
+# Sous-ensemble Tabler : mêmes familles de sources que generate_icons_subset.py,
+# répétées ici pour ne pas importer ce script (fontTools est une dépendance de
+# build, absente de l'environnement des tests).
+ICON_CLASS_RE = re.compile(r"(?<![\w-])ti-([a-z0-9][a-z0-9-]*)")
+CSS_ICON_ENTRY_RE = re.compile(r'\.ti-([a-z0-9-]+):before\{content:"\\([0-9a-fA-F]+)"\}')
 
 # Templates réellement rendus par une route (blueprints/core.py) et leurs
 # includes. templates/test.html n'est rendu par aucune route.
@@ -88,6 +93,35 @@ class OfflineAssetsTests(unittest.TestCase):
                     resource.is_file(),
                     f"{stylesheet.name} référence {url}, absent du disque ({resource})",
                 )
+
+    def test_tabler_subset_contains_every_used_icon(self):
+        """Une classe ti-* ajoutée sans régénérer le subset serait une case vide."""
+        used = set()
+        sources = (
+            [(TEMPLATES, "*.html")]
+            + [(ROOT / "static" / "js", pattern) for pattern in ("*.js", "*.mjs")]
+            + [(ROOT / "static" / "css", "*.css")]
+        )
+        for base, pattern in sources:
+            for path in base.rglob(pattern):
+                if "vendor" in path.parts or "node_modules" in path.parts:
+                    continue
+                used.update(ICON_CLASS_RE.findall(path.read_text(encoding="utf-8", errors="replace")))
+        bootstrap_js = (ROOT / "static" / "js" / "ui_bootstrap.js").read_text(encoding="utf-8", errors="replace")
+        icon_map = re.search(r"ICON_MAP\s*=\s*\{(.*?)\};", bootstrap_js, re.DOTALL)
+        if icon_map:
+            used.update(re.findall(r"'[^']*':\s*'([a-z0-9-]+)'", icon_map.group(1)))
+
+        full_css = (VENDOR / "tabler-icons" / "tabler-icons.min.css").read_text(encoding="utf-8")
+        known = {name for name, _code in CSS_ICON_ENTRY_RE.findall(full_css)}
+        subset_css = (VENDOR / "tabler-icons" / "tabler-icons-subset.css").read_text(encoding="utf-8")
+        missing = sorted(
+            name for name in used & known if f".ti-{name}:before" not in subset_css
+        )
+        self.assertEqual(
+            missing, [],
+            "icônes absentes de tabler-icons-subset.css : relancer generate_icons_subset.py",
+        )
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=8d35e8e1ff") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=528723b404") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -67,6 +67,7 @@
 .ti-calendar-stats:before { content: "\ee20"; }
 .ti-calendar-time:before { content: "\ee21"; }
 .ti-calendar-week:before { content: "\fd30"; }
+.ti-camera:before { content: "\ea54"; }
 .ti-campfire:before { content: "\f5a7"; }
 .ti-car:before { content: "\ebbb"; }
 .ti-category:before { content: "\f1f6"; }
@@ -93,6 +94,7 @@
 .ti-circle-filled:before { content: "\f671"; }
 .ti-clock:before { content: "\ea70"; }
 .ti-clock-hour-4:before { content: "\f319"; }
+.ti-clock-play:before { content: "\f549"; }
 .ti-cloud-download:before { content: "\ea71"; }
 .ti-cloud-off:before { content: "\ed3e"; }
 .ti-cloud-upload:before { content: "\ea75"; }
@@ -102,6 +104,7 @@
 .ti-contrast:before { content: "\ec4e"; }
 .ti-copy:before { content: "\ea7a"; }
 .ti-crown:before { content: "\ed12"; }
+.ti-cube:before { content: "\fa97"; }
 .ti-current-location:before { content: "\ecef"; }
 .ti-database:before { content: "\ea88"; }
 .ti-database-import:before { content: "\ee6f"; }
@@ -145,6 +148,7 @@
 .ti-hand-move:before { content: "\ef50"; }
 .ti-hash:before { content: "\eabc"; }
 .ti-heart:before { content: "\eabe"; }
+.ti-heart-filled:before { content: "\f67c"; }
 .ti-heartbeat:before { content: "\ef92"; }
 .ti-hearts:before { content: "\f387"; }
 .ti-help:before { content: "\eabf"; }
@@ -157,6 +161,7 @@
 .ti-ice-cream:before { content: "\eac2"; }
 .ti-icons:before { content: "\f1d4"; }
 .ti-info-circle:before { content: "\eac5"; }
+.ti-key:before { content: "\eac7"; }
 .ti-keyboard:before { content: "\ebd6"; }
 .ti-layout-board-split:before { content: "\ef94"; }
 .ti-layout-bottombar:before { content: "\ead3"; }
@@ -185,6 +190,7 @@
 .ti-map-pins:before { content: "\ed5e"; }
 .ti-map-route:before { content: "\fc79"; }
 .ti-map-search:before { content: "\ef82"; }
+.ti-map-star:before { content: "\fbd2"; }
 .ti-maximize:before { content: "\eaea"; }
 .ti-medal:before { content: "\ec78"; }
 .ti-menu-2:before { content: "\ec42"; }
@@ -201,6 +207,7 @@
 .ti-palette:before { content: "\eb01"; }
 .ti-parking:before { content: "\eb03"; }
 .ti-pencil:before { content: "\eb04"; }
+.ti-percentage:before { content: "\ecf4"; }
 .ti-photo:before { content: "\eb0a"; }
 .ti-photo-off:before { content: "\ecf6"; }
 .ti-pin:before { content: "\ec9c"; }
@@ -243,6 +250,7 @@
 .ti-stairs-up:before { content: "\eca5"; }
 .ti-star:before { content: "\eb2e"; }
 .ti-star-filled:before { content: "\f6a6"; }
+.ti-sun:before { content: "\eb30"; }
 .ti-sun-high:before { content: "\f236"; }
 .ti-swimming:before { content: "\ec92"; }
 .ti-table:before { content: "\eba1"; }
@@ -276,3 +284,4 @@
 .ti-zoom-in-area:before { content: "\f1dc"; }
 .ti-zoom-out:before { content: "\eb57"; }
 .ti-zoom-scan:before { content: "\fcb0"; }
+.ti-zzz:before { content: "\f228"; }

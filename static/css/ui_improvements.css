@@ -2526,10 +2526,9 @@ top: 20px;
     border-color: #b2dfdb;
 }
 
-/* Signalement bref d'un contrôle vers lequel un lien de navigation amène
-   (ex. « Trajets estimés en pointillés » de Style › Trajet, qui ouvre
-   Animation › Rythme et pointe la case) : un halo d'accent qui s'estompe,
-   posé par le JS sur le label englobant et retiré après ~2 s. */
+/* Signalement bref d'un contrôle vers lequel une navigation guidée amène
+   (ex. l'accès rapide aux réglages de la vue 3D) : un halo d'accent qui
+   s'estompe, posé par le JS sur le bloc et retiré après ~2 s. */
 @keyframes gc-control-flash-pulse {
     0%, 55% {
         box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.45);
@@ -4458,6 +4457,9 @@ body[data-mode="parcours"] .rhythm-rate-field {
 #parcours3dSettings[hidden],
 #parcours3dMapSettings[hidden],
 #parcours3dPreviewSettings[hidden],
+#parcours3dQuick[hidden],
+#parcours3dPointsNote[hidden],
+#parcours3dTrailNote[hidden],
 #parcours2dMapSettings[hidden],
 #parcoursCamera2dSettings[hidden] {
     display: none !important;
@@ -4987,6 +4989,24 @@ body[data-mode="parcours"] .rhythm-rate-field {
     outline-offset: 2px;
 }
 #mapWithFrames[data-playback-state="running"] .parcours-view-switch { display: none; }
+
+/* Accès rapide aux réglages 3D : troisième élément de la pilule, séparé de
+   la bascule elle-même. Aucun overflow ne rogne le menu Bootstrap ouvert. */
+.parcours-3d-quick {
+    display: flex;
+    align-items: center;
+    margin-left: 2px;
+    padding-left: 3px;
+    border-left: 1px solid var(--tblr-border-color, rgba(127, 127, 127, 0.35));
+}
+.parcours-view-switch .parcours-3d-quick-toggle {
+    min-width: 2.2rem;
+    padding-inline: 0.55rem;
+}
+.parcours-3d-quick-menu {
+    font-size: 0.875rem;
+    min-width: 14rem;
+}
 
 /* Tracé à la main d'un trajet : barre d'outils flottante en haut de la
    carte, le temps du tracé (parcours_plan.mjs › startLegDraw). */

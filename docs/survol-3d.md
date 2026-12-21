@@ -8,6 +8,11 @@ en relief : la caméra, inclinée, suit le géocacheur sur le terrain — de
 préférence sur photo aérienne. Tout le reste est celui de la page : étapes,
 trajets, rythme, musique, cartons, photos, fiches, panneaux, export.
 
+En vue 3D, la pilule de la bascule ajoute un bouton **Réglages de la vue
+3D** (icône de réglages) : fond/relief/ambiance, caméra, préparation de
+l'aperçu ou export y ouvrent directement l'onglet où vit le réglage, puis
+le signalent un instant. Aucun réglage n'est dupliqué.
+
 Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 2026-12-19). Mesures, pièges et constats du prototype :
 `docs/notes/survol-3d.md`.
@@ -45,8 +50,10 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 ## Réglages
 
 Préférence globale `survol3d`. Les réglages sont répartis selon leur famille
-et ne sont visibles qu'en vue 3D ; les réglages qui ne pilotent que la carte
-2D sont alors masqués.
+et ne sont visibles qu'en vue 3D ; les réglages de carte et de caméra propres
+à la 2D sont alors masqués, tandis que ceux de style encore non repris par la
+3D restent visibles avec une mention explicite. Le menu rapide de la pilule
+de bascule mène à chaque famille sans avoir à chercher son emplacement.
 
 | Emplacement | Réglage | Effet |
 | --- | --- | --- |
@@ -54,10 +61,10 @@ et ne sont visibles qu'en vue 3D ; les réglages qui ne pilotent que la carte
 | Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
 | Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
-| Animation › Caméra, « Caméra 3D » | Inclinaison, zoom | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
-| Animation › Caméra, « Caméra 3D » | Prendre de la hauteur quand ça va vite | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
+| Animation › Caméra, « Caméra 3D » | Inclinaison, zoom de base | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
+| Animation › Caméra, « Caméra 3D » | Éloigner la caméra sur les trajets rapides | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
 | Animation › Caméra, « Caméra 3D » | Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
-| Animation › Rythme, « Prévisualisation 3D » | Préparation de la carte | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation affiche progression, positions et estimation du temps restant ; « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
+| Animation › Rythme, « Prévisualisation 3D » | Préparation avant l'aperçu | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation affiche progression, positions et estimation du temps restant ; « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
 | Animation › Rythme, « Prévisualisation 3D » | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
 
 Pendant la lecture (pause comprise), glisser la souris pivote le regard —
@@ -69,6 +76,18 @@ guidée.
 
 La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à
 l'autre.
+
+**Style du parcours en 3D, aujourd'hui.** Les étapes y sont toujours des
+pastilles : les numéros, les couleurs par nature ou par journée et la
+pastille creuse des DNF sont repris. Les couleurs du trait parcouru suivent
+aussi le thème. En revanche, la taille des pastilles, l'apparence en icônes
+ou points vectoriels, les couleurs par type de cache, les effets de lecture
+(atténuation, aperçu de la suite, anneau de l'étape en cours), la mise en
+avant des PF/DNF, l'épaisseur et l'opacité du trait, la ligne du plan et le
+pointillé différencié des trajets estimés restent propres à la 2D pour
+l'instant. Les onglets Style › Points et Style › Trajet le signalent en vue
+3D, sans désactiver ces réglages : ils continuent de régler la vue 2D et sa
+vidéo. Leur harmonisation est un chantier de rendu ultérieur.
 
 ## Fonds de carte et réseau
 
@@ -97,7 +116,8 @@ l'autre.
 - `static/js/parcours_3d.js` : bascule, couches OpenLayers mises de côté et
   restituées, crochets du moteur de la page (caméra, `playbackRate`,
   `beforePlay`, `captureReady`, `forcesImageCapture`, `attributionText`),
-  réglages, relevé `getParcoursSnapshot().view3d`.
+  réglages, blocs contextuels 2D/3D et accès rapide posé sur la carte,
+  relevé `getParcoursSnapshot().view3d`.
 - Bulle au clic sur une étape : même bulle qu'en 2D (heure épinglée, photos,
   actions) par hit-test sur les positions projetées (`stopAt`, tolérance
   6 px), ancrée à la position projetée de l'étape et re-suivie à chaque

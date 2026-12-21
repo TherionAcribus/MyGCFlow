@@ -1205,7 +1205,8 @@ export function createParcours3d(deps) {
     // Caméra), préparation de l'aperçu (Animation › Rythme) et cartes
     // (Style › Cartes, où les fonds 2D ne pilotent pas la carte 3D affichée).
     // Tous null-safe : les autres modes ne portent pas ces ids.
-    const CONTEXT_BLOCKS_3D = ['parcours3dSettings', 'parcours3dPreviewSettings', 'parcours3dMapSettings'];
+    const CONTEXT_BLOCKS_3D = ['parcours3dSettings', 'parcours3dPreviewSettings', 'parcours3dMapSettings',
+        'parcours3dQuick', 'parcours3dPointsNote', 'parcours3dTrailNote'];
     const CONTEXT_BLOCKS_2D = ['parcoursCamera2dSettings', 'parcours2dMapSettings'];
     // Dernière vue annoncée par `mygcflow:parcours-view` : l'événement ne part
     // qu'à un changement effectif — syncButton est aussi appelée en l'état
@@ -1238,6 +1239,59 @@ export function createParcours3d(deps) {
         }
     }
 
+    // Accès rapide posé sur la carte : chaque entrée ouvre l'onglet où vit
+    // réellement la famille de réglages (réorganisation du lot 1), l'amène à
+    // l'écran et la signale ~2 s. C'est une navigation guidée, pas une
+    // duplication des contrôles — leurs ids et leur sauvegarde restent uniques.
+    const QUICK_TARGETS = {
+        map: {
+            main: '#mainTabs a[href="#style"]', tab: 'a[href="#tabMap"]',
+            target: 'parcours3dMapSettings',
+        },
+        camera: {
+            main: '#mainTabs a[href="#animation"]', tab: '#cameraConfigTab',
+            target: 'parcours3dSettings',
+        },
+        preview: {
+            main: '#mainTabs a[href="#animation"]', tab: '#animationConfigTab',
+            target: 'parcours3dPreviewSettings',
+        },
+        export: {
+            main: '#mainTabs a[href="#animation"]', tab: '#recordingConfigTab',
+            target: 'recordForcedImagesNotice',
+        },
+    };
+
+    // Dernière navigation demandée : deux entrées cliquées à la suite ne
+    // doivent pas flasher une cible depuis lors abandonnée.
+    let quickTargetSeq = 0;
+
+    function showQuickTarget(name) {
+        const spec = QUICK_TARGETS[name];
+        if (!spec) return;
+        const seq = ++quickTargetSeq;
+        deps.showBsTab?.(document.querySelector(spec.main));
+        deps.showBsTab?.(document.querySelector(spec.tab));
+        // Fondu Bootstrap (~150 ms) : le déplacement et le flash attendent
+        // que le panneau soit réellement visible.
+        setTimeout(() => {
+            if (!active || seq !== quickTargetSeq) return;
+            const target = el(spec.target);
+            if (!target) return;
+            target.scrollIntoView({ block: 'center' });
+            target.classList.add('gc-control-flash');
+            setTimeout(() => target.classList.remove('gc-control-flash'), 2000);
+            const focusable = target.querySelector?.('select, input, button, [tabindex]');
+            if (focusable) focusable.focus({ preventScroll: true });
+            else {
+                // Cible non interactive (notice de l'export) : le focus suit
+                // quand même la navigation, sans entrer dans la tabulation.
+                target.tabIndex = -1;
+                target.focus({ preventScroll: true });
+            }
+        }, 250);
+    }
+
     function bind() {
         // Enregistrement en cours : la composition des images dépend de la
         // présence stable de la carte 3D — entrer ou sortir en cours de
@@ -1261,6 +1315,14 @@ export function createParcours3d(deps) {
             option.blur();
             requestView(option.dataset.view3d === 'true');
         });
+        // Accès rapide aux réglages de la vue : navigation vers leur famille,
+        // jamais pendant l'enregistrement (la pilule entière est alors cachée).
+        for (const item of document.querySelectorAll('[data-p3d-quick]')) {
+            item.addEventListener('click', () => {
+                item.blur();
+                showQuickTarget(item.dataset.p3dQuick);
+            });
+        }
         showSettings();
         for (const [key, control] of Object.entries(CONTROLS)) {
             const input = el(control.id);

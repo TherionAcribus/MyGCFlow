@@ -96,6 +96,25 @@
                                 title="{{ _('Carte à plat, pour préparer et ajuster le parcours') }}">2D</button>
                         <button type="button" data-view3d="true" aria-pressed="false"
                                 title="{{ _('Vue 3D : le parcours sur le relief') }}"><i class="ti ti-mountain" aria-hidden="true"></i>3D</button>
+                        <!-- Accès rapide aux réglages de la vue 3D : les entrées
+                             ouvrent l'onglet où vit chaque famille et la
+                             signalent (parcours_3d.js). Visible en vue 3D
+                             seulement. -->
+                        <div id="parcours3dQuick" class="parcours-3d-quick dropdown dropup" hidden>
+                            <button type="button" id="btnParcours3dQuick" class="parcours-3d-quick-toggle"
+                                    data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true"
+                                    aria-label="{{ _('Réglages de la vue 3D') }}"
+                                    title="{{ _('Réglages de la vue 3D') }}">
+                                <i class="ti ti-adjustments" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu parcours-3d-quick-menu" aria-labelledby="btnParcours3dQuick">
+                                <li><button type="button" class="dropdown-item" data-p3d-quick="map"><i class="ti ti-map me-2" aria-hidden="true"></i>{{ _('Fond, relief et ambiance') }}</button></li>
+                                <li><button type="button" class="dropdown-item" data-p3d-quick="camera"><i class="ti ti-camera me-2" aria-hidden="true"></i>{{ _('Caméra 3D') }}</button></li>
+                                <li><button type="button" class="dropdown-item" data-p3d-quick="preview"><i class="ti ti-clock-play me-2" aria-hidden="true"></i>{{ _("Préparation avant l'aperçu") }}</button></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><button type="button" class="dropdown-item" data-p3d-quick="export"><i class="ti ti-video me-2" aria-hidden="true"></i>{{ _('Export vidéo') }}</button></li>
+                            </ul>
+                        </div>
                     </div>
                     {% endif %}
 

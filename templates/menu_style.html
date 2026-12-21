@@ -247,8 +247,7 @@
                              `survol3d`) : fond, relief, ambiance et projection
                              propres au survol — réglages globaux, indépendants
                              du thème (contrairement aux fonds 2D). Affiché
-                             seulement en vue 3D (syncButton de parcours_3d.js) ;
-                             les vignettes 3D viendront au lot suivant. -->
+                             seulement en vue 3D (syncButton de parcours_3d.js). -->
                         <div id="parcours3dMapSettings" hidden>
                             <h6 class="gc-section-title">
                                 <i class="ti ti-cube text-muted me-1"></i>{{ _("Cartes de la vue 3D") }}{{ global_scope_badge() }}
@@ -257,13 +256,14 @@
                                 <div class="col-12 col-md-6">
                                     <label class="form-label" for="p3dBasemap">{{ _("Fond de carte") }}</label>
                                     <select id="p3dBasemap" class="form-select form-select-sm">
-                                        <option value="auto">{{ _("Automatique (photos IGN en France)") }}</option>
+                                        <option value="auto">{{ _("Automatique (photos IGN en France, Stadia Outdoors ailleurs)") }}</option>
                                         <option value="ignOrtho">{{ _("Photos aériennes IGN (France)") }}</option>
                                         <option value="ignPlan">{{ _("Plan IGN (France)") }}</option>
                                         <option value="stadiaOutdoors">{{ _("Stadia Outdoors") }}</option>
                                         <option value="stamenTerrain">{{ _("Stamen Terrain") }}</option>
                                         <option value="eoxSatellite2016">{{ _("Satellite Sentinel-2") }}</option>
                                     </select>
+                                    <small class="form-hint text-muted">{{ _("Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo.") }}</small>
                                 </div>
                             </div>
                             <div class="map-options mt-3">

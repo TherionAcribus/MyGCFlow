@@ -2230,6 +2230,7 @@ const view3d = createParcours3d({
     isRecording: () => pkg.isRecordingActive?.() === true,
     movePopup: (coordinate) => pkg.moveMapPopup?.(coordinate),
     hidePopup: () => pkg.hideMapPopup?.(),
+    showBsTab: (a) => pkg.showBsTab?.(a),
     t,
 });
 

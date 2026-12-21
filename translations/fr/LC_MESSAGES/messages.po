@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 07:36+0100\n"
+"POT-Creation-Date: 2026-12-21 07:53+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -328,7 +328,7 @@ msgstr "Trouvaille"
 #: static/js/stats_panels.js:1555 static/js/stats_panels.js:2335
 #: templates/menu_informations.html:89 templates/menu_informations.html:140
 #: templates/menu_names.html:64 templates/menu_names.html:327
-#: templates/menu_points.html:381 templates/menu_points.html:429
+#: templates/menu_points.html:387 templates/menu_points.html:435
 #: templates/menu_stats.html:242
 msgid "DNF"
 msgstr "DNF"
@@ -709,7 +709,7 @@ msgstr "Statut"
 #: poses_dataset.py:632 static/js/chart_labels.mjs:425
 #: static/js/stats_panels.js:1545 static/js/stats_ui.js:274
 #: static/js/zone_layer.js:917 templates/menu_informations.html:87
-#: templates/menu_names.html:60 templates/menu_points.html:373
+#: templates/menu_names.html:60 templates/menu_points.html:379
 #: templates/menu_stats.html:237
 msgid "Trouvailles"
 msgstr "Trouvailles"
@@ -848,7 +848,7 @@ msgstr "Filtres"
 msgid "Paramètres"
 msgstr "Paramètres"
 
-#: static/js/stats_page_exports.js:180 templates/app.html:280
+#: static/js/stats_page_exports.js:180 templates/app.html:299
 #: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
 #: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
@@ -858,14 +858,14 @@ msgstr "Paramètres"
 msgid "Données"
 msgstr "Données"
 
-#: templates/app.html:281 templates/guide.html:50 templates/guide.html:112
+#: templates/app.html:300 templates/guide.html:50 templates/guide.html:112
 #: templates/guide.html:129 templates/guide.html:207 templates/guide.html:209
 #: templates/guide.html:656 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr "Style"
 
-#: templates/app.html:282 test_translations.py:32
+#: templates/app.html:301 test_translations.py:32
 msgid "Animation"
 msgstr "Animation"
 
@@ -902,7 +902,7 @@ msgstr "Cartes"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: blueprints/core.py:250 templates/menu_points.html:437
+#: blueprints/core.py:250 templates/menu_points.html:443
 msgid "Graphisme des points"
 msgstr "Graphisme des points"
 
@@ -1965,7 +1965,7 @@ msgstr ""
 #: static/js/ui.js:10520 static/js/ui.js:10617 static/js/ui.js:10671
 #: static/js/ui.js:10695 static/js/ui.js:10749 static/js/ui.js:10757
 #: static/js/ui.js:10765 static/js/ui.js:10906 templates/guide.html:317
-#: templates/menu_animation.html:27 templates/menu_animation.html:446
+#: templates/menu_animation.html:27 templates/menu_animation.html:447
 #: templates/stats_page.html:982
 msgid "Musique"
 msgstr "Musique"
@@ -2040,7 +2040,7 @@ msgstr "Un import est déjà en cours, veuillez patienter."
 msgid "Import en cours"
 msgstr "Import en cours"
 
-#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:209
+#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:228
 msgid "Analyse du fichier GPX en cours..."
 msgstr "Analyse du fichier GPX en cours..."
 
@@ -3376,7 +3376,7 @@ msgstr "Mes trouvailles"
 
 #: static/js/chart_labels.mjs:415 static/js/chart_labels.mjs:705
 #: static/js/stats_ui.js:376 static/js/stats_ui.js:897
-#: templates/menu_filtre.html:31 templates/menu_points.html:498
+#: templates/menu_filtre.html:31 templates/menu_points.html:504
 #: templates/menu_stats.html:102 templates/menu_stats.html:559
 msgid "Mes DNF"
 msgstr "Mes DNF"
@@ -3384,7 +3384,7 @@ msgstr "Mes DNF"
 #: static/js/chart_labels.mjs:416 static/js/chart_labels.mjs:702
 #: static/js/stats_ui.js:376 static/js/stats_ui.js:897
 #: templates/menu_data_poses.html:14 templates/menu_filtre.html:51
-#: templates/menu_points.html:459 templates/menu_stats.html:103
+#: templates/menu_points.html:465 templates/menu_stats.html:103
 #: templates/menu_stats.html:568 templates/stats_page.html:759
 msgid "Mes caches posées"
 msgstr "Mes caches posées"
@@ -3673,7 +3673,7 @@ msgid "Automatique"
 msgstr "Automatique"
 
 #: static/js/chart_labels.mjs:528 templates/menu_names.html:311
-#: templates/menu_trail_parcours.html:47
+#: templates/menu_trail_parcours.html:53
 msgid "Une seule couleur"
 msgstr "Une seule couleur"
 
@@ -6807,7 +6807,7 @@ msgstr "Attendez la fin de l'enregistrement pour modifier les images."
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1990
-#: static/js/images_ui.js:1995 templates/app.html:284 templates/guide.html:59
+#: static/js/images_ui.js:1995 templates/app.html:303 templates/guide.html:59
 #: templates/guide.html:129 templates/guide.html:433 templates/guide.html:435
 #: templates/menu_images.html:32
 msgid "Images"
@@ -8251,8 +8251,8 @@ msgstr "${done} / ${total} positions — encore ~${left} s"
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} positions"
 
-#: static/js/parcours_3d.js:915 static/js/parcours_3d.js:1248
-#: static/js/ui.js:7723 templates/app.html:341
+#: static/js/parcours_3d.js:915 static/js/parcours_3d.js:1290
+#: static/js/ui.js:7723 templates/app.html:360
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
@@ -8269,7 +8269,7 @@ msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce naviga
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/parcours_3d.js:1248
+#: static/js/parcours_3d.js:1290
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Impossible de changer de vue pendant un enregistrement."
 
@@ -8699,7 +8699,7 @@ msgstr "Arrêt…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
 #: static/js/stats_page_video.js:1935 static/js/ui.js:1159
-#: templates/app.html:308 templates/app.html:309 templates/guide.html:139
+#: templates/app.html:327 templates/app.html:328 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
@@ -9404,8 +9404,8 @@ msgid "Dupliquer le parcours"
 msgstr "Dupliquer le parcours"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:1040
-#: static/js/stats_page_cards.js:463 templates/app.html:299
-#: templates/app.html:300 templates/guide.html:139 templates/guide.html:348
+#: static/js/stats_page_cards.js:463 templates/app.html:318
+#: templates/app.html:319 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
 #: templates/guide.html:859 templates/menu_animation.html:51
 #: templates/menu_data.html:271 templates/menu_data.html:427
@@ -10229,7 +10229,7 @@ msgid "Retirer ce point de passage"
 msgstr "Retirer ce point de passage"
 
 #: static/js/parcours_plan.mjs:762 static/js/parcours_stops_panel.mjs:1766
-#: templates/guide.html:318 templates/menu_animation.html:477
+#: templates/guide.html:318 templates/menu_animation.html:478
 #: templates/menu_images.html:96
 msgid "Retirer"
 msgstr "Retirer"
@@ -10888,7 +10888,7 @@ msgid "Couleur du trait la nuit"
 msgstr "Couleur du trait la nuit"
 
 #: static/js/parcours_style_ui.mjs:179 templates/menu_trail.html:105
-#: templates/menu_trail_parcours.html:45 templates/menu_trail_parcours.html:52
+#: templates/menu_trail_parcours.html:51 templates/menu_trail_parcours.html:58
 msgid "Couleur du trait"
 msgstr "Couleur du trait"
 
@@ -11335,7 +11335,7 @@ msgstr ""
 "Vos caches posées sont dans vos logs, mais aucune n'a de position et de "
 "date connues"
 
-#: static/js/poses_data.js:217 templates/app.html:163
+#: static/js/poses_data.js:217 templates/app.html:182
 msgid "Aucune cache posée trouvée dans vos logs importés"
 msgstr "Aucune cache posée trouvée dans vos logs importés"
 
@@ -12066,7 +12066,7 @@ msgstr "Taille passée à ${size}."
 msgid "Caches"
 msgstr "Caches"
 
-#: static/js/stats_filters_ui.js:50 templates/menu_points.html:385
+#: static/js/stats_filters_ui.js:50 templates/menu_points.html:391
 msgid "Lieux"
 msgstr "Lieux"
 
@@ -13422,7 +13422,7 @@ msgstr "Losanges"
 
 #: static/js/stats_page_themes.js:138 templates/menu_names.html:354
 #: templates/menu_points.html:39 templates/menu_points.html:52
-#: templates/menu_points.html:331 templates/menu_trail.html:129
+#: templates/menu_points.html:337 templates/menu_trail.html:129
 #: templates/stats_page.html:554
 msgid "Aucun"
 msgstr "Aucun"
@@ -13503,7 +13503,7 @@ msgstr "Couleurs de la carte"
 msgid "Adoucies"
 msgstr "Adoucies"
 
-#: static/js/stats_page_themes.js:143 templates/menu_points.html:410
+#: static/js/stats_page_themes.js:143 templates/menu_points.html:416
 msgid "Atténuées"
 msgstr "Atténuées"
 
@@ -13769,7 +13769,7 @@ msgid "Réglages de la carte repris."
 msgstr "Réglages de la carte repris."
 
 #: static/js/stats_page_video.js:927 static/js/ui.js:1150
-#: templates/guide.html:327 templates/menu_animation.html:571
+#: templates/guide.html:327 templates/menu_animation.html:572
 #: templates/stats_page.html:987
 msgid "Écouter"
 msgstr "Écouter"
@@ -14290,24 +14290,24 @@ msgid "10 ans et plus"
 msgstr "10 ans et plus"
 
 #: static/js/stats_panels.js:1353 templates/menu_data_parcours.html:82
-#: templates/menu_data_parcours.html:489 templates/menu_trail_parcours.html:72
-#: templates/menu_trail_parcours.html:73
+#: templates/menu_data_parcours.html:489 templates/menu_trail_parcours.html:78
+#: templates/menu_trail_parcours.html:79
 msgid "À pied"
 msgstr "À pied"
 
 #: static/js/stats_panels.js:1354 templates/menu_data_parcours.html:86
-#: templates/menu_data_parcours.html:493 templates/menu_trail_parcours.html:76
-#: templates/menu_trail_parcours.html:77
+#: templates/menu_data_parcours.html:493 templates/menu_trail_parcours.html:82
+#: templates/menu_trail_parcours.html:83
 msgid "À vélo"
 msgstr "À vélo"
 
-#: static/js/stats_panels.js:1355 templates/menu_trail_parcours.html:80
-#: templates/menu_trail_parcours.html:81
+#: static/js/stats_panels.js:1355 templates/menu_trail_parcours.html:86
+#: templates/menu_trail_parcours.html:87
 msgid "En voiture"
 msgstr "En voiture"
 
-#: static/js/stats_panels.js:1356 templates/menu_trail_parcours.html:84
-#: templates/menu_trail_parcours.html:85
+#: static/js/stats_panels.js:1356 templates/menu_trail_parcours.html:90
+#: templates/menu_trail_parcours.html:91
 msgid "En avion"
 msgstr "En avion"
 
@@ -14381,7 +14381,7 @@ msgstr "Distance parcourue"
 msgid "Caches par heure"
 msgstr "Caches par heure"
 
-#: static/js/stats_panels.js:1554 templates/app.html:286
+#: static/js/stats_panels.js:1554 templates/app.html:305
 #: templates/guide.html:750 templates/menu_stats.html:240
 msgid "Photos"
 msgstr "Photos"
@@ -15291,7 +15291,7 @@ msgid "Arrêtez l'animation pour écouter la musique seule."
 msgstr "Arrêtez l'animation pour écouter la musique seule."
 
 #: static/js/ui.js:1151 templates/guide.html:327
-#: templates/menu_animation.html:575
+#: templates/menu_animation.html:576
 msgid "Écouter la fin"
 msgstr "Écouter la fin"
 
@@ -15739,7 +15739,7 @@ msgstr "Erreur lors de l’ouverture du dossier vidéo"
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Sélectionnez d'abord un fichier audio"
 
-#: static/js/ui.js:10180 templates/menu_animation.html:481
+#: static/js/ui.js:10180 templates/menu_animation.html:482
 msgid "Aucune musique sélectionnée"
 msgstr "Aucune musique sélectionnée"
 
@@ -16470,7 +16470,7 @@ msgstr "Pas de flash"
 #: templates/_event_flash_rows.html:11 templates/menu_flash.html:12
 #: templates/menu_flash_disappear.html:16 templates/menu_flash_dnf.html:18
 #: templates/menu_flash_dnf.html:92 templates/menu_points.html:173
-#: templates/menu_points.html:471 templates/menu_points.html:506
+#: templates/menu_points.html:477 templates/menu_points.html:512
 msgid "Cercle"
 msgstr "Cercle"
 
@@ -16489,7 +16489,7 @@ msgstr "Cible"
 #: templates/_event_flash_rows.html:15 templates/menu_flash.html:17
 #: templates/menu_flash_disappear.html:17 templates/menu_flash_dnf.html:22
 #: templates/menu_flash_dnf.html:90 templates/menu_points.html:26
-#: templates/menu_points.html:467 templates/menu_points.html:510
+#: templates/menu_points.html:473 templates/menu_points.html:516
 msgid "Étoile"
 msgstr "Étoile"
 
@@ -16502,21 +16502,21 @@ msgstr "Scintillement"
 #: templates/_event_flash_rows.html:17 templates/menu_flash.html:19
 #: templates/menu_flash_disappear.html:19 templates/menu_flash_dnf.html:24
 #: templates/menu_flash_dnf.html:95 templates/menu_photos_parcours.html:98
-#: templates/menu_points.html:468 templates/menu_points.html:507
+#: templates/menu_points.html:474 templates/menu_points.html:513
 msgid "Carré"
 msgstr "Carré"
 
 #: templates/_event_flash_rows.html:18 templates/menu_flash.html:20
 #: templates/menu_flash_disappear.html:20 templates/menu_flash_dnf.html:25
 #: templates/menu_flash_dnf.html:96 templates/menu_points.html:174
-#: templates/menu_points.html:470 templates/menu_points.html:509
+#: templates/menu_points.html:476 templates/menu_points.html:515
 msgid "Triangle"
 msgstr "Triangle"
 
 #: templates/_event_flash_rows.html:19 templates/menu_flash.html:21
 #: templates/menu_flash_disappear.html:21 templates/menu_flash_dnf.html:26
-#: templates/menu_flash_dnf.html:97 templates/menu_points.html:469
-#: templates/menu_points.html:508
+#: templates/menu_flash_dnf.html:97 templates/menu_points.html:475
+#: templates/menu_points.html:514
 msgid "Losange"
 msgstr "Losange"
 
@@ -16791,58 +16791,79 @@ msgstr "Vue de la carte"
 msgid "Carte à plat, pour préparer et ajuster le parcours"
 msgstr "Carte à plat, pour préparer et ajuster le parcours"
 
-#: templates/app.html:98 templates/app.html:342
+#: templates/app.html:98 templates/app.html:361
 msgid "Vue 3D : le parcours sur le relief"
 msgstr "Vue 3D : le parcours sur le relief"
 
-#: templates/app.html:109 templates/app.html:110
+#: templates/app.html:106 templates/app.html:107
+msgid "Réglages de la vue 3D"
+msgstr "Réglages de la vue 3D"
+
+#: templates/app.html:111
+msgid "Fond, relief et ambiance"
+msgstr "Fond, relief et ambiance"
+
+#: templates/app.html:112 templates/menu_animation.html:349
+msgid "Caméra 3D"
+msgstr "Caméra 3D"
+
+#: templates/app.html:113 templates/menu_animation.html:288
+msgid "Préparation avant l'aperçu"
+msgstr "Préparation avant l'aperçu"
+
+#: templates/app.html:115 templates/guide.html:332
+#: templates/menu_animation.html:30
+msgid "Export vidéo"
+msgstr "Export vidéo"
+
+#: templates/app.html:128 templates/app.html:129
 #: templates/menu_data_evolution.html:116 templates/menu_data_poses.html:43
 msgid "Prévisualiser l'animation"
 msgstr "Prévisualiser l'animation"
 
-#: templates/app.html:114 templates/app.html:115
+#: templates/app.html:133 templates/app.html:134
 msgid "Exporter la vidéo"
 msgstr "Exporter la vidéo"
 
-#: templates/app.html:119 templates/app.html:120
+#: templates/app.html:138 templates/app.html:139
 msgid "Pause / Reprendre"
 msgstr "Pause / Reprendre"
 
-#: templates/app.html:124 templates/app.html:125
+#: templates/app.html:143 templates/app.html:144
 msgid "Arrêter l'animation"
 msgstr "Arrêter l'animation"
 
-#: templates/app.html:132 templates/app.html:133 templates/app.html:349
-#: templates/app.html:350 templates/guide.html:359 templates/guide.html:366
+#: templates/app.html:151 templates/app.html:152 templates/app.html:368
+#: templates/app.html:369 templates/guide.html:359 templates/guide.html:366
 msgid "Barre de chronologie"
 msgstr "Barre de chronologie"
 
-#: templates/app.html:139 templates/app.html:140
+#: templates/app.html:158 templates/app.html:159
 msgid "Quitter le plein écran"
 msgstr "Quitter le plein écran"
 
-#: templates/app.html:153
+#: templates/app.html:172
 msgid "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 msgstr "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 
-#: templates/app.html:155
+#: templates/app.html:174
 msgid "Sélectionner des exports CSV"
 msgstr "Sélectionner des exports CSV"
 
-#: templates/app.html:157 templates/menu_data_evolution.html:79
+#: templates/app.html:176 templates/menu_data_evolution.html:79
 #: templates/menu_data_parcours.html:179 templates/menu_photos_parcours.html:30
 msgid "ou glissez-déposez vos fichiers n'importe où sur la page"
 msgstr "ou glissez-déposez vos fichiers n'importe où sur la page"
 
-#: templates/app.html:158
+#: templates/app.html:177
 msgid "Revenir au mode principal (mes géocaches)"
 msgstr "Revenir au mode principal (mes géocaches)"
 
-#: templates/app.html:165
+#: templates/app.html:184
 msgid "Importer mes logs"
 msgstr "Importer mes logs"
 
-#: templates/app.html:167
+#: templates/app.html:186
 msgid ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
@@ -16850,7 +16871,7 @@ msgstr ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
 
-#: templates/app.html:176
+#: templates/app.html:195
 msgid ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
@@ -16858,20 +16879,20 @@ msgstr ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
 
-#: templates/app.html:179
+#: templates/app.html:198
 msgid "Créer un parcours"
 msgstr "Créer un parcours"
 
-#: templates/app.html:183
+#: templates/app.html:202
 msgid "Changer les dates"
 msgstr "Changer les dates"
 
-#: templates/app.html:189 templates/guide.html:716
+#: templates/app.html:208 templates/guide.html:716
 #: templates/menu_data_parcours.html:47
 msgid "Suggestions"
 msgstr "Suggestions"
 
-#: templates/app.html:192
+#: templates/app.html:211
 msgid ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
@@ -16879,128 +16900,128 @@ msgstr ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
 
-#: templates/app.html:197
+#: templates/app.html:216
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr "Chargez votre fichier .gpx pour commencer"
 
-#: templates/app.html:199 templates/guide.html:177 templates/menu_data.html:40
+#: templates/app.html:218 templates/guide.html:177 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr "Sélectionner et charger un fichier .gpx"
 
-#: templates/app.html:204
+#: templates/app.html:223
 msgid "Comment obtenir mon fichier .gpx ?"
 msgstr "Comment obtenir mon fichier .gpx ?"
 
-#: templates/app.html:215 templates/menu_data.html:55
+#: templates/app.html:234 templates/menu_data.html:55
 msgid "ou glissez-déposez votre fichier n'importe où sur la page"
 msgstr "ou glissez-déposez votre fichier n'importe où sur la page"
 
-#: templates/app.html:228
+#: templates/app.html:247
 msgid "Chronologie de l'animation"
 msgstr "Chronologie de l'animation"
 
-#: templates/app.html:236
+#: templates/app.html:255
 msgid "Style de la barre de chronologie"
 msgstr "Style de la barre de chronologie"
 
-#: templates/app.html:238 templates/app.html:239
+#: templates/app.html:257 templates/app.html:258
 msgid "Barre simple"
 msgstr "Barre simple"
 
-#: templates/app.html:243
+#: templates/app.html:262
 msgid "Histogramme des poses et archivages"
 msgstr "Histogramme des poses et archivages"
 
-#: templates/app.html:243
+#: templates/app.html:262
 msgid "Histogramme des logs reçus"
 msgstr "Histogramme des logs reçus"
 
-#: templates/app.html:243
+#: templates/app.html:262
 msgid "Histogramme des étapes"
 msgstr "Histogramme des étapes"
 
-#: templates/app.html:243
+#: templates/app.html:262
 msgid "Histogramme des trouvailles"
 msgstr "Histogramme des trouvailles"
 
-#: templates/app.html:249 templates/menu_stats.html:514
+#: templates/app.html:268 templates/menu_stats.html:514
 msgid "Courbe des caches actives"
 msgstr "Courbe des caches actives"
 
-#: templates/app.html:249
+#: templates/app.html:268
 msgid "Courbe des trouvailles reçues"
 msgstr "Courbe des trouvailles reçues"
 
-#: templates/app.html:249
+#: templates/app.html:268
 msgid "Courbe de progression"
 msgstr "Courbe de progression"
 
-#: templates/app.html:270
+#: templates/app.html:289
 msgid "Redimensionner la carte"
 msgstr "Redimensionner la carte"
 
-#: templates/app.html:282 templates/guide.html:53 templates/guide.html:117
+#: templates/app.html:301 templates/guide.html:53 templates/guide.html:117
 #: templates/guide.html:129 templates/guide.html:278 templates/guide.html:280
 #: templates/guide.html:756
 msgid "Animation & vidéo"
 msgstr "Animation & vidéo"
 
-#: templates/app.html:283 templates/guide.html:56 templates/guide.html:129
+#: templates/app.html:302 templates/guide.html:56 templates/guide.html:129
 #: templates/guide.html:385 templates/guide.html:387
 msgid "Stats"
 msgstr "Stats"
 
-#: templates/app.html:289 templates/guide.html:62 templates/guide.html:129
+#: templates/app.html:308 templates/guide.html:62 templates/guide.html:129
 #: templates/guide.html:471 templates/guide.html:477
 msgid "Zones"
 msgstr "Zones"
 
-#: templates/app.html:291 templates/guide.html:65 templates/guide.html:129
+#: templates/app.html:310 templates/guide.html:65 templates/guide.html:129
 #: templates/guide.html:506 templates/guide.html:508
 msgid "Préférences"
 msgstr "Préférences"
 
-#: templates/app.html:291 templates/menu_informations.html:10
+#: templates/app.html:310 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr "Réglages"
 
-#: templates/app.html:295 templates/app.html:296 templates/guide.html:139
+#: templates/app.html:314 templates/app.html:315 templates/guide.html:139
 #: templates/guide.html:347 templates/guide.html:354
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Prévisualiser"
 
-#: templates/app.html:303 templates/app.html:304 templates/app.html:305
+#: templates/app.html:322 templates/app.html:323 templates/app.html:324
 #: templates/guide.html:139 templates/guide.html:349
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
 
-#: templates/app.html:304 templates/menu_animation.html:57
+#: templates/app.html:323 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr "Continuer"
 
-#: templates/app.html:316
+#: templates/app.html:335
 msgid "Disposition carte / réglages"
 msgstr "Disposition carte / réglages"
 
-#: templates/app.html:318 templates/app.html:319
+#: templates/app.html:337 templates/app.html:338
 msgid "Grande carte"
 msgstr "Grande carte"
 
-#: templates/app.html:323 templates/app.html:324
+#: templates/app.html:342 templates/app.html:343
 msgid "Disposition équilibrée"
 msgstr "Disposition équilibrée"
 
-#: templates/app.html:328 templates/app.html:329
+#: templates/app.html:347 templates/app.html:348
 msgid "Grands réglages"
 msgstr "Grands réglages"
 
-#: templates/app.html:333 templates/app.html:334
+#: templates/app.html:352 templates/app.html:353
 msgid "Panneau latéral"
 msgstr "Panneau latéral"
 
-#: templates/app.html:359 templates/app.html:360 templates/guide.html:350
+#: templates/app.html:378 templates/app.html:379 templates/guide.html:350
 msgid "Plein écran"
 msgstr "Plein écran"
 
@@ -17929,7 +17950,7 @@ msgstr "Caméra"
 msgid "Cochez"
 msgstr "Cochez"
 
-#: templates/guide.html:302 templates/menu_animation.html:385
+#: templates/guide.html:302 templates/menu_animation.html:386
 msgid "Activer le suivi de caméra"
 msgstr "Activer le suivi de caméra"
 
@@ -17937,7 +17958,7 @@ msgstr "Activer le suivi de caméra"
 msgid "pour que la vue glisse vers les caches du jour, puis choisissez le"
 msgstr "pour que la vue glisse vers les caches du jour, puis choisissez le"
 
-#: templates/guide.html:302 templates/menu_animation.html:396
+#: templates/guide.html:302 templates/menu_animation.html:397
 msgid "Dynamisme de la caméra"
 msgstr "Dynamisme de la caméra"
 
@@ -17953,7 +17974,7 @@ msgstr ""
 msgid "La"
 msgstr "La"
 
-#: templates/guide.html:303 templates/menu_animation.html:389
+#: templates/guide.html:303 templates/menu_animation.html:390
 msgid "Cible du suivi"
 msgstr "Cible du suivi"
 
@@ -17973,7 +17994,7 @@ msgstr ""
 msgid "Avec"
 msgstr "Avec"
 
-#: templates/guide.html:304 templates/menu_animation.html:415
+#: templates/guide.html:304 templates/menu_animation.html:416
 msgid "Revenir au cadrage de départ à la fin"
 msgstr "Revenir au cadrage de départ à la fin"
 
@@ -17987,7 +18008,7 @@ msgstr ""
 " et le zoom du lancement, avant la pause de fin. Ce retour est compté "
 "dans la durée, comme les autres trajets."
 
-#: templates/guide.html:305 templates/menu_animation.html:408
+#: templates/guide.html:305 templates/menu_animation.html:409
 msgid "Privilégier le cadrage de départ"
 msgstr "Privilégier le cadrage de départ"
 
@@ -18029,7 +18050,7 @@ msgstr ""
 msgid "Ajoutez une musique (optionnel)"
 msgstr "Ajoutez une musique (optionnel)"
 
-#: templates/guide.html:318 templates/menu_animation.html:453
+#: templates/guide.html:318 templates/menu_animation.html:454
 msgid "Inclure la musique"
 msgstr "Inclure la musique"
 
@@ -18037,7 +18058,7 @@ msgstr "Inclure la musique"
 msgid "puis choisissez un fichier avec"
 msgstr "puis choisissez un fichier avec"
 
-#: templates/guide.html:318 templates/menu_animation.html:461
+#: templates/guide.html:318 templates/menu_animation.html:462
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:74
 #: templates/stats_page.html:818 templates/stats_page.html:972
 #: templates/stats_page.html:985
@@ -18048,7 +18069,7 @@ msgstr "Parcourir…"
 msgid "ou glissez-le sur la page. Le menu"
 msgstr "ou glissez-le sur la page. Le menu"
 
-#: templates/guide.html:318 templates/menu_animation.html:469
+#: templates/guide.html:318 templates/menu_animation.html:470
 msgid "Récentes"
 msgstr "Récentes"
 
@@ -18060,7 +18081,7 @@ msgstr "reprend un morceau déjà utilisé sans le renvoyer, et"
 msgid "oublie la sélection."
 msgstr "oublie la sélection."
 
-#: templates/guide.html:319 templates/menu_animation.html:495
+#: templates/guide.html:319 templates/menu_animation.html:496
 msgid "Ajouter un morceau à la suite"
 msgstr "Ajouter un morceau à la suite"
 
@@ -18072,7 +18093,7 @@ msgstr ""
 "enchaîne plusieurs musiques en une seule : leurs niveaux sont équilibrés "
 "et les blancs aux raccords retirés. Cochez"
 
-#: templates/guide.html:319 templates/menu_animation.html:500
+#: templates/guide.html:319 templates/menu_animation.html:501
 msgid "Enchaîner en fondu"
 msgstr "Enchaîner en fondu"
 
@@ -18092,11 +18113,11 @@ msgstr ""
 "clic y fait écouter le morceau à partir de cet endroit ; ses deux "
 "poignées règlent où il commence et où il s'arrête, comme les champs"
 
-#: templates/guide.html:320 templates/menu_animation.html:582
+#: templates/guide.html:320 templates/menu_animation.html:583
 msgid "Commencer la musique à"
 msgstr "Commencer la musique à"
 
-#: templates/guide.html:320 templates/menu_animation.html:593
+#: templates/guide.html:320 templates/menu_animation.html:594
 msgid "Terminer la musique à"
 msgstr "Terminer la musique à"
 
@@ -18104,7 +18125,7 @@ msgstr "Terminer la musique à"
 msgid "Musique plus courte que la vidéo :"
 msgstr "Musique plus courte que la vidéo :"
 
-#: templates/guide.html:322 templates/menu_animation.html:670
+#: templates/guide.html:322 templates/menu_animation.html:671
 msgid "Répéter la musique en boucle"
 msgstr "Répéter la musique en boucle"
 
@@ -18112,7 +18133,7 @@ msgstr "Répéter la musique en boucle"
 msgid "la fait reprendre à son point de départ,"
 msgstr "la fait reprendre à son point de départ,"
 
-#: templates/guide.html:322 templates/menu_animation.html:675
+#: templates/guide.html:322 templates/menu_animation.html:676
 msgid "Enchaîner les reprises en fondu"
 msgstr "Enchaîner les reprises en fondu"
 
@@ -18124,7 +18145,7 @@ msgstr "adoucit chaque raccord."
 msgid "Musique plus longue que la vidéo :"
 msgstr "Musique plus longue que la vidéo :"
 
-#: templates/guide.html:323 templates/menu_animation.html:607
+#: templates/guide.html:323 templates/menu_animation.html:608
 msgid "Garder la fin du morceau"
 msgstr "Garder la fin du morceau"
 
@@ -18132,7 +18153,7 @@ msgstr "Garder la fin du morceau"
 msgid "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 msgstr "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 
-#: templates/guide.html:323 templates/menu_animation.html:701
+#: templates/guide.html:323 templates/menu_animation.html:702
 msgid "Terminer la musique en fondu"
 msgstr "Terminer la musique en fondu"
 
@@ -18140,7 +18161,7 @@ msgstr "Terminer la musique en fondu"
 msgid "évite une coupure nette. Si la piste se termine par un blanc,"
 msgstr "évite une coupure nette. Si la piste se termine par un blanc,"
 
-#: templates/guide.html:323 templates/menu_animation.html:618
+#: templates/guide.html:323 templates/menu_animation.html:619
 msgid "Ignorer le blanc de fin"
 msgstr "Ignorer le blanc de fin"
 
@@ -18148,7 +18169,7 @@ msgstr "Ignorer le blanc de fin"
 msgid "le retire de la durée."
 msgstr "le retire de la durée."
 
-#: templates/guide.html:324 templates/menu_animation.html:689
+#: templates/guide.html:324 templates/menu_animation.html:690
 msgid "Commencer la musique en fondu"
 msgstr "Commencer la musique en fondu"
 
@@ -18156,7 +18177,7 @@ msgstr "Commencer la musique en fondu"
 msgid "monte progressivement le volume au début de la vidéo."
 msgstr "monte progressivement le volume au début de la vidéo."
 
-#: templates/guide.html:325 templates/menu_animation.html:628
+#: templates/guide.html:325 templates/menu_animation.html:629
 msgid "Volume musique"
 msgstr "Volume musique"
 
@@ -18164,7 +18185,7 @@ msgstr "Volume musique"
 msgid "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 msgstr "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 
-#: templates/guide.html:325 templates/menu_animation.html:646
+#: templates/guide.html:325 templates/menu_animation.html:647
 msgid "Niveau sonore standard"
 msgstr "Niveau sonore standard"
 
@@ -18188,7 +18209,7 @@ msgstr ""
 msgid "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 msgstr "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 
-#: templates/guide.html:328 templates/menu_animation.html:657
+#: templates/guide.html:328 templates/menu_animation.html:658
 msgid "Caler sur la musique"
 msgstr "Caler sur la musique"
 
@@ -18196,7 +18217,7 @@ msgstr "Caler sur la musique"
 msgid "synchronise la durée sur celle du morceau —"
 msgstr "synchronise la durée sur celle du morceau —"
 
-#: templates/guide.html:328 templates/menu_animation.html:662
+#: templates/guide.html:328 templates/menu_animation.html:663
 msgid "Dissocier"
 msgstr "Dissocier"
 
@@ -18219,10 +18240,6 @@ msgstr ""
 #: templates/guide.html:331
 msgid "Qualité d'export"
 msgstr "Qualité d'export"
-
-#: templates/guide.html:332 templates/menu_animation.html:30
-msgid "Export vidéo"
-msgstr "Export vidéo"
 
 #: templates/guide.html:332
 msgid ""
@@ -21229,7 +21246,7 @@ msgstr "Rapide"
 msgid "jours/s"
 msgstr "jours/s"
 
-#: templates/menu_animation.html:210 templates/menu_points.html:562
+#: templates/menu_animation.html:210 templates/menu_points.html:568
 msgid "Personnalisé"
 msgstr "Personnalisé"
 
@@ -21291,7 +21308,7 @@ msgstr "Moments de la journée (matin, midi…)"
 
 #: templates/menu_animation.html:263 templates/menu_informations.html:244
 #: templates/menu_points.html:99 templates/menu_trail.html:135
-#: templates/menu_trail_parcours.html:105
+#: templates/menu_trail_parcours.html:111
 msgid "Aucune"
 msgstr "Aucune"
 
@@ -21315,10 +21332,6 @@ msgid ""
 msgstr ""
 "Ces réglages ne concernent que l'aperçu à l'écran : la vidéo exportée "
 "attend toujours que la carte soit complète, image par image."
-
-#: templates/menu_animation.html:288
-msgid "Préparation de la carte"
-msgstr "Préparation de la carte"
 
 #: templates/menu_animation.html:290
 msgid "Démarrage rapide — les premières secondes, la suite chargée en vol"
@@ -21366,41 +21379,43 @@ msgstr "Cadrage"
 msgid "Serré"
 msgstr "Serré"
 
-#: templates/menu_animation.html:336 templates/menu_points.html:560
+#: templates/menu_animation.html:336 templates/menu_points.html:566
 msgid "Équilibré"
 msgstr "Équilibré"
 
-#: templates/menu_animation.html:349
-msgid "Caméra 3D"
-msgstr "Caméra 3D"
+#: templates/menu_animation.html:351
+msgid ""
+"Le fond de carte, le relief et l'ambiance se règlent dans Style › Cartes "
+"; la préparation de l'aperçu dans l'onglet Rythme."
+msgstr ""
+"Le fond de carte, le relief et l'ambiance se règlent dans Style › Cartes "
+"; la préparation de l'aperçu dans l'onglet Rythme."
 
-#: templates/menu_animation.html:354
+#: templates/menu_animation.html:355
 msgid "Inclinaison"
 msgstr "Inclinaison"
 
-#: templates/menu_animation.html:359 templates/menu_images.html:430
-#: templates/menu_photos_parcours.html:106
-#: templates/menu_photos_parcours.html:300
-msgid "Zoom"
-msgstr "Zoom"
+#: templates/menu_animation.html:360
+msgid "Zoom de base"
+msgstr "Zoom de base"
 
-#: templates/menu_animation.html:363
-msgid "Prendre de la hauteur quand ça va vite"
-msgstr "Prendre de la hauteur quand ça va vite"
+#: templates/menu_animation.html:364
+msgid "Éloigner la caméra sur les trajets rapides"
+msgstr "Éloigner la caméra sur les trajets rapides"
 
-#: templates/menu_animation.html:367 templates/menu_images.html:278
+#: templates/menu_animation.html:368 templates/menu_images.html:278
 msgid "Orientation"
 msgstr "Orientation"
 
-#: templates/menu_animation.html:369
+#: templates/menu_animation.html:370
 msgid "Suit le trajet, en douceur"
 msgstr "Suit le trajet, en douceur"
 
-#: templates/menu_animation.html:370
+#: templates/menu_animation.html:371
 msgid "Nord en haut"
 msgstr "Nord en haut"
 
-#: templates/menu_animation.html:375
+#: templates/menu_animation.html:376
 msgid ""
 "Pendant la lecture, glisser sur la carte pivote librement le regard ; un "
 "double-clic le réaligne sur le trajet."
@@ -21408,39 +21423,39 @@ msgstr ""
 "Pendant la lecture, glisser sur la carte pivote librement le regard ; un "
 "double-clic le réaligne sur le trajet."
 
-#: templates/menu_animation.html:379
+#: templates/menu_animation.html:380
 msgid "Suivi de caméra"
 msgstr "Suivi de caméra"
 
-#: templates/menu_animation.html:391
+#: templates/menu_animation.html:392
 msgid "Chaque jour, quand il s'affiche"
 msgstr "Chaque jour, quand il s'affiche"
 
-#: templates/menu_animation.html:392
+#: templates/menu_animation.html:393
 msgid "La tête du trajet"
 msgstr "La tête du trajet"
 
-#: templates/menu_animation.html:398
+#: templates/menu_animation.html:399
 msgid "1 — Minimal : hors champ uniquement"
 msgstr "1 — Minimal : hors champ uniquement"
 
-#: templates/menu_animation.html:399
+#: templates/menu_animation.html:400
 msgid "2 — Discret : hors champ ou très périphérique"
 msgstr "2 — Discret : hors champ ou très périphérique"
 
-#: templates/menu_animation.html:400
+#: templates/menu_animation.html:401
 msgid "3 — Dynamique : hors zone centrale"
 msgstr "3 — Dynamique : hors zone centrale"
 
-#: templates/menu_animation.html:401
+#: templates/menu_animation.html:402
 msgid "4 — Intense : recentrage et zoom systématiques"
 msgstr "4 — Intense : recentrage et zoom systématiques"
 
-#: templates/menu_animation.html:403
+#: templates/menu_animation.html:404
 msgid "Sans effet avec cette cible : la caméra suit le stylo en continu."
 msgstr "Sans effet avec cette cible : la caméra suit le stylo en continu."
 
-#: templates/menu_animation.html:410
+#: templates/menu_animation.html:411
 msgid ""
 "Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
 "revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
@@ -21450,7 +21465,7 @@ msgstr ""
 "revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
 "la cible « La tête du trajet »."
 
-#: templates/menu_animation.html:417
+#: templates/menu_animation.html:418
 msgid ""
 "Après la dernière date, la caméra retrouve la position et le zoom du "
 "lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
@@ -21460,61 +21475,61 @@ msgstr ""
 "lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
 "les dernières caches."
 
-#: templates/menu_animation.html:423
+#: templates/menu_animation.html:424
 msgid "Le trajet est désactivé : le suivi reste par jour."
 msgstr "Le trajet est désactivé : le suivi reste par jour."
 
-#: templates/menu_animation.html:424
+#: templates/menu_animation.html:425
 msgid "Ouvrir Style › Trajet"
 msgstr "Ouvrir Style › Trajet"
 
-#: templates/menu_animation.html:429
-msgid ""
-"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
-"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
-"demandée."
-msgstr ""
-"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
-"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
-"demandée."
-
 #: templates/menu_animation.html:430
 msgid ""
+"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
+"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
+"demandée."
+msgstr ""
+"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
+"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
+"demandée."
+
+#: templates/menu_animation.html:431
+msgid ""
 "La vue glisse derrière le stylo qui dessine le trajet et adapte son zoom "
 "à la vitesse du parcours."
 msgstr ""
 "La vue glisse derrière le stylo qui dessine le trajet et adapte son zoom "
 "à la vitesse du parcours."
 
-#: templates/menu_animation.html:431
+#: templates/menu_animation.html:432
 msgid "En savoir plus"
 msgstr "En savoir plus"
 
-#: templates/menu_animation.html:458
+#: templates/menu_animation.html:459
 msgid "Fichier de musique"
 msgstr "Fichier de musique"
 
-#: templates/menu_animation.html:460
+#: templates/menu_animation.html:461
 msgid "Choisir un fichier audio"
 msgstr "Choisir un fichier audio"
 
-#: templates/menu_animation.html:476
+#: templates/menu_animation.html:477
 msgid "Retirer la musique"
 msgstr "Retirer la musique"
 
-#: templates/menu_animation.html:489
+#: templates/menu_animation.html:490
 msgid "Morceaux enchaînés"
 msgstr "Morceaux enchaînés"
 
-#: templates/menu_animation.html:492
+#: templates/menu_animation.html:493
 msgid "Morceau à ajouter"
 msgstr "Morceau à ajouter"
 
-#: templates/menu_animation.html:494
+#: templates/menu_animation.html:495
 msgid "Enchaîner un autre morceau après celui-ci"
 msgstr "Enchaîner un autre morceau après celui-ci"
 
-#: templates/menu_animation.html:500
+#: templates/menu_animation.html:501
 msgid ""
 "La fin de chaque morceau s'efface pendant que le suivant monte, au lieu "
 "de s'enchaîner bout à bout."
@@ -21522,59 +21537,59 @@ msgstr ""
 "La fin de chaque morceau s'efface pendant que le suivant monte, au lieu "
 "de s'enchaîner bout à bout."
 
-#: templates/menu_animation.html:503
+#: templates/menu_animation.html:504
 msgid "Durée du fondu entre les morceaux, en secondes"
 msgstr "Durée du fondu entre les morceaux, en secondes"
 
-#: templates/menu_animation.html:520
+#: templates/menu_animation.html:521
 msgid "Cliquez pour écouter à partir d'ici"
 msgstr "Cliquez pour écouter à partir d'ici"
 
-#: templates/menu_animation.html:545
+#: templates/menu_animation.html:546
 msgid "Point de départ de la musique"
 msgstr "Point de départ de la musique"
 
-#: templates/menu_animation.html:547
+#: templates/menu_animation.html:548
 msgid "Faites glisser pour choisir où commence la musique"
 msgstr "Faites glisser pour choisir où commence la musique"
 
-#: templates/menu_animation.html:549
+#: templates/menu_animation.html:550
 msgid "Point de fin de la musique"
 msgstr "Point de fin de la musique"
 
-#: templates/menu_animation.html:551
+#: templates/menu_animation.html:552
 msgid "Faites glisser pour choisir où s'arrête la musique"
 msgstr "Faites glisser pour choisir où s'arrête la musique"
 
-#: templates/menu_animation.html:557
+#: templates/menu_animation.html:558
 msgid "Début sauté"
 msgstr "Début sauté"
 
-#: templates/menu_animation.html:558
+#: templates/menu_animation.html:559
 msgid "Non jouée"
 msgstr "Non jouée"
 
-#: templates/menu_animation.html:559
+#: templates/menu_animation.html:560
 msgid "Fondu d'entrée"
 msgstr "Fondu d'entrée"
 
-#: templates/menu_animation.html:560
+#: templates/menu_animation.html:561
 msgid "Fondu de sortie"
 msgstr "Fondu de sortie"
 
-#: templates/menu_animation.html:561
+#: templates/menu_animation.html:562
 msgid "Reprise de la boucle"
 msgstr "Reprise de la boucle"
 
-#: templates/menu_animation.html:562
+#: templates/menu_animation.html:563
 msgid "Fin de vidéo sans musique"
 msgstr "Fin de vidéo sans musique"
 
-#: templates/menu_animation.html:570
+#: templates/menu_animation.html:571
 msgid "Entendre la musique comme dans la vidéo : départ, fondus, boucle, fin."
 msgstr "Entendre la musique comme dans la vidéo : départ, fondus, boucle, fin."
 
-#: templates/menu_animation.html:574
+#: templates/menu_animation.html:575
 msgid ""
 "Entendre seulement les dernières secondes de la vidéo, pour juger la fin "
 "de la musique."
@@ -21582,11 +21597,11 @@ msgstr ""
 "Entendre seulement les dernières secondes de la vidéo, pour juger la fin "
 "de la musique."
 
-#: templates/menu_animation.html:588 templates/menu_animation.html:599
+#: templates/menu_animation.html:589 templates/menu_animation.html:600
 msgid "ou faites glisser le repère de la forme d'onde"
 msgstr "ou faites glisser le repère de la forme d'onde"
 
-#: templates/menu_animation.html:607
+#: templates/menu_animation.html:608
 msgid ""
 "La musique commence plus loin, pour que sa vraie fin tombe avec celle de "
 "la vidéo au lieu d'être coupée."
@@ -21594,7 +21609,7 @@ msgstr ""
 "La musique commence plus loin, pour que sa vraie fin tombe avec celle de "
 "la vidéo au lieu d'être coupée."
 
-#: templates/menu_animation.html:618
+#: templates/menu_animation.html:619
 msgid ""
 "La durée de la musique est comptée sans son blanc de fin : une vidéo "
 "calée dessus se termine avec le dernier son."
@@ -21602,11 +21617,11 @@ msgstr ""
 "La durée de la musique est comptée sans son blanc de fin : une vidéo "
 "calée dessus se termine avec le dernier son."
 
-#: templates/menu_animation.html:630
+#: templates/menu_animation.html:631
 msgid "Aide : volume de la musique"
 msgstr "Aide : volume de la musique"
 
-#: templates/menu_animation.html:631
+#: templates/menu_animation.html:632
 msgid ""
 "Volume de la musique dans la vidéo, en part du volume du fichier : au-"
 "delà de 100 %, un morceau calme est relevé. « Niveau sonore standard » y "
@@ -21616,11 +21631,11 @@ msgstr ""
 "delà de 100 %, un morceau calme est relevé. « Niveau sonore standard » y "
 "place le curseur ; le déplacer à la main reprend la main."
 
-#: templates/menu_animation.html:648
+#: templates/menu_animation.html:649
 msgid "Aide : niveau sonore standard"
 msgstr "Aide : niveau sonore standard"
 
-#: templates/menu_animation.html:649
+#: templates/menu_animation.html:650
 msgid ""
 "Mesure le niveau moyen du morceau, sans ses silences, et place le curseur"
 " Volume sur ce qui l'amène à un niveau standard, sans jamais le faire "
@@ -21632,19 +21647,19 @@ msgstr ""
 "saturer : vos vidéos sonnent aussi fort, quel que soit le morceau. Tout "
 "le morceau monte ou descend d'un bloc, les passages doux restent doux."
 
-#: templates/menu_animation.html:656
+#: templates/menu_animation.html:657
 msgid "Caler la durée de la vidéo sur celle de la musique"
 msgstr "Caler la durée de la vidéo sur celle de la musique"
 
-#: templates/menu_animation.html:660
+#: templates/menu_animation.html:661
 msgid "Calé sur la musique"
 msgstr "Calé sur la musique"
 
-#: templates/menu_animation.html:663
+#: templates/menu_animation.html:664
 msgid "Différence"
 msgstr "Différence"
 
-#: templates/menu_animation.html:670
+#: templates/menu_animation.html:671
 msgid ""
 "La musique reprend à son point de départ chaque fois qu'elle se termine, "
 "jusqu'à la fin de la vidéo."
@@ -21652,7 +21667,7 @@ msgstr ""
 "La musique reprend à son point de départ chaque fois qu'elle se termine, "
 "jusqu'à la fin de la vidéo."
 
-#: templates/menu_animation.html:675
+#: templates/menu_animation.html:676
 msgid ""
 "La fin de la musique s'efface pendant que son début remonte, au lieu d'un"
 " raccord net."
@@ -21660,19 +21675,19 @@ msgstr ""
 "La fin de la musique s'efface pendant que son début remonte, au lieu d'un"
 " raccord net."
 
-#: templates/menu_animation.html:678
+#: templates/menu_animation.html:679
 msgid "Durée du fondu entre les reprises, en secondes"
 msgstr "Durée du fondu entre les reprises, en secondes"
 
-#: templates/menu_animation.html:689
+#: templates/menu_animation.html:690
 msgid "Le volume de la musique monte progressivement au début de la vidéo."
 msgstr "Le volume de la musique monte progressivement au début de la vidéo."
 
-#: templates/menu_animation.html:692
+#: templates/menu_animation.html:693
 msgid "Durée du fondu d'entrée, en secondes"
 msgstr "Durée du fondu d'entrée, en secondes"
 
-#: templates/menu_animation.html:701
+#: templates/menu_animation.html:702
 msgid ""
 "Le volume de la musique baisse progressivement à la fin de la vidéo, au "
 "lieu d'une coupure nette."
@@ -21680,7 +21695,7 @@ msgstr ""
 "Le volume de la musique baisse progressivement à la fin de la vidéo, au "
 "lieu d'une coupure nette."
 
-#: templates/menu_animation.html:704
+#: templates/menu_animation.html:705
 msgid "Durée du fondu de sortie, en secondes"
 msgstr "Durée du fondu de sortie, en secondes"
 
@@ -23029,8 +23044,8 @@ msgstr "Choisir la couleur du flash"
 
 #: templates/menu_flash.html:65 templates/menu_flash_disappear.html:46
 #: templates/menu_flash_dnf.html:53 templates/menu_flash_dnf.html:122
-#: templates/menu_names.html:342 templates/menu_points.html:483
-#: templates/menu_points.html:533
+#: templates/menu_names.html:342 templates/menu_points.html:489
+#: templates/menu_points.html:539
 msgid "Couleur du contour"
 msgstr "Couleur du contour"
 
@@ -23079,8 +23094,8 @@ msgstr ""
 msgid "Forme du flash des DNF"
 msgstr "Forme du flash des DNF"
 
-#: templates/menu_flash_dnf.html:16 templates/menu_points.html:472
-#: templates/menu_points.html:511
+#: templates/menu_flash_dnf.html:16 templates/menu_points.html:478
+#: templates/menu_points.html:517
 msgid "Comme les trouvailles"
 msgstr "Comme les trouvailles"
 
@@ -23549,6 +23564,11 @@ msgstr "Fondu"
 msgid "Glissement depuis le bord"
 msgstr "Glissement depuis le bord"
 
+#: templates/menu_images.html:430 templates/menu_photos_parcours.html:106
+#: templates/menu_photos_parcours.html:300
+msgid "Zoom"
+msgstr "Zoom"
+
 #: templates/menu_images.html:434
 msgid "Durée (ms)"
 msgstr "Durée (ms)"
@@ -23749,9 +23769,9 @@ msgstr "Taille du texte"
 
 #: templates/menu_info_parcours.html:197 templates/menu_names.html:82
 #: templates/menu_points.html:133 templates/menu_points.html:198
-#: templates/menu_points.html:258 templates/menu_points.html:338
-#: templates/menu_points.html:479 templates/menu_points.html:529
-#: templates/menu_trail.html:111 templates/menu_trail_parcours.html:58
+#: templates/menu_points.html:258 templates/menu_points.html:344
+#: templates/menu_points.html:485 templates/menu_points.html:535
+#: templates/menu_trail.html:111 templates/menu_trail_parcours.html:64
 msgid "px"
 msgstr "px"
 
@@ -23963,7 +23983,7 @@ msgstr ""
 #: templates/menu_informations.html:163 templates/menu_informations.html:251
 #: templates/menu_informations.html:287 templates/menu_informations.html:315
 #: templates/menu_names.html:308 templates/menu_points.html:33
-#: templates/menu_points.html:605 templates/menu_zones.html:135
+#: templates/menu_points.html:611 templates/menu_zones.html:135
 msgid "Couleur"
 msgstr "Couleur"
 
@@ -23972,7 +23992,7 @@ msgid "Taille (px)"
 msgstr "Taille (px)"
 
 #: templates/menu_informations.html:187 templates/menu_trail.html:108
-#: templates/menu_trail_parcours.html:55
+#: templates/menu_trail_parcours.html:61
 msgid "Épaisseur"
 msgstr "Épaisseur"
 
@@ -24012,7 +24032,7 @@ msgstr "Bordure (px)"
 msgid "Style de bordure"
 msgstr "Style de bordure"
 
-#: templates/menu_informations.html:245 templates/menu_trail_parcours.html:104
+#: templates/menu_informations.html:245 templates/menu_trail_parcours.html:110
 msgid "Pleine"
 msgstr "Pleine"
 
@@ -24021,7 +24041,7 @@ msgid "Tirets"
 msgstr "Tirets"
 
 #: templates/menu_informations.html:247 templates/menu_trail.html:79
-#: templates/menu_trail_parcours.html:103
+#: templates/menu_trail_parcours.html:109
 msgid "Pointillés"
 msgstr "Pointillés"
 
@@ -24087,7 +24107,7 @@ msgstr "Gauche (px)"
 
 #: templates/menu_informations.html:397 templates/menu_names.html:331
 #: templates/menu_style.html:188 templates/menu_trail.html:114
-#: templates/menu_trail_parcours.html:62 templates/menu_zones.html:139
+#: templates/menu_trail_parcours.html:68 templates/menu_zones.html:139
 msgid "Opacité"
 msgstr "Opacité"
 
@@ -24820,7 +24840,7 @@ msgstr "Carte postale"
 msgid "Carnet de voyage"
 msgstr "Carnet de voyage"
 
-#: templates/menu_photos_parcours.html:153 templates/menu_points.html:559
+#: templates/menu_photos_parcours.html:153 templates/menu_points.html:565
 msgid "Sobre"
 msgstr "Sobre"
 
@@ -25167,8 +25187,8 @@ msgstr "Pulsation"
 msgid "Tremblement"
 msgstr "Tremblement"
 
-#: templates/menu_points.html:68 templates/menu_points.html:616
-#: templates/menu_points.html:638 templates/menu_style.html:178
+#: templates/menu_points.html:68 templates/menu_points.html:622
+#: templates/menu_points.html:644 templates/menu_style.html:178
 msgid "Intensité"
 msgstr "Intensité"
 
@@ -25310,60 +25330,72 @@ msgstr ""
 "le numéro au centre. Icônes et points vectoriels : le numéro dans une "
 "petite pastille à côté du point."
 
-#: templates/menu_points.html:327
+#: templates/menu_points.html:315
+msgid ""
+"En vue 3D, les étapes restent des pastilles. Les numéros et les couleurs "
+"par nature ou par journée sont repris ; la taille, les icônes ou points "
+"vectoriels, les couleurs par type, les effets de lecture et la mise en "
+"avant restent propres à la 2D pour l'instant."
+msgstr ""
+"En vue 3D, les étapes restent des pastilles. Les numéros et les couleurs "
+"par nature ou par journée sont repris ; la taille, les icônes ou points "
+"vectoriels, les couleurs par type, les effets de lecture et la mise en "
+"avant restent propres à la 2D pour l'instant."
+
+#: templates/menu_points.html:333
 msgid "Numéros des étapes"
 msgstr "Numéros des étapes"
 
-#: templates/menu_points.html:329
+#: templates/menu_points.html:335
 msgid "Sur tout le parcours"
 msgstr "Sur tout le parcours"
 
-#: templates/menu_points.html:330 templates/menu_points.html:345
-#: templates/menu_trail_parcours.html:48
+#: templates/menu_points.html:336 templates/menu_points.html:351
+#: templates/menu_trail_parcours.html:54
 msgid "Par journée"
 msgstr "Par journée"
 
-#: templates/menu_points.html:335
+#: templates/menu_points.html:341
 msgid "Taille des pastilles"
 msgstr "Taille des pastilles"
 
-#: templates/menu_points.html:335
+#: templates/menu_points.html:341
 msgid "Taille des numéros"
 msgstr "Taille des numéros"
 
-#: templates/menu_points.html:342
+#: templates/menu_points.html:348
 msgid "Couleur des étapes"
 msgstr "Couleur des étapes"
 
-#: templates/menu_points.html:342
+#: templates/menu_points.html:348
 msgid "Couleur des numéros"
 msgstr "Couleur des numéros"
 
-#: templates/menu_points.html:344
+#: templates/menu_points.html:350
 msgid "Par nature d'étape"
 msgstr "Par nature d'étape"
 
-#: templates/menu_points.html:346
+#: templates/menu_points.html:352
 msgid "Par type de cache"
 msgstr "Par type de cache"
 
-#: templates/menu_points.html:355
+#: templates/menu_points.html:361
 msgid "Couleurs des journées"
 msgstr "Couleurs des journées"
 
-#: templates/menu_points.html:358
+#: templates/menu_points.html:364
 msgid "Ajouter une couleur"
 msgstr "Ajouter une couleur"
 
-#: templates/menu_points.html:362
+#: templates/menu_points.html:368
 msgid "Retirer la dernière couleur"
 msgstr "Retirer la dernière couleur"
 
-#: templates/menu_points.html:366
+#: templates/menu_points.html:372
 msgid "Palette par défaut"
 msgstr "Palette par défaut"
 
-#: templates/menu_points.html:369
+#: templates/menu_points.html:375
 msgid ""
 "Une couleur par journée, dans l'ordre des dates ; après la dernière, la "
 "palette reprend au début."
@@ -25371,19 +25403,19 @@ msgstr ""
 "Une couleur par journée, dans l'ordre des dates ; après la dernière, la "
 "palette reprend au début."
 
-#: templates/menu_points.html:377
+#: templates/menu_points.html:383
 msgid "Étapes Lab"
 msgstr "Étapes Lab"
 
-#: templates/menu_points.html:389
+#: templates/menu_points.html:395
 msgid "Bases"
 msgstr "Bases"
 
-#: templates/menu_points.html:393 templates/menu_trail_parcours.html:89
+#: templates/menu_points.html:399 templates/menu_trail_parcours.html:95
 msgid "Couleurs par défaut"
 msgstr "Couleurs par défaut"
 
-#: templates/menu_points.html:396
+#: templates/menu_points.html:402
 msgid ""
 "Couleur par journée ou par type de cache (couleurs Geocaching) : les DNF "
 "passent en pastille creuse. Les lieux et les bases gardent toujours leur "
@@ -25393,31 +25425,31 @@ msgstr ""
 "passent en pastille creuse. Les lieux et les bases gardent toujours leur "
 "couleur ; le texte des numéros passe en sombre sur une couleur claire."
 
-#: templates/menu_points.html:400
+#: templates/menu_points.html:406
 msgid "Pendant la lecture"
 msgstr "Pendant la lecture"
 
-#: templates/menu_points.html:403
+#: templates/menu_points.html:409
 msgid "Entourer l'étape en cours"
 msgstr "Entourer l'étape en cours"
 
-#: templates/menu_points.html:407
+#: templates/menu_points.html:413
 msgid "Étapes passées"
 msgstr "Étapes passées"
 
-#: templates/menu_points.html:409
+#: templates/menu_points.html:415
 msgid "Inchangées"
 msgstr "Inchangées"
 
-#: templates/menu_points.html:411
+#: templates/menu_points.html:417
 msgid "Atténuées les journées précédentes"
 msgstr "Atténuées les journées précédentes"
 
-#: templates/menu_points.html:417
+#: templates/menu_points.html:423
 msgid "Aperçu des étapes à venir de la journée"
 msgstr "Aperçu des étapes à venir de la journée"
 
-#: templates/menu_points.html:419
+#: templates/menu_points.html:425
 msgid ""
 "L'anneau suit le géocacheur d'étape en étape. Les étapes passées "
 "atténuées et l'aperçu de la suite (pâle, relié par un fil) demandent "
@@ -25429,11 +25461,11 @@ msgstr ""
 "l'apparence « Pastilles numérotées » : en icônes ou en points vectoriels,"
 " les points apparaissent seuls."
 
-#: templates/menu_points.html:426
+#: templates/menu_points.html:432
 msgid "Mise en avant"
 msgstr "Mise en avant"
 
-#: templates/menu_points.html:427
+#: templates/menu_points.html:433
 msgid ""
 "Faire ressortir certaines étapes sur la carte, au repos, pendant la "
 "lecture et dans la vidéo. Chaque réglage est facultatif."
@@ -25441,11 +25473,11 @@ msgstr ""
 "Faire ressortir certaines étapes sur la carte, au repos, pendant la "
 "lecture et dans la vidéo. Chaque réglage est facultatif."
 
-#: templates/menu_points.html:428
+#: templates/menu_points.html:434
 msgid "Points favoris donnés"
 msgstr "Points favoris donnés"
 
-#: templates/menu_points.html:428
+#: templates/menu_points.html:434
 #, python-brace-format
 msgid ""
 "Les PF donnés viennent de geocaching.com : onglet Données, « Compléter "
@@ -25454,7 +25486,7 @@ msgstr ""
 "Les PF donnés viennent de geocaching.com : onglet Données, « Compléter "
 "depuis geocaching.com ». La balise {pf} de la ligne d'infos les compte."
 
-#: templates/menu_points.html:429
+#: templates/menu_points.html:435
 msgid ""
 "Les DNF viennent de vos logs Geocaching importés. En couleur par journée "
 "ou par type de cache, ils sont aussi en pastille creuse."
@@ -25462,7 +25494,7 @@ msgstr ""
 "Les DNF viennent de vos logs Geocaching importés. En couleur par journée "
 "ou par type de cache, ils sont aussi en pastille creuse."
 
-#: templates/menu_points.html:430
+#: templates/menu_points.html:436
 msgid ""
 "L'agrandissement demande l'apparence « Pastilles numérotées ». Pulsation "
 "et tremblement animent la pastille elle-même ; avec la réduction des "
@@ -25474,15 +25506,15 @@ msgstr ""
 "animations du système, les effets sont coupés dans l'aperçu, jamais dans "
 "la vidéo."
 
-#: templates/menu_points.html:465 templates/menu_points.html:504
+#: templates/menu_points.html:471 templates/menu_points.html:510
 msgid "Forme (mode vectoriel)"
 msgstr "Forme (mode vectoriel)"
 
-#: templates/menu_points.html:476 templates/menu_points.html:526
+#: templates/menu_points.html:482 templates/menu_points.html:532
 msgid "Épaisseur du contour (0 = aucun)"
 msgstr "Épaisseur du contour (0 = aucun)"
 
-#: templates/menu_points.html:487
+#: templates/menu_points.html:493
 msgid ""
 "Le centre garde les couleurs des trouvailles. En mode icônes, l'icône du "
 "type est entourée d'un anneau à la couleur du contour. Désactivées et "
@@ -25492,39 +25524,39 @@ msgstr ""
 "type est entourée d'un anneau à la couleur du contour. Désactivées et "
 "archivées sont grisées."
 
-#: templates/menu_points.html:515
+#: templates/menu_points.html:521
 msgid "Couleur du point"
 msgstr "Couleur du point"
 
-#: templates/menu_points.html:519
+#: templates/menu_points.html:525
 msgid "Icône (mode icônes)"
 msgstr "Icône (mode icônes)"
 
-#: templates/menu_points.html:521
+#: templates/menu_points.html:527
 msgid "Échec (DNF)"
 msgstr "Échec (DNF)"
 
-#: templates/menu_points.html:522
+#: templates/menu_points.html:528
 msgid "Icône du type de cache"
 msgstr "Icône du type de cache"
 
-#: templates/menu_points.html:537
+#: templates/menu_points.html:543
 msgid "En mode icônes, l'icône est entourée d'un anneau à la couleur du contour."
 msgstr "En mode icônes, l'icône est entourée d'un anneau à la couleur du contour."
 
-#: templates/menu_points.html:551
+#: templates/menu_points.html:557
 msgid "Animation des caches posées"
 msgstr "Animation des caches posées"
 
-#: templates/menu_points.html:557
+#: templates/menu_points.html:563
 msgid "Niveau d'animation"
 msgstr "Niveau d'animation"
 
-#: templates/menu_points.html:561
+#: templates/menu_points.html:567
 msgid "Riche"
 msgstr "Riche"
 
-#: templates/menu_points.html:566
+#: templates/menu_points.html:572
 msgid ""
 "Sobre : aucun effet. Équilibré : taille, fraîcheur et flash de palier. "
 "Riche : tous les effets. Cochez ou décochez un effet pour composer le "
@@ -25534,35 +25566,35 @@ msgstr ""
 "Riche : tous les effets. Cochez ou décochez un effet pour composer le "
 "vôtre."
 
-#: templates/menu_points.html:575
+#: templates/menu_points.html:581
 msgid "Taille selon la popularité"
 msgstr "Taille selon la popularité"
 
-#: templates/menu_points.html:577
+#: templates/menu_points.html:583
 msgid "La cache grossit à mesure qu'elle reçoit des trouvailles."
 msgstr "La cache grossit à mesure qu'elle reçoit des trouvailles."
 
-#: templates/menu_points.html:580
+#: templates/menu_points.html:586
 msgid "Échelle"
 msgstr "Échelle"
 
-#: templates/menu_points.html:582
+#: templates/menu_points.html:588
 msgid "Par rapport à la plus trouvée"
 msgstr "Par rapport à la plus trouvée"
 
-#: templates/menu_points.html:583
+#: templates/menu_points.html:589
 msgid "Paliers fixes (1, 3, 10, 25, 50, 100…)"
 msgstr "Paliers fixes (1, 3, 10, 25, 50, 100…)"
 
-#: templates/menu_points.html:587
+#: templates/menu_points.html:593
 msgid "Taille maximale"
 msgstr "Taille maximale"
 
-#: templates/menu_points.html:600
+#: templates/menu_points.html:606
 msgid "Lueur d'activité"
 msgstr "Lueur d'activité"
 
-#: templates/menu_points.html:602
+#: templates/menu_points.html:608
 msgid ""
 "Une lueur s'allume derrière la cache à chaque trouvaille, puis s'éteint "
 "peu à peu."
@@ -25570,19 +25602,19 @@ msgstr ""
 "Une lueur s'allume derrière la cache à chaque trouvaille, puis s'éteint "
 "peu à peu."
 
-#: templates/menu_points.html:609
+#: templates/menu_points.html:615
 msgid "S'éteint de moitié en"
 msgstr "S'éteint de moitié en"
 
-#: templates/menu_points.html:612 templates/menu_points.html:634
+#: templates/menu_points.html:618 templates/menu_points.html:640
 msgid "jours"
 msgstr "jours"
 
-#: templates/menu_points.html:626
+#: templates/menu_points.html:632
 msgid "Fraîcheur"
 msgstr "Fraîcheur"
 
-#: templates/menu_points.html:628
+#: templates/menu_points.html:634
 msgid ""
 "Une cache sans trouvaille depuis longtemps pâlit, puis reprend sa couleur"
 " à la trouvaille suivante."
@@ -25590,15 +25622,15 @@ msgstr ""
 "Une cache sans trouvaille depuis longtemps pâlit, puis reprend sa couleur"
 " à la trouvaille suivante."
 
-#: templates/menu_points.html:631
+#: templates/menu_points.html:637
 msgid "Pâlit après"
 msgstr "Pâlit après"
 
-#: templates/menu_points.html:648
+#: templates/menu_points.html:654
 msgid "Flash de palier"
 msgstr "Flash de palier"
 
-#: templates/menu_points.html:650
+#: templates/menu_points.html:656
 msgid ""
 "Un flash marque les trouvailles rondes d'une cache (10ᵉ, 50ᵉ, 100ᵉ…). "
 "Forme et couleur : onglet Flash, « Palier de trouvailles »."
@@ -25606,27 +25638,27 @@ msgstr ""
 "Un flash marque les trouvailles rondes d'une cache (10ᵉ, 50ᵉ, 100ᵉ…). "
 "Forme et couleur : onglet Flash, « Palier de trouvailles »."
 
-#: templates/menu_points.html:653
+#: templates/menu_points.html:659
 msgid "Pulsation des désactivées"
 msgstr "Pulsation des désactivées"
 
-#: templates/menu_points.html:655
+#: templates/menu_points.html:661
 msgid "Une cache désactivée pulse lentement pendant l'animation."
 msgstr "Une cache désactivée pulse lentement pendant l'animation."
 
-#: templates/menu_points.html:656
+#: templates/menu_points.html:662
 msgid "Style des caches archivées"
 msgstr "Style des caches archivées"
 
-#: templates/menu_points.html:658
+#: templates/menu_points.html:664
 msgid "Grisées"
 msgstr "Grisées"
 
-#: templates/menu_points.html:659
+#: templates/menu_points.html:665
 msgid "Fantôme (contour seul)"
 msgstr "Fantôme (contour seul)"
 
-#: templates/menu_points.html:661
+#: templates/menu_points.html:667
 msgid ""
 "En mode icônes, le fantôme est une icône très effacée. Pour les faire "
 "disparaître : onglet Données."
@@ -26851,7 +26883,7 @@ msgstr "Randonnée (Stadia Outdoors)"
 msgid "Randonnée"
 msgstr "Randonnée"
 
-#: templates/menu_style.html:157 templates/menu_style.html:262
+#: templates/menu_style.html:157 templates/menu_style.html:261
 msgid "Plan IGN (France)"
 msgstr "Plan IGN (France)"
 
@@ -26931,33 +26963,37 @@ msgstr "Faites glisser pour ajuster l'épaisseur"
 msgid "Style Toner"
 msgstr "Style Toner"
 
-#: templates/menu_style.html:254
+#: templates/menu_style.html:253
 msgid "Cartes de la vue 3D"
 msgstr "Cartes de la vue 3D"
 
-#: templates/menu_style.html:258
+#: templates/menu_style.html:257
 msgid "Fond de carte"
 msgstr "Fond de carte"
 
-#: templates/menu_style.html:260
-msgid "Automatique (photos IGN en France)"
-msgstr "Automatique (photos IGN en France)"
+#: templates/menu_style.html:259
+msgid "Automatique (photos IGN en France, Stadia Outdoors ailleurs)"
+msgstr "Automatique (photos IGN en France, Stadia Outdoors ailleurs)"
 
-#: templates/menu_style.html:261
+#: templates/menu_style.html:260
 msgid "Photos aériennes IGN (France)"
 msgstr "Photos aériennes IGN (France)"
 
-#: templates/menu_style.html:263
+#: templates/menu_style.html:262
 msgid "Stadia Outdoors"
 msgstr "Stadia Outdoors"
 
-#: templates/menu_style.html:264
+#: templates/menu_style.html:263
 msgid "Stamen Terrain"
 msgstr "Stamen Terrain"
 
-#: templates/menu_style.html:265
+#: templates/menu_style.html:264
 msgid "Satellite Sentinel-2"
 msgstr "Satellite Sentinel-2"
+
+#: templates/menu_style.html:266
+msgid "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
+msgstr "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
 
 #: templates/menu_style.html:273
 msgid "Afficher le relief"
@@ -27304,51 +27340,61 @@ msgstr ""
 "La traînée s'efface au fil des jours ; « Tout le parcours » garde le "
 "trajet complet, atténué après 30 jours."
 
-#: templates/menu_trail_parcours.html:17
+#: templates/menu_trail_parcours.html:15
+msgid ""
+"En vue 3D, les couleurs du trait parcouru sont reprises. L'épaisseur, "
+"l'opacité, la ligne du plan et le pointillé différencié des trajets "
+"estimés restent propres à la 2D pour l'instant."
+msgstr ""
+"En vue 3D, les couleurs du trait parcouru sont reprises. L'épaisseur, "
+"l'opacité, la ligne du plan et le pointillé différencié des trajets "
+"estimés restent propres à la 2D pour l'instant."
+
+#: templates/menu_trail_parcours.html:23
 msgid "Géocacheur et tracé"
 msgstr "Géocacheur et tracé"
 
-#: templates/menu_trail_parcours.html:22
+#: templates/menu_trail_parcours.html:28
 msgid "Géocacheur"
 msgstr "Géocacheur"
 
-#: templates/menu_trail_parcours.html:24
+#: templates/menu_trail_parcours.html:30
 msgid "Pictogramme du déplacement (à pied, vélo, voiture…)"
 msgstr "Pictogramme du déplacement (à pied, vélo, voiture…)"
 
-#: templates/menu_trail_parcours.html:25
+#: templates/menu_trail_parcours.html:31
 msgid "Simple point"
 msgstr "Simple point"
 
-#: templates/menu_trail_parcours.html:31
+#: templates/menu_trail_parcours.html:37
 msgid "Trajets estimés (ligne droite) en pointillés"
 msgstr "Trajets estimés (ligne droite) en pointillés"
 
-#: templates/menu_trail_parcours.html:40
+#: templates/menu_trail_parcours.html:46
 msgid "Trait de la lecture"
 msgstr "Trait de la lecture"
 
-#: templates/menu_trail_parcours.html:49
+#: templates/menu_trail_parcours.html:55
 msgid "Par mode de transport"
 msgstr "Par mode de transport"
 
-#: templates/menu_trail_parcours.html:74
+#: templates/menu_trail_parcours.html:80
 msgid "Couleur du trait à pied"
 msgstr "Couleur du trait à pied"
 
-#: templates/menu_trail_parcours.html:78
+#: templates/menu_trail_parcours.html:84
 msgid "Couleur du trait à vélo"
 msgstr "Couleur du trait à vélo"
 
-#: templates/menu_trail_parcours.html:82
+#: templates/menu_trail_parcours.html:88
 msgid "Couleur du trait en voiture"
 msgstr "Couleur du trait en voiture"
 
-#: templates/menu_trail_parcours.html:86
+#: templates/menu_trail_parcours.html:92
 msgid "Couleur du trait en avion"
 msgstr "Couleur du trait en avion"
 
-#: templates/menu_trail_parcours.html:92
+#: templates/menu_trail_parcours.html:98
 msgid ""
 "Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo."
 " Le géocacheur en prend la couleur. Par journée : chaque journée, nuit "
@@ -27366,15 +27412,15 @@ msgstr ""
 " pointillé des trajets estimés se règle dans « Géocacheur et tracé », au-"
 "dessus."
 
-#: templates/menu_trail_parcours.html:98
+#: templates/menu_trail_parcours.html:104
 msgid "Ligne du plan"
 msgstr "Ligne du plan"
 
-#: templates/menu_trail_parcours.html:101
+#: templates/menu_trail_parcours.html:107
 msgid "Entre les étapes d'une journée"
 msgstr "Entre les étapes d'une journée"
 
-#: templates/menu_trail_parcours.html:107
+#: templates/menu_trail_parcours.html:113
 msgid ""
 "Plan affiché au repos : la ligne prend la couleur et l'épaisseur du "
 "trait, en plus transparent."
@@ -36492,4 +36538,16 @@ msgstr "Créer la vidéo"
 #~ "trajets estimés en pointillés se règlent"
 #~ " dans l'onglet Animation & vidéo ›"
 #~ " Rythme, section « Lecture »."
+
+#~ msgid "Préparation de la carte"
+#~ msgstr "Préparation de la carte"
+
+#~ msgid "Prendre de la hauteur quand ça va vite"
+#~ msgstr "Prendre de la hauteur quand ça va vite"
+
+#~ msgid "Automatique (photos IGN en France)"
+#~ msgstr "Automatique (photos IGN en France)"
+
+#~ msgid "Préparation de l'aperçu"
+#~ msgstr "Préparation de l'aperçu"
 

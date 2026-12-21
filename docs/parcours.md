@@ -372,6 +372,16 @@ numérotés colorés par nature (trouvaille, Lab, DNF) et une ligne par jour
 | `emphasis` | mise en avant des étapes où un PF a été donné (`favorite`) et des DNF (`dnf`) — détail ci-dessous | Style › Points, rubrique « Mise en avant » |
 | `day_palette` | 2 à 12 couleurs, `DAY_PALETTE` (8) par défaut | Style › Points, sous « Couleur des étapes » (montrée en couleur par journée ou avec le trait par journée) |
 
+**Vue 3D** : aujourd'hui, elle dessine toujours les étapes en pastilles et
+reprend leurs numéros, leurs couleurs par nature ou par journée, la pastille
+creuse des DNF et les couleurs du trait parcouru. `size`, le rendu en icônes
+ou vectoriel, la couleur par type, `play_*`, `emphasis`, `trail_width`,
+`trail_opacity`, `plan_line` et le pointillé différencié des trajets estimés
+restent sans effet en 3D pour l'instant — signalé dans les onglets Style ›
+Points et Trajet quand la vue 3D est active, sans désactiver les réglages
+qui restent ceux de la 2D. Le géocacheur (pictogramme ou point) et les
+habillages (photos, fiches, cartons, panneaux) sont eux bien repris.
+
 **Mise en avant** (`emphasis`, depuis le 2026-12-07) : un bloc par
 catégorie, `favorite` (étape d'une trouvaille où un PF a été donné,
 `stop.favorite`) et `dnf` (étape DNF) — `stopEmphasisKinds` de
