@@ -750,6 +750,41 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('mise en avant des PF et DNF en 3D : symbole, halo et agrandissement', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    // Une étape favorite, une autre en DNF — avant le chargement de la page.
+    await page.route('**/api/parcours/*/inputs', async (route) => {
+      const body = await (await route.fetch()).json();
+      const stops = body.days.flatMap((day) => day.stops);
+      if (stops[0]) stops[0].favorite = true;
+      if (stops[1]) stops[1].kind = 'dnf';
+      await route.fulfill({ json: body });
+    });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Défaut du style : le PF est marqué (symbole cœur), le DNF sans rendu.
+    await expect.poll(async () => (await view3d(page)).emphasized, { timeout: 15_000 }).toBe(1);
+    expect((await view3d(page)).emphasisKinds.filter(Boolean)).toEqual(['favorite']);
+
+    // « Symbole sur la pastille » des DNF : la seconde étape est mise en avant.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('#parcoursEmphDnfMark').check();
+    await expect.poll(async () => (await view3d(page)).emphasized, { timeout: 15_000 }).toBe(2);
+    expect((await view3d(page)).emphasisKinds.filter(Boolean).sort()).toEqual(['dnf', 'favorite']);
+
+    // Décoché, elle redevient une simple pastille creuse.
+    await page.locator('#parcoursEmphDnfMark').uncheck();
+    await expect.poll(async () => (await view3d(page)).emphasized, { timeout: 15_000 }).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
   test('pictogrammes des caches en 3D en mode icônes du thème', async ({ page, request }) => {
     test.setTimeout(120_000);
     await importFixture(page, request);

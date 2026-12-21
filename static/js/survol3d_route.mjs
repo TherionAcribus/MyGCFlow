@@ -4,7 +4,7 @@
 // la carte. Module pur, sans DOM ni moteur de carte.
 
 import { headAt, legCut, reachedIndex } from './parcours_timeline.mjs';
-import { paintTextColor, stopNumberLabels, stopPaint } from './parcours_style.mjs';
+import { paintTextColor, stopEmphasisKinds, stopNumberLabels, stopPaint } from './parcours_style.mjs';
 import { spriteKeyFor } from './point_sprite.mjs';
 
 const DEG = Math.PI / 180;
@@ -218,6 +218,23 @@ export function stopMarkers(timeline, ordered, style, point = null) {
             key: stop.key, lon: stop.lon, lat: stop.lat, fill: paint.fill, hollow: paint.hollow,
             text: paintTextColor(paint), label: labels.get(stop.key) || null,
         };
+        // Mise en avant des PF et DNF (lot 6) : entrées effectives de
+        // `style.emphasis` pour les catégories de l'étape — symbole, halo et
+        // agrandissement cuits dans son image par survol3d_map.js. Une
+        // catégorie sans aucun rendu visible (ni marque, ni halo, ni
+        // agrandissement) n'y figure pas.
+        const emphasis = [];
+        for (const kind of stopEmphasisKinds(stop)) {
+            const entry = style?.emphasis?.[kind];
+            if (!entry) continue;
+            const grow = Math.max(0, Number(entry.grow) || 0);
+            if (entry.mark !== true && entry.halo !== 'glow' && entry.halo !== 'ring' && grow === 0) continue;
+            emphasis.push({
+                kind, mark: entry.mark === true, symbol: entry.symbol || 'heart',
+                color: entry.color || '#e03131', halo: entry.halo || 'none', grow,
+            });
+        }
+        if (emphasis.length) marker.emphasis = emphasis;
         if (icons && CACHE_KINDS.has(stop.kind)) {
             const type = stop.kind === 'lab' ? 'Lab Cache' : (stop.type || '');
             const spriteKey = spriteKeyFor(type, icons.iconSet);

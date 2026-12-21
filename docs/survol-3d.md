@@ -135,8 +135,12 @@ lui, n'y dessine plus aucune géographie (étapes, trajets et piles sont ceux
 de la carte 3D) ; en lecture, les fiches étaient déjà projetées avec les
 autres habillages.
 
-Restent propres à la 2D pour l'instant : l'apparence en points vectoriels,
-les couleurs par type de cache et la mise en avant des PF/DNF.
+La mise en avant des PF et DNF y est reprise dans sa partie statique :
+symbole sur rond blanc en haut à gauche, halo en lueur ou anneau net,
+agrandissement de la pastille — cuits dans l'image de l'étape, au repos
+comme en lecture. Les effets animés à l'arrivée de la tête (envol de
+symboles, étincelles, onde, pulsation, tremblement) restent propres à la 2D,
+comme l'apparence en points vectoriels et les couleurs par type de cache.
 Les onglets Style › Points et Style › Trajet le signalent en vue 3D, sans
 désactiver ces réglages : ils continuent de régler la vue 2D et sa vidéo.
 

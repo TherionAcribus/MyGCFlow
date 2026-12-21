@@ -1771,6 +1771,9 @@ export function createParcours3d(deps) {
                 // Pictogrammes des caches (lot 6) : étapes portant une clé de
                 // sprite, et feuille du thème arrivée ou non.
                 icons: data?.stops.filter((s) => s.spriteKey).length ?? 0,
+                // Étapes portant une mise en avant PF/DNF effective (lot 6).
+                emphasized: data?.stops.filter((s) => s.emphasis?.length).length ?? 0,
+                emphasisKinds: data?.stops.map((s) => (s.emphasis || []).map((e) => e.kind).join('+') || null) ?? [],
                 iconKeys: data?.stops.map((s) => s.spriteKey ?? null) ?? [],
                 spriteReady: survolMap?.spriteReady() ?? null,
                 // Étapes passées atténuées (vérité terrain, lot 5) — lecture

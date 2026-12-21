@@ -440,6 +440,7 @@ export function createSurvolMap(container, {
                         });
                     }
                 } else if (stop.label) properties.icon = numberImage(map, stop);
+                else if (stop.emphasis?.length) properties.icon = dotImage(map, stop);
                 return { type: 'Feature', id: index, properties, geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] } };
             });
             map.removeFeatureState({ source: 'stops' });
@@ -614,6 +615,85 @@ export function createSurvolMap(container, {
 }
 
 // Pastille numérotée (image générée, mise en cache par la carte).
+// Mise en avant des PF et DNF (lot 6) — la partie statique de la 2D :
+// halo (auréole diffuse ou anneau net) autour de la pastille agrandie de
+// `grow` %, symbole sur rond blanc en haut à gauche (en bas à gauche pour
+// la seconde catégorie d'une étape à la fois PF et DNF), comme
+// emphasisHalo/emphasisBadge de parcours_style.mjs. Les effets animés de la
+// lecture (jaillissement, onde…) restent propres à la 2D pour l'instant.
+const EMPHASIS_GLYPHS = { heart: '♥', star: '★', cross: '✕', question: '?', exclamation: '!' };
+
+// Signature de cache des entrées de mise en avant d'une étape.
+function emphasisSignature(stop) {
+    return (stop.emphasis || []).map((e) => `${e.kind}${e.mark ? 'm' : ''}${e.symbol}${e.color}${e.halo}${e.grow}`).join('|');
+}
+
+// Compose halo, base agrandie et badges dans une toile plus large.
+// `baseCanvas`/`ratio` : l'image de base déjà cuite ; `baseRadius` : rayon
+// logique de la pastille de base (pour halo et badges, avant `grow`).
+// Renvoie null sans mise en avant — l'image de base est alors utilisée.
+function composeEmphasis(stop, baseCanvas, ratio, baseRadius) {
+    const entries = stop.emphasis || [];
+    if (!entries.length) return null;
+    const grow = 1 + Math.max(...entries.map((e) => e.grow)) / 100;
+    const r = baseRadius * grow;
+    const pad = Math.ceil(8 + r * 0.8);
+    const half = Math.ceil(r + pad);
+    const size = half * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = size * ratio;
+    canvas.height = size * ratio;
+    const ctx = canvas.getContext('2d');
+    const cx = size * ratio / 2;
+    const cy = cx;
+    // Halos d'abord — la pastille les recouvre en partie, comme en 2D.
+    for (const entry of entries) {
+        if (entry.halo === 'glow') {
+            ctx.beginPath();
+            ctx.arc(cx, cy, (r + 7) * ratio, 0, Math.PI * 2);
+            ctx.globalAlpha = 0.3;
+            ctx.fillStyle = entry.color;
+            ctx.fill();
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = ratio;
+            ctx.strokeStyle = entry.color;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        } else if (entry.halo === 'ring') {
+            ctx.beginPath();
+            ctx.arc(cx, cy, (r + 4) * ratio, 0, Math.PI * 2);
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = 2.5 * ratio;
+            ctx.strokeStyle = entry.color;
+            ctx.stroke();
+        }
+    }
+    // Base agrandie de `grow`, centrée.
+    const w = baseCanvas.width * grow;
+    ctx.drawImage(baseCanvas, cx - w / 2, cy - w / 2, w, w);
+    // Badges : rond blanc cerclé de la couleur, symbole au centre — en haut
+    // à gauche, en bas à gauche pour la seconde catégorie.
+    entries.filter((e) => e.mark).forEach((entry, slot) => {
+        const badge = Math.max(5, Math.round(r * 0.55)) * ratio;
+        const offset = (r + (badge / ratio) * 0.2) * Math.SQRT1_2 * ratio;
+        const bx = cx - offset;
+        const by = slot === 1 ? cy + offset : cy - offset;
+        ctx.beginPath();
+        ctx.arc(bx, by, badge, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 1.2 * ratio;
+        ctx.strokeStyle = entry.color;
+        ctx.stroke();
+        ctx.fillStyle = entry.color;
+        ctx.font = `700 ${badge * 1.2}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(EMPHASIS_GLYPHS[entry.symbol] || EMPHASIS_GLYPHS.heart, bx, by + badge * 0.05);
+    });
+    return { canvas, size };
+}
+
 // Pictogramme du type de cache (lot 6) : la case du sprite du thème,
 // avec le numéro en petite pastille en haut à droite comme la 2D — un
 // arrondi blanc cerclé de la couleur de l'étape. Images cuites à 2× pour la
@@ -625,7 +705,9 @@ function typeImage(map, stop, spriteImg) {
     // l'image : `icon-size` reste celui des pastilles et tout se met à
     // l'échelle ensemble avec la taille des étapes du style.
     const s = Math.max(0.5, (stop.iconPx || 24) / 24);
-    const id = `t-${stop.spriteKey}-${stop.label || ''}-${stop.fill}-${Math.round(s * 100)}`;
+    const sig = emphasisSignature(stop);
+    const bare = `t-${stop.spriteKey}-${stop.label || ''}-${stop.fill}-${Math.round(s * 100)}`;
+    const id = sig ? `${bare}-${sig}` : bare;
     if (map.hasImage(id)) return id;
     if (!spriteImg) return null;
     const ratio = 2 * (stop.spriteScale || 1);
@@ -659,12 +741,17 @@ function typeImage(map, stop, spriteImg) {
         ctx.textBaseline = 'middle';
         ctx.fillText(String(stop.label), cx, cy + 0.5 * s * ratio);
     }
-    map.addImage(id, ctx.getImageData(0, 0, W * ratio, H * ratio), { pixelRatio: ratio });
+    const composed = composeEmphasis(stop, canvas, ratio, 14 * s);
+    const finalCanvas = composed ? composed.canvas : canvas;
+    const finalW = composed ? composed.size * ratio : W * ratio;
+    const finalH = composed ? composed.size * ratio : H * ratio;
+    map.addImage(id, finalCanvas.getContext('2d').getImageData(0, 0, finalW, finalH), { pixelRatio: ratio });
     return id;
 }
 
 function numberImage(map, stop) {
-    const id = `n-${stop.label}-${stop.fill}-${stop.text}-${stop.hollow ? 1 : 0}`;
+    const sig = emphasisSignature(stop);
+    const id = `n-${stop.label}-${stop.fill}-${stop.text}-${stop.hollow ? 1 : 0}${sig ? '-' + sig : ''}`;
     if (map.hasImage(id)) return id;
     const ratio = 2;
     const size = 22 * ratio;
@@ -685,6 +772,38 @@ function numberImage(map, stop) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(stop.label), size / 2, size / 2 + 0.5 * ratio);
-    map.addImage(id, ctx.getImageData(0, 0, size, size), { pixelRatio: ratio });
+    // Mise en avant : halo, agrandissement et badges composés autour de la
+    // pastille — l'ensemble grandit mais la pastille garde sa taille
+    // relative, `grow` mis à part.
+    const composed = composeEmphasis(stop, canvas, ratio, 9);
+    const finalCanvas = composed ? composed.canvas : canvas;
+    const finalSize = composed ? composed.size * ratio : size;
+    map.addImage(id, finalCanvas.getContext('2d').getImageData(0, 0, finalSize, finalSize), { pixelRatio: ratio });
+    return id;
+}
+
+// Disque simple d'une étape sans numéro ni pictogramme mais mise en avant —
+// sinon elle resterait un cercle du calque, sans halo ni badge.
+function dotImage(map, stop) {
+    const sig = emphasisSignature(stop);
+    const id = `d-${stop.fill}-${sig}`;
+    if (map.hasImage(id)) return id;
+    const ratio = 2;
+    const size = 22 * ratio;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 5 * ratio, 0, Math.PI * 2);
+    ctx.fillStyle = stop.fill;
+    ctx.fill();
+    ctx.lineWidth = 1.5 * ratio;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    const composed = composeEmphasis(stop, canvas, ratio, 5);
+    const finalCanvas = composed ? composed.canvas : canvas;
+    const finalSize = composed ? composed.size * ratio : size;
+    map.addImage(id, finalCanvas.getContext('2d').getImageData(0, 0, finalSize, finalSize), { pixelRatio: ratio });
     return id;
 }
