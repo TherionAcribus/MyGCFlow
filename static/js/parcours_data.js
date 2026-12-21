@@ -2361,6 +2361,16 @@ const view3d = createParcours3d({
     t,
 });
 
+// Bascule 2D ⇄ 3D (annoncée par parcours_3d.js) : la couche du plan reste
+// visible dans les deux vues — en 3D, elle porte l'aperçu des fiches projeté
+// pendant que sa fonction de style neutralise ses géographies. OpenLayers
+// sertirait sinon son rendu en cache sans invalidation : étapes et trajets
+// 2D en doublon par-dessus la carte 3D à l'entrée, plan vide au retour en
+// 2D (constat 2026-12-21).
+document.addEventListener('mygcflow:parcours-view', () => {
+    planMap.layer()?.changed();
+});
+
 // Reflète le thème dans les contrôles (même contrat que syncPointOptionsUI,
 // qui l'appelle au chargement d'un thème).
 export function syncParcoursStyleUI() {

@@ -1004,6 +1004,14 @@ Autres repères :
   projetée de l'étape et re-ancrée à chaque frame tant que la caméra
   bouge (`moveMapPopup` de mapgl.js) ; fermée à la sortie de la vue et
   au clic vide. « Déplacer » sort de la vue puis délègue à la 2D.
+  Invalidation du plan à la bascule : la couche `parcours` reste visible
+  dans les deux vues (aperçu des fiches en 3D) et sa fonction de style
+  neutralise ses géographies selon `is3d()` — OpenLayers sert sinon son
+  rendu en cache : étapes 2D en doublon sur la carte 3D à l'entrée, plan
+  vide au retour (constat 2026-12-21). parcours_data.js invalide la couche
+  (`changed()`) sur `mygcflow:parcours-view`. Le test pixel de la spec
+  (« le plan est repeint dans les deux sens ») mesure la couleur réelle au
+  centre de la pastille n° 1 : identique = cache figé.
   **Projection du relief (leçon 2026-12-20)** : `map.project(lngLat)`
   de MapLibre 5 EST terrain-aware (`locationToScreenPoint` consulte
   l'altitude via `_pixelMatrix3D`, exagération comprise) MAIS se dégrade

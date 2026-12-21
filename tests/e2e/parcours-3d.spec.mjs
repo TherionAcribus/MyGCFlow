@@ -213,6 +213,80 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('bascule 2D ⇄ 3D : le plan est repeint dans les deux sens, sans doublon ni perte', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+
+    // Composite des canevas du viewport à taille réelle, mesuré dans la page
+    // (trop gros pour remonter ses pixels en JSON) : pixels opaques comptés,
+    // et couleur au pixel demandé. Les tuiles neutralisées de l'e2e sont
+    // transparentes — l'opacité du composite 2D vient du plan lui-même.
+    const measure = (sample = null) => page.evaluate((samplePx) => {
+      const viewport = document.querySelector('.ol-viewport');
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      for (const cv of viewport.querySelectorAll('canvas')) {
+        if (cv.width && cv.height) ctx.drawImage(cv, 0, 0, w, h);
+      }
+      const data = ctx.getImageData(0, 0, w, h).data;
+      let opaque = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 128) opaque++;
+      let pixel = null;
+      if (samplePx) {
+        const idx = (Math.round(samplePx[1]) * w + Math.round(samplePx[0])) * 4;
+        pixel = [data[idx], data[idx + 1], data[idx + 2], data[idx + 3]];
+      }
+      return { opaque, pixel };
+    }, sample);
+    const colorDistance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+
+    // Au repos en 2D : la pastille de la première étape est peinte — son
+    // centre est opaque (remplissage ou chiffre), position lue sur la vue.
+    const stopPx = await page.evaluate(async () => {
+      const pkg = await import('/static/js/index.js');
+      const map = pkg.getMap();
+      const layer = map.getLayers().getArray().find((l) => l.get('name') === 'parcours');
+      const feature = layer.getSource().getFeatures().find((f) => f.get('role') === 'stop');
+      return map.getPixelFromCoordinate(feature.getGeometry().getCoordinates());
+    });
+    const rest2d = await measure(stopPx);
+    expect(rest2d.pixel[3]).toBeGreaterThan(128);
+    expect(rest2d.opaque).toBeGreaterThan(500);
+
+    // Entrée en 3D : la projection de la caméra déplace les étapes — le pixel
+    // de l'ancienne pastille 2D ne doit plus en porter la couleur. Sans
+    // invalidation de la couche du plan, OpenLayers y sert son rendu en cache
+    // (doublon exact, constat 2026-12-21) : la couleur y resterait identique.
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => {
+      const { pixel } = await measure(stopPx);
+      // Alpha exigé : tant que la carte 3D n'a pas peint, le composite est
+      // transparent — ce ne serait pas une preuve. Une fois peint, le pixel
+      // est celui du fond 3D, pas la pastille figée.
+      return pixel[3] > 128 && colorDistance(pixel, rest2d.pixel) > 60;
+    }, { timeout: 60_000 }).toBe(true);
+
+    // Retour en 2D : le plan est repeint — la pastille revient à sa place
+    // avec sa couleur. Sans invalidation, la couche neutralisée en 3D gardait
+    // son cache vide : plus aucune étape peinte (même constat).
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    await expect.poll(async () => {
+      const { pixel } = await measure(stopPx);
+      return pixel[3] > 128 && colorDistance(pixel, rest2d.pixel) <= 60;
+    }, { timeout: 30_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
   // Fixture mixte : les 5 caches françaises d'Annecy (12-13/07) plus 2
   // belges (19/07) — un parcours par pays.
   const MIXED = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'my-finds-parcours-mixte.gpx');

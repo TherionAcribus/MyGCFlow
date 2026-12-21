@@ -179,6 +179,11 @@ désactiver ces réglages : ils continuent de régler la vue 2D et sa vidéo.
   `beforePlay`, `captureReady`, `forcesImageCapture`, `attributionText`),
   réglages, blocs contextuels 2D/3D et accès rapide posé sur la carte,
   relevé `getParcoursSnapshot().view3d`.
+- La couche OpenLayers du plan reste visible en vue 3D (elle porte l'aperçu
+  des fiches) pendant que sa fonction de style y neutralise ses géographies :
+  OpenLayers sertirait son rendu en cache sans invalidation (étapes 2D en
+  doublon à l'entrée, plan vide au retour) — `parcours_data.js` invalide la
+  couche à chaque annonce `mygcflow:parcours-view`.
 - Bulle au clic sur une étape : même bulle qu'en 2D (heure épinglée, photos,
   actions) par hit-test sur les positions projetées (`stopAt`, tolérance
   6 px), ancrée à la position projetée de l'étape et re-suivie à chaque
