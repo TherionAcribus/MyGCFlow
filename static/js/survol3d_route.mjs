@@ -5,6 +5,7 @@
 
 import { headAt, legCut, reachedIndex } from './parcours_timeline.mjs';
 import { paintTextColor, stopNumberLabels, stopPaint } from './parcours_style.mjs';
+import { spriteKeyFor } from './point_sprite.mjs';
 
 const DEG = Math.PI / 180;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -201,13 +202,34 @@ export function allStopsInFrance(stops) {
 // Pastilles des étapes aux couleurs et numéros du thème
 // (`points.parcours_style`, normalisé) : [{ lon, lat, fill, hollow, text,
 // label }] — sans numéro pour les lieux et les bases.
-export function stopMarkers(timeline, ordered, style) {
+// `point` : options de points du thème — en rendu « icônes des caches »
+// (style.render thème + point.mode 'icone'), les étapes de caches portent la
+// clé de leur pictogramme dans le sprite du thème (`spriteKey`, lot 6) au
+// lieu de la pastille ; lieux et bases gardent la pastille. Le type lu est
+// celui des données (`stop.type`), « Lab Cache » pour les étapes lab —
+// même convention que les features WebGL de la lecture 2D.
+const CACHE_KINDS = new Set(['find', 'dnf', 'lab']);
+export function stopMarkers(timeline, ordered, style, point = null) {
     const labels = stopNumberLabels(ordered, style.numbers);
+    const icons = style?.render === 'theme' && point?.mode === 'icone' && point?.sprite?.map ? point : null;
     return (timeline?.stops || []).map((stop) => {
         const paint = stopPaint(stop, style, { dayIndex: stop.day });
-        return {
+        const marker = {
             key: stop.key, lon: stop.lon, lat: stop.lat, fill: paint.fill, hollow: paint.hollow,
             text: paintTextColor(paint), label: labels.get(stop.key) || null,
         };
+        if (icons && CACHE_KINDS.has(stop.kind)) {
+            const type = stop.kind === 'lab' ? 'Lab Cache' : (stop.type || '');
+            const spriteKey = spriteKeyFor(type, icons.iconSet);
+            if (spriteKey && icons.sprite.map[spriteKey]) {
+                const dense = typeof window !== 'undefined' && window.devicePixelRatio >= 2 && icons.sprite.url2x;
+                marker.spriteKey = spriteKey;
+                marker.spriteRect = icons.sprite.map[spriteKey];
+                marker.spriteUrl = dense ? icons.sprite.url2x : icons.sprite.url;
+                marker.spriteScale = dense ? 2 : 1;
+                marker.iconPx = Math.max(1, parseInt(icons.iconSize, 10) || 24);
+            }
+        }
+        return marker;
     });
 }

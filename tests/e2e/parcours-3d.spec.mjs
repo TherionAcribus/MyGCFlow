@@ -750,6 +750,39 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('pictogrammes des caches en 3D en mode icônes du thème', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Pastilles numérotées (défaut) : aucune clé de sprite.
+    expect((await view3d(page)).icons).toBe(0);
+
+    // « Icônes des caches » : chaque étape porte la clé de son type, la
+    // feuille du thème est chargée et les images cuites.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('label:has(#parcoursLookIcons)').click();
+    await expect.poll(async () => (await view3d(page)).icons, { timeout: 15_000 })
+      .toBe((await view3d(page)).stops);
+    const keys = (await view3d(page)).iconKeys;
+    expect(keys.every((k) => typeof k === 'string' && k.length > 0)).toBe(true);
+    // Le jeu de test mélange Traditional, Multi et Earthcache — chacun sa
+    // clé, cohérente d'une étape à l'autre pour un même type.
+    expect([...new Set(keys)].sort()).toEqual(['earth', 'multi', 'trad']);
+    await expect.poll(async () => (await view3d(page)).spriteReady, { timeout: 15_000 }).toBe(true);
+
+    // Retour aux pastilles : plus aucune clé.
+    await page.locator('label:has(#parcoursLookStops)').click();
+    await expect.poll(async () => (await view3d(page)).icons, { timeout: 15_000 }).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   test('anneau de l’étape en cours en lecture, coupé avec le réglage', async ({ page, request }) => {
     test.setTimeout(120_000);
     await importFixture(page, request);

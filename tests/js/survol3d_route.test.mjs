@@ -158,3 +158,36 @@ test('antiméridien : la chronologie déroulée ne fait pas le tour du monde', (
     const query = elevationQuery(timeline);
     assert.ok(query.some(([lon]) => lon > 180), 'points déroulés au-delà de 180');
 });
+
+test('marqueurs en mode icônes du thème : clé de sprite par type de cache, pastilles sinon', () => {
+    const timeline = scene();
+    const { result } = reconstructParcours(INPUTS);
+    const sprite = {
+        map: { trad: { x: 0, y: 0, w: 50, h: 50 }, adventurelab: { x: 1800, y: 0, w: 50, h: 50 }, found: { x: 1700, y: 0, w: 50, h: 50 } },
+        url: '/static/img/geocaching-sprite.png', url2x: '/static/img/geocaching-sprite@2x.png',
+    };
+    const point = { mode: 'icone', iconSet: 'defaut', iconSize: 24, sprite };
+    // Rendu pastilles : aucune clé de sprite.
+    for (const marker of stopMarkers(timeline, result.ordered, { render: 'stops' }, point)) {
+        assert.equal(marker.spriteKey, undefined);
+    }
+    // Sans options de points : idem.
+    for (const marker of stopMarkers(timeline, result.ordered, { render: 'theme' }, null)) {
+        assert.equal(marker.spriteKey, undefined);
+    }
+    // Rendu icônes : « Traditional Cache » → trad.
+    const icons = stopMarkers(timeline, result.ordered, { render: 'theme' }, point);
+    assert.equal(icons[0].spriteKey, 'trad');
+    assert.deepEqual(icons[0].spriteRect, sprite.map.trad);
+    assert.ok(icons[0].iconPx >= 1);
+    // Une étape lab porte « Lab Cache » → case adventurelab.
+    const labTimeline = { stops: [{ key: 'L', kind: 'lab', type: null, lon: 5, lat: 45, day: null }] };
+    const lab = stopMarkers(labTimeline, [], { render: 'theme' }, point)[0];
+    assert.equal(lab.spriteKey, 'adventurelab');
+    // Le jeu « smiley » ramène tout à la trouvaille.
+    const smiley = stopMarkers(timeline, result.ordered, { render: 'theme' }, { ...point, iconSet: 'smiley' })[0];
+    assert.equal(smiley.spriteKey, 'found');
+    // Lieux et bases gardent la pastille.
+    const placeTimeline = { stops: [{ key: 'P', kind: 'place', type: 'Traditional Cache', lon: 5, lat: 45, day: null }] };
+    assert.equal(stopMarkers(placeTimeline, [], { render: 'theme' }, point)[0].spriteKey, undefined);
+});

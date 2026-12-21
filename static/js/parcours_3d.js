@@ -374,7 +374,7 @@ export function createParcours3d(deps) {
         data = {
             timeline: unwrapped,
             trail: timelineTrail(unwrapped),
-            stops: stopMarkers(unwrapped, ordered, deps.getStyle()),
+            stops: stopMarkers(unwrapped, ordered, deps.getStyle(), deps.getPoint?.()),
             source: timelineSource(unwrapped, { msPerQuantum: msPerQuantum || 100 }),
             elevations: null,
         };
@@ -507,7 +507,7 @@ export function createParcours3d(deps) {
         styleShown = deps.getStyle();
         if (!data || !survolMap) return;
         applyAppearance();
-        data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown);
+        data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown, deps.getPoint?.());
         survolMap.setStops(data.stops);
         reachedShown = -1;
         currentShown = -1;
@@ -1159,7 +1159,7 @@ export function createParcours3d(deps) {
         data = unwrapped ? {
             timeline: unwrapped,
             trail: timelineTrail(unwrapped),
-            stops: stopMarkers(unwrapped, ordered, deps.getStyle()),
+            stops: stopMarkers(unwrapped, ordered, deps.getStyle(), deps.getPoint?.()),
             source: timelineSource(unwrapped, { msPerQuantum: msPerQuantum || 100 }),
             elevations: null,
         } : null;
@@ -1768,6 +1768,11 @@ export function createParcours3d(deps) {
                 stopsPlaying,
                 // Segments estimés actuellement peints en pointillés (lot 5).
                 estimated: estShown !== null && estShown !== '' ? estShown.split(';').filter(Boolean).length : 0,
+                // Pictogrammes des caches (lot 6) : étapes portant une clé de
+                // sprite, et feuille du thème arrivée ou non.
+                icons: data?.stops.filter((s) => s.spriteKey).length ?? 0,
+                iconKeys: data?.stops.map((s) => s.spriteKey ?? null) ?? [],
+                spriteReady: survolMap?.spriteReady() ?? null,
                 // Étapes passées atténuées (vérité terrain, lot 5) — lecture
                 // des états de features, coûteux : relevé de test seulement.
                 dimmed: map?.getSource('stops') && data

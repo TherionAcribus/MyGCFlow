@@ -6,6 +6,7 @@
 
 // MapLibre est un script classique (`window.maplibregl`), chargé à la demande
 // sur la page Parcours (loadMapLibre) : lu au moment de créer la carte.
+import { loadSpriteImage } from './point_sprite.mjs';
 const libre = () => window.maplibregl;
 
 const MAPLIBRE_JS = '/static/vendor/maplibre/maplibre-gl.js';
@@ -293,6 +294,11 @@ export function createSurvolMap(container, {
     if (onError) map.on('error', onError);
     let trailColorNow = trailColor;
     let trailStops = null;
+    // Pictogrammes des caches (lot 6) : feuille du thème en cours de
+    // chargement ou chargée, et dernier jeu d'étapes posé pour la re-cuisson.
+    let spriteImg = null;
+    let spriteLoading = false;
+    let stopsShown = null;
     // Segments estimés ([début, fin] en part du trait) évidés du trait plein
     // — null hors lecture ou réglage coupé.
     let estSpans = null;
@@ -407,12 +413,33 @@ export function createSurvolMap(container, {
             map.setProjection({ type: on ? 'globe' : 'mercator' });
         },
 
-        // Étapes : [{ lon, lat, fill, label, text, hollow }] — une pastille
-        // numérotée par étiquette, un disque sinon.
+        // Étapes : [{ lon, lat, fill, label, text, hollow, spriteKey? }] —
+        // une pastille numérotée par étiquette, un disque sinon ; en mode
+        // icônes du thème, le pictogramme du type avec le numéro en badge.
+        // La feuille du sprite se charge une fois : les étapes cuites avant
+        // son arrivée sont re-posées quand elle est là (repli pastilles).
+        // La feuille du sprite des pictogrammes est arrivée (lot 6) —
+        // relevé de test : avant elle, les étapes restent des pastilles.
+        spriteReady() {
+            return Boolean(spriteImg);
+        },
         setStops(stops) {
+            stopsShown = stops;
             const features = stops.map((stop, index) => {
                 const properties = { fill: stop.fill, key: stop.key };
-                if (stop.label) properties.icon = numberImage(map, stop);
+                if (stop.spriteKey) {
+                    const baked = spriteImg ? typeImage(map, stop, spriteImg) : null;
+                    if (baked) properties.icon = baked;
+                    else if (stop.label) properties.icon = numberImage(map, stop);
+                    if (!spriteImg && !spriteLoading) {
+                        spriteLoading = true;
+                        loadSpriteImage(stop.spriteUrl).then((img) => {
+                            spriteImg = img;
+                            spriteLoading = false;
+                            if (img && stopsShown) api.setStops(stopsShown);
+                        });
+                    }
+                } else if (stop.label) properties.icon = numberImage(map, stop);
                 return { type: 'Feature', id: index, properties, geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] } };
             });
             map.removeFeatureState({ source: 'stops' });
@@ -587,6 +614,55 @@ export function createSurvolMap(container, {
 }
 
 // Pastille numérotée (image générée, mise en cache par la carte).
+// Pictogramme du type de cache (lot 6) : la case du sprite du thème,
+// avec le numéro en petite pastille en haut à droite comme la 2D — un
+// arrondi blanc cerclé de la couleur de l'étape. Images cuites à 2× pour la
+// densité, dimensionnées à l'écran par `icon-size` comme les pastilles.
+// `spriteImg` : la feuille chargée — null tant qu'elle n'est pas arrivée
+// (les étapes restent alors des pastilles, re-cuites à son arrivée).
+function typeImage(map, stop, spriteImg) {
+    // La taille d'icône du thème (`iconPx`, 24 au défaut) est cuite dans
+    // l'image : `icon-size` reste celui des pastilles et tout se met à
+    // l'échelle ensemble avec la taille des étapes du style.
+    const s = Math.max(0.5, (stop.iconPx || 24) / 24);
+    const id = `t-${stop.spriteKey}-${stop.label || ''}-${stop.fill}-${Math.round(s * 100)}`;
+    if (map.hasImage(id)) return id;
+    if (!spriteImg) return null;
+    const ratio = 2 * (stop.spriteScale || 1);
+    const rect = stop.spriteRect;
+    // Case de 50 px logiques recadrée ; le numéro en petite pastille en haut
+    // à droite comme la 2D — arrondi de la couleur de l'étape, cerclé blanc.
+    const W = Math.round(34 * s);
+    const H = Math.round(34 * s);
+    const canvas = document.createElement('canvas');
+    canvas.width = W * ratio;
+    canvas.height = H * ratio;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(spriteImg,
+        rect.x * (stop.spriteScale || 1), rect.y * (stop.spriteScale || 1), rect.w * (stop.spriteScale || 1), rect.h * (stop.spriteScale || 1),
+        0, 2 * s * ratio, 28 * s * ratio, 28 * s * ratio);
+    if (stop.label) {
+        const r = 7 * s * ratio;
+        const cx = 27 * s * ratio;
+        const cy = 8 * s * ratio;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = stop.fill;
+        ctx.fill();
+        ctx.lineWidth = 1.5 * s * ratio;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = stop.text || '#ffffff';
+        const digits = String(stop.label).length;
+        ctx.font = `700 ${(digits > 2 ? 6 : 8) * s * ratio}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(stop.label), cx, cy + 0.5 * s * ratio);
+    }
+    map.addImage(id, ctx.getImageData(0, 0, W * ratio, H * ratio), { pixelRatio: ratio });
+    return id;
+}
+
 function numberImage(map, stop) {
     const id = `n-${stop.label}-${stop.fill}-${stop.text}-${stop.hollow ? 1 : 0}`;
     if (map.hasImage(id)) return id;

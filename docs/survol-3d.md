@@ -102,9 +102,15 @@ l'essai de survol interactif : pas de mode « test » séparé.
 La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à
 l'autre.
 
-**Style du parcours en 3D, aujourd'hui.** Les étapes y sont toujours des
-pastilles : les numéros, la taille, les couleurs par nature ou par journée
-et la pastille creuse des DNF sont repris. Le trait parcouru suit le thème
+**Style du parcours en 3D, aujourd'hui.** Les étapes y suivent l'apparence
+choisie : pastilles numérotées, ou pictogrammes du type de cache quand le
+parcours est rendu aux « Icônes des caches » — la case du sprite du thème
+(jeu et taille d'icône compris), découpée une fois et cuite en image de
+calque, avec le numéro en petite pastille en haut à droite comme la 2D ;
+le jeu « smiley » ramène tout à la trouvaille, les lieux et les bases
+restent des pastilles. Les numéros, la taille, les couleurs par nature ou
+par journée et la pastille creuse des DNF sont repris. Le trait parcouru
+suit le thème
 (couleurs, épaisseur — × 1,5, soit 4,5 px pour le défaut 3 —, opacité) et la
 ligne du plan est reprise : aucune, pleine ou en pointillés, épaisseur et
 transparence de la 2D, partie à venir aux couleurs du trait (par journée ou
@@ -129,8 +135,8 @@ lui, n'y dessine plus aucune géographie (étapes, trajets et piles sont ceux
 de la carte 3D) ; en lecture, les fiches étaient déjà projetées avec les
 autres habillages.
 
-Restent propres à la 2D pour l'instant : l'apparence en icônes ou points
-vectoriels, les couleurs par type de cache et la mise en avant des PF/DNF.
+Restent propres à la 2D pour l'instant : l'apparence en points vectoriels,
+les couleurs par type de cache et la mise en avant des PF/DNF.
 Les onglets Style › Points et Style › Trajet le signalent en vue 3D, sans
 désactiver ces réglages : ils continuent de régler la vue 2D et sa vidéo.
 

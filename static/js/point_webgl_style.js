@@ -3,6 +3,7 @@
 // Extrait de mapgl.js. Fonction pure options -> objet de style ; sa seule
 // dependance externe est la table plate des couleurs GC.
 import { gcColorsFlat } from './gc_colors.js';
+import { TYPE_TO_SPRITE_KEY } from './point_sprite.mjs';
 import {
     appearOpacityExpression,
     appearScaleExpression,
@@ -97,30 +98,8 @@ export function buildPointStyle(pointOptions, { evolution = false, poses = false
             const sp = pointOptions.sprite;
 
             // Mapping des valeurs 'cache_type' des features -> clés du sprite
-            const typeToKey = (sp.typeMap) || {
-                'Traditional Cache': 'trad',
-                'Multi-cache': 'multi',
-                'Mystery Cache': 'myst',
-                'Unknown Cache': 'unknown',
-                'Letterbox Hybrid': 'letterbox',
-                'Event Cache': 'event',
-                'Mega-Event Cache': 'mega',
-                'Giga-Event Cache': 'giga',
-                'Earthcache': 'earth',
-                'Virtual Cache': 'virtual',
-                'Wherigo Cache': 'wherigo',
-                // Aucune feuille n'a de case « lab » : sans cet alias, les
-                // Labs de /parcours et /evolution prenaient la première icône
-                // de la feuille (Traditional).
-                'Lab Cache': 'adventurelab',
-                'Adventure Lab': 'adventurelab',
-                'Cache In Trash Out Event': 'cito',
-                'Community Celebration Event': 'event',
-                'Geocaching HQ Block Party': 'hq',
-                'GPS Adventures Exhibit': 'maze',
-                'Locationless (Reverse) Cache': 'locationless',
-                'Webcam Cache': 'webcam'
-            };
+            // (module partagé avec le survol 3D, point_sprite.mjs).
+            const typeToKey = (sp.typeMap) || { ...TYPE_TO_SPRITE_KEY };
 
             // Pour le jeu 'smiley', forcer tous les points à utiliser 'found'
             if (pointOptions.iconSet === 'smiley') {
