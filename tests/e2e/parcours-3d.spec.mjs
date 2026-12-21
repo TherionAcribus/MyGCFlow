@@ -1599,6 +1599,35 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('flash des photos projeté sur la carte 3D', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    const parcours = await createWeekend(request);
+    const photo = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'parcours-photos', 'telephone.jpg');
+    const sent = await request.post(`/api/parcours/${parcours.id}/photos`, {
+      multipart: { photo: { name: 'telephone.jpg', mimeType: 'image/jpeg', buffer: readFileSync(photo) } },
+    });
+    expect(sent.ok()).toBeTruthy();
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+
+    // Éclairs activés, aperçu en pause sur le créneau de la photo.
+    await page.locator('a[href="#photos"]').click();
+    await page.locator('#parcoursPhotoFlash').check();
+    const slot = await page.evaluate(() => window.getParcoursSnapshot().photoSlots[0]);
+    await page.locator(`.parcours-photo-thumb[data-photo-id="${slot.photoId}"]`).click();
+    await page.locator('.parcours-photo-preview').click();
+    // L'éclair est peint à l'arrivée de la photo — au voisinage de son étape
+    // projetée sur la carte 3D.
+    await expect.poll(async () => (await page.evaluate(() => window.getParcoursSnapshot().photoFlashes.length)), { timeout: 30_000 }).toBeGreaterThan(0);
+    expect((await view3d(page)).playing).toBe(true);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
   test('clic sur une étape en 3D : bulle ouverte, suivie à la caméra, « Déplacer » sort de la vue', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);
