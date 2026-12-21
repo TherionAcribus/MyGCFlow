@@ -13,6 +13,7 @@ from unittest import mock
 
 import migrations
 import parcours_store as store
+from sqlalchemy import text
 from app import create_app
 from extensions import db
 from models import CacheRef, CacheWaypoint, Geocache, LabCollection, LabDiscovery, LogCollection, LogEvent
@@ -97,6 +98,24 @@ class CrudTests(_Base):
         self.assertEqual(self.delete(f"/api/parcours/{created['id']}").status_code, 200)
         self.assertEqual(self.get(f"/api/parcours/{created['id']}").status_code, 404)
         self.assertEqual(self.get("/api/parcours").get_json()["parcours"], [])
+
+    def test_update_concurrent_delete_is_not_found(self):
+        # Course du serveur multithread : la requête PATCH charge le parcours,
+        # une suppression concurrente le détruit avant le commit — l'UPDATE
+        # ne matche plus rien (StaleDataError). La mise à jour est sans
+        # objet : not-found, comme si le parcours était déjà parti à
+        # l'arrivée de la requête — au lieu d'un 500 dans les journaux.
+        created = self.create()
+        pid = created["id"]
+        # Chargé dans la session comme le ferait le PATCH en début de
+        # requête, puis détruit par la connexion concurrente.
+        store.get(db.session, pid)
+        with db.engine.connect() as concurrent:
+            concurrent.execute(text("DELETE FROM parcours WHERE id = :pid"), {"pid": pid})
+            concurrent.commit()
+        with self.assertRaises(store.ParcoursError) as ctx:
+            store.update(db.session, pid, {"name": "Trop tard"})
+        self.assertEqual(ctx.exception.code, "not-found")
 
     def test_soft_mode(self):
         # Trajets courts du parcours : à pied par défaut, à vélo sur demande ;

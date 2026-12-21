@@ -468,6 +468,9 @@ async function flushParcoursArtistic() {
             for (const family of dirty) item[family] = { ...(body?.parcours?.[family] || {}) };
         }
     } catch (error) {
+        // Parcours supprimé entre le geste et l'écriture : les réglages
+        // meurent avec lui, rien n'est perdu — pas d'alerte.
+        if (error.code === 'not-found') return;
         console.warn('[PARCOURS] Réglages du parcours non enregistrés :', error);
         showToast(t('Les réglages du parcours n’ont pas pu être enregistrés.'), 'error', t('Parcours'));
     }
@@ -1369,6 +1372,9 @@ const playbackUI = createParcoursPlaybackUI({
             const item = listing.find((entry) => entry.id === pid);
             if (item) item.playback = { ...(body?.parcours?.playback || {}) };
         } catch (error) {
+            // Comme les réglages artistiques : un parcours supprimé
+            // emporte ses réglages, l'échec n'a pas à être signalé.
+            if (error.code === 'not-found') return;
             console.warn('[PARCOURS] Réglages de lecture non enregistrés :', error);
             showToast(t('Les réglages de lecture n’ont pas pu être enregistrés.'), 'error', t('Parcours'));
         }

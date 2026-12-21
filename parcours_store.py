@@ -22,6 +22,7 @@ from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func
+from sqlalchemy.orm.exc import StaleDataError
 
 from models import (Geocache, GpsVisit, LabDiscovery, Parcours, ParcoursLogPhotoSkip,
                     ParcoursOverride, ParcoursPhoto, ParcoursPlace, ParcoursPlanned, ParcoursTrack)
@@ -381,7 +382,16 @@ def update(session, parcours_id: int, data: dict) -> Parcours:
     if 'survol3d' in data:
         row.survol3d = _survol3d_in(data['survol3d'])
     row.updated_at = datetime.now()
-    session.commit()
+    try:
+        session.commit()
+    except StaleDataError:
+        # Course avec une suppression : la ligne, chargée en début de
+        # requête, a été détruite par une requête concurrente (serveur
+        # multithread) avant ce commit — l'UPDATE ne matche plus rien.
+        # L'écriture est sans objet : même réponse que si le parcours
+        # n'existait déjà plus à l'arrivée de la requête.
+        session.rollback()
+        raise ParcoursError('not-found')
     return row
 
 
