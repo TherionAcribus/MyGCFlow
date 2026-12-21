@@ -1935,6 +1935,10 @@ const playDraw = createParcoursPlayDraw({
     // Vue 3D : projection de la carte 3D pour les calques 2D (photos,
     // fiches, géocacheur), null en 2D.
     project3d: () => view3d.projector(),
+    // Réglages de flash du thème (Style › Flash) : en vue 3D, la couche
+    // WebGL qui les joue en 2D est masquée — la couche de lecture les
+    // dessine en canvas aux positions projetées.
+    flashOptions: () => pkg.options?.flash,
 });
 
 // Appelé par le panneau photo pour cadrer la lecture sur une photo.

@@ -17,6 +17,7 @@
 // `paints` (parcours_paints.mjs). Caméra, couches du plan et attribution des
 // itinéraires restent dans parcours_data.js (deps).
 import { KIND_BASE, KIND_PLACE, CONFIDENCE_ANCHORED, isCountedStop } from './parcours_reconstruct.mjs';
+import { defaultGcColors } from './gc_colors.js';
 import {
     HEAD_PICTOGRAM,
     dayCardAt,
@@ -319,6 +320,115 @@ export function createParcoursPlayDraw(deps) {
             : null);
     }
 
+    // Flashs de découverte en vue 3D (lot 6) : la couche WebGL qui les joue
+    // en 2D y est masquée — ils sont dessinés ici en canvas, aux positions
+    // projetées, quand la vue 3D est active. Paramétrie de flash_styles.js :
+    // rayon easeOut(progress) × taille/2 + taille/10, opacité easeOut
+    // inverse, contour 2 px. Les modes élaborés (impulsion, implosion, écho,
+    // cible, feux d'artifice) sont ramenés au cercle pour l'instant.
+    const FLASH_SHAPES = new Set(['circle', 'star', 'sparkle', 'square', 'triangle', 'diamond']);
+    const easeOut = (t) => 1 - (1 - t) ** 3;
+
+    function flashFillColor(flash, cacheType, opacity) {
+        if (flash?.color_type === 'none') return null;
+        if (flash?.color_type === 'gc' && cacheType) {
+            const gc = defaultGcColors?.[cacheType];
+            if (gc) {
+                const rgb = hexToRgb(gc);
+                if (rgb) return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${opacity})`;
+            }
+        }
+        const rgb = hexToRgb(flash?.color || '#FF00FF') || { r: 255, g: 0, b: 255 };
+        return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${opacity})`;
+    }
+
+    function hexToRgb(hex) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+        if (!m) return null;
+        const v = parseInt(m[1], 16);
+        return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 };
+    }
+
+    // Chemin d'une forme régulière centrée — `inner` donne le rayon interne
+    // des étoiles, null pour les polygones simples.
+    function regularPath(ctx, x, y, points, radius, inner, rotation = 0) {
+        const n = inner ? points * 2 : points;
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+            const r = inner && i % 2 ? inner : radius;
+            const angle = inner ? rotation + (i * Math.PI) / points : rotation + (i * 2 * Math.PI) / points;
+            const px = x + Math.cos(angle) * r;
+            const py = y + Math.sin(angle) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+    }
+
+    function drawFlashShape(ctx, mode, x, y, radius, fill, stroke, ratio) {
+        ctx.save();
+        if (fill) {
+            ctx.fillStyle = fill;
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2 * ratio;
+        switch (mode) {
+        case 'star':
+            regularPath(ctx, x, y, 5, radius, radius / 2);
+            break;
+        case 'sparkle':
+            regularPath(ctx, x, y, 4, radius, radius / 4);
+            break;
+        case 'square':
+            regularPath(ctx, x, y, 4, radius, null, Math.PI / 4);
+            break;
+        case 'triangle':
+            regularPath(ctx, x, y, 3, radius, null, -Math.PI / 2);
+            break;
+        case 'diamond':
+            regularPath(ctx, x, y, 4, radius, null);
+            break;
+        default:
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+        }
+        if (fill) ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Les étapes atteintes dans la fenêtre du flash — durée en ms convertie
+    // en quanta au rythme naturel, comme l'avancée du moteur : en pause,
+    // `currentQ` est figé et le flash avec.
+    function drawPlayFlashes(ctx, toPixel, ratio) {
+        const { timeline, currentQ, msPerDay } = S();
+        playStopsDrawn.flashes = 0;
+        const flash = deps.flashOptions?.();
+        if (!flash || !flash.mode || flash.mode === 'none') return;
+        const duration = Number(flash.duration) || 0;
+        const perDay = Number(msPerDay) || 0;
+        if (!duration || !perDay) return;
+        const windowQ = duration / perDay;
+        const size = Number(flash.size) || 10;
+        const mode = FLASH_SHAPES.has(flash.mode) ? flash.mode : 'circle';
+        let count = 0;
+        for (const stop of timeline.stops) {
+            const elapsed = currentQ - stop.q;
+            if (elapsed < 0) break;           // quanta croissants
+            if (elapsed > windowQ) continue;
+            if (!isCountedStop(stop)) continue;
+            const px = toPixel(ol.proj.fromLonLat([stop.lon, stop.lat]));
+            if (!px) continue;
+            const k = Math.min(1, elapsed / windowQ);
+            const radius = (easeOut(k) * (size / 2) + size / 10) * ratio;
+            const opacity = easeOut(1 - k);
+            const fill = flashFillColor(flash, stop.type, opacity);
+            drawFlashShape(ctx, mode, px[0], px[1], radius, fill, `rgba(0, 0, 0, ${opacity * 0.8})`, ratio);
+            count++;
+        }
+        playStopsDrawn.flashes = count;
+    }
+
     function drawPlayHead(event) {
         const { clock, timeline, currentQ, playback } = S();
         if (!clock.running || !timeline) return;
@@ -333,6 +443,7 @@ export function createParcoursPlayDraw(deps) {
         const in3d = Boolean(deps.project3d?.());
         const toPixel = pixelMapper(event);
         if (!in3d) drawPlayStops(context, event.frameState.viewState.resolution, event.frameState.extent);
+        else drawPlayFlashes(ctx, toPixel, ratio);
         const level = playback.day_cards ? nightLevelAt(timeline, currentQ) : 0;
         if (level > 0) {
             ctx.save();

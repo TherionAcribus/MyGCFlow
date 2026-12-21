@@ -126,7 +126,13 @@ chemin réel — sont peints en pointillés différenciés sur le trait parcouru
 quand le réglage est actif : le trait plein s'y évide et le pointillé est
 rendu par une géométrie propre découpée à la progression, MapLibre ignorant
 les dégradés sur les lignes en pointillés. Au repos, rien de tout cela : le
-parcours est montré en entier.
+parcours est montré en entier. Les flashs de découverte (Style › Flash) y
+sont dessinés en canvas dans la couche de lecture — la couche WebGL qui les
+joue en 2D est masquée —, à la position projetée de chaque étape dans la
+fenêtre de durée du réglage, figés en pause comme l'avancée. Les six formes
+simples sont reprises à la paramétrie près (cercle, étoile, scintillement,
+carré, triangle, losange) ; les modes élaborés (impulsion, implosion, écho,
+cible, feux d'artifice) sont ramenés au cercle pour l'instant.
 
 **Aperçu des fiches.** Au repos, l'onglet Style › Fiches montre son aperçu
 projeté sur la carte 3D comme en 2D — fiches voisines et cartouche épinglé
