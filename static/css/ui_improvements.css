@@ -5079,6 +5079,20 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
 .parcours-3d-preset-list {
     margin-bottom: 0.25rem;
 }
+/* Vignette animée du préréglage (lot 8b) : une capture réelle du survol en
+   boucle, en cover sur la fente — le damier et la marge interne de
+   .image-preset-thumb, pensés pour une icône, n'ont plus lieu d'être. */
+.p3d-preset-thumb {
+    padding: 0;
+    background-image: none;
+    overflow: hidden;
+}
+.p3d-preset-thumb > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
 .parcours-3d-preset-desc {
     font-size: 0.6875rem;
     font-weight: 400;

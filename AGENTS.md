@@ -962,7 +962,14 @@ Autres repères :
   unitaires) : la tuile RÉELLE du fond sur un carreau commun (Mont-Blanc,
   z11 x1063 y729), « auto » compose ses deux fonds côte à côte ;
   `syncBasemapGallery` enfonce la carte du fond courant, appelée partout
-  où syncPresetUI l'est. « Suivre les réglages globaux » (classe commune
+  où syncPresetUI l'est. Les vignettes
+  animées des préréglages (`p3d-preset-{balade,cinema,panorama}.webp`
+  dans static/images) sont de vraies captures du survol — régénération :
+  `node tools/capture_p3d_presets/capture.mjs` puis
+  `assemble_webp.py` (fixture GPX fabriquée en vallée de Chamonix, tuiles
+  et relief RÉELS — réseau non intercepté, runtime jetable ; jalons sur
+  `progress` — fraction normalisée du trajet, comparable d'un préréglage
+  à l'autre —, JAMAIS sur `q`, un quantum absolu). « Suivre les réglages globaux » (classe commune
   `.p3d-follow-global`, une instance dans chaque bloc, visibilité
   synchronisée par `syncFollowGlobalUI` — visible ssi un parcours ouvert
   porte au moins une surcharge) pose TOUTES les clés artistiques au défaut

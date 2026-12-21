@@ -867,6 +867,12 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(preset('balade')).not.toHaveClass(/active/);
     await expect(preset('panorama')).not.toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeHidden();
+    // Vignettes animées (lot 8b) : une capture réelle du survol en webp par
+    // préréglage, dans la fente de la carte — plus l'icône seule.
+    for (const name of ['balade', 'cinema', 'panorama']) {
+      const img = preset(name).locator('.p3d-preset-thumb img');
+      await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
+    }
 
     // Panorama d'un clic : les quatre réglages sont posés dans les contrôles
     // et enregistrés (inclinaison 70°, zoom 14,6, nord en haut).
