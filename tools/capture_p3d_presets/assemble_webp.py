@@ -2,7 +2,10 @@
 préréglages du survol 3D, posées dans static/images/ — une passe par
 préréglage : rééchantillonnage à 24 images exactement, rognage au format de
 la vignette, réduction à 288 px de large (retina ×2 des ~144 px affichés),
-webp animé en boucle à 8 i/s.
+webp animé en boucle à 8 i/s. Produit EN PLUS, à côté de chaque animé, une
+image fixe `p3d-preset-{name}-still.webp` (frame du milieu de la série, même
+recadrage) — celle que l'interface montre sous réduction de mouvement ou
+quand l'utilisateur suspend l'animation des vignettes.
 
 Usage : .venv/Scripts/python.exe tools/capture_p3d_presets/assemble_webp.py
 """
@@ -60,6 +63,12 @@ def assemble(preset: str) -> None:
     )
     size_kb = out.stat().st_size / 1024
     print(f'{out.name} : {len(frames)} images, {size_kb:.0f} ko, {frames[0].size[0]}×{frames[0].size[1]}')
+    # Image fixe de la version sous réduction de mouvement (et de la pause
+    # des vignettes) : la frame du milieu de la série — cœur de la fenêtre
+    # de capture, le massif en vue — même recadrage, qualité 80.
+    still = OUT / f'p3d-preset-{preset}-still.webp'
+    frames[len(frames) // 2].save(still, quality=80, method=6)
+    print(f'{still.name} : image fixe, {still.stat().st_size / 1024:.0f} ko')
 
 
 if __name__ == '__main__':

@@ -964,12 +964,33 @@ Autres repères :
   `syncBasemapGallery` enfonce la carte du fond courant, appelée partout
   où syncPresetUI l'est. Les vignettes
   animées des préréglages (`p3d-preset-{balade,cinema,panorama}.webp`
-  dans static/images) sont de vraies captures du survol — régénération :
+  dans static/images, + `-still.webp` fixes pour la réduction de
+  mouvement et la pause) sont de vraies captures du survol — régénération :
   `node tools/capture_p3d_presets/capture.mjs` puis
   `assemble_webp.py` (fixture GPX fabriquée en vallée de Chamonix, tuiles
-  et relief RÉELS — réseau non intercepté, runtime jetable ; jalons sur
-  `progress` — fraction normalisée du trajet, comparable d'un préréglage
-  à l'autre —, JAMAIS sur `q`, un quantum absolu). « Suivre les réglages globaux » (classe commune
+  et relief RÉELS — réseau non intercepté, runtime jetable, frames/ ignoré
+  par git). Piège majeur : `tests/e2e/run_server.py` pose par setdefault
+  `MYGCFLOW_ELEVATION_TILE_URL` sur une rampe synthétique qui recommence
+  à chaque frontière de tuile — falaises striées artificielles, inutilisable
+  pour une capture réaliste ; passer le gabarit AWS réel
+  (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`,
+  TILE_URL de elevation.py) dans l'env du spawn, qui prime sur le setdefault.
+  Même cadrage, trois ambiances : les trois vignettes montrent la MÊME
+  trajectoire de caméra (inclinaison 62°, zoom 15,5, réglages posés dans
+  les contrôles — JAMAIS en cliquant les cartes de préréglages, qui posent
+  chacune leur caméra), seules les ambiances diffèrent ; capture
+  déterministe par sauts de chronologie (`startPausedPreview` +
+  `seekAnimationToDate(new Date(2000, 0, 1 + q))`, jalons en fractions de
+  `timeline.quanta` strictement identiques d'un préréglage à l'autre),
+  convergence de `view3d.q` puis pose de stabilisation avant chaque image
+  (tuiles IGN et relief à charger après chaque saut — le cache disque du
+  relais IGN est partagé entre préréglages du même runtime) ; le masquage
+  géométrique du chrome DOM croisant le canvas est requis avant chaque
+  capture d'élément Playwright, qui inclut le DOM peint par-dessus. Côté
+  interface, `bindPresetThumbsToggle` (parcours_3d.js) permute les src
+  animé/`-still` : fixes d'office sous `prefers-reduced-motion`, bouton
+  discret `#p3dPresetThumbsToggle` à côté du libellé — choix de session,
+  jamais persisté. « Suivre les réglages globaux » (classe commune
   `.p3d-follow-global`, une instance dans chaque bloc, visibilité
   synchronisée par `syncFollowGlobalUI` — visible ssi un parcours ouvert
   porte au moins une surcharge) pose TOUTES les clés artistiques au défaut

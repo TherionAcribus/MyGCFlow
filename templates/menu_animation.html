@@ -355,7 +355,18 @@
                            ajustement qui s'en écarte donne un style
                            « Personnalisé ». L'état est dérivé des valeurs,
                            jamais enregistré. #}
-                        <span class="form-label" id="labelP3dPresets">{{ _("Style de survol") }}</span>
+                        {# Vignettes animées (lot 8c) : suspendues d'office sous
+                           réduction de mouvement, et un bouton discret permet de
+                           les figer/reprendre à la main (session seulement —
+                           parcours_3d.js, qui permute les src animé/-still). #}
+                        <span class="form-label p3d-presets-label">
+                            <span id="labelP3dPresets">{{ _("Style de survol") }}</span>
+                            <button type="button" id="p3dPresetThumbsToggle" class="p3d-thumbs-toggle" aria-pressed="false"
+                                    aria-label="{{ _("Suspendre l'animation des vignettes de styles") }}"
+                                    title="{{ _("Suspendre l'animation des vignettes de styles") }}">
+                                <i class="ti ti-player-pause" aria-hidden="true"></i>
+                            </button>
+                        </span>
                         <div class="image-preset-list parcours-3d-preset-list" id="p3dPresets" role="group" aria-labelledby="labelP3dPresets">
                             {% for name, icon, label, desc, hint in [
                                 ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Caméra basse qui serre le géocacheur (55°, zoom rapproché), relief accentué et ombré, éclairage du soleil.')),

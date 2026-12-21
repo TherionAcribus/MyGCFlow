@@ -874,6 +874,28 @@ test.describe('page Parcours, vue 3D', () => {
       await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
     }
 
+    // Pause/reprise des vignettes (lot 8c) : le bouton discret du libellé
+    // « Style de survol » permute les src vers l'image fixe `-still` et
+    // revient — sans toucher aux préréglages ni à leurs valeurs. Hors
+    // réduction de mouvement (non émulée ici), l'animation est le défaut.
+    const thumbsToggle = page.locator('#p3dPresetThumbsToggle');
+    await expect(thumbsToggle).toBeVisible();
+    await expect(thumbsToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(thumbsToggle).toHaveAttribute('aria-label', /Suspendre/);
+    await thumbsToggle.click();
+    await expect(thumbsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(thumbsToggle).toHaveAttribute('aria-label', /Reprendre/);
+    for (const name of ['balade', 'cinema', 'panorama']) {
+      const img = preset(name).locator('.p3d-preset-thumb img');
+      await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}-still\.webp$`));
+    }
+    await thumbsToggle.click();
+    await expect(thumbsToggle).toHaveAttribute('aria-pressed', 'false');
+    for (const name of ['balade', 'cinema', 'panorama']) {
+      const img = preset(name).locator('.p3d-preset-thumb img');
+      await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
+    }
+
     // Panorama d'un clic : les quatre réglages sont posés dans les contrôles
     // et enregistrés (inclinaison 70°, zoom 14,6, nord en haut).
     await preset('panorama').click();

@@ -67,3 +67,9 @@ labs_sources/
 
 # Sources téléchargées par tools/build_geo_zones.py (re-téléchargeables).
 geo/.cache/
+
+# Images intermédiaires des vignettes du survol 3D (re-générables par
+# capture.mjs, assemblées par assemble_webp.py — chemin complet, un motif nu
+# « frames/ » attraperait tout dossier de ce nom, cf. le piège de logs/).
+tools/capture_p3d_presets/frames/
+

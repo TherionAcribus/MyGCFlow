@@ -1735,6 +1735,46 @@ export function createParcours3d(deps) {
         }, 250);
     }
 
+    // Vignettes animées des préréglages (lot 8c) : l'animation est un décor.
+    // Sous réduction de mouvement, l'image fixe `-still` la remplace d'office ;
+    // le bouton discret du libellé « Style de survol » permet en outre de les
+    // figer ou de les reprendre à la main — un choix explicite prime alors sur
+    // la préférence système. État de session seulement, jamais persisté.
+    function bindPresetThumbsToggle() {
+        const btn = el('p3dPresetThumbsToggle');
+        const imgs = [...document.querySelectorAll('.p3d-preset-thumb img')];
+        if (!btn || !imgs.length) return;
+        const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+        // null = suivre la préférence système ; true/false = choix explicite.
+        let manual = null;
+        const apply = () => {
+            const still = manual === null ? media.matches : manual;
+            for (const img of imgs) {
+                if (!img.dataset.animatedSrc) img.dataset.animatedSrc = img.getAttribute('src') || '';
+                const animated = img.dataset.animatedSrc;
+                if (!animated) continue;
+                img.src = still ? animated.replace(/\.webp$/, '-still.webp') : animated;
+            }
+            btn.setAttribute('aria-pressed', String(still));
+            // Hors template literals : pybabel n'y extrait pas les t(…).
+            const label = still
+                ? deps.t("Reprendre l'animation des vignettes de styles")
+                : deps.t("Suspendre l'animation des vignettes de styles");
+            btn.setAttribute('aria-label', label);
+            btn.setAttribute('title', label);
+            const icon = btn.querySelector('.ti');
+            if (icon) icon.className = still ? 'ti ti-player-play' : 'ti ti-player-pause';
+        };
+        btn.addEventListener('click', () => {
+            btn.blur();
+            const shown = manual === null ? media.matches : manual;
+            manual = !shown;
+            apply();
+        });
+        media.addEventListener('change', apply);
+        apply();
+    }
+
     function bind() {
         // Enregistrement en cours : la composition des images dépend de la
         // présence stable de la carte 3D — entrer ou sortir en cours de
@@ -1824,6 +1864,7 @@ export function createParcours3d(deps) {
             realignLook();
         });
         composeBasemapThumbs();
+        bindPresetThumbsToggle();
         showSettings();
         for (const [key, control] of Object.entries(CONTROLS)) {
             const input = el(control.id);

@@ -1,9 +1,12 @@
-// Capture les vignettes animées des préréglages du survol 3D (lot 8b) :
-// le survol RÉEL, vraies tuiles (photos IGN du Mont-Blanc, relief AWS), une
-// fois par préréglage (Balade, Cinéma, Panorama). Les images sont relevées à
-// des jalons de position de lecture q — indépendants du temps réel, donc
-// strictement comparables d'un préréglage à l'autre (même terrain au même
-// instant du survol) — puis assemblées en webp animés par assemble_webp.py.
+// Capture les vignettes animées des préréglages du survol 3D (lots 8b/8c) :
+// le survol RÉEL, vraies tuiles (photos IGN du Mont-Blanc, relief AWS réel),
+// une fois par préréglage (Balade, Cinéma, Panorama). Les trois vignettes
+// montrent la MÊME trajectoire de caméra — même cadrage, trois ambiances :
+// seuls relief, ombrage, ciel et éclairage diffèrent d'un préréglage à
+// l'autre. Les images sont relevées par SAUTS de chronologie (aperçu en
+// pause + seekAnimationToDate) à des jalons de position q — strictement
+// identiques d'un préréglage à l'autre, donc frames synchronisées — puis
+// assemblées en webp animés par assemble_webp.py.
 //
 // Usage : node tools/capture_p3d_presets/capture.mjs
 // Prérequis : la fixture GPX fabriquée (fixture-mont-blanc.gpx — trouvailles
@@ -11,9 +14,14 @@
 // « auto » réalise les photos IGN), un accès réseau (tuiles IGN et terrain).
 // Le serveur tourne dans un runtime jetable : aucune donnée réelle n'est
 // touchée. Réseau NON intercepté — c'est le but : de vraies tuiles.
+//
+// Altitudes RÉELLES : tests/e2e/run_server.py pose par setdefault une tuile
+// Terrarium synthétique (rampe recommençant à chaque frontière de tuile —
+// falaises striées artificielles). Le gabarit AWS réel est passé ici dans
+// l'environnement du spawn, qui prime sur le setdefault.
 
 import { chromium } from '@playwright/test';
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -30,7 +38,27 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const Q_START = 0.30;
 const Q_END = 0.55;
 const FRAME_COUNT = 24;
-const PRESETS = ['balade', 'cinema', 'panorama'];
+const MIN_FRAMES = 20;
+// Stabilisation après chaque saut : tuiles IGN et relief réels à charger.
+// La première passe est la plus lente — le relais IGN a un cache disque
+// partagé entre préréglages au sein du même runtime.
+const SETTLE_MS = 4000;
+// Tolérance de convergence du saut, en quanta : le saut vise la fin du
+// jour fictif du jalon (±1 quantum) et les jalons arrondis peuvent dériver
+// d'un cran.
+const Q_TOLERANCE = 2;
+
+// Caméra UNIQUE pour les trois préréglages — le choix « même cadrage, trois
+// ambiances » : les vignettes ne diffèrent que par l'ambiance.
+const CAMERA = { pitch: 62, zoom: 15.5, auto_zoom: true, orientation: 'follow' };
+// Ambiances tirées de static/js/survol3d_presets.mjs (les clés d'ambiance
+// seules — terrain compris, posé partout pour ne pas dépendre de l'état
+// laissé par le préréglage précédent).
+const PRESETS = {
+  balade: { terrain: true, exaggeration: 1.5, hillshade: true, sky: true, lighting: true },
+  cinema: { terrain: true, exaggeration: 1.0, hillshade: false, sky: true, lighting: true },
+  panorama: { terrain: true, exaggeration: 1.2, hillshade: true, sky: true, lighting: false },
+};
 
 const python = process.platform === 'win32'
   ? path.resolve('.venv', 'Scripts', 'python.exe')
@@ -38,7 +66,16 @@ const python = process.platform === 'win32'
 
 function startServer(runtime) {
   const child = spawn(python, ['tests/e2e/run_server.py'], {
-    env: { ...process.env, MYGCFLOW_E2E_PORT: String(PORT), MYGCFLOW_E2E_RUNTIME: runtime, PYTHONUTF8: '1', PYTHONUNBUFFERED: '1' },
+    env: {
+      ...process.env,
+      MYGCFLOW_E2E_PORT: String(PORT),
+      MYGCFLOW_E2E_RUNTIME: runtime,
+      // Le relief RÉEL (TILE_URL de elevation.py) à la place de la rampe
+      // synthétique posée par setdefault dans run_server.py.
+      MYGCFLOW_ELEVATION_TILE_URL: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+      PYTHONUTF8: '1',
+      PYTHONUNBUFFERED: '1',
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stderr.on('data', (d) => process.stderr.write(`[serveur] ${d}`));
@@ -56,32 +93,52 @@ async function waitServer() {
   throw new Error('serveur trop long à lever');
 }
 
-// Lecture pilotée déterministement par l'API du module (comme les tests).
-const startPlayback = (page) => page.evaluate(async () => (await import('/static/js/index.js')).startAnimation());
-const stopPlayback = (page) => page.evaluate(async () => (await import('/static/js/index.js')).stopAnimation());
 const view3d = (page) => page.evaluate(() => window.getParcoursSnapshot().view3d);
 
-async function capturePreset(page, preset, outDir) {
-  // Le préréglage posé par sa carte — le geste réel.
-  await page.locator('a[href="#animation"]').click();
-  await page.locator('#cameraConfigTab').click();
-  await page.locator(`[data-p3d-preset="${preset}"]`).click();
-  await page.waitForTimeout(600);
+// Pose des réglages directement dans les contrôles (méthode éprouvée de
+// tests/e2e/parcours-3d.spec.mjs) : valeur puis événement — input pour les
+// curseurs, change pour cases et selects, comme le geste à la main. Toute
+// la chaîne (enregistrement, reconstruction de la caméra) suit.
+async function setControls(page, values) {
+  await page.evaluate((vals) => {
+    const kinds = {
+      pitch: ['p3dPitch', 'input'],
+      zoom: ['p3dZoom', 'input'],
+      orientation: ['p3dOrientation', 'change'],
+      auto_zoom: ['p3dAutoZoom', 'check'],
+      terrain: ['p3dTerrain', 'check'],
+      exaggeration: ['p3dExaggeration', 'input'],
+      hillshade: ['p3dHillshade', 'check'],
+      sky: ['p3dSky', 'check'],
+      lighting: ['p3dLighting', 'check'],
+    };
+    for (const [key, val] of Object.entries(vals)) {
+      const spec = kinds[key];
+      if (!spec) continue;
+      const [id, kind] = spec;
+      const input = document.getElementById(id);
+      if (!input) continue;
+      if (kind === 'check') {
+        if (input.checked !== val) {
+          input.checked = val;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      } else {
+        input.value = String(val);
+        input.dispatchEvent(new Event(kind, { bubbles: true }));
+      }
+    }
+  }, values);
+}
 
-  // Lecture CONTINUE, la plus lente : les tuiles arrivent progressivement au
-  // fil du mouvement — pas de saut brutal qui laisserait les mailles du
-  // relief et les tuiles de la lisière à charge devant la caméra (artefacts
-  // noirs striés). La préparation, rejouée d'office au premier lancement,
-  // remplit en outre le cache disque du relais : les passages suivants —
-  // et les autres préréglages, mêmes positions — sont à chaud.
-  await page.locator('a[href="#animation"]').click();
-  await page.locator('#selectRhythmPreset').selectOption('slow').catch(() => {});
+// Le chrome (badge du nom, pilule d'info, contrôles) n'est pas forcément
+// DANS l'hôte — frère positionné au-dessus. Masquage par géométrie : tout
+// élément visible dont la boîte croise celle du canvas sans être le canvas
+// ni un de ses ancêtres. La capture d'élément découpant la région du
+// viewport, seul le rendu nu y reste. Rejoué avant chaque image : toasts et
+// pilules peuvent (re)paraître entre deux jalons.
+async function maskChrome(page) {
   await page.evaluate(() => {
-    // Le chrome (badge du nom, pilule d'info, contrôles) n'est pas forcément
-    // DANS l'hôte — frère positionné au-dessus. Masquage par géométrie :
-    // tout élément visible dont la boîte croise celle du canvas sans être le
-    // canvas ni un de ses ancêtres. La capture d'élément découpant la région
-    // du viewport, seul le rendu nu y reste.
     const canvas = document.querySelector('.parcours-3d-host canvas');
     if (!canvas) return;
     const box = canvas.getBoundingClientRect();
@@ -97,38 +154,66 @@ async function capturePreset(page, preset, outDir) {
       }
     }
   });
-  await startPlayback(page);
-  for (let i = 0; i < 600; i++) {
-    if ((await view3d(page))?.playing) break;
-    await page.waitForTimeout(500);
-  }
-  if (!(await view3d(page))?.playing) throw new Error('lecture jamais partie');
-  console.log('  lecture partie — jalons du trajet', Q_START, '→', Q_END);
-  const milestones = Array.from({ length: FRAME_COUNT }, (_, i) => Q_START + ((Q_END - Q_START) * i) / (FRAME_COUNT - 1));
-  let next = 0;
-  let frame = 0;
-  const deadline = Date.now() + 12 * 60_000;
-  while (next < milestones.length && Date.now() < deadline) {
-    const v = await view3d(page);
-    if (!v?.playing) break;
-    const prog = v?.progress;
-    if (prog == null) { await page.waitForTimeout(120); continue; }
-    if (prog >= milestones[next]) {
-      // Le CANVAS seul, pas l'hôte : le rendu nu — badges, pilules et
-      // contrôles sont du DOM posé au-dessus, jamais dans le canvas (les
-      // vignettes 2D du projet sont des images nues, même convention).
-      await page.locator('.parcours-3d-host canvas').first().screenshot({ path: path.join(outDir, `${String(frame).padStart(3, '0')}.png`) });
-      frame += 1;
-      next += 1;
-      if (frame % 8 === 0) console.log(`  ${frame}/${FRAME_COUNT} images…`);
-    } else {
-      await page.waitForTimeout(50);
+}
+
+async function seekTo(page, dayIndex) {
+  return page.evaluate(async (day) => {
+    const pkg = await import('/static/js/index.js');
+    return pkg.seekAnimationToDate(new Date(2000, 0, 1 + day));
+  }, dayIndex);
+}
+
+const playbackState = (page) => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState?.());
+
+async function capturePreset(page, preset, ambiance, outDir, milestones) {
+  // Caméra commune puis ambiance du préréglage — jamais la carte du
+  // préréglage, qui poserait AUSSI sa caméra (trois cadrages différents).
+  await setControls(page, { ...CAMERA, ...ambiance });
+  // Reconstruction de la caméra temporisée (200 ms) + enregistrement (500 ms).
+  await page.waitForTimeout(1500);
+
+  // L'aperçu en pause n'est lancé qu'une fois — il le reste d'un préréglage
+  // à l'autre, les sauts suivants ne font que le repositionner.
+  if ((await playbackState(page)) !== 'paused') {
+    for (let i = 0; i < 40; i++) {
+      const started = await page.evaluate(async () => (await import('/static/js/index.js')).startPausedPreview());
+      if (started) break;
+      if (i === 39) throw new Error('aperçu en pause jamais parti');
+      await page.waitForTimeout(500);
     }
   }
-  await stopPlayback(page);
-  await page.waitForTimeout(600);
-  console.log(`  ${frame}/${FRAME_COUNT} images capturées`);
-  if (frame < 6) throw new Error(`capture insuffisante pour ${preset} (${frame} images)`);
+
+  let frame = 0;
+  let expired = 0;
+  for (const target of milestones) {
+    const day = Math.max(1, Math.round(target));
+    await seekTo(page, day);
+    // Convergence de la position de lecture vers le jalon (le saut vise la
+    // fin du jour fictif, ±1 quantum — tolérance de 2).
+    let ok = false;
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      const q = (await view3d(page))?.q;
+      if (q != null && Math.abs(q - target) <= Q_TOLERANCE) { ok = true; break; }
+      await page.waitForTimeout(250);
+    }
+    if (!ok) {
+      expired += 1;
+      console.warn(`  jalon ${target.toFixed(1)} : position jamais convergée — image capturée quand même`);
+    }
+    // Stabilisation : les tuiles IGN relayées et le relief réel arrivent
+    // après chaque saut — sans elle, mailles vides et aplats dans l'image.
+    await page.waitForTimeout(SETTLE_MS);
+    await maskChrome(page);
+    // Le CANVAS seul, pas l'hôte : le rendu nu — badges, pilules et
+    // contrôles sont du DOM posé au-dessus, jamais dans le canvas (les
+    // vignettes 2D du projet sont des images nues, même convention).
+    await page.locator('.parcours-3d-host canvas').first().screenshot({ path: path.join(outDir, `${String(frame).padStart(3, '0')}.png`) });
+    frame += 1;
+    if (frame % 8 === 0) console.log(`  ${frame}/${FRAME_COUNT} images…`);
+  }
+  console.log(`  ${frame}/${FRAME_COUNT} images capturées (${expired} jalons expirés)`);
+  if (frame < MIN_FRAMES) throw new Error(`capture insuffisante pour ${preset} (${frame} images)`);
 }
 
 async function main() {
@@ -167,16 +252,35 @@ async function main() {
         await page.waitForTimeout(500);
       }
       if (!(await view3d(page))?.active) throw new Error('la vue 3D ne s\'est pas ouverte');
-      console.log('vue 3D ouverte — les tuiles réelles se chargent (IGN + relief)…');
-      await page.waitForTimeout(5000);
+      console.log('vue 3D ouverte — les tuiles réelles se chargent (IGN + relief AWS)…');
 
-      for (const preset of PRESETS) {
+      // Les altitudes réelles du trait sont la vérité de la caméra : le
+      // serveur télécharge les tuiles Terrarium du massif — long au premier
+      // passage. Sans elles, la caméra filmerait au niveau de la mer.
+      for (let i = 0; i < 240; i++) {
+        if ((await view3d(page))?.elevations) break;
+        if (i === 239) throw new Error('altitudes du trait jamais arrivées');
+        await page.waitForTimeout(1000);
+      }
+      console.log('altitudes du trait arrivées (relief réel).');
+
+      // Jalons de la capture, en position de lecture q : fractions de la
+      // chronologie totale, STRICTEMENT identiques pour les trois
+      // préréglages — frames synchronisées, la vallée au même endroit.
+      const quanta = await page.evaluate(() => window.getParcoursSnapshot().timeline?.quanta);
+      if (!quanta) throw new Error('chronologie du parcours introuvable');
+      console.log(`chronologie : ${quanta} quanta — jalons du trajet ${Q_START} → ${Q_END}`);
+      const milestones = Array.from({ length: FRAME_COUNT }, (_, i) => quanta * (Q_START + ((Q_END - Q_START) * i) / (FRAME_COUNT - 1)));
+
+      for (const [preset, ambiance] of Object.entries(PRESETS)) {
         const outDir = path.join(FRAMES_DIR, preset);
         rmSync(outDir, { recursive: true, force: true });
         mkdirSync(outDir, { recursive: true });
         console.log(`préréglage ${preset}…`);
-        await capturePreset(page, preset, outDir);
+        await capturePreset(page, preset, ambiance, outDir, milestones);
       }
+      // Sortie propre de l'aperçu.
+      await page.evaluate(async () => (await import('/static/js/index.js')).stopAnimation()).catch(() => {});
       console.log('captures terminées — lancer assemble_webp.py');
     } finally {
       await browser.close();

@@ -5093,6 +5093,29 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     object-fit: cover;
     display: block;
 }
+/* Bouton pause/reprise des vignettes animées (lot 8c) : discret, aligné à
+   droite du libellé « Style de survol » devenu conteneur flex. */
+.p3d-presets-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.p3d-thumbs-toggle {
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: var(--tblr-muted, #6c757d);
+    font-size: 0.75rem;
+    line-height: 1;
+    opacity: 0.55;
+    cursor: pointer;
+}
+.p3d-thumbs-toggle:hover,
+.p3d-thumbs-toggle:focus-visible {
+    opacity: 1;
+    color: inherit;
+}
 .parcours-3d-preset-desc {
     font-size: 0.6875rem;
     font-weight: 400;
