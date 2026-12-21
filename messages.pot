@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 10:34+0100\n"
+"POT-Creation-Date: 2026-12-21 11:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -918,7 +918,7 @@ msgid "Confirmer"
 msgstr ""
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:855 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:856 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:934 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -7974,54 +7974,54 @@ msgstr ""
 msgid "Actif quand les caches posées sont affichées"
 msgstr ""
 
-#: static/js/parcours_3d.js:736
+#: static/js/parcours_3d.js:737
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
 "fond de carte, puis relancez l’export."
 msgstr ""
 
-#: static/js/parcours_3d.js:787
+#: static/js/parcours_3d.js:788
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr ""
 
-#: static/js/parcours_3d.js:837
+#: static/js/parcours_3d.js:838
 msgid "Préparation du survol 3D"
 msgstr ""
 
-#: static/js/parcours_3d.js:850
+#: static/js/parcours_3d.js:851
 msgid "Démarrer maintenant"
-msgstr ""
-
-#: static/js/parcours_3d.js:874
-#, python-brace-format
-msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr ""
 
 #: static/js/parcours_3d.js:875
 #, python-brace-format
+msgid "${done} / ${total} positions — encore ~${left} s"
+msgstr ""
+
+#: static/js/parcours_3d.js:876
+#, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr ""
 
-#: static/js/parcours_3d.js:945 static/js/parcours_3d.js:1433
+#: static/js/parcours_3d.js:946 static/js/parcours_3d.js:1434
 #: static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr ""
 
-#: static/js/parcours_3d.js:959
+#: static/js/parcours_3d.js:960
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 
-#: static/js/parcours_3d.js:962
+#: static/js/parcours_3d.js:963
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 
-#: static/js/parcours_3d.js:1004
+#: static/js/parcours_3d.js:1005
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr ""
 
-#: static/js/parcours_3d.js:1433
+#: static/js/parcours_3d.js:1434
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr ""
 
@@ -25552,8 +25552,9 @@ msgstr ""
 #: templates/menu_trail_parcours.html:15
 msgid ""
 "En vue 3D, les couleurs, l'épaisseur et l'opacité du trait parcouru sont "
-"reprises. La ligne du plan et le pointillé différencié des trajets "
-"estimés restent propres à la 2D pour l'instant."
+"reprises, la ligne du plan aussi (aucune, pleine ou en pointillés, "
+"couleurs du trait pour la partie à venir). Le pointillé différencié des "
+"trajets estimés restent propres à la 2D pour l'instant."
 msgstr ""
 
 #: templates/menu_trail_parcours.html:23

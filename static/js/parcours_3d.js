@@ -411,6 +411,7 @@ export function createParcours3d(deps) {
         const style = deps.getStyle();
         survolMap.setAppearance({
             width: style.trail_width, opacity: style.trail_opacity, stopSize: style.size,
+            plan: style.plan_line,
         });
     }
 
@@ -1605,6 +1606,9 @@ export function createParcours3d(deps) {
                     opacity: map.getPaintProperty('done', 'line-opacity'),
                     stopRadius: map.getPaintProperty('stops', 'circle-radius'),
                     iconSize: map.getLayoutProperty('stop-numbers', 'icon-size'),
+                    plan: map.getLayoutProperty('route', 'visibility'),
+                    planDash: map.getPaintProperty('route', 'line-dasharray') ?? null,
+                    planOpacity: map.getPaintProperty('route', 'line-opacity'),
                 } : null,
                 quality: map ? { ratio: map.getPixelRatio(), screen: qualityScreen || null, fps: qualityAdapter?.fps() ?? null } : null,
                 canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height, cssWidth: map.getCanvas().clientWidth, cssHeight: map.getCanvas().clientHeight } : null,

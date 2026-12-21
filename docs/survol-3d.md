@@ -108,9 +108,12 @@ pastille creuse des DNF sont repris. Les couleurs du trait parcouru suivent
 aussi le thème. En revanche, l'apparence en icônes
 ou points vectoriels, les couleurs par type de cache, les effets de lecture
 (atténuation, aperçu de la suite, anneau de l'étape en cours), la mise en
-avant des PF/DNF, la ligne du plan et le
-pointillé différencié des trajets estimés restent propres à la 2D pour
-l'instant. L'épaisseur et l'opacité du trait parcouru comme la taille des
+avant des PF/DNF et le pointillé différencié des trajets estimés restent
+propres à la 2D pour l'instant. La ligne du plan est reprise depuis le
+lot 5 : aucune, pleine ou en pointillés, épaisseur et transparence de la
+2D, partie à venir aux couleurs du trait (par journée ou mode quand la
+ligne est pleine — en pointillés, MapLibre ignore les dégradés et la
+ligne garde la couleur unique du trait). L'épaisseur et l'opacité du trait parcouru comme la taille des
 pastilles sont reprises depuis le lot 5 — le rendu aux défauts du style est
 inchangé : largeur × 1,5 pour le trait (4,5 px pour le défaut 3), taille
 proportionnelle pour les pastilles (disque et pastille numérotée). Les onglets Style › Points et Style › Trajet le signalent en vue

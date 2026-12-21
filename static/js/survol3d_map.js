@@ -93,6 +93,36 @@ export function coloredProgressGradient(stops, progress) {
     return expr;
 }
 
+// Trait à venir en plusieurs couleurs : transparent avant `progress`, puis
+// la couleur courante à la progression et celles des trajets suivants —
+// miroir de coloredProgressGradient pour la ligne du plan (lot 5).
+export function futureGradient(stops, progress, fallback) {
+    const p = Math.max(progress, 1e-9);
+    const expr = ['step', ['line-progress'], 'rgba(0, 0, 0, 0)'];
+    if (!stops || stops.length < 2) {
+        expr.push(p, fallback);
+        return expr;
+    }
+    // Couleur en cours à la progression : celle du dernier seuil passé.
+    let current = stops[0].color;
+    for (const stop of stops) {
+        if (stop.at <= p) current = stop.color;
+        else break;
+    }
+    expr.push(p, current);
+    let last = p;
+    for (const stop of stops) {
+        if (stop.at <= p) continue;
+        if (stop.at <= last) {
+            expr[expr.length - 1] = stop.color;
+            continue;
+        }
+        expr.push(stop.at, stop.color);
+        last = stop.at;
+    }
+    return expr;
+}
+
 export function skySpec(light) {
     return {
         'sky-color': light?.sky || '#64a0e6',
@@ -237,6 +267,10 @@ export function createSurvolMap(container, {
 
         setTrail(points, color) {
             trailColorNow = color;
+            // `line-color` du route : visible en pointillés, où MapLibre
+            // ignore `line-gradient` — la partie à venir est alors à la
+            // couleur unique du trait (la première en couleurs par journée).
+            map.setPaintProperty('route', 'line-color', color);
             map.getSource('route').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.length >= 2 ? points : [] } });
         },
 
@@ -245,6 +279,9 @@ export function createSurvolMap(container, {
             map.setPaintProperty('done', 'line-gradient', trailStops && trailStops.length > 1
                 ? coloredProgressGradient(trailStops, progress)
                 : progressGradient(trailColorNow, progress));
+            // Ligne du plan : la partie à venir prend la couleur du trait —
+            // par journée ou mode quand le style en tient compte (lot 5).
+            map.setPaintProperty('route', 'line-gradient', futureGradient(trailStops, progress, trailColorNow));
         },
 
         // Couleurs du trait par trajet ([{ at, color }]), ou null : une seule.
@@ -257,7 +294,7 @@ export function createSurvolMap(container, {
         // reproduisent le rendu historique aux défauts (largeur 3 → trait de
         // 4,5 px sous un liseré de 8, opacité 100 %, taille 11 → disque de 5
         // et pastille numérotée à l'échelle 1).
-        setAppearance({ width, opacity, stopSize }) {
+        setAppearance({ width, opacity, stopSize, plan }) {
             const done = Math.max(1.5, width * 1.5);
             map.setPaintProperty('done', 'line-width', done);
             map.setPaintProperty('done-casing', 'line-width', done + 3.5);
@@ -265,6 +302,20 @@ export function createSurvolMap(container, {
             map.setPaintProperty('done-casing', 'line-opacity', opacity / 100);
             map.setPaintProperty('stops', 'circle-radius', Math.max(2, stopSize * 5 / 11));
             map.setLayoutProperty('stop-numbers', 'icon-size', Math.max(0.4, stopSize / 11));
+            // Ligne du plan (lot 5) : aucune, pleine ou en pointillés comme
+            // en 2D ; épaisseur au ratio du rendu historique (2,5 px au
+            // défaut 3) et transparence de la 2D (0,55 × opacité). Les
+            // tirets, en unités de largeur chez MapLibre, reprennent le
+            // motif de la 2D (2 × largeur).
+            const visible = plan !== 'none';
+            for (const id of ['route', 'route-casing']) {
+                map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none');
+            }
+            if (visible) {
+                map.setPaintProperty('route', 'line-width', Math.max(1, width * 2.5 / 3));
+                map.setPaintProperty('route', 'line-opacity', 0.55 * opacity / 100);
+                map.setPaintProperty('route', 'line-dasharray', plan === 'dashed' ? [2, 2] : [1, 1e-9]);
+            }
         },
 
         setGlobe(on) {

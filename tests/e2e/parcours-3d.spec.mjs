@@ -710,7 +710,10 @@ test.describe('page Parcours, vue 3D', () => {
     // Défauts du style (largeur 3, opacité 100, taille 11) : le rendu
     // historique exact — trait de 4,5 px opaque, disque de 5, échelle 1.
     await expect.poll(async () => (await view3d(page)).appearance)
-      .toEqual({ width: 4.5, opacity: 1, stopRadius: 5, iconSize: 1 });
+      .toEqual({
+        width: 4.5, opacity: 1, stopRadius: 5, iconSize: 1,
+        plan: 'visible', planDash: [2, 2], planOpacity: 0.55,
+      });
 
     // Réglés dans Style › Trajet et Points, ils sont reprises à l'identique
     // en 3D — largeur × 1,5, opacité en fraction, taille proportionnelle.
@@ -727,6 +730,18 @@ test.describe('page Parcours, vue 3D', () => {
     expect((await view3d(page)).appearance.opacity).toBe(0.5);
     expect((await view3d(page)).appearance.stopRadius).toBeCloseTo(16 * 5 / 11, 5);
     expect((await view3d(page)).appearance.iconSize).toBeCloseTo(16 / 11, 5);
+    // Largeur 8 : la ligne du plan suit au ratio du rendu historique, et
+    // l'opacité à la transparence de la 2D.
+    expect((await view3d(page)).appearance.planOpacity).toBeCloseTo(0.55 * 0.5, 5);
+
+    // Ligne du plan : pleine puis aucune — comme en 2D.
+    await page.locator('a[href="#tabParcoursTrail"]').click();
+    await page.locator('#parcoursStylePlanLine').selectOption('solid');
+    await expect.poll(async () => (await view3d(page)).appearance?.planDash).toEqual([1, 1e-9]);
+    await page.locator('#parcoursStylePlanLine').selectOption('none');
+    await expect.poll(async () => (await view3d(page)).appearance?.plan).toBe('none');
+    await page.locator('#parcoursStylePlanLine').selectOption('dashed');
+    await expect.poll(async () => (await view3d(page)).appearance?.plan).toBe('visible');
     expect(errors).toEqual([]);
   });
 
