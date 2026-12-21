@@ -5053,6 +5053,27 @@ body[data-mode="parcours"] .rhythm-rate-field {
 /* Le display inline-flex ci-dessus primerait sinon sur l'attribut hidden. */
 .parcours-3d-realign[hidden] { display: none; }
 
+/* Marqueur « propre à la 2D » posé à côté d'un réglage non repris par la
+   vue 3D (points vectoriels, effets à l'arrivée…) : caché hors de la vue,
+   il paraît avec elle — la classe `parcours-view-3d` est posée sur <body>
+   par syncButton de parcours_3d.js. Signalement à la commande même, en
+   complément des notes de bloc (parcours3dPointsNote/TrailNote). */
+.p3d-2d-badge {
+    display: none;
+    align-items: center;
+    margin-left: 0.3rem;
+    padding: 0 0.3rem;
+    border-radius: 0.25rem;
+    background: var(--tblr-info-lt, rgba(0, 114, 198, 0.12));
+    color: var(--tblr-info, #0072c6);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.5;
+    vertical-align: middle;
+    cursor: help;
+}
+body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
+
 /* Préréglages de la caméra 3D : cartes du même langage que celles des
    images et des pseudos, sans vignette dessinée — l'icône tient seule. */
 .parcours-3d-preset-list {

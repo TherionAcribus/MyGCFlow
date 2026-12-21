@@ -77,7 +77,7 @@ famille sans avoir à chercher son emplacement.
 | Emplacement | Réglage | Effet |
 | --- | --- | --- |
 | Style › Cartes, « Cartes de la vue 3D » | Fond de carte | Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
-| Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
+| Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque. Relief coupé, le curseur d'intensité — sans aucun effet visible — est désactivé ; l'ombrage, calque indépendant lisible même à plat, reste réglable |
 | Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
 | Animation › Caméra, « Caméra 3D » | Style de survol | Recettes visuelles complètes, posées d'un clic — caméra ET ambiance (relief, ombrage, ciel, éclairage) : **Balade** (caméra basse proche du géocacheur, relief accentué et ombré, éclairage du soleil), **Cinéma** (l'équilibre — les réglages par défaut), **Panorama** (haut et large, nord en haut, relief ombré, lumière stable — le paysage plutôt que le chemin). Le fond de carte et le globe n'en font pas partie. Un point de départ, pas un mode : tout réglage ajusté à la main qui s'en écarte donne un style « Personnalisé », état dérivé des valeurs et jamais enregistré |
@@ -94,9 +94,10 @@ Pendant la lecture (pause comprise), glisser la souris pivote le regard —
 la caméra continue de suivre le trajet, mais tournée dans la direction
 choisie ; un double-clic réaligne la vue sur le trajet, comme le bouton
 qui paraît en bas de la carte dès que le regard est pivoté. Le regard
-choisi est gardé d'une lecture à l'autre tant que la vue 3D reste ouverte.
-En enregistrement, le geste est bloqué : la vidéo suit toujours la pose
-guidée.
+choisi est gardé d'une lecture à l'autre tant que la vue 3D reste ouverte,
+et la vidéo l'honore : l'enregistrement reproduit ce que l'aperçu montrait.
+Le geste, lui, reste bloqué pendant l'enregistrement — l'écart filmé est
+celui pris en aperçu.
 
 **Régler la caméra en situation.** L'aperçu mis en pause sur une étape —
 barre de chronologie, ou saut depuis le repos — montre exactement l'image
@@ -155,6 +156,11 @@ symboles, étincelles, onde, pulsation, tremblement) restent propres à la 2D,
 comme l'apparence en points vectoriels et les couleurs par type de cache.
 Les onglets Style › Points et Style › Trajet le signalent en vue 3D, sans
 désactiver ces réglages : ils continuent de régler la vue 2D et sa vidéo.
+Au-delà des notes de bloc, chaque commande concernée porte le temps de la
+vue un marqueur « 2D » à même son libellé (points vectoriels, effet à
+l'arrivée des mises en avant) — l'option « Par type de cache », qui ne
+peut pas être marquée dans une liste déroulante, porte la mention dans son
+texte.
 
 ## Fonds de carte et réseau
 

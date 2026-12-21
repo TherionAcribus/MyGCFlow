@@ -395,10 +395,13 @@ les dégradés sur les pointillés). En lecture, les états des étapes sont
 fidèles à la 2D : futures invisibles jusqu'à l'atteinte (ou en fondu avec
 l'aperçu), passées atténuées selon `play_past`, anneau de l'étape en cours
 selon `play_current` ; le pointillé différencié des trajets estimés est
-repris sur le trait parcouru. Restent sans effet en 3D pour l'instant : le
-rendu en icônes ou vectoriel, la couleur par type et `emphasis` — signalé
-dans les onglets Style › Points et Trajet quand la vue 3D est active, sans
-désactiver les réglages qui restent ceux de la 2D. Le géocacheur
+repris sur le trait parcouru ; les icônes des caches et la partie statique
+d'`emphasis` (symbole, halo, agrandissement) sont reprises aussi. Restent
+sans effet en 3D pour l'instant : le rendu en points vectoriels, la couleur
+par type et les effets animés à l'arrivée d'`emphasis` — signalé quand la
+vue 3D est active par les notes des onglets Style › Points et Trajet et par
+un marqueur « 2D » à même les commandes concernées, sans désactiver les
+réglages qui restent ceux de la 2D. Le géocacheur
 (pictogramme ou point) et les habillages (photos, fiches, cartons,
 panneaux) sont eux bien repris — l'aperçu des fiches du studio est projeté
 au repos comme en 2D.

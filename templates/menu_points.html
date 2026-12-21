@@ -47,7 +47,7 @@
                                     <input type="range" class="form-range" id="parcoursEmph{{ suffix }}Grow" min="0" max="60" step="5" data-emph="{{ kind }}" data-emph-field="grow">
                                 </div>
                                 <div class="col-12 col-md-5">
-                                    <label class="form-label" for="parcoursEmph{{ suffix }}Effect">{{ _("Effet à l'arrivée") }}</label>
+                                    <label class="form-label" for="parcoursEmph{{ suffix }}Effect">{{ _("Effet à l'arrivée") }} <span class="p3d-2d-badge" data-bs-toggle="tooltip" title="{{ _("Réglage propre à la vue 2D — non repris par la vue 3D pour l'instant.") }}">2D</span></label>
                                     <select id="parcoursEmph{{ suffix }}Effect" class="form-select form-select-sm" data-emph="{{ kind }}" data-emph-field="effect">
                                         <option value="none">{{ _("Aucun") }}</option>
                                         <option value="burst">{{ _("Envol de symboles") }}</option>
@@ -304,7 +304,7 @@
                 </label>
                 <label class="form-selectgroup-item">
                     <input type="radio" name="parcoursLook" id="parcoursLookVector" value="vector" class="form-selectgroup-input">
-                    <span class="form-selectgroup-label"><i class="ti ti-shape me-1" aria-hidden="true"></i>{{ _("Points vectoriels") }}</span>
+                    <span class="form-selectgroup-label"><i class="ti ti-shape me-1" aria-hidden="true"></i>{{ _("Points vectoriels") }}<span class="p3d-2d-badge" data-bs-toggle="tooltip" title="{{ _("Réglage propre à la vue 2D — non repris par la vue 3D pour l'instant.") }}">2D</span></span>
                 </label>
             </div>
             <small id="helpParcoursLook" class="form-hint text-muted">{{ _("Le même rendu au repos, pendant la lecture et dans la vidéo. Pastilles : le numéro au centre. Icônes et points vectoriels : le numéro dans une petite pastille à côté du point.") }}</small>

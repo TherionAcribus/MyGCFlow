@@ -1060,8 +1060,21 @@ Autres repères :
   Regard libre pendant la lecture : écart `{ bearing, pitch }` mémorisé
   (`look` de parcours_3d.js, dans le relevé), appliqué par-dessus la pose
   guidée dans `frame` — sans lui `jumpTo` effacerait le geste à l'image
-  suivante — sauf à la capture (`isRecording`, la vidéo suit la pose
-  guidée et le geste y est bloqué). Glisser capté en pointer events sur
+  suivante — y compris à la capture : la vidéo reproduit l'écart pris en
+  aperçu, conservé d'une lecture à l'autre dans la même vue (audit 2.5 —
+  l'exclusion à l'enregistrement était délibérée mais incohérente avec
+  l'aperçu) ; le geste, lui, reste bloqué pendant l'enregistrement.
+  `lookFrame` du relevé est posé DANS la branche qui ajuste réellement la
+  pose : une régression qui soustrairait la capture au regard le viderait,
+  le test d'export ne passerait plus.
+  Piège des arrêts de lecture en test : `#btnQuickStop` est caché au repos —
+  son clic exige une lecture encore en cours, or la lecture est en temps
+  réel et peut finir avant le clic quand la machine est chargée (échecs de
+  lot du 2026-12-21, jamais en isolation). Pour un arrêt d'échafaudage —
+  pas une assertion d'interface — utiliser le helper `stopPlayback(page)`
+  de la spec (appel API `stopAnimation()`, sans effet si déjà au repos) ;
+  les clics d'interface restent légitimes en pause, où le bouton est
+  visible de façon certaine. Glisser capté en pointer events sur
   le canevas (180° par largeur traversée, 90° par hauteur, pitch borné
   ±70 puis pose finale bornée [0, 85]) ; gestes natifs (dragPan,
   dragRotate, doubleClickZoom) coupés pendant la lecture
@@ -1086,6 +1099,21 @@ Autres repères :
   plafond calculé et couverture des sondes. Attention au zoom automatique
   en test : la caméra recule vers 12.4 sur les trajets rapides de la
   fixture, la portée caméra passe de ~3 km à ~12-19 km.
+  Réglages non repris par la 3D (points vectoriels, couleurs par type de
+  cache, effets animés à l'arrivée des mises en avant) : signalement au
+  point d'usage plutôt que blocage (audit 2.5) — pastille « 2D » à même
+  le libellé (`.p3d-2d-badge`, purement CSS sur la classe
+  `parcours-view-3d` que syncButton pose sur `<body>`, avec infobulle) ;
+  l'option « Par type de cache » ne peut pas être badgée (élément de
+  liste déroulante) : syncButton suffixe son texte le temps de la vue
+  (libellé d'origine conservé dans `dataset.p3dBaseText`, restitué en
+  2D — le suffixe n'est PAS extrait d'un template literal, pybabel ne
+  les y lit pas). Les notes de bloc `parcours3dPointsNote`/`TrailNote`
+  (CONTEXT_BLOCKS_3D) complètent. Relief coupé : le curseur d'intensité
+  est désactivé (`syncTerrainDependents`, appelé à l'affichage des
+  réglages, à l'application des valeurs caméra et au changement de la
+  case — avant le garde-fou `survolMap`) ; l'ombrage, calque indépendant
+  lisible à plat, reste actif.
   Qualité adaptative de l'aperçu (survol3d_quality.mjs, pur — décisions
   aux tests unitaires) : pixelRatio piloté par la cadence mesurée de la
   lecture, fenêtres 2 s / médiane, cran ×0,7 sous 24 i/s, plancher 0,4,

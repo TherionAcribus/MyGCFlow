@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 17:09+0100\n"
+"POT-Creation-Date: 2026-12-21 18:09+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -659,11 +659,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1899
-#: static/js/ui.js:10224 templates/menu_data_parcours.html:548
+#: static/js/ui.js:10248 templates/menu_data_parcours.html:548
 msgid "Type"
 msgstr "Typ"
 
-#: poses_dataset.py:629 static/js/ui.js:10223
+#: poses_dataset.py:629 static/js/ui.js:10247
 #: templates/_filter_cache_attrs.html:46 templates/_filter_cache_attrs.html:47
 #: templates/menu_cards_parcours.html:208
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
@@ -854,7 +854,7 @@ msgstr "Filter"
 msgid "Paramètres"
 msgstr "Einstellungen"
 
-#: static/js/stats_page_exports.js:180 templates/app.html:310
+#: static/js/stats_page_exports.js:180 templates/app.html:312
 #: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
 #: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
@@ -864,14 +864,14 @@ msgstr "Einstellungen"
 msgid "Données"
 msgstr "Daten"
 
-#: templates/app.html:311 templates/guide.html:50 templates/guide.html:112
+#: templates/app.html:313 templates/guide.html:50 templates/guide.html:112
 #: templates/guide.html:129 templates/guide.html:207 templates/guide.html:209
 #: templates/guide.html:656 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr "Stil"
 
-#: templates/app.html:312 test_translations.py:32
+#: templates/app.html:314 test_translations.py:32
 msgid "Animation"
 msgstr "Animation"
 
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:993 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:1010 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -1572,7 +1572,7 @@ msgstr ""
 msgid "Un enchaînement compte de 2 à %(max)d morceaux."
 msgstr "Ein Medley umfasst 2 bis %(max)d Titel."
 
-#: blueprints/media.py:299 static/js/ui.js:10657
+#: blueprints/media.py:299 static/js/ui.js:10681
 msgid "Un des morceaux est introuvable sur le serveur."
 msgstr "Einer der Titel wurde auf dem Server nicht gefunden."
 
@@ -1980,10 +1980,10 @@ msgstr ""
 
 #: static/js/background_audio.js:121 static/js/mapgl.js:4755
 #: static/js/stats_page_video.js:810 static/js/ui.js:1116 static/js/ui.js:1173
-#: static/js/ui.js:2265 static/js/ui.js:10284 static/js/ui.js:10337
-#: static/js/ui.js:10520 static/js/ui.js:10617 static/js/ui.js:10671
-#: static/js/ui.js:10695 static/js/ui.js:10749 static/js/ui.js:10757
-#: static/js/ui.js:10765 static/js/ui.js:10906 templates/guide.html:317
+#: static/js/ui.js:2265 static/js/ui.js:10308 static/js/ui.js:10361
+#: static/js/ui.js:10544 static/js/ui.js:10641 static/js/ui.js:10695
+#: static/js/ui.js:10719 static/js/ui.js:10773 static/js/ui.js:10781
+#: static/js/ui.js:10789 static/js/ui.js:10930 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:489
 #: templates/stats_page.html:982
 msgid "Musique"
@@ -2060,7 +2060,7 @@ msgstr "Ein Import läuft bereits, bitte warten Sie."
 msgid "Import en cours"
 msgstr "Import läuft"
 
-#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:239
+#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:241
 msgid "Analyse du fichier GPX en cours..."
 msgstr "GPX-Datei wird analysiert..."
 
@@ -6346,7 +6346,7 @@ msgstr "${n} Monate"
 #: static/js/evolution_data.js:1740 static/js/parcours_data.js:1446
 #: static/js/parcours_list.mjs:134 static/js/parcours_list.mjs:642
 #: static/js/parcours_stops_panel.mjs:379 static/js/stats_panels.js:1838
-#: static/js/ui.js:7651
+#: static/js/ui.js:7675
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} Tage"
@@ -6838,7 +6838,7 @@ msgstr "Warten Sie das Ende der Aufnahme ab, um Bilder zu ändern."
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1990
-#: static/js/images_ui.js:1995 templates/app.html:314 templates/guide.html:59
+#: static/js/images_ui.js:1995 templates/app.html:316 templates/guide.html:59
 #: templates/guide.html:129 templates/guide.html:433 templates/guide.html:435
 #: templates/menu_images.html:32
 msgid "Images"
@@ -7985,7 +7985,7 @@ msgstr ""
 msgid "Envoi des dernières images..."
 msgstr "Letzte Bilder werden gesendet..."
 
-#: static/js/mapgl.js:4944 static/js/ui.js:8074
+#: static/js/mapgl.js:4944 static/js/ui.js:8098
 msgid "Assemblage en cours"
 msgstr "Zusammenstellung läuft"
 
@@ -8259,7 +8259,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:874
+#: static/js/parcours_3d.js:891
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8269,59 +8269,63 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:925
+#: static/js/parcours_3d.js:942
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:975
+#: static/js/parcours_3d.js:992
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:988
+#: static/js/parcours_3d.js:1005
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:1002
+#: static/js/parcours_3d.js:1019
 msgid "Mesure du relief…"
 msgstr "Geländemessung…"
 
-#: static/js/parcours_3d.js:1028
+#: static/js/parcours_3d.js:1045
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} Positionen — noch ~${left} s"
 
-#: static/js/parcours_3d.js:1029
+#: static/js/parcours_3d.js:1046
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} Positionen"
 
-#: static/js/parcours_3d.js:1126 static/js/parcours_3d.js:1651
-#: static/js/parcours_3d.js:1709 static/js/ui.js:7723 templates/app.html:371
+#: static/js/parcours_3d.js:1143 static/js/parcours_3d.js:1696
+#: static/js/parcours_3d.js:1757 static/js/ui.js:7747 templates/app.html:373
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:1140
+#: static/js/parcours_3d.js:1157
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:1143
+#: static/js/parcours_3d.js:1160
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:1189
+#: static/js/parcours_3d.js:1206
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:1651
+#: static/js/parcours_3d.js:1622
+msgid "non repris en 3D"
+msgstr "in 3D nicht übernommen"
+
+#: static/js/parcours_3d.js:1696
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
-#: static/js/parcours_3d.js:1709
+#: static/js/parcours_3d.js:1757
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Diese Tour folgt wieder den globalen Einstellungen."
 
@@ -8757,7 +8761,7 @@ msgstr "Wird angehalten…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
 #: static/js/stats_page_video.js:1935 static/js/ui.js:1159
-#: templates/app.html:338 templates/app.html:339 templates/guide.html:139
+#: templates/app.html:340 templates/app.html:341 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
@@ -9466,8 +9470,8 @@ msgid "Dupliquer le parcours"
 msgstr "Tour duplizieren"
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:1040
-#: static/js/stats_page_cards.js:463 templates/app.html:329
-#: templates/app.html:330 templates/guide.html:139 templates/guide.html:348
+#: static/js/stats_page_cards.js:463 templates/app.html:331
+#: templates/app.html:332 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
 #: templates/guide.html:859 templates/menu_animation.html:51
 #: templates/menu_data.html:271 templates/menu_data.html:427
@@ -11413,7 +11417,7 @@ msgstr ""
 "Ihre eigenen Caches befinden sich in Ihren Logs, aber keiner hat eine "
 "bekannte Position und ein bekanntes Datum"
 
-#: static/js/poses_data.js:217 templates/app.html:193
+#: static/js/poses_data.js:217 templates/app.html:195
 msgid "Aucune cache posée trouvée dans vos logs importés"
 msgstr "Keine eigenen Caches in Ihren importierten Logs gefunden"
 
@@ -13732,7 +13736,7 @@ msgstr "Animiertes Video"
 msgid "Durée de chaque graphique"
 msgstr "Dauer jedes Diagramms"
 
-#: static/js/stats_page_video.js:199 static/js/ui.js:10225
+#: static/js/stats_page_video.js:199 static/js/ui.js:10249
 #: templates/menu_points.html:61 templates/stats_page.html:944
 msgid "Durée"
 msgstr "Dauer"
@@ -14472,7 +14476,7 @@ msgstr "Zurückgelegte Entfernung"
 msgid "Caches par heure"
 msgstr "Caches pro Stunde"
 
-#: static/js/stats_panels.js:1554 templates/app.html:316
+#: static/js/stats_panels.js:1554 templates/app.html:318
 #: templates/guide.html:750 templates/menu_stats.html:240
 msgid "Photos"
 msgstr "Fotos"
@@ -15405,11 +15409,11 @@ msgstr ""
 msgid "Format non supporté"
 msgstr "Format nicht unterstützt"
 
-#: static/js/ui.js:2265 static/js/ui.js:10337
+#: static/js/ui.js:2265 static/js/ui.js:10361
 msgid "Durée de l'animation calée sur la musique"
 msgstr "Dauer der Animation an die Musik angepasst"
 
-#: static/js/ui.js:2269 static/js/ui.js:10757
+#: static/js/ui.js:2269 static/js/ui.js:10781
 msgid "Erreur lors de la lecture du fichier audio"
 msgstr "Fehler beim Lesen der Audiodatei"
 
@@ -15569,177 +15573,177 @@ msgstr "Voreinstellung „${name}“ löschen?"
 msgid "Supprimer le préréglage"
 msgstr "Voreinstellung löschen"
 
-#: static/js/ui.js:7057
+#: static/js/ui.js:7079
 msgid "Pause non disponible pendant l'enregistrement - utilisez Arrêter"
 msgstr "Pause während der Aufnahme nicht verfügbar – verwenden Sie Stopp"
 
-#: static/js/ui.js:7556
+#: static/js/ui.js:7580
 msgid "Valeur requise."
 msgstr "Wert erforderlich."
 
-#: static/js/ui.js:7558
+#: static/js/ui.js:7582
 msgid "Format attendu : mm:ss (ex. 4:55)."
 msgstr "Erwartetes Format: mm:ss (z. B. 4:55)."
 
-#: static/js/ui.js:7559
+#: static/js/ui.js:7583
 msgid "Nombre attendu."
 msgstr "Zahl erwartet."
 
-#: static/js/ui.js:7560
+#: static/js/ui.js:7584
 msgid "La valeur doit être strictement positive."
 msgstr "Der Wert muss strikt positiv sein."
 
-#: static/js/ui.js:7562
+#: static/js/ui.js:7586
 #, python-brace-format
 msgid "Entre ${min} et ${max} jours/s."
 msgstr "Zwischen ${min} und ${max} Tagen/s."
 
-#: static/js/ui.js:7563
+#: static/js/ui.js:7587
 #, python-brace-format
 msgid "Entre ${min} et ${max} s."
 msgstr "Zwischen ${min} und ${max} s."
 
-#: static/js/ui.js:7564
+#: static/js/ui.js:7588
 #, python-brace-format
 msgid "Maximum ${max} s."
 msgstr "Maximal ${max} s."
 
-#: static/js/ui.js:7565
+#: static/js/ui.js:7589
 msgid "Entre 100 et 10000 ms."
 msgstr "Zwischen 100 und 10000 ms."
 
-#: static/js/ui.js:7566
+#: static/js/ui.js:7590
 msgid "Hors limites."
 msgstr "Außerhalb der Grenzen."
 
-#: static/js/ui.js:7567
+#: static/js/ui.js:7591
 msgid "Valeur invalide."
 msgstr "Ungültiger Wert."
 
-#: static/js/ui.js:7652
+#: static/js/ui.js:7676
 #, python-brace-format
 msgid "${n} jours/s"
 msgstr "${n} Tage/s"
 
-#: static/js/ui.js:7655
+#: static/js/ui.js:7679
 #, python-brace-format
 msgid "animation minimale ${d}"
 msgstr "minimale Animation ${d}"
 
-#: static/js/ui.js:7656
+#: static/js/ui.js:7680
 #, python-brace-format
 msgid "animation ${d}"
 msgstr "Animation ${d}"
 
-#: static/js/ui.js:7657
+#: static/js/ui.js:7681
 #, python-brace-format
 msgid "fin ${d}"
 msgstr "Ende ${d}"
 
-#: static/js/ui.js:7660
+#: static/js/ui.js:7684
 #, python-brace-format
 msgid "dont trajets de caméra ${d}"
 msgstr "davon Kamerafahrten ${d}"
 
-#: static/js/ui.js:7666
+#: static/js/ui.js:7690
 #, python-brace-format
 msgid "dont approche caméra ${d}"
 msgstr "davon Kamera-Annäherung ${d}"
 
-#: static/js/ui.js:7671
+#: static/js/ui.js:7695
 #, python-brace-format
 msgid "dont pauses caméra ${d}"
 msgstr "davon Kamerapausen ${d}"
 
-#: static/js/ui.js:7677
+#: static/js/ui.js:7701
 #, python-brace-format
 msgid "dont retour caméra ${d}"
 msgstr "davon Kamera-Rückkehr ${d}"
 
-#: static/js/ui.js:7679
+#: static/js/ui.js:7703
 #, python-brace-format
 msgid "+ ${d} additionnel"
 msgstr "+ ${d} zusätzlich"
 
-#: static/js/ui.js:7681
+#: static/js/ui.js:7705
 #, python-brace-format
 msgid "vidéo minimale ${d}"
 msgstr "minimales Video ${d}"
 
-#: static/js/ui.js:7682
+#: static/js/ui.js:7706
 #, python-brace-format
 msgid "vidéo ${d}"
 msgstr "Video ${d}"
 
-#: static/js/ui.js:7684
+#: static/js/ui.js:7708
 #, python-brace-format
 msgid "${n} images minimum"
 msgstr "mindestens ${n} Bilder"
 
-#: static/js/ui.js:7685
+#: static/js/ui.js:7709
 #, python-brace-format
 msgid "${n} images"
 msgstr "${n} Bilder"
 
-#: static/js/ui.js:7687
+#: static/js/ui.js:7711
 #, python-brace-format
 msgid "≈ ${n} jours par image"
 msgstr "≈ ${n} Tage pro Bild"
 
-#: static/js/ui.js:7693
+#: static/js/ui.js:7717
 #, python-brace-format
 msgid "${n} jours sans trouvaille regroupés"
 msgstr "${n} Tage ohne Fund gruppiert"
 
-#: static/js/ui.js:7694
+#: static/js/ui.js:7718
 #, python-brace-format
 msgid "${n} jour sans trouvaille regroupé"
 msgstr "${n} Tag ohne Fund gruppiert"
 
-#: static/js/ui.js:7715
+#: static/js/ui.js:7739
 #, python-brace-format
 msgid "Vidéo ~${d}"
 msgstr "Video ~${d}"
 
-#: static/js/ui.js:7724
+#: static/js/ui.js:7748
 msgid "Rendu image par image"
 msgstr "Rendering Bild für Bild"
 
-#: static/js/ui.js:7733 templates/menu_animation.html:27
+#: static/js/ui.js:7757 templates/menu_animation.html:27
 msgid "musique incluse"
 msgstr "Musik eingeschlossen"
 
-#: static/js/ui.js:7734
+#: static/js/ui.js:7758
 msgid "sans musique"
 msgstr "ohne Musik"
 
-#: static/js/ui.js:7738
+#: static/js/ui.js:7762
 #, python-brace-format
 msgid "destination : ${d}"
 msgstr "Ziel: ${d}"
 
-#: static/js/ui.js:7771
+#: static/js/ui.js:7795
 #, python-brace-format
 msgid "Exemple : ${name}"
 msgstr "Beispiel: ${name}"
 
-#: static/js/ui.js:7774
+#: static/js/ui.js:7798
 msgid "Vide : nom du thème actif."
 msgstr "Leer: Name des aktiven Designs."
 
-#: static/js/ui.js:7801
+#: static/js/ui.js:7825
 msgid "La plage de dates est invalide ou vide."
 msgstr "Der Datumsbereich ist ungültig oder leer."
 
-#: static/js/ui.js:7802
+#: static/js/ui.js:7826
 msgid "Sélectionnez un fichier audio pour le mode « Sur la musique »."
 msgstr "Wählen Sie eine Audiodatei für den Modus „Zur Musik“."
 
-#: static/js/ui.js:7807
+#: static/js/ui.js:7831
 msgid "En attente de la lecture de la durée de la musique."
 msgstr "Warten auf das Auslesen der Musikdauer."
 
-#: static/js/ui.js:7818
+#: static/js/ui.js:7842
 #, python-brace-format
 msgid ""
 "Durée demandée (${req}) trop courte pour afficher chaque jour (minimum "
@@ -15748,7 +15752,7 @@ msgstr ""
 "Angeforderte Dauer (${req}) zu kurz, um jeden Tag anzuzeigen (Minimum "
 "${min}): ${app} angewendet."
 
-#: static/js/ui.js:7834
+#: static/js/ui.js:7858
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement. La "
 "durée et le nombre d'images affichés sont des minimums ; le résultat sera"
@@ -15758,7 +15762,7 @@ msgstr ""
 "angezeigte Dauer und Bildzahl sind Mindestwerte; das Ergebnis wird länger"
 " und kann die Musikdauer überschreiten."
 
-#: static/js/ui.js:7838
+#: static/js/ui.js:7862
 #, python-brace-format
 msgid ""
 "Les trajets de caméra dureraient ${travel}, trop pour la durée demandée :"
@@ -15769,7 +15773,7 @@ msgstr ""
 "Dauer: Sie werden beschleunigt, um ${applied} einzuhalten. Für ruhigere "
 "Bewegungen verringern Sie die Dynamik oder verlängern Sie das Video."
 
-#: static/js/ui.js:7843
+#: static/js/ui.js:7867
 #, python-brace-format
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement : "
@@ -15780,7 +15784,7 @@ msgstr ""
 "Ausschnitt fügen ${n} Fahrten etwa ${d} zum Video hinzu. Für eine exakte "
 "Dauer wählen Sie „Nach Dauer“ oder „Zur Musik“."
 
-#: static/js/ui.js:7855
+#: static/js/ui.js:7879
 #, python-brace-format
 msgid ""
 "${n} trajets de caméra mettront les dates en pause (+${d} au total) pour "
@@ -15791,7 +15795,7 @@ msgstr ""
 " bei seiner Anzeige im Ausschnitt liegt. Verringern Sie die Dynamik oder "
 "das Tempo, um dies zu vermeiden."
 
-#: static/js/ui.js:7895
+#: static/js/ui.js:7919
 #, python-brace-format
 msgid ""
 "Charge élevée : jusqu'à ~${n} flashs simultanés. Pistes : raccourcir la "
@@ -15800,7 +15804,7 @@ msgstr ""
 "Hohe Last: bis zu ~${n} gleichzeitige Blitze. Ansätze: Blitzdauer "
 "verkürzen, Animation verlangsamen oder den Bildmodus verwenden."
 
-#: static/js/ui.js:7899
+#: static/js/ui.js:7923
 #, python-brace-format
 msgid ""
 "${n} images à produire (~${d} en mode Images). Envisagez un fps plus bas "
@@ -15809,75 +15813,75 @@ msgstr ""
 "${n} Bilder zu erzeugen (~${d} im Bildmodus). Erwägen Sie eine niedrigere"
 " Bildrate oder eine kürzere Animation."
 
-#: static/js/ui.js:8071
+#: static/js/ui.js:8095
 msgid "Images de capture supprimées"
 msgstr "Aufnahmebilder gelöscht"
 
-#: static/js/ui.js:8071
+#: static/js/ui.js:8095
 msgid "Nettoyage"
 msgstr "Bereinigung"
 
-#: static/js/ui.js:8094
+#: static/js/ui.js:8118
 #, python-brace-format
 msgid "Dossier vidéo: ${folder}"
 msgstr "Videoordner: ${folder}"
 
-#: static/js/ui.js:8094 static/js/ui.js:8096 static/js/ui.js:8101
+#: static/js/ui.js:8118 static/js/ui.js:8120 static/js/ui.js:8125
 #: templates/menu_cards_parcours.html:31 templates/menu_cards_parcours.html:57
 msgid "Ouverture"
 msgstr "Öffnen"
 
-#: static/js/ui.js:8096
+#: static/js/ui.js:8120
 msgid "Impossible d’ouvrir le dossier vidéo"
 msgstr "Der Videoordner konnte nicht geöffnet werden"
 
-#: static/js/ui.js:8101
+#: static/js/ui.js:8125
 msgid "Erreur lors de l’ouverture du dossier vidéo"
 msgstr "Fehler beim Öffnen des Videoordners"
 
-#: static/js/ui.js:10139
+#: static/js/ui.js:10163
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Wählen Sie zuerst eine Audiodatei"
 
-#: static/js/ui.js:10180 templates/menu_animation.html:524
+#: static/js/ui.js:10204 templates/menu_animation.html:524
 msgid "Aucune musique sélectionnée"
 msgstr "Keine Musik ausgewählt"
 
-#: static/js/ui.js:10203
+#: static/js/ui.js:10227
 msgid "Non disponible"
 msgstr "Nicht verfügbar"
 
-#: static/js/ui.js:10224
+#: static/js/ui.js:10248
 msgid "Type inconnu"
 msgstr "Unbekannter Typ"
 
-#: static/js/ui.js:10226
+#: static/js/ui.js:10250
 msgid "Modifié"
 msgstr "Geändert"
 
-#: static/js/ui.js:10263
+#: static/js/ui.js:10287
 msgid "Erreur lors du chargement du fichier audio"
 msgstr "Fehler beim Laden der Audiodatei"
 
-#: static/js/ui.js:10284 static/js/ui.js:10617 static/js/ui.js:10749
+#: static/js/ui.js:10308 static/js/ui.js:10641 static/js/ui.js:10773
 msgid "Attendez la fin de l'enregistrement pour changer de musique."
 msgstr "Warten Sie das Ende der Aufnahme ab, um die Musik zu wechseln."
 
-#: static/js/ui.js:10376
+#: static/js/ui.js:10400
 msgid "Chargement de la musique..."
 msgstr "Musik wird geladen..."
 
-#: static/js/ui.js:10448
+#: static/js/ui.js:10472
 #, python-brace-format
 msgid "à partir de ${s}"
 msgstr "ab ${s}"
 
-#: static/js/ui.js:10461
+#: static/js/ui.js:10485
 #, python-brace-format
 msgid "Retirer « ${name} » des musiques récentes"
 msgstr "„${name}“ aus den letzten Musiken entfernen"
 
-#: static/js/ui.js:10481
+#: static/js/ui.js:10505
 msgid ""
 "Les musiques choisies sont copiées pour l'export ; les copies qui ne "
 "servent plus sont supprimées."
@@ -15885,52 +15889,52 @@ msgstr ""
 "Die gewählten Musiken werden für den Export kopiert; nicht mehr benötigte"
 " Kopien werden gelöscht."
 
-#: static/js/ui.js:10494
+#: static/js/ui.js:10518
 #, python-brace-format
 msgid "Copies des musiques : ${size}"
 msgstr "Kopien der Musiken: ${size}"
 
-#: static/js/ui.js:10520
+#: static/js/ui.js:10544
 msgid "La musique n'a pas pu être retirée."
 msgstr "Die Musik konnte nicht entfernt werden."
 
-#: static/js/ui.js:10585
+#: static/js/ui.js:10609
 #, python-brace-format
 msgid "Monter « ${name} »"
 msgstr "„${name}“ nach oben verschieben"
 
-#: static/js/ui.js:10586
+#: static/js/ui.js:10610
 #, python-brace-format
 msgid "Descendre « ${name} »"
 msgstr "„${name}“ nach unten verschieben"
 
-#: static/js/ui.js:10587
+#: static/js/ui.js:10611
 #, python-brace-format
 msgid "Retirer « ${name} » de l'enchaînement"
 msgstr "„${name}“ aus der Sequenz entfernen"
 
-#: static/js/ui.js:10622
+#: static/js/ui.js:10646
 msgid "Préparation de l'enchaînement…"
 msgstr "Sequenz wird vorbereitet…"
 
-#: static/js/ui.js:10641 static/js/ui.js:10671
+#: static/js/ui.js:10665 static/js/ui.js:10695
 msgid "Les morceaux n'ont pas pu être enchaînés."
 msgstr "Die Titel konnten nicht aneinandergereiht werden."
 
-#: static/js/ui.js:10688
+#: static/js/ui.js:10712
 msgid "Envoi du morceau…"
 msgstr "Titel wird gesendet…"
 
-#: static/js/ui.js:10695
+#: static/js/ui.js:10719
 msgid "Le morceau n'a pas pu être envoyé au serveur."
 msgstr "Der Titel konnte nicht an den Server gesendet werden."
 
-#: static/js/ui.js:10764
+#: static/js/ui.js:10788
 #, python-brace-format
 msgid "« ${name} » n'est plus disponible : elle a été retirée de la liste."
 msgstr "„${name}“ ist nicht mehr verfügbar: Sie wurde aus der Liste entfernt."
 
-#: static/js/ui.js:10905
+#: static/js/ui.js:10929
 msgid ""
 "Cette musique est illisible (format inconnu ou fichier endommagé) : elle "
 "ne sera pas ajoutée à la vidéo."
@@ -15938,7 +15942,7 @@ msgstr ""
 "Diese Musik ist nicht lesbar (unbekanntes Format oder beschädigte Datei):"
 " Sie wird dem Video nicht hinzugefügt."
 
-#: static/js/ui.js:10993
+#: static/js/ui.js:11017
 #, python-brace-format
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "${s} s Stille am Ende der Musik erkannt."
@@ -16895,95 +16899,95 @@ msgstr "Aktive Filter"
 msgid "Tout effacer"
 msgstr "Alles löschen"
 
-#: templates/app.html:94
+#: templates/app.html:96
 msgid "Vue de la carte"
 msgstr "Kartenansicht"
 
-#: templates/app.html:96
+#: templates/app.html:98
 msgid "Carte à plat, pour préparer et ajuster le parcours"
 msgstr "Flache Karte, um die Tour vorzubereiten und anzupassen"
 
-#: templates/app.html:98 templates/app.html:372
+#: templates/app.html:100 templates/app.html:374
 msgid "Vue 3D : le parcours sur le relief"
 msgstr "3D-Ansicht: die Tour über dem Gelände"
 
-#: templates/app.html:106 templates/app.html:107
+#: templates/app.html:108 templates/app.html:109
 msgid "Réglages de la vue 3D"
 msgstr "Einstellungen der 3D-Ansicht"
 
-#: templates/app.html:111
+#: templates/app.html:113
 msgid "Fond, relief et ambiance"
 msgstr "Hintergrundkarte, Relief und Atmosphäre"
 
-#: templates/app.html:112 templates/menu_animation.html:349
+#: templates/app.html:114 templates/menu_animation.html:349
 msgid "Caméra 3D"
 msgstr "3D-Kamera"
 
-#: templates/app.html:113 templates/menu_animation.html:288
+#: templates/app.html:115 templates/menu_animation.html:288
 msgid "Préparation avant l'aperçu"
 msgstr "Vorbereitung vor der Vorschau"
 
-#: templates/app.html:115 templates/guide.html:332
+#: templates/app.html:117 templates/guide.html:332
 #: templates/menu_animation.html:30
 msgid "Export vidéo"
 msgstr "Videoexport"
 
-#: templates/app.html:126 templates/app.html:127
+#: templates/app.html:128 templates/app.html:129
 msgid "Réaligner le regard sur le trajet"
 msgstr "Blick wieder auf die Route ausrichten"
 
-#: templates/app.html:139 templates/app.html:140
+#: templates/app.html:141 templates/app.html:142
 #: templates/menu_data_evolution.html:116 templates/menu_data_poses.html:43
 msgid "Prévisualiser l'animation"
 msgstr "Animation in der Vorschau ansehen"
 
-#: templates/app.html:144 templates/app.html:145
+#: templates/app.html:146 templates/app.html:147
 msgid "Exporter la vidéo"
 msgstr "Video exportieren"
 
-#: templates/app.html:149 templates/app.html:150
+#: templates/app.html:151 templates/app.html:152
 msgid "Pause / Reprendre"
 msgstr "Pause / Fortsetzen"
 
-#: templates/app.html:154 templates/app.html:155
+#: templates/app.html:156 templates/app.html:157
 msgid "Arrêter l'animation"
 msgstr "Animation stoppen"
 
-#: templates/app.html:162 templates/app.html:163 templates/app.html:379
-#: templates/app.html:380 templates/guide.html:359 templates/guide.html:366
+#: templates/app.html:164 templates/app.html:165 templates/app.html:381
+#: templates/app.html:382 templates/guide.html:359 templates/guide.html:366
 msgid "Barre de chronologie"
 msgstr "Zeitleiste"
 
-#: templates/app.html:169 templates/app.html:170
+#: templates/app.html:171 templates/app.html:172
 msgid "Quitter le plein écran"
 msgstr "Vollbild beenden"
 
-#: templates/app.html:183
+#: templates/app.html:185
 msgid "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 msgstr ""
 "Importieren Sie einen oder mehrere CSV-Exporte der Caches einer Zone, um "
 "zu beginnen"
 
-#: templates/app.html:185
+#: templates/app.html:187
 msgid "Sélectionner des exports CSV"
 msgstr "CSV-Exporte auswählen"
 
-#: templates/app.html:187 templates/menu_data_evolution.html:79
+#: templates/app.html:189 templates/menu_data_evolution.html:79
 #: templates/menu_data_parcours.html:179 templates/menu_photos_parcours.html:30
 msgid "ou glissez-déposez vos fichiers n'importe où sur la page"
 msgstr ""
 "oder ziehen Sie Ihre Dateien per Drag & Drop an eine beliebige Stelle der"
 " Seite"
 
-#: templates/app.html:188
+#: templates/app.html:190
 msgid "Revenir au mode principal (mes géocaches)"
 msgstr "Zurück zum Hauptmodus (meine Geocaches)"
 
-#: templates/app.html:195
+#: templates/app.html:197
 msgid "Importer mes logs"
 msgstr "Meine Logs importieren"
 
-#: templates/app.html:197
+#: templates/app.html:199
 msgid ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
@@ -16991,7 +16995,7 @@ msgstr ""
 "Die Karte „Meine Logs“ auf der Seite „Meine Geocaches“ sammelt Ihre "
 "eigenen Caches und alle ihre Logs."
 
-#: templates/app.html:206
+#: templates/app.html:208
 msgid ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
@@ -16999,20 +17003,20 @@ msgstr ""
 "Erstellen Sie eine Tour im Reiter Daten: einen Tag oder einen Urlaub "
 "Ihrer Funde"
 
-#: templates/app.html:209
+#: templates/app.html:211
 msgid "Créer un parcours"
 msgstr "Tour erstellen"
 
-#: templates/app.html:213
+#: templates/app.html:215
 msgid "Changer les dates"
 msgstr "Daten ändern"
 
-#: templates/app.html:219 templates/guide.html:716
+#: templates/app.html:221 templates/guide.html:716
 #: templates/menu_data_parcours.html:47
 msgid "Suggestions"
 msgstr "Vorschläge"
 
-#: templates/app.html:222
+#: templates/app.html:224
 msgid ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
@@ -17020,130 +17024,130 @@ msgstr ""
 "Eine Tour ohne Funde lässt sich nicht abspielen: Wählen Sie Daten, an "
 "denen Sie Caches gefunden haben."
 
-#: templates/app.html:227
+#: templates/app.html:229
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr "Laden Sie Ihre .gpx-Datei, um zu beginnen"
 
-#: templates/app.html:229 templates/guide.html:177 templates/menu_data.html:40
+#: templates/app.html:231 templates/guide.html:177 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr "Eine .gpx-Datei auswählen und laden"
 
-#: templates/app.html:234
+#: templates/app.html:236
 msgid "Comment obtenir mon fichier .gpx ?"
 msgstr "Wie erhalte ich meine .gpx-Datei?"
 
-#: templates/app.html:245 templates/menu_data.html:55
+#: templates/app.html:247 templates/menu_data.html:55
 msgid "ou glissez-déposez votre fichier n'importe où sur la page"
 msgstr ""
 "oder ziehen Sie Ihre Datei per Drag & Drop an eine beliebige Stelle der "
 "Seite"
 
-#: templates/app.html:258
+#: templates/app.html:260
 msgid "Chronologie de l'animation"
 msgstr "Zeitleiste der Animation"
 
-#: templates/app.html:266
+#: templates/app.html:268
 msgid "Style de la barre de chronologie"
 msgstr "Stil der Zeitleiste"
 
-#: templates/app.html:268 templates/app.html:269
+#: templates/app.html:270 templates/app.html:271
 msgid "Barre simple"
 msgstr "Einfache Leiste"
 
-#: templates/app.html:273
+#: templates/app.html:275
 msgid "Histogramme des poses et archivages"
 msgstr "Histogramm der gelegten und archivierten Caches"
 
-#: templates/app.html:273
+#: templates/app.html:275
 msgid "Histogramme des logs reçus"
 msgstr "Histogramm der erhaltenen Logs"
 
-#: templates/app.html:273
+#: templates/app.html:275
 msgid "Histogramme des étapes"
 msgstr "Histogramm der Stationen"
 
-#: templates/app.html:273
+#: templates/app.html:275
 msgid "Histogramme des trouvailles"
 msgstr "Histogramm der Funde"
 
-#: templates/app.html:279 templates/menu_stats.html:514
+#: templates/app.html:281 templates/menu_stats.html:514
 msgid "Courbe des caches actives"
 msgstr "Kurve der aktiven Caches"
 
-#: templates/app.html:279
+#: templates/app.html:281
 msgid "Courbe des trouvailles reçues"
 msgstr "Kurve der erhaltenen Funde"
 
-#: templates/app.html:279
+#: templates/app.html:281
 msgid "Courbe de progression"
 msgstr "Fortschrittskurve"
 
-#: templates/app.html:300
+#: templates/app.html:302
 msgid "Redimensionner la carte"
 msgstr "Kartengröße ändern"
 
-#: templates/app.html:312 templates/guide.html:53 templates/guide.html:117
+#: templates/app.html:314 templates/guide.html:53 templates/guide.html:117
 #: templates/guide.html:129 templates/guide.html:278 templates/guide.html:280
 #: templates/guide.html:756
 msgid "Animation & vidéo"
 msgstr "Animation & Video"
 
-#: templates/app.html:313 templates/guide.html:56 templates/guide.html:129
+#: templates/app.html:315 templates/guide.html:56 templates/guide.html:129
 #: templates/guide.html:385 templates/guide.html:387
 msgid "Stats"
 msgstr "Statistiken"
 
-#: templates/app.html:319 templates/guide.html:62 templates/guide.html:129
+#: templates/app.html:321 templates/guide.html:62 templates/guide.html:129
 #: templates/guide.html:471 templates/guide.html:477
 msgid "Zones"
 msgstr "Zonen"
 
-#: templates/app.html:321 templates/guide.html:65 templates/guide.html:129
+#: templates/app.html:323 templates/guide.html:65 templates/guide.html:129
 #: templates/guide.html:506 templates/guide.html:508
 msgid "Préférences"
 msgstr "Einstellungen"
 
-#: templates/app.html:321 templates/menu_informations.html:10
+#: templates/app.html:323 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr "Einstellungen"
 
-#: templates/app.html:325 templates/app.html:326 templates/guide.html:139
+#: templates/app.html:327 templates/app.html:328 templates/guide.html:139
 #: templates/guide.html:347 templates/guide.html:354
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr "Vorschau"
 
-#: templates/app.html:333 templates/app.html:334 templates/app.html:335
+#: templates/app.html:335 templates/app.html:336 templates/app.html:337
 #: templates/guide.html:139 templates/guide.html:349
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr "Pause"
 
-#: templates/app.html:334 templates/menu_animation.html:57
+#: templates/app.html:336 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr "Fortsetzen"
 
-#: templates/app.html:346
+#: templates/app.html:348
 msgid "Disposition carte / réglages"
 msgstr "Layout Karte / Einstellungen"
 
-#: templates/app.html:348 templates/app.html:349
+#: templates/app.html:350 templates/app.html:351
 msgid "Grande carte"
 msgstr "Große Karte"
 
-#: templates/app.html:353 templates/app.html:354
+#: templates/app.html:355 templates/app.html:356
 msgid "Disposition équilibrée"
 msgstr "Ausgewogenes Layout"
 
-#: templates/app.html:358 templates/app.html:359
+#: templates/app.html:360 templates/app.html:361
 msgid "Grands réglages"
 msgstr "Große Einstellungen"
 
-#: templates/app.html:363 templates/app.html:364
+#: templates/app.html:365 templates/app.html:366
 msgid "Panneau latéral"
 msgstr "Seitenleiste"
 
-#: templates/app.html:389 templates/app.html:390 templates/guide.html:350
+#: templates/app.html:391 templates/app.html:392 templates/guide.html:350
 msgid "Plein écran"
 msgstr "Vollbild"
 
@@ -25440,6 +25444,12 @@ msgstr "Marker vergrößern"
 #: templates/menu_points.html:50
 msgid "Effet à l'arrivée"
 msgstr "Effekt bei Ankunft"
+
+#: templates/menu_points.html:50 templates/menu_points.html:307
+msgid "Réglage propre à la vue 2D — non repris par la vue 3D pour l'instant."
+msgstr ""
+"Einstellung der 2D-Ansicht — wird vorerst nicht von der 3D-Ansicht "
+"übernommen."
 
 #: templates/menu_points.html:53
 msgid "Envol de symboles"

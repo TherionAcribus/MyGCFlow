@@ -38,6 +38,13 @@ async function offline3d(page, { elevationDelayMs = 0, elevationReply = null, ti
 }
 
 const view3d = (page) => page.evaluate(() => window.getParcoursSnapshot().view3d);
+// Arrêt de la lecture en échafaudage (pas une assertion d'interface) : par
+// l'API, déterministe — le clic sur #btnQuickStop exige une lecture encore en
+// cours (le bouton est caché au repos) et la lecture, en temps réel, peut
+// finir avant le clic quand la machine est chargée (échecs de lot du
+// 2026-12-21 : réalignement du regard, export 3D). Sans effet si la lecture
+// a déjà fini — exactement ce que le test veut.
+const stopPlayback = (page) => page.evaluate(async () => (await import('/static/js/index.js')).stopAnimation());
 // Réglages visuels de la vue 3D (fond, relief, ambiance, globe) : Style ›
 // Cartes, bloc #parcours3dMapSettings — réorganisation ergonomique du lot 1.
 async function openStyleMapTab(page) {
@@ -1385,7 +1392,7 @@ test.describe('page Parcours, vue 3D', () => {
 
     // En pause, même service : le bouton accompagne le pivot interactif de
     // l'aperçu en pause, et disparaît avec lui.
-    await page.locator('#btnQuickStop').click();
+    await stopPlayback(page);
     await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
     const q = await page.evaluate(() => Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2]));
     await page.evaluate(async (q) => {
@@ -1483,6 +1490,73 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).hillshade, { timeout: 5_000 }).toBe('visible');
     await page.locator('#p3dHillshade').uncheck();
     await expect.poll(async () => (await view3d(page)).hillshade, { timeout: 5_000 }).toBe('none');
+    expect(errors).toEqual([]);
+  });
+
+  test('relief coupé : le curseur d’intensité est désactivé, l’ombrage reste actif', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await openStyleMapTab(page);
+    // Relief affiché au départ : le curseur est réglable.
+    await expect(page.locator('#p3dTerrain')).toBeChecked();
+    await expect(page.locator('#p3dExaggeration')).toBeEnabled();
+    // Relief coupé : intensité sans aucun effet visible — le curseur se
+    // désactive plutôt que de rester réglable en vain (constat d'audit 2.5).
+    await page.locator('#p3dTerrain').uncheck();
+    await expect(page.locator('#p3dExaggeration')).toBeDisabled();
+    // L'ombrage, calque indépendant lisible même à plat, lui, reste actif.
+    await expect(page.locator('#p3dHillshade')).toBeEnabled();
+    // Relief rallumé : le curseur revient.
+    await page.locator('#p3dTerrain').check();
+    await expect(page.locator('#p3dExaggeration')).toBeEnabled();
+    expect(errors).toEqual([]);
+  });
+
+  test('réglages propres à la 2D : marqueurs visibles en vue 3D seulement, option « par type » suffixée', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    // En 2D : pas de classe de vue sur <body>, marqueurs non rendus (leur
+    // display propre — un parent masqué ne change pas cette mesure).
+    const badgeDisplay = () => page.evaluate(() => {
+      const badge = document.querySelector('.p3d-2d-badge');
+      return badge ? getComputedStyle(badge).display : 'absent';
+    });
+    const typeOptionText = () => page.evaluate(() =>
+      document.querySelector('#parcoursStyleColorBy option[value="type"]')?.textContent ?? null);
+    expect(await page.evaluate(() => document.body.classList.contains('parcours-view-3d'))).toBe(false);
+    expect(await badgeDisplay()).toBe('none');
+    const baseText = await typeOptionText();
+    expect(baseText).not.toContain('non repris en 3D');
+
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    expect(await page.evaluate(() => document.body.classList.contains('parcours-view-3d'))).toBe(true);
+    // Plusieurs marqueurs posés (points vectoriels, effets à l'arrivée des
+    // mises en avant PF et DNF) : tous rendus avec la vue.
+    expect(await page.locator('.p3d-2d-badge').count()).toBeGreaterThanOrEqual(3);
+    // inline-flex dans la feuille, bloquifié en flex dans un conteneur flex :
+    // la mécanique mesurée est none → rendu, pas la valeur exacte.
+    expect(await badgeDisplay()).not.toBe('none');
+    // L'option « Par type de cache » ne peut pas être badgée (élément
+    // d'une liste déroulante) : sa mention est dans le libellé.
+    expect(await typeOptionText()).toBe(`${baseText} (non repris en 3D)`);
+
+    // Retour en 2D : marqueurs rentrés, libellé exactement restitué.
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 30_000 }).toBe(false);
+    expect(await page.evaluate(() => document.body.classList.contains('parcours-view-3d'))).toBe(false);
+    expect(await badgeDisplay()).toBe('none');
+    expect(await typeOptionText()).toBe(baseText);
     expect(errors).toEqual([]);
   });
 
@@ -1794,7 +1868,7 @@ test.describe('page Parcours, vue 3D', () => {
     await page.mouse.dblclick(cx, cy);
     await expect.poll(async () => (await look())?.bearing ?? 99, { timeout: 10_000 }).toBe(0);
     expect((await look()).pitch).toBe(0);
-    await page.locator('#btnQuickStop').click();
+    await stopPlayback(page);
     await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
 
     // En pause (lecture figée, plus aucune image pilotée) : le glisser
@@ -2179,6 +2253,26 @@ test.describe('page Parcours, vue 3D', () => {
     expect(attribution).toContain('IGN');
     expect(attribution).toContain('Relief');
 
+    // Regard libre pivoté en aperçu, puis lecture arrêtée : l'écart survit
+    // à l'arrêt dans la même vue, et la vidéo l'honore (constat d'audit 2.5 —
+    // la capture l'ignorait délibérément, en incohérence avec l'aperçu).
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 120_000 }).toBe('playing');
+    await expect.poll(async () => (await view3d(page)).reachedShown, { timeout: 60_000 }).toBeGreaterThanOrEqual(1);
+    const mapBox = await page.locator('#map').boundingBox();
+    const cx = mapBox.x + mapBox.width / 2;
+    const cy = mapBox.y + mapBox.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(cx + i * 25, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await view3d(page)).look.bearing, { timeout: 10_000 }).toBeGreaterThan(10);
+    const lookBearing = (await view3d(page)).look.bearing;
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    expect((await view3d(page)).look.bearing).toBeGreaterThan(10);
+
     await page.evaluate(async () => {
       const app = await import('/static/js/index.js');
       app.options.record.fps = 12;
@@ -2188,6 +2282,10 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(page.locator('.gcm-toast.show').filter({ hasText: 'Vue 3D : export image par image' })).toBeVisible({ timeout: 15_000 });
     // Pendant la capture : la caméra 3D suit la lecture.
     await expect.poll(async () => (await view3d(page)).playing, { timeout: 60_000 }).toBe(true);
+    // … et l'écart du regard est appliqué aux poses filmées (lookFrame est
+    // posé dans la branche qui ajuste réellement la pose — pas de leurre).
+    await expect.poll(async () => (await view3d(page)).lookFrame?.bearing ?? 0, { timeout: 30_000 })
+      .toBeGreaterThan(lookBearing - 1);
     await expect(page.locator('#modal_video_ready')).toBeVisible({ timeout: 240_000 });
     await expect(page.locator('#videoReadyChaptersTitle')).toHaveText('2 chapitres intégrés à la vidéo');
     let created = [];

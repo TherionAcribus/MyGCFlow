@@ -115,8 +115,13 @@ export function createParcours3d(deps) {
     // Regard libre pendant la lecture : écart de direction/inclinaison
     // choisi par glisser, appliqué par-dessus la pose guidée à chaque image —
     // sans mémorisation, jumpTo l'effacerait à l'image suivante. Réaligné au
-    // double-clic, ignoré à la capture (la vidéo suit la pose guidée).
+    // double-clic. Conservé d'une lecture à l'autre dans la même vue et
+    // appliqué à la capture : la vidéo reproduit ce que l'aperçu montrait
+    // (le geste, lui, reste coupé pendant l'enregistrement).
     let look = { bearing: 0, pitch: 0 };
+    // Écart réellement appliqué à la dernière pose (null si pose guidée
+    // pure) : relevé de test — la vidéo honore-t-elle le regard ?
+    let lookFrame = null;
     // Relevé du plafond temps réel du regard libre (dernière pose) : mesure
     // de test — le relief rendu répond-il derrière la caméra ?
     let lookGuard = null;
@@ -666,9 +671,19 @@ export function createParcours3d(deps) {
         lastFrameAt = performance.now();
         observeQuality(Boolean(deps.isRecording?.()));
         const pose = camera.pose(t, 0, overview);
-        if (!deps.isRecording?.() && (look.bearing || look.pitch)) {
+        // Écart du regard libre : appliqué à l'aperçu comme à la vidéo —
+        // l'enregistrement reproduit ce que l'utilisateur voyait (constat
+        // d'audit 2.5 : la vidéo ignorait l'écart, délibérément mais en
+        // incohérence avec l'aperçu). Pendant l'enregistrement le geste
+        // reste coupé (onLookDown) : l'écart est celui pris en aperçu,
+        // conservé d'une lecture à l'autre dans la même vue.
+        if (look.bearing || look.pitch) {
             pose.bearing += look.bearing;
             pose.pitch = Math.max(0, Math.min(85, pose.pitch + look.pitch));
+            // Relevé posé ICI, dans la branche qui ajuste réellement la
+            // pose : une régression qui soustrairait la capture au regard
+            // le viderait — le test de la vidéo ne passerait plus.
+            lookFrame = { ...look };
             // Le plafond de relief de la trajectoire ne vaut que pour la pose
             // guidée — cap et inclinaison : pivoter le regard y déplace la
             // caméra vers un relief jamais sondé, augmenter l'inclinaison
@@ -691,6 +706,8 @@ export function createParcours3d(deps) {
                 lookGuard = { ceiling, queried, answered };
                 pose.pitch = Math.min(pose.pitch, ceiling);
             }
+        } else {
+            lookFrame = null;
         }
         survolMap.map.jumpTo(pose);
         const inIntro = t < data.source.introEnd;
@@ -769,6 +786,9 @@ export function createParcours3d(deps) {
     // parcouru.
     function rest() {
         lastFrame = null;
+        // Au repos aucune pose n'est pilotée : le relevé ne doit pas garder
+        // l'écart de la dernière image de la lecture passée.
+        lookFrame = null;
         lastLightQ = -Infinity;
         if (!survolMap) return;
         // Densité de l'écran retrouvée après une capture haute résolution.
@@ -1341,6 +1361,7 @@ export function createParcours3d(deps) {
         lookObserver = null;
         lookDrag = null;
         look = { bearing: 0, pitch: 0 };
+        lookFrame = null;
         // Bulle d'une étape ouverte : son ancre projetée ne veut plus rien
         // dire sur la carte 2D retrouvée.
         popupAnchor = null;
@@ -1467,6 +1488,15 @@ export function createParcours3d(deps) {
         if (out) out.textContent = control.out(Number(el(control.id).value));
     }
 
+    // Le curseur d'intensité n'a d'effet que sur un relief affiché : relief
+    // coupé, il est désactivé plutôt que réglable sans effet visible.
+    // L'ombrage, lui, reste actif — c'est un calque indépendant, qui se lit
+    // même sur la carte à plat.
+    function syncTerrainDependents() {
+        const input = el('p3dExaggeration');
+        if (input) input.disabled = settings().terrain === false;
+    }
+
     function showSettings() {
         const values = settings();
         for (const [key, control] of Object.entries(CONTROLS)) {
@@ -1477,6 +1507,7 @@ export function createParcours3d(deps) {
             syncOutput(key);
         }
         syncPresetUI();
+        syncTerrainDependents();
     }
 
     // --- Préréglages de la caméra (survol3d_presets.mjs) -----------------------
@@ -1524,6 +1555,7 @@ export function createParcours3d(deps) {
         }
         save(patch);
         syncPresetUI();
+        syncTerrainDependents();
         // L'ambiance vaut en lecture comme au repos : posée tout de suite,
         // la caméra reconstruite ensuite comme pour les réglages à la main.
         if (keys.some((key) => !CAMERA_KEYS.includes(key))) {
@@ -1578,6 +1610,22 @@ export function createParcours3d(deps) {
         for (const id of CONTEXT_BLOCKS_2D) {
             const block = el(id);
             if (block) block.hidden = active;
+        }
+        // Vue portée par <body> : les marqueurs « propre à la 2D » posés à
+        // côté des réglages non repris par la 3D (points vectoriels, effets
+        // à l'arrivée…) sont purement CSS — pas de boucle sur eux ici.
+        document.body.classList.toggle('parcours-view-3d', active);
+        // « Par type de cache » est une option de liste déroulante, impossible
+        // à badger : elle porte la mention dans son libellé le temps de la
+        // vue (le libellé d'origine est conservé pour le retour en 2D).
+        const typeOption = document.querySelector('#parcoursStyleColorBy option[value="type"]');
+        if (typeOption) {
+            if (!typeOption.dataset.p3dBaseText) typeOption.dataset.p3dBaseText = typeOption.textContent;
+            // Hors du template literal : pybabel n'y extrait pas les t(…).
+            const suffix = deps.t('non repris en 3D');
+            typeOption.textContent = active
+                ? `${typeOption.dataset.p3dBaseText} (${suffix})`
+                : typeOption.dataset.p3dBaseText;
         }
         // Changement effectif de vue : ui.js en profite pour refléter le mode
         // d'export réel (la vue 3D impose le rendu image par image).
@@ -1727,6 +1775,10 @@ export function createParcours3d(deps) {
                 // Ajustement à la main : l'état des préréglages est dérivé —
                 // il suit toute valeur qui s'écarte des leurs.
                 syncPresetUI();
+                // Relief coupé ou rallumé à la main : l'intensité suit —
+                // avant le garde-fou de la carte, l'état du contrôle ne
+                // dépend que de la case.
+                syncTerrainDependents();
                 if (!survolMap) return;
                 if (key === 'basemap') syncBasemap();
                 else if (key === 'terrain' || key === 'exaggeration') {
@@ -1865,6 +1917,7 @@ export function createParcours3d(deps) {
                 hostFirst: Boolean(host && host.parentElement?.firstElementChild === host),
                 playing: Boolean(lastFrame),
                 look: { ...look },
+                lookFrame,
                 lookGuard,
                 q: lastFrame?.q ?? null,
                 progress: progressShown,
