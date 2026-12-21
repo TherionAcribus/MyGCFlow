@@ -1,7 +1,7 @@
-// Réglages de lecture de la page Parcours (onglet Animation : section
-// « Lecture » de « Rythme », sous-onglet « Caméra » ; Style ›
-// Titres : « Titre affiché ») : rythme, heures affichées, caméra, tête du
-// géocacheur, cartons de journée, nuit pointillée, titre. Persistés dans le parcours ouvert (surcharges éparses,
+// Réglages de lecture de la page Parcours, répartis selon leur famille :
+// section « Lecture » et caméra 2D de l'onglet Animation ; géocacheur et
+// pointillés dans Style › Trajet ; « Titre affiché » dans Style › Titres.
+// Persistés dans le parcours ouvert (surcharges éparses,
 // `saveParcoursPlayback`) — la préférence globale `parcours_playback` sert
 // de défaut et n'est écrite que sans parcours ouvert. Les réglages du lot 7
 // sont lus à chaque image et s'appliquent en pleine lecture, ceux qui

@@ -24,6 +24,14 @@
             <option value="mediarecorder">{{ _("Capture rapide (.webm)") }}</option>
             <option value="images">{{ _("Rendu image par image (ffmpeg)") }}</option>
         </select>
+        {# Vue 3D du Parcours : le rendu image par image y est imposé (chaque
+           image attend les tuiles de la carte 3D). Le select est alors
+           désactivé — sans réécrire la préférence, rendue à la sortie de la
+           3D — et cette notice l'explique (ui.js,
+           updateMediaRecorderOptionsVisibility). #}
+        <div id="recordForcedImagesNotice" class="alert alert-info py-2 px-3 mt-2 mb-0 small" role="status" hidden>
+            {{ _("La vue 3D impose le rendu image par image : chaque image attend que les tuiles de la carte soient complètes. Votre choix est conservé pour la vue 2D.") }}
+        </div>
     </div>
     <div class="mb-3 col-12 col-md-6">
         <label for="selectRecordResolution" class="form-label">

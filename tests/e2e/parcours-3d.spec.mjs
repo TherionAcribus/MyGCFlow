@@ -38,6 +38,15 @@ async function offline3d(page, { elevationDelayMs = 0, elevationReply = null, ti
 }
 
 const view3d = (page) => page.evaluate(() => window.getParcoursSnapshot().view3d);
+// Réglages visuels de la vue 3D (fond, relief, ambiance, globe) : Style ›
+// Cartes, bloc #parcours3dMapSettings — réorganisation ergonomique du lot 1.
+async function openStyleMapTab(page) {
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('a[href="#tabMap"]').click();
+}
+// Propriété `hidden` du bloc, indépendante de l'onglet ouvert (un bloc juste
+// peut être masqué par son panneau parent — ce n'est pas ce qui est mesuré).
+const hiddenProp = (page, id) => page.evaluate((elId) => document.getElementById(elId)?.hidden ?? null, id);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUNTIME = process.env.MYGCFLOW_E2E_RUNTIME;
 const mp4Names = () => { try { return readdirSync(path.join(RUNTIME, 'video')).filter((n) => n.endsWith('.mp4')); } catch (_) { return []; } };
@@ -95,12 +104,27 @@ test.describe('page Parcours, vue 3D', () => {
     });
     expect(opaque).toBeGreaterThan(900);
 
-    // Réglages 3D : onglet Animation › Caméra, visibles en vue 3D, enregistrés.
+    // Réglages 3D contextuels (réorganisation ergonomique, lot 1) : caméra
+    // dans Animation › Caméra, visibles en vue 3D, enregistrés. Les blocs 2D
+    // sont masqués, les blocs 3D montrés — caméra, rythme ET cartes.
     await page.locator('a[href="#animation"]').click();
     await page.locator('#cameraConfigTab').click();
     await expect(page.locator('#parcours3dSettings')).toBeVisible();
+    expect(await hiddenProp(page, 'parcoursCamera2dSettings')).toBe(true);
+    expect(await hiddenProp(page, 'parcours3dMapSettings')).toBe(false);
+    expect(await hiddenProp(page, 'parcours2dMapSettings')).toBe(true);
+    expect(await hiddenProp(page, 'parcours3dPreviewSettings')).toBe(false);
     await page.locator('#p3dOrientation').selectOption('north');
     await expect.poll(async () => (await savedSurvol(request)).orientation).toBe('north');
+
+    // Export vidéo en vue 3D : le rendu image par image est imposé — le
+    // select du mode est désactivé et la notice l'explique, mais le choix de
+    // l'utilisateur n'est pas réécrit (la valeur ne bouge pas).
+    const recordModeChosen = await page.locator('#selectRecordMode').inputValue();
+    await expect(page.locator('#selectRecordMode')).toBeDisabled();
+    expect(await hiddenProp(page, 'recordForcedImagesNotice')).toBe(false);
+    expect(await page.locator('#selectRecordMode').inputValue()).toBe(recordModeChosen);
+    await expect(page.locator('#exportSummary')).toContainText('(Vue 3D)');
 
     // Rechargement : la vue 3D est rétablie.
     await offline3d(page);
@@ -116,6 +140,16 @@ test.describe('page Parcours, vue 3D', () => {
     expect((await view3d(page)).active).toBe(true);
     await viewSwitch.locator('[data-view3d="false"]').click();
     await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    // Retour en 2D : blocs 2D rendus, blocs 3D masqués, select du mode
+    // d'export réactivé — le choix « Capture rapide » n'a jamais été réécrit.
+    expect(await hiddenProp(page, 'parcoursCamera2dSettings')).toBe(false);
+    expect(await hiddenProp(page, 'parcours3dMapSettings')).toBe(true);
+    expect(await hiddenProp(page, 'parcours2dMapSettings')).toBe(false);
+    expect(await hiddenProp(page, 'parcours3dPreviewSettings')).toBe(true);
+    await expect(page.locator('#selectRecordMode')).toBeEnabled();
+    expect(await hiddenProp(page, 'recordForcedImagesNotice')).toBe(true);
+    expect(await page.locator('#selectRecordMode').inputValue()).toBe(recordModeChosen);
+    await expect(page.locator('#exportSummary')).not.toContainText('(Vue 3D)');
     await expect(viewSwitch.locator('[data-view3d="false"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'false');
     const off = await view3d(page);
@@ -161,9 +195,9 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/ortho/');
 
     // Le sélecteur garde la main : plan IGN explicite, puis retour à
-    // « auto » — le fond résolu sur le parcours français revient.
-    await page.locator('a[href="#animation"]').click();
-    await page.locator('#cameraConfigTab').click();
+    // « auto » — le fond résolu sur le parcours français revient. Le réglage
+    // du fond 3D vit dans Style › Cartes (réorganisation ergonomique, lot 1).
+    await openStyleMapTab(page);
     await page.locator('#p3dBasemap').selectOption('ignPlan');
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/plan/');
     await page.locator('#p3dBasemap').selectOption('auto');
@@ -547,10 +581,10 @@ test.describe('page Parcours, vue 3D', () => {
     await offline3d(page);
     await openParcoursPage(page);
     await page.locator('#btnParcours3d').click();
-    // Calque monté, ombrage décoché par défaut.
+    // Calque monté, ombrage décoché par défaut. La case vit dans Style ›
+    // Cartes (réorganisation ergonomique, lot 1).
     await expect.poll(async () => (await view3d(page)).hillshade ?? 'absent', { timeout: 60_000 }).toBe('none');
-    await page.locator('a[href="#animation"]').click();
-    await page.locator('#cameraConfigTab').click();
+    await openStyleMapTab(page);
     // Cocher puis décocher : la visibilité du calque suit aussitôt. La case
     // n'avait pas de branche dans le gestionnaire de réglages — enregistrée
     // mais jamais appliquée avant un autre changement ou la réouverture.
@@ -1276,9 +1310,9 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).trailColors?.length ?? 0, { timeout: 30_000 }).toBe(2);
     await page.locator('#btnQuickStop').click();
 
-    // Globe : réglage enregistré, projection de la carte 3D.
-    await page.locator('a[href="#animation"]').click();
-    await page.locator('#cameraConfigTab').click();
+    // Globe : réglage enregistré, projection de la carte 3D. La case vit
+    // dans Style › Cartes (réorganisation ergonomique, lot 1).
+    await openStyleMapTab(page);
     await page.locator('#p3dGlobe').check();
     await expect.poll(async () => (await (await request.get('/api/settings')).json()).survol3d.globe).toBe(true);
     await expect.poll(async () => (await view3d(page)).projection).toBe('globe');

@@ -237,8 +237,8 @@
                     {% if mode == 'parcours' %}
                     <!-- Réglages de lecture propres au parcours (parcours_playback,
                          parcours_playback_ui.mjs) : avec le rythme, où on les
-                         cherche — la caméra et le géocacheur sont dans le
-                         sous-onglet « Caméra ». -->
+                         cherche — la caméra est dans le sous-onglet « Caméra »,
+                         le géocacheur et les pointillés dans Style › Trajet. -->
                     <div class="anim-section-divider mt-3 mb-2">
                         <span class="anim-section-label">{{ _("Lecture") }}{{ parcours_scope_badge() }}</span>
                     </div>
@@ -270,10 +270,32 @@
                                 <input type="checkbox" id="parcoursDayCards" class="form-check-input">
                                 <span class="form-check-label">{{ _("Nuit et carton « Jour 2 » entre deux journées, carton final de synthèse") }}</span>
                             </label>
-                            <label class="form-check mb-0">
-                                <input type="checkbox" id="parcoursEstimatedDashed" class="form-check-input">
-                                <span class="form-check-label">{{ _("Trajets estimés (ligne droite) en pointillés") }}</span>
-                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Préparation et ralentissement de l'aperçu de la vue 3D
+                         (parcours_3d.js, préférence `survol3d`) : avec le rythme,
+                         qu'ils conditionnent. Affiché seulement en vue 3D
+                         (syncButton de parcours_3d.js). -->
+                    <div id="parcours3dPreviewSettings" hidden>
+                        <div class="anim-section-divider mt-3 mb-2">
+                            <span class="anim-section-label">{{ _("Prévisualisation 3D") }}{{ global_scope_badge() }}</span>
+                        </div>
+                        <p class="form-hint text-muted mb-2">{{ _("Ces réglages ne concernent que l'aperçu à l'écran : la vidéo exportée attend toujours que la carte soit complète, image par image.") }}</p>
+                        <div class="row g-2">
+                            <div class="col-12 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label" for="p3dPrepare">{{ _("Préparation de la carte") }}</label>
+                                    <select id="p3dPrepare" class="form-select form-select-sm">
+                                        <option value="quick">{{ _("Démarrage rapide — les premières secondes, la suite chargée en vol") }}</option>
+                                        <option value="smooth">{{ _("Lecture fluide — les principales zones") }}</option>
+                                        <option value="full">{{ _("Complète — tout le parcours") }}</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="form-check mb-1 mt-md-4"><input class="form-check-input" type="checkbox" id="p3dHoldTiles"><label class="form-check-label" for="p3dHoldTiles">{{ _("Ralentir tant que des zones de la carte sont vides") }}</label></div>
+                            </div>
                         </div>
                     </div>
                     {% endif %}
@@ -287,69 +309,46 @@
                     <!-- Caméra du parcours : elle suit le géocacheur
                          (parcours_camera.mjs, parcours_playback.camera), pas le
                          suivi générique — celui-ci est forcé à l'arrêt hors
-                         page principale (ui.js, collectAnimationSettings). -->
-                    <div class="anim-section-divider mt-0 mb-2">
-                        <span class="anim-section-label">{{ _("Caméra") }}{{ parcours_scope_badge() }}</span>
-                    </div>
-                    <div class="row g-2">
-                        <div class="col-12 col-md-6">
-                            <div class="mb-2">
-                                <label class="form-label" for="parcoursCamera">{{ _("Caméra") }}</label>
-                                <select id="parcoursCamera" class="form-select form-select-sm" aria-describedby="parcoursCameraHint">
-                                    <option value="follow">{{ _("Suit le géocacheur") }}</option>
-                                    <option value="fixed">{{ _("Fixe") }}</option>
-                                </select>
-                                <div id="parcoursCameraHint" class="form-hint text-muted">{{ _("Serrée à pied, elle s'éloigne pour un long trajet, la nuit et à la fin. Déplacer la carte pendant la lecture la laisse en place.") }}</div>
-                            </div>
-                            <div class="mb-2">
-                                <label class="form-label" for="parcoursFraming">{{ _("Cadrage") }}</label>
-                                <select id="parcoursFraming" class="form-select form-select-sm">
-                                    <option value="tight">{{ _("Serré") }}</option>
-                                    <option value="balanced">{{ _("Équilibré") }}</option>
-                                    <option value="wide">{{ _("Large") }}</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="mb-2">
-                                <label class="form-label" for="parcoursHead">{{ _("Géocacheur") }}</label>
-                                <select id="parcoursHead" class="form-select form-select-sm">
-                                    <option value="mode">{{ _("Pictogramme du déplacement (à pied, vélo, voiture…)") }}</option>
-                                    <option value="dot">{{ _("Simple point") }}</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <!-- Vue 3D (parcours_3d.js) : réglages propres au survol,
-                         affichés seulement en vue 3D (préférence survol3d). -->
-                    <div id="parcours3dSettings" hidden>
+                         page principale (ui.js, collectAnimationSettings).
+                         Deux jeux de réglages contextuels, basculés par
+                         syncButton de parcours_3d.js : la caméra 2D en vue 2D,
+                         la caméra 3D en vue 3D. Le pictogramme du géocacheur,
+                         réglage visuel, est dans Style › Trajet. -->
+                    <!-- Caméra de la vue 2D : visible seulement en 2D. -->
+                    <div id="parcoursCamera2dSettings">
                         <div class="anim-section-divider mb-2">
-                            <span class="anim-section-label">{{ _("Vue 3D") }}{{ global_scope_badge() }}</span>
+                            <span class="anim-section-label">{{ _("Caméra 2D") }}{{ parcours_scope_badge() }}</span>
                         </div>
                         <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <div class="mb-2">
-                                    <label class="form-label" for="p3dBasemap">{{ _("Fond de carte") }}</label>
-                                    <select id="p3dBasemap" class="form-select form-select-sm">
-                                        <option value="auto">{{ _("Automatique (photos IGN en France)") }}</option>
-                                        <option value="ignOrtho">{{ _("Photos aériennes IGN (France)") }}</option>
-                                        <option value="ignPlan">{{ _("Plan IGN (France)") }}</option>
-                                        <option value="stadiaOutdoors">{{ _("Stadia Outdoors") }}</option>
-                                        <option value="stamenTerrain">{{ _("Stamen Terrain") }}</option>
-                                        <option value="eoxSatellite2016">{{ _("Satellite Sentinel-2") }}</option>
+                                    <label class="form-label" for="parcoursCamera">{{ _("Caméra") }}</label>
+                                    <select id="parcoursCamera" class="form-select form-select-sm" aria-describedby="parcoursCameraHint">
+                                        <option value="follow">{{ _("Suit le géocacheur") }}</option>
+                                        <option value="fixed">{{ _("Fixe") }}</option>
+                                    </select>
+                                    <div id="parcoursCameraHint" class="form-hint text-muted">{{ _("Serrée à pied, elle s'éloigne pour un long trajet, la nuit et à la fin. Déplacer la carte pendant la lecture la laisse en place.") }}</div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label" for="parcoursFraming">{{ _("Cadrage") }}</label>
+                                    <select id="parcoursFraming" class="form-select form-select-sm">
+                                        <option value="tight">{{ _("Serré") }}</option>
+                                        <option value="balanced">{{ _("Équilibré") }}</option>
+                                        <option value="wide">{{ _("Large") }}</option>
                                     </select>
                                 </div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dTerrain"><label class="form-check-label" for="p3dTerrain">{{ _("Relief") }}</label></div>
-                                <div class="d-flex align-items-center gap-2 mb-1">
-                                    <label class="form-label mb-0" for="p3dExaggeration">{{ _("Exagération") }}</label>
-                                    <input type="range" class="form-range flex-fill" id="p3dExaggeration" min="0.5" max="3" step="0.1">
-                                    <output id="p3dExaggerationOut" for="p3dExaggeration" class="text-muted small"></output>
-                                </div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dHillshade"><label class="form-check-label" for="p3dHillshade">{{ _("Ombrage du relief") }}</label></div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dSky"><label class="form-check-label" for="p3dSky">{{ _("Ciel et brume") }}</label></div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dLighting"><label class="form-check-label" for="p3dLighting">{{ _("Éclairage selon l'heure de l'étape") }}</label></div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dGlobe"><label class="form-check-label" for="p3dGlobe">{{ _("Globe (vue d'ensemble d'un long voyage)") }}</label></div>
                             </div>
+                        </div>
+                    </div>
+                    <!-- Caméra de la vue 3D (parcours_3d.js, préférence globale
+                         `survol3d`) : visible seulement en vue 3D. Le fond de
+                         carte et le relief sont dans Style › Cartes, la
+                         préparation de l'aperçu dans l'onglet Rythme. -->
+                    <div id="parcours3dSettings" hidden>
+                        <div class="anim-section-divider mb-2">
+                            <span class="anim-section-label">{{ _("Caméra 3D") }}{{ global_scope_badge() }}</span>
+                        </div>
+                        <div class="row g-2">
                             <div class="col-12 col-md-6">
                                 <div class="d-flex align-items-center gap-2 mb-1">
                                     <label class="form-label mb-0" for="p3dPitch">{{ _("Inclinaison") }}</label>
@@ -362,6 +361,8 @@
                                     <output id="p3dZoomOut" for="p3dZoom" class="text-muted small"></output>
                                 </div>
                                 <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dAutoZoom"><label class="form-check-label" for="p3dAutoZoom">{{ _("Prendre de la hauteur quand ça va vite") }}</label></div>
+                            </div>
+                            <div class="col-12 col-md-6">
                                 <div class="mb-2">
                                     <label class="form-label" for="p3dOrientation">{{ _("Orientation") }}</label>
                                     <select id="p3dOrientation" class="form-select form-select-sm">
@@ -369,17 +370,9 @@
                                         <option value="north">{{ _("Nord en haut") }}</option>
                                     </select>
                                 </div>
-                                <div class="mb-2">
-                                    <label class="form-label" for="p3dPrepare">{{ _("Préparation de la carte") }}</label>
-                                    <select id="p3dPrepare" class="form-select form-select-sm">
-                                        <option value="quick">{{ _("Démarrage rapide — les premières secondes, la suite chargée en vol") }}</option>
-                                        <option value="smooth">{{ _("Lecture fluide — les principales zones") }}</option>
-                                        <option value="full">{{ _("Complète — tout le parcours") }}</option>
-                                    </select>
-                                </div>
-                                <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dHoldTiles"><label class="form-check-label" for="p3dHoldTiles">{{ _("Ralentir tant que des zones de la carte sont vides") }}</label></div>
                             </div>
                         </div>
+                        <p class="form-hint text-muted mb-0">{{ _("Pendant la lecture, glisser sur la carte pivote librement le regard ; un double-clic le réaligne sur le trajet.") }}</p>
                     </div>
                     {% else %}
                     <div class="anim-section-divider mt-0 mb-2">

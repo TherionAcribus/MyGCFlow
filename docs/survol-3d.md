@@ -42,21 +42,23 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
   fond, fréquent hors de France) ne bloquent rien : le relais les sert
   transparentes, définitivement.
 
-## Réglages (Animation › Caméra, bloc « Vue 3D »)
+## Réglages
 
-Préférence globale `survol3d`, visible en vue 3D seulement :
+Préférence globale `survol3d`. Les réglages sont répartis selon leur famille
+et ne sont visibles qu'en vue 3D ; les réglages qui ne pilotent que la carte
+2D sont alors masqués.
 
-| Réglage | Effet |
-| --- | --- |
-| Fond de carte | Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
-| Relief, exagération, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
-| Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
-| Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
-| Inclinaison, zoom | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
-| Prendre de la hauteur quand ça va vite | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
-| Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
-| Préparation de la carte | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation affiche progression, positions et estimation du temps restant ; « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
-| Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
+| Emplacement | Réglage | Effet |
+| --- | --- | --- |
+| Style › Cartes, « Cartes de la vue 3D » | Fond de carte | Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
+| Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque |
+| Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
+| Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
+| Animation › Caméra, « Caméra 3D » | Inclinaison, zoom | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
+| Animation › Caméra, « Caméra 3D » | Prendre de la hauteur quand ça va vite | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
+| Animation › Caméra, « Caméra 3D » | Orientation | « Suit le trajet, en douceur » (rotation bornée à 6°/s, tolérance de 40°) ou « Nord en haut » |
+| Animation › Rythme, « Prévisualisation 3D » | Préparation de la carte | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation affiche progression, positions et estimation du temps restant ; « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
+| Animation › Rythme, « Prévisualisation 3D » | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
 
 Pendant la lecture (pause comprise), glisser la souris pivote le regard —
 la caméra continue de suivre le trajet, mais tournée dans la direction

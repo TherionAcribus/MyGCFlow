@@ -1263,9 +1263,9 @@ function setPlanVisible(visible) {
 
 // --- Réglages de lecture (parcours_playback_ui.mjs) -------------------------------
 
-// « Lecture » (onglet Animation) : rythme, heures, caméra, tête, cartons,
-// nuit — écrit `playback` via setPlayback et redessine ou reporte la
-// chronologie. La persistance va au parcours ouvert (surcharges éparses) ou,
+// Réglages de lecture (Animation, Style › Trajet et Style › Titres) :
+// rythme, heures, caméra, tête, cartons, nuit — écrit `playback` via
+// setPlayback et redessine ou reporte la chronologie. La persistance va au parcours ouvert (surcharges éparses) ou,
 // à défaut, à la préférence globale — cf. parcours_playback_ui.mjs.
 const playbackUI = createParcoursPlaybackUI({
     getState: () => ({ playback, clock, selectedId, parcoursName: selectedParcoursName() }),
@@ -2073,7 +2073,6 @@ const styleUI = createParcoursStyleUI({
         toggle.checked = vector;
         toggle.dispatchEvent(new Event('change'));
     },
-    showBsTab: (a) => pkg.showBsTab?.(a),
 });
 
 // Sous-onglet Style › Fiches : fiche des caches (points.parcours_info,

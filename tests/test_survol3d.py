@@ -99,4 +99,16 @@ class Survol3dPageTest(_Base):
     def test_parcours_page_offers_the_3d_view(self):
         html = self.client.get("/parcours").get_data(as_text=True)
         self.assertIn('id="btnParcours3d"', html)
+        # Réglages 3D contextuels (réorganisation ergonomique, lot 1) :
+        # caméra dans Animation › Caméra, cartes dans Style › Cartes,
+        # préparation de l'aperçu dans Animation › Rythme — et les blocs 2D
+        # que la bascule masque.
         self.assertIn('id="parcours3dSettings"', html)
+        self.assertIn('id="parcours3dMapSettings"', html)
+        self.assertIn('id="parcours3dPreviewSettings"', html)
+        self.assertIn('id="parcoursCamera2dSettings"', html)
+        self.assertIn('id="parcours2dMapSettings"', html)
+        # Chaque entrée reste unique dans la page (déplacées, pas dupliquées).
+        for control in ('p3dBasemap', 'p3dPitch', 'p3dPrepare', 'p3dHoldTiles', 'p3dGlobe',
+                        'parcoursHead', 'parcoursEstimatedDashed'):
+            self.assertEqual(html.count(f'id="{control}"'), 1, control)

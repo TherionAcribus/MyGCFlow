@@ -1200,6 +1200,18 @@ export function createParcours3d(deps) {
             : skySpec(null));
     }
 
+    // Réglages contextuels 2D/3D (réorganisation ergonomique, lot 1) : les
+    // blocs propres à une vue sont basculés avec elle — caméra (Animation ›
+    // Caméra), préparation de l'aperçu (Animation › Rythme) et cartes
+    // (Style › Cartes, où les fonds 2D ne pilotent pas la carte 3D affichée).
+    // Tous null-safe : les autres modes ne portent pas ces ids.
+    const CONTEXT_BLOCKS_3D = ['parcours3dSettings', 'parcours3dPreviewSettings', 'parcours3dMapSettings'];
+    const CONTEXT_BLOCKS_2D = ['parcoursCamera2dSettings', 'parcours2dMapSettings'];
+    // Dernière vue annoncée par `mygcflow:parcours-view` : l'événement ne part
+    // qu'à un changement effectif — syncButton est aussi appelée en l'état
+    // (échec d'entrée, bind initial).
+    let viewAnnounced = active;
+
     function syncButton() {
         const button = el('btnParcours3d');
         if (button) button.setAttribute('aria-pressed', String(active));
@@ -1210,8 +1222,20 @@ export function createParcours3d(deps) {
                 option.setAttribute('aria-pressed', String((option.dataset.view3d === 'true') === active));
             }
         }
-        const block = el('parcours3dSettings');
-        if (block) block.hidden = !active;
+        for (const id of CONTEXT_BLOCKS_3D) {
+            const block = el(id);
+            if (block) block.hidden = !active;
+        }
+        for (const id of CONTEXT_BLOCKS_2D) {
+            const block = el(id);
+            if (block) block.hidden = active;
+        }
+        // Changement effectif de vue : ui.js en profite pour refléter le mode
+        // d'export réel (la vue 3D impose le rendu image par image).
+        if (viewAnnounced !== active) {
+            viewAnnounced = active;
+            document.dispatchEvent(new CustomEvent('mygcflow:parcours-view', { detail: { view3d: active } }));
+        }
     }
 
     function bind() {

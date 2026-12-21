@@ -4451,6 +4451,18 @@ body[data-mode="parcours"] .rhythm-rate-field {
     display: none !important;
 }
 
+/* Blocs de réglages contextuels 2D/3D (bascule dans syncButton de
+   parcours_3d.js) : garde-fou du piège `hidden` + classes d'affichage
+   Bootstrap — si l'un d'eux venait à porter un `d-*`, l'attribut `hidden`
+   continuerait de le masquer. */
+#parcours3dSettings[hidden],
+#parcours3dMapSettings[hidden],
+#parcours3dPreviewSettings[hidden],
+#parcours2dMapSettings[hidden],
+#parcoursCamera2dSettings[hidden] {
+    display: none !important;
+}
+
 /* Onglet Données de /parcours : parcours, étapes, enrichissements. Large :
    étapes à droite, sur toute la hauteur (la 2e rangée prend le surplus, sans
    creuser d'écart sous la liste), pas de barre de vues. Étroit — fenêtre

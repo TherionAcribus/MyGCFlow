@@ -215,14 +215,17 @@ test('saut en pause : la caméra recadre sur la pose du saut, vue rendue à la f
 test('réglages : caméra fixe, simple point, sans nuit ni carton, enregistrés', async ({ page, request }) => {
   const errors = collectErrors(page);
   const rest = await openReady(page);
-  // Réglages de lecture dans l'onglet Animation : caméra et géocacheur dans
-  // son sous-onglet « Caméra », le reste sous « Rythme ».
+  // Réglages de lecture : caméra dans Animation › Caméra, nuit/cartons dans
+  // Animation › Rythme ; géocacheur et pointillés des trajets estimés dans
+  // Style › Trajet (réorganisation ergonomique, lot 1).
   await page.locator('a[href="#animation"]').click();
   await page.locator('#cameraConfigTab').click();
   await page.locator('#parcoursCamera').selectOption('fixed');
-  await page.locator('#parcoursHead').selectOption('dot');
   await page.locator('#animationConfigTab').click();
   await page.locator('#parcoursDayCards').uncheck();
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursTrail"]').click();
+  await page.locator('#parcoursHead').selectOption('dot');
   await page.locator('#parcoursEstimatedDashed').check();
   // Surcharges propres au parcours : seules les clés réglées partent ; le
   // rythme et les heures suivent le défaut global.
@@ -343,7 +346,10 @@ test('réglages de lecture propres à chaque parcours', async ({ page, request }
   await expect(page.locator('#parcoursDayCards')).toBeChecked();
   expect((await snapshot(page)).playback.camera).toBe('follow');
 
-  // La tête « simple point » n'écrit que dans le second parcours.
+  // La tête « simple point » n'écrit que dans le second parcours. Elle se
+  // règle dans Style › Trajet (réorganisation ergonomique, lot 1).
+  await page.locator('#mainTabs a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursTrail"]').click();
   await page.locator('#parcoursHead').selectOption('dot');
   await expect.poll(async () => (await (await request.get(`/api/parcours/${other.id}`)).json()).parcours.playback)
     .toEqual({ head: 'dot' });
@@ -360,29 +366,32 @@ test('réglages de lecture propres à chaque parcours', async ({ page, request }
   expect(errors).toEqual([]);
 });
 
-test('lien de Style › Trajet vers « Trajets estimés en pointillés » : navigation, focus et flash', async ({ page }) => {
+// Réorganisation ergonomique (lot 1) : « Géocacheur » et « Trajets estimés
+// en pointillés » ont quitté l'onglet Animation pour Style › Trajet — le
+// lien de navigation qui y menait n'a plus lieu d'être.
+test('Style › Trajet : géocacheur et trajets estimés en pointillés, présents et persistés', async ({ page, request }) => {
   const errors = collectErrors(page);
   await openReady(page);
   await page.locator('#mainTabs a[href="#style"]').click();
   await page.locator('a[href="#tabParcoursTrail"]').click();
-  const link = page.locator('#btnParcoursEstimatedDashedGo');
-  await expect(link).toBeVisible();
-  await link.click();
+  const head = page.locator('#parcoursHead');
+  const dashed = page.locator('#parcoursEstimatedDashed');
+  await expect(head).toBeVisible();
+  await expect(dashed).toBeVisible();
+  // Le réglage est sur place : plus aucun lien ne renvoie vers Animation.
+  await expect(page.locator('#btnParcoursEstimatedDashedGo')).toHaveCount(0);
 
-  // Onglet Animation actif, sous-onglet Rythme (animationConfigTab) actif.
-  await expect(page.locator('#mainTabs a[href="#animation"]')).toHaveClass(/active/);
-  await expect(page.locator('#animationConfigTab')).toHaveClass(/active/);
+  // Réglés ici, ils partent dans les surcharges du parcours ouvert.
+  await head.selectOption('dot');
+  await dashed.check();
+  const pid = (await (await request.get('/api/parcours')).json()).parcours[0].id;
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${pid}`)).json()).parcours.playback)
+    .toEqual({ head: 'dot', estimated_dashed: true });
 
-  // La case est visible, amenée dans le viewport et focalisée.
-  const box = page.locator('#parcoursEstimatedDashed');
-  await expect(box).toBeVisible();
-  await expect(box).toBeInViewport();
-  await expect(box).toBeFocused();
-
-  // Le label englobant porte le flash, retiré après ~2 s.
-  const label = page.locator('#parcoursEstimatedDashed').locator('xpath=..');
-  await expect(label).toHaveClass(/gc-control-flash/);
-  await expect(label).not.toHaveClass(/gc-control-flash/, { timeout: 5000 });
+  // Rechargement : les deux contrôles reviennent aux valeurs du parcours.
+  await openReady(page);
+  await expect(page.locator('#parcoursHead')).toHaveValue('dot');
+  await expect(page.locator('#parcoursEstimatedDashed')).toBeChecked();
   expect(errors).toEqual([]);
 });
 

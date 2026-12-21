@@ -21,12 +21,11 @@ import {
 
 const el = (id) => document.getElementById(id);
 
-// deps : { getStyle, commitStyle, renderTheme, getPointMode, setPointMode, showBsTab }
+// deps : { getStyle, commitStyle, renderTheme, getPointMode, setPointMode }
 // getStyle() → style parcours normalisé courant ; commitStyle(style) écrit
 // dans le thème, resynchronise les contrôles et redessine. getPointMode() /
 // setPointMode(mode) : graphisme des points du thème ('icone' ou
-// 'vectoriel'). showBsTab active un onglet Bootstrap (navigation vers les
-// réglages d'ailleurs).
+// 'vectoriel').
 export function createParcoursStyleUI(deps) {
     // Apparence choisie : « stops » (pastilles), sinon points du thème en
     // « icons » ou en « vector » selon le graphisme des points.
@@ -277,27 +276,6 @@ export function createParcoursStyleUI(deps) {
                 deps.commitStyle(normalizeParcoursStyle({ render }, deps.getStyle()));
             });
         }
-        // Lien de navigation vers la case « Trajets estimés en pointillés »,
-        // qui vit dans Animation › Rythme (portée parcours — on ne la déplace
-        // pas dans cette carte, de portée thème) : onglet Animation, sous-
-        // onglet Rythme, puis la case est amenée dans le viewport, focalisée
-        // et signalée ~2 s (le focus rend le repère utile au clavier aussi).
-        el('btnParcoursEstimatedDashedGo')?.addEventListener('click', () => {
-            deps.showBsTab?.(document.querySelector('#mainTabs a[href="#animation"]'));
-            deps.showBsTab?.(document.getElementById('animationConfigTab'));
-            // Le fondu des panneaux Bootstrap dure ~150 ms : le scroll et le
-            // flash attendent que la case soit réellement visible.
-            setTimeout(() => {
-                const box = el('parcoursEstimatedDashed');
-                if (!box) return;
-                box.scrollIntoView({ block: 'center' });
-                box.focus({ preventScroll: true });
-                const label = box.closest('label');
-                if (!label) return;
-                label.classList.add('gc-control-flash');
-                setTimeout(() => label.classList.remove('gc-control-flash'), 2000);
-            }, 250);
-        });
         sync();
     }
 

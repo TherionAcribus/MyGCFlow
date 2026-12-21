@@ -2273,6 +2273,36 @@ function initOptionsElements() {
     }
 }
 
+// Vue 3D du Parcours : l'export passe forcément en rendu image par image —
+// chaque image attend les tuiles de la carte 3D, ce que la capture temps
+// réel ne peut pas garantir (même garde côté capture dans mapgl.js). La
+// préférence utilisateur (« Capture rapide ») n'est JAMAIS réécrite : elle
+// reste latente et redevient effective à la sortie de la 3D.
+function forcedImageCapture() {
+    try {
+        return !!(isLifecyclePage() && lifecycleEngine()?.forcesImageCapture?.() === true);
+    } catch (_) {
+        return false;
+    }
+}
+
+// Mode d'enregistrement EFFECTIF : celui qui décide du comportement et de
+// l'affichage — `images` quand la vue 3D l'impose, sinon le choix de
+// l'utilisateur (le select reflète pkg.options.record.mode, synchronisé par
+// onRecordModeChange et le chargement des réglages).
+function effectiveRecordMode() {
+    if (forcedImageCapture()) return 'images';
+    return (selectRecordMode?.value || pkg.options?.record?.mode || 'mediarecorder') === 'mediarecorder' ? 'mediarecorder' : 'images';
+}
+
+// Bascule de vue du Parcours (2D ⇄ 3D, annoncée par parcours_3d.js) : le
+// mode effectif peut changer sans toucher au choix de l'utilisateur —
+// visibilité des réglages, avertissements et résumé suivent.
+document.addEventListener('mygcflow:parcours-view', () => {
+    updateMediaRecorderOptionsVisibility();
+    updateExportSummary();
+});
+
 // Gestionnaire pour le changement de mode d'enregistrement
 function onRecordModeChange() {
     // Met à jour le mode d'enregistrement
@@ -2300,7 +2330,7 @@ function updateRecordResolutionWarning() {
     if (!box) return;
 
     const record = pkg.options?.record || {};
-    const isMediaRecorder = (record.mode || 'mediarecorder') === 'mediarecorder';
+    const isMediaRecorder = effectiveRecordMode() === 'mediarecorder';
     const screenRatio = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
     const plan = plannedCaptureOutput();
 
@@ -2344,7 +2374,7 @@ function updateColorFidelityWarning() {
 // courants. Même calcul que les deux pipelines (capture_resolution.mjs).
 function plannedCaptureOutput() {
     const record = pkg.options?.record || {};
-    const isMediaRecorder = (record.mode || 'mediarecorder') === 'mediarecorder';
+    const isMediaRecorder = effectiveRecordMode() === 'mediarecorder';
     try {
         const rect = pkg.getMap?.()?.getViewport()?.getBoundingClientRect();
         if (!rect || !(rect.width > 0)) return null;
@@ -2370,7 +2400,7 @@ let adjustingRecordBitrate = false;
 function raiseRecordBitrateForResolution() {
     if (adjustingRecordBitrate) return;
     const record = pkg.options?.record || {};
-    if ((record.mode || 'mediarecorder') !== 'mediarecorder') return;
+    if (effectiveRecordMode() !== 'mediarecorder') return;
     const plan = plannedCaptureOutput();
     if (!plan) return;
 
@@ -2395,8 +2425,15 @@ function raiseRecordBitrateForResolution() {
 
 // Met à jour la visibilité des options MediaRecorder
 function updateMediaRecorderOptionsVisibility() {
-    const isMediaRecorder = selectRecordMode && selectRecordMode.value === 'mediarecorder';
+    const isMediaRecorder = effectiveRecordMode() === 'mediarecorder';
     const mediaRecorderOptions = document.querySelectorAll('.mediarecorder-only');
+
+    // Vue 3D : le rendu image par image est imposé — le choix du mode est
+    // désactivé (sa valeur, elle, ne bouge pas) et la notice l'explique.
+    const forced = forcedImageCapture();
+    if (selectRecordMode) selectRecordMode.disabled = forced;
+    const forcedNotice = document.getElementById('recordForcedImagesNotice');
+    if (forcedNotice) forcedNotice.hidden = !forced;
 
     // Réglages propres au mode images : masqués en MediaRecorder. La résolution
     // de sortie, elle, vaut pour les deux modes et reste toujours visible.
@@ -7677,8 +7714,18 @@ function updateExportSummary() {
     const totalMs = lastTimingPlan?.valid ? lastTimingPlan.totalDurationMs : null;
     const parts = [t('Vidéo ~${d}', { d: Number.isFinite(totalMs) ? formatMmSs(totalMs) : '—' })];
 
-    const modeText = selectRecordMode?.selectedOptions?.[0]?.textContent?.trim();
-    if (modeText) parts.push(modeText);
+    // Mode effectif, pas le choix latent : en vue 3D (rendu image par image
+    // imposé), le résumé reflète ce que l'export fera réellement.
+    if (forcedImageCapture()) {
+        const imagesText = selectRecordMode?.querySelector('option[value="images"]')?.textContent?.trim();
+        // Hors du template literal : pybabel n'extrait pas un t() qui y est
+        // imbriqué. « Vue 3D » existe déjà pour la bascule.
+        const view3dText = t('Vue 3D');
+        parts.push(imagesText ? `${imagesText} (${view3dText})` : t('Rendu image par image'));
+    } else {
+        const modeText = selectRecordMode?.selectedOptions?.[0]?.textContent?.trim();
+        if (modeText) parts.push(modeText);
+    }
     const resText = selectRecordResolution?.selectedOptions?.[0]?.textContent?.trim();
     if (resText) parts.push(resText);
     parts.push(
