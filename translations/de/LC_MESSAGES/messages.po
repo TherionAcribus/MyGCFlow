@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 11:03+0100\n"
+"POT-Creation-Date: 2026-12-21 11:07+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:856 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:867 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:934 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -8259,7 +8259,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:737
+#: static/js/parcours_3d.js:748
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8269,51 +8269,51 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:788
+#: static/js/parcours_3d.js:799
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:838
+#: static/js/parcours_3d.js:849
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:851
+#: static/js/parcours_3d.js:862
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:875
+#: static/js/parcours_3d.js:886
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} Positionen — noch ~${left} s"
 
-#: static/js/parcours_3d.js:876
+#: static/js/parcours_3d.js:887
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} Positionen"
 
-#: static/js/parcours_3d.js:946 static/js/parcours_3d.js:1434
+#: static/js/parcours_3d.js:957 static/js/parcours_3d.js:1445
 #: static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:960
+#: static/js/parcours_3d.js:971
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:963
+#: static/js/parcours_3d.js:974
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:1005
+#: static/js/parcours_3d.js:1016
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:1434
+#: static/js/parcours_3d.js:1445
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
@@ -25579,14 +25579,16 @@ msgstr ""
 #: templates/menu_points.html:315
 msgid ""
 "En vue 3D, les étapes restent des pastilles. Les numéros, la taille et "
-"les couleurs par nature ou par journée sont repris ; les icônes ou points"
-" vectoriels, les couleurs par type, les effets de lecture et la mise en "
-"avant restent propres à la 2D pour l'instant."
+"les couleurs par nature ou par journée sont repris, l'anneau de l'étape "
+"en cours aussi ; les icônes ou points vectoriels, les couleurs par type, "
+"les autres effets de lecture et la mise en avant restent propres à la 2D "
+"pour l'instant."
 msgstr ""
 "In der 3D-Ansicht bleiben die Etappen nummerierte Punkte. Nummern, Größe "
-"und Farben nach Art oder Tag werden übernommen; Symbole oder "
-"Vektorpunkte, Farben nach Typ, Wiedergabeeffekte und Hervorhebungen "
-"bleiben vorerst der 2D-Ansicht vorbehalten."
+"und Farben nach Art oder Tag werden übernommen, ebenso der Ring um die "
+"aktuelle Etappe; Symbole oder Vektorpunkte, Farben nach Typ, die übrigen "
+"Wiedergabeeffekte und Hervorhebungen bleiben vorerst der 2D-Ansicht "
+"vorbehalten."
 
 #: templates/menu_points.html:333
 msgid "Numéros des étapes"

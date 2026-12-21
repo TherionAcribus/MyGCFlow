@@ -94,6 +94,7 @@ export function createParcours3d(deps) {
     let progressShown = -1;
     let headShown = null;
     let reachedShown = -1;
+    let currentShown = -1;
     let lastLightQ = -Infinity;
     // Ralentissement de l'aperçu (zones vides) et préparation de la carte.
     let rate = 1;
@@ -425,6 +426,7 @@ export function createParcours3d(deps) {
         data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown);
         survolMap.setStops(data.stops);
         reachedShown = -1;
+        currentShown = -1;
         trailStopsShown = trailStops();
         survolMap.setTrailStops(trailStopsShown);
         survolMap.setTrail(data.trail.points, trailColor());
@@ -625,9 +627,18 @@ export function createParcours3d(deps) {
         if (reached < reachedShown) {
             survolMap.clearReached();
             reachedShown = -1;
+            currentShown = -1;
         }
         for (let i = reachedShown + 1; i <= reached; i++) survolMap.setReached(i, true);
         reachedShown = Math.max(reachedShown, reached);
+        // Anneau de l'étape en cours (play_current du style, lot 5) : la
+        // dernière atteinte — aucune avant la première ni hors lecture.
+        const target = reached >= 0 && deps.getStyle().play_current ? reached : -1;
+        if (target !== currentShown) {
+            if (currentShown >= 0) survolMap.setCurrent(currentShown, false);
+            if (target >= 0) survolMap.setCurrent(target, true);
+            currentShown = target;
+        }
     }
 
     // Éclairage selon l'heure de l'étape : au plus toutes les 2,5 quanta (la
@@ -1621,6 +1632,7 @@ export function createParcours3d(deps) {
                 q: lastFrame?.q ?? null,
                 progress: progressShown,
                 reachedShown,
+                currentShown,
                 head: headShown,
                 headPx: map && headShown ? map.project(headShown) : null,
                 // Étapes projetées sur la carte 3D (px CSS), relief compris.

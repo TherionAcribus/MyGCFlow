@@ -171,6 +171,20 @@ function style(def, { trailColor }) {
             { id: 'done', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.5, 'line-gradient': progressGradient(trailColor, 0) } },
             // Étapes : pastilles numérotées en images (aucun serveur de
             // glyphes), couleurs du thème ; lieux et bases en petit disque.
+            // Anneau de l'étape en cours de lecture (`play_current` du style,
+            // lot 5) : cercle creux à la couleur de la pastille, visible par
+            // état de feature — rendu sous les pastilles.
+            {
+                id: 'stop-ring', type: 'circle', source: 'stops',
+                paint: {
+                    'circle-radius': 9,
+                    'circle-color': 'rgba(0, 0, 0, 0)',
+                    'circle-stroke-color': ['get', 'fill'],
+                    'circle-stroke-width': 2.5,
+                    'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'current'], false], 0.95, 0],
+                    'circle-pitch-alignment': 'viewport',
+                },
+            },
             {
                 id: 'stops', type: 'circle', source: 'stops', filter: ['!', ['has', 'icon']],
                 paint: {
@@ -301,6 +315,7 @@ export function createSurvolMap(container, {
             map.setPaintProperty('done', 'line-opacity', opacity / 100);
             map.setPaintProperty('done-casing', 'line-opacity', opacity / 100);
             map.setPaintProperty('stops', 'circle-radius', Math.max(2, stopSize * 5 / 11));
+            map.setPaintProperty('stop-ring', 'circle-radius', Math.max(2, stopSize * 5 / 11) + 4);
             map.setLayoutProperty('stop-numbers', 'icon-size', Math.max(0.4, stopSize / 11));
             // Ligne du plan (lot 5) : aucune, pleine ou en pointillés comme
             // en 2D ; épaisseur au ratio du rendu historique (2,5 px au
@@ -336,6 +351,11 @@ export function createSurvolMap(container, {
 
         setReached(index, reached) {
             map.setFeatureState({ source: 'stops', id: index }, { reached });
+        },
+
+        // Anneau de l'étape en cours : un index à la fois (lot 5).
+        setCurrent(index, on) {
+            map.setFeatureState({ source: 'stops', id: index }, { current: on });
         },
 
         clearReached() {

@@ -745,6 +745,42 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('anneau de l’étape en cours en lecture, coupé avec le réglage', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Avant la lecture : pas d'anneau. En lecture, la dernière étape
+    // atteinte le porte.
+    expect((await view3d(page)).currentShown).toBe(-1);
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, Math.max(2, Math.round(window.getParcoursSnapshot().timeline.quanta / 2))));
+    });
+    await expect.poll(async () => (await view3d(page)).currentShown, { timeout: 20_000 }).toBeGreaterThanOrEqual(0);
+    await page.locator('#btnQuickStop').click();
+
+    // Réglage « l'étape en cours entourée » coupé : plus d'anneau.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('#parcoursStylePlayCurrent').uncheck();
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, Math.max(2, Math.round(window.getParcoursSnapshot().timeline.quanta / 2))));
+    });
+    await expect.poll(async () => (await view3d(page)).q, { timeout: 20_000 }).not.toBeNull();
+    await expect.poll(async () => (await view3d(page)).currentShown).toBe(-1);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
   test('réalignement du regard : le bouton visible paraît au pivot et réaligne au clic', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);

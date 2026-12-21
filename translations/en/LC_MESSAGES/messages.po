@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 11:03+0100\n"
+"POT-Creation-Date: 2026-12-21 11:07+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -933,7 +933,7 @@ msgid "Confirmer"
 msgstr "Confirm"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:856 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:867 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:934 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -8152,7 +8152,7 @@ msgstr "caches without a date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Active when owned caches are shown"
 
-#: static/js/parcours_3d.js:737
+#: static/js/parcours_3d.js:748
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8162,47 +8162,47 @@ msgstr ""
 "empty areas. Check the connection or choose another basemap, then restart"
 " the export."
 
-#: static/js/parcours_3d.js:788
+#: static/js/parcours_3d.js:799
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Terrain: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:838
+#: static/js/parcours_3d.js:849
 msgid "Préparation du survol 3D"
 msgstr "Preparing the 3D flyover"
 
-#: static/js/parcours_3d.js:851
+#: static/js/parcours_3d.js:862
 msgid "Démarrer maintenant"
 msgstr "Start now"
 
-#: static/js/parcours_3d.js:875
+#: static/js/parcours_3d.js:886
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} positions — ~${left} s left"
 
-#: static/js/parcours_3d.js:876
+#: static/js/parcours_3d.js:887
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} positions"
 
-#: static/js/parcours_3d.js:946 static/js/parcours_3d.js:1434
+#: static/js/parcours_3d.js:957 static/js/parcours_3d.js:1445
 #: static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr "3D view"
 
-#: static/js/parcours_3d.js:960
+#: static/js/parcours_3d.js:971
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "The 3D view could not start: loading MapLibre failed."
 
-#: static/js/parcours_3d.js:963
+#: static/js/parcours_3d.js:974
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "The 3D view could not start: WebGL is unavailable in this browser."
 
-#: static/js/parcours_3d.js:1005
+#: static/js/parcours_3d.js:1016
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "The 3D view could not start: ${message}"
 
-#: static/js/parcours_3d.js:1434
+#: static/js/parcours_3d.js:1445
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Cannot switch views while recording."
 
@@ -25121,13 +25121,15 @@ msgstr ""
 #: templates/menu_points.html:315
 msgid ""
 "En vue 3D, les étapes restent des pastilles. Les numéros, la taille et "
-"les couleurs par nature ou par journée sont repris ; les icônes ou points"
-" vectoriels, les couleurs par type, les effets de lecture et la mise en "
-"avant restent propres à la 2D pour l'instant."
+"les couleurs par nature ou par journée sont repris, l'anneau de l'étape "
+"en cours aussi ; les icônes ou points vectoriels, les couleurs par type, "
+"les autres effets de lecture et la mise en avant restent propres à la 2D "
+"pour l'instant."
 msgstr ""
 "In 3D view, stops remain numbered dots. Numbers, size and colors by "
-"nature or by day are honored; icons or vector points, colors by type, "
-"playback effects and emphasis remain 2D-only for now."
+"nature or by day are honored, and so is the ring around the current stop;"
+" icons or vector points, colors by type, the other playback effects and "
+"emphasis remain 2D-only for now."
 
 #: templates/menu_points.html:333
 msgid "Numéros des étapes"
