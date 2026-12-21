@@ -44,6 +44,14 @@ export const CAMERA_PRESETS = Object.freeze({
 
 export const CAMERA_PRESET_ORDER = Object.freeze(['balade', 'cinema', 'panorama']);
 
+// Familles des actions « Valeurs d'usine » : ensemble, elles partitionnent
+// les clés des recettes (CAMERA_SETTING_DEFAULTS) — ni le fond de carte ni
+// le globe, qui restent hors recettes (un choix de carte, un mode de
+// projection). La caméra vit dans Animation › Caméra, l'ambiance dans
+// Style › Cartes.
+export const CAMERA_KEYS = Object.freeze(['pitch', 'zoom', 'auto_zoom', 'orientation']);
+export const AMBIANCE_KEYS = Object.freeze(['terrain', 'exaggeration', 'hillshade', 'sky', 'lighting']);
+
 // Tolérances de comparaison : le curseur d'inclinaison avance par pas de 1°,
 // celui du zoom par pas de 0,1 — les nombres flottants lus des contrôles
 // ne sont pas toujours exactement ceux du pas affiché.

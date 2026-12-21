@@ -395,13 +395,26 @@
                         </div>
                         <div class="d-flex align-items-start gap-2 mt-1">
                             <p class="form-hint text-muted mb-0 flex-fill">{{ _("Pour régler en situation : lancez l'aperçu et mettez-le en pause sur une étape — chaque réglage s'y voit aussitôt. Glisser sur la carte pivote le regard ; un double-clic ou le bouton en bas de la carte le réaligne sur le trajet.") }}</p>
-                            {# Remet les quatre réglages de la caméra aux valeurs
-                               Cinéma (les défauts) — pas les cartes ni le relief,
-                               réglés dans Style › Cartes. #}
-                            <button type="button" id="btnP3dCameraReset" class="btn btn-sm btn-outline-secondary flex-shrink-0"
-                                    title="{{ _("Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet") }}">
-                                <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Réinitialiser") }}
-                            </button>
+                            <div class="d-flex gap-1 flex-shrink-0">
+                                {# Efface toutes les personnalisations 3D du parcours
+                                   ouvert (caméra, cartes, relief et ambiance), qui
+                                   suit à nouveau les préférences globales — visible
+                                   seulement avec un parcours ouvert personnalisé.
+                                   Doublon de celui de Style › Cartes : même classe,
+                                   même action, visibilité synchronisée
+                                   (syncFollowGlobalUI de parcours_3d.js). #}
+                                <button type="button" class="btn btn-sm btn-outline-secondary p3d-follow-global" hidden
+                                        title="{{ _("Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance — suivront les préférences globales ; les personnalisations du parcours sont oubliées.") }}">
+                                    <i class="ti ti-world-cog me-1" aria-hidden="true"></i>{{ _("Suivre les réglages globaux") }}
+                                </button>
+                                {# Remet les quatre réglages de la caméra aux valeurs
+                                   d'usine — pas l'ambiance ni les cartes, réglées
+                                   dans Style › Cartes. #}
+                                <button type="button" id="btnP3dCameraReset" class="btn btn-sm btn-outline-secondary"
+                                        title="{{ _("Réinitialise les quatre réglages de la caméra : inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet — l'ambiance et les cartes ne sont pas touchées.") }}">
+                                    <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Valeurs d'usine") }}
+                                </button>
+                            </div>
                         </div>
                     </div>
                     {% else %}

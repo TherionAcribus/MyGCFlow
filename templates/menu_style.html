@@ -291,6 +291,27 @@
                                 </h6>
                                 <div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="p3dGlobe"><label class="form-check-label" for="p3dGlobe">{{ _("Globe (vue d'ensemble d'un long voyage)") }}</label></div>
                             </div>
+                            <div class="d-flex justify-content-end gap-1 mt-2">
+                                {# Efface toutes les personnalisations 3D du parcours
+                                   ouvert (caméra, cartes, relief et ambiance), qui
+                                   suit à nouveau les préférences globales — visible
+                                   seulement avec un parcours ouvert personnalisé.
+                                   Doublon de celui d'Animation › Caméra : même
+                                   classe, même action, visibilité synchronisée
+                                   (syncFollowGlobalUI de parcours_3d.js). #}
+                                <button type="button" class="btn btn-sm btn-outline-secondary p3d-follow-global" hidden
+                                        title="{{ _("Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance — suivront les préférences globales ; les personnalisations du parcours sont oubliées.") }}">
+                                    <i class="ti ti-world-cog me-1" aria-hidden="true"></i>{{ _("Suivre les réglages globaux") }}
+                                </button>
+                                {# Remet l'ambiance aux valeurs d'usine (relief,
+                                   intensité, ombrage, ciel, éclairage) — pas la
+                                   caméra, réglée dans Animation › Caméra, ni le
+                                   fond de carte ni le globe. #}
+                                <button type="button" id="btnP3dAmbianceReset" class="btn btn-sm btn-outline-secondary"
+                                        title="{{ _("Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés — la caméra et le fond de carte ne sont pas touchés.") }}">
+                                    <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Valeurs d'usine") }}
+                                </button>
+                            </div>
                         </div>
                         {% endif %}
 

@@ -852,22 +852,235 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(preset('panorama')).toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeHidden();
 
-    // Réinitialiser : retour aux défauts — que Cinéma porte, la carte est
-    // retrouvée enfoncée. Les autres familles (fond, relief) ne sont pas
-    // touchées : le réglage du fond n'est pas réécrit. Revenues exactement
-    // au défaut global, les quatre clés sont retirées des surcharges — le
-    // parcours suit à nouveau la préférence (lot 4).
+    // « Valeurs d'usine » de la caméra : les quatre réglages de la caméra
+    // seulement — que Cinéma porte. Revenues exactement au défaut global,
+    // les quatre clés sont retirées des surcharges — mais l'ambiance posée
+    // par Panorama (exagération, ombrage, lumière stable) n'est PAS touchée :
+    // les valeurs ne portent plus aucun préréglage, la mention
+    // « Personnalisé » paraît. Le fond n'est pas réécrit non plus.
     const basemapBefore = (await savedSurvol(request))?.basemap;
     expect((await savedParcoursSurvol(request))?.basemap).toBe(undefined);
     await page.locator('#btnP3dCameraReset').click();
     expect(await page.locator('#p3dPitch').inputValue()).toBe('62');
     expect(await page.locator('#p3dZoom').inputValue()).toBe('15.5');
     expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
+    await expect(preset('cinema')).not.toHaveClass(/active/);
+    await expect(page.locator('#p3dPresetCustom')).toBeVisible();
+    await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 })
+      .toEqual({ exaggeration: 1.2, hillshade: true, lighting: false });
+    expect((await savedSurvol(request))?.basemap).toBe(basemapBefore ?? undefined);
+
+    // « Valeurs d'usine » de l'ambiance (Style › Cartes) : les clés d'ambiance
+    // rejoignent à leur tour le défaut global et sont élaguées — les valeurs
+    // portent alors exactement Cinéma, retrouvé enfoncé, et le parcours suit
+    // de nouveau la préférence partout (surcharges vides).
+    await openStyleMapTab(page);
+    await page.locator('#btnP3dAmbianceReset').click();
     await expect(preset('cinema')).toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeHidden();
     await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 }).toEqual({});
-    expect((await savedSurvol(request))?.basemap).toBe(basemapBefore ?? undefined);
     expect((await savedParcoursSurvol(request))?.basemap).toBe(undefined);
+    expect(errors).toEqual([]);
+  });
+
+  test('réinitialisation caméra : les réglages d’ambiance ne sont pas touchés', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Ambiance personnalisée dans Style › Cartes : intensité ×2, ombrage
+    // coché, éclairage désactivé — enregistrée en surcharges du parcours.
+    await openStyleMapTab(page);
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dExaggeration');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#p3dHillshade').click();
+    await page.locator('#p3dLighting').click();
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.exaggeration, { timeout: 10_000 }).toBe(2);
+    await expect.poll(async () => {
+      const patch = await savedParcoursSurvol(request);
+      return patch?.hillshade === true && patch?.lighting === false;
+    }, { timeout: 10_000 }).toBe(true);
+
+    // Caméra personnalisée elle aussi (inclinaison 70).
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '70';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch, { timeout: 10_000 }).toBe(70);
+
+    // « Valeurs d'usine » de la caméra : les quatre réglages de la caméra
+    // reviennent aux défauts — l'ambiance, réglée dans un autre onglet,
+    // ne bouge pas (régression : elle était réinitialisée avec eux).
+    await page.locator('#btnP3dCameraReset').click();
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('62');
+    expect(await page.locator('#p3dZoom').inputValue()).toBe('15.5');
+    expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
+    expect(await page.locator('#p3dAutoZoom').isChecked()).toBe(true);
+    expect(await page.locator('#p3dExaggeration').inputValue()).toBe('2');
+    expect(await page.locator('#p3dHillshade').isChecked()).toBe(true);
+    expect(await page.locator('#p3dLighting').isChecked()).toBe(false);
+    // Clés caméra revenues au défaut global : élaguées des surcharges —
+    // les trois clés d'ambiance, elles, y restent.
+    await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 })
+      .toEqual({ exaggeration: 2, hillshade: true, lighting: false });
+    // Mélange caméra d'usine / ambiance personnalisée : aucun préréglage
+    // ne porte ces valeurs — la mention « Personnalisé » en est la preuve.
+    await expect(page.locator('#p3dPresetCustom')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('réinitialisation de l’ambiance : la caméra n’est pas touchée', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Caméra personnalisée : inclinaison 70, nord en haut.
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '70';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#p3dOrientation').selectOption('north');
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.orientation, { timeout: 10_000 }).toBe('north');
+    expect((await savedParcoursSurvol(request))?.pitch).toBe(70);
+
+    // Ambiance personnalisée : intensité ×2, ombrage coché.
+    await openStyleMapTab(page);
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dExaggeration');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#p3dHillshade').click();
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.hillshade, { timeout: 10_000 }).toBe(true);
+
+    // « Valeurs d'usine » de l'ambiance : relief, intensité, ombrage, ciel
+    // et éclairage reviennent aux défauts — la caméra ne bouge pas.
+    await page.locator('#btnP3dAmbianceReset').click();
+    expect(await page.locator('#p3dTerrain').isChecked()).toBe(true);
+    expect(await page.locator('#p3dExaggeration').inputValue()).toBe('1');
+    expect(await page.locator('#p3dHillshade').isChecked()).toBe(false);
+    expect(await page.locator('#p3dSky').isChecked()).toBe(true);
+    expect(await page.locator('#p3dLighting').isChecked()).toBe(true);
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('70');
+    expect(await page.locator('#p3dOrientation').inputValue()).toBe('north');
+    // Clés d'ambiance élaguées (revenues au défaut global) ; la caméra
+    // personnalisée reste en surcharges.
+    await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 })
+      .toEqual({ pitch: 70, orientation: 'north' });
+    expect(errors).toEqual([]);
+  });
+
+  test('suivre les réglages globaux : surcharges effacées, préférence globale intacte', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+
+    // Sans aucun parcours ouvert, le bouton n'existe pas à l'écran.
+    const followCamera = page.locator('#parcours3dSettings .p3d-follow-global');
+    const followMap = page.locator('#parcours3dMapSettings .p3d-follow-global');
+    expect(await page.locator('.p3d-follow-global').count()).toBe(2);
+    expect(await followCamera.evaluate((node) => node.hidden)).toBe(true);
+    expect(await followMap.evaluate((node) => node.hidden)).toBe(true);
+
+    // Inclinaison réglée à 70 sans parcours ouvert : c'est la préférence
+    // GLOBALE qui est écrite — les valeurs d'usine (62) ne sont plus le
+    // défaut suivi par les parcours.
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '70';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect.poll(async () => (await savedSurvol(request))?.pitch, { timeout: 10_000 }).toBe(70);
+
+    // Le parcours créé est ouvert au rechargement (le premier de la liste) :
+    // sans surcharge, il hérite du 70 global — et le bouton reste caché.
+    await createWeekend(request);
+    await openParcoursPage(page);
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('70');
+    expect(await followCamera.evaluate((node) => node.hidden)).toBe(true);
+
+    // Vue 3D entrée, puis trois personnalisations de familles différentes :
+    // caméra (inclinaison 63), fond de carte explicite, globe coché.
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    // La bascule de vue est une préférence technique globale : son
+    // enregistrement abouti avant la capture de référence, sinon la
+    // comparaison de fin de test flirte avec la temporisation.
+    await expect.poll(async () => (await savedSurvol(request))?.enabled, { timeout: 10_000 }).toBe(true);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '63';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.evaluate(() => {
+      const select = document.getElementById('p3dBasemap');
+      select.value = 'stadiaOutdoors';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.evaluate(() => document.getElementById('p3dGlobe').click());
+    await expect.poll(async () => {
+      const patch = await savedParcoursSurvol(request);
+      return patch?.pitch === 63 && patch?.basemap === 'stadiaOutdoors' && patch?.globe === true;
+    }, { timeout: 10_000 }).toBe(true);
+    // Les deux instances — bloc caméra et Style › Cartes — paraissent ensemble.
+    expect(await followCamera.evaluate((node) => node.hidden)).toBe(false);
+    expect(await followMap.evaluate((node) => node.hidden)).toBe(false);
+
+    // « Suivre les réglages globaux » (instance du bloc caméra) : toutes les
+    // clés artistiques reviennent au défaut global courant — inclinaison 70,
+    // PAS le 62 d'usine : c'est toute la différence avec « Valeurs d'usine ».
+    const globalBefore = await savedSurvol(request);
+    await followCamera.click();
+    // Toast de confirmation, vérifié tout de suite — il ne vit que 5 s.
+    await expect(page.locator('.gcm-toast.show').filter({ hasText: 'réglages globaux' })).toBeVisible({ timeout: 10_000 });
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('70');
+    await openStyleMapTab(page);
+    expect(await page.locator('#p3dBasemap').inputValue()).toBe('auto');
+    expect(await page.locator('#p3dGlobe').isChecked()).toBe(false);
+    // Surcharges entièrement vidées ; la préférence globale, elle, n'a pas
+    // bougé d'un iota — l'action ne touche que le parcours.
+    await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 }).toEqual({});
+    expect(await savedSurvol(request)).toEqual(globalBefore);
+    expect(await followCamera.evaluate((node) => node.hidden)).toBe(true);
+    expect(await followMap.evaluate((node) => node.hidden)).toBe(true);
+
+    // Les deux actions ont des sémantiques distinctes : re-personnalisée à
+    // 63 puis remise aux valeurs d'usine, l'inclinaison devient 62 — qui
+    // RESTE en surcharge, car 62 n'est plus le défaut global (70).
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#cameraConfigTab').click();
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dPitch');
+      input.value = '63';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch, { timeout: 10_000 }).toBe(63);
+    await page.locator('#btnP3dCameraReset').click();
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('62');
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch, { timeout: 10_000 }).toBe(62);
     expect(errors).toEqual([]);
   });
 

@@ -21,7 +21,9 @@ import {
     buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { PREPARE_MODES, preparationMemorable, prepareModeOf, preparePoses } from './survol3d_prepare.mjs';
-import { CAMERA_PRESETS, CAMERA_SETTING_DEFAULTS, cameraPresetOf } from './survol3d_presets.mjs';
+import {
+    AMBIANCE_KEYS, CAMERA_KEYS, CAMERA_PRESETS, CAMERA_SETTING_DEFAULTS, cameraPresetOf,
+} from './survol3d_presets.mjs';
 import { createQualityAdapter } from './survol3d_quality.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
@@ -1420,6 +1422,7 @@ export function createParcours3d(deps) {
             parcoursOverrides = next;
             deps.saveParcoursSurvol3d?.(next);
         }
+        syncFollowGlobalUI();
     }
 
     // Ouverture ou fermeture d'un parcours : les surcharges artistiques sont
@@ -1427,10 +1430,27 @@ export function createParcours3d(deps) {
     // effectives, comme après un réglage à la main.
     function setParcoursOverrides(overrides) {
         parcoursOverrides = overrides && typeof overrides === 'object' ? { ...overrides } : {};
+        syncFollowGlobalUI();
         showSettings();
         if (!survolMap) return;
         applySettings();
         rebuildCameraSoon();
+    }
+
+    // « Suivre les réglages globaux » : visible seulement quand un parcours
+    // ouvert porte au moins une surcharge 3D — sans surcharge, il suit déjà
+    // la préférence et l'action n'aurait aucun effet. Les deux instances
+    // (Animation › Caméra et Style › Cartes) sont le même élément, visibilité
+    // synchronisée.
+    function syncFollowGlobalUI() {
+        const visible = Boolean(deps.parcoursSelected?.()) && Object.keys(parcoursOverrides).length > 0;
+        for (const btn of document.querySelectorAll('.p3d-follow-global')) btn.hidden = !visible;
+    }
+
+    // Valeurs d'usine d'une famille de clés, lues dans les défauts des
+    // recettes (CAMERA_SETTING_DEFAULTS de survol3d_presets.mjs).
+    function factoryValues(keys) {
+        return Object.fromEntries(keys.map((key) => [key, CAMERA_SETTING_DEFAULTS[key]]));
     }
 
     function readControl(key) {
@@ -1465,7 +1485,8 @@ export function createParcours3d(deps) {
     // est dérivé des valeurs, jamais enregistré. La carte du préréglage que
     // portent exactement les réglages est enfoncée ; tout ajustement qui s'en
     // écarte la vide et fait paraître la mention « Personnalisé ».
-    const CAMERA_KEYS = ['pitch', 'zoom', 'auto_zoom', 'orientation'];
+    // CAMERA_KEYS et AMBIANCE_KEYS — les familles des actions « Valeurs
+    // d'usine » — viennent du module des recettes, qu'elles partitionnent.
 
     function syncPresetUI() {
         const match = cameraPresetOf(settings());
@@ -1660,11 +1681,37 @@ export function createParcours3d(deps) {
                 if (preset) applyCameraValues(preset);
             });
         }
-        // Réinitialisation : retour aux défauts — que Cinéma porte exactement.
+        // « Valeurs d'usine » de la caméra : les quatre réglages de la
+        // caméra seulement (CAMERA_KEYS) — l'ambiance et les cartes, réglées
+        // dans Style › Cartes, ne sont pas touchées.
         el('btnP3dCameraReset')?.addEventListener('click', (event) => {
             event.currentTarget.blur();
-            applyCameraValues(CAMERA_SETTING_DEFAULTS);
+            applyCameraValues(factoryValues(CAMERA_KEYS));
         });
+        // « Valeurs d'usine » de l'ambiance (Style › Cartes) : relief,
+        // intensité, ombrage, ciel et éclairage — ni la caméra ni le fond
+        // de carte.
+        el('btnP3dAmbianceReset')?.addEventListener('click', (event) => {
+            event.currentTarget.blur();
+            applyCameraValues(factoryValues(AMBIANCE_KEYS));
+        });
+        // « Suivre les réglages globaux » : toutes les clés artistiques sont
+        // posées aux valeurs du défaut global courant — revenues exactement
+        // au défaut, elles sont retirées des surcharges par save(), qui se
+        // vide donc entièrement ; contrôles, carte et caméra suivent comme
+        // après un réglage à la main. L'action ne touche JAMAIS la
+        // préférence globale — seules les surcharges du parcours.
+        for (const btn of document.querySelectorAll('.p3d-follow-global')) {
+            btn.addEventListener('click', () => {
+                btn.blur();
+                // Une clé jamais écrite dans la préférence vaut son défaut
+                // d'usine — le bloc serveur est normalisé complet, mais le
+                // miroir se construit prudemment comme à la lecture.
+                const global = { basemap: 'auto', globe: false, ...CAMERA_SETTING_DEFAULTS, ...globalSettings() };
+                applyCameraValues(Object.fromEntries(ARTISTIC_KEYS.map((key) => [key, global[key]])));
+                showToast(deps.t('Ce parcours suit à nouveau les réglages globaux.'), 'success', deps.t('Vue 3D'));
+            });
+        }
         // Réalignement du regard : doublon visible du double-clic.
         el('btnParcours3dRealign')?.addEventListener('click', (event) => {
             event.currentTarget.blur();
@@ -1702,6 +1749,7 @@ export function createParcours3d(deps) {
                 }
             });
         }
+        syncFollowGlobalUI();
         syncButton();
     }
 

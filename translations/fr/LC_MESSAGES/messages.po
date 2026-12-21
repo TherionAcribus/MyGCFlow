@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 16:40+0100\n"
+"POT-Creation-Date: 2026-12-21 17:09+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -935,7 +935,7 @@ msgid "Confirmer"
 msgstr "Confirmer"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:991 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:993 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -944,10 +944,10 @@ msgstr "Confirmer"
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
 #: templates/menu_data_parcours.html:629 templates/menu_images.html:118
-#: templates/menu_stats.html:71 templates/menu_style.html:424
-#: templates/menu_style.html:449 templates/menu_style.html:474
-#: templates/menu_style.html:502 templates/menu_style.html:533
-#: templates/menu_style.html:561 templates/modal_evolution.html:18
+#: templates/menu_stats.html:71 templates/menu_style.html:445
+#: templates/menu_style.html:470 templates/menu_style.html:495
+#: templates/menu_style.html:523 templates/menu_style.html:554
+#: templates/menu_style.html:582 templates/modal_evolution.html:18
 #: templates/modal_evolution.html:60 templates/modal_evolution.html:84
 #: templates/modal_loading.html:14 templates/stats_page.html:617
 #: templates/stats_page.html:692 templates/stats_page.html:794
@@ -1965,7 +1965,7 @@ msgstr ""
 #: static/js/ui.js:10520 static/js/ui.js:10617 static/js/ui.js:10671
 #: static/js/ui.js:10695 static/js/ui.js:10749 static/js/ui.js:10757
 #: static/js/ui.js:10765 static/js/ui.js:10906 templates/guide.html:317
-#: templates/menu_animation.html:27 templates/menu_animation.html:476
+#: templates/menu_animation.html:27 templates/menu_animation.html:489
 #: templates/stats_page.html:982
 msgid "Musique"
 msgstr "Musique"
@@ -6960,7 +6960,7 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:632 static/js/stats_ui.js:1908 static/js/ui.js:5863
-#: templates/menu_style.html:450 templates/modal_evolution.html:85
+#: templates/menu_style.html:471 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Supprimer"
 
@@ -7426,7 +7426,7 @@ msgstr "(correction manuelle)"
 msgid "Garder"
 msgstr "Garder"
 
-#: static/js/labs.js:760 templates/menu_style.html:562
+#: static/js/labs.js:760 templates/menu_style.html:583
 msgid "Remplacer"
 msgstr "Remplacer"
 
@@ -8161,9 +8161,9 @@ msgstr "Flash"
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
 #: templates/menu_stats.html:601 templates/menu_style.html:52
-#: templates/menu_style.html:411 templates/menu_style.html:443
-#: templates/menu_style.html:468 templates/menu_style.html:496
-#: templates/menu_style.html:519 templates/menu_style.html:555
+#: templates/menu_style.html:432 templates/menu_style.html:464
+#: templates/menu_style.html:489 templates/menu_style.html:517
+#: templates/menu_style.html:540 templates/menu_style.html:576
 #: templates/modal_evolution.html:9 templates/modal_evolution.html:39
 #: templates/modal_evolution.html:78 templates/modal_first_use.html:33
 #: templates/modal_infos.html:11 templates/modal_video_ready.html:11
@@ -8219,7 +8219,7 @@ msgstr "caches sans date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Actif quand les caches posées sont affichées"
 
-#: static/js/parcours_3d.js:872
+#: static/js/parcours_3d.js:874
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8229,53 +8229,57 @@ msgstr ""
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
 "fond de carte, puis relancez l’export."
 
-#: static/js/parcours_3d.js:923
+#: static/js/parcours_3d.js:925
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief : Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:973
+#: static/js/parcours_3d.js:975
 msgid "Préparation du survol 3D"
 msgstr "Préparation du survol 3D"
 
-#: static/js/parcours_3d.js:986
+#: static/js/parcours_3d.js:988
 msgid "Démarrer maintenant"
 msgstr "Démarrer maintenant"
 
-#: static/js/parcours_3d.js:1000
+#: static/js/parcours_3d.js:1002
 msgid "Mesure du relief…"
 msgstr "Mesure du relief…"
 
-#: static/js/parcours_3d.js:1026
+#: static/js/parcours_3d.js:1028
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} positions — encore ~${left} s"
 
-#: static/js/parcours_3d.js:1027
+#: static/js/parcours_3d.js:1029
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} positions"
 
-#: static/js/parcours_3d.js:1124 static/js/parcours_3d.js:1630
-#: static/js/ui.js:7723 templates/app.html:371
+#: static/js/parcours_3d.js:1126 static/js/parcours_3d.js:1651
+#: static/js/parcours_3d.js:1709 static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
-#: static/js/parcours_3d.js:1138
+#: static/js/parcours_3d.js:1140
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 
-#: static/js/parcours_3d.js:1141
+#: static/js/parcours_3d.js:1143
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 
-#: static/js/parcours_3d.js:1187
+#: static/js/parcours_3d.js:1189
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/parcours_3d.js:1630
+#: static/js/parcours_3d.js:1651
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Impossible de changer de vue pendant un enregistrement."
+
+#: static/js/parcours_3d.js:1709
+msgid "Ce parcours suit à nouveau les réglages globaux."
+msgstr "Ce parcours suit à nouveau les réglages globaux."
 
 #: static/js/parcours_adjust.mjs:87
 msgid "Arrêtez la lecture avant d’ajuster le parcours."
@@ -8402,8 +8406,7 @@ msgstr "Remettre tous les réglages des cartons par défaut ?"
 
 #: static/js/parcours_cards_ui.mjs:299 static/js/parcours_cards_ui.mjs:302
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:1041 templates/menu_animation.html:403
-#: templates/menu_style.html:475
+#: static/js/profiles.js:1041 templates/menu_style.html:496
 msgid "Réinitialiser"
 msgstr "Réinitialiser"
 
@@ -10238,7 +10241,7 @@ msgid "Retirer ce point de passage"
 msgstr "Retirer ce point de passage"
 
 #: static/js/parcours_plan.mjs:769 static/js/parcours_stops_panel.mjs:1766
-#: templates/guide.html:318 templates/menu_animation.html:507
+#: templates/guide.html:318 templates/menu_animation.html:520
 #: templates/menu_images.html:96
 msgid "Retirer"
 msgstr "Retirer"
@@ -11633,7 +11636,7 @@ msgid "Thème par défaut"
 msgstr "Thème par défaut"
 
 #: static/js/profiles.js:1192 static/js/stats_page.js:503
-#: templates/menu_style.html:492
+#: templates/menu_style.html:513
 msgid "Modifications non enregistrées"
 msgstr "Modifications non enregistrées"
 
@@ -11706,16 +11709,16 @@ msgstr "Réglages enregistrés dans \"${name}\""
 msgid "Enregistrer dans un nouveau thème"
 msgstr "Enregistrer dans un nouveau thème"
 
-#: static/js/profiles.js:2964 templates/menu_style.html:410
+#: static/js/profiles.js:2964 templates/menu_style.html:431
 #: templates/stats_page.html:190
 msgid "Nouveau thème"
 msgstr "Nouveau thème"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:534
+#: static/js/profiles.js:2970 templates/menu_style.html:555
 msgid "Enregistrer le thème"
 msgstr "Enregistrer le thème"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:425
+#: static/js/profiles.js:2970 templates/menu_style.html:446
 #: templates/stats_page.html:795
 msgid "Créer"
 msgstr "Créer"
@@ -13778,7 +13781,7 @@ msgid "Réglages de la carte repris."
 msgstr "Réglages de la carte repris."
 
 #: static/js/stats_page_video.js:927 static/js/ui.js:1150
-#: templates/guide.html:327 templates/menu_animation.html:601
+#: templates/guide.html:327 templates/menu_animation.html:614
 #: templates/stats_page.html:987
 msgid "Écouter"
 msgstr "Écouter"
@@ -15300,7 +15303,7 @@ msgid "Arrêtez l'animation pour écouter la musique seule."
 msgstr "Arrêtez l'animation pour écouter la musique seule."
 
 #: static/js/ui.js:1151 templates/guide.html:327
-#: templates/menu_animation.html:605
+#: templates/menu_animation.html:618
 msgid "Écouter la fin"
 msgstr "Écouter la fin"
 
@@ -15748,7 +15751,7 @@ msgstr "Erreur lors de l’ouverture du dossier vidéo"
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Sélectionnez d'abord un fichier audio"
 
-#: static/js/ui.js:10180 templates/menu_animation.html:511
+#: static/js/ui.js:10180 templates/menu_animation.html:524
 msgid "Aucune musique sélectionnée"
 msgstr "Aucune musique sélectionnée"
 
@@ -17963,7 +17966,7 @@ msgstr "Caméra"
 msgid "Cochez"
 msgstr "Cochez"
 
-#: templates/guide.html:302 templates/menu_animation.html:415
+#: templates/guide.html:302 templates/menu_animation.html:428
 msgid "Activer le suivi de caméra"
 msgstr "Activer le suivi de caméra"
 
@@ -17971,7 +17974,7 @@ msgstr "Activer le suivi de caméra"
 msgid "pour que la vue glisse vers les caches du jour, puis choisissez le"
 msgstr "pour que la vue glisse vers les caches du jour, puis choisissez le"
 
-#: templates/guide.html:302 templates/menu_animation.html:426
+#: templates/guide.html:302 templates/menu_animation.html:439
 msgid "Dynamisme de la caméra"
 msgstr "Dynamisme de la caméra"
 
@@ -17987,7 +17990,7 @@ msgstr ""
 msgid "La"
 msgstr "La"
 
-#: templates/guide.html:303 templates/menu_animation.html:419
+#: templates/guide.html:303 templates/menu_animation.html:432
 msgid "Cible du suivi"
 msgstr "Cible du suivi"
 
@@ -18007,7 +18010,7 @@ msgstr ""
 msgid "Avec"
 msgstr "Avec"
 
-#: templates/guide.html:304 templates/menu_animation.html:445
+#: templates/guide.html:304 templates/menu_animation.html:458
 msgid "Revenir au cadrage de départ à la fin"
 msgstr "Revenir au cadrage de départ à la fin"
 
@@ -18021,7 +18024,7 @@ msgstr ""
 " et le zoom du lancement, avant la pause de fin. Ce retour est compté "
 "dans la durée, comme les autres trajets."
 
-#: templates/guide.html:305 templates/menu_animation.html:438
+#: templates/guide.html:305 templates/menu_animation.html:451
 msgid "Privilégier le cadrage de départ"
 msgstr "Privilégier le cadrage de départ"
 
@@ -18063,7 +18066,7 @@ msgstr ""
 msgid "Ajoutez une musique (optionnel)"
 msgstr "Ajoutez une musique (optionnel)"
 
-#: templates/guide.html:318 templates/menu_animation.html:483
+#: templates/guide.html:318 templates/menu_animation.html:496
 msgid "Inclure la musique"
 msgstr "Inclure la musique"
 
@@ -18071,7 +18074,7 @@ msgstr "Inclure la musique"
 msgid "puis choisissez un fichier avec"
 msgstr "puis choisissez un fichier avec"
 
-#: templates/guide.html:318 templates/menu_animation.html:491
+#: templates/guide.html:318 templates/menu_animation.html:504
 #: templates/menu_data.html:50 templates/menu_data_evolution.html:74
 #: templates/stats_page.html:818 templates/stats_page.html:972
 #: templates/stats_page.html:985
@@ -18082,7 +18085,7 @@ msgstr "Parcourir…"
 msgid "ou glissez-le sur la page. Le menu"
 msgstr "ou glissez-le sur la page. Le menu"
 
-#: templates/guide.html:318 templates/menu_animation.html:499
+#: templates/guide.html:318 templates/menu_animation.html:512
 msgid "Récentes"
 msgstr "Récentes"
 
@@ -18094,7 +18097,7 @@ msgstr "reprend un morceau déjà utilisé sans le renvoyer, et"
 msgid "oublie la sélection."
 msgstr "oublie la sélection."
 
-#: templates/guide.html:319 templates/menu_animation.html:525
+#: templates/guide.html:319 templates/menu_animation.html:538
 msgid "Ajouter un morceau à la suite"
 msgstr "Ajouter un morceau à la suite"
 
@@ -18106,7 +18109,7 @@ msgstr ""
 "enchaîne plusieurs musiques en une seule : leurs niveaux sont équilibrés "
 "et les blancs aux raccords retirés. Cochez"
 
-#: templates/guide.html:319 templates/menu_animation.html:530
+#: templates/guide.html:319 templates/menu_animation.html:543
 msgid "Enchaîner en fondu"
 msgstr "Enchaîner en fondu"
 
@@ -18126,11 +18129,11 @@ msgstr ""
 "clic y fait écouter le morceau à partir de cet endroit ; ses deux "
 "poignées règlent où il commence et où il s'arrête, comme les champs"
 
-#: templates/guide.html:320 templates/menu_animation.html:612
+#: templates/guide.html:320 templates/menu_animation.html:625
 msgid "Commencer la musique à"
 msgstr "Commencer la musique à"
 
-#: templates/guide.html:320 templates/menu_animation.html:623
+#: templates/guide.html:320 templates/menu_animation.html:636
 msgid "Terminer la musique à"
 msgstr "Terminer la musique à"
 
@@ -18138,7 +18141,7 @@ msgstr "Terminer la musique à"
 msgid "Musique plus courte que la vidéo :"
 msgstr "Musique plus courte que la vidéo :"
 
-#: templates/guide.html:322 templates/menu_animation.html:700
+#: templates/guide.html:322 templates/menu_animation.html:713
 msgid "Répéter la musique en boucle"
 msgstr "Répéter la musique en boucle"
 
@@ -18146,7 +18149,7 @@ msgstr "Répéter la musique en boucle"
 msgid "la fait reprendre à son point de départ,"
 msgstr "la fait reprendre à son point de départ,"
 
-#: templates/guide.html:322 templates/menu_animation.html:705
+#: templates/guide.html:322 templates/menu_animation.html:718
 msgid "Enchaîner les reprises en fondu"
 msgstr "Enchaîner les reprises en fondu"
 
@@ -18158,7 +18161,7 @@ msgstr "adoucit chaque raccord."
 msgid "Musique plus longue que la vidéo :"
 msgstr "Musique plus longue que la vidéo :"
 
-#: templates/guide.html:323 templates/menu_animation.html:637
+#: templates/guide.html:323 templates/menu_animation.html:650
 msgid "Garder la fin du morceau"
 msgstr "Garder la fin du morceau"
 
@@ -18166,7 +18169,7 @@ msgstr "Garder la fin du morceau"
 msgid "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 msgstr "décale le départ pour que sa vraie fin tombe avec celle de la vidéo, et"
 
-#: templates/guide.html:323 templates/menu_animation.html:731
+#: templates/guide.html:323 templates/menu_animation.html:744
 msgid "Terminer la musique en fondu"
 msgstr "Terminer la musique en fondu"
 
@@ -18174,7 +18177,7 @@ msgstr "Terminer la musique en fondu"
 msgid "évite une coupure nette. Si la piste se termine par un blanc,"
 msgstr "évite une coupure nette. Si la piste se termine par un blanc,"
 
-#: templates/guide.html:323 templates/menu_animation.html:648
+#: templates/guide.html:323 templates/menu_animation.html:661
 msgid "Ignorer le blanc de fin"
 msgstr "Ignorer le blanc de fin"
 
@@ -18182,7 +18185,7 @@ msgstr "Ignorer le blanc de fin"
 msgid "le retire de la durée."
 msgstr "le retire de la durée."
 
-#: templates/guide.html:324 templates/menu_animation.html:719
+#: templates/guide.html:324 templates/menu_animation.html:732
 msgid "Commencer la musique en fondu"
 msgstr "Commencer la musique en fondu"
 
@@ -18190,7 +18193,7 @@ msgstr "Commencer la musique en fondu"
 msgid "monte progressivement le volume au début de la vidéo."
 msgstr "monte progressivement le volume au début de la vidéo."
 
-#: templates/guide.html:325 templates/menu_animation.html:658
+#: templates/guide.html:325 templates/menu_animation.html:671
 msgid "Volume musique"
 msgstr "Volume musique"
 
@@ -18198,7 +18201,7 @@ msgstr "Volume musique"
 msgid "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 msgstr "règle le niveau (au-delà de 100 % pour relever un morceau calme) ;"
 
-#: templates/guide.html:325 templates/menu_animation.html:676
+#: templates/guide.html:325 templates/menu_animation.html:689
 msgid "Niveau sonore standard"
 msgstr "Niveau sonore standard"
 
@@ -18222,7 +18225,7 @@ msgstr ""
 msgid "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 msgstr "n'en joue que les dernières secondes, pour juger un fondu ou une coupure."
 
-#: templates/guide.html:328 templates/menu_animation.html:687
+#: templates/guide.html:328 templates/menu_animation.html:700
 msgid "Caler sur la musique"
 msgstr "Caler sur la musique"
 
@@ -18230,7 +18233,7 @@ msgstr "Caler sur la musique"
 msgid "synchronise la durée sur celle du morceau —"
 msgstr "synchronise la durée sur celle du morceau —"
 
-#: templates/guide.html:328 templates/menu_animation.html:692
+#: templates/guide.html:328 templates/menu_animation.html:705
 msgid "Dissocier"
 msgstr "Dissocier"
 
@@ -21493,117 +21496,141 @@ msgstr ""
 "regard ; un double-clic ou le bouton en bas de la carte le réaligne sur "
 "le trajet."
 
-#: templates/menu_animation.html:402
-msgid "Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet"
-msgstr "Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet"
+#: templates/menu_animation.html:407 templates/menu_style.html:303
+msgid ""
+"Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance "
+"— suivront les préférences globales ; les personnalisations du parcours "
+"sont oubliées."
+msgstr ""
+"Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance "
+"— suivront les préférences globales ; les personnalisations du parcours "
+"sont oubliées."
 
-#: templates/menu_animation.html:409
+#: templates/menu_animation.html:408 templates/menu_style.html:304
+msgid "Suivre les réglages globaux"
+msgstr "Suivre les réglages globaux"
+
+#: templates/menu_animation.html:414
+msgid ""
+"Réinitialise les quatre réglages de la caméra : inclinaison 62°, zoom "
+"15,5, zoom automatique, suit le trajet — l'ambiance et les cartes ne sont"
+" pas touchées."
+msgstr ""
+"Réinitialise les quatre réglages de la caméra : inclinaison 62°, zoom "
+"15,5, zoom automatique, suit le trajet — l'ambiance et les cartes ne sont"
+" pas touchées."
+
+#: templates/menu_animation.html:415 templates/menu_style.html:312
+msgid "Valeurs d'usine"
+msgstr "Valeurs d'usine"
+
+#: templates/menu_animation.html:422
 msgid "Suivi de caméra"
 msgstr "Suivi de caméra"
 
-#: templates/menu_animation.html:421
+#: templates/menu_animation.html:434
 msgid "Chaque jour, quand il s'affiche"
 msgstr "Chaque jour, quand il s'affiche"
 
-#: templates/menu_animation.html:422
+#: templates/menu_animation.html:435
 msgid "La tête du trajet"
 msgstr "La tête du trajet"
 
-#: templates/menu_animation.html:428
+#: templates/menu_animation.html:441
 msgid "1 — Minimal : hors champ uniquement"
 msgstr "1 — Minimal : hors champ uniquement"
 
-#: templates/menu_animation.html:429
+#: templates/menu_animation.html:442
 msgid "2 — Discret : hors champ ou très périphérique"
 msgstr "2 — Discret : hors champ ou très périphérique"
 
-#: templates/menu_animation.html:430
+#: templates/menu_animation.html:443
 msgid "3 — Dynamique : hors zone centrale"
 msgstr "3 — Dynamique : hors zone centrale"
 
-#: templates/menu_animation.html:431
+#: templates/menu_animation.html:444
 msgid "4 — Intense : recentrage et zoom systématiques"
 msgstr "4 — Intense : recentrage et zoom systématiques"
 
-#: templates/menu_animation.html:433
+#: templates/menu_animation.html:446
 msgid "Sans effet avec cette cible : la caméra suit le stylo en continu."
 msgstr "Sans effet avec cette cible : la caméra suit le stylo en continu."
 
-#: templates/menu_animation.html:440
-msgid ""
-"Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
-"revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
-"la cible « La tête du trajet »."
-msgstr ""
-"Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
-"revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
-"la cible « La tête du trajet »."
-
-#: templates/menu_animation.html:447
-msgid ""
-"Après la dernière date, la caméra retrouve la position et le zoom du "
-"lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
-"les dernières caches."
-msgstr ""
-"Après la dernière date, la caméra retrouve la position et le zoom du "
-"lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
-"les dernières caches."
-
 #: templates/menu_animation.html:453
-msgid "Le trajet est désactivé : le suivi reste par jour."
-msgstr "Le trajet est désactivé : le suivi reste par jour."
-
-#: templates/menu_animation.html:454
-msgid "Ouvrir Style › Trajet"
-msgstr "Ouvrir Style › Trajet"
-
-#: templates/menu_animation.html:459
 msgid ""
-"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
-"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
-"demandée."
+"Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
+"revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
+"la cible « La tête du trajet »."
 msgstr ""
-"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
-"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
-"demandée."
+"Quand les caches d'un jour tiennent dans le cadrage de départ, la caméra "
+"revient sur ce cadrage au lieu de se centrer sur elles. Sans effet avec "
+"la cible « La tête du trajet »."
 
 #: templates/menu_animation.html:460
 msgid ""
+"Après la dernière date, la caméra retrouve la position et le zoom du "
+"lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
+"les dernières caches."
+msgstr ""
+"Après la dernière date, la caméra retrouve la position et le zoom du "
+"lancement : la dernière image ne dépend plus de l'endroit où se trouvent "
+"les dernières caches."
+
+#: templates/menu_animation.html:466
+msgid "Le trajet est désactivé : le suivi reste par jour."
+msgstr "Le trajet est désactivé : le suivi reste par jour."
+
+#: templates/menu_animation.html:467
+msgid "Ouvrir Style › Trajet"
+msgstr "Ouvrir Style › Trajet"
+
+#: templates/menu_animation.html:472
+msgid ""
+"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
+"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
+"demandée."
+msgstr ""
+"La vue glisse vers les caches du jour. Les trajets sont comptés dans la "
+"durée : en « Par durée » ou « Sur la musique », la vidéo garde la durée "
+"demandée."
+
+#: templates/menu_animation.html:473
+msgid ""
 "La vue glisse derrière le stylo qui dessine le trajet et adapte son zoom "
 "à la vitesse du parcours."
 msgstr ""
 "La vue glisse derrière le stylo qui dessine le trajet et adapte son zoom "
 "à la vitesse du parcours."
 
-#: templates/menu_animation.html:461
+#: templates/menu_animation.html:474
 msgid "En savoir plus"
 msgstr "En savoir plus"
 
-#: templates/menu_animation.html:488
+#: templates/menu_animation.html:501
 msgid "Fichier de musique"
 msgstr "Fichier de musique"
 
-#: templates/menu_animation.html:490
+#: templates/menu_animation.html:503
 msgid "Choisir un fichier audio"
 msgstr "Choisir un fichier audio"
 
-#: templates/menu_animation.html:506
+#: templates/menu_animation.html:519
 msgid "Retirer la musique"
 msgstr "Retirer la musique"
 
-#: templates/menu_animation.html:519
+#: templates/menu_animation.html:532
 msgid "Morceaux enchaînés"
 msgstr "Morceaux enchaînés"
 
-#: templates/menu_animation.html:522
+#: templates/menu_animation.html:535
 msgid "Morceau à ajouter"
 msgstr "Morceau à ajouter"
 
-#: templates/menu_animation.html:524
+#: templates/menu_animation.html:537
 msgid "Enchaîner un autre morceau après celui-ci"
 msgstr "Enchaîner un autre morceau après celui-ci"
 
-#: templates/menu_animation.html:530
+#: templates/menu_animation.html:543
 msgid ""
 "La fin de chaque morceau s'efface pendant que le suivant monte, au lieu "
 "de s'enchaîner bout à bout."
@@ -21611,59 +21638,59 @@ msgstr ""
 "La fin de chaque morceau s'efface pendant que le suivant monte, au lieu "
 "de s'enchaîner bout à bout."
 
-#: templates/menu_animation.html:533
+#: templates/menu_animation.html:546
 msgid "Durée du fondu entre les morceaux, en secondes"
 msgstr "Durée du fondu entre les morceaux, en secondes"
 
-#: templates/menu_animation.html:550
+#: templates/menu_animation.html:563
 msgid "Cliquez pour écouter à partir d'ici"
 msgstr "Cliquez pour écouter à partir d'ici"
 
-#: templates/menu_animation.html:575
+#: templates/menu_animation.html:588
 msgid "Point de départ de la musique"
 msgstr "Point de départ de la musique"
 
-#: templates/menu_animation.html:577
+#: templates/menu_animation.html:590
 msgid "Faites glisser pour choisir où commence la musique"
 msgstr "Faites glisser pour choisir où commence la musique"
 
-#: templates/menu_animation.html:579
+#: templates/menu_animation.html:592
 msgid "Point de fin de la musique"
 msgstr "Point de fin de la musique"
 
-#: templates/menu_animation.html:581
+#: templates/menu_animation.html:594
 msgid "Faites glisser pour choisir où s'arrête la musique"
 msgstr "Faites glisser pour choisir où s'arrête la musique"
 
-#: templates/menu_animation.html:587
+#: templates/menu_animation.html:600
 msgid "Début sauté"
 msgstr "Début sauté"
 
-#: templates/menu_animation.html:588
+#: templates/menu_animation.html:601
 msgid "Non jouée"
 msgstr "Non jouée"
 
-#: templates/menu_animation.html:589
+#: templates/menu_animation.html:602
 msgid "Fondu d'entrée"
 msgstr "Fondu d'entrée"
 
-#: templates/menu_animation.html:590
+#: templates/menu_animation.html:603
 msgid "Fondu de sortie"
 msgstr "Fondu de sortie"
 
-#: templates/menu_animation.html:591
+#: templates/menu_animation.html:604
 msgid "Reprise de la boucle"
 msgstr "Reprise de la boucle"
 
-#: templates/menu_animation.html:592
+#: templates/menu_animation.html:605
 msgid "Fin de vidéo sans musique"
 msgstr "Fin de vidéo sans musique"
 
-#: templates/menu_animation.html:600
+#: templates/menu_animation.html:613
 msgid "Entendre la musique comme dans la vidéo : départ, fondus, boucle, fin."
 msgstr "Entendre la musique comme dans la vidéo : départ, fondus, boucle, fin."
 
-#: templates/menu_animation.html:604
+#: templates/menu_animation.html:617
 msgid ""
 "Entendre seulement les dernières secondes de la vidéo, pour juger la fin "
 "de la musique."
@@ -21671,32 +21698,32 @@ msgstr ""
 "Entendre seulement les dernières secondes de la vidéo, pour juger la fin "
 "de la musique."
 
-#: templates/menu_animation.html:618 templates/menu_animation.html:629
+#: templates/menu_animation.html:631 templates/menu_animation.html:642
 msgid "ou faites glisser le repère de la forme d'onde"
 msgstr "ou faites glisser le repère de la forme d'onde"
 
-#: templates/menu_animation.html:637
+#: templates/menu_animation.html:650
 msgid ""
 "La musique commence plus loin, pour que sa vraie fin tombe avec celle de "
 "la vidéo au lieu d'être coupée."
 msgstr ""
 "La musique commence plus loin, pour que sa vraie fin tombe avec celle de "
 "la vidéo au lieu d'être coupée."
-
-#: templates/menu_animation.html:648
-msgid ""
-"La durée de la musique est comptée sans son blanc de fin : une vidéo "
-"calée dessus se termine avec le dernier son."
-msgstr ""
-"La durée de la musique est comptée sans son blanc de fin : une vidéo "
-"calée dessus se termine avec le dernier son."
-
-#: templates/menu_animation.html:660
-msgid "Aide : volume de la musique"
-msgstr "Aide : volume de la musique"
 
 #: templates/menu_animation.html:661
 msgid ""
+"La durée de la musique est comptée sans son blanc de fin : une vidéo "
+"calée dessus se termine avec le dernier son."
+msgstr ""
+"La durée de la musique est comptée sans son blanc de fin : une vidéo "
+"calée dessus se termine avec le dernier son."
+
+#: templates/menu_animation.html:673
+msgid "Aide : volume de la musique"
+msgstr "Aide : volume de la musique"
+
+#: templates/menu_animation.html:674
+msgid ""
 "Volume de la musique dans la vidéo, en part du volume du fichier : au-"
 "delà de 100 %, un morceau calme est relevé. « Niveau sonore standard » y "
 "place le curseur ; le déplacer à la main reprend la main."
@@ -21705,11 +21732,11 @@ msgstr ""
 "delà de 100 %, un morceau calme est relevé. « Niveau sonore standard » y "
 "place le curseur ; le déplacer à la main reprend la main."
 
-#: templates/menu_animation.html:678
+#: templates/menu_animation.html:691
 msgid "Aide : niveau sonore standard"
 msgstr "Aide : niveau sonore standard"
 
-#: templates/menu_animation.html:679
+#: templates/menu_animation.html:692
 msgid ""
 "Mesure le niveau moyen du morceau, sans ses silences, et place le curseur"
 " Volume sur ce qui l'amène à un niveau standard, sans jamais le faire "
@@ -21721,19 +21748,19 @@ msgstr ""
 "saturer : vos vidéos sonnent aussi fort, quel que soit le morceau. Tout "
 "le morceau monte ou descend d'un bloc, les passages doux restent doux."
 
-#: templates/menu_animation.html:686
+#: templates/menu_animation.html:699
 msgid "Caler la durée de la vidéo sur celle de la musique"
 msgstr "Caler la durée de la vidéo sur celle de la musique"
 
-#: templates/menu_animation.html:690
+#: templates/menu_animation.html:703
 msgid "Calé sur la musique"
 msgstr "Calé sur la musique"
 
-#: templates/menu_animation.html:693
+#: templates/menu_animation.html:706
 msgid "Différence"
 msgstr "Différence"
 
-#: templates/menu_animation.html:700
+#: templates/menu_animation.html:713
 msgid ""
 "La musique reprend à son point de départ chaque fois qu'elle se termine, "
 "jusqu'à la fin de la vidéo."
@@ -21741,7 +21768,7 @@ msgstr ""
 "La musique reprend à son point de départ chaque fois qu'elle se termine, "
 "jusqu'à la fin de la vidéo."
 
-#: templates/menu_animation.html:705
+#: templates/menu_animation.html:718
 msgid ""
 "La fin de la musique s'efface pendant que son début remonte, au lieu d'un"
 " raccord net."
@@ -21749,19 +21776,19 @@ msgstr ""
 "La fin de la musique s'efface pendant que son début remonte, au lieu d'un"
 " raccord net."
 
-#: templates/menu_animation.html:708
+#: templates/menu_animation.html:721
 msgid "Durée du fondu entre les reprises, en secondes"
 msgstr "Durée du fondu entre les reprises, en secondes"
 
-#: templates/menu_animation.html:719
+#: templates/menu_animation.html:732
 msgid "Le volume de la musique monte progressivement au début de la vidéo."
 msgstr "Le volume de la musique monte progressivement au début de la vidéo."
 
-#: templates/menu_animation.html:722
+#: templates/menu_animation.html:735
 msgid "Durée du fondu d'entrée, en secondes"
 msgstr "Durée du fondu d'entrée, en secondes"
 
-#: templates/menu_animation.html:731
+#: templates/menu_animation.html:744
 msgid ""
 "Le volume de la musique baisse progressivement à la fin de la vidéo, au "
 "lieu d'une coupure nette."
@@ -21769,7 +21796,7 @@ msgstr ""
 "Le volume de la musique baisse progressivement à la fin de la vidéo, au "
 "lieu d'une coupure nette."
 
-#: templates/menu_animation.html:734
+#: templates/menu_animation.html:747
 msgid "Durée du fondu de sortie, en secondes"
 msgstr "Durée du fondu de sortie, en secondes"
 
@@ -26905,7 +26932,7 @@ msgstr "Sauvegarder le thème actif"
 msgid "Autres options d'enregistrement"
 msgstr "Autres options d'enregistrement"
 
-#: templates/menu_style.html:29 templates/menu_style.html:518
+#: templates/menu_style.html:29 templates/menu_style.html:539
 msgid "Enregistrer sous…"
 msgstr "Enregistrer sous…"
 
@@ -27103,11 +27130,19 @@ msgstr "Projection"
 msgid "Globe (vue d'ensemble d'un long voyage)"
 msgstr "Globe (vue d'ensemble d'un long voyage)"
 
-#: templates/menu_style.html:305
+#: templates/menu_style.html:311
+msgid ""
+"Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés"
+" — la caméra et le fond de carte ne sont pas touchés."
+msgstr ""
+"Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés"
+" — la caméra et le fond de carte ne sont pas touchés."
+
+#: templates/menu_style.html:326
 msgid "Clé API Stadia Maps (facultative)"
 msgstr "Clé API Stadia Maps (facultative)"
 
-#: templates/menu_style.html:312
+#: templates/menu_style.html:333
 msgid ""
 "Sans clé, les fonds Toner, Aquarelle, Terrain et Randonnée dépendent "
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
@@ -27117,15 +27152,15 @@ msgstr ""
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
 "(risque d'erreurs 429). Une clé gratuite, créée sur"
 
-#: templates/menu_style.html:312
+#: templates/menu_style.html:333
 msgid ", lève cette dépendance."
 msgstr ", lève cette dépendance."
 
-#: templates/menu_style.html:326
+#: templates/menu_style.html:347
 msgid "Aperçu du flash"
 msgstr "Aperçu du flash"
 
-#: templates/menu_style.html:328
+#: templates/menu_style.html:349
 msgid ""
 "Rejoue le flash en boucle sur quelques caches visibles, sans lancer "
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
@@ -27135,64 +27170,64 @@ msgstr ""
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
 " En mode « Couleurs GC », plusieurs types de caches clignotent ensemble."
 
-#: templates/menu_style.html:386
+#: templates/menu_style.html:407
 msgid "Titre et informations"
 msgstr "Titre et informations"
 
-#: templates/menu_style.html:415 templates/menu_style.html:416
+#: templates/menu_style.html:436 templates/menu_style.html:437
 #: templates/stats_page.html:202
 msgid "Nom du thème"
 msgstr "Nom du thème"
 
-#: templates/menu_style.html:439
+#: templates/menu_style.html:460
 msgid "Confirmer la suppression"
 msgstr "Confirmer la suppression"
 
-#: templates/menu_style.html:440
+#: templates/menu_style.html:461
 msgid "Le fichier sera envoyé à la Corbeille si possible"
 msgstr "Le fichier sera envoyé à la Corbeille si possible"
 
-#: templates/menu_style.html:446
+#: templates/menu_style.html:467
 msgid "Êtes-vous sûr de vouloir supprimer ce thème ?"
 msgstr "Êtes-vous sûr de vouloir supprimer ce thème ?"
 
-#: templates/menu_style.html:464
+#: templates/menu_style.html:485
 msgid "Confirmer la réinitialisation"
 msgstr "Confirmer la réinitialisation"
 
-#: templates/menu_style.html:465 templates/modal_evolution.html:75
+#: templates/menu_style.html:486 templates/modal_evolution.html:75
 msgid "Cette action est définitive"
 msgstr "Cette action est définitive"
 
-#: templates/menu_style.html:471
+#: templates/menu_style.html:492
 msgid "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 msgstr "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 
-#: templates/menu_style.html:493
+#: templates/menu_style.html:514
 msgid "Le thème actif a été modifié"
 msgstr "Le thème actif a été modifié"
 
-#: templates/menu_style.html:499
+#: templates/menu_style.html:520
 msgid "Vous avez des modifications non enregistrées."
 msgstr "Vous avez des modifications non enregistrées."
 
-#: templates/menu_style.html:503
+#: templates/menu_style.html:524
 msgid "Abandonner"
 msgstr "Abandonner"
 
-#: templates/menu_style.html:504
+#: templates/menu_style.html:525
 msgid "Enregistrer et charger"
 msgstr "Enregistrer et charger"
 
-#: templates/menu_style.html:523
+#: templates/menu_style.html:544
 msgid "Thème de destination"
 msgstr "Thème de destination"
 
-#: templates/menu_style.html:524
+#: templates/menu_style.html:545
 msgid "Choisir un thème ou saisir un nouveau nom"
 msgstr "Choisir un thème ou saisir un nouveau nom"
 
-#: templates/menu_style.html:525
+#: templates/menu_style.html:546
 msgid ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
@@ -27200,11 +27235,11 @@ msgstr ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
 
-#: templates/menu_style.html:551
+#: templates/menu_style.html:572
 msgid "Remplacer le thème ?"
 msgstr "Remplacer le thème ?"
 
-#: templates/menu_style.html:552
+#: templates/menu_style.html:573
 msgid "Les réglages enregistrés du thème seront perdus"
 msgstr "Les réglages enregistrés du thème seront perdus"
 
@@ -36735,4 +36770,7 @@ msgstr "Créer la vidéo"
 #~ "Inclinaison 55°, zoom rapproché, suit le"
 #~ " trajet : la caméra est basse "
 #~ "et serre le géocacheur."
+
+#~ msgid "Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet"
+#~ msgstr "Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet"
 

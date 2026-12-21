@@ -3,8 +3,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    CAMERA_PRESETS, CAMERA_PRESET_ORDER, CAMERA_SETTING_DEFAULTS, cameraPresetOf, cameraSettingValues,
+    AMBIANCE_KEYS, CAMERA_KEYS, CAMERA_PRESETS, CAMERA_PRESET_ORDER, CAMERA_SETTING_DEFAULTS, cameraPresetOf, cameraSettingValues,
 } from '../../static/js/survol3d_presets.mjs';
+
+test('caméra et ambiance partitionnent les clés des recettes', () => {
+    // Les deux familles des actions « Valeurs d'usine » couvrent exactement
+    // les clés des recettes, sans recouvrement — ni le fond ni le globe,
+    // hors recettes.
+    assert.deepEqual([...CAMERA_KEYS, ...AMBIANCE_KEYS].sort(), Object.keys(CAMERA_SETTING_DEFAULTS).sort());
+    assert.equal(CAMERA_KEYS.filter((key) => AMBIANCE_KEYS.includes(key)).length, 0);
+});
 
 test('les trois préréglages sont reconnus sur leurs valeurs exactes', () => {
     for (const name of CAMERA_PRESET_ORDER) {

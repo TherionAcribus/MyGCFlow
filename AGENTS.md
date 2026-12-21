@@ -938,7 +938,22 @@ Autres repères :
   n'applique rien : `hillshade` n'en avait pas et la case ne prenait
   effet qu'au prochain autre réglage ou à la réouverture de la vue
   (constat 2026-12-20) ; seuls `prepare` et `hold_tiles`, lus au moment
-  de la lecture, n'en demandent pas. Lecture des réglages numériques (`cameraOptions`)
+  de la lecture, n'en demandent pas. Deux actions « Valeurs d'usine »
+  distinctes écrivent les défauts des recettes (`CAMERA_SETTING_DEFAULTS`)
+  par famille — caméra (`CAMERA_KEYS` : inclinaison, zoom, zoom automatique,
+  orientation, `#btnP3dCameraReset` d'Animation › Caméra) et ambiance
+  (`AMBIANCE_KEYS` : relief, intensité, ombrage, ciel, éclairage,
+  `#btnP3dAmbianceReset` de Style › Cartes) —, deux listes de
+  survol3d_presets.mjs qui partitionnent les clés des recettes (ni le fond
+  ni le globe, hors recettes) : la réinitialisation de l'une ne touche
+  jamais l'autre famille. « Suivre les réglages globaux » (classe commune
+  `.p3d-follow-global`, une instance dans chaque bloc, visibilité
+  synchronisée par `syncFollowGlobalUI` — visible ssi un parcours ouvert
+  porte au moins une surcharge) pose TOUTES les clés artistiques au défaut
+  global courant : revenues exactement au défaut, elles sont élaguées des
+  surcharges par `save()`, qui se vide entièrement — la préférence globale
+  n'est JAMAIS écrite (sémantique inverse des valeurs d'usine : une clé
+  d'usine distincte du défaut global RESTE en surcharge). Lecture des réglages numériques (`cameraOptions`)
   : JAMAIS de repli falsy `Number(v) || défaut` — 0 est une inclinaison
   légitime (vue zénithale) et se faisait remplacer par 62°
   (constat 2026-12-20) — passer par un garde `Number.isFinite`. Course
