@@ -1440,7 +1440,13 @@ export function createParcours3d(deps) {
     // enregistrée est celle du pas du curseur —, en un seul patch, trajectoire
     // reconstruite comme après un ajustement à la main.
     function applyCameraValues(values) {
-        for (const key of CAMERA_KEYS) {
+        // Recette complète (lot 6) : les clés portées par le préréglage —
+        // caméra ET ambiance — sont posées dans leurs contrôles puis relues
+        // (la valeur enregistrée est celle du pas du curseur), en un seul
+        // patch. Les clés absentes de la recette (fond, globe) n'y touchent
+        // pas.
+        const keys = Object.keys(values).filter((key) => CONTROLS[key]);
+        for (const key of keys) {
             const control = CONTROLS[key];
             const input = el(control.id);
             if (!input) continue;
@@ -1448,12 +1454,20 @@ export function createParcours3d(deps) {
             else input.value = String(values[key]);
         }
         const patch = {};
-        for (const key of CAMERA_KEYS) {
+        for (const key of keys) {
             patch[key] = readControl(key);
             syncOutput(key);
         }
         save(patch);
         syncPresetUI();
+        // L'ambiance vaut en lecture comme au repos : posée tout de suite,
+        // la caméra reconstruite ensuite comme pour les réglages à la main.
+        if (keys.some((key) => !CAMERA_KEYS.includes(key))) {
+            applySettings();
+            if (keys.includes('basemap')) syncBasemap();
+            if (keys.includes('terrain') || keys.includes('exaggeration')) computeOverview();
+            if (keys.includes('lighting') || keys.includes('sky')) lastLightQ = -Infinity;
+        }
         rebuildCameraSoon();
     }
 

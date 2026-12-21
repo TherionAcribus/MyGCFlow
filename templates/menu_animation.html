@@ -349,17 +349,18 @@
                             <span class="anim-section-label">{{ _("Caméra 3D") }}{{ parcours_scope_badge() }}</span>
                         </div>
                         <p class="form-hint text-muted mb-2">{{ _("Le fond de carte, le relief et l'ambiance se règlent dans Style › Cartes ; la préparation de l'aperçu dans l'onglet Rythme.") }}</p>
-                        {# Préréglages de la caméra (survol3d_presets.mjs) : un point
-                           de départ, pas un mode — ils posent les quatre réglages
-                           ci-dessous, et tout ajustement qui s'en écarte donne un
-                           style « Personnalisé ». L'état est dérivé des valeurs,
+                        {# Préréglages visuels (survol3d_presets.mjs) : un point
+                           de départ, pas un mode — chacun pose la caméra ET
+                           l'ambiance (relief, ombrage, ciel, éclairage), et tout
+                           ajustement qui s'en écarte donne un style
+                           « Personnalisé ». L'état est dérivé des valeurs,
                            jamais enregistré. #}
                         <span class="form-label" id="labelP3dPresets">{{ _("Style de survol") }}</span>
                         <div class="image-preset-list parcours-3d-preset-list" id="p3dPresets" role="group" aria-labelledby="labelP3dPresets">
                             {% for name, icon, label, desc, hint in [
-                                ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Inclinaison 55°, zoom rapproché, suit le trajet : la caméra est basse et serre le géocacheur.')),
-                                ('cinema', 'ti-movie', _('Cinéma'), _('Équilibré'), _("Inclinaison 62°, zoom moyen, suit le trajet : l'équilibre du survol, réglages par défaut.")),
-                                ('panorama', 'ti-panorama-horizontal', _('Panorama'), _('Haut et large'), _('Inclinaison 70°, zoom large, nord en haut : le paysage plutôt que le chemin, sur une carte stable.'))] %}
+                                ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Caméra basse qui serre le géocacheur (55°, zoom rapproché), relief accentué et ombré, éclairage du soleil.')),
+                                ('cinema', 'ti-movie', _('Cinéma'), _('Équilibré'), _("Inclinaison 62°, zoom moyen, suit le trajet, ambiance par défaut : l'équilibre du survol.")),
+                                ('panorama', 'ti-panorama-horizontal', _('Panorama'), _('Haut et large'), _('Inclinaison 70°, zoom large, nord en haut, relief ombré et lumière stable : le paysage plutôt que le chemin.'))] %}
                             <button type="button" class="btn image-preset-btn" data-p3d-preset="{{ name }}" aria-pressed="false" title="{{ hint }}">
                                 <span class="image-preset-thumb" aria-hidden="true"><i class="ti {{ icon }}"></i></span>
                                 <span class="image-preset-label">{{ label }}</span>

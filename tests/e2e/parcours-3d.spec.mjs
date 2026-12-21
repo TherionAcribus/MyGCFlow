@@ -628,7 +628,7 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
-  test('préréglages caméra : cinéma par défaut, posés d’un clic, personnalisé à la main, réinitialisation', async ({ page, request }) => {
+  test('préréglages visuels : cinéma par défaut, posés d’un clic, personnalisé à la main, réinitialisation', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);
     await createWeekend(request);
@@ -662,6 +662,15 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await page.locator('#p3dPitchOut').textContent()).toContain('70');
     await expect.poll(async () => (await savedParcoursSurvol(request))?.pitch, { timeout: 10_000 }).toBe(70);
     expect((await savedParcoursSurvol(request))?.orientation).toBe('north');
+    // Recette complète (lot 6) : l'ambiance est posée avec la caméra —
+    // relief ombré et exagéré, lumière stable. Les clés revenues au défaut
+    // (relief, ciel) ne figurent pas des surcharges.
+    const panoramaPatch = await savedParcoursSurvol(request);
+    expect(panoramaPatch?.exaggeration).toBe(1.2);
+    expect(panoramaPatch?.hillshade).toBe(true);
+    expect(panoramaPatch?.lighting).toBe(false);
+    expect(panoramaPatch?.terrain).toBe(undefined);
+    expect(panoramaPatch?.sky).toBe(undefined);
 
     // Ajustement à la main qui s'en écarte : plus aucun préréglage enfoncé,
     // la mention « Personnalisé » paraît.

@@ -1,11 +1,14 @@
-// Préréglages de la caméra 3D (page Parcours, vue 3D) : Balade, Cinéma,
+// Préréglages visuels de la vue 3D (page Parcours) : Balade, Cinéma,
 // Panorama. Module pur, sans DOM (tests/js/survol3d_presets.test.mjs).
 //
-// Un préréglage est un point de départ, pas un mode verrouillé : il pose les
-// quatre réglages de la caméra (clés de la préférence `survol3d`), et tout
-// ajustement manuel qui s'en écarte donne un style « Personnalisé » — l'état
-// est toujours DÉRIVÉ des valeurs, jamais enregistré (même convention que le
-// niveau d'animation de Mes poses).
+// Un préréglage est une recette complète, pas un mode verrouillé : il pose
+// les réglages de la caméra ET de l'ambiance (relief, ombrage, ciel,
+// éclairage — clés de la préférence `survol3d`), et tout ajustement manuel
+// qui s'en écarte donne un style « Personnalisé » — l'état est toujours
+// DÉRIVÉ des valeurs, jamais enregistré (même convention que le niveau
+// d'animation de Mes poses). Le fond de carte et le globe n'y figurent pas :
+// le fond est le choix de carte de l'utilisateur, le globe un mode de
+// projection — hors recette.
 
 // Valeurs de la préférence quand une clé n'a jamais été écrite — les mêmes
 // replis que cameraOptions() de parcours_3d.js. Cinéma les porte exactement :
@@ -15,15 +18,28 @@ export const CAMERA_SETTING_DEFAULTS = Object.freeze({
     zoom: 15.5,
     auto_zoom: true,
     orientation: 'follow',
+    terrain: true,
+    exaggeration: 1.0,
+    hillshade: false,
+    sky: true,
+    lighting: true,
 });
 
 export const CAMERA_PRESETS = Object.freeze({
-    // Proche du chemin, immersif : la caméra est basse et serre la tête.
-    balade: Object.freeze({ pitch: 55, zoom: 16.2, auto_zoom: true, orientation: 'follow' }),
+    // Proche du chemin, immersif : la caméra est basse et serre la tête —
+    // le relief est accentué et ombré, il se lit à cette hauteur.
+    balade: Object.freeze({
+        pitch: 55, zoom: 16.2, auto_zoom: true, orientation: 'follow',
+        terrain: true, exaggeration: 1.5, hillshade: true, sky: true, lighting: true,
+    }),
     // Équilibre du survol (les défauts).
     cinema: Object.freeze({ ...CAMERA_SETTING_DEFAULTS }),
-    // Haut et large : le paysage plutôt que le chemin, carte stable au nord.
-    panorama: Object.freeze({ pitch: 70, zoom: 14.6, auto_zoom: true, orientation: 'north' }),
+    // Haut et large, carte stable au nord : lumière stable aussi — les
+    // ombres qui voyagent avec l'heure y distrairaient du paysage.
+    panorama: Object.freeze({
+        pitch: 70, zoom: 14.6, auto_zoom: true, orientation: 'north',
+        terrain: true, exaggeration: 1.2, hillshade: true, sky: true, lighting: false,
+    }),
 });
 
 export const CAMERA_PRESET_ORDER = Object.freeze(['balade', 'cinema', 'panorama']);
@@ -44,10 +60,19 @@ export function cameraSettingValues(values) {
         zoom: num(src.zoom, CAMERA_SETTING_DEFAULTS.zoom),
         auto_zoom: src.auto_zoom !== false,
         orientation: src.orientation === 'north' ? 'north' : 'follow',
+        terrain: src.terrain !== false,
+        exaggeration: num(src.exaggeration, CAMERA_SETTING_DEFAULTS.exaggeration),
+        hillshade: src.hillshade === true,
+        sky: src.sky !== false,
+        lighting: src.lighting !== false,
     };
 }
 
-// Préréglage que portent exactement ces valeurs, ou null (« Personnalisé »).
+// Tolérance de l'exagération : le curseur avance par pas de 0,1.
+const EXAGGERATION_EPSILON = 0.051;
+
+// Préréglage que portent exactement ces valeurs, ou null (« Personnalisé ») —
+// comparaison sur toutes les clés de la recette, caméra comme ambiance.
 export function cameraPresetOf(values) {
     const v = cameraSettingValues(values);
     for (const name of CAMERA_PRESET_ORDER) {
@@ -55,7 +80,12 @@ export function cameraPresetOf(values) {
         if (Math.abs(v.pitch - preset.pitch) <= PITCH_EPSILON
             && Math.abs(v.zoom - preset.zoom) <= ZOOM_EPSILON
             && v.auto_zoom === preset.auto_zoom
-            && v.orientation === preset.orientation) {
+            && v.orientation === preset.orientation
+            && v.terrain === preset.terrain
+            && Math.abs(v.exaggeration - preset.exaggeration) <= EXAGGERATION_EPSILON
+            && v.hillshade === preset.hillshade
+            && v.sky === preset.sky
+            && v.lighting === preset.lighting) {
             return name;
         }
     }

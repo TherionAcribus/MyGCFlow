@@ -35,6 +35,30 @@ test('un écart sur un seul réglage donne un style personnalisé', () => {
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, orientation: 'north' }), null);
 });
 
+test("la dérivation porte sur l'ambiance comme sur la caméra", () => {
+    // Une ambiance écartée du préréglage donne « Personnalisé » — la recette
+    // est complète, pas seulement la caméra.
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, hillshade: true }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, lighting: false }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, terrain: false }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, exaggeration: 2 }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, sky: false }), null);
+    // L'exagération tolère les flottants du curseur (pas de 0,1).
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, exaggeration: 1 + 1e-9 }), 'cinema');
+    // Le fond de carte et le globe ne participent pas : hors recette.
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, basemap: 'ign-photo', globe: true }), 'cinema');
+});
+
+test('les préréglages embarquent une ambiance cohérente', () => {
+    for (const name of CAMERA_PRESET_ORDER) {
+        const preset = CAMERA_PRESETS[name];
+        for (const key of ['terrain', 'hillshade', 'sky', 'lighting']) {
+            assert.equal(typeof preset[key], 'boolean', `${name}.${key}`);
+        }
+        assert.ok(preset.exaggeration >= 0.5 && preset.exaggeration <= 3, `${name} exagération`);
+    }
+});
+
 test('les tolérances suivent les pas des curseurs', () => {
     // Flottants lus du curseur de zoom (pas de 0,1) : pas toujours exacts.
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.balade, zoom: 16.2 + 1e-9 }), 'balade');
@@ -44,7 +68,8 @@ test('les tolérances suivent les pas des curseurs', () => {
 
 test('les clés absentes prennent les replis de la lecture, chaînes comprises', () => {
     assert.deepEqual(cameraSettingValues({}), CAMERA_SETTING_DEFAULTS);
-    assert.deepEqual(cameraSettingValues({ pitch: '55', zoom: '16.2' }), { pitch: 55, zoom: 16.2, auto_zoom: true, orientation: 'follow' });
+    assert.deepEqual(cameraSettingValues({ pitch: '55', zoom: '16.2' }),
+        { ...CAMERA_SETTING_DEFAULTS, pitch: 55, zoom: 16.2 });
     // Zoom 0 ou inclinaison 0 ne sont pas remplacés par le repli : ce sont
     // des réglages légitimes.
     assert.equal(cameraSettingValues({ pitch: 0 }).pitch, 0);
