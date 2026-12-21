@@ -386,15 +386,22 @@ Les fiches (`points.parcours_info`) restent au seul thème.
 | `emphasis` | mise en avant des étapes où un PF a été donné (`favorite`) et des DNF (`dnf`) — détail ci-dessous | Style › Points, rubrique « Mise en avant » |
 | `day_palette` | 2 à 12 couleurs, `DAY_PALETTE` (8) par défaut | Style › Points, sous « Couleur des étapes » (montrée en couleur par journée ou avec le trait par journée) |
 
-**Vue 3D** : aujourd'hui, elle dessine toujours les étapes en pastilles et
-reprend leurs numéros, leurs couleurs par nature ou par journée, la pastille
-creuse des DNF et les couleurs du trait parcouru. `size`, le rendu en icônes
-ou vectoriel, la couleur par type, `play_*`, `emphasis`, `trail_width`,
-`trail_opacity`, `plan_line` et le pointillé différencié des trajets estimés
-restent sans effet en 3D pour l'instant — signalé dans les onglets Style ›
-Points et Trajet quand la vue 3D est active, sans désactiver les réglages
-qui restent ceux de la 2D. Le géocacheur (pictogramme ou point) et les
-habillages (photos, fiches, cartons, panneaux) sont eux bien repris.
+**Vue 3D** : elle dessine toujours les étapes en pastilles et reprend
+leurs numéros, leur taille (`size`), leurs couleurs par nature ou par
+journée et la pastille creuse des DNF. Le trait parcouru suit `trail_width`
+(× 1,5) et `trail_opacity` ; la ligne du plan suit `plan_line` (la couleur
+par journée de la partie à venir demande la ligne pleine — MapLibre ignore
+les dégradés sur les pointillés). En lecture, les états des étapes sont
+fidèles à la 2D : futures invisibles jusqu'à l'atteinte (ou en fondu avec
+l'aperçu), passées atténuées selon `play_past`, anneau de l'étape en cours
+selon `play_current` ; le pointillé différencié des trajets estimés est
+repris sur le trait parcouru. Restent sans effet en 3D pour l'instant : le
+rendu en icônes ou vectoriel, la couleur par type et `emphasis` — signalé
+dans les onglets Style › Points et Trajet quand la vue 3D est active, sans
+désactiver les réglages qui restent ceux de la 2D. Le géocacheur
+(pictogramme ou point) et les habillages (photos, fiches, cartons,
+panneaux) sont eux bien repris — l'aperçu des fiches du studio est projeté
+au repos comme en 2D.
 
 **Mise en avant** (`emphasis`, depuis le 2026-12-07) : un bloc par
 catégorie, `favorite` (étape d'une trouvaille où un PF a été donné,

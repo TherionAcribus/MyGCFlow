@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cleanUp, collectErrors, createWeekend, importFixture, openFromList, openParcoursPage } from './parcours-helpers.mjs';
+import { cleanUp, collectErrors, createWeekend, importFixture, openFromList, openParcoursPage, snapshot } from './parcours-helpers.mjs';
 
 const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
 const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -90,7 +90,9 @@ test.describe('page Parcours, vue 3D', () => {
     expect(on.basemap).toBe('ignOrtho');
     expect(on.terrain).toBe(true);
     expect(on.hostFirst).toBe(true);
-    expect(on.olVisibleLayers).toBe(0);
+    // Aucune couche visible sans la marque de garde : la lecture et le plan
+    // (aperçu des fiches au repos, lot 5) sont seuls légitimement gardés.
+    expect(on.olVisibleUnkeptLayers).toBe(0);
     expect(on.olActiveInteractions).toBe(0);
     expect(on.canvas.width).toBeGreaterThan(100);
     expect(on.canvas.height).toBeGreaterThan(100);
@@ -155,8 +157,11 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(page.locator('#parcours3dPointsNote')).toContainText("propres à la 2D");
     await expect(page.locator('#parcoursStyleSize')).toBeEnabled();
     await page.locator('a[href="#tabParcoursTrail"]').click();
+    // Tout l'onglet Trajet est repris en 3D depuis le lot 5 : la note ne
+    // signale plus rien de propre à la 2D, elle documente ce qui est repris.
     await expect(page.locator('#parcours3dTrailNote')).toBeVisible();
-    await expect(page.locator('#parcours3dTrailNote')).toContainText("propres à la 2D");
+    await expect(page.locator('#parcours3dTrailNote')).toContainText("trajets estimés");
+    await expect(page.locator('#parcours3dTrailNote')).not.toContainText("propres à la 2D");
     await expect(page.locator('#parcoursStyleTrailWidth')).toBeEnabled();
 
     // Export vidéo en vue 3D, rejoint par l'accès rapide : le rendu image
@@ -316,7 +321,7 @@ test.describe('page Parcours, vue 3D', () => {
       layers[i].setVisible(true);
       return i;
     });
-    expect((await view3d(page)).olVisibleLayers).toBe(0);
+    expect((await view3d(page)).olVisibleUnkeptLayers).toBe(0);
     await page.locator('#btnParcours3d').click();
     await expect.poll(async () => (await view3d(page)).active).toBe(false);
     expect(await page.evaluate(async (i) => {
@@ -778,6 +783,113 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).q, { timeout: 20_000 }).not.toBeNull();
     await expect.poll(async () => (await view3d(page)).currentShown).toBe(-1);
     await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
+  test('états passées et futures : fidélité 2D en lecture, atténuation des passées', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Au repos : pas de mode lecture, rendu historique. En lecture à
+    // mi-parcours : mode lecture actif, aucune étape atténuée par défaut
+    // (play_past « normal »).
+    expect((await view3d(page)).stopsPlaying).toBeFalsy();
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, Math.max(2, Math.round(window.getParcoursSnapshot().timeline.quanta / 2))));
+    });
+    await expect.poll(async () => (await view3d(page)).stopsPlaying, { timeout: 20_000 }).toBe(true);
+    expect((await view3d(page)).dimmed).toBe(0);
+    await page.locator('#btnQuickStop').click();
+    await expect.poll(async () => (await view3d(page)).stopsPlaying).toBeFalsy();
+
+    // « Atténuer les étapes passées » : les étapes avant la courante
+    // s'atténuent — sauf la courante.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('#parcoursStylePlayPast').selectOption('dim');
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, Math.max(2, Math.round(window.getParcoursSnapshot().timeline.quanta / 2))));
+    });
+    await expect.poll(async () => (await view3d(page)).dimmed, { timeout: 20_000 }).toBeGreaterThan(0);
+    const snap = await view3d(page);
+    expect(snap.dimmed).toBe(snap.reachedShown);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
+  test('trajets estimés : pointillés différenciés sur le trait parcouru quand le réglage est actif', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    const seekMiddle = () => page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, Math.max(2, Math.round(window.getParcoursSnapshot().timeline.quanta * 0.9))));
+    });
+
+    // Réglage coupé (défaut) : aucun segment différencié, même en fin de
+    // lecture où le trait est bien dessiné.
+    await seekMiddle();
+    await expect.poll(async () => (await view3d(page)).progress, { timeout: 20_000 }).toBeGreaterThan(0.5);
+    expect((await view3d(page)).estimated).toBe(0);
+    await page.locator('#btnQuickStop').click();
+
+    // « Trajets estimés en pointillés » actif : les segments en ligne droite
+    // du trait parcouru sont peints par leur géométrie propre — le week-end
+    // du jeu d'essai n'a que des trajets estimés, tous y passent.
+    await page.locator('#mainTabs a[href="#style"]').click();
+    await page.locator('a[href="#tabParcoursTrail"]').click();
+    await page.locator('#parcoursEstimatedDashed').check();
+    await seekMiddle();
+    await expect.poll(async () => (await view3d(page)).estimated, { timeout: 20_000 }).toBeGreaterThan(0);
+
+    // Début de lecture : avant le premier trajet, aucun segment — la découpe
+    // suit la progression, les segments ne sont pas tous montrés d'emblée.
+    await page.evaluate(async () => {
+      const app = await import('/static/js/index.js');
+      app.seekAnimationToDate(new Date(2000, 0, 1));
+    });
+    await expect.poll(async () => (await view3d(page)).estimated, { timeout: 20_000 }).toBe(0);
+    await page.locator('#btnQuickStop').click();
+    expect(errors).toEqual([]);
+  });
+
+  test('aperçu des fiches : le studio les projette sur la carte 3D au repos', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+
+    // En 2D, le studio Fiches montre l'aperçu au repos : fiches voisines et
+    // cartouche épinglé. Référence avant la bascule.
+    await page.locator('#mainTabs a[href="#style"]').click();
+    await page.locator('a[href="#tabParcoursInfo"]').click();
+    await expect(page.locator('#parcoursInfo')).toBeVisible();
+    await expect.poll(async () => (await snapshot(page)).info?.rest?.preview, { timeout: 20_000 }).not.toBeNull();
+
+    // En 3D : le même aperçu, projeté — la couche du plan reste visible pour
+    // lui alors que ses géographies sont celles de la carte 3D.
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await snapshot(page)).info?.rest?.preview, { timeout: 20_000 }).not.toBeNull();
     expect(errors).toEqual([]);
   });
 

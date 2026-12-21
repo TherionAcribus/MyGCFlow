@@ -103,23 +103,36 @@ La vue 3D elle-même (`survol3d.enabled`) est retenue d'une session à
 l'autre.
 
 **Style du parcours en 3D, aujourd'hui.** Les étapes y sont toujours des
-pastilles : les numéros, les couleurs par nature ou par journée et la
-pastille creuse des DNF sont repris. Les couleurs du trait parcouru suivent
-aussi le thème. En revanche, l'apparence en icônes
-ou points vectoriels, les couleurs par type de cache, les effets de lecture
-(atténuation, aperçu de la suite — l'anneau de l'étape en cours est repris
-depuis le lot 5), la mise en
-avant des PF/DNF et le pointillé différencié des trajets estimés restent
-propres à la 2D pour l'instant. La ligne du plan est reprise depuis le
-lot 5 : aucune, pleine ou en pointillés, épaisseur et transparence de la
-2D, partie à venir aux couleurs du trait (par journée ou mode quand la
-ligne est pleine — en pointillés, MapLibre ignore les dégradés et la
-ligne garde la couleur unique du trait). L'épaisseur et l'opacité du trait parcouru comme la taille des
-pastilles sont reprises depuis le lot 5 — le rendu aux défauts du style est
-inchangé : largeur × 1,5 pour le trait (4,5 px pour le défaut 3), taille
-proportionnelle pour les pastilles (disque et pastille numérotée). Les onglets Style › Points et Style › Trajet le signalent en vue
-3D, sans désactiver ces réglages : ils continuent de régler la vue 2D et sa
-vidéo. Leur harmonisation est un chantier de rendu ultérieur.
+pastilles : les numéros, la taille, les couleurs par nature ou par journée
+et la pastille creuse des DNF sont repris. Le trait parcouru suit le thème
+(couleurs, épaisseur — × 1,5, soit 4,5 px pour le défaut 3 —, opacité) et la
+ligne du plan est reprise : aucune, pleine ou en pointillés, épaisseur et
+transparence de la 2D, partie à venir aux couleurs du trait (par journée ou
+mode quand la ligne est pleine — en pointillés, MapLibre ignore les dégradés
+et la ligne garde la couleur unique du trait).
+
+**Lecture.** Comme en 2D, les étapes futures sont invisibles et paraissent
+quand la tête les atteint (l'aperçu de la suite les garde visibles en fondu),
+les étapes passées s'atténuent selon le réglage « Étapes passées » et l'étape
+en cours porte un anneau à la couleur de sa pastille (sans la pulsation de la
+2D pour l'instant). Les trajets estimés — segments en ligne droite, sans
+chemin réel — sont peints en pointillés différenciés sur le trait parcouru
+quand le réglage est actif : le trait plein s'y évide et le pointillé est
+rendu par une géométrie propre découpée à la progression, MapLibre ignorant
+les dégradés sur les lignes en pointillés. Au repos, rien de tout cela : le
+parcours est montré en entier.
+
+**Aperçu des fiches.** Au repos, l'onglet Style › Fiches montre son aperçu
+projeté sur la carte 3D comme en 2D — fiches voisines et cartouche épinglé
+suivent les mouvements de la caméra. La couche du plan, gardée visible pour
+lui, n'y dessine plus aucune géographie (étapes, trajets et piles sont ceux
+de la carte 3D) ; en lecture, les fiches étaient déjà projetées avec les
+autres habillages.
+
+Restent propres à la 2D pour l'instant : l'apparence en icônes ou points
+vectoriels, les couleurs par type de cache et la mise en avant des PF/DNF.
+Les onglets Style › Points et Style › Trajet le signalent en vue 3D, sans
+désactiver ces réglages : ils continuent de régler la vue 2D et sa vidéo.
 
 ## Fonds de carte et réseau
 

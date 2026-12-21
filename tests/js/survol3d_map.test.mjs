@@ -1,7 +1,7 @@
 // Survol 3D : expressions du trait parcouru (static/js/survol3d_map.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coloredProgressGradient, progressGradient } from '../../static/js/survol3d_map.js';
+import { coloredProgressGradient, maskedProgressGradient, progressGradient } from '../../static/js/survol3d_map.js';
 
 const T = 'rgba(0, 0, 0, 0)';
 
@@ -16,6 +16,32 @@ test('trait par trajet : couleurs aux débuts des trajets, coupé à la progress
     assert.deepEqual(coloredProgressGradient(stops, 0.5), ['step', ['line-progress'], '#a', 0.3, '#b', 0.5, T]);
     assert.deepEqual(coloredProgressGradient(stops, 1), ['step', ['line-progress'], '#a', 0.3, '#b', 0.6, '#c', 1, T]);
     assert.deepEqual(coloredProgressGradient(stops, 0.1), ['step', ['line-progress'], '#a', 0.1, T]);
+});
+
+test('trait évidé aux segments estimés : transparent dedans, couleur dehors, coupé à la progression', () => {
+    const stops = [{ at: 0, color: '#a' }, { at: 0.4, color: '#b' }];
+    const spans = [[0.2, 0.3], [0.5, 0.6]];
+    // Couleur #a jusqu'au premier segment, transparent dedans, #a reprend,
+    // #b à son seuil, transparent dans le second segment, #b reprend,
+    // transparent après la progression.
+    assert.deepEqual(maskedProgressGradient(stops, spans, 0.8),
+        ['step', ['line-progress'], '#a', 0.2, T, 0.3, '#a', 0.4, '#b', 0.5, T, 0.6, '#b', 0.8, T]);
+    // Segment entamé par la progression : la tranche au-delà n'apparaît pas.
+    assert.deepEqual(maskedProgressGradient(stops, spans, 0.55),
+        ['step', ['line-progress'], '#a', 0.2, T, 0.3, '#a', 0.4, '#b', 0.5, T]);
+    // Progression avant tout segment : rendu identique au dégradé simple.
+    assert.deepEqual(maskedProgressGradient(stops, spans, 0.1),
+        ['step', ['line-progress'], '#a', 0.1, T]);
+    // Seuils strictement croissants dans tous les cas.
+    for (const p of [0.25, 0.3, 0.45, 1]) {
+        const expr = maskedProgressGradient(stops, spans, p);
+        const seuils = expr.slice(3).filter((v) => typeof v === 'number');
+        for (let i = 1; i < seuils.length; i++) assert.ok(seuils[i] > seuils[i - 1]);
+    }
+    // Tranches consécutives transparentes fusionnées : segment filant au-delà
+    // de la progression — une seule bascule à transparent.
+    const expr = maskedProgressGradient(stops, [[0.1, 1]], 0.5);
+    assert.deepEqual(expr, ['step', ['line-progress'], '#a', 0.1, T]);
 });
 
 test('trajets de longueur nulle : seuils toujours strictement croissants', () => {

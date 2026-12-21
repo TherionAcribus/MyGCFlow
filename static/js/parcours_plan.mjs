@@ -74,6 +74,10 @@ export function createParcoursPlan(deps) {
                 source: new ol.source.Vector(),
                 zIndex: LAYER_Z_INDEX,
                 style: (feature) => {
+                    // Vue 3D : étapes, trajets et piles sont rendus par la
+                    // carte 3D — la couche ne porte plus que l'aperçu des
+                    // fiches de son postrender (lot 5).
+                    if (deps.is3d?.() === true) return null;
                     const role = feature.get('role');
                     if (role === 'track') return paints.trackStyle;
                     if (role === 'planned') return plannedStyle();
@@ -97,6 +101,9 @@ export function createParcoursPlan(deps) {
                 },
             });
             parcoursLayer.set('name', 'parcours');
+            // Gardée visible en vue 3D pour l'aperçu des fiches au repos —
+            // ses géographies y sont neutralisées par le style ci-dessus.
+            parcoursLayer.set('survol3dKeep', true);
             parcoursLayer.on('postrender', drawRestInfo);
         }
         if (!map.getLayers().getArray().includes(parcoursLayer)) map.addLayer(parcoursLayer);

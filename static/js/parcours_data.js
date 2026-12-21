@@ -2337,6 +2337,7 @@ const view3d = createParcours3d({
     getMap: () => pkg.getMap?.(),
     getState: () => ({ timeline, ordered, msPerQuantum: playMsPerDay }),
     getStyle: () => stopStyle(),
+    getPlayback: () => playback,
     // Couleur de chaque trajet du trait, comme la lecture 2D.
     legColor: (k) => playDraw.legTrailColor(k),
     saveSettings: saveSettingsPatch,
@@ -2379,6 +2380,7 @@ const planMap = createParcoursPlan({
     saveOverrides, placeById, updatePlace, pushHistory, deletePlace,
     openStopDetails, adjustmentsLocked,
     exit3d: () => { if (view3d.active()) void view3d.setEnabled(false); },
+    is3d: () => view3d.active(),
     closeDetailsExcept,
     getMap: () => pkg.getMap?.(),
     hidePopup: () => pkg.hideMapPopup?.(),

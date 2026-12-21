@@ -93,6 +93,47 @@ export function coloredProgressGradient(stops, progress) {
     return expr;
 }
 
+// Trait parcouru ÉVIDÉ aux segments estimés (lot 5) : la couleur — unique
+// ou par trajet — vaut hors des segments `spans` ([début, fin] en part du
+// trait) et jusqu'à `progress` ; transparente dedans comme après. Les
+// segments estimés sont repeints en pointillés par la géométrie propre du
+// calque `done-est` — MapLibre ignore les dégradés sur les pointillés.
+export function maskedProgressGradient(stops, spans, progress) {
+    const T = 'rgba(0, 0, 0, 0)';
+    const p = Math.max(progress, 1e-9);
+    const colorAt = (x) => {
+        let color = stops[0]?.color || '#00b8d4';
+        for (const stop of stops) {
+            if (stop.at <= x) color = stop.color;
+            else break;
+        }
+        return color;
+    };
+    const inSpan = (x) => spans.some(([a, b]) => x >= a && x < b);
+    // Toutes les positions où la couleur peut changer : débuts de couleur,
+    // bornes des segments estimés, progression.
+    const cuts = new Set([0, p]);
+    for (const stop of stops) if (stop.at > 0 && stop.at < p) cuts.add(stop.at);
+    for (const [a, b] of spans) {
+        if (a > 0 && a < p) cuts.add(a);
+        if (b > 0 && b < p) cuts.add(b);
+    }
+    const sorted = [...cuts].sort((x, y) => x - y);
+    // Couleur de chaque tranche lue en son milieu ; les tranches consécutives
+    // de même couleur fusionnent — seuils strictement croissants exigés.
+    const expr = ['step', ['line-progress'], T];
+    for (let i = 0; i < sorted.length; i++) {
+        const start = sorted[i];
+        if (start >= p) break;
+        const end = Math.min(sorted[i + 1] ?? 1, p);
+        const color = inSpan((start + end) / 2) ? T : colorAt((start + end) / 2);
+        if (i === 0) expr[2] = color;
+        else if (color !== expr[expr.length - 1]) expr.push(start, color);
+    }
+    if (p < 1 && expr[expr.length - 1] !== T) expr.push(p, T);
+    return expr;
+}
+
 // Trait à venir en plusieurs couleurs : transparent avant `progress`, puis
 // la couleur courante à la progression et celles des trajets suivants —
 // miroir de coloredProgressGradient pour la ligne du plan (lot 5).
@@ -152,6 +193,7 @@ function style(def, { trailColor }) {
             demShade: { type: 'raster-dem', tiles: [TERRAIN_TILES], tileSize: 256, maxzoom: 15, encoding: 'terrarium' },
             tint: { type: 'geojson', data: WORLD },
             route: { type: 'geojson', data: EMPTY_LINE, lineMetrics: true },
+            'route-est': { type: 'geojson', data: EMPTY },
             stops: { type: 'geojson', data: EMPTY },
             head: { type: 'geojson', data: EMPTY },
         },
@@ -169,6 +211,11 @@ function style(def, { trailColor }) {
             // MapLibre à chaque image.
             { id: 'done-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 8, 'line-gradient': progressGradient('#ffffff', 0) } },
             { id: 'done', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.5, 'line-gradient': progressGradient(trailColor, 0) } },
+            // Segments estimés du trait parcouru, en pointillés différenciés
+            // (réglage de lecture, comme la 2D) : géométrie propre découpée
+            // à la progression — les dégradés sont ignorés sur les pointillés.
+            // Sans liseré dédié : celui du trait plein court dessous.
+            { id: 'done-est', type: 'line', source: 'route-est', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4.5, 'line-color': ['coalesce', ['get', 'color'], trailColor], 'line-dasharray': [2.5, 2] } },
             // Étapes : pastilles numérotées en images (aucun serveur de
             // glyphes), couleurs du thème ; lieux et bases en petit disque.
             // Anneau de l'étape en cours de lecture (`play_current` du style,
@@ -193,13 +240,17 @@ function style(def, { trailColor }) {
                     'circle-stroke-color': '#ffffff',
                     'circle-stroke-width': 1.5,
                     'circle-pitch-alignment': 'viewport',
+                    'circle-opacity-transition': { duration: 400 },
                     'circle-opacity': ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.75],
                 },
             },
             {
                 id: 'stop-numbers', type: 'symbol', source: 'stops', filter: ['has', 'icon'],
                 layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' },
-                paint: { 'icon-opacity': ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.7] },
+                paint: {
+                    'icon-opacity-transition': { duration: 400 },
+                    'icon-opacity': ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.7],
+                },
             },
             { id: 'head', type: 'circle', source: 'head', paint: { 'circle-radius': 9, 'circle-color': '#e03131', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'viewport' } },
         ],
@@ -242,6 +293,9 @@ export function createSurvolMap(container, {
     if (onError) map.on('error', onError);
     let trailColorNow = trailColor;
     let trailStops = null;
+    // Segments estimés ([début, fin] en part du trait) évidés du trait plein
+    // — null hors lecture ou réglage coupé.
+    let estSpans = null;
 
     const api = {
         map,
@@ -290,9 +344,12 @@ export function createSurvolMap(container, {
 
         setProgress(progress) {
             map.setPaintProperty('done-casing', 'line-gradient', progressGradient('#ffffff', progress));
-            map.setPaintProperty('done', 'line-gradient', trailStops && trailStops.length > 1
-                ? coloredProgressGradient(trailStops, progress)
-                : progressGradient(trailColorNow, progress));
+            const multi = trailStops && trailStops.length > 1;
+            map.setPaintProperty('done', 'line-gradient', estSpans?.length
+                ? maskedProgressGradient(multi ? trailStops : [{ at: 0, color: trailColorNow }], estSpans, progress)
+                : multi
+                    ? coloredProgressGradient(trailStops, progress)
+                    : progressGradient(trailColorNow, progress));
             // Ligne du plan : la partie à venir prend la couleur du trait —
             // par journée ou mode quand le style en tient compte (lot 5).
             map.setPaintProperty('route', 'line-gradient', futureGradient(trailStops, progress, trailColorNow));
@@ -301,6 +358,17 @@ export function createSurvolMap(container, {
         // Couleurs du trait par trajet ([{ at, color }]), ou null : une seule.
         setTrailStops(stops) {
             trailStops = Array.isArray(stops) && stops.length > 1 ? stops : null;
+        },
+
+        // Trajets estimés (lot 5) : `spans` évide le trait plein aux segments
+        // estimés (dégradé, ligne pleine) ; `features` porte leur géométrie
+        // découpée à la progression pour le calque en pointillés.
+        setEstimatedSpans(spans) {
+            estSpans = spans;
+        },
+
+        setEstimatedDone(features) {
+            map.getSource('route-est').setData({ type: 'FeatureCollection', features: features || [] });
         },
 
         // Épaisseur, opacité du trait parcouru et taille des pastilles,
@@ -314,6 +382,8 @@ export function createSurvolMap(container, {
             map.setPaintProperty('done-casing', 'line-width', done + 3.5);
             map.setPaintProperty('done', 'line-opacity', opacity / 100);
             map.setPaintProperty('done-casing', 'line-opacity', opacity / 100);
+            map.setPaintProperty('done-est', 'line-width', done);
+            map.setPaintProperty('done-est', 'line-opacity', opacity / 100);
             map.setPaintProperty('stops', 'circle-radius', Math.max(2, stopSize * 5 / 11));
             map.setPaintProperty('stop-ring', 'circle-radius', Math.max(2, stopSize * 5 / 11) + 4);
             map.setLayoutProperty('stop-numbers', 'icon-size', Math.max(0.4, stopSize / 11));
@@ -356,6 +426,32 @@ export function createSurvolMap(container, {
         // Anneau de l'étape en cours : un index à la fois (lot 5).
         setCurrent(index, on) {
             map.setFeatureState({ source: 'stops', id: index }, { current: on });
+        },
+
+        // Atténuation d'une étape passée (`play_past` du style, lot 5).
+        setDimmed(index, on) {
+            map.setFeatureState({ source: 'stops', id: index }, { dim: on });
+        },
+
+        // En lecture, la 3D suit la 2D : les étapes futures sont invisibles
+        // et réapparaissent en fondu à l'atteinte — visibles en fondu si
+        // l'aperçu est activé —, les passées s'atténuent selon `dim` (lot 5).
+        // Au repos, le rendu historique : toutes visibles, futures atténuées.
+        setStopsPlayback(playing, preview) {
+            const circle = playing
+                ? ['case',
+                    ['boolean', ['feature-state', 'dim'], false], 0.35,
+                    ['boolean', ['feature-state', 'reached'], false], 1,
+                    preview ? 0.75 : 0]
+                : ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.75];
+            const icon = playing
+                ? ['case',
+                    ['boolean', ['feature-state', 'dim'], false], 0.35,
+                    ['boolean', ['feature-state', 'reached'], false], 1,
+                    preview ? 0.7 : 0]
+                : ['case', ['boolean', ['feature-state', 'reached'], false], 1, 0.7];
+            map.setPaintProperty('stops', 'circle-opacity', circle);
+            map.setPaintProperty('stop-numbers', 'icon-opacity', icon);
         },
 
         clearReached() {

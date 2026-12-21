@@ -95,6 +95,10 @@ export function createParcours3d(deps) {
     let headShown = null;
     let reachedShown = -1;
     let currentShown = -1;
+    let stopsPlaying = false;
+    let dimReachedShown = -1;
+    let dimDayShown = -2;
+    let dimRuleShown = '';
     let lastLightQ = -Infinity;
     // Ralentissement de l'aperçu (zones vides) et préparation de la carte.
     let rate = 1;
@@ -405,6 +409,86 @@ export function createParcours3d(deps) {
         }));
     }
 
+    // Trajets estimés en pointillés différenciés (lot 5) — réglage de
+    // lecture `estimated_dashed`, comme la 2D : les segments du trait
+    // parcouru sans chemin réel (interpolation droite) sont évidés du trait
+    // plein et repeints en pointillés par une géométrie propre, découpée à
+    // la progression (MapLibre ignore les dégradés sur les pointillés).
+    // Mémoïsée sur la chronologie et le style — les couleurs par journée
+    // ou mode en dépendent.
+    let estCache = null;
+    let estShown = null;
+    function estimatedLegs() {
+        if (!data?.trail.total || deps.getPlayback?.().estimated_dashed !== true) return null;
+        if (estCache && estCache.data === data && estCache.style === styleShown) return estCache.legs;
+        const multi = trailStopsShown && trailStopsShown.length > 1;
+        const legs = [];
+        data.timeline.legs.forEach((leg, k) => {
+            if (leg.path && leg.path.length >= 2) return;
+            const i0 = data.trail.legStart[k];
+            const i1 = data.trail.legStart[k + 1] ?? data.trail.points.length - 1;
+            if (i1 <= i0 || !(data.trail.total > 0)) return;
+            legs.push({
+                i0, i1,
+                at: data.trail.merc[i0] / data.trail.total,
+                end: data.trail.merc[i1] / data.trail.total,
+                color: multi ? (deps.legColor?.(k) || trailColor()) : trailColor(),
+            });
+        });
+        estCache = { data, style: styleShown, legs: legs.length ? legs : null };
+        return estCache.legs;
+    }
+
+    // Portion parcourue du segment `leg` à la fraction `f` (0..1) de sa
+    // longueur — les points du trait, élagués au dernier point intermédiaire.
+    function estimatedFeature(leg, f) {
+        const { points, merc } = data.trail;
+        const target = merc[leg.i0] + (merc[leg.i1] - merc[leg.i0]) * f;
+        const coords = [points[leg.i0]];
+        for (let i = leg.i0; i < leg.i1; i++) {
+            if (merc[i + 1] < target) {
+                coords.push(points[i + 1]);
+                continue;
+            }
+            const span = merc[i + 1] - merc[i];
+            const g = span > 0 ? (target - merc[i]) / span : 1;
+            coords.push(g >= 1
+                ? points[i + 1]
+                : [points[i][0] + (points[i + 1][0] - points[i][0]) * g, points[i][1] + (points[i + 1][1] - points[i][1]) * g]);
+            break;
+        }
+        return { type: 'Feature', properties: { color: leg.color }, geometry: { type: 'LineString', coordinates: coords } };
+    }
+
+    // À chaque image : géométrie des segments estimés déjà parcourus,
+    // mémoïsée sur son contenu — rien n'est renvoyé tant qu'elle est stable.
+    function syncEstimated(progress) {
+        const legs = estimatedLegs();
+        if (!legs) {
+            if (estShown !== null) {
+                estShown = null;
+                survolMap.setEstimatedSpans(null);
+                survolMap.setEstimatedDone([]);
+            }
+            return;
+        }
+        const spans = legs.map((l) => [l.at, l.end]);
+        if (estShown === null) survolMap.setEstimatedSpans(spans);
+        const features = [];
+        let key = '';
+        for (const leg of legs) {
+            if (progress <= leg.at) break;
+            const f = progress >= leg.end ? 1 : (progress - leg.at) / (leg.end - leg.at);
+            if (f <= 0) continue;
+            key += `${leg.i0}:${f >= 1 ? 1 : f.toFixed(4)};`;
+            features.push(estimatedFeature(leg, f));
+        }
+        if (key !== estShown) {
+            estShown = key;
+            survolMap.setEstimatedDone(features);
+        }
+    }
+
     // Épaisseur, opacité et taille reprises du style (lot 5) — les couleurs
     // et numéros le sont depuis l'origine.
     function applyAppearance() {
@@ -427,6 +511,7 @@ export function createParcours3d(deps) {
         survolMap.setStops(data.stops);
         reachedShown = -1;
         currentShown = -1;
+        estShown = null;
         trailStopsShown = trailStops();
         survolMap.setTrailStops(trailStopsShown);
         survolMap.setTrail(data.trail.points, trailColor());
@@ -567,6 +652,12 @@ export function createParcours3d(deps) {
         // identité, cf. stopStyle).
         if (deps.getStyle() !== styleShown) refreshStyle();
         if (!camera) camera = createFollowCamera(data.source, fullCameraOptions());
+        if (!stopsPlaying) {
+            // Fidélité 2D (lot 5) : en lecture, les étapes futures sont
+            // invisibles sauf aperçu activé, les passées atténuables.
+            survolMap.setStopsPlayback(true, deps.getStyle().play_preview);
+            stopsPlaying = true;
+        }
         lastFrame = { q, leadMs, msPerDay };
         const k = data.source.msPerQuantum / 1000;
         const t = q * k + (Number(leadMs) || 0) / 1000;
@@ -606,11 +697,12 @@ export function createParcours3d(deps) {
             progressShown = progress;
             survolMap.setProgress(progress);
         }
+        syncEstimated(progress);
         // Géocacheur : peint par le calque 2D de la page, dans le style du
         // thème, à sa place projetée (projector) — pas par la carte 3D.
         const head = inIntro ? null : data.source.sample(t);
         headShown = head ? [head.lon, head.lat] : null;
-        syncReached(inIntro ? -1 : reachedIndex(data.timeline, q));
+        syncReached(inIntro ? -1 : reachedIndex(data.timeline, q), q);
         syncLighting(q);
         // Rendu tout de suite, dans l'image d'OpenLayers en cours : les
         // calques 2D (géocacheur, fiches, photos) sont projetés avec cette
@@ -623,14 +715,33 @@ export function createParcours3d(deps) {
         return true;
     }
 
-    function syncReached(reached) {
+    function syncReached(reached, q = null) {
         if (reached < reachedShown) {
             survolMap.clearReached();
             reachedShown = -1;
             currentShown = -1;
+            dimReachedShown = -1;
+            dimDayShown = -2;
+            dimRuleShown = '';
         }
         for (let i = reachedShown + 1; i <= reached; i++) survolMap.setReached(i, true);
         reachedShown = Math.max(reachedShown, reached);
+        // Atténuation des étapes passées (`play_past`, lot 5) : 'dim' toutes,
+        // 'dim_days' hors journée en cours. Revue quand une étape est
+        // atteinte ou que la journée change — jamais à chaque image.
+        const rule = deps.getStyle().play_past || 'normal';
+        const day = q != null ? timelineStateAt(data.timeline, q)?.day ?? -1 : -1;
+        if (reached !== dimReachedShown || day !== dimDayShown || rule !== dimRuleShown) {
+            // La boucle court sur les étapes un jour atténuées aussi : un
+            // retour à « normal » en cours de lecture les retire.
+            for (let i = 0; i <= Math.max(reached, dimReachedShown); i++) {
+                const dim = rule !== 'normal' && i < reached && (rule === 'dim' || (data.timeline.stops[i]?.day ?? -1) !== day);
+                survolMap.setDimmed(i, dim);
+            }
+            dimReachedShown = reached;
+            dimDayShown = day;
+            dimRuleShown = rule;
+        }
         // Anneau de l'étape en cours (play_current du style, lot 5) : la
         // dernière atteinte — aucune avant la première ni hors lecture.
         const target = reached >= 0 && deps.getStyle().play_current ? reached : -1;
@@ -666,6 +777,19 @@ export function createParcours3d(deps) {
         survolMap.setHead(null);
         survolMap.clearReached();
         reachedShown = -1;
+        currentShown = -1;
+        dimReachedShown = -1;
+        dimDayShown = -2;
+        dimRuleShown = '';
+        if (stopsPlaying) {
+            survolMap.setStopsPlayback(false);
+            stopsPlaying = false;
+        }
+        if (estShown !== null) {
+            estShown = null;
+            survolMap.setEstimatedSpans(null);
+            survolMap.setEstimatedDone([]);
+        }
         survolMap.setTint(null, false);
         survolMap.setSky(null, settings().sky !== false);
         showOverview();
@@ -994,6 +1118,10 @@ export function createParcours3d(deps) {
                 restoreOl = setOlAside(olMap);
                 basemapShown = resolvedBasemap();
                 survolMap.map.on('move', trackPopupAnchor);
+                // Les calques 2D gardés en vue 3D (aperçu des fiches au
+                // repos, habillages en lecture) suivent la caméra : leur
+                // projection change à chaque mouvement.
+                survolMap.map.on('move', () => deps.getMap()?.render());
                 bindLook();
                 await survolMap.ready;
                 applySettings();
@@ -1624,6 +1752,10 @@ export function createParcours3d(deps) {
                 quality: map ? { ratio: map.getPixelRatio(), screen: qualityScreen || null, fps: qualityAdapter?.fps() ?? null } : null,
                 canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height, cssWidth: map.getCanvas().clientWidth, cssHeight: map.getCanvas().clientHeight } : null,
                 olVisibleLayers: olMap ? olMap.getLayers().getArray().filter((l) => l.getVisible()).length : null,
+                // Couches visibles SANS la marque `survol3dKeep` — l'invariant
+                // de la vue : zéro (les gardées sont la lecture et le plan,
+                // ce dernier pour l'aperçu des fiches au repos).
+                olVisibleUnkeptLayers: olMap ? olMap.getLayers().getArray().filter((l) => l.getVisible() && !l.get('survol3dKeep')).length : null,
                 olActiveInteractions: olMap ? olMap.getInteractions().getArray().filter((i) => i.getActive()).length : null,
                 hostFirst: Boolean(host && host.parentElement?.firstElementChild === host),
                 playing: Boolean(lastFrame),
@@ -1633,6 +1765,14 @@ export function createParcours3d(deps) {
                 progress: progressShown,
                 reachedShown,
                 currentShown,
+                stopsPlaying,
+                // Segments estimés actuellement peints en pointillés (lot 5).
+                estimated: estShown !== null && estShown !== '' ? estShown.split(';').filter(Boolean).length : 0,
+                // Étapes passées atténuées (vérité terrain, lot 5) — lecture
+                // des états de features, coûteux : relevé de test seulement.
+                dimmed: map?.getSource('stops') && data
+                    ? data.timeline.stops.filter((_, i) => map.getFeatureState({ source: 'stops', id: i })?.dim === true).length
+                    : null,
                 head: headShown,
                 headPx: map && headShown ? map.project(headShown) : null,
                 // Étapes projetées sur la carte 3D (px CSS), relief compris.
