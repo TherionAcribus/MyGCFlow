@@ -5892,6 +5892,35 @@ body.parcours-photo-dragging * {
 .map-card.is-unavailable .map-card-label {
     color: var(--color-text-muted, #6c757d);
 }
+/* Vignettes de la galerie des fonds de la vue 3D (lot 8) : un span
+   .p3d-thumb remplace l'<img> statique des cartes 2D — la ou les tuiles
+   d'échantillon y sont posées à l'init (parcours_3d.js, URLs de
+   survol3d_thumbs.mjs). 'auto' compose ses deux fonds côte à côte :
+   photos IGN à gauche, Outdoors à droite, séparés d'un liseré. */
+.p3d-thumb {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-surface-alt, #e8e8e8);
+}
+.p3d-thumb > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.p3d-thumb > img.p3d-thumb-left {
+    width: 50%;
+    object-position: left center;
+}
+.p3d-thumb > img.p3d-thumb-right {
+    left: 50%;
+    width: 50%;
+    object-position: right center;
+    border-left: 2px solid var(--color-surface);
+}
+
 .map-card.is-unavailable:hover {
     border-color: var(--color-border);
     box-shadow: none;

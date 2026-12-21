@@ -27,6 +27,7 @@ import {
 import { createQualityAdapter } from './survol3d_quality.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
+import { thumbTiles } from './survol3d_thumbs.mjs';
 import { showToast } from './notifications.js';
 import { makeDebouncedSettingsSaver } from './settings_api.mjs';
 
@@ -1507,6 +1508,7 @@ export function createParcours3d(deps) {
             syncOutput(key);
         }
         syncPresetUI();
+        syncBasemapGallery();
         syncTerrainDependents();
     }
 
@@ -1518,6 +1520,49 @@ export function createParcours3d(deps) {
     // écarte la vide et fait paraître la mention « Personnalisé ».
     // CAMERA_KEYS et AMBIANCE_KEYS — les familles des actions « Valeurs
     // d'usine » — viennent du module des recettes, qu'elles partitionnent.
+
+    // --- Galerie des fonds (lot 8) ---------------------------------------------
+    //
+    // Cartes à vignettes du bloc Cartes 3D (templates/menu_style.html), dans
+    // le langage des cartes 2D. Le select #p3dBasemap, masqué, reste l'état
+    // lu par readControl/save et piloté par les contrôles génériques : les
+    // cartes ne font que l'écrire puis émettre son change — toute la chaîne
+    // (enregistrement, surcharge, carte) est celle du réglage à la main.
+
+    // Tuiles d'échantillon posées une fois à l'init : le même carreau pour
+    // tous les fonds (survol3d_thumbs.mjs) les rend directement comparables.
+    // 'auto' compose ses deux fonds côte à côte. La clé Stadia est lue à
+    // l'instant de la pose — la changer en cours de session n'y est pas
+    // repassée, la vignette se contente du cache (la carte, elle, la relit
+    // à chaque fond posé).
+    function composeBasemapThumbs() {
+        const stadiaKey = (window.userSettings?.stadia_api_key || '').trim();
+        for (const holder of document.querySelectorAll('[data-p3d-thumb]')) {
+            const urls = thumbTiles(holder.dataset.p3dThumb, { stadiaKey });
+            if (!urls.length) continue;
+            holder.textContent = '';
+            urls.forEach((url, i) => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = '';
+                img.loading = 'lazy';
+                if (urls.length === 2) img.className = i === 0 ? 'p3d-thumb-left' : 'p3d-thumb-right';
+                holder.appendChild(img);
+            });
+        }
+    }
+
+    // La carte du fond porté par le select est enfoncée, les autres vides —
+    // appelée partout où les contrôles sont (ré)écrits, comme syncPresetUI.
+    function syncBasemapGallery() {
+        const input = el('p3dBasemap');
+        if (!input) return;
+        for (const btn of document.querySelectorAll('.p3d-basemap-card')) {
+            const pressed = btn.dataset.p3dBasemap === input.value;
+            btn.classList.toggle('is-selected', pressed);
+            btn.setAttribute('aria-pressed', String(pressed));
+        }
+    }
 
     function syncPresetUI() {
         const match = cameraPresetOf(settings());
@@ -1555,6 +1600,7 @@ export function createParcours3d(deps) {
         }
         save(patch);
         syncPresetUI();
+        syncBasemapGallery();
         syncTerrainDependents();
         // L'ambiance vaut en lecture comme au repos : posée tout de suite,
         // la caméra reconstruite ensuite comme pour les réglages à la main.
@@ -1743,6 +1789,18 @@ export function createParcours3d(deps) {
             event.currentTarget.blur();
             applyCameraValues(factoryValues(AMBIANCE_KEYS));
         });
+        // Galerie des fonds : la carte écrit le select masqué et émet son
+        // change — la chaîne de réglage (save, syncBasemap, préréglages) est
+        // celle du réglage à la main, la carte ne double rien.
+        for (const btn of document.querySelectorAll('.p3d-basemap-card')) {
+            btn.addEventListener('click', () => {
+                btn.blur();
+                const input = el('p3dBasemap');
+                if (!input || input.value === btn.dataset.p3dBasemap) return;
+                input.value = btn.dataset.p3dBasemap;
+                input.dispatchEvent(new Event('change'));
+            });
+        }
         // « Suivre les réglages globaux » : toutes les clés artistiques sont
         // posées aux valeurs du défaut global courant — revenues exactement
         // au défaut, elles sont retirées des surcharges par save(), qui se
@@ -1765,6 +1823,7 @@ export function createParcours3d(deps) {
             event.currentTarget.blur();
             realignLook();
         });
+        composeBasemapThumbs();
         showSettings();
         for (const [key, control] of Object.entries(CONTROLS)) {
             const input = el(control.id);
@@ -1775,6 +1834,7 @@ export function createParcours3d(deps) {
                 // Ajustement à la main : l'état des préréglages est dérivé —
                 // il suit toute valeur qui s'écarte des leurs.
                 syncPresetUI();
+        syncBasemapGallery();
                 // Relief coupé ou rallumé à la main : l'intensité suit —
                 // avant le garde-fou de la carte, l'état du contrôle ne
                 // dépend que de la case.

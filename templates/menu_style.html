@@ -252,20 +252,76 @@
                             <h6 class="gc-section-title">
                                 <i class="ti ti-cube text-muted me-1"></i>{{ _("Cartes de la vue 3D") }}{{ parcours_scope_badge() }}
                             </h6>
-                            <div class="row g-2">
-                                <div class="col-12 col-md-6">
-                                    <label class="form-label" for="p3dBasemap">{{ _("Fond de carte") }}</label>
-                                    <select id="p3dBasemap" class="form-select form-select-sm">
-                                        <option value="auto">{{ _("Automatique (photos IGN en France, Stadia Outdoors ailleurs)") }}</option>
-                                        <option value="ignOrtho">{{ _("Photos aériennes IGN (France)") }}</option>
-                                        <option value="ignPlan">{{ _("Plan IGN (France)") }}</option>
-                                        <option value="stadiaOutdoors">{{ _("Stadia Outdoors") }}</option>
-                                        <option value="stamenTerrain">{{ _("Stamen Terrain") }}</option>
-                                        <option value="eoxSatellite2016">{{ _("Satellite Sentinel-2") }}</option>
-                                    </select>
-                                    <small class="form-hint text-muted">{{ _("Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo.") }}</small>
+                            {# Galerie des fonds de la vue 3D (lot 8) : cartes à
+                               vignettes dans le même langage que la galerie 2D au-
+                               dessus — même carreau d'échantillon pour toutes
+                               (survol3d_thumbs.mjs), posé à l'init par
+                               parcours_3d.js. Le select reste dans le DOM, masqué :
+                               état lu par readControl/save, piloté par les cartes
+                               (même motif que l'interrupteur Icône/Vectoriel). #}
+                            <div class="form-label">{{ _("Fond de carte") }}</div>
+                            <div hidden>
+                                <select id="p3dBasemap" class="form-select form-select-sm">
+                                    <option value="auto">{{ _("Automatique (photos IGN en France, Stadia Outdoors ailleurs)") }}</option>
+                                    <option value="ignOrtho">{{ _("Photos aériennes IGN (France)") }}</option>
+                                    <option value="ignPlan">{{ _("Plan IGN (France)") }}</option>
+                                    <option value="stadiaOutdoors">{{ _("Stadia Outdoors") }}</option>
+                                    <option value="stamenTerrain">{{ _("Stamen Terrain") }}</option>
+                                    <option value="eoxSatellite2016">{{ _("Satellite Sentinel-2") }}</option>
+                                </select>
+                            </div>
+                            <div class="row g-2" id="p3dBasemapGallery" role="group" aria-label="{{ _('Fond de carte') }}">
+                                <div class="col-6 col-md-4">
+                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="auto" aria-pressed="false"
+                                            aria-label="{{ _('Automatique (photos IGN en France, Stadia Outdoors ailleurs)') }}"
+                                            title="{{ _('Automatique : photos IGN en France, Stadia Outdoors ailleurs') }}">
+                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="auto"></span>
+                                        <span class="map-card-label">{{ _('Automatique') }}</span>
+                                        <i class="ti ti-check map-card-check"></i>
+                                    </button>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="ignOrtho" aria-pressed="false"
+                                            aria-label="{{ _('Photos aériennes IGN (France)') }}" title="{{ _('Photos aériennes IGN (France)') }}">
+                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="ignOrtho"></span>
+                                        <span class="map-card-label">{{ _('Photos aériennes') }}</span>
+                                        <i class="ti ti-check map-card-check"></i>
+                                    </button>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="ignPlan" aria-pressed="false"
+                                            aria-label="{{ _('Plan IGN (France)') }}" title="{{ _('Plan IGN (France)') }}">
+                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="ignPlan"></span>
+                                        <span class="map-card-label">{{ _('Plan IGN') }}</span>
+                                        <i class="ti ti-check map-card-check"></i>
+                                    </button>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="stadiaOutdoors" aria-pressed="false"
+                                            aria-label="{{ _('Randonnée (Stadia Outdoors)') }}" title="{{ _('Randonnée (Stadia Outdoors)') }}">
+                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="stadiaOutdoors"></span>
+                                        <span class="map-card-label">{{ _('Randonnée') }}</span>
+                                        <i class="ti ti-check map-card-check"></i>
+                                    </button>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="stamenTerrain" aria-pressed="false"
+                                            aria-label="{{ _('Relief (Stamen Terrain)') }}" title="{{ _('Relief (Stamen Terrain)') }}">
+                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="stamenTerrain"></span>
+                                        <span class="map-card-label">{{ _('Relief') }}</span>
+                                        <i class="ti ti-check map-card-check"></i>
+                                    </button>
+                                </div>
+                                <div class="col-6 col-md-4">
+                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="eoxSatellite2016" aria-pressed="false"
+                                            aria-label="{{ _('Satellite Sentinel-2 (millésime 2016)') }}" title="{{ _('Satellite Sentinel-2 (millésime 2016)') }}">
+                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="eoxSatellite2016"></span>
+                                        <span class="map-card-label">Sentinel-2</span>
+                                        <i class="ti ti-check map-card-check"></i>
+                                    </button>
                                 </div>
                             </div>
+                            <small class="form-hint text-muted">{{ _("Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo.") }}</small>
                             <div class="map-options mt-3">
                                 <h6 class="map-options-title">
                                     <i class="ti ti-mountain text-muted me-1"></i>{{ _("Relief") }}

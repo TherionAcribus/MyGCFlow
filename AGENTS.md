@@ -950,7 +950,19 @@ Autres repères :
   `#btnP3dAmbianceReset` de Style › Cartes) —, deux listes de
   survol3d_presets.mjs qui partitionnent les clés des recettes (ni le fond
   ni le globe, hors recettes) : la réinitialisation de l'une ne touche
-  jamais l'autre famille. « Suivre les réglages globaux » (classe commune
+  jamais l'autre famille. Le fond de
+  carte 3D se choisit dans une galerie de cartes à vignettes
+  (`#p3dBasemapGallery`, menu_style.html — même langage que la galerie
+  2D) : le select `#p3dBasemap` reste dans le DOM, MASQUÉ, comme état lu
+  par readControl/save et piloté par les contrôles génériques — les
+  cartes ne font que l'écrire puis émettre son `change`, toute la chaîne
+  est celle du réglage à la main (même motif que l'interrupteur
+  Icône/Vectoriel). Les vignettes sont composées à l'init
+  (`composeBasemapThumbs`) d'après survol3d_thumbs.mjs (pur — tests
+  unitaires) : la tuile RÉELLE du fond sur un carreau commun (Mont-Blanc,
+  z11 x1063 y729), « auto » compose ses deux fonds côte à côte ;
+  `syncBasemapGallery` enfonce la carte du fond courant, appelée partout
+  où syncPresetUI l'est. « Suivre les réglages globaux » (classe commune
   `.p3d-follow-global`, une instance dans chaque bloc, visibilité
   synchronisée par `syncFollowGlobalUI` — visible ssi un parcours ouvert
   porte au moins une surcharge) pose TOUTES les clés artistiques au défaut

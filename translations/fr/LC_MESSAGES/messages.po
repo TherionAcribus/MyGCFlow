@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 18:09+0100\n"
+"POT-Creation-Date: 2026-12-21 18:59+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -935,7 +935,7 @@ msgid "Confirmer"
 msgstr "Confirmer"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1010 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:1014 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -944,10 +944,10 @@ msgstr "Confirmer"
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
 #: templates/menu_data_parcours.html:629 templates/menu_images.html:118
-#: templates/menu_stats.html:71 templates/menu_style.html:445
-#: templates/menu_style.html:470 templates/menu_style.html:495
-#: templates/menu_style.html:523 templates/menu_style.html:554
-#: templates/menu_style.html:582 templates/modal_evolution.html:18
+#: templates/menu_stats.html:71 templates/menu_style.html:501
+#: templates/menu_style.html:526 templates/menu_style.html:551
+#: templates/menu_style.html:579 templates/menu_style.html:610
+#: templates/menu_style.html:638 templates/modal_evolution.html:18
 #: templates/modal_evolution.html:60 templates/modal_evolution.html:84
 #: templates/modal_loading.html:14 templates/stats_page.html:617
 #: templates/stats_page.html:692 templates/stats_page.html:794
@@ -3668,7 +3668,8 @@ msgstr "En part de chaque case (100 %)"
 #: static/js/parcours_stops_panel.mjs:729
 #: static/js/parcours_tracks_panel.mjs:85 templates/menu_flash.html:68
 #: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
-#: templates/menu_flash_dnf.html:125 templates/stats_page.html:408
+#: templates/menu_flash_dnf.html:125 templates/menu_style.html:279
+#: templates/stats_page.html:408
 msgid "Automatique"
 msgstr "Automatique"
 
@@ -6960,7 +6961,7 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:632 static/js/stats_ui.js:1908 static/js/ui.js:5863
-#: templates/menu_style.html:471 templates/modal_evolution.html:85
+#: templates/menu_style.html:527 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Supprimer"
 
@@ -7426,7 +7427,7 @@ msgstr "(correction manuelle)"
 msgid "Garder"
 msgstr "Garder"
 
-#: static/js/labs.js:760 templates/menu_style.html:583
+#: static/js/labs.js:760 templates/menu_style.html:639
 msgid "Remplacer"
 msgstr "Remplacer"
 
@@ -8161,9 +8162,9 @@ msgstr "Flash"
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
 #: templates/menu_stats.html:601 templates/menu_style.html:52
-#: templates/menu_style.html:432 templates/menu_style.html:464
-#: templates/menu_style.html:489 templates/menu_style.html:517
-#: templates/menu_style.html:540 templates/menu_style.html:576
+#: templates/menu_style.html:488 templates/menu_style.html:520
+#: templates/menu_style.html:545 templates/menu_style.html:573
+#: templates/menu_style.html:596 templates/menu_style.html:632
 #: templates/modal_evolution.html:9 templates/modal_evolution.html:39
 #: templates/modal_evolution.html:78 templates/modal_first_use.html:33
 #: templates/modal_infos.html:11 templates/modal_video_ready.html:11
@@ -8219,7 +8220,7 @@ msgstr "caches sans date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Actif quand les caches posées sont affichées"
 
-#: static/js/parcours_3d.js:891
+#: static/js/parcours_3d.js:895
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8229,59 +8230,59 @@ msgstr ""
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
 "fond de carte, puis relancez l’export."
 
-#: static/js/parcours_3d.js:942
+#: static/js/parcours_3d.js:946
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief : Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:992
+#: static/js/parcours_3d.js:996
 msgid "Préparation du survol 3D"
 msgstr "Préparation du survol 3D"
 
-#: static/js/parcours_3d.js:1005
+#: static/js/parcours_3d.js:1009
 msgid "Démarrer maintenant"
 msgstr "Démarrer maintenant"
 
-#: static/js/parcours_3d.js:1019
+#: static/js/parcours_3d.js:1023
 msgid "Mesure du relief…"
 msgstr "Mesure du relief…"
 
-#: static/js/parcours_3d.js:1045
+#: static/js/parcours_3d.js:1049
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} positions — encore ~${left} s"
 
-#: static/js/parcours_3d.js:1046
+#: static/js/parcours_3d.js:1050
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} positions"
 
-#: static/js/parcours_3d.js:1143 static/js/parcours_3d.js:1696
-#: static/js/parcours_3d.js:1757 static/js/ui.js:7747 templates/app.html:373
+#: static/js/parcours_3d.js:1147 static/js/parcours_3d.js:1745
+#: static/js/parcours_3d.js:1818 static/js/ui.js:7747 templates/app.html:373
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
-#: static/js/parcours_3d.js:1157
+#: static/js/parcours_3d.js:1161
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 
-#: static/js/parcours_3d.js:1160
+#: static/js/parcours_3d.js:1164
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 
-#: static/js/parcours_3d.js:1206
+#: static/js/parcours_3d.js:1210
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/parcours_3d.js:1622
+#: static/js/parcours_3d.js:1671
 msgid "non repris en 3D"
 msgstr "non repris en 3D"
 
-#: static/js/parcours_3d.js:1696
+#: static/js/parcours_3d.js:1745
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Impossible de changer de vue pendant un enregistrement."
 
-#: static/js/parcours_3d.js:1757
+#: static/js/parcours_3d.js:1818
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Ce parcours suit à nouveau les réglages globaux."
 
@@ -8410,7 +8411,7 @@ msgstr "Remettre tous les réglages des cartons par défaut ?"
 
 #: static/js/parcours_cards_ui.mjs:299 static/js/parcours_cards_ui.mjs:302
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:1041 templates/menu_style.html:496
+#: static/js/profiles.js:1041 templates/menu_style.html:552
 msgid "Réinitialiser"
 msgstr "Réinitialiser"
 
@@ -11640,7 +11641,7 @@ msgid "Thème par défaut"
 msgstr "Thème par défaut"
 
 #: static/js/profiles.js:1192 static/js/stats_page.js:503
-#: templates/menu_style.html:513
+#: templates/menu_style.html:569
 msgid "Modifications non enregistrées"
 msgstr "Modifications non enregistrées"
 
@@ -11713,16 +11714,16 @@ msgstr "Réglages enregistrés dans \"${name}\""
 msgid "Enregistrer dans un nouveau thème"
 msgstr "Enregistrer dans un nouveau thème"
 
-#: static/js/profiles.js:2964 templates/menu_style.html:431
+#: static/js/profiles.js:2964 templates/menu_style.html:487
 #: templates/stats_page.html:190
 msgid "Nouveau thème"
 msgstr "Nouveau thème"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:555
+#: static/js/profiles.js:2970 templates/menu_style.html:611
 msgid "Enregistrer le thème"
 msgstr "Enregistrer le thème"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:446
+#: static/js/profiles.js:2970 templates/menu_style.html:502
 #: templates/stats_page.html:795
 msgid "Créer"
 msgstr "Créer"
@@ -21500,7 +21501,7 @@ msgstr ""
 "regard ; un double-clic ou le bouton en bas de la carte le réaligne sur "
 "le trajet."
 
-#: templates/menu_animation.html:407 templates/menu_style.html:303
+#: templates/menu_animation.html:407 templates/menu_style.html:359
 msgid ""
 "Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance "
 "— suivront les préférences globales ; les personnalisations du parcours "
@@ -21510,7 +21511,7 @@ msgstr ""
 "— suivront les préférences globales ; les personnalisations du parcours "
 "sont oubliées."
 
-#: templates/menu_animation.html:408 templates/menu_style.html:304
+#: templates/menu_animation.html:408 templates/menu_style.html:360
 msgid "Suivre les réglages globaux"
 msgstr "Suivre les réglages globaux"
 
@@ -21524,7 +21525,7 @@ msgstr ""
 "15,5, zoom automatique, suit le trajet — l'ambiance et les cartes ne sont"
 " pas touchées."
 
-#: templates/menu_animation.html:415 templates/menu_style.html:312
+#: templates/menu_animation.html:415 templates/menu_style.html:368
 msgid "Valeurs d'usine"
 msgstr "Valeurs d'usine"
 
@@ -26940,7 +26941,7 @@ msgstr "Sauvegarder le thème actif"
 msgid "Autres options d'enregistrement"
 msgstr "Autres options d'enregistrement"
 
-#: templates/menu_style.html:29 templates/menu_style.html:539
+#: templates/menu_style.html:29 templates/menu_style.html:595
 msgid "Enregistrer sous…"
 msgstr "Enregistrer sous…"
 
@@ -26978,27 +26979,29 @@ msgstr "Stamen Toner"
 msgid "Carte vectorielle"
 msgstr "Carte vectorielle"
 
-#: templates/menu_style.html:141
+#: templates/menu_style.html:141 templates/menu_style.html:309
 msgid "Relief (Stamen Terrain)"
 msgstr "Relief (Stamen Terrain)"
 
-#: templates/menu_style.html:143 templates/menu_style.html:271
+#: templates/menu_style.html:143 templates/menu_style.html:311
+#: templates/menu_style.html:327
 msgid "Relief"
 msgstr "Relief"
 
-#: templates/menu_style.html:148
+#: templates/menu_style.html:148 templates/menu_style.html:301
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Randonnée (Stadia Outdoors)"
 
-#: templates/menu_style.html:150
+#: templates/menu_style.html:150 templates/menu_style.html:303
 msgid "Randonnée"
 msgstr "Randonnée"
 
-#: templates/menu_style.html:157 templates/menu_style.html:261
+#: templates/menu_style.html:157 templates/menu_style.html:267
+#: templates/menu_style.html:293
 msgid "Plan IGN (France)"
 msgstr "Plan IGN (France)"
 
-#: templates/menu_style.html:159
+#: templates/menu_style.html:159 templates/menu_style.html:295
 msgid "Plan IGN"
 msgstr "Plan IGN"
 
@@ -27078,67 +27081,79 @@ msgstr "Style Toner"
 msgid "Cartes de la vue 3D"
 msgstr "Cartes de la vue 3D"
 
-#: templates/menu_style.html:257
+#: templates/menu_style.html:262 templates/menu_style.html:273
 msgid "Fond de carte"
 msgstr "Fond de carte"
 
-#: templates/menu_style.html:259
+#: templates/menu_style.html:265 templates/menu_style.html:276
 msgid "Automatique (photos IGN en France, Stadia Outdoors ailleurs)"
 msgstr "Automatique (photos IGN en France, Stadia Outdoors ailleurs)"
 
-#: templates/menu_style.html:260
+#: templates/menu_style.html:266 templates/menu_style.html:285
 msgid "Photos aériennes IGN (France)"
 msgstr "Photos aériennes IGN (France)"
 
-#: templates/menu_style.html:262
+#: templates/menu_style.html:268
 msgid "Stadia Outdoors"
 msgstr "Stadia Outdoors"
 
-#: templates/menu_style.html:263
+#: templates/menu_style.html:269
 msgid "Stamen Terrain"
 msgstr "Stamen Terrain"
 
-#: templates/menu_style.html:264
+#: templates/menu_style.html:270
 msgid "Satellite Sentinel-2"
 msgstr "Satellite Sentinel-2"
 
-#: templates/menu_style.html:266
+#: templates/menu_style.html:277
+msgid "Automatique : photos IGN en France, Stadia Outdoors ailleurs"
+msgstr "Automatique : photos IGN en France, Stadia Outdoors ailleurs"
+
+#: templates/menu_style.html:287
+msgid "Photos aériennes"
+msgstr "Photos aériennes"
+
+#: templates/menu_style.html:317
+msgid "Satellite Sentinel-2 (millésime 2016)"
+msgstr "Satellite Sentinel-2 (millésime 2016)"
+
+#: templates/menu_style.html:324
 msgid "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
 msgstr "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
 
-#: templates/menu_style.html:273
+#: templates/menu_style.html:329
 msgid "Afficher le relief"
 msgstr "Afficher le relief"
 
-#: templates/menu_style.html:275
+#: templates/menu_style.html:331
 msgid "Intensité du relief"
 msgstr "Intensité du relief"
 
-#: templates/menu_style.html:279
+#: templates/menu_style.html:335
 msgid "Ombrage du relief"
 msgstr "Ombrage du relief"
 
-#: templates/menu_style.html:283
+#: templates/menu_style.html:339
 msgid "Ambiance"
 msgstr "Ambiance"
 
-#: templates/menu_style.html:285
+#: templates/menu_style.html:341
 msgid "Ciel et brume"
 msgstr "Ciel et brume"
 
-#: templates/menu_style.html:286
+#: templates/menu_style.html:342
 msgid "Éclairage selon l'heure de l'étape"
 msgstr "Éclairage selon l'heure de l'étape"
 
-#: templates/menu_style.html:290
+#: templates/menu_style.html:346
 msgid "Projection"
 msgstr "Projection"
 
-#: templates/menu_style.html:292
+#: templates/menu_style.html:348
 msgid "Globe (vue d'ensemble d'un long voyage)"
 msgstr "Globe (vue d'ensemble d'un long voyage)"
 
-#: templates/menu_style.html:311
+#: templates/menu_style.html:367
 msgid ""
 "Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés"
 " — la caméra et le fond de carte ne sont pas touchés."
@@ -27146,11 +27161,11 @@ msgstr ""
 "Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés"
 " — la caméra et le fond de carte ne sont pas touchés."
 
-#: templates/menu_style.html:326
+#: templates/menu_style.html:382
 msgid "Clé API Stadia Maps (facultative)"
 msgstr "Clé API Stadia Maps (facultative)"
 
-#: templates/menu_style.html:333
+#: templates/menu_style.html:389
 msgid ""
 "Sans clé, les fonds Toner, Aquarelle, Terrain et Randonnée dépendent "
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
@@ -27160,15 +27175,15 @@ msgstr ""
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
 "(risque d'erreurs 429). Une clé gratuite, créée sur"
 
-#: templates/menu_style.html:333
+#: templates/menu_style.html:389
 msgid ", lève cette dépendance."
 msgstr ", lève cette dépendance."
 
-#: templates/menu_style.html:347
+#: templates/menu_style.html:403
 msgid "Aperçu du flash"
 msgstr "Aperçu du flash"
 
-#: templates/menu_style.html:349
+#: templates/menu_style.html:405
 msgid ""
 "Rejoue le flash en boucle sur quelques caches visibles, sans lancer "
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
@@ -27178,64 +27193,64 @@ msgstr ""
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
 " En mode « Couleurs GC », plusieurs types de caches clignotent ensemble."
 
-#: templates/menu_style.html:407
+#: templates/menu_style.html:463
 msgid "Titre et informations"
 msgstr "Titre et informations"
 
-#: templates/menu_style.html:436 templates/menu_style.html:437
+#: templates/menu_style.html:492 templates/menu_style.html:493
 #: templates/stats_page.html:202
 msgid "Nom du thème"
 msgstr "Nom du thème"
 
-#: templates/menu_style.html:460
+#: templates/menu_style.html:516
 msgid "Confirmer la suppression"
 msgstr "Confirmer la suppression"
 
-#: templates/menu_style.html:461
+#: templates/menu_style.html:517
 msgid "Le fichier sera envoyé à la Corbeille si possible"
 msgstr "Le fichier sera envoyé à la Corbeille si possible"
 
-#: templates/menu_style.html:467
+#: templates/menu_style.html:523
 msgid "Êtes-vous sûr de vouloir supprimer ce thème ?"
 msgstr "Êtes-vous sûr de vouloir supprimer ce thème ?"
 
-#: templates/menu_style.html:485
+#: templates/menu_style.html:541
 msgid "Confirmer la réinitialisation"
 msgstr "Confirmer la réinitialisation"
 
-#: templates/menu_style.html:486 templates/modal_evolution.html:75
+#: templates/menu_style.html:542 templates/modal_evolution.html:75
 msgid "Cette action est définitive"
 msgstr "Cette action est définitive"
 
-#: templates/menu_style.html:492
+#: templates/menu_style.html:548
 msgid "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 msgstr "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 
-#: templates/menu_style.html:514
+#: templates/menu_style.html:570
 msgid "Le thème actif a été modifié"
 msgstr "Le thème actif a été modifié"
 
-#: templates/menu_style.html:520
+#: templates/menu_style.html:576
 msgid "Vous avez des modifications non enregistrées."
 msgstr "Vous avez des modifications non enregistrées."
 
-#: templates/menu_style.html:524
+#: templates/menu_style.html:580
 msgid "Abandonner"
 msgstr "Abandonner"
 
-#: templates/menu_style.html:525
+#: templates/menu_style.html:581
 msgid "Enregistrer et charger"
 msgstr "Enregistrer et charger"
 
-#: templates/menu_style.html:544
+#: templates/menu_style.html:600
 msgid "Thème de destination"
 msgstr "Thème de destination"
 
-#: templates/menu_style.html:545
+#: templates/menu_style.html:601
 msgid "Choisir un thème ou saisir un nouveau nom"
 msgstr "Choisir un thème ou saisir un nouveau nom"
 
-#: templates/menu_style.html:546
+#: templates/menu_style.html:602
 msgid ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
@@ -27243,11 +27258,11 @@ msgstr ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
 
-#: templates/menu_style.html:572
+#: templates/menu_style.html:628
 msgid "Remplacer le thème ?"
 msgstr "Remplacer le thème ?"
 
-#: templates/menu_style.html:573
+#: templates/menu_style.html:629
 msgid "Les réglages enregistrés du thème seront perdus"
 msgstr "Les réglages enregistrés du thème seront perdus"
 

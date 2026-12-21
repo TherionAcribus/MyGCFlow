@@ -76,7 +76,7 @@ famille sans avoir à chercher son emplacement.
 
 | Emplacement | Réglage | Effet |
 | --- | --- | --- |
-| Style › Cartes, « Cartes de la vue 3D » | Fond de carte | Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), photos IGN, Plan IGN, Stadia Outdoors, Stamen Terrain, Sentinel-2 (millésime 2016, CC BY) |
+| Style › Cartes, « Cartes de la vue 3D » | Fond de carte | Galerie de cartes à vignettes — même langage que la galerie 2D —, chacune composée à l'exécution de la tuile réelle du fond sur un carreau commun (massif du Mont-Blanc, zoom 11), directement comparables ; « Automatique » compose ses deux fonds côte à côte. Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), Photos aériennes (IGN), Plan IGN, Randonnée (Stadia Outdoors), Relief (Stamen Terrain), Sentinel-2 (millésime 2016, CC BY) |
 | Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque. Relief coupé, le curseur d'intensité — sans aucun effet visible — est désactivé ; l'ombrage, calque indépendant lisible même à plat, reste réglable |
 | Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |

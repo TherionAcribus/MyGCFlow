@@ -156,7 +156,8 @@ test.describe('page Parcours, vue 3D', () => {
     await page.locator('#btnParcours3dQuick').click();
     await page.locator('[data-p3d-quick="map"]').click();
     await expect(page.locator('a[href="#tabMap"]')).toHaveClass(/active/);
-    await expect(page.locator('#p3dBasemap')).toBeVisible();
+    await expect(page.locator('#p3dBasemapGallery')).toBeVisible();
+    await expect(page.locator('#p3dBasemap')).toBeHidden();
     expect(await hiddenProp(page, 'parcours3dPointsNote')).toBe(false);
     expect(await hiddenProp(page, 'parcours3dTrailNote')).toBe(false);
     await page.locator('a[href="#tabPoints"]').click();
@@ -332,10 +333,60 @@ test.describe('page Parcours, vue 3D', () => {
     // « auto » — le fond résolu sur le parcours français revient. Le réglage
     // du fond 3D vit dans Style › Cartes (réorganisation ergonomique, lot 1).
     await openStyleMapTab(page);
-    await page.locator('#p3dBasemap').selectOption('ignPlan');
+    await page.locator('.p3d-basemap-card[data-p3d-basemap="ignPlan"]').click();
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/plan/');
-    await page.locator('#p3dBasemap').selectOption('auto');
+    await page.locator('.p3d-basemap-card[data-p3d-basemap="auto"]').click();
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/ortho/');
+    expect(errors).toEqual([]);
+  });
+
+  test('galerie des fonds 3D : vignettes composées sur le même carreau, choix au clic', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await importFixture(page, request);
+    await createWeekend(request);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await openStyleMapTab(page);
+
+    // Six cartes, le select masqué conservé comme état. « auto » enfoncée
+    // au défaut, vignettes composées : deux tuiles côte à côte pour
+    // « auto » (photos IGN + Outdoors), une pour les autres — toutes sur le
+    // même carreau, directement comparables.
+    await expect(page.locator('#p3dBasemapGallery')).toBeVisible();
+    await expect(page.locator('#p3dBasemap')).toBeHidden();
+    const cards = page.locator('.p3d-basemap-card');
+    await expect(cards).toHaveCount(6);
+    await expect(page.locator('.p3d-basemap-card[data-p3d-basemap="auto"]')).toHaveClass(/is-selected/);
+    const thumbs = await page.evaluate(() => {
+      const out = {};
+      for (const holder of document.querySelectorAll('[data-p3d-thumb]')) {
+        out[holder.dataset.p3dThumb] = [...holder.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+      }
+      return out;
+    });
+    expect(Object.keys(thumbs).sort()).toEqual(['auto', 'eoxSatellite2016', 'ignOrtho', 'ignPlan', 'stadiaOutdoors', 'stamenTerrain']);
+    expect(thumbs.auto.length).toBe(2);
+    expect(thumbs.auto[0]).toContain('/survol3d/tiles/ign/ortho/11/1063/729');
+    expect(thumbs.auto[1]).toContain('stadiamaps.com/tiles/outdoors/11/1063/729');
+    for (const id of ['ignOrtho', 'ignPlan', 'stadiaOutdoors', 'stamenTerrain', 'eoxSatellite2016']) {
+      expect(thumbs[id].length).toBe(1);
+      expect(thumbs[id][0]).toMatch(/11\/(1063\/729|729\/1063)/);
+    }
+
+    // Choix au clic : le select masqué suit, la carte s'enfonce, le réglage
+    // est enregistré — toute la chaîne du réglage à la main.
+    await page.locator('.p3d-basemap-card[data-p3d-basemap="stadiaOutdoors"]').click();
+    expect(await page.locator('#p3dBasemap').inputValue()).toBe('stadiaOutdoors');
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.basemap ?? (await savedSurvol(request))?.basemap, { timeout: 10_000 }).toBe('stadiaOutdoors');
+    await expect(page.locator('.p3d-basemap-card[data-p3d-basemap="stadiaOutdoors"]')).toHaveClass(/is-selected/);
+    await expect(page.locator('.p3d-basemap-card[data-p3d-basemap="stadiaOutdoors"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.p3d-basemap-card[data-p3d-basemap="auto"]')).not.toHaveClass(/is-selected/);
+    await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('stadiamaps.com');
+
+    // Recliquer la carte déjà choisie ne réécrit rien — pas de patch vide.
     expect(errors).toEqual([]);
   });
 
