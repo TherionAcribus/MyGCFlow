@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 14:24+0100\n"
+"POT-Creation-Date: 2026-12-21 16:40+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -6313,7 +6313,7 @@ msgstr ""
 msgid "${n} mois"
 msgstr "${n} mois"
 
-#: static/js/evolution_data.js:1740 static/js/parcours_data.js:1189
+#: static/js/evolution_data.js:1740 static/js/parcours_data.js:1446
 #: static/js/parcours_list.mjs:134 static/js/parcours_list.mjs:642
 #: static/js/parcours_stops_panel.mjs:379 static/js/stats_panels.js:1838
 #: static/js/ui.js:7651
@@ -8241,35 +8241,39 @@ msgstr "Préparation du survol 3D"
 msgid "Démarrer maintenant"
 msgstr "Démarrer maintenant"
 
-#: static/js/parcours_3d.js:1010
+#: static/js/parcours_3d.js:1000
+msgid "Mesure du relief…"
+msgstr "Mesure du relief…"
+
+#: static/js/parcours_3d.js:1026
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} positions — encore ~${left} s"
 
-#: static/js/parcours_3d.js:1011
+#: static/js/parcours_3d.js:1027
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} positions"
 
-#: static/js/parcours_3d.js:1081 static/js/parcours_3d.js:1587
+#: static/js/parcours_3d.js:1124 static/js/parcours_3d.js:1630
 #: static/js/ui.js:7723 templates/app.html:371
 msgid "Vue 3D"
 msgstr "Vue 3D"
 
-#: static/js/parcours_3d.js:1095
+#: static/js/parcours_3d.js:1138
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 
-#: static/js/parcours_3d.js:1098
+#: static/js/parcours_3d.js:1141
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 
-#: static/js/parcours_3d.js:1144
+#: static/js/parcours_3d.js:1187
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "La vue 3D n’a pas pu démarrer : ${message}"
 
-#: static/js/parcours_3d.js:1587
+#: static/js/parcours_3d.js:1630
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Impossible de changer de vue pendant un enregistrement."
 
@@ -8279,10 +8283,10 @@ msgstr "Arrêtez la lecture avant d’ajuster le parcours."
 
 #: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
 #: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
-#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:472
-#: static/js/parcours_data.js:529 static/js/parcours_data.js:1373
-#: static/js/parcours_data.js:1709 static/js/parcours_data.js:2078
-#: static/js/parcours_data.js:2271 static/js/parcours_photos_panel.mjs:1875
+#: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:588
+#: static/js/parcours_data.js:657 static/js/parcours_data.js:1675
+#: static/js/parcours_data.js:2063 static/js/parcours_data.js:2509
+#: static/js/parcours_data.js:2736 static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
@@ -8530,20 +8534,20 @@ msgstr "${count} fiches de caches ajoutées ou mises à jour."
 msgid "Compléter depuis geocaching.com"
 msgstr "Compléter depuis geocaching.com"
 
-#: static/js/parcours_data.js:472
+#: static/js/parcours_data.js:588
 msgid "Les réglages du parcours n’ont pas pu être enregistrés."
 msgstr "Les réglages du parcours n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:529
+#: static/js/parcours_data.js:657
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr "Le parcours s’ouvrira à la fin de l’animation."
 
-#: static/js/parcours_data.js:709
+#: static/js/parcours_data.js:881
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr "Aucune trouvaille dans « ${name} » (${range})."
 
-#: static/js/parcours_data.js:713
+#: static/js/parcours_data.js:885
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
@@ -8552,41 +8556,41 @@ msgstr ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
 "fichier My Finds sur la page Mes Géocaches, ou changez les dates."
 
-#: static/js/parcours_data.js:716
+#: static/js/parcours_data.js:888
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr "Votre première trouvaille date du ${date} : changez les dates du parcours."
 
-#: static/js/parcours_data.js:718
+#: static/js/parcours_data.js:890
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Changez les dates du parcours pour couvrir des jours de trouvailles."
 
-#: static/js/parcours_data.js:1165 static/js/parcours_stops_panel.mjs:1395
+#: static/js/parcours_data.js:1413 static/js/parcours_stops_panel.mjs:1395
 msgid "Lire depuis ici"
 msgstr "Lire depuis ici"
 
-#: static/js/parcours_data.js:1189 static/js/parcours_list.mjs:134
+#: static/js/parcours_data.js:1446 static/js/parcours_list.mjs:134
 #: static/js/parcours_list.mjs:642 static/js/parcours_stops_panel.mjs:379
 msgid "Une journée"
 msgstr "Une journée"
 
-#: static/js/parcours_data.js:1276
+#: static/js/parcours_data.js:1551
 msgid "Reprendre le suivi"
 msgstr "Reprendre le suivi"
 
-#: static/js/parcours_data.js:1323
+#: static/js/parcours_data.js:1610
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 
-#: static/js/parcours_data.js:1324
+#: static/js/parcours_data.js:1611
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 
-#: static/js/parcours_data.js:1373
+#: static/js/parcours_data.js:1675
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Les réglages de lecture n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:1640
+#: static/js/parcours_data.js:1987
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -8594,32 +8598,32 @@ msgstr ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
 
-#: static/js/parcours_data.js:1641
+#: static/js/parcours_data.js:1988
 msgid "Annuler les ajustements"
 msgstr "Annuler les ajustements"
 
-#: static/js/parcours_data.js:1644
+#: static/js/parcours_data.js:1991
 msgid "Tout annuler"
 msgstr "Tout annuler"
 
-#: static/js/parcours_data.js:1709
+#: static/js/parcours_data.js:2063
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Les réglages des photos n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:1818
+#: static/js/parcours_data.js:2193
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Ouvrir la photo ${name} dans l’onglet Photos"
 
-#: static/js/parcours_data.js:2078
+#: static/js/parcours_data.js:2509
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "Le mode des trajets n’a pas pu être enregistré."
 
-#: static/js/parcours_data.js:2270
+#: static/js/parcours_data.js:2735
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Ouvrez un parcours pour voir ses cartons sur la carte."
 
-#: static/js/parcours_data.js:2271
+#: static/js/parcours_data.js:2736
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."

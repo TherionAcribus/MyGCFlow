@@ -5960,6 +5960,21 @@ body.parcours-photo-dragging * {
 .parcours-3d-prepare-title { font-weight: 700; }
 .parcours-3d-prepare-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .parcours-3d-prepare-fill { height: 100%; width: 0; border-radius: 4px; background: #4da3ff; transition: width .25s; }
+/* Phase préalable de la préparation (mesure du relief) : la progression n'a
+   pas de sens tant que les poses ne sont pas calculables — la barre glisse
+   en va-et-vient jusqu'à la répétition des poses. */
+.parcours-3d-prepare-fill.indeterminate {
+    width: 40% !important;
+    transition: none;
+    animation: parcours-3d-prepare-slide 1.2s ease-in-out infinite;
+}
+@keyframes parcours-3d-prepare-slide {
+    0% { margin-left: -40%; }
+    100% { margin-left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .parcours-3d-prepare-fill.indeterminate { animation: none; margin-left: 30%; }
+}
 .parcours-3d-prepare-line { font-size: .85em; opacity: .9; }
 .parcours-3d-prepare-actions { display: flex; gap: 8px; justify-content: flex-end; }
 /* Les boutons sont les seuls cliquables de l'overlay : le reste laisse la

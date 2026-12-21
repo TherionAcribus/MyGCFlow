@@ -617,6 +617,92 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('préparation annulée en cours de poses : la caméra retrouve son cadrage d’avant lancement', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await slowTiles3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    // Vue stabilisée : la sonde réelle est faite (probed et current — la
+    // sonde « vide » d'avant les altitudes est transitoire, cf. AGENTS.md).
+    await expect.poll(async () => {
+      const v = await view3d(page);
+      return v.terrainCamera?.probed && v.terrainCamera?.current;
+    }, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    const camera = async () => (await view3d(page)).camera;
+    const close = (a, b) => a && b
+      && Math.abs(a.zoom - b.zoom) < 0.05
+      && Math.abs(a.pitch - b.pitch) < 1
+      && Math.abs(a.bearing - b.bearing) < 1
+      && Math.abs(a.center[0] - b.center[0]) < 1e-3
+      && Math.abs(a.center[1] - b.center[1]) < 1e-3;
+    const before = await camera();
+
+    await page.locator('#btnQuickPreview').click();
+    const abort = page.locator('.parcours-3d-prepare-abort');
+    await expect(abort).toBeVisible({ timeout: 30_000 });
+    // La répétition des poses déplace la caméra — attendre qu'elle ait
+    // réellement quitté le cadrage initial avant d'annuler.
+    await expect.poll(async () => {
+      const cam = await camera();
+      return cam && !close(cam, before);
+    }, { timeout: 60_000 }).toBe(true);
+    await abort.click();
+
+    // Annulée : pas de lecture, vue toujours ouverte — et la caméra retrouve
+    // le cadrage d'avant le lancement au lieu de rester sur une pose
+    // intermédiaire de la répétition.
+    await expect(page.locator('.parcours-3d-prepare')).toHaveCount(0, { timeout: 15_000 });
+    await expect.poll(playback, { timeout: 10_000 }).toBe('idle');
+    expect((await view3d(page)).active).toBe(true);
+    await expect.poll(async () => close(await camera(), before), { timeout: 15_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('préparation : la mesure du relief est annoncée et annulable avant la première pose', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Altitudes très lentes : la phase préalable de la préparation (attente
+    // des altitudes et de la sonde) dure assez pour être observée — elle
+    // commence dès l'entrée dans la vue, la préparation la rejoint.
+    let altitudeDelay = 15_000;
+    await offline3d(page, { elevationDelayMs: () => altitudeDelay });
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+    const camera = async () => (await view3d(page)).camera;
+    const before = await camera();
+
+    // L'aperçu est lancé AVANT l'arrivée des altitudes : la fenêtre de
+    // préparation doit paraître tout de suite — pas après de longues
+    // secondes sans retour — avec la phase de mesure du relief annoncée.
+    await page.locator('#btnQuickPreview').click();
+    const overlay = page.locator('.parcours-3d-prepare');
+    await expect(overlay).toBeVisible({ timeout: 15_000 });
+    await expect(overlay.locator('.parcours-3d-prepare-line')).toContainText('relief', { timeout: 10_000 });
+    // « Démarrer maintenant » est désactivé tant que la trajectoire n'est
+    // pas calculable — démarrer filmerait la caméra au niveau de la mer.
+    await expect(overlay.locator('.parcours-3d-prepare-skip')).toBeDisabled();
+    await expect(overlay.locator('.parcours-3d-prepare-abort')).toBeEnabled();
+
+    // Annuler dès cette phase : pas de lecture, vue toujours ouverte,
+    // caméra restée à son cadrage (elle n'a pas bougé pendant l'attente).
+    await overlay.locator('.parcours-3d-prepare-abort').click();
+    altitudeDelay = 0;
+    await expect(overlay).toHaveCount(0, { timeout: 15_000 });
+    await expect.poll(playback, { timeout: 10_000 }).toBe('idle');
+    expect((await view3d(page)).active).toBe(true);
+    const after = await camera();
+    expect(Math.abs(after.zoom - before.zoom)).toBeLessThan(0.05);
+    expect(errors).toEqual([]);
+  });
+
   test('curseurs temporisés : une rafale de réglages ne relance qu’une sonde du relief', async ({ page, request }) => {
     test.setTimeout(180_000);
     await importFixture(page, request);

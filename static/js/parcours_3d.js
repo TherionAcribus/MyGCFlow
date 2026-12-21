@@ -943,18 +943,18 @@ export function createParcours3d(deps) {
     // (ui.js). N'est marquée faite qu'achevée sans délai dépassé : des
     // poses parties au bout du délai sans leurs tuiles doivent être
     // retentées (les tuiles déjà chargées rendent la reprise rapide).
+    // La fenêtre paraît dès le clic, avant même l'attente des altitudes :
+    // longue au premier chargement d'un grand voyage, cette phase est
+    // annoncée (mesure du relief, barre indéterminée) et annulable comme
+    // la répétition des poses — sans retour visuel, l'utilisateur n'avait
+    // ni progression ni moyen d'abandonner.
     let cancelPrepare = null;
     let prepareRuns = 0;
     async function prepare({ force = false } = {}) {
         if (!active || !data || !survolMap) return null;
-        // Les poses préparées sont celles de la trajectoire — qui dépend des
-        // altitudes du trait comme le plafond : préparer sans elles
-        // chargerait les tuiles d'une caméra au niveau de la mer, pas de la
-        // lecture réelle. La vue peut être fermée pendant ces attentes :
-        // la carte n'existe alors plus — annulée, la lecture ne démarre pas.
-        await elevationsPending;
-        await terrainPending;
-        if (!active || !survolMap) return false;
+        // Mémorisée, la préparation est rendue avant toute attente ni
+        // overlay : elle n'a pas été faite sans altitudes, et la clé encode
+        // tout ce qui change les tuiles — inutile d'attendre pour rien.
         const mode = PREPARE_MODES[prepareModeOf(settings().prepare)];
         const key = prepareKey();
         if (!force && preparedKey === key) return preparation;
@@ -992,13 +992,29 @@ export function createParcours3d(deps) {
         abort.addEventListener('click', () => cancelPrepare?.('abort'));
         actions.append(skip, abort);
         overlay.append(title, bar, label, actions);
+        // Phase préalable : attente des altitudes et de la sonde du relief.
+        // La progression n'y a pas de sens (barre indéterminée), et
+        // « Démarrer maintenant » y est désactivé : sans la trajectoire
+        // filmée, la lecture filmerait la caméra au niveau de la mer —
+        // précisément ce que l'attente empêche.
+        label.textContent = deps.t('Mesure du relief…');
+        fill.classList.add('indeterminate');
+        skip.disabled = true;
         host?.append(overlay);
-        const poses = preparePoses(keyPoses(data.source, fullCameraOptions(), overview, {
-            viewPx: survolMap.map.getCanvas().clientWidth, fraction: mode.fraction,
-        }), prepareModeOf(settings().prepare));
+        // Cadrage d'avant le lancement, restitué en cas d'annulation : la
+        // répétition des poses déplace la caméra, qui resterait sinon sur
+        // la pose interrompue.
+        const beforePose = (() => {
+            const m = survolMap.map;
+            return { center: m.getCenter().toArray(), zoom: m.getZoom(), pitch: m.getPitch(), bearing: m.getBearing() };
+        })();
         const startedAt = performance.now();
         let timeouts = 0;
         let done = 0;
+        // Vide tant que la trajectoire n'est pas calculable : le relevé
+        // d'une préparation annulée pendant l'attente reste honnête
+        // (aucune pose préparée, aucune couverture).
+        let poses = [];
         const paint = () => {
             const percent = poses.length ? Math.round((done / poses.length) * 100) : 100;
             fill.style.width = `${percent}%`;
@@ -1010,8 +1026,27 @@ export function createParcours3d(deps) {
                 ? deps.t('${done} / ${total} positions — encore ~${left} s', { done, total: poses.length, left })
                 : deps.t('${done} / ${total} positions', { done, total: poses.length });
         };
-        paint();
         try {
+            // Les poses préparées sont celles de la trajectoire — qui
+            // dépend des altitudes du trait comme le plafond : préparer
+            // sans elles chargerait les tuiles d'une caméra au niveau de la
+            // mer, pas de la lecture réelle. L'attente court contre
+            // l'annulation : la vue peut être fermée pendant ces attentes —
+            // la carte n'existe alors plus, la lecture ne démarre pas.
+            await Promise.race([
+                (async () => { await elevationsPending; await terrainPending; })(),
+                woken,
+            ]);
+            if (active && survolMap && !aborted) {
+                poses = preparePoses(keyPoses(data.source, fullCameraOptions(), overview, {
+                    viewPx: survolMap.map.getCanvas().clientWidth, fraction: mode.fraction,
+                }), prepareModeOf(settings().prepare));
+            }
+            // La répétition des poses commence : la progression a un sens,
+            // et démarrer sans attendre la fin devient possible.
+            fill.classList.remove('indeterminate');
+            skip.disabled = false;
+            paint();
             for (let i = 0; i < poses.length; i++) {
                 if (!active || skipped || aborted) break;
                 const { t: _t, ...pose } = poses[i];
@@ -1031,7 +1066,15 @@ export function createParcours3d(deps) {
             overlay.remove();
         }
         preparation = { poses: poses.length, coverT: poses.length ? poses[poses.length - 1].t : 0, done, seconds: (performance.now() - startedAt) / 1000, timeouts, skipped, aborted };
-        if (!active || aborted) return false;
+        if (!active || !survolMap) return false;
+        if (aborted) {
+            // La répétition des poses a déplacé la caméra : l'utilisateur
+            // retrouve le cadrage qu'il avait avant de lancer l'aperçu (au
+            // repos, la carte s'oriente librement — ce n'est pas forcément
+            // la vue d'ensemble).
+            survolMap.map.jumpTo(beforePose);
+            return false;
+        }
         if (preparationMemorable({ timeouts, skipped, aborted })) preparedKey = key;
         if (lastFrame) reposeLast();
         else showOverview();

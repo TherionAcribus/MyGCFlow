@@ -901,7 +901,18 @@ Autres repères :
   sortir de la vue 3D annule le lancement — la promesse `beforePlay`
   résout à false, honorée par `clickStartAnimationPrepared` (ui.js) ; les
   retarder (`slowTiles3d` de la spec) rend la préparation interruptible en
-  test. Mémorisée faite seulement si achevée sans délai dépassé
+  test. La fenêtre de préparation paraît dès le clic, AVANT l'attente des
+  altitudes et de la sonde du relief : longue au premier chargement d'un
+  grand voyage, cette phase préalable est annoncée (« Mesure du relief… »,
+  barre indéterminée — la progression n'y a pas de sens) et annulable
+  comme la répétition des poses (l'attente court contre `woken`) ;
+  « Démarrer maintenant » y est désactivé — sans la trajectoire calculée,
+  démarrer filmerait la caméra au niveau de la mer, précisément ce que
+  l'attente empêche. Annulée, la préparation restitue le cadrage d'avant
+  le lancement (`beforePose`, capturé à l'entrée) : la répétition des
+  poses déplace la caméra, qui restait sinon sur la pose interrompue — au
+  repos la carte s'oriente librement, ce n'est pas forcément la vue
+  d'ensemble. Mémorisée faite seulement si achevée sans délai dépassé
   (`preparationMemorable` de survol3d_prepare.mjs) ; sa clé inclut le mode
   et la taille CSS du canvas — JAMAIS le bitmap, qui suit la densité de la
   qualité adaptative et la relancerait à chaque cran. Mesure e2e :
