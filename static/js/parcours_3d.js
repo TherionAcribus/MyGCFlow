@@ -404,12 +404,23 @@ export function createParcours3d(deps) {
         }));
     }
 
+    // Épaisseur, opacité et taille reprises du style (lot 5) — les couleurs
+    // et numéros le sont depuis l'origine.
+    function applyAppearance() {
+        if (!survolMap) return;
+        const style = deps.getStyle();
+        survolMap.setAppearance({
+            width: style.trail_width, opacity: style.trail_opacity, stopSize: style.size,
+        });
+    }
+
     // Étapes et trait aux couleurs du style courant.
     let styleShown = null;
     let trailStopsShown = null;
     function refreshStyle() {
         styleShown = deps.getStyle();
         if (!data || !survolMap) return;
+        applyAppearance();
         data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown);
         survolMap.setStops(data.stops);
         reachedShown = -1;
@@ -423,6 +434,7 @@ export function createParcours3d(deps) {
         if (!survolMap) return;
         syncBasemap();
         styleShown = deps.getStyle();
+        applyAppearance();
         trailStopsShown = trailStops();
         survolMap.setTrailStops(trailStopsShown);
         survolMap.setTrail(data?.trail.points || [], trailColor());
@@ -1585,6 +1597,15 @@ export function createParcours3d(deps) {
                 // une divergence avec le réglage est un bogue d'application.
                 hillshade: map?.getLayer('hillshade') ? map.getLayoutProperty('hillshade', 'visibility') : null,
                 camera: map ? { center: map.getCenter().toArray(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() } : null,
+                // Épaisseur, opacité et taille réellement posées sur les
+                // calques (lot 5) — une divergence avec le style est un
+                // bogue d'application.
+                appearance: map?.getLayer('done') ? {
+                    width: map.getPaintProperty('done', 'line-width'),
+                    opacity: map.getPaintProperty('done', 'line-opacity'),
+                    stopRadius: map.getPaintProperty('stops', 'circle-radius'),
+                    iconSize: map.getLayoutProperty('stop-numbers', 'icon-size'),
+                } : null,
                 quality: map ? { ratio: map.getPixelRatio(), screen: qualityScreen || null, fps: qualityAdapter?.fps() ?? null } : null,
                 canvas: map ? { width: map.getCanvas().width, height: map.getCanvas().height, cssWidth: map.getCanvas().clientWidth, cssHeight: map.getCanvas().clientHeight } : null,
                 olVisibleLayers: olMap ? olMap.getLayers().getArray().filter((l) => l.getVisible()).length : null,

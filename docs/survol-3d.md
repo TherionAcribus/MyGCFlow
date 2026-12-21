@@ -105,12 +105,15 @@ l'autre.
 **Style du parcours en 3D, aujourd'hui.** Les étapes y sont toujours des
 pastilles : les numéros, les couleurs par nature ou par journée et la
 pastille creuse des DNF sont repris. Les couleurs du trait parcouru suivent
-aussi le thème. En revanche, la taille des pastilles, l'apparence en icônes
+aussi le thème. En revanche, l'apparence en icônes
 ou points vectoriels, les couleurs par type de cache, les effets de lecture
 (atténuation, aperçu de la suite, anneau de l'étape en cours), la mise en
-avant des PF/DNF, l'épaisseur et l'opacité du trait, la ligne du plan et le
+avant des PF/DNF, la ligne du plan et le
 pointillé différencié des trajets estimés restent propres à la 2D pour
-l'instant. Les onglets Style › Points et Style › Trajet le signalent en vue
+l'instant. L'épaisseur et l'opacité du trait parcouru comme la taille des
+pastilles sont reprises depuis le lot 5 — le rendu aux défauts du style est
+inchangé : largeur × 1,5 pour le trait (4,5 px pour le défaut 3), taille
+proportionnelle pour les pastilles (disque et pastille numérotée). Les onglets Style › Points et Style › Trajet le signalent en vue
 3D, sans désactiver ces réglages : ils continuent de régler la vue 2D et sa
 vidéo. Leur harmonisation est un chantier de rendu ultérieur.
 

@@ -697,6 +697,39 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('épaisseur, opacité et taille du style reprises par le rendu 3D', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Défauts du style (largeur 3, opacité 100, taille 11) : le rendu
+    // historique exact — trait de 4,5 px opaque, disque de 5, échelle 1.
+    await expect.poll(async () => (await view3d(page)).appearance)
+      .toEqual({ width: 4.5, opacity: 1, stopRadius: 5, iconSize: 1 });
+
+    // Réglés dans Style › Trajet et Points, ils sont reprises à l'identique
+    // en 3D — largeur × 1,5, opacité en fraction, taille proportionnelle.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabParcoursTrail"]').click();
+    await page.locator('#parcoursStyleTrailWidth').fill('8');
+    await page.locator('#parcoursStyleTrailWidth').blur();
+    await page.locator('#parcoursStyleTrailOpacity').fill('50');
+    await page.locator('#parcoursStyleTrailOpacity').blur();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('#parcoursStyleSize').fill('16');
+    await page.locator('#parcoursStyleSize').blur();
+    await expect.poll(async () => (await view3d(page)).appearance?.width).toBe(12);
+    expect((await view3d(page)).appearance.opacity).toBe(0.5);
+    expect((await view3d(page)).appearance.stopRadius).toBeCloseTo(16 * 5 / 11, 5);
+    expect((await view3d(page)).appearance.iconSize).toBeCloseTo(16 / 11, 5);
+    expect(errors).toEqual([]);
+  });
+
   test('réalignement du regard : le bouton visible paraît au pivot et réaligne au clic', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);

@@ -252,6 +252,21 @@ export function createSurvolMap(container, {
             trailStops = Array.isArray(stops) && stops.length > 1 ? stops : null;
         },
 
+        // Épaisseur, opacité du trait parcouru et taille des pastilles,
+        // repris du style du parcours (ergonomie 3D, lot 5) : les ratios
+        // reproduisent le rendu historique aux défauts (largeur 3 → trait de
+        // 4,5 px sous un liseré de 8, opacité 100 %, taille 11 → disque de 5
+        // et pastille numérotée à l'échelle 1).
+        setAppearance({ width, opacity, stopSize }) {
+            const done = Math.max(1.5, width * 1.5);
+            map.setPaintProperty('done', 'line-width', done);
+            map.setPaintProperty('done-casing', 'line-width', done + 3.5);
+            map.setPaintProperty('done', 'line-opacity', opacity / 100);
+            map.setPaintProperty('done-casing', 'line-opacity', opacity / 100);
+            map.setPaintProperty('stops', 'circle-radius', Math.max(2, stopSize * 5 / 11));
+            map.setLayoutProperty('stop-numbers', 'icon-size', Math.max(0.4, stopSize / 11));
+        },
+
         setGlobe(on) {
             map.setProjection({ type: on ? 'globe' : 'mercator' });
         },
