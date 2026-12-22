@@ -187,9 +187,6 @@ texte.
 
 ## Limites connues
 
-- L'aperçu de fiche de l'onglet Style › Fiches n'apparaît pas en vue 3D
-  (il vit sur une couche de la carte 2D) : la lecture, elle, montre les
-  fiches.
 - Les étapes empilées ne forment pas de piles en 3D (perspective) : chaque
   fiche reste à son étape.
 - Performances mesurées sur une carte graphique récente (RTX 5070 Ti) ; un
@@ -245,9 +242,10 @@ texte.
   de la vue. « Déplacer » n'y a pas de sens (édition 2D) : l'action sort de
   la vue 3D puis délègue à la 2D.
 - Regard libre : écart `{ bearing, pitch }` mémorisé (`look`), appliqué
-  par-dessus la pose guidée dans `frame` sauf à la capture
-  (`deps.isRecording`) ; le glisser est capté en pointer events sur le
-  canevas, les gestes natifs coupés pendant la lecture
+  par-dessus la pose guidée dans `frame`, capture comprise — la vidéo
+  reproduit l'écart pris en aperçu ; seul le geste est bloqué pendant
+  l'enregistrement (`deps.isRecording`). Le glisser est capté en pointer
+  events sur le canevas, les gestes natifs coupés pendant la lecture
   (`syncLookInteractions`, `data-playback-state` de `#controlBar`). En
   pause plus aucune image n'est pilotée : la pose est reposée au geste
   (`reposeLast`) dès qu'aucune frame n'est arrivée depuis 100 ms.

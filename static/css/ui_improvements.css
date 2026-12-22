@@ -1097,6 +1097,12 @@ main.fullscreen-mode .active-filters-bar {
     color: inherit;
     border-color: var(--color-accent, #0072c6);
 }
+.image-preset-btn:focus-visible {
+    color: inherit;
+    border-color: var(--color-accent-text, #0072c6);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb, 0, 114, 198), 0.25);
+}
 .image-preset-btn.active,
 .image-preset-btn.active:hover {
     color: var(--color-accent-on-weak, #005fa3);
@@ -5154,6 +5160,12 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     opacity: 1;
     color: inherit;
 }
+.p3d-thumbs-toggle:focus-visible,
+.p3d-exag-reset:focus-visible {
+    outline: 2px solid var(--tblr-primary, #0072c6);
+    outline-offset: 1px;
+    border-radius: 3px;
+}
 /* Clarté des réglages 3D (lot 8C.4) — intensité du relief :
    repère du relief naturel ×1 sur la piste, bouton discret de remise
    à ×1 à côté de la valeur, explication du curseur désactivé. */
@@ -5212,6 +5224,22 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     opacity: 0.25;
     cursor: default;
 }
+/* Rangée finale du panneau caméra 3D (astuce + boutons) : en panneau
+   étroit, les boutons — qui ne rétrécissent pas — pressaient l'astuce en
+   une colonne d'un mot illisible. La rangée enveloppe (flex-wrap dans le
+   template) et l'astuce garde une base confortable : en deçà, les boutons
+   passent en dessous, alignés à droite (ms-auto) comme dans Style ›
+   Cartes. Les curseurs du panneau, eux, peuvent rétrécir sous leur
+   largeur intrinsèque — le libellé ne se compresse plus (flex-shrink-0),
+   c'est la piste qui cède (audit 8C.5). */
+.p3d-actions-hint {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+#parcours3dSettings .form-range.flex-fill {
+    min-width: 4rem;
+}
+
 /* Le display ne vaut que hors [hidden] : une règle d'auteur l'emporterait
    sinon sur l'attribut (piège hidden + classes d'affichage). */
 .p3d-exag-hint:not([hidden]) {

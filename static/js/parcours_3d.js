@@ -1946,14 +1946,22 @@ export function createParcours3d(deps) {
             const icon = btn.querySelector('.ti');
             if (icon) icon.className = still ? 'ti ti-player-play' : 'ti ti-player-pause';
         };
-        btn.addEventListener('click', () => {
-            btn.blur();
+        btn.addEventListener('click', (event) => {
+            blurForPointer(event);
             const shown = manual === null ? media.matches : manual;
             manual = !shown;
             apply();
         });
         media.addEventListener('change', apply);
         apply();
+    }
+
+    // Clic souris seulement : retirer le focus après activation évite un
+    // ring persistant disgracieux — mais à l'activation clavier (detail 0)
+    // le focus DOIT rester sur la commande, sinon l'utilisateur perd sa
+    // place dans la tabulation et doit tout reparcourir (audit 8C.5).
+    function blurForPointer(event, node = event.currentTarget) {
+        if (event.detail > 0) node.blur();
     }
 
     function bind() {
@@ -1975,29 +1983,29 @@ export function createParcours3d(deps) {
             void setEnabled(want3d);
         };
         el('btnParcours3d')?.addEventListener('click', (event) => {
-            event.currentTarget.blur();
+            blurForPointer(event);
             requestView(!active);
         });
         // Bascule posée sur la carte : un bouton par vue.
         el('parcoursViewSwitch')?.addEventListener('click', (event) => {
             const option = event.target.closest('[data-view3d]');
             if (!option) return;
-            option.blur();
+            blurForPointer(event, option);
             requestView(option.dataset.view3d === 'true');
         });
         // Accès rapide aux réglages de la vue : navigation vers leur famille,
         // jamais pendant l'enregistrement (la pilule entière est alors cachée).
         for (const item of document.querySelectorAll('[data-p3d-quick]')) {
-            item.addEventListener('click', () => {
-                item.blur();
+            item.addEventListener('click', (event) => {
+                blurForPointer(event);
                 showQuickTarget(item.dataset.p3dQuick);
             });
         }
         // Préréglages de la caméra : un point de départ posé d'un clic — rien
         // de verrouillé, tout ajustement à la main donne « Personnalisé ».
         for (const btn of document.querySelectorAll('[data-p3d-preset]')) {
-            btn.addEventListener('click', () => {
-                btn.blur();
+            btn.addEventListener('click', (event) => {
+                blurForPointer(event);
                 const preset = CAMERA_PRESETS[btn.dataset.p3dPreset];
                 if (preset) applyCameraValues(preset);
             });
@@ -2006,14 +2014,14 @@ export function createParcours3d(deps) {
         // caméra seulement (CAMERA_KEYS) — l'ambiance et les cartes, réglées
         // dans Style › Cartes, ne sont pas touchées.
         el('btnP3dCameraReset')?.addEventListener('click', (event) => {
-            event.currentTarget.blur();
+            blurForPointer(event);
             applyCameraValues(factoryValues(CAMERA_KEYS));
         });
         // « Valeurs d'usine » de l'ambiance (Style › Cartes) : relief,
         // intensité, ombrage, ciel et éclairage — ni la caméra ni le fond
         // de carte.
         el('btnP3dAmbianceReset')?.addEventListener('click', (event) => {
-            event.currentTarget.blur();
+            blurForPointer(event);
             applyCameraValues(factoryValues(AMBIANCE_KEYS));
         });
         // Remise au relief naturel ×1 (lot 8C.4) : la SEULE intensité —
@@ -2024,18 +2032,23 @@ export function createParcours3d(deps) {
         // sans rien de spécial. Sans effet — et le bouton est alors
         // désactivé — quand la valeur est déjà ×1 ou le relief coupé.
         el('btnP3dExaggerationReset')?.addEventListener('click', (event) => {
-            event.currentTarget.blur();
+            blurForPointer(event);
             const input = el('p3dExaggeration');
             if (!input || input.disabled || Number(input.value) === 1) return;
             input.value = '1';
             input.dispatchEvent(new Event('input', { bubbles: true }));
+            // Le bouton se désactive en revenant au neutre : un contrôle
+            // désactivé perd le focus, qui tomberait sur <body> — à
+            // l'activation clavier il passe au curseur dont la remise
+            // n'est que le raccourci (audit 8C.5).
+            if (event.detail === 0) input.focus();
         });
         // Galerie des fonds : la carte écrit le select masqué et émet son
         // change — la chaîne de réglage (save, syncBasemap, préréglages) est
         // celle du réglage à la main, la carte ne double rien.
         for (const btn of document.querySelectorAll('.p3d-basemap-card')) {
-            btn.addEventListener('click', () => {
-                btn.blur();
+            btn.addEventListener('click', (event) => {
+                blurForPointer(event);
                 const input = el('p3dBasemap');
                 if (!input || input.value === btn.dataset.p3dBasemap) return;
                 input.value = btn.dataset.p3dBasemap;
@@ -2049,19 +2062,26 @@ export function createParcours3d(deps) {
         // après un réglage à la main. L'action ne touche JAMAIS la
         // préférence globale — seules les surcharges du parcours.
         for (const btn of document.querySelectorAll('.p3d-follow-global')) {
-            btn.addEventListener('click', () => {
-                btn.blur();
+            btn.addEventListener('click', (event) => {
+                blurForPointer(event);
                 // Une clé jamais écrite dans la préférence vaut son défaut
                 // d'usine — le bloc serveur est normalisé complet, mais le
                 // miroir se construit prudemment comme à la lecture.
                 const global = { basemap: 'auto', globe: false, ...CAMERA_SETTING_DEFAULTS, ...globalSettings() };
                 applyCameraValues(Object.fromEntries(ARTISTIC_KEYS.map((key) => [key, global[key]])));
                 showToast(deps.t('Ce parcours suit à nouveau les réglages globaux.'), 'success', deps.t('Vue 3D'));
+                // Le bouton se masque une fois les surcharges effacées :
+                // à l'activation clavier, le focus se reporte sur le
+                // bouton voisin de la rangée au lieu de choir sur <body>.
+                if (event.detail === 0) {
+                    const sibling = btn.parentElement?.querySelector('.btn:not(.p3d-follow-global)');
+                    if (sibling && !sibling.disabled) sibling.focus();
+                }
             });
         }
         // Réalignement du regard : doublon visible du double-clic.
         el('btnParcours3dRealign')?.addEventListener('click', (event) => {
-            event.currentTarget.blur();
+            blurForPointer(event);
             realignLook();
         });
         composeBasemapThumbs();
