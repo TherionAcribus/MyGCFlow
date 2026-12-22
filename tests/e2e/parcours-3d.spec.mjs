@@ -404,6 +404,22 @@ test.describe('page Parcours, vue 3D', () => {
     expect(off.olVisibleLayers).toBe(before.olVisibleLayers);
     expect(off.olActiveInteractions).toBe(before.olActiveInteractions);
     await expect.poll(async () => (await savedSurvol(request))?.enabled ?? null).toBe(false);
+    // Retour visuel de l'ouverture (lot 8C.2) : aucun résidu — ni spinner ou
+    // aria-busy sur les commandes, ni indication flottante de chargement.
+    await expectOpeningFeedbackClosed(page);
+  }
+
+  // L'ouverture est refermée proprement, au repos comme après un échec :
+  // plus de spinner ni d'aria-busy sur les deux commandes (barre d'outils
+  // et bascule), indication flottante masquée, état « entering » retombé.
+  async function expectOpeningFeedbackClosed(page) {
+    await expect.poll(async () => (await view3d(page)).entering).toBe(false);
+    await expect.poll(async () => page.locator('#btnParcours3d').getAttribute('aria-busy')).toBeNull();
+    await expect.poll(async () => page.locator('#parcoursViewSwitch [data-view3d="true"]').getAttribute('aria-busy')).toBeNull();
+    expect(await page.locator('.parcours-3d-opening-wheel').count()).toBe(0);
+    // Au succès, l'indication vit jusqu'au premier rendu stable des tuiles —
+    // l'attente couvre ce délai ; à l'échec elle n'est jamais apparue.
+    await expect(page.locator('#parcours3dLoading')).toBeHidden({ timeout: 20_000 });
   }
 
   test('échec du chargement de MapLibre : utilisateur averti, page restituée en 2D', async ({ page, request }) => {
@@ -434,6 +450,84 @@ test.describe('page Parcours, vue 3D', () => {
     });
     await page.locator('#btnParcours3d').click();
     await expectEnterFailed(page, request, { before, reason: 'WebGL' });
+    expect(errors).toEqual([]);
+  });
+
+  // Retour visuel de l'ouverture (lot 8C.2), cas normal : la machine de test
+  // est rapide, l'indication flottante peut ne jamais apparaître (fenêtre de
+  // 500 ms) — on ne mesure donc que l'état final : tout est refermé.
+  test('ouverture de la vue 3D : le retour visuel est refermé une fois la vue active', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expectOpeningFeedbackClosed(page);
+    // La bascule reste utilisable : retour en 2D sans résidu non plus.
+    await page.locator('#parcoursViewSwitch [data-view3d="false"]').click();
+    await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    expect(await page.locator('#parcoursViewSwitch [data-view3d="true"]').getAttribute('aria-busy')).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  // Script MapLibre retardé de 2 s : l'ouverture dure assez longtemps pour
+  // observer le retour visuel — spinner et aria-busy sur les deux commandes,
+  // indication flottante apparue (le chargement dépasse la fenêtre de
+  // 500 ms). Les bascules pendant l'ouverture sont ignorées : elle se
+  // termine, la vue devient active.
+  test('ouverture 3D ralentie : spinner et indication pendant le chargement, bascules ignorées', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await page.route('**/static/vendor/maplibre/maplibre-gl.js', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await route.continue();
+    });
+    await openParcoursPage(page);
+    const switch3d = page.locator('#parcoursViewSwitch [data-view3d="true"]');
+    await page.locator('#btnParcours3d').click();
+    // Dès le clic, les deux commandes signalent la prise en compte :
+    // aria-busy, et un spinner à la place de l'icône montagne.
+    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-busy', 'true');
+    await expect(switch3d).toHaveAttribute('aria-busy', 'true');
+    expect(await page.locator('#btnParcours3d .parcours-3d-opening-wheel').count()).toBe(1);
+    expect(await switch3d.locator('.parcours-3d-opening-wheel').count()).toBe(1);
+    await expect(page.locator('#btnParcours3d .ti-mountain')).toBeHidden();
+    await expect(switch3d.locator('.ti-mountain')).toBeHidden();
+    await expect.poll(async () => (await view3d(page)).entering).toBe(true);
+    // L'indication flottante paraît sur la carte, sans bloquer la page.
+    await expect(page.locator('#parcours3dLoading')).toBeVisible({ timeout: 10_000 });
+    // Bascule vers la 2D en pleine ouverture : ignorée — l'ouverture se
+    // termine. Un second clic sur la 3D ne relance rien non plus.
+    await page.locator('#parcoursViewSwitch [data-view3d="false"]').click();
+    await switch3d.click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expectOpeningFeedbackClosed(page);
+    expect(errors).toEqual([]);
+  });
+
+  // Vue 3D retenue en préférence : au chargement elle se rouvre d'elle-même
+  // (restore) — même chemin setEnabled, donc même retour visuel, sans aucun
+  // clic. Script retardé comme au test précédent.
+  test('ouverture automatique en 3D au chargement : même retour visuel, sans clic', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await page.route('**/static/vendor/maplibre/maplibre-gl.js', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await route.continue();
+    });
+    await request.put('/api/settings', { data: { survol3d: { enabled: true } } });
+    await openParcoursPage(page);
+    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
+    await expect(page.locator('#parcours3dLoading')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expectOpeningFeedbackClosed(page);
     expect(errors).toEqual([]);
   });
 

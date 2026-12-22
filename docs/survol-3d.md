@@ -23,6 +23,20 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 
 ## Ce qu'on voit
 
+- **À l'ouverture de la vue** (clic sur la bascule, ou rétablissement
+  automatique au chargement) : le chargement — script MapLibre, création
+  de la carte, tuiles et relief — prend une à trois secondes. Dès le
+  déclenchement, le bouton 3D de la bascule et le bouton montagne de la
+  barre d'outils montrent un spinner à la place de l'icône (`aria-busy`),
+  et les bascules sont ignorées jusqu'à la fin de l'ouverture : elle se
+  termine toujours. Si le chargement dépasse une demi-seconde, une pilule
+  flottante « Chargement de la carte 3D… » paraît en bas au centre de la
+  carte — non bloquante, sans voile, la carte reste manipulable — et reste
+  jusqu'au premier rendu stable (tuiles et relief de la vue d'ensemble
+  arrivés), au plus quinze secondes : une tuile indisponible ne la fige
+  pas. Interface écran seulement : masquée en lecture et en plein écran,
+  jamais dans la vidéo. À l'échec, tout rentre dans l'ordre avec le
+  message d'erreur.
 - **Au repos** : vue d'ensemble inclinée du parcours, trait prévu, étapes
   aux numéros et couleurs du thème (`points.parcours_style`). La souris
   oriente, incline et zoome la carte 3D librement.
@@ -191,6 +205,16 @@ texte.
   `beforePlay`, `captureReady`, `forcesImageCapture`, `attributionText`),
   réglages, blocs contextuels 2D/3D et accès rapide posé sur la carte,
   relevé `getParcoursSnapshot().view3d`.
+- Retour visuel de l'ouverture (lot 8C.2) : l'état `opening` est vrai du
+  déclenchement à la fin d'`enter()`, succès ou échec (relevé `entering` du
+  snapshot) — `syncButton` le reflète en spinner et `aria-busy` sur les deux
+  commandes. L'indication flottante `#parcours3dLoading` est programmée à
+  500 ms (annulée avant d'apparaître sur machine rapide), puis refermée à
+  la première résolution de `survolMap.whenIdle(15 s)` après `active` —
+  la séquence `openingSeq` la lie à son ouverture : sortie de la vue,
+  échec ou réouverture invalident l'attente en cours. Les bascules pendant
+  l'ouverture sont ignorées dans `requestView` : quitter en pleine
+  construction laisserait une carte à moitié posée.
 - La couche OpenLayers du plan reste visible en vue 3D (elle porte l'aperçu
   des fiches) pendant que sa fonction de style y neutralise ses géographies :
   OpenLayers sertirait son rendu en cache sans invalidation (étapes 2D en

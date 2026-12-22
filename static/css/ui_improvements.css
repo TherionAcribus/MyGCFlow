@@ -5053,6 +5053,44 @@ body[data-mode="parcours"] .rhythm-rate-field {
 /* Le display inline-flex ci-dessus primerait sinon sur l'attribut hidden. */
 .parcours-3d-realign[hidden] { display: none; }
 
+/* Chargement de la vue 3D (lot 8C.2) : pilule flottante centrée en bas de
+   la carte, dans le langage du rappel des filtres actifs (surface du
+   thème, filet, ombre portée — thèmes clair et sombre). Le centre bas est
+   le seul emplacement libre : la bascule 2D/3D et les boutons de
+   navigation de la carte sont en bas à gauche, l'attribution et le rappel
+   des filtres en bas à droite, le titre et la ligne d'infos en haut.
+   Non bloquante (pointer-events: none) : la carte reste manipulable
+   pendant l'ouverture, aucun voile. */
+.parcours-3d-loading {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%);
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    color: var(--tblr-body-color, #1d273b);
+    background: var(--color-surface, #fff);
+    background: color-mix(in srgb, var(--color-surface, #fff) 93%, transparent);
+    border: 1px solid var(--color-border, rgba(15, 23, 42, 0.12));
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
+/* Le display flex ci-dessus primerait sinon sur l'attribut hidden. */
+.parcours-3d-loading[hidden] { display: none; }
+/* Lecture et plein écran : la carte doit montrer exactement ce que la
+   vidéo contiendra — même régime que le rappel des filtres actifs. */
+#mapWithFrames[data-playback-state="running"] .parcours-3d-loading,
+main.fullscreen-mode .parcours-3d-loading {
+    display: none !important;
+}
+
 /* Marqueur « propre à la 2D » posé à côté d'un réglage non repris par la
    vue 3D (points vectoriels, effets à l'arrivée…) : caché hors de la vue,
    il paraît avec elle — la classe `parcours-view-3d` est posée sur <body>

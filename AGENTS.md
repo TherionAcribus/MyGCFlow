@@ -897,7 +897,15 @@ Autres repères :
   (le chargement à la demande interdit de poser le piège avant) ; avorter
   la route `**/static/vendor/maplibre/maplibre-gl.js` simule l'échec de
   chargement. Dans les deux cas la page doit rester en 2D, avertie par
-  toast — aucun rejet non géré. Préparation de la carte en trois modes
+  toast — aucun rejet non géré. Retour visuel de l'ouverture (lot 8C.2) :
+  du déclenchement à la fin d'`enter()` (succès ou échec), les deux
+  commandes portent spinner et `aria-busy` et TOUTE bascule est ignorée
+  (`opening` de parcours_3d.js — un test qui cliquerait 2D avant la fin de
+  l'ouverture ne sortirait pas de la vue : attendre `active` d'abord) ;
+  l'indication flottante `#parcours3dLoading` n'apparaît qu'au-delà de
+  500 ms de chargement et vit jusqu'au premier `whenIdle` — pour
+  l'observer en test, retarder la route du script MapLibre (servi en
+  local) ; le relevé porte `entering`. Préparation de la carte en trois modes
   (réglage `prepare` : quick = les 20 premières secondes, smooth = tout le
   parcours en poses espacées à délai resserré, full = dense, l'historique
   ; booléens relus honorés : true=full, false=quick) : « Démarrer

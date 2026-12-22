@@ -46,6 +46,15 @@ const TILE_RETRY_MS = 20_000;
 // essais espacés de TILE_RETRY_MS — une panne courte a le temps de passer.
 const CAPTURE_IDLE_MS = 15_000;
 const CAPTURE_TILE_BUDGET_MS = 45_000;
+// Retour visuel de l'ouverture de la vue 3D (lot 8C.2) : les commandes
+// portent un spinner dès le déclenchement, et l'indication flottante posée
+// sur la carte n'apparaît que si le chargement dépasse cette courte
+// fenêtre — une machine rapide ne la voit jamais (pas de flash).
+const OPENING_HINT_DELAY_MS = 500;
+// L'indication vit jusqu'au premier rendu stable de la carte (tuiles et
+// relief de la vue d'ensemble arrivés), au plus ce plafond : une tuile
+// indisponible ne doit pas la figer, le chargement continue sans elle.
+const OPENING_IDLE_CAP_MS = 15_000;
 
 // Réglages 3D de la page (préférence `survol3d`) : contrôle → clé.
 const CONTROLS = Object.freeze({
@@ -81,6 +90,14 @@ const ARTISTIC_KEYS = Object.freeze(['basemap', 'terrain', 'exaggeration', 'hill
 export function createParcours3d(deps) {
     let active = false;
     let entering = null;
+    // Ouverture en cours (lot 8C.2) : vrai du déclenchement à la fin
+    // d'enter(), succès ou échec — les commandes portent alors un spinner
+    // et aria-busy (syncButton). `openingSeq` invalide le minuteur de
+    // l'indication flottante et l'attente du premier rendu stable quand
+    // l'ouverture se referme ou qu'une nouvelle commence.
+    let opening = false;
+    let openingHintTimer = null;
+    let openingSeq = 0;
     let survolMap = null;
     let host = null;
     let restoreOl = null;
@@ -1149,9 +1166,35 @@ export function createParcours3d(deps) {
         return false;
     }
 
+    // Indication flottante de chargement (#parcours3dLoading, posée sur la
+    // carte, non bloquante) : programmée à l'entrée de la vue, elle n'apparaît
+    // que si le chargement dure — annulée avant même d'avoir été visible sur
+    // une machine rapide. Elle vit ensuite jusqu'au premier rendu stable
+    // (appel dans enter()), à l'échec ou à la sortie de la vue.
+    function hideOpeningHint() {
+        openingSeq++;
+        clearTimeout(openingHintTimer);
+        openingHintTimer = null;
+        const node = el('parcours3dLoading');
+        if (node) node.hidden = true;
+    }
+
+    function scheduleOpeningHint() {
+        const seq = ++openingSeq;
+        clearTimeout(openingHintTimer);
+        openingHintTimer = setTimeout(() => {
+            if (seq !== openingSeq) return;
+            const node = el('parcours3dLoading');
+            if (node) node.hidden = false;
+        }, OPENING_HINT_DELAY_MS);
+    }
+
     async function enter() {
         if (active) return true;
         if (entering) return entering;
+        opening = true;
+        scheduleOpeningHint();
+        syncButton();
         entering = (async () => {
             const olMap = deps.getMap();
             if (!olMap) return false;
@@ -1195,6 +1238,17 @@ export function createParcours3d(deps) {
                 olMap.on('change:size', onOlResize);
                 active = true;
                 syncButton();
+                // L'indication flottante reste posée jusqu'au premier rendu
+                // stable — tuiles et relief de la vue d'ensemble arrivés —,
+                // au plus le plafond de sécurité : une tuile indisponible ne
+                // la fige pas. La séquence la lie à CETTE ouverture : une
+                // sortie ou une réouverture entre-temps l'invalide.
+                const seq = openingSeq;
+                // catch : une carte détruite entre-temps ne doit ni crier
+                // au rejet ni figer l'indication.
+                survolMap.whenIdle(OPENING_IDLE_CAP_MS).catch(() => {}).then(() => {
+                    if (seq === openingSeq) hideOpeningHint();
+                });
                 return true;
             } catch (err) {
                 // La page reste en 2D utilisable : tout ce qui a pu être posé
@@ -1214,6 +1268,14 @@ export function createParcours3d(deps) {
             return await entering;
         } finally {
             entering = null;
+            // Les commandes reviennent à leur état de repos dans TOUS les
+            // chemins — succès comme échec ou exception.
+            opening = false;
+            syncButton();
+            // À l'échec plus rien ne se chargera : l'indication est refermée
+            // avec l'ouverture. Au succès elle vit jusqu'au premier rendu
+            // stable, refermée par l'attente ci-dessus.
+            if (!active) hideOpeningHint();
         }
     }
 
@@ -1350,6 +1412,10 @@ export function createParcours3d(deps) {
     function exit() {
         if (!active) return;
         active = false;
+        // Indication de chargement encore posée (sortie avant le premier
+        // rendu stable) : la carte 3D n'est plus là, elle se referme avec
+        // elle — et l'attente du repos de l'ouverture est invalidée.
+        hideOpeningHint();
         // Préparation en cours : interrompue aussitôt — sa promesse résout à
         // false, la lecture ne démarre pas.
         cancelPrepare?.();
@@ -1639,6 +1705,31 @@ export function createParcours3d(deps) {
     // (échec d'entrée, bind initial).
     let viewAnnounced = active;
 
+    // État « ouverture en cours » d'une commande de la vue 3D (le bouton
+    // montagne de la barre d'outils comme celui de la bascule posée sur la
+    // carte) : spinner à la place de l'icône et aria-busy le temps de
+    // l'entrée — le clic est vu pris en compte dès le déclenchement.
+    function syncOpeningButton(button) {
+        if (!button) return;
+        const icon = button.querySelector('.ti-mountain');
+        let wheel = button.querySelector('.parcours-3d-opening-wheel');
+        if (opening) {
+            button.setAttribute('aria-busy', 'true');
+            if (icon) icon.classList.add('d-none');
+            if (!wheel) {
+                wheel = document.createElement('span');
+                wheel.className = 'spinner-border spinner-border-sm parcours-3d-opening-wheel';
+                wheel.setAttribute('aria-hidden', 'true');
+                if (icon) icon.after(wheel);
+                else button.prepend(wheel);
+            }
+        } else {
+            button.removeAttribute('aria-busy');
+            if (icon) icon.classList.remove('d-none');
+            wheel?.remove();
+        }
+    }
+
     function syncButton() {
         const button = el('btnParcours3d');
         if (button) button.setAttribute('aria-pressed', String(active));
@@ -1649,6 +1740,8 @@ export function createParcours3d(deps) {
                 option.setAttribute('aria-pressed', String((option.dataset.view3d === 'true') === active));
             }
         }
+        syncOpeningButton(button);
+        syncOpeningButton(viewSwitch?.querySelector('[data-view3d="true"]'));
         for (const id of CONTEXT_BLOCKS_3D) {
             const block = el(id);
             if (block) block.hidden = !active;
@@ -1781,6 +1874,12 @@ export function createParcours3d(deps) {
         // capture filmerait une vidéo incohérente.
         const requestView = (want3d) => {
             if (want3d === active) return;
+            // Ouverture en cours : toute bascule est ignorée, l'ouverture se
+            // termine — quitter en pleine construction laisserait une carte
+            // à moitié posée. (Un second clic sur la vue demandée ne
+            // doublerait de toute façon rien : enter() retourne la promesse
+            // en vol — mais il réécrirait la préférence pour rien.)
+            if (opening) return;
             if (deps.isRecording?.()) {
                 showToast(deps.t('Impossible de changer de vue pendant un enregistrement.'), 'warning', deps.t('Vue 3D'), 5000);
                 return;
@@ -1979,6 +2078,9 @@ export function createParcours3d(deps) {
             const olMap = deps.getMap();
             return {
                 active,
+                // Ouverture en cours (lot 8C.2) : spinner sur les commandes,
+                // indication flottante programmée.
+                entering: opening,
                 loaded: Boolean(window.maplibregl),
                 basemap: data || active ? resolvedBasemap() : null,
                 // Fond réellement posé sur la carte, lu dans sa source

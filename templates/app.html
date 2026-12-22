@@ -129,6 +129,16 @@
                             title="{{ _('Réaligner le regard sur le trajet') }}">
                         <i class="ti ti-viewfinder" aria-hidden="true"></i>
                     </button>
+                    <!-- Chargement de la vue 3D (parcours_3d.js, lot 8C.2) :
+                         indication flottante non bloquante, montrée seulement
+                         si l'ouverture dépasse un court délai — la carte reste
+                         manipulable, rien n'est voilé. Interface écran
+                         seulement : masquée en lecture et en plein écran,
+                         ignorée du repli html2canvas — jamais dans la vidéo. -->
+                    <div id="parcours3dLoading" class="parcours-3d-loading" role="status" hidden>
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>{{ _('Chargement de la carte 3D…') }}</span>
+                    </div>
                     {% endif %}
 
                     <!-- Menu flottant de contrôle.
