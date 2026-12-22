@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { thumbTiles, GALLERY_BASEMAPS } from '../../static/js/survol3d_thumbs.mjs';
+import { thumbParts, thumbTiles, GALLERY_BASEMAPS } from '../../static/js/survol3d_thumbs.mjs';
 
 const TILE = /11\/1063\/729/;
 
@@ -43,4 +43,31 @@ test('un id inconnu ne produit aucune tuile', () => {
 test('eox inverse y et x dans son gabarit — la substitution reste juste', () => {
     const url = thumbTiles('eoxSatellite2016')[0];
     assert.match(url, /GoogleMapsCompatible\/11\/729\/1063\.jpg/);
+});
+
+test('chaque tuile porte l icone Tabler de son repli visuel, évocatrice du fond', () => {
+    // Le repli d'une vignette en erreur montre l'icône de SON fond — les
+    // classes sont celles du sous-ensemble Tabler régénéré
+    // (generate_icons_subset.py scanne les .mjs).
+    const icons = Object.fromEntries(GALLERY_BASEMAPS.filter((x) => x !== 'auto')
+        .map((id) => [id, thumbParts(id)[0].icon]));
+    assert.equal(icons.ignOrtho, 'ti-photo');
+    assert.equal(icons.ignPlan, 'ti-map-2');
+    assert.equal(icons.stadiaOutdoors, 'ti-trekking');
+    assert.equal(icons.stamenTerrain, 'ti-mountain');
+    assert.equal(icons.eoxSatellite2016, 'ti-satellite');
+});
+
+test('auto porte les icones de ses deux fonds, dans le même ordre que ses tuiles', () => {
+    // Chaque moitié replie indépendamment sur l'icône de son fond.
+    const parts = thumbParts('auto');
+    assert.equal(parts.length, 2);
+    assert.equal(parts[0].icon, 'ti-photo');
+    assert.equal(parts[1].icon, 'ti-trekking');
+});
+
+test('thumbTiles reste la projection des seules URL de thumbParts', () => {
+    for (const id of GALLERY_BASEMAPS) {
+        assert.deepEqual(thumbTiles(id), thumbParts(id).map((part) => part.url), id);
+    }
 });

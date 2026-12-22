@@ -6,7 +6,7 @@ import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
 import { reconstructParcours } from '../../static/js/parcours_scene.mjs';
 import { cameraMotion, createFollowCamera } from '../../static/js/survol3d_camera.mjs';
 import {
-    allStopsInFrance, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
+    allStopsInFrance, countedVerdictStops, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
     unwrapAntimeridian,
 } from '../../static/js/survol3d_route.mjs';
 
@@ -112,6 +112,16 @@ test('fond automatique : en France si toutes les étapes de pays connu y sont', 
     assert.equal(allStopsInFrance([find('')]), false);
     assert.equal(allStopsInFrance([]), false);
     assert.equal(allStopsInFrance(null), false);
+});
+
+test('étapes comptées du verdict : hors lieux et bases, même sans pays', () => {
+    // countedVerdictStops décide si le verdict « automatique » a du sens —
+    // l'indication du fond utilisé (parcours_3d.js) se tait sans lui.
+    assert.equal(countedVerdictStops(null).length, 0);
+    assert.equal(countedVerdictStops([]).length, 0);
+    assert.equal(countedVerdictStops([{ kind: 'place' }, { kind: 'base' }]).length, 0);
+    assert.equal(countedVerdictStops([{ kind: 'find' }, { kind: 'place' }, { kind: 'lab' }]).length, 2);
+    assert.equal(countedVerdictStops([{ kind: 'lab' }]).length, 1);
 });
 
 test('antiméridien : la chronologie déroulée ne fait pas le tour du monde', () => {

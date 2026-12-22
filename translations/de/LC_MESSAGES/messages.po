@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-21 21:22+0100\n"
+"POT-Creation-Date: 2026-12-22 07:43+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1031 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:1035 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -950,10 +950,10 @@ msgstr "Bestätigen"
 #: templates/menu_data.html:616 templates/menu_data.html:646
 #: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:463
 #: templates/menu_data_parcours.html:629 templates/menu_images.html:118
-#: templates/menu_stats.html:71 templates/menu_style.html:501
-#: templates/menu_style.html:526 templates/menu_style.html:551
-#: templates/menu_style.html:579 templates/menu_style.html:610
-#: templates/menu_style.html:638 templates/modal_evolution.html:18
+#: templates/menu_stats.html:71 templates/menu_style.html:511
+#: templates/menu_style.html:536 templates/menu_style.html:561
+#: templates/menu_style.html:589 templates/menu_style.html:620
+#: templates/menu_style.html:648 templates/modal_evolution.html:18
 #: templates/modal_evolution.html:60 templates/modal_evolution.html:84
 #: templates/modal_loading.html:14 templates/stats_page.html:617
 #: templates/stats_page.html:692 templates/stats_page.html:794
@@ -6992,7 +6992,7 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
 #: static/js/stats_ui.js:632 static/js/stats_ui.js:1908 static/js/ui.js:5863
-#: templates/menu_style.html:527 templates/modal_evolution.html:85
+#: templates/menu_style.html:537 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Löschen"
 
@@ -7460,7 +7460,7 @@ msgstr "(manuelle Korrektur)"
 msgid "Garder"
 msgstr "Behalten"
 
-#: static/js/labs.js:760 templates/menu_style.html:639
+#: static/js/labs.js:760 templates/menu_style.html:649
 msgid "Remplacer"
 msgstr "Ersetzen"
 
@@ -8202,9 +8202,9 @@ msgstr "Flash"
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
 #: templates/menu_stats.html:601 templates/menu_style.html:52
-#: templates/menu_style.html:488 templates/menu_style.html:520
-#: templates/menu_style.html:545 templates/menu_style.html:573
-#: templates/menu_style.html:596 templates/menu_style.html:632
+#: templates/menu_style.html:498 templates/menu_style.html:530
+#: templates/menu_style.html:555 templates/menu_style.html:583
+#: templates/menu_style.html:606 templates/menu_style.html:642
 #: templates/modal_evolution.html:9 templates/modal_evolution.html:39
 #: templates/modal_evolution.html:78 templates/modal_first_use.html:33
 #: templates/modal_infos.html:11 templates/modal_video_ready.html:11
@@ -8260,7 +8260,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:912
+#: static/js/parcours_3d.js:916
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8270,72 +8270,87 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:963
+#: static/js/parcours_3d.js:967
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:1013
+#: static/js/parcours_3d.js:1017
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:1026
+#: static/js/parcours_3d.js:1030
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:1040
+#: static/js/parcours_3d.js:1044
 msgid "Mesure du relief…"
 msgstr "Geländemessung…"
 
-#: static/js/parcours_3d.js:1066
+#: static/js/parcours_3d.js:1070
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} Positionen — noch ~${left} s"
 
-#: static/js/parcours_3d.js:1067
+#: static/js/parcours_3d.js:1071
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} Positionen"
 
-#: static/js/parcours_3d.js:1164 static/js/parcours_3d.js:1882
-#: static/js/parcours_3d.js:1955 static/js/ui.js:7747 templates/app.html:383
+#: static/js/parcours_3d.js:1168 static/js/parcours_3d.js:1951
+#: static/js/parcours_3d.js:2024 static/js/ui.js:7747 templates/app.html:383
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:1204
+#: static/js/parcours_3d.js:1208
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:1207
+#: static/js/parcours_3d.js:1211
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:1262
+#: static/js/parcours_3d.js:1272
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:1762
+#: static/js/parcours_3d.js:1693 templates/menu_style.html:266
+#: templates/menu_style.html:285
+msgid "Photos aériennes IGN (France)"
+msgstr "IGN-Luftbilder (Frankreich)"
+
+#: static/js/parcours_3d.js:1694 templates/menu_style.html:148
+#: templates/menu_style.html:301
+msgid "Randonnée (Stadia Outdoors)"
+msgstr "Wandern (Stadia Outdoors)"
+
+#: static/js/parcours_3d.js:1696
+#, python-brace-format
+msgid "Fond utilisé pour ce parcours : ${name}"
+msgstr "Für diese Tour verwendete Hintergrundkarte: ${name}"
+
+#: static/js/parcours_3d.js:1831
 msgid "non repris en 3D"
 msgstr "in 3D nicht übernommen"
 
-#: static/js/parcours_3d.js:1852
+#: static/js/parcours_3d.js:1921
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder fortsetzen"
 
-#: static/js/parcours_3d.js:1853 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:1922 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder anhalten"
 
-#: static/js/parcours_3d.js:1882
+#: static/js/parcours_3d.js:1951
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
-#: static/js/parcours_3d.js:1955
+#: static/js/parcours_3d.js:2024
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Diese Tour folgt wieder den globalen Einstellungen."
 
@@ -8464,7 +8479,7 @@ msgstr "Alle Einstellungen der Texttafeln zurücksetzen?"
 
 #: static/js/parcours_cards_ui.mjs:299 static/js/parcours_cards_ui.mjs:302
 #: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
-#: static/js/profiles.js:1041 templates/menu_style.html:552
+#: static/js/profiles.js:1041 templates/menu_style.html:562
 msgid "Réinitialiser"
 msgstr "Zurücksetzen"
 
@@ -11720,7 +11735,7 @@ msgid "Thème par défaut"
 msgstr "Standard-Design"
 
 #: static/js/profiles.js:1192 static/js/stats_page.js:503
-#: templates/menu_style.html:569
+#: templates/menu_style.html:579
 msgid "Modifications non enregistrées"
 msgstr "Nicht gespeicherte Änderungen"
 
@@ -11793,16 +11808,16 @@ msgstr "Einstellungen in „${name}“ gespeichert"
 msgid "Enregistrer dans un nouveau thème"
 msgstr "In einem neuen Design speichern"
 
-#: static/js/profiles.js:2964 templates/menu_style.html:487
+#: static/js/profiles.js:2964 templates/menu_style.html:497
 #: templates/stats_page.html:190
 msgid "Nouveau thème"
 msgstr "Neues Design"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:611
+#: static/js/profiles.js:2970 templates/menu_style.html:621
 msgid "Enregistrer le thème"
 msgstr "Design speichern"
 
-#: static/js/profiles.js:2970 templates/menu_style.html:502
+#: static/js/profiles.js:2970 templates/menu_style.html:512
 #: templates/stats_page.html:795
 msgid "Créer"
 msgstr "Erstellen"
@@ -21666,7 +21681,7 @@ msgstr ""
 "Karte schwenkt den Blick; ein Doppelklick oder die Schaltfläche am "
 "unteren Kartenrand richtet ihn wieder auf die Route aus."
 
-#: templates/menu_animation.html:418 templates/menu_style.html:359
+#: templates/menu_animation.html:418 templates/menu_style.html:369
 msgid ""
 "Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance "
 "— suivront les préférences globales ; les personnalisations du parcours "
@@ -21676,7 +21691,7 @@ msgstr ""
 "Atmosphäre — folgen den globalen Einstellungen; die Anpassungen der Tour "
 "werden vergessen."
 
-#: templates/menu_animation.html:419 templates/menu_style.html:360
+#: templates/menu_animation.html:419 templates/menu_style.html:370
 msgid "Suivre les réglages globaux"
 msgstr "Globale Einstellungen übernehmen"
 
@@ -21690,7 +21705,7 @@ msgstr ""
 "automatischer Zoom, folgt der Route — Atmosphäre und Karten bleiben "
 "unberührt."
 
-#: templates/menu_animation.html:426 templates/menu_style.html:368
+#: templates/menu_animation.html:426 templates/menu_style.html:378
 msgid "Valeurs d'usine"
 msgstr "Werkseinstellungen"
 
@@ -27136,7 +27151,7 @@ msgstr "Aktives Design speichern"
 msgid "Autres options d'enregistrement"
 msgstr "Weitere Speicheroptionen"
 
-#: templates/menu_style.html:29 templates/menu_style.html:595
+#: templates/menu_style.html:29 templates/menu_style.html:605
 msgid "Enregistrer sous…"
 msgstr "Speichern unter…"
 
@@ -27179,13 +27194,9 @@ msgid "Relief (Stamen Terrain)"
 msgstr "Gelände (Stamen Terrain)"
 
 #: templates/menu_style.html:143 templates/menu_style.html:311
-#: templates/menu_style.html:327
+#: templates/menu_style.html:337
 msgid "Relief"
 msgstr "Gelände"
-
-#: templates/menu_style.html:148 templates/menu_style.html:301
-msgid "Randonnée (Stadia Outdoors)"
-msgstr "Wandern (Stadia Outdoors)"
 
 #: templates/menu_style.html:150 templates/menu_style.html:303
 msgid "Randonnée"
@@ -27284,10 +27295,6 @@ msgstr "Hintergrundkarte"
 msgid "Automatique (photos IGN en France, Stadia Outdoors ailleurs)"
 msgstr "Automatisch (IGN-Luftbilder in Frankreich, Stadia Outdoors sonst)"
 
-#: templates/menu_style.html:266 templates/menu_style.html:285
-msgid "Photos aériennes IGN (France)"
-msgstr "IGN-Luftbilder (Frankreich)"
-
 #: templates/menu_style.html:268
 msgid "Stadia Outdoors"
 msgstr "Stadia Outdoors"
@@ -27312,45 +27319,45 @@ msgstr "Luftbilder"
 msgid "Satellite Sentinel-2 (millésime 2016)"
 msgstr "Sentinel-2-Satellit (Jahrgang 2016)"
 
-#: templates/menu_style.html:324
+#: templates/menu_style.html:334
 msgid "Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo."
 msgstr ""
 "Die gewählte Hintergrundkarte wird im Ruhezustand, während der Vorschau "
 "und im Video verwendet."
 
-#: templates/menu_style.html:329
+#: templates/menu_style.html:339
 msgid "Afficher le relief"
 msgstr "Relief anzeigen"
 
-#: templates/menu_style.html:331
+#: templates/menu_style.html:341
 msgid "Intensité du relief"
 msgstr "Reliefintensität"
 
-#: templates/menu_style.html:335
+#: templates/menu_style.html:345
 msgid "Ombrage du relief"
 msgstr "Reliefschattierung"
 
-#: templates/menu_style.html:339
+#: templates/menu_style.html:349
 msgid "Ambiance"
 msgstr "Atmosphäre"
 
-#: templates/menu_style.html:341
+#: templates/menu_style.html:351
 msgid "Ciel et brume"
 msgstr "Himmel und Dunst"
 
-#: templates/menu_style.html:342
+#: templates/menu_style.html:352
 msgid "Éclairage selon l'heure de l'étape"
 msgstr "Beleuchtung nach der Uhrzeit der Etappe"
 
-#: templates/menu_style.html:346
+#: templates/menu_style.html:356
 msgid "Projection"
 msgstr "Projektion"
 
-#: templates/menu_style.html:348
+#: templates/menu_style.html:358
 msgid "Globe (vue d'ensemble d'un long voyage)"
 msgstr "Globus (Übersicht einer langen Reise)"
 
-#: templates/menu_style.html:367
+#: templates/menu_style.html:377
 msgid ""
 "Relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés"
 " — la caméra et le fond de carte ne sont pas touchés."
@@ -27359,11 +27366,11 @@ msgstr ""
 "und Beleuchtung aktiviert — Kamera und Hintergrundkarte bleiben "
 "unberührt."
 
-#: templates/menu_style.html:382
+#: templates/menu_style.html:392
 msgid "Clé API Stadia Maps (facultative)"
 msgstr "Stadia-Maps-API-Schlüssel (optional)"
 
-#: templates/menu_style.html:389
+#: templates/menu_style.html:399
 msgid ""
 "Sans clé, les fonds Toner, Aquarelle, Terrain et Randonnée dépendent "
 "d'une tolérance de Stadia Maps pour localhost, aux limites non publiées "
@@ -27374,15 +27381,15 @@ msgstr ""
 "veröffentlichten Limits (Risiko von 429-Fehlern). Ein kostenloser "
 "Schlüssel, erstellt auf"
 
-#: templates/menu_style.html:389
+#: templates/menu_style.html:399
 msgid ", lève cette dépendance."
 msgstr ", beseitigt diese Abhängigkeit."
 
-#: templates/menu_style.html:403
+#: templates/menu_style.html:413
 msgid "Aperçu du flash"
 msgstr "Blitzvorschau"
 
-#: templates/menu_style.html:405
+#: templates/menu_style.html:415
 msgid ""
 "Rejoue le flash en boucle sur quelques caches visibles, sans lancer "
 "l'animation : pratique pour vérifier la forme, la taille et les couleurs."
@@ -27392,64 +27399,64 @@ msgstr ""
 " die Animation zu starten: praktisch, um Form, Größe und Farben zu "
 "überprüfen. Im Modus „GC-Farben“ blinken mehrere Cache-Typen zusammen."
 
-#: templates/menu_style.html:463
+#: templates/menu_style.html:473
 msgid "Titre et informations"
 msgstr "Titel und Informationen"
 
-#: templates/menu_style.html:492 templates/menu_style.html:493
+#: templates/menu_style.html:502 templates/menu_style.html:503
 #: templates/stats_page.html:202
 msgid "Nom du thème"
 msgstr "Name des Designs"
 
-#: templates/menu_style.html:516
+#: templates/menu_style.html:526
 msgid "Confirmer la suppression"
 msgstr "Löschen bestätigen"
 
-#: templates/menu_style.html:517
+#: templates/menu_style.html:527
 msgid "Le fichier sera envoyé à la Corbeille si possible"
 msgstr "Die Datei wird wenn möglich in den Papierkorb verschoben"
 
-#: templates/menu_style.html:523
+#: templates/menu_style.html:533
 msgid "Êtes-vous sûr de vouloir supprimer ce thème ?"
 msgstr "Möchten Sie dieses Design wirklich löschen?"
 
-#: templates/menu_style.html:541
+#: templates/menu_style.html:551
 msgid "Confirmer la réinitialisation"
 msgstr "Zurücksetzen bestätigen"
 
-#: templates/menu_style.html:542 templates/modal_evolution.html:75
+#: templates/menu_style.html:552 templates/modal_evolution.html:75
 msgid "Cette action est définitive"
 msgstr "Diese Aktion ist endgültig"
 
-#: templates/menu_style.html:548
+#: templates/menu_style.html:558
 msgid "Êtes-vous sûr de vouloir réinitialiser ce thème aux valeurs par défaut ?"
 msgstr "Möchten Sie dieses Design wirklich auf die Standardwerte zurücksetzen?"
 
-#: templates/menu_style.html:570
+#: templates/menu_style.html:580
 msgid "Le thème actif a été modifié"
 msgstr "Das aktive Design wurde geändert"
 
-#: templates/menu_style.html:576
+#: templates/menu_style.html:586
 msgid "Vous avez des modifications non enregistrées."
 msgstr "Sie haben nicht gespeicherte Änderungen."
 
-#: templates/menu_style.html:580
+#: templates/menu_style.html:590
 msgid "Abandonner"
 msgstr "Verwerfen"
 
-#: templates/menu_style.html:581
+#: templates/menu_style.html:591
 msgid "Enregistrer et charger"
 msgstr "Speichern und laden"
 
-#: templates/menu_style.html:600
+#: templates/menu_style.html:610
 msgid "Thème de destination"
 msgstr "Zieldesign"
 
-#: templates/menu_style.html:601
+#: templates/menu_style.html:611
 msgid "Choisir un thème ou saisir un nouveau nom"
 msgstr "Ein Design wählen oder einen neuen Namen eingeben"
 
-#: templates/menu_style.html:602
+#: templates/menu_style.html:612
 msgid ""
 "Choisissez un thème existant pour y enregistrer les réglages affichés, ou"
 " saisissez un nouveau nom pour créer un thème."
@@ -27458,11 +27465,11 @@ msgstr ""
 " zu speichern, oder geben Sie einen neuen Namen ein, um ein Design zu "
 "erstellen."
 
-#: templates/menu_style.html:628
+#: templates/menu_style.html:638
 msgid "Remplacer le thème ?"
 msgstr "Design ersetzen?"
 
-#: templates/menu_style.html:629
+#: templates/menu_style.html:639
 msgid "Les réglages enregistrés du thème seront perdus"
 msgstr "Die gespeicherten Einstellungen des Designs gehen verloren"
 

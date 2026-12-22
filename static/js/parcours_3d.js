@@ -14,8 +14,8 @@ import {
     basemapDef, createSurvolMap, loadMapLibre, skySpec,
 } from './survol3d_map.js';
 import {
-    allStopsInFrance, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail,
-    trailProgressAt, unwrapAntimeridian,
+    allStopsInFrance, countedVerdictStops, elevationQuery, elevationTable, stopMarkers, timelineSource,
+    timelineTrail, trailProgressAt, unwrapAntimeridian,
 } from './survol3d_route.mjs';
 import {
     buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
@@ -27,7 +27,7 @@ import {
 import { createQualityAdapter } from './survol3d_quality.mjs';
 import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
-import { thumbTiles } from './survol3d_thumbs.mjs';
+import { thumbParts } from './survol3d_thumbs.mjs';
 import { showToast } from './notifications.js';
 import { makeDebouncedSettingsSaver } from './settings_api.mjs';
 
@@ -546,6 +546,10 @@ export function createParcours3d(deps) {
     function applyData() {
         if (!survolMap) return;
         syncBasemap();
+        // Le verdict « automatique » dépend des étapes : l'indication sous
+        // la galerie suit les mêmes données que le fond posé — rechargement
+        // des données, changement de parcours sans quitter la vue.
+        syncBasemapAutoInfo();
         styleShown = deps.getStyle();
         applyAppearance();
         trailStopsShown = trailStops();
@@ -1235,6 +1239,10 @@ export function createParcours3d(deps) {
                 await survolMap.ready;
                 applySettings();
                 applyData();
+                // Nouvelle tentative naturelle des vignettes en repli (le
+                // panneau des fonds redevient visible avec la vue) — la
+                // recomposition est indolore grâce au cache navigateur.
+                composeBasemapThumbs();
                 olMap.on('change:size', onOlResize);
                 active = true;
                 syncButton();
@@ -1595,27 +1603,55 @@ export function createParcours3d(deps) {
     // cartes ne font que l'écrire puis émettre son change — toute la chaîne
     // (enregistrement, surcharge, carte) est celle du réglage à la main.
 
-    // Tuiles d'échantillon posées une fois à l'init : le même carreau pour
-    // tous les fonds (survol3d_thumbs.mjs) les rend directement comparables.
-    // 'auto' compose ses deux fonds côte à côte. La clé Stadia est lue à
-    // l'instant de la pose — la changer en cours de session n'y est pas
-    // repassée, la vignette se contente du cache (la carte, elle, la relit
-    // à chaque fond posé).
+    // Tuiles d'échantillon posées une fois à l'init puis re-posées à chaque
+    // entrée dans la vue : le même carreau pour tous les fonds
+    // (survol3d_thumbs.mjs) les rend directement comparables, et la
+    // recomposition est la nouvelle tentative naturelle des vignettes en
+    // repli — pas de mécanisme de retentative dédié (le cache navigateur
+    // rend la repose des tuiles en place indolore). 'auto' compose ses deux
+    // fonds côte à côte. La clé Stadia est relue à chaque composition — la
+    // vignette suit une clé corrigée en cours de session à la prochaine
+    // entrée dans la vue (la carte, elle, la relit à chaque fond posé).
     function composeBasemapThumbs() {
         const stadiaKey = (window.userSettings?.stadia_api_key || '').trim();
         for (const holder of document.querySelectorAll('[data-p3d-thumb]')) {
-            const urls = thumbTiles(holder.dataset.p3dThumb, { stadiaKey });
-            if (!urls.length) continue;
+            const parts = thumbParts(holder.dataset.p3dThumb, { stadiaKey });
+            if (!parts.length) continue;
             holder.textContent = '';
-            urls.forEach((url, i) => {
+            parts.forEach((part, i) => {
                 const img = document.createElement('img');
-                img.src = url;
                 img.alt = '';
                 img.loading = 'lazy';
-                if (urls.length === 2) img.className = i === 0 ? 'p3d-thumb-left' : 'p3d-thumb-right';
+                if (parts.length === 2) img.className = i === 0 ? 'p3d-thumb-left' : 'p3d-thumb-right';
+                // Tuile d'échantillon en erreur (hors ligne, panne du
+                // service) : repli visuel à la place de l'image brisée —
+                // la carte reste sélectionnable, une tuile d'échantillon
+                // indisponible ne dit rien de la disponibilité du fond.
+                // L'écouteur est posé AVANT le src : les événements image
+                // partent toujours en tâche, même depuis le cache — aucun
+                // error ne peut être raté.
+                img.addEventListener('error', () => showThumbFallback(img, part.icon));
+                img.src = part.url;
                 holder.appendChild(img);
             });
         }
+    }
+
+    // Repli visuel d'une vignette en erreur : l'<img> est remplacée par un
+    // fond neutre portant l'icône du fond — posé dans la même case (moitié
+    // comprise, pour la composition d'« auto » : chaque moitié replie
+    // indépendamment sur l'icône de SON fond, l'histoire du choix
+    // automatique survit même à l'échec des deux). Décoratif : le nom du
+    // fond est déjà porté par la carte.
+    function showThumbFallback(img, icon) {
+        if (!img.parentNode) return;
+        const fallback = document.createElement('span');
+        fallback.className = `p3d-thumb-fallback${img.className ? ` ${img.className}` : ''}`;
+        fallback.setAttribute('aria-hidden', 'true');
+        const glyph = document.createElement('i');
+        glyph.className = `ti ${icon}`;
+        fallback.appendChild(glyph);
+        img.replaceWith(fallback);
     }
 
     // La carte du fond porté par le select est enfoncée, les autres vides —
@@ -1628,6 +1664,37 @@ export function createParcours3d(deps) {
             btn.classList.toggle('is-selected', pressed);
             btn.setAttribute('aria-pressed', String(pressed));
         }
+        syncBasemapAutoInfo();
+    }
+
+    // Indication du fond réellement utilisé quand le réglage est
+    // « Automatique » (#p3dBasemapAutoInfo, sous la galerie) : le fond
+    // résolu dépend du parcours (resolvedBasemap — la logique géographique
+    // n'y est JAMAIS dupliquée) et rien d'autre ne le dit. Ligne discrète,
+    // pas une pastille : une deuxième carte enfoncée se lirait comme deux
+    // fonds choisis. Masquée dès qu'un fond explicite est choisi, et quand
+    // le verdict n'a pas de sens — sans étape comptée (pas de parcours
+    // ouvert, parcours de lieux seuls), « automatique » n'est qu'un défaut,
+    // pas un choix géographique : afficher « pour ce parcours » serait
+    // mensonger.
+    function syncBasemapAutoInfo() {
+        const box = el('p3dBasemapAutoInfo');
+        if (!box) return;
+        const wanted = settings().basemap || 'auto';
+        const meaningful = countedVerdictStops(data?.timeline?.stops).length > 0;
+        if (wanted !== 'auto' || !meaningful) {
+            box.hidden = true;
+            return;
+        }
+        const resolved = resolvedBasemap();
+        // Noms publics des deux seuls fonds que « automatique » choisit —
+        // ceux de la galerie (déjà traduits par le template).
+        const name = resolved === 'ignOrtho'
+            ? deps.t('Photos aériennes IGN (France)')
+            : deps.t('Randonnée (Stadia Outdoors)');
+        const text = el('p3dBasemapAutoInfoText');
+        if (text) text.textContent = deps.t('Fond utilisé pour ce parcours : ${name}', { name });
+        box.hidden = false;
     }
 
     function syncPresetUI() {

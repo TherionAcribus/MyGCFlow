@@ -321,6 +321,16 @@
                                     </button>
                                 </div>
                             </div>
+                            {# Indication du fond réellement utilisé quand le réglage
+                               est « Automatique » (le fond résolu dépend du parcours)
+                               — ligne discrète, PAS une pastille de sélection : une
+                               deuxième carte enfoncée se lirait comme deux fonds
+                               choisis. Texte posé et visibilité pilotés par
+                               syncBasemapAutoInfo (parcours_3d.js) ; masquée dès
+                               qu'un fond explicite est choisi. #}
+                            <div class="p3d-basemap-auto-info" id="p3dBasemapAutoInfo" hidden>
+                                <i class="ti ti-info-circle" aria-hidden="true"></i><span id="p3dBasemapAutoInfoText"></span>
+                            </div>
                             <small class="form-hint text-muted">{{ _("Le fond choisi est utilisé au repos, pendant l'aperçu et dans la vidéo.") }}</small>
                             <div class="map-options mt-3">
                                 <h6 class="map-options-title">

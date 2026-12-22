@@ -323,11 +323,20 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).stops, { timeout: 30_000 }).toBe(2);
     await expect.poll(async () => (await view3d(page)).basemap, { timeout: 30_000 }).toBe('stadiaOutdoors');
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('stadiamaps.com');
+    // L'indication du fond utilisé (lot 8C.3) suit le même verdict — relevée
+    // dans le DOM, indépendamment de l'onglet ouvert.
+    const autoInfo = () => page.evaluate(() => ({
+      hidden: document.getElementById('p3dBasemapAutoInfo')?.hidden ?? null,
+      text: document.getElementById('p3dBasemapAutoInfoText')?.textContent || '',
+    }));
+    expect((await autoInfo()).hidden).toBe(false);
+    expect((await autoInfo()).text).toContain('Randonnée');
 
     // Retour au parcours français : les photos IGN reviennent.
     await openFromList(page, 'France');
     await expect.poll(async () => (await view3d(page)).stops, { timeout: 30_000 }).toBe(5);
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/ortho/');
+    expect((await autoInfo()).text).toContain('Photos aériennes IGN');
 
     // Le sélecteur garde la main : plan IGN explicite, puis retour à
     // « auto » — le fond résolu sur le parcours français revient. Le réglage
@@ -335,8 +344,11 @@ test.describe('page Parcours, vue 3D', () => {
     await openStyleMapTab(page);
     await page.locator('.p3d-basemap-card[data-p3d-basemap="ignPlan"]').click();
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/plan/');
+    // Fond explicite : l'indication du fond « automatique » se tait.
+    expect((await autoInfo()).hidden).toBe(true);
     await page.locator('.p3d-basemap-card[data-p3d-basemap="auto"]').click();
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('/survol3d/tiles/ign/ortho/');
+    expect((await autoInfo()).hidden).toBe(false);
     expect(errors).toEqual([]);
   });
 
@@ -387,6 +399,106 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).basemapTiles, { timeout: 30_000 }).toContain('stadiamaps.com');
 
     // Recliquer la carte déjà choisie ne réécrit rien — pas de patch vide.
+    expect(errors).toEqual([]);
+  });
+
+  test('galerie des fonds 3D : vignettes en erreur repliées sur l icône du fond, cartes toujours cliquables', async ({ page, request }) => {
+    test.setTimeout(150_000);
+    const errors = collectErrors(page);
+    await importFixture(page, request);
+    await createWeekend(request);
+    await offline3d(page);
+    // Tuiles d'échantillon des vignettes avortées, comme hors ligne : IGN
+    // par le relais de l'application (le carreau exact de la vignette, la
+    // carte 3D garde ses tuiles servies par offline3d), Stadia — les deux
+    // styles — et EOX en direct. Routes posées APRÈS celles d'offline3d et
+    // la fixture de base-test : elles priment (ordre inverse
+    // d'enregistrement).
+    await page.route('**/survol3d/tiles/ign/*/11/1063/729', (route) => route.abort());
+    await page.route('**/tiles.stadiamaps.com/tiles/*/11/1063/729*', (route) => route.abort());
+    await page.route('**/tiles.maps.eox.at/**', (route) => route.abort());
+    await openParcoursPage(page);
+    await openFromList(page, 'Week-end');
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await openStyleMapTab(page);
+
+    // Chaque fond simple replie sur UNE icône — la sienne —, « auto » sur
+    // deux (chaque moitié sur l'icône de son fond) ; plus aucune image
+    // brisée ne reste dans les vignettes. Les tuiles sont en chargement
+    // paresseux : l'erreur ne part qu'une fois la galerie affichée — le
+    // relevé attend que les sept replis (5 fonds + 2 moitiés) soient posés.
+    await page.locator('#p3dBasemapGallery').scrollIntoViewIfNeeded();
+    let icons = null;
+    await expect.poll(async () => {
+      icons = await page.evaluate(() => {
+        const out = {};
+        for (const holder of document.querySelectorAll('[data-p3d-thumb]')) {
+          out[holder.dataset.p3dThumb] = {
+            fallbacks: [...holder.querySelectorAll('.p3d-thumb-fallback .ti')].map((i) => i.className),
+            images: holder.querySelectorAll('img').length,
+          };
+        }
+        return out;
+      });
+      return Object.values(icons).reduce((n, thumb) => n + thumb.fallbacks.length, 0);
+    }, { timeout: 15_000 }).toBe(7);
+    for (const id of ['ignOrtho', 'ignPlan', 'stadiaOutdoors', 'stamenTerrain', 'eoxSatellite2016']) {
+      expect(icons[id].fallbacks.length, id).toBe(1);
+      expect(icons[id].images, id).toBe(0);
+    }
+    expect(icons.ignOrtho.fallbacks[0]).toContain('ti-photo');
+    expect(icons.ignPlan.fallbacks[0]).toContain('ti-map-2');
+    expect(icons.stadiaOutdoors.fallbacks[0]).toContain('ti-trekking');
+    expect(icons.stamenTerrain.fallbacks[0]).toContain('ti-mountain');
+    expect(icons.eoxSatellite2016.fallbacks[0]).toContain('ti-satellite');
+    expect(icons.auto.fallbacks.length).toBe(2);
+    expect(icons.auto.images).toBe(0);
+    expect(icons.auto.fallbacks[0]).toContain('ti-photo');
+    expect(icons.auto.fallbacks[1]).toContain('ti-trekking');
+
+    // La carte reste sélectionnable même repliée : une tuile d'échantillon
+    // indisponible ne dit rien de la disponibilité du fond — le clic change
+    // le réglage comme à la normale.
+    await page.locator('.p3d-basemap-card[data-p3d-basemap="stadiaOutdoors"]').click();
+    expect(await page.locator('#p3dBasemap').inputValue()).toBe('stadiaOutdoors');
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.basemap ?? (await savedSurvol(request))?.basemap, { timeout: 10_000 }).toBe('stadiaOutdoors');
+    await expect(page.locator('.p3d-basemap-card[data-p3d-basemap="stadiaOutdoors"]')).toHaveClass(/is-selected/);
+    expect(errors).toEqual([]);
+  });
+
+  test('galerie des fonds 3D : indication du fond utilisé en réglage « automatique »', async ({ page, request }) => {
+    test.setTimeout(150_000);
+    const errors = collectErrors(page);
+    await importFixture(page, request);
+    await createWeekend(request);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await openFromList(page, 'Week-end');
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await openStyleMapTab(page);
+
+    // Réglage « auto » au défaut, parcours français : la ligne discrète
+    // nomme les photos IGN — le fond RÉSOLU, pas une deuxième pastille.
+    const info = page.locator('#p3dBasemapAutoInfo');
+    await expect(info).toBeVisible({ timeout: 15_000 });
+    await expect(info).toContainText('Fond utilisé pour ce parcours');
+    await expect(info).toContainText('Photos aériennes IGN');
+    // La carte « auto » reste la seule enfoncée : l'indication n'est pas
+    // une sélection.
+    await expect(page.locator('.p3d-basemap-card[data-p3d-basemap="auto"]')).toHaveClass(/is-selected/);
+    expect(await page.locator('.p3d-basemap-card.is-selected').count()).toBe(1);
+
+    // Choix explicite d'un fond : l'indication disparaît aussitôt.
+    await page.locator('.p3d-basemap-card[data-p3d-basemap="ignPlan"]').click();
+    await expect(info).toBeHidden();
+
+    // Retour à « Automatique » : elle réapparaît, toujours sur les photos
+    // IGN du parcours français.
+    await page.locator('.p3d-basemap-card[data-p3d-basemap="auto"]').click();
+    await expect(info).toBeVisible();
+    await expect(info).toContainText('Photos aériennes IGN');
     expect(errors).toEqual([]);
   });
 

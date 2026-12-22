@@ -90,7 +90,7 @@ famille sans avoir à chercher son emplacement.
 
 | Emplacement | Réglage | Effet |
 | --- | --- | --- |
-| Style › Cartes, « Cartes de la vue 3D » | Fond de carte | Galerie de cartes à vignettes — même langage que la galerie 2D —, chacune composée à l'exécution de la tuile réelle du fond sur un carreau commun (massif du Mont-Blanc, zoom 11), directement comparables ; « Automatique » compose ses deux fonds côte à côte. Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), Photos aériennes (IGN), Plan IGN, Randonnée (Stadia Outdoors), Relief (Stamen Terrain), Sentinel-2 (millésime 2016, CC BY) |
+| Style › Cartes, « Cartes de la vue 3D » | Fond de carte | Galerie de cartes à vignettes — même langage que la galerie 2D —, chacune composée à l'exécution de la tuile réelle du fond sur un carreau commun (massif du Mont-Blanc, zoom 11), directement comparables ; « Automatique » compose ses deux fonds côte à côte. Une vignette dont la tuile d'échantillon ne charge pas (hors ligne, panne du service) replie sur un fond neutre portant l'icône du fond — chaque moitié d'« Automatique » indépendamment — et la carte reste sélectionnable : une tuile d'échantillon indisponible ne dit rien de la disponibilité du fond ; la nouvelle tentative se fait à la réouverture de la vue ou au rechargement, sans mécanisme dédié. Quand le réglage est « Automatique », une ligne discrète sous la galerie nomme le fond réellement utilisé pour le parcours — photos aériennes IGN ou Stadia Outdoors —, masquée dès qu'un fond explicite est choisi et quand le verdict n'a pas de sens (aucune étape comptée). Automatique (photos aériennes IGN si toutes les étapes de pays connu sont en France — le pays des étapes Lab est emprunté à la géocache la plus proche, comme en mode Normal —, Stadia Outdoors sinon ; réévalué au changement de parcours, même sans quitter la vue 3D), Photos aériennes (IGN), Plan IGN, Randonnée (Stadia Outdoors), Relief (Stamen Terrain), Sentinel-2 (millésime 2016, CC BY) |
 | Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque. Relief coupé, le curseur d'intensité — sans aucun effet visible — est désactivé ; l'ombrage, calque indépendant lisible même à plat, reste réglable |
 | Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
@@ -205,6 +205,24 @@ texte.
   `beforePlay`, `captureReady`, `forcesImageCapture`, `attributionText`),
   réglages, blocs contextuels 2D/3D et accès rapide posé sur la carte,
   relevé `getParcoursSnapshot().view3d`.
+- Galerie des fonds (lot 8C.3) : le repli d'une vignette en erreur est posé
+  par `composeBasemapThumbs`/`showThumbFallback` — l'<img> en `error` est
+  remplacée par un span neutre à l'icône du fond, dans la même case
+  (moitiés comprises pour « auto ») ; les icônes vivent dans
+  `survol3d_thumbs.mjs` (`thumbParts`, pur — tests unitaires) et le
+  sous-ensemble Tabler est régénéré pour `ti-trekking`/`ti-satellite`. La
+  recomposition à chaque entrée dans la vue est la nouvelle tentative
+  naturelle, indolore grâce au cache navigateur. L'indication du fond
+  utilisé en réglage « Automatique » (`#p3dBasemapAutoInfo`,
+  `syncBasemapAutoInfo`) lit `resolvedBasemap()` — jamais de logique
+  géographique dupliquée — et n'est visible que si le verdict a du sens
+  (`countedVerdictStops` de `survol3d_route.mjs`, partagé avec
+  `allStopsInFrance`) ; elle est synchronisée depuis `syncBasemapGallery`
+  (réglages) et `applyData` (étapes). Limite connue : une clé Stadia
+  invalide n'est PAS détectable — Stadia sert alors un PNG d'erreur valide
+  (QR code) en 512×512, que le navigateur charge sans `error` malgré le
+  statut 401, aux mêmes dimensions qu'une tuile @2x : ni `onerror` ni la
+  taille ne la distinguent, la vignette montre l'image de Stadia.
 - Retour visuel de l'ouverture (lot 8C.2) : l'état `opening` est vrai du
   déclenchement à la fin d'`enter()`, succès ou échec (relevé `entering` du
   snapshot) — `syncButton` le reflète en spinner et `aria-busy` sur les deux

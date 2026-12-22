@@ -186,6 +186,15 @@ export function timelineSource(timeline, { msPerQuantum = 100, elevations = null
     };
 }
 
+// Étapes comptées par le verdict « tout en France » : hors lieux et bases,
+// qui n'ont pas de pays propre. Sert aussi à savoir si le verdict a du sens
+// — sans étape comptée (pas de parcours, parcours de lieux seuls), le repli
+// Stadia n'est qu'un défaut, pas un choix géographique (indication du fond
+// automatique de la galerie, parcours_3d.js).
+export function countedVerdictStops(stops) {
+    return (stops || []).filter((s) => s.kind !== 'place' && s.kind !== 'base');
+}
+
 // Verdict « tout en France » du fond de carte automatique (vue 3D) : vrai
 // si toutes les étapes comptées (hors lieux et bases) DONT LE PAYS EST
 // CONNU sont en France, au moins une l'étant. Une étape sans pays — un Lab
@@ -194,7 +203,7 @@ export function timelineSource(timeline, { msPerQuantum = 100, elevations = null
 // elle, et le repli sur Stadia quand aucun pays n'est connu reste
 // conservateur.
 export function allStopsInFrance(stops) {
-    const counted = (stops || []).filter((s) => s.kind !== 'place' && s.kind !== 'base');
+    const counted = countedVerdictStops(stops);
     const known = counted.filter((s) => typeof s.country === 'string' && s.country.length > 0);
     return known.length > 0 && known.every((s) => s.country === 'France');
 }

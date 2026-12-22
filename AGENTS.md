@@ -970,7 +970,24 @@ Autres repères :
   unitaires) : la tuile RÉELLE du fond sur un carreau commun (Mont-Blanc,
   z11 x1063 y729), « auto » compose ses deux fonds côte à côte ;
   `syncBasemapGallery` enfonce la carte du fond courant, appelée partout
-  où syncPresetUI l'est. Les vignettes
+  où syncPresetUI l'est. Finition (lot 8C.3) : une vignette en `error`
+  replie sur un span neutre à l'icône du fond (`showThumbFallback`, icônes
+  de `thumbParts` — ti-trekking/ti-satellite ont rejoint le sous-ensemble
+  Tabler), chaque moitié d'« auto » indépendamment, carte TOUJOURS
+  cliquable ; la recomposition à l'entrée de la vue est la seule
+  retentative. Piège Stadia : une clé invalide n'est PAS détectable —
+  le service répond 401 avec un PNG d'erreur (QR code) VALIDE de 512×512,
+  que le navigateur charge sans événement `error` malgré le statut, aux
+  mêmes dimensions qu'une tuile @2x : ni `onerror` ni
+  naturalWidth/naturalHeight ne la distinguent (constat mesuré au curl et
+  en navigateur, 2026-12-22) — la vignette montre alors l'image de Stadia,
+  limitation documentée, pas de sonde `fetch` (faudrait du par-hôte,
+  faux positifs sur les hôtes sans CORS). L'indication du fond utilisé
+  en « Automatique » (`#p3dBasemapAutoInfo`, syncBasemapAutoInfo, appelée
+  de syncBasemapGallery ET applyData) lit `resolvedBasemap()` — JAMAIS de
+  géographie dupliquée — et se tait sans étape comptée
+  (`countedVerdictStops` de survol3d_route.mjs) : le repli Stadia d'un jeu
+  vide n'est qu'un défaut, pas un choix. Les vignettes
   animées des préréglages (`p3d-preset-{balade,cinema,panorama}.webp`
   dans static/images, + `-still.webp` fixes pour la réduction de
   mouvement et la pause) sont de vraies captures du survol — régénération :

@@ -18,19 +18,43 @@ const THUMB = Object.freeze({ z: 11, x: 1063, y: 729 });
 // ailleurs), cf. thumbTiles.
 export const GALLERY_BASEMAPS = Object.freeze(['auto', 'ignOrtho', 'ignPlan', 'stadiaOutdoors', 'stamenTerrain', 'eoxSatellite2016']);
 
-// Tuile(s) d'échantillon d'un fond de la galerie, prêtes à poser sur des
-// <img> : une pour les fonds simples, deux pour 'auto' — [photos IGN,
-// Outdoors], la composition à gauche/droite raconte le choix automatique.
-// Retourne un tableau vide pour un id inconnu.
-export function thumbTiles(id, { stadiaKey = '' } = {}) {
+// Icônes Tabler du repli visuel d'une vignette en erreur (hors ligne, tuile
+// d'échantillon indisponible) : le fond neutre porte une icône évocatrice du
+// fond plutôt qu'une image brisée — la carte reste sélectionnable, une tuile
+// d'échantillon manquante ne dit rien de la disponibilité du fond. Choix en
+// cohérence avec les pictogrammes de l'app : photo pour l'imagerie aérienne,
+// carte pour le plan, trekkeur pour la randonnée, montagne pour le relief,
+// satellite pour Sentinel-2.
+const FALLBACK_ICONS = Object.freeze({
+    ignOrtho: 'ti-photo',
+    ignPlan: 'ti-map-2',
+    stadiaOutdoors: 'ti-trekking',
+    stamenTerrain: 'ti-mountain',
+    eoxSatellite2016: 'ti-satellite',
+});
+
+// Tuile(s) d'échantillon d'un fond de la galerie avec l'icône de leur repli,
+// prêtes à poser par parcours_3d.js : une pour les fonds simples, deux pour
+// 'auto' — [photos IGN, Outdoors], la composition à gauche/droite raconte le
+// choix automatique, et chaque moitié replie indépendamment sur l'icône de
+// SON fond. Retourne un tableau vide pour un id inconnu.
+export function thumbParts(id, { stadiaKey = '' } = {}) {
     const at = (basemapId) => {
         const def = basemapDef(basemapId, { stadiaKey });
-        return def.url
-            .replace('{z}', THUMB.z)
-            .replace('{x}', THUMB.x)
-            .replace('{y}', THUMB.y);
+        return {
+            url: def.url
+                .replace('{z}', THUMB.z)
+                .replace('{x}', THUMB.x)
+                .replace('{y}', THUMB.y),
+            icon: FALLBACK_ICONS[basemapId] || 'ti-map',
+        };
     };
     if (id === 'auto') return [at('ignOrtho'), at('stadiaOutdoors')];
     if (!GALLERY_BASEMAPS.includes(id)) return [];
     return [at(id)];
+}
+
+// Les seules URL des tuiles d'échantillon (composition des cartes, tests).
+export function thumbTiles(id, options = {}) {
+    return thumbParts(id, options).map((part) => part.url);
 }

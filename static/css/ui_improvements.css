@@ -5995,6 +5995,51 @@ body.parcours-photo-dragging * {
     object-position: right center;
     border-left: 2px solid var(--color-surface);
 }
+/* Repli visuel d'une vignette en erreur (tuile d'échantillon indisponible,
+   hors ligne) : fond neutre + icône évocatrice du fond, posé dans la même
+   case que l'image — moitié comprise pour la composition d'« auto », dont
+   chaque moitié replie indépendamment sur l'icône de SON fond. La carte
+   reste sélectionnable : une tuile d'échantillon manquante ne dit rien de
+   la disponibilité du fond. */
+.p3d-thumb > .p3d-thumb-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--color-surface, #f8f9fa), var(--color-surface-alt, #e8e8e8));
+    color: var(--color-text-muted, #6c757d);
+}
+.p3d-thumb > .p3d-thumb-fallback .ti {
+    font-size: 1.4rem;
+    opacity: 0.7;
+}
+.p3d-thumb > .p3d-thumb-fallback.p3d-thumb-left {
+    width: 50%;
+}
+.p3d-thumb > .p3d-thumb-fallback.p3d-thumb-right {
+    left: 50%;
+    width: 50%;
+    border-left: 2px solid var(--color-surface);
+}
+/* Indication du fond réellement utilisé quand le réglage est « Automatique »
+   (lot 8C.3) : ligne discrète sous la galerie — PAS une pastille de
+   sélection, une deuxième carte enfoncée se lirait comme deux fonds choisis.
+   Le display ne vaut que hors [hidden] : une règle d'auteur l'emporterait
+   sinon sur l'attribut. */
+.p3d-basemap-auto-info {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted, #6c757d);
+}
+.p3d-basemap-auto-info:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.p3d-basemap-auto-info .ti {
+    flex: none;
+}
 
 .map-card.is-unavailable:hover {
     border-color: var(--color-border);
