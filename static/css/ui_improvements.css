@@ -5154,6 +5154,82 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     opacity: 1;
     color: inherit;
 }
+/* Clarté des réglages 3D (lot 8C.4) — intensité du relief :
+   repère du relief naturel ×1 sur la piste, bouton discret de remise
+   à ×1 à côté de la valeur, explication du curseur désactivé. */
+.p3d-range-holder {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+}
+.p3d-range-holder .form-range {
+    width: 100%;
+}
+/* Graduation du neutre ×1 : à 20 % de la course (échelle 0,5–3), exactement
+   au centre du pouce quand la valeur y est — le pouce de 1 rem parcourt la
+   piste moins sa propre largeur, d'où le correctif de 4,8 px
+   (8 + 0,2 × -16). Posé après l'input, il se peindrait SUR le pouce à ×1 :
+   syncTerrainDependents (parcours_3d.js) le masque alors — il ne sert que
+   lorsque le curseur est écarté du neutre, et sa disparition en venant
+   confirme la position. */
+.p3d-range-tick {
+    position: absolute;
+    left: calc(20% + 4.8px);
+    top: 50%;
+    width: 2px;
+    height: 9px;
+    transform: translate(-50%, -50%);
+    border-radius: 1px;
+    background: var(--tblr-muted, #6c757d);
+    opacity: 0.55;
+    pointer-events: none;
+}
+.p3d-range-holder .form-range:disabled + .p3d-range-tick {
+    opacity: 0.25;
+}
+/* Bouton de remise à ×1 : même discrétion que le bouton pause/reprise des
+   vignettes. Désactivé — et non caché — quand la valeur est déjà ×1 ou que
+   le relief est coupé : sa présence annonce la possibilité, son état dit
+   qu'elle est sans objet. */
+.p3d-exag-reset {
+    flex: none;
+    padding: 0 0.15rem;
+    border: 0;
+    background: none;
+    color: var(--tblr-muted, #6c757d);
+    font-size: 0.85rem;
+    line-height: 1;
+    opacity: 0.55;
+    cursor: pointer;
+}
+.p3d-exag-reset:hover,
+.p3d-exag-reset:focus-visible {
+    opacity: 1;
+    color: inherit;
+}
+.p3d-exag-reset:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+/* Le display ne vaut que hors [hidden] : une règle d'auteur l'emporterait
+   sinon sur l'attribut (piège hidden + classes d'affichage). */
+.p3d-exag-hint:not([hidden]) {
+    display: block;
+    margin: -0.15rem 0 0.35rem;
+}
+/* « Certains réglages 3D sont propres à ce parcours » : ligne discrète
+   juste au-dessus de la rangée des boutons dont « Suivre les réglages
+   globaux », alignée sur eux — visibilité synchronisée par
+   syncFollowGlobalUI (parcours_3d.js). */
+.p3d-follow-note:not([hidden]) {
+    display: block;
+    text-align: right;
+    margin-top: 0.5rem;
+}
+.p3d-follow-note .ti {
+    margin-right: 0.25rem;
+}
 .parcours-3d-preset-desc {
     font-size: 0.6875rem;
     font-weight: 400;

@@ -1288,12 +1288,20 @@ test.describe('page Parcours, vue 3D', () => {
     await offline3d(page);
     await openParcoursPage(page);
 
-    // Sans aucun parcours ouvert, le bouton n'existe pas à l'écran.
+    // Sans aucun parcours ouvert, le bouton n'existe pas à l'écran — ni
+    // l'indication « Certains réglages 3D sont propres à ce parcours »,
+    // qui explique sa présence quand elle paraît (clarté, lot 8C.4) :
+    // même visibilité, synchronisée, une ligne par instance du bouton.
     const followCamera = page.locator('#parcours3dSettings .p3d-follow-global');
     const followMap = page.locator('#parcours3dMapSettings .p3d-follow-global');
+    const noteCamera = page.locator('#parcours3dSettings .p3d-follow-note');
+    const noteMap = page.locator('#parcours3dMapSettings .p3d-follow-note');
     expect(await page.locator('.p3d-follow-global').count()).toBe(2);
+    expect(await page.locator('.p3d-follow-note').count()).toBe(2);
     expect(await followCamera.evaluate((node) => node.hidden)).toBe(true);
     expect(await followMap.evaluate((node) => node.hidden)).toBe(true);
+    expect(await noteCamera.evaluate((node) => node.hidden)).toBe(true);
+    expect(await noteMap.evaluate((node) => node.hidden)).toBe(true);
 
     // Inclinaison réglée à 70 sans parcours ouvert : c'est la préférence
     // GLOBALE qui est écrite — les valeurs d'usine (62) ne sont plus le
@@ -1337,9 +1345,12 @@ test.describe('page Parcours, vue 3D', () => {
       const patch = await savedParcoursSurvol(request);
       return patch?.pitch === 63 && patch?.basemap === 'stadiaOutdoors' && patch?.globe === true;
     }, { timeout: 10_000 }).toBe(true);
-    // Les deux instances — bloc caméra et Style › Cartes — paraissent ensemble.
+    // Les deux instances — bloc caméra et Style › Cartes — paraissent ensemble,
+    // avec leur ligne d'indication : la situation n'est plus à deviner.
     expect(await followCamera.evaluate((node) => node.hidden)).toBe(false);
     expect(await followMap.evaluate((node) => node.hidden)).toBe(false);
+    expect(await noteCamera.evaluate((node) => node.hidden)).toBe(false);
+    expect(await noteMap.evaluate((node) => node.hidden)).toBe(false);
 
     // « Suivre les réglages globaux » (instance du bloc caméra) : toutes les
     // clés artistiques reviennent au défaut global courant — inclinaison 70,
@@ -1358,6 +1369,8 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await savedSurvol(request)).toEqual(globalBefore);
     expect(await followCamera.evaluate((node) => node.hidden)).toBe(true);
     expect(await followMap.evaluate((node) => node.hidden)).toBe(true);
+    expect(await noteCamera.evaluate((node) => node.hidden)).toBe(true);
+    expect(await noteMap.evaluate((node) => node.hidden)).toBe(true);
 
     // Les deux actions ont des sémantiques distinctes : re-personnalisée à
     // 63 puis remise aux valeurs d'usine, l'inclinaison devient 62 — qui
@@ -1788,18 +1801,98 @@ test.describe('page Parcours, vue 3D', () => {
     await page.locator('#btnParcours3d').click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await openStyleMapTab(page);
-    // Relief affiché au départ : le curseur est réglable.
+    // Relief affiché au départ : le curseur est réglable, l'explication
+    // du curseur désactivé rentrée. La remise à ×1 est d'abord inopérante
+    // — la valeur est déjà le neutre.
     await expect(page.locator('#p3dTerrain')).toBeChecked();
     await expect(page.locator('#p3dExaggeration')).toBeEnabled();
+    await expect(page.locator('#p3dExaggerationOffHint')).toBeHidden();
+    await expect(page.locator('#btnP3dExaggerationReset')).toBeDisabled();
+    // Intensité écartée du neutre : la remise devient active.
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dExaggeration');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.locator('#btnP3dExaggerationReset')).toBeEnabled();
     // Relief coupé : intensité sans aucun effet visible — le curseur se
-    // désactive plutôt que de rester réglable en vain (constat d'audit 2.5).
+    // désactive plutôt que de rester réglable en vain (constat d'audit 2.5),
+    // la remise à ×1 le suit (remettre le neutre d'un réglage sans effet
+    // n'a pas de sens immédiat) et la ligne d'explication paraît — une
+    // commande désactivée ne recevant pas le survol, aucune infobulle ne
+    // pourrait le dire (clarté des réglages, lot 8C.4).
     await page.locator('#p3dTerrain').uncheck();
     await expect(page.locator('#p3dExaggeration')).toBeDisabled();
+    await expect(page.locator('#btnP3dExaggerationReset')).toBeDisabled();
+    await expect(page.locator('#p3dExaggerationOffHint')).toBeVisible();
     // L'ombrage, calque indépendant lisible même à plat, lui, reste actif.
     await expect(page.locator('#p3dHillshade')).toBeEnabled();
-    // Relief rallumé : le curseur revient.
+    // Relief rallumé : le curseur revient, l'explication rentre et la
+    // remise à ×1 redevient active (la valeur est restée ×2).
     await page.locator('#p3dTerrain').check();
     await expect(page.locator('#p3dExaggeration')).toBeEnabled();
+    await expect(page.locator('#p3dExaggerationOffHint')).toBeHidden();
+    await expect(page.locator('#btnP3dExaggerationReset')).toBeEnabled();
+    expect(errors).toEqual([]);
+  });
+
+  test('remise au relief naturel : le bouton ramène la seule intensité à ×1', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await page.locator('#btnParcours3d').click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await openStyleMapTab(page);
+
+    // Personnalisations : intensité ×2 ET globe coché — la remise ne doit
+    // ramener que l'intensité, jamais les autres clés (c'est toute la
+    // différence avec « Valeurs d'usine »). Le globe, hors recettes, ne
+    // trouble pas l'état dérivé des préréglages, dont la mention
+    // « Personnalisé » est le témoin (propriété hidden : l'onglet Animation
+    // qui la porte n'est pas ouvert dans ce test).
+    await page.evaluate(() => {
+      const input = document.getElementById('p3dExaggeration');
+      input.value = '2';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.locator('#p3dGlobe').click();
+    await expect.poll(async () => {
+      const patch = await savedParcoursSurvol(request);
+      return patch?.exaggeration === 2 && patch?.globe === true;
+    }, { timeout: 10_000 }).toBe(true);
+    expect(await hiddenProp(page, 'p3dPresetCustom')).toBe(false);
+    // Le repère de ×1 sur la piste est visible hors du neutre.
+    const tickHidden = () => page.evaluate(() =>
+      document.querySelector('.p3d-range-tick')?.hidden ?? null);
+    expect(await tickHidden()).toBe(false);
+
+    // Clic de la remise : le curseur revient à ×1 par la voie normale —
+    // valeur du contrôle, valeur affichée, enregistrement temporisé. ×1
+    // revenue exactement au défaut global, la clé est élaguée des
+    // surcharges du parcours ; le globe, lui, n'a pas bougé.
+    await page.locator('#btnP3dExaggerationReset').click();
+    expect(await page.locator('#p3dExaggeration').inputValue()).toBe('1');
+    await expect(page.locator('#p3dExaggerationOut')).toHaveText(/1[,.]0/);
+    await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 })
+      .toEqual({ globe: true });
+    expect(await page.locator('#p3dGlobe').isChecked()).toBe(true);
+    expect(await page.locator('#p3dTerrain').isChecked()).toBe(true);
+    expect(await page.locator('#p3dHillshade').isChecked()).toBe(false);
+    expect(await page.locator('#p3dSky').isChecked()).toBe(true);
+    // Clés des recettes de retour aux valeurs de Cinéma : la mention
+    // « Personnalisé » rentre, la carte Cinéma est enfoncée (état dérivé,
+    // rien de spécial à coder).
+    expect(await hiddenProp(page, 'p3dPresetCustom')).toBe(true);
+    await expect(page.locator('[data-p3d-preset="cinema"]')).toHaveAttribute('aria-pressed', 'true');
+    // Inopérante tant que la valeur reste ×1 — désactivée, pas cachée :
+    // sa présence annonce la possibilité, son état dit qu'elle est sans objet.
+    await expect(page.locator('#btnP3dExaggerationReset')).toBeDisabled();
+    // Au neutre, le repère est masqué — peint après l'input, il passerait
+    // sinon SUR le pouce ; sa disparition confirme la position.
+    expect(await tickHidden()).toBe(true);
     expect(errors).toEqual([]);
   });
 

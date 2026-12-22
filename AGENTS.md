@@ -1178,7 +1178,23 @@ Autres repères :
   est désactivé (`syncTerrainDependents`, appelé à l'affichage des
   réglages, à l'application des valeurs caméra et au changement de la
   case — avant le garde-fou `survolMap`) ; l'ombrage, calque indépendant
-  lisible à plat, reste actif.
+  lisible à plat, reste actif. Clarté des réglages (lot 8C.4) :
+  `syncTerrainDependents` pilote en outre le bouton de remise à ×1
+  (désactivé — pas caché — au neutre ou relief coupé), la ligne
+  d'explication du curseur désactivé (visible seulement relief coupé —
+  une commande désactivée ne reçoit pas le survol, l'infobulle n'y
+  dirait rien) et le repère de ×1 sur la piste. Piège du repère : posé
+  en `<span>` après l'input, un élément positionné se peint AU-DESSUS
+  du pouce du curseur (shadow DOM compris) — exactement à ×1 il
+  traversait le pouce d'une ligne ; d'où son masquage au neutre, dont
+  la disparition confirme la position. Sa graduation est à
+  `calc(20% + 4.8px)` et non 20 % sec : le pouce de 1 rem parcourt la
+  piste moins sa propre largeur. La remise passe par la voie normale
+  (input.value + événement input) — enregistrement temporisé, élagage
+  des surcharges et état dérivé des préréglages sans rien de spécial.
+  Indication « Certains réglages 3D sont propres à ce parcours »
+  (`.p3d-follow-note`, une ligne au-dessus de chaque instance du
+  bouton) : visibilité synchronisée dans `syncFollowGlobalUI`.
   Qualité adaptative de l'aperçu (survol3d_quality.mjs, pur — décisions
   aux tests unitaires) : pixelRatio piloté par la cadence mesurée de la
   lecture, fenêtres 2 s / médiane, cran ×0,7 sous 24 i/s, plancher 0,4,

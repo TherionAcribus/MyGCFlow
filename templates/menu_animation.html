@@ -404,6 +404,15 @@
                                 </div>
                             </div>
                         </div>
+                        {# Pourquoi « Suivre les réglages globaux » est là : sans
+                           indication, sa seule présence laissait deviner que le
+                           parcours porte des personnalisations 3D (clarté, lot
+                           8C.4). Visibilité synchronisée avec le bouton
+                           (syncFollowGlobalUI de parcours_3d.js) ; doublon de la
+                           ligne de Style › Cartes. #}
+                        <small class="p3d-follow-note text-muted" hidden>
+                            <i class="ti ti-info-circle" aria-hidden="true"></i>{{ _("Certains réglages 3D sont propres à ce parcours.") }}
+                        </small>
                         <div class="d-flex align-items-start gap-2 mt-1">
                             <p class="form-hint text-muted mb-0 flex-fill">{{ _("Pour régler en situation : lancez l'aperçu et mettez-le en pause sur une étape — chaque réglage s'y voit aussitôt. Glisser sur la carte pivote le regard ; un double-clic ou le bouton en bas de la carte le réaligne sur le trajet.") }}</p>
                             <div class="d-flex gap-1 flex-shrink-0">

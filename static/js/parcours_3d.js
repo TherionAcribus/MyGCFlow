@@ -1541,6 +1541,10 @@ export function createParcours3d(deps) {
     function syncFollowGlobalUI() {
         const visible = Boolean(deps.parcoursSelected?.()) && Object.keys(parcoursOverrides).length > 0;
         for (const btn of document.querySelectorAll('.p3d-follow-global')) btn.hidden = !visible;
+        // L'indication « Certains réglages 3D sont propres à ce parcours »
+        // suit exactement la même visibilité (lot 8C.4) : sans elle, la
+        // seule présence du bouton laissait deviner la situation.
+        for (const note of document.querySelectorAll('.p3d-follow-note')) note.hidden = !visible;
     }
 
     // Valeurs d'usine d'une famille de clés, lues dans les défauts des
@@ -1564,12 +1568,29 @@ export function createParcours3d(deps) {
     }
 
     // Le curseur d'intensité n'a d'effet que sur un relief affiché : relief
-    // coupé, il est désactivé plutôt que réglable sans effet visible.
-    // L'ombrage, lui, reste actif — c'est un calque indépendant, qui se lit
-    // même sur la carte à plat.
+    // coupé, il est désactivé plutôt que réglable sans effet visible — et la
+    // ligne discrète sous la ligne du curseur dit pourquoi (une commande
+    // désactivée ne reçoit pas le survol, une infobulle n'y expliquerait
+    // rien, tactile compris). Le bouton de remise à ×1 le suit : remettre le
+    // neutre sur un réglage sans effet n'a pas de sens immédiat ; il est en
+    // outre inopérant quand la valeur est déjà ×1 — désactivé plutôt que
+    // caché, sa présence annonce la possibilité et son état qu'elle est sans
+    // objet. L'ombrage, lui, reste actif — c'est un calque indépendant, qui
+    // se lit même sur la carte à plat.
     function syncTerrainDependents() {
         const input = el('p3dExaggeration');
-        if (input) input.disabled = settings().terrain === false;
+        const off = settings().terrain === false;
+        if (input) input.disabled = off;
+        const atNeutral = !input || Number(input.value) === 1;
+        const reset = el('btnP3dExaggerationReset');
+        if (reset) reset.disabled = off || atNeutral;
+        const hint = el('p3dExaggerationOffHint');
+        if (hint) hint.hidden = !off;
+        // Le repère de ×1 ne sert que hors du neutre : exactement à ×1 il se
+        // peindrait sur le pouce (il est posé après l'input, donc au-dessus) —
+        // masqué, sa disparition en venant confirme au contraire la position.
+        const tick = input?.closest('.p3d-range-holder')?.querySelector('.p3d-range-tick');
+        if (tick) tick.hidden = atNeutral;
     }
 
     function showSettings() {
@@ -1994,6 +2015,20 @@ export function createParcours3d(deps) {
         el('btnP3dAmbianceReset')?.addEventListener('click', (event) => {
             event.currentTarget.blur();
             applyCameraValues(factoryValues(AMBIANCE_KEYS));
+        });
+        // Remise au relief naturel ×1 (lot 8C.4) : la SEULE intensité —
+        // jamais les autres clés, contrairement à « Valeurs d'usine ».
+        // Passage par la voie normale (valeur du curseur puis événement
+        // input, comme un réglage à la main) : enregistrement temporisé,
+        // surcharges du parcours et état dérivé des préréglages suivent
+        // sans rien de spécial. Sans effet — et le bouton est alors
+        // désactivé — quand la valeur est déjà ×1 ou le relief coupé.
+        el('btnP3dExaggerationReset')?.addEventListener('click', (event) => {
+            event.currentTarget.blur();
+            const input = el('p3dExaggeration');
+            if (!input || input.disabled || Number(input.value) === 1) return;
+            input.value = '1';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
         });
         // Galerie des fonds : la carte écrit le select masqué et émet son
         // change — la chaîne de réglage (save, syncBasemap, préréglages) est
