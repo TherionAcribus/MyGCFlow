@@ -49,7 +49,7 @@ export * from '@playwright/test';
 // raster. Exportée pour les helpers qui posent leur propre route (ex.
 // parcours-helpers.mjs).
 export const BLANK_TILE = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==', 'base64');
 
 // Globs des serveurs de tuiles publics utilisés par l'app (cf. en-tête).
 export const TILE_HOST_PATTERNS = Object.freeze([

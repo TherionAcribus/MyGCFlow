@@ -7,7 +7,7 @@
 // Tuiles : PNG 1×1 (base-test.mjs pour Stadia ; relais IGN de l'app
 // intercepté ici, sinon le SERVEUR irait à la Géoplateforme). Relief :
 // plateau à 500 m pour la carte ET l'API d'altitude.
-import { test, expect } from './base-test.mjs';
+import { test, expect, BLANK_TILE } from './base-test.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,6 @@ import { spawnSync } from 'node:child_process';
 import { cleanUp, collectErrors, createWeekend, importFixture, openFromList, openParcoursPage, snapshot } from './parcours-helpers.mjs';
 
 const FLAT_TILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
-const BLANK = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
 // Tuiles et altitudes servies hors ligne ; `elevationDelayMs` retarde chaque
 // réponse d'altitude (sonde du relief interruptible en test — une fonction
@@ -27,7 +26,7 @@ async function offline3d(page, { elevationDelayMs = 0, elevationReply = null, ti
   await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TILE, contentType: 'image/png' }));
   await page.route('**/survol3d/tiles/**', (route) => tilesReply
     ? tilesReply(route)
-    : route.fulfill({ body: BLANK, contentType: 'image/png' }));
+    : route.fulfill({ body: BLANK_TILE, contentType: 'image/png' }));
   await page.route('**/api/parcours/elevation', async (route) => {
     const { points } = route.request().postDataJSON();
     if (elevationReply) return elevationReply(route, points);
@@ -795,7 +794,7 @@ test.describe('page Parcours, vue 3D', () => {
     await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TILE, contentType: 'image/png' }));
     await page.route('**/survol3d/tiles/**', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, ms));
-      await route.fulfill({ body: BLANK, contentType: 'image/png' });
+      await route.fulfill({ body: BLANK_TILE, contentType: 'image/png' });
     });
     await page.route('**/api/parcours/elevation', async (route) => {
       const { points } = route.request().postDataJSON();
@@ -2181,7 +2180,7 @@ test.describe('page Parcours, vue 3D', () => {
           failed.add(url);
           await route.fulfill({ status: 503, body: 'panne' });
         } else {
-          await route.fulfill({ body: BLANK, contentType: 'image/png' });
+          await route.fulfill({ body: BLANK_TILE, contentType: 'image/png' });
         }
       },
     });

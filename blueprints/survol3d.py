@@ -45,7 +45,7 @@ IMMUTABLE = 'public, max-age=604800, immutable'
 # n'a pas d'imagerie et n'en aura pas à cette session — une réponse (avec
 # données, donc couverte pour MapLibre), pas une erreur à retenter.
 TRANSPARENT_PNG = base64.b64decode(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==')
 
 
 def _cache_cap_bytes() -> int:

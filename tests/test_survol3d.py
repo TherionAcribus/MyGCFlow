@@ -1,8 +1,11 @@
 """Survol 3D : relais des tuiles IGN, ancienne vue dédiée redirigée (blueprints/survol3d.py)."""
+import io
 import os
 import tempfile
 from pathlib import Path
 from unittest import mock
+
+from PIL import Image
 
 from blueprints import survol3d
 from tests.test_parcours_api import _Base
@@ -15,6 +18,13 @@ def _response(status=200, content=JPEG, content_type="image/jpeg"):
 
 
 class IgnTileRelayTest(_Base):
+    def test_transparent_png_is_actually_transparent(self):
+        # La tuile d'absence ne doit rien peindre : le PNG servi était bleu
+        # à moitié opaque, visible hors de la couverture IGN.
+        image = Image.open(io.BytesIO(survol3d.TRANSPARENT_PNG)).convert("RGBA")
+        self.assertEqual(image.size, (1, 1))
+        self.assertEqual(image.getpixel((0, 0))[3], 0)
+
     def setUp(self):
         super().setUp()
         self.data = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
