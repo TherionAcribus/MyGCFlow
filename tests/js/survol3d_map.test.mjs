@@ -54,6 +54,13 @@ test('trait entièrement évidé : dégradé transparent mais valide pour MapLib
         ['step', ['line-progress'], '#a', 1e-9, '#a']);
 });
 
+test('trait évidé : segments désordonnés et chevauchants, couleurs de longueur nulle', () => {
+    const stops = [{ at: 0, color: '#a' }, { at: 0, color: '#b' }, { at: 0.5, color: '#c' }];
+    const spans = [[0.6, 0.7], [0.2, 0.5], [0.1, 0.3]];
+    assert.deepEqual(maskedProgressGradient(stops, spans, 0.8),
+        ['step', ['line-progress'], '#b', 0.1, T, 0.5, '#c', 0.6, T, 0.7, '#c', 0.8, T]);
+});
+
 test('trajets de longueur nulle : seuils toujours strictement croissants', () => {
     const stops = [{ at: 0, color: '#a' }, { at: 0, color: '#b' }, { at: 0.5, color: '#c' }, { at: 0.5, color: '#d' }];
     const expr = coloredProgressGradient(stops, 0.8);

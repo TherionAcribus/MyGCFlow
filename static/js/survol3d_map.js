@@ -102,15 +102,6 @@ export function coloredProgressGradient(stops, progress) {
 export function maskedProgressGradient(stops, spans, progress) {
     const T = 'rgba(0, 0, 0, 0)';
     const p = Math.max(progress, 1e-9);
-    const colorAt = (x) => {
-        let color = stops[0]?.color || '#00b8d4';
-        for (const stop of stops) {
-            if (stop.at <= x) color = stop.color;
-            else break;
-        }
-        return color;
-    };
-    const inSpan = (x) => spans.some(([a, b]) => x >= a && x < b);
     // Toutes les positions où la couleur peut changer : débuts de couleur,
     // bornes des segments estimés, progression.
     const cuts = new Set([0, p]);
@@ -120,14 +111,24 @@ export function maskedProgressGradient(stops, spans, progress) {
         if (b > 0 && b < p) cuts.add(b);
     }
     const sorted = [...cuts].sort((x, y) => x - y);
+    const orderedSpans = [...spans].sort((x, y) => x[0] - y[0]);
+    let stopIndex = 0;
+    let spanIndex = 0;
     // Couleur de chaque tranche lue en son milieu ; les tranches consécutives
-    // de même couleur fusionnent — seuils strictement croissants exigés.
+    // de même couleur fusionnent — seuils strictement croissants exigés. Les
+    // milieux croissent avec les tranches : couleur et segment avancent avec
+    // elles, au lieu d'être recherchés depuis le début à chaque fois (coût
+    // quadratique sur les parcours à milliers de trajets).
     const expr = ['step', ['line-progress'], T];
     for (let i = 0; i < sorted.length; i++) {
         const start = sorted[i];
         if (start >= p) break;
         const end = Math.min(sorted[i + 1] ?? 1, p);
-        const color = inSpan((start + end) / 2) ? T : colorAt((start + end) / 2);
+        const mid = (start + end) / 2;
+        while (stopIndex + 1 < stops.length && stops[stopIndex + 1].at <= mid) stopIndex++;
+        while (spanIndex < orderedSpans.length && orderedSpans[spanIndex][1] <= mid) spanIndex++;
+        const estimated = spanIndex < orderedSpans.length && orderedSpans[spanIndex][0] <= mid;
+        const color = estimated ? T : (stops[stopIndex]?.color || '#00b8d4');
         if (i === 0) expr[2] = color;
         else if (color !== expr[expr.length - 1]) expr.push(start, color);
     }
