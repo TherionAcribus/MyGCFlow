@@ -442,7 +442,7 @@ export function createParcours3d(deps) {
     // Mémoïsée sur la chronologie et le style — les couleurs par journée
     // ou mode en dépendent.
     let estCache = null;
-    let estShown = null;
+    let estState = null;
     function estimatedLegs() {
         if (!data?.trail.total || deps.getPlayback?.().estimated_dashed !== true) return null;
         if (estCache && estCache.data === data && estCache.style === styleShown) return estCache.legs;
@@ -485,33 +485,69 @@ export function createParcours3d(deps) {
         return { type: 'Feature', properties: { color: leg.color }, geometry: { type: 'LineString', coordinates: coords } };
     }
 
-    // À chaque image : géométrie des segments estimés déjà parcourus,
-    // mémoïsée sur son contenu — rien n'est renvoyé tant qu'elle est stable.
+    // À chaque image : les segments terminés sont construits une fois et
+    // conservés ; seul le segment en cours est redécoupé. Un retour arrière
+    // tronque la géométrie, un changement de style ou de données la réinitialise.
     function syncEstimated(progress) {
         const legs = estimatedLegs();
         if (!legs) {
-            if (estShown !== null) {
-                estShown = null;
+            if (estState !== null) {
+                estState = null;
                 survolMap.setEstimatedSpans(null);
                 survolMap.setEstimatedDone([]);
             }
             return;
         }
-        const spans = legs.map((l) => [l.at, l.end]);
-        if (estShown === null) survolMap.setEstimatedSpans(spans);
-        const features = [];
-        let key = '';
-        for (const leg of legs) {
-            if (progress <= leg.at) break;
-            const f = progress >= leg.end ? 1 : (progress - leg.at) / (leg.end - leg.at);
-            if (f <= 0) continue;
-            key += `${leg.i0}:${f >= 1 ? 1 : f.toFixed(4)};`;
-            features.push(estimatedFeature(leg, f));
+        if (estState === null) {
+            estState = { features: [], full: [], completeCount: 0, activeIndex: null, activeKey: '' };
+            survolMap.setEstimatedSpans(legs.map((l) => [l.at, l.end]));
         }
-        if (key !== estShown) {
-            estShown = key;
-            survolMap.setEstimatedDone(features);
+        const state = estState;
+        let complete = 0;
+        while (complete < legs.length && progress >= legs[complete].end) complete++;
+
+        let changed = false;
+        if (complete < state.completeCount) {
+            state.completeCount = complete;
+            state.features.length = complete;
+            state.activeIndex = null;
+            state.activeKey = '';
+            changed = true;
         }
+        while (state.completeCount < complete) {
+            const i = state.completeCount;
+            const full = state.full[i] || (state.full[i] = estimatedFeature(legs[i], 1));
+            if (state.activeIndex === i && state.features.length === i + 1) state.features[i] = full;
+            else {
+                state.features.length = i;
+                state.features.push(full);
+            }
+            state.completeCount++;
+            changed = true;
+        }
+        if (state.activeIndex !== null && state.activeIndex < complete) {
+            state.activeIndex = null;
+            state.activeKey = '';
+        }
+
+        const active = complete < legs.length && progress > legs[complete].at ? legs[complete] : null;
+        if (active) {
+            const f = (progress - active.at) / (active.end - active.at);
+            const key = `${complete}:${f >= 1 ? 1 : f.toFixed(4)}`;
+            if (state.activeKey !== key) {
+                state.features.length = state.completeCount;
+                state.features.push(estimatedFeature(active, f));
+                state.activeIndex = complete;
+                state.activeKey = key;
+                changed = true;
+            }
+        } else if (state.activeIndex !== null) {
+            state.features.length = state.completeCount;
+            state.activeIndex = null;
+            state.activeKey = '';
+            changed = true;
+        }
+        if (changed) survolMap.setEstimatedDone(state.features);
     }
 
     // Épaisseur, opacité et taille reprises du style (lot 5) — les couleurs
@@ -536,7 +572,7 @@ export function createParcours3d(deps) {
         survolMap.setStops(data.stops);
         reachedShown = -1;
         currentShown = -1;
-        estShown = null;
+        estState = null;
         trailStopsShown = trailStops();
         survolMap.setTrailStops(trailStopsShown);
         survolMap.setTrail(data.trail.points, trailColor());
@@ -829,8 +865,8 @@ export function createParcours3d(deps) {
             survolMap.setStopsPlayback(false);
             stopsPlaying = false;
         }
-        if (estShown !== null) {
-            estShown = null;
+        if (estState !== null) {
+            estState = null;
             survolMap.setEstimatedSpans(null);
             survolMap.setEstimatedDone([]);
         }
@@ -2284,7 +2320,7 @@ export function createParcours3d(deps) {
                 currentShown,
                 stopsPlaying,
                 // Segments estimés actuellement peints en pointillés (lot 5).
-                estimated: estShown !== null && estShown !== '' ? estShown.split(';').filter(Boolean).length : 0,
+                estimated: estState ? estState.features.length : 0,
                 // Pictogrammes des caches (lot 6) : étapes portant une clé de
                 // sprite, et feuille du thème arrivée ou non.
                 icons: data?.stops.filter((s) => s.spriteKey).length ?? 0,
