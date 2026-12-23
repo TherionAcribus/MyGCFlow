@@ -44,6 +44,16 @@ test('trait évidé aux segments estimés : transparent dedans, couleur dehors, 
     assert.deepEqual(expr, ['step', ['line-progress'], '#a', 0.1, T]);
 });
 
+test('trait entièrement évidé : dégradé transparent mais valide pour MapLibre', () => {
+    // Un « step » exige au moins une paire entrée/sortie : sans elle, le
+    // trait parcouru d'un parcours 100 % estimé était rejeté par le style.
+    assert.deepEqual(maskedProgressGradient([{ at: 0, color: '#a' }], [[0, 1]], 0.5),
+        ['step', ['line-progress'], T, 1e-9, T]);
+    // Même exigence hors progression, avec une couleur constante.
+    assert.deepEqual(maskedProgressGradient([{ at: 0, color: '#a' }], [[0, 0]], 1),
+        ['step', ['line-progress'], '#a', 1e-9, '#a']);
+});
+
 test('trajets de longueur nulle : seuils toujours strictement croissants', () => {
     const stops = [{ at: 0, color: '#a' }, { at: 0, color: '#b' }, { at: 0.5, color: '#c' }, { at: 0.5, color: '#d' }];
     const expr = coloredProgressGradient(stops, 0.8);

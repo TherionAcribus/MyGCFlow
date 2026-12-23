@@ -131,7 +131,13 @@ export function maskedProgressGradient(stops, spans, progress) {
         if (i === 0) expr[2] = color;
         else if (color !== expr[expr.length - 1]) expr.push(start, color);
     }
-    if (p < 1 && expr[expr.length - 1] !== T) expr.push(p, T);
+    if (expr.length === 3) {
+        // MapLibre exige au moins une paire entrée/sortie : une seule couleur
+        // est doublée pour rester une expression valide.
+        if (expr[2] === T) expr.push(1e-9, T);
+        else if (p < 1) expr.push(p, T);
+        else expr.push(1e-9, expr[2]);
+    } else if (p < 1 && expr[expr.length - 1] !== T) expr.push(p, T);
     return expr;
 }
 

@@ -1733,6 +1733,11 @@ test.describe('page Parcours, vue 3D', () => {
     await page.locator('#parcoursEstimatedDashed').check();
     await seekMiddle();
     await expect.poll(async () => (await view3d(page)).estimated, { timeout: 20_000 }).toBeGreaterThan(0);
+    // Le jeu d'essai n'a que des trajets estimés : à cet instant, le trait
+    // plein est entièrement évidé. Son dégradé doit rester une expression
+    // valide — sinon MapLibre le refuse et ne peint plus rien correctement.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect((await view3d(page)).error).toBeNull();
 
     // Début de lecture : avant le premier trajet, aucun segment — la découpe
     // suit la progression, les segments ne sont pas tous montrés d'emblée.
