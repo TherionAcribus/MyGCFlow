@@ -2654,6 +2654,57 @@ background: rgba(33, 150, 243, 0.04);
    Composants post-migration Tabler
    ===================================================================== */
 
+/* Galeries de fonds de carte 2D et 3D (menu_style.html) : grille adaptative
+   pilotée par la largeur RÉELLE disponible (requêtes de conteneur), pas par
+   les colonnes Bootstrap — celles-ci répondent au viewport, et la règle
+   panel-lt-md (plus haut) les forcerait à 100 % de large : une vignette par
+   ligne dans le panneau latéral (~420 px), sans comparaison visuelle
+   possible, pourtant la vocation d'une galerie. Les cartes ne portent donc
+   AUCUNE classe col-* : en ajouter une ferait retomber la carte sous
+   panel-lt-md et casserait la grille. Le conteneur de requête est un wrapper
+   dédié plutôt qu'un ancêtre existant : container-type pose aussi un
+   containment de layout, on en limite la surface à la galerie. */
+.map-card-gallery-ctn {
+    container-type: inline-size;
+}
+.map-card-gallery {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+}
+/* Une colonne sous ~280 px, deux jusqu'à ~450 px, trois au-delà — mesuré sur
+   les libellés les plus longs (allemand compris) : une carte de ~135 px
+   laisse le libellé tenir sur deux lignes sans déborder. Au-delà de ~750 px
+   de conteneur (disposition en bandeau, où le panneau prend toute la largeur
+   de la fenêtre), des colonnes supplémentaires évitent des vignettes
+   démesurées — les proportions 3:1 les rendraient très hautes et la galerie
+   interminable ; la carte reste dans une fourchette de ~140 à ~300 px. */
+@container (min-width: 280px) {
+    .map-card-gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@container (min-width: 450px) {
+    .map-card-gallery {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+@container (min-width: 750px) {
+    .map-card-gallery {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@container (min-width: 1050px) {
+    .map-card-gallery {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+@container (min-width: 1350px) {
+    .map-card-gallery {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
 /* Cartes de sélection de fond de carte (galerie visuelle) */
 .map-card {
     position: relative;
@@ -2684,7 +2735,12 @@ background: rgba(33, 150, 243, 0.04);
 }
 .map-card-img {
     width: 100%;
-    height: 70px;
+    /* Proportions constantes quelle que soit la largeur de colonne : les
+       vignettes sources sont en 3:1 (2D 600×200, 3D 288×99 ≈ 2,9:1 — le
+       object-fit absorbe l'écart). La hauteur suit la largeur, la galerie
+       reste comparable d'un bout à l'autre du redimensionnement. */
+    aspect-ratio: 3 / 1;
+    height: auto;
     object-fit: cover;
     border-radius: 4px;
     display: block;
@@ -2693,6 +2749,10 @@ background: rgba(33, 150, 243, 0.04);
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--color-text);
+    /* Deux lignes possibles sans casser la grille (les cartes de la rangée
+       s'étirent à la même hauteur) ; un mot long débordant de la carte
+       (overflow: hidden) préfère être rompu que tronqué. */
+    overflow-wrap: break-word;
 }
 .map-card-check {
     position: absolute;

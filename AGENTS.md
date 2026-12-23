@@ -970,7 +970,31 @@ Autres repères :
   unitaires) : la tuile RÉELLE du fond sur un carreau commun (Mont-Blanc,
   z11 x1063 y729), « auto » compose ses deux fonds côte à côte ;
   `syncBasemapGallery` enfonce la carte du fond courant, appelée partout
-  où syncPresetUI l'est. Finition (lot 8C.3) : une vignette en `error`
+  où syncPresetUI l'est. Disposition des galeries (lot 8C.6) : les DEUX
+  galeries de fonds (2D et 3D, menu_style.html) sont HORS du système de
+  colonnes Bootstrap — piège pour qui ajouterait une carte : ne JAMAIS
+  remettre de `row` ni de classe `col-*` autour d'elles. La règle globale
+  `#tabsPanel.panel-lt-md .tab-pane .row > [class*="col-md-"]`
+  (ui_improvements.css) force tout col-md-* à 100 % de large quand le
+  panneau fait moins de 768 px : les cartes s'empilaient une par ligne
+  dans le panneau latéral (~420 px), et la comparaison visuelle — la
+  vocation d'une galerie à vignettes — était impossible. La grille
+  `.map-card-gallery` est pilotée par requêtes de conteneur
+  (`container-type: inline-size` sur le wrapper dédié
+  `.map-card-gallery-ctn` — volontairement pas sur un ancêtre plus large :
+  container-type pose aussi un containment de layout, on en limite la
+  surface) : 1/2/3/4/5/6 colonnes aux paliers de conteneur
+  280/450/750/1050/1350 px — réponse continue au redimensionnement manuel
+  du panneau, indépendante des deux paliers panel-lt-md/sm (le panneau a
+  ~74 px de marges internes au-delà du conteneur : en panneau latéral
+  courant ~420 px, la galerie ~346 px affiche 2 colonnes ; les paliers
+  750+ ne concernent que la disposition en bandeau, où des vignettes en
+  proportions constantes deviendraient démesurées). Les vignettes sont en
+  `aspect-ratio: 3/1` (plus la hauteur fixe de 70 px d'avant) — sources
+  3:1 des deux côtés (2D 600×200, 3D 288×99) —, les cartes d'une rangée
+  s'étirent à la même hauteur (grid) et les libellés passent sur deux
+  lignes sans casser la grille. Les coches `.map-card-check` portent
+  `aria-hidden="true"` (l'état est déjà sur `aria-pressed`). Finition (lot 8C.3) : une vignette en `error`
   replie sur un span neutre à l'icône du fond (`showThumbFallback`, icônes
   de `thumbParts` — ti-trekking/ti-satellite ont rejoint le sous-ensemble
   Tabler), chaque moitié d'« auto » indépendamment, carte TOUJOURS

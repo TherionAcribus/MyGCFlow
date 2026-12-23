@@ -107,59 +107,51 @@
                         <h6 class="gc-section-title">
                             <i class="ti ti-map text-muted me-1"></i>{{ _("Cartes") }}{{ profile_scope_badge() }}
                         </h6>
-                        <div class="row g-2">
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="OSM" class="changeMap map-card" aria-label="{{ _('OpenStreetMap') }}" title="{{ _('OpenStreetMap') }}" aria-pressed="false">
-                                    <img src="../static/images/osm.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">OSM</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="stamenToner" class="changeMap map-card" aria-label="{{ _('Stamen Toner') }}" title="{{ _('Stamen Toner') }}" aria-pressed="false">
-                                    <img src="../static/images/stamenToner.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">Toner</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="vectorMap" class="changeMap map-card" aria-label="{{ _('Carte vectorielle') }}" title="{{ _('Carte vectorielle') }}" aria-pressed="false">
-                                    <img src="../static/images/vector.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">{{ _("Vectorielle") }}</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="watercolor" class="changeMap map-card" aria-label="{{ _('Aquarelle') }}" title="{{ _('Aquarelle') }}" aria-pressed="false">
-                                    <img src="../static/images/watercolor.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">{{ _("Aquarelle") }}</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
+                        <!-- Galerie adaptative des fonds 2D : grille pilotée par requêtes
+                             de conteneur (.map-card-gallery, ui_improvements.css), PAS de
+                             colonnes Bootstrap — la règle panel-lt-md les empilerait à une
+                             vignette par ligne dans le panneau latéral. -->
+                        <div class="map-card-gallery-ctn">
+                        <div class="map-card-gallery">
+                            <button type="button" id="OSM" class="changeMap map-card" aria-label="{{ _('OpenStreetMap') }}" title="{{ _('OpenStreetMap') }}" aria-pressed="false">
+                                <img src="../static/images/osm.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">OSM</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" id="stamenToner" class="changeMap map-card" aria-label="{{ _('Stamen Toner') }}" title="{{ _('Stamen Toner') }}" aria-pressed="false">
+                                <img src="../static/images/stamenToner.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">Toner</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" id="vectorMap" class="changeMap map-card" aria-label="{{ _('Carte vectorielle') }}" title="{{ _('Carte vectorielle') }}" aria-pressed="false">
+                                <img src="../static/images/vector.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">{{ _("Vectorielle") }}</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" id="watercolor" class="changeMap map-card" aria-label="{{ _('Aquarelle') }}" title="{{ _('Aquarelle') }}" aria-pressed="false">
+                                <img src="../static/images/watercolor.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">{{ _("Aquarelle") }}</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
                             {# Fonds topo de Stadia Maps, monde entier (STADIA_TOPO_LAYERS, basemaps.js). #}
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="stamenTerrain" class="changeMap map-card" aria-label="{{ _('Relief (Stamen Terrain)') }}" title="{{ _('Relief (Stamen Terrain)') }}" aria-pressed="false">
-                                    <img src="../static/images/stamenTerrain.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">{{ _("Relief") }}</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="stadiaOutdoors" class="changeMap map-card" aria-label="{{ _('Randonnée (Stadia Outdoors)') }}" title="{{ _('Randonnée (Stadia Outdoors)') }}" aria-pressed="false">
-                                    <img src="../static/images/stadiaOutdoors.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">{{ _("Randonnée") }}</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
+                            <button type="button" id="stamenTerrain" class="changeMap map-card" aria-label="{{ _('Relief (Stamen Terrain)') }}" title="{{ _('Relief (Stamen Terrain)') }}" aria-pressed="false">
+                                <img src="../static/images/stamenTerrain.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">{{ _("Relief") }}</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
+                            <button type="button" id="stadiaOutdoors" class="changeMap map-card" aria-label="{{ _('Randonnée (Stadia Outdoors)') }}" title="{{ _('Randonnée (Stadia Outdoors)') }}" aria-pressed="false">
+                                <img src="../static/images/stadiaOutdoors.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">{{ _("Randonnée") }}</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
                             {# Plan IGN : France seulement — grisé (aria-disabled, le clic
                                explique) quand des caches affichées en sortent, cf. basemaps.js. #}
-                            <div class="col-6 col-md-3">
-                                <button type="button" id="planIGN" class="changeMap map-card" aria-label="{{ _('Plan IGN (France)') }}" title="{{ _('Plan IGN (France)') }}" aria-pressed="false" aria-disabled="false" aria-describedby="ignUnavailableHint">
-                                    <img src="../static/images/planIGN.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
-                                    <span class="map-card-label">{{ _("Plan IGN") }}</span>
-                                    <i class="ti ti-check map-card-check"></i>
-                                </button>
-                            </div>
+                            <button type="button" id="planIGN" class="changeMap map-card" aria-label="{{ _('Plan IGN (France)') }}" title="{{ _('Plan IGN (France)') }}" aria-pressed="false" aria-disabled="false" aria-describedby="ignUnavailableHint">
+                                <img src="../static/images/planIGN.webp" alt="" class="map-card-img" width="600" height="200" loading="lazy" decoding="async" fetchpriority="low">
+                                <span class="map-card-label">{{ _("Plan IGN") }}</span>
+                                <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                            </button>
+                        </div>
                         </div>
 
                         <!-- Relief IGN : calques superposés à n'importe quel fond. -->
@@ -270,56 +262,49 @@
                                     <option value="eoxSatellite2016">{{ _("Satellite Sentinel-2") }}</option>
                                 </select>
                             </div>
-                            <div class="row g-2" id="p3dBasemapGallery" role="group" aria-label="{{ _('Fond de carte') }}">
-                                <div class="col-6 col-md-4">
-                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="auto" aria-pressed="false"
-                                            aria-label="{{ _('Automatique (photos IGN en France, Stadia Outdoors ailleurs)') }}"
-                                            title="{{ _('Automatique : photos IGN en France, Stadia Outdoors ailleurs') }}">
-                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="auto"></span>
-                                        <span class="map-card-label">{{ _('Automatique') }}</span>
-                                        <i class="ti ti-check map-card-check"></i>
-                                    </button>
-                                </div>
-                                <div class="col-6 col-md-4">
-                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="ignOrtho" aria-pressed="false"
-                                            aria-label="{{ _('Photos aériennes IGN (France)') }}" title="{{ _('Photos aériennes IGN (France)') }}">
-                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="ignOrtho"></span>
-                                        <span class="map-card-label">{{ _('Photos aériennes') }}</span>
-                                        <i class="ti ti-check map-card-check"></i>
-                                    </button>
-                                </div>
-                                <div class="col-6 col-md-4">
-                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="ignPlan" aria-pressed="false"
-                                            aria-label="{{ _('Plan IGN (France)') }}" title="{{ _('Plan IGN (France)') }}">
-                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="ignPlan"></span>
-                                        <span class="map-card-label">{{ _('Plan IGN') }}</span>
-                                        <i class="ti ti-check map-card-check"></i>
-                                    </button>
-                                </div>
-                                <div class="col-6 col-md-4">
-                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="stadiaOutdoors" aria-pressed="false"
-                                            aria-label="{{ _('Randonnée (Stadia Outdoors)') }}" title="{{ _('Randonnée (Stadia Outdoors)') }}">
-                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="stadiaOutdoors"></span>
-                                        <span class="map-card-label">{{ _('Randonnée') }}</span>
-                                        <i class="ti ti-check map-card-check"></i>
-                                    </button>
-                                </div>
-                                <div class="col-6 col-md-4">
-                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="stamenTerrain" aria-pressed="false"
-                                            aria-label="{{ _('Relief (Stamen Terrain)') }}" title="{{ _('Relief (Stamen Terrain)') }}">
-                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="stamenTerrain"></span>
-                                        <span class="map-card-label">{{ _('Relief') }}</span>
-                                        <i class="ti ti-check map-card-check"></i>
-                                    </button>
-                                </div>
-                                <div class="col-6 col-md-4">
-                                    <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="eoxSatellite2016" aria-pressed="false"
-                                            aria-label="{{ _('Satellite Sentinel-2 (millésime 2016)') }}" title="{{ _('Satellite Sentinel-2 (millésime 2016)') }}">
-                                        <span class="map-card-img p3d-thumb" data-p3d-thumb="eoxSatellite2016"></span>
-                                        <span class="map-card-label">Sentinel-2</span>
-                                        <i class="ti ti-check map-card-check"></i>
-                                    </button>
-                                </div>
+                            <!-- Galerie adaptative des fonds 3D : même grille que la 2D
+                                 ci-dessus (.map-card-gallery), aucune classe col-* — cf. le
+                                 commentaire de la galerie 2D. -->
+                            <div class="map-card-gallery-ctn">
+                            <div class="map-card-gallery" id="p3dBasemapGallery" role="group" aria-label="{{ _('Fond de carte') }}">
+                                <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="auto" aria-pressed="false"
+                                        aria-label="{{ _('Automatique (photos IGN en France, Stadia Outdoors ailleurs)') }}"
+                                        title="{{ _('Automatique : photos IGN en France, Stadia Outdoors ailleurs') }}">
+                                    <span class="map-card-img p3d-thumb" data-p3d-thumb="auto"></span>
+                                    <span class="map-card-label">{{ _('Automatique') }}</span>
+                                    <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="ignOrtho" aria-pressed="false"
+                                        aria-label="{{ _('Photos aériennes IGN (France)') }}" title="{{ _('Photos aériennes IGN (France)') }}">
+                                    <span class="map-card-img p3d-thumb" data-p3d-thumb="ignOrtho"></span>
+                                    <span class="map-card-label">{{ _('Photos aériennes') }}</span>
+                                    <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="ignPlan" aria-pressed="false"
+                                        aria-label="{{ _('Plan IGN (France)') }}" title="{{ _('Plan IGN (France)') }}">
+                                    <span class="map-card-img p3d-thumb" data-p3d-thumb="ignPlan"></span>
+                                    <span class="map-card-label">{{ _('Plan IGN') }}</span>
+                                    <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="stadiaOutdoors" aria-pressed="false"
+                                        aria-label="{{ _('Randonnée (Stadia Outdoors)') }}" title="{{ _('Randonnée (Stadia Outdoors)') }}">
+                                    <span class="map-card-img p3d-thumb" data-p3d-thumb="stadiaOutdoors"></span>
+                                    <span class="map-card-label">{{ _('Randonnée') }}</span>
+                                    <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="stamenTerrain" aria-pressed="false"
+                                        aria-label="{{ _('Relief (Stamen Terrain)') }}" title="{{ _('Relief (Stamen Terrain)') }}">
+                                    <span class="map-card-img p3d-thumb" data-p3d-thumb="stamenTerrain"></span>
+                                    <span class="map-card-label">{{ _('Relief') }}</span>
+                                    <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="map-card p3d-basemap-card" data-p3d-basemap="eoxSatellite2016" aria-pressed="false"
+                                        aria-label="{{ _('Satellite Sentinel-2 (millésime 2016)') }}" title="{{ _('Satellite Sentinel-2 (millésime 2016)') }}">
+                                    <span class="map-card-img p3d-thumb" data-p3d-thumb="eoxSatellite2016"></span>
+                                    <span class="map-card-label">Sentinel-2</span>
+                                    <i class="ti ti-check map-card-check" aria-hidden="true"></i>
+                                </button>
+                            </div>
                             </div>
                             {# Indication du fond réellement utilisé quand le réglage
                                est « Automatique » (le fond résolu dépend du parcours)

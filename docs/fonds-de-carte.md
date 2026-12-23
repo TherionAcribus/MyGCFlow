@@ -22,7 +22,7 @@ les vignettes de thèmes ; pour un style Stadia sans option, une entrée de
 `STADIA_TOPO_LAYERS` suffit, la fabrique la couvre déjà), une couche dans
 `addMaps()` + `registerBasemap(id, …)` (inutile pour les styles de
 `STADIA_TOPO_LAYERS` : la boucle d'`addMaps()` pose leurs couches toute
-seule), une carte `.changeMap` d'`id` identique dans `menu_style.html`, l'id dans
+seule), une carte `.changeMap` d'`id` identique dans `menu_style.html` — enfant DIRECT de `.map-card-gallery`, sans `row` ni classe `col-*` : la galerie est une grille adaptative pilotée par requêtes de conteneur, hors du système de colonnes Bootstrap (cf. AGENTS.md, lot 8C.6) —, l'id dans
 `TILE_PROVIDERS` (`settings_manager.py`), l'hôte dans `TILE_HOST_PATTERNS` de
 `tests/e2e/base-test.mjs`, et la vignette `static/images/<id>.webp` (600×200).
 Pour un style Stadia retina-capable (cf. section suivante), l'option
