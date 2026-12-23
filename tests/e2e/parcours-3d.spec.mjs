@@ -38,6 +38,12 @@ async function offline3d(page, { elevationDelayMs = 0, elevationReply = null, ti
 }
 
 const view3d = (page) => page.evaluate(() => window.getParcoursSnapshot().view3d);
+// Sélecteur segmenté 2D / 3D de la barre d'outils (#parcoursViewSwitchToolbar,
+// lot 9) : commande principale de la vue — il a remplacé le bouton montagne
+// #btnParcours3d des préréglages de disposition, supprimé. La pilule posée
+// sur la carte (#parcoursViewSwitch) reste sa commande de proximité.
+const seg2d = (page) => page.locator('#parcoursViewSwitchToolbar [data-view3d="false"]');
+const seg3d = (page) => page.locator('#parcoursViewSwitchToolbar [data-view3d="true"]');
 // Arrêt de la lecture en échafaudage (pas une assertion d'interface) : par
 // l'API, déterministe — le clic sur #btnQuickStop exige une lecture encore en
 // cours (le bouton est caché au repos) et la lecture, en temps réel, peut
@@ -87,9 +93,9 @@ test.describe('page Parcours, vue 3D', () => {
     expect(before.loaded).toBe(false);   // MapLibre chargé à la demande seulement
     await expect(page.locator('#parcours3dSettings')).toBeHidden();
 
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
-    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 30_000 }).toBe(true);
     const on = await view3d(page);
     expect(on.stops).toBe(5);
@@ -212,12 +218,126 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await page.locator('#selectRecordMode').inputValue()).toBe(recordModeChosen);
     await expect(page.locator('#exportSummary')).not.toContainText('(Vue 3D)');
     await expect(viewSwitch.locator('[data-view3d="false"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'false');
+    await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'false');
     const off = await view3d(page);
     expect(off.olVisibleLayers).toBe(before.olVisibleLayers);
     expect(off.olActiveInteractions).toBe(before.olActiveInteractions);
     expect(await page.locator('.parcours-3d-host').count()).toBe(0);
     await expect.poll(async () => (await savedSurvol(request)).enabled).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  // Découvrabilité de la vue 3D (lot 9) : le sélecteur segmenté 2D/3D de la
+  // barre d'outils est la commande principale de la vue — la pilule posée
+  // sur la carte est sa commande de proximité. Les deux sont synchronisées :
+  // actionner l'une met à jour l'autre (un seul état, un seul chemin).
+  test('sélecteur 2D/3D de la barre d\'outils : présent en page parcours, bascule synchronisée avec la pilule', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+
+    // Posé dans la barre d'outils, rattaché aux actions rapides juste avant
+    // « Prévisualiser », sur la même rangée. Les libellés 2D/3D — ceux qui
+    // portent la découvrabilité — sont visibles.
+    const toolbar = page.locator('#parcoursViewSwitchToolbar');
+    await expect(toolbar).toBeVisible();
+    await expect(seg2d(page)).toBeVisible();
+    await expect(seg3d(page)).toBeVisible();
+    const [switchBox, previewBox] = await Promise.all([
+      toolbar.boundingBox(),
+      page.locator('#btnQuickPreview').boundingBox(),
+    ]);
+    expect(switchBox.x + switchBox.width).toBeLessThanOrEqual(previewBox.x + 2);
+    expect(Math.abs(switchBox.y - previewBox.y)).toBeLessThan(8);
+    // Le bouton montagne des préréglages de disposition n'existe plus.
+    expect(await page.locator('#btnParcours3d').count()).toBe(0);
+
+    // Au repos en 2D : le segment 2D enfoncé des deux côtés, la pilule
+    // posée sur la carte d'accord.
+    const pill2d = page.locator('#parcoursViewSwitch [data-view3d="false"]');
+    const pill3d = page.locator('#parcoursViewSwitch [data-view3d="true"]');
+    await expect(seg2d(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(pill2d).toHaveAttribute('aria-pressed', 'true');
+    await expect(pill3d).toHaveAttribute('aria-pressed', 'false');
+
+    // Entrée en 3D par le sélecteur de la barre : la pilule suit.
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect(seg2d(page)).toHaveAttribute('aria-pressed', 'false');
+    await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(pill2d).toHaveAttribute('aria-pressed', 'false');
+    await expect(pill3d).toHaveAttribute('aria-pressed', 'true');
+
+    // Sortie par la pilule posée sur la carte : le sélecteur de la barre suit.
+    await pill2d.click();
+    await expect.poll(async () => (await view3d(page)).active).toBe(false);
+    await expect(seg2d(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'false');
+
+    // Hors du mode parcours, le sélecteur n'est pas généré du tout (pas
+    // masqué : absent du HTML servi).
+    const mainHtml = await (await request.get('/')).text();
+    expect(mainHtml).not.toContain('parcoursViewSwitchToolbar');
+    expect(errors).toEqual([]);
+  });
+
+  // Changer de vue en cours de lecture n'est pas un geste prévu : le
+  // sélecteur de la barre d'outils est désactivé pendant la lecture —
+  // pause comprise — et l'enregistrement, mais jamais masqué (le masquer
+  // ferait sauter la mise en page de la barre). Contrairement à la pilule,
+  // qui sort de la carte parce qu'elle y serait filmée, la barre d'outils
+  // n'entre jamais dans la vidéo.
+  test('sélecteur 2D/3D de la barre d\'outils : désactivé pendant la lecture, jamais masqué', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    // Vidéo longue (taux ralenti : 178 s) : la lecture ne finit pas pendant
+    // les mesures.
+    await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 1 } } });
+    await openParcoursPage(page);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    // Au repos : aucune désactivation.
+    await expect(page.locator('#parcoursViewSwitchToolbar')).not.toHaveClass(/is-playback-disabled/);
+    expect(await seg2d(page).getAttribute('aria-disabled')).toBeNull();
+    expect(await seg3d(page).getAttribute('aria-disabled')).toBeNull();
+
+    // Lecture en 2D : les deux segments sont désactivés, le sélecteur reste
+    // visible à sa place.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 30_000 }).toBe('playing');
+    await expect(page.locator('#parcoursViewSwitchToolbar')).toBeVisible();
+    await expect(page.locator('#parcoursViewSwitchToolbar')).toHaveClass(/is-playback-disabled/);
+    await expect(seg2d(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-disabled', 'true');
+    // Un clic forcé (aria-disabled ne bloque pas l'activation) est ignoré :
+    // la vue ne bascule pas, aucun toast ne paraît.
+    await seg3d(page).click({ force: true });
+    await page.waitForTimeout(800);
+    expect((await view3d(page)).active).toBe(false);
+    expect(await page.locator('.gcm-toast.show').filter({ hasText: 'changer de vue' }).count()).toBe(0);
+
+    // En pause, la désactivation reste — la lecture n'est pas terminée.
+    await page.locator('#btnQuickPause').click();
+    await expect.poll(playback).toBe('paused');
+    await expect(seg2d(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#parcoursViewSwitchToolbar')).toBeVisible();
+
+    // Arrêt : le sélecteur est réactivé — et la bascule redevient possible.
+    await stopPlayback(page);
+    await expect.poll(playback).toBe('idle');
+    await expect.poll(async () => seg2d(page).getAttribute('aria-disabled')).toBeNull();
+    expect(await seg3d(page).getAttribute('aria-disabled')).toBeNull();
+    await expect(page.locator('#parcoursViewSwitchToolbar')).not.toHaveClass(/is-playback-disabled/);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     expect(errors).toEqual([]);
   });
 
@@ -273,7 +393,7 @@ test.describe('page Parcours, vue 3D', () => {
     // de l'ancienne pastille 2D ne doit plus en porter la couleur. Sans
     // invalidation de la couche du plan, OpenLayers y sert son rendu en cache
     // (doublon exact, constat 2026-12-21) : la couleur y resterait identique.
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await expect.poll(async () => {
       const { pixel } = await measure(stopPx);
@@ -286,7 +406,7 @@ test.describe('page Parcours, vue 3D', () => {
     // Retour en 2D : le plan est repeint — la pastille revient à sa place
     // avec sa couleur. Sans invalidation, la couche neutralisée en 3D gardait
     // son cache vide : plus aucune étape peinte (même constat).
-    await page.locator('#btnParcours3d').click();
+    await seg2d(page).click();
     await expect.poll(async () => (await view3d(page)).active).toBe(false);
     await expect.poll(async () => {
       const { pixel } = await measure(stopPx);
@@ -309,7 +429,7 @@ test.describe('page Parcours, vue 3D', () => {
     await offline3d(page);
     await openParcoursPage(page);
     await openFromList(page, 'France');
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await expect.poll(async () => (await view3d(page)).stops, { timeout: 30_000 }).toBe(5);
     // Parcours français : photos IGN — le fond RÉSOLU (basemap) et celui
@@ -359,7 +479,7 @@ test.describe('page Parcours, vue 3D', () => {
     await createWeekend(request);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await openStyleMapTab(page);
 
@@ -419,7 +539,7 @@ test.describe('page Parcours, vue 3D', () => {
     await page.route('**/tiles.maps.eox.at/**', (route) => route.abort());
     await openParcoursPage(page);
     await openFromList(page, 'Week-end');
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await openStyleMapTab(page);
 
@@ -475,7 +595,7 @@ test.describe('page Parcours, vue 3D', () => {
     await offline3d(page);
     await openParcoursPage(page);
     await openFromList(page, 'Week-end');
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await openStyleMapTab(page);
 
@@ -508,7 +628,7 @@ test.describe('page Parcours, vue 3D', () => {
   // et la préférence retombe — sinon chaque chargement retenterait.
   async function expectEnterFailed(page, request, { before, reason }) {
     await expect(page.locator('.gcm-toast.show').filter({ hasText: 'vue 3D' })).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-pressed', 'false');
+    await expect(seg3d(page)).toHaveAttribute('aria-pressed', 'false');
     expect(await page.locator('.parcours-3d-host').count()).toBe(0);
     const off = await view3d(page);
     expect(off.active).toBe(false);
@@ -526,7 +646,7 @@ test.describe('page Parcours, vue 3D', () => {
   // et bascule), indication flottante masquée, état « entering » retombé.
   async function expectOpeningFeedbackClosed(page) {
     await expect.poll(async () => (await view3d(page)).entering).toBe(false);
-    await expect.poll(async () => page.locator('#btnParcours3d').getAttribute('aria-busy')).toBeNull();
+    await expect.poll(async () => seg3d(page).getAttribute('aria-busy')).toBeNull();
     await expect.poll(async () => page.locator('#parcoursViewSwitch [data-view3d="true"]').getAttribute('aria-busy')).toBeNull();
     expect(await page.locator('.parcours-3d-opening-wheel').count()).toBe(0);
     // Au succès, l'indication vit jusqu'au premier rendu stable des tuiles —
@@ -540,7 +660,7 @@ test.describe('page Parcours, vue 3D', () => {
     await page.route('**/static/vendor/maplibre/maplibre-gl.js', (route) => route.abort());
     await openParcoursPage(page);
     const before = await view3d(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expectEnterFailed(page, request, { before, reason: 'MapLibre' });
     expect(errors).toEqual([]);
   });
@@ -560,7 +680,7 @@ test.describe('page Parcours, vue 3D', () => {
         constructor() { throw new Error('Failed to initialize WebGL'); }
       };
     });
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expectEnterFailed(page, request, { before, reason: 'WebGL' });
     expect(errors).toEqual([]);
   });
@@ -575,7 +695,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await expectOpeningFeedbackClosed(page);
     // La bascule reste utilisable : retour en 2D sans résidu non plus.
@@ -602,14 +722,14 @@ test.describe('page Parcours, vue 3D', () => {
     });
     await openParcoursPage(page);
     const switch3d = page.locator('#parcoursViewSwitch [data-view3d="true"]');
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     // Dès le clic, les deux commandes signalent la prise en compte :
     // aria-busy, et un spinner à la place de l'icône montagne.
-    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-busy', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-busy', 'true');
     await expect(switch3d).toHaveAttribute('aria-busy', 'true');
-    expect(await page.locator('#btnParcours3d .parcours-3d-opening-wheel').count()).toBe(1);
+    expect(await seg3d(page).locator('.parcours-3d-opening-wheel').count()).toBe(1);
     expect(await switch3d.locator('.parcours-3d-opening-wheel').count()).toBe(1);
-    await expect(page.locator('#btnParcours3d .ti-mountain')).toBeHidden();
+    await expect(seg3d(page).locator('.ti-mountain')).toBeHidden();
     await expect(switch3d.locator('.ti-mountain')).toBeHidden();
     await expect.poll(async () => (await view3d(page)).entering).toBe(true);
     // L'indication flottante paraît sur la carte, sans bloquer la page.
@@ -636,7 +756,7 @@ test.describe('page Parcours, vue 3D', () => {
     });
     await request.put('/api/settings', { data: { survol3d: { enabled: true } } });
     await openParcoursPage(page);
-    await expect(page.locator('#btnParcours3d')).toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
+    await expect(seg3d(page)).toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
     await expect(page.locator('#parcours3dLoading')).toBeVisible({ timeout: 10_000 });
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await expectOpeningFeedbackClosed(page);
@@ -649,7 +769,7 @@ test.describe('page Parcours, vue 3D', () => {
     await createWeekend(request);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     // Un module rallume une couche (fond de carte, plan…) en vue 3D.
     const index = await page.evaluate(async () => {
@@ -660,7 +780,7 @@ test.describe('page Parcours, vue 3D', () => {
       return i;
     });
     expect((await view3d(page)).olVisibleUnkeptLayers).toBe(0);
-    await page.locator('#btnParcours3d').click();
+    await seg2d(page).click();
     await expect.poll(async () => (await view3d(page)).active).toBe(false);
     expect(await page.evaluate(async (i) => {
       const pkg = await import('/static/js/index.js');
@@ -690,7 +810,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await slowTiles3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
@@ -717,13 +837,13 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await slowTiles3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
     await page.locator('#btnQuickPreview').click();
     await expect(page.locator('.parcours-3d-prepare-skip')).toBeVisible({ timeout: 30_000 });
-    await page.locator('#btnParcours3d').click();
+    await seg2d(page).click();
     await expect.poll(async () => (await view3d(page)).active).toBe(false);
     // Ni tout de suite, ni à la fin de la pose en cours : la lecture ne
     // démarre pas — la sortie de la vue est l'annulation de la préparation.
@@ -743,7 +863,7 @@ test.describe('page Parcours, vue 3D', () => {
     // elle, la fixture tient en 17,8 s et les deux modes se confondent.
     await request.put('/api/settings', { data: { survol3d: { prepare: 'quick' }, parcours_animation: { rhythm_mode: 'rate', days_per_second: 1 } } });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
@@ -792,7 +912,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     // Sonde du relief aboutie AVANT la première lecture : sa clé entre dans
     // la signature de la préparation — une sonde qui aboutit entre les deux
     // lectures re-prépare légitimement (la caméra plafonnée n'a pas les
@@ -834,7 +954,7 @@ test.describe('page Parcours, vue 3D', () => {
     await request.put('/api/settings', { data: { survol3d: { prepare: 'smooth' } } });
     await slowTiles3d(page, 5000);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
@@ -864,7 +984,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await slowTiles3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
@@ -888,7 +1008,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await slowTiles3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     // Vue stabilisée : la sonde réelle est faite (probed et current — la
     // sonde « vide » d'avant les altitudes est transitoire, cf. AGENTS.md).
     await expect.poll(async () => {
@@ -937,7 +1057,7 @@ test.describe('page Parcours, vue 3D', () => {
     let altitudeDelay = 15_000;
     await offline3d(page, { elevationDelayMs: () => altitudeDelay });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
     const camera = async () => (await view3d(page)).camera;
@@ -984,7 +1104,7 @@ test.describe('page Parcours, vue 3D', () => {
       if (req.method() === 'PATCH' && /\/api\/parcours\/\d+(\?|$)/.test(req.url())) settingsPuts += 1;
     });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     // Sonde initiale du relief aboutie : les compteurs partent ensuite de zéro.
     await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
     await page.locator('a[href="#animation"]').click();
@@ -1021,7 +1141,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     // Sonde aboutie : en terrain plat elle ne plafonne rien, l'inclinaison
     // appliquée est exactement celle du réglage.
     await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
@@ -1059,7 +1179,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await page.locator('a[href="#animation"]').click();
     await page.locator('#cameraConfigTab').click();
@@ -1182,7 +1302,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Ambiance personnalisée dans Style › Cartes : intensité ×2, ombrage
@@ -1239,7 +1359,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Caméra personnalisée : inclinaison 70, nord en haut.
@@ -1322,7 +1442,7 @@ test.describe('page Parcours, vue 3D', () => {
 
     // Vue 3D entrée, puis trois personnalisations de familles différentes :
     // caméra (inclinaison 63), fond de carte explicite, globe coché.
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     // La bascule de vue est une préférence technique globale : son
     // enregistrement abouti avant la capture de référence, sinon la
@@ -1396,7 +1516,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Défauts du style (largeur 3, opacité 100, taille 11) : le rendu
@@ -1452,7 +1572,7 @@ test.describe('page Parcours, vue 3D', () => {
       await route.fulfill({ json: body });
     });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Défaut du style : le PF est marqué (symbole cœur), le DNF sans rendu.
@@ -1479,7 +1599,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Pastilles numérotées (défaut) : aucune clé de sprite.
@@ -1512,7 +1632,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Avant la lecture : pas d'anneau. En lecture, la dernière étape
@@ -1548,7 +1668,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     // Au repos : pas de mode lecture, rendu historique. En lecture à
@@ -1589,7 +1709,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
 
     const seekMiddle = () => page.evaluate(async () => {
@@ -1642,7 +1762,7 @@ test.describe('page Parcours, vue 3D', () => {
 
     // En 3D : le même aperçu, projeté — la couche du plan reste visible pour
     // lui alors que ses géographies sont celles de la carte 3D.
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await expect.poll(async () => (await snapshot(page)).info?.rest?.preview, { timeout: 20_000 }).not.toBeNull();
     expect(errors).toEqual([]);
@@ -1655,7 +1775,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
     const realign = page.locator('#btnParcours3dRealign');
@@ -1720,13 +1840,13 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
     const pausedAttr = () => page.locator('#mapWithFrames').getAttribute('data-playback-paused');
     const quick = page.locator('#btnParcours3dQuick');
-    const switch2d = page.locator('[data-view3d="false"]');
-    const switch3d = page.locator('[data-view3d="true"]');
+    const switch2d = page.locator('#parcoursViewSwitch [data-view3d="false"]');
+    const switch3d = page.locator('#parcoursViewSwitch [data-view3d="true"]');
 
     // Au repos : la pilule complète — bascule 2D/3D et accès rapide.
     await expect(quick).toBeVisible();
@@ -1776,7 +1896,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     // Calque monté, ombrage décoché par défaut. La case vit dans Style ›
     // Cartes (réorganisation ergonomique, lot 1).
     await expect.poll(async () => (await view3d(page)).hillshade ?? 'absent', { timeout: 60_000 }).toBe('none');
@@ -1798,7 +1918,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await openStyleMapTab(page);
     // Relief affiché au départ : le curseur est réglable, l'explication
@@ -1843,7 +1963,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await openStyleMapTab(page);
 
@@ -1916,7 +2036,7 @@ test.describe('page Parcours, vue 3D', () => {
     const baseText = await typeOptionText();
     expect(baseText).not.toContain('non repris en 3D');
 
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     expect(await page.evaluate(() => document.body.classList.contains('parcours-view-3d'))).toBe(true);
     // Plusieurs marqueurs posés (points vectoriels, effets à l'arrivée des
@@ -1930,7 +2050,7 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await typeOptionText()).toBe(`${baseText} (non repris en 3D)`);
 
     // Retour en 2D : marqueurs rentrés, libellé exactement restitué.
-    await page.locator('#btnParcours3d').click();
+    await seg2d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 30_000 }).toBe(false);
     expect(await page.evaluate(() => document.body.classList.contains('parcours-view-3d'))).toBe(false);
     expect(await badgeDisplay()).toBe('none');
@@ -1951,7 +2071,7 @@ test.describe('page Parcours, vue 3D', () => {
     const delay = { ms: 0 };
     await offline3d(page, { elevationDelayMs: () => delay.ms });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).terrainCamera?.current ?? false, { timeout: 60_000 }).toBe(true);
     await page.locator('a[href="#animation"]').click();
     await page.locator('#cameraConfigTab').click();
@@ -1993,7 +2113,7 @@ test.describe('page Parcours, vue 3D', () => {
       },
     });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     const outcome = await page.evaluate(async () => {
       const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
@@ -2030,7 +2150,7 @@ test.describe('page Parcours, vue 3D', () => {
       },
     });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     // Altitudes du trait ET sonde du relief (des milliers de points) :
     // toutes aboutissent malgré les rejets.
@@ -2061,7 +2181,7 @@ test.describe('page Parcours, vue 3D', () => {
       },
     });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     // Tuiles en erreur au montage de la carte — sinon le test ne prouve rien.
     await expect.poll(async () => (await view3d(page)).tilesErrored ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
@@ -2085,7 +2205,7 @@ test.describe('page Parcours, vue 3D', () => {
     // composer chaque image sur un fond vide.
     await offline3d(page, { tilesReply: (route) => route.fulfill({ status: 503, body: 'panne' }) });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     // Tuiles en erreur au montage de la carte — sinon le test ne prouve rien.
     await expect.poll(async () => (await view3d(page)).tilesErrored ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
@@ -2115,7 +2235,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     // Enregistrement image par image en vue 3D : la composition dépend de
     // la carte 3D — la quitter (ou y entrer) en cours filmerait une vidéo
@@ -2128,7 +2248,13 @@ test.describe('page Parcours, vue 3D', () => {
     });
     await page.locator('#btnQuickExport').click({ force: true });
     await expect.poll(async () => (await view3d(page)).playing, { timeout: 60_000 }).toBe(true);
-    await page.locator('#btnParcours3d').click({ force: true });
+    // Le sélecteur de la barre d'outils est désactivé visuellement (la
+    // pause n'existe pas en enregistrement) — le clic forcé ci-dessous
+    // éprouve la garde côté logique, pas l'aspect.
+    await expect(seg2d(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(seg3d(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#parcoursViewSwitchToolbar')).toHaveClass(/is-playback-disabled/);
+    await seg2d(page).click({ force: true });
     await expect(page.locator('.gcm-toast.show').filter({ hasText: 'changer de vue pendant un enregistrement' })).toBeVisible({ timeout: 10_000 });
     expect((await view3d(page)).active).toBe(true);
     await page.waitForTimeout(1000);
@@ -2153,7 +2279,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
@@ -2210,7 +2336,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
     const look = async () => (await view3d(page)).look;
@@ -2277,7 +2403,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     // Massifs entourant la plaine du parcours, posés sur queryTerrainElevation
     // — la méthode est résolue à chaque appel sur le prototype, le patch vaut
@@ -2336,7 +2462,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     // Positions de la caméra le long du premier trajet (la traversée) :
     // elle doit rester au voisinage du méridien — sans le déroulé, la tête
@@ -2371,7 +2497,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     // La préparation et le démarrage restent à pleine vitesse : sans tuiles
     // prêtes, le freinage de la lecture fige la production de frames sous le
@@ -2417,7 +2543,7 @@ test.describe('page Parcours, vue 3D', () => {
       },
     });
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => {
       const t = (await view3d(page)).terrainCamera;
       return Boolean(t?.probed && t?.current);
@@ -2428,15 +2554,15 @@ test.describe('page Parcours, vue 3D', () => {
     // refaite aux mêmes points, dont l'altitude ne change jamais. Sans le
     // cache au point près, tout repartait au serveur.
     posted = 0;
-    await page.locator('#btnParcours3d').click();
+    await seg2d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 30_000 }).toBe(false);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => {
       const t = (await view3d(page)).terrainCamera;
       return Boolean(t?.probed && t?.current);
     }, { timeout: 60_000 }).toBe(true);
     expect(posted, `points repartis au serveur à la réouverture (première visite : ${firstRun})`).toBe(0);
-    await page.locator('#btnParcours3d').click();
+    await seg2d(page).click();
     expect(errors).toEqual([]);
   });
 
@@ -2457,7 +2583,7 @@ test.describe('page Parcours, vue 3D', () => {
       const app = await import('/static/js/index.js');
       app.options.point.parcoursInfo = { ...(app.options.point.parcoursInfo || {}), near: 'current', fixed: 'none' };
     });
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const slot = await page.evaluate(() => window.getParcoursSnapshot().photoSlots[0]);
     expect(slot).toBeTruthy();
@@ -2496,7 +2622,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const flashes = () => page.evaluate(() => window.getParcoursSnapshot().playStops?.flashes ?? -1);
 
@@ -2527,7 +2653,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     await expect.poll(async () => (await view3d(page)).stopPx?.length || 0, { timeout: 60_000 }).toBeGreaterThan(0);
     // Projection stabilisée : tant que les tuiles de relief montent, la
@@ -2620,7 +2746,7 @@ test.describe('page Parcours, vue 3D', () => {
     await page.locator('a[href="#animation"]').click();
     await page.locator('#recordingConfigTab').click();
     await page.locator('#selectRecordMode').selectOption('mediarecorder');
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     await expect(page.locator('#selectRecordMode')).toBeDisabled();
     await expect(page.locator('#selectRecordMode')).toHaveValue('mediarecorder');
@@ -2697,7 +2823,7 @@ test.describe('page Parcours, vue 3D', () => {
     const errors = collectErrors(page);
     await offline3d(page);
     await openParcoursPage(page);
-    await page.locator('#btnParcours3d').click();
+    await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     expect((await view3d(page)).trailColors).toBeNull();
     // Style du thème remplacé en mémoire (comme l'onglet Style) : la 3D le

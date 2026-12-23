@@ -87,12 +87,14 @@
 
                     {% if mode == 'parcours' %}
                     <!-- Bascule 2D / 3D posée sur la carte (parcours_3d.js),
-                         doublon visible du bouton montagne de la barre
-                         d'outils. Interface écran seulement : masquée en
-                         lecture — sauf l'accès rapide aux réglages, qui
-                         revient en pause (c'est là que la caméra se règle
-                         en situation) —, ignorée du repli html2canvas :
-                         jamais dans la vidéo. -->
+                         commande de proximité — doublon du sélecteur de la
+                         barre d'outils (#parcoursViewSwitchToolbar), seul
+                         accessible en plein écran. Interface écran
+                         seulement : masquée en lecture — sauf l'accès
+                         rapide aux réglages, qui revient en pause (c'est
+                         là que la caméra se règle en situation) —,
+                         ignorée du repli html2canvas : jamais dans la
+                         vidéo. -->
                     <div id="parcoursViewSwitch" class="parcours-view-switch" role="group" aria-label="{{ _('Vue de la carte') }}">
                         <button type="button" data-view3d="false" aria-pressed="true"
                                 title="{{ _('Carte à plat, pour préparer et ajuster le parcours') }}">2D</button>
@@ -333,6 +335,22 @@
                     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#settings" role="tab" aria-selected="false"><span class="tab-label-full">{{ _("Préférences") }}</span><span class="tab-label-short">{{ _("Réglages") }}</span></a></li>
                 </ul>
                 <div id="quickActions">
+                    {% if mode == 'parcours' %}
+                    <!-- Sélecteur segmenté 2D / 3D (parcours_3d.js, lot 9) :
+                         commande principale de la vue du parcours — la pilule
+                         #parcoursViewSwitch posée sur la carte en est le
+                         doublon de proximité (plein écran). Généré en mode
+                         parcours seulement ; désactivé pendant la lecture et
+                         l'enregistrement (changer de vue en cours de lecture
+                         n'est pas un geste prévu) mais jamais masqué : la
+                         barre ne doit pas sauter. -->
+                    <div id="parcoursViewSwitchToolbar" class="parcours-view-switch-toolbar" role="group" aria-label="{{ _('Vue de la carte') }}">
+                        <button type="button" data-view3d="false" aria-pressed="true"
+                                title="{{ _('Carte à plat, pour préparer et ajuster le parcours') }}"><i class="ti ti-map" aria-hidden="true"></i>2D</button>
+                        <button type="button" data-view3d="true" aria-pressed="false"
+                                title="{{ _('Vue 3D : le parcours sur le relief') }}"><i class="ti ti-mountain" aria-hidden="true"></i>3D</button>
+                    </div>
+                    {% endif %}
                     <button type="button" class="btn btn-sm" id="btnQuickPreview" disabled
                             aria-label="{{ _('Prévisualiser') }}">
                         <i class="ti ti-player-play me-1" aria-hidden="true"></i><span class="btn-label">{{ _("Prévisualiser") }}</span>
@@ -376,15 +394,6 @@
                             data-bs-toggle="tooltip" data-bs-title="{{ _('Panneau latéral') }}">
                         <i class="ti ti-layout-sidebar-right" aria-hidden="true"></i>
                     </button>
-                    {% if mode == 'parcours' %}
-                    <!-- Vue 3D du parcours (parcours_3d.js) : carte MapLibre
-                         sur le relief, même lecture. Sans data-layout. -->
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnParcours3d" aria-pressed="false"
-                            aria-label="{{ _('Vue 3D') }}"
-                            data-bs-toggle="tooltip" data-bs-title="{{ _('Vue 3D : le parcours sur le relief') }}">
-                        <i class="ti ti-mountain" aria-hidden="true"></i>
-                    </button>
-                    {% endif %}
                     <!-- Barre de chronologie sous la carte (timeline_bar.js) :
                          sans data-layout, hors de syncLayoutPresets. -->
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="btnTimelineBar" aria-pressed="false"

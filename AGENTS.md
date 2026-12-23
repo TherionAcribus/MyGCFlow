@@ -853,14 +853,26 @@ Autres repères :
   les jours retournés sont partagés, ne pas les modifier. La liste des
   étapes pose `content-visibility: auto` sur `.parcours-day` : les journées
   hors écran ne sont pas rendues.
-- Page Parcours en vue 3D (bouton `#btnParcours3d` de la barre d'outils, et
-  son doublon sur la carte, la bascule `#parcoursViewSwitch`
-  `[data-view3d="true"|"false"]` — pilule masquée pendant la lecture,
-  sauf l'accès rapide aux réglages `#parcours3dQuick` qui revient en pause
+- Page Parcours en vue 3D (sélecteur segmenté `#parcoursViewSwitchToolbar`
+  de la barre d'outils — commande principale, segments
+  `[data-view3d="true"|"false"]` rattachés aux actions rapides juste avant
+  « Prévisualiser », généré en mode parcours seulement — et sa commande de
+  proximité sur la carte, la pilule `#parcoursViewSwitch`, seule accessible
+  en plein écran ; lot 9. Le bouton montagne `#btnParcours3d` des
+  préréglages de disposition N'EXISTE PLUS — ne jamais l'utiliser dans un
+  test : c'est le sélecteur de la barre qui le remplace. Pilule masquée
+  pendant la lecture, sauf l'accès rapide aux réglages `#parcours3dQuick`
+  qui revient en pause
   (`data-playback-paused` posé par `syncPlaybackPausedAttr` de ui.js,
   calculé sur la classe du bouton et `playbackUiState` — JAMAIS via
   `previewPlaybackState()`, cf. « Ordre d'évaluation des modules ») ;
-  la bascule 2D/3D, elle, reste cachée même en pause ; parcours_3d.js,
+  la bascule 2D/3D de la pilule, elle, reste cachée même en pause. Le
+  sélecteur de la barre, lui, n'est jamais masqué (la barre ne doit pas
+  sauter) mais DÉSACTIVÉ pendant la lecture et l'enregistrement, pause
+  comprise — `is-playback-disabled` + aria-disabled, synchronisé par
+  MutationObserver sur `data-playback-state` de #controlBar dans
+  parcours_3d.js ; le clic forcé y est ignoré silencieusement dans
+  `requestView` (sauf en enregistrement : toast explicite) ; parcours_3d.js,
   docs/survol-3d.md, MyGCFlow_Plan_Survol_3D.md) : carte MapLibre montée
   dans le viewport OpenLayers ; relevé `getParcoursSnapshot().view3d`
   (`active`, `stops`, `labels`, `olVisibleLayers`, `olActiveInteractions`,

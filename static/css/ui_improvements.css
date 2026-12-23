@@ -5014,21 +5014,28 @@ body[data-mode="parcours"] .rhythm-rate-field {
    bas à gauche, décalée à droite des boutons de navigation de MapLibre en
    vue 3D. Interface écran seulement — masquée en lecture, comme le rappel
    des filtres. */
-.parcours-view-switch {
-    position: absolute;
-    left: 0.6rem;
-    bottom: 0.6rem;
-    z-index: 6;
+/* Vocabulaire commun aux deux bascules 2D / 3D : la pilule posée sur la
+   carte et le sélecteur de la barre d'outils (#parcoursViewSwitchToolbar,
+   lot 9) — pilule arrondie à deux segments, actif en couleur principale. */
+.parcours-view-switch,
+.parcours-view-switch-toolbar {
     display: flex;
     padding: 3px;
     gap: 2px;
     border-radius: 999px;
     background: var(--tblr-bg-surface, #fff);
+}
+.parcours-view-switch {
+    position: absolute;
+    left: 0.6rem;
+    bottom: 0.6rem;
+    z-index: 6;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
     transition: left 0.2s ease;
 }
 .parcours-view-switch.is-3d { left: 3.1rem; }
-.parcours-view-switch button {
+.parcours-view-switch button,
+.parcours-view-switch-toolbar button {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
@@ -5044,15 +5051,71 @@ body[data-mode="parcours"] .rhythm-rate-field {
     line-height: 1.2;
     cursor: pointer;
 }
-.parcours-view-switch button:hover { background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.12); }
-.parcours-view-switch button[aria-pressed="true"] {
+.parcours-view-switch button:hover,
+.parcours-view-switch-toolbar button:hover { background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.12); }
+.parcours-view-switch button[aria-pressed="true"],
+.parcours-view-switch-toolbar button[aria-pressed="true"] {
     background: var(--tblr-primary, #0072c6);
     color: #fff;
     cursor: default;
 }
-.parcours-view-switch button:focus-visible {
+.parcours-view-switch button:focus-visible,
+.parcours-view-switch-toolbar button:focus-visible {
     outline: 2px solid var(--tblr-primary, #0072c6);
     outline-offset: 2px;
+}
+
+/* Sélecteur 2D / 3D de la barre d'outils (page Parcours, lot 9) : commande
+   principale de la vue, rattachée au groupe des actions rapides juste avant
+   « Prévisualiser ». Vocabulaire de la pilule posée sur la carte, adapté à
+   la barre : contour discret plutôt que l'ombre portée de survol, segments
+   un peu plus hauts que les boutons voisins pour rester reconnaissable.
+   Les libellés 2D/3D semi-gras portent la découvrabilité : toujours visibles,
+   même en panneau étroit — les icônes, elles, peuvent disparaître. */
+.parcours-view-switch-toolbar {
+    flex: none;
+    align-items: center;
+    margin-right: 2px;
+    border: 1px solid var(--tblr-border-color, rgba(127, 127, 127, 0.35));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.parcours-view-switch-toolbar button {
+    min-width: 3.6rem;
+    padding: 0.4rem 0.85rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+    .parcours-view-switch-toolbar button { transition: none; }
+}
+/* Lecture et enregistrement (pause comprise) : le sélecteur reste à sa
+   place — le masquer ferait sauter la barre — mais il est désactivé
+   (parcours_3d.js, aria-disabled) : changer de vue en cours de lecture
+   n'est pas un geste prévu. Contrairement à la pilule il n'est jamais
+   filmé : la raison de la masquer pendant la lecture ne s'applique pas. */
+.parcours-view-switch-toolbar.is-playback-disabled {
+    opacity: 0.55;
+}
+.parcours-view-switch-toolbar.is-playback-disabled button {
+    cursor: not-allowed;
+}
+.parcours-view-switch-toolbar.is-playback-disabled button:not([aria-pressed="true"]):hover {
+    background: transparent;
+}
+/* Panneau étroit ou petit écran : les icônes disparaissent avant les
+   libellés — ce sont les libellés 2D/3D qui portent la découvrabilité. */
+#tabsPanel.panel-lt-md #parcoursViewSwitchToolbar button .ti {
+    display: none;
+}
+#tabsPanel.panel-lt-md #parcoursViewSwitchToolbar button {
+    min-width: 2.6rem;
+    padding-inline: 0.6rem;
+}
+@media (max-width: 575.98px) {
+    #parcoursViewSwitchToolbar button .ti { display: none; }
+    #parcoursViewSwitchToolbar button {
+        min-width: 2.6rem;
+        padding-inline: 0.6rem;
+    }
 }
 /* Lecture : la pilule sort de la carte, qui montre exactement ce que la
    vidéo contiendra. En pause elle revient — c'est là que la caméra se

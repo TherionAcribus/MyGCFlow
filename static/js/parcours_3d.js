@@ -1793,10 +1793,10 @@ export function createParcours3d(deps) {
     // (échec d'entrée, bind initial).
     let viewAnnounced = active;
 
-    // État « ouverture en cours » d'une commande de la vue 3D (le bouton
-    // montagne de la barre d'outils comme celui de la bascule posée sur la
-    // carte) : spinner à la place de l'icône et aria-busy le temps de
-    // l'entrée — le clic est vu pris en compte dès le déclenchement.
+    // État « ouverture en cours » d'une commande de la vue 3D (le segment
+    // 3D du sélecteur de la barre d'outils comme celui de la bascule posée
+    // sur la carte) : spinner à la place de l'icône et aria-busy le temps
+    // de l'entrée — le clic est vu pris en compte dès le déclenchement.
     function syncOpeningButton(button) {
         if (!button) return;
         const icon = button.querySelector('.ti-mountain');
@@ -1818,18 +1818,21 @@ export function createParcours3d(deps) {
         }
     }
 
+    // Les deux commandes de la vue (lot 9) : le sélecteur segmenté de la
+    // barre d'outils — commande principale — et la pilule posée sur la
+    // carte, sa commande de proximité (seule accessible en plein écran).
+    function viewSwitches() {
+        return [el('parcoursViewSwitchToolbar'), el('parcoursViewSwitch')].filter(Boolean);
+    }
+
     function syncButton() {
-        const button = el('btnParcours3d');
-        if (button) button.setAttribute('aria-pressed', String(active));
-        const viewSwitch = el('parcoursViewSwitch');
-        if (viewSwitch) {
+        for (const viewSwitch of viewSwitches()) {
             viewSwitch.classList.toggle('is-3d', active);
             for (const option of viewSwitch.querySelectorAll('[data-view3d]')) {
                 option.setAttribute('aria-pressed', String((option.dataset.view3d === 'true') === active));
             }
+            syncOpeningButton(viewSwitch.querySelector('[data-view3d="true"]'));
         }
-        syncOpeningButton(button);
-        syncOpeningButton(viewSwitch?.querySelector('[data-view3d="true"]'));
         for (const id of CONTEXT_BLOCKS_3D) {
             const block = el(id);
             if (block) block.hidden = !active;
@@ -1964,6 +1967,25 @@ export function createParcours3d(deps) {
         if (event.detail > 0) node.blur();
     }
 
+    // Lecture en cours (pause comprise, enregistrement inclus — l'état
+    // « running » couvre les deux) : le sélecteur de la barre d'outils est
+    // désactivé — changer de vue en cours de lecture n'est pas un geste
+    // prévu. Il reste visible à sa place, contrairement à la pilule qui
+    // sort de la carte : elle serait filmée dans la vidéo, la barre
+    // d'outils ne l'est jamais, et le masquer ferait sauter la mise en
+    // page. Reflété de #controlBar[data-playback-state], même source que
+    // les autres commandes désactivées en lecture.
+    function syncToolbarSwitchPlayback() {
+        const toolbar = el('parcoursViewSwitchToolbar');
+        if (!toolbar) return;
+        const running = lookPlaybackRunning();
+        toolbar.classList.toggle('is-playback-disabled', running);
+        for (const option of toolbar.querySelectorAll('[data-view3d]')) {
+            if (running) option.setAttribute('aria-disabled', 'true');
+            else option.removeAttribute('aria-disabled');
+        }
+    }
+
     function bind() {
         // Enregistrement en cours : la composition des images dépend de la
         // présence stable de la carte 3D — entrer ou sortir en cours de
@@ -1980,19 +2002,31 @@ export function createParcours3d(deps) {
                 showToast(deps.t('Impossible de changer de vue pendant un enregistrement.'), 'warning', deps.t('Vue 3D'), 5000);
                 return;
             }
+            // Lecture en cours : les commandes sont désactivées — le clic
+            // (souris forcée, clavier sur un contrôle aria-disabled, qui ne
+            // bloque pas l'activation) est ignoré silencieusement.
+            if (lookPlaybackRunning()) return;
             void setEnabled(want3d);
         };
-        el('btnParcours3d')?.addEventListener('click', (event) => {
-            blurForPointer(event);
-            requestView(!active);
-        });
-        // Bascule posée sur la carte : un bouton par vue.
-        el('parcoursViewSwitch')?.addEventListener('click', (event) => {
-            const option = event.target.closest('[data-view3d]');
-            if (!option) return;
-            blurForPointer(event, option);
-            requestView(option.dataset.view3d === 'true');
-        });
+        // Un segment par vue, même voie sur les deux commandes : le
+        // sélecteur de la barre d'outils et la pilule posée sur la carte.
+        for (const viewSwitch of viewSwitches()) {
+            viewSwitch.addEventListener('click', (event) => {
+                const option = event.target.closest('[data-view3d]');
+                if (!option) return;
+                blurForPointer(event, option);
+                requestView(option.dataset.view3d === 'true');
+            });
+        }
+        // Désactivation du sélecteur de la barre d'outils pendant la
+        // lecture : #controlBar porte l'état, comme pour les interactions
+        // du regard (bindLook). Posé tout de suite pour l'état courant.
+        const playbackBar = document.getElementById('controlBar');
+        if (playbackBar) {
+            new MutationObserver(syncToolbarSwitchPlayback)
+                .observe(playbackBar, { attributes: true, attributeFilter: ['data-playback-state'] });
+        }
+        syncToolbarSwitchPlayback();
         // Accès rapide aux réglages de la vue : navigation vers leur famille,
         // jamais pendant l'enregistrement (la pilule entière est alors cachée).
         for (const item of document.querySelectorAll('[data-p3d-quick]')) {

@@ -1,12 +1,19 @@
 # Vue 3D de la page Parcours (survol)
 
-Sur la page `/parcours`, la bascule **2D | 3D** posée en bas à gauche de la
-carte (`#parcoursViewSwitch`, masquée pendant la lecture, jamais dans la
-vidéo) — ou son doublon, le bouton montagne de la barre d'outils
-(`#btnParcours3d`) — remplace la carte 2D par une carte
-en relief : la caméra, inclinée, suit le géocacheur sur le terrain — de
-préférence sur photo aérienne. Tout le reste est celui de la page : étapes,
-trajets, rythme, musique, cartons, photos, fiches, panneaux, export.
+Sur la page `/parcours`, le sélecteur segmenté **2D | 3D** de la barre
+d'outils (`#parcoursViewSwitchToolbar`, rattaché aux actions rapides juste
+avant « Prévisualiser » — c'est lui qui porte la découvrabilité de la vue)
+remplace la carte 2D par une carte en relief : la caméra, inclinée, suit le
+géocacheur sur le terrain — de préférence sur photo aérienne. Sa commande
+de proximité, la pilule posée en bas à gauche de la carte
+(`#parcoursViewSwitch`, masquée pendant la lecture, jamais dans la vidéo),
+est la seule accessible en plein écran — la barre d'outils y disparaît avec
+le panneau. Pendant la lecture et l'enregistrement (pause comprise), le
+sélecteur de la barre est désactivé mais reste visible à sa place — changer
+de vue en cours de lecture n'est pas un geste prévu, et le masquer ferait
+sauter la mise en page ; contrairement à la pilule il n'est jamais filmé.
+Tout le reste est celui de la page : étapes, trajets, rythme, musique,
+cartons, photos, fiches, panneaux, export.
 
 En vue 3D, la pilule de la bascule ajoute un bouton **Réglages de la vue
 3D** (icône de réglages) : fond/relief/ambiance, caméra, préparation de
@@ -26,10 +33,10 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
 - **À l'ouverture de la vue** (clic sur la bascule, ou rétablissement
   automatique au chargement) : le chargement — script MapLibre, création
   de la carte, tuiles et relief — prend une à trois secondes. Dès le
-  déclenchement, le bouton 3D de la bascule et le bouton montagne de la
-  barre d'outils montrent un spinner à la place de l'icône (`aria-busy`),
-  et les bascules sont ignorées jusqu'à la fin de l'ouverture : elle se
-  termine toujours. Si le chargement dépasse une demi-seconde, une pilule
+  déclenchement, le segment 3D des deux commandes — sélecteur de la barre
+  d'outils et pilule — montre un spinner à la place de l'icône montagne
+  (`aria-busy`), et les bascules sont ignorées jusqu'à la fin de
+  l'ouverture : elle se termine toujours. Si le chargement dépasse une demi-seconde, une pilule
   flottante « Chargement de la carte 3D… » paraît en bas au centre de la
   carte — non bloquante, sans voile, la carte reste manipulable — et reste
   jusqu'au premier rendu stable (tuiles et relief de la vue d'ensemble
