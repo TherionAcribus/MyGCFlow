@@ -85,6 +85,20 @@ test('altitudes : étapes et chemins, trous comblés, interpolées sous la tête
     for (let t = 0; t < source.duration; t += 0.37) assert.equal(source.sample(t).elev, 1000);
 });
 
+test('altitudes : une trace très dense ne dépasse pas la pile', () => {
+    const count = 250_000;
+    const timeline = {
+        stops: [{ lon: 6, lat: 45 }, { lon: 7, lat: 45 }],
+        legs: [{ from: 0, to: 1, path: new Array(count) }],
+    };
+    const values = new Array(2 + count - 1).fill(null);
+    values[2] = 700;
+    const table = elevationTable(timeline, values);
+    assert.equal(table.legs[0].length, count);
+    assert.equal(table.legs[0][0], 700);
+    assert.equal(table.legs[0][count - 1], 700);
+});
+
 test('caméra sur la chronologie : pose déterministe, glissement et rotation bornés', () => {
     const timeline = scene();
     const source = timelineSource(timeline, { msPerQuantum: 100 });

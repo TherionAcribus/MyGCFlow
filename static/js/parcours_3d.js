@@ -18,7 +18,7 @@ import {
     timelineTrail, trailProgressAt, unwrapAntimeridian,
 } from './survol3d_route.mjs';
 import {
-    buildCameraTrack, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
+    buildCameraTrack, cappedMinimum, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { PREPARE_MODES, preparationMemorable, prepareModeOf, preparePoses } from './survol3d_prepare.mjs';
 import {
@@ -639,7 +639,7 @@ export function createParcours3d(deps) {
         terrainCeiling = {
             key, values,
             lowered: values ? values.filter((v) => v < pitch - 0.5).length / values.length : 0,
-            minPitch: values ? Math.min(pitch, ...values) : pitch,
+            minPitch: values ? cappedMinimum(pitch, values) : pitch,
         };
         camera = createFollowCamera(data.source, fullCameraOptions());
         reposeLast();

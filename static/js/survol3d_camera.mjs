@@ -16,6 +16,15 @@ export function clamp(value, lo, hi) {
     return Math.min(hi, Math.max(lo, value));
 }
 
+// Minimum borné, en boucle : `Math.min(cap, ...values)` dépasse la pile
+// d'appel sur les vidéos longues (six heures à 30 Hz ≈ 648 000 poses).
+export function cappedMinimum(cap, values) {
+    let minimum = cap;
+    if (!values) return minimum;
+    for (const value of values) minimum = Math.min(minimum, value);
+    return minimum;
+}
+
 export function smoothstep(u) {
     const x = clamp(u, 0, 1);
     return x * x * (3 - 2 * x);

@@ -126,7 +126,6 @@ export function elevationQuery(timeline) {
 export function elevationTable(timeline, values) {
     const stops = timeline?.stops || [];
     const legs = timeline?.legs || [];
-    const flat = [];
     let k = 0;
     const take = () => {
         const v = values?.[k++];
@@ -139,12 +138,20 @@ export function elevationTable(timeline, values) {
         for (let i = 1; i < path.length; i++) out.push(take());
         return out;
     });
+    // Première altitude connue, dans l'ordre de lecture, sans concaténer les
+    // chemins : `push(...leg)` dépasse la pile d'appel sur une trace dense.
+    let firstKnown = stopElev.find((v) => v !== null);
+    if (firstKnown === undefined) {
+        for (const leg of legElev) {
+            firstKnown = leg.find((v) => v !== null);
+            if (firstKnown !== undefined) break;
+        }
+    }
+    firstKnown ??= 0;
     // Comblement des trous dans l'ordre de lecture.
-    for (const leg of legElev) flat.push(...leg);
     let last = null;
     const fill = (arr) => arr.map((v) => { if (v !== null) last = v; return v ?? last; });
     for (let i = 0; i < legElev.length; i++) legElev[i] = fill(legElev[i]);
-    const firstKnown = [...stopElev, ...flat].find((v) => v !== null) ?? 0;
     return {
         stops: stopElev.map((v) => v ?? firstKnown),
         legs: legElev.map((arr) => arr.map((v) => v ?? firstKnown)),

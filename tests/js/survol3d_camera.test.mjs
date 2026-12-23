@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    angleDelta, buildCameraTrack, cameraDistanceM, cameraMotion, createFollowCamera, frameStats, gaussianSmooth,
+    angleDelta, buildCameraTrack, cameraDistanceM, cameraMotion, cappedMinimum, createFollowCamera, frameStats, gaussianSmooth,
     keyPoses, lightingAt, pitchCeiling, posePitchCeiling, targetZoom, terrainProbe, viewWidthKm,
 } from '../../static/js/survol3d_camera.mjs';
 import { groundDistanceKm } from '../../static/js/travel_trail.mjs';
@@ -91,6 +91,18 @@ test('gaussianSmooth : constante conservée, pic étalé', () => {
     const spike = gaussianSmooth([0, 0, 0, 10, 0, 0, 0], 1);
     assert.ok(spike[3] < 10 && spike[2] > 0 && Math.abs(spike[2] - spike[4]) < 1e-12);
     assert.deepEqual(gaussianSmooth([1, 5, 3], 0), [1, 5, 3]);
+});
+
+test('minimum borné : une série de six heures à 30 Hz ne dépasse pas la pile', () => {
+    const n = 6 * 3600 * 30 + 1;
+    const values = new Array(n).fill(70);
+    values[400_000] = 12;
+    assert.equal(cappedMinimum(60, values), 12);
+    values[400_000] = 80;
+    assert.equal(cappedMinimum(60, values), 60);
+    assert.equal(cappedMinimum(60, []), 60);
+    assert.equal(cappedMinimum(60, null), 60);
+    assert.ok(Number.isNaN(cappedMinimum(60, [62, NaN])));
 });
 
 test('altitude visée : celle du sol rendu, exagération comprise', () => {
