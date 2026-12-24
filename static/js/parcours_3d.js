@@ -257,10 +257,10 @@ export function createParcours3d(deps) {
         if (response.ok && Array.isArray(body?.elevations)) return body.elevations;
         if (body?.error === 'too-many-tiles' && points.length > 1) {
             const mid = points.length >> 1;
-            const [left, right] = await Promise.all([
-                fetchElevationChunk(points.slice(0, mid)),
-                fetchElevationChunk(points.slice(mid)),
-            ]);
+            // Recoupe séquentielle : une étendue excessive ne doit pas se
+            // transformer en essaim non borné de requêtes concurrentes.
+            const left = await fetchElevationChunk(points.slice(0, mid));
+            const right = await fetchElevationChunk(points.slice(mid));
             return [...left, ...right];
         }
         throw new Error(body?.message || response.status);
@@ -310,33 +310,51 @@ export function createParcours3d(deps) {
         }
         if (toFetch.length) {
             const pts = toFetch.map(([, pt]) => pt);
-            const batch = (async () => {
-                const fetched = [];
+            const batch = {
+                promise: null,
+                index: new Map(toFetch.map(([key], k) => [key, k])),
+            };
+            batch.promise = (async () => {
+                const fetched = new Array(pts.length);
                 for (let i = 0; i < pts.length; i += ELEVATION_CHUNK) {
-                    fetched.push(...await fetchElevationChunk(pts.slice(i, i + ELEVATION_CHUNK)));
+                    const part = await fetchElevationChunk(pts.slice(i, i + ELEVATION_CHUNK));
+                    for (let j = 0; j < part.length; j++) {
+                        fetched[i + j] = part[j];
+                        // Cache progressif : un échec d'un morceau tardif ne
+                        // perd pas les altitudes déjà revenues.
+                        if (Number.isFinite(part[j])) {
+                            if (elevationCache.size >= ELEVATION_CACHE_MAX) elevationCache.delete(elevationCache.keys().next().value);
+                            elevationCache.set(toFetch[i + j][0], part[j]);
+                        }
+                    }
                 }
                 return fetched;
             })();
-            toFetch.forEach(([key], k) => {
-                const cell = batch.then((f) => f[k]);
-                cell.catch(() => {});   // une maille abandonnée ne crie pas au rejet
-                elevationInflight.set(key, cell);
-            });
-            batch.then((fetched) => {
-                fetched.forEach((v, k) => {
-                    elevationInflight.delete(toFetch[k][0]);
-                    if (Number.isFinite(v)) {
-                        if (elevationCache.size >= ELEVATION_CACHE_MAX) elevationCache.delete(elevationCache.keys().next().value);
-                        elevationCache.set(toFetch[k][0], v);
-                    }
-                });
-            }, () => toFetch.forEach(([key]) => elevationInflight.delete(key)));
+            batch.promise.catch(() => {});   // une sonde abandonnée ne crie pas au rejet
+            toFetch.forEach(([key]) => elevationInflight.set(key, batch));
+            batch.promise.then(() => toFetch.forEach(([key]) => elevationInflight.delete(key)),
+                () => toFetch.forEach(([key]) => elevationInflight.delete(key)));
         }
-        // Distribution : chaque maille attend sa promesse partagée — en vol
-        // ancien ou lot frais, indifféremment.
-        await Promise.all([...missing.values()].map(async (entry) => {
-            const v = await elevationInflight.get(elevationKey(entry.pt[0], entry.pt[1]));
-            for (const target of entry.targets) values[target] = v;
+        // Distribution : une seule promesse et une seule fermeture par lot,
+        // partagées par toutes ses mailles — au lieu d'une promesse et de
+        // plusieurs objets/fermetures par maille.
+        const byBatch = new Map();
+        for (const entry of missing.values()) {
+            entry.key = elevationKey(entry.pt[0], entry.pt[1]);
+            entry.batch = elevationInflight.get(entry.key);
+            if (!entry.batch) continue;
+            let group = byBatch.get(entry.batch);
+            if (!group) byBatch.set(entry.batch, group = []);
+            group.push(entry);
+        }
+        await Promise.all([...byBatch].map(async ([batch, entries]) => {
+            const fetched = await batch.promise;
+            for (const entry of entries) {
+                const v = fetched[batch.index.get(entry.key)];
+                for (const target of entry.targets) values[target] = v;
+                delete entry.key;
+                delete entry.batch;
+            }
         }));
         return values;
     }
