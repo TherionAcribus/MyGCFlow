@@ -378,6 +378,7 @@ export function createParcours3d(deps) {
     let qualityAdapter = null;
     let qualityScreen = 0;
     let qualityFrameAt = 0;
+    let qualityPrevQ = null;
     function quality() {
         const screen = window.devicePixelRatio || 1;
         if (!qualityAdapter || qualityScreen !== screen) {
@@ -386,9 +387,15 @@ export function createParcours3d(deps) {
         }
         return qualityAdapter;
     }
-    function observeQuality(recording) {
-        if (!survolMap || recording) { qualityFrameAt = 0; return; }
+    function observeQuality(recording, continuous = true) {
+        if (!survolMap || recording) { qualityFrameAt = 0; qualityPrevQ = null; return; }
         const now = performance.now();
+        // Pause, arrêt sur image ou retour arrière : l'intervalle ne dit rien
+        // de la machine. L'horloge est réarmée sans alimenter la mesure.
+        if (!continuous) {
+            qualityFrameAt = now;
+            return;
+        }
         if (qualityFrameAt) {
             const adapter = quality();
             adapter.observe(now - qualityFrameAt, now);
@@ -776,7 +783,9 @@ export function createParcours3d(deps) {
         const k = data.source.msPerQuantum / 1000;
         const t = q * k + (Number(leadMs) || 0) / 1000;
         lastFrameAt = performance.now();
-        observeQuality(Boolean(deps.isRecording?.()));
+        const continuous = qualityPrevQ !== null && q > qualityPrevQ;
+        qualityPrevQ = q;
+        observeQuality(Boolean(deps.isRecording?.()), continuous);
         const pose = camera.pose(t, 0, overview);
         // Écart du regard libre : appliqué à l'aperçu comme à la vidéo —
         // l'enregistrement reproduit ce que l'utilisateur voyait (constat

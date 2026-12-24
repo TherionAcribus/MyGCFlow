@@ -18,12 +18,16 @@ const FLOOR = 0.4;
 const LOW_FPS = 24;
 const HIGH_FPS = 48;
 // Cadences plausibles de la lecture : au-dessous, une image sautée ou un
-// long gel n'est pas une cadence ; au-delà, pause ou seek. MAX large : une
-// machine très lente produit des frames espacées — exactement le cas à
-// adapter — et une pause ne produit pas assez d'échantillons pour décider.
+// long gel n'est pas une cadence. Une machine très lente produit des frames
+// très espacées — exactement le cas à adapter : elles restent mesurables
+// jusqu'à deux secondes. Les pauses et seeks sont filtrés par l'appelant
+// (position de lecture immobile), pas en jetant ces frames lentes.
 const MIN_DT = 4;
-const MAX_DT = 250;
-const MIN_SAMPLES = 4;
+const MAX_DT = 2000;
+// Deux échantillons suffisent : à une frame par seconde, une fenêtre de
+// deux secondes n'en produit jamais quatre — exiger davantage rendait les
+// machines les plus lentes précisément impossibles à mesurer.
+const MIN_SAMPLES = 2;
 
 function median(values) {
     if (!values.length) return null;

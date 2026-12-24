@@ -49,12 +49,17 @@ test('la remontée exige deux fenêtres confortables et reste plafonnée à l\'�
     assert.equal(adapter.ratio(), 1);
 });
 
-test('pauses et seeks ne décident rien : trop peu d\'échantillons plausibles', () => {
+test('machine extrêmement lente : les frames très espacées restent mesurables', () => {
     const adapter = createQualityAdapter({ screen: 1 });
-    // Quelques frames isolées très espacées (pause, seek) : ignorées.
-    for (let t = 0; t < 10000; t += 500) adapter.observe(500, t);
-    adapter.observe(16, 10001);
-    assert.equal(adapter.ratio(), 1);
+    // Deux images par seconde (500 ms par frame) : autrefois rejetées comme
+    // des pauses, elles sont précisément le signe que la densité doit baisser.
+    run(adapter, 500, 10000);
+    assert.ok(adapter.ratio() < 1, `ratio après frames de 500 ms : ${adapter.ratio()}`);
+    // Même constat à 1,25 image/seconde : deux échantillons par fenêtre
+    // suffisent — en exiger quatre rendait cette machine invisible.
+    const slower = createQualityAdapter({ screen: 1 });
+    run(slower, 800, 12000);
+    assert.ok(slower.ratio() < 1, `ratio après frames de 800 ms : ${slower.ratio()}`);
 });
 
 test('une machine irrégulière mais rapide en médiane ne descend pas', () => {
