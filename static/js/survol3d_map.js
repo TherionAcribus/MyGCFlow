@@ -360,11 +360,14 @@ export function createSurvolMap(container, {
     if (onError) map.on('error', onError);
     let trailColorNow = trailColor;
     let trailStops = null;
-    // Pictogrammes des caches (lot 6) : feuille du thème en cours de
-    // chargement ou chargée, et dernier jeu d'étapes posé pour la re-cuisson.
-    let spriteImg = null;
-    let spriteLoading = false;
+    // Pictogrammes des caches (lot 6) : feuilles chargées PAR URL — un
+    // changement de jeu d'icônes ne doit ni réutiliser l'ancienne feuille,
+    // ni être écrasé par une requête partie avant lui. Dernier jeu d'étapes
+    // posé pour la re-cuisson à l'arrivée de sa feuille.
+    const spriteSheets = new Map();
+    const spriteLoading = new Set();
     let stopsShown = null;
+    let stopImageIds = [];
     // Segments estimés ([début, fin] en part du trait) évidés du trait plein
     // — null hors lecture ou réglage coupé.
     let estSpans = null;
@@ -482,33 +485,44 @@ export function createSurvolMap(container, {
         // Étapes : [{ lon, lat, fill, label, text, hollow, spriteKey? }] —
         // une pastille numérotée par étiquette, un disque sinon ; en mode
         // icônes du thème, le pictogramme du type avec le numéro en badge.
-        // La feuille du sprite se charge une fois : les étapes cuites avant
-        // son arrivée sont re-posées quand elle est là (repli pastilles).
-        // La feuille du sprite des pictogrammes est arrivée (lot 6) —
-        // relevé de test : avant elle, les étapes restent des pastilles.
+        // La feuille de chaque URL se charge une fois : les étapes cuites
+        // avant son arrivée sont re-posées quand elle est là (repli
+        // pastilles). Relevé de test : vrai quand TOUTES les feuilles
+        // requises par le jeu d'étapes courant sont arrivées.
         spriteReady() {
-            return Boolean(spriteImg);
+            const urls = new Set((stopsShown || []).filter((stop) => stop.spriteKey && stop.spriteUrl).map((stop) => stop.spriteUrl));
+            return urls.size > 0 && [...urls].every((url) => Boolean(spriteSheets.get(url)));
+        },
+        stopImageIds() {
+            return [...stopImageIds];
         },
         setStops(stops) {
             stopsShown = stops;
             const features = stops.map((stop, index) => {
                 const properties = { fill: stop.fill, key: stop.key };
                 if (stop.spriteKey) {
-                    const baked = spriteImg ? typeImage(map, stop, spriteImg) : null;
+                    const sheet = spriteSheets.get(stop.spriteUrl);
+                    const baked = sheet ? typeImage(map, stop, sheet) : null;
                     if (baked) properties.icon = baked;
                     else if (stop.label) properties.icon = numberImage(map, stop);
-                    if (!spriteImg && !spriteLoading) {
-                        spriteLoading = true;
-                        loadSpriteImage(stop.spriteUrl).then((img) => {
-                            spriteImg = img;
-                            spriteLoading = false;
-                            if (img && stopsShown) api.setStops(stopsShown);
+                    if (!sheet && stop.spriteUrl && !spriteLoading.has(stop.spriteUrl)) {
+                        const url = stop.spriteUrl;
+                        spriteLoading.add(url);
+                        loadSpriteImage(url).then((img) => {
+                            spriteLoading.delete(url);
+                            if (img) spriteSheets.set(url, img);
+                            // Ne re-cuire que si le jeu courant attend encore
+                            // cette feuille : un chargement parti avant un
+                            // changement de thème ne doit pas revenir écraser
+                            // les pictogrammes du thème choisi entre-temps.
+                            if (img && stopsShown?.some((item) => item.spriteKey && item.spriteUrl === url)) api.setStops(stopsShown);
                         });
                     }
                 } else if (stop.label) properties.icon = numberImage(map, stop);
                 else if (stop.emphasis?.length) properties.icon = dotImage(map, stop);
                 return { type: 'Feature', id: index, properties, geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] } };
             });
+            stopImageIds = features.map((feature) => feature.properties.icon || null);
             map.removeFeatureState({ source: 'stops' });
             map.getSource('stops').setData({ type: 'FeatureCollection', features });
         },
@@ -773,12 +787,16 @@ function typeImage(map, stop, spriteImg) {
     // l'échelle ensemble avec la taille des étapes du style.
     const s = Math.max(0.5, (stop.iconPx || 24) / 24);
     const sig = emphasisSignature(stop);
-    const bare = `t-${stop.spriteKey}-${stop.label || ''}-${stop.fill}-${Math.round(s * 100)}`;
+    // L'image cuite dépend de la feuille ET de la case qui y est découpée :
+    // sans cette identité dans l'id, `hasImage` renvoyait l'icône cuite du
+    // thème précédent après un changement de jeu ou de gabarit de sprite.
+    const rect = stop.spriteRect || {};
+    const sheet = `${stop.spriteUrl || ''}|${rect.x},${rect.y},${rect.w},${rect.h}`;
+    const bare = `t-${sheet}|${stop.spriteKey}-${stop.label || ''}-${stop.fill}-${Math.round(s * 100)}`;
     const id = sig ? `${bare}-${sig}` : bare;
     if (map.hasImage(id)) return id;
     if (!spriteImg) return null;
     const ratio = 2 * (stop.spriteScale || 1);
-    const rect = stop.spriteRect;
     // Case de 50 px logiques recadrée ; le numéro en petite pastille en haut
     // à droite comme la 2D — arrondi de la couleur de l'étape, cerclé blanc.
     const W = Math.round(34 * s);

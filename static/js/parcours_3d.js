@@ -408,6 +408,25 @@ export function createParcours3d(deps) {
         qualityFrameAt = now;
     }
 
+    // Part des options de points dont dépendent les étapes 3D. `options.point`
+    // est un objet mutable (le jeu d'icônes, sa taille et sa méta sprite y sont
+    // modifiés en place) : comparer son identité raterait un changement de
+    // thème pendant le préchargement d'ouverture. Les clés de la méta sont
+    // triées pour une comparaison stable.
+    function pointSignature(point) {
+        const sprite = point?.sprite || null;
+        const entries = sprite?.map ? Object.keys(sprite.map).sort().map((key) => {
+            const rect = sprite.map[key] || {};
+            return [key, rect.x, rect.y, rect.w, rect.h];
+        }) : null;
+        return JSON.stringify({
+            mode: point?.mode || null,
+            iconSet: point?.iconSet || null,
+            iconSize: point?.iconSize || null,
+            sprite: sprite ? { url: sprite.url || null, url2x: sprite.url2x || null, map: entries } : null,
+        });
+    }
+
     function makeData(timeline, ordered, msPerQuantum) {
         // Chronologie déroulée au méridien 180 (copie — la page garde la
         // sienne) : trait, tête, caméra et rendu restent continus au lieu de
@@ -420,7 +439,7 @@ export function createParcours3d(deps) {
             trail: timelineTrail(unwrapped),
             stops: stopMarkers(unwrapped, ordered, style, point),
             inputStyle: style,
-            inputPoint: point,
+            inputPoint: pointSignature(point),
             source: timelineSource(unwrapped, { msPerQuantum }),
             elevations: null,
             elevationLoad: null,
@@ -467,7 +486,7 @@ export function createParcours3d(deps) {
         const warm = refreshDataWarm;
         refreshDataWarm = null;
         const reuse = warm && data && warm.timeline === timeline && warm.ordered === ordered && warm.ms === ms
-            && data.inputStyle === deps.getStyle() && data.inputPoint === deps.getPoint?.();
+            && data.inputStyle === deps.getStyle() && data.inputPoint === pointSignature(deps.getPoint?.());
         if (!reuse) {
             dataRevision++;
             data = makeData(timeline, ordered, ms);
@@ -2417,6 +2436,9 @@ export function createParcours3d(deps) {
                 emphasized: data?.stops.filter((s) => s.emphasis?.length).length ?? 0,
                 emphasisKinds: data?.stops.map((s) => (s.emphasis || []).map((e) => e.kind).join('+') || null) ?? [],
                 iconKeys: data?.stops.map((s) => s.spriteKey ?? null) ?? [],
+                // Ids réellement posés dans la source MapLibre — vérité
+                // terrain de la feuille/case cuite, relevé de test.
+                iconImageIds: survolMap?.stopImageIds() ?? [],
                 spriteReady: survolMap?.spriteReady() ?? null,
                 // Étapes passées atténuées (vérité terrain, lot 5) — lecture
                 // des états de features, coûteux : relevé de test seulement.

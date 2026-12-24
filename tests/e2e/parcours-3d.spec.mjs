@@ -1624,6 +1624,78 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test("pictogrammes 3D : un changement de sprite du thème recuit les images", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+
+    // Passage en icônes et feuille initiale complètement chargée.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('label:has(#parcoursLookIcons)').click();
+    await expect.poll(async () => (await view3d(page)).spriteReady, { timeout: 15_000 }).toBe(true);
+    const initialIds = (await view3d(page)).iconImageIds.filter(Boolean);
+    expect(initialIds.length).toBeGreaterThan(0);
+
+    // Même clé logique (« trad »), même feuille, mais case déplacée : un
+    // thème qui réorganise son sprite ne doit pas récupérer l'ancienne image
+    // par hasImage() — son identifiant dépend de la case découpée.
+    await page.evaluate(async () => {
+      const mod = await import('/static/js/index.js');
+      const trad = mod.options.point.sprite.map.trad;
+      mod.options.point.sprite.map.trad = { ...trad, x: 100 };
+      mod.refreshPoints();
+    });
+    await expect.poll(async () => (await view3d(page)).iconImageIds.filter(Boolean).some((id) => id.includes('|100,0,50,50|trad-')), { timeout: 15_000 }).toBe(true);
+
+    // Changement d'URL de la feuille : les images passent par le repli le
+    // temps du chargement, puis sont recuites depuis CETTE feuille — une
+    // feuille déjà chargée pour le thème précédent ne suffit plus.
+    await page.evaluate(async () => {
+      const mod = await import('/static/js/index.js');
+      const point = mod.options.point;
+      point.sprite.url = '/static/img/geocaching-sprite.png?theme-3d=2';
+      point.sprite.url2x = '/static/img/geocaching-sprite@2x.png?theme-3d=2';
+      mod.refreshPoints();
+    });
+    await expect.poll(async () => (await view3d(page)).spriteReady, { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).iconImageIds.filter(Boolean).some((id) => id.includes('theme-3d=2|100,0,50,50|trad-')), { timeout: 15_000 }).toBe(true);
+
+    // Course de chargements : la feuille A part puis le thème bascule sur B
+    // avant son arrivée. La réponse tardive de A ne doit ni servir au découpage
+    // de B ni déclencher une re-cuisson parasite par-dessus lui.
+    const sprite1x = path.join(ROOT, 'static', 'img', 'geocaching-sprite.png');
+    const sprite2x = path.join(ROOT, 'static', 'img', 'geocaching-sprite@2x.png');
+    await page.route('**/static/img/geocaching-sprite*', async (route) => {
+      const url = route.request().url();
+      if (!url.includes('race-')) return route.fallback();
+      if (url.includes('race-a')) await new Promise((resolve) => setTimeout(resolve, 700));
+      await route.fulfill({ path: url.includes('@2x') ? sprite2x : sprite1x, contentType: 'image/png' });
+    });
+    await page.evaluate(async () => {
+      const mod = await import('/static/js/index.js');
+      mod.options.point.sprite.url = '/static/img/geocaching-sprite.png?race-a=1';
+      mod.options.point.sprite.url2x = '/static/img/geocaching-sprite@2x.png?race-a=1';
+      mod.refreshPoints();
+    });
+    await page.evaluate(async () => {
+      const mod = await import('/static/js/index.js');
+      mod.options.point.sprite.url = '/static/img/geocaching-sprite.png?race-b=1';
+      mod.options.point.sprite.url2x = '/static/img/geocaching-sprite@2x.png?race-b=1';
+      mod.refreshPoints();
+    });
+    await expect.poll(async () => (await view3d(page)).iconImageIds.filter(Boolean).some((id) => id.includes('race-b=1|100,0,50,50|trad-')), { timeout: 15_000 }).toBe(true);
+    // Même après l'arrivée tardive de A, c'est toujours B qui est peint.
+    await page.waitForTimeout(850);
+    expect((await view3d(page)).iconImageIds.filter(Boolean).some((id) => id.includes('race-b=1|100,0,50,50|trad-'))).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
   test('anneau de l’étape en cours en lecture, coupé avec le réglage', async ({ page, request }) => {
     test.setTimeout(120_000);
     await importFixture(page, request);
