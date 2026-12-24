@@ -1150,7 +1150,7 @@ export function createParcours3d(deps) {
             ]);
             if (active && survolMap && !aborted) {
                 poses = preparePoses(keyPoses(data.source, fullCameraOptions(), overview, {
-                    viewPx: survolMap.map.getCanvas().clientWidth, fraction: mode.fraction,
+                    viewPx: survolMap.map.getCanvas().clientWidth, fraction: mode.fraction, seconds: mode.seconds,
                 }), prepareModeOf(settings().prepare));
             }
             // La répétition des poses commence : la progression a un sens,

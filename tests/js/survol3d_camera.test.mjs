@@ -133,6 +133,17 @@ test('keyPoses : première et dernière pose, espacement borné par la largeur d
     assert.ok(keyPoses(source, opts, overview, { fraction: 0.1 }).length > poses.length);
 });
 
+test('keyPoses fenêtré : la recherche et la dernière pose s\'arrêtent à la borne', () => {
+    const source = pathSource([[6.0, 45.9], [6.02, 45.9], [6.02, 45.92]]);
+    const opts = { autoZoom: false, zoom: 16, pitch: 60 };
+    const bounded = keyPoses(source, opts, null, { seconds: 10 });
+    assert.equal(bounded[bounded.length - 1].t, 10);
+    assert.ok(bounded.every((pose) => pose.t <= 10));
+    assert.ok(bounded.length < keyPoses(source, opts).length);
+    // Borne au-delà de la vidéo : comportement inchangé.
+    assert.equal(keyPoses(source, opts, null, { seconds: 999 }).at(-1).t, source.duration);
+});
+
 test('targetZoom, lightingAt, frameStats', () => {
     assert.equal(targetZoom(16, 0.1), 16);
     assert.ok(targetZoom(16, 10) < 13);

@@ -412,7 +412,7 @@ export function viewWidthKm(zoom, lat, viewPx = 1200) {
 // pose visitée charge exactement les tuiles (fond ET relief, niveaux de
 // détail de la vue inclinée compris) que la lecture demandera à cet endroit.
 export function keyPoses(source, cameraOptions = {}, overview = null, {
-    fps = 30, viewPx = 1200, fraction = 0.3, zoomStep = 0.6, bearingStep = 35,
+    fps = 30, viewPx = 1200, fraction = 0.3, zoomStep = 0.6, bearingStep = 35, seconds = null,
 } = {}) {
     const camera = createFollowCamera(source, cameraOptions);
     const poses = [];
@@ -422,9 +422,10 @@ export function keyPoses(source, cameraOptions = {}, overview = null, {
         kept = pose;
     };
     const dt = 1 / fps;
-    const steps = Math.ceil(source.duration * fps);
+    const end = seconds == null ? source.duration : Math.min(source.duration, Math.max(0, seconds));
+    const steps = Math.ceil(end * fps);
     for (let k = 0; k <= steps; k++) {
-        const t = Math.min(source.duration, k * dt);
+        const t = Math.min(end, k * dt);
         const pose = camera.pose(t, 0, overview);
         if (!kept) { keep(pose, t); continue; }
         const moved = groundDistanceKm(kept.center, pose.center);
