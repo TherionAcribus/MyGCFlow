@@ -380,36 +380,39 @@ export function createParcours3d(deps) {
         qualityFrameAt = now;
     }
 
-    // (Re)lit la chronologie de la page : trait, étapes, altitudes (en tâche
-    // de fond : la carte s'affiche sans elles, la vue d'ensemble les prend
-    // à leur arrivée).
-    async function refreshData() {
-        const revision = ++dataRevision;
-        const { timeline, ordered, msPerQuantum } = deps.getState();
-        if (!timeline?.stops?.length) {
-            data = null;
-            elevationsPending = Promise.resolve();
-            applyData();
-            return;
-        }
+    function makeData(timeline, ordered, msPerQuantum) {
         // Chronologie déroulée au méridien 180 (copie — la page garde la
         // sienne) : trait, tête, caméra et rendu restent continus au lieu de
         // faire le tour du monde.
         const unwrapped = unwrapAntimeridian(timeline);
-        data = {
+        const style = deps.getStyle();
+        const point = deps.getPoint?.();
+        return {
             timeline: unwrapped,
             trail: timelineTrail(unwrapped),
-            stops: stopMarkers(unwrapped, ordered, deps.getStyle(), deps.getPoint?.()),
-            source: timelineSource(unwrapped, { msPerQuantum: msPerQuantum || 100 }),
+            stops: stopMarkers(unwrapped, ordered, style, point),
+            inputStyle: style,
+            inputPoint: point,
+            source: timelineSource(unwrapped, { msPerQuantum }),
             elevations: null,
+            elevationLoad: null,
         };
-        applyData();
+    }
+
+    // Altitudes du trait en tâche de fond : la carte s'affiche sans elles,
+    // la vue d'ensemble les prend à leur arrivée. Une seule requête par jeu
+    // de données — le préchargement d'ouverture et le rafraîchissement qui
+    // suit partagent celui-ci au lieu de repartir de zéro.
+    function startElevations(target) {
+        if (!target) return Promise.resolve();
+        if (target.elevations) return Promise.resolve();
+        if (target.elevationLoad) return target.elevationLoad;
         const loading = (async () => {
             try {
-                const table = elevationTable(unwrapped, await fetchElevations(elevationQuery(unwrapped)));
-                if (revision !== dataRevision || !data) return;
-                data.elevations = table;
-                data.source = timelineSource(unwrapped, { msPerQuantum: data.source.msPerQuantum, elevations: table });
+                const table = elevationTable(target.timeline, await fetchElevations(elevationQuery(target.timeline)));
+                if (data !== target) return;
+                target.elevations = table;
+                target.source = timelineSource(target.timeline, { msPerQuantum: target.source.msPerQuantum, elevations: table });
                 computeOverview();
                 rebuildCamera();
                 if (!lastFrame) showOverview();
@@ -417,9 +420,37 @@ export function createParcours3d(deps) {
                 error = `altitudes : ${err.message}`;
             }
         })();
-        elevationsPending = loading;
-        await loading;
+        target.elevationLoad = loading;
+        return loading;
     }
+
+    // (Re)lit la chronologie de la page, en réutilisant le préchargement de
+    // l'ouverture si l'état n'a pas changé entre-temps.
+    async function refreshData() {
+        const { timeline, ordered, msPerQuantum } = deps.getState();
+        if (!timeline?.stops?.length) {
+            dataRevision++;
+            data = null;
+            elevationsPending = Promise.resolve();
+            applyData();
+            return;
+        }
+        const ms = msPerQuantum || 100;
+        const warm = refreshDataWarm;
+        refreshDataWarm = null;
+        const reuse = warm && data && warm.timeline === timeline && warm.ordered === ordered && warm.ms === ms
+            && data.inputStyle === deps.getStyle() && data.inputPoint === deps.getPoint?.();
+        if (!reuse) {
+            dataRevision++;
+            data = makeData(timeline, ordered, ms);
+            applyData();
+        }
+        elevationsPending = startElevations(data);
+        await elevationsPending;
+    }
+
+    // État préchargé pour l'ouverture en cours — réutilisé une seule fois.
+    let refreshDataWarm = null;
 
     // Couleurs du trait par trajet (journée, mode — thème) : [{ at, color }]
     // aux débuts des trajets, en part du trait (longueur Web Mercator, celle
@@ -1327,14 +1358,17 @@ export function createParcours3d(deps) {
     // fond « auto » en dépendent.
     async function refreshDataNow() {
         const { timeline, ordered, msPerQuantum } = deps.getState();
-        const unwrapped = timeline?.stops?.length ? unwrapAntimeridian(timeline) : null;
-        data = unwrapped ? {
-            timeline: unwrapped,
-            trail: timelineTrail(unwrapped),
-            stops: stopMarkers(unwrapped, ordered, deps.getStyle(), deps.getPoint?.()),
-            source: timelineSource(unwrapped, { msPerQuantum: msPerQuantum || 100 }),
-            elevations: null,
-        } : null;
+        if (!timeline?.stops?.length) {
+            dataRevision++;
+            data = null;
+            refreshDataWarm = null;
+            return;
+        }
+        const ms = msPerQuantum || 100;
+        dataRevision++;
+        data = makeData(timeline, ordered, ms);
+        refreshDataWarm = { timeline, ordered, ms };
+        elevationsPending = startElevations(data);
     }
 
     // --- Regard libre pendant la lecture --------------------------------------
