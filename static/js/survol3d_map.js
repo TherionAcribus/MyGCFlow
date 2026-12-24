@@ -63,6 +63,65 @@ export function basemapDef(id, { stadiaKey = '' } = {}) {
 
 const TERRAIN_TILES = '/survol3d/terrain/{z}/{x}/{y}.png';
 export const RASTER_SOURCES = Object.freeze(['basemap', 'dem', 'demShade']);
+
+// Couverture pyramidale XYZ : `parent` recouvre entièrement `child` si ce
+// dernier est dans sa descendance (la tuile elle-même comprise).
+function tileContains(parent, child) {
+    if (!parent || !child || child.z < parent.z) return false;
+    const scale = 2 ** (child.z - parent.z);
+    return Math.floor(child.x / scale) === parent.x && Math.floor(child.y / scale) === parent.y;
+}
+
+// La surface de `target` est-elle entièrement couverte par les tuiles
+// `coverers` ? Un parent ou la tuile elle-même suffit ; des enfants ne
+// suffisent qu'en couvrant toute la surface (une seule tuile enfant ne
+// couvre qu'un quart de son parent). Le calcul projette les rectangles de
+// tuiles sur la grille du zoom le plus fin et balaye leurs bornes — exact,
+// sans récursion explosive quand les niveaux sont très éloignés. Les tuiles
+// sont des objets simples { z, x, y } — décision pure, testée sans MapLibre.
+export function tileAreaCovered(target, coverers) {
+    const tiles = (coverers || []).filter((tile) => tile && (tileContains(tile, target) || tileContains(target, tile)));
+    if (!tiles.length) return false;
+    if (tiles.some((tile) => tileContains(tile, target))) return true;
+    const descendants = tiles.filter((tile) => tileContains(target, tile));
+    if (!descendants.length) return false;
+    const maxZ = Math.max(...descendants.map((tile) => tile.z));
+    const scale = 2 ** (maxZ - target.z);
+    const left = target.x * scale;
+    const right = (target.x + 1) * scale;
+    const top = target.y * scale;
+    const bottom = (target.y + 1) * scale;
+    const rects = descendants.map((tile) => {
+        const side = 2 ** (maxZ - tile.z);
+        return {
+            x0: Math.max(left, tile.x * side),
+            x1: Math.min(right, (tile.x + 1) * side),
+            y0: Math.max(top, tile.y * side),
+            y1: Math.min(bottom, (tile.y + 1) * side),
+        };
+    });
+    const xs = [...new Set([left, right, ...rects.flatMap((rect) => [rect.x0, rect.x1])])].sort((a, b) => a - b);
+    for (let i = 0; i < xs.length - 1; i += 1) {
+        const x0 = xs[i];
+        const x1 = xs[i + 1];
+        if (x1 <= left || x0 >= right) continue;
+        // Les bornes de toutes les tuiles sont dans `xs` : l'ensemble des
+        // rectangles actifs est constant sur cet intervalle vertical.
+        const vertical = rects
+            .filter((rect) => rect.x0 <= x0 && rect.x1 >= x1)
+            .map((rect) => [rect.y0, rect.y1])
+            .sort((a, b) => a[0] - b[0]);
+        let coveredUntil = top;
+        for (const [y0, y1] of vertical) {
+            if (y1 <= coveredUntil) continue;
+            if (y0 > coveredUntil) return false;
+            coveredUntil = Math.max(coveredUntil, y1);
+        }
+        if (coveredUntil < bottom) return false;
+    }
+    return true;
+}
+
 const EMPTY_LINE = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } };
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const WORLD = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]] } };
@@ -507,14 +566,15 @@ export function createSurvolMap(container, {
         uncoveredTiles(sourceId = 'basemap', { includeErrored = false } = {}) {
             const manager = map.style?.tileManagers?.[sourceId];
             if (!manager) return 0;
-            const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id)).filter((tile) => tile?.hasData());
+            const drawn = manager.getRenderableIds().map((id) => manager.getTileByID(id))
+                .filter((tile) => tile?.hasData())
+                .map((tile) => tile.tileID.canonical);
             let uncovered = 0;
             for (const id of manager.getIds()) {
                 const tile = manager.getTileByID(id);
                 if (!tile || tile.hasData()) continue;
                 if (!includeErrored && tile.state === 'errored') continue;
-                const covered = drawn.some((other) => tile.tileID.isChildOf(other.tileID) || other.tileID.isChildOf(tile.tileID));
-                if (!covered) uncovered += 1;
+                if (!tileAreaCovered(tile.tileID.canonical, drawn)) uncovered += 1;
             }
             return uncovered;
         },

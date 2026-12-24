@@ -130,6 +130,9 @@ export function createParcours3d(deps) {
     // Dernière retentative par tuile en erreur (`source/z/x/y` → timestamp),
     // cf. captureReady.
     const tileRetries = new Map();
+    // Ombrage facultatif absent à la capture : averti une fois par minute,
+    // pas à chaque image d'une même exportation.
+    let hillshadeCaptureWarningAt = 0;
     // Regard libre pendant la lecture : écart de direction/inclinaison
     // choisi par glisser, appliqué par-dessus la pose guidée à chaque image —
     // sans mémorisation, jumpTo l'effacerait à l'image suivante. Réaligné au
@@ -1005,9 +1008,34 @@ export function createParcours3d(deps) {
         for (;;) {
             await survolMap.whenIdle(CAPTURE_IDLE_MS);
             if (!active || !survolMap) return;
-            if (survolMap.uncoveredTiles('basemap', { includeErrored: true }) === 0) return;
-            if (performance.now() - started >= captureTileBudgetMs()) {
-                throw new Error(deps.t('Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait contenu des zones vides. Vérifiez la connexion ou choisissez un autre fond de carte, puis relancez l’export.'));
+            const basemapMissing = survolMap.uncoveredTiles('basemap', { includeErrored: true });
+            // Relief activé : structure de l'image, au même titre que le
+            // fond. L'ombrage est un habillage indépendant — attendu un
+            // temps, mais un défaut ne bloque pas l'export.
+            const terrainMissing = exaggeration() > 0 ? survolMap.uncoveredTiles('dem', { includeErrored: true }) : 0;
+            const shadeWanted = settings().hillshade === true;
+            const shadeMissing = shadeWanted ? survolMap.uncoveredTiles('demShade', { includeErrored: true }) : 0;
+            if (!basemapMissing && !terrainMissing && !shadeMissing) return;
+            const elapsed = performance.now() - started;
+            const budget = captureTileBudgetMs();
+            if (elapsed >= budget) {
+                if (basemapMissing) {
+                    throw new Error(deps.t('Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait contenu des zones vides. Vérifiez la connexion ou choisissez un autre fond de carte, puis relancez l’export.'));
+                }
+                if (terrainMissing) {
+                    throw new Error(deps.t('Le relief n’a pas pu être chargé complètement : la vidéo aurait contenu un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis relancez l’export.'));
+                }
+            }
+            // L'ombrage n'est pas structurel : quelques secondes d'attente,
+            // puis l'image est acceptée avec un avertissement plutôt que de
+            // sacrifier toute l'exportation à ce calque indépendant.
+            const shadeBudget = Math.min(budget, 5000);
+            if (!basemapMissing && !terrainMissing && shadeMissing && elapsed >= shadeBudget) {
+                if (Date.now() - hillshadeCaptureWarningAt > 60_000) {
+                    hillshadeCaptureWarningAt = Date.now();
+                    showToast(deps.t('L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo continuera avec un ombrage partiel.'), 'warning', deps.t('Vue 3D'));
+                }
+                return;
             }
             retryErroredTiles();
             await new Promise((resolve) => setTimeout(resolve, 250));

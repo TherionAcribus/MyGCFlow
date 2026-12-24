@@ -76,7 +76,7 @@ test.describe('page Parcours, vue 3D', () => {
   test.afterEach(async ({ request }) => {
     // Fusion partielle côté serveur : pitch et zoom doivent être réinitialisés
     // explicitement, sinon une valeur posée par un test fuite dans les suivants.
-    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false, pitch: 62, zoom: 15.5, prepare: true } } });
+    await request.put('/api/settings', { data: { survol3d: { enabled: false, orientation: 'follow', globe: false, pitch: 62, zoom: 15.5, prepare: true, terrain: true, hillshade: false } } });
     await cleanUp(request);
   });
 
@@ -2227,6 +2227,67 @@ test.describe('page Parcours, vue 3D', () => {
     });
     expect(outcome.errored).toBeGreaterThan(0);   // la panne est toujours là
     expect(outcome.message).toContain('fond de carte');
+    expect(errors).toEqual([]);
+  });
+
+  test('capture : un relief indisponible est refusé au lieu de filmer un terrain incomplet', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    // Le relief est structurel quand il est activé : contrairement à une
+    // absence de cache IGN (tuile transparente légitime), des tuiles DEM en
+    // erreur ne dessinent rien. La capture doit refuser l'image.
+    await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ status: 503, body: 'panne' }));
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const outcome = await page.evaluate(async () => {
+      window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS = 4000;
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      let message = null;
+      try {
+        await engine.captureReady(1);
+      } catch (err) {
+        message = err?.message || String(err);
+      }
+      return { message, errored: window.getParcoursSnapshot().view3d.tilesErrored };
+    });
+    expect(outcome.errored).toBeGreaterThan(0);
+    expect(outcome.message).toContain('relief');
+    expect(errors).toEqual([]);
+  });
+
+  test("capture : un ombrage indisponible n'est que signalé, sans bloquer l'export", async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Relief coupé mais ombrage actif : l'ombrage reste un calque visible
+    // indépendant (commentaire de l'interface). Il doit être attendu un peu,
+    // puis accepté avec avertissement — pas faire échouer toute la vidéo.
+    await request.put('/api/settings', { data: { survol3d: { terrain: false, hillshade: true } } });
+    await offline3d(page);
+    await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ status: 503, body: 'panne' }));
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const outcome = await page.evaluate(async () => {
+      window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS = 4000;
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      const started = performance.now();
+      let message = null;
+      try {
+        await engine.captureReady(1);
+      } catch (err) {
+        message = err?.message || String(err);
+      }
+      return { message, elapsed: performance.now() - started };
+    });
+    expect(outcome.message).toBeNull();
+    expect(outcome.elapsed).toBeGreaterThan(2500);
+    await expect(page.locator('.gcm-toast.show').filter({ hasText: 'ombrage du relief' })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
 // Survol 3D : expressions du trait parcouru (static/js/survol3d_map.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coloredProgressGradient, maskedProgressGradient, progressGradient } from '../../static/js/survol3d_map.js';
+import { coloredProgressGradient, maskedProgressGradient, progressGradient, tileAreaCovered } from '../../static/js/survol3d_map.js';
 
 const T = 'rgba(0, 0, 0, 0)';
 
@@ -67,4 +67,30 @@ test('trajets de longueur nulle : seuils toujours strictement croissants', () =>
     assert.deepEqual(expr, ['step', ['line-progress'], '#b', 0.5, '#d', 0.8, T]);
     const seuils = expr.slice(3).filter((v) => typeof v === 'number');
     for (let i = 1; i < seuils.length; i++) assert.ok(seuils[i] > seuils[i - 1]);
+});
+
+test('couverture de tuile : parent complet, enfants seulement tous réunis', () => {
+    const target = { z: 10, x: 100, y: 100 };
+    // La tuile parente recouvre toute la surface, plus floue mais complète.
+    assert.equal(tileAreaCovered(target, [{ z: 9, x: 50, y: 50 }]), true);
+    // Une seule tuile enfant ne couvre qu'un quadrant : pas une carte complète.
+    assert.equal(tileAreaCovered(target, [{ z: 11, x: 200, y: 200 }]), false);
+    // Les quatre quadrants directs couvrent exactement la tuile.
+    assert.equal(tileAreaCovered(target, [
+        { z: 11, x: 200, y: 200 }, { z: 11, x: 201, y: 200 },
+        { z: 11, x: 200, y: 201 }, { z: 11, x: 201, y: 201 },
+    ]), true);
+    // Couverture mixte : un quadrant est lui-même couvert par quatre petits-enfants.
+    assert.equal(tileAreaCovered(target, [
+        { z: 12, x: 400, y: 400 }, { z: 12, x: 401, y: 400 },
+        { z: 12, x: 400, y: 401 }, { z: 12, x: 401, y: 401 },
+        { z: 11, x: 201, y: 200 }, { z: 11, x: 200, y: 201 }, { z: 11, x: 201, y: 201 },
+    ]), true);
+    // Il manque un petit-enfant dans ce quadrant : surface partiellement vide.
+    assert.equal(tileAreaCovered(target, [
+        { z: 12, x: 400, y: 400 }, { z: 12, x: 401, y: 400 }, { z: 12, x: 400, y: 401 },
+        { z: 11, x: 201, y: 200 }, { z: 11, x: 200, y: 201 }, { z: 11, x: 201, y: 201 },
+    ]), false);
+    // Une tuile voisine, même proche, ne couvre rien.
+    assert.equal(tileAreaCovered(target, [{ z: 10, x: 101, y: 100 }]), false);
 });
