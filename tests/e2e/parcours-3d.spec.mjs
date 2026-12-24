@@ -2528,6 +2528,22 @@ test.describe('page Parcours, vue 3D', () => {
     await page.mouse.up();
     await expect.poll(async () => (await view3d(page)).camera.bearing - before, { timeout: 10_000 }).toBeGreaterThan(10);
     expect((await look()).bearing).toBeGreaterThan(10);
+
+    // En pause, hors course contre la fin du parcours : relâchement au-dessus
+    // de l'en-tête, donc hors du canevas. La capture du pointeur doit quand
+    // même recevoir pointerup — sinon le geste reste ouvert et le simple
+    // retour de la souris, bouton levé, pivote encore.
+    const headerBox = await page.locator('#appHeader').boundingBox();
+    expect(headerBox).not.toBeNull();
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 3; i++) await page.mouse.move(cx + i * 25, cy, { steps: 2 });
+    await page.mouse.move(headerBox.x + headerBox.width / 2, headerBox.y + headerBox.height / 2, { steps: 3 });
+    await page.mouse.up();
+    const released = (await look()).bearing;
+    await page.mouse.move(cx + 240, cy, { steps: 8 });
+    await page.waitForTimeout(250);
+    expect(Math.abs((await look()).bearing - released)).toBeLessThan(0.5);
     await page.locator('#btnQuickStop').click();
     await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
     expect(errors).toEqual([]);

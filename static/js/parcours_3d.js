@@ -1406,6 +1406,9 @@ export function createParcours3d(deps) {
                 deps.getMap()?.un('change:size', onOlResize);
                 restoreOl?.();
                 restoreOl = null;
+                window.removeEventListener('blur', cancelLookDrag);
+                document.removeEventListener('visibilitychange', cancelLookDragWhenHidden);
+                cancelLookDrag();
                 try { survolMap?.map.remove(); } catch (_) { /* construction inachevée */ }
                 survolMap = null;
                 host?.remove();
@@ -1478,7 +1481,10 @@ export function createParcours3d(deps) {
         canvas.addEventListener('pointermove', onLookMove);
         canvas.addEventListener('pointerup', onLookUp);
         canvas.addEventListener('pointercancel', onLookUp);
+        canvas.addEventListener('lostpointercapture', onLookUp);
         canvas.addEventListener('dblclick', onLookDblclick);
+        window.addEventListener('blur', cancelLookDrag);
+        document.addEventListener('visibilitychange', cancelLookDragWhenHidden);
         const bar = document.getElementById('controlBar');
         if (bar) {
             lookObserver = new MutationObserver(syncLookInteractions);
@@ -1487,14 +1493,47 @@ export function createParcours3d(deps) {
         syncLookInteractions();
     }
 
+    function releaseLookCapture(pointerId) {
+        const canvas = survolMap?.map.getCanvas();
+        try {
+            if (canvas?.hasPointerCapture?.(pointerId)) canvas.releasePointerCapture(pointerId);
+        } catch (_) {
+            // Le pointeur peut déjà être parti (annulation système, sortie de
+            // la page) : la fin du geste ne dépend pas de cette libération.
+        }
+    }
+
+    function cancelLookDrag() {
+        if (!lookDrag) return;
+        const pointerId = lookDrag.pointerId;
+        lookDrag = null;
+        releaseLookCapture(pointerId);
+    }
+
+    function cancelLookDragWhenHidden() {
+        if (document.hidden) cancelLookDrag();
+    }
+
     function onLookDown(event) {
         if (!lookPlaybackRunning() || deps.isRecording?.()) return;
         if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
-        lookDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+        lookDrag = { pointerId: event.pointerId, button: event.button, x: event.clientX, y: event.clientY };
+        // Sans capture, un relâchement au-dessus d'un panneau ou hors de la
+        // carte n'arrive jamais au canevas : le retour de la souris, bouton
+        // pourtant levé, continuait de pivoter le regard.
+        try { event.currentTarget.setPointerCapture(event.pointerId); } catch (_) {}
     }
 
     function onLookMove(event) {
         if (!lookDrag || event.pointerId !== lookDrag.pointerId) return;
+        // Garde-fou même si un pointerup est perdu malgré la capture (copie
+        // d'écran système, geste interrompu par le navigateur, souris
+        // débranchée) : aucun bouton suivi enfoncé = le geste est terminé.
+        const mask = event.pointerType === 'mouse' && lookDrag.button === 2 ? 2 : 1;
+        if (event.pointerType === 'mouse' && (event.buttons & mask) === 0) {
+            cancelLookDrag();
+            return;
+        }
         const dx = event.clientX - lookDrag.x;
         const dy = event.clientY - lookDrag.y;
         lookDrag.x = event.clientX;
@@ -1516,7 +1555,7 @@ export function createParcours3d(deps) {
     }
 
     function onLookUp(event) {
-        if (lookDrag?.pointerId === event.pointerId) lookDrag = null;
+        if (lookDrag?.pointerId === event.pointerId) cancelLookDrag();
     }
 
     // Réalignement du regard sur le trajet : double-clic sur la carte ou
@@ -1578,7 +1617,9 @@ export function createParcours3d(deps) {
         tileRetries.clear();
         lookObserver?.disconnect();
         lookObserver = null;
-        lookDrag = null;
+        window.removeEventListener('blur', cancelLookDrag);
+        document.removeEventListener('visibilitychange', cancelLookDragWhenHidden);
+        cancelLookDrag();
         look = { bearing: 0, pitch: 0 };
         lookFrame = null;
         // Bulle d'une étape ouverte : son ancre projetée ne veut plus rien
