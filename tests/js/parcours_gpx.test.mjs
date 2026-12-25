@@ -32,9 +32,15 @@ test('une route par journée, étapes ordonnées, heures en UTC', () => {
     const first = gpx.indexOf('<name>GCPAR03</name>');
     const second = gpx.indexOf('<name>Vue sur la vallée</name>');
     assert.ok(first > 0 && second > first);
+    // Ordre du schéma GPX 1.1 dans chaque rtept : <time> avant <name>,
+    // <desc> après (un validateur strict refuse l'inverse).
+    const rteptOf = (needle) => gpx.slice(gpx.lastIndexOf('<rtept', gpx.indexOf(needle)), gpx.indexOf('</rtept>', gpx.indexOf(needle)));
+    const rtept03 = rteptOf('GCPAR03');
+    assert.ok(rtept03.indexOf('<time>') > -1 && rtept03.indexOf('<time>') < rtept03.indexOf('<name>'), rtept03);
+    assert.ok(rtept03.indexOf('<name>') < rtept03.indexOf('<desc>'), rtept03);
     // Un stop nommé emporte son nom en <desc>, l'étape sans heure pas de <time>.
     assert.match(gpx, /<desc>La grotte<\/desc>/);
-    assert.equal(gpx.indexOf('<time>', gpx.indexOf('GCPAR04')), -1);
+    assert.equal(rteptOf('GCPAR04').includes('<time>'), false);
     // L'étape sans position est ignorée.
     assert.equal(gpx.indexOf('GCPAR05'), -1);
 });

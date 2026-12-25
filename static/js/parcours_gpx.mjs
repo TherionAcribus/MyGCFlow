@@ -16,12 +16,14 @@ function arrivalIsoUtc(date, arrivalMin, offsetMin) {
 }
 
 // stop → <rtept> : code de cache quand il y en a un, sinon le nom du lieu.
+// Ordre du schéma GPX 1.1 (wptType) : ele, time, …, name, …, desc — <time>
+// donc AVANT <name>, un validateur strict refuse l'inverse.
 function rtePoint(stop, date, offsetMin) {
     const label = stop.code || stop.name || stop.key || '';
     const time = arrivalIsoUtc(date, stop.arrivalMin, offsetMin);
-    const lines = [`    <rtept lat="${stop.lat}" lon="${stop.lon}">`,
-        `      <name>${esc(label)}</name>`];
+    const lines = [`    <rtept lat="${stop.lat}" lon="${stop.lon}">`];
     if (time) lines.push(`      <time>${time}</time>`);
+    lines.push(`      <name>${esc(label)}</name>`);
     if (stop.name && stop.name !== label) lines.push(`      <desc>${esc(stop.name)}</desc>`);
     lines.push('    </rtept>');
     return lines.join('\n');

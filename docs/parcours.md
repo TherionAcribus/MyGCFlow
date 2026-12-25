@@ -111,7 +111,10 @@ barre des étapes (`#btnParcoursExportGpx`, `parcours_gpx.mjs` côté client —
 reconstruit suffit, rien ne repasse par le serveur) télécharge un fichier
 lisible par un GPS : une `<rte>` par journée, les étapes dans l'ordre,
 `<time>` = heure d'arrivée prévue convertie en UTC via le décalage du
-parcours ; les étapes exclues ou sans position n'y figurent pas.
+parcours ; les étapes exclues ou sans position n'y figurent pas. L'ordre
+des éléments de chaque `<rtept>` suit le schéma GPX 1.1 (`<time>` avant
+`<name>` — avant le 2026-12-25 c'était l'inverse, qu'un validateur strict
+refuse ; vérifié contre `gpx.xsd`).
 
 ## API (`blueprints/parcours.py`)
 

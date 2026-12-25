@@ -772,6 +772,10 @@ test('export GPX : une route par journée, étapes dans l’ordre', async ({ pag
   expect(gpx.match(/<rte>/g)).toHaveLength(2);
   expect(gpx.indexOf('GCPAR03')).toBeGreaterThan(-1);
   expect(gpx.indexOf('GCPAR03')).toBeLessThan(gpx.indexOf('GCPAR05'));
+  // Schéma GPX 1.1 : dans chaque rtept, <time> avant <name> — validateurs stricts.
+  const firstRtept = gpx.slice(gpx.indexOf('<rtept'), gpx.indexOf('</rtept>'));
+  expect(firstRtept).toContain('<time>');
+  expect(firstRtept.indexOf('<time>')).toBeLessThan(firstRtept.indexOf('<name>'));
 });
 
 test('parcours à vélo : tous les trajets courts passent au vélo, et retour à pied', async ({ page, request }) => {
