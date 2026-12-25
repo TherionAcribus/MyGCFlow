@@ -157,3 +157,45 @@ test('poses : la sélection État actuel survit au rechargement', async ({ page,
   await expect(page.locator('#filtersCounter')).toContainText('2 /', { timeout: 20_000 });
   expect(await selectedOf(page, 'selectPosesStatus')).toEqual(['1']);
 });
+
+test('évolution : préréglage enregistré puis appliqué après reset, isolé du mode principal', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openEvolution(page);
+  await importFixtures(page);
+
+  // Multi-cache + région Bretagne : GC1A02 seule (cf. test de persistance).
+  await pickOption(page, 'selectType', 'Multi-cache');
+  await pickOption(page, 'selectState', 'Bretagne');
+  await expect(page.locator('#filtersCounter')).toContainText('1 /', { timeout: 15_000 });
+
+  // Enregistrement : le nom passe par window.prompt. Le stockage est propre
+  // à la page (filterPresets:evolution) — jamais la clé du mode principal,
+  // les vocabulaires de sélection différant.
+  page.once('dialog', dialog => dialog.accept('Multi bretons'));
+  await page.locator('#btnFilterPresets').click();
+  await page.locator('#filterPresetMenu [data-preset-save]').click();
+  await expect(page.locator('#filterPresetMenu [data-preset-apply="Multi bretons"]')).toHaveCount(1);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('filterPresets:evolution') || '{}'));
+  expect(stored['Multi bretons'].types).toEqual(['Multi-cache']);
+  expect(stored['Multi bretons'].regions).toEqual(['Bretagne']);
+  expect(await page.evaluate(() => localStorage.getItem('filterPresets'))).toBeNull();
+
+  // Reset : les champs se vident, le préréglage survit.
+  await page.locator('#btnResetAllFilters').click();
+  await expect.poll(() => selectedOf(page, 'selectType')).toEqual([]);
+  await expect.poll(() => selectedOf(page, 'selectState')).toEqual([]);
+
+  // Application au clic sur le nom : la sélection est reposée dans les
+  // champs ET re-filtrée — sans rechargement, contrairement à la
+  // restauration au démarrage.
+  await page.locator('#btnFilterPresets').click();
+  await page.locator('#filterPresetMenu [data-preset-apply="Multi bretons"]').click();
+  await expect(page.locator('#filtersCounter')).toContainText('1 /', { timeout: 15_000 });
+  expect(await selectedOf(page, 'selectType')).toEqual(['Multi-cache']);
+  expect(await selectedOf(page, 'selectState')).toEqual(['Bretagne']);
+
+  // La sélection appliquée est persistée sous la clé de la page, comme un
+  // cochage manuel.
+  const pageKey = await page.evaluate(() => localStorage.getItem('filtersSelection:evolution'));
+  expect(JSON.parse(pageKey).types).toEqual(['Multi-cache']);
+});

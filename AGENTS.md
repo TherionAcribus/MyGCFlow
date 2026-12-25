@@ -230,14 +230,23 @@ Autres repères :
   porte alors sur le seul code. Les pastilles de filtres actifs et le reset
   couvrent la recherche sans adaptation (entrée `kind: 'search'` déjà
   générique). Spec : `filters-lifecycle-search.spec.mjs`.
-- Préréglages nommés de filtres (localStorage `filterPresets`) : menu
-  unique `#filterPresetMenu` (ui.js), même motif que les « Configurations »
-  des panneaux Stats — lignes reconstruites par `refreshFilterPresetMenu`
-  (init + à chaque ouverture), clic sur le nom = application immédiate,
-  icônes de ligne = renommage (window.prompt pré-rempli) et suppression
-  (confirmation modale), entrée statique `data-preset-save` en bas = la
-  sélection courante. Chaque action est confirmée par un toast. Spec :
-  `filter-presets.spec.mjs`.
+- Préréglages nommés de filtres : menu unique `#filterPresetMenu` (ui.js),
+  même motif que les « Configurations » des panneaux Stats — lignes
+  reconstruites par `refreshFilterPresetMenu` (init + à chaque ouverture),
+  clic sur le nom = application immédiate, icônes de ligne = renommage
+  (window.prompt pré-rempli) et suppression (confirmation modale), entrée
+  statique `data-preset-save` en bas = la sélection courante. Chaque action
+  est confirmée par un toast. Le gabarit du menu est le partial partagé
+  `_filter_presets.html`, inclus par le mode principal (menu_filtre.html)
+  comme par les pages Évolution et Mes poses. Le stockage est propre à
+  chaque page (`filterPresets` / `filterPresets:evolution` /
+  `filterPresets:poses` — `filterPresetsStorageKey`, ui.js) : le
+  vocabulaire de clés des sélections diffère, un préréglage n'est pas
+  interchangeable. Côté lifecycle, l'application rejoue
+  `applyLifecycleSelectionValues` (le corps factorisé de
+  `restoreLifecycleFilterSelection`, sans son verrou d'unicité) puis le
+  cycle de filtrage ordinaire, qui persiste sous la clé de la page. Specs :
+  `filter-presets.spec.mjs`, `filters-lifecycle-persistence.spec.mjs`.
 - Pastilles des filtres actifs posées sur la carte (`#activeFiltersBar`,
   ui.js) : repeintes par `updateFilterInfos` dans l'ordre du panneau, cachées
   sans filtre actif. Leur texte est calculé pur par `activeFilterChips`

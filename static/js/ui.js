@@ -534,8 +534,19 @@ function syncDiscoverySourcesHint() {
 const FILTER_PRESETS_KEY = 'filterPresets';
 const FILTER_PRESET_NAME_MAX = 60;
 const FILTER_PRESETS_MAX = 20;
-// Éléments du groupe — absents des pages Évolution et Mes poses (le gabarit
-// menu_filtre.html n'y est pas inclus).
+
+// Clé de stockage propre à chaque page : le vocabulaire de clés des
+// sélections diffère (types/sizes/regions côté lifecycle, type/container/
+// states en mode principal) — un préréglage n'est pas interchangeable
+// d'une page à l'autre.
+function filterPresetsStorageKey() {
+    if (isEvolutionPage()) return FILTER_PRESETS_KEY + ':evolution';
+    if (isPosesPage()) return FILTER_PRESETS_KEY + ':poses';
+    return FILTER_PRESETS_KEY;
+}
+// Éléments du groupe — présents sur toutes les pages depuis que le gabarit
+// est le partial partagé _filter_presets.html (stockage propre à chacune,
+// filterPresetsStorageKey).
 var filterPresetMenu, btnFilterPresets;
 var inputDaysPerSecond, inputTotalDuration, selectRhythmPreset;
 var inputExtraEndTime;
@@ -5655,7 +5666,16 @@ export function restoreLifecycleFilterSelection() {
     let values = null;
     try { values = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { /* illisible : neutre */ }
     if (!values || typeof values !== 'object') { updateFilterInfos(); return; }
+    applyLifecycleSelectionValues(values);
+}
 
+// Application effective d'une sélection lifecycle (restauration au
+// chargement comme préréglage appliqué en cours de session) : les valeurs
+// disparues du jeu courant sont élaguées, la géographie est restaurée pays
+// → régions → départements, puis les pastilles sont repeintes. Ne persiste
+// ni ne re-filtre : au chargement, l'affichage initial suit ; en cours de
+// session, l'appelant déclenche onSelectionChangedDebounced.
+function applyLifecycleSelectionValues(values) {
     const offeredOf = (sel) => sel
         ? Array.from(sel.options).filter(o => !o.disabled && o.value !== '').map(o => o.value)
         : [];
@@ -5715,7 +5735,7 @@ function loadFilterPresets() {
     // sur un objet littéral, l'affectation écrirait le prototype et le
     // préréglage disparaîtrait à la sérialisation, sauvegarde silencieuse.
     try {
-        const parsed = JSON.parse(localStorage.getItem(FILTER_PRESETS_KEY) || 'null');
+        const parsed = JSON.parse(localStorage.getItem(filterPresetsStorageKey()) || 'null');
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
             return Object.assign(Object.create(null), parsed);
         }
@@ -5725,7 +5745,7 @@ function loadFilterPresets() {
 
 function writeFilterPresets(presets) {
     try {
-        localStorage.setItem(FILTER_PRESETS_KEY, JSON.stringify(presets));
+        localStorage.setItem(filterPresetsStorageKey(), JSON.stringify(presets));
     } catch (e) { console.warn('Persist filter presets error', e); }
 }
 
@@ -5811,7 +5831,11 @@ function saveFilterPreset() {
         pkg.showError(t('Un préréglage « ${name} » existe déjà.', { name }), t('Préréglages'));
         return;
     }
-    const selection = collectSelectedValues();
+    // Sélection de la page courante — vocabulaire lifecycle
+    // (collectLifecycleSelectionValues) sur Évolution / Mes poses,
+    // vocabulaire principal sinon. « sources » n'existe que dans ce
+    // dernier ; delete sans effet sur les pages lifecycle.
+    const selection = isLifecyclePage() ? collectLifecycleSelectionValues() : collectSelectedValues();
     delete selection.sources;
     presets[name] = selection;
     writeFilterPresets(presets);
@@ -5849,6 +5873,15 @@ function applyFilterPreset(name) {
     if (!name) return;
     const preset = loadFilterPresets()[name];
     if (!preset || typeof preset !== 'object') return;
+    if (isLifecyclePage()) {
+        // Même chemin que la restauration au chargement, puis déclenchement
+        // du cycle de filtrage — applySelectionChange persiste la sélection
+        // (clé dédiée de la page), repeint les pastilles et re-filtre.
+        applyLifecycleSelectionValues(preset);
+        onSelectionChangedDebounced();
+        pkg.showToast?.(t('Préréglage « ${name} » appliqué', { name }));
+        return;
+    }
     persistSelectedValues({ ...preset, sources: getDiscoverySourceKinds() });
     restoreSelectedValues();
     refreshAttributeOwnerFilters();

@@ -131,12 +131,13 @@
             <div class="card">
                 <div class="card-body">
                     <section id="filterPanel">
-                        <div class="d-flex justify-content-end mb-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            {% include '_filter_presets.html' %}
                             <!-- Secondaire au repos : data-filters-active (posé
                                  par bdd.js) le repasse en rouge quand un filtre
                                  sort de l'état « tout sélectionné / toutes
                                  dates ». -->
-                            <button type="button" id="btnResetAllFilters" class="btn btn-sm btn-outline-secondary">
+                            <button type="button" id="btnResetAllFilters" class="btn btn-sm btn-outline-secondary ms-auto">
                                 <i class="ti ti-refresh me-1"></i>{{ _("Réinitialiser tous les filtres") }}
                             </button>
                         </div>

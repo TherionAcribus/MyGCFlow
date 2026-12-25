@@ -65,8 +65,9 @@
             <div class="card">
                 <div class="card-body">
                     <section id="filterPanel">
-                        <div class="d-flex justify-content-end mb-2">
-                            <button type="button" id="btnResetAllFilters" class="btn btn-sm btn-outline-secondary">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            {% include '_filter_presets.html' %}
+                            <button type="button" id="btnResetAllFilters" class="btn btn-sm btn-outline-secondary ms-auto">
                                 <i class="ti ti-refresh me-1"></i>{{ _("Réinitialiser tous les filtres") }}
                             </button>
                         </div>

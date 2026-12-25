@@ -80,20 +80,7 @@
          bdd.js quand un filtre sort de l'état neutre) le repasse en rouge
          via ui_improvements.css. -->
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="filterPresetGroup">
-        <div class="dropdown" id="filterPresetDropdown">
-            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" id="btnFilterPresets" aria-expanded="false">
-                <i class="ti ti-bookmarks me-1" aria-hidden="true"></i>{{ _("Préréglages") }}
-            </button>
-            <ul class="dropdown-menu filter-preset-menu" id="filterPresetMenu">
-                <!-- Les lignes de préréglages sont insérées par
-                     refreshFilterPresetMenu (ui.js) avant #filterPresetSep :
-                     nom (clic = appliquer) + icônes renommer/supprimer. -->
-                <li id="filterPresetEmpty"><span class="dropdown-item-text text-muted small">{{ _("Aucun préréglage enregistré") }}</span></li>
-                <li id="filterPresetSep"><hr class="dropdown-divider"></li>
-                <li><button type="button" class="dropdown-item" data-preset-save>
-                    <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{{ _("Enregistrer la sélection courante…") }}</button></li>
-            </ul>
-        </div>
+        {% include '_filter_presets.html' %}
         <button type="button" id="btnResetAllFilters" class="btn btn-sm btn-outline-secondary ms-auto">
             <i class="ti ti-refresh me-1"></i>{{ _("Réinitialiser tous les filtres") }}
         </button>

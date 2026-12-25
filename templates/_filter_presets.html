@@ -1,0 +1,23 @@
+<!-- Menu des préréglages nommés de filtres — partial partagé par le mode
+     principal (menu_filtre.html) et les pages Évolution / Mes poses
+     (menu_data_evolution.html, menu_data_poses.html). Le stockage est propre
+     à chaque page (localStorage « filterPresets », « filterPresets:evolution »,
+     « filterPresets:poses » : le vocabulaire de clés des sélections diffère).
+     Cliquer le nom applique immédiatement, les icônes crayon/corbeille de la
+     ligne renomment ou suppriment, l'entrée de bas de menu enregistre la
+     sélection courante. Lignes reconstruites par refreshFilterPresetMenu
+     (ui.js) à chaque ouverture et après chaque action. -->
+<div class="dropdown" id="filterPresetDropdown">
+    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" id="btnFilterPresets" aria-expanded="false">
+        <i class="ti ti-bookmarks me-1" aria-hidden="true"></i>{{ _("Préréglages") }}
+    </button>
+    <ul class="dropdown-menu filter-preset-menu" id="filterPresetMenu">
+        <!-- Les lignes de préréglages sont insérées par
+             refreshFilterPresetMenu (ui.js) avant #filterPresetSep :
+             nom (clic = appliquer) + icônes renommer/supprimer. -->
+        <li id="filterPresetEmpty"><span class="dropdown-item-text text-muted small">{{ _("Aucun préréglage enregistré") }}</span></li>
+        <li id="filterPresetSep"><hr class="dropdown-divider"></li>
+        <li><button type="button" class="dropdown-item" data-preset-save>
+            <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{{ _("Enregistrer la sélection courante…") }}</button></li>
+    </ul>
+</div>
