@@ -10,9 +10,17 @@ function tileStatus({ missing = 0, errored = 0 }) {
     return 'ok';
 }
 
-// Renvoie { items, warnings, hasError }. `items` sont les quatre contrôles
-// principaux ; `warnings` les informations de qualité qui ne bloquent pas
-// l'export mais doivent être connues avant de le lancer.
+// Renvoie { items, warnings, hasError, summary }. `items` sont les quatre
+// contrôles principaux ; `warnings` les informations de qualité qui ne
+// bloquent pas l'export mais doivent être connues avant de le lancer.
+// `summary` est la synthèse globale, par priorité décroissante :
+//   error   — une tuile en erreur peut faire échouer la capture ;
+//   pending — un contrôle est encore en cours (tuiles ou calculs en vol) :
+//             la synthèse « aucun problème » serait mensongère tant que le
+//             bilan n'est pas complet ;
+//   warning — trajectoire dégradée, résolution plafonnée ou avertissements
+//             informatifs : l'export est possible, avec des limites connues ;
+//   ok      — tout est vérifié, rien à signaler.
 export function buildExportDiagnostic({
     basemapMissing = 0,
     basemapErrored = 0,
@@ -51,9 +59,13 @@ export function buildExportDiagnostic({
     if (positive(estimatedLegs) > 0) warnings.push({ key: 'estimated', count: positive(estimatedLegs) });
     if (positive(unknownElevations) > 0) warnings.push({ key: 'elevations', count: positive(unknownElevations) });
 
+    const hasError = items.some((item) => item.status === 'error');
+    const hasPending = items.some((item) => item.status === 'pending');
+    const hasWarning = items.some((item) => item.status === 'warning') || warnings.length > 0;
     return {
         items,
         warnings,
-        hasError: items.some((item) => item.status === 'error'),
+        hasError,
+        summary: hasError ? 'error' : hasPending ? 'pending' : hasWarning ? 'warning' : 'ok',
     };
 }

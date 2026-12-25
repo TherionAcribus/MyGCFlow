@@ -1024,7 +1024,7 @@ Autres repères :
   géographie dupliquée — et se tait sans étape comptée
   (`countedVerdictStops` de survol3d_route.mjs) : le repli Stadia d'un jeu
   vide n'est qu'un défaut, pas un choix. Les vignettes
-  animées des préréglages (`p3d-preset-{balade,cinema,panorama}.webp`
+  animées des préréglages (`p3d-preset-{randonnee,balade,cinema,panorama,voyage}.webp`
   dans static/images, + `-still.webp` fixes pour la réduction de
   mouvement et la pause) sont de vraies captures du survol — régénération :
   `node tools/capture_p3d_presets/capture.mjs` puis
@@ -1036,10 +1036,15 @@ Autres repères :
   pour une capture réaliste ; passer le gabarit AWS réel
   (`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`,
   TILE_URL de elevation.py) dans l'env du spawn, qui prime sur le setdefault.
-  Même cadrage, trois ambiances : les trois vignettes montrent la MÊME
-  trajectoire de caméra (inclinaison 62°, zoom 15,5, réglages posés dans
-  les contrôles — JAMAIS en cliquant les cartes de préréglages, qui posent
-  chacune leur caméra), seules les ambiances diffèrent ; capture
+  Même cadrage, trois ambiances : les vignettes des trois recettes
+  historiques montrent la MÊME trajectoire de caméra (inclinaison 62°,
+  zoom 15,5, réglages posés dans les contrôles — JAMAIS en cliquant les
+  cartes de préréglages, qui posent chacune leur caméra), seules les
+  ambiances diffèrent. Randonnée et grands voyages, eux, sont capturés
+  chacun avec SA recette complète, caméra comprise — c'est elle qui les
+  définit (PRESETS de capture.mjs porte les cinq clés de caméra, douceur
+  `#p3dSmoothness` incluse) ; la boucle PRESETS du script ne capture que
+  les deux — rééditer pour régénérer les trois historiques. Capture
   déterministe par sauts de chronologie (`startPausedPreview` +
   `seekAnimationToDate(new Date(2000, 0, 1 + q))`, jalons en fractions de
   `timeline.quanta` strictement identiques d'un préréglage à l'autre),

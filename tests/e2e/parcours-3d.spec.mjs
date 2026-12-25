@@ -1513,18 +1513,17 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(preset('panorama')).not.toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeHidden();
     // Vignettes animées (lot 8b) : une capture réelle du survol en webp par
-    // préréglage, dans la fente de la carte — plus l'icône seule.
-    for (const name of ['balade', 'cinema', 'panorama']) {
+    // préréglage, dans la fente de la carte — plus l'icône seule. Les trois
+    // recettes historiques partagent le même cadrage (seule l'ambiance
+    // diffère) ; randonnée et grands voyages sont capturés chacun avec SA
+    // recette complète, la caméra étant précisément ce qui les définit.
+    await expect(page.locator('[data-p3d-preset]')).toHaveCount(5);
+    for (const name of ['randonnee', 'balade', 'cinema', 'panorama', 'voyage']) {
       const img = preset(name).locator('.p3d-preset-thumb img');
       await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
     }
-    // Les deux préréglages d'usage complètent les trois recettes visuelles ;
-    // sans capture animée trompeuse, leur fente porte une large icône.
-    await expect(page.locator('[data-p3d-preset]')).toHaveCount(5);
     await expect(preset('randonnee')).toContainText('Randonnée');
-    await expect(preset('randonnee').locator('.ti-trekking')).toBeVisible();
     await expect(preset('voyage')).toContainText('Grands voyages');
-    await expect(preset('voyage').locator('.ti-plane')).toBeVisible();
 
     // Randonnée : caméra proche, relief naturel ombré, mouvements réactifs
     // pour suivre les lacets. La douceur est le réglage avancé de la caméra.
@@ -1562,13 +1561,13 @@ test.describe('page Parcours, vue 3D', () => {
     await thumbsToggle.click();
     await expect(thumbsToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(thumbsToggle).toHaveAttribute('aria-label', /Reprendre/);
-    for (const name of ['balade', 'cinema', 'panorama']) {
+    for (const name of ['randonnee', 'balade', 'cinema', 'panorama', 'voyage']) {
       const img = preset(name).locator('.p3d-preset-thumb img');
       await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}-still\.webp$`));
     }
     await thumbsToggle.click();
     await expect(thumbsToggle).toHaveAttribute('aria-pressed', 'false');
-    for (const name of ['balade', 'cinema', 'panorama']) {
+    for (const name of ['randonnee', 'balade', 'cinema', 'panorama', 'voyage']) {
       const img = preset(name).locator('.p3d-preset-thumb img');
       await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
     }
@@ -2748,6 +2747,41 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test("capture : une panne durable de l'ombrage n'est attendue qu'à la première image", async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Même panne que le test précédent, mais deux images consécutives à vue
+    // identique : la seconde ne doit pas repayer l'attente de grâce — sinon
+    // une vidéo exportée pendant une panne d'ombrage ajouterait ~5 s par
+    // image (mesuré 2026-12 : 5065 ms puis 5243 ms avant la correction).
+    await request.put('/api/settings', { data: { survol3d: { terrain: false, hillshade: true } } });
+    await offline3d(page);
+    await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ status: 503, body: 'panne' }));
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const waits = await page.evaluate(async () => {
+      window.MYGCFLOW_CAPTURE_TILE_BUDGET_MS = 4000;
+      const engine = (await import('/static/js/lifecycle_engine.mjs')).lifecycleEngine();
+      const times = [];
+      for (let i = 0; i < 2; i++) {
+        const started = performance.now();
+        await engine.captureReady(1);
+        times.push(Math.round(performance.now() - started));
+      }
+      return times;
+    });
+    // Première image : l'attente de grâce (plafonnée au budget réduit de
+    // 4 s en test) est payée une fois. Seconde : la panne est connue,
+    // l'image part aussitôt — large marge sous les 4 s pour les machines
+    // lentes, très au-dessus du simple repos de la carte.
+    expect(waits[0]).toBeGreaterThan(2500);
+    expect(waits[1]).toBeLessThan(2000);
+    expect(errors).toEqual([]);
+  });
+
   test('diagnostic avant export : contrôles favorables et avertissements informatifs', async ({ page, request }) => {
     test.setTimeout(120_000);
     await importFixture(page, request);
@@ -2780,7 +2814,7 @@ test.describe('page Parcours, vue 3D', () => {
     // estimés sont annoncés AVANT de lancer un export potentiellement long.
     await expect(box).toContainText(/\d+ trajets sont estimés/);
     await expect(box).toContainText('1 altitude est inconnue');
-    await expect(box).toContainText('Ces avertissements ne bloquent pas l’export');
+    await expect(box).toContainText('L’export est possible avec certaines limitations.');
     await expect(box).not.toContainText('Des erreurs peuvent faire échouer l’export');
     await expect(box).toHaveClass(/alert-warning/);
     expect(errors).toEqual([]);
@@ -2808,6 +2842,61 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(box).toContainText(/\d+ trajets sont estimés/);
     await expect(box).toContainText('Des erreurs peuvent faire échouer l’export');
     await expect(box).toHaveClass(/alert-danger/);
+    expect(errors).toEqual([]);
+  });
+
+  test("regard libre pendant l'enregistrement : ni double-clic ni bouton ne réalignent", async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    // Pivot en pause (scénario réel : cadrage choisi en situation), arrêt de
+    // l'aperçu — l'écart survit et part en export.
+    const q = await page.evaluate(() => Math.ceil(window.getParcoursSnapshot().timeline.stopQ[2]));
+    await page.evaluate(async (qu) => {
+      const app = await import('/static/js/index.js');
+      app.options.record.fps = 12;
+      app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, 1 + qu));
+    }, q);
+    await expect.poll(async () => (await view3d(page)).q, { timeout: 30_000 }).toBeGreaterThanOrEqual(q - 1);
+    const box = await page.locator('#map').boundingBox();
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 110, cy, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await view3d(page)).look.bearing, { timeout: 10_000 }).toBeGreaterThan(10);
+    const lookBearing = (await view3d(page)).look.bearing;
+    await stopPlayback(page);
+    await expect.poll(async () => (await view3d(page)).playing, { timeout: 30_000 }).toBe(false);
+
+    // Export lancé : l'écart est filmé, le rappel de l'onglet Export se
+    // retire (son bouton serait inopérant — le regard ne peut plus changer
+    // jusqu'à la fin de la capture).
+    await page.locator('#btnQuickExport').click({ force: true });
+    await expect.poll(async () => (await view3d(page)).lookFrame?.bearing ?? 0, { timeout: 30_000 }).toBeGreaterThan(10);
+    await expect(page.locator('#parcours3dLookExportNotice')).toBeHidden({ timeout: 10_000 });
+
+    // Double-clic sur la carte pendant la capture : avant la correction, il
+    // réalignait le regard en pleine vidéo — la caméra revenait brutalement
+    // dans l'axe du parcours au milieu du film (constat de revue 2026-12).
+    await page.mouse.dblclick(cx, cy);
+    await page.waitForTimeout(400);
+    expect((await view3d(page)).look.bearing).toBeCloseTo(lookBearing, 3);
+
+    await page.locator('#btnQuickStop').click({ force: true });
+    await expect.poll(async () => (await view3d(page)).playing, { timeout: 30_000 }).toBe(false);
+    // Capture terminée : le verrou tombe, le rappel et son bouton reviennent
+    // — l'utilisateur peut réaligner pour la lecture suivante.
+    await expect(page.locator('#parcours3dLookExportNotice')).toBeVisible({ timeout: 10_000 });
     expect(errors).toEqual([]);
   });
 

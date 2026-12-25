@@ -70,7 +70,24 @@ Plan, choix produit et découpage : `MyGCFlow_Plan_Survol_3D.md` (lots 0 à 7,
   plutôt que de filmer des zones vides — relancer l'export une fois la
   connexion revenue. Les zones sans imagerie (hors de la couverture du
   fond, fréquent hors de France) ne bloquent rien : le relais les sert
-  transparentes, définitivement.
+  transparentes, définitivement. L'ombrage du relief, lui, n'est pas
+  structurel : une panne y est attendue quelques secondes à la première
+  image, signalée d'un avertissement, puis la vidéo continue avec un
+  ombrage partiel — la panne constatée n'est PAS réattendue à chaque
+  image (sinon cinq secondes s'ajouteraient à chacune), mais les tuiles
+  en erreur continuent d'être retentées en tâche de fond et le calque
+  réapparaît si le service revient.
+- **Vérification du survol 3D** (onglet Export, vue 3D active) : petit
+  bilan affiché avant de lancer un export potentiellement long — fond de
+  carte, relief, trajectoire et résolution, plus les avertissements
+  informatifs (trajets estimés, altitudes inconnues). La synthèse distingue
+  quatre états : erreurs pouvant faire échouer l'export (tuiles en erreur),
+  vérification en cours (tuiles ou calculs encore en vol), export possible
+  avec certaines limitations (trajectoire dégradée, résolution plafonnée,
+  avertissements), aucun problème détecté. Il mesure l'état connu de la
+  vue courante — tuiles manquantes ou en erreur, calculs en cours —, pas
+  une analyse préventive de tout le parcours : l'export, lui, attendra
+  chaque pose.
 
 ## Réglages
 
@@ -101,7 +118,7 @@ famille sans avoir à chercher son emplacement.
 | Style › Cartes, « Cartes de la vue 3D » | Relief, intensité, ombrage | Terrain Terrarium (AWS), servi par l'application avec un cache disque. Le neutre ×1 (relief naturel) est repéré d'une graduation discrète sur la piste du curseur — à 20 % de la course (échelle 0,5–3), masquée exactement à ×1 où elle passerait sur le pouce, sa disparition confirmant la position — et un bouton discret à côté de la valeur ramène la seule intensité à ×1, sans toucher les autres réglages (contrairement à « Valeurs d'usine ») ; désactivé mais visible quand la valeur est déjà ×1 ou le relief coupé, sa présence annonçant la possibilité. Relief coupé, le curseur d'intensité — sans aucun effet visible — est désactivé et une ligne discrète dit pourquoi (une commande désactivée ne reçoit pas le survol, aucune infobulle ne pourrait l'expliquer) ; l'ombrage, calque indépendant lisible même à plat, reste réglable |
 | Style › Cartes, « Cartes de la vue 3D » | Ciel et brume, éclairage selon l'heure | Voile coloré à l'aube, au crépuscule et la nuit |
 | Style › Cartes, « Cartes de la vue 3D » | Globe | Projection en globe pour la vue d'ensemble d'un long voyage |
-| Animation › Caméra, « Caméra 3D » | Style de survol | Recettes visuelles complètes, posées d'un clic — caméra ET ambiance (relief, ombrage, ciel, éclairage) : **Randonnée** (caméra proche du sentier, relief naturel ombré, mouvements réactifs pour les lacets), **Balade** (caméra basse proche du géocacheur, relief accentué et ombré, éclairage du soleil), **Cinéma** (l'équilibre — les réglages par défaut), **Panorama** (haut et large, nord en haut, relief ombré, lumière stable — le paysage plutôt que le chemin) et **Grands voyages** (cadrage plus large, relief naturel, rotations amorties et transitions longues pour les longues distances). Le fond de carte et le globe n'en font pas partie. Les trois recettes historiques portent une **vignette animée** — le survol réel capturé dans la vallée de Chamonix (photos IGN, relief réel), en boucle de trois secondes ; les deux recettes d'usage ajoutées ensuite portent une large icône dans la même fente, en attendant leurs captures. Même cadrage, trois ambiances : les trois vignettes montrent la **même trajectoire de caméra**, relevée aux mêmes jalons de la chronologie — seuls relief, ombrage et éclairage diffèrent, la vallée défile au même endroit d'une vignette à l'autre. Sous réduction de mouvement (`prefers-reduced-motion`), l'image fixe remplace d'office l'animation, et un bouton discret à côté du libellé « Style de survol » permet de la suspendre ou de la reprendre à la main (choix de session, jamais enregistré). Un point de départ, pas un mode : tout réglage ajusté à la main qui s'en écarte donne un style « Personnalisé », état dérivé des valeurs et jamais enregistré |
+| Animation › Caméra, « Caméra 3D » | Style de survol | Recettes visuelles complètes, posées d'un clic — caméra ET ambiance (relief, ombrage, ciel, éclairage) : **Randonnée** (caméra proche du sentier, relief naturel ombré, mouvements réactifs pour les lacets), **Balade** (caméra basse proche du géocacheur, relief accentué et ombré, éclairage du soleil), **Cinéma** (l'équilibre — les réglages par défaut), **Panorama** (haut et large, nord en haut, relief ombré, lumière stable — le paysage plutôt que le chemin) et **Grands voyages** (cadrage plus large, relief naturel, rotations amorties et transitions longues pour les longues distances). Le fond de carte et le globe n'en font pas partie. Chaque recette porte une **vignette animée** — le survol réel capturé dans la vallée de Chamonix (photos IGN, relief réel), en boucle de trois secondes. Même cadrage, trois ambiances : les vignettes des trois recettes historiques montrent la **même trajectoire de caméra**, relevée aux mêmes jalons de la chronologie — seuls relief, ombrage et éclairage diffèrent, la vallée défile au même endroit d'une vignette à l'autre. Randonnée et Grands voyages, eux, sont capturés chacun avec SA recette complète — caméra comprise, puisque c'est précisément elle qui les définit : la vignette de Randonnée serre le sentier, celle des Grands voyages embrasse large. Sous réduction de mouvement (`prefers-reduced-motion`), l'image fixe remplace d'office l'animation, et un bouton discret à côté du libellé « Style de survol » permet de la suspendre ou de la reprendre à la main (choix de session, jamais enregistré). Un point de départ, pas un mode : tout réglage ajusté à la main qui s'en écarte donne un style « Personnalisé », état dérivé des valeurs et jamais enregistré |
 | Animation › Caméra, « Caméra 3D » | Inclinaison, zoom de base | Inclinaison de la caméra (abaissée d'elle-même en vallée pour ne jamais passer sous le relief), zoom de base |
 | Animation › Caméra, « Caméra 3D » | Éloigner la caméra sur les trajets rapides | Le zoom recule sur les trajets rapides : la vue glisse au plus d'environ un cinquième de largeur par seconde |
 | Animation › Caméra, « Caméra 3D » | Orientation | « Suit le trajet, en douceur » ou « Nord en haut » |
@@ -109,17 +126,25 @@ famille sans avoir à chercher son emplacement.
 | Animation › Caméra, « Caméra 3D » | Valeurs d'usine | Remet les cinq réglages de la caméra aux défauts — que Cinéma porte exactement ; l'ambiance et les cartes (Style › Cartes) ne sont pas touchées |
 | Style › Cartes, « Cartes de la vue 3D » | Valeurs d'usine | Remet l'ambiance aux défauts (relief activé, intensité ×1, ombrage désactivé, ciel et éclairage activés) ; la caméra, le fond de carte et le globe ne sont pas touchés |
 | Animation › Caméra et Style › Cartes | Suivre les réglages globaux | Visible seulement quand le parcours ouvert porte au moins une personnalisation 3D : efface toutes ses surcharges (caméra, cartes, relief et ambiance), qui suit à nouveau les préférences globales — la préférence globale, elle, n'est jamais touchée. Une ligne discrète juste au-dessus de chaque instance du bouton — « Certains réglages 3D sont propres à ce parcours » — paraît et disparaît avec lui : la situation n'est plus à deviner de sa seule présence |
-| Animation › Rythme, « Prévisualisation 3D » | Préparation avant l'aperçu | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation paraît dès la mesure du relief — l'attente des altitudes, longue au premier chargement d'un grand voyage, y est annoncée d'une barre indéterminée, et « Démarrer maintenant » n'y est pas encore possible tant que la trajectoire n'est pas calculable ; elle affiche ensuite progression, positions et estimation du temps restant. « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D — la caméra retrouve alors le cadrage qu'elle avait avant le lancement. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
-| Animation › Rythme, « Prévisualisation 3D » | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée |
+| Animation › Rythme, « Prévisualisation 3D » | Préparation avant l'aperçu | Avant un aperçu, la caméra est rejouée à vide pour charger les tuiles du parcours, en trois modes : « Démarrage rapide » ne prépare que les vingt premières secondes (la suite se charge en vol — le mouvement continu ne demande que la lisière de la vue, et le ralentissement couvre les trous), « Lecture fluide » couvre tout le parcours en poses espacées au délai resserré, « Complète » en poses denses — longue sur un grand voyage ou un fond lent. La fenêtre de préparation paraît dès la mesure du relief — l'attente des altitudes, longue au premier chargement d'un grand voyage, y est annoncée d'une barre indéterminée, et « Démarrer maintenant » n'y est pas encore possible tant que la trajectoire n'est pas calculable ; elle affiche ensuite les trois phases — analyse du parcours, calcul de la trajectoire, chargement des cartes — puis la progression en pourcentage avec une estimation du temps restant comptée à partir du seul chargement des cartes (la mesure initiale du relief ne la gonfle plus) ; si l'attente réseau se prolonge, une ligne « Le réseau semble lent, le chargement continue. » le dit plutôt que de laisser croire à un blocage. « Démarrer maintenant » l'écourte (la lecture démarre, les zones vides la ralentissent), « Annuler » renonce à la lecture, comme quitter la vue 3D — la caméra retrouve alors le cadrage qu'elle avait avant le lancement. N'est mémorisée faite qu'achevée sans délai dépassé : des positions parties sans leurs tuiles sont retentées à la lecture suivante |
+| Animation › Rythme, « Prévisualisation 3D » | Ralentir tant que des zones sont vides | En aperçu seulement : la lecture freine (et la musique s'arrête) tant qu'une tuile manque, au plus 3 s d'affilée. Quand le freinage se prolonge au-delà d'une demi-seconde, une petite pilule « Chargement de la carte… » paraît en bas de la carte — l'utilisateur ne croit ni à un ordinateur lent ni à une animation défectueuse ; elle disparaît dès que la carte est de nouveau couverte, n'apparaît jamais pendant l'enregistrement et n'est jamais filmée |
 
 Pendant la lecture (pause comprise), glisser la souris pivote le regard —
 la caméra continue de suivre le trajet, mais tournée dans la direction
 choisie ; un double-clic réaligne la vue sur le trajet, comme le bouton
-qui paraît en bas de la carte dès que le regard est pivoté. Le regard
-choisi est gardé d'une lecture à l'autre tant que la vue 3D reste ouverte,
-et la vidéo l'honore : l'enregistrement reproduit ce que l'aperçu montrait.
-Le geste, lui, reste bloqué pendant l'enregistrement — l'écart filmé est
-celui pris en aperçu.
+« Réaligner » de la pilule **Caméra personnalisée** qui paraît en bas de
+la carte dès que le regard est pivoté — et y reste au repos, puisque
+l'écart survit à l'arrêt de l'aperçu. Le regard choisi est gardé d'une
+lecture à l'autre tant que la vue 3D reste ouverte, et la vidéo l'honore :
+l'enregistrement reproduit ce que l'aperçu montrait. L'onglet Export le
+rappelle explicitement (« Caméra personnalisée — la vidéo utilisera le
+regard pivoté dans la vue 3D ») avec le même bouton Réaligner. Pendant
+l'enregistrement, en revanche, TOUTE modification du regard est
+verrouillée — glisser, double-clic comme boutons : un réalignement en
+cours de capture ferait revenir la caméra brutalement dans l'axe du
+parcours au milieu du film. L'écart filmé est donc exactement celui pris
+en aperçu ; le rappel de l'onglet Export se retire pendant la capture
+(son bouton serait inopérant) et revient à la fin.
 
 **Régler la caméra en situation.** L'aperçu mis en pause sur une étape —
 barre de chronologie, ou saut depuis le repos — montre exactement l'image
@@ -251,8 +276,10 @@ texte.
   la vue 3D puis délègue à la 2D.
 - Regard libre : écart `{ bearing, pitch }` mémorisé (`look`), appliqué
   par-dessus la pose guidée dans `frame`, capture comprise — la vidéo
-  reproduit l'écart pris en aperçu ; seul le geste est bloqué pendant
-  l'enregistrement (`deps.isRecording`). Le glisser est capté en pointer
+  reproduit l'écart pris en aperçu ; pendant l'enregistrement, le geste
+  est bloqué ET `realignLook` est verrouillée (`deps.isRecording`) —
+  double-clic et boutons de réalignement compris, la caméra ne peut pas
+  sauter en pleine vidéo. Le glisser est capté en pointer
   events sur le canevas, les gestes natifs coupés pendant la lecture
   (`syncLookInteractions`, `data-playback-state` de `#controlBar`). En
   pause plus aucune image n'est pilotée : la pose est reposée au geste
@@ -381,7 +408,12 @@ texte.
   Le relais distingue absence (404 du service : tuile transparente 200,
   revalidée au rythme du cache négatif mémoire de 6 h — chargée, jamais
   vide) et échec passager (503, jamais caché) ; couche ou grille
-  invalide reste un vrai 404. `whenIdle` court-circuite quand
+  invalide reste un vrai 404. L'ombrage n'est pas structurel : sa panne
+  est attendue au plus ~5 s à la première image (`hillshadeUnavailable`
+  mémorise alors l'indisponibilité — les images suivantes partent sans
+  attendre, les retentatives continuant en tâche de fond ; le drapeau
+  retombe quand les tuiles reviennent ou que l'ombrage est coupé).
+  `whenIdle` court-circuite quand
   `map.loaded()` est vrai — lu après deux frames, car `idle` est une
   transition qui ne se redéclenche pas sur une carte figée (l'attente
   partait au timeout plein à chaque appel).

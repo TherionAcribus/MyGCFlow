@@ -7866,11 +7866,16 @@ function updateExportDiagnostic() {
     for (const warning of diagnostic.warnings) {
         rows.push({ status: 'warning', text: exportDiagnosticWarningText(warning) });
     }
-    rows.push(diagnostic.hasError
-        ? { status: 'error', text: t('Des erreurs peuvent faire échouer l’export.') }
-        : diagnostic.warnings.length
-            ? { status: 'warning', text: t('Ces avertissements ne bloquent pas l’export.') }
-            : { status: 'ok', text: t('Aucun problème détecté avant l’export.') });
+    // Synthèse alignée sur les contrôles eux-mêmes : avant, elle ne tenait
+    // compte que des avertissements informatifs — une résolution plafonnée
+    // ou une trajectoire encore en calcul pouvait s'y afficher au-dessus
+    // d'un « Aucun problème détecté » contradictoire (constat de revue).
+    rows.push({
+        error: { status: 'error', text: t('Des erreurs peuvent faire échouer l’export.') },
+        pending: { status: 'pending', text: t('Vérification du survol en cours…') },
+        warning: { status: 'warning', text: t('L’export est possible avec certaines limitations.') },
+        ok: { status: 'ok', text: t('Aucun problème détecté avant l’export.') },
+    }[diagnostic.summary]);
 
     list.replaceChildren(...rows.filter((row) => row.text).map((row) => {
         const li = document.createElement('li');
@@ -7883,9 +7888,10 @@ function updateExportDiagnostic() {
         li.append(icon, text);
         return li;
     }));
-    box.classList.toggle('alert-danger', diagnostic.hasError);
-    box.classList.toggle('alert-warning', !diagnostic.hasError && diagnostic.warnings.length > 0);
-    box.classList.toggle('alert-secondary', !diagnostic.hasError && diagnostic.warnings.length === 0);
+    box.classList.toggle('alert-danger', diagnostic.summary === 'error');
+    box.classList.toggle('alert-info', diagnostic.summary === 'pending');
+    box.classList.toggle('alert-warning', diagnostic.summary === 'warning');
+    box.classList.toggle('alert-secondary', diagnostic.summary === 'ok');
     box.hidden = false;
 
     // Les tuiles et les calculs finissent de manière asynchrone : tant que

@@ -158,8 +158,14 @@ export function createParcours3d(deps) {
     // cf. captureReady.
     const tileRetries = new Map();
     // Ombrage facultatif absent à la capture : averti une fois par minute,
-    // pas à chaque image d'une même exportation.
+    // pas à chaque image d'une même exportation. La panne, elle, n'est
+    // payée qu'une fois : après l'attente de grâce de la première image,
+    // les suivantes ne l'attendent plus — sans quoi une panne durable
+    // ajouterait cinq secondes à CHAQUE image de la vidéo. Le drapeau se
+    // réinitialise de lui-même quand les tuiles reviennent (la prochaine
+    // panne repaiera alors l'attente) ou quand l'ombrage est coupé.
     let hillshadeCaptureWarningAt = 0;
+    let hillshadeUnavailable = false;
     // Regard libre pendant la lecture : écart de direction/inclinaison
     // choisi par glisser, appliqué par-dessus la pose guidée à chaque image —
     // sans mémorisation, jumpTo l'effacerait à l'image suivante. Réaligné au
@@ -1123,8 +1129,20 @@ export function createParcours3d(deps) {
             // temps, mais un défaut ne bloque pas l'export.
             const terrainMissing = exaggeration() > 0 ? survolMap.uncoveredTiles('dem', { includeErrored: true }) : 0;
             const shadeWanted = settings().hillshade === true;
-            const shadeMissing = shadeWanted ? survolMap.uncoveredTiles('demShade', { includeErrored: true }) : 0;
-            if (!basemapMissing && !terrainMissing && !shadeMissing) return;
+            const shadeRaw = shadeWanted ? survolMap.uncoveredTiles('demShade', { includeErrored: true }) : 0;
+            // Recouvrement : la panne est finie, le drapeau retombe — une
+            // panne ultérieure repaiera l'attente de grâce. Ombrage coupé :
+            // shadeRaw vaut 0, le drapeau retombe pareil.
+            if (!shadeRaw) hillshadeUnavailable = false;
+            const shadeMissing = hillshadeUnavailable ? 0 : shadeRaw;
+            if (!basemapMissing && !terrainMissing && !shadeMissing) {
+                // Panne d'ombrage déjà constatée : l'image part sans attendre,
+                // mais les tuiles en erreur continuent d'être retentées en
+                // tâche de fond — si le service revient, le calque réapparaît
+                // dans la vidéo en cours.
+                if (shadeRaw) retryErroredTiles();
+                return;
+            }
             const elapsed = performance.now() - started;
             const budget = captureTileBudgetMs();
             if (elapsed >= budget) {
@@ -1140,6 +1158,7 @@ export function createParcours3d(deps) {
             // sacrifier toute l'exportation à ce calque indépendant.
             const shadeBudget = Math.min(budget, 5000);
             if (!basemapMissing && !terrainMissing && shadeMissing && elapsed >= shadeBudget) {
+                hillshadeUnavailable = true;
                 if (Date.now() - hillshadeCaptureWarningAt > 60_000) {
                     hillshadeCaptureWarningAt = Date.now();
                     showToast(deps.t('L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo continuera avec un ombrage partiel.'), 'warning', deps.t('Vue 3D'));
@@ -1840,7 +1859,12 @@ export function createParcours3d(deps) {
     // la pilule reste donc visible au repos, pas seulement pendant la lecture.
     // Pendant l'enregistrement elle se retire : le geste y est coupé et la
     // carte doit rester nette (l'écart, lui, continue d'être filmé).
+    // Verrou central, pas seulement dans les gestes : un double-clic ou le
+    // bouton de l'onglet Export pendant la capture effacerait l'écart en
+    // cours de vidéo — la caméra reviendrait brutalement dans l'axe du
+    // parcours au milieu du film (constat de revue 2026-12).
     function realignLook() {
+        if (deps.isRecording?.()) return;
         if (!look.bearing && !look.pitch) return;
         look = { bearing: 0, pitch: 0 };
         prepareInputsVersion++;
@@ -1858,12 +1882,13 @@ export function createParcours3d(deps) {
             if (notice.hidden !== !show) notice.hidden = !show;
         }
         // Même état rappelé dans l'onglet Export : la pilule de la carte ne
-        // suffit pas à qui règle la vidéo sans regarder l'aperçu. Pas de
-        // condition d'enregistrement ici — pendant l'export le panneau n'est
-        // plus le centre d'attention, et la pilule est de toute façon masquée.
+        // suffit pas à qui règle la vidéo sans regarder l'aperçu. Pendant
+        // l'enregistrement, en revanche, le rappel se retire : son bouton
+        // Réaligner serait inopérant (verrou de realignLook) et l'écart ne
+        // peut plus changer jusqu'à la fin de la capture.
         const exportNotice = el('parcours3dLookExportNotice');
         if (exportNotice) {
-            const showExport = active && customized;
+            const showExport = active && customized && !deps.isRecording?.();
             if (exportNotice.hidden !== !showExport) exportNotice.hidden = !showExport;
         }
     }

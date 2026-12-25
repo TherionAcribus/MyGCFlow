@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 FRAMES = HERE / 'frames'
 OUT = Path(__file__).resolve().parents[2] / 'static' / 'images'
 
-PRESETS = ['balade', 'cinema', 'panorama']
+PRESETS = ['randonnee', 'voyage']
 FRAME_COUNT = 24
 WIDTH = 288
 # Format de la fente de vignette : les cartes font ~145 px de large pour

@@ -48,16 +48,21 @@ const SETTLE_MS = 4000;
 // d'un cran.
 const Q_TOLERANCE = 2;
 
-// Caméra UNIQUE pour les trois préréglages — le choix « même cadrage, trois
-// ambiances » : les vignettes ne diffèrent que par l'ambiance.
-const CAMERA = { pitch: 62, zoom: 15.5, auto_zoom: true, orientation: 'follow' };
-// Ambiances tirées de static/js/survol3d_presets.mjs (les clés d'ambiance
-// seules — terrain compris, posé partout pour ne pas dépendre de l'état
-// laissé par le préréglage précédent).
+// Recettes COMPLÈTES tirées de static/js/survol3d_presets.mjs. Randonnée et
+// Grands voyages se définissent par leur caméra autant que par leur ambiance
+// — contrairement aux trois vignettes historiques (même cadrage, trois
+// ambiances), ils sont capturés chacun avec SA recette réelle : la vignette
+// montre ce que le préréglage fait vraiment, douceur comprise (la trajectoire
+// lissée diffère d'un niveau à l'autre, même en sauts de pause).
 const PRESETS = {
-  balade: { terrain: true, exaggeration: 1.5, hillshade: true, sky: true, lighting: true },
-  cinema: { terrain: true, exaggeration: 1.0, hillshade: false, sky: true, lighting: true },
-  panorama: { terrain: true, exaggeration: 1.2, hillshade: true, sky: true, lighting: false },
+  randonnee: {
+    pitch: 56, zoom: 16.2, auto_zoom: true, orientation: 'follow', smoothness: 'reactive',
+    terrain: true, exaggeration: 1.0, hillshade: true, sky: true, lighting: true,
+  },
+  voyage: {
+    pitch: 68, zoom: 14.2, auto_zoom: true, orientation: 'follow', smoothness: 'gentle',
+    terrain: true, exaggeration: 1.0, hillshade: true, sky: true, lighting: false,
+  },
 };
 
 const python = process.platform === 'win32'
@@ -105,6 +110,7 @@ async function setControls(page, values) {
       pitch: ['p3dPitch', 'input'],
       zoom: ['p3dZoom', 'input'],
       orientation: ['p3dOrientation', 'change'],
+      smoothness: ['p3dSmoothness', 'change'],
       auto_zoom: ['p3dAutoZoom', 'check'],
       terrain: ['p3dTerrain', 'check'],
       exaggeration: ['p3dExaggeration', 'input'],
@@ -165,10 +171,10 @@ async function seekTo(page, dayIndex) {
 
 const playbackState = (page) => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState?.());
 
-async function capturePreset(page, preset, ambiance, outDir, milestones) {
-  // Caméra commune puis ambiance du préréglage — jamais la carte du
-  // préréglage, qui poserait AUSSI sa caméra (trois cadrages différents).
-  await setControls(page, { ...CAMERA, ...ambiance });
+async function capturePreset(page, preset, recipe, outDir, milestones) {
+  // Recette complète du préréglage — caméra ET ambiance : la vignette montre
+  // ce que le préréglage fait réellement.
+  await setControls(page, recipe);
   // Reconstruction de la caméra temporisée (200 ms) + enregistrement (500 ms).
   await page.waitForTimeout(1500);
 
@@ -246,7 +252,7 @@ async function main() {
 
       await page.goto(`${BASE}/parcours`, { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 60_000 });
-      await page.locator('#btnParcours3d').click();
+      await page.locator('#parcoursViewSwitchToolbar [data-view3d="true"]').click();
       for (let i = 0; i < 120; i++) {
         if ((await view3d(page))?.active) break;
         await page.waitForTimeout(500);

@@ -369,11 +369,11 @@
                         </span>
                         <div class="image-preset-list parcours-3d-preset-list" id="p3dPresets" role="group" aria-labelledby="labelP3dPresets">
                             {% for name, icon, label, desc, hint, thumb in [
-                                ('randonnee', 'ti-trekking', _('Randonnée'), _('Proche et naturel'), _('Caméra basse qui serre le sentier, relief naturel ombré, mouvements réactifs pour suivre les lacets.'), false),
+                                ('randonnee', 'ti-trekking', _('Randonnée'), _('Proche et naturel'), _('Caméra basse qui serre le sentier, relief naturel ombré, mouvements réactifs pour suivre les lacets.'), true),
                                 ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Caméra basse qui serre le géocacheur (55°, zoom rapproché), relief accentué et ombré, éclairage du soleil.'), true),
                                 ('cinema', 'ti-movie', _('Cinéma'), _('Équilibré'), _("Inclinaison 62°, zoom moyen, suit le trajet, ambiance par défaut : l'équilibre du survol."), true),
                                 ('panorama', 'ti-panorama-horizontal', _('Panorama'), _('Haut et large'), _('Inclinaison 70°, zoom large, nord en haut, relief ombré et lumière stable : le paysage plutôt que le chemin.'), true),
-                                ('voyage', 'ti-plane', _('Grands voyages'), _('Large et très doux'), _('Cadrage plus haut et plus large, relief naturel, rotations amorties et transitions longues pour les grandes distances.'), false)] %}
+                                ('voyage', 'ti-plane', _('Grands voyages'), _('Large et très doux'), _('Cadrage plus haut et plus large, relief naturel, rotations amorties et transitions longues pour les grandes distances.'), true)] %}
                             <button type="button" class="btn image-preset-btn" data-p3d-preset="{{ name }}" aria-pressed="false" title="{{ hint }}">
                                 <span class="image-preset-thumb p3d-preset-thumb" aria-hidden="true">
                                     {%- if thumb -%}
