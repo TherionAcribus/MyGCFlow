@@ -18,7 +18,7 @@ import {
     timelineTrail, trailProgressAt, unwrapAntimeridian,
 } from './survol3d_route.mjs';
 import {
-    buildCameraTrack, cappedMinimum, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
+    applyLookToPose, buildCameraTrack, cappedMinimum, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { PREPARE_MODES, preparationMemorable, prepareModeOf, preparePoses } from './survol3d_prepare.mjs';
 import {
@@ -127,6 +127,14 @@ export function createParcours3d(deps) {
     let preparing = false;
     let preparedKey = null;
     let preparation = null;
+    // Version des entrées de la préparation : elle ne sert qu'à repérer un
+    // changement PENDANT la répétition (un aller-retour revenu à la même clé
+    // a pu faire manquer des poses sous la projection ou la taille finale).
+    let prepareInputsVersion = 0;
+    function bumpDataRevision() {
+        dataRevision++;
+        prepareInputsVersion++;
+    }
     // Dernière retentative par tuile en erreur (`source/z/x/y` → timestamp),
     // cf. captureReady.
     const tileRetries = new Map();
@@ -188,13 +196,19 @@ export function createParcours3d(deps) {
     // Clé du fond réellement posé sur la carte : « automatique » dépend des
     // étapes, le verdict est réévalué à chaque rechargement des données —
     // un changement de parcours sans quitter la vue 3D ne repasse pas par
-    // le sélecteur, qui était le seul à appliquer le fond.
+    // le sélecteur, qui était le seul à appliquer le fond. L'URL entre dans
+    // la signature : une clé Stadia corrigée change les tuiles demandées
+    // sans changer l'identifiant du fond.
     let basemapShown = null;
+    function basemapSignature() {
+        const def = currentBasemapDef();
+        return JSON.stringify({ id: resolvedBasemap(), url: def.url, maxzoom: def.maxzoom });
+    }
     function syncBasemap() {
         if (!survolMap) return;
-        const resolved = resolvedBasemap();
-        if (resolved === basemapShown) return;
-        basemapShown = resolved;
+        const signature = basemapSignature();
+        if (signature === basemapShown) return;
+        basemapShown = signature;
         survolMap.setBasemap(currentBasemapDef());
     }
 
@@ -458,6 +472,7 @@ export function createParcours3d(deps) {
             try {
                 const table = elevationTable(target.timeline, await fetchElevations(elevationQuery(target.timeline)));
                 if (data !== target) return;
+                prepareInputsVersion++;
                 target.elevations = table;
                 target.source = timelineSource(target.timeline, { msPerQuantum: target.source.msPerQuantum, elevations: table });
                 computeOverview();
@@ -476,7 +491,7 @@ export function createParcours3d(deps) {
     async function refreshData() {
         const { timeline, ordered, msPerQuantum } = deps.getState();
         if (!timeline?.stops?.length) {
-            dataRevision++;
+            bumpDataRevision();
             data = null;
             elevationsPending = Promise.resolve();
             applyData();
@@ -488,7 +503,7 @@ export function createParcours3d(deps) {
         const reuse = warm && data && warm.timeline === timeline && warm.ordered === ordered && warm.ms === ms
             && data.inputStyle === deps.getStyle() && data.inputPoint === pointSignature(deps.getPoint?.());
         if (!reuse) {
-            dataRevision++;
+            bumpDataRevision();
             data = makeData(timeline, ordered, ms);
             applyData();
         }
@@ -755,6 +770,7 @@ export function createParcours3d(deps) {
             lowered: values ? values.filter((v) => v < pitch - 0.5).length / values.length : 0,
             minPitch: values ? cappedMinimum(pitch, values) : pitch,
         };
+        prepareInputsVersion++;
         camera = createFollowCamera(data.source, fullCameraOptions());
         reposeLast();
     }
@@ -778,6 +794,7 @@ export function createParcours3d(deps) {
     function ensureRhythm(msPerDay) {
         const ms = Number(msPerDay);
         if (!data || !(ms > 0) || Math.abs(ms - data.source.msPerQuantum) <= data.source.msPerQuantum * 0.005) return;
+        prepareInputsVersion++;
         data.source = timelineSource(data.timeline, { msPerQuantum: ms, elevations: data.elevations });
         camera = createFollowCamera(data.source, fullCameraOptions());
         terrainPending = refreshTerrainCeiling();
@@ -808,7 +825,7 @@ export function createParcours3d(deps) {
         const continuous = qualityPrevQ !== null && q > qualityPrevQ;
         qualityPrevQ = q;
         observeQuality(Boolean(deps.isRecording?.()), continuous);
-        const pose = camera.pose(t, 0, overview);
+        let pose = camera.pose(t, 0, overview);
         // Écart du regard libre : appliqué à l'aperçu comme à la vidéo —
         // l'enregistrement reproduit ce que l'utilisateur voyait (constat
         // d'audit 2.5 : la vidéo ignorait l'écart, délibérément mais en
@@ -816,8 +833,7 @@ export function createParcours3d(deps) {
         // reste coupé (onLookDown) : l'écart est celui pris en aperçu,
         // conservé d'une lecture à l'autre dans la même vue.
         if (look.bearing || look.pitch) {
-            pose.bearing += look.bearing;
-            pose.pitch = Math.max(0, Math.min(85, pose.pitch + look.pitch));
+            pose = applyLookToPose(pose, look);
             // Relevé posé ICI, dans la branche qui ajuste réellement la
             // pose : une régression qui soustrairait la capture au regard
             // le viderait — le test de la vidéo ne passerait plus.
@@ -1108,14 +1124,33 @@ export function createParcours3d(deps) {
         return [base, deps.t('Relief : Terrain Tiles (Mapzen, AWS)')].filter(Boolean).join(' · ');
     }
 
-    // Tout ce qui change les tuiles demandées par la lecture.
+    // Tout ce qui change les tuiles demandées par la lecture : trajectoire,
+    // regard libre conservé, fond réellement demandé (son URL — la clé Stadia
+    // en fait partie), projection, calque d'ombrage et taille de vue.
     function prepareKey() {
         const canvas = survolMap.map.getCanvas();
+        const values = settings();
+        const base = currentBasemapDef();
         // Taille CSS, pas le bitmap : celui-ci suit la densité de rendu, que
         // la qualité adaptative fait varier en cours de lecture — la
         // préparation serait sinon reprise à chaque cran d'adaptation alors
         // que les tuiles demandées ne dépendent que de la vue.
-        return JSON.stringify({ cam: cameraOptions(), relief: terrainCeiling?.key === terrainKey(), base: resolvedBasemap(), w: canvas.clientWidth, h: canvas.clientHeight, rev: dataRevision, ms: data?.source.msPerQuantum, mode: prepareModeOf(settings().prepare) });
+        return JSON.stringify({
+            cam: cameraOptions(),
+            elev: Boolean(data?.elevations),
+            probed: Boolean(terrainCeiling?.values),
+            relief: terrainCeiling?.key === terrainKey(),
+            base: resolvedBasemap(),
+            tiles: { url: base.url, maxzoom: base.maxzoom },
+            globe: values.globe === true,
+            hillshade: values.hillshade === true,
+            look: { bearing: look.bearing, pitch: look.pitch },
+            w: canvas.clientWidth,
+            h: canvas.clientHeight,
+            rev: dataRevision,
+            ms: data?.source.msPerQuantum,
+            mode: prepareModeOf(values.prepare),
+        });
     }
 
     // Préparation de la carte (crochet `beforePlay`, attendu avant un
@@ -1137,12 +1172,16 @@ export function createParcours3d(deps) {
     let prepareRuns = 0;
     async function prepare({ force = false } = {}) {
         if (!active || !data || !survolMap) return null;
+        // Une clé Stadia corrigée hors des contrôles 3D change l'URL sans
+        // changer le fond choisi : la source est d'abord synchronisée, sinon
+        // la signature viserait des tuiles que la carte ne demande pas.
+        syncBasemap();
         // Mémorisée, la préparation est rendue avant toute attente ni
         // overlay : elle n'a pas été faite sans altitudes, et la clé encode
         // tout ce qui change les tuiles — inutile d'attendre pour rien.
-        const mode = PREPARE_MODES[prepareModeOf(settings().prepare)];
-        const key = prepareKey();
-        if (!force && preparedKey === key) return preparation;
+        let mode = PREPARE_MODES[prepareModeOf(settings().prepare)];
+        const memoKey = prepareKey();
+        if (!force && preparedKey === memoKey) return preparation;
         preparing = true;
         prepareRuns += 1;
         let skipped = false;
@@ -1200,6 +1239,13 @@ export function createParcours3d(deps) {
         // d'une préparation annulée pendant l'attente reste honnête
         // (aucune pose préparée, aucune couverture).
         let poses = [];
+        // Clé et regard figés au moment où les poses sont réellement
+        // calculées — après les attentes — puis comparés à la fin : une clé
+        // prise au clic mémoriserait sous d'anciens réglages une répétition
+        // faite avec les nouveaux (ou l'inverse).
+        let runKey = null;
+        let runVersion = prepareInputsVersion;
+        let runLook = { ...look };
         const paint = () => {
             const percent = poses.length ? Math.round((done / poses.length) * 100) : 100;
             fill.style.width = `${percent}%`;
@@ -1223,9 +1269,17 @@ export function createParcours3d(deps) {
                 woken,
             ]);
             if (active && survolMap && !aborted) {
-                poses = preparePoses(keyPoses(data.source, fullCameraOptions(), overview, {
+                // Le mode relu ici est celui effectivement préparé ; la clé,
+                // la version et le regard sont figés avec lui, après les
+                // attentes — jamais à l'instant du clic.
+                mode = PREPARE_MODES[prepareModeOf(settings().prepare)];
+                runKey = prepareKey();
+                runVersion = prepareInputsVersion;
+                runLook = { ...look };
+                const guided = preparePoses(keyPoses(data.source, fullCameraOptions(), overview, {
                     viewPx: survolMap.map.getCanvas().clientWidth, fraction: mode.fraction, seconds: mode.seconds,
                 }), prepareModeOf(settings().prepare));
+                poses = guided.map((pose) => applyLookToPose(pose, runLook));
             }
             // La répétition des poses commence : la progression a un sens,
             // et démarrer sans attendre la fin devient possible.
@@ -1250,7 +1304,21 @@ export function createParcours3d(deps) {
             cancelPrepare = null;
             overlay.remove();
         }
-        preparation = { poses: poses.length, coverT: poses.length ? poses[poses.length - 1].t : 0, done, seconds: (performance.now() - startedAt) / 1000, timeouts, skipped, aborted };
+        const inputsStale = Boolean(runKey && active && survolMap
+            && (runVersion !== prepareInputsVersion || runKey !== prepareKey()));
+        preparation = {
+            poses: poses.length,
+            coverT: poses.length ? poses[poses.length - 1].t : 0,
+            done,
+            seconds: (performance.now() - startedAt) / 1000,
+            timeouts,
+            skipped,
+            aborted,
+            stale: inputsStale,
+            look: { ...runLook },
+            firstBearing: poses[0]?.bearing ?? null,
+            lastBearing: poses.length ? poses[poses.length - 1].bearing : null,
+        };
         if (!active || !survolMap) return false;
         if (aborted) {
             // La répétition des poses a déplacé la caméra : l'utilisateur
@@ -1260,7 +1328,7 @@ export function createParcours3d(deps) {
             survolMap.map.jumpTo(beforePose);
             return false;
         }
-        if (preparationMemorable({ timeouts, skipped, aborted })) preparedKey = key;
+        if (!inputsStale && preparationMemorable({ timeouts, skipped, aborted })) preparedKey = runKey;
         if (lastFrame) reposeLast();
         else showOverview();
         return preparation;
@@ -1370,7 +1438,7 @@ export function createParcours3d(deps) {
                     onError: (event) => { error = `${event.sourceId || 'carte'} : ${event.error?.message || event.error || '?'}`; },
                 });
                 restoreOl = setOlAside(olMap);
-                basemapShown = resolvedBasemap();
+                basemapShown = basemapSignature();
                 survolMap.map.on('move', trackPopupAnchor);
                 // Les calques 2D gardés en vue 3D (aperçu des fiches au
                 // repos, habillages en lecture) suivent la caméra : leur
@@ -1436,13 +1504,13 @@ export function createParcours3d(deps) {
     async function refreshDataNow() {
         const { timeline, ordered, msPerQuantum } = deps.getState();
         if (!timeline?.stops?.length) {
-            dataRevision++;
+            bumpDataRevision();
             data = null;
             refreshDataWarm = null;
             return;
         }
         const ms = msPerQuantum || 100;
-        dataRevision++;
+        bumpDataRevision();
         data = makeData(timeline, ordered, ms);
         refreshDataWarm = { timeline, ordered, ms };
         elevationsPending = startElevations(data);
@@ -1547,6 +1615,7 @@ export function createParcours3d(deps) {
             bearing: look.bearing + (dx * 180) / canvas.clientWidth,
             pitch: Math.max(-70, Math.min(70, look.pitch - (dy * 90) / canvas.clientHeight)),
         };
+        prepareInputsVersion++;
         // Lecture figée (pause) : plus aucune image n'est pilotée — la pose
         // est reposée tout de suite, sinon le geste n'apparaîtrait qu'à la
         // reprise. En lecture, les images suffisent (une toutes les ~16 ms).
@@ -1565,6 +1634,7 @@ export function createParcours3d(deps) {
     function realignLook() {
         if (!look.bearing && !look.pitch) return;
         look = { bearing: 0, pitch: 0 };
+        prepareInputsVersion++;
         lookGuard = null;
         reposeLast();
         syncRealignButton();
@@ -1642,6 +1712,7 @@ export function createParcours3d(deps) {
     // redimensionnement d'une rafale.
     let resizeTimer = null;
     function onOlResize() {
+        prepareInputsVersion++;
         survolMap?.map.resize();
         computeOverview();
         clearTimeout(resizeTimer);
@@ -1679,6 +1750,7 @@ export function createParcours3d(deps) {
     // du parcours ouvert ; sans parcours ouvert, elles écrivent le défaut
     // global comme avant.
     function save(patch) {
+        prepareInputsVersion++;
         const artistic = {};
         const global = {};
         for (const [key, value] of Object.entries(patch)) {
@@ -1710,6 +1782,7 @@ export function createParcours3d(deps) {
     // remplacées — contrôles, carte au repos et caméra suivent les valeurs
     // effectives, comme après un réglage à la main.
     function setParcoursOverrides(overrides) {
+        prepareInputsVersion++;
         parcoursOverrides = overrides && typeof overrides === 'object' ? { ...overrides } : {};
         syncFollowGlobalUI();
         showSettings();

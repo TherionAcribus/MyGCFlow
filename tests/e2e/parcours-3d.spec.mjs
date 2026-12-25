@@ -941,6 +941,112 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('préparation : regard libre ou projection changés, elle n\'est pas réutilisée', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await request.put('/api/settings', { data: { survol3d: { prepare: 'smooth' } } });
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    // Comme le test de mémorisation : la sonde doit être aboutie avant la
+    // première lecture, sinon sa fin légitime une re-préparation sans
+    // rapport avec ce qui est mesuré ici.
+    await expect.poll(async () => {
+      const v = await view3d(page);
+      return Boolean(v.elevations && v.terrainCamera?.probed && v.terrainCamera?.current);
+    }, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 90_000 }).toBe('playing');
+    const first = await view3d(page);
+    expect(first.prepareRuns).toBe(1);
+    expect(first.preparation.timeouts).toBe(0);
+
+    // Pivoter le regard pendant la lecture : l'écart est volontairement
+    // conservé pour la lecture suivante. Les tuiles visibles ne sont alors
+    // plus celles de la préparation guidée initiale.
+    const box = await page.locator('#map').boundingBox();
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) await page.mouse.move(cx + i * 25, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect.poll(async () => (await view3d(page)).look.bearing, { timeout: 10_000 }).toBeGreaterThan(10);
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+
+    // Regard changé : la préparation guidée précédente ne doit pas être
+    // réutilisée ; la nouvelle répète les poses avec ce regard.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 90_000 }).toBe('playing');
+    const second = await view3d(page);
+    expect(second.prepareRuns).toBe(2);
+    expect(second.preparation.look.bearing).toBeCloseTo(second.look.bearing, 5);
+    const circularDelta = (from, to) => ((to - from) % 360 + 540) % 360 - 180;
+    expect(Math.abs(circularDelta(first.preparation.firstBearing, second.preparation.firstBearing) - second.look.bearing)).toBeLessThan(1);
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+
+    // La projection change aussi les tuiles demandées, sans toucher à la
+    // trajectoire : mercator → globe invalide pareillement la mémorisation.
+    await openStyleMapTab(page);
+    await page.locator('#p3dGlobe').setChecked(true);
+    await expect.poll(async () => (await view3d(page)).projection, { timeout: 10_000 }).toBe('globe');
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 90_000 }).toBe('playing');
+    expect((await view3d(page)).prepareRuns).toBe(3);
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
+  test('préparation : modifiée en cours, elle n\'est pas mémorisée même au retour du réglage', async ({ page, request }) => {
+    test.setTimeout(300_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await slowTiles3d(page);
+    // Ombrage actif au départ. Le masquer puis le réafficher PENDANT la
+    // répétition ramène la clé finale à la clé initiale ; pourtant les poses
+    // passées pendant la fenêtre sans ombrage n'ont pas chargé ses tuiles.
+    await request.put('/api/settings', { data: { survol3d: { prepare: 'full', hillshade: true } } });
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => {
+      const v = await view3d(page);
+      return Boolean(v.elevations && v.terrainCamera?.probed && v.terrainCamera?.current);
+    }, { timeout: 60_000 }).toBe(true);
+    await openStyleMapTab(page);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    // Attendre la répétition des poses (le bouton est désactivé pendant la
+    // mesure du relief), puis faire l'aller-retour dans cette fenêtre.
+    await expect(page.locator('.parcours-3d-prepare-skip')).toBeEnabled({ timeout: 30_000 });
+    await page.locator('#p3dHillshade').setChecked(false);
+    await page.locator('#p3dHillshade').setChecked(true);
+    await expect.poll(playback, { timeout: 180_000 }).toBe('playing');
+    const first = await view3d(page);
+    expect(first.prepareRuns).toBe(1);
+    expect(first.preparation.timeouts).toBe(0);
+    expect(first.preparation.stale).toBe(true);
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+
+    // La clé finale est identique à la clé initiale, mais la répétition ne
+    // peut pas être tenue pour complète : elle est refaite.
+    await page.locator('#btnQuickPreview').click();
+    await expect.poll(playback, { timeout: 180_000 }).toBe('playing');
+    expect((await view3d(page)).prepareRuns).toBe(2);
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
   test('préparation : les délais dépassés ne sont pas mémorisés, la lecture suivante re-prépare', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);

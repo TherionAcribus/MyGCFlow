@@ -89,6 +89,18 @@ export function lerpPose(a, b, u) {
     };
 }
 
+// Écart du regard libre appliqué par-dessus une pose guidée. Lecture et
+// préparation passent par la même transformation : répéter la pose guidée
+// seule chargerait les tuiles d'un autre cadrage que celui qui sera joué.
+export function applyLookToPose(pose, look = null) {
+    if (!pose || !look || (!look.bearing && !look.pitch)) return pose;
+    return {
+        ...pose,
+        bearing: pose.bearing + (look.bearing || 0),
+        pitch: clamp(pose.pitch + (look.pitch || 0), 0, 85),
+    };
+}
+
 // Lissage gaussien d'une série échantillonnée (bords prolongés).
 export function gaussianSmooth(values, sigma) {
     const n = values.length;

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    angleDelta, buildCameraTrack, cameraDistanceM, cameraMotion, cappedMinimum, createFollowCamera, frameStats, gaussianSmooth,
+    angleDelta, applyLookToPose, buildCameraTrack, cameraDistanceM, cameraMotion, cappedMinimum, createFollowCamera, frameStats, gaussianSmooth,
     keyPoses, lightingAt, pitchCeiling, posePitchCeiling, targetZoom, terrainProbe, viewWidthKm,
 } from '../../static/js/survol3d_camera.mjs';
 import { groundDistanceKm } from '../../static/js/travel_trail.mjs';
@@ -263,4 +263,19 @@ test('géométrie mémoïsée : un réglage de géométrie différent recalcule,
     // Une autre source a sa propre mémoire.
     const other = buildCameraTrack(pathSource(EAST), { zoom: 14 });
     assert.notEqual(other.lon, z.lon);
+});
+
+test('regard libre : la pose est pivotée sans mutation, l\'inclinaison reste bornée', () => {
+    const pose = { center: [6, 45.9], zoom: 15, pitch: 60, bearing: 20, elevation: 500 };
+    const turned = applyLookToPose(pose, { bearing: 35, pitch: 15 });
+    assert.equal(turned.bearing, 55);
+    assert.equal(turned.pitch, 75);
+    assert.equal(pose.bearing, 20);
+    assert.equal(pose.pitch, 60);
+    // Bornes de la lecture : jamais sous l'horizontale ni au-delà du maximum
+    // de MapLibre — la préparation doit suivre exactement ces limites.
+    assert.equal(applyLookToPose(pose, { bearing: 0, pitch: 40 }).pitch, 85);
+    assert.equal(applyLookToPose(pose, { bearing: 0, pitch: -80 }).pitch, 0);
+    // Regard nul : la pose guidée est réutilisée telle quelle.
+    assert.equal(applyLookToPose(pose, { bearing: 0, pitch: 0 }), pose);
 });
