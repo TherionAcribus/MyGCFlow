@@ -664,6 +664,59 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  // Requête du script acceptée mais jamais répondue (serveur local ou proxy
+  // figé) : ni `load` ni `error` ne viendront. L'ouverture doit renoncer au
+  // lieu de garder son spinner indéfiniment ; une fois la réponse revenue,
+  // la vue doit pouvoir être retentée — la promesse en vol de la première
+  // tentative ne doit pas rester collée au module.
+  test('ouverture 3D : chargement de MapLibre sans réponse, échec puis nouvel essai possible', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    let hanging = true;
+    let releaseHang = null;
+    await page.route('**/static/vendor/maplibre/maplibre-gl.js', async (route) => {
+      if (hanging) await new Promise((resolve) => { releaseHang = resolve; });
+      await route.continue();
+    });
+    await openParcoursPage(page);
+    const before = await view3d(page);
+    await seg3d(page).click();
+    await expectEnterFailed(page, request, { before, reason: 'MapLibre' });
+
+    hanging = false;
+    releaseHang?.();
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  // Carte construite, mais son événement de style jamais reçu : la promesse
+  // `ready` ne se résout jamais. Sans garde, l'ouverture resterait occupée
+  // avec un hôte et une carte à moitié posés ; elle doit être refermée et la
+  // 2D restituée comme pour les autres échecs.
+  test('ouverture 3D : style jamais chargé, échec au lieu d’attendre indéfiniment', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    const before = await view3d(page);
+    await page.evaluate(async () => {
+      const mod = await import('/static/js/survol3d_map.js');
+      await mod.loadMapLibre();
+      const OriginalMap = window.maplibregl.Map;
+      window.maplibregl.Map = class extends OriginalMap {
+        once(type, ...args) {
+          if (type === 'style.load' || type === 'load') return this;
+          return super.once(type, ...args);
+        }
+      };
+    });
+    await seg3d(page).click();
+    await expectEnterFailed(page, request, { before, reason: 'ne répond pas' });
+    expect(errors).toEqual([]);
+  });
+
   test('échec WebGL à la création de la carte 3D : utilisateur averti, page restituée en 2D', async ({ page, request }) => {
     test.setTimeout(120_000);
     const errors = collectErrors(page);

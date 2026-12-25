@@ -11,26 +11,44 @@ const libre = () => window.maplibregl;
 
 const MAPLIBRE_JS = '/static/vendor/maplibre/maplibre-gl.js';
 const MAPLIBRE_CSS = '/static/vendor/maplibre/maplibre-gl.css';
+// Script local d'environ 1 Mo : dix secondes sans `load` ni `error`
+// signifient une requête figée, pas une machine lente. Sans échéance, la
+// promesse partagée resterait pendante et toute ouverture ou retentative de
+// la vue 3D attendrait indéfiniment derrière elle.
+const MAPLIBRE_LOAD_TIMEOUT_MS = 10_000;
 let loading = null;
 
 // Charge MapLibre (script et feuille de style) une seule fois.
-export function loadMapLibre() {
+export function loadMapLibre(timeoutMs = MAPLIBRE_LOAD_TIMEOUT_MS) {
     if (window.maplibregl) return Promise.resolve(window.maplibregl);
     if (loading) return loading;
-    loading = new Promise((resolve, reject) => {
+    const promise = new Promise((resolve, reject) => {
         if (!document.querySelector(`link[href="${MAPLIBRE_CSS}"]`)) {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
             link.href = MAPLIBRE_CSS;
             document.head.append(link);
         }
-        const script = document.createElement('script');
+        let script = null;
+        let timer = null;
+        const fail = () => {
+            clearTimeout(timer);
+            // Ne vider la promesse partagée que si elle est encore celle de
+            // CETTE tentative : une réponse tardive de la précédente ne doit
+            // pas décrocher le chargement relancé depuis.
+            if (loading === promise) loading = null;
+            script?.remove();
+            reject(new Error('MapLibre GL'));
+        };
+        script = document.createElement('script');
         script.src = MAPLIBRE_JS;
-        script.onload = () => resolve(window.maplibregl);
-        script.onerror = () => { loading = null; reject(new Error('MapLibre GL')); };
+        script.onload = () => { clearTimeout(timer); resolve(window.maplibregl); };
+        script.onerror = fail;
+        if (timeoutMs > 0) timer = setTimeout(fail, timeoutMs);
         document.head.append(script);
     });
-    return loading;
+    loading = promise;
+    return promise;
 }
 
 const STADIA_ATTR = '© <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';

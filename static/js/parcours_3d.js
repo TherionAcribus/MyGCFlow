@@ -55,6 +55,12 @@ const OPENING_HINT_DELAY_MS = 500;
 // relief de la vue d'ensemble arrivés), au plus ce plafond : une tuile
 // indisponible ne doit pas la figer, le chargement continue sans elle.
 const OPENING_IDLE_CAP_MS = 15_000;
+// Le style est posé inline à la construction : dix secondes sans
+// `style.load` signifient une initialisation MapLibre fautive ou figée, pas
+// un chargement de tuiles lent (les tuiles ne conditionnent pas cet
+// événement). L'ouverture est alors refermée au lieu de rester occupée.
+const OPENING_STYLE_TIMEOUT_MS = 10_000;
+const OPENING_TIMEOUT_CODE = 'parcours3d-opening-timeout';
 
 // Réglages 3D de la page (préférence `survol3d`) : contrôle → clé.
 const CONTROLS = Object.freeze({
@@ -1357,6 +1363,22 @@ export function createParcours3d(deps) {
 
     // --- Bascule ------------------------------------------------------------------
 
+    // Borne une attente de l'ouverture. La promesse d'origine peut rester
+    // pendante après échéance (un événement MapLibre jamais émis ne peut pas
+    // être annulé) : Promise.race y reste abonnée, donc elle ne devient pas
+    // un rejet non traité, et le nettoyage du catch retire la carte.
+    function withOpeningTimeout(promise, timeoutMs) {
+        let timer = null;
+        const expired = new Promise((_, reject) => {
+            timer = setTimeout(() => {
+                const err = new Error('ouverture expirée');
+                err.code = OPENING_TIMEOUT_CODE;
+                reject(err);
+            }, timeoutMs);
+        });
+        return Promise.race([promise, expired]).finally(() => clearTimeout(timer));
+    }
+
     // WebGL, que la carte 3D exige : sondé avant de poser quoi que ce soit —
     // le constructeur ne lèverait qu'une erreur générique là où l'indisponible
     // est le cas courant (carte graphique intégrée ancienne, bureau à distance).
@@ -1445,7 +1467,7 @@ export function createParcours3d(deps) {
                 // projection change à chaque mouvement.
                 survolMap.map.on('move', () => deps.getMap()?.render());
                 bindLook();
-                await survolMap.ready;
+                await withOpeningTimeout(survolMap.ready, OPENING_STYLE_TIMEOUT_MS);
                 applySettings();
                 applyData();
                 // Nouvelle tentative naturelle des vignettes en repli (le
@@ -1481,7 +1503,9 @@ export function createParcours3d(deps) {
                 survolMap = null;
                 host?.remove();
                 host = null;
-                return enterFailed(deps.t('La vue 3D n’a pas pu démarrer : ${message}', { message: err?.message || '?' }));
+                return enterFailed(err?.code === OPENING_TIMEOUT_CODE
+                    ? deps.t('La vue 3D n’a pas pu démarrer : la carte ne répond pas.')
+                    : deps.t('La vue 3D n’a pas pu démarrer : ${message}', { message: err?.message || '?' }));
             }
         })();
         try {

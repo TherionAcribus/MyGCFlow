@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 08:25+0100\n"
+"POT-Creation-Date: 2026-12-25 09:04+0100\n"
 "PO-Revision-Date: 2025-09-01 19:27+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -933,7 +933,7 @@ msgid "Confirmer"
 msgstr "Confirm"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1157 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:1221 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -8153,7 +8153,7 @@ msgstr "caches without a date"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Active when owned caches are shown"
 
-#: static/js/parcours_3d.js:1023
+#: static/js/parcours_3d.js:1064
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8163,7 +8163,7 @@ msgstr ""
 "empty areas. Check the connection or choose another basemap, then restart"
 " the export."
 
-#: static/js/parcours_3d.js:1026
+#: static/js/parcours_3d.js:1067
 msgid ""
 "Le relief n’a pas pu être chargé complètement : la vidéo aurait contenu "
 "un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis"
@@ -8173,7 +8173,7 @@ msgstr ""
 "incomplete terrain. Check the connection or disable relief, then start "
 "the export again."
 
-#: static/js/parcours_3d.js:1036
+#: static/js/parcours_3d.js:1077
 msgid ""
 "L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo "
 "continuera avec un ombrage partiel."
@@ -8181,84 +8181,88 @@ msgstr ""
 "The relief shading could not be fully loaded; the video will continue "
 "with partial shading."
 
-#: static/js/parcours_3d.js:1036 static/js/parcours_3d.js:1290
-#: static/js/parcours_3d.js:2127 static/js/parcours_3d.js:2231
+#: static/js/parcours_3d.js:1077 static/js/parcours_3d.js:1399
+#: static/js/parcours_3d.js:2284 static/js/parcours_3d.js:2388
 #: static/js/ui.js:7747
 msgid "Vue 3D"
 msgstr "3D view"
 
-#: static/js/parcours_3d.js:1089
+#: static/js/parcours_3d.js:1130
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Terrain: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:1139
+#: static/js/parcours_3d.js:1203
 msgid "Préparation du survol 3D"
 msgstr "Preparing the 3D flyover"
 
-#: static/js/parcours_3d.js:1152
+#: static/js/parcours_3d.js:1216
 msgid "Démarrer maintenant"
 msgstr "Start now"
 
-#: static/js/parcours_3d.js:1166
+#: static/js/parcours_3d.js:1230
 msgid "Mesure du relief…"
 msgstr "Measuring the terrain…"
 
-#: static/js/parcours_3d.js:1192
+#: static/js/parcours_3d.js:1263
 #, python-brace-format
 msgid "${done} / ${total} positions — encore ~${left} s"
 msgstr "${done} / ${total} positions — ~${left} s left"
 
-#: static/js/parcours_3d.js:1193
+#: static/js/parcours_3d.js:1264
 #, python-brace-format
 msgid "${done} / ${total} positions"
 msgstr "${done} / ${total} positions"
 
-#: static/js/parcours_3d.js:1330
+#: static/js/parcours_3d.js:1439
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr "The 3D view could not start: loading MapLibre failed."
 
-#: static/js/parcours_3d.js:1333
+#: static/js/parcours_3d.js:1442
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr "The 3D view could not start: WebGL is unavailable in this browser."
 
-#: static/js/parcours_3d.js:1394
+#: static/js/parcours_3d.js:1507
+msgid "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
+msgstr "The 3D view could not start: the map is not responding."
+
+#: static/js/parcours_3d.js:1508
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "The 3D view could not start: ${message}"
 
-#: static/js/parcours_3d.js:1839 templates/menu_style.html:258
+#: static/js/parcours_3d.js:1996 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr "IGN aerial photos (France)"
 
-#: static/js/parcours_3d.js:1840 templates/menu_style.html:142
+#: static/js/parcours_3d.js:1997 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Outdoors (Stadia Outdoors)"
 
-#: static/js/parcours_3d.js:1842
+#: static/js/parcours_3d.js:1999
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr "Basemap used for this trip: ${name}"
 
-#: static/js/parcours_3d.js:1980
+#: static/js/parcours_3d.js:2137
 msgid "non repris en 3D"
 msgstr "not carried over in 3D"
 
-#: static/js/parcours_3d.js:2070
+#: static/js/parcours_3d.js:2227
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Resume the style thumbnail animation"
 
-#: static/js/parcours_3d.js:2071 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:2228 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Pause the style thumbnail animation"
 
-#: static/js/parcours_3d.js:2127
+#: static/js/parcours_3d.js:2284
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Cannot switch views while recording."
 
-#: static/js/parcours_3d.js:2231
+#: static/js/parcours_3d.js:2388
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "This trip follows the global settings again."
 
