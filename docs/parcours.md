@@ -2188,8 +2188,12 @@ verrou que le plafond de 50 : un double est reconnu même parcours plein.
   interpolée), pas aux points : une ligne droite simplifiée n'en garde que
   les bouts ;
 - un **passage** est une suite de tronçons à moins de 100 m de l'étape,
-  le jour de l'étape. Le passage retenu est celui qui dure le plus (on
-  cherche la cache ; un aller-retour repasse vite) ;
+  le jour de l'étape. Le passage retenu est celui où l'on s'attarde le
+  plus (on cherche la cache ; un aller-retour repasse vite), la durée
+  comptée étant le temps passé **dans le rayon**, interpolé tronçon par
+  tronçon — une longue ligne droite qui frôle la cache ne pèse que sa
+  traversée, pas sa durée entière (avant le 2026-12-25, elle comptait
+  pour toute sa durée et pouvait caler l'étape sur le mauvais passage) ;
 - l'**arrivée** est le premier instant du passage à moins de max(30 m,
   2 × distance minimale) ;
 - les bases ne sont pas rattachées.

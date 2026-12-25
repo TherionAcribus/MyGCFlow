@@ -101,6 +101,33 @@ test('rattachement : le passage où l’on s’attarde, arrivée au plus près',
     assert.equal(matchStopsToTracks(far, [TRACK], 120).size, 0);
 });
 
+test('rattachement : une ligne droite rapide ne compte que sa traversée du rayon', () => {
+    // Cache en (0, 0). Une ligne droite à vitesse constante passe à 60 m
+    // d'elle entre 08:00 et 08:08 (au plus près à 08:04) — la simplification
+    // n'en garde que les deux bouts. Plus tard, vrai arrêt de 2 min à 3 m
+    // (08:22 → 08:24). L'arrêt doit l'emporter : avant la correction, le
+    // passage de 8 min comptait pour sa durée entière et calait l'étape à
+    // 08:04.
+    const track = {
+        id: 9,
+        segments: [
+            [pt(-8, 0.6, 0), pt(8, 0.6, 8)],
+            [pt(1, 1, 20), pt(0, 0.03, 22), pt(0.02, 0.04, 23), pt(0, 0.03, 24), pt(1, 1, 26)],
+        ],
+    };
+    const days = [{ date: '2025-07-12', stops: [stop('S', 0, 0)] }];
+    const recon = reconstructParcours({ days });
+    const match = matchStopsToTracks(recon, [track], 120).get('S');
+    assert.ok(match, 'étape rattachée');
+    assert.ok(Math.abs(match.minutes - (10 * 60 + 22)) < 1.5, String(match.minutes));
+    assert.ok(match.dwellS >= 2 * 60, String(match.dwellS));
+    // La traversée à 60 m, elle, ne pèse qu'une minute tout au plus :
+    // 160 m dans le rayon sur 1600 m parcourus en 8 min.
+    const [driveBy] = passesNear([lon(0), lat(0)], [track], 100);
+    assert.ok(Math.abs(driveBy.minD - 60) < 1, String(driveBy.minD));
+    assert.ok(driveBy.dwellS < 60, String(driveBy.dwellS));
+});
+
 test('diagnostic d’une trace sans étape calée : hors des dates ou passage au large', () => {
     // Parcours d'un seul jour, le 12/07/2025, heure locale UTC+2 : la fenêtre
     // UTC court du 11/07 22:00 au 12/07 22:00.

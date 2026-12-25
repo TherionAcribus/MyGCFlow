@@ -16,7 +16,10 @@
 // Rattachement d'une étape : chaque PASSAGE (suite de tronçons à moins de
 // TRACK_MATCH_RADIUS_M) le jour de l'étape ; on garde celui où l'on s'est le
 // plus attardé (le géocacheur cherche la cache — un aller-retour sur le même
-// sentier passe deux fois), et l'arrivée est le premier instant à moins de
+// sentier passe deux fois). L'attardement est le temps passé DANS le rayon,
+// interpolé tronçon par tronçon — sans quoi une longue ligne droite frôlant
+// la cache compterait pour toute sa durée et l'emporterait sur le vrai arrêt
+// — et l'arrivée est le premier instant à moins de
 // max(TRACK_ARRIVAL_RADIUS_M, 2 × distance minimale). Cette heure devient une
 // ANCRE de l'étape (raison `track`), après l'heure épinglée et celle des
 // Labs, avant celle des photos.
@@ -80,9 +83,13 @@ function wallSeconds(date, minutes) {
     return Number.isFinite(ms) ? ms / 1000 + minutes * 60 : NaN;
 }
 
-// Point d'un tronçon [a, b] le plus proche de `p` : { d (m), u (0..1) },
-// projection équirectangulaire locale autour de `p`.
-function nearestOnSegment(p, a, b) {
+// Point d'un tronçon [a, b] le plus proche de `p`, et part du tronçon dans
+// le rayon : { d (m), u (0..1), uIn, uOut } — uIn/uOut bornent le
+// sous-intervalle du paramètre où le tronçon est à moins de `radiusM`
+// (null si jamais ; un tronçon dont la distance minimale est dans le rayon
+// en a toujours un, fût-ce un instant). Projection équirectangulaire locale
+// autour de `p`.
+function nearestOnSegment(p, a, b, radiusM = 0) {
     const k = Math.cos(p[1] * DEG);
     const ax = (a[0] - p[0]) * DEG * EARTH_M * k;
     const ay = (a[1] - p[1]) * DEG * EARTH_M;
@@ -92,7 +99,28 @@ function nearestOnSegment(p, a, b) {
     const dy = by - ay;
     const length2 = dx * dx + dy * dy;
     const u = length2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length2)) : 0;
-    return { d: Math.hypot(ax + u * dx, ay + u * dy), u };
+    const d = Math.hypot(ax + u * dx, ay + u * dy);
+    let uIn = null;
+    let uOut = null;
+    if (radiusM > 0) {
+        if (length2 === 0) {
+            // Tronçon ponctuel (pause sur place) : dedans ou dehors, en entier.
+            if (d <= radiusM) { uIn = 0; uOut = 1; }
+        } else {
+            // distance²(u) = length2·u² + qa·u + qb est une parabole convexe :
+            // un seul intervalle sous le rayon, borné par les deux racines.
+            const qa = 2 * (ax * dx + ay * dy);
+            const qb = ax * ax + ay * ay - radiusM * radiusM;
+            const disc = qa * qa - 4 * length2 * qb;
+            if (disc > 0) {
+                const root = Math.sqrt(disc);
+                const lo = Math.max(0, (-qa - root) / (2 * length2));
+                const hi = Math.min(1, (-qa + root) / (2 * length2));
+                if (lo < hi) { uIn = lo; uOut = hi; }
+            }
+        }
+    }
+    return { d, u, uIn, uOut };
 }
 
 // Tronçons d'une trace : [{ trackId, segment, k, a, b }] (points [lon, lat, t]).
@@ -176,12 +204,17 @@ function nearPieces(point, tracks) {
 
 // Passages d'une trace près d'un point : suites de tronçons consécutifs à
 // moins de `radiusM`. Chaque passage : { trackId, segment, start, end, minD,
-// pieces: [{ k, d, u, t }] }.
+// dwellS, pieces: [{ k, d, u, t }] }. `start`/`end` : entrée dans le rayon
+// sur le premier tronçon, sortie sur le dernier (heures interpolées — un
+// tronçon long ne compte que sa part dans le rayon, pas sa durée entière) ;
+// `dwellS` : secondes cumulées dans le rayon, somme des parts de chaque
+// tronçon — c'est elle qui mesure l'attardement, une ligne droite rapide ne
+// comptant que pour les quelques secondes de sa traversée.
 export function passesNear(point, tracks, radiusM) {
     const passes = [];
     let current = null;
     for (const piece of nearPieces(point, tracks)) {
-        const { d, u } = nearestOnSegment(point, piece.a, piece.b);
+        const { d, u, uIn, uOut } = nearestOnSegment(point, piece.a, piece.b, radiusM);
         const continues = current && current.trackId === piece.trackId && current.segment === piece.segment
             && current.lastK === piece.k - 1;
         if (d > radiusM) {
@@ -189,13 +222,18 @@ export function passesNear(point, tracks, radiusM) {
             current = null;
             continue;
         }
+        const span = piece.b[2] - piece.a[2];
+        // Tangente au rayon (jamais vraiment dedans) : un instant, durée nulle.
+        const enterT = piece.a[2] + (uIn ?? u) * span;
+        const exitT = piece.a[2] + (uOut ?? u) * span;
         if (!continues) {
             if (current) passes.push(current);
-            current = { trackId: piece.trackId, segment: piece.segment, start: piece.a[2], end: piece.b[2], minD: d, pieces: [] };
+            current = { trackId: piece.trackId, segment: piece.segment, start: enterT, end: exitT, minD: d, dwellS: 0, pieces: [] };
         }
         const t = piece.a[2] + u * (piece.b[2] - piece.a[2]);
         current.pieces.push({ k: piece.k, d, u, t, lon: piece.a[0] + u * (piece.b[0] - piece.a[0]), lat: piece.a[1] + u * (piece.b[1] - piece.a[1]) });
-        current.end = piece.b[2];
+        current.end = exitT;
+        current.dwellS += Math.max(0, exitT - enterT);
         current.minD = Math.min(current.minD, d);
         current.lastK = piece.k;
     }
@@ -284,7 +322,7 @@ export function matchStopsToTracks(reconstructed, tracks, offsetMin,
             for (const pass of passesNear([stop.lon, stop.lat], tracks, radiusM)) {
                 const closest = pass.pieces.reduce((a, b) => (b.d < a.d ? b : a));
                 if (localClock(closest.t, offsetMin).date !== day.date) continue;
-                const dwell = pass.end - pass.start;
+                const dwell = pass.dwellS;
                 if (!best || dwell > best.dwell + 1e-9 || (Math.abs(dwell - best.dwell) <= 1e-9 && pass.minD < best.pass.minD)) {
                     best = { pass, dwell };
                 }
