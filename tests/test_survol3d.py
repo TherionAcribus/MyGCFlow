@@ -108,7 +108,7 @@ class Survol3dPageTest(_Base):
 
     def test_parcours_page_offers_the_3d_view(self):
         html = self.client.get("/parcours").get_data(as_text=True)
-        self.assertIn('id="btnParcours3d"', html)
+        self.assertIn('id="parcoursViewSwitchToolbar"', html)
         # Réglages 3D contextuels (réorganisation ergonomique, lot 1) :
         # caméra dans Animation › Caméra, cartes dans Style › Cartes,
         # préparation de l'aperçu dans Animation › Rythme — et les blocs 2D

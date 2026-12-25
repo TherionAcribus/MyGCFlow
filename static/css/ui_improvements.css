@@ -5151,36 +5151,58 @@ body[data-mode="parcours"] .rhythm-rate-field {
     min-width: 14rem;
 }
 
-/* Réalignement du regard en vue 3D : pilule posée là où la bascule se tient
-   au repos (masquée pendant la lecture), décalée des boutons de navigation
-   de la carte 3D comme elle. Visible seulement quand le regard est pivoté
-   (parcours_3d.js) — interface écran, jamais dans la vidéo. */
-.parcours-3d-realign {
+/* Regard personnalisé en vue 3D : état persistant au-dessus de la bascule
+   2D/3D et des boutons de navigation, puisque l'écart survit à l'arrêt de
+   l'aperçu et sera repris par l'export. Le libellé porte l'état, le bouton
+   segmenté porte l'action — la pilule entière ne doit pas sembler cliquable. */
+.parcours-3d-look {
     position: absolute;
     left: 3.1rem;
-    bottom: 0.6rem;
+    bottom: 3.2rem;
     z-index: 6;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 2.2rem;
-    height: 2.2rem;
-    padding: 0;
-    border: 0;
+    gap: 2px;
+    max-width: min(22rem, calc(100% - 6rem));
+    padding: 3px;
     border-radius: 999px;
     background: var(--tblr-bg-surface, #fff);
     color: var(--tblr-body-color, inherit);
-    font-size: 1.15rem;
+    font-size: 0.8125rem;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.parcours-3d-look-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.3rem 0.45rem 0.3rem 0.65rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.parcours-3d-look-realign {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.65rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.12);
+    color: var(--tblr-primary, #0072c6);
+    font-weight: 600;
+    font-size: inherit;
+    line-height: 1.2;
+    white-space: nowrap;
     cursor: pointer;
 }
-.parcours-3d-realign:hover { background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.15); }
-.parcours-3d-realign:focus-visible {
+.parcours-3d-look-realign:hover { background: rgba(var(--tblr-primary-rgb, 0, 114, 198), 0.2); }
+.parcours-3d-look-realign:focus-visible {
     outline: 2px solid var(--tblr-primary, #0072c6);
     outline-offset: 2px;
 }
-/* Le display inline-flex ci-dessus primerait sinon sur l'attribut hidden. */
-.parcours-3d-realign[hidden] { display: none; }
+/* Le display flex ci-dessus primerait sinon sur l'attribut hidden. */
+.parcours-3d-look[hidden] { display: none; }
 
 /* Chargement de la vue 3D (lot 8C.2) : pilule flottante centrée en bas de
    la carte, dans le langage du rappel des filtres actifs (surface du

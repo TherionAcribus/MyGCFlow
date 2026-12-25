@@ -1814,9 +1814,11 @@ export function createParcours3d(deps) {
     }
 
     // Réalignement du regard sur le trajet : double-clic sur la carte ou
-    // bouton posé dessus — le double-clic ne se devine pas, le bouton paraît
-    // dès que le regard est pivoté, pendant la lecture (pause comprise) et
-    // hors enregistrement (le regard n'y est de toute façon pas appliqué).
+    // bouton de la pilule — le double-clic ne se devine pas. L'écart survit
+    // à l'arrêt de l'aperçu et part en export tant que la vue reste ouverte :
+    // la pilule reste donc visible au repos, pas seulement pendant la lecture.
+    // Pendant l'enregistrement elle se retire : le geste y est coupé et la
+    // carte doit rester nette (l'écart, lui, continue d'être filmé).
     function realignLook() {
         if (!look.bearing && !look.pitch) return;
         look = { bearing: 0, pitch: 0 };
@@ -1827,11 +1829,22 @@ export function createParcours3d(deps) {
     }
 
     function syncRealignButton() {
-        const button = el('btnParcours3dRealign');
-        if (!button) return;
-        const show = active && lookPlaybackRunning() && !deps.isRecording?.() && (look.bearing !== 0 || look.pitch !== 0);
-        // Appelée à chaque image de la lecture : n'écrire qu'au changement.
-        if (button.hidden !== !show) button.hidden = !show;
+        const customized = look.bearing !== 0 || look.pitch !== 0;
+        const notice = el('parcours3dLookNotice');
+        if (notice) {
+            const show = active && customized && !deps.isRecording?.();
+            // Appelée à chaque image de la lecture : n'écrire qu'au changement.
+            if (notice.hidden !== !show) notice.hidden = !show;
+        }
+        // Même état rappelé dans l'onglet Export : la pilule de la carte ne
+        // suffit pas à qui règle la vidéo sans regarder l'aperçu. Pas de
+        // condition d'enregistrement ici — pendant l'export le panneau n'est
+        // plus le centre d'attention, et la pilule est de toute façon masquée.
+        const exportNotice = el('parcours3dLookExportNotice');
+        if (exportNotice) {
+            const showExport = active && customized;
+            if (exportNotice.hidden !== !showExport) exportNotice.hidden = !showExport;
+        }
     }
 
     function onLookDblclick(event) {
@@ -2560,6 +2573,10 @@ export function createParcours3d(deps) {
         }
         // Réalignement du regard : doublon visible du double-clic.
         el('btnParcours3dRealign')?.addEventListener('click', (event) => {
+            blurForPointer(event);
+            realignLook();
+        });
+        el('btnParcours3dLookExportRealign')?.addEventListener('click', (event) => {
             blurForPointer(event);
             realignLook();
         });

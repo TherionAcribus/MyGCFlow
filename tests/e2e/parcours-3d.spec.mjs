@@ -2164,7 +2164,7 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
-  test('réalignement du regard : le bouton visible paraît au pivot et réaligne au clic', async ({ page, request }) => {
+  test('réalignement du regard : indication persistante au repos et rappel dans l’export', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);
     await createWeekend(request);
@@ -2175,6 +2175,7 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
     const realign = page.locator('#btnParcours3dRealign');
+    const lookNotice = page.locator('#parcours3dLookNotice');
     const look = async () => (await view3d(page)).look;
 
     // Lecture : le regard part aligné, le bouton est masqué.
@@ -2192,16 +2193,20 @@ test.describe('page Parcours, vue 3D', () => {
     for (let i = 1; i <= 6; i++) await page.mouse.move(cx + i * 25, cy, { steps: 2 });
     await page.mouse.up();
     await expect.poll(async () => (await look())?.bearing ?? 0, { timeout: 10_000 }).toBeGreaterThan(10);
+    await expect(lookNotice).toBeVisible();
+    await expect(lookNotice).toContainText('Caméra personnalisée');
     await expect(realign).toBeVisible();
+    await expect(realign).toContainText('Réaligner');
     // Le glisser du regard n'est pas une reprise de main sur la caméra 2D :
     // aucun bouton « Reprendre le suivi » ne paraît en vue 3D.
     await page.waitForTimeout(400);
     await expect(page.locator('.parcours-camera-resume')).toHaveCount(0);
 
-    // Clic : regard réaligné comme au double-clic, bouton disparu.
+    // Clic : regard réaligné comme au double-clic, indication disparue.
     await realign.click();
     await expect.poll(async () => (await look())?.bearing ?? 99, { timeout: 10_000 }).toBe(0);
     expect((await look()).pitch).toBe(0);
+    await expect(lookNotice).toBeHidden();
     await expect(realign).toBeHidden();
 
     // En pause, même service : le bouton accompagne le pivot interactif de
@@ -2222,10 +2227,28 @@ test.describe('page Parcours, vue 3D', () => {
     await page.mouse.up();
     await expect.poll(async () => (await look())?.bearing ?? 0, { timeout: 10_000 }).toBeGreaterThan(10);
     await expect(realign).toBeVisible();
-    // Arrêt de la lecture : l'aperçu interactif est clos, le bouton se retire.
+    // Arrêt de la lecture : l'aperçu interactif est clos, mais le regard est
+    // conservé pour la lecture suivante et pour l'export — l'indication doit
+    // donc rester, avec son action de réalignement.
     await page.locator('#btnQuickStop').click();
     await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
-    await expect(realign).toBeHidden();
+    await expect(lookNotice).toBeVisible();
+    await expect(realign).toBeVisible();
+
+    // L'onglet Export le rappelle aussi explicitement : sans cet avertissement,
+    // la vidéo partirait avec une caméra pivotée sans que l'utilisateur s'en
+    // souvienne. Son action réaligne le même état et referme les deux signaux.
+    await page.locator('#mainTabs a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    const exportNotice = page.locator('#parcours3dLookExportNotice');
+    await expect(exportNotice).toBeVisible();
+    await expect(exportNotice).toContainText('Caméra personnalisée');
+    await expect(exportNotice).toContainText('La vidéo utilisera le regard pivoté');
+    await page.locator('#btnParcours3dLookExportRealign').click();
+    await expect.poll(async () => (await look())?.bearing ?? 99, { timeout: 10_000 }).toBe(0);
+    expect((await look()).pitch).toBe(0);
+    await expect(exportNotice).toBeHidden();
+    await expect(lookNotice).toBeHidden();
     expect(errors).toEqual([]);
   });
 

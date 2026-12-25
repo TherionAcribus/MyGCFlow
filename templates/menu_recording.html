@@ -2,6 +2,23 @@
 {# Récapitulatif avant export : durée, mode, définition, musique, destination.
    Rempli par updateExportSummary (ui.js) à chaque changement de réglage. #}
 <p class="export-summary form-hint text-muted border rounded px-3 py-2 mb-3" id="exportSummary" aria-live="polite"></p>
+{% if mode == 'parcours' %}
+{# Vue 3D : le regard pivoté dans l'aperçu est conservé et appliqué à la
+   vidéo tant que la vue reste ouverte. Rappel explicite avant export, avec
+   la même action de réalignement que la pilule posée sur la carte
+   (parcours_3d.js). #}
+<div id="parcours3dLookExportNotice" class="alert alert-warning py-2 px-3 mb-3 small" hidden>
+    <div class="d-flex align-items-center gap-2">
+        <div class="flex-fill" role="status">
+            <strong class="d-block">{{ _('Caméra personnalisée') }}</strong>
+            <span>{{ _('La vidéo utilisera le regard pivoté dans la vue 3D.') }}</span>
+        </div>
+        <button type="button" id="btnParcours3dLookExportRealign" class="btn btn-sm btn-outline-primary flex-shrink-0">
+            <i class="ti ti-viewfinder me-1" aria-hidden="true"></i>{{ _('Réaligner') }}
+        </button>
+    </div>
+</div>
+{% endif %}
 <p class="form-hint text-muted mb-2">
     <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{{ _("Réglages d'export") }}{{ global_scope_badge() }}
     <span class="d-block mt-1">{{ _("Enregistrés automatiquement avec les préférences de l'application, pas dans le thème.") }}</span>

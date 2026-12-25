@@ -120,17 +120,22 @@
                             </ul>
                         </div>
                     </div>
-                    <!-- Réalignement du regard (parcours_3d.js) : visible pendant
-                         la lecture en vue 3D quand le regard a été pivoté par
-                         glisser — doublon visible du double-clic, qui ne se
-                         devine pas. Interface écran seulement : jamais dans la
-                         vidéo (masqué pendant l'enregistrement — l'écart du
-                         regard, lui, y est appliqué). -->
-                    <button type="button" id="btnParcours3dRealign" class="parcours-3d-realign" hidden
-                            aria-label="{{ _('Réaligner le regard sur le trajet') }}"
-                            title="{{ _('Réaligner le regard sur le trajet') }}">
-                        <i class="ti ti-viewfinder" aria-hidden="true"></i>
-                    </button>
+                    <!-- Regard personnalisé (parcours_3d.js) : l'écart pivoté par
+                         glisser est conservé d'une lecture à l'autre et utilisé
+                         par l'export tant que la vue 3D reste ouverte. La pilule
+                         le rappelle donc aussi au repos — pas seulement pendant
+                         la lecture — avec le réalignement visible en doublon du
+                         double-clic. Interface écran seulement : masquée pendant
+                         l'enregistrement et ignorée du repli html2canvas. -->
+                    <div id="parcours3dLookNotice" class="parcours-3d-look" hidden>
+                        <span class="parcours-3d-look-label" role="status">
+                            <i class="ti ti-camera" aria-hidden="true"></i>{{ _('Caméra personnalisée') }}
+                        </span>
+                        <button type="button" id="btnParcours3dRealign" class="parcours-3d-look-realign"
+                                title="{{ _('Réaligner le regard sur le trajet') }}">
+                            <i class="ti ti-viewfinder" aria-hidden="true"></i><span>{{ _('Réaligner') }}</span>
+                        </button>
+                    </div>
                     <!-- Chargement de la vue 3D (parcours_3d.js, lot 8C.2) :
                          indication flottante non bloquante, montrée seulement
                          si l'ouverture dépasse un court délai — la carte reste

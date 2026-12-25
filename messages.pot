@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 09:35+0100\n"
+"POT-Creation-Date: 2026-12-25 09:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -835,7 +835,7 @@ msgstr ""
 msgid "Paramètres"
 msgstr ""
 
-#: static/js/stats_page_exports.js:180 templates/app.html:333
+#: static/js/stats_page_exports.js:180 templates/app.html:338
 #: templates/guide.html:47 templates/guide.html:107 templates/guide.html:129
 #: templates/guide.html:157 templates/guide.html:177
 #: templates/menu_animation.html:90 templates/menu_animation.html:120
@@ -845,14 +845,14 @@ msgstr ""
 msgid "Données"
 msgstr ""
 
-#: templates/app.html:334 templates/guide.html:50 templates/guide.html:112
+#: templates/app.html:339 templates/guide.html:50 templates/guide.html:112
 #: templates/guide.html:129 templates/guide.html:207 templates/guide.html:209
 #: templates/guide.html:656 templates/menu_names.html:32
 #: test_translations.py:31
 msgid "Style"
 msgstr ""
 
-#: templates/app.html:335 test_translations.py:32
+#: templates/app.html:340 test_translations.py:32
 msgid "Animation"
 msgstr ""
 
@@ -1966,7 +1966,7 @@ msgstr ""
 msgid "Import en cours"
 msgstr ""
 
-#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:262
+#: static/js/bdd.js:560 static/js/bdd.js:573 templates/app.html:267
 msgid "Analyse du fichier GPX en cours..."
 msgstr ""
 
@@ -2367,7 +2367,7 @@ msgstr ""
 msgid "Contours des zones indisponibles."
 msgstr ""
 
-#: static/js/chart_echarts.mjs:2364 templates/app.html:151
+#: static/js/chart_echarts.mjs:2364 templates/app.html:156
 msgid "Chargement de la carte…"
 msgstr ""
 
@@ -6619,7 +6619,7 @@ msgstr ""
 #: static/js/images_ui.js:999 static/js/images_ui.js:1003
 #: static/js/images_ui.js:1035 static/js/images_ui.js:1037
 #: static/js/images_ui.js:1194 static/js/images_ui.js:1990
-#: static/js/images_ui.js:1995 templates/app.html:337 templates/guide.html:59
+#: static/js/images_ui.js:1995 templates/app.html:342 templates/guide.html:59
 #: templates/guide.html:129 templates/guide.html:433 templates/guide.html:435
 #: templates/menu_images.html:32
 msgid "Images"
@@ -7996,7 +7996,7 @@ msgid ""
 msgstr ""
 
 #: static/js/parcours_3d.js:1124 static/js/parcours_3d.js:1560
-#: static/js/parcours_3d.js:2447 static/js/parcours_3d.js:2551
+#: static/js/parcours_3d.js:2460 static/js/parcours_3d.js:2564
 #: static/js/ui.js:7747
 msgid "Vue 3D"
 msgstr ""
@@ -8068,39 +8068,39 @@ msgstr ""
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr ""
 
-#: static/js/parcours_3d.js:2159 templates/menu_style.html:258
+#: static/js/parcours_3d.js:2172 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr ""
 
-#: static/js/parcours_3d.js:2160 templates/menu_style.html:142
+#: static/js/parcours_3d.js:2173 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr ""
 
-#: static/js/parcours_3d.js:2162
+#: static/js/parcours_3d.js:2175
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr ""
 
-#: static/js/parcours_3d.js:2300
+#: static/js/parcours_3d.js:2313
 msgid "non repris en 3D"
 msgstr ""
 
-#: static/js/parcours_3d.js:2390
+#: static/js/parcours_3d.js:2403
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr ""
 
-#: static/js/parcours_3d.js:2391 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:2404 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr ""
 
-#: static/js/parcours_3d.js:2447
+#: static/js/parcours_3d.js:2460
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr ""
 
-#: static/js/parcours_3d.js:2551
+#: static/js/parcours_3d.js:2564
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr ""
 
@@ -8504,7 +8504,7 @@ msgstr ""
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
 #: static/js/stats_page_video.js:1935 static/js/ui.js:1159
-#: templates/app.html:377 templates/app.html:378 templates/guide.html:139
+#: templates/app.html:382 templates/app.html:383 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
 #: templates/menu_photos_parcours.html:26
@@ -9191,8 +9191,8 @@ msgid "Dupliquer le parcours"
 msgstr ""
 
 #: static/js/parcours_list.mjs:197 static/js/profiles.js:1040
-#: static/js/stats_page_cards.js:463 templates/app.html:368
-#: templates/app.html:369 templates/guide.html:139 templates/guide.html:348
+#: static/js/stats_page_cards.js:463 templates/app.html:373
+#: templates/app.html:374 templates/guide.html:139 templates/guide.html:348
 #: templates/guide.html:354 templates/guide.html:588 templates/guide.html:766
 #: templates/guide.html:859 templates/menu_animation.html:51
 #: templates/menu_data.html:271 templates/menu_data.html:427
@@ -11040,7 +11040,7 @@ msgid ""
 "date connues"
 msgstr ""
 
-#: static/js/poses_data.js:217 templates/app.html:216
+#: static/js/poses_data.js:217 templates/app.html:221
 msgid "Aucune cache posée trouvée dans vos logs importés"
 msgstr ""
 
@@ -13975,7 +13975,7 @@ msgstr ""
 msgid "Caches par heure"
 msgstr ""
 
-#: static/js/stats_panels.js:1554 templates/app.html:339
+#: static/js/stats_panels.js:1554 templates/app.html:344
 #: templates/guide.html:750 templates/menu_stats.html:240
 msgid "Photos"
 msgstr ""
@@ -16265,15 +16265,15 @@ msgstr ""
 msgid "Tout effacer"
 msgstr ""
 
-#: templates/app.html:98 templates/app.html:356
+#: templates/app.html:98 templates/app.html:361
 msgid "Vue de la carte"
 msgstr ""
 
-#: templates/app.html:100 templates/app.html:358
+#: templates/app.html:100 templates/app.html:363
 msgid "Carte à plat, pour préparer et ajuster le parcours"
 msgstr ""
 
-#: templates/app.html:102 templates/app.html:360
+#: templates/app.html:102 templates/app.html:365
 msgid "Vue 3D : le parcours sur le relief"
 msgstr ""
 
@@ -16298,214 +16298,222 @@ msgstr ""
 msgid "Export vidéo"
 msgstr ""
 
-#: templates/app.html:130 templates/app.html:131
+#: templates/app.html:132 templates/menu_recording.html:13
+msgid "Caméra personnalisée"
+msgstr ""
+
+#: templates/app.html:135
 msgid "Réaligner le regard sur le trajet"
 msgstr ""
 
-#: templates/app.html:142
+#: templates/app.html:136 templates/menu_recording.html:17
+msgid "Réaligner"
+msgstr ""
+
+#: templates/app.html:147
 msgid "Chargement de la carte 3D…"
 msgstr ""
 
-#: templates/app.html:162 templates/app.html:163
+#: templates/app.html:167 templates/app.html:168
 #: templates/menu_data_evolution.html:116 templates/menu_data_poses.html:43
 msgid "Prévisualiser l'animation"
 msgstr ""
 
-#: templates/app.html:167 templates/app.html:168
+#: templates/app.html:172 templates/app.html:173
 msgid "Exporter la vidéo"
 msgstr ""
 
-#: templates/app.html:172 templates/app.html:173
+#: templates/app.html:177 templates/app.html:178
 msgid "Pause / Reprendre"
 msgstr ""
 
-#: templates/app.html:177 templates/app.html:178
+#: templates/app.html:182 templates/app.html:183
 msgid "Arrêter l'animation"
 msgstr ""
 
-#: templates/app.html:185 templates/app.html:186 templates/app.html:409
-#: templates/app.html:410 templates/guide.html:359 templates/guide.html:366
+#: templates/app.html:190 templates/app.html:191 templates/app.html:414
+#: templates/app.html:415 templates/guide.html:359 templates/guide.html:366
 msgid "Barre de chronologie"
 msgstr ""
 
-#: templates/app.html:192 templates/app.html:193
+#: templates/app.html:197 templates/app.html:198
 msgid "Quitter le plein écran"
 msgstr ""
 
-#: templates/app.html:206
+#: templates/app.html:211
 msgid "Importez un ou plusieurs exports CSV des caches d'une zone pour commencer"
 msgstr ""
 
-#: templates/app.html:208
+#: templates/app.html:213
 msgid "Sélectionner des exports CSV"
 msgstr ""
 
-#: templates/app.html:210 templates/menu_data_evolution.html:79
+#: templates/app.html:215 templates/menu_data_evolution.html:79
 #: templates/menu_data_parcours.html:179 templates/menu_photos_parcours.html:30
 msgid "ou glissez-déposez vos fichiers n'importe où sur la page"
 msgstr ""
 
-#: templates/app.html:211
+#: templates/app.html:216
 msgid "Revenir au mode principal (mes géocaches)"
 msgstr ""
 
-#: templates/app.html:218
+#: templates/app.html:223
 msgid "Importer mes logs"
 msgstr ""
 
-#: templates/app.html:220
+#: templates/app.html:225
 msgid ""
 "La carte « Mes logs » de la page Mes Géocaches collecte vos caches posées"
 " et tous leurs logs."
 msgstr ""
 
-#: templates/app.html:229
+#: templates/app.html:234
 msgid ""
 "Créez un parcours dans l'onglet Données : une journée ou des vacances de "
 "vos trouvailles"
 msgstr ""
 
-#: templates/app.html:232
+#: templates/app.html:237
 msgid "Créer un parcours"
 msgstr ""
 
-#: templates/app.html:236
+#: templates/app.html:241
 msgid "Changer les dates"
 msgstr ""
 
-#: templates/app.html:242 templates/guide.html:716
+#: templates/app.html:247 templates/guide.html:716
 #: templates/menu_data_parcours.html:47
 msgid "Suggestions"
 msgstr ""
 
-#: templates/app.html:245
+#: templates/app.html:250
 msgid ""
 "Un parcours sans trouvaille ne se joue pas : choisissez des dates où vous"
 " avez trouvé des caches."
 msgstr ""
 
-#: templates/app.html:250
+#: templates/app.html:255
 msgid "Chargez votre fichier .gpx pour commencer"
 msgstr ""
 
-#: templates/app.html:252 templates/guide.html:177 templates/menu_data.html:40
+#: templates/app.html:257 templates/guide.html:177 templates/menu_data.html:40
 msgid "Sélectionner et charger un fichier .gpx"
 msgstr ""
 
-#: templates/app.html:257
+#: templates/app.html:262
 msgid "Comment obtenir mon fichier .gpx ?"
 msgstr ""
 
-#: templates/app.html:268 templates/menu_data.html:55
+#: templates/app.html:273 templates/menu_data.html:55
 msgid "ou glissez-déposez votre fichier n'importe où sur la page"
 msgstr ""
 
-#: templates/app.html:281
+#: templates/app.html:286
 msgid "Chronologie de l'animation"
 msgstr ""
 
-#: templates/app.html:289
+#: templates/app.html:294
 msgid "Style de la barre de chronologie"
 msgstr ""
 
-#: templates/app.html:291 templates/app.html:292
+#: templates/app.html:296 templates/app.html:297
 msgid "Barre simple"
 msgstr ""
 
-#: templates/app.html:296
+#: templates/app.html:301
 msgid "Histogramme des poses et archivages"
 msgstr ""
 
-#: templates/app.html:296
+#: templates/app.html:301
 msgid "Histogramme des logs reçus"
 msgstr ""
 
-#: templates/app.html:296
+#: templates/app.html:301
 msgid "Histogramme des étapes"
 msgstr ""
 
-#: templates/app.html:296
+#: templates/app.html:301
 msgid "Histogramme des trouvailles"
 msgstr ""
 
-#: templates/app.html:302 templates/menu_stats.html:514
+#: templates/app.html:307 templates/menu_stats.html:514
 msgid "Courbe des caches actives"
 msgstr ""
 
-#: templates/app.html:302
+#: templates/app.html:307
 msgid "Courbe des trouvailles reçues"
 msgstr ""
 
-#: templates/app.html:302
+#: templates/app.html:307
 msgid "Courbe de progression"
 msgstr ""
 
-#: templates/app.html:323
+#: templates/app.html:328
 msgid "Redimensionner la carte"
 msgstr ""
 
-#: templates/app.html:335 templates/guide.html:53 templates/guide.html:117
+#: templates/app.html:340 templates/guide.html:53 templates/guide.html:117
 #: templates/guide.html:129 templates/guide.html:278 templates/guide.html:280
 #: templates/guide.html:756
 msgid "Animation & vidéo"
 msgstr ""
 
-#: templates/app.html:336 templates/guide.html:56 templates/guide.html:129
+#: templates/app.html:341 templates/guide.html:56 templates/guide.html:129
 #: templates/guide.html:385 templates/guide.html:387
 msgid "Stats"
 msgstr ""
 
-#: templates/app.html:342 templates/guide.html:62 templates/guide.html:129
+#: templates/app.html:347 templates/guide.html:62 templates/guide.html:129
 #: templates/guide.html:471 templates/guide.html:477
 msgid "Zones"
 msgstr ""
 
-#: templates/app.html:344 templates/guide.html:65 templates/guide.html:129
+#: templates/app.html:349 templates/guide.html:65 templates/guide.html:129
 #: templates/guide.html:506 templates/guide.html:508
 msgid "Préférences"
 msgstr ""
 
-#: templates/app.html:344 templates/menu_informations.html:10
+#: templates/app.html:349 templates/menu_informations.html:10
 msgid "Réglages"
 msgstr ""
 
-#: templates/app.html:364 templates/app.html:365 templates/guide.html:139
+#: templates/app.html:369 templates/app.html:370 templates/guide.html:139
 #: templates/guide.html:347 templates/guide.html:354
 #: templates/menu_animation.html:48 templates/menu_data.html:454
 msgid "Prévisualiser"
 msgstr ""
 
-#: templates/app.html:372 templates/app.html:373 templates/app.html:374
+#: templates/app.html:377 templates/app.html:378 templates/app.html:379
 #: templates/guide.html:139 templates/guide.html:349
 #: templates/menu_animation.html:57 templates/menu_animation.html:58
 msgid "Pause"
 msgstr ""
 
-#: templates/app.html:373 templates/menu_animation.html:57
+#: templates/app.html:378 templates/menu_animation.html:57
 msgid "Continuer"
 msgstr ""
 
-#: templates/app.html:385
+#: templates/app.html:390
 msgid "Disposition carte / réglages"
 msgstr ""
 
-#: templates/app.html:387 templates/app.html:388
+#: templates/app.html:392 templates/app.html:393
 msgid "Grande carte"
 msgstr ""
 
-#: templates/app.html:392 templates/app.html:393
+#: templates/app.html:397 templates/app.html:398
 msgid "Disposition équilibrée"
 msgstr ""
 
-#: templates/app.html:397 templates/app.html:398
+#: templates/app.html:402 templates/app.html:403
 msgid "Grands réglages"
 msgstr ""
 
-#: templates/app.html:402 templates/app.html:403
+#: templates/app.html:407 templates/app.html:408
 msgid "Panneau latéral"
 msgstr ""
 
-#: templates/app.html:419 templates/app.html:420 templates/guide.html:350
+#: templates/app.html:424 templates/app.html:425 templates/guide.html:350
 msgid "Plein écran"
 msgstr ""
 
@@ -17605,11 +17613,11 @@ msgid ""
 "musique et destination. Choisissez d'abord le"
 msgstr ""
 
-#: templates/guide.html:332 templates/menu_recording.html:20
+#: templates/guide.html:332 templates/menu_recording.html:37
 msgid "Mode d'export"
 msgstr ""
 
-#: templates/guide.html:334 templates/menu_recording.html:24
+#: templates/guide.html:334 templates/menu_recording.html:41
 msgid "Capture rapide (.webm)"
 msgstr ""
 
@@ -17617,7 +17625,7 @@ msgstr ""
 msgid "rapide et léger, directement dans le navigateur."
 msgstr ""
 
-#: templates/guide.html:335 templates/menu_recording.html:25
+#: templates/guide.html:335 templates/menu_recording.html:42
 msgid "Rendu image par image (ffmpeg)"
 msgstr ""
 
@@ -17629,7 +17637,7 @@ msgstr ""
 msgid "Ajustez ensuite la"
 msgstr ""
 
-#: templates/guide.html:337 templates/menu_recording.html:38
+#: templates/guide.html:337 templates/menu_recording.html:55
 msgid "Résolution de sortie"
 msgstr ""
 
@@ -17639,7 +17647,7 @@ msgid ""
 "cadrage) et les"
 msgstr ""
 
-#: templates/guide.html:337 templates/menu_recording.html:54
+#: templates/guide.html:337 templates/menu_recording.html:71
 #: templates/menu_stats.html:415 templates/stats_page.html:118
 #: templates/stats_page.html:525
 msgid "Couleurs"
@@ -17655,7 +17663,7 @@ msgstr ""
 msgid "En capture rapide, le préréglage"
 msgstr ""
 
-#: templates/guide.html:338 templates/menu_recording.html:68
+#: templates/guide.html:338 templates/menu_recording.html:85
 msgid "Qualité vidéo"
 msgstr ""
 
@@ -17663,7 +17671,7 @@ msgstr ""
 msgid "(Économique, Standard, Fluide) règle FPS et bitrate d'un coup ; les"
 msgstr ""
 
-#: templates/guide.html:338 templates/menu_recording.html:78
+#: templates/guide.html:338 templates/menu_recording.html:95
 msgid "Réglages avancés"
 msgstr ""
 
@@ -17673,7 +17681,7 @@ msgid ""
 "facteur d'échelle, codec VP9/VP8/H.264). Cochez"
 msgstr ""
 
-#: templates/guide.html:338 templates/menu_recording.html:134
+#: templates/guide.html:338 templates/menu_recording.html:151
 msgid "Normaliser la vitesse"
 msgstr ""
 
@@ -17685,7 +17693,7 @@ msgstr ""
 msgid "La vidéo est enregistrée dans le dossier Vidéos sous le"
 msgstr ""
 
-#: templates/guide.html:338 templates/menu_recording.html:144
+#: templates/guide.html:338 templates/menu_recording.html:161
 msgid "Nom du fichier"
 msgstr ""
 
@@ -17700,7 +17708,7 @@ msgstr ""
 msgid "Pour enregistrer vos vidéos ailleurs, changez le"
 msgstr ""
 
-#: templates/guide.html:338 templates/menu_recording.html:154
+#: templates/guide.html:338 templates/menu_recording.html:171
 msgid "Dossier des vidéos"
 msgstr ""
 
@@ -17824,8 +17832,8 @@ msgid ""
 "une copie. Vous la retrouvez ensuite dans la section"
 msgstr ""
 
-#: templates/guide.html:371 templates/menu_recording.html:173
-#: templates/menu_recording.html:177
+#: templates/guide.html:371 templates/menu_recording.html:190
+#: templates/menu_recording.html:194
 msgid "Dernières vidéos"
 msgstr ""
 
@@ -17840,7 +17848,7 @@ msgid ""
 "la Corbeille."
 msgstr ""
 
-#: templates/guide.html:374 templates/menu_recording.html:193
+#: templates/guide.html:374 templates/menu_recording.html:210
 msgid "Ouvrir le dossier vidéo"
 msgstr ""
 
@@ -17848,7 +17856,7 @@ msgstr ""
 msgid "accède au dossier contenant vos vidéos."
 msgstr ""
 
-#: templates/guide.html:375 templates/menu_recording.html:189
+#: templates/guide.html:375 templates/menu_recording.html:206
 msgid "Supprimer les images de capture inutilisées"
 msgstr ""
 
@@ -19900,7 +19908,7 @@ msgid "Filtre"
 msgstr ""
 
 #: templates/menu_animation.html:111 templates/menu_animation.html:133
-#: templates/menu_recording.html:73
+#: templates/menu_recording.html:90
 msgid "Personnalisée"
 msgstr ""
 
@@ -24106,60 +24114,64 @@ msgid ""
 "disparaître : onglet Données."
 msgstr ""
 
-#: templates/menu_recording.html:6
+#: templates/menu_recording.html:14
+msgid "La vidéo utilisera le regard pivoté dans la vue 3D."
+msgstr ""
+
+#: templates/menu_recording.html:23
 msgid "Réglages d'export"
 msgstr ""
 
-#: templates/menu_recording.html:7
+#: templates/menu_recording.html:24
 msgid ""
 "Enregistrés automatiquement avec les préférences de l'application, pas "
 "dans le thème."
 msgstr ""
 
-#: templates/menu_recording.html:21
+#: templates/menu_recording.html:38
 msgid ""
 "Capture rapide : enregistrement direct en WebM dans le navigateur, rapide"
 " et léger. Rendu image par image : capture d'images puis assemblage par "
 "l'application, plus régulier mais plus lent"
 msgstr ""
 
-#: templates/menu_recording.html:33
+#: templates/menu_recording.html:50
 msgid ""
 "La vue 3D impose le rendu image par image : chaque image attend que les "
 "tuiles de la carte soient complètes. Votre choix est conservé pour la vue"
 " 2D."
 msgstr ""
 
-#: templates/menu_recording.html:39
+#: templates/menu_recording.html:56
 msgid ""
 "La carte est redessinée à cette finesse pendant la capture : tuiles plus "
 "détaillées, traits et textes plus nets. Le cadrage ne change pas. Plus la"
 " résolution est haute, plus la capture est lente."
 msgstr ""
 
-#: templates/menu_recording.html:42
+#: templates/menu_recording.html:59
 msgid "Taille de la fenêtre"
 msgstr ""
 
-#: templates/menu_recording.html:43
+#: templates/menu_recording.html:60
 msgid "1080p (Full HD)"
 msgstr ""
 
-#: templates/menu_recording.html:44
+#: templates/menu_recording.html:61
 msgid "1440p (2K)"
 msgstr ""
 
-#: templates/menu_recording.html:45
+#: templates/menu_recording.html:62
 msgid "2160p (4K)"
 msgstr ""
 
-#: templates/menu_recording.html:47
+#: templates/menu_recording.html:64
 msgid ""
 "Vaut pour les deux modes d'enregistrement. La carte est redessinée plus "
 "finement, le cadrage ne change pas."
 msgstr ""
 
-#: templates/menu_recording.html:55
+#: templates/menu_recording.html:72
 #, python-format
 msgid ""
 "En 4:2:0, la résolution de couleur est divisée par deux : les points "
@@ -24168,179 +24180,179 @@ msgid ""
 "téléviseurs refusent de lire ces vidéos."
 msgstr ""
 
-#: templates/menu_recording.html:58
+#: templates/menu_recording.html:75
 msgid "Compatibilité maximale (4:2:0)"
 msgstr ""
 
-#: templates/menu_recording.html:59
+#: templates/menu_recording.html:76
 msgid "Fidélité des couleurs (4:4:4)"
 msgstr ""
 
-#: templates/menu_recording.html:61
+#: templates/menu_recording.html:78
 msgid "À changer seulement si les points colorés bavent sur fond sombre."
 msgstr ""
 
-#: templates/menu_recording.html:63
+#: templates/menu_recording.html:80
 msgid ""
 "Le 4:4:4 n'est pas lu par tous les appareils : certains téléviseurs, "
 "lecteurs matériels et Safari refuseront la vidéo. À réserver aux fichiers"
 " que vous gardez ou diffusez sur un ordinateur."
 msgstr ""
 
-#: templates/menu_recording.html:70
+#: templates/menu_recording.html:87
 msgid "Économique — 24 FPS / 4 Mbps"
 msgstr ""
 
-#: templates/menu_recording.html:71
+#: templates/menu_recording.html:88
 msgid "Standard — 30 FPS / 6 Mbps"
 msgstr ""
 
-#: templates/menu_recording.html:72
+#: templates/menu_recording.html:89
 msgid "Fluide — 60 FPS / 12 Mbps"
 msgstr ""
 
-#: templates/menu_recording.html:82
+#: templates/menu_recording.html:99
 msgid "FPS"
 msgstr ""
 
-#: templates/menu_recording.html:83
+#: templates/menu_recording.html:100
 msgid ""
 "Nombre d'images capturées par seconde. Les valeurs élevées demandent "
 "davantage de puissance ; à bitrate constant, elles ne doublent pas "
 "automatiquement la taille du fichier."
 msgstr ""
 
-#: templates/menu_recording.html:86
+#: templates/menu_recording.html:103
 msgid "Valeur autorisée : de 1 à 60 FPS."
 msgstr ""
 
-#: templates/menu_recording.html:87
+#: templates/menu_recording.html:104
 msgid "24 ou 30 FPS conviennent à la plupart des vidéos."
 msgstr ""
 
-#: templates/menu_recording.html:91
+#: templates/menu_recording.html:108
 msgid "Bitrate vidéo (Mbps)"
 msgstr ""
 
-#: templates/menu_recording.html:92
+#: templates/menu_recording.html:109
 msgid ""
 "Débit vidéo cible. Une valeur élevée améliore la netteté mais augmente "
 "directement la taille du fichier. La valeur réellement utilisée peut "
 "dépendre du navigateur et du codec."
 msgstr ""
 
-#: templates/menu_recording.html:95
+#: templates/menu_recording.html:112
 msgid "Valeur autorisée : de 1 à 30 Mbps."
 msgstr ""
 
-#: templates/menu_recording.html:96
+#: templates/menu_recording.html:113
 msgid "6 Mbps offrent un bon équilibre pour un usage courant."
 msgstr ""
 
-#: templates/menu_recording.html:100
+#: templates/menu_recording.html:117
 msgid "Ralentir par (x)"
 msgstr ""
 
-#: templates/menu_recording.html:101
+#: templates/menu_recording.html:118
 msgid ""
 "Ralentit la capture pour améliorer la qualité. 2 = capture 2x plus lente "
 "(plus de frames par seconde d'animation). La vidéo finale reste à vitesse"
 " normale si \"Normaliser la vitesse\" est activé."
 msgstr ""
 
-#: templates/menu_recording.html:104
+#: templates/menu_recording.html:121
 msgid "Valeur autorisée : un nombre entier de 1 à 20."
 msgstr ""
 
-#: templates/menu_recording.html:105
+#: templates/menu_recording.html:122
 msgid "x1 : aucun ralentissement ; x2 : capture deux fois plus lente."
 msgstr ""
 
-#: templates/menu_recording.html:109
+#: templates/menu_recording.html:126
 msgid "Facteur d'échelle (qualité)"
 msgstr ""
 
-#: templates/menu_recording.html:110
+#: templates/menu_recording.html:127
 msgid ""
 "Multiplicateur de résolution temporaire. 1.5 = 50% plus grande pendant "
 "l'enregistrement puis réduction. Améliore la netteté des détails fins "
 "sans changer la taille finale du fichier"
 msgstr ""
 
-#: templates/menu_recording.html:113
+#: templates/menu_recording.html:130
 msgid "Valeur autorisée : de 1 à 3, par pas de 0,25."
 msgstr ""
 
-#: templates/menu_recording.html:114
+#: templates/menu_recording.html:131
 msgid ""
 "1 : résolution normale ; 1,5 : suréchantillonnage à 150 % pour améliorer "
 "la netteté."
 msgstr ""
 
-#: templates/menu_recording.html:118
+#: templates/menu_recording.html:135
 msgid "Format vidéo"
 msgstr ""
 
-#: templates/menu_recording.html:119
+#: templates/menu_recording.html:136
 msgid ""
 "Codec de compression WebM. VP9 = meilleure qualité/compression, VP8 = "
 "compatible avec tous navigateurs, H.264 = format MP4 universel, WebM "
 "simple = fallback basique"
 msgstr ""
 
-#: templates/menu_recording.html:122
+#: templates/menu_recording.html:139
 msgid "VP9 (recommandé - haute qualité)"
 msgstr ""
 
-#: templates/menu_recording.html:123
+#: templates/menu_recording.html:140
 msgid "VP8 (compatible partout)"
 msgstr ""
 
-#: templates/menu_recording.html:124
+#: templates/menu_recording.html:141
 msgid "H.264 (format MP4)"
 msgstr ""
 
-#: templates/menu_recording.html:125
+#: templates/menu_recording.html:142
 msgid "WebM simple (fallback)"
 msgstr ""
 
-#: templates/menu_recording.html:135
+#: templates/menu_recording.html:152
 msgid ""
 "Si le ralentissement est > 1, ré-accélère la vidéo finale pour la ramener"
 " à vitesse normale. Désactiver pour conserver la vidéo au ralenti."
 msgstr ""
 
-#: templates/menu_recording.html:145
+#: templates/menu_recording.html:162
 msgid ""
 "Début du nom des vidéos produites. La date et l'heure de l'export sont "
 "ajoutées automatiquement : une vidéo existante n'est jamais écrasée."
 msgstr ""
 
-#: templates/menu_recording.html:158
+#: templates/menu_recording.html:175
 msgid "Modifier…"
 msgstr ""
 
-#: templates/menu_recording.html:160
+#: templates/menu_recording.html:177
 msgid "Dossier par défaut"
 msgstr ""
 
-#: templates/menu_recording.html:164
+#: templates/menu_recording.html:181
 msgid "Chemin du dossier des vidéos"
 msgstr ""
 
-#: templates/menu_recording.html:164
+#: templates/menu_recording.html:181
 msgid "Chemin complet du dossier"
 msgstr ""
 
-#: templates/menu_recording.html:165 templates/modal_evolution.html:19
+#: templates/menu_recording.html:182 templates/modal_evolution.html:19
 msgid "Valider"
 msgstr ""
 
-#: templates/menu_recording.html:178
+#: templates/menu_recording.html:195
 msgid "Aucune vidéo dans ce dossier pour l'instant."
 msgstr ""
 
-#: templates/menu_recording.html:188
+#: templates/menu_recording.html:205
 msgid ""
 "Supprime les images de capture restées dans le dossier temporaire, en "
 "général après un enregistrement interrompu. Sans effet sur les vidéos "
