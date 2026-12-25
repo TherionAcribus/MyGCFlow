@@ -137,9 +137,18 @@
                          manipulable, rien n'est voilé. Interface écran
                          seulement : masquée en lecture et en plein écran,
                          ignorée du repli html2canvas — jamais dans la vidéo. -->
-                    <div id="parcours3dLoading" class="parcours-3d-loading" role="status" hidden>
+                    <div id="parcours3dLoading" class="parcours-3d-pill parcours-3d-loading" role="status" hidden>
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                         <span>{{ _('Chargement de la carte 3D…') }}</span>
+                    </div>
+                    <!-- Ralentissement de la lecture 3D sur tuiles manquantes
+                         (parcours_3d.js) : pilule discrète et temporaire, montrée
+                         seulement après un court délai de freinage. Interface
+                         écran seulement : ignorée du repli html2canvas et jamais
+                         composée dans la vidéo. -->
+                    <div id="parcours3dStall" class="parcours-3d-pill parcours-3d-stall" role="status" hidden>
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>{{ _('Chargement de la carte…') }}</span>
                     </div>
                     {% endif %}
 

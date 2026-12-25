@@ -6169,7 +6169,7 @@ async function captureElement() {
                     // Interface écran uniquement : les pastilles de filtres
                     // actifs ne doivent pas se retrouver dans la vidéo.
                     ignoreElements: (node) => node?.id === 'activeFiltersBar' || node?.id === 'parcoursViewSwitch'
-                        || node?.id === 'parcours3dLoading',
+                        || node?.id === 'parcours3dLoading' || node?.id === 'parcours3dStall',
                     logging: false
                 };
 

@@ -5190,7 +5190,7 @@ body[data-mode="parcours"] .rhythm-rate-field {
    des filtres en bas à droite, le titre et la ligne d'infos en haut.
    Non bloquante (pointer-events: none) : la carte reste manipulable
    pendant l'ouverture, aucun voile. */
-.parcours-3d-loading {
+.parcours-3d-pill {
     position: absolute;
     left: 50%;
     bottom: 34px;
@@ -5212,7 +5212,15 @@ body[data-mode="parcours"] .rhythm-rate-field {
     pointer-events: none;
 }
 /* Le display flex ci-dessus primerait sinon sur l'attribut hidden. */
-.parcours-3d-loading[hidden] { display: none; }
+.parcours-3d-pill[hidden] { display: none; }
+/* Ralentissement de la lecture : même langage que l'indication d'ouverture,
+   en plus discret — elle explique le freinage sans détourner le regard du
+   survol. */
+.parcours-3d-stall {
+    padding: 4px 11px;
+    font-size: 0.75rem;
+    opacity: 0.9;
+}
 /* Lecture et plein écran : la carte doit montrer exactement ce que la
    vidéo contiendra — même régime que le rappel des filtres actifs. */
 #mapWithFrames[data-playback-state="running"] .parcours-3d-loading,

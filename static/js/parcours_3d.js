@@ -61,6 +61,10 @@ const OPENING_IDLE_CAP_MS = 15_000;
 // événement). L'ouverture est alors refermée au lieu de rester occupée.
 const OPENING_STYLE_TIMEOUT_MS = 10_000;
 const OPENING_TIMEOUT_CODE = 'parcours3d-opening-timeout';
+// Pilule « Chargement de la carte… » de la lecture ralentie : assez tardive
+// pour ne pas clignoter sur un simple hoquet de tuiles, assez tôt pour
+// expliquer le freinage avant que l'utilisateur n'incrimine sa machine.
+const STALL_HINT_DELAY_MS = 500;
 
 // Réglages 3D de la page (préférence `survol3d`) : contrôle → clé.
 const CONTROLS = Object.freeze({
@@ -130,6 +134,11 @@ export function createParcours3d(deps) {
     let rate = 1;
     let holdFor = 0;
     let heldSeconds = 0;
+    // Pilule de ralentissement : début de la période réellement freinée,
+    // puis état visible — refermée dès que les tuiles ont rattrapé la
+    // lecture, que la lecture se met en pause ou que la vue se ferme.
+    let stallSince = 0;
+    let stallShown = false;
     let preparing = false;
     let preparedKey = null;
     let preparation = null;
@@ -812,6 +821,11 @@ export function createParcours3d(deps) {
     // `leadMs` : une image d'avance en capture image par image.
     function frame(q, leadMs = 0, msPerDay = null) {
         if (!active || !data || !survolMap) return false;
+        // L'aperçu ralenti n'est jamais enregistré ; si l'utilisateur lance
+        // la capture alors que la pilule vient d'être visible, elle disparaît
+        // avant la composition des images (le repli html2canvas l'ignore
+        // également explicitement).
+        if (deps.isRecording?.()) hideStallHint();
         ensureRhythm(msPerDay);
         // Style du thème remplacé (onglet Style, thème chargé) : la lecture 2D
         // le relit à chaque image ; la 3D aussi (objet normalisé mémoïsé par
@@ -946,6 +960,7 @@ export function createParcours3d(deps) {
     // parcouru.
     function rest() {
         lastFrame = null;
+        hideStallHint();
         // Au repos aucune pose n'est pilotée : le relevé ne doit pas garder
         // l'écart de la dernière image de la lecture passée.
         lookFrame = null;
@@ -977,6 +992,32 @@ export function createParcours3d(deps) {
         showOverview();
     }
 
+    // Indication discrète du freinage pour tuiles manquantes. Elle est
+    // temporisée par le temps réel plutôt que par les pas de simulation : la
+    // lecture est justement ralentie, et c'est l'attente ressentie qui doit
+    // dépasser quelques centaines de millisecondes.
+    function hideStallHint() {
+        stallSince = 0;
+        if (!stallShown) return;
+        stallShown = false;
+        const node = el('parcours3dStall');
+        if (node) node.hidden = true;
+    }
+
+    function syncStallHint(slowing) {
+        if (!slowing || deps.isRecording?.()) {
+            hideStallHint();
+            return;
+        }
+        const now = performance.now();
+        if (!stallSince) stallSince = now;
+        if (stallShown || now - stallSince < STALL_HINT_DELAY_MS) return;
+        const node = el('parcours3dStall');
+        if (!node) return;
+        stallShown = true;
+        node.hidden = false;
+    }
+
     // Vitesse de l'aperçu (crochet `playbackRate` du moteur, appelé par
     // mapgl.js à chaque image d'un aperçu, jamais en enregistrement) : 1, ou
     // moins tant qu'une zone de la vue est vide — freinage doux, au plus
@@ -985,6 +1026,7 @@ export function createParcours3d(deps) {
         if (!active || !survolMap || settings().hold_tiles === false) {
             rate = 1;
             holdFor = 0;
+            hideStallHint();
             return 1;
         }
         const dt = Math.max(0, Number(rawMs) || 0) / 1000;
@@ -995,6 +1037,11 @@ export function createParcours3d(deps) {
         rate += ((wait ? 0 : 1) - rate) * k;
         if (rate > 0.995) rate = 1;
         heldSeconds += dt * (1 - rate);
+        // Le taux lisse descend en quelques images : la pilule mesure la
+        // période réellement freinée, pas seulement la présence d'une tuile
+        // absente. Elle se referme dès que la vue est de nouveau couverte —
+        // ou quand le plafond de retenue rend la main à la lecture.
+        syncStallHint(wait && rate < 0.995);
         return rate;
     }
 
@@ -1672,6 +1719,7 @@ export function createParcours3d(deps) {
         const map = survolMap?.map;
         if (!map) return;
         const running = lookPlaybackRunning();
+        if (!running) hideStallHint();
         for (const handler of [map.dragPan, map.dragRotate, map.doubleClickZoom]) {
             if (!handler) continue;
             if (running) handler.disable();
@@ -1815,6 +1863,7 @@ export function createParcours3d(deps) {
         // rendu stable) : la carte 3D n'est plus là, elle se referme avec
         // elle — et l'attente du repos de l'ouverture est invalidée.
         hideOpeningHint();
+        hideStallHint();
         // Préparation en cours : interrompue aussitôt — sa promesse résout à
         // false, la lecture ne démarre pas.
         cancelPrepare?.();
@@ -2705,6 +2754,8 @@ export function createParcours3d(deps) {
                 clearance: survolMap?.cameraClearance() ?? null,
                 rate,
                 heldSeconds,
+                stallSince,
+                stallShown,
                 preparing,
                 preparation,
                 prepareRuns,

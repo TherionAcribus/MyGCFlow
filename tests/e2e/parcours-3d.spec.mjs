@@ -1138,6 +1138,99 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  // Ergonomie (audit 4.2) : le freinage automatique sur zones vides est
+  // pertinent, mais sans indication il ressemble à une machine qui rame.
+  // La pilule n'apparaît qu'après quelques centaines de millisecondes de
+  // ralentissement — pas de flash sur un simple hoquet — puis disparaît
+  // d'elle-même quand les tuiles ont rattrapé la lecture.
+  test('lecture ralentie par les tuiles : indication différée puis disparition automatique', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Tuiles d'abord normales pendant l'ouverture, puis tenues en suspens à
+    // partir du lancement : le ralentissement mesuré commence donc avec la
+    // lecture, pas avec la préparation. `releaseTiles` les libère au moment
+    // choisi — la disparition est alors bien causée par l'arrivée des tuiles,
+    // pas par le plafond de retenue de la lecture.
+    let holdTiles = false;
+    const releaseTiles = [];
+    await offline3d(page, {
+      tilesReply: async (route) => {
+        if (holdTiles) await new Promise((resolve) => releaseTiles.push(resolve));
+        await route.fulfill({ body: BLANK_TILE, contentType: 'image/png' });
+      },
+    });
+    // Lecture assez longue pour mesurer le freinage sans courir après la fin.
+    // Les tuiles sont tenues dès l'ouverture : sans elles, même les parents
+    // de secours manquent — la retenue ne dépend pas du hasard d'une tuile
+    // fille non couverte par une tuile parente déjà dessinée.
+    await request.put('/api/settings', { data: { parcours_animation: { rhythm_mode: 'rate', days_per_second: 2 } } });
+    holdTiles = true;
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    const stall = page.locator('#parcours3dStall');
+    // Sonde installée AVANT le lancement : elle horodate l'affichage dans la
+    // page et relit l'instant exact où le ralentissement a commencé. Dès que
+    // la pilule paraît, elle demande la libération des tuiles — la machine de
+    // test n'a alors pas besoin de réagir plus vite que le plafond de 3 s.
+    await page.exposeFunction('__releaseHeldTiles', () => {
+      holdTiles = false;
+      for (const release of releaseTiles.splice(0)) release();
+    });
+    await page.evaluate(() => {
+      const node = document.getElementById('parcours3dStall');
+      const probe = window.__stallProbe = { events: [], releaseAsked: false };
+      new MutationObserver(() => {
+        probe.events.push({
+          at: performance.now(),
+          hidden: node.hidden,
+          since: !node.hidden ? window.getParcoursSnapshot?.().view3d?.stallSince ?? 0 : 0,
+        });
+        if (!node.hidden && !probe.releaseAsked) {
+          probe.releaseAsked = true;
+          void window.__releaseHeldTiles();
+        }
+      }).observe(node, { attributes: true, attributeFilter: ['hidden'] });
+    });
+
+    // Préparation écourtée dès que possible : la lecture part avant que les
+    // poses aient préchargé leur terrain, avec les tuiles tenues en suspens.
+    await page.locator('#btnQuickPreview').click();
+    const skip = page.locator('.parcours-3d-prepare-skip');
+    await expect(skip).toBeEnabled({ timeout: 30_000 });
+    await skip.click();
+    await expect.poll(playback, { timeout: 15_000 }).toBe('playing');
+
+    // La pilule paraît, mais seulement après quelques centaines de
+    // millisecondes de ralentissement — pas en clignotant dès la première
+    // image. `since` est l'instant interne exact du début du freinage.
+    await expect.poll(async () => page.evaluate(() => window.__stallProbe.events.some((event) => !event.hidden)), { timeout: 5_000 }).toBe(true);
+    await expect(stall).toContainText('Chargement de la carte');
+    let probe = await page.evaluate(() => window.__stallProbe);
+    const shown = probe.events.find((event) => !event.hidden);
+    expect(shown.since).toBeGreaterThan(0);
+    expect(shown.at - shown.since).toBeGreaterThanOrEqual(450);
+    expect(shown.at - shown.since).toBeLessThan(1_500);
+
+    // Les tuiles libérées arrivent, la carte rattrape la lecture et
+    // l'indication s'efface sans action de l'utilisateur.
+    await expect.poll(async () => page.evaluate(() => {
+      const events = window.__stallProbe.events;
+      const shownIndex = events.findIndex((event) => !event.hidden);
+      return shownIndex >= 0 && events.some((event, index) => index > shownIndex && event.hidden);
+    }), { timeout: 6_000 }).toBe(true);
+    await expect(stall).toBeHidden();
+    probe = await page.evaluate(() => window.__stallProbe);
+    expect(probe.releaseAsked).toBe(true);
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
+    expect(errors).toEqual([]);
+  });
+
   test('préparation : le bouton Annuler renonce à la lecture', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);
