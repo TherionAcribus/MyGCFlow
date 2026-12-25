@@ -28,6 +28,7 @@ import { OTHERS_KEY, UNKNOWN_KEY, dayNumber, parseYmd, ymdOfDay } from './stats_
 import { chartSources, evolutionDatasetOf } from './chart_spec.mjs';
 import { ABSENT, cyclicBounds, filterMask, timeKeyBounds, unitIndexOfDay, unitStartDay } from './chart_query.mjs';
 import { filterChoices } from './chart_filters.mjs';
+import { UNKNOWN_GEO } from './filter_model.mjs';
 
 const pad = (n) => String(n).padStart(2, '0');
 export function isoOfDay(day) {
@@ -38,10 +39,10 @@ export function isoOfDay(day) {
 // Listes à restriction de la carte et champ correspondant des graphiques.
 const EXCLUSIVE = { cache_type: 'type', container: 'container', difficulty: 'difficulty', terrain: 'terrain' };
 const INCLUSIVE = { owner: 'owners', attribute: 'attributes' };
-// Option « Non renseigné » des filtres pays / région de la carte
-// (UNKNOWN_GEO de geojson_cache.py) : hors des listes cochées, elle n'est
-// gardée que par la sélection neutre.
-export const UNKNOWN_GEO = '__unknown__';
+// Option « Non renseigné » des filtres pays / région de la carte : hors des
+// listes cochées, elle n'est gardée que par la sélection neutre. Définie dans
+// filter_model.mjs, ré-exportée ici pour les imports existants.
+export { UNKNOWN_GEO };
 
 function intersectRange(range, lo, hi) {
     return [Math.max(range[0], lo), Math.min(range[1], hi)];

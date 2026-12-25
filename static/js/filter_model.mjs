@@ -5,7 +5,7 @@
 // Toutes les listes multi-sélection sont « inclusives » : une sélection
 // VIDE est NEUTRE — le critère ne retire rien ; on coche les valeurs à
 // GARDER. Attributs et propriétaire ne s'appliquent pas aux Lab Caches
-// (écart traité par l'appelant, bdd.js) ; la recherche, si.
+// (écart traité dans filterFeaturesClientSide) ; la recherche, si.
 //
 // restoredFilterValues lit une sélection persistée : format courant
 // (filterVersion 2, tableaux de valeurs cochées) et format historique
@@ -77,6 +77,159 @@ export function matchesSearch(props, needle) {
     if (!needle) return true;
     return normalizeSearchText(props?.gc_code).includes(needle)
         || normalizeSearchText(props?.name).includes(needle);
+}
+
+// --- Prédicat du mode principal --------------------------------------------
+// Né de la reproduction de la sémantique du filtrage serveur d'origine
+// (geojson_cache.py, depuis supprimé — le serveur ne sert plus que le jeu
+// complet), dont il a pris le relais complet. Les dates (find /
+// published) et les bornes des date pickers sont au format ISO 'YYYY-MM-DD',
+// donc comparables lexicographiquement.
+
+// Sentinelle des valeurs géographiques inconnues — identique à UNKNOWN_GEO
+// côté serveur (geojson_cache.py). Les Labs n'ont ni pays ni région : sous
+// sélection neutre (rien de coché) ils restent visibles ; sous sélection
+// réelle ils ne passent que via cette valeur.
+export const UNKNOWN_GEO = '__unknown__';
+
+export function normIsoDate(value) {
+    if (typeof value !== 'string' || value.length < 10) return null;
+    const iso = value.slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
+}
+
+function toFloatSet(values) {
+    const s = new Set();
+    for (const v of values || []) {
+        const n = Number(v);
+        if (Number.isFinite(n)) s.add(n);
+    }
+    return s;
+}
+
+function toStrSet(values) {
+    const s = new Set();
+    for (const v of values || []) s.add(String(v));
+    return s;
+}
+
+// Normalisations NFD du code et du nom par objet properties, mémoïsées dans
+// une WeakMap : la recherche renormalisait chaque feature à chaque frappe
+// (~45 ms pour 50 000 caches par caractère, contre moins d'1 ms une fois
+// caché). La validation compare les chaînes brutes : une mutation en place
+// du gc_code ou du nom (imports de tests) recalcule au lieu de servir du
+// périmé. Les entrées s'en vont avec leurs objets — rien à invalider au
+// rechargement.
+const searchNormCache = new WeakMap();
+
+function cachedMatchesSearch(props, needle) {
+    if (!props || typeof props !== 'object') return matchesSearch(props, needle);
+    let entry = searchNormCache.get(props);
+    if (!entry || entry.code !== props.gc_code || entry.name !== props.name) {
+        entry = {
+            code: props.gc_code,
+            name: props.name,
+            ncode: normalizeSearchText(props.gc_code),
+            nname: normalizeSearchText(props.name),
+        };
+        searchNormCache.set(props, entry);
+    }
+    return entry.ncode.includes(needle) || entry.nname.includes(needle);
+}
+
+// Toutes les listes multi-sélection sont « inclusives » : un ensemble VIDE
+// est NEUTRE (critère inactif), non vide = valeurs à garder. Une feature
+// sans valeur pour une dimension filtrée ne correspond à aucune valeur
+// gardée : elle sort — comme dans filterMask (stats) et filterRows
+// (Évolution/Poses) ; seule la géographie échappe à la règle via la
+// sentinelle UNKNOWN_GEO, sélectionnable en « Non renseigné ».
+export function filterFeaturesClientSide(features, sel) {
+    // Restriction de sources explicite : liste vide = aucun résultat ;
+    // champ absent = pas de restriction (même règle que le serveur).
+    const sources = sel.sources;
+    if (Array.isArray(sources) && sources.length === 0) return [];
+
+    const types = new Set(sel.type || []);
+
+    const terrains = toFloatSet(sel.terrain);
+    const difficulties = toFloatSet(sel.difficulty);
+    const containers = toStrSet(sel.container);
+    const countries = toStrSet(sel.countries);
+    const states = toStrSet(sel.states);
+
+    // Bornes indépendantes : chaque borne non-null contraint, null = pas de
+    // contrainte (une borne restée au défaut est persistée null — « suivre
+    // les données » —, cf. collectSelectedValues). « Les deux bornes au
+    // défaut » est donc un filtre réellement inactif, qui n'écarte plus les
+    // features sans date.
+    const dStart = normIsoDate(sel.dates?.startDate);
+    const dEnd = normIsoDate(sel.dates?.endDate);
+    const dateActive = !!(dStart || dEnd);
+
+    const pStart = normIsoDate(sel.published_dates?.startDate);
+    const pEnd = normIsoDate(sel.published_dates?.endDate);
+    const pubActive = !!(pStart || pEnd);
+
+    // Attributs, propriétaire, recherche : même
+    // convention que les listes ci-dessus — une sélection VIDE est NEUTRE
+    // (le critère ne retire rien), non vide = la feature doit satisfaire le
+    // critère. Attributs et propriétaire ne s'appliquent pas aux Labs (pas
+    // d'attributs GPX ; l'owner qu'ils portent n'est pas filtrable, cf.
+    // applyDiscoverySourceMode) ; la recherche s'applique à tous.
+    const wantedAttrs = new Set(sel.attributes || []);
+    const wantedOwners = new Set(sel.owners || []);
+    const searchNeedle = normalizeSearchText(sel.search || '');
+
+    const matchFloat = (val, set) => {
+        if (set.size === 0) return true;
+        const n = Number(val);
+        return Number.isFinite(n) && set.has(n);
+    };
+    const matchStr = (val, set) => set.size === 0 || set.has(String(val));
+
+    const out = [];
+    for (const f of features) {
+        const p = (f && f.properties) || {};
+        const kind = p.source_kind || 'geocache';
+        if (Array.isArray(sources) && !sources.includes(kind)) continue;
+        if (types.size && !types.has(p.cache_type)) continue;
+
+        const isLab = kind === 'lab';
+        if (!isLab) {
+            // Les Labs, auxquels ces dimensions ne s'appliquent pas, ne sont
+            // jamais retirés ici.
+            if (!matchFloat(p.terrain, terrains)) continue;
+            if (!matchFloat(p.difficulty, difficulties)) continue;
+            if (!matchStr(p.container, containers)) continue;
+            if (pubActive) {
+                const pd = normIsoDate(p.published_date);
+                if (!pd || (pStart && pd < pStart) || (pEnd && pd > pEnd)) continue;
+            }
+            // Attributs : la cache doit porter TOUS ceux demandés (inc ≠ '0').
+            if (wantedAttrs.size && !matchesAttributes(p, wantedAttrs)) continue;
+            // Propriétaire : owner (placed_by en repli) ∈ sélection (ANY).
+            if (wantedOwners.size && !wantedOwners.has(featureOwner(p))) continue;
+        } else if (pubActive) {
+            // Période de pose : un Lab n'y est soumis que si sa publication
+            // est connue — inconnue, elle ne le retire pas.
+            const pd = normIsoDate(p.published_date);
+            if (pd && ((pStart && pd < pStart) || (pEnd && pd > pEnd))) continue;
+        }
+        // Sous sélection géographique réelle, la valeur inconnue ne correspond
+        // qu'à la sentinelle « Non renseigné ».
+        if (countries.size && !countries.has(p.country || UNKNOWN_GEO)) continue;
+        if (states.size && !states.has(p.state || UNKNOWN_GEO)) continue;
+
+        if (dateActive) {
+            const df = normIsoDate(p.date_find);
+            if (!df || (dStart && df < dStart) || (dEnd && df > dEnd)) continue;
+        }
+        // Recherche texte : toutes features confondues, Labs comprises — le
+        // match porte sur gc_code ET name, ce qui existe dans les deux cas.
+        if (searchNeedle && !cachedMatchesSearch(p, searchNeedle)) continue;
+        out.push(f);
+    }
+    return out;
 }
 
 // Sélection à restaurer pour un filtre multi-sélection, lue dans la

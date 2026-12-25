@@ -3,11 +3,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+    UNKNOWN_GEO,
     activeFilterChips,
     attributeKey,
     attributePresent,
     featureAttributes,
     featureOwner,
+    filterFeaturesClientSide,
     filterPeriodShortcutRange,
     matchesAttributes,
     matchesSearch,
@@ -269,4 +271,126 @@ test('filterPeriodShortcutRange : raccourci ou date invalide', () => {
     assert.equal(filterPeriodShortcutRange('all', new Date(2026, 0, 1)), null);
     assert.equal(filterPeriodShortcutRange('inconnu', new Date(2026, 0, 1)), null);
     assert.equal(filterPeriodShortcutRange('current_year', new Date(NaN)), null);
+});
+
+// --- filterFeaturesClientSide : prédicat du mode principal -------------------
+
+const feat = (over = {}) => ({
+    type: 'Feature',
+    properties: {
+        gc_code: 'GC123', name: 'Café des Sports', cache_type: 'Traditional Cache',
+        container: 'Small', difficulty: 2, terrain: 1.5,
+        country: 'France', state: 'Alsace', owner: 'geovelo',
+        date_find: '2024-05-10', published_date: '2020-03-01',
+        ...over,
+    },
+});
+const lab = (over = {}) => feat({ source_kind: 'lab', cache_type: 'Adventure Lab', ...over });
+const codes = (rows) => rows.map((f) => f.properties.gc_code);
+
+test('filterFeaturesClientSide : sources — absent = neutre, liste = restriction, vide = rien', () => {
+    const jeu = [feat(), lab({ gc_code: 'LABC1' })];
+    assert.equal(filterFeaturesClientSide(jeu, {}).length, 2);
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { sources: ['geocache'] })), ['GC123']);
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { sources: ['lab'] })), ['LABC1']);
+    assert.deepEqual(filterFeaturesClientSide(jeu, { sources: [] }), []);
+    // kind absent de la feature = 'geocache' par convention.
+    const sansKind = { type: 'Feature', properties: { gc_code: 'GCX' } };
+    assert.deepEqual(codes(filterFeaturesClientSide([sansKind], { sources: ['geocache'] })), ['GCX']);
+});
+
+test('filterFeaturesClientSide : sélection vide neutre, valeurs à garder, vides exclus', () => {
+    const micro = feat({ gc_code: 'GCMIC', container: 'Micro' });
+    const sansTaille = feat({ gc_code: 'GCVIDE', container: null });
+    const jeu = [feat(), micro, sansTaille];
+    // Vide = neutre : tout passe.
+    assert.equal(filterFeaturesClientSide(jeu, { container: [] }).length, 3);
+    // Small ne garde que la Small ; Micro et la cache sans taille sortent —
+    // une valeur vide ne correspond à aucune valeur gardée.
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { container: ['Small'] })), ['GC123']);
+    // Difficulté/terrain : comparaison numérique, l'option « 1.5 » vaut 1.5.
+    // GCVIDE a bien D 2 / T 1.5 (seule sa taille est vide) : elle passe.
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { difficulty: ['2'], terrain: ['1.5'] })), ['GC123', 'GCMIC', 'GCVIDE']);
+    assert.deepEqual(filterFeaturesClientSide(jeu, { difficulty: ['5'] }), []);
+    // Notation absente : exclue sous filtre actif, conservée en neutre.
+    const sansDiff = feat({ gc_code: 'GCDNOD', difficulty: null });
+    assert.deepEqual(filterFeaturesClientSide([sansDiff], { difficulty: ['2'] }), []);
+    assert.deepEqual(codes(filterFeaturesClientSide([sansDiff], { difficulty: [] })), ['GCDNOD']);
+    // Type : même règle, en chaînes (les trois sont des Traditional —
+    // seule la taille de GCVIDE est vide, sans effet sur ce critère).
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { type: ['Traditional Cache'] })), ['GC123', 'GCMIC', 'GCVIDE']);
+    assert.deepEqual(filterFeaturesClientSide(jeu, { type: ['Multi-cache'] }), []);
+});
+
+test('filterFeaturesClientSide : géographie et sentinelle « Non renseigné »', () => {
+    const sansPays = feat({ gc_code: 'GCGEO', country: null, state: null });
+    const jeu = [feat(), sansPays];
+    // Sous sélection réelle, le vide ne passe que par la sentinelle.
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: ['France'] })), ['GC123']);
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: [UNKNOWN_GEO] })), ['GCGEO']);
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { states: ['Alsace'] })), ['GC123']);
+    // Pays et région se combinent en ET.
+    assert.deepEqual(filterFeaturesClientSide(jeu, { countries: ['France'], states: ['Bretagne'] }), []);
+});
+
+test('filterFeaturesClientSide : bornes de dates indépendantes, features sans date', () => {
+    const sansDate = feat({ gc_code: 'GCNODATE', date_find: null });
+    const jeu = [feat(), sansDate];
+    // Deux bornes au défaut (null) = filtre inactif : les sans-date passent.
+    assert.equal(filterFeaturesClientSide(jeu, { dates: { startDate: null, endDate: null } }).length, 2);
+    // Une seule borne active contraint et écarte les sans-date.
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { dates: { startDate: '2024-01-01', endDate: null } })), ['GC123']);
+    assert.deepEqual(filterFeaturesClientSide(jeu, { dates: { startDate: '2024-06-01', endDate: null } }), []);
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { dates: { startDate: null, endDate: '2024-12-31' } })), ['GC123']);
+    // ISO invalide ou tronquée : pas une contrainte.
+    assert.equal(filterFeaturesClientSide(jeu, { dates: { startDate: '10/05/2024', endDate: null } }).length, 2);
+    // Période de pose : idem sur published_date.
+    assert.deepEqual(filterFeaturesClientSide(jeu, { published_dates: { startDate: '2021-01-01', endDate: null } }), []);
+});
+
+test('filterFeaturesClientSide : exemptions et limites des Lab Caches', () => {
+    const l = lab();
+    // D/T, taille, attributs, propriétaire : jamais retirés pour un Lab.
+    assert.deepEqual(codes(filterFeaturesClientSide([l], {
+        difficulty: ['5'], terrain: ['5'], container: ['Micro'],
+        owners: ['quelquun'], attributes: ['13'],
+    })), ['GC123']);
+    // Type, géographie, recherche et période de découverte s'appliquent.
+    assert.deepEqual(filterFeaturesClientSide([l], { type: ['Traditional Cache'] }), []);
+    assert.deepEqual(filterFeaturesClientSide([l], { countries: ['Belgique'] }), []);
+    assert.deepEqual(filterFeaturesClientSide([l], { dates: { startDate: '2025-01-01', endDate: null } }), []);
+    // Période de pose : publication inconnue = pas de retrait.
+    const labSansPub = lab({ published_date: null });
+    assert.deepEqual(codes(filterFeaturesClientSide([labSansPub], { published_dates: { startDate: '2021-01-01', endDate: null } })), ['GC123']);
+    const cacheSansPub = feat({ published_date: null });
+    assert.deepEqual(filterFeaturesClientSide([cacheSansPub], { published_dates: { startDate: '2021-01-01', endDate: null } }), []);
+    // Publication connue hors fenêtre : le Lab sort.
+    assert.deepEqual(filterFeaturesClientSide([l], { published_dates: { startDate: '2021-01-01', endDate: null } }), []);
+});
+
+test('filterFeaturesClientSide : attributs en ET, propriétaire en OU', () => {
+    const avec = feat({ gc_code: 'GCATTR', attributes: [{ id: 13, name: 'a', inc: '1' }, { id: 7, name: 'b', inc: '1' }] });
+    const partiel = feat({ gc_code: 'GCPART', attributes: [{ id: 13, name: 'a', inc: '1' }, { id: 7, name: 'b', inc: '0' }] });
+    const jeu = [avec, partiel];
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { attributes: ['13'] })), ['GCATTR', 'GCPART']);
+    // ET logique : il faut tous les attributs, inc '0' ne compte pas.
+    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { attributes: ['13', '7'] })), ['GCATTR']);
+    // Propriétaire : placed_by en repli, owner absent ne matche rien.
+    const parRepli = feat({ gc_code: 'GCREPLI', owner: null, placed_by: 'geovelo' });
+    assert.deepEqual(codes(filterFeaturesClientSide([parRepli], { owners: ['geovelo'] })), ['GCREPLI']);
+    const sansOwner = feat({ owner: null, placed_by: null });
+    assert.deepEqual(filterFeaturesClientSide([sansOwner], { owners: ['geovelo'] }), []);
+});
+
+test('filterFeaturesClientSide : recherche normalisée, cache invalidé sur mutation', () => {
+    const f = feat({ gc_code: 'GCCAFE', name: 'Les Érables ultimes' });
+    // Accents ignorés, casse ignorée ; la recherche porte sur le code ou le nom.
+    assert.deepEqual(codes(filterFeaturesClientSide([f], { search: 'erables' })), ['GCCAFE']);
+    assert.deepEqual(codes(filterFeaturesClientSide([f], { search: 'ULTIMES' })), ['GCCAFE']);
+    assert.deepEqual(codes(filterFeaturesClientSide([f], { search: 'gccafe' })), ['GCCAFE']);
+    assert.deepEqual(filterFeaturesClientSide([f], { search: 'introuvable' }), []);
+    // Le cache de normalisation suit une mutation en place du nom.
+    f.properties.name = 'Cascade';
+    assert.deepEqual(filterFeaturesClientSide([f], { search: 'erables' }), []);
+    assert.deepEqual(codes(filterFeaturesClientSide([f], { search: 'cascade' })), ['GCCAFE']);
 });

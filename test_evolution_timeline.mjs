@@ -149,16 +149,18 @@ test('filtres Type / Taille / D / T / Département : combinés, « Aucun », lib
     const base = buildEvolutionBase(PAYLOAD);
     // Type seul.
     assert.deepEqual([...filterRows(base, { types: ['Unknown Cache'] })], [1, 4]);
-    // Taille + région combinés : E (taille inconnue) et C (région inconnue)
-    // passent leur critère vide mais C n'est pas Small.
+    // Taille + région combinés : E (taille inconnue) sort — une valeur vide
+    // ne correspond à aucune valeur gardée —, C (région inconnue) ne passe
+    // pas le critère région sans la sentinelle.
     assert.deepEqual(
         [...filterRows(base, { sizes: ['Small'], regions: ['Alsace', 'Vaud'] })],
-        [0, 3, 4]);
+        [0, 3]);
     // Critère vide = neutre : les autres dimensions filtrent seules.
     assert.deepEqual([...filterRows(base, { types: [] })], [0, 1, 3, 4]);
-    assert.deepEqual([...filterRows(base, { sizes: ['Small'], counties: [] })], [0, 3, 4]);
-    // C et E n'ont pas de difficulté : un filtre difficulté les conserve.
-    assert.deepEqual([...filterRows(base, { difficulties: ['1.5'], undatedMode: 'keep' })], [0, 2, 3, 4]);
+    assert.deepEqual([...filterRows(base, { sizes: ['Small'], counties: [] })], [0, 3]);
+    // C et E n'ont pas de difficulté : un filtre difficulté les exclut —
+    // même règle que le mode principal et la page Statistiques.
+    assert.deepEqual([...filterRows(base, { difficulties: ['1.5'], undatedMode: 'keep' })], [0, 3]);
     // D n'a pas de département : géo, il ne passe que par la sentinelle.
     assert.deepEqual([...filterRows(base, { counties: ['Bas-Rhin'], undatedMode: 'keep' })], [0, 2, 4]);
     assert.deepEqual([...filterRows(base, { counties: ['Bas-Rhin', UNKNOWN_GEO], undatedMode: 'keep' })], [0, 2, 3, 4]);

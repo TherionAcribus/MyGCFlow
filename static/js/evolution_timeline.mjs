@@ -1,4 +1,4 @@
-import { normalizeSearchText } from './filter_model.mjs';
+import { normalizeSearchText, UNKNOWN_GEO } from './filter_model.mjs';
 
 // Chronologie du mode Évolution : qui apparaît et qui disparaît chaque jour,
 // combien de caches sont actives à une date donnée, et horloge des variables
@@ -151,11 +151,12 @@ export function dateOfDayIndex(base, dayIndex) {
     return dayNumberToDate(base.originDay + dayIndex);
 }
 
-// Sentinelle des valeurs géographiques inconnues — la même que dans le mode
-// principal (UNKNOWN_GEO de bdd.js / geojson_cache.py) : l'option « Non
-// renseigné » des listes pays/région/département, traduite à l'affichage par
-// geoOptionLabel (ui.js).
-export const UNKNOWN_GEO = '__unknown__';
+// Sentinelle des valeurs géographiques inconnues, définie dans
+// filter_model.mjs (alignée sur l'UNKNOWN_GEO du serveur, geojson_cache.py) et
+// ré-exportée ici pour les imports existants : l'option « Non renseigné » des
+// listes pays/région/département, traduite à l'affichage par geoOptionLabel
+// (ui.js).
+export { UNKNOWN_GEO };
 
 // Arbre pays -> régions, au format de /api/country_state (listes triées).
 // Comme dans le mode principal, les libellés vides y figurent sous la clé
@@ -201,12 +202,14 @@ export function buildRegionCountyTree(base) {
 // Chaque critère est la liste des libellés sélectionnés : absente
 // (null/undefined) OU vide, il est inactif — vide = neutre.
 //
-// Valeurs vides : deux régimes, alignés sur le mode principal
-// (filterFeaturesClientSide, bdd.js). Pour les critères GÉOGRAPHIQUES
-// (pays, région, département), le libellé vide vaut la sentinelle
-// UNKNOWN_GEO : sous sélection réelle, une cache sans pays ne passe que si
-// « Non renseigné » est coché. Pour les autres critères (type, taille,
-// D/T), le libellé vide reste non filtrable et passe toujours.
+// Valeurs vides : aligné sur le mode principal (filterFeaturesClientSide,
+// filter_model.mjs) et la page Statistiques (filterMask) — sous sélection
+// réelle, une cache sans valeur pour la dimension filtrée ne correspond à
+// aucune valeur gardée : elle sort. La géographie (pays, région,
+// département) est la seule exception : le libellé vide vaut la sentinelle
+// UNKNOWN_GEO, sélectionnable en « Non renseigné » — une cache sans pays
+// passe alors si « Non renseigné » est coché. Pour type, taille et D/T, le
+// vide reste non sélectionnable (aucune option n'en est reconstruite).
 //
 // `selection.undatedMode` décide du sort des caches archivées sans date
 // (status 2) : 'hide' (défaut) les exclut — sans date de disparition connue
@@ -245,10 +248,11 @@ export function filterRows(base, selection = {}) {
         for (const { set, column, labels, geo } of checks) {
             const label = labels[column[i]];
             // Index hors table ou libellé vide : inconnu. Géo : ne passe que
-            // par la sentinelle ; sinon non filtrable, passe toujours.
+            // par la sentinelle. Sinon : aucune valeur gardée ne correspond,
+            // la ligne sort — même règle que filterFeaturesClientSide.
             if (geo) {
                 if (!set.has(label || UNKNOWN_GEO)) { pass = false; break; }
-            } else if (label && !set.has(label)) {
+            } else if (!set.has(label)) {
                 pass = false; break;
             }
         }

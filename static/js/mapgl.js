@@ -686,7 +686,7 @@ export function addVector(data) {
 
     // Vider la source avant le rechargement pour éviter l'accumulation de features
     if (window.vectorSource) {
-        window.vectorSource.clear();
+        window.vectorSource.clear(true);
     }
 
     displayWebGLPoints(features || [], pkg.options.point);
@@ -2527,7 +2527,7 @@ export function clearMap(){
     evolutionPointsLoaded = false;
     // Garder vectorSource mais vider son contenu
     if (window.vectorSource) {
-        window.vectorSource.clear();
+        window.vectorSource.clear(true);
     }
 
     // Retirer vectorLayer de la carte avant de perdre la référence
@@ -3537,7 +3537,7 @@ export function startAnimation(restart=false) {
         animationDatesComplete = false;
         // Vérification que vectorSource existe avant de l'utiliser
         if (window.vectorSource) {
-        window.vectorSource.clear();
+        window.vectorSource.clear(true);
         }
 
         // Afficher les caches filtrés jusqu'à la date de début d'animation (sans effet flash)
@@ -3824,7 +3824,7 @@ export function stopAnimation(){
 
         // Nettoyer les animations et effets
         if (window.vectorSource) {
-            window.vectorSource.clear();
+            window.vectorSource.clear(true);
             dbgMapgl('[STOP] Vector source nettoyé');
         }
     }
@@ -4332,7 +4332,7 @@ function startRecordingProcess(session){
     recordingReturnFrames = 0;
 
     // NB : l'affichage des caches antérieures à la date de début est fait plus bas,
-    // APRÈS le window.vectorSource.clear() de préparation — sinon ce clear les efface
+    // APRÈS le window.vectorSource.clear(true) de préparation — sinon ce clear les efface
     // et l'enregistrement démarre sur une carte vide (contrairement à la lecture).
 
     // Déterminer plage de dates d'animation si définie
@@ -4493,7 +4493,7 @@ function startRecordingProcess(session){
         initialCount = beginLifecycleTimeline(currentDate);
         if (lifecycleCountsFinds()) resetStatsPanelsForAnimation();
     } else {
-        window.vectorSource.clear();
+        window.vectorSource.clear(true);
 
         // Afficher les caches filtrées jusqu'à la date de début d'animation (sans effet flash).
         // L'état de départ dépend du FILTRE, pas de la date de début : restreindre la période
@@ -5189,7 +5189,7 @@ function recordAnimationMediaRecorder(){
     } catch(_) {}
 
     // Préparation carte: points initiaux, animations, etc.
-    // NB : les points initiaux sont affichés plus bas, APRÈS le window.vectorSource.clear()
+    // NB : les points initiaux sont affichés plus bas, APRÈS le window.vectorSource.clear(true)
     // de préparation — sinon ce clear les efface et la vidéo démarre sur une carte vide.
     if (!isLifecyclePage()) {
         try { clearMap(); } catch(_) {}
@@ -5215,7 +5215,7 @@ function recordAnimationMediaRecorder(){
         initialCount = beginLifecycleTimeline(currentDate);
         if (lifecycleCountsFinds()) resetStatsPanelsForAnimation();
     } else {
-        window.vectorSource.clear();
+        window.vectorSource.clear(true);
 
         // Afficher les caches filtrées jusqu'à la date de début d'animation (sans effet flash).
         // L'état de départ dépend du FILTRE, pas de la date de début : restreindre la période

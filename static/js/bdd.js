@@ -1,4 +1,4 @@
-﻿import * as pkg from './index.js';
+import * as pkg from './index.js';
 import { CONFIG } from './init.js';
 import { showError, showInfo, t } from './notifications.js';
 import { clearMap } from './mapgl.js';
@@ -10,7 +10,7 @@ import { ownerAliveInWindow } from './owner_model.mjs';
 import { isAudioFile } from './music_track.mjs';
 import { isImageFile } from './images_model.mjs';
 import { countLabel } from './utils.js';
-import { featureOwner, matchesAttributes, matchesSearch, normalizeSearchText } from './filter_model.mjs';
+import { filterFeaturesClientSide, normIsoDate } from './filter_model.mjs';
 import { exportSelectionFileName, selectionToCsv, selectionToGpx } from './export_selection.mjs';
 
 export let json_data = null;
@@ -1033,129 +1033,11 @@ function dateStrToDate() {
 }
 
 // --- Filtrage côté client -------------------------------------------------
-// Né de la reproduction de la sémantique du filtrage serveur d'origine
-// (geojson_cache.py, depuis supprimé — le serveur ne sert plus que le jeu
-// complet), dont il a pris le relais complet. Les dates (find /
-// published) et les bornes des date pickers sont au format ISO 'YYYY-MM-DD',
-// donc comparables lexicographiquement.
+// Le prédicat lui-même vit dans filter_model.mjs (filterFeaturesClientSide),
+// avec UNKNOWN_GEO et normIsoDate : règles pures, testées unitairement dans
+// tests/js/filter_model.test.mjs. Ici ne reste que ce qui dépend de l'état
+// de la page (lastSelection, bornes « au défaut », fenêtres DNF/posées).
 
-function toFloatSet(values) {
-    const s = new Set();
-    for (const v of values || []) {
-        const n = Number(v);
-        if (Number.isFinite(n)) s.add(n);
-    }
-    return s;
-}
-
-function toStrSet(values) {
-    const s = new Set();
-    for (const v of values || []) s.add(String(v));
-    return s;
-}
-
-function normIsoDate(value) {
-    if (typeof value !== 'string' || value.length < 10) return null;
-    const iso = value.slice(0, 10);
-    return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
-}
-
-// Sentinelle des valeurs géographiques inconnues — identique à UNKNOWN_GEO
-// côté serveur (geojson_cache.py). Les Labs n'ont ni pays ni région : sous
-// sélection neutre (rien de coché) ils restent visibles ; sous sélection
-// réelle ils ne passent que via cette valeur.
-const UNKNOWN_GEO = '__unknown__';
-
-// Toutes les listes multi-sélection sont « inclusives » : un ensemble VIDE
-// est NEUTRE (critère inactif), non vide = valeurs à garder.
-function filterFeaturesClientSide(features, sel) {
-    // Restriction de sources explicite : liste vide = aucun résultat ;
-    // champ absent = pas de restriction (même règle que le serveur).
-    const sources = sel.sources;
-    if (Array.isArray(sources) && sources.length === 0) return [];
-
-    const types = new Set(sel.type || []);
-
-    const terrains = toFloatSet(sel.terrain);
-    const difficulties = toFloatSet(sel.difficulty);
-    const containers = toStrSet(sel.container);
-    const countries = toStrSet(sel.countries);
-    const states = toStrSet(sel.states);
-
-    // Bornes indépendantes : chaque borne non-null contraint, null = pas de
-    // contrainte (une borne restée au défaut est persistée null — « suivre
-    // les données » —, cf. collectSelectedValues). « Les deux bornes au
-    // défaut » est donc un filtre réellement inactif, qui n'écarte plus les
-    // features sans date.
-    const dStart = normIsoDate(sel.dates?.startDate);
-    const dEnd = normIsoDate(sel.dates?.endDate);
-    const dateActive = !!(dStart || dEnd);
-
-    const pStart = normIsoDate(sel.published_dates?.startDate);
-    const pEnd = normIsoDate(sel.published_dates?.endDate);
-    const pubActive = !!(pStart || pEnd);
-
-    // Attributs, propriétaire, recherche (filter_model.mjs) : même
-    // convention que les listes ci-dessus — une sélection VIDE est NEUTRE
-    // (le critère ne retire rien), non vide = la feature doit satisfaire le
-    // critère. Attributs et propriétaire ne s'appliquent pas aux Labs (pas
-    // d'attributs GPX ; l'owner qu'ils portent n'est pas filtrable, cf.
-    // applyDiscoverySourceMode) ; la recherche s'applique à tous.
-    const wantedAttrs = new Set(sel.attributes || []);
-    const wantedOwners = new Set(sel.owners || []);
-    const searchNeedle = normalizeSearchText(sel.search || '');
-
-    const matchFloat = (val, set) => {
-        if (set.size === 0) return true;
-        const n = Number(val);
-        return Number.isFinite(n) && set.has(n);
-    };
-    const matchStr = (val, set) => set.size === 0 || set.has(String(val));
-
-    const out = [];
-    for (const f of features) {
-        const p = (f && f.properties) || {};
-        const kind = p.source_kind || 'geocache';
-        if (Array.isArray(sources) && !sources.includes(kind)) continue;
-        if (types.size && !types.has(p.cache_type)) continue;
-
-        const isLab = kind === 'lab';
-        if (!isLab) {
-            // Les Labs, auxquels ces dimensions ne s'appliquent pas, ne sont
-            // jamais retirés ici.
-            if (!matchFloat(p.terrain, terrains)) continue;
-            if (!matchFloat(p.difficulty, difficulties)) continue;
-            if (!matchStr(p.container, containers)) continue;
-            if (pubActive) {
-                const pd = normIsoDate(p.published_date);
-                if (!pd || (pStart && pd < pStart) || (pEnd && pd > pEnd)) continue;
-            }
-            // Attributs : la cache doit porter TOUS ceux demandés (inc ≠ '0').
-            if (wantedAttrs.size && !matchesAttributes(p, wantedAttrs)) continue;
-            // Propriétaire : owner (placed_by en repli) ∈ sélection (ANY).
-            if (wantedOwners.size && !wantedOwners.has(featureOwner(p))) continue;
-        } else if (pubActive) {
-            // Période de pose : un Lab n'y est soumis que si sa publication
-            // est connue — inconnue, elle ne le retire pas.
-            const pd = normIsoDate(p.published_date);
-            if (pd && ((pStart && pd < pStart) || (pEnd && pd > pEnd))) continue;
-        }
-        // Sous sélection géographique réelle, la valeur inconnue ne correspond
-        // qu'à la sentinelle « Non renseigné ».
-        if (countries.size && !countries.has(p.country || UNKNOWN_GEO)) continue;
-        if (states.size && !states.has(p.state || UNKNOWN_GEO)) continue;
-
-        if (dateActive) {
-            const df = normIsoDate(p.date_find);
-            if (!df || (dStart && df < dStart) || (dEnd && df > dEnd)) continue;
-        }
-        // Recherche texte : toutes features confondues, Labs comprises — le
-        // match porte sur gc_code ET name, ce qui existe dans les deux cas.
-        if (searchNeedle && !matchesSearch(p, searchNeedle)) continue;
-        out.push(f);
-    }
-    return out;
-}
 
 // Bornes « Période de découverte » effectivement déplacées par l'utilisateur
 // (null quand une borne reste au défaut — l'étendue des trouvailles, qui

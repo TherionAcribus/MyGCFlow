@@ -76,7 +76,7 @@ import {
     TRAIL_DURATION_RANGE,
 } from './travel_trail.mjs';
 import {
-    activeFilterChips, attributeKey, attributePresent, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues,
+    UNKNOWN_GEO, activeFilterChips, attributeKey, attributePresent, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues,
 } from './filter_model.mjs';
 
 // Flag de debug pour les filtres (COUNTRY/FILTER).
@@ -4877,10 +4877,11 @@ function applySelectionChange(){
     if (!pendingTypes && !pendingGeo) persistSelectedValues(selectedValues);
     updateFilterInfos();
     pkg.changeSelect(selectedValues, pkg.options);
-    // Compteurs « (n) » des options de filtres : à recalculer après chaque
-    // changement — le réglage « Découvertes affichées » change l'univers
-    // compté, et un rechargement de la base passe aussi par ici (debounce
-    // de setPickerDates). Coût négligeable (un comptage linéaire).
+    // Compteurs « (n) » des options de filtres : appelés à chaque
+    // changement car le réglage « Découvertes affichées » change l'univers
+    // compté et un rechargement de la base passe aussi par ici (debounce de
+    // setPickerDates) — la mémoïsation sur l'univers rend l'appel gratuit
+    // quand rien de tout cela n'a changé.
     refreshFilterOptionCounts();
 }
 
@@ -4980,9 +4981,27 @@ function renderFilterOption(selectId, data, escape) {
 // « absent de la base », mais « présente seulement dans une source masquée »
 // (ex. Labs hors de l'univers affiché). refreshOptions(false) repeint les
 // options sans rouvrir le menu.
+//
+// Univers du dernier comptage, pour mémoïsation : les « (n) » ne dépendent
+// que du jeu chargé (identité du tableau de features) et du réglage
+// « Découvertes affichées » — JAMAIS de la sélection courante. Sans ce garde-fou,
+// chaque frappe dans la recherche recomptait et repeignait six Tom Select
+// pour rien (~25 ms à 50 000 caches hors repeinture, mesure Node 2026-12).
+// La longueur couvre une mutation en place du tableau ; les selects
+// reconstruits sur le même univers (application d'un préréglage) n'ont pas
+// besoin d'un recomptage : leurs Tom Select neufs rendent depuis
+// filterOptionCounts au moment de leur création.
+let filterCountsUniverse = null;
 function refreshFilterOptionCounts() {
     const features = pkg.baseGeojson?.features;
     const kinds = getDiscoverySourceKinds();
+    const kindsKey = (kinds || []).join('|');
+    const length = Array.isArray(features) ? features.length : 0;
+    if (filterCountsUniverse
+        && filterCountsUniverse.features === features
+        && filterCountsUniverse.length === length
+        && filterCountsUniverse.kinds === kindsKey) return;
+    filterCountsUniverse = { features, length, kinds: kindsKey };
     const eligible = Array.isArray(features)
         ? features.filter(f => kinds.includes(f?.properties?.source_kind || 'geocache'))
         : [];
@@ -5298,10 +5317,9 @@ function rebuildStateOptions() {
         t('Filtrer par région/état'), selectedStatesMemory);
 }
 
-// Valeur des options « Non renseigné » : identique à UNKNOWN_GEO côté serveur
-// (geojson_cache.py). Les features sans pays/région — Labs compris — n'y
-// correspondent que sous sélection géographique réelle.
-const UNKNOWN_GEO = '__unknown__';
+// UNKNOWN_GEO (filter_model.mjs, alignée sur geojson_cache.py côté serveur) :
+// valeur des options « Non renseigné ». Les features sans pays/région — Labs
+// compris — n'y correspondent que sous sélection géographique réelle.
 const geoOptionLabel = (v) => v === UNKNOWN_GEO
     ? (pkg.t ? pkg.t('Non renseigné') : 'Non renseigné')
     : v;
@@ -5708,10 +5726,17 @@ function loadFilterPresets() {
     // Validation légère : un contenu qui n'est pas un objet JSON (parse en
     // échec, tableau, scalaire) est ignoré — comme s'il n'y avait aucun
     // préréglage.
+    // Objets à prototype null : un préréglage nommé « __proto__ » (ou tout
+    // nom de membre d'Object.prototype) doit être une entrée ordinaire —
+    // sur un objet littéral, l'affectation écrirait le prototype et le
+    // préréglage disparaîtrait à la sérialisation, sauvegarde silencieuse.
     try {
         const parsed = JSON.parse(localStorage.getItem(FILTER_PRESETS_KEY) || 'null');
-        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
-    } catch (_) { return {}; }
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            return Object.assign(Object.create(null), parsed);
+        }
+    } catch (_) { /* illisible : aucun préréglage */ }
+    return Object.create(null);
 }
 
 function writeFilterPresets(presets) {

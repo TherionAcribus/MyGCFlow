@@ -142,14 +142,36 @@ Autres repères :
   les valeurs absentes du jeu rouvert sont élaguées. Les reconstructions de
   selects n'émettent pas de `change` — pas d'écrasement parasite pendant la
   restauration. Specs : `filters-lifecycle-persistence.spec.mjs`.
-- Valeurs géographiques vides des pages lifecycle : sentinelle `UNKNOWN_GEO`
+- Valeurs vides des pages lifecycle sous sélection active : la cache sort,
+  comme en mode principal (`filterFeaturesClientSide`) et à la page
+  Statistiques (`filterMask`) — une valeur absente ne correspond à aucune
+  valeur gardée. Seule exception, la géographie : sentinelle `UNKNOWN_GEO`
   (« Non renseigné ») dans les arbres pays/région/département
   (`buildCountryRegionTree` / `buildRegionCountyTree`) et dans `filterRows` —
-  une cache sans pays/région/département ne passe une sélection active que si
-  la sentinelle est cochée, comme en mode principal. Pour type, taille et
-  D/T, le vide reste non filtrable et passe toujours (aligné sur
-  `filterFeaturesClientSide`). Les quatre tests de `test_evolution_timeline.mjs`
-  qui codaient l'ancien régime (« vides toujours inclus ») ont été réécrits.
+  une cache sans pays/région/département ne passe alors que si la sentinelle
+  est cochée. Pour type, taille et D/T, le vide reste non sélectionnable
+  (aucune option reconstruite), donc toujours exclu dès que le critère est
+  actif. Aligné le 2026-12-25 : avant, `filterRows` laissait passer les vides
+  non géographiques alors que la note prétendait l'alignement ; les tests de
+  `test_evolution_timeline.mjs` et `tests/js/evolution_timeline.test.mjs` qui
+  codaient ce passe-tout ont été réécrits.
+- `UNKNOWN_GEO` (« __unknown__ ») a une source unique : `filter_model.mjs`.
+  `evolution_timeline.mjs` et `chart_map_link.mjs` la ré-exportent pour leurs
+  importateurs existants ; ui.js l'importe comme le reste.
+- Recherche par code/nom en mode principal : les normalisations NFD de
+  `gc_code`/`name` sont mémoïsées par objet properties dans une WeakMap de
+  `filter_model.mjs` (validée par comparaison des chaînes brutes — une
+  mutation en place recalcule). Mesure Node 2026-12 : ~45 ms → ~0,6 ms par
+  frappe à 50 000 caches.
+- Compteurs « (n) » des options de filtres (`refreshFilterOptionCounts`,
+  ui.js) : mémoïsés sur l'univers compté (identité + longueur du tableau de
+  features, kinds des sources affichées) — ils ne dépendent JAMAIS de la
+  sélection. Ne pas les recalculer « au cas où » dans un chemin de filtrage :
+  sans la mémo, chaque frappe de recherche repeignait six Tom Select.
+- Préréglages de filtres : `loadFilterPresets` renvoie des objets à
+  prototype null — un préréglage nommé « __proto__ » est une entrée
+  ordinaire (sur un objet littéral, l'affectation écrivait le prototype et
+  le préréglage disparaissait à la sérialisation).
 - Recherche par code ou nom sur Évolution et Mes poses : champ partagé
   `templates/_filter_search.html` (même id `inputFilterSearch` que le mode
   principal — le câblage input de ui.js est par identifiant), critère
@@ -1565,7 +1587,9 @@ la classe du bouton et `playbackUiState`, locaux, jamais via
 ## Filtrage 100 % client — pas de filtrage serveur
 
 Le filtrage des trouvailles est intégralement côté client
-(`filterFeaturesClientSide`, bdd.js) : le serveur ne sert que le jeu GeoJSON
+(`filterFeaturesClientSide`, filter_model.mjs — déplacé hors de bdd.js le
+2026-12-25 pour le rendre testable unitairement, cf. la matrice de
+tests/js/filter_model.test.mjs) : le serveur ne sert que le jeu GeoJSON
 complet (`/get_geojson_points`). La route `/filter_caches`, `filter_session`
 (bdd.py), le repli SQL `build_lab_features_matching` (lab_geojson.py) et toute
 la machinerie d'index/filtrage de `geojson_cache.py` ont été retirés
@@ -1824,7 +1848,12 @@ Deux coûts indépendants du rendu, supprimés ou réduits :
   `removefeature`, et les abonnements aux changements des features sont bien
   résiliés (vérifié dans le bundle ol vendu). Appliqué dans
   `setLifecycleFeatures` — les pages Mes poses et Parcours en profitent
-  aussi, leurs sources étant petites le gain y est marginal.
+  aussi, leurs sources étant petites le gain y est marginal. Étendu le
+  2026-12-25 à tous les vidages de `window.vectorSource` du mode principal
+  (clearMap, addVector, préparations et arrêts d'animation) : la source est
+  reconstruite en entier dans chacun de ces chemins, le retrait un par un
+  n'y avait aucune utilité (84 ms contre 35 ms à 50 000 points en grappes,
+  mesure Node sur le bundle vendu).
 - **Les features étaient reconstruites à chaque filtre** (~3,5 µs pièce,
   ~380 ms à 100 000, ~2,4 s à 670 000 — mesure Node sur le bundle vendu) :
   ~2 Ko par feature, soit ~200 Mo de garbage par clic à 100 000. Leurs

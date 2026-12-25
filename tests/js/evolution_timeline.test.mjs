@@ -99,13 +99,15 @@ test('filterRows : département « Non renseigné » et combinaison de critères
     assert.deepEqual([...combo], [0]);
 });
 
-test('filterRows : les critères non géographiques gardent le passe-tout des valeurs vides', () => {
-    // Une cache au type inconnu (libellé vide) : non filtrable, elle passe
-    // toujours — comportement inchangé pour les dimensions non géographiques.
+test('filterRows : les critères non géographiques excluent les valeurs vides', () => {
+    // Une cache au type inconnu (libellé vide) : non sélectionnable, elle
+    // sort dès que le critère est actif — aligné sur le mode principal
+    // (filterFeaturesClientSide) et la page Statistiques (filterMask).
+    // Sélection neutre (vide) : elle passe.
     const p = payload();
     p.type = [0, 2, 1, 1]; p.types = ['Traditional Cache', 'Multi-cache', ''];
     const base = buildEvolutionBase(p);
-    const rows = filterRows(base, { types: ['Traditional Cache'], undatedMode: 'keep' });
-    // La cache 1 au type vide passe toujours ; les caches 2 et 3 (Multi) sortent.
-    assert.deepEqual([...rows], [0, 1]);
+    // La cache 1 au type vide sort avec les caches 2 et 3 (Multi).
+    assert.deepEqual([...filterRows(base, { types: ['Traditional Cache'], undatedMode: 'keep' })], [0]);
+    assert.deepEqual([...filterRows(base, { types: [], undatedMode: 'keep' })], [0, 1, 2, 3]);
 });
