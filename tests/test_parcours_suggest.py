@@ -79,6 +79,49 @@ class SuggestTests(unittest.TestCase):
         self.assertEqual(len(suggest.suggest(days)), 1)
         self.assertEqual(suggest.suggest(days, {('2025-07-12', '2025-07-12')}), [])
 
+    def test_adjusted_or_wider_ranges_do_not_bring_the_suggestion_back(self):
+        """Plage exacte ou non : un jour de plus ou de moins aux dates
+        enregistrées ne fait plus réapparaître la suggestion, tant que la
+        moitié au moins de ses journées de trouvailles est couverte."""
+        croatia = dict(country='Croatia', state='Split')
+        days = home_weeks() + [
+            day('2025-07-12', SPLIT, 3, **croatia),
+            day('2025-07-13', SPLIT, 3, **croatia),
+            day('2025-07-14', SPLIT, 3, **croatia),
+            day('2025-07-15', SPLIT, 3, **croatia),
+        ]
+        self.assertEqual(len(suggest.suggest(days)), 1)
+        # Plage élargie (le voyage a duré plus longtemps que les trouvailles).
+        self.assertEqual(suggest.suggest(days, {('2025-07-11', '2025-07-17')}), [])
+        # Plage raccourcie d'un jour à chaque bout : 2 journées sur 4.
+        self.assertEqual(suggest.suggest(days, {('2025-07-13', '2025-07-14')}), [])
+        # Deux parcours disjoints couvrant une journée chacun : l'union compte.
+        self.assertEqual(suggest.suggest(days, {('2025-07-12', '2025-07-12'),
+                                                ('2025-07-15', '2025-07-15')}), [])
+
+    def test_suggestion_stays_while_most_find_days_are_uncovered(self):
+        """Moins de la moitié des journées couverte : la suggestion reste —
+        le gros du séjour n'est pas encore en parcours."""
+        croatia = dict(country='Croatia', state='Split')
+        days = home_weeks() + [
+            day('2025-07-12', SPLIT, 3, **croatia),
+            day('2025-07-13', SPLIT, 3, **croatia),
+            day('2025-07-14', SPLIT, 3, **croatia),
+            day('2025-07-15', SPLIT, 3, **croatia),
+        ]
+        # Une seule journée sur quatre : encore proposé.
+        self.assertEqual(len(suggest.suggest(days, {('2025-07-12', '2025-07-12')})), 1)
+        # Plage voisine sans recouvrement : encore proposé.
+        self.assertEqual(len(suggest.suggest(days, {('2025-07-18', '2025-07-20')})), 1)
+
+    def test_big_day_is_hidden_by_any_overlapping_range(self):
+        """Une grosse journée disparaît dès qu'un parcours couvre sa date,
+        même un parcours plus large qu'elle."""
+        days = home_weeks() + [day('2025-08-15', (ANNECY[0], ANNECY[1] + 0.2), 25)]
+        self.assertEqual(len(suggest.suggest(days)), 1)
+        self.assertEqual(suggest.suggest(days, {('2025-08-14', '2025-08-16')}), [])
+        self.assertEqual(len(suggest.suggest(days, {('2025-08-16', '2025-08-18')})), 1)
+
     def test_trip_is_cut_at_the_maximum_range(self):
         start = date(2025, 1, 1)
         far = [day((start + timedelta(days=k)).isoformat(), SPLIT, country='Croatia', state='Split')
@@ -121,6 +164,18 @@ class SuggestApiTests(_Base):
         }])
         self.assertEqual(payload['total'], 1)
         self.create(name='Croatie', date_start='2025-07-12', date_end='2025-07-13')
+        self.assertEqual(self.get('/api/parcours/suggestions').get_json()['suggestions'], [])
+
+    def test_api_hides_a_trip_covered_with_adjusted_dates(self):
+        """Par l'API : la plage enregistrée élargie d'un jour de chaque côté
+        masque la suggestion, comme la plage exacte."""
+        for k in range(6):
+            self.add(f'GCH{k}', f'2025-03-0{k + 1}', ANNECY)
+        for k, iso in enumerate(['2025-07-12', '2025-07-12', '2025-07-13', '2025-07-13']):
+            self.add(f'GCC{k}', iso, SPLIT, country='Croatia', state='Splitsko-dalmatinska')
+        db.session.commit()
+        self.assertEqual(len(self.get('/api/parcours/suggestions').get_json()['suggestions']), 1)
+        self.create(name='Croatie', date_start='2025-07-11', date_end='2025-07-14')
         self.assertEqual(self.get('/api/parcours/suggestions').get_json()['suggestions'], [])
 
     def test_api_limit_and_total(self):

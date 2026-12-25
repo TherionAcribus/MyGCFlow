@@ -12,8 +12,11 @@ placée à la médiane de ses trouvailles (une cache lointaine isolée ne la
 déplace pas).
 
 Le nom proposé est le lieu (région, sinon pays) le plus représenté ; la page
-y ajoute les dates. Les plages déjà enregistrées comme parcours ne sont plus
-proposées.
+y ajoute les dates. Les séjours déjà enregistrés comme parcours ne sont plus
+proposés — plage exacte ou non : la moitié au moins des journées de
+trouvailles couverte par des parcours (peu importe lequel) suffit, sinon un
+jour de plus ou de moins aux dates enregistrées faisait réapparaître la
+suggestion.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ MAX_GAP_DAYS = 2        # deux dates à 2 jours d'écart : même séjour
 MIN_TRIP_FINDS = 3
 BIG_DAY_FINDS = 20
 LIMIT = 6
+COVERED_SHARE = 0.5   # part des journées de trouvailles déjà en parcours
 PLACE_SHARE = 0.6       # part des trouvailles pour nommer par région
 COUNTRY_SHARE = 0.8     # part pour un séjour « dans un seul pays »
 
@@ -147,10 +151,35 @@ def place_name(days: list[dict]) -> str:
     return country
 
 
+def _covered(dates, ranges) -> bool:
+    """Vraie si la moitié au moins des journées de trouvailles est déjà dans
+    un parcours enregistré, quel qu'il soit — la plage enregistrée n'a plus
+    à être exactement celle de la suggestion."""
+    if not ranges:
+        return False
+    covered = sum(1 for d in dates if any(start <= d <= end for start, end in ranges))
+    return covered / len(dates) >= COVERED_SHARE
+
+
+def _ranges(existing) -> set:
+    """Plages enregistrées (chaînes ISO) en couples de dates ; une entrée
+    illisible est ignorée."""
+    ranges = set()
+    for item in existing:
+        try:
+            start, end = item
+            ranges.add((date.fromisoformat(start), date.fromisoformat(end)))
+        except (TypeError, ValueError):
+            continue
+    return ranges
+
+
 def suggest(days: list[dict], existing: set | None = None, *, max_days: int = 92,
             limit: int | None = LIMIT) -> list[dict]:
     """Séjours et grosses journées, les plus récents d'abord. `existing` :
-    plages (début, fin) déjà enregistrées, écartées."""
+    plages (début, fin) déjà enregistrées — une suggestion dont la moitié
+    des journées de trouvailles y est couverte n'est plus proposée."""
+    ranges = _ranges(existing or ())
     existing = existing or set()
     home = home_center(days)
     if home is None:
@@ -171,11 +200,11 @@ def suggest(days: list[dict], existing: set | None = None, *, max_days: int = 92
         in_trip.update(d['date'] for d in trip)
         if finds < MIN_TRIP_FINDS:
             continue
-        out.append(_suggestion('trip', trip, finds))
+        out.append((_suggestion('trip', trip, finds), [d['date'] for d in trip]))
     for day in days:
         if day['date'] not in in_trip and day['finds'] >= BIG_DAY_FINDS:
-            out.append(_suggestion('day', [day], day['finds']))
-    out = [s for s in out if (s['start'], s['end']) not in existing]
+            out.append((_suggestion('day', [day], day['finds']), [day['date']]))
+    out = [s for s, dates in out if not _covered(dates, ranges)]
     out.sort(key=lambda s: s['end'], reverse=True)
     return out[:limit]
 

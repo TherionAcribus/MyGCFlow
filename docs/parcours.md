@@ -136,7 +136,7 @@ invalide), jamais dans les routes.
 |---|---|
 | `GET /parcours` | La page (`render_app_page('parcours')`) |
 | `GET /api/parcours` | `{parcours, finds: {first, last}, maxDays, home, suggestions, suggestionsTotal}` — `finds` borne le formulaire de création ; le relevé des journées de trouvailles est partagé entre le centre habituel et les suggestions, et mémoïsé (`find_days`) sur l'empreinte du fichier de données : tout commit le rebâtit |
-| `GET /api/parcours/suggestions` | Parcours suggérés `{suggestions: [{kind: trip / day, start, end, days, findDays, finds, place}], total}` (lot 7, ci-dessous), hors plages déjà enregistrées — seul « … et N autres » l'appelle encore (`limit=0`), la liste les reçoit déjà avec `GET /api/parcours` |
+| `GET /api/parcours/suggestions` | Parcours suggérés `{suggestions: [{kind: trip / day, start, end, days, findDays, finds, place}], total}` (lot 7, ci-dessous), hors séjours déjà couverts par des parcours (moitié des journées de trouvailles, ci-dessous) — seul « … et N autres » l'appelle encore (`limit=0`), la liste les reçoit déjà avec `GET /api/parcours` |
 | `POST /api/parcours` | Création `{name, date_start, date_end?, include_labs?, include_dnf?, soft_mode?}` ; `date_end` absente = une journée ; `soft_mode` : `walk` (défaut) ou `bike` |
 | `GET` / `PATCH` / `DELETE /api/parcours/<id>` | Lecture, patch (clé absente = inchangée), suppression. Le parcours porte aussi ses surcharges `playback`, `photo_display`, `style`, `cards` et `survol3d` (JSON épars — défauts respectifs : préférences globales pour `playback`/`photo_display`/`survol3d`, blocs du thème pour `style`/`cards` ; voir « Préférences globales », « Affichage dans la vidéo » et « Réglages de style propres au parcours »). Un rétrécissement de la plage qui laisserait des lieux datés ou des ajustements « journée » dehors est refusé (409 `out-of-range`, compteurs `places`/`days`) : confirmation puis renvoi avec `drop_orphans` — les lieux datés sont supprimés, la journée des ajustements effacée |
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements, lieux et tracés prévus (`<nom> (copie)` ; pas les photos ni les traces GPS) |
@@ -1314,9 +1314,13 @@ Ils n'apparaissent que si un trajet suit un itinéraire.
 - nom : la région si elle fait 60 % d'un séjour dans un seul pays (80 %),
   sinon le pays, sinon les deux pays principaux. La page y ajoute les dates.
 
-Les six plus récents sont proposés, hors plages déjà enregistrées, dans le
+Les six plus récents sont proposés, dans le
 formulaire (replié derrière « Nouveau parcours » quand des parcours
-existent) et dans l'état vide de la carte. Un clic remplit le formulaire
+existent) et dans l'état vide de la carte. Une suggestion disparaît quand
+la moitié au moins de ses journées de trouvailles est déjà couverte par
+des parcours enregistrés, quel que soit le parcours — depuis le 2026-12-25 :
+avant, seule une plage strictement identique la masquait, et un jour de
+plus ou de moins aux dates enregistrées la faisait réapparaître. Un clic remplit le formulaire
 de création, en basculant sur l'onglet Données au besoin.
 
 ## Ajustements manuels (lot 3)
