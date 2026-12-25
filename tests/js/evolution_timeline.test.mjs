@@ -12,6 +12,7 @@ import {
     filterRows,
     UNKNOWN_GEO,
 } from '../../static/js/evolution_timeline.mjs';
+import { setGeoFilterTree } from '../../static/js/filter_model.mjs';
 
 // Quatre caches :
 //   0 — France / Grand-Est / Moselle (tout renseigné)
@@ -92,11 +93,32 @@ test('filterRows : « Non renseigné » retient exactement les inconnues', () =>
 
 test('filterRows : département « Non renseigné » et combinaison de critères', () => {
     const base = buildEvolutionBase(payload());
-    const rows = filterRows(base, { counties: [UNKNOWN_GEO], undatedMode: 'keep' });
-    assert.deepEqual([...rows], [1, 2, 3]);
-    // France + Moselle : seule la cache 0 (les caches 1/2 n'ont pas de département).
-    const combo = filterRows(base, { countries: ['France'], counties: ['Moselle'], undatedMode: 'keep' });
-    assert.deepEqual([...combo], [0]);
+    // L'arbre est enregistré comme le fait l'interface : la restriction
+    // d'un département ou d'une région sur son parent en dépend.
+    setGeoFilterTree({
+        countryToStates: { France: ['Grand-Est', UNKNOWN_GEO], Allemagne: ['Sarre'], [UNKNOWN_GEO]: [UNKNOWN_GEO] },
+        regionToCounties: { 'Grand-Est': ['Moselle', UNKNOWN_GEO] },
+    });
+    try {
+        const rows = filterRows(base, { counties: [UNKNOWN_GEO], undatedMode: 'keep' });
+        assert.deepEqual([...rows], [1, 2, 3]);
+        // France + Moselle : le département restreint la France — seule la
+        // cache 0 (les caches 1/2 n'ont pas de département).
+        const combo = filterRows(base, { countries: ['France'], counties: ['Moselle'], undatedMode: 'keep' });
+        assert.deepEqual([...combo], [0]);
+        // Sémantique d'arbre : la région restreint son pays sans affecter
+        // les autres. France + Allemagne cochées, région Grand-Est → les
+        // caches françaises de Grand-Est (0), plus TOUTE l'Allemagne (3) —
+        // l'ancien ET strict l'aurait masquée. La cache 1, française hors
+        // Grand-Est, sort ; la cache 2, sans pays, aussi.
+        const arbre = filterRows(base, { countries: ['France', 'Allemagne'], regions: ['Grand-Est'], undatedMode: 'keep' });
+        assert.deepEqual([...arbre], [0, 3]);
+        // Région seule, sans pays coché : inclusion additive — la cache 0
+        // seule, où qu'elle soit.
+        assert.deepEqual([...filterRows(base, { regions: ['Grand-Est'], undatedMode: 'keep' })], [0]);
+    } finally {
+        setGeoFilterTree(null);
+    }
 });
 
 test('filterRows : les critères non géographiques excluent les valeurs vides', () => {

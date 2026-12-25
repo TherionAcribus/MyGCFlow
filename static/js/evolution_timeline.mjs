@@ -1,4 +1,4 @@
-import { normalizeSearchText, UNKNOWN_GEO } from './filter_model.mjs';
+import { compileGeoFilter, normalizeSearchText, UNKNOWN_GEO } from './filter_model.mjs';
 
 // Chronologie du mode Évolution : qui apparaît et qui disparaît chaque jour,
 // combien de caches sont actives à une date donnée, et horloge des variables
@@ -218,20 +218,26 @@ export function buildRegionCountyTree(base) {
 // setUndatedArchivedDelay (placement + quelques jours).
 export function filterRows(base, selection = {}) {
     // (libellés choisis, colonne d'index, table de libellés, géo ?) par critère.
+    // La géographie n'est plus dans les critères uniformes : sa sémantique
+    // d'arbre (une région restreint son pays sans affecter les autres,
+    // inclusion additive sinon — compileGeoFilter, filter_model.mjs) n'est
+    // pas une liste blanche indépendante par dimension.
+    const geoMatch = compileGeoFilter({
+        countries: selection.countries,
+        regions: selection.regions,
+        counties: selection.counties,
+    });
     const specs = [
-        [selection.countries, base.country, base.countries, true],
-        [selection.regions, base.region, base.regions, true],
-        [selection.types, base.type, base.types, false],
-        [selection.sizes, base.size, base.sizes, false],
-        [selection.difficulties, base.difficulty, base.difficulties, false],
-        [selection.terrains, base.terrain, base.terrains, false],
-        [selection.counties, base.county, base.counties, true],
+        [selection.types, base.type, base.types],
+        [selection.sizes, base.size, base.sizes],
+        [selection.difficulties, base.difficulty, base.difficulties],
+        [selection.terrains, base.terrain, base.terrains],
     ];
     const checks = [];
-    for (const [picked, column, labels, geo] of specs) {
+    for (const [picked, column, labels] of specs) {
         if (!Array.isArray(picked) || !picked.length) continue;
         if (!column) continue;
-        checks.push({ set: new Set(picked.map(String)), column, labels: labels || [], geo });
+        checks.push({ set: new Set(picked.map(String)), column, labels: labels || [] });
     }
     const hideUndated = selection.undatedMode !== 'keep' && selection.undatedMode !== 'expire';
     // Recherche : sous-chaîne du code OU du nom, accents ignorés — même règle
@@ -244,15 +250,18 @@ export function filterRows(base, selection = {}) {
     let n = 0;
     for (let i = 0; i < base.count; i++) {
         if (hideUndated && hideUndatedRows[i] === 2) continue;
+        if (geoMatch && !geoMatch(
+            base.countries[base.country[i]],
+            base.regions[base.region[i]],
+            base.counties ? base.counties[base.county[i]] : '',
+        )) continue;
         let pass = true;
-        for (const { set, column, labels, geo } of checks) {
+        for (const { set, column, labels } of checks) {
             const label = labels[column[i]];
-            // Index hors table ou libellé vide : inconnu. Géo : ne passe que
-            // par la sentinelle. Sinon : aucune valeur gardée ne correspond,
-            // la ligne sort — même règle que filterFeaturesClientSide.
-            if (geo) {
-                if (!set.has(label || UNKNOWN_GEO)) { pass = false; break; }
-            } else if (!set.has(label)) {
+            // Index hors table ou libellé vide : aucune valeur gardée ne
+            // correspond, la ligne sort — même règle que
+            // filterFeaturesClientSide.
+            if (!set.has(label)) {
                 pass = false; break;
             }
         }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
     UNKNOWN_GEO,
+    setGeoFilterTree,
     activeFilterChips,
     attributeKey,
     countFacetedValues,
@@ -323,15 +324,32 @@ test('filterFeaturesClientSide : sélection vide neutre, valeurs à garder, vide
     assert.deepEqual(filterFeaturesClientSide(jeu, { type: ['Multi-cache'] }), []);
 });
 
-test('filterFeaturesClientSide : géographie et sentinelle « Non renseigné »', () => {
+test('filterFeaturesClientSide : géographie en arbre et sentinelle « Non renseigné »', () => {
+    // feat() : France/Alsace. L'arbre est enregistré comme le fait
+    // l'interface — la restriction d'une région sur son pays en dépend.
     const sansPays = feat({ gc_code: 'GCGEO', country: null, state: null });
-    const jeu = [feat(), sansPays];
-    // Sous sélection réelle, le vide ne passe que par la sentinelle.
-    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: ['France'] })), ['GC123']);
-    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: [UNKNOWN_GEO] })), ['GCGEO']);
-    assert.deepEqual(codes(filterFeaturesClientSide(jeu, { states: ['Alsace'] })), ['GC123']);
-    // Pays et région se combinent en ET.
-    assert.deepEqual(filterFeaturesClientSide(jeu, { countries: ['France'], states: ['Bretagne'] }), []);
+    const bretonne = feat({ gc_code: 'GCBRET', state: 'Bretagne' });
+    const belge = feat({ gc_code: 'GCBELG', country: 'Belgique', state: 'Flandre' });
+    const jeu = [feat(), sansPays, bretonne, belge];
+    setGeoFilterTree({
+        countryToStates: { France: ['Alsace', 'Bretagne'], Belgique: ['Flandre'] },
+        regionToCounties: {},
+    });
+    try {
+        // Pays seul : entier — le vide ne passe que par la sentinelle.
+        assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: ['France'] })), ['GC123', 'GCBRET']);
+        assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: [UNKNOWN_GEO] })), ['GCGEO']);
+        assert.deepEqual(codes(filterFeaturesClientSide(jeu, { states: ['Alsace'] })), ['GC123']);
+        // Pays + région de ce pays : restriction — l'Alsace sort…
+        assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: ['France'], states: ['Bretagne'] })), ['GCBRET']);
+        // … mais la restriction n'affecte pas les autres pays cochés : la
+        // Belgique reste entière, là où l'ancien ET strict la masquait.
+        assert.deepEqual(codes(filterFeaturesClientSide(jeu, { countries: ['France', 'Belgique'], states: ['Bretagne'] })), ['GCBRET', 'GCBELG']);
+        // Région seule, sans pays coché : inclusion additive de la région.
+        assert.deepEqual(codes(filterFeaturesClientSide(jeu, { states: ['Bretagne'] })), ['GCBRET']);
+    } finally {
+        setGeoFilterTree(null);
+    }
 });
 
 test('filterFeaturesClientSide : bornes de dates indépendantes, features sans date', () => {

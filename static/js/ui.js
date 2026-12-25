@@ -77,7 +77,7 @@ import {
     TRAIL_DURATION_RANGE,
 } from './travel_trail.mjs';
 import {
-    UNKNOWN_GEO, activeFilterChips, attributeKey, countFacetedValues, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues,
+    UNKNOWN_GEO, activeFilterChips, attributeKey, countFacetedValues, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues, setGeoFilterTree,
 } from './filter_model.mjs';
 
 // Flag de debug pour les filtres (COUNTRY/FILTER).
@@ -124,6 +124,14 @@ var lastAnimDefaultStart = null;
 var lastAnimDefaultEnd = null;
 // Pays/Etats
 let countryToStates = {};
+let regionToCountiesRegInit = false;
+// Enregistre l'arbre géographique courant dans filter_model : la sémantique
+// d'arbre de compileGeoFilter (une région restreint son propre pays) en
+// dépend. Appelée à chaque (re)construction de countryToStates (toutes
+// pages) et de regionToCounties (Évolution).
+function registerGeoFilterTree() {
+    setGeoFilterTree({ countryToStates, regionToCounties });
+}
 // Région -> départements (mode Évolution), alimenté par
 // setEvolutionFilterOptions comme countryToStates par setCountryStateTree.
 let regionToCounties = {};
@@ -5198,6 +5206,7 @@ export function refreshCountryStateFilters() {
                     data = {};
                 }
                 countryToStates = data || {};
+                registerGeoFilterTree();
                 dbgFilters('[COUNTRY] Data received. Countries:', Object.keys(countryToStates).length);
                 populateCountryStateSelects(countryToStates);
             })
@@ -5218,6 +5227,7 @@ export function refreshCountryStateFilters() {
 // Mode Évolution : arbre pays -> régions de la base ouverte.
 export function setCountryStateTree(tree) {
     countryToStates = tree && typeof tree === 'object' ? tree : {};
+    registerGeoFilterTree();
     populateCountryStateSelects(countryToStates);
     updateFilterInfos();
 }
@@ -5235,6 +5245,7 @@ export function setCountryStateTree(tree) {
 export function setEvolutionFilterOptions(opts) {
     regionToCounties = (opts?.countiesByRegion && typeof opts.countiesByRegion === 'object')
         ? opts.countiesByRegion : {};
+    registerGeoFilterTree();
     // Nouveau jeu de données : les départements mémorisés qui n'existent
     // plus dans l'arbre sont élagués — ils n'ont plus rien à resservir.
     const countiesOffered = new Set(Object.values(regionToCounties).flat());

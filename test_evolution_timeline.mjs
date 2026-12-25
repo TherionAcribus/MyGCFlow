@@ -24,6 +24,16 @@ import {
     setUndatedArchivedDelay,
     stepEvolution,
 } from './static/js/evolution_timeline.mjs';
+import { setGeoFilterTree } from './static/js/filter_model.mjs';
+
+// Arbre géographique du jeu de test, enregistré comme le fait l'interface :
+// la restriction d'une région/département sur son parent (sémantique
+// d'arbre) en dépend. France : Alsace et Bretagne, plus la sentinelle de la
+// cache C sans région ; Suisse : Vaud.
+setGeoFilterTree({
+    countryToStates: { France: ['Alsace', 'Bretagne', UNKNOWN_GEO], Suisse: ['Vaud'] },
+    regionToCounties: { Alsace: ['Bas-Rhin'], Bretagne: ['Finistère'] },
+});
 import { UNKNOWN_GEO } from './static/js/evolution_timeline.mjs';
 import { EVO_NEVER_DAY, EVO_STATIC_FROM } from './static/js/evolution_style.mjs';
 

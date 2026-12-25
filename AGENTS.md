@@ -168,6 +168,22 @@ Autres repères :
   `populateCountryStateSelects` qui attend la forme du mode principal ;
   aligner davantage imposerait une migration des sélections déjà persistées
   chez les utilisateurs.
+- Sémantique d'arbre de la géographie (pays → régions → départements,
+  toutes pages de filtrage de sélection) : les trois dimensions ne sont PAS
+  des listes blanches indépendantes. Une région cochée RESTREINT son propre
+  pays sans affecter les autres pays cochés (France+Belgique+Bretagne → la
+  Bretagne en France et toute la Belgique — l'ancien ET strict masquait la
+  Belgique) ; une région dont le pays n'est pas coché inclut additivement
+  (aucun pays+Bretagne/Bayern → ces deux régions seulement) ; même logique
+  des départements dans les régions. `compileGeoFilter` (filter_model.mjs)
+  compile la sélection une fois par passe en un prédicat partagé par
+  `filterFeaturesClientSide` et `filterRows` ; il dépend de l'arbre
+  enregistré par ui.js (`setGeoFilterTree`, aux reconstructions de
+  `countryToStates`/`regionToCounties`) — le parentage ne sert qu'à la
+  restriction, l'inclusion additive se lit sur le libellé de la feature.
+  Arbre vide : aucune restriction attribuable, repli additif. La page
+  Statistiques (facettes) n'est pas alignée sur cette sémantique — reste à
+  faire si le besoin se confirme.
 - Valeurs vides des pages lifecycle sous sélection active : la cache sort,
   comme en mode principal (`filterFeaturesClientSide`) et à la page
   Statistiques (`filterMask`) — une valeur absente ne correspond à aucune

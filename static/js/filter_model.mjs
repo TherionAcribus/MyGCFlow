@@ -143,6 +143,107 @@ function cachedMatchesSearch(props, needle) {
 // gardée : elle sort — comme dans filterMask (stats) et filterRows
 // (Évolution/Poses) ; seule la géographie échappe à la règle via la
 // sentinelle UNKNOWN_GEO, sélectionnable en « Non renseigné ».
+// --- Sémantique d'arbre de la géographie (pays → régions → départements) ---
+// Les trois dimensions ne sont PAS des listes blanches indépendantes : une
+// région cochée RESTREINT son propre pays sans affecter les autres pays
+// cochés, et inclut additivement quand son pays n'est pas coché. Exemples :
+// France+Belgique cochées et région Bretagne → la Bretagne en France et
+// TOUTE la Belgique (le ET strict masquait la Belgique entière) ; aucun
+// pays et Bretagne+Bayern → ces deux régions seulement. Même logique pour
+// les départements dans les régions.
+
+// Arbre géographique du jeu courant, enregistré par l'interface à chaque
+// (re)construction — countryToStates (toutes pages) et regionToCounties
+// (Évolution). Le parentage ne sert qu'à décider quelles régions
+// RESTREIGNENT un pays coché : l'inclusion additive, elle, se lit sur le
+// libellé propre de la feature. Arbre vide (non résolu, tests) : aucune
+// restriction ne peut être attribuée — repli sur le seul volet additif.
+let geoFilterTree = { countryToStates: {}, regionToCounties: {} };
+
+export function setGeoFilterTree(tree) {
+    geoFilterTree = {
+        countryToStates: tree?.countryToStates && typeof tree.countryToStates === 'object' ? tree.countryToStates : {},
+        regionToCounties: tree?.regionToCounties && typeof tree.regionToCounties === 'object' ? tree.regionToCounties : {},
+    };
+}
+
+// Compile la sélection géographique en un prédicat (country, region, county)
+// — une fois par passe de filtrage, les tables inversées n'étant pas
+// reconstruites par feature. null quand aucune dimension géo n'est cochée
+// (critère neutre). Les libellés vides passent par la sentinelle UNKNOWN_GEO,
+// valeur cochable comme les autres.
+export function compileGeoFilter(sel = {}) {
+    const C = new Set((Array.isArray(sel.countries) ? sel.countries : []).map(String));
+    const R = new Set((Array.isArray(sel.regions) ? sel.regions : []).map(String));
+    const K = new Set((Array.isArray(sel.counties) ? sel.counties : []).map(String));
+    if (!C.size && !R.size && !K.size) return null;
+
+    // Tables inversées : région → pays parents, département → région parente.
+    const countriesOfRegion = new Map();
+    for (const [country, regions] of Object.entries(geoFilterTree.countryToStates)) {
+        if (!Array.isArray(regions)) continue;
+        for (const region of regions) {
+            const key = String(region);
+            if (!countriesOfRegion.has(key)) countriesOfRegion.set(key, new Set());
+            countriesOfRegion.get(key).add(country);
+        }
+    }
+    const regionOfCounty = new Map();
+    for (const [region, counties] of Object.entries(geoFilterTree.regionToCounties)) {
+        if (!Array.isArray(counties)) continue;
+        for (const county of counties) regionOfCounty.set(String(county), String(region));
+    }
+
+    // Régions cochées restreignant chaque pays ; départements cochés
+    // restreignant chaque région ou directement un pays (via leur lignée).
+    const narrowingRegionsByCountry = new Map();
+    for (const r of R) {
+        for (const c of countriesOfRegion.get(r) || []) {
+            if (!narrowingRegionsByCountry.has(c)) narrowingRegionsByCountry.set(c, new Set());
+            narrowingRegionsByCountry.get(c).add(r);
+        }
+    }
+    const narrowingCountiesByRegion = new Map();
+    const narrowingCountiesByCountry = new Map();
+    for (const k of K) {
+        const region = regionOfCounty.get(k);
+        if (region !== undefined) {
+            if (!narrowingCountiesByRegion.has(region)) narrowingCountiesByRegion.set(region, new Set());
+            narrowingCountiesByRegion.get(region).add(k);
+            for (const c of countriesOfRegion.get(region) || []) {
+                if (!narrowingCountiesByCountry.has(c)) narrowingCountiesByCountry.set(c, new Set());
+                narrowingCountiesByCountry.get(c).add(k);
+            }
+        }
+    }
+
+    return (country, region, county) => {
+        const c = country || UNKNOWN_GEO;
+        const r = region || UNKNOWN_GEO;
+        const k = county || UNKNOWN_GEO;
+        if (C.has(c)) {
+            // Pays coché : entier, sauf restriction descendante cochée.
+            const regions = narrowingRegionsByCountry.get(c);
+            if (regions && regions.size) {
+                if (!regions.has(r)) return false;
+                const counties = narrowingCountiesByRegion.get(r);
+                return counties && counties.size ? counties.has(k) : true;
+            }
+            const counties = narrowingCountiesByCountry.get(c);
+            if (counties && counties.size) return counties.has(k);
+            return true;
+        }
+        // Pays non coché : inclusions additives seulement — la région de la
+        // cache est cochée (restreinte aux départements cochés le cas
+        // échéant), ou son département est coché directement.
+        if (R.has(r)) {
+            const counties = narrowingCountiesByRegion.get(r);
+            return counties && counties.size ? counties.has(k) : true;
+        }
+        return K.has(k);
+    };
+}
+
 export function filterFeaturesClientSide(features, sel) {
     // Restriction de sources explicite : liste vide = aucun résultat ;
     // champ absent = pas de restriction (même règle que le serveur).
@@ -154,8 +255,14 @@ export function filterFeaturesClientSide(features, sel) {
     const terrains = toFloatSet(sel.terrain);
     const difficulties = toFloatSet(sel.difficulty);
     const containers = toStrSet(sel.container);
-    const countries = toStrSet(sel.countries);
-    const states = toStrSet(sel.states);
+    // Géographie en sémantique d'arbre, compilée une fois pour la passe ;
+    // null = aucune dimension cochée, critère neutre. Le vocabulaire du mode
+    // principal nomme « states » les régions.
+    const geoMatch = compileGeoFilter({
+        countries: sel.countries,
+        regions: sel.states,
+        counties: sel.counties,
+    });
 
     // Bornes indépendantes : chaque borne non-null contraint, null = pas de
     // contrainte (une borne restée au défaut est persistée null — « suivre
@@ -217,8 +324,7 @@ export function filterFeaturesClientSide(features, sel) {
         }
         // Sous sélection géographique réelle, la valeur inconnue ne correspond
         // qu'à la sentinelle « Non renseigné ».
-        if (countries.size && !countries.has(p.country || UNKNOWN_GEO)) continue;
-        if (states.size && !states.has(p.state || UNKNOWN_GEO)) continue;
+        if (geoMatch && !geoMatch(p.country, p.state, p.county)) continue;
 
         if (dateActive) {
             const df = normIsoDate(p.date_find);
