@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 09:04+0100\n"
+"POT-Creation-Date: 2026-12-25 09:25+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1221 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:1257 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -8289,8 +8289,8 @@ msgstr ""
 "Die Relief-Schattierung konnte nicht vollständig geladen werden; das "
 "Video wird mit einer teilweisen Schattierung fortgesetzt."
 
-#: static/js/parcours_3d.js:1077 static/js/parcours_3d.js:1399
-#: static/js/parcours_3d.js:2284 static/js/parcours_3d.js:2388
+#: static/js/parcours_3d.js:1077 static/js/parcours_3d.js:1513
+#: static/js/parcours_3d.js:2398 static/js/parcours_3d.js:2502
 #: static/js/ui.js:7747
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
@@ -8299,82 +8299,106 @@ msgstr "3D-Ansicht"
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:1203
+#: static/js/parcours_3d.js:1203 static/js/parcours_3d.js:1232
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:1216
+#: static/js/parcours_3d.js:1211
+msgid "Analyse du parcours"
+msgstr "Routenanalyse"
+
+#: static/js/parcours_3d.js:1212
+msgid "Calcul de la trajectoire"
+msgstr "Berechnung der Flugbahn"
+
+#: static/js/parcours_3d.js:1213
+msgid "Chargement des cartes"
+msgstr "Karten werden geladen"
+
+#: static/js/parcours_3d.js:1245
+msgid "Le réseau semble lent, le chargement continue."
+msgstr "Das Netzwerk scheint langsam zu sein, der Ladevorgang läuft weiter."
+
+#: static/js/parcours_3d.js:1252
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:1230
-msgid "Mesure du relief…"
-msgstr "Geländemessung…"
+#: static/js/parcours_3d.js:1272
+msgid "Mesure du relief du parcours…"
+msgstr "Relief entlang der Route wird gemessen…"
 
-#: static/js/parcours_3d.js:1263
+#: static/js/parcours_3d.js:1273
+msgid "Calcul de la trajectoire de la caméra…"
+msgstr "Kamerapfad wird berechnet…"
+
+#: static/js/parcours_3d.js:1329
 #, python-brace-format
-msgid "${done} / ${total} positions — encore ~${left} s"
-msgstr "${done} / ${total} Positionen — noch ~${left} s"
+msgid "${percent} %"
+msgstr "${percent} %"
 
-#: static/js/parcours_3d.js:1264
+#: static/js/parcours_3d.js:1342
+msgid "Encore environ une seconde"
+msgstr "Noch etwa eine Sekunde"
+
+#: static/js/parcours_3d.js:1343
 #, python-brace-format
-msgid "${done} / ${total} positions"
-msgstr "${done} / ${total} Positionen"
+msgid "Encore environ ${left} secondes"
+msgstr "Noch etwa ${left} Sekunden"
 
-#: static/js/parcours_3d.js:1439
+#: static/js/parcours_3d.js:1553
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:1442
+#: static/js/parcours_3d.js:1556
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:1507
+#: static/js/parcours_3d.js:1621
 msgid "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: die Karte antwortet nicht."
 
-#: static/js/parcours_3d.js:1508
+#: static/js/parcours_3d.js:1622
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:1996 templates/menu_style.html:258
+#: static/js/parcours_3d.js:2110 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr "IGN-Luftbilder (Frankreich)"
 
-#: static/js/parcours_3d.js:1997 templates/menu_style.html:142
+#: static/js/parcours_3d.js:2111 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Wandern (Stadia Outdoors)"
 
-#: static/js/parcours_3d.js:1999
+#: static/js/parcours_3d.js:2113
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr "Für diese Tour verwendete Hintergrundkarte: ${name}"
 
-#: static/js/parcours_3d.js:2137
+#: static/js/parcours_3d.js:2251
 msgid "non repris en 3D"
 msgstr "in 3D nicht übernommen"
 
-#: static/js/parcours_3d.js:2227
+#: static/js/parcours_3d.js:2341
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder fortsetzen"
 
-#: static/js/parcours_3d.js:2228 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:2342 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder anhalten"
 
-#: static/js/parcours_3d.js:2284
+#: static/js/parcours_3d.js:2398
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
-#: static/js/parcours_3d.js:2388
+#: static/js/parcours_3d.js:2502
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Diese Tour folgt wieder den globalen Einstellungen."
 
@@ -29516,4 +29540,13 @@ msgstr "Video erstellen"
 
 #~ msgid "Inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet"
 #~ msgstr "Neigung 62°, Zoom 15,5, automatischer Zoom, folgt der Route"
+
+#~ msgid "Mesure du relief…"
+#~ msgstr "Geländemessung…"
+
+#~ msgid "${done} / ${total} positions — encore ~${left} s"
+#~ msgstr "${done} / ${total} Positionen — noch ~${left} s"
+
+#~ msgid "${done} / ${total} positions"
+#~ msgstr "${done} / ${total} Positionen"
 

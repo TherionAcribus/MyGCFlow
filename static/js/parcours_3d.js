@@ -1201,13 +1201,49 @@ export function createParcours3d(deps) {
         const title = document.createElement('div');
         title.className = 'parcours-3d-prepare-title';
         title.textContent = deps.t('Préparation du survol 3D');
+        // Phases de l'attente, plus parlantes que la seule mesure du relief
+        // puis un comptage technique de poses : analyse (altitudes du
+        // parcours), trajectoire (sonde et poses), chargement des cartes.
+        const stepsNode = document.createElement('ul');
+        stepsNode.className = 'parcours-3d-prepare-steps';
+        const phaseOrder = ['analysis', 'trajectory', 'maps'];
+        const phaseLabels = {
+            analysis: deps.t('Analyse du parcours'),
+            trajectory: deps.t('Calcul de la trajectoire'),
+            maps: deps.t('Chargement des cartes'),
+        };
+        const stepNodes = new Map();
+        for (const phase of phaseOrder) {
+            const item = document.createElement('li');
+            item.className = 'parcours-3d-prepare-step';
+            item.dataset.phase = phase;
+            const marker = document.createElement('span');
+            marker.className = 'parcours-3d-prepare-step-marker';
+            marker.setAttribute('aria-hidden', 'true');
+            const text = document.createElement('span');
+            text.textContent = phaseLabels[phase];
+            item.append(marker, text);
+            stepsNode.append(item);
+            stepNodes.set(phase, item);
+        }
         const bar = document.createElement('div');
         bar.className = 'parcours-3d-prepare-bar';
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', deps.t('Préparation du survol 3D'));
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
         const fill = document.createElement('div');
         fill.className = 'parcours-3d-prepare-fill';
         bar.append(fill);
         const label = document.createElement('div');
         label.className = 'parcours-3d-prepare-line';
+        const time = document.createElement('div');
+        time.className = 'parcours-3d-prepare-time';
+        time.hidden = true;
+        const note = document.createElement('div');
+        note.className = 'parcours-3d-prepare-note';
+        note.textContent = deps.t('Le réseau semble lent, le chargement continue.');
+        note.hidden = true;
         const actions = document.createElement('div');
         actions.className = 'parcours-3d-prepare-actions';
         const skip = document.createElement('button');
@@ -1221,13 +1257,27 @@ export function createParcours3d(deps) {
         abort.textContent = deps.t('Annuler');
         abort.addEventListener('click', () => cancelPrepare?.('abort'));
         actions.append(skip, abort);
-        overlay.append(title, bar, label, actions);
+        overlay.append(title, stepsNode, bar, label, time, note, actions);
+        let currentPhase = 'analysis';
+        const setPhase = (phase) => {
+            currentPhase = phase;
+            const currentIndex = phaseOrder.indexOf(phase);
+            for (const [name, item] of stepNodes) {
+                const index = phaseOrder.indexOf(name);
+                item.classList.toggle('is-done', index < currentIndex);
+                item.classList.toggle('is-current', index === currentIndex);
+                if (index === currentIndex) item.setAttribute('aria-current', 'step');
+                else item.removeAttribute('aria-current');
+            }
+            if (phase === 'analysis') label.textContent = deps.t('Mesure du relief du parcours…');
+            else if (phase === 'trajectory') label.textContent = deps.t('Calcul de la trajectoire de la caméra…');
+            else paint();
+        };
         // Phase préalable : attente des altitudes et de la sonde du relief.
         // La progression n'y a pas de sens (barre indéterminée), et
         // « Démarrer maintenant » y est désactivé : sans la trajectoire
         // filmée, la lecture filmerait la caméra au niveau de la mer —
         // précisément ce que l'attente empêche.
-        label.textContent = deps.t('Mesure du relief…');
         fill.classList.add('indeterminate');
         skip.disabled = true;
         host?.append(overlay);
@@ -1252,17 +1302,50 @@ export function createParcours3d(deps) {
         let runKey = null;
         let runVersion = prepareInputsVersion;
         let runLook = { ...look };
+        // Horloge séparée de `startedAt` : l'estimation ne doit pas tenir
+        // compte de la mesure du relief ni du calcul de la trajectoire,
+        // sinon elle commence fortement surestimée — l'utilisateur attend
+        // alors un temps qui fond soudainement sans raison visible.
+        let posesStartedAt = 0;
+        let slowNetwork = false;
+        const showSlowNetwork = () => {
+            if (slowNetwork) return;
+            slowNetwork = true;
+            note.hidden = false;
+        };
+        // Chacune des deux attentes initiales est réseau (altitudes du
+        // trait, puis sonde du relief). Leur minuteur est séparé du calcul
+        // synchrone des poses qui suit : une trajectoire longue à calculer
+        // sur une machine lente ne doit pas être accusée d'être le réseau.
+        let initialSlowTimer = setTimeout(showSlowNetwork, 10_000);
         const paint = () => {
             const percent = poses.length ? Math.round((done / poses.length) * 100) : 100;
             fill.style.width = `${percent}%`;
-            // Estimation linéaire sur le rythme constaté — grossière en
-            // début de parcours, de plus en plus juste.
-            const elapsed = (performance.now() - startedAt) / 1000;
-            const left = done > 1 ? Math.ceil((elapsed / done) * (poses.length - done)) : null;
-            label.textContent = left != null
-                ? deps.t('${done} / ${total} positions — encore ~${left} s', { done, total: poses.length, left })
-                : deps.t('${done} / ${total} positions', { done, total: poses.length });
+            if (currentPhase !== 'maps') {
+                bar.removeAttribute('aria-valuenow');
+                return;
+            }
+            bar.setAttribute('aria-valuenow', String(percent));
+            label.textContent = deps.t('${percent} %', { percent });
+            // Estimation linéaire sur le rythme constaté pendant le
+            // chargement des cartes seulement — grossière en début de
+            // parcours, de plus en plus juste.
+            const elapsed = posesStartedAt ? (performance.now() - posesStartedAt) / 1000 : 0;
+            const left = done > 1 && done < poses.length
+                ? Math.max(1, Math.ceil((elapsed / done) * (poses.length - done)))
+                : null;
+            if (left == null) {
+                time.hidden = true;
+                time.textContent = '';
+            } else {
+                time.textContent = left === 1
+                    ? deps.t('Encore environ une seconde')
+                    : deps.t('Encore environ ${left} secondes', { left });
+                time.hidden = false;
+            }
         };
+        setPhase('analysis');
+        paint();
         try {
             // Les poses préparées sont celles de la trajectoire — qui
             // dépend des altitudes du trait comme le plafond : préparer
@@ -1271,7 +1354,21 @@ export function createParcours3d(deps) {
             // l'annulation : la vue peut être fermée pendant ces attentes —
             // la carte n'existe alors plus, la lecture ne démarre pas.
             await Promise.race([
-                (async () => { await elevationsPending; await terrainPending; })(),
+                (async () => {
+                    // Les promesses sont souvent déjà résolues (voyage court,
+                    // cache chaud) ; les transitions se ferment alors dans la
+                    // même seconde. Sur un grand voyage, elles rendent au
+                    // contraire visibles les deux calculs qui précèdent le
+                    // chargement des cartes.
+                    await elevationsPending;
+                    clearTimeout(initialSlowTimer);
+                    if (active && survolMap && !skipped && !aborted) {
+                        setPhase('trajectory');
+                        initialSlowTimer = setTimeout(showSlowNetwork, 10_000);
+                    }
+                    await terrainPending;
+                    clearTimeout(initialSlowTimer);
+                })(),
                 woken,
             ]);
             if (active && survolMap && !aborted) {
@@ -1288,10 +1385,16 @@ export function createParcours3d(deps) {
                 poses = guided.map((pose) => applyLookToPose(pose, runLook));
             }
             // La répétition des poses commence : la progression a un sens,
-            // et démarrer sans attendre la fin devient possible.
+            // et démarrer sans attendre la fin devient possible. L'horloge
+            // de l'estimation part ici seulement — la mesure du relief et
+            // la sonde ne sont pas du chargement de cartes.
+            setPhase('maps');
+            posesStartedAt = performance.now();
+            clearTimeout(initialSlowTimer);
             fill.classList.remove('indeterminate');
             skip.disabled = false;
             paint();
+            let consecutiveTimeouts = 0;
             for (let i = 0; i < poses.length; i++) {
                 if (!active || skipped || aborted) break;
                 const { t: _t, ...pose } = poses[i];
@@ -1301,11 +1404,22 @@ export function createParcours3d(deps) {
                 // délai à chaque pose.
                 const idle = await Promise.race([survolMap.whenIdle(mode.idleMs), woken]);
                 if (!active || skipped || aborted) break;
-                if (idle !== true) timeouts += 1;
+                if (idle !== true) {
+                    timeouts += 1;
+                    consecutiveTimeouts += 1;
+                    // Un délai dépassé peut être un accident ; deux de suite
+                    // décrivent un réseau qui ne suit pas la répétition des
+                    // poses. Le message reste ensuite visible : il explique
+                    // encore la longueur de l'attente.
+                    if (consecutiveTimeouts >= 2) showSlowNetwork();
+                } else {
+                    consecutiveTimeouts = 0;
+                }
                 done = i + 1;
                 paint();
             }
         } finally {
+            clearTimeout(initialSlowTimer);
             preparing = false;
             cancelPrepare = null;
             overlay.remove();

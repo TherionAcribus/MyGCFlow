@@ -1117,6 +1117,9 @@ test.describe('page Parcours, vue 3D', () => {
     const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
 
     await page.locator('#btnQuickPreview').click();
+    // Deux poses de suite au bout de leur délai : le réseau est signalé
+    // comme lent au lieu de laisser croire à une application figée.
+    await expect(page.locator('.parcours-3d-prepare-note')).toContainText('réseau', { timeout: 30_000 });
     await expect.poll(playback, { timeout: 180_000 }).toBe('playing');
     const first = await view3d(page);
     expect(first.preparation.timeouts).toBeGreaterThan(0);
@@ -1201,6 +1204,71 @@ test.describe('page Parcours, vue 3D', () => {
     await expect.poll(playback, { timeout: 10_000 }).toBe('idle');
     expect((await view3d(page)).active).toBe(true);
     await expect.poll(async () => close(await camera(), before), { timeout: 15_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  // Ergonomie de la préparation (audit 4.1) : phases nommées plutôt qu'une
+  // attente opaque, progression en pourcentage plutôt qu'en « positions »,
+  // et estimation calculée depuis le début du chargement des cartes — pas
+  // depuis la mesure du relief, qui l'aurait fortement surestimée.
+  test('préparation : phases lisibles, pourcentage et estimation sans la mesure initiale', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    let altitudeDelay = 6_000;
+    await offline3d(page, {
+      elevationDelayMs: () => altitudeDelay,
+      tilesReply: async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        await route.fulfill({ body: BLANK_TILE, contentType: 'image/png' });
+      },
+    });
+    // Vidéo longue : assez de poses pour observer la phase de chargement,
+    // sans dépendre du hasard de la machine de test.
+    await request.put('/api/settings', { data: { survol3d: { prepare: 'smooth' }, parcours_animation: { rhythm_mode: 'rate', days_per_second: 1 } } });
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    const playback = () => page.evaluate(async () => (await import('/static/js/index.js')).previewPlaybackState());
+
+    await page.locator('#btnQuickPreview').click();
+    const overlay = page.locator('.parcours-3d-prepare');
+    await expect(overlay).toBeVisible({ timeout: 15_000 });
+    const step = (phase) => overlay.locator(`.parcours-3d-prepare-step[data-phase="${phase}"]`);
+    await expect(step('analysis')).toContainText('Analyse du parcours');
+    await expect(step('trajectory')).toContainText('Calcul de la trajectoire');
+    await expect(step('maps')).toContainText('Chargement des cartes');
+    await expect(step('analysis')).toHaveClass(/is-current/);
+    await expect(overlay.locator('.parcours-3d-prepare-line')).toContainText('relief');
+    const skip = overlay.locator('.parcours-3d-prepare-skip');
+    await expect(skip).toBeDisabled();
+
+    // Les deux phases de calcul sont closes quand la répétition des poses
+    // commence ; la progression devient un pourcentage du chargement.
+    await expect(skip).toBeEnabled({ timeout: 30_000 });
+    await expect(step('analysis')).toHaveClass(/is-done/);
+    await expect(step('trajectory')).toHaveClass(/is-done/);
+    await expect(step('maps')).toHaveClass(/is-current/);
+    await expect(overlay.locator('.parcours-3d-prepare-line')).toContainText('%');
+    await expect(overlay.locator('.parcours-3d-prepare-line')).not.toContainText('positions');
+
+    // Première estimation après deux poses : la mesure du relief a duré
+    // plusieurs secondes, pourtant le reste annoncé doit rester de l'ordre
+    // du chargement seul. Avec l'ancien calcul, ces six secondes entraient
+    // dans la moyenne et l'estimation dépassait largement cette borne.
+    const time = overlay.locator('.parcours-3d-prepare-time');
+    await expect(time).toContainText('seconde', { timeout: 20_000 });
+    const estimateText = await time.textContent();
+    const estimate = /une seconde/.test(estimateText) ? 1 : Number(estimateText.match(/(\d+)\s+secondes?/)?.[1]);
+    expect(estimate, `estimation lue : ${estimateText}`).toBeGreaterThan(0);
+    expect(estimate, `estimation lue : ${estimateText}`).toBeLessThan(15);
+
+    altitudeDelay = 0;
+    await skip.click();
+    await expect.poll(playback, { timeout: 15_000 }).toBe('playing');
+    await stopPlayback(page);
+    await expect.poll(playback, { timeout: 30_000 }).toBe('idle');
     expect(errors).toEqual([]);
   });
 

@@ -6364,11 +6364,41 @@ body.parcours-photo-dragging * {
 .parcours-3d-map { width: 100%; height: 100%; }
 .parcours-3d-prepare {
     position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 3;
+    box-sizing: border-box; width: 340px; max-width: calc(100vw - 24px);
     padding: 10px 16px; border-radius: 8px; background: rgba(20, 24, 30, .82); color: #fff;
-    font-variant-numeric: tabular-nums; pointer-events: none; min-width: 300px;
+    font-variant-numeric: tabular-nums; pointer-events: none;
     display: flex; flex-direction: column; gap: 6px;
 }
 .parcours-3d-prepare-title { font-weight: 700; }
+/* Étapes de la préparation : leur état est porté par la classe du li, le
+   repère circulaire n'étant qu'un support visuel (le libellé reste toujours
+   lisible). */
+.parcours-3d-prepare-steps {
+    display: flex; flex-direction: column; gap: 3px;
+    margin: 0; padding: 0; list-style: none; font-size: .82em;
+}
+.parcours-3d-prepare-step {
+    display: flex; align-items: center; gap: 7px;
+    color: rgba(255, 255, 255, .48);
+}
+.parcours-3d-prepare-step-marker {
+    position: relative; flex: 0 0 13px; width: 13px; height: 13px; box-sizing: border-box;
+    border: 1.5px solid rgba(255, 255, 255, .35); border-radius: 50%;
+}
+.parcours-3d-prepare-step.is-current {
+    color: #fff; font-weight: 600;
+}
+.parcours-3d-prepare-step.is-current .parcours-3d-prepare-step-marker {
+    border-color: #8bc4ff; box-shadow: 0 0 0 2px rgba(77, 163, 255, .22);
+}
+.parcours-3d-prepare-step.is-done { color: rgba(255, 255, 255, .72); }
+.parcours-3d-prepare-step.is-done .parcours-3d-prepare-step-marker {
+    border-color: var(--tblr-green, #2fb344); background: var(--tblr-green, #2fb344);
+}
+.parcours-3d-prepare-step.is-done .parcours-3d-prepare-step-marker::after {
+    content: ''; position: absolute; left: 4px; top: 1px; width: 3px; height: 7px;
+    border-right: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(45deg);
+}
 .parcours-3d-prepare-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; }
 .parcours-3d-prepare-fill { height: 100%; width: 0; border-radius: 4px; background: #4da3ff; transition: width .25s; }
 /* Phase préalable de la préparation (mesure du relief) : la progression n'a
@@ -6387,6 +6417,11 @@ body.parcours-photo-dragging * {
     .parcours-3d-prepare-fill.indeterminate { animation: none; margin-left: 30%; }
 }
 .parcours-3d-prepare-line { font-size: .85em; opacity: .9; }
+.parcours-3d-prepare-time { font-size: .8em; opacity: .76; }
+.parcours-3d-prepare-note {
+    padding: 4px 7px; border-radius: 5px; background: rgba(255, 209, 102, .12);
+    color: #ffd166; font-size: .8em;
+}
 .parcours-3d-prepare-actions { display: flex; gap: 8px; justify-content: flex-end; }
 /* Les boutons sont les seuls cliquables de l'overlay : le reste laisse la
    souris à la carte. */
