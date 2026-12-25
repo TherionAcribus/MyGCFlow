@@ -7,6 +7,13 @@
 // reportés sur toute la chaîne, et chaque point de passage rejoint le
 // nouveau trajet qui couvre sa portion de l'ancien parcours.
 //
+// Deux chaînes peuvent se recouvrir (transposition de deux étapes aux
+// modes distincts : la longue chaîne de l'une couvre le segment de
+// l'autre) : le mode de la chaîne la plus courte prime — la répartition
+// la plus directe, la moins spéculative. Sans cela, le mode du premier
+// ajustement lu s'imposait partout et l'autre disparaissait (un échange
+// voiture/vélo rendait tout à la voiture).
+//
 // Méthode retenue : projection sur le chemin parcouru avant le geste quand
 // il est connu (trace, itinéraire ou ligne brisée), sinon sur la polyligne
 // de contrôle départ → points de passage → arrivée. La position projetée de
@@ -246,16 +253,23 @@ export function redistributeBrokenLegs(beforeOrdered, afterOrdered, overrides, {
         const reference = preparePath(orientedPath) ? orientedPath : control;
         const buckets = distributeVia(chain, orientedVia, reference);
 
-        for (let i = 0; i < chain.length - 1; i++) {
+        const legCount = chain.length - 1;
+        for (let i = 0; i < legCount; i++) {
             const key = legOverrideKey(chain[i].key, chain[i + 1].key);
             report.targets.push(key);
             let target = targets.get(key);
             if (!target) {
-                target = { key, via: [], legMode: null, plannedOff: false };
+                target = { key, via: [], legMode: null, plannedOff: false, modeChain: Infinity };
                 targets.set(key, target);
             }
             target.via.push(...buckets[i]);
-            if (target.legMode === null && report.mode !== null) target.legMode = report.mode;
+            // Conflit de modes sur un même segment : la chaîne la plus
+            // courte prime — sa répartition est la plus directe. À
+            // longueur égale, le premier lu garde la main (déterministe).
+            if (report.mode !== null && (target.legMode === null || legCount < target.modeChain)) {
+                target.legMode = report.mode;
+                target.modeChain = legCount;
+            }
             target.plannedOff ||= report.plannedOff;
         }
     }

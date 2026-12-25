@@ -178,6 +178,28 @@ test('mode seul : reporté sur toute la chaîne sans créer de points', () => {
     });
 });
 
+test('conflit de modes sur un segment : la chaîne la plus courte prime', () => {
+    // Transposition de B et X : la voiture A→B se répartit sur la chaîne
+    // A>X, X>B (2 segments), le vélo B→X inversé sur le seul X>B. Le vélo,
+    // répartition la plus directe, garde X>B — la voiture ne l'écrase pas.
+    const result = redistributeBrokenLegs(
+        ordered(['A', 'B', 'X'], LINE),
+        ordered(['A', 'X', 'B'], LINE),
+        [{ key: 'leg:A>B', legMode: 'car' }, { key: 'leg:B>X', legMode: 'bike' }],
+    );
+    assert.equal(patchFor(result, 'leg:A>X').legMode, 'car');
+    assert.equal(patchFor(result, 'leg:X>B').legMode, 'bike');
+    // L'ordre de lecture ne change pas le verdict : la longueur décide,
+    // pas le premier écrivain.
+    const reversed = redistributeBrokenLegs(
+        ordered(['A', 'B', 'X'], LINE),
+        ordered(['A', 'X', 'B'], LINE),
+        [{ key: 'leg:B>X', legMode: 'bike' }, { key: 'leg:A>B', legMode: 'car' }],
+    );
+    assert.equal(patchFor(reversed, 'leg:A>X').legMode, 'car');
+    assert.equal(patchFor(reversed, 'leg:X>B').legMode, 'bike');
+});
+
 test('répartition bornée au plafond partagé de points de passage', () => {
     // Collision extrême (donnée ancienne ou plusieurs répartitions qui se
     // rejoindraient) : le patch ne doit jamais dépasser le plafond validé par

@@ -850,16 +850,22 @@ test('mode d’un trajet : choisi sur la ligne entre deux étapes, attaché au s
   await expect(leg(baseKey, 'GCPAR03').locator('.parcours-leg-modes')).toHaveCount(0);
   expect(state.overrides.find((o) => o.key === `leg:${baseKey}>GCPAR03`)?.legMode).toBe('car');
 
-  // GCPAR03 → GCPAR01 à vélo, puis GCPAR03 descend : ce segment n'existe
-  // plus, aucun autre trajet n'hérite du vélo ni de la voiture.
+  // GCPAR03 → GCPAR01 à vélo, puis GCPAR03 descend : les deux trajets sont
+  // brisés et leurs modes répartis sur les nouveaux segments (2026-12-06).
+  // La voiture couvre la chaîne base → GCPAR03 en deux segments ; le vélo,
+  // inversion exacte des deux caches, prime sur le segment partagé — la
+  // chaîne la plus courte est la répartition la plus directe.
   state = await chooseMode('GCPAR03', 'GCPAR01', 'bike');
   await expect(leg('GCPAR03', 'GCPAR01')).toHaveAttribute('data-mode', 'bike');
   await clickAction(page, 'GCPAR03', '.parcours-stop-down');
   state = await adjusted(page, state.adjustmentRevision);
   expect(state.days[0].keys).toEqual([baseKey, 'GCPAR01', 'GCPAR03', 'GCPAR02']);
-  await expect(page.locator('.parcours-leg[data-forced]')).toHaveCount(0);
+  await expect(leg(baseKey, 'GCPAR01')).toHaveAttribute('data-forced', 'car');
+  await expect(leg('GCPAR01', 'GCPAR03')).toHaveAttribute('data-forced', 'bike');
+  await expect(page.locator('.parcours-leg[data-forced]')).toHaveCount(2);
 
-  // Retour à l'ordre automatique : les deux segments et leurs modes reviennent.
+  // Retour à l'ordre automatique : la répartition est sans perte dans ce
+  // scénario — les deux segments et leurs modes reviennent à l'identique.
   await page.locator('.parcours-day-auto').click();
   state = await adjusted(page, state.adjustmentRevision);
   await expect(leg('GCPAR03', 'GCPAR01')).toHaveAttribute('data-forced', 'bike');

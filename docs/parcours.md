@@ -2834,7 +2834,11 @@ Repères donnés au calcul d'itinéraire quand il choisit le mauvais chemin
   détachement du tracé prévu sont reportés sur toute la chaîne. À
   l'envers (inversion), les points sont retournés ; si les deux étapes ne
   sont plus dans la même journée, il n'y a plus de suite de trajets et les
-  retouches sont retirées. L'ancienne clé est vidée, un toast résume la
+  retouches sont retirées. Deux chaînes peuvent se recouvrir sur un même
+  segment (transposition de deux étapes aux modes distincts) : le mode de
+  la chaîne la plus courte prime, répartition la plus directe — avant le
+  2026-12-25 le premier ajustement lu l'emportait et l'autre mode
+  disparaissait. L'ancienne clé est vidée, un toast résume la
   répartition (ou ce retrait), et l'opération complète — réordonnancement,
   répartition, nettoyage — forme un seul Annuler/Rétablir. Si plusieurs
   étapes insérées ne suivent pas l'ordre géographique, le premier passage
