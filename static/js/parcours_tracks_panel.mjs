@@ -8,7 +8,7 @@ import { showConfirmation, showToast, t } from './notifications.js';
 import { formatDay, formatUtcOffset, offsetSourceLabel, stopLabel, trackRange } from './parcours_labels.mjs';
 import { parcoursStops } from './parcours_model.mjs';
 import { isCountedStop, isDerivedStop } from './parcours_reconstruct.mjs';
-import { OFFSET_COMPUTER, OFFSET_MANUAL, trackDiagnosis } from './parcours_tracks.mjs';
+import { OFFSET_COMPUTER, OFFSET_MANUAL, localClockResolved, trackDiagnosis } from './parcours_tracks.mjs';
 import { cacheMarks, keepOps, moveNearestHandle, parcoursWindow, trackTimeSpan, trimDays } from './parcours_track_trim.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -21,6 +21,19 @@ const UTC_OFFSET_CHOICES = Array.from({ length: (26 * 60) / 15 + 1 }, (_, i) => 
 // centre habituel des trouvailles — l'ordinateur peut avoir gardé le fuseau
 // de la maison. Longitude : ≈ un fuseau par 10° d'écart.
 const UTC_SUSPECT_LON_DEG = 10;
+
+// Texte du décalage résolu : « UTC+02:00 » si uniforme ; sinon les valeurs
+// distinctes dans l'ordre des journées (« UTC+02:00 / UTC+01:00 ») — un
+// changement d'heure ou de fuseau en cours de parcours se voit ainsi.
+function utcOffsetText(utcOffset) {
+    if (!utcOffset || utcOffset.uniform !== false) return formatUtcOffset(utcOffset?.minutes ?? 0);
+    const distinct = [];
+    for (const minutes of utcOffset.perDay?.values() || []) {
+        if (!distinct.includes(minutes)) distinct.push(minutes);
+    }
+    if (!distinct.length) return formatUtcOffset(utcOffset.minutes);
+    return distinct.slice(0, 3).map(formatUtcOffset).join(' / ') + (distinct.length > 3 ? '…' : '');
+}
 
 // deps : { getState, button, fetchJson, adjustmentsLocked, runUpload,
 //          reloadAdjustments, receiveAdjustments, setTrackTrim }
@@ -83,7 +96,7 @@ export function createTracksPanel(deps) {
             const manual = inputs.parcours?.utc_offset_minutes;
             offset.options[0].textContent = Number.isFinite(manual)
                 ? t('Automatique')
-                : t('Automatique : ${offset} (${source})', { offset: formatUtcOffset(utcOffset.minutes), source: offsetSourceLabel(utcOffset.source) });
+                : t('Automatique : ${offset} (${source})', { offset: utcOffsetText(utcOffset), source: offsetSourceLabel(utcOffset.source) });
             offset.value = Number.isFinite(manual) ? String(manual) : '';
         }
         const warn = el('parcoursUtcOffsetWarn');
@@ -91,7 +104,7 @@ export function createTracksPanel(deps) {
             warn.hidden = !computerOffsetSuspect();
             const warnText = el('parcoursUtcOffsetWarnText');
             if (!warn.hidden && warnText) {
-                warnText.textContent = t('Heures des traces calées sur le fuseau de cet ordinateur (${offset}) — vérifiez-le pour un parcours loin de chez vous.', { offset: formatUtcOffset(utcOffset.minutes) });
+                warnText.textContent = t('Heures des traces calées sur le fuseau de cet ordinateur (${offset}) — vérifiez-le pour un parcours loin de chez vous.', { offset: utcOffsetText(utcOffset) });
             }
         }
         const list = el('parcoursTracks');
@@ -113,7 +126,7 @@ export function createTracksPanel(deps) {
                 detail.className = 'small text-muted';
                 const matched = [...trackMatches.values()].filter((m) => m.trackId === track.id).length;
                 detail.textContent = [
-                    trackRange(track, utcOffset.minutes),
+                    trackRange(track, utcOffset),
                     t('${n} points', { n: track.pointCount }),
                     matched === 1 ? t('1 étape calée') : t('${n} étapes calées', { n: matched }),
                 ].filter(Boolean).join(' · ');
@@ -122,7 +135,7 @@ export function createTracksPanel(deps) {
                     matchedCount: matched,
                     dateStart: inputs.parcours?.date_start,
                     dateEnd: inputs.parcours?.date_end,
-                    offsetMin: utcOffset.minutes,
+                    offsetMin: utcOffset,
                     hasStops,
                 });
                 if (diagnosis) {
@@ -148,7 +161,7 @@ export function createTracksPanel(deps) {
                     const trimmed = document.createElement('div');
                     trimmed.className = 'small text-muted parcours-track-trimmed';
                     trimmed.textContent = t('Raccourcie — trace complète : ${range}', {
-                        range: trackRange({ start: track.fullStart, end: track.fullEnd }, utcOffset.minutes),
+                        range: trackRange({ start: track.fullStart, end: track.fullEnd }, utcOffset),
                     });
                     text.append(trimmed);
                 }
@@ -201,7 +214,7 @@ export function createTracksPanel(deps) {
     // toute sa durée (`day` null).
     function trimFrame(track, wanted = null) {
         const { inputs, utcOffset } = s();
-        const offset = utcOffset?.minutes || 0;
+        const offset = utcOffset || 0;
         const dateStart = inputs?.parcours?.date_start;
         const dateEnd = inputs?.parcours?.date_end;
         const days = dateStart ? trimDays(track.segments, dateStart, dateEnd, offset) : [];
@@ -262,15 +275,18 @@ export function createTracksPanel(deps) {
     }
 
     function clockText(seconds, span) {
-        const offset = s().utcOffset?.minutes || 0;
-        const d = new Date((Math.round(seconds) + offset * 60) * 1000);
+        // À l'heure de la journée de l'instant (décalage résolu par journée).
+        const offset = s().utcOffset;
+        const clock = localClockResolved(Math.round(seconds), offset);
         const pad = (n) => String(n).padStart(2, '0');
-        const time = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+        const total = ((Math.round(clock.minutes * 60) % 86400) + 86400) % 86400;
+        const time = `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`;
         // Trace hors des dates sur plusieurs jours : la date devant l'heure.
-        const first = new Date((span[0] + offset * 60) * 1000);
-        const last = new Date((span[1] + offset * 60) * 1000);
-        if (first.getUTCDate() === last.getUTCDate() && first.getUTCMonth() === last.getUTCMonth()) return time;
-        return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)} ${time}`;
+        const first = localClockResolved(span[0], offset).date;
+        const last = localClockResolved(span[1], offset).date;
+        if (first === last) return time;
+        const [, month, day] = clock.date.split('-');
+        return `${day}/${month} ${time}`;
     }
 
     function durationText(seconds) {

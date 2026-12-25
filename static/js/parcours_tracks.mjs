@@ -9,9 +9,12 @@
 //
 // Heure LOCALE : les heures du parcours sont murales (Labs, photos), les
 // traces en UTC. Décalage, du plus sûr au plus faible (`resolveUtcOffset`) :
-// réglage du parcours, décalage noté dans l'EXIF des photos, comparaison
-// d'heures murales SITUÉES sur la trace (étapes Lab, photos géolocalisées),
-// fuseau de l'ordinateur à cette date.
+// réglage du parcours (uniforme), décalage noté dans l'EXIF des photos,
+// comparaison d'heures murales SITUÉES sur la trace (étapes Lab, photos
+// géolocalisées), fuseau de l'ordinateur — résolu PAR JOURNÉE : un
+// changement d'heure ou de fuseau en cours de parcours ne décale plus les
+// journées suivantes. Les fonctions du module prennent le resolver
+// (`utcOffset` ou sa fonction `forDay`) comme un nombre de minutes.
 //
 // Rattachement d'une étape : chaque PASSAGE (suite de tronçons à moins de
 // TRACK_MATCH_RADIUS_M) le jour de l'étape ; on garde celui où l'on s'est le
@@ -81,6 +84,38 @@ export function localClock(tSeconds, offsetMin) {
 function wallSeconds(date, minutes) {
     const ms = Date.parse(`${date}T00:00:00Z`);
     return Number.isFinite(ms) ? ms / 1000 + minutes * 60 : NaN;
+}
+
+// Les fonctions du module acceptent le décalage en minutes (uniforme), le
+// resolver de `resolveUtcOffset` ou sa seule fonction `forDay` — ramènent
+// une fonction date → minutes, ou null si le décalage est inconnu (NaN,
+// null, objet sans forDay) : mieux vaut ne rien caler que caler faux.
+export function asOffsetForDay(offset) {
+    if (typeof offset === 'function') return offset;
+    if (Number.isFinite(offset)) return () => offset;
+    if (typeof offset?.forDay === 'function') return offset.forDay;
+    // Forme ancienne ou initiale { minutes, source } : uniforme.
+    if (Number.isFinite(offset?.minutes)) return () => offset.minutes;
+    return null;
+}
+
+// Horloge locale d'un instant sous un décalage variable par journée : la
+// journée locale dépend du décalage, qui dépend de la journée — on itère
+// (le décalage ne bouge que d'une heure à la fois, la convergence est
+// immédiate sauf aux instants-frontière du changement d'heure, où le
+// libellé peut rester faux d'une heure sans gravité). Pour les affichages
+// (traces, photos) ; le rattachement, lui, connaît la journée visée.
+export function localClockResolved(tSeconds, offset) {
+    const forDay = asOffsetForDay(offset);
+    if (!forDay || !Number.isFinite(tSeconds)) return { date: '', minutes: NaN };
+    let date = new Date(tSeconds * 1000).toISOString().slice(0, 10);
+    let clock = null;
+    for (let i = 0; i < 3; i++) {
+        clock = localClock(tSeconds, forDay(date));
+        if (clock.date === date) break;
+        date = clock.date;
+    }
+    return clock;
 }
 
 // Point d'un tronçon [a, b] le plus proche de `p`, et part du tronçon dans
@@ -241,15 +276,79 @@ export function passesNear(point, tracks, radiusM) {
     return passes;
 }
 
-// Décalage UTC du parcours : { minutes, source }.
+// Jour « AAAA-MM-JJ » en nombre de jours (comparaison de proximité).
+function dayNumber(date) {
+    return Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+}
+
+// Décalage par journée à partir de valeurs datées : `dated` = Map
+// date → valeur du jour, `fallback` = valeur sans jour proche. La journée
+// sans valeur prend celle du jour daté le plus proche (continuité du
+// voyage : le fuseau ne change pas entre deux jours proches) — pas la
+// valeur d'une autre source, qui la contredirait peut-être.
+function perDayResolver(dated, fallback) {
+    const entries = [...dated.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1)
+        .map(([date, value]) => [dayNumber(date), value]);
+    return (date) => {
+        if (dated.has(date)) return dated.get(date);
+        if (!entries.length || !Number.isFinite(dayNumber(date))) return fallback;
+        const n = dayNumber(date);
+        let bestValue = fallback;
+        let bestGap = Infinity;
+        for (const [day, value] of entries) {
+            const gap = Math.abs(day - n);
+            if (gap < bestGap) { bestGap = gap; bestValue = value; }
+        }
+        return bestValue;
+    };
+}
+
+// Décalage UTC du parcours, PAR JOURNÉE : { minutes, source, uniform,
+// perDay, forDay }. `forDay(date)` : décalage de la journée « AAAA-MM-JJ »
+// (y compris hors du parcours, par le jour daté le plus proche) ; `perDay`
+// : Map des journées du parcours ; `minutes` : celui du premier jour,
+// représentatif pour l'affichage ; `uniform` : même valeur sur toutes les
+// journées. Le changement d'heure ou de fuseau en cours de parcours n'est
+// plus lissé : photos et indices sont groupés par jour mural, l'ordinateur
+// évalué à chaque date. Le réglage manuel, lui, reste uniforme — c'est un
+// choix de l'utilisateur.
 export function resolveUtcOffset({ parcours = null, photos = [], tracks = [], reconstructed = null } = {}) {
+    const dates = (reconstructed?.days || []).map((d) => d.date).filter(Boolean);
+    const finish = (source, forDay) => {
+        const perDay = new Map(dates.map((date) => [date, forDay(date)]));
+        const values = new Set(perDay.values());
+        return {
+            minutes: perDay.get(dates[0]) ?? forDay(dates[0]),
+            source,
+            uniform: values.size <= 1,
+            perDay,
+            forDay,
+        };
+    };
     if (Number.isFinite(parcours?.utc_offset_minutes)) {
-        return { minutes: parcours.utc_offset_minutes, source: OFFSET_MANUAL };
+        const manual = parcours.utc_offset_minutes;
+        return finish(OFFSET_MANUAL, () => manual);
     }
-    const fromExif = (photos || []).map((p) => p?.offsetMinutes).filter(Number.isFinite);
-    if (fromExif.length > 0) return { minutes: median(fromExif), source: OFFSET_PHOTOS };
+    // EXIF des photos, groupé par jour mural de la prise de vue.
+    const exifByDay = new Map();
+    const exifAll = [];
+    for (const p of photos || []) {
+        if (!Number.isFinite(p?.offsetMinutes)) continue;
+        exifAll.push(p.offsetMinutes);
+        const date = /^(\d{4}-\d{2}-\d{2})T/.exec(p?.takenAt || '')?.[1];
+        if (!date) continue;
+        if (!exifByDay.has(date)) exifByDay.set(date, []);
+        exifByDay.get(date).push(p.offsetMinutes);
+    }
+    if (exifAll.length > 0) {
+        const fallback = median(exifAll);
+        const dated = new Map([...exifByDay].map(([date, values]) => [date, median(values)]));
+        return finish(OFFSET_PHOTOS, perDayResolver(dated, fallback));
+    }
     // Heures murales situées sur la trace : étapes Lab, photos géolocalisées.
-    const evidence = [];
+    // Chaque indice porte son jour mural : les décalages sont médianés jour
+    // par jour (arrondis au quart d'heure), pas en une seule fois.
+    const evidenceByDay = new Map();
     const consider = (lon, lat, date, minutes) => {
         if (!tracks?.length || !Number.isFinite(minutes)) return;
         const wall = wallSeconds(date, minutes);
@@ -262,7 +361,10 @@ export function resolveUtcOffset({ parcours = null, photos = [], tracks = [], re
                 if (!best || piece.d < best.d) best = { d: piece.d, delta };
             }
         }
-        if (best) evidence.push(best.delta);
+        if (best) {
+            if (!evidenceByDay.has(date)) evidenceByDay.set(date, []);
+            evidenceByDay.get(date).push(best.delta);
+        }
     };
     for (const day of reconstructed?.days || []) {
         for (const stop of day.stops) {
@@ -276,9 +378,13 @@ export function resolveUtcOffset({ parcours = null, photos = [], tracks = [], re
             consider(photo.lon, photo.lat, m[1], Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 60);
         }
     }
-    if (evidence.length > 0) return { minutes: Math.round(median(evidence) / 15) * 15, source: OFFSET_EVIDENCE };
-    const first = reconstructed?.days?.find((d) => d.stops.length > 0)?.date || reconstructed?.days?.[0]?.date;
-    return { minutes: first ? computerUtcOffset(first) : 0, source: OFFSET_COMPUTER };
+    if (evidenceByDay.size > 0) {
+        const round = (values) => Math.round(median(values) / 15) * 15;
+        const dated = new Map([...evidenceByDay].map(([date, values]) => [date, round(values)]));
+        const fallback = round([...evidenceByDay.values()].flat());
+        return finish(OFFSET_EVIDENCE, perDayResolver(dated, fallback));
+    }
+    return finish(OFFSET_COMPUTER, (date) => (date ? computerUtcOffset(date) : 0));
 }
 
 // Diagnostic d'une trace qui ne cale aucune étape : `null` — rien à signaler
@@ -297,11 +403,14 @@ export function trackDiagnosis(track, { matchedCount = 0, dateStart = null, date
     if (matchedCount > 0 || !hasStops) return null;
     const start = Date.parse(track?.start || '') / 1000;
     const end = Date.parse(track?.end || '') / 1000;
-    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(offsetMin)) return null;
+    const forDay = asOffsetForDay(offsetMin);
+    if (!forDay || !Number.isFinite(start) || !Number.isFinite(end)
+        || !Number.isFinite(forDay(dateStart)) || !Number.isFinite(forDay(dateEnd))) return null;
     // Fenêtre en secondes UTC : de minuit local du premier jour (inclus) à
-    // minuit local du lendemain du dernier (exclu).
-    const winStart = wallSeconds(dateStart, 0) - offsetMin * 60;
-    const winEnd = wallSeconds(dateEnd, 0) + 86400 - offsetMin * 60;
+    // minuit local du lendemain du dernier (exclu) — chaque borne avec le
+    // décalage de SA journée.
+    const winStart = wallSeconds(dateStart, 0) - forDay(dateStart) * 60;
+    const winEnd = wallSeconds(dateEnd, 0) + 86400 - forDay(dateEnd) * 60;
     if (!Number.isFinite(winStart) || !Number.isFinite(winEnd) || winEnd <= winStart) return null;
     if (end < winStart || start >= winEnd) return 'outside-range';
     return 'no-pass';
@@ -314,14 +423,18 @@ export function trackDiagnosis(track, { matchedCount = 0, dateStart = null, date
 export function matchStopsToTracks(reconstructed, tracks, offsetMin,
     { radiusM = TRACK_MATCH_RADIUS_M, arrivalRadiusM = TRACK_ARRIVAL_RADIUS_M } = {}) {
     const matches = new Map();
-    if (!tracks?.length) return matches;
+    const forDay = asOffsetForDay(offsetMin);
+    if (!tracks?.length || !forDay) return matches;
     for (const day of reconstructed?.days || []) {
+        // Chaque journée convertit avec SON décalage : le changement
+        // d'heure en cours de parcours ne décale plus les jours suivants.
+        const dayOffset = forDay(day.date);
         for (const stop of day.stops) {
             if (isDerivedStop(stop)) continue;
             let best = null;
             for (const pass of passesNear([stop.lon, stop.lat], tracks, radiusM)) {
                 const closest = pass.pieces.reduce((a, b) => (b.d < a.d ? b : a));
-                if (localClock(closest.t, offsetMin).date !== day.date) continue;
+                if (localClock(closest.t, dayOffset).date !== day.date) continue;
                 const dwell = pass.dwellS;
                 if (!best || dwell > best.dwell + 1e-9 || (Math.abs(dwell - best.dwell) <= 1e-9 && pass.minD < best.pass.minD)) {
                     best = { pass, dwell };
@@ -332,7 +445,7 @@ export function matchStopsToTracks(reconstructed, tracks, offsetMin,
             const arrival = best.pass.pieces.find((piece) => piece.d <= limit) || best.pass.pieces[0];
             let leave = arrival;
             for (const piece of best.pass.pieces) if (piece.d <= limit) leave = piece;
-            const clock = localClock(arrival.t, offsetMin);
+            const clock = localClock(arrival.t, dayOffset);
             matches.set(stop.key, {
                 trackId: best.pass.trackId,
                 segment: best.pass.segment,
@@ -422,12 +535,15 @@ export function trackPositionAt(tracks, t) {
 // UTC du parcours (les heures des photos sont murales).
 export function locatePhotosOnTracks(photos, tracks, offsets, offsetMin) {
     const located = new Map();
-    if (!tracks?.length) return located;
+    const forDay = asOffsetForDay(offsetMin);
+    if (!tracks?.length || !forDay) return located;
     for (const photo of Array.isArray(photos) ? photos : []) {
         if (!photo || hasPosition(photo) || !photoTimeTrusted(photo)) continue;
         const clock = photoClock(photo, offsets);
         if (!clock) continue;
-        const at = trackPositionAt(tracks, wallSeconds(clock.date, clock.minutes) - offsetMin * 60);
+        // Le décalage du jour mural de la photo : un voyage à cheval sur
+        // le changement d'heure ne décale plus les jours suivants.
+        const at = trackPositionAt(tracks, wallSeconds(clock.date, clock.minutes) - forDay(clock.date) * 60);
         if (at) located.set(photo.id, at);
     }
     return located;
@@ -441,13 +557,16 @@ export function locatePhotosOnTracks(photos, tracks, offsets, offsetMin) {
 // son heure du GPS, qui ne parle plus de ce jour-là.
 export function gpsAnchors(reconstructed, offsetMin) {
     const anchors = new Map();
-    if (!Number.isFinite(offsetMin)) return anchors;
+    const forDay = asOffsetForDay(offsetMin);
+    if (!forDay) return anchors;
     for (const day of reconstructed?.days || []) {
+        const dayOffset = forDay(day.date);
+        if (!Number.isFinite(dayOffset)) continue;
         for (const stop of day.stops || []) {
             if (typeof stop?.gpsTime !== 'string' || isDerivedStop(stop)) continue;
             const ms = Date.parse(stop.gpsTime);
             if (!Number.isFinite(ms)) continue;
-            const clock = localClock(ms / 1000, offsetMin);
+            const clock = localClock(ms / 1000, dayOffset);
             if (clock.date === day.date) anchors.set(stop.key, clock.minutes);
         }
     }
@@ -501,13 +620,15 @@ export function reconstructWithEvidence(inputs, options = null, { legHints = nul
     // trace en découle).
     const utcOffset = resolveUtcOffset({ parcours: inputs?.parcours, photos, tracks, reconstructed: ordered });
     // Heures du GPS d'abord : elles règlent l'ordre, sur lequel se calent
-    // ensuite traces et photos.
-    const fromGps = gpsAnchors(ordered, utcOffset.minutes);
+    // ensuite traces et photos. Le décalage est résolu PAR JOURNÉE
+    // (utcOffset.forDay) : un changement d'heure ou de fuseau en cours de
+    // parcours ne décale plus les journées suivantes d'une heure.
+    const fromGps = gpsAnchors(ordered, utcOffset);
     if (fromGps.size > 0) ordered = reconstructParcours(inputs, { options, gpsAnchors: fromGps, legHints, orderMemo });
-    const trackMatches = matchStopsToTracks(ordered, tracks, utcOffset.minutes);
+    const trackMatches = matchStopsToTracks(ordered, tracks, utcOffset);
     const fromTracks = trackAnchors(trackMatches);
     if (fromTracks.size > 0) ordered = reconstructParcours(inputs, { options, gpsAnchors: fromGps, trackAnchors: fromTracks, legHints, orderMemo });
-    const photoPositions = locatePhotosOnTracks(photos, tracks, offsets, utcOffset.minutes);
+    const photoPositions = locatePhotosOnTracks(photos, tracks, offsets, utcOffset);
     const placed = withTrackPositions(photos, photoPositions);
     let matches = new Map();
     if (placed.length > 0) {

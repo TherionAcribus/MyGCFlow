@@ -2174,14 +2174,27 @@ un autre nom de fichier : le nom n'entre pas en compte) rend l'existante
 sans rien créer, comme les photos. Contrôle et insertion sous le même
 verrou que le plafond de 50 : un double est reconnu même parcours plein.
 
-**Heure locale** (`resolveUtcOffset`), les traces étant en UTC :
+**Heure locale** (`resolveUtcOffset`), les traces étant en UTC — résolue
+**par journée** depuis le 2026-12-25 : la source retenue (la première
+disponible du tableau) donne un décalage pour chaque date, pas un seul
+pour tout le parcours. Photos et indices sont groupés par jour mural (une
+journée sans valeur prend celle du jour daté le plus proche — continuité
+du voyage — et non celle d'une autre source, qui la contredirait peut-être) ;
+le fuseau de l'ordinateur est évalué à chaque date. Un changement d'heure
+ou de fuseau en cours de parcours ne décale donc plus les journées
+suivantes d'une heure (heures des traces et du GPS, photos situées par la
+trace, `<time>` de l'export GPX, bornes de la coupe). Seul le réglage
+manuel reste uniforme — c'est un choix de l'utilisateur. Le résumé de la
+carte Traces GPS liste les valeurs distinctes quand elles varient
+(« UTC+02:00 / UTC+01:00 ») ; `uniform` et `utcOffsetPerDay` du snapshot
+les relisent.
 
 | Ordre | Source |
 |---|---|
-| 1 | réglage du parcours (« Heure locale des traces », carte Traces GPS) |
-| 2 | médiane des `OffsetTimeOriginal` des photos |
-| 3 | médiane des écarts entre heures murales situées sur la trace (étapes Lab, photos géolocalisées, à moins de 50 m) et heure UTC du passage, au quart d'heure |
-| 4 | fuseau de l'ordinateur à la date du parcours |
+| 1 | réglage du parcours (« Heure locale des traces », carte Traces GPS) — uniforme |
+| 2 | médiane des `OffsetTimeOriginal` des photos, par jour de prise de vue |
+| 3 | médiane des écarts entre heures murales situées sur la trace (étapes Lab, photos géolocalisées, à moins de 50 m) et heure UTC du passage, au quart d'heure, par jour mural |
+| 4 | fuseau de l'ordinateur, évalué à chaque date |
 
 **Rattachement** (`matchStopsToTracks`) :
 - la distance est mesurée au **tronçon** de trace (projection, heure

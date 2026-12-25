@@ -12,7 +12,7 @@ import { CONFIG } from './init.js';
 import { FETCH_TIMEOUTS, fetchWithTimeout } from './fetch_with_timeout.mjs';
 import { formatDay } from './parcours_labels.mjs';
 import { minutesToTime } from './parcours_reconstruct.mjs';
-import { localClock } from './parcours_tracks.mjs';
+import { localClockResolved } from './parcours_tracks.mjs';
 
 const el = (id) => document.getElementById(id);
 const TASK_POLL_MS = 400;
@@ -29,9 +29,9 @@ export function createGpsTracksUI(deps) {
 
     // « sam. 12 juil. · 09:30 → 12:30 », en heure locale du parcours.
     function spanLabel(item) {
-        const offset = Number.isFinite(s().utcOffset?.minutes) ? s().utcOffset.minutes : 0;
-        const from = localClock(Date.parse(item.start) / 1000, offset);
-        const to = localClock(Date.parse(item.end) / 1000, offset);
+        const offset = s().utcOffset;
+        const from = localClockResolved(Date.parse(item.start) / 1000, offset);
+        const to = localClockResolved(Date.parse(item.end) / 1000, offset);
         const day = formatDay(from.date, DAY_FORMAT);
         const end = to.date === from.date ? minutesToTime(to.minutes)
             : `${formatDay(to.date, DAY_FORMAT)} ${minutesToTime(to.minutes)}`;

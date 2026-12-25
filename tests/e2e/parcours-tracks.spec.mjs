@@ -71,7 +71,7 @@ test('trace : heures de passage comme ancres, vrai chemin, fuseau réglable', as
 
   // Heure locale fixée à UTC+2 : les heures de passage, exactes.
   await page.locator('#parcoursUtcOffset').selectOption('120');
-  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual' });
+  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual', uniform: true });
   state = await snapshot(page);
   // GCPAR03 : la trace d'approche passe à moins de 30 m une minute avant la
   // pause — l'arrivée est le premier instant à cette distance.
@@ -146,7 +146,7 @@ test('diagnostic : trace hors des dates ou passant au large, avertissement dans 
 
   // Le fuseau réglé à la main : l'incitation disparaît, le constat reste.
   await page.locator('#parcoursUtcOffset').selectOption('120');
-  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual' });
+  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual', uniform: true });
   await expect(loin.locator('.parcours-track-warning')).toContainText('Ne passe à moins de 100 m d’aucune étape');
   await expect(loin.locator('.parcours-track-warning')).not.toContainText('vérifiez');
 
@@ -214,7 +214,7 @@ ${rows.join('\n')}
   // Un geste qui refait le plan sans toucher aux traces (fuseau réglé à la
   // main : PATCH puis reconstruction) la laisse dessinée à l'identique.
   await page.locator('#parcoursUtcOffset').selectOption('120');
-  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual' });
+  await expect.poll(async () => (await snapshot(page)).utcOffset).toEqual({ minutes: 120, source: 'manual', uniform: true });
   expect((await snapshot(page)).tracksDrawn).toEqual(drawn);
 
   // Même trace renvoyée sous un autre nom : reconnue, pas de doublon — le

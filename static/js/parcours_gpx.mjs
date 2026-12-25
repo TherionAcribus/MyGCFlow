@@ -27,8 +27,14 @@ function rtePoint(stop, date, offsetMin) {
     return lines.join('\n');
 }
 
+// `utcOffsetMinutes` : décalage uniforme en minutes, ou résolution par
+// journée (fonction date → minutes, ou resolver de parcours_tracks.mjs) —
+// l'heure d'arrivée de chaque étape est convertie avec le décalage de SA
+// journée, le changement d'heure en cours de parcours n'étant plus lissé.
 export function buildParcoursGpx({ name, days, utcOffsetMinutes = 0 }) {
-    const offset = Number.isFinite(utcOffsetMinutes) ? utcOffsetMinutes : 0;
+    const forDay = typeof utcOffsetMinutes === 'function' ? utcOffsetMinutes
+        : typeof utcOffsetMinutes?.forDay === 'function' ? utcOffsetMinutes.forDay
+            : () => (Number.isFinite(utcOffsetMinutes) ? utcOffsetMinutes : 0);
     const parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<gpx version="1.1" creator="MyGCFlow" xmlns="http://www.topografix.com/GPX/1/1">',
@@ -39,7 +45,7 @@ export function buildParcoursGpx({ name, days, utcOffsetMinutes = 0 }) {
             .filter((stop) => Number.isFinite(stop.lat) && Number.isFinite(stop.lon));
         if (!stops.length || !day?.date) continue;
         parts.push(`  <rte><name>${esc(name)} · ${day.date}</name>`);
-        for (const stop of stops) parts.push(rtePoint(stop, day.date, offset));
+        for (const stop of stops) parts.push(rtePoint(stop, day.date, forDay(day.date)));
         parts.push('  </rte>');
     }
     parts.push('</gpx>');

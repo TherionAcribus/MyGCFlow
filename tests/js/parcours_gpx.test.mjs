@@ -51,3 +51,16 @@ test('échappement XML et parcours vide', () => {
     assert.equal(empty.includes('<rte>'), false);
     assert.ok(empty.startsWith('<?xml'));
 });
+
+test('décalage par journée : l’heure de chaque étape convertie avec celui de SA journée', () => {
+    // Changement d'heure en cours de parcours : +120 le 24, +60 le 26.
+    const days = [
+        { date: '2026-10-24', stops: [{ key: 'A', kind: 'cache', code: 'GC1', lat: 45.9, lon: 6.1, arrivalMin: 600 }] },
+        { date: '2026-10-26', stops: [{ key: 'B', kind: 'cache', code: 'GC2', lat: 45.9, lon: 6.1, arrivalMin: 600 }] },
+    ];
+    const forDay = (date) => (date === '2026-10-26' ? 60 : 120);
+    const gpx = buildParcoursGpx({ name: 'Toussaint', days, utcOffsetMinutes: forDay });
+    // 10:00 locales : 08:00 UTC la veille du changement, 09:00 après.
+    assert.match(gpx, /<time>2026-10-24T08:00:00\.000Z<\/time>/);
+    assert.match(gpx, /<time>2026-10-26T09:00:00\.000Z<\/time>/);
+});

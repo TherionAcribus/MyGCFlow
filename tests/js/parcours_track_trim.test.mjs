@@ -112,3 +112,24 @@ test('repères : arrivée à la première cache, départ de la dernière', () =>
     assert.deepEqual(cacheMarks(stops, D12, isCache, (stop) => onTrack[stop.key] || null).map((m) => [m.t, m.onTrack]),
         [[D12 + 556 * 60, true], [D12 + 605 * 60, true]]);
 });
+
+test('bornes des journées : chaque date avec son propre décalage (changement d’heure)', () => {
+    // +120 le 24 octobre, +60 le 26 : minuit local du 24 à 22:00 UTC la
+    // veille, celui du 26 à 23:00 UTC — le décalage unique figeait l'heure
+    // de la veille pour tout le parcours.
+    const forDay = (date) => (date === '2026-10-24' ? 120 : 60);
+    const oct = (day) => Date.UTC(2026, 9, day) / 1000;
+    const track = [[
+        [0, 0, oct(24) + 8 * H], [1, 0, oct(24) + 10 * H],
+        [2, 0, oct(26) + 8 * H], [3, 0, oct(26) + 10 * H],
+    ]];
+    const days = trimDays(track, '2026-10-24', '2026-10-26', forDay);
+    assert.deepEqual(days.map((d) => d.day), ['2026-10-24', '2026-10-26']);
+    // Bornes du 26 : de 23:00 UTC le 25 à 23:00 UTC le 26.
+    assert.deepEqual(days[1].bounds, [oct(25) + 23 * H, oct(26) + 23 * H]);
+    // La fenêtre du parcours suit les mêmes bornes.
+    const win = parcoursWindow(track, '2026-10-24', '2026-10-26', forDay);
+    assert.deepEqual(win.window, [oct(23) + 22 * H, oct(26) + 23 * H]);
+    // Un nombre reste accepté (uniforme, compatibilité).
+    assert.deepEqual(trimDays(track, '2026-10-24', '2026-10-26', 60).map((d) => d.day), ['2026-10-24', '2026-10-26']);
+});

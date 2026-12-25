@@ -286,7 +286,7 @@ export function createParcoursList(deps) {
         if (!ordered || !inputs?.parcours) return;
         downloadText(`parcours-${parcoursSlug(inputs.parcours.name)}.gpx`,
             'application/gpx+xml',
-            buildParcoursGpx({ name: inputs.parcours.name, days: ordered.days, utcOffsetMinutes: utcOffset.minutes }));
+            buildParcoursGpx({ name: inputs.parcours.name, days: ordered.days, utcOffsetMinutes: utcOffset }));
     }
 
     // Comptes du rapport d'import d'une archive, en libellés accordés.

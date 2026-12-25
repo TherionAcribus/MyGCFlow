@@ -9,6 +9,7 @@ import {
     OFFSET_EVIDENCE,
     OFFSET_MANUAL,
     OFFSET_PHOTOS,
+    computerUtcOffset,
     gpsAnchors,
     localClock,
     locatePhotosOnTracks,
@@ -66,20 +67,78 @@ test('passages : tronçons à moins du rayon, distance au tronçon et heure inte
     assert.deepEqual(passesNear([lon(5), lat(5)], [TRACK], 100), []);
 });
 
+// La résolution du décalage expose désormais un resolver par journée :
+// assertions sur ses champs plutôt que sur la forme entière (forDay est
+// une fonction, perDay une Map).
+const offsetFields = (res) => ({ minutes: res.minutes, source: res.source, uniform: res.uniform });
+
 test('décalage UTC : réglage, EXIF des photos, Labs sur la trace, ordinateur', () => {
     const recon = reconstructParcours({ days: DAYS });
-    assert.deepEqual(resolveUtcOffset({ parcours: { utc_offset_minutes: -300 } }), { minutes: -300, source: OFFSET_MANUAL });
-    assert.deepEqual(resolveUtcOffset({ photos: [{ offsetMinutes: 120 }, { offsetMinutes: 60 }, { offsetMinutes: 120 }] }),
-        { minutes: 120, source: OFFSET_PHOTOS });
+    assert.deepEqual(offsetFields(resolveUtcOffset({ parcours: { utc_offset_minutes: -300 } })),
+        { minutes: -300, source: OFFSET_MANUAL, uniform: true });
+    const exif = resolveUtcOffset({ photos: [{ offsetMinutes: 120 }, { offsetMinutes: 60 }, { offsetMinutes: 120 }] });
+    assert.deepEqual(offsetFields(exif), { minutes: 120, source: OFFSET_PHOTOS, uniform: true });
     // Une étape Lab validée à 10:20 (heure murale), là où la trace passe à
     // 08:20 UTC : UTC+2.
     const withLab = reconstructParcours({
         days: [{ date: '2025-07-12', stops: [stop('L', 10, 0.1, { kind: 'lab', type: 'Lab Cache', localTime: '10:22' })] }],
     });
-    assert.deepEqual(resolveUtcOffset({ tracks: [TRACK], reconstructed: withLab }), { minutes: 120, source: OFFSET_EVIDENCE });
+    assert.deepEqual(offsetFields(resolveUtcOffset({ tracks: [TRACK], reconstructed: withLab })),
+        { minutes: 120, source: OFFSET_EVIDENCE, uniform: true });
     const fallback = resolveUtcOffset({ tracks: [TRACK], reconstructed: recon });
     assert.equal(fallback.source, OFFSET_COMPUTER);
     assert.ok(Number.isFinite(fallback.minutes));
+});
+
+test('décalage UTC par journée : photos, indices et ordinateur suivent le changement d’heure ou de fuseau', () => {
+    // Voyage à cheval sur deux fuseaux : les photos de l'appareil (recalé
+    // par le téléphone, ou ajusté à la main) notent +120 le premier jour,
+    // +60 les suivants. Chaque journée du parcours prend SON décalage ;
+    // une journée sans photo prend celui du jour photographié le plus
+    // proche.
+    const photos = [
+        { takenAt: '2026-10-24T10:00:00', offsetMinutes: 120 },
+        { takenAt: '2026-10-24T11:00:00', offsetMinutes: 120 },
+        { takenAt: '2026-10-26T10:00:00', offsetMinutes: 60 },
+    ];
+    const days = ['2026-10-24', '2026-10-25', '2026-10-26'].map((date) => ({ date, stops: [] }));
+    const recon = reconstructParcours({ days });
+    const res = resolveUtcOffset({ photos, reconstructed: recon });
+    assert.equal(res.source, OFFSET_PHOTOS);
+    assert.equal(res.uniform, false);
+    assert.equal(res.forDay('2026-10-24'), 120);
+    assert.equal(res.forDay('2026-10-25'), 120);   // jour sans photo : le 24 est plus proche que le 26 (égalité : le plus tôt)
+    assert.equal(res.forDay('2026-10-26'), 60);
+    assert.equal(res.minutes, 120);                 // représentatif : premier jour
+    assert.deepEqual([...res.perDay], [['2026-10-24', 120], ['2026-10-25', 120], ['2026-10-26', 60]]);
+    // Le réglage manuel reste uniforme, quel que soit le jour.
+    const manual = resolveUtcOffset({ parcours: { utc_offset_minutes: -300 }, photos, reconstructed: recon });
+    assert.equal(manual.forDay('2026-10-26'), -300);
+    assert.equal(manual.uniform, true);
+    // Indices sur la trace (Labs, photos situées) : groupés par jour mural.
+    // Le 24 à 10:22 murales là où la trace passe à 08:22 UTC (+120) ;
+    // le 26 à 09:22 murales à 08:22 UTC (+60).
+    const evRecon = reconstructParcours({ days: [
+        { date: '2026-10-24', stops: [stop('L1', 10, 0.1, { kind: 'lab', type: 'Lab Cache', localTime: '10:22' })] },
+        { date: '2026-10-26', stops: [stop('L2', 10, 0.1, { kind: 'lab', type: 'Lab Cache', localTime: '09:22' })] },
+    ] });
+    // La trace passe sur l'étape à 08:22 UTC les deux jours (un point
+    // toutes les deux minutes, le plus près à mi-tronçon).
+    const at822 = (day) => Date.UTC(2026, 9, day, 8, 22) / 1000;
+    const pass822 = (day) => [
+        [lon(9.9), lat(0.1), at822(day) - 120],
+        [lon(10.1), lat(0.1), at822(day) + 120],
+    ];
+    const twoDays = { id: 3, segments: [pass822(24), pass822(26)] };
+    const ev = resolveUtcOffset({ tracks: [twoDays], reconstructed: evRecon });
+    assert.equal(ev.source, OFFSET_EVIDENCE);
+    assert.equal(ev.forDay('2026-10-24'), 120);
+    assert.equal(ev.forDay('2026-10-26'), 60);
+    // Ordinateur : évalué à chaque date, pas figé au premier jour.
+    const comp = resolveUtcOffset({ reconstructed: recon });
+    assert.equal(comp.source, OFFSET_COMPUTER);
+    assert.equal(comp.forDay('2026-10-24'), computerUtcOffset('2026-10-24'));
+    assert.equal(comp.forDay('2026-10-26'), computerUtcOffset('2026-10-26'));
 });
 
 test('rattachement : le passage où l’on s’attarde, arrivée au plus près', () => {
@@ -243,7 +302,7 @@ test('reconstruction : heures de la trace comme ancres, trajets sur la trace', (
     assert.equal(Math.round(b.arrivalMin), 640);
     assert.equal(b.reason, REASON_TRACK);
     assert.equal(b.confidence, 'anchored');
-    assert.deepEqual(result.utcOffset, { minutes: 120, source: OFFSET_MANUAL });
+    assert.deepEqual(offsetFields(result.utcOffset), { minutes: 120, source: OFFSET_MANUAL, uniform: true });
     const tl = buildParcoursTimeline(result.ordered, { legPaths: result.legPaths });
     const leg = tl.legs[0];
     assert.equal(leg.mode, 'track');
@@ -293,4 +352,30 @@ test('heures du GPS : priment sur la trace, cèdent à une heure épinglée', ()
     assert.equal(Math.round(a.arrivalMin), 10 * 60 + 5);   // pas 10:00 de la trace
     assert.equal(Math.round(b.arrivalMin), 11 * 60);        // épinglée
     assert.notEqual(b.reason, REASON_GPS);
+});
+
+test('rattachement et ancres GPS : chaque journée convertit avec son propre décalage', () => {
+    // Parcours à cheval sur le changement d'heure : +120 le 24 octobre,
+    // +60 le 26. Un arrêt près de la cache le 26 de 07:00 à 07:10 UTC est
+    // à 08:00 locales (+60), pas 09:00 — c'était le bug du décalage unique.
+    const t0 = Date.UTC(2026, 9, 26, 7, 0) / 1000;
+    const track = { id: 5, segments: [[[lon(0), lat(0.01), t0], [lon(0.01), lat(0.01), t0 + 300], [lon(0), lat(0.01), t0 + 600]]] };
+    const days = [
+        { date: '2026-10-24', stops: [stop('V', 50, 50)] },
+        { date: '2026-10-26', stops: [stop('S', 0, 0, { gpsTime: '2026-10-26T07:05:00Z' })] },
+    ];
+    const recon = reconstructParcours({ days });
+    const forDay = (date) => (date === '2026-10-26' ? 60 : 120);
+    const match = matchStopsToTracks(recon, [track], forDay).get('S');
+    assert.ok(match, 'étape rattachée');
+    assert.ok(Math.abs(match.minutes - 480) < 1.5, String(match.minutes));
+    // Avec le décalage uniforme de la veille (+120), la même arrivée était
+    // servie à 09:00 — une heure de trop.
+    const uniform = matchStopsToTracks(recon, [track], 120).get('S');
+    assert.ok(Math.abs(uniform.minutes - 540) < 1.5, String(uniform.minutes));
+    // Pareil pour l'heure du GPS : 07:05 UTC → 08:05 locales le 26.
+    assert.equal(gpsAnchors(recon, forDay).get('S'), 485);
+    assert.equal(gpsAnchors(recon, 120).get('S'), 545);
+    // Le resolver de resolveUtcOffset est accepté tel quel (forDay interne).
+    assert.ok(matchStopsToTracks(recon, [track], { forDay }).has('S'));
 });

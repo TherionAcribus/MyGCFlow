@@ -2554,7 +2554,14 @@ export function getParcoursSnapshot() {
             .reduce((out, f) => ({ features: out.features + 1, vertices: out.vertices + f.getGeometry().getCoordinates().length }),
                 { features: 0, vertices: 0 }),
         trackTimes: Object.fromEntries([...trackMatches].map(([key, m]) => [key, minutesToTime(m.minutes)])),
-        utcOffset: { ...utcOffset },
+        // Sérialisable (forDay est une fonction, perDay une Map) : forme
+        // plate, les décalages par journée à part pour les recettes du fuseau.
+        utcOffset: {
+            minutes: utcOffset.minutes,
+            source: utcOffset.source,
+            uniform: utcOffset.uniform ?? true,
+        },
+        utcOffsetPerDay: Object.fromEntries(utcOffset.perDay || []),
         utcOffsetSuspect: tracksPanel.offsetSuspect(),
         // Visites du GPS : heures appliquées (clé → HH:MM locale), étapes
         // lues sur le GPS seul, caches sans position, visites gardées.

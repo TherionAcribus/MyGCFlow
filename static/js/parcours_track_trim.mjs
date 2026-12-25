@@ -142,14 +142,26 @@ export function dayBounds(day, offsetMin = 0) {
     return [start, start + 86_400];
 }
 
+// `offsetMin` : décalage uniforme en minutes, ou fonction date → minutes
+// (résolution par journée, parcours_tracks.mjs) — chaque journée est
+// bornée avec SON décalage, le changement d'heure en cours de parcours
+// ne décale plus les minuits des jours suivants.
+function offsetFn(offsetMin) {
+    if (typeof offsetMin === 'function') return offsetMin;
+    if (typeof offsetMin?.forDay === 'function') return offsetMin.forDay;
+    const minutes = Number.isFinite(offsetMin) ? offsetMin : 0;
+    return () => minutes;
+}
+
 // Journées du parcours que la trace touche : [{ day, bounds, range }] —
 // `range` : premier et dernier point ENREGISTRÉS dans la journée (pas de
 // bord interpolé : une trace d'un seul tenant sur plusieurs jours ne
 // proposerait sinon que minuit à minuit).
 export function trimDays(segments, dateStart, dateEnd, offsetMin = 0) {
+    const forDay = offsetFn(offsetMin);
     const out = [];
     for (const day of parcoursDates(dateStart, dateEnd)) {
-        const bounds = dayBounds(day, offsetMin);
+        const bounds = dayBounds(day, forDay(day));
         let low = Infinity;
         let high = -Infinity;
         for (const segment of segments || []) {
@@ -167,9 +179,10 @@ export function trimDays(segments, dateStart, dateEnd, offsetMin = 0) {
 // Dates du parcours en secondes UTC [début de la première journée, fin de
 // la dernière], et si la trace en déborde.
 export function parcoursWindow(segments, dateStart, dateEnd, offsetMin = 0) {
+    const forDay = offsetFn(offsetMin);
     const dates = parcoursDates(dateStart, dateEnd);
     if (!dates.length) return null;
-    const window = [dayBounds(dates[0], offsetMin)[0], dayBounds(dates[dates.length - 1], offsetMin)[1]];
+    const window = [dayBounds(dates[0], forDay(dates[0]))[0], dayBounds(dates[dates.length - 1], forDay(dates[dates.length - 1]))[1]];
     const span = trackTimeSpan(segments);
     return { window, overflows: !!span && (span[0] < window[0] || span[1] > window[1]) };
 }

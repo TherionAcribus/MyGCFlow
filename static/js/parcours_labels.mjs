@@ -35,7 +35,7 @@ import {
     OFFSET_EVIDENCE,
     OFFSET_MANUAL,
     OFFSET_PHOTOS,
-    localClock,
+    localClockResolved,
 } from './parcours_tracks.mjs';
 
 export const KIND_ICONS = Object.freeze({
@@ -303,12 +303,14 @@ export function offsetSourceLabel(source) {
     }
 }
 
+// Plage locale d'une trace, pour l'affichage : décalage uniforme (minutes)
+// ou résolution par journée — chaque bout à l'heure de sa journée.
 export function trackRange(track, utcOffsetMinutes) {
     const start = Date.parse(track.start || '') / 1000;
     const end = Date.parse(track.end || '') / 1000;
     if (!Number.isFinite(start) || !Number.isFinite(end)) return '';
-    const a = localClock(start, utcOffsetMinutes);
-    const b = localClock(end, utcOffsetMinutes);
+    const a = localClockResolved(start, utcOffsetMinutes);
+    const b = localClockResolved(end, utcOffsetMinutes);
     const day = formatDay(a.date, { weekday: 'short', day: 'numeric', month: 'short' });
     return a.date === b.date
         ? `${day} ${minutesToTime(a.minutes)} → ${minutesToTime(b.minutes)}`
