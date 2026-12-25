@@ -18,7 +18,7 @@ import {
     timelineTrail, trailProgressAt, unwrapAntimeridian,
 } from './survol3d_route.mjs';
 import {
-    applyLookToPose, buildCameraTrack, cappedMinimum, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
+    applyLookToPose, buildCameraTrack, cameraSmoothingOptions, cappedMinimum, createFollowCamera, keyPoses, lightingAt, pitchCeiling, posePitchCeiling, terrainProbe,
 } from './survol3d_camera.mjs';
 import { PREPARE_MODES, preparationMemorable, prepareModeOf, preparePoses } from './survol3d_prepare.mjs';
 import {
@@ -78,6 +78,7 @@ const CONTROLS = Object.freeze({
     zoom: { id: 'p3dZoom', kind: 'number', out: (v) => v.toFixed(1) },
     auto_zoom: { id: 'p3dAutoZoom', kind: 'check' },
     orientation: { id: 'p3dOrientation', kind: 'select' },
+    smoothness: { id: 'p3dSmoothness', kind: 'select' },
     prepare: { id: 'p3dPrepare', kind: 'select' },
     hold_tiles: { id: 'p3dHoldTiles', kind: 'check' },
     globe: { id: 'p3dGlobe', kind: 'check' },
@@ -91,7 +92,7 @@ const el = (id) => document.getElementById(id);
 // vue et performance de l'aperçu — restent des préférences techniques
 // globales, écrites dans la préférence même quand un parcours est ouvert.
 const ARTISTIC_KEYS = Object.freeze(['basemap', 'terrain', 'exaggeration', 'hillshade', 'sky',
-    'lighting', 'pitch', 'zoom', 'auto_zoom', 'orientation', 'globe']);
+    'lighting', 'pitch', 'zoom', 'auto_zoom', 'orientation', 'smoothness', 'globe']);
 
 // deps : { getMap() (carte OpenLayers), getState() → { timeline, ordered,
 // msPerQuantum }, getStyle() (points.parcours_style normalisé),
@@ -729,6 +730,9 @@ export function createParcours3d(deps) {
             zoom: num(values.zoom, 15.5),
             autoZoom: values.auto_zoom !== false,
             orientation: values.orientation === 'north' ? 'north' : 'follow',
+            // Lissage de la trajectoire de caméra (réglage avancé) : trois
+            // niveaux, l'équilibre historique au centre.
+            ...cameraSmoothingOptions(values.smoothness),
             exaggeration: exaggeration(),
             viewPx: Math.round(canvas?.clientWidth || 1200),
             viewH: Math.round(canvas?.clientHeight || 800),
@@ -2204,7 +2208,7 @@ export function createParcours3d(deps) {
         if (custom) custom.hidden = match !== null;
     }
 
-    // Pose les quatre réglages de la caméra (préréglage choisi ou
+    // Pose les réglages de la caméra (préréglage choisi ou
     // réinitialisation) : écrits dans les contrôles puis relus — la valeur
     // enregistrée est celle du pas du curseur —, en un seul patch, trajectoire
     // reconstruite comme après un ajustement à la main.
@@ -2620,7 +2624,7 @@ export function createParcours3d(deps) {
                     applySettings();
                     computeOverview();
                     rebuildCameraSoon();
-                } else if (['pitch', 'zoom', 'auto_zoom', 'orientation'].includes(key)) {
+                } else if (['pitch', 'zoom', 'auto_zoom', 'orientation', 'smoothness'].includes(key)) {
                     rebuildCameraSoon();
                 } else if (key === 'globe' || key === 'hillshade') {
                     // Visibilité d'un calque, indépendante de la pose : elle

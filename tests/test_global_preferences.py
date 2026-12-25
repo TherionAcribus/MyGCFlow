@@ -1211,14 +1211,15 @@ class SettingsApiTests(unittest.TestCase):
 
         # Survol 3D : patch partiel, choix fermés, nombres bornés.
         survol = self.client.get('/api/settings').get_json()['survol3d']
-        self.assertEqual((survol['basemap'], survol['pitch'], survol['orientation'], survol['terrain']),
-                         ('auto', 62, 'follow', True))
+        self.assertEqual((survol['basemap'], survol['pitch'], survol['orientation'], survol['terrain'], survol['smoothness']),
+                         ('auto', 62, 'follow', True, 'balanced'))
         self.client.put('/api/settings', json={'survol3d': {
-            'basemap': 'ignOrtho', 'pitch': 120, 'exaggeration': 1.26, 'orientation': 'spirale', 'terrain': 'oui'}})
+            'basemap': 'ignOrtho', 'pitch': 120, 'exaggeration': 1.26, 'orientation': 'spirale', 'terrain': 'oui',
+            'smoothness': 'saccadée'}})
         survol = self.client.get('/api/settings').get_json()['survol3d']
         self.assertEqual((survol['basemap'], survol['pitch'], survol['exaggeration'], survol['orientation'],
-                          survol['terrain'], survol['zoom']),
-                         ('ignOrtho', 80, 1.3, 'follow', True, 15.5))
+                          survol['terrain'], survol['zoom'], survol['smoothness']),
+                         ('ignOrtho', 80, 1.3, 'follow', True, 15.5, 'balanced'))
         # Panoramas parcourus : actif par défaut.
         self.assertTrue(photo['pano_pan'])
         self.client.put('/api/settings', json={'parcours_photo_display': {'pano_pan': False}})

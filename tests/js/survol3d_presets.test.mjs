@@ -14,7 +14,7 @@ test('caméra et ambiance partitionnent les clés des recettes', () => {
     assert.equal(CAMERA_KEYS.filter((key) => AMBIANCE_KEYS.includes(key)).length, 0);
 });
 
-test('les trois préréglages sont reconnus sur leurs valeurs exactes', () => {
+test('les cinq préréglages sont reconnus sur leurs valeurs exactes', () => {
     for (const name of CAMERA_PRESET_ORDER) {
         assert.equal(cameraPresetOf(CAMERA_PRESETS[name]), name);
     }
@@ -41,6 +41,7 @@ test('un écart sur un seul réglage donne un style personnalisé', () => {
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, zoom: 16 }), null);
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, auto_zoom: false }), null);
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, orientation: 'north' }), null);
+    assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, smoothness: 'gentle' }), null);
 });
 
 test("la dérivation porte sur l'ambiance comme sur la caméra", () => {
@@ -55,6 +56,28 @@ test("la dérivation porte sur l'ambiance comme sur la caméra", () => {
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, exaggeration: 1 + 1e-9 }), 'cinema');
     // Le fond de carte et le globe ne participent pas : hors recette.
     assert.equal(cameraPresetOf({ ...CAMERA_PRESETS.cinema, basemap: 'ign-photo', globe: true }), 'cinema');
+});
+
+test('les préréglages historiques conservent la douceur qui existait avant le réglage', () => {
+    // Avant l'introduction des niveaux, toutes les recettes utilisaient les
+    // constantes devenues « équilibrées » : cliquer Balade ou Panorama ne
+    // doit pas changer silencieusement le mouvement qu'ils avaient.
+    for (const name of ['balade', 'cinema', 'panorama']) {
+        assert.equal(CAMERA_PRESETS[name].smoothness, 'balanced', name);
+    }
+});
+
+test('randonnée serre le chemin en relief naturel, grands voyages cadre large et très doux', () => {
+    const rando = CAMERA_PRESETS.randonnee;
+    assert.ok(rando.zoom > CAMERA_SETTING_DEFAULTS.zoom, 'caméra plus proche que le défaut');
+    assert.equal(rando.exaggeration, 1.0, 'relief naturel');
+    assert.equal(rando.hillshade, true, 'relief lisible à basse hauteur');
+    assert.equal(rando.smoothness, 'reactive', 'sentiers en lacets suivis de près');
+
+    const voyage = CAMERA_PRESETS.voyage;
+    assert.ok(voyage.zoom < CAMERA_SETTING_DEFAULTS.zoom, 'cadrage plus large que le défaut');
+    assert.equal(voyage.orientation, 'follow', 'la carte tourne encore, mais moins');
+    assert.equal(voyage.smoothness, 'gentle', 'transitions adaptées aux longues distances');
 });
 
 test('les préréglages embarquent une ambiance cohérente', () => {

@@ -1039,13 +1039,17 @@ SURVOL3D_DEFAULTS = {
     "zoom": 15.5,
     "auto_zoom": True,
     "orientation": "follow",
+    # Douceur des mouvements de caméra : réactive, équilibrée ou très douce.
+    "smoothness": "balanced",
     "prepare": "smooth",
     "hold_tiles": True,
     # Globe (projection) : vue d'ensemble et longs trajets d'un voyage.
     "globe": False,
 }
 SURVOL3D_PREPARE_MODES = ("quick", "smooth", "full")
-_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS, "prepare": SURVOL3D_PREPARE_MODES}
+SURVOL3D_SMOOTHNESS_LEVELS = ("reactive", "balanced", "gentle")
+_SURVOL3D_CHOICES = {"basemap": SURVOL3D_BASEMAPS, "orientation": SURVOL3D_ORIENTATIONS, "prepare": SURVOL3D_PREPARE_MODES,
+                     "smoothness": SURVOL3D_SMOOTHNESS_LEVELS}
 _SURVOL3D_FLAGS = ("enabled", "terrain", "hillshade", "sky", "lighting", "auto_zoom", "hold_tiles", "globe")
 _SURVOL3D_NUMBERS = {
     "exaggeration": ((0.5, 3.0), lambda v: round(float(v), 1)),
@@ -1059,7 +1063,7 @@ _SURVOL3D_NUMBERS = {
 # `hold_tiles` — bascule de vue et performance de l'aperçu — restent des
 # préférences techniques globales.
 SURVOL3D_ARTISTIC = ("basemap", "terrain", "exaggeration", "hillshade", "sky",
-                     "lighting", "pitch", "zoom", "auto_zoom", "orientation", "globe")
+                     "lighting", "pitch", "zoom", "auto_zoom", "orientation", "smoothness", "globe")
 
 
 def _clean_survol3d_value(key, item):

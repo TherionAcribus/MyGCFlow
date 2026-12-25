@@ -1518,6 +1518,38 @@ test.describe('page Parcours, vue 3D', () => {
       const img = preset(name).locator('.p3d-preset-thumb img');
       await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
     }
+    // Les deux préréglages d'usage complètent les trois recettes visuelles ;
+    // sans capture animée trompeuse, leur fente porte une large icône.
+    await expect(page.locator('[data-p3d-preset]')).toHaveCount(5);
+    await expect(preset('randonnee')).toContainText('Randonnée');
+    await expect(preset('randonnee').locator('.ti-trekking')).toBeVisible();
+    await expect(preset('voyage')).toContainText('Grands voyages');
+    await expect(preset('voyage').locator('.ti-plane')).toBeVisible();
+
+    // Randonnée : caméra proche, relief naturel ombré, mouvements réactifs
+    // pour suivre les lacets. La douceur est le réglage avancé de la caméra.
+    await preset('randonnee').click();
+    await expect(preset('randonnee')).toHaveClass(/active/);
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('56');
+    expect(await page.locator('#p3dZoom').inputValue()).toBe('16.2');
+    expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
+    expect(await page.locator('#p3dSmoothness').inputValue()).toBe('reactive');
+    expect(await page.locator('#p3dExaggeration').inputValue()).toBe('1');
+    expect(await page.locator('#p3dHillshade').isChecked()).toBe(true);
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.smoothness, { timeout: 10_000 }).toBe('reactive');
+    expect((await savedParcoursSurvol(request))?.pitch).toBe(56);
+    expect((await savedParcoursSurvol(request))?.exaggeration).toBe(undefined);
+
+    // Grands voyages : cadre plus large, caméra encore orientée avec le
+    // trajet mais transitions très douces — moins de rotations à l'écran.
+    await preset('voyage').click();
+    await expect(preset('voyage')).toHaveClass(/active/);
+    expect(await page.locator('#p3dPitch').inputValue()).toBe('68');
+    expect(await page.locator('#p3dZoom').inputValue()).toBe('14.2');
+    expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
+    expect(await page.locator('#p3dSmoothness').inputValue()).toBe('gentle');
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.smoothness, { timeout: 10_000 }).toBe('gentle');
+    expect((await savedParcoursSurvol(request))?.lighting).toBe(false);
 
     // Pause/reprise des vignettes (lot 8c) : le bouton discret du libellé
     // « Style de survol » permute les src vers l'image fixe `-still` et
@@ -1541,7 +1573,7 @@ test.describe('page Parcours, vue 3D', () => {
       await expect(img).toHaveAttribute('src', new RegExp(`p3d-preset-${name}\.webp$`));
     }
 
-    // Panorama d'un clic : les quatre réglages sont posés dans les contrôles
+    // Panorama d'un clic : les cinq réglages sont posés dans les contrôles
     // et enregistrés (inclinaison 70°, zoom 14,6, nord en haut).
     await preset('panorama').click();
     await expect(preset('panorama')).toHaveClass(/active/);
@@ -1583,9 +1615,18 @@ test.describe('page Parcours, vue 3D', () => {
     await expect(preset('panorama')).toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeHidden();
 
-    // « Valeurs d'usine » de la caméra : les quatre réglages de la caméra
+    // La douceur fait partie de la recette : un écart dans les réglages
+    // avancés donne « Personnalisé », comme un curseur de caméra.
+    await page.locator('#p3dCameraAdvanced summary').click();
+    expect(await page.locator('#p3dSmoothness').inputValue()).toBe('balanced');
+    await page.locator('#p3dSmoothness').selectOption('reactive');
+    await expect(preset('panorama')).not.toHaveClass(/active/);
+    await expect(page.locator('#p3dPresetCustom')).toBeVisible();
+    await expect.poll(async () => (await savedParcoursSurvol(request))?.smoothness, { timeout: 10_000 }).toBe('reactive');
+
+    // « Valeurs d'usine » de la caméra : les cinq réglages de la caméra
     // seulement — que Cinéma porte. Revenues exactement au défaut global,
-    // les quatre clés sont retirées des surcharges — mais l'ambiance posée
+    // les cinq clés sont retirées des surcharges — mais l'ambiance posée
     // par Panorama (exagération, ombrage, lumière stable) n'est PAS touchée :
     // les valeurs ne portent plus aucun préréglage, la mention
     // « Personnalisé » paraît. Le fond n'est pas réécrit non plus.
@@ -1595,6 +1636,7 @@ test.describe('page Parcours, vue 3D', () => {
     expect(await page.locator('#p3dPitch').inputValue()).toBe('62');
     expect(await page.locator('#p3dZoom').inputValue()).toBe('15.5');
     expect(await page.locator('#p3dOrientation').inputValue()).toBe('follow');
+    expect(await page.locator('#p3dSmoothness').inputValue()).toBe('balanced');
     await expect(preset('cinema')).not.toHaveClass(/active/);
     await expect(page.locator('#p3dPresetCustom')).toBeVisible();
     await expect.poll(async () => (await savedParcoursSurvol(request)), { timeout: 10_000 })

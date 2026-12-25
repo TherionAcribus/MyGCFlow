@@ -197,7 +197,7 @@ class CrudTests(_Base):
         body = self.patch(f"/api/parcours/{pid}", {
             "style": {"trail_color": "#FF0000", "size": 999, "bogus": 1},
             "cards": {"position": "tl", "unknown": 2},
-            "survol3d": {"pitch": 55, "zoom": 99, "globe": True,
+            "survol3d": {"pitch": 55, "zoom": 99, "globe": True, "smoothness": "gentle",
                          "prepare": "full", "hold_tiles": False, "enabled": True},
         })
         self.assertEqual(body.status_code, 200)
@@ -206,7 +206,7 @@ class CrudTests(_Base):
         self.assertEqual(out["style"], {"trail_color": "#ff0000", "size": 18})
         # Les clés techniques de la vue 3D ne peuvent pas être conservées
         # par parcours : elles restent des préférences globales.
-        self.assertEqual(out["survol3d"], {"pitch": 55, "zoom": 18.0, "globe": True})
+        self.assertEqual(out["survol3d"], {"pitch": 55, "zoom": 18.0, "globe": True, "smoothness": "gentle"})
         self.assertNotIn("unknown", out["cards"])
 
         listing = self.get("/api/parcours").get_json()
@@ -219,7 +219,7 @@ class CrudTests(_Base):
         self.assertEqual(exported["parcours"]["survol3d"]["pitch"], 55)
         imported = self.post("/api/parcours/import", exported).get_json()["parcours"]
         self.assertEqual(imported["style"], {"trail_color": "#ff0000", "size": 18})
-        self.assertEqual(imported["survol3d"], {"pitch": 55, "zoom": 18.0, "globe": True})
+        self.assertEqual(imported["survol3d"], {"pitch": 55, "zoom": 18.0, "globe": True, "smoothness": "gentle"})
 
         # Patch vide ou valeur non dict : toutes les surcharges tombent.
         for key in ("style", "cards", "survol3d"):

@@ -1,5 +1,6 @@
-// Préréglages visuels de la vue 3D (page Parcours) : Balade, Cinéma,
-// Panorama. Module pur, sans DOM (tests/js/survol3d_presets.test.mjs).
+// Préréglages visuels de la vue 3D (page Parcours) : Randonnée, Balade,
+// Cinéma, Panorama et Grands voyages. Module pur, sans DOM
+// (tests/js/survol3d_presets.test.mjs).
 //
 // Un préréglage est une recette complète, pas un mode verrouillé : il pose
 // les réglages de la caméra ET de l'ambiance (relief, ombrage, ciel,
@@ -23,14 +24,24 @@ export const CAMERA_SETTING_DEFAULTS = Object.freeze({
     hillshade: false,
     sky: true,
     lighting: true,
+    smoothness: 'balanced',
 });
 
 export const CAMERA_PRESETS = Object.freeze({
+    // Usage « à pied » : proche du chemin, relief naturel (pas d'exagération)
+    // mais ombré pour rester lisible à basse hauteur, et caméra réactive qui
+    // suit les lacets d'un sentier.
+    randonnee: Object.freeze({
+        pitch: 56, zoom: 16.2, auto_zoom: true, orientation: 'follow',
+        terrain: true, exaggeration: 1.0, hillshade: true, sky: true, lighting: true,
+        smoothness: 'reactive',
+    }),
     // Proche du chemin, immersif : la caméra est basse et serre la tête —
     // le relief est accentué et ombré, il se lit à cette hauteur.
     balade: Object.freeze({
         pitch: 55, zoom: 16.2, auto_zoom: true, orientation: 'follow',
         terrain: true, exaggeration: 1.5, hillshade: true, sky: true, lighting: true,
+        smoothness: 'balanced',
     }),
     // Équilibre du survol (les défauts).
     cinema: Object.freeze({ ...CAMERA_SETTING_DEFAULTS }),
@@ -39,17 +50,26 @@ export const CAMERA_PRESETS = Object.freeze({
     panorama: Object.freeze({
         pitch: 70, zoom: 14.6, auto_zoom: true, orientation: 'north',
         terrain: true, exaggeration: 1.2, hillshade: true, sky: true, lighting: false,
+        smoothness: 'balanced',
+    }),
+    // Longues distances : cadre plus large, relief naturel, caméra qui suit
+    // toujours le cap mais amortit fortement ses transitions — la carte
+    // tourne moins souvent et plus lentement.
+    voyage: Object.freeze({
+        pitch: 68, zoom: 14.2, auto_zoom: true, orientation: 'follow',
+        terrain: true, exaggeration: 1.0, hillshade: true, sky: true, lighting: false,
+        smoothness: 'gentle',
     }),
 });
 
-export const CAMERA_PRESET_ORDER = Object.freeze(['balade', 'cinema', 'panorama']);
+export const CAMERA_PRESET_ORDER = Object.freeze(['randonnee', 'balade', 'cinema', 'panorama', 'voyage']);
 
 // Familles des actions « Valeurs d'usine » : ensemble, elles partitionnent
 // les clés des recettes (CAMERA_SETTING_DEFAULTS) — ni le fond de carte ni
 // le globe, qui restent hors recettes (un choix de carte, un mode de
 // projection). La caméra vit dans Animation › Caméra, l'ambiance dans
 // Style › Cartes.
-export const CAMERA_KEYS = Object.freeze(['pitch', 'zoom', 'auto_zoom', 'orientation']);
+export const CAMERA_KEYS = Object.freeze(['pitch', 'zoom', 'auto_zoom', 'orientation', 'smoothness']);
 export const AMBIANCE_KEYS = Object.freeze(['terrain', 'exaggeration', 'hillshade', 'sky', 'lighting']);
 
 // Tolérances de comparaison : le curseur d'inclinaison avance par pas de 1°,
@@ -73,6 +93,7 @@ export function cameraSettingValues(values) {
         hillshade: src.hillshade === true,
         sky: src.sky !== false,
         lighting: src.lighting !== false,
+        smoothness: ['reactive', 'balanced', 'gentle'].includes(src.smoothness) ? src.smoothness : 'balanced',
     };
 }
 
@@ -93,7 +114,8 @@ export function cameraPresetOf(values) {
             && Math.abs(v.exaggeration - preset.exaggeration) <= EXAGGERATION_EPSILON
             && v.hillshade === preset.hillshade
             && v.sky === preset.sky
-            && v.lighting === preset.lighting) {
+            && v.lighting === preset.lighting
+            && v.smoothness === preset.smoothness) {
             return name;
         }
     }

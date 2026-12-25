@@ -37,15 +37,13 @@ export function angleDelta(from, to) {
     return d;
 }
 
-export const CAMERA_DEFAULTS = Object.freeze({
-    pitch: 62,
-    zoom: 15.5,
-    autoZoom: true,
-    // La trajectoire de la caméra est calculée d'avance sur toute la lecture
-    // (le minutage est connu) puis lissée dans le temps, des deux côtés : la
-    // caméra ne s'arrête pas à chaque étape, n'épouse pas chaque crochet de
-    // la trace, et voit venir un virage ou un long trajet. Constantes en
-    // secondes de lecture (écart type des lissages gaussiens).
+// Niveaux de douceur de la caméra (réglage avancé `survol3d.smoothness`).
+// « Équilibré » porte exactement les constantes historiques ci-dessous :
+// les vidéos existantes ne changent pas tant que l'utilisateur ne choisit
+// pas un autre niveau. « Réactif » resserre les lissages et autorise des
+// rotations plus vives (sentiers en lacets) ; « très doux » allonge les
+// transitions et pivote moins (longues distances).
+const BALANCED_CAMERA_SMOOTHNESS = Object.freeze({
     centerSigmaS: 0.7,
     zoomSigmaS: 2.4,
     // Le zoom prend le plus large sur ±zoomLeadS : il recule avant un trajet
@@ -55,13 +53,57 @@ export const CAMERA_DEFAULTS = Object.freeze({
     // Vitesse de glissement visée en zoom automatique (largeurs de vue par
     // seconde) : on prend de la hauteur plutôt que de défiler trop vite.
     panTarget: 0.18,
-    maxZoomOut: 8,
-    // Rotation la plus rapide admise (°/s) ; 'north' = carte orientée nord.
+    // Rotation la plus rapide admise (°/s).
     maxTurnDegPerS: 6,
     // Tolérance (°) : tant que le déplacement à l'écran reste à moins de cet
     // angle du « haut » de la vue, la carte ne tourne pas — un trajet en
     // diagonale se lit très bien, une carte qui pivote sans cesse non.
     headingSlackDeg: 40,
+});
+
+const CAMERA_SMOOTHNESS = Object.freeze({
+    reactive: Object.freeze({
+        centerSigmaS: 0.35,
+        zoomSigmaS: 1.3,
+        zoomLeadS: 1.2,
+        headingSigmaS: 1.4,
+        panTarget: 0.22,
+        maxTurnDegPerS: 10,
+        headingSlackDeg: 25,
+    }),
+    balanced: BALANCED_CAMERA_SMOOTHNESS,
+    gentle: Object.freeze({
+        centerSigmaS: 1.1,
+        zoomSigmaS: 3.4,
+        zoomLeadS: 3,
+        headingSigmaS: 4.2,
+        panTarget: 0.14,
+        maxTurnDegPerS: 3.5,
+        headingSlackDeg: 55,
+    }),
+});
+
+export const CAMERA_SMOOTHNESS_LEVELS = Object.freeze(['reactive', 'balanced', 'gentle']);
+
+// Paramètres de lissage du niveau demandé, complétés par les défauts à la
+// construction de la trajectoire. Toute valeur inconnue retombe sur
+// l'équilibre — comme une préférence ancienne où la clé n'existe pas.
+export function cameraSmoothingOptions(level) {
+    return { ...(CAMERA_SMOOTHNESS[level] || CAMERA_SMOOTHNESS.balanced) };
+}
+
+export const CAMERA_DEFAULTS = Object.freeze({
+    pitch: 62,
+    zoom: 15.5,
+    autoZoom: true,
+    // La trajectoire de la caméra est calculée d'avance sur toute la lecture
+    // (le minutage est connu) puis lissée dans le temps, des deux côtés : la
+    // caméra ne s'arrête pas à chaque étape, n'épouse pas chaque crochet de
+    // la trace, et voit venir un virage ou un long trajet. Constantes en
+    // secondes de lecture (écart type des lissages gaussiens).
+    // « Équilibré » — exactement les constantes historiques du survol.
+    ...BALANCED_CAMERA_SMOOTHNESS,
+    maxZoomOut: 8,
     orientation: 'follow',
     // Largeur de la vue (px CSS) : relie zoom et largeur au sol.
     viewPx: 1200,

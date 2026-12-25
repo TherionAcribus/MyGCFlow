@@ -368,12 +368,20 @@
                             </button>
                         </span>
                         <div class="image-preset-list parcours-3d-preset-list" id="p3dPresets" role="group" aria-labelledby="labelP3dPresets">
-                            {% for name, icon, label, desc, hint in [
-                                ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Caméra basse qui serre le géocacheur (55°, zoom rapproché), relief accentué et ombré, éclairage du soleil.')),
-                                ('cinema', 'ti-movie', _('Cinéma'), _('Équilibré'), _("Inclinaison 62°, zoom moyen, suit le trajet, ambiance par défaut : l'équilibre du survol.")),
-                                ('panorama', 'ti-panorama-horizontal', _('Panorama'), _('Haut et large'), _('Inclinaison 70°, zoom large, nord en haut, relief ombré et lumière stable : le paysage plutôt que le chemin.'))] %}
+                            {% for name, icon, label, desc, hint, thumb in [
+                                ('randonnee', 'ti-trekking', _('Randonnée'), _('Proche et naturel'), _('Caméra basse qui serre le sentier, relief naturel ombré, mouvements réactifs pour suivre les lacets.'), false),
+                                ('balade', 'ti-walk', _('Balade'), _('Proche du chemin'), _('Caméra basse qui serre le géocacheur (55°, zoom rapproché), relief accentué et ombré, éclairage du soleil.'), true),
+                                ('cinema', 'ti-movie', _('Cinéma'), _('Équilibré'), _("Inclinaison 62°, zoom moyen, suit le trajet, ambiance par défaut : l'équilibre du survol."), true),
+                                ('panorama', 'ti-panorama-horizontal', _('Panorama'), _('Haut et large'), _('Inclinaison 70°, zoom large, nord en haut, relief ombré et lumière stable : le paysage plutôt que le chemin.'), true),
+                                ('voyage', 'ti-plane', _('Grands voyages'), _('Large et très doux'), _('Cadrage plus haut et plus large, relief naturel, rotations amorties et transitions longues pour les grandes distances.'), false)] %}
                             <button type="button" class="btn image-preset-btn" data-p3d-preset="{{ name }}" aria-pressed="false" title="{{ hint }}">
-                                <span class="image-preset-thumb p3d-preset-thumb" aria-hidden="true"><img src="../static/images/p3d-preset-{{ name }}.webp" alt="" width="288" height="99" loading="lazy" decoding="async"></span>
+                                <span class="image-preset-thumb p3d-preset-thumb" aria-hidden="true">
+                                    {%- if thumb -%}
+                                    <img src="../static/images/p3d-preset-{{ name }}.webp" alt="" width="288" height="99" loading="lazy" decoding="async">
+                                    {%- else -%}
+                                    <span class="p3d-preset-icon"><i class="ti {{ icon }}" aria-hidden="true"></i></span>
+                                    {%- endif -%}
+                                </span>
                                 <span class="image-preset-label">{{ label }}</span>
                                 <span class="parcours-3d-preset-desc">{{ desc }}</span>
                             </button>
@@ -404,6 +412,20 @@
                                 </div>
                             </div>
                         </div>
+                        <details id="p3dCameraAdvanced" class="p3d-camera-advanced mb-2">
+                            <summary>{{ _("Réglages avancés") }}</summary>
+                            <div class="row g-2 pt-2">
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label" for="p3dSmoothness">{{ _("Douceur de la caméra") }}</label>
+                                    <select id="p3dSmoothness" class="form-select form-select-sm" aria-describedby="helpP3dSmoothness">
+                                        <option value="reactive">{{ _("Réactive — suit les lacets de près") }}</option>
+                                        <option value="balanced">{{ _("Équilibrée") }}</option>
+                                        <option value="gentle">{{ _("Très douce — transitions longues") }}</option>
+                                    </select>
+                                    <small id="helpP3dSmoothness" class="form-hint text-muted">{{ _("Agit sur la rotation, le zoom et le glissement de la caméra, sans changer la durée du survol.") }}</small>
+                                </div>
+                            </div>
+                        </details>
                         {# Pourquoi « Suivre les réglages globaux » est là : sans
                            indication, sa seule présence laissait deviner que le
                            parcours porte des personnalisations 3D (clarté, lot
@@ -427,11 +449,11 @@
                                         title="{{ _("Tous les réglages 3D de ce parcours — caméra, cartes, relief et ambiance — suivront les préférences globales ; les personnalisations du parcours sont oubliées.") }}">
                                     <i class="ti ti-world-cog me-1" aria-hidden="true"></i>{{ _("Suivre les réglages globaux") }}
                                 </button>
-                                {# Remet les quatre réglages de la caméra aux valeurs
+                                {# Remet les cinq réglages de la caméra aux valeurs
                                    d'usine — pas l'ambiance ni les cartes, réglées
                                    dans Style › Cartes. #}
                                 <button type="button" id="btnP3dCameraReset" class="btn btn-sm btn-outline-secondary"
-                                        title="{{ _("Réinitialise les quatre réglages de la caméra : inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet — l'ambiance et les cartes ne sont pas touchées.") }}">
+                                        title="{{ _("Réinitialise les cinq réglages de la caméra : inclinaison 62°, zoom 15,5, zoom automatique, suit le trajet, douceur équilibrée — l'ambiance et les cartes ne sont pas touchées.") }}">
                                     <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Valeurs d'usine") }}
                                 </button>
                             </div>

@@ -5290,6 +5290,30 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     object-fit: cover;
     display: block;
 }
+/* Préréglages ajoutés sans capture animée dédiée : la fente conserve le
+   même format, avec une icône large plutôt qu'une image trompeuse reprise
+   d'un autre style. */
+.p3d-preset-icon {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--tblr-primary, #0072c6);
+    background: linear-gradient(135deg, rgba(0, 114, 198, 0.10), rgba(32, 107, 82, 0.18));
+    font-size: 1.35rem;
+}
+.p3d-camera-advanced > summary {
+    cursor: pointer;
+    color: var(--tblr-muted, #6c757d);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+.p3d-camera-advanced > summary:focus-visible {
+    outline: 2px solid var(--tblr-primary, #0072c6);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
 /* Bouton pause/reprise des vignettes animées (lot 8c) : discret, aligné à
    droite du libellé « Style de survol » devenu conteneur flex. */
 .p3d-presets-label {

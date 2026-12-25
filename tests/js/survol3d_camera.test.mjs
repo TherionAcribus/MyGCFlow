@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    angleDelta, applyLookToPose, buildCameraTrack, cameraDistanceM, cameraMotion, cappedMinimum, createFollowCamera, frameStats, gaussianSmooth,
+    angleDelta, applyLookToPose, buildCameraTrack, cameraDistanceM, cameraMotion, cameraSmoothingOptions, cappedMinimum, createFollowCamera, frameStats, gaussianSmooth,
     keyPoses, lightingAt, pitchCeiling, posePitchCeiling, targetZoom, terrainProbe, viewWidthKm,
 } from '../../static/js/survol3d_camera.mjs';
 import { groundDistanceKm } from '../../static/js/travel_trail.mjs';
@@ -74,6 +74,28 @@ test('glisse sans s\'arrêter à chaque étape, rotation bornée, tête près du
     assert.ok(m.turn.max <= 6.5, `rotation ${m.turn.max} °/s`);
     assert.ok(m.headOffset.max < 0.3, `tête à ${m.headOffset.max} vue du centre`);
     assert.equal(cameraMotion(source, { orientation: 'north' }, null, { viewPx: 1200 }).turns, 0);
+});
+
+test('douceur de la caméra : réactive suit davantage, très douce amortit les rotations', () => {
+    // Virages serrés : le niveau ne change ni la chronologie ni la géométrie,
+    // seulement la manière dont la caméra épouse les changements de cap.
+    const lacets = [[6, 45.9], [6.02, 45.9], [6.02, 45.92], [6.04, 45.92], [6.04, 45.9], [6.06, 45.9], [6.06, 45.92]];
+    const source = pathSource(lacets, { dwellS: 0.2 });
+    const motion = (level) => cameraMotion(source, cameraSmoothingOptions(level), null, { viewPx: 1200 });
+    const reactive = motion('reactive');
+    const balanced = motion('balanced');
+    const gentle = motion('gentle');
+
+    assert.ok(reactive.turn.max > gentle.turn.max,
+        `rotation réactive ${reactive.turn.max} / très douce ${gentle.turn.max}`);
+    assert.ok(reactive.turns > gentle.turns,
+        `rotation cumulée réactive ${reactive.turns} / très douce ${gentle.turns}`);
+    assert.ok(gentle.turn.max < balanced.turn.max,
+        `rotation très douce ${gentle.turn.max} / équilibrée ${balanced.turn.max}`);
+    // Le niveau inconnu ou absent retombe sur l'équilibre historique :
+    // les constantes antérieures au réglage restent le comportement par défaut.
+    assert.equal(cameraSmoothingOptions('inconnu').maxTurnDegPerS, 6);
+    assert.equal(cameraSmoothingOptions().headingSigmaS, 3);
 });
 
 test('zoom automatique : plus haut sur un long trajet rapide, jamais plus près que la base', () => {
