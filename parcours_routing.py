@@ -161,8 +161,11 @@ def _point(p) -> tuple[float, float]:
 
 
 def leg_key(a, b, server='') -> str:
+    # utf-8 : identique à l'ascii pour les adresses usuelles (les clés en
+    # cache ne changent pas), mais une adresse personnalisée accentuée
+    # n'échoue plus en UnicodeEncodeError.
     raw = f"{server}|{a[0]:.5f},{a[1]:.5f}|{b[0]:.5f},{b[1]:.5f}"
-    return hashlib.sha1(raw.encode('ascii')).hexdigest()
+    return hashlib.sha1(raw.encode('utf-8')).hexdigest()
 
 
 # --- Fournisseurs ---------------------------------------------------------------

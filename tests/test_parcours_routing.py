@@ -82,6 +82,20 @@ class _Db(unittest.TestCase):
 
 
 class ProviderTests(unittest.TestCase):
+    def test_leg_key_accepts_an_accented_server_and_keeps_ascii_stable(self):
+        """Adresse personnalisée accentuée : plus d'UnicodeEncodeError ;
+        les adresses ascii donnent la même clé qu'avant (cache intact)."""
+        import parcours_routing as routing
+        a, b = (6.1, 45.9), (6.2, 46.0)
+        plain = routing.leg_key(a, b, server='https://osrm.example.com')
+        import hashlib
+        expected = hashlib.sha1('https://osrm.example.com|6.10000,45.90000|6.20000,46.00000'.encode('utf-8')).hexdigest()
+        self.assertEqual(plain, expected)
+        # L'accentué ne plante plus, et diffère de l'ascii (serveur distinct).
+        accented = routing.leg_key(a, b, server='https://itinéraire.example.com')
+        self.assertNotEqual(accented, plain)
+        self.assertEqual(len(accented), 40)
+
     def test_osrm_splits_steps_by_leg(self):
         with mock.patch('requests.get', return_value=FakeResponse(200, osrm_ok([A, B, C]))) as get:
             legs = pr.route_osrm('https://routing.example', 'foot', [tuple(A), tuple(B), tuple(C)])

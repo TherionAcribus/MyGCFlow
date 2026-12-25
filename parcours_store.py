@@ -478,6 +478,29 @@ def _place_key_alive(key: str, place_ids: dict) -> bool:
     return True
 
 
+def purge_orphan_place_overrides(session, parcours_id: int) -> int:
+    """Ajustements « place:<id> » dont le lieu n'existe plus → nombre purgé.
+
+    À la suppression d'un lieu ils sont gardés pour « Annuler », mais la
+    pile d'annulation ne survit pas à l'ouverture du parcours — purgés au
+    chargement des entrées, ils ne comptent plus indéfiniment dans le
+    plafond (MAX_OVERRIDES) et ne partent plus dans les exports. Les clés
+    sans lieu (trouvailles, Labs, DNF) restent : leur source peut revenir
+    par un réimport des données."""
+    # « Vivant » s'écrit comme à l'import (_place_key_alive) avec les lieux
+    # présents pour cible — l'identité leur suffit, elle ne lit que la
+    # présence de l'id.
+    live = {row.id: row.id for row in
+            session.query(ParcoursPlace.id).filter_by(parcours_id=parcours_id)}
+    rows = session.query(ParcoursOverride).filter_by(parcours_id=parcours_id).all()
+    orphans = [row for row in rows if row.stop_key and not _place_key_alive(row.stop_key, live)]
+    for row in orphans:
+        session.delete(row)
+    if orphans:
+        session.commit()
+    return len(orphans)
+
+
 def duplicate(session, parcours_id: int) -> Parcours:
     """Copie un parcours et ses ajustements/lieux ; les photos et traces
     GPS ne sont pas copiées ; les tracés prévus, si."""

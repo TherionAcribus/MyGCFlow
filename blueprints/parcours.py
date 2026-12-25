@@ -67,6 +67,7 @@ def _store_error(exc: store.ParcoursError):
         'track-cut-empty': (_('Il ne resterait rien de la trace : supprimez-la plutôt'), 400),
         'planned-full': (_('Un parcours garde %(max)s tracés prévus au plus', max=parcours_planned.MAX_PLANNED), 400),
         'planned-not-found': (_('Tracé prévu introuvable'), 404),
+        'json-invalid': (_('Corps de la requête invalide'), 400),
         'import-invalid': (_('Ce fichier n\'est pas un export de parcours valide'), 400),
         'import-io': (_('Écriture impossible pendant l’import (espace disque ?) : rien n’a été importé'), 500),
         'import-version': (_('Cet export vient d’une version plus récente de l’application : mettez MyGCFlow à jour pour l’importer'), 400),
@@ -74,6 +75,25 @@ def _store_error(exc: store.ParcoursError):
     }
     message, code = messages.get(exc.code, (str(exc), 400))
     return jsonify({'success': False, 'error': exc.code, 'message': message, **exc.detail}), code
+
+
+@parcours_bp.errorhandler(store.ParcoursError)
+def _store_error_escaped(exc):
+    """Filet pour les erreurs levées hors des try — la lecture du corps
+    JSON en tête de route, avant tout try. Même réponse que _store_error."""
+    return _store_error(exc)
+
+
+def _json_body() -> dict:
+    """Corps JSON de la requête : {} s'il est absent ou vide. Un JSON
+    valide mais non-objet (liste, texte, nombre) est une erreur client —
+    sans ce contrôle, le .get() suivant partait en erreur 500."""
+    data = request.get_json(silent=True)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise store.ParcoursError('json-invalid')
+    return data
 
 
 @parcours_bp.route('/parcours')
@@ -117,7 +137,7 @@ def parcours_suggestions():
 @parcours_bp.route('/api/parcours', methods=['POST'])
 def create_parcours():
     try:
-        row = store.create(db.session, request.get_json(silent=True))
+        row = store.create(db.session, _json_body())
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'parcours': store.to_dict(row)}), 201
@@ -135,7 +155,7 @@ def get_parcours(parcours_id):
 @parcours_bp.route('/api/parcours/<int:parcours_id>', methods=['PATCH'])
 def update_parcours(parcours_id):
     try:
-        row = store.update(db.session, parcours_id, request.get_json(silent=True))
+        row = store.update(db.session, parcours_id, _json_body())
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'parcours': store.to_dict(row)})
@@ -198,7 +218,7 @@ def import_parcours():
             row, report = parcours_export.import_zip(db.session, upload.stream)
             return jsonify({'success': True, 'parcours': store.to_dict(row), **report,
                             **store.import_feedback(db.session, row)}), 201
-        row = store.import_parcours(db.session, request.get_json(silent=True))
+        row = store.import_parcours(db.session, _json_body())
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'parcours': store.to_dict(row),
@@ -208,6 +228,10 @@ def import_parcours():
 @parcours_bp.route('/api/parcours/<int:parcours_id>/inputs', methods=['GET'])
 def parcours_inputs(parcours_id):
     try:
+        # Ajustements d'un lieu supprimé : gardés pour « Annuler », mais la
+        # pile d'annulation ne survit pas à l'ouverture du parcours — ce
+        # chargement est le moment de les purger (plafond, exports).
+        store.purge_orphan_place_overrides(db.session, parcours_id)
         payload = parcours_dataset.build_inputs(db.session, parcours_id)
     except store.ParcoursError as exc:
         return _store_error(exc)
@@ -314,7 +338,7 @@ def parcours_collect_state(parcours_id):
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/collect', methods=['POST'])
 def parcours_collect_request(parcours_id):
-    body = request.get_json(silent=True) or {}
+    body = _json_body()
     mode = body.get('mode', 'unread')
     if mode not in ('unread', 'all'):
         return jsonify({'success': False, 'message': _('Choix de caches invalide')}), 400
@@ -382,7 +406,7 @@ def parcours_labs_state(parcours_id):
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/labs/collect', methods=['POST'])
 def parcours_labs_request(parcours_id):
-    body = request.get_json(silent=True) or {}
+    body = _json_body()
     fetch_coords = body.get('fetch_coords', True)
     if not isinstance(fetch_coords, bool):
         return jsonify({'success': False, 'message': _('Choix des positions invalide')}), 400
@@ -410,7 +434,7 @@ def parcours_labs_cancel(parcours_id):
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/overrides', methods=['PATCH'])
 def patch_overrides(parcours_id):
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     try:
         payload = store.patch_overrides(db.session, parcours_id, data.get('overrides'))
     except store.ParcoursError as exc:
@@ -430,7 +454,7 @@ def clear_overrides(parcours_id):
 @parcours_bp.route('/api/parcours/<int:parcours_id>/places', methods=['POST'])
 def create_place(parcours_id):
     try:
-        place = store.create_place(db.session, parcours_id, request.get_json(silent=True))
+        place = store.create_place(db.session, parcours_id, _json_body())
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'place': place}), 201
@@ -450,7 +474,7 @@ def lookup_cache():
 @parcours_bp.route('/api/parcours/<int:parcours_id>/places/<int:place_id>', methods=['PATCH'])
 def update_place(parcours_id, place_id):
     try:
-        place = store.update_place(db.session, parcours_id, place_id, request.get_json(silent=True))
+        place = store.update_place(db.session, parcours_id, place_id, _json_body())
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'place': place})
@@ -527,7 +551,7 @@ def photo_thumb(parcours_id, photo_id):
 @parcours_bp.route('/api/parcours/<int:parcours_id>/photos/<int:photo_id>', methods=['PATCH'])
 def update_photo(parcours_id, photo_id):
     try:
-        photo = parcours_photos.update_photo(db.session, parcours_id, photo_id, request.get_json(silent=True))
+        photo = parcours_photos.update_photo(db.session, parcours_id, photo_id, _json_body())
     except store.ParcoursError as exc:
         return _store_error(exc)
     return jsonify({'success': True, 'photo': photo})
@@ -546,7 +570,7 @@ def delete_photo(parcours_id, photo_id):
 # tout ou rien ; réponse {photos, cameras} comme /inputs.
 @parcours_bp.route('/api/parcours/<int:parcours_id>/photos', methods=['PATCH'])
 def update_photos(parcours_id):
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     try:
         payload = parcours_photos.update_photos(db.session, parcours_id, data.get('ids'), data.get('changes'))
     except store.ParcoursError as exc:
@@ -558,7 +582,7 @@ def update_photos(parcours_id):
 # {stopKey, ids, link?} ; réponse {photos, cameras} comme /inputs.
 @parcours_bp.route('/api/parcours/<int:parcours_id>/photos/order', methods=['PUT'])
 def order_photos(parcours_id):
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     try:
         payload = parcours_photos.order_photos(db.session, parcours_id, data.get('stopKey'),
                                                data.get('ids'), data.get('link'))
@@ -569,7 +593,7 @@ def order_photos(parcours_id):
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/photos/delete', methods=['POST'])
 def delete_photos(parcours_id):
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     try:
         payload = parcours_photos.delete_photos(db.session, parcours_id, data.get('ids'))
     except store.ParcoursError as exc:
@@ -579,7 +603,7 @@ def delete_photos(parcours_id):
 
 @parcours_bp.route('/api/parcours/<int:parcours_id>/cameras', methods=['PUT'])
 def set_camera(parcours_id):
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     try:
         payload = parcours_photos.set_camera_offset(db.session, parcours_id, data.get('camera'),
                                                     data.get('offsetMinutes'))
@@ -658,7 +682,7 @@ def cut_track(parcours_id, track_id):
     """Raccourcir une trace : {start, end (secondes UTC), mode: 'keep' |
     'remove'} — garder ou retirer cet intervalle —, ou {ops: [...]}, une
     suite de telles coupes appliquées dans l'ordre en une écriture."""
-    body = request.get_json(silent=True) or {}
+    body = _json_body()
     ops = body.get('ops') if 'ops' in body else [body]
     try:
         track = parcours_tracks.cut_track(db.session, parcours_id, track_id, ops)
@@ -766,7 +790,7 @@ def gps_import():
         if upload is not None:
             data = upload.stream.read(gps_visits.MAX_VISITS_BYTES + 1)
         else:
-            body = request.get_json(silent=True) or {}
+            body = _json_body()
             device_id = body.get('device')
             if not isinstance(device_id, str) or not device_id:
                 return jsonify({'success': False, 'error': 'gps-not-found',
@@ -844,7 +868,7 @@ def gps_tracks_import(parcours_id):
     """Ajoute au parcours les traces `{ids}` du GPS (identifiants rendus par
     la route GET), recadrées sur ses journées — tâche de fond (202
     `{task_id}`), bilan sur `/tasks/<id>`."""
-    body = request.get_json(silent=True) or {}
+    body = _json_body()
     ids = body.get('ids')
     if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
         return jsonify({'success': False, 'error': 'gps-tracks-invalid',
@@ -878,7 +902,7 @@ def compute_routes():
     waypoints: [[lon, lat], ...], force?} → {legs, provider, requested,
     error, message}. Toujours 200 quand la requête est valide : un
     fournisseur en échec laisse ses trajets à None (ligne droite)."""
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     config = get_settings_manager().get_app_settings().parcours_routing
     if not config.get('enabled'):
         return jsonify({'success': False, 'error': 'routing-disabled',
@@ -900,7 +924,7 @@ def terrain_elevation():
     {points: [[lon, lat], ...]} → {elevations: [m | null], unavailable}.
     Toujours 200 pour une requête valide : une tuile injoignable laisse ses
     points à null."""
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     try:
         result = elevation.elevations(data.get('points'))
     except elevation.ElevationError as exc:

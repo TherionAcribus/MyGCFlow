@@ -1105,9 +1105,11 @@ class AdjustmentTests(_Base):
         fresh = self.post(f"/api/parcours/{pid}/places", {"kind": "place", "name": "Table",
                           "lat": 46, "lon": 7, "date": "2025-07-13"}).get_json()["place"]
         self.assertNotEqual(fresh["id"], gone["id"])
-        overrides = self.get(f"/api/parcours/{pid}/inputs").get_json()["overrides"]
         # Le lieu nouveau est vierge ; l'orphelin du disparu survit pour
-        # l'annulation de sa suppression.
+        # l'annulation de sa suppression. Lecture par /adjustments : en
+        # session, c'est elle qui reflète les gestes — /inputs (l'ouverture
+        # du parcours) purge les orphelins, l'annulation n'y survivant pas.
+        overrides = self.get(f"/api/parcours/{pid}/adjustments").get_json()["overrides"]
         self.assertFalse(any(o["key"] == f"place:{fresh['id']}" for o in overrides))
         self.assertTrue(any(o["key"] == f"place:{gone['id']}" for o in overrides))
 
@@ -1598,6 +1600,51 @@ class ZipImportTests(_Base):
             stray = [f for f in photos_dir.rglob("*") if f.is_file()
                      and f.parent != photos_dir / str(pid)]
             self.assertEqual(stray, [])
+
+    def test_non_object_json_bodies_are_a_400_not_a_500(self):
+        """Un corps JSON valide mais non-objet (« [1] ») est une erreur
+        client : 400 claire, pas le 500 d'un .get() sur liste."""
+        pid = self.create()["id"]
+        for method, url in (
+                ('post', f"/api/parcours/{pid}/collect"),
+                ('patch', f"/api/parcours/{pid}/overrides"),
+                ('post', f"/api/parcours/{pid}/places"),
+                ('post', "/api/parcours/import")):
+            response = getattr(self.client, method)(
+                url, data='[1]', content_type='application/json',
+                headers={"Origin": HOST}, base_url=HOST)
+            self.assertEqual(response.status_code, 400, (url, response.status_code))
+            self.assertEqual(response.get_json()["error"], "json-invalid")
+
+    def test_orphan_place_overrides_are_purged_at_inputs_load(self):
+        """Les ajustements d'un lieu supprimé sont gardés pour « Annuler »,
+        mais la pile ne survit pas à l'ouverture : au chargement des
+        entrées, les orphelins partent — les vivants et les clés GC restent."""
+        pid = self.create()["id"]
+        resto = self.post(f"/api/parcours/{pid}/places",
+                          {"kind": "place", "name": "Resto", "lat": 45.5, "lon": 6.5,
+                           "date": "2025-07-12"}).get_json()["place"]
+        autre = self.post(f"/api/parcours/{pid}/places",
+                          {"kind": "place", "name": "Parking", "lat": 45.6, "lon": 6.6,
+                           "date": "2025-07-12"}).get_json()["place"]
+        self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
+            {"key": f"place:{resto['id']}", "pinnedTime": "12:00"},
+            {"key": f"place:{autre['id']}", "pinnedTime": "08:00"},
+            {"key": "GC12345", "visitMin": 30},
+        ]})
+        self.assertEqual(self.delete(f"/api/parcours/{pid}/places/{resto['id']}").status_code, 200)
+        # Avant le chargement des entrées, l'orphelin est encore là (« Annuler »).
+        adjustments = self.get(f"/api/parcours/{pid}/adjustments").get_json()
+        self.assertIn(f"place:{resto['id']}", [o["key"] for o in adjustments["overrides"]])
+        # Au chargement des entrées (ouverture du parcours) : purgé.
+        inputs = self.get(f"/api/parcours/{pid}/inputs").get_json()
+        keys = [o["key"] for o in inputs["overrides"]]
+        self.assertNotIn(f"place:{resto['id']}", keys)
+        self.assertIn(f"place:{autre['id']}", keys)   # lieu vivant : gardé
+        self.assertIn("GC12345", keys)                # clé GC : toujours vivante
+        # Et la purge est bien en base, pas seulement à l'affichage.
+        adjustments = self.get(f"/api/parcours/{pid}/adjustments").get_json()
+        self.assertNotIn(f"place:{resto['id']}", [o["key"] for o in adjustments["overrides"]])
 
     def test_missing_photo_member_is_skipped(self):
         photos_dir = Path(self.tmpdir.name) / "parcours_photos"

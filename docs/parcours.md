@@ -1444,6 +1444,10 @@ lecture, même en pause) :
   nouvelle clé). L'identifiant d'un lieu supprimé n'est jamais
   réattribué (`AUTOINCREMENT`, migration v26) : sans cela, le lieu
   suivant héritait des ajustements et des photos gardés pour l'annulation.
+  Ces ajustements orphelins sont purgés au chargement des entrées
+  (`GET …/inputs`, depuis le 2026-12-25) : la pile d'annulation est
+  réinitialisée à l'ouverture du parcours, ils ne servent alors plus —
+  et comptaient sinon indéfiniment dans le plafond des ajustements.
   Le point provisoire du formulaire de pose
   se glisse aussi (coordonnées du formulaire mises à jour) ;
 - **glisser une étape comptée** (lot 15, depuis le 2026-11-21 ; une fois
