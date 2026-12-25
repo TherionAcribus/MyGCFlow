@@ -138,15 +138,18 @@ export function buildPosesBase(payload) {
 
 // Critères propres à la page Mes poses, appliqués après les filtres partagés
 // (filterRows). Même convention : null/undefined ou tableau vide = critère
-// inactif (neutre — tout passe).
-//   selection.states  états à l'export retenus (colonne `status` : 0 active,
-//                     1 archivée, 3 désactivée) — valeurs du select, en Number
-//   selection.finds   'found' (au moins une trouvaille reçue) / 'never'
+// inactif (neutre — tout passe). Clés préfixées « pose » — celles de la
+// persistance (filtersSelection:poses) — pour que « states » garde son sens
+// de régions dans le vocabulaire du mode principal.
+//   selection.poseStates  états à l'export retenus (colonne `status` :
+//                         0 active, 1 archivée, 3 désactivée) — valeurs du
+//                         select, en Number
+//   selection.poseFinds   'found' (au moins une trouvaille reçue) / 'never'
 export function filterPosesRows(base, rows, selection = {}) {
-    const states = Array.isArray(selection.states) && selection.states.length
-        ? new Set(selection.states.map(Number)) : null;
-    const finds = Array.isArray(selection.finds) && selection.finds.length
-        ? new Set(selection.finds) : null;
+    const states = Array.isArray(selection.poseStates) && selection.poseStates.length
+        ? new Set(selection.poseStates.map(Number)) : null;
+    const finds = Array.isArray(selection.poseFinds) && selection.poseFinds.length
+        ? new Set(selection.poseFinds) : null;
     if (!states && !finds) return rows;
     return rows.filter((i) => {
         if (states && !states.has(base.status[i])) return false;

@@ -6,6 +6,7 @@ import {
     UNKNOWN_GEO,
     activeFilterChips,
     attributeKey,
+    countFacetedValues,
     attributePresent,
     featureAttributes,
     featureOwner,
@@ -393,4 +394,105 @@ test('filterFeaturesClientSide : recherche normalisée, cache invalidé sur muta
     f.properties.name = 'Cascade';
     assert.deepEqual(filterFeaturesClientSide([f], { search: 'erables' }), []);
     assert.deepEqual(codes(filterFeaturesClientSide([f], { search: 'cascade' })), ['GCCAFE']);
+});
+
+// ---------------------------------------------------------------------------
+// countFacetedValues : compteurs « (n) » à facettes — chaque valeur compte
+// les features qui passent TOUS LES AUTRES critères actifs (dimension additive
+// retirée de son propre comptage ; attributs, restrictifs, comptés sous leur
+// propre sélection). Cohérence vérifiée contre filterFeaturesClientSide.
+// ---------------------------------------------------------------------------
+
+const facetFeat = (over = {}) => ({ type: 'Feature', properties: {
+    gc_code: 'GCX', name: 'Cache', source_kind: 'geocache', ...over } });
+
+const FACET_FEATURES = [
+    facetFeat({ gc_code: 'GC00001', cache_type: 'Traditional Cache', container: 'Small',
+        difficulty: 2, terrain: 3, owner: 'Alice', country: 'France', date_find: '2024-05-10',
+        attributes: [{ id: '13', name: 'Available', inc: '1' }, { id: '44', name: 'Flashlight', inc: '1' }] }),
+    facetFeat({ gc_code: 'GC00002', cache_type: 'Traditional Cache', container: 'Micro',
+        difficulty: 1.5, terrain: 1.5, owner: 'Bob', country: 'France', date_find: '2024-06-10',
+        attributes: [{ id: '13', name: 'Available', inc: '1' }] }),
+    facetFeat({ gc_code: 'GC00003', cache_type: 'Multi-cache', container: 'Regular',
+        difficulty: 3, terrain: 2, owner: 'Alice', country: 'Belgique', date_find: '2024-07-10' }),
+    facetFeat({ gc_code: 'GC00004', cache_type: 'Event Cache', container: 'Other',
+        difficulty: 1, terrain: 1, owner: 'Bob', country: 'France', date_find: '2024-08-10' }),
+    // Lab : pas de taille/D/T/attributs/propriétaire filtrable, géographie absente.
+    facetFeat({ gc_code: null, name: 'Étape Lab', cache_type: 'Adventure Lab', source_kind: 'lab',
+        date_find: '2024-09-10' }),
+];
+
+const NEUTRAL_SEL = { type: [], container: [], difficulty: [], terrain: [], attributes: [], owners: [], search: '' };
+
+test('countFacetedValues : sélection neutre = inventaire brut, Labs hors D/T/taille/attributs/propriétaire', () => {
+    const counts = countFacetedValues(FACET_FEATURES, { ...NEUTRAL_SEL });
+    assert.equal(counts.type.get('Traditional Cache'), 2);
+    assert.equal(counts.type.get('Adventure Lab'), 1);
+    // Le Lab n'a pas de taille : absent des compteurs de container.
+    assert.equal(counts.container.get('Small'), 1);
+    assert.equal([...counts.container.values()].reduce((a, b) => a + b, 0), 4);
+    // Clés numériques pour D/T, comme les valeurs d'options du panneau.
+    assert.equal(counts.difficulty.get(1.5), 1);
+    assert.equal(counts.terrain.get(3), 1);
+    assert.equal(counts.owners.get('Alice'), 2);
+    assert.equal(counts.owners.get('Bob'), 2);
+    assert.equal(counts.attributes.get('13'), 2);
+    assert.equal(counts.attributes.get('44'), 1);
+});
+
+test('countFacetedValues : filtre type actif — autres dimensions restreintes, type inchangé', () => {
+    const sel = { ...NEUTRAL_SEL, type: ['Traditional Cache'] };
+    const counts = countFacetedValues(FACET_FEATURES, sel);
+    // Container compte les traditionnelles seules (plus le rien du Lab,
+    // qui passe le critère type mais n'a pas de taille).
+    assert.equal(counts.container.get('Small'), 1);
+    assert.equal(counts.container.get('Micro'), 1);
+    assert.equal(counts.container.get('Regular') || 0, 0);
+    // La dimension filtrée compte sans son propre critère : inchangée.
+    assert.equal(counts.type.get('Multi-cache'), 1);
+    assert.equal(counts.type.get('Event Cache'), 1);
+    // Cohérence avec le prédicat : compter par valeur parmi les filtrés.
+    const rows = filterFeaturesClientSide(FACET_FEATURES, sel);
+    for (const [v, n] of counts.container) {
+        assert.equal(rows.filter(f => f.properties.container === v).length, n);
+    }
+});
+
+test('countFacetedValues : propriétaires additifs — croisés aux autres dimensions seulement', () => {
+    // Avec type ET owner cochés, le compteur d'un owner ignore le critère
+    // owner mais subit le critère type : Alice n'a qu'une Multi-cache.
+    const sel = { ...NEUTRAL_SEL, type: ['Multi-cache'], owners: ['Bob'] };
+    const counts = countFacetedValues(FACET_FEATURES, sel);
+    assert.equal(counts.owners.get('Alice'), 1);
+    assert.equal(counts.owners.get('Bob') || 0, 0);
+});
+
+test('countFacetedValues : attributs restrictifs — comptés sous leur propre sélection', () => {
+    // « 13 » coché : le compteur de « 44 » ne vaut que les caches portant
+    // les deux — cocher 44 ne peut que réduire (ET logique).
+    const counts = countFacetedValues(FACET_FEATURES, { ...NEUTRAL_SEL, attributes: ['13'] });
+    assert.equal(counts.attributes.get('13'), 2);
+    assert.equal(counts.attributes.get('44'), 1);
+    const both = countFacetedValues(FACET_FEATURES, { ...NEUTRAL_SEL, attributes: ['13', '44'] });
+    assert.equal(both.attributes.get('13'), 1);
+});
+
+test('countFacetedValues : exemption Labs — un Lab passe les autres critères dans les facettes', () => {
+    // Container coché : les tailles comptent sans leur critère (inventaire),
+    // mais le type « Adventure Lab » compte toujours 1 — le Lab n'est pas
+    // retiré par le filtre de taille.
+    const counts = countFacetedValues(FACET_FEATURES, { ...NEUTRAL_SEL, container: ['Small'] });
+    assert.equal(counts.type.get('Adventure Lab'), 1);
+    assert.equal(counts.type.get('Traditional Cache'), 1);
+    assert.equal(counts.type.get('Multi-cache') || 0, 0);
+});
+
+test('countFacetedValues : recherche et dates croisent les facettes', () => {
+    const byName = countFacetedValues(FACET_FEATURES, { ...NEUTRAL_SEL, search: 'gc00003' });
+    assert.equal(byName.type.get('Multi-cache'), 1);
+    assert.equal(byName.type.get('Traditional Cache') || 0, 0);
+    const byDate = countFacetedValues(FACET_FEATURES, { ...NEUTRAL_SEL,
+        dates: { startDate: '2024-06-01', endDate: '2024-07-31' } });
+    // Seules GC00002 et GC00003 dans la fenêtre.
+    assert.equal([...byDate.type.values()].reduce((a, b) => a + b, 0), 2);
 });

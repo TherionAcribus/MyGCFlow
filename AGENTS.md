@@ -96,6 +96,18 @@ Autres repères :
   survivent ~300 ms après fermeture, sans la classe `show`. `.show` est
   ajoutée par `setTimeout(10)` — un toast masqué dans cette fenêtre ne doit
   pas « revivre » (garde `_gcmHiding` dans `notifications.js`).
+- Cliquer une option de filtre Tom Select juste après un import est une
+  course perdue d'avance : le toast de bilan recouvre le menu ouvert tant
+  qu'il est visible (Playwright ne clique jamais), et le rechargement qui
+  suit l'import reconstruit les selects / repeint les options (compteurs
+  « (n) ») en plein clic — le nœud visé est détaché, le menu ouvert sur
+  l'ancienne instance ne redevient jamais visible. Recette
+  (`filters-labs-hint.spec.mjs`, flake « element is not visible » sans fin,
+  corrigé le 2026-12) : attendre `.gcm-toast.show` à 0, attendre la bascule
+  de `#selectDiscoverySources` qui prouve que le pipeline de l'import est
+  posé, et envelopper ouvrir+cliquer dans un `expect().toPass()` qui rouvre
+  le menu à chaque essai — le clic n'étant retenté que s'il n'a pas eu lieu,
+  jamais de double bascule.
 - Base vide → l'app force le retour sur l'onglet Données à chaque résolution
   du statut ; `updateDataAvailabilityUI` saute ce bascule quand l'URL porte
   un hash — les specs qui ont besoin de l'onglet Style doivent ouvrir `/#style`.
@@ -142,6 +154,20 @@ Autres repères :
   les valeurs absentes du jeu rouvert sont élaguées. Les reconstructions de
   selects n'émettent pas de `change` — pas d'écrasement parasite pendant la
   restauration. Specs : `filters-lifecycle-persistence.spec.mjs`.
+- Vocabulaire des filtres lifecycle : les moteurs (filterRows,
+  filterPosesRows), la lecture DOM (`readLifecycleFilterSelection`,
+  lifecycle_filter_selection.mjs — partagée entre evolution_data.js et
+  poses_data.js, qui la dupliquaient) et la persistance par page utilisent
+  les MÊMES clés au pluriel (types, sizes, regions, counties, poseStates,
+  poseFinds) — distinctes du mode principal (type, container, states pour
+  les régions). Les couples select/clé sont déclarés une fois dans
+  `LIFECYCLE_FILTER_SELECTS` ; `states`/`finds` de Mes poses sont devenus
+  `poseStates`/`poseFinds` partout (déjà les clés de persistance) pour que
+  « states » garde son sens de régions. La seule traduction restante est
+  regions → states dans `restoreLifecycleFilterSelection`, pour
+  `populateCountryStateSelects` qui attend la forme du mode principal ;
+  aligner davantage imposerait une migration des sélections déjà persistées
+  chez les utilisateurs.
 - Valeurs vides des pages lifecycle sous sélection active : la cache sort,
   comme en mode principal (`filterFeaturesClientSide`) et à la page
   Statistiques (`filterMask`) — une valeur absente ne correspond à aucune
@@ -164,10 +190,20 @@ Autres repères :
   mutation en place recalcule). Mesure Node 2026-12 : ~45 ms → ~0,6 ms par
   frappe à 50 000 caches.
 - Compteurs « (n) » des options de filtres (`refreshFilterOptionCounts`,
-  ui.js) : mémoïsés sur l'univers compté (identité + longueur du tableau de
-  features, kinds des sources affichées) — ils ne dépendent JAMAIS de la
-  sélection. Ne pas les recalculer « au cas où » dans un chemin de filtrage :
-  sans la mémo, chaque frappe de recherche repeignait six Tom Select.
+  ui.js) : comptage À FACETTES par `countFacetedValues` (filter_model.mjs,
+  testé dans tests/js/filter_model.test.mjs) — même régime que la page
+  Statistiques : le compteur d'une valeur croise l'univers affichable avec
+  TOUS les autres critères actifs (géographie, dates, recherche comprises),
+  la dimension comptée exceptée pour les valeurs additives (type, taille,
+  D, T, propriétaire — cocher ajoute), mais PAS pour les attributs (ET
+  logique : comptés sous leur propre sélection). Conséquence voulue : les
+  compteurs d'un menu ne bougent pas pendant qu'on coche dedans.
+  `countFacetedValues` réutilise `filterFeaturesClientSide` pour ne pas
+  dériver de lui : une passe mutualisée entre les dimensions non cochées,
+  une passe de plus par dimension cochée. Mémoïsation sur l'univers
+  (identité + longueur du tableau, kinds des sources) ET la sélection
+  sérialisée : un changement réel recompte toujours, un appel parasite
+  jamais. Pages Évolution/Mes poses : pas de comptage (`isMainPage()`).
 - Préréglages de filtres : `loadFilterPresets` renvoie des objets à
   prototype null — un préréglage nommé « __proto__ » est une entrée
   ordinaire (sur un objet littéral, l'affectation écrivait le prototype et

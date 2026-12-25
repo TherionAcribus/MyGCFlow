@@ -185,8 +185,8 @@ test('les options des filtres affichent leur nombre de découvertes', async ({ p
     Array.from(el.querySelectorAll('optgroup')).map(g => g.label)))
     .toEqual(['Caches classiques', 'Events']);
 
-  // Sélection partielle : les compteurs restent ceux de l'univers affichable,
-  // pas recalculés sur la sélection — « Traditional Cache (3) » survit au
+  // Sélection partielle : la dimension est retirée de son propre comptage
+  // à facettes (cocher ajoute) — « Traditional Cache (3) » survit donc au
   // cochage d'Event Cache (le menu reste ouvert, closeAfterSelect).
   const event = typeOption('Event Cache');
   await event.click();
@@ -202,6 +202,44 @@ test('les options des filtres affichent leur nombre de découvertes', async ({ p
   await expect(containerDropdown.locator('.option[data-value="Other"]')).toContainText('Other (2)');
   await expect(containerDropdown.locator('.option[data-value="Regular"]')).toContainText('Regular (1)');
   await expect(containerDropdown.locator('.option[data-value="Not chosen"]')).toHaveCount(0);
+});
+
+test('compteurs à facettes : cocher une dimension restreint les compteurs des autres', async ({ page, request }) => {
+  const res = await request.post('/clear_database');
+  expect(res.ok()).toBeTruthy();
+
+  await openReadyApp(page);
+  await dismissFirstUseModal(page);
+  await importFixture(page);
+  await openDataSubTab(page, 'filters');
+
+  // Somme des compteurs « (n) » du menu difficulté : toute cache du jeu
+  // porte une difficulté — sans filtre, les 6 trouvailles sont couvertes.
+  const diffCounts = page.locator('.filter-field:has(#selectDifficulty) .ts-dropdown .option .filter-option-count');
+  const sumDiff = async () => (await diffCounts.allTextContents())
+    .map(s => parseInt(s.replace(/[^0-9]/g, ''), 10) || 0)
+    .reduce((a, b) => a + b, 0);
+  await page.locator('#selectDifficulty').evaluate(el => el.tomselect.open());
+  await expect.poll(sumDiff).toBe(6);
+
+  // Type « Traditional Cache » coché : la difficulté ne compte plus que les
+  // 3 traditionnelles — le critère type croise les autres facettes.
+  await pickOption(page, 'selectType', 'Traditional Cache');
+  await expect.poll(async () => (await typeControl(page)).summary).toBe('Traditional Cache');
+  await expect.poll(sumDiff).toBe(3);
+
+  // Les compteurs du type lui-même sont inchangés : la dimension est retirée
+  // de son propre comptage — « Multi-cache (2) » annonce ce que son cochage
+  // ajouterait, pas ce qui reste affiché.
+  await page.locator('#selectType').evaluate(el => el.tomselect.open());
+  const typeDropdown = page.locator('.filter-field:has(#selectType) .ts-dropdown');
+  await expect(typeDropdown.locator('.option[data-value="Multi-cache"]')).toContainText('Multi-cache (2)');
+  await expect(typeDropdown.locator('.option[data-value="Event Cache"]')).toContainText('Event Cache (1)');
+
+  // Décochage : retour aux compteurs de l'univers complet.
+  await typeDropdown.locator('.option[data-value="Traditional Cache"]').click();
+  await expect.poll(async () => (await typeControl(page)).summary).toBe('Filtrer par type de cache');
+  await expect.poll(sumDiff).toBe(6);
 });
 
 test('export de la sélection : GPX filtré téléchargé, bouton suivant le compteur', async ({ page, request }) => {

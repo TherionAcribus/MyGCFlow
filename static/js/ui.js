@@ -38,6 +38,7 @@ import { t } from './notifications.js';
 import { bindQuitButtons } from './app_quit.js';
 import { appMode, isEvolutionPage, isLifecyclePage, isMainPage, isPosesPage, perPage } from './app_mode.mjs';
 import { lifecycleEngine } from './lifecycle_engine.mjs';
+import { LIFECYCLE_FILTER_SELECTS } from './lifecycle_filter_selection.mjs';
 import { normalizeEventFlashes, normalizeOwnerFlashes } from './event_flash.mjs';
 import { ownerPointOptions } from './owner_model.mjs';
 import { dnfPointOptions } from './dnf_model.mjs';
@@ -76,7 +77,7 @@ import {
     TRAIL_DURATION_RANGE,
 } from './travel_trail.mjs';
 import {
-    UNKNOWN_GEO, activeFilterChips, attributeKey, attributePresent, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues,
+    UNKNOWN_GEO, activeFilterChips, attributeKey, countFacetedValues, featureAttributes, featureOwner, filterPeriodShortcutRange, restoredFilterValues,
 } from './filter_model.mjs';
 
 // Flag de debug pour les filtres (COUNTRY/FILTER).
@@ -161,11 +162,12 @@ let geoResolved = false;
 // compris d'une base Évolution à l'autre.
 let lifecycleRestoreDone = false;
 
-// Comptage des découvertes par option des filtres Type/Taille/D/T, clé
-// `${selectId}::${value}`. Alimenté par refreshFilterOptionCounts() sur
-// l'UNIVERS AFFICHABLE (features admises par le réglage « Découvertes
-// affichées »), pas sur la sélection filtrée courante — sinon décocher un
-// type afficherait « (0) » sur tous les autres, trompeur. L'inventaire des
+// Comptage des découvertes par option des filtres Type/Taille/D/T/Attributs/
+// Propriétaire, clé `${selectId}::${value}`. Alimenté par
+// refreshFilterOptionCounts() EN FACETTES : chaque compteur croise l'univers
+// affichable (features admises par le réglage « Découvertes affichées ») avec
+// les autres critères actifs — la dimension comptée exceptée, sinon décocher
+// un type afficherait « (0) » sur tous les autres, trompeur. L'inventaire des
 // options, lui, vient de TOUTES les données chargées : une valeur présente
 // seulement dans une source momentanément masquée peut donc afficher « (0) »,
 // sans disparaître ni faire perdre la sélection. Les selects peuplés
@@ -185,24 +187,18 @@ const filterOptionCounts = new Map();
 // leur ordre de première rencontre, avec leur libellé brut.
 const canonicalFilterOptions = new Map();
 
-// Dimension de comptage par select : propriété GeoJSON de la feature. Le type
-// est `cache_type` (les Labs portent « Adventure Lab », cf. lab_geojson.py) ;
-// difficulté et terrain sont numériques (Float en base) — comparaison en
-// Number() car l'option porte « 1 » quand la feature vaut 1.0.
+// Dimension de comptage par select. L'extraction des valeurs (props des
+// features, clés numériques D/T, attributs/propriétaire multi-valeurs,
+// exclusion des Labs) vit dans countFacetedValues (filter_model.mjs) :
+// `facet` est la clé de ses résultats. `numeric` sert à retrouver le
+// compteur d'une option, dont la valeur porte « 1 » quand la feature vaut 1.0.
 const FILTER_OPTION_COUNT_DIMS = {
-    selectType: { prop: 'cache_type', numeric: false },
-    selectContainer: { prop: 'container', numeric: false },
-    selectDifficulty: { prop: 'difficulty', numeric: true },
-    selectTerrain: { prop: 'terrain', numeric: true },
-    // Dimensions multi-valeurs (selects dynamiques) : valuesOf(props) renvoie
-    // les valeurs à compter pour la feature — clés d'attributs présents
-    // (inc ≠ '0') pour selectAttributes, owner/placed_by pour selectOwners.
-    // Les Labs n'ont ni attributs ni propriétaire filtrable : exclus du
-    // comptage, comme du critère (filterFeaturesClientSide, bdd.js).
-    selectAttributes: { valuesOf: (p) => (p?.source_kind === 'lab') ? []
-        : featureAttributes(p).filter(attributePresent).map(attributeKey) },
-    selectOwners: { valuesOf: (p) => (p?.source_kind === 'lab') ? []
-        : [featureOwner(p)].filter(Boolean) },
+    selectType: { facet: 'type', numeric: false },
+    selectContainer: { facet: 'container', numeric: false },
+    selectDifficulty: { facet: 'difficulty', numeric: true },
+    selectTerrain: { facet: 'terrain', numeric: true },
+    selectAttributes: { facet: 'attributes', numeric: false },
+    selectOwners: { facet: 'owners', numeric: false },
 };
 
 // Correspondance mode de préférence -> valeurs source_kind des features
@@ -4859,30 +4855,30 @@ function onSelectionChangedDebounced(){
 }
 
 function applySelectionChange(){
-    const selectedValues = collectSelectedValues();
     if (isLifecyclePage()) {
         // Sélection propre à la page, persistée sous sa clé dédiée
         // (filtersSelection:evolution / :poses) — jamais dans
         // 'filtersSelection', réservé au mode principal. Pas d'écriture tant
         // que la restauration n'a pas eu lieu : elle écraserait la sélection
-        // sauvegardée avant d'avoir été lue.
+        // sauvegardée avant d'avoir été lue. Le moteur relit les selects
+        // lui-même (readLifecycleFilterSelection) : collectSelectedValues
+        // — vocabulaire du mode principal — n'aurait aucun usage ici.
         if (lifecycleRestoreDone) persistLifecycleSelectionValues();
         updateFilterInfos();
-        lifecycleEngine()?.applySelection?.(selectedValues);
+        lifecycleEngine()?.applySelection?.();
         return;
     }
+    const selectedValues = collectSelectedValues();
     // Tant qu'une sélection sauvegardée attend ses options dynamiques
     // (types inconnus, arbre pays/régions), ne pas persister : l'écriture
     // écraserait la sélection avant qu'elle soit restaurée.
     if (!pendingTypes && !pendingGeo) persistSelectedValues(selectedValues);
     updateFilterInfos();
     pkg.changeSelect(selectedValues, pkg.options);
-    // Compteurs « (n) » des options de filtres : appelés à chaque
-    // changement car le réglage « Découvertes affichées » change l'univers
-    // compté et un rechargement de la base passe aussi par ici (debounce de
-    // setPickerDates) — la mémoïsation sur l'univers rend l'appel gratuit
-    // quand rien de tout cela n'a changé.
-    refreshFilterOptionCounts();
+    // Compteurs « (n) » à facettes des options de filtres : ils dépendent
+    // de la sélection par construction — recomptés à chaque changement, la
+    // mémoïsation écartant seulement les appels sans rien de changé.
+    refreshFilterOptionCounts(selectedValues);
 }
 
 function collectSelectedValues(){
@@ -4973,60 +4969,49 @@ function renderFilterOption(selectId, data, escape) {
     return `<div class="option">${label}${countHtml}</div>`;
 }
 
-// Recalcule les compteurs d'options Type/Taille/D/T sur l'univers
-// affichable : features du jeu complet (pkg.baseGeojson, bdd.js) admises par
-// le réglage « Découvertes affichées » — même règle que le dénominateur de
-// #filtersCounter dans changeSelect. Les options sont déjà limitées aux
-// valeurs présentes dans les données chargées ; « (0) » ne signifie donc plus
-// « absent de la base », mais « présente seulement dans une source masquée »
-// (ex. Labs hors de l'univers affiché). refreshOptions(false) repeint les
-// options sans rouvrir le menu.
+// Recalcule les compteurs « (n) » des options Type/Taille/D/T/Attributs/
+// Propriétaire, en facettes (countFacetedValues, filter_model.mjs — même
+// régime que la page Statistiques) : le compteur d'une valeur est le nombre
+// de caches qui passent TOUS LES AUTRES critères actifs (géographie, dates
+// et recherche comprises) et portent cette valeur — ce que la cocher
+// ajouterait à l'affichage. L'univers reste les features du jeu complet
+// admises par le réglage « Découvertes affichées » : « (0) » signifie donc
+// « rien de plus à ce croisement » — valeur d'une source masquée OU écartée
+// par les autres filtres. Les compteurs d'un menu ne bougent pas pendant
+// qu'on coche dedans (sa dimension est retirée de son propre comptage) ;
+// ce sont ceux des autres menus qui se restreignent.
 //
-// Univers du dernier comptage, pour mémoïsation : les « (n) » ne dépendent
-// que du jeu chargé (identité du tableau de features) et du réglage
-// « Découvertes affichées » — JAMAIS de la sélection courante. Sans ce garde-fou,
-// chaque frappe dans la recherche recomptait et repeignait six Tom Select
-// pour rien (~25 ms à 50 000 caches hors repeinture, mesure Node 2026-12).
-// La longueur couvre une mutation en place du tableau ; les selects
-// reconstruits sur le même univers (application d'un préréglage) n'ont pas
-// besoin d'un recomptage : leurs Tom Select neufs rendent depuis
-// filterOptionCounts au moment de leur création.
+// Mémoïsation sur l'univers (identité + longueur du tableau de features,
+// sources affichées) ET la sélection : une frappe dans la recherche ou tout
+// changement de filtre recompte — c'est le prix des facettes, borné par
+// countFacetedValues (une passe de filtrage mutualisée entre les dimensions
+// non cochées, une passe de plus par dimension cochée). Sans changement réel
+// (déclencheurs programmatiques), l'appel reste gratuit. Pages Évolution/
+// Mes poses : pas de comptage — baseGeojson y est null, les « (0) » qu'on y
+// affichait avant n'avaient aucun sens.
 let filterCountsUniverse = null;
-function refreshFilterOptionCounts() {
+function refreshFilterOptionCounts(sel) {
+    if (!isMainPage()) return;
     const features = pkg.baseGeojson?.features;
+    if (!Array.isArray(features)) {
+        filterCountsUniverse = null;
+        return;
+    }
     const kinds = getDiscoverySourceKinds();
     const kindsKey = (kinds || []).join('|');
-    const length = Array.isArray(features) ? features.length : 0;
+    const selKey = JSON.stringify(sel || {});
     if (filterCountsUniverse
         && filterCountsUniverse.features === features
-        && filterCountsUniverse.length === length
-        && filterCountsUniverse.kinds === kindsKey) return;
-    filterCountsUniverse = { features, length, kinds: kindsKey };
-    const eligible = Array.isArray(features)
-        ? features.filter(f => kinds.includes(f?.properties?.source_kind || 'geocache'))
-        : [];
+        && filterCountsUniverse.length === features.length
+        && filterCountsUniverse.kinds === kindsKey
+        && filterCountsUniverse.sel === selKey) return;
+    filterCountsUniverse = { features, length: features.length, kinds: kindsKey, sel: selKey };
+    const eligible = features.filter(f => kinds.includes(f?.properties?.source_kind || 'geocache'));
+    const faceted = countFacetedValues(eligible, sel || {});
     for (const [selectId, dim] of Object.entries(FILTER_OPTION_COUNT_DIMS)) {
         const selectEl = document.getElementById(selectId);
         if (!selectEl) continue;
-        // Comptage en une passe : valeur(s) de propriété -> nombre de
-        // features. valuesOf (dimensions multi-valeurs : attributs,
-        // propriétaire) renvoie toutes les valeurs comptées de la feature ;
-        // prop/numeric reste le chemin à valeur unique des options fixes.
-        const tally = new Map();
-        for (const f of eligible) {
-            if (dim.valuesOf) {
-                for (const v of dim.valuesOf(f?.properties)) {
-                    if (v === null || v === undefined || v === '') continue;
-                    tally.set(v, (tally.get(v) || 0) + 1);
-                }
-                continue;
-            }
-            const raw = f?.properties?.[dim.prop];
-            if (raw === null || raw === undefined || raw === '') continue;
-            const key = dim.numeric ? Number(raw) : String(raw);
-            if (dim.numeric && !Number.isFinite(key)) continue;
-            tally.set(key, (tally.get(key) || 0) + 1);
-        }
+        const tally = faceted[dim.facet] || new Map();
         for (const opt of selectEl.options) {
             if (opt.disabled || opt.value === '') continue;
             const key = dim.numeric ? Number(opt.value) : String(opt.value);
@@ -5559,7 +5544,10 @@ export function refreshAttributeOwnerFilters() {
     // destroy/recreate du peuplement aurait perdu l'état — le reposer.
     applyDiscoverySourceMode(getDiscoverySourcesMode());
     // Compteurs « (n) » des options fraîches + résumés des contrôles fermés.
-    refreshFilterOptionCounts();
+    // La sélection est lue au DOM : les selects dynamiques viennent d'être
+    // restaurés juste au-dessus — compter sur la sélection neutre ici
+    // afficherait des facettes sans rapport jusqu'au prochain changement.
+    refreshFilterOptionCounts(collectSelectedValues());
     updateFilterInfos();
 }
 
@@ -5629,14 +5617,10 @@ function lifecycleSelectionStorageKey() {
 // hors Évolution, critères de poses hors Mes poses) ne produisent pas de clé.
 function collectLifecycleSelectionValues() {
     const out = { filterVersion: 2 };
-    const ids = {
-        selectCountry: 'countries', selectState: 'regions',
-        selectType: 'types', selectContainer: 'sizes',
-        selectDifficulty: 'difficulties', selectTerrain: 'terrains',
-        selectCounty: 'counties',
-        selectPosesStatus: 'poseStates', selectPosesFinds: 'poseFinds',
-    };
-    for (const [id, key] of Object.entries(ids)) {
+    // Couples select/clé partagés avec la lecture des moteurs
+    // (lifecycle_filter_selection.mjs) — un absent de la page ne produit
+    // pas de clé.
+    for (const [id, key] of LIFECYCLE_FILTER_SELECTS) {
         const sel = document.getElementById(id);
         if (sel) out[key] = selectedFilterValues(sel);
     }
@@ -5893,14 +5877,20 @@ function deleteFilterPreset(name) {
     );
 }
 
+// Repeint les Tom Select des quatre listes fixes après une restauration —
+// factorise les occurrences de restoreSelectedValues (démarrage, préréglage,
+// erreur de lecture, pages lifecycle).
+function refreshFixedFilterSelects() {
+    for (const sel of [selectType, selectDifficulty, selectTerrain, selectContainer]) {
+        if (sel) refreshTomSelect(sel);
+    }
+}
+
 function restoreSelectedValues(){
     // La sélection des pages « cycle de vie » n'est pas persistée : ne pas la
     // polluer avec 'filtersSelection' du mode principal (même clé localStorage).
     if (isLifecyclePage()) {
-        if (selectType) refreshTomSelect(selectType);
-        if (selectDifficulty) refreshTomSelect(selectDifficulty);
-        if (selectTerrain) refreshTomSelect(selectTerrain);
-        if (selectContainer) refreshTomSelect(selectContainer);
+        refreshFixedFilterSelects();
         if (selectPosesStatus) refreshTomSelect(selectPosesStatus);
         if (selectPosesFinds) refreshTomSelect(selectPosesFinds);
         updateFilterInfos();
@@ -5912,10 +5902,7 @@ function restoreSelectedValues(){
             // Pas de sauvegarde, utiliser les valeurs par défaut du HTML (attributs selected)
             dbgFilters('[FILTER] No saved filters, using HTML defaults');
             // Juste rafraîchir Tom Select pour afficher les valeurs selected du HTML
-            if (selectType) refreshTomSelect(selectType);
-            if (selectDifficulty) refreshTomSelect(selectDifficulty);
-            if (selectTerrain) refreshTomSelect(selectTerrain);
-            if (selectContainer) refreshTomSelect(selectContainer);
+            refreshFixedFilterSelects();
             updateFilterInfos();
             return;
         }
@@ -6013,18 +6000,12 @@ function restoreSelectedValues(){
             inputFilterSearch.value = values.search;
         }
         // refresh UI (Tom Select)
-        if (selectType) refreshTomSelect(selectType);
-        if (selectDifficulty) refreshTomSelect(selectDifficulty);
-        if (selectTerrain) refreshTomSelect(selectTerrain);
-        if (selectContainer) refreshTomSelect(selectContainer);
+        refreshFixedFilterSelects();
         updateFilterInfos();
     } catch(e) {
         console.warn('Restore filters error', e);
         // En cas d'erreur, utiliser les valeurs par défaut du HTML
-        if (selectType) refreshTomSelect(selectType);
-        if (selectDifficulty) refreshTomSelect(selectDifficulty);
-        if (selectTerrain) refreshTomSelect(selectTerrain);
-        if (selectContainer) refreshTomSelect(selectContainer);
+        refreshFixedFilterSelects();
         updateFilterInfos();
     }
 }

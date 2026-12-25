@@ -232,6 +232,80 @@ export function filterFeaturesClientSide(features, sel) {
     return out;
 }
 
+// --- Comptage à facettes ----------------------------------------------------
+// « (n) » des options du panneau, façon page Statistiques (filterFacets) : le
+// compteur d'une valeur est le nombre de features qui passent TOUS les autres
+// critères actifs et portent cette valeur — soit ce que cocher la valeur
+// ajouterait à l'affichage. La dimension comptée est donc retirée du filtre le
+// temps de son propre comptage (valeurs additives : type, taille, D, T,
+// propriétaire) ; les attributs, restrictifs (ET logique), sont comptés sous
+// tous les critères y compris leur propre sélection — cocher un attribut ne
+// peut que réduire. Conséquence voulue : les compteurs d'un menu ne bougent
+// pas pendant qu'on coche dedans, seuls ceux des AUTRES dimensions se
+// restreignent.
+//
+// Réutilise filterFeaturesClientSide pour ne pas dériver de lui. Coût : une
+// passe de filtrage de base sert à toutes les dimensions dont la sélection
+// est vide — cas dominant (rien de coché : une seule passe au total) — plus
+// une passe supplémentaire par dimension OU réellement cochée. Mesuré bien
+// en dessous du pipeline carte, qui domine chaque changement de filtre.
+const FACET_VALUE_DIMS = {
+    type: { numeric: false, value: (p) => p.cache_type },
+    container: { numeric: false, value: (p) => p.container },
+    difficulty: { numeric: true, value: (p) => p.difficulty },
+    terrain: { numeric: true, value: (p) => p.terrain },
+    // Dimensions multi-valeurs : attributs restrictifs (comptés sous leur
+    // propre sélection), propriétaires additifs. Les Labs n'ont ni attributs
+    // ni propriétaire filtrable : exclus du comptage, comme du critère.
+    attributes: {
+        restrictive: true,
+        valuesOf: (p) => (p?.source_kind === 'lab') ? []
+            : featureAttributes(p).filter(attributePresent).map(attributeKey),
+    },
+    owners: {
+        valuesOf: (p) => (p?.source_kind === 'lab') ? []
+            : [featureOwner(p)].filter(Boolean),
+    },
+};
+
+// `features` : univers compté (déjà restreint aux sources affichées) ;
+// `sel` : sélection courante au format de filterFeaturesClientSide. Renvoie
+// { type: Map, container: Map, ..., owners: Map } — clés normalisées comme
+// les valeurs d'options : Number pour difficulté/terrain, String ailleurs.
+export function countFacetedValues(features, sel) {
+    const list = Array.isArray(features) ? features : [];
+    const selection = sel || {};
+    const baseRows = filterFeaturesClientSide(list, selection);
+    const out = {};
+    for (const [dimKey, dim] of Object.entries(FACET_VALUE_DIMS)) {
+        let rows = baseRows;
+        // Dimension additive déjà filtrée : son propre critère doit être
+        // retiré pour compter ce que chaque valeur ajouterait. Sélection
+        // vide = critère inactif : la passe de base fait déjà foi.
+        if (!dim.restrictive && Array.isArray(selection[dimKey]) && selection[dimKey].length) {
+            rows = filterFeaturesClientSide(list, { ...selection, [dimKey]: [] });
+        }
+        const tally = new Map();
+        for (const f of rows) {
+            const p = (f && f.properties) || {};
+            if (dim.valuesOf) {
+                for (const v of dim.valuesOf(p)) {
+                    if (v === null || v === undefined || v === '') continue;
+                    tally.set(v, (tally.get(v) || 0) + 1);
+                }
+                continue;
+            }
+            const raw = dim.value(p);
+            if (raw === null || raw === undefined || raw === '') continue;
+            const key = dim.numeric ? Number(raw) : String(raw);
+            if (dim.numeric && !Number.isFinite(key)) continue;
+            tally.set(key, (tally.get(key) || 0) + 1);
+        }
+        out[dimKey] = tally;
+    }
+    return out;
+}
+
 // Sélection à restaurer pour un filtre multi-sélection, lue dans la
 // sélection persistée `saved` (filtersSelection / préréglage) pour la clé
 // `key` parmi les valeurs `offered` actuellement proposées.

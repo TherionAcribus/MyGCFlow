@@ -18,6 +18,7 @@ import { t } from './notifications.js';
 import { saveSettingsPatch } from './settings_api.mjs';
 import { isPosesPage } from './app_mode.mjs';
 import { registerLifecycleEngine } from './lifecycle_engine.mjs';
+import { readLifecycleFilterSelection } from './lifecycle_filter_selection.mjs';
 import { DEFAULT_POSES_TEMPLATE, POSES_INFO_TAGS } from './infos_template.mjs';
 import { staggerDelayMs } from './flash_impulse.mjs';
 import { inclusiveDayCount } from './video_timing.mjs';
@@ -261,31 +262,13 @@ function renderStatus() {
 
 // --- Sélection --------------------------------------------------------------------
 
-// Sélection lue sur les champs de filtre (même règle que le mode Évolution) :
-// null quand le critère n'a aucune option, [] ou liste = valeurs à garder
-// (vide = neutre).
+// Sélection lue sur les champs de filtre (lecture partagée des pages
+// lifecycle, lifecycle_filter_selection.mjs — les critères propres à la
+// page, poseStates/poseFinds, sont dans les couples partagés) + le mode
+// « archivées sans date » : aucune cache posée n'en est une (statut 2).
 function readFilterSelection() {
-    const read = (id) => {
-        const select = el(id);
-        if (!select) return null;
-        const options = Array.from(select.options).filter((o) => !o.disabled && o.value !== '');
-        if (options.length === 0) return null;
-        return options.filter((o) => o.selected).map((o) => o.value);
-    };
     return {
-        countries: read('selectCountry'),
-        regions: read('selectState'),
-        types: read('selectType'),
-        sizes: read('selectContainer'),
-        difficulties: read('selectDifficulty'),
-        terrains: read('selectTerrain'),
-        // Critères propres à la page (état à l'export, trouvailles reçues) :
-        // appliqués par filterPosesRows après filterRows.
-        states: read('selectPosesStatus'),
-        finds: read('selectPosesFinds'),
-        // Recherche texte (code ou nom) : pas un select — lue telle quelle.
-        search: (el('inputFilterSearch')?.value || '').trim(),
-        // Aucune cache posée n'est « archivée sans date » (statut 2).
+        ...readLifecycleFilterSelection(),
         undatedMode: 'keep',
     };
 }

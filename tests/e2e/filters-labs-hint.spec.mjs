@@ -36,9 +36,17 @@ async function importLabs(page) {
 }
 
 // Ouvre le menu Tom Select d'un select puis clique une option par sa valeur.
+// Le couple ouvrir+cliquer est retenté en bloc : le rechargement qui suit un
+// import reconstruit les Tom Select et repeint les options (compteurs « (n) »)
+// en plein clic — le nœud visé est détaché et le menu ouvert sur l'ancienne
+// instance ne redevient jamais visible. Le clic n'est retenté que s'il n'a
+// pas eu lieu : jamais de double bascule.
 async function pickOption(page, selectId, value) {
-  await page.locator(`#${selectId}`).evaluate(el => el.tomselect.open());
-  await page.locator(`.filter-field:has(#${selectId}) .ts-dropdown .option[data-value="${value}"]`).click();
+  await expect(async () => {
+    await page.locator(`#${selectId}`).evaluate(el => el.tomselect.open());
+    await page.locator(`.filter-field:has(#${selectId}) .ts-dropdown .option[data-value="${value}"]`)
+      .click({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 const hint = page => page.locator('#discoverySourcesHint');
@@ -69,7 +77,15 @@ test('mode mixte : le hint n\'apparaît qu\'avec Labs présents et filtre non ap
   await expect(page.locator('#filtersCounter')).toContainText('6 / 6', { timeout: 45_000 });
   await importLabs(page);
   await openDataSubTab(page, 'filters');
+  // Laisser le pipeline de l'import se poser : le toast de bilan recouvre le
+  // menu ouvert tant qu'il est visible, et la bascule automatique en mode
+  // « labs » désactive la difficulté jusqu'au prochain réglage.
+  await expect(page.locator('.gcm-toast.show')).toHaveCount(0, { timeout: 20_000 });
 
+  // La bascule automatique en mode mixte a eu lieu : le réglage
+  // « geocaches » est alors une vraie transition (sinon rien ne se
+  // réapplique et le hint testé n'a pas de sens).
+  await expect(page.locator('#selectDiscoverySources')).toHaveValue('both');
   // En « géocaches » seuls : pas de hint, même une fois la difficulté active.
   await page.locator('#selectDiscoverySources').selectOption('geocaches');
   await pickOption(page, 'selectDifficulty', '1.5');

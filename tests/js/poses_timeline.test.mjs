@@ -352,19 +352,19 @@ test('filterPosesRows : état à l\'export et trouvailles reçues', () => {
     const all = filterRows(base, { undatedMode: 'keep' });
     // Critères inactifs (null/omis) : la sélection passe telle quelle.
     assert.deepEqual([...filterPosesRows(base, all, {})], [0, 1, 2]);
-    assert.deepEqual([...filterPosesRows(base, all, { states: null, finds: undefined })], [0, 1, 2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseStates: null, poseFinds: undefined })], [0, 1, 2]);
     // État à l'export (status : 0 active, 1 archivée, 3 désactivée).
-    assert.deepEqual([...filterPosesRows(base, all, { states: ['1'] })], [2]);
-    assert.deepEqual([...filterPosesRows(base, all, { states: ['0', '3'] })], [0, 1]);
-    assert.deepEqual([...filterPosesRows(base, all, { states: [] })], [0, 1, 2]);   // vide = neutre
+    assert.deepEqual([...filterPosesRows(base, all, { poseStates: ['1'] })], [2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseStates: ['0', '3'] })], [0, 1]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseStates: [] })], [0, 1, 2]);   // vide = neutre
     // Trouvailles reçues : les trois caches en ont au moins une.
-    assert.deepEqual([...filterPosesRows(base, all, { finds: ['found'] })], [0, 1, 2]);
-    assert.deepEqual([...filterPosesRows(base, all, { finds: ['never'] })], []);
-    assert.deepEqual([...filterPosesRows(base, all, { finds: ['found', 'never'] })], [0, 1, 2]);
-    assert.deepEqual([...filterPosesRows(base, all, { finds: [] })], [0, 1, 2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseFinds: ['found'] })], [0, 1, 2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseFinds: ['never'] })], []);
+    assert.deepEqual([...filterPosesRows(base, all, { poseFinds: ['found', 'never'] })], [0, 1, 2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseFinds: [] })], [0, 1, 2]);
     // Les deux critères se combinent.
-    assert.deepEqual([...filterPosesRows(base, all, { states: ['1'], finds: ['found'] })], [2]);
-    assert.deepEqual([...filterPosesRows(base, all, { states: ['1'], finds: ['never'] })], []);
+    assert.deepEqual([...filterPosesRows(base, all, { poseStates: ['1'], poseFinds: ['found'] })], [2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseStates: ['1'], poseFinds: ['never'] })], []);
     // Retour typé (un .filter d'Int32Array en rend déjà un).
     assert.ok(filterPosesRows(base, all, {}) instanceof Int32Array);
 });
@@ -379,8 +379,8 @@ test('filterPosesRows : « jamais trouvée » retient les caches sans trouvaille
     const base = buildPosesBase(p);
     assert.deepEqual([...base.findTotals], [0, 0, 0]);
     const all = filterRows(base, { undatedMode: 'keep' });
-    assert.deepEqual([...filterPosesRows(base, all, { finds: ['never'] })], [0, 1, 2]);
-    assert.deepEqual([...filterPosesRows(base, all, { finds: ['found'] })], []);
+    assert.deepEqual([...filterPosesRows(base, all, { poseFinds: ['never'] })], [0, 1, 2]);
+    assert.deepEqual([...filterPosesRows(base, all, { poseFinds: ['found'] })], []);
 });
 
 test('tuiles poseur : délai avant FTF et cache la plus délaissée', () => {
