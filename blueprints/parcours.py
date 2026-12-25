@@ -68,6 +68,7 @@ def _store_error(exc: store.ParcoursError):
         'planned-full': (_('Un parcours garde %(max)s tracés prévus au plus', max=parcours_planned.MAX_PLANNED), 400),
         'planned-not-found': (_('Tracé prévu introuvable'), 404),
         'import-invalid': (_('Ce fichier n\'est pas un export de parcours valide'), 400),
+        'import-io': (_('Écriture impossible pendant l’import (espace disque ?) : rien n’a été importé'), 500),
         'import-version': (_('Cet export vient d’une version plus récente de l’application : mettez MyGCFlow à jour pour l’importer'), 400),
         'out-of-range': (_('La nouvelle plage laisse des lieux ou des étapes déplacées dehors'), 409),
     }

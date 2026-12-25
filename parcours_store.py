@@ -567,11 +567,12 @@ def import_parcours(session, data: dict) -> Parcours:
     return row
 
 
-def _import_core(session, data: dict) -> tuple:
+def _import_core(session, data: dict, commit: bool = True) -> tuple:
     """Cœur de l'import : (parcours recréé, {ancien id de lieu → nouvel id}).
     Le mapping sert à l'import d'une archive ZIP (parcours_export.import_zip)
     pour recoller les clés « place:<id> » des photos ; tout ou rien, comme
-    import_parcours."""
+    import_parcours. `commit=False` : l'appelant commit lui-même — l'import
+    d'une archive couvre document, traces et photos en une transaction."""
     data = data if isinstance(data, dict) else {}
     p = data.get('parcours')
     version = data.get('version')
@@ -643,7 +644,10 @@ def _import_core(session, data: dict) -> tuple:
                                        'info_card', 'via', 'planned_off')):
                 continue
             session.add(o)
-        session.commit()
+        if commit:
+            session.commit()
+        else:
+            session.flush()
     except Exception:
         session.rollback()
         raise

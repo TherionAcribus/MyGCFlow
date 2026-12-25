@@ -212,9 +212,11 @@ def list_planned(session, parcours_id: int) -> list[dict]:
     return [planned_to_dict(row) for row in rows]
 
 
-def save_planned(session, parcours_id: int, data: bytes, file_name: str = '') -> tuple[dict, bool]:
+def save_planned(session, parcours_id: int, data: bytes, file_name: str = '',
+                 commit: bool = True) -> tuple[dict, bool]:
     """Range un tracé prévu → (tracé, créé). Un tracé de contenu identique
-    rend la ligne existante avec False (même règle que les traces)."""
+    rend la ligne existante avec False (même règle que les traces).
+    `commit=False` : l'appelant commit lui-même (import d'archive)."""
     parcours = parcours_store.get(session, parcours_id)
     name, segments, total = parse_gpx(data)
     simplified = [simplify(segment) for segment in segments]
@@ -247,7 +249,10 @@ def save_planned(session, parcours_id: int, data: bytes, file_name: str = '') ->
         )
         session.add(row)
         parcours.updated_at = datetime.now()
-        session.commit()
+        if commit:
+            session.commit()
+        else:
+            session.flush()
         return planned_to_dict(row, with_points=False), True
 
 

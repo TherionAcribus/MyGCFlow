@@ -85,21 +85,31 @@ le même document JSON **enrichi** des métadonnées `photos`, `cameras`,
 ignore sans relever de version — plus les fichiers, photos normalisées sous
 `photos/`, traces reconstruites en GPX sous `tracks/` (géométrie et heures
 de la trace simplifiée ; le fichier d'origine n'est pas conservé) et tracés
-prévus sous `planned/` (géométrie simplifiée, altitude comprise). But :
+prévus sous `planned/` (géométrie simplifiée, altitude comprise). Depuis
+le 2026-12-25, une trace **raccourcie** part avec sa complète dans un
+membre `.full.gpx` voisin — « Rétablir » reste possible après
+l'aller-retour — et l'archive est montée dans un fichier temporaire
+au-delà de 8 Mo, photos stockées sans compression (des JPEG/PNG ne se
+déflatent pas, c'était du CPU perdu aux deux bouts). But :
 sauvegarde et transfert entre machines — surcharges de lecture,
 d'affichage des photos, de style, de cartons et de vue 3D comprises, à
 l'export JSON comme à l'archive. « Importer un export » reprend
-aussi l'archive : le document est recréé comme à l'import JSON (tout ou
-rien), puis photos, traces, tracés prévus et appareils sont repris au
-mieux, fichier par fichier — chacun est relu par le chemin normal
-(re-normalisation des images, relecture et resimplification des GPX —
-`save_track` ou `save_planned` ; la géométrie déjà
-simplifiée est un point fixe de Douglas-Peucker à la tolérance près), ses
-métadonnées validées champ par champ depuis le JSON (l'EXIF, retiré à la
-première normalisation, n'est plus dans le fichier) et les clés
-« place:<id> » recollées sur les lieux recréés. Un fichier absent ou
-refusé n'arrête pas les suivants : il part dans le rapport `skipped` de la
-réponse, signalé par un toast. JSON comme archive, la réponse d'un import
+aussi l'archive : document, traces, tracés prévus, appareils et photos
+partent désormais en **une seule transaction** (depuis le 2026-12-25 —
+avant, une erreur disque au milieu des photos laissait un parcours à
+moitié importé ; une telle erreur refuse tout, `import-io`, et les photos
+déjà écrites sont retirées). Chaque fichier est relu par le chemin normal
+: les GPX sont re-lus et resimplifiés (`save_track` ou `save_planned` ;
+la géométrie déjà simplifiée est un point fixe de Douglas-Peucker à la
+tolérance près), mais les photos ne sont **plus ré-encodées** — déjà
+normalisées dans l'archive, elles sont seulement revérifiées
+(`image_library.verify_image`) et copiées à l'octet près : l'aller-retour
+ne perd plus une génération JPEG à chaque fois et l'empreinte du contenu
+(le nom du fichier) reste stable. Leurs métadonnées sont validées champ
+par champ depuis le JSON (l'EXIF, retiré à la première normalisation,
+n'est plus dans le fichier) et les clés « place:<id> » recollées sur les
+lieux recréés. Un fichier absent ou refusé n'arrête pas les suivants : il
+part dans le rapport `skipped` de la réponse, signalé par un toast. JSON comme archive, la réponse d'un import
 réussi signale sans bloquer `nameExists` (un autre parcours porte déjà
 exactement ce nom) et `orphanedOverrides` (nombre d'ajustements visant un
 code GC absent de la base locale — fréquent quand la base de la machine de
@@ -132,7 +142,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/<id>/duplicate` | Copie sélection, ajustements, lieux et tracés prévus (`<nom> (copie)` ; pas les photos ni les traces GPS) |
 | `GET /api/parcours/<id>/export` | Document JSON réimportable `{format: mygcflow-parcours, version: 1, parcours, overrides, places}` |
 | `GET /api/parcours/<id>/export.zip` | Sauvegarde complète (« Exporter tout ») : le même document enrichi (`photos`, `cameras`, `tracks`, `planned` — clés ignorées de l'import JSON v1, exploitées par la réimportation de l'archive) + photos normalisées, traces reconstruites et tracés prévus en GPX (`parcours_export.py`) |
-| `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — le document tout ou rien, puis photos, traces, tracés prévus et appareils repris au mieux. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `planned`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
+| `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — photos, traces, tracés prévus et appareils repris au mieux (un fichier illisible part dans `skipped` sans invalider les autres), le tout commité en une seule transaction depuis le 2026-12-25 : une erreur disque refuse tout au lieu de laisser un parcours à moitié importé. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `planned`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
 | `GET /api/parcours/<id>/inputs` | Entrées de la reconstruction (ci-dessous) avec `parkings`, plus tout ce que renvoie `/adjustments?tracks=1` : `overrides`, `places`, `photos`, `cameras`, traces (`tracks`) et tracés prévus (`planned`) |
 | `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces et les tracés prévus avec leurs points |
 | `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?, position?, infoCard?, via?, plannedOff?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `position` : `{lat, lon}` (étape déplacée sur la carte) ; `infoCard` : état de la fiche de l'étape (voir « Fiche des caches ») ; `legMode`, `via` (points de passage) et `plannedOff` (détaché du tracé prévu) se posent sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet », « Points de passage », « Tracés prévus ») — `legMode` posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |

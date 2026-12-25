@@ -1486,6 +1486,119 @@ class ZipImportTests(_Base):
             self.assertTrue(track["start"].startswith("2025-07-12T08:00:00"))
             self.assertTrue(track["end"].startswith("2025-07-12T08:20:00"))
 
+    def test_zip_roundtrip_photos_are_byte_exact(self):
+        """Sauvegarde sans perte : la photo réimportée est identique à
+        l'octet près — le ré-encodage JPEG à chaque aller-retour est fini.
+        L'image est bruitée : un aplat se ré-encoderait à l'identique par
+        accident et ne prouverait rien."""
+        import random
+        from PIL import Image
+        rng = random.Random(20260712)
+        img = Image.new('RGB', (320, 240))
+        img.putdata([(rng.randrange(256), rng.randrange(256), rng.randrange(256))
+                     for _ in range(320 * 240)])
+        buf = io.BytesIO()
+        img.save(buf, 'JPEG', quality=92)
+
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid = self.create()["id"]
+            photo = self.upload_photo(pid, buf.getvalue(), "IMG_0001.jpg").get_json()["photo"]
+            original = self.get(f"/api/parcours/{pid}/photos/{photo['id']}/file").data
+
+            archive = self.get(f"/api/parcours/{pid}/export.zip").data
+            response = self.import_zip(archive)
+            self.assertEqual(response.status_code, 201, response.get_json())
+            new_id = response.get_json()["parcours"]["id"]
+            inputs = self.get(f"/api/parcours/{new_id}/inputs").get_json()
+            reimported = inputs["photos"][0]
+            # Empreinte stable (même nom) ET contenu à l'octet près.
+            self.assertEqual(reimported["file"], photo["file"])
+            back = self.get(f"/api/parcours/{new_id}/photos/{reimported['id']}/file").data
+            self.assertEqual(back, original)
+
+    def test_zip_roundtrip_trimmed_track_can_be_restored(self):
+        """La complète d'une trace raccourcie part dans l'archive
+        (.full.gpx) : « Rétablir » reste possible après l'aller-retour."""
+        # Zigzag de ±40 m, un point toutes les 2 minutes : la simplification
+        # garde les points (amplitude au-delà de la tolérance) et la coupe
+        # peut interpoler ses bornes, comme sur une vraie trace dense.
+        points = b''.join(
+            b'<trkpt lat="%.5f" lon="%.5f"><time>2025-07-12T%02d:%02d:00Z</time></trkpt>'
+            % (45.9 + (0.0004 if (i // 2) % 2 else 0), 6.1 + i * 0.00003,
+               8 + i // 60, i % 60) for i in range(0, 122, 2))
+        gpx = (b'<?xml version="1.0" encoding="UTF-8"?>'
+               b'<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">'
+               b'<trk><name>Balade</name><trkseg>' + points + b'</trkseg></trk></gpx>')
+
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid = self.create()["id"]
+            track = self.upload_track(pid, gpx, "balade.gpx").get_json()["track"]
+            # Garder la seule heure du milieu (08:30 – 09:30 UTC).
+            import calendar
+            start = calendar.timegm((2025, 7, 12, 8, 30, 0))
+            end = calendar.timegm((2025, 7, 12, 9, 30, 0))
+            response = self.post(f"/api/parcours/{pid}/tracks/{track['id']}/cut",
+                                 {"start": start, "end": end, "mode": "keep"})
+            self.assertEqual(response.status_code, 200, response.get_json())
+            self.assertTrue(response.get_json()["track"]["trimmed"])
+
+            archive = self.get(f"/api/parcours/{pid}/export.zip").data
+            names = zipfile.ZipFile(io.BytesIO(archive)).namelist()
+            self.assertIn("tracks/1-balade.full.gpx", names)
+
+            response = self.import_zip(archive)
+            self.assertEqual(response.status_code, 201, response.get_json())
+            new_id = response.get_json()["parcours"]["id"]
+            inputs = self.get(f"/api/parcours/{new_id}/inputs").get_json()
+            self.assertEqual(len(inputs["tracks"]), 1)
+            track = inputs["tracks"][0]
+            self.assertTrue(track["trimmed"])
+            self.assertTrue(track["fullStart"].startswith("2025-07-12T08:00:00"))
+            self.assertTrue(track["fullEnd"].startswith("2025-07-12T10:00:00"))
+
+            # « Rétablir » rend la trace complète, comme avant l'export.
+            response = self.post(f"/api/parcours/{new_id}/tracks/{track['id']}/restore", {})
+            self.assertEqual(response.status_code, 200, response.get_json())
+            restored = response.get_json()["track"]
+            self.assertFalse(restored["trimmed"])
+            self.assertTrue(restored["start"].startswith("2025-07-12T08:00:00"))
+            self.assertTrue(restored["end"].startswith("2025-07-12T10:00:00"))
+
+    def test_zip_import_io_error_leaves_nothing(self):
+        """Erreur disque pendant les photos : l'import est refusé en entier —
+        pas de parcours à moitié importé, pas de photo orpheline."""
+        photos_dir = Path(self.tmpdir.name) / "parcours_photos"
+        with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):
+            pid, _first, _second = self.build_source_parcours()
+            archive = self.get(f"/api/parcours/{pid}/export.zip").data
+            before = len(self.get("/api/parcours").get_json()["parcours"])
+
+            import parcours_photos
+            real_write = parcours_photos.write_photo_files
+            calls = []
+
+            def flaky(*args, **kwargs):
+                # La première photo part au disque, la seconde tombe en
+                # panne : le ménage doit couvrir ce qui est déjà écrit.
+                if calls:
+                    raise OSError(28, "No space left on device")
+                calls.append(1)
+                return real_write(*args, **kwargs)
+
+            with mock.patch("parcours_photos.write_photo_files", side_effect=flaky):
+                response = self.import_zip(archive)
+            self.assertEqual(response.status_code, 500)
+            self.assertIn("import", response.get_json()["error"])
+
+            # Rien en base : le document validé est reparti avec le reste.
+            self.assertEqual(len(self.get("/api/parcours").get_json()["parcours"]), before)
+            # Rien au disque : seules les photos du parcours source restent.
+            stray = [f for f in photos_dir.rglob("*") if f.is_file()
+                     and f.parent != photos_dir / str(pid)]
+            self.assertEqual(stray, [])
+
     def test_missing_photo_member_is_skipped(self):
         photos_dir = Path(self.tmpdir.name) / "parcours_photos"
         with mock.patch("paths.parcours_photos_dir", return_value=photos_dir):

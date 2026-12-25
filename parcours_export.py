@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import tempfile
 import re
 import unicodedata
 import zipfile
@@ -42,10 +43,12 @@ def slug(name, fallback='export'):
     return text[:60] or fallback
 
 
-def _track_gpx(row) -> bytes:
+def _track_gpx(row, full=False) -> bytes:
     """GPX reconstruit depuis la trace simplifiée : même géométrie et mêmes
-    heures qu'elle — un segment par trkseg, <time> ISO UTC par point."""
-    segments = json.loads(row.segments)
+    heures qu'elle — un segment par trkseg, <time> ISO UTC par point.
+    `full` : la trace complète gardée à la première coupe, pour que
+    « Rétablir » survive à l'aller-retour (sauvegarde sans perte)."""
+    segments = json.loads(row.original_segments) if full and row.original_segments else json.loads(row.segments)
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<gpx version="1.1" creator="MyGCFlow" xmlns="http://www.topografix.com/GPX/1/1">',
              f'  <trk><name>{escape(row.name or "trace")}</name>']
@@ -82,8 +85,14 @@ def export_zip(session, parcours_id) -> io.BytesIO:
         member = f'tracks/{i}-{slug(row.name, "trace")}.gpx'
         meta = {k: v for k, v in track_to_dict(row, with_points=False).items() if k != 'id'}
         meta['file'] = member
+        track_members.append((row, member, False))
+        if row.original_segments:
+            # Trace raccourcie : la complète part avec elle, sinon
+            # « Rétablir » est impossible après la réimportation.
+            full = member[:-4] + '.full.gpx' if member.endswith('.gpx') else member + '.full'
+            meta['fullFile'] = full
+            track_members.append((row, full, True))
         payload['tracks'].append(meta)
-        track_members.append((row, member))
     # Tracés prévus : GPX sans heures (altitude comprise), relus par
     # save_planned à l'import.
     payload['planned'] = []
@@ -95,16 +104,20 @@ def export_zip(session, parcours_id) -> io.BytesIO:
         payload['planned'].append(meta)
         planned_members.append((row, member))
 
-    buffer = io.BytesIO()
+    # Archive montée en mémoire jusqu'à 8 Mo puis déversée dans un fichier
+    # temporaire : 300 photos y tiendraient autrement toutes en RAM. Les
+    # photos (JPEG/PNG, déjà compressées) sont stockées SANS compression —
+    # déflater l'incompressible ne coûte que du CPU, aux deux bouts.
+    buffer = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024)
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('parcours.json', json.dumps(payload, ensure_ascii=False, indent=1))
         folder = parcours_photos.parcours_dir(parcours.id)
         for row in photos:
             path = folder / row.file
             if path.is_file():   # fichier disparu : métadonnées gardées
-                z.write(path, f'photos/{row.file}')
-        for row, member in track_members:
-            z.writestr(member, _track_gpx(row))
+                z.write(path, f'photos/{row.file}', compress_type=zipfile.ZIP_STORED)
+        for row, member, full in track_members:
+            z.writestr(member, _track_gpx(row, full=full))
         for row, member in planned_members:
             z.writestr(member, parcours_planned.planned_gpx(row))
     buffer.seek(0)
@@ -136,11 +149,33 @@ def _read_member(zf: zipfile.ZipFile, name: str, limit: int) -> bytes | None:
         return None
 
 
+def _save_track_member(session, zf, meta, data, name, parcours_id):
+    """Une trace de l'archive rangée sans commit (transaction unique de
+    l'import). Une raccourcie exportée avec sa complète (`fullFile`) est
+    rangée avec elle en original_segments : « Rétablir » reste possible
+    après l'aller-retour. La complète illisible ou absente ne bloque pas :
+    la raccourcie part seule, comme avant."""
+    full_segments = None
+    full_name = meta.get('fullFile') if isinstance(meta, dict) else None
+    if _member_safe(full_name):
+        full_data = _read_member(zf, full_name, parcours_tracks.MAX_TRACK_BYTES + 1)
+        if full_data:
+            try:
+                _n, full_segments, _t = parcours_tracks.parse_gpx(full_data)
+            except parcours_tracks.InvalidTrack:
+                full_segments = None
+    if full_segments:
+        track_name, segments, total = parcours_tracks.parse_gpx(data)
+        return parcours_tracks.save_segments(session, parcours_id, track_name or name,
+                                             segments, total, original=full_segments, commit=False)
+    return parcours_tracks.save_track(session, parcours_id, data, name, commit=False)
+
+
 def _import_tracks(session, zf, document, parcours_id, report) -> None:
     """Traces re-construites en GPX : relues par le chemin normal
     (save_track revalide et resimplifie — la géométrie déjà simplifiée est
-    un point fixe de Douglas-Peucker à la tolérance près). Chaque trace est
-    commitée par save_track ; une refusée part dans `skipped`."""
+    un point fixe de Douglas-Peucker à la tolérance près). Une refusée part
+    dans `skipped` ; tout est commité d'un coup par import_zip."""
     metas = document.get('tracks')
     if not isinstance(metas, list):
         return
@@ -157,7 +192,7 @@ def _import_tracks(session, zf, document, parcours_id, report) -> None:
             report['skipped'].append({'type': 'track', 'name': name, 'reason': 'missing'})
             continue
         try:
-            _track, created = parcours_tracks.save_track(session, parcours_id, data, name)
+            _track, created = _save_track_member(session, zf, meta, data, name, parcours_id)
             if created:
                 report['tracks'] += 1
             else:
@@ -189,7 +224,7 @@ def _import_planned(session, zf, document, parcours_id, report) -> None:
             report['skipped'].append({'type': 'planned', 'name': name, 'reason': 'missing'})
             continue
         try:
-            _planned, created = parcours_planned.save_planned(session, parcours_id, data, name)
+            _planned, created = parcours_planned.save_planned(session, parcours_id, data, name, commit=False)
             if created:
                 report['planned'] += 1
             else:
@@ -298,7 +333,7 @@ def _photo_columns(meta, place_ids):
     }
 
 
-def _import_photos(session, zf, document, parcours_id, place_ids, report) -> int:
+def _import_photos(session, zf, document, parcours_id, place_ids, report, written) -> int:
     """Photos re-normalisées comme tout envoi (l'EXIF a été retiré à la
     première normalisation : les métadonnées restaurées viennent du JSON,
     pas du fichier). Rows ajoutées sans commit — un seul commit final pour
@@ -327,7 +362,17 @@ def _import_photos(session, zf, document, parcours_id, place_ids, report) -> int
             report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'missing'})
             continue
         try:
-            normalized, ext, (width, height) = image_library.normalize_image(data)
+            # La photo d'une archive est déjà normalisée : octets gardés
+            # tels quels — pas de génération JPEG perdue à chaque
+            # aller-retour, et l'empreinte (le nom) reste stable. Un format
+            # que la normalisation n'écrit pas retombe sur la normalisation.
+            try:
+                ext, (width, height) = image_library.verify_image(data)
+                normalized = data
+            except image_library.InvalidImage as verbatim_refused:
+                if verbatim_refused.reason != 'format':
+                    raise
+                normalized, ext, (width, height) = image_library.normalize_image(data)
         except image_library.InvalidImage as exc:
             report['skipped'].append({'type': 'photo', 'name': label, 'reason': exc.reason})
             continue
@@ -339,6 +384,10 @@ def _import_photos(session, zf, document, parcours_id, place_ids, report) -> int
             report['skipped'].append({'type': 'photo', 'name': label, 'reason': 'duplicate'})
             continue
         seen.add(file)
+        # Suivi AVANT l'écriture : une vignette qui échoue après la photo
+        # laisserait celle-ci orpheline sinon (le nettoyage ignore les
+        # fichiers absents).
+        written.append(file)
         parcours_photos.write_photo_files(parcours_id, file, normalized)
         session.add(ParcoursPhoto(parcours_id=parcours_id, file=file, width=width, height=height,
                                   created_at=datetime.now(), **columns))
@@ -363,15 +412,28 @@ def import_zip(session, stream) -> tuple:
             document = None
         if not isinstance(document, dict):
             raise ParcoursError('import-invalid')
-        # Seule étape « tout ou rien » : un document invalide refuse tout,
-        # comme à l'import JSON.
-        row, place_ids = store._import_core(session, document)
+        # Document validé : tout le reste part en UNE transaction — une
+        # erreur (disque plein pendant les photos, base illisible au commit)
+        # ne laisse plus un parcours à moitié importé.
+        row, place_ids = store._import_core(session, document, commit=False)
+        parcours_id = row.id
         report = {'photos': 0, 'tracks': 0, 'planned': 0, 'cameras': 0, 'skipped': []}
-        _import_tracks(session, zf, document, row.id, report)
-        _import_planned(session, zf, document, row.id, report)
-        report['cameras'] = _import_cameras(session, document, row.id)
-        report['photos'] = _import_photos(session, zf, document, row.id, place_ids, report)
-        if report['cameras'] or report['photos']:
+        written = []
+        try:
+            _import_tracks(session, zf, document, parcours_id, report)
+            _import_planned(session, zf, document, parcours_id, report)
+            report['cameras'] = _import_cameras(session, document, parcours_id)
+            report['photos'] = _import_photos(session, zf, document, parcours_id, place_ids, report, written)
             row.updated_at = datetime.now()
             session.commit()
+        except Exception as exc:
+            session.rollback()
+            # Photos déjà écrites d'un import avorté : rien ne les
+            # référencera jamais — elles partent avec l'erreur.
+            folder = parcours_photos.parcours_dir(parcours_id)
+            for file in written:
+                parcours_photos._unlink(folder, file)
+            if isinstance(exc, OSError):
+                raise ParcoursError('import-io') from exc
+            raise
     return row, report

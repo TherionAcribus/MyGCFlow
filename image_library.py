@@ -149,6 +149,40 @@ def _has_transparency(img):
     return False
 
 
+def verify_image(data):
+    """Image déjà normalisée (réimport d'une archive) → (extension, (l, h)).
+
+    Mêmes contrôles qu'à l'envoi, SANS ré-encodage : les octets sont gardés
+    tels quels — l'aller-retour export/import ne dégrade plus la photo
+    d'une génération JPEG à chaque fois, et l'empreinte du contenu (le nom
+    du fichier) est stable, donc le dédoublonnage la reconnaît. Lève
+    InvalidImage comme normalize_image ; un format que la normalisation
+    n'écrit pas (WebP, GIF, HEIF) est refusé par 'format' — l'appelant
+    retombe sur normalize_image s'il tient à l'accepter."""
+    if len(data) > IMAGE_MAX_UPLOAD_BYTES:
+        raise InvalidImage('too_large')
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            fmt = probe.format
+            width, height = probe.size
+            probe.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise InvalidImage('format' if _looks_like_heif(data) else 'not_image')
+    if fmt not in ('JPEG', 'PNG'):
+        raise InvalidImage('format')
+    if width * height > IMAGE_MAX_SOURCE_PIXELS:
+        raise InvalidImage('too_many_pixels')
+    # Le décodage complet est vérifié (verify() ne lit que l'en-tête) : une
+    # image tronquée dans l'archive ne doit pas partir en bibliothèque.
+    try:
+        with Image.open(io.BytesIO(data)) as check:
+            check.seek(0)
+            check.load()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        raise InvalidImage('not_image')
+    return ('jpg' if fmt == 'JPEG' else 'png'), (width, height)
+
+
 def normalize_image(data):
     """Octets d'une image envoyée → (octets normalisés, extension, (l, h)).
 
