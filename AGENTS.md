@@ -189,6 +189,18 @@ Autres repères :
   `filter_model.mjs` (validée par comparaison des chaînes brutes — une
   mutation en place recalcule). Mesure Node 2026-12 : ~45 ms → ~0,6 ms par
   frappe à 50 000 caches.
+- Pool des entités OL du mode principal (`readMainFeaturesPooled`, mapgl.js) :
+  les objets GeoJSON du jeu chargé sont stables entre deux rechargements, et
+  chaque feature n'est parsée qu'une fois par chargement — un changement de
+  filtre ne re-parse plus tout (~80 ms pour 50 000 caches par frappe, mesure
+  Node 2026-12), ce ne sont plus que des lectures de WeakMap. Ne pas muter en
+  place les properties ou géométries de `baseGeojson.features` : les entités
+  poolées n'en sauraient rien — un enrichissement passe par un rechargement
+  du jeu (objets neufs, pool reparti). Au repos, seuls `appear`/`vanish` sont
+  écrits sur les entités, et `setAppearAttributes` récrit `appear` de façon
+  déterministe (une feature passée par le flash d'import ne garde pas son
+  horodatage). Le pipeline d'animation (seaux par jour) garde ses instances
+  propres — la source est vidée entre les phases.
 - Compteurs « (n) » des options de filtres (`refreshFilterOptionCounts`,
   ui.js) : comptage À FACETTES par `countFacetedValues` (filter_model.mjs,
   testé dans tests/js/filter_model.test.mjs) — même régime que la page

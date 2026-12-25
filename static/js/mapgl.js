@@ -659,6 +659,47 @@ export function isRecordingActive() {
 
 
 
+// Pool des entités OL du mode principal, indexées par objet feature GeoJSON.
+// Les objets du jeu chargé sont stables entre deux rechargements (le filtrage
+// les sous-ensemble sans copie), mais readFeatures recréait TOUTES les entités
+// à chaque application de filtre — ~80 ms pour 50 000 caches par frappe dans
+// la recherche, mesure Node 2026-12. Désormais chaque feature n'est parsée
+// qu'une fois par chargement ; un changement de filtre n'est plus que des
+// lectures de table. WeakMap : les entrées partent avec le jeu remplacé au
+// rechargement, rien à invalider. Le pipeline d'animation (seaux par jour)
+// conserve ses instances propres — source vidée entre les phases, aucune
+// feature principale n'est mutée au repos au-delà des attributs
+// d'apparition, que setAppearAttributes récrit de façon déterministe.
+const pooledMainFeatures = new WeakMap();
+const mainGeojsonReader = new ol.format.GeoJSON();
+
+// Entités OL des features GeoJSON données, dans le même ordre : celles déjà
+// vues viennent du pool, les autres sont parsées en un lot puis mémorisées.
+function readMainFeaturesPooled(plainList) {
+    const out = new Array(plainList.length);
+    const missing = [];
+    const missingAt = [];
+    for (let i = 0; i < plainList.length; i++) {
+        const hit = pooledMainFeatures.get(plainList[i]);
+        if (hit) out[i] = hit;
+        else { missing.push(plainList[i]); missingAt.push(i); }
+    }
+    if (missing.length) {
+        const parsed = mainGeojsonReader.readFeatures({
+            type: 'FeatureCollection',
+            features: missing,
+        }, {
+            dataProjection: 'EPSG:4326',
+            featureProjection: 'EPSG:3857',
+        });
+        for (let j = 0; j < parsed.length; j++) {
+            pooledMainFeatures.set(missing[j], parsed[j]);
+            out[missingAt[j]] = parsed[j];
+        }
+    }
+    return out;
+}
+
 // Fonction pour ajouter les données GeoJSON à la source vectorielle au chargement du GeoJSON
 export function addVector(data) {
     // Le trajet affiché (animation ou simple aperçu) décrivait l'ancienne
@@ -671,11 +712,9 @@ export function addVector(data) {
         features = [];
         return;
     }
-    // Lire les entités GeoJSON
-    features = new ol.format.GeoJSON().readFeatures(data, {
-        dataProjection: 'EPSG:4326',
-        featureProjection: 'EPSG:3857'
-    });
+    // Entités OL des features retenues — poolées par objet GeoJSON : seules
+    // les jamais affichées sont parsées (toutes, au premier affichage du jeu).
+    features = readMainFeaturesPooled(Array.isArray(data.features) ? data.features : []);
     // Locationless masquées (préférence « hidden ») : comptées dans les
     // métadonnées et le compteur animé, mais jamais dessinées — leur position
     // GPX est fictive, ce n'est pas un lieu où l'utilisateur est allé.
@@ -1310,7 +1349,11 @@ function setAppearAttributes(olFeatures, featureList, isOlFeature, pointOptions,
         // Attribut lu par le style de tous les points (fin d'un DNF trouvé).
         if (feature.get('vanish') === undefined) feature.set('vanish', DNF_NOT_VANISHING, true);
         if (!animate) {
-            if (feature.get('appear') === undefined) feature.set('appear', STATIC_APPEAR, true);
+            // Réécriture systématique (et non seulement si undefined) : les
+            // features du mode principal sont poolées d'un affichage à
+            // l'autre — celle qui est passée par une apparition animée
+            // (flash d'import) garderait son horodatage.
+            if (feature.get('appear') !== STATIC_APPEAR) feature.set('appear', STATIC_APPEAR, true);
             continue;
         }
         let delay = 0;
