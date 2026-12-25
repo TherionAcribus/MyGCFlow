@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 09:53+0100\n"
+"POT-Creation-Date: 2026-12-25 10:11+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -659,11 +659,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:1899
-#: static/js/ui.js:10248 templates/menu_data_parcours.html:548
+#: static/js/ui.js:12548 templates/menu_data_parcours.html:548
 msgid "Type"
 msgstr "Typ"
 
-#: poses_dataset.py:629 static/js/ui.js:10247
+#: poses_dataset.py:629 static/js/ui.js:12547
 #: templates/_filter_cache_attrs.html:46 templates/_filter_cache_attrs.html:47
 #: templates/menu_cards_parcours.html:208
 #: templates/menu_photos_parcours.html:211 templates/stats_page.html:578
@@ -941,7 +941,7 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1304 static/js/parcours_photos_panel.mjs:1641
+#: static/js/parcours_3d.js:1672 static/js/parcours_photos_panel.mjs:1641
 #: static/js/parcours_plan.mjs:941 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
@@ -1572,7 +1572,7 @@ msgstr ""
 msgid "Un enchaînement compte de 2 à %(max)d morceaux."
 msgstr "Ein Medley umfasst 2 bis %(max)d Titel."
 
-#: blueprints/media.py:299 static/js/ui.js:10681
+#: blueprints/media.py:299 static/js/ui.js:13061
 msgid "Un des morceaux est introuvable sur le serveur."
 msgstr "Einer der Titel wurde auf dem Server nicht gefunden."
 
@@ -1979,11 +1979,11 @@ msgstr ""
 " beschädigte Datei)."
 
 #: static/js/background_audio.js:121 static/js/mapgl.js:4755
-#: static/js/stats_page_video.js:810 static/js/ui.js:1116 static/js/ui.js:1173
-#: static/js/ui.js:2265 static/js/ui.js:10308 static/js/ui.js:10361
-#: static/js/ui.js:10544 static/js/ui.js:10641 static/js/ui.js:10695
-#: static/js/ui.js:10719 static/js/ui.js:10773 static/js/ui.js:10781
-#: static/js/ui.js:10789 static/js/ui.js:10930 templates/guide.html:317
+#: static/js/stats_page_video.js:810 static/js/ui.js:1397 static/js/ui.js:1466
+#: static/js/ui.js:2771 static/js/ui.js:12619 static/js/ui.js:12699
+#: static/js/ui.js:12905 static/js/ui.js:13020 static/js/ui.js:13077
+#: static/js/ui.js:13103 static/js/ui.js:13162 static/js/ui.js:13170
+#: static/js/ui.js:13178 static/js/ui.js:13348 templates/guide.html:317
 #: templates/menu_animation.html:27 templates/menu_animation.html:509
 #: templates/stats_page.html:982
 msgid "Musique"
@@ -1994,8 +1994,8 @@ msgid "Certaines tuiles de la carte n'ont pas pu être chargées."
 msgstr "Einige Kartenkacheln konnten nicht geladen werden."
 
 #: static/js/basemaps.js:374 static/js/basemaps.js:424
-#: static/js/basemaps.js:1089 static/js/basemaps.js:1506 static/js/ui.js:3280
-#: static/js/ui.js:3317 static/js/ui.js:3339
+#: static/js/basemaps.js:1089 static/js/basemaps.js:1506 static/js/ui.js:3998
+#: static/js/ui.js:4045 static/js/ui.js:4067
 msgid "Carte"
 msgstr "Karte"
 
@@ -2156,7 +2156,7 @@ msgstr "Fehler beim Laden der Datei"
 #: static/js/labs.js:1789 static/js/labs.js:1830 static/js/labs.js:1868
 #: static/js/notifications.js:421 static/js/owner_data.js:185
 #: static/js/poses_data.js:182 static/js/recording_perf.js:187
-#: static/js/ui.js:2269
+#: static/js/ui.js:2775
 msgid "Erreur"
 msgstr "Fehler"
 
@@ -2174,7 +2174,7 @@ msgstr ""
 msgid "le ${date}"
 msgstr "am ${date}"
 
-#: static/js/bdd.js:920 static/js/ui.js:336
+#: static/js/bdd.js:920 static/js/ui.js:449
 #, python-brace-format
 msgid "du ${start} au ${end}"
 msgstr "vom ${start} bis ${end}"
@@ -6347,7 +6347,7 @@ msgstr "${n} Monate"
 #: static/js/evolution_data.js:1740 static/js/parcours_data.js:1446
 #: static/js/parcours_list.mjs:134 static/js/parcours_list.mjs:642
 #: static/js/parcours_stops_panel.mjs:379 static/js/stats_panels.js:1838
-#: static/js/ui.js:7675
+#: static/js/ui.js:9399
 #, python-brace-format
 msgid "${n} jours"
 msgstr "${n} Tage"
@@ -6991,7 +6991,7 @@ msgstr "Dieses Bild wird endgültig aus der Bibliothek gelöscht."
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:418
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
-#: static/js/stats_ui.js:632 static/js/stats_ui.js:1908 static/js/ui.js:5863
+#: static/js/stats_ui.js:632 static/js/stats_ui.js:1908 static/js/ui.js:7174
 #: templates/menu_style.html:552 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Löschen"
@@ -7165,7 +7165,7 @@ msgstr ""
 "Starten Sie die Vorschau und pausieren Sie sie am gewünschten Tag "
 "(Zeitleistenleiste), dann klicken Sie erneut."
 
-#: static/js/images_ui.js:2041 static/js/stats_ui.js:2042 static/js/ui.js:5847
+#: static/js/images_ui.js:2041 static/js/stats_ui.js:2042 static/js/ui.js:7157
 #, python-brace-format
 msgid "Préréglage « ${name} » appliqué"
 msgstr "Voreinstellung „${name}“ angewendet"
@@ -7986,7 +7986,7 @@ msgstr ""
 msgid "Envoi des dernières images..."
 msgstr "Letzte Bilder werden gesendet..."
 
-#: static/js/mapgl.js:4944 static/js/ui.js:8098
+#: static/js/mapgl.js:4944 static/js/ui.js:10026
 msgid "Assemblage en cours"
 msgstr "Zusammenstellung läuft"
 
@@ -8260,7 +8260,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:1111
+#: static/js/parcours_3d.js:1422
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8270,7 +8270,7 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:1114
+#: static/js/parcours_3d.js:1425
 msgid ""
 "Le relief n’a pas pu être chargé complètement : la vidéo aurait contenu "
 "un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis"
@@ -8281,7 +8281,7 @@ msgstr ""
 "deaktivieren Sie das Relief, und starten Sie den Export anschließend "
 "erneut."
 
-#: static/js/parcours_3d.js:1124
+#: static/js/parcours_3d.js:1438
 msgid ""
 "L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo "
 "continuera avec un ombrage partiel."
@@ -8289,116 +8289,116 @@ msgstr ""
 "Die Relief-Schattierung konnte nicht vollständig geladen werden; das "
 "Video wird mit einer teilweisen Schattierung fortgesetzt."
 
-#: static/js/parcours_3d.js:1124 static/js/parcours_3d.js:1560
-#: static/js/parcours_3d.js:2460 static/js/parcours_3d.js:2564
-#: static/js/ui.js:7747
+#: static/js/parcours_3d.js:1438 static/js/parcours_3d.js:1994
+#: static/js/parcours_3d.js:3140 static/js/parcours_3d.js:3285
+#: static/js/ui.js:9485
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:1177
+#: static/js/parcours_3d.js:1514
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:1250 static/js/parcours_3d.js:1279
+#: static/js/parcours_3d.js:1615 static/js/parcours_3d.js:1647
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:1258
+#: static/js/parcours_3d.js:1626
 msgid "Analyse du parcours"
 msgstr "Routenanalyse"
 
-#: static/js/parcours_3d.js:1259
+#: static/js/parcours_3d.js:1627
 msgid "Calcul de la trajectoire"
 msgstr "Berechnung der Flugbahn"
 
-#: static/js/parcours_3d.js:1260
+#: static/js/parcours_3d.js:1628
 msgid "Chargement des cartes"
 msgstr "Karten werden geladen"
 
-#: static/js/parcours_3d.js:1292
+#: static/js/parcours_3d.js:1660
 msgid "Le réseau semble lent, le chargement continue."
 msgstr "Das Netzwerk scheint langsam zu sein, der Ladevorgang läuft weiter."
 
-#: static/js/parcours_3d.js:1299
+#: static/js/parcours_3d.js:1667
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:1319
+#: static/js/parcours_3d.js:1687
 msgid "Mesure du relief du parcours…"
 msgstr "Relief entlang der Route wird gemessen…"
 
-#: static/js/parcours_3d.js:1320
+#: static/js/parcours_3d.js:1688
 msgid "Calcul de la trajectoire de la caméra…"
 msgstr "Kamerapfad wird berechnet…"
 
-#: static/js/parcours_3d.js:1376
+#: static/js/parcours_3d.js:1767
 #, python-brace-format
 msgid "${percent} %"
 msgstr "${percent} %"
 
-#: static/js/parcours_3d.js:1389
+#: static/js/parcours_3d.js:1783
 msgid "Encore environ une seconde"
 msgstr "Noch etwa eine Sekunde"
 
-#: static/js/parcours_3d.js:1390
+#: static/js/parcours_3d.js:1784
 #, python-brace-format
 msgid "Encore environ ${left} secondes"
 msgstr "Noch etwa ${left} Sekunden"
 
-#: static/js/parcours_3d.js:1600
+#: static/js/parcours_3d.js:2039
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:1603
+#: static/js/parcours_3d.js:2042
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:1668
+#: static/js/parcours_3d.js:2126
 msgid "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: die Karte antwortet nicht."
 
-#: static/js/parcours_3d.js:1669
+#: static/js/parcours_3d.js:2127
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:2172 templates/menu_style.html:258
+#: static/js/parcours_3d.js:2778 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr "IGN-Luftbilder (Frankreich)"
 
-#: static/js/parcours_3d.js:2173 templates/menu_style.html:142
+#: static/js/parcours_3d.js:2779 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Wandern (Stadia Outdoors)"
 
-#: static/js/parcours_3d.js:2175
+#: static/js/parcours_3d.js:2781
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr "Für diese Tour verwendete Hintergrundkarte: ${name}"
 
-#: static/js/parcours_3d.js:2313
+#: static/js/parcours_3d.js:2954
 msgid "non repris en 3D"
 msgstr "in 3D nicht übernommen"
 
-#: static/js/parcours_3d.js:2403
+#: static/js/parcours_3d.js:3063
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder fortsetzen"
 
-#: static/js/parcours_3d.js:2404 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:3064 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder anhalten"
 
-#: static/js/parcours_3d.js:2460
+#: static/js/parcours_3d.js:3140
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
-#: static/js/parcours_3d.js:2564
+#: static/js/parcours_3d.js:3285
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Diese Tour folgt wieder den globalen Einstellungen."
 
@@ -8409,9 +8409,9 @@ msgstr "Beenden Sie die Wiedergabe, bevor Sie die Tour anpassen."
 #: static/js/parcours_adjust.mjs:87 static/js/parcours_adjust.mjs:307
 #: static/js/parcours_adjust.mjs:309 static/js/parcours_adjust.mjs:312
 #: static/js/parcours_adjust.mjs:314 static/js/parcours_data.js:588
-#: static/js/parcours_data.js:657 static/js/parcours_data.js:1675
-#: static/js/parcours_data.js:2063 static/js/parcours_data.js:2509
-#: static/js/parcours_data.js:2736 static/js/parcours_photos_panel.mjs:1875
+#: static/js/parcours_data.js:657 static/js/parcours_data.js:1676
+#: static/js/parcours_data.js:2064 static/js/parcours_data.js:2510
+#: static/js/parcours_data.js:2737 static/js/parcours_photos_panel.mjs:1875
 #: static/js/parcours_photos_panel.mjs:1922
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
@@ -8699,23 +8699,23 @@ msgstr "Ab hier abspielen"
 msgid "Une journée"
 msgstr "Ein Tag"
 
-#: static/js/parcours_data.js:1551
+#: static/js/parcours_data.js:1552
 msgid "Reprendre le suivi"
 msgstr "Verfolgung fortsetzen"
 
-#: static/js/parcours_data.js:1610
+#: static/js/parcours_data.js:1611
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Routen © OpenStreetMap-Mitwirkende, openrouteservice"
 
-#: static/js/parcours_data.js:1611
+#: static/js/parcours_data.js:1612
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routen © OpenStreetMap-Mitwirkende, FOSSGIS"
 
-#: static/js/parcours_data.js:1675
+#: static/js/parcours_data.js:1676
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Wiedergabeeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:1987
+#: static/js/parcours_data.js:1988
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -8723,32 +8723,32 @@ msgstr ""
 "Alle Anpassungen dieser Tour rückgängig machen (Reihenfolge, Uhrzeiten, "
 "Tage, Ausschlüsse)? Gesetzte Orte bleiben erhalten."
 
-#: static/js/parcours_data.js:1988
+#: static/js/parcours_data.js:1989
 msgid "Annuler les ajustements"
 msgstr "Anpassungen rückgängig machen"
 
-#: static/js/parcours_data.js:1991
+#: static/js/parcours_data.js:1992
 msgid "Tout annuler"
 msgstr "Alles rückgängig machen"
 
-#: static/js/parcours_data.js:2063
+#: static/js/parcours_data.js:2064
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Die Fotoeinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_data.js:2193
+#: static/js/parcours_data.js:2194
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Foto ${name} im Tab Fotos öffnen"
 
-#: static/js/parcours_data.js:2509
+#: static/js/parcours_data.js:2510
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "Die Fortbewegungsart konnte nicht gespeichert werden."
 
-#: static/js/parcours_data.js:2735
+#: static/js/parcours_data.js:2736
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Öffnen Sie eine Tour, um ihre Texttafeln auf der Karte zu sehen."
 
-#: static/js/parcours_data.js:2736
+#: static/js/parcours_data.js:2737
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -8833,7 +8833,7 @@ msgid "Arrêt…"
 msgstr "Wird angehalten…"
 
 #: static/js/parcours_gps_panel.mjs:171 static/js/stats_page_video.js:927
-#: static/js/stats_page_video.js:1935 static/js/ui.js:1159
+#: static/js/stats_page_video.js:1935 static/js/ui.js:1447
 #: templates/app.html:382 templates/app.html:383 templates/guide.html:139
 #: templates/guide.html:349 templates/menu_animation.html:61
 #: templates/menu_data_parcours.html:151 templates/menu_data_parcours.html:227
@@ -12237,7 +12237,7 @@ msgid "Vos trouvailles sont trop homogènes pour être filtrées."
 msgstr "Ihre Funde sind zu homogen, um gefiltert zu werden."
 
 #: static/js/stats_filters_ui.js:190 static/js/stats_page_dashboard.js:890
-#: static/js/ui.js:421 static/js/ui.js:5109
+#: static/js/ui.js:539 static/js/ui.js:6221
 #, python-brace-format
 msgid "Retirer le filtre ${field}"
 msgstr "Filter ${field} entfernen"
@@ -13809,7 +13809,7 @@ msgstr "Animiertes Video"
 msgid "Durée de chaque graphique"
 msgstr "Dauer jedes Diagramms"
 
-#: static/js/stats_page_video.js:199 static/js/ui.js:10249
+#: static/js/stats_page_video.js:199 static/js/ui.js:12549
 #: templates/menu_points.html:61 templates/stats_page.html:944
 msgid "Durée"
 msgstr "Dauer"
@@ -13936,7 +13936,7 @@ msgstr "Karteneinstellungen unlesbar."
 msgid "Réglages de la carte repris."
 msgstr "Karteneinstellungen übernommen."
 
-#: static/js/stats_page_video.js:927 static/js/ui.js:1150
+#: static/js/stats_page_video.js:927 static/js/ui.js:1438
 #: templates/guide.html:327 templates/menu_animation.html:634
 #: templates/stats_page.html:987
 msgid "Écouter"
@@ -15289,41 +15289,41 @@ msgstr "Ende der Animation hier (${date})"
 msgid "Plage complète"
 msgstr "Gesamter Zeitraum"
 
-#: static/js/ui.js:337 static/js/zone_layer.js:927
+#: static/js/ui.js:450 static/js/zone_layer.js:927
 #, python-brace-format
 msgid "depuis le ${date}"
 msgstr "seit dem ${date}"
 
-#: static/js/ui.js:338
+#: static/js/ui.js:451
 #, python-brace-format
 msgid "jusqu'au ${date}"
 msgstr "bis zum ${date}"
 
-#: static/js/ui.js:339
+#: static/js/ui.js:452
 #, python-brace-format
 msgid "+${count}"
 msgstr "+${count}"
 
-#: static/js/ui.js:340
+#: static/js/ui.js:453
 #, python-brace-format
 msgid "«${query}»"
 msgstr "„${query}“"
 
-#: static/js/ui.js:370 templates/_filter_search.html:8
+#: static/js/ui.js:486 templates/_filter_search.html:8
 #: templates/_filter_search.html:9 templates/menu_filtre.html:212
 #: templates/menu_filtre.html:213
 msgid "Recherche"
 msgstr "Suche"
 
-#: static/js/ui.js:383 templates/menu_filtre.html:124
+#: static/js/ui.js:499 templates/menu_filtre.html:124
 msgid "Période de découverte"
 msgstr "Entdeckungszeitraum"
 
-#: static/js/ui.js:383 templates/menu_filtre.html:157
+#: static/js/ui.js:499 templates/menu_filtre.html:157
 msgid "Période de pose"
 msgstr "Versteckzeitraum"
 
-#: static/js/ui.js:516
+#: static/js/ui.js:656
 msgid ""
 "Difficulté, terrain, taille, attributs et propriétaire ne s'appliquent "
 "pas aux Lab Caches."
@@ -15331,7 +15331,7 @@ msgstr ""
 "Schwierigkeit, Gelände, Größe, Attribute und Owner gelten nicht für Lab "
 "Caches."
 
-#: static/js/ui.js:528
+#: static/js/ui.js:668
 msgid ""
 "Difficulté, terrain, taille, attributs et propriétaire ne filtrent pas "
 "les Lab Caches affichés."
@@ -15339,26 +15339,26 @@ msgstr ""
 "Schwierigkeit, Gelände, Größe, Attribute und Owner filtern die "
 "angezeigten Lab Caches nicht."
 
-#: static/js/ui.js:950
+#: static/js/ui.js:1212
 #, python-brace-format
 msgid "Musique : ${d}"
 msgstr "Musik: ${d}"
 
-#: static/js/ui.js:951
+#: static/js/ui.js:1213
 #, python-brace-format
 msgid "(à partir de ${s})"
 msgstr "(ab ${s})"
 
-#: static/js/ui.js:952
+#: static/js/ui.js:1214
 #, python-brace-format
 msgid "(jusqu'à ${e})"
 msgstr "(bis ${e})"
 
-#: static/js/ui.js:953
+#: static/js/ui.js:1215
 msgid "(blanc de fin ignoré)"
 msgstr "(Schlussstille ignoriert)"
 
-#: static/js/ui.js:965
+#: static/js/ui.js:1229
 #, python-brace-format
 msgid ""
 "Musique plus courte que la durée minimale (${min}) : durée ${d} "
@@ -15367,7 +15367,7 @@ msgstr ""
 "Musik kürzer als die Mindestdauer (${min}): Dauer ${d} angewendet, die "
 "Musik wird in einer Schleife wiederholt."
 
-#: static/js/ui.js:966
+#: static/js/ui.js:1230
 #, python-brace-format
 msgid ""
 "Musique plus courte que la durée minimale (${min}) : durée ${d} "
@@ -15376,20 +15376,20 @@ msgstr ""
 "Musik kürzer als die Mindestdauer (${min}): Dauer ${d} angewendet, die "
 "Musik endet vor dem Ende."
 
-#: static/js/ui.js:967 static/js/ui.js:985
+#: static/js/ui.js:1231 static/js/ui.js:1250
 msgid "Elle se terminera en fondu."
 msgstr "Sie endet mit einer Ausblendung."
 
-#: static/js/ui.js:969
+#: static/js/ui.js:1233
 #, python-brace-format
 msgid "Durée calée sur la musique (${d})."
 msgstr "Dauer an die Musik angepasst (${d})."
 
-#: static/js/ui.js:972
+#: static/js/ui.js:1236
 msgid "Elle commence plus loin pour finir avec la vidéo."
 msgstr "Sie beginnt später, um mit dem Video zu enden."
 
-#: static/js/ui.js:977
+#: static/js/ui.js:1241
 #, python-brace-format
 msgid ""
 "La musique (${m}) est plus longue que la vidéo (${v}) : elle se terminera"
@@ -15398,7 +15398,7 @@ msgstr ""
 "Die Musik (${m}) ist länger als das Video (${v}): Sie endet mit einer "
 "Ausblendung."
 
-#: static/js/ui.js:978
+#: static/js/ui.js:1242
 #, python-brace-format
 msgid ""
 "La musique (${m}) est plus longue que la vidéo (${v}) : elle sera coupée "
@@ -15407,7 +15407,7 @@ msgstr ""
 "Die Musik (${m}) ist länger als das Video (${v}): Sie wird am Ende des "
 "Videos abgeschnitten."
 
-#: static/js/ui.js:982
+#: static/js/ui.js:1246
 #, python-brace-format
 msgid ""
 "La musique (${m}) est plus courte que la vidéo (${v}) : elle sera répétée"
@@ -15416,61 +15416,61 @@ msgstr ""
 "Die Musik (${m}) ist kürzer als das Video (${v}): Sie wird in einer "
 "Schleife wiederholt."
 
-#: static/js/ui.js:984
+#: static/js/ui.js:1249
 msgid "Les reprises s'enchaînent en fondu."
 msgstr "Die Wiederholungen werden überblendet."
 
-#: static/js/ui.js:987
+#: static/js/ui.js:1252
 #, python-brace-format
 msgid "La musique (${m}) se termine avant la fin de la vidéo (${v})."
 msgstr "Die Musik (${m}) endet vor dem Ende des Videos (${v})."
 
-#: static/js/ui.js:991
+#: static/js/ui.js:1256
 msgid "Elle commencera en fondu."
 msgstr "Sie beginnt mit einer Einblendung."
 
-#: static/js/ui.js:1080
+#: static/js/ui.js:1357
 msgid "Mesure impossible pour ce format : le curseur règle le volume."
 msgstr ""
 "Messung für dieses Format nicht möglich: Der Regler stellt die Lautstärke"
 " ein."
 
-#: static/js/ui.js:1088
+#: static/js/ui.js:1365
 #, python-brace-format
 msgid "Morceau très faible : niveau standard limité à ${p} (il faudrait ${need})."
 msgstr ""
 "Sehr leiser Titel: Standardpegel auf ${p} begrenzt (erforderlich wären "
 "${need})."
 
-#: static/js/ui.js:1092
+#: static/js/ui.js:1369
 #, python-brace-format
 msgid "Morceau déjà au niveau standard : ${p} du fichier."
 msgstr "Titel bereits auf Standardpegel: ${p} der Datei."
 
-#: static/js/ui.js:1094
+#: static/js/ui.js:1371
 #, python-brace-format
 msgid "Morceau enregistré fort : niveau standard à ${p} du fichier."
 msgstr "Laut aufgenommener Titel: Standardpegel bei ${p} der Datei."
 
-#: static/js/ui.js:1096
+#: static/js/ui.js:1373
 #, python-brace-format
 msgid "Morceau enregistré faiblement : niveau standard à ${p} du fichier."
 msgstr "Leise aufgenommener Titel: Standardpegel bei ${p} der Datei."
 
-#: static/js/ui.js:1101
+#: static/js/ui.js:1380
 msgid "Les morceaux de l'enchaînement sont déjà équilibrés entre eux."
 msgstr "Die Titel der Sequenz sind bereits untereinander abgestimmt."
 
-#: static/js/ui.js:1116 static/js/ui.js:1173
+#: static/js/ui.js:1397 static/js/ui.js:1466
 msgid "Arrêtez l'animation pour écouter la musique seule."
 msgstr "Stoppen Sie die Animation, um die Musik allein zu hören."
 
-#: static/js/ui.js:1151 templates/guide.html:327
+#: static/js/ui.js:1439 templates/guide.html:327
 #: templates/menu_animation.html:638
 msgid "Écouter la fin"
 msgstr "Ende anhören"
 
-#: static/js/ui.js:2123
+#: static/js/ui.js:2603
 msgid ""
 "Ce format vidéo n'est pas supporté par votre navigateur et sera ignoré au"
 " démarrage de l'enregistrement."
@@ -15478,19 +15478,19 @@ msgstr ""
 "Dieses Videoformat wird von Ihrem Browser nicht unterstützt und wird beim"
 " Start der Aufnahme ignoriert."
 
-#: static/js/ui.js:2124 static/js/ui.js:3626
+#: static/js/ui.js:2604 static/js/ui.js:4421
 msgid "Format non supporté"
 msgstr "Format nicht unterstützt"
 
-#: static/js/ui.js:2265 static/js/ui.js:10361
+#: static/js/ui.js:2771 static/js/ui.js:12699
 msgid "Durée de l'animation calée sur la musique"
 msgstr "Dauer der Animation an die Musik angepasst"
 
-#: static/js/ui.js:2269 static/js/ui.js:10781
+#: static/js/ui.js:2775 static/js/ui.js:13170
 msgid "Erreur lors de la lecture du fichier audio"
 msgstr "Fehler beim Lesen der Audiodatei"
 
-#: static/js/ui.js:2345
+#: static/js/ui.js:2871
 #, python-brace-format
 msgid ""
 "Sortie estimée : ${size}. La capture rapide enregistre en temps réel : si"
@@ -15501,7 +15501,7 @@ msgstr ""
 "auf: Wenn das Video ruckelt, wählen Sie eine niedrigere Auflösung oder "
 "wechseln Sie zu „Bild-für-Bild-Rendering“."
 
-#: static/js/ui.js:2346
+#: static/js/ui.js:2872
 #, python-brace-format
 msgid ""
 "Sortie estimée : ${size}. En mode images, l'enregistrement devient "
@@ -15512,7 +15512,7 @@ msgstr ""
 "langsamer: Jedes Bild wird einzeln aufgenommen, kodiert und gesendet. "
 "Dafür verliert das Video kein Bild."
 
-#: static/js/ui.js:2353
+#: static/js/ui.js:2881
 #, python-brace-format
 msgid ""
 "Même au débit maximal (${max} Mbit/s), cette résolution restera "
@@ -15523,31 +15523,31 @@ msgstr ""
 "komprimiert: Eine niedrigere Bildrate oder Auflösung ergibt ein "
 "saubereres Bild."
 
-#: static/js/ui.js:2357
+#: static/js/ui.js:2885
 #, python-brace-format
 msgid "Débit ajusté à ${bitrate} Mbit/s pour cette résolution."
 msgstr "Bitrate für diese Auflösung auf ${bitrate} Mbit/s angepasst."
 
-#: static/js/ui.js:3280
+#: static/js/ui.js:3998
 msgid "Enregistrement du centre par défaut impossible"
 msgstr "Speichern des Standardzentrums nicht möglich"
 
-#: static/js/ui.js:3317
+#: static/js/ui.js:4045
 msgid "Coordonnées invalides. Ex: 48.85, 2.35 ou N 49° 16.029 E 006° 07.512"
 msgstr "Ungültige Koordinaten. Z. B.: 48.85, 2.35 oder N 49° 16.029 E 006° 07.512"
 
-#: static/js/ui.js:3339
+#: static/js/ui.js:4067
 msgid "Coordonnées invalides. Ex: N 49° 16.029 / E 006° 07.512"
 msgstr "Ungültige Koordinaten. Z. B.: N 49° 16.029 / E 006° 07.512"
 
-#: static/js/ui.js:3625
+#: static/js/ui.js:4420
 #, python-brace-format
 msgid "Le format vidéo sauvegardé (${mime}) n'est pas supporté par ce navigateur."
 msgstr ""
 "Das gespeicherte Videoformat (${mime}) wird von diesem Browser nicht "
 "unterstützt."
 
-#: static/js/ui.js:5035
+#: static/js/ui.js:6135
 #, python-brace-format
 msgid ""
 "Les ${shown} propriétaires les plus trouvés sur ${total} : tapez un nom "
@@ -15556,57 +15556,57 @@ msgstr ""
 "Die ${shown} meistgefundenen Owner von ${total}: Geben Sie einen Namen "
 "ein, um unter allen zu suchen."
 
-#: static/js/ui.js:5056
+#: static/js/ui.js:6158
 #, python-brace-format
 msgid "${shown} premiers résultats sur ${total} : précisez la recherche."
 msgstr "${shown} erste Ergebnisse von ${total}: Präzisieren Sie die Suche."
 
-#: static/js/ui.js:5267 templates/_filter_county.html:10
+#: static/js/ui.js:6424 templates/_filter_county.html:10
 msgid "Filtrer par département"
 msgstr "Nach Departement filtern"
 
-#: static/js/ui.js:5294 static/js/ui.js:5341
+#: static/js/ui.js:6458 static/js/ui.js:6522
 #: templates/_filter_country_state.html:14
 msgid "Filtrer par région/état"
 msgstr "Nach Region/Bundesstaat filtern"
 
-#: static/js/ui.js:5302
+#: static/js/ui.js:6469
 msgid "Non renseigné"
 msgstr "Nicht angegeben"
 
-#: static/js/ui.js:5330 templates/_filter_country_state.html:8
+#: static/js/ui.js:6507 templates/_filter_country_state.html:8
 msgid "Filtrer par pays"
 msgstr "Nach Land filtern"
 
-#: static/js/ui.js:5509 templates/menu_filtre.html:201
+#: static/js/ui.js:6742 templates/menu_filtre.html:201
 msgid "Filtrer par attribut"
 msgstr "Nach Attribut filtern"
 
-#: static/js/ui.js:5512 templates/menu_filtre.html:208
+#: static/js/ui.js:6747 templates/menu_filtre.html:208
 msgid "Filtrer par propriétaire"
 msgstr "Nach Owner filtern"
 
-#: static/js/ui.js:5743
+#: static/js/ui.js:7039
 #, python-brace-format
 msgid "Appliquer le préréglage « ${name} »"
 msgstr "Voreinstellung „${name}“ anwenden"
 
-#: static/js/ui.js:5749
+#: static/js/ui.js:7045
 #, python-brace-format
 msgid "Renommer le préréglage « ${name} »"
 msgstr "Voreinstellung „${name}“ umbenennen"
 
-#: static/js/ui.js:5757
+#: static/js/ui.js:7053
 #, python-brace-format
 msgid "Supprimer le préréglage « ${name} »"
 msgstr "Voreinstellung „${name}“ löschen"
 
-#: static/js/ui.js:5792
+#: static/js/ui.js:7092
 #, python-brace-format
 msgid "Nombre maximal de préréglages atteint (${max})."
 msgstr "Maximale Anzahl an Voreinstellungen erreicht (${max})."
 
-#: static/js/ui.js:5792 static/js/ui.js:5798 static/js/ui.js:5818
+#: static/js/ui.js:7092 static/js/ui.js:7098 static/js/ui.js:7121
 #: templates/guide.html:193 templates/guide.html:483
 #: templates/menu_filtre.html:85 templates/menu_images.html:224
 #: templates/menu_info_parcours.html:85 templates/menu_stats.html:385
@@ -15614,209 +15614,301 @@ msgstr "Maximale Anzahl an Voreinstellungen erreicht (${max})."
 msgid "Préréglages"
 msgstr "Voreinstellungen"
 
-#: static/js/ui.js:5795
+#: static/js/ui.js:7095
 msgid "Nom du préréglage :"
 msgstr "Name der Voreinstellung:"
 
-#: static/js/ui.js:5798 static/js/ui.js:5818
+#: static/js/ui.js:7098 static/js/ui.js:7121
 #, python-brace-format
 msgid "Un préréglage « ${name} » existe déjà."
 msgstr "Eine Voreinstellung „${name}“ existiert bereits."
 
-#: static/js/ui.js:5806
+#: static/js/ui.js:7106
 #, python-brace-format
 msgid "Préréglage « ${name} » enregistré"
 msgstr "Voreinstellung „${name}“ gespeichert"
 
-#: static/js/ui.js:5815
+#: static/js/ui.js:7118
 msgid "Nouveau nom du préréglage :"
 msgstr "Neuer Name der Voreinstellung:"
 
-#: static/js/ui.js:5825
+#: static/js/ui.js:7128
 #, python-brace-format
 msgid "Préréglage renommé en « ${name} »"
 msgstr "Voreinstellung umbenannt in „${name}“"
 
-#: static/js/ui.js:5854
+#: static/js/ui.js:7165
 #, python-brace-format
 msgid "Supprimer le préréglage « ${name} » ?"
 msgstr "Voreinstellung „${name}“ löschen?"
 
-#: static/js/ui.js:5855
+#: static/js/ui.js:7166
 msgid "Supprimer le préréglage"
 msgstr "Voreinstellung löschen"
 
-#: static/js/ui.js:7079
+#: static/js/ui.js:8640
 msgid "Pause non disponible pendant l'enregistrement - utilisez Arrêter"
 msgstr "Pause während der Aufnahme nicht verfügbar – verwenden Sie Stopp"
 
-#: static/js/ui.js:7580
+#: static/js/ui.js:9288
 msgid "Valeur requise."
 msgstr "Wert erforderlich."
 
-#: static/js/ui.js:7582
+#: static/js/ui.js:9290
 msgid "Format attendu : mm:ss (ex. 4:55)."
 msgstr "Erwartetes Format: mm:ss (z. B. 4:55)."
 
-#: static/js/ui.js:7583
+#: static/js/ui.js:9291
 msgid "Nombre attendu."
 msgstr "Zahl erwartet."
 
-#: static/js/ui.js:7584
+#: static/js/ui.js:9292
 msgid "La valeur doit être strictement positive."
 msgstr "Der Wert muss strikt positiv sein."
 
-#: static/js/ui.js:7586
+#: static/js/ui.js:9294
 #, python-brace-format
 msgid "Entre ${min} et ${max} jours/s."
 msgstr "Zwischen ${min} und ${max} Tagen/s."
 
-#: static/js/ui.js:7587
+#: static/js/ui.js:9295
 #, python-brace-format
 msgid "Entre ${min} et ${max} s."
 msgstr "Zwischen ${min} und ${max} s."
 
-#: static/js/ui.js:7588
+#: static/js/ui.js:9296
 #, python-brace-format
 msgid "Maximum ${max} s."
 msgstr "Maximal ${max} s."
 
-#: static/js/ui.js:7589
+#: static/js/ui.js:9297
 msgid "Entre 100 et 10000 ms."
 msgstr "Zwischen 100 und 10000 ms."
 
-#: static/js/ui.js:7590
+#: static/js/ui.js:9298
 msgid "Hors limites."
 msgstr "Außerhalb der Grenzen."
 
-#: static/js/ui.js:7591
+#: static/js/ui.js:9299
 msgid "Valeur invalide."
 msgstr "Ungültiger Wert."
 
-#: static/js/ui.js:7676
+#: static/js/ui.js:9400
 #, python-brace-format
 msgid "${n} jours/s"
 msgstr "${n} Tage/s"
 
-#: static/js/ui.js:7679
+#: static/js/ui.js:9403
 #, python-brace-format
 msgid "animation minimale ${d}"
 msgstr "minimale Animation ${d}"
 
-#: static/js/ui.js:7680
+#: static/js/ui.js:9404
 #, python-brace-format
 msgid "animation ${d}"
 msgstr "Animation ${d}"
 
-#: static/js/ui.js:7681
+#: static/js/ui.js:9405
 #, python-brace-format
 msgid "fin ${d}"
 msgstr "Ende ${d}"
 
-#: static/js/ui.js:7684
+#: static/js/ui.js:9408
 #, python-brace-format
 msgid "dont trajets de caméra ${d}"
 msgstr "davon Kamerafahrten ${d}"
 
-#: static/js/ui.js:7690
+#: static/js/ui.js:9416
 #, python-brace-format
 msgid "dont approche caméra ${d}"
 msgstr "davon Kamera-Annäherung ${d}"
 
-#: static/js/ui.js:7695
+#: static/js/ui.js:9422
 #, python-brace-format
 msgid "dont pauses caméra ${d}"
 msgstr "davon Kamerapausen ${d}"
 
-#: static/js/ui.js:7701
+#: static/js/ui.js:9430
 #, python-brace-format
 msgid "dont retour caméra ${d}"
 msgstr "davon Kamera-Rückkehr ${d}"
 
-#: static/js/ui.js:7703
+#: static/js/ui.js:9432
 #, python-brace-format
 msgid "+ ${d} additionnel"
 msgstr "+ ${d} zusätzlich"
 
-#: static/js/ui.js:7705
+#: static/js/ui.js:9434
 #, python-brace-format
 msgid "vidéo minimale ${d}"
 msgstr "minimales Video ${d}"
 
-#: static/js/ui.js:7706
+#: static/js/ui.js:9435
 #, python-brace-format
 msgid "vidéo ${d}"
 msgstr "Video ${d}"
 
-#: static/js/ui.js:7708
+#: static/js/ui.js:9437
 #, python-brace-format
 msgid "${n} images minimum"
 msgstr "mindestens ${n} Bilder"
 
-#: static/js/ui.js:7709
+#: static/js/ui.js:9438
 #, python-brace-format
 msgid "${n} images"
 msgstr "${n} Bilder"
 
-#: static/js/ui.js:7711
+#: static/js/ui.js:9440
 #, python-brace-format
 msgid "≈ ${n} jours par image"
 msgstr "≈ ${n} Tage pro Bild"
 
-#: static/js/ui.js:7717
+#: static/js/ui.js:9447
 #, python-brace-format
 msgid "${n} jours sans trouvaille regroupés"
 msgstr "${n} Tage ohne Fund gruppiert"
 
-#: static/js/ui.js:7718
+#: static/js/ui.js:9448
 #, python-brace-format
 msgid "${n} jour sans trouvaille regroupé"
 msgstr "${n} Tag ohne Fund gruppiert"
 
-#: static/js/ui.js:7739
+#: static/js/ui.js:9473
 #, python-brace-format
 msgid "Vidéo ~${d}"
 msgstr "Video ~${d}"
 
-#: static/js/ui.js:7748
+#: static/js/ui.js:9486
 msgid "Rendu image par image"
 msgstr "Rendering Bild für Bild"
 
-#: static/js/ui.js:7757 templates/menu_animation.html:27
+#: static/js/ui.js:9495 templates/menu_animation.html:27
 msgid "musique incluse"
 msgstr "Musik eingeschlossen"
 
-#: static/js/ui.js:7758
+#: static/js/ui.js:9496
 msgid "sans musique"
 msgstr "ohne Musik"
 
-#: static/js/ui.js:7762
+#: static/js/ui.js:9502
 #, python-brace-format
 msgid "destination : ${d}"
 msgstr "Ziel: ${d}"
 
-#: static/js/ui.js:7795
+#: static/js/ui.js:9534
+msgid "Fond de carte disponible"
+msgstr "Kartenhintergrund verfügbar"
+
+#: static/js/ui.js:9535
+msgid "Fond de carte en cours de chargement"
+msgstr "Kartenhintergrund wird geladen"
+
+#: static/js/ui.js:9536
+msgid "Fond de carte indisponible — l’export risque d’échouer"
+msgstr "Kartenhintergrund nicht verfügbar — der Export könnte fehlschlagen"
+
+#: static/js/ui.js:9539
+msgid "Relief désactivé"
+msgstr "Relief deaktiviert"
+
+#: static/js/ui.js:9540
+msgid "Relief disponible"
+msgstr "Relief verfügbar"
+
+#: static/js/ui.js:9541
+msgid "Relief en cours de chargement"
+msgstr "Relief wird geladen"
+
+#: static/js/ui.js:9542
+msgid "Relief indisponible — l’export risque d’échouer"
+msgstr "Relief nicht verfügbar — der Export könnte fehlschlagen"
+
+#: static/js/ui.js:9545
+msgid "Trajectoire calculée"
+msgstr "Trajektorie berechnet"
+
+#: static/js/ui.js:9546
+msgid "Trajectoire en cours de calcul"
+msgstr "Trajektorie wird berechnet"
+
+#: static/js/ui.js:9547
+msgid "Altitudes indisponibles — trajectoire en mode dégradé"
+msgstr "Höhen nicht verfügbar — Trajektorie im eingeschränkten Modus"
+
+#: static/js/ui.js:9548
+msgid "Relief derrière la caméra indisponible — trajectoire moins protégée"
+msgstr "Relief hinter der Kamera nicht verfügbar — Trajektorie weniger geschützt"
+
+#: static/js/ui.js:9549
+msgid "Trajectoire encore incertaine"
+msgstr "Trajektorie noch unsicher"
+
+#: static/js/ui.js:9552
+#, python-brace-format
+msgid "Résolution compatible (${size})"
+msgstr "Auflösung kompatibel (${size})"
+
+#: static/js/ui.js:9553
+#, python-brace-format
+msgid "Résolution plafonnée à ${size}"
+msgstr "Auflösung auf ${size} begrenzt"
+
+#: static/js/ui.js:9554
+msgid "Résolution en cours d’estimation"
+msgstr "Auflösung wird geschätzt"
+
+#: static/js/ui.js:9562
+msgid "1 trajet est estimé"
+msgstr "1 Strecke wird geschätzt"
+
+#: static/js/ui.js:9563
+#, python-brace-format
+msgid "${n} trajets sont estimés"
+msgstr "${n} Strecken werden geschätzt"
+
+#: static/js/ui.js:9567
+msgid "1 altitude est inconnue"
+msgstr "1 Höhe ist unbekannt"
+
+#: static/js/ui.js:9568
+#, python-brace-format
+msgid "${n} altitudes sont inconnues"
+msgstr "${n} Höhen sind unbekannt"
+
+#: static/js/ui.js:9611
+msgid "Des erreurs peuvent faire échouer l’export."
+msgstr "Fehler können den Export zum Scheitern bringen."
+
+#: static/js/ui.js:9613
+msgid "Ces avertissements ne bloquent pas l’export."
+msgstr "Diese Warnungen blockieren den Export nicht."
+
+#: static/js/ui.js:9614
+msgid "Aucun problème détecté avant l’export."
+msgstr "Vor dem Export wurden keine Probleme erkannt."
+
+#: static/js/ui.js:9675
 #, python-brace-format
 msgid "Exemple : ${name}"
 msgstr "Beispiel: ${name}"
 
-#: static/js/ui.js:7798
+#: static/js/ui.js:9678
 msgid "Vide : nom du thème actif."
 msgstr "Leer: Name des aktiven Designs."
 
-#: static/js/ui.js:7825
+#: static/js/ui.js:9710
 msgid "La plage de dates est invalide ou vide."
 msgstr "Der Datumsbereich ist ungültig oder leer."
 
-#: static/js/ui.js:7826
+#: static/js/ui.js:9711
 msgid "Sélectionnez un fichier audio pour le mode « Sur la musique »."
 msgstr "Wählen Sie eine Audiodatei für den Modus „Zur Musik“."
 
-#: static/js/ui.js:7831
+#: static/js/ui.js:9718
 msgid "En attente de la lecture de la durée de la musique."
 msgstr "Warten auf das Auslesen der Musikdauer."
 
-#: static/js/ui.js:7842
+#: static/js/ui.js:9729
 #, python-brace-format
 msgid ""
 "Durée demandée (${req}) trop courte pour afficher chaque jour (minimum "
@@ -15825,7 +15917,7 @@ msgstr ""
 "Angeforderte Dauer (${req}) zu kurz, um jeden Tag anzuzeigen (Minimum "
 "${min}): ${app} angewendet."
 
-#: static/js/ui.js:7858
+#: static/js/ui.js:9752
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement. La "
 "durée et le nombre d'images affichés sont des minimums ; le résultat sera"
@@ -15835,7 +15927,7 @@ msgstr ""
 "angezeigte Dauer und Bildzahl sind Mindestwerte; das Ergebnis wird länger"
 " und kann die Musikdauer überschreiten."
 
-#: static/js/ui.js:7862
+#: static/js/ui.js:9756
 #, python-brace-format
 msgid ""
 "Les trajets de caméra dureraient ${travel}, trop pour la durée demandée :"
@@ -15846,7 +15938,7 @@ msgstr ""
 "Dauer: Sie werden beschleunigt, um ${applied} einzuhalten. Für ruhigere "
 "Bewegungen verringern Sie die Dynamik oder verlängern Sie das Video."
 
-#: static/js/ui.js:7867
+#: static/js/ui.js:9761
 #, python-brace-format
 msgid ""
 "Le suivi de caméra met les dates en pause pendant chaque déplacement : "
@@ -15857,7 +15949,7 @@ msgstr ""
 "Ausschnitt fügen ${n} Fahrten etwa ${d} zum Video hinzu. Für eine exakte "
 "Dauer wählen Sie „Nach Dauer“ oder „Zur Musik“."
 
-#: static/js/ui.js:7879
+#: static/js/ui.js:9777
 #, python-brace-format
 msgid ""
 "${n} trajets de caméra mettront les dates en pause (+${d} au total) pour "
@@ -15868,7 +15960,7 @@ msgstr ""
 " bei seiner Anzeige im Ausschnitt liegt. Verringern Sie die Dynamik oder "
 "das Tempo, um dies zu vermeiden."
 
-#: static/js/ui.js:7919
+#: static/js/ui.js:9824
 #, python-brace-format
 msgid ""
 "Charge élevée : jusqu'à ~${n} flashs simultanés. Pistes : raccourcir la "
@@ -15877,7 +15969,7 @@ msgstr ""
 "Hohe Last: bis zu ~${n} gleichzeitige Blitze. Ansätze: Blitzdauer "
 "verkürzen, Animation verlangsamen oder den Bildmodus verwenden."
 
-#: static/js/ui.js:7923
+#: static/js/ui.js:9828
 #, python-brace-format
 msgid ""
 "${n} images à produire (~${d} en mode Images). Envisagez un fps plus bas "
@@ -15886,75 +15978,75 @@ msgstr ""
 "${n} Bilder zu erzeugen (~${d} im Bildmodus). Erwägen Sie eine niedrigere"
 " Bildrate oder eine kürzere Animation."
 
-#: static/js/ui.js:8095
+#: static/js/ui.js:10022
 msgid "Images de capture supprimées"
 msgstr "Aufnahmebilder gelöscht"
 
-#: static/js/ui.js:8095
+#: static/js/ui.js:10022
 msgid "Nettoyage"
 msgstr "Bereinigung"
 
-#: static/js/ui.js:8118
+#: static/js/ui.js:10046
 #, python-brace-format
 msgid "Dossier vidéo: ${folder}"
 msgstr "Videoordner: ${folder}"
 
-#: static/js/ui.js:8118 static/js/ui.js:8120 static/js/ui.js:8125
+#: static/js/ui.js:10046 static/js/ui.js:10048 static/js/ui.js:10053
 #: templates/menu_cards_parcours.html:31 templates/menu_cards_parcours.html:57
 msgid "Ouverture"
 msgstr "Öffnen"
 
-#: static/js/ui.js:8120
+#: static/js/ui.js:10048
 msgid "Impossible d’ouvrir le dossier vidéo"
 msgstr "Der Videoordner konnte nicht geöffnet werden"
 
-#: static/js/ui.js:8125
+#: static/js/ui.js:10053
 msgid "Erreur lors de l’ouverture du dossier vidéo"
 msgstr "Fehler beim Öffnen des Videoordners"
 
-#: static/js/ui.js:10163
+#: static/js/ui.js:12442
 msgid "Sélectionnez d'abord un fichier audio"
 msgstr "Wählen Sie zuerst eine Audiodatei"
 
-#: static/js/ui.js:10204 templates/menu_animation.html:544
+#: static/js/ui.js:12492 templates/menu_animation.html:544
 msgid "Aucune musique sélectionnée"
 msgstr "Keine Musik ausgewählt"
 
-#: static/js/ui.js:10227
+#: static/js/ui.js:12521
 msgid "Non disponible"
 msgstr "Nicht verfügbar"
 
-#: static/js/ui.js:10248
+#: static/js/ui.js:12548
 msgid "Type inconnu"
 msgstr "Unbekannter Typ"
 
-#: static/js/ui.js:10250
+#: static/js/ui.js:12550
 msgid "Modifié"
 msgstr "Geändert"
 
-#: static/js/ui.js:10287
+#: static/js/ui.js:12592
 msgid "Erreur lors du chargement du fichier audio"
 msgstr "Fehler beim Laden der Audiodatei"
 
-#: static/js/ui.js:10308 static/js/ui.js:10641 static/js/ui.js:10773
+#: static/js/ui.js:12619 static/js/ui.js:13020 static/js/ui.js:13162
 msgid "Attendez la fin de l'enregistrement pour changer de musique."
 msgstr "Warten Sie das Ende der Aufnahme ab, um die Musik zu wechseln."
 
-#: static/js/ui.js:10400
+#: static/js/ui.js:12744
 msgid "Chargement de la musique..."
 msgstr "Musik wird geladen..."
 
-#: static/js/ui.js:10472
+#: static/js/ui.js:12826
 #, python-brace-format
 msgid "à partir de ${s}"
 msgstr "ab ${s}"
 
-#: static/js/ui.js:10485
+#: static/js/ui.js:12841
 #, python-brace-format
 msgid "Retirer « ${name} » des musiques récentes"
 msgstr "„${name}“ aus den letzten Musiken entfernen"
 
-#: static/js/ui.js:10505
+#: static/js/ui.js:12862
 msgid ""
 "Les musiques choisies sont copiées pour l'export ; les copies qui ne "
 "servent plus sont supprimées."
@@ -15962,52 +16054,52 @@ msgstr ""
 "Die gewählten Musiken werden für den Export kopiert; nicht mehr benötigte"
 " Kopien werden gelöscht."
 
-#: static/js/ui.js:10518
+#: static/js/ui.js:12876
 #, python-brace-format
 msgid "Copies des musiques : ${size}"
 msgstr "Kopien der Musiken: ${size}"
 
-#: static/js/ui.js:10544
+#: static/js/ui.js:12905
 msgid "La musique n'a pas pu être retirée."
 msgstr "Die Musik konnte nicht entfernt werden."
 
-#: static/js/ui.js:10609
+#: static/js/ui.js:12985
 #, python-brace-format
 msgid "Monter « ${name} »"
 msgstr "„${name}“ nach oben verschieben"
 
-#: static/js/ui.js:10610
+#: static/js/ui.js:12986
 #, python-brace-format
 msgid "Descendre « ${name} »"
 msgstr "„${name}“ nach unten verschieben"
 
-#: static/js/ui.js:10611
+#: static/js/ui.js:12987
 #, python-brace-format
 msgid "Retirer « ${name} » de l'enchaînement"
 msgstr "„${name}“ aus der Sequenz entfernen"
 
-#: static/js/ui.js:10646
+#: static/js/ui.js:13025
 msgid "Préparation de l'enchaînement…"
 msgstr "Sequenz wird vorbereitet…"
 
-#: static/js/ui.js:10665 static/js/ui.js:10695
+#: static/js/ui.js:13044 static/js/ui.js:13077
 msgid "Les morceaux n'ont pas pu être enchaînés."
 msgstr "Die Titel konnten nicht aneinandergereiht werden."
 
-#: static/js/ui.js:10712
+#: static/js/ui.js:13096
 msgid "Envoi du morceau…"
 msgstr "Titel wird gesendet…"
 
-#: static/js/ui.js:10719
+#: static/js/ui.js:13103
 msgid "Le morceau n'a pas pu être envoyé au serveur."
 msgstr "Der Titel konnte nicht an den Server gesendet werden."
 
-#: static/js/ui.js:10788
+#: static/js/ui.js:13177
 #, python-brace-format
 msgid "« ${name} » n'est plus disponible : elle a été retirée de la liste."
 msgstr "„${name}“ ist nicht mehr verfügbar: Sie wurde aus der Liste entfernt."
 
-#: static/js/ui.js:10929
+#: static/js/ui.js:13347
 msgid ""
 "Cette musique est illisible (format inconnu ou fichier endommagé) : elle "
 "ne sera pas ajoutée à la vidéo."
@@ -16015,7 +16107,7 @@ msgstr ""
 "Diese Musik ist nicht lesbar (unbekanntes Format oder beschädigte Datei):"
 " Sie wird dem Video nicht hinzugefügt."
 
-#: static/js/ui.js:11017
+#: static/js/ui.js:13460
 #, python-brace-format
 msgid "Blanc de ${s} s détecté à la fin de la musique."
 msgstr "${s} s Stille am Ende der Musik erkannt."
@@ -18476,11 +18568,11 @@ msgstr ""
 "ein Überblick oben im Bereich fasst Dauer, Modus, Auflösung, Musik und "
 "Ziel zusammen. Wählen Sie zuerst den"
 
-#: templates/guide.html:332 templates/menu_recording.html:37
+#: templates/guide.html:332 templates/menu_recording.html:47
 msgid "Mode d'export"
 msgstr "Exportmodus"
 
-#: templates/guide.html:334 templates/menu_recording.html:41
+#: templates/guide.html:334 templates/menu_recording.html:51
 msgid "Capture rapide (.webm)"
 msgstr "Schnellaufnahme (.webm)"
 
@@ -18488,7 +18580,7 @@ msgstr "Schnellaufnahme (.webm)"
 msgid "rapide et léger, directement dans le navigateur."
 msgstr "schnell und leichtgewichtig, direkt im Browser."
 
-#: templates/guide.html:335 templates/menu_recording.html:42
+#: templates/guide.html:335 templates/menu_recording.html:52
 msgid "Rendu image par image (ffmpeg)"
 msgstr "Bild-für-Bild-Rendering (ffmpeg)"
 
@@ -18500,7 +18592,7 @@ msgstr "langsamer, aber gleichmäßiger, Zusammenstellung durch die Anwendung."
 msgid "Ajustez ensuite la"
 msgstr "Passen Sie dann die"
 
-#: templates/guide.html:337 templates/menu_recording.html:55
+#: templates/guide.html:337 templates/menu_recording.html:65
 msgid "Résolution de sortie"
 msgstr "Ausgabeauflösung"
 
@@ -18512,7 +18604,7 @@ msgstr ""
 "(bis zu 4K: Die Karte wird feiner neu gezeichnet, ohne den Bildausschnitt"
 " zu ändern) und die"
 
-#: templates/guide.html:337 templates/menu_recording.html:71
+#: templates/guide.html:337 templates/menu_recording.html:81
 #: templates/menu_stats.html:415 templates/stats_page.html:118
 #: templates/stats_page.html:525
 msgid "Couleurs"
@@ -18530,7 +18622,7 @@ msgstr ""
 msgid "En capture rapide, le préréglage"
 msgstr "Bei der Schnellaufnahme stellt die Voreinstellung"
 
-#: templates/guide.html:338 templates/menu_recording.html:85
+#: templates/guide.html:338 templates/menu_recording.html:95
 msgid "Qualité vidéo"
 msgstr "Videoqualität"
 
@@ -18538,7 +18630,7 @@ msgstr "Videoqualität"
 msgid "(Économique, Standard, Fluide) règle FPS et bitrate d'un coup ; les"
 msgstr "(Sparsam, Standard, Flüssig) FPS und Bitrate auf einmal ein; die"
 
-#: templates/guide.html:338 templates/menu_recording.html:95
+#: templates/guide.html:338 templates/menu_recording.html:105
 msgid "Réglages avancés"
 msgstr "Erweiterten Einstellungen"
 
@@ -18551,7 +18643,7 @@ msgstr ""
 "Aufnahmeverlangsamung, Skalierungsfaktor, Codec VP9/VP8/H.264). "
 "Aktivieren Sie"
 
-#: templates/guide.html:338 templates/menu_recording.html:151
+#: templates/guide.html:338 templates/menu_recording.html:161
 msgid "Normaliser la vitesse"
 msgstr "Geschwindigkeit normalisieren"
 
@@ -18563,7 +18655,7 @@ msgstr "wenn Sie die Aufnahme verlangsamt haben."
 msgid "La vidéo est enregistrée dans le dossier Vidéos sous le"
 msgstr "Das Video wird im Ordner Videos unter dem"
 
-#: templates/guide.html:338 templates/menu_recording.html:161
+#: templates/guide.html:338 templates/menu_recording.html:171
 msgid "Nom du fichier"
 msgstr "Dateinamen"
 
@@ -18581,7 +18673,7 @@ msgstr ""
 msgid "Pour enregistrer vos vidéos ailleurs, changez le"
 msgstr "Um Ihre Videos an einem anderen Ort zu speichern, ändern Sie den"
 
-#: templates/guide.html:338 templates/menu_recording.html:171
+#: templates/guide.html:338 templates/menu_recording.html:181
 msgid "Dossier des vidéos"
 msgstr "Ordner für Videos"
 
@@ -18736,8 +18828,8 @@ msgstr ""
 "bietet an, es abzuspielen, in seinem Ordner anzuzeigen oder eine Kopie "
 "davon zu speichern. Sie finden es anschließend im Abschnitt"
 
-#: templates/guide.html:371 templates/menu_recording.html:190
-#: templates/menu_recording.html:194
+#: templates/guide.html:371 templates/menu_recording.html:200
+#: templates/menu_recording.html:204
 msgid "Dernières vidéos"
 msgstr "Letzte Videos"
 
@@ -18755,7 +18847,7 @@ msgstr ""
 "öffnen; die Symbole rechts zeigen es in seinem Ordner an oder löschen es "
 "— es wandert dann in den Papierkorb."
 
-#: templates/guide.html:374 templates/menu_recording.html:210
+#: templates/guide.html:374 templates/menu_recording.html:220
 msgid "Ouvrir le dossier vidéo"
 msgstr "Videoordner öffnen"
 
@@ -18763,7 +18855,7 @@ msgstr "Videoordner öffnen"
 msgid "accède au dossier contenant vos vidéos."
 msgstr "öffnet den Ordner mit Ihren Videos."
 
-#: templates/guide.html:375 templates/menu_recording.html:206
+#: templates/guide.html:375 templates/menu_recording.html:216
 msgid "Supprimer les images de capture inutilisées"
 msgstr "Nicht verwendete Aufnahmebilder löschen"
 
@@ -21437,7 +21529,7 @@ msgid "Filtre"
 msgstr "Filter"
 
 #: templates/menu_animation.html:111 templates/menu_animation.html:133
-#: templates/menu_recording.html:90
+#: templates/menu_recording.html:100
 msgid "Personnalisée"
 msgstr "Benutzerdefiniert"
 
@@ -26047,11 +26139,15 @@ msgstr ""
 msgid "La vidéo utilisera le regard pivoté dans la vue 3D."
 msgstr "Das Video verwendet die in der 3D-Ansicht angepasste Blickrichtung."
 
-#: templates/menu_recording.html:23
+#: templates/menu_recording.html:27
+msgid "Vérification du survol 3D"
+msgstr "Überprüfung des 3D-Überflugs"
+
+#: templates/menu_recording.html:33
 msgid "Réglages d'export"
 msgstr "Export-Einstellungen"
 
-#: templates/menu_recording.html:24
+#: templates/menu_recording.html:34
 msgid ""
 "Enregistrés automatiquement avec les préférences de l'application, pas "
 "dans le thème."
@@ -26059,7 +26155,7 @@ msgstr ""
 "Werden automatisch mit den Einstellungen der Anwendung gespeichert, nicht"
 " im Design."
 
-#: templates/menu_recording.html:38
+#: templates/menu_recording.html:48
 msgid ""
 "Capture rapide : enregistrement direct en WebM dans le navigateur, rapide"
 " et léger. Rendu image par image : capture d'images puis assemblage par "
@@ -26069,7 +26165,7 @@ msgstr ""
 "leichtgewichtig. Bild-für-Bild-Rendering: Bilderfassung und anschließende"
 " Zusammenstellung durch die Anwendung, gleichmäßiger, aber langsamer"
 
-#: templates/menu_recording.html:50
+#: templates/menu_recording.html:60
 msgid ""
 "La vue 3D impose le rendu image par image : chaque image attend que les "
 "tuiles de la carte soient complètes. Votre choix est conservé pour la vue"
@@ -26079,7 +26175,7 @@ msgstr ""
 "bis die Kartenkacheln vollständig sind. Ihre Auswahl bleibt für die 2D-"
 "Ansicht erhalten."
 
-#: templates/menu_recording.html:56
+#: templates/menu_recording.html:66
 msgid ""
 "La carte est redessinée à cette finesse pendant la capture : tuiles plus "
 "détaillées, traits et textes plus nets. Le cadrage ne change pas. Plus la"
@@ -26089,23 +26185,23 @@ msgstr ""
 "detailliertere Kacheln, schärfere Linien und Texte. Der Bildausschnitt "
 "ändert sich nicht. Je höher die Auflösung, desto langsamer die Aufnahme."
 
-#: templates/menu_recording.html:59
+#: templates/menu_recording.html:69
 msgid "Taille de la fenêtre"
 msgstr "Fenstergröße"
 
-#: templates/menu_recording.html:60
+#: templates/menu_recording.html:70
 msgid "1080p (Full HD)"
 msgstr "1080p (Full HD)"
 
-#: templates/menu_recording.html:61
+#: templates/menu_recording.html:71
 msgid "1440p (2K)"
 msgstr "1440p (2K)"
 
-#: templates/menu_recording.html:62
+#: templates/menu_recording.html:72
 msgid "2160p (4K)"
 msgstr "2160p (4K)"
 
-#: templates/menu_recording.html:64
+#: templates/menu_recording.html:74
 msgid ""
 "Vaut pour les deux modes d'enregistrement. La carte est redessinée plus "
 "finement, le cadrage ne change pas."
@@ -26113,7 +26209,7 @@ msgstr ""
 "Gilt für beide Aufnahmemodi. Die Karte wird feiner neu gezeichnet, der "
 "Bildausschnitt ändert sich nicht."
 
-#: templates/menu_recording.html:72
+#: templates/menu_recording.html:82
 #, python-format
 msgid ""
 "En 4:2:0, la résolution de couleur est divisée par deux : les points "
@@ -26126,19 +26222,19 @@ msgstr ""
 " mehr Dateigröße, aber einige Player und Fernseher verweigern die "
 "Wiedergabe dieser Videos."
 
-#: templates/menu_recording.html:75
+#: templates/menu_recording.html:85
 msgid "Compatibilité maximale (4:2:0)"
 msgstr "Maximale Kompatibilität (4:2:0)"
 
-#: templates/menu_recording.html:76
+#: templates/menu_recording.html:86
 msgid "Fidélité des couleurs (4:4:4)"
 msgstr "Farbtreue (4:4:4)"
 
-#: templates/menu_recording.html:78
+#: templates/menu_recording.html:88
 msgid "À changer seulement si les points colorés bavent sur fond sombre."
 msgstr "Nur ändern, wenn farbige Punkte auf dunklem Hintergrund schmieren."
 
-#: templates/menu_recording.html:80
+#: templates/menu_recording.html:90
 msgid ""
 "Le 4:4:4 n'est pas lu par tous les appareils : certains téléviseurs, "
 "lecteurs matériels et Safari refuseront la vidéo. À réserver aux fichiers"
@@ -26148,23 +26244,23 @@ msgstr ""
 "Hardware-Player und Safari verweigern das Video. Nur für Dateien "
 "vorgesehen, die Sie behalten oder auf einem Computer abspielen."
 
-#: templates/menu_recording.html:87
+#: templates/menu_recording.html:97
 msgid "Économique — 24 FPS / 4 Mbps"
 msgstr "Sparsam — 24 FPS / 4 Mbit/s"
 
-#: templates/menu_recording.html:88
+#: templates/menu_recording.html:98
 msgid "Standard — 30 FPS / 6 Mbps"
 msgstr "Standard — 30 FPS / 6 Mbit/s"
 
-#: templates/menu_recording.html:89
+#: templates/menu_recording.html:99
 msgid "Fluide — 60 FPS / 12 Mbps"
 msgstr "Flüssig — 60 FPS / 12 Mbit/s"
 
-#: templates/menu_recording.html:99
+#: templates/menu_recording.html:109
 msgid "FPS"
 msgstr "FPS"
 
-#: templates/menu_recording.html:100
+#: templates/menu_recording.html:110
 msgid ""
 "Nombre d'images capturées par seconde. Les valeurs élevées demandent "
 "davantage de puissance ; à bitrate constant, elles ne doublent pas "
@@ -26174,19 +26270,19 @@ msgstr ""
 "Leistung; bei konstanter Bitrate verdoppeln sie die Dateigröße nicht "
 "automatisch."
 
-#: templates/menu_recording.html:103
+#: templates/menu_recording.html:113
 msgid "Valeur autorisée : de 1 à 60 FPS."
 msgstr "Zulässiger Wert: 1 bis 60 FPS."
 
-#: templates/menu_recording.html:104
+#: templates/menu_recording.html:114
 msgid "24 ou 30 FPS conviennent à la plupart des vidéos."
 msgstr "24 oder 30 FPS eignen sich für die meisten Videos."
 
-#: templates/menu_recording.html:108
+#: templates/menu_recording.html:118
 msgid "Bitrate vidéo (Mbps)"
 msgstr "Videobitrate (Mbit/s)"
 
-#: templates/menu_recording.html:109
+#: templates/menu_recording.html:119
 msgid ""
 "Débit vidéo cible. Une valeur élevée améliore la netteté mais augmente "
 "directement la taille du fichier. La valeur réellement utilisée peut "
@@ -26196,19 +26292,19 @@ msgstr ""
 "direkt die Dateigröße. Der tatsächlich verwendete Wert kann vom Browser "
 "und vom Codec abhängen."
 
-#: templates/menu_recording.html:112
+#: templates/menu_recording.html:122
 msgid "Valeur autorisée : de 1 à 30 Mbps."
 msgstr "Zulässiger Wert: 1 bis 30 Mbit/s."
 
-#: templates/menu_recording.html:113
+#: templates/menu_recording.html:123
 msgid "6 Mbps offrent un bon équilibre pour un usage courant."
 msgstr "6 Mbit/s bieten ein gutes Gleichgewicht für den allgemeinen Gebrauch."
 
-#: templates/menu_recording.html:117
+#: templates/menu_recording.html:127
 msgid "Ralentir par (x)"
 msgstr "Verlangsamen um (x)"
 
-#: templates/menu_recording.html:118
+#: templates/menu_recording.html:128
 msgid ""
 "Ralentit la capture pour améliorer la qualité. 2 = capture 2x plus lente "
 "(plus de frames par seconde d'animation). La vidéo finale reste à vitesse"
@@ -26219,19 +26315,19 @@ msgstr ""
 " normaler Geschwindigkeit, wenn \"Geschwindigkeit normalisieren\" "
 "aktiviert ist."
 
-#: templates/menu_recording.html:121
+#: templates/menu_recording.html:131
 msgid "Valeur autorisée : un nombre entier de 1 à 20."
 msgstr "Zulässiger Wert: eine ganze Zahl von 1 bis 20."
 
-#: templates/menu_recording.html:122
+#: templates/menu_recording.html:132
 msgid "x1 : aucun ralentissement ; x2 : capture deux fois plus lente."
 msgstr "x1: keine Verlangsamung; x2: doppelt so langsame Aufnahme."
 
-#: templates/menu_recording.html:126
+#: templates/menu_recording.html:136
 msgid "Facteur d'échelle (qualité)"
 msgstr "Skalierungsfaktor (Qualität)"
 
-#: templates/menu_recording.html:127
+#: templates/menu_recording.html:137
 msgid ""
 "Multiplicateur de résolution temporaire. 1.5 = 50% plus grande pendant "
 "l'enregistrement puis réduction. Améliore la netteté des détails fins "
@@ -26241,21 +26337,21 @@ msgstr ""
 "Aufnahme, dann Verkleinerung. Verbessert die Schärfe feiner Details, ohne"
 " die endgültige Dateigröße zu ändern"
 
-#: templates/menu_recording.html:130
+#: templates/menu_recording.html:140
 msgid "Valeur autorisée : de 1 à 3, par pas de 0,25."
 msgstr "Zulässiger Wert: 1 bis 3, in Schritten von 0,25."
 
-#: templates/menu_recording.html:131
+#: templates/menu_recording.html:141
 msgid ""
 "1 : résolution normale ; 1,5 : suréchantillonnage à 150 % pour améliorer "
 "la netteté."
 msgstr "1: normale Auflösung; 1,5: Oversampling auf 150 % zur Schärfeverbesserung."
 
-#: templates/menu_recording.html:135
+#: templates/menu_recording.html:145
 msgid "Format vidéo"
 msgstr "Videoformat"
 
-#: templates/menu_recording.html:136
+#: templates/menu_recording.html:146
 msgid ""
 "Codec de compression WebM. VP9 = meilleure qualité/compression, VP8 = "
 "compatible avec tous navigateurs, H.264 = format MP4 universel, WebM "
@@ -26265,23 +26361,23 @@ msgstr ""
 " Browsern kompatibel, H.264 = universelles MP4-Format, einfaches WebM = "
 "einfacher Fallback"
 
-#: templates/menu_recording.html:139
+#: templates/menu_recording.html:149
 msgid "VP9 (recommandé - haute qualité)"
 msgstr "VP9 (empfohlen - hohe Qualität)"
 
-#: templates/menu_recording.html:140
+#: templates/menu_recording.html:150
 msgid "VP8 (compatible partout)"
 msgstr "VP8 (überall kompatibel)"
 
-#: templates/menu_recording.html:141
+#: templates/menu_recording.html:151
 msgid "H.264 (format MP4)"
 msgstr "H.264 (MP4-Format)"
 
-#: templates/menu_recording.html:142
+#: templates/menu_recording.html:152
 msgid "WebM simple (fallback)"
 msgstr "Einfaches WebM (Fallback)"
 
-#: templates/menu_recording.html:152
+#: templates/menu_recording.html:162
 msgid ""
 "Si le ralentissement est > 1, ré-accélère la vidéo finale pour la ramener"
 " à vitesse normale. Désactiver pour conserver la vidéo au ralenti."
@@ -26290,7 +26386,7 @@ msgstr ""
 "beschleunigt, um es auf normale Geschwindigkeit zu bringen. Deaktivieren,"
 " um das Video in Zeitlupe zu behalten."
 
-#: templates/menu_recording.html:162
+#: templates/menu_recording.html:172
 msgid ""
 "Début du nom des vidéos produites. La date et l'heure de l'export sont "
 "ajoutées automatiquement : une vidéo existante n'est jamais écrasée."
@@ -26299,31 +26395,31 @@ msgstr ""
 "werden automatisch angehängt: Ein vorhandenes Video wird nie "
 "überschrieben."
 
-#: templates/menu_recording.html:175
+#: templates/menu_recording.html:185
 msgid "Modifier…"
 msgstr "Ändern…"
 
-#: templates/menu_recording.html:177
+#: templates/menu_recording.html:187
 msgid "Dossier par défaut"
 msgstr "Standardordner"
 
-#: templates/menu_recording.html:181
+#: templates/menu_recording.html:191
 msgid "Chemin du dossier des vidéos"
 msgstr "Pfad des Videoordners"
 
-#: templates/menu_recording.html:181
+#: templates/menu_recording.html:191
 msgid "Chemin complet du dossier"
 msgstr "Vollständiger Ordnerpfad"
 
-#: templates/menu_recording.html:182 templates/modal_evolution.html:19
+#: templates/menu_recording.html:192 templates/modal_evolution.html:19
 msgid "Valider"
 msgstr "Bestätigen"
 
-#: templates/menu_recording.html:195
+#: templates/menu_recording.html:205
 msgid "Aucune vidéo dans ce dossier pour l'instant."
 msgstr "Derzeit keine Videos in diesem Ordner."
 
-#: templates/menu_recording.html:205
+#: templates/menu_recording.html:215
 msgid ""
 "Supprime les images de capture restées dans le dossier temporaire, en "
 "général après un enregistrement interrompu. Sans effet sur les vidéos "

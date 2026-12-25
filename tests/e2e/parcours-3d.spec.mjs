@@ -2706,6 +2706,69 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('diagnostic avant export : contrôles favorables et avertissements informatifs', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Une altitude ponctuellement inconnue : le parcours reste calculable
+    // (comblement le long du trait), mais le manque doit être annoncé avant
+    // export comme le sont les trajets estimés.
+    await offline3d(page, {
+      elevationReply: (route, points) => route.fulfill({
+        json: { success: true, elevations: points.map((_, i) => (i === 0 ? null : 500)), unavailable: 1 },
+      }),
+    });
+    await openParcoursPage(page);
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    const box = page.locator('#parcours3dExportDiagnostic');
+    // Hors vue 3D, aucun bilan de survol ne parasite l'export ordinaire.
+    await expect(box).toBeHidden();
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+
+    await expect(box).toBeVisible();
+    await expect(box).toContainText('Vérification du survol 3D');
+    await expect(box).toContainText('Fond de carte disponible', { timeout: 15_000 });
+    await expect(box).toContainText('Relief disponible');
+    await expect(box).toContainText('Trajectoire calculée');
+    await expect(box).toContainText('Résolution compatible');
+    // Le week-end du jeu d'essai n'a pas de géométrie routée : les trajets
+    // estimés sont annoncés AVANT de lancer un export potentiellement long.
+    await expect(box).toContainText(/\d+ trajets sont estimés/);
+    await expect(box).toContainText('1 altitude est inconnue');
+    await expect(box).toContainText('Ces avertissements ne bloquent pas l’export');
+    await expect(box).not.toContainText('Des erreurs peuvent faire échouer l’export');
+    await expect(box).toHaveClass(/alert-warning/);
+    expect(errors).toEqual([]);
+  });
+
+  test('diagnostic avant export : une tuile en erreur est distinguée d’un simple avertissement', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    // Panne durable du fond seulement : le diagnostic doit la classer en
+    // erreur — cause connue d'un export refusé — sans la confondre avec les
+    // avertissements informatifs (trajets estimés, par exemple).
+    await offline3d(page, { tilesReply: (route) => route.fulfill({ status: 503, body: 'panne' }) });
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 60_000 }).toBe(true);
+
+    await page.locator('a[href="#animation"]').click();
+    await page.locator('#recordingConfigTab').click();
+    const box = page.locator('#parcours3dExportDiagnostic');
+    await expect(box).toBeVisible();
+    await expect(box).toContainText('Fond de carte indisponible — l’export risque d’échouer', { timeout: 15_000 });
+    await expect(box).toContainText('Relief disponible');
+    await expect(box).toContainText(/\d+ trajets sont estimés/);
+    await expect(box).toContainText('Des erreurs peuvent faire échouer l’export');
+    await expect(box).toHaveClass(/alert-danger/);
+    expect(errors).toEqual([]);
+  });
+
   test('la bascule 3D est bloquée pendant un enregistrement', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);

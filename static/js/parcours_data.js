@@ -1227,6 +1227,7 @@ const PARCOURS_ENGINE = Object.freeze({
     // attribution de ses fonds.
     captureReady: (ratio) => view3d.captureReady(ratio),
     forcesImageCapture: () => view3d.active(),
+    exportDiagnostic: () => view3d.exportDiagnostic(),
     attributionText: () => view3d.attributionText(),
 });
 

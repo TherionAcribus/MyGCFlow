@@ -120,6 +120,9 @@ export function createParcours3d(deps) {
     let terrainCeiling = null;
     let terrainToken = 0;
     let terrainPending = Promise.resolve();
+    // Dernière erreur de la sonde du relief derrière la caméra : la
+    // trajectoire reste calculée, mais sans le plafond qui la protège.
+    let terrainProbeError = null;
     let lastFrame = null;           // { q, leadMs, msPerDay } de la dernière pose
     let progressShown = -1;
     let headShown = null;
@@ -472,6 +475,8 @@ export function createParcours3d(deps) {
             source: timelineSource(unwrapped, { msPerQuantum }),
             elevations: null,
             elevationLoad: null,
+            elevationError: null,
+            elevationStats: null,
         };
     }
 
@@ -485,16 +490,22 @@ export function createParcours3d(deps) {
         if (target.elevationLoad) return target.elevationLoad;
         const loading = (async () => {
             try {
-                const table = elevationTable(target.timeline, await fetchElevations(elevationQuery(target.timeline)));
+                const values = await fetchElevations(elevationQuery(target.timeline));
+                const table = elevationTable(target.timeline, values);
                 if (data !== target) return;
                 prepareInputsVersion++;
+                target.elevationStats = {
+                    total: Array.isArray(values) ? values.length : 0,
+                    unknown: Array.isArray(values) ? values.filter((v) => !Number.isFinite(v)).length : 0,
+                };
                 target.elevations = table;
                 target.source = timelineSource(target.timeline, { msPerQuantum: target.source.msPerQuantum, elevations: table });
                 computeOverview();
                 rebuildCamera();
                 if (!lastFrame) showOverview();
             } catch (err) {
-                error = `altitudes : ${err.message}`;
+                target.elevationError = err.message || String(err);
+                error = `altitudes : ${target.elevationError}`;
             }
         })();
         target.elevationLoad = loading;
@@ -768,17 +779,23 @@ export function createParcours3d(deps) {
         const key = terrainKey();
         if (terrainCeiling?.key === key) return;
         const token = ++terrainToken;
+        terrainProbeError = null;
         let values = null;
+        let probeError = null;
         if (exaggeration() > 0 && data?.elevations) {
             try {
                 const track = buildCameraTrack(data.source, cameraOptions());
                 const probe = terrainProbe(track, { viewH: cameraOptions().viewH });
                 values = pitchCeiling(track, probe, await fetchElevations(probe.points));
             } catch (err) {
-                error = `relief derrière la caméra : ${err.message}`;
+                probeError = err.message || String(err);
             }
         }
         if (token !== terrainToken || !data) return;
+        // Seule la sonde encore courante décide du diagnostic : l'échec
+        // tardif d'une sonde remplacée ne doit pas survivre à sa remplaçante.
+        terrainProbeError = probeError;
+        if (probeError) error = `relief derrière la caméra : ${probeError}`;
         const pitch = cameraOptions().pitch;
         terrainCeiling = {
             key, values,
@@ -2623,11 +2640,48 @@ export function createParcours3d(deps) {
         syncButton();
     }
 
+    // Relevé courant du diagnostic d'export. Les compteurs de tuiles sont
+    // ceux de la pose affichée : ils annoncent l'état du service et du réseau,
+    // pas une analyse préventive de toute la trajectoire (l'export, lui,
+    // attendra chaque pose).
+    function exportDiagnostic() {
+        if (!active || !survolMap || !data) return null;
+        const errored = (source) => (survolMap.erroredTiles()[source] || []).length;
+        const terrainOn = exaggeration() > 0;
+        const probing = terrainOn && Boolean(data.elevations)
+            && terrainCeiling?.key !== terrainKey() && !terrainProbeError;
+        return {
+            basemap: {
+                missing: survolMap.uncoveredTiles('basemap', { includeErrored: true }),
+                errored: errored('basemap'),
+            },
+            terrain: {
+                enabled: terrainOn,
+                missing: terrainOn ? survolMap.uncoveredTiles('dem', { includeErrored: true }) : 0,
+                errored: terrainOn ? errored('dem') : 0,
+            },
+            elevations: {
+                loading: !data.elevations && !data.elevationError,
+                error: data.elevationError || null,
+                unknown: data.elevationStats?.unknown || 0,
+                total: data.elevationStats?.total || 0,
+            },
+            trajectory: {
+                ready: Boolean(camera) && Boolean(data.elevations)
+                    && (!terrainOn || terrainCeiling?.key === terrainKey()),
+                pending: !data.elevations || probing,
+                error: terrainProbeError,
+            },
+            estimatedLegs: data.timeline.legs.filter((leg) => !(leg.path && leg.path.length >= 2)).length,
+        };
+    }
+
     return {
         bind,
         enter,
         exit,
         setEnabled,
+        exportDiagnostic,
         setParcoursOverrides,
         active: () => active,
         frame,

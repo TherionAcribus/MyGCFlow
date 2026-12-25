@@ -12,6 +12,7 @@ import {
     TIMING_LIMITS,
 } from './video_timing.mjs';
 import { captureRatioFor, normalizeCaptureResolution } from './capture_resolution.mjs';
+import { buildExportDiagnostic } from './survol3d_export_diagnostic.mjs';
 import { normalizeColorFidelity } from './color_fidelity.mjs';
 import {
     bitrateIsCappedFor,
@@ -2951,7 +2952,10 @@ if (btnOpenVideoFolder) btnOpenVideoFolder.addEventListener('click', open_video_
 // interrompue : on interroge le serveur à l'ouverture de l'onglet Enregistrement
 // (et une fois au démarrage) pour ne l'afficher que dans ce cas.
 const recordingConfigTab = document.getElementById('recordingConfigTab');
-if (recordingConfigTab) recordingConfigTab.addEventListener('shown.bs.tab', () => refreshCapturedPicturesUi());
+if (recordingConfigTab) recordingConfigTab.addEventListener('shown.bs.tab', () => {
+    refreshCapturedPicturesUi();
+    updateExportSummary();
+});
 if (btnCleanMoviePictures) refreshCapturedPicturesUi();
 
 
@@ -7763,6 +7767,133 @@ function updateExportSummary() {
 
     el.textContent = parts.join(' · ');
     updateRecordFileNameHint();
+    updateExportDiagnostic();
+}
+
+// Diagnostic de qualité affiché avant l'export d'un survol 3D. Il ne prédit
+// pas l'avenir — les tuiles de chaque pose seront attendues pendant la capture
+// — mais signale avant de partir pour un long export ce qui est déjà connu :
+// service de tuiles en erreur, trajectoire dégradée, résolution plafonnée,
+// trajets estimés et altitudes inconnues.
+let exportDiagnosticTimer = null;
+
+function exportDiagnosticIcon(status) {
+    return {
+        ok: 'ti-check text-success',
+        pending: 'ti-loader-2 text-info',
+        warning: 'ti-alert-triangle text-warning',
+        error: 'ti-alert-circle text-danger',
+        disabled: 'ti-minus text-muted',
+    }[status] || 'ti-help text-muted';
+}
+
+function exportDiagnosticItemText(item, raw, resolution) {
+    const size = resolution ? `${resolution.width}×${resolution.height}` : '';
+    if (item.key === 'basemap') {
+        if (item.status === 'ok') return t('Fond de carte disponible');
+        if (item.status === 'pending') return t('Fond de carte en cours de chargement');
+        return t('Fond de carte indisponible — l’export risque d’échouer');
+    }
+    if (item.key === 'terrain') {
+        if (item.status === 'disabled') return t('Relief désactivé');
+        if (item.status === 'ok') return t('Relief disponible');
+        if (item.status === 'pending') return t('Relief en cours de chargement');
+        return t('Relief indisponible — l’export risque d’échouer');
+    }
+    if (item.key === 'trajectory') {
+        if (item.status === 'ok') return t('Trajectoire calculée');
+        if (item.status === 'pending') return t('Trajectoire en cours de calcul');
+        if (raw?.elevations?.error) return t('Altitudes indisponibles — trajectoire en mode dégradé');
+        if (raw?.trajectory?.error) return t('Relief derrière la caméra indisponible — trajectoire moins protégée');
+        return t('Trajectoire encore incertaine');
+    }
+    if (item.key === 'resolution') {
+        if (item.status === 'ok') return t('Résolution compatible (${size})', { size });
+        if (item.status === 'warning') return t('Résolution plafonnée à ${size}', { size });
+        return t('Résolution en cours d’estimation');
+    }
+    return '';
+}
+
+function exportDiagnosticWarningText(warning) {
+    if (warning.key === 'estimated') {
+        return warning.count === 1
+            ? t('1 trajet est estimé')
+            : t('${n} trajets sont estimés', { n: warning.count });
+    }
+    if (warning.key === 'elevations') {
+        return warning.count === 1
+            ? t('1 altitude est inconnue')
+            : t('${n} altitudes sont inconnues', { n: warning.count });
+    }
+    return '';
+}
+
+function updateExportDiagnostic() {
+    clearTimeout(exportDiagnosticTimer);
+    exportDiagnosticTimer = null;
+    const box = document.getElementById('parcours3dExportDiagnostic');
+    if (!box) return;
+    const raw = forcedImageCapture() ? lifecycleEngine()?.exportDiagnostic?.() : null;
+    const list = box.querySelector('.parcours3d-export-diagnostic-list');
+    if (!raw || !list) {
+        box.hidden = true;
+        if (list) list.replaceChildren();
+        return;
+    }
+
+    const resolution = plannedCaptureOutput();
+    const diagnostic = buildExportDiagnostic({
+        basemapMissing: raw.basemap?.missing,
+        basemapErrored: raw.basemap?.errored,
+        terrainEnabled: raw.terrain?.enabled,
+        terrainMissing: raw.terrain?.missing,
+        terrainErrored: raw.terrain?.errored,
+        elevationLoading: raw.elevations?.loading,
+        elevationError: raw.elevations?.error,
+        unknownElevations: raw.elevations?.unknown,
+        trajectoryReady: raw.trajectory?.ready,
+        trajectoryPending: raw.trajectory?.pending,
+        trajectoryError: raw.trajectory?.error,
+        resolution,
+        estimatedLegs: raw.estimatedLegs,
+    });
+
+    const rows = [];
+    for (const item of diagnostic.items) {
+        rows.push({ status: item.status, text: exportDiagnosticItemText(item, raw, resolution) });
+    }
+    for (const warning of diagnostic.warnings) {
+        rows.push({ status: 'warning', text: exportDiagnosticWarningText(warning) });
+    }
+    rows.push(diagnostic.hasError
+        ? { status: 'error', text: t('Des erreurs peuvent faire échouer l’export.') }
+        : diagnostic.warnings.length
+            ? { status: 'warning', text: t('Ces avertissements ne bloquent pas l’export.') }
+            : { status: 'ok', text: t('Aucun problème détecté avant l’export.') });
+
+    list.replaceChildren(...rows.filter((row) => row.text).map((row) => {
+        const li = document.createElement('li');
+        li.className = 'd-flex align-items-start gap-2 mb-1';
+        const icon = document.createElement('i');
+        icon.className = `ti ${exportDiagnosticIcon(row.status)} flex-shrink-0 mt-1`;
+        icon.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('span');
+        text.textContent = row.text;
+        li.append(icon, text);
+        return li;
+    }));
+    box.classList.toggle('alert-danger', diagnostic.hasError);
+    box.classList.toggle('alert-warning', !diagnostic.hasError && diagnostic.warnings.length > 0);
+    box.classList.toggle('alert-secondary', !diagnostic.hasError && diagnostic.warnings.length === 0);
+    box.hidden = false;
+
+    // Les tuiles et les calculs finissent de manière asynchrone : tant que
+    // l'onglet reste ouvert, le bilan suit leur arrivée sans surcharger la carte.
+    const pane = document.getElementById('recordingConfigPane');
+    if (pane?.classList.contains('active') && forcedImageCapture()) {
+        exportDiagnosticTimer = setTimeout(updateExportDiagnostic, 1500);
+    }
 }
 
 // Le dossier des vidéos se choisit hors du formulaire (video_folder.js).
