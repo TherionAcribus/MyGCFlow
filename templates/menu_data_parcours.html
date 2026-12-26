@@ -451,13 +451,20 @@
             </h5>
             <div class="card">
                 <div class="card-body">
-                    <div id="parcoursSummary" class="fw-medium mb-1" aria-live="polite">{{ _("Chargement…") }}</div>
-                    <div id="parcoursOrderNote" class="form-hint text-muted mb-2"></div>
+                    <div class="parcours-summary-line d-flex align-items-start gap-1 mb-1">
+                        <div id="parcoursSummary" class="fw-medium flex-grow-1" aria-live="polite">{{ _("Chargement…") }}</div>
+                        <!-- La note d'ordre, autrefois affichée en ligne, vit dans
+                             le title de cette icône (parcours_stops_panel.mjs) pour
+                             laisser la place aux étapes. tabindex : l'infobulle
+                             native reste accessible au clavier. -->
+                        <i id="parcoursOrderInfo" class="ti ti-info-circle text-muted parcours-order-info"
+                           tabindex="0" role="img"></i>
+                    </div>
 
                     <!-- Ajustements (lot 3) : un clic sur une étape ouvre son
                          panneau (heure, journée, exclusion) ; les flèches et le
                          glisser-déposer fixent l'ordre de la journée. -->
-                    <div id="parcoursStopsTools" class="d-flex gap-2 flex-wrap mb-2" hidden>
+                    <div id="parcoursStopsTools" class="d-flex gap-2 flex-wrap align-items-center mb-2" hidden>
                         <button type="button" id="btnParcoursUndo" class="btn btn-sm btn-outline-secondary" disabled
                                 title="{{ _('Annuler le dernier ajustement (Ctrl+Z)') }}">
                             <i class="ti ti-arrow-back-up" aria-hidden="true"></i><span class="visually-hidden">{{ _("Annuler") }}</span>
@@ -466,22 +473,34 @@
                                 title="{{ _('Rétablir l’ajustement annulé (Ctrl+Y)') }}">
                             <i class="ti ti-arrow-forward-up" aria-hidden="true"></i><span class="visually-hidden">{{ _("Rétablir") }}</span>
                         </button>
-                        <button type="button" id="btnParcoursAddPlace" class="btn btn-sm btn-outline-primary"
-                                title="{{ _('Astuce : un clic droit sur la carte pose un lieu ou une base à cet endroit.') }}">
-                            <i class="ti ti-map-pin-plus me-1" aria-hidden="true"></i>{{ _("Poser un lieu ou une base sur la carte") }}
-                        </button>
-                        <!-- Géocache trouvée mais absente de la liste (log
-                             oublié, mauvaise date…) : formulaire sans
-                             position, à saisir, pointer sur la carte ou
-                             reprendre de la base locale par son code GC. -->
-                        <button type="button" id="btnParcoursAddCache" class="btn btn-sm btn-outline-primary"
-                                title="{{ _('Ajouter une géocache absente de la liste. Astuce : un clic droit sur la carte l’ajoute à cet endroit.') }}">
-                            <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Ajouter une géocache") }}
-                        </button>
-                        <button type="button" id="btnParcoursAddParking" class="btn btn-sm btn-outline-primary"
-                                title="{{ _('Ajouter un parking : la catégorie est déjà choisie, les parkings indiqués dans les fiches sont proposés') }}">
-                            <i class="ti ti-parking me-1" aria-hidden="true"></i>{{ _("Parking") }}
-                        </button>
+                        <!-- Les trois ajouts partagent un menu pour garder la
+                             barre sur une rangée en panneau étroit. Les ids des
+                             entrées sont ceux des anciens boutons : leur câblage
+                             (parcours_place_form.mjs) ne change pas. -->
+                        <div class="dropdown">
+                            <button type="button" id="btnParcoursAdd" class="btn btn-sm btn-outline-primary"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Ajouter") }}
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><button type="button" id="btnParcoursAddPlace" class="dropdown-item"
+                                            title="{{ _('Astuce : un clic droit sur la carte pose un lieu ou une base à cet endroit.') }}">
+                                    <i class="ti ti-map-pin-plus me-1" aria-hidden="true"></i>{{ _("Poser un lieu ou une base sur la carte") }}
+                                </button></li>
+                                <!-- Géocache trouvée mais absente de la liste (log
+                                     oublié, mauvaise date…) : formulaire sans
+                                     position, à saisir, pointer sur la carte ou
+                                     reprendre de la base locale par son code GC. -->
+                                <li><button type="button" id="btnParcoursAddCache" class="dropdown-item"
+                                            title="{{ _('Ajouter une géocache absente de la liste. Astuce : un clic droit sur la carte l’ajoute à cet endroit.') }}">
+                                    <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Ajouter une géocache") }}
+                                </button></li>
+                                <li><button type="button" id="btnParcoursAddParking" class="dropdown-item"
+                                            title="{{ _('Ajouter un parking : la catégorie est déjà choisie, les parkings indiqués dans les fiches sont proposés') }}">
+                                    <i class="ti ti-parking me-1" aria-hidden="true"></i>{{ _("Parking") }}
+                                </button></li>
+                            </ul>
+                        </div>
                         <!-- Trajets courts du parcours (`soft_mode`) : tout à
                              pied (défaut) ou tout à vélo ; la voiture reste
                              choisie pour les longs trajets. Le vélo n'est
@@ -531,14 +550,11 @@
                             <input type="search" id="parcoursStopsSearch" class="form-control"
                                    placeholder="{{ _('Nom ou code GC…') }}"
                                    aria-label="{{ _('Rechercher une étape') }}">
-                            <button type="button" id="parcoursStopsReview" class="btn btn-outline-secondary"
+                            <button type="button" id="parcoursStopsReview" class="btn btn-sm btn-outline-secondary"
                                     aria-pressed="false" title="{{ _('Étapes à vérifier : heure déduite de la géographie seule') }}">
                                 <i class="ti ti-alert-circle" aria-hidden="true"></i><span class="parcours-review-count small ms-1" hidden></span>
                             </button>
                         </div>
-                    </div>
-                    <div id="parcoursStopsSelectHint" class="form-hint text-muted mb-2" hidden>
-                        {{ _("Ctrl+clic ou Maj+clic : sélectionner plusieurs étapes.") }}
                     </div>
                     <div id="parcoursPlaceHint" class="alert alert-info py-2 px-3 small" role="status" hidden>
                         {{ _("Cliquez sur la carte à l'endroit voulu (Échap pour annuler).") }}

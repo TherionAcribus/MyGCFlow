@@ -8,6 +8,7 @@ import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,
+  clickAdd,
   collectErrors,
   createWeekend,
   deleteAllParcours,
@@ -144,7 +145,7 @@ test('depuis la liste : position exigée, reprise de la base locale par le code,
   await openReady(page);
   let state = await snapshot(page);
 
-  await page.locator('#btnParcoursAddCache').click();
+  await clickAdd(page, '#btnParcoursAddCache');
   const form = page.locator('#parcoursPlaceForm');
   await expect(form).toBeVisible();
   await expect(form.locator('#parcoursPlaceKind')).toHaveValue('cache');
@@ -180,7 +181,7 @@ test('depuis la liste : position exigée, reprise de la base locale par le code,
   expect(state.stopCount).toBe(6);
 
   // Coordonnées saisies au format geocaching.com.
-  await page.locator('#btnParcoursAddCache').click();
+  await clickAdd(page, '#btnParcoursAddCache');
   await expect(form).toBeVisible();
   await form.locator('#parcoursPlaceName').fill('Saisie à la main');
   await form.locator('#parcoursPlaceCoords').fill('N 45° 53.400 E 006° 07.800');

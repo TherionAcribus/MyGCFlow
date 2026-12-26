@@ -7,6 +7,7 @@ import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,
+  clickAdd,
   collectErrors,
   createWeekend,
   deleteAllParcours,
@@ -79,7 +80,7 @@ test('bouton « Parking » : catégorie choisie, puce de proposition puis créat
   await openWithParkings(page);
   await showStopsView(page);
 
-  await page.locator('#btnParcoursAddParking').click();
+  await clickAdd(page, '#btnParcoursAddParking');
   const form = page.locator('#parcoursPlaceForm');
   await expect(form).toBeVisible();
   await expect(form.locator('#parcoursPlaceCategory')).toHaveValue('parking');

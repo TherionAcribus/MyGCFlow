@@ -395,7 +395,7 @@ export function createPlaceForm(deps) {
         deps.renderLayer();
     }
 
-    // Bouton « Ajouter un lieu », champs du formulaire et Échap.
+    // Entrées du menu « Ajouter », champs du formulaire et Échap.
     function bind() {
         el('btnParcoursAddPlace')?.addEventListener('click', () => {
             if (picking) cancel();

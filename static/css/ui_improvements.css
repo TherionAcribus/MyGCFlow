@@ -4604,11 +4604,20 @@ body[data-mode="parcours"] .rhythm-rate-field {
     overflow-y: auto;
 }
 
-/* Recherche des étapes dans la barre d'outils : elle grandit avec la place
-   disponible et retombe proprement en pleine largeur quand la première
-   ligne est pleine, au lieu d'une largeur fixe (15 rem en inline). */
+/* Icône d'information du résumé des étapes : elle ne pousse pas la ligne et
+   signale que le détail est dans son infobulle. */
+.parcours-order-info {
+    cursor: help;
+    flex: 0 0 auto;
+    margin-top: 0.125rem;
+}
+
+/* Recherche des étapes dans la barre d'outils : base volontairement basse
+   pour rester sur la première rangée en panneau étroit (le flex-grow lui
+   donne tout l'espace restant), puis retour en pleine largeur quand même
+   cette base ne suffit plus. */
 .parcours-stops-search {
-    flex: 1 1 10rem;
+    flex: 1 1 6rem;
     min-width: 0;
     max-width: 18rem;
 }

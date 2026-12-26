@@ -425,11 +425,20 @@ export function createStopsPanel(deps) {
         // Le bouton vit dans le menu « ⋯ » : c'est son <li> qu'on masque.
         const resetItem = el('parcoursResetAdjustmentsItem');
         if (resetItem) resetItem.hidden = !hasAdjustments();
-        const note = el('parcoursOrderNote');
-        if (note) {
-            note.textContent = logsAvailable
+        // La note d'ordre ne prend plus de ligne dans le panneau : elle est
+        // portée par l'icône d'information du résumé, avec l'astuce de
+        // sélection multiple en seconde ligne (les sauts de ligne d'un title
+        // sont rendus par les navigateurs).
+        const orderInfo = el('parcoursOrderInfo');
+        if (orderInfo) {
+            const orderText = logsAvailable
                 ? t('Ordre et heures reconstruits d’après l’ordre de saisie de vos logs, l’heure de vos Labs et la géographie. « ≈ » : heure estimée.')
                 : t('Sans identifiants de logs, l’ordre vient de vos Labs et de la géographie : réimportez votre fichier My Finds pour en profiter. « ≈ » : heure estimée.');
+            // t() hors du template literal : sinon pybabel ne l'extrait pas.
+            const selectionHint = t('Ctrl+clic ou Maj+clic : sélectionner plusieurs étapes.');
+            const text = `${orderText}\n${selectionHint}`;
+            orderInfo.title = text;
+            orderInfo.setAttribute('aria-label', text);
         }
         // La sélection peut-elle encore monter / descendre (flèches groupées) ?
         canShift = selectedKeys.size > 1 && !filtered
@@ -690,10 +699,8 @@ export function createStopsPanel(deps) {
     // reconstruction) ne doit pas refermer une liste déroulante ouverte.
     function renderBulk() {
         const box = el('parcoursStopsBulk');
-        const hint = el('parcoursStopsSelectHint');
         const { ordered } = s();
         const chosen = ordered ? selectedEntries() : [];
-        if (hint) hint.hidden = !ordered || chosen.length > 0;
         if (!box) return;
         if (!chosen.length) {
             box.hidden = true;

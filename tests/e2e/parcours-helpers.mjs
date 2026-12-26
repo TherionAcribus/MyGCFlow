@@ -120,10 +120,23 @@ export async function openEnrichSection(page, key) {
 
 // Menu « ⋯ » de la barre d'outils des étapes : « Tout plier », « Exporter
 // GPX » et « Réinitialiser les ajustements » y vivent — l'ouvrir avant de
-// cliquer un de ces boutons (menu Bootstrap, refermé au clic).
+// cliquer un de ces boutons (menu Bootstrap, refermé au clic). Les menus
+// « Ajouter » et « ⋯ » sont frères : viser le menu adjacent à chaque
+// déclencheur, jamais `.dropdown-menu` en général.
 export async function openStopsMenu(page) {
   await page.locator('#btnParcoursMore').click();
-  await expect(page.locator('#parcoursStopsTools .dropdown-menu')).toBeVisible();
+  await expect(page.locator('#btnParcoursMore + .dropdown-menu')).toBeVisible();
+}
+
+// Menu « Ajouter » : les entrées portent les ids des anciens boutons de la
+// barre, mais il faut d'abord déplier le dropdown. Le clic attend sa
+// fermeture pour que le menu ne recouvre pas la carte ou le formulaire.
+export async function clickAdd(page, selector) {
+  const menu = page.locator('#btnParcoursAdd + .dropdown-menu');
+  await page.locator('#btnParcoursAdd').click();
+  await expect(menu).toBeVisible();
+  await page.locator(selector).click();
+  await expect(menu).toBeHidden();
 }
 
 export function snapshot(page) {

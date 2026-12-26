@@ -1342,16 +1342,22 @@ Dans l'onglet Données :
   suivie de sa provenance),
   durée de visite (vide : durée estimée du type de l'étape),
   journée (logs datés du mauvais jour), « Exclure du parcours » ;
-- **« Poser un lieu ou une base sur la carte »** attend un clic sur la carte
-  (Échap annule ; un point provisoire cerclé de pointillés marque l'endroit
-  tant que le formulaire est ouvert), puis un petit formulaire : type, nom,
-  journée, heure facultative, catégorie (parking, repas, point de vue,
-  hébergement, ravitaillement, personnalisée à icône libre), et pour une
-  base son rôle (départ et retour, ou une seule extrémité — partir d'un
-  hôtel, dormir ailleurs) ;
-- **« Ajouter une géocache »** (`#btnParcoursAddCache`) ouvre le même
-  formulaire, type « Géocache trouvée » choisi, **sans position** : voir
-  « Géocache ajoutée à la main » ci-dessous ;
+- **le menu « Ajouter »** de la barre d'outils regroupe les trois créations
+  (les entrées gardent les ids des anciens boutons, dont
+  `#btnParcoursAddCache`) :
+  - **« Poser un lieu ou une base sur la carte »** attend un clic sur la
+    carte (Échap annule ; un point provisoire cerclé de pointillés marque
+    l'endroit tant que le formulaire est ouvert), puis un petit formulaire :
+    type, nom, journée, heure facultative, catégorie (parking, repas, point
+    de vue, hébergement, ravitaillement, personnalisée à icône libre), et
+    pour une base son rôle (départ et retour, ou une seule extrémité —
+    partir d'un hôtel, dormir ailleurs) ;
+  - **« Ajouter une géocache »** ouvre le même formulaire, type « Géocache
+    trouvée » choisi, **sans position** : voir « Géocache ajoutée à la main »
+    ci-dessous ;
+  - **« Parking »** ouvre ce formulaire en mode lieu, catégorie parking
+    déjà choisie, et propose les parkings indiqués dans les fiches de la
+    journée ;
 - **la recherche** (champ de la barre des étapes) filtre la liste sur le
   nom, le code GC, la clé ou l'adventure d'une Lab — casse et accents
   ignorés, frappe temporisée. Une journée sans résultat disparaît ; les
@@ -1406,14 +1412,17 @@ Dans l'onglet Données :
 - **le menu « ⋯ »** de la barre d'outils regroupe les actions secondaires :
   « Tout sélectionner », « Tout plier / Tout déplier », « Exporter GPX » et
   « Réinitialiser les ajustements » — ce dernier masqué (son `<li>`) tant
-  qu'il n'y a pas d'ajustement. Annuler / Rétablir et « Poser un lieu »
-  restent dans la barre.
+  qu'il n'y a pas d'ajustement. Annuler / Rétablir, « Ajouter », le mode
+  des trajets courts et la recherche restent dans la barre.
 
 Le résumé d'en-tête rappelle aussi l'état d'enrichissement du parcours
 ouvert, suffixé par « · » : photos et traces posées, itinéraires calculés
 (`itinéraires done/total`, quand l'option « Suivre les routes » est active)
 et caches jamais relues — ce dernier relevé à la cadence de la collecte
-(~4 s), le résumé au prochain rendu de la liste.
+(~4 s), le résumé au prochain rendu de la liste. L'icône d'information au
+bout du résumé remplace l'ancienne note en ligne : son infobulle rappelle la
+provenance de l'ordre et des heures reconstruits (« ≈ » : heure estimée) et
+l'astuce de sélection multiple (Ctrl/Maj + clic).
 
 **Agir depuis la carte** (au repos, depuis le 2026-11-20 ; rien pendant une
 lecture, même en pause) :

@@ -8,6 +8,7 @@ import { expect, test } from './base-test.mjs';
 import {
   cleanUp,
   clearLogs,
+  clickAdd,
   collectErrors,
   createWeekend,
   deleteAllParcours,
@@ -401,7 +402,7 @@ test('poser une base d’un clic sur la carte : départ et retour de chaque jour
   await openReady(page);
   let state = await snapshot(page);
 
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   await expect(page.locator('#parcoursPlaceHint')).toBeVisible();
   await expect.poll(async () => (await snapshot(page)).picking).toBe(true);
   const map = page.locator('#map');
@@ -448,7 +449,7 @@ test('poser un lieu : le point provisoire reste affiché jusqu’à la validatio
 
   // Clic sur la carte : le point provisoire paraît tant que le formulaire
   // est ouvert — le clic n'est pas resté sans effet.
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   const box = await page.locator('#map').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const form = page.locator('#parcoursPlaceForm');
@@ -465,7 +466,7 @@ test('poser un lieu : le point provisoire reste affiché jusqu’à la validatio
   expect(state.places).toEqual([]);
 
   // Validation : le provisoire laisse la place au vrai point.
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(form).toBeVisible();
   await form.locator('#parcoursPlaceName').fill('Point de vue');
@@ -485,7 +486,7 @@ test('catégories de lieux : icône choisie, icône libre pour « personnalisée
 
   // Pose d'un lieu « parking » par le formulaire : la ligne prend l'icône
   // et le détail de la catégorie.
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   const box = await page.locator('#map').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const form = page.locator('#parcoursPlaceForm');
@@ -539,7 +540,7 @@ test('bases à rôles : partir d’un hôtel, dormir au camping', async ({ page,
   }
 
   // Le formulaire de pose propose le rôle pour une base seulement.
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   const box = await page.locator('#map').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const form = page.locator('#parcoursPlaceForm');
@@ -699,7 +700,7 @@ test('annuler / rétablir : création et suppression de lieu', async ({ page, re
   await expect(undo).toBeDisabled();
 
   // Création par le formulaire : avec une heure, le lieu devient une étape.
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   const box = await page.locator('#map').boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const form = page.locator('#parcoursPlaceForm');
@@ -765,7 +766,7 @@ test('annuler / rétablir : création et suppression de lieu', async ({ page, re
   // Une écriture refusée n'ajoute pas d'entrée d'historique.
   const depth = state.undoDepth;
   await page.route('**/api/parcours/*/places', (route) => route.abort());
-  await page.locator('#btnParcoursAddPlace').click();
+  await clickAdd(page, '#btnParcoursAddPlace');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(form).toBeVisible();
   await form.locator('#parcoursPlaceName').fill('Refusé');

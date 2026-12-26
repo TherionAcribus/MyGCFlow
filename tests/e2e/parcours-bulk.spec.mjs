@@ -45,7 +45,13 @@ async function adjusted(page, revision) {
 test('sélection : Ctrl+clic, Maj+clic, halo sur la carte, clic simple et Échap', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);
-  await expect(page.locator('#parcoursStopsSelectHint')).toBeVisible();
+  // L'astuce de sélection ne prend plus de ligne : elle est dans le title
+  // de l'icône d'information du résumé.
+  await expect(page.locator('#parcoursStopsSelectHint')).toHaveCount(0);
+  const orderInfo = page.locator('#parcoursOrderInfo');
+  await expect(orderInfo).toBeVisible();
+  await expect(orderInfo).toHaveAttribute('title', /Ordre et heures reconstruits/);
+  await expect(orderInfo).toHaveAttribute('title', /Ctrl\+clic ou Maj\+clic/);
   await expect(bulk(page)).toBeHidden();
 
   // Ctrl+clic : une étape, sans ouvrir son panneau.
@@ -55,7 +61,6 @@ test('sélection : Ctrl+clic, Maj+clic, halo sur la carte, clic simple et Échap
   expect((await snapshot(page)).editKey).toBeNull();
   await expect(bulk(page)).toBeVisible();
   await expect(bulk(page).locator('.parcours-bulk-count')).toHaveText('1 étape sélectionnée');
-  await expect(page.locator('#parcoursStopsSelectHint')).toBeHidden();
 
   // Maj+clic : la plage, d'une journée à l'autre.
   await text(page, 'GCPAR04').click({ modifiers: ['Shift'] });
