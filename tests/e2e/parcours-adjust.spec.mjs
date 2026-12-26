@@ -286,6 +286,25 @@ test('épingler une heure, changer de journée, exclure puis réintégrer', asyn
   expect(errors).toEqual([]);
 });
 
+test('l’Entrée dans le champ Heure épingle l’heure', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+
+  // Comme dans la bulle de la carte : valider le champ à l'Entrée épingle,
+  // sans cliquer « Épingler ».
+  await row(page, 'GCPAR01').locator('.parcours-stop-text').click();
+  const panel = page.locator('.parcours-stop-edit[data-edit-key="GCPAR01"]');
+  await panel.locator('.parcours-edit-time').fill('15:40');
+  await panel.locator('.parcours-edit-time').press('Enter');
+  state = await adjusted(page, state.adjustmentRevision);
+  const day1 = state.days[0];
+  expect(day1.times[day1.keys.indexOf('GCPAR01')]).toBe('15:40');
+  expect(day1.reasons[day1.keys.indexOf('GCPAR01')]).toBe('pinned');
+  await expect(row(page, 'GCPAR01').locator('.parcours-stop-time')).toHaveText('15:40');
+  expect(errors).toEqual([]);
+});
+
 test('ajustement en vol : la réponse d’un autre parcours n’écrase pas celui ouvert', async ({ page, request }) => {
   const errors = collectErrors(page);
   // Deuxième parcours, une journée : il partage GCPAR01 avec le premier.

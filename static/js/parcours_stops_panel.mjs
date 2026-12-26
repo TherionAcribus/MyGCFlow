@@ -2251,6 +2251,11 @@ export function createStopsPanel(deps) {
             const pin = button('btn btn-sm btn-outline-primary parcours-edit-pin', 'ti-pin', t('Épingler cette heure'),
                 { text: t('Épingler') });
             pin.addEventListener('click', () => deps.pinStopTime(stop, input.value));
+            // Entrée dans le champ = clic « Épingler », comme dans la bulle
+            // de la carte et pour les champs Nom et Code GC du panneau.
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') pin.click();
+            });
             row.append(label, input, pin);
             if (pinned) {
                 const unpin = button('btn btn-sm btn-link parcours-edit-unpin', 'ti-x', t('Retirer l’heure épinglée'),

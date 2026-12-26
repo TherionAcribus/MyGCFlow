@@ -1338,7 +1338,8 @@ Dans l'onglet Données :
 - **les flèches** d'une étape et **le glisser-déposer** dans sa journée
   fixent l'ordre de la journée : un rang pour chacune de ses étapes ;
 - **un clic sur une étape** ouvre son panneau : heure épinglée (« Épingler »
-  / « Retirer » ; une heure estimée y est suivie de sa provenance),
+  / « Retirer », ou l'Entrée dans le champ ; une heure estimée y est
+  suivie de sa provenance),
   durée de visite (vide : durée estimée du type de l'étape),
   journée (logs datés du mauvais jour), « Exclure du parcours » ;
 - **« Poser un lieu ou une base sur la carte »** attend un clic sur la carte
@@ -1420,7 +1421,7 @@ lecture, même en pause) :
   mapgl.js, remplie par le crochet moteur `popupAt` avant les points du
   thème) — numéro et nom, heure et détail (sans la provenance de l'heure,
   depuis le 2026-11-28), champ d'heure et
-  « Épingler » (« Retirer » si épinglée), « Exclure » (étape comptée) ou
+  « Épingler » (« Retirer » si épinglée ; l'Entrée dans le champ épingle), « Exclure » (étape comptée) ou
   « Supprimer » (lieu, base : avec confirmation), « Déplacer » (étape
   comptée, lieu, base), « Détails » (le panneau de l'onglet Données). La
   ligne de la liste est amenée en vue ; chaque geste ferme la bulle, comme
