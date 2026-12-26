@@ -1084,6 +1084,105 @@ export function createStopsPanel(deps) {
         return changes;
     }
 
+    // Flèches Monter/Descendre d'une étape seule, alignées sur le
+    // glisser-déposer : un simple échange de rangs est sans effet au bord
+    // d'une boucle déclarée (enforceLoopBlocks recompose le bloc). Un cran
+    // franchit donc la frontière du bloc :
+    //  - dernière membre ↓ : sort de la boucle, juste sous le bloc ;
+    //    première membre ↑ : sort, juste au-dessus du parking ;
+    //  - étape juste au-dessus du parking ↓ : devient première membre ;
+    //    étape juste sous le bloc ↑ : devient dernière membre — sauf boucle
+    //    repliée ou étape qui ne peut pas être membre (lieu, parking) : elle
+    //    saute le bloc entier ;
+    //  - parking d'ouverture : le bloc entier passe l'étape voisine.
+    // Retourne { keys, loops } pour reorderDay, ou null (rien à faire :
+    // bouton grisé).
+    function arrowMove(day, key, delta) {
+        const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
+        const from = keys.indexOf(key);
+        if (from < 0) return null;
+        const stop = day.stops.find((item) => item.key === key);
+        const loopPlace = (group) => {
+            const parking = day.stops[group.startIndex];
+            const place = parking?.placeId != null ? deps.placeOf(parking) : null;
+            return place?.loop && Array.isArray(place.loop.keys) ? place : null;
+        };
+        const groups = loopGroupsOfDay(day).filter((group) => group.explicit && loopPlace(group));
+        const withKeys = (place, list) => ({ id: place.id, loop: list.length ? { ...place.loop, keys: list } : null });
+        const moveTo = (at) => {
+            const out = keys.filter((k) => k !== key);
+            out.splice(at, 0, key);
+            return out;
+        };
+        const swap = () => {
+            const to = from + delta;
+            if (to < 0 || to >= keys.length) return null;
+            const out = [...keys];
+            out.splice(to, 0, out.splice(from, 1)[0]);
+            return out;
+        };
+        const plain = () => {
+            const out = swap();
+            return out ? { keys: out, loops: [] } : null;
+        };
+
+        const headed = groups.find((group) => group.parkingKey === key);
+        if (headed) {
+            const block = new Set([key, ...headed.keys]);
+            const positions = keys.map((k, i) => (block.has(k) ? i : -1)).filter((i) => i >= 0);
+            const first = Math.min(...positions);
+            const last = Math.max(...positions);
+            const out = [...keys];
+            if (delta < 0) {
+                if (first === 0) return null;
+                const [above] = out.splice(first - 1, 1);
+                out.splice(last, 0, above);
+            } else {
+                if (last === keys.length - 1) return null;
+                const [below] = out.splice(last + 1, 1);
+                out.splice(first, 0, below);
+            }
+            return { keys: out, loops: [] };
+        }
+
+        const own = groups.find((group) => group.keys.includes(key));
+        if (own) {
+            const place = loopPlace(own);
+            const rest = place.loop.keys.filter((k) => k !== key);
+            const pos = own.keys.indexOf(key);
+            if (delta > 0 && pos === own.keys.length - 1) return { keys, loops: [withKeys(place, rest)] };
+            if (delta < 0 && pos === 0) {
+                const out = swap();
+                return out ? { keys: out, loops: [withKeys(place, rest)] } : null;
+            }
+            return plain();
+        }
+
+        const joins = !!stop && isCountedStop(stop) && !isParkingStop(stop);
+        if (delta > 0) {
+            const group = groups.find((item) => item.parkingKey === keys[from + 1]);
+            if (group) {
+                const place = loopPlace(group);
+                if (joins && !collapsedLoops.has(group.parkingKey)) {
+                    return { keys: swap(), loops: [withKeys(place, [...place.loop.keys, key])] };
+                }
+                const block = new Set([group.parkingKey, ...group.keys]);
+                const last = Math.max(...keys.map((k, i) => (block.has(k) ? i : -1)));
+                return { keys: moveTo(last), loops: [] };
+            }
+        } else {
+            const group = groups.find((item) => item.keys[item.keys.length - 1] === keys[from - 1]);
+            if (group) {
+                const place = loopPlace(group);
+                if (joins && !collapsedLoops.has(group.parkingKey)) {
+                    return { keys, loops: [withKeys(place, [...place.loop.keys, key])] };
+                }
+                return { keys: moveTo(keys.indexOf(group.parkingKey)), loops: [] };
+            }
+        }
+        return plain();
+    }
+
     // Groupe que déplace un geste sur l'étape `key` : toute la sélection si
     // elle en fait partie (et compte plusieurs étapes), sinon l'étape seule.
     function groupOf(key) {
@@ -1602,12 +1701,18 @@ export function createStopsPanel(deps) {
             const grouped = selectedKeys.size > 1 && selectedKeys.has(stop.key);
             const up = button('btn btn-sm btn-ghost-secondary parcours-stop-up', 'ti-arrow-up',
                 grouped ? t('Monter les étapes sélectionnées') : t('Monter'));
-            up.disabled = grouped ? !canShift.up : position === 0;
-            up.addEventListener('click', () => (grouped ? moveSelection(-1) : deps.moveStop(day, stop.key, -1)));
+            // Étape seule : un cran peut faire entrer ou sortir l'étape
+            // d'une boucle déclarée (arrowMove) — même logique que le dépôt.
+            const arrow = (delta) => {
+                const move = arrowMove(day, stop.key, delta);
+                if (move) deps.reorderDay(move.keys, { loops: move.loops });
+            };
+            up.disabled = grouped ? !canShift.up : !arrowMove(day, stop.key, -1);
+            up.addEventListener('click', () => (grouped ? moveSelection(-1) : arrow(-1)));
             const down = button('btn btn-sm btn-ghost-secondary parcours-stop-down', 'ti-arrow-down',
                 grouped ? t('Descendre les étapes sélectionnées') : t('Descendre'));
-            down.disabled = grouped ? !canShift.down : position === movable.length - 1;
-            down.addEventListener('click', () => (grouped ? moveSelection(1) : deps.moveStop(day, stop.key, 1)));
+            down.disabled = grouped ? !canShift.down : !arrowMove(day, stop.key, 1);
+            down.addEventListener('click', () => (grouped ? moveSelection(1) : arrow(1)));
             actions.append(up, down);
             // Poignée de glisser-déposer (Pointer Events, cf. bindDrag) :
             // décorative — le clavier réordonne par les flèches et la liste

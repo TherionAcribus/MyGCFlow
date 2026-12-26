@@ -261,3 +261,53 @@ test('glisser une cache dans une boucle l’y ajoute, l’en sortir l’en retir
   await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
   expect(errors).toEqual([]);
 });
+
+// Flèches Monter/Descendre alignées sur le glisser-déposer : un cran
+// franchit la frontière d'une boucle déclarée (entrée ou sortie), et le
+// parking d'ouverture emmène tout son bloc.
+test('flèches : entrer dans une boucle, en sortir, déplacer le bloc par son parking', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, place, placeKey } = await createExplicitLoop(page);
+  const back = `${placeKey}:back`;
+  expect(state.days[0].keys).toEqual(['GCPAR03', placeKey, 'GCPAR01', 'GCPAR02', back]);
+  // La sélection qui a créé la boucle ferait bouger les deux membres
+  // ensemble : Échap dans la liste la vide.
+  await text(page, 'GCPAR01').focus();
+  await page.keyboard.press('Escape');
+  await expect(bulk(page)).toBeHidden();
+  const loopKeys = async () => (await snapshot(page)).places.find((p) => p.id === place.id).loop?.keys || [];
+  const dayKeys = async () => (await snapshot(page)).days[0].keys;
+  const arrow = async (key, direction) => {
+    await row(page, key).hover();
+    const button = row(page, key).locator(`.parcours-stop-${direction}`);
+    await expect(button).toBeEnabled();
+    await button.click();
+  };
+
+  // Juste au-dessus du parking, ↓ : première membre.
+  await arrow('GCPAR03', 'down');
+  await expect.poll(dayKeys).toEqual([placeKey, 'GCPAR03', 'GCPAR01', 'GCPAR02', back]);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+
+  // Première membre, ↑ : sort au-dessus du parking.
+  await arrow('GCPAR03', 'up');
+  await expect.poll(dayKeys).toEqual(['GCPAR03', placeKey, 'GCPAR01', 'GCPAR02', back]);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02']);
+
+  // Dernière membre (et dernière étape de la journée), ↓ : sort sous le
+  // bloc — le bouton n'est plus grisé.
+  await arrow('GCPAR02', 'down');
+  await expect.poll(dayKeys).toEqual(['GCPAR03', placeKey, 'GCPAR01', back, 'GCPAR02']);
+  await expect.poll(loopKeys).toEqual(['GCPAR01']);
+
+  // Juste sous le bloc, ↑ : redevient dernière membre.
+  await arrow('GCPAR02', 'up');
+  await expect.poll(dayKeys).toEqual(['GCPAR03', placeKey, 'GCPAR01', 'GCPAR02', back]);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02']);
+
+  // Parking d'ouverture, ↑ : le bloc entier passe au-dessus de GCPAR03.
+  await arrow(placeKey, 'up');
+  await expect.poll(dayKeys).toEqual([placeKey, 'GCPAR01', 'GCPAR02', back, 'GCPAR03']);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02']);
+  expect(errors).toEqual([]);
+});

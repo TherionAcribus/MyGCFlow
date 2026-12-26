@@ -920,8 +920,15 @@ Autres repères :
   `inputs.places` en mémoire AVANT la reconstruction (sinon le geste
   s'affiche expulsé le temps du PATCH du lieu), entrée d'historique
   composite `{ overrides, loops }` de parcours_adjust.mjs (`save(patches,
-  { loops })`, un seul Annuler). Les boutons monter/descendre ne touchent
-  pas aux boucles : une membre en bord de bloc n'en sort pas par eux.
+  { loops })`, un seul Annuler). Flèches Monter/Descendre d'une étape
+  seule alignées (`arrowMove`, même panneau) : un cran franchit la
+  frontière du bloc (entrée/sortie, saut du bloc replié), le parking
+  d'ouverture emmène son bloc ; le grisé des boutons suit `arrowMove`
+  (une dernière membre en fin de journée peut encore descendre). Les
+  flèches d'une SÉLECTION (`selectionShift`) restent un échange de rangs
+  ignorant les boucles. En spec, vider la sélection (Échap dans la liste)
+  après `createExplicitLoop`, sinon les flèches des membres sont celles
+  de la sélection.
   Apparence des étapes et du trait (`points.parcours_style`, thème) : un
   spec la règle par l'onglet Style ou en mémoire — rien à remettre ; relevés
   `style`, `stopStyles` (numéro, couleur, rayon de chaque pastille ;

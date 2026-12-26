@@ -1625,8 +1625,20 @@ pas concernées (aucune clé déclarée). Les boucles sont posées dans les lieu
 en mémoire AVANT la reconstruction du geste (pas d'aller-retour où la cache
 serait expulsée), puis envoyées (`PATCH …/places/<id>`) et relues ; ordre et
 appartenance forment UNE entrée d'historique (`{ overrides, loops }`,
-parcours_adjust.mjs) — un seul Annuler. Spec : dernier test de
-`parcours-loops-ui.spec.mjs`.
+parcours_adjust.mjs) — un seul Annuler. Spec : test « glisser une cache
+dans une boucle… » de `parcours-loops-ui.spec.mjs`.
+
+Les flèches **Monter / Descendre** d'une étape seule suivent la même logique
+(`arrowMove`) : un échange de rangs étant sans effet au bord d'un bloc, un
+cran franchit la frontière. Dernière membre ↓ : sort sous le bloc ;
+première membre ↑ : sort au-dessus du parking ; étape juste au-dessus du
+parking ↓ : devient première membre ; étape juste sous le bloc ↑ : devient
+dernière membre — boucle repliée, lieu ou parking : saute le bloc entier.
+Les flèches du parking d'ouverture déplacent tout le bloc d'un cran. Le
+grisé suit le même calcul (une dernière membre en fin de journée peut
+descendre, sortie de boucle). Les flèches d'une sélection de plusieurs
+étapes restent un simple échange de rangs. Spec : test « flèches… » du même
+fichier.
 
 Le menu « ⋯ » de l'en-tête propose :
 - **Lire uniquement cette boucle** : lecture bornée — départ au quantum du
