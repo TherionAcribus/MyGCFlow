@@ -276,7 +276,7 @@ export function dayDiagnostic(day) {
         parts.push(t('logs saisis dans le désordre (trajet ×${ratio}) : ordre géographique',
             { ratio: d.logRatio.toLocaleString(pageLocale(), { maximumFractionDigits: 1 }) }));
     }
-    if (d.anchors > 0) parts.push(t('${n} heures sûres', { n: d.anchors }));
+    if (d.anchors > 0) parts.push(d.anchors === 1 ? t('1 heure sûre') : t('${n} heures sûres', { n: d.anchors }));
     if (d.compressed) parts.push(t('horaire comprimé'));
     if (d.clockBacktrack) parts.push(t('ordre contraire aux heures sûres : l’heure recule'));
     return parts.join(' · ');
