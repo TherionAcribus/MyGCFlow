@@ -1373,8 +1373,9 @@ Autres repères :
   plafond calculé et couverture des sondes. Attention au zoom automatique
   en test : la caméra recule vers 12.4 sur les trajets rapides de la
   fixture, la portée caméra passe de ~3 km à ~12-19 km.
-  Réglages non repris par la 3D (points vectoriels, couleurs par type de
-  cache, effets animés à l'arrivée des mises en avant) : signalement au
+  Réglages non repris par la 3D (couleurs par type de cache — les points
+  vectoriels le sont depuis le 2026-12-26, images `v-…` de
+  survol3d_map.js, relevé `view3d.vectors` —, effets animés à l'arrivée des mises en avant) : signalement au
   point d'usage plutôt que blocage (audit 2.5) — pastille « 2D » à même
   le libellé (`.p3d-2d-badge`, purement CSS sur la classe
   `parcours-view-3d` que syncButton pose sur `<body>`, avec infobulle) ;

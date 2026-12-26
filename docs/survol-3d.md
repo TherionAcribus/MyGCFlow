@@ -162,7 +162,11 @@ parcours est rendu aux « Icônes des caches » — la case du sprite du thème
 (jeu et taille d'icône compris), découpée une fois et cuite en image de
 calque, avec le numéro en petite pastille en haut à droite comme la 2D ;
 le jeu « smiley » ramène tout à la trouvaille, les lieux et les bases
-restent des pastilles. Les numéros, la taille, les couleurs par nature ou
+restent des pastilles. En « Points vectoriels », chaque cache est la forme
+du thème (cercle ou triangle, taille, remplissage et contour — fixes ou aux
+couleurs GC du type, `themeVectorLook` de survol3d_route.mjs, mêmes règles
+que `buildPointStyle`), cuite en image avec le numéro en petite pastille à
+côté, comme la 2D ; lieux et bases restent des pastilles. Les numéros, la taille, les couleurs par nature ou
 par journée et la pastille creuse des DNF sont repris. Le trait parcouru
 suit le thème
 (couleurs, épaisseur — × 1,5, soit 4,5 px pour le défaut 3 —, opacité) et la
@@ -200,12 +204,12 @@ symbole sur rond blanc en haut à gauche, halo en lueur ou anneau net,
 agrandissement de la pastille — cuits dans l'image de l'étape, au repos
 comme en lecture. Les effets animés à l'arrivée de la tête (envol de
 symboles, étincelles, onde, pulsation, tremblement) restent propres à la 2D,
-comme l'apparence en points vectoriels et les couleurs par type de cache.
+comme les couleurs par type de cache.
 Les onglets Style › Points et Style › Trajet le signalent en vue 3D, sans
 désactiver ces réglages : ils continuent de régler la vue 2D et sa vidéo.
 Au-delà des notes de bloc, chaque commande concernée porte le temps de la
-vue un marqueur « 2D » à même son libellé (points vectoriels, effet à
-l'arrivée des mises en avant) — l'option « Par type de cache », qui ne
+vue un marqueur « 2D » à même son libellé (effet à l'arrivée des mises
+en avant) — l'option « Par type de cache », qui ne
 peut pas être marquée dans une liste déroulante, porte la mention dans son
 texte.
 
