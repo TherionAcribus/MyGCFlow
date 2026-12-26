@@ -4662,25 +4662,26 @@ body[data-mode="parcours"] .rhythm-rate-field {
    une longue journée, il reste visible (comportement de liste groupée) et
    l'en-tête de la journée suivante le pousse vers le haut en arrivant. Le
    sticky se joue à l'intérieur de la section de sa journée — il ne peut pas
-   dépasser son bas, d'où la poussée naturelle. Le `top` le décale de la
-   hauteur de la barre d'actions groupées (--parcours-bulk-h, écrite sur
-   #parcoursStops par parcours_stops_panel.mjs) : en mode large, où tout
-   défile dans le même flux, cette barre sticky (z-index 3, d'où 2 ici)
-   recouvrirait sinon l'en-tête collé. Le z-index ne suffirait pas sans fond
-   opaque : les lignes défileraient sous le texte. Enfin la marge du bas
-   devient du padding — une marge laisserait voir passer les lignes dans
-   l'interstice sous la bordure quand l'en-tête est collé ; le bloc garde la
-   même hauteur totale (0.15 + 0.25 = 0.4rem), la bordure descend au bord.
-   Limitation connue du mode large (relevée dans docs/parcours.md) : tout
-   défile alors dans #tabsPanel, dont #panelToolbar (sticky, z-index 1020)
-   occupe le haut du scrollport — un en-tête collé à `top: 0` (sans
-   sélection) passe derrière elle, et la barre d'actions groupées y est
-   elle-même masquée quand elle colle (constat préexistant à ce collage) ;
-   le décalage --parcours-bulk-h reste exact géométriquement. Le mode
-   étroit, disposition par défaut, n'est pas concerné. */
+   dépasser son bas, d'où la poussée naturelle. En mode large, tout défile
+   dans #tabsPanel, dont deux éléments sticky occupent le haut au-dessus de
+   l'en-tête : #panelToolbar (barre d'onglets, z-index 1020), toujours
+   présente, et la barre d'actions groupées (z-index 3, d'où 2 ici) quand
+   une sélection est en cours. Le `top` décale donc l'en-tête des deux
+   hauteurs mesurées — --parcours-toolbar-h + --parcours-bulk-h, écrites
+   sur #parcoursAreaStops par le ResizeObserver de parcours_stops_panel.mjs
+   (la hauteur de la toolbar varie avec le flex-wrap de ses boutons : elle
+   se mesure, ne se devine pas ; barre masquée → --parcours-bulk-h à 0 et
+   l'en-tête colle directement sous la toolbar). Le z-index ne suffirait
+   pas sans fond opaque : les lignes défileraient sous le texte. Enfin la
+   marge du bas devient du padding — une marge laisserait voir passer les
+   lignes dans l'interstice sous la bordure quand l'en-tête est collé ; le
+   bloc garde la même hauteur totale (0.15 + 0.25 = 0.4rem), la bordure
+   descend au bord. Le mode étroit, disposition par défaut, n'est pas
+   concerné par ces décalages (surcharges ci-dessous) : la liste y défile
+   en interne et la toolbar comme la barre sont hors de cette zone. */
 .parcours-day > .d-flex:first-child {
     position: sticky;
-    top: var(--parcours-bulk-h, 0px);
+    top: calc(var(--parcours-toolbar-h, 0px) + var(--parcours-bulk-h, 0px));
     z-index: 2;
     padding-bottom: 0.4rem;
     margin-bottom: 0;
@@ -4703,12 +4704,13 @@ body[data-mode="parcours"] .rhythm-rate-field {
    markPlaying/applyPicked/openDetails) : sans cette marge elle passerait
    sous l'en-tête collé de sa journée. Valeur approchée — une marge de
    confort, pas une mesure exacte : 2.2rem ≈ hauteur de l'en-tête, majorée
-   de la barre d'actions groupées en mode large (même décalage que son
-   `top`). En étroit la barre est hors du défilement : 2.2rem seul. */
+   en mode large des deux décalages du `top` des en-têtes (toolbar mesurée
+   et barre d'actions groupées). En étroit la toolbar comme la barre sont
+   hors du défilement interne : 2.2rem seul. */
 .parcours-stop,
 .parcours-leg,
 .parcours-stop-edit {
-    scroll-margin-top: calc(var(--parcours-bulk-h, 0px) + 2.2rem);
+    scroll-margin-top: calc(var(--parcours-toolbar-h, 0px) + var(--parcours-bulk-h, 0px) + 2.2rem);
 }
 @media (max-width: 991.98px) {
     .parcours-stop,
@@ -5112,7 +5114,12 @@ body[data-mode="parcours"] .rhythm-rate-field {
 
 /* Barre des étapes sélectionnées. Pas de d-flex dans le gabarit : elle est
    masquée par `hidden` (AGENTS.md). Collée en haut de la zone qui défile,
-   pour rester sous la main en descendant une longue liste. */
+   pour rester sous la main en descendant une longue liste. Son scrollport
+   sticky est #tabsPanel dans tous les modes (elle est hors du défilement
+   interne de #parcoursStops), dont #panelToolbar (sticky, z-index 1020)
+   occupe le haut : le `top` la décale de la hauteur mesurée de la toolbar
+   (--parcours-toolbar-h, écrite par parcours_stops_panel.mjs), sans quoi
+   elle collerait derrière elle. */
 .parcours-stops-bulk {
     display: flex;
     align-items: center;
@@ -5121,7 +5128,7 @@ body[data-mode="parcours"] .rhythm-rate-field {
     padding: 0.4rem 0.6rem;
     border-radius: 6px;
     position: sticky;
-    top: 0;
+    top: var(--parcours-toolbar-h, 0px);
     z-index: 3;
     /* Teinte posée sur un fond opaque : la liste ne se lit pas au travers
        en défilant. */

@@ -2,8 +2,10 @@
 // en haut de la zone de défilement pendant qu'on fait défiler sa journée,
 // et l'en-tête de la journée suivante le pousse en arrivant (liste groupée,
 // `.parcours-day > .d-flex:first-child` en position sticky —
-// ui_improvements.css). En mode large, il est décalé de la hauteur de la
-// barre d'actions groupées (--parcours-bulk-h, parcours_stops_panel.mjs).
+// ui_improvements.css). En mode large, tout défile dans #tabsPanel dont la
+// barre d'onglets #panelToolbar (sticky) occupe le haut : en-têtes et barre
+// d'actions groupées collent sous elle, décalés des hauteurs mesurées
+// (--parcours-toolbar-h et --parcours-bulk-h, parcours_stops_panel.mjs).
 //
 // Parcours généré : 8 journées × 12 trouvailles, assez long pour défiler
 // (même générateur que parcours-stops-scroll.spec.mjs). Les défilements
@@ -186,7 +188,30 @@ test('barre de sélection : --parcours-bulk-h câblée, en-tête toujours collé
     .toBe('0px');
 });
 
-test('mode large : l’en-tête colle aussi, décalé de la barre de sélection', async ({ page, request }) => {
+// Relevé groupé des pièces sticky du mode large, en coordonnées viewport :
+// barre d'onglets (#panelToolbar), barre de sélection et en-tête de la
+// journée `date`. C'est leur empilement exact — et non la seule géométrie
+// du scrollport — qui prouve que rien ne colle derrière la toolbar.
+function chainMeasure(page, date) {
+  return page.evaluate((d) => {
+    const header = document.querySelector(`.parcours-day[data-date="${d}"] > .d-flex:first-child`);
+    const toolbar = document.getElementById('panelToolbar');
+    const bar = document.getElementById('parcoursStopsBulk');
+    if (!header || !toolbar || !bar) return null;
+    const hr = header.getBoundingClientRect();
+    const tr = toolbar.getBoundingClientRect();
+    const br = bar.getBoundingClientRect();
+    return {
+      headerTop: hr.top, headerBottom: hr.bottom, headerHeight: hr.height,
+      toolbarBottom: tr.bottom, toolbarHeight: tr.height,
+      barTop: br.top, barBottom: br.bottom, barHeight: br.height,
+      barMarginBottom: parseFloat(getComputedStyle(bar).marginBottom) || 0,
+      barVisible: bar.offsetHeight > 0,
+    };
+  }, date);
+}
+
+test('mode large : en-tête et barre de sélection collés sous la toolbar', async ({ page, request }) => {
   test.setTimeout(180_000);
   // Sort du mode panneau latéral (le défaut à cette largeur) : disposition
   // en bandeau persistée avant le chargement — la liste ne défile alors plus
@@ -213,31 +238,43 @@ test('mode large : l’en-tête colle aussi, décalé de la barre de sélection'
   expect(layout.stopsInternal).toBe(false);
   expect(layout.panelCanScroll).toBe(true);
 
-  // La barre de sélection visible : elle colle en haut du flux (z-index 3)
-  // et les en-têtes doivent se décaler de sa hauteur.
-  const text = (key) => page.locator(`.parcours-stop[data-stop-key="${key}"] .parcours-stop-text`);
-  await text(code(0)).click({ modifiers: ['Control'] });
-  await text(code(1)).click({ modifiers: ['Control'] });
-  await expect(page.locator('#parcoursStopsBulk')).toBeVisible();
-  const bulkHeight = await page.evaluate(() => {
-    const bar = document.getElementById('parcoursStopsBulk');
-    return bar.offsetHeight + (parseFloat(getComputedStyle(bar).marginBottom) || 0);
-  });
-  expect(bulkHeight).toBeGreaterThan(10);
+  // La hauteur de la toolbar est mesurée et publiée (non nulle : elle est
+  // visible en mode large) — le correctif repose sur cette variable.
+  await expect.poll(async () => page.evaluate(
+    () => getComputedStyle(document.getElementById('parcoursAreaStops')).getPropertyValue('--parcours-toolbar-h').trim()))
+    .toMatch(/^([1-9]\d*)(\.\d+)?px$/);
 
-  // Dans la journée d'index 3 : l'en-tête colle, décalé de la hauteur de la
-  // barre sous le haut du scrollport (le panneau d'onglets, en mode large).
+  // SANS sélection : en défilant, l'en-tête colle avec son haut exactement
+  // au bas de la toolbar — visible sous elle. Sans le correctif il collerait
+  // au haut du scrollport, masqué derrière la toolbar (z-index 1020).
   await scrollRowToOffset(page, DAY3, 6, 160);
   const stuck = await headerMeasure(page, DAY3);
   expect(stuck).not.toBeNull();
   expect(stuck.scrollerId).toBe('tabsPanel');
-  expect(Math.abs(stuck.offset - bulkHeight)).toBeLessThanOrEqual(3);
+  const sans = await chainMeasure(page, DAY3);
+  expect(sans).not.toBeNull();
+  expect(sans.barVisible).toBe(false);
+  expect(Math.abs(sans.headerTop - sans.toolbarBottom)).toBeLessThanOrEqual(2);
 
-  // La barre, elle, est collée tout en haut du flux.
-  const bulkTop = await page.evaluate(() => {
-    const bar = document.getElementById('parcoursStopsBulk');
-    const panel = document.getElementById('tabsPanel');
-    return bar.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-  });
-  expect(Math.abs(bulkTop)).toBeLessThanOrEqual(3);
+  // AVEC sélection (Ctrl+clic sur deux lignes) : la barre d'actions groupées
+  // apparaît — sa hauteur rejoint le décalage via --parcours-bulk-h.
+  const text = (key) => page.locator(`.parcours-stop[data-stop-key="${key}"] .parcours-stop-text`);
+  await text(code(0)).click({ modifiers: ['Control'] });
+  await text(code(1)).click({ modifiers: ['Control'] });
+  await expect(page.locator('#parcoursStopsBulk')).toBeVisible();
+  await expect.poll(async () => page.evaluate(
+    () => getComputedStyle(document.getElementById('parcoursAreaStops')).getPropertyValue('--parcours-bulk-h').trim()))
+    .toMatch(/^([1-9]\d*)(\.\d+)?px$/);
+
+  // En défilant dans la journée d'index 3 : la barre colle avec son haut au
+  // bas de la toolbar, et l'en-tête colle sous la barre — chaîne ordonnée
+  // toolbar < barre < en-tête, la marge de la barre comptant dans
+  // --parcours-bulk-h (l'en-tête est au bas de la barre + cette marge).
+  await scrollRowToOffset(page, DAY3, 6, 200);
+  const avec = await chainMeasure(page, DAY3);
+  expect(avec).not.toBeNull();
+  expect(avec.barVisible).toBe(true);
+  expect(Math.abs(avec.barTop - avec.toolbarBottom)).toBeLessThanOrEqual(2);
+  expect(avec.barBottom).toBeLessThanOrEqual(avec.headerTop + 2);
+  expect(Math.abs(avec.headerTop - avec.barBottom - avec.barMarginBottom)).toBeLessThanOrEqual(3);
 });

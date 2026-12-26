@@ -688,11 +688,13 @@ Autres repères :
   (2026-12-26, `parcours-sticky-days.spec.mjs`) : en mesurant des positions
   de lignes, compter qu'il occupe le haut du scrollport et que les lignes
   portent un `scroll-margin-top` — un `scrollIntoView` aligné en haut laisse
-  la place de l'en-tête. En mode large, le décalage `--parcours-bulk-h` suit
-  la barre de sélection, mais `#panelToolbar` (sticky, z-index 1020) masque
-  ce qui colle à `top: 0` dans `#tabsPanel` — en-tête sans sélection et
-  barre de sélection elle-même, constat préexistant documenté dans
-  docs/parcours.md. La liste des parcours est repliée sur le
+  la place de l'en-tête. En mode large, tout défile dans `#tabsPanel`, dont
+  `#panelToolbar` (sticky, z-index 1020) occupe le haut : barre de sélection
+  et en-têtes collent sous elle, décalés des hauteurs mesurées
+  `--parcours-toolbar-h` + `--parcours-bulk-h` — écrites sur
+  `#parcoursAreaStops` par le ResizeObserver `bindStickyOffsets`
+  (parcours_stops_panel.mjs), la hauteur de la toolbar variant avec le
+  repli de ses boutons. La liste des parcours est repliée sur le
   parcours ouvert : ouvrir un autre parcours par `openFromList(page, id |
   nom)`, qui revient sur l'onglet Données et déplie la liste
   (`#btnParcoursSwitch`) au besoin — jamais un clic direct sur
