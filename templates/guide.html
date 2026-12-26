@@ -189,6 +189,10 @@
                             <li>{{ _("par pays ou région") }}</li>
                         </ul>
                         <p>{{ _("En tête du panneau, le sélecteur") }} <strong>{{ _("Découvertes affichées") }}</strong> {{ _("choisit la source des points : les géocaches, les étapes Lab, ou les deux mélangées chronologiquement.") }}</p>
+                        <p>{{ _("Dans les listes, cochez les valeurs à garder : aucune case cochée laisse le critère neutre. Les options proposées viennent de vos données. La recherche retrouve une partie du code ou du nom, sans tenir compte des accents.") }}</p>
+                        <p>{{ _("La géographie suit les branches choisies : France, Belgique et Bretagne gardent la Bretagne en France et toute la Belgique. Les départements restreignent leur région de la même façon.") }}</p>
+                        <p>{{ _("Les nombres des options tiennent compte des autres filtres actifs. Les pastilles sur la carte résument la sélection et permettent de retirer un filtre ; elles ne figurent pas dans la vidéo. Taille, difficulté, terrain, attributs et propriétaire ne filtrent pas les étapes Lab.") }}</p>
+                        <p>{{ _("Pour les périodes, les raccourcis Tout, Cette année et 12 derniers mois remplissent les deux bornes. Une borne laissée au défaut suit les données et les sources affichées ; une date choisie à la main reste fixe.") }}</p>
                         <p>{{ _("Le badge") }} <span class="ui-chip">0 / 0</span> {{ _("dans le titre de la carte") }} <strong>{{ _("Filtres") }}</strong> {{ _("indique combien de caches sont retenues par rapport au total.") }}</p>
                         <p>{{ _("Le menu") }} <strong>{{ _("Préréglages") }}</strong> {{ _("enregistre une combinaison de filtres sous un nom, pour la réappliquer d'un clic ;") }} <span class="ui-chip">{{ _("Réinitialiser tous les filtres") }}</span> {{ _("repart de toutes vos caches.") }} <span class="ui-chip">{{ _("Exporter la sélection") }}</span> {{ _("enregistre les caches retenues dans un fichier GPX ou CSV.") }}</p>
                         <p>{{ _("Sous les filtres, le réglage") }} <strong>{{ _("Caches sans localisation (locationless)") }}</strong> {{ _("décide si ces caches, toujours comptées, ont aussi un point sur la carte : leur position dans le fichier est fictive.") }}</p>
@@ -218,6 +222,7 @@
                             <li><strong>{{ _("Vectorielle") }}</strong> — {{ _("carte vectorielle dont vous réglez les couleurs (contour, remplissage, fond) et l'épaisseur des traits") }}</li>
                             <li><strong>{{ _("Aquarelle") }}</strong> — {{ _("rendu aquarelle artistique") }}</li>
                         </ul>
+                        <p>{{ _("Les fonds Relief et Randonnée couvrent aussi le monde entier ; le Plan IGN est proposé pour la France. L'estompage et les courbes de niveau IGN peuvent se superposer aux fonds. Les tuiles non déjà en cache ont besoin d'Internet ; une clé Stadia Maps peut être renseignée dans les préférences.") }}</p>
                     </li>
                     <li>
                         <h3>{{ _("Personnalisez les points") }}</h3>
@@ -653,6 +658,7 @@
                     <li>
                         <h3>{{ _("Réglez puis exportez") }}</h3>
                         <p>{{ _("Filtrez par pays, région, type, taille, difficulté, terrain ou département, choisissez un thème (le flash de disparition se règle dans l'onglet Style) et une durée : par défaut, toute la période tient en une minute.") }}</p>
+                        <p>{{ _("Évolution et Mes poses gardent chacune leur sélection de filtres et leurs préréglages nommés, indépendamment de Mes Géocaches. La recherche par code ou nom y est aussi disponible.") }}</p>
                         <p>{{ _("Dans l'onglet") }} <span class="ui-chip">{{ _("Style") }}</span>, {{ _("cible") }} <strong>{{ _("Infos") }}</strong>, {{ _("le champ") }} <strong>{{ _("Ligne d'informations") }}</strong> {{ _("compose le cartouche en bas de carte : texte libre et balises {date}, {actives}, {placees}, {archivees}, {total} remplacées par les valeurs courantes.") }}</p>
                     </li>
                 </ol>
@@ -748,7 +754,7 @@
                     <li>
                         <h3>{{ _("Ajoutez vos photos") }}</h3>
                         <p>{{ _("L'onglet") }} <span class="ui-chip">{{ _("Photos") }}</span> {{ _("reçoit les photos du voyage. Une photo géolocalisée rejoint seule l'étape la plus proche, et son heure cale celle de l'étape ; sans position, son heure la rattache à l'étape visitée à ce moment. Recalez l'horloge d'un appareil décalé, ou choisissez l'étape à la main.") }}</p>
-                        <p>{{ _("Chaque photo peut être masquée, légendée, recadrée ou marquée favorite. Les photos prises loin de toute étape attendent qu'un lieu du parcours les accueille.") }}</p>
+                        <p>{{ _("Chaque photo peut être masquée, légendée, recadrée ou marquée favorite. Une photo prise en chemin peut aussi apparaître sur le trajet, sans créer de lieu.") }}</p>
                         <p>{{ _("La partie") }} <strong>{{ _("Affichage dans la vidéo") }}</strong> {{ _("règle leur présentation : un style tout fait (Carte postale, Carnet de voyage, Sobre, Pellicule, Diaporama), puis le placement — près de l'étape, à un emplacement fixe, en bande de vignettes — le cadre et les vignettes laissées sur la carte. « Voir sur la carte » montre une photo à son moment de la lecture.") }}</p>
                     </li>
                     <li>
@@ -759,6 +765,12 @@
                             <i class="ti ti-player-play"></i>
                             <div>{{ _("Le bouton « Lire depuis ici », sur une étape, une journée ou la bulle d'une étape sur la carte, lance la lecture à cet endroit. La barre de chronologie compte en journées du parcours.") }}</div>
                         </div>
+                    </li>
+                    <li>
+                        <h3>{{ _("Survolez le parcours en 3D") }}</h3>
+                        <p>{{ _("La bascule 2D / 3D de la barre d'outils ou du bas de la carte ouvre la vue en relief. Dans Style > Cartes, choisissez le fond, le relief et l'ambiance ; dans Animation > Caméra, les styles Randonnée, Balade, Cinéma, Panorama et Grands voyages règlent le survol d'un clic.") }}</p>
+                        <p>{{ _("Mettez l'aperçu en pause pour régler la caméra sur une étape. Glisser pivote le regard ; un double-clic le réaligne. Le regard personnalisé est repris dans la vidéo et reste verrouillé pendant l'enregistrement. Les choix artistiques du style, des cartons et de la vue 3D sont mémorisés pour le parcours ouvert.") }}</p>
+                        <p>{{ _("La préparation de l'aperçu charge les cartes selon le mode choisi : Démarrage rapide, Lecture fluide ou Complète. L'export 3D se fait toujours image par image ; l'onglet Export affiche un bilan avant le lancement. Si le fond reste indisponible malgré les nouvelles tentatives, l'export s'arrête avec un message. Les tuiles de carte et de relief non déjà en cache nécessitent Internet.") }}</p>
                     </li>
                     <li>
                         <h3>{{ _("Habillez et exportez") }}</h3>

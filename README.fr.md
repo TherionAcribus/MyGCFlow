@@ -8,9 +8,10 @@
 ---
 
 MyGCFlow est une **application de bureau pour Windows et Linux** : elle lance
-un serveur Flask local et s'ouvre dans votre navigateur par défaut. Rien n'est
-envoyé sur Internet — votre fichier GPX, votre base et vos vidéos restent sur
-votre machine.
+un serveur Flask local et s'ouvre dans votre navigateur par défaut. Votre
+fichier GPX, votre base et vos vidéos sont conservés sur votre machine.
+Les cartes, le relief, le calcul d'itinéraires et les collectes facultatives
+utilisent des services en ligne.
 
 Chargez la Pocket Query « My Finds » exportée depuis geocaching.com, composez le
 style de carte qui vous plaît, puis rejouez vos caches jour après jour et
@@ -24,7 +25,9 @@ exportez le résultat en vidéo (avec une musique si vous le souhaitez).
   trouvailles : import de l'historique en un clic via un favori navigateur
   ou par fichiers (JSON / GPX Lab2Gpx), positions manquantes récupérées
   automatiquement.
-- **Filtres** — par type de cache, par période, par pays ou région.
+- **Filtres** — recherche par code ou nom, type, taille, difficulté, terrain,
+  périodes, pays, régions et départements ; sélections à garder, pastilles
+  des filtres actifs et préréglages nommés, mémorisés par page.
 - **Fonds de carte** — OpenStreetMap, Toner (clair/sombre), Watercolor, les
   cartes topo Relief et Randonnée, une carte vectorielle dont vous réglez
   contour, remplissage, fond et épaisseur des traits, ou le Plan IGN pour la
@@ -86,6 +89,9 @@ exportez le résultat en vidéo (avec une musique si vous le souhaitez).
   tracés de randonnée préparés et itinéraires réels enrichissent le trajet,
   retouchable à la main (points de passage, tracé dessiné), et une fiche
   peut présenter chaque cache.
+- **Survol 3D des parcours** — bascule 2D/3D, relief, fonds aériens ou
+  topographiques, cinq styles de survol, caméra réglable en pause et vidéo
+  image par image avec photos, fiches et musique.
 - **Zones colorées** — pays, régions ou départements (découpage fin pour la
   France, l'Allemagne, le Royaume-Uni, l'Irlande et les États-Unis), ou une
   grille partout, se colorent au fil de vos trouvailles, sur la carte et dans
@@ -95,8 +101,9 @@ exportez le résultat en vidéo (avec une musique si vous le souhaitez).
   Jasmer), séries et records, objectifs, cartes par zones, export PNG/SVG,
   mode présentation et vidéo du tableau.
 - **Interface trilingue** — français, anglais et allemand, changement à chaud.
-- **Hors ligne** — toutes les bibliothèques tierces sont hébergées localement :
-  aucun CDN, aucun accès réseau nécessaire hors tuiles de carte.
+- **Ressources locales** — les bibliothèques tierces sont hébergées localement,
+  sans CDN. Les fonds raster et le relief ont besoin du réseau pour les
+  tuiles non déjà en cache ; les itinéraires déjà calculés sont réutilisables.
 
 ## Installation (utilisateurs)
 
@@ -283,6 +290,8 @@ Release GitHub.
 
 ## Documentation
 
+- [docs/filtres.md](docs/filtres.md) — sélection, compteurs, géographie, dates et préréglages des pages carte
+- [docs/survol-3d.md](docs/survol-3d.md) — vue 3D intégrée à Parcours, caméra, relief, préparation et export vidéo
 - [docs/distribution.md](docs/distribution.md) — empaquetage, emplacements, mises à jour
 - [docs/preferences-et-profils.md](docs/preferences-et-profils.md) — réglages globaux vs profils
 - [docs/async-tasks.md](docs/async-tasks.md) — API des tâches de fond

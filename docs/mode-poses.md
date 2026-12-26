@@ -110,8 +110,13 @@ pures vivent dans `poses_timeline.mjs` (tests `tests/js/poses_timeline.test.mjs`
   la colonne `status` de la charge utile (état à l'export : 0 active,
   1 archivée, 3 désactivée), et « Trouvailles reçues » (au moins une / jamais
   trouvée, comptées sur `ev` dans `findTotals` — les logs « folded » compris).
-  Appliqués côté client par `filterPosesRows` après `filterRows` ; non
-  persistés, comme les autres filtres des pages « cycle de vie ».
+  Appliqués côté client par `filterPosesRows` après `filterRows` et
+  persistés avec les autres filtres dans `filtersSelection:poses` du
+  localStorage. La recherche par code ou nom et le menu **Préréglages**
+  sont aussi disponibles ; les préréglages vivent dans
+  `filterPresets:poses`, indépendamment des autres pages. Voir
+  [Filtres](filtres.md) pour la sélection inclusive, la géographie et la
+  restauration des valeurs encore présentes.
 - **Flashs par événement** : un flash par cache et par lot de jours affichés,
   le type le plus marquant l'emporte — archive > désactivation > réactivation
   > publication > palier de trouvailles > signalement > maintenance >

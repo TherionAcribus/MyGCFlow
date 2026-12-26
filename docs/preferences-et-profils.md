@@ -1,8 +1,10 @@
 # Où les réglages sont enregistrés
 
-MyGCFlow a **deux** endroits de persistance, avec deux moments de sauvegarde
-différents. L'interface le dit désormais explicitement ; ce document décrit le
-mécanisme sous-jacent.
+Les thèmes et les préférences globales sont enregistrés côté serveur, avec
+deux moments de sauvegarde différents. Les parcours portent aussi leurs
+réglages et surcharges artistiques dans la base ; les sélections et
+préréglages de [filtres](filtres.md) restent dans le localStorage du navigateur.
+Ce document décrit ces portées et leurs mécanismes de sauvegarde.
 
 ## Les quatre responsabilités
 
@@ -47,6 +49,16 @@ de **défaut**. Avec un parcours ouvert, un réglage s'écrit dans le parcours
 lui-même (colonnes `playback` et `photo_display`, surcharges éparses en
 base de données), automatiquement ; sans parcours ouvert, il écrit le
 défaut global. Ces réglages portent la pastille « Parcours ».
+
+L'habillage peut aussi être personnalisé pour le parcours ouvert : `style`
+et `cards` surchargent les blocs du thème, et `survol3d` les préférences
+artistiques de la [vue 3D](survol-3d.md) (caméra, cartes, relief, ambiance).
+Ces surcharges éparses sont enregistrées automatiquement dans la base et
+suivent la duplication et les exports du parcours. Les réglages techniques
+3D (vue activée, préparation, ralentissement sur tuiles manquantes) restent
+globaux. **Suivre les réglages globaux** retire les surcharges 3D du parcours
+sans modifier les valeurs globales ; **Valeurs d'usine** rétablit les défauts
+de la famille de commandes concernée.
 
 ## Fichier illisible : restauration depuis la copie `.bak`
 

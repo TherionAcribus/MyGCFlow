@@ -1,7 +1,7 @@
 # Page Statistiques
 
-Quatrième page de l'application (`/stats`), à côté de « Mes Géocaches »,
-« Évolution » et « Mes poses » : des tableaux de bord de graphiques, sans
+Page de l'application (`/stats`), à côté de « Mes Géocaches »,
+« Évolution », « Mes poses » et « Parcours » : des tableaux de bord de graphiques, sans
 carte. Plan, décisions et lots : `MyGCFlow_Plan_Statistiques.md` (section 0
 = état d'avancement).
 

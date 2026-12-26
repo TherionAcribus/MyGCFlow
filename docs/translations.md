@@ -48,8 +48,10 @@ pybabel compile -d translations
   makes every page in that language fail (`UnknownLocaleError`) in the built
   executable only, never from source: start the build once in the new language
   before a release.
-- `language` in settings.json is free-form — an unknown value simply falls back
-  to French server-side.
+- `language` is validated against `SUPPORTED_LANGUAGES` (`config.py` uses the
+  same list for `BABEL_SUPPORTED_LOCALES`). An unsupported value in a settings
+  update keeps the current language; when reading settings from disk, it falls
+  back to the default language. See `coerce_language` in `settings_manager.py`.
 
 ## Checking
 

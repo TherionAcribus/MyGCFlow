@@ -8,8 +8,9 @@
 ---
 
 MyGCFlow is a **desktop application for Windows and Linux**: it runs a local
-Flask server and opens in your default browser. Nothing is uploaded anywhere —
-your GPX file, your database and your videos stay on your machine.
+Flask server and opens in your default browser. Your GPX file, database and
+videos are stored on your machine. Maps, terrain, route computation and
+optional data collection use online services.
 
 Load the `My Finds` Pocket Query exported from geocaching.com, style the map the
 way you like, then play your caches back day by day and export the result as a
@@ -22,7 +23,9 @@ video (with a music track if you want one).
 - **Adventure Lab stages** — your Lab Cache finds join the map like ordinary
   finds: history import in one click via a browser bookmarklet or by files
   (JSON / Lab2Gpx GPX), missing positions recovered automatically.
-- **Filters** — by cache type, date range, country/region.
+- **Filters** — search by code or name, type, size, difficulty, terrain, date
+  ranges, countries, regions and counties; values to keep, active filter chips
+  and named presets, remembered separately for each page.
 - **Map styles** — OpenStreetMap, Toner (light/dark), Watercolor, Terrain and
   Outdoors topo maps, a vector basemap whose stroke, fill, background and line
   width you set yourself, or
@@ -80,12 +83,16 @@ video (with a music track if you want one).
   following camera; your photos, GPS tracks, prepared hiking routes and real
   routes enrich the journey, which you can retouch by hand (waypoints, drawn
   path), and an info card can present each cache.
+- **3D trip flyover** — switch between 2D and 3D, with terrain, aerial or
+  topographic maps, five flyover styles, camera adjustments while paused and
+  frame-by-frame video with photos, cache cards and music.
 - **Statistics page** — dashboards of charts built on all your data: period
   comparisons, challenge grids (D/T, 366 days, Jasmer), streaks and records,
   goals, area maps, PNG/SVG export, presentation mode and dashboard videos.
 - **Trilingual UI** — French, English and German, switchable at runtime.
-- **Offline** — every third-party library is vendored locally; no CDN, no
-  network access required beyond the map tiles.
+- **Local resources** — every third-party library is vendored locally, with
+  no CDN. Raster maps and terrain need a network connection for tiles that
+  are not already cached; previously computed routes can be reused.
 
 ## Install (end users)
 
@@ -265,6 +272,8 @@ GitHub Release.
 
 ## Documentation
 
+- [docs/filtres.md](docs/filtres.md) — selection, counts, geography, dates and presets on the map pages
+- [docs/survol-3d.md](docs/survol-3d.md) — integrated 3D Trips view, camera, terrain, preparation and video export
 - [docs/distribution.md](docs/distribution.md) — packaging, file locations, updates
 - [docs/preferences-et-profils.md](docs/preferences-et-profils.md) — global settings vs. profiles
 - [docs/async-tasks.md](docs/async-tasks.md) — background tasks API

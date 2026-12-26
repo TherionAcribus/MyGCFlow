@@ -2,6 +2,9 @@
 
 Onglet **Style › Cartes**. Le fond choisi et ses options font partie du
 **thème** (`map` du profil, cf. [preferences-et-profils.md](preferences-et-profils.md)).
+Cette fiche décrit les fonds de la carte 2D ; la page Parcours possède aussi
+des fonds et réglages de relief propres à sa [vue 3D](survol-3d.md), avec
+des surcharges artistiques enregistrées par parcours.
 Code : `static/js/basemaps.js` (couches, bascule, tuiles), menu dans
 `templates/menu_style.html`, contrôles dans `ui.js` (`syncMapOptionsUI`).
 

@@ -7,7 +7,7 @@ le quatrième mode de l'application, à côté de « Mes Géocaches » (`/`),
 lien `#linkParcoursMode` de l'en-tête.
 
 Plan, choix produit et découpage : `MyGCFlow_Plan_Parcours.md`. État au
-2026-12-06 : **plan entièrement livré** (lots 0 à 15), enrichi depuis hors
+2026-12-25 : **plan entièrement livré** (lots 0 à 15), enrichi depuis hors
 plan (dernier point ci-dessous).
 - 2026-11-16, **lots 0 à 7** — parcours enregistrés, ordre de passage et
   heures reconstruits, lecture et vidéo (géocacheur, trait, heure,
@@ -48,6 +48,10 @@ plan (dernier point ci-dessous).
   absentes du My Finds ajoutées au parcours (section « Visites du GPS »),
   puis **traces du GPS** proposées aux dates du parcours (section « Traces
   du GPS »).
+- Depuis la 0.0.10 : [vue 3D intégrée](survol-3d.md), avec caméra en relief,
+  préparation de la carte et vidéo image par image ; surcharges artistiques
+  de style, cartons et vue 3D propres à chaque parcours. La fiche du survol
+  détaille les réglages repris en 3D et les limites du rendu actuel.
 
 ## Parcours enregistrés
 

@@ -10,8 +10,8 @@ balises `{date}`, `{actives}` (présentes à la date courante), `{placees}` et
 (taille de la sélection), persistées dans
 les préférences. C'est
 un mode secondaire, sur une page à part (`/evolution`),
-atteinte par le sélecteur de mode en haut de l'onglet Données
-(`templates/_mode_switch.html`, présent sur les deux pages). Les
+atteinte par le lien **Évolution** de l'en-tête
+(`templates/_mode_switch.html`). Les
 deux pages partagent l'interface (carte, animation, export vidéo) mais
 jamais leurs données, ni leurs thèmes (voir « Thèmes » plus bas).
 
@@ -46,8 +46,12 @@ jamais leurs données, ni leurs thèmes (voir « Thèmes » plus bas).
    date de l'export le plus récent, colonne « Ajouté »). Changer la date de fin
    dans l'onglet Animation met la carte au repos à jour.
 4. Filtres **Pays / Région / Type / Taille / Difficulté / Terrain /
-   Département** (même machinerie que le mode principal ; la sélection n'est
-   pas persistée).
+   Département**, recherche par code ou nom et menu **Préréglages** : la
+   sélection et les préréglages sont mémorisés séparément pour cette page,
+   sans modifier ceux de Mes Géocaches ou de Mes poses. Une liste sans case
+   cochée ne restreint pas les résultats ; cocher choisit les valeurs à
+   garder. Voir [Filtres](filtres.md) pour les règles géographiques et la
+   restauration des sélections.
 5. Lecture et export vidéo comme dans le mode principal. Le suivi de caméra
    n'existe pas dans ce mode. Pendant une animation (pause comprise), la carte
    ne change pas : un filtre modifié, un import terminé ou une base créée
@@ -304,8 +308,10 @@ recommandé (l'estimation de charge de l'onglet Animation le signale).
 
 Le rythme est séparé de celui du mode principal (`animation`) pour qu'un
 réglage adapté à des décennies ne déborde pas sur l'animation des
-trouvailles. La sélection des filtres n'est pas persistée et n'écrase pas
-celle du mode principal (`filtersSelection` du localStorage).
+trouvailles. La sélection des filtres est persistée dans
+`filtersSelection:evolution` du localStorage, et les préréglages dans
+`filterPresets:evolution`. Les valeurs absentes de la base ouverte sont
+écartées à la restauration ; les autres pages gardent leurs propres clés.
 
 ## Thèmes
 
