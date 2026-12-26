@@ -100,7 +100,7 @@ test('piles au repos : une par journée, éventail au clic, bulle, fermeture', a
   await page.mouse.click(pile.x, pile.y);
   await expect.poll(async () => (await snapshot(page)).fan).not.toBe(null);
   const box = await page.locator('.ol-viewport').boundingBox();
-  await page.mouse.click(box.x + 30, box.y + box.height - 30);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 30);
   await expect.poll(async () => (await snapshot(page)).fan).toBe(null);
 
   // Sans numéros : « ×3 ».

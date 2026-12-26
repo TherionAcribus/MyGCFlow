@@ -138,6 +138,7 @@ export function createStopsPanel(deps) {
     let openLoopMenu = null;       // menu « ⋯ » de boucle ouvert { close }
     let loopMenuSeq = 0;
     let playingKey = null;         // étape en cours pendant la lecture
+    let pickedStop = null;         // étape cliquée sur la carte { key, placeId }
     let filterText = '';           // recherche dans la liste (nom, code GC)
     let filterReview = false;      // « à vérifier » : heure déduite de la géo
     let searchBound = false;
@@ -353,6 +354,7 @@ export function createStopsPanel(deps) {
             box.append(empty);
         }
         deps.pruneHoverRows();
+        applyPicked();
         if (focus?.leg) {
             box.querySelector(`[data-leg-key="${CSS.escape(focus.leg)}"] .parcours-leg-toggle`)?.focus();
         } else if (focus) {
@@ -2357,11 +2359,55 @@ export function createStopsPanel(deps) {
         row.scrollIntoView({ block: 'nearest' });
     }
 
+    // Étape cliquée sur la carte (null : bulle fermée) : sa ligne est mise en
+    // avant — toutes celles d'une base, dessinée une fois sur la carte. Une
+    // ligne repliée passe la main à ce qui la représente : la tête de sa
+    // boucle, ou l'en-tête de sa journée. Amenée en vue seulement si la
+    // liste est affichée (onglet Données, vue « Étapes » du panneau étroit) :
+    // ailleurs, la mise en avant attend qu'on y revienne.
+    function markPicked(stop) {
+        pickedStop = stop ? { key: stop.key, placeId: stop.placeId ?? null } : null;
+        applyPicked(true);
+    }
+
+    function applyPicked(reveal = false) {
+        const box = el('parcoursStops');
+        if (!box) return;
+        for (const node of box.querySelectorAll('.is-map-picked')) {
+            node.classList.remove('is-map-picked', 'is-pick-flash');
+        }
+        if (!pickedStop) return;
+        const { key, placeId } = pickedStop;
+        const targets = [];
+        for (const row of box.querySelectorAll('.parcours-stop')) {
+            if (row.dataset.stopKey !== key && (placeId == null || row.dataset.placeId !== String(placeId))) continue;
+            const day = row.closest('.parcours-day');
+            let target = row;
+            if (day?.classList.contains('is-collapsed')) target = day.firstElementChild;
+            else if (row.hidden && row.dataset.loopKey) {
+                target = box.querySelector(
+                    `.parcours-stop.is-loop-head[data-loop-key="${CSS.escape(row.dataset.loopKey)}"]`);
+            } else if (row.hidden) target = null;
+            if (target && !targets.includes(target)) targets.push(target);
+        }
+        for (const node of targets) {
+            node.classList.add('is-map-picked');
+            if (reveal) {
+                // Relancée même sur la ligne déjà mise en avant (second clic).
+                void node.offsetWidth;
+                node.classList.add('is-pick-flash');
+            }
+        }
+        const shown = box.checkVisibility ? box.checkVisibility() : box.offsetParent !== null;
+        if (reveal && shown && targets[0]) targets[0].scrollIntoView({ block: 'nearest' });
+    }
+
     // Parcours changé ou fermé : rien de la liste précédente ne se reporte.
     function reset() {
         editKey = null;
         editLegKey = null;
         playingKey = null;
+        pickedStop = null;
         selectedKeys.clear();
         selectAnchor = null;
         publishSelection();
@@ -2387,6 +2433,8 @@ export function createStopsPanel(deps) {
         toggleCollapseAll,
         markPlaying,
         playingKey: () => playingKey,
+        markPicked,
+        pickedKey: () => pickedStop?.key ?? null,
         setEditKey: (key) => { editKey = key; },
         getEditKey: () => editKey,
         selectAll,

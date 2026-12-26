@@ -15,6 +15,7 @@ import {
   deleteAllParcours,
   importFixture,
   openParcoursPage,
+  showStopsView,
   snapshot,
 } from './parcours-helpers.mjs';
 
@@ -149,12 +150,55 @@ test('bulle d’une étape : épingler l’heure, la retirer, exclure, ouvrir le
   // Même étape : son panneau d'ajustement reste ouvert.
   await expect(page.locator('.parcours-stop-edit[data-edit-key="GCPAR03"]')).toBeVisible();
   const box = await page.locator('.ol-viewport').boundingBox();
-  await page.mouse.click(box.x + 30, box.y + box.height - 30);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 30);
   await expect(page.locator('#gcPopup')).toBeHidden();
 
   // Autre étape cliquée : le panneau de la précédente se referme.
   await clickStop(page, 'GCPAR01');
   await expect(page.locator('.parcours-stop-edit[data-edit-key="GCPAR03"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('étape cliquée sur la carte : sa ligne mise en avant tant que la bulle la montre ; survol d’une ligne teinté', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await showStopsView(page);
+  const list = page.locator('#parcoursStops');
+  const row = (key) => list.locator(`.parcours-stop[data-stop-key="${key}"]`);
+  const picked = list.locator('.is-map-picked');
+
+  await clickStop(page, 'GCPAR01');
+  await expect(row('GCPAR01')).toHaveClass(/is-map-picked/);
+  await expect(picked).toHaveCount(1);
+  await expect(row('GCPAR01')).toBeInViewport();
+
+  // Une autre étape : la mise en avant suit la bulle.
+  await clickStop(page, 'GCPAR04');
+  await expect(row('GCPAR04')).toHaveClass(/is-map-picked/);
+  await expect(picked).toHaveCount(1);
+
+  // Bulle fermée : plus rien.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#gcPopup')).toBeHidden();
+  await expect(picked).toHaveCount(0);
+
+  // Journée repliée : son en-tête prend le relais de la ligne masquée.
+  const day1 = list.locator('.parcours-day').first();
+  await day1.locator('.parcours-day-toggle').click();
+  await expect(row('GCPAR01')).toBeHidden();
+  await clickStop(page, 'GCPAR01');
+  await expect(day1.locator('> .is-map-picked')).toHaveCount(1);
+  await expect(picked).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(picked).toHaveCount(0);
+  await day1.locator('.parcours-day-toggle').click();
+
+  // Survol à la souris : toute la ligne se teinte, la voisine non.
+  const tint = (key) => row(key).evaluate((node) => getComputedStyle(node).backgroundColor);
+  const idle = await tint('GCPAR02');
+  await row('GCPAR01').locator('.parcours-stop-time').hover();
+  await expect.poll(() => tint('GCPAR01')).not.toBe(idle);
+  expect(await tint('GCPAR02')).toBe(idle);
   expect(errors).toEqual([]);
 });
 
@@ -339,7 +383,7 @@ test('glisser une étape armée corrige sa position ; annulable, et la bulle la 
   // Armée : un clic sur la carte y renonce aussi.
   await armMove(page, 'GCPAR02');
   const box0 = await page.locator('.ol-viewport').boundingBox();
-  await page.mouse.click(box0.x + 30, box0.y + box0.height - 30);
+  await page.mouse.click(box0.x + box0.width / 2, box0.y + box0.height - 30);
   await expect.poll(async () => (await snapshot(page)).armedMove).toBe(null);
 
   await armMove(page, 'GCPAR02');

@@ -2477,6 +2477,7 @@ const planMap = createParcoursPlan({
     is3d: () => view3d.active(),
     lonLatAt: lonLatAtPixel,
     closeDetailsExcept,
+    pickStopRow,
     getMap: () => pkg.getMap?.(),
     hidePopup: () => pkg.hideMapPopup?.(),
     showPopup: (coordinate, render) => pkg.showMapPopup?.(coordinate, render),
@@ -2492,6 +2493,26 @@ const planMap = createParcoursPlan({
     viaAutoLines: (key) => routing.autoLines(key),
     parkingSuggestions: () => mergeParkingSuggestions(stopsPanel.parkingsByDate()),
 });
+
+// Étape cliquée sur la carte (2D ou 3D) : sa ligne est mise en avant dans
+// la liste tant que la bulle de la carte montre cette étape — la bulle
+// fermée (Échap, clic ailleurs, plan refait) ou remplacée par une autre,
+// la mise en avant s'éteint. Observée sur la bulle elle-même (#gcPopup de
+// mapgl.js) : tous les chemins qui la ferment y passent.
+let pickedBubbleObserver = null;
+function pickStopRow(stop) {
+    stopsPanel.markPicked(stop);
+    const popup = document.getElementById('gcPopup');
+    if (!popup || pickedBubbleObserver) return;
+    pickedBubbleObserver = new MutationObserver(() => {
+        const key = stopsPanel.pickedKey();
+        if (key === null) return;
+        const shown = popup.classList.contains('is-visible')
+            && popup.querySelector(`.parcours-bubble[data-stop-key="${CSS.escape(key)}"]`);
+        if (!shown) stopsPanel.markPicked(null);
+    });
+    pickedBubbleObserver.observe(popup, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+}
 
 function closeDetailsExcept(key) {
     const open = stopsPanel.getEditKey();
@@ -2513,8 +2534,7 @@ function parcoursPopupAt(pixel) {
     const map = pkg.getMap?.();
     if (!stop || !map) return null;
     closeDetailsExcept(stop.key);
-    el('parcoursStops')?.querySelector(`[data-stop-key="${CSS.escape(stop.key)}"]`)
-        ?.scrollIntoView({ block: 'nearest' });
+    pickStopRow(stop);
     view3d.setPopupAnchor(hit.lonlat);
     return { coordinate: map.getCoordinateFromPixel(hit.px), render: (box) => planMap.fillStopBubble(box, stop) };
 }

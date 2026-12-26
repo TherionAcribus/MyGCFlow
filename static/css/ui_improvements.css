@@ -4998,16 +4998,25 @@ body[data-mode="parcours"] .rhythm-rate-field {
     padding: 0.1rem 0.45rem;
 }
 
-/* Survol du point correspondant sur la carte. */
+/* Survol d'une ligne — à la souris, par son panneau d'ajustement ouvert
+   juste dessous, ou par le point correspondant sur la carte : toute la
+   ligne se teinte, pour voir d'un coup ce qui appartient à l'étape (heure,
+   nom, détail, parking cité, photos). `--parcours-row-tint` est repris par
+   le fond des actions superposées, qui sinon y feraient une pastille
+   blanche. */
+.parcours-stop:hover,
+.parcours-stop:has(+ .parcours-stop-edit:hover),
 .parcours-stop.is-map-hover {
-    background: rgba(32, 107, 196, 0.08);
+    --parcours-row-tint: rgba(32, 107, 196, 0.08);
+    background: var(--parcours-row-tint);
     border-radius: 4px;
 }
 
 /* Sélection multiple (Ctrl/Maj + clic) : fond plus soutenu que le survol,
    contour d'accent — le liseré gauche reste à l'étape en cours de lecture. */
 .parcours-stop.is-selected {
-    background: rgba(var(--color-accent-rgb, 0, 114, 198), 0.16);
+    --parcours-row-tint: rgba(var(--color-accent-rgb, 0, 114, 198), 0.16);
+    background: var(--parcours-row-tint);
     box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb, 0, 114, 198), 0.45);
     border-radius: 4px;
 }
@@ -5066,9 +5075,36 @@ body[data-mode="parcours"] .rhythm-rate-field {
 /* Étape en cours pendant la lecture (markPlaying) : plus marquée que le
    survol, avec un liseré d'accent. */
 .parcours-stop.is-playing {
-    background: rgba(var(--color-accent-rgb, 0, 114, 198), 0.14);
+    --parcours-row-tint: rgba(var(--color-accent-rgb, 0, 114, 198), 0.14);
+    background: var(--parcours-row-tint);
     box-shadow: inset 3px 0 0 var(--color-accent, #0072c6);
     border-radius: 4px;
+}
+
+/* Étape cliquée sur la carte (bulle ouverte) : sa ligne — ou, repliée, la
+   tête de sa boucle ou l'en-tête de sa journée — encadrée tant que la bulle
+   la montre, avec un éclat bref à l'arrivée pour l'attraper de l'œil.
+   Contour plutôt qu'ombre : la sélection et le repère de dépôt utilisent
+   déjà box-shadow. */
+.parcours-stop.is-map-picked,
+.parcours-day > .is-map-picked {
+    --parcours-row-tint: rgba(var(--color-accent-rgb, 0, 114, 198), 0.12);
+    background: var(--parcours-row-tint);
+    outline: 2px solid rgba(var(--color-accent-rgb, 0, 114, 198), 0.6);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+.is-map-picked.is-pick-flash {
+    animation: parcours-pick-flash 1.2s ease-out;
+}
+@keyframes parcours-pick-flash {
+    0%, 35% { background-color: rgba(var(--color-accent-rgb, 0, 114, 198), 0.3); }
+    100% { background-color: rgba(var(--color-accent-rgb, 0, 114, 198), 0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .is-map-picked.is-pick-flash {
+        animation: none;
+    }
 }
 
 /* Pose d'un lieu : en attente d'un clic sur la carte. */
@@ -5576,7 +5612,8 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.12s ease;
-    background: var(--tblr-card-bg, #fff);
+    background-color: var(--tblr-card-bg, #fff);
+    background-image: linear-gradient(var(--parcours-row-tint, transparent), var(--parcours-row-tint, transparent));
     border-radius: 4px;
     padding-left: 0.4rem;
 }

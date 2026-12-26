@@ -34,7 +34,7 @@ const FIT_MAX_ZOOM = 16;
 //   updatePlace, pushHistory, deletePlace, createPlace, openStopDetails,
 //   closeDetailsExcept, adjustmentsLocked, getMap, hidePopup, showPopup,
 //   showDataTab, drawInfoLabels, drawInfoFixedPreview, legPathOf,
-//   trackPathOf, legViaOf, viaAutoLines, parkingSuggestions }
+//   trackPathOf, legViaOf, viaAutoLines, parkingSuggestions, pickStopRow }
 export function createParcoursPlan(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -46,7 +46,8 @@ export function createParcoursPlan(deps) {
     // la liste ; le survol d'une ligne met le point en évidence (halo) via
     // `setHoveredStop`. Agir depuis la carte, au repos :
     // - clic sur une étape : bulle d'actions (moteur › popupAt, bulle de
-    //   mapgl.js), sa ligne amenée dans la liste ;
+    //   mapgl.js), sa ligne mise en avant et amenée dans la liste
+    //   (`pickStopRow`) ;
     // - glisser un lieu, une base ou une étape armés par « Déplacer », ou le
     //   point provisoire de la pose ;
     // - clic droit : la bulle de l'étape, ou « Poser un lieu / une base
@@ -1130,8 +1131,8 @@ export function createParcoursPlan(deps) {
         // Le panneau d'ajustement d'une autre étape, resté ouvert, se ferme :
         // la liste montre l'étape cliquée.
         deps.closeDetailsExcept?.(stop.key);
-        el('parcoursStops')?.querySelector(`[data-stop-key="${CSS.escape(stop.key)}"]`)
-            ?.scrollIntoView({ block: 'nearest' });
+        // Sa ligne mise en avant dans la liste, tant que la bulle la montre.
+        deps.pickStopRow?.(stop);
         return { coordinate: feature.getGeometry().getCoordinates(), render: (box) => fillStopBubble(box, stop) };
     }
 
