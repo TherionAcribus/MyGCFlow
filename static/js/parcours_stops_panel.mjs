@@ -1039,6 +1039,26 @@ export function createStopsPanel(deps) {
         return parkingMemo.byDate;
     }
 
+    // Codes cités par les propositions de chaque journée (compte des parkings
+    // qui les citent) : badge « parking » de la ligne de l'étape.
+    let parkingCitationsMemo = { byDate: null, citations: new Map() };
+
+    function parkingCitations() {
+        const byDate = dayParkings();
+        if (parkingCitationsMemo.byDate !== byDate) {
+            const citations = new Map();
+            for (const [date, parkings] of byDate) {
+                const codes = new Map();
+                for (const parking of parkings) {
+                    for (const code of parking.codes || []) codes.set(code, (codes.get(code) || 0) + 1);
+                }
+                citations.set(date, codes);
+            }
+            parkingCitationsMemo = { byDate, citations };
+        }
+        return parkingCitationsMemo.citations;
+    }
+
     // Bloc replié sous le bilan de la journée : un parking par ligne, avec les
     // caches qui le citent ; « Créer le lieu » pose un lieu de catégorie
     // parking à cette journée, sans heure (la reconstruction le place).
@@ -1168,6 +1188,16 @@ export function createStopsPanel(deps) {
         const detail = document.createElement('div');
         detail.className = 'small text-muted';
         detail.textContent = stopDetail(stop, s().photoByStop?.get(stop.key)?.length || 0);
+        const parkingCited = !!stop.code && (parkingCitations().get(day.date)?.get(stop.code) || 0) > 0;
+        if (parkingCited) {
+            const cite = document.createElement('span');
+            cite.className = 'parcours-stop-parking-cite';
+            const citeIcon = document.createElement('i');
+            citeIcon.className = 'ti ti-parking me-1';
+            citeIcon.setAttribute('aria-hidden', 'true');
+            cite.append(citeIcon, t('parking indiqué'));
+            detail.append(' ', cite);
+        }
         text.append(name, detail);
         if (selectedKeys.has(stop.key)) {
             const mark = document.createElement('span');
@@ -1193,13 +1223,24 @@ export function createStopsPanel(deps) {
         } else {
             item.append(...head, badge, icon, text);
         }
-        // Les quatre actions vivent dans un conteneur superposé au bout de la
-        // ligne (`.parcours-stop-actions`, positionné en absolu par le CSS) :
+        // Les actions vivent dans un conteneur superposé au bout de la ligne
+        // (`.parcours-stop-actions`, positionné en absolu par le CSS) :
         // elles n'encombrent plus le flux — le texte prend toute la largeur
         // au repos — et n'apparaissent qu'au survol, au focus clavier dans la
         // ligne, à son survol sur la carte et pendant son ajustement.
         const actions = document.createElement('div');
         actions.className = 'parcours-stop-actions';
+        if (parkingCited) {
+            const seeParkings = button('btn btn-sm btn-ghost-secondary parcours-stop-parkings', 'ti-parking',
+                t('Voir les parkings proposés'));
+            seeParkings.addEventListener('click', () => {
+                const box = item.closest('.parcours-day')?.querySelector('.parcours-day-parkings');
+                if (!box) return;
+                box.open = true;
+                box.scrollIntoView({ block: 'nearest' });
+            });
+            actions.append(seeParkings);
+        }
         if (deps.playFromStop) {
             const play = button('btn btn-sm btn-ghost-secondary parcours-stop-play', 'ti-player-play',
                 t('Lire depuis ici'));

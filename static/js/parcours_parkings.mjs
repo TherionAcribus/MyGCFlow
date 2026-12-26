@@ -52,3 +52,33 @@ export function suggestParkings(days, parkings, places = [],
     }
     return out;
 }
+
+// Fusion des propositions de toutes les journées pour la carte : un même
+// parking physique cité sur plusieurs journées n'y paraît qu'une fois.
+export function mergeParkingSuggestions(byDate, { mergeM = PARKING_MERGE_M } = {}) {
+    const out = [];
+    for (const [date, parkings] of byDate instanceof Map ? byDate : []) {
+        for (const p of Array.isArray(parkings) ? parkings : []) {
+            if (!Number.isFinite(p?.lat) || !Number.isFinite(p?.lon)) continue;
+            const same = out.find((f) => near(f, p, mergeM));
+            if (same) {
+                if (!same.name && p.name) same.name = p.name;
+                const day = same.days.find((d) => d.date === date);
+                if (day) {
+                    for (const code of p.codes || []) if (!day.codes.includes(code)) day.codes.push(code);
+                } else {
+                    same.days.push({ date, codes: [...(p.codes || [])] });
+                    same.days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+                }
+                continue;
+            }
+            out.push({
+                name: p.name || null,
+                lat: p.lat,
+                lon: p.lon,
+                days: [{ date, codes: [...(p.codes || [])] }],
+            });
+        }
+    }
+    return out;
+}

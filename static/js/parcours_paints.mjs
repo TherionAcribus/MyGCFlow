@@ -501,6 +501,27 @@ export function createParcoursPaints(deps) {
         });
     }
 
+    // Parking proposé (non posé) : rond blanc cerclé de la couleur des lieux,
+    // pictogramme de cette même couleur — inverse du parking posé, plein.
+    function parkingSuggestStyle() {
+        const glyph = deps.tablerGlyph('ti-parking');
+        return cachedStyle(`parkingSuggest:${glyph || ''}`, ({ size }) => {
+            const color = kindColor(KIND_PLACE);
+            return new ol.style.Style({
+                image: new ol.style.Circle({
+                    radius: size + 2,
+                    fill: new ol.style.Fill({ color: '#ffffff' }),
+                    stroke: new ol.style.Stroke({ color, width: 2 }),
+                }),
+                text: glyph ? new ol.style.Text({
+                    text: glyph,
+                    font: `${Math.max(11, Math.round(size * 1.45))}px "tabler-icons"`,
+                    fill: new ol.style.Fill({ color }),
+                }) : undefined,
+            });
+        });
+    }
+
     // Ligne d'une journée au repos : couleur (aux couleurs des journées, celle
     // de la journée ; aux couleurs des modes, celle du trajet en `mode`) et
     // épaisseur du trait, plus transparente ; pointillés, pleine, ou aucune
@@ -536,6 +557,6 @@ export function createParcoursPaints(deps) {
         emphasisMarkStyles, emphasisHaloStyles, grownStyle,
         numberedStyleFor, numberedStyle, featureLabel,
         pileShadowStyle, fanStopStyle, fanLineStyle, fanCenterStyle,
-        themePointRadius, themeNumberStyle, placeStyle, lineStyle, trackStyle,
+        themePointRadius, themeNumberStyle, placeStyle, parkingSuggestStyle, lineStyle, trackStyle,
     };
 }

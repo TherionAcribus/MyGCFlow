@@ -109,6 +109,7 @@ import { createParcoursPlayDraw } from './parcours_play.mjs';
 import { createParcoursList } from './parcours_list.mjs';
 import { createParcoursPlan } from './parcours_plan.mjs';
 import { createPlaceForm } from './parcours_place_form.mjs';
+import { mergeParkingSuggestions, suggestParkings } from './parcours_parkings.mjs';
 import { createStopsPanel } from './parcours_stops_panel.mjs';
 import { createTracksPanel } from './parcours_tracks_panel.mjs';
 import { createGpsPanel } from './parcours_gps_panel.mjs';
@@ -1983,6 +1984,7 @@ const placeForm = createPlaceForm({
     lookupCache: async (code) => (await fetchJson(`/api/parcours/cache-lookup?code=${encodeURIComponent(code)}`)).cache,
     stopsWithCode: (code) => (ordered?.days || []).flatMap((day) => [...day.stops, ...(day.excluded || [])])
         .filter((stop) => stop.code === code),
+    parkingsForDay: (date) => suggestParkings(ordered?.days, inputs?.parkings, inputs?.places).get(date) || [],
 });
 
 const stopsPanel = createStopsPanel({
@@ -2400,7 +2402,7 @@ const planMap = createParcoursPlan({
     placeForm,
     stopByKey, placeOf, button,
     pinnedTimeOf, pinStopTime, excludeStop,
-    saveOverrides, placeById, updatePlace, pushHistory, deletePlace,
+    saveOverrides, placeById, updatePlace, pushHistory, deletePlace, createPlace,
     openStopDetails, adjustmentsLocked,
     exit3d: () => { if (view3d.active()) void view3d.setEnabled(false); },
     is3d: () => view3d.active(),
@@ -2419,6 +2421,7 @@ const planMap = createParcoursPlan({
     trackPathOf: (key) => trackLegPaths.get(key) || null,
     legViaOf: (fromKey, toKey) => legViaOf(fromKey, toKey),
     viaAutoLines: (key) => routing.autoLines(key),
+    parkingSuggestions: () => mergeParkingSuggestions(stopsPanel.parkingsByDate()),
 });
 
 function closeDetailsExcept(key) {
@@ -2723,6 +2726,7 @@ export function getParcoursSnapshot() {
             stops: source.getFeatures().filter((f) => f.get('role') === 'stop').length,
             lines: source.getFeatures().filter((f) => f.get('role') === 'line').length,
             draft: source.getFeatures().filter((f) => f.get('role') === 'draft').length,
+            parkingSuggestions: source.getFeatures().filter((f) => f.get('role') === 'parkingSuggest').length,
             onMap: !!pkg.getMap?.()?.getLayers().getArray().includes(planMap.layer()),
             visible: planMap.layer().getVisible(),
         } : null,
@@ -2735,6 +2739,10 @@ export function getParcoursSnapshot() {
             .filter((f) => f.get('role') === 'stop')
             .map((f) => [f.get('key'), pkg.getMap?.()?.getPixelFromCoordinate(f.getGeometry().getCoordinates())])
             .filter(([, px]) => !!px)),
+        parkingPixels: (source?.getFeatures() || [])
+            .filter((f) => f.get('role') === 'parkingSuggest')
+            .map((f) => ({ name: f.get('name') || '', px: pkg.getMap?.()?.getPixelFromCoordinate(f.getGeometry().getCoordinates()) }))
+            .filter((item) => !!item.px),
         playback: { ...playback },
         // Lecture : chronologie écran, position du moteur, géocacheur.
         timeline: timeline ? {

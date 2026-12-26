@@ -478,6 +478,10 @@
                                 title="{{ _('Ajouter une géocache absente de la liste. Astuce : un clic droit sur la carte l’ajoute à cet endroit.') }}">
                             <i class="ti ti-plus me-1" aria-hidden="true"></i>{{ _("Ajouter une géocache") }}
                         </button>
+                        <button type="button" id="btnParcoursAddParking" class="btn btn-sm btn-outline-primary"
+                                title="{{ _('Ajouter un parking : la catégorie est déjà choisie, les parkings indiqués dans les fiches sont proposés') }}">
+                            <i class="ti ti-parking me-1" aria-hidden="true"></i>{{ _("Parking") }}
+                        </button>
                         <!-- Trajets courts du parcours (`soft_mode`) : tout à
                              pied (défaut) ou tout à vélo ; la voiture reste
                              choisie pour les longs trajets. Le vélo n'est
@@ -606,6 +610,10 @@
                             <div class="col-12" id="parcoursPlaceIconRow" hidden>
                                 <div class="form-label small mb-1">{{ _("Icône") }}</div>
                                 <div id="parcoursPlaceIcons" class="parcours-icon-picker" role="group"></div>
+                            </div>
+                            <div class="col-12" id="parcoursPlaceParkingRow" hidden>
+                                <div class="form-label small mb-1">{{ _("Parkings indiqués dans les fiches de la journée") }}</div>
+                                <div id="parcoursPlaceParkings" class="d-flex flex-wrap gap-1"></div>
                             </div>
                             <!-- Position : posée par le clic sur la carte,
                                  saisie (décimal ou « N 48° 51.123 E 002°

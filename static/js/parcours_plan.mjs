@@ -14,7 +14,7 @@
 import { hideToast, showConfirmation, showToast, t } from './notifications.js';
 import { KIND_BASE, KIND_CACHE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
-import { fillStopDetail, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
+import { fillStopDetail, formatDay, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
 import { infoEnabled, infoFilterPass } from './parcours_info.mjs';
@@ -31,10 +31,10 @@ const FIT_MAX_ZOOM = 16;
 
 // deps : { getState, paints, stackItem, placeForm, stopByKey, placeOf,
 //   button, pinnedTimeOf, pinStopTime, excludeStop, saveOverrides, placeById,
-//   updatePlace, pushHistory, deletePlace, openStopDetails,
+//   updatePlace, pushHistory, deletePlace, createPlace, openStopDetails,
 //   closeDetailsExcept, adjustmentsLocked, getMap, hidePopup, showPopup,
 //   showDataTab, drawInfoLabels, drawInfoFixedPreview, legPathOf,
-//   trackPathOf, legViaOf, viaAutoLines }
+//   trackPathOf, legViaOf, viaAutoLines, parkingSuggestions }
 export function createParcoursPlan(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -88,6 +88,7 @@ export function createParcoursPlan(deps) {
                         return base ? [base, ...focus] : focus;
                     }
                     if (role === 'via') return viaStyle(feature.get('straight') ? 'viaLine' : 'via');
+                    if (role === 'parkingSuggest') return paints.parkingSuggestStyle();
                     if (role === 'trimTrack' || role === 'trimSel') return trimStyle(role);
                     if (role === 'viaGhost' || role === 'viaRubber') return viaStyle(role);
                     if (role === 'fan') return paints.fanStopStyle(feature);
@@ -176,7 +177,7 @@ export function createParcoursPlan(deps) {
         hoverBound = true;
         map.on('pointermove', (event) => {
             if (event.dragging || dragging) return;
-            const feature = planFeatureAt(map, event.pixel, ['stop', 'draft', 'fan', 'via']);
+            const feature = planFeatureAt(map, event.pixel, ['stop', 'draft', 'fan', 'via', 'parkingSuggest']);
             const role = feature?.get('role');
             // Tracé d'un trajet : se glisse pour poser un point de passage.
             const leg = !feature && !stopPick && canEditLegs() ? legAtPixel(map, event.pixel) : null;
@@ -184,8 +185,9 @@ export function createParcoursPlan(deps) {
             // en évidence sur le plan et dans la liste avant même le glisser.
             const legKey = leg?.key ?? (role === 'via' && canEditLegs() ? feature.get('legKey') : null);
             setHoverLeg(legKey);
-            highlightRowsFor(role === 'draft' || role === 'via' ? null : feature, legKey);
-            setInfoHover(role === 'via' ? null : feature);
+            const rowsTarget = role === 'draft' || role === 'via' || role === 'parkingSuggest' ? null : feature;
+            highlightRowsFor(rowsTarget, legKey);
+            setInfoHover(role === 'draft' || role === 'via' || role === 'parkingSuggest' ? null : feature);
             const target = map.getTargetElement();
             if (target && !placeForm.isPicking()) {
                 target.style.cursor = feature ? (isDraggable(feature) ? 'grab' : 'pointer')
@@ -1109,9 +1111,12 @@ export function createParcoursPlan(deps) {
         if (stopPick) return pickStopAt(map, pixel);
         // Coupe d'une trace : un clic près d'elle place une borne.
         if (trimClickAt(map, pixel)) return { handled: true };
-        const feature = planFeatureAt(map, pixel, ['stop', 'fan', 'via']);
+        const feature = planFeatureAt(map, pixel, ['stop', 'fan', 'via', 'parkingSuggest']);
         // Clic hors de l'éventail ouvert : il se referme.
         if (fan && feature?.get('role') !== 'fan') closeFan();
+        if (feature?.get('role') === 'parkingSuggest') {
+            return { coordinate: feature.getGeometry().getCoordinates(), render: (box) => fillParkingBubble(box, feature) };
+        }
         if (feature?.get('role') === 'via') {
             return { coordinate: feature.getGeometry().getCoordinates(), render: (box) => fillViaBubble(box, feature) };
         }
@@ -1262,6 +1267,56 @@ export function createParcoursPlan(deps) {
         closeFan();
         onPick(stop);
         return { handled: true };
+    }
+
+    // Bulle d'un parking proposé sur la carte : qui l'indique, par journée,
+    // puis création directe du lieu pour la journée choisie.
+    function fillParkingBubble(box, feature) {
+        const wrap = document.createElement('div');
+        wrap.className = 'parcours-bubble parcours-bubble-parking';
+        const title = document.createElement('div');
+        title.className = 'gc-popup-title';
+        title.textContent = feature.get('name') || t('Parking');
+        wrap.append(title);
+        const days = feature.get('days') || [];
+        const shortDay = (date) => formatDay(date, { weekday: 'short', day: 'numeric', month: 'short' });
+        const cachesOf = (date, codes) => {
+            const day = S().ordered?.days?.find((d) => d.date === date);
+            return (codes || []).map((code) => {
+                const stop = day?.stops.find((item) => item.code === code);
+                return stop ? stopLabel(stop) : code;
+            }).join(', ');
+        };
+        for (const day of days) {
+            const note = document.createElement('div');
+            note.className = 'gc-popup-note';
+            const indicated = t('Indiqué par ${caches}', { caches: cachesOf(day.date, day.codes) });
+            note.textContent = days.length > 1 ? `${shortDay(day.date)} · ${indicated}` : indicated;
+            wrap.append(note);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'parcours-bubble-row';
+        for (const day of days) {
+            const text = days.length === 1 ? t('Utiliser ce parking')
+                : t('Utiliser pour le ${day}', { day: shortDay(day.date) });
+            const use = deps.button('btn btn-sm btn-light parcours-parking-use', 'ti-parking', text, { text });
+            use.disabled = deps.adjustmentsLocked();
+            use.addEventListener('click', () => {
+                deps.hidePopup();
+                deps.createPlace({
+                    kind: KIND_PLACE,
+                    name: (feature.get('name') || t('Parking')).slice(0, 80),
+                    lat: feature.get('lat'),
+                    lon: feature.get('lon'),
+                    date: day.date,
+                    time: null,
+                    category: 'parking',
+                });
+            });
+            actions.append(use);
+        }
+        wrap.append(actions);
+        box.append(wrap);
     }
 
     // Bulle : nom, heure et raison de la place, puis les gestes courants —
@@ -1418,7 +1473,7 @@ export function createParcoursPlan(deps) {
         const pixel = map.getEventPixel(event);
         // Sur le tracé d'un trajet (hors repère) : « Dessiner ce trajet à la
         // main », avant les poses de lieux.
-        const leg = !planFeatureAt(map, pixel, ['stop', 'fan', 'via']) && canEditLegs() ? legAtPixel(map, pixel) : null;
+        const leg = !planFeatureAt(map, pixel, ['stop', 'fan', 'via', 'parkingSuggest']) && canEditLegs() ? legAtPixel(map, pixel) : null;
         const own = leg ? null : parcoursPopupAt(pixel);
         if (own) {
             if (own.coordinate) deps.showPopup(own.coordinate, own.render);
@@ -1443,15 +1498,18 @@ export function createParcoursPlan(deps) {
                 });
                 wrap.append(item);
             }
-            for (const [kind, icon, text] of [[KIND_PLACE, 'ti-map-pin-plus', t('Poser un lieu ici')],
-                [KIND_BASE, 'ti-home-plus', t('Poser une base ici')],
-                [KIND_CACHE, 'ti-plus', t('Ajouter une géocache ici')]]) {
-                const item = deps.button(`btn btn-sm btn-light parcours-bubble-add-${kind}`, icon, text, { text });
+            for (const [suffix, kind, icon, text, extra] of [
+                ['parking', KIND_PLACE, 'ti-parking', t('Poser un parking ici'), { category: 'parking' }],
+                ['place', KIND_PLACE, 'ti-map-pin-plus', t('Poser un lieu ici'), {}],
+                ['base', KIND_BASE, 'ti-home-plus', t('Poser une base ici'), {}],
+                ['cache', KIND_CACHE, 'ti-plus', t('Ajouter une géocache ici'), {}],
+            ]) {
+                const item = deps.button(`btn btn-sm btn-light parcours-bubble-add-${suffix}`, icon, text, { text });
                 item.addEventListener('click', () => {
                     deps.hidePopup();
                     placeForm.cancel();
                     deps.showDataTab();
-                    placeForm.openForm({ lon, lat }, { kind });
+                    placeForm.openForm({ lon, lat }, { kind, ...extra });
                     el('parcoursPlaceForm')?.scrollIntoView({ block: 'nearest' });
                 });
                 wrap.append(item);
@@ -1785,6 +1843,18 @@ export function createParcoursPlan(deps) {
         // Trace en cours de coupe : sous les points de passage et les étapes.
         features.push(...trimFeaturesFor(inputs));
         features.push(...viaFeatures);
+        // Parkings proposés par les fiches, sous les étapes : un même parking
+        // cité plusieurs journées n'est dessiné qu'une fois.
+        for (const parking of deps.parkingSuggestions?.() || []) {
+            features.push(new ol.Feature({
+                role: 'parkingSuggest',
+                name: parking.name || '',
+                lat: parking.lat,
+                lon: parking.lon,
+                days: parking.days,
+                geometry: new ol.geom.Point(ol.proj.fromLonLat([parking.lon, parking.lat])),
+            }));
+        }
         // Points ensuite, du dernier au premier : le n° 1 est dessiné
         // au-dessus quand deux étapes se recouvrent. Une base n'est dessinée
         // qu'une fois, un parking aussi (son retour n'a pas de point à lui).

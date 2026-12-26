@@ -856,6 +856,22 @@ Autres repères :
   panneau d'ajustement, ligne « Heure » (`.parcours-edit-reason`, étapes
   non ancrées seulement) ; une épingle discrète (`.parcours-stop-pin`)
   suit l'heure épinglée dans la ligne.
+  Parkings (accès rapide, 2026-12-25) : bouton `#btnParcoursAddParking`
+  (formulaire catégorie `parking` présélectionnée, puces des propositions
+  de la journée `.parcours-place-parking` qui remplissent nom ET position),
+  « Poser un parking ici » (`.parcours-bubble-add-parking`, PREMIÈRE entrée
+  du menu clic droit), badge « parking indiqué » des étapes citant une
+  proposition (`.parcours-stop-parking-cite` dans le détail, action
+  `.parcours-stop-parkings` qui ouvre le bloc de la journée), marqueurs de
+  propositions sur la carte (rôle `parkingSuggest`, rond blanc cerclé —
+  inverse du parking posé, plein — fusionnés entre journées par
+  `mergeParkingSuggestions` ; bulle `.parcours-bubble-parking` dont
+  `.parcours-parking-use` crée le lieu d'un clic, un bouton par journée
+  citante). Relevés `layer.parkingSuggestions` et `parkingPixels` (positions
+  écran des marqueurs). En spec, les propositions s'injectent en réécrivant
+  `GET /api/parcours/*/inputs` (`body.parkings = [{code, name, lat, lon}]`,
+  route posée AVANT `openParcoursPage`) — exemple `parcours-parkings.spec.mjs`,
+  sans la collecte geocaching.com.
   Apparence des étapes et du trait (`points.parcours_style`, thème) : un
   spec la règle par l'onglet Style ou en mémoire — rien à remettre ; relevés
   `style`, `stopStyles` (numéro, couleur, rayon de chaque pastille ;

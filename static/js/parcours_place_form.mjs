@@ -28,7 +28,8 @@ export const MANUAL_CACHE_TYPES = Object.freeze(Object.keys(RECONSTRUCT_DEFAULTS
 const GC_CODE_RE = /^GC[0-9A-Z]{1,8}$/;
 
 // deps : { getState, adjustmentsLocked, createPlace, updatePlace, button,
-//          renderLayer, getMap, customIcons, lookupCache?, stopsWithCode? }
+//          renderLayer, getMap, customIcons, lookupCache?, stopsWithCode?,
+//          parkingsForDay? }
 // getState() → { ordered }
 // lookupCache(code) → Promise<{ known, name, type, lat, lon, foundOn }>
 // stopsWithCode(code) → étapes du parcours portant ce code (doublon signalé)
@@ -127,8 +128,9 @@ export function createPlaceForm(deps) {
     }
 
     // `at` : { lon, lat } du clic, ou null (géocache ajoutée depuis la liste :
-    // position à saisir, pointer ou reprendre de la base locale).
-    function openForm(at, { kind = KIND_PLACE } = {}) {
+    // position à saisir, pointer ou reprendre de la base locale). `category`
+    // présélectionne la catégorie (« parking » au geste dédié).
+    function openForm(at, { kind = KIND_PLACE, category = null } = {}) {
         const form = el('parcoursPlaceForm');
         if (!form) return;
         placeDraft = at && Number.isFinite(at.lon) && Number.isFinite(at.lat) ? { lon: at.lon, lat: at.lat } : null;
@@ -160,7 +162,7 @@ export function createPlaceForm(deps) {
         lookupSeq++;
         setLookup('');
         el('parcoursPlaceRole').value = 'both';
-        el('parcoursPlaceCategory').value = 'other';
+        el('parcoursPlaceCategory').value = category || 'other';
         placeIconDraft = deps.customIcons[0];
         buildIconPicker(el('parcoursPlaceIcons'), placeIconDraft, (cls) => {
             placeIconDraft = cls;
@@ -168,6 +170,7 @@ export function createPlaceForm(deps) {
             deps.renderLayer();
         });
         syncForm();
+        renderParkingSuggestions();
         form.hidden = false;
         // Géocache : le code d'abord (il peut tout remplir) ; sans position,
         // les coordonnées sinon.
@@ -317,6 +320,32 @@ export function createPlaceForm(deps) {
         }
     }
 
+    // Parkings cités par les fiches de la journée choisie : une puce chacun,
+    // qui remplit nom et position du lieu en cours de saisie.
+    function renderParkingSuggestions() {
+        const row = el('parcoursPlaceParkingRow');
+        const box = el('parcoursPlaceParkings');
+        if (!row || !box) return;
+        box.replaceChildren();
+        const cache = el('parcoursPlaceKind')?.value === KIND_CACHE;
+        const parking = el('parcoursPlaceCategory')?.value === 'parking';
+        const date = el('parcoursPlaceDay')?.value || '';
+        const suggestions = !cache && parking && date ? (deps.parkingsForDay?.(date) || []) : [];
+        row.hidden = suggestions.length === 0;
+        for (const suggestion of suggestions) {
+            const name = suggestion.name || t('Parking');
+            const chip = deps.button('btn btn-sm btn-outline-secondary parcours-place-parking', 'ti-parking', name, { text: name });
+            chip.addEventListener('click', () => {
+                const input = el('parcoursPlaceName');
+                if (input) input.value = name.slice(0, 80);
+                setDraft({ lon: suggestion.lon, lat: suggestion.lat });
+                deps.renderLayer();
+                revealDraft();
+            });
+            box.append(chip);
+        }
+    }
+
     // Une base peut valoir pour toutes les journées et n'a pas d'heure ; un lieu
     // a toujours sa journée.
     function syncForm() {
@@ -348,6 +377,7 @@ export function createPlaceForm(deps) {
         if (iconRow) iconRow.hidden = cache || el('parcoursPlaceCategory')?.value !== 'custom';
         const name = el('parcoursPlaceName');
         if (name) name.placeholder = (cache ? name.dataset.placeholderCache : name.dataset.placeholderPlace) || '';
+        renderParkingSuggestions();
         // Le point provisoire prend la forme du type et de la catégorie choisis.
         deps.renderLayer();
     }
@@ -359,6 +389,9 @@ export function createPlaceForm(deps) {
         if (picking && !placeMoveId) cancel();
         const form = el('parcoursPlaceForm');
         if (form) form.hidden = true;
+        const parkingRow = el('parcoursPlaceParkingRow');
+        if (parkingRow) parkingRow.hidden = true;
+        el('parcoursPlaceParkings')?.replaceChildren();
         deps.renderLayer();
     }
 
@@ -373,6 +406,14 @@ export function createPlaceForm(deps) {
             if (!s().ordered || deps.adjustmentsLocked()) return;
             cancel();
             openForm(null, { kind: KIND_CACHE });
+            el('parcoursPlaceForm')?.scrollIntoView({ block: 'nearest' });
+        });
+        // Parking : même formulaire, catégorie déjà choisie — les parkings
+        // cités par les fiches y sont proposés, sans armer le clic carte.
+        el('btnParcoursAddParking')?.addEventListener('click', () => {
+            if (!s().ordered || deps.adjustmentsLocked()) return;
+            cancel();
+            openForm(null, { kind: KIND_PLACE, category: 'parking' });
             el('parcoursPlaceForm')?.scrollIntoView({ block: 'nearest' });
         });
         el('btnParcoursPlacePick')?.addEventListener('click', () => {
@@ -394,6 +435,7 @@ export function createPlaceForm(deps) {
         });
         el('parcoursPlaceKind')?.addEventListener('change', syncForm);
         el('parcoursPlaceCategory')?.addEventListener('change', syncForm);
+        el('parcoursPlaceDay')?.addEventListener('change', renderParkingSuggestions);
         el('btnParcoursPlaceCancel')?.addEventListener('click', closeForm);
         el('parcoursPlaceForm')?.addEventListener('submit', async (event) => {
             event.preventDefault();

@@ -3113,8 +3113,18 @@ corrigées » de la liste.
   heure : la reconstruction le place, et son tronçon se règle comme les
   autres (lignes de trajet : voiture jusqu'au parking, puis à pied, et retour
   à la voiture en fin de boucle — voir « parking » dans le tableau des
-  ajustements). Rien n'est retenu d'une proposition ignorée. Relevé `parkings` (date → liste) de
-  `getParcoursSnapshot()`.
+  ajustements). La pose est aussi directe : bouton « Parking » de la barre
+  d'outils et « Poser un parking ici » du clic droit ouvrent le formulaire
+  avec la catégorie choisie ; le formulaire propose les parkings indiqués
+  pour la journée sous forme de puces, qui remplissent nom et position. Une
+  étape dont la fiche cite un parking porte le repère « parking indiqué »
+  et un bouton qui ouvre le bloc de sa journée. Sur la carte, les
+  propositions de toutes les journées sont fusionnées
+  (`mergeParkingSuggestions`) en marqueurs blancs cerclés ; leur bulle
+  rappelle les caches concernées et crée le parking pour la journée choisie.
+  Rien n'est retenu d'une proposition ignorée. Relevé `parkings` (date →
+  liste) de `getParcoursSnapshot()` ; `layer.parkingSuggestions` compte les
+  marqueurs fusionnés et `parkingPixels` donne leurs positions écran.
 
 ## Reconstruction (`parcours_reconstruct.mjs`)
 

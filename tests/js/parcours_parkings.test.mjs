@@ -1,7 +1,7 @@
 // Parkings proposés comme lieux (static/js/parcours_parkings.mjs).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { suggestParkings } from '../../static/js/parcours_parkings.mjs';
+import { mergeParkingSuggestions, suggestParkings } from '../../static/js/parcours_parkings.mjs';
 
 const days = [
     { date: '2025-07-12', stops: [{ code: 'GC1' }, { code: null }, { code: 'GC2' }, { code: 'GC3' }] },
@@ -33,4 +33,31 @@ test('un parking déjà posé comme lieu de la journée n’est plus proposé', 
     assert.deepEqual(out.get('2025-07-13').map((p) => p.name), ['P4']);
     assert.equal(suggestParkings(days, parkings, [{ lat: 45.1, lon: 5.1, date: null }]).size, 0);
     assert.equal(suggestParkings(null, null).size, 0);
+});
+
+test('fusion pour la carte : un même parking cité deux jours de suite n’en fait qu’un', () => {
+    const byDate = new Map([
+        ['2025-07-13', [{ name: null, lat: 45.10013, lon: 5.1, codes: ['GC4'] }]],
+        ['2025-07-12', [{ name: 'Parking du lac', lat: 45.1, lon: 5.1, codes: ['GC1', 'GC2'] }]],
+    ]);
+    const out = mergeParkingSuggestions(byDate);
+    assert.equal(out.length, 1);
+    // À ~15 m : fusionné ; le nom manquant de la seconde citation est complété.
+    assert.equal(out[0].name, 'Parking du lac');
+    assert.deepEqual(out[0].days, [
+        { date: '2025-07-12', codes: ['GC1', 'GC2'] },
+        { date: '2025-07-13', codes: ['GC4'] },
+    ]);
+});
+
+test('fusion pour la carte : des parkings distincts restent séparés', () => {
+    const byDate = new Map([
+        ['2025-07-12', [{ name: 'P1', lat: 45.1, lon: 5.1, codes: ['GC1'] }]],
+        ['2025-07-13', [{ name: 'P2', lat: 45.1005, lon: 5.1, codes: ['GC4'] }]],
+    ]);
+    const out = mergeParkingSuggestions(byDate);
+    // À ~55 m : au-delà des 40 m de fusion.
+    assert.equal(out.length, 2);
+    assert.deepEqual(out.map((p) => [p.name, p.days[0].date]), [['P1', '2025-07-12'], ['P2', '2025-07-13']]);
+    assert.deepEqual(mergeParkingSuggestions(null), []);
 });
