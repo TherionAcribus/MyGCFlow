@@ -1812,18 +1812,22 @@ export function createStopsPanel(deps) {
         text.type = 'button';
         text.className = 'btn btn-link p-0 text-start flex-grow-1 min-w-0 parcours-stop-text';
         text.setAttribute('aria-expanded', String(editKey === stop.key));
+        // Le nom occupe seul la première ligne, même en tête de boucle :
+        // le résumé de la boucle vit sur la ligne de détail (plus bas) et
+        // ne le tronque plus en panneau étroit.
         const name = document.createElement('div');
-        let nameText = name;
+        name.className = 'text-truncate';
+        name.textContent = stopLabel(stop);
+        const detail = document.createElement('div');
+        detail.className = 'small text-muted';
+        detail.textContent = stopDetail(stop, s().photoByStop?.get(stop.key)?.length || 0);
         if (loopRole === 'head' && loopGroup) {
-            // En-tête de boucle : nom du parking à gauche, résumé compact à
-            // droite — nombre de membres, mode et trajets intérieurs.
-            name.className = 'd-flex align-items-baseline gap-2 min-w-0 parcours-loop-title';
-            nameText = document.createElement('span');
-            nameText.className = 'text-truncate';
-            nameText.textContent = stopLabel(stop);
+            // En-tête de boucle : le résumé compact — nombre de membres,
+            // mode et trajets intérieurs — suit l'identité du parking sur
+            // la ligne de détail.
             const stats = loopGroupStats(day, loopGroup);
             const summary = document.createElement('span');
-            summary.className = 'parcours-loop-summary small text-muted ms-auto text-nowrap';
+            summary.className = 'parcours-loop-summary text-nowrap';
             summary.dataset.mode = loopGroup.mode;
             const count = document.createElement('span');
             count.className = 'parcours-loop-count';
@@ -1834,14 +1838,9 @@ export function createStopsPanel(deps) {
             modeIcon.className = `ti ${LEG_ICONS[loopGroup.mode] || 'ti-walk'} parcours-loop-mode-icon`;
             modeIcon.setAttribute('aria-hidden', 'true');
             summary.append(count, ' · ', modeIcon, ` ${formatKm(stats.km)} · ${legDurationText(stats.minutes)}`);
-            name.append(nameText, summary);
-        } else {
-            name.className = 'text-truncate';
-            name.textContent = stopLabel(stop);
+            if (detail.textContent) detail.append(' · ');
+            detail.append(summary);
         }
-        const detail = document.createElement('div');
-        detail.className = 'small text-muted';
-        detail.textContent = stopDetail(stop, s().photoByStop?.get(stop.key)?.length || 0);
         const parkingCited = !!stop.code && (parkingCitations().get(day.date)?.get(stop.code) || 0) > 0;
         if (parkingCited) {
             const cite = document.createElement('span');
@@ -1857,7 +1856,7 @@ export function createStopsPanel(deps) {
             const mark = document.createElement('span');
             mark.className = 'visually-hidden';
             mark.textContent = t('(sélectionnée)');
-            nameText.append(' ', mark);
+            name.append(' ', mark);
         }
         // Clic simple : panneau d'ajustement ; Ctrl/Maj + clic : sélection
         // multiple (clickStop). Maj + appui : pas de sélection de texte.

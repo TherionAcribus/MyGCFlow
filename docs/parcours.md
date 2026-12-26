@@ -1604,9 +1604,11 @@ Ce que la reconstruction en fait :
 Dans la liste des étapes, `loopGroupsOfDay` relit la journée reconstruite
 (sans rien recomposer) et groupe aussi bien les boucles explicites que les
 boucles automatiques qui ont un retour inséré. Le parking devient l'en-tête
-du groupe : chevron de repli à gauche, résumé à droite du nom — nombre de
-caches membres, pictogramme du mode, distance et durée des trajets
-intérieurs (`loopGroupStats`, mêmes durées que les lignes de trajet). Les
+du groupe : chevron de repli à gauche, résumé sur la ligne de détail, à
+la suite de l'identité du parking — nombre de caches membres, pictogramme
+du mode, distance et durée des trajets intérieurs (`loopGroupStats`, mêmes
+durées que les lignes de trajet) ; la première ligne rend toute sa largeur
+au nom du parking, que le résumé tronquait en panneau étroit. Les
 membres et le retour sont indentés d'un cran et reliés par un fin filet ;
 le retour (ou la dernière membre quand `back` est faux) en forme le pied.
 Le repli masque membres, retour et trajets intérieurs sans masquer l'en-tête,

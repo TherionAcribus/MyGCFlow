@@ -30,9 +30,11 @@ test.afterEach(async ({ request }) => {
 async function routeParkingInputs(page) {
   await page.route('**/api/parcours/*/inputs', async (route) => {
     const body = await (await route.fetch()).json();
+    // Nom long à dessein : il remplissait la ligne du nom, que le résumé
+    // de la boucle tronquait en panneau étroit.
     body.parkings = [
-      { code: 'GCPAR01', name: 'Parking du lac', lat: 45.8990, lon: 6.1180 },
-      { code: 'GCPAR02', name: 'Parking du lac', lat: 45.8991, lon: 6.1181 },
+      { code: 'GCPAR01', name: 'Parking du grand bois de la forêt enchantée', lat: 45.8990, lon: 6.1180 },
+      { code: 'GCPAR02', name: 'Parking du grand bois de la forêt enchantée', lat: 45.8991, lon: 6.1181 },
     ];
     await route.fulfill({ json: body });
   });
@@ -92,6 +94,13 @@ test('en-tête « 2 caches », filet, pied de boucle et repli', async ({ page })
   await expect(head.locator('.parcours-loop-count')).toHaveText('2 caches');
   await expect(head.locator('.parcours-loop-mode-icon')).toHaveClass(/ti-walk/);
   await expect(head.locator('.parcours-loop-summary')).toContainText('km');
+  // Le résumé vit sur la ligne de détail, à la suite de l'identité du
+  // parking ; la ligne du nom (troncature à toute sa largeur) ne le porte
+  // plus — il ne tronque plus le nom en panneau étroit.
+  await expect(head.locator('.small.text-muted > .parcours-loop-summary')).toBeVisible();
+  await expect(head.locator('.small.text-muted > .parcours-loop-summary')).toContainText('2 caches');
+  await expect(head.locator('.text-truncate .parcours-loop-summary')).toHaveCount(0);
+  await expect(head.locator('.text-truncate')).toHaveText(/Parking du grand bois de la forêt enchantée/);
   await expect(page.locator('.is-loop-member')).toHaveCount(2);
   await expect(page.locator('.is-loop-return')).toHaveCount(1);
   await expect(page.locator(`.is-loop-return[data-loop-key="${placeKey}"]`)).toHaveClass(/is-loop-end/);

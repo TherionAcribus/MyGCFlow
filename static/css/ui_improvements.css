@@ -4825,13 +4825,11 @@ body[data-mode="parcours"] .rhythm-rate-field {
 .parcours-loop-toggle.is-collapsed .ti {
     transform: rotate(-90deg);
 }
-.parcours-loop-summary {
-    font-size: 0.72rem;
-    font-weight: 400;
-    line-height: 1.2;
-}
+/* Le résumé de la boucle (`.parcours-loop-summary`) vit sur la ligne de
+   détail de l'en-tête (`.small.text-muted`) : il hérite de sa taille et de
+   sa couleur pour rester cohérent avec le reste de la ligne — pas de règle
+   propre. */
 .parcours-loop-mode-icon {
-    font-size: 0.85rem;
     vertical-align: -0.1em;
 }
 /* Le menu « ⋯ » est positionné en fixed par parcours_stops_panel.mjs : il
