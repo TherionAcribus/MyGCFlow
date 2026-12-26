@@ -156,6 +156,7 @@ export function createStopsPanel(deps) {
     let publishedSelection = '';   // dernière sélection envoyée à la carte
     let bulkSignature = '';        // barre d'actions rendue pour cet état
     let selectionKeysBound = false;
+    let bulkStickyBound = false;   // observateur de la barre posé (bindBulkSticky)
     let canShift = { up: false, down: false }; // flèches d'une sélection, au dernier rendu
 
     // Glisser-déposer par Pointer Events depuis la poignée de la ligne :
@@ -358,6 +359,7 @@ export function createStopsPanel(deps) {
         bindDrag(box);
         bindSearch();
         bindSelectionKeys(box);
+        bindBulkSticky();
         updateReviewCount();
         syncSoftMode();
         if (tools) tools.hidden = !ordered;
@@ -573,6 +575,30 @@ export function createStopsPanel(deps) {
         };
         box.addEventListener('keydown', onKey);
         el('parcoursStopsBulk')?.addEventListener('keydown', onKey);
+    }
+
+    // Hauteur de la barre d'actions groupées publiée en --parcours-bulk-h
+    // sur la liste : en mode large, tout défile dans le même flux et la
+    // barre (sticky, z-index 3) recouvrirait les en-têtes de journée collés
+    // sans ce décalage (leur `top` en dépend — ui_improvements.css). La
+    // valeur compte la marge du bas de la barre, qui fait partie de la zone
+    // recouverte ; barre masquée (`hidden` : taille nulle) ou vide → 0px.
+    // Lié une fois, comme bindSearch ; l'observateur notifie une première
+    // fois à observe(), puis à chaque apparition / disparition / refonte de
+    // la barre.
+    function bindBulkSticky() {
+        if (bulkStickyBound) return;
+        const bar = el('parcoursStopsBulk');
+        const box = el('parcoursStops');
+        if (!bar || !box) return;
+        bulkStickyBound = true;
+        const write = () => {
+            const height = bar.offsetHeight > 0
+                ? bar.offsetHeight + (parseFloat(getComputedStyle(bar).marginBottom) || 0)
+                : 0;
+            box.style.setProperty('--parcours-bulk-h', `${height}px`);
+        };
+        new ResizeObserver(write).observe(bar);
     }
 
     // Trajet qui mène à l'étape : celui depuis l'étape précédente de sa

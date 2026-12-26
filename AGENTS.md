@@ -684,7 +684,15 @@ Autres repères :
   `showStopsView(page)` (un `toContainText`/`toHaveAttribute` passe sur un
   élément masqué, pas un clic). La liste `#parcoursStops` défile en interne
   (barre d'outils et titre stables au-dessus ; un spec ne doit pas compter
-  sur tout visible sans défiler). La liste des parcours est repliée sur le
+  sur tout visible sans défiler). L'en-tête de chaque journée y est sticky
+  (2026-12-26, `parcours-sticky-days.spec.mjs`) : en mesurant des positions
+  de lignes, compter qu'il occupe le haut du scrollport et que les lignes
+  portent un `scroll-margin-top` — un `scrollIntoView` aligné en haut laisse
+  la place de l'en-tête. En mode large, le décalage `--parcours-bulk-h` suit
+  la barre de sélection, mais `#panelToolbar` (sticky, z-index 1020) masque
+  ce qui colle à `top: 0` dans `#tabsPanel` — en-tête sans sélection et
+  barre de sélection elle-même, constat préexistant documenté dans
+  docs/parcours.md. La liste des parcours est repliée sur le
   parcours ouvert : ouvrir un autre parcours par `openFromList(page, id |
   nom)`, qui revient sur l'onglet Données et déplie la liste
   (`#btnParcoursSwitch`) au besoin — jamais un clic direct sur

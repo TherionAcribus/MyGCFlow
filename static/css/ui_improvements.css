@@ -4658,10 +4658,69 @@ body[data-mode="parcours"] .rhythm-rate-field {
     font-weight: 600;
     line-height: 1.4;
 }
+/* En-tête de journée collé en haut de la zone qui défile : en descendant
+   une longue journée, il reste visible (comportement de liste groupée) et
+   l'en-tête de la journée suivante le pousse vers le haut en arrivant. Le
+   sticky se joue à l'intérieur de la section de sa journée — il ne peut pas
+   dépasser son bas, d'où la poussée naturelle. Le `top` le décale de la
+   hauteur de la barre d'actions groupées (--parcours-bulk-h, écrite sur
+   #parcoursStops par parcours_stops_panel.mjs) : en mode large, où tout
+   défile dans le même flux, cette barre sticky (z-index 3, d'où 2 ici)
+   recouvrirait sinon l'en-tête collé. Le z-index ne suffirait pas sans fond
+   opaque : les lignes défileraient sous le texte. Enfin la marge du bas
+   devient du padding — une marge laisserait voir passer les lignes dans
+   l'interstice sous la bordure quand l'en-tête est collé ; le bloc garde la
+   même hauteur totale (0.15 + 0.25 = 0.4rem), la bordure descend au bord.
+   Limitation connue du mode large (relevée dans docs/parcours.md) : tout
+   défile alors dans #tabsPanel, dont #panelToolbar (sticky, z-index 1020)
+   occupe le haut du scrollport — un en-tête collé à `top: 0` (sans
+   sélection) passe derrière elle, et la barre d'actions groupées y est
+   elle-même masquée quand elle colle (constat préexistant à ce collage) ;
+   le décalage --parcours-bulk-h reste exact géométriquement. Le mode
+   étroit, disposition par défaut, n'est pas concerné. */
 .parcours-day > .d-flex:first-child {
-    padding-bottom: 0.15rem;
-    margin-bottom: 0.25rem;
+    position: sticky;
+    top: var(--parcours-bulk-h, 0px);
+    z-index: 2;
+    padding-bottom: 0.4rem;
+    margin-bottom: 0;
     border-bottom: 1px solid var(--color-border);
+    background-color: var(--tblr-card-bg, #fff);
+}
+/* En panneau étroit, la liste défile en interne (#parcoursStops) et la
+   barre d'actions groupées est hors de cette zone : elle ne peut pas
+   recouvrir les en-têtes, qui collent donc au haut du scrollport sans
+   décalage. Comme les autres règles étroites du fichier : média + sidebar. */
+@media (max-width: 991.98px) {
+    .parcours-day > .d-flex:first-child {
+        top: 0;
+    }
+}
+.layout-sidebar .parcours-day > .d-flex:first-child {
+    top: 0;
+}
+/* Ligne amenée en vue alignée en haut (scrollIntoView block:'nearest' de
+   markPlaying/applyPicked/openDetails) : sans cette marge elle passerait
+   sous l'en-tête collé de sa journée. Valeur approchée — une marge de
+   confort, pas une mesure exacte : 2.2rem ≈ hauteur de l'en-tête, majorée
+   de la barre d'actions groupées en mode large (même décalage que son
+   `top`). En étroit la barre est hors du défilement : 2.2rem seul. */
+.parcours-stop,
+.parcours-leg,
+.parcours-stop-edit {
+    scroll-margin-top: calc(var(--parcours-bulk-h, 0px) + 2.2rem);
+}
+@media (max-width: 991.98px) {
+    .parcours-stop,
+    .parcours-leg,
+    .parcours-stop-edit {
+        scroll-margin-top: 2.2rem;
+    }
+}
+.layout-sidebar .parcours-stop,
+.layout-sidebar .parcours-leg,
+.layout-sidebar .parcours-stop-edit {
+    scroll-margin-top: 2.2rem;
 }
 
 .parcours-stop-index {
