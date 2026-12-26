@@ -110,6 +110,7 @@ import { createParcoursList } from './parcours_list.mjs';
 import { createParcoursPlan } from './parcours_plan.mjs';
 import { createPlaceForm } from './parcours_place_form.mjs';
 import { mergeParkingSuggestions, suggestParkings } from './parcours_parkings.mjs';
+import { createLoopPanel } from './parcours_loop_panel.mjs';
 import { createStopsPanel } from './parcours_stops_panel.mjs';
 import { createTracksPanel } from './parcours_tracks_panel.mjs';
 import { createGpsPanel } from './parcours_gps_panel.mjs';
@@ -226,6 +227,13 @@ let olFeatures = [];          // une feature WebGL par étape de `timeline`
 const clock = createEvolutionClock();
 let endDay = 0;
 let currentQ = 0;             // position du moteur, en quanta fractionnaires
+// Borne de la lecture d'une boucle (quantum de départ de sa dernière étape) :
+// atteinte, l'aperçu se met en pause au lieu de poursuivre le parcours.
+let pausePlaybackAtQ = null;
+// `parcoursBegin` est aussi rappelé par les sauts manuels de la barre de
+// chronologie. Ce drapeau distingue le saut interne de `playFromQ` : seul il
+// conserve la borne posée pour la boucle.
+let playFromQSeeking = false;
 // Débuts de journée relevés pendant une capture : chapitres de la vidéo.
 const chapterLog = createChapterLog();
 let pendingOpenId = null;     // parcours ouvert pendant une lecture
@@ -791,6 +799,9 @@ function markPlayingAt(q) {
 }
 
 function parcoursBegin(startDate, endDate, at) {
+    // Un saut manuel ou une nouvelle lecture ordinaire abandonne la borne
+    // d'une boucle ; `playFromQ` protège le sien avec `playFromQSeeking`.
+    if (!playFromQSeeking) pausePlaybackAtQ = null;
     const startDay = Math.max(0, dayIndexOf(quantumBase, startDate));
     endDay = endDate instanceof Date ? dayIndexOf(quantumBase, endDate) : (timeline?.quanta || 1) - 1;
     // Saut en pause (barre de chronologie, Ctrl+flèches, aperçu d'une
@@ -832,6 +843,13 @@ function parcoursFrameVars(now, msPerDay) {
         playMsPerDay = perDay;
         const elapsed = Math.max(0, (Number(now) || 0) - clock.stepAt);
         currentQ = Math.max(0, clock.day + Math.min(1, elapsed / perDay));
+        // Lecture bornée à une boucle : pause au départ de sa dernière étape.
+        // La borne est consommée même si l'utilisateur avait déjà mis en pause,
+        // pour ne pas s'arrêter plus tard au milieu d'une lecture ordinaire.
+        if (pausePlaybackAtQ !== null && currentQ >= pausePlaybackAtQ) {
+            pausePlaybackAtQ = null;
+            pkg.setPreviewPaused?.(true);
+        }
     }
     return vars;
 }
@@ -1089,6 +1107,7 @@ export function parcoursImageScheduleCheck(schedule) {
 }
 
 function parcoursEnd() {
+    pausePlaybackAtQ = null;
     view3d.rest();
     endEvolution(clock);
     stopsPanel.markPlaying(null);
@@ -1297,26 +1316,61 @@ function syncCameraResumeButton(suspended) {
 // « Lire depuis ici » : la lecture (re)démarre à un quantum donné — depuis
 // le repos, en pause ou en cours de route. En capture, refus : la vidéo se
 // joue toujours depuis le début.
-function playFromQ(q) {
+function playFromQ(q, { pauseAtQ = null } = {}) {
     if (!timeline || !Number.isFinite(q)) return false;
     const state = pkg.previewPlaybackState?.();
     if (state === 'recording') return false;
     const clamped = Math.max(0, Math.min(timeline.quanta - 1, Math.floor(q)));
+    const pauseQ = Number.isFinite(pauseAtQ)
+        ? Math.max(clamped, Math.min(timeline.quanta, pauseAtQ))
+        : null;
     const target = dateOfDayIndex(quantumBase, clamped);
-    if (state === 'idle') {
-        if (pkg.startPausedPreview?.() === false) return false;
-    } else if (state === 'playing') {
-        pkg.setPreviewPaused?.(true);
+    pausePlaybackAtQ = pauseQ;
+    playFromQSeeking = true;
+    try {
+        if (state === 'idle') {
+            if (pkg.startPausedPreview?.() === false) {
+                pausePlaybackAtQ = null;
+                return false;
+            }
+        } else if (state === 'playing') {
+            pkg.setPreviewPaused?.(true);
+        }
+        if (pkg.seekAnimationToDate?.(target) === false) {
+            pausePlaybackAtQ = null;
+            return false;
+        }
+        pkg.setPreviewPaused?.(false);
+        return true;
+    } catch (error) {
+        // Pas de borne orpheline si le lancement ou le saut échoue en
+        // plein milieu : une lecture ordinaire ne doit pas s'arrêter plus
+        // tard au quantum de cette boucle.
+        pausePlaybackAtQ = null;
+        throw error;
+    } finally {
+        playFromQSeeking = false;
     }
-    if (pkg.seekAnimationToDate?.(target) === false) return false;
-    pkg.setPreviewPaused?.(false);
-    return true;
 }
 
 // Le quantum d'une étape du panneau se relit dans la chronologie (les objets
 // `ordered` et `timeline.stops` diffèrent ; la clé les relie).
+function timelineStopOf(stop) {
+    return timeline?.stops?.find((item) => item.key === stop?.key) ?? null;
+}
+
 function qOfStop(stop) {
-    return timeline?.stops?.find((item) => item.key === stop?.key)?.q ?? null;
+    return timelineStopOf(stop)?.q ?? null;
+}
+
+// « Lire uniquement cette boucle » : départ au parking, pause au départ de
+// sa dernière étape (le retour à la voiture quand il existe). Sans borne
+// retrouvée, repli sur la lecture ordinaire depuis le parking.
+function playLoop(fromStop, endStop) {
+    const startQ = qOfStop(fromStop);
+    const end = timelineStopOf(endStop);
+    const endQ = end ? (Number.isFinite(end.departQ) ? end.departQ : end.q) : null;
+    return playFromQ(startQ, { pauseAtQ: endQ });
 }
 
 // Crédits des itinéraires (CGU des fournisseurs) : à l'écran, dans
@@ -1987,6 +2041,10 @@ const placeForm = createPlaceForm({
     parkingsForDay: (date) => suggestParkings(ordered?.days, inputs?.parkings, inputs?.places).get(date) || [],
 });
 
+// Panneau d'association à un parking (boucle explicite) : créé après le
+// panneau des étapes, qui l'ouvre par la closure paresseuse `openLoopPanel`.
+let loopPanel = null;
+
 const stopsPanel = createStopsPanel({
     getState: () => ({
         status, ordered, inputs, counts, logsAvailable, photoByStop,
@@ -2057,12 +2115,23 @@ const stopsPanel = createStopsPanel({
     // (le carton « Jour n » s'affiche donc aussi). `timeline.days` ne liste
     // que les journées avec étapes : le rang se relit par la première étape.
     playFromStop: (stop) => playFromQ(qOfStop(stop)),
+    playLoop: (fromStop, endStop) => playLoop(fromStop, endStop),
     playFromDay: (day) => {
         const first = timeline?.stops?.find((item) => item.key === day?.stops?.[0]?.key);
         const startQ = first ? timeline.days[first.day]?.startQ : null;
         return playFromQ(startQ ?? qOfStop(day?.stops?.[0]));
     },
     saveSoftMode: (mode) => saveSoftMode(mode),
+    // « Associer à un parking » (barre de sélection et panneau d'étape) :
+    // boucle explicite écrite sur le lieu parking (parcours_loop_panel.mjs).
+    openLoopPanel: (entries) => loopPanel?.open(entries),
+});
+
+loopPanel = createLoopPanel({
+    getState: () => ({ ordered, inputs }),
+    createPlace,
+    updatePlace,
+    adjustmentsLocked,
 });
 
 function renderStops(errorMessage = '') {
@@ -2756,6 +2825,8 @@ export function getParcoursSnapshot() {
         // Chapitres relevés pendant la dernière capture (ms de vidéo brute).
         chapters: chapterLog.entries(),
         running: clock.running,
+        playbackState: pkg.previewPlaybackState?.() || 'idle',
+        pauseAtQ: pausePlaybackAtQ,
         currentQ,
         reducedMotion: playDraw.reducedMotion(),
         head: timeline ? headAt(timeline, currentQ) : null,

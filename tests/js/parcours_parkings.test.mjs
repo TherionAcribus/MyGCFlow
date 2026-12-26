@@ -1,7 +1,7 @@
 // Parkings proposés comme lieux (static/js/parcours_parkings.mjs).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mergeParkingSuggestions, suggestParkings } from '../../static/js/parcours_parkings.mjs';
+import { mergeParkingSuggestions, suggestParkings, suggestParkingsForStops } from '../../static/js/parcours_parkings.mjs';
 
 const days = [
     { date: '2025-07-12', stops: [{ code: 'GC1' }, { code: null }, { code: 'GC2' }, { code: 'GC3' }] },
@@ -60,4 +60,28 @@ test('fusion pour la carte : des parkings distincts restent séparés', () => {
     assert.equal(out.length, 2);
     assert.deepEqual(out.map((p) => [p.name, p.days[0].date]), [['P1', '2025-07-12'], ['P2', '2025-07-13']]);
     assert.deepEqual(mergeParkingSuggestions(null), []);
+});
+
+test('pour des étapes choisies : fusion, écart des lieux posés, tri par citations puis proximité', () => {
+    const parkings = [
+        { code: 'GC1', name: 'Lac', lat: 45.1, lon: 5.1 },
+        { code: 'GC2', name: null, lat: 45.10013, lon: 5.1 },   // à ~15 m : fusionné avec Lac
+        { code: 'GC3', name: 'Crête', lat: 45.2, lon: 5.2 },
+        { code: 'GC9', name: 'Hors sélection', lat: 45.9, lon: 5.9 },
+        { code: 'GC1', name: 'Posé', lat: 45.3, lon: 5.3 },
+    ];
+    const out = suggestParkingsForStops(['GC1', 'GC2', 'GC3'], parkings);
+    // « Lac » cité par deux caches passe devant « Crête » ; « Posé » est
+    // écarté ci-dessous, « Hors sélection » jamais lu.
+    assert.deepEqual(out.map((p) => [p.name, p.codes]), [['Lac', ['GC1', 'GC2']], ['Crête', ['GC3']], ['Posé', ['GC1']]]);
+    // Un lieu posé à moins de 60 m d'une proposition l'écarte.
+    const placed = suggestParkingsForStops(['GC1', 'GC2', 'GC3'], parkings, [{ lat: 45.3002, lon: 5.3, date: '2025-07-12' }]);
+    assert.deepEqual(placed.map((p) => p.name), ['Lac', 'Crête']);
+    // À citations égales : le plus proche du point donné d'abord.
+    const sorted = suggestParkingsForStops(['GC1', 'GC3'], [
+        { code: 'GC1', name: 'Loin', lat: 45.1, lon: 5.4 },
+        { code: 'GC3', name: 'Près', lat: 45.1, lon: 5.1 },
+    ], [], { near: [5.1, 45.1] });
+    assert.deepEqual(sorted.map((p) => p.name), ['Près', 'Loin']);
+    assert.deepEqual(suggestParkingsForStops(null, null), []);
 });

@@ -582,7 +582,7 @@ function orderDay(stops, anchorMin, start, end, opts) {
 // imposé (`forced`) : le pictogramme le suit même sur une trace GPS. Un
 // trajet en ligne droite (imposée, ou au-delà de STRAIGHT_BEYOND_KM) a le
 // mode `straight`, sa durée reste estimée comme en voiture.
-function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints = null } = {}) {
+function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints = null, loopLegModes = null } = {}) {
     const m = order.length;
     // Durée de visite imposée (lot « durée réglable ») ou estimée du type.
     const visit = order.map((i) => {
@@ -601,8 +601,19 @@ function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints
             leg = { km: hint.km, mode: hint.mode, minutes: hint.minutes, routed: true };
         } else {
             const km = groundDistanceKm(point(from), point(to));
-            leg = legForKm(km, opts, forced === 'straight' ? null : forced);
-            if (legModeFor(km, forced, opts) === 'straight') leg.mode = 'straight';
+            // Mode par défaut du trajet, avant la distance : un trajet
+            // quittant un retour au parking repart en voiture quelle que
+            // soit la distance — la voiture y est stationnée ; un trajet
+            // intérieur d'une boucle explicite se fait au mode de la boucle
+            // (`loopLegModes`). L'itinéraire calculé (ci-dessus) et le mode
+            // imposé restent prioritaires sur les deux.
+            let fallback = forced;
+            if (!fallback) {
+                if (isParkingReturn(from)) fallback = 'car';
+                else fallback = loopLegModes?.get?.(`${from.key}>${to.key}`) ?? null;
+            }
+            leg = legForKm(km, opts, fallback === 'straight' ? null : fallback);
+            if (legModeFor(km, fallback, opts) === 'straight') leg.mode = 'straight';
         }
         legs.push({ from: from.key, to: to.key, ...leg, forced });
         travel.push(leg.minutes);
@@ -696,9 +707,63 @@ function effectiveLegMode(from, to, opts, overrides, legHints) {
     return legModeFor(groundDistanceKm(point(from), point(to)), forced === 'straight' ? null : forced, opts);
 }
 
-function isParkingStop(stop) {
+export function isParkingStop(stop) {
     return (stop.kind === KIND_PLACE || stop.kind === KIND_BASE) && stop.category === PARKING_CATEGORY
         && !isParkingReturn(stop);
+}
+
+// Boucles explicites des parkings (lot « boucles parking ») : un lieu
+// parking porte la liste des clés de sa boucle (`loop.keys`). Le bloc
+// [parking, …membres] est imposé contigu, parking en tête, réinséré à la
+// position du premier membre — l'association explicite prime sur les
+// indices d'ordre automatiques ET sur les rangs manuels. Boucles multiples :
+// dans l'ordre d'apparition des parkings ; une étape déjà groupée par une
+// boucle n'est pas reprise par la suivante. `order` (indices dans `all`)
+// est muté en place.
+function enforceLoopBlocks(all, order) {
+    const claimed = new Set();
+    for (const index of [...order]) {
+        const parking = all[index];
+        const keys = Array.isArray(parking?.loop?.keys) ? parking.loop.keys : null;
+        if (!keys?.length || !isParkingStop(parking)) continue;
+        const members = order.filter((i) => i !== index && !claimed.has(all[i].key) && keys.includes(all[i].key));
+        if (members.length === 0) continue;
+        const firstPos = order.indexOf(members[0]);
+        const group = new Set([index, ...members]);
+        // Position du premier membre avant retrait, comptée dans les étapes
+        // restantes : le bloc prend sa place.
+        const before = order.slice(0, firstPos).filter((i) => !group.has(i)).length;
+        const rest = order.filter((i) => !group.has(i));
+        order.length = 0;
+        order.push(...rest.slice(0, before), index, ...members, ...rest.slice(before));
+        for (const i of members) claimed.add(all[i].key);
+    }
+    return order;
+}
+
+// Trajets intérieurs des boucles explicites, après insertion des retours :
+// les deux extrémités sont « dans » la boucle (positions entre le parking
+// et son retour — ou son dernier membre — inclus). Leur mode par défaut est
+// `loop.mode`, pas celui de la distance. Retourne Map « from>to » → mode.
+function explicitLoopLegModes(all, order) {
+    const modes = new Map();
+    for (let k = 0; k < order.length; k++) {
+        const parking = all[order[k]];
+        const keys = Array.isArray(parking?.loop?.keys) ? parking.loop.keys : null;
+        if (!keys?.length || !isParkingStop(parking)) continue;
+        // Fin de la boucle : le retour au parking s'il a été inséré, sinon
+        // le dernier membre présent.
+        let end = -1;
+        for (let p = k + 1; p < order.length; p++) {
+            const stop = all[order[p]];
+            if (isParkingReturn(stop) && stop.returnOf === parking.key) { end = p; break; }
+            if (keys.includes(stop.key)) end = p;
+        }
+        if (end < 0) continue;
+        const mode = SOFT_MODES.includes(parking.loop.mode) ? parking.loop.mode : 'walk';
+        for (let p = k; p < end; p++) modes.set(`${all[order[p]].key}>${all[order[p + 1]].key}`, mode);
+    }
+    return modes;
 }
 
 // Boucles à pied (ou à vélo) depuis un parking : `order` (indices dans `all`) reçoit,
@@ -713,11 +778,13 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
     if (!order.some((i) => isParkingStop(all[i]))) return order;
     const atSpot = (stop, parking) => groundDistanceKm(point(stop), point(parking)) * 1000 <= PARKING_SAME_SPOT_M;
     const out = [];
-    let open = null;
-    const close = (cur, next) => {
+    let open = null;         // parking de la boucle ouverte
+    let openLastKey = null;  // boucle explicite : clé du dernier membre présent
+    const close = (cur, next, { skip = false } = {}) => {
         const parking = open;
         open = null;
-        if (atSpot(cur, parking) || (next && atSpot(next, parking))) return;
+        openLastKey = null;
+        if (skip || atSpot(cur, parking) || (next && atSpot(next, parking))) return;
         const back = {
             key: `${parking.key}${PARKING_RETURN_SUFFIX}`, kind: parking.kind, type: parking.type,
             name: parking.name || '', code: null, lon: parking.lon, lat: parking.lat, logId: null,
@@ -730,17 +797,48 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
     };
     for (let k = 0; k < order.length; k++) {
         const cur = all[order[k]];
+        // Une boucle explicite prime sur une boucle automatique encore
+        // ouverte : sinon un simple parking placé juste avant le parking
+        // associé « absorbait » tout le bloc déclaré, qui se fermait alors
+        // sur le retour du mauvais parking. La boucle automatique est close
+        // AVANT l'étape courante (souvent sans retour : elle n'a encore
+        // aucune membre et finit sur son propre emplacement).
+        if (open && openLastKey === null && cur !== open && isParkingStop(cur)) {
+            const keys = Array.isArray(cur.loop?.keys) ? cur.loop.keys : null;
+            const hasMembers = !!keys?.length && order.some((i) => keys.includes(all[i].key));
+            if (hasMembers) {
+                const previous = k > 0 ? all[order[k - 1]] : cur;
+                close(previous, cur);
+            }
+        }
         out.push(order[k]);
         if (!open && isParkingStop(cur)) {
             open = cur;
+            // Boucle explicite (`loop.keys`, au moins un membre présent) :
+            // la fermeture est déclarée, pas devinée — le retour suit le
+            // dernier membre présent dans la journée, JAMAIS avant (un long
+            // trajet intérieur ne ferme plus la boucle), sans tenir compte
+            // des modes des trajets.
+            const keys = Array.isArray(cur.loop?.keys) ? cur.loop.keys : null;
+            if (keys?.length) {
+                let lastKey = null;
+                for (const i of order) if (keys.includes(all[i].key)) lastKey = all[i].key;
+                openLastKey = lastKey;
+            }
         }
         if (!open) continue;
         const nextIndex = order[k + 1];
+        const next = nextIndex === undefined ? null : all[nextIndex];
+        if (openLastKey !== null) {
+            // `back: false` : aucun retour pour ce parking — la boucle se
+            // referme quand même après le dernier membre.
+            if (cur.key === openLastKey) close(cur, next, { skip: open.loop?.back === false });
+            continue;
+        }
         if (nextIndex === undefined) {
             close(cur, null);
             break;
         }
-        const next = all[nextIndex];
         if (!SOFT_MODES.includes(effectiveLegMode(cur, next, opts, overrides, legHints))) {
             close(cur, next);
             // Le trajet suivant mène peut-être à un autre parking : il ouvrira
@@ -748,6 +846,97 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
         }
     }
     return out;
+}
+
+// Groupes visuels des boucles d'une journée reconstruite, dans l'ordre des
+// étapes : le parking ouvre le groupe, son retour dérivé le ferme ; sans
+// retour, une boucle explicite se lit jusqu'à son dernier membre présent.
+// `keys` ne garde que les étapes comptées membres présentes (exclues ou
+// déplacées ailleurs : sorties). Les boucles automatiques — retour inséré
+// par l'heuristique — sont décrites comme les explicites, avec les défauts
+// walk/true. La reconstruction produit des blocs contigus ; si une entrée
+// ne l'est pas, le premier groupe trouvé gagne et rien n'est recomposé.
+export function loopGroupsOfDay(day) {
+    const stops = Array.isArray(day?.stops) ? day.stops : [];
+    const groups = [];
+    const claimed = new Set();
+    for (let i = 0; i < stops.length; i++) {
+        if (claimed.has(i)) continue;
+        const parking = stops[i];
+        if (!isParkingStop(parking)) continue;
+        const loop = parking.loop && typeof parking.loop === 'object' ? parking.loop : null;
+        const explicit = !!loop;
+        const declared = new Set(Array.isArray(loop?.keys) ? loop.keys : []);
+        let returnIndex = -1;
+        for (let j = i + 1; j < stops.length; j++) {
+            if (claimed.has(j)) break;
+            if (isParkingReturn(stops[j]) && stops[j].returnOf === parking.key) {
+                returnIndex = j;
+                break;
+            }
+        }
+        let memberKeys = [];
+        let endIndex = -1;
+        let returnKey = null;
+        if (returnIndex >= 0) {
+            memberKeys = stops.slice(i + 1, returnIndex)
+                .filter((stop) => isCountedStop(stop) && (!explicit || declared.has(stop.key)))
+                .map((stop) => stop.key);
+            endIndex = returnIndex;
+            returnKey = stops[returnIndex].key;
+        } else if (explicit && declared.size > 0) {
+            // Bloc déclaré : les membres doivent suivre le parking sans
+            // trou. Un membre absent en fin de liste ne change rien ; une
+            // étape étrangère intercalée (structure déjà incorrecte) ne
+            // doit pas être aspirée dans le groupe.
+            const positions = [];
+            for (let j = i + 1; j < stops.length; j++) {
+                const stop = stops[j];
+                if (!isCountedStop(stop) || !declared.has(stop.key)) break;
+                positions.push(j);
+            }
+            memberKeys = positions.map((j) => stops[j].key);
+            endIndex = positions.length ? positions[positions.length - 1] : -1;
+        }
+        // Parking de passage : sans aucune étape comptée membre, pas de
+        // regroupement visuel.
+        if (!memberKeys.length || endIndex < 0) continue;
+        groups.push({
+            parkingKey: parking.key,
+            returnKey,
+            keys: memberKeys,
+            startIndex: i,
+            endIndex,
+            mode: explicit && SOFT_MODES.includes(loop.mode) ? loop.mode : 'walk',
+            back: explicit ? loop.back !== false : true,
+            explicit,
+        });
+        for (let j = i; j <= endIndex; j++) claimed.add(j);
+    }
+    return groups;
+}
+
+// Distance et durée des trajets intérieurs d'un groupe (parking → première
+// membre, …, dernière membre → retour éventuel), lues dans `day.legs` avec
+// la même durée affichée que les lignes de trajet : l'horaire reconstruit
+// quand il est positif, l'estimation du trajet sinon.
+export function loopGroupStats(day, group) {
+    const stops = Array.isArray(day?.stops) ? day.stops : [];
+    const legs = Array.isArray(day?.legs) ? day.legs : [];
+    const stats = { count: Array.isArray(group?.keys) ? group.keys.length : 0, km: 0, minutes: 0 };
+    if (!group || group.startIndex < 0 || group.endIndex <= group.startIndex) return stats;
+    for (let index = group.startIndex; index < group.endIndex; index++) {
+        const from = stops[index];
+        const to = stops[index + 1];
+        if (!from || !to) continue;
+        const leg = legs.find((item) => item.from === from.key && item.to === to.key) || null;
+        stats.km += Number.isFinite(leg?.km) ? leg.km : groundDistanceKm(point(from), point(to));
+        const scheduled = (to.arrivalMin ?? NaN) - ((from.arrivalMin ?? NaN) + (from.visitMin ?? 0));
+        stats.minutes += Number.isFinite(scheduled) && scheduled > 0
+            ? scheduled
+            : (Number.isFinite(leg?.minutes) ? leg.minutes : 0);
+    }
+    return stats;
 }
 
 // Reconstruit une journée : `day` = { date, stops } des entrées
@@ -897,6 +1086,10 @@ export function reconstructDay(day, {
             });
         }
     }
+    // Blocs des boucles explicites de parkings (le parking en tête, ses
+    // membres à la suite) : appliqués à chaque passe, hors de la mémoïsation
+    // — peu coûteux, et le bloc memo ci-dessus restaure `order`/`all`.
+    enforceLoopBlocks(all, order);
     order = insertParkingReturns(all, order, opts, {
         overrides, legHints,
         onAdd: () => {
@@ -905,7 +1098,8 @@ export function reconstructDay(day, {
             confidence.push(CONFIDENCE_MANUAL);
         },
     });
-    const { arrival, visit, legs, compressed } = scheduleDay(all, order, anchorMin, opts, { overrides, legHints });
+    const loopLegModes = explicitLoopLegModes(all, order);
+    const { arrival, visit, legs, compressed } = scheduleDay(all, order, anchorMin, opts, { overrides, legHints, loopLegModes });
     // Ordre contraire aux heures sûres (manuel, ou ancres en contradiction) :
     // l'horloge affichée recule au passage d'une ancre à l'autre.
     let clockBacktrack = false;
@@ -973,6 +1167,11 @@ export function applyAdjustments(inputs) {
                 key, kind: KIND_PLACE, type: 'Place', name: place.name || '', code: null,
                 lon: place.lon, lat: place.lat, logId: null, localTime: place.time || null, placeId: place.id,
                 category: place.category || 'other', icon: place.icon || null,
+                // Boucle explicite d'un parking (lot « boucles parking ») :
+                // objet { keys, back, mode } déjà validé et parsé par le
+                // serveur, tel quel — la donnée déclarative suffit, ni rangs
+                // ni modes de trajets ne sont écrits ailleurs.
+                loop: place.loop || null,
             });
         } else if (place.kind === KIND_CACHE && byDate.has(place.date)) {
             // Exclue par un ajustement (« Exclure » de la bulle) : listée

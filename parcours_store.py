@@ -531,11 +531,17 @@ def duplicate(session, parcours_id: int) -> Parcours:
             latitude=p.latitude, longitude=p.longitude,
             date=p.date, time=p.time, role=p.role or 'both',
             category=p.category, icon=p.icon, code=p.code, cache_type=p.cache_type,
+            loop=p.loop,
             created_at=now)
         session.add(place)
         created.append((p.id, place))
     session.flush()                      # ids des lieux copiés
     place_ids = {old: new.id for old, new in created}
+    # Clés « place:<id> » des boucles de parkings recollées sur les lieux
+    # copiés (géocaches ajoutées à la main membres d'une boucle).
+    for _old, place in created:
+        if place.loop:
+            place.loop = _remap_loop(place.loop, place_ids)
     for o in session.query(ParcoursOverride).filter_by(parcours_id=src.id):
         session.add(ParcoursOverride(
             parcours_id=row.id, stop_key=_remap_place_key(o.stop_key, place_ids), rank=o.rank,
@@ -651,6 +657,11 @@ def _import_core(session, data: dict, commit: bool = True) -> tuple:
         for src_id, new_place in created:
             if isinstance(src_id, int) and not isinstance(src_id, bool) and src_id not in place_ids:
                 place_ids[src_id] = new_place.id
+        # Celles des boucles de parkings aussi (géocaches ajoutées à la main
+        # membres d'une boucle) — même règle qu'à la duplication.
+        for _src_id, new_place in created:
+            if new_place.loop:
+                new_place.loop = _remap_loop(new_place.loop, place_ids)
         for patch in overrides:
             columns = _override_columns(patch, row)
             # Ajustement d'un lieu supprimé avant l'export : écarté, sinon
@@ -738,6 +749,12 @@ BASE_ROLES = ('both', 'start', 'end')
 PLACE_CATEGORIES = ('other', 'parking', 'meal', 'viewpoint', 'lodging', 'supply', 'custom')
 # Icône Tabler libre pour la catégorie « custom » (« ti-flag »…).
 _ICON_RE = re.compile(r'ti-[a-z0-9][a-z0-9-]{0,46}')
+# Boucle explicite d'un parking (lot « boucles parking ») : stockée sur le
+# lieu en JSON {keys, back, mode} — clés des étapes de la boucle, retour à
+# la voiture après la dernière (défaut oui), mode des trajets intérieurs.
+LOOP_MODES = ('walk', 'bike')
+LOOP_MAX_KEYS = 200
+LOOP_KEY_MAX_LENGTH = 120
 # Mode d'un trajet (lot 6) ; `straight` : ligne droite, sans itinéraire
 # (avion, ferry…). Posé sur la clé du segment, « leg:<départ>><arrivée> »
 # (`legOverrideKey` de parcours_reconstruct.mjs) ; une clé d'étape portant
@@ -829,7 +846,57 @@ def _via_json(value, key: str) -> str | None:
     return json.dumps(points, separators=(',', ':'))
 
 
+def _loop_json(value) -> str | None:
+    """Boucle explicite d'un parking validée → JSON normalisé (None : pas de
+    boucle). Forme {keys, back, mode} : `keys` liste de clés d'étapes,
+    `back` retour à la voiture après la dernière (défaut oui), `mode` mode
+    des trajets intérieurs (défaut « walk »)."""
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ParcoursError('place-invalid')
+    keys = value.get('keys')
+    if not isinstance(keys, list) or len(keys) > LOOP_MAX_KEYS \
+            or any(not isinstance(k, str) or not k or len(k) > LOOP_KEY_MAX_LENGTH for k in keys):
+        raise ParcoursError('place-invalid')
+    back = value.get('back', True)
+    if not isinstance(back, bool):
+        raise ParcoursError('place-invalid')
+    mode = value.get('mode', 'walk')
+    if mode not in LOOP_MODES:
+        raise ParcoursError('place-invalid')
+    # Doublons retirés, ordre conservé : la reconstruction groupe les
+    # membres dans leur ordre de passage, celui de la liste ne sert qu'à
+    # l'édition.
+    unique = list(dict.fromkeys(keys))
+    return json.dumps({'keys': unique, 'back': back, 'mode': mode}, separators=(',', ':'))
+
+
+def _remap_loop(loop_json: str | None, place_ids: dict) -> str | None:
+    """Clés « place:<id> » d'une boucle recollées sur les lieux copiés, comme
+    celles des ajustements (`_remap_place_key`) : les géocaches ajoutées à
+    la main membres d'une boucle reçoivent un nouvel id à la duplication
+    comme à l'import."""
+    if not loop_json:
+        return loop_json
+    try:
+        data = json.loads(loop_json)
+    except (TypeError, ValueError):
+        return loop_json
+    if isinstance(data, dict) and isinstance(data.get('keys'), list):
+        data['keys'] = [_remap_place_key(k, place_ids) if isinstance(k, str) else k
+                        for k in data['keys']]
+        return json.dumps(data, separators=(',', ':'))
+    return loop_json
+
+
 def place_to_dict(row: ParcoursPlace) -> dict:
+    loop = None
+    if row.loop:
+        try:
+            loop = json.loads(row.loop)
+        except (TypeError, ValueError):
+            loop = None
     return {
         'id': row.id,
         'kind': row.kind,
@@ -843,6 +910,7 @@ def place_to_dict(row: ParcoursPlace) -> dict:
         'icon': row.icon,
         'code': row.code,
         'cacheType': row.cache_type,
+        'loop': loop,
     }
 
 
@@ -1033,6 +1101,8 @@ def _place_fields(data: dict, parcours: Parcours, current: ParcoursPlace | None 
         if len(cache_type) > CACHE_TYPE_MAX_LENGTH:
             raise ParcoursError('place-invalid')
         fields['cache_type'] = cache_type or None
+    if 'loop' in data or current is None:
+        fields['loop'] = _loop_json(data.get('loop'))
     date_value = fields.get('date', current.date if current else None)
     # Un lieu ou une géocache est une étape d'une journée : sa date est
     # requise. Une base sans date vaut pour toutes les journées.
@@ -1062,6 +1132,13 @@ def _place_fields(data: dict, parcours: Parcours, current: ParcoursPlace | None 
     category_value = fields.get('category', current.category if current else 'other')
     if category_value != 'custom' and ('category' in fields or 'icon' in fields):
         fields['icon'] = None
+    # La boucle explicite ne vaut que pour un lieu de catégorie « parking » :
+    # posée ailleurs elle est forcée à null, et quitter le parking (ou le
+    # kind « place ») l'efface — comme l'icône hors catégorie « custom ».
+    kind_value = fields.get('kind', current.kind if current else None)
+    if (kind_value != 'place' or category_value != 'parking') \
+            and ('loop' in fields or 'category' in fields or 'kind' in fields):
+        fields['loop'] = None
     return fields
 
 

@@ -872,6 +872,46 @@ Autres repères :
   `GET /api/parcours/*/inputs` (`body.parkings = [{code, name, lat, lon}]`,
   route posée AVANT `openParcoursPage`) — exemple `parcours-parkings.spec.mjs`,
   sans la collecte geocaching.com.
+  Boucles explicites parking ↔ caches (2026-12-26, lot 2) : l'association est
+  stockée SUR le lieu parking — colonne `parcours_place.loop` (migration v43),
+  JSON `{keys, back, mode}` validé par `_loop_json` (parcours_store.py), clés
+  `place:<id>` remappées à la duplication/import (`_remap_loop`), forcée null
+  hors kind place + catégorie parking. Ni rangs ni modes de trajets ne sont
+  écrits ailleurs : la reconstruction fait tout — `enforceLoopBlocks` impose
+  le bloc [parking, …membres] contigu en tête à la position du premier membre
+  (prime sur rangs et indices automatiques), `insertParkingReturns` ferme une
+  boucle explicite APRÈS le dernier membre présent (jamais avant, même si un
+  trajet intérieur est long ; `back:false` sans retour ; l'explicite prime sur
+  une boucle automatique encore ouverte, close avant le bloc), les trajets
+  intérieurs prennent `loop.mode` (`explicitLoopLegModes` → `loopLegModes` de
+  scheduleDay, itinéraire calculé et mode imposé prioritaires) et un trajet
+  QUITTANT un retour au parking repart en voiture par défaut quelle que soit
+  la distance (la voiture y est stationnée). Limite actée : une boucle par
+  parking par jour. Panneau `#parcoursLoopModal` (`parcours_loop_panel.mjs`,
+  entrées `.parcours-bulk-loop` de la barre de sélection — une seule journée
+  exigée — et `.parcours-edit-loop` du panneau d'étape) : choix = suggestions
+  des fiches (`suggestParkingsForStops`), parkings posés du jour, nouveau ;
+  en édition les clés sont REMPLACÉES par la sélection, et choisir un autre
+  parking retire la boucle de l'ancien après succès. Chronologie : groupes
+  détectés par `loopGroupsOfDay`/`loopGroupStats` — boucles automatiques
+  héritées groupées au même titre, parking de passage sans membre exclu,
+  groupement désactivé en vue filtrée — en-tête `.is-loop-head` (compteur
+  `.parcours-loop-count`, mode `.parcours-loop-mode-icon`, stats, repli
+  `.parcours-loop-toggle` dont l'état survit aux re-rendus), membres et
+  retour en `.is-loop-member`/`.is-loop-return` sous filet, métadonnées
+  `data-loop-key/role/mode/count/explicit`. Menu ⋯ `.parcours-loop-menu-toggle`
+  : lecture bornée (`playLoop`/`pauseAtQ` de parcours_data.js — pause au
+  départ du retour), édition, bascule marche/vélo, inversion (rangs manuels
+  via `reorderDay`, exactement comme le drag), retrait d'association,
+  suppression. PIÈGE réutilisable : un menu ou popover fixed dans la liste
+  est rogné par la containment de peinture de `content-visibility: auto`
+  des journées ET recouvert par la barre de sélection sticky — ouvert, le
+  menu `.parcours-loop-menu-popover` est rattaché à <body> puis remis dans
+  la ligne à la fermeture, et `render()` ferme tout menu ouvert avant de
+  détruire les lignes (`closeOpenLoopMenu`). Specs `parcours-loops.spec.mjs`
+  (moteur et association, Ctrl+clic en `position: {x: 12, y: 12}` — le centre
+  de la ligne est intercepté par les actions au survol) et
+  `parcours-loops-ui.spec.mjs` (chronologie et menu).
   Apparence des étapes et du trait (`points.parcours_style`, thème) : un
   spec la règle par l'onglet Style ou en mémoire — rien à remettre ; relevés
   `style`, `stopStyles` (numéro, couleur, rayon de chaque pastille ;

@@ -1298,6 +1298,79 @@ class AdjustmentTests(_Base):
         self.assertEqual(ParcoursOverride.query.count(), 0)
         self.assertEqual(ParcoursPlace.query.count(), 0)
 
+    def test_parking_loop(self):
+        """Boucle explicite d'un parking (lot « boucles parking ») : {keys,
+        back, mode} validé et normalisé, servi parsé ; null hors catégorie
+        « parking », formes invalides refusées ; clés « place:<id> »
+        recollées à la duplication et à l'import."""
+        pid = self.create()["id"]
+        parking = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "place", "name": "Parking du lac", "lat": 45.9, "lon": 6.1,
+            "date": "2025-07-12", "category": "parking",
+            "loop": {"keys": ["GCPAR01", "GCPAR02", "GCPAR01"], "back": False, "mode": "bike"}})
+        self.assertEqual(parking.status_code, 201, parking.get_json())
+        parking = parking.get_json()["place"]
+        # Normalisé : doublon retiré, servi parsé.
+        self.assertEqual(parking["loop"], {"keys": ["GCPAR01", "GCPAR02"], "back": False, "mode": "bike"})
+
+        # Défauts : retour à la voiture, à pied.
+        bare = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "place", "name": "P2", "lat": 45.9, "lon": 6.11,
+            "date": "2025-07-12", "category": "parking", "loop": {"keys": ["GCPAR03"]}}).get_json()["place"]
+        self.assertEqual(bare["loop"], {"keys": ["GCPAR03"], "back": True, "mode": "walk"})
+
+        # Mise à jour : la boucle change, puis est retirée (null).
+        updated = self.patch(f"/api/parcours/{pid}/places/{parking['id']}",
+                             {"loop": {"keys": ["GCPAR01"], "mode": "walk"}}).get_json()["place"]
+        self.assertEqual(updated["loop"], {"keys": ["GCPAR01"], "back": True, "mode": "walk"})
+        updated = self.patch(f"/api/parcours/{pid}/places/{parking['id']}", {"loop": None}).get_json()["place"]
+        self.assertIsNone(updated["loop"])
+
+        # Formes invalides : refusées.
+        for loop in [{"keys": "GCPAR01"}, {"keys": [""]}, {"keys": [None]}, {"keys": ["x" * 121]},
+                     {"keys": ["GC1"] * 201}, {"keys": [], "back": "oui"}, {"keys": [], "mode": "car"},
+                     "à pied", 42]:
+            response = self.patch(f"/api/parcours/{pid}/places/{parking['id']}", {"loop": loop})
+            self.assertEqual(response.get_json()["error"], "place-invalid", loop)
+
+        # Hors catégorie « parking » ou kind « place » : forcé à null.
+        viewpoint = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "place", "name": "Vue", "lat": 45.9, "lon": 6.12,
+            "date": "2025-07-12", "category": "viewpoint",
+            "loop": {"keys": ["GCPAR01"]}}).get_json()["place"]
+        self.assertIsNone(viewpoint["loop"])
+        base = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "base", "name": "P3", "lat": 45.9, "lon": 6.13, "category": "parking",
+            "loop": {"keys": ["GCPAR01"]}}).get_json()["place"]
+        self.assertIsNone(base["loop"])
+        # Quitter la catégorie « parking » efface la boucle du lieu.
+        demoted = self.patch(f"/api/parcours/{pid}/places/{bare['id']}", {"category": "meal"}).get_json()["place"]
+        self.assertIsNone(demoted["loop"])
+
+        # Géocache ajoutée à la main membre d'une boucle : sa clé
+        # « place:<id> » est recollée sur le lieu copié ou importé.
+        cache = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "cache", "name": "Oubliée", "lat": 45.5, "lon": 6.5,
+            "date": "2025-07-12"}).get_json()["place"]
+        looped = self.patch(f"/api/parcours/{pid}/places/{parking['id']}",
+                            {"loop": {"keys": ["GCPAR01", f"place:{cache['id']}"]}}).get_json()["place"]
+        self.assertEqual(looped["loop"]["keys"], ["GCPAR01", f"place:{cache['id']}"])
+
+        copy = self.post(f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
+        inputs = self.get(f"/api/parcours/{copy['id']}/inputs").get_json()
+        places = {p["name"]: p for p in inputs["places"]}
+        copied_loop = places["Parking du lac"]["loop"]
+        self.assertEqual(copied_loop["keys"], ["GCPAR01", f"place:{places['Oubliée']['id']}"])
+        self.assertNotEqual(places["Oubliée"]["id"], cache["id"])
+
+        exported = self.get(f"/api/parcours/{pid}/export").get_json()
+        imported = self.post("/api/parcours/import", exported)
+        self.assertEqual(imported.status_code, 201, imported.get_json())
+        inputs = self.get(f"/api/parcours/{imported.get_json()['parcours']['id']}/inputs").get_json()
+        places = {p["name"]: p for p in inputs["places"]}
+        self.assertEqual(places["Parking du lac"]["loop"]["keys"],
+                         ["GCPAR01", f"place:{places['Oubliée']['id']}"])
+
 
 class ImportFeedbackTests(_Base):
     """Réponse enrichie de l'import : version future distinguée, doublon de

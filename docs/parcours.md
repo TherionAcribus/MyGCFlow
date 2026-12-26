@@ -151,7 +151,7 @@ invalide), jamais dans les routes.
 | `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces et les tracés prévus avec leurs points |
 | `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?, position?, infoCard?, via?, plannedOff?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `position` : `{lat, lon}` (étape déplacée sur la carte) ; `infoCard` : état de la fiche de l'étape (voir « Fiche des caches ») ; `legMode`, `via` (points de passage) et `plannedOff` (détaché du tracé prévu) se posent sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet », « Points de passage », « Tracés prévus ») — `legMode` posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |
 | `DELETE /api/parcours/<id>/overrides` | Annule tous les ajustements (les lieux restent). Renvoie `{overrides}` |
-| `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}`, base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) ou géocache ajoutée à la main `{kind: cache, name?, code?, cacheType?, lat, lon, date, time?}` (nom ou code exigé, `code` normalisé en majuscules, `GC` + 1 à 8 lettres/chiffres ; `cacheType` 50 caractères au plus, `Traditional Cache` par défaut ; catégorie et icône forcées à `other`/null). Toutes les formes servent `code` et `cacheType` (null hors géocache) |
+| `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}`, base `{kind: base, name, lat, lon, date?, role?, category?, icon?}` (base sans date : toutes les journées ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) ou géocache ajoutée à la main `{kind: cache, name?, code?, cacheType?, lat, lon, date, time?}` (nom ou code exigé, `code` normalisé en majuscules, `GC` + 1 à 8 lettres/chiffres ; `cacheType` 50 caractères au plus, `Traditional Cache` par défaut ; catégorie et icône forcées à `other`/null). Toutes les formes servent `code` et `cacheType` (null hors géocache). Un lieu de catégorie `parking` accepte en outre `loop` (`{keys, back, mode}`, boucle explicite — voir « Boucle explicite d'un parking » ; forcée à null ailleurs) |
 | `GET /api/parcours/cache-lookup?code=GC…` | Ce que la base locale sait d'un code (My Finds, fiche lue par le favori) : `{cache: {code, known, name, type, lat, lon, foundOn}}` — position par `log_store.cache_position`, `foundOn` jour de trouvaille du My Finds. Pré-remplit l'ajout d'une géocache |
 | `PATCH` / `DELETE /api/parcours/<id>/places/<pid>` | Modification (patch), suppression |
 | `POST /api/parcours/<id>/photos` | Envoi d'une photo (multipart, champ `photo`, 15 Mo au plus) ; la même photo deux fois n'est gardée qu'une fois, la seconde réponse porte `duplicate: true` |
@@ -1558,8 +1558,91 @@ Ce que la reconstruction en fait (`applyAdjustments`, puis
 | `legMode`, `via`, `plannedOff` (clé `leg:<départ>><arrivée>`) | Mode imposé, points de passage et détachement du tracé prévu d'un trajet : voir « Itinéraires » et « Tracés prévus » |
 | géocache ajoutée à la main (`cache`) | Une étape `find` comptée de sa journée (`manual: true`, clé `place:<id>`, `type` = `cacheType`) : à son heure si elle en a une (raison `pinned`), sinon placée comme une trouvaille sans log |
 | lieu (`place`) | Une étape de plus dans sa journée, à son heure si elle en a une (raison `pinned`), sinon au moindre détour ; visite de 30 min ; jamais comptée (`index` null, `{etapes}`, résumé) |
-| parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance — « en ligne droite » imposé est un choix de dessin, jugé au mode de la distance comme pour la durée ; avant le 2026-12-07, les quelques mètres du parking à la première cache tracés en ligne droite passaient pour un départ en voiture et la boucle ne s'ouvrait jamais), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`) |
+| parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance — « en ligne droite » imposé est un choix de dessin, jugé au mode de la distance comme pour la durée ; avant le 2026-12-07, les quelques mètres du parking à la première cache tracés en ligne droite passaient pour un départ en voiture et la boucle ne s'ouvrait jamais), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`). Un parking dont le lieu porte une **boucle explicite** (`loop`) échappe à cette heuristique : voir « Boucle explicite d'un parking » ci-dessous |
 | base (`base`) | Départ et retour de chaque journée qui a des étapes (clés `place:<id>:<date>:start` / `:end`, visite 0) ; une base datée prime sur une base « toutes les journées » ; elle oriente l'ordre géographique de la journée. Son `role` restreint l'extrémité servie : `start` (départ seul), `end` (retour seul) ou `both` — pour chaque extrémité, la base datée prime (rôle précis puis `both`), sinon celle de toutes les journées |
+
+**Boucle explicite d'un parking** (lot 2 des parkings, migration v43 —
+colonne `loop` de `parcours_place`) : quand l'allure de la journée ne
+suffit pas à la deviner (la cache qui suit la boucle est proche, le retour
+n'est pas voulu, les caches à faire depuis le même parking ne se suivent
+pas), l'utilisateur déclare lui-même la boucle. Elle est écrite **sur le
+lieu parking seul** — `loop: {keys, back, mode}`, JSON normalisé par
+`_place_fields` : `keys` clés des étapes membres (200 au plus, 120
+caractères chacune), `back` (vrai par défaut) : insérer le retour à la
+voiture, `mode` (`walk`/`bike`, `walk` par défaut) : mode des trajets
+intérieurs. Ni rangs, ni modes de trajets posés ailleurs : tout se déduit
+à la reconstruction, et retirer l'association (`loop: null`) défait tout
+d'un coup. La duplication et l'import réécrivent les clés `place:<id>`
+remappées comme les autres références de lieux.
+
+Ce que la reconstruction en fait :
+- **bloc ordonné** (`enforceLoopBlocks`, après l'ordonnancement de la
+  journée) : `[parking, …membres dans leur ordre courant]` réinséré d'une
+  pièce à la position du premier membre — les étapes hors boucle gardent
+  leur place relative, avant ou après le bloc. Membres exclus ou absents
+  ignorés ; un membre déplacé à une autre journée sort de fait de la
+  boucle ;
+- **fermeture** (`insertParkingReturns`) : le retour à la voiture suit la
+  dernière membre dès que `back` est vrai — même quand la cache suivante
+  est proche ou le trajet suivant à pied, l'heuristique automatique ne
+  s'applique plus à ce parking ; `back` faux : jamais de retour. L'évitement
+  des 60 m reste appliqué (rien si la boucle finit déjà au parking) ;
+- **trajets intérieurs** au mode de la boucle (`walk`/`bike`) plutôt qu'à
+  la distance ou au mode doux — y compris l'approche depuis le parking et
+  le trajet vers le retour ; le trajet qui QUITTE le retour est jugé en
+  voiture quelle que soit sa longueur (la voiture y est stationnée) ;
+- **priorité sur l'automatique** : si un simple parking placé juste avant le
+  parking associé avait ouvert une boucle heuristique, elle est close avant
+  le bloc déclaré — l'association explicite ne peut pas être absorbée par
+  une boucle devinée.
+
+Dans la liste des étapes, `loopGroupsOfDay` relit la journée reconstruite
+(sans rien recomposer) et groupe aussi bien les boucles explicites que les
+boucles automatiques qui ont un retour inséré. Le parking devient l'en-tête
+du groupe : chevron de repli à gauche, résumé à droite du nom — nombre de
+caches membres, pictogramme du mode, distance et durée des trajets
+intérieurs (`loopGroupStats`, mêmes durées que les lignes de trajet). Les
+membres et le retour sont indentés d'un cran et reliés par un fin filet ;
+le retour (ou la dernière membre quand `back` est faux) en forme le pied.
+Le repli masque membres, retour et trajets intérieurs sans masquer l'en-tête,
+et survit aux reconstructions de la liste. Un parking de passage sans aucune
+membre comptée ne forme pas de groupe.
+
+Le menu « ⋯ » de l'en-tête propose :
+- **Lire uniquement cette boucle** : lecture bornée — départ au quantum du
+  parking, pause automatique au quantum de départ du retour à la voiture
+  (ou de la dernière membre sans retour) ; un saut manuel ou une autre
+  lecture abandonne cette borne ;
+- **Modifier la boucle…** : le panneau d'association s'ouvre sur les membres
+  du groupe. Sur une boucle automatique, c'est le chemin de conversion en
+  boucle explicite ;
+- **Boucle à pied / à vélo** (explicite seulement) : inverse `loop.mode` ;
+- **Inverser le sens de la boucle** : les positions des membres sont
+  interverties en réécrivant les rangs de la journée exactement comme le
+  glisser-déposer (`reorderDay`) ; le parking reste en tête ;
+- **Retirer l'association** (explicite seulement) : `loop: null` — le
+  parking reste posé et l'heuristique automatique reprend la main ;
+- **Supprimer le parking…** : suppression du lieu avec confirmation, comme
+  depuis la carte.
+
+Panneau `#parcoursLoopModal` (`parcours_loop_panel.mjs`) — entrées :
+« Parking » de la barre d'actions groupées (`.parcours-bulk-loop`) pour la
+sélection, « Associer à un parking… » (`.parcours-edit-loop`) du panneau
+d'une étape comptée. Grisé avec titre explicatif si la sélection étale
+plusieurs journées ou ne compte aucune étape du parcours ; les étapes
+dérivées et exclues ne sont pas proposées. Le panneau propose les parkings
+indiqués dans les fiches des caches choisies (`suggestParkingsForStops`,
+mêmes règles de fusion que la liste — rien à moins de 60 m d'un parking
+déjà posé à la journée), les parkings déjà posés à la journée, ou la
+saisie d'un nouveau (nom, coordonnées) ; case « retour à la voiture » et
+mode intérieur (celui de la boucle en édition, sinon le mode doux du
+parcours). Les clés sont retenues dans l'ordre du parcours, pas celui de
+la sélection. Rouvert sur une sélection qui touche une boucle posée, le
+panneau est en édition : parking présélectionné, « Mettre à jour »
+remplace les clés par la sélection courante, « Retirer l'association »
+passe `loop` à null. Les écritures passent par les mêmes wrappers que les
+autres gestes (historique d'annulation compris). Spec
+`parcours-loops.spec.mjs`.
 
 Pendant la lecture, lieux et bases n'ont pas de point WebGL. Ils sont
 dessinés par la couche de la tête, avec le même marqueur : les bases
@@ -3163,6 +3246,11 @@ Journée par journée, la dernière étape de la veille orientant la suivante.
    mises de côté s'insèrent au moindre détour en minutes de trajet
    (marche puis voiture, sans saut : `detourMinutes`), sans réordonner
    l'ossature.
+
+L'ordre ainsi construit est ensuite repris par `enforceLoopBlocks` pour
+les parkings à boucle explicite (bloc `[parking, …membres]` d'une pièce —
+voir « Boucle explicite d'un parking »), avant l'insertion des retours à
+la voiture.
 
 **Heures** :
 - départ à 9 h sans ancre ;

@@ -333,6 +333,30 @@ class SchemaMigrationTests(unittest.TestCase):
         self.assertEqual(row, ('Belvédère', 'other', None))
         self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
 
+    def test_parcours_place_gains_loop_column(self):
+        # Base v42 : la boucle explicite d'un parking n'existe pas ; la
+        # migration crée la colonne sans perdre les lieux posés.
+        self._create_app()
+        with self._connect() as conn:
+            cur = conn.execute(
+                "INSERT INTO parcours (name, date_start, date_end, include_labs, include_dnf) "
+                "VALUES ('Sortie', '2025-07-12', '2025-07-12', 1, 1)")
+            conn.execute(
+                "INSERT INTO parcours_place (parcours_id, kind, name, latitude, longitude, role, category) "
+                "VALUES (?, 'place', 'Parking du lac', 45.9, 6.12, 'both', 'parking')", (cur.lastrowid,))
+            conn.execute("ALTER TABLE parcours_place DROP COLUMN loop")
+            conn.execute("PRAGMA user_version = 42")
+        self.assertNotIn('loop', self._columns('parcours_place'))
+
+        self._create_app()
+
+        self.assertIn('loop', self._columns('parcours_place'))
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT name, loop FROM parcours_place WHERE kind = 'place'").fetchone()
+        self.assertEqual(row, ('Parking du lac', None))
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
     def test_parcours_gains_playback_column(self):
         # Base v21 : les réglages de lecture propres au parcours n'existent
         # pas ; la migration crée la colonne sans toucher au parcours.

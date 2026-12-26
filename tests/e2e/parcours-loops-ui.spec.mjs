@@ -1,0 +1,223 @@
+// Page Parcours, présentation des boucles de parking dans la liste des
+// étapes : en-tête résumé, filet de groupement, repli, menu « ⋯ » (mode,
+// inversion, retrait d'association, lecture bornée) et boucle automatique.
+import { expect, test } from './base-test.mjs';
+import {
+  cleanUp,
+  clearLogs,
+  collectErrors,
+  createWeekend,
+  deleteAllParcours,
+  importFixture,
+  openParcoursPage,
+  showStopsView,
+  snapshot,
+} from './parcours-helpers.mjs';
+
+let parcours = null;
+
+test.beforeEach(async ({ page, request }) => {
+  await deleteAllParcours(request);
+  await clearLogs(request);
+  await importFixture(page, request);
+  parcours = await createWeekend(request);
+});
+
+test.afterEach(async ({ request }) => {
+  await cleanUp(request);
+});
+
+async function routeParkingInputs(page) {
+  await page.route('**/api/parcours/*/inputs', async (route) => {
+    const body = await (await route.fetch()).json();
+    body.parkings = [
+      { code: 'GCPAR01', name: 'Parking du lac', lat: 45.8990, lon: 6.1180 },
+      { code: 'GCPAR02', name: 'Parking du lac', lat: 45.8991, lon: 6.1181 },
+    ];
+    await route.fulfill({ json: body });
+  });
+}
+
+async function openReady(page) {
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  return snapshot(page);
+}
+
+async function adjusted(page, revision) {
+  await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(revision);
+  return snapshot(page);
+}
+
+const row = (page, key) => page.locator(`.parcours-stop[data-stop-key="${key}"]`);
+const text = (page, key) => row(page, key).locator('.parcours-stop-text');
+const bulk = (page) => page.locator('#parcoursStopsBulk');
+const modal = (page) => page.locator('#parcoursLoopModal');
+
+// Boucle explicite GCPAR01 + GCPAR02 sur la proposition fusionnée « Parking
+// du lac ». Renvoie l'état après reconstruction, le lieu et sa clé d'étape.
+async function createExplicitLoop(page) {
+  await routeParkingInputs(page);
+  let state = await openReady(page);
+  await showStopsView(page);
+  await text(page, 'GCPAR01').click({ modifiers: ['Control'], position: { x: 12, y: 12 } });
+  await text(page, 'GCPAR02').click({ modifiers: ['Control'], position: { x: 12, y: 12 } });
+  await bulk(page).locator('.parcours-bulk-loop').click();
+  await expect(modal(page)).toBeVisible();
+  const revision = state.adjustmentRevision;
+  await modal(page).locator('#btnParcoursLoopSave').click();
+  state = await adjusted(page, revision);
+  const place = state.places.find((p) => p.category === 'parking');
+  return { state, place, placeKey: `place:${place.id}` };
+}
+
+async function openLoopMenu(page, placeKey) {
+  const head = row(page, placeKey);
+  await head.hover();
+  await head.locator('.parcours-loop-menu-toggle').click();
+  // Ouvert, le menu est rattaché à <body> (hors des contextes
+  // d'empilement de la liste) ; il est remis dans la ligne à la fermeture.
+  const menu = page.locator('.parcours-loop-menu-popover').first();
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+test('en-tête « 2 caches », filet, pied de boucle et repli', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, placeKey } = await createExplicitLoop(page);
+  const head = row(page, placeKey);
+
+  await expect(head).toHaveClass(/is-loop-head/);
+  await expect(head).toHaveAttribute('data-loop-explicit', 'true');
+  await expect(head.locator('.parcours-loop-count')).toHaveText('2 caches');
+  await expect(head.locator('.parcours-loop-mode-icon')).toHaveClass(/ti-walk/);
+  await expect(head.locator('.parcours-loop-summary')).toContainText('km');
+  await expect(page.locator('.is-loop-member')).toHaveCount(2);
+  await expect(page.locator('.is-loop-return')).toHaveCount(1);
+  await expect(page.locator(`.is-loop-return[data-loop-key="${placeKey}"]`)).toHaveClass(/is-loop-end/);
+  // parking → GCPAR01, GCPAR01 → GCPAR02, GCPAR02 → retour.
+  await expect(page.locator(`.is-loop-leg[data-loop-key="${placeKey}"]`)).toHaveCount(3);
+  expect(state.days[0].keys).toContain(`${placeKey}:back`);
+
+  await head.locator('.parcours-loop-toggle').click();
+  await expect(head).toBeVisible();
+  await expect(page.locator('.is-loop-member').first()).toBeHidden();
+  await expect(page.locator('.is-loop-return')).toBeHidden();
+  await expect(page.locator(`.is-loop-leg[data-loop-key="${placeKey}"]`).first()).toBeHidden();
+  await expect(head.locator('.parcours-loop-toggle')).toHaveAttribute('aria-expanded', 'false');
+  expect(errors).toEqual([]);
+});
+
+test('menu : « Boucle à vélo » change le pictogramme et loop.mode', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, place, placeKey } = await createExplicitLoop(page);
+  expect(place.loop.mode).toBe('walk');
+
+  const menu = await openLoopMenu(page, placeKey);
+  // Un second clic sur le bouton referme le menu (l'icône dans le bouton ne
+  // doit pas être prise pour un clic extérieur), puis il se rouvre.
+  await row(page, placeKey).locator('.parcours-loop-menu-toggle').click();
+  await expect(menu).toBeHidden();
+  const reopened = await openLoopMenu(page, placeKey);
+  await expect(reopened.locator('.parcours-loop-mode')).toHaveText(/Boucle à vélo/);
+  const revision = state.adjustmentRevision;
+  await reopened.locator('.parcours-loop-mode').click();
+  const next = await adjusted(page, revision);
+  expect(next.places.find((p) => p.id === place.id).loop.mode).toBe('bike');
+
+  const head = row(page, placeKey);
+  await expect(head).toHaveAttribute('data-loop-mode', 'bike');
+  await expect(head.locator('.parcours-loop-mode-icon')).toHaveClass(/ti-bike/);
+  expect(errors).toEqual([]);
+});
+
+test('menu : inversion du sens dans la liste et dans la reconstruction', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, placeKey } = await createExplicitLoop(page);
+  expect(state.days[0].keys).toEqual(['GCPAR03', placeKey, 'GCPAR01', 'GCPAR02', `${placeKey}:back`]);
+
+  const menu = await openLoopMenu(page, placeKey);
+  const revision = state.adjustmentRevision;
+  await menu.locator('.parcours-loop-reverse').click();
+  const next = await adjusted(page, revision);
+  expect(next.days[0].keys).toEqual(['GCPAR03', placeKey, 'GCPAR02', 'GCPAR01', `${placeKey}:back`]);
+  await expect.poll(async () => page.locator('.is-loop-member').evaluateAll(
+    (nodes) => nodes.map((node) => node.dataset.stopKey),
+  )).toEqual(['GCPAR02', 'GCPAR01']);
+  expect(errors).toEqual([]);
+});
+
+test('menu : retrait de l’association, parking conservé et boucle automatique', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, place, placeKey } = await createExplicitLoop(page);
+
+  const menu = await openLoopMenu(page, placeKey);
+  const revision = state.adjustmentRevision;
+  await menu.locator('.parcours-loop-remove').click();
+  const next = await adjusted(page, revision);
+  const kept = next.places.find((p) => p.id === place.id);
+  expect(kept).toBeTruthy();
+  expect(kept.loop).toBeNull();
+  expect(next.days[0].keys).toContain(placeKey);
+
+  // Ici l'heuristique retrouve la même boucle : elle reste groupée, mais
+  // n'est plus explicite et ne propose ni mode ni retrait d'association.
+  const head = row(page, placeKey);
+  await expect(head).toHaveAttribute('data-loop-explicit', 'false');
+  const automaticMenu = await openLoopMenu(page, placeKey);
+  await expect(automaticMenu.locator('.parcours-loop-play')).toHaveCount(1);
+  await expect(automaticMenu.locator('.parcours-loop-edit')).toHaveCount(1);
+  await expect(automaticMenu.locator('.parcours-loop-reverse')).toHaveCount(1);
+  await expect(automaticMenu.locator('.parcours-loop-mode')).toHaveCount(0);
+  await expect(automaticMenu.locator('.parcours-loop-remove')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('menu : lecture bornée à la boucle, du parking au départ du retour', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, placeKey } = await createExplicitLoop(page);
+  const keys = state.days[0].keys;
+  const startQ = state.timeline.stopQ[keys.indexOf(placeKey)];
+
+  const menu = await openLoopMenu(page, placeKey);
+  await menu.locator('.parcours-loop-play').click();
+  await expect.poll(async () => (await snapshot(page)).playbackState).toBe('playing');
+  let playing = await snapshot(page);
+  expect(Math.floor(playing.currentQ)).toBeLessThanOrEqual(startQ + 1);
+  expect(playing.pauseAtQ).toBeGreaterThan(startQ);
+  const pauseAtQ = playing.pauseAtQ;
+
+  await expect.poll(async () => (await snapshot(page)).playbackState, { timeout: 20_000 }).toBe('paused');
+  playing = await snapshot(page);
+  expect(playing.pauseAtQ).toBeNull();
+  expect(playing.currentQ).toBeGreaterThanOrEqual(pauseAtQ);
+  expect(playing.listPlaying).toBe(`${placeKey}:back`);
+  expect(errors).toEqual([]);
+});
+
+test('boucle automatique héritée : groupée visuellement sans être explicite', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const response = await request.post(`/api/parcours/${parcours.id}/places`, {
+    data: {
+      kind: 'place', name: 'Parking spontané', lat: 45.8990, lon: 6.1180,
+      date: '2025-07-12', category: 'parking',
+    },
+  });
+  expect(response.status()).toBe(201);
+
+  const state = await openReady(page);
+  await showStopsView(page);
+  const place = state.places.find((p) => p.category === 'parking');
+  expect(place.loop).toBeNull();
+  const placeKey = `place:${place.id}`;
+  expect(state.days[0].keys).toContain(`${placeKey}:back`);
+
+  const head = row(page, placeKey);
+  await expect(head).toHaveClass(/is-loop-head/);
+  await expect(head).toHaveAttribute('data-loop-explicit', 'false');
+  expect(Number(await head.getAttribute('data-loop-count'))).toBeGreaterThan(0);
+  await expect(head.locator('.parcours-loop-summary')).toContainText('cache');
+  await expect(page.locator(`.is-loop-member[data-loop-key="${placeKey}"]`).first()).toBeVisible();
+  await expect(page.locator(`.is-loop-return[data-loop-key="${placeKey}"]`)).toBeVisible();
+  expect(errors).toEqual([]);
+});

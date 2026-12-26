@@ -28,6 +28,8 @@ import {
     REASON_LOG_ORDER,
     REASON_TIME,
     legEstimate,
+    loopGroupStats,
+    loopGroupsOfDay,
     minutesToTime,
     reconstructDay,
     reconstructParcours,
@@ -667,4 +669,230 @@ test('mémoire de l’ordonnancement : réglages et périmètre entrent dans la 
     assert.deepEqual(walk.legs.map((l) => l.mode), ['car', 'car']);
     assert.deepEqual(bike.legs.map((l) => l.mode), ['bike', 'bike']);
     assert.deepEqual(bike, reconstructParcours(input(), { options: { softMode: 'bike' } }).days[0]);
+});
+
+// --- Boucles explicites de parkings (lot « boucles parking ») -------------------
+
+test('boucle explicite : le bloc [parking, …membres] est rassemblé, parking en tête, quels que soient les rangs', () => {
+    // Parking loin à l'est (x = 50) : l'ordre automatique le place entre C
+    // et E ; la boucle le ramène en tête de ses membres, rassemblés.
+    const parking = {
+        id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(50), date: '2025-07-12',
+        time: null, category: 'parking', icon: null, loop: { keys: ['B', 'C'], back: true, mode: 'walk' },
+    };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 100, { logId: 4 }),
+    ] }];
+    const [day] = reconstructParcours({ days, places: [parking] }).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+    // Le rang manuel ne casse pas le bloc non plus (l'association prime).
+    const [ranked] = reconstructParcours({
+        days, places: [parking],
+        overrides: [{ key: 'place:7', rank: 0 }, { key: 'E', rank: 1 }, { key: 'B', rank: 2 }, { key: 'C', rank: 3 }, { key: 'A', rank: 4 }],
+    }).days;
+    const order = keys(ranked);
+    assert.ok(order.indexOf('place:7') === order.indexOf('B') - 1 && order.indexOf('C') === order.indexOf('B') + 1, order.join(' '));
+    // L'étape parking porte la boucle, le retour dérivé non.
+    assert.deepEqual(ranked.stops.find((s) => s.key === 'place:7').loop, { keys: ['B', 'C'], back: true, mode: 'walk' });
+    assert.equal(ranked.stops.find((s) => isParkingReturn(s))?.loop, undefined);
+});
+
+test('boucle explicite : fermeture après le dernier membre malgré de longs trajets intérieurs', () => {
+    // Même géographie qu'au-dessus : parking à 5 km de ses membres — les
+    // trajets intérieurs sont longs (voiture à la distance), la boucle se
+    // ferme quand même après C, jamais avant. Sans boucle déclarée, aucun
+    // retour n'est inséré (la boucle automatique se referme aussitôt, sur
+    // place).
+    const base = {
+        id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(50), date: '2025-07-12',
+        time: null, category: 'parking', icon: null,
+    };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 100, { logId: 4 }),
+    ] }];
+    const [loop] = reconstructParcours({ days, places: [{ ...base, loop: { keys: ['B', 'C'], back: true, mode: 'walk' } }] }).days;
+    assert.deepEqual(keys(loop), ['A', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+    // Trajets intérieurs au mode de la boucle (à pied malgré les kilomètres),
+    // sortie du retour en voiture quelle que soit la distance.
+    assert.deepEqual(loop.legs.map((l) => `${l.from}>${l.to}:${l.mode}`), [
+        'A>place:7:car', 'place:7>B:walk', 'B>C:walk', 'C>place:7:back:walk', 'place:7:back>E:car',
+    ]);
+    const [auto] = reconstructParcours({ days, places: [base] }).days;
+    assert.equal(auto.stops.some(isParkingReturn), false, keys(auto).join(' '));
+});
+
+test('boucle explicite : pas de retour avant le dernier membre, même proche du parking', () => {
+    // B est à 30 m du parking : une fermeture là n'insérerait rien — mais la
+    // boucle n'est de toute façon pas finie avant C, le dernier membre.
+    const parking = {
+        id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(0), date: '2025-07-12',
+        time: null, category: 'parking', icon: null, loop: { keys: ['B', 'C'], back: true, mode: 'walk' },
+    };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 0.3, { logId: 2 }), stop('C', 6, { logId: 3 }),
+    ] }];
+    const [day] = reconstructParcours({ days, places: [parking] }).days;
+    const order = keys(day);
+    assert.deepEqual(order, ['A', 'place:7', 'B', 'C', 'place:7:back']);
+    assert.equal(order.indexOf('place:7:back'), order.indexOf('C') + 1);
+});
+
+test('boucle explicite sans retour (back: false) : aucun retour inséré, le bloc tient', () => {
+    const parking = {
+        id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(50), date: '2025-07-12',
+        time: null, category: 'parking', icon: null, loop: { keys: ['B', 'C'], back: false, mode: 'bike' },
+    };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 100, { logId: 4 }),
+    ] }];
+    const [day] = reconstructParcours({ days, places: [parking] }).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'C', 'E']);
+    assert.equal(day.stops.some(isParkingReturn), false);
+    // Mode vélo de la boucle : trajets intérieurs à vélo, sortie au mode de
+    // la distance (pas de retour au parking, la règle voiture ne joue pas).
+    assert.deepEqual(day.legs.map((l) => `${l.from}>${l.to}:${l.mode}`), [
+        'A>place:7:car', 'place:7>B:bike', 'B>C:bike', 'C>E:car',
+    ]);
+});
+
+test('boucle explicite : la sortie du retour au parking est en voiture même à 300 m', () => {
+    const parking = {
+        id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(0), date: '2025-07-12',
+        time: null, category: 'parking', icon: null, loop: { keys: ['B'], back: true, mode: 'walk' },
+    };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('E', 3.3, { logId: 3 }),
+    ] }];
+    const [day] = reconstructParcours({ days, places: [parking] }).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'place:7:back', 'E']);
+    const exit = day.legs.find((l) => l.from === 'place:7:back');
+    // 330 m : à pied à la distance — en voiture, la voiture est stationnée là.
+    assert.equal(exit.mode, 'car');
+    // Un mode imposé sur ce trajet reste prioritaire.
+    const [forced] = reconstructParcours({
+        days, places: [parking], overrides: [{ key: 'leg:place:7:back>E', legMode: 'walk' }],
+    }).days;
+    assert.equal(forced.legs.find((l) => l.from === 'place:7:back').mode, 'walk');
+});
+
+test('boucle explicite : mode intérieur ignoré hors boucle, indice d’itinéraire prioritaire', () => {
+    const parking = {
+        id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(0), date: '2025-07-12',
+        time: null, category: 'parking', icon: null, loop: { keys: ['B', 'C'], back: true, mode: 'bike' },
+    };
+    const days = [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 30, { logId: 4 }),
+    ] }];
+    const [day] = reconstructParcours({ days, places: [parking] }).days;
+    // Intérieur à vélo, arrivée au parking en voiture (150 m marche ? non :
+    // le trajet A>place:7 n'est pas intérieur — distance 10 km : voiture).
+    assert.deepEqual(day.legs.map((l) => `${l.from}>${l.to}:${l.mode}`), [
+        'A>place:7:car', 'place:7>B:bike', 'B>C:bike', 'C>place:7:back:bike', 'place:7:back>E:car',
+    ]);
+    // Itinéraire calculé sur un trajet intérieur : il prime sur le mode de
+    // la boucle.
+    const hints = new Map([['B>C', { minutes: 12, km: 0.5, mode: 'car' }]]);
+    const [hinted] = reconstructParcours({ days, places: [parking] }, { legHints: hints }).days;
+    assert.equal(hinted.legs.find((l) => l.from === 'B' && l.to === 'C').mode, 'car');
+});
+
+test('boucle explicite : elle prime sur une boucle automatique ouverte juste avant elle', () => {
+    const simple = {
+        id: 6, kind: KIND_PLACE, name: 'Ancien parking', lat: 45, lon: at(-1), date: '2025-07-12',
+        time: null, category: 'parking', icon: null,
+    };
+    const explicit = {
+        id: 7, kind: KIND_PLACE, name: 'Parking associé', lat: 45, lon: at(0), date: '2025-07-12',
+        time: null, category: 'parking', icon: null,
+        loop: { keys: ['B', 'C'], back: true, mode: 'walk' },
+    };
+    const days = [{ date: '2025-07-12', stops: [stop('B', 3, { logId: 1 }), stop('C', 6, { logId: 2 }), stop('E', 100, { logId: 3 })] }];
+    // Rangs imposés : le simple parking précède immédiatement le parking
+    // associé. Sans priorité de la boucle déclarée, la boucle automatique du
+    // premier absorbait le bloc et insérait `<ancien>:back` après C.
+    const overrides = [
+        { key: 'place:6', rank: 0 }, { key: 'place:7', rank: 1 }, { key: 'B', rank: 2 },
+        { key: 'C', rank: 3 }, { key: 'E', rank: 4 },
+    ];
+    const [day] = reconstructParcours({ days, places: [simple, explicit], overrides }).days;
+    assert.deepEqual(keys(day), ['place:6', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+});
+
+// --- Groupes visuels des boucles (liste des étapes) ---------------------------
+
+const parkingPlace = (loop = null) => ({
+    id: 7, kind: KIND_PLACE, name: 'Parking', lat: 45, lon: at(0), date: '2025-07-12',
+    time: null, category: 'parking', icon: null, ...(loop ? { loop } : {}),
+});
+const loopInput = (loop = null, overrides = []) => ({
+    days: [{ date: '2025-07-12', stops: [
+        stop('A', -100, { logId: 1 }), stop('B', 3, { logId: 2 }), stop('C', 6, { logId: 3 }), stop('E', 100, { logId: 4 }),
+    ] }],
+    places: [parkingPlace(loop)],
+    overrides,
+});
+
+test('loopGroupsOfDay : boucle explicite avec retour, statistiques des trajets intérieurs', () => {
+    const [day] = reconstructParcours(loopInput({ keys: ['B', 'C'], back: true, mode: 'bike' })).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+    const groups = loopGroupsOfDay(day);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0], {
+        parkingKey: 'place:7', returnKey: 'place:7:back', keys: ['B', 'C'],
+        startIndex: 1, endIndex: 4, mode: 'bike', back: true, explicit: true,
+    });
+    const stats = loopGroupStats(day, groups[0]);
+    assert.equal(stats.count, 2);
+    const inner = day.legs.slice(1, 4); // parking → B, B → C, C → retour
+    assert.ok(Math.abs(stats.km - inner.reduce((sum, leg) => sum + leg.km, 0)) < 1e-9);
+    assert.ok(Math.abs(stats.minutes - inner.reduce((sum, leg) => sum + leg.minutes, 0)) < 1e-9);
+});
+
+test('loopGroupsOfDay : boucle explicite sans retour (back: false)', () => {
+    const [day] = reconstructParcours(loopInput({ keys: ['B', 'C'], back: false, mode: 'bike' })).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'C', 'E']);
+    const groups = loopGroupsOfDay(day);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0], {
+        parkingKey: 'place:7', returnKey: null, keys: ['B', 'C'],
+        startIndex: 1, endIndex: 3, mode: 'bike', back: false, explicit: true,
+    });
+});
+
+test('loopGroupsOfDay : boucle automatique héritée groupée comme une explicite', () => {
+    const [day] = reconstructParcours(loopInput()).days;
+    assert.deepEqual(keys(day), ['A', 'place:7', 'B', 'C', 'place:7:back', 'E']);
+    const groups = loopGroupsOfDay(day);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0], {
+        parkingKey: 'place:7', returnKey: 'place:7:back', keys: ['B', 'C'],
+        startIndex: 1, endIndex: 4, mode: 'walk', back: true, explicit: false,
+    });
+});
+
+test('loopGroupsOfDay : parking de passage sans membre, membres exclus ou absents', () => {
+    // Sans boucle déclarée ni étape membre avant le trajet en voiture : pas
+    // de retour, donc rien à regrouper visuellement.
+    const [passage] = reconstructParcours({
+        days: [{ date: '2025-07-12', stops: [stop('E', 100, { logId: 1 })] }],
+        places: [parkingPlace()],
+    }).days;
+    assert.deepEqual(loopGroupsOfDay(passage), []);
+
+    // C exclue : elle ne compte plus parmi les membres présentes ; X absente
+    // n'ouvre rien non plus. B seule suffit à constituer le groupe.
+    const [day] = reconstructParcours(loopInput(
+        { keys: ['X', 'B', 'C'], back: true, mode: 'walk' },
+        [{ key: 'C', excluded: true }],
+    )).days;
+    const groups = loopGroupsOfDay(day);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0].keys, ['B']);
+
+    // Toutes les membres déclarées sont absentes ou exclues : pas de groupe.
+    const [empty] = reconstructParcours(loopInput(
+        { keys: ['X', 'C'], back: true, mode: 'walk' },
+        [{ key: 'C', excluded: true }],
+    )).days;
+    assert.deepEqual(loopGroupsOfDay(empty), []);
 });

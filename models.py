@@ -405,6 +405,10 @@ class ParcoursPlace(db.Model):
     # importées) : code GC facultatif et type de cache (migration v32).
     code = db.Column(db.String(16))
     cache_type = db.Column(db.String(50))
+    # Boucle explicite d'un parking (migration v43) : JSON {keys, back, mode}
+    # — clés des étapes de la boucle, retour à la voiture ou non, mode des
+    # trajets intérieurs. NULL hors catégorie « parking ».
+    loop = db.Column(db.Text)
     created_at = db.Column(db.DateTime)
 
 

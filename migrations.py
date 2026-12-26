@@ -703,6 +703,17 @@ def _v42_reglages_artistiques_parcours(db):
                 conn.exec_driver_sql(f"ALTER TABLE parcours ADD COLUMN {name} TEXT")
 
 
+def _v43_boucles_parkings_parcours(db):
+    # Boucle explicite d'un parking de parcours (parcours_place.loop, JSON
+    # {keys, back, mode}) : les étapes de la boucle à pied ou à vélo sont
+    # associées au lieu, la reconstruction les ordonne en bloc et ferme la
+    # boucle après la dernière. Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_place)")}
+        if "loop" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN loop TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -746,6 +757,7 @@ MIGRATIONS = [
     (40, _v40_attributs_fiche_cache),
     (41, _v41_logs_horizon_caches),
     (42, _v42_reglages_artistiques_parcours),
+    (43, _v43_boucles_parkings_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

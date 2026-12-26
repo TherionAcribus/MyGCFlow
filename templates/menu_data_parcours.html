@@ -647,4 +647,61 @@
             </div>
         </div>
     </div>
+
+    <!-- Association d'étapes à un parking : boucle explicite (lot « boucles
+         parking », parcours_loop_panel.mjs). Choix du parking — indiqué dans
+         les fiches, déjà posé à cette journée, ou nouveau — mode des trajets
+         intérieurs et retour à la voiture. -->
+    <div id="parcoursLoopModal" class="modal bs-modal fade" tabindex="-1" aria-labelledby="parcoursLoopTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="parcoursLoopTitle" class="modal-title">
+                        <i class="ti ti-parking text-muted me-1" aria-hidden="true"></i><span id="parcoursLoopTitleText"></span>
+                    </h5>
+                    <button type="button" class="btn-close modal-close" data-bs-dismiss="modal" aria-label="{{ _('Fermer') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="parcoursLoopChoices" class="mb-2"></div>
+                    <div id="parcoursLoopNewFields" class="row g-2 mb-2" hidden>
+                        <div class="col-12">
+                            <label class="form-label small mb-1" for="parcoursLoopName">{{ _("Nom") }}</label>
+                            <input type="text" id="parcoursLoopName" class="form-control form-control-sm" maxlength="80"
+                                   placeholder="{{ _('Parking') }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1" for="parcoursLoopCoords">{{ _("Coordonnées") }}</label>
+                            <input type="text" id="parcoursLoopCoords" class="form-control form-control-sm" autocomplete="off"
+                                   spellcheck="false" placeholder="{{ _('48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669') }}">
+                            <div class="invalid-feedback">{{ _('Coordonnées illisibles') }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-2" role="radiogroup" aria-labelledby="parcoursLoopModeLabel">
+                        <div id="parcoursLoopModeLabel" class="form-label small mb-1">{{ _("Entre les caches de la boucle") }}</div>
+                        <label class="form-check form-check-inline">
+                            <input type="radio" name="parcoursLoopMode" id="parcoursLoopModeWalk" value="walk" class="form-check-input" checked>
+                            <span class="form-check-label"><i class="ti ti-walk me-1" aria-hidden="true"></i>{{ _("À pied") }}</span>
+                        </label>
+                        <label class="form-check form-check-inline">
+                            <input type="radio" name="parcoursLoopMode" id="parcoursLoopModeBike" value="bike" class="form-check-input">
+                            <span class="form-check-label"><i class="ti ti-bike me-1" aria-hidden="true"></i>{{ _("À vélo") }}</span>
+                        </label>
+                    </div>
+                    <label class="form-check mb-1">
+                        <input type="checkbox" id="parcoursLoopBack" class="form-check-input" checked>
+                        <span class="form-check-label">{{ _("Retour à la voiture après la dernière cache") }}</span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="btnParcoursLoopRemove" class="btn btn-outline-danger me-auto" hidden>
+                        <i class="ti ti-link-off me-1" aria-hidden="true"></i>{{ _("Retirer l'association") }}
+                    </button>
+                    <button type="button" class="btn btn-link" data-bs-dismiss="modal">{{ _("Annuler") }}</button>
+                    <button type="button" id="btnParcoursLoopSave" class="btn btn-primary">
+                        <i class="ti ti-check me-1" aria-hidden="true"></i><span id="btnParcoursLoopSaveLabel">{{ _("Créer la boucle") }}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

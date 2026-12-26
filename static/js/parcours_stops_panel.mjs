@@ -11,7 +11,7 @@
 // (étape ouverte, journées repliées, glisser-déposer, sélection) est interne. Toutes les
 // écritures (ajustements, lieux) et ce qui touche la carte ou le style sont
 // injectés — pas d'import de parcours_data.js.
-import { t } from './notifications.js';
+import { showConfirmation, t } from './notifications.js';
 import {
     categoryOptionLabel,
     dayDiagnostic,
@@ -38,6 +38,8 @@ import {
     isDerivedStop,
     legModeFor,
     legOverrideKey,
+    loopGroupStats,
+    loopGroupsOfDay,
     minutesToTime,
     visitMinutes,
 } from './parcours_reconstruct.mjs';
@@ -58,7 +60,7 @@ const FOCUSABLE_CLASSES = [
     'parcours-edit-day', 'parcours-edit-exclude', 'parcours-edit-delete-place',
     'parcours-edit-place-name', 'parcours-edit-place-rename', 'parcours-edit-place-kind',
     'parcours-edit-place-day', 'parcours-edit-place-role', 'parcours-edit-place-move', 'parcours-edit-locate',
-    'parcours-edit-place-category',
+    'parcours-edit-place-category', 'parcours-loop-toggle', 'parcours-loop-menu-toggle',
 ];
 
 // Pictogramme d'un mode de trajet (mêmes glyphes que la tête de lecture).
@@ -120,7 +122,8 @@ function legDurationText(minutes) {
 //          stopStyle, dayIndexes, paintOfStop, currentStopLabels,
 //          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
 //          legViaOf, startLegDraw, plannedLegOf, setSelectedStops,
-//          routeLegState, routeBusy, recomputeLegRoute, setPickedLeg }
+//          routeLegState, routeBusy, recomputeLegRoute, setPickedLeg,
+//          openLoopPanel }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -130,6 +133,9 @@ export function createStopsPanel(deps) {
     let editKey = null;            // étape dont le panneau d'ajustement est ouvert
     let editLegKey = null;         // trajet dont le choix du mode est ouvert (« from>to »)
     let collapsedDays = new Set(); // journées repliées dans la liste (dates ISO)
+    let collapsedLoops = new Set(); // boucles repliées (clé du parking d'ouverture)
+    let openLoopMenu = null;       // menu « ⋯ » de boucle ouvert { close }
+    let loopMenuSeq = 0;
     let playingKey = null;         // étape en cours pendant la lecture
     let filterText = '';           // recherche dans la liste (nom, code GC)
     let filterReview = false;      // « à vérifier » : heure déduite de la géo
@@ -246,9 +252,14 @@ export function createStopsPanel(deps) {
         }
     }
 
+    function closeOpenLoopMenu() {
+        openLoopMenu?.close();
+    }
+
     function render(errorMessage = '') {
         const { status, ordered, counts, logsAvailable } = s();
         const box = el('parcoursStops');
+        closeOpenLoopMenu();
         const summary = el('parcoursSummary');
         const tools = el('parcoursStopsTools');
         if (!box) return;
@@ -621,6 +632,22 @@ export function createStopsPanel(deps) {
         });
         controls.push(modeSelect);
 
+        // Associer à un parking (boucle explicite) : il faut au moins une
+        // étape comptée, et toutes les étapes comptées de la sélection dans
+        // la même journée — la boucle est écrite sur un parking du jour.
+        const countedChosen = chosen.filter(({ stop }) => isCountedStop(stop));
+        const loopDays = new Set(countedChosen.map(({ day }) => day.date));
+        const loopTitle = countedChosen.length === 0
+            ? t('Associer à un parking : aucune étape du parcours dans la sélection')
+            : loopDays.size > 1
+                ? t('Associer à un parking : les étapes doivent être dans la même journée')
+                : t('Associer les étapes sélectionnées à un parking');
+        const loop = button('btn btn-sm btn-outline-primary parcours-bulk-loop', 'ti-parking', loopTitle,
+            { text: t('Parking') });
+        loop.disabled = locked || countedChosen.length === 0 || loopDays.size !== 1;
+        loop.addEventListener('click', () => deps.openLoopPanel?.(chosen));
+        controls.push(loop);
+
         const exclude = button('btn btn-sm btn-outline-danger parcours-bulk-exclude', 'ti-eye-off',
             t('Exclure du parcours les étapes sélectionnées'), { text: t('Exclure') });
         exclude.disabled = locked || excludable === 0;
@@ -748,11 +775,31 @@ export function createStopsPanel(deps) {
             const list = document.createElement('ol');
             list.className = 'list-unstyled mb-0 parcours-stop-list';
             const movable = filtered ? [] : day.stops.filter((stop) => !isDerivedStop(stop));
+            // Vue complète seulement : une boucle se lit sur les étapes
+            // consécutives ; filtrer la liste casserait le bloc sans rien
+            // apporter.
+            const groups = filtered ? [] : loopGroupsOfDay(day);
+            const loopByKey = new Map();
+            for (const group of groups) {
+                loopByKey.set(group.parkingKey, { group, role: 'head' });
+                group.keys.forEach((key) => loopByKey.set(key, { group, role: 'member' }));
+                if (group.returnKey) loopByKey.set(group.returnKey, { group, role: 'return' });
+            }
             stops.forEach((stop, i) => {
-                list.append(...renderStopRow(stop, day, movable));
+                list.append(...renderStopRow(stop, day, movable, loopByKey.get(stop.key) || null));
                 // Trajet vers l'étape suivante — seulement hors filtre, où
-                // deux lignes voisines sont deux étapes consécutives.
-                if (!filtered && i + 1 < stops.length) list.append(renderLegRow(day, stop, stops[i + 1]));
+                // deux lignes voisines sont deux étapes consécutives. Un
+                // trajet intérieur suit le retrait et le repli de sa boucle.
+                if (!filtered && i + 1 < stops.length) {
+                    const leg = renderLegRow(day, stop, stops[i + 1]);
+                    const group = groups.find((item) => i >= item.startIndex && i < item.endIndex);
+                    if (group) {
+                        leg.classList.add('is-loop-leg');
+                        leg.dataset.loopKey = group.parkingKey;
+                        leg.hidden = collapsedLoops.has(group.parkingKey);
+                    }
+                    list.append(leg);
+                }
             });
             for (const stop of excluded) list.append(...renderExcludedRow(stop));
             body.append(list);
@@ -1116,7 +1163,186 @@ export function createStopsPanel(deps) {
         return box;
     }
 
-    function renderStopRow(stop, day, movable) {
+    // Éléments du menu « ⋯ » d'une boucle. Les actions universelles restent
+    // disponibles pour une boucle automatique ; le mode et le retrait de
+    // l'association n'ont de sens que pour une boucle explicitement écrite
+    // sur le parking.
+    function renderLoopMenu(stop, day, group) {
+        const wrap = document.createElement('div');
+        wrap.className = 'dropdown parcours-loop-menu';
+        const toggle = button('btn btn-sm btn-ghost-secondary parcours-loop-menu-toggle', 'ti-dots-vertical',
+            t('Actions de la boucle'));
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-haspopup', 'menu');
+        const menu = document.createElement('ul');
+        loopMenuSeq += 1;
+        menu.id = `parcoursLoopMenu-${loopMenuSeq}`;
+        menu.className = 'dropdown-menu dropdown-menu-end parcours-loop-menu-popover';
+        menu.setAttribute('role', 'menu');
+        toggle.setAttribute('aria-controls', menu.id);
+
+        // Menu maison en position fixed : la liste des étapes défile et
+        // rognerait un menu Bootstrap ordinaire, tandis que son insertion
+        // sous la ligne le faisait passer sous les étapes suivantes. Ouvert,
+        // il est rattaché à <body> — à l'abri de la containment de peinture
+        // des journées (`content-visibility`) et des contextes d'empilement
+        // intermédiaires (la barre de sélection sticky le recouvrait) — puis
+        // remis dans la ligne à la fermeture. Un re-rendu de la liste le
+        // ferme (render → closeOpenLoopMenu) avant de détruire les lignes.
+        let closed = true;
+        let session = null;
+        const positionMenu = () => {
+            if (!menu.isConnected) {
+                closeMenu();
+                return;
+            }
+            const rect = toggle.getBoundingClientRect();
+            menu.style.left = 'auto';
+            menu.style.right = `${Math.max(4, window.innerWidth - rect.right)}px`;
+            menu.style.visibility = 'hidden';
+            menu.classList.add('show');
+            const height = menu.offsetHeight;
+            let top = rect.bottom + 4;
+            if (top + height > window.innerHeight - 4 && rect.top - height - 4 >= 4) {
+                top = rect.top - height - 4;
+            }
+            menu.style.top = `${Math.max(4, top)}px`;
+            menu.style.visibility = '';
+        };
+        const onPointerDown = (event) => {
+            if (!menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();
+        };
+        const onKeyDown = (event) => {
+            if (event.key !== 'Escape') return;
+            closeMenu();
+            toggle.focus();
+        };
+        function closeMenu() {
+            if (closed) return;
+            closed = true;
+            menu.classList.remove('show');
+            // Rangé dans la ligne : si celle-ci a été détruite par un
+            // re-rendu, tout l'ensemble est ramassé avec elle.
+            wrap.appendChild(menu);
+            toggle.setAttribute('aria-expanded', 'false');
+            document.removeEventListener('pointerdown', onPointerDown, true);
+            document.removeEventListener('keydown', onKeyDown, true);
+            document.removeEventListener('scroll', positionMenu, true);
+            window.removeEventListener('resize', positionMenu);
+            if (openLoopMenu === session) openLoopMenu = null;
+        }
+        const openMenu = () => {
+            closeOpenLoopMenu();
+            closed = false;
+            session = { close: closeMenu };
+            openLoopMenu = session;
+            // Rattaché à <body> le temps de l'ouverture : ni rogné ni
+            // recouvert, quel que soit l'empilement de la liste.
+            document.body.appendChild(menu);
+            toggle.setAttribute('aria-expanded', 'true');
+            positionMenu();
+            document.addEventListener('pointerdown', onPointerDown, true);
+            document.addEventListener('keydown', onKeyDown, true);
+            document.addEventListener('scroll', positionMenu, true);
+            window.addEventListener('resize', positionMenu);
+        };
+        toggle.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (closed) openMenu();
+            else closeMenu();
+        });
+
+        const addItem = (className, icon, label, action, { disabled = false, danger = false } = {}) => {
+            const li = document.createElement('li');
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = `dropdown-item ${className}${danger ? ' text-danger' : ''}`;
+            item.disabled = disabled;
+            const itemIcon = document.createElement('i');
+            itemIcon.className = `ti ${icon} me-2`;
+            itemIcon.setAttribute('aria-hidden', 'true');
+            item.append(itemIcon, label);
+            item.setAttribute('role', 'menuitem');
+            item.addEventListener('click', () => {
+                closeMenu();
+                action();
+            });
+            li.append(item);
+            menu.append(li);
+        };
+        const addDivider = () => {
+            const li = document.createElement('li');
+            const hr = document.createElement('hr');
+            hr.className = 'dropdown-divider';
+            li.append(hr);
+            menu.append(li);
+        };
+
+        const endStop = day.stops[group.endIndex] || stop;
+        addItem('parcours-loop-play', 'ti-player-play', t('Lire uniquement cette boucle'), () => {
+            deps.playLoop?.(stop, endStop);
+        }, { disabled: !deps.playLoop });
+
+        const entries = group.keys.map((key) => {
+            const member = day.stops.find((item) => item.key === key);
+            return member ? { stop: member, day } : null;
+        }).filter(Boolean);
+        addItem('parcours-loop-edit', 'ti-pencil', t('Modifier la boucle…'), () => {
+            deps.openLoopPanel?.(entries);
+        }, { disabled: !deps.openLoopPanel || entries.length === 0 || deps.adjustmentsLocked() });
+
+        const place = deps.placeOf(stop);
+        const loop = stop.loop && typeof stop.loop === 'object' ? stop.loop : null;
+        if (group.explicit && loop) {
+            const nextMode = group.mode === 'bike' ? 'walk' : 'bike';
+            const modeLabel = nextMode === 'bike' ? t('Boucle à vélo') : t('Boucle à pied');
+            addItem('parcours-loop-mode', nextMode === 'bike' ? 'ti-bike' : 'ti-walk', modeLabel, () => {
+                if (stop.placeId != null) deps.updatePlace(stop.placeId, { loop: { ...loop, mode: nextMode } });
+            }, { disabled: stop.placeId == null || deps.adjustmentsLocked() });
+        }
+
+        addItem('parcours-loop-reverse', 'ti-arrows-exchange', t('Inverser le sens de la boucle'), () => {
+            reverseLoop(day, group);
+        }, { disabled: group.keys.length < 2 || deps.adjustmentsLocked() });
+
+        if (group.explicit && loop) {
+            addItem('parcours-loop-remove', 'ti-x', t('Retirer l’association'), () => {
+                if (stop.placeId != null) deps.updatePlace(stop.placeId, { loop: null });
+            }, { disabled: stop.placeId == null || deps.adjustmentsLocked() });
+        }
+
+        addDivider();
+        addItem('parcours-loop-delete', 'ti-trash', t('Supprimer le parking…'), () => {
+            if (stop.placeId == null) return;
+            showConfirmation(
+                t('Supprimer le parking « ${name} » ? Les étapes de la journée ne sont pas supprimées.', { name: stopLabel(stop) }),
+                t('Supprimer le parking'),
+                () => { deps.deletePlace(stop.placeId); },
+                null,
+                { danger: true, confirmText: t('Supprimer') },
+            );
+        }, { disabled: !place || deps.adjustmentsLocked(), danger: true });
+
+        wrap.append(toggle, menu);
+        return wrap;
+    }
+
+    // Inversion exactement par le mécanisme du glisser-déposer : la liste des
+    // étapes classables de la journée est réécrite, et `reorderDay` pose un
+    // rang manuel sur chacune. Seules les positions des membres sont
+    // interverties ; le parking garde sa place d'ouverture du bloc.
+    function reverseLoop(day, group) {
+        const keys = day.stops.filter((item) => !isDerivedStop(item)).map((item) => item.key);
+        const positions = group.keys.map((key) => keys.indexOf(key))
+            .filter((index) => index >= 0)
+            .sort((a, b) => a - b);
+        if (positions.length < 2) return;
+        const reversed = positions.map((index) => keys[index]).reverse();
+        positions.forEach((index, i) => { keys[index] = reversed[i]; });
+        deps.reorderDay(keys);
+    }
+
+    function renderStopRow(stop, day, movable, loopInfo = null) {
         const item = document.createElement('li');
         item.className = 'parcours-stop d-flex align-items-start gap-2 py-1';
         item.dataset.stopKey = stop.key;
@@ -1130,6 +1356,22 @@ export function createStopsPanel(deps) {
         item.dataset.kind = stop.kind;
         item.dataset.confidence = stop.confidence;
         item.dataset.reason = stop.reason;
+        const loopRole = loopInfo?.role || null;
+        const loopGroup = loopInfo?.group || null;
+        if (loopGroup) {
+            item.dataset.loopKey = loopGroup.parkingKey;
+            item.dataset.loopRole = loopRole;
+            item.classList.add(loopRole === 'head' ? 'is-loop-head' : loopRole === 'return' ? 'is-loop-return' : 'is-loop-member');
+            const endKey = loopGroup.returnKey || loopGroup.keys[loopGroup.keys.length - 1];
+            if (stop.key === endKey) item.classList.add('is-loop-end');
+            if (loopRole === 'head') {
+                item.dataset.loopMode = loopGroup.mode;
+                item.dataset.loopCount = String(loopGroup.keys.length);
+                item.dataset.loopExplicit = String(loopGroup.explicit);
+            } else if (collapsedLoops.has(loopGroup.parkingKey)) {
+                item.hidden = true;
+            }
+        }
         if (stop.posSource) item.dataset.posSource = stop.posSource;
         if (stop.gps) item.dataset.gps = '';
         if (stop.placeId != null) item.dataset.placeId = stop.placeId;
@@ -1183,8 +1425,32 @@ export function createStopsPanel(deps) {
         text.className = 'btn btn-link p-0 text-start flex-grow-1 min-w-0 parcours-stop-text';
         text.setAttribute('aria-expanded', String(editKey === stop.key));
         const name = document.createElement('div');
-        name.className = 'text-truncate';
-        name.textContent = stopLabel(stop);
+        let nameText = name;
+        if (loopRole === 'head' && loopGroup) {
+            // En-tête de boucle : nom du parking à gauche, résumé compact à
+            // droite — nombre de membres, mode et trajets intérieurs.
+            name.className = 'd-flex align-items-baseline gap-2 min-w-0 parcours-loop-title';
+            nameText = document.createElement('span');
+            nameText.className = 'text-truncate';
+            nameText.textContent = stopLabel(stop);
+            const stats = loopGroupStats(day, loopGroup);
+            const summary = document.createElement('span');
+            summary.className = 'parcours-loop-summary small text-muted ms-auto text-nowrap';
+            summary.dataset.mode = loopGroup.mode;
+            const count = document.createElement('span');
+            count.className = 'parcours-loop-count';
+            count.textContent = loopGroup.keys.length === 1
+                ? t('1 cache')
+                : t('${n} caches', { n: loopGroup.keys.length });
+            const modeIcon = document.createElement('i');
+            modeIcon.className = `ti ${LEG_ICONS[loopGroup.mode] || 'ti-walk'} parcours-loop-mode-icon`;
+            modeIcon.setAttribute('aria-hidden', 'true');
+            summary.append(count, ' · ', modeIcon, ` ${formatKm(stats.km)} · ${legDurationText(stats.minutes)}`);
+            name.append(nameText, summary);
+        } else {
+            name.className = 'text-truncate';
+            name.textContent = stopLabel(stop);
+        }
         const detail = document.createElement('div');
         detail.className = 'small text-muted';
         detail.textContent = stopDetail(stop, s().photoByStop?.get(stop.key)?.length || 0);
@@ -1203,7 +1469,7 @@ export function createStopsPanel(deps) {
             const mark = document.createElement('span');
             mark.className = 'visually-hidden';
             mark.textContent = t('(sélectionnée)');
-            name.append(' ', mark);
+            nameText.append(' ', mark);
         }
         // Clic simple : panneau d'ajustement ; Ctrl/Maj + clic : sélection
         // multiple (clickStop). Maj + appui : pas de sélection de texte.
@@ -1215,13 +1481,30 @@ export function createStopsPanel(deps) {
         // pas d'autre) — un clic ouvre la photo dans l'onglet Photos.
         const photos = deps.photoStrip?.(stop.key, { max: 5 });
         const head = pinMark ? [time, pinMark] : [time];
+        // Chevron de la boucle, à gauche du nom : membres, retour et
+        // trajets intérieurs sont masqués ensemble ; l'en-tête reste visible.
+        let loopToggle = null;
+        if (loopRole === 'head' && loopGroup) {
+            const collapsed = collapsedLoops.has(loopGroup.parkingKey);
+            loopToggle = button('btn btn-link btn-sm p-0 parcours-loop-toggle', 'ti-chevron-down',
+                collapsed ? t('Déplier la boucle') : t('Replier la boucle'));
+            loopToggle.classList.toggle('is-collapsed', collapsed);
+            loopToggle.setAttribute('aria-expanded', String(!collapsed));
+            loopToggle.addEventListener('click', () => {
+                const open = collapsedLoops.delete(loopGroup.parkingKey);
+                if (!open) collapsedLoops.add(loopGroup.parkingKey);
+                render();
+            });
+        }
+        const leading = [...head, badge, icon];
+        if (loopToggle) leading.push(loopToggle);
         if (photos) {
             const body = document.createElement('div');
             body.className = 'flex-grow-1 min-w-0';
             body.append(text, photos);
-            item.append(...head, badge, icon, body);
+            item.append(...leading, body);
         } else {
-            item.append(...head, badge, icon, text);
+            item.append(...leading, text);
         }
         // Les actions vivent dans un conteneur superposé au bout de la ligne
         // (`.parcours-stop-actions`, positionné en absolu par le CSS) :
@@ -1230,6 +1513,7 @@ export function createStopsPanel(deps) {
         // ligne, à son survol sur la carte et pendant son ajustement.
         const actions = document.createElement('div');
         actions.className = 'parcours-stop-actions';
+        if (loopRole === 'head' && loopGroup) actions.append(renderLoopMenu(stop, day, loopGroup));
         if (parkingCited) {
             const seeParkings = button('btn btn-sm btn-ghost-secondary parcours-stop-parkings', 'ti-parking',
                 t('Voir les parkings proposés'));
@@ -1275,7 +1559,11 @@ export function createStopsPanel(deps) {
             actions.append(grip);
         }
         if (actions.children.length > 0) item.append(actions);
-        return editKey === stop.key ? [item, renderEditPanel(stop, day)] : [item];
+        if (editKey !== stop.key) return [item];
+        const editPanel = renderEditPanel(stop, day);
+        // Membre d'une boucle repliée : son panneau suit la ligne masquée.
+        editPanel.hidden = item.hidden;
+        return [item, editPanel];
     }
 
     // Ajustements par clé, recalculés quand la liste change (la fusion locale
@@ -1798,6 +2086,14 @@ export function createStopsPanel(deps) {
                 t('Déplacer sur la carte'), { text: t('Déplacer sur la carte') });
             move.addEventListener('click', () => deps.startPlaceMove(place));
             actions.append(move);
+        }
+        // Boucle explicite : associer cette étape (seule) à un parking.
+        if (isCountedStop(stop)) {
+            const loop = button('btn btn-sm btn-outline-secondary parcours-edit-loop', 'ti-parking',
+                t('Associer à un parking…'), { text: t('Associer à un parking…') });
+            loop.disabled = deps.adjustmentsLocked();
+            loop.addEventListener('click', () => deps.openLoopPanel?.([{ stop, day }]));
+            actions.append(loop);
         }
         if (isCountedStop(stop) && !place) {
             const exclude = button('btn btn-sm btn-outline-danger parcours-edit-exclude', 'ti-eye-off',
