@@ -1942,7 +1942,21 @@ une vignette d'une sélection de plusieurs photos, c'est toute la sélection
 qui part (ordre de la grille conservé, compteur
 `.parcours-photo-drag-count` sous le pointeur) et se dépose en bloc, les
 photos venues d'ailleurs rattachées dans la même écriture ; saisie hors de
-la sélection, seule la vignette saisie part. Le détail
+la sélection, seule la vignette saisie part. Étapes sans photo
+(2026-12-26) : pendant un glisser, chaque étape du parcours qui n'a aucune
+photo affichée paraît en section vide d'une ligne (`.parcours-photo-section.is-empty`,
+« Déposer ici », journées sans photo comprises — `emptyStops` de
+`photoGridGroups`), cible de dépôt comme les autres ; au repos elles sont
+masquées (`display: none` hors de `body.parcours-photo-dragging`), et leur
+apparition est compensée dans le défilement pour garder la vignette prise
+sous le pointeur. Rangées par étape, elles ne coupent jamais une série de
+photos libres (avant ou après selon l'heure d'arrivée de l'étape) ; pas de
+section pour les étapes dérivées (bases, retours au parking), comme dans
+« Rattacher à… ». Sous un filtre, une étape dont les photos sont cachées
+paraît vide aussi : l'ordre écrit au dépôt (et par « Avant » / « Après »)
+est toujours l'ordre COMPLET de l'étape (`stopOrder` du panneau, filtre
+ignoré) — avant, il ne reprenait que les vignettes affichées, et les
+photos cachées par le filtre perdaient leur rang. Le détail
 offre « Ordre dans l'étape » : `.parcours-photo-move-prev` / `-next` et le
 rang `.parcours-photo-rank` (« 2 / 5 »). Rangs stockés par photo pour UNE
 étape (`sortStop`, `sortIndex`) : `orderInStop` (parcours_photos.mjs) met

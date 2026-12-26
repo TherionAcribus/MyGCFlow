@@ -224,10 +224,16 @@ export function allStopsInFrance(stops) {
 // lieu de la pastille ; lieux et bases gardent la pastille. Le type lu est
 // celui des données (`stop.type`), « Lab Cache » pour les étapes lab —
 // même convention que les features WebGL de la lecture 2D.
+// En rendu « points vectoriels » (style.render thème + point.mode autre
+// qu'icône), elles portent `vector` : la forme, le rayon, les couleurs et
+// le contour du thème (themeVectorLook) — le numéro passe en petite pastille
+// à côté, comme la 2D. `gcColors` : table type → couleur des couleurs GC
+// (modes « gc » du remplissage et du contour).
 const CACHE_KINDS = new Set(['find', 'dnf', 'lab']);
-export function stopMarkers(timeline, ordered, style, point = null) {
+export function stopMarkers(timeline, ordered, style, point = null, gcColors = null) {
     const labels = stopNumberLabels(ordered, style.numbers);
     const icons = style?.render === 'theme' && point?.mode === 'icone' && point?.sprite?.map ? point : null;
+    const vectors = style?.render === 'theme' && point && point.mode !== 'icone' ? point : null;
     return (timeline?.stops || []).map((stop) => {
         const paint = stopPaint(stop, style, { dayIndex: stop.day });
         const marker = {
@@ -262,7 +268,35 @@ export function stopMarkers(timeline, ordered, style, point = null) {
                 marker.spriteScale = dense ? 2 : 1;
                 marker.iconPx = Math.max(1, parseInt(icons.iconSize, 10) || 24);
             }
+        } else if (vectors && CACHE_KINDS.has(stop.kind)) {
+            const type = stop.kind === 'lab' ? 'Lab Cache' : (stop.type || '');
+            marker.vector = themeVectorLook(vectors, type, gcColors);
         }
         return marker;
     });
+}
+
+// Point vectoriel du thème pour une cache de type `type`, mêmes règles que
+// buildPointStyle (point_webgl_style.js) : rayon `center.size` (3 à défaut),
+// contour de `border.size / 5` px (aucun en mode « none » ou à 0),
+// couleurs « gc » (par type, noir à défaut), « fix » (rouge / noir à défaut)
+// ou « none » (null : transparent). Forme : cercle ou triangle.
+export function themeVectorLook(point, type, gcColors = null) {
+    const center = point?.center || {};
+    const border = point?.border || {};
+    const byType = (fallback) => (gcColors && typeof gcColors[type] === 'string' ? gcColors[type] : fallback);
+    const paint = (mode, fixed, fallback) => {
+        if (mode === 'none') return null;
+        if (mode === 'gc') return byType('#000000');
+        return typeof fixed === 'string' && fixed ? fixed : fallback;
+    };
+    const borderSize = Math.max(0, parseInt(border.size, 10) || 0);
+    const strokeWidth = border.mode === 'none' || borderSize === 0 ? 0 : borderSize / 5;
+    return {
+        shape: point?.shape === 'triangle' ? 'triangle' : 'circle',
+        radius: Math.max(1, parseInt(center.size, 10) || 3),
+        fill: paint(center.mode, center.color, '#FF0000'),
+        stroke: strokeWidth > 0 ? paint(border.mode, border.color, '#000000') : null,
+        strokeWidth,
+    };
 }

@@ -536,7 +536,8 @@ export function createSurvolMap(container, {
                             if (img && stopsShown?.some((item) => item.spriteKey && item.spriteUrl === url)) api.setStops(stopsShown);
                         });
                     }
-                } else if (stop.label) properties.icon = numberImage(map, stop);
+                } else if (stop.vector) properties.icon = vectorImage(map, stop);
+                else if (stop.label) properties.icon = numberImage(map, stop);
                 else if (stop.emphasis?.length) properties.icon = dotImage(map, stop);
                 return { type: 'Feature', id: index, properties, geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] } };
             });
@@ -849,6 +850,76 @@ function typeImage(map, stop, spriteImg) {
     const finalW = composed ? composed.size * ratio : W * ratio;
     const finalH = composed ? composed.size * ratio : H * ratio;
     map.addImage(id, finalCanvas.getContext('2d').getImageData(0, 0, finalW, finalH), { pixelRatio: ratio });
+    return id;
+}
+
+// Point vectoriel du thème (`stop.vector`, themeVectorLook de
+// survol3d_route.mjs) : cercle ou triangle (pointe en haut, rayon
+// circonscrit comme `shape-radius` d'OpenLayers) aux couleurs et contour du
+// thème, le numéro en petite pastille en haut à droite comme la 2D
+// (themeNumberBadge). Point au centre de l'image : l'ancrage du calque.
+function vectorImage(map, stop) {
+    const v = stop.vector;
+    const sig = emphasisSignature(stop);
+    const bare = `v-${v.shape}-${v.radius}-${v.fill || 'none'}-${v.stroke || 'none'}-${v.strokeWidth}`
+        + `-${stop.label || ''}-${stop.fill}-${stop.text}-${stop.hollow ? 1 : 0}`;
+    const id = sig ? `${bare}-${sig}` : bare;
+    if (map.hasImage(id)) return id;
+    const ratio = 2;
+    const reach = v.radius + v.strokeWidth / 2;
+    const badge = stop.label ? 7 : 0;
+    const offset = stop.label ? Math.round((reach + badge * 0.45) * Math.SQRT1_2) : 0;
+    const half = Math.ceil(Math.max(reach, offset + badge + 1) + 1);
+    const size = half * 2 * ratio;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const c = size / 2;
+    const r = v.radius * ratio;
+    ctx.beginPath();
+    if (v.shape === 'triangle') {
+        for (let k = 0; k < 3; k++) {
+            const angle = -Math.PI / 2 + k * (2 * Math.PI / 3);
+            const x = c + r * Math.cos(angle);
+            const y = c + r * Math.sin(angle);
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+    } else {
+        ctx.arc(c, c, r, 0, Math.PI * 2);
+    }
+    if (v.fill) {
+        ctx.fillStyle = v.fill;
+        ctx.fill();
+    }
+    if (v.stroke && v.strokeWidth > 0) {
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = v.strokeWidth * ratio;
+        ctx.strokeStyle = v.stroke;
+        ctx.stroke();
+    }
+    if (stop.label) {
+        const bx = c + offset * ratio;
+        const by = c - offset * ratio;
+        ctx.beginPath();
+        ctx.arc(bx, by, badge * ratio, 0, Math.PI * 2);
+        ctx.fillStyle = stop.hollow ? '#ffffff' : stop.fill;
+        ctx.fill();
+        ctx.lineWidth = 1.5 * ratio;
+        ctx.strokeStyle = stop.hollow ? stop.fill : '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = stop.text || '#ffffff';
+        const digits = String(stop.label).length;
+        ctx.font = `700 ${(digits > 2 ? 6 : 8) * ratio}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(stop.label), bx, by + 0.5 * ratio);
+    }
+    const composed = composeEmphasis(stop, canvas, ratio, reach);
+    const finalCanvas = composed ? composed.canvas : canvas;
+    const finalSize = composed ? composed.size * ratio : size;
+    map.addImage(id, finalCanvas.getContext('2d').getImageData(0, 0, finalSize, finalSize), { pixelRatio: ratio });
     return id;
 }
 

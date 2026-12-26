@@ -458,8 +458,12 @@ export function createParcours3d(deps) {
             const rect = sprite.map[key] || {};
             return [key, rect.x, rect.y, rect.w, rect.h];
         }) : null;
+        // Points vectoriels : forme, remplissage et contour du thème.
         return JSON.stringify({
             mode: point?.mode || null,
+            shape: point?.shape || null,
+            center: point?.center ? [point.center.mode, point.center.color, point.center.size] : null,
+            border: point?.border ? [point.border.mode, point.border.color, point.border.size] : null,
             iconSet: point?.iconSet || null,
             iconSize: point?.iconSize || null,
             sprite: sprite ? { url: sprite.url || null, url2x: sprite.url2x || null, map: entries } : null,
@@ -476,7 +480,7 @@ export function createParcours3d(deps) {
         return {
             timeline: unwrapped,
             trail: timelineTrail(unwrapped),
-            stops: stopMarkers(unwrapped, ordered, style, point),
+            stops: stopMarkers(unwrapped, ordered, style, point, deps.getGcColors?.()),
             inputStyle: style,
             inputPoint: pointSignature(point),
             source: timelineSource(unwrapped, { msPerQuantum }),
@@ -694,7 +698,7 @@ export function createParcours3d(deps) {
         styleShown = deps.getStyle();
         if (!data || !survolMap) return;
         applyAppearance();
-        data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown, deps.getPoint?.());
+        data.stops = stopMarkers(data.timeline, deps.getState().ordered, styleShown, deps.getPoint?.(), deps.getGcColors?.());
         survolMap.setStops(data.stops);
         reachedShown = -1;
         currentShown = -1;
@@ -2845,6 +2849,8 @@ export function createParcours3d(deps) {
                 // Pictogrammes des caches (lot 6) : étapes portant une clé de
                 // sprite, et feuille du thème arrivée ou non.
                 icons: data?.stops.filter((s) => s.spriteKey).length ?? 0,
+                // Points vectoriels du thème : étapes portant une forme.
+                vectors: data?.stops.filter((s) => s.vector).length ?? 0,
                 // Étapes portant une mise en avant PF/DNF effective (lot 6).
                 emphasized: data?.stops.filter((s) => s.emphasis?.length).length ?? 0,
                 emphasisKinds: data?.stops.map((s) => (s.emphasis || []).map((e) => e.kind).join('+') || null) ?? [],

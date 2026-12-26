@@ -560,10 +560,27 @@ export function favoritePhotoIds(photos) {
 // d'étape | null (hors étape), ids }] }] : journées dans l'ordre, sans heure
 // en dernier ; `ids` = les ids des sections mises bout à bout (ordre
 // affiché) ; dans une section, l'ordre de prise de vue.
-export function photoGridGroups(photos, matches, offsets = new Map(), filter = PHOTO_FILTER_ALL, ordered = null) {
+//
+// `emptyStops` (avec `ordered`) : chaque étape du parcours sans photo
+// affichée a aussi sa section, vide (`ids: []`) — cibles du glisser d'une
+// vignette vers une étape qui n'a encore aucune photo ; les journées sans
+// photo en reçoivent une (`ids: []`). Rangées par étape parmi les autres
+// sections, elles ne coupent jamais une série de photos libres : placées
+// avant ou après la série selon l'heure d'arrivée de l'étape. Les étapes
+// dérivées (bases, retours au parking) n'en ont pas, comme dans le
+// sélecteur « Rattacher à… ».
+export function photoGridGroups(photos, matches, offsets = new Map(), filter = PHOTO_FILTER_ALL, ordered = null,
+    { emptyStops = false } = {}) {
     const stops = new Map();
+    // date → étapes à qui offrir une section vide (emptyStops), dans l'ordre.
+    const offered = new Map();
     for (const day of ordered?.days || []) {
-        (day.stops || []).forEach((stop, rank) => stops.set(stop.key, { date: day.date, rank, arrivalMin: stop.arrivalMin }));
+        (day.stops || []).forEach((stop, rank) => {
+            stops.set(stop.key, { date: day.date, rank, arrivalMin: stop.arrivalMin });
+            if (!emptyStops || isDerivedStop(stop)) return;
+            if (!offered.has(day.date)) offered.set(day.date, []);
+            offered.get(day.date).push({ key: stop.key, rank, arrivalMin: stop.arrivalMin });
+        });
     }
     const sorted = (Array.isArray(photos) ? photos : [])
         .filter((photo) => photo && photoInFilter(photo, matches?.get?.(photo.id), filter))
@@ -588,16 +605,25 @@ export function photoGridGroups(photos, matches, offsets = new Map(), filter = P
             day.loose.push({ id: photo.id, minutes });
         }
     }
+    for (const date of offered.keys()) {
+        if (!days.has(date)) days.set(date, { linked: new Map(), first: new Map(), loose: [] });
+    }
     const dates = [...days.keys()].sort((a, b) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1));
     const lookup = photoLookup(photos);
     return dates.map((date) => {
         const { linked, first, loose } = days.get(date);
         const rank = (key) => stops.get(key)?.rank ?? Infinity;
         const sections = [];
-        const pushLoose = (id) => {
+        // Série libre → heure de sa première photo (placement des étapes vides).
+        const looseStart = new Map();
+        const pushLoose = ({ id, minutes }) => {
             const last = sections[sections.length - 1];
             if (last && last.key === null) last.ids.push(id);
-            else sections.push({ key: null, ids: [id] });
+            else {
+                const section = { key: null, ids: [id] };
+                looseStart.set(section, minutes);
+                sections.push(section);
+            }
         };
         let i = 0;
         // Tri stable : une étape inconnue garde l'ordre de sa première photo,
@@ -608,13 +634,37 @@ export function photoGridGroups(photos, matches, offsets = new Map(), filter = P
             const known = stops.get(key)?.arrivalMin;
             const arrival = Number.isFinite(known) ? known : first.get(key);
             if (Number.isFinite(arrival)) {
-                while (i < loose.length && (loose[i].minutes === null || loose[i].minutes < arrival)) pushLoose(loose[i++].id);
+                while (i < loose.length && (loose[i].minutes === null || loose[i].minutes < arrival)) pushLoose(loose[i++]);
             }
             sections.push({ key, ids });
         }
-        while (i < loose.length) pushLoose(loose[i++].id);
+        while (i < loose.length) pushLoose(loose[i++]);
+        insertEmptyStops(sections, (offered.get(date) || []).filter((stop) => !linked.has(stop.key)), rank, looseStart);
         return { date, ids: sections.flatMap((section) => section.ids), sections };
     });
+}
+
+// Sections vides des étapes sans photo (photoGridGroups, `emptyStops`),
+// glissées en place dans `sections` : après les étapes de rang inférieur,
+// après une série libre commencée avant leur arrivée — jamais au milieu
+// d'une série. `empty` est dans l'ordre du parcours, et chacune se place
+// après la précédente.
+function insertEmptyStops(sections, empty, rank, looseStart) {
+    let pos = 0;
+    for (const stop of empty) {
+        while (pos < sections.length) {
+            const section = sections[pos];
+            if (section.key !== null) {
+                if (rank(section.key) >= stop.rank) break;
+            } else {
+                const start = looseStart.get(section);
+                if (!Number.isFinite(stop.arrivalMin) || (start !== null && start >= stop.arrivalMin)) break;
+            }
+            pos += 1;
+        }
+        sections.splice(pos, 0, { key: stop.key, ids: [] });
+        pos += 1;
+    }
 }
 
 // Lieux proposés (lot 10) pour les photos géolocalisées qui ne tombent sur

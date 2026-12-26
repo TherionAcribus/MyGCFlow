@@ -6057,6 +6057,48 @@ body.parcours-photo-dragging * {
     background: var(--tblr-primary-lt, rgba(0, 114, 198, 0.08));
 }
 
+/* Étapes sans photo (et journées sans photo) : absentes au repos, elles
+   paraissent pendant un glisser comme cibles de dépôt, sur une ligne. */
+.parcours-photo-section.is-empty,
+.parcours-photo-day.is-empty {
+    display: none;
+}
+
+body.parcours-photo-dragging .parcours-photo-day.is-empty {
+    display: flex;
+}
+
+body.parcours-photo-dragging .parcours-photo-section.is-empty {
+    display: block;
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+    border-left-style: dashed;
+    border-radius: 0 4px 4px 0;
+}
+
+.parcours-photo-section.is-empty .parcours-photo-section-head {
+    margin-bottom: 0;
+    opacity: 0.75;
+}
+
+.parcours-photo-section.is-empty.is-drop-target .parcours-photo-section-head {
+    opacity: 1;
+}
+
+.parcours-photo-section.is-empty .parcours-photo-grid {
+    display: none;
+}
+
+.parcours-photo-section-drop {
+    margin-left: auto;
+    flex: none;
+    font-style: italic;
+}
+
+.parcours-photo-section:not(.is-empty) .parcours-photo-section-drop {
+    display: none;
+}
+
 /* Nombre de photos emportées, sous le pointeur (glisser d'une sélection). */
 .parcours-photo-drag-count {
     position: fixed;

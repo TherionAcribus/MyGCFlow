@@ -2422,6 +2422,8 @@ const view3d = createParcours3d({
     getStyle: () => stopStyle(),
     getPlayback: () => playback,
     getPoint: () => pkg.options?.point,
+    // Couleurs GC par type : points vectoriels en mode « gc ».
+    getGcColors: () => pkg.defaultGcColors,
     // Couleur de chaque trajet du trait, comme la lecture 2D.
     legColor: (k) => playDraw.legTrailColor(k),
     saveSettings: saveSettingsPatch,

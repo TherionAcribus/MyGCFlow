@@ -1985,6 +1985,44 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('points vectoriels du thème en 3D, plus de pastilles numérotées', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    expect((await view3d(page)).vectors).toBe(0);
+    const vectorIds = async () => (await view3d(page)).iconImageIds.filter((id) => id?.startsWith('v-'));
+
+    // « Points vectoriels » : chaque cache est la forme du thème (images
+    // `v-…`), aucune pastille numérotée (`n-…`) ne reste pour elles.
+    await page.locator('a[href="#style"]').click();
+    await page.locator('a[href="#tabPoints"]').click();
+    await page.locator('label:has(#parcoursLookVector)').click();
+    await expect.poll(async () => (await view3d(page)).vectors, { timeout: 15_000 }).toBeGreaterThan(0);
+    const snap = await view3d(page);
+    expect(snap.icons).toBe(0);
+    expect((await vectorIds()).length).toBe(snap.vectors);
+    // Lieux et bases n'ont pas de numéro : plus aucune pastille numérotée.
+    expect(snap.iconImageIds.filter((id) => id?.startsWith('n-'))).toEqual([]);
+    // Le badge « 2D » a disparu de l'option.
+    expect(await page.locator('label:has(#parcoursLookVector) .p3d-2d-badge').count()).toBe(0);
+
+    // La forme du thème suit : triangle.
+    await page.locator('#selectShape').selectOption('triangle');
+    await expect.poll(async () => (await vectorIds()).every((id) => id.startsWith('v-triangle-')), { timeout: 15_000 }).toBe(true);
+    await page.locator('#selectShape').selectOption('circle');
+    await expect.poll(async () => (await vectorIds()).every((id) => id.startsWith('v-circle-')), { timeout: 15_000 }).toBe(true);
+
+    // Retour aux pastilles : plus aucune forme.
+    await page.locator('label:has(#parcoursLookStops)').click();
+    await expect.poll(async () => (await view3d(page)).vectors, { timeout: 15_000 }).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
   test("pictogrammes 3D : un changement de sprite du thème recuit les images", async ({ page, request }) => {
     test.setTimeout(120_000);
     await importFixture(page, request);
@@ -2499,9 +2537,10 @@ test.describe('page Parcours, vue 3D', () => {
     await seg3d(page).click();
     await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
     expect(await page.evaluate(() => document.body.classList.contains('parcours-view-3d'))).toBe(true);
-    // Plusieurs marqueurs posés (points vectoriels, effets à l'arrivée des
-    // mises en avant PF et DNF) : tous rendus avec la vue.
-    expect(await page.locator('.p3d-2d-badge').count()).toBeGreaterThanOrEqual(3);
+    // Plusieurs marqueurs posés (effets à l'arrivée des mises en avant PF
+    // et DNF — les points vectoriels sont repris en 3D) : tous rendus avec
+    // la vue.
+    expect(await page.locator('.p3d-2d-badge').count()).toBeGreaterThanOrEqual(2);
     // inline-flex dans la feuille, bloquifié en flex dans un conteneur flex :
     // la mécanique mesurée est none → rendu, pas la valeur exacte.
     expect(await badgeDisplay()).not.toBe('none');

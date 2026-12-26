@@ -553,4 +553,28 @@ test('grille rangée par étape : ordre du parcours, photos libres à leur heure
     // Filtre « non rattachées » : une seule section libre par journée.
     assert.deepEqual(photoGridGroups(photos, matches, new Map(), PHOTO_FILTER_UNLINKED, ordered).map((g) => g.sections),
         [[{ key: null, ids: [4, 1, 5, 8] }]]);
+
+    // Étapes sans photo (cibles du glisser) : B, vide, à sa place, avant la
+    // série libre prise après son arrivée ; `ids` inchangé.
+    const withEmpty = photoGridGroups(photos, matches, new Map(), undefined, ordered, { emptyStops: true });
+    assert.deepEqual(withEmpty[0].sections, [
+        { key: null, ids: [4] },
+        { key: 'A', ids: [3] },
+        { key: 'B', ids: [] },
+        { key: null, ids: [1, 5] },
+        { key: 'C', ids: [6, 2] },
+        { key: null, ids: [8] },
+    ]);
+    assert.deepEqual(withEmpty[0].ids, groups[0].ids);
+    // Jamais au milieu d'une série libre : sous le filtre « non rattachées »,
+    // les étapes se rangent après la série, commencée avant A.
+    assert.deepEqual(photoGridGroups(photos, matches, new Map(), PHOTO_FILTER_UNLINKED, ordered, { emptyStops: true })
+        .map((g) => g.sections), [[
+        { key: null, ids: [4, 1, 5, 8] }, { key: 'A', ids: [] }, { key: 'B', ids: [] }, { key: 'C', ids: [] },
+    ], [{ key: 'D', ids: [] }]]);
+    // Journées sans aucune photo : leurs étapes, vides.
+    assert.deepEqual(photoGridGroups([], matches, new Map(), undefined, ordered, { emptyStops: true }), [
+        { date: '2025-07-12', ids: [], sections: [{ key: 'A', ids: [] }, { key: 'B', ids: [] }, { key: 'C', ids: [] }] },
+        { date: '2025-07-13', ids: [], sections: [{ key: 'D', ids: [] }] },
+    ]);
 });

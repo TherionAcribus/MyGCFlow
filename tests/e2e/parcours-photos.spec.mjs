@@ -663,6 +663,70 @@ test('ordre des photos : glisser dans une étape, vers une autre étape, ou « a
   expect(errors).toEqual([]);
 });
 
+test('glisser vers une étape sans photo : elle paraît pendant le glisser et reçoit la photo, filtre compris', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await createWeekend(request);
+  await openReady(page);
+  await openPhotosTab(page);
+  await page.locator('#parcoursPhotoInput').setInputFiles(files);
+  await expect.poll(async () => (await snapshot(page)).photos.length, { timeout: 30_000 }).toBe(3);
+  const { photos: listed } = await (await request.get(`/api/parcours/${(await snapshot(page)).selectedId}/inputs`)).json();
+  const id = (name) => listed.find((p) => p.name === name).id;
+  const thumb = (name) => page.locator(`.parcours-photo-thumb[data-photo-id="${id(name)}"]`);
+  const section = (key) => page.locator(`.parcours-photo-section[data-stop-key="${key}"]`);
+  const stopPhotos = async (key) => (await snapshot(page)).photoStops[key] || [];
+  // Saisie, puis cible cherchée PENDANT le glisser : les étapes vides
+  // n'ont pas de place au repos.
+  const dragToSection = async (from, key) => {
+    const a = await from.boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2, { steps: 3 });
+    await expect(section(key)).toBeVisible();
+    await section(key).scrollIntoViewIfNeeded();
+    const b = await section(key).locator('.parcours-photo-section-head').boundingBox();
+    await page.mouse.move(b.x + b.width / 3, b.y + b.height / 2, { steps: 8 });
+    await expect(section(key)).toHaveClass(/is-drop-target/);
+    await page.mouse.up();
+  };
+
+  // GCPAR03 n'a aucune photo : sa section existe, masquée au repos.
+  expect(await stopPhotos('GCPAR03')).toEqual([]);
+  await expect(section('GCPAR03')).toHaveClass(/is-empty/);
+  await expect(section('GCPAR03')).toBeHidden();
+  await dragToSection(thumb('telephone.jpg'), 'GCPAR03');
+  await expect.poll(async () => (await snapshot(page)).photos.find((p) => p.id === id('telephone.jpg')).match)
+    .toEqual({ key: 'GCPAR03', source: 'manual' });
+  await expect.poll(() => stopPhotos('GCPAR03')).toEqual([id('telephone.jpg')]);
+  await expect(section('GCPAR03')).toBeVisible();
+  await expect(section('GCPAR03')).not.toHaveClass(/is-empty/);
+  await expect(thumb('telephone.jpg')).toBeVisible();
+  await expect(page.locator('.parcours-photo-section.is-empty:visible')).toHaveCount(0);
+
+  // Deux photos ordonnées à la main dans GCPAR04, puis le téléphone en
+  // favorite : sous le filtre « Favorites », GCPAR04 paraît vide pendant le
+  // glisser ; le dépôt ajoute la photo en fin, sans faire perdre leur rang
+  // aux photos que le filtre cache.
+  await thumb('appareil.jpg').click({ modifiers: ['Control'] });
+  await thumb('sans-exif.png').click({ modifiers: ['Control'] });
+  await page.locator('.parcours-photo-bulk-stop').selectOption('GCPAR04');
+  await expect.poll(() => stopPhotos('GCPAR04')).toEqual([id('appareil.jpg'), id('sans-exif.png')]);
+  await page.locator('.parcours-photo-bulk-clear').click();
+  await thumb('telephone.jpg').click({ modifiers: ['Control'] });
+  await page.locator('.parcours-photo-bulk-favorite').click();
+  await expect.poll(async () => (await snapshot(page)).photos.find((p) => p.id === id('telephone.jpg')).favorite)
+    .toBe(true);
+  await page.locator('.parcours-photo-bulk-clear').click();
+  await page.locator('#parcoursPhotoFilters [data-photo-filter="favorite"]').click();
+  await expect(section('GCPAR04')).toBeHidden();
+  await dragToSection(thumb('telephone.jpg'), 'GCPAR04');
+  await expect.poll(() => stopPhotos('GCPAR04'))
+    .toEqual([id('appareil.jpg'), id('sans-exif.png'), id('telephone.jpg')]);
+  await page.locator('#parcoursPhotoFilters [data-photo-filter="all"]').click();
+  await expect(section('GCPAR04').locator('.parcours-photo-thumb')).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
 test('étape choisie retirée du parcours : la photo suit le rattachement automatique, puis la retrouve', async ({ page, request }) => {
   const errors = collectErrors(page);
   const parcours = await createWeekend(request);

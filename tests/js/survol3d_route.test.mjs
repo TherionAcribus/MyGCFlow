@@ -6,7 +6,7 @@ import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
 import { reconstructParcours } from '../../static/js/parcours_scene.mjs';
 import { cameraMotion, createFollowCamera } from '../../static/js/survol3d_camera.mjs';
 import {
-    allStopsInFrance, countedVerdictStops, elevationQuery, elevationTable, stopMarkers, timelineSource, timelineTrail, trailProgressAt,
+    allStopsInFrance, countedVerdictStops, elevationQuery, elevationTable, stopMarkers, themeVectorLook, timelineSource, timelineTrail, trailProgressAt,
     unwrapAntimeridian,
 } from '../../static/js/survol3d_route.mjs';
 
@@ -214,4 +214,51 @@ test('marqueurs en mode icônes du thème : clé de sprite par type de cache, pa
     // Lieux et bases gardent la pastille.
     const placeTimeline = { stops: [{ key: 'P', kind: 'place', type: 'Traditional Cache', lon: 5, lat: 45, day: null }] };
     assert.equal(stopMarkers(placeTimeline, [], { render: 'theme' }, point)[0].spriteKey, undefined);
+    // Le mode icônes ne porte pas de forme vectorielle.
+    assert.equal(icons[0].vector, undefined);
+});
+
+test('marqueurs en mode points vectoriels du thème : forme, couleurs et contour du thème', () => {
+    const timeline = scene();
+    const { result } = reconstructParcours(INPUTS);
+    const gc = { 'Traditional Cache': '#008000', 'Lab Cache': '#00c5a1' };
+    const point = {
+        mode: 'vecteur', shape: 'triangle',
+        center: { mode: 'gc', color: '#123456', size: '6' },
+        border: { mode: 'fix', color: '#ffffff', size: '10' },
+    };
+    // Rendu pastilles : aucune forme.
+    for (const marker of stopMarkers(timeline, result.ordered, { render: 'stops' }, point, gc)) {
+        assert.equal(marker.vector, undefined);
+    }
+    const markers = stopMarkers(timeline, result.ordered, { render: 'theme' }, point, gc);
+    assert.deepEqual(markers[0].vector, { shape: 'triangle', radius: 6, fill: '#008000', stroke: '#ffffff', strokeWidth: 2 });
+    assert.equal(markers[0].spriteKey, undefined);
+    // Le numéro reste porté (petite pastille à côté de la forme).
+    assert.equal(markers[0].label, stopMarkers(timeline, result.ordered, { render: 'stops' })[0].label);
+    // Lab : couleur GC de « Lab Cache ».
+    const labTimeline = { stops: [{ key: 'L', kind: 'lab', type: null, lon: 5, lat: 45, day: null }] };
+    assert.equal(stopMarkers(labTimeline, [], { render: 'theme' }, point, gc)[0].vector.fill, '#00c5a1');
+    // Lieux et bases gardent la pastille.
+    const placeTimeline = { stops: [{ key: 'P', kind: 'place', type: 'Traditional Cache', lon: 5, lat: 45, day: null }] };
+    assert.equal(stopMarkers(placeTimeline, [], { render: 'theme' }, point, gc)[0].vector, undefined);
+});
+
+test('themeVectorLook : mêmes règles que buildPointStyle', () => {
+    const gc = { 'Traditional Cache': '#008000' };
+    // Défauts : cercle de 3, couleur fixe absente → rouge, sans contour.
+    assert.deepEqual(themeVectorLook({}, 'Traditional Cache', gc),
+        { shape: 'circle', radius: 3, fill: '#FF0000', stroke: null, strokeWidth: 0 });
+    // Couleur fixe ; contour « none » ou de taille 0 : aucun.
+    const fixed = { center: { mode: 'fix', color: '#abcdef', size: 4 }, border: { mode: 'none', color: '#000000', size: 10 } };
+    assert.deepEqual(themeVectorLook(fixed, 'Traditional Cache', gc),
+        { shape: 'circle', radius: 4, fill: '#abcdef', stroke: null, strokeWidth: 0 });
+    assert.equal(themeVectorLook({ border: { mode: 'fix', size: 0 } }, 'x', gc).strokeWidth, 0);
+    // Couleurs GC d'un type inconnu : noir ; remplissage « none » : transparent.
+    const gcBoth = { center: { mode: 'gc', size: 5 }, border: { mode: 'gc', size: 5 } };
+    assert.deepEqual(themeVectorLook(gcBoth, 'Inconnu', gc),
+        { shape: 'circle', radius: 5, fill: '#000000', stroke: '#000000', strokeWidth: 1 });
+    assert.equal(themeVectorLook({ center: { mode: 'none' } }, 'Traditional Cache', gc).fill, null);
+    // Sans table de couleurs : noir aussi.
+    assert.equal(themeVectorLook(gcBoth, 'Traditional Cache', null).fill, '#000000');
 });

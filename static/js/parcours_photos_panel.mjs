@@ -531,7 +531,10 @@ export function createPhotosPanel(deps) {
             btn.setAttribute('aria-pressed', String(active));
         }
 
-        const groups = photoGridGroups(photos, photoMatches, offsets, photoFilter, ordered);
+        // Étapes sans photo : sections vides, montrées seulement pendant un
+        // glisser (`body.parcours-photo-dragging`) — cibles de dépôt.
+        const groups = photoGridGroups(photos, photoMatches, offsets, photoFilter, ordered,
+            { emptyStops: photos.length > 0 });
         gridOrder = groups.flatMap((group) => group.ids);
         const shown = new Set(gridOrder);
         for (const id of [...selectedIds]) if (!shown.has(id)) selectedIds.delete(id);
@@ -546,7 +549,7 @@ export function createPhotosPanel(deps) {
                 dayHeader(group),
                 ...group.sections.map((section) => photoSection(section, offsets)),
             ]);
-            if (!groups.length && photos.length) {
+            if (!gridOrder.length && photos.length) {
                 const empty = document.createElement('div');
                 empty.className = 'small text-muted';
                 empty.textContent = t('Aucune photo dans ce filtre.');
@@ -561,6 +564,8 @@ export function createPhotosPanel(deps) {
         const header = document.createElement('div');
         header.className = 'parcours-photo-day';
         header.dataset.date = group.date || '';
+        const empty = group.ids.length === 0;
+        header.classList.toggle('is-empty', empty);
         const title = document.createElement('span');
         title.className = 'small fw-medium';
         title.textContent = group.date
@@ -578,7 +583,8 @@ export function createPhotosPanel(deps) {
             ? t('Désélectionner les photos de : ${day}', { day: title.textContent })
             : t('Sélectionner les photos de : ${day}', { day: title.textContent }));
         select.addEventListener('click', () => toggleSelection(group.ids, all));
-        header.append(title, count, select);
+        if (empty) header.append(title);
+        else header.append(title, count, select);
         return header;
     }
 
@@ -635,6 +641,11 @@ export function createPhotosPanel(deps) {
     // d'ailleurs (autre étape, non rattachée), rattachement à la main à cette
     // étape dans la même écriture. Les sections « non rattachées » ne
     // reçoivent rien. Le détail offre aussi « Avant » / « Après ».
+    // Pendant le glisser, les étapes sans photo affichée se montrent aussi,
+    // en sections vides (photoGridGroups, `emptyStops`) : on peut y déposer
+    // une photo comme sur les autres. L'ordre écrit est toujours celui de
+    // l'étape ENTIÈRE (stopOrder) — sous un filtre, les photos cachées de
+    // l'étape gardent leur rang.
     // Saisie sur une vignette sélectionnée (sélection de plusieurs photos) :
     // toute la sélection part, dans l'ordre de la grille, et se dépose en
     // bloc ; saisie ailleurs, seule cette vignette part.
@@ -664,6 +675,17 @@ export function createPhotosPanel(deps) {
         return [...section.querySelectorAll('.parcours-photo-thumb')].map((cell) => Number(cell.dataset.photoId));
     }
 
+    // Ordre complet des photos de l'étape `key`, filtre de la grille ignoré.
+    function stopOrder(key) {
+        const { inputs, photoMatches, ordered } = s();
+        const groups = photoGridGroups(inputs?.photos || [], photoMatches, cameraOffsets(inputs?.cameras),
+            PHOTO_FILTER_ALL, ordered);
+        for (const group of groups) {
+            for (const section of group.sections) if (section.key === key) return section.ids;
+        }
+        return [];
+    }
+
     function stopSection(key) {
         return el('parcoursPhotos')?.querySelector(`.parcours-photo-section[data-stop-key="${CSS.escape(key)}"]`) || null;
     }
@@ -673,11 +695,15 @@ export function createPhotosPanel(deps) {
         const key = s().photoMatches?.get(id)?.key;
         const section = key ? stopSection(key) : null;
         if (!section) return;
-        const ids = sectionIds(section);
-        const at = ids.indexOf(id);
+        const shown = sectionIds(section);
+        const at = shown.indexOf(id);
         const to = at + step;
-        if (at < 0 || to < 0 || to >= ids.length) return;
-        [ids[at], ids[to]] = [ids[to], ids[at]];
+        if (at < 0 || to < 0 || to >= shown.length) return;
+        // Échange avec la voisine affichée, dans l'ordre complet de l'étape.
+        const ids = stopOrder(key).filter((other) => other !== id);
+        const neighbor = ids.indexOf(shown[to]);
+        if (neighbor < 0) return;
+        ids.splice(step > 0 ? neighbor + 1 : neighbor, 0, id);
         orderPhotos(key, ids);
     }
 
@@ -688,10 +714,22 @@ export function createPhotosPanel(deps) {
     }
 
     // Vignettes estompées et compteur sous le pointeur (plusieurs photos).
+    // Les étapes vides qui paraissent (ou disparaissent) décalent la grille :
+    // le défilement est compensé pour garder la vignette prise sous le
+    // pointeur.
     function dragVisuals(on) {
         if (!photoDrag) return;
         for (const cell of photoDrag.cells) cell.classList.toggle('is-dragging', on);
+        const anchor = photoDrag.cell;
+        const before = anchor.isConnected ? anchor.getBoundingClientRect().top : null;
         document.body.classList.toggle('parcours-photo-dragging', on);
+        if (before !== null && anchor.isConnected) {
+            const shift = anchor.getBoundingClientRect().top - before;
+            if (shift) {
+                if (photoDrag.scroller) photoDrag.scroller.scrollTop += shift;
+                else window.scrollBy(0, shift);
+            }
+        }
         if (on && photoDrag.cells.length > 1 && !photoDrag.badge) {
             const badge = document.createElement('div');
             badge.className = 'parcours-photo-drag-count';
@@ -771,14 +809,34 @@ export function createPhotosPanel(deps) {
         if (!photoDrag || event.pointerId !== photoDrag.pointerId) return;
         const { ids: moving, cells, moved, cancelled } = photoDrag;
         const mark = dropMark;
-        endPhotoDrag();
-        if (!moved) return;
+        clearDropMark();
+        if (!moved) {
+            endPhotoDrag();
+            return;
+        }
         // Le clic qui suit le relâcher n'ouvre pas le détail (ni ne le ferme).
         muteClick = true;
         setTimeout(() => { muteClick = false; }, 0);
-        if (!mark || cancelled) return;
+        const drop = mark && !cancelled ? dropOrder(mark, moving) : null;
+        if (drop) {
+            // Tout de suite à l'écran — avant que les étapes vides ne se
+            // replient (endPhotoDrag), pour que la vignette reste en vue à sa
+            // nouvelle place ; l'enregistrement redessine ensuite.
+            if (mark.cell) mark.cell[mark.after ? 'after' : 'before'](...cells);
+            else mark.section.querySelector('.parcours-photo-grid')?.append(...cells);
+            mark.section.classList.remove('is-empty');
+            dayHeaderOf(mark.section)?.classList.remove('is-empty');
+        }
+        endPhotoDrag();
+        if (drop) orderPhotos(drop.key, drop.ids, drop.link);
+    }
+
+    // Écriture d'un dépôt : ordre complet de l'étape visée (filtre ignoré),
+    // photos venues d'ailleurs à y rattacher — null si rien ne change.
+    function dropOrder(mark, moving) {
         const key = mark.section.dataset.stopKey;
-        const ids = sectionIds(mark.section).filter((other) => !moving.includes(other));
+        const current = stopOrder(key);
+        const ids = current.filter((other) => !moving.includes(other));
         let at = ids.length;
         if (mark.cell) {
             const target = ids.indexOf(Number(mark.cell.dataset.photoId));
@@ -786,12 +844,15 @@ export function createPhotosPanel(deps) {
         }
         ids.splice(at, 0, ...moving);
         const link = moving.filter((id) => (s().photoMatches?.get(id)?.key || null) !== key);
-        if (!link.length && ids.join() === sectionIds(mark.section).join()) return;
-        // Tout de suite à l'écran ; l'enregistrement redessine ensuite.
-        const grid = mark.section.querySelector('.parcours-photo-grid');
-        if (mark.cell) mark.cell[mark.after ? 'after' : 'before'](...cells);
-        else grid?.append(...cells);
-        orderPhotos(key, ids, link);
+        if (!link.length && ids.join() === current.join()) return null;
+        return { key, ids, link };
+    }
+
+    // En-tête de la journée d'une section (premier en-tête qui la précède).
+    function dayHeaderOf(section) {
+        let node = section.previousElementSibling;
+        while (node && !node.classList.contains('parcours-photo-day')) node = node.previousElementSibling;
+        return node;
     }
 
     function onPhotoPointerCancel(event) {
@@ -906,6 +967,16 @@ export function createPhotosPanel(deps) {
                 node.className = 'small text-muted';
                 node.textContent = time;
                 head.append(node);
+            }
+            if (!section.ids.length) {
+                // Étape sans photo : visible pendant un glisser seulement.
+                box.classList.add('is-empty');
+                const hint = document.createElement('span');
+                hint.className = 'small text-muted parcours-photo-section-drop';
+                hint.textContent = t('Déposer ici');
+                head.append(hint);
+                box.append(head, photoGrid([]));
+                return box;
             }
         } else {
             box.classList.add('is-loose');
