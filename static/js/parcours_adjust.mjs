@@ -167,7 +167,9 @@ export function createParcoursAdjust(deps) {
     // la position d'un lieu avant son déplacement (`{ place, lat, lon }`), sa
     // création (`{ placeCreate }`, annulée en le supprimant) ou sa suppression
     // (`{ placeDelete }`, annulée en le recréant — nouvel id : les références
-    // sont recollées par remapPlaceId). L'annulation rejoue l'état précédent
+    // sont recollées par remapPlaceId), ou un ordre accompagné des boucles
+    // explicites qu'il a changées (`{ overrides, loops: [{ id, loop }] }`,
+    // glisser-déposer dans ou hors d'une boucle). L'annulation rejoue l'état précédent
     // comme des patches, ou applique l'opération inverse du geste lieu.
     const UNDO_LIMIT = 50;
     let undoStack = [];
@@ -329,7 +331,50 @@ export function createParcoursAdjust(deps) {
         });
     }
 
-    function save(patches) {
+    // Boucles explicites modifiées par un glisser-déposer (entrée/sortie
+    // d'une cache) : posées dans les lieux en mémoire AVANT la reconstruction
+    // du geste — sinon le nouvel ordre, reconstruit avec l'ancienne boucle,
+    // expulserait la cache du bloc le temps de l'aller-retour serveur.
+    // `changes` : [{ id, loop }] ; retourne l'état d'avant des lieux
+    // effectivement changés (même forme), pour l'historique.
+    function applyLoopsLocally(changes) {
+        const { inputs } = s();
+        if (!inputs || !Array.isArray(changes) || !changes.length) return [];
+        const wanted = new Map(changes.map((change) => [change.id, change.loop ?? null]));
+        const previous = [];
+        inputs.places = (inputs.places || []).map((place) => {
+            if (!wanted.has(place.id)) return place;
+            const loop = wanted.get(place.id);
+            if (JSON.stringify(place.loop ?? null) === JSON.stringify(loop)) return place;
+            previous.push({ id: place.id, loop: place.loop ?? null });
+            return { ...place, loop };
+        });
+        return previous;
+    }
+
+    // Envoi des boucles posées en mémoire, puis relecture : elle confirme
+    // l'état local, ou le corrige si le serveur a refusé.
+    async function writePlaceLoops(pid, changes) {
+        if (!changes.length) return;
+        try {
+            for (const { id, loop } of changes) {
+                await deps.fetchJson(`/api/parcours/${pid}/places/${id}`, {
+                    method: 'PATCH', body: JSON.stringify({ loop }), keepalive: true,
+                });
+            }
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+        try {
+            await reload(pid);
+        } catch (error) {
+            console.warn('[PARCOURS] Relecture des lieux impossible :', error);
+        }
+    }
+
+    // `loops` : boucles explicites à réécrire avec le geste (voir
+    // applyLoopsLocally) — l'ordre et l'appartenance forment un seul Annuler.
+    function save(patches, { loops = null } = {}) {
         const { selectedId, inputs } = s();
         if (!selectedId || locked() || !inputs) return;
         const before = snapshotOverrides();
@@ -344,14 +389,27 @@ export function createParcoursAdjust(deps) {
             paths: new Map(typeof deps.legPaths === 'function' ? deps.legPaths() : []),
             ignoreKeys: new Set(patches.map((patch) => patch.key).filter((key) => typeof key === 'string' && key.startsWith(LEG_KEY_PREFIX))),
         };
+        // Même garde que writeOverrides : entrées d'un autre parcours encore
+        // en mémoire, rien n'est touché.
+        const loopsBefore = inputs.parcours?.id === selectedId ? applyLoopsLocally(loops) : [];
         writeOverrides(patches, historySlot, gesture);
+        if (!patches.length && loopsBefore.length) {
+            deps.rebuild();
+            deps.renderStops();
+            deps.applyTimeline();
+        }
         // Le geste n'entre dans l'historique que s'il a changé quelque chose ;
         // l'entrée suit l'écriture : un refus du serveur la fait sortir. La
         // répartition est fusionnée avant cette comparaison : réordonnancement
         // et déplacement des retouches forment donc un seul Annuler.
-        if (snapshotOverrides() !== before) {
-            push(before);
-            historySlot.history = { stack: undoStack, value: before };
+        if (snapshotOverrides() !== before || loopsBefore.length) {
+            const entry = loopsBefore.length ? { overrides: before, loops: loopsBefore } : before;
+            push(entry);
+            historySlot.history = { stack: undoStack, value: entry };
+        }
+        if (loopsBefore.length) {
+            const applied = new Set(loopsBefore.map((change) => change.id));
+            writePlaceLoops(selectedId, loops.filter((change) => applied.has(change.id)));
         }
     }
 
@@ -379,10 +437,20 @@ export function createParcoursAdjust(deps) {
         const remap = (key) => remapPlaceKey(key, oldKey, newKey);
         for (const stack of [undoStack, redoStack]) {
             stack.forEach((entry, index) => {
+                const remapRows = (json) => {
+                    const rows = JSON.parse(json);
+                    return rows.some((o) => remap(o.key) !== o.key)
+                        ? JSON.stringify(rows.map((o) => ({ ...o, key: remap(o.key) }))) : json;
+                };
                 if (typeof entry === 'string') {
-                    const rows = JSON.parse(entry);
-                    if (rows.some((o) => remap(o.key) !== o.key)) {
-                        stack[index] = JSON.stringify(rows.map((o) => ({ ...o, key: remap(o.key) })));
+                    stack[index] = remapRows(entry);
+                } else if (typeof entry.overrides === 'string') {
+                    entry.overrides = remapRows(entry.overrides);
+                    for (const change of entry.loops || []) {
+                        if (change.id === oldId) change.id = newId;
+                        if (Array.isArray(change.loop?.keys)) {
+                            change.loop = { ...change.loop, keys: change.loop.keys.map(remap) };
+                        }
                     }
                 } else {
                     if (entry.place === oldId) entry.place = newId;
@@ -420,6 +488,26 @@ export function createParcoursAdjust(deps) {
                 to.push(back);
                 writeOverrides(patchesTo(JSON.parse(entry)), { history: {
                     stack: to, value: back, restore: { stack: from, entry } } });
+                break;
+            }
+            if (typeof entry.overrides === 'string') {
+                // Ordre + boucles d'un même geste (glisser une cache dans ou
+                // hors d'une boucle explicite) : les deux reviennent ensemble.
+                const loops = (entry.loops || []).filter((change) => placeById(change.id));
+                const before = snapshotOverrides();
+                const loopsBefore = applyLoopsLocally(loops);
+                const back = { overrides: before, loops: loopsBefore };
+                to.push(back);
+                const patches = patchesTo(JSON.parse(entry.overrides));
+                writeOverrides(patches, { history: {
+                    stack: to, value: back, restore: { stack: from, entry } } });
+                if (!patches.length) {
+                    deps.rebuild();
+                    deps.renderStops();
+                    deps.applyTimeline();
+                }
+                const applied = new Set(loopsBefore.map((change) => change.id));
+                writePlaceLoops(selectedId, loops.filter((change) => applied.has(change.id)));
                 break;
             }
             if (entry.placeCreate) {
@@ -483,8 +571,9 @@ export function createParcoursAdjust(deps) {
     }
 
     // Nouvel ordre d'une journée : un rang pour chacune de ses étapes.
-    function reorderDay(keys) {
-        save(keys.map((key, rank) => ({ key, rank })));
+    // `options.loops` : boucles explicites changées par le même geste (save).
+    function reorderDay(keys, options = {}) {
+        save(keys.map((key, rank) => ({ key, rank })), options);
     }
 
     function moveStop(day, key, delta) {
@@ -501,7 +590,7 @@ export function createParcoursAdjust(deps) {
     // d'origine, l'ajustement « journée » disparaît (comme le panneau). Un
     // lieu ou une géocache ajoutée à la main change de journée par son lieu
     // (la reconstruction ignore l'ajustement « journée » de leur clé).
-    function moveStopToDay(day, key, index) {
+    function moveStopToDay(day, key, index, options = {}) {
         const sourceDay = s().ordered?.days.find((d) => d.stops.some((stop) => stop.key === key));
         const source = sourceDay?.stops.find((stop) => stop.key === key);
         const original = source?.movedFrom || sourceDay?.date;
@@ -509,12 +598,12 @@ export function createParcoursAdjust(deps) {
         keys.splice(Math.min(index, keys.length), 0, key);
         if (isPlaceBacked(source)) {
             updatePlace(source.placeId, { date: day.date });
-            save(keys.map((k, rank) => ({ key: k, rank })));
+            save(keys.map((k, rank) => ({ key: k, rank })), options);
             return;
         }
         save(keys.map((k, rank) => (k === key
             ? { key: k, day: day.date === original ? null : day.date, rank }
-            : { key: k, rank })));
+            : { key: k, rank })), options);
     }
 
     function resetDayOrder(day) {

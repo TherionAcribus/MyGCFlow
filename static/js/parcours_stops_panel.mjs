@@ -36,6 +36,7 @@ import {
     forcedLegMode,
     isCountedStop,
     isDerivedStop,
+    isParkingStop,
     legModeFor,
     legOverrideKey,
     loopGroupStats,
@@ -931,12 +932,13 @@ export function createStopsPanel(deps) {
             const day = days.find((d) => d.date === mark.section.dataset.date);
             if (!day) return;
             collapsedDays.delete(day.date);
+            const options = { loops: loopChangesForDrop(null, [key]) };
             if (day.date === date) {
                 const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
                 keys.push(...keys.splice(keys.indexOf(key), 1));
-                deps.reorderDay(keys);
+                deps.reorderDay(keys, options);
             } else {
-                deps.moveStopToDay(day, key, Number.MAX_SAFE_INTEGER);
+                deps.moveStopToDay(day, key, Number.MAX_SAFE_INTEGER, options);
             }
             return;
         }
@@ -952,14 +954,15 @@ export function createStopsPanel(deps) {
         const targetStop = day.stops[at];
         const before = (keys) => day.stops.slice(0, at).filter((stop) => !isDerivedStop(stop) && keys(stop)).length;
         const offset = isDerivedStop(targetStop) ? 0 : (mark.after ? 1 : 0);
+        const options = { loops: loopChangesForDrop({ day, index: at, after: mark.after }, [key]) };
         if (day.date === date) {
             const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key)
                 .filter((k) => k !== key);
             keys.splice(before((stop) => stop.key !== key) + offset, 0, key);
-            deps.reorderDay(keys);
+            deps.reorderDay(keys, options);
         } else {
             // Autre journée : insérée au rang où elle est lâchée.
-            deps.moveStopToDay(day, key, before(() => true) + offset);
+            deps.moveStopToDay(day, key, before(() => true) + offset, options);
         }
     }
 
@@ -971,7 +974,7 @@ export function createStopsPanel(deps) {
         const inGroup = new Set(group);
         if (mark.kind === 'day') {
             const day = days.find((d) => d.date === mark.section.dataset.date);
-            if (day) moveGroupTo(day, group, Number.MAX_SAFE_INTEGER);
+            if (day) moveGroupTo(day, group, Number.MAX_SAFE_INTEGER, loopChangesForDrop(null, group));
             return;
         }
         const section = mark.row.closest('.parcours-day');
@@ -983,7 +986,10 @@ export function createStopsPanel(deps) {
         const before = day.stops.slice(0, at)
             .filter((stop) => !isDerivedStop(stop) && !inGroup.has(stop.key)).length;
         const offset = isDerivedStop(targetStop) || inGroup.has(target) ? 0 : (mark.after ? 1 : 0);
-        moveGroupTo(day, group, before + offset);
+        // Lâché sur une étape du groupe : le bloc prend sa place, sa moitié
+        // haute ou basse ne compte pas.
+        const loops = loopChangesForDrop({ day, index: at, after: inGroup.has(target) ? false : mark.after }, group);
+        moveGroupTo(day, group, before + offset, loops);
     }
 
     // Pose `group` (clés, ordre du parcours) au rang `index` de la journée,
@@ -991,7 +997,7 @@ export function createStopsPanel(deps) {
     // venue d'une autre journée y est rattachée comme par `moveStopToDay`
     // (journée d'origine : ajustement retiré ; lieu : par son lieu). Un seul
     // envoi d'ajustements, donc un seul Annuler.
-    function moveGroupTo(day, group, index) {
+    function moveGroupTo(day, group, index, loops = null) {
         const inGroup = new Set(group);
         const entries = new Map(selectableEntries().map((entry) => [entry.stop.key, entry]));
         const keys = day.stops.filter((stop) => !isDerivedStop(stop) && !inGroup.has(stop.key))
@@ -1011,7 +1017,7 @@ export function createStopsPanel(deps) {
             return patch;
         });
         collapsedDays.delete(day.date);
-        deps.saveOverrides(patches);
+        deps.saveOverrides(patches, { loops });
         if (places.length) {
             (async () => {
                 for (const place of places) {
@@ -1019,6 +1025,63 @@ export function createStopsPanel(deps) {
                 }
             })();
         }
+    }
+
+    // Appartenance aux boucles explicites après un dépôt. La reconstruction
+    // impose le bloc [parking, …membres déclarés] contigu
+    // (enforceLoopBlocks) : sans ce calcul, une cache lâchée dans un bloc en
+    // était repoussée après le dernier membre, et un membre sorti du bloc y
+    // était ramené. Lâchée sous le parking d'ouverture, entre deux membres ou
+    // au-dessus du retour, une cache comptée devient membre ; sortie d'un
+    // bloc (ailleurs dans la journée ou dans une autre), elle quitte la
+    // boucle — vidée, l'association est retirée. Une boucle dont le parking
+    // suit le geste (sélection emportée entière) n'est pas touchée. Boucle
+    // repliée : on ne voit que son en-tête, un dépôt dessous vaut « après la
+    // boucle ». `drop` : { day, index, after } (ligne visée dans `day.stops`)
+    // ou null (dépôt sur la journée, en fin de liste). Retourne
+    // [{ id, loop }] pour save().
+    function loopChangesForDrop(drop, movedKeys) {
+        const stopsByKey = new Map();
+        for (const d of s().ordered?.days || []) {
+            for (const stop of d.stops) stopsByKey.set(stop.key, stop);
+        }
+        const moved = new Set(movedKeys);
+        const joining = movedKeys.filter((key) => {
+            const stop = stopsByKey.get(key);
+            return stop && isCountedStop(stop) && !isParkingStop(stop);
+        });
+        let target = null;
+        if (drop) {
+            const { index: r, after } = drop;
+            for (const group of loopGroupsOfDay(drop.day)) {
+                if (!group.explicit || collapsedLoops.has(group.parkingKey)) continue;
+                const inside = (r === group.startIndex && after)
+                    || (r > group.startIndex && r < group.endIndex)
+                    || (r === group.endIndex && r > group.startIndex && (!group.returnKey || !after));
+                if (!inside) continue;
+                const parking = drop.day.stops[group.startIndex];
+                const place = parking?.placeId != null ? deps.placeOf(parking) : null;
+                if (place?.loop) target = place;
+                break;
+            }
+        }
+        const changes = [];
+        for (const place of s().inputs?.places || []) {
+            const loop = place.loop && typeof place.loop === 'object' ? place.loop : null;
+            if (!loop || !Array.isArray(loop.keys)) continue;
+            if (moved.has(`place:${place.id}`)) continue;
+            let keys;
+            if (place === target) {
+                const added = joining.filter((key) => !loop.keys.includes(key));
+                if (!added.length) continue;
+                keys = [...loop.keys, ...added];
+            } else {
+                keys = loop.keys.filter((key) => !moved.has(key));
+                if (keys.length === loop.keys.length) continue;
+            }
+            changes.push({ id: place.id, loop: keys.length ? { ...loop, keys } : null });
+        }
+        return changes;
     }
 
     // Groupe que déplace un geste sur l'étape `key` : toute la sélection si

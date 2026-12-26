@@ -221,3 +221,43 @@ test('boucle automatique héritée : groupée visuellement sans être explicite'
   await expect(page.locator(`.is-loop-return[data-loop-key="${placeKey}"]`)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Glisser-déposer : la reconstruction impose le bloc [parking, …membres]
+// contigu. Une cache lâchée dans le bloc doit en devenir membre (sinon elle
+// était repoussée après le dernier membre), et en sortir doit la retirer de
+// la boucle (sinon elle y était ramenée) — un seul Annuler pour les deux.
+test('glisser une cache dans une boucle l’y ajoute, l’en sortir l’en retire', async ({ page }) => {
+  const errors = collectErrors(page);
+  const { state, place, placeKey } = await createExplicitLoop(page);
+  expect(state.days[0].keys).toEqual(['GCPAR03', placeKey, 'GCPAR01', 'GCPAR02', `${placeKey}:back`]);
+  const grip = (key) => row(page, key).locator('.parcours-stop-grip');
+  const drag = async (key, target) => {
+    await row(page, key).hover();
+    await grip(key).dragTo(row(page, target), { targetPosition: { x: 20, y: 2 } });
+  };
+  const loopKeys = async () => (await snapshot(page)).places.find((p) => p.id === place.id).loop?.keys || [];
+  const dayKeys = async () => (await snapshot(page)).days[0].keys;
+
+  // Au-dessus de GCPAR02 : entre les deux membres.
+  await drag('GCPAR03', 'GCPAR02');
+  await expect.poll(dayKeys).toEqual([placeKey, 'GCPAR01', 'GCPAR03', 'GCPAR02', `${placeKey}:back`]);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+  await expect(row(page, placeKey).locator('.parcours-loop-count')).toHaveText('3 caches');
+  await expect(row(page, 'GCPAR03')).toHaveClass(/is-loop-member/);
+
+  // Au-dessus du parking d'ouverture : hors du bloc.
+  await drag('GCPAR03', placeKey);
+  await expect.poll(dayKeys).toEqual(['GCPAR03', placeKey, 'GCPAR01', 'GCPAR02', `${placeKey}:back`]);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02']);
+  await expect(row(page, 'GCPAR03')).not.toHaveClass(/is-loop-member/);
+
+  // Un Annuler rend l'ordre ET l'appartenance.
+  await page.locator('#btnParcoursUndo').click();
+  await expect.poll(dayKeys).toEqual([placeKey, 'GCPAR01', 'GCPAR03', 'GCPAR02', `${placeKey}:back`]);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+
+  // Le serveur a bien enregistré la boucle (relue après rechargement).
+  await openReady(page);
+  await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+  expect(errors).toEqual([]);
+});

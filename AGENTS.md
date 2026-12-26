@@ -912,6 +912,16 @@ Autres repères :
   (moteur et association, Ctrl+clic en `position: {x: 12, y: 12}` — le centre
   de la ligne est intercepté par les actions au survol) et
   `parcours-loops-ui.spec.mjs` (chronologie et menu).
+  Glisser-déposer et boucle explicite (2026-12-26) : un rang seul ne peut
+  ni faire entrer une cache dans un bloc (enforceLoopBlocks la repoussait
+  après la dernière membre) ni en sortir une membre (ramenée dedans) — le
+  dépôt réécrit aussi `loop.keys` (`loopChangesForDrop` du panneau, zones
+  dedans/dehors dans docs/parcours.md), boucles posées dans
+  `inputs.places` en mémoire AVANT la reconstruction (sinon le geste
+  s'affiche expulsé le temps du PATCH du lieu), entrée d'historique
+  composite `{ overrides, loops }` de parcours_adjust.mjs (`save(patches,
+  { loops })`, un seul Annuler). Les boutons monter/descendre ne touchent
+  pas aux boucles : une membre en bord de bloc n'en sort pas par eux.
   Apparence des étapes et du trait (`points.parcours_style`, thème) : un
   spec la règle par l'onglet Style ou en mémoire — rien à remettre ; relevés
   `style`, `stopStyles` (numéro, couleur, rayon de chaque pastille ;

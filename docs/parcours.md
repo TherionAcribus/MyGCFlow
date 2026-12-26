@@ -1608,6 +1608,26 @@ Le repli masque membres, retour et trajets intérieurs sans masquer l'en-tête,
 et survit aux reconstructions de la liste. Un parking de passage sans aucune
 membre comptée ne forme pas de groupe.
 
+**Glisser-déposer et boucle explicite** (2026-12-26) : le bloc étant imposé
+contigu, un simple rang ne suffit pas — une cache lâchée dans le bloc en
+était repoussée après la dernière membre, une membre lâchée hors du bloc y
+était ramenée. Le dépôt réécrit donc aussi `loop.keys`
+(`loopChangesForDrop`, parcours_stops_panel.mjs) : une étape comptée lâchée
+sous le parking d'ouverture, entre deux membres, sur la dernière membre ou
+au-dessus du retour devient membre ; au-dessus du parking, sous le retour ou
+au-dessus de l'étape qui suit le bloc (pas de retour : la ligne de trajet
+qui quitte la dernière membre est hors bloc), elle est hors boucle — et une
+membre qui en sort (même journée ou autre journée) est retirée de ses clés ;
+la dernière retirée passe `loop` à null. Boucle repliée : un dépôt sous
+l'en-tête vaut « après la boucle ». Boucle dont le parking suit le geste
+(sélection emportée entière) : inchangée. Les boucles automatiques ne sont
+pas concernées (aucune clé déclarée). Les boucles sont posées dans les lieux
+en mémoire AVANT la reconstruction du geste (pas d'aller-retour où la cache
+serait expulsée), puis envoyées (`PATCH …/places/<id>`) et relues ; ordre et
+appartenance forment UNE entrée d'historique (`{ overrides, loops }`,
+parcours_adjust.mjs) — un seul Annuler. Spec : dernier test de
+`parcours-loops-ui.spec.mjs`.
+
 Le menu « ⋯ » de l'en-tête propose :
 - **Lire uniquement cette boucle** : lecture bornée — départ au quantum du
   parking, pause automatique au quantum de départ du retour à la voiture

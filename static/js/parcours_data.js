@@ -1617,11 +1617,11 @@ const adjust = createParcoursAdjust({
 function adjustmentsLocked() { return adjust.locked(); }
 function receiveAdjustments(payload, forId = selectedId) { adjust.receive(payload, forId); }
 async function reloadAdjustments(forId = selectedId, options = {}) { return adjust.reload(forId, options); }
-function saveOverrides(patches) { adjust.save(patches); }
+function saveOverrides(patches, options) { adjust.save(patches, options); }
 function updateUndoButtons() { adjust.updateButtons(); }
-function reorderDay(keys) { adjust.reorderDay(keys); }
+function reorderDay(keys, options) { adjust.reorderDay(keys, options); }
 function moveStop(day, key, delta) { adjust.moveStop(day, key, delta); }
-function moveStopToDay(day, key, index) { adjust.moveStopToDay(day, key, index); }
+function moveStopToDay(day, key, index, options) { adjust.moveStopToDay(day, key, index, options); }
 function resetDayOrder(day) { adjust.resetDayOrder(day); }
 function resetAllAdjustments() { adjust.resetAll(); }
 function undoAdjustment() { adjust.undo(); }
