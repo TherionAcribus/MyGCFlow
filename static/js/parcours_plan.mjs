@@ -1426,7 +1426,11 @@ export function createParcoursPlan(deps) {
         }
         const coordinate = map.getCoordinateFromPixel(pixel);
         if (!coordinate) return;
-        const [lon, lat] = ol.proj.toLonLat(coordinate);
+        // En 3D, la coordonnée OpenLayers ne sert qu'à ancrer la bulle sous
+        // le pointeur : le point visé se lit sur la carte 3D (relief compris).
+        const at = deps.lonLatAt ? deps.lonLatAt(pixel) : ol.proj.toLonLat(coordinate);
+        if (!at) return;
+        const [lon, lat] = at;
         deps.showPopup(coordinate, (box) => {
             const wrap = document.createElement('div');
             wrap.className = 'parcours-bubble parcours-bubble-menu';

@@ -2748,6 +2748,18 @@ export function createParcours3d(deps) {
             if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return null;
             return { key, lonlat: [stop.lon, stop.lat], px: [p.x, p.y] };
         },
+        // Position [lon, lat] sous un pixel du viewport, en vue 3D : lue sur
+        // la carte MapLibre (relief rendu compris — `unproject` consulte le
+        // terrain), jamais dans la vue OpenLayers, masquée et désalignée de
+        // la caméra 3D (un lieu posé par clic atterrissait n'importe où).
+        // null hors vue 3D ou hors du sol (ciel). Longitude ramenée à ±180 :
+        // la chronologie 3D est déroulée à l'antiméridien.
+        lonLatAt(pixel) {
+            if (!active || !survolMap) return null;
+            const ll = survolMap.map.unproject(pixel);
+            if (!Number.isFinite(ll?.lng) || !Number.isFinite(ll?.lat)) return null;
+            return [((ll.lng + 540) % 360) - 180, ll.lat];
+        },
         // Bulle ouverte sur l'étape à [lon, lat] : sa projection est suivie
         // aux mouvements de la caméra (trackPopupAnchor, abonné à la carte).
         setPopupAnchor(lonlat) {
@@ -2850,6 +2862,8 @@ export function createParcours3d(deps) {
                 headPx: map && headShown ? map.project(headShown) : null,
                 // Étapes projetées sur la carte 3D (px CSS), relief compris.
                 stopPx: map && data ? data.timeline.stops.map((stop) => { const p = map.project([stop.lon, stop.lat]); return [p.x, p.y]; }) : null,
+                // Leurs positions [lon, lat], dans le même ordre.
+                stopLonLat: data ? data.timeline.stops.map((stop) => [stop.lon, stop.lat]) : null,
                 centerPx: map ? map.project(map.getCenter()) : null,
                 clearance: survolMap?.cameraClearance() ?? null,
                 rate,

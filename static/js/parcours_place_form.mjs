@@ -60,7 +60,9 @@ export function createPlaceForm(deps) {
             pickListener = null;
             clickMutedUntil = performance.now() + 400;
             stopPicking();
-            const [lon, lat] = ol.proj.toLonLat(event.coordinate);
+            const at = lonLatOf(event);
+            if (!at) return;
+            const [lon, lat] = at;
             if (formOpen && isFormOpen()) {
                 setDraft({ lon, lat });
                 deps.renderLayer();
@@ -68,6 +70,14 @@ export function createPlaceForm(deps) {
                 openForm({ lon, lat });
             }
         });
+    }
+
+    // Position du clic : `lonLatAt` (vue 3D : la carte MapLibre, relief
+    // compris) prime sur la coordonnée OpenLayers, fausse en 3D — sa vue y
+    // est masquée et ne suit pas la caméra. null : clic hors du sol (ciel).
+    function lonLatOf(event) {
+        if (deps.lonLatAt) return deps.lonLatAt(event.pixel);
+        return ol.proj.toLonLat(event.coordinate);
     }
 
     function isFormOpen() {
@@ -109,7 +119,9 @@ export function createPlaceForm(deps) {
             stopPicking();
             const id = placeMoveId;
             placeMoveId = null;
-            const [lon, lat] = ol.proj.toLonLat(event.coordinate);
+            const at = lonLatOf(event);
+            if (!at) return;
+            const [lon, lat] = at;
             deps.updatePlace(id, { lat, lon });
         });
     }

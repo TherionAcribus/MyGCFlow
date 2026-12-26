@@ -3422,6 +3422,77 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  // Poser un lieu en 3D (clic droit « Poser un lieu ici », ou « Pointer sur
+  // la carte » du formulaire) : la position se lit sur la carte 3D. Avant,
+  // elle venait de la vue OpenLayers, masquée et désalignée de la caméra 3D
+  // — un parking posé sur une route atterrissait au sommet d'une montagne.
+  // La carte est d'abord glissée : la vue OpenLayers, elle, ne bouge pas, la
+  // coordonnée qu'elle donnerait sous le pointeur est alors loin de l'étape.
+  test('poser un lieu en 3D : la position est celle du point cliqué sur la carte 3D', async ({ page, request }) => {
+    test.setTimeout(180_000);
+    await importFixture(page, request);
+    await createWeekend(request);
+    const errors = collectErrors(page);
+    await offline3d(page);
+    await openParcoursPage(page);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).stopPx?.length || 0, { timeout: 60_000 }).toBeGreaterThan(0);
+    const box = await page.locator('#map').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 60, { steps: 10 });
+    await page.mouse.up();
+    // Projection stabilisée (inertie du glisser, relief monté) : deux relevés
+    // identiques à 400 ms d'intervalle — cf. « clic sur une étape en 3D ».
+    await expect.poll(async () => {
+      const a = JSON.stringify((await view3d(page)).stopPx);
+      await page.waitForTimeout(400);
+      return a === JSON.stringify((await view3d(page)).stopPx);
+    }, { timeout: 30_000, intervals: [500, 800, 1200] }).toBe(true);
+
+    // Distance en mètres entre deux [lon, lat] (équirectangulaire, assez
+    // juste à cette échelle).
+    const meters = ([lon1, lat1], [lon2, lat2]) => {
+      const k = Math.PI / 180;
+      const x = (lon2 - lon1) * k * Math.cos(((lat1 + lat2) / 2) * k);
+      return Math.hypot(x, (lat2 - lat1) * k) * 6371000;
+    };
+    const draftLonLat = () => page.evaluate(async () => {
+      const { parseLatLon } = await import('/static/js/coords_parse.mjs');
+      const p = parseLatLon(document.getElementById('parcoursPlaceCoords').value);
+      return p ? [p.lon, p.lat] : null;
+    });
+    // Étape la plus proche du centre : loin des bords et des panneaux.
+    const target = async () => {
+      const v = await view3d(page);
+      let best = 0;
+      v.stopPx.forEach(([x, y], i) => {
+        const [bx, by] = v.stopPx[best];
+        if (Math.hypot(x - box.width / 2, y - box.height / 2) < Math.hypot(bx - box.width / 2, by - box.height / 2)) best = i;
+      });
+      return { px: v.stopPx[best], lonLat: v.stopLonLat[best] };
+    };
+
+    // Clic droit sur l'étape → « Poser un lieu ici ».
+    const first = await target();
+    await page.mouse.click(box.x + first.px[0], box.y + first.px[1], { button: 'right' });
+    await page.locator('#gcPopup .parcours-bubble-add-place').click();
+    await expect(page.locator('#parcoursPlaceForm')).toBeVisible();
+    await expect.poll(draftLonLat).not.toBeNull();
+    expect(meters(await draftLonLat(), first.lonLat)).toBeLessThan(60);
+
+    // « Pointer sur la carte » : le clic de pose suit la même règle.
+    await page.locator('#parcoursPlaceCoords').fill('');
+    await page.locator('#parcoursPlaceCoords').dispatchEvent('change');
+    await page.locator('#btnParcoursPlacePick').click();
+    const again = await target();
+    await page.mouse.click(box.x + again.px[0], box.y + again.px[1]);
+    await expect.poll(draftLonLat).not.toBeNull();
+    expect(meters(await draftLonLat(), again.lonLat)).toBeLessThan(60);
+    expect(errors).toEqual([]);
+  });
+
   test('export depuis l’onglet Export : image par image imposé, carte 3D filmée, chapitres', async ({ page, request }) => {
     test.setTimeout(300_000);
     await importFixture(page, request);

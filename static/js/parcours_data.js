@@ -1976,6 +1976,7 @@ const placeForm = createPlaceForm({
     button,
     renderLayer,
     getMap: () => pkg.getMap?.(),
+    lonLatAt: lonLatAtPixel,
     customIcons: CUSTOM_ICONS,
     // Géocache ajoutée à la main : ce que la base locale sait de son code,
     // et les étapes qui le portent déjà (doublon signalé).
@@ -2403,6 +2404,7 @@ const planMap = createParcoursPlan({
     openStopDetails, adjustmentsLocked,
     exit3d: () => { if (view3d.active()) void view3d.setEnabled(false); },
     is3d: () => view3d.active(),
+    lonLatAt: lonLatAtPixel,
     closeDetailsExcept,
     getMap: () => pkg.getMap?.(),
     hidePopup: () => pkg.hideMapPopup?.(),
@@ -2443,6 +2445,14 @@ function parcoursPopupAt(pixel) {
         ?.scrollIntoView({ block: 'nearest' });
     view3d.setPopupAnchor(hit.lonlat);
     return { coordinate: map.getCoordinateFromPixel(hit.px), render: (box) => planMap.fillStopBubble(box, stop) };
+}
+// [lon, lat] sous un pixel de la carte : en 3D, lu sur la carte MapLibre
+// (relief compris) — la vue OpenLayers y est masquée et ne suit pas la
+// caméra 3D, sa coordonnée ne désigne pas le point cliqué.
+function lonLatAtPixel(pixel) {
+    if (view3d.active()) return view3d.lonLatAt(pixel);
+    const coordinate = pkg.getMap?.()?.getCoordinateFromPixel(pixel);
+    return coordinate ? ol.proj.toLonLat(coordinate) : null;
 }
 function closeFan() { planMap.closeFan(); }
 
