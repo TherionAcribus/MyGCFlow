@@ -1020,7 +1020,16 @@ Autres repères :
   l'écrivain ; `session.get_bind()` car `session.bind` peut être `None`) —
   les jours retournés sont partagés, ne pas les modifier. La liste des
   étapes pose `content-visibility: auto` sur `.parcours-day` : les journées
-  hors écran ne sont pas rendues.
+  hors écran ne sont pas rendues. Piège : `render()` rebâtit toute la liste,
+  et une journée NEUVE perd la taille mémorisée de l'ancienne (480 px
+  provisoires) — la liste sautait vers le haut à chaque modification. Le
+  rendu reporte la hauteur de chaque journée sur sa remplaçante
+  (`dayHeights` → `contain-intrinsic-size` en ligne) et ancre une ligne
+  visible à sa position d'écran (`captureScrollAnchor` /
+  `restoreScrollAnchor` ; la ligne focalisée est suivie si son contrôle
+  survit, « Monter »), focus rendu en `preventScroll`. Spec :
+  `parcours-stops-scroll.spec.mjs` (clics par `element.click()` : le clic
+  Playwright défile vers sa cible et fausserait la mesure).
 - Page Parcours en vue 3D (sélecteur segmenté `#parcoursViewSwitchToolbar`
   de la barre d'outils — commande principale, segments
   `[data-view3d="true"|"false"]` rattachés aux actions rapides juste avant

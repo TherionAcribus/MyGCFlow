@@ -258,6 +258,95 @@ export function createStopsPanel(deps) {
         openLoopMenu?.close();
     }
 
+    // Position de lecture de la liste à travers une reconstruction. La liste
+    // est rebâtie entière à chaque modification : les journées neuves hors
+    // écran repartent à leur taille provisoire (`contain-intrinsic-size` de
+    // `.parcours-day`, la taille mémorisée meurt avec l'ancien nœud) et le
+    // `scrollTop` ne désigne plus le même contenu — après une exclusion, la
+    // liste sautait vers le haut. On note donc, avant, une ligne de repère
+    // et sa position à l'écran, puis on la remet au même endroit après :
+    // d'abord la ligne qui avait le focus si son contrôle existe encore
+    // (« Monter » : la vue suit l'étape déplacée), sinon les lignes visibles
+    // de haut en bas, hors celle qu'on vient de modifier (exclue, elle part
+    // en fin de journée : on reste sur ses voisines pour enchaîner), sinon
+    // leur journée (ligne supprimée).
+    function scrollerOf(node) {
+        for (; node && node !== document.body; node = node.parentElement) {
+            if (node.scrollHeight > node.clientHeight
+                && /(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+        }
+        return document.scrollingElement;
+    }
+
+    function rowSelector(node) {
+        if (node.dataset.legKey) return `.parcours-leg[data-leg-key="${CSS.escape(node.dataset.legKey)}"]`;
+        if (node.dataset.editKey) return `.parcours-stop[data-stop-key="${CSS.escape(node.dataset.editKey)}"]`;
+        return `.parcours-stop[data-stop-key="${CSS.escape(node.dataset.stopKey)}"]`;
+    }
+
+    function captureScrollAnchor(box) {
+        if (!box.firstElementChild || box.getClientRects().length === 0) return null;
+        const scroller = scrollerOf(box);
+        const view = scroller === document.scrollingElement
+            ? { top: 0, bottom: window.innerHeight }
+            : scroller.getBoundingClientRect();
+        const top = Math.max(view.top, box.getBoundingClientRect().top);
+        const inView = (rect) => rect.height > 0 && rect.bottom > top && rect.top < view.bottom;
+        const anchors = [];
+        const add = (selector, node, focus = false) => {
+            const rect = node?.getBoundingClientRect();
+            if (rect && inView(rect)) anchors.push({ selector, top: rect.top, focus });
+        };
+        const focused = box.contains(document.activeElement)
+            ? document.activeElement.closest('[data-stop-key], [data-edit-key], [data-leg-key]')
+            : null;
+        const focusSelector = focused ? rowSelector(focused) : null;
+        // Focus dans le panneau d'ajustement : le repère est la ligne de
+        // l'étape, juste au-dessus.
+        if (focused) add(focusSelector, box.querySelector(focusSelector), true);
+        // Journées d'abord : mesurer les lignes d'une journée hors écran
+        // forcerait la mise en page de son contenu, sauté par le navigateur.
+        const days = [...box.querySelectorAll(':scope > .parcours-day')]
+            .filter((day) => inView(day.getBoundingClientRect()));
+        for (const day of days) {
+            for (const row of day.querySelectorAll('.parcours-stop[data-stop-key], .parcours-leg[data-leg-key]')) {
+                add(rowSelector(row), row);
+            }
+        }
+        for (const day of days) add(`.parcours-day[data-date="${CSS.escape(day.dataset.date)}"]`, day);
+        return anchors.length ? { scroller, anchors, focusSelector } : null;
+    }
+
+    // Hauteur de chaque journée avant reconstruction. Sans elle, les
+    // journées neuves hors écran prennent la taille provisoire de 480 px,
+    // puis celles proches de l'écran retrouvent leur vraie hauteur une image
+    // plus tard : tout ce qui suit glissait d'autant, après l'ancrage. Lire
+    // la hauteur d'une journée sautée ne force pas la mise en page de son
+    // contenu (elle vaut sa taille mémorisée).
+    function dayHeights(box) {
+        const heights = new Map();
+        if (box.getClientRects().length === 0) return heights;
+        for (const day of box.querySelectorAll(':scope > .parcours-day')) {
+            const height = Math.round(day.getBoundingClientRect().height);
+            if (height > 0) heights.set(day.dataset.date, height);
+        }
+        return heights;
+    }
+
+    function restoreScrollAnchor(box, anchor, followFocus) {
+        if (!anchor) return;
+        for (const { selector, top, focus } of anchor.anchors) {
+            if (!followFocus && (focus || selector === anchor.focusSelector)) continue;
+            const node = box.querySelector(selector);
+            if (!node) continue;
+            const rect = node.getBoundingClientRect();
+            if (rect.height === 0) continue;  // repliée ou masquée : repère suivant
+            const delta = rect.top - top;
+            if (Math.abs(delta) >= 1) anchor.scroller.scrollTop += delta;
+            return;
+        }
+    }
+
     function render(errorMessage = '') {
         const { status, ordered, counts, logsAvailable } = s();
         const box = el('parcoursStops');
@@ -344,7 +433,9 @@ export function createStopsPanel(deps) {
             ? { up: selectionShift(-1).length > 0, down: selectionShift(1).length > 0 }
             : { up: false, down: false };
         const focus = box.contains(document.activeElement) ? focusMarkerOf(document.activeElement) : null;
-        box.replaceChildren(...ordered.days.map((day) => renderDay(day, predicate)).filter(Boolean));
+        const scrollAnchor = captureScrollAnchor(box);
+        const heights = dayHeights(box);
+        box.replaceChildren(...ordered.days.map((day) => renderDay(day, predicate, heights)).filter(Boolean));
         if (filtered && box.children.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'small text-muted';
@@ -355,16 +446,24 @@ export function createStopsPanel(deps) {
         }
         deps.pruneHoverRows();
         applyPicked();
+        // Le focus revient sans faire défiler : c'est l'ancrage ci-dessous
+        // qui tient la position (un focus() simple faisait aussi défiler le
+        // panneau qui contient la liste).
+        let followFocus = false;
         if (focus?.leg) {
-            box.querySelector(`[data-leg-key="${CSS.escape(focus.leg)}"] .parcours-leg-toggle`)?.focus();
+            const node = box.querySelector(`[data-leg-key="${CSS.escape(focus.leg)}"] .parcours-leg-toggle`);
+            node?.focus({ preventScroll: true });
+            followFocus = !!node;
         } else if (focus) {
-            const node = box.querySelector(
-                `[data-stop-key="${focus.key}"] .${focus.cls}, [data-edit-key="${focus.key}"] .${focus.cls}`)
-                || box.querySelector(`[data-stop-key="${focus.key}"] .parcours-stop-text`);
-            node?.focus();
+            const same = box.querySelector(
+                `[data-stop-key="${focus.key}"] .${focus.cls}, [data-edit-key="${focus.key}"] .${focus.cls}`);
+            const node = same || box.querySelector(`[data-stop-key="${focus.key}"] .parcours-stop-text`);
+            node?.focus({ preventScroll: true });
+            followFocus = !!same;
         }
         updateCollapseAll();
         renderBulk();
+        restoreScrollAnchor(box, scrollAnchor, followFocus);
         deps.updateUndoButtons();
     }
 
@@ -688,7 +787,7 @@ export function createStopsPanel(deps) {
         if (day) collapsedDays.delete(day.date);
     }
 
-    function renderDay(day, predicate = null) {
+    function renderDay(day, predicate = null, heights = null) {
         const filtered = !!predicate;
         const stops = predicate ? day.stops.filter(predicate) : day.stops;
         const excluded = predicate ? day.excluded.filter(predicate) : day.excluded;
@@ -702,6 +801,10 @@ export function createStopsPanel(deps) {
         section.className = 'parcours-day mb-3';
         if (collapsed) section.classList.add('is-collapsed');
         section.dataset.date = day.date;
+        // Taille provisoire = celle de la journée qu'elle remplace (voir
+        // dayHeights) : hors écran, elle garde sa place dans la liste.
+        const height = heights?.get(day.date);
+        if (height) section.style.containIntrinsicSize = `auto ${height}px`;
         const header = document.createElement('div');
         header.className = 'd-flex align-items-center gap-2 flex-wrap';
         const body = document.createElement('div');

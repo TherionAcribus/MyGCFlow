@@ -1009,11 +1009,15 @@ function drawProfile(ctx, view, style, width, targetH) {
             }
         }
     }
-    // Étiquette de la tête (calculée d'abord : le repère du point culminant
-    // s'efface quand elle le recouvre).
+    // Étiquette de la tête (calculée d'abord : elle évite le repère du point
+    // culminant, au bord gauche à la même hauteur quand la tête est en haut).
     const head = model.head;
     const headX = model.showHead && head ? G.xOf(head.d) : G.right;
     const headShown = model.showHead && head && Number.isFinite(head.curve);
+    ctx.font = font(500, Math.max(7, L.fontSize * 0.85), view.fontFamily);
+    const maxY = yMax - L.fontSize * 0.55;
+    const maxW = ctx.measureText(view.maxLabel || '').width;
+    const coversMax = (t) => Math.abs(t.y - maxY) < L.fontSize && t.x < G.left + 2 + maxW + 4;
     let headText = null;
     if (headShown && view.showValues && view.headLabel) {
         ctx.font = font(700, L.fontSize, view.fontFamily);
@@ -1024,14 +1028,19 @@ function drawProfile(ctx, view, style, width, targetH) {
             y: Math.max(G.plotTop - L.fontSize * 0.55, hy - L.fontSize * 0.9),
             w,
         };
+        // Au-dessus de la tête, elle masquerait le point culminant — or, posée
+        // seule en haut d'un profil tassé, l'altitude de la tête se lit comme
+        // un plafond (sommet « coupé ») : à droite du point, à sa hauteur.
+        if (coversMax(headText)) {
+            const beside = { x: Math.min(G.right - w, headX + 6), y: hy + L.fontSize * 0.35, w };
+            if (!coversMax(beside)) headText = beside;
+        }
         ctx.font = font(500, Math.max(7, L.fontSize * 0.85), view.fontFamily);
     }
-    // Altitudes extrêmes au bord gauche.
+    // Altitudes extrêmes au bord gauche (le point culminant ne s'efface que
+    // si la tête, collée au bord gauche, ne laisse aucune autre place).
     ctx.textAlign = 'left';
-    const maxY = yMax - L.fontSize * 0.55;
-    const maxW = ctx.measureText(view.maxLabel || '').width;
-    const hidesMax = headText && Math.abs(headText.y - maxY) < L.fontSize
-        && headText.x < G.left + 2 + maxW + 4;
+    const hidesMax = headText && coversMax(headText);
     if (!hidesMax) ctx.fillText(view.maxLabel || '', G.left + 2, maxY);
     const yMin = G.yOf(model.min);
     if (G.bottom - yMin > L.fontSize * 0.9 || yMin - yMax > L.fontSize * 2) {
