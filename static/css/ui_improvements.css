@@ -4734,6 +4734,16 @@ body[data-mode="parcours"] .rhythm-rate-field {
     scroll-margin-top: 2.2rem;
 }
 
+/* Item de menu à état (« Masquer les trajets courts ») : la coche de fin
+   ne se montre que quand la bascule est active. `visibility` plutôt que
+   `display` : la largeur de l'item ne bouge pas au basculement. */
+.parcours-check-on-active {
+    visibility: hidden;
+}
+.dropdown-item[aria-pressed="true"] .parcours-check-on-active {
+    visibility: visible;
+}
+
 .parcours-stop-index {
     flex: 0 0 auto;
     min-width: 1.6rem;

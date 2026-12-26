@@ -38,6 +38,7 @@ import {
     isCountedStop,
     isDerivedStop,
     isParkingStop,
+    isRoutineShortLeg,
     legModeFor,
     legOverrideKey,
     loopGroupStats,
@@ -173,6 +174,35 @@ export function createStopsPanel(deps) {
         return (s().inputs?.overrides?.length || 0) > 0;
     }
 
+    // « Masquer les trajets courts » (menu « ⋯ » de la barre d'outils) :
+    // préférence de l'écran, globale — pas propre au parcours ouvert —,
+    // désactivée par défaut. Même patron de persistance que
+    // `parcoursPhotoAutoPreview` (parcours_photos_panel.mjs).
+    const HIDE_SHORT_LEGS_KEY = 'parcoursHideShortLegs';
+    function hideShortLegsEnabled() {
+        try {
+            return localStorage.getItem(HIDE_SHORT_LEGS_KEY) === '1';
+        } catch {
+            return false;
+        }
+    }
+
+    function setHideShortLegs(enabled) {
+        try {
+            localStorage.setItem(HIDE_SHORT_LEGS_KEY, enabled ? '1' : '0');
+        } catch {
+            // Stockage indisponible : le choix vaut pour la session.
+        }
+    }
+
+    // L'item du menu reflète l'état de l'option : coche affichée et
+    // aria-pressed. Appelé au rendu (le clic qui bascule re-rend la liste).
+    function syncHideShortLegsItem() {
+        const item = el('btnParcoursHideShortLegs');
+        if (!item) return;
+        item.setAttribute('aria-pressed', String(hideShortLegsEnabled()));
+    }
+
     function focusMarkerOf(el) {
         // Ligne de trajet : le focus revient sur son bouton (le choix du mode
         // se referme après un clic).
@@ -243,6 +273,13 @@ export function createStopsPanel(deps) {
         for (const button of document.querySelectorAll('#parcoursSoftMode [data-soft-mode]')) {
             button.addEventListener('click', () => deps.saveSoftMode?.(button.dataset.softMode));
         }
+        // « Masquer les trajets courts » (menu « ⋯ ») : bascule persistée en
+        // localStorage, puis reconstruction de la liste — les lignes
+        // concernées gardent leur place dans le DOM, simplement masquées.
+        el('btnParcoursHideShortLegs')?.addEventListener('click', () => {
+            setHideShortLegs(!hideShortLegsEnabled());
+            render();
+        });
     }
 
     // Boutons « À pied » / « À vélo » : reflètent le mode doux du parcours
@@ -362,6 +399,7 @@ export function createStopsPanel(deps) {
         bindStickyOffsets();
         updateReviewCount();
         syncSoftMode();
+        syncHideShortLegsItem();
         if (tools) tools.hidden = !ordered;
         pruneSelection();
         // Trajet ouvert : mis en évidence sur le plan (parcours_plan.mjs).
@@ -957,7 +995,10 @@ export function createStopsPanel(deps) {
                     if (group) {
                         leg.classList.add('is-loop-leg');
                         leg.dataset.loopKey = group.parkingKey;
-                        leg.hidden = collapsedLoops.has(group.parkingKey);
+                        // Le repli de la boucle masque sans révéler : la
+                        // ligne peut être déjà masquée par « Masquer les
+                        // trajets courts » (renderLegRow).
+                        leg.hidden = leg.hidden || collapsedLoops.has(group.parkingKey);
                     }
                     list.append(leg);
                 }
@@ -2173,6 +2214,16 @@ export function createStopsPanel(deps) {
                 viaBox.append(hint, actions);
             }
             item.append(viaBox);
+        }
+        // « Masquer les trajets courts » : la ligne reste dans le DOM avec
+        // ses dataset, simplement masquée — même patron que les boucles
+        // repliées. Un power trail n'encombre plus la liste d'une ligne
+        // « à pied · 0,1 km · 1 min » entre chaque cache ; tout trajet
+        // sortant de la routine (mode inhabituel ou imposé, trace, tracé
+        // prévu, points de passage, état de routage) reste visible.
+        if (hideShortLegsEnabled()
+            && isRoutineShortLeg({ km, mode, softMode, forced, path, planned, via, routeState })) {
+            item.hidden = true;
         }
         return item;
     }

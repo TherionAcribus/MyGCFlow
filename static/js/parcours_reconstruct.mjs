@@ -276,6 +276,35 @@ export function forcedLegMode(overrides, fromKey, toKey) {
     return LEG_MODES.includes(legacy) ? legacy : null;
 }
 
+// Seuil des « trajets courts » masquables (option « Masquer les trajets
+// courts » de la liste des étapes) : en dessous de 0,5 km affichés.
+export const ROUTINE_SHORT_LEG_KM = 0.5;
+
+// Trajet « routine » d'un power trail, que l'option « Masquer les trajets
+// courts » retire de la liste des étapes : TOUTES ces conditions réunies —
+// distance affichée strictement sous ROUTINE_SHORT_LEG_KM, mode effectif
+// égal au mode doux du parcours (le trajet attendu ; tout mode inhabituel
+// — une voiture sur un parcours à pied — reste visible), et rien de
+// particulier : ni mode imposé (`forced`), ni trace GPS (`path`), ni tracé
+// prévu (`planned`), ni points de passage (`via`), ni état de routage
+// particulier (`routeState`). Pour ce dernier, seul « ready » n'est pas
+// particulier : c'est l'état permanent de tout trajet routé quand les
+// itinéraires sont actifs — le traiter comme une information bloquante
+// rendrait l'option inopérante précisément sur les parcours à itinéraires.
+// Une erreur, une attente, un calcul ou un verdict « pas de route »
+// restent visibles.
+// Fonction pure, testée sous Node (tests/js/parcours_stops_legs.test.mjs).
+export function isRoutineShortLeg({ km, mode, softMode, forced = null, path = null, planned = null, via = null, routeState = null }) {
+    if (!Number.isFinite(km) || km >= ROUTINE_SHORT_LEG_KM) return false;
+    if (!softMode || mode !== softMode) return false;
+    if (forced) return false;
+    if (path) return false;
+    if (planned) return false;
+    if (via && via.length) return false;
+    if (routeState && routeState !== 'ready') return false;
+    return true;
+}
+
 // Durée de trajet servant au coût d'une insertion : au mode doux (à pied
 // jusqu'à walkMaxKm, ou à vélo jusqu'à bikeMaxKm), puis seuls les
 // kilomètres AU-DELÀ vont en voiture, sans stationnement. Pentes décroissantes (concave) : l'inégalité triangulaire
