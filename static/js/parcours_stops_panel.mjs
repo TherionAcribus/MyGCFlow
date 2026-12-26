@@ -672,7 +672,9 @@ export function createStopsPanel(deps) {
     // tombe et la reconstruction place l'étape dans sa nouvelle journée ;
     // revenue à sa journée d'origine, l'ajustement disparaît. Un lieu ou une
     // géocache ajoutée à la main change de journée par son lieu — une
-    // requête par lieu, hors de l'historique d'annulation (comme le panneau).
+    // requête par lieu, dont la date d'avant entre dans l'entrée composite
+    // du geste : rangs des caches et journées des lieux forment un seul
+    // Annuler (même sans aucun rang à écrire — sélection de lieux seule).
     function moveSelectionToDay(date) {
         const patches = [];
         const places = [];
@@ -691,12 +693,18 @@ export function createStopsPanel(deps) {
         }
         // La journée d'arrivée se déplie pour montrer le résultat.
         collapsedDays.delete(date);
-        if (patches.length) deps.saveOverrides(patches);
+        // Dédoublonnés (une base de toutes les journées peut porter
+        // plusieurs étapes sélectionnées) ; la capture précède toute écriture.
+        const moved = [...new Map(places.map((place) => [place.id, place])).values()];
+        const placeEdits = moved
+            .filter((place) => (place.date ?? null) !== date)
+            .map((place) => ({ id: place.id, fields: { date: place.date ?? null } }));
+        if (patches.length || placeEdits.length) deps.saveOverrides(patches, { placeEdits });
         else render();
-        if (places.length) {
+        if (moved.length) {
             (async () => {
-                for (const place of places) {
-                    if (!(await deps.updatePlace(place.id, { date }))) break;
+                for (const place of moved) {
+                    if (!(await deps.updatePlace(place.id, { date }, { record: false }))) break;
                 }
             })();
         }
@@ -1221,11 +1229,18 @@ export function createStopsPanel(deps) {
             return patch;
         });
         collapsedDays.delete(day.date);
-        deps.saveOverrides(patches, { loops });
-        if (places.length) {
+        // Dates d'avant des lieux déplacés (dédoublonnés), capturées avant
+        // toute écriture : rangs, boucles et journées des lieux forment un
+        // seul Annuler.
+        const moved = [...new Map(places.map((place) => [place.id, place])).values()];
+        const placeEdits = moved
+            .filter((place) => (place.date ?? null) !== day.date)
+            .map((place) => ({ id: place.id, fields: { date: place.date ?? null } }));
+        deps.saveOverrides(patches, { loops, placeEdits });
+        if (moved.length) {
             (async () => {
-                for (const place of places) {
-                    if (!(await deps.updatePlace(place.id, { date: day.date }))) break;
+                for (const place of moved) {
+                    if (!(await deps.updatePlace(place.id, { date: day.date }, { record: false }))) break;
                 }
             })();
         }
@@ -2384,10 +2399,15 @@ export function createStopsPanel(deps) {
             }
             select.addEventListener('change', () => {
                 // Géocache ajoutée à la main : la journée est celle de son
-                // lieu (son rang dans l'ancienne journée tombe).
+                // lieu (son rang dans l'ancienne journée tombe) — rang et
+                // date du lieu forment un seul Annuler (entrée composite).
                 if (place) {
-                    deps.updatePlace(place.id, { date: select.value });
-                    if (deps.overrideOf(stop.key)?.rank != null) deps.saveOverrides([{ key: stop.key, rank: null }]);
+                    const placeEdits = (place.date ?? null) !== select.value
+                        ? [{ id: place.id, fields: { date: place.date ?? null } }]
+                        : null;
+                    deps.updatePlace(place.id, { date: select.value }, { record: false });
+                    const patches = deps.overrideOf(stop.key)?.rank != null ? [{ key: stop.key, rank: null }] : [];
+                    deps.saveOverrides(patches, { placeEdits });
                     return;
                 }
                 // Retour à la journée d'origine : l'ajustement disparaît.

@@ -1086,7 +1086,8 @@ export function createParcoursPlan(deps) {
     async function movePlaceTo(id, lon, lat) {
         const place = deps.placeById(id);
         const before = place && { place: id, lat: place.lat, lon: place.lon };
-        if (!(await deps.updatePlace(id, { lat, lon }))) renderLayer();
+        // record: false — l'entrée `{ place, lat, lon }` est posée ici même.
+        if (!(await deps.updatePlace(id, { lat, lon }, { record: false }))) renderLayer();
         else if (before) deps.pushHistory(before);
     }
 

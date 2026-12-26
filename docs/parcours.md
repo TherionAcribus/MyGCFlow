@@ -1386,7 +1386,9 @@ Dans l'onglet Données :
     panneau, `day` (null au retour à la journée d'origine) et `rank: null`
     — la reconstruction place les étapes ; un lieu ou une géocache
     ajoutée à la main change de journée par son lieu (une requête par
-    lieu, hors historique, comme le panneau) ;
+    lieu) : les dates d'avant des lieux entrent dans l'entrée composite
+    du geste — rangs des caches et journées des lieux forment un seul
+    Annuler, même sans aucun rang à écrire (sélection de lieux seule) ;
   - **« Trajet pour y aller… »** : le mode imposé (ou « Automatique ») du
     trajet qui MÈNE à chaque étape sélectionnée, depuis l'étape précédente
     de sa journée (base, retour au parking compris) — sélectionner une
@@ -1417,6 +1419,38 @@ Dans l'onglet Données :
   routine de moins de 0,5 km sortent de la liste ; item à état, coché
   quand l'option est active). Annuler / Rétablir, « Ajouter », le mode
   des trajets courts et la recherche restent dans la barre.
+
+**Couverture d'Annuler / Rétablir** (boutons de la barre, Ctrl+Z /
+Ctrl+Y ou Ctrl+Shift+Z ; 50 entrées, réinitialisée à l'ouverture du
+parcours). Chaque geste forme une seule entrée, y compris les gestes
+mixtes — une entrée composite `{ overrides, loops?, placeEdits? }` quand
+l'ordre des étapes, les boucles et les journées des lieux bougent
+ensemble (« Déplacer vers… », glisser-déposer groupé, liste « Journée »
+du panneau d'une géocache ajoutée à la main). Sont couverts :
+- les **gestes d'ordre** : flèches, glisser-déposer, retour à l'ordre
+  automatique, réinitialisation — l'état d'avant est rejoué comme des
+  patches (répartition des retouches de trajets comprise) ;
+- les **ajustements d'étape** : heure épinglée, journée, exclusion,
+  durée de visite, position déplacée sur la carte, mode et points de
+  passage des trajets — même mécanique, ce sont tous des overrides ;
+- les **lieux** : création (annulée en supprimant), suppression (annulée
+  en recréant — nouvel identifiant, références recollées par
+  `remapPlaceId`), position glissée sur la carte (`{ place, lat, lon }`)
+  et **édition de leurs champs** — nom, journée, type, rôle, catégorie,
+  icône, code et type d'une géocache ajoutée à la main, heure épinglée,
+  coordonnées reprises par un clic de la carte, boucle modifiée par les
+  panneaux. `updatePlace` enregistre par défaut les valeurs d'avant des
+  seules clés qui changent (`{ placeEdit, fields }` ; rien si aucune ne
+  change) ; les gestes qui portent déjà leur entrée — déplacement carte,
+  chemins groupés, annuler/rétablir eux-mêmes — la passent en
+  `record: false`. Les boucles modifiées par glisser-déposer gardent leur
+  mécanisme propre (`writePlaceLoops`, hors `updatePlace`) : pas de double
+  enregistrement. Supprimer un lieu retire de l'historique ses entrées
+  propres (déplacements, éditions, création) ; les entrées composites
+  restent, leurs boucles et éditions du lieu disparu sont sautées à
+  l'application ;
+- **hors historique** : traces GPS (coupes), photos, tracés prévus et
+  itinéraires, qui ont leurs gestes propres.
 
 Le résumé d'en-tête rappelle aussi l'état d'enrichissement du parcours
 ouvert, suffixé par « · » : photos et traces posées, itinéraires calculés

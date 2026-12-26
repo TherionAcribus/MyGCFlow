@@ -1629,7 +1629,7 @@ function redoAdjustment() { adjust.redo(); }
 function pushHistory(entry) { adjust.push(entry); }
 function placeById(id) { return adjust.placeById(id); }
 async function createPlace(data, options) { return adjust.createPlace(data, options); }
-async function updatePlace(id, data) { return adjust.updatePlace(id, data); }
+async function updatePlace(id, data, options) { return adjust.updatePlace(id, data, options); }
 async function deletePlace(id, options) { return adjust.deletePlace(id, options); }
 
 // Fermeture ou rechargement avec des ajustements encore en file : dernier

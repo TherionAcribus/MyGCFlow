@@ -1,9 +1,10 @@
 // Moteur des ajustements du parcours ouvert : écritures mises en file (un
 // envoi à la fois, dans l'ordre des gestes), fusion locale identique à
 // `parcours_store.patch_overrides`, historique Annuler/Rétablir (déplacements
-// d'étapes et de lieux, créations et suppressions de lieux recréés avec un
-// nouvel id recollé par `remapPlaceId`), gestes de rang/journée et CRUD des
-// lieux.
+// d'étapes et de lieux, éditions des champs des lieux — entrées
+// `{ placeEdit, fields }` —, créations et suppressions de lieux recréés avec
+// un nouvel id recollé par `remapPlaceId`), gestes de rang/journée et CRUD
+// des lieux.
 //
 // L'état du parcours ouvert arrive par `getState()` ; `inputs` est muté en
 // place (même référence que parcours_data.js). Reconstruction, liste, plan et
@@ -165,12 +166,15 @@ export function createParcoursAdjust(deps) {
     // Historique des ajustements : une entrée = la liste des ajustements telle
     // qu'elle était AVANT le geste (JSON — copie et comparaison en une fois),
     // la position d'un lieu avant son déplacement (`{ place, lat, lon }`), sa
-    // création (`{ placeCreate }`, annulée en le supprimant) ou sa suppression
+    // création (`{ placeCreate }`, annulée en le supprimant), sa suppression
     // (`{ placeDelete }`, annulée en le recréant — nouvel id : les références
-    // sont recollées par remapPlaceId), ou un ordre accompagné des boucles
-    // explicites qu'il a changées (`{ overrides, loops: [{ id, loop }] }`,
-    // glisser-déposer dans ou hors d'une boucle). L'annulation rejoue l'état précédent
-    // comme des patches, ou applique l'opération inverse du geste lieu.
+    // sont recollées par remapPlaceId), les valeurs d'avant des champs édités
+    // (`{ placeEdit, fields }` — nom, journée, catégorie, rôle, heure, boucle…),
+    // ou un ordre accompagné des boucles explicites et des lieux qu'il a
+    // changés (`{ overrides, loops: [{ id, loop }]?, placeEdits: [{ id, fields }]? }`,
+    // glisser-déposer dans ou hors d'une boucle, déplacement groupé vers une
+    // journée). L'annulation rejoue l'état précédent comme des patches, ou
+    // applique l'opération inverse du geste lieu.
     const UNDO_LIMIT = 50;
     let undoStack = [];
     let redoStack = [];
@@ -374,7 +378,11 @@ export function createParcoursAdjust(deps) {
 
     // `loops` : boucles explicites à réécrire avec le geste (voir
     // applyLoopsLocally) — l'ordre et l'appartenance forment un seul Annuler.
-    function save(patches, { loops = null } = {}) {
+    // `placeEdits` : [{ id, fields }] — valeurs d'avant des lieux déplacés
+    // par le même geste (leur date, capturée par l'appelant) : rangs des
+    // caches et journées des lieux forment alors un seul Annuler, y compris
+    // sans aucun patch (sélection de lieux seule).
+    function save(patches, { loops = null, placeEdits = null } = {}) {
         const { selectedId, inputs } = s();
         if (!selectedId || locked() || !inputs) return;
         const before = snapshotOverrides();
@@ -401,9 +409,20 @@ export function createParcoursAdjust(deps) {
         // Le geste n'entre dans l'historique que s'il a changé quelque chose ;
         // l'entrée suit l'écriture : un refus du serveur la fait sortir. La
         // répartition est fusionnée avant cette comparaison : réordonnancement
-        // et déplacement des retouches forment donc un seul Annuler.
-        if (snapshotOverrides() !== before || loopsBefore.length) {
-            const entry = loopsBefore.length ? { overrides: before, loops: loopsBefore } : before;
+        // et déplacement des retouches forment donc un seul Annuler. Boucles
+        // ou lieux déplacés : l'entrée devient un objet composite — même sans
+        // aucun patch (sélection de lieux seule), elle entre quand même.
+        const edits = (Array.isArray(placeEdits) ? placeEdits : []).filter(
+            (edit) => edit?.id != null && Object.keys(edit.fields || {}).length,
+        );
+        if (snapshotOverrides() !== before || loopsBefore.length || edits.length) {
+            const entry = loopsBefore.length || edits.length
+                ? {
+                    overrides: before,
+                    ...(loopsBefore.length ? { loops: loopsBefore } : {}),
+                    ...(edits.length ? { placeEdits: edits } : {}),
+                }
+                : before;
             push(entry);
             historySlot.history = { stack: undoStack, value: entry };
         }
@@ -442,20 +461,28 @@ export function createParcoursAdjust(deps) {
                     return rows.some((o) => remap(o.key) !== o.key)
                         ? JSON.stringify(rows.map((o) => ({ ...o, key: remap(o.key) }))) : json;
                 };
+                // Les boucles citent leurs étapes par clé « place:<id>… » :
+                // recollées comme les ajustements.
+                const remapLoopKeys = (loop) => (Array.isArray(loop?.keys)
+                    ? { ...loop, keys: loop.keys.map(remap) } : loop);
                 if (typeof entry === 'string') {
                     stack[index] = remapRows(entry);
                 } else if (typeof entry.overrides === 'string') {
                     entry.overrides = remapRows(entry.overrides);
                     for (const change of entry.loops || []) {
                         if (change.id === oldId) change.id = newId;
-                        if (Array.isArray(change.loop?.keys)) {
-                            change.loop = { ...change.loop, keys: change.loop.keys.map(remap) };
-                        }
+                        change.loop = remapLoopKeys(change.loop);
+                    }
+                    for (const edit of entry.placeEdits || []) {
+                        if (edit.id === oldId) edit.id = newId;
+                        if (edit.fields?.loop) edit.fields = { ...edit.fields, loop: remapLoopKeys(edit.fields.loop) };
                     }
                 } else {
                     if (entry.place === oldId) entry.place = newId;
                     if (entry.placeCreate === oldId) entry.placeCreate = newId;
                     if (entry.placeDelete?.id === oldId) entry.placeDelete.id = newId;
+                    if (entry.placeEdit === oldId) entry.placeEdit = newId;
+                    if (entry.fields?.loop) entry.fields = { ...entry.fields, loop: remapLoopKeys(entry.fields.loop) };
                 }
             });
         }
@@ -491,12 +518,22 @@ export function createParcoursAdjust(deps) {
                 break;
             }
             if (typeof entry.overrides === 'string') {
-                // Ordre + boucles d'un même geste (glisser une cache dans ou
-                // hors d'une boucle explicite) : les deux reviennent ensemble.
+                // Ordre + boucles (glisser une cache dans ou hors d'une
+                // boucle explicite) + journées des lieux d'un même geste :
+                // tout revient ensemble. Lieux disparus : leurs boucles et
+                // éditions sont sautées, comme à l'enregistrement.
                 const loops = (entry.loops || []).filter((change) => placeById(change.id));
+                const placeEdits = (entry.placeEdits || []).filter((edit) => placeById(edit.id));
                 const before = snapshotOverrides();
+                // Valeurs actuelles des mêmes clés : l'entrée inverse, pour
+                // le rétablissement — capturées AVANT la pose locale des
+                // boucles, qui récrit déjà les lieux en mémoire.
+                const placeEditsBefore = placeEdits.map((edit) => ({
+                    id: edit.id, fields: capturePlaceFields(placeById(edit.id), edit.fields),
+                }));
                 const loopsBefore = applyLoopsLocally(loops);
                 const back = { overrides: before, loops: loopsBefore };
+                if (placeEditsBefore.length) back.placeEdits = placeEditsBefore;
                 to.push(back);
                 const patches = patchesTo(JSON.parse(entry.overrides));
                 writeOverrides(patches, { history: {
@@ -508,6 +545,7 @@ export function createParcoursAdjust(deps) {
                 }
                 const applied = new Set(loopsBefore.map((change) => change.id));
                 writePlaceLoops(selectedId, loops.filter((change) => applied.has(change.id)));
+                for (const edit of placeEdits) updatePlace(edit.id, edit.fields, { record: false });
                 break;
             }
             if (entry.placeCreate) {
@@ -545,11 +583,30 @@ export function createParcoursAdjust(deps) {
                 });
                 break;
             }
+            if (entry.placeEdit != null) {
+                // Édition d'un lieu (champs patchés) : échange symétrique —
+                // les valeurs actuelles des mêmes clés partent dans `to`,
+                // celles de l'entrée sont réappliquées.
+                const edited = placeById(entry.placeEdit);
+                if (!edited) continue;
+                const back = { placeEdit: edited.id, fields: capturePlaceFields(edited, entry.fields) };
+                to.push(back);
+                updatePlace(edited.id, entry.fields, { record: false }).then((ok) => {
+                    if (ok) return;
+                    // Refusé : l'entrée retourne d'où elle venait.
+                    const index = to.lastIndexOf(back);
+                    if (index >= 0) to.splice(index, 1);
+                    from.push(entry);
+                    updateButtons();
+                    deps.renderLayer();
+                });
+                break;
+            }
             const place = placeById(entry.place);
             if (!place) continue;
             const back = { place: place.id, lat: place.lat, lon: place.lon };
             to.push(back);
-            updatePlace(place.id, { lat: entry.lat, lon: entry.lon }).then((ok) => {
+            updatePlace(place.id, { lat: entry.lat, lon: entry.lon }, { record: false }).then((ok) => {
                 if (ok) return;
                 // Refusé : l'entrée retourne d'où elle venait.
                 const index = to.lastIndexOf(back);
@@ -597,8 +654,15 @@ export function createParcoursAdjust(deps) {
         const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
         keys.splice(Math.min(index, keys.length), 0, key);
         if (isPlaceBacked(source)) {
-            updatePlace(source.placeId, { date: day.date });
-            save(keys.map((k, rank) => ({ key: k, rank })), options);
+            // La journée du lieu change avec les rangs des étapes : un seul
+            // Annuler — la date d'avant part dans l'entrée composite, et la
+            // mise à jour n'enregistre pas une entrée propre.
+            const place = placeById(source.placeId);
+            const placeEdits = place && (place.date ?? null) !== day.date
+                ? [{ id: place.id, fields: { date: place.date ?? null } }]
+                : null;
+            updatePlace(source.placeId, { date: day.date }, { record: false });
+            save(keys.map((k, rank) => ({ key: k, rank })), { ...options, placeEdits });
             return;
         }
         save(keys.map((k, rank) => (k === key
@@ -661,12 +725,40 @@ export function createParcoursAdjust(deps) {
         }
     }
 
-    async function updatePlace(id, data) {
+    // Valeurs d'avant des clés de `fields` sur `place`, pour l'entrée
+    // inverse d'un annuler/rétablir (null quand la clé est absente).
+    function capturePlaceFields(place, fields) {
+        const captured = {};
+        for (const key of Object.keys(fields || {})) captured[key] = place[key] ?? null;
+        return captured;
+    }
+
+    // Édition d'un lieu (nom, journée, catégorie, rôle, heure, coordonnées
+    // saisies, boucle par les panneaux…) : enregistrée dans l'historique
+    // comme `{ placeEdit: id, fields }` — les valeurs d'avant des seules
+    // clés qui changent. `record: false` pour les gestes qui portent déjà
+    // leur entrée (déplacement sur la carte, annuler/rétablir, déplacements
+    // groupés en entrée composite).
+    async function updatePlace(id, data, { record = true } = {}) {
         const pid = s().selectedId;
         if (!pid || locked()) return false;
+        const place = placeById(id);
+        const before = {};
+        if (place) {
+            for (const key of Object.keys(data || {})) {
+                const current = place[key] ?? null;
+                const next = data[key] ?? null;
+                // Objets (loop…) comparés par valeur, scalaires directement.
+                const same = (current !== null && typeof current === 'object')
+                    || (next !== null && typeof next === 'object')
+                    ? JSON.stringify(current) === JSON.stringify(next) : current === next;
+                if (!same) before[key] = current;
+            }
+        }
         try {
             await deps.fetchJson(`/api/parcours/${pid}/places/${id}`, { method: 'PATCH', body: JSON.stringify(data), keepalive: true });
             await reload(pid);
+            if (record && Object.keys(before).length) push({ placeEdit: id, fields: before });
             return true;
         } catch (error) {
             showToast(error.message, 'error');
@@ -682,10 +774,12 @@ export function createParcoursAdjust(deps) {
         const place = placeById(id);
         try {
             await deps.fetchJson(`/api/parcours/${pid}/places/${id}`, { method: 'DELETE', keepalive: true });
-            // Les déplacements et créations citant le lieu deviennent morts ;
-            // les entrées « suppression », elles, restent rejouables.
+            // Les déplacements, éditions et créations citant le lieu
+            // deviennent morts ; les entrées « suppression », elles, restent
+            // rejouables. Les entrées composites restent aussi : leurs
+            // boucles et éditions du lieu sont filtrées à l'application.
             const kept = (entry) => typeof entry === 'string'
-                || (entry.place !== id && entry.placeCreate !== id);
+                || (entry.place !== id && entry.placeCreate !== id && entry.placeEdit !== id);
             undoStack = undoStack.filter(kept);
             redoStack = redoStack.filter(kept);
             if (record && place) push({ placeDelete: { ...place } });

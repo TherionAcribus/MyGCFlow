@@ -148,6 +148,53 @@ test('déplacer plusieurs étapes vers une journée, lieu compris ; un seul Annu
   expect(errors).toEqual([]);
 });
 
+test('sélection avec un lieu déplacée : un seul Annuler ramène la date du lieu et les caches', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const created = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'place', name: 'Belvédère', lat: 45.903, lon: 6.125, date: '2025-07-13', time: '16:30' },
+  });
+  expect(created.status()).toBe(201);
+  const placeId = (await created.json()).place.id;
+  const placeKey = `place:${placeId}`;
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+  expect(state.days[1].keys).toContain(placeKey);
+  const placeDate = async () => (await snapshot(page)).places.find((p) => p.id === placeId)?.date;
+
+  // Une cache et le lieu, déplacés ensemble au samedi : rangs et date du
+  // lieu forment une entrée composite — un seul geste dans l'historique.
+  await text(page, 'GCPAR04').click({ modifiers: ['Control'] });
+  await text(page, placeKey).click({ modifiers: ['Control'] });
+  const undoBefore = state.undoDepth;
+  await bulk(page).locator('.parcours-bulk-day').selectOption('2025-07-12');
+  await expect.poll(placeDate).toBe('2025-07-12');
+  state = await snapshot(page);
+  expect(state.days[0].keys).toEqual(expect.arrayContaining(['GCPAR04', placeKey]));
+  expect(state.overrides.find((o) => o.key === 'GCPAR04')?.day).toBe('2025-07-12');
+  expect(state.undoDepth).toBe(undoBefore + 1);
+
+  // Un seul Annuler : la date du lieu ET la journée de la cache reviennent.
+  // (Deux écritures indépendantes — overrides et lieu : la présence des
+  // deux clés dans la journée de dimanche atteste que les deux ont abouti.)
+  await page.locator('#btnParcoursUndo').click();
+  await expect.poll(placeDate).toBe('2025-07-13');
+  await expect.poll(async () => (await snapshot(page)).days[1].keys)
+    .toEqual(expect.arrayContaining(['GCPAR04', placeKey]));
+  state = await snapshot(page);
+  expect(state.overrides.filter((o) => o.day)).toEqual([]);
+  expect(state.undoDepth).toBe(undoBefore);
+
+  // Rétablir : les deux repartent au samedi, toujours en un pas.
+  await page.locator('#btnParcoursRedo').click();
+  await expect.poll(placeDate).toBe('2025-07-12');
+  await expect.poll(async () => (await snapshot(page)).days[0].keys)
+    .toEqual(expect.arrayContaining(['GCPAR04', placeKey]));
+  state = await snapshot(page);
+  expect(state.overrides.find((o) => o.key === 'GCPAR04')?.day).toBe('2025-07-12');
+  expect(errors).toEqual([]);
+});
+
 test('mode du trajet d’arrivée des étapes sélectionnées, puis retour à l’automatique', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

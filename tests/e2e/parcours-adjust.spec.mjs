@@ -778,6 +778,71 @@ test('annuler / rétablir : création et suppression de lieu', async ({ page, re
   expect(errors).toEqual([]);
 });
 
+test('annuler / rétablir : éditions d’un lieu depuis le panneau (nom, journée, heure)', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const created = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'place', name: 'Belvédère', lat: 45.903, lon: 6.125, date: '2025-07-12' },
+  });
+  expect(created.status()).toBe(201);
+  const placeId = (await created.json()).place.id;
+  const placeKey = `place:${placeId}`;
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+  const undo = page.locator('#btnParcoursUndo');
+  const redo = page.locator('#btnParcoursRedo');
+  const placeOf = (s) => s.places.find((p) => p.id === placeId);
+  const depthBefore = state.undoDepth;
+
+  // Renommer depuis le panneau : un Annuler rend le nom d'origine.
+  await row(page, placeKey).locator('.parcours-stop-text').click();
+  const panel = page.locator(`.parcours-stop-edit[data-edit-key="${placeKey}"]`);
+  await panel.locator('.parcours-edit-place-name').fill('Mont Veyrier');
+  await panel.locator('.parcours-edit-place-rename').click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).name).toBe('Mont Veyrier');
+  expect(state.undoDepth).toBe(depthBefore + 1);
+
+  await undo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).name).toBe('Belvédère');
+  await redo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).name).toBe('Mont Veyrier');
+
+  // Changer de journée : le lieu rejoint le dimanche, un Annuler le ramène.
+  await panel.locator('.parcours-edit-place-day').selectOption('2025-07-13');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).date).toBe('2025-07-13');
+  expect(state.days[1].keys).toContain(placeKey);
+
+  await undo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).date).toBe('2025-07-12');
+  expect(state.days[0].keys).toContain(placeKey);
+
+  // Heure épinglée puis retirée : les deux gestes sont annulables.
+  await panel.locator('.parcours-edit-time').fill('10:45');
+  await panel.locator('.parcours-edit-pin').click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).time).toBe('10:45');
+  await undo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).time ?? null).toBeNull();
+
+  // Re-épingler, retirer par « Retirer », puis annuler : l'heure revient.
+  await redo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).time).toBe('10:45');
+  await panel.locator('.parcours-edit-unpin').click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).time ?? null).toBeNull();
+  await undo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).time).toBe('10:45');
+  expect(errors).toEqual([]);
+});
+
 test('export GPX : une route par journée, étapes dans l’ordre', async ({ page }) => {
   await openReady(page);
   await openStopsMenu(page);
