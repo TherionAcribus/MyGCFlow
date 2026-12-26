@@ -1620,8 +1620,20 @@ qui quitte la dernière membre est hors bloc), elle est hors boucle — et une
 membre qui en sort (même journée ou autre journée) est retirée de ses clés ;
 la dernière retirée passe `loop` à null. Boucle repliée : un dépôt sous
 l'en-tête vaut « après la boucle ». Boucle dont le parking suit le geste
-(sélection emportée entière) : inchangée. Les boucles automatiques ne sont
-pas concernées (aucune clé déclarée). Les boucles sont posées dans les lieux
+(sélection emportée entière) : inchangée. La ligne du retour au parking
+reçoit le dépôt comme une étape (moitié haute dans la boucle, moitié basse
+après elle) — elle n'avait pas de poignée et renvoyait la cache en fin de
+journée. Boucle automatique d'un lieu parking (retour posé par
+l'heuristique, aucune clé déclarée) : sa composition dépendait des seules
+distances, et une cache lâchée entre le parking et son retour en ressortait
+dès que le trajet dépassait la marche ; touchée par un geste (cache qui
+entre, membre qui sort, dépôt juste sous son retour), elle est figée en
+boucle déclarée — membres présents, retour, à vélo si tous ses trajets
+intérieurs l'étaient, à pied sinon (`loopEntryOf`). Annuler la rend
+automatique. Seule limite : sortir la dernière membre d'une boucle
+automatique (une boucle vide n'impose rien, l'heuristique décide). Une
+base parking ne porte pas d'association : ses boucles restent
+automatiques. Les boucles sont posées dans les lieux
 en mémoire AVANT la reconstruction du geste (pas d'aller-retour où la cache
 serait expulsée), puis envoyées (`PATCH …/places/<id>`) et relues ; ordre et
 appartenance forment UNE entrée d'historique (`{ overrides, loops }`,
@@ -1636,9 +1648,12 @@ parking ↓ : devient première membre ; étape juste sous le bloc ↑ : devient
 dernière membre — boucle repliée, lieu ou parking : saute le bloc entier.
 Les flèches du parking d'ouverture déplacent tout le bloc d'un cran. Le
 grisé suit le même calcul (une dernière membre en fin de journée peut
-descendre, sortie de boucle). Les flèches d'une sélection de plusieurs
-étapes restent un simple échange de rangs. Spec : test « flèches… » du même
-fichier.
+descendre, sortie de boucle). Une boucle automatique d'un lieu parking suit
+les mêmes règles et se fige en boucle déclarée au premier cran qui la
+touche (entrée, sortie, bloc déplacé, saut sous son retour) ; sortir sa
+dernière membre reste un simple échange. Les flèches d'une sélection de
+plusieurs étapes restent un simple échange de rangs. Specs : tests
+« flèches… » et « boucle automatique… » du même fichier.
 
 Le menu « ⋯ » de l'en-tête propose :
 - **Lire uniquement cette boucle** : lecture bornée — départ au quantum du

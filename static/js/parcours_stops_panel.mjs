@@ -31,6 +31,7 @@ import {
     KIND_BASE,
     KIND_CACHE,
     KIND_PLACE,
+    PARKING_CATEGORY,
     REASON_PINNED,
     RECONSTRUCT_DEFAULTS,
     forcedLegMode,
@@ -994,10 +995,13 @@ export function createStopsPanel(deps) {
                 legAfter = true;
             }
         }
-        // Une ligne déplaçable (poignée présente) reçoit l'insertion ;
-        // lignes exclues/base et vide → la journée entière (dépôt en fin).
-        if (row && box?.contains(row) && row.querySelector('.parcours-stop-grip')
-            && row.dataset.stopKey !== drag.key) {
+        // Une ligne déplaçable (poignée présente) reçoit l'insertion, comme
+        // le retour au parking — sa moitié haute est encore dans la boucle,
+        // sa moitié basse après elle ; sans lui, une cache lâchée sur le
+        // retour partait en fin de journée. Lignes exclues/base et vide → la
+        // journée entière (dépôt en fin).
+        const droppable = row && (row.querySelector('.parcours-stop-grip') || row.dataset.loopRole === 'return');
+        if (droppable && box?.contains(row) && row.dataset.stopKey !== drag.key) {
             const rect = row.getBoundingClientRect();
             const after = legAfter ?? event.clientY > rect.top + rect.height / 2;
             dropMark = { kind: 'row', row, after };
@@ -1145,9 +1149,19 @@ export function createStopsPanel(deps) {
     // boucle ». `drop` : { day, index, after } (ligne visée dans `day.stops`)
     // ou null (dépôt sur la journée, en fin de liste). Retourne
     // [{ id, loop }] pour save().
+    //
+    // Boucle automatique (retour posé par l'heuristique, aucune association
+    // déclarée) : sa composition dépend des distances, et un geste n'y
+    // pouvait rien — une cache lâchée entre le parking et son retour en
+    // ressortait dès que le trajet dépassait la marche. Touchée par un geste
+    // (cache qui entre, membre qui sort, dépôt juste après son retour), elle
+    // est figée en boucle déclarée (`loopEntryOf`). Seul cas inexprimable :
+    // sortir la dernière membre d'une boucle automatique (une boucle vide
+    // n'impose rien) — l'heuristique décide.
     function loopChangesForDrop(drop, movedKeys) {
         const stopsByKey = new Map();
-        for (const d of s().ordered?.days || []) {
+        const days = s().ordered?.days || [];
+        for (const d of days) {
             for (const stop of d.stops) stopsByKey.set(stop.key, stop);
         }
         const moved = new Set(movedKeys);
@@ -1155,38 +1169,85 @@ export function createStopsPanel(deps) {
             const stop = stopsByKey.get(key);
             return stop && isCountedStop(stop) && !isParkingStop(stop);
         });
+        // Boucles réinscriptibles : déclarées des lieux, puis automatiques
+        // des lieux parkings (une par lieu, la première trouvée).
+        const entries = new Map();
+        for (const place of s().inputs?.places || []) {
+            const loop = place.loop && typeof place.loop === 'object' ? place.loop : null;
+            if (loop && Array.isArray(loop.keys)) entries.set(place.id, { place, loop, auto: false });
+        }
+        for (const d of days) {
+            for (const group of loopGroupsOfDay(d)) {
+                const entry = group.explicit ? null : loopEntryOf(d, group);
+                if (entry && !entries.has(entry.place.id)) entries.set(entry.place.id, entry);
+            }
+        }
         let target = null;
+        let sealed = null; // boucle automatique dont le dépôt suit le retour
         if (drop) {
             const { index: r, after } = drop;
             for (const group of loopGroupsOfDay(drop.day)) {
-                if (!group.explicit || collapsedLoops.has(group.parkingKey)) continue;
+                if (collapsedLoops.has(group.parkingKey)) continue;
+                const entry = loopEntryOf(drop.day, group);
+                if (!entry) continue;
                 const inside = (r === group.startIndex && after)
                     || (r > group.startIndex && r < group.endIndex)
                     || (r === group.endIndex && r > group.startIndex && (!group.returnKey || !after));
-                if (!inside) continue;
-                const parking = drop.day.stops[group.startIndex];
-                const place = parking?.placeId != null ? deps.placeOf(parking) : null;
-                if (place?.loop) target = place;
-                break;
+                if (inside) {
+                    target = entries.get(entry.place.id) || null;
+                    break;
+                }
+                // Juste sous le retour (moitié basse du retour, ou haut de
+                // l'étape suivante) : l'heuristique avalerait l'étape dans
+                // la boucle si le trajet est court — figée telle quelle.
+                const next = drop.day.stops[group.endIndex + 1];
+                const below = (r === group.endIndex && after)
+                    || (r === group.endIndex + 1 && !after && next && !isDerivedStop(next));
+                if (entry.auto && group.returnKey && below) sealed = entries.get(entry.place.id) || null;
             }
         }
         const changes = [];
-        for (const place of s().inputs?.places || []) {
-            const loop = place.loop && typeof place.loop === 'object' ? place.loop : null;
-            if (!loop || !Array.isArray(loop.keys)) continue;
+        for (const { place, loop, auto } of entries.values()) {
             if (moved.has(`place:${place.id}`)) continue;
             let keys;
-            if (place === target) {
+            if (place.id === target?.place.id) {
                 const added = joining.filter((key) => !loop.keys.includes(key));
                 if (!added.length) continue;
                 keys = [...loop.keys, ...added];
             } else {
                 keys = loop.keys.filter((key) => !moved.has(key));
-                if (keys.length === loop.keys.length) continue;
+                const sealing = auto && place.id === sealed?.place.id;
+                if (keys.length === loop.keys.length && !sealing) continue;
+                if (auto && !keys.length) continue;
             }
             changes.push({ id: place.id, loop: keys.length ? { ...loop, keys } : null });
         }
         return changes;
+    }
+
+    // Boucle d'un groupe telle qu'un geste la réécrit : `{ place, loop, auto }`.
+    // Déclarée : l'association du lieu parking. Automatique : celle qu'il
+    // faudrait déclarer pour la figer — membres présents, retour, mode des
+    // trajets intérieurs (vélo s'ils sont tous à vélo, marche sinon). Null :
+    // parking qui ne peut pas porter d'association (base, autre catégorie).
+    function loopEntryOf(day, group) {
+        const parking = day.stops[group.startIndex];
+        const place = parking?.placeId != null ? deps.placeOf(parking) : null;
+        if (!place) return null;
+        if (group.explicit) {
+            return place.loop && Array.isArray(place.loop.keys) ? { place, loop: place.loop, auto: false } : null;
+        }
+        if (place.kind !== KIND_PLACE || place.category !== PARKING_CATEGORY) return null;
+        const legs = Array.isArray(day.legs) ? day.legs : [];
+        const modes = [];
+        for (let i = group.startIndex; i < group.endIndex; i++) {
+            const from = day.stops[i]?.key;
+            const to = day.stops[i + 1]?.key;
+            const leg = legs.find((item) => item.from === from && item.to === to);
+            if (leg?.mode) modes.push(leg.mode);
+        }
+        const mode = modes.length && modes.every((m) => m === 'bike') ? 'bike' : 'walk';
+        return { place, loop: { keys: [...group.keys], back: true, mode }, auto: true };
     }
 
     // Flèches Monter/Descendre d'une étape seule, alignées sur le
@@ -1200,6 +1261,8 @@ export function createStopsPanel(deps) {
     //    repliée ou étape qui ne peut pas être membre (lieu, parking) : elle
     //    saute le bloc entier ;
     //  - parking d'ouverture : le bloc entier passe l'étape voisine.
+    // Les boucles automatiques d'un lieu parking suivent les mêmes règles,
+    // figées en boucle déclarée par le geste (cf. loopChangesForDrop).
     // Retourne { keys, loops } pour reorderDay, ou null (rien à faire :
     // bouton grisé).
     function arrowMove(day, key, delta) {
@@ -1207,13 +1270,16 @@ export function createStopsPanel(deps) {
         const from = keys.indexOf(key);
         if (from < 0) return null;
         const stop = day.stops.find((item) => item.key === key);
-        const loopPlace = (group) => {
-            const parking = day.stops[group.startIndex];
-            const place = parking?.placeId != null ? deps.placeOf(parking) : null;
-            return place?.loop && Array.isArray(place.loop.keys) ? place : null;
-        };
-        const groups = loopGroupsOfDay(day).filter((group) => group.explicit && loopPlace(group));
-        const withKeys = (place, list) => ({ id: place.id, loop: list.length ? { ...place.loop, keys: list } : null });
+        // Boucles déclarées et automatiques des lieux parkings : une boucle
+        // automatique touchée est figée en boucle déclarée (loopEntryOf).
+        const entryOf = new Map();
+        const groups = loopGroupsOfDay(day).filter((group) => {
+            const entry = loopEntryOf(day, group);
+            if (entry) entryOf.set(group, entry);
+            return !!entry;
+        });
+        const loopPlace = (group) => entryOf.get(group);
+        const withKeys = (entry, list) => ({ id: entry.place.id, loop: list.length ? { ...entry.loop, keys: list } : null });
         const moveTo = (at) => {
             const out = keys.filter((k) => k !== key);
             out.splice(at, 0, key);
@@ -1247,7 +1313,10 @@ export function createStopsPanel(deps) {
                 const [below] = out.splice(last + 1, 1);
                 out.splice(first, 0, below);
             }
-            return { keys: out, loops: [] };
+            // Boucle automatique : figée, sinon l'heuristique recomposerait
+            // le bloc autour de l'étape franchie.
+            const entry = loopPlace(headed);
+            return { keys: out, loops: entry.auto ? [withKeys(entry, entry.loop.keys)] : [] };
         }
 
         const own = groups.find((group) => group.keys.includes(key));
@@ -1255,6 +1324,9 @@ export function createStopsPanel(deps) {
             const place = loopPlace(own);
             const rest = place.loop.keys.filter((k) => k !== key);
             const pos = own.keys.indexOf(key);
+            // Dernière membre d'une boucle automatique : une boucle vide
+            // n'impose rien, l'étape passe simplement sa voisine.
+            if (place.auto && !rest.length) return plain();
             if (delta > 0 && pos === own.keys.length - 1) return { keys, loops: [withKeys(place, rest)] };
             if (delta < 0 && pos === 0) {
                 const out = swap();
@@ -1273,7 +1345,9 @@ export function createStopsPanel(deps) {
                 }
                 const block = new Set([group.parkingKey, ...group.keys]);
                 const last = Math.max(...keys.map((k, i) => (block.has(k) ? i : -1)));
-                return { keys: moveTo(last), loops: [] };
+                // Posée juste sous une boucle automatique : figée, sinon
+                // l'heuristique l'y ferait entrer si le trajet est court.
+                return { keys: moveTo(last), loops: place.auto ? [withKeys(place, place.loop.keys)] : [] };
             }
         } else {
             const group = groups.find((item) => item.keys[item.keys.length - 1] === keys[from - 1]);

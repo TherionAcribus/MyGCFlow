@@ -928,7 +928,13 @@ Autres repères :
   flèches d'une SÉLECTION (`selectionShift`) restent un échange de rangs
   ignorant les boucles. En spec, vider la sélection (Échap dans la liste)
   après `createExplicitLoop`, sinon les flèches des membres sont celles
-  de la sélection.
+  de la sélection. Une boucle AUTOMATIQUE d'un lieu parking touchée par un
+  geste (dépôt ou flèche) est figée en boucle déclarée (`loopEntryOf`) —
+  `place.loop` passe de null à `{keys, back: true, mode}` ; un spec qui
+  pose un parking spontané puis glisse une cache doit s'y attendre. La
+  ligne du retour (`data-loop-role="return"`, sans poignée) reçoit le
+  dépôt : `dragTo` sur sa moitié haute/basse (`openAutomaticLoop` du
+  même spec).
   Apparence des étapes et du trait (`points.parcours_style`, thème) : un
   spec la règle par l'onglet Style ou en mémoire — rien à remettre ; relevés
   `style`, `stopStyles` (numéro, couleur, rayon de chaque pastille ;

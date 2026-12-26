@@ -311,3 +311,92 @@ test('flèches : entrer dans une boucle, en sortir, déplacer le bloc par son pa
   await expect.poll(loopKeys).toEqual(['GCPAR01', 'GCPAR02']);
   expect(errors).toEqual([]);
 });
+
+// Boucle automatique (parking posé, aucune association) : l'heuristique
+// des distances décidait seule de sa composition — une cache lâchée entre
+// le parking et son retour en ressortait. Le geste la fige en boucle
+// déclarée. Le retour au parking reçoit aussi le dépôt : sa moitié haute
+// est dans la boucle, sa moitié basse après (avant, la cache partait en
+// fin de journée).
+async function openAutomaticLoop(page, request) {
+  const response = await request.post(`/api/parcours/${parcours.id}/places`, {
+    data: {
+      kind: 'place', name: 'Parking spontané', lat: 45.8990, lon: 6.1180,
+      date: '2025-07-12', category: 'parking',
+    },
+  });
+  expect(response.status()).toBe(201);
+  const state = await openReady(page);
+  await showStopsView(page);
+  const place = state.places.find((p) => p.category === 'parking');
+  expect(place.loop).toBeNull();
+  const placeKey = `place:${place.id}`;
+  const keys = state.days[0].keys;
+  const back = `${placeKey}:back`;
+  const members = keys.slice(keys.indexOf(placeKey) + 1, keys.indexOf(back));
+  expect(members.length).toBeGreaterThan(0);
+  expect(members).not.toContain('GCPAR03');
+  return { state, place, placeKey, back, members };
+}
+
+test('boucle automatique : déposer sur le retour y fait entrer la cache, sous le retour l’en sort', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const { place, placeKey, back, members } = await openAutomaticLoop(page, request);
+  const loopOf = async () => (await snapshot(page)).places.find((p) => p.id === place.id).loop;
+  const dayKeys = async () => (await snapshot(page)).days[0].keys;
+  const dropOnReturn = async (y) => {
+    await row(page, 'GCPAR03').hover();
+    const box = await row(page, back).boundingBox();
+    await row(page, 'GCPAR03').locator('.parcours-stop-grip')
+      .dragTo(row(page, back), { targetPosition: { x: 20, y: y === 'top' ? 2 : box.height - 2 } });
+  };
+
+  // Moitié haute du retour : dernière membre, la boucle devient déclarée.
+  await dropOnReturn('top');
+  await expect.poll(async () => (await loopOf())?.keys).toEqual([...members, 'GCPAR03']);
+  const inside = await dayKeys();
+  expect(inside.indexOf('GCPAR03')).toBe(inside.indexOf(back) - 1);
+  await expect(row(page, placeKey)).toHaveAttribute('data-loop-explicit', 'true');
+  await expect(row(page, 'GCPAR03')).toHaveClass(/is-loop-member/);
+
+  // Moitié basse du retour : juste après la boucle, hors d'elle.
+  await dropOnReturn('bottom');
+  await expect.poll(async () => (await loopOf())?.keys).toEqual(members);
+  const outside = await dayKeys();
+  expect(outside.indexOf('GCPAR03')).toBe(outside.indexOf(back) + 1);
+  await expect(row(page, 'GCPAR03')).not.toHaveClass(/is-loop-member/);
+
+  // Annuler deux fois : la boucle redevient automatique.
+  await page.locator('#btnParcoursUndo').click();
+  await expect.poll(async () => (await loopOf())?.keys).toEqual([...members, 'GCPAR03']);
+  await page.locator('#btnParcoursUndo').click();
+  await expect.poll(loopOf).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('boucle automatique : les flèches la font entrer et sortir comme une déclarée', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const { state, place, placeKey, back, members } = await openAutomaticLoop(page, request);
+  const loopOf = async () => (await snapshot(page)).places.find((p) => p.id === place.id).loop;
+  const dayKeys = async () => (await snapshot(page)).days[0].keys;
+  const arrow = async (key, direction) => {
+    await row(page, key).hover();
+    const button = row(page, key).locator(`.parcours-stop-${direction}`);
+    await expect(button).toBeEnabled();
+    await button.click();
+  };
+  const keys = state.days[0].keys;
+  // GCPAR03 juste au-dessus du parking dans la fixture.
+  expect(keys.indexOf('GCPAR03')).toBe(keys.indexOf(placeKey) - 1);
+
+  await arrow('GCPAR03', 'down');
+  await expect.poll(async () => (await loopOf())?.keys).toEqual([...members, 'GCPAR03']);
+  await expect.poll(async () => (await dayKeys()).indexOf('GCPAR03')).toBe(keys.indexOf(placeKey));
+  await expect(row(page, placeKey)).toHaveAttribute('data-loop-explicit', 'true');
+
+  await arrow('GCPAR03', 'up');
+  await expect.poll(async () => (await loopOf())?.keys).toEqual(members);
+  await expect.poll(dayKeys).toEqual(keys);
+  expect(back).toBeTruthy();
+  expect(errors).toEqual([]);
+});
