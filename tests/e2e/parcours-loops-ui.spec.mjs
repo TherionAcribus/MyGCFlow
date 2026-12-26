@@ -99,12 +99,75 @@ test('en-tête « 2 caches », filet, pied de boucle et repli', async ({ page })
   await expect(page.locator(`.is-loop-leg[data-loop-key="${placeKey}"]`)).toHaveCount(3);
   expect(state.days[0].keys).toContain(`${placeKey}:back`);
 
+  // Compteur de journée : les étapes comptées seules (numérotées), comme
+  // le résumé du parcours — 5 lignes (3 caches + parking + retour) pour
+  // 3 étapes.
+  await expect(page.locator('.parcours-day[data-date="2025-07-12"] .parcours-day-count')).toHaveText('3 étapes');
+
   await head.locator('.parcours-loop-toggle').click();
   await expect(head).toBeVisible();
   await expect(page.locator('.is-loop-member').first()).toBeHidden();
   await expect(page.locator('.is-loop-return')).toBeHidden();
   await expect(page.locator(`.is-loop-leg[data-loop-key="${placeKey}"]`).first()).toBeHidden();
   await expect(head.locator('.parcours-loop-toggle')).toHaveAttribute('aria-expanded', 'false');
+  expect(errors).toEqual([]);
+});
+
+// Compteur de journée au plus inflationniste : une base posée pour toutes
+// les journées ouvre et ferme chaque jour (deux passages dérivés), la
+// boucle ajoute le parking et son retour — 7 lignes le samedi pour 3
+// étapes comptées. Deux métriques, alignées sur le résumé de chaque vue :
+// en vue normale les étapes comptées (numérotées), en vue filtrée les
+// lignes affichées — une recherche qui ne montre que des lieux ou des
+// bases compte ces lignes, et la somme des compteurs de journée égale le
+// « k » du résumé « k étapes sur n ».
+test('compteur de journée : étapes comptées en vue normale, lignes affichées en vue filtrée', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const response = await request.post(`/api/parcours/${parcours.id}/places`, {
+    data: { kind: 'base', name: 'Hôtel du lac', lat: 45.905, lon: 6.125, category: 'lodging', date: null },
+  });
+  expect(response.status()).toBe(201);
+  const { state, placeKey } = await createExplicitLoop(page);
+  const base = state.places.find((p) => p.kind === 'base');
+  expect(base).toBeTruthy();
+  const dayCount = (date) => page.locator(`.parcours-day[data-date="${date}"] .parcours-day-count`);
+
+  // La base sert le départ et le retour de chaque journée.
+  expect(state.days[0].keys[0]).toBe(`place:${base.id}:2025-07-12:start`);
+  expect(state.days[0].keys.at(-1)).toBe(`place:${base.id}:2025-07-12:end`);
+  // 7 lignes (base ×2, 3 caches, parking, retour) pour 3 étapes comptées ;
+  // 4 lignes le dimanche pour 2 étapes.
+  await expect(page.locator('.parcours-day[data-date="2025-07-12"] .parcours-stop')).toHaveCount(7);
+  await expect(dayCount('2025-07-12')).toHaveText('3 étapes');
+  await expect(dayCount('2025-07-13')).toHaveText('2 étapes');
+
+  // Vue filtrée : le compteur suit les lignes affichées, comme le résumé
+  // « k étapes sur n ». « GCPAR0 » ne montre que des caches — lignes et
+  // étapes comptées se confondent, les compteurs sont inchangés.
+  const search = page.locator('#parcoursStopsSearch');
+  await search.fill('GCPAR0');
+  await expect(dayCount('2025-07-12')).toHaveText('3 étapes');
+  await expect(dayCount('2025-07-13')).toHaveText('2 étapes');
+  // « GCPAR01 » : une seule étape comptée visible, au singulier.
+  await search.fill('GCPAR01');
+  await expect(dayCount('2025-07-12')).toHaveText('1 étape');
+  // « place » ne correspond qu'aux clés des lignes lieu et base : le
+  // compteur les compte désormais — 4 lignes le samedi (base départ et
+  // retour, parking de boucle et son retour), 2 le dimanche (base départ
+  // et retour, sans parking ce jour-là).
+  await search.fill('place');
+  await expect(row(page, placeKey)).toBeVisible();
+  await expect(dayCount('2025-07-12')).toHaveText('4 étapes');
+  await expect(dayCount('2025-07-13')).toHaveText('2 étapes');
+  // Cohérence interne de la vue filtrée : la somme des compteurs de
+  // journée égale le « k » du résumé.
+  const summaryText = await page.locator('#parcoursSummary').textContent();
+  const matched = Number(summaryText.match(/^(\d+) étapes? sur /)?.[1]);
+  const counters = await page.locator('.parcours-day-count').allTextContents();
+  const sum = counters.reduce((total, label) => total + Number(label.match(/^(\d+) étape/)?.[1] || 0), 0);
+  expect(sum).toBe(matched);
+  await search.fill('');
+  await expect(dayCount('2025-07-12')).toHaveText('3 étapes');
   expect(errors).toEqual([]);
 });
 

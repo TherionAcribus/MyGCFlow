@@ -295,7 +295,12 @@ jargon redondant avec le « ≈ » : elle s'explique dans le panneau
 d'ajustement, ligne « Heure » (`.parcours-edit-reason`, étapes non ancrées
 seulement), là où l'heure s'épingle. L'en-tête de journée
 (« Samedi 12 juillet 2025 », majuscule au premier mot seulement, compte
-d'étapes au singulier comme au pluriel) est plus grand que les étapes et
+d'étapes au singulier comme au pluriel — en vue normale, les étapes
+comptées, celles qui portent un numéro : ni lieux, ni bases, ni retours
+au parking, comme le résumé du parcours ; en vue filtrée, les lignes
+affichées, lieux et bases compris, comme le résumé filtré « k étapes
+sur n » dont la somme des compteurs de journée égale le « k ») est plus
+grand que les étapes et
 souligné. Les actions d'une ligne (lire depuis ici, monter, descendre,
 poignée) vivent dans un conteneur `.parcours-stop-actions` superposé au
 bout de la ligne, hors du flux : le texte prend toute la largeur au repos.

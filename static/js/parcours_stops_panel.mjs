@@ -884,9 +884,17 @@ export function createStopsPanel(deps) {
             title.prepend(dot);
         }
         // Le nombre d'étapes reste lisible quand la journée est repliée.
+        // Métrique en vue normale, celle du résumé du parcours : les
+        // étapes comptées, celles qui portent un numéro (isCountedStop) —
+        // ni lieux, ni bases, ni retours au parking ; les exclues vivent
+        // hors de day.stops. En vue filtrée, le compteur suit la même
+        // métrique que le résumé « k étapes sur n » : les lignes
+        // affichées, lieux et bases compris — c'est un compte de
+        // résultats de recherche, et la somme des compteurs de journée
+        // égale le « k » du résumé.
         const count = document.createElement('span');
         count.className = 'small text-muted parcours-day-count';
-        count.textContent = stopsCountText(filtered ? stops.length : day.stops.length);
+        count.textContent = stopsCountText(filtered ? stops.length : stops.filter(isCountedStop).length);
         header.append(toggle, title, count);
         if (deps.playFromDay && day.stops.length > 0) {
             const play = button('btn btn-link btn-sm p-0 parcours-day-play', 'ti-player-play',
