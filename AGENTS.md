@@ -1036,12 +1036,26 @@ Autres repères :
   l'écrivain ; `session.get_bind()` car `session.bind` peut être `None`) —
   les jours retournés sont partagés, ne pas les modifier. La liste des
   étapes pose `content-visibility: auto` sur `.parcours-day` : les journées
-  hors écran ne sont pas rendues. Piège : `render()` rebâtit toute la liste,
-  et une journée NEUVE perd la taille mémorisée de l'ancienne (480 px
-  provisoires) — la liste sautait vers le haut à chaque modification. Le
-  rendu reporte la hauteur de chaque journée sur sa remplaçante
-  (`dayHeights` → `contain-intrinsic-size` en ligne) et ancre une ligne
-  visible à sa position d'écran (`captureScrollAnchor` /
+  hors écran ne sont pas rendues. Quand une journée atteint
+  `LARGE_DAY_STOP_THRESHOLD` (100 lignes d'étapes rendues, exclues
+  comprises), `renderDay` ajoute `.parcours-day--large` et
+  ui_improvements.css descend le saut aux lignes `.parcours-stop` /
+  `.parcours-leg` : une journée de power trail intersecte presque toujours
+  l'écran, la granularité journée n'y saute donc plus rien. En dessous du
+  seuil, les lignes gardent le rendu ordinaire. Exclusions volontaires :
+  tête de boucle (actions/menu), ligne portant `data-drop-label` (badge « n
+  étapes » absolu qui déborde) et trajet ouvert ; les panneaux
+  `.parcours-stop-edit` sont des siblings et ne sont jamais visés. Spec
+  dédiée : `parcours-large-day.spec.mjs` (frontière 100/99, défilement,
+  panneau, repli, repère de dépôt et exclusions). Piège de peinture :
+  `content-visibility` impose une containment permanente, même
+  sur une ligne rendue — un descendant peint hors de sa boîte serait rogné
+  (le menu de boucle est déplacé sous `<body>` à l'ouverture). `render()`
+  rebâtit toute la liste ; une journée NEUVE perd la taille mémorisée de
+  l'ancienne (480 px provisoires) — la liste sautait vers le haut à chaque
+  modification. Le rendu reporte la hauteur de chaque journée sur sa
+  remplaçante (`dayHeights` → `contain-intrinsic-size` en ligne) et ancre
+  une ligne visible à sa position d'écran (`captureScrollAnchor` /
   `restoreScrollAnchor` ; la ligne focalisée est suivie si son contrôle
   survit, « Monter »), focus rendu en `preventScroll`. Spec :
   `parcours-stops-scroll.spec.mjs` (clics par `element.click()` : le clic

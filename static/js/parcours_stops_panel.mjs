@@ -74,6 +74,11 @@ const FOCUSABLE_CLASSES = [
 const LEG_ICONS = Object.freeze({ walk: 'ti-walk', bike: 'ti-bike', car: 'ti-car', plane: 'ti-plane', straight: 'ti-plane' });
 // Choix proposés pour un trajet : '' = automatique.
 const LEG_CHOICES = Object.freeze(['', 'walk', 'bike', 'car', 'straight']);
+// À partir de ce nombre de lignes d'étapes rendues dans une journée, le
+// saut de rendu descend de la journée aux lignes elles-mêmes (classe
+// `parcours-day--large`, ui_improvements.css). En dessous, les petites
+// journées gardent exactement le rendu ordinaire.
+const LARGE_DAY_STOP_THRESHOLD = 100;
 // État du calcul d'itinéraire d'un trajet routable. Les lignes droites
 // voulues (mode imposé, longue distance, point `line`) n'entrent pas dans
 // ces états : elles ne sont ni une erreur ni un calcul en attente.
@@ -1340,6 +1345,13 @@ export function createStopsPanel(deps) {
         const section = document.createElement('section');
         const collapsed = collapsedDays.has(day.date) && !filtered;
         section.className = 'parcours-day mb-3';
+        // Le comptage suit les lignes effectivement rendues (étapes exclues
+        // comprises) : une recherche qui ne laisse que quelques résultats
+        // n'active pas le mécanisme, et la classe est recalculée à chaque
+        // reconstruction de la journée.
+        if (stops.length + excluded.length >= LARGE_DAY_STOP_THRESHOLD) {
+            section.classList.add('parcours-day--large');
+        }
         if (collapsed) section.classList.add('is-collapsed');
         section.dataset.date = day.date;
         // Taille provisoire = celle de la journée qu'elle remplace (voir

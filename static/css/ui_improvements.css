@@ -4819,6 +4819,32 @@ body[data-mode="parcours"] .rhythm-rate-field {
     contain-intrinsic-size: auto 480px;
 }
 
+/* Dans une journée très longue, la granularité « journée » ne suffit plus :
+   elle intersecte presque toujours l'écran et tous ses descendants sont mis
+   en page. `.parcours-day--large` (à partir de LARGE_DAY_STOP_THRESHOLD dans
+   parcours_stops_panel.mjs) descend donc le saut de rendu aux lignes. Les
+   tailles provisoires viennent du banc de 400 étapes en une journée
+   (50 px par étape, 17,6 px par trajet) ; le mot-clé `auto` remplace cette
+   estimation par la taille réelle dès qu'une ligne a été rendue.
+   Exclusions volontaires : la tête de boucle (ses actions et son menu ne
+   doivent jamais dépendre de la containment de peinture), la ligne qui porte
+   le compteur de dépôt groupé (pseudo-élément absolu débordant de la boîte)
+   et un trajet ouvert (ses réglages sont de gros enfants rares, dans la
+   ligne elle-même). Les panneaux d'étape sont des siblings `.parcours-stop-edit` :
+   ils ne sont de toute façon pas visés. Rappel : `content-visibility: auto`
+   impose une containment de peinture permanente, même quand la ligne est
+   rendue — tout descendant peint hors de la boîte serait rogné. Le liseré
+   de dépôt, lui, est la `box-shadow` de la ligne elle-même : ce n'est pas
+   un descendant et il reste peint. */
+.parcours-day--large .parcours-stop:not(.is-loop-head):not([data-drop-label]) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 50px;
+}
+.parcours-day--large .parcours-leg:not(.is-open) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 17.6px;
+}
+
 /* Chevron de repli d'une journée : couché quand elle est repliée. */
 .parcours-day-toggle {
     color: var(--tblr-secondary, #6c7a91);
