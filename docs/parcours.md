@@ -1442,6 +1442,9 @@ Dans l'onglet Données :
     grisée si aucune n'en a). Mêmes clés `leg:<départ>><arrivée>` que la
     ligne de trajet ; un ancien `legMode` posé sur l'étape de départ est
     converti au passage ;
+  - **« Inverser »** : intervertit les positions des étapes sélectionnées
+    dans chaque journée, fragment par fragment (voir « Inverser l'ordre »
+    ci-dessous) — actif seulement si une journée au moins en compte deux ;
   - **« Exclure »** (étapes comptées hors lieux), « Tout sélectionner (n) »
     quand la vue en montre plus, « Désélectionner ».
   Les **flèches** et la **poignée** d'une étape sélectionnée (sélection
@@ -1493,9 +1496,10 @@ mixtes — une entrée composite `{ overrides, loops?, placeEdits? }` quand
 l'ordre des étapes, les boucles et les journées des lieux bougent
 ensemble (« Déplacer vers… », glisser-déposer groupé, liste « Journée »
 du panneau d'une géocache ajoutée à la main). Sont couverts :
-- les **gestes d'ordre** : flèches, glisser-déposer, retour à l'ordre
-  automatique, réinitialisation — l'état d'avant est rejoué comme des
-  patches (répartition des retouches de trajets comprise) ;
+- les **gestes d'ordre** : flèches, glisser-déposer, inversions de journée
+  ou de sélection, retour à l'ordre automatique, réinitialisation — l'état
+  d'avant est rejoué comme des patches (répartition des retouches de
+  trajets comprise) ;
 - les **ajustements d'étape** : heure épinglée, journée, exclusion,
   durée de visite, position déplacée sur la carte, mode et points de
   passage des trajets — même mécanique, ce sont tous des overrides ;
@@ -1680,6 +1684,42 @@ Ce que la reconstruction en fait (`applyAdjustments`, puis
 | lieu (`place`) | Une étape de plus dans sa journée, à son heure si elle en a une (raison `pinned`), sinon au moindre détour ; visite de 30 min ; jamais comptée (`index` null, `{etapes}`, résumé) |
 | parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance — « en ligne droite » imposé est un choix de dessin, jugé au mode de la distance comme pour la durée ; avant le 2026-12-07, les quelques mètres du parking à la première cache tracés en ligne droite passaient pour un départ en voiture et la boucle ne s'ouvrait jamais), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`). Un parking dont le lieu porte une **boucle explicite** (`loop`) échappe à cette heuristique : voir « Boucle explicite d'un parking » ci-dessous |
 | base (`base`) | Départ et retour de chaque journée qui a des étapes (clés `place:<id>:<date>:start` / `:end`, visite 0) ; une base datée sert sa seule journée ou, `endDate` posé (migration v44), chaque journée de la plage `[date, endDate]` — comme si la même base était posée sur chacune de ces journées. Elle oriente l'ordre géographique de la journée. Son `role` restreint l'extrémité servie : `start` (départ seul), `end` (retour seul) ou `both`. Dans chaque portée, la dernière base posée gagne son rôle ; pour chaque extrémité, la reconstruction prend le rôle précis daté, puis le `both` daté, puis le rôle précis de toutes les journées, puis le `both` global |
+
+**Inverser l'ordre** (2026-12-27) : deux gestes utilisent le même mécanisme
+d'inversion de positions (`reverseKeysSubset`, `parcours_reverse.mjs`) —
+les positions occupées sont conservées et reçoivent les clés choisies en
+ordre inverse. Comme les flèches et le glisser-déposer, ils écrivent des
+rangs manuels : la journée passe en « ordre manuel », et « Ordre
+automatique » reste le moyen de retrouver l'ordre reconstruit.
+- **Inverser l'ordre de la journée** : petit bouton de l'en-tête de
+  journée (icône `ti-arrows-up-down`), présent dès qu'au moins deux étapes
+  classables s'y trouvent et masqué comme les autres gestes d'ordre en vue
+  filtrée. L'inversion est plate sur toutes les clés non dérivées de la
+  journée, en un seul `reorderDay` — donc un seul Annuler. Les passages de
+  base et retours au parking sont recalculés ; surtout, les rôles des
+  bases `start`/`end` ne sont pas échangés : inverser une journée inverse
+  le parcours des étapes, pas l'hébergement de départ ou de retour, que
+  l'utilisateur peut éditer séparément. Une double inversion redonne
+  l'ordre visible initial, mais laisse la journée en ordre manuel (sauf
+  passage par Annuler ou « Ordre automatique ») ;
+- **Inverser** dans la barre de sélection : les positions des étapes
+  sélectionnées sont interverties **dans chaque journée qui en contient
+  au moins deux**, fragment par fragment — une sélection étalée sur
+  plusieurs journées n'en déplace jamais une étape de l'une à l'autre, et
+  un fragment d'une seule étape est ignoré. Les étapes non classables ne
+  participent pas. Toutes les journées touchées partent dans le même
+  `PATCH /overrides` : un seul Annuler défait l'ensemble. Le bouton est
+  inactif tant qu'aucune journée ne compte deux étapes sélectionnées, et
+  pendant la lecture.
+
+Les boucles explicites n'ont aucun traitement particulier dans ces gestes :
+`enforceLoopBlocks` ordonne les membres selon leurs rangs (et non selon
+l'ordre déclaré de `loop.keys`), puis reforme le bloc à la position du
+premier membre, parking en tête. L'inversion plate inverse donc
+naturellement leur sens de parcours et repositionne leur bloc ; `loop.keys`
+n'est pas réécrit. Le menu de la tête de boucle garde son entrée
+« Inverser le sens de la boucle », qui n'intervertit que les positions des
+membres sans déplacer les autres étapes de la journée.
 
 **Boucle explicite d'un parking** (lot 2 des parkings, migration v43 —
 colonne `loop` de `parcours_place`) : quand l'allure de la journée ne

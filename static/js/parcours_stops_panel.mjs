@@ -50,6 +50,7 @@ import {
     visitMinutes,
 } from './parcours_reconstruct.mjs';
 import { pathLengthKm, travelModeOf } from './parcours_timeline.mjs';
+import { reverseKeysSubset } from './parcours_reverse.mjs';
 import { MANUAL_CACHE_TYPES } from './parcours_place_form.mjs';
 import { formatLatLon, parseLatLon } from './coords_parse.mjs';
 import { groundDistanceKm } from './travel_trail.mjs';
@@ -161,7 +162,7 @@ function fillDayDiagnostic(box, day) {
 //          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
 //          legViaOf, startLegDraw, plannedLegOf, setSelectedStops,
 //          routeLegState, routeBusy, recomputeLegRoute, setPickedLeg,
-//          openLoopPanel }
+//          openLoopPanel, playbackRunning }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -221,6 +222,25 @@ export function createStopsPanel(deps) {
 
     function hasAdjustments() {
         return (s().inputs?.overrides?.length || 0) > 0;
+    }
+
+    // Verrou de lecture sans effet de bord : `adjustmentsLocked()` affiche
+    // aussi le toast d'explication, ce qui n'a pas de sens pendant un rendu.
+    function playbackLocked() {
+        return deps.playbackRunning?.() === true;
+    }
+
+    // Les boutons d'inversion vivent dans des rendus qui ne sont pas refaits
+    // au départ ni à la fin d'une lecture : leur état désactivé est donc
+    // resynchronisé en place par markPlaying. Le bouton de sélection garde
+    // son autre cause de grisé dans data-reverse-ready.
+    function syncReverseButtonsDisabled() {
+        const locked = playbackLocked();
+        for (const btn of el('parcoursStops')?.querySelectorAll('.parcours-day-reverse') || []) {
+            btn.disabled = locked;
+        }
+        const bulkReverse = el('parcoursStopsBulk')?.querySelector('.parcours-bulk-reverse');
+        if (bulkReverse) bulkReverse.disabled = locked || bulkReverse.dataset.reverseReady !== 'true';
     }
 
     // « Masquer les trajets courts » (menu « ⋯ » de la barre d'outils) :
@@ -1176,9 +1196,12 @@ export function createStopsPanel(deps) {
         const dates = new Set(chosen.map(({ day }) => day.date));
         const withArrival = chosen.filter((entry) => arrivalFrom(entry)).length;
         const excludable = chosen.filter(({ stop }) => isExcludable(stop)).length;
+        const reverseCounts = new Map();
+        for (const { day } of chosen) reverseCounts.set(day.date, (reverseCounts.get(day.date) || 0) + 1);
+        const reversible = [...reverseCounts.values()].some((count) => count >= 2);
         const allCount = selectAllKeys().length;
         const signature = JSON.stringify([chosen.map(({ stop }) => stop.key), [...dates],
-            days.map((day) => day.date), withArrival, excludable, allCount, locked]);
+            days.map((day) => day.date), withArrival, excludable, reversible, allCount, locked]);
         box.hidden = false;
         if (signature === bulkSignature) return;
         bulkSignature = signature;
@@ -1243,6 +1266,19 @@ export function createStopsPanel(deps) {
             if (mode !== '__') setSelectionLegMode(mode === 'auto' ? null : mode);
         });
         controls.push(modeSelect);
+
+        // Inversion fragment par fragment : au moins deux étapes choisies
+        // dans une même journée. Une sélection étalée ne déplace jamais une
+        // étape d'une journée à l'autre.
+        const reverseTitle = reversible
+            ? t('Inverser l’ordre des étapes sélectionnées dans chaque journée')
+            : t('Inverser l’ordre : sélectionnez au moins deux étapes d’une même journée');
+        const reverse = button('btn btn-sm btn-outline-primary parcours-bulk-reverse', 'ti-arrows-up-down',
+            reverseTitle, { text: t('Inverser') });
+        reverse.dataset.reverseReady = String(reversible);
+        reverse.disabled = locked || !reversible;
+        reverse.addEventListener('click', reverseSelection);
+        controls.push(reverse);
 
         // Associer à un parking (boucle explicite) : il faut au moins une
         // étape comptée, et toutes les étapes comptées de la sélection dans
@@ -1414,6 +1450,18 @@ export function createStopsPanel(deps) {
                 t('Lire depuis cette journée'));
             play.addEventListener('click', () => deps.playFromDay(day));
             header.append(play);
+        }
+        // Réordonnancement masqué en vue filtrée, comme les flèches et les
+        // poignées : l'inversion porte sur la journée complète, pas sur les
+        // seules lignes trouvées.
+        if (!filtered && movableKeysOf(day).length >= 2) {
+            const reverse = button('btn btn-link btn-sm p-0 parcours-day-reverse', 'ti-arrows-up-down',
+                t('Inverser l’ordre de la journée'));
+            reverse.disabled = playbackLocked();
+            reverse.addEventListener('click', () => {
+                if (!deps.adjustmentsLocked()) reverseDay(day);
+            });
+            header.append(reverse);
         }
         if (day.manual) {
             const badge = document.createElement('span');
@@ -1994,6 +2042,26 @@ export function createStopsPanel(deps) {
         return true;
     }
 
+    // Inversion de la sélection, fragment par fragment : les clés choisies
+    // échangent leurs positions à l'intérieur de leur journée, sans jamais
+    // traverser une frontière de journée. Toutes les journées touchées sont
+    // écrites dans le même PATCH — un seul Annuler, comme selectionShift.
+    function reverseSelectionPatches() {
+        const patches = [];
+        for (const day of s().ordered?.days || []) {
+            const keys = movableKeysOf(day);
+            if (keys.filter((key) => selectedKeys.has(key)).length < 2) continue;
+            const reversed = reverseKeysSubset(keys, selectedKeys);
+            if (!sameKeys(keys, reversed)) patches.push(...reversed.map((key, rank) => ({ key, rank })));
+        }
+        return patches;
+    }
+
+    function reverseSelection() {
+        const patches = reverseSelectionPatches();
+        if (patches.length) deps.saveOverrides(patches);
+    }
+
     function cancelDrag() {
         clearDropMark();
         for (const row of el('parcoursStops')?.querySelectorAll('.parcours-stop.is-dragging') || []) {
@@ -2268,19 +2336,34 @@ export function createStopsPanel(deps) {
         return wrap;
     }
 
+    // Clés réordonnables d'une journée : les étapes dérivées (passages de
+    // base, retours au parking) sont recalculées et ne portent pas de rang.
+    function movableKeysOf(day) {
+        return day.stops.filter((item) => !isDerivedStop(item)).map((item) => item.key);
+    }
+
+    function sameKeys(a, b) {
+        return a.length === b.length && a.every((key, index) => key === b[index]);
+    }
+
     // Inversion exactement par le mécanisme du glisser-déposer : la liste des
     // étapes classables de la journée est réécrite, et `reorderDay` pose un
     // rang manuel sur chacune. Seules les positions des membres sont
     // interverties ; le parking garde sa place d'ouverture du bloc.
     function reverseLoop(day, group) {
-        const keys = day.stops.filter((item) => !isDerivedStop(item)).map((item) => item.key);
-        const positions = group.keys.map((key) => keys.indexOf(key))
-            .filter((index) => index >= 0)
-            .sort((a, b) => a - b);
-        if (positions.length < 2) return;
-        const reversed = positions.map((index) => keys[index]).reverse();
-        positions.forEach((index, i) => { keys[index] = reversed[i]; });
-        deps.reorderDay(keys);
+        const keys = movableKeysOf(day);
+        const reversed = reverseKeysSubset(keys, group.keys);
+        if (sameKeys(keys, reversed)) return;
+        deps.reorderDay(reversed);
+    }
+
+    // Inversion plate de toute la journée : les blocs de boucles sont
+    // reformés par la reconstruction selon les nouveaux rangs, ce qui inverse
+    // naturellement leur sens de parcours sans toucher à `loop.keys`.
+    function reverseDay(day) {
+        const keys = movableKeysOf(day);
+        if (keys.length < 2) return;
+        deps.reorderDay(reverseKeysSubset(keys, keys));
     }
 
     // Repli d'une boucle sans reconstruire la liste : mêmes lignes masquées
@@ -3292,6 +3375,10 @@ export function createStopsPanel(deps) {
     // changement d'étape. Une journée repliée reste repliée (ligne masquée,
     // rien à faire défiler).
     function markPlaying(key) {
+        // Départ et fin de lecture passent par ce crochet même quand l'étape
+        // affichée ne change pas : c'est le signal qui grise/dégrise les
+        // inversions sans reconstruire la liste.
+        syncReverseButtonsDisabled();
         if (key === playingKey) return;
         playingKey = key;
         const box = el('parcoursStops');

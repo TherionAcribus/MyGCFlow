@@ -2071,6 +2071,9 @@ const stopsPanel = createStopsPanel({
     updatePlace,
     deletePlace,
     adjustmentsLocked,
+    // État de lecture sans le toast d'`adjustmentsLocked` : le panneau
+    // l'utilise pour griser des boutons pendant le rendu.
+    playbackRunning: () => clock.running,
     reorderDay,
     moveStop,
     moveStopToDay,

@@ -945,6 +945,20 @@ Autres repères :
   ligne du retour (`data-loop-role="return"`, sans poignée) reçoit le
   dépôt : `dragTo` sur sa moitié haute/basse (`openAutomaticLoop` du
   même spec).
+  Inversion de l'ordre (2026-12-27) : `reverseKeysSubset`
+  (parcours_reverse.mjs) est la mécanique unique — les positions occupées
+  sont conservées et reçoivent les clés choisies en ordre inverse.
+  `reverseLoop`, l'inversion de journée et celle de la sélection la
+  partagent. Ne pas réintroduire de cas particulier pour les boucles :
+  `enforceLoopBlocks` ordonne leurs membres selon les rangs, pas selon
+  `loop.keys`, donc une inversion plate inverse leur sens de parcours et
+  repositionne le bloc parking en tête. La sélection multi-journées
+  concatène les rangs de chaque fragment en UN `saveOverrides` (un seul
+  Annuler), sans déplacer d'étape d'une journée à l'autre ; une double
+  inversion rend l'ordre visible mais laisse les rangs manuels posés.
+  Pour le grisé pendant la lecture, ne pas appeler `adjustmentsLocked()`
+  au rendu (il affiche un toast) : le panneau reçoit `playbackRunning` et
+  resynchronise les boutons d'inversion dans `markPlaying`.
   Apparence des étapes et du trait (`points.parcours_style`, thème) : un
   spec la règle par l'onglet Style ou en mémoire — rien à remettre ; relevés
   `style`, `stopStyles` (numéro, couleur, rayon de chaque pastille ;
