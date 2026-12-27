@@ -907,7 +907,7 @@ le travail redondant dans la page :
 - **Détection des données périmées** (`GET /api/stats/data_revision`) : la
   page capture l'empreinte des données à chaque chargement ou actualisation
   réussis (`state.dataStamp`, un par chargement — chaîne opaque composée de
-  la mtime de la base, de la révision de la collection de logs, des
+  la révision du jeu « carte » (db_meta.py), de la révision de la collection de logs, des
   révisions des jeux Évolution et de la signature des zones, trivial à
   produire : aucune construction de payload). Au retour sur l'onglet
   (`visibilitychange`) et au focus de la fenêtre — les deux seuls

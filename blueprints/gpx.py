@@ -11,6 +11,7 @@ from pathlib import Path
 from flask import Blueprint, current_app, jsonify, request
 from flask_babel import gettext as _
 
+import db_meta
 import paths
 from bdd import (
     TASK_TYPE_IMPORT, NS_GPX, analyse, db_infos, extract_gpx_from_zip,
@@ -342,6 +343,11 @@ def import_commit():
 def clear_database():
     try:
         num_deleted = Geocache.query.delete()
+        # Même transaction que le vidage : la révision du jeu « carte »
+        # invalide le cache GeoJSON, et la base vidée n'a plus de date
+        # d'import à afficher.
+        db_meta.bump_data_revision(db.session)
+        db_meta.clear_geocaches_import(db.session)
         db.session.commit()
         try:
             path = paths.country_state_path()

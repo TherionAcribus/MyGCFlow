@@ -14,6 +14,7 @@ from collections import OrderedDict
 from flask import Blueprint, current_app, jsonify, make_response, request
 
 import dashboards_store
+import db_meta
 import dnf_geojson
 import evolution_store
 import lab_geojson
@@ -40,28 +41,30 @@ def stats_page():
 def _base_features():
     """Jeu de base de la page carte (trouvailles + étapes Lab), depuis le
     cache GeoJSON s'il est à jour, sinon reconstruit et remis en cache —
-    même chemin que la tâche `run_geojson_task`, sans progression."""
-    db_mtime = geojson_cache.get_database_mtime()
-    geojson_cache.invalidate_if_db_changed(db_mtime)
-    cached = geojson_cache.get_base_dataset_if_current(db_mtime)
+    même chemin que la tâche `run_geojson_task`, sans progression.
+
+    Renvoie aussi la révision du jeu « carte » (db_meta.py) : l'empreinte
+    servie au navigateur en dépend, comme le cache."""
+    revision = db_meta.data_revision(db.session)
+    cached = geojson_cache.get_base_dataset_if_current(revision)
     if cached:
-        return cached[0].get("features", []), db_mtime
+        return cached[0].get("features", []), revision
     geojson = create_geojson(
         db.session.query(Geocache), Geocache,
         extra_features=lab_geojson.build_lab_features(db.session))
     features = geojson.get("features", [])
-    geojson_cache.set_base_dataset(geojson, get_metadata_from_geojson(features), db_mtime)
-    return features, db_mtime
+    geojson_cache.set_base_dataset(geojson, get_metadata_from_geojson(features), revision)
+    return features, revision
 
 
-def _finds_digest(features, db_mtime):
-    return hashlib.sha1(repr((db_mtime, len(features))).encode('utf-8')).hexdigest()[:16]
+def _finds_digest(features, revision):
+    return hashlib.sha1(repr((revision, len(features))).encode('utf-8')).hexdigest()[:16]
 
 
 @statistics_bp.route('/api/stats/finds', methods=['GET'])
 def stats_finds_data():
-    features, db_mtime = _base_features()
-    digest = _finds_digest(features, db_mtime)
+    features, revision = _base_features()
+    digest = _finds_digest(features, revision)
     # Les ids de zones des colonnes zone_* dépendent aussi des données et des
     # règles de rattachement (zones.data_signature) : sans elles, un 304
     # gardait dans le navigateur des zones d'avant une mise à jour (les
@@ -82,18 +85,19 @@ def stats_finds_data():
 @statistics_bp.route('/api/stats/data_revision', methods=['GET'])
 def stats_data_revision():
     """Empreinte des données lues par la page, en une chaîne opaque que le
-    client compare sans la parser : mtime de la base geocaches (trouvailles),
-    révision de la collection de logs (dont DNF, caches posées et Mes poses
-    dérivent), révisions des jeux Évolution et signature des zones. Trivial à
-    produire : aucune construction de payload — la page la relève au retour
-    sur l'onglet pour proposer « Actualiser les données » quand elle diffère."""
+    client compare sans la parser : révision du jeu « carte » (trouvailles et
+    Labs — cf. db_meta.py), révision de la collection de logs (dont DNF,
+    caches posées et Mes poses dérivent), révisions des jeux Évolution et
+    signature des zones. Trivial à produire : aucune construction de payload —
+    la page la relève au retour sur l'onglet pour proposer « Actualiser les
+    données » quand elle diffère."""
     from .evolution import _db_path
-    db_mtime = geojson_cache.get_database_mtime() or 0
+    finds_rev = db_meta.data_revision(db.session)
     collection = log_store.get_collection(db.session)
     log_rev = collection.revision if collection else 0
     datasets = sorted(evolution_store.list_datasets(_db_path()), key=lambda d: d['id'])
     evo = ','.join(f"{d['id']}.{d['revision']}" for d in datasets)
-    rev = f"f{db_mtime}-l{log_rev}-e{evo}-z{zones.data_signature()}"
+    rev = f"f{finds_rev}-l{log_rev}-e{evo}-z{zones.data_signature()}"
     response = make_response(jsonify({'success': True, 'rev': rev}))
     response.headers['Cache-Control'] = 'no-store'
     return response
@@ -141,11 +145,11 @@ def stats_found_share():
         dataset = evolution_store.get_dataset(db_path, dataset_id)
     except evolution_store.EvolutionStoreError as exc:
         return _store_error(exc)
-    features, db_mtime = _base_features()
+    features, finds_rev = _base_features()
     # Archivées sans date : même sort que sur la carte Évolution et la page
     # Statistiques (préférence globale, dans l'ETag : la changer recalcule).
     undated = _undated_archives_mode()
-    etag = (f"share-{dataset['id']}-{dataset['revision']}-{_finds_digest(features, db_mtime)}"
+    etag = (f"share-{dataset['id']}-{dataset['revision']}-{_finds_digest(features, finds_rev)}"
             f"-{level}-{grid}-u{undated}-v{zone_share.FORMAT_VERSION}-z{zones.data_signature()}")
     if request.if_none_match.contains_weak(etag):
         response = make_response('', 304)

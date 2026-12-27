@@ -32,6 +32,7 @@ from pathlib import Path
 from flask import Blueprint, current_app, jsonify, request
 from flask_babel import force_locale, gettext as _
 
+import db_meta
 import lab_coords_provider
 import lab_formats as lf
 import lab_store
@@ -997,6 +998,7 @@ def resolve_discovery(local_uid):
             row.found_at_offset_minutes = None
         row.updated_at = lab_store._utcnow()
         collection.revision = (collection.revision or 0) + 1
+        db_meta.bump_data_revision(db.session)
         db.session.commit()
         _invalidate_after_mutation("labs_resolve")
 

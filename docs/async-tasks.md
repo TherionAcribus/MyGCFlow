@@ -98,6 +98,6 @@ Ces trois tâches lisent `status.cancel_requested` entre deux éléments
 - Les appels `/upload` et `/get_geojson_points` répondent en différé (`202`). Les clients doivent **obligatoirement** consommer `/tasks/<task_id>` (ou `/progressBar` pour l’import) pour obtenir l’issue et les données.
 
 ## Cache GeoJSON
-- `geojson_cache.py` maintient un cache mémoire du jeu GeoJSON complet, persisté dans `instance/geojson_data.json` avec une enveloppe de validation (version, empreinte des données de zones, horodatage de la base) dans `instance/geojson_envelope.json`.
+- `geojson_cache.py` maintient un cache mémoire du jeu GeoJSON complet, persisté dans `instance/geojson_data.json` avec une enveloppe de validation (version, empreinte des données de zones, révision du jeu « carte ») dans `instance/geojson_envelope.json`.
 - `run_geojson_task` sert la requête depuis ce cache ; s'il est manquant ou périmé, il régénère le GeoJSON complet. Le filtrage est intégralement côté client (`filterFeaturesClientSide` dans bdd.js) : il n'existe ni jeu filtré ni index de filtrage côté serveur.
-- Le cache est invalidé automatiquement après import GPX, vidage BDD et dès qu’un changement d’horodatage de `instance/geocaching.db` est détecté.
+- La validité du cache se lit sur la révision du jeu « carte » (compteur `data_revision` de la table `db_meta`, cf. db_meta.py), incrémentée dans la transaction de chaque mutation des géocaches ou des Labs — import GPX, vidage BDD, imports et corrections Labs. Une écriture sans rapport à la carte (parcours, logs, itinéraires) ne change pas la révision : le jeu n'est plus régénéré au retour sur la carte.

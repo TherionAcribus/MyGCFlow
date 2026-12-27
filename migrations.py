@@ -736,6 +736,18 @@ def _v45_empreinte_source_photos(db):
             conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN source_hash VARCHAR(16)")
 
 
+def _v46_table_meta(db):
+    # Métadonnées internes clé/valeur (db_meta.py) : révision du jeu
+    # « carte » — le cache GeoJSON ne dépend plus de la date de modification
+    # du fichier, que toute écriture sans rapport changeait — et date du
+    # dernier import « My Finds ». Idempotent, comme v2.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE IF NOT EXISTS db_meta ("
+            "key VARCHAR(64) PRIMARY KEY, value TEXT)"
+        )
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -782,6 +794,7 @@ MIGRATIONS = [
     (43, _v43_boucles_parkings_parcours),
     (44, _v44_plages_de_bases_parcours),
     (45, _v45_empreinte_source_photos),
+    (46, _v46_table_meta),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

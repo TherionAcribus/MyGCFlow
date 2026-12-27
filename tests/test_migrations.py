@@ -477,6 +477,29 @@ class SchemaMigrationTests(unittest.TestCase):
             migrations._v45_empreinte_source_photos(db)
         self.assertIn('source_hash', self._columns('parcours_photo'))
 
+    def test_database_gains_meta_table(self):
+        # Base v45 : la table clé/valeur des métadonnées internes (révision
+        # du jeu « carte », date du dernier import) n'existe pas. Une base
+        # neuve l'a par create_all : le test la retire pour rejouer la
+        # migration.
+        self._create_app()
+        self.assertIn('db_meta', self._tables())
+        with self._connect() as conn:
+            conn.execute("DROP TABLE db_meta")
+            conn.execute("PRAGMA user_version = 45")
+        self.assertNotIn('db_meta', self._tables())
+
+        app = self._create_app()
+
+        self.assertIn('db_meta', self._tables())
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
+        # Idempotent : rejouer la migration ne casse rien.
+        with app.app_context():
+            migrations._v46_table_meta(db)
+            migrations._v46_table_meta(db)
+        self.assertIn('db_meta', self._tables())
+
 
 if __name__ == '__main__':
     unittest.main()

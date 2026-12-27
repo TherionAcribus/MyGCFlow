@@ -1813,7 +1813,32 @@ complet (`/get_geojson_points`). La route `/filter_caches`, `filter_session`
 la machinerie d'index/filtrage de `geojson_cache.py` ont été retirés
 (2026-12) — il ne reste là que le cache du jeu de base, persisté dans
 `geojson_data.json` avec son enveloppe de validation `geojson_envelope.json`
-(version, empreinte zones, mtime de la base).
+(version, empreinte zones, révision du jeu « carte »).
+
+## Révision du jeu « carte » (db_meta.py)
+
+La validité du cache GeoJSON — et l'empreinte `f<n>` de
+`/api/stats/data_revision` — se lit sur le compteur `data_revision` de la
+table `db_meta` (migration v46), PAS sur la date de modification du fichier
+SQLite : celle-ci changeait à toute écriture sans rapport (parcours, logs,
+`last_hit_at` du cache d'itinéraires), et le jeu — plusieurs secondes à
+reconstruire, des dizaines de Mo réécrits — était régénéré à chaque retour
+sur la carte. **Contrat : toute mutation du jeu « carte » (table `geocache`
+— import ou vidage — et découvertes Labs) incrémente le compteur DANS SA
+TRANSACTION** via `db_meta.bump_data_revision(session)` — côté Labs, le
+helper `_bump_revisions` de lab_store.py le fait avec la révision de la
+collection. Les chemins sont ceux qui appelaient déjà
+`geojson_cache.invalidate()` ; celui-ci survit par prudence mais ne doit
+plus rien à la correction : un appel manqué ne sert plus de données
+périmées. La révision voyage avec les données — restaurer une sauvegarde
+restaure sa révision, et le cache d'avant la restauration ne correspond
+plus. Même table : `geocaches_imported_at`, vraie date du dernier import
+« My Finds » (le `loadDate` de `/db_status` — la mtime du fichier, que
+toute écriture avançait, n'est plus qu'un repli pour les imports antérieurs
+au suivi). Lecture : `db_meta.data_revision(db.session)`, relue à chaque
+requête — jamais mémoïsée. Le chargement du cache persisté est différé à la
+première lecture (l'instance de `geojson_cache.py` est créée à l'import de
+bdd.py, avant toute application). Tests : tests/test_data_revision.py.
 
 ## Traductions
 

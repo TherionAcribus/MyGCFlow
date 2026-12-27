@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 import dashboards_store
+import db_meta
 import log_formats
 import log_store
 import stats_finds
@@ -153,15 +154,25 @@ class StatisticsPageTests(unittest.TestCase):
         again = self.client.get("/api/stats/data_revision").get_json()
         self.assertEqual(again["rev"], body["rev"])
 
-    def test_data_revision_follows_the_database_mtime(self):
-        # mtime simulée : la toucher réellement demanderait une écriture en
-        # base — la comparaison ne dépend que de cette valeur.
-        with mock.patch("blueprints.statistics.geojson_cache.get_database_mtime", return_value=123.0):
-            before = self.client.get("/api/stats/data_revision").get_json()["rev"]
-            self.assertIn("f123.0", before)
-        with mock.patch("blueprints.statistics.geojson_cache.get_database_mtime", return_value=456.0):
-            after = self.client.get("/api/stats/data_revision").get_json()["rev"]
+    def test_data_revision_follows_the_finds_revision(self):
+        # La partie « trouvailles » de l'empreinte est la révision du jeu
+        # « carte » (db_meta.py) : une écriture sans rapport à la carte
+        # (ici une création de parcours) ne la change plus — avant, la date
+        # de modification du fichier basculait et toute la page se
+        # recalculait.
+        before = self.client.get("/api/stats/data_revision").get_json()["rev"]
+        self.assertIn("f0-", before)
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql(
+                "INSERT INTO parcours (name, date_start, date_end, include_labs, include_dnf) "
+                "VALUES ('Sortie', '2025-07-12', '2025-07-12', 1, 1)")
+        unchanged = self.client.get("/api/stats/data_revision").get_json()["rev"]
+        self.assertEqual(before, unchanged)
+        db_meta.bump_data_revision(db.session)
+        db.session.commit()
+        after = self.client.get("/api/stats/data_revision").get_json()["rev"]
         self.assertNotEqual(before, after)
+        self.assertIn("f1-", after)
 
     def test_data_revision_changes_when_logs_are_committed(self):
         before = self.client.get("/api/stats/data_revision").get_json()["rev"]

@@ -28,7 +28,7 @@ def get_task_status(task_id: str):
             # Récupérer le GeoJSON depuis le cache (jeu de base : le filtrage
             # est intégralement côté client, il n'existe plus de jeu filtré).
             geojson = None
-            cached = geojson_cache.get_base_dataset_if_current(cache_ref["db_mtime"])
+            cached = geojson_cache.get_base_dataset_if_current(cache_ref["data_revision"])
             if cached:
                 geojson, _ = cached
 

@@ -15,8 +15,6 @@ class PersistedCacheFollowsZoneDataTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
-        self.db = root / "geocaching.db"
-        self.db.write_bytes(b"")
         self.persist = root / "geojson_envelope.json"
         self.base = root / "geojson_data.json"
         geojson = {"type": "FeatureCollection", "features": [{
@@ -30,7 +28,7 @@ class PersistedCacheFollowsZoneDataTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def _open(self):
-        return geojson_cache.GeojsonIndexCache(str(self.db), str(self.persist), str(self.base))
+        return geojson_cache.GeojsonIndexCache(str(self.persist), str(self.base))
 
     def _reloaded(self):
         return self._open().get_base_dataset_if_current(None) is not None

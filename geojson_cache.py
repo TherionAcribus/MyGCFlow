@@ -21,8 +21,13 @@ UNKNOWN_GEO = "__unknown__"
 # rattachement livrées avec l'app (geo/match) : leur empreinte est notée, et
 # une mise à jour de ces données fait recalculer le GeoJSON. La v4 retire les
 # index de filtrage de l'enveloppe (filtrage désormais 100 % client) — les
-# fichiers plus anciens sont ignorés et régénérés.
-PERSIST_VERSION = 4
+# fichiers plus anciens sont ignorés et régénérés. La v5 remplace la date de
+# modification du fichier SQLite par la révision des données « carte »
+# (db_meta.data_revision, cf. db_meta.py) : cette date changeait à chaque
+# écriture sans rapport (parcours, logs, cache d'itinéraires), et le jeu
+# était régénéré — plusieurs secondes et des dizaines de Mo réécrits — à
+# chaque retour sur la carte.
+PERSIST_VERSION = 5
 
 # Nom de l'ancien fichier d'enveloppe (avant v4) : il portait les index de
 # filtrage, supprimés avec le filtrage serveur. Il est balayé au démarrage —
@@ -108,8 +113,17 @@ def build_metadata_from_features(features: List[Dict]) -> Dict:
 
 
 class GeojsonIndexCache:
-    """Cache en mémoire du jeu GeoJSON de base, rechargé au démarrage depuis
-    le disque quand son enveloppe de validation est cohérente avec la BDD.
+    """Cache en mémoire du jeu GeoJSON de base, rechargé depuis le disque
+    quand son enveloppe de validation est cohérente avec la base.
+
+    La cohérence se lit sur la révision des données « carte »
+    (`db_meta.data_revision`, incrémentée dans la transaction de chaque
+    mutation des géocaches et des Labs — cf. db_meta.py), relue par les
+    appelants et passée aux méthodes : une écriture sans rapport (parcours,
+    logs, itinéraires) ne change pas la révision et le jeu n'est pas
+    régénéré. `revision` à None (tests, base en mémoire) : le contrôle de
+    révision est sauté, comme le faisait la mtime None d'une base en
+    mémoire avant le suivi.
 
     Le filtrage est intégralement côté client (bdd.js ›
     filterFeaturesClientSide) : ce cache ne sert que le jeu complet.
@@ -117,20 +131,21 @@ class GeojsonIndexCache:
 
     def __init__(
         self,
-        db_path: Optional[str] = None,
         persist_path: Optional[str] = None,
         base_geojson_path: Optional[str] = None,
     ):
         # Emplacements centralisés dans paths.py : les tests navigateur les
         # redirigent vers un dossier jetable, l'application installée vers
         # %LOCALAPPDATA%\MyGCFlow.
-        self.db_path = db_path or str(paths.database_path())
         self.persist_path = persist_path or str(paths.geojson_envelope_path())
         self.base_geojson_path = base_geojson_path or str(paths.geojson_data_path())
         self._lock = threading.Lock()
         self._drop_legacy_persist_file()
-        self._reset(self._get_db_mtime())
-        self._load_from_disk()
+        self._reset()
+        # Chargement différé à la première lecture : l'instance est créée à
+        # l'import de bdd.py, avant toute application — la révision, relue en
+        # base par l'appelant, n'est connue qu'à ce moment.
+        self._disk_load_attempted = False
 
     def _drop_legacy_persist_file(self):
         """Supprime l'enveloppe d'avant v4 si elle traîne encore à côté."""
@@ -142,109 +157,101 @@ class GeojsonIndexCache:
             pass
 
     # ---------- Gestion d'état ----------
-    def _reset(self, db_mtime: Optional[float]):
+    def _reset(self):
         self._base_geojson: Optional[Dict] = None
         self._base_metadata: Optional[Dict] = None
-        self._db_mtime = db_mtime
+        self._data_revision = None
 
     def invalidate(self, reason: str = ""):
+        """Vide le cache et son enveloppe. Les mutations du jeu « carte »
+        l'appellent encore par prudence, mais la correction ne lui doit plus
+        rien : c'est la révision, incrémentée dans la transaction de la
+        mutation, qui fait foi — un appel manqué ne sert plus de données
+        périmées."""
         with self._lock:
-            self._reset(self._get_db_mtime())
+            self._reset()
             try:
                 if os.path.exists(self.persist_path):
                     os.remove(self.persist_path)
             except Exception as exc:
                 print(f"[CACHE] Impossible de supprimer le cache persistant ({reason}): {exc}")
 
-    def invalidate_if_db_changed(self, current_mtime: Optional[float]):
-        with self._lock:
-            if current_mtime is None:
-                return
-            if self._db_mtime != current_mtime:
-                self._reset(current_mtime)
-
-    def get_database_mtime(self) -> Optional[float]:
-        return self._get_db_mtime()
-
-    def _get_db_mtime(self) -> Optional[float]:
-        try:
-            return os.path.getmtime(self.db_path)
-        except Exception:
-            return None
-
     # ---------- Chargement / persistance ----------
     def _persist_locked(self):
         """Écrit l'enveloppe de validation du GeoJSON persisté : version,
-        empreinte des données de zones et mtime de la base — relus au
-        prochain démarrage avant de recharger geojson_data.json."""
+        empreinte des données de zones et révision des données « carte » —
+        relues au prochain démarrage avant de recharger geojson_data.json."""
         try:
             os.makedirs(os.path.dirname(self.persist_path), exist_ok=True)
             payload = {
                 "version": PERSIST_VERSION,
                 "zones": zones.data_signature(),
-                "db_mtime": self._db_mtime,
+                "data_revision": self._data_revision,
             }
             with open(self.persist_path, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
         except Exception as exc:
             print(f"[CACHE] Impossible de persister l'enveloppe: {exc}")
 
-    def _load_from_disk(self) -> bool:
-        """Recharge le GeoJSON complet depuis le disque si cohérent avec la BDD."""
+    def _ensure_disk_loaded_locked(self, revision):
+        """Recharge le GeoJSON complet depuis le disque si cohérent avec la
+        base, une seule fois par instance — l'enveloppe ne s'améliore pas
+        toute seule, une relecture après un contrôle échoué ne servirait à
+        rien. Appelé avec le verrou pris."""
+        if self._disk_load_attempted:
+            return
+        self._disk_load_attempted = True
         try:
             if not (os.path.exists(self.persist_path) and os.path.exists(self.base_geojson_path)):
-                return False
+                return
 
-            current_mtime = self._get_db_mtime()
             with open(self.persist_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
 
-            # Version du contenu persisté : un fichier d'avant Labs est ignoré
-            # même si le mtime de la base correspond.
+            # Version du contenu persisté : un fichier d'avant la révision
+            # est ignoré même si rien d'autre n'a changé.
             if data.get("version") != PERSIST_VERSION:
-                return False
+                return
             if data.get("zones", "") != zones.data_signature():
-                return False
-
-            persisted_mtime = data.get("db_mtime")
-            if current_mtime is not None and persisted_mtime != current_mtime:
-                return False
+                return
+            # None (tests, base en mémoire) : le contrôle de révision est
+            # sauté — la permissivité de la mtime None d'avant le suivi.
+            if revision is not None and data.get("data_revision") != revision:
+                return
 
             with open(self.base_geojson_path, "r", encoding="utf-8") as f:
                 geojson = json.load(f)
 
-            with self._lock:
-                self._base_geojson = geojson
-                self._base_metadata = build_metadata_from_features(geojson.get("features", []))
-                self._db_mtime = persisted_mtime or current_mtime
-            return True
+            self._base_geojson = geojson
+            self._base_metadata = build_metadata_from_features(geojson.get("features", []))
+            self._data_revision = data.get("data_revision")
         except Exception as exc:
             print(f"[CACHE] Impossible de recharger le cache persistant: {exc}")
-            return False
 
     # ---------- Gestion du jeu de données complet ----------
     def set_base_dataset(
         self,
         geojson: Dict,
         metadata: Optional[Dict] = None,
-        db_mtime: Optional[float] = None,
+        revision=None,
     ):
-        if db_mtime is None:
-            db_mtime = self._get_db_mtime()
         with self._lock:
             self._base_geojson = geojson
             self._base_metadata = metadata or build_metadata_from_features(
                 geojson.get("features", [])
             )
-            self._db_mtime = db_mtime
+            self._data_revision = revision
+            # La mémoire est plus fraîche que le disque : pas de rechargement.
+            self._disk_load_attempted = True
             self._persist_locked()
 
     def get_base_dataset_if_current(
-        self, db_mtime: Optional[float]
+        self, revision
     ) -> Optional[Tuple[Dict, Dict]]:
         with self._lock:
+            self._ensure_disk_loaded_locked(revision)
             if self._base_geojson is None:
                 return None
-            if db_mtime is not None and self._db_mtime != db_mtime:
+            if revision is not None and self._data_revision != revision:
                 return None
             return self._base_geojson, self._base_metadata

@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 from flask_babel import gettext as _
 from sqlalchemy import case, func
 
+import db_meta
 from lab_formats import (
     FORMAT_LAB2GPX_GPX, FORMAT_LAB_FINDS, SOURCE_LAB2GPX, SOURCE_LAB_FINDS,
     USER_CORRECTION, normalize_title,
@@ -96,6 +97,16 @@ def get_or_create_collection(session) -> LabCollection:
         session.add(collection)
         session.flush()
     return collection
+
+
+def _bump_revisions(session, collection) -> None:
+    """Marque une mutation des découvertes dans la transaction courante :
+    révision de la collection (contrôle optimiste du commit, statut) ET
+    révision du jeu « carte » — c'est elle seule qui décide du cache
+    GeoJSON, cf. db_meta.py. Les deux voyagent avec la mutation : un commit
+    réussi ne peut pas laisser une révision en retard."""
+    collection.revision = (collection.revision or 0) + 1
+    db_meta.bump_data_revision(session)
 
 
 # ---------------------------------------------------------------------------
@@ -340,7 +351,7 @@ def _apply_history(session, parsed, commit: bool, overrides=frozenset()) -> dict
             elif collection.account_label != label:
                 warnings.append({"field": "account",
                                  "reason": _("pseudo différent de la collection — mélange possible")})
-        collection.revision = (collection.revision or 0) + 1
+        _bump_revisions(session, collection)
     return summary
 
 
@@ -542,7 +553,7 @@ def _apply_coords(session, parsed, commit: bool, overrides=frozenset()) -> dict:
                "conflicts_detail": conflicts, "warnings": warnings,
                "proposals": proposals}
     if commit:
-        collection.revision = (collection.revision or 0) + 1
+        _bump_revisions(session, collection)
         collection.last_import_at = _utcnow()
     return summary
 
@@ -782,7 +793,7 @@ def place_adventure(session, adventure_uuid, latitude, longitude) -> int:
         for row in rows:
             apply_user_coordinates(row, latitude, longitude, scope="adventure")
         if rows:
-            collection.revision = (collection.revision or 0) + 1
+            _bump_revisions(session, collection)
             session.commit()
         return len(rows)
 
@@ -795,5 +806,10 @@ def clear_labs(session) -> dict:
             return {"success": True, "deleted": 0}
         deleted = session.query(LabDiscovery).filter_by(collection_id=collection.id).count()
         session.delete(collection)  # cascade delete-orphan
+        # La collection part avec ses révisions : seul le compteur global du
+        # jeu « carte » survit pour invalider le cache GeoJSON — sinon sa
+        # révision retombait à 0 puis remontait au prochain import sans que
+        # rien ne distingue le nouveau contenu de l'ancien.
+        db_meta.bump_data_revision(session)
         session.commit()
     return {"success": True, "deleted": deleted}

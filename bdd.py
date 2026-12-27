@@ -10,6 +10,7 @@ import zipfile
 from typing import Optional
 
 import paths
+import db_meta
 import lab_formats
 import lab_geojson
 import lab_store
@@ -597,6 +598,12 @@ def uploadBdd(file_path, Geocache, db, status: Optional[TaskStatus] = None):
         save_progress = 90 + ((i + len(batch)) / max(total_mappings, 1)) * 9
         _update_progress(status, save_progress, _("Enregistrement en base de données..."))
 
+    # Révision du jeu « carte » et date d'import dans la MÊME transaction que
+    # le remplacement : le cache GeoJSON ne peut pas rater la mutation, et la
+    # carte « Mes Géocaches » affiche la vraie date d'import plutôt que la
+    # date de modification du fichier, que toute écriture avançait.
+    db_meta.bump_data_revision(db.session)
+    db_meta.note_geocaches_import(db.session)
     db.session.commit()
 
     # Les logs ont leur propre transaction (docs/logs-geocaching.md) : un
@@ -701,10 +708,14 @@ def db_infos(Geocache):
         if animable > 0:
             # Base de données existe et contient des données
             startDate, endDate = get_database_start_end(Geocache)
-            # Date de dernière modification du fichier de base de données
-            import datetime
-            modification_time = os.path.getmtime(db_path)
-            load_date = datetime.datetime.fromtimestamp(modification_time).strftime('%Y-%m-%d %H:%M:%S')
+            # Date du dernier import « My Finds », notée dans sa transaction
+            # (db_meta). La date de modification du fichier ne dit plus rien
+            # de l'import — toute écriture sans rapport l'avance — mais reste
+            # le repli des imports antérieurs au suivi.
+            load_date = db_meta.geocaches_imported_at(db.session)
+            if not load_date:
+                modification_time = os.path.getmtime(db_path)
+                load_date = datetime.fromtimestamp(modification_time).strftime('%Y-%m-%d %H:%M:%S')
 
             return jsonify({
                 'exists': exists,
@@ -974,9 +985,9 @@ def run_import_task(status: TaskStatus, app, file_path: str, Geocache, db, local
                     summary = uploadBdd(file_path, Geocache, db, status=status)
             else:
                 summary = uploadBdd(file_path, Geocache, db, status=status)
-            # SQLite WAL mode ne met pas à jour le mtime du fichier principal immédiatement.
-            # Sans cette invalidation, run_geojson_task verrait le même mtime et servirait
-            # le GeoJSON vide du cache de démarrage au lieu de régénérer.
+            # Filet de prudence : la révision du jeu « carte », incrémentée
+            # dans la transaction de l'import (uploadBdd), fait déjà foi —
+            # cette invalidation ne fait que vider le cache plus tôt.
             geojson_cache.invalidate("post_import")
             # pollGeojsonTask() côté JS vérifie status.result pour distinguer succès/échec.
             # Sans set_result(), la tâche serait traitée comme une erreur côté frontend.
@@ -1007,10 +1018,12 @@ def run_geojson_task(status: TaskStatus, app, Geocache, db, locale: Optional[str
 
 def _generate_geojson_dataset(status: TaskStatus, db, Geocache):
     status.set_progress(1, _("Préparation des données GeoJSON..."))
-    db_mtime = geojson_cache.get_database_mtime()
-    geojson_cache.invalidate_if_db_changed(db_mtime)
+    # Révision du jeu « carte » (db_meta.py) : le cache ne dépend plus de la
+    # date de modification du fichier, qu'une écriture sans rapport à la
+    # carte (parcours, logs, itinéraires) changeait.
+    revision = db_meta.data_revision(db.session)
 
-    cached_full = geojson_cache.get_base_dataset_if_current(db_mtime)
+    cached_full = geojson_cache.get_base_dataset_if_current(revision)
     if cached_full:
         metadata = cached_full[1]
         status.set_progress(30, _("GeoJSON servi depuis le cache"))
@@ -1020,13 +1033,13 @@ def _generate_geojson_dataset(status: TaskStatus, db, Geocache):
             db.session.query(Geocache), Geocache, status,
             extra_features=lab_geojson.build_lab_features(db.session))
         metadata = get_metadata_from_geojson(geojson["features"])
-        geojson_cache.set_base_dataset(geojson, metadata, db_mtime)
+        geojson_cache.set_base_dataset(geojson, metadata, revision)
 
     # Stocker seulement une référence légère au lieu du GeoJSON complet
     status.set_result({
         "cache_ref": {
             "type": "base",
-            "db_mtime": db_mtime
+            "data_revision": revision
         },
         "metadata": metadata
     })

@@ -596,3 +596,16 @@ class GpsVisit(db.Model):
     __table_args__ = (
         db.UniqueConstraint('gc_code', 'visited_at', 'log_type', name='uq_gps_visit'),
     )
+
+
+class DbMeta(db.Model):
+    """Métadonnées internes de la base, en clé/valeur (migration v46) :
+    révision du jeu « carte » (`data_revision`, incrémentée dans la
+    transaction de chaque mutation des géocaches ou des Labs — le cache
+    GeoJSON se clé dessus, cf. db_meta.py) et date du dernier import
+    « My Finds » (`geocaches_imported_at`). Table de service : rien n'y
+    est une donnée utilisateur."""
+    __tablename__ = 'db_meta'
+
+    key = db.Column(db.String(64), primary_key=True)
+    value = db.Column(db.Text)
