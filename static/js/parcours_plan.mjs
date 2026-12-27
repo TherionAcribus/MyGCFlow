@@ -3,7 +3,8 @@
 // étapes recouvertes (éventail au clic), lien liste ↔ carte (halo, lignes
 // surlignées), glisser des repères armés par « Déplacer » de leur bulle
 // (lieu, base, étape → ajustement), bulle
-// d'actions au clic et menu « Poser un lieu » au clic droit ; points de
+// d'actions au clic (dont « Parking » d'une cache : parking en boucle posé
+// à côté, armé pour le glisser) et menu « Poser un lieu » au clic droit ; points de
 // passage des trajets (glisser le tracé pour en poser un, glisser un point
 // pour le déplacer, clic pour le retirer).
 //
@@ -12,7 +13,8 @@
 // par `getState()`, gestes (ajustements, lieux, pose) injectés — pas
 // d'import de parcours_data.js.
 import { hideToast, showConfirmation, showToast, t } from './notifications.js';
-import { KIND_BASE, KIND_CACHE, KIND_PLACE, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
+import { KIND_BASE, KIND_CACHE, KIND_PLACE, PARKING_CATEGORY, PARKING_SAME_SPOT_M, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
+import { suggestParkingsForStops } from './parcours_parkings.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
 import { fillStopDetail, formatDay, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
@@ -28,6 +30,15 @@ const el = (id) => document.getElementById(id);
 
 const LAYER_Z_INDEX = 1060;
 const FIT_MAX_ZOOM = 16;
+
+// « Ajouter un parking » d'une cache : repère posé à PARKING_OFFSET_PX de la
+// cache au zoom courant, borné au sol entre MIN et MAX mètres (vue trop
+// éloignée : la carte zoome pour que l'écart reste visible). Le minimum
+// dépasse PARKING_SAME_SPOT_M : plus près, la cache serait « au parking »
+// et la boucle n'aurait pas de retour avant que le repère soit glissé.
+const PARKING_OFFSET_PX = 44;
+const PARKING_OFFSET_MIN_M = PARKING_SAME_SPOT_M + 15;
+const PARKING_OFFSET_MAX_M = 150;
 
 // deps : { getState, paints, stackItem, placeForm, stopByKey, placeOf,
 //   button, pinnedTimeOf, pinStopTime, excludeStop, saveOverrides, placeById,
@@ -1413,6 +1424,15 @@ export function createParcoursPlan(deps) {
 
         const actions = document.createElement('div');
         actions.className = 'parcours-bubble-row';
+        // Cache sans parking déclaré : « Parking » en pose un à côté, en
+        // boucle avec elle (aller avant, retour après), prêt à être glissé.
+        if (isCountedStop(stop) && !isDerivedStop(stop) && !cacheParkingOf(stop)) {
+            const parking = deps.button('btn btn-sm btn-outline-light parcours-bubble-cache-parking', 'ti-parking',
+                t('Ajouter un parking pour cette cache'), { text: t('Parking') });
+            parking.disabled = deps.adjustmentsLocked();
+            parking.addEventListener('click', done(() => { void addParkingForCache(stop); }));
+            actions.append(parking);
+        }
         if (place || isCountedStop(stop)) {
             const move = deps.button('btn btn-sm btn-outline-light parcours-bubble-move', 'ti-arrows-move',
                 place ? t('Déplacer le repère sur la carte') : t('Corriger la position de l’étape sur la carte'),
@@ -1461,6 +1481,94 @@ export function createParcoursPlan(deps) {
         actions.append(more);
         wrap.append(actions);
         box.append(wrap);
+    }
+
+    // --- Parking d'une cache, depuis sa bulle ---------------------------------
+    //
+    // Raccourci du panneau des boucles (parcours_loop_panel.mjs) pour une
+    // seule cache : le lieu parking est créé avec la boucle `{ keys: [cache],
+    // back: true, mode }` — la reconstruction le place juste avant la cache et
+    // ferme la boucle par le retour juste après. Place : le parking indiqué
+    // par la fiche de la cache s'il n'est pas encore posé (nom compris),
+    // sinon à côté de la cache. Le repère est ensuite armé comme par
+    // « Déplacer » : il n'y a plus qu'à le glisser. Un seul Annuler défait le
+    // glisser, le suivant la création.
+
+    function dayOfStop(stop) {
+        return S().ordered?.days?.find((day) => day.stops.some((item) => item.key === stop.key)) || null;
+    }
+
+    // Parking posé dont la boucle déclarée compte déjà cette cache.
+    function cacheParkingOf(stop) {
+        return (S().inputs?.places || []).find((place) => place.kind === KIND_PLACE
+            && place.category === PARKING_CATEGORY
+            && Array.isArray(place.loop?.keys) && place.loop.keys.includes(stop.key)) || null;
+    }
+
+    // Point à côté de la cache, au nord-ouest : PARKING_OFFSET_PX au zoom
+    // courant, borné au sol. `zoomTo` : résolution qui montre l'écart borné
+    // à PARKING_OFFSET_PX quand la vue est trop éloignée (null sinon).
+    function parkingSpotBeside(stop) {
+        const resolution = deps.getMap()?.getView().getResolution();
+        // Mètres projetés (Web Mercator) par mètre au sol à cette latitude.
+        const scale = 1 / Math.cos((stop.lat * Math.PI) / 180);
+        const wanted = Number.isFinite(resolution) ? (PARKING_OFFSET_PX * resolution) / scale : PARKING_OFFSET_MAX_M;
+        const meters = Math.min(PARKING_OFFSET_MAX_M, Math.max(PARKING_OFFSET_MIN_M, wanted));
+        const step = meters * scale * Math.SQRT1_2;
+        const [x, y] = ol.proj.fromLonLat([stop.lon, stop.lat]);
+        const [lon, lat] = ol.proj.toLonLat([x - step, y + step]);
+        return { lon, lat, zoomTo: wanted > PARKING_OFFSET_MAX_M ? (meters * scale) / PARKING_OFFSET_PX : null };
+    }
+
+    // Vue amenée sur la cache et son parking : zoom si l'écart y serait
+    // invisible, recentrage si le parking tombe hors de la vue.
+    function showCacheParking(stop, spot, zoomTo) {
+        const map = deps.getMap();
+        const size = map?.getSize();
+        if (!map || !size) return;
+        const view = map.getView();
+        const from = ol.proj.fromLonLat([stop.lon, stop.lat]);
+        const to = ol.proj.fromLonLat([spot.lon, spot.lat]);
+        const center = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+        if (zoomTo && zoomTo < view.getResolution()) {
+            view.animate({ center, resolution: zoomTo, duration: 300 });
+            return;
+        }
+        const inner = ol.extent.buffer(view.calculateExtent(size), -40 * view.getResolution());
+        if (!ol.extent.containsCoordinate(inner, to)) view.animate({ center, duration: 300 });
+    }
+
+    async function addParkingForCache(stop) {
+        const { inputs, ordered } = S();
+        const day = dayOfStop(stop);
+        if (!inputs || !day || deps.adjustmentsLocked() || cacheParkingOf(stop)) return;
+        // Le glisser est un geste de la carte 2D (comme « Déplacer »).
+        deps.exit3d?.();
+        const places = (inputs.places || []).filter((place) => place.date == null || place.date === day.date);
+        const indicated = stop.code
+            ? suggestParkingsForStops([stop.code], inputs.parkings, places, { near: [stop.lon, stop.lat] })[0] || null
+            : null;
+        const beside = indicated ? null : parkingSpotBeside(stop);
+        const spot = indicated || beside;
+        const round = (value) => Math.round(value * 1e6) / 1e6;
+        showCacheParking(stop, spot, beside?.zoomTo ?? null);
+        const place = await deps.createPlace({
+            kind: KIND_PLACE,
+            category: PARKING_CATEGORY,
+            name: (indicated?.name || t('Parking')).slice(0, 80),
+            lat: round(spot.lat),
+            lon: round(spot.lon),
+            date: day.date,
+            time: null,
+            loop: {
+                keys: [stop.key],
+                back: true,
+                mode: ordered?.softMode || inputs.parcours?.soft_mode || 'walk',
+            },
+        });
+        if (!place?.id) return;
+        // Créé et dessiné (la relecture reconstruit le plan) : prêt à glisser.
+        armMove({ key: `place:${place.id}`, placeId: place.id }, place);
     }
 
     // Clic droit au repos : la bulle de l'étape visée, sinon un menu pour

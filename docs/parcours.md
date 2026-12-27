@@ -1543,6 +1543,21 @@ lecture, même en pause) :
   comptée, lieu, base), « Détails » (le panneau de l'onglet Données). La
   ligne de la liste est amenée en vue ; chaque geste ferme la bulle, comme
   un plan refait (`renderLayer`) ;
+- **« Parking » d'une cache** (bulle d'une étape comptée, au clic comme au
+  clic droit, 2026-12-27) : raccourci du panneau des boucles pour une seule
+  cache. Le lieu parking est créé avec `loop: {keys: [cache], back: true,
+  mode: mode doux du parcours}` — aller juste avant la cache, retour à la
+  voiture juste après —, puis armé comme par « Déplacer » : il n'y a plus
+  qu'à le glisser à sa vraie place (`addParkingForCache`,
+  parcours_plan.mjs). Position : le parking indiqué par la fiche de la cache
+  (`suggestParkingsForStops`, nom compris) s'il n'est pas déjà posé à la
+  journée, sinon à côté de la cache, au nord-ouest, à 44 px au zoom courant
+  bornés au sol entre 75 m (au-delà des 60 m de `PARKING_SAME_SPOT_M` :
+  plus près, la boucle n'aurait pas de retour tant que le repère n'est pas
+  glissé) et 150 m ; vue trop éloignée, la carte zoome pour montrer
+  l'écart, et se recentre si le parking tombe hors de la vue. Absent quand
+  la cache appartient déjà à la boucle déclarée d'un parking (le panneau
+  des boucles la modifie). Deux Annuler : le glisser, puis la création ;
 - **fiche geocaching.com** (depuis le 2026-12-06) : le code GC du détail
   est un lien `https://coord.info/<code>` (nouvel onglet), dans la bulle du
   plan comme dans celle de la lecture (`fillStopDetail`) ; aussi en tête
@@ -1854,7 +1869,9 @@ panneau est en édition : parking présélectionné, « Mettre à jour »
 remplace les clés par la sélection courante, « Retirer l'association »
 passe `loop` à null. Les écritures passent par les mêmes wrappers que les
 autres gestes (historique d'annulation compris). Spec
-`parcours-loops.spec.mjs`.
+`parcours-loops.spec.mjs`. Raccourci pour une seule cache depuis la carte :
+« Parking » de sa bulle (voir « Agir depuis la carte »), spec
+`parcours-parkings.spec.mjs`.
 
 Pendant la lecture, lieux et bases n'ont pas de point WebGL. Ils sont
 dessinés par la couche de la tête, avec le même marqueur : les bases

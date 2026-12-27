@@ -945,6 +945,15 @@ Autres repères :
   ligne du retour (`data-loop-role="return"`, sans poignée) reçoit le
   dépôt : `dragTo` sur sa moitié haute/basse (`openAutomaticLoop` du
   même spec).
+  « Parking » de la bulle d'une cache (2026-12-27,
+  `.parcours-bubble-cache-parking`, `addParkingForCache` de
+  parcours_plan.mjs) : crée le lieu parking avec la boucle `{keys: [cache],
+  back: true, mode}` puis l'arme (`armedMove` = `place:<id>`). Posé au
+  parking de la fiche s'il y en a un, sinon à côté (≥ 75 m, au-delà de
+  `PARKING_SAME_SPOT_M`, sans quoi pas de retour). Vue éloignée : la carte
+  ZOOME 300 ms — en spec, attendre que `stopPixels[placeKey]` soit stable
+  avant de glisser. Bouton absent si la cache est déjà dans la boucle
+  déclarée d'un parking.
   Inversion de l'ordre (2026-12-27) : `reverseKeysSubset`
   (parcours_reverse.mjs) est la mécanique unique — les positions occupées
   sont conservées et reçoivent les clés choisies en ordre inverse.
