@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="MyGCFlow e2e" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Balade au loin</name><trkseg>
+    <trkpt lat="45.935000" lon="6.160000"><time>2025-07-12T08:00:00Z</time></trkpt>
+    <trkpt lat="45.935200" lon="6.160600"><time>2025-07-12T09:00:00Z</time></trkpt>
+    <trkpt lat="45.935400" lon="6.161200"><time>2025-07-12T10:00:00Z</time></trkpt>
+    <trkpt lat="45.935600" lon="6.161800"><time>2025-07-12T11:00:00Z</time></trkpt>
+    <trkpt lat="45.935800" lon="6.162400"><time>2025-07-12T12:00:00Z</time></trkpt>
+    <trkpt lat="45.936000" lon="6.163000"><time>2025-07-12T13:00:00Z</time></trkpt>
+    <trkpt lat="45.936200" lon="6.163600"><time>2025-07-12T14:00:00Z</time></trkpt>
+    <trkpt lat="45.936400" lon="6.164200"><time>2025-07-12T15:00:00Z</time></trkpt>
+    <trkpt lat="45.936600" lon="6.164800"><time>2025-07-12T16:00:00Z</time></trkpt>
+    <trkpt lat="45.936800" lon="6.165400"><time>2025-07-12T17:00:00Z</time></trkpt>
+    <trkpt lat="45.937000" lon="6.166000"><time>2025-07-12T18:00:00Z</time></trkpt>
+    <trkpt lat="45.937200" lon="6.166600"><time>2025-07-12T19:00:00Z</time></trkpt>
+    <trkpt lat="45.937400" lon="6.167200"><time>2025-07-12T20:00:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="MyGCFlow e2e" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Balade de la semaine avant</name><trkseg>
+    <trkpt lat="45.897400" lon="6.110000"><time>2025-07-05T08:00:00Z</time></trkpt>
+    <trkpt lat="45.897600" lon="6.110600"><time>2025-07-05T08:15:00Z</time></trkpt>
+    <trkpt lat="45.897800" lon="6.111200"><time>2025-07-05T08:30:00Z</time></trkpt>
+    <trkpt lat="45.898000" lon="6.111800"><time>2025-07-05T08:45:00Z</time></trkpt>
+    <trkpt lat="45.898200" lon="6.112400"><time>2025-07-05T09:00:00Z</time></trkpt>
+    <trkpt lat="45.898400" lon="6.113000"><time>2025-07-05T09:15:00Z</time></trkpt>
+    <trkpt lat="45.898600" lon="6.113600"><time>2025-07-05T09:30:00Z</time></trkpt>
+    <trkpt lat="45.898800" lon="6.114200"><time>2025-07-05T09:45:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>
