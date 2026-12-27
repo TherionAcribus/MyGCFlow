@@ -14,7 +14,8 @@
 import { showConfirmation, t } from './notifications.js';
 import {
     categoryOptionLabel,
-    dayDiagnostic,
+    dayDiagnosticParts,
+    durationText,
     formatDay,
     formatKm,
     gcCacheLink,
@@ -111,10 +112,36 @@ function legModeLabel(mode) {
     }
 }
 
+// Durée d'un trajet : une minute au moins (le formatage est dans
+// parcours_labels.mjs, partagé avec le bilan des journées).
 function legDurationText(minutes) {
-    const m = Math.max(1, Math.round(minutes));
-    if (m < 60) return t('${n} min', { n: m });
-    return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+    return durationText(Math.max(1, minutes));
+}
+
+// Remplit la ligne de bilan d'une journée : parties texte et répartition
+// par mode — un pictogramme (mêmes glyphes que les lignes de trajet) suivi
+// de ses kilomètres, sans « km » répété, le total le porte déjà. Le
+// pictogramme porte le libellé du mode en title et aria-label.
+function fillDayDiagnostic(box, day) {
+    const nodes = [];
+    for (const part of dayDiagnosticParts(day)) {
+        if (nodes.length) nodes.push(document.createTextNode(' · '));
+        if (part.text) {
+            nodes.push(document.createTextNode(part.text));
+            continue;
+        }
+        const chunk = document.createElement('span');
+        chunk.className = 'parcours-day-mode text-nowrap';
+        const icon = document.createElement('i');
+        icon.className = `ti ${LEG_ICONS[part.mode] || 'ti-walk'} parcours-day-mode-icon`;
+        const label = legModeLabel(part.mode);
+        icon.title = label;
+        icon.setAttribute('role', 'img');
+        icon.setAttribute('aria-label', label);
+        chunk.append(icon, document.createTextNode(` ${part.kmText}`));
+        nodes.push(chunk);
+    }
+    box.replaceChildren(...nodes);
 }
 
 // deps : { getState, button, pruneHoverRows, updateUndoButtons,
@@ -966,10 +993,13 @@ export function createStopsPanel(deps) {
         }
         section.append(header, body);
         if (!filtered && day.stops.length > 0) {
+            // Bilan de la journée (heures, distance, répartition par mode,
+            // verdict) : hors du corps repliable — journée repliée, c'est la
+            // seule information qui reste visible.
             const diagnostic = document.createElement('div');
             diagnostic.className = 'small text-muted mb-1 parcours-day-diagnostic';
-            diagnostic.textContent = dayDiagnostic(day);
-            body.append(diagnostic);
+            fillDayDiagnostic(diagnostic, day);
+            section.insertBefore(diagnostic, body);
             const parkings = dayParkings().get(day.date);
             if (parkings) body.append(renderDayParkings(day, parkings));
         } else if (!filtered) {

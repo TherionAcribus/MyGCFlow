@@ -189,6 +189,60 @@ test('journées repliables : chevron, tout plier, dépôt qui déplie', async ({
   expect(errors).toEqual([]);
 });
 
+test('bilan de journée : plage horaire et durée, répartition par mode, visible journée repliée', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  const state = await snapshot(page);
+  const sat = page.locator('.parcours-day[data-date="2025-07-12"]');
+  const bilan = sat.locator('.parcours-day-diagnostic');
+  await expect(bilan).toBeVisible();
+
+  // « HH:MM → HH:MM (durée) » en tête — la durée est « X h YY » au-delà
+  // d'une heure, « n min » en deçà : la fixture n'en fixe pas la forme.
+  const text = await bilan.textContent();
+  const head = text.match(/^(\d{2}:\d{2}) → (\d{2}:\d{2}) \((?:(\d+) h (\d{2})|(\d+) min)\)/);
+  expect(head, `plage horaire et durée en tête de « ${text} »`).toBeTruthy();
+  const minutesOf = (hhmm) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+  // Le début est l'heure d'arrivée de la première étape, lue dans le relevé.
+  expect(head[1]).toBe(state.days[0].times[0]);
+  // Fin après début, et la durée affichée en est l'écart (à la minute
+  // d'arrondi près — heures et durée sont arrondies indépendamment).
+  const span = minutesOf(head[2]) - minutesOf(head[1]);
+  expect(span).toBeGreaterThan(0);
+  const duration = head[3] ? Number(head[3]) * 60 + Number(head[4]) : Number(head[5]);
+  expect(Math.abs(duration - span)).toBeLessThanOrEqual(1);
+  // La distance totale suit, porteuse du « km » de la ligne.
+  expect(text).toContain('km');
+  // La fixture n'a que des trajets à pied : un seul mode, pas de répartition.
+  await expect(bilan.locator('.parcours-day-mode')).toHaveCount(0);
+
+  // Un trajet imposé en voiture fait apparaître la répartition : deux
+  // pictogrammes, libellés des modes en title (les km dépendent de la
+  // géographie — on n'en teste pas les valeurs).
+  const leg = page.locator('.parcours-leg[data-leg-key="GCPAR03>GCPAR01"]');
+  await leg.locator('.parcours-leg-toggle').click();
+  await leg.locator('.parcours-leg-mode[data-mode="car"]').click();
+  await expect.poll(async () => (await snapshot(page)).adjustmentRevision)
+    .toBeGreaterThan(state.adjustmentRevision);
+  await expect(bilan.locator('.parcours-day-mode')).toHaveCount(2);
+  const titles = await bilan.locator('.parcours-day-mode i').evaluateAll(
+    (icons) => icons.map((icon) => icon.title));
+  expect([...titles].sort()).toEqual(['en voiture', 'à pied'].sort());
+  for (const label of titles) expect(label.length).toBeGreaterThan(0);
+
+  // Journée repliée : la ligne de bilan reste visible et complète — c'est
+  // alors la seule information de la journée.
+  await sat.locator('.parcours-day-toggle').click();
+  await expect(sat.locator('.parcours-day-body')).toBeHidden();
+  await expect(bilan).toBeVisible();
+  await expect(bilan).toContainText('→');
+  await expect(bilan.locator('.parcours-day-mode')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
 test('annuler / rétablir : boutons, Ctrl+Z, et remise à zéro annulable', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

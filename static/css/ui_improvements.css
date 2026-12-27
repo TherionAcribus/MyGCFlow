@@ -4851,6 +4851,11 @@ body[data-mode="parcours"] .rhythm-rate-field {
 .parcours-loop-mode-icon {
     vertical-align: -0.1em;
 }
+/* Pictogrammes de la répartition par mode du bilan de journée : alignés
+   sur le texte comme ceux du résumé de boucle. */
+.parcours-day-mode-icon {
+    vertical-align: -0.1em;
+}
 /* Le menu « ⋯ » est positionné en fixed par parcours_stops_panel.mjs : il
    n'est pas rogné par la liste défilante ni recouvert par les lignes qui
    suivent. */

@@ -288,8 +288,24 @@ un voyage), chacun avec ses étapes :
 
 Dans l'onglet Données, chaque étape porte son heure d'arrivée (exacte pour
 une ancre, « ≈ » sinon ; une épingle discrète `.parcours-stop-pin` suit
-une heure épinglée) ; chaque journée, sa distance et le verdict sur l'ordre
-des logs. La provenance de l'heure (« ordre des logs », « géographie »…)
+une heure épinglée). Chaque journée ouvre sur sa ligne de bilan
+(`.parcours-day-diagnostic`, `dayDiagnosticParts` de parcours_labels.mjs) :
+« 09:00 → 18:32 (9 h 32) · 12,4 km · 🚶 4,2 · 🚗 8,2 · ordre de saisie des
+logs retenu · n heures sûres ». Le début est l'arrivée de la première
+étape, la fin le départ de la dernière (arrivée + visite — un retour au
+parking ou à la base a une visite nulle : la fin est l'heure du retour) ;
+la durée, entre parenthèses au format des lignes de trajet (« n min » sous
+l'heure, « X h YY » au-delà), est masquée quand elle est nulle, négative
+ou incalculable. Pas de « ≈ » sur cette synthèse : les estimations restent
+lisibles sur les étapes, journée dépliée. Après la distance totale, la
+répartition par mode — pictogrammes des lignes de trajet, libellé du mode
+en title/aria-label, km sans « km » répété, du plus grand au plus petit —
+ne figure que lorsqu'au moins deux modes dépassent chacun 0,05 km
+(`dayModeKm` ; `straight` compte comme les autres). Suivent le verdict sur
+l'ordre des logs, les heures sûres, « horaire comprimé » et le recul de
+l'heure. La ligne vit hors du corps repliable de la journée : repliée,
+c'est la seule information qui reste visible. La provenance de l'heure
+(« ordre des logs », « géographie »…)
 n'est plus dans le détail des lignes ni dans les bulles de la carte —
 jargon redondant avec le « ≈ » : elle s'explique dans le panneau
 d'ajustement, ligne « Heure » (`.parcours-edit-reason`, étapes non ancrées

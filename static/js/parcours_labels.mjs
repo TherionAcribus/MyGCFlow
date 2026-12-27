@@ -262,24 +262,100 @@ export function stopTime(stop) {
     return stop.confidence === CONFIDENCE_ANCHORED ? time : `≈ ${time}`;
 }
 
-// Ligne de bilan d'une journée : distance, verdict sur l'ordre des logs,
-// heures sûres, journée comprimée.
-export function dayDiagnostic(day) {
-    const km = day.legs.reduce((total, leg) => total + leg.km, 0);
-    const parts = [t('${km} km', { km: km.toLocaleString(pageLocale(), { maximumFractionDigits: 1 }) })];
+// Durée affichée « n min » sous l'heure, « X h YY » au-delà — conventions
+// des lignes de trajet, dont legDurationText (parcours_stops_panel.mjs)
+// délègue ici le formatage. Aucune borne : c'est l'appelant qui décide de
+// la durée minimale affichable.
+export function durationText(minutes) {
+    const m = Math.round(minutes);
+    if (m < 60) return t('${n} min', { n: m });
+    return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+}
+
+// Bornes de la journée : début = arrivée de la première étape, fin =
+// départ de la dernière (arrivée + visite — un retour au parking ou à la
+// base a une visite nulle : la fin est alors l'heure du retour, voulu).
+// null quand les heures sont incalculables (journée sans étapes, ou
+// arrivées non finies).
+function dayStartEnd(day) {
+    const stops = Array.isArray(day?.stops) ? day.stops : [];
+    if (!stops.length) return null;
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    if (!Number.isFinite(first?.arrivalMin) || !Number.isFinite(last?.arrivalMin)) return null;
+    const visit = Number.isFinite(last.visitMin) ? last.visitMin : 0;
+    return { start: first.arrivalMin, end: last.arrivalMin + visit };
+}
+
+// Kilomètres parcourus par mode de trajet (le `mode` des legs, `straight`
+// compris), triés du plus grand au plus petit, les modes sous 0,05 km
+// ignorés. La répartition ne s'affiche que lorsqu'elle partage — un seul
+// mode au-dessus du seuil (ou aucun) renvoie une liste vide.
+export function dayModeKm(day) {
+    const byMode = new Map();
+    for (const leg of Array.isArray(day?.legs) ? day.legs : []) {
+        if (!leg || !Number.isFinite(leg.km)) continue;
+        const mode = typeof leg.mode === 'string' && leg.mode ? leg.mode : 'walk';
+        byMode.set(mode, (byMode.get(mode) || 0) + leg.km);
+    }
+    const entries = [...byMode.entries()]
+        .map(([mode, km]) => ({ mode, km }))
+        .filter((entry) => entry.km >= 0.05)
+        .sort((a, b) => b.km - a.km);
+    return entries.length >= 2 ? entries : [];
+}
+
+// Parties de la ligne de bilan d'une journée, dans l'ordre d'affichage :
+// { text } pour le texte, { mode, km, kmText } pour la répartition par
+// mode — celle-ci se dessine en pictogrammes, qu'une chaîne ne saurait
+// porter : le panneau assemble (parcours_stops_panel.mjs).
+export function dayDiagnosticParts(day) {
+    const parts = [];
+    const span = dayStartEnd(day);
+    if (span) {
+        // Synthèse sans « ≈ » : les estimations des étapes restent visibles
+        // journée dépliée — ne pas surcharger la ligne. La durée est masquée
+        // quand elle est nulle, négative (heures qui reculent) ou incalculable.
+        let times = `${minutesToTime(span.start)} → ${minutesToTime(span.end)}`;
+        const duration = span.end - span.start;
+        if (Number.isFinite(duration) && duration > 0) times += ` (${durationText(duration)})`;
+        parts.push({ text: times });
+    }
+    const legs = Array.isArray(day?.legs) ? day.legs : [];
+    const km = legs.reduce((total, leg) => total + leg.km, 0);
+    parts.push({ text: t('${km} km', { km: km.toLocaleString(pageLocale(), { maximumFractionDigits: 1 }) }) });
+    for (const entry of dayModeKm(day)) {
+        parts.push({
+            mode: entry.mode,
+            km: entry.km,
+            kmText: entry.km.toLocaleString(pageLocale(), { maximumFractionDigits: 1 }),
+        });
+    }
     const d = day.diagnostics;
     // Ordre manuel : le verdict sur l'ordre des logs ne décrit plus la journée.
     if (day.manual) {
         // rien
-    } else if (d.logOrder === LOG_ORDER_TRUSTED) parts.push(t('ordre de saisie des logs retenu'));
+    } else if (d.logOrder === LOG_ORDER_TRUSTED) parts.push({ text: t('ordre de saisie des logs retenu') });
     else if (d.logOrder === LOG_ORDER_REJECTED) {
-        parts.push(t('logs saisis dans le désordre (trajet ×${ratio}) : ordre géographique',
-            { ratio: d.logRatio.toLocaleString(pageLocale(), { maximumFractionDigits: 1 }) }));
+        parts.push({
+            text: t('logs saisis dans le désordre (trajet ×${ratio}) : ordre géographique',
+                { ratio: d.logRatio.toLocaleString(pageLocale(), { maximumFractionDigits: 1 }) }),
+        });
     }
-    if (d.anchors > 0) parts.push(d.anchors === 1 ? t('1 heure sûre') : t('${n} heures sûres', { n: d.anchors }));
-    if (d.compressed) parts.push(t('horaire comprimé'));
-    if (d.clockBacktrack) parts.push(t('ordre contraire aux heures sûres : l’heure recule'));
-    return parts.join(' · ');
+    if (d.anchors > 0) parts.push({ text: d.anchors === 1 ? t('1 heure sûre') : t('${n} heures sûres', { n: d.anchors }) });
+    if (d.compressed) parts.push({ text: t('horaire comprimé') });
+    if (d.clockBacktrack) parts.push({ text: t('ordre contraire aux heures sûres : l’heure recule') });
+    return parts;
+}
+
+// Ligne de bilan d'une journée, en texte seul : début → fin (durée),
+// distance, verdict sur l'ordre des logs, heures sûres, journée comprimée.
+// La répartition par mode n'y figure pas (pictogrammes) : dayDiagnosticParts.
+export function dayDiagnostic(day) {
+    return dayDiagnosticParts(day)
+        .filter((part) => part.text)
+        .map((part) => part.text)
+        .join(' · ');
 }
 
 export function formatOffset(minutes) {
