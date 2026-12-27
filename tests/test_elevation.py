@@ -45,6 +45,9 @@ class ElevationTest(unittest.TestCase):
         elevation.clear_memory()
         self.addCleanup(elevation.clear_memory)
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        # Forme longue du chemin, comme paths.py la rend : sur les runners
+        # GitHub, %TEMP% est en nom court 8.3 (cf. tests/tmp_paths.py).
+        self.tmp.name = str(Path(self.tmp.name).resolve())
         self.addCleanup(self.tmp.cleanup)
         self.tile = Path(self.tmp.name) / "tile.png"
         self.tile.write_bytes(terrarium_png(lambda px, py: 100 + px + 2 * py))
