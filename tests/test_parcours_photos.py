@@ -200,6 +200,31 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call('DELETE', url).status_code, 404)
         self.assertEqual(self.call('GET', f'{url}/file').status_code, 404)
 
+    def test_delete_survives_a_locked_file(self):
+        # Windows refuse de supprimer un fichier ouvert (WinError 32 — photo
+        # en cours d'envoi au navigateur). Le commit étant déjà fait, la
+        # suppression répond quand même : le fichier reste orphelin au lieu
+        # de casser la réponse.
+        photo = self.upload(photo_bytes()).get_json()['photo']
+        url = f'/api/parcours/{self.pid}/photos/{photo["id"]}'
+        real_unlink = Path.unlink
+
+        def locked(self_path, *args, **kwargs):
+            if self_path.name == photo['file']:
+                raise PermissionError(13, 'Le fichier est utilisé par un autre processus')
+            return real_unlink(self_path, *args, **kwargs)
+
+        with mock.patch.object(Path, 'unlink', locked):
+            with self.assertLogs('parcours_photos', level='WARNING'):
+                response = self.call('DELETE', url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(db.session.get(ParcoursPhoto, photo['id']))
+        # Orphelin : le fichier verrouillé est toujours là, sa vignette est
+        # bien partie (l'échec de l'un n'empêche pas l'autre).
+        folder = self.photos_dir / str(self.pid)
+        self.assertTrue((folder / photo['file']).is_file())
+        self.assertFalse((folder / parcours_photos.thumb_name(photo['file'])).exists())
+
     def test_selection_link_hide_and_delete(self):
         ids = [self.upload(photo_bytes((i * 40, 10, 10)), name=f'{i}.jpg').get_json()['photo']['id']
                for i in range(3)]

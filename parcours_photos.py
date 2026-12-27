@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 import re
 import shutil
 from datetime import datetime
@@ -36,6 +37,8 @@ import paths
 import parcours_store
 from parcours_store import ParcoursError
 from models import ParcoursCamera, ParcoursPhoto
+
+_log = logging.getLogger(__name__)
 
 MAX_PHOTOS = 300
 THUMB_SIDE = 320
@@ -416,11 +419,18 @@ def _photo_changes(data) -> dict:
 
 
 def _unlink(folder: Path, file: str) -> None:
+    """Suppression au mieux : elle a lieu après le commit — la ligne est déjà
+    hors base, un échec ne doit donc pas casser la réponse. Windows refuse de
+    supprimer un fichier ouvert (WinError 32 — la photo est en cours d'envoi
+    au navigateur) : le fichier reste orphelin, signalé au journal faute de
+    balayage. FileNotFoundError reste silencieux : le but est atteint."""
     for name in (file, thumb_name(file)):
         try:
             (folder / name).unlink()
         except FileNotFoundError:
             pass
+        except OSError:
+            _log.exception('suppression impossible de %s', folder / name)
 
 
 def delete_photo(session, parcours_id: int, photo_id: int) -> None:
