@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from flask import Flask
-from PIL import Image
+from PIL import Image, ImageCms
 
 import image_library
 
@@ -38,6 +38,29 @@ def decode(data):
     return img
 
 
+def swapped_primaries_profile():
+    """Profil ICC valide dont l'interprétation diffère du sRGB : les
+    primaires rouge et verte du profil sRGB de Pillow sont échangées, donc
+    une conversion effectivement appliquée se voit directement sur un pixel."""
+    prof = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes())
+    count = int.from_bytes(prof[128:132], 'big')
+    tags = {}
+    for index in range(count):
+        at = 132 + index * 12
+        signature = bytes(prof[at:at + 4])
+        offset = int.from_bytes(prof[at + 4:at + 8], 'big')
+        size = int.from_bytes(prof[at + 8:at + 12], 'big')
+        if signature in (b'rXYZ', b'gXYZ'):
+            tags[signature] = (offset, size)
+    red_offset, red_size = tags[b'rXYZ']
+    green_offset, green_size = tags[b'gXYZ']
+    red = prof[red_offset:red_offset + red_size]
+    green = prof[green_offset:green_offset + green_size]
+    prof[red_offset:red_offset + red_size] = green
+    prof[green_offset:green_offset + green_size] = red
+    return bytes(prof)
+
+
 class ImageLibraryTestCase(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -50,6 +73,48 @@ class ImageLibraryTestCase(unittest.TestCase):
 
 class NormalizeTests(ImageLibraryTestCase):
     """Normalisation à l'envoi : vérifiée, redressée, réduite, réencodée."""
+
+    def assertPixelClose(self, actual, expected, tolerance=4):
+        for channel, (value, wanted) in enumerate(zip(actual, expected)):
+            self.assertLessEqual(abs(value - wanted), tolerance,
+                                 f'canal {channel} : {actual} != {expected}')
+
+    def test_srgb_icc_profile_keeps_colors(self):
+        icc = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
+        img = Image.new('RGB', (40, 30), (200, 80, 40))
+        data, ext, _ = image_library.normalize_image(encode(img, 'JPEG', icc_profile=icc))
+        self.assertEqual(ext, 'jpg')
+        self.assertPixelClose(decode(data).getpixel((20, 15)), (200, 80, 40))
+
+    def test_non_srgb_icc_profile_is_converted_to_srgb(self):
+        # Régression : sans conversion, ce pixel resterait (200, 80, 40).
+        img = Image.new('RGB', (40, 30), (200, 80, 40))
+        data, ext, _ = image_library.normalize_image(
+            encode(img, 'JPEG', icc_profile=swapped_primaries_profile()))
+        self.assertEqual(ext, 'jpg')
+        self.assertPixelClose(decode(data).getpixel((20, 15)), (80, 200, 40))
+
+    def test_invalid_icc_profile_falls_back_to_raw_colors(self):
+        img = Image.new('RGB', (40, 30), (200, 80, 40))
+        data, ext, _ = image_library.normalize_image(encode(img, 'JPEG', icc_profile=b'pas un profil'))
+        self.assertEqual(ext, 'jpg')
+        self.assertPixelClose(decode(data).getpixel((20, 15)), (200, 80, 40))
+
+    def test_icc_conversion_preserves_png_transparency(self):
+        img = Image.new('RGBA', (40, 30), (200, 80, 40, 128))
+        data, ext, _ = image_library.normalize_image(
+            encode(img, 'PNG', icc_profile=swapped_primaries_profile()))
+        self.assertEqual(ext, 'png')
+        out = decode(data)
+        self.assertEqual(out.mode, 'RGBA')
+        self.assertEqual(out.getpixel((20, 15))[3], 128)
+        self.assertPixelClose(out.getpixel((20, 15))[:3], (80, 200, 40))
+
+    def test_jpeg_without_icc_profile_keeps_colors(self):
+        img = Image.new('RGB', (40, 30), (200, 80, 40))
+        data, ext, _ = image_library.normalize_image(encode(img, 'JPEG'))
+        self.assertEqual(ext, 'jpg')
+        self.assertPixelClose(decode(data).getpixel((20, 15)), (200, 80, 40))
 
     def test_transparency_keeps_png(self):
         img = Image.new('RGBA', (40, 30), (255, 0, 0, 0))

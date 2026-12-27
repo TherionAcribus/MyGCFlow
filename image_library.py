@@ -3,8 +3,9 @@
 Avatar, logo d'association… (onglet Images, MyGCFlow_Plan_Images.md). Chaque
 image envoyée est NORMALISÉE avant d'être gardée : vérifiée par Pillow,
 redressée selon son orientation EXIF, réduite à IMAGE_MAX_SIDE px sur son
-grand côté, réencodée en PNG si elle a de la transparence, en JPEG sinon. Le
-navigateur ne reçoit donc jamais qu'un fichier propre, léger, servi par le
+grand côté, convertie en sRGB selon son profil ICC embarqué, réencodée en
+PNG si elle a de la transparence, en JPEG sinon. Le navigateur ne reçoit
+donc jamais qu'un fichier propre, léger, servi par le
 serveur local — la même origine que la page, condition pour que le canvas de
 la vidéo ne soit pas « contaminé » (export impossible).
 
@@ -28,7 +29,7 @@ import re
 import tempfile
 import time
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 
 import paths
 
@@ -149,6 +150,22 @@ def _has_transparency(img):
     return False
 
 
+def _to_srgb(img, icc):
+    """Image ramenée en sRGB d'après son profil ICC embarqué (Display P3
+    des iPhone, Adobe RGB des reflex) : sans conversion, le fichier ré-encodé
+    n'est pas marqué et ses valeurs étaient lues comme du sRGB — couleurs
+    ternies. Inchangée sans profil, ou si celui-ci est illisible ou
+    inconvertible : mieux vaut les couleurs brutes qu'un refus."""
+    if not icc:
+        return img
+    try:
+        source_profile = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+        srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB'))
+        return ImageCms.profileToProfile(img, source_profile, srgb, outputMode=img.mode)
+    except (OSError, ImageCms.PyCMSError):
+        return img
+
+
 def verify_image(data):
     """Image déjà normalisée (réimport d'une archive) → (extension, (l, h)).
 
@@ -206,10 +223,12 @@ def normalize_image(data):
         # verify() laisse l'objet inutilisable : réouverture pour le décodage.
         with Image.open(io.BytesIO(data)) as source:
             source.seek(0)
+            icc = source.info.get('icc_profile')
             img = ImageOps.exif_transpose(source)
             alpha = _has_transparency(img)
             img = img.convert('RGBA' if alpha else 'RGB')
             img.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE), Image.Resampling.LANCZOS)
+            img = _to_srgb(img, icc)
             out = io.BytesIO()
             if alpha:
                 img.save(out, 'PNG', optimize=True)

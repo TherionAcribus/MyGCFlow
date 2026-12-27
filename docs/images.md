@@ -40,7 +40,9 @@ stats : `docs/panneaux-stats.md` › Mise en page.
 **normalisée** : `Image.verify()`, refus au-delà de 50 Mpx déclarés (bombe de
 décompression), `ImageOps.exif_transpose`, première image d'un GIF, réduction à
 **2048 px** sur le grand côté (en 2160p la vidéo agrandit l'aperçu d'environ
-×3 : 1024 px rendaient flou un logo de plus de ~330 px), puis **PNG** si une transparence est réellement
+×3 : 1024 px rendaient flou un logo de plus de ~330 px), conversion en **sRGB**
+selon le profil ICC embarqué (Display P3, Adobe RGB ; absent ou illisible, les
+couleurs brutes sont gardées), puis **PNG** si une transparence est réellement
 utilisée (un PNG RGBA entièrement opaque devient JPEG), **JPEG** qualité 90
 sinon. Le réencodage retire au passage toutes les métadonnées (EXIF, position).
 
