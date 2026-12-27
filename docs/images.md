@@ -47,7 +47,10 @@ la première image est la photo), réduction à
 selon le profil ICC embarqué (Display P3, Adobe RGB ; absent ou illisible, les
 couleurs brutes sont gardées), puis **PNG** si une transparence est réellement
 utilisée (un PNG RGBA entièrement opaque devient JPEG), **JPEG** qualité 90
-sinon. Le réencodage retire au passage toutes les métadonnées (EXIF, position).
+sinon. Au décodage, les JPEG bien plus grands que la cible sont lus à
+résolution réduite (échelle 1/2, 1/4 ou 1/8 selon la taille, `draft()` de
+libjpeg) avant la réduction finale — vitesse et mémoire, sans effet sur le
+résultat. Le réencodage retire au passage toutes les métadonnées (EXIF, position).
 
 Un **SVG** est rastérisé dans le navigateur avant envoi (`rasterizeSvg` de
 `images_ui.js`, point unique par lequel passent l'ajout, le remplacement, le

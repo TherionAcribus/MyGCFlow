@@ -153,6 +153,24 @@ def _has_transparency(img):
     return False
 
 
+def draft_reduced(source, target_side):
+    """Demande au décodeur un JPEG à résolution réduite quand l'image est
+    bien plus grande que sa taille finale (`target_side` sur le grand côté) :
+    une photo 48 MP est décodée en 4032×3024 au lieu de 8064×6048 — moitié
+    moins de temps, quatre fois moins de mémoire, et `thumbnail()` achève
+    la réduction au Lanczos près. La boîte est proportionnelle à l'image :
+    la réduction étant uniforme, les deux dimensions se ramènent au grand
+    côté (une boîte carrée ne réduirait presque jamais — la hauteur y est
+    déjà sous la cible), et la rotation EXIF ne change rien au ratio. Sans
+    effet sur les autres formats : draft n'y est pas implémenté."""
+    width, height = source.size
+    side = max(width, height)
+    if side <= target_side or width < 1 or height < 1:
+        return
+    ratio = target_side / side
+    source.draft('RGB', (max(1, round(width * ratio)), max(1, round(height * ratio))))
+
+
 def _to_srgb(img, icc):
     """Image ramenée en sRGB d'après son profil ICC embarqué (Display P3
     des iPhone, Adobe RGB des reflex) : sans conversion, le fichier ré-encodé
@@ -227,6 +245,7 @@ def normalize_image(data):
         with Image.open(io.BytesIO(data)) as source:
             source.seek(0)
             icc = source.info.get('icc_profile')
+            draft_reduced(source, IMAGE_MAX_SIDE)
             img = ImageOps.exif_transpose(source)
             alpha = _has_transparency(img)
             img = img.convert('RGBA' if alpha else 'RGB')

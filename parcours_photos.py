@@ -157,6 +157,9 @@ def thumb_name(file: str) -> str:
 
 def _thumbnail(normalized: bytes) -> bytes:
     with Image.open(io.BytesIO(normalized)) as img:
+        # La photo normalisée atteint 2048 px pour une vignette de 320 px :
+        # même gain qu'à la normalisation (décodage JPEG à l'échelle 4).
+        image_library.draft_reduced(img, THUMB_SIDE)
         img = img.convert('RGB')
         img.thumbnail((THUMB_SIDE, THUMB_SIDE), Image.Resampling.LANCZOS)
         out = io.BytesIO()

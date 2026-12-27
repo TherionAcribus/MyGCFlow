@@ -168,6 +168,26 @@ class NormalizeTests(ImageLibraryTestCase):
         _, _, size = image_library.normalize_image(encode(img, 'JPEG', exif=exif))
         self.assertEqual(size, (100, 200))
 
+    def test_draft_preserves_dimensions_through_rotation(self):
+        # Photo de téléphone assez grande pour que draft réduise le décodage
+        # (4200×2800 lue en 2100×1400), EXIF « tourner de 90° » : le
+        # redressement reste exact — portrait, grand côté 2048, ratio conservé.
+        img = Image.new('RGB', (4200, 2800), (200, 50, 50))
+        exif = img.getexif()
+        exif[0x0112] = 6
+        _, _, size = image_library.normalize_image(encode(img, 'JPEG', exif=exif))
+        self.assertEqual(size[1], 2048)
+        self.assertLessEqual(abs(size[0] - round(2800 * 2048 / 4200)), 2, size)
+
+    def test_draft_preserves_dimensions_on_large_format(self):
+        # Non-régression des dimensions quand draft réduit effectivement :
+        # 5000×3000 engage l'échelle 2 (décodage en 2500×1500), la réduction
+        # finale au Lanczos doit donner le même résultat qu'une lecture pleine.
+        img = Image.new('RGB', (5000, 3000), (30, 30, 30))
+        _, _, size = image_library.normalize_image(encode(img, 'JPEG'))
+        self.assertEqual(size[0], 2048)
+        self.assertLessEqual(abs(size[1] - round(3000 * 2048 / 5000)), 2, size)
+
     def test_webp_and_gif_are_accepted(self):
         _, ext, _ = image_library.normalize_image(encode(Image.new('RGB', (30, 30), (1, 2, 3)), 'WEBP'))
         self.assertEqual(ext, 'jpg')
