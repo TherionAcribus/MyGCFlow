@@ -450,6 +450,82 @@ test('base : départ et retour de chaque journée, la base datée prime', () => 
     assert.equal(result.stopCount, 3);
 });
 
+test('base de plage : départ et retour de chaque journée couverte, pas au-delà', () => {
+    const result = reconstructParcours({
+        days: [
+            { date: '2025-07-12', stops: [stop('A', 10)] },
+            { date: '2025-07-13', stops: [stop('B', 20)] },
+            { date: '2025-07-14', stops: [stop('C', 30)] },
+            { date: '2025-07-15', stops: [stop('D', 40)] },
+        ],
+        places: [
+            { id: 1, kind: KIND_BASE, name: 'Maison', lat: 45, lon: stop('H', 0).lon, date: null },
+            { id: 2, kind: KIND_BASE, name: 'Hôtel trois nuits', lat: 45, lon: stop('H2', 50).lon,
+                date: '2025-07-12', endDate: '2025-07-14' },
+        ],
+    });
+    // Du 12 au 14 : la base de plage pose ses deux extrémités, avec la date
+    // de la journée dans chaque clé. Le 15, hors plage : repli inchangé sur
+    // la base de toutes les journées.
+    assert.deepEqual(result.days.map((day) => [day.stops[0]?.key, day.stops[day.stops.length - 1]?.key]), [
+        ['place:2:2025-07-12:start', 'place:2:2025-07-12:end'],
+        ['place:2:2025-07-13:start', 'place:2:2025-07-13:end'],
+        ['place:2:2025-07-14:start', 'place:2:2025-07-14:end'],
+        ['place:1:2025-07-15:start', 'place:1:2025-07-15:end'],
+    ]);
+    assert.equal(result.stopCount, 4);
+});
+
+test('bases de plage : la dernière posée gagne les journées chevauchées', () => {
+    const days = [
+        { date: '2025-07-12', stops: [stop('A', 10)] },
+        { date: '2025-07-13', stops: [stop('B', 20)] },
+    ];
+    const range = { id: 1, kind: KIND_BASE, name: 'Hôtel', lat: 45, lon: stop('H', 0).lon,
+        date: '2025-07-12', endDate: '2025-07-13' };
+    const dated = { id: 2, kind: KIND_BASE, name: 'Refuge', lat: 46, lon: 6, date: '2025-07-13' };
+
+    // Plage posée avant la base datée simple : le refuge gagne les deux
+    // extrémités du 13, sans toucher au 12.
+    const rangeFirst = reconstructParcours({ days, places: [range, dated] });
+    assert.deepEqual(rangeFirst.days.map((day) => day.stops.map((s) => s.key)), [
+        ['place:1:2025-07-12:start', 'A', 'place:1:2025-07-12:end'],
+        ['place:2:2025-07-13:start', 'B', 'place:2:2025-07-13:end'],
+    ]);
+
+    // Mêmes bases dans l'autre sens : la plage, posée après, reprend le
+    // 13 — « dernière posée gagne » plutôt qu'une priorité de type.
+    const datedFirst = reconstructParcours({ days, places: [dated, range] });
+    assert.deepEqual(datedFirst.days[1].stops.map((s) => s.key),
+        ['place:1:2025-07-13:start', 'B', 'place:1:2025-07-13:end']);
+});
+
+test('bases de plage à rôles : chaque extrémité ne remplace que son rôle', () => {
+    const result = reconstructParcours({
+        days: [
+            { date: '2025-07-12', stops: [stop('A', 10)] },
+            { date: '2025-07-13', stops: [stop('B', 20)] },
+            { date: '2025-07-14', stops: [stop('C', 30)] },
+        ],
+        places: [
+            { id: 1, kind: KIND_BASE, name: 'Départ global', lat: 45, lon: 5, date: null, role: 'start' },
+            { id: 2, kind: KIND_BASE, name: 'Retour global', lat: 45, lon: 5.1, date: null, role: 'end' },
+            { id: 3, kind: KIND_BASE, name: 'Hôtel départ', lat: 45, lon: 5.2,
+                date: '2025-07-12', endDate: '2025-07-13', role: 'start' },
+            { id: 4, kind: KIND_BASE, name: 'Hôtel retour', lat: 45, lon: 5.3,
+                date: '2025-07-13', endDate: '2025-07-14', role: 'end' },
+        ],
+    });
+    // 12 : départ de plage, retour global ; 13 : les deux rôles de plage ;
+    // 14 : départ global, retour de plage. Chaque plage n'a remplacé que
+    // l'extrémité de son rôle, et seulement sur ses journées.
+    assert.deepEqual(result.days.map((day) => [day.stops[0]?.key, day.stops[day.stops.length - 1]?.key]), [
+        ['place:3:2025-07-12:start', 'place:2:2025-07-12:end'],
+        ['place:3:2025-07-13:start', 'place:4:2025-07-13:end'],
+        ['place:1:2025-07-14:start', 'place:4:2025-07-14:end'],
+    ]);
+});
+
 test('parking : la boucle à pied revient à la voiture avant de la reprendre', () => {
     const parking = { id: 7, kind: KIND_PLACE, name: 'Parking du lac', lat: 45, lon: at(0), date: '2025-07-12',
         time: null, category: 'parking', icon: null };

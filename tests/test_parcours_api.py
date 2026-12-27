@@ -1029,6 +1029,84 @@ class AdjustmentTests(_Base):
         other = self.create(name="Autre")["id"]
         self.assertEqual(self.delete(f"/api/parcours/{other}/places/{base.get_json()['place']['id']}").status_code, 404)
 
+    def test_base_date_range(self):
+        """Base « du 12 au 14 » : endDate bornée et cohérente, normalisée
+        à NULL quand elle égale le début, forcée à NULL hors base, gardée à
+        la duplication comme à l'export/import."""
+        pid = self.create(date_end="2025-07-14")["id"]
+        created = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "base", "name": "Hôtel trois nuits", "lat": 45.9, "lon": 6.12,
+            "date": "2025-07-12", "endDate": "2025-07-14"})
+        self.assertEqual(created.status_code, 201, created.get_json())
+        base = created.get_json()["place"]
+        self.assertEqual((base["date"], base["endDate"]), ("2025-07-12", "2025-07-14"))
+
+        # Plage invalide : fin avant le début, fin hors du parcours, ou fin
+        # sans début. Une base de toutes les journées ne peut donc pas
+        # recevoir une fin sans gagner une date dans le même patch.
+        for body, code in [
+            ({"kind": "base", "lat": 45, "lon": 6, "date": "2025-07-13", "endDate": "2025-07-12"},
+             "place-invalid"),
+            ({"kind": "base", "lat": 45, "lon": 6, "date": "2025-07-12", "endDate": "2025-07-15"},
+             "day-out-of-range"),
+            ({"kind": "base", "lat": 45, "lon": 6, "endDate": "2025-07-13"}, "place-invalid"),
+        ]:
+            response = self.post(f"/api/parcours/{pid}/places", body)
+            self.assertEqual(response.get_json()["error"], code, body)
+        response = self.patch(f"/api/parcours/{pid}/places/{base['id']}",
+                              {"date": "2025-07-13", "endDate": "2025-07-12"})
+        self.assertEqual(response.get_json()["error"], "place-invalid")
+        response = self.patch(f"/api/parcours/{pid}/places/{base['id']}", {"endDate": "pas-une-date"})
+        self.assertEqual(response.get_json()["error"], "date-invalid")
+
+        # Fin égale au début : acceptée mais normalisée à NULL (la plage
+        # n'ajouterait rien). La fin du séjour peut ensuite être reposée.
+        same = self.patch(f"/api/parcours/{pid}/places/{base['id']}",
+                          {"endDate": "2025-07-12"}).get_json()["place"]
+        self.assertIsNone(same["endDate"])
+        ranged = self.patch(f"/api/parcours/{pid}/places/{base['id']}",
+                            {"endDate": "2025-07-14"}).get_json()["place"]
+        self.assertEqual(ranged["endDate"], "2025-07-14")
+
+        # Passer à « toutes les journées » sans effacer la fin serait
+        # incohérent : refusé. Les deux clés dans le même patch, accepté.
+        response = self.patch(f"/api/parcours/{pid}/places/{base['id']}", {"date": None})
+        self.assertEqual(response.get_json()["error"], "place-invalid")
+        globalized = self.patch(f"/api/parcours/{pid}/places/{base['id']}",
+                                {"date": None, "endDate": None}).get_json()["place"]
+        self.assertEqual((globalized["date"], globalized["endDate"]), (None, None))
+        ranged = self.patch(f"/api/parcours/{pid}/places/{base['id']}",
+                            {"date": "2025-07-12", "endDate": "2025-07-14"}).get_json()["place"]
+        self.assertEqual((ranged["date"], ranged["endDate"]), ("2025-07-12", "2025-07-14"))
+
+        # Copie et export/import gardent la plage.
+        copy = self.post(f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
+        copied = self.get(f"/api/parcours/{copy['id']}/inputs").get_json()["places"][0]
+        self.assertEqual((copied["date"], copied["endDate"]), ("2025-07-12", "2025-07-14"))
+        exported = self.get(f"/api/parcours/{pid}/export").get_json()
+        exported["parcours"]["name"] = "Plage réimportée"
+        imported = self.post("/api/parcours/import", exported)
+        self.assertEqual(imported.status_code, 201, imported.get_json())
+        imported_places = self.get(
+            f"/api/parcours/{imported.get_json()['parcours']['id']}/inputs").get_json()["places"]
+        self.assertEqual((imported_places[0]["date"], imported_places[0]["endDate"]),
+                         ("2025-07-12", "2025-07-14"))
+
+        # Sur un lieu ou une géocache, endDate ne vaut rien : forcé à NULL.
+        place = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "place", "name": "Vue", "lat": 45.8, "lon": 6.2,
+            "date": "2025-07-12", "endDate": "2025-07-13"}).get_json()["place"]
+        self.assertIsNone(place["endDate"])
+        cache = self.post(f"/api/parcours/{pid}/places", {
+            "kind": "cache", "name": "Oubliée", "lat": 45.8, "lon": 6.2,
+            "date": "2025-07-12", "endDate": "2025-07-13"}).get_json()["place"]
+        self.assertIsNone(cache["endDate"])
+
+        # Base convertie en lieu : la fin de plage est effacée, comme le
+        # rôle redevient « both ».
+        converted = self.patch(f"/api/parcours/{pid}/places/{base['id']}", {"kind": "place"}).get_json()["place"]
+        self.assertEqual((converted["kind"], converted["endDate"], converted["role"]), ("place", None, "both"))
+
     def test_manual_geocache(self):
         """Géocache ajoutée à la main (lieu de type « cache ») : code GC
         normalisé, type par défaut, nom ou code exigé, journée requise ;
@@ -1120,6 +1198,11 @@ class AdjustmentTests(_Base):
         pid = self.create()["id"]
         self.post(f"/api/parcours/{pid}/places", {
             "kind": "place", "name": "Belvédère", "lat": 45.85, "lon": 6.2, "date": "2025-07-13"})
+        # Une base de plage dont la fin sortirait de la nouvelle plage est
+        # une orpheline au même titre qu'un lieu dont la date sort.
+        self.post(f"/api/parcours/{pid}/places", {
+            "kind": "base", "name": "Hôtel", "lat": 45.9, "lon": 6.12,
+            "date": "2025-07-12", "endDate": "2025-07-13"})
         self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
             {"key": "GC1", "day": "2025-07-13"},
             {"key": "GC2", "day": "2025-07-13", "rank": 2}]})
@@ -1128,11 +1211,11 @@ class AdjustmentTests(_Base):
         refused = self.patch(f"/api/parcours/{pid}", {"date_end": "2025-07-12"})
         self.assertEqual(refused.status_code, 409)
         body = refused.get_json()
-        self.assertEqual((body["error"], body["places"], body["days"]), ("out-of-range", 1, 2))
+        self.assertEqual((body["error"], body["places"], body["days"]), ("out-of-range", 2, 2))
         parcours = self.get(f"/api/parcours/{pid}").get_json()["parcours"]
         self.assertEqual(parcours["date_end"], "2025-07-13")
         inputs = self.get(f"/api/parcours/{pid}/inputs").get_json()
-        self.assertEqual(len(inputs["places"]), 1)
+        self.assertEqual(len(inputs["places"]), 2)
         self.assertEqual(len(inputs["overrides"]), 2)
 
         # Confirmé : lieu supprimé, journée effacée — GC2 garde son rang,
@@ -1899,6 +1982,17 @@ class MigrationTests(_Base):
         with db.engine.connect() as conn:
             columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_photo)")}
         self.assertTrue({"sort_stop", "sort_index"} <= columns)
+
+    def test_v44_adds_base_end_date_column(self):
+        """Une table parcours_place d'avant la v44 reçoit `end_date` ; la
+        migration est idempotente."""
+        with db.engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE parcours_place DROP COLUMN end_date")
+        migrations._v44_plages_de_bases_parcours(db)
+        migrations._v44_plages_de_bases_parcours(db)
+        with db.engine.connect() as conn:
+            columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_place)")}
+        self.assertIn("end_date", columns)
 
 
 if __name__ == "__main__":

@@ -392,6 +392,9 @@ class ParcoursPlace(db.Model):
     longitude = db.Column(db.Float, nullable=False)
     # Journée concernée ; une base sans date vaut pour toutes les journées.
     date = db.Column(db.Date)
+    # Dernière journée d'une base posée sur une plage (« du 12 au 14 ») ;
+    # NULL : la seule journée `date` (ou toutes quand `date` est NULL).
+    end_date = db.Column(db.Date)
     time = db.Column(db.String(5))             # « HH:MM » : heure sûre du lieu
     # Rôle d'une base : « both » (départ et retour), « start » (départ seul)
     # ou « end » (retour seul) — partir d'un hôtel, dormir au camping.

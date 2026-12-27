@@ -32,6 +32,7 @@
 // tools/parcours_bench.mjs (mesures dans docs/parcours.md).
 
 import { groundDistanceKm, orderStops, timeOfDaySeconds } from './travel_trail.mjs';
+import { parcoursDates } from './parcours_track_trim.mjs';
 
 export const CONFIDENCE_ANCHORED = 'anchored';
 export const CONFIDENCE_LOGGED = 'logged';
@@ -1174,8 +1175,10 @@ export function applyAdjustments(inputs) {
         }
     });
     // Bases par rôle : `both` sert départ et retour, `start`/`end` une seule
-    // extrémité — partir d'un hôtel, dormir ailleurs. Une portée (datée ou
-    // toutes journées) garde au plus une base par rôle : la dernière posée.
+    // extrémité — partir d'un hôtel, dormir ailleurs. Une portée (chaque
+    // journée datée, plage `endDate` comprise, ou toutes journées) garde au
+    // plus une base par rôle : la dernière posée — l'ordre de `places` décide
+    // aussi entre une base datée simple et une base de plage chevauchées.
     const bases = { all: {}, byDate: new Map() };
     for (const place of Array.isArray(inputs?.places) ? inputs.places : []) {
         if (!place || !Number.isFinite(place.lat) || !Number.isFinite(place.lon)) continue;
@@ -1185,9 +1188,16 @@ export function applyAdjustments(inputs) {
                 category: place.category || 'other', icon: place.icon || null };
             const role = (place.role === 'start' || place.role === 'end') ? place.role : 'both';
             if (place.date) {
-                const scope = bases.byDate.get(place.date) || {};
-                scope[role] = base;
-                bases.byDate.set(place.date, scope);
+                // « Base du 12 au 14 » : posée sur chaque journée couverte,
+                // comme autant de bases datées posées une à une. Une fin
+                // incohérente (le serveur la refuse) retombe sur la seule
+                // journée ; parcoursDates borne sainement l'itération.
+                const endDate = place.endDate && place.endDate > place.date ? place.endDate : place.date;
+                for (const date of parcoursDates(place.date, endDate)) {
+                    const scope = bases.byDate.get(date) || {};
+                    scope[role] = base;
+                    bases.byDate.set(date, scope);
+                }
             } else {
                 bases.all[role] = base;
             }

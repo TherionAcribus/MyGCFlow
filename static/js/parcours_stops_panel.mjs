@@ -640,7 +640,7 @@ export function createStopsPanel(deps) {
     function selectedMark() {
         const mark = document.createElement('span');
         mark.className = 'visually-hidden parcours-stop-selected-mark';
-        mark.textContent = ` ${t('(sélectionnée)')}`;
+        mark.textContent = ' ' + t('(sélectionnée)');
         return mark;
     }
 
@@ -3089,11 +3089,51 @@ export function createStopsPanel(deps) {
                 daySelect.append(opt);
             }
             daySelect.value = place.date || '';
-            daySelect.addEventListener('change', () => deps.updatePlace(place.id, { date: daySelect.value || null }));
+            daySelect.addEventListener('change', () => {
+                const date = daySelect.value || null;
+                const patch = { date };
+                // Une base de plage ne peut pas finir avant son nouveau
+                // début, ni garder une fin sans début (« toutes les journées ») :
+                // dans ces deux cas, la fin tombe avec le changement de journée.
+                // Sinon la fin choisie reste telle quelle.
+                if (place.kind === KIND_BASE && place.endDate && (!date || place.endDate < date)) patch.endDate = null;
+                deps.updatePlace(place.id, patch);
+            });
             metaRow.append(kindLabel, kindSelect, dayLabel, daySelect);
             // Rôle d'une base : départ et retour, ou une seule extrémité — partir
             // d'un hôtel, dormir ailleurs.
             if (place.kind === KIND_BASE) {
+                // Fin de plage d'une base datée seulement : une base de
+                // toutes les journées n'a pas de début de plage, le contrôle
+                // y serait incohérent par construction.
+                if (place.date) {
+                    const endLabel = document.createElement('label');
+                    endLabel.className = 'small';
+                    endLabel.textContent = t('Jusqu’au');
+                    const endSelect = document.createElement('select');
+                    endSelect.className = 'form-select form-select-sm w-auto parcours-edit-place-end-day';
+                    endLabel.htmlFor = endSelect.id = `parcoursEditPlaceEndDay-${place.id}`;
+                    const single = document.createElement('option');
+                    single.value = '';
+                    single.textContent = t('Cette journée seulement');
+                    endSelect.append(single);
+                    for (const option of ordered.days.filter((d) => d.date >= place.date)) {
+                        const opt = document.createElement('option');
+                        opt.value = option.date;
+                        opt.textContent = formatDay(option.date, { weekday: 'short', day: 'numeric', month: 'short' });
+                        endSelect.append(opt);
+                    }
+                    endSelect.value = place.endDate || '';
+                    endSelect.addEventListener('change', () => {
+                        // Choisir le jour du début revient à « cette journée
+                        // seulement » : le serveur normalise une fin égale au
+                        // début à null — l'envoyer directement évite une entrée
+                        // d'historique sans effet.
+                        const endDate = !endSelect.value || endSelect.value === place.date ? null : endSelect.value;
+                        deps.updatePlace(place.id, { endDate });
+                    });
+                    metaRow.append(endLabel, endSelect);
+                }
                 const roleLabel = document.createElement('label');
                 roleLabel.className = 'small';
                 roleLabel.textContent = t('Rôle');

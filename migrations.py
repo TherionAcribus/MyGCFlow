@@ -714,6 +714,16 @@ def _v43_boucles_parkings_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN loop TEXT")
 
 
+def _v44_plages_de_bases_parcours(db):
+    # Base d'un parcours posée sur une plage de journées (« du 12 au 14 ») :
+    # parcours_place.end_date borne la fin, NULL gardant le sens actuel —
+    # la seule journée `date`, ou toutes les journées sans date. Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_place)")}
+        if "end_date" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN end_date DATE")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -758,6 +768,7 @@ MIGRATIONS = [
     (41, _v41_logs_horizon_caches),
     (42, _v42_reglages_artistiques_parcours),
     (43, _v43_boucles_parkings_parcours),
+    (44, _v44_plages_de_bases_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

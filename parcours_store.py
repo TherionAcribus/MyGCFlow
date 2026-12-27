@@ -320,10 +320,12 @@ def create(session, data: dict) -> Parcours:
 
 
 def _out_of_range(session, parcours: Parcours, start: date, end: date) -> tuple:
-    """(lieux et bases datés, ajustements « journée ») hors de la plage."""
+    """(lieux et bases datés — plage de base comprise —, ajustements
+    « journée ») hors de la plage."""
     places = session.query(ParcoursPlace).filter(
         ParcoursPlace.parcours_id == parcours.id, ParcoursPlace.date.isnot(None),
-        (ParcoursPlace.date < start) | (ParcoursPlace.date > end)).all()
+        (ParcoursPlace.date < start) | (ParcoursPlace.date > end)
+        | (ParcoursPlace.end_date < start) | (ParcoursPlace.end_date > end)).all()
     days = session.query(ParcoursOverride).filter(
         ParcoursOverride.parcours_id == parcours.id, ParcoursOverride.day.isnot(None),
         (ParcoursOverride.day < start) | (ParcoursOverride.day > end)).all()
@@ -529,7 +531,7 @@ def duplicate(session, parcours_id: int) -> Parcours:
         place = ParcoursPlace(
             parcours_id=row.id, kind=p.kind, name=p.name,
             latitude=p.latitude, longitude=p.longitude,
-            date=p.date, time=p.time, role=p.role or 'both',
+            date=p.date, end_date=p.end_date, time=p.time, role=p.role or 'both',
             category=p.category, icon=p.icon, code=p.code, cache_type=p.cache_type,
             loop=p.loop,
             created_at=now)
@@ -904,6 +906,7 @@ def place_to_dict(row: ParcoursPlace) -> dict:
         'lat': row.latitude,
         'lon': row.longitude,
         'date': row.date.isoformat() if row.date else None,
+        'endDate': row.end_date.isoformat() if row.end_date else None,
         'time': row.time,
         'role': row.role or 'both',
         'category': row.category or 'other',
@@ -1071,6 +1074,8 @@ def _place_fields(data: dict, parcours: Parcours, current: ParcoursPlace | None 
             fields['latitude' if field == 'lat' else 'longitude'] = float(value)
     if 'date' in data or current is None:
         fields['date'] = _day_in_range(data.get('date'), parcours)
+    if 'endDate' in data or current is None:
+        fields['end_date'] = _day_in_range(data.get('endDate'), parcours)
     if 'time' in data or current is None:
         fields['time'] = _time_or_none(data.get('time'))
     if 'role' in data or current is None:
@@ -1104,6 +1109,7 @@ def _place_fields(data: dict, parcours: Parcours, current: ParcoursPlace | None 
     if 'loop' in data or current is None:
         fields['loop'] = _loop_json(data.get('loop'))
     date_value = fields.get('date', current.date if current else None)
+    end_date_value = fields.get('end_date', current.end_date if current else None)
     # Un lieu ou une géocache est une étape d'une journée : sa date est
     # requise. Une base sans date vaut pour toutes les journées.
     if kind in ('place', 'cache') and date_value is None:
@@ -1112,6 +1118,18 @@ def _place_fields(data: dict, parcours: Parcours, current: ParcoursPlace | None 
     # rôle explicitement posé dessus) garde « both ».
     if kind != 'base' and ('role' in fields or 'kind' in fields):
         fields['role'] = 'both'
+    # La fin de plage ne vaut que pour les bases : sur un lieu ou une
+    # géocache (nouveau, converti, ou valeur explicitement posée dessus),
+    # elle est forcée à NULL — même patron que le rôle.
+    if kind != 'base' and ('end_date' in fields or 'kind' in fields):
+        end_date_value = None
+        fields['end_date'] = None
+    # Une base de plage a toujours un début, et sa fin ne le précède pas.
+    # Fin égale au début : la plage n'ajouterait rien — normalisée à NULL.
+    if kind == 'base' and end_date_value is not None:
+        if date_value is None or end_date_value < date_value:
+            raise ParcoursError('place-invalid')
+        fields['end_date'] = end_date_value if end_date_value > date_value else None
     if kind == 'cache':
         # Une géocache se reconnaît à son nom ou à son code ; son type
         # décide de la durée de visite et du point du thème.
