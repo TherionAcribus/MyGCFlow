@@ -243,6 +243,53 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call('DELETE', url).status_code, 404)
         self.assertEqual(self.call('GET', f'{url}/file').status_code, 404)
 
+    def test_failed_upload_leaves_no_orphan_file(self):
+        # La vignette tombe en panne après l'écriture de la photo : la
+        # transaction avorte, rien ne référencera jamais le fichier écrit —
+        # il doit partir avec l'erreur.
+        real_write = parcours_photos._write
+
+        def flaky_write(path, data):
+            if '.thumb' in path.name:
+                raise OSError(28, 'No space left on device')
+            return real_write(path, data)
+
+        with mock.patch.object(parcours_photos, '_write', flaky_write):
+            response = self.upload(photo_bytes())
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(ParcoursPhoto.query.count(), 0)
+        folder = self.photos_dir / str(self.pid)
+        restant = list(folder.rglob('*')) if folder.exists() else []
+        self.assertEqual(restant, [])
+
+    def test_failed_commit_leaves_no_orphan_file(self):
+        # Même exigence quand c'est le commit qui est refusé, après une
+        # écriture réussie : ni ligne en base, ni fichiers au disque.
+        import sqlalchemy.orm
+
+        def booming_commit(self_session, *args, **kwargs):
+            raise RuntimeError('commit refusé')
+
+        with mock.patch.object(sqlalchemy.orm.Session, 'commit', booming_commit):
+            response = self.upload(photo_bytes())
+        self.assertEqual(response.status_code, 500)
+        db.session.rollback()
+        self.assertEqual(ParcoursPhoto.query.count(), 0)
+        folder = self.photos_dir / str(self.pid)
+        restant = list(folder.rglob('*')) if folder.exists() else []
+        self.assertEqual(restant, [])
+
+    def test_unlink_removes_interrupted_part_writes(self):
+        # Le reliquat « .part » d'un _write interrompu en pleine écriture
+        # part avec la photo et sa vignette.
+        folder = self.photos_dir / str(self.pid)
+        folder.mkdir(parents=True)
+        names = ['abcd1234abcd1234.jpg', 'abcd1234abcd1234.thumb.jpg']
+        for name in names + [name + '.part' for name in names]:
+            (folder / name).write_bytes(b'x')
+        parcours_photos._unlink(folder, 'abcd1234abcd1234.jpg')
+        self.assertEqual(list(folder.rglob('*')), [])
+
     def test_delete_survives_a_locked_file(self):
         # Windows refuse de supprimer un fichier ouvert (WinError 32 — photo
         # en cours d'envoi au navigateur). Le commit étant déjà fait, la

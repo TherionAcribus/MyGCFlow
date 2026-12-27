@@ -287,16 +287,26 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '',
             return photo_to_dict(existing), False
         if session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id).count() >= MAX_PHOTOS:
             raise ParcoursError('photos-full')
-        write_photo_files(parcours.id, file, normalized)
-        row = ParcoursPhoto(
-            parcours_id=parcours.id, file=file, original_name=(name or '')[:255],
-            taken_at=meta['taken_at'], offset_minutes=meta['offset_minutes'],
-            latitude=meta['lat'], longitude=meta['lon'], camera=meta['camera'], camera_serial=meta['serial'],
-            width=width, height=height, created_at=datetime.now(), **origin,
-        )
-        session.add(row)
-        parcours.updated_at = datetime.now()
-        session.commit()
+        # Fichiers d'abord, commit ensuite : l'inverse laisserait une ligne
+        # sans image (vignettes cassées partout). Mais si la transaction
+        # avorte — vignette en panne après la photo écrite, commit refusé —
+        # rien ne référencera jamais ces fichiers : ils partent avec
+        # l'erreur, comme à l'import ZIP.
+        try:
+            write_photo_files(parcours.id, file, normalized)
+            row = ParcoursPhoto(
+                parcours_id=parcours.id, file=file, original_name=(name or '')[:255],
+                taken_at=meta['taken_at'], offset_minutes=meta['offset_minutes'],
+                latitude=meta['lat'], longitude=meta['lon'], camera=meta['camera'], camera_serial=meta['serial'],
+                width=width, height=height, created_at=datetime.now(), **origin,
+            )
+            session.add(row)
+            parcours.updated_at = datetime.now()
+            session.commit()
+        except Exception:
+            session.rollback()
+            _unlink(parcours_dir(parcours.id), file)
+            raise
         return photo_to_dict(row), True
 
 
@@ -438,7 +448,11 @@ def _unlink(folder: Path, file: str) -> None:
     supprimer un fichier ouvert (WinError 32 — la photo est en cours d'envoi
     au navigateur) : le fichier reste orphelin, signalé au journal faute de
     balayage. FileNotFoundError reste silencieux : le but est atteint."""
-    for name in (file, thumb_name(file)):
+    # « .part » : le reliquat d'un _write interrompu en pleine écriture,
+    # jamais renommé — il part avec le reste.
+    names = [file, thumb_name(file)]
+    names += [name + '.part' for name in names]
+    for name in names:
         try:
             (folder / name).unlink()
         except FileNotFoundError:
