@@ -1292,6 +1292,42 @@ export function createStopsPanel(deps) {
         if (day) collapsedDays.delete(day.date);
     }
 
+    // Index d'une journée, calculé une fois par rendu complet : les deux
+    // grisages Monter/Descendre de chaque ligne réutilisent ces listes et ces
+    // Maps au lieu de refaire leurs balayages et les groupes de boucles à
+    // chaque ligne — un surcoût quadratique indépendant du calcul de
+    // déplacement lui-même. Ce contexte ne sert qu'au rendu ; le geste réel
+    // recalcule tout au moment du clic, car le repli des boucles peut changer
+    // sans re-rendu.
+    function buildDayRenderContext(day, movable, groups) {
+        const movableKeys = movable.map((stop) => stop.key);
+        const keysIndex = new Map(movableKeys.map((key, index) => [key, index]));
+        const loopEntries = new Map();
+        const arrowGroups = [];
+        for (const group of groups) {
+            const entry = loopEntryOf(day, group);
+            if (!entry) continue;
+            loopEntries.set(group, entry);
+            arrowGroups.push(group);
+        }
+        const legsByKey = new Map();
+        for (const leg of Array.isArray(day.legs) ? day.legs : []) {
+            const key = `${leg.from}>${leg.to}`;
+            // Même sémantique que le find() qu'elle remplace : la première
+            // correspondance gagne si jamais la liste en doublait une.
+            if (!legsByKey.has(key)) legsByKey.set(key, leg);
+        }
+        return {
+            movableKeys,       // clés des étapes non dérivées, dans l'ordre
+            movableStops: movable, // objets parallèles à movableKeys
+            keysIndex,         // Map clé → rang dans movableKeys
+            groups,            // groupes visuels de la journée (déjà calculés)
+            arrowGroups,       // ceux qui portent une boucle utilisable par arrowMove
+            loopEntries,       // Map groupe d'arrowGroups → { place, loop, auto }
+            legsByKey,         // Map « from>to » → trajet
+        };
+    }
+
     function renderDay(day, predicate = null, heights = null) {
         const filtered = !!predicate;
         const stops = predicate ? day.stops.filter(predicate) : day.stops;
@@ -1401,6 +1437,7 @@ export function createStopsPanel(deps) {
             // consécutives ; filtrer la liste casserait le bloc sans rien
             // apporter.
             const groups = filtered ? [] : loopGroupsOfDay(day);
+            const dayContext = filtered ? null : buildDayRenderContext(day, movable, groups);
             const loopByKey = new Map();
             for (const group of groups) {
                 loopByKey.set(group.parkingKey, { group, role: 'head' });
@@ -1408,12 +1445,12 @@ export function createStopsPanel(deps) {
                 if (group.returnKey) loopByKey.set(group.returnKey, { group, role: 'return' });
             }
             stops.forEach((stop, i) => {
-                list.append(...renderStopRow(stop, day, movable, loopByKey.get(stop.key) || null));
+                list.append(...renderStopRow(stop, day, movable, loopByKey.get(stop.key) || null, dayContext));
                 // Trajet vers l'étape suivante — seulement hors filtre, où
                 // deux lignes voisines sont deux étapes consécutives. Un
                 // trajet intérieur suit le retrait et le repli de sa boucle.
                 if (!filtered && i + 1 < stops.length) {
-                    const leg = renderLegRow(day, stop, stops[i + 1]);
+                    const leg = renderLegRow(day, stop, stops[i + 1], dayContext);
                     const group = groups.find((item) => i >= item.startIndex && i < item.endIndex);
                     if (group) {
                         leg.classList.add('is-loop-leg');
@@ -1789,20 +1826,35 @@ export function createStopsPanel(deps) {
     // Les boucles automatiques d'un lieu parking suivent les mêmes règles,
     // figées en boucle déclarée par le geste (cf. loopChangesForDrop).
     // Retourne { keys, loops } pour reorderDay, ou null (rien à faire :
-    // bouton grisé).
-    function arrowMove(day, key, delta) {
-        const keys = day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
-        const from = keys.indexOf(key);
+    // bouton grisé). `renderContext` ne sert qu'au grisage pendant le rendu :
+    // applyArrowMove ne le passe volontairement pas, pour relire l'état du
+    // moment — le repli d'une boucle peut changer sans reconstruire la liste.
+    function arrowMove(day, key, delta, renderContext = null) {
+        const keys = renderContext
+            ? renderContext.movableKeys
+            : day.stops.filter((stop) => !isDerivedStop(stop)).map((stop) => stop.key);
+        const from = renderContext
+            ? (renderContext.keysIndex.get(key) ?? -1)
+            : keys.indexOf(key);
         if (from < 0) return null;
-        const stop = day.stops.find((item) => item.key === key);
+        const stop = renderContext
+            ? renderContext.movableStops[from]
+            : day.stops.find((item) => item.key === key);
         // Boucles déclarées et automatiques des lieux parkings : une boucle
         // automatique touchée est figée en boucle déclarée (loopEntryOf).
-        const entryOf = new Map();
-        const groups = loopGroupsOfDay(day).filter((group) => {
-            const entry = loopEntryOf(day, group);
-            if (entry) entryOf.set(group, entry);
-            return !!entry;
-        });
+        let entryOf;
+        let groups;
+        if (renderContext) {
+            entryOf = renderContext.loopEntries;
+            groups = renderContext.arrowGroups;
+        } else {
+            entryOf = new Map();
+            groups = loopGroupsOfDay(day).filter((group) => {
+                const entry = loopEntryOf(day, group);
+                if (entry) entryOf.set(group, entry);
+                return !!entry;
+            });
+        }
         const loopPlace = (group) => entryOf.get(group);
         const withKeys = (entry, list) => ({ id: entry.place.id, loop: list.length ? { ...entry.loop, keys: list } : null });
         const moveTo = (at) => {
@@ -2248,7 +2300,7 @@ export function createStopsPanel(deps) {
         }
     }
 
-    function renderStopRow(stop, day, movable, loopInfo = null) {
+    function renderStopRow(stop, day, movable, loopInfo = null, dayContext = null) {
         const item = document.createElement('li');
         item.className = 'parcours-stop d-flex align-items-start gap-2 py-1';
         item.dataset.stopKey = stop.key;
@@ -2442,13 +2494,13 @@ export function createStopsPanel(deps) {
                 grouped ? t('Monter les étapes sélectionnées') : t('Monter'), {
                     title: grouped ? t('Monter les étapes sélectionnées (Ctrl+↑)') : t('Monter (Ctrl+↑)'),
                 });
-            up.disabled = grouped ? !canShift.up : !arrowMove(day, stop.key, -1);
+            up.disabled = grouped ? !canShift.up : !arrowMove(day, stop.key, -1, dayContext);
             up.addEventListener('click', () => (grouped ? moveSelection(-1) : applyArrowMove(day, stop.key, -1)));
             const down = button('btn btn-sm btn-ghost-secondary parcours-stop-down', 'ti-arrow-down',
                 grouped ? t('Descendre les étapes sélectionnées') : t('Descendre'), {
                     title: grouped ? t('Descendre les étapes sélectionnées (Ctrl+↓)') : t('Descendre (Ctrl+↓)'),
                 });
-            down.disabled = grouped ? !canShift.down : !arrowMove(day, stop.key, 1);
+            down.disabled = grouped ? !canShift.down : !arrowMove(day, stop.key, 1, dayContext);
             down.addEventListener('click', () => (grouped ? moveSelection(1) : applyArrowMove(day, stop.key, 1)));
             actions.append(up, down);
             // Poignée de glisser-déposer (Pointer Events, cf. bindDrag) :
@@ -2507,9 +2559,11 @@ export function createStopsPanel(deps) {
     // l'horaire. Un clic ouvre le choix du mode, attaché à CE segment
     // (`leg:<départ>><arrivée>`, parcours_reconstruct.mjs) — y compris au
     // départ d'une base.
-    function renderLegRow(day, from, to) {
+    function renderLegRow(day, from, to, dayContext = null) {
         const pairKey = `${from.key}>${to.key}`;
-        const leg = day.legs.find((l) => l.from === from.key && l.to === to.key) || null;
+        const leg = dayContext
+            ? dayContext.legsByKey.get(pairKey) || null
+            : day.legs.find((l) => l.from === from.key && l.to === to.key) || null;
         const forced = forcedLegMode(overridesMap(), from.key, to.key);
         const groundKm = groundDistanceKm([from.lon, from.lat], [to.lon, to.lat]);
         // Trajet sur une trace GPS : chemin connu sans itinéraire calculé.
