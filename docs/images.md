@@ -37,9 +37,12 @@ stats : `docs/panneaux-stats.md` › Mise en page.
 
 ## Fichiers : `images/` (image_library.py)
 
-À l'envoi (`POST /api/images`, champ `image`, 15 Mo max), chaque image est
-**normalisée** : `Image.verify()`, refus au-delà de 50 Mpx déclarés (bombe de
-décompression), `ImageOps.exif_transpose`, première image d'un GIF ou d'un
+À l'envoi (`POST /api/images`, champ `image`, 50 Mo max — un JPEG de boîtier
+61 MP fait typiquement 20-40 Mo), chaque image est
+**normalisée** : `Image.verify()`, refus au-delà d'un plafond de pixels
+déclarés dépendant du format (bombe de décompression) — 250 Mpx pour JPEG/MPO,
+décodés à résolution réduite, 50 Mpx pour les autres formats dont le décodage
+reste pleine résolution (~200 Mo de mémoire au pire) —, `ImageOps.exif_transpose`, première image d'un GIF ou d'un
 MPO (JPEG multi-images du mode portrait, certains appareils Samsung/DJI/Fuji —
 la première image est la photo), réduction à
 **2048 px** sur le grand côté (en 2160p la vidéo agrandit l'aperçu d'environ

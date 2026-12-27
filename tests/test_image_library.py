@@ -50,6 +50,29 @@ def encode_mpo(main_color=(200, 10, 10), second_color=(10, 10, 200),
     return buf.getvalue()
 
 
+def patch_jpeg_dimensions(data, width, height):
+    """JPEG dont les dimensions DÉCLARÉES (marqueur SOF, hauteur puis largeur
+    en big-endian aux octets 5-8 qui le suivent) sont réécrites : simule un
+    fichier géant sans payer l'encodage réel. Le contrôle des pixels ayant
+    lieu avant tout décodage, l'incohérence avec les données réelles importe
+    peu — verify() ne lit que la structure des marqueurs."""
+    data = bytearray(data)
+    i = 2  # après le SOI (FF D8)
+    while i < len(data) - 1:
+        if data[i] == 0xFF and data[i + 1] in (0xC0, 0xC2):
+            data[i + 5:i + 7] = height.to_bytes(2, 'big')
+            data[i + 7:i + 9] = width.to_bytes(2, 'big')
+            return bytes(data)
+        if data[i] == 0xFF and data[i + 1] not in (0x00, 0xFF):
+            if data[i + 1] in (0xD8, 0xD9) or 0xD0 <= data[i + 1] <= 0xD7:
+                i += 2  # marqueur sans longueur (SOI, EOI, RST)
+            else:
+                i += 2 + int.from_bytes(data[i + 2:i + 4], 'big')
+        else:
+            i += 1
+    raise ValueError('pas de marqueur SOF')
+
+
 def swapped_primaries_profile():
     """Profil ICC valide dont l'interprétation diffère du sRGB : les
     primaires rouge et verte du profil sRGB de Pillow sont échangées, donc
@@ -272,9 +295,62 @@ class NormalizeTests(ImageLibraryTestCase):
 
     def test_too_many_pixels_is_refused_before_decoding(self):
         # 8000 × 6400 = 51,2 Mpx en noir et blanc : quelques Ko en PNG.
+        # Limite des formats SANS décodage réduit (PNG, WebP, GIF, HEIF) :
+        # elle n'a pas bougé avec le relèvement de la limite JPEG.
         huge = encode(Image.new('1', (8000, 6400)), 'PNG')
         with self.assertRaises(image_library.InvalidImage) as ctx:
             image_library.normalize_image(huge)
+        self.assertEqual(ctx.exception.reason, 'too_many_pixels')
+
+    def test_limits_constants(self):
+        # Garde-fou contre un dérapage futur des plafonds d'envoi.
+        self.assertEqual(image_library.IMAGE_MAX_UPLOAD_BYTES, 50 * 1024 * 1024)
+        self.assertEqual(image_library.IMAGE_MAX_SOURCE_PIXELS, 50_000_000)
+        self.assertEqual(image_library.IMAGE_MAX_SOURCE_PIXELS_JPEG, 250_000_000)
+
+    def test_jpeg_61mp_is_accepted(self):
+        # Régression : un JPEG de boîtier 61 MP (Sony A7R IV, 9504 × 6336)
+        # était refusé 'too_many_pixels' alors que le décodage réduit (draft)
+        # le ramène à quelques Mpx en mémoire. Encodage réel : ~0,15 s.
+        img = Image.new('RGB', (9504, 6336), (30, 30, 30))
+        _, ext, size = image_library.normalize_image(encode(img, 'JPEG'))
+        self.assertEqual(ext, 'jpg')
+        self.assertEqual(size[0], 2048)
+        self.assertLessEqual(abs(size[1] - round(6336 * 2048 / 9504)), 2, size)
+
+    def test_jpeg_108mp_is_accepted(self):
+        # Téléphone en mode 108 MP : sous la limite JPEG de 250 Mpx, le vrai
+        # encodage (~0,2 s) passe le contrôle des pixels et se normalise.
+        img = Image.new('RGB', (12000, 9000), (30, 30, 30))
+        _, ext, size = image_library.normalize_image(encode(img, 'JPEG'))
+        self.assertEqual(ext, 'jpg')
+        self.assertEqual(size[0], 2048)
+        self.assertLessEqual(abs(size[1] - round(9000 * 2048 / 12000)), 2, size)
+
+    def test_jpeg_beyond_250mp_is_refused(self):
+        # 20000 × 15000 = 300 Mpx déclarés (en-tête patchée, sans encodage
+        # géant) : même protégé par le décodage réduit, un JPEG a un plafond.
+        small = encode(Image.new('RGB', (64, 48)), 'JPEG')
+        huge = patch_jpeg_dimensions(small, 20000, 15000)
+        with self.assertRaises(image_library.InvalidImage) as ctx:
+            image_library.normalize_image(huge)
+        self.assertEqual(ctx.exception.reason, 'too_many_pixels')
+
+    def test_verify_image_accepts_jpeg_beyond_50mp(self):
+        # Réimport d'une archive : un JPEG entre 50 et 250 Mpx n'est pas
+        # refusé pour les pixels (le décodage complet vérifié par verify_image
+        # coûte ~0,1 s sur ce contenu solide).
+        img = Image.new('RGB', (9504, 6336), (30, 30, 30))
+        ext, size = image_library.verify_image(encode(img, 'JPEG'))
+        self.assertEqual((ext, size), ('jpg', (9504, 6336)))
+
+    def test_verify_image_refuses_jpeg_beyond_250mp(self):
+        # Même limite qu'à l'envoi : le contrôle a lieu avant le décodage,
+        # l'incohérence du fichier patché n'importe donc pas.
+        small = encode(Image.new('RGB', (64, 48)), 'JPEG')
+        huge = patch_jpeg_dimensions(small, 20000, 15000)
+        with self.assertRaises(image_library.InvalidImage) as ctx:
+            image_library.verify_image(huge)
         self.assertEqual(ctx.exception.reason, 'too_many_pixels')
 
     def test_truncated_file_is_refused(self):

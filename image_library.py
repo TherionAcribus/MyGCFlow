@@ -44,16 +44,37 @@ try:
 except ImportError:
     _HEIF_READABLE = False
 
-# Envoi refusé au-delà (le fichier brut, avant réduction).
-IMAGE_MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+# Envoi refusé au-delà (le fichier brut, avant réduction). 50 Mo couvre les
+# JPEG des boîtiers 61 MP (Sony A7R IV/V, Leica M11 : typiquement 20-40 Mo) —
+# les octets du fichier coûtent peu de mémoire à côté du décodage, c'est la
+# limite de pixels qui protège.
+IMAGE_MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 # Grand côté après normalisation. En 2160p, la vidéo agrandit l'aperçu
 # d'environ ×3 : à 1024 px, un logo de plus de ~330 px dans l'aperçu était
 # dessiné à partir d'une source trop petite (flou, pire en « cover » qui
 # rogne). 2048 px couvre les tailles usuelles en 4K et reste léger.
 IMAGE_MAX_SIDE = 2048
-# Garde-fou contre les « bombes de décompression » (PNG minuscule déclarant
-# des dimensions gigantesques) : refusées avant tout décodage.
+# Garde-fous contre les « bombes de décompression » (fichier minuscule
+# déclarant des dimensions gigantesques) : refusées avant tout décodage. La
+# limite dépend du format parce que seuls JPEG/MPO sont décodés à résolution
+# réduite (draft_reduced : un 200 MP est décodé en ~4 MP à l'échelle 8) —
+# pour les autres formats, la mémoire du décodage suit les pixels déclarés
+# (~4 octets par pixel en RGBA), et 50 Mpx y plafonne le décodage à ~200 Mo.
 IMAGE_MAX_SOURCE_PIXELS = 50_000_000
+# JPEG/MPO, protégés par le décodage réduit : couvre les téléphones 108/200 MP
+# et le pixel-shift 240 MP des boîtiers.
+IMAGE_MAX_SOURCE_PIXELS_JPEG = 250_000_000
+
+# Le garde-fou « bombe de décompression » de Pillow frappe dès l'ouverture —
+# erreur au-delà du double de MAX_IMAGE_PIXELS, avant même que le format soit
+# connu : avec son défaut (~89,5 Mpx), un JPEG de 200 MP serait tué avant
+# d'être accepté. Aligné sur la plus permissive des limites de l'app : le
+# contrôle fin de _check_pixels (format par format, avant tout décodage)
+# prime toujours avec la bonne raison de refus, et le filet de Pillow reste
+# en place au-delà de 500 Mpx pour toute autre ouverture d'image, présente
+# ou future.
+Image.MAX_IMAGE_PIXELS = IMAGE_MAX_SOURCE_PIXELS_JPEG
+
 JPEG_QUALITY = 90
 # Formats acceptés à l'envoi (Image.format). GIF comme MPO : première image
 # seulement. Un MPO est un JPEG multi-images (mode portrait avec carte de
@@ -187,6 +208,15 @@ def _to_srgb(img, icc):
         return img
 
 
+def _check_pixels(fmt, width, height):
+    """Refuse les images déclarant trop de pixels. La limite dépend du
+    format : seuls JPEG/MPO sont décodés à résolution réduite (draft) —
+    pour les autres, la mémoire du décodage suit les pixels déclarés."""
+    limit = IMAGE_MAX_SOURCE_PIXELS_JPEG if fmt in ('JPEG', 'MPO') else IMAGE_MAX_SOURCE_PIXELS
+    if width * height > limit:
+        raise InvalidImage('too_many_pixels')
+
+
 def verify_image(data):
     """Image déjà normalisée (réimport d'une archive) → (extension, (l, h)).
 
@@ -208,8 +238,7 @@ def verify_image(data):
         raise InvalidImage('format' if _looks_like_heif(data) else 'not_image')
     if fmt not in ('JPEG', 'PNG'):
         raise InvalidImage('format')
-    if width * height > IMAGE_MAX_SOURCE_PIXELS:
-        raise InvalidImage('too_many_pixels')
+    _check_pixels(fmt, width, height)
     # Le décodage complet est vérifié (verify() ne lit que l'en-tête) : une
     # image tronquée dans l'archive ne doit pas partir en bibliothèque.
     try:
@@ -237,8 +266,7 @@ def normalize_image(data):
         raise InvalidImage('format' if _looks_like_heif(data) else 'not_image')
     if fmt not in ACCEPTED_FORMATS:
         raise InvalidImage('format')
-    if width * height > IMAGE_MAX_SOURCE_PIXELS:
-        raise InvalidImage('too_many_pixels')
+    _check_pixels(fmt, width, height)
 
     try:
         # verify() laisse l'objet inutilisable : réouverture pour le décodage.
