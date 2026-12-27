@@ -15,7 +15,8 @@ stats : `docs/panneaux-stats.md` › Mise en page.
 - **Priorité de placement : Titre/Infos > Images > Stats.** Les images
   contournent les cartouches ; les piles de stats contournent les cartouches
   et les images.
-- **4 images** au plus ; **PNG, JPEG, WebP, GIF** (première image), **HEIC**
+- **4 images** au plus ; **PNG, JPEG, WebP, GIF** (première image), **MPO**
+  (JPEG multi-images du mode portrait, première image seulement), **HEIC**
   (photos iPhone, décodées côté serveur par `pillow-heif`), **SVG**
   rastérisé dans le navigateur avant envoi ; **8 emplacements** (tous sauf
   le centre de la carte).
@@ -38,7 +39,9 @@ stats : `docs/panneaux-stats.md` › Mise en page.
 
 À l'envoi (`POST /api/images`, champ `image`, 15 Mo max), chaque image est
 **normalisée** : `Image.verify()`, refus au-delà de 50 Mpx déclarés (bombe de
-décompression), `ImageOps.exif_transpose`, première image d'un GIF, réduction à
+décompression), `ImageOps.exif_transpose`, première image d'un GIF ou d'un
+MPO (JPEG multi-images du mode portrait, certains appareils Samsung/DJI/Fuji —
+la première image est la photo), réduction à
 **2048 px** sur le grand côté (en 2160p la vidéo agrandit l'aperçu d'environ
 ×3 : 1024 px rendaient flou un logo de plus de ~330 px), conversion en **sRGB**
 selon le profil ICC embarqué (Display P3, Adobe RGB ; absent ou illisible, les

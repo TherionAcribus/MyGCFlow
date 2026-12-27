@@ -55,8 +55,11 @@ IMAGE_MAX_SIDE = 2048
 # des dimensions gigantesques) : refusées avant tout décodage.
 IMAGE_MAX_SOURCE_PIXELS = 50_000_000
 JPEG_QUALITY = 90
-# Formats acceptés à l'envoi (Image.format). GIF : première image seulement.
-ACCEPTED_FORMATS = frozenset({'PNG', 'JPEG', 'WEBP', 'GIF'} | ({'HEIF'} if _HEIF_READABLE else set()))
+# Formats acceptés à l'envoi (Image.format). GIF comme MPO : première image
+# seulement. Un MPO est un JPEG multi-images (mode portrait avec carte de
+# profondeur, certains appareils Samsung/DJI/Fuji) dont la première image est
+# la photo — le ré-encodage en JPEG/PNG ne garde qu'elle.
+ACCEPTED_FORMATS = frozenset({'PNG', 'JPEG', 'WEBP', 'GIF', 'MPO'} | ({'HEIF'} if _HEIF_READABLE else set()))
 
 # Marques des fichiers HEIC/HEIF (boîte « ftyp » en tête, marque à
 # l'octet 8 puis compatibles). Un HEIC envoyé sans le greffon est ainsi

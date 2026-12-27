@@ -18,9 +18,7 @@ from models import ParcoursCamera, ParcoursPhoto
 HOST = "http://127.0.0.1:51730"
 
 
-def photo_bytes(color=(200, 10, 10), *, taken=None, offset=None, gps=None, make=None, model=None, serial=None,
-                fmt='JPEG'):
-    img = Image.new('RGB', (64, 48), color)
+def photo_exif(taken=None, offset=None, gps=None, make=None, model=None, serial=None):
     exif = Image.Exif()
     if make:
         exif[271] = make
@@ -47,8 +45,26 @@ def photo_bytes(color=(200, 10, 10), *, taken=None, offset=None, gps=None, make=
         g[2] = dms(lat)
         g[3] = 'E' if lon >= 0 else 'W'
         g[4] = dms(lon)
+    return exif
+
+
+def photo_bytes(color=(200, 10, 10), *, taken=None, offset=None, gps=None, make=None, model=None, serial=None,
+                fmt='JPEG'):
+    img = Image.new('RGB', (64, 48), color)
+    exif = photo_exif(taken=taken, offset=offset, gps=gps, make=make, model=model, serial=serial)
     buf = io.BytesIO()
     img.save(buf, fmt, exif=exif)
+    return buf.getvalue()
+
+
+def mpo_photo_bytes(color=(200, 10, 10), **kwargs):
+    """MPO deux vues dont la première image porte les mêmes tags EXIF que
+    photo_bytes. `fmt='MPO'` ne suffit pas : sans vue secondaire, Pillow
+    écrit un simple JPEG — un vrai MPO (multi-images) exige append_images."""
+    img = Image.new('RGB', (64, 48), color)
+    buf = io.BytesIO()
+    img.save(buf, 'MPO', save_all=True, append_images=[Image.new('RGB', (32, 24), (10, 10, 200))],
+             exif=photo_exif(**kwargs))
     return buf.getvalue()
 
 
@@ -79,6 +95,15 @@ class MetadataTests(unittest.TestCase):
         self.assertIsNone(read(make='Canon', model='Canon EOS 80D', serial='0000000000'))
         self.assertIsNone(read(serial='012345678901'))
         self.assertEqual(len(read(make='Canon', model='EOS', serial='9' * 60)), parcours_photos.SERIAL_MAX_LENGTH)
+
+    def test_mpo_first_frame_exif_is_read(self):
+        # Un MPO (JPEG multi-images du mode portrait, certains appareils
+        # Samsung/DJI/Fuji) : la photo est la première image, c'est son EXIF
+        # qui compte — la vue secondaire (carte de profondeur) n'en porte pas.
+        meta = parcours_photos.read_metadata(mpo_photo_bytes(
+            taken='2025:07:12 10:42:05', make='Samsung', model='SM-G991B'))
+        self.assertEqual(meta['taken_at'], '2025-07-12T10:42:05')
+        self.assertEqual(meta['camera'], 'Samsung SM-G991B')
 
     def test_missing_or_invalid_exif_gives_none(self):
         meta = parcours_photos.read_metadata(photo_bytes(taken='2025:02:30 10:00:00', gps=(0, 0)))

@@ -38,6 +38,18 @@ def decode(data):
     return img
 
 
+def encode_mpo(main_color=(200, 10, 10), second_color=(10, 10, 200),
+               main_size=(64, 48), second_size=(32, 24)):
+    """MPO deux vues : la photo en première image, la vue secondaire (carte
+    de profondeur du mode portrait, plus petite et d'une autre couleur) en
+    seconde — la structure que Pillow détecte comme format 'MPO'."""
+    main = Image.new('RGB', main_size, main_color)
+    second = Image.new('RGB', second_size, second_color)
+    buf = io.BytesIO()
+    main.save(buf, 'MPO', save_all=True, append_images=[second])
+    return buf.getvalue()
+
+
 def swapped_primaries_profile():
     """Profil ICC valide dont l'interprétation diffère du sRGB : les
     primaires rouge et verte du profil sRGB de Pillow sont échangées, donc
@@ -168,6 +180,27 @@ class NormalizeTests(ImageLibraryTestCase):
         r, g, b = decode(data).convert('RGB').getpixel((15, 10))
         self.assertGreater(r, 200)
         self.assertLess(b, 60)
+
+    def test_mpo_is_accepted(self):
+        # Régression : un MPO (JPEG multi-images du mode portrait, certains
+        # appareils Samsung/DJI/Fuji) était refusé avec reason 'format' alors
+        # que sa première image est une photo JPEG normale.
+        _, _, size = image_library.normalize_image(encode_mpo())
+        self.assertEqual(size, (64, 48))
+
+    def test_mpo_normalization_uses_the_first_image_only(self):
+        # La photo est la première image : ni les dimensions ni les pixels de
+        # la vue secondaire (carte de profondeur) ne doivent ressortir.
+        data, _, size = image_library.normalize_image(encode_mpo())
+        self.assertEqual(size, (64, 48))
+        self.assertPixelClose(decode(data).convert('RGB').getpixel((32, 24)), (200, 10, 10))
+
+    def test_mpo_produces_a_plain_jpeg(self):
+        data, ext, _ = image_library.normalize_image(encode_mpo())
+        self.assertEqual(ext, 'jpg')
+        out = decode(data)
+        self.assertEqual(out.format, 'JPEG')
+        self.assertEqual(getattr(out, 'n_frames', 1), 1)
 
     @unittest.skipUnless(encode_heic, "pillow-heif absent")
     def test_heic_is_accepted_and_normalized(self):
