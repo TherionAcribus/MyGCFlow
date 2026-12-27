@@ -446,6 +446,37 @@ class SchemaMigrationTests(unittest.TestCase):
                 "SELECT last_hit_at FROM route_leg_cache").fetchone()[0]
         self.assertEqual(before, after)
 
+    def test_parcours_photo_gains_source_hash(self):
+        # Base v44 : l'empreinte des octets source n'existe pas ; la
+        # migration crée la colonne sans perdre les photos déjà rangées, qui
+        # gardent NULL jusqu'au renvoi de leur fichier source.
+        self._create_app()
+        with self._connect() as conn:
+            cur = conn.execute(
+                "INSERT INTO parcours (name, date_start, date_end, include_labs, include_dnf) "
+                "VALUES ('Sortie', '2025-07-12', '2025-07-12', 1, 1)")
+            conn.execute(
+                "INSERT INTO parcours_photo (parcours_id, file, original_name, hidden, favorite) "
+                "VALUES (?, '0123456789abcdef.jpg', 'IMG_0001.jpg', 0, 0)", (cur.lastrowid,))
+            conn.execute("ALTER TABLE parcours_photo DROP COLUMN source_hash")
+            conn.execute("PRAGMA user_version = 44")
+        self.assertNotIn('source_hash', self._columns('parcours_photo'))
+
+        app = self._create_app()
+
+        self.assertIn('source_hash', self._columns('parcours_photo'))
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT file, original_name, source_hash FROM parcours_photo").fetchone()
+        self.assertEqual(row, ('0123456789abcdef.jpg', 'IMG_0001.jpg', None))
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
+        # Idempotent : rejouer la migration ne casse rien.
+        with app.app_context():
+            migrations._v45_empreinte_source_photos(db)
+            migrations._v45_empreinte_source_photos(db)
+        self.assertIn('source_hash', self._columns('parcours_photo'))
+
 
 if __name__ == '__main__':
     unittest.main()

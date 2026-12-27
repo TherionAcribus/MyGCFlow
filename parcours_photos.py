@@ -1,6 +1,7 @@
 """Photos des parcours (MyGCFlow_Plan_Parcours.md, § 8 ; lot 4).
 
-À l'envoi, dans cet ordre :
+L'empreinte des octets source est cherchée avant tout : un envoi déjà connu
+s'arrête là. Sinon, dans cet ordre :
 
 1. **l'EXIF est lu** — heure murale de l'appareil (`DateTimeOriginal`, à
    défaut `DateTimeDigitized`, puis `DateTime` en dernier recours : le premier
@@ -13,8 +14,11 @@
 2. l'image est **normalisée** comme celles de l'onglet Images
    (image_library.normalize_image : redressée, réduite à 2048 px, HEIC
    décodé), puis une **vignette** de 320 px est tirée ;
-3. elle est rangée dans `parcours_photos/<parcours>/<empreinte>.<ext>` : la
-   même photo envoyée deux fois dans un parcours n'y est gardée qu'une fois.
+3. elle est rangée dans `parcours_photos/<parcours>/<empreinte>.<ext>`, nom
+   donné par l'empreinte du contenu normalisé ; l'empreinte des octets source
+   est gardée en `source_hash`. Un envoi déjà connu par l'une ou l'autre
+   empreinte rend la ligne existante — la source avant toute normalisation,
+   le fichier normalisé après coup en filet de sécurité.
 
 Le RATTACHEMENT à une étape (position, heure) et l'usage de l'heure comme
 ancre sont calculés côté client (static/js/parcours_photos.mjs), comme la
@@ -254,6 +258,36 @@ def list_photos(session, parcours_id: int) -> dict:
 ORIGIN_COLUMNS = ('gc_image', 'gc_log_id', 'gc_code', 'log_date')
 
 
+def _marque_doublon(session, existing: ParcoursPhoto, origin: dict, source_digest: str) -> dict:
+    """Ligne existante reconnue comme doublon : pose ce que cet envoi apprend
+    (provenance de log, empreinte source des lignes héritées) en un seul
+    commit, seulement si quelque chose a changé."""
+    changed = False
+    if origin and existing.gc_image is None:
+        for column, value in origin.items():
+            if getattr(existing, column) != value:
+                setattr(existing, column, value)
+                changed = True
+    elif origin.get('gc_image') and origin['gc_image'] != existing.gc_image:
+        # Même image sous un autre fichier de log (envoyée deux fois sur le
+        # site) : notée sur la photo gardée, pour ne plus être proposée ni
+        # retéléchargée.
+        others = gc_duplicates(existing)
+        if origin['gc_image'] not in others:
+            existing.gc_duplicates = json.dumps(others + [origin['gc_image']])
+            changed = True
+    if existing.source_hash is None:
+        # Les octets normalisés ne permettent pas de retrouver la source
+        # d'origine, mais le doublon les apporte : la ligne héritée se
+        # guérit d'elle-même, et le prochain envoi du même fichier sera
+        # reconnu avant la normalisation.
+        existing.source_hash = source_digest
+        changed = True
+    if changed:
+        session.commit()
+    return photo_to_dict(existing)
+
+
 def save_photo(session, parcours_id: int, data: bytes, name: str = '',
                origin: dict | None = None) -> tuple[dict, bool]:
     """Lit l'EXIF, normalise et range une photo → (photo, créée). Un contenu
@@ -263,6 +297,17 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '',
     existante qui n'en a pas, pour qu'elle ne soit plus retéléchargée."""
     origin = {k: v for k, v in (origin or {}).items() if k in ORIGIN_COLUMNS}
     parcours = parcours_store.get(session, parcours_id)
+    source_digest = hashlib.sha256(data).hexdigest()[:16]
+    # Porte anticipée : le même envoi brut est reconnu avant tout décodage.
+    # La normalisation reste volontairement hors du verrou pour ne pas
+    # sérialiser les envois parallèles ; la porte fichier, elle, est sous
+    # verrou et rattrape la course entre deux envois d'un contenu nouveau.
+    with parcours_store.save_lock(parcours.id):
+        existing = session.query(ParcoursPhoto).filter_by(
+            parcours_id=parcours.id, source_hash=source_digest).one_or_none()
+        if existing is not None:
+            return _marque_doublon(session, existing, origin, source_digest), False
+
     meta = read_metadata(data)
     normalized, ext, (width, height) = image_library.normalize_image(data)
     file = f'{hashlib.sha256(normalized).hexdigest()[:16]}.{ext}'
@@ -272,19 +317,7 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '',
     with parcours_store.save_lock(parcours.id):
         existing = session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id, file=file).one_or_none()
         if existing is not None:
-            if origin and existing.gc_image is None:
-                for column, value in origin.items():
-                    setattr(existing, column, value)
-                session.commit()
-            elif origin.get('gc_image') and origin['gc_image'] != existing.gc_image:
-                # Même image sous un autre fichier de log (envoyée deux fois
-                # sur le site) : notée sur la photo gardée, pour ne plus être
-                # proposée ni retéléchargée.
-                others = gc_duplicates(existing)
-                if origin['gc_image'] not in others:
-                    existing.gc_duplicates = json.dumps(others + [origin['gc_image']])
-                    session.commit()
-            return photo_to_dict(existing), False
+            return _marque_doublon(session, existing, origin, source_digest), False
         if session.query(ParcoursPhoto).filter_by(parcours_id=parcours.id).count() >= MAX_PHOTOS:
             raise ParcoursError('photos-full')
         # Fichiers d'abord, commit ensuite : l'inverse laisserait une ligne
@@ -296,6 +329,7 @@ def save_photo(session, parcours_id: int, data: bytes, name: str = '',
             write_photo_files(parcours.id, file, normalized)
             row = ParcoursPhoto(
                 parcours_id=parcours.id, file=file, original_name=(name or '')[:255],
+                source_hash=source_digest,
                 taken_at=meta['taken_at'], offset_minutes=meta['offset_minutes'],
                 latitude=meta['lat'], longitude=meta['lon'], camera=meta['camera'], camera_serial=meta['serial'],
                 width=width, height=height, created_at=datetime.now(), **origin,

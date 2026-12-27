@@ -1886,26 +1886,34 @@ lecture… »).
 
 ## Photos (lot 4 : `parcours_photos.py`, `parcours_photos.mjs`)
 
-**À l'envoi**, dans cet ordre :
+**À l'envoi**, l'empreinte sha256 tronquée des octets source (`source_hash`)
+est d'abord cherchée : si une photo du parcours la porte déjà, elle est
+rendue sans relire l'EXIF ni normaliser. Sinon, dans cet ordre :
 1. l'EXIF est lu : heure murale de l'appareil (`DateTimeOriginal`),
    `OffsetTimeOriginal`, GPS, marque et modèle ;
 2. l'image est normalisée comme dans l'onglet Images (redressée, 2048 px,
    HEIC décodé — **l'EXIF disparaît du fichier gardé**, position comprise) ;
 3. une vignette de 320 px est tirée ;
 4. le tout est rangé dans `parcours_photos/<parcours>/` du dossier de
-   données. Supprimer le parcours supprime le dossier.
+   données, le nom de fichier étant l'empreinte du contenu normalisé.
+   Supprimer le parcours supprime le dossier.
 
 Les envois (photos comme traces) partent par **trois à la fois** ; le
 bouton « Arrêter » à côté du compteur interrompt : les fichiers partis se
 terminent, les suivants ne partent pas. En fin de lot, un toast compte les
 fichiers ajoutés ; les contenus déjà présents sont comptés à part
-(`duplicate: true` dans leur réponse), sans être ni succès ni refus. Côté
-serveur, les écritures d'un même parcours sont sérialisées par
-`parcours_store.save_lock` : un contenu envoyé deux fois rend la même
-photo, et les plafonds restent exacts.
+(`duplicate: true` dans leur réponse), sans être ni succès ni refus. Le
+dédoublonnage a deux portes : l'empreinte source avant décodage, puis
+l'empreinte du fichier normalisé — filet de sécurité entre envois parallèles
+et seul repère des photos antérieures ou réimportées d'archive, dont
+`source_hash` est NULL ; quand cette seconde porte reconnaît un doublon, elle
+remplit l'empreinte source avec les octets alors fournis, et le renvoi
+suivant est reconnu avant décodage. Côté serveur, les écritures d'un même
+parcours sont sérialisées par `parcours_store.save_lock` : un contenu envoyé
+deux fois rend la même photo, et les plafonds restent exacts.
 
-Table `parcours_photo`, décalages d'horloge dans `parcours_camera`
-(migration v12).
+Table `parcours_photo` (`source_hash` depuis la migration v45), décalages
+d'horloge dans `parcours_camera` (migration v12).
 
 **Rattachement** (calculé côté client, jamais stocké, sauf le choix manuel) :
 

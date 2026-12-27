@@ -424,6 +424,9 @@ class ParcoursPhoto(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     parcours_id = db.Column(db.Integer, db.ForeignKey('parcours.id'), nullable=False)
     file = db.Column(db.String(40), nullable=False)        # <empreinte>.jpg|png
+    # Empreinte sha256 tronquée des octets source, si connue — null pour les
+    # photos antérieures et les réimports d'archive (octets d'origine perdus).
+    source_hash = db.Column(db.String(16))
     original_name = db.Column(db.String(255))
     taken_at = db.Column(db.String(19))                    # « AAAA-MM-JJTHH:MM:SS », heure de l'appareil
     offset_minutes = db.Column(db.Integer)                 # OffsetTimeOriginal, si présent

@@ -1,5 +1,6 @@
 """Photos des parcours (parcours_photos.py, routes /api/parcours/<id>/photos)."""
 
+import hashlib
 import io
 import os
 import tempfile
@@ -218,6 +219,63 @@ class ApiTests(unittest.TestCase):
         second = second_response.get_json()['photo']
         self.assertEqual(first['id'], second['id'])
         self.assertTrue(second_response.get_json()['duplicate'])
+        self.assertEqual(ParcoursPhoto.query.count(), 1)
+
+    def test_duplicate_upload_skips_normalization(self):
+        # Porte anticipée : le second envoi du même fichier est reconnu à
+        # l'empreinte de ses octets source, avant toute normalisation.
+        data = photo_bytes(taken='2025:07:12 10:00:00')
+        real_normalize = parcours_photos.image_library.normalize_image
+        calls = []
+
+        def counted_normalize(raw):
+            calls.append(raw)
+            return real_normalize(raw)
+
+        with mock.patch.object(parcours_photos.image_library, 'normalize_image', counted_normalize):
+            first_response = self.upload(data)
+            second_response = self.upload(data, name='copie.jpg')
+        self.assertEqual(first_response.status_code, 201, first_response.get_json())
+        self.assertEqual(second_response.status_code, 201, second_response.get_json())
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(second_response.get_json()['duplicate'])
+        self.assertEqual(first_response.get_json()['photo']['id'], second_response.get_json()['photo']['id'])
+        self.assertEqual(ParcoursPhoto.query.count(), 1)
+
+    def test_source_hash_is_stored(self):
+        data = photo_bytes(taken='2025:07:12 10:00:00')
+        photo = self.upload(data).get_json()['photo']
+        row = db.session.get(ParcoursPhoto, photo['id'])
+        self.assertEqual(row.source_hash, hashlib.sha256(data).hexdigest()[:16])
+
+    def test_legacy_row_self_heals(self):
+        # Ligne héritée sans empreinte source : le premier renvoi passe par
+        # la porte fichier (la normalisation a donc lieu) et remplit la
+        # colonne ; l'envoi suivant frappe alors la porte anticipée.
+        data = photo_bytes(taken='2025:07:12 10:00:00')
+        digest = hashlib.sha256(data).hexdigest()[:16]
+        real_normalize = parcours_photos.image_library.normalize_image
+        calls = []
+
+        def counted_normalize(raw):
+            calls.append(raw)
+            return real_normalize(raw)
+
+        with mock.patch.object(parcours_photos.image_library, 'normalize_image', counted_normalize):
+            first = self.upload(data).get_json()['photo']
+            row = db.session.get(ParcoursPhoto, first['id'])
+            row.source_hash = None
+            db.session.commit()
+
+            second_response = self.upload(data, name='copie.jpg')
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(second_response.get_json()['duplicate'])
+            self.assertEqual(second_response.get_json()['photo']['id'], first['id'])
+            self.assertEqual(row.source_hash, digest)
+
+            third_response = self.upload(data, name='encore.jpg')
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(third_response.get_json()['duplicate'])
         self.assertEqual(ParcoursPhoto.query.count(), 1)
 
     def test_refused_files(self):

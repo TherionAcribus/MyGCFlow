@@ -724,6 +724,18 @@ def _v44_plages_de_bases_parcours(db):
             conn.exec_driver_sql("ALTER TABLE parcours_place ADD COLUMN end_date DATE")
 
 
+def _v45_empreinte_source_photos(db):
+    # Parcours : empreinte des octets source d'une photo, pour reconnaître un
+    # doublon avant de relire l'EXIF et de normaliser. Les photos déjà
+    # rangées gardent NULL — leurs octets d'origine sont perdus — et se
+    # remplissent d'elles-mêmes au prochain envoi reconnu par l'empreinte du
+    # fichier normalisé. Idempotent.
+    with db.engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours_photo)")}
+        if "source_hash" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours_photo ADD COLUMN source_hash VARCHAR(16)")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -769,6 +781,7 @@ MIGRATIONS = [
     (42, _v42_reglages_artistiques_parcours),
     (43, _v43_boucles_parkings_parcours),
     (44, _v44_plages_de_bases_parcours),
+    (45, _v45_empreinte_source_photos),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]
