@@ -1357,7 +1357,15 @@ Dans l'onglet Données :
   / « Retirer », ou l'Entrée dans le champ ; une heure estimée y est
   suivie de sa provenance),
   durée de visite (vide : durée estimée du type de l'étape),
-  journée (logs datés du mauvais jour), « Exclure du parcours » ;
+  journée (logs datés du mauvais jour), « Exclure du parcours ».
+  Pour un lieu, une base ou une géocache ajoutée à la main, le panneau
+  édite en outre les champs du lieu : nom, journée, type, rôle et
+  catégorie — et ses **coordonnées** (`coords_parse.mjs`, mêmes formats
+  qu'au formulaire de création : décimal, « N 48° 51.502 E 002° 17.669 »,
+  degrés-minutes-secondes), validées à l'Entrée ou à la sortie du champ ;
+  une saisie illisible est marquée sans rien écrire, le champ vidé ne
+  retire jamais la position. « Déplacer sur la carte » reste le recours
+  au clic ;
 - **le menu « Ajouter »** de la barre d'outils regroupe les trois créations
   (les entrées gardent les ids des anciens boutons, dont
   `#btnParcoursAddCache`) :
@@ -1454,7 +1462,8 @@ du panneau d'une géocache ajoutée à la main). Sont couverts :
   `remapPlaceId`), position glissée sur la carte (`{ place, lat, lon }`)
   et **édition de leurs champs** — nom, journée, type, rôle, catégorie,
   icône, code et type d'une géocache ajoutée à la main, heure épinglée,
-  coordonnées reprises par un clic de la carte, boucle modifiée par les
+  coordonnées saisies au panneau ou reprises par un clic de la carte,
+  boucle modifiée par les
   panneaux. `updatePlace` enregistre par défaut les valeurs d'avant des
   seules clés qui changent (`{ placeEdit, fields }` ; rien si aucune ne
   change) ; les gestes qui portent déjà leur entrée — déplacement carte,
@@ -1566,7 +1575,8 @@ lecture. Ses particularités :
   position = celle du lieu. Rang et durée de visite restent des
   ajustements de sa clé ;
 - **bulle et panneau** : « Supprimer » (confirmation) au lieu
-  d'« Exclure » ; le panneau édite nom, code GC et type ; la liste dit
+  d'« Exclure » ; le panneau édite nom, code GC, type et coordonnées ;
+  la liste dit
   « ajoutée à la main ». Un ajustement `excluded` sur sa clé est respecté
   (listée barrée) mais l'interface ne le propose pas ;
 - **hors collecte** : sans fiche lue par le favori, elle n'a ni PF reçus

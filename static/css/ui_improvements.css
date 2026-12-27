@@ -5853,6 +5853,13 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     margin-bottom: 0.25rem;
 }
 
+/* Coordonnées du lieu dans le panneau d'ajustement : assez large pour le
+   format long « N 48° 51.502 E 002° 17.669 » ; trop étroit pour tenir
+   après son libellé, le champ passe à la ligne entière (flex-wrap). */
+.parcours-edit-place-coords {
+    flex: 1 1 13rem;
+}
+
 /* Grille d'icônes de la catégorie « personnalisée ». */
 .parcours-icon-picker {
     display: flex;

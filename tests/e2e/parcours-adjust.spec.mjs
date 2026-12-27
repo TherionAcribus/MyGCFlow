@@ -669,6 +669,65 @@ test('éditer un lieu : nom, journée, type et déplacement sur la carte', async
   expect(errors).toEqual([]);
 });
 
+test('éditer un lieu : coordonnées saisies dans le panneau', async ({ page, request }) => {
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const created = await request.post(`/api/parcours/${id}/places`, {
+    data: { kind: 'place', name: 'Belvédère', lat: 45.903, lon: 6.125, date: '2025-07-12' },
+  });
+  expect(created.status()).toBe(201);
+  const placeId = (await created.json()).place.id;
+  const placeKey = `place:${placeId}`;
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+  const undo = page.locator('#btnParcoursUndo');
+  const placeOf = (s) => s.places.find((p) => p.id === placeId);
+
+  // Le champ Coordonnées du panneau est pré-rempli de la position du lieu.
+  await row(page, placeKey).locator('.parcours-stop-text').click();
+  const panel = page.locator(`.parcours-stop-edit[data-edit-key="${placeKey}"]`);
+  const coords = panel.locator('.parcours-edit-place-coords');
+  await expect(coords).toHaveValue('45.90300, 6.12500');
+
+  // Décimales validées à l'Entrée : le lieu est déplacé.
+  await coords.fill('45.91234, 6.13456');
+  await coords.press('Enter');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).lat).toBeCloseTo(45.91234, 5);
+  expect(placeOf(state).lon).toBeCloseTo(6.13456, 5);
+
+  // Saisie illisible : le champ est marqué, rien n'est écrit.
+  await coords.fill('n importe quoi');
+  await coords.press('Enter');
+  await expect(coords).toHaveClass(/is-invalid/);
+  const revision = state.adjustmentRevision;
+  await page.waitForTimeout(600);
+  state = await snapshot(page);
+  expect(state.adjustmentRevision).toBe(revision);
+  expect(placeOf(state).lat).toBeCloseTo(45.91234, 5);
+
+  // Champ vidé : la marque d'erreur tombe, la position n'est jamais retirée.
+  await coords.fill('');
+  await coords.press('Enter');
+  await expect(coords).not.toHaveClass(/is-invalid/);
+  await page.waitForTimeout(400);
+  expect(placeOf(await snapshot(page)).lat).toBeCloseTo(45.91234, 5);
+
+  // Format geocaching.com (degrés, minutes décimales) accepté aussi.
+  await coords.fill('N 45° 54.740 E 006° 08.074');
+  await coords.press('Enter');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).lat).toBeCloseTo(45.912333, 4);
+  expect(placeOf(state).lon).toBeCloseTo(6.134567, 4);
+
+  // Annuler ramène la position d'avant — les décimales du premier geste.
+  await undo.click();
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(placeOf(state).lat).toBeCloseTo(45.91234, 5);
+  expect(placeOf(state).lon).toBeCloseTo(6.13456, 5);
+  expect(errors).toEqual([]);
+});
+
 test('durée de visite réglable : les heures suivantes se décalent', async ({ page }) => {
   const errors = collectErrors(page);
   const toMin = (text) => {

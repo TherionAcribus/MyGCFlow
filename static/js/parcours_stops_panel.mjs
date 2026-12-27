@@ -49,6 +49,7 @@ import {
 } from './parcours_reconstruct.mjs';
 import { pathLengthKm, travelModeOf } from './parcours_timeline.mjs';
 import { MANUAL_CACHE_TYPES } from './parcours_place_form.mjs';
+import { formatLatLon, parseLatLon } from './coords_parse.mjs';
 import { groundDistanceKm } from './travel_trail.mjs';
 import { suggestParkings } from './parcours_parkings.mjs';
 import { dayColor, paintTextColor, trailColorFor } from './parcours_style.mjs';
@@ -2478,6 +2479,50 @@ export function createStopsPanel(deps) {
             nameRow.append(nameLabel, nameInput, rename);
             panel.append(nameRow);
             if (place.kind === KIND_CACHE) panel.append(renderManualCacheFields(place));
+            // Coordonnées : la position du lieu, éditable comme dans le
+            // formulaire de création (décimales ou « N 48° 51.502 E 002°
+            // 17.669 »), à l'Entrée ou à la sortie du champ. Illisibles, le
+            // champ est marqué et rien n'est écrit ; vidé, il ne retire
+            // jamais la position.
+            const coordsRow = document.createElement('div');
+            coordsRow.className = 'd-flex align-items-center gap-2 flex-wrap mb-2';
+            const coordsLabel = document.createElement('label');
+            coordsLabel.className = 'small';
+            coordsLabel.textContent = t('Coordonnées');
+            const coordsInput = document.createElement('input');
+            coordsInput.type = 'text';
+            coordsInput.spellcheck = false;
+            coordsInput.autocomplete = 'off';
+            coordsInput.className = 'form-control form-control-sm parcours-edit-place-coords';
+            coordsInput.placeholder = t('48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669');
+            const hasPosition = Number.isFinite(place.lat) && Number.isFinite(place.lon);
+            coordsInput.value = hasPosition ? formatLatLon(place) : '';
+            coordsLabel.htmlFor = coordsInput.id = `parcoursEditPlaceCoords-${place.id}`;
+            // Position déjà enregistrée, à la précision d'affichage du champ
+            // (5 décimales) : la suppression de l'input pendant le re-rendu
+            // relance change sur blur — ignorer la valeur déjà appliquée.
+            let appliedCoords = hasPosition ? formatLatLon(place) : null;
+            const saveCoords = () => {
+                const text = coordsInput.value.trim();
+                if (!text) {
+                    coordsInput.classList.remove('is-invalid');
+                    return;
+                }
+                const parsed = parseLatLon(text);
+                if (!parsed) {
+                    coordsInput.classList.add('is-invalid');
+                    return;
+                }
+                coordsInput.classList.remove('is-invalid');
+                const formatted = formatLatLon(parsed);
+                if (formatted === appliedCoords) return;
+                appliedCoords = formatted;
+                deps.updatePlace(place.id, { lat: parsed.lat, lon: parsed.lon });
+            };
+            coordsInput.addEventListener('keydown', (event) => { if (event.key === 'Enter') saveCoords(); });
+            coordsInput.addEventListener('change', saveCoords);
+            coordsRow.append(coordsLabel, coordsInput);
+            panel.append(coordsRow);
         }
         if (place && place.kind !== KIND_CACHE) {
             // Type et journée : un lieu est rattaché à une journée, une base peut
