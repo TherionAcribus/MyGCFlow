@@ -1352,7 +1352,13 @@ de création, en basculant sur l'onglet Données au besoin.
 
 Dans l'onglet Données :
 - **les flèches** d'une étape et **le glisser-déposer** dans sa journée
-  fixent l'ordre de la journée : un rang pour chacune de ses étapes ;
+  fixent l'ordre de la journée : un rang pour chacune de ses étapes.
+  Au clavier, **Ctrl/Cmd+↑ et Ctrl/Cmd+↓** déplacent la ligne qui porte le
+  focus — toute la sélection si elle en fait partie, exactement comme les
+  flèches affichées — et **Suppr / Retour arrière** exclut une étape
+  excluable (geste annulable, jamais la suppression d'un lieu ou d'une
+  base). Ces raccourcis sont inactifs depuis les champs du panneau, et le
+  déplacement l'est aussi en vue filtrée, comme les boutons ;
 - **un clic sur une étape** ouvre son panneau : heure épinglée (« Épingler »
   / « Retirer », ou l'Entrée dans le champ ; une heure estimée y est
   suivie de sa provenance),
@@ -1400,6 +1406,17 @@ Dans l'onglet Données :
   repliées incluses). Seules les étapes à ligne propre se sélectionnent
   (ni base, ni retour au parking, ni exclue) ; la sélection survit aux
   filtres et aux reconstructions, une étape exclue ou disparue en sort.
+  **Au tactile**, un appui long (~500 ms, mouvement de plus de ~10 px
+  annulé) sur une étape sélectionnable entre en mode sélection et la
+  bascule ; tant que cette sélection tactile n'est pas vide, un tap simple
+  sur une autre étape sélectionnable la bascule au lieu d'ouvrir son
+  panneau (`touchSelectMode`). Le click qui suit l'appui long est étouffé,
+  le menu contextuel natif et la sélection de texte sont empêchés sur les
+  lignes — sur Android, ce menu peut devancer le minuteur puis annuler le
+  pointeur : il y sert alors de reconnaissance du geste — et le
+  glisser-déposer reste réservé à leur poignée. Dès que la
+  sélection redevient vide, le tap redevient le clic normal ; un tap sur
+  une base ou un retour au parking garde toujours ce comportement.
   Les lignes sélectionnées portent `.is-selected`, leurs points du plan un
   halo plus appuyé que le survol (`isSelectedFeature` de
   parcours_plan.mjs, lu par `haloOf` de parcours_paints.mjs ; une pile dès
@@ -1432,7 +1449,10 @@ Dans l'onglet Données :
   bloc, dans l'ordre du parcours, au point de dépôt (`moveGroupTo`, d'une
   journée à l'autre comme `moveStopToDay`), lignes du groupe estompées et
   « n étapes » sur le repère d'insertion (`data-drop-label`). Une étape
-  hors sélection garde ses flèches à elle seule.
+  hors sélection garde ses flèches à elle seule. Ctrl/Cmd+flèche suit la
+  même règle : sélectionnée, la ligne focus déplace le groupe ; sinon elle
+  ne déplace qu'elle-même (`moveStopByKeyboard`, qui réutilise
+  `selectionShift` et `arrowMove`).
   Les ajustements d'une action partent en un seul `PATCH /overrides` :
   un seul Annuler les défait tous ;
 - **le menu « ⋯ »** de la barre d'outils regroupe les actions secondaires :
@@ -1484,7 +1504,7 @@ et caches jamais relues — ce dernier relevé à la cadence de la collecte
 (~4 s), le résumé au prochain rendu de la liste. L'icône d'information au
 bout du résumé remplace l'ancienne note en ligne : son infobulle rappelle la
 provenance de l'ordre et des heures reconstruits (« ≈ » : heure estimée) et
-l'astuce de sélection multiple (Ctrl/Maj + clic).
+l'astuce de sélection multiple (Ctrl/Maj + clic ou appui long tactile).
 
 **Agir depuis la carte** (au repos, depuis le 2026-11-20 ; rien pendant une
 lecture, même en pause) :
@@ -3606,7 +3626,10 @@ deux étapes, 19 591 trouvailles, 4 774 étapes Lab horodatées) :
   - Lecture complète, et export vidéo dans les deux pipelines (durée
     contrôlée par `video_validator.py`, MP4 supprimé ensuite).
   - Ajustements : flèches, glisser-déposer (`dragTo`), persistance,
-    heure, journée, exclusion, annulation, base posée d'un clic sur la carte.
+    heure, journée, exclusion, annulation, base posée d'un clic sur la carte ;
+    raccourcis clavier de la liste (Ctrl+flèches, Suppr, garde des champs)
+    et sélection tactile par appui long dans
+    `tests/e2e/parcours-adjust.spec.mjs`.
   - Sélection multiple et actions groupées :
     `tests/e2e/parcours-bulk.spec.mjs` (`click({ modifiers: ['Control'] })`
     / `['Shift']` sur `.parcours-stop-text`, barre `#parcoursStopsBulk`,

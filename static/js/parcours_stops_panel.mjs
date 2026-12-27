@@ -4,8 +4,10 @@
 // panneau d'ajustement de l'étape (heure épinglée, durée, journée,
 // exclusion ; pour un lieu : nom, type, rôle, catégorie, déplacement,
 // suppression) et parkings suggérés. Sélection multiple (Ctrl/Maj + clic,
-// comme les photos) et barre d'actions groupées : journée, mode du trajet
-// d'arrivée, exclusion.
+// comme les photos, ou appui long au tactile) et barre d'actions groupées :
+// journée, mode du trajet d'arrivée, exclusion. Clavier : Ctrl/Cmd+flèches
+// pour déplacer la ligne focus (ou toute la sélection si elle en fait
+// partie), Suppr/Retour arrière pour exclure une étape excluable.
 //
 // L'état du parcours ouvert arrive par `getState()` ; l'état du panneau
 // (étape ouverte, journées repliées, glisser-déposer, sélection) est interne. Toutes les
@@ -187,6 +189,20 @@ export function createStopsPanel(deps) {
     let selectionKeysBound = false;
     let bulkStickyBound = false;   // observateurs des décalages posés (bindStickyOffsets)
     let canShift = { up: false, down: false }; // flèches d'une sélection, au dernier rendu
+
+    // Sélection tactile par appui long — premier geste de ce genre dans
+    // l'app : il sert de référence. Le seuil reste assez court pour être
+    // découvert, la tolérance laisse passer le tremblé naturel du doigt ;
+    // au-delà, le geste appartient au défilement (ou au glisser-déposer
+    // depuis la poignée) et le minuteur est abandonné définitivement.
+    const TOUCH_LONG_PRESS_MS = 500;
+    const TOUCH_LONG_PRESS_TOLERANCE = 10; // px
+    const TOUCH_CLICK_STAMP_MS = 900;      // validité du relais pointerup → click
+    let touchSelectMode = false;  // sélection non vide initiée/entretenue au tactile
+    let touchPress = null;        // appui en cours { key, pointerId, startX, startY, timer, fired }
+    let suppressTouchClick = null; // click fantôme après un appui long { key, until }
+    let touchClick = null;         // tap tactile en attente de son click { key, until }
+    let touchSelectionBound = false;
 
     // Glisser-déposer par Pointer Events depuis la poignée de la ligne :
     // un seul chemin pour souris, tactile et stylet (le drag & drop HTML5 ne
@@ -422,6 +438,7 @@ export function createStopsPanel(deps) {
         const tools = el('parcoursStopsTools');
         if (!box) return;
         bindDrag(box);
+        bindTouchSelection(box);
         bindSearch();
         bindSelectionKeys(box);
         bindStickyOffsets();
@@ -501,7 +518,7 @@ export function createStopsPanel(deps) {
                 ? t('Ordre et heures reconstruits d’après l’ordre de saisie de vos logs, l’heure de vos Labs et la géographie. « ≈ » : heure estimée.')
                 : t('Sans identifiants de logs, l’ordre vient de vos Labs et de la géographie : réimportez votre fichier My Finds pour en profiter. « ≈ » : heure estimée.');
             // t() hors du template literal : sinon pybabel ne l'extrait pas.
-            const selectionHint = t('Ctrl+clic ou Maj+clic : sélectionner plusieurs étapes.');
+            const selectionHint = t('Ctrl+clic, Maj+clic ou appui long : sélectionner plusieurs étapes.');
             const text = `${orderText}\n${selectionHint}`;
             orderInfo.title = text;
             orderInfo.setAttribute('aria-label', text);
@@ -569,6 +586,7 @@ export function createStopsPanel(deps) {
             for (const key of selectedKeys) if (!valid.has(key)) selectedKeys.delete(key);
         }
         if (!s().ordered) selectedKeys.clear();
+        if (!selectedKeys.size) touchSelectMode = false;
         publishSelection();
     }
 
@@ -601,8 +619,26 @@ export function createStopsPanel(deps) {
     function clickStop(key, event) {
         // Base ou retour au parking : pas sélectionnables, le clic ouvre
         // leur panneau quelle que soit la touche.
-        const modifier = (event.ctrlKey || event.metaKey || event.shiftKey)
-            && selectableEntries().some(({ stop }) => stop.key === key);
+        const selectable = selectableEntries().some(({ stop }) => stop.key === key);
+        if (consumeSuppressedTouchClick(key, event)) return;
+        // Mode sélection tactile : un tap simple sur une ligne sélectionnable
+        // y ajoute ou y retire l'étape au lieu d'ouvrir son panneau. Le tap
+        // est reconnu par le Pointer Event touch qui l'a précédé (ou, quand
+        // le navigateur type le click, par son pointerType) : à la souris,
+        // le clic simple garde son comportement même si le mode est actif.
+        const touchTap = isTouchTap(key, event);
+        if (touchSelectMode && selectable && touchTap) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (selectedKeys.has(key)) selectedKeys.delete(key);
+            else selectedKeys.add(key);
+            selectAnchor = key;
+            editKey = null;
+            if (!selectedKeys.size) touchSelectMode = false;
+            render();
+            return;
+        }
+        const modifier = (event.ctrlKey || event.metaKey || event.shiftKey) && selectable;
         const range = modifier && event.shiftKey && selectAnchor !== null ? visibleSelectableKeys() : null;
         if (range && range.includes(selectAnchor) && range.includes(key)) {
             const a = range.indexOf(selectAnchor);
@@ -624,12 +660,14 @@ export function createStopsPanel(deps) {
             selectAnchor = key;
             editKey = editKey === key ? null : key;
         }
+        if (!selectedKeys.size) touchSelectMode = false;
         render();
     }
 
     function clearSelection() {
         if (!selectedKeys.size) return;
         selectedKeys.clear();
+        touchSelectMode = false;
         render();
     }
 
@@ -639,14 +677,244 @@ export function createStopsPanel(deps) {
         render();
     }
 
-    // Échap dans la liste ou la barre vide la sélection.
+    // --- Appui long tactile -------------------------------------------------
+
+    function stampIsFresh(stamp, key) {
+        if (!stamp) return false;
+        if (performance.now() > stamp.until) return false;
+        return stamp.key === key;
+    }
+
+    // Click fantôme du relâcher qui suit un appui long : consommé une fois,
+    // sans ouvrir le panneau ni vider la sélection naissante.
+    function consumeSuppressedTouchClick(key, event) {
+        if (!stampIsFresh(suppressTouchClick, key)) return false;
+        suppressTouchClick = null;
+        event.preventDefault();
+        event.stopPropagation();
+        return true;
+    }
+
+    // Le click ne porte pas toujours pointerType (surtout synthétisé) : le
+    // pointerup tactile l'a donc marqué pour quelques centaines de ms.
+    function isTouchTap(key, event) {
+        const stamped = stampIsFresh(touchClick, key);
+        if (stamped) touchClick = null;
+        return event.pointerType === 'touch' || stamped;
+    }
+
+    // La zone utile est la ligne, pas ses commandes : la poignée appartient
+    // au glisser-déposer, les photos et actions gardent leur clic propre.
+    // Le texte est bien un <button>, mais c'est lui qui porte le clic de la
+    // ligne : il est la seule commande admise.
+    function touchSelectionRowOf(event) {
+        const target = event.target;
+        const row = target?.closest?.('.parcours-stop[data-selectable]');
+        if (!row) return null;
+        if (target.closest('.parcours-stop-grip')) return null;
+        if (target.closest('input, select, textarea, a')) return null;
+        const control = target.closest('button');
+        if (control && !control.classList.contains('parcours-stop-text')) return null;
+        return row;
+    }
+
+    // Le suivi du doigt est posé sur le document le temps de l'appui :
+    // sans capture du pointeur (qui rabattrait aussi le click final sur la ligne), un
+    // mouvement qui sort de la liste doit quand même invalider le geste.
+    function trackTouchPress() {
+        document.addEventListener('pointermove', onTouchPressMove, true);
+        document.addEventListener('pointerup', onTouchPressEnd, true);
+        document.addEventListener('pointercancel', onTouchPressCancel, true);
+    }
+
+    function untrackTouchPress() {
+        document.removeEventListener('pointermove', onTouchPressMove, true);
+        document.removeEventListener('pointerup', onTouchPressEnd, true);
+        document.removeEventListener('pointercancel', onTouchPressCancel, true);
+    }
+
+    function cancelTouchPress() {
+        untrackTouchPress();
+        if (!touchPress) return;
+        clearTimeout(touchPress.timer);
+        touchPress = null;
+    }
+
+    function onTouchPressCancel(event) {
+        if (!touchPress || event.pointerId !== touchPress.pointerId) return;
+        // Android peut annuler le pointeur juste après le contextmenu natif :
+        // le relâcher ne sera alors pas vu, alors que le click de compatibilité
+        // doit rester étouffé si le navigateur en émet un malgré tout.
+        if (touchPress.fired) {
+            suppressTouchClick = { key: touchPress.key, until: performance.now() + TOUCH_CLICK_STAMP_MS };
+        }
+        cancelTouchPress();
+    }
+
+    // Bascule de sélection commune à l'appui long et au tap en mode
+    // sélection : la sélection vide fait sortir du mode — il n'est jamais
+    // collant sans étape sélectionnée.
+    function toggleTouchSelection(key) {
+        if (!selectableEntries().some(({ stop }) => stop.key === key)) return;
+        touchSelectMode = true;
+        if (selectedKeys.has(key)) selectedKeys.delete(key);
+        else selectedKeys.add(key);
+        selectAnchor = key;
+        editKey = null;
+        if (!selectedKeys.size) touchSelectMode = false;
+        render();
+    }
+
+    function fireTouchLongPress(press) {
+        if (touchPress !== press || press.fired) return;
+        // Reconnu aussi depuis le contextmenu natif (ci-dessous) : le minuteur
+        // ne doit alors pas basculer une seconde fois à son échéance.
+        clearTimeout(press.timer);
+        if (!selectableEntries().some(({ stop }) => stop.key === press.key)) {
+            cancelTouchPress();
+            return;
+        }
+        press.fired = true;
+        // Marqué tout de suite : la reconstruction peut remplacer la ligne
+        // avant le relâcher, et le click fantôme reste à étouffer.
+        suppressTouchClick = { key: press.key, until: performance.now() + TOUCH_CLICK_STAMP_MS };
+        touchClick = null;
+        toggleTouchSelection(press.key);
+    }
+
+    function onTouchPressStart(event) {
+        if (event.pointerType !== 'touch') return;
+        // Un second doigt transforme le geste (défilement, pincement) : il
+        // ne doit pas sélectionner à la place du premier.
+        if (!event.isPrimary) {
+            cancelTouchPress();
+            return;
+        }
+        const row = touchSelectionRowOf(event);
+        if (!row) return;
+        cancelTouchPress();
+        const press = {
+            key: row.dataset.stopKey,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            fired: false,
+            timer: null,
+        };
+        press.timer = setTimeout(() => fireTouchLongPress(press), TOUCH_LONG_PRESS_MS);
+        touchPress = press;
+        trackTouchPress();
+    }
+
+    function onTouchPressMove(event) {
+        if (!touchPress || event.pointerId !== touchPress.pointerId || touchPress.fired) return;
+        if (Math.hypot(event.clientX - touchPress.startX, event.clientY - touchPress.startY)
+                > TOUCH_LONG_PRESS_TOLERANCE) {
+            // Défilement ou début de glissé : l'appui long est perdu, même si
+            // le doigt revient ensuite à son point de départ.
+            cancelTouchPress();
+        }
+    }
+
+    function onTouchPressEnd(event) {
+        if (!touchPress || event.pointerId !== touchPress.pointerId) return;
+        const press = touchPress;
+        untrackTouchPress();
+        clearTimeout(press.timer);
+        touchPress = null;
+        // Relais vers clickStop : les Pointer Events synthétiques comme les
+        // vrais taps sont suivis d'un click qui ne dit pas toujours son
+        // pointerType. Un appui ayant dépassé la tolérance a déjà annulé
+        // touchPress : il ne devient jamais un tap de sélection. Le repère
+        // du click fantôme est réarmé au relâcher : un appui long peut durer
+        // bien plus que le seuil qui l'a reconnu.
+        if (press.fired) suppressTouchClick = { key: press.key, until: performance.now() + TOUCH_CLICK_STAMP_MS };
+        else touchClick = { key: press.key, until: performance.now() + TOUCH_CLICK_STAMP_MS };
+    }
+
+    // Le menu contextuel natif du tactile n'a aucun sens sur une ligne dont
+    // l'appui long sélectionne ; la souris garde le sien. Sur Android, cet
+    // événement arrive vers le même seuil que le minuteur et est suivi d'un
+    // pointercancel : s'il devance le minuteur, il EST la reconnaissance de
+    // l'appui long — sinon le geste serait perdu avec le pointercancel.
+    function onTouchContextMenu(event) {
+        const row = event.target?.closest?.('.parcours-stop[data-selectable]');
+        if (!row) return;
+        const key = row.dataset.stopKey;
+        const touchMenu = event.pointerType === 'touch'
+            || touchPress?.key === key
+            || stampIsFresh(suppressTouchClick, key);
+        if (!touchMenu) return;
+        if (touchPress?.key === key && !touchPress.fired) fireTouchLongPress(touchPress);
+        event.preventDefault();
+    }
+
+    function bindTouchSelection(box) {
+        if (touchSelectionBound) return;
+        touchSelectionBound = true;
+        box.addEventListener('pointerdown', onTouchPressStart);
+        box.addEventListener('contextmenu', onTouchContextMenu);
+    }
+
+    // --- Raccourcis clavier de la liste --------------------------------------
+
+    function targetIsEditable(target) {
+        if (target?.closest?.('input, select, textarea')) return true;
+        for (let node = target; node instanceof Element; node = node.parentElement) {
+            if (node.isContentEditable) return true;
+        }
+        return false;
+    }
+
+    // Ctrl/Cmd+flèche : exactement le geste des boutons — `arrowMove` pour
+    // une étape seule, `selectionShift` quand la ligne focus appartient à
+    // une sélection multiple. Vue filtrée : comme les boutons, absents.
+    function moveStopByKeyboard(key, delta) {
+        if (currentPredicate || deps.adjustmentsLocked()) return false;
+        const entry = selectableEntries().find(({ stop }) => stop.key === key);
+        if (!entry) return false;
+        if (selectedKeys.size > 1 && selectedKeys.has(key)) return moveSelection(delta);
+        return applyArrowMove(entry.day, key, delta);
+    }
+
+    // Suppr/Retour arrière : exclusion annulable d'une cache — jamais la
+    // suppression d'un lieu ou d'une base (ils ne sont pas excluables).
+    function excludeStopByKeyboard(key) {
+        const entry = selectableEntries().find(({ stop }) => stop.key === key);
+        if (!entry || !isExcludable(entry.stop) || deps.adjustmentsLocked()) return false;
+        deps.excludeStop(entry.stop);
+        return true;
+    }
+
+    // Échap dans la liste ou la barre vide la sélection ; Ctrl/Cmd+flèches
+    // déplacent la ligne focus, Suppr/Retour arrière l'excluent. Les champs
+    // du panneau d'ajustement gardent leurs touches : aucun raccourci de
+    // liste ne s'y applique.
     function bindSelectionKeys(box) {
         if (selectionKeysBound) return;
         selectionKeysBound = true;
         const onKey = (event) => {
-            if (event.key !== 'Escape' || !selectedKeys.size) return;
-            if (event.target.closest?.('select')) return; // ferme d'abord la liste déroulante
-            clearSelection();
+            if (event.key === 'Escape') {
+                if (!selectedKeys.size) return;
+                if (event.target.closest?.('select')) return; // ferme d'abord la liste déroulante
+                clearSelection();
+                return;
+            }
+            if (targetIsEditable(event.target)) return;
+            const row = event.target.closest?.('[data-stop-key]');
+            if (!row || !box.contains(row)) return;
+            const key = row.dataset.stopKey;
+            const move = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+                ? { ArrowUp: -1, ArrowDown: 1 }[event.key]
+                : null;
+            if (move) {
+                if (moveStopByKeyboard(key, move)) event.preventDefault();
+                return;
+            }
+            if ((event.key === 'Delete' || event.key === 'Backspace')
+                    && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+                if (excludeStopByKeyboard(key)) event.preventDefault();
+            }
         };
         box.addEventListener('keydown', onKey);
         el('parcoursStopsBulk')?.addEventListener('keydown', onKey);
@@ -1503,6 +1771,15 @@ export function createStopsPanel(deps) {
         return plain();
     }
 
+    // Applique le cran calculé par `arrowMove`. Partagé par les boutons et
+    // Ctrl/Cmd+flèches : le clavier ne duplique pas la logique des boucles.
+    function applyArrowMove(day, key, delta) {
+        const move = arrowMove(day, key, delta);
+        if (!move) return false;
+        deps.reorderDay(move.keys, { loops: move.loops });
+        return true;
+    }
+
     // Groupe que déplace un geste sur l'étape `key` : toute la sélection si
     // elle en fait partie (et compte plusieurs étapes), sinon l'étape seule.
     function groupOf(key) {
@@ -1532,7 +1809,9 @@ export function createStopsPanel(deps) {
 
     function moveSelection(delta) {
         const patches = selectionShift(delta);
-        if (patches.length) deps.saveOverrides(patches);
+        if (!patches.length) return false;
+        deps.saveOverrides(patches);
+        return true;
     }
 
     function cancelDrag() {
@@ -2019,19 +2298,17 @@ export function createStopsPanel(deps) {
             // toute la sélection (grisées si elle ne peut plus bouger).
             const grouped = selectedKeys.size > 1 && selectedKeys.has(stop.key);
             const up = button('btn btn-sm btn-ghost-secondary parcours-stop-up', 'ti-arrow-up',
-                grouped ? t('Monter les étapes sélectionnées') : t('Monter'));
-            // Étape seule : un cran peut faire entrer ou sortir l'étape
-            // d'une boucle déclarée (arrowMove) — même logique que le dépôt.
-            const arrow = (delta) => {
-                const move = arrowMove(day, stop.key, delta);
-                if (move) deps.reorderDay(move.keys, { loops: move.loops });
-            };
+                grouped ? t('Monter les étapes sélectionnées') : t('Monter'), {
+                    title: grouped ? t('Monter les étapes sélectionnées (Ctrl+↑)') : t('Monter (Ctrl+↑)'),
+                });
             up.disabled = grouped ? !canShift.up : !arrowMove(day, stop.key, -1);
-            up.addEventListener('click', () => (grouped ? moveSelection(-1) : arrow(-1)));
+            up.addEventListener('click', () => (grouped ? moveSelection(-1) : applyArrowMove(day, stop.key, -1)));
             const down = button('btn btn-sm btn-ghost-secondary parcours-stop-down', 'ti-arrow-down',
-                grouped ? t('Descendre les étapes sélectionnées') : t('Descendre'));
+                grouped ? t('Descendre les étapes sélectionnées') : t('Descendre'), {
+                    title: grouped ? t('Descendre les étapes sélectionnées (Ctrl+↓)') : t('Descendre (Ctrl+↓)'),
+                });
             down.disabled = grouped ? !canShift.down : !arrowMove(day, stop.key, 1);
-            down.addEventListener('click', () => (grouped ? moveSelection(1) : arrow(1)));
+            down.addEventListener('click', () => (grouped ? moveSelection(1) : applyArrowMove(day, stop.key, 1)));
             actions.append(up, down);
             // Poignée de glisser-déposer (Pointer Events, cf. bindDrag) :
             // décorative — le clavier réordonne par les flèches et la liste
@@ -2648,7 +2925,10 @@ export function createStopsPanel(deps) {
         }
         if (isCountedStop(stop) && !place) {
             const exclude = button('btn btn-sm btn-outline-danger parcours-edit-exclude', 'ti-eye-off',
-                t('Exclure du parcours'), { text: t('Exclure du parcours') });
+                t('Exclure du parcours'), {
+                    title: t('Exclure du parcours (Suppr)'),
+                    text: t('Exclure du parcours'),
+                });
             exclude.addEventListener('click', () => deps.excludeStop(stop));
             actions.append(exclude);
         } else if (place) {
@@ -2791,6 +3071,10 @@ export function createStopsPanel(deps) {
         pickedStop = null;
         selectedKeys.clear();
         selectAnchor = null;
+        touchSelectMode = false;
+        suppressTouchClick = null;
+        touchClick = null;
+        cancelTouchPress();
         publishSelection();
         collapsedDays.clear();
         cancelDrag();

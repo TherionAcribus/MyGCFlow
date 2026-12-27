@@ -55,6 +55,80 @@ async function dragStop(page, key, target, options) {
   await grip(page, key).dragTo(target, options);
 }
 
+// Gestes tactiles synthétiques sur le texte d'une étape. Les Pointer Events
+// ne déclenchent pas de click à eux seuls : touchEnd le rejoue explicitement,
+// ce qui met aussi à l'épreuve la suppression du click fantôme des appuis longs.
+async function touchStart(page, key) {
+  await row(page, key).scrollIntoViewIfNeeded();
+  await page.evaluate((stopKey) => {
+    const target = document.querySelector(`.parcours-stop[data-stop-key="${stopKey}"] .parcours-stop-text`);
+    const rect = target.getBoundingClientRect();
+    window.__parcoursTouch = { x: rect.x + Math.min(30, rect.width / 2), y: rect.y + rect.height / 2, pointerId: 9 };
+    target.dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true, cancelable: true, isPrimary: true,
+      pointerId: 9, pointerType: 'touch', clientX: window.__parcoursTouch.x, clientY: window.__parcoursTouch.y,
+    }));
+  }, key);
+}
+
+async function touchMove(page, key, dx, dy) {
+  await page.evaluate(({ stopKey, dx: moveX, dy: moveY }) => {
+    const target = document.querySelector(`.parcours-stop[data-stop-key="${stopKey}"] .parcours-stop-text`);
+    const point = window.__parcoursTouch;
+    target?.dispatchEvent(new PointerEvent('pointermove', {
+      bubbles: true, cancelable: true, isPrimary: true,
+      pointerId: point.pointerId, pointerType: 'touch', clientX: point.x + moveX, clientY: point.y + moveY,
+    }));
+  }, { stopKey: key, dx, dy });
+}
+
+async function touchEnd(page, key, { click = true } = {}) {
+  await page.evaluate(({ stopKey, click: withClick }) => {
+    const target = document.querySelector(`.parcours-stop[data-stop-key="${stopKey}"] .parcours-stop-text`);
+    const point = window.__parcoursTouch;
+    target?.dispatchEvent(new PointerEvent('pointerup', {
+      bubbles: true, cancelable: true, isPrimary: true,
+      pointerId: point.pointerId, pointerType: 'touch', clientX: point.x, clientY: point.y,
+    }));
+    if (withClick) target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }, { stopKey: key, click });
+}
+
+// Android peut annuler le pointeur après son contextmenu natif, sans
+// pointerup : le click est rejoué ici exprès pour vérifier qu'un click de
+// compatibilité malgré tout émis resterait étouffé.
+async function touchCancel(page, key) {
+  await page.evaluate((stopKey) => {
+    const target = document.querySelector(`.parcours-stop[data-stop-key="${stopKey}"] .parcours-stop-text`);
+    const point = window.__parcoursTouch;
+    target?.dispatchEvent(new PointerEvent('pointercancel', {
+      bubbles: true, cancelable: true, isPrimary: true,
+      pointerId: point.pointerId, pointerType: 'touch', clientX: point.x, clientY: point.y,
+    }));
+    target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }, key);
+}
+
+async function touchTap(page, key) {
+  await touchStart(page, key);
+  await page.waitForTimeout(80);
+  await touchEnd(page, key);
+}
+
+// Événement natif qu'Android envoie vers le seuil de l'appui long, parfois
+// juste avant le minuteur puis un pointercancel : la ligne doit le traiter
+// comme la reconnaissance du geste, et toujours empêcher le menu.
+async function touchContextMenu(page, key) {
+  return page.evaluate((stopKey) => {
+    const target = document.querySelector(`.parcours-stop[data-stop-key="${stopKey}"] .parcours-stop-text`);
+    const event = new PointerEvent('contextmenu', {
+      bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch',
+    });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, key);
+}
+
 // Attend la reconstruction qui suit un ajustement enregistré.
 async function adjusted(page, revision) {
   await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(revision);
@@ -141,6 +215,144 @@ test('réordonnancement au tactile : Pointer Events de type touch', async ({ pag
   });
   state = await adjusted(page, state.adjustmentRevision);
   expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR02', 'GCPAR01']);
+  expect(errors).toEqual([]);
+});
+
+test('raccourcis clavier des étapes : déplacement, sélection multiple, exclusion et champs', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  let state = await snapshot(page);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+  const text = (key) => row(page, key).locator('.parcours-stop-text');
+  // Les infobulles des gestes annoncent leurs raccourcis.
+  await expect(row(page, 'GCPAR03').locator('.parcours-stop-up')).toHaveAttribute('title', 'Monter (Ctrl+↑)');
+  await expect(row(page, 'GCPAR03').locator('.parcours-stop-down')).toHaveAttribute('title', 'Descendre (Ctrl+↓)');
+
+  // Ctrl+flèches sur la ligne focus : même déplacement que les boutons.
+  await text('GCPAR03').focus();
+  await page.keyboard.press('Control+ArrowDown');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR01', 'GCPAR03', 'GCPAR02']);
+  await text('GCPAR03').focus();
+  await page.keyboard.press('Control+ArrowUp');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+
+  // La ligne focus fait partie d'une sélection multiple : tout le groupe
+  // monte puis redescend, comme avec les flèches de sa ligne.
+  await text('GCPAR01').click({ modifiers: ['Control'] });
+  await text('GCPAR02').click({ modifiers: ['Control'] });
+  await expect(row(page, 'GCPAR02').locator('.parcours-stop-up'))
+    .toHaveAttribute('title', 'Monter les étapes sélectionnées (Ctrl+↑)');
+  await expect(row(page, 'GCPAR02').locator('.parcours-stop-down'))
+    .toHaveAttribute('title', 'Descendre les étapes sélectionnées (Ctrl+↓)');
+  await text('GCPAR02').focus();
+  await page.keyboard.press('Control+ArrowUp');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR01', 'GCPAR02', 'GCPAR03']);
+  expect(state.selection).toEqual(['GCPAR01', 'GCPAR02']);
+  await text('GCPAR02').focus();
+  await page.keyboard.press('Control+ArrowDown');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+
+  // Suppr exclut la seule étape focus ; Ctrl+Z la réintègre.
+  await page.keyboard.press('Escape');
+  expect((await snapshot(page)).selection).toEqual([]);
+  await text('GCPAR02').focus();
+  await page.keyboard.press('Delete');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].excluded).toEqual(['GCPAR02']);
+  await page.keyboard.press('Control+Z');
+  state = await adjusted(page, state.adjustmentRevision);
+  expect(state.days[0].keys).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+  expect(state.days[0].excluded).toEqual([]);
+
+  // Dans un champ du panneau ouvert, les mêmes touches restent au champ :
+  // Retour arrière édite le texte, aucune touche ne déplace ni n'exclut.
+  await text('GCPAR01').click();
+  expect((await snapshot(page)).editKey).toBe('GCPAR01');
+  await expect(page.locator('.parcours-stop-edit[data-edit-key="GCPAR01"] .parcours-edit-exclude'))
+    .toHaveAttribute('title', 'Exclure du parcours (Suppr)');
+  const visit = page.locator('.parcours-stop-edit[data-edit-key="GCPAR01"] .parcours-edit-visit');
+  await visit.fill('12');
+  await visit.press('Backspace');
+  await expect(visit).toHaveValue('1');
+  const before = (await snapshot(page)).days[0].keys;
+  await visit.press('Control+ArrowDown');
+  await visit.press('Delete');
+  await page.waitForTimeout(250);
+  state = await snapshot(page);
+  expect(state.days[0].keys).toEqual(before);
+  expect(state.days[0].excluded).toEqual([]);
+  expect(state.editKey).toBe('GCPAR01');
+
+  // Vue filtrée : les flèches y sont inopérantes comme les boutons.
+  await page.locator('#parcoursStopsSearch').fill('GCPAR01');
+  await expect(page.locator('.parcours-stop[data-selectable]')).toHaveCount(1);
+  await text('GCPAR01').focus();
+  await page.keyboard.press('Control+ArrowDown');
+  await page.waitForTimeout(250);
+  expect((await snapshot(page)).days[0].keys).toEqual(before);
+  await page.locator('#parcoursStopsSearch').fill('');
+  expect(errors).toEqual([]);
+});
+
+test('sélection tactile : appui long, taps en mode sélection, sortie et glissement annulé', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+
+  // Les lignes refusent la sélection de texte qui parasiterait l'appui long.
+  await expect(row(page, 'GCPAR03')).toHaveCSS('user-select', 'none');
+
+  // Appui long au minuteur (iOS) : l'étape est sélectionnée, sans ouvrir son
+  // panneau. Le click synthétique rejoué au relâcher vérifie que le click
+  // fantôme est étouffé.
+  await touchStart(page, 'GCPAR03');
+  await page.waitForTimeout(650);
+  await touchEnd(page, 'GCPAR03');
+  await expect(row(page, 'GCPAR03')).toHaveClass(/is-selected/);
+  expect((await snapshot(page)).selection).toEqual(['GCPAR03']);
+  expect((await snapshot(page)).editKey).toBeNull();
+
+  // Appui long reconnu par le contextmenu natif (Android) : il sélectionne
+  // aussi l'étape, sans menu ni panneau — même quand il devance le minuteur.
+  // Le pointercancel qui le suit ne rouvre pas non plus le panneau.
+  await touchStart(page, 'GCPAR01');
+  await page.waitForTimeout(100);
+  expect(await touchContextMenu(page, 'GCPAR01')).toBe(true);
+  await expect(row(page, 'GCPAR01')).toHaveClass(/is-selected/);
+  await touchCancel(page, 'GCPAR01');
+  expect((await snapshot(page)).selection).toEqual(['GCPAR03', 'GCPAR01']);
+  expect((await snapshot(page)).editKey).toBeNull();
+
+  // En mode sélection, un tap simple ajoute une autre étape sans ouvrir son
+  // panneau ; la sélection est relevée dans l'ordre du parcours.
+  await touchTap(page, 'GCPAR02');
+  expect((await snapshot(page)).selection).toEqual(['GCPAR03', 'GCPAR01', 'GCPAR02']);
+  expect((await snapshot(page)).editKey).toBeNull();
+  await expect(row(page, 'GCPAR02')).toHaveClass(/is-selected/);
+
+  // Sélection vidée par la barre : le mode sort avec elle et un appui court
+  // redevient le clic normal — le panneau de l'étape s'ouvre.
+  await page.locator('.parcours-bulk-clear').click();
+  expect((await snapshot(page)).selection).toEqual([]);
+  await touchTap(page, 'GCPAR02');
+  expect((await snapshot(page)).selection).toEqual([]);
+  expect((await snapshot(page)).editKey).toBe('GCPAR02');
+  await row(page, 'GCPAR02').locator('.parcours-stop-text').click();
+  expect((await snapshot(page)).editKey).toBeNull();
+
+  // Un appui qui devient un glissement avant le seuil ne sélectionne rien
+  // (le défilement garde le geste) ; sans click ensuite, rien ne s'ouvre.
+  await touchStart(page, 'GCPAR04');
+  await page.waitForTimeout(100);
+  await touchMove(page, 'GCPAR04', 30, 0);
+  await page.waitForTimeout(550);
+  await touchEnd(page, 'GCPAR04', { click: false });
+  expect((await snapshot(page)).selection).toEqual([]);
+  expect((await snapshot(page)).editKey).toBeNull();
+  await expect(row(page, 'GCPAR04')).not.toHaveClass(/is-selected/);
   expect(errors).toEqual([]);
 });
 

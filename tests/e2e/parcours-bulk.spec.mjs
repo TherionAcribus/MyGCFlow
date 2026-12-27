@@ -51,7 +51,7 @@ test('sélection : Ctrl+clic, Maj+clic, halo sur la carte, clic simple et Échap
   const orderInfo = page.locator('#parcoursOrderInfo');
   await expect(orderInfo).toBeVisible();
   await expect(orderInfo).toHaveAttribute('title', /Ordre et heures reconstruits/);
-  await expect(orderInfo).toHaveAttribute('title', /Ctrl\+clic ou Maj\+clic/);
+  await expect(orderInfo).toHaveAttribute('title', /Ctrl\+clic, Maj\+clic ou appui long/);
   await expect(bulk(page)).toBeHidden();
 
   // Ctrl+clic : une étape, sans ouvrir son panneau.

@@ -5689,6 +5689,12 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
    clics (le texte ouvre le panneau d'ajustement). */
 .parcours-stop {
     position: relative;
+    /* L'appui long sélectionne l'étape : il ne doit pas sélectionner son
+       texte (le panneau d'ajustement, lui, garde des champs éditables). */
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
 }
 .parcours-stop-actions {
     position: absolute;
