@@ -1045,7 +1045,16 @@ Autres repères :
   `restoreScrollAnchor` ; la ligne focalisée est suivie si son contrôle
   survit, « Monter »), focus rendu en `preventScroll`. Spec :
   `parcours-stops-scroll.spec.mjs` (clics par `element.click()` : le clic
-  Playwright défile vers sa cible et fausserait la mesure).
+  Playwright défile vers sa cible et fausserait la mesure). Trois bascules
+  purement locales ne doivent PAS repasser par `render()` : panneau d'une
+  étape, panneau d'un trajet et repli/dépliage d'une boucle modifient les
+  nœuds existants (mêmes classes, `aria-expanded`, `hidden`, `setPickedLeg`
+  et `applyPicked` qu'au rendu complet). C'est ce qui les garde à quelques
+  millisecondes sur un power trail et conserve naturellement le focus ;
+  `parcours-stops-in-place.spec.mjs` pose des sentinelles sur les nœuds.
+  Exception assumée : Maj+clic et les transitions qui font entrer/sortir
+  une sélection multiple restent en rendu complet, car les flèches des
+  lignes changent alors de sémantique (étape seule ↔ groupe).
 - Page Parcours en vue 3D (sélecteur segmenté `#parcoursViewSwitchToolbar`
   de la barre d'outils — commande principale, segments
   `[data-view3d="true"|"false"]` rattachés aux actions rapides juste avant

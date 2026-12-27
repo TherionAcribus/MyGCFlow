@@ -259,7 +259,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_stack.mjs` | Pur : étapes empilées (piles, libellé, éventail). Tests : `tests/js/parcours_stack.test.mjs` |
 | `static/js/parcours_labels.mjs` | Libellés et formatage de la page (dates, distances, icônes, diagnostics) — pur, `parcours_data.js` lui passe l'état courant. `parcours_gpx.mjs` : export GPX (ci-dessus) |
 | `static/js/parcours_tbar.mjs` | Barre de chronologie : série, repères (nuits, jours, DNF, photos), textes et sauts de journée pour `timeline_bar.js`, survol (`hoverAt` : halo de l'étape visée sur le plan). Fabrique `createParcoursTimelineBar` — l'état du parcours ouvert arrive par `getState()` |
-| `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, lignes de trajet (mode, état du calcul d'itinéraire, points de passage, tracé prévu ; « Masquer les trajets courts », option globale en localStorage — voir « Mode d'un trajet »), sélection multiple et barre d'actions groupées (`renderBulk`), parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview`/`selectedKeys` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues. L'en-tête de chaque journée reste collé en haut de la zone de défilement pendant le défilement de sa journée (sticky dans la section, ui_improvements.css), en mode large tout défile dans `#tabsPanel`, dont `#panelToolbar` (barre d'onglets sticky, z-index 1020) occupe le haut : la barre de sélection colle sous la toolbar et l'en-tête sous les deux, décalés des hauteurs mesurées — `--parcours-toolbar-h` (la toolbar passe à deux lignes quand le panneau est étroit : elle se mesure, ne se devine pas) et `--parcours-bulk-h` (barre masquée → 0), écrites sur `#parcoursAreaStops` par un ResizeObserver (`bindStickyOffsets`) ; en panneau étroit la liste défile en interne, toolbar et barre hors de cette zone, et l'en-tête colle sans décalage |
+| `static/js/parcours_stops_panel.mjs` | Liste des étapes par journée : pliage, recherche (nom, code GC, accents ignorés ; journées dépliées et réordonnancement masqués en vue filtrée), filtre « à vérifier » (`CONFIDENCE_GEO`, combiné à la recherche), réordonnancement (flèches, glisser-déposer), panneau d'ajustement, lignes de trajet (mode, état du calcul d'itinéraire, points de passage, tracé prévu ; « Masquer les trajets courts », option globale en localStorage — voir « Mode d'un trajet »), sélection multiple et barre d'actions groupées (`renderBulk`), parkings suggérés. Fabrique `createStopsPanel` — `editKey`/`collapsedDays`/`dragged`/`filterText`/`filterReview`/`selectedKeys` y sont internes. Les journées portent `content-visibility: auto` : seules celles à l'écran sont rendues. Les bascules purement locales (panneau d'une étape ou d'un trajet, repli d'une boucle) ajustent les lignes existantes sans reconstruire la liste. L'en-tête de chaque journée reste collé en haut de la zone de défilement pendant le défilement de sa journée (sticky dans la section, ui_improvements.css), en mode large tout défile dans `#tabsPanel`, dont `#panelToolbar` (barre d'onglets sticky, z-index 1020) occupe le haut : la barre de sélection colle sous la toolbar et l'en-tête sous les deux, décalés des hauteurs mesurées — `--parcours-toolbar-h` (la toolbar passe à deux lignes quand le panneau est étroit : elle se mesure, ne se devine pas) et `--parcours-bulk-h` (barre masquée → 0), écrites sur `#parcoursAreaStops` par un ResizeObserver (`bindStickyOffsets`) ; en panneau étroit la liste défile en interne, toolbar et barre hors de cette zone, et l'en-tête colle sans décalage |
 | `static/js/parcours_place_form.mjs` | Pose et déplacement d'un lieu au clic carte + formulaire (journée, type, rôle, catégorie, icône ; code GC et type de cache d'une géocache ajoutée à la main, coordonnées saisies ou pointées, recherche du code dans la base locale). Fabrique `createPlaceForm` — `picking`/`placeDraft`/écouteur de clic y sont internes. `MANUAL_CACHE_TYPES` : types proposés (ceux de `RECONSTRUCT_DEFAULTS.visitMin` hors Lab) |
 | `static/js/coords_parse.mjs` | Coordonnées saisies → `{lat, lon}` : décimal (virgule décimale admise), format geocaching.com `N 48° 51.502 E 002° 17.669`, DMS. Pur, testé sous Node |
 | `static/js/parcours_adjust.mjs` | Moteur des ajustements : file d'écritures PATCH (fusion locale, ordre des gestes), historique Annuler/Rétablir (y compris lieux recréés : `remapPlaceId`), gestes rang/journée, CRUD des lieux. Écritures en `keepalive` et renvoi de secours de celles encore en file à la fermeture de la page (`closingWrites` sur `pagehide`, dans `parcours_data.js` — une écriture déjà reçue s'applique sans effet). Fabrique `createParcoursAdjust` — `undoStack`/`redoStack`/`overridesQueued`/`pendingWrites` y sont internes |
@@ -1455,6 +1455,24 @@ Dans l'onglet Données :
   `selectionShift` et `arrowMove`).
   Les ajustements d'une action partent en un seul `PATCH /overrides` :
   un seul Annuler les défait tous ;
+
+**Bascules locales en place.** Sur un power trail, reconstruire toute la
+liste pour ouvrir un simple panneau coûte des dizaines de millisecondes.
+Le clic qui ouvre ou ferme le panneau d'une étape, celui d'une ligne de
+trajet et le chevron de repli d'une boucle modifient donc les lignes déjà
+rendues : insertion/retrait du seul panneau (frère de la ligne d'étape,
+enfants de la ligne de trajet), classes et `aria-expanded`, `hidden` des
+membres de boucle, puis fermeture du menu de boucle ouvert et remise à
+jour de la mise en avant carte (`applyPicked`) comme le ferait `render`.
+Le trajet publie aussi `setPickedLeg`. Les nœuds ne bougent pas : le
+focus reste naturellement dans la liste, sans capture/restauration de
+défilement. Un Ctrl/Cmd+clic qui ne fait qu'ajouter ou retirer une étape
+isolée suit la même voie (classe et marque accessible de la ligne,
+`publishSelection` et `renderBulk`). En revanche, Maj+clic et les
+transitions qui font entrer ou sortir une sélection multiple gardent le
+rendu complet : le sens des flèches de chaque ligne sélectionnée change
+alors (étape seule ou groupe), et une divergence vaudrait bug.
+
 - **le menu « ⋯ »** de la barre d'outils regroupe les actions secondaires :
   « Tout sélectionner », « Tout plier / Tout déplier », « Exporter GPX » et
   « Réinitialiser les ajustements » — ce dernier masqué (son `<li>`) tant
@@ -1704,9 +1722,12 @@ durées que les lignes de trajet) ; la première ligne rend toute sa largeur
 au nom du parking, que le résumé tronquait en panneau étroit. Les
 membres et le retour sont indentés d'un cran et reliés par un fin filet ;
 le retour (ou la dernière membre quand `back` est faux) en forme le pied.
-Le repli masque membres, retour et trajets intérieurs sans masquer l'en-tête,
-et survit aux reconstructions de la liste. Un parking de passage sans aucune
-membre comptée ne forme pas de groupe.
+Le repli masque membres, retour et trajets intérieurs sans masquer l'en-tête.
+Le chevron applique ce masquage en place, lignes et panneaux ouverts compris,
+puis synchronise son état accessible ; au dépliage, un trajet court déjà
+masqué par l'option dédiée (`data-short-leg-hidden`) n'est pas révélé.
+L'état survit aux reconstructions de la liste. Un parking de passage sans
+aucune membre comptée ne forme pas de groupe.
 
 **Glisser-déposer et boucle explicite** (2026-12-26) : le bloc étant imposé
 contigu, un simple rang ne suffit pas — une cache lâchée dans le bloc en
@@ -2971,9 +2992,11 @@ tests/js/parcours_stops_legs.test.mjs) :
    permanent de tout trajet routé quand les itinéraires sont actifs.
 
 Comme pour les boucles repliées, la ligne reste dans le DOM avec ses
-dataset — elle porte simplement l'attribut `hidden` : le repli d'une
-boucle et cette option se combinent sans se révéler l'un l'autre, et la
-basculer re-rend la liste.
+dataset — elle porte simplement l'attribut `hidden`. Quand c'est l'option
+qui la masque, elle porte aussi `data-short-leg-hidden="true"` : le repli
+en place d'une boucle et cette option se combinent sans se révéler l'un
+l'autre (le dépliage ne retire que le masquage de boucle), et basculer
+l'option re-rend la liste.
 
 Depuis le 2026-12-06, quand les itinéraires sont actifs, la ligne porte aussi
 l'état du calcul (`data-route-state`) : « itinéraire calculé », « pas de

@@ -616,6 +616,90 @@ export function createStopsPanel(deps) {
             .map(({ stop }) => stop.key);
     }
 
+    function stopEntryOf(key) {
+        for (const day of s().ordered?.days || []) {
+            const stop = day.stops.find((item) => item.key === key);
+            if (stop) return { stop, day };
+        }
+        return null;
+    }
+
+    function rowOfStop(key) {
+        return el('parcoursStops')?.querySelector(
+            `.parcours-stop[data-stop-key="${CSS.escape(key)}"]`) || null;
+    }
+
+    // Marque accessible d'une ligne sélectionnée. L'espace initial vit dans
+    // le libellé masqué : poser ou retirer la marque en place reproduit alors
+    // exactement le rendu complet, sans laisser de nœud texte orphelin.
+    function selectedMark() {
+        const mark = document.createElement('span');
+        mark.className = 'visually-hidden parcours-stop-selected-mark';
+        mark.textContent = ` ${t('(sélectionnée)')}`;
+        return mark;
+    }
+
+    // Répercute une sélection qui ne change que quelques lignes : classes et
+    // marques accessibles, puis barre groupée et halo de la carte. Les
+    // transitions qui changent le sens des flèches d'une sélection multiple
+    // restent au rendu complet (voir clickStop).
+    function syncSelectionRowsInPlace(before) {
+        const box = el('parcoursStops');
+        for (const key of new Set([...before, ...selectedKeys])) {
+            const row = box?.querySelector(`.parcours-stop[data-stop-key="${CSS.escape(key)}"]`);
+            if (!row) continue;
+            const selected = selectedKeys.has(key);
+            row.classList.toggle('is-selected', selected);
+            const name = row.querySelector('.parcours-stop-text .text-truncate');
+            name?.querySelector('.parcours-stop-selected-mark')?.remove();
+            if (selected) name?.append(selectedMark());
+        }
+        publishSelection();
+        renderBulk();
+    }
+
+    // Ferme le panneau d'ajustement en ne touchant que sa ligne et lui :
+    // même structure que le rendu complet, sans ancrage de défilement ni
+    // reconstruction — le focus ne quitte pas la ligne cliquée.
+    function closeEditPanelInPlace() {
+        if (!editKey) return;
+        const key = editKey;
+        editKey = null;
+        const box = el('parcoursStops');
+        box?.querySelector(`.parcours-stop-edit[data-edit-key="${CSS.escape(key)}"]`)?.remove();
+        const row = box?.querySelector(`.parcours-stop[data-stop-key="${CSS.escape(key)}"]`);
+        row?.classList.remove('is-editing');
+        row?.querySelector('.parcours-stop-text')?.setAttribute('aria-expanded', 'false');
+    }
+
+    // Ouvre le panneau construit par la même fonction qu'au rendu complet,
+    // comme sibling direct de sa ligne (la structure produite par
+    // renderStopRow). Retourne false si la ligne n'est plus là : le chemin
+    // appelant retombe alors sur le rendu complet.
+    function openEditPanelInPlace(stop, day) {
+        const row = rowOfStop(stop.key);
+        if (!row) return false;
+        const panel = renderEditPanel(stop, day);
+        closeEditPanelInPlace();
+        editKey = stop.key;
+        row.classList.add('is-editing');
+        row.querySelector('.parcours-stop-text')?.setAttribute('aria-expanded', 'true');
+        // Membre d'une boucle repliée : son panneau suit la ligne masquée.
+        panel.hidden = row.hidden;
+        row.after(panel);
+        return true;
+    }
+
+    // Synchronisations de fin communes aux bascules en place : un menu de
+    // boucle ouvert se referme comme au rendu complet, et la mise en avant
+    // d'une étape cliquée sur la carte est recalculée si sa ligne vient
+    // d'être masquée ou révélée.
+    function finishLocalListToggle() {
+        closeOpenLoopMenu();
+        deps.pruneHoverRows();
+        applyPicked();
+    }
+
     function clickStop(key, event) {
         // Base ou retour au parking : pas sélectionnables, le clic ouvre
         // leur panneau quelle que soit la touche.
@@ -646,6 +730,7 @@ export function createStopsPanel(deps) {
             for (const k of range.slice(Math.min(a, b), Math.max(a, b) + 1)) selectedKeys.add(k);
             editKey = null;
         } else if (modifier) {
+            const beforeSelection = new Set(selectedKeys);
             // L'étape dont le panneau était ouvert entre dans la sélection.
             if (!selectedKeys.size && editKey && editKey !== key
                 && selectableEntries().some(({ stop }) => stop.key === editKey)) {
@@ -654,11 +739,42 @@ export function createStopsPanel(deps) {
             if (selectedKeys.has(key)) selectedKeys.delete(key);
             else selectedKeys.add(key);
             selectAnchor = key;
+            // Bascule simple (Ctrl/Cmd+clic) sans sélection multiple : seules
+            // quelques lignes changent de classe. Dès qu'une sélection multiple
+            // entre ou sort du compte, les flèches des lignes changent de sens
+            // (étape seule ↔ groupe) : ce chemin garde le rendu complet, comme
+            // tout Maj+clic — même un Maj+clic qui ne forme pas une plage.
+            if (!event.shiftKey && beforeSelection.size <= 1 && selectedKeys.size <= 1) {
+                closeEditPanelInPlace();
+                syncSelectionRowsInPlace(beforeSelection);
+                if (!selectedKeys.size) touchSelectMode = false;
+                finishLocalListToggle();
+                return;
+            }
             editKey = null;
         } else {
+            const beforeSelection = new Set(selectedKeys);
+            const opening = editKey !== key;
             selectedKeys.clear();
             selectAnchor = key;
-            editKey = editKey === key ? null : key;
+            if (!selectedKeys.size) touchSelectMode = false;
+            const entry = opening ? stopEntryOf(key) : null;
+            // Clic simple sans sélection multiple à défaire : le panneau
+            // bascule en place. Au-delà d'une étape sélectionnée, les flèches
+            // des lignes dépendent du groupe et le rendu complet reste requis.
+            if (beforeSelection.size <= 1 && (!opening || entry)) {
+                syncSelectionRowsInPlace(beforeSelection);
+                if (!opening) {
+                    closeEditPanelInPlace();
+                    finishLocalListToggle();
+                    return;
+                }
+                if (openEditPanelInPlace(entry.stop, entry.day)) {
+                    finishLocalListToggle();
+                    return;
+                }
+            }
+            editKey = opening ? key : null;
         }
         if (!selectedKeys.size) touchSelectMode = false;
         render();
@@ -2103,6 +2219,35 @@ export function createStopsPanel(deps) {
         deps.reorderDay(keys);
     }
 
+    // Repli d'une boucle sans reconstruire la liste : mêmes lignes masquées
+    // qu'au rendu complet (membres, retour, trajets intérieurs et leurs
+    // panneaux), en-tête et chevron inchangés de place. Les trajets courts
+    // masqués par l'option dédiée portent `data-short-leg-hidden` : au
+    // dépliage, la boucle lève son propre masquage sans les révéler.
+    function syncLoopCollapsedInPlace(loopKey, collapsed) {
+        const box = el('parcoursStops');
+        if (!box) return;
+        const escaped = CSS.escape(loopKey);
+        for (const row of box.querySelectorAll(`.parcours-stop[data-loop-key="${escaped}"]`)) {
+            if (row.dataset.loopRole === 'head') continue;
+            row.hidden = collapsed;
+            const panel = box.querySelector(
+                `.parcours-stop-edit[data-edit-key="${CSS.escape(row.dataset.stopKey)}"]`);
+            if (panel) panel.hidden = collapsed;
+        }
+        for (const leg of box.querySelectorAll(`.parcours-leg[data-loop-key="${escaped}"]`)) {
+            leg.hidden = collapsed || leg.dataset.shortLegHidden === 'true';
+        }
+        const label = collapsed ? t('Déplier la boucle') : t('Replier la boucle');
+        for (const toggle of box.querySelectorAll(
+            `.parcours-stop.is-loop-head[data-loop-key="${escaped}"] .parcours-loop-toggle`)) {
+            toggle.classList.toggle('is-collapsed', collapsed);
+            toggle.setAttribute('aria-expanded', String(!collapsed));
+            toggle.setAttribute('aria-label', label);
+            toggle.title = label;
+        }
+    }
+
     function renderStopRow(stop, day, movable, loopInfo = null) {
         const item = document.createElement('li');
         item.className = 'parcours-stop d-flex align-items-start gap-2 py-1';
@@ -2225,12 +2370,7 @@ export function createStopsPanel(deps) {
             detail.append(' ', cite);
         }
         text.append(name, detail);
-        if (selectedKeys.has(stop.key)) {
-            const mark = document.createElement('span');
-            mark.className = 'visually-hidden';
-            mark.textContent = t('(sélectionnée)');
-            name.append(' ', mark);
-        }
+        if (selectedKeys.has(stop.key)) name.append(selectedMark());
         // Clic simple : panneau d'ajustement ; Ctrl/Maj + clic : sélection
         // multiple (clickStop). Maj + appui : pas de sélection de texte.
         text.addEventListener('mousedown', (event) => {
@@ -2253,7 +2393,8 @@ export function createStopsPanel(deps) {
             loopToggle.addEventListener('click', () => {
                 const open = collapsedLoops.delete(loopGroup.parkingKey);
                 if (!open) collapsedLoops.add(loopGroup.parkingKey);
-                render();
+                syncLoopCollapsedInPlace(loopGroup.parkingKey, !open);
+                finishLocalListToggle();
             });
         }
         const leading = [...head, badge, icon];
@@ -2343,6 +2484,23 @@ export function createStopsPanel(deps) {
 
     // Longueur des chemins de trace, par identité du chemin.
     const pathKmMemo = new WeakMap();
+
+    // Ferme le panneau d'un trajet sans reconstruire la liste : ses détails
+    // sont les enfants directs de la ligne, après son bouton (modes, état de
+    // routage, points de passage/tracé). La ligne et son bouton ne bougent pas.
+    function closeEditLegInPlace(key = editLegKey) {
+        if (!key) return;
+        if (editLegKey === key) editLegKey = null;
+        const item = el('parcoursStops')?.querySelector(
+            `.parcours-leg[data-leg-key="${CSS.escape(key)}"]`);
+        if (!item) return;
+        item.classList.remove('is-open');
+        item.querySelector(':scope > .parcours-leg-toggle')?.setAttribute('aria-expanded', 'false');
+        for (const detail of item.querySelectorAll(
+            ':scope > .parcours-leg-modes, :scope > .parcours-leg-route-detail, :scope > .parcours-leg-via')) {
+            detail.remove();
+        }
+    }
 
     // Ligne de trajet entre deux étapes consécutives : pictogramme et mode
     // effectif (le même que la tête de lecture), distance et durée de
@@ -2438,13 +2596,11 @@ export function createStopsPanel(deps) {
             hidden.textContent = t('mode imposé');
             toggle.append(lock, hidden);
         }
-        toggle.addEventListener('click', () => {
-            editLegKey = open ? null : pairKey;
-            render();
-        });
-        item.append(toggle);
-
-        if (open) {
+        // Détails du trajet ouvert, construits une fois pour le rendu complet
+        // et pour la bascule en place : même ordre d'enfants directs dans la
+        // ligne (modes, état du routage éventuel, puis points de passage).
+        const buildLegDetails = () => {
+            const details = [];
             const group = document.createElement('div');
             group.className = 'btn-group btn-group-sm flex-wrap parcours-leg-modes';
             group.setAttribute('role', 'group');
@@ -2465,7 +2621,7 @@ export function createStopsPanel(deps) {
                 });
                 group.append(option);
             }
-            item.append(group);
+            details.push(group);
             if (routeState) {
                 // État et action ciblée : le recalcul n'envoie que les
                 // waypoints de ce trajet (parcours_routing_ui.mjs), jamais
@@ -2481,7 +2637,7 @@ export function createStopsPanel(deps) {
                     deps.recomputeLegRoute?.(pairKey);
                 });
                 routeLine.append(stateText, again);
-                item.append(routeLine);
+                details.push(routeLine);
             }
             const viaBox = document.createElement('div');
             viaBox.className = 'small text-muted parcours-leg-via';
@@ -2494,17 +2650,17 @@ export function createStopsPanel(deps) {
                 text.textContent = planned.detached
                     ? t('Détaché du tracé prévu « ${name} ».', { name: planned.name || t('Tracé prévu') })
                     : t('Ce trajet suit le tracé prévu « ${name} ».', { name: planned.name || t('Tracé prévu') });
-                const toggle = planned.detached
+                const plannedToggle = planned.detached
                     ? button('btn btn-link btn-sm p-0 parcours-leg-planned-follow', 'ti-link',
                         t('Faire suivre le tracé prévu à ce trajet'), { text: t('Suivre le tracé prévu') })
                     : button('btn btn-link btn-sm p-0 parcours-leg-planned-detach', 'ti-x',
                         t('Ne plus faire suivre le tracé prévu à ce trajet'), { text: t('Détacher du tracé') });
-                toggle.disabled = deps.adjustmentsLocked();
-                toggle.addEventListener('click', () => {
+                plannedToggle.disabled = deps.adjustmentsLocked();
+                plannedToggle.addEventListener('click', () => {
                     editLegKey = null;
                     deps.saveOverrides([{ key: legOverrideKey(from.key, to.key), plannedOff: planned.detached ? null : true }]);
                 });
-                line.append(text, toggle);
+                line.append(text, plannedToggle);
                 viaBox.append(line);
             }
             if (path) viaBox.textContent = t('Ce trajet suit la trace GPS.');
@@ -2536,8 +2692,26 @@ export function createStopsPanel(deps) {
                 }
                 viaBox.append(hint, actions);
             }
-            item.append(viaBox);
-        }
+            details.push(viaBox);
+            return details;
+        };
+
+        toggle.addEventListener('click', () => {
+            const opening = editLegKey !== pairKey;
+            if (opening && editLegKey) closeEditLegInPlace(editLegKey);
+            if (opening) {
+                editLegKey = pairKey;
+                item.classList.add('is-open');
+                toggle.setAttribute('aria-expanded', 'true');
+                item.append(...buildLegDetails());
+            } else {
+                closeEditLegInPlace(pairKey);
+            }
+            deps.setPickedLeg?.(editLegKey);
+            finishLocalListToggle();
+        });
+        item.append(toggle);
+        if (open) item.append(...buildLegDetails());
         // « Masquer les trajets courts » : la ligne reste dans le DOM avec
         // ses dataset, simplement masquée — même patron que les boucles
         // repliées. Un power trail n'encombre plus la liste d'une ligne
@@ -2546,6 +2720,10 @@ export function createStopsPanel(deps) {
         // prévu, points de passage, état de routage) reste visible.
         if (hideShortLegsEnabled()
             && isRoutineShortLeg({ km, mode, softMode, forced, path, planned, via, routeState })) {
+            // La cause du masquage reste lisible pour le dépliage en place
+            // d'une boucle : il ne doit pas révéler ces lignes (voir
+            // syncLoopCollapsedInPlace).
+            item.dataset.shortLegHidden = 'true';
             item.hidden = true;
         }
         return item;
