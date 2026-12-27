@@ -123,9 +123,17 @@ test('photos : rattachement par position, heure comme ancre, rattachement manuel
   state = await snapshot(page);
   expect(state.photoStops).toEqual({ GCPAR01: [id('telephone.jpg')], GCPAR04: [id('appareil.jpg')] });
 
-  // Supprimer la photo sans EXIF.
+  // Supprimer la photo sans EXIF : demande de confirmation, annulable.
   await page.locator(`.parcours-photo-thumb[data-photo-id="${id('sans-exif.png')}"]`).click();
   await page.locator('.parcours-photo-delete').click();
+  const modal = page.locator('.gcm-confirm-modal.show');
+  await expect(modal).toBeVisible();
+  await modal.locator('[data-gcm-role="cancel"]').click();
+  await expect(page.locator('.gcm-confirm-modal')).toHaveCount(0);
+  await expect.poll(async () => (await snapshot(page)).photos.length).toBe(3);
+  await expect(page.locator('#parcoursPhotoDetail')).toBeVisible();
+  await page.locator('.parcours-photo-delete').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
   await expect.poll(async () => (await snapshot(page)).photos.length).toBe(2);
   expect(errors).toEqual([]);
 });
@@ -1089,6 +1097,7 @@ test('photo supprimée puis nouvelle photo : l’id réattribué ne ressort pas 
   expect(oldSrc).toContain(`?v=${old.file}`);
   await page.locator(`.parcours-photo-thumb[data-photo-id="${old.id}"]`).click();
   await page.locator('.parcours-photo-delete').click();
+  await page.locator('.gcm-confirm-modal.show [data-gcm-role="confirm"]').click();
   await expect.poll(async () => (await snapshot(page)).photos.length).toBe(0);
 
   // Nouvelle photo, en paysage : SQLite lui redonne l'id de la supprimée.

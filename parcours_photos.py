@@ -2,8 +2,11 @@
 
 À l'envoi, dans cet ordre :
 
-1. **l'EXIF est lu** — heure murale de l'appareil (`DateTimeOriginal`),
-   décalage horaire s'il est noté (`OffsetTimeOriginal`), position GPS,
+1. **l'EXIF est lu** — heure murale de l'appareil (`DateTimeOriginal`, à
+   défaut `DateTimeDigitized`, puis `DateTime` en dernier recours : le premier
+   repli est lui aussi écrit à la prise de vue, le second n'est que la date de
+   modification du fichier), décalage horaire s'il est noté
+   (`OffsetTimeOriginal`), position GPS,
    marque, modèle et numéro de série du boîtier (`BodySerialNumber`, pour
    distinguer deux appareils du même modèle). La normalisation qui suit le retire : il faut le lire
    avant ;
@@ -64,6 +67,7 @@ _TAG_MAKE = 271
 _TAG_MODEL = 272
 _TAG_DATETIME = 306
 _TAG_DATETIME_ORIGINAL = 36867
+_TAG_DATETIME_DIGITIZED = 36868
 _TAG_OFFSET_TIME_ORIGINAL = 36881
 _TAG_BODY_SERIAL_NUMBER = 0xA431
 _EXIF_DATETIME = re.compile(r'(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})')
@@ -108,7 +112,8 @@ def read_metadata(data: bytes) -> dict:
             gps = exif.get_ifd(_GPS_IFD)
     except Exception:
         return meta
-    match = _EXIF_DATETIME.fullmatch(_clean_text(sub.get(_TAG_DATETIME_ORIGINAL) or exif.get(_TAG_DATETIME)))
+    match = _EXIF_DATETIME.fullmatch(_clean_text(
+        sub.get(_TAG_DATETIME_ORIGINAL) or sub.get(_TAG_DATETIME_DIGITIZED) or exif.get(_TAG_DATETIME)))
     if match:
         y, mo, d, h, mi, s = (int(g) for g in match.groups())
         try:
@@ -163,7 +168,16 @@ def _thumbnail(normalized: bytes) -> bytes:
         # La photo normalisée atteint 2048 px pour une vignette de 320 px :
         # même gain qu'à la normalisation (décodage JPEG à l'échelle 4).
         image_library.draft_reduced(img, THUMB_SIDE)
-        img = img.convert('RGB')
+        if img.mode in ('RGBA', 'LA') or 'transparency' in img.info:
+            # Le JPEG n'a pas de canal alpha : une simple conversion jette
+            # l'opacité, et les pixels transparents (dont le RVB vaut souvent
+            # 0) deviennent noirs. Aplatis sur blanc, le fond habituel des
+            # visionneuses.
+            rgba = img.convert('RGBA')
+            background = Image.new('RGBA', rgba.size, (255, 255, 255, 255))
+            img = Image.alpha_composite(background, rgba).convert('RGB')
+        else:
+            img = img.convert('RGB')
         img.thumbnail((THUMB_SIDE, THUMB_SIDE), Image.Resampling.LANCZOS)
         out = io.BytesIO()
         img.save(out, 'JPEG', quality=THUMB_QUALITY, optimize=True)

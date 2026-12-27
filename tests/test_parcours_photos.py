@@ -18,15 +18,19 @@ from models import ParcoursCamera, ParcoursPhoto
 HOST = "http://127.0.0.1:51730"
 
 
-def photo_exif(taken=None, offset=None, gps=None, make=None, model=None, serial=None):
+def photo_exif(taken=None, digitized=None, modified=None, offset=None, gps=None, make=None, model=None, serial=None):
     exif = Image.Exif()
     if make:
         exif[271] = make
     if model:
         exif[272] = model
+    if modified:
+        exif[306] = modified
     sub = exif.get_ifd(0x8769)
     if taken:
         sub[36867] = taken
+    if digitized:
+        sub[36868] = digitized
     if offset:
         sub[36881] = offset
     if serial:
@@ -48,12 +52,22 @@ def photo_exif(taken=None, offset=None, gps=None, make=None, model=None, serial=
     return exif
 
 
-def photo_bytes(color=(200, 10, 10), *, taken=None, offset=None, gps=None, make=None, model=None, serial=None,
-                fmt='JPEG'):
+def photo_bytes(color=(200, 10, 10), *, taken=None, digitized=None, modified=None, offset=None, gps=None,
+                make=None, model=None, serial=None, fmt='JPEG'):
     img = Image.new('RGB', (64, 48), color)
-    exif = photo_exif(taken=taken, offset=offset, gps=gps, make=make, model=model, serial=serial)
+    exif = photo_exif(taken=taken, digitized=digitized, modified=modified, offset=offset, gps=gps,
+                      make=make, model=model, serial=serial)
     buf = io.BytesIO()
     img.save(buf, fmt, exif=exif)
+    return buf.getvalue()
+
+
+def transparent_photo_bytes(color=(220, 10, 10)):
+    """PNG à fond transparent avec un carré opaque coloré au centre."""
+    img = Image.new('RGBA', (64, 48), (0, 0, 0, 0))
+    img.paste(color + (255,), (24, 16, 40, 32))
+    buf = io.BytesIO()
+    img.save(buf, 'PNG')
     return buf.getvalue()
 
 
@@ -104,6 +118,20 @@ class MetadataTests(unittest.TestCase):
             taken='2025:07:12 10:42:05', make='Samsung', model='SM-G991B'))
         self.assertEqual(meta['taken_at'], '2025-07-12T10:42:05')
         self.assertEqual(meta['camera'], 'Samsung SM-G991B')
+
+    def test_datetime_digitized_is_used_without_datetime_original(self):
+        meta = parcours_photos.read_metadata(photo_bytes(digitized='2025:07:12 11:42:05'))
+        self.assertEqual(meta['taken_at'], '2025-07-12T11:42:05')
+
+    def test_datetime_original_wins_over_datetime_digitized(self):
+        meta = parcours_photos.read_metadata(photo_bytes(taken='2025:07:12 10:42:05',
+                                                         digitized='2025:07:12 11:42:05'))
+        self.assertEqual(meta['taken_at'], '2025-07-12T10:42:05')
+
+    def test_datetime_digitized_wins_over_file_datetime(self):
+        meta = parcours_photos.read_metadata(photo_bytes(digitized='2025:07:12 11:42:05',
+                                                         modified='2025:08:01 09:00:00'))
+        self.assertEqual(meta['taken_at'], '2025-07-12T11:42:05')
 
     def test_missing_or_invalid_exif_gives_none(self):
         meta = parcours_photos.read_metadata(photo_bytes(taken='2025:02:30 10:00:00', gps=(0, 0)))
@@ -165,6 +193,21 @@ class ApiTests(unittest.TestCase):
         inputs = self.call('GET', f'/api/parcours/{self.pid}/inputs').get_json()
         self.assertEqual([p['id'] for p in inputs['photos']], [photo['id']])
         self.assertEqual(inputs['cameras'], [])
+
+    def test_transparent_png_thumbnail_is_flattened_on_white(self):
+        response = self.upload(transparent_photo_bytes(), name='transparent.png')
+        self.assertEqual(response.status_code, 201, response.get_json())
+        photo = response.get_json()['photo']
+        thumb = self.call('GET', f'/api/parcours/{self.pid}/photos/{photo["id"]}/thumb')
+        self.assertEqual(thumb.status_code, 200)
+        with Image.open(io.BytesIO(thumb.data)) as img:
+            img = img.convert('RGB')
+            corner = img.getpixel((0, 0))
+            center = img.getpixel((img.width // 2, img.height // 2))
+        self.assertTrue(all(channel >= 250 for channel in corner), corner)
+        self.assertGreater(center[0], 150, center)
+        self.assertLess(center[1], 100, center)
+        self.assertLess(center[2], 100, center)
 
     def test_same_photo_twice_is_kept_once(self):
         data = photo_bytes(taken='2025:07:12 10:00:00')

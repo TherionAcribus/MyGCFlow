@@ -1486,7 +1486,15 @@ export function createPhotosPanel(deps) {
         }
         const remove = deps.button('btn btn-sm btn-outline-danger parcours-photo-delete', 'ti-trash', t('Supprimer la photo'),
             { text: t('Supprimer la photo') });
-        remove.addEventListener('click', () => deletePhoto(photo.id));
+        remove.addEventListener('click', () => {
+            showConfirmation(
+                t('Supprimer la photo sélectionnée du parcours ?'),
+                t('Supprimer la photo'),
+                () => deletePhoto(photo.id),
+                null,
+                { danger: true, confirmText: t('Supprimer') },
+            );
+        });
         actions.push(remove);
         el('parcoursPhotoActions')?.replaceChildren(...actions);
     }
