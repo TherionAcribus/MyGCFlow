@@ -252,6 +252,16 @@ rester rejouable à l'identique (la v1 déléguait aux helpers
 `ensure_geocache_*` de bdd.py et a été rendue autonome quand ils ont été
 retirés, à comportement strictement inchangé).
 
+Toute migration doit être **idempotente** et tenir en **une seule
+transaction** (`with db.engine.begin()` unique) — les 47 actuelles le sont.
+Le corps est alors atomique, mais le numéro de version est écrit dans une
+transaction séparée (écrire `PRAGMA user_version` dans la transaction du
+corps exigerait de modifier les migrations publiées) : un arrêt entre les
+deux laisse le corps appliqué et la version en retard, et la migration est
+rejouée au redémarrage. L'idempotence est l'invariant qui rend ce rejeu
+correct — `test_interrupted_migration_replays_cleanly` le vérifie de bout
+en bout en repliant toutes les migrations sur une base à jour.
+
 Un `DEFAULT` SQL dans une migration doit se retrouver en `server_default`
 du modèle : sinon une base neuve (`create_all`) diverge d'une base migrée
 de l'époque — les valeurs ne seraient remplies par la base que chez une
@@ -268,7 +278,7 @@ toutes les tables sont inspectées, pas seulement `geocache` : « Vider la
 base » ne vide que les géocaches, et parcours, Labs, logs ou visites GPS
 (non réimportables) suffisent à la justifier. Seuls le cache d'itinéraires
 et les métadonnées internes (`db_meta`), rédérivables, ne comptent pas.
-Ces copies ne sont jamais purgées d'elles-mêmes : seules les
+Ces copies ne s'accumulent pas indéfiniment : seules les
 `BACKUP_KEEP_COUNT` (3) plus récentes sont conservées — la purge tourne à
 chaque démarrage, même sans migration en attente, et ne touche qu'aux
 fichiers exactement nommés `geocaching.db.v<N>.bak`.

@@ -658,6 +658,32 @@ class SchemaMigrationTests(unittest.TestCase):
             'parcours_track.source_point_count': '0',
         })
 
+    def test_interrupted_migration_replays_cleanly(self):
+        # Fenêtre de crash : chaque migration est mono-transaction, mais le
+        # numéro de version est écrit dans une transaction séparée (les
+        # migrations publiées ne peuvent pas être modifiées pour l'y joindre).
+        # Un arrêt entre les deux laisse le corps appliqué et la version
+        # en retard : au redémarrage, les migrations sont rejouées. Leur
+        # idempotence est donc l'invariant qui rend cette architecture
+        # correcte — vérifié ici de bout en bout en repliant toutes les
+        # migrations sur une base déjà à jour (équivalent à N crashes).
+        self._create_app()
+
+        def schema_dump():
+            with self._connect() as conn:
+                return sorted((r[0], r[1], r[2]) for r in conn.execute(
+                    "SELECT type, name, sql FROM sqlite_master "
+                    "WHERE name NOT LIKE 'sqlite_%'"))
+
+        avant = schema_dump()
+        with self._connect() as conn:
+            conn.execute("PRAGMA user_version = 0")
+
+        self._create_app()
+
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+        self.assertEqual(schema_dump(), avant)
+
 
 if __name__ == '__main__':
     unittest.main()

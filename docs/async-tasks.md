@@ -12,7 +12,8 @@ Ce projet exécute désormais les prétraitements lourds (import GPX et généra
 ### Import GPX
 - **POST** `/upload`  
   - Body: formulaire avec `file` (.gpx).  
-  - Réponse: `202` + `{ success, task_id, state }`. Aucune donnée importée n'est renvoyée dans la réponse immédiate.
+  - Réponse: `202` + `{ success, task_id, state }` ; `409` si un import est déjà en cours (tâche exclusive — l'import remplace intégralement la table, deux imports concurrents s'écraseraient). Aucune donnée importée n'est renvoyée dans la réponse immédiate.
+  - Même garde sur `/api/geocaches/import/commit` (réimport avec aperçu) — et **POST** `/clear_database` refuse à `409` tant qu'un import est actif : sinon son DELETE se heurte au verrou d'écriture SQLite, ou vide pendant la phase de lecture du GPX une base que l'import va aussitôt remplir. Le client verrouille déjà le bouton ; ces refus couvrent la course et les appels directs.
 
 - **GET** `/progressBar?task_id=<id>` (compat rétro)  
   - Réponse: `{ progress, message, state, task_id, error }`.

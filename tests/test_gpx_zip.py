@@ -92,6 +92,10 @@ class UploadZipRouteTests(unittest.TestCase):
             zf.writestr('readme.txt', 'x')
         buf.seek(0)
         with mock.patch('blueprints.gpx.task_manager') as tm:
+            # Aucun import en cours : sans cela le Mock nu renvoie un objet
+            # truthy et la garde de concurrence refuse avant même la
+            # validation de l'archive, hors du propos du test.
+            tm.get_active.return_value = None
             resp = self.app.test_client().post('/upload', data={'file': (buf, 'pq.zip')})
         self.assertEqual(resp.status_code, 400)
         self.assertFalse(resp.get_json()['success'])

@@ -190,6 +190,13 @@ def handle_upload():
     if uploaded_file.filename == '':
         return jsonify({'success': False, 'message': _('Nom de fichier vide')}), 400
 
+    # Refus avant même d'écrire le fichier temporaire : l'import remplace
+    # intégralement la table geocache, deux imports concurrents s'écraseraient.
+    # Ce contrôle n'est qu'une courtoisie — la garde atomique est l'exclusivité
+    # de la soumission ci-dessous (même pattern que /commit).
+    if task_manager.get_active(TASK_TYPE_IMPORT) is not None:
+        return jsonify({'success': False, 'message': _('Un import est déjà en cours')}), 409
+
     tmp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".gpx")
     uploaded_file.save(tmp_file)
     tmp_file_path = tmp_file.name
@@ -217,9 +224,16 @@ def handle_upload():
     # GPX et peut lever des messages d'erreur traduits, mais le thread de fond
     # n'a qu'un app_context (voir bdd.run_import_task pour le détail).
     current_locale = get_locale()
-    status = task_manager.submit(
-        TASK_TYPE_IMPORT, run_import_task, app_obj, tmp_file_path, Geocache, db, current_locale
-    )
+    try:
+        status = task_manager.submit(
+            TASK_TYPE_IMPORT, run_import_task, app_obj, tmp_file_path, Geocache, db,
+            current_locale, exclusive=True
+        )
+    except TaskAlreadyRunning as e:
+        # Une soumission concurrente est passée entre le contrôle et
+        # l'enregistrement : le fichier extrait n'a plus de consommateur.
+        os.remove(tmp_file_path)
+        return jsonify({'success': False, 'message': str(e)}), 409
 
     return jsonify({
         'success': True,
@@ -341,6 +355,16 @@ def import_commit():
 
 @gpx_bp.route('/clear_database', methods=['POST'])
 def clear_database():
+    # Pendant un import, le DELETE se heurterait au verrou d'écriture SQLite
+    # (500 « database is locked ») — ou pire, passerait pendant la longue
+    # phase de lecture du GPX : la base serait vidée puis aussitôt remplie.
+    # Le client garde déjà son bouton, ceci couvre la course et les appels
+    # directs (même pattern que le refus de /commit).
+    if task_manager.get_active(TASK_TYPE_IMPORT) is not None:
+        return jsonify({
+            'success': False,
+            'message': _('Un import est en cours, veuillez patienter avant de supprimer les données.')
+        }), 409
     try:
         num_deleted = Geocache.query.delete()
         # Même transaction que le vidage : la révision du jeu « carte »
