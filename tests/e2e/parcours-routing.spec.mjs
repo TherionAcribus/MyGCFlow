@@ -162,11 +162,15 @@ test('réouverture : le cache serveur est relu en une requête groupée', async 
   page.on('request', (req) => {
     if (req.method() === 'POST' && req.url().endsWith('/api/parcours/routes')) routeCalls.push(req.postDataJSON());
   });
-  await openRouted(page);
+  const state = await openRouted(page);
   expect(routeCalls).toHaveLength(1);
   expect(Array.isArray(routeCalls[0].batch)).toBe(true);
   expect(routeCalls[0].batch.length).toBe(2);
+  // Chaque suite du week-end y est décrite profil + points.
+  expect(routeCalls[0].batch.every((run) => run.profile && Array.isArray(run.waypoints))).toBe(true);
   expect(routeCalls.filter((body) => body && !Array.isArray(body.batch))).toEqual([]);
+  // Tout était en cache : les trois trajets suivent leurs itinéraires comme avant.
+  expect(state.routing.routed).toBe(3);
   expect(errors).toEqual([]);
 });
 
@@ -334,7 +338,7 @@ test('fournisseur en échec : lignes droites et message, sans boucle de tentativ
   const errors = collectErrors(page);
   const calls = [];
   page.on('request', (req) => {
-    if (req.url().endsWith('/api/parcours/routes')) calls.push(req.url());
+    if (req.method() === 'POST' && req.url().endsWith('/api/parcours/routes')) calls.push(req.postDataJSON());
   });
   await enableRouting(request, { provider: 'ors', ors_key: '' });
   await openParcoursPage(page);
@@ -342,12 +346,15 @@ test('fournisseur en échec : lignes droites et message, sans boucle de tentativ
   await expect.poll(async () => (await snapshot(page)).routing.state, { timeout: 30_000 }).toBe('error');
   const state = await snapshot(page);
   expect(state.routing.routed).toBe(0);
-  // Une seule tentative : l'échec suspend les suivantes (pas de boucle de
-  // reconstructions qui relanceraient le fournisseur).
+  // Une seule tentative de calcul : l'échec suspend les suivantes (pas de
+  // boucle de reconstructions qui relanceraient le fournisseur). La
+  // relecture groupée du cache (batch), elle, part même quand le cache
+  // serveur est vide — la page ne peut pas le savoir — mais elle n'est pas
+  // une tentative : elle ne sollicite jamais le fournisseur.
   const afterError = calls.length;
   await page.waitForTimeout(1500);
   expect(calls.length).toBe(afterError);
-  expect(afterError).toBe(1);
+  expect(calls.filter((body) => body && !Array.isArray(body.batch))).toHaveLength(1);
   await expect(page.locator('#parcoursRoutingStatus')).toContainText('openrouteservice');
   // Visible sans ouvrir la section : chaque trajet non calculé porte l'erreur,
   // et le résumé des étapes la signale aussi.

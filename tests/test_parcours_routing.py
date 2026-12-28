@@ -853,13 +853,42 @@ class ApiTests(_Db):
         too_many = [{'profile': 'foot', 'waypoints': [A, B]}] * (pr.MAX_BATCH_RUNS + 1)
         for batch in (
             {'not': 'a-list'},
-            [{'profile': 'plane', 'waypoints': [A, B]}],
-            [{'profile': 'foot', 'waypoints': [A]}],
+            [{'profile': 'plane', 'waypoints': [A, B]}],          # profil inconnu
+            [{'profile': 'foot', 'waypoints': [A]}],              # un seul point
+            [{'profile': 'foot', 'waypoints': [A, [6.1, 999]]}],  # latitude invalide
+            [{'profile': 'foot', 'waypoints': [A, 'x']}],         # point non parsable
+            ['pas-un-objet'],
             too_many,
         ):
             response = self.post({'batch': batch})
             self.assertEqual(response.status_code, 400)
             self.assertEqual(response.get_json()['error'], 'routing-invalid')
+
+    def test_batch_validation_reads_nothing(self):
+        """Une suite invalide dans le lot refuse tout le batch AVANT la
+        première lecture : une suite valide du même corps, pourtant en cache,
+        n'est pas relue — son last_hit_at ne bouge pas."""
+        self.config['enabled'] = True
+        with mock.patch('requests.get', side_effect=lambda url, **kw:
+                        FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
+            self.post({'profile': 'foot', 'waypoints': [A, B]})
+        row = RouteLegCache.query.filter_by(
+            provider='fossgis', profile='foot',
+            leg_key=pr.leg_key(A, B, self.config['fossgis_url'])).one()
+        # Assez vieille pour qu'une lecture la rafraîchisse : si le batch la
+        # relisait malgré la suite invalide, l'écriture se verrait ici.
+        row.last_hit_at = datetime.now() - timedelta(days=2)
+        db.session.commit()
+        response = self.post({'batch': [
+            {'profile': 'foot', 'waypoints': [A, B]},   # valide, en cache
+            {'profile': 'plane', 'waypoints': [A, B]},  # invalide
+        ]})
+        self.assertEqual(response.status_code, 400)
+        db.session.expire_all()
+        row = RouteLegCache.query.filter_by(
+            provider='fossgis', profile='foot',
+            leg_key=pr.leg_key(A, B, self.config['fossgis_url'])).one()
+        self.assertLess(row.last_hit_at, datetime.now() - timedelta(days=1))
 
     def test_batch_disabled_empty_and_hit_refresh(self):
         # Comme la forme simple : itinéraires désactivés → 409.

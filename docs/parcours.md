@@ -167,7 +167,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/<id>/tracks/<tid>/restore` | Rétablir la trace complète telle qu'importée (toutes les coupes annulées) → `{track}` |
 | `DELETE /api/parcours/<id>/planned/<pid>` | Suppression d'un tracé prévu ; le dernier emporte les détachements `plannedOff` devenus sans objet |
 | `PATCH /api/parcours/<id>` `{utc_offset_minutes}` | Heure locale des traces (minutes, −12 h à +14 h ; null : automatique) |
-| `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` (le profil `hike` des sentiers est déduit côté serveur du réglage `foot_profile`) → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 `routing-disabled` si les itinéraires ne sont pas activés |
+| `POST /api/parcours/routes` | Itinéraires d'une suite de trajets `{profile: foot / bike / car, waypoints, force?}` (le profil `hike` des sentiers est déduit côté serveur du réglage `foot_profile`) → `{legs, provider, requested, error, message, truncated}` (`truncated` : budget d'appels atteint, des trajets restent à trancher — recalculés au besoin suivant) ; 409 `routing-disabled` si les itinéraires ne sont pas activés. Forme groupée `{batch: [{profile, waypoints}, …]}` → `{provider, results}` parallèle à `batch` : relecture du cache seule, jamais de calcul (un trajet inconnu reste `None`) — validation de tout le lot avant la première lecture, sinon 400 `routing-invalid` ; la page l'utilise à l'ouverture d'un parcours |
 | `GET` / `DELETE /api/parcours/routes/cache` | Contenu du cache des itinéraires (`cache_stats`) / « Vider le cache » (tous fournisseurs, tous parcours ; `removed`) |
 | `GET` / `POST` / `DELETE /api/parcours/<id>/collect` | État, pose et retrait de la demande de collecte du favori (voir « Compléter depuis geocaching.com ») |
 | `GET /api/parcours/<id>/labs` | Étapes Lab des dates du parcours `{include_labs, date_start, date_end, ready, unresolved, fetchable, revision, active_task, collection_in_progress, bookmarklet, request, otherRequest}` (voir « Adventure Lab des dates du parcours ») |
@@ -3112,8 +3112,12 @@ le mode imposé plutôt que la vitesse.
 
 **Côté page** (`rebuild` puis `ensureRoutes` de parcours_data.js) :
 1. le parcours s'affiche d'abord avec ce qui est connu ;
-2. les suites dont un trajet manque sont demandées, puis tout est
-   reconstruit ;
+2. les suites sont d'abord relues en une seule requête groupée
+   (`batch`, relecture du cache seule, jamais d'appel au fournisseur) :
+   une journée en voiture alterne les profils à chaque cache, et la
+   relecture du cache serveur suite par suite coûterait un aller-retour
+   à chacune pour rien. Seules les suites dont un trajet manque encore
+   sont ensuite calculées, une à une, puis tout est reconstruit ;
 3. les durées des itinéraires (`legHints`, stationnement de 5 min ajouté en
    voiture) remplacent les estimations dans l'horaire, et leurs chemins
    s'ajoutent aux tracés (la trace GPS reste prioritaire). Un trajet routé

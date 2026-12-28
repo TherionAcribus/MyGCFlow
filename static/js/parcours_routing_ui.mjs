@@ -139,27 +139,46 @@ export function createParcoursRouting(deps) {
                 // reprendra les mêmes suites.
                 console.warn('[PARCOURS] Relecture groupée du cache d’itinéraires impossible :', error);
             }
-            if (batch && seq === routeSeq && batch.provider === config().provider
-                && Array.isArray(batch.results) && batch.results.length === runs.length) {
-                runs.forEach((run, r) => {
-                    (batch.results[r]?.legs || []).forEach((leg, i) => {
-                        if (leg) routeCache.set(cacheKey(run.profile, run.keys[i]), leg);
+            if (seq === routeSeq) {
+                // Tuée pendant l'attente : rien n'est rangé — la fin de
+                // boucle tuée (finally puis reprise par ensure) fait le reste.
+                const usable = batch && Array.isArray(batch.results) && batch.results.length === runs.length;
+                if (batch && !usable) {
+                    console.warn('[PARCOURS] Réponse inattendue de la relecture groupée des itinéraires :', batch);
+                }
+                // Même garde que la boucle contre la fenêtre de changement
+                // de fournisseur : une réponse de l'ancien n'est pas gardée.
+                if (usable && batch.provider === config().provider) {
+                    runs.forEach((run, r) => {
+                        (batch.results[r]?.legs || []).forEach((leg, i) => {
+                            if (leg) routeCache.set(cacheKey(run.profile, run.keys[i]), leg);
+                        });
                     });
-                });
-                runs = pendingRuns(runs, routeCache);
-                // Les trajets relus passent tout de suite à « calculé » dans
-                // la liste, avant les calculs réellement manquants.
-                routeEffectsNow = routeEffects(routeRunsNow, routeCache);
-                render();
-                deps.renderStops();
+                    runs = pendingRuns(runs, routeCache);
+                    // Les trajets relus passent tout de suite à « calculé » dans
+                    // la liste, avant les calculs réellement manquants.
+                    routeEffectsNow = routeEffects(routeRunsNow, routeCache);
+                    render();
+                    deps.renderStops();
+                }
             }
         }
         const total = runs.reduce((n, run) => n + run.keys.length, 0);
         let done = 0;
-        routeState = { state: 'loading', message: '', done, total };
-        render();
         let message = '';
         let failed = false;
+        // Préchargement silencieux : spinner et progression ne s'affichent
+        // que s'il reste des suites à calculer — une ouverture entièrement
+        // servie du cache ne flashe pas la progression pour zéro trajet,
+        // mais passe quand même par la fin normale ci-dessous (les
+        // itinéraires relus y sont appliqués : durées, chemins). Garde de
+        // séquence : tuée pendant le préchargement, « loading » n'écrase
+        // pas la suspension posée entre-temps (annulation, erreur) — la
+        // reprise par ensure() en fin de boucle tuée s'y fie.
+        if (runs.length > 0 && seq === routeSeq) {
+            routeState = { state: 'loading', message: '', done, total };
+            render();
+        }
         try {
             for (const run of runs) {
                 if (seq !== routeSeq) break;  // tuée pendant le préchargement : ne pas repartir pour un POST
