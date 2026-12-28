@@ -2960,9 +2960,16 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
   actuels : la table ne garde des extrémités que leur empreinte sha1, pas
   leurs coordonnées, et une ligne encore utile à la reproductibilité est
   précisément une ligne encore relue. « Pas de route » portant sur toute
-  une requête de plusieurs trajets, elle
-  est re-découpée par dichotomie jusqu'à isoler le ou les coupables
-  (`_route_chunk`) — les trajets routables voisins gardent leur itinéraire.
+  une requête de plusieurs trajets : openrouteservice nomme le point fautif
+  dans le message de son erreur 2010 (« ... coordinate 1: ... » — le rang
+  dans les coordonnées de la requête) ; les trajets qui le touchent sont
+  alors directement sans route et seules les sous-suites de part et
+  d'autre sont redemandées (`_split_unroutable`, récursivement — un autre
+  point peut y être nommé), sans dichotomie. Les verdicts sans indice
+  (OSRM NoRoute/NoSegment, openrouteservice 2009 ou message non reconnu),
+  eux, sont re-découpés par dichotomie jusqu'à isoler le ou les coupables
+  (`_route_chunk`) — dans les deux cas, les trajets routables voisins
+  gardent leur itinéraire.
   La bissection est bornée par un budget d'appels par requête
   (`MAX_CALLS_PER_REQUEST`) et par une durée maximale
   (`MAX_REQUEST_DURATION_S`, 240 s — sous le délai client de 300 s pour que

@@ -139,6 +139,26 @@ class ProviderTests(unittest.TestCase):
         with mock.patch('requests.post', return_value=FakeResponse(404, {'error': {'code': 2010}})):
             self.assertEqual(pr.route_ors('u', 'k', 'car', [A, B]), [None])
 
+    def test_ors_unroutable_point_is_named(self):
+        """Erreur 2010 dont le message nomme le point fautif : levée de
+        `_UnroutablePoint` avec le rang du point dans la requête — un
+        verdict exploitable sans dichotomie, pas une RoutingError."""
+        message = ('Could not find routable point within a radius of 3000.0 meters '
+                   'of specified coordinate 1: 6.12 45.91.')
+        body = {'error': {'code': 2010, 'message': message}}
+        with mock.patch('requests.post', return_value=FakeResponse(404, body)):
+            with self.assertRaises(pr._UnroutablePoint) as ctx:
+                pr.route_ors('u', 'k', 'car', [A, B, C])
+        self.assertEqual(ctx.exception.index, 1)
+        self.assertNotIsInstance(ctx.exception, pr.RoutingError)
+        # Indice hors bornes ou message étranger : repli sur le verdict
+        # « pas de route » sans indice (la dichotomie reprendra).
+        for bad in ({'error': {'code': 2010, 'message': 'coordinate 9: x'}},
+                    {'error': {'code': 2010, 'message': 'no coordinate named'}},
+                    {'error': {'code': 2010}}):
+            with mock.patch('requests.post', return_value=FakeResponse(404, bad)):
+                self.assertEqual(pr.route_ors('u', 'k', 'car', [A, B, C]), [None, None])
+
     def test_osrm_allows_u_turns_at_waypoints(self):
         # Le profil voiture d'OSRM interdit le demi-tour aux étapes par
         # défaut : le trajet suivant repartait droit devant puis bouclait.
@@ -280,6 +300,108 @@ class CacheTests(_Db):
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
+
+    def ors_naming_fake(self, *bad_points):
+        """Réponses openrouteservice simulées : erreur 2010 nommant le
+        premier point de la requête parmi `bad_points`. L'indice du message
+        est recalculé dans les coordonnées DE LA REQUÊTE — les sous-suites
+        redemandées par le découpage le décalent."""
+        bad = [list(p) for p in bad_points]
+
+        def fake_post(url, json=None, **kwargs):
+            coords = [list(p) for p in json['coordinates']]
+            for i, point in enumerate(coords):
+                if point in bad:
+                    return FakeResponse(404, {'error': {'code': 2010, 'message':
+                        'Could not find routable point within a radius of 3000.0 meters '
+                        f'of specified coordinate {i}: {point[0]} {point[1]}.'}})
+            return FakeResponse(200, ors_ok(json['coordinates']))
+        return fake_post
+
+    def test_ors_named_unroutable_point_skips_the_bisection(self):
+        """Le message de l'erreur 2010 nomme le point fautif : les deux
+        trajets qui le touchent sont directement sans route et seules les
+        sous-suites de part et d'autre sont redemandées — pas de
+        dichotomie. Ici B est inroutable dans [A, B, C, d] : la requête
+        initiale nomme B, la chaîne gauche [A] n'a qu'un point (jamais
+        redemandée) et la chaîne droite [C, d] est routée — 2 appels au
+        lieu des 5 de la dichotomie."""
+        config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        d = [6.16, 45.92]
+        with mock.patch('requests.post', side_effect=self.ors_naming_fake(B)) as post:
+            result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
+            self.assertEqual([leg['path'] is not None for leg in result['legs']],
+                             [False, False, True])
+            self.assertEqual(post.call_count, 2)
+            self.assertEqual(result['requested'], post.call_count)
+            # Le verdict est gardé : un second calcul ne rappelle pas le
+            # fournisseur.
+            pr.route_legs(db.session, config, 'car', [A, B, C, d])
+            self.assertEqual(post.call_count, 2)
+        self.assertEqual(RouteLegCache.query.filter(
+            RouteLegCache.profile == 'car', RouteLegCache.geometry.is_(None)).count(), 2)
+
+    def test_ors_named_middle_point_resolves_both_sides(self):
+        """Point inroutable au milieu d'une chaîne de 5 points : la requête
+        initiale le nomme, puis la chaîne gauche et la chaîne droite sont
+        redemandées une fois chacune — 3 appels exactement."""
+        config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        d, e = [6.16, 45.92], [6.18, 45.91]
+        with mock.patch('requests.post', side_effect=self.ors_naming_fake(C)) as post:
+            result = pr.route_legs(db.session, config, 'car', [A, B, C, d, e])
+            self.assertEqual([leg['path'] is not None for leg in result['legs']],
+                             [True, False, False, True])
+            self.assertEqual(post.call_count, 3)
+            self.assertEqual(result['requested'], 3)
+
+    def test_ors_two_named_unroutable_points_recurse(self):
+        """Deux points inroutables (indices 1 et 3) : le premier nommé
+        déclenche le découpage, et la sous-suite redemandée nomme le second
+        — la récursion aboutit sans dichotomie. 3 appels : la requête
+        initiale nomme B, la chaîne droite [C, d, e, f] nomme d, et la
+        sous-suite [e, f] — seul trajet ne touchant aucun des deux points —
+        est routée. Les chaînes d'un seul point ne sont jamais redemandées."""
+        config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        d, e, f = [6.16, 45.92], [6.18, 45.91], [6.20, 45.92]
+        with mock.patch('requests.post', side_effect=self.ors_naming_fake(B, d)) as post:
+            result = pr.route_legs(db.session, config, 'car', [A, B, C, d, e, f])
+            self.assertEqual([leg['path'] is not None for leg in result['legs']],
+                             [False, False, False, False, True])
+            self.assertEqual(post.call_count, 3)
+            self.assertEqual(result['requested'], 3)
+
+    def test_ors_named_unroutable_point_on_a_single_leg(self):
+        """Trajet unique : le point nommé suffit au verdict « pas de
+        route », sans aucun appel de plus — la chaîne n'a pas de
+        sous-suite redemandable."""
+        config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        with mock.patch('requests.post', side_effect=self.ors_naming_fake(A)) as post:
+            result = pr.route_legs(db.session, config, 'car', [A, B])
+            self.assertEqual(result['legs'], [{'path': None, 'cached': False}])
+            self.assertEqual((post.call_count, result['requested']), (1, 1))
+
+    def test_ors_unexploitable_2010_message_falls_back_to_bisection(self):
+        """2010 sans indice exploitable (ici hors bornes : « coordinate 9 »
+        sur des requêtes de 4 points au plus) : repli sur la dichotomie —
+        l'isolement du point fautif coûte les mêmes 5 appels qu'un « pas
+        de route » sans message."""
+        config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        d = [6.16, 45.92]
+
+        def fake_post(url, json=None, **kwargs):
+            coords = [list(p) for p in json['coordinates']]
+            if list(B) in coords:
+                return FakeResponse(404, {'error': {'code': 2010, 'message':
+                    'Could not find routable point within a radius of 3000.0 meters '
+                    'of specified coordinate 9: 6.12 45.91.'}})
+            return FakeResponse(200, ors_ok(json['coordinates']))
+
+        with mock.patch('requests.post', side_effect=fake_post) as post:
+            result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
+            self.assertEqual([leg['path'] is not None for leg in result['legs']],
+                             [False, False, True])
+            self.assertEqual(post.call_count, 5)
+            self.assertEqual(result['requested'], 5)
 
     def test_hiking_preference_routes_foot_legs_on_trails(self):
         """`foot_profile: hiking` : trajets à pied en foot-hiking chez

@@ -16,9 +16,14 @@ reste reproductible et se refait hors ligne. Un trajet sans route possible
 (île, mer) est gardé aussi, sans géométrie — le client trace la ligne
 droite — mais le verdict est re-vérifié après NO_ROUTE_TTL_DAYS jours :
 une route nouvelle ou un fournisseur réparé peut alors répondre. Une
-réponse « pas de route » portant sur plusieurs trajets ne dit pas lequel
-échoue : la requête est alors re-découpée jusqu'à isoler le ou les
-coupables — les trajets routables voisins gardent leur itinéraire.
+réponse « pas de route » portant sur plusieurs trajets ne dit pas toujours
+lequel échoue. openrouteservice nomme le point fautif dans le message de
+son erreur 2010 (« ... coordinate 1: ... ») : les trajets qui le touchent
+sont directement sans route et seules les sous-suites de part et d'autre
+sont redemandées. Les verdicts sans indice (OSRM NoRoute/NoSegment,
+openrouteservice 2009 ou message non reconnu) repassent, eux, par la
+dichotomie : la requête est re-découpée jusqu'à isoler le ou les coupables
+— dans les deux cas, les trajets routables voisins gardent leur itinéraire.
 « Recalculer » (`force`) ignore le cache.
 
 Une erreur « indisponible » (réseau, serveur) est retentée une fois,
@@ -45,6 +50,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import threading
 import time
 from datetime import datetime, timedelta
@@ -145,6 +151,23 @@ class RoutingError(Exception):
         self.detail = detail
 
 
+class _UnroutablePoint(Exception):
+    """Le fournisseur nomme le point de la suite qu'aucun chemin ne rejoint
+    (openrouteservice, erreur 2010) : les trajets qui le touchent sont sans
+    route, inutile de re-découper par dichotomie. `index` : rang du point
+    dans la suite demandée."""
+
+    def __init__(self, index: int):
+        super().__init__(index)
+        self.index = index
+
+
+# Erreur 2010 d'openrouteservice : « Could not find routable point within a
+# radius of 3000.0 meters of specified coordinate 1: 6.12 45.91. » — l'entier
+# est le rang du point fautif dans les coordonnées de la requête.
+_ORS_UNROUTABLE_RE = re.compile(r'coordinate\s+(\d+)\s*:')
+
+
 def _throttle(provider: str) -> None:
     with _throttle_lock:
         wait = MIN_INTERVAL_S.get(provider, 1.0) - (time.monotonic() - _last_call.get(provider, -1e9))
@@ -216,7 +239,10 @@ def route_osrm(base_url: str, profile: str, points: list) -> list:
 
 
 def route_ors(base_url: str, key: str, profile: str, points: list) -> list:
-    """Même contrat que route_osrm, via openrouteservice (v2, GeoJSON)."""
+    """Même contrat que route_osrm, via openrouteservice (v2, GeoJSON).
+    Erreur 2010 dont le message nomme le point fautif : lève
+    `_UnroutablePoint` avec le rang du point — un verdict, pas une panne
+    (RoutingError), le découpage s'en sert sans dichotomie."""
     if not key:
         raise RoutingError('key')
     url = f"{base_url.rstrip('/')}/v2/directions/{_ORS_PROFILES[profile]}/geojson"
@@ -250,6 +276,16 @@ def route_ors(base_url: str, key: str, profile: str, points: list) -> list:
         break
     if response.status_code != 200:
         # 2009 : pas d'itinéraire ; 2010 : point inaccessible par la route.
+        # Le message du 2010 nomme le point fautif (« ... coordinate 1: ... »)
+        # : relevé dans _UnroutablePoint — verdict exploitable sans
+        # dichotomie, pas une panne (ce n'est donc pas une RoutingError et
+        # le `call` de route_legs ne le retente pas).
+        if error_code == 2010:
+            match = _ORS_UNROUTABLE_RE.search((error or {}).get('message') or '') if isinstance(error, dict) else None
+            if match:
+                index = int(match.group(1))
+                if 0 <= index < len(points):
+                    raise _UnroutablePoint(index)
         if error_code in (2009, 2010):
             return [None] * (len(points) - 1)
         raise RoutingError('unavailable', f'HTTP {response.status_code}')
@@ -286,6 +322,33 @@ def _leg_dict(row: RouteLegCache, cached: bool) -> dict | None:
             'cached': cached}
 
 
+def _split_unroutable(call, provider: str, points: list, index: int, budget: list,
+                      errors: list, deadline: float) -> tuple[list, int]:
+    """(résultats par trajet, nombre d'appels) d'une suite dont le point
+    `index` est inroutable, nommé par le fournisseur : les trajets qui le
+    touchent sont sans route (None — verdict gardé en cache), les
+    sous-suites de part et d'autre sont redemandées par `_route_chunk`,
+    qui y trouve les autres verdicts, y nomme un autre point fautif ou y
+    re-découpe un « pas de route » sans indice."""
+    out = [_UNRESOLVED] * (len(points) - 1)
+    calls = 0
+    if index >= 1:
+        out[index - 1] = None   # trajet points[index - 1] → points[index]
+    if index <= len(points) - 2:
+        out[index] = None       # trajet points[index] → points[index + 1]
+    left = points[:index]
+    if len(left) >= 2:
+        results, sub = _route_chunk(call, provider, left, budget, errors, deadline)
+        out[:index - 1] = results
+        calls += sub
+    right = points[index + 1:]
+    if len(right) >= 2:
+        results, sub = _route_chunk(call, provider, right, budget, errors, deadline)
+        out[index + 1:] = results
+        calls += sub
+    return out, calls
+
+
 def _route_chunk(call, provider: str, points: list, budget: list, errors: list,
                  deadline: float) -> tuple[list, int]:
     """(résultats par trajet, nombre d'appels) pour une suite de points.
@@ -305,6 +368,14 @@ def _route_chunk(call, provider: str, points: list, budget: list, errors: list,
     _throttle(provider)
     try:
         results = call(points)
+    except _UnroutablePoint as exc:
+        # Le point fautif est nommé : pas de dichotomie — les trajets qui le
+        # touchent sont sans route, les sous-suites de part et d'autre sont
+        # redemandées (récursivement : un autre point peut y être nommé).
+        budget[0] -= 1
+        out, sub_calls = _split_unroutable(call, provider, points, exc.index,
+                                           budget, errors, deadline)
+        return out, 1 + sub_calls
     except RoutingError as exc:
         errors.append(exc)
         return [_UNRESOLVED] * (len(points) - 1), 0
