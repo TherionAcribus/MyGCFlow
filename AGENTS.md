@@ -1871,6 +1871,23 @@ la migration v1, qui la déléguait, en est devenue autonome à comportement
 identique — une migration publiée reste rejouable quand ses dépendances
 disparaissent).
 
+Réglages de connexion de la base principale (extensions.py, posés dans
+create_app) : `PRAGMA foreign_keys = ON` sur chaque connexion du pool —
+les ForeignKey des modèles sont APPLIQUÉES, pas décoratives. Deux
+conséquences : une insertion de ligne fille sans parent (parcours_photo
+sans parcours, etc.) est refusée, y compris dans une fixture de test — la
+fixture doit créer le parent d'abord ; et toute suppression de lignes
+parentes doit supprimer les filles avant la mère, comme le font déjà
+parcours_store.delete, lab_store.clear_labs et log_store.clear_logs.
+Journal WAL, posé une fois au démarrage (persistant dans le fichier) :
+lectures possibles pendant la transaction d'un import. Conséquences :
+la sauvegarde d'avant migration passe par l'API backup SQLite (une copie
+du fichier principal laisserait les pages du -wal de côté) ; la taille
+affichée cumule fichier principal et -wal ; une restauration manuelle de
+`.vN.bak` doit aussi supprimer les éventuels reliquats `geocaching.db-wal`
+et `geocaching.db-shm` (absents après une fermeture propre), sinon leur
+rejeu corrompt le fichier restauré — cf. docs/distribution.md.
+
 ## Traductions
 
 Source en français (`msgid`), anglais et allemand en `msgstr` — et dans le

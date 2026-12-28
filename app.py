@@ -44,12 +44,19 @@ def create_app(config_object=None):
     app.jinja_env.globals['icons_css_version'] = _static_version(
         app, 'vendor/tabler-icons/tabler-icons-subset.css')
     with app.app_context():
+        # Avant toute connexion du pool — foreign_keys ne se pose que hors
+        # transaction, à la création de la connexion.
+        from extensions import install_sqlite_pragmas, enable_wal
+        install_sqlite_pragmas(db.engine)
         # Le contrôle précède create_all : sur une base revenue d'une version
         # future, create_all pourrait déjà recréer des tables que ce schéma a
         # abandonnées. On refuse avant toute modification.
         migrations.ensure_schema_compatibility(db)
         db.create_all()
         migrations.upgrade(db)
+        # Après les migrations : le passage en WAL verrouille le fichier un
+        # instant, il ne doit pas se mêler à leurs transactions.
+        enable_wal(db.engine)
         # Entretien du cache d'itinéraires : une ligne non relue depuis
         # longtemps (positions intermédiaires d'un point de passage glissé)
         # est oubliée — une fois par lancement, jamais par requête.

@@ -757,7 +757,16 @@ def db_infos(Geocache):
 
 
 def get_database_size(db_path):
-    return os.path.getsize(db_path) if os.path.exists(db_path) else 0
+    # En journal WAL, les pages validées récentes vivent dans le -wal tant
+    # qu'aucun checkpoint ne les a repliées : le fichier principal seul
+    # sous-estimerait la taille réelle des données.
+    total = 0
+    for suffix in ('', '-wal'):
+        try:
+            total += os.path.getsize(db_path + suffix)
+        except (OSError, TypeError):
+            pass
+    return total
 
 
 def get_geocache_date_bounds(Geocache):

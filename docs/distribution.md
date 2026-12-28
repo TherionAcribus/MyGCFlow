@@ -281,7 +281,21 @@ et les métadonnées internes (`db_meta`), rédérivables, ne comptent pas.
 Ces copies ne s'accumulent pas indéfiniment : seules les
 `BACKUP_KEEP_COUNT` (3) plus récentes sont conservées — la purge tourne à
 chaque démarrage, même sans migration en attente, et ne touche qu'aux
-fichiers exactement nommés `geocaching.db.v<N>.bak`.
+fichiers exactement nommés `geocaching.db.v<N>.bak`. La copie passe par
+l'API backup de SQLite et non par une copie de fichier : en journal WAL,
+les pages validées peuvent n'exister que dans le `-wal`, qu'une copie du
+fichier principal laisserait de côté.
+
+Réglages de connexion de la base principale (extensions.py) : chaque
+connexion du pool pose `PRAGMA foreign_keys = ON` (par connexion, impossible
+dans une transaction — posé à sa création) : les ForeignKey des modèles ne
+sont plus décoratives, une cascade manuelle incomplète échoue au lieu de
+laisser des orphelins — les suppressions de parcours, Labs et logs sont
+déjà ordonnées filles avant mère. Le journal est WAL, posé une fois au
+démarrage (persistant dans le fichier) : les lectures restent possibles
+pendant la transaction d'écriture d'un import. Toute suppression de lignes
+parentes dans du code nouveau doit respecter le même ordre, et une fixture
+de test qui insère une ligne fille sans parent est désormais refusée.
 
 Le retour à une version antérieure n'est pas un fonctionnement pris en charge :
 si `user_version` dépasse le dernier schéma connu de l'exécutable, le démarrage
@@ -292,7 +306,11 @@ réinstaller et le dossier des données. Pour revenir malgré tout à une versio
 antérieure, fermer MyGCFlow puis remplacer `instance/geocaching.db` par la
 sauvegarde `.vN.bak` la plus récente dont `N` est accepté par la version
 réinstallée ; cette restauration perd les données écrites depuis, et doit
-rester un geste manuel et assumé.
+rester un geste manuel et assumé. La base est en journal WAL : si un arrêt
+brutal a laissé `geocaching.db-wal` ou `geocaching.db-shm` à côté, les
+supprimer en même temps — ces reliquats appartiennent à l'ancien fichier et
+leur rejeu sur le fichier restauré le corromprait. À la fermeture propre de
+l'application, ils n'existent normalement plus.
 
 ## Sécurité du serveur local
 

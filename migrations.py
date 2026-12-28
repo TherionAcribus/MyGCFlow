@@ -17,7 +17,7 @@ nouveau schéma. Ne jamais modifier une migration déjà publiée.
 from __future__ import annotations
 
 import logging
-import shutil
+import sqlite3
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -944,7 +944,19 @@ def _backup(db, version: int) -> None:
     if not path.exists() or not _has_data(db):
         return
     backup = path.with_name(f"{path.name}.v{version}.bak")
-    shutil.copy2(path, backup)
+    # API backup de SQLite plutôt qu'une copie de fichier : en journal WAL,
+    # les pages validées peuvent n'exister que dans le -wal, qu'un shutil.copy2
+    # du fichier principal laisserait de côté. L'API lit l'état validé
+    # cohérent quel que soit le journal, même pendant les écritures.
+    source = sqlite3.connect(str(path))
+    try:
+        destination = sqlite3.connect(str(backup))
+        try:
+            source.backup(destination)
+        finally:
+            destination.close()
+    finally:
+        source.close()
     logger.info("Sauvegarde de la base avant migration : %s", backup)
     # Après la copie plutôt qu'avant : la sauvegarde toute fraîche compte
     # dans les BACKUP_KEEP_COUNT conservées.
