@@ -17,7 +17,9 @@ nouveau schéma. Ne jamais modifier une migration déjà publiée.
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
+import urllib.parse
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -33,6 +35,61 @@ class NewerSchemaError(RuntimeError):
             f"schéma de base v{self.database_version} incompatible avec cette "
             f"version de MyGCFlow (v{self.supported_version} au plus)"
         )
+
+
+class DatabaseCorruptedError(RuntimeError):
+    """Base illisible ou incohérente détectée au démarrage. `backup` est la
+    sauvegarde d'avant migration la plus récente, None s'il n'en existe pas."""
+
+    def __init__(self, path: Path, detail: str, backup: Path | None):
+        self.path = path
+        self.detail = detail
+        self.backup = backup
+        super().__init__(f"base de données corrompue ({detail}) : {path}")
+
+
+def diagnose_database(path: Path) -> str | None:
+    """Diagnostic de corruption par `PRAGMA quick_check`, None si la base est
+    saine, absente ou vide (un fichier vide est une base neuve légitime).
+
+    quick_check lit chaque page — trop coûteux pour chaque démarrage (~0,4 s
+    pour 30 Mo) : il n'arbitre qu'un démarrage déjà échoué, à coût nul sur
+    le chemin sain. Ouverture en lecture seule : une connexion ordinaire
+    créerait le fichier absent."""
+    try:
+        if not path.exists() or path.stat().st_size == 0:
+            return None
+    except OSError:
+        return None
+    try:
+        # URI encodée : un « ? » ou « # » dans le chemin de l'utilisateur
+        # casserait l'interrogation sinon. Séparateurs « / » pour SQLite.
+        posix = urllib.parse.quote(str(path).replace(os.sep, "/"))
+        conn = sqlite3.connect(f"file:{posix}?mode=ro", uri=True)
+    except sqlite3.OperationalError:
+        # Verrouillage (processus zombie…) ou droits : pas une corruption —
+        # l'échec d'origine doit remonter tel quel plutôt qu'un diagnostic
+        # effrayant et faux.
+        return None
+    except sqlite3.Error as exc:
+        return str(exc)
+    try:
+        rows = conn.execute("PRAGMA quick_check").fetchall()
+    except sqlite3.OperationalError:
+        return None
+    except sqlite3.Error as exc:
+        return str(exc)
+    finally:
+        conn.close()
+    problems = [str(row[0]) for row in rows if row[0] != "ok"]
+    return "; ".join(problems[:3]) if problems else None
+
+
+def find_latest_backup(db_path: Path) -> Path | None:
+    """Sauvegarde d'avant migration la plus récente de cette base, ou None —
+    la version croît avec le temps, le tri de `_backup_files` suffit."""
+    backups = _backup_files(db_path)
+    return backups[-1][1] if backups else None
 
 
 def _v1_colonnes_et_index(db):

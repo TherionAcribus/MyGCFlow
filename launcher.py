@@ -63,6 +63,23 @@ _LABELS = {
                         "plus récente. Si vous devez utiliser cette version plus ancienne, restaurez d'abord "
                         "la sauvegarde de la base créée avant la migration.\n\n"
                         "Dossier des données :\n{data}\n\nDétails dans le journal :\n{log}",
+        "corrupted_backup": "Votre base de données est endommagée : MyGCFlow ne peut pas démarrer. "
+                            "Le fichier n'a pas été modifié.\n\n"
+                            "Une sauvegarde automatique existe :\n{backup}\n\n"
+                            "Pour la restaurer :\n"
+                            "1. Ouvrez le dossier des données :\n{data}\n"
+                            "2. Supprimez le fichier geocaching.db endommagé, ainsi que les éventuels "
+                            "fichiers geocaching.db-wal et geocaching.db-shm.\n"
+                            "3. Copiez la sauvegarde et renommez la copie « geocaching.db ».\n"
+                            "4. Relancez MyGCFlow.\n\n"
+                            "Les données écrites depuis cette sauvegarde seront perdues.\n\n"
+                            "Détail technique : {detail}\nDétails dans le journal :\n{log}",
+        "corrupted_no_backup": "Votre base de données est endommagée : MyGCFlow ne peut pas démarrer. "
+                               "Le fichier n'a pas été modifié.\n\n"
+                               "Aucune sauvegarde automatique n'a été trouvée dans le dossier des données :\n"
+                               "{data}\n\nAvant toute autre manipulation, faites une copie de tout ce "
+                               "dossier : une récupération partielle du fichier endommagé est parfois "
+                               "possible.\n\nDétail technique : {detail}\nDétails dans le journal :\n{log}",
     },
     "en": {
         "open": "Open MyGCFlow",
@@ -80,6 +97,23 @@ _LABELS = {
                         "Reinstall the latest version. If you must use this older version, restore "
                         "the database backup created before the migration first.\n\n"
                         "Data folder:\n{data}\n\nDetails in the log file:\n{log}",
+        "corrupted_backup": "Your database is damaged: MyGCFlow cannot start. "
+                            "The file was not modified.\n\n"
+                            "An automatic backup exists:\n{backup}\n\n"
+                            "To restore it:\n"
+                            "1. Open the data folder:\n{data}\n"
+                            "2. Delete the damaged geocaching.db file, along with any "
+                            "geocaching.db-wal and geocaching.db-shm files.\n"
+                            "3. Copy the backup and rename the copy 'geocaching.db'.\n"
+                            "4. Start MyGCFlow again.\n\n"
+                            "Data written since this backup will be lost.\n\n"
+                            "Technical detail: {detail}\nDetails in the log file:\n{log}",
+        "corrupted_no_backup": "Your database is damaged: MyGCFlow cannot start. "
+                               "The file was not modified.\n\n"
+                               "No automatic backup was found in the data folder:\n"
+                               "{data}\n\nBefore any further handling, make a copy of this whole "
+                               "folder: partial recovery of the damaged file is sometimes "
+                               "possible.\n\nTechnical detail: {detail}\nDetails in the log file:\n{log}",
     },
     "de": {
         "open": "MyGCFlow öffnen",
@@ -98,6 +132,25 @@ _LABELS = {
                         "neueste Version erneut. Wenn Sie dennoch diese ältere Version verwenden "
                         "müssen, stellen Sie zuerst die vor der Migration erstellte Sicherung der Datenbank "
                         "wieder her.\n\nDatenordner:\n{data}\n\nDetails im Protokoll:\n{log}",
+        "corrupted_backup": "Ihre Datenbank ist beschädigt: MyGCFlow kann nicht starten. "
+                            "Die Datei wurde nicht verändert.\n\n"
+                            "Eine automatische Sicherung ist vorhanden:\n{backup}\n\n"
+                            "So stellen Sie sie wieder her:\n"
+                            "1. Öffnen Sie den Datenordner:\n{data}\n"
+                            "2. Löschen Sie die beschädigte Datei geocaching.db sowie die eventuellen "
+                            "Dateien geocaching.db-wal und geocaching.db-shm.\n"
+                            "3. Kopieren Sie die Sicherung und benennen Sie die Kopie in "
+                            "'geocaching.db' um.\n"
+                            "4. Starten Sie MyGCFlow erneut.\n\n"
+                            "Daten, die seit dieser Sicherung geschrieben wurden, gehen verloren.\n\n"
+                            "Technisches Detail: {detail}\nDetails im Protokoll:\n{log}",
+        "corrupted_no_backup": "Ihre Datenbank ist beschädigt: MyGCFlow kann nicht starten. "
+                               "Die Datei wurde nicht verändert.\n\n"
+                               "Im Datenordner wurde keine automatische Sicherung gefunden:\n"
+                               "{data}\n\nErstellen Sie vor jeder weiteren Änderung eine Kopie des "
+                               "gesamten Ordners: eine teilweise Wiederherstellung der beschädigten "
+                               "Datei ist manchmal möglich.\n\nTechnisches Detail: {detail}\n"
+                               "Details im Protokoll:\n{log}",
     },
 }
 
@@ -497,6 +550,17 @@ def main(argv=None):
             supported=exc.supported_version,
             log=log_file_path(),
             data=paths.instance_dir(),
+        ))
+        return 1
+    except migrations.DatabaseCorruptedError as exc:
+        # Même esprit que le schéma futur : message dédié, avec la marche à
+        # suivre de restauration quand une sauvegarde automatique existe.
+        key = "corrupted_backup" if exc.backup is not None else "corrupted_no_backup"
+        _message_box(labels[key].format(
+            backup=exc.backup if exc.backup is not None else "",
+            data=paths.instance_dir(),
+            detail=exc.detail,
+            log=log_file_path(),
         ))
         return 1
     except Exception as exc:

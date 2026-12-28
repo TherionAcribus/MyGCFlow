@@ -312,6 +312,22 @@ supprimer en même temps — ces reliquats appartiennent à l'ancien fichier et
 leur rejeu sur le fichier restauré le corromprait. À la fermeture propre de
 l'application, ils n'existent normalement plus.
 
+Une base corrompue est détectée au démarrage : l'initialisation qui échoue
+est arbitrée par `PRAGMA quick_check` (`diagnose_database` dans
+migrations.py) — trop coûteux pour chaque démarrage (~0,4 s pour 30 Mo),
+il ne s'exécute que sur un démarrage déjà échoué, à coût nul sur le chemin
+sain. Si la corruption est confirmée, `DatabaseCorruptedError` remonte au
+lanceur, qui affiche un message traduit avec la marche à suivre et la
+sauvegarde `.vN.bak` la plus récente à restaurer — même esprit que le
+refus de schéma futur. Un fichier `geocaching.db` de zéro octet est
+détecté avant même l'ouverture quand des sauvegardes existent : SQLite
+l'ouvrirait sinon comme une base neuve et repartirait à zéro en silence.
+Sans cette détection, l'échec se lisait en traceback brute (« file is not
+a database ») sans mention des sauvegardes. Les corruptions limitées à des
+pages jamais lues au démarrage restent hors de portée — elles ne gênent le
+démarrage qu'autant qu'elles ne se manifestent pas, et le scan systématique
+coûterait plus cher que tous les démarrages sains cumulés.
+
 ## Sécurité du serveur local
 
 `security.py` refuse :
