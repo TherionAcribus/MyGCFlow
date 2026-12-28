@@ -3172,7 +3172,12 @@ itinéraire commence et finit sur ce chemin. Le trait passait donc à côté
 d'une cache éloignée du sentier, et deux trajets consécutifs rattachés à
 deux chemins différents « sautaient » de l'un à l'autre. Chaque chemin est
 prolongé en ligne droite jusqu'à ses deux étapes (au-delà de 3 m,
-`ANCHOR_MIN_KM`) : c'est le bout hors sentier. Sa longueur s'ajoute à la
+`ANCHOR_MIN_KM`) : c'est le bout hors sentier. Cas limite : deux étapes
+qui se rattachent au MÊME point du chemin (caches proches d'un même côté
+de rue) — le service répond un chemin réduit à ce point, distance nulle ;
+c'est un trajet valide, entièrement marché hors chemin (le raccord le
+reconstruit : étape, point de rattachement, étape), pas un « pas de
+route ». Sa longueur s'ajoute à la
 distance, et sa durée est comptée à pied (`walkKmh`), quel que soit le
 mode : en voiture, c'est la marche de la route à la cache. Le raccord est
 fait par la page : le cache du serveur garde l'itinéraire brut, et les

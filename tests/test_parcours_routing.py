@@ -4,6 +4,7 @@ Aucun appel réseau : `requests.get` / `requests.post` sont remplacés par des
 réponses simulées au format OSRM (FOSSGIS) et openrouteservice."""
 
 import hashlib
+import json
 import os
 import tempfile
 import unittest
@@ -97,7 +98,7 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(len(accented), 40)
 
     def test_osrm_splits_steps_by_leg(self):
-        with mock.patch('requests.get', return_value=FakeResponse(200, osrm_ok([A, B, C]))) as get:
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, osrm_ok([A, B, C]))) as get:
             legs = pr.route_osrm('https://routing.example', 'foot', [tuple(A), tuple(B), tuple(C)])
         url = get.call_args.args[0]
         self.assertTrue(url.startswith('https://routing.example/routed-foot/route/v1/driving/6.100000,45.900000;'))
@@ -108,19 +109,19 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual((meters, seconds), (1500.0, 600.0))
 
     def test_osrm_failures(self):
-        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
             self.assertEqual(pr.route_osrm('u', 'car', [A, B, C]), [None, None])
-        with mock.patch('requests.get', return_value=FakeResponse(429, {})):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(429, {})):
             with self.assertRaises(pr.RoutingError) as ctx:
                 pr.route_osrm('u', 'car', [A, B])
             self.assertEqual(ctx.exception.code, 'quota')
-        with mock.patch('requests.get', side_effect=requests.ConnectionError('hors ligne')):
+        with mock.patch.object(pr._session, 'get', side_effect=requests.ConnectionError('hors ligne')):
             with self.assertRaises(pr.RoutingError) as ctx:
                 pr.route_osrm('u', 'car', [A, B])
             self.assertEqual(ctx.exception.code, 'unavailable')
 
     def test_ors_splits_by_way_points(self):
-        with mock.patch('requests.post', return_value=FakeResponse(200, ors_ok([A, B, C]))) as post:
+        with mock.patch.object(pr._session, 'post', return_value=FakeResponse(200, ors_ok([A, B, C]))) as post:
             legs = pr.route_ors('https://ors.example', 'clé', 'bike', [A, B, C])
         self.assertEqual(post.call_args.args[0], 'https://ors.example/v2/directions/cycling-regular/geojson')
         self.assertEqual(post.call_args.kwargs['headers']['Authorization'], 'clé')
@@ -132,11 +133,11 @@ class ProviderTests(unittest.TestCase):
         with self.assertRaises(pr.RoutingError) as ctx:
             pr.route_ors('u', '', 'car', [A, B])
         self.assertEqual(ctx.exception.code, 'key')
-        with mock.patch('requests.post', return_value=FakeResponse(403, {})):
+        with mock.patch.object(pr._session, 'post', return_value=FakeResponse(403, {})):
             with self.assertRaises(pr.RoutingError) as ctx:
                 pr.route_ors('u', 'k', 'car', [A, B])
             self.assertEqual(ctx.exception.code, 'key')
-        with mock.patch('requests.post', return_value=FakeResponse(404, {'error': {'code': 2010}})):
+        with mock.patch.object(pr._session, 'post', return_value=FakeResponse(404, {'error': {'code': 2010}})):
             self.assertEqual(pr.route_ors('u', 'k', 'car', [A, B]), [None])
 
     def test_ors_unroutable_point_is_named(self):
@@ -146,7 +147,7 @@ class ProviderTests(unittest.TestCase):
         message = ('Could not find routable point within a radius of 3000.0 meters '
                    'of specified coordinate 1: 6.12 45.91.')
         body = {'error': {'code': 2010, 'message': message}}
-        with mock.patch('requests.post', return_value=FakeResponse(404, body)):
+        with mock.patch.object(pr._session, 'post', return_value=FakeResponse(404, body)):
             with self.assertRaises(pr._UnroutablePoint) as ctx:
                 pr.route_ors('u', 'k', 'car', [A, B, C])
         self.assertEqual(ctx.exception.index, 1)
@@ -156,13 +157,13 @@ class ProviderTests(unittest.TestCase):
         for bad in ({'error': {'code': 2010, 'message': 'coordinate 9: x'}},
                     {'error': {'code': 2010, 'message': 'no coordinate named'}},
                     {'error': {'code': 2010}}):
-            with mock.patch('requests.post', return_value=FakeResponse(404, bad)):
+            with mock.patch.object(pr._session, 'post', return_value=FakeResponse(404, bad)):
                 self.assertEqual(pr.route_ors('u', 'k', 'car', [A, B, C]), [None, None])
 
     def test_osrm_allows_u_turns_at_waypoints(self):
         # Le profil voiture d'OSRM interdit le demi-tour aux étapes par
         # défaut : le trajet suivant repartait droit devant puis bouclait.
-        with mock.patch('requests.get', return_value=FakeResponse(200, osrm_ok([A, B]))) as get:
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, osrm_ok([A, B]))) as get:
             pr.route_osrm('u', 'car', [A, B])
         self.assertEqual(get.call_args.kwargs['params']['continue_straight'], 'false')
 
@@ -170,7 +171,7 @@ class ProviderTests(unittest.TestCase):
         # Sans limite (défaut du service : illimité), une cache sur une île
         # était rattachée à une route du continent — « calculée » là où
         # openrouteservice dit « pas de route » au-delà du même rayon.
-        with mock.patch('requests.get', side_effect=lambda url, **kw:
+        with mock.patch.object(pr._session, 'get', side_effect=lambda url, **kw:
                         FakeResponse(200, osrm_ok(points_of_osrm_url(url)))) as get:
             pr.route_osrm('u', 'foot', [A, B, C])
             pr.route_osrm('u', 'car', [A, B])
@@ -183,7 +184,7 @@ class ProviderTests(unittest.TestCase):
         rang dans la requête — verdict exploitable sans dichotomie, pas
         une RoutingError."""
         body = {'code': 'NoSegment', 'message': 'Could not find a matching segment for coordinate 1'}
-        with mock.patch('requests.get', return_value=FakeResponse(200, body)):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, body)):
             with self.assertRaises(pr._UnroutablePoint) as ctx:
                 pr.route_osrm('u', 'car', [A, B, C])
         self.assertEqual(ctx.exception.index, 1)
@@ -193,14 +194,14 @@ class ProviderTests(unittest.TestCase):
         for bad in ({'code': 'NoSegment', 'message': 'Could not find a matching segment for coordinate 9'},
                     {'code': 'NoSegment'},
                     {'code': 'NoSegment', 'message': 'Could not find a matching segment for any coordinate.'}):
-            with mock.patch('requests.get', return_value=FakeResponse(200, bad)):
+            with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, bad)):
                 self.assertEqual(pr.route_osrm('u', 'car', [A, B, C]), [None, None])
 
     def test_ors_widens_the_snap_radius(self):
         # Défaut du service : 350 m — une cache à 400 m du premier sentier
         # faisait passer le trajet en ligne droite.
         with mock.patch.object(pr, '_ors_radius_refused', set()), \
-                mock.patch('requests.post', side_effect=lambda url, json=None, **kw:
+                mock.patch.object(pr._session, 'post', side_effect=lambda url, json=None, **kw:
                            FakeResponse(200, ors_ok(json['coordinates']))) as post:
             pr.route_ors('https://ors.example', 'k', 'foot', [A, B, C])
             pr.route_ors('https://ors.example', 'k', 'car', [A, B])
@@ -211,7 +212,7 @@ class ProviderTests(unittest.TestCase):
         replies = [FakeResponse(400, {'error': {'code': 2004, 'message': 'radius'}}),
                    FakeResponse(200, ors_ok([A, B])), FakeResponse(200, ors_ok([A, B]))]
         with mock.patch.object(pr, '_ors_radius_refused', set()), \
-                mock.patch('requests.post', side_effect=replies) as post:
+                mock.patch.object(pr._session, 'post', side_effect=replies) as post:
             legs = pr.route_ors('https://ors.example', 'k', 'foot', [A, B])
             pr.route_ors('https://ors.example', 'k', 'foot', [A, B])
         self.assertEqual(legs[0][0][0], A)
@@ -221,7 +222,7 @@ class ProviderTests(unittest.TestCase):
         self.assertNotIn('radiuses', sent[2])   # retenu : plus de tentative perdue
 
     def test_ors_hiking_profile(self):
-        with mock.patch('requests.post', return_value=FakeResponse(200, ors_ok([A, B]))) as post:
+        with mock.patch.object(pr._session, 'post', return_value=FakeResponse(200, ors_ok([A, B]))) as post:
             pr.route_ors('https://ors.example', 'k', 'hike', [A, B])
         self.assertEqual(post.call_args.args[0], 'https://ors.example/v2/directions/foot-hiking/geojson')
 
@@ -233,7 +234,7 @@ class CacheTests(_Db):
         return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
 
     def test_cache_hit_force_and_chunks(self):
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             first = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B, C])
             self.assertEqual((first['requested'], get.call_count), (1, 1))
             self.assertEqual([leg['cached'] for leg in first['legs']], [False, False])
@@ -255,7 +256,7 @@ class CacheTests(_Db):
 
     def test_cache_only_never_calls_the_provider(self):
         # Survol 3D : relit les trajets déjà calculés, laisse les autres à None.
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
             self.assertEqual(get.call_count, 1)
             result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B, C], cache_only=True)
@@ -269,7 +270,7 @@ class CacheTests(_Db):
             self.assertTrue(forced['legs'][0]['cached'])
 
     def test_unroutable_legs_are_cached_without_geometry(self):
-        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get:
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B])
             self.assertEqual(result['legs'], [{'path': None, 'cached': False}])
             pr.route_legs(db.session, self.CONFIG, 'car', [A, B])
@@ -288,7 +289,7 @@ class CacheTests(_Db):
                 return FakeResponse(200, {'code': 'NoRoute'})
             return FakeResponse(200, osrm_ok(pts))
 
-        with mock.patch('requests.get', side_effect=fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=fake_get) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [True, False, True])
@@ -299,6 +300,58 @@ class CacheTests(_Db):
             self.assertEqual(get.call_count, 5)
         self.assertEqual(RouteLegCache.query.filter(
             RouteLegCache.profile == 'car', RouteLegCache.geometry.is_(None)).count(), 1)
+
+    def test_degenerate_single_point_leg_is_a_valid_zero_length_route(self):
+        """Deux étapes qui se rattachent au même point du chemin (caches
+        proches d'un même côté de rue) : le service répond Ok avec un
+        chemin qui se réduit à ce point — un trajet valide de longueur
+        nulle sur le réseau, entièrement marché hors chemin, pas un
+        verdict « pas de route » (vérifié contre FOSSGIS, 2026-12 :
+        distance 0, géométrie confondue)."""
+        d = [6.16, 45.92]
+        snap = [6.11, 45.905]
+
+        def fake_get(url, **kwargs):
+            pts = points_of_osrm_url(url)
+            legs = []
+            for a, b in zip(pts, pts[1:]):
+                if a == A and b == B:
+                    # Trajet dégénéré : deux fois le même point de
+                    # rattachement, dédoublonné en un seul par _join_steps.
+                    legs.append({'distance': 0.0, 'duration': 0.1, 'steps': [
+                        {'geometry': {'coordinates': [snap, snap]}}]})
+                else:
+                    mid = [(a[0] + b[0]) / 2, a[1] + 0.01]
+                    legs.append({'distance': 1500.0, 'duration': 600.0, 'steps': [
+                        {'geometry': {'coordinates': [a, mid]}}, {'geometry': {'coordinates': [mid, b]}}]})
+            return FakeResponse(200, {'code': 'Ok', 'routes': [{'legs': legs}]})
+
+        with mock.patch.object(pr._session, 'get', side_effect=fake_get):
+            result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B, C])
+        legs = result['legs']
+        # Pas de « pas de route » : le trajet dégénéré est un chemin valide
+        # d'un point, de distance nulle — les autres sont ordinaires.
+        self.assertTrue(all(leg and leg['path'] for leg in legs))
+        self.assertEqual((legs[0]['path'], legs[0]['distanceM']), ([snap], 0.0))
+        # Et il est gardé comme itinéraire trouvé, pas comme verdict nul.
+        row = RouteLegCache.query.filter_by(
+            provider='fossgis', profile='foot',
+            leg_key=pr.leg_key(A, B, self.CONFIG['fossgis_url'])).one()
+        self.assertIsNotNone(row.geometry)
+        self.assertEqual(json.loads(row.geometry), [snap])
+
+        # Chez openrouteservice aussi : way_points confondus (A et B se
+        # rattachent au même point, indice 0 de la géométrie) → la tranche
+        # du tronçon n'a qu'un point, sans être un « pas de route ».
+        config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
+        body = {'features': [{'geometry': {'coordinates': [snap, [6.13, 45.91], C]}, 'properties': {
+            'way_points': [0, 0, 2],
+            'segments': [{'distance': 0.0, 'duration': 0.1},
+                         {'distance': 2000.0, 'duration': 300.0}]}}]}
+        with mock.patch.object(pr._session, 'post', return_value=FakeResponse(200, body)):
+            result = pr.route_legs(db.session, config, 'car', [A, B, C])
+        self.assertTrue(all(leg and leg['path'] for leg in result['legs']))
+        self.assertEqual((result['legs'][0]['path'], result['legs'][0]['distanceM']), ([snap], 0.0))
 
     def test_nosegment_is_isolated_to_legs_touching_the_point(self):
         """Un point hors du réseau (NoSegment) condamne les deux trajets
@@ -311,7 +364,7 @@ class CacheTests(_Db):
                 return FakeResponse(200, {'code': 'NoSegment'})
             return FakeResponse(200, osrm_ok(pts))
 
-        with mock.patch('requests.get', side_effect=fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=fake_get) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
@@ -334,7 +387,7 @@ class CacheTests(_Db):
                         'message': f'Could not find a matching segment for coordinate {i}'})
             return FakeResponse(200, osrm_ok(pts))
 
-        with mock.patch('requests.get', side_effect=fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=fake_get) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
@@ -353,7 +406,7 @@ class CacheTests(_Db):
                 return FakeResponse(404, {'error': {'code': 2010}})
             return FakeResponse(200, ors_ok(json['coordinates']))
 
-        with mock.patch('requests.post', side_effect=fake_post):
+        with mock.patch.object(pr._session, 'post', side_effect=fake_post):
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
@@ -385,7 +438,7 @@ class CacheTests(_Db):
         lieu des 5 de la dichotomie."""
         config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
         d = [6.16, 45.92]
-        with mock.patch('requests.post', side_effect=self.ors_naming_fake(B)) as post:
+        with mock.patch.object(pr._session, 'post', side_effect=self.ors_naming_fake(B)) as post:
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
@@ -404,7 +457,7 @@ class CacheTests(_Db):
         redemandées une fois chacune — 3 appels exactement."""
         config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
         d, e = [6.16, 45.92], [6.18, 45.91]
-        with mock.patch('requests.post', side_effect=self.ors_naming_fake(C)) as post:
+        with mock.patch.object(pr._session, 'post', side_effect=self.ors_naming_fake(C)) as post:
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d, e])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [True, False, False, True])
@@ -420,7 +473,7 @@ class CacheTests(_Db):
         est routée. Les chaînes d'un seul point ne sont jamais redemandées."""
         config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
         d, e, f = [6.16, 45.92], [6.18, 45.91], [6.20, 45.92]
-        with mock.patch('requests.post', side_effect=self.ors_naming_fake(B, d)) as post:
+        with mock.patch.object(pr._session, 'post', side_effect=self.ors_naming_fake(B, d)) as post:
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d, e, f])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, False, False, True])
@@ -432,7 +485,7 @@ class CacheTests(_Db):
         route », sans aucun appel de plus — la chaîne n'a pas de
         sous-suite redemandable."""
         config = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
-        with mock.patch('requests.post', side_effect=self.ors_naming_fake(A)) as post:
+        with mock.patch.object(pr._session, 'post', side_effect=self.ors_naming_fake(A)) as post:
             result = pr.route_legs(db.session, config, 'car', [A, B])
             self.assertEqual(result['legs'], [{'path': None, 'cached': False}])
             self.assertEqual((post.call_count, result['requested']), (1, 1))
@@ -453,7 +506,7 @@ class CacheTests(_Db):
                     'of specified coordinate 9: 6.12 45.91.'}})
             return FakeResponse(200, ors_ok(json['coordinates']))
 
-        with mock.patch('requests.post', side_effect=fake_post) as post:
+        with mock.patch.object(pr._session, 'post', side_effect=fake_post) as post:
             result = pr.route_legs(db.session, config, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
@@ -465,7 +518,7 @@ class CacheTests(_Db):
         openrouteservice, gardés à part des trajets foot-walking ; sans
         effet sur FOSSGIS (un seul profil piéton)."""
         ors = {'provider': 'ors', 'ors_url': 'https://ors.example', 'ors_key': 'k'}
-        with mock.patch('requests.post', side_effect=lambda url, json=None, **kw:
+        with mock.patch.object(pr._session, 'post', side_effect=lambda url, json=None, **kw:
                         FakeResponse(200, ors_ok(json['coordinates']))) as post:
             pr.route_legs(db.session, ors, 'foot', [A, B])
             pr.route_legs(db.session, {**ors, 'foot_profile': 'hiking'}, 'foot', [A, B])
@@ -473,12 +526,12 @@ class CacheTests(_Db):
         self.assertEqual([call.args[0].split('/')[-2] for call in post.call_args_list],
                          ['foot-walking', 'foot-hiking', 'driving-car'])
         self.assertEqual(sorted(row.profile for row in RouteLegCache.query.all()), ['car', 'foot', 'hike'])
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             pr.route_legs(db.session, {**self.CONFIG, 'foot_profile': 'hiking'}, 'foot', [A, C])
         self.assertIn('/routed-foot/', get.call_args.args[0])
 
     def test_provider_failure_leaves_legs_uncomputed(self):
-        with mock.patch('requests.get', side_effect=requests.Timeout('lent')) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=requests.Timeout('lent')) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         self.assertEqual((result['legs'], result['error']), ([None], 'unavailable'))
         self.assertEqual(get.call_count, 2)   # retentative unique sur « unavailable »
@@ -487,7 +540,7 @@ class CacheTests(_Db):
     def test_unavailable_is_retried_once(self):
         """Erreur réseau passagère : la retentative espacée suffit."""
         responses = [requests.ConnectionError('coupure'), FakeResponse(200, osrm_ok([A, B]))]
-        with mock.patch('requests.get', side_effect=responses) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=responses) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         self.assertIsNone(result['error'])
         self.assertEqual(get.call_count, 2)
@@ -496,7 +549,7 @@ class CacheTests(_Db):
     def test_persistent_unavailable_fails_after_one_retry(self):
         """Panne durable : échec « unavailable » après deux tentatives,
         sans boucle."""
-        with mock.patch('requests.get', side_effect=requests.ConnectionError('hors ligne')) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=requests.ConnectionError('hors ligne')) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         self.assertEqual((result['legs'], result['error']), ([None], 'unavailable'))
         self.assertEqual(get.call_count, 2)
@@ -532,7 +585,7 @@ class CacheTests(_Db):
             clock.now += 0.1                              # les réponses prennent 100 ms
             return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
 
-        with mock.patch.dict(pr.MIN_INTERVAL_S, {'fossgis': 1.05}),                 mock.patch.dict(pr.RETRY_DELAY_S, {'fossgis': 2.0}),                 mock.patch.dict(pr._last_call, {}, clear=True),                 mock.patch.object(pr.time, 'monotonic', clock.monotonic),                 mock.patch.object(pr.time, 'sleep', clock.sleep),                 mock.patch('requests.get', side_effect=fake_get):
+        with mock.patch.dict(pr.MIN_INTERVAL_S, {'fossgis': 1.05}),                 mock.patch.dict(pr.RETRY_DELAY_S, {'fossgis': 2.0}),                 mock.patch.dict(pr._last_call, {}, clear=True),                 mock.patch.object(pr.time, 'monotonic', clock.monotonic),                 mock.patch.object(pr.time, 'sleep', clock.sleep),                 mock.patch.object(pr._session, 'get', side_effect=fake_get):
             pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
             pr.route_legs(db.session, self.CONFIG, 'foot', [B, C])   # autre trajet : nouvel appel
         # fires : premier essai, retentative, premier appel du second trajet.
@@ -541,7 +594,7 @@ class CacheTests(_Db):
 
     def test_quota_is_never_retried(self):
         """Quota : insister ne changerait rien — un seul appel."""
-        with mock.patch('requests.get', return_value=FakeResponse(429, {})) as get:
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(429, {})) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         self.assertEqual((result['legs'], result['error']), ([None], 'quota'))
         self.assertEqual(get.call_count, 1)
@@ -552,7 +605,7 @@ class CacheTests(_Db):
             provider='fossgis', profile='car', leg_key=pr.leg_key(A, B, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=datetime.now() - timedelta(days=5)))
         db.session.commit()
-        with mock.patch('requests.get') as get:
+        with mock.patch.object(pr._session, 'get') as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B])
         get.assert_not_called()
         self.assertEqual(result['legs'], [{'path': None, 'cached': True}])
@@ -567,7 +620,7 @@ class CacheTests(_Db):
             geometry=None, fetched_at=stale_date))
         db.session.commit()
         # Le fournisseur a maintenant une route : la ligne est mise à jour.
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B])
         self.assertEqual(get.call_count, 1)
         self.assertEqual(result['legs'][0]['cached'], False)
@@ -580,7 +633,7 @@ class CacheTests(_Db):
             provider='fossgis', profile='car', leg_key=pr.leg_key(B, C, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=stale_date))
         db.session.commit()
-        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get:
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [B, C])
         self.assertEqual(get.call_count, 1)
         self.assertEqual(result['legs'], [{'path': None, 'cached': False}])
@@ -593,7 +646,7 @@ class CacheTests(_Db):
             provider='fossgis', profile='car', leg_key=pr.leg_key(C, d, self.CONFIG['fossgis_url']),
             geometry=None, fetched_at=None))
         db.session.commit()
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [C, d])
         self.assertEqual(get.call_count, 1)
 
@@ -603,7 +656,7 @@ class CacheTests(_Db):
         requête HTTP. Le budget la borne ; les trajets non tranchés restent
         non calculés et non gardés — chaque calcul en résout de nouveaux."""
         points = [[6.0 + i * 0.01, 45.0] for i in range(30)]   # 29 trajets
-        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get,                 mock.patch.object(pr, 'MAX_CALLS_PER_REQUEST', 9):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, {'code': 'NoRoute'})) as get,                 mock.patch.object(pr, 'MAX_CALLS_PER_REQUEST', 9):
             result = pr.route_legs(db.session, self.CONFIG, 'car', points)
             self.assertEqual((result['requested'], get.call_count), (9, 9))
             self.assertTrue(result['truncated'])
@@ -627,7 +680,7 @@ class CacheTests(_Db):
     def test_zero_deadline_makes_no_provider_call(self):
         """Deadline déjà passée : aucun appel, rien n'est gardé, et la
         réponse est tronquée pour que le prochain calcul reprenne la suite."""
-        with mock.patch('requests.get', side_effect=self.fake_get) as get, \
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get, \
                 mock.patch.object(pr, 'MAX_REQUEST_DURATION_S', 0):
             result = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B, C])
         self.assertEqual((result['requested'], get.call_count), (0, 0))
@@ -645,7 +698,7 @@ class CacheTests(_Db):
             now[0] += 2.0   # chaque réponse fait franchir la deadline
             return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
 
-        with mock.patch('requests.get', side_effect=slow_get) as get, \
+        with mock.patch.object(pr._session, 'get', side_effect=slow_get) as get, \
                 mock.patch('time.monotonic', side_effect=lambda: now[0]), \
                 mock.patch.object(pr, '_last_call', {}), \
                 mock.patch.object(pr, 'MAX_REQUEST_DURATION_S', 1.0):
@@ -680,7 +733,7 @@ class CacheTests(_Db):
                 return FakeResponse(429, {})
             return FakeResponse(200, {'code': 'NoRoute'})
 
-        with mock.patch('requests.get', side_effect=fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=fake_get) as get:
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
         self.assertEqual(get.call_count, 4)
         self.assertEqual(result['error'], 'quota')
@@ -690,7 +743,7 @@ class CacheTests(_Db):
 
         # En relançant, le verdict A → B vient du cache : il n'est dans
         # aucune des suites redemandées au fournisseur.
-        with mock.patch('requests.get', return_value=FakeResponse(429, {})) as retried_get:
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(429, {})) as retried_get:
             again = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
         self.assertEqual(again['error'], 'quota')
         self.assertGreater(retried_get.call_count, 0)
@@ -707,7 +760,7 @@ class CacheTests(_Db):
         raw = 'https://routing-one.example|6.10000,45.90000|6.12000,45.91000'
         self.assertEqual(pr.leg_key(A, B, 'https://routing-one.example'),
                          hashlib.sha1(raw.encode('ascii')).hexdigest())
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             first = pr.route_legs(db.session, one, 'foot', [A, B])
             self.assertEqual((first['requested'], get.call_count), (1, 1))
             second = pr.route_legs(db.session, two, 'foot', [A, B])
@@ -746,7 +799,7 @@ class CacheTests(_Db):
             except Exception as exc:  # noqa: BLE001 — relevé pour l'assertion
                 errors.append(exc)
 
-        with mock.patch('requests.get', side_effect=fake_get):
+        with mock.patch.object(pr._session, 'get', side_effect=fake_get):
             threads = [threading.Thread(target=work) for _ in range(2)]
             for thread in threads:
                 thread.start()
@@ -782,14 +835,14 @@ class PurgeTests(_Db):
     def test_write_and_hit_refresh_last_hit_at(self):
         """Une écriture pose last_hit_at ; une lecture servie du cache le
         rafraîchit quand il a plus d'un jour — sans nouvel appel réseau."""
-        with mock.patch('requests.get', side_effect=self.fake_get):
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get):
             pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         first_hit = self._row().last_hit_at
         self.assertIsNotNone(first_hit)
         self.assertGreater(first_hit, datetime.now() - timedelta(minutes=1))
         # Lecture dans la foulée : pas de réécriture inutile, la valeur ne
         # bouge pas (le suivi ne doit pas ajouter une écriture par calcul).
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             again = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         self.assertEqual((again['requested'], get.call_count), (0, 0))
         db.session.expire_all()
@@ -799,7 +852,7 @@ class PurgeTests(_Db):
         row = self._row()
         row.last_hit_at = datetime.now() - timedelta(days=2)
         db.session.commit()
-        with mock.patch('requests.get', side_effect=self.fake_get) as get:
+        with mock.patch.object(pr._session, 'get', side_effect=self.fake_get) as get:
             again = pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         self.assertEqual((again['requested'], get.call_count), (0, 0))
         self.assertEqual(again['legs'][0]['cached'], True)
@@ -809,12 +862,12 @@ class PurgeTests(_Db):
     def test_noroute_hit_also_refreshes_last_hit_at(self):
         """Un verdict « pas de route » servi du cache compte comme une
         lecture : il n'est pas purgé tant que le trajet est redemandé."""
-        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
             pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         row = self._row()
         row.last_hit_at = datetime.now() - timedelta(days=2)
         db.session.commit()
-        with mock.patch('requests.get') as get:
+        with mock.patch.object(pr._session, 'get') as get:
             pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
         get.assert_not_called()
         db.session.expire_all()
@@ -896,7 +949,7 @@ class ApiTests(_Db):
     def test_disabled_then_enabled(self):
         self.assertEqual(self.post({'profile': 'foot', 'waypoints': [A, B]}).status_code, 409)
         self.config['enabled'] = True
-        with mock.patch('requests.get', return_value=FakeResponse(200, osrm_ok([A, B]))):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, osrm_ok([A, B]))):
             body = self.post({'profile': 'foot', 'waypoints': [A, B]}).get_json()
         self.assertEqual((body['provider'], body['requested'], body['error']), ('fossgis', 1, None))
         self.assertEqual(len(body['legs'][0]['path']), 3)
@@ -914,11 +967,11 @@ class ApiTests(_Db):
         aucun appel fournisseur, même pour ces inconnus."""
         self.config['enabled'] = True
         d = [6.16, 45.92]
-        with mock.patch('requests.get', side_effect=lambda url, **kw:
+        with mock.patch.object(pr._session, 'get', side_effect=lambda url, **kw:
                         FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
             response = self.post({'profile': 'foot', 'waypoints': [A, B, C]})
             self.assertEqual(response.status_code, 200)
-        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
+        with mock.patch.object(pr._session, 'get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
             response = self.post({'profile': 'car', 'waypoints': [C, d]})
             self.assertEqual(response.status_code, 200)
         batch = [
@@ -927,8 +980,8 @@ class ApiTests(_Db):
             {'profile': 'foot', 'waypoints': [B, C, d]},   # B → C connu, C → d inconnu
         ]
         fail = AssertionError('le fournisseur ne doit pas être appelé')
-        with mock.patch('requests.get', side_effect=fail) as get, \
-                mock.patch('requests.post', side_effect=fail) as post:
+        with mock.patch.object(pr._session, 'get', side_effect=fail) as get, \
+                mock.patch.object(pr._session, 'post', side_effect=fail) as post:
             response = self.post({'batch': batch})
         self.assertEqual(response.status_code, 200)
         body = response.get_json()
@@ -963,7 +1016,7 @@ class ApiTests(_Db):
         première lecture : une suite valide du même corps, pourtant en cache,
         n'est pas relue — son last_hit_at ne bouge pas."""
         self.config['enabled'] = True
-        with mock.patch('requests.get', side_effect=lambda url, **kw:
+        with mock.patch.object(pr._session, 'get', side_effect=lambda url, **kw:
                         FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
             self.post({'profile': 'foot', 'waypoints': [A, B]})
         row = RouteLegCache.query.filter_by(
@@ -997,7 +1050,7 @@ class ApiTests(_Db):
         # Une ligne servie par le batch rafraîchit last_hit_at comme une
         # lecture simple : elle ne devient pas du bruit purgable alors que le
         # parcours la redemande.
-        with mock.patch('requests.get', side_effect=lambda url, **kw:
+        with mock.patch.object(pr._session, 'get', side_effect=lambda url, **kw:
                         FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
             self.post({'profile': 'foot', 'waypoints': [A, B]})
         row = RouteLegCache.query.filter_by(
@@ -1006,7 +1059,7 @@ class ApiTests(_Db):
         row.last_hit_at = datetime.now() - timedelta(days=2)
         db.session.commit()
         fail = AssertionError('le fournisseur ne doit pas être appelé')
-        with mock.patch('requests.get', side_effect=fail), mock.patch('requests.post', side_effect=fail):
+        with mock.patch.object(pr._session, 'get', side_effect=fail), mock.patch.object(pr._session, 'post', side_effect=fail):
             response = self.post({'batch': [{'profile': 'foot', 'waypoints': [A, B]}]})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.get_json()['results'][0]['legs'][0]['cached'])
@@ -1020,7 +1073,7 @@ class ApiTests(_Db):
         cache = '/api/parcours/routes/cache'
         self.assertEqual(self.client.get(cache).get_json()['count'], 0)
         self.config['enabled'] = True
-        with mock.patch('requests.get', side_effect=lambda url, **kw:
+        with mock.patch.object(pr._session, 'get', side_effect=lambda url, **kw:
                         FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
             self.post({'profile': 'foot', 'waypoints': [A, B, C]})
         stats = self.client.get(cache).get_json()

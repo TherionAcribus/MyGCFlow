@@ -2107,6 +2107,9 @@ génère un neuf. Embarqués dans l'exécutable par `resource_tree(
   lancée au démarrage par `create_app` — oublie les lignes non relues depuis
   `CACHE_PURGE_AFTER_DAYS` = 90 jours (bruit des positions intermédiaires
   de points de passage glissés).
+- Les appels sortent par la `requests.Session` partagée `_session`
+  (keep-alive) : dans les tests, mocker `pr._session` —
+  `mock.patch.object(pr._session, 'get')` — pas `requests.get`.
 - Les deux fournisseurs reçoivent `radiuses` (`SNAP_RADIUS_M`), et les deux
   nomment le point hors réseau dans leur message d'erreur — ORS 2010
   (« ... coordinate 1: ... »), OSRM NoSegment (« ... for coordinate 1 ») :

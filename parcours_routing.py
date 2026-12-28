@@ -99,6 +99,12 @@ CACHE_PURGE_AFTER_DAYS = 90
 CACHE_HIT_REFRESH_DAYS = 1
 USER_AGENT = f"MyGCFlow/{__version__} (parcours ; +{REPO_URL})"
 
+# Session partagée : les connexions sont réutilisées d'un appel à l'autre
+# (keep-alive) — sinon chaque itinéraire payait une poignée de main TCP+TLS
+# complète. Jamais modifiée après création ; le pool urllib3 verrouille
+# lui-même ses connexions entre threads.
+_session = requests.Session()
+
 _OSRM_PROFILES = {'foot': 'foot', 'bike': 'bike', 'car': 'car'}
 # `hike` : profil interne, jamais demandé par la page — les trajets à pied
 # y passent quand l'utilisateur préfère les sentiers chez openrouteservice
@@ -233,7 +239,7 @@ def route_osrm(base_url: str, profile: str, points: list) -> list:
               'continue_straight': 'false',
               'radiuses': ';'.join([str(SNAP_RADIUS_M[profile])] * len(points))}
     try:
-        response = requests.get(url, params=params,
+        response = _session.get(url, params=params,
                                 headers={'User-Agent': USER_AGENT}, timeout=REQUEST_TIMEOUT_S)
     except requests.RequestException as exc:
         raise RoutingError('unavailable', str(exc))
@@ -264,7 +270,11 @@ def route_osrm(base_url: str, profile: str, points: list) -> list:
     out = []
     for leg in legs:
         path = _join_steps(leg.get('steps') or [])
-        out.append((path, float(leg.get('distance') or 0), float(leg.get('duration') or 0)) if len(path) >= 2 else None)
+        # Un seul point : les deux étapes se rattachent au même endroit du
+        # chemin — trajet valide de longueur nulle sur le réseau, entièrement
+        # marché hors chemin (le raccord de la page le reconstruit : étape,
+        # point de rattachement, étape). Vide, c'est une anomalie du service.
+        out.append((path, float(leg.get('distance') or 0), float(leg.get('duration') or 0)) if path else None)
     return out
 
 
@@ -282,7 +292,7 @@ def route_ors(base_url: str, key: str, profile: str, points: list) -> list:
         if with_radius:
             payload['radiuses'] = [SNAP_RADIUS_M[profile]] * len(points)
         try:
-            response = requests.post(url, json=payload,
+            response = _session.post(url, json=payload,
                                      headers={'Authorization': key, 'User-Agent': USER_AGENT},
                                      timeout=REQUEST_TIMEOUT_S)
         except requests.RequestException as exc:
@@ -330,9 +340,12 @@ def route_ors(base_url: str, key: str, profile: str, points: list) -> list:
         raise RoutingError('unavailable', 'segments')
     out = []
     for i, segment in enumerate(segments):
+        # Même cas dégénéré qu'OSRM : way_points confondus quand les deux
+        # étapes se rattachent au même point du chemin — longueur nulle
+        # valide, pas un « pas de route ».
         path = [[round(c[0], 6), round(c[1], 6)] for c in coords[way_points[i]:way_points[i + 1] + 1]]
         out.append((path, float(segment.get('distance') or 0), float(segment.get('duration') or 0))
-                   if len(path) >= 2 else None)
+                   if path else None)
     return out
 
 
@@ -512,12 +525,19 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
         # du même trajet (autre onglet) met à jour la ligne plutôt que de la
         # réinsérer en violation d'unicité.
         with _cache_write_lock:
+            # Les lignes déjà gardées de la suite sont relues en UNE requête
+            # — une par trajet multiplierait les allers SQLite sous verrou.
+            run_keys = [keys[run[0] + offset] for offset, result in enumerate(results)
+                        if result is not _UNRESOLVED]
+            rows = {row.leg_key: row for row in session.query(RouteLegCache).filter(
+                RouteLegCache.provider == provider, RouteLegCache.profile == profile,
+                RouteLegCache.leg_key.in_(run_keys)).all()} if run_keys else {}
             for offset, result in enumerate(results):
                 if result is _UNRESOLVED:
                     truncated = True
                     continue
                 i = run[0] + offset
-                row = session.query(RouteLegCache).filter_by(provider=provider, profile=profile, leg_key=keys[i]).one_or_none()
+                row = rows.get(keys[i])
                 if row is None:
                     row = RouteLegCache(provider=provider, profile=profile, leg_key=keys[i])
                     session.add(row)

@@ -120,6 +120,12 @@ test('raccord : le chemin rejoint ses deux étapes, bouts hors sentier comptés 
     assert.equal(exact.path.length, 2);
     assert.equal(exact.offKm, 0);
 
+    // Chemin dégénéré d'un seul point (étapes rattachées au même endroit du
+    // chemin) : le raccord reconstruit étape → point de rattachement → étape.
+    const snap = [5.001, 45.001];
+    const degenerate = anchorPath([snap], at('A'), at('B'));
+    assert.deepEqual(degenerate.path, [at('A'), snap, at('B')]);
+
     const runs = routeRuns(reconstructParcours({ days: DAYS }));
     const cache = new Map([
         [cacheKey('foot', runs[0].keys[0]), { path: raw, distanceM: 500, durationS: 400 }],
