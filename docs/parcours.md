@@ -149,7 +149,7 @@ invalide), jamais dans les routes.
 | `POST /api/parcours/import` | Recrée un parcours depuis un export. Deux formes : document JSON — mêmes validations qu'à la création, tout ou rien ; ou multipart champ `archive` (zip « Exporter tout », `parcours_export.import_zip`) — photos, traces, tracés prévus et appareils repris au mieux (un fichier illisible part dans `skipped` sans invalider les autres), le tout commité en une seule transaction depuis le 2026-12-25 : une erreur disque refuse tout au lieu de laisser un parcours à moitié importé. Réponse 201 `{success, parcours, …}` ; l'archive ajoute `photos`, `tracks`, `planned`, `cameras`, `skipped` (compteurs repris et fichiers non repris `{type, name, reason}`) et les deux formes ajoutent, le cas échéant, `nameExists` et `orphanedOverrides` |
 | `GET /api/parcours/<id>/inputs` | Entrées de la reconstruction (ci-dessous) avec `parkings`, plus tout ce que renvoie `/adjustments?tracks=1` : `overrides`, `places`, `photos`, `cameras`, traces (`tracks`) et tracés prévus (`planned`) |
 | `GET /api/parcours/<id>/adjustments` | Relecture légère après un geste : `{overrides, places, photos, cameras}` (journées et parkings ne sont pas reconstruits) ; `?tracks=1` ajoute les traces et les tracés prévus avec leurs points |
-| `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?, position?, infoCard?, via?, plannedOff?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `position` : `{lat, lon}` (étape déplacée sur la carte) ; `infoCard` : état de la fiche de l'étape (voir « Fiche des caches ») ; `legMode`, `via` (points de passage) et `plannedOff` (détaché du tracé prévu) se posent sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet », « Points de passage », « Tracés prévus ») — `legMode` posé sur une clé d'étape, c'est l'ancien format. Renvoie `{overrides}` |
+| `PATCH /api/parcours/<id>/overrides` | `{overrides: [{key, rank?, pinnedTime?, day?, excluded?, legMode?, visitMin?, position?, infoCard?, via?, plannedOff?}]}` : un champ présent remplace (null efface), un absent est gardé ; tout ou rien ; une étape sans plus d'ajustement perd sa ligne. `position` : `{lat, lon}` (étape déplacée sur la carte) ; `infoCard` : état de la fiche de l'étape (voir « Fiche des caches ») ; `legMode`, `via` (points de passage) et `plannedOff` (détaché du tracé prévu) se posent sur la clé d'un trajet, `leg:<départ>><arrivée>` (voir « Mode d'un trajet », « Points de passage », « Tracés prévus ») — `legMode` posé sur une clé d'étape, c'est l'ancien format ; sur `night:<date d'arrivée>`, `legMode` seul (ni `straight` ni autre champ) : le trajet entre deux journées. Renvoie `{overrides}` |
 | `DELETE /api/parcours/<id>/overrides` | Annule tous les ajustements (les lieux restent). Renvoie `{overrides}` |
 | `POST /api/parcours/<id>/places` | Lieu `{kind: place, name, lat, lon, date, time?, category?, icon?}`, base `{kind: base, name, lat, lon, date?, endDate?, role?, category?, icon?}` (base sans date : toutes les journées ; `endDate` : dernière journée incluse d'une base datée — dans la plage du parcours, jamais avant `date`, refusée sans `date`, égale à `date` normalisée à null ; `role` : `both`/`start`/`end` ; `category` : `other`/`parking`/`meal`/`viewpoint`/`lodging`/`supply`/`custom`, `icon` : classe `ti-…` seulement pour `custom`) ou géocache ajoutée à la main `{kind: cache, name?, code?, cacheType?, lat, lon, date, time?}` (nom ou code exigé, `code` normalisé en majuscules, `GC` + 1 à 8 lettres/chiffres ; `cacheType` 50 caractères au plus, `Traditional Cache` par défaut ; catégorie et icône forcées à `other`/null). Toutes les formes servent `code`, `cacheType` et `endDate` — les deux premiers null hors géocache, le dernier null hors base. Un lieu de catégorie `parking` accepte en outre `loop` (`{keys, back, mode}`, boucle explicite — voir « Boucle explicite d'un parking » ; forcée à null ailleurs) |
 | `GET /api/parcours/cache-lookup?code=GC…` | Ce que la base locale sait d'un code (My Finds, fiche lue par le favori) : `{cache: {code, known, name, type, lat, lon, foundOn}}` — position par `log_store.cache_position`, `foundOn` jour de trouvaille du My Finds. Pré-remplit l'ajout d'une géocache |
@@ -417,7 +417,7 @@ Les fiches (`points.parcours_info`) restent au seul thème.
 | `plan_line` | `dashed`, `solid`, `none` | Style › Trajet (sous-onglet propre à la page) |
 | `trail_color`, `trail_width`, `trail_opacity` | #00b8d4, 1-12 px : 3, 10-100 % : 100 | idem |
 | `trail_color_by` | `single` (`trail_color`), `day` (trait, ligne du plan et géocacheur aux couleurs des journées), `mode` (aux couleurs des modes de transport : `mode_colors`) — remplace le booléen `trail_by_day` (2026-12-04), encore lu dans un thème qui n'a pas la clé (vrai → `day`) | idem |
-| `mode_colors` | `walk` #2f9e44, `bike` #e8590c, `car` #1971c2, `plane` #6741d9 | idem (montrées en `mode`) |
+| `mode_colors` | `walk` #2f9e44, `bike` #e8590c, `car` #1971c2, `train` #c2255c, `ferry` #0c8599, `plane` #6741d9 | idem (montrées en `mode`) |
 | `play_current` | `true` : l'étape en cours entourée d'un anneau qui pulse | Style › Points, rubrique « Pendant la lecture » |
 | `play_past` | `normal`, `dim` (étapes quittées atténuées), `dim_days` (celles des journées précédentes) | idem — rendu « pastilles » |
 | `play_preview` | `false` ; vrai : aperçu pâle des étapes à venir de la journée, reliées par un fil | idem — rendu « pastilles » |
@@ -542,7 +542,8 @@ d'allouer à chaque image. Mesuré : dessin médian 1,1 → 0,2 ms/image.
   (`legTravelMode`) en lecture, `pairTravelMode` au repos (le même calcul
   que la ligne de trajet de la liste : mode imposé, itinéraire, vitesse
   sur une trace, avion en ligne droite au-delà de 150 km). La nuit garde la
-  couleur unique (`trail_color`, réglable sous le choix). Au repos, la
+  couleur unique (`trail_color`, réglable sous le choix), sauf si le mode du
+  trajet entre les deux journées a été choisi. Au repos, la
   ligne du plan est alors découpée en un trajet par feature (`mode` posé
   sur la feature, relevé `planLegs` de `getParcoursSnapshot()`), au lieu
   d'une ligne par journée ; le pictogramme des lignes de trajet de la liste
@@ -841,7 +842,7 @@ où l'altitude vaut 100 + px + 2 × py m).
   dénivelés à hystérésis de 3 m — même seuil que les tracés prévus ;
 - les trajets doux sont mis bout à bout sur l'axe ; entre deux trajets
   séparés par un trajet motorisé ou une nuit, une **coupure** (`breaks`,
-  nommée par le plus « fort » : avion > voiture > nuit) remet l'hystérésis
+  nommée par le plus « fort » : avion > ferry > train > voiture > nuit) remet l'hystérésis
   à zéro — l'écart d'altitude n'est ni monté ni descendu ;
 - `elevationPositionAt` : sur un trajet doux, la tête suit la distance
   (`stateAt().km`, comme la distance par mode) ; en voiture ou la nuit, elle
@@ -1231,7 +1232,9 @@ Relevé : `listPlaying` de `getParcoursSnapshot()`.
   fin de `openCardQ`). Carton en plancher, descente élastique sous durée
   imposée. Cartons inactifs : rien d'ajouté, l'intro reste `introQ` ;
 - la nuit assombrit la carte en cloche (`nightLevelAt` : 30 % de la nuit
-  pour monter, 30 % pour redescendre ; voile bleu nuit à 50 % au cœur) ;
+  pour monter, 30 % pour redescendre ; voile bleu nuit à 50 % au cœur) —
+  rien quand le trajet entre les deux journées a son mode (voir « Trajet
+  entre deux journées ») ;
 - le carton « Jour 2 » et la date longue (`dayCardAt`), pour un parcours
   de plusieurs journées :
   - le premier dès la fin de l'ouverture ;
@@ -1301,10 +1304,11 @@ voile sombre et titre blanc, quel que soit le thème.
 
 **Tête** (réglage « Géocacheur », défaut : pictogramme) : un rond de la
 couleur du trait et un glyphe Tabler (`ti-walk`, `ti-bike`, `ti-car`,
-`ti-plane`, `ti-moon`), lu dans la feuille de style et dessiné au canevas.
+`ti-train`, `ti-ferry`, `ti-plane`, `ti-moon` — `MODE_ICONS` de
+parcours_modes.mjs), lu dans la feuille de style et dessiné au canevas.
 Le mode vient de `headModeAt` / `legTravelMode` (règle commune
 `travelModeOf`, aussi utilisée par la ligne de trajet de la liste) :
-- le mode imposé à pied, à vélo ou en voiture — même sur une trace GPS ;
+- le mode imposé, quel qu'il soit — même sur une trace GPS ;
 - celui de l'itinéraire ou de l'estimation ;
 - sur une trace ou en ligne droite, déduit de la vitesse de l'horaire,
   entre le mode doux du parcours et la voiture : parcours à pied, moins de
@@ -1695,6 +1699,7 @@ Ce que la reconstruction en fait (`applyAdjustments`, puis
 | `position` | Position déplacée sur la carte (voir « glisser une étape comptée » ci-dessus) : prime sur toute autre, `posSource: 'manual'` |
 | `infoCard` | État de la fiche de l'étape (voir « Fiche des caches ») ; sans effet sur l'ordre ni l'horaire |
 | `legMode`, `via`, `plannedOff` (clé `leg:<départ>><arrivée>`) | Mode imposé, points de passage et détachement du tracé prévu d'un trajet : voir « Itinéraires » et « Tracés prévus » |
+| `legMode` (clé `night:<date d'arrivée>`) | Mode du trajet entre deux journées, à la place de la nuit : voir « Mode d'un trajet » |
 | géocache ajoutée à la main (`cache`) | Une étape `find` comptée de sa journée (`manual: true`, clé `place:<id>`, `type` = `cacheType`) : à son heure si elle en a une (raison `pinned`), sinon placée comme une trouvaille sans log |
 | lieu (`place`) | Une étape de plus dans sa journée, à son heure si elle en a une (raison `pinned`), sinon au moindre détour ; visite de 30 min ; jamais comptée (`index` null, `{etapes}`, résumé) |
 | parking (lieu ou base de catégorie `parking`) | Ouvre une boucle à pied : avant le premier trajet suivant qui n'est pas à pied (mode effectif : itinéraire, mode imposé, sinon distance — « en ligne droite » imposé est un choix de dessin, jugé au mode de la distance comme pour la durée ; avant le 2026-12-07, les quelques mètres du parking à la première cache tracés en ligne droite passaient pour un départ en voiture et la boucle ne s'ouvrait jamais), ou en fin de journée, la reconstruction insère un **retour à la voiture** (`insertParkingReturns`) — étape dérivée de clé `<clé du parking>:back`, `returnOf` = clé du parking, même lieu, visite 0, raison `parking-return`, non comptée. Rien si la boucle finit déjà à moins de 60 m du parking (dernière étape, ou trajet suivant qui y mène). Un parking atteint à pied pendant une boucle n'en ouvre pas d'autre (la voiture est restée au premier). Comme un passage de base (`isDerivedStop`) : ni rang, ni heure épinglée, ni durée, ni photo, ni trace ; pas de point à lui sur le plan (celui du parking sert) ; ses trajets se règlent comme les autres (`leg:<étape>><parking>:back`). Un parking dont le lieu porte une **boucle explicite** (`loop`) échappe à cette heuristique : voir « Boucle explicite d'un parking » ci-dessous |
@@ -2906,8 +2911,8 @@ itinéraire (`legHints`) : le trajet reste à pied même au-delà de 1,5 km.
 Les trajets d'un tracé prévu ne sont pas routés.
 **Priorités** (`rebuild` de parcours_data.js) : trace GPS > retouche du
 trajet (points de passage, tracé à la main) > tracé prévu > itinéraire
-calculé > ligne droite. Un trajet en voiture ou en ligne droite imposée ne
-suit pas le tracé. Un trajet peut s'en **détacher** : `plannedOff` de
+calculé > ligne droite. Un trajet dont le mode imposé n'est ni à pied ni à
+vélo ne suit pas le tracé. Un trajet peut s'en **détacher** : `plannedOff` de
 l'ajustement du segment `leg:<départ>><arrivée>` (colonne
 `parcours_override.planned_off`), géré par « Détacher du tracé » /
 « Suivre le tracé prévu » dans son panneau de la liste. Supprimer le
@@ -3022,10 +3027,47 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 
 **Mode d'un trajet** (`legModeFor`, `forcedLegMode` de
 parcours_reconstruct.mjs) :
-- celui imposé pour ce trajet : à pied, vélo, voiture, ligne droite ;
+- celui imposé pour ce trajet : à pied, vélo, voiture, train, ferry, avion,
+  ligne droite ;
 - sinon le mode doux du parcours — à pied jusqu'à 1,5 km, ou à vélo
   jusqu'à 20 km (`bikeMaxKm`) dans un parcours à vélo —, en voiture
-  jusqu'à 300 km, en ligne droite au-delà (avion, ferry) — à vol d'oiseau.
+  jusqu'à 300 km, en ligne droite au-delà — à vol d'oiseau.
+
+**Train, ferry, avion** (2026-12-28, `TRANSIT_MODES`). La liste des modes,
+leurs pictogrammes et leurs couleurs par défaut ont une source unique,
+`parcours_modes.mjs` (côté serveur : `TRAVEL_MODES` de parcours_style.py).
+Ces trois modes :
+- se choisissent à la main ; le train et le ferry ne sont jamais devinés
+  (rien ne les distingue de la voiture) ;
+- ne sont pas routés : la ligne est droite, `ROUTE_PROFILES` n'a pas
+  d'entrée pour eux ;
+- ont leur estimation de durée (`legForKm`), attente comprise : train
+  10 min puis 80 km/h, 180 au-delà de 50 km (détour ×1,2) ; ferry 20 min
+  puis 35 km/h (détour ×1,1) ; avion 45 min puis 750 km/h ;
+- ferment une boucle de parking **sans** retour à la voiture : on embarque
+  sans elle, et un parking près de la gare n'ajoute pas d'aller-retour.
+
+« En ligne droite » reste un choix de dessin, sans moyen de transport.
+Ajouter un mode : `parcours_modes.mjs`, `TRAVEL_MODES` et sa couleur dans
+parcours_style.py, `legForKm`, les libellés (`travelModeLabel`,
+stats_panels.js), le champ couleur du gabarit, l'icône
+(`generate_icons_subset.py`), `defaultValues.json` et les thèmes d'exemple.
+
+**Trajet entre deux journées** (2026-12-28) : une nuit par défaut (voile
+sombre, lune, pointillés). La première ligne de chaque journée sauf la
+première (`.parcours-leg.parcours-night`, `data-leg-key="night:<date>"`)
+permet d'en choisir le mode — vol, train de nuit, route du soir. Le trajet
+devient alors un voyage : trait plein à la couleur du mode, pictogramme du
+mode, ni voile ni lune, durée allongée de celle d'un trajet, carton du jour
+reporté à la fin (`cardFromShare` du trajet), ligne sur le plan (feature
+`night: true`, sans point de passage ni dessin), kilomètres comptés sous ce
+mode dans les Stats. L'ajustement est attaché à la **date d'arrivée**
+(`nightOverrideKey`), pas aux deux étapes : réordonner la veille ou changer
+d'hôtel le garde. Dans la chronologie, `leg.night` reste vrai (c'est
+toujours la transition entre deux journées) et `leg.forced` porte le mode ;
+« est-ce une nuit ? » se demande à `isPlainNight(leg)`. La ligne est absente
+quand la journée commence là où la précédente a fini (moins de 50 m), et
+dans une vue filtrée.
 
 **Parcours à pied ou à vélo** (`soft_mode` du parcours, `walk` par
 défaut) : un parcours se fait entièrement à pied ou entièrement à vélo, la
@@ -3050,7 +3092,7 @@ lecture), distance, durée de l'horaire, « trace GPS » le cas échéant ; un
 cadenas et la couleur d'accent signalent un mode imposé. Un clic ouvre le
 choix : « Automatique (…) » (ce que l'app choisirait : selon la distance
 à vol d'oiseau, ou la vitesse sur une trace), à pied, à vélo, en voiture,
-en ligne droite. Aussi au départ d'une base (le trajet du matin depuis
+en train, en ferry, en avion, en ligne droite. Aussi au départ d'une base (le trajet du matin depuis
 l'hôtel). Lignes masquées dans une vue filtrée (recherche, « à
 vérifier »), où deux lignes voisines ne sont pas deux étapes consécutives.
 Lâcher une étape glissée sur une ligne de trajet l'insère entre ses deux
@@ -3565,6 +3607,7 @@ la voiture.
 - trajet à pied jusqu'à 1,5 km (4,5 km/h, détour ×1,25) — dans un parcours
   à vélo, à vélo jusqu'à 20 km (15 km/h, détour ×1,2) —, en voiture au-delà
   (50 km/h, 80 au-delà de 30 km, détour ×1,3, +5 min de stationnement) ;
+  train, ferry, avion : voir « Mode d'un trajet » ;
   un mode imposé, un itinéraire calculé, un tracé prévu ou une trace GPS
   remplacent cette estimation (voir « Itinéraires », « Tracés prévus »).
 

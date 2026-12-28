@@ -353,7 +353,8 @@ class ParcoursOverride(db.Model):
     pinned_time = db.Column(db.String(5))      # « HH:MM », heure locale
     day = db.Column(db.Date)                   # journée corrigée
     excluded = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text('0'))
-    # Mode du trajet vers l'étape suivante (lot 6) : walk, bike, car, straight.
+    # Mode d'un trajet (lot 6 ; `LEG_MODES` de parcours_store.py), sur sa clé
+    # « leg:<départ>><arrivée> » ou « night:<date d'arrivée> ».
     leg_mode = db.Column(db.String(8))
     # Durée de visite imposée (minutes) ; null : durée estimée selon le type.
     visit_min = db.Column(db.Integer)

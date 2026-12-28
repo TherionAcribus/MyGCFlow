@@ -61,7 +61,7 @@ PLAY_PAST = ("normal", "dim", "dim_days")
 # mode de transport (`mode_colors`). Remplace le booléen `trail_by_day`
 # (avant le 2026-12-04), encore lu dans un thème qui n'a pas la clé.
 TRAIL_COLOR_BY = ("single", "day", "mode")
-TRAVEL_MODES = ("walk", "bike", "car", "plane")
+TRAVEL_MODES = ("walk", "bike", "car", "train", "ferry", "plane")
 
 # Mise en avant des PF donnés et des DNF (`emphasis`).
 EMPHASIS_KINDS = ("favorite", "dnf")
@@ -94,8 +94,10 @@ def colors_defaults() -> dict:
 
 
 def mode_colors_defaults() -> dict:
-    """Vert (à pied), orange (vélo), bleu (voiture), violet (avion)."""
-    return {"walk": "#2f9e44", "bike": "#e8590c", "car": "#1971c2", "plane": "#6741d9"}
+    """Vert (à pied), orange (vélo), bleu (voiture), framboise (train),
+    sarcelle (ferry), violet (avion)."""
+    return {"walk": "#2f9e44", "bike": "#e8590c", "car": "#1971c2",
+            "train": "#c2255c", "ferry": "#0c8599", "plane": "#6741d9"}
 
 
 def emphasis_defaults() -> dict:

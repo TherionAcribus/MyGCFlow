@@ -93,6 +93,8 @@ export function travelModeLabel(mode) {
     switch (mode) {
         case 'bike': return t('à vélo');
         case 'car': return t('en voiture');
+        case 'train': return t('en train');
+        case 'ferry': return t('en ferry');
         case 'plane': return t('en avion');
         default: return t('à pied');
     }

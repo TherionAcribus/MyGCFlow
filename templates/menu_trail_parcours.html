@@ -87,6 +87,14 @@
                     <i class="ti ti-car" aria-hidden="true"></i><span>{{ _("En voiture") }}</span>
                     <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorCar" data-mode-color="car" aria-label="{{ _('Couleur du trait en voiture') }}">
                 </label>
+                <label class="parcours-mode-color" title="{{ _('En train') }}">
+                    <i class="ti ti-train" aria-hidden="true"></i><span>{{ _("En train") }}</span>
+                    <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorTrain" data-mode-color="train" aria-label="{{ _('Couleur du trait en train') }}">
+                </label>
+                <label class="parcours-mode-color" title="{{ _('En ferry') }}">
+                    <i class="ti ti-ferry" aria-hidden="true"></i><span>{{ _("En ferry") }}</span>
+                    <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorFerry" data-mode-color="ferry" aria-label="{{ _('Couleur du trait en ferry') }}">
+                </label>
                 <label class="parcours-mode-color" title="{{ _('En avion') }}">
                     <i class="ti ti-plane" aria-hidden="true"></i><span>{{ _("En avion") }}</span>
                     <input type="color" class="form-control form-control-color" id="parcoursStyleModeColorPlane" data-mode-color="plane" aria-label="{{ _('Couleur du trait en avion') }}">
@@ -95,7 +103,7 @@
                     <i class="ti ti-restore me-1" aria-hidden="true"></i>{{ _("Couleurs par défaut") }}
                 </button>
             </div>
-            <small class="form-hint text-muted">{{ _("Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo. Le géocacheur en prend la couleur. Par journée : chaque journée, nuit d'arrivée comprise, a la couleur de la palette de l'onglet Points. Par mode de transport : chaque trajet a la couleur de son mode (celui de la liste des étapes, imposé ou déduit) ; la nuit garde la couleur unique. Le pointillé des trajets estimés se règle dans « Géocacheur et tracé », au-dessus.") }}</small>
+            <small class="form-hint text-muted">{{ _("Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo. Le géocacheur en prend la couleur. Par journée : chaque journée, nuit d'arrivée comprise, a la couleur de la palette de l'onglet Points. Par mode de transport : chaque trajet a la couleur de son mode (celui de la liste des étapes, imposé ou déduit) ; la nuit garde la couleur unique, sauf si vous avez choisi le mode de ce trajet dans la liste des étapes. Le pointillé des trajets estimés se règle dans « Géocacheur et tracé », au-dessus.") }}</small>
         </div>
     </div>
 

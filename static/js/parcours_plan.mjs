@@ -15,6 +15,7 @@
 import { hideToast, showConfirmation, showToast, t } from './notifications.js';
 import { KIND_BASE, KIND_CACHE, KIND_PLACE, PARKING_CATEGORY, PARKING_SAME_SPOT_M, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
 import { suggestParkingsForStops } from './parcours_parkings.mjs';
+import { nightOverrideKey } from './parcours_modes.mjs';
 import { pairTravelMode } from './parcours_timeline.mjs';
 import { fillStopDetail, formatDay, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
@@ -610,7 +611,8 @@ export function createParcoursPlan(deps) {
     // sur un trajet porté par une trace GPS.
     function legAtPixel(map, pixel) {
         const feature = planFeatureAt(map, pixel, ['line']);
-        if (!feature) return null;
+        // Trajet entre deux journées : ni points de passage ni dessin.
+        if (!feature || feature.get('night')) return null;
         const coords = feature.getGeometry().getCoordinates();
         const at = map.getCoordinateFromPixel(pixel);
         if (!at || coords.length < 2) return null;
@@ -1897,8 +1899,22 @@ export function createParcoursPlan(deps) {
         const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
         const viaFeatures = [];
         const legInfo = (from, to) => ({ key: `${from.key}>${to.key}`, from: from.key, to: to.key });
+        let lastStop = null;
         for (const day of ordered.days) {
-            // La nuit n'est pas un trajet.
+            // La nuit n'est pas un trajet — sauf si son mode a été choisi
+            // (vol, train de nuit) : une ligne de la journée d'arrivée.
+            if (day.arrivalMode && lastStop && day.stops.length > 0) {
+                const to = day.stops[0];
+                features.push(new ol.Feature({
+                    role: 'line',
+                    night: true,
+                    date: day.date,
+                    mode: byMode ? day.arrivalMode : undefined,
+                    legs: [{ key: nightOverrideKey(day.date), from: lastStop.key, to: to.key, start: 0, end: 1 }],
+                    geometry: lineOf([[lastStop.lon, lastStop.lat], [to.lon, to.lat]]),
+                }));
+            }
+            lastStop = day.stops[day.stops.length - 1] || lastStop;
             if (day.stops.length < 2) continue;
             for (let k = 1; k < day.stops.length; k++) {
                 const from = day.stops[k - 1];

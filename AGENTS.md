@@ -855,6 +855,15 @@ Autres repères :
   clé `leg:<départ>><arrivée>`, pas sur l'étape — exemple dans le dernier
   test de `parcours-adjust.spec.mjs`. Une ligne de trajet n'est pas une
   `.parcours-stop` : un compte de `li` de la liste les inclut.
+  Modes de transport (2026-12-28) : liste, pictogrammes et couleurs dans
+  `parcours_modes.mjs` seul (serveur : `TRAVEL_MODES` de parcours_style.py) ;
+  ne jamais réécrire la liste ailleurs. Entre deux journées, ligne
+  `.parcours-leg.parcours-night[data-leg-key="night:<date d'arrivée>"]`
+  (`data-mode` = `night` ou le mode choisi) en tête de chaque journée sauf la
+  première : un compte de `.parcours-leg` d'une journée l'inclut —
+  `:not(.parcours-night)`. Dans le code, `leg.night` = transition entre deux
+  journées, `isPlainNight(leg)` = vraie nuit (voile, lune, pointillés).
+  Exemple : « train, ferry, avion » de `parcours-adjust.spec.mjs`.
   Actions des lignes d'étape (lire, monter, descendre, poignée) : dans un
   conteneur `.parcours-stop-actions` superposé au bout de la ligne, hors du
   flux — le texte prend toute la largeur au repos — visible au

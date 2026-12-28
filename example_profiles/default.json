@@ -140,6 +140,8 @@
         "walk": "#2f9e44",
         "bike": "#e8590c",
         "car": "#1971c2",
+        "train": "#c2255c",
+        "ferry": "#0c8599",
         "plane": "#6741d9"
       },
       "day_palette": [

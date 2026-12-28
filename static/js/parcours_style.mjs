@@ -6,6 +6,7 @@
 // tests/fixtures/parcours/parcours_style.json.
 //
 // Module pur (aucun DOM, ni OpenLayers) : testé par node --test.
+import { MODE_COLORS, TRAVEL_MODES } from './parcours_modes.mjs';
 
 export const PARCOURS_STYLE_KINDS = Object.freeze(['find', 'lab', 'dnf', 'place', 'base']);
 export const PARCOURS_STYLE_CHOICES = Object.freeze({
@@ -18,7 +19,7 @@ export const PARCOURS_STYLE_CHOICES = Object.freeze({
 });
 // Modes de transport qui ont leur couleur de trait (`mode_colors`) ; la nuit
 // garde la couleur unique (`trail_color`).
-export const PARCOURS_TRAVEL_MODES = Object.freeze(['walk', 'bike', 'car', 'plane']);
+export { TRAVEL_MODES as PARCOURS_TRAVEL_MODES };
 // Mise en avant des PF donnés et des DNF (`emphasis`, EMPHASIS_* de
 // parcours_style.py).
 export const PARCOURS_EMPHASIS_KINDS = Object.freeze(['favorite', 'dnf']);
@@ -78,7 +79,7 @@ export function parcoursStyleDefaults() {
         plan_line: 'dashed',
         trail_color: '#00b8d4',
         trail_color_by: 'single',
-        mode_colors: { walk: '#2f9e44', bike: '#e8590c', car: '#1971c2', plane: '#6741d9' },
+        mode_colors: { ...MODE_COLORS },
         day_palette: [...PARCOURS_DAY_PALETTE],
         trail_width: 3,
         trail_opacity: 100,
@@ -149,7 +150,7 @@ export function normalizeParcoursStyle(raw, current = null) {
     const modesSrc = isObject(src.mode_colors) ? src.mode_colors : {};
     const modesCur = isObject(base.mode_colors) ? base.mode_colors : {};
     out.mode_colors = {};
-    for (const mode of PARCOURS_TRAVEL_MODES) {
+    for (const mode of TRAVEL_MODES) {
         out.mode_colors[mode] = color(modesSrc[mode], color(modesCur[mode], defaults.mode_colors[mode]));
     }
     return Object.fromEntries(Object.keys(defaults).map((key) => [key, out[key]]));
@@ -315,7 +316,7 @@ export function paintTextColor(paint) {
 export function trailColorFor(style, dayIndex, mode = null) {
     const by = style?.trail_color_by;
     if (by === 'day') return dayColor(dayIndex, style.day_palette);
-    if (by === 'mode' && PARCOURS_TRAVEL_MODES.includes(mode)) {
+    if (by === 'mode' && TRAVEL_MODES.includes(mode)) {
         return color(style.mode_colors?.[mode], parcoursStyleDefaults().mode_colors[mode]);
     }
     return color(style?.trail_color, parcoursStyleDefaults().trail_color);

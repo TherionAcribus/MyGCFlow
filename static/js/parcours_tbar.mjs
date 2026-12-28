@@ -21,6 +21,7 @@ import {
     barSeries,
     barTicks,
     formatClock,
+    isPlainNight,
     legIndexAt,
     legTravelMode,
     stateAt,
@@ -69,7 +70,7 @@ export function createParcoursTimelineBar({ quantumBase, getState, onHoverStop }
         const legIndex = legIndexAt(tl, q);
         if (legIndex >= 0) {
             const leg = tl.legs[legIndex];
-            if (leg.night) return t('Nuit');
+            if (isPlainNight(leg)) return t('Nuit');
             const mode = travelModeLabel(legTravelMode(tl, legIndex));
             const name = stopLabel(tl.stops[leg.to]);
             return t('Trajet ${mode} vers ${name}', { mode, name }) + ' · ' + formatKm(leg.km);

@@ -406,7 +406,7 @@ test('étapes hors sentier : le trait rejoint chaque cache, sentiers de randonn�
     expect((await snapshot(page)).days[0].times[1]).not.toBe('09:40');
     // Et ils sont affichés dans la ligne du trajet : ~220 m à chaque bout,
     // soit ~440 m hors chemin au total (seuil d'affichage : 100 m).
-    const legRows = page.locator('.parcours-leg');
+    const legRows = page.locator('.parcours-leg:not(.parcours-night)');
     await expect(legRows.first()).toContainText(/dont \d+ m hors chemin/);
     await expect(legRows.nth(1)).toContainText(/dont \d+ m hors chemin/);
 

@@ -1241,7 +1241,9 @@ test('mode d’un trajet : choisi sur la ligne entre deux étapes, attaché au s
   expect(state.days[0].keys).toEqual([baseKey, 'GCPAR03', 'GCPAR01', 'GCPAR02']);
   // Une ligne de trajet entre deux étapes consécutives de chaque journée.
   await expect(page.locator(`section[data-date="2025-07-12"] .parcours-leg`)).toHaveCount(3);
-  await expect(page.locator(`section[data-date="2025-07-13"] .parcours-leg`)).toHaveCount(2);
+  await expect(page.locator(`section[data-date="2025-07-13"] .parcours-leg:not(.parcours-night)`)).toHaveCount(2);
+  // Et une pour la nuit, en tête de chaque journée sauf la première.
+  await expect(page.locator('.parcours-night')).toHaveCount(1);
 
   const leg = (from, to) => page.locator(`.parcours-leg[data-leg-key="${from}>${to}"]`);
   async function chooseMode(from, to, mode) {
@@ -1290,3 +1292,75 @@ test('mode d’un trajet : choisi sur la ligne entre deux étapes, attaché au s
   expect(errors).toEqual([]);
 });
 
+test('train, ferry, avion : choisis sur un trajet, et entre deux journées à la place de la nuit', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  const leg = page.locator('.parcours-leg[data-leg-key="GCPAR01>GCPAR02"]');
+  const night = page.locator('.parcours-leg[data-leg-key="night:2025-07-13"]');
+  async function chooseMode(line, mode) {
+    const revision = (await snapshot(page)).adjustmentRevision;
+    await line.locator('.parcours-leg-toggle').click();
+    await line.locator(`.parcours-leg-mode[data-mode="${mode}"]`).click();
+    return adjusted(page, revision);
+  }
+  // Dans une journée : le train, puis le ferry.
+  let state = await chooseMode(leg, 'train');
+  expect(state.days[0].legModes[1]).toBe('train');
+  await expect(leg).toHaveAttribute('data-mode', 'train');
+  await expect(leg.locator('.parcours-leg-toggle i').first()).toHaveClass(/ti-train/);
+  await expect(leg.locator('.parcours-leg-text')).toContainText('en train');
+  state = await chooseMode(leg, 'ferry');
+  await expect(leg.locator('.parcours-leg-toggle i').first()).toHaveClass(/ti-ferry/);
+  await expect(leg.locator('.parcours-leg-text')).toContainText('en ferry');
+
+  // Entre les journées : la nuit par défaut, sans trait sur le plan ; pas de
+  // ligne avant la première journée.
+  await expect(page.locator('.parcours-night')).toHaveCount(1);
+  await expect(night).toHaveAttribute('data-mode', 'night');
+  await expect(night.locator('.parcours-leg-toggle i').first()).toHaveClass(/ti-moon/);
+  const lines = state.layer.lines;
+  await night.locator('.parcours-leg-toggle').click();
+  await expect(night.locator('.parcours-leg-mode[data-mode="straight"]')).toHaveCount(0);
+  await expect(night.locator('.parcours-leg-mode[data-mode="auto"]')).toContainText('Nuit');
+  if (process.env.VISUAL_OUT) {
+    await night.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.VISUAL_OUT}/parcours-modes-nuit.png` });
+  }
+  await night.locator('.parcours-leg-toggle').click();
+  state = await chooseMode(night, 'plane');
+  await expect(night).toHaveAttribute('data-forced', 'plane');
+  await expect(night.locator('.parcours-leg-toggle i').first()).toHaveClass(/ti-plane/);
+  expect(state.overrides.find((o) => o.key === 'night:2025-07-13')?.legMode).toBe('plane');
+  expect((await snapshot(page)).layer.lines).toBe(lines + 1);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/parcours-modes-avion.png` });
+
+  // Annuler rend la nuit, rétablir par le menu ; enregistré au rechargement.
+  await page.locator('#btnParcoursUndo').click();
+  await expect(night).toHaveAttribute('data-mode', 'night');
+  await expect.poll(async () => (await snapshot(page)).layer.lines).toBe(lines);
+  await chooseMode(night, 'plane');
+  await openReady(page);
+  await expect(night).toHaveAttribute('data-forced', 'plane');
+  await expect(leg).toHaveAttribute('data-forced', 'ferry');
+
+  // Lecture : l'avion à la place de la lune, sans obscurité.
+  // La nuit va de `dayStartQ` à l'arrivée à la première étape du lendemain.
+  const { timeline } = await snapshot(page);
+  const q = Math.round((timeline.dayStartQ[1] + timeline.stopQ[3]) / 2);
+  await page.evaluate(async (target) => {
+    const app = await import('/static/js/index.js');
+    await app.startPausedPreview();
+    app.seekAnimationToDate(new Date(2000, 0, 1 + target));
+  }, q);
+  await expect.poll(async () => (await snapshot(page)).scene?.headMode).toBe('plane');
+  expect((await snapshot(page)).scene.night).toBe(0);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/parcours-modes-vol.png` });
+  await page.evaluate(async () => (await import('/static/js/index.js')).stopAnimation());
+  await expect.poll(async () => (await snapshot(page)).running).toBe(false);
+
+  // Retour à la nuit.
+  state = await chooseMode(night, 'auto');
+  await expect(night).not.toHaveAttribute('data-forced', /.*/);
+  expect(state.overrides.map((o) => o.key)).toEqual(['leg:GCPAR01>GCPAR02']);
+  expect(errors).toEqual([]);
+});

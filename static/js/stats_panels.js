@@ -1111,6 +1111,8 @@ const TRAVEL_LABELS = {
     walk: () => pkg.t('À pied'),
     bike: () => pkg.t('À vélo'),
     car: () => pkg.t('En voiture'),
+    train: () => pkg.t('En train'),
+    ferry: () => pkg.t('En ferry'),
     plane: () => pkg.t('En avion'),
 };
 

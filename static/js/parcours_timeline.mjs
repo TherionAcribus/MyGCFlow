@@ -22,6 +22,8 @@
 // Aucune dépendance au DOM ni à OpenLayers : testé sous Node
 // (tests/js/parcours_timeline.test.mjs).
 
+import { TRAVEL_MODES } from './parcours_modes.mjs';
+
 export const QUANTUM_MS = 100;
 export const NATURAL_QUANTA_PER_SECOND = 1000 / QUANTUM_MS;
 
@@ -224,11 +226,18 @@ export function buildParcoursTimeline(reconstructed, {
             if (stops.length > 0) {
                 const prev = stops[stops.length - 1];
                 const night = k === 0;
+                // Trajet entre deux journées dont l'utilisateur a choisi le
+                // mode (vol, train de nuit) : reste la transition entre les
+                // journées, mais le voyage se voit — temps d'un trajet en
+                // plus, ni obscurité ni lune.
+                const nightMode = night && TRAVEL_MODES.includes(rawDay.arrivalMode) ? rawDay.arrivalMode : null;
                 const leg = night ? null : legByKey.get(`${prev.key}>${stop.key}`);
                 const path = night ? null : legPaths?.get?.(`${prev.key}>${stop.key}`) || null;
                 const cum = path ? cumulativeKm(path) : null;
                 const legKm = cum ? cum[cum.length - 1] : (leg ? leg.km : distanceKm(prev, stop));
+                const travelQ = clamp(o.legQPerSqrtKm * Math.sqrt(legKm), o.legMinQ, o.legMaxQ);
                 let duration;
+                let cardFromShare = null;
                 if (night) {
                     // Trou calendaire avant la journée : la nuit dure plus —
                     // ellipse ressentie (lendemain ×1, un jour sauté ×1,5,
@@ -236,6 +245,13 @@ export function buildParcoursTimeline(reconstructed, {
                     const jump = Math.max(1,
                         (days[dayIndex].dayNumber || 0) - (days[dayIndex - 1].dayNumber || 0));
                     duration = quanta(o.nightQ * Math.min(2, 1 + 0.5 * (jump - 1)));
+                    if (nightMode) {
+                        // Le carton du jour garde son temps, en fin de
+                        // voyage : le trajet se voit d'abord.
+                        const cardQ = duration * (1 - SCENE_DEFAULTS.cardFromShare);
+                        duration += quanta(travelQ);
+                        cardFromShare = 1 - cardQ / duration;
+                    }
                 }
                 else if (proportional) {
                     // Le trajet dure ce que dit l'horaire (ancres comprises),
@@ -244,7 +260,7 @@ export function buildParcoursTimeline(reconstructed, {
                     const scheduled = Number.isFinite(stop.arrivalMin) ? stop.arrivalMin - depart : NaN;
                     const minutes = scheduled > 0 ? scheduled : (leg?.minutes ?? 0);
                     duration = quanta(minutes * o.propQPerMinute, o.propMinLegQ);
-                } else duration = quanta(clamp(o.legQPerSqrtKm * Math.sqrt(legKm), o.legMinQ, o.legMaxQ));
+                } else duration = quanta(travelQ);
                 // Photos en chemin : un arrêt à la position de chacune (le
                 // point du trajet le plus proche), le temps de la montrer —
                 // même plafond et même règle de dépassement qu'une étape.
@@ -276,9 +292,11 @@ export function buildParcoursTimeline(reconstructed, {
                         : path && (!trackLegKeys || trackLegKeys.has(`${prev.key}>${stop.key}`)) ? 'track'
                             : (leg?.mode || 'walk')),
                     // Mode imposé par l'utilisateur pour ce trajet : prime
-                    // pour le pictogramme, y compris sur une trace.
-                    forced: night ? null : (leg?.forced || null),
+                    // pour le pictogramme, y compris sur une trace. Entre deux
+                    // journées : le mode choisi, null pour une nuit.
+                    forced: night ? nightMode : (leg?.forced || null),
                     night,
+                    ...(cardFromShare !== null ? { cardFromShare } : {}),
                     photos: legPhotos,
                     photoQ: legPhotoQ,
                     ...(path ? { path, cum } : {}),
@@ -858,11 +876,12 @@ export function sceneTimingOptions(msPerDay) {
     };
 }
 
-// Assombrissement de la nuit à `qf` : 0 (jour) à 1 (cœur de la nuit).
+// Assombrissement de la nuit à `qf` : 0 (jour) à 1 (cœur de la nuit). Aucun
+// quand le trajet entre les deux journées a son mode : c'est un voyage.
 export function nightLevelAt(timeline, qf, options = {}) {
     const o = { ...SCENE_DEFAULTS, ...options };
     const legIndex = legIndexAt(timeline, qf);
-    if (legIndex < 0 || !timeline.legs[legIndex].night) return 0;
+    if (legIndex < 0 || !isPlainNight(timeline.legs[legIndex])) return 0;
     const leg = timeline.legs[legIndex];
     const t = clamp((qf - leg.startQ) / Math.max(1e-9, leg.endQ - leg.startQ), 0, 1);
     return smoothstep(clamp(Math.min(t, 1 - t) / Math.max(1e-9, o.nightRampShare), 0, 1));
@@ -914,7 +933,7 @@ export function dayCardAt(timeline, qf, options = {}) {
         // « Jour 1 » attend la fin du carton d'ouverture : il s'affiche
         // pendant la descente de la caméra.
         const from = night
-            ? night.startQ + (night.endQ - night.startQ) * o.cardFromShare
+            ? night.startQ + (night.endQ - night.startQ) * (night.cardFromShare ?? o.cardFromShare)
             : (timeline.openCardQ || 0);
         const to = first.q + o.cardHoldQ;
         if (qf < from || qf > to) continue;
@@ -987,13 +1006,16 @@ export function endCardAt(timeline, qf, options = {}) {
     return { alpha: Math.min(fadeIn, fadeOut) };
 }
 
-export const HEAD_MODES = Object.freeze(['walk', 'bike', 'car', 'plane', 'night']);
+export const HEAD_MODES = Object.freeze([...TRAVEL_MODES, 'night']);
 
-const GROUND_MODES = Object.freeze(['walk', 'bike', 'car']);
+// Trajet entre deux journées sans mode choisi : la nuit, lune et pointillés.
+export function isPlainNight(leg) {
+    return !!leg?.night && !TRAVEL_MODES.includes(leg.forced);
+}
 
 // Mode de déplacement d'un trajet `leg` ({ mode, km, forced?, night? }) qui
-// dure `minutes` dans l'horaire, pour le pictogramme : le mode imposé à pied,
-// vélo ou voiture (même sur une trace GPS), sinon celui de l'itinéraire ou de
+// dure `minutes` dans l'horaire, pour le pictogramme : le mode imposé (même
+// sur une trace GPS ou entre deux journées), sinon celui de l'itinéraire ou de
 // l'estimation ; sur une trace ou en ligne droite, déduit de la vitesse
 // (au-delà de 150 km en ligne droite : l'avion). La vitesse ne départage que
 // le mode doux du parcours (`softMode` : 'walk' par défaut, ou 'bike') et la
@@ -1002,9 +1024,9 @@ const GROUND_MODES = Object.freeze(['walk', 'bike', 'car']);
 // Partagé par la tête et la liste des étapes (parcours_stops_panel.mjs).
 export function travelModeOf(leg, minutes, softMode = 'walk') {
     if (!leg) return softMode === 'bike' ? 'bike' : 'walk';
+    if (TRAVEL_MODES.includes(leg.forced)) return leg.forced;
     if (leg.night) return 'night';
-    if (GROUND_MODES.includes(leg.forced)) return leg.forced;
-    if (GROUND_MODES.includes(leg.mode)) return leg.mode;
+    if (TRAVEL_MODES.includes(leg.mode)) return leg.mode;
     if ((leg.mode === 'straight' || leg.forced === 'straight') && leg.km > 150) return 'plane';
     const bike = softMode === 'bike';
     if (Number.isFinite(minutes) && minutes > 0) {
@@ -1035,7 +1057,7 @@ export function pairTravelMode(from, to, { leg = null, path = null, forced = nul
 export function legTravelMode(timeline, legIndex) {
     const leg = timeline?.legs?.[legIndex];
     if (!leg) return timeline?.softMode === 'bike' ? 'bike' : 'walk';
-    if (leg.night) return 'night';
+    if (leg.night) return travelModeOf(leg);
     const a = timeline.stops[leg.from];
     const b = timeline.stops[leg.to];
     return travelModeOf(leg, (b?.arrivalMin ?? NaN) - ((a?.arrivalMin ?? NaN) + (a?.visitMin ?? 0)),
@@ -1063,7 +1085,7 @@ export function headModeAt(timeline, qf) {
             lo = mid + 1;
         } else hi = mid - 1;
     }
-    if (prev >= 0 && !legs[prev].night) return legTravelMode(timeline, prev);
+    if (prev >= 0 && !isPlainNight(legs[prev])) return legTravelMode(timeline, prev);
     // Sinon : le prochain trajet, premier non nocturne dont le départ n'est
     // pas avant l'étape atteinte — `from` croît lui aussi.
     lo = 0;
@@ -1073,7 +1095,7 @@ export function headModeAt(timeline, qf) {
         if (legs[mid].from < reached) lo = mid + 1;
         else hi = mid;
     }
-    for (let k = lo; k < legs.length && legs[k].night; k++) lo++;
+    for (let k = lo; k < legs.length && isPlainNight(legs[k]); k++) lo++;
     return lo < legs.length ? legTravelMode(timeline, lo) : 'walk';
 }
 

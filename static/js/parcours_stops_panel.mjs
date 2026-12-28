@@ -29,7 +29,9 @@ import {
     stopLabel,
     stopTime,
     stopsCountText,
+    travelModeLabel,
 } from './parcours_labels.mjs';
+import { LEG_MODES, MODE_ICONS, TRAVEL_MODES, forcedNightMode, nightOverrideKey } from './parcours_modes.mjs';
 import {
     CONFIDENCE_ANCHORED,
     CONFIDENCE_GEO,
@@ -74,9 +76,15 @@ const FOCUSABLE_CLASSES = [
 ];
 
 // Pictogramme d'un mode de trajet (mêmes glyphes que la tête de lecture).
-const LEG_ICONS = Object.freeze({ walk: 'ti-walk', bike: 'ti-bike', car: 'ti-car', plane: 'ti-plane', straight: 'ti-plane' });
+const LEG_ICONS = Object.freeze({ ...MODE_ICONS, straight: 'ti-plane' });
 // Choix proposés pour un trajet : '' = automatique.
-const LEG_CHOICES = Object.freeze(['', 'walk', 'bike', 'car', 'straight']);
+const LEG_CHOICES = Object.freeze(['', ...LEG_MODES]);
+// Entre deux journées : '' = une nuit. Pas de « ligne droite » : ce trajet
+// en est toujours une, seul le moyen de transport se choisit.
+const NIGHT_CHOICES = Object.freeze(['', ...TRAVEL_MODES]);
+// En dessous, deux journées s'enchaînent au même endroit (même hébergement) :
+// aucun trajet à qualifier.
+const NIGHT_MIN_KM = 0.05;
 // À partir de ce nombre de lignes d'étapes rendues dans une journée, le
 // saut de rendu descend de la journée aux lignes elles-mêmes (classe
 // `parcours-day--large`, ui_improvements.css). En dessous, les petites
@@ -114,13 +122,7 @@ function legRouteStateTitle(state) {
 }
 
 function legModeLabel(mode) {
-    switch (mode) {
-        case 'bike': return t('à vélo');
-        case 'car': return t('en voiture');
-        case 'plane': return t('en avion');
-        case 'straight': return t('en ligne droite');
-        default: return t('à pied');
-    }
+    return mode === 'straight' ? t('en ligne droite') : travelModeLabel(mode);
 }
 
 // Durée d'un trajet : une minute au moins (le formatage est dans
@@ -1506,6 +1508,8 @@ export function createStopsPanel(deps) {
                 group.keys.forEach((key) => loopByKey.set(key, { group, role: 'member' }));
                 if (group.returnKey) loopByKey.set(group.returnKey, { group, role: 'return' });
             }
+            const night = filtered ? null : renderNightRow(day);
+            if (night) list.append(night);
             stops.forEach((stop, i) => {
                 list.append(...renderStopRow(stop, day, movable, loopByKey.get(stop.key) || null, dayContext));
                 // Trajet vers l'étape suivante — seulement hors filtre, où
@@ -2651,6 +2655,111 @@ export function createStopsPanel(deps) {
         }
     }
 
+    // Choix du mode d'un trajet : un bouton par mode, le premier (`emptyText`)
+    // le rend à son défaut. `onPick(mode | null)`.
+    function legModeGroup(choices, forced, emptyText, onPick) {
+        const group = document.createElement('div');
+        group.className = 'btn-group btn-group-sm flex-wrap parcours-leg-modes';
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', t('Mode du trajet'));
+        for (const choice of choices) {
+            const active = (forced || '') === choice;
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.className = `btn ${active ? 'btn-primary' : 'btn-outline-secondary'} parcours-leg-mode`;
+            option.dataset.mode = choice || 'auto';
+            option.setAttribute('aria-pressed', String(active));
+            option.textContent = choice ? legModeLabel(choice) : emptyText;
+            option.addEventListener('click', () => {
+                editLegKey = null;
+                onPick(choice || null);
+            });
+            group.append(option);
+        }
+        return group;
+    }
+
+    // Cadenas d'un mode imposé, à la suite du texte de la ligne.
+    function forcedMark() {
+        const lock = document.createElement('i');
+        lock.className = 'ti ti-lock parcours-leg-forced';
+        lock.setAttribute('aria-hidden', 'true');
+        const hidden = document.createElement('span');
+        hidden.className = 'visually-hidden';
+        hidden.textContent = t('mode imposé');
+        return [lock, hidden];
+    }
+
+    // Bouton d'une ligne de trajet : ouvre et ferme ses détails en place, un
+    // seul trajet ouvert à la fois.
+    function bindLegToggle(item, toggle, key, buildDetails) {
+        toggle.addEventListener('click', () => {
+            const opening = editLegKey !== key;
+            if (opening && editLegKey) closeEditLegInPlace(editLegKey);
+            if (opening) {
+                editLegKey = key;
+                item.classList.add('is-open');
+                toggle.setAttribute('aria-expanded', 'true');
+                item.append(...buildDetails());
+            } else {
+                closeEditLegInPlace(key);
+            }
+            deps.setPickedLeg?.(editLegKey);
+            finishLocalListToggle();
+        });
+        item.append(toggle);
+        if (editLegKey === key) item.append(...buildDetails());
+    }
+
+    // Trajet depuis la journée précédente, en tête de la journée : une nuit
+    // par défaut, ou le mode choisi (vol, train de nuit…), attaché à la
+    // journée d'arrivée (`night:<date>`, parcours_modes.mjs). Aucune ligne
+    // pour la première journée, ni quand on repart d'où l'on a dormi.
+    function renderNightRow(day) {
+        const days = s().ordered?.days || [];
+        const at = days.indexOf(day);
+        const previous = days.slice(0, Math.max(0, at)).reverse().find((d) => d.stops.length > 0);
+        const from = previous?.stops[previous.stops.length - 1];
+        const to = day.stops[0];
+        if (!from || !to) return null;
+        const km = groundDistanceKm([from.lon, from.lat], [to.lon, to.lat]);
+        const forced = forcedNightMode(overridesMap(), day.date);
+        if (!forced && km < NIGHT_MIN_KM) return null;
+        const key = nightOverrideKey(day.date);
+        const open = editLegKey === key;
+
+        const item = document.createElement('li');
+        item.className = 'parcours-leg parcours-night';
+        if (open) item.classList.add('is-open');
+        item.dataset.legKey = key;
+        // Étape glissée sur la ligne : posée avant la première de la journée.
+        item.dataset.toKey = to.key;
+        item.dataset.mode = forced || 'night';
+        if (forced) item.dataset.forced = forced;
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'btn btn-link btn-sm p-0 parcours-leg-toggle';
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.title = t('Choisir comment est fait le trajet depuis la journée précédente');
+        const icon = document.createElement('i');
+        icon.className = `ti ${forced ? LEG_ICONS[forced] : 'ti-moon'}`;
+        icon.setAttribute('aria-hidden', 'true');
+        const style = deps.stopStyle();
+        if (forced && style.trail_color_by === 'mode') icon.style.color = trailColorFor(style, 0, forced);
+        const text = document.createElement('span');
+        text.className = 'parcours-leg-text';
+        text.textContent = [forced ? legModeLabel(forced) : t('nuit'), formatKm(km),
+            t('depuis la journée précédente')].join(' · ');
+        toggle.append(icon, text);
+        if (forced) toggle.append(...forcedMark());
+        bindLegToggle(item, toggle, key, () => [legModeGroup(NIGHT_CHOICES, forced, t('Nuit (par défaut)'), (mode) => {
+            if (mode === forced) render();
+            else deps.saveOverrides([{ key, legMode: mode }]);
+        })]);
+        return item;
+    }
+
     // Ligne de trajet entre deux étapes consécutives : pictogramme et mode
     // effectif (le même que la tête de lecture), distance et durée de
     // l'horaire. Un clic ouvre le choix du mode, attaché à CE segment
@@ -2745,41 +2854,14 @@ export function createStopsPanel(deps) {
         } else {
             toggle.append(icon, text);
         }
-        if (forced) {
-            const lock = document.createElement('i');
-            lock.className = 'ti ti-lock parcours-leg-forced';
-            lock.setAttribute('aria-hidden', 'true');
-            const hidden = document.createElement('span');
-            hidden.className = 'visually-hidden';
-            hidden.textContent = t('mode imposé');
-            toggle.append(lock, hidden);
-        }
+        if (forced) toggle.append(...forcedMark());
         // Détails du trajet ouvert, construits une fois pour le rendu complet
         // et pour la bascule en place : même ordre d'enfants directs dans la
         // ligne (modes, état du routage éventuel, puis points de passage).
         const buildLegDetails = () => {
             const details = [];
-            const group = document.createElement('div');
-            group.className = 'btn-group btn-group-sm flex-wrap parcours-leg-modes';
-            group.setAttribute('role', 'group');
-            group.setAttribute('aria-label', t('Mode du trajet'));
-            for (const choice of LEG_CHOICES) {
-                const active = (forced || '') === choice;
-                const option = document.createElement('button');
-                option.type = 'button';
-                option.className = `btn ${active ? 'btn-primary' : 'btn-outline-secondary'} parcours-leg-mode`;
-                option.dataset.mode = choice || 'auto';
-                option.setAttribute('aria-pressed', String(active));
-                option.textContent = choice
-                    ? legModeLabel(choice)
-                    : t('Automatique (${mode})', { mode: legModeLabel(auto) });
-                option.addEventListener('click', () => {
-                    editLegKey = null;
-                    saveLegMode(from, to, choice || null, forced);
-                });
-                group.append(option);
-            }
-            details.push(group);
+            details.push(legModeGroup(LEG_CHOICES, forced, t('Automatique (${mode})', { mode: legModeLabel(auto) }),
+                (mode) => saveLegMode(from, to, mode, forced)));
             if (routeState) {
                 // État et action ciblée : le recalcul n'envoie que les
                 // waypoints de ce trajet (parcours_routing_ui.mjs), jamais
@@ -2854,22 +2936,7 @@ export function createStopsPanel(deps) {
             return details;
         };
 
-        toggle.addEventListener('click', () => {
-            const opening = editLegKey !== pairKey;
-            if (opening && editLegKey) closeEditLegInPlace(editLegKey);
-            if (opening) {
-                editLegKey = pairKey;
-                item.classList.add('is-open');
-                toggle.setAttribute('aria-expanded', 'true');
-                item.append(...buildLegDetails());
-            } else {
-                closeEditLegInPlace(pairKey);
-            }
-            deps.setPickedLeg?.(editLegKey);
-            finishLocalListToggle();
-        });
-        item.append(toggle);
-        if (open) item.append(...buildLegDetails());
+        bindLegToggle(item, toggle, pairKey, buildLegDetails);
         // « Masquer les trajets courts » : la ligne reste dans le DOM avec
         // ses dataset, simplement masquée — même patron que les boucles
         // repliées. Un power trail n'encombre plus la liste d'une ligne

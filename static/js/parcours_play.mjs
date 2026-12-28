@@ -28,6 +28,7 @@ import {
     formatClock,
     headAt,
     headModeAt,
+    isPlainNight,
     legPoints,
     legTravelMode,
     nightLevelAt,
@@ -50,6 +51,7 @@ import {
     stopPopScale,
     trailColorFor,
 } from './parcours_style.mjs';
+import { MODE_ICONS } from './parcours_modes.mjs';
 import { STACK_DISTANCE, stackLabel, stackStops } from './parcours_stack.mjs';
 import { cameraOffsets, favoritePhotoIds, photoClock, photoTimeTrusted } from './parcours_photos.mjs';
 import {
@@ -97,13 +99,7 @@ const TRAIL_KINDS = ['night', 'estimated', 'day'];
 
 // Pictogrammes de la tête : glyphes de Tabler Icons lus dans la feuille de
 // style (le sous-ensemble ne garde que les icônes citées dans le code).
-const HEAD_ICON_CLASSES = Object.freeze({
-    walk: 'ti-walk',
-    bike: 'ti-bike',
-    car: 'ti-car',
-    plane: 'ti-plane',
-    night: 'ti-moon',
-});
+const HEAD_ICON_CLASSES = Object.freeze({ ...MODE_ICONS, night: 'ti-moon' });
 
 // deps : { getState, paints, quantumBase, tablerGlyph, bindCamera,
 //   syncAttribution, routeCredit, getMap, isRecording, previewState,
@@ -187,7 +183,7 @@ export function createParcoursPlayDraw(deps) {
     }
 
     function legKind(leg, dashed) {
-        return leg.night ? 'night' : (dashed && !leg.path ? 'estimated' : 'day');
+        return isPlainNight(leg) ? 'night' : (dashed && !leg.path ? 'estimated' : 'day');
     }
 
     function ensureLayers() {

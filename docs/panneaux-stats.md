@@ -538,7 +538,8 @@ trouvailles par année, par mois, par jour de la semaine, et la tuile
 | `travel_mode` (barres, anneau, trouvailles seulement) | km par mode de déplacement — **hors accumulateur**, lu dans la chronologie à la position jouée (`parcoursTravelAcc` → `parcoursStatsTravel` → `parcours_stats.mjs › parcoursTravelAt`), comme le statut des caches posées. Comptes en dixièmes de km, rendus par un `formatNumber` propre à la vue (« 7,9 km ») |
 
 Mode d'un trajet : celui de la tête de lecture (`legTravelMode`) ; un trajet
-de nuit (entre deux journées, rien ne dit comment il a été fait) vaut le
+de nuit vaut le mode choisi dans la liste des étapes ; à défaut (rien ne
+dit comment il a été fait), le
 mode doux jusqu'à 1,5 km (20 km à vélo), l'avion au-delà de 1 000 km, la
 voiture entre les deux. Distance totale = celle du carton final
 (`timeline.totalKm`, nuits comprises).
@@ -587,7 +588,7 @@ accumulateur (`accumulatorMetricsFor` → `[]`). Vue propre
 (`buildElevationView`, `view.profile`), dessin propre dans le gabarit de la
 courbe (`stats_render.mjs › drawProfile`, même `lineLayout`) : profil entier
 en clair, partie parcourue en plein (aire comprise si « Remplir sous la
-courbe »), coupures (voiture, avion, nuit) en pointillé vertical, début de
+courbe »), coupures (voiture, train, ferry, avion, nuit) en pointillé vertical, début de
 journée en repère « J2 » sous l'axe, point culminant et minimum au bord
 gauche, cumul D+ / D− en pied. Tête posée sur le profil à la position
 jouée, creuse quand l'altitude du lieu est inconnue (en voiture : elle

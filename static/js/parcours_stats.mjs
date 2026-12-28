@@ -17,6 +17,7 @@
 // Module pur (testé par tests/js/parcours_stats.test.mjs) : ni DOM ni
 // index.js dans sa chaîne d'imports.
 
+import { TRAVEL_MODES } from './parcours_modes.mjs';
 import { legIndexAt, legTravelMode, reachedIndex, stateAt } from './parcours_timeline.mjs';
 
 // Type des Labs dans les Stats : celui de la carte principale (lab_geojson.py),
@@ -24,9 +25,9 @@ import { legIndexAt, legTravelMode, reachedIndex, stateAt } from './parcours_tim
 // étapes portent « Lab Cache » (point du thème, gc_colors.js).
 export const STATS_LAB_TYPE = 'Adventure Lab';
 
-// Modes de déplacement du panneau « Distance par mode », dans l'ordre naturel
-// (du plus lent au plus rapide).
-export const TRAVEL_MODES = Object.freeze(['walk', 'bike', 'car', 'plane']);
+// Modes de déplacement du panneau « Distance par mode », dans l'ordre de
+// parcours_modes.mjs.
+export { TRAVEL_MODES };
 
 // Étapes comptées comme trouvailles : géocaches trouvées (ajoutées à la main
 // comprises) et étapes de Lab Caches. Ni les DNF, ni les lieux et bases.
@@ -115,10 +116,11 @@ export function parcoursDayOfQ(timeline, q) {
     return stateAt(timeline, Number(q) || 0)?.date ?? null;
 }
 
-// Mode d'un trajet de nuit (entre deux journées : rien ne dit comment il a
-// été fait) : le mode doux du parcours sur une courte distance, l'avion
+// Mode d'un trajet de nuit (entre deux journées) : celui que l'utilisateur a
+// choisi ; sinon rien ne dit comment il a été fait : le mode doux du parcours sur une courte distance, l'avion
 // au-delà de 1 000 km, la voiture entre les deux.
 function nightLegMode(leg, softMode) {
+    if (TRAVEL_MODES.includes(leg.forced)) return leg.forced;
     if (leg.km <= (softMode === 'bike' ? 20 : 1.5)) return softMode === 'bike' ? 'bike' : 'walk';
     return leg.km > 1000 ? 'plane' : 'car';
 }

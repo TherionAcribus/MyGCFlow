@@ -84,7 +84,9 @@
     "mode_colors": {
       "bike": "#e8590c",
       "car": "#1971c2",
+      "ferry": "#0c8599",
       "plane": "#6741d9",
+      "train": "#c2255c",
       "walk": "#2f9e44"
     },
     "numbers": "trip",
@@ -550,6 +552,8 @@
     "walk",
     "bike",
     "car",
+    "train",
+    "ferry",
     "plane"
   ]
 }

@@ -32,6 +32,7 @@
 // tools/parcours_bench.mjs (mesures dans docs/parcours.md).
 
 import { groundDistanceKm, orderStops, timeOfDaySeconds } from './travel_trail.mjs';
+import { LEG_MODES, SOFT_MODES, TRANSIT_MODES, forcedNightMode } from './parcours_modes.mjs';
 import { parcoursDates } from './parcours_track_trim.mjs';
 
 export const CONFIDENCE_ANCHORED = 'anchored';
@@ -137,6 +138,19 @@ export const RECONSTRUCT_DEFAULTS = Object.freeze({
     bikeMaxKm: 20,
     bikeKmh: 15,
     bikeDetour: 1.2,
+    // Transports imposés (jamais devinés) : attente à l'embarquement, puis
+    // la distance au sol majorée du détour. Train : lent sur les premiers
+    // kilomètres (omnibus), rapide au-delà.
+    trainKmh: 80,
+    trainFastKmh: 180,
+    trainFastFromKm: 50,
+    trainDetour: 1.2,
+    trainWaitMin: 10,
+    ferryKmh: 35,
+    ferryDetour: 1.1,
+    ferryWaitMin: 20,
+    planeKmh: 750,
+    planeWaitMin: 45,
     // Durée de visite par type (minutes).
     visitMin: Object.freeze({
         'Traditional Cache': 10,
@@ -210,7 +224,7 @@ export function visitMinutes(stop, opts = RECONSTRUCT_DEFAULTS) {
 // pied ou entièrement à vélo — la voiture reste choisie pour les longs
 // trajets ; le vélo n'est jamais deviné dans un parcours à pied (seulement
 // imposé, trajet par trajet).
-export const SOFT_MODES = Object.freeze(['walk', 'bike']);
+export { SOFT_MODES };
 
 export function softModeOf(value) {
     return value === 'bike' ? 'bike' : 'walk';
@@ -223,7 +237,7 @@ function softProfile(opts) {
 }
 
 // Trajet estimé pour une distance à vol d'oiseau : { km, mode, minutes }.
-// `mode` (lot 6) : mode imposé ('walk', 'bike', 'car') ; sinon le mode doux
+// `mode` (lot 6) : mode imposé (TRAVEL_MODES) ; sinon le mode doux
 // du parcours (à pied jusqu'à walkMaxKm, ou à vélo jusqu'à bikeMaxKm), en
 // voiture au-delà.
 export function legForKm(km, opts = RECONSTRUCT_DEFAULTS, mode = null) {
@@ -233,6 +247,18 @@ export function legForKm(km, opts = RECONSTRUCT_DEFAULTS, mode = null) {
     if (mode === 'walk') {
         return { km, mode: 'walk', minutes: (km * opts.walkDetour / opts.walkKmh) * 60 };
     }
+    if (mode === 'train') {
+        const track = km * opts.trainDetour;
+        const slow = Math.min(track, opts.trainFastFromKm);
+        const hours = slow / opts.trainKmh + (track - slow) / opts.trainFastKmh;
+        return { km, mode: 'train', minutes: opts.trainWaitMin + hours * 60 };
+    }
+    if (mode === 'ferry') {
+        return { km, mode: 'ferry', minutes: opts.ferryWaitMin + (km * opts.ferryDetour / opts.ferryKmh) * 60 };
+    }
+    if (mode === 'plane') {
+        return { km, mode: 'plane', minutes: opts.planeWaitMin + (km / opts.planeKmh) * 60 };
+    }
     if (mode !== 'car') {
         const soft = softProfile(opts);
         if (km <= soft.maxKm) return { km, mode: soft.mode, minutes: (km * soft.detour / soft.kmh) * 60 };
@@ -241,9 +267,9 @@ export function legForKm(km, opts = RECONSTRUCT_DEFAULTS, mode = null) {
     return { km, mode: 'car', minutes: opts.parkMin + (km * opts.carDetour / speed) * 60 };
 }
 
-// Modes d'un trajet (lot 6) ; `straight` : ligne droite, sans itinéraire
-// (avion, ferry). Au-delà de STRAIGHT_BEYOND_KM, le choix automatique.
-export const LEG_MODES = Object.freeze(['walk', 'bike', 'car', 'straight']);
+// Modes d'un trajet (lot 6, parcours_modes.mjs) ; `straight` : ligne droite,
+// sans itinéraire. Au-delà de STRAIGHT_BEYOND_KM, le choix automatique.
+export { LEG_MODES };
 export const STRAIGHT_BEYOND_KM = 300;
 
 // Mode d'un trajet de `km` km à vol d'oiseau, `forced` : mode imposé ou null.
@@ -798,7 +824,9 @@ function explicitLoopLegModes(all, order) {
 
 // Boucles à pied (ou à vélo) depuis un parking : `order` (indices dans `all`) reçoit,
 // pour chaque parking où l'on arrive, un retour à la voiture avant le premier
-// trajet ni à pied ni à vélo, ou en fin de journée. Rien si la boucle finit
+// trajet ni à pied ni à vélo, ou en fin de journée. Un train, un ferry ou un
+// avion imposé ferme la boucle sans retour : on embarque sans la voiture (si
+// elle embarque aussi, le trajet jusqu'au port la reprend). Rien si la boucle finit
 // déjà au parking (dernière étape à moins de PARKING_SAME_SPOT_M, ou trajet
 // suivant qui y mène). Un parking atteint à pied pendant une boucle n'en
 // ouvre pas d'autre : la voiture est restée au premier. `onAdd(stop)` est
@@ -869,8 +897,9 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
             close(cur, null);
             break;
         }
-        if (!SOFT_MODES.includes(effectiveLegMode(cur, next, opts, overrides, legHints))) {
-            close(cur, next);
+        const nextMode = effectiveLegMode(cur, next, opts, overrides, legHints);
+        if (!SOFT_MODES.includes(nextMode)) {
+            close(cur, next, { skip: TRANSIT_MODES.includes(nextMode) });
             // Le trajet suivant mène peut-être à un autre parking : il ouvrira
             // sa propre boucle au tour suivant.
         }
@@ -1259,6 +1288,9 @@ export function reconstructParcours(inputs, {
         const baseEnd = hasStops
             && (scope?.end || scope?.both || bases.all.end || bases.all.both || null);
         const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo });
+        // Trajet depuis la journée précédente : mode choisi, sinon une nuit.
+        const arrivalMode = forcedNightMode(overrides, day.date);
+        if (arrivalMode) day.arrivalMode = arrivalMode;
         for (const stop of day.stops) {
             stop.index = isCountedStop(stop) ? ++index : null;
             stop.infoCard = overrides?.get?.(stop.key)?.infoCard || null;

@@ -225,7 +225,7 @@ plusieurs, des cartons de lecture propres.
   pour les grands sauts, tête pulsée ; tout le parcours reste affiché
 - **Flash** : Cible aux couleurs GC (900 ms, 46 px)
 - **Parcours** : Trait coloré par mode de transport (marche, vélo, voiture,
-  avion), étapes passées atténuées et aperçu de la suite ; fiche « étiquette »
+  train, ferry, avion), étapes passées atténuées et aperçu de la suite ; fiche « étiquette »
   à côté de la cache
 - **Usage** : Le thème vitrine — parcours régionaux et récits d'itinérance
 

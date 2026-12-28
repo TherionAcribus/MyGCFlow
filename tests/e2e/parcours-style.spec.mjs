@@ -449,7 +449,7 @@ test('trait aux couleurs des modes de transport : plan, liste, lecture', async (
   const errors = collectErrors(page);
   let snap = await openReady(page);
   const defaults = snap.style.mode_colors;
-  expect(Object.keys(defaults)).toEqual(['walk', 'bike', 'car', 'plane']);
+  expect(Object.keys(defaults)).toEqual(['walk', 'bike', 'car', 'train', 'ferry', 'plane']);
   // Une ligne par journée tant que le trait n'est pas par mode.
   expect(snap.planLegs).toEqual([]);
   await openStyleSubtab(page, '#tabParcoursTrail');
@@ -467,7 +467,7 @@ test('trait aux couleurs des modes de transport : plan, liste, lecture', async (
   snap = await snapshot(page);
   expect(snap.planLegs.length).toBeGreaterThan(1);
   for (const leg of snap.planLegs) expect(leg.color).toBe(rgba(defaults[leg.mode], 0.55));
-  const listModes = await page.locator('.parcours-leg').evaluateAll((rows) => rows.map((r) => r.dataset.mode));
+  const listModes = await page.locator('.parcours-leg:not(.parcours-night)').evaluateAll((rows) => rows.map((r) => r.dataset.mode));
   expect(snap.planLegs.map((leg) => leg.mode)).toEqual(listModes);
   const first = snap.planLegs[0].mode;
   await expect(page.locator(`.parcours-leg[data-mode="${first}"] .parcours-leg-toggle i`).first())

@@ -884,6 +884,22 @@ class AdjustmentTests(_Base):
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
             {"key": "leg:GC1>GC2", "via": [], "legMode": None}]}).get_json()
         self.assertFalse(any(o["key"] == "leg:GC1>GC2" for o in payload["overrides"]))
+        # Train, ferry, avion : sur un trajet comme entre deux journées ; une
+        # ligne vidée champ par champ (annulation) disparaît.
+        url = f"/api/parcours/{pid}/overrides"
+        orphans = store.count_orphaned_gc_overrides(db.session, pid)
+        for mode in ("train", "ferry", "plane"):
+            payload = self.patch(url, {"overrides": [
+                {"key": "leg:GC1>GC2", "legMode": mode}, {"key": "night:2025-07-13", "legMode": mode}]}).get_json()
+            modes = {o["key"]: o["legMode"] for o in payload["overrides"]}
+            self.assertEqual((modes["leg:GC1>GC2"], modes["night:2025-07-13"]), (mode, mode))
+        # Ni l'un ni l'autre ne vise une trouvaille absente de la base.
+        self.assertEqual(store.count_orphaned_gc_overrides(db.session, pid), orphans)
+        empty = {"rank": None, "pinnedTime": None, "day": None, "excluded": False, "legMode": None, "visitMin": None,
+                 "position": None, "infoCard": None, "via": None, "plannedOff": None}
+        payload = self.patch(url, {"overrides": [
+            {"key": "leg:GC1>GC2", **empty}, {"key": "night:2025-07-13", **empty}]}).get_json()
+        self.assertFalse(any(o["key"].startswith(("leg:", "night:")) for o in payload["overrides"]))
         # Fiche forcée ou masquée : posée, gardée au patch partiel, effacée
         # par null — une étape qui n'a plus que cela garde sa ligne.
         payload = self.patch(f"/api/parcours/{pid}/overrides", {"overrides": [
@@ -939,6 +955,10 @@ class AdjustmentTests(_Base):
             ([{"key": "GC1", "rank": True}], "override-invalid"),
             ([{"key": "GC1", "excluded": "oui"}], "override-invalid"),
             ([{"key": "GC1", "legMode": "avion"}], "override-invalid"),
+            # Entre deux journées : une date, un moyen de transport, rien d'autre.
+            ([{"key": "night:2025-07-13", "legMode": "straight"}], "override-invalid"),
+            ([{"key": "night:demain", "legMode": "plane"}], "override-invalid"),
+            ([{"key": "night:2025-07-13", "legMode": "plane", "rank": 2}], "override-invalid"),
             ([{"key": "GC1", "infoCard": "toujours"}], "override-invalid"),
             ([{"key": "GC1", "infoCard": True}], "override-invalid"),
             ([{"key": "GC1", "visitMin": -5}], "override-invalid"),

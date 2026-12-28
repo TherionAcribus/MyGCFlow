@@ -18,6 +18,7 @@
 import { counterAt, counterMaxFor, eventsInRange } from './evolution_timeline.mjs';
 import { EVO_NEVER_DAY } from './evolution_style.mjs';
 import { modeOf } from './app_mode.mjs';
+import { TRAVEL_MODES } from './parcours_modes.mjs';
 
 // ---------------------------------------------------------------------------
 // Réglages — miroir exact de stats_settings.py. Les deux côtés passent les
@@ -2002,16 +2003,12 @@ export const CONTAINER_ORDER = Object.freeze([
 const CATEGORICAL = new Set(CATEGORICAL_METRICS);
 
 // Adventure Lab toujours en dernier (après « Inconnu »).
-// Ordre des modes de déplacement (Parcours › parcours_stats.mjs ›
-// TRAVEL_MODES) : du plus lent au plus rapide.
-const TRAVEL_MODE_ORDER = Object.freeze(['walk', 'bike', 'car', 'plane']);
-
 function naturalCompare(metric, labelOf) {
     const lab = (a, b) => (a === LAB_KEY) - (b === LAB_KEY);
     if (metric === 'travel_mode') {
         const rank = (key) => {
-            const i = TRAVEL_MODE_ORDER.indexOf(key);
-            return i < 0 ? TRAVEL_MODE_ORDER.length : i;
+            const i = TRAVEL_MODES.indexOf(key);
+            return i < 0 ? TRAVEL_MODES.length : i;
         };
         return (a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b));
     }

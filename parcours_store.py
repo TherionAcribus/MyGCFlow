@@ -33,7 +33,7 @@ from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               clean_parcours_photo_display_value,
                               clean_parcours_title_text)
 from settings_manager import clean_survol3d_sparse
-from parcours_style import clean_parcours_style_sparse
+from parcours_style import TRAVEL_MODES, clean_parcours_style_sparse
 from parcours_cards import clean_parcours_cards_sparse
 
 NAME_MAX_LENGTH = 80
@@ -440,6 +440,9 @@ EXPORT_VERSION = 1
 
 # Clé d'ajustement du mode d'un trajet : « leg:<départ>><arrivée> ».
 LEG_KEY_PREFIX = 'leg:'
+# Mode du trajet entre deux journées : « night:<date d'arrivée> », `legMode`
+# seul (`nightOverrideKey` de parcours_modes.mjs). Sans lui : une nuit.
+NIGHT_KEY_PREFIX = 'night:'
 # « place:<id> », suivi ou non d'un suffixe de passage de base.
 _PLACE_KEY_RE = re.compile(r'place:(\d+)(:.*)?')
 
@@ -694,13 +697,13 @@ def count_orphaned_gc_overrides(session, parcours_id: int) -> int:
     """Ajustements du parcours visant un code GC absent de la base.
 
     Seules les clés nues sont comptées : « lab: », « dnf: » et « place: »
-    renvoient à d'autres sources, hors de ce contrôle, et « leg: » à un
-    trajet (mode imposé d'un segment). Les clés sont peu
+    renvoient à d'autres sources, hors de ce contrôle, « leg: » et « night: »
+    à un trajet (mode imposé). Les clés sont peu
     nombreuses (MAX_OVERRIDES) mais la base peut être grande : la présence
     est relevée par lots plutôt qu'en chargeant tous les codes."""
     rows = session.query(ParcoursOverride.stop_key).filter_by(parcours_id=parcours_id).all()
     keys = [key for (key,) in rows
-            if isinstance(key, str) and not key.startswith(('lab:', 'dnf:', 'place:', LEG_KEY_PREFIX))]
+            if isinstance(key, str) and not key.startswith(('lab:', 'dnf:', 'place:', LEG_KEY_PREFIX, NIGHT_KEY_PREFIX))]
     unique = list(dict.fromkeys(keys))
     missing = set(unique)
     for start in range(0, len(unique), 500):
@@ -757,11 +760,11 @@ _ICON_RE = re.compile(r'ti-[a-z0-9][a-z0-9-]{0,46}')
 LOOP_MODES = ('walk', 'bike')
 LOOP_MAX_KEYS = 200
 LOOP_KEY_MAX_LENGTH = 120
-# Mode d'un trajet (lot 6) ; `straight` : ligne droite, sans itinéraire
-# (avion, ferry…). Posé sur la clé du segment, « leg:<départ>><arrivée> »
+# Mode d'un trajet (lot 6) : moyen de transport, ou `straight` (ligne droite,
+# sans itinéraire). Posé sur la clé du segment, « leg:<départ>><arrivée> »
 # (`legOverrideKey` de parcours_reconstruct.mjs) ; une clé d'étape portant
 # `legMode` est l'ancien format, encore lu par la page.
-LEG_MODES = ('walk', 'bike', 'car', 'straight')
+LEG_MODES = (*TRAVEL_MODES, 'straight')
 # Fiche de l'étape forcée ou masquée ; absent/null : suit les réglages.
 INFO_CARD_STATES = ('force', 'hide')
 # Points de passage d'un trajet (`via`, clé « leg: » seulement) : au plus
@@ -952,6 +955,16 @@ def _override_columns(patch, parcours: Parcours) -> dict:
     key = patch.get('key')
     if not isinstance(key, str) or not key or len(key) > STOP_KEY_MAX_LENGTH:
         raise ParcoursError('override-invalid')
+    if key.startswith(NIGHT_KEY_PREFIX):
+        # Trajet entre deux journées : un moyen de transport, rien d'autre.
+        if any(value not in (None, False, []) for name, value in patch.items() if name not in ('key', 'legMode')):
+            raise ParcoursError('override-invalid')
+        try:
+            date.fromisoformat(key[len(NIGHT_KEY_PREFIX):])
+        except ValueError:
+            raise ParcoursError('override-invalid') from None
+        if patch.get('legMode') == 'straight':
+            raise ParcoursError('override-invalid')
     columns = {'stop_key': key}
     if 'rank' in patch:
         rank = patch['rank']

@@ -26,7 +26,7 @@
 // Aucune dépendance au DOM ni à OpenLayers : testé sous Node
 // (tests/js/parcours_planned.test.mjs).
 
-import { RECONSTRUCT_DEFAULTS, forcedLegMode, legOverrideKey, softModeOf } from './parcours_reconstruct.mjs';
+import { RECONSTRUCT_DEFAULTS, SOFT_MODES, forcedLegMode, legOverrideKey, softModeOf } from './parcours_reconstruct.mjs';
 import { anchorPath, legVia } from './parcours_routing.mjs';
 
 // Distance au-delà de laquelle une étape n'est pas rattachée au tracé.
@@ -352,7 +352,7 @@ export function matchPlanned(reconstructed, planned, { skip = new Set(), radiusK
 // aux étapes), legs: Map « from>to » → { plannedId, name, detached } }.
 // `legs` liste aussi les trajets détachés (`plannedOff`) : le panneau du
 // trajet propose de le suivre à nouveau. Un trajet à points de passage
-// (retouche explicite), ou en voiture / ligne droite imposée, n'est pas
+// (retouche explicite), ou imposé autrement qu'à pied ou à vélo, n'est pas
 // rattaché.
 export function plannedEffects(reconstructed, planned, overrides = new Map(), { skip = new Set(), opts = RECONSTRUCT_DEFAULTS } = {}) {
     const hints = new Map();
@@ -365,7 +365,9 @@ export function plannedEffects(reconstructed, planned, overrides = new Map(), { 
     for (const [key, match] of matchPlanned(reconstructed, planned, { skip })) {
         const [fromKey, toKey] = key.split('>');
         const forced = forcedLegMode(overrides, fromKey, toKey);
-        if (forced === 'car' || forced === 'straight') continue;
+        // Imposé autrement qu'à pied ou à vélo : le tracé de randonnée ne le
+        // concerne pas.
+        if (forced && !SOFT_MODES.includes(forced)) continue;
         if (legVia(overrides, fromKey, toKey)) continue;
         const detached = overrides?.get?.(legOverrideKey(fromKey, toKey))?.plannedOff === true;
         legs.set(key, { plannedId: match.plannedId, name: match.name, detached });
@@ -373,7 +375,7 @@ export function plannedEffects(reconstructed, planned, overrides = new Map(), { 
         const a = stopsByKey.get(fromKey);
         const b = stopsByKey.get(toKey);
         if (!a || !b) continue;
-        const mode = forced === 'walk' || forced === 'bike' ? forced : softMode;
+        const mode = forced || softMode;
         const kmh = mode === 'bike' ? opts.bikeKmh : opts.walkKmh;
         const { path, offKm } = anchorPath(match.path, [a.lon, a.lat], [b.lon, b.lat]);
         const climb = Number.isFinite(match.ascentM) ? (match.ascentM / ASCENT_M_PER_HOUR) * 60 : 0;

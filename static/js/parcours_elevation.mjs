@@ -13,7 +13,7 @@
 // Module pur (testé par tests/js/parcours_elevation.test.mjs) : ni DOM ni
 // index.js dans sa chaîne d'imports.
 
-import { legIndexAt, reachedIndex, stateAt } from './parcours_timeline.mjs';
+import { isPlainNight, legIndexAt, reachedIndex, stateAt } from './parcours_timeline.mjs';
 import { parcoursLegModes } from './parcours_stats.mjs';
 
 // Pas d'échantillonnage (km) : la résolution du modèle de terrain (~30 m).
@@ -22,6 +22,8 @@ export const ELEVATION_STEP_KM = 0.03;
 export const ELEVATION_MAX_SAMPLES_PER_LEG = 2000;
 // Modes des trajets du profil.
 export const ELEVATION_MODES = Object.freeze(['walk', 'bike']);
+// Ce qui nomme une coupure du profil, du plus faible au plus fort.
+const BREAK_RANK = Object.freeze(['night', 'car', 'train', 'ferry', 'plane']);
 // Lissage (moyenne glissante, en échantillons) puis seuil d'hystérésis des
 // dénivelés (m) : le bruit du modèle de terrain ne s'additionne pas en
 // montée fictive — même seuil que les tracés prévus (parcours_planned.py).
@@ -156,11 +158,11 @@ export function buildElevationProfile(timeline, elevationsOf) {
         const breakBefore = previous >= 0 && index !== previous + 1;
         if (breakBefore) {
             // Trajets intermédiaires hors profil : le plus « fort » nomme la
-            // coupure (avion > voiture > nuit).
+            // coupure (avion > ferry > train > voiture > nuit).
             let mode = 'night';
             for (let k = previous + 1; k < index; k++) {
-                const m = timeline.legs[k].night ? 'night' : modes[k];
-                if (m === 'plane' || (m === 'car' && mode !== 'plane')) mode = m;
+                const m = isPlainNight(timeline.legs[k]) ? 'night' : modes[k];
+                if (BREAK_RANK.indexOf(m) > BREAK_RANK.indexOf(mode)) mode = m;
             }
             breaks.push({ d: d0, mode });
         }
