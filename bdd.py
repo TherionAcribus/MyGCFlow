@@ -317,14 +317,11 @@ def uploadBdd(file_path, Geocache, db, status: Optional[TaskStatus] = None):
     loading_state.reset()
     _update_progress(status, 0, _("Lecture du fichier GPX..."))
 
-    # Assurez-vous que la table existe
-    db.create_all()
-    logger.info('DB schema check: ensuring columns and indexes...')
-    try:
-        ensure_geocache_columns(db)
-        ensure_geocache_indexes(db)
-    except Exception as e:
-        logger.warning("Warning while ensuring schema: %s", e)
+    # Ni create_all ni vérification de colonnes/index ici : le schéma est
+    # garanti par les migrations au démarrage de l'application — l'ancienne
+    # machinerie ensure_geocache_columns/indexes leur faisait double emploi
+    # à chaque import et recréerait les index morts retirés par la
+    # migration v47.
 
     # --- Étape 1 : valider l'en-tête, compter les waypoints, puis construire
     # les objets en mémoire ---
@@ -860,72 +857,6 @@ def create_geojson(query, Geocache, status: Optional[TaskStatus] = None, persist
 # TODO : C'est Pas terrible de récupérer infos depuis GeoJSON. Ce serait plus logique de les récupérer depuis la BDD
 def get_metadata_from_geojson(features):
     return build_metadata_from_features(features)
-
-
-def ensure_geocache_columns(db):
-    """Ajoute les colonnes manquantes dans la table geocache (SQLite)."""
-    from sqlalchemy import text
-    conn = db.engine.connect()
-    try:
-        res = conn.execute(text("PRAGMA table_info(geocache);"))
-        cols = {row[1] for row in res}
-        logger.debug("Existing columns: %s", sorted(list(cols)))
-        wanted = {
-            'gc_code': "ALTER TABLE geocache ADD COLUMN gc_code VARCHAR(255)",
-            'cache_name': "ALTER TABLE geocache ADD COLUMN cache_name VARCHAR(255)",
-            'time_find': "ALTER TABLE geocache ADD COLUMN time_find VARCHAR(16)",
-            'found': "ALTER TABLE geocache ADD COLUMN found BOOLEAN DEFAULT 0",
-            'published_date': "ALTER TABLE geocache ADD COLUMN published_date DATETIME",
-            'country': "ALTER TABLE geocache ADD COLUMN country VARCHAR(100)",
-            'state': "ALTER TABLE geocache ADD COLUMN state VARCHAR(100)",
-            'owner': "ALTER TABLE geocache ADD COLUMN owner VARCHAR(255)",
-            'placed_by': "ALTER TABLE geocache ADD COLUMN placed_by VARCHAR(255)",
-            'attributes': "ALTER TABLE geocache ADD COLUMN attributes TEXT"
-        }
-        for col, stmt in wanted.items():
-            if col not in cols:
-                try:
-                    logger.info("Adding missing column: %s", col)
-                    conn.execute(text(stmt))
-                    # SQLAlchemy 2 : sans commit, la fermeture de la connexion
-                    # annule la transaction et l'ALTER TABLE est perdu.
-                    conn.commit()
-                except Exception as e:
-                    logger.warning("Could not add column %s: %s", col, e)
-    finally:
-        conn.close()
-
-
-def ensure_geocache_indexes(db):
-    """Crée les index manquants sur la table geocache (SQLite)."""
-    from sqlalchemy import text
-    conn = db.engine.connect()
-    try:
-        # Récupérer la liste des index existants
-        res = conn.execute(text("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='geocache';"))
-        existing_indexes = {row[0] for row in res}
-        logger.debug("Existing indexes: %s", sorted(list(existing_indexes)))
-        
-        # Index à créer (nom -> statement SQL)
-        wanted_indexes = {
-            'ix_geocache_date_find': "CREATE INDEX IF NOT EXISTS ix_geocache_date_find ON geocache (date_find)",
-            'ix_geocache_published_date': "CREATE INDEX IF NOT EXISTS ix_geocache_published_date ON geocache (published_date)",
-            'ix_geocache_type_date': "CREATE INDEX IF NOT EXISTS ix_geocache_type_date ON geocache (cache_type, date_find)",
-            'ix_geocache_country_state': "CREATE INDEX IF NOT EXISTS ix_geocache_country_state ON geocache (country, state)",
-        }
-        
-        for idx_name, stmt in wanted_indexes.items():
-            if idx_name not in existing_indexes:
-                try:
-                    logger.info("Creating index: %s", idx_name)
-                    conn.execute(text(stmt))
-                    conn.commit()
-                except Exception as e:
-                    logger.warning("Could not create index %s: %s", idx_name, e)
-            else:
-                logger.debug("Index %s already exists", idx_name)
-    finally:
-        conn.close()
 
 
 def build_country_state_tree(db, Geocache):

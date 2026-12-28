@@ -247,7 +247,21 @@ MIGRATIONS = [
 La version du schéma est stockée dans la base (`PRAGMA user_version`). Au
 démarrage, les migrations manquantes sont appliquées dans l'ordre, après une
 copie de sauvegarde `geocaching.db.v<ancienne version>.bak`. Ne jamais modifier
-une migration déjà publiée.
+une migration déjà publiée — pas même ses dépendances : une migration doit
+rester rejouable à l'identique (la v1 déléguait aux helpers
+`ensure_geocache_*` de bdd.py et a été rendue autonome quand ils ont été
+retirés, à comportement strictement inchangé).
+
+Un `DEFAULT` SQL dans une migration doit se retrouver en `server_default`
+du modèle : sinon une base neuve (`create_all`) diverge d'une base migrée
+de l'époque — les valeurs ne seraient remplies par la base que chez une
+partie des utilisateurs. Le test
+`test_fresh_schema_defaults_match_migration_era` vérifie l'inventaire exact
+des `DEFAULT` du schéma neuf. Le schéma n'est jamais retouché ailleurs
+qu'au démarrage : l'import GPX ne rappelle ni `create_all` ni de helpers de
+colonnes/index (machinerie d'avant le versionnement, retirée — elle
+recréerait les index morts `ix_geocache_type_date` et
+`ix_geocache_published_date` supprimés par la migration v47).
 
 La sauvegarde n'est faite que si la base contient des données utilisateur —
 toutes les tables sont inspectées, pas seulement `geocache` : « Vider la

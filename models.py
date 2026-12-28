@@ -9,7 +9,7 @@ class Geocache(db.Model):
     cache_name = db.Column(db.String(255))
     date_find = db.Column(db.DateTime)
     time_find = db.Column(db.String(16))
-    found = db.Column(db.Boolean, default=False)
+    found = db.Column(db.Boolean, default=False, server_default=db.text('0'))
     published_date = db.Column(db.DateTime)
     cache_type = db.Column(db.String(50))
     terrain = db.Column(db.Float)
@@ -21,10 +21,14 @@ class Geocache(db.Model):
     placed_by = db.Column(db.String(255))
     attributes = db.Column(db.Text)
 
+    # ix_geocache_gc_code : les recherches par code (statistiques du
+    # propriétaire, Mes poses, visites GPS, DNF, rattachements Labs)
+    # balayaient toute la table — migration v47. Les index sur
+    # published_date et (cache_type, date_find), retirés par la même
+    # migration, ne servaient plus : le filtrage est intégralement client.
     __table_args__ = (
         db.Index('ix_geocache_date_find', 'date_find'),
-        db.Index('ix_geocache_published_date', 'published_date'),
-        db.Index('ix_geocache_type_date', 'cache_type', 'date_find'),
+        db.Index('ix_geocache_gc_code', 'gc_code'),
         db.Index('ix_geocache_country_state', 'country', 'state'),
     )
 
@@ -40,7 +44,7 @@ class LabCollection(db.Model):
     uid = db.Column(db.String(64), unique=True, nullable=False)
     account_label = db.Column(db.String(255))
     # Révision incrémentée à chaque mutation : contrôle optimiste du commit.
-    revision = db.Column(db.Integer, nullable=False, default=0)
+    revision = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
     last_import_at = db.Column(db.DateTime)
     last_exported_at = db.Column(db.DateTime)
     last_coverage = db.Column(db.String(16))
@@ -102,7 +106,7 @@ class LabDiscovery(db.Model):
     adventure_image_url = db.Column(db.String(512))
     source_format = db.Column(db.String(32))
     source_record_key = db.Column(db.String(128))
-    is_archived = db.Column(db.Boolean, default=False)
+    is_archived = db.Column(db.Boolean, default=False, server_default=db.text('0'))
     imported_at = db.Column(db.DateTime)
     updated_at = db.Column(db.DateTime)
 
@@ -163,7 +167,7 @@ class LogCollection(db.Model):
     account_user_id = db.Column(db.Integer)
     account_username = db.Column(db.String(255))
     # Incrémentée à chaque import ou suppression : contrôle optimiste du commit.
-    revision = db.Column(db.Integer, nullable=False, default=0)
+    revision = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
     last_import_at = db.Column(db.DateTime)
     last_import_summary = db.Column(db.Text)
     # Instant `exported_at` jusqu'auquel les DNF du compte sont connus :
@@ -306,8 +310,8 @@ class Parcours(db.Model):
     date_start = db.Column(db.Date, nullable=False)
     date_end = db.Column(db.Date, nullable=False)
     # Sources retenues en plus des trouvailles.
-    include_labs = db.Column(db.Boolean, nullable=False, default=True)
-    include_dnf = db.Column(db.Boolean, nullable=False, default=True)
+    include_labs = db.Column(db.Boolean, nullable=False, default=True, server_default=db.text('1'))
+    include_dnf = db.Column(db.Boolean, nullable=False, default=True, server_default=db.text('1'))
     # Mode des trajets courts (`walk` par défaut, ou `bike`) : un parcours se
     # fait entièrement à pied ou à vélo, la voiture pour les longs trajets.
     soft_mode = db.Column(db.String(8), nullable=False, default='walk', server_default='walk')
@@ -348,7 +352,7 @@ class ParcoursOverride(db.Model):
     rank = db.Column(db.Integer)
     pinned_time = db.Column(db.String(5))      # « HH:MM », heure locale
     day = db.Column(db.Date)                   # journée corrigée
-    excluded = db.Column(db.Boolean, nullable=False, default=False)
+    excluded = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text('0'))
     # Mode du trajet vers l'étape suivante (lot 6) : walk, bike, car, straight.
     leg_mode = db.Column(db.String(8))
     # Durée de visite imposée (minutes) ; null : durée estimée selon le type.
@@ -398,10 +402,12 @@ class ParcoursPlace(db.Model):
     time = db.Column(db.String(5))             # « HH:MM » : heure sûre du lieu
     # Rôle d'une base : « both » (départ et retour), « start » (départ seul)
     # ou « end » (retour seul) — partir d'un hôtel, dormir au camping.
-    role = db.Column(db.String(8), nullable=False, default='both')
+    # server_default comme les ALTER des migrations v17/v18 : une base neuve
+    # (create_all) doit offrir le même schéma qu'une base migrée.
+    role = db.Column(db.String(8), nullable=False, default='both', server_default='both')
     # Catégorie d'affichage (parking, repas, hébergement…) : icône dans la
     # liste et sur la carte ; le comportement reste celui du `kind`.
-    category = db.Column(db.String(16), nullable=False, default='other')
+    category = db.Column(db.String(16), nullable=False, default='other', server_default='other')
     # Icône Tabler libre (« ti-… ») pour la catégorie « custom », sinon NULL.
     icon = db.Column(db.String(48))
     # Géocache ajoutée à la main (`kind` « cache », absente des données
@@ -446,9 +452,11 @@ class ParcoursPhoto(db.Model):
     created_at = db.Column(db.DateTime)
     # Affichage dans la lecture (lot 8) : masquée (reste un indice), légende,
     # cadrage (proportions, point focal en %, zoom en %). Null : défaut.
-    hidden = db.Column(db.Boolean, nullable=False, default=False)
+    # server_default comme les ALTER des migrations v15/v24 : une base
+    # neuve (create_all) doit offrir le même schéma qu'une base migrée.
+    hidden = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text('0'))
     # Favorite : orne les cartons, passe en premier au-delà du plafond.
-    favorite = db.Column(db.Boolean, nullable=False, default=False)
+    favorite = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text('0'))
     caption = db.Column(db.String(200))
     aspect = db.Column(db.String(8))
     focus_x = db.Column(db.Integer)
@@ -496,7 +504,7 @@ class ParcoursCamera(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     parcours_id = db.Column(db.Integer, db.ForeignKey('parcours.id'), nullable=False)
     camera = db.Column(db.String(200), nullable=False)
-    offset_minutes = db.Column(db.Integer, nullable=False, default=0)
+    offset_minutes = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
 
     __table_args__ = (
         db.UniqueConstraint('parcours_id', 'camera', name='uq_parcours_camera'),
@@ -514,8 +522,8 @@ class ParcoursPlanned(db.Model):
     parcours_id = db.Column(db.Integer, db.ForeignKey('parcours.id'), nullable=False)
     name = db.Column(db.String(255))
     segments = db.Column(db.Text, nullable=False)
-    point_count = db.Column(db.Integer, nullable=False, default=0)
-    source_point_count = db.Column(db.Integer, nullable=False, default=0)
+    point_count = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
+    source_point_count = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
     length_m = db.Column(db.Float)
     ascent_m = db.Column(db.Float)
     created_at = db.Column(db.DateTime)
@@ -533,8 +541,8 @@ class ParcoursTrack(db.Model):
     parcours_id = db.Column(db.Integer, db.ForeignKey('parcours.id'), nullable=False)
     name = db.Column(db.String(255))
     segments = db.Column(db.Text, nullable=False)
-    point_count = db.Column(db.Integer, nullable=False, default=0)
-    source_point_count = db.Column(db.Integer, nullable=False, default=0)
+    point_count = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
+    source_point_count = db.Column(db.Integer, nullable=False, default=0, server_default=db.text('0'))
     start_utc = db.Column(db.DateTime)
     end_utc = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime)

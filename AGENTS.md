@@ -1856,6 +1856,21 @@ premières versions pour une base de 30 Mo). Seuls les fichiers exactement
 nommés `<base>.v<N>.bak` sont reconnus et éligibles à la purge.
 Workflow des migrations : docs/distribution.md.
 
+Règles associées (migration v47 et test de garde) : `geocache.gc_code` est
+indexé — toute recherche par code balayait la table (~10× plus lent mesuré
+sur 24 000 caches). `ix_geocache_type_date` et `ix_geocache_published_date`,
+morts depuis le filtrage 100 % client, sont supprimés : ne pas les réintroduire
+— aucune requête serveur ne filtre ni ne trie sur `cache_type` ou
+`published_date`. **Un `DEFAULT` SQL dans une migration impose le
+`server_default` du modèle** (sinon bases neuves et migrées divergent ;
+`test_fresh_schema_defaults_match_migration_era` impose l'inventaire exact).
+Le schéma n'est retouché qu'au démarrage — l'import GPX ne rappelle ni
+`create_all` ni de helpers de schéma (l'ancienne machinerie
+`ensure_geocache_*` de bdd.py, supprimée, recréerait les index morts ;
+la migration v1, qui la déléguait, en est devenue autonome à comportement
+identique — une migration publiée reste rejouable quand ses dépendances
+disparaissent).
+
 ## Traductions
 
 Source en français (`msgid`), anglais et allemand en `msgstr` — et dans le

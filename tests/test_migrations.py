@@ -587,6 +587,77 @@ class SchemaMigrationTests(unittest.TestCase):
         self.assertLessEqual(len(backups), migrations.BACKUP_KEEP_COUNT)
         self.assertTrue(os.path.exists(self.db_path + f'.v{version}.bak'))
 
+    def _indexes(self, table='geocache'):
+        with self._connect() as conn:
+            return {row[1] for row in conn.execute(f"PRAGMA index_list({table})")}
+
+    def test_geocache_gains_gc_code_index_and_loses_dead_ones(self):
+        # Base v46 : pas d'index sur gc_code — les recherches par code
+        # balayaient la table — et les deux index du filtrage serveur,
+        # morts depuis que celui-ci est intégralement client, y traînent.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute("DROP INDEX IF EXISTS ix_geocache_gc_code")
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_geocache_type_date "
+                         "ON geocache (cache_type, date_find)")
+            conn.execute("CREATE INDEX IF NOT EXISTS ix_geocache_published_date "
+                         "ON geocache (published_date)")
+            conn.execute("PRAGMA user_version = 46")
+        self.assertNotIn('ix_geocache_gc_code', self._indexes())
+
+        app = self._create_app()
+
+        indexes = self._indexes()
+        self.assertIn('ix_geocache_gc_code', indexes)
+        self.assertNotIn('ix_geocache_type_date', indexes)
+        self.assertNotIn('ix_geocache_published_date', indexes)
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
+        # Idempotent : rejouer la migration ne casse rien.
+        with app.app_context():
+            migrations._v47_index_gc_code_et_retrait_index_morts(db)
+            migrations._v47_index_gc_code_et_retrait_index_morts(db)
+        self.assertIn('ix_geocache_gc_code', self._indexes())
+
+    def test_fresh_schema_defaults_match_migration_era(self):
+        # Chaque DEFAULT SQL posé par une migration se retrouve en
+        # server_default du modèle : une base neuve (create_all) offre le
+        # même schéma qu'une base migrée de l'époque. L'inventaire est exact
+        # dans les deux sens — ajouter un DEFAULT à une migration sans
+        # aligner le modèle (ou retirer l'un de ceux-ci) fait échouer le
+        # test. Dérives connues et acceptées, sans effet sous SQLite :
+        # parcours_camera.camera en VARCHAR(120) chez les migrées contre
+        # VARCHAR(200) en neuf, et notnull des clés INTEGER PRIMARY KEY
+        # (artefact de pragma, l'alias rowid est de toute façon non nul).
+        self._create_app()
+        with self._connect() as conn:
+            defaults = {}
+            for (table,) in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"):
+                for row in conn.execute(f"PRAGMA table_info({table})"):
+                    if row[4] is not None:
+                        defaults[f"{table}.{row[1]}"] = row[4]
+
+        self.assertEqual(defaults, {
+            'geocache.found': '0',
+            'lab_collection.revision': '0',
+            'lab_discovery.is_archived': '0',
+            'log_collection.revision': '0',
+            'parcours.include_labs': '1',
+            'parcours.include_dnf': '1',
+            'parcours.soft_mode': "'walk'",
+            'parcours_camera.offset_minutes': '0',
+            'parcours_override.excluded': '0',
+            'parcours_photo.hidden': '0',
+            'parcours_photo.favorite': '0',
+            'parcours_place.role': "'both'",
+            'parcours_place.category': "'other'",
+            'parcours_planned.point_count': '0',
+            'parcours_planned.source_point_count': '0',
+            'parcours_track.point_count': '0',
+            'parcours_track.source_point_count': '0',
+        })
+
 
 if __name__ == '__main__':
     unittest.main()

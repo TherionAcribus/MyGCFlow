@@ -38,9 +38,41 @@ class NewerSchemaError(RuntimeError):
 def _v1_colonnes_et_index(db):
     # Rattrape toutes les bases antérieures au versionnement : colonnes
     # ajoutées au fil des versions et index de filtrage. Idempotent.
-    from bdd import ensure_geocache_columns, ensure_geocache_indexes
-    ensure_geocache_columns(db)
-    ensure_geocache_indexes(db)
+    # Recopie exacte des anciens ensure_geocache_columns/indexes de bdd.py —
+    # cette migration leur déléguait, et leur retrait (double emploi avec le
+    # versionnement) ne doit pas la casser : une migration publiée reste
+    # rejouable à l'identique. Les index ix_geocache_published_date et
+    # ix_geocache_type_date, créés ici fidèlement, sont retirés par la
+    # migration v47 — inutiles depuis que le filtrage est côté client.
+    from sqlalchemy import text
+    columns = {
+        'gc_code': "ALTER TABLE geocache ADD COLUMN gc_code VARCHAR(255)",
+        'cache_name': "ALTER TABLE geocache ADD COLUMN cache_name VARCHAR(255)",
+        'time_find': "ALTER TABLE geocache ADD COLUMN time_find VARCHAR(16)",
+        'found': "ALTER TABLE geocache ADD COLUMN found BOOLEAN DEFAULT 0",
+        'published_date': "ALTER TABLE geocache ADD COLUMN published_date DATETIME",
+        'country': "ALTER TABLE geocache ADD COLUMN country VARCHAR(100)",
+        'state': "ALTER TABLE geocache ADD COLUMN state VARCHAR(100)",
+        'owner': "ALTER TABLE geocache ADD COLUMN owner VARCHAR(255)",
+        'placed_by': "ALTER TABLE geocache ADD COLUMN placed_by VARCHAR(255)",
+        'attributes': "ALTER TABLE geocache ADD COLUMN attributes TEXT",
+    }
+    indexes = {
+        'ix_geocache_date_find': "CREATE INDEX IF NOT EXISTS ix_geocache_date_find ON geocache (date_find)",
+        'ix_geocache_published_date': "CREATE INDEX IF NOT EXISTS ix_geocache_published_date ON geocache (published_date)",
+        'ix_geocache_type_date': "CREATE INDEX IF NOT EXISTS ix_geocache_type_date ON geocache (cache_type, date_find)",
+        'ix_geocache_country_state': "CREATE INDEX IF NOT EXISTS ix_geocache_country_state ON geocache (country, state)",
+    }
+    with db.engine.begin() as conn:
+        existing = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(geocache)")}
+        for col, stmt in columns.items():
+            if col not in existing:
+                conn.exec_driver_sql(stmt)
+        present = {row[0] for row in conn.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='geocache'")}
+        for idx_name, stmt in indexes.items():
+            if idx_name not in present:
+                conn.exec_driver_sql(stmt)
 
 
 def _v2_tables_lab(db):
@@ -748,6 +780,22 @@ def _v46_table_meta(db):
         )
 
 
+def _v47_index_gc_code_et_retrait_index_morts(db):
+    # ix_geocache_gc_code : une quinzaine de requêtes cherchent les caches
+    # par code (statistiques du propriétaire, Mes poses, visites GPS, DNF,
+    # rattachements Labs) — chacune balayait toute la table (mesuré sur une
+    # base de 24 000 caches : 9,7 ms → 1,0 ms par lot de 900 codes). Les
+    # deux index retirés ne servaient plus : le filtrage est intégralement
+    # côté client, published_date ne connaît qu'un comptage de diagnostic à
+    # la fin de l'import et aucune requête ne filtre ni ne trie sur
+    # cache_type. Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE INDEX IF NOT EXISTS ix_geocache_gc_code ON geocache (gc_code)")
+        conn.exec_driver_sql("DROP INDEX IF EXISTS ix_geocache_type_date")
+        conn.exec_driver_sql("DROP INDEX IF EXISTS ix_geocache_published_date")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -795,6 +843,7 @@ MIGRATIONS = [
     (44, _v44_plages_de_bases_parcours),
     (45, _v45_empreinte_source_photos),
     (46, _v46_table_meta),
+    (47, _v47_index_gc_code_et_retrait_index_morts),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]
