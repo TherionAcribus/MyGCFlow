@@ -2108,6 +2108,10 @@ const stopsPanel = createStopsPanel({
     // pendant la boucle et en 'error' pour les trajets restés non calculés
     // après un échec du fournisseur.
     routeLegState: (key) => visibleRouteLegState(key),
+    // Distance hors chemin (km) du trajet calculé — les raccords en ligne
+    // droite à ses deux étapes ; 0 sans itinéraire (non calculé, pas de
+    // route, trace ou tracé prévu, ligne droite).
+    routeLegOffKm: (key) => routing.effects().hints.get(key)?.offKm || 0,
     routeBusy: () => routing.state().state === 'loading',
     recomputeLegRoute: (key) => routing.recomputeLeg(key),
     // Étapes sélectionnées dans la liste : halo sur le plan.

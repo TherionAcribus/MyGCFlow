@@ -3000,11 +3000,18 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 - OSRM est appelé avec `continue_straight=false` : le profil voiture
   interdit sinon le demi-tour aux étapes, et le trajet qui repart d'une
   cache faisait une boucle pour revenir ;
-- openrouteservice cherche le chemin le plus proche de chaque étape dans
-  un rayon de 350 m par défaut : au-delà (cache dans les bois), erreur 2010
-  et trajet en ligne droite. On envoie `radiuses` (`ORS_SNAP_RADIUS_M` :
-  1 km à pied et à vélo, 3 km en voiture) ; un serveur qui le refuse
-  (erreurs 2003/2004) est retenu (`_ors_radius_refused`) et redemandé sans ;
+- les deux fournisseurs reçoivent `radiuses` (`SNAP_RADIUS_M` : 1 km à
+  pied et à vélo, 3 km en voiture), rayon de recherche du chemin le plus
+  proche de chaque étape. openrouteservice le borne à 350 m par défaut —
+  au-delà (cache dans les bois), erreur 2010 et trajet en ligne droite ;
+  un serveur qui refuse le paramètre (erreurs 2003/2004) est retenu
+  (`_ors_radius_refused`) et redemandé sans. OSRM, lui, cherche sans
+  limite par défaut : une cache sur une île était « calculée », rattachée
+  à une route du continent — un verdict différent d'openrouteservice pour
+  la même cache. Au-delà du rayon, les deux disent « pas de route » de la
+  même façon : le NoSegment d'OSRM nomme le point hors réseau (« ... for
+  coordinate n »), exploité comme l'erreur 2010 (`_UnroutablePoint`,
+  pas de dichotomie) ;
 - **sentiers de randonnée** (case de la carte, `foot_profile: hiking`,
   `walking` par défaut) : les trajets à pied passent en `foot-hiking` chez
   openrouteservice, profil interne `hike` — aussi la clé du cache, les deux
@@ -3167,7 +3174,10 @@ prolongé en ligne droite jusqu'à ses deux étapes (au-delà de 3 m,
 distance, et sa durée est comptée à pied (`walkKmh`), quel que soit le
 mode : en voiture, c'est la marche de la route à la cache. Le raccord est
 fait par la page : le cache du serveur garde l'itinéraire brut, et les
-itinéraires déjà gardés en profitent. Relevé : `routing.pathEnds` de
+itinéraires déjà gardés en profitent. Au-delà de 100 m de raccords
+(`OFFROAD_MIN_KM`), la ligne du trajet l'affiche — « dont 800 m hors
+chemin » : la part du « calculé » qui est une ligne droite à travers
+bois ou bord d'eau. Relevé : `routing.pathEnds` de
 `getParcoursSnapshot()` (« from>to » → [début, fin]).
 
 **Plan au repos** (`renderLayer` de parcours_plan.mjs) : la ligne du plan

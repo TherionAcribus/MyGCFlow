@@ -349,6 +349,10 @@ export function routeEffects(runs, cache, opts = RECONSTRUCT_DEFAULTS) {
             minutes: minutes + (mode === 'car' ? opts.parkMin : 0) + (offKm / opts.walkKmh) * 60,
             km: km + offKm,
             mode,
+            // Bouts hors chemin raccordés aux deux étapes (comptés dans la
+            // distance et la durée, à pied quel que soit le mode) : la
+            // ligne du trajet les affiche au-delà d'un seuil.
+            offKm,
         });
         paths.set(key, path);
     }

@@ -15,11 +15,13 @@
 // injectés — pas d'import de parcours_data.js.
 import { showConfirmation, t } from './notifications.js';
 import {
+    OFFROAD_MIN_KM,
     categoryOptionLabel,
     dayDiagnosticParts,
     durationText,
     formatDay,
     formatKm,
+    formatOffRoad,
     gcCacheLink,
     reasonLabel,
     stopCategoryIcon,
@@ -2683,6 +2685,10 @@ export function createStopsPanel(deps) {
         // calculé, pas de route, en attente/en cours, erreur. Ni trace GPS,
         // ni tracé prévu, ni ligne droite voulue.
         const routeState = path || onPlanned ? null : (deps.routeLegState?.(pairKey) || null);
+        // Bouts hors chemin du trajet calculé (raccords en ligne droite aux
+        // étapes, déjà comptés dans la distance et la durée à pied) : 0 sans
+        // itinéraire — trace, tracé prévu, pas de route, ligne droite voulue.
+        const offKm = deps.routeLegOffKm?.(pairKey) || 0;
         // Sur un tracé prévu, l'automatique est le mode doux (randonnée).
         const auto = path ? travelModeOf({ ...travel, forced: null }, minutes, softMode)
             : onPlanned ? softMode
@@ -2717,6 +2723,9 @@ export function createStopsPanel(deps) {
         if (style.trail_color_by === 'mode') icon.style.color = trailColorFor(style, 0, mode);
         const parts = [legModeLabel(mode), formatKm(km)];
         if (Number.isFinite(minutes)) parts.push(legDurationText(minutes));
+        // « dont 800 m hors chemin » : la part du « calculé » qui est un
+        // raccord à travers bois ou bord d'eau — le reste suit les chemins.
+        if (offKm >= OFFROAD_MIN_KM) parts.push(t('dont ${d} hors chemin', { d: formatOffRoad(offKm) }));
         if (path) parts.push(t('trace GPS'));
         else if (onPlanned) parts.push(t('tracé prévu'));
         else if (via) {

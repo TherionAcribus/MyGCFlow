@@ -48,9 +48,20 @@ test.beforeAll(async () => {
     });
     const respond = () => {
       const fmt = (p) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
+      // Le vrai service applique `radiuses` : un point plus loin du chemin
+      // que le rayon est hors réseau, et NoSegment le nomme (« ... for
+      // coordinate n »). Ici la distance de rattachement est snapLat,
+      // uniforme — en degrés de latitude, ~111,32 km le degré.
+      const radiuses = (new URL(req.url, 'http://x').searchParams.get('radiuses') || '').split(';').map(Number);
+      const badIndex = radiuses.length === points.length && snapLat > 0
+        ? radiuses.findIndex((r) => snapLat * 111320 > r) : -1;
       const noRoute = !!noRoutePair && points.slice(1).some((_, i) => fmt(points[i]) === noRoutePair[0] && fmt(points[i + 1]) === noRoutePair[1]);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(noRoute ? { code: 'NoRoute' } : { code: 'Ok', routes: [{ legs }] }));
+      if (badIndex >= 0) {
+        res.end(JSON.stringify({ code: 'NoSegment', message: `Could not find a matching segment for coordinate ${badIndex}` }));
+      } else {
+        res.end(JSON.stringify(noRoute ? { code: 'NoRoute' } : { code: 'Ok', routes: [{ legs }] }));
+      }
     };
     if (delayMs > 0) setTimeout(respond, delayMs); else respond();
   });
@@ -393,6 +404,11 @@ test('étapes hors sentier : le trait rejoint chaque cache, sentiers de randonn�
     // Les bouts hors sentier se font à pied : le trajet dure plus que les
     // 30 min du service.
     expect((await snapshot(page)).days[0].times[1]).not.toBe('09:40');
+    // Et ils sont affichés dans la ligne du trajet : ~220 m à chaque bout,
+    // soit ~440 m hors chemin au total (seuil d'affichage : 100 m).
+    const legRows = page.locator('.parcours-leg');
+    await expect(legRows.first()).toContainText(/dont \d+ m hors chemin/);
+    await expect(legRows.nth(1)).toContainText(/dont \d+ m hors chemin/);
 
     // FOSSGIS n'a qu'un profil piéton : la case est grisée ; avec
     // openrouteservice, elle est enregistrée dans la préférence (sans clé,
@@ -409,6 +425,30 @@ test('étapes hors sentier : le trait rejoint chaque cache, sentiers de randonn�
     expect(errors).toEqual([]);
   } finally {
     // Itinéraires décalés gardés dans le cache partagé du runtime : oubliés.
+    snapLat = 0;
+    await request.delete('/api/parcours/routes/cache');
+  }
+});
+
+test('étapes au-delà du rayon de rattachement : pas de route, comme openrouteservice', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await enableRouting(request);
+  // Le faux service rattache chaque étape à un chemin ~2,2 km au nord :
+  // au-delà du rayon d'1 km à pied, aucun point n'est routable — le même
+  // verdict qu'openrouteservice pour une cache en mer ou sur une île,
+  // là où le rattachement illimité « calculait » un trajet irreel.
+  // Le cache partagé du runtime garde des itinéraires de ces trajets
+  // (snapLat 0 des tests précédents) : oubliés pour forcer le calcul.
+  await request.delete('/api/parcours/routes/cache');
+  snapLat = 0.02;
+  try {
+    const state = await openRouted(page);
+    expect(state.routing.routed).toBe(0);
+    await expect(page.locator('.parcours-leg[data-route-state="no-route"]')).toHaveCount(3);
+    // Pas d'erreur : le verdict est propre, la ligne droite reste.
+    await expect(page.locator('#parcoursRoutingStatus')).not.toContainText('erreur');
+    expect(errors).toEqual([]);
+  } finally {
     snapLat = 0;
     await request.delete('/api/parcours/routes/cache');
   }

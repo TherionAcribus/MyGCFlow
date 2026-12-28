@@ -105,12 +105,16 @@ _OSRM_PROFILES = {'foot': 'foot', 'bike': 'bike', 'car': 'car'}
 # (`foot_profile: hiking`). Gardé sous son nom dans le cache : les deux
 # variantes d'un même trajet ne s'écrasent pas.
 _ORS_PROFILES = {'foot': 'foot-walking', 'hike': 'foot-hiking', 'bike': 'cycling-regular', 'car': 'driving-car'}
-# Rayon de recherche du chemin le plus proche de chaque étape, chez
-# openrouteservice (défaut du service : 350 m). Une cache dans les bois à
-# 400 m du premier sentier faisait échouer tout le trajet (erreur 2010) :
-# il passait en ligne droite. Au-delà de ce rayon, la ligne droite reste
-# le bon verdict (île, mer). OSRM, lui, cherche sans limite.
-ORS_SNAP_RADIUS_M = {'foot': 1000, 'hike': 1000, 'bike': 1000, 'car': 3000}
+# Rayon de recherche du chemin le plus proche de chaque étape, envoyé aux
+# deux fournisseurs (`radiuses`). Chez openrouteservice, le défaut du
+# service est 350 m : une cache dans les bois à 400 m du premier sentier
+# faisait échouer tout le trajet (erreur 2010), il passait en ligne droite.
+# Chez OSRM, le défaut est illimité : une cache sur une île était
+# « calculée », rattachée à une route du continent — un verdict différent
+# d'openrouteservice pour la même cache. Au-delà de ce rayon, la ligne
+# droite reste le bon verdict (île, mer) : les deux services disent alors
+# « pas de route » de la même façon.
+SNAP_RADIUS_M = {'foot': 1000, 'hike': 1000, 'bike': 1000, 'car': 3000}
 # Serveurs openrouteservice qui ont refusé `radiuses` (limite de leur
 # configuration, erreurs 2003/2004) : redemandés sans, au défaut du service.
 _ors_radius_refused: set[str] = set()
@@ -172,6 +176,11 @@ class _UnroutablePoint(Exception):
 # radius of 3000.0 meters of specified coordinate 1: 6.12 45.91. » — l'entier
 # est le rang du point fautif dans les coordonnées de la requête.
 _ORS_UNROUTABLE_RE = re.compile(r'coordinate\s+(\d+)\s*:')
+# NoSegment d'OSRM : « Could not find a matching segment for coordinate 2 »
+# — le rang du point qu'aucun chemin ne rejoint dans le rayon demandé, dans
+# les coordonnées de la requête (service route : tous les points y sont,
+# dans l'ordre).
+_OSRM_UNROUTABLE_RE = re.compile(r'coordinate\s+(\d+)')
 
 
 def _throttle(provider: str) -> None:
@@ -217,7 +226,12 @@ def route_osrm(base_url: str, profile: str, points: list) -> list:
     # continue_straight=false : demi-tour permis à chaque étape. Le profil
     # voiture l'interdit par défaut — arrivé à une cache par la route, le
     # trajet suivant devait repartir droit devant et revenir par une boucle.
-    params = {'overview': 'false', 'steps': 'true', 'geometries': 'geojson', 'continue_straight': 'false'}
+    # radiuses : même limite de rattachement qu'openrouteservice — sans
+    # elle (défaut illimité), une étape en mer ou sur une île est rattachée
+    # à n'importe quel chemin, loin de la réalité du terrain.
+    params = {'overview': 'false', 'steps': 'true', 'geometries': 'geojson',
+              'continue_straight': 'false',
+              'radiuses': ';'.join([str(SNAP_RADIUS_M[profile])] * len(points))}
     try:
         response = requests.get(url, params=params,
                                 headers={'User-Agent': USER_AGENT}, timeout=REQUEST_TIMEOUT_S)
@@ -230,6 +244,16 @@ def route_osrm(base_url: str, profile: str, points: list) -> list:
     except ValueError:
         raise RoutingError('unavailable', f'HTTP {response.status_code}')
     code = body.get('code')
+    if code == 'NoSegment':
+        # Le message nomme le point hors de tout chemin (« ... for
+        # coordinate 1 ») : comme l'erreur 2010 d'openrouteservice, c'est
+        # un verdict exploitable sans dichotomie, pas une panne — levé en
+        # _UnroutablePoint, que le `call` de route_legs ne retente pas.
+        match = _OSRM_UNROUTABLE_RE.search(body.get('message') or '')
+        if match:
+            index = int(match.group(1))
+            if 0 <= index < len(points):
+                raise _UnroutablePoint(index)
     if code in ('NoRoute', 'NoSegment'):
         return [None] * (len(points) - 1)
     if response.status_code != 200 or code != 'Ok' or not body.get('routes'):
@@ -256,7 +280,7 @@ def route_ors(base_url: str, key: str, profile: str, points: list) -> list:
     while True:
         payload = {'coordinates': [list(p) for p in points]}
         if with_radius:
-            payload['radiuses'] = [ORS_SNAP_RADIUS_M[profile]] * len(points)
+            payload['radiuses'] = [SNAP_RADIUS_M[profile]] * len(points)
         try:
             response = requests.post(url, json=payload,
                                      headers={'Authorization': key, 'User-Agent': USER_AGENT},

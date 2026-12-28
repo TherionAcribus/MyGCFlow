@@ -2107,6 +2107,13 @@ génère un neuf. Embarqués dans l'exécutable par `resource_tree(
   lancée au démarrage par `create_app` — oublie les lignes non relues depuis
   `CACHE_PURGE_AFTER_DAYS` = 90 jours (bruit des positions intermédiaires
   de points de passage glissés).
+- Les deux fournisseurs reçoivent `radiuses` (`SNAP_RADIUS_M`), et les deux
+  nomment le point hors réseau dans leur message d'erreur — ORS 2010
+  (« ... coordinate 1: ... »), OSRM NoSegment (« ... for coordinate 1 ») :
+  `_UnroutablePoint` court-circuite la dichotomie pour les deux. Piège du
+  faux serveur e2e : il n'applique les radiuses que si `snapLat > 0` — un
+  test qui veut un NoSegment doit poser snapLat, pas simplement répondre
+  le code.
 
 ## Benchmark saut de la barre de chronologie
 

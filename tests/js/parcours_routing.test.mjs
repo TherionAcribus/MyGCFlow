@@ -95,8 +95,9 @@ test('effets : durées (stationnement compris en voiture), chemins, trajets manq
         [cacheKey('car', runs[1].keys[0]), { path: [at('C'), [5.2, 45.05], at('D')], distanceM: 26000, durationS: 1500 }],
     ]);
     const { hints, paths, states, missing } = routeEffects(runs, cache);
-    assert.deepEqual(hints.get('A>B'), { minutes: 8, km: 0.65, mode: 'walk' });
-    assert.deepEqual(hints.get('C>D'), { minutes: 25 + 5, km: 26, mode: 'car' });
+    // Les chemins simulés partent pile des étapes : rien hors chemin.
+    assert.deepEqual(hints.get('A>B'), { minutes: 8, km: 0.65, mode: 'walk', offKm: 0 });
+    assert.deepEqual(hints.get('C>D'), { minutes: 25 + 5, km: 26, mode: 'car', offKm: 0 });
     assert.equal(hints.has('B>C'), false);
     assert.deepEqual([...paths.keys()], ['A>B', 'C>D']);
     assert.equal(missing, 1);                                                   // D>E
@@ -285,6 +286,9 @@ test('points de passage : tronçons recollés, bouts raccordés aux étapes seul
     const off = anchorPath([a0, v1s, at('B')], at('A'), at('B')).offKm;
     assert.ok(Math.abs(hint.km - (0.7 + off)) < 1e-9);
     assert.ok(Math.abs(hint.minutes - (540 / 60 + off / 4.5 * 60)) < 1e-9);
+    // Le hors chemin est exposé pour la ligne du trajet (seuil d'affichage
+    // côté panneau).
+    assert.ok(Math.abs(hint.offKm - off) < 1e-9);
     assert.equal(effects.drafts.has('A>B'), false);
     // Un tronçon sans route : ligne droite au pas du mode, le reste routé.
     cache.set(cacheKey('foot', k1), { path: null });

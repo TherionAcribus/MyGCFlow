@@ -166,6 +166,36 @@ class ProviderTests(unittest.TestCase):
             pr.route_osrm('u', 'car', [A, B])
         self.assertEqual(get.call_args.kwargs['params']['continue_straight'], 'false')
 
+    def test_osrm_limits_the_snap_radius(self):
+        # Sans limite (défaut du service : illimité), une cache sur une île
+        # était rattachée à une route du continent — « calculée » là où
+        # openrouteservice dit « pas de route » au-delà du même rayon.
+        with mock.patch('requests.get', side_effect=lambda url, **kw:
+                        FakeResponse(200, osrm_ok(points_of_osrm_url(url)))) as get:
+            pr.route_osrm('u', 'foot', [A, B, C])
+            pr.route_osrm('u', 'car', [A, B])
+        self.assertEqual(get.call_args_list[0].kwargs['params']['radiuses'], '1000;1000;1000')
+        self.assertEqual(get.call_args_list[1].kwargs['params']['radiuses'], '3000;3000')
+
+    def test_osrm_nosegment_names_the_unroutable_point(self):
+        """NoSegment dont le message nomme le point hors de tout chemin
+        (« ... for coordinate 1 ») : levée de `_UnroutablePoint` avec son
+        rang dans la requête — verdict exploitable sans dichotomie, pas
+        une RoutingError."""
+        body = {'code': 'NoSegment', 'message': 'Could not find a matching segment for coordinate 1'}
+        with mock.patch('requests.get', return_value=FakeResponse(200, body)):
+            with self.assertRaises(pr._UnroutablePoint) as ctx:
+                pr.route_osrm('u', 'car', [A, B, C])
+        self.assertEqual(ctx.exception.index, 1)
+        self.assertNotIsInstance(ctx.exception, pr.RoutingError)
+        # Indice hors bornes ou absent : repli sur le verdict « pas de
+        # route » sans indice — la dichotomie reprend.
+        for bad in ({'code': 'NoSegment', 'message': 'Could not find a matching segment for coordinate 9'},
+                    {'code': 'NoSegment'},
+                    {'code': 'NoSegment', 'message': 'Could not find a matching segment for any coordinate.'}):
+            with mock.patch('requests.get', return_value=FakeResponse(200, bad)):
+                self.assertEqual(pr.route_osrm('u', 'car', [A, B, C]), [None, None])
+
     def test_ors_widens_the_snap_radius(self):
         # Défaut du service : 350 m — une cache à 400 m du premier sentier
         # faisait passer le trajet en ligne droite.
@@ -285,6 +315,33 @@ class CacheTests(_Db):
             result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
             self.assertEqual([leg['path'] is not None for leg in result['legs']],
                              [False, False, True])
+
+    def test_osrm_named_unroutable_point_skips_the_bisection(self):
+        """Le message NoSegment nomme le point hors réseau : les deux
+        trajets qui le touchent sont directement sans route et seules les
+        sous-suites de part et d'autre sont redemandées — pas de
+        dichotomie, comme l'erreur 2010 d'openrouteservice. Ici B dans
+        [A, B, C, d] : la requête initiale nomme B, la chaîne gauche [A]
+        n'a qu'un point (jamais redemandée) et la droite [C, d] est
+        routée — 2 appels."""
+        d = [6.16, 45.92]
+
+        def fake_get(url, **kwargs):
+            pts = points_of_osrm_url(url)
+            for i, point in enumerate(pts):
+                if point == list(B):
+                    return FakeResponse(200, {'code': 'NoSegment',
+                        'message': f'Could not find a matching segment for coordinate {i}'})
+            return FakeResponse(200, osrm_ok(pts))
+
+        with mock.patch('requests.get', side_effect=fake_get) as get:
+            result = pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
+            self.assertEqual([leg['path'] is not None for leg in result['legs']],
+                             [False, False, True])
+            self.assertEqual(get.call_count, 2)
+            # Le verdict est gardé : tout est relu sans nouvel appel.
+            pr.route_legs(db.session, self.CONFIG, 'car', [A, B, C, d])
+            self.assertEqual(get.call_count, 2)
 
     def test_ors_noroute_is_isolated(self):
         """Même isolation chez openrouteservice (erreur 2009/2010)."""

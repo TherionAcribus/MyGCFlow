@@ -73,6 +73,18 @@ export function formatKm(km) {
     });
 }
 
+// Écart hors chemin affiché dans la ligne d'un trajet : en deçà, le raccord
+// à la cache est la marche ordinaire d'une cache de forêt — du bruit.
+export const OFFROAD_MIN_KM = 0.1;
+
+// Distance hors chemin d'un trajet routé (raccords en ligne droite aux
+// étapes) : en mètres arrondis à la dizaine sous le kilomètre.
+export function formatOffRoad(km) {
+    const value = Math.max(0, Number(km) || 0);
+    if (value < 1) return t('${m} m', { m: Math.round(value * 100) * 10 });
+    return formatKm(value);
+}
+
 export function stopsCountText(n) {
     return n > 1 ? t('${n} étapes', { n }) : t('${n} étape', { n });
 }
