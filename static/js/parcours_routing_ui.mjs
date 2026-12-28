@@ -122,6 +122,38 @@ export function createParcoursRouting(deps) {
             ? { ...routeState } : null;
         const seq = ++routeSeq;
         activeLoop = seq;
+        if (!force && !onlyKey && runs.length >= 2) {
+            // Cache de page vide à l'ouverture : relire d'un coup le cache
+            // serveur de toutes les suites. Les journées en voiture alternent
+            // marche et voiture à chaque cache — sans cette relecture, chaque
+            // suite déjà connue coûterait tout de même un aller-retour.
+            let batch = null;
+            try {
+                batch = await deps.fetchJson('/api/parcours/routes', {
+                    method: 'POST',
+                    body: JSON.stringify({ batch: runs.map((run) => ({ profile: run.profile, waypoints: run.waypoints })) }),
+                    timeoutMs: 300_000,
+                });
+            } catch (error) {
+                // Optimisation seulement : la boucle séquentielle ci-dessous
+                // reprendra les mêmes suites.
+                console.warn('[PARCOURS] Relecture groupée du cache d’itinéraires impossible :', error);
+            }
+            if (batch && seq === routeSeq && batch.provider === config().provider
+                && Array.isArray(batch.results) && batch.results.length === runs.length) {
+                runs.forEach((run, r) => {
+                    (batch.results[r]?.legs || []).forEach((leg, i) => {
+                        if (leg) routeCache.set(cacheKey(run.profile, run.keys[i]), leg);
+                    });
+                });
+                runs = pendingRuns(runs, routeCache);
+                // Les trajets relus passent tout de suite à « calculé » dans
+                // la liste, avant les calculs réellement manquants.
+                routeEffectsNow = routeEffects(routeRunsNow, routeCache);
+                render();
+                deps.renderStops();
+            }
+        }
         const total = runs.reduce((n, run) => n + run.keys.length, 0);
         let done = 0;
         routeState = { state: 'loading', message: '', done, total };
@@ -130,6 +162,7 @@ export function createParcoursRouting(deps) {
         let failed = false;
         try {
             for (const run of runs) {
+                if (seq !== routeSeq) break;  // tuée pendant le préchargement : ne pas repartir pour un POST
                 // Seuls les trajets de la requête en vol sont « en cours » ;
                 // les suivants restent « en attente » dans la liste.
                 activeLegKeys = new Set((run.legs || []).map((leg) => leg.key).filter(Boolean));

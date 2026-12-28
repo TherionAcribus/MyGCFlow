@@ -814,6 +814,85 @@ class ApiTests(_Db):
         self.assertEqual((body['error'], body['legs']), ('key', [None]))
         self.assertTrue(body['message'])
 
+    def test_batch_reads_cache_without_calling_the_provider(self):
+        """Relecture groupée : itinéraires et verdicts « pas de route »
+        fraîchement gardés reviennent, les inconnus restent à None — sans
+        aucun appel fournisseur, même pour ces inconnus."""
+        self.config['enabled'] = True
+        d = [6.16, 45.92]
+        with mock.patch('requests.get', side_effect=lambda url, **kw:
+                        FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
+            response = self.post({'profile': 'foot', 'waypoints': [A, B, C]})
+            self.assertEqual(response.status_code, 200)
+        with mock.patch('requests.get', return_value=FakeResponse(200, {'code': 'NoRoute'})):
+            response = self.post({'profile': 'car', 'waypoints': [C, d]})
+            self.assertEqual(response.status_code, 200)
+        batch = [
+            {'profile': 'foot', 'waypoints': [A, B, C]},   # entièrement en cache
+            {'profile': 'car', 'waypoints': [C, d]},       # verdict « pas de route » frais
+            {'profile': 'foot', 'waypoints': [B, C, d]},   # B → C connu, C → d inconnu
+        ]
+        fail = AssertionError('le fournisseur ne doit pas être appelé')
+        with mock.patch('requests.get', side_effect=fail) as get, \
+                mock.patch('requests.post', side_effect=fail) as post:
+            response = self.post({'batch': batch})
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertEqual((body['success'], body['provider']), (True, 'fossgis'))
+        self.assertEqual(len(body['results']), len(batch))
+        self.assertEqual([len(entry['legs']) for entry in body['results']], [2, 1, 2])
+        self.assertTrue(all(leg['cached'] and leg['path'] for leg in body['results'][0]['legs']))
+        self.assertEqual(body['results'][1]['legs'], [{'path': None, 'cached': True}])
+        self.assertTrue(body['results'][2]['legs'][0]['cached'])
+        self.assertIsNone(body['results'][2]['legs'][1])
+        get.assert_not_called()
+        post.assert_not_called()
+
+    def test_batch_validation_refuses_the_whole_request(self):
+        self.config['enabled'] = True
+        too_many = [{'profile': 'foot', 'waypoints': [A, B]}] * (pr.MAX_BATCH_RUNS + 1)
+        for batch in (
+            {'not': 'a-list'},
+            [{'profile': 'plane', 'waypoints': [A, B]}],
+            [{'profile': 'foot', 'waypoints': [A]}],
+            too_many,
+        ):
+            response = self.post({'batch': batch})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.get_json()['error'], 'routing-invalid')
+
+    def test_batch_disabled_empty_and_hit_refresh(self):
+        # Comme la forme simple : itinéraires désactivés → 409.
+        response = self.post({'batch': [{'profile': 'foot', 'waypoints': [A, B]}]})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.get_json()['error'], 'routing-disabled')
+        self.config['enabled'] = True
+        # Une liste vide est une relecture valide.
+        body = self.post({'batch': []}).get_json()
+        self.assertEqual((body['success'], body['provider'], body['results']), (True, 'fossgis', []))
+
+        # Une ligne servie par le batch rafraîchit last_hit_at comme une
+        # lecture simple : elle ne devient pas du bruit purgable alors que le
+        # parcours la redemande.
+        with mock.patch('requests.get', side_effect=lambda url, **kw:
+                        FakeResponse(200, osrm_ok(points_of_osrm_url(url)))):
+            self.post({'profile': 'foot', 'waypoints': [A, B]})
+        row = RouteLegCache.query.filter_by(
+            provider='fossgis', profile='foot',
+            leg_key=pr.leg_key(A, B, self.config['fossgis_url'])).one()
+        row.last_hit_at = datetime.now() - timedelta(days=2)
+        db.session.commit()
+        fail = AssertionError('le fournisseur ne doit pas être appelé')
+        with mock.patch('requests.get', side_effect=fail), mock.patch('requests.post', side_effect=fail):
+            response = self.post({'batch': [{'profile': 'foot', 'waypoints': [A, B]}]})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()['results'][0]['legs'][0]['cached'])
+        db.session.expire_all()
+        row = RouteLegCache.query.filter_by(
+            provider='fossgis', profile='foot',
+            leg_key=pr.leg_key(A, B, self.config['fossgis_url'])).one()
+        self.assertGreater(row.last_hit_at, datetime.now() - timedelta(minutes=1))
+
     def test_cache_stats_and_clear(self):
         cache = '/api/parcours/routes/cache'
         self.assertEqual(self.client.get(cache).get_json()['count'], 0)

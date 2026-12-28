@@ -901,12 +901,21 @@ def compute_routes():
     """Itinéraires d'une suite de trajets de même profil : {profile,
     waypoints: [[lon, lat], ...], force?} → {legs, provider, requested,
     error, message}. Toujours 200 quand la requête est valide : un
-    fournisseur en échec laisse ses trajets à None (ligne droite)."""
+    fournisseur en échec laisse ses trajets à None (ligne droite).
+    Forme groupée {batch: [{profile, waypoints}, ...]} : relecture du cache
+    seule, jamais de calcul — la page l'utilise à l'ouverture d'un parcours."""
     data = _json_body()
     config = get_settings_manager().get_app_settings().parcours_routing
     if not config.get('enabled'):
         return jsonify({'success': False, 'error': 'routing-disabled',
                         'message': _("Les itinéraires ne sont pas activés.")}), 409
+    if 'batch' in data:
+        try:
+            result = parcours_routing.route_legs_batch(db.session, config, data.get('batch'))
+        except parcours_routing.RoutingError as exc:
+            db.session.rollback()
+            return jsonify({'success': False, 'error': 'routing-invalid', 'message': _("Requête d'itinéraire invalide")}), 400
+        return jsonify({'success': True, **result})
     try:
         result = parcours_routing.route_legs(db.session, config, data.get('profile'), data.get('waypoints'),
                                              force=data.get('force') is True,

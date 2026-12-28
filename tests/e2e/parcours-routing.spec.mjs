@@ -150,6 +150,26 @@ test('itinéraires : chemins et durées réels, cache local, recalcul', async ({
   expect(errors).toEqual([]);
 });
 
+test('réouverture : le cache serveur est relu en une requête groupée', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await enableRouting(request);
+  await openRouted(page);
+
+  // Tout est maintenant dans le cache serveur. À la réouverture, le cache de
+  // la page est vide : une seule relecture groupée doit suffire, sans aucun
+  // POST de la forme simple (qui calculerait suite par suite).
+  const routeCalls = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().endsWith('/api/parcours/routes')) routeCalls.push(req.postDataJSON());
+  });
+  await openRouted(page);
+  expect(routeCalls).toHaveLength(1);
+  expect(Array.isArray(routeCalls[0].batch)).toBe(true);
+  expect(routeCalls[0].batch.length).toBe(2);
+  expect(routeCalls.filter((body) => body && !Array.isArray(body.batch))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test('trajet sans route : distingué dans la liste, puis recalculé seul', async ({ page, request }) => {
   const errors = collectErrors(page);
   const routeCalls = [];

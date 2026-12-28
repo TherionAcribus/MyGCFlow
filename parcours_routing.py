@@ -130,6 +130,12 @@ _cache_write_lock = threading.Lock()
 # seule requête HTTP. Au-delà, les trajets non tranchés restent non calculés
 # (rien n'est gardé pour eux) : chaque calcul en résout quelques-uns de plus.
 MAX_CALLS_PER_REQUEST = 20
+# Bornes de la relecture groupée du cache : une journée en voiture alterne
+# marche et voiture à chaque cache, ce qui fragmente les suites par profil en
+# dizaines de requêtes. Le batch les relit en une seule requête, mais sa
+# charge reste bornée face à un corps arbitraire.
+MAX_BATCH_RUNS = 2000
+MAX_BATCH_WAYPOINTS = 25000
 # Durée maximale d'une requête de calcul, toutes bissections confondues :
 # sous le délai client de 300 s pour que la page reçoive les résultats
 # partiels ; le décompte `truncated` de la réponse fait redemander la suite
@@ -389,6 +395,19 @@ def _route_chunk(call, provider: str, points: list, budget: list, errors: list,
     return results, calls
 
 
+def _validated_points(profile: str, waypoints: list) -> list:
+    """Points validés d'une suite, ou RoutingError('invalid') — validation
+    partagée par la forme simple et la relecture groupée."""
+    if profile not in PROFILES:
+        raise RoutingError('invalid')
+    if not isinstance(waypoints, list) or not 2 <= len(waypoints) <= MAX_REQUEST_WAYPOINTS:
+        raise RoutingError('invalid')
+    try:
+        return [_point(p) for p in waypoints]
+    except (TypeError, ValueError, IndexError):
+        raise RoutingError('invalid')
+
+
 def route_legs(session, config: dict, profile: str, waypoints: list, force: bool = False,
                cache_only: bool = False) -> dict:
     """Itinéraire de chaque trajet entre `waypoints` consécutifs, pour le
@@ -399,14 +418,7 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
     trajet jamais calculé reste None (survol 3D, qui rejoue le parcours tel
     que la page Parcours l'a déjà calculé)."""
     provider = config.get('provider') if config.get('provider') in PROVIDERS else PROVIDER_FOSSGIS
-    if profile not in PROFILES:
-        raise RoutingError('invalid')
-    if not isinstance(waypoints, list) or not 2 <= len(waypoints) <= MAX_REQUEST_WAYPOINTS:
-        raise RoutingError('invalid')
-    try:
-        points = [_point(p) for p in waypoints]
-    except (TypeError, ValueError, IndexError):
-        raise RoutingError('invalid')
+    points = _validated_points(profile, waypoints)
     started_at = time.monotonic()
     deadline = started_at + MAX_REQUEST_DURATION_S
     if provider == PROVIDER_ORS:
@@ -504,6 +516,34 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
             session.commit()
     return {'legs': legs, 'provider': provider, 'requested': requested, 'error': error,
             'truncated': truncated}
+
+
+def route_legs_batch(session, config: dict, runs: list) -> dict:
+    """Relecture groupée du cache : `{results}` parallèle à `runs`, chaque
+    entrée étant le `legs` de `route_legs(..., cache_only=True)`. Jamais
+    d'appel fournisseur — la page relit ainsi toutes les suites d'un parcours
+    en une requête à l'ouverture, puis ne calcule que les trajets absents.
+    Toutes les suites sont validées avant la première lecture : un élément
+    invalide refuse tout le batch."""
+    if not isinstance(runs, list) or len(runs) > MAX_BATCH_RUNS:
+        raise RoutingError('invalid')
+    waypoint_count = 0
+    for run in runs:
+        if not isinstance(run, dict):
+            raise RoutingError('invalid')
+        waypoints = run.get('waypoints')
+        if isinstance(waypoints, list):
+            waypoint_count += len(waypoints)
+        if waypoint_count > MAX_BATCH_WAYPOINTS:
+            raise RoutingError('invalid')
+        # Même validation que la forme simple, partagée plutôt que recopiée.
+        _validated_points(run.get('profile'), waypoints)
+    results = []
+    for run in runs:
+        result = route_legs(session, config, run.get('profile'), run.get('waypoints'), cache_only=True)
+        results.append({'legs': result['legs']})
+    provider = config.get('provider') if config.get('provider') in PROVIDERS else PROVIDER_FOSSGIS
+    return {'provider': provider, 'results': results}
 
 
 def purge_cache(session, now: datetime | None = None) -> int:
