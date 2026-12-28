@@ -2992,7 +2992,9 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
   recalculés au prochain besoin ;
 - une erreur « indisponible » (réseau, serveur) est retentée une fois,
   espacée (`RETRY_DELAY_S` par fournisseur) : une panne passagère ne
-  suspend pas tout le calcul ; quota et clé ne sont jamais retentés ;
+  suspend pas tout le calcul ; quota et clé ne sont jamais retentés. La
+  retentative est comptée au débit comme tout appel — l'intervalle minimal
+  du fournisseur est mesuré depuis elle, pas depuis le premier essai ;
 - en cas d'échec (réseau, quota, clé), les trajets restent non calculés,
   avec un message, et l'API répond quand même 200 ;
 - la clé openrouteservice est stockée dans settings.json mais **jamais

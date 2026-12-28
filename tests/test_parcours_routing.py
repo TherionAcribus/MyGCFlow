@@ -502,6 +502,43 @@ class CacheTests(_Db):
         self.assertEqual(get.call_count, 2)
         self.assertEqual(RouteLegCache.query.count(), 0)
 
+    def test_retry_is_counted_in_the_throttle(self):
+        """La retentative après une erreur « indisponible » est comptée au
+        débit : l'appel suivant respecte l'intervalle minimal DEPUIS ELLE,
+        pas depuis le premier essai — sans quoi il partait moins d'une
+        seconde après elle, contre la règle du fournisseur. Horloge
+        virtuelle (monotonic et sleep simulés) : déroulé déterministe et
+        instantané. Scénario : premier essai en panne instantanée,
+        retentative à +2 s qui réussit en 100 ms, puis un autre trajet —
+        il doit partir 1,05 s après la retentative, pas 0,1 s."""
+
+        class Clock:
+            def __init__(self):
+                self.now = 1000.0
+
+            def monotonic(self):
+                return self.now
+
+            def sleep(self, seconds):
+                self.now += seconds
+
+        clock = Clock()
+        fires = []
+
+        def fake_get(url, **kwargs):
+            fires.append(clock.now)
+            if len(fires) == 1:
+                raise requests.ConnectionError('coupure')   # premier essai : panne instantanée
+            clock.now += 0.1                              # les réponses prennent 100 ms
+            return FakeResponse(200, osrm_ok(points_of_osrm_url(url)))
+
+        with mock.patch.dict(pr.MIN_INTERVAL_S, {'fossgis': 1.05}),                 mock.patch.dict(pr.RETRY_DELAY_S, {'fossgis': 2.0}),                 mock.patch.dict(pr._last_call, {}, clear=True),                 mock.patch.object(pr.time, 'monotonic', clock.monotonic),                 mock.patch.object(pr.time, 'sleep', clock.sleep),                 mock.patch('requests.get', side_effect=fake_get):
+            pr.route_legs(db.session, self.CONFIG, 'foot', [A, B])
+            pr.route_legs(db.session, self.CONFIG, 'foot', [B, C])   # autre trajet : nouvel appel
+        # fires : premier essai, retentative, premier appel du second trajet.
+        self.assertEqual(len(fires), 3)
+        self.assertAlmostEqual(fires[2] - fires[1], 1.05, places=6)
+
     def test_quota_is_never_retried(self):
         """Quota : insister ne changerait rien — un seul appel."""
         with mock.patch('requests.get', return_value=FakeResponse(429, {})) as get:

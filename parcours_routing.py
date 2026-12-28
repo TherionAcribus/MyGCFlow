@@ -469,6 +469,12 @@ def route_legs(session, config: dict, profile: str, waypoints: list, force: bool
             if exc.code != 'unavailable':
                 raise
             time.sleep(RETRY_DELAY_S.get(provider, 2.0))
+            # Un appel comme un autre : compté au débit. Le délai de
+            # retentative dépasse l'intervalle minimal — l'attente est nulle
+            # — mais sans cette comptabilisation, l'appel suivant partait
+            # moins d'une seconde après la retentative (l'intervalle était
+            # mesuré depuis le premier essai).
+            _throttle(provider)
             return request_call(pts)
 
     rows = {} if force and not cache_only else _cached(session, provider, profile, keys)
