@@ -810,27 +810,96 @@ def _set_schema_version(db, version: int) -> None:
         conn.exec_driver_sql(f"PRAGMA user_version = {int(version)}")
 
 
+# Tables dont le contenu ne justifie pas une sauvegarde à lui seul :
+# métadonnées internes (db_meta — peuplée par les mutations, même un vidage)
+# et cache d'itinéraires, intégralement recalculable. Toute autre table —
+# présente ou future — compte comme donnée utilisateur : une liste blanche
+# oublierait les tables ajoutées plus tard.
+_TABLES_SANS_DONNEES = {"db_meta", "route_leg_cache"}
+
+
 def _has_data(db) -> bool:
     # Une base toute neuve (créée à l'instant par create_all) ne mérite pas
-    # de sauvegarde.
+    # de sauvegarde. Toutes les tables sont inspectées plutôt que la seule
+    # `geocache` : « Vider la base » ne vide que les géocaches — parcours,
+    # Labs, logs et visites GPS, non réimportables, y survivent — et une
+    # migration passait alors sans aucune sauvegarde.
     try:
         with db.engine.connect() as conn:
-            return conn.exec_driver_sql("SELECT 1 FROM geocache LIMIT 1").first() is not None
+            tables = [row[0] for row in conn.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")]
+            for table in tables:
+                if table.startswith("sqlite_") or table in _TABLES_SANS_DONNEES:
+                    continue
+                if conn.exec_driver_sql(f'SELECT 1 FROM "{table}" LIMIT 1').first() is not None:
+                    return True
+            return False
     except Exception:
         return True
 
 
+# Sauvegardes d'avant migration conservées : chacune est une copie intégrale
+# de la base et, sans purge, une par version de schéma migrée s'accumulait
+# indéfiniment (une quarantaine de fichiers, ~1 Go pour une base de 30 Mo,
+# chez un utilisateur des premières versions).
+BACKUP_KEEP_COUNT = 3
+
+
+def _backup_files(db_path: Path) -> list:
+    """Sauvegardes d'avant migration de cette base, version croissante —
+    l'ordre des versions est celui de leur création, le numéro de schéma ne
+    faisant que croître. Seuls les fichiers au nom exactement formé
+    `<base>.v<N>.bak` sont reconnus : tout autre fichier est laissé en place."""
+    prefix = f"{db_path.name}.v"
+    backups = []
+    try:
+        for candidate in db_path.parent.iterdir():
+            name = candidate.name
+            if not (name.startswith(prefix) and name.endswith(".bak")):
+                continue
+            digits = name[len(prefix):-len(".bak")]
+            if digits.isdigit() and candidate.is_file():
+                backups.append((int(digits), candidate))
+    except OSError:
+        return []
+    return sorted(backups)
+
+
+def _purge_old_backups(db_path: Path, keep: int = BACKUP_KEEP_COUNT) -> None:
+    """Ne garde que les `keep` sauvegardes les plus récentes. Appelée au
+    démarrage même sans migration en attente : les fichiers accumulés avant
+    l'introduction de la purge doivent partir sans attendre la prochaine
+    version de schéma."""
+    backups = _backup_files(db_path)
+    for _version, path in backups[:max(len(backups) - keep, 0)]:
+        try:
+            path.unlink()
+            logger.info("Ancienne sauvegarde d'avant migration purgée : %s", path)
+        except OSError as exc:
+            logger.warning("Impossible de purger la sauvegarde %s : %s", path, exc)
+
+
+def _database_path(db) -> Path | None:
+    """Chemin du fichier SQLite, None pour une base en mémoire."""
+    database = db.engine.url.database
+    if not database or database == ":memory:":
+        return None
+    return Path(database)
+
+
 def _backup(db, version: int) -> None:
     """Copie la base avant migration : une migration ratée reste récupérable."""
-    database = db.engine.url.database
-    if not database:
+    path = _database_path(db)
+    if path is None:
         return
-    path = Path(database)
     if not path.exists() or not _has_data(db):
         return
     backup = path.with_name(f"{path.name}.v{version}.bak")
     shutil.copy2(path, backup)
     logger.info("Sauvegarde de la base avant migration : %s", backup)
+    # Après la copie plutôt qu'avant : la sauvegarde toute fraîche compte
+    # dans les BACKUP_KEEP_COUNT conservées.
+    _purge_old_backups(path)
 
 
 def _raise_if_newer_schema(version: int) -> None:
@@ -860,6 +929,10 @@ def upgrade(db) -> int:
 
     current = get_schema_version(db)
     _raise_if_newer_schema(current)
+
+    path = _database_path(db)
+    if path is not None:
+        _purge_old_backups(path)
 
     pending = [(v, fn) for v, fn in MIGRATIONS if v > current]
     if not pending:

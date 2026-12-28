@@ -500,6 +500,93 @@ class SchemaMigrationTests(unittest.TestCase):
             migrations._v46_table_meta(db)
         self.assertIn('db_meta', self._tables())
 
+    def _force_pending_migration(self, version):
+        """Rejoue la dernière migration au prochain démarrage."""
+        with self._connect() as conn:
+            conn.execute(f"PRAGMA user_version = {version}")
+
+    def test_backup_is_made_without_geocaches_but_with_user_data(self):
+        # « Vider la base » ne vide que les géocaches : un parcours — non
+        # réimportable — y survit. Le garde-fou ne regardait que la table
+        # geocache et la migration se faisait alors sans sauvegarde.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO parcours (name, date_start, date_end, include_labs, include_dnf) "
+                "VALUES ('Sortie', '2025-07-12', '2025-07-12', 1, 1)")
+        version = migrations.LATEST_VERSION - 1
+        self._force_pending_migration(version)
+
+        self._create_app()
+
+        self.assertTrue(os.path.exists(self.db_path + f'.v{version}.bak'))
+
+    def test_backup_skipped_when_only_cache_or_meta_rows(self):
+        # Seuls des contenus rédérivables ou internes (cache d'itinéraires,
+        # métadonnées) ne justifient pas une copie de la base.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO route_leg_cache (provider, profile, leg_key, geometry) "
+                "VALUES ('fossgis', 'car', 'empreinte', '[[6.1,45.9],[6.12,45.91]]')")
+            conn.execute("INSERT INTO db_meta (key, value) VALUES ('data_revision', '3')")
+        version = migrations.LATEST_VERSION - 1
+        self._force_pending_migration(version)
+
+        self._create_app()
+
+        self.assertFalse(os.path.exists(self.db_path + f'.v{version}.bak'))
+
+    def test_old_backups_are_purged_down_to_keep_count(self):
+        # L'accumulation d'avant la purge part au démarrage même sans
+        # migration en attente : seules les BACKUP_KEEP_COUNT plus récentes
+        # (versions les plus hautes) restent.
+        self._create_app()
+        for version in range(6):
+            Path(self.db_path + f'.v{version}.bak').write_bytes(b'copie')
+
+        self._create_app()
+
+        for version in range(6 - migrations.BACKUP_KEEP_COUNT):
+            self.assertFalse(os.path.exists(self.db_path + f'.v{version}.bak'))
+        for version in range(6 - migrations.BACKUP_KEEP_COUNT, 6):
+            self.assertTrue(os.path.exists(self.db_path + f'.v{version}.bak'))
+
+    def test_purge_leaves_unrecognized_files_alone(self):
+        # Tout fichier dont le nom n'est pas exactement `<base>.v<N>.bak`
+        # est étranger au mécanisme : jamais supprimé.
+        self._create_app()
+        unrelated = ['.bak', '.vx.bak', '.v1.bak.keep', '.v1.bak.txt']
+        for version in range(6):
+            Path(self.db_path + f'.v{version}.bak').write_bytes(b'copie')
+        for suffix in unrelated:
+            Path(self.db_path + suffix).write_bytes(b'a ne pas toucher')
+        Path(os.path.join(self.tmpdir.name, 'autre.db.v1.bak')).write_bytes(b'autre base')
+
+        self._create_app()
+
+        for suffix in unrelated:
+            self.assertTrue(os.path.exists(self.db_path + suffix), suffix)
+        self.assertTrue(os.path.exists(os.path.join(self.tmpdir.name, 'autre.db.v1.bak')))
+
+    def test_fresh_backup_counts_in_the_kept_ones(self):
+        # La sauvegarde créée par la migration compte dans les conservées :
+        # il n'en reste jamais plus de BACKUP_KEEP_COUNT après un démarrage.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute("INSERT INTO geocache (latitude, longitude) VALUES (1, 2)")
+        for version in range(migrations.BACKUP_KEEP_COUNT):
+            Path(self.db_path + f'.v{version}.bak').write_bytes(b'copie')
+        version = migrations.LATEST_VERSION - 1
+        self._force_pending_migration(version)
+
+        self._create_app()
+
+        backups = [p for p in Path(self.tmpdir.name).iterdir()
+                   if p.name.startswith('geocaching.db.v') and p.suffix == '.bak']
+        self.assertLessEqual(len(backups), migrations.BACKUP_KEEP_COUNT)
+        self.assertTrue(os.path.exists(self.db_path + f'.v{version}.bak'))
+
 
 if __name__ == '__main__':
     unittest.main()

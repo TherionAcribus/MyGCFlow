@@ -1840,6 +1840,22 @@ requête — jamais mémoïsée. Le chargement du cache persisté est différé 
 première lecture (l'instance de `geojson_cache.py` est créée à l'import de
 bdd.py, avant toute application). Tests : tests/test_data_revision.py.
 
+## Sauvegardes d'avant migration (migrations.py)
+
+La copie `geocaching.db.v<N>.bak` n'est faite que si la base contient des
+données utilisateur : `_has_data` inspecte TOUTES les tables — « Vider la
+base » ne vide que les géocaches, et parcours, Labs, logs ou visites GPS
+(non réimportables) y survivent. **Ajouter une table au schéma = décider de
+son camp** : rien à faire si elle porte des données utilisateur (elle
+compte d'office) ; l'ajouter à `_TABLES_SANS_DONNEES` si elle est
+rédérivable comme `route_leg_cache` — sinon sa seule présence peuplée
+déclencherait des sauvegardes sans objet. Les copies sont purgées à chaque
+démarrage au-delà des `BACKUP_KEEP_COUNT` (3) plus récentes — avant, une
+par version migrée s'accumulait indéfiniment (~1 Go chez un utilisateur des
+premières versions pour une base de 30 Mo). Seuls les fichiers exactement
+nommés `<base>.v<N>.bak` sont reconnus et éligibles à la purge.
+Workflow des migrations : docs/distribution.md.
+
 ## Traductions
 
 Source en français (`msgid`), anglais et allemand en `msgstr` — et dans le
@@ -1930,6 +1946,25 @@ distinctes toutes deux maintenues, avec un recouvrement partiel (certaines
 fonctions, comme `cubicBezier`, y sont testées deux fois sous des intitulés
 différents). Les fusionner demande un tri sémantique non fait à ce jour —
 en attendant, mieux vaut une redondance qui passe qu'une couverture morte.
+
+## Tests Python : isolation de la vraie base — `import app` la migre
+
+`app.py` crée l'application **au niveau module** (`app = create_app()`, pour
+le serveur de développement, le CLI flask et le lanceur) : un simple
+`from app import create_app` — que font la plupart des modules de test —
+exécute `create_all`, les migrations et l'entretien sur la vraie base de
+développement dès la collection pytest, avant tout test et quelle que soit
+la base temporaire passée ensuite à `create_app`. Sans la redirection
+`MYGCFLOW_DATA_DIR` de `tests/conftest.py` (posée comme
+`MYGCFLOW_CONFIG_DIR`, avant tout import de test), lancer la suite mute les
+données du développeur : la purge des sauvegardes d'avant migration y a
+effacé une quarantaine de `.vN.bak` réels (v0–v42) le 2026-12-28, à la
+première suite lancée après son introduction — diagnostic par sondes :
+`pytest --collect-only` suffisait à purger, `import app` aussi. **Tout
+effet de bord au démarrage de l'app (migration, purge, entretien) touche la
+vraie base dès qu'un processus importe `app` sans redirection** — y compris
+les scripts de `tools/` : ne jamais en introduire un destructeur sans
+mesurer cette surface.
 
 ## Tests Python : import GPX et arbre pays/régions
 

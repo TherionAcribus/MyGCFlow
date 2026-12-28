@@ -249,6 +249,16 @@ démarrage, les migrations manquantes sont appliquées dans l'ordre, après une
 copie de sauvegarde `geocaching.db.v<ancienne version>.bak`. Ne jamais modifier
 une migration déjà publiée.
 
+La sauvegarde n'est faite que si la base contient des données utilisateur —
+toutes les tables sont inspectées, pas seulement `geocache` : « Vider la
+base » ne vide que les géocaches, et parcours, Labs, logs ou visites GPS
+(non réimportables) suffisent à la justifier. Seuls le cache d'itinéraires
+et les métadonnées internes (`db_meta`), rédérivables, ne comptent pas.
+Ces copies ne sont jamais purgées d'elles-mêmes : seules les
+`BACKUP_KEEP_COUNT` (3) plus récentes sont conservées — la purge tourne à
+chaque démarrage, même sans migration en attente, et ne touche qu'aux
+fichiers exactement nommés `geocaching.db.v<N>.bak`.
+
 Le retour à une version antérieure n'est pas un fonctionnement pris en charge :
 si `user_version` dépasse le dernier schéma connu de l'exécutable, le démarrage
 est refusé **avant** `db.create_all()` — celui-ci pourrait sinon recréer des
