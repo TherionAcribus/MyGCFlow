@@ -1388,3 +1388,83 @@ test('train, ferry, avion : choisis sur un trajet, et entre deux journées à la
   expect(state.overrides.map((o) => o.key)).toEqual(['leg:GCPAR01>GCPAR02']);
   expect(errors).toEqual([]);
 });
+
+test('de gare à gare : le train est déduit, dans la journée et à la place de la nuit', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
+  const ids = [];
+  for (const [name, lat, lon, date] of [
+    ['Gare d’Annecy', 45.902, 6.1217, '2025-07-12'],
+    ['Gare de Chambéry', 45.5714, 5.9196, '2025-07-12'],
+    ['Gare de Lyon', 45.7606, 4.8596, '2025-07-13'],
+  ]) {
+    const response = await request.post(`/api/parcours/${id}/places`, {
+      data: { kind: 'place', category: 'station', name, lat, lon, date },
+    });
+    expect(response.status()).toBe(201);
+    ids.push((await response.json()).place.id);
+  }
+  // Ordre posé, comme après un glisser-déposer : laissée libre, la gare
+  // d'Annecy, au milieu des caches, se loge entre deux d'entre elles.
+  const [annecy, chambery, lyon] = ids.map((n) => `place:${n}`);
+  const ranks = [['GCPAR03', 'GCPAR01', 'GCPAR02', annecy, chambery], [lyon, 'GCPAR04', 'GCPAR05']]
+    .flatMap((keys) => keys.map((key, rank) => ({ key, rank })));
+  expect((await request.patch(`/api/parcours/${id}/overrides`, { data: { overrides: ranks } })).status()).toBe(200);
+  await openReady(page);
+  let state = await snapshot(page);
+  expect(state.days[0].keys.slice(-2)).toEqual([annecy, chambery]);
+  expect(state.days[1].keys[0]).toBe(lyon);
+  expect(state.days[0].legModes.at(-1)).toBe('train');
+
+  const leg = page.locator(`.parcours-leg[data-leg-key="${annecy}>${chambery}"]`);
+  const night = page.locator('.parcours-leg[data-leg-key="night:2025-07-13"]');
+  async function chooseMode(line, mode) {
+    const revision = (await snapshot(page)).adjustmentRevision;
+    await line.locator('.parcours-leg-toggle').click();
+    await line.locator(`.parcours-leg-mode[data-mode="${mode}"]`).click();
+    return adjusted(page, revision);
+  }
+  // Déduit, pas imposé : ni cadenas ni ajustement enregistré.
+  for (const line of [leg, night]) {
+    await expect(line).toHaveAttribute('data-mode', 'train');
+    await expect(line).not.toHaveAttribute('data-forced', /.*/);
+    await expect(line.locator('.parcours-leg-text')).toContainText('en train');
+    await line.locator('.parcours-leg-toggle').click();
+    await expect(line.locator('.parcours-leg-mode[data-mode="auto"]')).toHaveText('Automatique (en train)');
+    await line.locator('.parcours-leg-toggle').click();
+  }
+  expect(state.overrides.filter((o) => o.legMode)).toEqual([]);
+  if (process.env.VISUAL_OUT) {
+    await night.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.VISUAL_OUT}/parcours-gares.png` });
+  }
+
+  // Un autre mode choisi à la main prime ; « Automatique » rend le train.
+  await chooseMode(leg, 'car');
+  await expect(leg).toHaveAttribute('data-forced', 'car');
+  await expect(leg).toHaveAttribute('data-mode', 'car');
+  await chooseMode(leg, 'auto');
+  await expect(leg).toHaveAttribute('data-mode', 'train');
+
+  // Entre les journées : revenir à la nuit, gardée au rechargement.
+  const { lines } = (await snapshot(page)).layer;
+  await chooseMode(night, 'night');
+  await expect(night).toHaveAttribute('data-mode', 'night');
+  await expect(night.locator('.parcours-leg-toggle i').first()).toHaveClass(/ti-moon/);
+  await expect.poll(async () => (await snapshot(page)).layer.lines).toBe(lines - 1);
+  await openReady(page);
+  await expect(night).toHaveAttribute('data-forced', 'night');
+  await chooseMode(night, 'auto');
+  await expect(night).toHaveAttribute('data-mode', 'train');
+
+  // Ce n'est plus une gare : la voiture dans la journée, la nuit ensuite.
+  await row(page, chambery).locator('.parcours-stop-text').click();
+  const revision = (await snapshot(page)).adjustmentRevision;
+  await page.locator(`.parcours-stop-edit[data-edit-key="${chambery}"] .parcours-edit-place-category`).selectOption('lodging');
+  state = await adjusted(page, revision);
+  await expect(leg).toHaveAttribute('data-mode', 'car');
+  await expect(night).toHaveAttribute('data-mode', 'night');
+  await night.locator('.parcours-leg-toggle').click();
+  await expect(night.locator('.parcours-leg-mode[data-mode="night"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -8,7 +8,9 @@ import {
     MODE_ICONS,
     TRANSIT_MODES,
     TRAVEL_MODES,
+    arrivalModeFor,
     forcedNightMode,
+    hubLegMode,
     nightOverrideKey,
 } from '../../static/js/parcours_modes.mjs';
 import {
@@ -65,7 +67,7 @@ test('durées estimées : plausibles, croissantes, attente comprise', () => {
     assert.ok(minutes(5800, 'plane') > 450 && minutes(5800, 'plane') < 540); // Paris – New York
 });
 
-test('jamais devinés, jamais routés', () => {
+test('jamais devinés à la distance, jamais routés', () => {
     for (const km of [0.1, 5, 200, 299, 301, 5000]) assert.ok(!['train', 'ferry'].includes(legModeFor(km)));
     for (const mode of TRANSIT_MODES) {
         const overrides = [{ key: 'leg:A>B', legMode: mode }];
@@ -166,4 +168,108 @@ test('Stats : distance par mode, le voyage entre deux journées sous son mode', 
         days: TWO_DAYS, overrides: [night('ferry'), { key: 'leg:C>D', legMode: 'train' }],
     }));
     assert.deepEqual([...parcoursTravelAt(tl).byMode.keys()], ['walk', 'train', 'ferry']);
+});
+
+// --- De gare à gare, de port à port, d'aéroport à aéroport ---
+
+// À 45° N, un degré de longitude fait 78,8 km.
+const KM = 1 / 78.8;
+const hubPlace = (id, category, km, extra = {}) => ({
+    id, kind: 'place', category, name: `${category} ${id}`, date: '2025-07-12', lat: 45, lon: 5 + km * KM, ...extra,
+});
+// Journée réduite à des lieux, dans l'ordre donné.
+const hubDay = (places, { overrides = [], ...inputs } = {}) => ({
+    days: [{ date: '2025-07-12', stops: [] }], places,
+    overrides: [...places.map((p, rank) => ({ key: `place:${p.id}`, rank })), ...overrides], ...inputs,
+});
+const firstLeg = (places, inputs) => reconstructParcours(hubDay(places, inputs)).days[0].legs[0];
+
+test('deux lieux de même catégorie disent le transport, au-delà de leur distance minimale', () => {
+    const at = (category) => ({ category });
+    assert.deepEqual(['station', 'port', 'airport'].map((c) => hubLegMode(at(c), at(c), 400)), ['train', 'ferry', 'plane']);
+    // Correspondance à pied, quais d'un même port, Roissy – Orly.
+    assert.equal(hubLegMode(at('station'), at('station'), 0.5), null);
+    assert.equal(hubLegMode(at('port'), at('port'), 0.1), null);
+    assert.equal(hubLegMode(at('port'), at('port'), 0.5), 'ferry');
+    assert.equal(hubLegMode(at('airport'), at('airport'), 35), null);
+    // Catégories différentes, autres catégories, étapes sans catégorie.
+    assert.equal(hubLegMode(at('station'), at('airport'), 400), null);
+    for (const c of ['parking', 'lodging', 'other', 'constructor', undefined]) assert.equal(hubLegMode(at(c), at(c), 400), null, c);
+    assert.equal(hubLegMode(null, undefined, NaN), null);
+});
+
+test('de gare à gare : durée, pictogramme et routage suivent, sans être un mode imposé', () => {
+    for (const [category, mode] of [['station', 'train'], ['port', 'ferry'], ['airport', 'plane']]) {
+        const recon = reconstructParcours(hubDay([hubPlace(1, category, 0), hubPlace(2, category, 100)]));
+        const [leg] = recon.days[0].legs;
+        assert.deepEqual([leg.mode, leg.hub, leg.forced], [mode, mode, null]);
+        assert.equal(leg.minutes, legForKm(leg.km, RECONSTRUCT_DEFAULTS, mode).minutes);
+        assert.deepEqual(routeRuns(recon), [], mode);
+        const tl = buildParcoursTimeline(recon);
+        assert.equal(legTravelMode(tl, 0), mode);
+        assert.equal(!!tl.legs[0].arc, mode === 'plane');
+        assert.deepEqual(parcoursLegModes(tl), [mode]);
+    }
+    // Entre gare et aéroport, ou d'un aéroport au voisin : la route.
+    for (const places of [[hubPlace(1, 'station', 0), hubPlace(2, 'airport', 20)], [hubPlace(1, 'airport', 0), hubPlace(2, 'airport', 35)]]) {
+        const recon = reconstructParcours(hubDay(places));
+        assert.deepEqual([recon.days[0].legs[0].mode, 'hub' in recon.days[0].legs[0]], ['car', false]);
+        assert.equal(routeRuns(recon).length, 1);
+    }
+    // Un long trajet en train n'est pas pris pour un vol.
+    assert.equal(firstLeg([hubPlace(1, 'station', 0), hubPlace(2, 'station', 400)]).mode, 'train');
+});
+
+test('de gare à gare : le choix de l’utilisateur prime', () => {
+    const places = [hubPlace(1, 'station', 0), hubPlace(2, 'station', 100)];
+    for (const legMode of LEG_MODES) {
+        const leg = firstLeg(places, { overrides: [{ key: 'leg:place:1>place:2', legMode }] });
+        assert.deepEqual([leg.mode, leg.forced, 'hub' in leg], [legMode, legMode, false]);
+    }
+    // Boucle de parking déclarée à pied : ses trajets intérieurs aussi.
+    const loop = { keys: ['place:1', 'place:2'], back: true, mode: 'walk' };
+    const recon = reconstructParcours(hubDay([hubPlace(9, 'parking', -1, { loop }), hubPlace(1, 'station', 0), hubPlace(2, 'station', 3)]));
+    assert.deepEqual(recon.days[0].legs.map((leg) => leg.mode), ['walk', 'walk', 'walk']);
+});
+
+test('de gare à gare sur une trace : le train, sauf à l’allure de la marche', () => {
+    const track = (extra) => ({ mode: 'track', km: 40, ...extra });
+    assert.equal(travelModeOf(track({}), 40), 'car');
+    assert.equal(travelModeOf(track({ hub: 'train' }), 40), 'train');
+    assert.equal(travelModeOf(track({ hub: 'train', km: 8 }), 120), 'walk');
+    assert.equal(travelModeOf(track({ hub: 'train', forced: 'bike' }), 40), 'bike');
+});
+
+test('de gare à gare : un tracé de randonnée qui les relie prime', () => {
+    const recon = reconstructParcours(hubDay([hubPlace(1, 'station', 0), hubPlace(2, 'station', 3)]));
+    assert.equal(recon.days[0].legs[0].mode, 'train');
+    const points = Array.from({ length: 61 }, (_, i) => [5 + i * 0.05 * KM, 45]);
+    const { hints } = plannedEffects(recon, [{ id: 1, name: 'Rando', segments: [points], points }]);
+    const [leg] = reconstructParcours(hubDay([hubPlace(1, 'station', 0), hubPlace(2, 'station', 3)]), { legHints: hints }).days[0].legs;
+    assert.deepEqual([leg.mode, 'hub' in leg], ['walk', false]);
+});
+
+test('parking puis gare : le train ferme la boucle sans retour à la voiture', () => {
+    const stops = (category) => reconstructParcours(hubDay([hubPlace(9, 'parking', 0), hubPlace(1, category, 0.4), hubPlace(2, category, 40)])).days[0].stops;
+    assert.equal(stops('station').filter(isParkingReturn).length, 0);
+    assert.equal(stops('meal').filter(isParkingReturn).length, 1);
+});
+
+test('entre deux journées : le vol de nuit d’aéroport à aéroport, ou la nuit imposée', () => {
+    const inputs = (second, overrides = []) => ({
+        days: TWO_DAYS, overrides: [{ key: 'A', rank: 0 }, { key: 'B', rank: 1 }, { key: 'place:1', rank: 2 },
+            { key: 'place:2', rank: 0 }, { key: 'C', rank: 1 }, { key: 'D', rank: 2 }, ...overrides],
+        places: [hubPlace(1, 'airport', 1), hubPlace(2, second, 300, { date: '2025-07-13' })],
+    });
+    const arrival = (...args) => reconstructParcours(inputs(...args)).days[1].arrivalMode;
+    assert.equal(arrival('airport'), 'plane');
+    assert.equal(arrival('lodging'), undefined);
+    assert.equal(arrival('airport', [night('night')]), undefined);
+    assert.equal(arrival('airport', [night('car')]), 'car');
+    const tl = buildParcoursTimeline(reconstructParcours(inputs('airport')));
+    const leg = tl.legs.find((l) => l.night);
+    assert.deepEqual([isPlainNight(leg), leg.forced, leg.arc], [false, 'plane', true]);
+    // La nuit imposée reste une nuit là où rien ne serait déduit.
+    assert.equal(forcedNightMode(new Map([['night:2025-07-13', night('night')]]), '2025-07-13'), 'night');
+    assert.equal(arrivalModeFor(new Map([['night:2025-07-13', night('night')]]), '2025-07-13', null, null, NaN), null);
 });

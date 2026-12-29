@@ -304,6 +304,8 @@ export function buildParcoursTimeline(reconstructed, {
                     // pour le pictogramme, y compris sur une trace. Entre deux
                     // journées : le mode choisi, null pour une nuit.
                     forced: night ? nightMode : (leg?.forced || null),
+                    // Mode déduit des deux bouts (de gare à gare…).
+                    ...(!night && leg?.hub ? { hub: leg.hub } : {}),
                     night,
                     ...(cardFromShare !== null ? { cardFromShare } : {}),
                     photos: legPhotos,
@@ -1030,14 +1032,17 @@ export function isPlainNight(leg) {
     return !!leg?.night && !TRAVEL_MODES.includes(leg.forced);
 }
 
-// Mode de déplacement d'un trajet `leg` ({ mode, km, forced?, night? }) qui
+// Mode de déplacement d'un trajet `leg` ({ mode, km, forced?, hub?, night? }) qui
 // dure `minutes` dans l'horaire, pour le pictogramme : le mode imposé (même
 // sur une trace GPS ou entre deux journées), sinon celui de l'itinéraire ou de
 // l'estimation ; sur une trace ou en ligne droite, déduit de la vitesse
 // (au-delà de 150 km en ligne droite : l'avion). La vitesse ne départage que
 // le mode doux du parcours (`softMode` : 'walk' par défaut, ou 'bike') et la
 // voiture : un parcours à pied ne devine jamais le vélo (une voiture en
-// ville roule souvent sous 22 km/h), un parcours à vélo jamais la marche.
+// ville roule souvent sous 22 km/h), un parcours à vélo jamais la marche. De
+// gare à gare… (`hub`), la vitesse d'une trace ne dit qu'une chose : assez
+// lente, le trajet s'est fait à pied ou à vélo ; sinon c'est le train, pas la
+// voiture.
 // Partagé par la tête et la liste des étapes (parcours_stops_panel.mjs).
 export function travelModeOf(leg, minutes, softMode = 'walk') {
     if (!leg) return softMode === 'bike' ? 'bike' : 'walk';
@@ -1049,8 +1054,10 @@ export function travelModeOf(leg, minutes, softMode = 'walk') {
     if (Number.isFinite(minutes) && minutes > 0) {
         const speed = leg.km / (minutes / 60);
         if (speed < (bike ? 22 : 7)) return bike ? 'bike' : 'walk';
+        if (leg.hub) return leg.hub;
         return speed > 250 ? 'plane' : 'car';
     }
+    if (leg.hub) return leg.hub;
     if (bike) return leg.km <= 20 ? 'bike' : 'car';
     return leg.km <= 1.5 ? 'walk' : 'car';
 }
@@ -1080,7 +1087,7 @@ export function pairTravelMode(from, to, { leg = null, path = null, forced = nul
     const minutes = Number.isFinite(scheduled) && scheduled > 0 ? scheduled : (leg?.minutes ?? NaN);
     const length = Number.isFinite(km) ? km
         : (path ? pathLengthKm(path) : (leg?.km ?? distanceKm(from, to)));
-    return travelModeOf({ mode: path ? 'track' : (leg?.mode || softMode), km: length, forced }, minutes, softMode);
+    return travelModeOf({ mode: path ? 'track' : (leg?.mode || softMode), km: length, forced, hub: leg?.hub }, minutes, softMode);
 }
 
 // Mode du trajet `legIndex` de la chronologie (pictogramme de la tête).

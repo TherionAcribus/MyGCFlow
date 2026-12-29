@@ -863,6 +863,12 @@ Autres repères :
   première : un compte de `.parcours-leg` d'une journée l'inclut —
   `:not(.parcours-night)`. Dans le code, `leg.night` = transition entre deux
   journées, `isPlainNight(leg)` = vraie nuit (voile, lune, pointillés).
+  Deux gares, ports ou aéroports à la suite donnent le mode du trajet
+  (`hubLegMode`, 2026-12-29) : lire `leg.hub`, posé par la reconstruction, ne
+  pas le redécider ailleurs ; il n'est pas « imposé » (`leg.forced` null). Un
+  spec qui veut une simple icône entre deux lieux évite deux fois la même de
+  ces catégories ; entre deux journées, `data-mode` vaut alors ce mode, et
+  `night` peut y être imposé.
   Un vol sans trace a un arc (`parcours_arc.mjs`) : `leg.path` est alors
   posé avec `arc: true` — tester « vrai chemin » par `isEstimatedLeg(leg)`,
   jamais par la seule présence de `path`.

@@ -893,6 +893,10 @@ class AdjustmentTests(_Base):
                 {"key": "leg:GC1>GC2", "legMode": mode}, {"key": "night:2025-07-13", "legMode": mode}]}).get_json()
             modes = {o["key"]: o["legMode"] for o in payload["overrides"]}
             self.assertEqual((modes["leg:GC1>GC2"], modes["night:2025-07-13"]), (mode, mode))
+        # Nuit imposée (deux aéroports à la suite sans vol) : entre deux
+        # journées seulement.
+        payload = self.patch(url, {"overrides": [{"key": "night:2025-07-13", "legMode": "night"}]}).get_json()
+        self.assertIn(("night:2025-07-13", "night"), [(o["key"], o["legMode"]) for o in payload["overrides"]])
         # Ni l'un ni l'autre ne vise une trouvaille absente de la base.
         self.assertEqual(store.count_orphaned_gc_overrides(db.session, pid), orphans)
         empty = {"rank": None, "pinnedTime": None, "day": None, "excluded": False, "legMode": None, "visitMin": None,
@@ -957,6 +961,7 @@ class AdjustmentTests(_Base):
             ([{"key": "GC1", "legMode": "avion"}], "override-invalid"),
             # Entre deux journées : une date, un moyen de transport, rien d'autre.
             ([{"key": "night:2025-07-13", "legMode": "straight"}], "override-invalid"),
+            ([{"key": "leg:GC1>GC2", "legMode": "night"}], "override-invalid"),
             ([{"key": "night:demain", "legMode": "plane"}], "override-invalid"),
             ([{"key": "night:2025-07-13", "legMode": "plane", "rank": 2}], "override-invalid"),
             ([{"key": "GC1", "infoCard": "toujours"}], "override-invalid"),

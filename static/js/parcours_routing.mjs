@@ -7,7 +7,8 @@
 // même profil dans une journée : une journée coûte une poignée d'appels.
 //
 // Mode d'un trajet : celui imposé pour ce segment (`forcedLegMode`, clé
-// d'ajustement `leg:<départ>><arrivée>`), sinon le mode doux du parcours
+// d'ajustement `leg:<départ>><arrivée>`), sinon celui que la reconstruction a
+// déduit de ses deux bouts (`leg.hub`, de gare à gare…), sinon le mode doux du parcours
 // (à pied jusqu'à walkMaxKm, 1,5 km ; à vélo jusqu'à bikeMaxKm dans un
 // parcours à vélo), en voiture jusqu'à STRAIGHT_BEYOND_KM, en ligne droite
 // au-delà (avion, ferry : pas d'itinéraire) — `legModeFor` de
@@ -77,6 +78,13 @@ export function partKey(key, p, q) {
     return `${key}@${fmtPoint(p)}>${fmtPoint(q)}`;
 }
 
+// Mode du trajet `stops[i - 1]` → `stops[i]` d'une journée reconstruite, avant
+// tout itinéraire.
+function dayLegMode(day, i, km, overrides, opts) {
+    const forced = forcedLegMode(overrides, day.stops[i - 1].key, day.stops[i].key);
+    return legModeFor(km, forced ?? day.legs?.[i - 1]?.hub ?? null, opts);
+}
+
 // Requêtes à envoyer : [{ profile, keys, waypoints, legs, lines }], une par
 // suite de trajets consécutifs de même profil dans une journée. `keys[i]`
 // est la clé `partKey` (« from>to@lon,lat>lon,lat ») du trajet ou tronçon
@@ -100,7 +108,7 @@ export function routeRuns(reconstructed, overrides = new Map(), { skip = new Set
             const b = day.stops[i];
             const key = legKey(a.key, b.key);
             const km = groundDistanceKm([a.lon, a.lat], [b.lon, b.lat]);
-            const mode = legModeFor(km, forcedLegMode(overrides, a.key, b.key), opts);
+            const mode = dayLegMode(day, i, km, overrides, opts);
             const profile = ROUTE_PROFILES[mode];
             const via = legVia(overrides, a.key, b.key);
             // Deux étapes au même endroit : rien à router (sauf détour posé).
@@ -190,7 +198,7 @@ export function straightViaPaths(reconstructed, overrides = new Map(), { skip = 
             if (!via || skip.has(key)) continue;
             if (routing) {
                 const km = groundDistanceKm([a.lon, a.lat], [b.lon, b.lat]);
-                if (ROUTE_PROFILES[legModeFor(km, forcedLegMode(overrides, a.key, b.key), opts)]) continue;
+                if (ROUTE_PROFILES[dayLegMode(day, i, km, overrides, opts)]) continue;
             }
             paths.set(key, legControlPoints(a, b, via));
         }

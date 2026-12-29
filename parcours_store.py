@@ -441,8 +441,11 @@ EXPORT_VERSION = 1
 # Clé d'ajustement du mode d'un trajet : « leg:<départ>><arrivée> ».
 LEG_KEY_PREFIX = 'leg:'
 # Mode du trajet entre deux journées : « night:<date d'arrivée> », `legMode`
-# seul (`nightOverrideKey` de parcours_modes.mjs). Sans lui : une nuit.
+# seul (`nightOverrideKey` de parcours_modes.mjs). Sans lui : une nuit, ou le
+# mode que la page déduit de ses deux bouts (d'aéroport à aéroport…) ;
+# NIGHT_MODE impose alors la nuit.
 NIGHT_KEY_PREFIX = 'night:'
+NIGHT_MODE = 'night'
 # « place:<id> », suivi ou non d'un suffixe de passage de base.
 _PLACE_KEY_RE = re.compile(r'place:(\d+)(:.*)?')
 
@@ -956,16 +959,17 @@ def _override_columns(patch, parcours: Parcours) -> dict:
     key = patch.get('key')
     if not isinstance(key, str) or not key or len(key) > STOP_KEY_MAX_LENGTH:
         raise ParcoursError('override-invalid')
+    leg_modes = LEG_MODES
     if key.startswith(NIGHT_KEY_PREFIX):
-        # Trajet entre deux journées : un moyen de transport, rien d'autre.
+        # Trajet entre deux journées : un moyen de transport ou la nuit, rien
+        # d'autre (jamais « ligne droite »).
+        leg_modes = (*TRAVEL_MODES, NIGHT_MODE)
         if any(value not in (None, False, []) for name, value in patch.items() if name not in ('key', 'legMode')):
             raise ParcoursError('override-invalid')
         try:
             date.fromisoformat(key[len(NIGHT_KEY_PREFIX):])
         except ValueError:
             raise ParcoursError('override-invalid') from None
-        if patch.get('legMode') == 'straight':
-            raise ParcoursError('override-invalid')
     columns = {'stop_key': key}
     if 'rank' in patch:
         rank = patch['rank']
@@ -981,7 +985,7 @@ def _override_columns(patch, parcours: Parcours) -> dict:
             raise ParcoursError('override-invalid')
         columns['excluded'] = patch['excluded']
     if 'legMode' in patch:
-        if patch['legMode'] is not None and patch['legMode'] not in LEG_MODES:
+        if patch['legMode'] is not None and patch['legMode'] not in leg_modes:
             raise ParcoursError('override-invalid')
         columns['leg_mode'] = patch['legMode']
     if 'visitMin' in patch:

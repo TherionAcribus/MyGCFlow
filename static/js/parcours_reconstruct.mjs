@@ -32,7 +32,7 @@
 // tools/parcours_bench.mjs (mesures dans docs/parcours.md).
 
 import { groundDistanceKm, orderStops, timeOfDaySeconds } from './travel_trail.mjs';
-import { LEG_MODES, SOFT_MODES, TRANSIT_MODES, forcedNightMode } from './parcours_modes.mjs';
+import { LEG_MODES, SOFT_MODES, TRANSIT_MODES, arrivalModeFor, hubLegMode } from './parcours_modes.mjs';
 import { parcoursDates } from './parcours_track_trim.mjs';
 
 export const CONFIDENCE_ANCHORED = 'anchored';
@@ -635,7 +635,9 @@ function orderDay(stops, anchorMin, start, end, opts) {
 // Trajets : itinéraire calculé (`legHints`, « from>to » → { minutes, km,
 // mode }, lot 6) s'il y en a un, sinon estimation, au mode imposé pour ce
 // trajet (`forcedLegMode`) le cas échéant. Chaque trajet garde son mode
-// imposé (`forced`) : le pictogramme le suit même sur une trace GPS. Un
+// imposé (`forced`) : le pictogramme le suit même sur une trace GPS. `hub` :
+// mode déduit de ses deux bouts (de gare à gare…), quand rien d'autre n'en
+// décide — routage, tracé et pictogramme le lisent là, sans le redécider. Un
 // trajet en ligne droite (imposée, ou au-delà de STRAIGHT_BEYOND_KM) a le
 // mode `straight`, sa durée reste estimée comme en voiture.
 function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints = null, loopLegModes = null } = {}) {
@@ -653,6 +655,7 @@ function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints
         const hint = legHints?.get?.(`${from.key}>${to.key}`);
         const forced = forcedLegMode(overrides, from.key, to.key);
         let leg;
+        let hub = null;
         if (hint && Number.isFinite(hint.minutes)) {
             leg = { km: hint.km, mode: hint.mode, minutes: hint.minutes, routed: true };
         } else {
@@ -661,17 +664,20 @@ function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints
             // quittant un retour au parking repart en voiture quelle que
             // soit la distance — la voiture y est stationnée ; un trajet
             // intérieur d'une boucle explicite se fait au mode de la boucle
-            // (`loopLegModes`). L'itinéraire calculé (ci-dessus) et le mode
-            // imposé restent prioritaires sur les deux.
+            // (`loopLegModes`) ; de gare à gare, de port à port ou
+            // d'aéroport à aéroport, au transport correspondant.
+            // L'itinéraire calculé (ci-dessus) et le mode imposé restent
+            // prioritaires sur tous.
             let fallback = forced;
             if (!fallback) {
                 if (isParkingReturn(from)) fallback = 'car';
                 else fallback = loopLegModes?.get?.(`${from.key}>${to.key}`) ?? null;
+                if (!fallback) fallback = hub = hubLegMode(from, to, km);
             }
             leg = legForKm(km, opts, fallback === 'straight' ? null : fallback);
             if (legModeFor(km, fallback, opts) === 'straight') leg.mode = 'straight';
         }
-        legs.push({ from: from.key, to: to.key, ...leg, forced });
+        legs.push({ from: from.key, to: to.key, ...leg, forced, ...(hub ? { hub } : {}) });
         travel.push(leg.minutes);
     }
     // Durée estimée de l'arrivée en k à l'arrivée en k + 1 ; la dernière
@@ -750,7 +756,8 @@ function applyManualRanks(stops, order, ranks, reasons, confidence, anchorMin, o
 }
 
 // Moyen de transport du trajet `from` → `to`, comme scheduleDay l'estime :
-// itinéraire calculé, sinon mode imposé, sinon selon la distance. « En
+// itinéraire calculé, sinon mode imposé, sinon celui de ses deux bouts (de
+// gare à gare…), sinon selon la distance. « En
 // ligne droite » imposé est un choix de DESSIN, pas un moyen de transport :
 // scheduleDay en estime la durée au mode de la distance, la boucle du
 // parking aussi — sinon les 100 m du parking à la première cache tracés en
@@ -760,7 +767,8 @@ function effectiveLegMode(from, to, opts, overrides, legHints) {
     const hint = legHints?.get?.(`${from.key}>${to.key}`);
     if (hint && Number.isFinite(hint.minutes) && hint.mode) return hint.mode;
     const forced = forcedLegMode(overrides, from.key, to.key);
-    return legModeFor(groundDistanceKm(point(from), point(to)), forced === 'straight' ? null : forced, opts);
+    const km = groundDistanceKm(point(from), point(to));
+    return legModeFor(km, forced === 'straight' ? null : (forced ?? hubLegMode(from, to, km)), opts);
 }
 
 export function isParkingStop(stop) {
@@ -825,7 +833,7 @@ function explicitLoopLegModes(all, order) {
 // Boucles à pied (ou à vélo) depuis un parking : `order` (indices dans `all`) reçoit,
 // pour chaque parking où l'on arrive, un retour à la voiture avant le premier
 // trajet ni à pied ni à vélo, ou en fin de journée. Un train, un ferry ou un
-// avion imposé ferme la boucle sans retour : on embarque sans la voiture (si
+// avion (imposé, ou de gare à gare…) ferme la boucle sans retour : on embarque sans la voiture (si
 // elle embarque aussi, le trajet jusqu'au port la reprend). Rien si la boucle finit
 // déjà au parking (dernière étape à moins de PARKING_SAME_SPOT_M, ou trajet
 // suivant qui y mène). Un parking atteint à pied pendant une boucle n'en
@@ -1275,6 +1283,7 @@ export function reconstructParcours(inputs, {
     adjusted.sort((a, b) => (String(a?.date) < String(b?.date) ? -1 : String(a?.date) > String(b?.date) ? 1 : 0));
     const days = [];
     let prevEnd = null;
+    let prevStop = null;     // dernière étape de la journée jouée avant
     let index = 0;
     let dropped = 0;
     for (const rawDay of adjusted) {
@@ -1288,8 +1297,11 @@ export function reconstructParcours(inputs, {
         const baseEnd = hasStops
             && (scope?.end || scope?.both || bases.all.end || bases.all.both || null);
         const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo });
-        // Trajet depuis la journée précédente : mode choisi, sinon une nuit.
-        const arrivalMode = forcedNightMode(overrides, day.date);
+        // Trajet depuis la journée précédente : mode choisi, ou déduit de ses
+        // deux bouts (vol d'aéroport à aéroport), sinon une nuit.
+        const first = day.stops[0];
+        const arrivalMode = arrivalModeFor(overrides, day.date, prevStop, first,
+            prevStop && first ? groundDistanceKm(point(prevStop), point(first)) : NaN);
         if (arrivalMode) day.arrivalMode = arrivalMode;
         for (const stop of day.stops) {
             stop.index = isCountedStop(stop) ? ++index : null;
@@ -1299,6 +1311,7 @@ export function reconstructParcours(inputs, {
         if (day.stops.length > 0) {
             const last = day.stops[day.stops.length - 1];
             prevEnd = [last.lon, last.lat];
+            prevStop = last;
         }
         days.push(day);
     }

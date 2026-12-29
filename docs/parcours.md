@@ -1386,8 +1386,9 @@ Dans l'onglet Données :
     l'endroit tant que le formulaire est ouvert), puis un petit formulaire :
     type, nom, journée, heure facultative, catégorie (parking, gare, port,
     aéroport, repas, point de vue, hébergement, ravitaillement,
-    personnalisée à icône libre — une simple icône : elle ne choisit pas le
-    mode des trajets voisins), et
+    personnalisée à icône libre — une simple icône, sauf le parking, qui
+    ouvre une boucle, et gare, port, aéroport, dont deux à la suite disent
+    le mode du trajet : « De gare à gare »), et
     pour une base son rôle (départ et retour, ou une seule extrémité —
     partir d'un hôtel, dormir ailleurs). La fin d'une plage de journées ne
     fait pas partie du formulaire : elle se règle ensuite au panneau de la
@@ -3031,6 +3032,8 @@ Option globale `parcours_routing`, **désactivée par défaut** (carte
 parcours_reconstruct.mjs) :
 - celui imposé pour ce trajet : à pied, vélo, voiture, train, ferry, avion,
   ligne droite ;
+- sinon celui de ses deux bouts, de gare à gare, de port à port ou
+  d'aéroport à aéroport (ci-dessous) ;
 - sinon le mode doux du parcours — à pied jusqu'à 1,5 km, ou à vélo
   jusqu'à 20 km (`bikeMaxKm`) dans un parcours à vélo —, en voiture
   jusqu'à 300 km, en ligne droite au-delà — à vol d'oiseau.
@@ -3039,8 +3042,9 @@ parcours_reconstruct.mjs) :
 leurs pictogrammes et leurs couleurs par défaut ont une source unique,
 `parcours_modes.mjs` (côté serveur : `TRAVEL_MODES` de parcours_style.py).
 Ces trois modes :
-- se choisissent à la main ; le train et le ferry ne sont jamais devinés
-  (rien ne les distingue de la voiture) ;
+- se choisissent à la main, ou se déduisent des lieux ; à la distance
+  seule, le train et le ferry ne sont jamais devinés (rien ne les distingue
+  de la voiture) ;
 - ne sont pas routés (`ROUTE_PROFILES` n'a pas d'entrée pour eux) : la
   ligne est droite pour le train et le ferry, un arc pour l'avion ;
 - ont leur estimation de durée (`legForKm`), attente comprise : train
@@ -3050,6 +3054,30 @@ Ces trois modes :
   sans elle, et un parking près de la gare n'ajoute pas d'aller-retour.
 
 « En ligne droite » reste un choix de dessin, sans moyen de transport.
+
+**De gare à gare, de port à port, d'aéroport à aéroport** (2026-12-29,
+`HUB_MODES` et `hubLegMode` de parcours_modes.mjs) : deux lieux ou bases de
+même catégorie qui se suivent donnent le train, le ferry ou l'avion.
+- Distance minimale à vol d'oiseau, sinon la catégorie ne prouve rien :
+  1,5 km entre deux gares (correspondance à pied), 200 m entre deux ports
+  (quais voisins), 80 km entre deux aéroports (Roissy – Orly se fait par la
+  route). En dessous, la règle de distance ordinaire.
+- Les deux lieux doivent **se suivre**. L'ordre, lui, n'en tient pas compte :
+  une gare posée au milieu des caches se loge entre deux d'entre elles, et
+  une cache sans heure peut s'intercaler entre deux gares, même à heure
+  fixe. La glisser à sa place dans la liste.
+- Un indice, pas un choix. Priment sur lui : le mode imposé, un tracé prévu
+  suivi (la randonnée de gare à gare), le mode d'une boucle de parking
+  déclarée. Sur une trace GPS, il remplace la voiture ; à l'allure de la
+  marche (ou du vélo, dans un parcours à vélo), la vitesse l'emporte.
+- Décidé une seule fois, par la reconstruction : `leg.hub` à côté de
+  `leg.mode`, absent quand autre chose a décidé. Routage, chronologie, plan
+  et liste le lisent ; `leg.forced` reste null, donc pas de cadenas, et
+  « Automatique (en train) » dans le choix du mode.
+- Entre deux journées aussi (`arrivalModeFor`) : `day.arrivalMode` vaut ce
+  mode au lieu d'une nuit. Le choix propose alors « nuit » (`legMode:
+  "night"` de la clé `night:<date>`, refusé sur un trajet « leg: »).
+
 
 **Arc d'un vol** (`flightArc`, parcours_arc.mjs) : l'orthodromie, le plus
 court chemin sur le globe, en 48 segments. Elle se courbe vers le pôle sur
@@ -3075,7 +3103,7 @@ stats_panels.js), le champ couleur du gabarit, l'icône
 (`generate_icons_subset.py`), `defaultValues.json` et les thèmes d'exemple.
 
 **Trajet entre deux journées** (2026-12-28) : une nuit par défaut (voile
-sombre, lune, pointillés). La première ligne de chaque journée sauf la
+sombre, lune, pointillés), sauf de gare à gare, etc. (ci-dessus). La première ligne de chaque journée sauf la
 première (`.parcours-leg.parcours-night`, `data-leg-key="night:<date>"`)
 permet d'en choisir le mode — vol, train de nuit, route du soir. Le trajet
 devient alors un voyage : trait plein à la couleur du mode, pictogramme du
@@ -3111,8 +3139,8 @@ boucle à vélo. Relevé : `softMode` et `days[].legModes` de
 consécutives — pictogramme et mode effectif (le même que la tête de
 lecture), distance, durée de l'horaire, « trace GPS » le cas échéant ; un
 cadenas et la couleur d'accent signalent un mode imposé. Un clic ouvre le
-choix : « Automatique (…) » (ce que l'app choisirait : selon la distance
-à vol d'oiseau, ou la vitesse sur une trace), à pied, à vélo, en voiture,
+choix : « Automatique (…) » (ce que l'app choisirait : selon les deux
+lieux reliés, la distance à vol d'oiseau, ou la vitesse sur une trace), à pied, à vélo, en voiture,
 en train, en ferry, en avion, en ligne droite. Aussi au départ d'une base (le trajet du matin depuis
 l'hôtel). Lignes masquées dans une vue filtrée (recherche, « à
 vérifier »), où deux lignes voisines ne sont pas deux étapes consécutives.

@@ -31,7 +31,7 @@ import {
     stopsCountText,
     travelModeLabel,
 } from './parcours_labels.mjs';
-import { LEG_MODES, MODE_ICONS, TRAVEL_MODES, forcedNightMode, nightOverrideKey } from './parcours_modes.mjs';
+import { LEG_MODES, MODE_ICONS, NIGHT_MODE, TRAVEL_MODES, forcedNightMode, hubLegMode, nightOverrideKey } from './parcours_modes.mjs';
 import {
     CONFIDENCE_ANCHORED,
     CONFIDENCE_GEO,
@@ -76,12 +76,14 @@ const FOCUSABLE_CLASSES = [
 ];
 
 // Pictogramme d'un mode de trajet (mêmes glyphes que la tête de lecture).
-const LEG_ICONS = Object.freeze({ ...MODE_ICONS, straight: 'ti-plane' });
+const LEG_ICONS = Object.freeze({ ...MODE_ICONS, straight: 'ti-plane', [NIGHT_MODE]: 'ti-moon' });
 // Choix proposés pour un trajet : '' = automatique.
 const LEG_CHOICES = Object.freeze(['', ...LEG_MODES]);
 // Entre deux journées : '' = une nuit. Pas de « ligne droite » : ce trajet
-// en est toujours une, seul le moyen de transport se choisit.
+// en est toujours une, seul le moyen de transport se choisit. De gare à gare…
+// (mode déduit), '' = ce mode, et la nuit devient un choix.
 const NIGHT_CHOICES = Object.freeze(['', ...TRAVEL_MODES]);
+const NIGHT_HUB_CHOICES = Object.freeze(['', NIGHT_MODE, ...TRAVEL_MODES]);
 // En dessous, deux journées s'enchaînent au même endroit (même hébergement) :
 // aucun trajet à qualifier.
 const NIGHT_MIN_KM = 0.05;
@@ -122,6 +124,7 @@ function legRouteStateTitle(state) {
 }
 
 function legModeLabel(mode) {
+    if (mode === NIGHT_MODE) return t('nuit');
     return mode === 'straight' ? t('en ligne droite') : travelModeLabel(mode);
 }
 
@@ -2712,7 +2715,8 @@ export function createStopsPanel(deps) {
     }
 
     // Trajet depuis la journée précédente, en tête de la journée : une nuit
-    // par défaut, ou le mode choisi (vol, train de nuit…), attaché à la
+    // par défaut, le mode déduit de ses deux bouts (vol d'aéroport à
+    // aéroport), ou le mode choisi (train de nuit…), attaché à la
     // journée d'arrivée (`night:<date>`, parcours_modes.mjs). Aucune ligne
     // pour la première journée, ni quand on repart d'où l'on a dormi.
     function renderNightRow(day) {
@@ -2723,8 +2727,12 @@ export function createStopsPanel(deps) {
         const to = day.stops[0];
         if (!from || !to) return null;
         const km = groundDistanceKm([from.lon, from.lat], [to.lon, to.lat]);
-        const forced = forcedNightMode(overridesMap(), day.date);
-        if (!forced && km < NIGHT_MIN_KM) return null;
+        const hub = hubLegMode(from, to, km);
+        const chosen = forcedNightMode(overridesMap(), day.date);
+        // Nuit imposée là où elle est redevenue le défaut : plus un choix.
+        const forced = chosen === NIGHT_MODE && !hub ? null : chosen;
+        const mode = forced || hub || NIGHT_MODE;
+        if (mode === NIGHT_MODE && km < NIGHT_MIN_KM) return null;
         const key = nightOverrideKey(day.date);
         const open = editLegKey === key;
 
@@ -2734,7 +2742,7 @@ export function createStopsPanel(deps) {
         item.dataset.legKey = key;
         // Étape glissée sur la ligne : posée avant la première de la journée.
         item.dataset.toKey = to.key;
-        item.dataset.mode = forced || 'night';
+        item.dataset.mode = mode;
         if (forced) item.dataset.forced = forced;
 
         const toggle = document.createElement('button');
@@ -2743,19 +2751,20 @@ export function createStopsPanel(deps) {
         toggle.setAttribute('aria-expanded', String(open));
         toggle.title = t('Choisir comment est fait le trajet depuis la journée précédente');
         const icon = document.createElement('i');
-        icon.className = `ti ${forced ? LEG_ICONS[forced] : 'ti-moon'}`;
+        icon.className = `ti ${LEG_ICONS[mode]}`;
         icon.setAttribute('aria-hidden', 'true');
         const style = deps.stopStyle();
-        if (forced && style.trail_color_by === 'mode') icon.style.color = trailColorFor(style, 0, forced);
+        if (mode !== NIGHT_MODE && style.trail_color_by === 'mode') icon.style.color = trailColorFor(style, 0, mode);
         const text = document.createElement('span');
         text.className = 'parcours-leg-text';
-        text.textContent = [forced ? legModeLabel(forced) : t('nuit'), formatKm(km),
+        text.textContent = [legModeLabel(mode), formatKm(km),
             t('depuis la journée précédente')].join(' · ');
         toggle.append(icon, text);
         if (forced) toggle.append(...forcedMark());
-        bindLegToggle(item, toggle, key, () => [legModeGroup(NIGHT_CHOICES, forced, t('Nuit (par défaut)'), (mode) => {
-            if (mode === forced) render();
-            else deps.saveOverrides([{ key, legMode: mode }]);
+        const emptyText = hub ? t('Automatique (${mode})', { mode: legModeLabel(hub) }) : t('Nuit (par défaut)');
+        bindLegToggle(item, toggle, key, () => [legModeGroup(hub ? NIGHT_HUB_CHOICES : NIGHT_CHOICES, forced, emptyText, (choice) => {
+            if (choice === chosen) render();
+            else deps.saveOverrides([{ key, legMode: choice }]);
         })]);
         return item;
     }
@@ -2783,7 +2792,10 @@ export function createStopsPanel(deps) {
         const minutes = Number.isFinite(scheduled) && scheduled > 0 ? scheduled : (leg?.minutes ?? NaN);
         // Mode doux du parcours (à pied, ou à vélo) : celui des trajets courts.
         const softMode = s().ordered?.softMode || 'walk';
-        const travel = { mode: path ? 'track' : (leg?.mode || softMode), km, forced };
+        // Déduit de ses deux bouts (de gare à gare…) ; sous un mode imposé, ce
+        // qu'« Automatique » rendrait, sans effet sur le mode effectif.
+        const hub = forced ? hubLegMode(from, to, groundKm) : (leg?.hub || null);
+        const travel = { mode: path ? 'track' : (leg?.mode || softMode), km, forced, hub: forced ? null : hub };
         const mode = travelModeOf(travel, minutes, softMode);
         // Ce que l'app choisirait sans mode imposé : selon la vitesse sur une
         // trace, selon la distance à vol d'oiseau sinon (comme le routage).
@@ -2799,9 +2811,9 @@ export function createStopsPanel(deps) {
         // itinéraire — trace, tracé prévu, pas de route, ligne droite voulue.
         const offKm = deps.routeLegOffKm?.(pairKey) || 0;
         // Sur un tracé prévu, l'automatique est le mode doux (randonnée).
-        const auto = path ? travelModeOf({ ...travel, forced: null }, minutes, softMode)
+        const auto = path ? travelModeOf({ ...travel, forced: null, hub }, minutes, softMode)
             : onPlanned ? softMode
-                : legModeFor(groundKm, null, { ...RECONSTRUCT_DEFAULTS, softMode });
+                : legModeFor(groundKm, hub, { ...RECONSTRUCT_DEFAULTS, softMode });
         const open = editLegKey === pairKey;
 
         const item = document.createElement('li');
