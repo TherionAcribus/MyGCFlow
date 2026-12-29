@@ -1404,14 +1404,10 @@ test('de gare à gare : le train est déduit, dans la journée et à la place de
     expect(response.status()).toBe(201);
     ids.push((await response.json()).place.id);
   }
-  // Première journée laissée à l'ordre automatique : la gare d'Annecy est au
-  // milieu des caches, et l'une d'elles n'a pas d'heure ; les deux gares se
-  // suivent quand même
-  // (parcours_hub_pairs.mjs). La seconde est classée, comme après un
-  // glisser-déposer : sa gare, seule, n'a pas de place désignée.
+  // Tout est laissé à l'ordre automatique (parcours_hub_pairs.mjs) : la gare
+  // d'Annecy est au milieu des caches, et les deux gares se suivent quand
+  // même ; celle de Lyon, seule dans sa journée, l'ouvre.
   const [annecy, chambery, lyon] = ids.map((n) => `place:${n}`);
-  const ranks = [lyon, 'GCPAR04', 'GCPAR05'].map((key, rank) => ({ key, rank }));
-  expect((await request.patch(`/api/parcours/${id}/overrides`, { data: { overrides: ranks } })).status()).toBe(200);
   await openReady(page);
   let state = await snapshot(page);
   expect(state.days[0].keys.slice(-2)).toEqual([annecy, chambery]);
@@ -1435,7 +1431,7 @@ test('de gare à gare : le train est déduit, dans la journée et à la place de
     await expect(line.locator('.parcours-leg-mode[data-mode="auto"]')).toHaveText('Automatique (en train)');
     await line.locator('.parcours-leg-toggle').click();
   }
-  expect(state.overrides.filter((o) => o.legMode)).toEqual([]);
+  expect(state.overrides).toEqual([]);
   if (process.env.VISUAL_OUT) {
     await night.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${process.env.VISUAL_OUT}/parcours-gares.png` });

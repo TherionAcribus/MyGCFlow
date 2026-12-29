@@ -32,7 +32,7 @@
 // tools/parcours_bench.mjs (mesures dans docs/parcours.md).
 
 import { groundDistanceKm, orderStops, timeOfDaySeconds } from './travel_trail.mjs';
-import { hubPairs, isHubPair, joinHubPairs } from './parcours_hub_pairs.mjs';
+import { hubPairs, hubsLinked, isHubPair, joinHubPairs, nightHubs } from './parcours_hub_pairs.mjs';
 import { LEG_MODES, SOFT_MODES, TRANSIT_MODES, arrivalModeFor, hubLegMode } from './parcours_modes.mjs';
 import { parcoursDates } from './parcours_track_trim.mjs';
 
@@ -840,11 +840,12 @@ function explicitLoopLegModes(all, order) {
 // avion (imposé, ou de gare à gare…) ferme la boucle sans retour : on embarque sans la voiture (si
 // elle embarque aussi, le trajet jusqu'au port la reprend). Rien si la boucle finit
 // déjà au parking (dernière étape à moins de PARKING_SAME_SPOT_M, ou trajet
-// suivant qui y mène). Un parking atteint à pied pendant une boucle n'en
+// suivant qui y mène), ni si la journée finit à la gare d'un voyage de nuit
+// (`leaving` : la voiture reste). Un parking atteint à pied pendant une boucle n'en
 // ouvre pas d'autre : la voiture est restée au premier. `onAdd(stop)` est
 // appelé pour chaque retour ajouté à `all` (pour compléter les tableaux
 // parallèles) ; retourne le nouvel ordre.
-function insertParkingReturns(all, order, opts, { overrides = null, legHints = null, onAdd } = {}) {
+function insertParkingReturns(all, order, opts, { overrides = null, legHints = null, leaving = false, onAdd } = {}) {
     if (!order.some((i) => isParkingStop(all[i]))) return order;
     const atSpot = (stop, parking) => groundDistanceKm(point(stop), point(parking)) * 1000 <= PARKING_SAME_SPOT_M;
     const out = [];
@@ -906,7 +907,7 @@ function insertParkingReturns(all, order, opts, { overrides = null, legHints = n
             continue;
         }
         if (nextIndex === undefined) {
-            close(cur, null);
+            close(cur, null, { skip: leaving });
             break;
         }
         const nextMode = effectiveLegMode(cur, next, opts, overrides, legHints);
@@ -1010,6 +1011,40 @@ export function loopGroupStats(day, group) {
     return stats;
 }
 
+// Heure sûre de chaque étape (minutes ou null), et ce qui la donne : heure
+// épinglée, heure propre, GPS, trace, photos.
+function dayAnchors(stops, { overrides = null, trackAnchors = null, photoAnchors = null, gpsAnchors = null } = {}) {
+    const pinned = stops.map((stop) => timeToMinutes(overrides?.get?.(stop.key)?.pinnedTime));
+    const anchorOf = (map) => stops.map((stop) => {
+        const value = map?.get?.(stop.key);
+        return Number.isFinite(value) ? value : null;
+    });
+    const fromGps = anchorOf(gpsAnchors);
+    const fromTrack = anchorOf(trackAnchors);
+    const fromPhoto = anchorOf(photoAnchors);
+    // Heure du GPS avant celle de la trace : c'est l'instant où le joueur a
+    // validé sur place, la trace n'en donne qu'une approche (passage le plus
+    // long à moins de 100 m).
+    const anchorMin = stops.map((stop, i) => {
+        const value = pinned[i] ?? timeToMinutes(stop.localTime) ?? fromGps[i] ?? fromTrack[i] ?? fromPhoto[i];
+        return Number.isFinite(value) ? value : null;
+    });
+    return { anchorMin, pinned, fromGps, fromTrack, fromPhoto };
+}
+
+// Rang manuel de chaque étape, ou null.
+function dayRanks(stops, overrides) {
+    return stops.map((stop) => {
+        const rank = overrides?.get?.(stop.key)?.rank;
+        return Number.isFinite(rank) ? rank : null;
+    });
+}
+
+// Étapes tenues par une boucle de parking déclarée.
+function loopMembers(stops) {
+    return new Set(stops.flatMap((stop) => stop.loop?.keys || []));
+}
+
 // Reconstruit une journée : `day` = { date, stops } des entrées
 // (parcours_dataset.py). Options :
 //   overrides : Map clé → { rank?, pinnedTime? } (ajustements, lot 3) ;
@@ -1026,12 +1061,16 @@ export function loopGroupStats(day, group) {
 //              (lot 6, parcours_routing.mjs).
 //   nextStops : étapes de la journée suivante (ou sa base de départ), pour
 //              le sens d'un voyage de gare à gare (parcours_hub_pairs.mjs).
+//   startHub / endHub : clé de la gare (port, aéroport) où arrive un voyage
+//              parti la veille, d'où part celui qui mène au lendemain, ou
+//              null ; sans effet du côté d'une base.
 //   orderMemo : Map partagée entre les reconstructions d'un même rebuild —
 //              mémoïse l'ordonnancement (voir ci-dessous).
 export function reconstructDay(day, {
     overrides = null, prevEnd = null, baseStart = null, baseEnd = null,
     trackAnchors = null, photoAnchors = null, gpsAnchors = null, legHints = null,
     options: raw = null, orderMemo = null, nextStops = [],
+    startHub = null, endHub = null,
 } = {}) {
     const opts = options(raw);
     const rawStops = Array.isArray(day?.stops) ? day.stops : [];
@@ -1047,29 +1086,18 @@ export function reconstructDay(day, {
     };
     if (stops.length === 0) return result;
 
-    const pinned = stops.map((stop) => timeToMinutes(overrides?.get?.(stop.key)?.pinnedTime));
-    const anchorOf = (map) => stops.map((stop) => {
-        const value = map?.get?.(stop.key);
-        return Number.isFinite(value) ? value : null;
-    });
-    const fromGps = anchorOf(gpsAnchors);
-    const fromTrack = anchorOf(trackAnchors);
-    const fromPhoto = anchorOf(photoAnchors);
-    // Heure du GPS avant celle de la trace : c'est l'instant où le joueur a
-    // validé sur place, la trace n'en donne qu'une approche (passage le plus
-    // long à moins de 100 m).
-    const anchorMin = stops.map((stop, i) => {
-        const value = pinned[i] ?? timeToMinutes(stop.localTime) ?? fromGps[i] ?? fromTrack[i] ?? fromPhoto[i];
-        return Number.isFinite(value) ? value : null;
-    });
-    const ranks = stops.map((stop) => {
-        const rank = overrides?.get?.(stop.key)?.rank;
-        return Number.isFinite(rank) ? rank : null;
-    });
+    const { anchorMin, pinned, fromGps, fromTrack, fromPhoto } = dayAnchors(stops,
+        { overrides, trackAnchors, photoAnchors, gpsAnchors });
+    const ranks = dayRanks(stops, overrides);
     const hasStart = !!baseStart && Number.isFinite(baseStart.lon) && Number.isFinite(baseStart.lat);
     const hasEnd = !!baseEnd && Number.isFinite(baseEnd.lon) && Number.isFinite(baseEnd.lat);
-    const start = hasStart ? [baseStart.lon, baseStart.lat] : prevEnd;
-    const end = hasEnd ? [baseEnd.lon, baseEnd.lat] : null;
+    // Gare d'arrivée ou de départ d'un voyage de nuit : aux deux bouts, là où
+    // une base serait.
+    const nightAt = (key, taken) => (key && !taken ? stops.findIndex((stop) => stop.key === key) : -1);
+    const firstHub = nightAt(startHub, hasStart);
+    const lastHub = nightAt(endHub, hasEnd);
+    const start = hasStart ? [baseStart.lon, baseStart.lat] : firstHub >= 0 ? point(stops[firstHub]) : prevEnd;
+    const end = hasEnd ? [baseEnd.lon, baseEnd.lat] : lastHub >= 0 ? point(stops[lastHub]) : null;
 
     // Ordonnancement (ordre des étapes, avant les retours au parking et
     // l'horaire) : le coût de la reconstruction — intrus, 2-opt, insertions.
@@ -1078,7 +1106,8 @@ export function reconstructDay(day, {
     // (partagée entre les reconstructions d'un même rebuild, parcours_data.js),
     // les passes rejouant les mêmes entrées le reprennent sans le recalculer.
     // La clé retient tout ce qui varie d'une passe à l'autre : heures sûres
-    // et leur provenance, extrémités (dont la dernière étape de la veille) ;
+    // et leur provenance, extrémités (dont la dernière étape de la veille et
+    // les gares d'un voyage de nuit) ;
     // étapes, ajustements, bases et réglages sont figés le temps d'un rebuild.
     // Le résultat mémoïsé est recopié à l'usage : la suite mute les tableaux.
     let memoKey = null;
@@ -1087,7 +1116,7 @@ export function reconstructDay(day, {
         // Les réglages entrent dans la clé par l'empreinte de `raw` (petit,
         // le plus souvent null), pas celle de `opts` résolu — le coût de la
         // clé reste négligeable devant l'ordonnancement.
-        memoKey = (raw ? JSON.stringify(raw) : '') + JSON.stringify([day?.date, anchorMin, fromGps, fromTrack, fromPhoto, start, end]);
+        memoKey = (raw ? JSON.stringify(raw) : '') + JSON.stringify([day?.date, anchorMin, fromGps, fromTrack, fromPhoto, start, end, firstHub, lastHub]);
         core = orderMemo.get(memoKey) || null;
     }
     let all;
@@ -1107,7 +1136,7 @@ export function reconstructDay(day, {
     } else {
         // Gares, ports et aéroports qui vont par deux (hors boucle de parking
         // déclarée, qui tient déjà ses étapes).
-        const pairs = hubPairs(stops, anchorMin, { skip: new Set(stops.flatMap((stop) => stop.loop?.keys || [])) });
+        const pairs = hubPairs(stops, anchorMin, { skip: loopMembers(stops) });
         const ordered = orderDay(stops, anchorMin, start, end, opts, pairs);
         reasons = ordered.reasons;
         confidence = ordered.confidence;
@@ -1133,6 +1162,9 @@ export function reconstructDay(day, {
                 cost: (km) => detourMinutes(km, opts),
                 fixed: (i) => Number.isFinite(ranks[i]),
             });
+        }
+        if (firstHub >= 0 || lastHub >= 0) {
+            order = [firstHub, ...order.filter((i) => i !== firstHub && i !== lastHub), lastHub].filter((i) => i >= 0);
         }
 
         // Bases : départ et retour de la journée, aux deux bouts du chemin — deux
@@ -1175,7 +1207,7 @@ export function reconstructDay(day, {
     // — peu coûteux, et le bloc memo ci-dessus restaure `order`/`all`.
     enforceLoopBlocks(all, order);
     order = insertParkingReturns(all, order, opts, {
-        overrides, legHints,
+        overrides, legHints, leaving: lastHub >= 0,
         onAdd: () => {
             anchorMin.push(null);
             reasons.push(REASON_PARKING_RETURN);
@@ -1311,13 +1343,36 @@ export function reconstructParcours(inputs, {
         return rawDay.stops.length > 0
             && (scope?.[role] || scope?.both || bases.all[role] || bases.all.both || null);
     };
+    // Gares sans partenaire dans leur journée, qui peuvent la finir ou
+    // l'ouvrir : Map catégorie → étape. Pas là où une base dit où l'on a dormi.
+    const hubsOf = (rawDay, side, except = null) => {
+        const found = new Map();
+        if (!rawDay || baseOf(rawDay, side)) return found;
+        const stops = rawDay.stops.filter(isValidStop);
+        const { anchorMin } = dayAnchors(stops, { overrides, trackAnchors, photoAnchors, gpsAnchors });
+        const skip = loopMembers(stops);
+        if (except) skip.add(except);
+        for (const [category, i] of nightHubs(stops, anchorMin, side, { skip, ranks: dayRanks(stops, overrides) })) {
+            found.set(category, stops[i]);
+        }
+        return found;
+    };
     for (const [d, rawDay] of adjusted.entries()) {
         const baseStart = baseOf(rawDay, 'start');
         const baseEnd = baseOf(rawDay, 'end');
         const nextDay = adjusted.slice(d + 1).find((other) => other.stops.length > 0);
         const nextBase = nextDay && baseOf(nextDay, 'start');
         const nextStops = nextBase ? [nextBase] : (nextDay?.stops || []);
-        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo, nextStops });
+        // Voyage de nuit, de gare à gare : la veille finit déjà à la sienne ;
+        // celle d'aujourd'hui finit la journée si demain a la sienne.
+        const arrival = prevStop && hubsOf(rawDay, 'start').get(prevStop.category);
+        const startHub = arrival && hubsLinked(prevStop, arrival) ? arrival.key : null;
+        const tomorrow = hubsOf(nextDay, 'start');
+        const leaving = tomorrow.size > 0
+            ? [...hubsOf(rawDay, 'end', startHub)].find(([category, stop]) => tomorrow.has(category) && hubsLinked(stop, tomorrow.get(category)))
+            : null;
+        const endHub = leaving ? leaving[1].key : null;
+        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo, nextStops, startHub, endHub });
         // Trajet depuis la journée précédente : mode choisi, ou déduit de ses
         // deux bouts (vol d'aéroport à aéroport), sinon une nuit.
         const first = day.stops[0];

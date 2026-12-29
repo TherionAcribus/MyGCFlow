@@ -3660,9 +3660,25 @@ deux gares, même à heure fixe : le voyage n'était plus un trajet.
   ordre.
 - Une étape classée à la main ne bouge pas : l'autre vient à côté d'elle, et
   deux gares que l'utilisateur a séparées le restent.
-- Hors du champ : une base, une étape d'une boucle de parking déclarée, et
-  les gares de deux journées (rien ne pousse une gare seule au bout de la
-  sienne).
+- Hors du champ : une base et une étape d'une boucle de parking déclarée.
+
+**D'une journée à l'autre** (`nightHubs`, `startHub` / `endHub` de
+`reconstructDay`) : une gare sans partenaire dans sa journée finit la sienne
+quand la journée suivante a la sienne, qui l'ouvre — le train du soir ou de
+nuit, déduit à la place de la nuit. Une gare seule ouvre aussi la journée
+quand la veille finit à une gare, paire du soir comprise.
+- Deux gares au même endroit le même jour (arriver le matin, repartir le
+  soir) servent l'une à l'arrivée, l'autre au départ, selon leurs heures. Une
+  seule gare ne sert qu'une fois : à l'arrivée d'abord. Plusieurs gares en des
+  endroits différents : rien ne dit laquelle, aucune ne bouge.
+- Ne bougent pas : une gare qu'une heure sûre place ailleurs ; une gare à
+  l'heure avant midi (départ) ou après 18 h (arrivée) quand d'autres étapes
+  n'ont pas d'heure ; une gare classée à la main ailleurs qu'au bout.
+- Une base du soir ou du lendemain matin l'emporte : on a dormi là.
+- La gare oriente l'ordre de la journée, comme une base ; la voiture laissée
+  au parking pour rejoindre à pied la gare du soir y reste (pas de retour).
+- Le mode choisi pour la nuit ne change pas l'ordre des étapes.
+
 Sans paire, l'ordre est exactement celui d'avant.
 
 L'ordre ainsi construit est ensuite repris par `enforceLoopBlocks` pour

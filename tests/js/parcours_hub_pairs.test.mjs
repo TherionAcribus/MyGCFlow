@@ -165,3 +165,102 @@ test('sans paire séparée, l’ordre est rendu tel quel', () => {
     assert.equal(joinHubPairs(path, [[0, 1]], { stops, anchorMin: [null, null, null], cost: (km) => km }), path);
     assert.equal(joinHubPairs(path, [], { stops, anchorMin: [null, null, null], cost: (km) => km }), path);
 });
+
+// --- D'une journée à l'autre ---
+
+const D = ['2025-07-12', '2025-07-13', '2025-07-14'];
+const station = (id, d, km, extra = {}) => ({
+    id, kind: 'place', category: 'station', name: `P${id}`, date: D[d], lat: 45, lon: lonAt(km), ...extra,
+});
+// Caches à Annecy (0 à 2 km), à Chambéry (40 à 42 km), à Lyon (100 à 102 km).
+const TOWNS = [0, 40, 100];
+const trip = (places, { overrides = [], towns = TOWNS, n = 2 } = {}) => reconstructParcours({
+    days: towns.slice(0, n).map((km, d) => ({ date: D[d], stops: [0, 1, 2].map((k) => cache(`${'GHI'[d]}${k}`, km + k)) })),
+    places, overrides,
+});
+const ends = (result, d) => { const order = keys(result.days[d]); return [order[0], order.at(-1)]; };
+
+test('une gare par journée : la première finit la sienne, la seconde ouvre la suivante, en train', () => {
+    const result = trip([station(1, 0, 0.9), station(2, 1, 40.9)]);
+    assert.equal(ends(result, 0)[1], 'place:1');
+    assert.equal(ends(result, 1)[0], 'place:2');
+    assert.equal(result.days[1].arrivalMode, 'train');
+    // Trois gares, trois jours : le deuxième sert à arriver, le troisième
+    // reste une étape ordinaire.
+    const three = trip([station(1, 0, 0.9), station(2, 1, 40.9), station(3, 2, 100.9)], { n: 3 });
+    assert.deepEqual(three.days.map((d) => d.arrivalMode), [undefined, 'train', undefined]);
+    assert.notEqual(ends(three, 2)[0], 'place:3');
+});
+
+test('arriver le matin et repartir le soir de la même gare', () => {
+    const places = [station(1, 0, 0.9), station(2, 1, 40.9), station(3, 1, 40.9), station(4, 2, 100.9)];
+    const result = trip(places, { n: 3 });
+    assert.deepEqual(ends(result, 1), ['place:2', 'place:3']);
+    assert.deepEqual(result.days.map((d) => d.arrivalMode), [undefined, 'train', 'train']);
+    // Les heures disent laquelle sert à quoi.
+    places[1].time = '19:00';
+    assert.deepEqual(ends(trip(places, { n: 3 }), 1), ['place:3', 'place:2']);
+});
+
+test('après une paire du soir, la gare seule du lendemain ouvre la journée', () => {
+    const result = trip([station(1, 0, 0.9, { time: '18:00' }), station(2, 0, 40, { time: '19:00' }), station(3, 1, 101)], { towns: [0, 100] });
+    assert.deepEqual(keys(result.days[0]).slice(-2), ['place:1', 'place:2']);
+    assert.equal(ends(result, 1)[0], 'place:3');
+    assert.equal(result.days[1].arrivalMode, 'train');
+});
+
+test('rien ne bouge sans voyage possible : base, heures sûres, autre catégorie, même gare', () => {
+    const alone = trip([station(1, 0, 0.9)]);
+    const same = (places, options) => {
+        const result = trip(places, options);
+        assert.equal(result.days[1].arrivalMode, undefined);
+        assert.notEqual(ends(result, 0)[1], 'place:1');
+        return result;
+    };
+    // L'ordre de la première journée est celui qu'elle aurait seule.
+    assert.deepEqual(keys(same([station(1, 0, 0.9), station(2, 1, 40.9, { category: 'airport' })]).days[0]), keys(alone.days[0]));
+    same([station(1, 0, 0.9), station(2, 1, 1.5)]);
+    same([station(1, 0, 0.9), station(2, 1, 40.9), { id: 9, kind: 'base', role: 'end', date: D[0], name: 'Hôtel', lat: 45, lon: lonAt(1) }]);
+    same([station(1, 0, 0.9), station(2, 1, 40.9), { id: 9, kind: 'base', role: 'start', date: D[1], name: 'Hôtel', lat: 45, lon: lonAt(41) }]);
+    // Partie le matin, arrivée tard, ou une heure sûre après elle.
+    same([station(1, 0, 0.9, { time: '09:00' }), station(2, 1, 40.9)]);
+    same([station(1, 0, 0.9), station(2, 1, 40.9, { time: '20:00' })]);
+    same([station(1, 0, 0.9, { time: '14:00' }), station(2, 1, 40.9)], { overrides: [{ key: 'G2', pinnedTime: '17:00' }] });
+});
+
+test('ordre manuel : une gare classée au milieu y reste, au bout elle compte', () => {
+    const places = [station(1, 0, 0.9), station(2, 1, 40.9)];
+    const rank = (...order) => order.map((key, r) => ({ key, rank: r }));
+    const middle = trip(places, { overrides: rank('G0', 'place:1', 'G1', 'G2') });
+    assert.deepEqual(keys(middle.days[0]), ['G0', 'place:1', 'G1', 'G2']);
+    assert.notEqual(ends(middle, 1)[0], 'place:2');
+    const last = trip(places, { overrides: rank('G2', 'G0', 'G1', 'place:1') });
+    assert.deepEqual(keys(last.days[0]), ['G2', 'G0', 'G1', 'place:1']);
+    assert.equal(ends(last, 1)[0], 'place:2');
+    // Journée classée avant d'y poser la gare : l'ordre des caches est gardé.
+    assert.deepEqual(keys(trip(places, { overrides: rank('G2', 'G0', 'G1') }).days[0]), ['G2', 'G0', 'G1', 'place:1']);
+});
+
+test('voiture laissée près de la gare : pas de retour au parking avant le train de nuit', () => {
+    const parking = station(5, 0, 2.2, { category: 'parking' });
+    const near = [station(1, 0, 2.5), station(2, 1, 40.9)];
+    const overrides = ['G0', 'G1', 'place:5', 'G2', 'place:1'].map((key, rank) => ({ key, rank }));
+    const result = trip([parking, ...near], { overrides });
+    assert.deepEqual(keys(result.days[0]), ['G0', 'G1', 'place:5', 'G2', 'place:1']);
+    assert.equal(result.days[1].arrivalMode, 'train');
+    assert.equal(keys(trip([parking, near[0]], { overrides }).days[0]).at(-1), 'place:5:back');
+});
+
+test('voyage de nuit : mêmes résultats avec la mémoire de l’ordonnancement, ancres changées entre deux passes', () => {
+    const inputs = {
+        days: TOWNS.slice(0, 2).map((km, d) => ({ date: D[d], stops: [0, 1, 2].map((k) => cache(`${'GH'[d]}${k}`, km + k)) })),
+        places: [station(1, 0, 0.9), station(2, 1, 40.9)],
+    };
+    const orderMemo = new Map();
+    // Une photo prise après l'arrivée supposée : la gare n'ouvre plus la journée.
+    for (const photoAnchors of [null, new Map([['place:2', 1000], ['H0', 600]]), null]) {
+        const memo = reconstructParcours(inputs, { orderMemo, photoAnchors });
+        assert.deepEqual(memo, reconstructParcours(inputs, { photoAnchors }));
+        assert.equal(memo.days[1].arrivalMode, photoAnchors ? undefined : 'train');
+    }
+});
