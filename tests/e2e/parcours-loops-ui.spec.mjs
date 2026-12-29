@@ -252,10 +252,21 @@ test('menu : lecture bornée à la boucle, du parking au départ du retour', asy
   const startQ = state.timeline.stopQ[keys.indexOf(placeKey)];
 
   const menu = await openLoopMenu(page, placeKey);
-  await menu.locator('.parcours-loop-play').click();
-  await expect.poll(async () => (await snapshot(page)).playbackState).toBe('playing');
-  let playing = await snapshot(page);
-  expect(Math.floor(playing.currentQ)).toBeLessThanOrEqual(startQ + 1);
+  // La lecture avance en temps réel : un relevé demandé après le clic arrive
+  // plus ou moins tard, donc plus ou moins loin du départ. Le lancement étant
+  // synchrone, la position est relevée dans le clic lui-même, par un écouteur
+  // posé après celui de l'application (il passe donc juste après lui).
+  const play = menu.locator('.parcours-loop-play');
+  await play.evaluate((button) => {
+    button.addEventListener('click', () => {
+      window.__loopStart = window.getParcoursSnapshot();
+    }, { once: true });
+  });
+  await play.click();
+  let playing = await page.evaluate(() => window.__loopStart);
+  expect(playing.playbackState).toBe('playing');
+  // Un saut montre l'état à la fin du quantum visé : le parking est atteint.
+  expect(playing.currentQ).toBe(Math.floor(startQ) + 1);
   expect(playing.pauseAtQ).toBeGreaterThan(startQ);
   const pauseAtQ = playing.pauseAtQ;
 
