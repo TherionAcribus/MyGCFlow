@@ -868,7 +868,8 @@ Autres repères :
   pas le redécider ailleurs ; il n'est pas « imposé » (`leg.forced` null). Un
   spec qui veut une simple icône entre deux lieux évite deux fois la même de
   ces catégories ; entre deux journées, `data-mode` vaut alors ce mode, et
-  `night` peut y être imposé.
+  `night` peut y être imposé. L'ordre automatique garde ces deux lieux côte à
+  côte (`parcours_hub_pairs.mjs`).
   Un vol sans trace a un arc (`parcours_arc.mjs`) : `leg.path` est alors
   posé avec `arc: true` — tester « vrai chemin » par `isEstimatedLeg(leg)`,
   jamais par la seule présence de `path`.

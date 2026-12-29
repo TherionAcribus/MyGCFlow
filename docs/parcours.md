@@ -3062,10 +3062,8 @@ même catégorie qui se suivent donnent le train, le ferry ou l'avion.
   1,5 km entre deux gares (correspondance à pied), 200 m entre deux ports
   (quais voisins), 80 km entre deux aéroports (Roissy – Orly se fait par la
   route). En dessous, la règle de distance ordinaire.
-- Les deux lieux doivent **se suivre**. L'ordre, lui, n'en tient pas compte :
-  une gare posée au milieu des caches se loge entre deux d'entre elles, et
-  une cache sans heure peut s'intercaler entre deux gares, même à heure
-  fixe. La glisser à sa place dans la liste.
+- Les deux lieux doivent **se suivre** : l'ordre automatique garde les paires
+  ensemble (« Paires de gares », dans « Reconstruction d'une journée »).
 - Un indice, pas un choix. Priment sur lui : le mode imposé, un tracé prévu
   suivi (la randonnée de gare à gare), le mode d'une boucle de parking
   déclarée. Sur une trace GPS, il remplace la voiture ; à l'allure de la
@@ -3643,6 +3641,29 @@ Journée par journée, la dernière étape de la veille orientant la suivante.
    mises de côté s'insèrent au moindre détour en minutes de trajet
    (marche puis voiture, sans saut : `detourMinutes`), sans réordonner
    l'ossature.
+
+**Paires de gares, de ports, d'aéroports** (2026-12-29,
+parcours_hub_pairs.mjs). Une gare posée en ville, au milieu des caches, se
+logeait entre deux d'entre elles, et une cache sans heure s'intercalait entre
+deux gares, même à heure fixe : le voyage n'était plus un trajet.
+- `hubPairs` dit quels lieux de la journée vont ensemble (mêmes distances
+  minimales que `hubLegMode`). Ceux qui ont une heure s'associent dans
+  l'ordre — aller le matin, retour le soir —, sauf si une étape à l'heure
+  sûre tombe entre les deux ; puis les deux derniers, s'il en reste deux. À
+  trois ou plus sans heure, rien ne dit qui va avec qui : aucune paire.
+- `insertCheapestFirst` n'insère rien entre les deux ; `joinHubPairs` pose
+  ensuite chaque paire d'un bloc là où le détour est le plus
+  faible, dans le sens de leurs heures et entre les heures sûres qui les
+  encadrent. Sans heure, le sens vient de là où l'on a dormi et de la
+  journée suivante (sa base de départ, sinon ses étapes) : le train du soir
+  y mène. Sans indice, c'est arbitraire. Les autres étapes gardent leur
+  ordre.
+- Une étape classée à la main ne bouge pas : l'autre vient à côté d'elle, et
+  deux gares que l'utilisateur a séparées le restent.
+- Hors du champ : une base, une étape d'une boucle de parking déclarée, et
+  les gares de deux journées (rien ne pousse une gare seule au bout de la
+  sienne).
+Sans paire, l'ordre est exactement celui d'avant.
 
 L'ordre ainsi construit est ensuite repris par `enforceLoopBlocks` pour
 les parkings à boucle explicite (bloc `[parking, …membres]` d'une pièce —

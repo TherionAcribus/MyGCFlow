@@ -32,6 +32,7 @@
 // tools/parcours_bench.mjs (mesures dans docs/parcours.md).
 
 import { groundDistanceKm, orderStops, timeOfDaySeconds } from './travel_trail.mjs';
+import { hubPairs, isHubPair, joinHubPairs } from './parcours_hub_pairs.mjs';
 import { LEG_MODES, SOFT_MODES, TRANSIT_MODES, arrivalModeFor, hubLegMode } from './parcours_modes.mjs';
 import { parcoursDates } from './parcours_track_trim.mjs';
 
@@ -408,14 +409,15 @@ function bestInsertion(path, u, dist, minK = 0) {
 }
 
 // Insertion la moins coûteuse d'abord (une chaîne d'étapes libres s'enfile
-// de proche en proche), sans jamais réordonner le chemin existant. Coût = le
-// détour en minutes de trajet, continu (detourMinutes).
+// de proche en proche), sans jamais réordonner le chemin existant ni couper
+// une paire de gares (`pairs`, parcours_hub_pairs.mjs). Coût = le détour en
+// minutes de trajet, continu (detourMinutes).
 //
 // Une variante qui pénalisait aussi le dépassement du temps disponible entre
 // deux ancres a été mesurée sur un historique réel (tools/parcours_bench.mjs,
 // heures Lab masquées) : toujours moins bonne que le détour seul, même avec
 // les bornes de la journée en ancres virtuelles — retirée (docs/parcours.md).
-function insertCheapestFirst(path, free, dist, opts) {
+function insertCheapestFirst(path, free, dist, opts, pairs = []) {
     const leg = (a, b) => detourMinutes(dist(a, b), opts);
     const remaining = [...free];
     while (remaining.length > 0) {
@@ -428,6 +430,7 @@ function insertCheapestFirst(path, free, dist, opts) {
             for (let k = 0; k <= m; k++) {
                 const prev = k > 0 ? path[k - 1] : -1;
                 const next = k < m ? path[k] : -1;
+                if (pairs.length > 0 && prev >= 0 && next >= 0 && isHubPair(pairs, prev, next)) continue;
                 let cost = 0;
                 if (prev >= 0) cost += leg(prev, u);
                 if (next >= 0) cost += leg(u, next);
@@ -530,9 +533,10 @@ function reversedIsBetter(path, stops, anchorMin, start, end, opts) {
 // Ordre de passage d'une journée. `stops` : étapes valides de la journée ;
 // `anchorMin[i]` : heure sûre (minutes) ou null ; `start` / `end` : [lon,
 // lat] du départ (base, ou dernière étape de la veille) et de l'arrivée
-// (base de retour), qui orientent l'ordre géographique, ou null.
+// (base de retour), qui orientent l'ordre géographique, ou null ; `pairs` :
+// paires de gares à ne pas couper.
 // Retourne { order, reasons, confidence, diagnostics }.
-function orderDay(stops, anchorMin, start, end, opts) {
+function orderDay(stops, anchorMin, start, end, opts, pairs = []) {
     const n = stops.length;
     const dist = makeDistance(stops);
     const reasons = new Array(n).fill(REASON_INSERTED);
@@ -624,7 +628,7 @@ function orderDay(stops, anchorMin, start, end, opts) {
     }
 
     const inPath = new Set(path);
-    insertCheapestFirst(path, free.filter((i) => !inPath.has(i)), dist, opts);
+    insertCheapestFirst(path, free.filter((i) => !inPath.has(i)), dist, opts, pairs);
     return { order: path, reasons, confidence, diagnostics };
 }
 
@@ -742,7 +746,7 @@ function scheduleDay(stops, order, anchorMin, opts, { overrides = null, legHints
 // Rang manuel (lot 3) : les étapes classées par l'utilisateur gardent son
 // ordre ; les autres s'y insèrent au moindre détour. L'ordre manuel prime
 // sur tout, y compris sur l'heure des ancres (l'horaire s'en accommode).
-function applyManualRanks(stops, order, ranks, reasons, confidence, anchorMin, opts) {
+function applyManualRanks(stops, order, ranks, reasons, confidence, anchorMin, opts, pairs = []) {
     const ranked = order.filter((i) => Number.isFinite(ranks[i]))
         .sort((a, b) => ranks[a] - ranks[b] || a - b);
     if (ranked.length === 0) return order;
@@ -752,7 +756,7 @@ function applyManualRanks(stops, order, ranks, reasons, confidence, anchorMin, o
         confidence[i] = CONFIDENCE_MANUAL;
     }
     const rankedSet = new Set(ranked);
-    return insertCheapestFirst([...ranked], order.filter((i) => !rankedSet.has(i)), makeDistance(stops), opts);
+    return insertCheapestFirst([...ranked], order.filter((i) => !rankedSet.has(i)), makeDistance(stops), opts, pairs);
 }
 
 // Moyen de transport du trajet `from` → `to`, comme scheduleDay l'estime :
@@ -1020,12 +1024,14 @@ export function loopGroupStats(day, group) {
 //                  parcours_photos.mjs) — en dernier.
 //   legHints : Map « from>to » → { minutes, km, mode }, itinéraires calculés
 //              (lot 6, parcours_routing.mjs).
+//   nextStops : étapes de la journée suivante (ou sa base de départ), pour
+//              le sens d'un voyage de gare à gare (parcours_hub_pairs.mjs).
 //   orderMemo : Map partagée entre les reconstructions d'un même rebuild —
 //              mémoïse l'ordonnancement (voir ci-dessous).
 export function reconstructDay(day, {
     overrides = null, prevEnd = null, baseStart = null, baseEnd = null,
     trackAnchors = null, photoAnchors = null, gpsAnchors = null, legHints = null,
-    options: raw = null, orderMemo = null,
+    options: raw = null, orderMemo = null, nextStops = [],
 } = {}) {
     const opts = options(raw);
     const rawStops = Array.isArray(day?.stops) ? day.stops : [];
@@ -1099,7 +1105,10 @@ export function reconstructDay(day, {
         diagnostics = core.diagnostics;
         result.manual = core.manual;
     } else {
-        const ordered = orderDay(stops, anchorMin, start, end, opts);
+        // Gares, ports et aéroports qui vont par deux (hors boucle de parking
+        // déclarée, qui tient déjà ses étapes).
+        const pairs = hubPairs(stops, anchorMin, { skip: new Set(stops.flatMap((stop) => stop.loop?.keys || [])) });
+        const ordered = orderDay(stops, anchorMin, start, end, opts, pairs);
         reasons = ordered.reasons;
         confidence = ordered.confidence;
         diagnostics = ordered.diagnostics;
@@ -1115,8 +1124,16 @@ export function reconstructDay(day, {
                 reasons[i] = REASON_PHOTO;
             }
         }
-        order = applyManualRanks(stops, ordered.order, ranks, reasons, confidence, anchorMin, opts);
+        order = applyManualRanks(stops, ordered.order, ranks, reasons, confidence, anchorMin, opts, pairs);
         result.manual = order !== ordered.order;
+        if (pairs.length > 0) {
+            order = joinHubPairs(order, pairs, {
+                stops, anchorMin, start, end,
+                next: nextStops.filter(isValidStop).map(point),
+                cost: (km) => detourMinutes(km, opts),
+                fixed: (i) => Number.isFinite(ranks[i]),
+            });
+        }
 
         // Bases : départ et retour de la journée, aux deux bouts du chemin — deux
         // bases distinctes possibles (rôles « start »/« end »). Clé propre à la
@@ -1286,17 +1303,21 @@ export function reconstructParcours(inputs, {
     let prevStop = null;     // dernière étape de la journée jouée avant
     let index = 0;
     let dropped = 0;
-    for (const rawDay of adjusted) {
-        // Une base ne sert que les journées qui ont des étapes. Pour chaque
-        // extrémité : la base datée prime (rôle précis puis « both »), sinon
-        // celle de toutes les journées.
+    // Une base ne sert que les journées qui ont des étapes. Pour chaque
+    // extrémité (`role`) : la base datée prime (rôle précis puis « both »),
+    // sinon celle de toutes les journées.
+    const baseOf = (rawDay, role) => {
         const scope = bases.byDate.get(rawDay.date);
-        const hasStops = rawDay.stops.length > 0;
-        const baseStart = hasStops
-            && (scope?.start || scope?.both || bases.all.start || bases.all.both || null);
-        const baseEnd = hasStops
-            && (scope?.end || scope?.both || bases.all.end || bases.all.both || null);
-        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo });
+        return rawDay.stops.length > 0
+            && (scope?.[role] || scope?.both || bases.all[role] || bases.all.both || null);
+    };
+    for (const [d, rawDay] of adjusted.entries()) {
+        const baseStart = baseOf(rawDay, 'start');
+        const baseEnd = baseOf(rawDay, 'end');
+        const nextDay = adjusted.slice(d + 1).find((other) => other.stops.length > 0);
+        const nextBase = nextDay && baseOf(nextDay, 'start');
+        const nextStops = nextBase ? [nextBase] : (nextDay?.stops || []);
+        const day = reconstructDay(rawDay, { overrides, prevEnd, baseStart, baseEnd, trackAnchors, photoAnchors, gpsAnchors, legHints, options: raw, orderMemo, nextStops });
         // Trajet depuis la journée précédente : mode choisi, ou déduit de ses
         // deux bouts (vol d'aéroport à aéroport), sinon une nuit.
         const first = day.stops[0];

@@ -1393,22 +1393,24 @@ test('de gare à gare : le train est déduit, dans la journée et à la place de
   const errors = collectErrors(page);
   const { id } = (await (await request.get('/api/parcours')).json()).parcours[0];
   const ids = [];
-  for (const [name, lat, lon, date] of [
-    ['Gare d’Annecy', 45.902, 6.1217, '2025-07-12'],
-    ['Gare de Chambéry', 45.5714, 5.9196, '2025-07-12'],
-    ['Gare de Lyon', 45.7606, 4.8596, '2025-07-13'],
+  for (const [name, lat, lon, date, time] of [
+    ['Gare d’Annecy', 45.902, 6.1217, '2025-07-12', '18:00'],
+    ['Gare de Chambéry', 45.5714, 5.9196, '2025-07-12', '19:00'],
+    ['Gare de Lyon', 45.7606, 4.8596, '2025-07-13', null],
   ]) {
     const response = await request.post(`/api/parcours/${id}/places`, {
-      data: { kind: 'place', category: 'station', name, lat, lon, date },
+      data: { kind: 'place', category: 'station', name, lat, lon, date, time },
     });
     expect(response.status()).toBe(201);
     ids.push((await response.json()).place.id);
   }
-  // Ordre posé, comme après un glisser-déposer : laissée libre, la gare
-  // d'Annecy, au milieu des caches, se loge entre deux d'entre elles.
+  // Première journée laissée à l'ordre automatique : la gare d'Annecy est au
+  // milieu des caches, et l'une d'elles n'a pas d'heure ; les deux gares se
+  // suivent quand même
+  // (parcours_hub_pairs.mjs). La seconde est classée, comme après un
+  // glisser-déposer : sa gare, seule, n'a pas de place désignée.
   const [annecy, chambery, lyon] = ids.map((n) => `place:${n}`);
-  const ranks = [['GCPAR03', 'GCPAR01', 'GCPAR02', annecy, chambery], [lyon, 'GCPAR04', 'GCPAR05']]
-    .flatMap((keys) => keys.map((key, rank) => ({ key, rank })));
+  const ranks = [lyon, 'GCPAR04', 'GCPAR05'].map((key, rank) => ({ key, rank }));
   expect((await request.patch(`/api/parcours/${id}/overrides`, { data: { overrides: ranks } })).status()).toBe(200);
   await openReady(page);
   let state = await snapshot(page);
@@ -1457,12 +1459,13 @@ test('de gare à gare : le train est déduit, dans la journée et à la place de
   await chooseMode(night, 'auto');
   await expect(night).toHaveAttribute('data-mode', 'train');
 
-  // Ce n'est plus une gare : la voiture dans la journée, la nuit ensuite.
+  // Ce n'est plus une gare : plus de train dans la journée (les deux lieux ne
+  // sont même plus tenus ensemble), la nuit ensuite.
   await row(page, chambery).locator('.parcours-stop-text').click();
   const revision = (await snapshot(page)).adjustmentRevision;
   await page.locator(`.parcours-stop-edit[data-edit-key="${chambery}"] .parcours-edit-place-category`).selectOption('lodging');
   state = await adjusted(page, revision);
-  await expect(leg).toHaveAttribute('data-mode', 'car');
+  expect(state.days[0].legModes).not.toContain('train');
   await expect(night).toHaveAttribute('data-mode', 'night');
   await night.locator('.parcours-leg-toggle').click();
   await expect(night.locator('.parcours-leg-mode[data-mode="night"]')).toHaveCount(0);
