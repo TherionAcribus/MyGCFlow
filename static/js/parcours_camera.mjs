@@ -134,15 +134,20 @@ function limitRate(values, step) {
     return out;
 }
 
-// Vue d'ensemble : toutes les étapes, en EPSG:3857.
+// Vue d'ensemble : toutes les étapes et les arcs des vols (qui montent plus
+// haut qu'elles), en EPSG:3857.
 function overviewOf(timeline) {
     const box = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const stop of timeline.stops) {
-        const [x, y] = toMercator(stop.lon, stop.lat);
+    const add = (lon, lat) => {
+        const [x, y] = toMercator(lon, lat);
         box[0] = Math.min(box[0], x);
         box[1] = Math.min(box[1], y);
         box[2] = Math.max(box[2], x);
         box[3] = Math.max(box[3], y);
+    };
+    for (const stop of timeline.stops) add(stop.lon, stop.lat);
+    for (const leg of timeline.legs || []) {
+        if (leg.arc) for (const [lon, lat] of leg.path) add(lon, lat);
     }
     return box;
 }

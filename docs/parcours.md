@@ -3039,8 +3039,8 @@ leurs pictogrammes et leurs couleurs par défaut ont une source unique,
 Ces trois modes :
 - se choisissent à la main ; le train et le ferry ne sont jamais devinés
   (rien ne les distingue de la voiture) ;
-- ne sont pas routés : la ligne est droite, `ROUTE_PROFILES` n'a pas
-  d'entrée pour eux ;
+- ne sont pas routés (`ROUTE_PROFILES` n'a pas d'entrée pour eux) : la
+  ligne est droite pour le train et le ferry, un arc pour l'avion ;
 - ont leur estimation de durée (`legForKm`), attente comprise : train
   10 min puis 80 km/h, 180 au-delà de 50 km (détour ×1,2) ; ferry 20 min
   puis 35 km/h (détour ×1,1) ; avion 45 min puis 750 km/h ;
@@ -3048,6 +3048,25 @@ Ces trois modes :
   sans elle, et un parking près de la gare n'ajoute pas d'aller-retour.
 
 « En ligne droite » reste un choix de dessin, sans moyen de transport.
+
+**Arc d'un vol** (`flightArc`, parcours_arc.mjs) : l'orthodromie, le plus
+court chemin sur le globe, en 48 segments. Elle se courbe vers le pôle sur
+la carte — nettement sur Paris – New York, à peine sur Paris – Nice : sous
+12 % de flèche (`ARC_MIN_BULGE`), la courbure est complétée du même côté (à
+gauche du sens de parcours pour un vol plein nord ou plein sud).
+- Pour quels trajets (`isFlight`) : ceux que la tête montre en avion, choisis
+  ou devinés (au-delà de 300 km), entre deux journées aussi. « En ligne
+  droite » imposé reste une droite ; une trace GPS du vol ou des points de
+  passage priment.
+- Où : `buildParcoursTimeline` le pose comme `path` du trajet, avec
+  `arc: true` — trait, tête, caméra et vue 3D le suivent sans code à eux ;
+  le plan au repos le calcule de son côté (`arcCoords`). Les vues d'ensemble
+  l'incluent, il monte plus haut que les étapes.
+- Un dessin, pas un chemin relevé : les kilomètres restent ceux du sol, et
+  il reste un trajet estimé pour l'option des pointillés (`isEstimatedLeg` —
+  ne pas tester `leg.path` pour savoir si le chemin est réel).
+- Limite : pas d'arc quand le vol franchit le méridien 180 (la carte 2D
+  garde les longitudes brutes et le traverserait d'un bord à l'autre).
 Ajouter un mode : `parcours_modes.mjs`, `TRAVEL_MODES` et sa couleur dans
 parcours_style.py, `legForKm`, les libellés (`travelModeLabel`,
 stats_panels.js), le champ couleur du gabarit, l'icône

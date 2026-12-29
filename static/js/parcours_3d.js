@@ -25,7 +25,7 @@ import {
     AMBIANCE_KEYS, CAMERA_KEYS, CAMERA_PRESETS, CAMERA_SETTING_DEFAULTS, cameraPresetOf,
 } from './survol3d_presets.mjs';
 import { createQualityAdapter } from './survol3d_quality.mjs';
-import { reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
+import { isEstimatedLeg, reachedIndex, stateAt as timelineStateAt } from './parcours_timeline.mjs';
 import { trailColorFor } from './parcours_style.mjs';
 import { thumbParts } from './survol3d_thumbs.mjs';
 import { showToast } from './notifications.js';
@@ -579,7 +579,7 @@ export function createParcours3d(deps) {
         const multi = trailStopsShown && trailStopsShown.length > 1;
         const legs = [];
         data.timeline.legs.forEach((leg, k) => {
-            if (leg.path && leg.path.length >= 2) return;
+            if (!isEstimatedLeg(leg)) return;
             const i0 = data.trail.legStart[k];
             const i1 = data.trail.legStart[k + 1] ?? data.trail.points.length - 1;
             if (i1 <= i0 || !(data.trail.total > 0)) return;
@@ -2705,7 +2705,7 @@ export function createParcours3d(deps) {
                 pending: !data.elevations || probing,
                 error: terrainProbeError,
             },
-            estimatedLegs: data.timeline.legs.filter((leg) => !(leg.path && leg.path.length >= 2)).length,
+            estimatedLegs: data.timeline.legs.filter(isEstimatedLeg).length,
         };
     }
 

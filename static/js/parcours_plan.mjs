@@ -16,7 +16,8 @@ import { hideToast, showConfirmation, showToast, t } from './notifications.js';
 import { KIND_BASE, KIND_CACHE, KIND_PLACE, PARKING_CATEGORY, PARKING_SAME_SPOT_M, forcedLegMode, isCountedStop, isDerivedStop, legOverrideKey, minutesToTime } from './parcours_reconstruct.mjs';
 import { suggestParkingsForStops } from './parcours_parkings.mjs';
 import { nightOverrideKey } from './parcours_modes.mjs';
-import { pairTravelMode } from './parcours_timeline.mjs';
+import { flightArc } from './parcours_arc.mjs';
+import { isFlight, pairTravelMode } from './parcours_timeline.mjs';
 import { fillStopDetail, formatDay, stopFacts, stopLabel, stopTime } from './parcours_labels.mjs';
 import { STACK_DISTANCE, fanOffsets, stackLabel, stackStops } from './parcours_stack.mjs';
 import { parcoursExtent, parcoursStops } from './parcours_model.mjs';
@@ -1884,15 +1885,25 @@ export function createParcoursPlan(deps) {
         // mode (celui de la liste des étapes) ; sinon une par jour. Chaque
         // trajet suit son chemin connu — portion de trace GPS, itinéraire
         // déjà calculé ou ligne brisée par ses points de passage
-        // (`legPathOf`, celui de la lecture) —, la ligne droite à défaut : le
-        // plan au repos montre ce que la vidéo parcourra.
+        // (`legPathOf`, celui de la lecture) —, l'arc d'un vol, la ligne
+        // droite à défaut : le plan au repos montre ce que la vidéo parcourra.
         //
         // Chaque ligne porte `legs` : [{ key, from, to, start, end }], le
         // trajet de chaque portion (indices de sommets) — glisser le tracé y
         // retrouve le trajet visé (`legAtPixel`).
+        const flights = new Set(ordered.days.flatMap((day) => day.legs || [])
+            .filter(isFlight).map((leg) => `${leg.from}>${leg.to}`));
+        const arcPoints = [];   // le cadrage les prend en compte
+        const arcCoords = (from, to) => {
+            const arc = flightArc(from, to);
+            if (arc) arcPoints.push(...arc.map(([lon, lat]) => ({ lon, lat })));
+            return arc;
+        };
         const legCoords = (from, to) => {
-            const path = deps.legPathOf?.(`${from.key}>${to.key}`);
-            return path && path.length >= 2 ? path : [[from.lon, from.lat], [to.lon, to.lat]];
+            const key = `${from.key}>${to.key}`;
+            const path = deps.legPathOf?.(key);
+            if (path && path.length >= 2) return path;
+            return (flights.has(key) && arcCoords(from, to)) || [[from.lon, from.lat], [to.lon, to.lat]];
         };
         const lineOf = (coords) => new ol.geom.LineString(coords.map((p) => ol.proj.fromLonLat([p[0], p[1]])));
         const byMode = paints.stopStyle().trail_color_by === 'mode';
@@ -1905,13 +1916,15 @@ export function createParcoursPlan(deps) {
             // (vol, train de nuit) : une ligne de la journée d'arrivée.
             if (day.arrivalMode && lastStop && day.stops.length > 0) {
                 const to = day.stops[0];
+                const coords = (isFlight({ night: true, forced: day.arrivalMode }) && arcCoords(lastStop, to))
+                    || [[lastStop.lon, lastStop.lat], [to.lon, to.lat]];
                 features.push(new ol.Feature({
                     role: 'line',
                     night: true,
                     date: day.date,
                     mode: byMode ? day.arrivalMode : undefined,
-                    legs: [{ key: nightOverrideKey(day.date), from: lastStop.key, to: to.key, start: 0, end: 1 }],
-                    geometry: lineOf([[lastStop.lon, lastStop.lat], [to.lon, to.lat]]),
+                    legs: [{ key: nightOverrideKey(day.date), from: lastStop.key, to: to.key, start: 0, end: coords.length - 1 }],
+                    geometry: lineOf(coords),
                 }));
             }
             lastStop = day.stops[day.stops.length - 1] || lastStop;
@@ -2024,7 +2037,7 @@ export function createParcoursPlan(deps) {
         if (armed && !features.some(isArmedFeature)) disarmMove();
         markArmed();
         if (fit) {
-            const extent = parcoursExtent(parcoursStops(ordered));
+            const extent = parcoursExtent([...parcoursStops(ordered), ...arcPoints]);
             if (extent) fitParcours(extent);
         }
         updateStacks();

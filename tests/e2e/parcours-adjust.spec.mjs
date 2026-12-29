@@ -1331,7 +1331,11 @@ test('train, ferry, avion : choisis sur un trajet, et entre deux journées à la
   await expect(night).toHaveAttribute('data-forced', 'plane');
   await expect(night.locator('.parcours-leg-toggle i').first()).toHaveClass(/ti-plane/);
   expect(state.overrides.find((o) => o.key === 'night:2025-07-13')?.legMode).toBe('plane');
-  expect((await snapshot(page)).layer.lines).toBe(lines + 1);
+  state = await snapshot(page);
+  expect(state.layer.lines).toBe(lines + 1);
+  // Le vol est un arc de 48 segments (49 sommets) ; l'autre trajet de la
+  // journée reste une droite.
+  expect(state.planLineVertices['2025-07-13']).toBe(49 + 2);
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/parcours-modes-avion.png` });
 
   // Annuler rend la nuit, rétablir par le menu ; enregistré au rechargement.

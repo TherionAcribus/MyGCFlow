@@ -22,6 +22,7 @@
 // Aucune dépendance au DOM ni à OpenLayers : testé sous Node
 // (tests/js/parcours_timeline.test.mjs).
 
+import { flightArc } from './parcours_arc.mjs';
 import { TRAVEL_MODES } from './parcours_modes.mjs';
 
 export const QUANTUM_MS = 100;
@@ -158,6 +159,8 @@ function dayNumber(iso) {
 //   — sa longueur remplace la distance à vol d'oiseau. `trackLegKeys` (Set
 //   « from>to ») : trajets portés par une trace GPS, seuls à prendre le mode
 //   `track` ; sans lui, tout chemin non routé est une trace.
+//   Vol sans chemin connu : `path` est l'arc de parcours_arc.mjs, signalé
+//   par `arc: true` — un dessin, pas un chemin relevé (`isEstimatedLeg`).
 //   endCard : ajoute `endCardQ` quanta de clôture après l'outro, le temps
 //             d'afficher le carton final de synthèse (cartons activés).
 //   openCard : ajoute `openCardQ` + `openDescentQ` quanta d'ouverture avant
@@ -232,9 +235,15 @@ export function buildParcoursTimeline(reconstructed, {
                 // plus, ni obscurité ni lune.
                 const nightMode = night && TRAVEL_MODES.includes(rawDay.arrivalMode) ? rawDay.arrivalMode : null;
                 const leg = night ? null : legByKey.get(`${prev.key}>${stop.key}`);
-                const path = night ? null : legPaths?.get?.(`${prev.key}>${stop.key}`) || null;
-                const cum = path ? cumulativeKm(path) : null;
-                const legKm = cum ? cum[cum.length - 1] : (leg ? leg.km : distanceKm(prev, stop));
+                const known = night ? null : legPaths?.get?.(`${prev.key}>${stop.key}`) || null;
+                const knownCum = known ? cumulativeKm(known) : null;
+                const legKm = knownCum ? knownCum[knownCum.length - 1] : (leg ? leg.km : distanceKm(prev, stop));
+                // Vol sans chemin connu : un arc, à la distance du sol — sa
+                // courbure ne compte pas de kilomètres en plus.
+                const arc = !known && isFlight(night ? { night, forced: nightMode } : leg)
+                    ? flightArc(prev, stop) : null;
+                const path = known || arc;
+                const cum = arc ? scaledCumulativeKm(arc, legKm) : knownCum;
                 const travelQ = clamp(o.legQPerSqrtKm * Math.sqrt(legKm), o.legMinQ, o.legMaxQ);
                 let duration;
                 let cardFromShare = null;
@@ -289,7 +298,7 @@ export function buildParcoursTimeline(reconstructed, {
                     // Chemin hors trace (`trackLegKeys`, quand donné) : ligne
                     // brisée par des points de passage — le mode du trajet.
                     mode: night ? 'night' : (leg?.routed ? leg.mode
-                        : path && (!trackLegKeys || trackLegKeys.has(`${prev.key}>${stop.key}`)) ? 'track'
+                        : known && (!trackLegKeys || trackLegKeys.has(`${prev.key}>${stop.key}`)) ? 'track'
                             : (leg?.mode || 'walk')),
                     // Mode imposé par l'utilisateur pour ce trajet : prime
                     // pour le pictogramme, y compris sur une trace. Entre deux
@@ -300,6 +309,7 @@ export function buildParcoursTimeline(reconstructed, {
                     photos: legPhotos,
                     photoQ: legPhotoQ,
                     ...(path ? { path, cum } : {}),
+                    ...(arc ? { arc: true } : {}),
                 });
                 if (night) days[dayIndex].startQ = q;
                 q += duration;
@@ -587,6 +597,13 @@ function cumulativeKm(path) {
         cum.push(cum[i - 1] + distanceKm({ lon: path[i - 1][0], lat: path[i - 1][1] }, { lon: path[i][0], lat: path[i][1] }));
     }
     return cum;
+}
+
+// Les mêmes, ramenés à une longueur donnée (arc d'un vol).
+function scaledCumulativeKm(path, km) {
+    const cum = cumulativeKm(path);
+    const total = cum[cum.length - 1];
+    return total > 0 ? cum.map((value) => (value / total) * km) : cum;
 }
 
 // Longueur d'un chemin [[lon, lat], …] en km (trajet sur une trace GPS).
@@ -1036,6 +1053,19 @@ export function travelModeOf(leg, minutes, softMode = 'walk') {
     }
     if (bike) return leg.km <= 20 ? 'bike' : 'car';
     return leg.km <= 1.5 ? 'walk' : 'car';
+}
+
+// Trajet (reconstruit, ou entre deux journées) dessiné en arc faute de chemin
+// connu : celui que la tête montre en avion — choisi, ou deviné sur un long
+// trajet. « En ligne droite » imposé reste une droite.
+export function isFlight(leg) {
+    return !!leg && leg.forced !== 'straight' && travelModeOf(leg, NaN) === 'plane';
+}
+
+// Trajet sans vrai chemin (option « trajets estimés en pointillés ») : ligne
+// droite, ou arc d'un vol.
+export function isEstimatedLeg(leg) {
+    return !!leg && (!(leg.path?.length >= 2) || leg.arc === true);
 }
 
 // Mode effectif du trajet entre deux étapes consécutives `from` → `to` d'une

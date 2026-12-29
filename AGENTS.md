@@ -863,6 +863,9 @@ Autres repères :
   première : un compte de `.parcours-leg` d'une journée l'inclut —
   `:not(.parcours-night)`. Dans le code, `leg.night` = transition entre deux
   journées, `isPlainNight(leg)` = vraie nuit (voile, lune, pointillés).
+  Un vol sans trace a un arc (`parcours_arc.mjs`) : `leg.path` est alors
+  posé avec `arc: true` — tester « vrai chemin » par `isEstimatedLeg(leg)`,
+  jamais par la seule présence de `path`.
   Exemple : « train, ferry, avion » de `parcours-adjust.spec.mjs`.
   Actions des lignes d'étape (lire, monter, descendre, poignée) : dans un
   conteneur `.parcours-stop-actions` superposé au bout de la ligne, hors du

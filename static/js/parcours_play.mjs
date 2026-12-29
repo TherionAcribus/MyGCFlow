@@ -28,6 +28,7 @@ import {
     formatClock,
     headAt,
     headModeAt,
+    isEstimatedLeg,
     isPlainNight,
     legPoints,
     legTravelMode,
@@ -183,7 +184,7 @@ export function createParcoursPlayDraw(deps) {
     }
 
     function legKind(leg, dashed) {
-        return isPlainNight(leg) ? 'night' : (dashed && !leg.path ? 'estimated' : 'day');
+        return isPlainNight(leg) ? 'night' : (dashed && isEstimatedLeg(leg) ? 'estimated' : 'day');
     }
 
     function ensureLayers() {
