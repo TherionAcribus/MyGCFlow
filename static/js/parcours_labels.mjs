@@ -45,7 +45,8 @@ export const KIND_ICONS = Object.freeze({
 });
 
 export const CATEGORY_ICONS = Object.freeze({
-    parking: 'ti-parking', meal: 'ti-tools-kitchen-2', viewpoint: 'ti-binoculars',
+    parking: 'ti-parking', station: 'ti-train', port: 'ti-anchor', airport: 'ti-plane-departure',
+    meal: 'ti-tools-kitchen-2', viewpoint: 'ti-binoculars',
     lodging: 'ti-bed', supply: 'ti-bottle',
 });
 
@@ -109,6 +110,9 @@ export function suggestionName(item) {
 export function categoryLabel(category) {
     switch (category) {
         case 'parking': return t('parking');
+        case 'station': return t('gare');
+        case 'port': return t('port');
+        case 'airport': return t('aéroport');
         case 'meal': return t('repas');
         case 'viewpoint': return t('point de vue');
         case 'lodging': return t('hébergement');
@@ -122,6 +126,9 @@ export function categoryLabel(category) {
 export function categoryOptionLabel(category) {
     switch (category) {
         case 'parking': return t('Parking');
+        case 'station': return t('Gare');
+        case 'port': return t('Port');
+        case 'airport': return t('Aéroport');
         case 'meal': return t('Repas / pique-nique');
         case 'viewpoint': return t('Point de vue');
         case 'lodging': return t('Hébergement');

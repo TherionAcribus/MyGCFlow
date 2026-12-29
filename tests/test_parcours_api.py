@@ -1034,6 +1034,9 @@ class AdjustmentTests(_Base):
             "kind": "place", "name": "Arbre remarquable", "lat": 45.9, "lon": 6.11,
             "date": "2025-07-12", "category": "custom", "icon": "ti-tree"}).get_json()["place"]
         self.assertEqual((custom["category"], custom["icon"]), ("custom", "ti-tree"))
+        for category in ("station", "port", "airport"):
+            hub = self.patch(f"/api/parcours/{pid}/places/{parking['id']}", {"category": category}).get_json()["place"]
+            self.assertEqual((hub["category"], hub["icon"]), (category, None))
         for body in [
             {"kind": "place", "lat": 45, "lon": 6, "date": "2025-07-12", "category": "château"},
             {"kind": "place", "lat": 45, "lon": 6, "date": "2025-07-12", "category": "custom", "icon": "arbre"},

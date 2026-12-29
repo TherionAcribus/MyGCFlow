@@ -1489,7 +1489,9 @@ export function deleteParcours(id) { return listUI.deleteItem(id); }
 
 // Catégories d'affichage des lieux et bases (parcours_store.PLACE_CATEGORIES) :
 // icône et libellé — le comportement reste celui du `kind`.
-const PLACE_CATEGORIES = Object.freeze(['other', 'parking', 'meal', 'viewpoint', 'lodging', 'supply', 'custom']);
+const PLACE_CATEGORIES = Object.freeze([
+    'other', 'parking', 'station', 'port', 'airport', 'meal', 'viewpoint', 'lodging', 'supply', 'custom',
+]);
 // Icônes proposées pour la catégorie « custom » (toutes présentes dans la
 // fonte embarquée).
 const CUSTOM_ICONS = Object.freeze([

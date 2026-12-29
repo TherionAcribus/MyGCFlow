@@ -751,7 +751,8 @@ DEFAULT_CACHE_TYPE = 'Traditional Cache'
 BASE_ROLES = ('both', 'start', 'end')
 # Catégorie d'affichage d'un lieu ou d'une base : icône dans la liste et sur
 # la carte — le comportement reste porté par `kind`.
-PLACE_CATEGORIES = ('other', 'parking', 'meal', 'viewpoint', 'lodging', 'supply', 'custom')
+PLACE_CATEGORIES = ('other', 'parking', 'station', 'port', 'airport', 'meal', 'viewpoint', 'lodging', 'supply',
+                    'custom')
 # Icône Tabler libre pour la catégorie « custom » (« ti-flag »…).
 _ICON_RE = re.compile(r'ti-[a-z0-9][a-z0-9-]{0,46}')
 # Boucle explicite d'un parking (lot « boucles parking ») : stockée sur le

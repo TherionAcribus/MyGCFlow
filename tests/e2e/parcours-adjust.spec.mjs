@@ -768,10 +768,30 @@ test('catégories de lieux : icône choisie, icône libre pour « personnalisée
   await expect(row(page, parkingKey)).toContainText('parking');
   await expect(row(page, parkingKey).locator('i.ti-parking').first()).toBeVisible();
 
-  // « Personnalisée » : la grille d'icônes apparaît dans le panneau, le
-  // choix s'enregistre et s'affiche.
+  // Formulaire et panneau proposent les mêmes catégories, dans le même ordre.
+  const optionsOf = (select) => select.locator('option').evaluateAll(
+    (nodes) => nodes.map((node) => [node.value, node.textContent.trim()]));
   await row(page, parkingKey).locator('.parcours-stop-text').click();
   const panel = page.locator(`.parcours-stop-edit[data-edit-key="${parkingKey}"]`);
+  expect(await optionsOf(panel.locator('.parcours-edit-place-category')))
+    .toEqual(await optionsOf(form.locator('#parcoursPlaceCategory')));
+
+  // Gare, port, aéroport : icône et détail de la ligne. L'icône doit exister
+  // dans la fonte réduite, sinon case vide sans erreur.
+  for (const [category, icon, text] of [
+    ['station', 'ti-train', 'gare'], ['port', 'ti-anchor', 'port'], ['airport', 'ti-plane-departure', 'aéroport'],
+  ]) {
+    await panel.locator('.parcours-edit-place-category').selectOption(category);
+    state = await adjusted(page, state.adjustmentRevision);
+    expect(state.places.find((p) => p.id === parking.id).category).toBe(category);
+    await expect(row(page, parkingKey)).toContainText(text);
+    const glyph = row(page, parkingKey).locator(`i.${icon}`).first();
+    await expect(glyph).toBeVisible();
+    expect(await glyph.evaluate((node) => getComputedStyle(node, '::before').content)).not.toBe('none');
+  }
+
+  // « Personnalisée » : la grille d'icônes apparaît dans le panneau, le
+  // choix s'enregistre et s'affiche.
   await panel.locator('.parcours-edit-place-category').selectOption('custom');
   state = await adjusted(page, state.adjustmentRevision);
   expect(state.places.find((p) => p.id === parking.id).category).toBe('custom');
