@@ -245,6 +245,8 @@ def weather(session, raw_points, now: datetime | None = None) -> dict:
 
 # Coin de l'image où se pose la pastille ; `none` : pas de pastille.
 BADGES = ('top_left', 'top_right', 'bottom_left', 'bottom_right', 'none')
+# Pluie, neige, brume… peintes sur la carte pendant la lecture.
+AMBIENCES = ('none', 'light', 'normal', 'strong')
 SKIES = ('clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder')
 SLOTS = ('morning', 'afternoon', 'evening')
 TEMP_RANGE = (-60, 60)
@@ -252,8 +254,8 @@ MAX_FIXES = 400
 
 
 def clean_settings(value) -> dict:
-    """Réglages valides : {enabled, badge, fixes: {date → {moment → {sky?,
-    temp?}}}}. Une valeur invalide est écartée ; une correction vide aussi."""
+    """Réglages valides : {enabled, badge, ambience, light, fixes: {date →
+    {moment → {sky?, temp?}}}}. Une valeur invalide est écartée ; une correction vide aussi."""
     value = value if isinstance(value, dict) else {}
     fixes = {}
     raw_fixes = value.get('fixes')
@@ -281,6 +283,9 @@ def clean_settings(value) -> dict:
     return {
         'enabled': value.get('enabled') is True,
         'badge': value.get('badge') if value.get('badge') in BADGES else BADGES[0],
+        'ambience': value.get('ambience') if value.get('ambience') in AMBIENCES else 'normal',
+        # Lumière de l'heure : soleil bas, crépuscule, nuit.
+        'light': value.get('light') is not False,
         'fixes': fixes,
     }
 

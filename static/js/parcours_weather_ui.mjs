@@ -8,6 +8,7 @@
 // chronologie : la pastille et les textes sont relus à l'image suivante.
 import { showToast, t } from './notifications.js';
 import { formatDay } from './parcours_labels.mjs';
+import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather,
     normalizeWeatherSettings, SKIES, weatherAt, withFix,
@@ -18,6 +19,7 @@ const CELLS_PER_REQUEST = 25;   // une requête du serveur au service
 const POINTS_PER_REQUEST = 400;
 const BADGE_MIN_S = 1;          // un temps plus bref à l'écran est absorbé
 const BADGE_FADE_S = 0.35;
+const AMBIENCE_FADE_S = 0.9;
 export const WEATHER_CREDIT_URL = 'https://open-meteo.com/';
 
 export function skyLabel(sky, night = false) {
@@ -69,10 +71,10 @@ function slotLabel(slot) {
     return slot === 'afternoon' ? t('Après-midi') : t('Soir');
 }
 
-// deps : { getState, fetchJson, changed, syncAttribution }
+// deps : { getState, fetchJson, changed, syncAttribution, playFrom }
 // getState() → { selectedId, timeline, inputs, listing, msPerDay } ;
 // changed() : météo reçue, corrigée ou coupée — listes, cartons et carte à
-// redessiner.
+// redessiner ; playFrom(q) : lire à partir d'un quantum.
 export function createParcoursWeather(deps) {
     const S = () => deps.getState();
     let settings = normalizeWeatherSettings(null);
@@ -263,6 +265,27 @@ export function createParcoursWeather(deps) {
         return badgeAt(track(), qf, still ? 0 : (BADGE_FADE_S * 1000) / ms);
     }
 
+    const quantumMs = () => (Number(S().msPerDay) > 0 ? Number(S().msPerDay) : 100);
+
+    // Ambiance à peindre à `qf` : { layers, light, strength }, null quand il
+    // n'y a rien.
+    function scene(qf) {
+        if (!settings.enabled) return null;
+        const strength = AMBIENCE_STRENGTH[settings.ambience];
+        const fadeQ = (AMBIENCE_FADE_S * 1000) / quantumMs();
+        const layers = strength > 0 ? ambienceAt(track(), qf, fadeQ) : [];
+        const light = settings.light ? lightAt(track(), qf, fadeQ) : null;
+        return layers.length || light ? { layers, light, strength } : null;
+    }
+
+    function showcase() {
+        const { timeline } = S();
+        if (!settings.enabled || !timeline) return null;
+        return showcaseQ(track(), {
+            ambience: settings.ambience !== 'none', light: settings.light, fromQ: timeline.openCardQ || 0,
+        });
+    }
+
     // Résumé d'une journée de la chronologie, '' sans météo.
     function dayText(dayIndex) {
         const { timeline } = S();
@@ -390,6 +413,12 @@ export function createParcoursWeather(deps) {
         if (details) details.hidden = !settings.enabled;
         const badgeSelect = el('parcoursWeatherBadge');
         if (badgeSelect) badgeSelect.value = settings.badge;
+        const ambience = el('parcoursWeatherAmbience');
+        if (ambience) ambience.value = settings.ambience;
+        const light = el('parcoursWeatherLight');
+        if (light) light.checked = settings.light;
+        const show = el('btnParcoursWeatherShow');
+        if (show) show.hidden = showcase() === null;
         const status = el('parcoursWeatherStatus');
         if (status) {
             status.classList.toggle('text-danger', request.state === 'error');
@@ -423,6 +452,16 @@ export function createParcoursWeather(deps) {
         el('parcoursWeatherBadge')?.addEventListener('change', (event) => {
             if (contextId !== null) save({ ...settings, badge: event.target.value });
         });
+        el('parcoursWeatherAmbience')?.addEventListener('change', (event) => {
+            if (contextId !== null) save({ ...settings, ambience: event.target.value });
+        });
+        el('parcoursWeatherLight')?.addEventListener('change', (event) => {
+            if (contextId !== null) save({ ...settings, light: event.target.checked });
+        });
+        el('btnParcoursWeatherShow')?.addEventListener('click', () => {
+            const q = showcase();
+            if (q !== null) deps.playFrom(q);
+        });
         el('btnParcoursWeatherRetry')?.addEventListener('click', () => {
             request = { state: 'idle', message: '', done: 0, total: 0 };
             ensure();
@@ -432,11 +471,15 @@ export function createParcoursWeather(deps) {
     return {
         bind, setContext, ensure, render, badge, dayText, dayTextOf, credited,
         corner: () => settings.badge,
+        scene,
+        // Heure équivalente du soleil pour l'éclairage 3D, null sans lumière.
+        lightClock: (qf) => (settings.enabled && settings.light ? lightClockAt(track(), qf) : null),
         snapshot: () => ({
             ...settings,
             request: { ...request },
             days: (S().timeline?.days || []).map((day, i) => ({ date: day.date, text: dayText(i) })),
             credited: credited(),
+            showcaseQ: showcase(),
         }),
     };
 }

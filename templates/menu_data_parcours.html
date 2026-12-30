@@ -333,6 +333,22 @@
                             <option value="bottom_right">{{ _("En bas à droite") }}</option>
                             <option value="none">{{ _("Aucune") }}</option>
                         </select>
+                        <label class="form-label small mb-1" for="parcoursWeatherAmbience">{{ _("Ambiance animée sur la carte") }}</label>
+                        <select id="parcoursWeatherAmbience" class="form-select form-select-sm mb-1">
+                            <option value="none">{{ _("Aucune") }}</option>
+                            <option value="light">{{ _("Discrète") }}</option>
+                            <option value="normal">{{ _("Normale") }}</option>
+                            <option value="strong">{{ _("Marquée") }}</option>
+                        </select>
+                        <div class="form-hint text-muted small mb-2">{{ _("Pluie, neige, brume, ombres de nuages et éclairs, avec le vent du moment.") }}</div>
+                        <label class="form-check form-switch mb-0">
+                            <input type="checkbox" id="parcoursWeatherLight" class="form-check-input" role="switch">
+                            <span class="form-check-label">{{ _("Lumière de l'heure") }}</span>
+                        </label>
+                        <div class="form-hint text-muted small mb-2">{{ _("Lumière dorée au lever et au coucher du soleil, puis nuit à la lampe. En vue 3D, elle règle l'éclairage selon l'heure.") }}</div>
+                        <button type="button" id="btnParcoursWeatherShow" class="btn btn-sm btn-outline-primary mb-2" hidden>
+                            <i class="ti ti-player-play me-1" aria-hidden="true"></i>{{ _("Voir un passage") }}
+                        </button>
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                             <span id="parcoursWeatherStatus" class="small text-muted" aria-live="polite"></span>
                             <button type="button" id="btnParcoursWeatherRetry" class="btn btn-sm btn-outline-primary" hidden>

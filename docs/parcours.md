@@ -286,6 +286,7 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_cards_ui.mjs` | Sous-onglet Style › Cartons (`menu_cards_parcours.html`) : contrôles, aperçu 16:9 du carton choisi avec les vrais textes du parcours ouvert, vignettes des designs, « Voir sur la carte ». Fabrique `createParcoursCardsUI` |
 | `parcours_weather.py`, `static/js/parcours_weather.mjs` | Météo passée : service, cache et réglages côté serveur ; temps à une étape, résumé d'une journée, piste de la pastille côté page (pur). Tests : `tests/test_parcours_weather.py`, `tests/js/parcours_weather.test.mjs`, e2e `parcours-weather.spec.mjs` |
 | `static/js/parcours_weather_draw.mjs` | Pastille et icônes de ciel, dessinées au canevas — sans DOM |
+| `static/js/parcours_ambience.mjs`, `static/js/parcours_ambience_draw.mjs` | Ambiance météo : soleil, lumière et temps à peindre (pur) ; dessin de la lumière, des nuages, de la brume, de la pluie, de la neige et des éclairs. Tests : `tests/js/parcours_ambience.test.mjs` |
 | `static/js/parcours_weather_ui.mjs` | Section Données › Météo : activation, demandes, corrections, textes. Fabrique `createParcoursWeather` |
 | `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée le long des chemins connus, traces GPS et tracés prévus, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), déplacement armé des repères (lieu, base, étape → ajustement), points de passage (insertion en glissant un tracé, déplacement, bulle) et tracé à la main d'un trajet (`startLegDraw`), photo ouverte (`setPhotoFocus`) et choix d'une étape d'un clic (`pickStop`), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
 | `static/js/parcours_plan_features.mjs` | Features des traces GPS et tracés prévus du plan, mémoïsées en WeakMap sur l'objet trace/tracé (jamais muté en place : une relecture le remplace) — leur géométrie reprojetée n'est pas refaite à chaque geste. Pur, testé sous Node |
@@ -872,7 +873,8 @@ Parcours.
 
 Le temps qu'il faisait pendant le parcours (2026-12-30), en option et
 **parcours par parcours** : pastille pendant la lecture, ligne sur le carton
-de chaque journée, ligne sous l'en-tête des journées de la liste. Section
+de chaque journée, ligne sous l'en-tête des journées de la liste, ambiance
+animée et lumière de l'heure. Section
 « Météo » de l'onglet Données (`#parcoursWeatherCard`, repliée).
 
 **Source** : l'archive d'Open-Meteo (`/v1/archive`), sans clé, heure par
@@ -921,7 +923,9 @@ a plu sans dominer) ; piste de la pastille (`buildWeatherTrack` : un temps de
 moins d'une seconde à l'écran est absorbé par le précédent, la température
 glisse d'une étape à l'autre).
 
-**Réglages** (`parcours.weather`, JSON `{enabled, badge, fixes}`) : `badge` =
+**Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
+fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` ;
+`light` = lumière de l'heure (défaut `true`) ; `badge` =
 coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
 `none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`,
 prioritaire sur le relevé et valable sans lui. La pastille s'écarte du
@@ -935,6 +939,43 @@ changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer �
 La météo arrive après le premier rendu de la liste :
 `stopsPanel.refreshWeather()` écrit les lignes en place, sans la rebâtir.
 Relevé : `getParcoursSnapshot().weather`.
+
+**Ambiance animée** (`parcours_ambience.mjs` pur, `parcours_ambience_draw.mjs`
+sans DOM), peinte par la couche `parcours-head`, donc aussi en vue 3D et dans
+la vidéo :
+- sous le géocacheur (`drawGround`) : voile gris du ciel chargé — il fait
+  ressortir pluie et neige sur un fond clair —, ombres de nuages, brume,
+  éclaboussures ; par-dessus lui (`drawAir`) : pluie, neige, éclairs. Photos,
+  fiches et cartons restent au-dessus ;
+- **sans état ni hasard** : la position d'une goutte est une fonction du temps
+  de la vidéo (`noise` pour le tirage). Une capture image par image, une
+  pause ou un saut redonnent la même image — ne jamais y introduire
+  `Math.random` ni l'horloge ;
+- tailles en pixels CSS × `ratio`, nombres par surface CSS (plafond
+  `MAX_ITEMS`) : même densité dans l'aperçu et en haute résolution ;
+- la pluie penche selon le vent réel (composante est-ouest), moyenné sur tout
+  le passage : un vent changeant en cours de route ferait sauter les gouttes ;
+- fondu de 0,9 s d'un temps à l'autre ; rien sous les cartons d'ouverture et
+  de fin, sur la vue d'ensemble ;
+- éclairs : deux pulsations au plus toutes les 3,6 s (seuil gênant : trois par
+  seconde). Mouvement réduit : pluie et neige figées, ni éclair ni
+  éclaboussure, en aperçu seulement.
+
+**Lumière de l'heure** (`light`) : hauteur du soleil calculée sur place
+(`sunPosition`) d'après l'instant UTC du relevé et la position de l'étape —
+juste en toute saison et à toute latitude. `lightAt` en tire une teinte dorée
+du côté du soleil (atténuée sous un ciel couvert), puis la nuit, où une lampe
+éclaire les abords du géocacheur. Entre deux journées, l'heure saute du soir au
+matin : la hauteur du soleil, elle, glisse. Le voile de la nuit entre deux
+journées et celui-ci ne s'additionnent pas (le plus fort gagne). En vue 3D, le
+canevas ne peint pas de lumière : `lightClockAt` convertit la hauteur du soleil
+en heure d'une journée type, lue par l'éclairage de la carte (`lightingAt`,
+réglage « éclairage » de la vue 3D). Sans relevé (service injoignable,
+correction seule), pas de lumière.
+
+« Voir un passage » lit depuis le passage le plus parlant (`showcaseQ`).
+Relevé : `weather.scene` (`layers`, `light`, `items`, `flash`, `still`), null
+quand rien n'est peint ; `view3d.lightClock`.
 
 ### Images
 

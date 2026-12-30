@@ -95,7 +95,7 @@ test('corrections : par moment, avec ou sans relevé', () => {
     // Tout effacer ne laisse ni moment ni journée vide.
     assert.deepEqual(withFix(fixes, DATE, 'morning', { sky: null, temp: null }), {});
     assert.deepEqual(normalizeWeatherSettings({ enabled: 'oui', badge: 'milieu', fixes: [] }),
-        { enabled: false, badge: 'top_left', fixes: {} });
+        { enabled: false, badge: 'top_left', ambience: 'normal', light: true, fixes: {} });
 });
 
 // Deux journées de trois étapes, de 9:00 à 17:00.

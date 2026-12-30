@@ -24,22 +24,24 @@ test.afterEach(async ({ request }) => {
 
 // Samedi 12 : soleil, 24° ; dimanche 13 : pluie, 15°. Relevés à l'heure, en
 // temps Unix (Europe/Paris l'été : UTC + 2).
-function cellOf(date) {
-  const start = Date.parse(`${date}T00:00:00+02:00`) / 1000;
+// `night` : même heure locale, mais au fuseau UTC + 10 — à 9 h du matin il est
+// 23 h UTC, et le soleil est couché sur Annecy.
+function cellOf(date, night = false) {
+  const start = Date.parse(`${date}T00:00:00+${night ? '10' : '02'}:00`) / 1000;
   const fill = (value) => new Array(24).fill(value);
   const wet = date === '2025-07-13';
   return {
-    timezone: 'Europe/Paris', offset: 7200, elevation: 450,
+    timezone: night ? 'Australia/Brisbane' : 'Europe/Paris', offset: night ? 36000 : 7200, elevation: 450,
     time: Array.from({ length: 24 }, (_, h) => start + h * 3600),
     temp: fill(wet ? 15 : 24), code: fill(wet ? 61 : 0), precip: fill(wet ? 2 : 0), snow: fill(0),
-    cloud: fill(wet ? 100 : 5), wind: fill(5), windDir: fill(0), isDay: fill(1),
+    cloud: fill(wet ? 100 : 5), wind: fill(30), windDir: fill(270), isDay: fill(1),
     sunrise: start + 6 * 3600, sunset: start + 21.4 * 3600,
   };
 }
 
 async function mockWeather(page) {
   const requests = [];
-  const control = { requests, fail: false };
+  const control = { requests, fail: false, night: false };
   await page.route('**/api/parcours/*/weather', async (route) => {
     const { points } = route.request().postDataJSON();
     requests.push(points);
@@ -53,7 +55,7 @@ async function mockWeather(page) {
     const keys = points.map((point) => `45.9,6.1|${point.date}`);
     await route.fulfill({ json: {
       success: true, keys, error: null, message: null, altitudes: points.map(() => 450),
-      cells: Object.fromEntries(points.map((point, i) => [keys[i], cellOf(point.date)])),
+      cells: Object.fromEntries(points.map((point, i) => [keys[i], cellOf(point.date, control.night)])),
     } });
   });
   return control;
@@ -181,5 +183,76 @@ test('parcours d’un jour : la météo passe sur le carton d’ouverture', asyn
   await expect.poll(async () => (await snapshot(page)).scene.openCardText?.lines ?? [], FAST).toContain('Ensoleillé · 24°');
   // Vue d'ensemble : la pastille s'efface sous le carton.
   expect((await snapshot(page)).weather.badge).toBeNull();
+  await page.locator('#btnQuickStop').click();
+});
+
+test('ambiance : pluie du dimanche, nuit à la lampe, réglages, passage à voir', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const control = await mockWeather(page);
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe('Pluie · 15°');
+  const { stopQ } = (await snapshot(page)).timeline;
+  const scene = async () => (await snapshot(page)).weather.scene;
+
+  // Samedi au soleil : rien. Dimanche : pluie, penchée par le vent d'ouest.
+  await seekTo(page, stopQ[1] + 2);
+  await expect.poll(async () => (await snapshot(page)).weather.badge?.sky, FAST).toBe('clear');
+  expect(await scene()).toBeNull();
+  await seekTo(page, stopQ.at(-1) + 1);
+  await expect.poll(scene, FAST).toMatchObject({ layers: [{ sky: 'rain', weight: 1, wind: 30 }], still: false });
+  const items = (await scene()).items;
+  expect(items).toBeGreaterThan(50);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/ambiance-pluie.png` });
+
+  // Réglages, l'aperçu en pause : effet immédiat, enregistrés avec le parcours.
+  await openEnrichSection(page, 'weather');
+  await expect(page.locator('#parcoursWeatherAmbience')).toHaveValue('normal');
+  await page.locator('#parcoursWeatherAmbience').selectOption('light');
+  await expect.poll(async () => (await scene())?.items ?? 0, FAST).toBeLessThan(items);
+  await page.locator('#parcoursWeatherAmbience').selectOption('none');
+  await expect.poll(scene, FAST).toBeNull();
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/ambiance-section.png` });
+  await expect(page.locator('#btnParcoursWeatherShow')).toBeHidden();
+  await page.locator('#btnQuickStop').click();
+
+  // Carton d'ouverture : la vue d'ensemble reste nette ; puis « Voir un
+  // passage » lit depuis la pluie.
+  await page.locator('#parcoursWeatherAmbience').selectOption('strong');
+  await expect.poll(async () => (await (await request.get(`/api/parcours/${id}`)).json()).parcours.weather)
+    .toMatchObject({ ambience: 'strong', light: true });
+  await seekTo(page, 12);
+  await expect.poll(async () => (await snapshot(page)).scene.openCard?.alpha, FAST).toBe(1);
+  expect(await scene()).toBeNull();
+  await page.locator('#btnQuickStop').click();
+  await page.locator('#btnParcoursWeatherShow').click();
+  await expect.poll(async () => (await scene())?.layers[0]?.sky, FAST).toBe('rain');
+  await page.evaluate(async () => (await import('/static/js/index.js')).stopAnimation());
+
+  // Même parcours de nuit : la lumière suit le soleil, pas l'heure affichée.
+  control.night = true;
+  await page.reload();
+  await page.waitForFunction(() => window.mygcflowParcoursLoaded === true, null, { timeout: 30_000 });
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text ?? '').toMatch(/^Pluie/);
+  await seekTo(page, stopQ[1] + 2);
+  await expect.poll(async () => (await scene())?.light?.dark ?? 0, FAST).toBeGreaterThan(0.8);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/ambiance-nuit.png` });
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherLight').uncheck();
+  await expect.poll(scene, FAST).toBeNull();
+  await page.locator('#btnQuickStop').click();
+  expect(errors).toEqual([]);
+});
+
+test('ambiance : mouvement réduit, pluie figée en aperçu', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockWeather(page);
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe('Pluie · 15°');
+  await seekTo(page, (await snapshot(page)).timeline.stopQ.at(-1) + 1);
+  await expect.poll(async () => (await snapshot(page)).weather.scene, FAST).toMatchObject({ still: true, layers: [{ sky: 'rain' }] });
   await page.locator('#btnQuickStop').click();
 });

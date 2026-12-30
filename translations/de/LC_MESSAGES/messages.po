@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 19:51+0100\n"
+"POT-Creation-Date: 2026-12-30 20:53+0100\n"
 "PO-Revision-Date: 2026-11-16 09:07+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -646,20 +646,20 @@ msgid "les logs ont changé depuis l'aperçu : relancez-le"
 msgstr "die Logs haben sich seit der Vorschau geändert: Starten Sie diese erneut"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3429
-#: templates/menu_data_parcours.html:624 templates/menu_info_parcours.html:110
+#: templates/menu_data_parcours.html:640 templates/menu_info_parcours.html:110
 #: templates/menu_names.html:134
 msgid "Code GC"
 msgstr "GC-Code"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3167
-#: templates/menu_data_parcours.html:53 templates/menu_data_parcours.html:637
-#: templates/menu_data_parcours.html:732 templates/menu_images.html:152
+#: templates/menu_data_parcours.html:53 templates/menu_data_parcours.html:653
+#: templates/menu_data_parcours.html:748 templates/menu_images.html:152
 #: templates/stats_page.html:785 templates/stats_page.html:859
 msgid "Nom"
 msgstr "Name"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3243
-#: static/js/ui.js:10435 templates/menu_data_parcours.html:613
+#: static/js/ui.js:10435 templates/menu_data_parcours.html:629
 msgid "Type"
 msgstr "Typ"
 
@@ -757,7 +757,7 @@ msgid "Active"
 msgstr "Aktiv"
 
 #: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3316
-#: static/js/parcours_weather_ui.mjs:405 static/js/poses_data.js:925
+#: static/js/parcours_weather_ui.mjs:434 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr "Deaktiviert"
@@ -942,15 +942,15 @@ msgid "Confirmer"
 msgstr "Bestätigen"
 
 #: blueprints/core.py:279 static/js/notifications.js:448
-#: static/js/parcours_3d.js:1348 static/js/parcours_photos_panel.mjs:1562
+#: static/js/parcours_3d.js:1356 static/js/parcours_photos_panel.mjs:1562
 #: static/js/parcours_plan.mjs:958 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
 #: static/js/stats_page_links.js:328 static/js/stats_page_video.js:61
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
-#: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:506
-#: templates/menu_data_parcours.html:701 templates/menu_data_parcours.html:763
+#: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:522
+#: templates/menu_data_parcours.html:717 templates/menu_data_parcours.html:779
 #: templates/menu_images.html:118 templates/menu_stats.html:71
 #: templates/menu_style.html:526 templates/menu_style.html:551
 #: templates/menu_style.html:576 templates/menu_style.html:604
@@ -2678,7 +2678,7 @@ msgstr "Wochentag"
 
 #: static/js/chart_labels.mjs:197 static/js/parcours_stops_panel.mjs:3450
 #: templates/_filter_cache_attrs.html:10 templates/_filter_cache_attrs.html:11
-#: templates/menu_data_parcours.html:630 templates/menu_info_parcours.html:114
+#: templates/menu_data_parcours.html:646 templates/menu_info_parcours.html:114
 msgid "Type de cache"
 msgstr "Cache-Typ"
 
@@ -5641,7 +5641,7 @@ msgid "${period} (au ${date})"
 msgstr "${period} (Stand ${date})"
 
 #: static/js/chart_labels.mjs:950 static/js/parcours_cards_ui.mjs:87
-#: static/js/parcours_play.mjs:1401 static/js/parcours_tbar.mjs:72
+#: static/js/parcours_play.mjs:1435 static/js/parcours_tbar.mjs:72
 #: static/js/parcours_tbar.mjs:159
 #, python-brace-format
 msgid "Jour ${n}"
@@ -8236,7 +8236,7 @@ msgstr "Flash"
 #: templates/menu_data.html:632 templates/menu_data.html:661
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
-#: templates/menu_data_parcours.html:726 templates/menu_stats.html:601
+#: templates/menu_data_parcours.html:742 templates/menu_stats.html:601
 #: templates/menu_style.html:52 templates/menu_style.html:513
 #: templates/menu_style.html:545 templates/menu_style.html:570
 #: templates/menu_style.html:598 templates/menu_style.html:621
@@ -8295,7 +8295,7 @@ msgstr "Caches ohne Datum"
 msgid "Actif quand les caches posées sont affichées"
 msgstr "Aktiv, wenn eigene Caches angezeigt werden"
 
-#: static/js/parcours_3d.js:1154
+#: static/js/parcours_3d.js:1162
 msgid ""
 "Le fond de carte n’a pas pu être chargé complètement : la vidéo aurait "
 "contenu des zones vides. Vérifiez la connexion ou choisissez un autre "
@@ -8305,7 +8305,7 @@ msgstr ""
 "hätte leere Bereiche enthalten. Prüfen Sie die Verbindung oder wählen Sie"
 " eine andere Hintergrundkarte, und starten Sie den Export erneut."
 
-#: static/js/parcours_3d.js:1157
+#: static/js/parcours_3d.js:1165
 msgid ""
 "Le relief n’a pas pu être chargé complètement : la vidéo aurait contenu "
 "un terrain incomplet. Vérifiez la connexion ou désactivez le relief, puis"
@@ -8316,7 +8316,7 @@ msgstr ""
 "deaktivieren Sie das Relief, und starten Sie den Export anschließend "
 "erneut."
 
-#: static/js/parcours_3d.js:1168
+#: static/js/parcours_3d.js:1176
 msgid ""
 "L’ombrage du relief n’a pas pu être chargé complètement ; la vidéo "
 "continuera avec un ombrage partiel."
@@ -8324,116 +8324,116 @@ msgstr ""
 "Die Relief-Schattierung konnte nicht vollständig geladen werden; das "
 "Video wird mit einer teilweisen Schattierung fortgesetzt."
 
-#: static/js/parcours_3d.js:1168 static/js/parcours_3d.js:1604
-#: static/js/parcours_3d.js:2510 static/js/parcours_3d.js:2614
+#: static/js/parcours_3d.js:1176 static/js/parcours_3d.js:1612
+#: static/js/parcours_3d.js:2518 static/js/parcours_3d.js:2622
 #: static/js/ui.js:7801
 msgid "Vue 3D"
 msgstr "3D-Ansicht"
 
-#: static/js/parcours_3d.js:1221
+#: static/js/parcours_3d.js:1229
 msgid "Relief : Terrain Tiles (Mapzen, AWS)"
 msgstr "Relief: Terrain Tiles (Mapzen, AWS)"
 
-#: static/js/parcours_3d.js:1294 static/js/parcours_3d.js:1323
+#: static/js/parcours_3d.js:1302 static/js/parcours_3d.js:1331
 msgid "Préparation du survol 3D"
 msgstr "3D-Überflug wird vorbereitet"
 
-#: static/js/parcours_3d.js:1302
+#: static/js/parcours_3d.js:1310
 msgid "Analyse du parcours"
 msgstr "Routenanalyse"
 
-#: static/js/parcours_3d.js:1303
+#: static/js/parcours_3d.js:1311
 msgid "Calcul de la trajectoire"
 msgstr "Berechnung der Flugbahn"
 
-#: static/js/parcours_3d.js:1304
+#: static/js/parcours_3d.js:1312
 msgid "Chargement des cartes"
 msgstr "Karten werden geladen"
 
-#: static/js/parcours_3d.js:1336
+#: static/js/parcours_3d.js:1344
 msgid "Le réseau semble lent, le chargement continue."
 msgstr "Das Netzwerk scheint langsam zu sein, der Ladevorgang läuft weiter."
 
-#: static/js/parcours_3d.js:1343
+#: static/js/parcours_3d.js:1351
 msgid "Démarrer maintenant"
 msgstr "Jetzt starten"
 
-#: static/js/parcours_3d.js:1363
+#: static/js/parcours_3d.js:1371
 msgid "Mesure du relief du parcours…"
 msgstr "Relief entlang der Route wird gemessen…"
 
-#: static/js/parcours_3d.js:1364
+#: static/js/parcours_3d.js:1372
 msgid "Calcul de la trajectoire de la caméra…"
 msgstr "Kamerapfad wird berechnet…"
 
-#: static/js/parcours_3d.js:1420
+#: static/js/parcours_3d.js:1428
 #, python-brace-format
 msgid "${percent} %"
 msgstr "${percent} %"
 
-#: static/js/parcours_3d.js:1433
+#: static/js/parcours_3d.js:1441
 msgid "Encore environ une seconde"
 msgstr "Noch etwa eine Sekunde"
 
-#: static/js/parcours_3d.js:1434
+#: static/js/parcours_3d.js:1442
 #, python-brace-format
 msgid "Encore environ ${left} secondes"
 msgstr "Noch etwa ${left} Sekunden"
 
-#: static/js/parcours_3d.js:1644
+#: static/js/parcours_3d.js:1652
 msgid "La vue 3D n’a pas pu démarrer : le chargement de MapLibre a échoué."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: MapLibre konnte nicht "
 "geladen werden."
 
-#: static/js/parcours_3d.js:1647
+#: static/js/parcours_3d.js:1655
 msgid "La vue 3D n’a pas pu démarrer : WebGL est indisponible dans ce navigateur."
 msgstr ""
 "Die 3D-Ansicht konnte nicht gestartet werden: WebGL ist in diesem Browser"
 " nicht verfügbar."
 
-#: static/js/parcours_3d.js:1712
+#: static/js/parcours_3d.js:1720
 msgid "La vue 3D n’a pas pu démarrer : la carte ne répond pas."
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: die Karte antwortet nicht."
 
-#: static/js/parcours_3d.js:1713
+#: static/js/parcours_3d.js:1721
 #, python-brace-format
 msgid "La vue 3D n’a pas pu démarrer : ${message}"
 msgstr "Die 3D-Ansicht konnte nicht gestartet werden: ${message}"
 
-#: static/js/parcours_3d.js:2222 templates/menu_style.html:258
+#: static/js/parcours_3d.js:2230 templates/menu_style.html:258
 #: templates/menu_style.html:278
 msgid "Photos aériennes IGN (France)"
 msgstr "IGN-Luftbilder (Frankreich)"
 
-#: static/js/parcours_3d.js:2223 templates/menu_style.html:142
+#: static/js/parcours_3d.js:2231 templates/menu_style.html:142
 #: templates/menu_style.html:290
 msgid "Randonnée (Stadia Outdoors)"
 msgstr "Wandern (Stadia Outdoors)"
 
-#: static/js/parcours_3d.js:2225
+#: static/js/parcours_3d.js:2233
 #, python-brace-format
 msgid "Fond utilisé pour ce parcours : ${name}"
 msgstr "Für diese Tour verwendete Hintergrundkarte: ${name}"
 
-#: static/js/parcours_3d.js:2363
+#: static/js/parcours_3d.js:2371
 msgid "non repris en 3D"
 msgstr "in 3D nicht übernommen"
 
-#: static/js/parcours_3d.js:2453
+#: static/js/parcours_3d.js:2461
 msgid "Reprendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder fortsetzen"
 
-#: static/js/parcours_3d.js:2454 templates/menu_animation.html:365
+#: static/js/parcours_3d.js:2462 templates/menu_animation.html:365
 #: templates/menu_animation.html:366
 msgid "Suspendre l'animation des vignettes de styles"
 msgstr "Animation der Stil-Miniaturbilder anhalten"
 
-#: static/js/parcours_3d.js:2510
+#: static/js/parcours_3d.js:2518
 msgid "Impossible de changer de vue pendant un enregistrement."
 msgstr "Der Wechsel der Ansicht ist während einer Aufnahme nicht möglich."
 
-#: static/js/parcours_3d.js:2614
+#: static/js/parcours_3d.js:2622
 msgid "Ce parcours suit à nouveau les réglages globaux."
 msgstr "Diese Tour folgt wieder den globalen Einstellungen."
 
@@ -8445,13 +8445,13 @@ msgstr "Beenden Sie die Wiedergabe, bevor Sie die Tour anpassen."
 #: static/js/parcours_adjust.mjs:238 static/js/parcours_adjust.mjs:241
 #: static/js/parcours_adjust.mjs:243 static/js/parcours_data.js:486
 #: static/js/parcours_data.js:545 static/js/parcours_data.js:1455
-#: static/js/parcours_data.js:1793 static/js/parcours_data.js:2193
-#: static/js/parcours_data.js:2401 static/js/parcours_photos_panel.mjs:1766
+#: static/js/parcours_data.js:1793 static/js/parcours_data.js:2194
+#: static/js/parcours_data.js:2403 static/js/parcours_photos_panel.mjs:1766
 #: static/js/parcours_photos_panel.mjs:1809
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
-#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:232
+#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:234
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 #: templates/guide.html:86 templates/guide.html:134 templates/guide.html:721
@@ -8509,7 +8509,7 @@ msgstr ""
 "Anpassungen von ${n} Strecken entfernt: Es gibt keine Folge von Strecken "
 "mehr zwischen ihren Etappen."
 
-#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1403
+#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1437
 #, python-brace-format
 msgid "${n} jours plus tard"
 msgstr "${n} Tage später"
@@ -8518,8 +8518,8 @@ msgstr "${n} Tage später"
 msgid "Mon parcours"
 msgstr "Meine Tour"
 
-#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1422
-#: static/js/parcours_weather_ui.mjs:406
+#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1456
+#: static/js/parcours_weather_ui.mjs:435
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} Tage"
@@ -8690,7 +8690,7 @@ msgid "${count} fiches de caches ajoutées ou mises à jour."
 msgstr "${count} Cache-Seiten hinzugefügt oder aktualisiert."
 
 #: static/js/parcours_collect.js:464 static/js/parcours_collect.js:472
-#: templates/guide.html:751 templates/menu_data_parcours.html:420
+#: templates/guide.html:751 templates/menu_data_parcours.html:436
 msgid "Compléter depuis geocaching.com"
 msgstr "Von geocaching.com ergänzen"
 
@@ -8747,7 +8747,7 @@ msgstr "Routen © OpenStreetMap-Mitwirkende, openrouteservice"
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Routen © OpenStreetMap-Mitwirkende, FOSSGIS"
 
-#: static/js/parcours_data.js:1394 templates/menu_data_parcours.html:344
+#: static/js/parcours_data.js:1394 templates/menu_data_parcours.html:360
 msgid "Données météo : Open-Meteo.com"
 msgstr "Wetterdaten: Open-Meteo.com"
 
@@ -8780,15 +8780,15 @@ msgstr "Die Fotoeinstellungen konnten nicht gespeichert werden."
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Foto ${name} im Tab Fotos öffnen"
 
-#: static/js/parcours_data.js:2193
+#: static/js/parcours_data.js:2194
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "Die Fortbewegungsart konnte nicht gespeichert werden."
 
-#: static/js/parcours_data.js:2400
+#: static/js/parcours_data.js:2402
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Öffnen Sie eine Tour, um ihre Texttafeln auf der Karte zu sehen."
 
-#: static/js/parcours_data.js:2401
+#: static/js/parcours_data.js:2403
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -9231,45 +9231,45 @@ msgstr "Versorgung"
 #: static/js/parcours_plan.mjs:1434 static/js/parcours_plan.mjs:1561
 #: static/js/parcours_stops_panel.mjs:1314
 #: static/js/parcours_stops_panel.mjs:2175
-#: templates/menu_data_parcours.html:536 templates/menu_data_parcours.html:663
-#: templates/menu_data_parcours.html:734
+#: templates/menu_data_parcours.html:552 templates/menu_data_parcours.html:679
+#: templates/menu_data_parcours.html:750
 msgid "Parking"
 msgstr "Parkplatz"
 
-#: static/js/parcours_labels.mjs:129 templates/menu_data_parcours.html:664
+#: static/js/parcours_labels.mjs:129 templates/menu_data_parcours.html:680
 msgid "Gare"
 msgstr "Bahnhof"
 
-#: static/js/parcours_labels.mjs:130 templates/menu_data_parcours.html:665
+#: static/js/parcours_labels.mjs:130 templates/menu_data_parcours.html:681
 msgid "Port"
 msgstr "Hafen"
 
-#: static/js/parcours_labels.mjs:131 templates/menu_data_parcours.html:666
+#: static/js/parcours_labels.mjs:131 templates/menu_data_parcours.html:682
 msgid "Aéroport"
 msgstr "Flughafen"
 
-#: static/js/parcours_labels.mjs:132 templates/menu_data_parcours.html:667
+#: static/js/parcours_labels.mjs:132 templates/menu_data_parcours.html:683
 msgid "Repas / pique-nique"
 msgstr "Mahlzeit / Picknick"
 
-#: static/js/parcours_labels.mjs:133 templates/menu_data_parcours.html:668
+#: static/js/parcours_labels.mjs:133 templates/menu_data_parcours.html:684
 msgid "Point de vue"
 msgstr "Aussichtspunkt"
 
-#: static/js/parcours_labels.mjs:134 templates/menu_data_parcours.html:669
+#: static/js/parcours_labels.mjs:134 templates/menu_data_parcours.html:685
 msgid "Hébergement"
 msgstr "Unterkunft"
 
-#: static/js/parcours_labels.mjs:135 templates/menu_data_parcours.html:670
+#: static/js/parcours_labels.mjs:135 templates/menu_data_parcours.html:686
 msgid "Ravitaillement / eau"
 msgstr "Versorgung / Wasser"
 
 #: static/js/parcours_labels.mjs:136 static/js/stats_page_dashboard.js:110
-#: templates/menu_data_parcours.html:671
+#: templates/menu_data_parcours.html:687
 msgid "Personnalisée…"
 msgstr "Benutzerdefiniert…"
 
-#: static/js/parcours_labels.mjs:137 templates/menu_data_parcours.html:662
+#: static/js/parcours_labels.mjs:137 templates/menu_data_parcours.html:678
 msgid "Autre"
 msgstr "Sonstiges"
 
@@ -9590,7 +9590,7 @@ msgstr "Keine neue Lab-Station an diesen Daten platziert."
 
 #: static/js/parcours_labs.js:280 static/js/stats_panels.js:1299
 #: static/js/stats_panels.js:1367 templates/_filter_cache_attrs.html:39
-#: templates/guide.html:750 templates/menu_data_parcours.html:355
+#: templates/guide.html:750 templates/menu_data_parcours.html:371
 msgid "Adventure Lab"
 msgstr "Adventure Lab"
 
@@ -9600,13 +9600,13 @@ msgstr "Die Touren konnten nicht geladen werden"
 
 #: static/js/parcours_list.mjs:64 static/js/stats_page_cards.js:305
 #: static/js/stats_page_cards.js:331 templates/menu_data_parcours.html:294
-#: templates/menu_data_parcours.html:339 templates/menu_images.html:86
+#: templates/menu_data_parcours.html:355 templates/menu_images.html:86
 #: templates/menu_zones.html:26 templates/stats_page.html:48
 msgid "Réessayer"
 msgstr "Erneut versuchen"
 
 #: static/js/parcours_list.mjs:67 static/js/parcours_stops_panel.mjs:498
-#: templates/menu_data_parcours.html:35 templates/menu_data_parcours.html:491
+#: templates/menu_data_parcours.html:35 templates/menu_data_parcours.html:507
 #: templates/menu_data_poses.html:18
 msgid "Chargement…"
 msgstr "Laden…"
@@ -9858,7 +9858,7 @@ msgstr "Parkplatz für ${n} Caches"
 msgid "Mettre à jour"
 msgstr "Aktualisieren"
 
-#: static/js/parcours_loop_panel.mjs:172 templates/menu_data_parcours.html:765
+#: static/js/parcours_loop_panel.mjs:172 templates/menu_data_parcours.html:781
 msgid "Créer la boucle"
 msgstr "Schleife erstellen"
 
@@ -10057,7 +10057,7 @@ msgid "Désélectionner"
 msgstr "Auswahl aufheben"
 
 #: static/js/parcours_photos_panel.mjs:581
-#: templates/menu_data_parcours.html:579
+#: templates/menu_data_parcours.html:595
 msgid "Tout sélectionner"
 msgstr "Alle auswählen"
 
@@ -10601,8 +10601,8 @@ msgstr "Karte"
 msgid "Fiche de l’étape"
 msgstr "Karte der Station"
 
-#: static/js/parcours_plan.mjs:1411 templates/menu_points.html:71
-#: templates/stats_page.html:584
+#: static/js/parcours_plan.mjs:1411 templates/menu_data_parcours.html:340
+#: templates/menu_points.html:71 templates/stats_page.html:584
 msgid "Normale"
 msgstr "Normal"
 
@@ -10708,11 +10708,11 @@ msgstr "Hier eine Basis setzen"
 msgid "Ajouter une géocache ici"
 msgstr "Hier einen Geocache hinzufügen"
 
-#: static/js/parcours_play.mjs:1431
+#: static/js/parcours_play.mjs:1465
 msgid "Le parcours"
 msgstr "Die Tour"
 
-#: static/js/parcours_play.mjs:1437 static/js/parcours_tbar.mjs:95
+#: static/js/parcours_play.mjs:1471 static/js/parcours_tbar.mjs:95
 msgid "Fin du parcours"
 msgstr "Ende der Tour"
 
@@ -11004,7 +11004,7 @@ msgid "Tout déplier"
 msgstr "Alle aufklappen"
 
 #: static/js/parcours_stops_panel.mjs:1346
-#: templates/menu_data_parcours.html:566
+#: templates/menu_data_parcours.html:582
 msgid "Tout plier"
 msgstr "Alle zuklappen"
 
@@ -11271,7 +11271,7 @@ msgstr "Besuchsdauer"
 #: static/js/parcours_stops_panel.mjs:3129
 #: static/js/parcours_stops_panel.mjs:3263
 #: static/js/parcours_tracks_panel.mjs:323
-#: templates/menu_cards_parcours.html:32 templates/menu_data_parcours.html:644
+#: templates/menu_cards_parcours.html:32 templates/menu_data_parcours.html:660
 msgid "Journée"
 msgstr "Tag"
 
@@ -11281,12 +11281,12 @@ msgid "Renommer"
 msgstr "Umbenennen"
 
 #: static/js/parcours_stops_panel.mjs:3200
-#: templates/menu_data_parcours.html:686 templates/menu_data_parcours.html:737
+#: templates/menu_data_parcours.html:702 templates/menu_data_parcours.html:753
 msgid "Coordonnées"
 msgstr "Koordinaten"
 
 #: static/js/parcours_stops_panel.mjs:3206
-#: templates/menu_data_parcours.html:689 templates/menu_data_parcours.html:739
+#: templates/menu_data_parcours.html:705 templates/menu_data_parcours.html:755
 msgid "48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669"
 msgstr "48.85837, 2.29448 oder N 48° 51.502 E 002° 17.669"
 
@@ -11303,22 +11303,22 @@ msgid "Rôle"
 msgstr "Rolle"
 
 #: static/js/parcours_stops_panel.mjs:3331
-#: templates/menu_data_parcours.html:654
+#: templates/menu_data_parcours.html:670
 msgid "Départ et retour"
 msgstr "Start und Rückkehr"
 
 #: static/js/parcours_stops_panel.mjs:3332
-#: templates/menu_data_parcours.html:655
+#: templates/menu_data_parcours.html:671
 msgid "Départ seulement"
 msgstr "Nur Start"
 
 #: static/js/parcours_stops_panel.mjs:3332
-#: templates/menu_data_parcours.html:656
+#: templates/menu_data_parcours.html:672
 msgid "Arrivée seulement"
 msgstr "Nur Ankunft"
 
 #: static/js/parcours_stops_panel.mjs:3346 static/js/stats_panels.js:3580
-#: static/js/stats_panels.js:3634 templates/menu_data_parcours.html:660
+#: static/js/stats_panels.js:3634 templates/menu_data_parcours.html:676
 msgid "Catégorie"
 msgstr "Kategorie"
 
@@ -11625,7 +11625,7 @@ msgstr ""
 " rückgängig gemacht."
 
 #: static/js/parcours_tracks_panel.mjs:544
-#: templates/menu_data_parcours.html:510
+#: templates/menu_data_parcours.html:526
 msgid "Rétablir"
 msgstr "Wiederherstellen"
 
@@ -11772,179 +11772,179 @@ msgstr ""
 "Legen Sie Ihre Fotos oder Tracks (.gpx) ab, um sie der Tour hinzuzufügen,"
 " eine Musik oder einen Tour-Export"
 
-#: static/js/parcours_weather_ui.mjs:25
+#: static/js/parcours_weather_ui.mjs:27
 msgid "Nuit claire"
 msgstr "Klare Nacht"
 
-#: static/js/parcours_weather_ui.mjs:25
+#: static/js/parcours_weather_ui.mjs:27
 msgid "Ensoleillé"
 msgstr "Sonnig"
 
-#: static/js/parcours_weather_ui.mjs:26
+#: static/js/parcours_weather_ui.mjs:28
 msgid "Éclaircies"
 msgstr "Teils sonnig"
 
-#: static/js/parcours_weather_ui.mjs:27
+#: static/js/parcours_weather_ui.mjs:29
 msgid "Couvert"
 msgstr "Bedeckt"
 
-#: static/js/parcours_weather_ui.mjs:28
+#: static/js/parcours_weather_ui.mjs:30
 msgid "Brouillard"
 msgstr "Nebel"
 
-#: static/js/parcours_weather_ui.mjs:29
+#: static/js/parcours_weather_ui.mjs:31
 msgid "Bruine"
 msgstr "Nieselregen"
 
-#: static/js/parcours_weather_ui.mjs:30
+#: static/js/parcours_weather_ui.mjs:32
 msgid "Pluie"
 msgstr "Regen"
 
-#: static/js/parcours_weather_ui.mjs:31
+#: static/js/parcours_weather_ui.mjs:33
 msgid "Forte pluie"
 msgstr "Starkregen"
 
-#: static/js/parcours_weather_ui.mjs:32
+#: static/js/parcours_weather_ui.mjs:34
 msgid "Neige"
 msgstr "Schnee"
 
-#: static/js/parcours_weather_ui.mjs:33
+#: static/js/parcours_weather_ui.mjs:35
 msgid "Orage"
 msgstr "Gewitter"
 
-#: static/js/parcours_weather_ui.mjs:42
+#: static/js/parcours_weather_ui.mjs:44
 msgid "bruine le matin"
 msgstr "Nieselregen am Vormittag"
 
-#: static/js/parcours_weather_ui.mjs:42
+#: static/js/parcours_weather_ui.mjs:44
 msgid "bruine l’après-midi"
 msgstr "Nieselregen am Nachmittag"
 
-#: static/js/parcours_weather_ui.mjs:42
+#: static/js/parcours_weather_ui.mjs:44
 msgid "bruine le soir"
 msgstr "Nieselregen am Abend"
 
-#: static/js/parcours_weather_ui.mjs:42
+#: static/js/parcours_weather_ui.mjs:44
 msgid "bruine par moments"
 msgstr "Nieselregen zeitweise"
 
-#: static/js/parcours_weather_ui.mjs:43
+#: static/js/parcours_weather_ui.mjs:45
 msgid "pluie le matin"
 msgstr "Regen am Vormittag"
 
-#: static/js/parcours_weather_ui.mjs:43
+#: static/js/parcours_weather_ui.mjs:45
 msgid "pluie l’après-midi"
 msgstr "Regen am Nachmittag"
 
-#: static/js/parcours_weather_ui.mjs:43
+#: static/js/parcours_weather_ui.mjs:45
 msgid "pluie le soir"
 msgstr "Regen am Abend"
 
-#: static/js/parcours_weather_ui.mjs:43
+#: static/js/parcours_weather_ui.mjs:45
 msgid "pluie par moments"
 msgstr "Regen zeitweise"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:46
 msgid "forte pluie le matin"
 msgstr "Starkregen am Vormittag"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:46
 msgid "forte pluie l’après-midi"
 msgstr "Starkregen am Nachmittag"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:46
 msgid "forte pluie le soir"
 msgstr "Starkregen am Abend"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:46
 msgid "forte pluie par moments"
 msgstr "Starkregen zeitweise"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:47
 msgid "neige le matin"
 msgstr "Schnee am Vormittag"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:47
 msgid "neige l’après-midi"
 msgstr "Schnee am Nachmittag"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:47
 msgid "neige le soir"
 msgstr "Schnee am Abend"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:47
 msgid "neige par moments"
 msgstr "Schnee zeitweise"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:48
 msgid "orage le matin"
 msgstr "Gewitter am Vormittag"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:48
 msgid "orage l’après-midi"
 msgstr "Gewitter am Nachmittag"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:48
 msgid "orage le soir"
 msgstr "Gewitter am Abend"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:48
 msgid "orage par moments"
 msgstr "Gewitter zeitweise"
 
-#: static/js/parcours_weather_ui.mjs:68
+#: static/js/parcours_weather_ui.mjs:70
 msgid "Matin"
 msgstr "Vormittag"
 
-#: static/js/parcours_weather_ui.mjs:69
+#: static/js/parcours_weather_ui.mjs:71
 msgid "Après-midi"
 msgstr "Nachmittag"
 
-#: static/js/parcours_weather_ui.mjs:69
+#: static/js/parcours_weather_ui.mjs:71
 msgid "Soir"
 msgstr "Abend"
 
-#: static/js/parcours_weather_ui.mjs:232
+#: static/js/parcours_weather_ui.mjs:234
 msgid "Les réglages de météo n’ont pas pu être enregistrés."
 msgstr "Die Wettereinstellungen konnten nicht gespeichert werden."
 
-#: static/js/parcours_weather_ui.mjs:302
+#: static/js/parcours_weather_ui.mjs:325
 #, python-brace-format
 msgid "Temps : ${slot}"
 msgstr "Wetter: ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:303
+#: static/js/parcours_weather_ui.mjs:326
 msgid "Selon le relevé"
 msgstr "Laut Wetterdaten"
 
-#: static/js/parcours_weather_ui.mjs:312
+#: static/js/parcours_weather_ui.mjs:335
 #, python-brace-format
 msgid "Température : ${slot}"
 msgstr "Temperatur: ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:347
+#: static/js/parcours_weather_ui.mjs:370
 msgid "Corriger"
 msgstr "Korrigieren"
 
-#: static/js/parcours_weather_ui.mjs:377
+#: static/js/parcours_weather_ui.mjs:400
 #, python-brace-format
 msgid "${text} (corrigé)"
 msgstr "${text} (korrigiert)"
 
-#: static/js/parcours_weather_ui.mjs:378
+#: static/js/parcours_weather_ui.mjs:401
 msgid "en attente…"
 msgstr "ausstehend…"
 
-#: static/js/parcours_weather_ui.mjs:378
+#: static/js/parcours_weather_ui.mjs:401
 msgid "pas de relevé"
 msgstr "keine Daten"
 
-#: static/js/parcours_weather_ui.mjs:397
+#: static/js/parcours_weather_ui.mjs:426
 #, python-brace-format
 msgid "Lecture de la météo : ${done} / ${total} étapes…"
 msgstr "Wetter wird gelesen: ${done} / ${total} Stationen…"
 
-#: static/js/parcours_weather_ui.mjs:398
+#: static/js/parcours_weather_ui.mjs:427
 msgid "Service météo injoignable."
 msgstr "Wetterdienst nicht erreichbar."
 
@@ -13738,8 +13738,8 @@ msgid "Modifier l'image"
 msgstr "Bild bearbeiten"
 
 #: static/js/stats_page_image.js:102 templates/guide.html:397
-#: templates/guide.html:445 templates/menu_data_parcours.html:519
-#: templates/menu_data_parcours.html:699 templates/menu_images.html:103
+#: templates/guide.html:445 templates/menu_data_parcours.html:535
+#: templates/menu_data_parcours.html:715 templates/menu_images.html:103
 #: templates/menu_stats.html:57 templates/stats_page.html:844
 msgid "Ajouter"
 msgstr "Hinzufügen"
@@ -14938,13 +14938,13 @@ msgid "10 ans et plus"
 msgstr "10 Jahre und mehr"
 
 #: static/js/stats_panels.js:1353 templates/menu_data_parcours.html:82
-#: templates/menu_data_parcours.html:548 templates/menu_data_parcours.html:747
+#: templates/menu_data_parcours.html:564 templates/menu_data_parcours.html:763
 #: templates/menu_trail_parcours.html:78 templates/menu_trail_parcours.html:79
 msgid "À pied"
 msgstr "Zu Fuß"
 
 #: static/js/stats_panels.js:1354 templates/menu_data_parcours.html:86
-#: templates/menu_data_parcours.html:552 templates/menu_data_parcours.html:751
+#: templates/menu_data_parcours.html:568 templates/menu_data_parcours.html:767
 #: templates/menu_trail_parcours.html:82 templates/menu_trail_parcours.html:83
 msgid "À vélo"
 msgstr "Mit dem Fahrrad"
@@ -18377,7 +18377,7 @@ msgstr ""
 "Rand ein. Die Farben können dem Cache-Typ folgen (GC-Farben), transparent"
 " oder einheitlich sein."
 
-#: templates/guide.html:232 templates/menu_data_parcours.html:675
+#: templates/guide.html:232 templates/menu_data_parcours.html:691
 #: templates/menu_points.html:81
 msgid "Icône"
 msgstr "Symbol"
@@ -21019,7 +21019,7 @@ msgstr ""
 "Strg+Klick oder Umschalt+Klick wählt mehrere Stationen aus, um sie auf "
 "einmal zu verschieben, auszuschließen oder ihre Wege zu ändern."
 
-#: templates/guide.html:739 templates/menu_data_parcours.html:524
+#: templates/guide.html:739 templates/menu_data_parcours.html:540
 msgid "Poser un lieu ou une base sur la carte"
 msgstr "Einen Ort oder eine Basis auf der Karte setzen"
 
@@ -21031,7 +21031,7 @@ msgstr ""
 "fügt einen Parkplatz, eine Mahlzeit, einen Aussichtspunkt oder Ihre "
 "Unterkunft hinzu; eine Basis ist Start und Ende des Tages."
 
-#: templates/guide.html:739 templates/menu_data_parcours.html:532
+#: templates/guide.html:739 templates/menu_data_parcours.html:548
 msgid "Ajouter une géocache"
 msgstr "Geocache hinzufügen"
 
@@ -22279,8 +22279,9 @@ msgid "Moments de la journée (matin, midi…)"
 msgstr "Tageszeiten (Vormittag, Mittag…)"
 
 #: templates/menu_animation.html:263 templates/menu_data_parcours.html:334
-#: templates/menu_informations.html:244 templates/menu_points.html:99
-#: templates/menu_trail.html:135 templates/menu_trail_parcours.html:119
+#: templates/menu_data_parcours.html:338 templates/menu_informations.html:244
+#: templates/menu_points.html:99 templates/menu_trail.html:135
+#: templates/menu_trail_parcours.html:119
 msgid "Aucune"
 msgstr "Kein"
 
@@ -23122,7 +23123,7 @@ msgstr ""
 "(nur einmal):"
 
 #: templates/menu_data.html:189 templates/menu_data.html:358
-#: templates/menu_data_parcours.html:386 templates/menu_data_parcours.html:458
+#: templates/menu_data_parcours.html:402 templates/menu_data_parcours.html:474
 msgid "Préparation du favori…"
 msgstr "Lesezeichen wird vorbereitet…"
 
@@ -23139,16 +23140,16 @@ msgid "Importer des fichiers à la place"
 msgstr "Stattdessen Dateien importieren"
 
 #: templates/menu_data.html:202 templates/menu_data.html:371
-#: templates/menu_data_parcours.html:380 templates/menu_data_parcours.html:452
+#: templates/menu_data_parcours.html:396 templates/menu_data_parcours.html:468
 msgid "Ouvrez"
 msgstr "Öffnen Sie"
 
-#: templates/menu_data.html:203 templates/menu_data_parcours.html:381
+#: templates/menu_data.html:203 templates/menu_data_parcours.html:397
 msgid "vos logs Adventure Lab"
 msgstr "Ihre Adventure-Lab-Logs"
 
 #: templates/menu_data.html:203 templates/menu_data.html:372
-#: templates/menu_data_parcours.html:381 templates/menu_data_parcours.html:453
+#: templates/menu_data_parcours.html:397 templates/menu_data_parcours.html:469
 msgid ", connectez-vous, puis cliquez ce favori."
 msgstr ", melden Sie sich an und klicken Sie dann auf dieses Lesezeichen."
 
@@ -23587,7 +23588,7 @@ msgstr "Für lange Strecken wird weiterhin das Auto verwendet."
 msgid "Export de parcours à importer"
 msgstr "Zu importierender Tour-Export"
 
-#: templates/menu_data_parcours.html:116 templates/menu_data_parcours.html:486
+#: templates/menu_data_parcours.html:116 templates/menu_data_parcours.html:502
 #: templates/menu_informations.html:95
 msgid "Étapes"
 msgstr "Stationen"
@@ -23804,7 +23805,39 @@ msgstr "Unten links"
 msgid "En bas à droite"
 msgstr "Unten rechts"
 
-#: templates/menu_data_parcours.html:358
+#: templates/menu_data_parcours.html:336
+msgid "Ambiance animée sur la carte"
+msgstr "Animiertes Wetter auf der Karte"
+
+#: templates/menu_data_parcours.html:339 templates/menu_points.html:70
+msgid "Discrète"
+msgstr "Dezent"
+
+#: templates/menu_data_parcours.html:341
+msgid "Marquée"
+msgstr "Kräftig"
+
+#: templates/menu_data_parcours.html:343
+msgid "Pluie, neige, brume, ombres de nuages et éclairs, avec le vent du moment."
+msgstr "Regen, Schnee, Nebel, Wolkenschatten und Blitze, mit dem damaligen Wind."
+
+#: templates/menu_data_parcours.html:346
+msgid "Lumière de l'heure"
+msgstr "Licht der Tageszeit"
+
+#: templates/menu_data_parcours.html:348
+msgid ""
+"Lumière dorée au lever et au coucher du soleil, puis nuit à la lampe. En "
+"vue 3D, elle règle l'éclairage selon l'heure."
+msgstr ""
+"Goldenes Licht bei Sonnenauf- und -untergang, danach Nacht mit "
+"Stirnlampe. In der 3D-Ansicht steuert es die Beleuchtung nach Uhrzeit."
+
+#: templates/menu_data_parcours.html:350
+msgid "Voir un passage"
+msgstr "Beispiel ansehen"
+
+#: templates/menu_data_parcours.html:374
 msgid ""
 "Le favori « MyGCFlow — Lab Caches » relit votre historique sur "
 "labs.geocaching.com et n'envoie que les étapes trouvées aux dates de ce "
@@ -23815,7 +23848,7 @@ msgstr ""
 "gefundenen Stationen. Sie kommen zu Ihren Lab Caches hinzu: Nichts wird "
 "entfernt."
 
-#: templates/menu_data_parcours.html:362
+#: templates/menu_data_parcours.html:378
 msgid ""
 "Ce parcours n'affiche pas les Labs : cochez « Inclure mes étapes "
 "Adventure Lab » en modifiant le parcours."
@@ -23823,11 +23856,11 @@ msgstr ""
 "Diese Tour zeigt keine Labs: Aktivieren Sie „Meine Adventure-Lab-"
 "Stationen einbeziehen“, wenn Sie die Tour bearbeiten."
 
-#: templates/menu_data_parcours.html:367
+#: templates/menu_data_parcours.html:383
 msgid "Placer les étapes sur la carte (service lab2gpx)"
 msgstr "Stationen auf der Karte platzieren (Dienst lab2gpx)"
 
-#: templates/menu_data_parcours.html:370
+#: templates/menu_data_parcours.html:386
 msgid ""
 "Sans position, une étape Lab n'entre pas dans le parcours. Le service "
 "public lab2gpx la donne à partir de l'identifiant de l'Adventure — aucun "
@@ -23837,11 +23870,11 @@ msgstr ""
 "öffentliche Dienst lab2gpx liefert sie anhand der Kennung des Adventures "
 "— es werden keine Konto-Anmeldedaten übertragen."
 
-#: templates/menu_data_parcours.html:374 templates/menu_data_parcours.html:446
+#: templates/menu_data_parcours.html:390 templates/menu_data_parcours.html:462
 msgid "Préparer la collecte"
 msgstr "Sammlung vorbereiten"
 
-#: templates/menu_data_parcours.html:384
+#: templates/menu_data_parcours.html:400
 msgid ""
 "Pas encore installé, ou installé avant cette version ? Glissez-le dans la"
 " barre de favoris de votre navigateur :"
@@ -23849,15 +23882,15 @@ msgstr ""
 "Noch nicht installiert oder vor dieser Version installiert? Ziehen Sie es"
 " in die Lesezeichenleiste Ihres Browsers:"
 
-#: templates/menu_data_parcours.html:390 templates/menu_data_parcours.html:462
+#: templates/menu_data_parcours.html:406 templates/menu_data_parcours.html:478
 msgid "Annuler la demande"
 msgstr "Anfrage abbrechen"
 
-#: templates/menu_data_parcours.html:408
+#: templates/menu_data_parcours.html:424
 msgid "Placer avec lab2gpx"
 msgstr "Mit lab2gpx platzieren"
 
-#: templates/menu_data_parcours.html:423
+#: templates/menu_data_parcours.html:439
 msgid ""
 "Le favori « MyGCFlow — Mes logs » relit sur geocaching.com les caches de "
 "ce parcours, et elles seules : points favoris donnés, coordonnées "
@@ -23868,19 +23901,19 @@ msgstr ""
 "korrigierte Koordinaten, Seiten der DNF-Caches. Nichts wird vor Ihrer "
 "Bestätigung importiert."
 
-#: templates/menu_data_parcours.html:430
+#: templates/menu_data_parcours.html:446
 msgid "Caches jamais relues"
 msgstr "Nie eingelesene Caches"
 
-#: templates/menu_data_parcours.html:434 templates/menu_trail.html:52
+#: templates/menu_data_parcours.html:450 templates/menu_trail.html:52
 msgid "Toutes les caches"
 msgstr "Alle Caches"
 
-#: templates/menu_data_parcours.html:439
+#: templates/menu_data_parcours.html:455
 msgid "Récupérer aussi les photos de mes logs"
 msgstr "Auch die Fotos meiner Logs abrufen"
 
-#: templates/menu_data_parcours.html:442
+#: templates/menu_data_parcours.html:458
 msgid ""
 "Sans heure ni position (geocaching.com les retire) : chaque photo rejoint"
 " l'étape de sa cache. Téléchargées après la validation de l'import."
@@ -23888,7 +23921,7 @@ msgstr ""
 "Ohne Uhrzeit und Position (geocaching.com entfernt sie): Jedes Foto kommt"
 " zur Etappe seines Caches. Heruntergeladen nach Bestätigung des Imports."
 
-#: templates/menu_data_parcours.html:456
+#: templates/menu_data_parcours.html:472
 msgid ""
 "Pas encore installé ? Glissez-le dans la barre de favoris de votre "
 "navigateur :"
@@ -23896,25 +23929,25 @@ msgstr ""
 "Noch nicht installiert? Ziehen Sie es in die Lesezeichenleiste Ihres "
 "Browsers:"
 
-#: templates/menu_data_parcours.html:467
+#: templates/menu_data_parcours.html:483
 msgid "Valider l'import"
 msgstr "Import bestätigen"
 
-#: templates/menu_data_parcours.html:505
+#: templates/menu_data_parcours.html:521
 msgid "Annuler le dernier ajustement (Ctrl+Z)"
 msgstr "Letzte Anpassung rückgängig machen (Strg+Z)"
 
-#: templates/menu_data_parcours.html:509
+#: templates/menu_data_parcours.html:525
 msgid "Rétablir l’ajustement annulé (Ctrl+Y)"
 msgstr "Rückgängig gemachte Anpassung wiederherstellen (Strg+Y)"
 
-#: templates/menu_data_parcours.html:523
+#: templates/menu_data_parcours.html:539
 msgid ""
 "Astuce : un clic droit sur la carte pose un lieu ou une base à cet "
 "endroit."
 msgstr "Tipp: Ein Rechtsklick auf die Karte setzt dort einen Ort oder eine Basis."
 
-#: templates/menu_data_parcours.html:531
+#: templates/menu_data_parcours.html:547
 msgid ""
 "Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
 "carte l’ajoute à cet endroit."
@@ -23922,7 +23955,7 @@ msgstr ""
 "Einen in der Liste fehlenden Geocache hinzufügen. Tipp: Ein Rechtsklick "
 "auf die Karte fügt ihn an dieser Stelle hinzu."
 
-#: templates/menu_data_parcours.html:535
+#: templates/menu_data_parcours.html:551
 msgid ""
 "Ajouter un parking : la catégorie est déjà choisie, les parkings indiqués"
 " dans les fiches sont proposés"
@@ -23930,17 +23963,17 @@ msgstr ""
 "Parkplatz hinzufügen: Die Kategorie ist bereits ausgewählt, in den "
 "Cachelistings angegebene Parkplätze werden vorgeschlagen"
 
-#: templates/menu_data_parcours.html:545
+#: templates/menu_data_parcours.html:561
 msgid "Trajets courts du parcours"
 msgstr "Kurze Strecken der Tour"
 
-#: templates/menu_data_parcours.html:547
+#: templates/menu_data_parcours.html:563
 msgid ""
 "Parcours à pied : les trajets courts se font à pied, la voiture pour les "
 "longs trajets"
 msgstr "Tour zu Fuß: kurze Strecken zu Fuß, das Auto für lange Strecken"
 
-#: templates/menu_data_parcours.html:551
+#: templates/menu_data_parcours.html:567
 msgid ""
 "Parcours à vélo : les trajets courts (jusqu’à 20 km) se font à vélo, la "
 "voiture au-delà"
@@ -23948,21 +23981,21 @@ msgstr ""
 "Tour mit dem Fahrrad: kurze Strecken (bis 20 km) mit dem Fahrrad, darüber"
 " hinaus das Auto"
 
-#: templates/menu_data_parcours.html:561
+#: templates/menu_data_parcours.html:577
 msgid "Autres actions"
 msgstr "Weitere Aktionen"
 
-#: templates/menu_data_parcours.html:574
+#: templates/menu_data_parcours.html:590
 msgid ""
 "Les trajets de moins de 500 m dans le mode habituel du parcours ne sont "
 "plus affichés"
 msgstr "Wegstrecken unter 500 m im üblichen Modus der Tour werden ausgeblendet"
 
-#: templates/menu_data_parcours.html:575
+#: templates/menu_data_parcours.html:591
 msgid "Masquer les trajets courts"
 msgstr "Kurze Wegstrecken ausblenden"
 
-#: templates/menu_data_parcours.html:578
+#: templates/menu_data_parcours.html:594
 msgid ""
 "Sélectionner toutes les étapes affichées (Ctrl+clic ou Maj+clic : "
 "quelques-unes)"
@@ -23970,91 +24003,91 @@ msgstr ""
 "Alle angezeigten Etappen auswählen (Strg+Klick oder Umschalt+Klick: nur "
 "einige)"
 
-#: templates/menu_data_parcours.html:582
+#: templates/menu_data_parcours.html:598
 msgid "Exporter l’itinéraire en GPX (une route par journée)"
 msgstr "Route als GPX exportieren (eine Route pro Tag)"
 
-#: templates/menu_data_parcours.html:583
+#: templates/menu_data_parcours.html:599
 msgid "Exporter GPX"
 msgstr "GPX exportieren"
 
-#: templates/menu_data_parcours.html:589
+#: templates/menu_data_parcours.html:605
 msgid "Réinitialiser les ajustements"
 msgstr "Anpassungen zurücksetzen"
 
-#: templates/menu_data_parcours.html:596
+#: templates/menu_data_parcours.html:612
 msgid "Nom ou code GC…"
 msgstr "Name oder GC-Code…"
 
-#: templates/menu_data_parcours.html:597
+#: templates/menu_data_parcours.html:613
 msgid "Rechercher une étape"
 msgstr "Station suchen"
 
-#: templates/menu_data_parcours.html:599
+#: templates/menu_data_parcours.html:615
 msgid "Étapes à vérifier : heure déduite de la géographie seule"
 msgstr "Zu prüfende Stationen: Zeit nur aus der Geografie abgeleitet"
 
-#: templates/menu_data_parcours.html:605
+#: templates/menu_data_parcours.html:621
 msgid "Cliquez sur la carte à l'endroit voulu (Échap pour annuler)."
 msgstr "Klicken Sie auf die gewünschte Stelle der Karte (Esc zum Abbrechen)."
 
-#: templates/menu_data_parcours.html:615
+#: templates/menu_data_parcours.html:631
 msgid "Lieu (une étape de plus)"
 msgstr "Ort (eine zusätzliche Station)"
 
-#: templates/menu_data_parcours.html:616
+#: templates/menu_data_parcours.html:632
 msgid "Base (départ et retour de la journée)"
 msgstr "Basis (Start und Ende des Tages)"
 
-#: templates/menu_data_parcours.html:617
+#: templates/menu_data_parcours.html:633
 msgid "Géocache trouvée (absente de la liste)"
 msgstr "Gefundener Geocache (fehlt in der Liste)"
 
-#: templates/menu_data_parcours.html:639 templates/menu_data_parcours.html:640
+#: templates/menu_data_parcours.html:655 templates/menu_data_parcours.html:656
 msgid "Belvédère, hôtel, restaurant…"
 msgstr "Aussichtspunkt, Hotel, Restaurant…"
 
-#: templates/menu_data_parcours.html:641
+#: templates/menu_data_parcours.html:657
 msgid "Nom de la géocache"
 msgstr "Name des Geocaches"
 
-#: templates/menu_data_parcours.html:648
+#: templates/menu_data_parcours.html:664
 msgid "Heure (facultative)"
 msgstr "Uhrzeit (optional)"
 
-#: templates/menu_data_parcours.html:652
+#: templates/menu_data_parcours.html:668
 msgid "Rôle de la base"
 msgstr "Rolle der Basis"
 
-#: templates/menu_data_parcours.html:679
+#: templates/menu_data_parcours.html:695
 msgid "Parkings indiqués dans les fiches de la journée"
 msgstr "In den Listings des Tages angegebene Parkplätze"
 
-#: templates/menu_data_parcours.html:691
+#: templates/menu_data_parcours.html:707
 msgid "Pointer l’endroit sur la carte"
 msgstr "Die Stelle auf der Karte zeigen"
 
-#: templates/menu_data_parcours.html:692
+#: templates/menu_data_parcours.html:708
 msgid "Pointer sur la carte"
 msgstr "Auf der Karte zeigen"
 
-#: templates/menu_data_parcours.html:708
+#: templates/menu_data_parcours.html:724
 msgid "Étapes sélectionnées"
 msgstr "Ausgewählte Etappen"
 
-#: templates/menu_data_parcours.html:740
+#: templates/menu_data_parcours.html:756
 msgid "Coordonnées illisibles"
 msgstr "Unleserliche Koordinaten"
 
-#: templates/menu_data_parcours.html:744
+#: templates/menu_data_parcours.html:760
 msgid "Entre les caches de la boucle"
 msgstr "Zwischen den Caches der Schleife"
 
-#: templates/menu_data_parcours.html:756
+#: templates/menu_data_parcours.html:772
 msgid "Retour à la voiture après la dernière cache"
 msgstr "Zurück zum Auto nach dem letzten Cache"
 
-#: templates/menu_data_parcours.html:761
+#: templates/menu_data_parcours.html:777
 msgid "Retirer l'association"
 msgstr "Zuordnung entfernen"
 
@@ -26390,10 +26423,6 @@ msgstr "Zittern"
 #: templates/menu_points.html:644 templates/menu_style.html:170
 msgid "Intensité"
 msgstr "Intensität"
-
-#: templates/menu_points.html:70
-msgid "Discrète"
-msgstr "Dezent"
 
 #: templates/menu_points.html:72
 msgid "Forte"
@@ -30452,4 +30481,10 @@ msgstr "Video erstellen"
 
 #~ msgid "Ctrl+clic ou Maj+clic : sélectionner plusieurs étapes."
 #~ msgstr "Strg+Klick oder Umschalt+Klick: mehrere Etappen auswählen."
+
+#~ msgid ""
+#~ "Pluie, neige, brume, ombres de nuages"
+#~ " et éclairs, inclinés par le vent "
+#~ "du moment."
+#~ msgstr ""
 

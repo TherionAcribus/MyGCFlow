@@ -80,6 +80,7 @@ import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours
 import { cardAnchorY, cardAppearance, cardLines, cardShowsPhotos } from './parcours_cards.mjs';
 import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
 import { badgeLayout, drawWeatherBadge } from './parcours_weather_draw.mjs';
+import { createPuffs, drawAir, drawGround, drawLight } from './parcours_ambience_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
 import { slotLabels } from './parcours_tbar.mjs';
@@ -443,20 +444,18 @@ export function createParcoursPlayDraw(deps) {
         if (!in3d) drawPlayStops(context, event.frameState.viewState.resolution, event.frameState.extent);
         else drawPlayFlashes(ctx, toPixel, ratio);
         const level = playback.day_cards ? nightLevelAt(timeline, currentQ) : 0;
-        if (level > 0) {
-            ctx.save();
-            ctx.fillStyle = `rgba(10, 16, 38, ${(NIGHT_ALPHA * level).toFixed(3)})`;
-            ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-            ctx.restore();
-        }
+        const position = ol.proj.fromLonLat([head.lon, head.lat]);
+        const headPx = toPixel(position);
+        const ambience = prepareAmbience(ctx, ratio);
+        // En vue 3D, la lumière est celle de la carte 3D (lightClock).
+        drawLight(ctx, in3d ? null : ambience?.light, { ratio, nightAlpha: NIGHT_ALPHA * level, head: headPx });
+        if (ambience) drawGround(ctx, ambience.layers, ambience.options);
         if (!in3d) drawPlayPlaces(context);
         // Aux couleurs des modes : celle du pictogramme (trajet en cours, ou
         // celui qui a mené à l'étape).
         const { solid: color } = trailOptions(headDayIndex(frame().trail.current), frame().mode);
         playStopsDrawn.headColor = color;
-        const position = ol.proj.fromLonLat([head.lon, head.lat]);
         const glyph = playback.head === HEAD_PICTOGRAM ? headGlyph(frame().mode) : null;
-        const headPx = toPixel(position);
         if (glyph && headPx) {
             drawHeadPictogram(ctx, headPx[0], headPx[1], ratio, color, glyph);
         } else if (in3d) {
@@ -483,6 +482,7 @@ export function createParcoursPlayDraw(deps) {
             headPoint.setCoordinates(position);
             context.drawGeometry(headPoint);
         }
+        if (ambience) Object.assign(ambienceDrawn, drawAir(ctx, ambience.layers, ambience.options));
         // Photos mises en page avant les fiches : les miniatures (vignettes
         // posées sur la carte ou dans la bande) passent dessous et sont
         // évitées par les fiches quand une place libre existe ; la carte
@@ -1317,14 +1317,48 @@ export function createParcoursPlayDraw(deps) {
     // sous les cartons d'ouverture et de fin, sur la vue d'ensemble.
     let weatherBadge = null;
 
+    // Opacité du carton d'ouverture ou de fin, 0 hors d'eux : sur la vue
+    // d'ensemble, le temps d'une étape ne veut rien dire.
+    function overviewCardAlpha() {
+        const { timeline, currentQ, playback, msPerDay } = S();
+        if (!playback.day_cards) return 0;
+        const timing = sceneTimingOptions(msPerDay);
+        return Math.max(openCardAt(timeline, currentQ, timing)?.alpha || 0, endCardAt(timeline, currentQ, timing)?.alpha || 0);
+    }
+
+    // --- Ambiance météo (parcours_ambience.mjs) --------------------------------
+    //
+    // Lumière, voiles et brume sous le géocacheur ; pluie, neige et éclairs
+    // par-dessus lui, sous les photos, fiches et cartons. Fonction du temps de
+    // la vidéo seulement : figée en pause, identique en image par image.
+    let ambienceDrawn = null;        // relevé e2e de la dernière image
+    const puff = createPuffs((width, height) => Object.assign(document.createElement('canvas'), { width, height }));
+
+    function prepareAmbience(ctx, ratio) {
+        ambienceDrawn = null;
+        const scene = deps.weather.scene(S().currentQ);
+        const visible = scene ? 1 - overviewCardAlpha() : 0;
+        if (!(visible > 0)) return null;
+        const layers = scene.layers.map((layer) => ({ ...layer, weight: layer.weight * visible }));
+        const light = scene.light
+            ? { ...scene.light, dark: scene.light.dark * visible, warm: scene.light.warm * visible } : null;
+        const still = reducedMotion();
+        ambienceDrawn = {
+            layers: layers.map(({ sky, weight, wind }) => ({ sky, weight: +weight.toFixed(3), wind: +wind.toFixed(1) })),
+            light: light && { dark: +light.dark.toFixed(3), warm: +light.warm.toFixed(3), east: light.east },
+            still, items: 0, flash: 0,
+        };
+        return {
+            layers, light,
+            options: { ratio, strength: scene.strength, time: still ? 0 : infoTimeSeconds(), still, puff },
+        };
+    }
+
     function prepareWeatherBadge(ctx, ratio) {
         weatherBadge = null;
-        const { timeline, currentQ, playback, msPerDay } = S();
-        const badge = deps.weather.badge(currentQ, { still: reducedMotion() });
+        const badge = deps.weather.badge(S().currentQ, { still: reducedMotion() });
         if (!badge) return;
-        const timing = sceneTimingOptions(msPerDay);
-        const card = playback.day_cards
-            ? Math.max(openCardAt(timeline, currentQ, timing)?.alpha || 0, endCardAt(timeline, currentQ, timing)?.alpha || 0) : 0;
+        const card = overviewCardAlpha();
         if (card >= 1) return;
         const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());
         const layout = badgeLayout(ctx, badge, look, { ratio, pageFamily: pageFontFamily() });
@@ -2208,6 +2242,7 @@ export function createParcoursPlayDraw(deps) {
         drawInfoFixedPreview,
         previewPhoto,
         trailOptions,
+        lastAmbience: () => ambienceDrawn,
         // Pastille météo de la dernière image (relevé e2e), null sans elle.
         lastWeatherBadge: () => (weatherBadge ? {
             sky: weatherBadge.badge.sky, night: weatherBadge.badge.night, temp: weatherBadge.badge.temp,

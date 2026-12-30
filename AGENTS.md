@@ -1118,12 +1118,18 @@ Autres repères :
   `**/api/parcours/*/weather` au format de `parcours_weather.weather`
   (exemple : `parcours-weather.spec.mjs`). L'appel sort par
   `parcours_weather._session` : c'est lui que mockent les tests Python. Les
-  réglages vivent dans le parcours (`weather` : `enabled`, `badge`, `fixes`),
+  réglages vivent dans le parcours (`weather` : `enabled`, `badge`,
+  `ambience`, `light`, `fixes`),
   supprimés avec lui : rien à remettre. La météo arrive APRÈS
   `status === 'ready'` : `expect.poll` sur `getParcoursSnapshot().weather`.
   Un relevé simulé porte ses heures en temps Unix (`time`, `sunrise`) avec
   le nom du fuseau — jamais des heures locales. La ligne météo décale les
-  indices de `scene.cardText.lines`.
+  indices de `scene.cardText.lines`. Ambiance (pluie, neige, lumière) :
+  relevé `weather.scene`, null au soleil en plein jour et sous les cartons
+  d'ouverture et de fin ; le dessin est une fonction pure du temps vidéo (ni
+  `Math.random` ni horloge). La lumière suit le soleil réel à la position des
+  étapes : pour une scène de nuit sans changer les heures, simuler un relevé
+  d'un autre fuseau (exemple « ambiance » du même spec).
 - Page Parcours en vue 3D (sélecteur segmenté `#parcoursViewSwitchToolbar`
   de la barre d'outils — commande principale, segments
   `[data-view3d="true"|"false"]` rattachés aux actions rapides juste avant

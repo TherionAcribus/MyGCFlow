@@ -7,6 +7,7 @@
 // de l'utilisateur (par journée et moment) priment sur le relevé.
 //
 // Module pur (aucun DOM) : testé par node --test.
+import { AMBIENCES, sunPosition } from './parcours_ambience.mjs';
 import { headAt, stateAt } from './parcours_timeline.mjs';
 
 export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
@@ -28,6 +29,8 @@ export function normalizeWeatherSettings(raw) {
     return {
         enabled: o.enabled === true,
         badge: WEATHER_BADGES.includes(o.badge) ? o.badge : WEATHER_BADGES[0],
+        ambience: AMBIENCES.includes(o.ambience) ? o.ambience : 'normal',
+        light: o.light !== false,
         fixes: o.fixes && typeof o.fixes === 'object' && !Array.isArray(o.fixes) ? o.fixes : {},
     };
 }
@@ -104,7 +107,9 @@ export function wetSky(code, precip, snow) {
 }
 
 // Temps à `minutes` (depuis minuit, heure locale) d'une journée :
-// { sky, temp, night }, null sans relevé à cette heure. `altitude` : celle de
+// { sky, temp, night, wind, utc }, null sans relevé à cette heure. `wind` :
+// vent d'ouest en est (km/h, négatif dans l'autre sens) ; `utc` : l'instant,
+// en temps Unix, d'où se déduit la hauteur du soleil. `altitude` : celle de
 // l'étape, la température du relevé valant pour `cell.elevation`.
 // Les précipitations d'un relevé couvrent l'heure qui le PRÉCÈDE : à 14:20,
 // la pluie se lit sur 15:00 ; température et nuages valent à l'instant.
@@ -133,7 +138,12 @@ export function weatherAt(cell, date, minutes, altitude = null) {
     const night = Number.isFinite(cell.sunrise) && cell.sunset > cell.sunrise
         ? seconds < cell.sunrise || seconds > cell.sunset
         : cell.isDay?.[near] === 0;
-    return { sky, temp, night };
+    const wind = cell.wind?.[near];
+    const from = cell.windDir?.[near];
+    return {
+        sky, temp, night, utc: seconds,
+        wind: Number.isFinite(wind) && Number.isFinite(from) ? -Math.sin((from * Math.PI) / 180) * wind + 0 : 0,
+    };
 }
 
 // Temps retenu : le relevé, corrigé par l'utilisateur. Une correction vaut
@@ -143,6 +153,7 @@ export function fixedWeather(raw, fixes, date, minutes) {
     if (!fix) return raw;
     const night = raw ? raw.night : minutes < 6 * 60 || minutes >= 21 * 60;
     return {
+        ...raw,
         sky: fix.sky ?? raw?.sky ?? null,
         temp: Number.isFinite(fix.temp) ? fix.temp : (raw?.temp ?? null),
         night,
@@ -220,8 +231,9 @@ export function daySummary(timeline, dayIndex, resolve) {
     };
 }
 
-// Piste de la pastille : { temps (par quantum, null sans relevé), runs :
-// [{ fromQ, sky, night }] }. Un temps qui dure moins de `minQ` quanta à
+// Piste de la météo : { temps (par quantum, null sans relevé), sun (hauteur
+// du soleil par quantum : { altitude, east }, null sans relevé), runs :
+// [{ fromQ, sky, night, wind }] }. Un temps qui dure moins de `minQ` quanta à
 // l'écran est absorbé par le précédent : l'icône ne clignote pas quand la
 // lecture traverse trois heures en une seconde.
 export function buildWeatherTrack(timeline, resolve, minQ = 10) {
@@ -229,7 +241,14 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
     const stops = timeline?.stops || [];
     const temps = new Array(quanta + 1).fill(null);
     const runs = [];
-    if (!stops.length) return { temps, runs };
+    const sun = new Array(quanta + 1).fill(null);
+    const winds = new Array(quanta + 1).fill(null);
+    if (!stops.length) return { temps, sun, runs };
+    const sunOf = (w, stop) => {
+        if (!w || !stop || !Number.isFinite(w.utc)) return null;
+        const { altitude, azimuth } = sunPosition(w.utc, stop.lat, stop.lon);
+        return { altitude, east: azimuth < 180 };
+    };
     for (let q = 0; q <= quanta; q++) {
         const state = stateAt(timeline, q);
         const head = headAt(timeline, q);
@@ -248,6 +267,18 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
             w = at(stops[leg ? leg.to : Math.max(0, state.reached)]);
         }
         temps[q] = Number.isFinite(w?.temp) ? w.temp : null;
+        winds[q] = Number.isFinite(w?.wind) ? w.wind : null;
+        if (leg?.night) {
+            // D'une journée à l'autre, l'heure saute du soir au matin : le
+            // soleil, lui, glisse — l'aube se lève en fin de nuit.
+            const from = sun[Math.max(0, Math.ceil(leg.startQ) - 1)];
+            const to = sunOf(w, stops[leg.to]);
+            sun[q] = from && to
+                ? { altitude: from.altitude + (to.altitude - from.altitude) * head.progress, east: head.progress > 0.5 ? to.east : from.east }
+                : to || from;
+        } else {
+            sun[q] = sunOf(w, stops[leg ? (head.progress < 0.5 ? leg.from : leg.to) : Math.max(0, state.reached)]) || sun[q - 1] || null;
+        }
         const sky = w?.sky ?? null;
         // Jour et nuit ne se distinguent que par le soleil ou la lune.
         const night = !!w?.night && (sky === 'clear' || sky === 'partly');
@@ -266,7 +297,12 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
         }
         kept.push(run);
     });
-    return { temps, runs: kept };
+    // Un vent par passage : la pluie garde son inclinaison tant qu'elle dure.
+    kept.forEach((run, i) => {
+        const span = winds.slice(run.fromQ, kept[i + 1]?.fromQ ?? quanta + 1).filter((wind) => wind !== null);
+        run.wind = span.length ? span.reduce((sum, wind) => sum + wind, 0) / span.length : 0;
+    });
+    return { temps, sun, runs: kept };
 }
 
 // Pastille à `qf` : { sky, night, temp, mix, from } — `from` : le temps

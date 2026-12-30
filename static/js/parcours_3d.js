@@ -134,6 +134,8 @@ export function createParcours3d(deps) {
     let dimDayShown = -2;
     let dimRuleShown = '';
     let lastLightQ = -Infinity;
+    let lastLightReal = false;
+    let lastLightClock = null;       // relevé e2e : heure du soleil, null sans météo
     // Ralentissement de l'aperçu (zones vides) et préparation de la carte.
     let rate = 1;
     let holdFor = 0;
@@ -979,10 +981,16 @@ export function createParcours3d(deps) {
     // Éclairage selon l'heure de l'étape : au plus toutes les 2,5 quanta (la
     // teinte change lentement).
     function syncLighting(q) {
-        if (Math.abs(q - lastLightQ) < 2.5 && lastLightQ !== -Infinity) return;
+        // Météo du parcours activée : le vrai soleil (saison, latitude) mène
+        // l'éclairage, à la place de l'heure seule.
+        const clock = deps.lightClock?.(q) ?? null;
+        const real = clock !== null;
+        if (Math.abs(q - lastLightQ) < 2.5 && lastLightQ !== -Infinity && real === lastLightReal) return;
         lastLightQ = q;
+        lastLightReal = real;
+        lastLightClock = clock;
         const values = settings();
-        const light = values.lighting === true ? lightingAt(timelineStateAt(data.timeline, q)?.minutes) : null;
+        const light = values.lighting === true ? lightingAt(real ? clock : timelineStateAt(data.timeline, q)?.minutes) : null;
         survolMap.setTint(light, values.lighting === true);
         survolMap.setSky(light, values.sky !== false);
     }
@@ -2794,6 +2802,7 @@ export function createParcours3d(deps) {
             const map = survolMap?.map;
             const olMap = deps.getMap();
             return {
+                lightClock: lastLightClock,
                 active,
                 // Ouverture en cours (lot 8C.2) : spinner sur les commandes,
                 // indication flottante programmée.

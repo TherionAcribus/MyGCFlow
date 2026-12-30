@@ -181,17 +181,23 @@ class WeatherTest(unittest.TestCase):
         got = self.request("patch", f"/api/parcours/{pid}", {
             "weather": {"enabled": True, "badge": "bottom_left", "fixes": fixes}}).get_json()["parcours"]["weather"]
         clean = {"2025-07-12": {"morning": {"sky": "rain", "temp": 12}}}
-        self.assertEqual(got, {"enabled": True, "badge": "bottom_left", "fixes": clean})
+        self.assertEqual(got, {"enabled": True, "badge": "bottom_left", "ambience": "normal", "light": True, "fixes": clean})
         copy = self.request("post", f"/api/parcours/{pid}/duplicate", {}).get_json()["parcours"]
         self.assertEqual(copy["weather"], got)
         exported = self.client.get(f"/api/parcours/{pid}/export", base_url=HOST).get_json()
         imported = self.request("post", "/api/parcours/import", exported).get_json()["parcours"]
         # Un fichier importé ne fait partir aucune position tout seul.
-        self.assertEqual(imported["weather"], {"enabled": False, "badge": "bottom_left", "fixes": clean})
+        self.assertEqual(imported["weather"], {"enabled": False, "badge": "bottom_left", "ambience": "normal", "light": True, "fixes": clean})
+        # Ambiance et lumière : choix gardés, valeur inconnue remise au défaut.
+        for sent, kept in (({"ambience": "strong", "light": False}, ("strong", False)),
+                           ({"ambience": "déluge", "light": "non"}, ("normal", True))):
+            weather = self.request("patch", f"/api/parcours/{pid}", {
+                "weather": {"enabled": True, **sent}}).get_json()["parcours"]["weather"]
+            self.assertEqual((weather["ambience"], weather["light"]), kept)
         # Un export d'avant la météo reste lisible.
         del exported["parcours"]["weather"]
         old = self.request("post", "/api/parcours/import", exported).get_json()["parcours"]
-        self.assertEqual(old["weather"], {"enabled": False, "badge": "top_left", "fixes": {}})
+        self.assertEqual(old["weather"], {"enabled": False, "badge": "top_left", "ambience": "normal", "light": True, "fixes": {}})
 
 
 if __name__ == "__main__":

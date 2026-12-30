@@ -3344,6 +3344,51 @@ test.describe('page Parcours, vue 3D', () => {
     expect(errors).toEqual([]);
   });
 
+  test('météo : pluie sur la carte 3D, éclairage mené par le vrai soleil', async ({ page, request }) => {
+    test.setTimeout(240_000);
+    await importFixture(page, request);
+    const { id } = await createWeekend(request);
+    await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+    const errors = collectErrors(page);
+    await offline3d(page);
+    // Pluie toute la journée ; heures d'un fuseau à UTC + 14 : à 14 h, il est
+    // minuit UTC et le soleil est couché sur la carte.
+    await page.route('**/api/parcours/*/weather', async (route) => {
+      const { points } = route.request().postDataJSON();
+      const fill = (value) => new Array(24).fill(value);
+      const cell = (date) => {
+        const start = Date.parse(`${date}T00:00:00+14:00`) / 1000;
+        return {
+          timezone: 'Pacific/Kiritimati', offset: 50400, elevation: 450, time: fill(0).map((_, h) => start + h * 3600),
+          temp: fill(12), code: fill(61), precip: fill(2), snow: fill(0), cloud: fill(100),
+          wind: fill(10), windDir: fill(90), isDay: fill(0), sunrise: null, sunset: null,
+        };
+      };
+      await route.fulfill({ json: {
+        success: true, error: null, message: null, keys: points.map((p) => p.date), altitudes: points.map(() => 450),
+        cells: Object.fromEntries(points.map((p) => [p.date, cell(p.date)])),
+      } });
+    });
+    await openParcoursPage(page);
+    await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text ?? '').toMatch(/^Pluie/);
+    await seg3d(page).click();
+    await expect.poll(async () => (await view3d(page)).active, { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await view3d(page)).elevations, { timeout: 30_000 }).toBe(true);
+    const q = (await snapshot(page)).timeline.stopQ[1] + 2;
+    await page.evaluate(async (quantum) => {
+      const app = await import('/static/js/index.js');
+      await app.startPausedPreview();
+      app.seekAnimationToDate(new Date(2000, 0, 1 + quantum));
+    }, q);
+    await expect.poll(async () => (await snapshot(page)).weather.scene?.layers ?? [], { timeout: 30_000 })
+      .toMatchObject([{ sky: 'rain', wind: -10 }]);
+    // En plein après-midi au cadran : l'éclairage est pourtant celui de la nuit.
+    await expect.poll(async () => { const c = (await view3d(page)).lightClock; return c === null ? 0 : Math.abs(c - 720) / 60; }).toBeGreaterThan(7);
+    if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/ambiance-3d.png` });
+    await stopPlayback(page);
+    expect(errors).toEqual([]);
+  });
+
   test('flashs de découverte dessinés sur la carte 3D en lecture', async ({ page, request }) => {
     test.setTimeout(240_000);
     await importFixture(page, request);

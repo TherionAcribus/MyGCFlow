@@ -2011,6 +2011,7 @@ const playDraw = createParcoursPlayDraw({
     weather: {
         badge: (qf, options) => weather.badge(qf, options),
         corner: () => weather.corner(),
+        scene: (qf) => weather.scene(qf),
         dayText: (dayIndex) => weather.dayText(dayIndex),
     },
     getMap: () => pkg.getMap?.(),
@@ -2233,6 +2234,7 @@ const weather = createParcoursWeather({
     getState: () => ({ selectedId, timeline, inputs, listing, msPerDay: playMsPerDay }),
     fetchJson,
     syncAttribution: syncRouteAttribution,
+    playFrom: (q) => playFromQ(q),
     changed: () => {
         stopsPanel.refreshWeather();
         cardsUI.sync();
@@ -2468,6 +2470,7 @@ function parcoursStyleChanged() {
 // Vue 3D de la page (parcours_3d.js, MyGCFlow_Plan_Survol_3D.md) : carte
 // MapLibre montée dans le viewport OpenLayers, sur la même chronologie.
 const view3d = createParcours3d({
+    lightClock: (q) => weather.lightClock(q),
     getMap: () => pkg.getMap?.(),
     getState: () => ({ timeline, ordered, msPerQuantum: playMsPerDay }),
     getStyle: () => stopStyle(),
@@ -2749,7 +2752,7 @@ export function getParcoursSnapshot() {
         },
         // Météo : réglages, demande, résumé de chaque journée et pastille de
         // la dernière image de lecture.
-        weather: { ...weather.snapshot(), badge: playDraw.lastWeatherBadge(), corner: weather.corner() },
+        weather: { ...weather.snapshot(), badge: playDraw.lastWeatherBadge(), corner: weather.corner(), scene: playDraw.lastAmbience() },
         // Apparence des étapes et du trait (thème, points.parcours_style) et
         // ce que le plan en fait : numéro et couleur de chaque pastille (rendu
         // thème : de la pastille du numéro, `offset` = son décalage), style
