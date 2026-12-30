@@ -5818,6 +5818,21 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
     padding: 2px;
 }
 /* Pastille de couleur d'une journée (en-tête de journée de la liste). */
+.parcours-weather-days {
+    max-height: 18rem;
+    overflow-y: auto;
+}
+.parcours-weather-days > li + li {
+    margin-top: 0.25rem;
+}
+/* Moment, temps, température : trois colonnes alignées d'un moment à l'autre. */
+.parcours-weather-fix {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr) 5rem;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.25rem 0;
+}
 .parcours-day-dot {
     display: inline-block;
     width: 0.7rem;

@@ -377,6 +377,28 @@ class SchemaMigrationTests(unittest.TestCase):
         self.assertEqual(row, ('Sortie', None))
         self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
 
+    def test_parcours_gains_weather_column_and_cache(self):
+        # Base v47 : ni météo par parcours, ni relevés gardés.
+        self._create_app()
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO parcours (name, date_start, date_end, include_labs, include_dnf) "
+                "VALUES ('Sortie', '2025-07-12', '2025-07-12', 1, 1)")
+            fresh = {row[1:4] for row in conn.execute("PRAGMA table_info(weather_cache)")}
+            conn.execute("ALTER TABLE parcours DROP COLUMN weather")
+            conn.execute("DROP TABLE weather_cache")
+            conn.execute("PRAGMA user_version = 47")
+
+        self._create_app()
+
+        self.assertIn('weather', self._columns('parcours'))
+        with self._connect() as conn:
+            migrated = {row[1:4] for row in conn.execute("PRAGMA table_info(weather_cache)")}
+            row = conn.execute("SELECT name, weather FROM parcours").fetchone()
+        self.assertEqual({r[0] for r in migrated}, {r[0] for r in fresh})
+        self.assertEqual(row, ('Sortie', None))
+        self.assertEqual(self._user_version(), migrations.LATEST_VERSION)
+
     def test_route_leg_cache_is_emptied_for_server_scoped_keys(self):
         # Base v35 : les itinéraires gardés ont une empreinte sans l'adresse
         # du serveur. La migration v36 les vide — ils ne correspondraient plus
@@ -530,6 +552,9 @@ class SchemaMigrationTests(unittest.TestCase):
                 "INSERT INTO route_leg_cache (provider, profile, leg_key, geometry) "
                 "VALUES ('fossgis', 'car', 'empreinte', '[[6.1,45.9],[6.12,45.91]]')")
             conn.execute("INSERT INTO db_meta (key, value) VALUES ('data_revision', '3')")
+            conn.execute(
+                "INSERT INTO weather_cache (cell_key, day, payload, final) "
+                "VALUES ('45.9,6.1', '2025-07-12', '{}', 1)")
         version = migrations.LATEST_VERSION - 1
         self._force_pending_migration(version)
 

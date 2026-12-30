@@ -46,6 +46,7 @@ export function createParcoursCardsUI(deps) {
         open_title: 'parcoursCardsOpenTitle', open_dates: 'parcoursCardsOpenDates',
         open_stats: 'parcoursCardsOpenStats', open_photo: 'parcoursCardsOpenPhoto',
         day_title: 'parcoursCardsDayTitle', day_date: 'parcoursCardsDayDate', day_gap: 'parcoursCardsDayGap',
+        day_weather: 'parcoursCardsDayWeather',
         day_stats: 'parcoursCardsDayStats', day_photo: 'parcoursCardsDayPhoto',
         end_title: 'parcoursCardsEndTitle', end_dates: 'parcoursCardsEndDates',
         end_stats: 'parcoursCardsEndStats', end_photos: 'parcoursCardsEndPhotos',

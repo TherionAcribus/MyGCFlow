@@ -1,0 +1,442 @@
+// Météo d'un parcours (docs/parcours.md, « Météo ») : section « Météo » de
+// l'onglet Données, demandes au serveur et textes affichés.
+//
+// La météo s'active parcours par parcours : c'est l'accord d'envoyer des
+// positions arrondies et des dates au service. Activée, elle se complète
+// seule quand le parcours change (étape ajoutée, journée déplacée) ; un échec
+// suspend les demandes jusqu'à « Réessayer ». Rien ici ne touche à la
+// chronologie : la pastille et les textes sont relus à l'image suivante.
+import { showToast, t } from './notifications.js';
+import { formatDay } from './parcours_labels.mjs';
+import {
+    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather,
+    normalizeWeatherSettings, SKIES, weatherAt, withFix,
+} from './parcours_weather.mjs';
+
+const el = (id) => document.getElementById(id);
+const CELLS_PER_REQUEST = 25;   // une requête du serveur au service
+const POINTS_PER_REQUEST = 400;
+const BADGE_MIN_S = 1;          // un temps plus bref à l'écran est absorbé
+const BADGE_FADE_S = 0.35;
+export const WEATHER_CREDIT_URL = 'https://open-meteo.com/';
+
+export function skyLabel(sky, night = false) {
+    switch (sky) {
+        case 'clear': return night ? t('Nuit claire') : t('Ensoleillé');
+        case 'partly': return t('Éclaircies');
+        case 'overcast': return t('Couvert');
+        case 'fog': return t('Brouillard');
+        case 'drizzle': return t('Bruine');
+        case 'rain': return t('Pluie');
+        case 'heavy_rain': return t('Forte pluie');
+        case 'snow': return t('Neige');
+        case 'thunder': return t('Orage');
+        default: return '';
+    }
+}
+
+// Précipitation citée après le temps dominant (« Éclaircies · 24° · pluie le
+// soir ») : phrases entières, l'ordre des mots change d'une langue à l'autre.
+function wetText({ sky, slot }) {
+    const texts = {
+        drizzle: [t('bruine le matin'), t('bruine l’après-midi'), t('bruine le soir'), t('bruine par moments')],
+        rain: [t('pluie le matin'), t('pluie l’après-midi'), t('pluie le soir'), t('pluie par moments')],
+        heavy_rain: [t('forte pluie le matin'), t('forte pluie l’après-midi'), t('forte pluie le soir'), t('forte pluie par moments')],
+        snow: [t('neige le matin'), t('neige l’après-midi'), t('neige le soir'), t('neige par moments')],
+        thunder: [t('orage le matin'), t('orage l’après-midi'), t('orage le soir'), t('orage par moments')],
+    }[sky];
+    const index = ['morning', 'afternoon', 'evening'].indexOf(slot);
+    return texts ? texts[index < 0 ? 3 : index] : '';
+}
+
+const degrees = (value) => String(value).replace('-', '−');
+
+// « Éclaircies · 14 → 24° · pluie le soir ».
+export function summaryText(summary) {
+    if (!summary) return '';
+    const parts = [];
+    if (summary.sky) parts.push(skyLabel(summary.sky));
+    if (summary.max !== null) {
+        parts.push(summary.min === summary.max ? `${degrees(summary.max)}°`
+            : `${degrees(summary.min)} → ${degrees(summary.max)}°`);
+    }
+    if (summary.wet) parts.push(wetText(summary.wet));
+    return parts.join(' · ');
+}
+
+function slotLabel(slot) {
+    if (slot === 'morning') return t('Matin');
+    return slot === 'afternoon' ? t('Après-midi') : t('Soir');
+}
+
+// deps : { getState, fetchJson, changed, syncAttribution }
+// getState() → { selectedId, timeline, inputs, listing, msPerDay } ;
+// changed() : météo reçue, corrigée ou coupée — listes, cartons et carte à
+// redessiner.
+export function createParcoursWeather(deps) {
+    const S = () => deps.getState();
+    let settings = normalizeWeatherSettings(null);
+    let contextId = null;
+    // « lat,lon|date » → { cell, altitude } ; null : date sans météo possible.
+    // Gardé d'un parcours à l'autre : les clés portent le lieu et la date.
+    const known = new Map();
+    let request = { state: 'idle', message: '', done: 0, total: 0 };
+    let seq = 0;
+    let loading = 0;               // seq de la demande en vol, 0 sinon
+    let revision = 0;
+    let saving = Promise.resolve();
+    let trackMemo = { timeline: null, revision: -1, ms: 0, track: null };
+    let summaryMemo = { timeline: null, revision: -1, days: new Map() };
+    let listSignature = '';
+    const openDays = new Set();
+
+    const pointKey = (stop, date) => `${stop.lat.toFixed(4)},${stop.lon.toFixed(4)}|${date}`;
+
+    // Temps retenu à une étape : relevé et correction.
+    function resolve(stop, date, minutes) {
+        if (!settings.enabled) return null;
+        const entry = known.get(pointKey(stop, date));
+        const raw = entry ? weatherAt(entry.cell, date, minutes, entry.altitude) : null;
+        return fixedWeather(raw, settings.fixes, date, minutes);
+    }
+
+    // Réglages du parcours ouvert (ligne de la liste), null sans parcours.
+    function setContext(item) {
+        const id = item?.id ?? null;
+        if (id !== contextId) {
+            contextId = id;
+            seq++;
+            loading = 0;
+            request = { state: 'idle', message: '', done: 0, total: 0 };
+            openDays.clear();
+        }
+        settings = normalizeWeatherSettings(item?.weather);
+        revision++;
+        render();
+    }
+
+    function missingPoints() {
+        const { timeline } = S();
+        const points = new Map();
+        for (const stop of timeline?.stops || []) {
+            const date = timeline.days[stop.day]?.date;
+            if (!date || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) continue;
+            const key = pointKey(stop, date);
+            if (!known.has(key)) points.set(key, { key, lat: stop.lat, lon: stop.lon, date });
+        }
+        return [...points.values()];
+    }
+
+    // Lots d'une requête du serveur au service chacun : la progression
+    // avance, et un échec garde ce qui précède.
+    function batchesOf(points) {
+        const cells = new Map();
+        for (const point of points) {
+            const cell = `${point.lat.toFixed(1)},${point.lon.toFixed(1)}|${point.date}`;
+            if (!cells.has(cell)) cells.set(cell, []);
+            cells.get(cell).push(point);
+        }
+        const batches = [];
+        let batch = [];
+        let count = 0;
+        for (const group of cells.values()) {
+            for (let i = 0; i < group.length; i += POINTS_PER_REQUEST) {
+                const part = group.slice(i, i + POINTS_PER_REQUEST);
+                if (batch.length && (count >= CELLS_PER_REQUEST || batch.length + part.length > POINTS_PER_REQUEST)) {
+                    batches.push(batch);
+                    batch = [];
+                    count = 0;
+                }
+                batch.push(...part);
+                count++;
+            }
+        }
+        if (batch.length) batches.push(batch);
+        return batches;
+    }
+
+    // Demande ce qui manque au parcours ouvert. Sans effet si la météo est
+    // désactivée, déjà en cours, ou suspendue par un échec.
+    async function ensure() {
+        const id = S().selectedId;
+        if (!settings.enabled || id == null || loading || request.state === 'error') {
+            render();
+            return;
+        }
+        const batches = batchesOf(missingPoints());
+        if (!batches.length) {
+            request = { state: 'ready', message: '', done: 0, total: 0 };
+            render();
+            return;
+        }
+        const own = ++seq;
+        loading = own;
+        const total = batches.reduce((n, batch) => n + batch.length, 0);
+        let done = 0;
+        request = { state: 'loading', message: '', done, total };
+        render();
+        let failure = null;
+        // L'accord doit être enregistré : le serveur le vérifie.
+        await saving;
+        for (const batch of batches) {
+            if (own !== seq) return;
+            let body;
+            try {
+                body = await deps.fetchJson(`/api/parcours/${id}/weather`, {
+                    method: 'POST',
+                    body: JSON.stringify({ points: batch.map(({ lat, lon, date }) => ({ lat, lon, date })) }),
+                    timeoutMs: 120_000,
+                });
+            } catch (error) {
+                failure = error.message;
+            }
+            if (own !== seq) return;
+            batch.forEach((point, i) => {
+                const cell = body?.cells?.[body.keys?.[i]];
+                if (cell) known.set(point.key, { cell, altitude: body.altitudes?.[i] ?? null });
+                else if (body && !body.error) known.set(point.key, null);
+            });
+            if (body?.error) failure = body.message || '';
+            if (failure !== null) break;
+            done += batch.length;
+            request = { state: 'loading', message: '', done, total };
+            render();
+        }
+        loading = 0;
+        request = failure === null ? { state: 'ready', message: '', done, total }
+            : { state: 'error', message: failure, done, total };
+        revision++;
+        render();
+        deps.changed();
+        // Étapes déplacées pendant l'attente.
+        if (failure === null && missingPoints().length) ensure();
+    }
+
+    // Écritures à la suite : deux corrections rapprochées ne se croisent pas.
+    function save(next) {
+        const id = contextId;
+        const previous = settings;
+        settings = normalizeWeatherSettings(next);
+        revision++;
+        const sent = settings;
+        saving = saving.then(async () => {
+            try {
+                const body = await deps.fetchJson(`/api/parcours/${id}`, {
+                    method: 'PATCH', body: JSON.stringify({ weather: sent }),
+                });
+                const item = S().listing.find((entry) => entry.id === id);
+                if (item) item.weather = body?.parcours?.weather || sent;
+            } catch (error) {
+                console.warn('[PARCOURS] Réglages météo non enregistrés :', error);
+                if (error.code !== 'not-found') {
+                    showToast(t('Les réglages de météo n’ont pas pu être enregistrés.'), 'error', t('Parcours'));
+                }
+                if (contextId === id && settings === sent) {
+                    settings = previous;
+                    revision++;
+                    render();
+                    deps.changed();
+                }
+            }
+        });
+        render();
+        deps.changed();
+        return saving;
+    }
+
+    function track() {
+        const { timeline, msPerDay } = S();
+        const ms = Number(msPerDay) > 0 ? Number(msPerDay) : 100;
+        if (trackMemo.timeline !== timeline || trackMemo.revision !== revision || trackMemo.ms !== ms) {
+            trackMemo = {
+                timeline, revision, ms,
+                track: timeline ? buildWeatherTrack(timeline, resolve, (BADGE_MIN_S * 1000) / ms) : null,
+            };
+        }
+        return trackMemo.track;
+    }
+
+    // Pastille à `qf`, null quand rien n'est à montrer.
+    function badge(qf, { still = false } = {}) {
+        if (!settings.enabled || settings.badge === 'none') return null;
+        const ms = Number(S().msPerDay) > 0 ? Number(S().msPerDay) : 100;
+        return badgeAt(track(), qf, still ? 0 : (BADGE_FADE_S * 1000) / ms);
+    }
+
+    // Résumé d'une journée de la chronologie, '' sans météo.
+    function dayText(dayIndex) {
+        const { timeline } = S();
+        if (!settings.enabled || !timeline?.days?.[dayIndex]) return '';
+        if (summaryMemo.timeline !== timeline || summaryMemo.revision !== revision) {
+            summaryMemo = { timeline, revision, days: new Map() };
+        }
+        if (!summaryMemo.days.has(dayIndex)) {
+            summaryMemo.days.set(dayIndex, summaryText(daySummary(timeline, dayIndex, resolve)));
+        }
+        return summaryMemo.days.get(dayIndex);
+    }
+
+    function dayTextOf(date) {
+        const index = (S().timeline?.days || []).findIndex((day) => day.date === date);
+        return index < 0 ? '' : dayText(index);
+    }
+
+    // Un relevé du service est-il affiché ? (crédit exigé par sa licence)
+    function credited() {
+        const { timeline } = S();
+        return settings.enabled && (timeline?.stops || [])
+            .some((stop) => known.get(pointKey(stop, timeline.days[stop.day]?.date)));
+    }
+
+    // --- Section de l'onglet Données --------------------------------------------
+
+    function fixRow(date, slot) {
+        const row = document.createElement('div');
+        row.className = 'parcours-weather-fix';
+        const label = document.createElement('span');
+        label.className = 'small';
+        label.textContent = slotLabel(slot);
+        const sky = document.createElement('select');
+        sky.className = 'form-select form-select-sm parcours-weather-sky';
+        sky.dataset.slot = slot;
+        sky.setAttribute('aria-label', t('Temps : ${slot}', { slot: slotLabel(slot) }));
+        sky.append(new Option(t('Selon le relevé'), ''));
+        for (const value of SKIES) sky.append(new Option(skyLabel(value), value));
+        const temp = document.createElement('input');
+        temp.type = 'number';
+        temp.min = '-60';
+        temp.max = '60';
+        temp.className = 'form-control form-control-sm parcours-weather-temp';
+        temp.dataset.slot = slot;
+        temp.placeholder = '°C';
+        temp.setAttribute('aria-label', t('Température : ${slot}', { slot: slotLabel(slot) }));
+        const fix = settings.fixes[date]?.[slot];
+        sky.value = fix?.sky || '';
+        temp.value = Number.isFinite(fix?.temp) ? String(fix.temp) : '';
+        const commit = (patch) => save({ ...settings, fixes: withFix(settings.fixes, date, slot, patch) });
+        sky.addEventListener('change', () => commit({ sky: sky.value || null }));
+        temp.addEventListener('change', () => {
+            const value = temp.value.trim() === '' ? null : Math.round(Number(temp.value));
+            const valid = value === null || (Number.isFinite(value) && value >= -60 && value <= 60);
+            if (valid) commit({ temp: value });
+            else temp.value = Number.isFinite(settings.fixes[date]?.[slot]?.temp) ? String(settings.fixes[date][slot].temp) : '';
+        });
+        row.append(label, sky, temp);
+        return row;
+    }
+
+    function dayRow(day, index) {
+        const row = document.createElement('li');
+        row.dataset.date = day.date;
+        const head = document.createElement('div');
+        head.className = 'd-flex align-items-baseline gap-2';
+        const text = document.createElement('span');
+        text.className = 'flex-grow-1 small';
+        const name = document.createElement('strong');
+        name.textContent = formatDay(day.date, { weekday: 'short', day: 'numeric', month: 'short' });
+        const summary = document.createElement('span');
+        summary.className = 'parcours-weather-summary';
+        text.append(name, ' ', summary);
+        const panel = document.createElement('div');
+        panel.id = `parcoursWeatherDay-${day.date}`;
+        panel.hidden = !openDays.has(day.date);
+        for (const slot of daySlots(S().timeline, index)) panel.append(fixRow(day.date, slot));
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'btn btn-link btn-sm p-0 parcours-weather-edit';
+        toggle.textContent = t('Corriger');
+        toggle.setAttribute('aria-controls', panel.id);
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+        toggle.addEventListener('click', () => {
+            panel.hidden = !panel.hidden;
+            if (panel.hidden) openDays.delete(day.date);
+            else openDays.add(day.date);
+            toggle.setAttribute('aria-expanded', String(!panel.hidden));
+        });
+        head.append(text, toggle);
+        row.append(head, panel);
+        return row;
+    }
+
+    // La liste n'est rebâtie que si les journées changent : corriger un moment
+    // ne fait pas perdre le focus.
+    function renderDays() {
+        const list = el('parcoursWeatherDays');
+        if (!list) return;
+        const { timeline } = S();
+        const days = settings.enabled ? timeline?.days || [] : [];
+        const signature = JSON.stringify([contextId, days.map((day, i) => [day.date, daySlots(timeline, i)])]);
+        if (signature !== listSignature) {
+            listSignature = signature;
+            list.replaceChildren(...days.map(dayRow));
+        }
+        [...list.children].forEach((row, i) => {
+            const text = dayText(i);
+            const corrected = !!settings.fixes[row.dataset.date];
+            row.querySelector('.parcours-weather-summary').textContent = text
+                ? (corrected ? t('${text} (corrigé)', { text }) : text)
+                : (request.state === 'loading' ? t('en attente…') : t('pas de relevé'));
+        });
+    }
+
+    function render() {
+        deps.syncAttribution();
+        const card = el('parcoursWeatherCard');
+        if (!card) return;
+        card.hidden = !S().inputs;
+        const enabled = el('parcoursWeatherEnabled');
+        if (enabled) enabled.checked = settings.enabled;
+        const details = el('parcoursWeatherDetails');
+        if (details) details.hidden = !settings.enabled;
+        const badgeSelect = el('parcoursWeatherBadge');
+        if (badgeSelect) badgeSelect.value = settings.badge;
+        const status = el('parcoursWeatherStatus');
+        if (status) {
+            status.classList.toggle('text-danger', request.state === 'error');
+            status.textContent = !settings.enabled ? ''
+                : request.state === 'loading' ? t('Lecture de la météo : ${done} / ${total} étapes…', request)
+                    : request.state === 'error' ? request.message || t('Service météo injoignable.') : '';
+        }
+        const retry = el('btnParcoursWeatherRetry');
+        if (retry) retry.hidden = !(settings.enabled && request.state === 'error');
+        const hint = el('parcoursWeatherHint');
+        if (hint) {
+            const days = S().timeline?.days?.length || 0;
+            hint.textContent = !settings.enabled ? t('Désactivée')
+                : status?.textContent || (days === 1 ? dayText(0) : t('${n} journées', { n: days }));
+            hint.classList.toggle('is-warning', settings.enabled && request.state === 'error');
+        }
+        renderDays();
+    }
+
+    function bind() {
+        el('parcoursWeatherEnabled')?.addEventListener('change', async (event) => {
+            if (contextId === null) return;
+            const on = event.target.checked;
+            // Coupée pendant une demande : la suite n'est plus attendue.
+            seq++;
+            loading = 0;
+            request = { state: 'idle', message: '', done: 0, total: 0 };
+            save({ ...settings, enabled: on });
+            if (on) await ensure();
+        });
+        el('parcoursWeatherBadge')?.addEventListener('change', (event) => {
+            if (contextId !== null) save({ ...settings, badge: event.target.value });
+        });
+        el('btnParcoursWeatherRetry')?.addEventListener('click', () => {
+            request = { state: 'idle', message: '', done: 0, total: 0 };
+            ensure();
+        });
+    }
+
+    return {
+        bind, setContext, ensure, render, badge, dayText, dayTextOf, credited,
+        corner: () => settings.badge,
+        snapshot: () => ({
+            ...settings,
+            request: { ...request },
+            days: (S().timeline?.days || []).map((day, i) => ({ date: day.date, text: dayText(i) })),
+            credited: credited(),
+        }),
+    };
+}

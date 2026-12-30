@@ -13,7 +13,7 @@
 
 export const PARCOURS_CARDS_CONTENT = Object.freeze([
     'open_title', 'open_dates', 'open_stats', 'open_photo',
-    'day_title', 'day_date', 'day_gap', 'day_stats', 'day_photo',
+    'day_title', 'day_date', 'day_gap', 'day_weather', 'day_stats', 'day_photo',
     'end_title', 'end_dates', 'end_stats', 'end_photos',
     'stats_steps', 'stats_km', 'stats_days',
 ]);
@@ -43,6 +43,7 @@ export function parcoursCardsDefaults() {
         day_title: true,
         day_date: true,
         day_gap: true,
+        day_weather: true,
         day_stats: true,
         day_photo: true,
         end_title: true,
@@ -187,7 +188,7 @@ export function cardStats(cards, parts = {}) {
 }
 
 // Lignes d'un carton (`kind` : 'open', 'day', 'end') selon les éléments
-// cochés. `parts` : { title, date, gap, steps, km, days } — textes traduits
+// cochés. `parts` : { title, date, gap, weather, steps, km, days } — textes traduits
 // par l'appelant (null : sans objet). Les lignes décochées ou vides
 // disparaissent et les suivantes remontent : la première prend le style du
 // titre, la deuxième celui du sous-titre, les autres celui du détail.
@@ -202,12 +203,16 @@ export function cardLines(kind, cards, parts = {}) {
         if (c.day_gap && present(parts.gap)) sub.push(parts.gap);
         if (c.day_date && present(parts.date)) sub.push(parts.date);
         raw.push(sub.join(' · '));
+        if (c.day_weather) raw.push(parts.weather);
         // Le bilan d'une journée n'a pas de nombre de journées.
         if (c.day_stats) raw.push(cardStats(c, { ...parts, days: null }));
     } else if (kind === 'open' || kind === 'end') {
         const p = kind === 'open' ? 'open' : 'end';
         if (c[`${p}_title`]) raw.push(parts.title);
         if (c[`${p}_dates`]) raw.push(parts.date);
+        // Parcours d'un jour : sans carton de journée, l'ouverture porte sa
+        // météo (l'appelant ne la donne que dans ce cas).
+        if (kind === 'open' && c.day_weather) raw.push(parts.weather);
         if (c[`${p}_stats`]) raw.push(cardStats(c, parts));
         raw.push(c[`${p}_text`]);
     }

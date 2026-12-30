@@ -674,7 +674,7 @@ Autres repères :
   Données : Traces GPS, GPS Garmin, Itinéraires, Adventure Lab et
   geocaching.com sont des `<details>` repliés —
   `openEnrichSection(page, 'tracks' | 'gps' | 'routing' | 'labs' |
-  'collect')` avant tout clic ou `toBeVisible` (un `toBeHidden`
+  'collect' | 'weather')` avant tout clic ou `toBeVisible` (un `toBeHidden`
   y passerait à tort) ; le formulaire de création est replié dès qu'un
   parcours existe (`#btnParcoursNew` le rouvre). Onglet Données étroit
   (panneau latéral — le défaut à 1280 px —, < 992 px) : deux vues, une seule
@@ -1112,6 +1112,18 @@ Autres repères :
   Exception assumée : Maj+clic et les transitions qui font entrer/sortir
   une sélection multiple restent en rendu complet, car les flèches des
   lignes changent alors de sémantique (étape seule ↔ groupe).
+- Météo d'un parcours (docs/parcours.md § Météo) : le service (Open-Meteo)
+  n'est jamais interrogé en test — run_server.py pose `MYGCFLOW_WEATHER_URL`
+  sur une adresse injoignable, et un spec simule
+  `**/api/parcours/*/weather` au format de `parcours_weather.weather`
+  (exemple : `parcours-weather.spec.mjs`). L'appel sort par
+  `parcours_weather._session` : c'est lui que mockent les tests Python. Les
+  réglages vivent dans le parcours (`weather` : `enabled`, `badge`, `fixes`),
+  supprimés avec lui : rien à remettre. La météo arrive APRÈS
+  `status === 'ready'` : `expect.poll` sur `getParcoursSnapshot().weather`.
+  Un relevé simulé porte ses heures en temps Unix (`time`, `sunrise`) avec
+  le nom du fuseau — jamais des heures locales. La ligne météo décale les
+  indices de `scene.cardText.lines`.
 - Page Parcours en vue 3D (sélecteur segmenté `#parcoursViewSwitchToolbar`
   de la barre d'outils — commande principale, segments
   `[data-view3d="true"|"false"]` rattachés aux actions rapides juste avant
@@ -2104,7 +2116,9 @@ mais dans `example_profiles/*.json`, un par thème, au format exact d'un
 fichier de profil (asdict complet — valeurs épinglées, la coercion complète
 ce qui manquerait), chargés par `_load_example_profile_files` et passés par
 `coerce_profile` (qui vaut validation : une valeur hors bornes dans le JSON
-ne peut pas produire un thème que l'interface ne sait pas rendre). Ajouter
+ne peut pas produire un thème que l'interface ne sait pas rendre). Un
+nouveau réglage de thème s'ajoute à CHACUN de ces fichiers, à sa place dans
+le bloc (`test_example_profiles.py` exige l'égalité avec la coercion). Ajouter
 un exemple = déposer un fichier, avec `"batch": <dernier lot + 1>` en clé
 racine s'il doit atteindre les installations existantes (les lots,
 dérivés de cette clé dans `EXAMPLE_PROFILE_BATCHES`, ne s'installent qu'une

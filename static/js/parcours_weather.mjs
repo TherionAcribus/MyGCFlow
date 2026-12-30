@@ -1,0 +1,291 @@
+// Météo d'un parcours (docs/parcours.md, « Météo ») : du relevé heure par
+// heure du serveur (parcours_weather.py) au temps qu'il fait à une étape, au
+// résumé d'une journée et à la pastille de la lecture.
+//
+// Le résumé d'une journée ne porte que sur les heures du parcours : une
+// averse à 4 h du matin n'en fait pas une journée de pluie. Les corrections
+// de l'utilisateur (par journée et moment) priment sur le relevé.
+//
+// Module pur (aucun DOM) : testé par node --test.
+import { headAt, stateAt } from './parcours_timeline.mjs';
+
+export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
+export const WET_SKIES = Object.freeze(['drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
+export const WEATHER_SLOTS = Object.freeze(['morning', 'afternoon', 'evening']);
+export const WEATHER_BADGES = Object.freeze(['top_left', 'top_right', 'bottom_left', 'bottom_right', 'none']);
+
+// Refroidissement moyen de l'air avec l'altitude (°C par mètre).
+const LAPSE_RATE = 0.0065;
+// Sous ce cumul (mm sur l'heure), une « bruine » du modèle ne se voit pas :
+// le ciel est décrit par ses nuages.
+const WET_MIN_MM = 0.2;
+const HEAVY_MM = 4;
+// Un relevé d'une autre heure ne vaut plus au-delà (minutes).
+const MAX_GAP_MIN = 90;
+
+export function normalizeWeatherSettings(raw) {
+    const o = raw && typeof raw === 'object' ? raw : {};
+    return {
+        enabled: o.enabled === true,
+        badge: WEATHER_BADGES.includes(o.badge) ? o.badge : WEATHER_BADGES[0],
+        fixes: o.fixes && typeof o.fixes === 'object' && !Array.isArray(o.fixes) ? o.fixes : {},
+    };
+}
+
+export function slotOf(minutes) {
+    return minutes < 12 * 60 ? 'morning' : (minutes < 18 * 60 ? 'afternoon' : 'evening');
+}
+
+// Corrections avec celle d'une journée et d'un moment remplacée : `patch`
+// { sky?, temp? } — null efface la valeur. Renvoie un nouvel objet, sans
+// journée ni moment vide.
+export function withFix(fixes, date, slot, patch) {
+    const day = { ...(fixes?.[date] || {}) };
+    const fix = { ...(day[slot] || {}) };
+    for (const [key, value] of Object.entries(patch)) {
+        if (value === null || value === undefined) delete fix[key];
+        else fix[key] = value;
+    }
+    if (Object.keys(fix).length) day[slot] = fix;
+    else delete day[slot];
+    const out = { ...(fixes || {}) };
+    if (Object.keys(day).length) out[date] = day;
+    else delete out[date];
+    return out;
+}
+
+function dayUtc(iso) {
+    const [y, m, d] = String(iso).split('-').map(Number);
+    return Date.UTC(y, m - 1, d) / 1000;
+}
+
+// Minutes locales (depuis minuit de `date`) de chaque instant du relevé. Le
+// nom du fuseau donne le vrai décalage à cette date ; `offset`, celui du jour
+// de la demande, ne sert que de repli (fuseau inconnu du navigateur).
+export function localMinutes(cell, date) {
+    const base = dayUtc(date);
+    let format = null;
+    try {
+        format = new Intl.DateTimeFormat('en-GB', {
+            timeZone: cell.timezone, hourCycle: 'h23',
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+        });
+    } catch (_) { /* repli sur `offset` */ }
+    return cell.time.map((seconds) => {
+        if (!format) return (seconds + (cell.offset || 0) - base) / 60;
+        const p = Object.fromEntries(format.formatToParts(new Date(seconds * 1000)).map(({ type, value }) => [type, Number(value)]));
+        return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - base) / 60;
+    });
+}
+
+const minutesMemo = new WeakMap();
+function minutesOf(cell, date) {
+    let byDate = minutesMemo.get(cell);
+    if (!byDate) minutesMemo.set(cell, byDate = new Map());
+    if (!byDate.has(date)) byDate.set(date, localMinutes(cell, date));
+    return byDate.get(date);
+}
+
+// Ciel d'une heure sèche, d'après sa nébulosité (%).
+function drySky(cloud) {
+    if (!Number.isFinite(cloud)) return null;
+    return cloud <= 25 ? 'clear' : (cloud <= 70 ? 'partly' : 'overcast');
+}
+
+// Précipitation d'une heure (code WMO, cumuls), null si elle est sèche.
+export function wetSky(code, precip, snow) {
+    if (code >= 95) return 'thunder';
+    const wet = (code >= 51 && code <= 67) || (code >= 71 && code <= 86);
+    if (!wet) return null;
+    if ((code >= 71 && code <= 77) || code >= 85) return snow > 0 || precip >= WET_MIN_MM ? 'snow' : null;
+    if (Number.isFinite(precip) && precip < WET_MIN_MM) return null;
+    if (precip >= HEAVY_MM || code === 65 || code === 82) return 'heavy_rain';
+    return code <= 57 ? 'drizzle' : 'rain';
+}
+
+// Temps à `minutes` (depuis minuit, heure locale) d'une journée :
+// { sky, temp, night }, null sans relevé à cette heure. `altitude` : celle de
+// l'étape, la température du relevé valant pour `cell.elevation`.
+// Les précipitations d'un relevé couvrent l'heure qui le PRÉCÈDE : à 14:20,
+// la pluie se lit sur 15:00 ; température et nuages valent à l'instant.
+export function weatherAt(cell, date, minutes, altitude = null) {
+    if (!cell?.time?.length || !Number.isFinite(minutes)) return null;
+    const at = minutesOf(cell, date);
+    let next = at.findIndex((m) => m >= minutes);
+    if (next < 0) next = at.length - 1;
+    const prev = Math.max(0, at[next] <= minutes ? next : next - 1);
+    const near = Math.abs(at[prev] - minutes) <= Math.abs(at[next] - minutes) ? prev : next;
+    if (Math.abs(at[near] - minutes) > MAX_GAP_MIN) return null;
+    let temp = null;
+    const a = cell.temp[prev];
+    const b = cell.temp[next];
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+        const span = at[next] - at[prev];
+        const f = span > 0 ? Math.min(1, Math.max(0, (minutes - at[prev]) / span)) : 0;
+        temp = a + (b - a) * f;
+        if (Number.isFinite(altitude) && Number.isFinite(cell.elevation)) temp += (cell.elevation - altitude) * LAPSE_RATE;
+    }
+    const code = cell.code[near];
+    const sky = wetSky(cell.code[next], cell.precip[next], cell.snow[next])
+        || (code === 45 || code === 48 ? 'fog' : drySky(cell.cloud[near]));
+    if (sky === null && temp === null) return null;
+    const seconds = cell.time[prev] + (minutes - at[prev]) * 60;
+    const night = Number.isFinite(cell.sunrise) && cell.sunset > cell.sunrise
+        ? seconds < cell.sunrise || seconds > cell.sunset
+        : cell.isDay?.[near] === 0;
+    return { sky, temp, night };
+}
+
+// Temps retenu : le relevé, corrigé par l'utilisateur. Une correction vaut
+// aussi sans relevé (service injoignable, date trop ancienne).
+export function fixedWeather(raw, fixes, date, minutes) {
+    const fix = fixes?.[date]?.[slotOf(minutes)];
+    if (!fix) return raw;
+    const night = raw ? raw.night : minutes < 6 * 60 || minutes >= 21 * 60;
+    return {
+        sky: fix.sky ?? raw?.sky ?? null,
+        temp: Number.isFinite(fix.temp) ? fix.temp : (raw?.temp ?? null),
+        night,
+    };
+}
+
+// Bornes d'une journée du parcours, en minutes : de l'arrivée à la première
+// étape au départ de la dernière.
+export function dayBounds(timeline, dayIndex) {
+    const day = timeline?.days?.[dayIndex];
+    const first = timeline?.stops?.[day?.first];
+    const last = timeline?.stops?.[day?.last];
+    if (!Number.isFinite(first?.arrivalMin) || !Number.isFinite(last?.arrivalMin)) return null;
+    const to = last.arrivalMin + (last.visitMin ?? 0);
+    return { from: first.arrivalMin, to: Math.max(first.arrivalMin, to) };
+}
+
+// Moments (matin, après-midi, soir) touchés par une journée.
+export function daySlots(timeline, dayIndex) {
+    const bounds = dayBounds(timeline, dayIndex);
+    if (!bounds) return [];
+    return WEATHER_SLOTS.slice(WEATHER_SLOTS.indexOf(slotOf(bounds.from)), WEATHER_SLOTS.indexOf(slotOf(bounds.to)) + 1);
+}
+
+function topOf(counts) {
+    let best = null;
+    for (const [key, n] of counts) if (best === null || n > counts.get(best)) best = key;
+    return best;
+}
+
+// Résumé d'une journée sur les heures du parcours : { sky, min, max, wet }.
+// `sky` : le temps dominant ; `wet` : { sky, slot } quand il a plu ou neigé
+// sans dominer (slot : le moment, null à plusieurs moments). `resolve(stop,
+// date, minutes)` → temps retenu. null sans aucun relevé.
+export function daySummary(timeline, dayIndex, resolve) {
+    const day = timeline?.days?.[dayIndex];
+    const bounds = dayBounds(timeline, dayIndex);
+    if (!bounds) return null;
+    const dry = new Map();
+    const wet = new Map();
+    const wetSlots = new Set();
+    let min = Infinity;
+    let max = -Infinity;
+    let samples = 0;
+    let wetCount = 0;
+    let index = day.first;
+    const steps = Math.max(1, Math.ceil((bounds.to - bounds.from) / 10));
+    for (let k = 0; k <= steps; k++) {
+        const minutes = bounds.from + ((bounds.to - bounds.from) * k) / steps;
+        while (index < day.last && timeline.stops[index + 1].arrivalMin <= minutes) index++;
+        const w = resolve(timeline.stops[index], day.date, minutes);
+        if (!w) continue;
+        if (Number.isFinite(w.temp)) {
+            min = Math.min(min, w.temp);
+            max = Math.max(max, w.temp);
+        }
+        if (!w.sky) continue;
+        samples++;
+        const isWet = WET_SKIES.includes(w.sky);
+        const counts = isWet ? wet : dry;
+        counts.set(w.sky, (counts.get(w.sky) || 0) + 1);
+        if (isWet) {
+            wetCount++;
+            wetSlots.add(slotOf(minutes));
+        }
+    }
+    if (!samples && min === Infinity) return null;
+    const wetDominates = wetCount * 2 >= samples && wetCount > 0;
+    return {
+        sky: topOf(wetDominates ? wet : dry),
+        min: min === Infinity ? null : Math.round(min) + 0,   // + 0 : jamais « -0 »
+        max: max === -Infinity ? null : Math.round(max) + 0,
+        wet: wetCount > 0 && !wetDominates
+            ? { sky: topOf(wet), slot: wetSlots.size === 1 ? [...wetSlots][0] : null } : null,
+    };
+}
+
+// Piste de la pastille : { temps (par quantum, null sans relevé), runs :
+// [{ fromQ, sky, night }] }. Un temps qui dure moins de `minQ` quanta à
+// l'écran est absorbé par le précédent : l'icône ne clignote pas quand la
+// lecture traverse trois heures en une seconde.
+export function buildWeatherTrack(timeline, resolve, minQ = 10) {
+    const quanta = Math.ceil(timeline?.quanta || 0);
+    const stops = timeline?.stops || [];
+    const temps = new Array(quanta + 1).fill(null);
+    const runs = [];
+    if (!stops.length) return { temps, runs };
+    for (let q = 0; q <= quanta; q++) {
+        const state = stateAt(timeline, q);
+        const head = headAt(timeline, q);
+        const leg = head?.leg >= 0 ? timeline.legs[head.leg] : null;
+        const at = (stop) => (stop ? resolve(stop, state.date, state.minutes) : null);
+        let w;
+        if (leg && !leg.night) {
+            // En chemin : la température glisse d'une étape à l'autre.
+            const a = at(stops[leg.from]);
+            const b = at(stops[leg.to]);
+            w = (head.progress < 0.5 ? a : b) || a || b;
+            if (Number.isFinite(a?.temp) && Number.isFinite(b?.temp)) {
+                w = { ...w, temp: a.temp + (b.temp - a.temp) * head.progress };
+            }
+        } else {
+            w = at(stops[leg ? leg.to : Math.max(0, state.reached)]);
+        }
+        temps[q] = Number.isFinite(w?.temp) ? w.temp : null;
+        const sky = w?.sky ?? null;
+        // Jour et nuit ne se distinguent que par le soleil ou la lune.
+        const night = !!w?.night && (sky === 'clear' || sky === 'partly');
+        const last = runs[runs.length - 1];
+        if (!last || last.sky !== sky || last.night !== night) runs.push({ fromQ: q, sky, night });
+    }
+    // Absorption des passages trop brefs ; le tout premier cède au suivant.
+    const kept = [];
+    runs.forEach((run, i) => {
+        const toQ = runs[i + 1]?.fromQ ?? quanta + 1;
+        const last = kept[kept.length - 1];
+        if (last && last.sky === run.sky && last.night === run.night) return;
+        if (toQ - run.fromQ < minQ && runs.length > 1 && (last || i < runs.length - 1)) {
+            if (!last && runs[i + 1]) runs[i + 1] = { ...runs[i + 1], fromQ: run.fromQ };
+            return;
+        }
+        kept.push(run);
+    });
+    return { temps, runs: kept };
+}
+
+// Pastille à `qf` : { sky, night, temp, mix, from } — `from` : le temps
+// précédent, encore visible tant que `mix` (0 à 1, sur `fadeQ` quanta) n'est
+// pas arrivé à 1. null sans ciel ni température.
+export function badgeAt(track, qf, fadeQ = 3) {
+    if (!track?.runs?.length) return null;
+    let i = 0;
+    while (i + 1 < track.runs.length && track.runs[i + 1].fromQ <= qf) i++;
+    const run = track.runs[i];
+    const q = Math.min(track.temps.length - 1, Math.max(0, Math.floor(qf)));
+    const temp = track.temps[q];
+    if (run.sky === null && temp === null) return null;
+    const mix = i === 0 || fadeQ <= 0 ? 1 : Math.min(1, Math.max(0, (qf - run.fromQ) / fadeQ));
+    return {
+        sky: run.sky,
+        night: run.night,
+        temp: temp === null ? null : Math.round(temp) + 0,
+        mix,
+        from: mix < 1 ? { sky: track.runs[i - 1].sky, night: track.runs[i - 1].night } : null,
+    };
+}

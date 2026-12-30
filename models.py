@@ -335,6 +335,11 @@ class Parcours(db.Model):
     style = db.Column(db.Text)
     cards = db.Column(db.Text)
     survol3d = db.Column(db.Text)
+    # Météo du parcours (parcours_weather.py) : JSON {enabled, badge, fixes}
+    # — accord donné pour ce parcours, coin de la pastille, corrections à la
+    # main par journée et moment. Les relevés vivent dans `weather_cache`.
+    # NULL : météo désactivée, aucun réglage.
+    weather = db.Column(db.Text)
     created_at = db.Column(db.DateTime)
     updated_at = db.Column(db.DateTime)
 
@@ -572,6 +577,24 @@ class RouteLegCache(db.Model):
 
     __table_args__ = (
         db.UniqueConstraint('provider', 'profile', 'leg_key', name='uq_route_leg_cache'),
+    )
+
+
+class WeatherCache(db.Model):
+    """Météo heure par heure d'une case de 0,1° pour une date
+    (parcours_weather.py), partagée par tous les parcours. `final` faux :
+    journée trop récente, redemandée au bout de quelques heures."""
+    __tablename__ = 'weather_cache'
+
+    id = db.Column(db.Integer, primary_key=True)
+    cell_key = db.Column(db.String(16), nullable=False)    # « 45.9,6.9 »
+    day = db.Column(db.Date, nullable=False)
+    payload = db.Column(db.Text, nullable=False)
+    final = db.Column(db.Boolean, nullable=False, default=False)
+    fetched_at = db.Column(db.DateTime)
+
+    __table_args__ = (
+        db.UniqueConstraint('cell_key', 'day', name='uq_weather_cache'),
     )
 
 

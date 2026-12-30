@@ -853,6 +853,23 @@ def _v47_index_gc_code_et_retrait_index_morts(db):
         conn.exec_driver_sql("DROP INDEX IF EXISTS ix_geocache_published_date")
 
 
+def _v48_meteo_parcours(db):
+    # Météo des parcours (parcours_weather.py) : réglages par parcours
+    # (parcours.weather, JSON) et relevés gardés par case de 0,1° et par
+    # date, partagés entre parcours. Idempotent.
+    with db.engine.begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE IF NOT EXISTS weather_cache ("
+            "id INTEGER PRIMARY KEY, cell_key VARCHAR(16) NOT NULL, "
+            "day DATE NOT NULL, payload TEXT NOT NULL, final BOOLEAN NOT NULL, "
+            "fetched_at DATETIME, "
+            "CONSTRAINT uq_weather_cache UNIQUE (cell_key, day))"
+        )
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(parcours)")}
+        if "weather" not in columns:
+            conn.exec_driver_sql("ALTER TABLE parcours ADD COLUMN weather TEXT")
+
+
 MIGRATIONS = [
     (1, _v1_colonnes_et_index),
     (2, _v2_tables_lab),
@@ -901,6 +918,7 @@ MIGRATIONS = [
     (45, _v45_empreinte_source_photos),
     (46, _v46_table_meta),
     (47, _v47_index_gc_code_et_retrait_index_morts),
+    (48, _v48_meteo_parcours),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]
@@ -921,7 +939,7 @@ def _set_schema_version(db, version: int) -> None:
 # et cache d'itinéraires, intégralement recalculable. Toute autre table —
 # présente ou future — compte comme donnée utilisateur : une liste blanche
 # oublierait les tables ajoutées plus tard.
-_TABLES_SANS_DONNEES = {"db_meta", "route_leg_cache"}
+_TABLES_SANS_DONNEES = {"db_meta", "route_leg_cache", "weather_cache"}
 
 
 def _has_data(db) -> bool:

@@ -52,6 +52,8 @@ plan (dernier point ci-dessous).
   préparation de la carte et vidéo image par image ; surcharges artistiques
   de style, cartons et vue 3D propres à chaque parcours. La fiche du survol
   détaille les réglages repris en 3D et les limites du rendu actuel.
+- 2026-12-30, hors plan : **météo passée**, en option par parcours (section
+  « Météo »).
 
 ## Parcours enregistrés
 
@@ -177,6 +179,7 @@ invalide), jamais dans les routes.
 | `GET /api/parcours/<id>/gps-tracks` | Traces des GPS branchés qui touchent les journées du parcours `{devices, tracks: [{id, file, folder, start, end, fileStart, fileEnd, status}]}` — voir « Traces du GPS » |
 | `POST /api/parcours/<id>/gps-tracks` | Ajoute les traces `{ids}` (identifiants de la route précédente) recadrées sur le parcours, en tâche de fond : 202 `{task_id}`, bilan `{added, replaced, duplicates, skipped: [{file, reason}], stopped}` sur `/tasks/<id>` ; 400 `gps-tracks-invalid` sans id, 409 `gps-busy` |
 | `DELETE /api/parcours/gps/visits` | Oublie toutes les visites gardées (tous parcours) → `{removed, count, …}` |
+| `POST /api/parcours/<id>/weather` | Météo passée d'étapes `{points: [{lat, lon, date}]}` → `{keys, cells, altitudes, error, message}` ; 409 `weather-disabled` tant que la météo du parcours n'est pas activée, 400 `weather-invalid` (voir « Météo ») |
 | `POST /api/parcours/<id>/log-photos` | Téléchargement des photos des logs, en tâche de fond (202 `{task_id, …}`, 409 si une récupération tourne déjà ; voir « Compléter depuis geocaching.com ») |
 
 Erreurs : `{success: false, error, message}` avec les codes `not-found`,
@@ -281,6 +284,9 @@ un voyage), chacun avec ses étapes :
 | `parcours_cards.py`, `static/js/parcours_cards.mjs` | Bloc du thème `points.parcours_cards` (« Cartons ») : défauts, choix, bornes (Python = source de vérité, table comparée via `tests/fixtures/parcours/parcours_cards.json`), lignes de chaque carton (`cardLines`), apparence effective (`cardAppearance`). Tests : `tests/test_parcours_cards.py`, `tests/js/parcours_cards.test.mjs` |
 | `static/js/parcours_cards_draw.mjs` | Dessin du bloc texte d'un carton (`cardLayout`, `drawCardBox`) : lecture, vidéo et vignettes de l'onglet — sans DOM |
 | `static/js/parcours_cards_ui.mjs` | Sous-onglet Style › Cartons (`menu_cards_parcours.html`) : contrôles, aperçu 16:9 du carton choisi avec les vrais textes du parcours ouvert, vignettes des designs, « Voir sur la carte ». Fabrique `createParcoursCardsUI` |
+| `parcours_weather.py`, `static/js/parcours_weather.mjs` | Météo passée : service, cache et réglages côté serveur ; temps à une étape, résumé d'une journée, piste de la pastille côté page (pur). Tests : `tests/test_parcours_weather.py`, `tests/js/parcours_weather.test.mjs`, e2e `parcours-weather.spec.mjs` |
+| `static/js/parcours_weather_draw.mjs` | Pastille et icônes de ciel, dessinées au canevas — sans DOM |
+| `static/js/parcours_weather_ui.mjs` | Section Données › Météo : activation, demandes, corrections, textes. Fabrique `createParcoursWeather` |
 | `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée le long des chemins connus, traces GPS et tracés prévus, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), déplacement armé des repères (lieu, base, étape → ajustement), points de passage (insertion en glissant un tracé, déplacement, bulle) et tracé à la main d'un trajet (`startLegDraw`), photo ouverte (`setPhotoFocus`) et choix d'une étape d'un clic (`pickStop`), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
 | `static/js/parcours_plan_features.mjs` | Features des traces GPS et tracés prévus du plan, mémoïsées en WeakMap sur l'objet trace/tracé (jamais muté en place : une relecture le remplace) — leur géométrie reprojetée n'est pas refaite à chaque geste. Pur, testé sous Node |
 | `static/js/parcours_data.js` | Module de page : liste, création, suppression, étapes, plan, actions depuis la carte, moteur de lecture |
@@ -862,6 +868,74 @@ au plus une fois par minute. `status` : `empty` (aucun trajet doux),
 position à une date du moteur. Rendu : docs/panneaux-stats.md § Page
 Parcours.
 
+### Météo (`parcours_weather.py`, `parcours_weather*.mjs`)
+
+Le temps qu'il faisait pendant le parcours (2026-12-30), en option et
+**parcours par parcours** : pastille pendant la lecture, ligne sur le carton
+de chaque journée, ligne sous l'en-tête des journées de la liste. Section
+« Météo » de l'onglet Données (`#parcoursWeatherCard`, repliée).
+
+**Source** : l'archive d'Open-Meteo (`/v1/archive`), sans clé, heure par
+heure depuis 1940 — maille d'environ 9 km depuis 2017, 25 km avant : une
+averse très locale peut manquer, d'où les corrections. Accès gratuit réservé
+à un usage non commercial (10 000 appels par jour), données CC BY 4.0 : la
+source est citée avec un lien sur la page et en toutes lettres dans la vidéo
+(`videoCreditText`), dès qu'un relevé est affiché.
+
+**Accord et vie privée** : activer la météo d'un parcours, c'est accepter
+d'envoyer ses dates et ses positions, arrondies au dixième de degré (~10 km),
+et rien d'autre. Sans cela, la route répond 409 `weather-disabled`. Un
+parcours importé garde ses corrections mais arrive météo coupée ; une copie
+garde tout.
+
+**Serveur** — `POST /api/parcours/<id>/weather` `{points: [{lat, lon,
+date}, …]}` (500 au plus) → `{keys, cells, altitudes, error, message}` :
+`keys` donne pour chaque point la clé `<case>|<date>` de son relevé dans
+`cells`, null sans météo. Un échec du service reste une réponse 200, avec
+`error` (`unavailable`, `quota`) et ce qui est déjà gardé.
+- Table `weather_cache` (migration v48), par case et par date, partagée
+  entre parcours : la vidéo se refait hors ligne. Rédérivable, elle est dans
+  `_TABLES_SANS_DONNEES`. Une journée de moins de deux jours contient encore
+  de la prévision (`final` faux) : redemandée au bout de 3 h.
+- 25 couples (case, date) par appel, un appel à la fois.
+- `MYGCFLOW_WEATHER_URL` remplace l'adresse (harnais e2e : injoignable).
+
+Pièges du service :
+- `timezone=auto` découpe la journée avec le décalage **d'aujourd'hui** : en
+  hiver, un 14 août commence à 01:00. Les heures sont donc demandées en temps
+  Unix et converties par le nom du fuseau (`localMinutes`) ;
+- une seule date future (ou avant 1940) fait refuser toute la requête : ces
+  dates sont écartées avant l'appel ;
+- le code météo de la **journée** est son pire moment, pas son résumé : il
+  n'est pas demandé ;
+- les précipitations d'un relevé couvrent l'heure qui le **précède** ;
+- une « bruine » de 0,1 mm est du bruit : sous 0,2 mm, le ciel est décrit
+  par ses nuages (`WET_MIN_MM`).
+
+**Client** — `parcours_weather.mjs` (pur) : temps à une étape et à une
+heure (`weatherAt`), température corrigée de l'altitude réelle de l'étape
+(0,65 °C pour 100 m, altitudes d'`elevation.py`) ; nuit d'après le vrai
+lever et coucher du soleil ; résumé de la journée **sur les heures du
+parcours** (`daySummary` : temps dominant, et « pluie l'après-midi » quand il
+a plu sans dominer) ; piste de la pastille (`buildWeatherTrack` : un temps de
+moins d'une seconde à l'écran est absorbé par le précédent, la température
+glisse d'une étape à l'autre).
+
+**Réglages** (`parcours.weather`, JSON `{enabled, badge, fixes}`) : `badge` =
+coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
+`none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`,
+prioritaire sur le relevé et valable sans lui. La pastille s'écarte du
+cartouche fixe de la fiche des caches et s'efface sous les cartons d'ouverture
+et de fin. La ligne des cartons se décoche dans Style › Cartons (`day_weather`
+de `points.parcours_cards`) ; sur un parcours d'une journée, elle est portée
+par le carton d'ouverture.
+
+`parcours_weather_ui.mjs` demande ce qui manque, par lots, à chaque
+changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer ».
+La météo arrive après le premier rendu de la liste :
+`stopsPanel.refreshWeather()` écrit les lignes en place, sans la rebâtir.
+Relevé : `getParcoursSnapshot().weather`.
+
 ### Images
 
 L'onglet **Images** (2026-12-09) pose les mêmes images que sur les autres
@@ -1260,7 +1334,8 @@ réglage.
 
 - Contenu, carton par carton : ouverture (nom, dates, bilan, photo
   favorite, ligne libre `open_text`), journées (« Jour n », date, « n jours
-  plus tard », bilan de la journée, photo), fin (nom, dates — décochées par
+  plus tard », météo — `day_weather`, voir « Météo » —, bilan de la
+  journée, photo), fin (nom, dates — décochées par
   défaut —, bilan, mosaïque, ligne libre `end_text`). Le bilan compte au
   choix étapes, distance, journées (`stats_*`, communs aux trois ; jamais
   de journées dans celui d'une journée). Lignes libres : une ligne, blancs

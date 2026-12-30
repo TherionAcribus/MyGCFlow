@@ -312,6 +312,42 @@
                 </div>
             </details>
 
+            <!-- Météo passée (parcours_weather.py / parcours_weather_ui.mjs) :
+                 activée parcours par parcours, colonne `parcours.weather`. -->
+            <details id="parcoursWeatherCard" class="stats-form-section parcours-enrich" data-enrich-key="weather" hidden>
+                <summary class="gc-subsection-title"><i class="ti ti-cloud text-muted me-1" aria-hidden="true"></i>{{ _("Météo") }}<span id="parcoursWeatherHint" class="stats-form-summary-hint"></span><i class="ti ti-chevron-right stats-form-chevron" aria-hidden="true"></i></summary>
+                <div class="stats-form-section-body">
+                    <label class="form-check form-switch mb-1">
+                        <input type="checkbox" id="parcoursWeatherEnabled" class="form-check-input" role="switch">
+                        <span class="form-check-label">{{ _("Afficher la météo de ce parcours") }}</span>
+                    </label>
+                    <div class="form-hint text-muted mb-2">
+                        {{ _("Le temps qu'il faisait est lu sur Open-Meteo, qui reçoit les dates et des positions arrondies à environ 10 km, puis gardé sur cet ordinateur : la vidéo se refait hors ligne. Une averse très locale peut manquer : corrigez-la ci-dessous.") }}
+                    </div>
+                    <div id="parcoursWeatherDetails" hidden>
+                        <label class="form-label small mb-1" for="parcoursWeatherBadge">{{ _("Pastille pendant la lecture") }}</label>
+                        <select id="parcoursWeatherBadge" class="form-select form-select-sm mb-2">
+                            <option value="top_left">{{ _("En haut à gauche") }}</option>
+                            <option value="top_right">{{ _("En haut à droite") }}</option>
+                            <option value="bottom_left">{{ _("En bas à gauche") }}</option>
+                            <option value="bottom_right">{{ _("En bas à droite") }}</option>
+                            <option value="none">{{ _("Aucune") }}</option>
+                        </select>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                            <span id="parcoursWeatherStatus" class="small text-muted" aria-live="polite"></span>
+                            <button type="button" id="btnParcoursWeatherRetry" class="btn btn-sm btn-outline-primary" hidden>
+                                <i class="ti ti-refresh me-1" aria-hidden="true"></i>{{ _("Réessayer") }}
+                            </button>
+                        </div>
+                        <ul id="parcoursWeatherDays" class="list-unstyled mb-2 parcours-weather-days"></ul>
+                        <div class="form-hint text-muted small">
+                            <a href="https://open-meteo.com/" target="_blank" rel="noopener">{{ _("Données météo : Open-Meteo.com") }}</a>
+                            (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)
+                        </div>
+                    </div>
+                </div>
+            </details>
+
             <!-- Adventure Lab des dates du parcours (parcours_labs.js) :
                  demande de collecte limitée aux dates du parcours, lue par
                  le favori « Lab Caches » ; positions par lab2gpx. -->

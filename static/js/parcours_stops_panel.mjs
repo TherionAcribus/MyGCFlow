@@ -160,6 +160,19 @@ function fillDayDiagnostic(box, day) {
     box.replaceChildren(...nodes);
 }
 
+// Météo de la journée : masquée tant qu'elle n'est pas activée ou reçue.
+function fillDayWeather(box, text) {
+    box.hidden = !text;
+    if (!text) {
+        box.replaceChildren();
+        return;
+    }
+    const icon = document.createElement('i');
+    icon.className = 'ti ti-cloud me-1';
+    icon.setAttribute('aria-hidden', 'true');
+    box.replaceChildren(icon, document.createTextNode(text));
+}
+
 // deps : { getState, button, pruneHoverRows, updateUndoButtons,
 //          setHoveredStop, saveOverrides, createPlace, updatePlace,
 //          deletePlace, adjustmentsLocked, reorderDay, moveStop,
@@ -1487,6 +1500,10 @@ export function createStopsPanel(deps) {
             const diagnostic = document.createElement('div');
             diagnostic.className = 'small text-muted mb-1 parcours-day-diagnostic';
             fillDayDiagnostic(diagnostic, day);
+            const weather = document.createElement('div');
+            weather.className = 'parcours-day-weather';
+            fillDayWeather(weather, deps.weatherOfDay?.(day.date));
+            diagnostic.append(weather);
             section.insertBefore(diagnostic, body);
             const parkings = dayParkings().get(day.date);
             if (parkings) body.append(renderDayParkings(day, parkings));
@@ -3550,8 +3567,18 @@ export function createStopsPanel(deps) {
         render();
     }
 
+    // Météo reçue, corrigée ou coupée : textes des journées remplacés en
+    // place, sans rebâtir la liste (elle peut compter des milliers de lignes).
+    function refreshWeather() {
+        for (const section of el('parcoursStops')?.querySelectorAll('.parcours-day') || []) {
+            const box = section.querySelector('.parcours-day-weather');
+            if (box) fillDayWeather(box, deps.weatherOfDay?.(section.dataset.date));
+        }
+    }
+
     return {
         render,
+        refreshWeather,
         openDetails,
         reset,
         toggleCollapseAll,

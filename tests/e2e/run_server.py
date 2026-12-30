@@ -64,6 +64,11 @@ os.environ.setdefault(
 os.environ.setdefault(
     "MYGCFLOW_ELEVATION_TILE_URL", str(ROOT / "tests" / "fixtures" / "elevation" / "ramp.png"))
 
+# Météo passée (parcours_weather.py) : adresse injoignable — aucune position ne
+# sort du poste. Un spec simule les réponses par `page.route` sur
+# `**/api/parcours/*/weather`.
+os.environ.setdefault("MYGCFLOW_WEATHER_URL", "http://127.0.0.1:9/archive")
+
 # GPS Garmin (gps_visits.py) : la détection des lecteurs est remplacée par
 # un dossier du runtime, où un spec dépose un faux `Garmin/` — jamais les
 # vrais lecteurs du poste (un GPS branché fausserait le test).

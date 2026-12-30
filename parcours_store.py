@@ -33,6 +33,7 @@ from settings_manager import (PARCOURS_CAMERA_MODES, PARCOURS_FRAMINGS,
                               clean_parcours_photo_display_value,
                               clean_parcours_title_text)
 from settings_manager import clean_survol3d_sparse
+import parcours_weather
 from parcours_style import TRAVEL_MODES, clean_parcours_style_sparse
 from parcours_cards import clean_parcours_cards_sparse
 
@@ -188,6 +189,14 @@ def _survol3d_in(value) -> str | None:
     return _sparse_in(value, clean_survol3d_sparse)
 
 
+def _weather_imported(value) -> str | None:
+    """Réglages météo d'un fichier importé : corrections et pastille gardées,
+    mais désactivée — l'accord d'envoyer des positions au service vaut pour
+    l'ordinateur où il a été donné, pas pour le fichier."""
+    return parcours_weather.settings_in(
+        {**(value if isinstance(value, dict) else {}), 'enabled': False})
+
+
 def to_dict(parcours: Parcours) -> dict:
     return {
         'id': parcours.id,
@@ -203,6 +212,7 @@ def to_dict(parcours: Parcours) -> dict:
         'style': _sparse_out(parcours.style),
         'cards': _sparse_out(parcours.cards),
         'survol3d': _sparse_out(parcours.survol3d),
+        'weather': parcours_weather.settings_out(parcours.weather),
         'created_at': parcours.created_at.isoformat() if parcours.created_at else None,
         'updated_at': parcours.updated_at.isoformat() if parcours.updated_at else None,
     }
@@ -383,6 +393,8 @@ def update(session, parcours_id: int, data: dict) -> Parcours:
         row.cards = _cards_in(data['cards'])
     if 'survol3d' in data:
         row.survol3d = _survol3d_in(data['survol3d'])
+    if 'weather' in data:
+        row.weather = parcours_weather.settings_in(data['weather'])
     row.updated_at = datetime.now()
     try:
         session.commit()
@@ -527,6 +539,7 @@ def duplicate(session, parcours_id: int) -> Parcours:
         style=src.style,
         cards=src.cards,
         survol3d=src.survol3d,
+        weather=src.weather,
         created_at=now,
         updated_at=now,
     )
@@ -587,6 +600,7 @@ def export_payload(session, parcours_id: int) -> dict:
             'style': _sparse_out(parcours.style),
             'cards': _sparse_out(parcours.cards),
             'survol3d': _sparse_out(parcours.survol3d),
+            'weather': parcours_weather.settings_out(parcours.weather),
         },
         'overrides': [override_to_dict(row) for row in
                       session.query(ParcoursOverride).filter_by(parcours_id=parcours.id)],
@@ -642,6 +656,7 @@ def _import_core(session, data: dict, commit: bool = True) -> tuple:
         style=_style_in(p.get('style')),
         cards=_cards_in(p.get('cards')),
         survol3d=_survol3d_in(p.get('survol3d')),
+        weather=_weather_imported(p.get('weather')),
         created_at=now,
         updated_at=now,
     )

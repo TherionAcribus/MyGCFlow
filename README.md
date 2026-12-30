@@ -82,7 +82,8 @@ video (with a music track if you want one).
   stop to stop with the clock and distance, nights and day title cards, a
   following camera; your photos, GPS tracks, prepared hiking routes and real
   routes enrich the journey, which you can retouch by hand (waypoints, drawn
-  path), and an info card can present each cache.
+  path), an info card can present each cache, and the past weather can be shown
+  (optional, from Open-Meteo.com).
 - **3D trip flyover** — switch between 2D and 3D, with terrain, aerial or
   topographic maps, five flyover styles, camera adjustments while paused and
   frame-by-frame video with photos, cache cards and music.

@@ -220,6 +220,7 @@
       "day_title": true,
       "day_date": true,
       "day_gap": true,
+      "day_weather": true,
       "day_stats": true,
       "day_photo": true,
       "end_title": true,

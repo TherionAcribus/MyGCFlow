@@ -25,6 +25,7 @@ import parcours_store as store
 import parcours_suggest
 import parcours_planned
 import parcours_tracks
+import parcours_weather
 from settings_manager import get_settings_manager
 from extensions import db
 from localization import get_locale
@@ -944,6 +945,36 @@ def terrain_elevation():
         return jsonify({'success': False, 'error': exc.args[0],
                         'message': messages.get(exc.args[0], _("Requête d'altitude invalide"))}), 400
     return jsonify({'success': True, **result})
+
+
+_WEATHER_MESSAGES = {
+    'unavailable': lambda: _("Service météo injoignable : réessayez plus tard."),
+    'quota': lambda: _("Le service météo limite les requêtes : réessayez plus tard."),
+}
+
+
+@parcours_bp.route('/api/parcours/<int:parcours_id>/weather', methods=['POST'])
+def parcours_weather_points(parcours_id):
+    """Météo passée des étapes : {points: [{lat, lon, date}, ...]} → {keys,
+    cells, altitudes, error, message} (parcours_weather.weather). 409 tant
+    que la météo n'est pas activée pour ce parcours : aucune position ne part
+    sans cet accord. 200 quand le service échoue : ce qui est déjà gardé est
+    rendu, `error` dit le reste."""
+    try:
+        parcours = store.get(db.session, parcours_id)
+    except store.ParcoursError as exc:
+        return _store_error(exc)
+    if not parcours_weather.settings_out(parcours.weather)['enabled']:
+        return jsonify({'success': False, 'error': 'weather-disabled',
+                        'message': _("La météo n'est pas activée pour ce parcours.")}), 409
+    try:
+        result = parcours_weather.weather(db.session, _json_body().get('points'))
+    except parcours_weather.WeatherError:
+        db.session.rollback()
+        return jsonify({'success': False, 'error': 'weather-invalid',
+                        'message': _("Demande de météo invalide")}), 400
+    message = _WEATHER_MESSAGES[result['error']]() if result['error'] else None
+    return jsonify({'success': True, **result, 'message': message})
 
 
 @parcours_bp.route('/api/parcours/routes/cache', methods=['GET'])

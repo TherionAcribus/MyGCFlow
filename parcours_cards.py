@@ -33,7 +33,7 @@ FONTS = ("sans", "serif", "mono", "rounded", "condensed", "handwritten")
 POSITIONS = ("top", "center", "bottom")
 CONTENT = (
     "open_title", "open_dates", "open_stats", "open_photo",
-    "day_title", "day_date", "day_gap", "day_stats", "day_photo",
+    "day_title", "day_date", "day_gap", "day_weather", "day_stats", "day_photo",
     "end_title", "end_dates", "end_stats", "end_photos",
     "stats_steps", "stats_km", "stats_days",
 )
@@ -63,6 +63,7 @@ def parcours_cards_defaults() -> dict:
         "day_title": True,
         "day_date": True,
         "day_gap": True,
+        "day_weather": True,
         "day_stats": True,
         "day_photo": True,
         "end_title": True,

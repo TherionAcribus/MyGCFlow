@@ -157,6 +157,7 @@ import { reconstructParcours } from './parcours_scene.mjs';
 import { createParcours3d } from './parcours_3d.js';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
 import { legVia } from './parcours_routing.mjs';
+import { createParcoursWeather, WEATHER_CREDIT_URL } from './parcours_weather_ui.mjs';
 import { dayColor, normalizeParcoursStyle } from './parcours_style.mjs';
 import { createParcoursDataView } from './parcours_data_view.mjs';
 
@@ -352,6 +353,7 @@ export async function initParcoursPage() {
     gpsPanel.bind();
     gpsTracksUI.bind();
     bindRouting();
+    weather.bind();
     bindParcoursStyle();
     bindTimingPlan();
     bindParcoursFileDrop({
@@ -505,6 +507,8 @@ function applyPlaybackContext() {
     // de `paints` ; les contrôles de l'onglet Style reflètent l'effectif.
     styleOverrides = { ...(item?.style || {}) };
     cardsOverrides = { ...(item?.cards || {}) };
+    // Avant les cartons, qui relisent son résumé.
+    weather.setContext(item);
     styleUI.sync();
     cardsUI.sync();
     parcoursStyleChanged();
@@ -685,6 +689,9 @@ function applyTimeline({ fit = false } = {}) {
     gpsPanel.render();
     renderRouting();
     ensureRoutes();
+    // La liste est rendue avant la chronologie, dont dépend le résumé.
+    stopsPanel.refreshWeather();
+    weather.ensure();
     pkg.refreshTimelineBar?.();
     // Panneaux Stats : l'index (parcoursStatsFinds) suit timelineRevision,
     // il suffit de redessiner — totaux du parcours au repos.
@@ -1383,8 +1390,21 @@ function routeCreditText() {
         : t('Itinéraires © contributeurs OpenStreetMap, FOSSGIS');
 }
 
+function weatherCreditText() {
+    return t('Données météo : Open-Meteo.com');
+}
+
+// Crédits peints dans la vidéo : itinéraires et météo.
+function videoCreditText() {
+    return [routeCreditText(), weather.credited() ? weatherCreditText() : ''].filter(Boolean).join(' · ');
+}
+
 function syncRouteAttribution() {
-    const text = routeCreditText() || null;
+    // À l'écran, la source de la météo est un lien (licence CC BY).
+    const text = [
+        routeCreditText(),
+        weather.credited() ? `<a href="${WEATHER_CREDIT_URL}" target="_blank" rel="noopener">${weatherCreditText()}</a>` : '',
+    ].filter(Boolean).join(' · ') || null;
     for (const layer of [planMap.layer(), playDraw.trailLayer()]) {
         const source = layer?.getSource();
         if (source && (source.get('routeCredit') ?? null) !== text) {
@@ -1986,7 +2006,13 @@ const playDraw = createParcoursPlayDraw({
     stackItem,
     bindCamera: bindCameraSuspension,
     syncAttribution: syncRouteAttribution,
-    routeCredit: routeCreditText,
+    routeCredit: videoCreditText,
+    // Déclarée plus bas : lue au dessin, jamais à l'évaluation du module.
+    weather: {
+        badge: (qf, options) => weather.badge(qf, options),
+        corner: () => weather.corner(),
+        dayText: (dayIndex) => weather.dayText(dayIndex),
+    },
     getMap: () => pkg.getMap?.(),
     isRecording: () => pkg.isRecordingActive?.() === true,
     previewState: () => pkg.previewPlaybackState?.(),
@@ -2076,6 +2102,7 @@ const stopsPanel = createStopsPanel({
     // État de lecture sans le toast d'`adjustmentsLocked` : le panneau
     // l'utilise pour griser des boutons pendant le rendu.
     playbackRunning: () => clock.running,
+    weatherOfDay: (date) => weather.dayTextOf(date),
     reorderDay,
     moveStop,
     moveStopToDay,
@@ -2197,6 +2224,21 @@ const routing = createParcoursRouting({
 });
 
 function routingConfig() { return routing.config(); }
+
+// --- Météo (parcours_weather_ui.mjs) ----------------------------------------------
+
+// Section « Météo » : accord par parcours, relevés, corrections. Elle ne change
+// ni l'ordre ni les durées : rien à reconstruire, seulement à redessiner.
+const weather = createParcoursWeather({
+    getState: () => ({ selectedId, timeline, inputs, listing, msPerDay: playMsPerDay }),
+    fetchJson,
+    syncAttribution: syncRouteAttribution,
+    changed: () => {
+        stopsPanel.refreshWeather();
+        cardsUI.sync();
+        pkg.getMap?.()?.render();
+    },
+});
 
 // État de routage montré dans la liste des étapes : l'état intrinsèque du
 // trajet ('ready' / 'no-route' / 'pending'), décliné avec la boucle globale —
@@ -2705,6 +2747,9 @@ export function getParcoursSnapshot() {
                 .map((key) => [key, visibleRouteLegState(key)])),
             modes: (timeline?.legs || []).filter((leg) => !leg.night).map((leg) => leg.mode),
         },
+        // Météo : réglages, demande, résumé de chaque journée et pastille de
+        // la dernière image de lecture.
+        weather: { ...weather.snapshot(), badge: playDraw.lastWeatherBadge(), corner: weather.corner() },
         // Apparence des étapes et du trait (thème, points.parcours_style) et
         // ce que le plan en fait : numéro et couleur de chaque pastille (rendu
         // thème : de la pastille du numéro, `offset` = son décalage), style

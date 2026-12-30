@@ -79,6 +79,7 @@ import {
 import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
 import { cardAnchorY, cardAppearance, cardLines, cardShowsPhotos } from './parcours_cards.mjs';
 import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
+import { badgeLayout, drawWeatherBadge } from './parcours_weather_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
 import { slotLabels } from './parcours_tbar.mjs';
@@ -104,7 +105,7 @@ const HEAD_ICON_CLASSES = Object.freeze({ ...MODE_ICONS, night: 'ti-moon' });
 
 // deps : { getState, paints, quantumBase, tablerGlyph, bindCamera,
 //   syncAttribution, routeCredit, getMap, isRecording, previewState,
-//   startPreview, seekTo, onInfoHidden }
+//   startPreview, seekTo, onInfoHidden, weather }
 export function createParcoursPlayDraw(deps) {
     const S = () => deps.getState();
     const paints = deps.paints;
@@ -491,7 +492,9 @@ export function createParcoursPlayDraw(deps) {
         drawPhotoCards(event, photoFrame, true);
         drawInfoNear(event, photoFrame ? photoFrame.cards.filter(isMiniatureCard).map(photoCardRect) : []);
         drawPhotoCards(event, photoFrame, false);
+        prepareWeatherBadge(ctx, ratio);
         drawInfoFixed(ctx, ratio);
+        paintWeatherBadge(ctx);
         drawDayRecap(ctx, ratio);
         cardPhotosDrawn = [];
         drawOpenCard(ctx, ratio);
@@ -1302,8 +1305,39 @@ export function createParcoursPlayDraw(deps) {
         const layout = scale === 1 ? base : infoLayoutOf(ctx, stop, info, ratio, scale);
         if (!layout) return null;
         const pos = fixedInfoPosition(info.fixed, layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
-            { margin, avoid: overlayRects(ctx.canvas.width) });
+            { margin, avoid: weatherBadge ? [...overlayRects(ctx.canvas.width), weatherBadge.rect] : overlayRects(ctx.canvas.width) });
         return pos ? { layout, pos, scale } : null;
+    }
+
+    // --- Pastille météo (parcours_weather.mjs) -------------------------------
+    //
+    // Icône et température au coin choisi, à l'écart du titre et des lignes
+    // d'infos. Placée avant le cartouche fixe, qui l'évite : elle est
+    // toujours là, lui va et vient — l'inverse la ferait sauter. Effacée
+    // sous les cartons d'ouverture et de fin, sur la vue d'ensemble.
+    let weatherBadge = null;
+
+    function prepareWeatherBadge(ctx, ratio) {
+        weatherBadge = null;
+        const { timeline, currentQ, playback, msPerDay } = S();
+        const badge = deps.weather.badge(currentQ, { still: reducedMotion() });
+        if (!badge) return;
+        const timing = sceneTimingOptions(msPerDay);
+        const card = playback.day_cards
+            ? Math.max(openCardAt(timeline, currentQ, timing)?.alpha || 0, endCardAt(timeline, currentQ, timing)?.alpha || 0) : 0;
+        if (card >= 1) return;
+        const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());
+        const layout = badgeLayout(ctx, badge, look, { ratio, pageFamily: pageFontFamily() });
+        const pos = fixedInfoPosition(deps.weather.corner(), layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
+            { margin: 24 * ratio, avoid: overlayRects(ctx.canvas.width) });
+        if (!pos) return;
+        weatherBadge = { badge, look, layout, alpha: 1 - card, rect: { x: pos.x, y: pos.y, w: layout.w, h: layout.h } };
+    }
+
+    function paintWeatherBadge(ctx) {
+        if (!weatherBadge) return;
+        const { badge, layout, look, rect, alpha } = weatherBadge;
+        drawWeatherBadge(ctx, badge, layout, look, rect.x, rect.y, alpha);
     }
 
     function drawInfoFixed(ctx, ratio) {
@@ -1367,6 +1401,7 @@ export function createParcoursPlayDraw(deps) {
             title: t('Jour ${n}', { n: day.dayNumber }),
             date: formatDay(day.date),
             gap: stats && stats.gapDays > 1 ? t('${n} jours plus tard', { n: stats.gapDays }) : null,
+            weather: deps.weather.dayText(dayIndex),
             steps: stats?.counted ? stopsCountText(stats.counted) : null,
             km: stats?.km >= 0.05 ? formatKm(stats.km) : null,
         });
@@ -1385,6 +1420,8 @@ export function createParcoursPlayDraw(deps) {
             steps: stopsCountText(counted),
             km: formatKm(timeline?.totalKm || 0),
             days: days.length > 1 ? t('${n} journées', { n: days.length }) : null,
+            // Un seul jour : pas de carton de journée, l'ouverture la porte.
+            weather: days.length === 1 ? deps.weather.dayText(0) : null,
         };
     }
 
@@ -2171,6 +2208,11 @@ export function createParcoursPlayDraw(deps) {
         drawInfoFixedPreview,
         previewPhoto,
         trailOptions,
+        // Pastille météo de la dernière image (relevé e2e), null sans elle.
+        lastWeatherBadge: () => (weatherBadge ? {
+            sky: weatherBadge.badge.sky, night: weatherBadge.badge.night, temp: weatherBadge.badge.temp,
+            alpha: weatherBadge.alpha, rect: Object.values(weatherBadge.rect).map(Math.round),
+        } : null),
         dayCardText,
         openCardText,
         endCardText,

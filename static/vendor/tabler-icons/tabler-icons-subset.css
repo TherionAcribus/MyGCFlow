@@ -6,7 +6,7 @@
     font-family: "tabler-icons";
     font-style: normal;
     font-weight: 400;
-    src: url("./fonts/tabler-icons-subset.woff2?v=e17ec513b3") format("woff2");
+    src: url("./fonts/tabler-icons-subset.woff2?v=4c650227a2") format("woff2");
 }
 .ti {
     font-family: "tabler-icons" !important;
@@ -97,6 +97,7 @@
 .ti-clock:before { content: "\ea70"; }
 .ti-clock-hour-4:before { content: "\f319"; }
 .ti-clock-play:before { content: "\f549"; }
+.ti-cloud:before { content: "\ea76"; }
 .ti-cloud-download:before { content: "\ea71"; }
 .ti-cloud-off:before { content: "\ed3e"; }
 .ti-cloud-upload:before { content: "\ea75"; }
