@@ -197,6 +197,7 @@
       "corrected": false,
       "finds": false,
       "step": false,
+      "weather": false,
       "two_lines": false,
       "places": false,
       "design": "text",

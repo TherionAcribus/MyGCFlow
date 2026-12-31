@@ -3,13 +3,16 @@
 // Le service n'est jamais interrogé : `**/api/parcours/*/weather` est simulé
 // au format du serveur (parcours_weather.py) — et run_server.py lui donne une
 // adresse injoignable. La météo vit dans le parcours : supprimée avec lui par
-// `cleanUp`, rien d'autre à remettre.
-import { expect, test } from './base-test.mjs';
+// `cleanUp` ; seuls les panneaux Stats sont à remettre.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BLANK_TILE, expect, test } from './base-test.mjs';
 import {
   cleanUp, clearLogs, collectErrors, createWeekend, deleteAllParcours, importFixture,
   openEnrichSection, openParcoursPage, showStopsView, snapshot,
 } from './parcours-helpers.mjs';
 
+const FLAT_TERRAIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
 const FAST = { intervals: [100], timeout: 20_000 };
 
 test.beforeEach(async ({ page, request }) => {
@@ -20,6 +23,7 @@ test.beforeEach(async ({ page, request }) => {
 
 test.afterEach(async ({ request }) => {
   await cleanUp(request);
+  await request.put('/api/settings', { data: { stats: { enabled: true, parcours_panels: [] } } });
 });
 
 // Samedi 12 : soleil, 24° ; dimanche 13 : pluie, 15°. Relevés à l'heure, en
@@ -255,4 +259,106 @@ test('ambiance : mouvement réduit, pluie figée en aperçu', async ({ page, req
   await seekTo(page, (await snapshot(page)).timeline.stopQ.at(-1) + 1);
   await expect.poll(async () => (await snapshot(page)).weather.scene, FAST).toMatchObject({ still: true, layers: [{ sky: 'rain' }] });
   await page.locator('#btnQuickStop').click();
+});
+
+test('température : fiche des étapes, trait, courbe Stats et parapluie', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  await createWeekend(request);
+  await request.put('/api/settings', { data: { stats: { enabled: true, parcours_panels: [
+    { id: 'b0c0de0a', kind: 'line', metric: 'temperature', enabled: true },
+  ] } } });
+  await openReady(page);
+  const stats = () => page.evaluate(async () => (await import('/static/js/index.js')).getStatsSnapshot());
+
+  // Réglages de Style sans météo : ils disent où l'activer.
+  await page.locator('a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursInfo"]').click();
+  await page.locator('#parcoursInfoWeather').check();
+  await expect(page.locator('#parcoursInfoWeatherNote [data-weather-off-hint]')).toBeVisible();
+  await page.locator('#parcoursInfoNear').selectOption('current');
+  await page.locator('a[href="#tabParcoursTrail"]').click();
+  await expect(page.locator('#parcoursStyleTemperature')).toBeHidden();
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('temperature');
+  await expect(page.locator('#parcoursStyleTemperature [data-weather-off-hint]')).toBeVisible();
+  // Trait sans relevé : la couleur unique partout.
+  const legs = async () => (await snapshot(page)).planLegs;
+  await expect.poll(legs).toEqual([]);
+
+  const alt = page.locator('canvas.stats-panel[data-panel-id="b0c0de0a"] + .stats-panel-alt');
+  await expect(alt).toContainText('Météo désactivée');
+
+  await page.locator('a[href="#data"]').click();
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherEnabled').check();
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text ?? '').toBe('Pluie · 15°');
+
+  // Plan : un trajet par ligne, 24° le samedi, 15° le dimanche.
+  await expect.poll(async () => (await legs()).map((leg) => `${leg.date} ${leg.temp}`))
+    .toEqual(['2025-07-12 24', '2025-07-12 24', '2025-07-13 15']);
+  const colors = (await legs()).map((leg) => leg.color);
+  expect(colors[0]).toBe(colors[1]);
+  expect(colors[2]).not.toBe(colors[0]);
+
+  // Stats : courbe entière au repos, puis à la tête.
+  await expect.poll(async () => (await stats()).temperature?.status).toBe('ready');
+  expect((await stats()).temperature).toMatchObject({ min: 15, max: 24 });
+  await expect(alt).toContainText('Température de 15° à 24°');
+
+  // Samedi au sec ; dimanche, parapluie ouvert, trait et fiche à 15°.
+  const { stopQ } = (await snapshot(page)).timeline;
+  await seekTo(page, stopQ[1] + 2);
+  await expect.poll(async () => (await stats()).temperature.at?.e, FAST).toBe(24);
+  await expect.poll(async () => (await snapshot(page)).playStops.headColor, FAST).toMatch(/^#/);
+  const warm = (await snapshot(page)).playStops.headColor;
+  expect((await snapshot(page)).weather.umbrellaOpen).toBe(0);
+  await seekTo(page, stopQ.at(-1) + 5);
+  await expect.poll(async () => (await snapshot(page)).weather.umbrellaOpen, FAST).toBe(1);
+  await expect.poll(async () => (await snapshot(page)).playStops.headColor, FAST).toBe('#2f9e44');
+  expect(warm).not.toBe('#2f9e44');
+  await expect.poll(async () => (await snapshot(page)).info.play.current, FAST).not.toBeNull();
+  await expect(alt).toContainText('En ce moment : 15°');
+  await expect(alt).toContainText('Pluie · 15°');
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/temperature-pluie.png` });
+
+  // Parapluie rangé.
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherUmbrella').uncheck();
+  await expect.poll(async () => (await snapshot(page)).weather.umbrellaOpen, FAST).toBe(0);
+
+  // Météo coupée : trait d'une seule couleur, le panneau dit pourquoi.
+  await page.locator('#btnQuickStop').click();
+  await page.locator('#parcoursWeatherEnabled').uncheck();
+  await expect.poll(legs).toEqual([]);
+  await expect(alt).toContainText('Météo désactivée');
+  expect(errors).toEqual([]);
+});
+
+test('température : le trait de la vue 3D prend ses couleurs quand la météo arrive', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  await page.route('**/survol3d/terrain/**', (route) => route.fulfill({ path: FLAT_TERRAIN, contentType: 'image/png' }));
+  await page.route('**/survol3d/tiles/**', (route) => route.fulfill({ body: BLANK_TILE, contentType: 'image/png' }));
+  await createWeekend(request);
+  await openReady(page);
+  const view3d = async () => (await snapshot(page)).view3d;
+  await page.locator('#parcoursViewSwitchToolbar [data-view3d="true"]').click();
+  await expect.poll(async () => (await view3d()).active, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#parcoursViewSwitchToolbar [data-view3d="true"]')).not.toHaveAttribute('aria-busy', 'true', { timeout: 60_000 });
+  await page.locator('a[href="#style"]').click();
+  await page.locator('a[href="#tabParcoursTrail"]').click();
+  await page.locator('#parcoursStyleTrailColorBy').selectOption('temperature');
+  // Sans relevé : la couleur unique sur tous les trajets.
+  await expect.poll(async () => (await view3d()).trailColors?.length).toBe(1);
+  const [single] = (await view3d()).trailColors;
+
+  await page.locator('a[href="#data"]').click();
+  await openEnrichSection(page, 'weather');
+  await page.locator('#parcoursWeatherEnabled').check();
+  // 24° le samedi, la nuit entre les deux, 15° le dimanche.
+  await expect.poll(async () => (await view3d()).trailColors?.length).toBe(3);
+  const colors = (await view3d()).trailColors;
+  expect(colors).toContain(single);
+  expect(colors).toContain('#2f9e44');
+  expect(errors).toEqual([]);
 });

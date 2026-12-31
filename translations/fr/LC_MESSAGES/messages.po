@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 20:53+0100\n"
+"POT-Creation-Date: 2026-12-30 21:24+0100\n"
 "PO-Revision-Date: 2024-04-08 15:42+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -323,9 +323,9 @@ msgstr "Trouvaille"
 #: event_flash.py:64 poses_dataset.py:632 static/js/chart_labels.mjs:426
 #: static/js/chart_labels.mjs:732 static/js/gc_logs.js:59
 #: static/js/gc_logs.js:81 static/js/mapgl.js:975
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_labels.mjs:236
-#: static/js/parcours_play.mjs:1063 static/js/stats_panels.js:1544
-#: static/js/stats_panels.js:1557 static/js/stats_panels.js:2337
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_labels.mjs:236
+#: static/js/parcours_play.mjs:1074 static/js/stats_panels.js:1545
+#: static/js/stats_panels.js:1558 static/js/stats_panels.js:2433
 #: templates/menu_informations.html:89 templates/menu_informations.html:140
 #: templates/menu_names.html:64 templates/menu_names.html:327
 #: templates/menu_points.html:387 templates/menu_points.html:435
@@ -640,20 +640,20 @@ msgid "les logs ont changé depuis l'aperçu : relancez-le"
 msgstr "les logs ont changé depuis l'aperçu : relancez-le"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3429
-#: templates/menu_data_parcours.html:640 templates/menu_info_parcours.html:110
+#: templates/menu_data_parcours.html:644 templates/menu_info_parcours.html:110
 #: templates/menu_names.html:134
 msgid "Code GC"
 msgstr "Code GC"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3167
-#: templates/menu_data_parcours.html:53 templates/menu_data_parcours.html:653
-#: templates/menu_data_parcours.html:748 templates/menu_images.html:152
+#: templates/menu_data_parcours.html:53 templates/menu_data_parcours.html:657
+#: templates/menu_data_parcours.html:752 templates/menu_images.html:152
 #: templates/stats_page.html:785 templates/stats_page.html:859
 msgid "Nom"
 msgstr "Nom"
 
 #: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3243
-#: static/js/ui.js:10435 templates/menu_data_parcours.html:629
+#: static/js/ui.js:10435 templates/menu_data_parcours.html:633
 msgid "Type"
 msgstr "Type"
 
@@ -682,10 +682,10 @@ msgstr "Longitude"
 
 #: poses_dataset.py:630 static/js/chart_labels.mjs:202
 #: static/js/chart_labels.mjs:358 static/js/stats_page_editor.js:857
-#: static/js/stats_panels.js:1277 static/js/stats_panels.js:1583
+#: static/js/stats_panels.js:1277 static/js/stats_panels.js:1584
 #: static/js/zone_report_ui.js:65 templates/_filter_country_state.html:6
 #: templates/_filter_country_state.html:7 templates/menu_stats.html:252
-#: templates/menu_stats.html:533 templates/menu_zones.html:44
+#: templates/menu_stats.html:534 templates/menu_zones.html:44
 msgid "Pays"
 msgstr "Pays"
 
@@ -707,7 +707,7 @@ msgid "Statut"
 msgstr "Statut"
 
 #: poses_dataset.py:632 static/js/chart_labels.mjs:425
-#: static/js/stats_panels.js:1547 static/js/stats_ui.js:274
+#: static/js/stats_panels.js:1548 static/js/stats_ui.js:274
 #: static/js/zone_layer.js:917 templates/menu_informations.html:87
 #: templates/menu_names.html:60 templates/menu_points.html:379
 #: templates/menu_stats.html:237
@@ -751,7 +751,7 @@ msgid "Active"
 msgstr "Active"
 
 #: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3316
-#: static/js/parcours_weather_ui.mjs:434 static/js/poses_data.js:925
+#: static/js/parcours_weather_ui.mjs:501 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr "Désactivée"
@@ -943,8 +943,8 @@ msgstr "Confirmer"
 #: static/js/stats_page_links.js:328 static/js/stats_page_video.js:61
 #: templates/menu_data.html:127 templates/menu_data.html:586
 #: templates/menu_data.html:616 templates/menu_data.html:646
-#: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:522
-#: templates/menu_data_parcours.html:717 templates/menu_data_parcours.html:779
+#: templates/menu_data_parcours.html:297 templates/menu_data_parcours.html:526
+#: templates/menu_data_parcours.html:721 templates/menu_data_parcours.html:783
 #: templates/menu_images.html:118 templates/menu_stats.html:71
 #: templates/menu_style.html:526 templates/menu_style.html:551
 #: templates/menu_style.html:576 templates/menu_style.html:604
@@ -2488,45 +2488,45 @@ msgstr "Chargement de la carte…"
 msgid "Par année : ${list}"
 msgstr "Par année : ${list}"
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1306
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1307
 msgid "Le jour même"
 msgstr "Le jour même"
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1307
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1308
 msgid "1 à 7 jours"
 msgstr "1 à 7 jours"
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1308
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1309
 msgid "8 jours à 1 mois"
 msgstr "8 jours à 1 mois"
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1309
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1310
 msgid "1 à 6 mois"
 msgstr "1 à 6 mois"
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1310
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1311
 msgid "6 à 12 mois"
 msgstr "6 à 12 mois"
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1311
-#: static/js/stats_panels.js:1324
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1312
+#: static/js/stats_panels.js:1325
 msgid "1 à 2 ans"
 msgstr "1 à 2 ans"
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1312
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1313
 msgid "2 à 5 ans"
 msgstr "2 à 5 ans"
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1313
-#: static/js/stats_panels.js:1327
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1314
+#: static/js/stats_panels.js:1328
 msgid "5 à 10 ans"
 msgstr "5 à 10 ans"
 
-#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1314
+#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1315
 msgid "10 à 15 ans"
 msgstr "10 à 15 ans"
 
-#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1315
+#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1316
 msgid "15 ans et plus"
 msgstr "15 ans et plus"
 
@@ -2656,7 +2656,7 @@ msgstr "Jour de la semaine"
 
 #: static/js/chart_labels.mjs:197 static/js/parcours_stops_panel.mjs:3450
 #: templates/_filter_cache_attrs.html:10 templates/_filter_cache_attrs.html:11
-#: templates/menu_data_parcours.html:646 templates/menu_info_parcours.html:114
+#: templates/menu_data_parcours.html:650 templates/menu_info_parcours.html:114
 msgid "Type de cache"
 msgstr "Type de cache"
 
@@ -2665,13 +2665,13 @@ msgid "Contenant"
 msgstr "Contenant"
 
 #: static/js/chart_labels.mjs:199 static/js/stats_panels.js:1269
-#: templates/menu_stats.html:523
+#: templates/menu_stats.html:524
 msgid "Difficulté"
 msgstr "Difficulté"
 
 #: static/js/chart_labels.mjs:200 static/js/stats_panels.js:1270
 #: templates/_filter_cache_attrs.html:81 templates/_filter_cache_attrs.html:82
-#: templates/menu_stats.html:524
+#: templates/menu_stats.html:525
 msgid "Terrain"
 msgstr "Terrain"
 
@@ -2693,7 +2693,7 @@ msgid "Âge de la cache"
 msgstr "Âge de la cache"
 
 #: static/js/chart_labels.mjs:207 static/js/stats_panels.js:1281
-#: templates/menu_names.html:89 templates/menu_stats.html:530
+#: templates/menu_names.html:89 templates/menu_stats.html:531
 msgid "Durée de vie"
 msgstr "Durée de vie"
 
@@ -2721,7 +2721,7 @@ msgstr "Premium"
 msgid "Cache défi"
 msgstr "Cache défi"
 
-#: static/js/chart_labels.mjs:214 static/js/stats_panels.js:1563
+#: static/js/chart_labels.mjs:214 static/js/stats_panels.js:1564
 #: templates/menu_stats.html:247
 msgid "Altitude"
 msgstr "Altitude"
@@ -3196,18 +3196,18 @@ msgid "Jours de cache"
 msgstr "Jours de cache"
 
 #: static/js/chart_labels.mjs:357 static/js/stats_panels.js:1267
-#: templates/menu_stats.html:519 templates/stats_page.html:251
+#: templates/menu_stats.html:520 templates/stats_page.html:251
 msgid "Types de caches"
 msgstr "Types de caches"
 
 #: static/js/chart_labels.mjs:359 static/js/stats_panels.js:1278
-#: static/js/stats_panels.js:1584 templates/menu_stats.html:253
-#: templates/menu_stats.html:536 templates/menu_zones.html:45
+#: static/js/stats_panels.js:1585 templates/menu_stats.html:253
+#: templates/menu_stats.html:537 templates/menu_zones.html:45
 msgid "Régions"
 msgstr "Régions"
 
 #: static/js/chart_labels.mjs:360 static/js/stats_panels.js:1276
-#: templates/menu_stats.html:539
+#: templates/menu_stats.html:540
 msgid "Propriétaires"
 msgstr "Propriétaires"
 
@@ -3216,8 +3216,8 @@ msgid "Visiteurs différents"
 msgstr "Visiteurs différents"
 
 #: static/js/chart_labels.mjs:362 static/js/stats_panels.js:1279
-#: static/js/stats_panels.js:1585 templates/menu_stats.html:257
-#: templates/menu_stats.html:537
+#: static/js/stats_panels.js:1586 templates/menu_stats.html:257
+#: templates/menu_stats.html:538
 msgid "Départements"
 msgstr "Départements"
 
@@ -3329,7 +3329,7 @@ msgstr "Délai médian avant le premier trouveur"
 msgid "Jours depuis la dernière activité"
 msgstr "Jours depuis la dernière activité"
 
-#: static/js/chart_labels.mjs:390 static/js/stats_panels.js:1580
+#: static/js/chart_labels.mjs:390 static/js/stats_panels.js:1581
 #: templates/menu_stats.html:249
 msgid "Record sur une journée"
 msgstr "Record sur une journée"
@@ -3355,15 +3355,15 @@ msgid "Cumul sur la période"
 msgstr "Cumul sur la période"
 
 #: static/js/chart_labels.mjs:396 static/js/chart_labels.mjs:617
-#: static/js/stats_panels.js:1283 static/js/stats_panels.js:1380
-#: static/js/stats_panels.js:1594 static/js/stats_panels.js:1604
+#: static/js/stats_panels.js:1283 static/js/stats_panels.js:1381
+#: static/js/stats_panels.js:1595 static/js/stats_panels.js:1605
 #: static/js/zone_layer.js:917 templates/menu_stats.html:186
 #: templates/menu_stats.html:263 templates/menu_stats.html:282
 msgid "Caches actives"
 msgstr "Caches actives"
 
 #: static/js/chart_labels.mjs:397 static/js/stats_panels.js:1282
-#: static/js/stats_panels.js:1598 templates/menu_stats.html:267
+#: static/js/stats_panels.js:1599 templates/menu_stats.html:267
 msgid "Âge moyen des actives"
 msgstr "Âge moyen des actives"
 
@@ -3407,7 +3407,7 @@ msgstr "Mes trouvailles"
 #: static/js/chart_labels.mjs:415 static/js/chart_labels.mjs:705
 #: static/js/stats_ui.js:376 static/js/stats_ui.js:897
 #: templates/menu_filtre.html:31 templates/menu_points.html:504
-#: templates/menu_stats.html:102 templates/menu_stats.html:559
+#: templates/menu_stats.html:102 templates/menu_stats.html:560
 msgid "Mes DNF"
 msgstr "Mes DNF"
 
@@ -3415,7 +3415,7 @@ msgstr "Mes DNF"
 #: static/js/stats_ui.js:376 static/js/stats_ui.js:897
 #: templates/menu_data_poses.html:14 templates/menu_filtre.html:51
 #: templates/menu_points.html:465 templates/menu_stats.html:103
-#: templates/menu_stats.html:568 templates/stats_page.html:759
+#: templates/menu_stats.html:569 templates/stats_page.html:759
 msgid "Mes caches posées"
 msgstr "Mes caches posées"
 
@@ -3440,21 +3440,21 @@ msgid "Caches publiées"
 msgstr "Caches publiées"
 
 #: static/js/chart_labels.mjs:422 static/js/chart_labels.mjs:433
-#: static/js/poses_data.js:133 static/js/stats_panels.js:1381
-#: static/js/stats_panels.js:1596 static/js/stats_panels.js:1606
+#: static/js/poses_data.js:133 static/js/stats_panels.js:1382
+#: static/js/stats_panels.js:1597 static/js/stats_panels.js:1607
 #: templates/menu_data_poses.html:104 templates/menu_stats.html:265
 #: templates/menu_stats.html:284
 msgid "Caches archivées"
 msgstr "Caches archivées"
 
-#: static/js/chart_labels.mjs:427 static/js/stats_panels.js:1545
-#: static/js/stats_panels.js:1595 static/js/stats_ui.js:610
+#: static/js/chart_labels.mjs:427 static/js/stats_panels.js:1546
+#: static/js/stats_panels.js:1596 static/js/stats_ui.js:610
 #: templates/menu_stats.html:264
 msgid "Caches posées"
 msgstr "Caches posées"
 
 #: static/js/chart_labels.mjs:428 static/js/chart_labels.mjs:578
-#: static/js/stats_panels.js:1247 static/js/stats_panels.js:1547
+#: static/js/stats_panels.js:1247 static/js/stats_panels.js:1548
 #: static/js/stats_ui.js:375 static/js/stats_ui.js:896
 #: templates/menu_data_poses.html:91 templates/menu_data_poses.html:92
 msgid "Trouvailles reçues"
@@ -3462,15 +3462,15 @@ msgstr "Trouvailles reçues"
 
 #: static/js/chart_labels.mjs:429 static/js/chart_labels.mjs:579
 #: static/js/stats_panels.js:1214 static/js/stats_ui.js:375
-#: static/js/stats_ui.js:896 templates/menu_stats.html:551
+#: static/js/stats_ui.js:896 templates/menu_stats.html:552
 msgid "DNF reçus"
 msgstr "DNF reçus"
 
 #: static/js/chart_labels.mjs:430 static/js/chart_labels.mjs:577
-#: static/js/stats_panels.js:1236 static/js/stats_panels.js:1546
-#: static/js/stats_panels.js:1552 static/js/stats_ui.js:375
+#: static/js/stats_panels.js:1236 static/js/stats_panels.js:1547
+#: static/js/stats_panels.js:1553 static/js/stats_ui.js:375
 #: static/js/stats_ui.js:896 templates/menu_stats.html:270
-#: templates/menu_stats.html:555
+#: templates/menu_stats.html:556
 msgid "Favoris reçus"
 msgstr "Favoris reçus"
 
@@ -3672,8 +3672,8 @@ msgstr "Trimestre par trimestre depuis le début"
 msgid "Année par année depuis le début"
 msgstr "Année par année depuis le début"
 
-#: static/js/chart_labels.mjs:519 static/js/stats_panels.js:3567
-#: static/js/stats_panels.js:3580 static/js/stats_panels.js:3634
+#: static/js/chart_labels.mjs:519 static/js/stats_panels.js:3679
+#: static/js/stats_panels.js:3692 static/js/stats_panels.js:3746
 msgid "Nombre"
 msgstr "Nombre"
 
@@ -4030,7 +4030,7 @@ msgstr "Vos caches posées qui reçoivent le plus de trouvailles."
 msgid "Mes visiteurs les plus fidèles"
 msgstr "Mes visiteurs les plus fidèles"
 
-#: static/js/chart_labels.mjs:584 templates/menu_stats.html:546
+#: static/js/chart_labels.mjs:584 templates/menu_stats.html:547
 msgid "Les joueurs qui ont trouvé le plus de vos caches."
 msgstr "Les joueurs qui ont trouvé le plus de vos caches."
 
@@ -5385,13 +5385,13 @@ msgid "Autre log"
 msgstr "Autre log"
 
 #: static/js/chart_labels.mjs:759 static/js/chart_labels.mjs:788
-#: static/js/stats_panels.js:1297 static/js/stats_panels.js:1366
+#: static/js/stats_panels.js:1298 static/js/stats_panels.js:1367
 #: templates/_filter_cache_attrs.html:31
 msgid "Autres"
 msgstr "Autres"
 
 #: static/js/chart_labels.mjs:760 static/js/chart_labels.mjs:789
-#: static/js/stats_panels.js:1298
+#: static/js/stats_panels.js:1299
 msgid "Inconnu"
 msgstr "Inconnu"
 
@@ -5432,8 +5432,8 @@ msgstr "E"
 msgid "O"
 msgstr "O"
 
-#: static/js/chart_labels.mjs:791 static/js/stats_panels.js:3561
-#: static/js/stats_panels.js:3629 templates/menu_informations.html:106
+#: static/js/chart_labels.mjs:791 static/js/stats_panels.js:3673
+#: static/js/stats_panels.js:3741 templates/menu_informations.html:106
 #: templates/menu_informations.html:138
 msgid "Total"
 msgstr "Total"
@@ -5469,7 +5469,7 @@ msgid "${n} an"
 msgstr "${n} an"
 
 #: static/js/chart_labels.mjs:820 static/js/chart_labels.mjs:1137
-#: static/js/evolution_data.js:1493 static/js/stats_panels.js:1838
+#: static/js/evolution_data.js:1493 static/js/stats_panels.js:1839
 #, python-brace-format
 msgid "${n} ans"
 msgstr "${n} ans"
@@ -5617,7 +5617,7 @@ msgid "${period} (au ${date})"
 msgstr "${period} (au ${date})"
 
 #: static/js/chart_labels.mjs:950 static/js/parcours_cards_ui.mjs:87
-#: static/js/parcours_play.mjs:1435 static/js/parcours_tbar.mjs:72
+#: static/js/parcours_play.mjs:1457 static/js/parcours_tbar.mjs:72
 #: static/js/parcours_tbar.mjs:159
 #, python-brace-format
 msgid "Jour ${n}"
@@ -5799,37 +5799,37 @@ msgstr "${n} j"
 msgid "/ 1 000 km²"
 msgstr "/ 1 000 km²"
 
-#: static/js/chart_labels.mjs:1204 static/js/stats_panels.js:1409
+#: static/js/chart_labels.mjs:1204 static/js/stats_panels.js:1410
 #, python-brace-format
 msgid "Combinaisons : ${filled}/${available} (${pct})"
 msgstr "Combinaisons : ${filled}/${available} (${pct})"
 
-#: static/js/chart_labels.mjs:1205 static/js/stats_panels.js:1411
+#: static/js/chart_labels.mjs:1205 static/js/stats_panels.js:1412
 #, python-brace-format
 msgid "Jours : ${filled}/${available} (${pct})"
 msgstr "Jours : ${filled}/${available} (${pct})"
 
-#: static/js/chart_labels.mjs:1206 static/js/stats_panels.js:1410
+#: static/js/chart_labels.mjs:1206 static/js/stats_panels.js:1411
 #, python-brace-format
 msgid "Mois : ${filled}/${available} (${pct})"
 msgstr "Mois : ${filled}/${available} (${pct})"
 
-#: static/js/chart_labels.mjs:1209 static/js/stats_panels.js:1417
+#: static/js/chart_labels.mjs:1209 static/js/stats_panels.js:1418
 #, python-brace-format
 msgid "Tours de Jasmer : ${n}"
 msgstr "Tours de Jasmer : ${n}"
 
-#: static/js/chart_labels.mjs:1210 static/js/stats_panels.js:1418
+#: static/js/chart_labels.mjs:1210 static/js/stats_panels.js:1419
 #, python-brace-format
 msgid "Tours année × mois : ${n}"
 msgstr "Tours année × mois : ${n}"
 
-#: static/js/chart_labels.mjs:1211 static/js/stats_panels.js:1419
+#: static/js/chart_labels.mjs:1211 static/js/stats_panels.js:1420
 #, python-brace-format
 msgid "Tours de calendrier : ${n}"
 msgstr "Tours de calendrier : ${n}"
 
-#: static/js/chart_labels.mjs:1212 static/js/stats_panels.js:1420
+#: static/js/chart_labels.mjs:1212 static/js/stats_panels.js:1421
 #, python-brace-format
 msgid "Tours de matrice : ${n}"
 msgstr "Tours de matrice : ${n}"
@@ -6341,14 +6341,14 @@ msgstr ""
 "Déposez vos exports CSV pour les ajouter à la base, une musique ou une "
 "image"
 
-#: static/js/evolution_data.js:1494 static/js/stats_panels.js:1839
+#: static/js/evolution_data.js:1494 static/js/stats_panels.js:1840
 #, python-brace-format
 msgid "${n} mois"
 msgstr "${n} mois"
 
-#: static/js/evolution_data.js:1495 static/js/parcours_data.js:1219
+#: static/js/evolution_data.js:1495 static/js/parcours_data.js:1236
 #: static/js/parcours_list.mjs:108 static/js/parcours_list.mjs:565
-#: static/js/parcours_stops_panel.mjs:533 static/js/stats_panels.js:1840
+#: static/js/parcours_stops_panel.mjs:533 static/js/stats_panels.js:1841
 #: static/js/ui.js:7729
 #, python-brace-format
 msgid "${n} jours"
@@ -6367,7 +6367,7 @@ msgstr "Erreur lors du chargement des couleurs GC (${status}): ${statusText}"
 msgid "trouvaille"
 msgstr "trouvaille"
 
-#: static/js/gc_logs.js:60 static/js/stats_panels.js:2339
+#: static/js/gc_logs.js:60 static/js/stats_panels.js:2435
 #: templates/menu_names.html:148
 msgid "trouvailles"
 msgstr "trouvailles"
@@ -6546,8 +6546,8 @@ msgstr "Chargement impossible"
 msgid "cache"
 msgstr "cache"
 
-#: static/js/gc_logs.js:420 static/js/stats_panels.js:2339
-#: static/js/stats_panels.js:2487
+#: static/js/gc_logs.js:420 static/js/stats_panels.js:2435
+#: static/js/stats_panels.js:2583
 msgid "caches"
 msgstr "caches"
 
@@ -6994,7 +6994,7 @@ msgstr "Cette image sera supprimée définitivement de la bibliothèque."
 #: static/js/stats_page_card_actions.js:130 static/js/stats_page_cards.js:418
 #: static/js/stats_page_cards.js:505 static/js/stats_page_dashboard.js:826
 #: static/js/stats_page_dashboard.js:865 static/js/stats_page_themes.js:342
-#: static/js/stats_ui.js:632 static/js/stats_ui.js:1908 static/js/ui.js:5920
+#: static/js/stats_ui.js:632 static/js/stats_ui.js:1910 static/js/ui.js:5920
 #: templates/menu_style.html:552 templates/modal_evolution.html:85
 msgid "Supprimer"
 msgstr "Supprimer"
@@ -7003,18 +7003,18 @@ msgstr "Supprimer"
 msgid "Douze configurations au maximum : supprimez-en une, ou réutilisez un nom."
 msgstr "Douze configurations au maximum : supprimez-en une, ou réutilisez un nom."
 
-#: static/js/images_ui.js:1201 static/js/stats_ui.js:1949
+#: static/js/images_ui.js:1201 static/js/stats_ui.js:1951
 #, python-brace-format
 msgid "Configuration « ${name} » enregistrée"
 msgstr "Configuration « ${name} » enregistrée"
 
-#: static/js/images_ui.js:1220 static/js/stats_ui.js:1963
+#: static/js/images_ui.js:1220 static/js/stats_ui.js:1965
 #, python-brace-format
 msgid "Configuration « ${name} » appliquée"
 msgstr "Configuration « ${name} » appliquée"
 
 #: static/js/images_ui.js:1241 static/js/images_ui.js:1433
-#: static/js/stats_ui.js:1982
+#: static/js/stats_ui.js:1984
 #, python-brace-format
 msgid "« ${name} » supprimée"
 msgstr "« ${name} » supprimée"
@@ -7166,7 +7166,7 @@ msgstr ""
 "Lancez l'aperçu et mettez-le en pause sur le jour voulu (barre de "
 "chronologie), puis recliquez."
 
-#: static/js/images_ui.js:2041 static/js/stats_ui.js:2042 static/js/ui.js:5893
+#: static/js/images_ui.js:2041 static/js/stats_ui.js:2044 static/js/ui.js:5893
 #: static/js/ui.js:5904
 #, python-brace-format
 msgid "Préréglage « ${name} » appliqué"
@@ -8196,7 +8196,7 @@ msgstr "Flash"
 #: templates/menu_data.html:632 templates/menu_data.html:661
 #: templates/menu_data.html:678 templates/menu_data.html:690
 #: templates/menu_data.html:707 templates/menu_data_parcours.html:166
-#: templates/menu_data_parcours.html:742 templates/menu_stats.html:601
+#: templates/menu_data_parcours.html:746 templates/menu_stats.html:602
 #: templates/menu_style.html:52 templates/menu_style.html:513
 #: templates/menu_style.html:545 templates/menu_style.html:570
 #: templates/menu_style.html:598 templates/menu_style.html:621
@@ -8399,14 +8399,14 @@ msgstr "Arrêtez la lecture avant d’ajuster le parcours."
 #: static/js/parcours_adjust.mjs:68 static/js/parcours_adjust.mjs:236
 #: static/js/parcours_adjust.mjs:238 static/js/parcours_adjust.mjs:241
 #: static/js/parcours_adjust.mjs:243 static/js/parcours_data.js:486
-#: static/js/parcours_data.js:545 static/js/parcours_data.js:1455
-#: static/js/parcours_data.js:1793 static/js/parcours_data.js:2194
-#: static/js/parcours_data.js:2403 static/js/parcours_photos_panel.mjs:1766
+#: static/js/parcours_data.js:545 static/js/parcours_data.js:1472
+#: static/js/parcours_data.js:1810 static/js/parcours_data.js:2216
+#: static/js/parcours_data.js:2431 static/js/parcours_photos_panel.mjs:1766
 #: static/js/parcours_photos_panel.mjs:1809
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
-#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:234
+#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:238
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 #: templates/guide.html:86 templates/guide.html:134 templates/guide.html:721
@@ -8464,7 +8464,7 @@ msgstr ""
 "Retouches de ${n} trajets retirées : il n’existe plus de suite de trajets"
 " entre leurs étapes."
 
-#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1437
+#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1459
 #, python-brace-format
 msgid "${n} jours plus tard"
 msgstr "${n} jours plus tard"
@@ -8473,13 +8473,13 @@ msgstr "${n} jours plus tard"
 msgid "Mon parcours"
 msgstr "Mon parcours"
 
-#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1456
-#: static/js/parcours_weather_ui.mjs:435
+#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1478
+#: static/js/parcours_weather_ui.mjs:502
 #, python-brace-format
 msgid "${n} journées"
 msgstr "${n} journées"
 
-#: static/js/parcours_cards_ui.mjs:208 static/js/parcours_info_ui.mjs:258
+#: static/js/parcours_cards_ui.mjs:208 static/js/parcours_info_ui.mjs:260
 #, python-brace-format
 msgid ""
 "Contraste du texte faible sur fonds clairs et sombres (${ratio}:1 ; "
@@ -8490,7 +8490,7 @@ msgstr ""
 "${threshold}:1 recommandé). Augmentez l’opacité du fond ou choisissez une"
 " couleur plus lisible."
 
-#: static/js/parcours_cards_ui.mjs:210 static/js/parcours_info_ui.mjs:260
+#: static/js/parcours_cards_ui.mjs:210 static/js/parcours_info_ui.mjs:262
 #, python-brace-format
 msgid ""
 "Contraste du texte faible sur fond clair (${ratio}:1 ; ${threshold}:1 "
@@ -8501,7 +8501,7 @@ msgstr ""
 "recommandé). Augmentez l’opacité du fond ou choisissez une couleur plus "
 "lisible."
 
-#: static/js/parcours_cards_ui.mjs:212 static/js/parcours_info_ui.mjs:262
+#: static/js/parcours_cards_ui.mjs:212 static/js/parcours_info_ui.mjs:264
 #, python-brace-format
 msgid ""
 "Contraste du texte faible sur fond sombre (${ratio}:1 ; ${threshold}:1 "
@@ -8517,7 +8517,7 @@ msgid "Remettre tous les réglages des cartons par défaut ?"
 msgstr "Remettre tous les réglages des cartons par défaut ?"
 
 #: static/js/parcours_cards_ui.mjs:300 static/js/parcours_cards_ui.mjs:303
-#: static/js/parcours_info_ui.mjs:392 static/js/parcours_info_ui.mjs:395
+#: static/js/parcours_info_ui.mjs:395 static/js/parcours_info_ui.mjs:398
 #: static/js/profiles.js:1041 templates/menu_style.html:577
 msgid "Réinitialiser"
 msgstr "Réinitialiser"
@@ -8645,7 +8645,7 @@ msgid "${count} fiches de caches ajoutées ou mises à jour."
 msgstr "${count} fiches de caches ajoutées ou mises à jour."
 
 #: static/js/parcours_collect.js:464 static/js/parcours_collect.js:472
-#: templates/guide.html:751 templates/menu_data_parcours.html:436
+#: templates/guide.html:751 templates/menu_data_parcours.html:440
 msgid "Compléter depuis geocaching.com"
 msgstr "Compléter depuis geocaching.com"
 
@@ -8680,36 +8680,36 @@ msgstr "Votre première trouvaille date du ${date} : changez les dates du parcou
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr "Changez les dates du parcours pour couvrir des jours de trouvailles."
 
-#: static/js/parcours_data.js:1195 static/js/parcours_stops_panel.mjs:2604
+#: static/js/parcours_data.js:1212 static/js/parcours_stops_panel.mjs:2604
 msgid "Lire depuis ici"
 msgstr "Lire depuis ici"
 
-#: static/js/parcours_data.js:1219 static/js/parcours_list.mjs:108
+#: static/js/parcours_data.js:1236 static/js/parcours_list.mjs:108
 #: static/js/parcours_list.mjs:565 static/js/parcours_stops_panel.mjs:533
 msgid "Une journée"
 msgstr "Une journée"
 
-#: static/js/parcours_data.js:1307
+#: static/js/parcours_data.js:1324
 msgid "Reprendre le suivi"
 msgstr "Reprendre le suivi"
 
-#: static/js/parcours_data.js:1389
+#: static/js/parcours_data.js:1406
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 
-#: static/js/parcours_data.js:1390
+#: static/js/parcours_data.js:1407
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 
-#: static/js/parcours_data.js:1394 templates/menu_data_parcours.html:360
+#: static/js/parcours_data.js:1411 templates/menu_data_parcours.html:364
 msgid "Données météo : Open-Meteo.com"
 msgstr "Données météo : Open-Meteo.com"
 
-#: static/js/parcours_data.js:1455
+#: static/js/parcours_data.js:1472
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr "Les réglages de lecture n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:1724
+#: static/js/parcours_data.js:1741
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
@@ -8717,32 +8717,32 @@ msgstr ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
 
-#: static/js/parcours_data.js:1725
+#: static/js/parcours_data.js:1742
 msgid "Annuler les ajustements"
 msgstr "Annuler les ajustements"
 
-#: static/js/parcours_data.js:1728
+#: static/js/parcours_data.js:1745
 msgid "Tout annuler"
 msgstr "Tout annuler"
 
-#: static/js/parcours_data.js:1793
+#: static/js/parcours_data.js:1810
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr "Les réglages des photos n’ont pas pu être enregistrés."
 
-#: static/js/parcours_data.js:1902
+#: static/js/parcours_data.js:1919
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr "Ouvrir la photo ${name} dans l’onglet Photos"
 
-#: static/js/parcours_data.js:2194
+#: static/js/parcours_data.js:2216
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr "Le mode des trajets n’a pas pu être enregistré."
 
-#: static/js/parcours_data.js:2402
+#: static/js/parcours_data.js:2430
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr "Ouvrez un parcours pour voir ses cartons sur la carte."
 
-#: static/js/parcours_data.js:2403
+#: static/js/parcours_data.js:2431
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -9052,30 +9052,30 @@ msgstr "Ajout de ${n} traces du GPS…"
 msgid "Traces du GPS"
 msgstr "Traces du GPS"
 
-#: static/js/parcours_info_ui.mjs:81
+#: static/js/parcours_info_ui.mjs:82
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr "Le trésor caché du vieux moulin de la vallée"
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1140
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1151
 #, python-brace-format
 msgid "par ${owner}"
 msgstr "par ${owner}"
 
-#: static/js/parcours_info_ui.mjs:128 static/js/parcours_play.mjs:1063
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1074
 msgid "coords corrigées"
 msgstr "coords corrigées"
 
-#: static/js/parcours_info_ui.mjs:195
+#: static/js/parcours_info_ui.mjs:197
 #, python-brace-format
 msgid "${count} fiches actuellement masquées faute de place."
 msgstr "${count} fiches actuellement masquées faute de place."
 
-#: static/js/parcours_info_ui.mjs:196
+#: static/js/parcours_info_ui.mjs:198
 #, python-brace-format
 msgid "${count} fiche actuellement masquée faute de place."
 msgstr "${count} fiche actuellement masquée faute de place."
 
-#: static/js/parcours_info_ui.mjs:223
+#: static/js/parcours_info_ui.mjs:225
 #, python-brace-format
 msgid ""
 "Les chiffres de la fiche manquent encore pour ${count} caches de ce "
@@ -9084,7 +9084,7 @@ msgstr ""
 "Les chiffres de la fiche manquent encore pour ${count} caches de ce "
 "parcours."
 
-#: static/js/parcours_info_ui.mjs:224
+#: static/js/parcours_info_ui.mjs:226
 #, python-brace-format
 msgid ""
 "Les chiffres de la fiche manquent encore pour ${count} cache de ce "
@@ -9093,18 +9093,18 @@ msgstr ""
 "Les chiffres de la fiche manquent encore pour ${count} cache de ce "
 "parcours."
 
-#: static/js/parcours_info_ui.mjs:391
+#: static/js/parcours_info_ui.mjs:394
 msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr "Remettre tous les réglages de la fiche par défaut ?"
 
 #: static/js/parcours_labels.mjs:73 static/js/parcours_labels.mjs:347
-#: static/js/parcours_tracks_panel.mjs:585 static/js/stats_panels.js:1688
+#: static/js/parcours_tracks_panel.mjs:585 static/js/stats_panels.js:1689
 #, python-brace-format
 msgid "${km} km"
 msgstr "${km} km"
 
 #: static/js/parcours_labels.mjs:85 static/js/parcours_photos_panel.mjs:84
-#: static/js/stats_panels.js:1719
+#: static/js/stats_panels.js:1720
 #, python-brace-format
 msgid "${m} m"
 msgstr "${m} m"
@@ -9182,45 +9182,45 @@ msgstr "ravitaillement"
 #: static/js/parcours_plan.mjs:1434 static/js/parcours_plan.mjs:1561
 #: static/js/parcours_stops_panel.mjs:1314
 #: static/js/parcours_stops_panel.mjs:2175
-#: templates/menu_data_parcours.html:552 templates/menu_data_parcours.html:679
-#: templates/menu_data_parcours.html:750
+#: templates/menu_data_parcours.html:556 templates/menu_data_parcours.html:683
+#: templates/menu_data_parcours.html:754
 msgid "Parking"
 msgstr "Parking"
 
-#: static/js/parcours_labels.mjs:129 templates/menu_data_parcours.html:680
+#: static/js/parcours_labels.mjs:129 templates/menu_data_parcours.html:684
 msgid "Gare"
 msgstr "Gare"
 
-#: static/js/parcours_labels.mjs:130 templates/menu_data_parcours.html:681
+#: static/js/parcours_labels.mjs:130 templates/menu_data_parcours.html:685
 msgid "Port"
 msgstr "Port"
 
-#: static/js/parcours_labels.mjs:131 templates/menu_data_parcours.html:682
+#: static/js/parcours_labels.mjs:131 templates/menu_data_parcours.html:686
 msgid "Aéroport"
 msgstr "Aéroport"
 
-#: static/js/parcours_labels.mjs:132 templates/menu_data_parcours.html:683
+#: static/js/parcours_labels.mjs:132 templates/menu_data_parcours.html:687
 msgid "Repas / pique-nique"
 msgstr "Repas / pique-nique"
 
-#: static/js/parcours_labels.mjs:133 templates/menu_data_parcours.html:684
+#: static/js/parcours_labels.mjs:133 templates/menu_data_parcours.html:688
 msgid "Point de vue"
 msgstr "Point de vue"
 
-#: static/js/parcours_labels.mjs:134 templates/menu_data_parcours.html:685
+#: static/js/parcours_labels.mjs:134 templates/menu_data_parcours.html:689
 msgid "Hébergement"
 msgstr "Hébergement"
 
-#: static/js/parcours_labels.mjs:135 templates/menu_data_parcours.html:686
+#: static/js/parcours_labels.mjs:135 templates/menu_data_parcours.html:690
 msgid "Ravitaillement / eau"
 msgstr "Ravitaillement / eau"
 
 #: static/js/parcours_labels.mjs:136 static/js/stats_page_dashboard.js:110
-#: templates/menu_data_parcours.html:687
+#: templates/menu_data_parcours.html:691
 msgid "Personnalisée…"
 msgstr "Personnalisée…"
 
-#: static/js/parcours_labels.mjs:137 templates/menu_data_parcours.html:678
+#: static/js/parcours_labels.mjs:137 templates/menu_data_parcours.html:682
 msgid "Autre"
 msgstr "Autre"
 
@@ -9537,9 +9537,9 @@ msgstr "${count} étapes Lab ajoutées au parcours."
 msgid "Aucune nouvelle étape Lab placée à ces dates."
 msgstr "Aucune nouvelle étape Lab placée à ces dates."
 
-#: static/js/parcours_labs.js:280 static/js/stats_panels.js:1299
-#: static/js/stats_panels.js:1367 templates/_filter_cache_attrs.html:39
-#: templates/guide.html:750 templates/menu_data_parcours.html:371
+#: static/js/parcours_labs.js:280 static/js/stats_panels.js:1300
+#: static/js/stats_panels.js:1368 templates/_filter_cache_attrs.html:39
+#: templates/guide.html:750 templates/menu_data_parcours.html:375
 msgid "Adventure Lab"
 msgstr "Adventure Lab"
 
@@ -9549,13 +9549,13 @@ msgstr "Impossible de charger les parcours"
 
 #: static/js/parcours_list.mjs:64 static/js/stats_page_cards.js:305
 #: static/js/stats_page_cards.js:331 templates/menu_data_parcours.html:294
-#: templates/menu_data_parcours.html:355 templates/menu_images.html:86
+#: templates/menu_data_parcours.html:359 templates/menu_images.html:86
 #: templates/menu_zones.html:26 templates/stats_page.html:48
 msgid "Réessayer"
 msgstr "Réessayer"
 
 #: static/js/parcours_list.mjs:67 static/js/parcours_stops_panel.mjs:498
-#: templates/menu_data_parcours.html:35 templates/menu_data_parcours.html:507
+#: templates/menu_data_parcours.html:35 templates/menu_data_parcours.html:511
 #: templates/menu_data_poses.html:18
 msgid "Chargement…"
 msgstr "Chargement…"
@@ -9806,7 +9806,7 @@ msgstr "Parking pour ${n} caches"
 msgid "Mettre à jour"
 msgstr "Mettre à jour"
 
-#: static/js/parcours_loop_panel.mjs:172 templates/menu_data_parcours.html:781
+#: static/js/parcours_loop_panel.mjs:172 templates/menu_data_parcours.html:785
 msgid "Créer la boucle"
 msgstr "Créer la boucle"
 
@@ -10003,7 +10003,7 @@ msgid "Désélectionner"
 msgstr "Désélectionner"
 
 #: static/js/parcours_photos_panel.mjs:581
-#: templates/menu_data_parcours.html:595
+#: templates/menu_data_parcours.html:599
 msgid "Tout sélectionner"
 msgstr "Tout sélectionner"
 
@@ -10534,7 +10534,7 @@ msgstr "Épingler"
 msgid "Retirer l’heure épinglée"
 msgstr "Retirer l’heure épinglée"
 
-#: static/js/parcours_plan.mjs:1407 templates/menu_info_parcours.html:171
+#: static/js/parcours_plan.mjs:1407 templates/menu_info_parcours.html:178
 msgid "Fiche"
 msgstr "Fiche"
 
@@ -10649,11 +10649,11 @@ msgstr "Poser une base ici"
 msgid "Ajouter une géocache ici"
 msgstr "Ajouter une géocache ici"
 
-#: static/js/parcours_play.mjs:1465
+#: static/js/parcours_play.mjs:1487
 msgid "Le parcours"
 msgstr "Le parcours"
 
-#: static/js/parcours_play.mjs:1471 static/js/parcours_tbar.mjs:95
+#: static/js/parcours_play.mjs:1493 static/js/parcours_tbar.mjs:95
 msgid "Fin du parcours"
 msgstr "Fin du parcours"
 
@@ -10945,7 +10945,7 @@ msgid "Tout déplier"
 msgstr "Tout déplier"
 
 #: static/js/parcours_stops_panel.mjs:1346
-#: templates/menu_data_parcours.html:582
+#: templates/menu_data_parcours.html:586
 msgid "Tout plier"
 msgstr "Tout plier"
 
@@ -11214,7 +11214,7 @@ msgstr "Durée de visite"
 #: static/js/parcours_stops_panel.mjs:3129
 #: static/js/parcours_stops_panel.mjs:3263
 #: static/js/parcours_tracks_panel.mjs:323
-#: templates/menu_cards_parcours.html:32 templates/menu_data_parcours.html:660
+#: templates/menu_cards_parcours.html:32 templates/menu_data_parcours.html:664
 msgid "Journée"
 msgstr "Journée"
 
@@ -11224,12 +11224,12 @@ msgid "Renommer"
 msgstr "Renommer"
 
 #: static/js/parcours_stops_panel.mjs:3200
-#: templates/menu_data_parcours.html:702 templates/menu_data_parcours.html:753
+#: templates/menu_data_parcours.html:706 templates/menu_data_parcours.html:757
 msgid "Coordonnées"
 msgstr "Coordonnées"
 
 #: static/js/parcours_stops_panel.mjs:3206
-#: templates/menu_data_parcours.html:705 templates/menu_data_parcours.html:755
+#: templates/menu_data_parcours.html:709 templates/menu_data_parcours.html:759
 msgid "48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669"
 msgstr "48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669"
 
@@ -11246,22 +11246,22 @@ msgid "Rôle"
 msgstr "Rôle"
 
 #: static/js/parcours_stops_panel.mjs:3331
-#: templates/menu_data_parcours.html:670
+#: templates/menu_data_parcours.html:674
 msgid "Départ et retour"
 msgstr "Départ et retour"
 
 #: static/js/parcours_stops_panel.mjs:3332
-#: templates/menu_data_parcours.html:671
+#: templates/menu_data_parcours.html:675
 msgid "Départ seulement"
 msgstr "Départ seulement"
 
 #: static/js/parcours_stops_panel.mjs:3332
-#: templates/menu_data_parcours.html:672
+#: templates/menu_data_parcours.html:676
 msgid "Arrivée seulement"
 msgstr "Arrivée seulement"
 
-#: static/js/parcours_stops_panel.mjs:3346 static/js/stats_panels.js:3580
-#: static/js/stats_panels.js:3634 templates/menu_data_parcours.html:676
+#: static/js/parcours_stops_panel.mjs:3346 static/js/stats_panels.js:3692
+#: static/js/stats_panels.js:3746 templates/menu_data_parcours.html:680
 msgid "Catégorie"
 msgstr "Catégorie"
 
@@ -11277,16 +11277,20 @@ msgstr "Associer à un parking…"
 msgid "Exclure du parcours (Suppr)"
 msgstr "Exclure du parcours (Suppr)"
 
-#: static/js/parcours_style_ui.mjs:179
+#: static/js/parcours_style_ui.mjs:180
 msgid "Couleur du trait la nuit"
 msgstr "Couleur du trait la nuit"
 
-#: static/js/parcours_style_ui.mjs:179 templates/menu_trail.html:105
-#: templates/menu_trail_parcours.html:51 templates/menu_trail_parcours.html:58
+#: static/js/parcours_style_ui.mjs:181
+msgid "Couleur du trait la nuit et sans relevé"
+msgstr "Couleur du trait la nuit et sans relevé"
+
+#: static/js/parcours_style_ui.mjs:181 templates/menu_trail.html:105
+#: templates/menu_trail_parcours.html:51 templates/menu_trail_parcours.html:59
 msgid "Couleur du trait"
 msgstr "Couleur du trait"
 
-#: static/js/parcours_style_ui.mjs:239
+#: static/js/parcours_style_ui.mjs:248
 #, python-brace-format
 msgid "Couleur de la journée ${n}"
 msgstr "Couleur de la journée ${n}"
@@ -11564,7 +11568,7 @@ msgstr ""
 "seront annulées."
 
 #: static/js/parcours_tracks_panel.mjs:544
-#: templates/menu_data_parcours.html:526
+#: templates/menu_data_parcours.html:530
 msgid "Rétablir"
 msgstr "Rétablir"
 
@@ -11709,179 +11713,179 @@ msgstr ""
 "Déposez vos photos ou traces (.gpx) pour les ajouter au parcours, une "
 "musique ou un export de parcours"
 
-#: static/js/parcours_weather_ui.mjs:27
+#: static/js/parcours_weather_ui.mjs:28
 msgid "Nuit claire"
 msgstr "Nuit claire"
 
-#: static/js/parcours_weather_ui.mjs:27
+#: static/js/parcours_weather_ui.mjs:28
 msgid "Ensoleillé"
 msgstr "Ensoleillé"
 
-#: static/js/parcours_weather_ui.mjs:28
+#: static/js/parcours_weather_ui.mjs:29
 msgid "Éclaircies"
 msgstr "Éclaircies"
 
-#: static/js/parcours_weather_ui.mjs:29
+#: static/js/parcours_weather_ui.mjs:30
 msgid "Couvert"
 msgstr "Couvert"
 
-#: static/js/parcours_weather_ui.mjs:30
+#: static/js/parcours_weather_ui.mjs:31
 msgid "Brouillard"
 msgstr "Brouillard"
 
-#: static/js/parcours_weather_ui.mjs:31
+#: static/js/parcours_weather_ui.mjs:32
 msgid "Bruine"
 msgstr "Bruine"
 
-#: static/js/parcours_weather_ui.mjs:32
+#: static/js/parcours_weather_ui.mjs:33
 msgid "Pluie"
 msgstr "Pluie"
 
-#: static/js/parcours_weather_ui.mjs:33
+#: static/js/parcours_weather_ui.mjs:34
 msgid "Forte pluie"
 msgstr "Forte pluie"
 
-#: static/js/parcours_weather_ui.mjs:34
+#: static/js/parcours_weather_ui.mjs:35
 msgid "Neige"
 msgstr "Neige"
 
-#: static/js/parcours_weather_ui.mjs:35
+#: static/js/parcours_weather_ui.mjs:36
 msgid "Orage"
 msgstr "Orage"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:45
 msgid "bruine le matin"
 msgstr "bruine le matin"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:45
 msgid "bruine l’après-midi"
 msgstr "bruine l’après-midi"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:45
 msgid "bruine le soir"
 msgstr "bruine le soir"
 
-#: static/js/parcours_weather_ui.mjs:44
+#: static/js/parcours_weather_ui.mjs:45
 msgid "bruine par moments"
 msgstr "bruine par moments"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:46
 msgid "pluie le matin"
 msgstr "pluie le matin"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:46
 msgid "pluie l’après-midi"
 msgstr "pluie l’après-midi"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:46
 msgid "pluie le soir"
 msgstr "pluie le soir"
 
-#: static/js/parcours_weather_ui.mjs:45
+#: static/js/parcours_weather_ui.mjs:46
 msgid "pluie par moments"
 msgstr "pluie par moments"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:47
 msgid "forte pluie le matin"
 msgstr "forte pluie le matin"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:47
 msgid "forte pluie l’après-midi"
 msgstr "forte pluie l’après-midi"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:47
 msgid "forte pluie le soir"
 msgstr "forte pluie le soir"
 
-#: static/js/parcours_weather_ui.mjs:46
+#: static/js/parcours_weather_ui.mjs:47
 msgid "forte pluie par moments"
 msgstr "forte pluie par moments"
 
-#: static/js/parcours_weather_ui.mjs:47
+#: static/js/parcours_weather_ui.mjs:48
 msgid "neige le matin"
 msgstr "neige le matin"
 
-#: static/js/parcours_weather_ui.mjs:47
+#: static/js/parcours_weather_ui.mjs:48
 msgid "neige l’après-midi"
 msgstr "neige l’après-midi"
 
-#: static/js/parcours_weather_ui.mjs:47
+#: static/js/parcours_weather_ui.mjs:48
 msgid "neige le soir"
 msgstr "neige le soir"
 
-#: static/js/parcours_weather_ui.mjs:47
+#: static/js/parcours_weather_ui.mjs:48
 msgid "neige par moments"
 msgstr "neige par moments"
 
-#: static/js/parcours_weather_ui.mjs:48
+#: static/js/parcours_weather_ui.mjs:49
 msgid "orage le matin"
 msgstr "orage le matin"
 
-#: static/js/parcours_weather_ui.mjs:48
+#: static/js/parcours_weather_ui.mjs:49
 msgid "orage l’après-midi"
 msgstr "orage l’après-midi"
 
-#: static/js/parcours_weather_ui.mjs:48
+#: static/js/parcours_weather_ui.mjs:49
 msgid "orage le soir"
 msgstr "orage le soir"
 
-#: static/js/parcours_weather_ui.mjs:48
+#: static/js/parcours_weather_ui.mjs:49
 msgid "orage par moments"
 msgstr "orage par moments"
 
-#: static/js/parcours_weather_ui.mjs:70
+#: static/js/parcours_weather_ui.mjs:71
 msgid "Matin"
 msgstr "Matin"
 
-#: static/js/parcours_weather_ui.mjs:71
+#: static/js/parcours_weather_ui.mjs:72
 msgid "Après-midi"
 msgstr "Après-midi"
 
-#: static/js/parcours_weather_ui.mjs:71
+#: static/js/parcours_weather_ui.mjs:72
 msgid "Soir"
 msgstr "Soir"
 
-#: static/js/parcours_weather_ui.mjs:234
+#: static/js/parcours_weather_ui.mjs:238
 msgid "Les réglages de météo n’ont pas pu être enregistrés."
 msgstr "Les réglages de météo n’ont pas pu être enregistrés."
 
-#: static/js/parcours_weather_ui.mjs:325
+#: static/js/parcours_weather_ui.mjs:386
 #, python-brace-format
 msgid "Temps : ${slot}"
 msgstr "Temps : ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:326
+#: static/js/parcours_weather_ui.mjs:387
 msgid "Selon le relevé"
 msgstr "Selon le relevé"
 
-#: static/js/parcours_weather_ui.mjs:335
+#: static/js/parcours_weather_ui.mjs:396
 #, python-brace-format
 msgid "Température : ${slot}"
 msgstr "Température : ${slot}"
 
-#: static/js/parcours_weather_ui.mjs:370
+#: static/js/parcours_weather_ui.mjs:431
 msgid "Corriger"
 msgstr "Corriger"
 
-#: static/js/parcours_weather_ui.mjs:400
+#: static/js/parcours_weather_ui.mjs:461
 #, python-brace-format
 msgid "${text} (corrigé)"
 msgstr "${text} (corrigé)"
 
-#: static/js/parcours_weather_ui.mjs:401
+#: static/js/parcours_weather_ui.mjs:462
 msgid "en attente…"
 msgstr "en attente…"
 
-#: static/js/parcours_weather_ui.mjs:401
+#: static/js/parcours_weather_ui.mjs:462
 msgid "pas de relevé"
 msgstr "pas de relevé"
 
-#: static/js/parcours_weather_ui.mjs:426
+#: static/js/parcours_weather_ui.mjs:493
 #, python-brace-format
 msgid "Lecture de la météo : ${done} / ${total} étapes…"
 msgstr "Lecture de la météo : ${done} / ${total} étapes…"
 
-#: static/js/parcours_weather_ui.mjs:427
+#: static/js/parcours_weather_ui.mjs:494 static/js/stats_panels.js:2081
 msgid "Service météo injoignable."
 msgstr "Service météo injoignable."
 
@@ -12858,7 +12862,7 @@ msgstr "Voir les valeurs"
 msgid "Comprendre ce chiffre"
 msgstr "Comprendre ce chiffre"
 
-#: static/js/stats_page_cards.js:592 static/js/stats_panels.js:1395
+#: static/js/stats_page_cards.js:592 static/js/stats_panels.js:1396
 #, python-brace-format
 msgid "Sans attribut : ${n}"
 msgstr "Sans attribut : ${n}"
@@ -12886,12 +12890,12 @@ msgstr ""
 msgid "Seules les ${n} périodes les plus récentes sont affichées."
 msgstr "Seules les ${n} périodes les plus récentes sont affichées."
 
-#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1388
+#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1389
 #, python-brace-format
 msgid "Sans D/T : ${n}"
 msgstr "Sans D/T : ${n}"
 
-#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1391
+#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1392
 #, python-brace-format
 msgid "Sans date de publication : ${n}"
 msgstr "Sans date de publication : ${n}"
@@ -13201,14 +13205,14 @@ msgid "Comme l'écran"
 msgstr "Comme l'écran"
 
 #: static/js/stats_page_dashboard.js:503 templates/_app_header.html:58
-#: templates/menu_cards_parcours.html:204 templates/menu_info_parcours.html:233
+#: templates/menu_cards_parcours.html:204 templates/menu_info_parcours.html:240
 #: templates/menu_options.html:37 templates/menu_stats.html:388
 #: templates/menu_style.html:226 templates/stats_page.html:953
 msgid "Clair"
 msgstr "Clair"
 
 #: static/js/stats_page_dashboard.js:504 templates/_app_header.html:59
-#: templates/menu_cards_parcours.html:201 templates/menu_info_parcours.html:236
+#: templates/menu_cards_parcours.html:201 templates/menu_info_parcours.html:243
 #: templates/menu_options.html:38 templates/menu_stats.html:387
 #: templates/menu_style.html:229 templates/stats_page.html:954
 msgid "Sombre"
@@ -13498,8 +13502,8 @@ msgstr "Graphique enregistré."
 msgid "Période"
 msgstr "Période"
 
-#: static/js/stats_page_exports.js:36 static/js/stats_panels.js:3530
-#: static/js/stats_panels.js:3614
+#: static/js/stats_page_exports.js:36 static/js/stats_panels.js:3633
+#: static/js/stats_panels.js:3726
 msgid "Valeur"
 msgstr "Valeur"
 
@@ -13658,8 +13662,8 @@ msgid "Modifier l'image"
 msgstr "Modifier l'image"
 
 #: static/js/stats_page_image.js:102 templates/guide.html:397
-#: templates/guide.html:445 templates/menu_data_parcours.html:535
-#: templates/menu_data_parcours.html:715 templates/menu_images.html:103
+#: templates/guide.html:445 templates/menu_data_parcours.html:539
+#: templates/menu_data_parcours.html:719 templates/menu_images.html:103
 #: templates/menu_stats.html:57 templates/stats_page.html:844
 msgid "Ajouter"
 msgstr "Ajouter"
@@ -14459,7 +14463,7 @@ msgstr "DNF par journée"
 msgid "Heures des DNF"
 msgstr "Heures des DNF"
 
-#: static/js/stats_panels.js:1157 templates/menu_stats.html:561
+#: static/js/stats_panels.js:1157 templates/menu_stats.html:562
 msgid "Matrice D/T des DNF"
 msgstr "Matrice D/T des DNF"
 
@@ -14467,7 +14471,7 @@ msgstr "Matrice D/T des DNF"
 msgid "DNF mois × année"
 msgstr "DNF mois × année"
 
-#: static/js/stats_panels.js:1159 templates/menu_stats.html:566
+#: static/js/stats_panels.js:1159 templates/menu_stats.html:567
 msgid "Calendrier des DNF"
 msgstr "Calendrier des DNF"
 
@@ -14475,11 +14479,11 @@ msgstr "Calendrier des DNF"
 msgid "Activité DNF"
 msgstr "Activité DNF"
 
-#: static/js/stats_panels.js:1161 templates/menu_stats.html:564
+#: static/js/stats_panels.js:1161 templates/menu_stats.html:565
 msgid "DNF par cache"
 msgstr "DNF par cache"
 
-#: static/js/stats_panels.js:1162 templates/menu_stats.html:563
+#: static/js/stats_panels.js:1162 templates/menu_stats.html:564
 msgid "DNF par type"
 msgstr "DNF par type"
 
@@ -14487,7 +14491,7 @@ msgstr "DNF par type"
 msgid "DNF par taille"
 msgstr "DNF par taille"
 
-#: static/js/stats_panels.js:1164 templates/menu_stats.html:562
+#: static/js/stats_panels.js:1164 templates/menu_stats.html:563
 msgid "DNF par difficulté"
 msgstr "DNF par difficulté"
 
@@ -14495,7 +14499,7 @@ msgstr "DNF par difficulté"
 msgid "DNF par terrain"
 msgstr "DNF par terrain"
 
-#: static/js/stats_panels.js:1166 templates/menu_stats.html:565
+#: static/js/stats_panels.js:1166 templates/menu_stats.html:566
 msgid "DNF par année"
 msgstr "DNF par année"
 
@@ -14527,7 +14531,7 @@ msgstr "DNF cumulés"
 msgid "Chiffres clés des DNF"
 msgstr "Chiffres clés des DNF"
 
-#: static/js/stats_panels.js:1178 templates/menu_stats.html:572
+#: static/js/stats_panels.js:1178 templates/menu_stats.html:573
 msgid "Matrice D/T de mes caches"
 msgstr "Matrice D/T de mes caches"
 
@@ -14560,7 +14564,7 @@ msgid "Mes caches par terrain"
 msgstr "Mes caches par terrain"
 
 #: static/js/stats_panels.js:1186 static/js/stats_panels.js:1256
-#: templates/menu_stats.html:574 templates/menu_stats.html:577
+#: templates/menu_stats.html:575 templates/menu_stats.html:578
 msgid "Poses par année"
 msgstr "Poses par année"
 
@@ -14584,7 +14588,7 @@ msgstr "Mes caches par région"
 msgid "Caches posées cumulées"
 msgstr "Caches posées cumulées"
 
-#: static/js/stats_panels.js:1192 templates/menu_stats.html:571
+#: static/js/stats_panels.js:1192 templates/menu_stats.html:572
 msgid "État de mes caches"
 msgstr "État de mes caches"
 
@@ -14680,7 +14684,7 @@ msgstr "Activité des favoris reçus"
 msgid "Favoris reçus par cache"
 msgstr "Favoris reçus par cache"
 
-#: static/js/stats_panels.js:1225 static/js/stats_panels.js:1549
+#: static/js/stats_panels.js:1225 static/js/stats_panels.js:1550
 msgid "Joueurs favorisants"
 msgstr "Joueurs favorisants"
 
@@ -14728,11 +14732,11 @@ msgstr "Favoris reçus par région"
 msgid "Chiffres clés des favoris reçus"
 msgstr "Chiffres clés des favoris reçus"
 
-#: static/js/stats_panels.js:1243 templates/menu_stats.html:547
+#: static/js/stats_panels.js:1243 templates/menu_stats.html:548
 msgid "Caches les plus trouvées"
 msgstr "Caches les plus trouvées"
 
-#: static/js/stats_panels.js:1244 templates/menu_stats.html:546
+#: static/js/stats_panels.js:1244 templates/menu_stats.html:547
 msgid "Meilleurs trouveurs"
 msgstr "Meilleurs trouveurs"
 
@@ -14752,60 +14756,60 @@ msgstr "Chiffres clés de mes poses"
 msgid "Poseurs"
 msgstr "Poseurs"
 
-#: static/js/stats_panels.js:1257 templates/menu_stats.html:578
+#: static/js/stats_panels.js:1257 templates/menu_stats.html:579
 msgid "Archivages par année"
 msgstr "Archivages par année"
 
 #: static/js/stats_panels.js:1262 templates/guide.html:399
-#: templates/menu_stats.html:504
+#: templates/menu_stats.html:505
 msgid "Matrice D/T"
 msgstr "Matrice D/T"
 
 #: static/js/stats_panels.js:1263 templates/guide.html:400
-#: templates/menu_stats.html:505
+#: templates/menu_stats.html:506
 msgid "Grille Jasmer"
 msgstr "Grille Jasmer"
 
 #: static/js/stats_panels.js:1264 templates/guide.html:401
-#: templates/menu_stats.html:506
+#: templates/menu_stats.html:507
 msgid "Trouvailles mois × année"
 msgstr "Trouvailles mois × année"
 
 #: static/js/stats_panels.js:1265 templates/guide.html:402
-#: templates/menu_stats.html:507
+#: templates/menu_stats.html:508
 msgid "Calendrier 366"
 msgstr "Calendrier 366"
 
-#: static/js/stats_panels.js:1266 templates/menu_stats.html:508
+#: static/js/stats_panels.js:1266 templates/menu_stats.html:509
 msgid "Année d'activité"
 msgstr "Année d'activité"
 
-#: static/js/stats_panels.js:1268 templates/menu_stats.html:521
+#: static/js/stats_panels.js:1268 templates/menu_stats.html:522
 msgid "Tailles"
 msgstr "Tailles"
 
-#: static/js/stats_panels.js:1271 templates/menu_stats.html:581
+#: static/js/stats_panels.js:1271 templates/menu_stats.html:582
 msgid "Trouvailles par année"
 msgstr "Trouvailles par année"
 
-#: static/js/stats_panels.js:1272 templates/menu_stats.html:582
+#: static/js/stats_panels.js:1272 templates/menu_stats.html:583
 msgid "Trouvailles par mois"
 msgstr "Trouvailles par mois"
 
-#: static/js/stats_panels.js:1273 templates/menu_stats.html:583
+#: static/js/stats_panels.js:1273 templates/menu_stats.html:584
 msgid "Jours de la semaine"
 msgstr "Jours de la semaine"
 
-#: static/js/stats_panels.js:1274 templates/menu_stats.html:527
+#: static/js/stats_panels.js:1274 templates/menu_stats.html:528
 msgid "Âge des caches trouvées"
 msgstr "Âge des caches trouvées"
 
 #: static/js/stats_panels.js:1275 templates/menu_filtre.html:186
-#: templates/menu_filtre.html:187 templates/menu_stats.html:525
+#: templates/menu_filtre.html:187 templates/menu_stats.html:526
 msgid "Attributs"
 msgstr "Attributs"
 
-#: static/js/stats_panels.js:1280 templates/menu_stats.html:528
+#: static/js/stats_panels.js:1280 templates/menu_stats.html:529
 msgid "Statut des caches"
 msgstr "Statut des caches"
 
@@ -14818,12 +14822,12 @@ msgid "Archivages cumulés"
 msgstr "Archivages cumulés"
 
 #: static/js/stats_panels.js:1286 templates/guide.html:405
-#: templates/menu_stats.html:513
+#: templates/menu_stats.html:514
 msgid "Progression des trouvailles"
 msgstr "Progression des trouvailles"
 
 #: static/js/stats_panels.js:1287 static/js/stats_ui.js:262
-#: templates/guide.html:406 templates/menu_stats.html:511
+#: templates/guide.html:406 templates/menu_stats.html:512
 msgid "Chiffres clés"
 msgstr "Chiffres clés"
 
@@ -14843,444 +14847,478 @@ msgstr "Distance par mode de déplacement"
 msgid "Profil d'altitude"
 msgstr "Profil d'altitude"
 
-#: static/js/stats_panels.js:1323
+#: static/js/stats_panels.js:1292 templates/menu_stats.html:492
+msgid "Température"
+msgstr "Température"
+
+#: static/js/stats_panels.js:1324
 msgid "Moins d'un an"
 msgstr "Moins d'un an"
 
-#: static/js/stats_panels.js:1325
+#: static/js/stats_panels.js:1326
 msgid "2 à 3 ans"
 msgstr "2 à 3 ans"
 
-#: static/js/stats_panels.js:1326
+#: static/js/stats_panels.js:1327
 msgid "3 à 5 ans"
 msgstr "3 à 5 ans"
 
-#: static/js/stats_panels.js:1328
+#: static/js/stats_panels.js:1329
 msgid "10 ans et plus"
 msgstr "10 ans et plus"
 
-#: static/js/stats_panels.js:1353 templates/menu_data_parcours.html:82
-#: templates/menu_data_parcours.html:564 templates/menu_data_parcours.html:763
-#: templates/menu_trail_parcours.html:78 templates/menu_trail_parcours.html:79
+#: static/js/stats_panels.js:1354 templates/menu_data_parcours.html:82
+#: templates/menu_data_parcours.html:568 templates/menu_data_parcours.html:767
+#: templates/menu_trail_parcours.html:88 templates/menu_trail_parcours.html:89
 msgid "À pied"
 msgstr "À pied"
 
-#: static/js/stats_panels.js:1354 templates/menu_data_parcours.html:86
-#: templates/menu_data_parcours.html:568 templates/menu_data_parcours.html:767
-#: templates/menu_trail_parcours.html:82 templates/menu_trail_parcours.html:83
+#: static/js/stats_panels.js:1355 templates/menu_data_parcours.html:86
+#: templates/menu_data_parcours.html:572 templates/menu_data_parcours.html:771
+#: templates/menu_trail_parcours.html:92 templates/menu_trail_parcours.html:93
 msgid "À vélo"
 msgstr "À vélo"
 
-#: static/js/stats_panels.js:1355 templates/menu_trail_parcours.html:86
-#: templates/menu_trail_parcours.html:87
+#: static/js/stats_panels.js:1356 templates/menu_trail_parcours.html:96
+#: templates/menu_trail_parcours.html:97
 msgid "En voiture"
 msgstr "En voiture"
 
-#: static/js/stats_panels.js:1356 templates/menu_trail_parcours.html:90
-#: templates/menu_trail_parcours.html:91
+#: static/js/stats_panels.js:1357 templates/menu_trail_parcours.html:100
+#: templates/menu_trail_parcours.html:101
 msgid "En train"
 msgstr "En train"
 
-#: static/js/stats_panels.js:1357 templates/menu_trail_parcours.html:94
-#: templates/menu_trail_parcours.html:95
+#: static/js/stats_panels.js:1358 templates/menu_trail_parcours.html:104
+#: templates/menu_trail_parcours.html:105
 msgid "En ferry"
 msgstr "En ferry"
 
-#: static/js/stats_panels.js:1358 templates/menu_trail_parcours.html:98
-#: templates/menu_trail_parcours.html:99
+#: static/js/stats_panels.js:1359 templates/menu_trail_parcours.html:108
+#: templates/menu_trail_parcours.html:109
 msgid "En avion"
 msgstr "En avion"
 
-#: static/js/stats_panels.js:1381 static/js/stats_panels.js:1605
+#: static/js/stats_panels.js:1382 static/js/stats_panels.js:1606
 #: templates/menu_stats.html:283
 msgid "Caches désactivées"
 msgstr "Caches désactivées"
 
-#: static/js/stats_panels.js:1389
+#: static/js/stats_panels.js:1390
 #, python-brace-format
 msgid "Sans difficulté : ${n}"
 msgstr "Sans difficulté : ${n}"
 
-#: static/js/stats_panels.js:1390
+#: static/js/stats_panels.js:1391
 #, python-brace-format
 msgid "Sans terrain : ${n}"
 msgstr "Sans terrain : ${n}"
 
-#: static/js/stats_panels.js:1393
+#: static/js/stats_panels.js:1394
 #, python-brace-format
 msgid "Sans date de trouvaille : ${n}"
 msgstr "Sans date de trouvaille : ${n}"
 
-#: static/js/stats_panels.js:1394
+#: static/js/stats_panels.js:1395
 #, python-brace-format
 msgid "Sans heure : ${n}"
 msgstr "Sans heure : ${n}"
 
-#: static/js/stats_panels.js:1396
+#: static/js/stats_panels.js:1397
 #, python-brace-format
 msgid "Jamais archivées : ${n}"
 msgstr "Jamais archivées : ${n}"
 
-#: static/js/stats_panels.js:1397
+#: static/js/stats_panels.js:1398
 #, python-brace-format
 msgid "Sans date de placement : ${n}"
 msgstr "Sans date de placement : ${n}"
 
-#: static/js/stats_panels.js:1398
+#: static/js/stats_panels.js:1399
 #, python-brace-format
 msgid "Sans date : ${n}"
 msgstr "Sans date : ${n}"
 
-#: static/js/stats_panels.js:1405
+#: static/js/stats_panels.js:1406
 #, python-brace-format
 msgid "Adventure Labs : ${n}"
 msgstr "Adventure Labs : ${n}"
 
-#: static/js/stats_panels.js:1548
+#: static/js/stats_panels.js:1549
 msgid "Chercheurs distincts"
 msgstr "Chercheurs distincts"
 
-#: static/js/stats_panels.js:1549 templates/menu_stats.html:268
+#: static/js/stats_panels.js:1550 templates/menu_stats.html:268
 msgid "Trouveurs différents"
 msgstr "Trouveurs différents"
 
-#: static/js/stats_panels.js:1552
+#: static/js/stats_panels.js:1553
 msgid "Favoris donnés"
 msgstr "Favoris donnés"
 
-#: static/js/stats_panels.js:1553 templates/menu_stats.html:271
+#: static/js/stats_panels.js:1554 templates/menu_stats.html:271
 msgid "Part de favoris"
 msgstr "Part de favoris"
 
-#: static/js/stats_panels.js:1554 templates/menu_names.html:234
+#: static/js/stats_panels.js:1555 templates/menu_names.html:234
 #: templates/menu_stats.html:238
 msgid "Distance parcourue"
 msgstr "Distance parcourue"
 
-#: static/js/stats_panels.js:1555 templates/menu_stats.html:239
+#: static/js/stats_panels.js:1556 templates/menu_stats.html:239
 msgid "Caches par heure"
 msgstr "Caches par heure"
 
-#: static/js/stats_panels.js:1556 templates/app.html:344
+#: static/js/stats_panels.js:1557 templates/app.html:344
 #: templates/guide.html:756 templates/menu_stats.html:240
 msgid "Photos"
 msgstr "Photos"
 
-#: static/js/stats_panels.js:1558 templates/menu_stats.html:243
+#: static/js/stats_panels.js:1559 templates/menu_stats.html:243
 #: templates/menu_stats.html:490
 msgid "Taux de réussite"
 msgstr "Taux de réussite"
 
-#: static/js/stats_panels.js:1559 templates/menu_stats.html:241
+#: static/js/stats_panels.js:1560 templates/menu_stats.html:241
 msgid "Adventure Labs"
 msgstr "Adventure Labs"
 
-#: static/js/stats_panels.js:1560 templates/menu_stats.html:244
+#: static/js/stats_panels.js:1561 templates/menu_stats.html:244
 msgid "Dénivelé positif"
 msgstr "Dénivelé positif"
 
-#: static/js/stats_panels.js:1561 templates/menu_stats.html:245
+#: static/js/stats_panels.js:1562 templates/menu_stats.html:245
 msgid "Dénivelé négatif"
 msgstr "Dénivelé négatif"
 
-#: static/js/stats_panels.js:1562 templates/menu_stats.html:246
+#: static/js/stats_panels.js:1563 templates/menu_stats.html:246
 msgid "Point culminant"
 msgstr "Point culminant"
 
-#: static/js/stats_panels.js:1564 templates/menu_stats.html:269
+#: static/js/stats_panels.js:1565 templates/menu_stats.html:269
 msgid "Trouveurs fidèles"
 msgstr "Trouveurs fidèles"
 
-#: static/js/stats_panels.js:1565 templates/menu_stats.html:273
+#: static/js/stats_panels.js:1566 templates/menu_stats.html:273
 msgid "Délai moyen avant la première trouvaille"
 msgstr "Délai moyen avant la première trouvaille"
 
-#: static/js/stats_panels.js:1566 templates/menu_stats.html:274
+#: static/js/stats_panels.js:1567 templates/menu_stats.html:274
 msgid "Cache la plus délaissée"
 msgstr "Cache la plus délaissée"
 
-#: static/js/stats_panels.js:1567 templates/menu_stats.html:275
+#: static/js/stats_panels.js:1568 templates/menu_stats.html:275
 msgid "Moyenne de trouvailles par cache"
 msgstr "Moyenne de trouvailles par cache"
 
-#: static/js/stats_panels.js:1568 templates/menu_stats.html:276
+#: static/js/stats_panels.js:1569 templates/menu_stats.html:276
 msgid "Caches jamais trouvées"
 msgstr "Caches jamais trouvées"
 
-#: static/js/stats_panels.js:1569
+#: static/js/stats_panels.js:1570
 msgid "Délai moyen avant maintenance"
 msgstr "Délai moyen avant maintenance"
 
-#: static/js/stats_panels.js:1570
+#: static/js/stats_panels.js:1571
 msgid "Caches en attente de maintenance"
 msgstr "Caches en attente de maintenance"
 
-#: static/js/stats_panels.js:1571
+#: static/js/stats_panels.js:1572
 msgid "Caches sauvées"
 msgstr "Caches sauvées"
 
-#: static/js/stats_panels.js:1572
+#: static/js/stats_panels.js:1573
 msgid "Cache la plus favorisée"
 msgstr "Cache la plus favorisée"
 
-#: static/js/stats_panels.js:1573
+#: static/js/stats_panels.js:1574
 msgid "Caches en échec"
 msgstr "Caches en échec"
 
-#: static/js/stats_panels.js:1574
+#: static/js/stats_panels.js:1575
 msgid "Caches favorisées"
 msgstr "Caches favorisées"
 
-#: static/js/stats_panels.js:1575 templates/menu_stats.html:272
+#: static/js/stats_panels.js:1576 templates/menu_stats.html:272
 msgid "Caches trouvées au moins une fois"
 msgstr "Caches trouvées au moins une fois"
 
-#: static/js/stats_panels.js:1576
+#: static/js/stats_panels.js:1577
 msgid "Jours avec DNF"
 msgstr "Jours avec DNF"
 
-#: static/js/stats_panels.js:1577
+#: static/js/stats_panels.js:1578
 msgid "Jours de pose"
 msgstr "Jours de pose"
 
-#: static/js/stats_panels.js:1578
+#: static/js/stats_panels.js:1579
 msgid "Jours avec favori"
 msgstr "Jours avec favori"
 
-#: static/js/stats_panels.js:1579 templates/menu_stats.html:248
+#: static/js/stats_panels.js:1580 templates/menu_stats.html:248
 msgid "Jours avec trouvaille"
 msgstr "Jours avec trouvaille"
 
-#: static/js/stats_panels.js:1580
+#: static/js/stats_panels.js:1581
 msgid "Record de poses sur une journée"
 msgstr "Record de poses sur une journée"
 
-#: static/js/stats_panels.js:1581 templates/menu_stats.html:250
+#: static/js/stats_panels.js:1582 templates/menu_stats.html:250
 msgid "Plus longue série (jours)"
 msgstr "Plus longue série (jours)"
 
-#: static/js/stats_panels.js:1582 static/js/zone_layer.js:910
+#: static/js/stats_panels.js:1583 static/js/zone_layer.js:910
 #: templates/menu_stats.html:251
 msgid "Types de caches différents"
 msgstr "Types de caches différents"
 
-#: static/js/stats_panels.js:1586 templates/menu_stats.html:254
+#: static/js/stats_panels.js:1587 templates/menu_stats.html:254
 msgid "Attributs différents"
 msgstr "Attributs différents"
 
-#: static/js/stats_panels.js:1587
+#: static/js/stats_panels.js:1588
 msgid "Poseurs différents"
 msgstr "Poseurs différents"
 
-#: static/js/stats_panels.js:1587 templates/menu_stats.html:255
+#: static/js/stats_panels.js:1588 templates/menu_stats.html:255
 msgid "Propriétaires différents"
 msgstr "Propriétaires différents"
 
-#: static/js/stats_panels.js:1588
+#: static/js/stats_panels.js:1589
 msgid "Plus ancienne cache active"
 msgstr "Plus ancienne cache active"
 
-#: static/js/stats_panels.js:1588 templates/menu_stats.html:256
+#: static/js/stats_panels.js:1589 templates/menu_stats.html:256
 msgid "Plus ancienne cache trouvée"
 msgstr "Plus ancienne cache trouvée"
 
-#: static/js/stats_panels.js:1589 templates/menu_stats.html:258
+#: static/js/stats_panels.js:1590 templates/menu_stats.html:258
 msgid "Trouvées le jour de publication"
 msgstr "Trouvées le jour de publication"
 
-#: static/js/stats_panels.js:1590 templates/menu_stats.html:259
+#: static/js/stats_panels.js:1591 templates/menu_stats.html:259
 msgid "Trouvaille la plus au nord"
 msgstr "Trouvaille la plus au nord"
 
-#: static/js/stats_panels.js:1591 templates/menu_stats.html:260
+#: static/js/stats_panels.js:1592 templates/menu_stats.html:260
 msgid "Trouvaille la plus au sud"
 msgstr "Trouvaille la plus au sud"
 
-#: static/js/stats_panels.js:1592 templates/menu_stats.html:261
+#: static/js/stats_panels.js:1593 templates/menu_stats.html:261
 msgid "Trouvaille la plus à l'est"
 msgstr "Trouvaille la plus à l'est"
 
-#: static/js/stats_panels.js:1593 templates/menu_stats.html:262
+#: static/js/stats_panels.js:1594 templates/menu_stats.html:262
 msgid "Trouvaille la plus à l'ouest"
 msgstr "Trouvaille la plus à l'ouest"
 
-#: static/js/stats_panels.js:1597 templates/menu_stats.html:266
+#: static/js/stats_panels.js:1598 templates/menu_stats.html:266
 msgid "Pic de caches actives"
 msgstr "Pic de caches actives"
 
-#: static/js/stats_panels.js:1599 templates/menu_stats.html:277
+#: static/js/stats_panels.js:1600 templates/menu_stats.html:277
 msgid "DNF en cours"
 msgstr "DNF en cours"
 
-#: static/js/stats_panels.js:1600 templates/menu_informations.html:141
+#: static/js/stats_panels.js:1601 templates/menu_informations.html:141
 #: templates/menu_stats.html:278
 msgid "DNF résolus"
 msgstr "DNF résolus"
 
-#: static/js/stats_panels.js:1601 templates/menu_stats.html:279
+#: static/js/stats_panels.js:1602 templates/menu_stats.html:279
 msgid "Taux d'échec"
 msgstr "Taux d'échec"
 
-#: static/js/stats_panels.js:1602 templates/menu_stats.html:280
+#: static/js/stats_panels.js:1603 templates/menu_stats.html:280
 msgid "Délai moyen de résolution"
 msgstr "Délai moyen de résolution"
 
-#: static/js/stats_panels.js:1603 templates/menu_stats.html:281
+#: static/js/stats_panels.js:1604 templates/menu_stats.html:281
 msgid "Record de tentatives"
 msgstr "Record de tentatives"
 
-#: static/js/stats_panels.js:1607 templates/menu_stats.html:285
+#: static/js/stats_panels.js:1608 templates/menu_stats.html:285
 msgid "Maintenances"
 msgstr "Maintenances"
 
-#: static/js/stats_panels.js:1645 static/js/stats_panels.js:1744
+#: static/js/stats_panels.js:1646 static/js/stats_panels.js:1745
 #, python-brace-format
 msgid "${dnf} DNF · ${finds} trouvailles"
 msgstr "${dnf} DNF · ${finds} trouvailles"
 
-#: static/js/stats_panels.js:1739
+#: static/js/stats_panels.js:1740
 #, python-brace-format
 msgid "${n} h de terrain"
 msgstr "${n} h de terrain"
 
-#: static/js/stats_panels.js:1769 static/js/stats_panels.js:2003
+#: static/js/stats_panels.js:1770 static/js/stats_panels.js:2004
 msgid "Chargement des altitudes…"
 msgstr "Chargement des altitudes…"
 
-#: static/js/stats_panels.js:1771
+#: static/js/stats_panels.js:1772
 msgid "Altitudes indisponibles"
 msgstr "Altitudes indisponibles"
 
-#: static/js/stats_panels.js:1772 static/js/stats_panels.js:2000
+#: static/js/stats_panels.js:1773 static/js/stats_panels.js:2001
 msgid "Aucun trajet à pied ou à vélo"
 msgstr "Aucun trajet à pied ou à vélo"
 
-#: static/js/stats_panels.js:1914
+#: static/js/stats_panels.js:1915
 msgid "jamais trouvée"
 msgstr "jamais trouvée"
 
-#: static/js/stats_panels.js:2002
+#: static/js/stats_panels.js:2003
 msgid "Altitudes indisponibles (hors ligne ?)"
 msgstr "Altitudes indisponibles (hors ligne ?)"
 
-#: static/js/stats_panels.js:2003
+#: static/js/stats_panels.js:2004 static/js/stats_panels.js:2084
 msgid "Aucun parcours ouvert"
 msgstr "Aucun parcours ouvert"
 
-#: static/js/stats_panels.js:2011
+#: static/js/stats_panels.js:2012
 #, python-brace-format
 msgid "J${n}"
 msgstr "J${n}"
 
-#: static/js/stats_panels.js:2038
+#: static/js/stats_panels.js:2039
 #, python-brace-format
 msgid "D+ ${up} · D− ${down}"
 msgstr "D+ ${up} · D− ${down}"
 
-#: static/js/stats_panels.js:2039
+#: static/js/stats_panels.js:2040
 msgid "Altitudes incomplètes (hors ligne ?)"
 msgstr "Altitudes incomplètes (hors ligne ?)"
 
-#: static/js/stats_panels.js:2161
+#: static/js/stats_panels.js:2079
+msgid "Météo désactivée (onglet Données)"
+msgstr "Météo désactivée (onglet Données)"
+
+#: static/js/stats_panels.js:2080
+msgid "Lecture de la météo…"
+msgstr "Lecture de la météo…"
+
+#: static/js/stats_panels.js:2082
+msgid "Pas de relevé pour ces dates"
+msgstr "Pas de relevé pour ces dates"
+
+#: static/js/stats_panels.js:2257
 #, python-brace-format
 msgid "DNF reçus ${year}"
 msgstr "DNF reçus ${year}"
 
-#: static/js/stats_panels.js:2162
+#: static/js/stats_panels.js:2258
 #, python-brace-format
 msgid "DNF ${year}"
 msgstr "DNF ${year}"
 
-#: static/js/stats_panels.js:2163
+#: static/js/stats_panels.js:2259
 #, python-brace-format
 msgid "Favoris ${year}"
 msgstr "Favoris ${year}"
 
-#: static/js/stats_panels.js:2164
+#: static/js/stats_panels.js:2260
 #, python-brace-format
 msgid "Poses ${year}"
 msgstr "Poses ${year}"
 
-#: static/js/stats_panels.js:2165
+#: static/js/stats_panels.js:2261
 #, python-brace-format
 msgid "Activité ${year}"
 msgstr "Activité ${year}"
 
-#: static/js/stats_panels.js:2338
+#: static/js/stats_panels.js:2434
 msgid "favoris"
 msgstr "favoris"
 
-#: static/js/stats_panels.js:2755
+#: static/js/stats_panels.js:2851
+#, python-brace-format
+msgid "Température de ${min} à ${max}"
+msgstr "Température de ${min} à ${max}"
+
+#: static/js/stats_panels.js:2852
+#, python-brace-format
+msgid "En ce moment : ${temp}"
+msgstr "En ce moment : ${temp}"
+
+#: static/js/stats_panels.js:2854
 #, python-brace-format
 msgid "Profil de ${km} à pied ou à vélo, de ${min} à ${max}"
 msgstr "Profil de ${km} à pied ou à vélo, de ${min} à ${max}"
 
-#: static/js/stats_panels.js:2758
+#: static/js/stats_panels.js:2857
 #, python-brace-format
 msgid "Altitude actuelle : ${m} (${km} parcourus)"
 msgstr "Altitude actuelle : ${m} (${km} parcourus)"
 
-#: static/js/stats_panels.js:2771
+#: static/js/stats_panels.js:2870
 #, python-brace-format
 msgid "${n} DNF au ${date}"
 msgstr "${n} DNF au ${date}"
 
-#: static/js/stats_panels.js:2773
+#: static/js/stats_panels.js:2872
 #, python-brace-format
 msgid "${n} caches posées au ${date}"
 msgstr "${n} caches posées au ${date}"
 
-#: static/js/stats_panels.js:2775
+#: static/js/stats_panels.js:2874
 #, python-brace-format
 msgid "${n} favoris au ${date}"
 msgstr "${n} favoris au ${date}"
 
-#: static/js/stats_panels.js:2776
+#: static/js/stats_panels.js:2875
 #, python-brace-format
 msgid "${n} trouvailles au ${date}"
 msgstr "${n} trouvailles au ${date}"
 
-#: static/js/stats_panels.js:2782
+#: static/js/stats_panels.js:2881
 #, python-brace-format
 msgid "Paliers : ${list}"
 msgstr "Paliers : ${list}"
 
-#: static/js/stats_panels.js:2802
+#: static/js/stats_panels.js:2901
 msgid "Aucune cache"
 msgstr "Aucune cache"
 
-#: static/js/stats_panels.js:2802
+#: static/js/stats_panels.js:2901
 msgid "Aucune trouvaille"
 msgstr "Aucune trouvaille"
 
-#: static/js/stats_panels.js:3530 static/js/stats_panels.js:3614
+#: static/js/stats_panels.js:3633 static/js/stats_panels.js:3726
 msgid "Chiffre"
 msgstr "Chiffre"
 
-#: static/js/stats_panels.js:3530 static/js/stats_panels.js:3614
+#: static/js/stats_panels.js:3633 static/js/stats_panels.js:3726
 #: templates/menu_animation.html:217
 msgid "Détail"
 msgstr "Détail"
 
-#: static/js/stats_panels.js:3555
+#: static/js/stats_panels.js:3658
 msgid "Distance (km)"
 msgstr "Distance (km)"
 
-#: static/js/stats_panels.js:3555
+#: static/js/stats_panels.js:3658
 msgid "Altitude (m)"
 msgstr "Altitude (m)"
 
-#: static/js/stats_panels.js:3561 static/js/stats_panels.js:3629
+#: static/js/stats_panels.js:3666
+msgid "Moment"
+msgstr "Moment"
+
+#: static/js/stats_panels.js:3666
+msgid "Température (°C)"
+msgstr "Température (°C)"
+
+#: static/js/stats_panels.js:3673 static/js/stats_panels.js:3741
 #: templates/menu_cards_parcours.html:85 templates/menu_informations.html:79
 #: templates/menu_informations.html:136
 msgid "Date"
 msgstr "Date"
 
-#: static/js/stats_panels.js:3567
+#: static/js/stats_panels.js:3679
 msgid "Case"
 msgstr "Case"
 
-#: static/js/stats_panels.js:3580 static/js/stats_panels.js:3634
+#: static/js/stats_panels.js:3692 static/js/stats_panels.js:3746
 #: templates/menu_informations.html:139
 msgid "Pourcentage"
 msgstr "Pourcentage"
@@ -15309,7 +15347,7 @@ msgstr "Autre page"
 msgid "Afficher ce panneau"
 msgstr "Afficher ce panneau"
 
-#: static/js/stats_ui.js:594 static/js/stats_ui.js:1905
+#: static/js/stats_ui.js:594 static/js/stats_ui.js:1907
 msgid "Pas affiché dans ce mode"
 msgstr "Pas affiché dans ce mode"
 
@@ -15412,29 +15450,29 @@ msgstr ""
 "Les DNF et les caches posées sont comptés même s'ils ne sont pas affichés"
 " sur la carte."
 
-#: static/js/stats_ui.js:1832 static/js/stats_ui.js:1840
+#: static/js/stats_ui.js:1834 static/js/stats_ui.js:1842
 msgid "Import impossible : fichier de panneaux invalide"
 msgstr "Import impossible : fichier de panneaux invalide"
 
-#: static/js/stats_ui.js:1850
+#: static/js/stats_ui.js:1852
 #, python-brace-format
 msgid "${count} panneau(x) importé(s)"
 msgstr "${count} panneau(x) importé(s)"
 
-#: static/js/stats_ui.js:2062
+#: static/js/stats_ui.js:2064
 msgid "Les autres panneaux ont déjà cette apparence."
 msgstr "Les autres panneaux ont déjà cette apparence."
 
-#: static/js/stats_ui.js:2066
+#: static/js/stats_ui.js:2068
 msgid "Apparence appliquée à un autre panneau"
 msgstr "Apparence appliquée à un autre panneau"
 
-#: static/js/stats_ui.js:2067
+#: static/js/stats_ui.js:2069
 #, python-brace-format
 msgid "Apparence appliquée à ${n} autres panneaux"
 msgstr "Apparence appliquée à ${n} autres panneaux"
 
-#: static/js/stats_ui.js:2095
+#: static/js/stats_ui.js:2097
 msgid ""
 "Panneaux réorganisés, mais la place manque : réduisez-en la taille ou "
 "masquez-en un."
@@ -15442,33 +15480,33 @@ msgstr ""
 "Panneaux réorganisés, mais la place manque : réduisez-en la taille ou "
 "masquez-en un."
 
-#: static/js/stats_ui.js:2096
+#: static/js/stats_ui.js:2098
 msgid "Panneaux réorganisés"
 msgstr "Panneaux réorganisés"
 
-#: static/js/stats_ui.js:2117
+#: static/js/stats_ui.js:2119
 #, python-brace-format
 msgid "« ${name} » dépasse de la carte : réduisez sa largeur ou changez de coin."
 msgstr "« ${name} » dépasse de la carte : réduisez sa largeur ou changez de coin."
 
-#: static/js/stats_ui.js:2119
+#: static/js/stats_ui.js:2121
 msgid "le titre"
 msgstr "le titre"
 
-#: static/js/stats_ui.js:2120
+#: static/js/stats_ui.js:2122
 msgid "une image"
 msgstr "une image"
 
-#: static/js/stats_ui.js:2121
+#: static/js/stats_ui.js:2123
 msgid "les infos"
 msgstr "les infos"
 
-#: static/js/stats_ui.js:2122
+#: static/js/stats_ui.js:2124
 #, python-brace-format
 msgid "« ${name} » chevauche ${other}."
 msgstr "« ${name} » chevauche ${other}."
 
-#: static/js/stats_ui.js:2125
+#: static/js/stats_ui.js:2127
 #, python-brace-format
 msgid ""
 "« ${name} » chevauche « ${other} » : changez de coin ou réduisez une "
@@ -15477,7 +15515,7 @@ msgstr ""
 "« ${name} » chevauche « ${other} » : changez de coin ou réduisez une "
 "largeur."
 
-#: static/js/stats_ui.js:2137
+#: static/js/stats_ui.js:2139
 msgid "Réorganiser automatiquement"
 msgstr "Réorganiser automatiquement"
 
@@ -17644,7 +17682,7 @@ msgstr "Histogramme des étapes"
 msgid "Histogramme des trouvailles"
 msgstr "Histogramme des trouvailles"
 
-#: templates/app.html:307 templates/menu_stats.html:514
+#: templates/app.html:307 templates/menu_stats.html:515
 msgid "Courbe des caches actives"
 msgstr "Courbe des caches actives"
 
@@ -18265,7 +18303,7 @@ msgstr ""
 " la bordure. Les couleurs peuvent suivre le type de cache (Couleurs GC), "
 "être transparentes ou uniques."
 
-#: templates/guide.html:232 templates/menu_data_parcours.html:691
+#: templates/guide.html:232 templates/menu_data_parcours.html:695
 #: templates/menu_points.html:81
 msgid "Icône"
 msgstr "Icône"
@@ -18392,7 +18430,7 @@ msgid "Réglez le"
 msgstr "Réglez le"
 
 #: templates/guide.html:257 templates/menu_cards_parcours.html:181
-#: templates/menu_info_parcours.html:211 templates/menu_informations.html:153
+#: templates/menu_info_parcours.html:218 templates/menu_informations.html:153
 #: templates/menu_informations.html:294 templates/menu_stats.html:403
 msgid "Texte"
 msgstr "Texte"
@@ -19406,7 +19444,7 @@ msgid "Avec des logs importés, le champ"
 msgstr "Avec des logs importés, le champ"
 
 #: templates/guide.html:408 templates/menu_stats.html:99
-#: templates/menu_stats.html:594 templates/stats_page.html:440
+#: templates/menu_stats.html:595 templates/stats_page.html:440
 msgid "Données comptées"
 msgstr "Données comptées"
 
@@ -20874,7 +20912,7 @@ msgstr ""
 "Ctrl+clic ou Maj+clic sélectionne plusieurs étapes, pour les déplacer, "
 "les exclure ou changer leur trajet d'un coup."
 
-#: templates/guide.html:739 templates/menu_data_parcours.html:540
+#: templates/guide.html:739 templates/menu_data_parcours.html:544
 msgid "Poser un lieu ou une base sur la carte"
 msgstr "Poser un lieu ou une base sur la carte"
 
@@ -20886,7 +20924,7 @@ msgstr ""
 "ajoute un parking, un repas, un point de vue ou votre hébergement ; une "
 "base sert de départ et de retour de la journée."
 
-#: templates/guide.html:739 templates/menu_data_parcours.html:548
+#: templates/guide.html:739 templates/menu_data_parcours.html:552
 msgid "Ajouter une géocache"
 msgstr "Ajouter une géocache"
 
@@ -22126,7 +22164,7 @@ msgstr "Moments de la journée (matin, midi…)"
 #: templates/menu_animation.html:263 templates/menu_data_parcours.html:334
 #: templates/menu_data_parcours.html:338 templates/menu_informations.html:244
 #: templates/menu_points.html:99 templates/menu_trail.html:135
-#: templates/menu_trail_parcours.html:119
+#: templates/menu_trail_parcours.html:129
 msgid "Aucune"
 msgstr "Aucune"
 
@@ -22817,7 +22855,7 @@ msgstr "Design des cartons"
 msgid "Encadré"
 msgstr "Encadré"
 
-#: templates/menu_cards_parcours.html:159 templates/menu_info_parcours.html:172
+#: templates/menu_cards_parcours.html:159 templates/menu_info_parcours.html:179
 msgid "Bandeau"
 msgstr "Bandeau"
 
@@ -22825,46 +22863,46 @@ msgstr "Bandeau"
 msgid "Bande pleine largeur"
 msgstr "Bande pleine largeur"
 
-#: templates/menu_cards_parcours.html:161 templates/menu_info_parcours.html:173
+#: templates/menu_cards_parcours.html:161 templates/menu_info_parcours.html:180
 msgid "Texte seul"
 msgstr "Texte seul"
 
-#: templates/menu_cards_parcours.html:170 templates/menu_info_parcours.html:183
+#: templates/menu_cards_parcours.html:170 templates/menu_info_parcours.html:190
 #: templates/menu_informations.html:173 templates/menu_names.html:284
 msgid "Police"
 msgstr "Police"
 
-#: templates/menu_cards_parcours.html:172 templates/menu_info_parcours.html:185
+#: templates/menu_cards_parcours.html:172 templates/menu_info_parcours.html:192
 #: templates/menu_names.html:286
 msgid "Sans empattement"
 msgstr "Sans empattement"
 
-#: templates/menu_cards_parcours.html:173 templates/menu_info_parcours.html:186
+#: templates/menu_cards_parcours.html:173 templates/menu_info_parcours.html:193
 #: templates/menu_names.html:287
 msgid "Avec empattement"
 msgstr "Avec empattement"
 
-#: templates/menu_cards_parcours.html:174 templates/menu_info_parcours.html:187
+#: templates/menu_cards_parcours.html:174 templates/menu_info_parcours.html:194
 #: templates/menu_names.html:289
 msgid "Arrondie"
 msgstr "Arrondie"
 
-#: templates/menu_cards_parcours.html:175 templates/menu_info_parcours.html:188
+#: templates/menu_cards_parcours.html:175 templates/menu_info_parcours.html:195
 msgid "Condensée"
 msgstr "Condensée"
 
-#: templates/menu_cards_parcours.html:176 templates/menu_info_parcours.html:189
+#: templates/menu_cards_parcours.html:176 templates/menu_info_parcours.html:196
 #: templates/menu_names.html:43 templates/menu_names.html:288
 msgid "Machine à écrire"
 msgstr "Machine à écrire"
 
-#: templates/menu_cards_parcours.html:177 templates/menu_info_parcours.html:190
+#: templates/menu_cards_parcours.html:177 templates/menu_info_parcours.html:197
 #: templates/menu_names.html:291
 msgid "Manuscrite"
 msgstr "Manuscrite"
 
 #: templates/menu_cards_parcours.html:185 templates/menu_images.html:293
-#: templates/menu_info_parcours.html:215 templates/menu_informations.html:221
+#: templates/menu_info_parcours.html:222 templates/menu_informations.html:221
 #: templates/menu_names.html:352 templates/menu_stats.html:399
 #: templates/stats_page.html:950
 msgid "Fond"
@@ -22875,7 +22913,7 @@ msgid "Accent"
 msgstr "Accent"
 
 #: templates/menu_cards_parcours.html:193 templates/menu_images.html:297
-#: templates/menu_info_parcours.html:225 templates/menu_names.html:364
+#: templates/menu_info_parcours.html:232 templates/menu_names.html:364
 #: templates/menu_stats.html:411
 msgid "Opacité du fond"
 msgstr "Opacité du fond"
@@ -22914,7 +22952,7 @@ msgstr ""
 "devient le liseré des lettres. La planche de fin de journée garde son "
 "effet de nuit."
 
-#: templates/menu_cards_parcours.html:242 templates/menu_info_parcours.html:249
+#: templates/menu_cards_parcours.html:242 templates/menu_info_parcours.html:256
 msgid "Tout réinitialiser"
 msgstr "Tout réinitialiser"
 
@@ -22967,7 +23005,7 @@ msgstr ""
 " fois) :"
 
 #: templates/menu_data.html:189 templates/menu_data.html:358
-#: templates/menu_data_parcours.html:402 templates/menu_data_parcours.html:474
+#: templates/menu_data_parcours.html:406 templates/menu_data_parcours.html:478
 msgid "Préparation du favori…"
 msgstr "Préparation du favori…"
 
@@ -22984,16 +23022,16 @@ msgid "Importer des fichiers à la place"
 msgstr "Importer des fichiers à la place"
 
 #: templates/menu_data.html:202 templates/menu_data.html:371
-#: templates/menu_data_parcours.html:396 templates/menu_data_parcours.html:468
+#: templates/menu_data_parcours.html:400 templates/menu_data_parcours.html:472
 msgid "Ouvrez"
 msgstr "Ouvrez"
 
-#: templates/menu_data.html:203 templates/menu_data_parcours.html:397
+#: templates/menu_data.html:203 templates/menu_data_parcours.html:401
 msgid "vos logs Adventure Lab"
 msgstr "vos logs Adventure Lab"
 
 #: templates/menu_data.html:203 templates/menu_data.html:372
-#: templates/menu_data_parcours.html:397 templates/menu_data_parcours.html:469
+#: templates/menu_data_parcours.html:401 templates/menu_data_parcours.html:473
 msgid ", connectez-vous, puis cliquez ce favori."
 msgstr ", connectez-vous, puis cliquez ce favori."
 
@@ -23430,7 +23468,7 @@ msgstr "La voiture reste choisie pour les longs trajets."
 msgid "Export de parcours à importer"
 msgstr "Export de parcours à importer"
 
-#: templates/menu_data_parcours.html:116 templates/menu_data_parcours.html:502
+#: templates/menu_data_parcours.html:116 templates/menu_data_parcours.html:506
 #: templates/menu_informations.html:95
 msgid "Étapes"
 msgstr "Étapes"
@@ -23673,33 +23711,37 @@ msgstr ""
 "Lumière dorée au lever et au coucher du soleil, puis nuit à la lampe. En "
 "vue 3D, elle règle l'éclairage selon l'heure."
 
-#: templates/menu_data_parcours.html:350
+#: templates/menu_data_parcours.html:351
+msgid "Parapluie quand il pleut"
+msgstr "Parapluie quand il pleut"
+
+#: templates/menu_data_parcours.html:354
 msgid "Voir un passage"
 msgstr "Voir un passage"
 
-#: templates/menu_data_parcours.html:374
-msgid ""
-"Le favori « MyGCFlow — Lab Caches » relit votre historique sur "
-"labs.geocaching.com et n'envoie que les étapes trouvées aux dates de ce "
-"parcours. Elles rejoignent vos Lab Caches : rien n'est retiré."
-msgstr ""
-"Le favori « MyGCFlow — Lab Caches » relit votre historique sur "
-"labs.geocaching.com et n'envoie que les étapes trouvées aux dates de ce "
-"parcours. Elles rejoignent vos Lab Caches : rien n'est retiré."
-
 #: templates/menu_data_parcours.html:378
 msgid ""
+"Le favori « MyGCFlow — Lab Caches » relit votre historique sur "
+"labs.geocaching.com et n'envoie que les étapes trouvées aux dates de ce "
+"parcours. Elles rejoignent vos Lab Caches : rien n'est retiré."
+msgstr ""
+"Le favori « MyGCFlow — Lab Caches » relit votre historique sur "
+"labs.geocaching.com et n'envoie que les étapes trouvées aux dates de ce "
+"parcours. Elles rejoignent vos Lab Caches : rien n'est retiré."
+
+#: templates/menu_data_parcours.html:382
+msgid ""
 "Ce parcours n'affiche pas les Labs : cochez « Inclure mes étapes "
 "Adventure Lab » en modifiant le parcours."
 msgstr ""
 "Ce parcours n'affiche pas les Labs : cochez « Inclure mes étapes "
 "Adventure Lab » en modifiant le parcours."
 
-#: templates/menu_data_parcours.html:383
+#: templates/menu_data_parcours.html:387
 msgid "Placer les étapes sur la carte (service lab2gpx)"
 msgstr "Placer les étapes sur la carte (service lab2gpx)"
 
-#: templates/menu_data_parcours.html:386
+#: templates/menu_data_parcours.html:390
 msgid ""
 "Sans position, une étape Lab n'entre pas dans le parcours. Le service "
 "public lab2gpx la donne à partir de l'identifiant de l'Adventure — aucun "
@@ -23709,11 +23751,11 @@ msgstr ""
 "public lab2gpx la donne à partir de l'identifiant de l'Adventure — aucun "
 "identifiant de compte n'est transmis."
 
-#: templates/menu_data_parcours.html:390 templates/menu_data_parcours.html:462
+#: templates/menu_data_parcours.html:394 templates/menu_data_parcours.html:466
 msgid "Préparer la collecte"
 msgstr "Préparer la collecte"
 
-#: templates/menu_data_parcours.html:400
+#: templates/menu_data_parcours.html:404
 msgid ""
 "Pas encore installé, ou installé avant cette version ? Glissez-le dans la"
 " barre de favoris de votre navigateur :"
@@ -23721,15 +23763,15 @@ msgstr ""
 "Pas encore installé, ou installé avant cette version ? Glissez-le dans la"
 " barre de favoris de votre navigateur :"
 
-#: templates/menu_data_parcours.html:406 templates/menu_data_parcours.html:478
+#: templates/menu_data_parcours.html:410 templates/menu_data_parcours.html:482
 msgid "Annuler la demande"
 msgstr "Annuler la demande"
 
-#: templates/menu_data_parcours.html:424
+#: templates/menu_data_parcours.html:428
 msgid "Placer avec lab2gpx"
 msgstr "Placer avec lab2gpx"
 
-#: templates/menu_data_parcours.html:439
+#: templates/menu_data_parcours.html:443
 msgid ""
 "Le favori « MyGCFlow — Mes logs » relit sur geocaching.com les caches de "
 "ce parcours, et elles seules : points favoris donnés, coordonnées "
@@ -23739,19 +23781,19 @@ msgstr ""
 "ce parcours, et elles seules : points favoris donnés, coordonnées "
 "corrigées, fiches des DNF. Rien n'est importé avant votre validation."
 
-#: templates/menu_data_parcours.html:446
+#: templates/menu_data_parcours.html:450
 msgid "Caches jamais relues"
 msgstr "Caches jamais relues"
 
-#: templates/menu_data_parcours.html:450 templates/menu_trail.html:52
+#: templates/menu_data_parcours.html:454 templates/menu_trail.html:52
 msgid "Toutes les caches"
 msgstr "Toutes les caches"
 
-#: templates/menu_data_parcours.html:455
+#: templates/menu_data_parcours.html:459
 msgid "Récupérer aussi les photos de mes logs"
 msgstr "Récupérer aussi les photos de mes logs"
 
-#: templates/menu_data_parcours.html:458
+#: templates/menu_data_parcours.html:462
 msgid ""
 "Sans heure ni position (geocaching.com les retire) : chaque photo rejoint"
 " l'étape de sa cache. Téléchargées après la validation de l'import."
@@ -23759,7 +23801,7 @@ msgstr ""
 "Sans heure ni position (geocaching.com les retire) : chaque photo rejoint"
 " l'étape de sa cache. Téléchargées après la validation de l'import."
 
-#: templates/menu_data_parcours.html:472
+#: templates/menu_data_parcours.html:476
 msgid ""
 "Pas encore installé ? Glissez-le dans la barre de favoris de votre "
 "navigateur :"
@@ -23767,67 +23809,67 @@ msgstr ""
 "Pas encore installé ? Glissez-le dans la barre de favoris de votre "
 "navigateur :"
 
-#: templates/menu_data_parcours.html:483
+#: templates/menu_data_parcours.html:487
 msgid "Valider l'import"
 msgstr "Valider l'import"
 
-#: templates/menu_data_parcours.html:521
+#: templates/menu_data_parcours.html:525
 msgid "Annuler le dernier ajustement (Ctrl+Z)"
 msgstr "Annuler le dernier ajustement (Ctrl+Z)"
 
-#: templates/menu_data_parcours.html:525
+#: templates/menu_data_parcours.html:529
 msgid "Rétablir l’ajustement annulé (Ctrl+Y)"
 msgstr "Rétablir l’ajustement annulé (Ctrl+Y)"
 
-#: templates/menu_data_parcours.html:539
+#: templates/menu_data_parcours.html:543
 msgid ""
 "Astuce : un clic droit sur la carte pose un lieu ou une base à cet "
 "endroit."
 msgstr ""
 "Astuce : un clic droit sur la carte pose un lieu ou une base à cet "
 "endroit."
-
-#: templates/menu_data_parcours.html:547
-msgid ""
-"Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
-"carte l’ajoute à cet endroit."
-msgstr ""
-"Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
-"carte l’ajoute à cet endroit."
 
 #: templates/menu_data_parcours.html:551
 msgid ""
+"Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
+"carte l’ajoute à cet endroit."
+msgstr ""
+"Ajouter une géocache absente de la liste. Astuce : un clic droit sur la "
+"carte l’ajoute à cet endroit."
+
+#: templates/menu_data_parcours.html:555
+msgid ""
 "Ajouter un parking : la catégorie est déjà choisie, les parkings indiqués"
 " dans les fiches sont proposés"
 msgstr ""
 "Ajouter un parking : la catégorie est déjà choisie, les parkings indiqués"
 " dans les fiches sont proposés"
 
-#: templates/menu_data_parcours.html:561
+#: templates/menu_data_parcours.html:565
 msgid "Trajets courts du parcours"
 msgstr "Trajets courts du parcours"
 
-#: templates/menu_data_parcours.html:563
-msgid ""
-"Parcours à pied : les trajets courts se font à pied, la voiture pour les "
-"longs trajets"
-msgstr ""
-"Parcours à pied : les trajets courts se font à pied, la voiture pour les "
-"longs trajets"
-
 #: templates/menu_data_parcours.html:567
 msgid ""
+"Parcours à pied : les trajets courts se font à pied, la voiture pour les "
+"longs trajets"
+msgstr ""
+"Parcours à pied : les trajets courts se font à pied, la voiture pour les "
+"longs trajets"
+
+#: templates/menu_data_parcours.html:571
+msgid ""
 "Parcours à vélo : les trajets courts (jusqu’à 20 km) se font à vélo, la "
 "voiture au-delà"
 msgstr ""
 "Parcours à vélo : les trajets courts (jusqu’à 20 km) se font à vélo, la "
 "voiture au-delà"
 
-#: templates/menu_data_parcours.html:577
+#: templates/menu_data_parcours.html:581
 msgid "Autres actions"
 msgstr "Autres actions"
 
-#: templates/menu_data_parcours.html:590
+#: templates/menu_data_parcours.html:594
 msgid ""
 "Les trajets de moins de 500 m dans le mode habituel du parcours ne sont "
 "plus affichés"
@@ -23835,11 +23877,11 @@ msgstr ""
 "Les trajets de moins de 500 m dans le mode habituel du parcours ne sont "
 "plus affichés"
 
-#: templates/menu_data_parcours.html:591
+#: templates/menu_data_parcours.html:595
 msgid "Masquer les trajets courts"
 msgstr "Masquer les trajets courts"
 
-#: templates/menu_data_parcours.html:594
+#: templates/menu_data_parcours.html:598
 msgid ""
 "Sélectionner toutes les étapes affichées (Ctrl+clic ou Maj+clic : "
 "quelques-unes)"
@@ -23847,91 +23889,91 @@ msgstr ""
 "Sélectionner toutes les étapes affichées (Ctrl+clic ou Maj+clic : "
 "quelques-unes)"
 
-#: templates/menu_data_parcours.html:598
+#: templates/menu_data_parcours.html:602
 msgid "Exporter l’itinéraire en GPX (une route par journée)"
 msgstr "Exporter l’itinéraire en GPX (une route par journée)"
 
-#: templates/menu_data_parcours.html:599
+#: templates/menu_data_parcours.html:603
 msgid "Exporter GPX"
 msgstr "Exporter GPX"
 
-#: templates/menu_data_parcours.html:605
+#: templates/menu_data_parcours.html:609
 msgid "Réinitialiser les ajustements"
 msgstr "Réinitialiser les ajustements"
 
-#: templates/menu_data_parcours.html:612
+#: templates/menu_data_parcours.html:616
 msgid "Nom ou code GC…"
 msgstr "Nom ou code GC…"
 
-#: templates/menu_data_parcours.html:613
+#: templates/menu_data_parcours.html:617
 msgid "Rechercher une étape"
 msgstr "Rechercher une étape"
 
-#: templates/menu_data_parcours.html:615
+#: templates/menu_data_parcours.html:619
 msgid "Étapes à vérifier : heure déduite de la géographie seule"
 msgstr "Étapes à vérifier : heure déduite de la géographie seule"
 
-#: templates/menu_data_parcours.html:621
+#: templates/menu_data_parcours.html:625
 msgid "Cliquez sur la carte à l'endroit voulu (Échap pour annuler)."
 msgstr "Cliquez sur la carte à l'endroit voulu (Échap pour annuler)."
 
-#: templates/menu_data_parcours.html:631
+#: templates/menu_data_parcours.html:635
 msgid "Lieu (une étape de plus)"
 msgstr "Lieu (une étape de plus)"
 
-#: templates/menu_data_parcours.html:632
+#: templates/menu_data_parcours.html:636
 msgid "Base (départ et retour de la journée)"
 msgstr "Base (départ et retour de la journée)"
 
-#: templates/menu_data_parcours.html:633
+#: templates/menu_data_parcours.html:637
 msgid "Géocache trouvée (absente de la liste)"
 msgstr "Géocache trouvée (absente de la liste)"
 
-#: templates/menu_data_parcours.html:655 templates/menu_data_parcours.html:656
+#: templates/menu_data_parcours.html:659 templates/menu_data_parcours.html:660
 msgid "Belvédère, hôtel, restaurant…"
 msgstr "Belvédère, hôtel, restaurant…"
 
-#: templates/menu_data_parcours.html:657
+#: templates/menu_data_parcours.html:661
 msgid "Nom de la géocache"
 msgstr "Nom de la géocache"
 
-#: templates/menu_data_parcours.html:664
+#: templates/menu_data_parcours.html:668
 msgid "Heure (facultative)"
 msgstr "Heure (facultative)"
 
-#: templates/menu_data_parcours.html:668
+#: templates/menu_data_parcours.html:672
 msgid "Rôle de la base"
 msgstr "Rôle de la base"
 
-#: templates/menu_data_parcours.html:695
+#: templates/menu_data_parcours.html:699
 msgid "Parkings indiqués dans les fiches de la journée"
 msgstr "Parkings indiqués dans les fiches de la journée"
 
-#: templates/menu_data_parcours.html:707
+#: templates/menu_data_parcours.html:711
 msgid "Pointer l’endroit sur la carte"
 msgstr "Pointer l’endroit sur la carte"
 
-#: templates/menu_data_parcours.html:708
+#: templates/menu_data_parcours.html:712
 msgid "Pointer sur la carte"
 msgstr "Pointer sur la carte"
 
-#: templates/menu_data_parcours.html:724
+#: templates/menu_data_parcours.html:728
 msgid "Étapes sélectionnées"
 msgstr "Étapes sélectionnées"
 
-#: templates/menu_data_parcours.html:756
+#: templates/menu_data_parcours.html:760
 msgid "Coordonnées illisibles"
 msgstr "Coordonnées illisibles"
 
-#: templates/menu_data_parcours.html:760
+#: templates/menu_data_parcours.html:764
 msgid "Entre les caches de la boucle"
 msgstr "Entre les caches de la boucle"
 
-#: templates/menu_data_parcours.html:772
+#: templates/menu_data_parcours.html:776
 msgid "Retour à la voiture après la dernière cache"
 msgstr "Retour à la voiture après la dernière cache"
 
-#: templates/menu_data_parcours.html:777
+#: templates/menu_data_parcours.html:781
 msgid "Retirer l'association"
 msgstr "Retirer l'association"
 
@@ -24776,11 +24818,19 @@ msgstr "Points favoris reçus par la cache"
 msgid "Trouvailles de la cache"
 msgstr "Trouvailles de la cache"
 
-#: templates/menu_info_parcours.html:144
+#: templates/menu_info_parcours.html:142
+msgid "Météo à l'arrivée"
+msgstr "Météo à l'arrivée"
+
+#: templates/menu_info_parcours.html:146 templates/menu_trail_parcours.html:83
+msgid "La météo de ce parcours est désactivée : activez-la dans Données › Météo."
+msgstr "La météo de ce parcours est désactivée : activez-la dans Données › Météo."
+
+#: templates/menu_info_parcours.html:151
 msgid "Lieux et bases (nom seul)"
 msgstr "Lieux et bases (nom seul)"
 
-#: templates/menu_info_parcours.html:147
+#: templates/menu_info_parcours.html:154
 msgid ""
 "Un élément inconnu est simplement omis : les étapes Lab n'ont ni D/T ni "
 "propriétaire. Les points favoris reçus et les trouvailles de la cache "
@@ -24794,64 +24844,64 @@ msgstr ""
 "geocaching.com » (onglet Données). Les coordonnées corrigées ne sont "
 "marquées que lorsqu'elles sont connues."
 
-#: templates/menu_info_parcours.html:154
+#: templates/menu_info_parcours.html:161
 msgid "Aller à « Compléter depuis geocaching.com »"
 msgstr "Aller à « Compléter depuis geocaching.com »"
 
-#: templates/menu_info_parcours.html:159
+#: templates/menu_info_parcours.html:166
 msgid "Aucun élément coché : la fiche ne s'affiche nulle part."
 msgstr "Aucun élément coché : la fiche ne s'affiche nulle part."
 
-#: templates/menu_info_parcours.html:165
+#: templates/menu_info_parcours.html:172
 msgid "Design"
 msgstr "Design"
 
-#: templates/menu_info_parcours.html:168
+#: templates/menu_info_parcours.html:175
 msgid "Design de la fiche"
 msgstr "Design de la fiche"
 
-#: templates/menu_info_parcours.html:170
+#: templates/menu_info_parcours.html:177
 msgid "Étiquette"
 msgstr "Étiquette"
 
-#: templates/menu_info_parcours.html:194 templates/menu_names.html:79
+#: templates/menu_info_parcours.html:201 templates/menu_names.html:79
 #: templates/menu_stats.html:424
 msgid "Taille du texte"
 msgstr "Taille du texte"
 
-#: templates/menu_info_parcours.html:197 templates/menu_names.html:82
+#: templates/menu_info_parcours.html:204 templates/menu_names.html:82
 #: templates/menu_points.html:133 templates/menu_points.html:198
 #: templates/menu_points.html:258 templates/menu_points.html:344
 #: templates/menu_points.html:485 templates/menu_points.html:535
-#: templates/menu_trail.html:111 templates/menu_trail_parcours.html:64
+#: templates/menu_trail.html:111 templates/menu_trail_parcours.html:65
 msgid "px"
 msgstr "px"
 
-#: templates/menu_info_parcours.html:201
+#: templates/menu_info_parcours.html:208
 msgid "Couleur d'accent"
 msgstr "Couleur d'accent"
 
-#: templates/menu_info_parcours.html:204
+#: templates/menu_info_parcours.html:211
 msgid "Celle de l'étape"
 msgstr "Celle de l'étape"
 
-#: templates/menu_info_parcours.html:205
+#: templates/menu_info_parcours.html:212
 msgid "Couleur fixe"
 msgstr "Couleur fixe"
 
-#: templates/menu_info_parcours.html:207
+#: templates/menu_info_parcours.html:214
 msgid "Couleur d'accent fixe"
 msgstr "Couleur d'accent fixe"
 
-#: templates/menu_info_parcours.html:221
+#: templates/menu_info_parcours.html:228
 msgid "Nom sur deux lignes"
 msgstr "Nom sur deux lignes"
 
-#: templates/menu_info_parcours.html:239 templates/stats_page.html:479
+#: templates/menu_info_parcours.html:246 templates/stats_page.html:479
 msgid "Par défaut"
 msgstr "Par défaut"
 
-#: templates/menu_info_parcours.html:244
+#: templates/menu_info_parcours.html:251
 msgid ""
 "Les vignettes montrent une fiche d'exemple avec vos réglages. Bandeau : "
 "le fond prend la couleur d'accent, le texte s'y adapte. Texte seul : le "
@@ -25044,7 +25094,7 @@ msgid "Taille (px)"
 msgstr "Taille (px)"
 
 #: templates/menu_informations.html:187 templates/menu_trail.html:108
-#: templates/menu_trail_parcours.html:61
+#: templates/menu_trail_parcours.html:62
 msgid "Épaisseur"
 msgstr "Épaisseur"
 
@@ -25084,7 +25134,7 @@ msgstr "Bordure (px)"
 msgid "Style de bordure"
 msgstr "Style de bordure"
 
-#: templates/menu_informations.html:245 templates/menu_trail_parcours.html:118
+#: templates/menu_informations.html:245 templates/menu_trail_parcours.html:128
 msgid "Pleine"
 msgstr "Pleine"
 
@@ -25093,7 +25143,7 @@ msgid "Tirets"
 msgstr "Tirets"
 
 #: templates/menu_informations.html:247 templates/menu_trail.html:79
-#: templates/menu_trail_parcours.html:117
+#: templates/menu_trail_parcours.html:127
 msgid "Pointillés"
 msgstr "Pointillés"
 
@@ -25159,7 +25209,7 @@ msgstr "Gauche (px)"
 
 #: templates/menu_informations.html:397 templates/menu_names.html:331
 #: templates/menu_style.html:180 templates/menu_trail.html:114
-#: templates/menu_trail_parcours.html:68 templates/menu_zones.html:139
+#: templates/menu_trail_parcours.html:69 templates/menu_zones.html:139
 msgid "Opacité"
 msgstr "Opacité"
 
@@ -26465,7 +26515,7 @@ msgstr "Étapes Lab"
 msgid "Bases"
 msgstr "Bases"
 
-#: templates/menu_points.html:399 templates/menu_trail_parcours.html:103
+#: templates/menu_points.html:399 templates/menu_trail_parcours.html:113
 msgid "Couleurs par défaut"
 msgstr "Couleurs par défaut"
 
@@ -27424,10 +27474,18 @@ msgid "L'altitude le long des trajets à pied et à vélo ; la tête suit la lec
 msgstr "L'altitude le long des trajets à pied et à vélo ; la tête suit la lecture."
 
 #: templates/menu_stats.html:492
+msgid ""
+"La température au fil du parcours ; la tête suit la lecture. Demande la "
+"météo (onglet Données)."
+msgstr ""
+"La température au fil du parcours ; la tête suit la lecture. Demande la "
+"météo (onglet Données)."
+
+#: templates/menu_stats.html:493
 msgid "Profil + dénivelé"
 msgstr "Profil + dénivelé"
 
-#: templates/menu_stats.html:492
+#: templates/menu_stats.html:493
 msgid ""
 "Le profil d'altitude, avec dénivelés, point culminant et altitude "
 "actuelle."
@@ -27435,275 +27493,275 @@ msgstr ""
 "Le profil d'altitude, avec dénivelés, point culminant et altitude "
 "actuelle."
 
-#: templates/menu_stats.html:494
+#: templates/menu_stats.html:495
 msgid "Ensembles de deux panneaux"
 msgstr "Ensembles de deux panneaux"
 
-#: templates/menu_stats.html:495
+#: templates/menu_stats.html:496
 msgid "Types + tailles"
 msgstr "Types + tailles"
 
-#: templates/menu_stats.html:495
+#: templates/menu_stats.html:496
 msgid "Types de caches et tailles, en deux histogrammes."
 msgstr "Types de caches et tailles, en deux histogrammes."
 
-#: templates/menu_stats.html:496
+#: templates/menu_stats.html:497
 msgid "Difficulté + terrain"
 msgstr "Difficulté + terrain"
 
-#: templates/menu_stats.html:496
+#: templates/menu_stats.html:497
 msgid "Difficultés et terrains, de 1 à 5."
 msgstr "Difficultés et terrains, de 1 à 5."
 
-#: templates/menu_stats.html:497
+#: templates/menu_stats.html:498
 msgid "Chiffres clés + progression"
 msgstr "Chiffres clés + progression"
 
-#: templates/menu_stats.html:497
+#: templates/menu_stats.html:498
 msgid "Chiffres clés et courbe des trouvailles cumulées."
 msgstr "Chiffres clés et courbe des trouvailles cumulées."
 
-#: templates/menu_stats.html:498
+#: templates/menu_stats.html:499
 msgid "Âge des caches"
 msgstr "Âge des caches"
 
-#: templates/menu_stats.html:498
+#: templates/menu_stats.html:499
 msgid "Âge des caches à la trouvaille, et la plus ancienne trouvée."
 msgstr "Âge des caches à la trouvaille, et la plus ancienne trouvée."
 
-#: templates/menu_stats.html:499
+#: templates/menu_stats.html:500
 msgid "Chiffres + activité"
 msgstr "Chiffres + activité"
 
-#: templates/menu_stats.html:499
+#: templates/menu_stats.html:500
 msgid "Actives, posées, archivées, et la courbe des actives."
 msgstr "Actives, posées, archivées, et la courbe des actives."
 
-#: templates/menu_stats.html:500
+#: templates/menu_stats.html:501
 msgid "Pays + départements"
 msgstr "Pays + départements"
 
-#: templates/menu_stats.html:500
+#: templates/menu_stats.html:501
 msgid "Répartition par pays et par département."
 msgstr "Répartition par pays et par département."
 
-#: templates/menu_stats.html:501
+#: templates/menu_stats.html:502
 msgid "Poses + archivages par année"
 msgstr "Poses + archivages par année"
 
-#: templates/menu_stats.html:501
+#: templates/menu_stats.html:502
 msgid "Les poses et les archivages, année par année."
 msgstr "Les poses et les archivages, année par année."
 
-#: templates/menu_stats.html:503
+#: templates/menu_stats.html:504
 msgid "Grilles"
 msgstr "Grilles"
 
-#: templates/menu_stats.html:504
+#: templates/menu_stats.html:505
 msgid "Les 81 combinaisons difficulté/terrain."
 msgstr "Les 81 combinaisons difficulté/terrain."
 
-#: templates/menu_stats.html:505
+#: templates/menu_stats.html:506
 msgid "Un mois de publication par case, depuis mai 2000."
 msgstr "Un mois de publication par case, depuis mai 2000."
 
-#: templates/menu_stats.html:506
+#: templates/menu_stats.html:507
 msgid "Un mois de trouvaille par case, une ligne par année."
 msgstr "Un mois de trouvaille par case, une ligne par année."
 
-#: templates/menu_stats.html:507
+#: templates/menu_stats.html:508
 msgid "Chaque jour de l'année, 29 février compris."
 msgstr "Chaque jour de l'année, 29 février compris."
 
-#: templates/menu_stats.html:508
+#: templates/menu_stats.html:509
 msgid "Une année jour par jour, façon contributions GitHub."
 msgstr "Une année jour par jour, façon contributions GitHub."
 
-#: templates/menu_stats.html:510
+#: templates/menu_stats.html:511
 msgid "Chiffres et courbes"
 msgstr "Chiffres et courbes"
 
-#: templates/menu_stats.html:511
+#: templates/menu_stats.html:512
 msgid "Jours de trouvaille, record, plus longue série…"
 msgstr "Jours de trouvaille, record, plus longue série…"
 
-#: templates/menu_stats.html:511
+#: templates/menu_stats.html:512
 msgid "Actives, posées, archivées, pic, doyenne, record de poses…"
 msgstr "Actives, posées, archivées, pic, doyenne, record de poses…"
 
-#: templates/menu_stats.html:512
+#: templates/menu_stats.html:513
 msgid "Points extrêmes"
 msgstr "Points extrêmes"
 
-#: templates/menu_stats.html:512
+#: templates/menu_stats.html:513
 msgid "Vos trouvailles les plus au nord, au sud, à l'est et à l'ouest."
 msgstr "Vos trouvailles les plus au nord, au sud, à l'est et à l'ouest."
 
-#: templates/menu_stats.html:513
+#: templates/menu_stats.html:514
 msgid "Trouvailles cumulées au fil du temps, avec les paliers."
 msgstr "Trouvailles cumulées au fil du temps, avec les paliers."
 
-#: templates/menu_stats.html:514
+#: templates/menu_stats.html:515
 msgid "Nombre de caches actives au fil du temps."
 msgstr "Nombre de caches actives au fil du temps."
 
-#: templates/menu_stats.html:515
+#: templates/menu_stats.html:516
 msgid "Courbe des poses cumulées"
 msgstr "Courbe des poses cumulées"
 
-#: templates/menu_stats.html:515
+#: templates/menu_stats.html:516
 msgid "Caches posées, cumulées au fil du temps."
 msgstr "Caches posées, cumulées au fil du temps."
 
-#: templates/menu_stats.html:516
+#: templates/menu_stats.html:517
 msgid "Courbe des archivages cumulés"
 msgstr "Courbe des archivages cumulés"
 
-#: templates/menu_stats.html:516
+#: templates/menu_stats.html:517
 msgid "Caches archivées, cumulées au fil du temps."
 msgstr "Caches archivées, cumulées au fil du temps."
 
-#: templates/menu_stats.html:518
+#: templates/menu_stats.html:519
 msgid "Caractéristiques des caches"
 msgstr "Caractéristiques des caches"
 
-#: templates/menu_stats.html:519
+#: templates/menu_stats.html:520
 msgid "Une barre par type, aux couleurs de la carte."
 msgstr "Une barre par type, aux couleurs de la carte."
 
-#: templates/menu_stats.html:520
+#: templates/menu_stats.html:521
 msgid "Anneau des types"
 msgstr "Anneau des types"
 
-#: templates/menu_stats.html:520
+#: templates/menu_stats.html:521
 msgid "La part de chaque type."
 msgstr "La part de chaque type."
 
-#: templates/menu_stats.html:521
+#: templates/menu_stats.html:522
 msgid "Du micro au grand."
 msgstr "Du micro au grand."
 
-#: templates/menu_stats.html:522
+#: templates/menu_stats.html:523
 msgid "Anneau des tailles"
 msgstr "Anneau des tailles"
 
-#: templates/menu_stats.html:522
+#: templates/menu_stats.html:523
 msgid "La part de chaque taille."
 msgstr "La part de chaque taille."
 
-#: templates/menu_stats.html:523 templates/menu_stats.html:524
+#: templates/menu_stats.html:524 templates/menu_stats.html:525
 msgid "De 1 à 5, par demi-point."
 msgstr "De 1 à 5, par demi-point."
 
-#: templates/menu_stats.html:525
+#: templates/menu_stats.html:526
 msgid "Les attributs les plus fréquents."
 msgstr "Les attributs les plus fréquents."
 
-#: templates/menu_stats.html:526
+#: templates/menu_stats.html:527
 msgid "Anneau des attributs"
 msgstr "Anneau des attributs"
 
-#: templates/menu_stats.html:526
+#: templates/menu_stats.html:527
 msgid "La part des attributs les plus fréquents."
 msgstr "La part des attributs les plus fréquents."
 
-#: templates/menu_stats.html:527
+#: templates/menu_stats.html:528
 msgid "Écart entre la publication et la trouvaille."
 msgstr "Écart entre la publication et la trouvaille."
 
-#: templates/menu_stats.html:528
+#: templates/menu_stats.html:529
 msgid "Caches actives et archivées."
 msgstr "Caches actives et archivées."
 
-#: templates/menu_stats.html:529
+#: templates/menu_stats.html:530
 msgid "Anneau du statut"
 msgstr "Anneau du statut"
 
-#: templates/menu_stats.html:529
+#: templates/menu_stats.html:530
 msgid "La part des actives et des archivées."
 msgstr "La part des actives et des archivées."
 
-#: templates/menu_stats.html:530
+#: templates/menu_stats.html:531
 msgid "De la pose à l'archivage, par tranche."
 msgstr "De la pose à l'archivage, par tranche."
 
-#: templates/menu_stats.html:532
+#: templates/menu_stats.html:533
 msgid "Lieux et propriétaires"
 msgstr "Lieux et propriétaires"
 
-#: templates/menu_stats.html:533
+#: templates/menu_stats.html:534
 msgid "Une barre par pays."
 msgstr "Une barre par pays."
 
-#: templates/menu_stats.html:534
+#: templates/menu_stats.html:535
 msgid "Anneau des pays"
 msgstr "Anneau des pays"
 
-#: templates/menu_stats.html:534
+#: templates/menu_stats.html:535
 msgid "La part de chaque pays."
 msgstr "La part de chaque pays."
 
-#: templates/menu_stats.html:535
+#: templates/menu_stats.html:536
 msgid "Course des pays"
 msgstr "Course des pays"
 
-#: templates/menu_stats.html:535
+#: templates/menu_stats.html:536
 msgid "Les pays se doublent au fil des trouvailles."
 msgstr "Les pays se doublent au fil des trouvailles."
 
-#: templates/menu_stats.html:536
+#: templates/menu_stats.html:537
 msgid "Une barre par région."
 msgstr "Une barre par région."
 
-#: templates/menu_stats.html:537
+#: templates/menu_stats.html:538
 msgid "Une barre par département."
 msgstr "Une barre par département."
 
-#: templates/menu_stats.html:538
+#: templates/menu_stats.html:539
 msgid "Anneau des départements"
 msgstr "Anneau des départements"
 
-#: templates/menu_stats.html:538
+#: templates/menu_stats.html:539
 msgid "La part de chaque département."
 msgstr "La part de chaque département."
 
-#: templates/menu_stats.html:539
+#: templates/menu_stats.html:540
 msgid "Les propriétaires dont vous avez trouvé le plus de caches."
 msgstr "Les propriétaires dont vous avez trouvé le plus de caches."
 
-#: templates/menu_stats.html:539
+#: templates/menu_stats.html:540
 msgid "Les poseurs qui ont le plus de caches."
 msgstr "Les poseurs qui ont le plus de caches."
 
-#: templates/menu_stats.html:540
+#: templates/menu_stats.html:541
 msgid "Anneau des propriétaires"
 msgstr "Anneau des propriétaires"
 
-#: templates/menu_stats.html:540
+#: templates/menu_stats.html:541
 msgid "La part des propriétaires les plus trouvés."
 msgstr "La part des propriétaires les plus trouvés."
 
-#: templates/menu_stats.html:540
+#: templates/menu_stats.html:541
 msgid "La part des poseurs dans les caches."
 msgstr "La part des poseurs dans les caches."
 
-#: templates/menu_stats.html:541
+#: templates/menu_stats.html:542
 msgid "Course des poseurs"
 msgstr "Course des poseurs"
 
-#: templates/menu_stats.html:541
+#: templates/menu_stats.html:542
 msgid "Les poseurs se doublent au fil des caches posées."
 msgstr "Les poseurs se doublent au fil des caches posées."
 
-#: templates/menu_stats.html:543
+#: templates/menu_stats.html:544
 msgid "Mes poses : trouvailles reçues"
 msgstr "Mes poses : trouvailles reçues"
 
-#: templates/menu_stats.html:544
+#: templates/menu_stats.html:545
 msgid "Chiffres + progression"
 msgstr "Chiffres + progression"
 
-#: templates/menu_stats.html:544
+#: templates/menu_stats.html:545
 msgid ""
 "Trouvailles et favoris reçus, trouveurs, et la courbe des trouvailles "
 "reçues."
@@ -27711,71 +27769,71 @@ msgstr ""
 "Trouvailles et favoris reçus, trouveurs, et la courbe des trouvailles "
 "reçues."
 
-#: templates/menu_stats.html:545
+#: templates/menu_stats.html:546
 msgid "Course des caches"
 msgstr "Course des caches"
 
-#: templates/menu_stats.html:545
+#: templates/menu_stats.html:546
 msgid "Vos caches se doublent au fil des trouvailles reçues."
 msgstr "Vos caches se doublent au fil des trouvailles reçues."
 
-#: templates/menu_stats.html:547
+#: templates/menu_stats.html:548
 msgid "Une barre par cache, triée par trouvailles reçues."
 msgstr "Une barre par cache, triée par trouvailles reçues."
 
-#: templates/menu_stats.html:548
+#: templates/menu_stats.html:549
 msgid "Anneau des caches"
 msgstr "Anneau des caches"
 
-#: templates/menu_stats.html:548
+#: templates/menu_stats.html:549
 msgid "La part de chaque cache dans les trouvailles reçues."
 msgstr "La part de chaque cache dans les trouvailles reçues."
 
-#: templates/menu_stats.html:549
+#: templates/menu_stats.html:550
 msgid "Anneau des trouveurs"
 msgstr "Anneau des trouveurs"
 
-#: templates/menu_stats.html:549
+#: templates/menu_stats.html:550
 msgid "La part des joueurs qui vous ont le plus rendu visite."
 msgstr "La part des joueurs qui vous ont le plus rendu visite."
 
-#: templates/menu_stats.html:552
+#: templates/menu_stats.html:553
 msgid "Chiffres + progression des DNF reçus"
 msgstr "Chiffres + progression des DNF reçus"
 
-#: templates/menu_stats.html:552
+#: templates/menu_stats.html:553
 msgid "DNF reçus, chercheurs distincts, caches en échec, et la courbe des DNF."
 msgstr "DNF reçus, chercheurs distincts, caches en échec, et la courbe des DNF."
 
-#: templates/menu_stats.html:553
+#: templates/menu_stats.html:554
 msgid "Course des caches en échec"
 msgstr "Course des caches en échec"
 
-#: templates/menu_stats.html:553
+#: templates/menu_stats.html:554
 msgid "Les caches qui résistent le plus aux visiteurs."
 msgstr "Les caches qui résistent le plus aux visiteurs."
 
-#: templates/menu_stats.html:556
+#: templates/menu_stats.html:557
 msgid "Chiffres + favoris cumulés"
 msgstr "Chiffres + favoris cumulés"
 
-#: templates/menu_stats.html:556
+#: templates/menu_stats.html:557
 msgid "Favoris reçus, joueurs, caches favorisées, et la courbe des favoris."
 msgstr "Favoris reçus, joueurs, caches favorisées, et la courbe des favoris."
 
-#: templates/menu_stats.html:557
+#: templates/menu_stats.html:558
 msgid "Anneau des favoris"
 msgstr "Anneau des favoris"
 
-#: templates/menu_stats.html:557
+#: templates/menu_stats.html:558
 msgid "La part de chaque cache dans les favoris reçus."
 msgstr "La part de chaque cache dans les favoris reçus."
 
-#: templates/menu_stats.html:560
+#: templates/menu_stats.html:561
 msgid "Chiffres + progression des DNF"
 msgstr "Chiffres + progression des DNF"
 
-#: templates/menu_stats.html:560
+#: templates/menu_stats.html:561
 msgid ""
 "DNF, caches en échec, en cours, résolus, taux d'échec, et la courbe des "
 "DNF."
@@ -27783,103 +27841,103 @@ msgstr ""
 "DNF, caches en échec, en cours, résolus, taux d'échec, et la courbe des "
 "DNF."
 
-#: templates/menu_stats.html:561
+#: templates/menu_stats.html:562
 msgid "Les combinaisons difficulté/terrain où vous avez échoué."
 msgstr "Les combinaisons difficulté/terrain où vous avez échoué."
 
-#: templates/menu_stats.html:562
+#: templates/menu_stats.html:563
 msgid "Vos échecs selon la difficulté de la cache."
 msgstr "Vos échecs selon la difficulté de la cache."
 
-#: templates/menu_stats.html:563
+#: templates/menu_stats.html:564
 msgid "Une barre par type de cache."
 msgstr "Une barre par type de cache."
 
-#: templates/menu_stats.html:564
+#: templates/menu_stats.html:565
 msgid "Les caches qui vous résistent le plus."
 msgstr "Les caches qui vous résistent le plus."
 
-#: templates/menu_stats.html:565
+#: templates/menu_stats.html:566
 msgid "Vos échecs de chaque année."
 msgstr "Vos échecs de chaque année."
 
-#: templates/menu_stats.html:566
+#: templates/menu_stats.html:567
 msgid "Chaque jour de l'année où vous avez noté un DNF."
 msgstr "Chaque jour de l'année où vous avez noté un DNF."
 
-#: templates/menu_stats.html:569
+#: templates/menu_stats.html:570
 msgid "Chiffres + poses cumulées"
 msgstr "Chiffres + poses cumulées"
 
-#: templates/menu_stats.html:569
+#: templates/menu_stats.html:570
 msgid "Caches posées, actives, archivées, maintenances, et la courbe des poses."
 msgstr "Caches posées, actives, archivées, maintenances, et la courbe des poses."
 
-#: templates/menu_stats.html:570
+#: templates/menu_stats.html:571
 msgid "Anneau de mes caches"
 msgstr "Anneau de mes caches"
 
-#: templates/menu_stats.html:570
+#: templates/menu_stats.html:571
 msgid "La part de chaque type parmi vos caches posées."
 msgstr "La part de chaque type parmi vos caches posées."
 
-#: templates/menu_stats.html:571
+#: templates/menu_stats.html:572
 msgid "Actives, désactivées et archivées, au jour affiché."
 msgstr "Actives, désactivées et archivées, au jour affiché."
 
-#: templates/menu_stats.html:572
+#: templates/menu_stats.html:573
 msgid "Les combinaisons difficulté/terrain de vos caches."
 msgstr "Les combinaisons difficulté/terrain de vos caches."
 
-#: templates/menu_stats.html:573
+#: templates/menu_stats.html:574
 msgid "Tailles de mes caches"
 msgstr "Tailles de mes caches"
 
-#: templates/menu_stats.html:573
+#: templates/menu_stats.html:574
 msgid "Du micro au grand, parmi vos caches posées."
 msgstr "Du micro au grand, parmi vos caches posées."
 
-#: templates/menu_stats.html:574 templates/menu_stats.html:577
+#: templates/menu_stats.html:575 templates/menu_stats.html:578
 msgid "Les caches posées chaque année."
 msgstr "Les caches posées chaque année."
 
-#: templates/menu_stats.html:576
+#: templates/menu_stats.html:577
 msgid "Poses et archivages"
 msgstr "Poses et archivages"
 
-#: templates/menu_stats.html:578
+#: templates/menu_stats.html:579
 msgid "Les caches archivées chaque année."
 msgstr "Les caches archivées chaque année."
 
-#: templates/menu_stats.html:580
+#: templates/menu_stats.html:581
 msgid "Dates de trouvaille"
 msgstr "Dates de trouvaille"
 
-#: templates/menu_stats.html:581
+#: templates/menu_stats.html:582
 msgid "Les trouvailles de chaque année."
 msgstr "Les trouvailles de chaque année."
 
-#: templates/menu_stats.html:582
+#: templates/menu_stats.html:583
 msgid "De janvier à décembre, toutes années confondues."
 msgstr "De janvier à décembre, toutes années confondues."
 
-#: templates/menu_stats.html:583
+#: templates/menu_stats.html:584
 msgid "Du lundi au dimanche."
 msgstr "Du lundi au dimanche."
 
-#: templates/menu_stats.html:591
+#: templates/menu_stats.html:592
 msgid "Ajouter des statistiques"
 msgstr "Ajouter des statistiques"
 
-#: templates/menu_stats.html:598 templates/menu_stats.html:599
+#: templates/menu_stats.html:599 templates/menu_stats.html:600
 msgid "Rechercher une statistique"
 msgstr "Rechercher une statistique"
 
-#: templates/menu_stats.html:621
+#: templates/menu_stats.html:622
 msgid "2 panneaux"
 msgstr "2 panneaux"
 
-#: templates/menu_stats.html:634
+#: templates/menu_stats.html:635
 msgid "Aucune statistique ne correspond à cette recherche."
 msgstr "Aucune statistique ne correspond à cette recherche."
 
@@ -28460,31 +28518,43 @@ msgstr "Trait de la lecture"
 msgid "Par mode de transport"
 msgstr "Par mode de transport"
 
-#: templates/menu_trail_parcours.html:80
+#: templates/menu_trail_parcours.html:56
+msgid "Selon la température"
+msgstr "Selon la température"
+
+#: templates/menu_trail_parcours.html:82
+msgid ""
+"La même échelle pour tous les parcours : le trait prend la couleur de "
+"l'air du moment."
+msgstr ""
+"La même échelle pour tous les parcours : le trait prend la couleur de "
+"l'air du moment."
+
+#: templates/menu_trail_parcours.html:90
 msgid "Couleur du trait à pied"
 msgstr "Couleur du trait à pied"
 
-#: templates/menu_trail_parcours.html:84
+#: templates/menu_trail_parcours.html:94
 msgid "Couleur du trait à vélo"
 msgstr "Couleur du trait à vélo"
 
-#: templates/menu_trail_parcours.html:88
+#: templates/menu_trail_parcours.html:98
 msgid "Couleur du trait en voiture"
 msgstr "Couleur du trait en voiture"
 
-#: templates/menu_trail_parcours.html:92
+#: templates/menu_trail_parcours.html:102
 msgid "Couleur du trait en train"
 msgstr "Couleur du trait en train"
 
-#: templates/menu_trail_parcours.html:96
+#: templates/menu_trail_parcours.html:106
 msgid "Couleur du trait en ferry"
 msgstr "Couleur du trait en ferry"
 
-#: templates/menu_trail_parcours.html:100
+#: templates/menu_trail_parcours.html:110
 msgid "Couleur du trait en avion"
 msgstr "Couleur du trait en avion"
 
-#: templates/menu_trail_parcours.html:106
+#: templates/menu_trail_parcours.html:116
 msgid ""
 "Trait dessiné derrière le géocacheur pendant la lecture et dans la vidéo."
 " Le géocacheur en prend la couleur. Par journée : chaque journée, nuit "
@@ -28504,15 +28574,15 @@ msgstr ""
 "Le pointillé des trajets estimés se règle dans « Géocacheur et tracé », "
 "au-dessus."
 
-#: templates/menu_trail_parcours.html:112
+#: templates/menu_trail_parcours.html:122
 msgid "Ligne du plan"
 msgstr "Ligne du plan"
 
-#: templates/menu_trail_parcours.html:115
+#: templates/menu_trail_parcours.html:125
 msgid "Entre les étapes d'une journée"
 msgstr "Entre les étapes d'une journée"
 
-#: templates/menu_trail_parcours.html:121
+#: templates/menu_trail_parcours.html:131
 msgid ""
 "Plan affiché au repos : la ligne prend la couleur et l'épaisseur du "
 "trait, en plus transparent."

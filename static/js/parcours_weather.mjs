@@ -7,8 +7,8 @@
 // de l'utilisateur (par journée et moment) priment sur le relevé.
 //
 // Module pur (aucun DOM) : testé par node --test.
-import { AMBIENCES, sunPosition } from './parcours_ambience.mjs';
-import { headAt, stateAt } from './parcours_timeline.mjs';
+import { AMBIENCES, ambienceAt, sunPosition } from './parcours_ambience.mjs';
+import { headAt, legIndexAt, legTravelMode, reachedIndex, stateAt } from './parcours_timeline.mjs';
 
 export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
 export const WET_SKIES = Object.freeze(['drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
@@ -31,6 +31,7 @@ export function normalizeWeatherSettings(raw) {
         badge: WEATHER_BADGES.includes(o.badge) ? o.badge : WEATHER_BADGES[0],
         ambience: AMBIENCES.includes(o.ambience) ? o.ambience : 'normal',
         light: o.light !== false,
+        umbrella: o.umbrella !== false,
         fixes: o.fixes && typeof o.fixes === 'object' && !Array.isArray(o.fixes) ? o.fixes : {},
     };
 }
@@ -303,6 +304,88 @@ export function buildWeatherTrack(timeline, resolve, minQ = 10) {
         run.wind = span.length ? span.reduce((sum, wind) => sum + wind, 0) / span.length : 0;
     });
     return { temps, sun, runs: kept };
+}
+
+// Temps à l'arrivée de chaque étape : Map clé → { sky, temp, night }, sans
+// celles qui n'ont pas de relevé — fiche des caches.
+export function stopWeathers(timeline, resolve) {
+    const out = new Map();
+    for (const stop of timeline?.stops || []) {
+        if (!Number.isFinite(stop.arrivalMin)) continue;
+        const w = resolve(stop, timeline.days[stop.day]?.date, stop.arrivalMin);
+        if (!w || (!w.sky && !Number.isFinite(w.temp))) continue;
+        out.set(stop.key, { sky: w.sky, temp: Number.isFinite(w.temp) ? Math.round(w.temp) + 0 : null, night: !!w.night });
+    }
+    return out;
+}
+
+// Température d'un trajet (degré entier, moyenne du départ et de l'arrivée)
+// par rang de trajet ; null la nuit et sans relevé — couleur du trait.
+export function legTemperatures(timeline, resolve) {
+    const stops = timeline?.stops || [];
+    return (timeline?.legs || []).map((leg) => {
+        if (leg.night) return null;
+        const at = (stop, minutes) => (Number.isFinite(minutes)
+            ? resolve(stop, timeline.days[stop.day]?.date, minutes)?.temp : null);
+        const from = stops[leg.from];
+        const to = stops[leg.to];
+        const known = [at(from, from.arrivalMin + (from.visitMin ?? 0)), at(to, to.arrivalMin)].filter(Number.isFinite);
+        return known.length ? Math.round(known.reduce((sum, v) => sum + v, 0) / known.length) + 0 : null;
+    });
+}
+
+// Courbe des températures (panneau Stats) : une valeur par quantum, coupée la
+// nuit entre deux journées — l'heure y saute du soir au matin. Même forme que
+// le profil d'altitude : { points: [{ d (quantum), e (°C ou null) }], min,
+// max } ; min et max null sans aucun relevé.
+export function temperatureCurve(timeline, track) {
+    const points = (track?.temps || []).map((temp, q) => ({ d: q, e: temp }));
+    for (const leg of timeline?.legs || []) {
+        if (!leg.night) continue;
+        for (let q = Math.ceil(leg.startQ); q < leg.endQ && q < points.length; q++) points[q].e = null;
+    }
+    let min = Infinity;
+    let max = -Infinity;
+    for (const { e } of points) {
+        if (e === null) continue;
+        min = Math.min(min, e);
+        max = Math.max(max, e);
+    }
+    return {
+        points,
+        min: min === Infinity ? null : min,
+        max: max === -Infinity ? null : max,
+    };
+}
+
+// Position sur la courbe à `q` (Infinity : la fin) : `e` null la nuit, `curve`
+// la dernière température connue.
+export function temperatureAt(curve, q) {
+    const points = curve?.points || [];
+    if (!points.length) return null;
+    const i = Math.max(0, Math.min(points.length - 1, Math.floor(q)));
+    let k = i;
+    while (k > 0 && points[k].e === null) k--;
+    return { d: points[i].d, e: points[i].e, curve: points[k].e };
+}
+
+// Ouverture du parapluie du géocacheur à `qf`, de 0 à 1 : il pleut (ou neige)
+// et il est dehors — à une étape, à pied, à vélo ; pas en voiture, ni la nuit
+// entre deux journées. Il s'ouvre et se ferme en `fadeQ` quanta.
+export function umbrellaAt(track, timeline, qf, fadeQ = 4) {
+    const wet = ambienceAt(track, qf, fadeQ)
+        .reduce((sum, { sky, weight }) => sum + (WET_SKIES.includes(sky) ? weight : 0), 0);
+    if (!(wet > 0) || !timeline) return 0;
+    const ramp = (from) => (fadeQ > 0 ? Math.min(1, Math.max(0, (qf - from) / fadeQ)) : 1);
+    const outside = (index) => ['walk', 'bike'].includes(legTravelMode(timeline, index));
+    const current = legIndexAt(timeline, qf);
+    let out = 1;
+    if (current >= 0) out = outside(current) ? 1 : 1 - ramp(timeline.legs[current].startQ);
+    else {
+        const reached = reachedIndex(timeline, qf);
+        if (reached > 0 && timeline.legs[reached - 1]?.to === reached && !outside(reached - 1)) out = ramp(timeline.stops[reached].q);
+    }
+    return Math.min(1, wet) * out;
 }
 
 // Pastille à `qf` : { sky, night, temp, mix, from } — `from` : le temps

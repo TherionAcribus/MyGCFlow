@@ -3,10 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather, localMinutes,
-    normalizeWeatherSettings, SKIES, slotOf, weatherAt, wetSky, withFix,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather, legTemperatures, localMinutes,
+    normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
+    weatherAt, wetSky, withFix,
 } from '../../static/js/parcours_weather.mjs';
-import { badgeLayout, drawSky, drawWeatherBadge } from '../../static/js/parcours_weather_draw.mjs';
+import { drawSky, temperatureText } from '../../static/js/parcours_sky_draw.mjs';
+import { badgeLayout, drawUmbrella, drawWeatherBadge } from '../../static/js/parcours_weather_draw.mjs';
 import { buildParcoursTimeline } from '../../static/js/parcours_timeline.mjs';
 
 const DATE = '2024-08-14';
@@ -95,7 +97,7 @@ test('corrections : par moment, avec ou sans relevé', () => {
     // Tout effacer ne laisse ni moment ni journée vide.
     assert.deepEqual(withFix(fixes, DATE, 'morning', { sky: null, temp: null }), {});
     assert.deepEqual(normalizeWeatherSettings({ enabled: 'oui', badge: 'milieu', fixes: [] }),
-        { enabled: false, badge: 'top_left', ambience: 'normal', light: true, fixes: {} });
+        { enabled: false, badge: 'top_left', ambience: 'normal', light: true, umbrella: true, fixes: {} });
 });
 
 // Deux journées de trois étapes, de 9:00 à 17:00.
@@ -146,6 +148,56 @@ test('pastille : temps trop brefs absorbés, fondu, sans relevé rien', () => {
     assert.equal(badgeAt(null, 3), null);
 });
 
+test('étapes, trajets et courbe : températures à l’heure du passage', () => {
+    const timeline = timelineOf();
+    // 1° par heure : 9° à l'arrivée à 9:00.
+    const resolve = (_s, date, minutes) => (date === DATE ? { sky: 'clear', temp: minutes / 60, night: false, utc: 5 } : null);
+    const stops = stopWeathers(timeline, resolve);
+    assert.deepEqual([...stops], [
+        ['A0', { sky: 'clear', temp: 9, night: false }],
+        ['B0', { sky: 'clear', temp: 13, night: false }],
+        ['C0', { sky: 'clear', temp: 17, night: false }],
+    ]);
+    // Trajets : moyenne du départ et de l'arrivée ; nuit et sans relevé, rien.
+    assert.deepEqual(legTemperatures(timeline, resolve), [11, 15, null, null, null]);
+    assert.deepEqual(legTemperatures(timeline, () => ({ sky: 'snow', temp: -0.2 })).slice(0, 3), [0, 0, null]);
+    assert.ok(Object.is(legTemperatures(timeline, () => ({ temp: -0.2 }))[0], 0));
+
+    const curve = temperatureCurve(timeline, buildWeatherTrack(timeline, resolve, 5));
+    assert.ok(Math.abs(curve.min - 9) < 0.01, String(curve.min));
+    assert.ok(curve.max > 16.8 && curve.max < 17.5, String(curve.max));
+    const night = timeline.legs.find((leg) => leg.night);
+    const asleep = temperatureAt(curve, night.startQ + 2);
+    assert.equal(asleep.e, null);
+    assert.ok(asleep.curve > 16, 'la tête attend à la dernière température connue');
+    assert.equal(temperatureAt(curve, Infinity).d, curve.points.length - 1);
+    const none = temperatureCurve(timeline, buildWeatherTrack(timeline, () => null, 5));
+    assert.deepEqual([none.min, none.max], [null, null]);
+    assert.equal(temperatureAt(none, 10).curve, null);
+    assert.equal(temperatureAt(null, 10), null);
+});
+
+test('parapluie : sous la pluie, dehors ; fermé en voiture et la nuit', () => {
+    const timeline = timelineOf();
+    const rain = buildWeatherTrack(timeline, () => ({ sky: 'rain', temp: 10, night: false }), 5);
+    const dry = buildWeatherTrack(timeline, () => ({ sky: 'overcast', temp: 10, night: false }), 5);
+    const stop = timeline.stops[1];
+    const middle = (stop.q + stop.departQ) / 2;
+    assert.equal(umbrellaAt(rain, timeline, stop.departQ - 0.01, 1), 1);
+    assert.equal(umbrellaAt(dry, timeline, middle, 1), 0);
+    const [leg] = timeline.legs;
+    const during = (leg.startQ + leg.endQ) / 2;
+    const byMode = (forced) => ({ ...timeline, legs: timeline.legs.map((l, i) => (i === 0 ? { ...l, forced } : l)) });
+    assert.equal(umbrellaAt(rain, byMode('walk'), during, 1), 1);
+    assert.equal(umbrellaAt(rain, byMode('car'), during, 1), 0);
+    // Il se referme en montant en voiture, se rouvre en descendant.
+    assert.equal(umbrellaAt(rain, byMode('car'), leg.startQ + 1, 4), 0.75);
+    assert.equal(umbrellaAt(rain, byMode('car'), stop.q + 1, 4), 0.25);
+    const night = timeline.legs.find((l) => l.night);
+    assert.equal(umbrellaAt(rain, timeline, (night.startQ + night.endQ) / 2, 1), 0);
+    assert.equal(umbrellaAt(null, timeline, 3), 0);
+});
+
 test('dessin : chaque temps a une icône, la pastille garde sa largeur', () => {
     let painted = 0;
     const ctx = new Proxy({ globalAlpha: 1, measureText: (text) => ({ width: text.length * 10 }) }, {
@@ -164,6 +216,13 @@ test('dessin : chaque temps a une icône, la pastille garde sa largeur', () => {
     const badge = (temp) => ({ sky: 'rain', night: false, temp, mix: 1, from: null });
     assert.equal(badgeLayout(ctx, badge(9), look).w, badgeLayout(ctx, badge(-12), look).w);
     assert.ok(badgeLayout(ctx, badge(null), look).w < badgeLayout(ctx, badge(9), look).w);
+    assert.deepEqual([temperatureText(-3), temperatureText(0), temperatureText(null)], ['−3°', '0°', '']);
+    painted = 0;
+    drawUmbrella(ctx, 0, 0, { open: 0 });
+    assert.equal(painted, 0);
+    drawUmbrella(ctx, 0, 0, { open: 0.5, wind: 60 });
+    assert.ok(painted > 0);
+    ctx.globalAlpha = 1;
     drawWeatherBadge(ctx, badge(9), badgeLayout(ctx, badge(9), look), look, 0, 0);
     assert.equal(ctx.globalAlpha, 1);
 });

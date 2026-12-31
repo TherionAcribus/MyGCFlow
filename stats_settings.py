@@ -64,13 +64,14 @@ POSES_METRICS_BY_KIND = {
 # pensées pour des années de jeu (Jasmer, mois × année, calendrier, année
 # d'activité, années, mois, jours de la semaine), plus les journées du
 # voyage, l'heure des trouvailles, la distance par mode de déplacement et
-# le profil d'altitude (courbe `elevation`).
+# le profil d'altitude (courbe `elevation`), et la température (courbe
+# `temperature`, météo du parcours).
 # Liste propre (`parcours_panels`) ; source « DNF » : les DNF du parcours.
 PARCOURS_METRICS_BY_KIND = {
     "grid": ("dt",),
     "bar": ("trip_day", "hour", "travel_mode", "cache_type", "container", "difficulty", "terrain", "age", "country", "state", "attribute", "owner"),
     "donut": ("travel_mode", "cache_type", "container", "country", "state", "attribute", "owner"),
-    "line": ("cumulative", "elevation"),
+    "line": ("cumulative", "elevation", "temperature"),
     "counter": ("summary",),
 }
 PARCOURS_DNF_METRICS_BY_KIND = {

@@ -10,8 +10,8 @@ import { showToast, t } from './notifications.js';
 import { formatDay } from './parcours_labels.mjs';
 import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather,
-    normalizeWeatherSettings, SKIES, weatherAt, withFix,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather, legTemperatures,
+    normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt, weatherAt, withFix,
 } from './parcours_weather.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -20,6 +20,7 @@ const POINTS_PER_REQUEST = 400;
 const BADGE_MIN_S = 1;          // un temps plus bref à l'écran est absorbé
 const BADGE_FADE_S = 0.35;
 const AMBIENCE_FADE_S = 0.9;
+const UMBRELLA_FADE_S = 0.4;
 export const WEATHER_CREDIT_URL = 'https://open-meteo.com/';
 
 export function skyLabel(sky, night = false) {
@@ -90,6 +91,9 @@ export function createParcoursWeather(deps) {
     let trackMemo = { timeline: null, revision: -1, ms: 0, track: null };
     let summaryMemo = { timeline: null, revision: -1, days: new Map() };
     let listSignature = '';
+    // Lectures par étape, par trajet et courbe : refaites avec la chronologie
+    // ou la météo.
+    let readMemo = { timeline: null, revision: -1, ms: 0 };
     const openDays = new Set();
 
     const pointKey = (stop, date) => `${stop.lat.toFixed(4)},${stop.lon.toFixed(4)}|${date}`;
@@ -265,6 +269,63 @@ export function createParcoursWeather(deps) {
         return badgeAt(track(), qf, still ? 0 : (BADGE_FADE_S * 1000) / ms);
     }
 
+    // Valeur gardée tant que ni la chronologie, ni la météo, ni le rythme ne
+    // changent.
+    function memoized(name, make) {
+        const { timeline } = S();
+        const ms = quantumMs();
+        if (readMemo.timeline !== timeline || readMemo.revision !== revision || readMemo.ms !== ms) {
+            readMemo = { timeline, revision, ms };
+        }
+        if (!(name in readMemo)) readMemo[name] = make(timeline);
+        return readMemo[name];
+    }
+
+    // Temps à l'arrivée d'une étape ({ sky, temp, night }), null sans relevé.
+    function stopWeather(key) {
+        if (!settings.enabled) return null;
+        return memoized('stops', (timeline) => stopWeathers(timeline, resolve)).get(key) ?? null;
+    }
+
+    // Température d'un trajet, par rang ou par clé « départ>arrivée ».
+    function legTemp(leg) {
+        if (!settings.enabled) return null;
+        const temps = memoized('legs', (timeline) => legTemperatures(timeline, resolve));
+        if (typeof leg === 'number') return temps[leg] ?? null;
+        const ranks = memoized('ranks', (timeline) => new Map((timeline?.legs || [])
+            .map((l, i) => [`${timeline.stops[l.from].key}>${timeline.stops[l.to].key}`, i])));
+        return temps[ranks.get(leg)] ?? null;
+    }
+
+    // Température au degré à `qf`, celle de la pastille ; null sans relevé.
+    function tempAt(qf) {
+        return settings.enabled ? badgeAt(track(), qf, 0)?.temp ?? null : null;
+    }
+
+    // Courbe du panneau Stats : { curve, revision, status } — status :
+    // 'off', 'loading', 'error', 'empty' (rien à relever) ou 'ready'.
+    function temperatures() {
+        const { timeline } = S();
+        if (!timeline) return null;
+        if (!settings.enabled) return { curve: null, revision, status: 'off' };
+        const curve = memoized('curve', () => temperatureCurve(timeline, track()));
+        const status = curve.max !== null ? 'ready'
+            : request.state === 'error' ? 'error' : (missingPoints().length ? 'loading' : 'empty');
+        return { curve, revision, status };
+    }
+
+    // Parapluie à `qf` : { open, wind }, null fermé.
+    function umbrella(qf, { still = false } = {}) {
+        if (!settings.enabled || !settings.umbrella) return null;
+        const open = umbrellaAt(track(), S().timeline, qf, still ? 0 : (UMBRELLA_FADE_S * 1000) / quantumMs());
+        return open > 0 ? { open, wind: badgeRun(qf)?.wind || 0 } : null;
+    }
+
+    function badgeRun(qf) {
+        const { runs } = track();
+        return runs.findLast((run) => run.fromQ <= qf) || null;
+    }
+
     const quantumMs = () => (Number(S().msPerDay) > 0 ? Number(S().msPerDay) : 100);
 
     // Ambiance à peindre à `qf` : { layers, light, strength }, null quand il
@@ -417,6 +478,12 @@ export function createParcoursWeather(deps) {
         if (ambience) ambience.value = settings.ambience;
         const light = el('parcoursWeatherLight');
         if (light) light.checked = settings.light;
+        const umbrellaBox = el('parcoursWeatherUmbrella');
+        if (umbrellaBox) umbrellaBox.checked = settings.umbrella;
+        // Réglages de Style qui attendent une météo : dire où l'activer.
+        for (const hint of document.querySelectorAll('[data-weather-off-hint]')) {
+            hint.hidden = settings.enabled || contextId === null;
+        }
         const show = el('btnParcoursWeatherShow');
         if (show) show.hidden = showcase() === null;
         const status = el('parcoursWeatherStatus');
@@ -458,6 +525,9 @@ export function createParcoursWeather(deps) {
         el('parcoursWeatherLight')?.addEventListener('change', (event) => {
             if (contextId !== null) save({ ...settings, light: event.target.checked });
         });
+        el('parcoursWeatherUmbrella')?.addEventListener('change', (event) => {
+            if (contextId !== null) save({ ...settings, umbrella: event.target.checked });
+        });
         el('btnParcoursWeatherShow')?.addEventListener('click', () => {
             const q = showcase();
             if (q !== null) deps.playFrom(q);
@@ -471,7 +541,9 @@ export function createParcoursWeather(deps) {
     return {
         bind, setContext, ensure, render, badge, dayText, dayTextOf, credited,
         corner: () => settings.badge,
-        scene,
+        scene, umbrella, stopWeather, legTemp, tempAt, temperatures,
+        temperatureAt: (qf) => temperatureAt(temperatures()?.curve, qf),
+        revision: () => revision,
         // Heure équivalente du soleil pour l'éclairage 3D, null sans lumière.
         lightClock: (qf) => (settings.enabled && settings.light ? lightClockAt(track(), qf) : null),
         snapshot: () => ({

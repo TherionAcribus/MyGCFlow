@@ -1052,6 +1052,7 @@ export function defaultStatsPanelTitle(panel) {
         case 'hour': return pkg.t('Heures de trouvaille');
         case 'travel_mode': return pkg.t('Distance par mode de déplacement');
         case 'elevation': return pkg.t("Profil d'altitude");
+        case 'temperature': return pkg.t('Température');
         default: return '';
     }
 }
@@ -1626,13 +1627,13 @@ function panelUsesElevation(panel) {
         || (panel.kind === 'counter' && (panel.options.items || []).some(ELEVATION_TILES.has, ELEVATION_TILES));
 }
 
-// Bornes de l'axe des altitudes : l'étendue du profil, une marge de 10 %
-// (20 m d'écart au moins — un profil plat reste lisible), arrondie à 10 m.
-function elevationAxis(min, max) {
-    const range = Math.max(20, max - min);
-    const low = Math.floor((min - range * 0.1) / 10) * 10;
-    const high = Math.ceil((max + range * 0.1) / 10) * 10;
-    return { low, high: Math.max(high, low + 20) };
+// Bornes de l'axe d'un profil : son étendue, une marge de 10 %, arrondie à
+// `step` ; deux pas d'écart au moins — un profil plat reste lisible.
+function profileAxis(min, max, step) {
+    const range = Math.max(2 * step, max - min);
+    const low = Math.floor((min - range * 0.1) / step) * step;
+    const high = Math.ceil((max + range * 0.1) / step) * step;
+    return { low, high: Math.max(high, low + 2 * step) };
 }
 
 // Profil d'altitude (Parcours) : altitude en fonction de la distance des
@@ -1677,7 +1678,7 @@ function buildElevationView(panel, source) {
     }
     const at = source ? sampleElevationAt(profile, animating ? 0.6 : 1)
         : pkg.parcoursStatsElevationAt?.(date);
-    const axis = elevationAxis(profile.min, profile.max);
+    const axis = profileAxis(profile.min, profile.max, 10);
     const dayLabel = (day) => pkg.t('J${n}', { n: day + 1 });
     view.model = {
         empty: false,
@@ -1707,6 +1708,94 @@ function buildElevationView(panel, source) {
     view.footer.push(pkg.t('D+ ${up} · D− ${down}', { up: meterText(up), down: meterText(down) }));
     if (state.status === 'partial') view.footer.push(pkg.t('Altitudes incomplètes (hors ligne ?)'));
     return view;
+}
+
+// Température au degré, avec un vrai signe moins.
+function degreeText(value) {
+    return `${formatters().number(Math.round(value) + 0)}°`.replace('-', '−');
+}
+
+// Température du parcours au fil de la vidéo (météo, parcours_data.js ›
+// parcoursStatsTemperature) : même dessin que le profil d'altitude, l'axe
+// comptant en quanta comme la courbe des trouvailles.
+function buildTemperatureView(panel, source) {
+    const animating = !source && mode === 'animating';
+    const { number, percent, compact } = formatters();
+    const view = {
+        kind: 'line',
+        metric: 'temperature',
+        profile: true,
+        title: panel.show_title ? (panel.title || defaultStatsPanelTitle(panel)) : '',
+        fontFamily: resolveFontFamily(panel),
+        formatNumber: number,
+        formatPercent: percent,
+        formatCompact: compact,
+        showValues: panel.options.show_values,
+        showPercent: false,
+        showArea: panel.options.show_area,
+        footer: [],
+        highlight: null,
+        source: 'finds',
+    };
+    const date = animating && animation?.lastDate ? animation.lastDate : null;
+    const state = source ? sampleTemperatureState() : (isParcoursPage() ? pkg.parcoursStatsTemperature?.() : null);
+    if (state?.status !== 'ready') {
+        const messages = {
+            off: () => pkg.t('Météo désactivée (onglet Données)'),
+            loading: () => pkg.t('Lecture de la météo…'),
+            error: () => pkg.t('Service météo injoignable.'),
+            empty: () => pkg.t('Pas de relevé pour ces dates'),
+        };
+        view.model = { empty: true, message: state ? messages[state.status]() : pkg.t('Aucun parcours ouvert') };
+        view.counterDay = `temp:${state?.revision ?? 'none'}:${state?.status ?? ''}`;
+        return view;
+    }
+    const { curve } = state;
+    const at = source ? { ...curve.points[animating ? 40 : curve.points.length - 1], dayText: '' }
+        : pkg.parcoursStatsTemperatureAt?.(date);
+    const axis = profileAxis(curve.min, curve.max, 2);
+    const tripAxis = source ? null : pkg.parcoursStatsLineAxis?.();
+    const labels = tripAxis ? parcoursLineLabels(tripAxis) : { startLabel: '09:00', endLabel: '18:00', ticks: [] };
+    const headDay = at?.d ?? null;
+    view.model = {
+        empty: false,
+        points: curve.points,
+        legs: [{ start: 0, end: curve.points.length - 1 }],
+        breaks: [],
+        days: labels.ticks.map((tick) => ({ d: tick.day - tripAxis.firstDay, label: tick.label })),
+        km: curve.points.length - 1,
+        min: curve.min,
+        max: curve.max,
+        low: axis.low,
+        high: axis.high,
+        head: at ? { d: at.d, e: at.e, curve: at.curve ?? at.e } : null,
+        showHead: animating,
+        headDay,
+        shownHeadDay: headDay,
+    };
+    view.startLabel = labels.startLabel;
+    view.endLabel = labels.endLabel;
+    view.maxLabel = degreeText(curve.max);
+    view.minLabel = degreeText(curve.min);
+    view.headLabel = at && Number.isFinite(at.e) ? degreeText(at.e) : '';
+    view.counterDay = `temp:${state.revision}:${date ? dayNumberOfDate(date) : 'rest'}`;
+    if (at?.dayText) view.footer.push(at.dayText);
+    return view;
+}
+
+// Journée d'exemple de la vignette de la galerie : fraîche le matin, chaude
+// l'après-midi.
+let sampleTemperature = null;
+function sampleTemperatureState() {
+    if (!sampleTemperature) {
+        const points = Array.from({ length: 81 }, (_, i) => ({ d: i, e: 11 + 13 * Math.sin((i / 80) * 2.5) }));
+        const es = points.map((p) => p.e);
+        sampleTemperature = {
+            revision: 'sample', status: 'ready',
+            curve: { points, min: Math.min(...es), max: Math.max(...es) },
+        };
+    }
+    return sampleTemperature;
 }
 
 // Profil d'exemple de la vignette de la galerie : deux bosses, une coupure.
@@ -1750,6 +1839,7 @@ function sampleElevationAt(profile, f) {
 function buildView(panel, source = null) {
     if (isEvolutionPage()) return buildEvolutionView(panel, source);
     if (panel.kind === 'line' && panel.metric === 'elevation') return buildElevationView(panel, source);
+    if (panel.kind === 'line' && panel.metric === 'temperature') return buildTemperatureView(panel, source);
     const animating = !source && mode === 'animating';
     const S = panelState(panel);
     const metric = panel.metric;
@@ -2310,9 +2400,12 @@ function refreshAltText(node, panel, view, key) {
     } else if (view.profile) {
         if (!model.empty) {
             empty = false;
-            add(pkg.t('Profil de ${km} à pied ou à vélo, de ${min} à ${max}',
+            if (view.metric === 'temperature') {
+                add(pkg.t('Température de ${min} à ${max}', { min: degreeText(model.min), max: degreeText(model.max) }));
+                if (model.showHead && view.headLabel) add(pkg.t('En ce moment : ${temp}', { temp: view.headLabel }));
+            } else add(pkg.t('Profil de ${km} à pied ou à vélo, de ${min} à ${max}',
                 { km: kmText(model.km), min: meterText(model.min), max: meterText(model.max) }));
-            if (model.head && Number.isFinite(model.head.e)) {
+            if (view.metric === 'elevation' && model.head && Number.isFinite(model.head.e)) {
                 add(pkg.t('Altitude actuelle : ${m} (${km} parcourus)',
                     { m: meterText(model.head.e), km: kmText(model.head.d) }));
             }
@@ -2376,6 +2469,10 @@ function hitText(view, hit) {
         return `${tile.label} : ${tile.value}${tile.detail ? ` (${tile.detail})` : ''}`;
     }
     if (view.profile) {
+        if (view.metric === 'temperature') {
+            const axis = pkg.parcoursStatsLineAxis?.();
+            return `${(axis && pkg.parcoursStatsMoment?.(axis.firstDay + hit.d)) || ''} : ${degreeText(hit.e)}`;
+        }
         return `${kmText(hit.d)} : ${meterText(hit.e)}`;
     }
     if (view.kind === 'line') {
@@ -2983,6 +3080,14 @@ export function statsPanelCsv(id) {
         for (const p of profile?.points || []) {
             if (p.e !== null) push(Math.round(p.d * 1000) / 1000, Math.round(p.e));
         }
+    } else if (panel.kind === 'line' && panel.metric === 'temperature') {
+        // Température : un point par pas de la vidéo (100 ms d'écran).
+        push(pkg.t('Moment'), pkg.t('Température (°C)'));
+        const curve = isParcoursPage() ? pkg.parcoursStatsTemperature?.()?.curve : null;
+        const first = pkg.parcoursStatsLineAxis?.()?.firstDay ?? 0;
+        for (const p of curve?.points || []) {
+            if (p.e !== null) push(pkg.parcoursStatsMoment?.(first + p.d) || '', Math.round(p.e * 10) / 10);
+        }
     } else if (panel.kind === 'line') {
         push(pkg.t('Date'), pkg.t('Total'));
         const tripAxis = isParcoursPage();
@@ -3173,6 +3278,15 @@ export function getStatsSnapshot() {
         missing: elevationState.profile.missing,
         at: elevationAt,
     } : null;
+    // Parcours : température affichée, seulement si un panneau la montre.
+    const temperatureState = isParcoursPage() && visiblePanels().some((panel) => panel.metric === 'temperature')
+        ? pkg.parcoursStatsTemperature?.() : null;
+    const temperature = temperatureState ? {
+        status: temperatureState.status,
+        min: temperatureState.curve?.min ?? null,
+        max: temperatureState.curve?.max ?? null,
+        at: pkg.parcoursStatsTemperatureAt?.(mode === 'animating' ? (animation?.lastDate ?? null) : null) ?? null,
+    } : null;
     return {
         mode,
         total: finds.total,
@@ -3182,6 +3296,7 @@ export function getStatsSnapshot() {
         sources,
         travel: travel ? { km: travel.km, byMode: Object.fromEntries(travel.byMode) } : null,
         elevation,
+        temperature,
         revision,
         videoDrawCount,
         draws: panelDrawCounts(),

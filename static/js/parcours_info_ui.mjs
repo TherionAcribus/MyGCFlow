@@ -29,6 +29,7 @@ export function createParcoursInfoUI(deps) {
         name: 'parcoursInfoName', dt: 'parcoursInfoDt', owner: 'parcoursInfoOwner', favorites: 'parcoursInfoFavorites',
         code: 'parcoursInfoCode', type: 'parcoursInfoType', container: 'parcoursInfoContainer', placed: 'parcoursInfoPlaced',
         corrected: 'parcoursInfoCorrected', finds: 'parcoursInfoFinds', step: 'parcoursInfoStep',
+        weather: 'parcoursInfoWeather',
     };
     const VALUE_IDS = {
         near: 'parcoursInfoNear', fixed: 'parcoursInfoFixed', duration: 'parcoursInfoDuration',
@@ -73,6 +74,7 @@ export function createParcoursInfoUI(deps) {
             corrected: info.corrected,
             finds: info.finds ? 137 : null,
             step: info.step ? { n: 3, total: 12 } : null,
+            weather: info.weather ? { sky: 'partly', temp: 21, night: false } : null,
         };
     }
 
@@ -85,7 +87,7 @@ export function createParcoursInfoUI(deps) {
         const content = sample(info);
         const empty = !content.name && !content.dt && !content.owner && content.favorites === null
             && !content.code && !content.type && !content.container && !content.placedDate && !content.corrected
-            && content.finds === null && !content.step;
+            && content.finds === null && !content.step && !content.weather;
         for (const button of document.querySelectorAll('#parcoursInfo [data-info-design]')) {
             const design = button.dataset.infoDesign;
             button.setAttribute('aria-pressed', String(design === info.design));
@@ -260,6 +262,7 @@ export function createParcoursInfoUI(deps) {
         // champs masqués restent lues par read() et conservées dans le
         // thème — masquer ne réinitialise rien.
         const show = (id, yes) => { const node = el(id); if (node) node.hidden = !yes; };
+        show('parcoursInfoWeatherNote', info.weather);
         show('parcoursInfoAccentColor', info.accent === 'fixed');
         show('parcoursInfoDurationCell', info.near === 'current' || info.fixed !== 'none');
         show('parcoursInfoFilterRow', info.near === 'all');

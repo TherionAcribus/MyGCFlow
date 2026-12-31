@@ -553,13 +553,13 @@ export function createParcours3d(deps) {
     // État préchargé pour l'ouverture en cours — réutilisé une seule fois.
     let refreshDataWarm = null;
 
-    // Couleurs du trait par trajet (journée, mode — thème) : [{ at, color }]
+    // Couleurs du trait par trajet (journée, mode, température — thème) : [{ at, color }]
     // aux débuts des trajets, en part du trait (longueur Web Mercator, celle
     // de `line-progress`).
     function trailStops() {
         if (!data?.trail.total) return null;
         const style = deps.getStyle();
-        if (style.trail_color_by !== 'day' && style.trail_color_by !== 'mode') return null;
+        if (style.trail_color_by === 'single') return null;
         return data.timeline.legs.map((_, k) => ({
             at: data.trail.merc[data.trail.legStart[k]] / data.trail.total,
             color: deps.legColor?.(k) || trailColor(),

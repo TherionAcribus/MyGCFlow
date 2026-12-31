@@ -53,6 +53,7 @@
                         <option value="single">{{ _("Une seule couleur") }}</option>
                         <option value="day">{{ _("Par journée") }}</option>
                         <option value="mode">{{ _("Par mode de transport") }}</option>
+                        <option value="temperature">{{ _("Selon la température") }}</option>
                     </select>
                     <input type="color" class="form-control form-control-color mt-2" id="parcoursStyleTrailColor" value="#00b8d4"
                            title="{{ _('Couleur du trait') }}" aria-label="{{ _('Couleur du trait') }}">
@@ -71,6 +72,15 @@
                         <span id="parcoursStyleTrailOpacityValue" class="vector-slider-value">100%</span>
                     </div>
                 </div>
+            </div>
+            <!-- Échelle des températures (TEMPERATURE_SCALE de parcours_style.mjs). -->
+            <div id="parcoursStyleTemperature" class="mt-3" hidden>
+                <div class="parcours-temperature-scale" aria-hidden="true"></div>
+                <div class="parcours-temperature-labels small text-muted">
+                    <span>≤ −10°</span><span>≥ 35°</span>
+                </div>
+                <small class="form-hint text-muted">{{ _("La même échelle pour tous les parcours : le trait prend la couleur de l'air du moment.") }}</small>
+                <small class="form-hint text-info" data-weather-off-hint hidden>{{ _("La météo de ce parcours est désactivée : activez-la dans Données › Météo.") }}</small>
             </div>
             <!-- Couleurs par mode de transport (points.parcours_style.mode_colors),
                  montrées en « Par mode de transport ». -->

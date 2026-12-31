@@ -254,8 +254,9 @@ MAX_FIXES = 400
 
 
 def clean_settings(value) -> dict:
-    """Réglages valides : {enabled, badge, ambience, light, fixes: {date →
-    {moment → {sky?, temp?}}}}. Une valeur invalide est écartée ; une correction vide aussi."""
+    """Réglages valides : {enabled, badge, ambience, light, umbrella, fixes:
+    {date → {moment → {sky?, temp?}}}}. Une valeur invalide est écartée ; une
+    correction vide aussi."""
     value = value if isinstance(value, dict) else {}
     fixes = {}
     raw_fixes = value.get('fixes')
@@ -286,6 +287,8 @@ def clean_settings(value) -> dict:
         'ambience': value.get('ambience') if value.get('ambience') in AMBIENCES else 'normal',
         # Lumière de l'heure : soleil bas, crépuscule, nuit.
         'light': value.get('light') is not False,
+        # Parapluie du géocacheur quand il pleut.
+        'umbrella': value.get('umbrella') is not False,
         'fixes': fixes,
     }
 

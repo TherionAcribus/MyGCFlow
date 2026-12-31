@@ -15,6 +15,7 @@ import {
     PARCOURS_PALETTE_SIZE,
     PARCOURS_TRAVEL_MODES,
     nextPaletteColor,
+    TEMPERATURE_SCALE,
     normalizeParcoursStyle,
     parcoursStyleDefaults,
 } from './parcours_style.mjs';
@@ -147,9 +148,17 @@ export function createParcoursStyleUI(deps) {
         const trailColor = el('parcoursStyleTrailColor');
         if (trailColor) {
             trailColor.disabled = style.trail_color_by === 'day';
-            const label = style.trail_color_by === 'mode' ? t('Couleur du trait la nuit') : t('Couleur du trait');
+            const label = style.trail_color_by === 'mode' ? t('Couleur du trait la nuit')
+                : style.trail_color_by === 'temperature' ? t('Couleur du trait la nuit et sans relevé') : t('Couleur du trait');
             trailColor.title = label;
             trailColor.setAttribute('aria-label', label);
+        }
+        const temperature = el('parcoursStyleTemperature');
+        if (temperature) {
+            temperature.hidden = style.trail_color_by !== 'temperature';
+            const [low, high] = [TEMPERATURE_SCALE[0][0], TEMPERATURE_SCALE[TEMPERATURE_SCALE.length - 1][0]];
+            temperature.querySelector('.parcours-temperature-scale').style.background = `linear-gradient(to right, ${
+                TEMPERATURE_SCALE.map(([at, hex]) => `${hex} ${((at - low) / (high - low)) * 100}%`).join(', ')})`;
         }
         const modeColors = el('parcoursStyleModeColors');
         if (modeColors) modeColors.hidden = style.trail_color_by !== 'mode';

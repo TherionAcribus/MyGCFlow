@@ -5806,6 +5806,14 @@ body.parcours-view-3d .p3d-2d-badge { display: inline-flex; }
 .parcours-mode-colors[hidden] {
     display: none;
 }
+.parcours-temperature-scale {
+    height: 0.6rem;
+    border-radius: 0.3rem;
+}
+.parcours-temperature-labels {
+    display: flex;
+    justify-content: space-between;
+}
 .parcours-mode-color {
     display: inline-flex;
     align-items: center;

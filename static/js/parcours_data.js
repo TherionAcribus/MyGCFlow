@@ -1047,6 +1047,23 @@ export function parcoursStatsElevationAt(date = null) {
     return elevationPositionAt(state.profile, timeline, statsQuantumOfDate(date));
 }
 
+// Températures du parcours ouvert (null sans parcours) : { curve
+// (temperatureCurve), revision, status } — `status` : 'off' (météo coupée),
+// 'loading', 'error', 'empty' (aucun relevé possible) ou 'ready'.
+export function parcoursStatsTemperature() {
+    const state = weather.temperatures();
+    return state && { ...state, revision: `${timelineRevision}:${state.revision}` };
+}
+
+// Position sur la courbe à une date du moteur (null : la fin), et résumé de
+// la journée jouée.
+export function parcoursStatsTemperatureAt(date = null) {
+    const at = timeline ? weather.temperatureAt(statsQuantumOfDate(date)) : null;
+    if (!at) return null;
+    const day = date ? stateAt(timeline, at.d)?.dayIndex : (timeline.days.length === 1 ? 0 : null);
+    return { ...at, dayText: Number.isInteger(day) ? weather.dayText(day) : '' };
+}
+
 // Vraie date de la journée jouée à une date du moteur (quantum fictif) :
 // date affichée de l'onglet Images (images_ui.js). null sans parcours.
 export function parcoursStatsDate(date) {
@@ -2012,6 +2029,11 @@ const playDraw = createParcoursPlayDraw({
         badge: (qf, options) => weather.badge(qf, options),
         corner: () => weather.corner(),
         scene: (qf) => weather.scene(qf),
+        umbrella: (qf, options) => weather.umbrella(qf, options),
+        stopWeather: (key) => weather.stopWeather(key),
+        legTemp: (index) => weather.legTemp(index),
+        tempAt: (qf) => weather.tempAt(qf),
+        revision: () => weather.revision(),
         dayText: (dayIndex) => weather.dayText(dayIndex),
     },
     getMap: () => pkg.getMap?.(),
@@ -2238,6 +2260,12 @@ const weather = createParcoursWeather({
     changed: () => {
         stopsPanel.refreshWeather();
         cardsUI.sync();
+        // Trait aux couleurs des températures : plan et vue 3D les gardent.
+        if (stopStyle().trail_color_by === 'temperature') {
+            renderLayer();
+            view3d.styleChanged();
+        }
+        pkg.refreshStatsPanels?.();
         pkg.getMap?.()?.render();
     },
 });
@@ -2545,6 +2573,7 @@ const planMap = createParcoursPlan({
     // portion de trace seule pour le mode du trajet.
     legPathOf: (key) => legPaths.get(key) || null,
     trackPathOf: (key) => trackLegPaths.get(key) || null,
+    legTemp: (key) => weather.legTemp(key),
     legViaOf: (fromKey, toKey) => legViaOf(fromKey, toKey),
     viaAutoLines: (key) => routing.autoLines(key),
     parkingSuggestions: () => mergeParkingSuggestions(stopsPanel.parkingsByDate()),
@@ -2752,7 +2781,7 @@ export function getParcoursSnapshot() {
         },
         // Météo : réglages, demande, résumé de chaque journée et pastille de
         // la dernière image de lecture.
-        weather: { ...weather.snapshot(), badge: playDraw.lastWeatherBadge(), corner: weather.corner(), scene: playDraw.lastAmbience() },
+        weather: { ...weather.snapshot(), badge: playDraw.lastWeatherBadge(), corner: weather.corner(), scene: playDraw.lastAmbience(), umbrellaOpen: playDraw.lastUmbrella() },
         // Apparence des étapes et du trait (thème, points.parcours_style) et
         // ce que le plan en fait : numéro et couleur de chaque pastille (rendu
         // thème : de la pastille du numéro, `offset` = son décalage), style
@@ -2860,13 +2889,15 @@ export function getParcoursSnapshot() {
             legs: Object.fromEntries(plannedLegs),
             drawn: (source?.getFeatures() || []).filter((f) => f.get('role') === 'planned').length,
         },
-        // Aux couleurs des modes : une ligne par trajet (date, mode, couleur).
+        // Aux couleurs des modes ou des températures : une ligne par trajet
+        // (date, mode ou température, couleur).
         planLegs: (source?.getFeatures() || [])
-            .filter((f) => f.get('role') === 'line' && f.get('mode'))
+            .filter((f) => f.get('role') === 'line' && (f.get('mode') ?? f.get('temp')) !== undefined)
             .map((f) => ({
                 date: f.get('date'),
                 mode: f.get('mode'),
-                color: lineStyle(dayIndexes().byDate.get(f.get('date')) ?? 0, f.get('mode'))?.getStroke().getColor() ?? null,
+                temp: f.get('temp'),
+                color: lineStyle(dayIndexes().byDate.get(f.get('date')) ?? 0, f.get('mode') ?? f.get('temp'))?.getStroke().getColor() ?? null,
             })),
         dayColors: Object.fromEntries((ordered?.days || []).map((day, i) => [day.date, dayColor(i, stopStyle().day_palette)])),
         trail: playDraw.trailOptions(),

@@ -96,7 +96,7 @@ export function createParcoursPlan(deps) {
                     if (role === 'track') return paints.trackStyle;
                     if (role === 'planned') return plannedStyle();
                     if (role === 'line') {
-                        const base = paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode'));
+                        const base = paints.lineStyle(paints.dayIndexes().byDate.get(feature.get('date')) ?? 0, feature.get('mode') ?? feature.get('temp'));
                         const focus = legFocusStyles(feature);
                         if (!focus) return base;
                         return base ? [base, ...focus] : focus;
@@ -1906,7 +1906,9 @@ export function createParcoursPlan(deps) {
             return (flights.has(key) && arcCoords(from, to)) || [[from.lon, from.lat], [to.lon, to.lat]];
         };
         const lineOf = (coords) => new ol.geom.LineString(coords.map((p) => ol.proj.fromLonLat([p[0], p[1]])));
-        const byMode = paints.stopStyle().trail_color_by === 'mode';
+        const colorBy = paints.stopStyle().trail_color_by;
+        const byMode = colorBy === 'mode';
+        const byTemp = colorBy === 'temperature';
         const overrides = new Map((inputs?.overrides || []).map((o) => [o.key, o]));
         const viaFeatures = [];
         const legInfo = (from, to) => ({ key: `${from.key}>${to.key}`, from: from.key, to: to.key });
@@ -1950,7 +1952,7 @@ export function createParcoursPlan(deps) {
                     geometry: new ol.geom.Point(ol.proj.fromLonLat([point[0], point[1]])),
                 })));
             }
-            if (!byMode) {
+            if (!byMode && !byTemp) {
                 const coords = [];
                 const legs = [];
                 for (let k = 1; k < day.stops.length; k++) {
@@ -1973,7 +1975,8 @@ export function createParcoursPlan(deps) {
                 features.push(new ol.Feature({
                     role: 'line',
                     date: day.date,
-                    mode: legModeOf(day, from, to, overrides),
+                    mode: byMode ? legModeOf(day, from, to, overrides) : undefined,
+                    temp: byTemp ? (deps.legTemp(`${from.key}>${to.key}`) ?? undefined) : undefined,
                     legs: [{ ...legInfo(from, to), start: 0, end: coords.length - 1 }],
                     geometry: lineOf(coords),
                 }));

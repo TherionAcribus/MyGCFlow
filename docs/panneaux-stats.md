@@ -607,6 +607,14 @@ Relevé `getStatsSnapshot().elevation` (`status`, `km`, `points`, `legs`,
 la tête) — lu seulement si un panneau s'en sert. Données et calculs :
 docs/parcours.md § Altitudes.
 
+Température (courbe `temperature`, 2026-12-30, trouvailles seulement) :
+même dessin que le profil d'altitude (`buildTemperatureView`,
+`view.profile`), mais l'axe est celui de la vidéo (quanta) et la courbe
+s'interrompt entre deux journées. Texte d'attente propre à chaque état :
+météo du parcours coupée, chargement, échec, aucun relevé. Galerie : carte
+`line:temperature`. Relevé `getStatsSnapshot().temperature`. Données :
+docs/parcours.md § Météo.
+
 Cycle de vie : `accumulateLifecycleStats` compte les lots du moteur comme
 sur Mes poses, `lifecycleCountsFinds()` de mapgl.js remet l'accumulateur aux
 trois démarrages, `applyTimeline` appelle `refreshStatsPanels`.

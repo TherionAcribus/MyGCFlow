@@ -15,7 +15,7 @@ export const PARCOURS_STYLE_CHOICES = Object.freeze({
     numbers: Object.freeze(['trip', 'day', 'none']),
     plan_line: Object.freeze(['dashed', 'solid', 'none']),
     play_past: Object.freeze(['normal', 'dim', 'dim_days']),
-    trail_color_by: Object.freeze(['single', 'day', 'mode']),
+    trail_color_by: Object.freeze(['single', 'day', 'mode', 'temperature']),
 });
 // Modes de transport qui ont leur couleur de trait (`mode_colors`) ; la nuit
 // garde la couleur unique (`trail_color`).
@@ -310,15 +310,36 @@ export function paintTextColor(paint) {
     return contrastTextColor(paint.fill) === '#ffffff' ? color(paint.fill, '#212529') : '#212529';
 }
 
+// Échelle des températures (°C), la même pour tous les parcours : un trait
+// orange y veut toujours dire la même chaleur. Teintes assez foncées pour se
+// lire sur un fond de carte clair.
+export const TEMPERATURE_SCALE = Object.freeze([
+    [-10, '#6741d9'], [0, '#1c64d1'], [8, '#0c9bb0'], [15, '#2f9e44'], [21, '#d99a00'], [28, '#e8590c'], [35, '#c2182b'],
+].map(Object.freeze));
+
+export function temperatureColor(temp) {
+    const scale = TEMPERATURE_SCALE;
+    const v = Math.min(scale[scale.length - 1][0], Math.max(scale[0][0], temp));
+    const i = Math.max(1, scale.findIndex(([at]) => v <= at));
+    const [t0, c0] = scale[i - 1];
+    const [t1, c1] = scale[i];
+    const f = (v - t0) / (t1 - t0);
+    const channel = (hex, k) => parseInt(hex.slice(k, k + 2), 16);
+    return `#${[1, 3, 5].map((k) => Math.round(channel(c0, k) + (channel(c1, k) - channel(c0, k)) * f)
+        .toString(16).padStart(2, '0')).join('')}`;
+}
+
 // Couleur du trait (et de la ligne du plan, du géocacheur) d'un trajet de la
-// journée `dayIndex` fait en `mode` (travelModeOf : walk, bike, car, plane,
-// night). Par mode, la nuit — et un mode inconnu — garde la couleur unique.
-export function trailColorFor(style, dayIndex, mode = null) {
+// journée `dayIndex`. `tone` : ce qui le colore hors des journées — son mode
+// (travelModeOf : walk, bike, car, plane, night) ou sa température (°C). La
+// nuit, un mode inconnu, une température sans relevé gardent la couleur unique.
+export function trailColorFor(style, dayIndex, tone = null) {
     const by = style?.trail_color_by;
     if (by === 'day') return dayColor(dayIndex, style.day_palette);
-    if (by === 'mode' && TRAVEL_MODES.includes(mode)) {
-        return color(style.mode_colors?.[mode], parcoursStyleDefaults().mode_colors[mode]);
+    if (by === 'mode' && TRAVEL_MODES.includes(tone)) {
+        return color(style.mode_colors?.[tone], parcoursStyleDefaults().mode_colors[tone]);
     }
+    if (by === 'temperature' && Number.isFinite(tone)) return temperatureColor(tone);
     return color(style?.trail_color, parcoursStyleDefaults().trail_color);
 }
 

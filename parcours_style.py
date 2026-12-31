@@ -60,7 +60,7 @@ PLAY_PAST = ("normal", "dim", "dim_days")
 # Couleur du trait : unique (`trail_color`), par journée (`day_palette`), par
 # mode de transport (`mode_colors`). Remplace le booléen `trail_by_day`
 # (avant le 2026-12-04), encore lu dans un thème qui n'a pas la clé.
-TRAIL_COLOR_BY = ("single", "day", "mode")
+TRAIL_COLOR_BY = ("single", "day", "mode", "temperature")
 TRAVEL_MODES = ("walk", "bike", "car", "train", "ferry", "plane")
 
 # Mise en avant des PF donnés et des DNF (`emphasis`).

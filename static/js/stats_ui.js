@@ -878,11 +878,12 @@ function renderForm() {
     setValue('selectStatsHighlight', !offersNew && o.highlight === 'new' ? 'every' : o.highlight);
     // Sans effet du tout (Évolution : statut, courbes ; statut des caches
     // posées, lu au jour — jamais de « nouveauté » ; Parcours : distance par
-    // mode et profil d'altitude, lus dans la chronologie) : le champ se masque.
+    // mode, profil d'altitude et température, lus dans la chronologie) : le
+    // champ se masque.
     const highlightField = $('statsHighlightField');
     if (highlightField) highlightField.hidden = (evolutionMode && (panel.metric === 'status' || panel.kind === 'line'))
         || (panel.metric === 'status' && source === 'owned')
-        || panel.metric === 'travel_mode' || panel.metric === 'elevation';
+        || ['travel_mode', 'elevation', 'temperature'].includes(panel.metric);
     setValue('selectStatsCellMode', o.cell_mode);
     setValue('switchStatsCoverage', o.show_coverage);
     setValue('switchStatsLoops', o.show_loops);

@@ -27,7 +27,8 @@
     "trail_color_by": [
       "single",
       "day",
-      "mode"
+      "mode",
+      "temperature"
     ]
   },
   "day_palette": [

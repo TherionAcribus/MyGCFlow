@@ -53,7 +53,8 @@ plan (dernier point ci-dessous).
   de style, cartons et vue 3D propres à chaque parcours. La fiche du survol
   détaille les réglages repris en 3D et les limites du rendu actuel.
 - 2026-12-30, hors plan : **météo passée**, en option par parcours (section
-  « Météo »).
+  « Météo ») : pastille, cartons, ambiance animée, lumière, parapluie, fiche
+  des caches, trait à la température, courbe des Stats.
 
 ## Parcours enregistrés
 
@@ -285,7 +286,8 @@ un voyage), chacun avec ses étapes :
 | `static/js/parcours_cards_draw.mjs` | Dessin du bloc texte d'un carton (`cardLayout`, `drawCardBox`) : lecture, vidéo et vignettes de l'onglet — sans DOM |
 | `static/js/parcours_cards_ui.mjs` | Sous-onglet Style › Cartons (`menu_cards_parcours.html`) : contrôles, aperçu 16:9 du carton choisi avec les vrais textes du parcours ouvert, vignettes des designs, « Voir sur la carte ». Fabrique `createParcoursCardsUI` |
 | `parcours_weather.py`, `static/js/parcours_weather.mjs` | Météo passée : service, cache et réglages côté serveur ; temps à une étape, résumé d'une journée, piste de la pastille côté page (pur). Tests : `tests/test_parcours_weather.py`, `tests/js/parcours_weather.test.mjs`, e2e `parcours-weather.spec.mjs` |
-| `static/js/parcours_weather_draw.mjs` | Pastille et icônes de ciel, dessinées au canevas — sans DOM |
+| `static/js/parcours_sky_draw.mjs` | Icône de ciel et texte d'une température (« −3° »), communs à la pastille et à la fiche des caches — sans DOM |
+| `static/js/parcours_weather_draw.mjs` | Pastille et parapluie, dessinés au canevas — sans DOM |
 | `static/js/parcours_ambience.mjs`, `static/js/parcours_ambience_draw.mjs` | Ambiance météo : soleil, lumière et temps à peindre (pur) ; dessin de la lumière, des nuages, de la brume, de la pluie, de la neige et des éclairs. Tests : `tests/js/parcours_ambience.test.mjs` |
 | `static/js/parcours_weather_ui.mjs` | Section Données › Météo : activation, demandes, corrections, textes. Fabrique `createParcoursWeather` |
 | `static/js/parcours_plan.mjs` | Plan du parcours au repos : couche `parcours` (z 1060, étapes reliées par journée le long des chemins connus, traces GPS et tracés prévus, point provisoire de la pose), piles et éventail, lien liste/barre ↔ carte (halo, lignes surlignées — le survol de la piste de chronologie entoure aussi l'étape visée), déplacement armé des repères (lieu, base, étape → ajustement), points de passage (insertion en glissant un tracé, déplacement, bulle) et tracé à la main d'un trajet (`startLegDraw`), photo ouverte (`setPhotoFocus`) et choix d'une étape d'un clic (`pickStop`), bulle d'actions au clic, menu « Poser un lieu / une base » au clic droit, cadrage sur l'emprise. Fabrique `createParcoursPlan` — couche, piles, éventail, survol et glisser y sont internes |
@@ -423,7 +425,7 @@ Les fiches (`points.parcours_info`) restent au seul thème.
 | `colors` | `find` #0072c6, `lab` #f59f00, `dnf` #868e96, `place` #ae3ec9, `base` #343a40 | idem |
 | `plan_line` | `dashed`, `solid`, `none` | Style › Trajet (sous-onglet propre à la page) |
 | `trail_color`, `trail_width`, `trail_opacity` | #00b8d4, 1-12 px : 3, 10-100 % : 100 | idem |
-| `trail_color_by` | `single` (`trail_color`), `day` (trait, ligne du plan et géocacheur aux couleurs des journées), `mode` (aux couleurs des modes de transport : `mode_colors`) — remplace le booléen `trail_by_day` (2026-12-04), encore lu dans un thème qui n'a pas la clé (vrai → `day`) | idem |
+| `trail_color_by` | `single` (`trail_color`), `day` (trait, ligne du plan et géocacheur aux couleurs des journées), `mode` (aux couleurs des modes de transport : `mode_colors`), `temperature` (à la couleur de la température relevée, voir « Météo » ; `trail_color` la nuit et sans relevé) — remplace le booléen `trail_by_day` (2026-12-04), encore lu dans un thème qui n'a pas la clé (vrai → `day`) | idem |
 | `mode_colors` | `walk` #2f9e44, `bike` #e8590c, `car` #1971c2, `train` #c2255c, `ferry` #0c8599, `plane` #6741d9 | idem (montrées en `mode`) |
 | `play_current` | `true` : l'étape en cours entourée d'un anneau qui pulse | Style › Points, rubrique « Pendant la lecture » |
 | `play_past` | `normal`, `dim` (étapes quittées atténuées), `dim_days` (celles des journées précédentes) | idem — rendu « pastilles » |
@@ -924,8 +926,9 @@ moins d'une seconde à l'écran est absorbé par le précédent, la température
 glisse d'une étape à l'autre).
 
 **Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
-fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` ;
-`light` = lumière de l'heure (défaut `true`) ; `badge` =
+umbrella, fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` ;
+`light` = lumière de l'heure (défaut `true`) ; `umbrella` = parapluie du
+géocacheur (défaut `true`) ; `badge` =
 coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
 `none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`,
 prioritaire sur le relevé et valable sans lui. La pastille s'écarte du
@@ -976,6 +979,26 @@ correction seule), pas de lumière.
 « Voir un passage » lit depuis le passage le plus parlant (`showcaseQ`).
 Relevé : `weather.scene` (`layers`, `light`, `items`, `flash`, `still`), null
 quand rien n'est peint ; `view3d.lightClock`.
+
+**Parapluie** (`umbrella`) : le géocacheur l'ouvre sous la pluie, la neige ou
+l'orage, à une étape, à pied ou à vélo ; il le ferme en véhicule et entre deux
+journées (`umbrellaAt`, ouverture de 0 à 1). Indépendant de l'ambiance : il
+marche aussi avec `ambience: 'none'`. Relevé : `weather.umbrellaOpen`.
+
+**Températures ailleurs sur la page** — trois affichages réglés chacun à sa
+place, sans effet tant que la météo du parcours est coupée (les réglages le
+disent : `[data-weather-off-hint]`) :
+- **fiche des caches** : élément `weather` de `points.parcours_info` (décoché
+  par défaut), icône du ciel et température à l'heure de l'étape ;
+- **trait** : `trail_color_by: 'temperature'`. Une couleur par trajet, moyenne
+  arrondie du départ et de l'arrivée (`legTemperatures`), sur une échelle fixe
+  de −10 à 35 °C (`TEMPERATURE_SCALE`) : une même couleur vaut la même
+  température d'un parcours à l'autre. Vaut pour la ligne du plan, le trait de
+  la lecture, le géocacheur et la vue 3D ;
+- **Stats** : courbe `temperature` (docs/panneaux-stats.md § Page Parcours).
+
+La météo arrive après le premier rendu et change avec une correction : tout ce
+qui met ces valeurs en cache doit porter `weather.revision()` dans sa clé.
 
 ### Images
 
@@ -1073,10 +1096,11 @@ Nom, numéro d'étape (« 3/12 », `index`/`stepTotal` de la reconstruction),
 D/T, code GC, type, taille, date de pose, indication de coordonnées
 corrigées, propriétaire, points favoris reçus par la cache
 (`favoritePoints`) et trouvailles de la cache (`foundCount`) d'une étape,
-**au choix** (onze cases ; rien de coché = rien d'affiché). Trois
+**au choix**, avec la météo de l'étape (douze cases ; rien de coché = rien
+d'affiché). Trois
 préréglages cochent un ensemble cohérent : « Minimal » (nom seul),
 « Standard » (nom, D/T et points favoris reçus — les défauts) et
-« Complet » (les onze éléments) ; ils ne changent ni « Lieux et bases »
+« Complet » (les douze éléments) ; ils ne changent ni « Lieux et bases »
 ni le nom sur deux lignes, et une combinaison modifiée à la main n'est
 plus marquée comme préréglage. Bloc du thème
 `points.parcours_info` (`parcours_info.py`, copie `parcours_info.mjs`, table

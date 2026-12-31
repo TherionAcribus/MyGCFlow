@@ -79,7 +79,7 @@ import {
 import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
 import { cardAnchorY, cardAppearance, cardLines, cardShowsPhotos } from './parcours_cards.mjs';
 import { cardLayout, drawCardBox } from './parcours_cards_draw.mjs';
-import { badgeLayout, drawWeatherBadge } from './parcours_weather_draw.mjs';
+import { badgeLayout, drawUmbrella, drawWeatherBadge } from './parcours_weather_draw.mjs';
 import { createPuffs, drawAir, drawGround, drawLight } from './parcours_ambience_draw.mjs';
 import { dateOfDayIndex } from './evolution_timeline.mjs';
 import { formatDay, formatKm, formatRange, stopLabel, stopsCountText } from './parcours_labels.mjs';
@@ -135,10 +135,11 @@ export function createParcoursPlayDraw(deps) {
     // Trait de la lecture (thème, `points.parcours_style`) : `color` avec son
     // opacité pour le trait, `solid` sans, pour le géocacheur. Aux couleurs
     // des journées, celle de la journée `dayIndex` ; aux couleurs des modes,
-    // celle de `mode` (legTravelMode — la nuit garde la couleur unique).
-    function trailOptions(dayIndex = 0, mode = null) {
+    // celle du mode (legTravelMode — la nuit garde la couleur unique) ; aux
+    // couleurs des températures, celle du trajet (`tone`, trailColorFor).
+    function trailOptions(dayIndex = 0, tone = null) {
         const style = paints.stopStyle();
-        const solid = trailColorFor(style, dayIndex, mode);
+        const solid = trailColorFor(style, dayIndex, tone);
         return {
             color: hexToRgba(solid, style.trail_opacity / 100),
             solid,
@@ -164,14 +165,21 @@ export function createParcoursPlayDraw(deps) {
         return paints.dayIndexes().byKey.get(timeline.stops[reached]?.key) ?? 0;
     }
 
-    // Mode du trajet d'index `legIndex`, seulement s'il donne sa couleur au
-    // trait (sinon null : les trajets ne se distinguent pas par le mode).
-    function legColorMode(legIndex) {
-        return paints.stopStyle().trail_color_by === 'mode' ? legTravelMode(S().timeline, legIndex) : null;
+    // Mode ou température du trajet d'index `legIndex`, selon ce qui donne sa
+    // couleur au trait (null : ni l'un ni l'autre ne distingue les trajets).
+    function legTone(legIndex) {
+        const by = paints.stopStyle().trail_color_by;
+        if (by === 'temperature') return deps.weather.legTemp(legIndex);
+        return by === 'mode' ? legTravelMode(S().timeline, legIndex) : null;
     }
 
-    function trailStyle(kind, dayIndex, mode = null) {
-        const { color, width } = trailOptions(dayIndex, mode);
+    // La même chose pour le géocacheur : la température du moment.
+    function headTone() {
+        return paints.stopStyle().trail_color_by === 'temperature' ? deps.weather.tempAt(S().currentQ) : frame().mode;
+    }
+
+    function trailStyle(kind, dayIndex, tone = null) {
+        const { color, width } = trailOptions(dayIndex, tone);
         return paints.cachedStyle(`trail:${kind}:${color}`, () => {
             if (kind === 'night') {
                 return new ol.style.Style({ stroke: new ol.style.Stroke({ color, width: Math.max(1, width * 0.6), lineDash: [width * 2, width * 2] }) });
@@ -225,8 +233,8 @@ export function createParcoursPlayDraw(deps) {
     // cours. La nuit (d'une journée à la suivante) en pointillés.
     //
     // Les trajets terminés sont regroupés par style — nature du trajet et,
-    // aux couleurs des journées, journée ; aux couleurs des modes, mode — en
-    // MultiLineString persistants,
+    // aux couleurs des journées, journée ; aux couleurs des modes ou des
+    // températures, mode ou température — en MultiLineString persistants,
     // allongés à mesure que la lecture avance : une géométrie par style à
     // l'image au lieu d'une LineString par trajet (des centaines de trajets
     // routés recréés à chaque image sinon).
@@ -241,9 +249,11 @@ export function createParcoursPlayDraw(deps) {
         const { timeline, playback } = S();
         const colorBy = paints.stopStyle().trail_color_by;
         const byDay = colorBy === 'day';
+        // Températures reçues ou corrigées en cours de lecture.
+        const weather = colorBy === 'temperature' ? deps.weather.revision() : 0;
         if (!trailGroups || trailGroups.timeline !== timeline || trailGroups.dashed !== playback.estimated_dashed
-                || trailGroups.colorBy !== colorBy) {
-            trailGroups = { timeline, dashed: playback.estimated_dashed, colorBy, done: 0, groups: new Map() };
+                || trailGroups.colorBy !== colorBy || trailGroups.weather !== weather) {
+            trailGroups = { timeline, dashed: playback.estimated_dashed, colorBy, weather, done: 0, groups: new Map() };
         }
         // Retour en arrière dans la lecture : tout se refait depuis le début.
         if (done < trailGroups.done) {
@@ -257,11 +267,11 @@ export function createParcoursPlayDraw(deps) {
             const coords = S().legProjected[k] || [S().projected[leg.from], S().projected[leg.to]];
             const kind = legKind(leg, trailGroups.dashed);
             const dayIndex = byDay ? legDayIndex(leg) : 0;
-            const mode = legColorMode(k);
-            const key = `${kind}:${dayIndex}:${mode}`;
+            const tone = legTone(k);
+            const key = `${kind}:${dayIndex}:${tone}`;
             let g = trailGroups.groups.get(key);
             if (!g) {
-                g = { kind, dayIndex, mode, coords: [], geom: new ol.geom.MultiLineString([]) };
+                g = { kind, dayIndex, tone, coords: [], geom: new ol.geom.MultiLineString([]) };
                 trailGroups.groups.set(key, g);
             }
             g.coords.push(coords);
@@ -281,7 +291,7 @@ export function createParcoursPlayDraw(deps) {
         for (const kind of TRAIL_KINDS) {
             for (const g of groups.values()) {
                 if (g.kind !== kind || !g.coords.length) continue;
-                context.setStyle(trailStyle(kind, g.dayIndex, g.mode));
+                context.setStyle(trailStyle(kind, g.dayIndex, g.tone));
                 context.drawGeometry(g.geom);
             }
         }
@@ -290,7 +300,7 @@ export function createParcoursPlayDraw(deps) {
             const coords = current.progress >= 1
                 ? (legProjected[current.leg] || [projected[leg.from], projected[leg.to]])
                 : legPoints(timeline, current.leg, current.progress).map((p) => ol.proj.fromLonLat(p));
-            context.setStyle(trailStyle(legKind(leg, playback.estimated_dashed), legDayIndex(leg), legColorMode(current.leg)));
+            context.setStyle(trailStyle(legKind(leg, playback.estimated_dashed), legDayIndex(leg), legTone(current.leg)));
             currentLegGeom.setCoordinates(coords);
             context.drawGeometry(currentLegGeom);
         }
@@ -453,7 +463,7 @@ export function createParcoursPlayDraw(deps) {
         if (!in3d) drawPlayPlaces(context);
         // Aux couleurs des modes : celle du pictogramme (trajet en cours, ou
         // celui qui a mené à l'étape).
-        const { solid: color } = trailOptions(headDayIndex(frame().trail.current), frame().mode);
+        const { solid: color } = trailOptions(headDayIndex(frame().trail.current), headTone());
         playStopsDrawn.headColor = color;
         const glyph = playback.head === HEAD_PICTOGRAM ? headGlyph(frame().mode) : null;
         if (glyph && headPx) {
@@ -483,6 +493,7 @@ export function createParcoursPlayDraw(deps) {
             context.drawGeometry(headPoint);
         }
         if (ambience) Object.assign(ambienceDrawn, drawAir(ctx, ambience.layers, ambience.options));
+        drawHeadUmbrella(ctx, headPx, ratio, glyph ? 14 : 7);
         // Photos mises en page avant les fiches : les miniatures (vignettes
         // posées sur la carte ou dans la bande) passent dessous et sont
         // évitées par les fiches quand une place libre existe ; la carte
@@ -838,7 +849,7 @@ export function createParcoursPlayDraw(deps) {
         const coords = upcoming.map((i) => projected[i]);
         if (head) coords.unshift(ol.proj.fromLonLat([head.lon, head.lat]));
         const width = paints.stopStyle().trail_width;
-        const previewColor = trailOptions(day, frame().mode).solid;
+        const previewColor = trailOptions(day, headTone()).solid;
         context.setStyle(paints.cachedStyle(`preview:line:${previewColor}`, () => new ol.style.Style({
             stroke: new ol.style.Stroke({
                 color: hexToRgba(previewColor, 0.5),
@@ -1047,7 +1058,7 @@ export function createParcoursPlayDraw(deps) {
         const { family, glyph } = ensureInfoMemo(info, ratio);
         const key = `${stop.key}|${scale}`;
         const layouts = infoLayoutMemo.layouts;
-        const content = infoContent(stop, info);
+        const content = infoContent(stop, info, info.weather ? deps.weather.stopWeather(stop.key) : null);
         const contentKey = JSON.stringify(content);
         const entry = layouts.get(key);
         if (!entry || entry.contentKey !== contentKey) {
@@ -1352,6 +1363,17 @@ export function createParcoursPlayDraw(deps) {
             layers, light,
             options: { ratio, strength: scene.strength, time: still ? 0 : infoTimeSeconds(), still, puff },
         };
+    }
+
+    // Parapluie du géocacheur, par-dessus la pluie ; `radius` : celui du
+    // pictogramme ou du point.
+    let umbrellaDrawn = 0;           // relevé e2e : ouverture à la dernière image
+    function drawHeadUmbrella(ctx, headPx, ratio, radius) {
+        umbrellaDrawn = 0;
+        const umbrella = headPx ? deps.weather.umbrella(S().currentQ, { still: reducedMotion() }) : null;
+        if (!umbrella) return;
+        umbrellaDrawn = umbrella.open * (1 - overviewCardAlpha());
+        drawUmbrella(ctx, headPx[0], headPx[1], { ratio, radius, open: umbrellaDrawn, wind: umbrella.wind });
     }
 
     function prepareWeatherBadge(ctx, ratio) {
@@ -2207,7 +2229,7 @@ export function createParcoursPlayDraw(deps) {
     // thème) : la même pour la vue 3D (parcours_3d.js).
     function legTrailColor(legIndex) {
         const leg = S().timeline?.legs[legIndex];
-        return leg ? trailOptions(legDayIndex(leg), legColorMode(legIndex)).solid : null;
+        return leg ? trailOptions(legDayIndex(leg), legTone(legIndex)).solid : null;
     }
 
     return {
@@ -2243,6 +2265,7 @@ export function createParcoursPlayDraw(deps) {
         previewPhoto,
         trailOptions,
         lastAmbience: () => ambienceDrawn,
+        lastUmbrella: () => +umbrellaDrawn.toFixed(3),
         // Pastille météo de la dernière image (relevé e2e), null sans elle.
         lastWeatherBadge: () => (weatherBadge ? {
             sky: weatherBadge.badge.sky, night: weatherBadge.badge.night, temp: weatherBadge.badge.temp,

@@ -87,7 +87,7 @@ test('contenu : éléments cochés et connus, rien pour un lieu', () => {
     const stop = {
         key: 'GC1', kind: 'find', name: ' Le moulin ', difficulty: 2.5, terrain: 3, owner: 'Famille', favoritePoints: 42,
     };
-    const empty = { code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null, dnf: false };
+    const empty = { code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null, weather: null, dnf: false };
     assert.deepEqual(infoContent(stop, info), { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: 'Famille', favorites: 42, ...empty });
     // PF inconnus (jamais collectés), D/T absents (Lab) : omis.
     assert.deepEqual(infoContent({ key: 'lab:1', kind: 'lab', name: 'Étape', difficulty: null, terrain: null }, info),
@@ -133,7 +133,7 @@ test('contenu additionnel : code GC, type, trouvailles — à la carte', () => {
     assert.equal(content.finds, 137);
     // Décochés ou inconnus (jamais collectés) : omis.
     assert.deepEqual(infoContent(stop, { ...info, code: false, type: false, finds: false }),
-        { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null, dnf: false });
+        { name: 'Le moulin', dt: { d: 2.5, t: 3 }, owner: null, favorites: null, code: null, type: null, container: null, placedDate: null, corrected: false, finds: null, step: null, weather: null, dnf: false });
     assert.equal(infoContent({ ...stop, foundCount: null }, info).finds, null);
     assert.equal(infoContent({ ...stop, foundCount: 0 }, info).finds, 0);
     // Un Lab n'a pas de code, mais son type « Lab Cache » se montre.
@@ -162,8 +162,31 @@ test('contenu additionnel : taille, date de pose et coordonnées corrigées', ()
         ...info, name: false, dt: false, placed: false,
     }), {
         name: null, dt: null, owner: null, favorites: null, code: null, type: null,
-        container: 'Micro', placedDate: null, corrected: false, finds: null, step: null, dnf: false,
+        container: 'Micro', placedDate: null, corrected: false, finds: null, step: null, weather: null, dnf: false,
     });
+});
+
+test('météo à l’arrivée : cochée, relevée, pour une étape comptée seulement', () => {
+    const info = normalizeParcoursInfo({ near: 'current', weather: true, places: true });
+    const weather = { sky: 'rain', temp: -3, night: false };
+    const stop = { key: 'GC1', kind: 'find', name: 'Le moulin' };
+    assert.deepEqual(infoContent(stop, info, weather).weather, weather);
+    assert.equal(infoContent(stop, info).weather, null);
+    assert.equal(infoContent(stop, { ...info, weather: false }, weather).weather, null);
+    assert.equal(infoContent({ key: 'p', kind: 'place', name: 'Parking' }, info, weather).weather, null);
+    // Sans rien d'autre à dire, elle fait une fiche.
+    assert.deepEqual(infoContent({ key: 'GC2', kind: 'find' }, info, weather).weather, weather);
+
+    // Dessin : icône collée à la température, avec les faits.
+    const content = infoContent(stop, info, weather);
+    const items = infoLayout(fakeContext(), content, { size: 12, design: 'card' }).rows[1].items;
+    assert.deepEqual(items.map((i) => i.kind), ['sky', 'text']);
+    assert.equal(items[0].glue, true);
+    assert.equal(items[1].text, '−3°');
+    const bare = infoLayout(fakeContext(), { ...content, weather: { ...weather, temp: null } }, { size: 12, design: 'card' });
+    assert.deepEqual(bare.rows[1].items.map((i) => i.kind), ['sky']);
+    const layout = infoLayout(fakeContext(), content, { size: 12, design: 'tag' });
+    drawInfo(fakeContext(), layout, 0, 0);
 });
 
 test('couverture des chiffres de fiche : caches uniques, zéros connus, lieux ignorés', () => {
@@ -621,15 +644,15 @@ test('nom sur deux lignes : coupure aux mots, seconde ligne tronquée', () => {
 test('préréglages de contenu : minimal, standard et complet', () => {
     assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.minimal, {
         name: true, dt: false, owner: false, favorites: false,
-        code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false,
+        code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false, weather: false,
     });
     assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.standard, {
         name: true, dt: true, owner: false, favorites: true,
-        code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false,
+        code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false, weather: false,
     });
     assert.deepEqual(PARCOURS_INFO_CONTENT_PRESETS.complete, {
         name: true, dt: true, owner: true, favorites: true,
-        code: true, type: true, container: true, placed: true, corrected: true, finds: true, step: true,
+        code: true, type: true, container: true, placed: true, corrected: true, finds: true, step: true, weather: true,
     });
     assert.equal(infoContentPreset(parcoursInfoDefaults()), 'standard');
     assert.equal(infoContentPreset({ ...parcoursInfoDefaults(), ...PARCOURS_INFO_CONTENT_PRESETS.minimal }), 'minimal');

@@ -143,14 +143,14 @@ test('préréglages de contenu : minimal, standard, complet et combinaison perso
   await openReady(page);
   await openInfoTab(page);
 
-  const keys = ['name', 'dt', 'owner', 'favorites', 'code', 'type', 'container', 'placed', 'corrected', 'finds', 'step'];
+  const keys = ['name', 'dt', 'owner', 'favorites', 'code', 'type', 'container', 'placed', 'corrected', 'finds', 'step', 'weather'];
   const content = async () => {
     const settings = (await info(page)).settings;
     return Object.fromEntries(keys.map((key) => [key, settings[key]]));
   };
-  const minimal = { name: true, dt: false, owner: false, favorites: false, code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false };
-  const standard = { name: true, dt: true, owner: false, favorites: true, code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false };
-  const complete = { name: true, dt: true, owner: true, favorites: true, code: true, type: true, container: true, placed: true, corrected: true, finds: true, step: true };
+  const minimal = { name: true, dt: false, owner: false, favorites: false, code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false, weather: false };
+  const standard = { name: true, dt: true, owner: false, favorites: true, code: false, type: false, container: false, placed: false, corrected: false, finds: false, step: false, weather: false };
+  const complete = { name: true, dt: true, owner: true, favorites: true, code: true, type: true, container: true, placed: true, corrected: true, finds: true, step: true, weather: true };
   const preset = (name) => page.locator(`#parcoursInfo [data-info-preset="${name}"]`);
 
   await expect.poll(content).toEqual(standard);

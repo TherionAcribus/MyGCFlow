@@ -17,6 +17,7 @@ import {
     PARCOURS_EMPHASIS_CHOICES,
     PARCOURS_EMPHASIS_KINDS,
     PARCOURS_EMPHASIS_RANGES,
+    TEMPERATURE_SCALE,
     contrastTextColor,
     currentRingRadius,
     dayColor,
@@ -219,6 +220,17 @@ test('trait : couleur choisie, celle de la journée ou celle du mode de transpor
     assert.equal(normalizeParcoursStyle({}, { trail_color_by: 'mode' }).trail_color_by, 'mode');
     assert.equal(normalizeParcoursStyle({ trail_color_by: 'rainbow' }).trail_color_by, 'single');
     assert.equal('trail_by_day' in normalizeParcoursStyle({ trail_by_day: true }), false);
+});
+
+test('trait aux couleurs des températures : échelle fixe, couleur unique sans relevé', () => {
+    const style = normalizeParcoursStyle({ trail_color_by: 'temperature' });
+    for (const [temp, hex] of TEMPERATURE_SCALE) assert.equal(trailColorFor(style, 3, temp), hex);
+    assert.equal(trailColorFor(style, 3, -40), TEMPERATURE_SCALE[0][1]);
+    assert.equal(trailColorFor(style, 3, 48), TEMPERATURE_SCALE.at(-1)[1]);
+    // Entre deux repères : mélange des deux.
+    assert.equal(trailColorFor(style, 3, 4), '#1480c1');
+    assert.equal(trailColorFor(style, 3, null), '#00b8d4');
+    assert.equal(trailColorFor(style, 3, 'car'), '#00b8d4');
 });
 
 test('palette des journées modifiable : normalisée comme le serveur, suivie par les couleurs', () => {

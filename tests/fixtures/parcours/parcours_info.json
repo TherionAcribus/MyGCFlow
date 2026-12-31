@@ -64,7 +64,8 @@
     "step": false,
     "text_color": "#212529",
     "two_lines": false,
-    "type": false
+    "type": false,
+    "weather": false
   },
   "fields": [
     "name",
@@ -77,7 +78,8 @@
     "placed",
     "corrected",
     "finds",
-    "step"
+    "step",
+    "weather"
   ],
   "ranges": {
     "background_opacity": [

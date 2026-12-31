@@ -14,7 +14,7 @@
 import { isCountedStop } from './parcours_reconstruct.mjs';
 import { reachedIndex } from './parcours_timeline.mjs';
 
-export const PARCOURS_INFO_FIELDS = Object.freeze(['name', 'dt', 'owner', 'favorites', 'code', 'type', 'container', 'placed', 'corrected', 'finds', 'step']);
+export const PARCOURS_INFO_FIELDS = Object.freeze(['name', 'dt', 'owner', 'favorites', 'code', 'type', 'container', 'placed', 'corrected', 'finds', 'step', 'weather']);
 export const PARCOURS_INFO_CHOICES = Object.freeze({
     near: Object.freeze(['none', 'current', 'all']),
     fixed: Object.freeze(['none', 'top', 'bottom', 'top_left', 'top_right', 'bottom_left', 'bottom_right']),
@@ -65,6 +65,7 @@ export function parcoursInfoDefaults() {
         corrected: false,
         finds: false,
         step: false,
+        weather: false,
         two_lines: false,
         places: false,
         design: 'card',
@@ -133,8 +134,9 @@ function finite(value) {
 // éléments cochés : null pour un lieu, une base, ou quand rien de coché
 // n'est connu (Lab sans D/T ni propriétaire, PF jamais collectés…). `dnf`
 // n'est pas un élément coché : sans lui, la fiche d'un DNF se lirait comme
-// une trouvaille — il s'affiche donc dès que la fiche existe.
-export function infoContent(stop, info) {
+// une trouvaille — il s'affiche donc dès que la fiche existe. `weather` :
+// temps à l'arrivée ({ sky, temp, night }), null sans relevé.
+export function infoContent(stop, info, weather = null) {
     if (!stop || stop.infoCard === 'hide' || (!isCountedStop(stop) && !info?.places)) return null;
     const name = info?.name && typeof stop.name === 'string' && stop.name.trim() ? stop.name.trim() : null;
     const d = finite(stop.difficulty);
@@ -154,8 +156,9 @@ export function infoContent(stop, info) {
     const total = finite(stop.stepTotal);
     const step = info?.step && n !== null && n > 0
         ? { n: Math.round(n), total: total !== null && total > 0 ? Math.round(total) : null } : null;
-    if (!name && !dt && !owner && favorites === null && !code && !type && !container && !placedDate && !corrected && finds === null && !step) return null;
-    return { name, dt, owner, favorites, code, type, container, placedDate, corrected, finds, step, dnf: stop.kind === 'dnf' };
+    const sky = info?.weather && isCountedStop(stop) && weather ? weather : null;
+    if (!name && !dt && !owner && favorites === null && !code && !type && !container && !placedDate && !corrected && finds === null && !step && !sky) return null;
+    return { name, dt, owner, favorites, code, type, container, placedDate, corrected, finds, step, weather: sky, dnf: stop.kind === 'dnf' };
 }
 
 // Couverture des chiffres lus sur les fiches geocaching.com, par cache

@@ -34,7 +34,7 @@ DESIGNS = ("tag", "card", "banner", "text")
 FONTS = ("sans", "serif", "mono", "rounded", "condensed", "handwritten")
 ACCENTS = ("stop", "fixed")
 FILTERS = ("all", "favorites", "dt")
-FIELDS = ("name", "dt", "owner", "favorites", "code", "type", "container", "placed", "corrected", "finds", "step")
+FIELDS = ("name", "dt", "owner", "favorites", "code", "type", "container", "placed", "corrected", "finds", "step", "weather")
 BOOLS = ("two_lines", "places")
 
 RANGES = {
@@ -67,6 +67,7 @@ def parcours_info_defaults() -> dict:
         "corrected": False,
         "finds": False,
         "step": False,
+        "weather": False,
         "two_lines": False,
         "places": False,
         "design": "card",

@@ -86,12 +86,13 @@ export const PARCOURS_STATS_SOURCES = Object.freeze(['finds', 'dnf']);
 // déplacement (`travel_mode`, lue dans la chronologie, hors accumulateur),
 // et le profil d'altitude des trajets à pied et à vélo (courbe `elevation`,
 // parcours_elevation.mjs — altitude en fonction de la distance, hors
-// accumulateur).
+// accumulateur), et la température relevée (courbe `temperature`, météo du
+// parcours, hors accumulateur).
 export const PARCOURS_METRICS_BY_KIND = Object.freeze({
     grid: Object.freeze(['dt']),
     bar: Object.freeze(['trip_day', 'hour', 'travel_mode', 'cache_type', 'container', 'difficulty', 'terrain', 'age', 'country', 'state', 'attribute', 'owner']),
     donut: Object.freeze(['travel_mode', 'cache_type', 'container', 'country', 'state', 'attribute', 'owner']),
-    line: Object.freeze(['cumulative', 'elevation']),
+    line: Object.freeze(['cumulative', 'elevation', 'temperature']),
     counter: Object.freeze(['summary']),
 });
 // Source « DNF » du Parcours : les caches qui ont résisté pendant le voyage.
@@ -823,8 +824,9 @@ export function accumulatorMetricsFor(panel, { evolution = false, parcours = fal
         }
         return [panel.metric];
     }
-    // Profil d'altitude (Parcours) : lu dans la chronologie, rien à compter.
-    if (panel.kind === 'line' && panel.metric === 'elevation') return [];
+    // Altitude et température (Parcours) : lues dans la chronologie, rien à
+    // compter.
+    if (panel.kind === 'line' && ['elevation', 'temperature'].includes(panel.metric)) return [];
     if (panel.kind === 'line') return [parcours ? 'trip_q' : 'day'];
     // « status » (source caches posées) : lu au jour affiché dans
     // ownerStatsAtDay, pas dans l'accumulateur — rien à compter ; même

@@ -17,6 +17,7 @@
 import { FONT_STACKS, graphemes } from './name_labels.mjs';
 import { contrastTextColor, hexToRgba } from './parcours_style.mjs';
 import { formatRating } from './parcours_info.mjs';
+import { drawSky, temperatureText } from './parcours_sky_draw.mjs';
 
 export const INFO_HEART_COLOR = '#e03131';
 const HEART = '♥';
@@ -104,6 +105,12 @@ export function infoLayout(ctx, content, opts = {}) {
         if (findsText !== null) {
             items.push(measured(ctx, bold(px), CHECK, { kind: 'text', role: 'finds', glue: true }));
             items.push(measured(ctx, regular(px), findsText, { kind: 'text', role: 'text' }));
+        }
+        if (content.weather) {
+            const { sky, temp, night } = content.weather;
+            const text = temperatureText(temp);
+            if (sky) items.push({ kind: 'sky', sky, night, size: px * 1.35, w: px * 1.35, role: 'text', glue: !!text });
+            if (text) items.push(measured(ctx, regular(px), text, { kind: 'text', role: 'text' }));
         }
         const meta = [];
         if (content.code) meta.push([measured(ctx, regular(px), content.code, { kind: 'text', role: 'muted' })]);
@@ -387,6 +394,10 @@ export function drawInfo(ctx, layout, x, y, opts = {}) {
                 ctx.font = item.font;
                 ctx.fillStyle = colors.muted;
                 ctx.fillText(' · ', ix, cy);
+                continue;
+            }
+            if (item.kind === 'sky') {
+                drawSky(ctx, item.sky, item.night, ix + item.w / 2, cy, item.size);
                 continue;
             }
             ctx.font = item.font;

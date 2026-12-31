@@ -1119,7 +1119,7 @@ Autres repères :
   (exemple : `parcours-weather.spec.mjs`). L'appel sort par
   `parcours_weather._session` : c'est lui que mockent les tests Python. Les
   réglages vivent dans le parcours (`weather` : `enabled`, `badge`,
-  `ambience`, `light`, `fixes`),
+  `ambience`, `light`, `umbrella`, `fixes`),
   supprimés avec lui : rien à remettre. La météo arrive APRÈS
   `status === 'ready'` : `expect.poll` sur `getParcoursSnapshot().weather`.
   Un relevé simulé porte ses heures en temps Unix (`time`, `sunrise`) avec
@@ -1129,7 +1129,12 @@ Autres repères :
   d'ouverture et de fin ; le dessin est une fonction pure du temps vidéo (ni
   `Math.random` ni horloge). La lumière suit le soleil réel à la position des
   étapes : pour une scène de nuit sans changer les heures, simuler un relevé
-  d'un autre fuseau (exemple « ambiance » du même spec).
+  d'un autre fuseau (exemple « ambiance » du même spec). Températures :
+  relevés `weather.umbrellaOpen`, `planLegs[].temp` (trait, seulement avec
+  `trail_color_by: 'temperature'`), `getStatsSnapshot().temperature` (courbe).
+  Le panneau de cette courbe vit dans `stats.parcours_panels`, à vider en
+  sortie. Un réglage de style propre au parcours est enregistré 500 ms après
+  le geste : un `reload` immédiat le perd.
 - Page Parcours en vue 3D (sélecteur segmenté `#parcoursViewSwitchToolbar`
   de la barre d'outils — commande principale, segments
   `[data-view3d="true"|"false"]` rattachés aux actions rapides juste avant
