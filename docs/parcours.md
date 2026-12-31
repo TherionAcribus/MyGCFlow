@@ -1172,8 +1172,9 @@ durée minimale est signalée sans effet en permanent sans cartouche.
   les quatre diagonales) par priorité — étape en cours toujours posée
   (`force` : la place qui recouvre le moins, ramenée dans l'image si elle
   en sortait — jamais hors cadre), puis de la plus récente à la plus
-  ancienne ; les fiches sans place sont masquées (`hidden` du relevé). Obstacles : pastilles des étapes et cartouches HTML
-  de la carte (titre, ligne d'infos, légende). Les **miniatures des
+  ancienne ; les fiches sans place sont masquées (`hidden` du relevé). Obstacles : pastilles des étapes, cartouches HTML
+  de la carte (titre, ligne d'infos, légende), panneaux Stats, images et
+  pastille météo — tout ce qui est peint par-dessus la carte. Les **miniatures des
   photos** (vignettes posées sur la carte, médaillons, vignettes au repos
   dans la bande — `isMiniatureCard` de parcours_play.mjs) sont des
   obstacles souples (`soft`) : évitées quand une place libre existe,

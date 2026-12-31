@@ -367,6 +367,24 @@ test('studio : cartouche fixe d’exemple à la place choisie, retiré hors du r
   expect(errors).toEqual([]);
 });
 
+// Panneaux Stats posés en mémoire : rien à remettre.
+const setPanels = (page, panels) => page.evaluate(async (list) => {
+  const app = await import('/static/js/index.js');
+  app.applyStatsSettings({ ...app.getStatsSettings(), enabled: true, parcours_panels: list });
+}, panels);
+
+const summaryPanel = (anchor) => ({ id: 'abc123', kind: 'counter', metric: 'summary', enabled: true, position: { anchor } });
+
+// Premier panneau affiché, en px du canevas de la carte ; null sans panneau.
+const panelRect = (page) => page.evaluate(async () => {
+  const { rects, container } = (await import('/static/js/index.js')).getMapPanelRects();
+  const scale = document.querySelector('#map canvas').width / container.width;
+  return rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.width * scale, h: r.height * scale }))[0] ?? null;
+});
+
+const covers = (panel, [x, y, w, h]) => x < panel.x + panel.w && x + w > panel.x
+  && y < panel.y + panel.h && y + h > panel.y;
+
 // Panneaux Stats et images sont peints par-dessus la carte : le cartouche
 // passe sous leur pile, et reprend sa place quand ils disparaissent.
 test('cartouche fixe : à l’écart d’un panneau Stats de son coin', async ({ page }) => {
@@ -377,28 +395,44 @@ test('cartouche fixe : à l’écart d’un panneau Stats de son coin', async ({
   await expect.poll(async () => (await info(page)).rest.fixed?.position?.[1] ?? null).not.toBeNull();
   const alone = (await info(page)).rest.fixed;
 
-  // Panneau posé en mémoire : rien à remettre.
-  const setPanels = (panels) => page.evaluate(async (list) => {
-    const app = await import('/static/js/index.js');
-    app.applyStatsSettings({ ...app.getStatsSettings(), enabled: true, parcours_panels: list });
-  }, panels);
-  const panelRect = () => page.evaluate(async () => {
-    const { rects, container } = (await import('/static/js/index.js')).getMapPanelRects();
-    const scale = document.querySelector('#map canvas').width / container.width;
-    return rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.width * scale, h: r.height * scale }))[0] ?? null;
-  });
-  await setPanels([{ id: 'abc123', kind: 'counter', metric: 'summary', enabled: true, position: { anchor: 'top-right' } }]);
-  await expect.poll(panelRect).not.toBeNull();
-  const panel = await panelRect();
+  await setPanels(page, [summaryPanel('top-right')]);
+  await expect.poll(() => panelRect(page)).not.toBeNull();
+  const panel = await panelRect(page);
   // Même coin : sans évitement, ils se recouvriraient.
-  const overlaps = ({ position: [x, y], size: [w, h] }) => x < panel.x + panel.w && x + w > panel.x
-    && y < panel.y + panel.h && y + h > panel.y;
-  expect(overlaps(alone)).toBe(true);
+  expect(covers(panel, [...alone.position, ...alone.size])).toBe(true);
   await expect.poll(async () => (await info(page)).rest.fixed.position[1]).toBeGreaterThanOrEqual(Math.floor(panel.y + panel.h));
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/cartouche-panneau.png` });
 
-  await setPanels([]);
+  await setPanels(page, []);
   await expect.poll(async () => (await info(page)).rest.fixed.position).toEqual(alone.position);
+  expect(errors).toEqual([]);
+});
+
+test('fiches près des étapes : hors d’un panneau Stats posé sur elles', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+  await page.locator('#parcoursInfoNear').selectOption('all');
+  await expect.poll(async () => (await info(page)).rest.near.length).toBeGreaterThan(2);
+  const before = (await info(page)).rest.rects;
+
+  // Le cadrage serre les étapes jusqu'aux bords : le panneau en haut à gauche
+  // couvre des fiches de la première journée.
+  await setPanels(page, [summaryPanel('top-left')]);
+  await expect.poll(() => panelRect(page)).not.toBeNull();
+  const panel = await panelRect(page);
+  const covered = Object.keys(before).filter((key) => covers(panel, before[key]));
+  expect(covered.length).toBeGreaterThan(0);
+  await expect.poll(async () => Object.values((await info(page)).rest.rects).filter((r) => covers(panel, r))).toEqual([]);
+  // Les fiches loin du panneau n'ont pas bougé.
+  const after = (await info(page)).rest;
+  expect(after.near.length).toBeGreaterThan(0);
+  for (const key of ['GCPAR04', 'GCPAR05']) if (before[key]) expect(after.rects[key]).toEqual(before[key]);
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/fiches-panneau.png` });
+
+  // Panneau retiré : chacune retrouve une place.
+  await setPanels(page, []);
+  await expect.poll(async () => (await info(page)).rest.near.length).toBe(Object.keys(before).length);
   expect(errors).toEqual([]);
 });
 

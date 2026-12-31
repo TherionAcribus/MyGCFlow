@@ -500,10 +500,11 @@ export function createParcoursPlayDraw(deps) {
         // postale montrée, après le géocacheur, passe au-dessus. Le
         // cartouche fixe sous les cartons.
         const photoFrame = preparePhotoFrame(event);
+        // Placée avant les fiches, qui l'évitent ; peinte après elles.
+        prepareWeatherBadge(ctx, ratio);
         drawPhotoCards(event, photoFrame, true);
         drawInfoNear(event, photoFrame ? photoFrame.cards.filter(isMiniatureCard).map(photoCardRect) : []);
         drawPhotoCards(event, photoFrame, false);
-        prepareWeatherBadge(ctx, ratio);
         drawInfoFixed(ctx, ratio);
         paintWeatherBadge(ctx);
         drawDayRecap(ctx, ratio);
@@ -1025,7 +1026,7 @@ export function createParcoursPlayDraw(deps) {
     }
 
     function emptyInfoDrawn() {
-        return { current: null, near: [], hidden: 0, fixed: null, alpha: 0, size: null };
+        return { current: null, near: [], rects: {}, hidden: 0, fixed: null, alpha: 0, size: null };
     }
 
     // Mesure mémorisée par étape et échelle, refaite au changement de
@@ -1119,8 +1120,8 @@ export function createParcoursPlayDraw(deps) {
         return rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.width * scale, h: r.height * scale }));
     }
 
-    // Ce que la pastille météo et le cartouche fixe contournent : tout ce qui
-    // est peint par-dessus la carte.
+    // Ce que les fiches, le cartouche fixe et la pastille météo contournent :
+    // tout ce qui est peint par-dessus la carte.
     const fixedObstacles = (canvasWidth) => [...overlayRects(canvasWidth), ...panelRects(canvasWidth)];
 
     function infoSpriteOf(ctx, stop, info, layout, ratio, scale = 1) {
@@ -1185,9 +1186,10 @@ export function createParcoursPlayDraw(deps) {
     }
 
     // Fiches à côté des étapes : `entries` [{ stop, coords (carte), alpha,
-    // force }] par priorité décroissante. Renvoie { near (clés dessinées,
-    // même ordre), hidden (faute de place) }.
-    function drawNearLabels(event, entries, info, soft = []) {
+    // force }] par priorité décroissante. `hard` : ce qu'elles évitent en
+    // plus des cartouches, panneaux et images. Renvoie { near (clés dessinées,
+    // même ordre), rects (leur place, par clé), hidden (faute de place) }.
+    function drawNearLabels(event, entries, info, soft = [], hard = []) {
         const ctx = event.context;
         const ratio = event.frameState.pixelRatio || 1;
         const toPixel = pixelMapper(event);
@@ -1198,7 +1200,7 @@ export function createParcoursPlayDraw(deps) {
         const items = [];
         const kept = [];
         let capped = 0;
-        const obstacles = [...overlayRects(width)];
+        const obstacles = [...fixedObstacles(width), ...hard];
         for (const entry of entries) {
             const px = toPixel(entry.coords);
             if (!px) continue;
@@ -1224,6 +1226,7 @@ export function createParcoursPlayDraw(deps) {
         for (let i = 0; i < kept.length; i++) if (rects[i]) presentKeys.push(kept[i].entry.stop.key);
         const visibility = infoVisibility.step(infoTimeSeconds(), presentKeys, reducedMotion() ? 0 : INFO_FADE_S);
         const near = [];
+        const nearRects = {};
         let hidden = 0;
         const drawn = new Map();
         // Fiches en train de disparaître, sous les autres, à leur dernière
@@ -1255,6 +1258,7 @@ export function createParcoursPlayDraw(deps) {
                 drawn.set(entry.stop.key, { rect, layout, stop: entry.stop, alpha: entry.alpha });
             }
             near.unshift(entry.stop.key);
+            nearRects[entry.stop.key] = [rect.x, rect.y, rect.w, rect.h].map(Math.round);
         }
         // Les fiches encore visibles gardent leur dernière place connue pour
         // finir leur fondu ; les autres sont oubliées.
@@ -1276,7 +1280,7 @@ export function createParcoursPlayDraw(deps) {
         // utilisateur sous-estimerait les fiches absentes.
         const totalHidden = hidden + capped;
         deps.onInfoHidden?.(totalHidden);
-        return { near, hidden: totalHidden };
+        return { near, rects: nearRects, hidden: totalHidden };
     }
 
     // `soft` : rectangles des miniatures des photos (évitées, jamais
@@ -1312,8 +1316,9 @@ export function createParcoursPlayDraw(deps) {
             // en cours : les ordinaires s'effacent autour d'elles.
             entries.sort((a, b) => (b.force === true) - (a.force === true));
         }
-        const out = drawNearLabels(event, entries, info, soft);
+        const out = drawNearLabels(event, entries, info, soft, weatherBadge ? [weatherBadge.rect] : []);
         infoDrawn.near = out.near;
+        infoDrawn.rects = out.rects;
         infoDrawn.hidden = out.hidden;
     }
 
