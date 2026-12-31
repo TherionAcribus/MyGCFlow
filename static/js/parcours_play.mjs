@@ -73,7 +73,7 @@ import {
 } from './parcours_photo_draw.mjs';
 import { composeTransform } from './travel_trail.mjs';
 import {
-    createInfoVisibility, currentInfo, fixedInfoPosition, fixedInfoScale, infoContent, infoEnabled, infoFilterPass, placeInfoLabels,
+    cornerBadgePosition, createInfoVisibility, currentInfo, fixedInfoPosition, fixedInfoScale, infoContent, infoEnabled, infoFilterPass, placeInfoLabels,
     secondsToQuanta,
 } from './parcours_info.mjs';
 import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
@@ -1109,6 +1109,16 @@ export function createParcoursPlayDraw(deps) {
         return rects;
     }
 
+    // Panneaux Stats et images, en px du canevas : leur mise en page est déjà
+    // calculée (aucune lecture du DOM), relue à chaque image. Même repère que
+    // la carte, qui remplit leur conteneur.
+    function panelRects(canvasWidth) {
+        const { container, rects } = deps.getPanelRects?.() || {};
+        if (!(container?.width > 0)) return [];
+        const scale = canvasWidth / container.width;
+        return rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.width * scale, h: r.height * scale }));
+    }
+
     function infoSpriteOf(ctx, stop, info, layout, ratio, scale = 1) {
         if (typeof document === 'undefined' || !layout) return null;
         const sprites = ensureInfoMemo(info, ratio).sprites;
@@ -1322,8 +1332,8 @@ export function createParcoursPlayDraw(deps) {
 
     // --- Pastille météo (parcours_weather.mjs) -------------------------------
     //
-    // Icône et température au coin choisi, à l'écart du titre et des lignes
-    // d'infos. Placée avant le cartouche fixe, qui l'évite : elle est
+    // Icône et température au coin choisi, à l'écart du titre, des lignes
+    // d'infos, des images et des panneaux Stats, peints par-dessus elle. Placée avant le cartouche fixe, qui l'évite : elle est
     // toujours là, lui va et vient — l'inverse la ferait sauter. Effacée
     // sous les cartons d'ouverture et de fin, sur la vue d'ensemble.
     let weatherBadge = null;
@@ -1384,8 +1394,8 @@ export function createParcoursPlayDraw(deps) {
         if (card >= 1) return;
         const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());
         const layout = badgeLayout(ctx, badge, look, { ratio, pageFamily: pageFontFamily() });
-        const pos = fixedInfoPosition(deps.weather.corner(), layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
-            { margin: 24 * ratio, avoid: overlayRects(ctx.canvas.width) });
+        const pos = cornerBadgePosition(deps.weather.corner(), layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
+            { margin: 24 * ratio, avoid: [...overlayRects(ctx.canvas.width), ...panelRects(ctx.canvas.width)] });
         if (!pos) return;
         weatherBadge = { badge, look, layout, alpha: 1 - card, rect: { x: pos.x, y: pos.y, w: layout.w, h: layout.h } };
     }

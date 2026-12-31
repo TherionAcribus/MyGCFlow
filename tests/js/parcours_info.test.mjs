@@ -13,6 +13,7 @@ import {
     PARCOURS_INFO_RANGES,
     createInfoVisibility,
     currentInfo,
+    cornerBadgePosition,
     fixedInfoPosition,
     fixedInfoScale,
     formatRating,
@@ -454,6 +455,27 @@ test('visibilité en fondu : apparition, disparition, saut en arrière', () => {
     assert.equal(flat.step(0, ['GC1'], 0).get('GC1'), 1);
     assert.equal(flat.step(0.1, [], 0).has('GC1'), false);
     assert.equal(flat.moving(), false);
+});
+
+test('pastille météo : sous la pile de son coin, sinon à côté', () => {
+    const at = (position, avoid) => cornerBadgePosition(position, 100, 40, 1000, 500, { margin: 20, avoid });
+    const title = { x: 10, y: 10, w: 150, h: 50 };
+    const panel = { x: 10, y: 70, w: 300, h: 190 };
+    assert.deepEqual(at('top_left', []), { x: 20, y: 20 });
+    assert.deepEqual(at('top_left', [title, panel]), { x: 20, y: 270 });
+    assert.deepEqual(at('top_left', [panel, title]), { x: 20, y: 270 });
+    assert.deepEqual(at('top_right', [title, panel]), { x: 880, y: 20 });
+    assert.deepEqual(at('bottom_right', [{ x: 700, y: 300, w: 290, h: 190 }]), { x: 880, y: 250 });
+    // Pile sur toute la hauteur : à droite d'elle en partant de la gauche, et
+    // inversement.
+    const tall = { x: 10, y: 70, w: 300, h: 420 };
+    assert.deepEqual(at('top_left', [title, tall]), { x: 170, y: 20 });
+    assert.deepEqual(at('bottom_left', [title, tall]), { x: 320, y: 440 });
+    assert.deepEqual(at('top_right', [{ x: 700, y: 10, w: 290, h: 480 }]), { x: 590, y: 20 });
+    // Aucune place : dans l'image quand même.
+    const full = at('top_left', [{ x: 0, y: 0, w: 1000, h: 500 }]);
+    assert.ok(full.x >= 20 && full.x + 100 <= 980 && full.y >= 20 && full.y + 40 <= 480);
+    assert.equal(at('none', []), null);
 });
 
 test('cartouche fixe : bords et coins', () => {

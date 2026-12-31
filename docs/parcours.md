@@ -931,8 +931,11 @@ umbrella, fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` 
 géocacheur (défaut `true`) ; `badge` =
 coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
 `none`) ; `fixes` = `{date: {morning | afternoon | evening: {sky?, temp?}}}`,
-prioritaire sur le relevé et valable sans lui. La pastille s'écarte du
-cartouche fixe de la fiche des caches et s'efface sous les cartons d'ouverture
+prioritaire sur le relevé et valable sans lui. La pastille contourne
+le titre, la ligne d'infos, les images et les panneaux Stats de son coin : sous
+leur pile (au-dessus en bas), ou à côté quand la pile prend toute la hauteur
+(`cornerBadgePosition`) ; le cartouche fixe de la fiche des caches s'écarte
+d'elle. Elle s'efface sous les cartons d'ouverture
 et de fin. La ligne des cartons se décoche dans Style › Cartons (`day_weather`
 de `points.parcours_cards`) ; sur un parcours d'une journée, elle est portée
 par le carton d'ouverture.

@@ -305,6 +305,27 @@ test('température : fiche des étapes, trait, courbe Stats et parapluie', async
   expect((await stats()).temperature).toMatchObject({ min: 15, max: 24 });
   await expect(alt).toContainText('Température de 15° à 24°');
 
+  // La courbe et la pastille ont le même coin par défaut : la pastille passe
+  // sous le panneau, et reprend sa place quand il disparaît, même en pause.
+  const badgeRect = async () => (await snapshot(page)).weather.badge?.rect ?? null;
+  const panelBox = () => page.evaluate(async () => {
+    const { rects, container } = (await import('/static/js/index.js')).getMapPanelRects();
+    const scale = document.querySelector('#map canvas').width / container.width;
+    return rects.map((r) => [r.x, r.y, r.width, r.height].map((v) => v * scale));
+  });
+  await seekTo(page, (await snapshot(page)).timeline.stopQ[1] + 2);
+  await expect.poll(async () => (await badgeRect()) !== null, FAST).toBe(true);
+  const [[, panelY, , panelH]] = await panelBox();
+  expect((await badgeRect())[1]).toBeGreaterThanOrEqual(Math.floor(panelY + panelH));
+  const setStats = (enabled) => page.evaluate(async (on) => {
+    const app = await import('/static/js/index.js');
+    app.applyStatsSettings({ ...app.getStatsSettings(), enabled: on });
+  }, enabled);
+  await setStats(false);
+  await expect.poll(async () => (await badgeRect())?.[1], FAST).toBeLessThan(panelY + panelH);
+  await setStats(true);
+  await expect.poll(async () => (await badgeRect())?.[1], FAST).toBeGreaterThanOrEqual(Math.floor(panelY + panelH));
+
   // Samedi au sec ; dimanche, parapluie ouvert, trait et fiche à 15°.
   const { stopQ } = (await snapshot(page)).timeline;
   await seekTo(page, stopQ[1] + 2);

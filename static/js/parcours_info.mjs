@@ -500,6 +500,25 @@ export function fixedInfoPosition(position, w, h, width, height, { margin = 16, 
     };
 }
 
+// Place de la pastille météo dans un coin, à l'écart de `avoid` (titre, infos,
+// images, panneaux Stats) : comme le cartouche fixe, elle passe sous la pile
+// de son coin (au-dessus en bas). Pile trop haute pour lui laisser une place :
+// elle se range à côté, vers l'intérieur. Aucune des deux : dernier recours de
+// fixedInfoPosition.
+export function cornerBadgePosition(position, w, h, width, height, { margin = 16, avoid = [] } = {}) {
+    const stacked = fixedInfoPosition(position, w, h, width, height, { margin, avoid });
+    const hitAt = (pos) => avoid.find((r) => r && overlaps({ ...pos, w, h }, r));
+    if (!stacked || !hitAt(stacked)) return stacked;
+    const leftward = position.endsWith('right');
+    let pos = fixedInfoPosition(position, w, h, width, height, { margin });
+    for (let pass = 0; pass <= avoid.length; pass++) {
+        const hit = hitAt(pos);
+        if (!hit) return pos.x >= margin && pos.x + w <= width - margin ? pos : stacked;
+        pos = { x: leftward ? hit.x - margin / 2 - w : hit.x + hit.w + margin / 2, y: pos.y };
+    }
+    return stacked;
+}
+
 // Échelle du cartouche fixe : `maxScale` tant qu'il tient dans `fitWidth`
 // (largeur de l'image moins ses marges), réduit sinon — un long nom ou une
 // grande taille ne déborde pas en vidéo verticale. `layoutWidth` est la

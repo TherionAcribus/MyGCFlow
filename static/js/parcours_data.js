@@ -1047,6 +1047,12 @@ export function parcoursStatsElevationAt(date = null) {
     return elevationPositionAt(state.profile, timeline, statsQuantumOfDate(date));
 }
 
+// Panneaux Stats ou images déplacés, ajoutés ou retirés (stats_panels.js) : la
+// pastille météo les contourne, et rien ne redessine la carte en pause.
+export function parcoursPanelsMoved() {
+    if (isParcoursPage()) pkg.getMap?.()?.render();
+}
+
 // Températures du parcours ouvert (null sans parcours) : { curve
 // (temperatureCurve), revision, status } — `status` : 'off' (météo coupée),
 // 'loading', 'error', 'empty' (aucun relevé possible) ou 'ready'.
@@ -2037,6 +2043,7 @@ const playDraw = createParcoursPlayDraw({
         dayText: (dayIndex) => weather.dayText(dayIndex),
     },
     getMap: () => pkg.getMap?.(),
+    getPanelRects: () => pkg.getMapPanelRects?.(),
     isRecording: () => pkg.isRecordingActive?.() === true,
     previewState: () => pkg.previewPlaybackState?.(),
     startPreview: () => pkg.startPausedPreview?.(),

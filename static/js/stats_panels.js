@@ -205,6 +205,7 @@ const panelNodes = new Map();   // id → { canvas, alt, layout, cssWidth, drawn
 // dont le liseré n'apparaît qu'en mode édition (cf. ui_improvements.css).
 let selectedPanelId = null;
 let layoutDirty = true;
+let panelRectsKey = '';         // place des panneaux et des images (Parcours)
 let drawDirty = true;
 let frameRequest = 0;
 let containerSize = { width: 0, height: 0 };
@@ -2724,6 +2725,11 @@ function flush() {
             document.dispatchEvent(new CustomEvent('mygcflow:stats-layout', { detail: { warnings } }));
         } catch (_) {}
     }
+    const rectsKey = JSON.stringify(getMapPanelRects());
+    if (rectsKey !== panelRectsKey) {
+        panelRectsKey = rectsKey;
+        try { pkg.parcoursPanelsMoved?.(); } catch (_) {}
+    }
     refreshFormPreview();
 }
 
@@ -2742,6 +2748,17 @@ export function getStatsPanelRect(id) {
         mode: panel?.position.mode || 'anchor',
         anchor: panel?.position.anchor || 'top-left',
         container: { ...containerSize },
+    };
+}
+
+// Panneaux et images affichés (repère du conteneur, px CSS) et taille de ce
+// conteneur : la pastille météo du Parcours les contourne.
+export function getMapPanelRects() {
+    const images = pkg.getImagePanelRects?.() || [];
+    const panels = [...panelNodes.values()].map((node) => node.layout).filter(Boolean);
+    return {
+        container: { ...containerSize },
+        rects: [...images, ...panels].map(({ x, y, width, height }) => ({ x, y, width, height })),
     };
 }
 
