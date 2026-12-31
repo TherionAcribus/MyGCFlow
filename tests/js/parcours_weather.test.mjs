@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures, localMinutes,
     normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
-    weatherAt, wetSky, withFix,
+    weatherAt, wetSky, withFix, zoneOffsetMinutes,
 } from '../../static/js/parcours_weather.mjs';
 import { drawSky, temperatureText } from '../../static/js/parcours_sky_draw.mjs';
 import {
@@ -44,6 +44,21 @@ test('heures locales : vrai décalage de la date, pas celui de la demande', () =
     assert.equal(minutes[23], 24 * 60);
     // Fuseau inconnu du navigateur : décalage donné par le service.
     assert.equal(localMinutes(cell({ timezone: 'Lune/Mer' }), DATE)[0], 0);
+});
+
+test('décalage du fuseau à la date : heure d’été et d’hiver, fuseaux fixes, inconnu', () => {
+    assert.equal(zoneOffsetMinutes('Europe/Paris', '2024-01-15'), 60);
+    assert.equal(zoneOffsetMinutes('Europe/Paris', '2024-08-14'), 120);
+    assert.equal(zoneOffsetMinutes('Australia/Brisbane', '2024-01-15'), 600);
+    assert.equal(zoneOffsetMinutes('Australia/Brisbane', '2024-08-14'), 600);
+    // Fuseaux à la demi-heure et à l'ouest d'UTC.
+    assert.equal(zoneOffsetMinutes('Australia/Adelaide', '2024-01-15'), 630);
+    assert.equal(zoneOffsetMinutes('America/New_York', '2024-01-15'), -300);
+    // Fuseau vide, inconnu ou date illisible : pas de comparaison possible.
+    assert.equal(zoneOffsetMinutes('Lune/Mer', '2024-08-14'), null);
+    assert.equal(zoneOffsetMinutes('', '2024-08-14'), null);
+    assert.equal(zoneOffsetMinutes(null, '2024-08-14'), null);
+    assert.equal(zoneOffsetMinutes('Europe/Paris', 'nope'), null);
 });
 
 test('température interpolée et ramenée à l’altitude de l’étape', () => {

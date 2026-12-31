@@ -359,6 +359,15 @@
                                 <i class="ti ti-refresh me-1" aria-hidden="true"></i>{{ _("Réessayer") }}
                             </button>
                         </div>
+                        <!-- Avertissement de fuseau (parcours_weather_ui.mjs,
+                             offsetMismatch) : les heures du parcours ne sont
+                             pas dans le fuseau du lieu — conseil, pas erreur.
+                             Pas de d-flex ici : la classe (!important)
+                             empêcherait `hidden` de masquer le bloc. -->
+                        <div id="parcoursWeatherOffset" class="alert alert-warning small py-1 px-2 mb-2" role="alert" hidden>
+                            <i class="ti ti-world-latitude me-1" aria-hidden="true"></i><span id="parcoursWeatherOffsetText"></span>
+                            <button type="button" id="btnParcoursWeatherOffsetTracks" class="btn btn-sm btn-outline-secondary py-0 ms-1">{{ _("Heure locale des traces") }}</button>
+                        </div>
                         <ul id="parcoursWeatherDays" class="list-unstyled mb-2 parcours-weather-days"></ul>
                         <div class="form-hint text-muted small">
                             <a href="https://open-meteo.com/" target="_blank" rel="noopener">{{ _("Données météo : Open-Meteo.com") }}</a>

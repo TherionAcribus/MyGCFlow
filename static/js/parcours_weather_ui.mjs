@@ -9,9 +9,11 @@
 import { showToast, t } from './notifications.js';
 import { formatDay, pageLocale } from './parcours_labels.mjs';
 import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
+import { isDerivedStop } from './parcours_reconstruct.mjs';
 import {
     badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures,
     normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt, weatherAt, withFix,
+    zoneOffsetMinutes,
 } from './parcours_weather.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -88,10 +90,40 @@ function slotLabel(slot) {
     return slot === 'afternoon' ? t('Après-midi') : t('Soir');
 }
 
-// deps : { getState, fetchJson, changed, syncAttribution, playFrom }
-// getState() → { selectedId, timeline, inputs, listing, msPerDay } ;
+// Décalage en forme courte pour l'avertissement de fuseau : « UTC+10 »,
+// « UTC+5:30 », « UTC−8 » — vrai signe moins typographique, comme les
+// températures négatives.
+function utcShort(minutes) {
+    const sign = minutes < 0 ? '−' : '+';
+    const abs = Math.abs(minutes);
+    const rest = abs % 60;
+    return `UTC${sign}${Math.floor(abs / 60)}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
+}
+
+// Texte de l'avertissement de fuseau, sur la première journée décalée.
+// Phrases entières selon le nombre de journées : l'ordre des mots change
+// d'une langue à l'autre.
+function mismatchText(days) {
+    const first = days[0];
+    const vars = {
+        day: formatDay(first.date, { day: 'numeric', month: 'short', year: 'numeric' }),
+        place: utcShort(first.placeMinutes),
+        parcours: utcShort(first.parcoursMinutes),
+    };
+    if (days.length === 1) {
+        return t('Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à ${parcours} — la météo et la lumière sont lues à des heures décalées.', vars);
+    }
+    if (days.length === 2) {
+        return t('Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à ${parcours} — la météo et la lumière sont lues à des heures décalées (et 1 autre journée).', vars);
+    }
+    return t('Heures à vérifier : le ${day}, le lieu est à ${place} mais le parcours à ${parcours} — la météo et la lumière sont lues à des heures décalées (et ${n} autres journées).', { ...vars, n: days.length - 1 });
+}
+
+// deps : { getState, fetchJson, changed, syncAttribution, playFrom, revealTracks }
+// getState() → { selectedId, timeline, inputs, listing, msPerDay, utcOffset } ;
 // changed() : météo reçue, corrigée ou coupée — listes, cartons et carte à
-// redessiner ; playFrom(q) : lire à partir d'un quantum.
+// redessiner ; playFrom(q) : lire à partir d'un quantum ; revealTracks() :
+// ouvrir la carte « Traces GPS » (réglage « Heure locale des traces »).
 export function createParcoursWeather(deps) {
     const S = () => deps.getState();
     let settings = normalizeWeatherSettings(null);
@@ -106,6 +138,7 @@ export function createParcoursWeather(deps) {
     let saving = Promise.resolve();
     let trackMemo = { timeline: null, revision: -1, ms: 0, track: null };
     let summaryMemo = { timeline: null, revision: -1, days: new Map() };
+    let mismatchMemo = { timeline: null, revision: -1, utcOffset: null, value: null };
     let listSignature = '';
     // Lectures par étape, par trajet et courbe : refaites avec la chronologie
     // ou la météo.
@@ -388,6 +421,50 @@ export function createParcoursWeather(deps) {
             .some((stop) => known.get(pointKey(stop, timeline.days[stop.day]?.date)));
     }
 
+    // Journées dont le décalage résolu du parcours n'est pas celui du lieu :
+    // les heures des étapes sont reconstituées dans ce décalage (réglage
+    // manuel, photos, traces, fuseau de l'ordinateur — parcours_tracks.mjs)
+    // alors que le relevé porte le vrai fuseau du lieu : lues ensemble,
+    // météo et lumière tombent à des heures décalées (en voyage à l'étranger
+    // avec seulement des traces, le repli sur le fuseau de l'ordinateur
+    // donne les heures murales de la maison). Comparaison par journée, sur
+    // la première étape non dérivée qui a un relevé : une journée traversant
+    // plusieurs fuseaux n'est vue que par elle — la mention reste un conseil
+    // de vérification. null sans journée décalée, et tant que la comparaison
+    // est impossible (météo coupée, relevés pas là, fuseau inconnu, pas de
+    // résolution par journée). Le réglage manuel ne dispense PAS de
+    // l'avertissement : c'est une information, pas une erreur — l'utilisateur
+    // peut avoir une raison (appareil photo resté à l'heure française).
+    function offsetMismatch() {
+        const { timeline, utcOffset } = S();
+        if (!settings.enabled || !timeline || typeof utcOffset?.forDay !== 'function') return null;
+        if (mismatchMemo.timeline !== timeline || mismatchMemo.revision !== revision || mismatchMemo.utcOffset !== utcOffset) {
+            const days = [];
+            for (const day of timeline.days || []) {
+                if (!Number.isFinite(day.first) || !Number.isFinite(day.last)) continue;
+                let cell = null;
+                for (let i = Math.max(0, day.first); i <= day.last && i < (timeline.stops || []).length; i++) {
+                    const stop = timeline.stops[i];
+                    if (!stop || isDerivedStop(stop) || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) continue;
+                    const entry = known.get(pointKey(stop, day.date));
+                    if (entry?.cell) { cell = entry.cell; break; }
+                }
+                if (!cell?.timezone) continue;
+                const placeMinutes = zoneOffsetMinutes(cell.timezone, day.date);
+                const parcoursMinutes = utcOffset.forDay(day.date);
+                if (!Number.isFinite(placeMinutes) || !Number.isFinite(parcoursMinutes)) continue;
+                if (placeMinutes !== parcoursMinutes) {
+                    days.push({ date: day.date, parcoursMinutes, placeMinutes, timeZone: cell.timezone });
+                }
+            }
+            mismatchMemo = {
+                timeline, revision, utcOffset,
+                value: days.length ? { days, text: mismatchText(days) } : null,
+            };
+        }
+        return mismatchMemo.value;
+    }
+
     // --- Section de l'onglet Données --------------------------------------------
 
     function fixRow(date, slot) {
@@ -528,6 +605,13 @@ export function createParcoursWeather(deps) {
                 : status?.textContent || (days === 1 ? dayText(0) : t('${n} journées', { n: days }));
             hint.classList.toggle('is-warning', settings.enabled && request.state === 'error');
         }
+        const mismatch = offsetMismatch();
+        const offsetAlert = el('parcoursWeatherOffset');
+        if (offsetAlert) {
+            offsetAlert.hidden = !mismatch;
+            const offsetText = el('parcoursWeatherOffsetText');
+            if (mismatch && offsetText) offsetText.textContent = mismatch.text;
+        }
         renderDays();
     }
 
@@ -562,6 +646,7 @@ export function createParcoursWeather(deps) {
             request = { state: 'idle', message: '', done: 0, total: 0 };
             ensure();
         });
+        el('btnParcoursWeatherOffsetTracks')?.addEventListener('click', () => deps.revealTracks());
     }
 
     return {
@@ -578,6 +663,7 @@ export function createParcoursWeather(deps) {
             days: (S().timeline?.days || []).map((day, i) => ({ date: day.date, text: dayText(i) })),
             credited: credited(),
             showcaseQ: showcase(),
+            offsetMismatch: offsetMismatch(),
         }),
     };
 }

@@ -970,6 +970,33 @@ GPS, Lab ou heure épinglée — la section Météo ajoute la mention discrète
 peut être décalé. Elle disparaît dès qu'une étape est ancrée ; son titre
 invite à épingler une heure. Relevé : `getParcoursSnapshot().weather`.
 
+**Heures hors du fuseau du lieu** (avertissement `#parcoursWeatherOffset`,
+`offsetMismatch`) : les heures des étapes sont reconstituées dans le décalage
+résolu du parcours (`resolveUtcOffset` : réglage manuel, EXIF des photos,
+traces, et en dernier repli le fuseau DE L'ORDINATEUR) alors que chaque
+relevé porte le nom du fuseau du lieu (`cell.timezone` — la vérité terrain).
+En voyage à l'étranger avec seulement des traces, le repli donne les heures
+murales de la maison : la météo et la lumière sont lues à des heures
+décalées. La section compare donc, journée par journée, le décalage du lieu
+(`zoneOffsetMinutes` — le vrai décalage À CETTE DATE, évalué à midi UTC,
+heure d'été comprise) à `utcOffset.forDay(date)` : différence non nulle → la
+journée est signalée (« Heures à vérifier : le …, le lieu est à UTC+10 mais
+le parcours à UTC+2 — … », « (et n autres journées) » au-delà d'une), avec un
+bouton qui ouvre la carte « Traces GPS » (`revealSection('tracks')`), où vit
+le réglage « Heure locale des traces ». Limites et choix :
+- la comparaison se fait sur la première étape non dérivée de la journée
+  ayant un relevé — une journée traversant plusieurs fuseaux n'est vue que
+  par elle ; sans relevé, sans fuseau ou sans résolution par journée, pas de
+  comparaison (l'avertissement n'apparaît donc qu'avec la météo activée et
+  les relevés arrivés) ;
+- le réglage manuel ne dispense PAS de l'avertissement : c'est un conseil de
+  vérification, pas une erreur — l'utilisateur peut avoir une raison
+  (appareil photo resté à l'heure française).
+Relevé : `weather.offsetMismatch` — null ou `{ days: [{ date,
+parcoursMinutes, placeMinutes, timeZone }], text }`. Changer le décalage
+reconstruit la chronologie sans redemander la météo : les clés des relevés
+(position arrondie et date) ne portent pas l'heure.
+
 **Ambiance animée** (`parcours_ambience.mjs` pur, `parcours_ambience_draw.mjs`
 sans DOM), peinte par la couche `parcours-head`, donc aussi en vue 3D et dans
 la vidéo :

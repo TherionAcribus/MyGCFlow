@@ -64,23 +64,52 @@ function dayUtc(iso) {
     return Date.UTC(y, m - 1, d) / 1000;
 }
 
+// Formateur de l'heure murale d'un fuseau nommé, null s'il est vide ou
+// inconnu du navigateur.
+function zoneFormat(timeZone) {
+    if (!timeZone) return null;
+    try {
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone, hourCycle: 'h23',
+            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+        });
+    } catch (_) { return null; }
+}
+
 // Minutes locales (depuis minuit de `date`) de chaque instant du relevé. Le
 // nom du fuseau donne le vrai décalage à cette date ; `offset`, celui du jour
 // de la demande, ne sert que de repli (fuseau inconnu du navigateur).
 export function localMinutes(cell, date) {
     const base = dayUtc(date);
-    let format = null;
-    try {
-        format = new Intl.DateTimeFormat('en-GB', {
-            timeZone: cell.timezone, hourCycle: 'h23',
-            year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-        });
-    } catch (_) { /* repli sur `offset` */ }
+    const format = zoneFormat(cell.timezone);
     return cell.time.map((seconds) => {
         if (!format) return (seconds + (cell.offset || 0) - base) / 60;
         const p = Object.fromEntries(format.formatToParts(new Date(seconds * 1000)).map(({ type, value }) => [type, Number(value)]));
         return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - base) / 60;
     });
+}
+
+// Minutes d'avance du fuseau nommé sur UTC, À LA DATE donnée — évaluées à
+// midi UTC de ce jour : le vrai décalage de cette date (heure d'été
+// comprise), pas celui d'aujourd'hui. null si le nom est vide, la date
+// illisible ou le fuseau inconnu du navigateur. Sert à comparer le fuseau
+// du lieu (celui du relevé) au décalage résolu du parcours. Mémoïsée par
+// (fuseau, date) : les journées d'un parcours ne comptent que quelques
+// fuseaux, l'évaluation Intl n'est refaite qu'une fois par couple.
+const zoneOffsetMemo = new Map();
+export function zoneOffsetMinutes(timeZone, date) {
+    const key = `${timeZone}|${date}`;
+    if (zoneOffsetMemo.has(key)) return zoneOffsetMemo.get(key);
+    let value = null;
+    const format = zoneFormat(timeZone);
+    const base = dayUtc(date);
+    if (format && Number.isFinite(base)) {
+        const noon = base + 12 * 3600;
+        const p = Object.fromEntries(format.formatToParts(new Date(noon * 1000)).map(({ type, value: part }) => [type, Number(part)]));
+        value = (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - noon) / 60;
+    }
+    zoneOffsetMemo.set(key, value);
+    return value;
 }
 
 const minutesMemo = new WeakMap();

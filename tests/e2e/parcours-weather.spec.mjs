@@ -227,6 +227,52 @@ test('service en panne : message, « Réessayer », pas de relance automatique',
   expect(errors).toEqual([]);
 });
 
+test('fuseau du lieu différent de celui du parcours : avertissement, conseil et non erreur', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  const control = await mockWeather(page);
+  // Relevés en Australia/Brisbane (UTC+10 toute l'année) ; le décalage du
+  // parcours est réglé à la main, ce qui rend la comparaison déterministe
+  // quelle que soit la timezone de la machine (le repli « ordinateur »,
+  // sans traces ni photos, dépendrait d'elle).
+  control.night = true;
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true }, utc_offset_minutes: 120 } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe(SUNDAY_SUMMARY);
+
+  // Lieu à UTC+10, parcours réglé à UTC+2 : les deux journées sont décalées.
+  const mismatch = async () => (await snapshot(page)).weather.offsetMismatch;
+  await expect.poll(async () => (await mismatch())?.days?.length ?? 0).toBe(2);
+  expect((await mismatch()).days[0]).toEqual({
+    date: '2025-07-12', parcoursMinutes: 120, placeMinutes: 600, timeZone: 'Australia/Brisbane',
+  });
+  await openEnrichSection(page, 'weather');
+  const alert = page.locator('#parcoursWeatherOffset');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('Heures à vérifier');
+  await expect(alert).toContainText('UTC+10');
+  await expect(alert).toContainText('UTC+2');
+  await expect(alert).toContainText('et 1 autre journée');
+
+  // Le bouton ouvre la carte « Traces GPS », où vit le réglage — déjà à UTC+2.
+  await alert.locator('#btnParcoursWeatherOffsetTracks').click();
+  await expect(page.locator('#parcoursTracksCard')).toHaveAttribute('open', '');
+  await expect(page.locator('#parcoursUtcOffset')).toHaveValue('120');
+
+  // Parcours réglé sur le fuseau du lieu : l'avertissement disparaît. La
+  // chronologie est reconstruite (les heures changent) mais les clés des
+  // relevés — position et date — non : aucune nouvelle demande au service.
+  const requestsBefore = control.requests.length;
+  await page.locator('#parcoursUtcOffset').selectOption('600');
+  await expect.poll(async () => (await snapshot(page)).weather.offsetMismatch).toBeNull();
+  await expect(alert).toBeHidden();
+  // La météo, elle, reste lue et résumée comme avant.
+  await expect.poll(async () => (await snapshot(page)).weather.days.map((day) => day.text))
+    .toEqual([SATURDAY_SUMMARY, SUNDAY_SUMMARY]);
+  expect(control.requests).toHaveLength(requestsBefore);
+  expect(errors).toEqual([]);
+});
+
 test('parcours d’un jour : la météo passe sur le carton d’ouverture', async ({ page, request }) => {
   await mockWeather(page);
   const { parcours } = await (await request.post('/api/parcours',

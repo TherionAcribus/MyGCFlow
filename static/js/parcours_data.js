@@ -2270,10 +2270,11 @@ function routingConfig() { return routing.config(); }
 // Section « Météo » : accord par parcours, relevés, corrections. Elle ne change
 // ni l'ordre ni les durées : rien à reconstruire, seulement à redessiner.
 const weather = createParcoursWeather({
-    getState: () => ({ selectedId, timeline, inputs, listing, msPerDay: playMsPerDay }),
+    getState: () => ({ selectedId, timeline, inputs, listing, msPerDay: playMsPerDay, utcOffset }),
     fetchJson,
     syncAttribution: syncRouteAttribution,
     playFrom: (q) => playFromQ(q),
+    revealTracks: () => dataView.revealSection('tracks'),
     changed: () => {
         stopsPanel.refreshWeather();
         cardsUI.sync();
