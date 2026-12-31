@@ -14,6 +14,10 @@ import {
 
 const FLAT_TERRAIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'elevation', 'flat-500.png');
 const FAST = { intervals: [100], timeout: 20_000 };
+// Résumés attendus avec la fixture ci-dessous : vent constant de 30 km/h,
+// dimanche pluvieux à 2 mm/h sur les deux heures touchées par la journée.
+const SATURDAY_SUMMARY = 'Ensoleillé · 24° · vent 30 km/h';
+const SUNDAY_SUMMARY = 'Pluie · 15° · 4 mm · vent 30 km/h';
 
 test.beforeEach(async ({ page, request }) => {
   await deleteAllParcours(request);
@@ -93,18 +97,18 @@ test('activation, résumé des journées, pastille, carton, correction', async (
 
   await page.locator('#parcoursWeatherEnabled').check();
   await expect.poll(async () => (await snapshot(page)).weather.days.map((day) => day.text))
-    .toEqual(['Ensoleillé · 24°', 'Pluie · 15°']);
+    .toEqual([SATURDAY_SUMMARY, SUNDAY_SUMMARY]);
   expect(control.requests).toHaveLength(1);
   const days = page.locator('#parcoursWeatherDays > li');
   await expect(days).toHaveCount(2);
-  await expect(days.nth(1)).toContainText('Pluie · 15°');
+  await expect(days.nth(1)).toContainText(SUNDAY_SUMMARY);
   expect((await (await request.get(`/api/parcours/${id}`)).json()).parcours.weather.enabled).toBe(true);
   // Source citée sur la carte, avec son lien.
   await expect(page.locator('.ol-attribution a[href="https://open-meteo.com/"]')).toHaveCount(1);
 
   // Liste des étapes.
   await showStopsView(page);
-  await expect(page.locator('.parcours-day-weather').nth(0)).toHaveText('Ensoleillé · 24°');
+  await expect(page.locator('.parcours-day-weather').nth(0)).toHaveText(SATURDAY_SUMMARY);
 
   // Lecture : pastille de chaque journée, et carton de la deuxième.
   const timeline = (await snapshot(page)).timeline;
@@ -117,7 +121,7 @@ test('activation, résumé des journées, pastille, carton, correction', async (
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-pluie.png` });
   const secondDay = await page.evaluate(() => window.getParcoursSnapshot().timeline.stopQ[3]);
   await seekTo(page, secondDay);
-  await expect.poll(async () => (await snapshot(page)).scene.cardText?.lines ?? [], FAST).toContain('Pluie · 15°');
+  await expect.poll(async () => (await snapshot(page)).scene.cardText?.lines ?? [], FAST).toContain(SUNDAY_SUMMARY);
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-carton.png` });
 
   // Pastille déplacée puis retirée, aperçu toujours en pause.
@@ -134,7 +138,7 @@ test('activation, résumé des journées, pastille, carton, correction', async (
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/meteo-section.png` });
   const skies = days.nth(1).locator('.parcours-weather-sky');
   for (let i = 0; i < await skies.count(); i++) await skies.nth(i).selectOption('snow');
-  await expect(days.nth(1)).toContainText('Neige · 15° (corrigé)');
+  await expect(days.nth(1)).toContainText('Neige · 15° · 4 mm · vent 30 km/h (corrigé)');
   await days.nth(1).locator('.parcours-weather-temp').first().fill('-3');
   await days.nth(1).locator('.parcours-weather-temp').first().blur();
   await expect(days.nth(1)).toContainText('−3');
@@ -155,6 +159,53 @@ test('activation, résumé des journées, pastille, carton, correction', async (
   expect(errors).toEqual([]);
 });
 
+test('pastilles des étapes et mention « heures estimées »', async ({ page, request }) => {
+  const errors = collectErrors(page);
+  await mockWeather(page);
+  const { id } = await createWeekend(request);
+  await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
+  await openReady(page);
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe(SUNDAY_SUMMARY);
+
+  // Chaque étape de la fixture a sa pastille, remplie en place à l'arrivée
+  // de la météo ; la première est au samedi, à 24°.
+  await showStopsView(page);
+  const rows = page.locator('.parcours-stop[data-stop-key]');
+  const rowCount = await rows.count();
+  expect(rowCount).toBeGreaterThan(0);
+  await expect(page.locator('.parcours-stop-weather:visible')).toHaveCount(rowCount);
+  const firstWeather = rows.first().locator('.parcours-stop-weather');
+  await expect(firstWeather).toBeVisible();
+  await expect(firstWeather.locator('canvas')).toHaveAttribute('aria-label', 'Ensoleillé · 24°');
+  await expect(firstWeather.locator('.parcours-stop-weather-temp')).toHaveText('24°');
+
+  // La fixture n'a ni trace, ni photo, ni heure épinglée : les deux journées
+  // annoncent leurs heures estimées, et le dimanche porte pluie et vent.
+  await openEnrichSection(page, 'weather');
+  const saturdayEstimated = page.locator('#parcoursWeatherDays > li[data-date="2025-07-12"] .parcours-weather-estimated');
+  const sundayEstimated = page.locator('#parcoursWeatherDays > li[data-date="2025-07-13"] .parcours-weather-estimated');
+  await expect(saturdayEstimated).toBeVisible();
+  await expect(saturdayEstimated).toContainText('heures estimées');
+  await expect(sundayEstimated).toBeVisible();
+  const sundayRow = page.locator('#parcoursWeatherDays > li[data-date="2025-07-13"]');
+  await expect(sundayRow).toContainText('mm');
+  await expect(sundayRow).toContainText('vent');
+
+  // Une heure épinglée ancre sa journée : la mention disparaît sans que les
+  // lignes de la section Météo soient rebâties (leur signature n'a pas changé).
+  await showStopsView(page);
+  await page.locator('.parcours-stop[data-stop-key="GCPAR01"] .parcours-stop-text').click();
+  const revision = (await snapshot(page)).adjustmentRevision;
+  const panel = page.locator('.parcours-stop-edit[data-edit-key="GCPAR01"]');
+  await panel.locator('.parcours-edit-time').fill('14:05');
+  await panel.locator('.parcours-edit-pin').click();
+  await expect.poll(async () => (await snapshot(page)).adjustmentRevision).toBeGreaterThan(revision);
+  await openEnrichSection(page, 'weather');
+  await expect(saturdayEstimated).toBeHidden();
+  await expect(sundayEstimated).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('service en panne : message, « Réessayer », pas de relance automatique', async ({ page, request }) => {
   const errors = collectErrors(page);
   const control = await mockWeather(page);
@@ -170,7 +221,7 @@ test('service en panne : message, « Réessayer », pas de relance automatique',
 
   control.fail = false;
   await page.locator('#btnParcoursWeatherRetry').click();
-  await expect(page.locator('#parcoursWeatherDays > li').first()).toContainText('Ensoleillé · 24°');
+  await expect(page.locator('#parcoursWeatherDays > li').first()).toContainText(SATURDAY_SUMMARY);
   await expect(page.locator('#btnParcoursWeatherRetry')).toBeHidden();
   expect(control.requests).toHaveLength(2);
   expect(errors).toEqual([]);
@@ -182,9 +233,9 @@ test('parcours d’un jour : la météo passe sur le carton d’ouverture', asyn
     { data: { name: 'Samedi', date_start: '2025-07-12', date_end: '2025-07-12' } })).json();
   await request.patch(`/api/parcours/${parcours.id}`, { data: { weather: { enabled: true } } });
   await openReady(page);
-  await expect.poll(async () => (await snapshot(page)).weather.days[0]?.text).toBe('Ensoleillé · 24°');
+  await expect.poll(async () => (await snapshot(page)).weather.days[0]?.text).toBe(SATURDAY_SUMMARY);
   await seekTo(page, 12);
-  await expect.poll(async () => (await snapshot(page)).scene.openCardText?.lines ?? [], FAST).toContain('Ensoleillé · 24°');
+  await expect.poll(async () => (await snapshot(page)).scene.openCardText?.lines ?? [], FAST).toContain(SATURDAY_SUMMARY);
   // Vue d'ensemble : la pastille s'efface sous le carton.
   expect((await snapshot(page)).weather.badge).toBeNull();
   await page.locator('#btnQuickStop').click();
@@ -196,7 +247,7 @@ test('ambiance : pluie du dimanche, nuit à la lampe, réglages, passage à voir
   const { id } = await createWeekend(request);
   await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
   await openReady(page);
-  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe('Pluie · 15°');
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe(SUNDAY_SUMMARY);
   const { stopQ } = (await snapshot(page)).timeline;
   const scene = async () => (await snapshot(page)).weather.scene;
 
@@ -255,7 +306,7 @@ test('ambiance : mouvement réduit, pluie figée en aperçu', async ({ page, req
   const { id } = await createWeekend(request);
   await request.patch(`/api/parcours/${id}`, { data: { weather: { enabled: true } } });
   await openReady(page);
-  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe('Pluie · 15°');
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text).toBe(SUNDAY_SUMMARY);
   await seekTo(page, (await snapshot(page)).timeline.stopQ.at(-1) + 1);
   await expect.poll(async () => (await snapshot(page)).weather.scene, FAST).toMatchObject({ still: true, layers: [{ sky: 'rain' }] });
   await page.locator('#btnQuickStop').click();
@@ -291,7 +342,7 @@ test('température : fiche des étapes, trait, courbe Stats et parapluie', async
   await page.locator('a[href="#data"]').click();
   await openEnrichSection(page, 'weather');
   await page.locator('#parcoursWeatherEnabled').check();
-  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text ?? '').toBe('Pluie · 15°');
+  await expect.poll(async () => (await snapshot(page)).weather.days[1]?.text ?? '').toBe(SUNDAY_SUMMARY);
 
   // Plan : un trajet par ligne, 24° le samedi, 15° le dimanche.
   await expect.poll(async () => (await legs()).map((leg) => `${leg.date} ${leg.temp}`))
@@ -339,7 +390,7 @@ test('température : fiche des étapes, trait, courbe Stats et parapluie', async
   expect(warm).not.toBe('#2f9e44');
   await expect.poll(async () => (await snapshot(page)).info.play.current, FAST).not.toBeNull();
   await expect(alt).toContainText('En ce moment : 15°');
-  await expect(alt).toContainText('Pluie · 15°');
+  await expect(alt).toContainText(SUNDAY_SUMMARY);
   if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/temperature-pluie.png` });
 
   // Parapluie rangé.

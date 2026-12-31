@@ -157,7 +157,8 @@ import { reconstructParcours } from './parcours_scene.mjs';
 import { createParcours3d } from './parcours_3d.js';
 import { createParcoursRouting } from './parcours_routing_ui.mjs';
 import { legVia } from './parcours_routing.mjs';
-import { createParcoursWeather, WEATHER_CREDIT_URL } from './parcours_weather_ui.mjs';
+import { createParcoursWeather, skyLabel, WEATHER_CREDIT_URL } from './parcours_weather_ui.mjs';
+import { temperatureText } from './parcours_sky_draw.mjs';
 import { dayColor, normalizeParcoursStyle } from './parcours_style.mjs';
 import { createParcoursDataView } from './parcours_data_view.mjs';
 
@@ -2134,6 +2135,14 @@ const stopsPanel = createStopsPanel({
     // l'utilise pour griser des boutons pendant le rendu.
     playbackRunning: () => clock.running,
     weatherOfDay: (date) => weather.dayTextOf(date),
+    // Pastille d'une ligne d'étape : le libellé accessible est composé ici,
+    // où vivent déjà les textes de la météo, pas dans le panneau de liste.
+    weatherOfStop: (key) => {
+        const w = weather.stopWeather(key);
+        if (!w) return null;
+        const label = [skyLabel(w.sky, w.night), temperatureText(w.temp)].filter(Boolean).join(' · ');
+        return { ...w, label };
+    },
     reorderDay,
     moveStop,
     moveStopToDay,

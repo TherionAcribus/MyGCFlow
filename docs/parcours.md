@@ -913,6 +913,9 @@ Pièges du service :
 - le code météo de la **journée** est son pire moment, pas son résumé : il
   n'est pas demandé ;
 - les précipitations d'un relevé couvrent l'heure qui le **précède** ;
+- `precipitation` est le cumul en millimètres de toute précipitation, neige
+  comprise à son équivalent en eau — le total d'une journée peut donc venir
+  d'une chute de neige ;
 - une « bruine » de 0,1 mm est du bruit : sous 0,2 mm, le ciel est décrit
   par ses nuages (`WET_MIN_MM`).
 
@@ -920,10 +923,13 @@ Pièges du service :
 heure (`weatherAt`), température corrigée de l'altitude réelle de l'étape
 (0,65 °C pour 100 m, altitudes d'`elevation.py`) ; nuit d'après le vrai
 lever et coucher du soleil ; résumé de la journée **sur les heures du
-parcours** (`daySummary` : temps dominant, et « pluie l'après-midi » quand il
-a plu sans dominer) ; piste de la pastille (`buildWeatherTrack` : un temps de
-moins d'une seconde à l'écran est absorbé par le précédent, la température
-glisse d'une étape à l'autre).
+parcours** (`daySummary` : temps dominant, « pluie l'après-midi » quand il a
+plu sans dominer, cumul des précipitations dès 0,5 mm — chaque relevé horaire
+ne compte qu'une fois — et vent dès 30 km/h, arrondi à 5) ; piste de la
+pastille (`buildWeatherTrack` : un temps de moins d'une seconde à l'écran est
+absorbé par le précédent, la température glisse d'une étape à l'autre). Les
+corrections de l'utilisateur changent le ciel et la température, jamais le
+vent ni le cumul : elles décrivent ce qu'il a vu, pas les mesures du modèle.
 
 **Réglages** (`parcours.weather`, JSON `{enabled, badge, ambience, light,
 umbrella, fixes}`) : `ambience` = `none`, `light`, `normal` (défaut), `strong` ;
@@ -943,8 +949,14 @@ par le carton d'ouverture.
 `parcours_weather_ui.mjs` demande ce qui manque, par lots, à chaque
 changement du parcours ; un échec suspend les demandes jusqu'à « Réessayer ».
 La météo arrive après le premier rendu de la liste :
-`stopsPanel.refreshWeather()` écrit les lignes en place, sans la rebâtir.
-Relevé : `getParcoursSnapshot().weather`.
+`stopsPanel.refreshWeather()` écrit en place, sans la rebâtir, les lignes des
+journées et la pastille de chaque étape non dérivée (petit ciel et
+température à côté de l'heure, avec libellé accessible ; ni bases ni retours
+au parking). Quand une journée n'a aucune étape à heure sûre — trace, photo,
+GPS, Lab ou heure épinglée — la section Météo ajoute la mention discrète
+« heures estimées » : la journée démarre à l'heure par défaut et le temps lu
+peut être décalé. Elle disparaît dès qu'une étape est ancrée ; son titre
+invite à épingler une heure. Relevé : `getParcoursSnapshot().weather`.
 
 **Ambiance animée** (`parcours_ambience.mjs` pur, `parcours_ambience_draw.mjs`
 sans DOM), peinte par la couche `parcours-head`, donc aussi en vue 3D et dans

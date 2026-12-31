@@ -4764,6 +4764,26 @@ body[data-mode="parcours"] .rhythm-rate-field {
     white-space: nowrap;
 }
 
+/* Météo d'une étape, au pas de l'heure qu'elle suit. Le masquage doit
+   l'emporter sur l'inline-flex (l'attribut hidden seul y perd). */
+.parcours-stop-weather {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    color: var(--tblr-muted, #6c757d);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.parcours-stop-weather[hidden] {
+    display: none !important;
+}
+.parcours-stop-weather-sky {
+    width: 1rem;
+    height: 1rem;
+    display: block;
+}
+
 /* Parcours suggérés : un bouton par séjour, texte à gauche, retour à la
    ligne permis (noms de régions longs). */
 .parcours-suggestion {

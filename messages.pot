@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 21:24+0100\n"
+"POT-Creation-Date: 2026-12-31 17:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -315,8 +315,8 @@ msgstr ""
 #: static/js/chart_labels.mjs:732 static/js/gc_logs.js:59
 #: static/js/gc_logs.js:81 static/js/mapgl.js:975
 #: static/js/parcours_info_ui.mjs:130 static/js/parcours_labels.mjs:236
-#: static/js/parcours_play.mjs:1074 static/js/stats_panels.js:1545
-#: static/js/stats_panels.js:1558 static/js/stats_panels.js:2433
+#: static/js/parcours_play.mjs:1075 static/js/stats_panels.js:1547
+#: static/js/stats_panels.js:1560 static/js/stats_panels.js:2435
 #: templates/menu_informations.html:89 templates/menu_informations.html:140
 #: templates/menu_names.html:64 templates/menu_names.html:327
 #: templates/menu_points.html:387 templates/menu_points.html:435
@@ -630,20 +630,20 @@ msgstr ""
 msgid "les logs ont changé depuis l'aperçu : relancez-le"
 msgstr ""
 
-#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3429
+#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3483
 #: templates/menu_data_parcours.html:644 templates/menu_info_parcours.html:110
 #: templates/menu_names.html:134
 msgid "Code GC"
 msgstr ""
 
-#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3167
+#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3221
 #: templates/menu_data_parcours.html:53 templates/menu_data_parcours.html:657
 #: templates/menu_data_parcours.html:752 templates/menu_images.html:152
 #: templates/stats_page.html:785 templates/stats_page.html:859
 msgid "Nom"
 msgstr ""
 
-#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3243
+#: poses_dataset.py:629 static/js/parcours_stops_panel.mjs:3297
 #: static/js/ui.js:10435 templates/menu_data_parcours.html:633
 msgid "Type"
 msgstr ""
@@ -673,7 +673,7 @@ msgstr ""
 
 #: poses_dataset.py:630 static/js/chart_labels.mjs:202
 #: static/js/chart_labels.mjs:358 static/js/stats_page_editor.js:857
-#: static/js/stats_panels.js:1277 static/js/stats_panels.js:1584
+#: static/js/stats_panels.js:1279 static/js/stats_panels.js:1586
 #: static/js/zone_report_ui.js:65 templates/_filter_country_state.html:6
 #: templates/_filter_country_state.html:7 templates/menu_stats.html:252
 #: templates/menu_stats.html:534 templates/menu_zones.html:44
@@ -698,7 +698,7 @@ msgid "Statut"
 msgstr ""
 
 #: poses_dataset.py:632 static/js/chart_labels.mjs:425
-#: static/js/stats_panels.js:1548 static/js/stats_ui.js:274
+#: static/js/stats_panels.js:1550 static/js/stats_ui.js:274
 #: static/js/zone_layer.js:917 templates/menu_informations.html:87
 #: templates/menu_names.html:60 templates/menu_points.html:379
 #: templates/menu_stats.html:237
@@ -742,7 +742,7 @@ msgid "Active"
 msgstr ""
 
 #: poses_dataset.py:661 static/js/chart_labels.mjs:1073 static/js/mapgl.js:3316
-#: static/js/parcours_weather_ui.mjs:501 static/js/poses_data.js:925
+#: static/js/parcours_weather_ui.mjs:527 static/js/poses_data.js:925
 #: templates/menu_data_poses.html:85
 msgid "Désactivée"
 msgstr ""
@@ -920,7 +920,7 @@ msgstr ""
 
 #: blueprints/core.py:279 static/js/notifications.js:448
 #: static/js/parcours_3d.js:1356 static/js/parcours_photos_panel.mjs:1562
-#: static/js/parcours_plan.mjs:958 static/js/stats_page_card_actions.js:45
+#: static/js/parcours_plan.mjs:962 static/js/stats_page_card_actions.js:45
 #: static/js/stats_page_dashboard.js:321 static/js/stats_page_dashboard.js:845
 #: static/js/stats_page_dashboard.js:963 static/js/stats_page_links.js:240
 #: static/js/stats_page_links.js:328 static/js/stats_page_video.js:61
@@ -2404,45 +2404,45 @@ msgstr ""
 msgid "Par année : ${list}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1307
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1309
 msgid "Le jour même"
 msgstr ""
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1308
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1310
 msgid "1 à 7 jours"
 msgstr ""
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1309
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1311
 msgid "8 jours à 1 mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1310
+#: static/js/chart_labels.mjs:160 static/js/stats_panels.js:1312
 msgid "1 à 6 mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1311
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1313
 msgid "6 à 12 mois"
 msgstr ""
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1312
-#: static/js/stats_panels.js:1325
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1314
+#: static/js/stats_panels.js:1327
 msgid "1 à 2 ans"
 msgstr ""
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1313
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1315
 msgid "2 à 5 ans"
 msgstr ""
 
-#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1314
-#: static/js/stats_panels.js:1328
+#: static/js/chart_labels.mjs:161 static/js/stats_panels.js:1316
+#: static/js/stats_panels.js:1330
 msgid "5 à 10 ans"
 msgstr ""
 
-#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1315
+#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1317
 msgid "10 à 15 ans"
 msgstr ""
 
-#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1316
+#: static/js/chart_labels.mjs:162 static/js/stats_panels.js:1318
 msgid "15 ans et plus"
 msgstr ""
 
@@ -2570,7 +2570,7 @@ msgstr ""
 msgid "Jour de la semaine"
 msgstr ""
 
-#: static/js/chart_labels.mjs:197 static/js/parcours_stops_panel.mjs:3450
+#: static/js/chart_labels.mjs:197 static/js/parcours_stops_panel.mjs:3504
 #: templates/_filter_cache_attrs.html:10 templates/_filter_cache_attrs.html:11
 #: templates/menu_data_parcours.html:650 templates/menu_info_parcours.html:114
 msgid "Type de cache"
@@ -2580,12 +2580,12 @@ msgstr ""
 msgid "Contenant"
 msgstr ""
 
-#: static/js/chart_labels.mjs:199 static/js/stats_panels.js:1269
+#: static/js/chart_labels.mjs:199 static/js/stats_panels.js:1271
 #: templates/menu_stats.html:524
 msgid "Difficulté"
 msgstr ""
 
-#: static/js/chart_labels.mjs:200 static/js/stats_panels.js:1270
+#: static/js/chart_labels.mjs:200 static/js/stats_panels.js:1272
 #: templates/_filter_cache_attrs.html:81 templates/_filter_cache_attrs.html:82
 #: templates/menu_stats.html:525
 msgid "Terrain"
@@ -2608,7 +2608,7 @@ msgstr ""
 msgid "Âge de la cache"
 msgstr ""
 
-#: static/js/chart_labels.mjs:207 static/js/stats_panels.js:1281
+#: static/js/chart_labels.mjs:207 static/js/stats_panels.js:1283
 #: templates/menu_names.html:89 templates/menu_stats.html:531
 msgid "Durée de vie"
 msgstr ""
@@ -2637,7 +2637,7 @@ msgstr ""
 msgid "Cache défi"
 msgstr ""
 
-#: static/js/chart_labels.mjs:214 static/js/stats_panels.js:1564
+#: static/js/chart_labels.mjs:214 static/js/stats_panels.js:1566
 #: templates/menu_stats.html:247
 msgid "Altitude"
 msgstr ""
@@ -3111,18 +3111,18 @@ msgstr ""
 msgid "Jours de cache"
 msgstr ""
 
-#: static/js/chart_labels.mjs:357 static/js/stats_panels.js:1267
+#: static/js/chart_labels.mjs:357 static/js/stats_panels.js:1269
 #: templates/menu_stats.html:520 templates/stats_page.html:251
 msgid "Types de caches"
 msgstr ""
 
-#: static/js/chart_labels.mjs:359 static/js/stats_panels.js:1278
-#: static/js/stats_panels.js:1585 templates/menu_stats.html:253
+#: static/js/chart_labels.mjs:359 static/js/stats_panels.js:1280
+#: static/js/stats_panels.js:1587 templates/menu_stats.html:253
 #: templates/menu_stats.html:537 templates/menu_zones.html:45
 msgid "Régions"
 msgstr ""
 
-#: static/js/chart_labels.mjs:360 static/js/stats_panels.js:1276
+#: static/js/chart_labels.mjs:360 static/js/stats_panels.js:1278
 #: templates/menu_stats.html:540
 msgid "Propriétaires"
 msgstr ""
@@ -3131,8 +3131,8 @@ msgstr ""
 msgid "Visiteurs différents"
 msgstr ""
 
-#: static/js/chart_labels.mjs:362 static/js/stats_panels.js:1279
-#: static/js/stats_panels.js:1586 templates/menu_stats.html:257
+#: static/js/chart_labels.mjs:362 static/js/stats_panels.js:1281
+#: static/js/stats_panels.js:1588 templates/menu_stats.html:257
 #: templates/menu_stats.html:538
 msgid "Départements"
 msgstr ""
@@ -3245,7 +3245,7 @@ msgstr ""
 msgid "Jours depuis la dernière activité"
 msgstr ""
 
-#: static/js/chart_labels.mjs:390 static/js/stats_panels.js:1581
+#: static/js/chart_labels.mjs:390 static/js/stats_panels.js:1583
 #: templates/menu_stats.html:249
 msgid "Record sur une journée"
 msgstr ""
@@ -3271,15 +3271,15 @@ msgid "Cumul sur la période"
 msgstr ""
 
 #: static/js/chart_labels.mjs:396 static/js/chart_labels.mjs:617
-#: static/js/stats_panels.js:1283 static/js/stats_panels.js:1381
-#: static/js/stats_panels.js:1595 static/js/stats_panels.js:1605
+#: static/js/stats_panels.js:1285 static/js/stats_panels.js:1383
+#: static/js/stats_panels.js:1597 static/js/stats_panels.js:1607
 #: static/js/zone_layer.js:917 templates/menu_stats.html:186
 #: templates/menu_stats.html:263 templates/menu_stats.html:282
 msgid "Caches actives"
 msgstr ""
 
-#: static/js/chart_labels.mjs:397 static/js/stats_panels.js:1282
-#: static/js/stats_panels.js:1599 templates/menu_stats.html:267
+#: static/js/chart_labels.mjs:397 static/js/stats_panels.js:1284
+#: static/js/stats_panels.js:1601 templates/menu_stats.html:267
 msgid "Âge moyen des actives"
 msgstr ""
 
@@ -3356,35 +3356,35 @@ msgid "Caches publiées"
 msgstr ""
 
 #: static/js/chart_labels.mjs:422 static/js/chart_labels.mjs:433
-#: static/js/poses_data.js:133 static/js/stats_panels.js:1382
-#: static/js/stats_panels.js:1597 static/js/stats_panels.js:1607
+#: static/js/poses_data.js:133 static/js/stats_panels.js:1384
+#: static/js/stats_panels.js:1599 static/js/stats_panels.js:1609
 #: templates/menu_data_poses.html:104 templates/menu_stats.html:265
 #: templates/menu_stats.html:284
 msgid "Caches archivées"
 msgstr ""
 
-#: static/js/chart_labels.mjs:427 static/js/stats_panels.js:1546
-#: static/js/stats_panels.js:1596 static/js/stats_ui.js:610
+#: static/js/chart_labels.mjs:427 static/js/stats_panels.js:1548
+#: static/js/stats_panels.js:1598 static/js/stats_ui.js:610
 #: templates/menu_stats.html:264
 msgid "Caches posées"
 msgstr ""
 
 #: static/js/chart_labels.mjs:428 static/js/chart_labels.mjs:578
-#: static/js/stats_panels.js:1247 static/js/stats_panels.js:1548
+#: static/js/stats_panels.js:1249 static/js/stats_panels.js:1550
 #: static/js/stats_ui.js:375 static/js/stats_ui.js:896
 #: templates/menu_data_poses.html:91 templates/menu_data_poses.html:92
 msgid "Trouvailles reçues"
 msgstr ""
 
 #: static/js/chart_labels.mjs:429 static/js/chart_labels.mjs:579
-#: static/js/stats_panels.js:1214 static/js/stats_ui.js:375
+#: static/js/stats_panels.js:1216 static/js/stats_ui.js:375
 #: static/js/stats_ui.js:896 templates/menu_stats.html:552
 msgid "DNF reçus"
 msgstr ""
 
 #: static/js/chart_labels.mjs:430 static/js/chart_labels.mjs:577
-#: static/js/stats_panels.js:1236 static/js/stats_panels.js:1547
-#: static/js/stats_panels.js:1553 static/js/stats_ui.js:375
+#: static/js/stats_panels.js:1238 static/js/stats_panels.js:1549
+#: static/js/stats_panels.js:1555 static/js/stats_ui.js:375
 #: static/js/stats_ui.js:896 templates/menu_stats.html:270
 #: templates/menu_stats.html:556
 msgid "Favoris reçus"
@@ -3577,8 +3577,8 @@ msgstr ""
 msgid "Année par année depuis le début"
 msgstr ""
 
-#: static/js/chart_labels.mjs:519 static/js/stats_panels.js:3679
-#: static/js/stats_panels.js:3692 static/js/stats_panels.js:3746
+#: static/js/chart_labels.mjs:519 static/js/stats_panels.js:3701
+#: static/js/stats_panels.js:3714 static/js/stats_panels.js:3768
 msgid "Nombre"
 msgstr ""
 
@@ -3599,8 +3599,8 @@ msgid "En part de chaque case (100 %)"
 msgstr ""
 
 #: static/js/chart_labels.mjs:527 static/js/parcours_photos_panel.mjs:1142
-#: static/js/parcours_photos_panel.mjs:1367 static/js/parcours_plan.mjs:764
-#: static/js/parcours_stops_panel.mjs:1278
+#: static/js/parcours_photos_panel.mjs:1367 static/js/parcours_plan.mjs:768
+#: static/js/parcours_stops_panel.mjs:1328
 #: static/js/parcours_tracks_panel.mjs:98 templates/menu_flash.html:68
 #: templates/menu_flash_disappear.html:49 templates/menu_flash_dnf.html:56
 #: templates/menu_flash_dnf.html:125 templates/menu_style.html:274
@@ -3855,7 +3855,7 @@ msgstr ""
 msgid "Les parts de chaque type, côte à côte."
 msgstr ""
 
-#: static/js/chart_labels.mjs:576 static/js/stats_panels.js:1246
+#: static/js/chart_labels.mjs:576 static/js/stats_panels.js:1248
 msgid "Trouvailles reçues par mois"
 msgstr ""
 
@@ -5179,7 +5179,7 @@ msgid "Objectifs et projections"
 msgstr ""
 
 #: static/js/chart_labels.mjs:723 static/js/mapgl.js:840
-#: static/js/parcours_stops_panel.mjs:2526
+#: static/js/parcours_stops_panel.mjs:2580
 msgid "1 cache"
 msgstr ""
 
@@ -5232,13 +5232,13 @@ msgid "Autre log"
 msgstr ""
 
 #: static/js/chart_labels.mjs:759 static/js/chart_labels.mjs:788
-#: static/js/stats_panels.js:1298 static/js/stats_panels.js:1367
+#: static/js/stats_panels.js:1300 static/js/stats_panels.js:1369
 #: templates/_filter_cache_attrs.html:31
 msgid "Autres"
 msgstr ""
 
 #: static/js/chart_labels.mjs:760 static/js/chart_labels.mjs:789
-#: static/js/stats_panels.js:1299
+#: static/js/stats_panels.js:1301
 msgid "Inconnu"
 msgstr ""
 
@@ -5279,8 +5279,8 @@ msgstr ""
 msgid "O"
 msgstr ""
 
-#: static/js/chart_labels.mjs:791 static/js/stats_panels.js:3673
-#: static/js/stats_panels.js:3741 templates/menu_informations.html:106
+#: static/js/chart_labels.mjs:791 static/js/stats_panels.js:3695
+#: static/js/stats_panels.js:3763 templates/menu_informations.html:106
 #: templates/menu_informations.html:138
 msgid "Total"
 msgstr ""
@@ -5316,7 +5316,7 @@ msgid "${n} an"
 msgstr ""
 
 #: static/js/chart_labels.mjs:820 static/js/chart_labels.mjs:1137
-#: static/js/evolution_data.js:1493 static/js/stats_panels.js:1839
+#: static/js/evolution_data.js:1493 static/js/stats_panels.js:1841
 #, python-brace-format
 msgid "${n} ans"
 msgstr ""
@@ -5464,7 +5464,7 @@ msgid "${period} (au ${date})"
 msgstr ""
 
 #: static/js/chart_labels.mjs:950 static/js/parcours_cards_ui.mjs:87
-#: static/js/parcours_play.mjs:1457 static/js/parcours_tbar.mjs:72
+#: static/js/parcours_play.mjs:1479 static/js/parcours_tbar.mjs:72
 #: static/js/parcours_tbar.mjs:159
 #, python-brace-format
 msgid "Jour ${n}"
@@ -5646,37 +5646,37 @@ msgstr ""
 msgid "/ 1 000 km²"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1204 static/js/stats_panels.js:1410
+#: static/js/chart_labels.mjs:1204 static/js/stats_panels.js:1412
 #, python-brace-format
 msgid "Combinaisons : ${filled}/${available} (${pct})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1205 static/js/stats_panels.js:1412
+#: static/js/chart_labels.mjs:1205 static/js/stats_panels.js:1414
 #, python-brace-format
 msgid "Jours : ${filled}/${available} (${pct})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1206 static/js/stats_panels.js:1411
+#: static/js/chart_labels.mjs:1206 static/js/stats_panels.js:1413
 #, python-brace-format
 msgid "Mois : ${filled}/${available} (${pct})"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1209 static/js/stats_panels.js:1418
+#: static/js/chart_labels.mjs:1209 static/js/stats_panels.js:1420
 #, python-brace-format
 msgid "Tours de Jasmer : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1210 static/js/stats_panels.js:1419
+#: static/js/chart_labels.mjs:1210 static/js/stats_panels.js:1421
 #, python-brace-format
 msgid "Tours année × mois : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1211 static/js/stats_panels.js:1420
+#: static/js/chart_labels.mjs:1211 static/js/stats_panels.js:1422
 #, python-brace-format
 msgid "Tours de calendrier : ${n}"
 msgstr ""
 
-#: static/js/chart_labels.mjs:1212 static/js/stats_panels.js:1421
+#: static/js/chart_labels.mjs:1212 static/js/stats_panels.js:1423
 #, python-brace-format
 msgid "Tours de matrice : ${n}"
 msgstr ""
@@ -6076,7 +6076,7 @@ msgstr ""
 msgid "Base vide : importez un export CSV."
 msgstr ""
 
-#: static/js/evolution_data.js:1203 static/js/parcours_stops_panel.mjs:2527
+#: static/js/evolution_data.js:1203 static/js/parcours_stops_panel.mjs:2581
 #: static/js/zone_report_ui.js:86
 #, python-brace-format
 msgid "${n} caches"
@@ -6166,14 +6166,14 @@ msgid ""
 "image"
 msgstr ""
 
-#: static/js/evolution_data.js:1494 static/js/stats_panels.js:1840
+#: static/js/evolution_data.js:1494 static/js/stats_panels.js:1842
 #, python-brace-format
 msgid "${n} mois"
 msgstr ""
 
-#: static/js/evolution_data.js:1495 static/js/parcours_data.js:1236
+#: static/js/evolution_data.js:1495 static/js/parcours_data.js:1244
 #: static/js/parcours_list.mjs:108 static/js/parcours_list.mjs:565
-#: static/js/parcours_stops_panel.mjs:533 static/js/stats_panels.js:1841
+#: static/js/parcours_stops_panel.mjs:583 static/js/stats_panels.js:1843
 #: static/js/ui.js:7729
 #, python-brace-format
 msgid "${n} jours"
@@ -6192,7 +6192,7 @@ msgstr ""
 msgid "trouvaille"
 msgstr ""
 
-#: static/js/gc_logs.js:60 static/js/stats_panels.js:2435
+#: static/js/gc_logs.js:60 static/js/stats_panels.js:2437
 #: templates/menu_names.html:148
 msgid "trouvailles"
 msgstr ""
@@ -6369,8 +6369,8 @@ msgstr ""
 msgid "cache"
 msgstr ""
 
-#: static/js/gc_logs.js:420 static/js/stats_panels.js:2435
-#: static/js/stats_panels.js:2583
+#: static/js/gc_logs.js:420 static/js/stats_panels.js:2437
+#: static/js/stats_panels.js:2585
 msgid "caches"
 msgstr ""
 
@@ -6794,8 +6794,8 @@ msgstr ""
 #: static/js/parcours_list.mjs:175 static/js/parcours_list.mjs:424
 #: static/js/parcours_photos_panel.mjs:1167
 #: static/js/parcours_photos_panel.mjs:1174
-#: static/js/parcours_photos_panel.mjs:1495 static/js/parcours_plan.mjs:1469
-#: static/js/parcours_plan.mjs:1476 static/js/parcours_stops_panel.mjs:2357
+#: static/js/parcours_photos_panel.mjs:1495 static/js/parcours_plan.mjs:1473
+#: static/js/parcours_plan.mjs:1480 static/js/parcours_stops_panel.mjs:2407
 #: static/js/parcours_tracks_panel.mjs:626
 #: static/js/parcours_tracks_panel.mjs:664 static/js/profiles.js:1031
 #: static/js/profiles.js:1042 static/js/recent_videos.js:60
@@ -6840,12 +6840,12 @@ msgstr ""
 msgid "Apparition planifiée"
 msgstr ""
 
-#: static/js/images_ui.js:1353 static/js/parcours_stops_panel.mjs:2615
+#: static/js/images_ui.js:1353 static/js/parcours_stops_panel.mjs:2669
 #: static/js/stats_page_video.js:275 static/js/stats_ui.js:629
 msgid "Monter"
 msgstr ""
 
-#: static/js/images_ui.js:1354 static/js/parcours_stops_panel.mjs:2621
+#: static/js/images_ui.js:1354 static/js/parcours_stops_panel.mjs:2675
 #: static/js/stats_page_video.js:275 static/js/stats_ui.js:630
 msgid "Descendre"
 msgstr ""
@@ -8143,15 +8143,15 @@ msgstr ""
 
 #: static/js/parcours_adjust.mjs:68 static/js/parcours_adjust.mjs:236
 #: static/js/parcours_adjust.mjs:238 static/js/parcours_adjust.mjs:241
-#: static/js/parcours_adjust.mjs:243 static/js/parcours_data.js:486
-#: static/js/parcours_data.js:545 static/js/parcours_data.js:1472
-#: static/js/parcours_data.js:1810 static/js/parcours_data.js:2216
-#: static/js/parcours_data.js:2431 static/js/parcours_photos_panel.mjs:1766
+#: static/js/parcours_adjust.mjs:243 static/js/parcours_data.js:487
+#: static/js/parcours_data.js:546 static/js/parcours_data.js:1480
+#: static/js/parcours_data.js:1818 static/js/parcours_data.js:2233
+#: static/js/parcours_data.js:2448 static/js/parcours_photos_panel.mjs:1766
 #: static/js/parcours_photos_panel.mjs:1809
 #: static/js/parcours_playback_ui.mjs:96 static/js/parcours_upload.mjs:134
 #: static/js/parcours_upload.mjs:141 static/js/parcours_upload.mjs:142
 #: static/js/parcours_upload.mjs:143 static/js/parcours_upload.mjs:157
-#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:238
+#: static/js/parcours_upload.mjs:200 static/js/parcours_weather_ui.mjs:254
 #: templates/_app_header.html:29 templates/_app_header.html:31
 #: templates/_scope_badges.html:43 templates/app.html:41
 #: templates/guide.html:86 templates/guide.html:134 templates/guide.html:721
@@ -8201,7 +8201,7 @@ msgid ""
 " entre leurs étapes."
 msgstr ""
 
-#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1459
+#: static/js/parcours_cards_ui.mjs:89 static/js/parcours_play.mjs:1481
 #, python-brace-format
 msgid "${n} jours plus tard"
 msgstr ""
@@ -8210,8 +8210,8 @@ msgstr ""
 msgid "Mon parcours"
 msgstr ""
 
-#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1478
-#: static/js/parcours_weather_ui.mjs:502
+#: static/js/parcours_cards_ui.mjs:99 static/js/parcours_play.mjs:1500
+#: static/js/parcours_weather_ui.mjs:528
 #, python-brace-format
 msgid "${n} journées"
 msgstr ""
@@ -8372,96 +8372,96 @@ msgstr ""
 msgid "Compléter depuis geocaching.com"
 msgstr ""
 
-#: static/js/parcours_data.js:486
+#: static/js/parcours_data.js:487
 msgid "Les réglages du parcours n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:545
+#: static/js/parcours_data.js:546
 msgid "Le parcours s’ouvrira à la fin de l’animation."
 msgstr ""
 
-#: static/js/parcours_data.js:728
+#: static/js/parcours_data.js:729
 #, python-brace-format
 msgid "Aucune trouvaille dans « ${name} » (${range})."
 msgstr ""
 
-#: static/js/parcours_data.js:732
+#: static/js/parcours_data.js:733
 #, python-brace-format
 msgid ""
 "Votre dernière trouvaille importée date du ${date} : réimportez votre "
 "fichier My Finds sur la page Mes Géocaches, ou changez les dates."
 msgstr ""
 
-#: static/js/parcours_data.js:735
+#: static/js/parcours_data.js:736
 #, python-brace-format
 msgid "Votre première trouvaille date du ${date} : changez les dates du parcours."
 msgstr ""
 
-#: static/js/parcours_data.js:737
+#: static/js/parcours_data.js:738
 msgid "Changez les dates du parcours pour couvrir des jours de trouvailles."
 msgstr ""
 
-#: static/js/parcours_data.js:1212 static/js/parcours_stops_panel.mjs:2604
+#: static/js/parcours_data.js:1220 static/js/parcours_stops_panel.mjs:2658
 msgid "Lire depuis ici"
 msgstr ""
 
-#: static/js/parcours_data.js:1236 static/js/parcours_list.mjs:108
-#: static/js/parcours_list.mjs:565 static/js/parcours_stops_panel.mjs:533
+#: static/js/parcours_data.js:1244 static/js/parcours_list.mjs:108
+#: static/js/parcours_list.mjs:565 static/js/parcours_stops_panel.mjs:583
 msgid "Une journée"
 msgstr ""
 
-#: static/js/parcours_data.js:1324
+#: static/js/parcours_data.js:1332
 msgid "Reprendre le suivi"
 msgstr ""
 
-#: static/js/parcours_data.js:1406
+#: static/js/parcours_data.js:1414
 msgid "Itinéraires © contributeurs OpenStreetMap, openrouteservice"
 msgstr ""
 
-#: static/js/parcours_data.js:1407
+#: static/js/parcours_data.js:1415
 msgid "Itinéraires © contributeurs OpenStreetMap, FOSSGIS"
 msgstr ""
 
-#: static/js/parcours_data.js:1411 templates/menu_data_parcours.html:364
+#: static/js/parcours_data.js:1419 templates/menu_data_parcours.html:364
 msgid "Données météo : Open-Meteo.com"
 msgstr ""
 
-#: static/js/parcours_data.js:1472
+#: static/js/parcours_data.js:1480
 msgid "Les réglages de lecture n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:1741
+#: static/js/parcours_data.js:1749
 msgid ""
 "Annuler tous les ajustements de ce parcours (ordre, heures, journées, "
 "exclusions) ? Les lieux posés sont gardés."
 msgstr ""
 
-#: static/js/parcours_data.js:1742
+#: static/js/parcours_data.js:1750
 msgid "Annuler les ajustements"
 msgstr ""
 
-#: static/js/parcours_data.js:1745
+#: static/js/parcours_data.js:1753
 msgid "Tout annuler"
 msgstr ""
 
-#: static/js/parcours_data.js:1810
+#: static/js/parcours_data.js:1818
 msgid "Les réglages des photos n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_data.js:1919
+#: static/js/parcours_data.js:1927
 #, python-brace-format
 msgid "Ouvrir la photo ${name} dans l’onglet Photos"
 msgstr ""
 
-#: static/js/parcours_data.js:2216
+#: static/js/parcours_data.js:2233
 msgid "Le mode des trajets n’a pas pu être enregistré."
 msgstr ""
 
-#: static/js/parcours_data.js:2430
+#: static/js/parcours_data.js:2447
 msgid "Ouvrez un parcours pour voir ses cartons sur la carte."
 msgstr ""
 
-#: static/js/parcours_data.js:2431
+#: static/js/parcours_data.js:2448
 msgid ""
 "Les cartons sont coupés : allumez « Nuit et carton » dans les réglages de"
 " lecture."
@@ -8759,12 +8759,12 @@ msgstr ""
 msgid "Le trésor caché du vieux moulin de la vallée"
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1151
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1166
 #, python-brace-format
 msgid "par ${owner}"
 msgstr ""
 
-#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1074
+#: static/js/parcours_info_ui.mjs:130 static/js/parcours_play.mjs:1075
 msgid "coords corrigées"
 msgstr ""
 
@@ -8797,18 +8797,18 @@ msgid "Remettre tous les réglages de la fiche par défaut ?"
 msgstr ""
 
 #: static/js/parcours_labels.mjs:73 static/js/parcours_labels.mjs:347
-#: static/js/parcours_tracks_panel.mjs:585 static/js/stats_panels.js:1689
+#: static/js/parcours_tracks_panel.mjs:585 static/js/stats_panels.js:1691
 #, python-brace-format
 msgid "${km} km"
 msgstr ""
 
 #: static/js/parcours_labels.mjs:85 static/js/parcours_photos_panel.mjs:84
-#: static/js/stats_panels.js:1720
+#: static/js/stats_panels.js:1722
 #, python-brace-format
 msgid "${m} m"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:90 static/js/parcours_stops_panel.mjs:1651
+#: static/js/parcours_labels.mjs:90 static/js/parcours_stops_panel.mjs:1701
 #, python-brace-format
 msgid "${n} étapes"
 msgstr ""
@@ -8877,10 +8877,10 @@ msgstr ""
 #: static/js/parcours_labels.mjs:128 static/js/parcours_loop_panel.mjs:97
 #: static/js/parcours_loop_panel.mjs:102 static/js/parcours_loop_panel.mjs:209
 #: static/js/parcours_loop_panel.mjs:218 static/js/parcours_place_form.mjs:391
-#: static/js/parcours_plan.mjs:1295 static/js/parcours_plan.mjs:1324
-#: static/js/parcours_plan.mjs:1434 static/js/parcours_plan.mjs:1561
-#: static/js/parcours_stops_panel.mjs:1314
-#: static/js/parcours_stops_panel.mjs:2175
+#: static/js/parcours_plan.mjs:1299 static/js/parcours_plan.mjs:1328
+#: static/js/parcours_plan.mjs:1438 static/js/parcours_plan.mjs:1565
+#: static/js/parcours_stops_panel.mjs:1364
+#: static/js/parcours_stops_panel.mjs:2225
 #: templates/menu_data_parcours.html:556 templates/menu_data_parcours.html:683
 #: templates/menu_data_parcours.html:754
 msgid "Parking"
@@ -8923,12 +8923,12 @@ msgstr ""
 msgid "Autre"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:153 static/js/parcours_stops_panel.mjs:3247
+#: static/js/parcours_labels.mjs:153 static/js/parcours_stops_panel.mjs:3301
 #: templates/menu_data_evolution.html:18
 msgid "Base"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:154 static/js/parcours_stops_panel.mjs:3247
+#: static/js/parcours_labels.mjs:154 static/js/parcours_stops_panel.mjs:3301
 msgid "Lieu"
 msgstr ""
 
@@ -8960,7 +8960,7 @@ msgstr ""
 msgid "heure épinglée"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:168 static/js/parcours_stops_panel.mjs:1489
+#: static/js/parcours_labels.mjs:168 static/js/parcours_stops_panel.mjs:1539
 msgid "ordre manuel"
 msgstr ""
 
@@ -8984,7 +8984,7 @@ msgstr ""
 msgid "heure du GPS"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:198 static/js/parcours_stops_panel.mjs:3042
+#: static/js/parcours_labels.mjs:198 static/js/parcours_stops_panel.mjs:3096
 #, python-brace-format
 msgid "Voir ${code} sur geocaching.com"
 msgstr ""
@@ -9022,7 +9022,7 @@ msgstr ""
 #: static/js/parcours_list.mjs:298 static/js/parcours_list.mjs:413
 #: static/js/parcours_photos_panel.mjs:576
 #: static/js/parcours_photos_panel.mjs:1290
-#: static/js/parcours_stops_panel.mjs:541 static/js/parcours_tbar.mjs:193
+#: static/js/parcours_stops_panel.mjs:591 static/js/parcours_tbar.mjs:193
 msgid "1 photo"
 msgstr ""
 
@@ -9030,7 +9030,7 @@ msgstr ""
 #: static/js/parcours_list.mjs:298 static/js/parcours_list.mjs:413
 #: static/js/parcours_photos_panel.mjs:576
 #: static/js/parcours_photos_panel.mjs:1290
-#: static/js/parcours_stops_panel.mjs:541 static/js/parcours_tbar.mjs:193
+#: static/js/parcours_stops_panel.mjs:591 static/js/parcours_tbar.mjs:193
 #, python-brace-format
 msgid "${n} photos"
 msgstr ""
@@ -9060,7 +9060,7 @@ msgstr ""
 msgid "${facts} au ${date}"
 msgstr ""
 
-#: static/js/parcours_labels.mjs:292 static/js/parcours_stops_panel.mjs:3104
+#: static/js/parcours_labels.mjs:292 static/js/parcours_stops_panel.mjs:3158
 #: static/js/parcours_tracks_panel.mjs:295
 #, python-brace-format
 msgid "${n} min"
@@ -9234,8 +9234,8 @@ msgstr ""
 msgid "Aucune nouvelle étape Lab placée à ces dates."
 msgstr ""
 
-#: static/js/parcours_labs.js:280 static/js/stats_panels.js:1300
-#: static/js/stats_panels.js:1368 templates/_filter_cache_attrs.html:39
+#: static/js/parcours_labs.js:280 static/js/stats_panels.js:1302
+#: static/js/stats_panels.js:1370 templates/_filter_cache_attrs.html:39
 #: templates/guide.html:750 templates/menu_data_parcours.html:375
 msgid "Adventure Lab"
 msgstr ""
@@ -9251,7 +9251,7 @@ msgstr ""
 msgid "Réessayer"
 msgstr ""
 
-#: static/js/parcours_list.mjs:67 static/js/parcours_stops_panel.mjs:498
+#: static/js/parcours_list.mjs:67 static/js/parcours_stops_panel.mjs:548
 #: templates/menu_data_parcours.html:35 templates/menu_data_parcours.html:511
 #: templates/menu_data_poses.html:18
 msgid "Chargement…"
@@ -9316,13 +9316,13 @@ msgid "${n} parcours"
 msgstr ""
 
 #: static/js/parcours_list.mjs:212 static/js/parcours_list.mjs:299
-#: static/js/parcours_list.mjs:414 static/js/parcours_stops_panel.mjs:542
+#: static/js/parcours_list.mjs:414 static/js/parcours_stops_panel.mjs:592
 #: static/js/parcours_tracks_panel.mjs:69
 msgid "1 trace"
 msgstr ""
 
 #: static/js/parcours_list.mjs:212 static/js/parcours_list.mjs:299
-#: static/js/parcours_list.mjs:414 static/js/parcours_stops_panel.mjs:542
+#: static/js/parcours_list.mjs:414 static/js/parcours_stops_panel.mjs:592
 #: static/js/parcours_tracks_panel.mjs:69
 #, python-brace-format
 msgid "${n} traces"
@@ -9596,7 +9596,7 @@ msgid "Décalage en minutes"
 msgstr ""
 
 #: static/js/parcours_photos_panel.mjs:424
-#: static/js/parcours_stops_panel.mjs:3112
+#: static/js/parcours_stops_panel.mjs:3166
 msgid "min"
 msgstr ""
 
@@ -9672,7 +9672,7 @@ msgstr ""
 #: static/js/parcours_photos_panel.mjs:1009
 #: static/js/parcours_photos_panel.mjs:1177
 #: static/js/parcours_photos_panel.mjs:1178
-#: static/js/parcours_stops_panel.mjs:1333
+#: static/js/parcours_stops_panel.mjs:1383
 msgid "Désélectionner"
 msgstr ""
 
@@ -9858,7 +9858,7 @@ msgid "Nom du lieu"
 msgstr ""
 
 #: static/js/parcours_photos_panel.mjs:1303
-#: static/js/parcours_stops_panel.mjs:2179
+#: static/js/parcours_stops_panel.mjs:2229
 msgid "Créer ce lieu"
 msgstr ""
 
@@ -9954,7 +9954,7 @@ msgid "Ouvrir l’aperçu en pause sur cette photo"
 msgstr ""
 
 #: static/js/parcours_photos_panel.mjs:1483
-#: static/js/parcours_stops_panel.mjs:3373 static/js/stats_page_cards.js:691
+#: static/js/parcours_stops_panel.mjs:3427 static/js/stats_page_cards.js:691
 #: static/js/stats_page_links.js:279 static/js/stats_page_links.js:338
 #: static/js/stats_page_links.js:386 static/js/stats_page_links.js:405
 #: templates/menu_cards_parcours.html:40
@@ -10020,7 +10020,7 @@ msgid "Ces réglages sont désormais ceux par défaut des parcours."
 msgstr ""
 
 #: static/js/parcours_place_form.mjs:183
-#: static/js/parcours_stops_panel.mjs:3269
+#: static/js/parcours_stops_panel.mjs:3323
 msgid "Toutes les journées"
 msgstr ""
 
@@ -10046,268 +10046,268 @@ msgstr ""
 msgid "Icône ${icon}"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:163
+#: static/js/parcours_plan.mjs:164
 msgid "Glissez le repère à sa nouvelle place (Échap pour annuler)."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:164
+#: static/js/parcours_plan.mjs:165
 msgid "Glissez l’étape à sa nouvelle place (Échap pour annuler)."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:209
+#: static/js/parcours_plan.mjs:210
 msgid "Glisser pour faire passer ce trajet par un point"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:668 static/js/parcours_plan.mjs:885
-#: static/js/parcours_plan.mjs:1004 static/js/parcours_plan.mjs:1044
+#: static/js/parcours_plan.mjs:672 static/js/parcours_plan.mjs:889
+#: static/js/parcours_plan.mjs:1008 static/js/parcours_plan.mjs:1048
 #, python-brace-format
 msgid "${n} points de passage au plus par trajet."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:749
+#: static/js/parcours_plan.mjs:753
 msgid "Point de passage"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:755
+#: static/js/parcours_plan.mjs:759
 msgid "Relié en ligne droite."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:756
+#: static/js/parcours_plan.mjs:760
 msgid "Relié par les chemins du service, même loin de lui."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:758
+#: static/js/parcours_plan.mjs:762
 msgid "Le service ne connaît pas de chemin ici : relié en ligne droite."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:759
+#: static/js/parcours_plan.mjs:763
 msgid "Relié par les chemins du service."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:763
+#: static/js/parcours_plan.mjs:767
 msgid "Liaison du point de passage"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:764
+#: static/js/parcours_plan.mjs:768
 msgid "Chemins"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:764
+#: static/js/parcours_plan.mjs:768
 msgid "Ligne droite"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:784
+#: static/js/parcours_plan.mjs:788
 msgid "Glissez-le pour le déplacer."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:785
+#: static/js/parcours_plan.mjs:789
 msgid "Retirer ce point de passage"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:786 static/js/parcours_stops_panel.mjs:3075
+#: static/js/parcours_plan.mjs:790 static/js/parcours_stops_panel.mjs:3129
 #: templates/guide.html:323 templates/menu_animation.html:562
 #: templates/menu_images.html:96
 msgid "Retirer"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:933
+#: static/js/parcours_plan.mjs:937
 msgid "Tracé à la main"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:949
+#: static/js/parcours_plan.mjs:953
 msgid "Suivre les chemins entre les points"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:952
+#: static/js/parcours_plan.mjs:956
 msgid "Retirer le dernier point (Retour arrière)"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:955
+#: static/js/parcours_plan.mjs:959
 msgid "Terminer le tracé (Entrée)"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:955
+#: static/js/parcours_plan.mjs:959
 msgid "Terminer"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:958
+#: static/js/parcours_plan.mjs:962
 msgid "Annuler le tracé (Échap)"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:975
+#: static/js/parcours_plan.mjs:979
 #, python-brace-format
 msgid ""
 "Tracé à la main de ${from} à ${to} : cliquez la suite du chemin sur la "
 "carte."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:976
+#: static/js/parcours_plan.mjs:980
 #, python-brace-format
 msgid "Tracé à la main de ${from} à ${to} : cliquez le chemin sur la carte."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:977
+#: static/js/parcours_plan.mjs:981
 msgid "1 point posé"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:977
+#: static/js/parcours_plan.mjs:981
 #, python-brace-format
 msgid "${n} points posés"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1278
+#: static/js/parcours_plan.mjs:1282
 msgid "Une base ne reçoit pas de photo : choisissez une étape."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1309
+#: static/js/parcours_plan.mjs:1313
 #, python-brace-format
 msgid "Indiqué par ${caches}"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1316
+#: static/js/parcours_plan.mjs:1320
 msgid "Utiliser ce parking"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1317
+#: static/js/parcours_plan.mjs:1321
 #, python-brace-format
 msgid "Utiliser pour le ${day}"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1380 static/js/parcours_stops_panel.mjs:3057
+#: static/js/parcours_plan.mjs:1384 static/js/parcours_stops_panel.mjs:3111
 #: templates/menu_informations.html:93
 msgid "Heure"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1383 static/js/parcours_stops_panel.mjs:3064
+#: static/js/parcours_plan.mjs:1387 static/js/parcours_stops_panel.mjs:3118
 msgid "Épingler cette heure"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1384 static/js/parcours_stops_panel.mjs:3065
+#: static/js/parcours_plan.mjs:1388 static/js/parcours_stops_panel.mjs:3119
 msgid "Épingler"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1392 static/js/parcours_stops_panel.mjs:3074
+#: static/js/parcours_plan.mjs:1396 static/js/parcours_stops_panel.mjs:3128
 msgid "Retirer l’heure épinglée"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1407 templates/menu_info_parcours.html:178
+#: static/js/parcours_plan.mjs:1411 templates/menu_info_parcours.html:178
 msgid "Fiche"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1410
+#: static/js/parcours_plan.mjs:1414
 msgid "Fiche de l’étape"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1411 templates/menu_data_parcours.html:340
+#: static/js/parcours_plan.mjs:1415 templates/menu_data_parcours.html:340
 #: templates/menu_points.html:71 templates/stats_page.html:584
 msgid "Normale"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1411
+#: static/js/parcours_plan.mjs:1415
 msgid "Prioritaire en permanent"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1411 templates/menu_info_parcours.html:24
+#: static/js/parcours_plan.mjs:1415 templates/menu_info_parcours.html:24
 msgid "Jamais"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1424
+#: static/js/parcours_plan.mjs:1428
 msgid ""
 "« Prioritaire en permanent » passe le filtre et donne la priorité de "
 "placement à cette fiche ; sans effet hors du mode permanent."
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1434
+#: static/js/parcours_plan.mjs:1438
 msgid "Ajouter un parking pour cette cache"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1441
+#: static/js/parcours_plan.mjs:1445
 msgid "Déplacer le repère sur la carte"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1441
+#: static/js/parcours_plan.mjs:1445
 msgid "Corriger la position de l’étape sur la carte"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1442
+#: static/js/parcours_plan.mjs:1446
 msgid "Déplacer"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1453 static/js/parcours_stops_panel.mjs:3400
-#: static/js/parcours_stops_panel.mjs:3402
+#: static/js/parcours_plan.mjs:1457 static/js/parcours_stops_panel.mjs:3454
+#: static/js/parcours_stops_panel.mjs:3456
 msgid "Exclure du parcours"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1453 static/js/parcours_stops_panel.mjs:1320
+#: static/js/parcours_plan.mjs:1457 static/js/parcours_stops_panel.mjs:1370
 msgid "Exclure"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1458
+#: static/js/parcours_plan.mjs:1462
 msgid "Revenir à la position de la cache"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1458
+#: static/js/parcours_plan.mjs:1462
 msgid "Position d’origine"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1463 static/js/parcours_stops_panel.mjs:3407
+#: static/js/parcours_plan.mjs:1467 static/js/parcours_stops_panel.mjs:3461
 #: templates/menu_data_evolution.html:55 templates/modal_evolution.html:74
 msgid "Supprimer la base"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1464 static/js/parcours_stops_panel.mjs:3408
+#: static/js/parcours_plan.mjs:1468 static/js/parcours_stops_panel.mjs:3462
 msgid "Supprimer la géocache"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1464 static/js/parcours_stops_panel.mjs:3408
+#: static/js/parcours_plan.mjs:1468 static/js/parcours_stops_panel.mjs:3462
 msgid "Supprimer le lieu"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1465
+#: static/js/parcours_plan.mjs:1469
 msgid "Supprimer cette base du parcours ?"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1466
+#: static/js/parcours_plan.mjs:1470
 msgid "Retirer du parcours cette géocache ajoutée à la main ?"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1467
+#: static/js/parcours_plan.mjs:1471
 msgid "Supprimer ce lieu du parcours ?"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1482
+#: static/js/parcours_plan.mjs:1486
 msgid "Tous les réglages de l’étape"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1482
+#: static/js/parcours_plan.mjs:1486
 msgid "Détails"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1606
+#: static/js/parcours_plan.mjs:1610
 msgid "Dessiner ce trajet à la main"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1615
+#: static/js/parcours_plan.mjs:1619
 msgid "Poser un parking ici"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1616
+#: static/js/parcours_plan.mjs:1620
 msgid "Poser un lieu ici"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1617
+#: static/js/parcours_plan.mjs:1621
 msgid "Poser une base ici"
 msgstr ""
 
-#: static/js/parcours_plan.mjs:1618
+#: static/js/parcours_plan.mjs:1622
 msgid "Ajouter une géocache ici"
 msgstr ""
 
-#: static/js/parcours_play.mjs:1487
+#: static/js/parcours_play.mjs:1509
 msgid "Le parcours"
 msgstr ""
 
-#: static/js/parcours_play.mjs:1493 static/js/parcours_tbar.mjs:95
+#: static/js/parcours_play.mjs:1515 static/js/parcours_tbar.mjs:95
 msgid "Fin du parcours"
 msgstr ""
 
@@ -10391,524 +10391,524 @@ msgstr ""
 msgid "Vider"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:108
+#: static/js/parcours_stops_panel.mjs:109
 msgid "itinéraire calculé"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:109
+#: static/js/parcours_stops_panel.mjs:110
 msgid "pas de route : ligne droite"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:110
+#: static/js/parcours_stops_panel.mjs:111
 msgid "calcul en cours"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:111
+#: static/js/parcours_stops_panel.mjs:112
 msgid "erreur de calcul"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:112
+#: static/js/parcours_stops_panel.mjs:113
 msgid "calcul en attente"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:118
+#: static/js/parcours_stops_panel.mjs:119
 msgid "L’itinéraire de ce trajet est calculé."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:119
+#: static/js/parcours_stops_panel.mjs:120
 msgid ""
 "Le service n’a trouvé aucune route pour ce trajet : il reste en ligne "
 "droite."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:120
+#: static/js/parcours_stops_panel.mjs:121
 msgid "Le calcul de cet itinéraire est en cours."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:121
+#: static/js/parcours_stops_panel.mjs:122
 msgid ""
 "Le calcul de cet itinéraire a échoué : la ligne affichée n’est pas "
 "définitive."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:122
+#: static/js/parcours_stops_panel.mjs:123
 msgid ""
 "Cet itinéraire n’a pas encore été calculé : la ligne affichée n’est pas "
 "définitive."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:127
+#: static/js/parcours_stops_panel.mjs:128
 msgid "nuit"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:128
+#: static/js/parcours_stops_panel.mjs:129
 msgid "en ligne droite"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:506
+#: static/js/parcours_stops_panel.mjs:556
 msgid "Impossible de charger les étapes"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:507
+#: static/js/parcours_stops_panel.mjs:557
 msgid "Ouvrez ou créez un parcours pour voir ses étapes."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:528
+#: static/js/parcours_stops_panel.mjs:578
 #, python-brace-format
 msgid "1 étape sur ${n}"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:529
+#: static/js/parcours_stops_panel.mjs:579
 #, python-brace-format
 msgid "${k} étapes sur ${n}"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:534
+#: static/js/parcours_stops_panel.mjs:584
 #, python-brace-format
 msgid "${n} sans position"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:545
+#: static/js/parcours_stops_panel.mjs:595
 #, python-brace-format
 msgid "itinéraires ${done}/${total}"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:547
+#: static/js/parcours_stops_panel.mjs:597
 msgid "échec des itinéraires"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:549
+#: static/js/parcours_stops_panel.mjs:599
 #, python-brace-format
 msgid "${n} jamais relues"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:563
+#: static/js/parcours_stops_panel.mjs:613
 msgid ""
 "Ordre et heures reconstruits d’après l’ordre de saisie de vos logs, "
 "l’heure de vos Labs et la géographie. « ≈ » : heure estimée."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:564
+#: static/js/parcours_stops_panel.mjs:614
 msgid ""
 "Sans identifiants de logs, l’ordre vient de vos Labs et de la géographie "
 ": réimportez votre fichier My Finds pour en profiter. « ≈ » : heure "
 "estimée."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:566
+#: static/js/parcours_stops_panel.mjs:616
 msgid "Ctrl+clic, Maj+clic ou appui long : sélectionner plusieurs étapes."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:583
+#: static/js/parcours_stops_panel.mjs:633
 msgid "Aucune étape à vérifier."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:584
+#: static/js/parcours_stops_panel.mjs:634
 #, python-brace-format
 msgid "Aucune étape ne correspond à « ${q} »."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:683
+#: static/js/parcours_stops_panel.mjs:733
 msgid "(sélectionnée)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1235
+#: static/js/parcours_stops_panel.mjs:1285
 msgid "1 étape sélectionnée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1235
+#: static/js/parcours_stops_panel.mjs:1285
 #, python-brace-format
 msgid "${n} étapes sélectionnées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1241
+#: static/js/parcours_stops_panel.mjs:1291
 msgid "Déplacer les étapes sélectionnées vers une journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1244
+#: static/js/parcours_stops_panel.mjs:1294
 msgid "Déplacer vers…"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1268
-#: static/js/parcours_stops_panel.mjs:1269
+#: static/js/parcours_stops_panel.mjs:1318
+#: static/js/parcours_stops_panel.mjs:1319
 msgid "Mode du trajet qui mène à chaque étape sélectionnée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1272
+#: static/js/parcours_stops_panel.mjs:1322
 msgid "Trajet pour y aller…"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1294
+#: static/js/parcours_stops_panel.mjs:1344
 msgid "Inverser l’ordre des étapes sélectionnées dans chaque journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1295
+#: static/js/parcours_stops_panel.mjs:1345
 msgid "Inverser l’ordre : sélectionnez au moins deux étapes d’une même journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1297
+#: static/js/parcours_stops_panel.mjs:1347
 msgid "Inverser"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1309
+#: static/js/parcours_stops_panel.mjs:1359
 msgid "Associer à un parking : aucune étape du parcours dans la sélection"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1311
+#: static/js/parcours_stops_panel.mjs:1361
 msgid "Associer à un parking : les étapes doivent être dans la même journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1312
+#: static/js/parcours_stops_panel.mjs:1362
 msgid "Associer les étapes sélectionnées à un parking"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1320
+#: static/js/parcours_stops_panel.mjs:1370
 msgid "Exclure du parcours les étapes sélectionnées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1327
+#: static/js/parcours_stops_panel.mjs:1377
 msgid "Sélectionner toutes les étapes affichées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1328
+#: static/js/parcours_stops_panel.mjs:1378
 #, python-brace-format
 msgid "Tout sélectionner (${n})"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1332
+#: static/js/parcours_stops_panel.mjs:1382
 msgid "Désélectionner (Échap)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1346
+#: static/js/parcours_stops_panel.mjs:1396
 msgid "Tout déplier"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1346
+#: static/js/parcours_stops_panel.mjs:1396
 #: templates/menu_data_parcours.html:586
 msgid "Tout plier"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1424
-#: static/js/parcours_stops_panel.mjs:1436
+#: static/js/parcours_stops_panel.mjs:1474
+#: static/js/parcours_stops_panel.mjs:1486
 msgid "Déplier la journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1424
-#: static/js/parcours_stops_panel.mjs:1436
+#: static/js/parcours_stops_panel.mjs:1474
+#: static/js/parcours_stops_panel.mjs:1486
 msgid "Replier la journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1470
+#: static/js/parcours_stops_panel.mjs:1520
 msgid "Lire depuis cette journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1479
+#: static/js/parcours_stops_panel.mjs:1529
 msgid "Inverser l’ordre de la journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1491
+#: static/js/parcours_stops_panel.mjs:1541
 msgid "Revenir à l’ordre automatique"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1491
+#: static/js/parcours_stops_panel.mjs:1541
 msgid "Ordre automatique"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:1513
+#: static/js/parcours_stops_panel.mjs:1563
 msgid "Aucune étape ce jour-là"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2162
+#: static/js/parcours_stops_panel.mjs:2212
 msgid "1 parking connu pour cette journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2163
+#: static/js/parcours_stops_panel.mjs:2213
 #, python-brace-format
 msgid "${n} parkings connus pour cette journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2176
+#: static/js/parcours_stops_panel.mjs:2226
 #, python-brace-format
 msgid "pour ${caches}"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2209
+#: static/js/parcours_stops_panel.mjs:2259
 msgid "Actions de la boucle"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2317
+#: static/js/parcours_stops_panel.mjs:2367
 msgid "Lire uniquement cette boucle"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2325
+#: static/js/parcours_stops_panel.mjs:2375
 msgid "Modifier la boucle…"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2333
+#: static/js/parcours_stops_panel.mjs:2383
 msgid "Boucle à vélo"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2333
+#: static/js/parcours_stops_panel.mjs:2383
 msgid "Boucle à pied"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2339
+#: static/js/parcours_stops_panel.mjs:2389
 msgid "Inverser le sens de la boucle"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2344
+#: static/js/parcours_stops_panel.mjs:2394
 msgid "Retirer l’association"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2350
+#: static/js/parcours_stops_panel.mjs:2400
 msgid "Supprimer le parking…"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2353
+#: static/js/parcours_stops_panel.mjs:2403
 #, python-brace-format
 msgid ""
 "Supprimer le parking « ${name} » ? Les étapes de la journée ne sont pas "
 "supprimées."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2354
+#: static/js/parcours_stops_panel.mjs:2404
 msgid "Supprimer le parking"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2414
-#: static/js/parcours_stops_panel.mjs:2563
+#: static/js/parcours_stops_panel.mjs:2464
+#: static/js/parcours_stops_panel.mjs:2617
 msgid "Déplier la boucle"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2414
-#: static/js/parcours_stops_panel.mjs:2563
+#: static/js/parcours_stops_panel.mjs:2464
+#: static/js/parcours_stops_panel.mjs:2617
 msgid "Replier la boucle"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2542
+#: static/js/parcours_stops_panel.mjs:2596
 msgid "parking indiqué"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2593
+#: static/js/parcours_stops_panel.mjs:2647
 msgid "Voir les parkings proposés"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2615
+#: static/js/parcours_stops_panel.mjs:2669
 msgid "Monter les étapes sélectionnées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2616
+#: static/js/parcours_stops_panel.mjs:2670
 msgid "Monter les étapes sélectionnées (Ctrl+↑)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2616
+#: static/js/parcours_stops_panel.mjs:2670
 msgid "Monter (Ctrl+↑)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2621
+#: static/js/parcours_stops_panel.mjs:2675
 msgid "Descendre les étapes sélectionnées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2622
+#: static/js/parcours_stops_panel.mjs:2676
 msgid "Descendre les étapes sélectionnées (Ctrl+↓)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2622
+#: static/js/parcours_stops_panel.mjs:2676
 msgid "Descendre (Ctrl+↓)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2633
+#: static/js/parcours_stops_panel.mjs:2687
 msgid "Glisser pour déplacer les étapes sélectionnées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2633
+#: static/js/parcours_stops_panel.mjs:2687
 msgid "Glisser pour réordonner"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2684
+#: static/js/parcours_stops_panel.mjs:2738
 msgid "Mode du trajet"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2709
+#: static/js/parcours_stops_panel.mjs:2763
 msgid "mode imposé"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2769
+#: static/js/parcours_stops_panel.mjs:2823
 msgid "Choisir comment est fait le trajet depuis la journée précédente"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2778
+#: static/js/parcours_stops_panel.mjs:2832
 msgid "depuis la journée précédente"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2781
-#: static/js/parcours_stops_panel.mjs:2892
+#: static/js/parcours_stops_panel.mjs:2835
+#: static/js/parcours_stops_panel.mjs:2946
 #, python-brace-format
 msgid "Automatique (${mode})"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2781
+#: static/js/parcours_stops_panel.mjs:2835
 msgid "Nuit (par défaut)"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2855
+#: static/js/parcours_stops_panel.mjs:2909
 msgid "Choisir comment est fait ce trajet"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2866
-#, python-brace-format
-msgid "dont ${d} hors chemin"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2867
-msgid "trace GPS"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2868
-#: static/js/parcours_tracks_panel.mjs:584
-msgid "tracé prévu"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2870
-msgid "1 point de passage"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2871
-#, python-brace-format
-msgid "${n} points de passage"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2903
-msgid "Recalculer l’itinéraire de ce trajet"
-msgstr ""
-
-#: static/js/parcours_stops_panel.mjs:2903
-msgid "Recalculer ce trajet"
 msgstr ""
 
 #: static/js/parcours_stops_panel.mjs:2920
 #, python-brace-format
-msgid "Détaché du tracé prévu « ${name} »."
+msgid "dont ${d} hors chemin"
 msgstr ""
 
 #: static/js/parcours_stops_panel.mjs:2921
+msgid "trace GPS"
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2922
+#: static/js/parcours_tracks_panel.mjs:584
+msgid "tracé prévu"
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2924
+msgid "1 point de passage"
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2925
+#, python-brace-format
+msgid "${n} points de passage"
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2957
+msgid "Recalculer l’itinéraire de ce trajet"
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2957
+msgid "Recalculer ce trajet"
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2974
+#, python-brace-format
+msgid "Détaché du tracé prévu « ${name} »."
+msgstr ""
+
+#: static/js/parcours_stops_panel.mjs:2975
 #, python-brace-format
 msgid "Ce trajet suit le tracé prévu « ${name} »."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2924
+#: static/js/parcours_stops_panel.mjs:2978
 msgid "Faire suivre le tracé prévu à ce trajet"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2924
+#: static/js/parcours_stops_panel.mjs:2978
 msgid "Suivre le tracé prévu"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2926
+#: static/js/parcours_stops_panel.mjs:2980
 msgid "Ne plus faire suivre le tracé prévu à ce trajet"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2926
+#: static/js/parcours_stops_panel.mjs:2980
 msgid "Détacher du tracé"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2935
+#: static/js/parcours_stops_panel.mjs:2989
 msgid "Ce trajet suit la trace GPS."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2938
+#: static/js/parcours_stops_panel.mjs:2992
 msgid ""
 "Faites glisser son tracé sur la carte pour le faire passer par un point, "
 "ou dessinez-le."
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2944
+#: static/js/parcours_stops_panel.mjs:2998
 msgid "Dessiner ce trajet à la main sur la carte"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2944
+#: static/js/parcours_stops_panel.mjs:2998
 msgid "Dessiner le trajet"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:2954
+#: static/js/parcours_stops_panel.mjs:3008
 msgid "Effacer les points de passage"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3012
+#: static/js/parcours_stops_panel.mjs:3066
 msgid "exclue du parcours"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3015
+#: static/js/parcours_stops_panel.mjs:3069
 msgid "Réintégrer"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3098
+#: static/js/parcours_stops_panel.mjs:3152
 msgid "Durée de visite"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3129
-#: static/js/parcours_stops_panel.mjs:3263
+#: static/js/parcours_stops_panel.mjs:3183
+#: static/js/parcours_stops_panel.mjs:3317
 #: static/js/parcours_tracks_panel.mjs:323
 #: templates/menu_cards_parcours.html:32 templates/menu_data_parcours.html:664
 msgid "Journée"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3186 static/js/profiles.js:1039
+#: static/js/parcours_stops_panel.mjs:3240 static/js/profiles.js:1039
 #: static/js/profiles.js:2979 templates/stats_page.html:864
 msgid "Renommer"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3200
+#: static/js/parcours_stops_panel.mjs:3254
 #: templates/menu_data_parcours.html:706 templates/menu_data_parcours.html:757
 msgid "Coordonnées"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3206
+#: static/js/parcours_stops_panel.mjs:3260
 #: templates/menu_data_parcours.html:709 templates/menu_data_parcours.html:759
 msgid "48.85837, 2.29448 ou N 48° 51.502 E 002° 17.669"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3300
+#: static/js/parcours_stops_panel.mjs:3354
 msgid "Jusqu’au"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3306
+#: static/js/parcours_stops_panel.mjs:3360
 msgid "Cette journée seulement"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3327
+#: static/js/parcours_stops_panel.mjs:3381
 msgid "Rôle"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3331
+#: static/js/parcours_stops_panel.mjs:3385
 #: templates/menu_data_parcours.html:674
 msgid "Départ et retour"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3332
+#: static/js/parcours_stops_panel.mjs:3386
 #: templates/menu_data_parcours.html:675
 msgid "Départ seulement"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3332
+#: static/js/parcours_stops_panel.mjs:3386
 #: templates/menu_data_parcours.html:676
 msgid "Arrivée seulement"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3346 static/js/stats_panels.js:3692
-#: static/js/stats_panels.js:3746 templates/menu_data_parcours.html:680
+#: static/js/parcours_stops_panel.mjs:3400 static/js/stats_panels.js:3714
+#: static/js/stats_panels.js:3768 templates/menu_data_parcours.html:680
 msgid "Catégorie"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3386
+#: static/js/parcours_stops_panel.mjs:3440
 msgid "Déplacer sur la carte"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3393
+#: static/js/parcours_stops_panel.mjs:3447
 msgid "Associer à un parking…"
 msgstr ""
 
-#: static/js/parcours_stops_panel.mjs:3401
+#: static/js/parcours_stops_panel.mjs:3455
 msgid "Exclure du parcours (Suppr)"
 msgstr ""
 
@@ -11448,59 +11448,80 @@ msgstr ""
 msgid "orage par moments"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:71
+#: static/js/parcours_weather_ui.mjs:61
+#, python-brace-format
+msgid "${mm} mm"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:68
+#, python-brace-format
+msgid "vent ${speed} km/h"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:87
 msgid "Matin"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:72
+#: static/js/parcours_weather_ui.mjs:88
 msgid "Après-midi"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:72
+#: static/js/parcours_weather_ui.mjs:88
 msgid "Soir"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:238
+#: static/js/parcours_weather_ui.mjs:254
 msgid "Les réglages de météo n’ont pas pu être enregistrés."
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:386
+#: static/js/parcours_weather_ui.mjs:402
 #, python-brace-format
 msgid "Temps : ${slot}"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:387
+#: static/js/parcours_weather_ui.mjs:403
 msgid "Selon le relevé"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:396
+#: static/js/parcours_weather_ui.mjs:412
 #, python-brace-format
 msgid "Température : ${slot}"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:431
+#: static/js/parcours_weather_ui.mjs:442
+msgid "heures estimées"
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:443
+msgid ""
+"Sans trace, photo ni heure épinglée, les heures de cette journée sont "
+"supposées : la météo peut être décalée. Épinglez l’heure d’une étape pour"
+" la caler."
+msgstr ""
+
+#: static/js/parcours_weather_ui.mjs:452
 msgid "Corriger"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:461
+#: static/js/parcours_weather_ui.mjs:482
 #, python-brace-format
 msgid "${text} (corrigé)"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:462
+#: static/js/parcours_weather_ui.mjs:483
 msgid "en attente…"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:462
+#: static/js/parcours_weather_ui.mjs:483
 msgid "pas de relevé"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:493
+#: static/js/parcours_weather_ui.mjs:519
 #, python-brace-format
 msgid "Lecture de la météo : ${done} / ${total} étapes…"
 msgstr ""
 
-#: static/js/parcours_weather_ui.mjs:494 static/js/stats_panels.js:2081
+#: static/js/parcours_weather_ui.mjs:520 static/js/stats_panels.js:2083
 msgid "Service météo injoignable."
 msgstr ""
 
@@ -12432,7 +12453,7 @@ msgstr ""
 msgid "Comprendre ce chiffre"
 msgstr ""
 
-#: static/js/stats_page_cards.js:592 static/js/stats_panels.js:1396
+#: static/js/stats_page_cards.js:592 static/js/stats_panels.js:1398
 #, python-brace-format
 msgid "Sans attribut : ${n}"
 msgstr ""
@@ -12458,12 +12479,12 @@ msgstr ""
 msgid "Seules les ${n} périodes les plus récentes sont affichées."
 msgstr ""
 
-#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1389
+#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1391
 #, python-brace-format
 msgid "Sans D/T : ${n}"
 msgstr ""
 
-#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1392
+#: static/js/stats_page_cards.js:617 static/js/stats_panels.js:1394
 #, python-brace-format
 msgid "Sans date de publication : ${n}"
 msgstr ""
@@ -13054,8 +13075,8 @@ msgstr ""
 msgid "Période"
 msgstr ""
 
-#: static/js/stats_page_exports.js:36 static/js/stats_panels.js:3633
-#: static/js/stats_panels.js:3726
+#: static/js/stats_page_exports.js:36 static/js/stats_panels.js:3655
+#: static/js/stats_panels.js:3748
 msgid "Valeur"
 msgstr ""
 
@@ -13957,870 +13978,870 @@ msgstr ""
 msgid "Arrêter la vidéo ?"
 msgstr ""
 
-#: static/js/stats_panels.js:1155
+#: static/js/stats_panels.js:1157
 msgid "DNF par journée"
 msgstr ""
 
-#: static/js/stats_panels.js:1156
+#: static/js/stats_panels.js:1158
 msgid "Heures des DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1157 templates/menu_stats.html:562
+#: static/js/stats_panels.js:1159 templates/menu_stats.html:562
 msgid "Matrice D/T des DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1158
+#: static/js/stats_panels.js:1160
 msgid "DNF mois × année"
 msgstr ""
 
-#: static/js/stats_panels.js:1159 templates/menu_stats.html:567
+#: static/js/stats_panels.js:1161 templates/menu_stats.html:567
 msgid "Calendrier des DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1160
+#: static/js/stats_panels.js:1162
 msgid "Activité DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1161 templates/menu_stats.html:565
+#: static/js/stats_panels.js:1163 templates/menu_stats.html:565
 msgid "DNF par cache"
 msgstr ""
 
-#: static/js/stats_panels.js:1162 templates/menu_stats.html:564
+#: static/js/stats_panels.js:1164 templates/menu_stats.html:564
 msgid "DNF par type"
 msgstr ""
 
-#: static/js/stats_panels.js:1163
+#: static/js/stats_panels.js:1165
 msgid "DNF par taille"
 msgstr ""
 
-#: static/js/stats_panels.js:1164 templates/menu_stats.html:563
+#: static/js/stats_panels.js:1166 templates/menu_stats.html:563
 msgid "DNF par difficulté"
 msgstr ""
 
-#: static/js/stats_panels.js:1165
+#: static/js/stats_panels.js:1167
 msgid "DNF par terrain"
 msgstr ""
 
-#: static/js/stats_panels.js:1166 templates/menu_stats.html:566
+#: static/js/stats_panels.js:1168 templates/menu_stats.html:566
 msgid "DNF par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1167
+#: static/js/stats_panels.js:1169
 msgid "DNF par mois"
 msgstr ""
 
-#: static/js/stats_panels.js:1168
+#: static/js/stats_panels.js:1170
 msgid "DNF par jour de la semaine"
 msgstr ""
 
-#: static/js/stats_panels.js:1169
+#: static/js/stats_panels.js:1171
 msgid "DNF par pays"
 msgstr ""
 
-#: static/js/stats_panels.js:1170
+#: static/js/stats_panels.js:1172
 msgid "DNF par région"
 msgstr ""
 
-#: static/js/stats_panels.js:1171
+#: static/js/stats_panels.js:1173
 msgid "DNF par propriétaire"
 msgstr ""
 
-#: static/js/stats_panels.js:1172
+#: static/js/stats_panels.js:1174
 msgid "DNF cumulés"
 msgstr ""
 
-#: static/js/stats_panels.js:1173
+#: static/js/stats_panels.js:1175
 msgid "Chiffres clés des DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1178 templates/menu_stats.html:573
+#: static/js/stats_panels.js:1180 templates/menu_stats.html:573
 msgid "Matrice D/T de mes caches"
 msgstr ""
 
-#: static/js/stats_panels.js:1179
+#: static/js/stats_panels.js:1181
 msgid "Poses mois × année"
 msgstr ""
 
-#: static/js/stats_panels.js:1180
+#: static/js/stats_panels.js:1182
 msgid "Calendrier des poses"
 msgstr ""
 
-#: static/js/stats_panels.js:1181
+#: static/js/stats_panels.js:1183
 msgid "Activité de poseur"
 msgstr ""
 
-#: static/js/stats_panels.js:1182
+#: static/js/stats_panels.js:1184
 msgid "Mes caches par type"
 msgstr ""
 
-#: static/js/stats_panels.js:1183
+#: static/js/stats_panels.js:1185
 msgid "Mes caches par taille"
 msgstr ""
 
-#: static/js/stats_panels.js:1184
+#: static/js/stats_panels.js:1186
 msgid "Mes caches par difficulté"
 msgstr ""
 
-#: static/js/stats_panels.js:1185
+#: static/js/stats_panels.js:1187
 msgid "Mes caches par terrain"
 msgstr ""
 
-#: static/js/stats_panels.js:1186 static/js/stats_panels.js:1256
+#: static/js/stats_panels.js:1188 static/js/stats_panels.js:1258
 #: templates/menu_stats.html:575 templates/menu_stats.html:578
 msgid "Poses par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1187
+#: static/js/stats_panels.js:1189
 msgid "Poses par mois"
 msgstr ""
 
-#: static/js/stats_panels.js:1188
+#: static/js/stats_panels.js:1190
 msgid "Poses par jour de la semaine"
 msgstr ""
 
-#: static/js/stats_panels.js:1189
+#: static/js/stats_panels.js:1191
 msgid "Mes caches par pays"
 msgstr ""
 
-#: static/js/stats_panels.js:1190
+#: static/js/stats_panels.js:1192
 msgid "Mes caches par région"
 msgstr ""
 
-#: static/js/stats_panels.js:1191
+#: static/js/stats_panels.js:1193
 msgid "Caches posées cumulées"
 msgstr ""
 
-#: static/js/stats_panels.js:1192 templates/menu_stats.html:572
+#: static/js/stats_panels.js:1194 templates/menu_stats.html:572
 msgid "État de mes caches"
 msgstr ""
 
-#: static/js/stats_panels.js:1193
+#: static/js/stats_panels.js:1195
 msgid "Chiffres clés de mes caches"
 msgstr ""
 
-#: static/js/stats_panels.js:1198
+#: static/js/stats_panels.js:1200
 msgid "Matrice D/T des DNF reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1199
+#: static/js/stats_panels.js:1201
 msgid "DNF reçus mois × année"
 msgstr ""
 
-#: static/js/stats_panels.js:1200
+#: static/js/stats_panels.js:1202
 msgid "Calendrier des DNF reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1201
+#: static/js/stats_panels.js:1203
 msgid "Activité des DNF reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1202
+#: static/js/stats_panels.js:1204
 msgid "DNF reçus par cache"
 msgstr ""
 
-#: static/js/stats_panels.js:1203
+#: static/js/stats_panels.js:1205
 msgid "DNF reçus par joueur"
 msgstr ""
 
-#: static/js/stats_panels.js:1204
+#: static/js/stats_panels.js:1206
 msgid "DNF reçus par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1205
+#: static/js/stats_panels.js:1207
 msgid "DNF reçus par mois"
 msgstr ""
 
-#: static/js/stats_panels.js:1206
+#: static/js/stats_panels.js:1208
 msgid "DNF reçus par jour de la semaine"
 msgstr ""
 
-#: static/js/stats_panels.js:1207
+#: static/js/stats_panels.js:1209
 msgid "Âge des caches au DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1208
+#: static/js/stats_panels.js:1210
 msgid "DNF reçus par type"
 msgstr ""
 
-#: static/js/stats_panels.js:1209
+#: static/js/stats_panels.js:1211
 msgid "DNF reçus par taille"
 msgstr ""
 
-#: static/js/stats_panels.js:1210
+#: static/js/stats_panels.js:1212
 msgid "DNF reçus par difficulté"
 msgstr ""
 
-#: static/js/stats_panels.js:1211
+#: static/js/stats_panels.js:1213
 msgid "DNF reçus par terrain"
 msgstr ""
 
-#: static/js/stats_panels.js:1212
+#: static/js/stats_panels.js:1214
 msgid "DNF reçus par pays"
 msgstr ""
 
-#: static/js/stats_panels.js:1213
+#: static/js/stats_panels.js:1215
 msgid "DNF reçus par région"
 msgstr ""
 
-#: static/js/stats_panels.js:1215
+#: static/js/stats_panels.js:1217
 msgid "Chiffres clés des DNF reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1220
+#: static/js/stats_panels.js:1222
 msgid "Matrice D/T des favoris"
 msgstr ""
 
-#: static/js/stats_panels.js:1221
+#: static/js/stats_panels.js:1223
 msgid "Favoris reçus mois × année"
 msgstr ""
 
-#: static/js/stats_panels.js:1222
+#: static/js/stats_panels.js:1224
 msgid "Calendrier des favoris reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1223
+#: static/js/stats_panels.js:1225
 msgid "Activité des favoris reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1224
+#: static/js/stats_panels.js:1226
 msgid "Favoris reçus par cache"
 msgstr ""
 
-#: static/js/stats_panels.js:1225 static/js/stats_panels.js:1550
+#: static/js/stats_panels.js:1227 static/js/stats_panels.js:1552
 msgid "Joueurs favorisants"
 msgstr ""
 
-#: static/js/stats_panels.js:1226
+#: static/js/stats_panels.js:1228
 msgid "Favoris reçus par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1227
+#: static/js/stats_panels.js:1229
 msgid "Favoris reçus par mois"
 msgstr ""
 
-#: static/js/stats_panels.js:1228
+#: static/js/stats_panels.js:1230
 msgid "Favoris reçus par jour de la semaine"
 msgstr ""
 
-#: static/js/stats_panels.js:1229
+#: static/js/stats_panels.js:1231
 msgid "Âge des caches au favori"
 msgstr ""
 
-#: static/js/stats_panels.js:1230
+#: static/js/stats_panels.js:1232
 msgid "Favoris reçus par type"
 msgstr ""
 
-#: static/js/stats_panels.js:1231
+#: static/js/stats_panels.js:1233
 msgid "Favoris reçus par taille"
 msgstr ""
 
-#: static/js/stats_panels.js:1232
+#: static/js/stats_panels.js:1234
 msgid "Favoris reçus par difficulté"
 msgstr ""
 
-#: static/js/stats_panels.js:1233
+#: static/js/stats_panels.js:1235
 msgid "Favoris reçus par terrain"
 msgstr ""
 
-#: static/js/stats_panels.js:1234
+#: static/js/stats_panels.js:1236
 msgid "Favoris reçus par pays"
 msgstr ""
 
-#: static/js/stats_panels.js:1235
+#: static/js/stats_panels.js:1237
 msgid "Favoris reçus par région"
 msgstr ""
 
-#: static/js/stats_panels.js:1237
+#: static/js/stats_panels.js:1239
 msgid "Chiffres clés des favoris reçus"
 msgstr ""
 
-#: static/js/stats_panels.js:1243 templates/menu_stats.html:548
+#: static/js/stats_panels.js:1245 templates/menu_stats.html:548
 msgid "Caches les plus trouvées"
 msgstr ""
 
-#: static/js/stats_panels.js:1244 templates/menu_stats.html:547
+#: static/js/stats_panels.js:1246 templates/menu_stats.html:547
 msgid "Meilleurs trouveurs"
 msgstr ""
 
-#: static/js/stats_panels.js:1245
+#: static/js/stats_panels.js:1247
 msgid "Trouvailles reçues par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1248
+#: static/js/stats_panels.js:1250
 msgid "Trouvailles reçues mois × année"
 msgstr ""
 
-#: static/js/stats_panels.js:1249
+#: static/js/stats_panels.js:1251
 msgid "Chiffres clés de mes poses"
 msgstr ""
 
-#: static/js/stats_panels.js:1255
+#: static/js/stats_panels.js:1257
 msgid "Poseurs"
 msgstr ""
 
-#: static/js/stats_panels.js:1257 templates/menu_stats.html:579
+#: static/js/stats_panels.js:1259 templates/menu_stats.html:579
 msgid "Archivages par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1262 templates/guide.html:399
+#: static/js/stats_panels.js:1264 templates/guide.html:399
 #: templates/menu_stats.html:505
 msgid "Matrice D/T"
 msgstr ""
 
-#: static/js/stats_panels.js:1263 templates/guide.html:400
+#: static/js/stats_panels.js:1265 templates/guide.html:400
 #: templates/menu_stats.html:506
 msgid "Grille Jasmer"
 msgstr ""
 
-#: static/js/stats_panels.js:1264 templates/guide.html:401
+#: static/js/stats_panels.js:1266 templates/guide.html:401
 #: templates/menu_stats.html:507
 msgid "Trouvailles mois × année"
 msgstr ""
 
-#: static/js/stats_panels.js:1265 templates/guide.html:402
+#: static/js/stats_panels.js:1267 templates/guide.html:402
 #: templates/menu_stats.html:508
 msgid "Calendrier 366"
 msgstr ""
 
-#: static/js/stats_panels.js:1266 templates/menu_stats.html:509
+#: static/js/stats_panels.js:1268 templates/menu_stats.html:509
 msgid "Année d'activité"
 msgstr ""
 
-#: static/js/stats_panels.js:1268 templates/menu_stats.html:522
+#: static/js/stats_panels.js:1270 templates/menu_stats.html:522
 msgid "Tailles"
 msgstr ""
 
-#: static/js/stats_panels.js:1271 templates/menu_stats.html:582
+#: static/js/stats_panels.js:1273 templates/menu_stats.html:582
 msgid "Trouvailles par année"
 msgstr ""
 
-#: static/js/stats_panels.js:1272 templates/menu_stats.html:583
+#: static/js/stats_panels.js:1274 templates/menu_stats.html:583
 msgid "Trouvailles par mois"
 msgstr ""
 
-#: static/js/stats_panels.js:1273 templates/menu_stats.html:584
+#: static/js/stats_panels.js:1275 templates/menu_stats.html:584
 msgid "Jours de la semaine"
 msgstr ""
 
-#: static/js/stats_panels.js:1274 templates/menu_stats.html:528
+#: static/js/stats_panels.js:1276 templates/menu_stats.html:528
 msgid "Âge des caches trouvées"
 msgstr ""
 
-#: static/js/stats_panels.js:1275 templates/menu_filtre.html:186
+#: static/js/stats_panels.js:1277 templates/menu_filtre.html:186
 #: templates/menu_filtre.html:187 templates/menu_stats.html:526
 msgid "Attributs"
 msgstr ""
 
-#: static/js/stats_panels.js:1280 templates/menu_stats.html:529
+#: static/js/stats_panels.js:1282 templates/menu_stats.html:529
 msgid "Statut des caches"
 msgstr ""
 
-#: static/js/stats_panels.js:1284 templates/menu_stats.html:187
+#: static/js/stats_panels.js:1286 templates/menu_stats.html:187
 msgid "Poses cumulées"
 msgstr ""
 
-#: static/js/stats_panels.js:1285 templates/menu_stats.html:188
+#: static/js/stats_panels.js:1287 templates/menu_stats.html:188
 msgid "Archivages cumulés"
 msgstr ""
 
-#: static/js/stats_panels.js:1286 templates/guide.html:405
+#: static/js/stats_panels.js:1288 templates/guide.html:405
 #: templates/menu_stats.html:514
 msgid "Progression des trouvailles"
 msgstr ""
 
-#: static/js/stats_panels.js:1287 static/js/stats_ui.js:262
+#: static/js/stats_panels.js:1289 static/js/stats_ui.js:262
 #: templates/guide.html:406 templates/menu_stats.html:512
 msgid "Chiffres clés"
 msgstr ""
 
-#: static/js/stats_panels.js:1288 templates/menu_stats.html:486
+#: static/js/stats_panels.js:1290 templates/menu_stats.html:486
 msgid "Trouvailles par journée"
 msgstr ""
 
-#: static/js/stats_panels.js:1289 templates/menu_stats.html:487
+#: static/js/stats_panels.js:1291 templates/menu_stats.html:487
 msgid "Heures de trouvaille"
 msgstr ""
 
-#: static/js/stats_panels.js:1290 templates/menu_stats.html:488
+#: static/js/stats_panels.js:1292 templates/menu_stats.html:488
 msgid "Distance par mode de déplacement"
 msgstr ""
 
-#: static/js/stats_panels.js:1291 templates/menu_stats.html:491
+#: static/js/stats_panels.js:1293 templates/menu_stats.html:491
 msgid "Profil d'altitude"
 msgstr ""
 
-#: static/js/stats_panels.js:1292 templates/menu_stats.html:492
+#: static/js/stats_panels.js:1294 templates/menu_stats.html:492
 msgid "Température"
 msgstr ""
 
-#: static/js/stats_panels.js:1324
+#: static/js/stats_panels.js:1326
 msgid "Moins d'un an"
 msgstr ""
 
-#: static/js/stats_panels.js:1326
+#: static/js/stats_panels.js:1328
 msgid "2 à 3 ans"
 msgstr ""
 
-#: static/js/stats_panels.js:1327
+#: static/js/stats_panels.js:1329
 msgid "3 à 5 ans"
 msgstr ""
 
-#: static/js/stats_panels.js:1329
+#: static/js/stats_panels.js:1331
 msgid "10 ans et plus"
 msgstr ""
 
-#: static/js/stats_panels.js:1354 templates/menu_data_parcours.html:82
+#: static/js/stats_panels.js:1356 templates/menu_data_parcours.html:82
 #: templates/menu_data_parcours.html:568 templates/menu_data_parcours.html:767
 #: templates/menu_trail_parcours.html:88 templates/menu_trail_parcours.html:89
 msgid "À pied"
 msgstr ""
 
-#: static/js/stats_panels.js:1355 templates/menu_data_parcours.html:86
+#: static/js/stats_panels.js:1357 templates/menu_data_parcours.html:86
 #: templates/menu_data_parcours.html:572 templates/menu_data_parcours.html:771
 #: templates/menu_trail_parcours.html:92 templates/menu_trail_parcours.html:93
 msgid "À vélo"
 msgstr ""
 
-#: static/js/stats_panels.js:1356 templates/menu_trail_parcours.html:96
+#: static/js/stats_panels.js:1358 templates/menu_trail_parcours.html:96
 #: templates/menu_trail_parcours.html:97
 msgid "En voiture"
 msgstr ""
 
-#: static/js/stats_panels.js:1357 templates/menu_trail_parcours.html:100
+#: static/js/stats_panels.js:1359 templates/menu_trail_parcours.html:100
 #: templates/menu_trail_parcours.html:101
 msgid "En train"
 msgstr ""
 
-#: static/js/stats_panels.js:1358 templates/menu_trail_parcours.html:104
+#: static/js/stats_panels.js:1360 templates/menu_trail_parcours.html:104
 #: templates/menu_trail_parcours.html:105
 msgid "En ferry"
 msgstr ""
 
-#: static/js/stats_panels.js:1359 templates/menu_trail_parcours.html:108
+#: static/js/stats_panels.js:1361 templates/menu_trail_parcours.html:108
 #: templates/menu_trail_parcours.html:109
 msgid "En avion"
 msgstr ""
 
-#: static/js/stats_panels.js:1382 static/js/stats_panels.js:1606
+#: static/js/stats_panels.js:1384 static/js/stats_panels.js:1608
 #: templates/menu_stats.html:283
 msgid "Caches désactivées"
 msgstr ""
 
-#: static/js/stats_panels.js:1390
+#: static/js/stats_panels.js:1392
 #, python-brace-format
 msgid "Sans difficulté : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1391
+#: static/js/stats_panels.js:1393
 #, python-brace-format
 msgid "Sans terrain : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1394
+#: static/js/stats_panels.js:1396
 #, python-brace-format
 msgid "Sans date de trouvaille : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1395
+#: static/js/stats_panels.js:1397
 #, python-brace-format
 msgid "Sans heure : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1397
+#: static/js/stats_panels.js:1399
 #, python-brace-format
 msgid "Jamais archivées : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1398
+#: static/js/stats_panels.js:1400
 #, python-brace-format
 msgid "Sans date de placement : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1399
+#: static/js/stats_panels.js:1401
 #, python-brace-format
 msgid "Sans date : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1406
+#: static/js/stats_panels.js:1408
 #, python-brace-format
 msgid "Adventure Labs : ${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:1549
+#: static/js/stats_panels.js:1551
 msgid "Chercheurs distincts"
 msgstr ""
 
-#: static/js/stats_panels.js:1550 templates/menu_stats.html:268
+#: static/js/stats_panels.js:1552 templates/menu_stats.html:268
 msgid "Trouveurs différents"
 msgstr ""
 
-#: static/js/stats_panels.js:1553
+#: static/js/stats_panels.js:1555
 msgid "Favoris donnés"
 msgstr ""
 
-#: static/js/stats_panels.js:1554 templates/menu_stats.html:271
+#: static/js/stats_panels.js:1556 templates/menu_stats.html:271
 msgid "Part de favoris"
 msgstr ""
 
-#: static/js/stats_panels.js:1555 templates/menu_names.html:234
+#: static/js/stats_panels.js:1557 templates/menu_names.html:234
 #: templates/menu_stats.html:238
 msgid "Distance parcourue"
 msgstr ""
 
-#: static/js/stats_panels.js:1556 templates/menu_stats.html:239
+#: static/js/stats_panels.js:1558 templates/menu_stats.html:239
 msgid "Caches par heure"
 msgstr ""
 
-#: static/js/stats_panels.js:1557 templates/app.html:344
+#: static/js/stats_panels.js:1559 templates/app.html:344
 #: templates/guide.html:756 templates/menu_stats.html:240
 msgid "Photos"
 msgstr ""
 
-#: static/js/stats_panels.js:1559 templates/menu_stats.html:243
+#: static/js/stats_panels.js:1561 templates/menu_stats.html:243
 #: templates/menu_stats.html:490
 msgid "Taux de réussite"
 msgstr ""
 
-#: static/js/stats_panels.js:1560 templates/menu_stats.html:241
+#: static/js/stats_panels.js:1562 templates/menu_stats.html:241
 msgid "Adventure Labs"
 msgstr ""
 
-#: static/js/stats_panels.js:1561 templates/menu_stats.html:244
+#: static/js/stats_panels.js:1563 templates/menu_stats.html:244
 msgid "Dénivelé positif"
 msgstr ""
 
-#: static/js/stats_panels.js:1562 templates/menu_stats.html:245
+#: static/js/stats_panels.js:1564 templates/menu_stats.html:245
 msgid "Dénivelé négatif"
 msgstr ""
 
-#: static/js/stats_panels.js:1563 templates/menu_stats.html:246
+#: static/js/stats_panels.js:1565 templates/menu_stats.html:246
 msgid "Point culminant"
 msgstr ""
 
-#: static/js/stats_panels.js:1565 templates/menu_stats.html:269
+#: static/js/stats_panels.js:1567 templates/menu_stats.html:269
 msgid "Trouveurs fidèles"
 msgstr ""
 
-#: static/js/stats_panels.js:1566 templates/menu_stats.html:273
+#: static/js/stats_panels.js:1568 templates/menu_stats.html:273
 msgid "Délai moyen avant la première trouvaille"
 msgstr ""
 
-#: static/js/stats_panels.js:1567 templates/menu_stats.html:274
+#: static/js/stats_panels.js:1569 templates/menu_stats.html:274
 msgid "Cache la plus délaissée"
 msgstr ""
 
-#: static/js/stats_panels.js:1568 templates/menu_stats.html:275
+#: static/js/stats_panels.js:1570 templates/menu_stats.html:275
 msgid "Moyenne de trouvailles par cache"
 msgstr ""
 
-#: static/js/stats_panels.js:1569 templates/menu_stats.html:276
+#: static/js/stats_panels.js:1571 templates/menu_stats.html:276
 msgid "Caches jamais trouvées"
 msgstr ""
 
-#: static/js/stats_panels.js:1570
+#: static/js/stats_panels.js:1572
 msgid "Délai moyen avant maintenance"
 msgstr ""
 
-#: static/js/stats_panels.js:1571
+#: static/js/stats_panels.js:1573
 msgid "Caches en attente de maintenance"
 msgstr ""
 
-#: static/js/stats_panels.js:1572
+#: static/js/stats_panels.js:1574
 msgid "Caches sauvées"
 msgstr ""
 
-#: static/js/stats_panels.js:1573
+#: static/js/stats_panels.js:1575
 msgid "Cache la plus favorisée"
 msgstr ""
 
-#: static/js/stats_panels.js:1574
+#: static/js/stats_panels.js:1576
 msgid "Caches en échec"
 msgstr ""
 
-#: static/js/stats_panels.js:1575
+#: static/js/stats_panels.js:1577
 msgid "Caches favorisées"
 msgstr ""
 
-#: static/js/stats_panels.js:1576 templates/menu_stats.html:272
+#: static/js/stats_panels.js:1578 templates/menu_stats.html:272
 msgid "Caches trouvées au moins une fois"
 msgstr ""
 
-#: static/js/stats_panels.js:1577
+#: static/js/stats_panels.js:1579
 msgid "Jours avec DNF"
 msgstr ""
 
-#: static/js/stats_panels.js:1578
+#: static/js/stats_panels.js:1580
 msgid "Jours de pose"
 msgstr ""
 
-#: static/js/stats_panels.js:1579
+#: static/js/stats_panels.js:1581
 msgid "Jours avec favori"
 msgstr ""
 
-#: static/js/stats_panels.js:1580 templates/menu_stats.html:248
+#: static/js/stats_panels.js:1582 templates/menu_stats.html:248
 msgid "Jours avec trouvaille"
 msgstr ""
 
-#: static/js/stats_panels.js:1581
+#: static/js/stats_panels.js:1583
 msgid "Record de poses sur une journée"
 msgstr ""
 
-#: static/js/stats_panels.js:1582 templates/menu_stats.html:250
+#: static/js/stats_panels.js:1584 templates/menu_stats.html:250
 msgid "Plus longue série (jours)"
 msgstr ""
 
-#: static/js/stats_panels.js:1583 static/js/zone_layer.js:910
+#: static/js/stats_panels.js:1585 static/js/zone_layer.js:910
 #: templates/menu_stats.html:251
 msgid "Types de caches différents"
 msgstr ""
 
-#: static/js/stats_panels.js:1587 templates/menu_stats.html:254
+#: static/js/stats_panels.js:1589 templates/menu_stats.html:254
 msgid "Attributs différents"
 msgstr ""
 
-#: static/js/stats_panels.js:1588
+#: static/js/stats_panels.js:1590
 msgid "Poseurs différents"
 msgstr ""
 
-#: static/js/stats_panels.js:1588 templates/menu_stats.html:255
+#: static/js/stats_panels.js:1590 templates/menu_stats.html:255
 msgid "Propriétaires différents"
 msgstr ""
 
-#: static/js/stats_panels.js:1589
+#: static/js/stats_panels.js:1591
 msgid "Plus ancienne cache active"
 msgstr ""
 
-#: static/js/stats_panels.js:1589 templates/menu_stats.html:256
+#: static/js/stats_panels.js:1591 templates/menu_stats.html:256
 msgid "Plus ancienne cache trouvée"
 msgstr ""
 
-#: static/js/stats_panels.js:1590 templates/menu_stats.html:258
+#: static/js/stats_panels.js:1592 templates/menu_stats.html:258
 msgid "Trouvées le jour de publication"
 msgstr ""
 
-#: static/js/stats_panels.js:1591 templates/menu_stats.html:259
+#: static/js/stats_panels.js:1593 templates/menu_stats.html:259
 msgid "Trouvaille la plus au nord"
 msgstr ""
 
-#: static/js/stats_panels.js:1592 templates/menu_stats.html:260
+#: static/js/stats_panels.js:1594 templates/menu_stats.html:260
 msgid "Trouvaille la plus au sud"
 msgstr ""
 
-#: static/js/stats_panels.js:1593 templates/menu_stats.html:261
+#: static/js/stats_panels.js:1595 templates/menu_stats.html:261
 msgid "Trouvaille la plus à l'est"
 msgstr ""
 
-#: static/js/stats_panels.js:1594 templates/menu_stats.html:262
+#: static/js/stats_panels.js:1596 templates/menu_stats.html:262
 msgid "Trouvaille la plus à l'ouest"
 msgstr ""
 
-#: static/js/stats_panels.js:1598 templates/menu_stats.html:266
+#: static/js/stats_panels.js:1600 templates/menu_stats.html:266
 msgid "Pic de caches actives"
 msgstr ""
 
-#: static/js/stats_panels.js:1600 templates/menu_stats.html:277
+#: static/js/stats_panels.js:1602 templates/menu_stats.html:277
 msgid "DNF en cours"
 msgstr ""
 
-#: static/js/stats_panels.js:1601 templates/menu_informations.html:141
+#: static/js/stats_panels.js:1603 templates/menu_informations.html:141
 #: templates/menu_stats.html:278
 msgid "DNF résolus"
 msgstr ""
 
-#: static/js/stats_panels.js:1602 templates/menu_stats.html:279
+#: static/js/stats_panels.js:1604 templates/menu_stats.html:279
 msgid "Taux d'échec"
 msgstr ""
 
-#: static/js/stats_panels.js:1603 templates/menu_stats.html:280
+#: static/js/stats_panels.js:1605 templates/menu_stats.html:280
 msgid "Délai moyen de résolution"
 msgstr ""
 
-#: static/js/stats_panels.js:1604 templates/menu_stats.html:281
+#: static/js/stats_panels.js:1606 templates/menu_stats.html:281
 msgid "Record de tentatives"
 msgstr ""
 
-#: static/js/stats_panels.js:1608 templates/menu_stats.html:285
+#: static/js/stats_panels.js:1610 templates/menu_stats.html:285
 msgid "Maintenances"
 msgstr ""
 
-#: static/js/stats_panels.js:1646 static/js/stats_panels.js:1745
+#: static/js/stats_panels.js:1648 static/js/stats_panels.js:1747
 #, python-brace-format
 msgid "${dnf} DNF · ${finds} trouvailles"
 msgstr ""
 
-#: static/js/stats_panels.js:1740
+#: static/js/stats_panels.js:1742
 #, python-brace-format
 msgid "${n} h de terrain"
 msgstr ""
 
-#: static/js/stats_panels.js:1770 static/js/stats_panels.js:2004
+#: static/js/stats_panels.js:1772 static/js/stats_panels.js:2006
 msgid "Chargement des altitudes…"
 msgstr ""
 
-#: static/js/stats_panels.js:1772
+#: static/js/stats_panels.js:1774
 msgid "Altitudes indisponibles"
 msgstr ""
 
-#: static/js/stats_panels.js:1773 static/js/stats_panels.js:2001
+#: static/js/stats_panels.js:1775 static/js/stats_panels.js:2003
 msgid "Aucun trajet à pied ou à vélo"
 msgstr ""
 
-#: static/js/stats_panels.js:1915
+#: static/js/stats_panels.js:1917
 msgid "jamais trouvée"
 msgstr ""
 
-#: static/js/stats_panels.js:2003
+#: static/js/stats_panels.js:2005
 msgid "Altitudes indisponibles (hors ligne ?)"
 msgstr ""
 
-#: static/js/stats_panels.js:2004 static/js/stats_panels.js:2084
+#: static/js/stats_panels.js:2006 static/js/stats_panels.js:2086
 msgid "Aucun parcours ouvert"
 msgstr ""
 
-#: static/js/stats_panels.js:2012
+#: static/js/stats_panels.js:2014
 #, python-brace-format
 msgid "J${n}"
 msgstr ""
 
-#: static/js/stats_panels.js:2039
+#: static/js/stats_panels.js:2041
 #, python-brace-format
 msgid "D+ ${up} · D− ${down}"
 msgstr ""
 
-#: static/js/stats_panels.js:2040
+#: static/js/stats_panels.js:2042
 msgid "Altitudes incomplètes (hors ligne ?)"
 msgstr ""
 
-#: static/js/stats_panels.js:2079
+#: static/js/stats_panels.js:2081
 msgid "Météo désactivée (onglet Données)"
 msgstr ""
 
-#: static/js/stats_panels.js:2080
+#: static/js/stats_panels.js:2082
 msgid "Lecture de la météo…"
 msgstr ""
 
-#: static/js/stats_panels.js:2082
+#: static/js/stats_panels.js:2084
 msgid "Pas de relevé pour ces dates"
-msgstr ""
-
-#: static/js/stats_panels.js:2257
-#, python-brace-format
-msgid "DNF reçus ${year}"
-msgstr ""
-
-#: static/js/stats_panels.js:2258
-#, python-brace-format
-msgid "DNF ${year}"
 msgstr ""
 
 #: static/js/stats_panels.js:2259
 #, python-brace-format
-msgid "Favoris ${year}"
+msgid "DNF reçus ${year}"
 msgstr ""
 
 #: static/js/stats_panels.js:2260
 #, python-brace-format
-msgid "Poses ${year}"
+msgid "DNF ${year}"
 msgstr ""
 
 #: static/js/stats_panels.js:2261
 #, python-brace-format
+msgid "Favoris ${year}"
+msgstr ""
+
+#: static/js/stats_panels.js:2262
+#, python-brace-format
+msgid "Poses ${year}"
+msgstr ""
+
+#: static/js/stats_panels.js:2263
+#, python-brace-format
 msgid "Activité ${year}"
 msgstr ""
 
-#: static/js/stats_panels.js:2434
+#: static/js/stats_panels.js:2436
 msgid "favoris"
 msgstr ""
 
-#: static/js/stats_panels.js:2851
+#: static/js/stats_panels.js:2853
 #, python-brace-format
 msgid "Température de ${min} à ${max}"
 msgstr ""
 
-#: static/js/stats_panels.js:2852
+#: static/js/stats_panels.js:2854
 #, python-brace-format
 msgid "En ce moment : ${temp}"
 msgstr ""
 
-#: static/js/stats_panels.js:2854
+#: static/js/stats_panels.js:2856
 #, python-brace-format
 msgid "Profil de ${km} à pied ou à vélo, de ${min} à ${max}"
 msgstr ""
 
-#: static/js/stats_panels.js:2857
+#: static/js/stats_panels.js:2859
 #, python-brace-format
 msgid "Altitude actuelle : ${m} (${km} parcourus)"
 msgstr ""
 
-#: static/js/stats_panels.js:2870
+#: static/js/stats_panels.js:2872
 #, python-brace-format
 msgid "${n} DNF au ${date}"
 msgstr ""
 
-#: static/js/stats_panels.js:2872
+#: static/js/stats_panels.js:2874
 #, python-brace-format
 msgid "${n} caches posées au ${date}"
 msgstr ""
 
-#: static/js/stats_panels.js:2874
+#: static/js/stats_panels.js:2876
 #, python-brace-format
 msgid "${n} favoris au ${date}"
 msgstr ""
 
-#: static/js/stats_panels.js:2875
+#: static/js/stats_panels.js:2877
 #, python-brace-format
 msgid "${n} trouvailles au ${date}"
 msgstr ""
 
-#: static/js/stats_panels.js:2881
+#: static/js/stats_panels.js:2883
 #, python-brace-format
 msgid "Paliers : ${list}"
 msgstr ""
 
-#: static/js/stats_panels.js:2901
+#: static/js/stats_panels.js:2903
 msgid "Aucune cache"
 msgstr ""
 
-#: static/js/stats_panels.js:2901
+#: static/js/stats_panels.js:2903
 msgid "Aucune trouvaille"
 msgstr ""
 
-#: static/js/stats_panels.js:3633 static/js/stats_panels.js:3726
+#: static/js/stats_panels.js:3655 static/js/stats_panels.js:3748
 msgid "Chiffre"
 msgstr ""
 
-#: static/js/stats_panels.js:3633 static/js/stats_panels.js:3726
+#: static/js/stats_panels.js:3655 static/js/stats_panels.js:3748
 #: templates/menu_animation.html:217
 msgid "Détail"
 msgstr ""
 
-#: static/js/stats_panels.js:3658
+#: static/js/stats_panels.js:3680
 msgid "Distance (km)"
 msgstr ""
 
-#: static/js/stats_panels.js:3658
+#: static/js/stats_panels.js:3680
 msgid "Altitude (m)"
 msgstr ""
 
-#: static/js/stats_panels.js:3666
+#: static/js/stats_panels.js:3688
 msgid "Moment"
 msgstr ""
 
-#: static/js/stats_panels.js:3666
+#: static/js/stats_panels.js:3688
 msgid "Température (°C)"
 msgstr ""
 
-#: static/js/stats_panels.js:3673 static/js/stats_panels.js:3741
+#: static/js/stats_panels.js:3695 static/js/stats_panels.js:3763
 #: templates/menu_cards_parcours.html:85 templates/menu_informations.html:79
 #: templates/menu_informations.html:136
 msgid "Date"
 msgstr ""
 
-#: static/js/stats_panels.js:3679
+#: static/js/stats_panels.js:3701
 msgid "Case"
 msgstr ""
 
-#: static/js/stats_panels.js:3692 static/js/stats_panels.js:3746
+#: static/js/stats_panels.js:3714 static/js/stats_panels.js:3768
 #: templates/menu_informations.html:139
 msgid "Pourcentage"
 msgstr ""

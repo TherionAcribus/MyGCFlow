@@ -8,6 +8,7 @@
 //
 // Module pur (aucun DOM) : testé par node --test.
 import { AMBIENCES, ambienceAt, sunPosition } from './parcours_ambience.mjs';
+import { CONFIDENCE_ANCHORED } from './parcours_reconstruct.mjs';
 import { headAt, legIndexAt, legTravelMode, reachedIndex, stateAt } from './parcours_timeline.mjs';
 
 export const SKIES = Object.freeze(['clear', 'partly', 'overcast', 'fog', 'drizzle', 'rain', 'heavy_rain', 'snow', 'thunder']);
@@ -108,12 +109,16 @@ export function wetSky(code, precip, snow) {
 }
 
 // Temps à `minutes` (depuis minuit, heure locale) d'une journée :
-// { sky, temp, night, wind, utc }, null sans relevé à cette heure. `wind` :
-// vent d'ouest en est (km/h, négatif dans l'autre sens) ; `utc` : l'instant,
-// en temps Unix, d'où se déduit la hauteur du soleil. `altitude` : celle de
-// l'étape, la température du relevé valant pour `cell.elevation`.
+// { sky, temp, night, wind, windSpeed, precip, precipHour, utc }, null sans
+// relevé à cette heure. `wind` : vent d'ouest en est (km/h, négatif dans
+// l'autre sens), pour pencher la pluie ; `windSpeed` : sa vitesse réelle.
+// `utc` : l'instant, en temps Unix, d'où se déduit la hauteur du soleil.
+// `altitude` : celle de l'étape, la température du relevé valant pour
+// `cell.elevation`.
 // Les précipitations d'un relevé couvrent l'heure qui le PRÉCÈDE : à 14:20,
 // la pluie se lit sur 15:00 ; température et nuages valent à l'instant.
+// `precipHour` identifie ce relevé horaire : échantillonné plusieurs fois
+// dans un résumé, il ne doit compter qu'une fois.
 export function weatherAt(cell, date, minutes, altitude = null) {
     if (!cell?.time?.length || !Number.isFinite(minutes)) return null;
     const at = minutesOf(cell, date);
@@ -141,14 +146,20 @@ export function weatherAt(cell, date, minutes, altitude = null) {
         : cell.isDay?.[near] === 0;
     const wind = cell.wind?.[near];
     const from = cell.windDir?.[near];
+    const precip = cell.precip?.[next];
     return {
         sky, temp, night, utc: seconds,
         wind: Number.isFinite(wind) && Number.isFinite(from) ? -Math.sin((from * Math.PI) / 180) * wind + 0 : 0,
+        windSpeed: Number.isFinite(wind) ? wind + 0 : null,
+        precip: Number.isFinite(precip) ? precip : null,
+        precipHour: cell.time[next],
     };
 }
 
 // Temps retenu : le relevé, corrigé par l'utilisateur. Une correction vaut
-// aussi sans relevé (service injoignable, date trop ancienne).
+// aussi sans relevé (service injoignable, date trop ancienne). Elle corrige
+// le ciel et la température seulement : vent et cumul de pluie restent ceux
+// du relevé — l'utilisateur décrit ce qu'il a vu, pas les mesures du modèle.
 export function fixedWeather(raw, fixes, date, minutes) {
     const fix = fixes?.[date]?.[slotOf(minutes)];
     if (!fix) return raw;
@@ -185,10 +196,14 @@ function topOf(counts) {
     return best;
 }
 
-// Résumé d'une journée sur les heures du parcours : { sky, min, max, wet }.
-// `sky` : le temps dominant ; `wet` : { sky, slot } quand il a plu ou neigé
-// sans dominer (slot : le moment, null à plusieurs moments). `resolve(stop,
-// date, minutes)` → temps retenu. null sans aucun relevé.
+// Résumé d'une journée sur les heures du parcours : { sky, min, max, wet,
+// windMax, rainMm }. `sky` : le temps dominant ; `wet` : { sky, slot } quand
+// il a plu ou neigé sans dominer (slot : le moment, null à plusieurs
+// moments). `windMax` : plus forte vitesse relevée (km/h) ; `rainMm` : cumul
+// des précipitations des heures touchées, dédupliqué — la journée est
+// échantillonnée toutes les dix minutes, un même relevé horaire y revient
+// donc plusieurs fois. `resolve(stop, date, minutes)` → temps retenu. null
+// sans aucun relevé.
 export function daySummary(timeline, dayIndex, resolve) {
     const day = timeline?.days?.[dayIndex];
     const bounds = dayBounds(timeline, dayIndex);
@@ -196,8 +211,12 @@ export function daySummary(timeline, dayIndex, resolve) {
     const dry = new Map();
     const wet = new Map();
     const wetSlots = new Set();
+    const rainHours = new Set();
     let min = Infinity;
     let max = -Infinity;
+    let windMax = null;
+    let rainMm = 0;
+    let rainKnown = false;
     let samples = 0;
     let wetCount = 0;
     let index = day.first;
@@ -210,6 +229,14 @@ export function daySummary(timeline, dayIndex, resolve) {
         if (Number.isFinite(w.temp)) {
             min = Math.min(min, w.temp);
             max = Math.max(max, w.temp);
+        }
+        if (Number.isFinite(w.windSpeed)) windMax = Math.max(windMax ?? -Infinity, w.windSpeed);
+        if (Number.isFinite(w.precip)) {
+            rainKnown = true;
+            if (!rainHours.has(w.precipHour)) {
+                rainHours.add(w.precipHour);
+                rainMm += w.precip;
+            }
         }
         if (!w.sky) continue;
         samples++;
@@ -229,7 +256,21 @@ export function daySummary(timeline, dayIndex, resolve) {
         max: max === -Infinity ? null : Math.round(max) + 0,
         wet: wetCount > 0 && !wetDominates
             ? { sky: topOf(wet), slot: wetSlots.size === 1 ? [...wetSlots][0] : null } : null,
+        windMax,
+        rainMm: rainKnown ? Math.round(rainMm * 10) / 10 + 0 : null,
     };
+}
+
+// La journée a des étapes sans aucune heure sûre : elle démarre alors à
+// l'heure par défaut et la météo est lue à des heures supposées. Les heures
+// sûres sont celles qui ont confidence `anchored` (trace, photo, épingle,
+// GPS ou Lab — parcours_reconstruct.mjs, importé ici sans cycle : il ne
+// dépend pas de ce module).
+export function dayTimeEstimated(timeline, dayIndex) {
+    const day = timeline?.days?.[dayIndex];
+    if (!day || !Number.isFinite(day.first) || !Number.isFinite(day.last) || day.last < day.first) return false;
+    const stops = timeline.stops.slice(day.first, day.last + 1);
+    return stops.length > 0 && !stops.some((stop) => stop.confidence === CONFIDENCE_ANCHORED);
 }
 
 // Piste de la météo : { temps (par quantum, null sans relevé), sun (hauteur

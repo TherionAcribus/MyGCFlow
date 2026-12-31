@@ -60,6 +60,7 @@ import { formatLatLon, parseLatLon } from './coords_parse.mjs';
 import { groundDistanceKm } from './travel_trail.mjs';
 import { suggestParkings } from './parcours_parkings.mjs';
 import { dayColor, paintTextColor, trailColorFor } from './parcours_style.mjs';
+import { drawSky, temperatureText } from './parcours_sky_draw.mjs';
 
 const el = (id) => document.getElementById(id);
 
@@ -173,6 +174,55 @@ function fillDayWeather(box, text) {
     box.replaceChildren(icon, document.createTextNode(text));
 }
 
+// Pastille météo d'une étape : 16 px CSS, dessinée à la résolution réelle de
+// l'écran pour rester nette. Le canevas porte le libellé complet (ciel et
+// température) ; la température visible n'est pas relue par les lecteurs
+// d'écran.
+const STOP_WEATHER_SIZE = 16;
+
+function createStopWeather() {
+    const box = document.createElement('span');
+    box.className = 'parcours-stop-weather small mt-1';
+    box.hidden = true;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'parcours-stop-weather-sky';
+    canvas.setAttribute('role', 'img');
+    const temp = document.createElement('span');
+    temp.className = 'parcours-stop-weather-temp';
+    temp.setAttribute('aria-hidden', 'true');
+    box.append(canvas, temp);
+    return box;
+}
+
+function paintStopWeather(canvas, weather) {
+    const ratio = Math.max(1, window.devicePixelRatio || 1);
+    const pixels = Math.round(STOP_WEATHER_SIZE * ratio);
+    if (canvas.width !== pixels || canvas.height !== pixels) {
+        canvas.width = pixels;
+        canvas.height = pixels;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, STOP_WEATHER_SIZE, STOP_WEATHER_SIZE);
+    drawSky(ctx, weather.sky, weather.night, STOP_WEATHER_SIZE / 2, STOP_WEATHER_SIZE / 2, STOP_WEATHER_SIZE);
+}
+
+// Même valeur déjà peinte : ne pas toucher au canevas. La liste peut porter
+// des milliers d'étapes, et `refreshWeather` passe sur chacune d'elles.
+function fillStopWeather(box, weather) {
+    const signature = weather
+        ? [weather.sky || '', weather.temp ?? '', weather.night ? 'nuit' : 'jour', weather.label || ''].join('|')
+        : '';
+    if (box.dataset.weatherValue === signature) return;
+    box.dataset.weatherValue = signature;
+    box.hidden = !weather;
+    if (!weather) return;
+    const canvas = box.querySelector('canvas');
+    canvas.setAttribute('aria-label', weather.label || '');
+    paintStopWeather(canvas, weather);
+    box.querySelector('.parcours-stop-weather-temp').textContent = temperatureText(weather.temp);
+}
+
 // deps : { getState, button, pruneHoverRows, updateUndoButtons,
 //          setHoveredStop, saveOverrides, createPlace, updatePlace,
 //          deletePlace, adjustmentsLocked, reorderDay, moveStop,
@@ -182,7 +232,7 @@ function fillDayWeather(box, text) {
 //          placeCategories, customIcons, getMap, showDataTab, trackPathOf,
 //          legViaOf, startLegDraw, plannedLegOf, setSelectedStops,
 //          routeLegState, routeBusy, recomputeLegRoute, setPickedLeg,
-//          openLoopPanel, playbackRunning }
+//          openLoopPanel, playbackRunning, weatherOfDay, weatherOfStop }
 // getState() → { status, ordered, inputs, counts, logsAvailable, photoByStop,
 //                routes, collectUnread }
 export function createStopsPanel(deps) {
@@ -2478,6 +2528,10 @@ export function createStopsPanel(deps) {
             pinIcon.setAttribute('aria-hidden', 'true');
             pinMark.append(pinIcon);
         }
+        // Bases et retours au parking n'ont pas d'heure propre : pas de
+        // pastille météo. Lieux et caches comptées, si.
+        const stopWeather = isDerivedStop(stop) ? null : createStopWeather();
+        if (stopWeather) fillStopWeather(stopWeather, deps.weatherOfStop?.(stop.key));
         const badge = document.createElement('span');
         badge.className = 'parcours-stop-index';
         // Même peinture que le plan ; creuse : fond blanc cerclé de la couleur.
@@ -2553,7 +2607,7 @@ export function createStopsPanel(deps) {
         // Ses photos sous le texte (hors du bouton : un bouton n'en contient
         // pas d'autre) — un clic ouvre la photo dans l'onglet Photos.
         const photos = deps.photoStrip?.(stop.key, { max: 5 });
-        const head = pinMark ? [time, pinMark] : [time];
+        const head = [time, ...(stopWeather ? [stopWeather] : []), ...(pinMark ? [pinMark] : [])];
         // Chevron de la boucle, à gauche du nom : membres, retour et
         // trajets intérieurs sont masqués ensemble ; l'en-tête reste visible.
         let loopToggle = null;
@@ -3567,12 +3621,19 @@ export function createStopsPanel(deps) {
         render();
     }
 
-    // Météo reçue, corrigée ou coupée : textes des journées remplacés en
-    // place, sans rebâtir la liste (elle peut compter des milliers de lignes).
+    // Météo reçue, corrigée ou coupée : textes des journées et pastilles des
+    // étapes remplacés en place, sans rebâtir la liste (elle peut compter des
+    // milliers de lignes — un canevas n'est repeint que si sa valeur change).
     function refreshWeather() {
-        for (const section of el('parcoursStops')?.querySelectorAll('.parcours-day') || []) {
-            const box = section.querySelector('.parcours-day-weather');
-            if (box) fillDayWeather(box, deps.weatherOfDay?.(section.dataset.date));
+        const box = el('parcoursStops');
+        if (!box) return;
+        for (const section of box.querySelectorAll('.parcours-day')) {
+            const dayWeather = section.querySelector('.parcours-day-weather');
+            if (dayWeather) fillDayWeather(dayWeather, deps.weatherOfDay?.(section.dataset.date));
+        }
+        for (const row of box.querySelectorAll('.parcours-stop[data-stop-key]')) {
+            const pastille = row.querySelector('.parcours-stop-weather');
+            if (pastille) fillStopWeather(pastille, deps.weatherOfStop?.(row.dataset.stopKey));
         }
     }
 

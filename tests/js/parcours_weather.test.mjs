@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather, legTemperatures, localMinutes,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures, localMinutes,
     normalizeWeatherSettings, SKIES, slotOf, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt,
     weatherAt, wetSky, withFix,
 } from '../../static/js/parcours_weather.mjs';
@@ -64,6 +64,30 @@ test('la pluie d’un relevé couvre l’heure qui le précède', () => {
     assert.equal(weatherAt(wet, DATE, 15 * 60 + 1).sky, 'clear');
 });
 
+test('vent et pluie du relevé : vitesse vraie, cumul et heure de déduplication', () => {
+    const base = cell();
+    const wet = cell({
+        code: set(base.code, { 14: 61 }),
+        precip: set(base.precip, { 14: 2.4 }),
+        wind: new Array(24).fill(32),
+        windDir: new Array(24).fill(270),
+    });
+    const w = weatherAt(wet, DATE, 14 * 60 + 5);
+    assert.equal(w.windSpeed, 32);
+    // Le vent vient de l'ouest : il pousse la pluie vers l'est (signe positif).
+    assert.equal(w.wind, 32);
+    assert.equal(w.precip, 2.4);
+    assert.equal(w.precipHour, wet.time[14]);
+    const missing = weatherAt(cell({ wind: new Array(24).fill(NaN), precip: new Array(24).fill(NaN) }), DATE, 600);
+    assert.equal(missing.windSpeed, null);
+    assert.equal(missing.precip, null);
+    // Une correction change ciel et température, pas les mesures du relevé.
+    const fixed = fixedWeather(w, { [DATE]: { afternoon: { sky: 'snow', temp: -2 } } }, DATE, 14 * 60 + 5);
+    assert.equal(fixed.sky, 'snow');
+    assert.equal(fixed.windSpeed, 32);
+    assert.equal(fixed.precip, 2.4);
+});
+
 test('codes : bruine imperceptible ignorée, intensités', () => {
     assert.equal(wetSky(51, 0.1, 0), null);
     assert.equal(wetSky(53, 0.7, 0), 'drizzle');
@@ -121,14 +145,47 @@ test('résumé : heures du parcours seulement, averse citée avec son moment', (
     const rainy = cell({ code: set(base.code, { 3: 61, 15: 61 }), precip: set(base.precip, { 3: 3, 15: 3 }) });
     const resolve = (_stop, date, minutes) => (date === DATE ? weatherAt(rainy, date, minutes) : null);
     assert.deepEqual(daySummary(timeline, 0, resolve),
-        { sky: 'clear', min: 8, max: 16, wet: { sky: 'rain', slot: 'afternoon' } });
+        { sky: 'clear', min: 8, max: 16, wet: { sky: 'rain', slot: 'afternoon' }, windMax: 0, rainMm: 3 });
     assert.equal(daySummary(timeline, 1, resolve), null);
     // Pluie dominante : c'est le temps de la journée, plus une mention.
     assert.deepEqual(daySummary(timeline, 0, () => ({ sky: 'rain', temp: -0.2, night: false })),
-        { sky: 'rain', min: 0, max: 0, wet: null });
+        { sky: 'rain', min: 0, max: 0, wet: null, windMax: null, rainMm: null });
     // À plusieurs moments : sans moment.
     const twice = (_s, _d, m) => ({ sky: (m > 700 && m < 740) ? 'snow' : 'overcast', temp: null });
-    assert.deepEqual(daySummary(timeline, 0, twice), { sky: 'overcast', min: null, max: null, wet: { sky: 'snow', slot: null } });
+    assert.deepEqual(daySummary(timeline, 0, twice), {
+        sky: 'overcast', min: null, max: null, wet: { sky: 'snow', slot: null }, windMax: null, rainMm: null,
+    });
+});
+
+test('résumé : vent maximal et cumul de pluie dédupliqué par relevé horaire', () => {
+    const timeline = timelineOf();
+    // 0,26 mm sur 10:00 et 11:00 : chaque heure est échantillonnée six fois,
+    // mais ne doit compter qu'une fois (0,52 → 0,5 arrondi au dixième).
+    const resolve = (_stop, _date, minutes) => {
+        const hour = Math.floor(minutes / 60);
+        return {
+            sky: 'clear', temp: null, night: false,
+            windSpeed: minutes / 60,
+            precip: hour === 10 || hour === 11 ? 0.26 : 0,
+            precipHour: hour * 3600,
+        };
+    };
+    const summary = daySummary(timeline, 0, resolve);
+    assert.equal(summary.windMax, 17);
+    assert.equal(summary.rainMm, 0.5);
+    // Zéro fini : la journée est connue sèche, ce n'est pas une absence de donnée.
+    const dry = daySummary(timeline, 0, () => ({ sky: 'clear', temp: null, precip: 0, precipHour: 1 }));
+    assert.equal(dry.rainMm, 0);
+});
+
+test('heures estimées : vrai tant qu’aucune étape de la journée n’est ancrée', () => {
+    const timeline = {
+        days: [{ first: 0, last: 1 }, { first: 2, last: 2 }],
+        stops: [{ confidence: 'logged' }, { confidence: 'geo' }, { confidence: 'anchored' }],
+    };
+    assert.equal(dayTimeEstimated(timeline, 0), true);
+    assert.equal(dayTimeEstimated(timeline, 1), false);
+    assert.equal(dayTimeEstimated({ days: [], stops: [] }, 0), false);
 });
 
 test('pastille : temps trop brefs absorbés, fondu, sans relevé rien', () => {

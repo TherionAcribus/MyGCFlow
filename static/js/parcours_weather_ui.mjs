@@ -7,10 +7,10 @@
 // suspend les demandes jusqu'à « Réessayer ». Rien ici ne touche à la
 // chronologie : la pastille et les textes sont relus à l'image suivante.
 import { showToast, t } from './notifications.js';
-import { formatDay } from './parcours_labels.mjs';
+import { formatDay, pageLocale } from './parcours_labels.mjs';
 import { AMBIENCE_STRENGTH, ambienceAt, lightAt, lightClockAt, showcaseQ } from './parcours_ambience.mjs';
 import {
-    badgeAt, buildWeatherTrack, daySlots, daySummary, fixedWeather, legTemperatures,
+    badgeAt, buildWeatherTrack, daySlots, daySummary, dayTimeEstimated, fixedWeather, legTemperatures,
     normalizeWeatherSettings, SKIES, stopWeathers, temperatureAt, temperatureCurve, umbrellaAt, weatherAt, withFix,
 } from './parcours_weather.mjs';
 
@@ -54,7 +54,21 @@ function wetText({ sky, slot }) {
 
 const degrees = (value) => String(value).replace('-', '−');
 
-// « Éclaircies · 14 → 24° · pluie le soir ».
+// Cumul de pluie : dixième utile seulement, avec la virgule de la langue de
+// la page (comme les kilomètres de parcours_labels.mjs).
+function rainText(rainMm) {
+    const mm = rainMm.toLocaleString(pageLocale(), { maximumFractionDigits: 1 });
+    return t('${mm} mm', { mm });
+}
+
+// Vent retenu dans le résumé à partir de 30 km/h, arrondi à 5 près : les
+// variations du modèle au quart d'heure n'ont pas de sens pour le lecteur.
+function windText(windMax) {
+    const speed = Math.round(windMax / 5) * 5;
+    return t('vent ${speed} km/h', { speed });
+}
+
+// « Éclaircies · 14 → 24° · pluie le soir · 4 mm · vent 30 km/h ».
 export function summaryText(summary) {
     if (!summary) return '';
     const parts = [];
@@ -64,6 +78,8 @@ export function summaryText(summary) {
             : `${degrees(summary.min)} → ${degrees(summary.max)}°`);
     }
     if (summary.wet) parts.push(wetText(summary.wet));
+    if (Number.isFinite(summary.rainMm) && summary.rainMm >= 0.5) parts.push(rainText(summary.rainMm));
+    if (Number.isFinite(summary.windMax) && summary.windMax >= 30) parts.push(windText(summary.windMax));
     return parts.join(' · ');
 }
 
@@ -420,7 +436,12 @@ export function createParcoursWeather(deps) {
         name.textContent = formatDay(day.date, { weekday: 'short', day: 'numeric', month: 'short' });
         const summary = document.createElement('span');
         summary.className = 'parcours-weather-summary';
-        text.append(name, ' ', summary);
+        const estimated = document.createElement('span');
+        estimated.className = 'parcours-weather-estimated text-muted';
+        estimated.hidden = true;
+        estimated.textContent = ' · ' + t('heures estimées');
+        estimated.title = t('Sans trace, photo ni heure épinglée, les heures de cette journée sont supposées : la météo peut être décalée. Épinglez l’heure d’une étape pour la caler.');
+        text.append(name, ' ', summary, estimated);
         const panel = document.createElement('div');
         panel.id = `parcoursWeatherDay-${day.date}`;
         panel.hidden = !openDays.has(day.date);
@@ -460,6 +481,11 @@ export function createParcoursWeather(deps) {
             row.querySelector('.parcours-weather-summary').textContent = text
                 ? (corrected ? t('${text} (corrigé)', { text }) : text)
                 : (request.state === 'loading' ? t('en attente…') : t('pas de relevé'));
+            // La signature des lignes porte sur dates et moments seulement :
+            // une trace ajoutée ou une heure épinglée ne les rebâtit pas,
+            // alors la mention suit l'ancrage à chaque passage.
+            const estimated = row.querySelector('.parcours-weather-estimated');
+            if (estimated) estimated.hidden = !dayTimeEstimated(timeline, i);
         });
     }
 
