@@ -367,6 +367,41 @@ test('studio : cartouche fixe d’exemple à la place choisie, retiré hors du r
   expect(errors).toEqual([]);
 });
 
+// Panneaux Stats et images sont peints par-dessus la carte : le cartouche
+// passe sous leur pile, et reprend sa place quand ils disparaissent.
+test('cartouche fixe : à l’écart d’un panneau Stats de son coin', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openReady(page);
+  await openInfoTab(page);
+  await page.locator('#parcoursInfoFixed').selectOption('top_right');
+  await expect.poll(async () => (await info(page)).rest.fixed?.position?.[1] ?? null).not.toBeNull();
+  const alone = (await info(page)).rest.fixed;
+
+  // Panneau posé en mémoire : rien à remettre.
+  const setPanels = (panels) => page.evaluate(async (list) => {
+    const app = await import('/static/js/index.js');
+    app.applyStatsSettings({ ...app.getStatsSettings(), enabled: true, parcours_panels: list });
+  }, panels);
+  const panelRect = () => page.evaluate(async () => {
+    const { rects, container } = (await import('/static/js/index.js')).getMapPanelRects();
+    const scale = document.querySelector('#map canvas').width / container.width;
+    return rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.width * scale, h: r.height * scale }))[0] ?? null;
+  });
+  await setPanels([{ id: 'abc123', kind: 'counter', metric: 'summary', enabled: true, position: { anchor: 'top-right' } }]);
+  await expect.poll(panelRect).not.toBeNull();
+  const panel = await panelRect();
+  // Même coin : sans évitement, ils se recouvriraient.
+  const overlaps = ({ position: [x, y], size: [w, h] }) => x < panel.x + panel.w && x + w > panel.x
+    && y < panel.y + panel.h && y + h > panel.y;
+  expect(overlaps(alone)).toBe(true);
+  await expect.poll(async () => (await info(page)).rest.fixed.position[1]).toBeGreaterThanOrEqual(Math.floor(panel.y + panel.h));
+  if (process.env.VISUAL_OUT) await page.screenshot({ path: `${process.env.VISUAL_OUT}/cartouche-panneau.png` });
+
+  await setPanels([]);
+  await expect.poll(async () => (await info(page)).rest.fixed.position).toEqual(alone.position);
+  expect(errors).toEqual([]);
+});
+
 test('au repos : permanent sur les étapes, temporaire sur l’étape survolée, rien sans contenu', async ({ page }) => {
   const errors = collectErrors(page);
   await openReady(page);

@@ -2752,7 +2752,8 @@ export function getStatsPanelRect(id) {
 }
 
 // Panneaux et images affichés (repère du conteneur, px CSS) et taille de ce
-// conteneur : la pastille météo du Parcours les contourne.
+// conteneur : la pastille météo et le cartouche fixe du Parcours les
+// contournent.
 export function getMapPanelRects() {
     const images = pkg.getImagePanelRects?.() || [];
     const panels = [...panelNodes.values()].map((node) => node.layout).filter(Boolean);

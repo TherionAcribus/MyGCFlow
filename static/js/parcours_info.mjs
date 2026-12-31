@@ -500,23 +500,29 @@ export function fixedInfoPosition(position, w, h, width, height, { margin = 16, 
     };
 }
 
-// Place de la pastille météo dans un coin, à l'écart de `avoid` (titre, infos,
-// images, panneaux Stats) : comme le cartouche fixe, elle passe sous la pile
-// de son coin (au-dessus en bas). Pile trop haute pour lui laisser une place :
-// elle se range à côté, vers l'intérieur. Aucune des deux : dernier recours de
-// fixedInfoPosition.
-export function cornerBadgePosition(position, w, h, width, height, { margin = 16, avoid = [] } = {}) {
+// Place de la pastille météo et du cartouche fixe, à l'écart de `avoid`
+// (titre, infos, images, panneaux Stats) : sous la pile de leur place
+// (au-dessus en bas). Pile trop haute pour leur laisser une place : à côté,
+// vers l'intérieur depuis un coin, du côté le plus proche depuis le centre.
+// Aucune des deux : dernier recours de fixedInfoPosition.
+export function clearFixedPosition(position, w, h, width, height, { margin = 16, avoid = [] } = {}) {
     const stacked = fixedInfoPosition(position, w, h, width, height, { margin, avoid });
     const hitAt = (pos) => avoid.find((r) => r && overlaps({ ...pos, w, h }, r));
     if (!stacked || !hitAt(stacked)) return stacked;
-    const leftward = position.endsWith('right');
-    let pos = fixedInfoPosition(position, w, h, width, height, { margin });
-    for (let pass = 0; pass <= avoid.length; pass++) {
-        const hit = hitAt(pos);
-        if (!hit) return pos.x >= margin && pos.x + w <= width - margin ? pos : stacked;
-        pos = { x: leftward ? hit.x - margin / 2 - w : hit.x + hit.w + margin / 2, y: pos.y };
-    }
-    return stacked;
+    const start = fixedInfoPosition(position, w, h, width, height, { margin });
+    const beside = (leftward) => {
+        let pos = start;
+        for (let pass = 0; pass <= avoid.length; pass++) {
+            const hit = hitAt(pos);
+            if (!hit) return pos.x >= margin && pos.x + w <= width - margin ? pos : null;
+            pos = { x: leftward ? hit.x - margin / 2 - w : hit.x + hit.w + margin / 2, y: pos.y };
+        }
+        return null;
+    };
+    const right = position.endsWith('left') || !position.includes('_') ? beside(false) : null;
+    const left = position.endsWith('right') || !position.includes('_') ? beside(true) : null;
+    if (left && right) return start.x - left.x < right.x - start.x ? left : right;
+    return left || right || stacked;
 }
 
 // Échelle du cartouche fixe : `maxScale` tant qu'il tient dans `fitWidth`

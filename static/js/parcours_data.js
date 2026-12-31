@@ -1048,7 +1048,8 @@ export function parcoursStatsElevationAt(date = null) {
 }
 
 // Panneaux Stats ou images déplacés, ajoutés ou retirés (stats_panels.js) : la
-// pastille météo les contourne, et rien ne redessine la carte en pause.
+// pastille météo et le cartouche fixe de la fiche des caches les contournent,
+// et rien ne redessine la carte en pause.
 export function parcoursPanelsMoved() {
     if (isParcoursPage()) pkg.getMap?.()?.render();
 }

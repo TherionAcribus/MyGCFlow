@@ -73,7 +73,7 @@ import {
 } from './parcours_photo_draw.mjs';
 import { composeTransform } from './travel_trail.mjs';
 import {
-    cornerBadgePosition, createInfoVisibility, currentInfo, fixedInfoPosition, fixedInfoScale, infoContent, infoEnabled, infoFilterPass, placeInfoLabels,
+    clearFixedPosition, createInfoVisibility, currentInfo, fixedInfoScale, infoContent, infoEnabled, infoFilterPass, placeInfoLabels,
     secondsToQuanta,
 } from './parcours_info.mjs';
 import { drawInfo, drawInfoLeader, infoFontFamily, infoLayout } from './parcours_info_draw.mjs';
@@ -1119,6 +1119,10 @@ export function createParcoursPlayDraw(deps) {
         return rects.map((r) => ({ x: r.x * scale, y: r.y * scale, w: r.width * scale, h: r.height * scale }));
     }
 
+    // Ce que la pastille météo et le cartouche fixe contournent : tout ce qui
+    // est peint par-dessus la carte.
+    const fixedObstacles = (canvasWidth) => [...overlayRects(canvasWidth), ...panelRects(canvasWidth)];
+
     function infoSpriteOf(ctx, stop, info, layout, ratio, scale = 1) {
         if (typeof document === 'undefined' || !layout) return null;
         const sprites = ensureInfoMemo(info, ratio).sprites;
@@ -1314,8 +1318,9 @@ export function createParcoursPlayDraw(deps) {
     }
 
     // Place du cartouche fixe pour une fiche donnée : agrandi de
-    // INFO_FIXED_SCALE tant qu'il tient, évité des cartouches HTML et borné
-    // dans l'image. Lecture et aperçu du sous-onglet partagent ce calcul.
+    // INFO_FIXED_SCALE tant qu'il tient, à l'écart des cartouches HTML, des
+    // images, des panneaux Stats et de la pastille météo, borné dans l'image.
+    // Lecture et aperçu du sous-onglet partagent ce calcul.
     function fixedInfoPlacement(ctx, stop, info, ratio) {
         const margin = 24 * ratio;
         // Trop large pour l'image (long nom, grande taille, vidéo
@@ -1325,17 +1330,19 @@ export function createParcoursPlayDraw(deps) {
         const scale = fixedInfoScale(ctx.canvas.width - 2 * margin, base.w, INFO_FIXED_SCALE);
         const layout = scale === 1 ? base : infoLayoutOf(ctx, stop, info, ratio, scale);
         if (!layout) return null;
-        const pos = fixedInfoPosition(info.fixed, layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
-            { margin, avoid: weatherBadge ? [...overlayRects(ctx.canvas.width), weatherBadge.rect] : overlayRects(ctx.canvas.width) });
+        const avoid = fixedObstacles(ctx.canvas.width);
+        if (weatherBadge) avoid.push(weatherBadge.rect);
+        const pos = clearFixedPosition(info.fixed, layout.w, layout.h, ctx.canvas.width, ctx.canvas.height, { margin, avoid });
         return pos ? { layout, pos, scale } : null;
     }
 
     // --- Pastille météo (parcours_weather.mjs) -------------------------------
     //
     // Icône et température au coin choisi, à l'écart du titre, des lignes
-    // d'infos, des images et des panneaux Stats, peints par-dessus elle. Placée avant le cartouche fixe, qui l'évite : elle est
-    // toujours là, lui va et vient — l'inverse la ferait sauter. Effacée
-    // sous les cartons d'ouverture et de fin, sur la vue d'ensemble.
+    // d'infos, des images et des panneaux Stats, peints par-dessus elle.
+    // Placée avant le cartouche fixe, qui l'évite : elle est toujours là, lui
+    // va et vient — l'inverse la ferait sauter. Effacée sous les cartons
+    // d'ouverture et de fin, sur la vue d'ensemble.
     let weatherBadge = null;
 
     // Opacité du carton d'ouverture ou de fin, 0 hors d'eux : sur la vue
@@ -1394,8 +1401,8 @@ export function createParcoursPlayDraw(deps) {
         if (card >= 1) return;
         const look = cardAppearance(paints.cardsSettings(), paints.infoSettings());
         const layout = badgeLayout(ctx, badge, look, { ratio, pageFamily: pageFontFamily() });
-        const pos = cornerBadgePosition(deps.weather.corner(), layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
-            { margin: 24 * ratio, avoid: [...overlayRects(ctx.canvas.width), ...panelRects(ctx.canvas.width)] });
+        const pos = clearFixedPosition(deps.weather.corner(), layout.w, layout.h, ctx.canvas.width, ctx.canvas.height,
+            { margin: 24 * ratio, avoid: fixedObstacles(ctx.canvas.width) });
         if (!pos) return;
         weatherBadge = { badge, look, layout, alpha: 1 - card, rect: { x: pos.x, y: pos.y, w: layout.w, h: layout.h } };
     }

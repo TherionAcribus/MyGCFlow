@@ -934,7 +934,7 @@ coin de l'image (`top_left`, `top_right`, `bottom_left`, `bottom_right`,
 prioritaire sur le relevé et valable sans lui. La pastille contourne
 le titre, la ligne d'infos, les images et les panneaux Stats de son coin : sous
 leur pile (au-dessus en bas), ou à côté quand la pile prend toute la hauteur
-(`cornerBadgePosition`) ; le cartouche fixe de la fiche des caches s'écarte
+(`clearFixedPosition`) ; le cartouche fixe de la fiche des caches s'écarte
 d'elle. Elle s'efface sous les cartons d'ouverture
 et de fin. La ligne des cartons se décoche dans Style › Cartons (`day_weather`
 de `points.parcours_cards`) ; sur un parcours d'une journée, elle est portée
@@ -1204,10 +1204,12 @@ durée minimale est signalée sans effet en permanent sans cartouche.
   permanent ou dès que tout tient.
 - **Ailleurs** (`fixed`) : cartouche de l'étape en cours (même fenêtre que
   le temporaire), 1,3× plus grand, en haut, en bas ou dans un coin ;
-  `fixedInfoPosition` le décale sous (en haut) ou au-dessus (en bas) des
-  cartouches HTML qu'il chevaucherait et le borne dans l'image — même
-  décalé par plusieurs cartouches ou trop large, il reste visible, quitte
-  en tout dernier recours à recouvrir ce qu'il évitait. L'agrandissement
+  `clearFixedPosition` le décale sous (en haut) ou au-dessus (en bas) des
+  cartouches HTML, des images, des panneaux Stats et de la pastille météo
+  qu'il chevaucherait — à côté quand leur pile prend toute la hauteur — et
+  le borne dans l'image : même décalé par plusieurs d'entre eux ou trop
+  large, il reste visible, quitte en tout dernier recours à recouvrir ce
+  qu'il évitait. L'agrandissement
   est réduit quand le cartouche dépasserait la largeur de l'image
   (`fixedInfoScale` : long nom, grande taille, vidéo verticale).
 - **Au repos** (couche du plan, postrender) : permanent = toutes les
@@ -1218,7 +1220,7 @@ durée minimale est signalée sans effet en permanent sans cartouche.
   coupée, pour juger les réglages tout de suite — et le survol d'une
   autre étape montre la sienne (en permanent, tout est déjà visible).
   Si un cartouche est réglé, cette même étape le montre net à la place
-  choisie, avec l'agrandissement, l'évitement des cartouches HTML et la
+  choisie, avec l'agrandissement, l'évitement des cartouches et panneaux et la
   réduction de largeur de la lecture : position, taille, design, couleurs
   et collisions se règlent sans lancer la lecture. L'étape épinglée est
   gardée tant qu'elle reste visible à l'écran, pour ne pas sauter d'étape

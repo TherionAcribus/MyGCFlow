@@ -156,6 +156,9 @@ test('dates : vraies journées du voyage, « Jour affiché » et avertissement',
   await page.locator('#inputImageAppearDate').dispatchEvent('change');
   await expect(page.locator('#imageScheduleWarning')).toBeVisible();
   await expect(page.locator('#imageScheduleWarning')).toContainText('13/07/2025');
+  // Écriture différée : partie après le nettoyage, elle remettrait l'image
+  // dans les réglages du spec suivant (place réservée, même invisible).
+  await expect.poll(async () => (await savedImages(request)).parcours_items[0].schedule.start).toBe('2025-08-01');
 
   await page.locator('#btnQuickStop').click();
   await expect.poll(() => playbackState(page)).toBe('idle');
