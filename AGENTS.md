@@ -2003,7 +2003,7 @@ corriger avant `compile` — ou lancer `pybabel update` avec
 (créé par un redirect `> nul` sous Git Bash — nom réservé Win32) fait
 **avorter `pybabel extract` en silence** : `messages.pot` ressort vide et
 l'`update` suivant obsolète tout le catalogue (`#~` partout). Vérifier
-`grep -c "^msgid" messages.pot` après l'extract (~1500+ attendu). Suppression
+`grep -c "^msgid" messages.pot` après l'extract (~5900+ attendu au 2026-12-31 — le chiffre croît avec le projet ; comparer au pot de HEAD plutôt qu(~1500+ attendu)#39;à une constante). Suppression
 du fichier : `cmd //c "del nul"` échoue, utiliser
 `python -c "import os; os.remove(r'\\?\C:\chemin\nul')"`.
 
