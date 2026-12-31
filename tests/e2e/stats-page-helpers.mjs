@@ -58,6 +58,13 @@ export function setupStatsPage() {
   });
 }
 
+// Date du jour des tests qui nomment l'année en cours : la fixture est datée
+// de janvier 2026, et « 2026 (en cours) » n'est vrai ni le 31 décembre (plus
+// un jour à venir) ni les années suivantes. À poser AVANT d'ouvrir la page ;
+// l'horloge continue d'avancer (les animations d'ECharts la lisent).
+export const TODAY = new Date(2026, 10, 15, 12);
+export const setToday = (page) => page.clock.setSystemTime(TODAY);
+
 export async function openStats(page) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

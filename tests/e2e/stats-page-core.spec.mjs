@@ -4,7 +4,7 @@
 import { expect, test } from './base-test.mjs';
 import { dismissFirstUseModal } from './first-use.mjs';
 import {
-  setupStatsPage, openStats, snapshot, savedDoc, card, cardAction, importMyFindsFixture,
+  setupStatsPage, openStats, snapshot, savedDoc, card, cardAction, importMyFindsFixture, setToday,
 } from './stats-page-helpers.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -109,6 +109,7 @@ test('première visite : un tableau de bord prêt à lire, enregistré', async (
 });
 
 test('période globale : les graphiques suivent, sauf ceux qui ont la leur', async ({ page, request }) => {
+  await setToday(page);
   await openStats(page);
   // Le menu propose tout, les 12 derniers mois, l'année en cours et les
   // années des données.

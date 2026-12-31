@@ -1063,6 +1063,10 @@ Autres repères :
   Étapes empilées : `parcours-stack.spec.mjs` — zoom 10 sur la fixture
   pour former une pile par journée ; relevés `stacks`, `stacked`, `fan`,
   `fanPixels`, et `playStops.piles` (libellés de la dernière image). La
+  souris peut survoler une ligne d'étape dès l'ouverture : en suite,
+  « Remplacer ma base » l'a laissée là (`importGpx`) — un `hover()` sur
+  cette ligne n'émet alors aucun `mouseenter` ; la mise en évidence est
+  recalculée à chaque changement de piles (`hoveredStop`, 2026-12-31). La
   journée 2 de la fixture commence par GCPAR04 (n° 4). Une lecture qui
   doit garder le zoom passe en caméra fixe
   (`PUT /api/settings {parcours_playback: {camera: 'fixed'}}`, remis par
@@ -1629,6 +1633,11 @@ Autres repères :
   `/process_recorded_video` : attendre `getStatsPageSnapshot().video.phase
   === 'done'` et supprimer le MP4 (`video.folder` / `video.file`) par `fs`
   — `/api/videos/delete` convient aussi depuis que MYGCFLOW_TRASH_DISABLED est posé en e2e.
+  Un test qui nomme l'année en cours (« 2026 (en cours) », « Cette année »
+  sur la fixture de janvier 2026) appelle `setToday(page)` de
+  `stats-page-helpers.mjs` AVANT d'ouvrir la page (15/11/2026, horloge qui
+  avance : ECharts la lit pour ses transitions) — sinon il casse le
+  31 décembre (année complète) et les années suivantes (2026-12-31).
   Date du jour (périodes relatives, « à date », série en cours) :
   `page.clock.setFixedTime` avant d'ouvrir la page — mais pas pour aller
   ensuite sur la carte : son sélecteur de dates (Tempus Dominus) lève

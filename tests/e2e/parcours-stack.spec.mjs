@@ -116,6 +116,25 @@ test('piles au repos : une par journée, éventail au clic, bulle, fermeture', a
   expect(errors).toEqual([]);
 });
 
+// La souris peut être sur une ligne AVANT que les piles changent (elle y reste
+// pendant un zoom ; en suite, elle y était dès l'ouverture, laissée là par le
+// clic « Remplacer ma base ») : la mise en évidence suit l'étape d'une
+// pastille à l'autre, sans nouveau survol.
+test('ligne déjà survolée : sa mise en évidence suit la pile au changement de zoom', async ({ page }) => {
+  await openParcoursPage(page);
+  await expect.poll(async () => (await snapshot(page)).status).toBe('ready');
+  await setZoom(page, 15, [6.122, 45.902]);
+  await expect.poll(async () => (await snapshot(page)).stacks).toEqual([]);
+  await page.locator('.parcours-stop[data-stop-key="GCPAR01"]').hover();
+  await expect.poll(async () => (await snapshot(page)).hovered).toBe('GCPAR01');
+  await setZoom(page, 10, [6.14, 45.88]);
+  await expect.poll(async () => (await snapshot(page)).stacks).toEqual(PILES);
+  await expect.poll(async () => (await snapshot(page)).hovered).toBe('GCPAR03');
+  await setZoom(page, 15, [6.122, 45.902]);
+  await expect.poll(async () => (await snapshot(page)).stacks).toEqual([]);
+  await expect.poll(async () => (await snapshot(page)).hovered).toBe('GCPAR01');
+});
+
 test('lecture : les piles se forment comme au repos (« 1–2 » puis « 1–3 »)', async ({ page, request }) => {
   // Caméra fixe : la vue garde le zoom arrière pendant la lecture.
   const response = await request.put('/api/settings', { data: { parcours_playback: { camera: 'fixed' } } });

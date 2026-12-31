@@ -4,7 +4,7 @@
 import { expect, test } from './base-test.mjs';
 import { arrowDelta, openEdSection, pickChart, tabUntilFocused } from './stats-editor.mjs';
 import {
-  setupStatsPage, openStats, snapshot, savedDoc, card, cardAction, closeEditorDiscarding, openWithChart, pickFilter,
+  setupStatsPage, openStats, snapshot, savedDoc, card, cardAction, closeEditorDiscarding, openWithChart, pickFilter, setToday, TODAY,
 } from './stats-page-helpers.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -622,6 +622,7 @@ test('éditeur : « Situer le chiffre » redessine l\'aperçu et compte comme mo
 });
 
 test('éditeur : comparer à la période précédente, puis présenter en écart', async ({ page, request }) => {
+  await setToday(page);
   const { errors, card: target } = await openWithChart(page, request, { groupBy: 'month_of_year', view: { chart: 'bar' } });
   await cardAction(page, target.id, 'edit');
   await expect(page.locator('#statsEditorModal')).toBeVisible();
@@ -647,8 +648,8 @@ test('éditeur : comparer à la période précédente, puis présenter en écart
   // Janvier : 6 en 2026, 0 en 2025 → +6.
   expect(saved.delta[0]).toBe(6);
   expect(saved.delta[1]).toBe(0);
-  // Mois à venir : pas d'écart (aucun en décembre — le test suivait la date).
-  for (let month = new Date().getMonth() + 1; month < 12; month++) expect(saved.delta[month]).toBeNull();
+  // Mois à venir : pas d'écart.
+  for (let month = TODAY.getMonth() + 1; month < 12; month++) expect(saved.delta[month]).toBeNull();
   expect(errors).toEqual([]);
 });
 

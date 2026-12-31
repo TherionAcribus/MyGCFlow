@@ -4,7 +4,7 @@
 import { expect, test } from './base-test.mjs';
 import { openEdSection, pickChart } from './stats-editor.mjs';
 import {
-  setupStatsPage, openStats, snapshot, savedDoc, card, cardAction, openWithChart, clearLogs, importPosesLogs,
+  setupStatsPage, openStats, snapshot, savedDoc, card, cardAction, openWithChart, clearLogs, importPosesLogs, setToday,
 } from './stats-page-helpers.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -35,6 +35,7 @@ async function barHeightsDuring(page, change) {
 }
 
 test('« Suis-je en avance sur l\'an dernier ? » : deux cumuls superposés jour après jour', async ({ page }) => {
+  await setToday(page);
   const errors = await openStats(page);
   const ahead = (await snapshot(page)).cards[5];
   expect(ahead).toMatchObject({ chart: 'line', groupBy: 'day_of_year', measure: 'cumulative', align: 'calendar', toDate: false });
@@ -138,6 +139,7 @@ test('« chaque année » côte à côte : toutes les années, bornes « de … 
 });
 
 test('années / mois choisis : pastilles à cocher, valeurs gardées, grille des mois', async ({ page, request }) => {
+  await setToday(page);
   // Trouvailles servies de 2015 à 2023, la dernière en 2026 (cf. test
   // précédent).
   await page.route('**/api/stats/finds', async (route) => {
@@ -446,6 +448,7 @@ test('nouvelles formes : en crêtes, grilles côte à côte, classement (galerie
 });
 
 test('chiffre clé situé : mini-barres sur tout, écart sur une période, option décochable', async ({ page, request }) => {
+  await setToday(page);
   // Deux trouvailles servies en 2024 : l'historique couvre plusieurs années.
   await page.route('**/api/stats/finds', async (route) => {
     const headers = { ...route.request().headers() };
@@ -483,6 +486,7 @@ test('chiffre clé situé : mini-barres sur tout, écart sur une période, optio
 });
 
 test('côte à côte : un repère par période, et chaque année en courbes', async ({ page, request }) => {
+  await setToday(page);
   const { errors, card: side } = await openWithChart(page, request, {
     groupBy: 'cache_type',
     periods: [{ kind: 'current', unit: 'year' }, { kind: 'previous' }],
@@ -497,6 +501,7 @@ test('côte à côte : un repère par période, et chaque année en courbes', as
 });
 
 test('chiffre clé comparé : valeur, période précédente et écart', async ({ page, request }) => {
+  await setToday(page);
   const { card: number } = await openWithChart(page, request, {
     groupBy: 'none',
     periods: [{ kind: 'current', unit: 'year' }, { kind: 'previous' }],

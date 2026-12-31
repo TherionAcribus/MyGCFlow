@@ -14,6 +14,14 @@ function readSettings() {
   return JSON.parse(readFileSync(settingsPath, 'utf8'));
 }
 
+// Introduction des notes embarquées de la version courante (le repère du
+// runtime la donne) : lue dans le fichier, le test survit à la version
+// suivante. Les titres de section, eux, ne sont pas repris par la modale.
+function noteIntro(version) {
+  const file = new URL(`../../docs/release_notes/${version}.md`, import.meta.url);
+  return readFileSync(file, 'utf8').split(/\r?\n/).find((line) => line.trim() && !line.startsWith('#')).trim();
+}
+
 function writeSeenVersion(value) {
   const settings = readSettings();
   settings.release_notes_seen_version = value;
@@ -42,7 +50,7 @@ test('les nouveautés sont affichées une fois puis acquittées à la fermeture'
   const modal = page.locator('.whatsnew-modal');
   await expect(modal).toBeVisible();
   await expect(modal).toContainText('Nouveautés de la version');
-  await expect(modal).toContainText('La version des voyages');
+  await expect(modal).toContainText(noteIntro(seededSeenVersion));
   expect(readSettings().release_notes_seen_version).toBeNull();
 
   await modal.locator('button.modal-close').click();

@@ -68,6 +68,7 @@ export function createParcoursPlan(deps) {
     let dragging = false;         // un repère est en train d'être glissé
     let hoverBound = false;
     let hoveredFeature = null;    // point du plan mis en évidence par la liste
+    let hoveredStop = null;       // étape de la ligne survolée (la pile qui la porte suit le zoom)
     let mapHoverRows = [];        // lignes de la liste mises en évidence par la carte
     let selectedKeys = new Set(); // étapes sélectionnées dans la liste (halo)
 
@@ -264,6 +265,9 @@ export function createParcoursPlan(deps) {
                 for (const m of members.slice(1)) stops[m].set('stacked', true, true);
             }
         }
+        // Ligne survolée (ou qui a le focus) pendant que les piles changent :
+        // l'étape a pu y entrer ou en sortir, sa mise en évidence la suit.
+        if (hoveredStop) setHoveredStop(hoveredStop);
         parcoursLayer.changed();
     }
 
@@ -1665,6 +1669,7 @@ export function createParcoursPlan(deps) {
     }
 
     function setHoveredStop(stop) {
+        hoveredStop = stop || null;
         const feature = stopFeatureFor(stop);
         if (feature === hoveredFeature) return;
         hoveredFeature?.set('hovered', false);
@@ -1866,6 +1871,7 @@ export function createParcoursPlan(deps) {
         const source = layer.getSource();
         source.clear();
         hoveredFeature = null;
+        hoveredStop = null;
         fan = null;
         // Parcours changé ou étapes disparues : le tracé en cours n'a plus
         // de sens.
