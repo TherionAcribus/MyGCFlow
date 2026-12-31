@@ -166,7 +166,7 @@ test('aperçu complet en « Riche », vectoriel puis icônes, sans erreur', asyn
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   await importPoses(request, { extraFinds: 10 });
   const response = await request.put('/api/settings', {
-    data: { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 3 } },
+    data: { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 8 } },
   });
   expect(response.ok()).toBeTruthy();
   await openPoses(page);

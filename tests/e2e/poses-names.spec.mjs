@@ -252,7 +252,7 @@ test('aperçu au repos puis lecture complète : étiquettes dessinées, sans err
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   await importPoses(request, { extraFinds: 10 });
   const response = await request.put('/api/settings', {
-    data: { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 4 } },
+    data: { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 8 } },
   });
   expect(response.ok()).toBeTruthy();
   await openPoses(page);

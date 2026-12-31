@@ -332,6 +332,15 @@ Autres repères :
   cale la vidéo dessus) doit y revenir, sinon `#inputDaysPerSecond` reste en
   lecture seule pour les specs suivants — exemple dans `music-options.spec.mjs`
   (`afterEach`).
+- Durée imposée (`total_duration_seconds`) dans un spec : elle comprend
+  l'arrêt sur image final (3 s, ou la durée du flash si elle est plus
+  longue), que l'aperçu ne joue pas. À 3 s, la lecture ne dure que ~0,1 s et
+  finit avant le premier relevé (« animating » / « playing » jamais vu) :
+  mettre 8 s. La poser AVANT d'ouvrir la page : une page ouverte enregistre
+  son rythme ~500 ms après son chargement, et un `reload` précipite cette
+  écriture, qui écrase la valeur du spec — `stats-poses.spec.mjs` jouait
+  ainsi 60 s au lieu de 3 et n'échouait que lorsque les 3 s étaient gardées
+  (corrigé le 2026-12-31).
 - Même famille : `animation.camera_follow_mode` (cible « tête du trait ») est
   une préférence globale. La sauvegarde étant debouncée (500 ms), remettre la
   valeur par l'UI ne suffit pas : la navigation du spec suivant peut précéder

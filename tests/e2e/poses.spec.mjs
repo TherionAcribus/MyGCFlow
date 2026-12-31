@@ -350,7 +350,7 @@ test('un aperçu complet se joue sans erreur', async ({ page, request }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await importPoses(request);
-  await putSettings(request, { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 3 } });
+  await putSettings(request, { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 8 } });
   await openPoses(page);
   await page.evaluate(async () => (await import('/static/js/index.js')).clearPosesFlashLog());
   await page.locator('#btnQuickPreview').click();

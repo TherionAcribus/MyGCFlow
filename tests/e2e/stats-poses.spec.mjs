@@ -59,7 +59,15 @@ test.afterEach(async ({ request }) => {
 
 test('les panneaux de Mes poses comptent les trouvailles reçues', async ({ page, request }) => {
   await importPoses(request);
-  await request.put('/api/settings', { data: { stats: { enabled: true, poses_panels: [CACHE_BAR, SUMMARY] } } });
+  // Durée posée AVANT d'ouvrir la page : une page ouverte enregistre son propre
+  // rythme peu après son chargement, et un rechargement précipite cette
+  // écriture, qui écrasait la valeur du test. 8 s, arrêt sur image final
+  // compris : ~5 s de lecture ; à 3 s, il n'en reste que 0,1 s, finie avant
+  // le premier relevé.
+  await request.put('/api/settings', { data: {
+    stats: { enabled: true, poses_panels: [CACHE_BAR, SUMMARY] },
+    poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 8 },
+  } });
   // La liste du mode principal reste vide : chaque page a la sienne.
   expect((await (await request.get('/api/settings')).json()).stats.panels).toEqual([]);
 
@@ -76,13 +84,10 @@ test('les panneaux de Mes poses comptent les trouvailles reçues', async ({ page
   await expect(page.locator('canvas.stats-panel')).toHaveCount(2);
 
   // Animation courte : les comptes repartent de zéro puis reviennent aux totaux.
-  await request.put('/api/settings', { data: { poses_animation: { rhythm_mode: 'duration', total_duration_seconds: 3 } } });
-  await page.reload();
-  await page.waitForFunction(() => window.mygcflowPosesLoaded === true);
   await page.locator('#btnQuickPreview').click();
   await expect.poll(async () => (await snapshot(page)).mode, { timeout: 15_000 }).toBe('animating');
   await expect.poll(async () => page.evaluate(async () =>
-    (await import('/static/js/index.js')).previewPlaybackState()), { timeout: 60_000 }).toBe('idle');
+    (await import('/static/js/index.js')).previewPlaybackState()), { timeout: 30_000 }).toBe('idle');
   const end = await snapshot(page);
   expect(end.total).toBe(12);
 });
